@@ -29,6 +29,13 @@ from intergrax.applications._shared.plugin_bootstrap import attach_plugin_shutdo
 from intergrax.applications._shared.product_observability_dashboard_wiring import (
     wire_harness_product_observability_dashboard,
 )
+from intergrax.applications._shared.production_platform_persistence import (
+    resolve_harness_host_profile_persistence_kwargs_from_composition,
+    resolve_reference_production_strict_host_environment,
+)
+from intergrax.applications._shared.production_process_composition import (
+    ProductionProcessComposition,
+)
 from intergrax.applications._shared.queue_worker_wiring import wire_optional_queue_execution
 from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
 from intergrax.applications._shared.run_route_identity import fail_closed_identity_source
@@ -49,11 +56,17 @@ from intergrax.fastapi_core.auth.api_key import ApiKeyConfig
 from intergrax.fastapi_core.config import ApiConfig, ApiEnvironment
 from intergrax.fastapi_core.runs.default_service import DefaultRunService
 from intergrax.fastapi_core.runs.store_memory import InMemoryRunStore
+from intergrax.integrations.contracts.document_store_process_durability import (
+    document_store_survives_process_restart,
+)
 from intergrax.runtime.interactions.router import create_interaction_intake_router
 from intergrax.runtime.task.host_task_execution_run_adapter import HostTaskExecutionRunAdapter
 from starlette.middleware.cors import CORSMiddleware
 
-from legal_application.host.host_runtime_composition import LegalHostRuntimeComposition
+from legal_application.host.host_runtime_composition import (
+    LegalHostRuntimeComposition,
+    resolve_legal_memory_admission_evidence,
+)
 from legal_application.host.orchestration_decision_requirement_policy import (
     resolve_legal_harness_orchestration_decision_requirement_policy,
 )
@@ -61,7 +74,13 @@ from legal_application.host.retention_wiring import (
     resolve_legal_retention_wiring,
 )
 from legal_application.host.settings import LegalBackendSettings
-from legal_application.host.wiring import build_legal_environment_profile, build_legal_manifest
+from legal_application.host.wiring import (
+    LegalHostConfigurationError,
+    apply_operator_notification_channel,
+    build_legal_environment_profile,
+    build_legal_manifest,
+    declare_legal_tool_admission,
+)
 from legal_application.serving.fastapi_router import mount_legal_agent_routes
 
 
@@ -69,6 +88,7 @@ from legal_application.serving.fastapi_router import mount_legal_agent_routes
 def create_legal_backend_app(
     *,
     registry_projection: MaterializedRegistryProjection,
+    process_composition: ProductionProcessComposition | None = None,
     settings: LegalBackendSettings | None = None,
     trace_db_path: Path | None = None,
     runtime_events_db_path: Path | None = None,
@@ -92,14 +112,55 @@ def create_legal_backend_app(
 
     manifest = build_legal_manifest(settings)
     env = manifest.environment or build_legal_environment_profile(settings)
+    env = apply_operator_notification_channel(env)
+    env = declare_legal_tool_admission(env)
     if settings.include_queue_worker and document_store is None and key_value_cache is None:
-        env = apply_queue_worker_environment_profile(env)
+        # The queue worker takes only restart-durable shared stores bound by the composition root.
+        bound = (
+            process_composition.agent_platform_runtime.platform_persistence if process_composition is not None else None
+        )
+        if bound is not None and document_store_survives_process_restart(bound.document_store):
+            document_store, key_value_cache = bound.document_store, bound.kv_store
+        else:
+            env = apply_queue_worker_environment_profile(env)
+    production_mode = env.execution_mode is ExecutionMode.STRICT
+    # Without a process composition nothing is substituted: the strict runtime gates fail closed.
+    contract_authority = None
+    continuation_store = None
+    composition_evidence = None
+    if process_composition is not None:
+        continuation_store = process_composition.execution_continuation_state_store
+        composition_evidence = process_composition.memory_admission_evidence
+        # Process-local stores never stand in for the queue worker's platform storage.
+        if not settings.include_queue_worker:
+            persistence = resolve_harness_host_profile_persistence_kwargs_from_composition(
+                production_mode=production_mode,
+                composition=process_composition,
+            )
+            document_store = document_store or persistence.document_store
+            key_value_cache = key_value_cache or persistence.key_value_cache
+        if production_mode:
+            if continuation_store is None:
+                raise LegalHostConfigurationError(
+                    "Legal STRICT host requires a durable execution continuation store "
+                    "bound to the process composition."
+                )
+            env = resolve_reference_production_strict_host_environment(env)
+            projection_authority = process_composition.agent_platform_runtime.registry_projection_authority
+            contract_authority = projection_authority.roster_contract_authority_for(
+                resolved=projection_authority.require_for_revision(
+                    application_id=manifest.app_id,
+                    application_environment_id=env.profile_id,
+                    runtime_revision_id=registry_projection.evidence.runtime_revision_id,
+                ),
+                manifest=manifest,
+            )
     host_notification_adapter = resolve_host_notification_adapter(
         env,
         integration_profile=env.integration_profile,
     )
     runtime = build_harness_host_runtime(
-        manifest,
+        manifest.model_copy(update={"environment": env}),
         env,
         settings=settings,
         trace_db_path=trace_db_path,
@@ -113,6 +174,14 @@ def create_legal_backend_app(
             )
         ),
         notification_adapter=host_notification_adapter,
+        memory_admission_evidence=(
+            resolved_host_runtime.memory_admission_evidence
+            or composition_evidence
+            or resolve_legal_memory_admission_evidence()
+        ),
+        agent_contract_authority=contract_authority,
+        execution_continuation_state_store=continuation_store,
+        tenant_id=settings.host_tenant_id.strip() or None,
         disable_human_decision_persistence=True,
     )
     host_execution = runtime.execution
@@ -147,7 +216,6 @@ def create_legal_backend_app(
     inline_adapter.bind_run_service(run_service)
     wiring_context = runtime.env_wiring.composition.tool_wiring_context
     queue_document_store = wiring_context.document_store if wiring_context is not None else None
-    production_mode = env.execution_mode is ExecutionMode.STRICT
     retention = resolve_legal_retention_wiring(
         settings,
         production_mode=production_mode,

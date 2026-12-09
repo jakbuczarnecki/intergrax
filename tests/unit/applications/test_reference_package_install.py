@@ -290,14 +290,14 @@ def test_installed_release_is_admissible_and_roster_pins_artifact_bytes() -> Non
     assert len({entry.package_digest for entry in scenario.roster.entries}) == 2
 
 
-def test_all_eight_roster_agents_have_distinct_normalized_artifacts() -> None:
+def test_all_nine_roster_agents_have_distinct_normalized_artifacts() -> None:
     built = [
         package
         for application in REFERENCE_PACKAGE_SOURCES
         for package in build_reference_host_packages(application, _REPO_ROOT).values()
     ]
-    assert len(built) == 8
-    assert len({package.identity.package_digest for package in built}) == 8
+    assert len(built) == 9
+    assert len({package.identity.package_digest for package in built}) == 9
     assert not [package for package in built if "_" in package.identity.distribution_package_id]
 
 

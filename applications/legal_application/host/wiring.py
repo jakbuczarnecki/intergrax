@@ -5,14 +5,29 @@
 
 from __future__ import annotations
 
-from legal.legal_agent import LegalAgent
 from intergrax.applications._shared.environment_wiring import wire_application_environment
+from intergrax.applications._shared.strict_host_dependency_concurrency_admission import (
+    REFERENCE_STRICT_PRODUCT_TOOL_MAX_CONCURRENT_CALLS,
+    build_reference_host_tool_dependency_concurrency_admission,
+)
 from intergrax.applications._shared.wiring import build_manifest_development_registry
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.manifest import ApplicationManifest
+from intergrax.integrations._shared.config import read_integration_slug_from_env
+from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.integrations.core.binding import IntegrationBinding
+from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.runtime.registry.agent_registry import AgentRegistry
+from intergrax.tools.registry.bootstrap import register_default_tools
+
+from legal.legal_agent import LegalAgent
+from legal_application.host.host_runtime_composition import resolve_legal_memory_admission_evidence
 from legal_application.host.settings import LegalBackendSettings
+
+
+class LegalHostConfigurationError(ValueError):
+    """The Legal host composition lacks a required operator or process input."""
 
 
 def build_legal_manifest(settings: LegalBackendSettings) -> ApplicationManifest:
@@ -24,9 +39,34 @@ def build_legal_manifest(settings: LegalBackendSettings) -> ApplicationManifest:
     return LEGAL_APPLICATION_MANIFEST.model_copy(update={"agents": [binding]})
 
 
+def apply_operator_notification_channel(env: ApplicationEnvironmentProfile) -> ApplicationEnvironmentProfile:
+    """Bind the notification channel the operator selected; the product names no channel of its own."""
+    slug = read_integration_slug_from_env(IntegrationCategory.NOTIFICATION_CHANNEL.value)
+    if not slug:
+        return env
+    profile = (env.integration_profile or IntegrationProfile()).model_copy(
+        update={IntegrationCategory.NOTIFICATION_CHANNEL.value: IntegrationBinding.from_slug(slug)},
+    )
+    return env.model_copy(update={"integration_profile": profile})
+
+
+def declare_legal_tool_admission(env: ApplicationEnvironmentProfile) -> ApplicationEnvironmentProfile:
+    """Declare reference-host TOOL admission once the tool catalog exists (the manifest is built before it)."""
+    if env.reliability_profile.dependency_concurrency_admission is not None:
+        return env
+    register_default_tools()
+    admission = build_reference_host_tool_dependency_concurrency_admission(
+        env.tool_profile,
+        max_concurrent_calls=REFERENCE_STRICT_PRODUCT_TOOL_MAX_CONCURRENT_CALLS,
+    )
+    reliability = env.reliability_profile.model_copy(update={"dependency_concurrency_admission": admission})
+    return env.model_copy(update={"governance": env.governance.model_copy(update={"reliability": reliability})})
+
+
 def build_legal_environment_profile(settings: LegalBackendSettings) -> ApplicationEnvironmentProfile:
     """Product environment for legal host (H-APP.5.2)."""
-    from intergrax.runtime.modality.modality_profile import ModalityProfile, ModalityPlane
+    from intergrax.runtime.modality.modality_profile import ModalityPlane, ModalityProfile
+
     from legal_application.manifest import LEGAL_APPLICATION_MANIFEST
 
     tool_ids = list(settings.enabled_tool_ids)
@@ -48,17 +88,21 @@ def build_legal_environment_profile(settings: LegalBackendSettings) -> Applicati
         ):
             if tool_id not in tool_ids:
                 tool_ids.append(tool_id)
-    profile = ApplicationEnvironmentProfile.product_defaults(
-        profile_id="legal.product",
-        skill_bundles=["legal"],
-        tool_ids=tool_ids,
-        domain_fragments={"legal.contract_review.policy": "legal.contract_review.policy"},
-    ).model_copy(
-        update={
-            "integration_profile": LEGAL_APPLICATION_MANIFEST.integration_profile,
-            "modality_profile": modality_profile,
-        },
-    ).with_harness_memory()
+    profile = (
+        ApplicationEnvironmentProfile.product_defaults(
+            profile_id="legal.product",
+            skill_bundles=["legal"],
+            tool_ids=tool_ids,
+            domain_fragments={"legal.contract_review.policy": "legal.contract_review.policy"},
+        )
+        .model_copy(
+            update={
+                "integration_profile": LEGAL_APPLICATION_MANIFEST.integration_profile,
+                "modality_profile": modality_profile,
+            },
+        )
+        .with_harness_memory()
+    )
     if settings.enable_llm_guardrails:
         from intergrax.applications.contracts.environment_profile import GuardrailProfile
         from intergrax.integrations.registry.presets import harness_guardrail_stack
@@ -86,7 +130,13 @@ def build_legal_registry(settings: LegalBackendSettings) -> AgentRegistry:
     env = manifest.environment or build_legal_environment_profile(settings)
     if manifest.environment is None:
         manifest = manifest.model_copy(update={"environment": env})
-    env_wiring = wire_application_environment(manifest, env, settings=settings)
+    env_wiring = wire_application_environment(
+        manifest,
+        env,
+        settings=settings,
+        tenant_id=settings.host_tenant_id.strip() or None,
+        memory_admission_evidence=resolve_legal_memory_admission_evidence(),
+    )
     return build_manifest_development_registry(manifest, env_wiring.build_context)
 
 

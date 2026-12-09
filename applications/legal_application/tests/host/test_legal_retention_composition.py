@@ -81,6 +81,8 @@ class _FakeCelery:
 
 def _settings(**overrides: object) -> LegalBackendSettings:
     base = LegalBackendSettings(
+        observability_otlp_endpoint="http://127.0.0.1:4317",
+        host_tenant_id="legal-test-tenant",
         environment=ApiEnvironment.DEV,
         legal_product_profile="strict_legal",
         legal_llm_provider="ollama",

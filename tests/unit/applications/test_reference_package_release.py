@@ -10,6 +10,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from applications.legal_application.manifest import LEGAL_APPLICATION_MANIFEST
 from applications.local_workspace_application.manifest import (
     LOCAL_WORKSPACE_APPLICATION_MANIFEST,
 )
@@ -72,7 +73,11 @@ def _release(tmp_path: Path, private_file: Path, public_file: Path) -> Path:
 
 @pytest.mark.parametrize(
     ("application", "manifest"),
-    [("lkw", LOCAL_WORKSPACE_APPLICATION_MANIFEST), ("research", RESEARCH_APPLICATION_MANIFEST)],
+    [
+        ("lkw", LOCAL_WORKSPACE_APPLICATION_MANIFEST),
+        ("research", RESEARCH_APPLICATION_MANIFEST),
+        ("legal", LEGAL_APPLICATION_MANIFEST),
+    ],
 )
 def test_package_table_covers_the_host_roster(application: str, manifest) -> None:
     expected = {binding.contract_id for binding in manifest.agents}

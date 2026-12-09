@@ -70,7 +70,7 @@ class LegalBackendSettings(ApplicationSettingsEnvHost, IntergraxApplicationSetti
     artifact_store_sqlite_path: str | None = None
     legal_product_profile: str = "strict_legal"
     legal_llm_provider: str = "ollama"
-    legal_default_agent_id: str = "legal-default"
+    legal_default_agent_id: str = "legal"
     identity_source: LegalIdentitySource = "body_or_context"
     cors_allow_origins: frozenset[str] = field(default_factory=frozenset)
     allowed_hosts: frozenset[str] = field(default_factory=frozenset)
@@ -90,6 +90,8 @@ class LegalBackendSettings(ApplicationSettingsEnvHost, IntergraxApplicationSetti
     llm_guardrail_primary: str = "llm_guard"
     llm_guardrail_semantic: str = "presidio"
     observability_otlp_endpoint: str = ""
+    host_tenant_id: str = ""
+    continuation_state_file: str = ""
     observability_otlp_timeout_seconds: float = 30.0
 
     @property
@@ -119,7 +121,7 @@ class LegalBackendSettings(ApplicationSettingsEnvHost, IntergraxApplicationSetti
         profile = env.str("PRODUCT_PROFILE", default="strict_legal")
         llm = env.str("LLM_PROVIDER", default="ollama").lower()
         llm_model = env.optional_str("LLM_MODEL")
-        agent_id = env.str("DEFAULT_AGENT_ID", default="legal-default")
+        agent_id = env.str("DEFAULT_AGENT_ID", default="legal")
 
         id_src_env = env.optional_str("IDENTITY_SOURCE")
         if id_src_env in {"body_or_context", "context_only"}:
@@ -211,6 +213,8 @@ class LegalBackendSettings(ApplicationSettingsEnvHost, IntergraxApplicationSetti
             "enable_llm_guardrails": enable_llm_guardrails,
             "llm_guardrail_primary": guardrail_primary,
             "llm_guardrail_semantic": guardrail_semantic,
+            "host_tenant_id": (env.optional_str("HOST_TENANT_ID") or "").strip(),
+            "continuation_state_file": (env.optional_str("CONTINUATION_STATE_FILE") or "").strip(),
             "observability_otlp_endpoint": (env.optional_str("OBSERVABILITY_OTLP_ENDPOINT") or "").strip(),
             "observability_otlp_timeout_seconds": float(env.optional_str("OBSERVABILITY_OTLP_TIMEOUT_SECONDS") or 30.0),
         }

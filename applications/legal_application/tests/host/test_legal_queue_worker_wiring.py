@@ -3,24 +3,28 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-
+from intergrax.applications._shared.production_platform_persistence import ProductionPlatformPersistence
+from intergrax.applications.contracts.profile_resolution.errors import EffectiveProfileRevisionError
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
+from intergrax.distributed.providers.sqlite_kv_store import build_sqlite_distributed_kv_store
 from intergrax.fastapi_core.config import ApiEnvironment
-from legal_application.host.factory import create_legal_backend_app
-from legal_application.host.settings import LegalBackendSettings
-from legal_application.tests.legal_ac3_projection import (
-    build_legal_host_test_manifest,
-    build_legal_test_registry_projection,
-)
 from testing_support.host_fixture_wiring import (
     install_diagnostic_cursor_secret,
     install_host_llm_stub,
     reference_host_document_store,
 )
-from tests.unit.queueing.worker.dispatcher_test_kv import DispatcherTestKVStore
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
+
+from legal_application.host.factory import create_legal_backend_app
+from legal_application.host.main import create_legal_process_app
+from legal_application.host.settings import LegalBackendSettings
+from legal_application.tests.legal_reference_lifecycle import activated_legal_composition
 
 pytestmark = pytest.mark.unit
 
@@ -65,6 +69,8 @@ class _QueueWorkerKeyValueCache:
 @pytest.fixture
 def dev_settings() -> LegalBackendSettings:
     return LegalBackendSettings(
+        observability_otlp_endpoint="http://127.0.0.1:4317",
+        host_tenant_id="legal-test-tenant",
         environment=ApiEnvironment.DEV,
         legal_product_profile="strict_legal",
         legal_llm_provider="ollama",
@@ -106,70 +112,73 @@ def _stub_queue_worker_wiring(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-@pytest.fixture
-def legal_host_test_manifest(monkeypatch: pytest.MonkeyPatch, dev_settings: LegalBackendSettings) -> None:
-    monkeypatch.setattr(
-        "legal_application.host.factory.build_legal_manifest",
-        lambda settings=None: build_legal_host_test_manifest(settings or dev_settings),
-    )
-
-
 def test_legal_backend_builds_with_queue_worker_disabled(
     dev_settings: LegalBackendSettings,
-    legal_host_test_manifest: None,
     _stub_host_llm: None,
     _diagnostic_cursor_secret: None,
+    tmp_path: Path,
 ) -> None:
-    app = create_legal_backend_app(
-        registry_projection=build_legal_test_registry_projection(dev_settings),
-        settings=dev_settings,
-        document_store=reference_host_document_store(),
-    )
-    client = TestClient(app)
-    assert client.get("/health").status_code in {200, 204}
+    with activated_legal_composition(dev_settings, tmp_path) as (composition, _):
+        app = create_legal_process_app(process_composition=composition, settings=dev_settings)
+        client = TestClient(app)
+        assert client.get("/health").status_code in {200, 204}
 
 
 def test_legal_backend_builds_with_queue_worker_and_platform_storage(
     dev_settings: LegalBackendSettings,
-    legal_host_test_manifest: None,
     _stub_host_llm: None,
     _diagnostic_cursor_secret: None,
     _stub_queue_worker_wiring: None,
-    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
-    monkeypatch.setattr(
-        "legal_application.host.factory.build_legal_manifest",
-        lambda settings=None: build_legal_host_test_manifest(
-            settings or dev_settings,
-            strict_platform_backing=True,
-        ),
+    settings = replace(
+        dev_settings,
+        include_queue_worker=True,
+        artifact_retention_tenant_ids=("legal-test-tenant",),
+        artifact_store_sqlite_path=str(tmp_path / "artifacts.db"),
     )
-    settings = replace(dev_settings, include_queue_worker=True)
-    app = create_legal_backend_app(
-        registry_projection=build_legal_test_registry_projection(settings),
-        settings=settings,
-        document_store=reference_host_document_store(),
-        key_value_cache=DispatcherTestKVStore(),
-    )
-    client = TestClient(app)
-    assert client.get("/health").status_code in {200, 204}
+    with activated_legal_composition(settings, tmp_path) as (composition, projection):
+        app = create_legal_backend_app(
+            registry_projection=projection,
+            process_composition=composition,
+            settings=settings,
+            document_store=reference_host_document_store(),
+            key_value_cache=build_sqlite_distributed_kv_store(tmp_path / "platform-kv.db"),
+        )
+        client = TestClient(app)
+        assert client.get("/health").status_code in {200, 204}
 
 
 def test_legal_backend_queue_worker_fails_closed_without_platform_storage(
     dev_settings: LegalBackendSettings,
-    legal_host_test_manifest: None,
     _stub_host_llm: None,
     _diagnostic_cursor_secret: None,
-    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     settings = replace(dev_settings, include_queue_worker=True)
-    monkeypatch.setattr(
-        "legal_application.host.factory.apply_queue_worker_environment_profile",
-        lambda environment: environment,
+    with activated_legal_composition(settings, tmp_path) as (composition, _):
+        with pytest.raises(EffectiveProfileRevisionError, match="durable effective profile revision store"):
+            create_legal_process_app(process_composition=composition, settings=settings)
+
+
+def test_legal_queue_worker_composes_on_durable_shared_persistence_bound_by_the_root(
+    dev_settings: LegalBackendSettings,
+    _stub_host_llm: None,
+    _diagnostic_cursor_secret: None,
+    _stub_queue_worker_wiring: None,
+    tmp_path: Path,
+) -> None:
+    settings = replace(
+        dev_settings,
+        include_queue_worker=True,
+        artifact_retention_tenant_ids=("legal-test-tenant",),
+        artifact_store_sqlite_path=str(tmp_path / "artifacts.db"),
     )
-    with pytest.raises(ValueError, match="key_value_cache"):
-        create_legal_backend_app(
-            registry_projection=build_legal_test_registry_projection(settings),
-            settings=settings,
-            document_store=reference_host_document_store(),
-        )
+    shared = ProductionPlatformPersistence(
+        kv_store=build_sqlite_distributed_kv_store(tmp_path / "shared-kv.db"),
+        document_store=ProcessRestartQualificationDocumentStore(),
+        db_path=tmp_path / "shared-kv.db",
+    )
+    with activated_legal_composition(settings, tmp_path, platform_persistence=shared) as (composition, _):
+        app = create_legal_process_app(process_composition=composition, settings=settings)
+        assert TestClient(app).get("/health").status_code in {200, 204}

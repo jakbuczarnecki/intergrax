@@ -53,6 +53,7 @@ REFERENCE_PACKAGE_SOURCES: dict[str, tuple[tuple[str, str], ...]] = {
         ("research", "research"),
         ("research-summary", "research"),
     ),
+    "legal": (("legal", "legal"),),
 }
 
 _PACKAGED_SUFFIXES = frozenset({".py", ".toml", ".md", ".json", ".yaml", ".yml", ".txt", ".typed"})

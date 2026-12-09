@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from legal_application.serving.runtime_bridge import LegalApiV1RuntimeMapper
+import pytest
 from intergrax.fastapi_core.context import RequestContext
 from intergrax.runtime.nexus.policies.runtime_policies import DataCompliancePolicy
 from intergrax.runtime.nexus.responses.response_schema import (
@@ -16,7 +16,7 @@ from intergrax.runtime.nexus.responses.response_schema import (
 from intergrax.runtime.nexus.tracing.tools.tool_invocation import ToolInvocationStartDiagV1
 from intergrax.runtime.nexus.tracing.trace_models import TraceComponent, TraceEvent, TraceLevel
 
-import pytest
+from legal_application.serving.runtime_bridge import LegalApiV1RuntimeMapper
 
 pytestmark = pytest.mark.unit
 
