@@ -25,10 +25,8 @@ _EXPECTED_SUBAGENTS: dict[str, dict[str, object]] = {
         "read_only": False,
         "requires_worktree": True,
     },
-    "igx-researcher": {"maps_to": "architect-planner", "max_parallel": 3, "read_only": True},
     "igx-implementer": {"maps_to": "implementer", "max_parallel": 6, "read_only": False, "requires_worktree": True},
     "igx-reviewer": {"maps_to": "reviewer", "max_parallel": 1, "read_only": True},
-    "igx-architect": {"maps_to": "architect-planner", "max_parallel": 1, "read_only": False},
     "igx-integrator": {
         "maps_to": "integrator",
         "runtime": "cursor",
@@ -107,6 +105,6 @@ def test_igx_agent_tools_and_denies() -> None:
         return {t.strip() for t in str(meta["tools"]).split(",")}
 
     assert "Bash" not in tools("igx-reviewer")
-    assert tools("igx-researcher") == {"Read", "Grep", "Glob"}
+    assert tools("igx-implementer") >= {"Read", "Edit", "Write", "Bash"}
     settings = (ROOT / ".claude" / "settings.json").read_text(encoding="utf-8")
     assert "Agent(general-purpose)" in yaml.safe_load(settings)["permissions"]["deny"]

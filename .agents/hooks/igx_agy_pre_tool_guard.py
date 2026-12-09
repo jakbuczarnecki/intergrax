@@ -75,7 +75,7 @@ _ASK_CMD = (
 )
 
 _DENIED_SUBAGENTS = frozenset({"general-purpose", "generalPurpose", "GeneralPurpose"})
-_TYPED_ROLES = "igx-researcher, igx-architect, igx-implementer, igx-tester, igx-reviewer"
+_TYPED_ROLES = "igx-implementer, igx-reviewer"
 
 
 def _emit(decision: str, reason: str = "") -> int:

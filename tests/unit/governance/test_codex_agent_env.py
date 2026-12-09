@@ -89,8 +89,7 @@ def test_native_profiles_preserve_registered_roles_without_foreign_model_or_sand
         assert roles["subagent_role_map"][name]["maps_to"] in profile["developer_instructions"]
         assert not {"model", "model_reasoning_effort", "sandbox_mode", "approval_policy", "isolation"} & profile.keys()
         assert not any(model in profile["developer_instructions"] for model in ("`opus`", "`sonnet`", "`haiku`"))
-    for name in ("igx-researcher", "igx-reviewer"):
-        assert profiles[name]["features"]["shell_tool"] is False
+    assert profiles["igx-reviewer"]["features"]["shell_tool"] is False
     assert "Never edit product" in profiles["ci-investigator"]["developer_instructions"]
 
 

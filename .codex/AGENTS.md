@@ -10,8 +10,8 @@ or Antigravity tools in Codex. Apply the task-bound File Exchange role routing b
   always-on rules, and this policy. Codex does not expand Claude `@file` imports.
 - Discover Codex workflows through the local `intergrax-codex` plugin. Every
   canonical skill/rule has a `codex-<canonical-id>` adapter. For example, use
-  `$intergrax-codex:codex-intergrax-hep-step` or
-  `$intergrax-codex:codex-igx-devos-package-delivery` (native plugin namespace).
+  `$intergrax-codex:codex-igx-autonomy` or
+  `$intergrax-codex:codex-igx-run-plan` (native plugin namespace).
 - The `.agents/skills` adapters belong to Antigravity. Their overlapping names
   are disabled in Codex configuration only. Do not invoke them from Codex.
 - Read canonical workflow bodies only when selected. Preserve `explicit` and
@@ -34,8 +34,6 @@ or Antigravity tools in Codex. Apply the task-bound File Exchange role routing b
   `governance/agent-control-plane/role_registry.yaml`. The Codex total cap is
   `max_concurrent_threads_per_session` in `.codex/config.toml`; respect the lower
   per-role cap too.
-- `igx-researcher`: architect-planner, read-only, max 3; no shell.
-- `igx-architect`: architect-planner, max 1; writes only named plans/tickets.
 - `igx-implementer`: implementer, registry `max_parallel`; approved isolated worktree only;
   commits only its own branch with `Ref:`. Spawning a worker does not isolate
   files: arrange and verify the worktree before giving it write access.

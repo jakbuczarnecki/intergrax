@@ -6,7 +6,7 @@ Single source of truth for everything an AI coding agent needs that is **not** t
 agent-env/
   rules/<id>.md            canonical rules (frontmatter: description, loading)
   skills/<id>/SKILL.md     canonical skills (frontmatter: name, description)
-  agents/<id>.md           canonical subagent definitions (igx-* delivery roles, sfx-* scenario factory)
+  agents/<id>.md           canonical subagent definitions (igx-implementer, igx-reviewer (Cursor integrator gate), sfx-* scenario factory)
   plans/                   plan-mode output (Claude: plansDirectory; Cursor: move by hand)
 AGENTS.md                  tool-neutral project stub (Claude imports it via CLAUDE.md)
 CLAUDE.md                  Claude-only rules + generated import block
@@ -37,9 +37,9 @@ CLAUDE.md                  Claude-only rules + generated import block
 | `intergrax-english-only-commits` | always |
 | `igx-cursor-direct-execution` | cursor-always |
 | `igx-cursor-progress-reporting` | cursor-always |
-| `intergrax-iteration`, `intergrax-hep-step`, `intergrax-ci-hotfix`, `intergrax-micro-implement`, `igx-enterprise-delivery`, `intergrax-orchestrator-handoff` | explicit |
-| `intergrax-agent-roles`, `intergrax-independent-audit`, `intergrax-env-vendor-qualification`, `intergrax-scenario-factory` | auto |
-| `loading: retired` (tombstone, no adapters) | `intergrax-token-budget`, `intergrax-test-process-budget`, `intergrax-session-artifacts`, `intergrax-git-branch-safety`, `intergrax-no-ai-attribution` |
+| `intergrax-iteration`, `intergrax-ci-hotfix`, `intergrax-orchestrator-handoff` | explicit |
+| `intergrax-independent-audit`, `intergrax-env-vendor-qualification`, `intergrax-scenario-factory` | auto |
+| `loading: retired` (tombstone, no adapters) | `intergrax-token-budget`, `intergrax-test-process-budget`, `intergrax-session-artifacts`, `intergrax-git-branch-safety`, `intergrax-no-ai-attribution`, `intergrax-hep-step`, `intergrax-micro-implement`, `igx-enterprise-delivery`, `intergrax-agent-roles` (EXEC-CONTRACT-SIMPLIFY) |
 
 **Old rule -> new section (W1-P01):** token-budget -> core "Token use"; test-process-budget -> core "Test budget"; session-artifacts -> core "Session artifacts"; git-branch-safety -> core "Branch safety"; no-ai-attribution -> core "Attribution"; env-vendor-qualification -> on-demand skill, core "Environment (C10/C15)" keeps a 2-line note. Worktree rules from `CLAUDE.md` -> skill `igx-worktree`.
 
@@ -47,7 +47,7 @@ CLAUDE.md                  Claude-only rules + generated import block
 
 **Size gates** (`sync_agent_env.py --check`): L0 (CLAUDE.md + AGENTS.md + always-on rules) <= 8 KB, CLAUDE.md <= 25 lines, AGENTS.md <= 60 lines, descriptions <= 300 chars, skill body <= 120 lines unless listed in `size_exemptions.yaml`, agent body <= 40 lines.
 
-Skills (`igx-devos-*`) are routed to roles by [`governance/agent-control-plane/skill_routing_registry.yaml`](../governance/agent-control-plane/skill_routing_registry.yaml) and exist in both tools under the same id.
+The execution skill `igx-autonomy` is routed to roles by [`governance/agent-control-plane/skill_routing_registry.yaml`](../governance/agent-control-plane/skill_routing_registry.yaml) and exist in both tools under the same id.
 
 ## Workflow
 

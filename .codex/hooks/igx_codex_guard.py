@@ -30,7 +30,7 @@ def _load_contract():
 
 fxc = _load_contract()
 SECRET_NAMES = {".env", ".env.local", ".env.production"}
-AGENTS = {"igx-researcher", "igx-architect", "igx-implementer", "igx-reviewer", "ci-investigator"}
+AGENTS = {"igx-implementer", "igx-reviewer", "ci-investigator"}
 PLAN_COMMAND = re.compile(
     r'\$(?:intergrax-codex:)?codex-igx-run-plan(?:[ \t]+("[^"\r\n]+"|\x27[^\x27\r\n]+\x27|[^\s`]+))?'
 )

@@ -121,7 +121,7 @@ Prior doc-only follow-ups (`T-IGX-003-A`) are **closed**; they do not replace ex
 
 | Mode | When |
 |------|------|
-| **Orchestrator** | Closure wave spans multiple independent trees, CI investigation, or read-only fan-out; load `@intergrax-agent-roles` / default `orchestrator` from [`role_registry.yaml`](./agent-control-plane/role_registry.yaml). |
+| **Orchestrator** | Closure wave spans multiple independent trees, CI investigation, or read-only fan-out; load `/igx-autonomy` / default `orchestrator` from [`role_registry.yaml`](./agent-control-plane/role_registry.yaml). |
 | **Single-role** | One package, one worktree, one cohesive diff (typical implementer / tester / delivery-closure). |
 
 Orchestrator **must not** commit product paths; parent synthesizes subagent output, runs verification, commits with `Ref:` trailer.
@@ -190,5 +190,5 @@ If `gh api` branch protection cannot run (auth), record **EXTERNAL_BLOCKED** in 
 
 - [`governance/tickets/README.md`](./tickets/README.md)
 - [`docs/project/technical/devos/README.md`](../docs/project/technical/devos/README.md)
-- [`agent-env/skills/igx-devos-parallel-orchestration/SKILL.md`](../agent-env/skills/igx-devos-parallel-orchestration/SKILL.md)
+- [`agent-env/skills/igx-autonomy/SKILL.md`](../agent-env/skills/igx-autonomy/SKILL.md)
 - [`T-IGX-003-A`](./tickets/T-IGX-003-A.md) — prior gap doc closure

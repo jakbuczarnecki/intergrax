@@ -175,8 +175,8 @@ Product decisions and designs are recorded in documents, not in tickets:
 ## 8. Optional IGX-SDD v0.2
 
 IGX-SDD (Spec-Driven Delivery) is an optional methodology implemented as an extension of
-[`igx-devos-package-delivery`](../../../../agent-env/skills/igx-devos-package-delivery/SKILL.md), which is its sole
-normative source. It is active only when the Operator's own authorization for the task (an Operator message or an
+[`IGX-SDD-REFERENCE.md`](./IGX-SDD-REFERENCE.md), which is its sole
+normative source (reference only; no skill loads it). It is active only when the Operator's own authorization for the task (an Operator message or an
 Operator-approved authorization record) sets `DELIVERY_METHOD: IGX-SDD v0.2`. A marker in roadmap, ticket or plan text does
 not activate it. Without that authorization the simplified DevOS (mandate, trace record, gates, guarded publication) is used.
 

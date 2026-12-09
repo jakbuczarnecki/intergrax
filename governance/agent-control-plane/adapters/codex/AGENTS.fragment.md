@@ -2,13 +2,12 @@
 
 # Delivery DevOS roles (generated fragment — ADVISORY)
 
-- **architect-planner**: Read-only planning; package scope, write set and traceability record.
-- **delivery-closure**: PR creation and batch checklist; guarded merge via igx_gov merge only.
-- **implementer**: Code changes on its own branch. Ordinary change (default): no ticket and no Ref trailer; the implementer pushes its branch, opens the PR and merges it through igx_gov merge (operator-tier paths stay Operator-merged). Ticket packages (elevated paths, open ticket packages) only: the commit right binds to the session the ticket names as Implementer session, inside the ticket write set, with the Ref trailer, and the merging session differs from every Implementer session (a mandate-covered ticket's Reviewer session may merge after its own PASS); reviewer and certifier independence is unchanged.
+- **architect-planner**: Read-only planning and exploration.
+- **implementer**: Code changes on its own branch; ordinary change has no ticket and no Ref trailer; elevated packages bind to the ticket Implementer session and write set.
 - **independent-quality-auditor**: Separate session G6 audit per AUDIT_PROTOCOL; never in implementer chat.
-- **orchestrator**: Routes operator intent; may spawn subagents per subagent_role_map.
-- **reviewer**: Code review handoff; not G6 certification. T-IGX-177-A: for a mandate-covered ticket only (a `Mandate:` line valid on origin/development), the Reviewer session may run `igx_gov merge` after recording its own `Review: PASS @ <sha>`; for every other ticket the merging session still differs from the reviewer. No Implementer session (current or previous) of a ticket can review or merge it. T-IGX-178-A: the reviewer session records its PASS only with `igx_gov review-record` (ticket Review/Lifecycle lines, own PR branch, fast-forward); for an already merged PR the same command records it after the merge (new branch and PR); it commits nothing else.
-- **tester**: Runs verification; records checkpoint in ticket.
+- **orchestrator**: Routes the task; may spawn subagents per subagent_role_map; never commits.
+- **reviewer**: Review; commits only review records (`igx_gov review-record`); never G6 certification; no Implementer session of a ticket reviews or merges it.
+- **tester**: Runs verification; read-only.
 
 SSOT: `governance/agent-control-plane/role_registry.yaml`
 
@@ -21,8 +20,6 @@ SSOT: `governance/agent-control-plane/role_registry.yaml`
 | ci-investigator | tester | 1 |
 | explore | architect-planner | 3 |
 | generalPurpose | orchestrator | 2 |
-| igx-architect | architect-planner | 1 |
 | igx-implementer | implementer | 6 |
-| igx-researcher | architect-planner | 3 |
 | igx-reviewer | reviewer | 1 |
 | security-review | independent-quality-auditor | 1 |

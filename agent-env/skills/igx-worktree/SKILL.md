@@ -9,7 +9,7 @@ description: Create and use git worktrees for agents - the _agent layout, slugs,
 ## Default
 
 - **Claude Code:** each package on its own branch in its own worktree: the harness's if it gave one, else (`git worktree add -b <branch> <parent>/_wt/<repo-name>/<slug> origin/development`); the main checkout stays on `development`.
-- **Cursor direct execution:** single checkout on `development` at the repository root is the default delivery surface (`/igx-cursor-direct-execution`, `/igx-enterprise-delivery`).
+- **Cursor direct execution:** single checkout on `development` at the repository root is the default delivery surface (`/igx-cursor-direct-execution`).
 - In Cursor, **do not** create a worktree for routine implementation, PR publication, or W3 qualification unless the operator explicitly requests worktree mode (Software Factory `/igx-native-run-plan`, approved parallel implementer, or a named plan slug).
 - Read-only research subagents may use the main checkout; they must not modify it.
 

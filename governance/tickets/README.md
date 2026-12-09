@@ -9,7 +9,7 @@ Remaining Delivery DevOS closure work is tracked in **[`governance/DCP-CLOSURE-B
 ## Required sections (mandate traceability record)
 
 An Operator mandate (`governance/mandates/M-NNN.yaml`, see its README) authorizes the work; the ticket is only the
-minimal traceability record (`/igx-devos-trace-record`). A record for a new package includes:
+minimal traceability record (`/igx-autonomy`, Publication by guard class). A record for a new package includes:
 
 1. `Mandate: governance/mandates/M-NNN.yaml` — exactly one line; never together with `Approved:`.
 2. `Implementer session: <session id>`; after a handover also one `Previous implementer sessions: <id>, <id>` line

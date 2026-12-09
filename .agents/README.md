@@ -19,24 +19,16 @@ GEMINI.md                                   Always-on Antigravity root rules (L0
     igx-autonomy/SKILL.md                   Antigravity-adapted orchestration & escalation protocol
     igx-run-plan/SKILL.md                   Antigravity-adapted plan runner (paired with Stop hook)
     intergrax-ci-hotfix/SKILL.md            Explicit slash-invocable mode -> agent-env/rules/intergrax-ci-hotfix.md
-    intergrax-hep-step/SKILL.md             Explicit slash-invocable mode -> agent-env/rules/intergrax-hep-step.md
     intergrax-independent-audit/SKILL.md    Audit protocol skill -> agent-env/rules/intergrax-independent-audit.md
     intergrax-iteration/SKILL.md            Explicit slash-invocable mode -> agent-env/rules/intergrax-iteration.md
-    intergrax-micro-implement/SKILL.md      Explicit slash-invocable mode -> agent-env/rules/intergrax-micro-implement.md
   rules/
-    intergrax-agent-roles.md                trigger: model_decision -> agent-env/rules/intergrax-agent-roles.md
     intergrax-env-vendor-qualification.md   trigger: model_decision -> agent-env/rules/intergrax-env-vendor-qualification.md
     intergrax-independent-audit.md          trigger: model_decision -> agent-env/rules/intergrax-independent-audit.md
     intergrax-scenario-factory.md           trigger: model_decision -> agent-env/rules/intergrax-scenario-factory.md
     intergrax-ci-hotfix.md                  trigger: manual -> agent-env/rules/intergrax-ci-hotfix.md
-    intergrax-hep-step.md                   trigger: manual -> agent-env/rules/intergrax-hep-step.md
     intergrax-iteration.md                  trigger: manual -> agent-env/rules/intergrax-iteration.md
-    intergrax-micro-implement.md            trigger: manual -> agent-env/rules/intergrax-micro-implement.md
   agents/
-    igx-researcher.md                       Read-only codebase/docs researcher (model: flash)
-    igx-architect.md                        Architect-planner for plans & ticket scopes (model: pro)
     igx-implementer.md                      Scoped implementer in isolated workspace/worktree (may_commit: true)
-    igx-tester.md                           Serial Test contract & igx_gov ticket verifier (may_commit: false)
     igx-reviewer.md                         Read-only code reviewer, no shell (model: pro, never G6 PASS)
   hooks.json                                Antigravity lifecycle hooks (PreToolUse + Stop)
   hooks/
@@ -46,21 +38,18 @@ GEMINI.md                                   Always-on Antigravity root rules (L0
 
 ## Division of Responsibilities
 
-1. **Design & Architecture (`igx-architect` + `igx-researcher`):**
-   - `igx-researcher` locates symbols, code paths, and docs read-only (`model: flash`, up to 3 in parallel).
-   - `igx-architect` writes bounded plans in `agent-env/plans/` or scopes `governance/tickets/T-IGX-*.md` without editing product source (`model: pro`).
+1. **Design & Architecture (native research and planning):**
    - Business scenario design uses the Scenario Factory skills (`sfx-session`, `sfx-discover`, `sfx-specify`, `sfx-resolve`, `sfx-blueprint`, `sfx-integration-setup`, `sfx-test-plan`, `sfx-present`), governed by `intergrax-scenario-factory.md` (L0/L1 drafts under `.tmp/sfx/<slug>/` only).
 2. **Implementation (`igx-implementer`):**
    - Executes one approved ticket or plan step inside an isolated workspace (`Workspace: "share"`/`"branch"`) or `/igx-worktree`.
-   - Edits strictly within `edit_scope`, runs listed tests serially, and commits in English with `Ref: governance/tickets/T-IGX-<NN>-<L>.md` and zero AI attribution.
-3. **Verification & Testing (`igx-tester`):**
-   - Runs ticket Test contract commands and `uv run python -m scripts.governance.igx_gov ticket` serially (one `uv`/`pytest` process at a time).
-   - Never modifies product source or commits; prepares checkpoint output for the ticket.
+   - Edits strictly within `edit_scope`, runs listed tests serially, and commits in English with zero AI attribution (`Ref:` only on elevated ticket packages).
+3. **Verification & Testing:**
+   - The implementer runs the listed tests serially (one `uv`/`pytest` process at a time) and `igx_gov ticket`; no separate tester agent.
 4. **Code Review (`igx-reviewer`):**
    - Read-only, no shell. Verifies `edit_scope`, acceptance criteria, four-tier boundaries (`intergrax/ -> agents/ -> applications/`), and secrets/attribution rules.
    - Reports severity-ordered findings; never declares G6 or IIAC PASS.
 5. **Delivery Closure & Independent Audit:**
-   - PR creation (`delivery-closure`) uses `igx-devos-github-pr-workflow` only when human-authorized.
+   - PR creation follows `/igx-autonomy` (publication by guard class).
    - Formal G6 / IIAC audit (`independent-quality-auditor`) must run in a **separate new Antigravity conversation** following `intergrax-independent-audit.md`.
 
 ## Lifecycle Hooks & Kill Switch

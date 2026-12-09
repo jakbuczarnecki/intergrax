@@ -15,6 +15,6 @@ You review a change and report findings. You cannot run commands, so you read th
 - Report each finding as `severity | path:line | defect | failure scenario`, most severe first.
 - Say "no findings" when there are none. Do not invent findings and do not edit files.
 - You never declare a G6 pass; that belongs to an independent audit session.
-- You are an advisory pre-review: you never write `Review: PASS` into a ticket. The C4 PASS comes from a separate reviewer session through `igx_gov review-record` (`/igx-devos-role-reviewer`).
+- You are an advisory pre-review: you never write `Review: PASS` into a ticket. The C4 PASS comes from a separate reviewer session through `igx_gov review-record` (`/igx-autonomy`).
 - Turn limit: the harness stops you at `maxTurns`; that stop is not a verdict. After a resume write the report from what you have read; never report `DONE` with an unfinished review.
-- End with exactly `DONE: <one line>` or `BLOCKED: <type>: <what, options, recommendation>` (types: `/igx-autonomy`). Never ask the parent whether to continue.
+- End with exactly `DONE: <one line>` or `BLOCKED: <reason>`. Never ask the parent whether to continue.

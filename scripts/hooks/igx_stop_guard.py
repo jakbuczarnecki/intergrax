@@ -16,15 +16,14 @@ Hook mode (no arguments, Claude Code ``Stop`` event or Cursor native ``stop``, J
   owned, any ``- [!]`` step), ``start`` of another plan and ``stop`` are refused unless ``--session`` names the
   recorded owner or ``--takeover`` is given; restarting the same plan keeps the owner;
 * a step ``- [!] <step> - <reason>`` is blocked: not open for continuation and not done;
-* ``WAITING:`` passes only when no unblocked open step remains (the plan stays active); with one it is blocked once
-  (``waited`` = signature; the identical WAITING again passes). Mark a waiting step ``- [!] <step> - waiting: <who>``;
-* the signature is the plan path plus the ordered mark vector; ``escalated``/``waited``/``bad_escalation`` are
-  carried only while it is unchanged, and no marker suppresses plain stops or ``PLAN COMPLETE``;
-* an ``ESCALATION:`` without one of the five Operator types (architecture, scope-cost, contradiction,
-  forbidden-action, missing-access) is blocked once; the same stop again passes (no loop);
-* ``ESCALATION:`` while an unblocked open step remains is blocked once ("mark the escalated step ``- [!]`` and
-  continue with the next independent step") and persisted; the identical ESCALATION again passes silently, while
-  plain stops keep being continued; with no unblocked open step it is allowed (the plan stays active);
+* ``WAITING:`` and ``ESCALATION: <type>`` pass only when no unblocked open step remains (the plan stays active);
+  with one they are blocked and counted. Mark a waiting or escalated step ``- [!] <step> - <reason>``;
+* an ``ESCALATION:`` without one of the three Operator types (scope-cost, missing-access, contradiction) is blocked
+  and counted like any other non-final stop;
+* one anti-loop budget (``MAX_BLOCKS``): every non-final stop (plain, WAITING, ESCALATION, refused PLAN COMPLETE)
+  counts while the signature (plan path plus ordered mark vector) is unchanged; the last one is blocked with the
+  request to end the turn with ``PLAN STALLED: <open steps>`` (reported as stalled, never as completion), and the
+  next stop passes;
 * ``PLAN COMPLETE`` clears the active plan only when every step is done; with an unblocked open step it is blocked
   with the open step named, and with a blocked ``- [!]`` step it is refused (the plan stays active: report
   ``ESCALATION: <type>`` or ``WAITING: <operator action>`` or finish the blocked step);
@@ -39,9 +38,9 @@ Cursor plan files with frontmatter ``todos:``. This generic guard is not registe
 A numeric ``loop_limit`` that drops further follow-ups leaves the plan active; that is not
 ``PLAN COMPLETE``.
 
-Loop limit: the third consecutive block without any checkbox change is allowed once with a warning
-(and the counter resets), so the hook can never spin forever. A second delivery of the same
-``conversation_id`` and ``generation_id`` does not advance the counter. Any error allows the stop.
+Loop limit: the third consecutive non-final stop without any checkbox change is blocked with the ``PLAN STALLED``
+request and the following stop passes (the counter resets), so the hook can never spin forever. A second delivery of
+the same ``conversation_id`` and ``generation_id`` does not advance the counter. Any error allows the stop.
 ``IGX_HOOKS=off`` disables it.
 
 Root (T-IGX-178-A): ``find_root`` walks from the cwd up to the nearest directory with ``.git`` (a worktree's
@@ -60,7 +59,7 @@ Operator stop (T-IGX-012-A): ``stop``/``cancel`` clears the plan; if steps were 
 
 CLI mode (used by the ``/igx-run-plan`` skill)::
 
-    python scripts/hooks/igx_stop_guard.py start <plan.md> [--session <id>] [--takeover] [--resume]
+    python scripts/hooks/igx_stop_guard.py start <plan.md> [--session <id>] [--takeover] [--resume] [--unbound]
     python scripts/hooks/igx_stop_guard.py stop|cancel [--session <id>] [--takeover]
     python scripts/hooks/igx_stop_guard.py status            # print the next open step
 """
@@ -144,15 +143,14 @@ def _clear(root: Path) -> None:
 
 
 _ESCALATION_TYPE_RE = re.compile(
-    r"\s*<?(?:architectur\w*|scope(?:[-_ ]?cost)?|cost|contradiction|forbidden(?:[-_ ]?action)?|"
-    r"missing[-_ ]?access|access)\b",
+    r"\s*<?(?:scope(?:[-_ ]?cost)?|cost|contradiction|missing[-_ ]?access|access)\b",
     re.IGNORECASE,
 )
 
 
 def _escalation_type_ok(text: str) -> bool:
-    """``ESCALATION:`` must name one of the five Operator types (architecture, scope-cost, contradiction,
-    forbidden-action, missing-access); anything else is a procedural question the agent decides itself."""
+    """``ESCALATION:`` must name one of the three Operator types (scope-cost, missing-access, contradiction);
+    anything else is a procedural question the agent decides itself."""
     return bool(_ESCALATION_TYPE_RE.match(text[len("ESCALATION:") :]))
 
 
@@ -284,6 +282,15 @@ def _signature(plan: Path, steps: list[tuple[bool, str]]) -> str:
     return f"{plan}|{vector}"
 
 
+def _stall_reason(open_steps: list[str]) -> str:
+    return (
+        f"igx stop guard: {MAX_BLOCKS} non-final stops without a checkbox change on '{open_steps[0][:80]}'. "
+        "This is the anti-loop release, not completion: end this turn with the line "
+        f"`PLAN STALLED: <open steps>` (open steps: {'; '.join(s[:60] for s in open_steps[:5])}). "
+        "The plan stays active (`/igx-run-plan stop` ends it)."
+    )
+
+
 def decide(root: Path, data: dict) -> dict | None:
     """Hook decision as a JSON-able dict, or None to allow silently."""
     if not isinstance(data, dict):
@@ -316,47 +323,7 @@ def decide(root: Path, data: dict) -> dict | None:
     plan, steps = loaded
     open_steps = _open_unblocked(plan, steps)
     signature = _signature(plan, steps)
-    keep = {
-        **keep,
-        **{k: signature for k in ("escalated", "waited", "bad_escalation") if state.get(k) == signature},
-    }  # carried only while the checkboxes are unchanged
-    prior = int(state.get("blocks", 0)) if state.get("signature") == signature else 0  # loop counter, any stop kind
-    if text.startswith("WAITING:"):
-        if not open_steps or state.get("waited") == signature or prior + 1 >= MAX_BLOCKS:
-            _save_state(root, {**keep, "waited": signature} if open_steps else keep)
-            return None
-        _save_state(root, {**keep, "waited": signature, "signature": signature, "blocks": prior + 1})
-        return {
-            "decision": "block",
-            "reason": (
-                f"WAITING refused: unblocked open step: {open_steps[0][:160]}. Continue it or another independent "
-                "open step; mark a step that waits on an executor, reviewer, CI, external operation or Operator "
-                "decision `- [!] <step> - waiting: <who>`. WAITING passes when no unblocked open step remains."
-            ),
-        }
-    if text.startswith("ESCALATION:") and not _escalation_type_ok(text):
-        if state.get("bad_escalation") == signature:
-            _save_state(root, keep)
-            return None
-        _save_state(root, {**keep, "bad_escalation": signature, "signature": signature, "blocks": prior + 1})
-        reason = (
-            "Not an Operator escalation type. Decide procedural choices (review recording, tests, retry, next task, "
-            "reversible steps) from the rules and continue; Operator-reserved merges are reported with "
-            "`WAITING: operator merge PR #<n>`. Types: architecture, scope-cost, contradiction, forbidden-action, "
-            "missing-access."
-        )
-        return {"followup_message": reason} if _native_cursor(data) else {"decision": "block", "reason": reason}
-    if text.startswith("ESCALATION:"):
-        if not open_steps or state.get("escalated") == signature:
-            _save_state(root, {**keep, "escalated": signature})
-            return None
-        reason = (
-            f"Open independent plan step: {open_steps[0][:160]}. Mark the escalated step `- [!] <step> - <reason>` "
-            "and continue with the next independent step."
-        )
-        result = {"decision": "block", "reason": reason}
-        _save_state(root, {**keep, "escalated": signature, "signature": signature, "blocks": prior + 1})
-        return result
+    prior = int(state.get("blocks", 0)) if state.get("signature") == signature else 0  # one budget, any non-final stop
     if text.startswith("PLAN COMPLETE") and not open_steps:
         blocked = [step for done, step in steps if not done]
         if not blocked:
@@ -378,42 +345,68 @@ def decide(root: Path, data: dict) -> dict | None:
             "ESCALATION: <type> or WAITING: <operator action> for it, or finish the blocked step; "
             "the plan stays active."
         )
-        result = {"followup_message": reason} if _native_cursor(data) else {"decision": "block", "reason": reason}
         _save_state(root, {**keep, "signature": pc_sig, "blocks": pc_blocks})
-        return result
+        return {"decision": "block", "reason": reason}
+    unfinished = [step for done, step in steps if not done]
+    bad_type = text.startswith("ESCALATION:") and not _escalation_type_ok(text)
     if not open_steps:
-        if not any(not done for done, _ in steps):
+        if not unfinished:
             _clear(root)
+            return None
+        if not bad_type:
+            return None  # nothing unblocked is left: WAITING, a typed ESCALATION or any stop passes
+    pending = open_steps or unfinished
+    if state.get("stalled") == signature:
+        _save_state(root, keep)  # the anti-loop release: the stall was reported, the counter restarts
         return None
+    first = pending[0][:160]
+    if text.startswith("WAITING:"):
+        reason = (
+            f"WAITING refused: unblocked open step: {first}. Continue it or another independent open step; mark a "
+            "step that waits on an executor, reviewer, CI, external operation or Operator decision "
+            "`- [!] <step> - waiting: <who>`. WAITING passes when no unblocked open step remains."
+        )
+    elif bad_type:
+        reason = (
+            "Not an Operator escalation type. Decide procedural choices (review recording, tests, retry, next task, "
+            "reversible steps) from the rules and continue; Operator-reserved merges are reported with "
+            "`WAITING: operator merge PR #<n>`. Types: scope-cost, missing-access, contradiction."
+        )
+    elif text.startswith("ESCALATION:"):
+        reason = (
+            f"Open independent plan step: {first}. Mark the escalated step `- [!] <step> - <reason>` and continue "
+            "with the next independent step; ESCALATION passes when no unblocked open step remains."
+        )
+    elif text.startswith("PLAN COMPLETE"):
+        reason = (
+            f"PLAN COMPLETE refused: open plan step: {first}. Finish it, or mark it "
+            "`- [!] <step> - <reason>` when blocked, and continue."
+        )
+    else:
+        reason = (
+            f"Open plan step: {first}. Continue; a step waiting on an executor, reviewer, CI or the "
+            "Operator is `- [!] <step> - waiting: <who>`; stop only with ESCALATION: <type>, WAITING: (no unblocked "
+            "step left) or PLAN COMPLETE."
+        )
     event = _event_key(data, signature)
     tracked = bool(data.get("conversation_id") or data.get("generation_id"))
     if tracked and state.get("last_event") == event and isinstance(state.get("last_result"), dict):
         return state["last_result"]
     blocks = prior + 1
-    if blocks >= MAX_BLOCKS:
-        result = {
-            "systemMessage": (
-                f"igx stop guard: {MAX_BLOCKS} blocks without progress on '{open_steps[0][:80]}'; "
-                "allowing this stop once. The plan is still active (`/igx-run-plan stop` ends it)."
-            )
-        }
-        _save_state(root, {**keep, "last_event": event, "last_result": result} if tracked else keep)
-        return result
-    if text.startswith("PLAN COMPLETE"):
-        reason = (
-            f"PLAN COMPLETE refused: open plan step: {open_steps[0][:160]}. Finish it, or mark it "
-            "`- [!] <step> - <reason>` when blocked, and continue."
-        )
-    else:
-        reason = (
-            f"Open plan step: {open_steps[0][:160]}. Continue; a step waiting on an executor, reviewer, CI or the "
-            "Operator is `- [!] <step> - waiting: <who>`; stop only with ESCALATION: <type>, WAITING: (no unblocked "
-            "step left) or PLAN COMPLETE."
-        )
-    result = {"followup_message": reason} if _native_cursor(data) else {"decision": "block", "reason": reason}
+    stalled = blocks >= MAX_BLOCKS
+    if stalled:
+        reason = _stall_reason(pending)
+    result = {"decision": "block", "reason": reason}
     _save_state(
         root,
-        {**keep, "signature": signature, "blocks": blocks, "last_event": event, "last_result": result},
+        {
+            **keep,
+            "signature": signature,
+            "blocks": blocks,
+            "last_event": event,
+            "last_result": result,
+            **({"stalled": signature} if stalled else {}),
+        },
     )
     return result
 
@@ -581,25 +574,38 @@ def _is_stopped(root: Path, plan: Path) -> bool:
     return str(plan.resolve()) in _stopped(root)
 
 
-def _cli_flags(args: list[str]) -> tuple[list[str], str, bool, bool]:
-    rest, session, takeover, resume, i = [], "", False, False, 0
+def _cli_flags(args: list[str]) -> tuple[list[str], str, bool, bool, bool]:
+    rest, session, takeover, resume, unbound, i = [], "", False, False, False, 0
     while i < len(args):
         if args[i] == "--takeover":
             takeover = True
         elif args[i] == "--resume":
             resume = True
+        elif args[i] == "--unbound":
+            unbound = True
         elif args[i] == "--session" and i + 1 < len(args):
             session = args[i + 1]
             i += 1
         else:
             rest.append(args[i])
         i += 1
-    return rest, session, takeover, resume
+    return rest, session, takeover, resume, unbound
 
 
-def _cli_start(root: Path, args: list[str], session: str, takeover: bool, resume: bool) -> int:
+def _owned_restart(root: Path, plan: Path) -> bool:
+    """True when ``plan`` is the active plan and already has an owner (a restart keeps that owner)."""
+    try:
+        loaded = read_plan(root) if (root / ACTIVE).is_file() else None
+    except (OSError, ValueError):
+        return False
+    return loaded is not None and loaded[0].resolve() == plan.resolve() and bool(_load_state(root).get("owner"))
+
+
+def _cli_start(root: Path, args: list[str], session: str, takeover: bool, resume: bool, unbound: bool = False) -> int:
     if not args:
-        sys.stderr.write("usage: igx_stop_guard.py start <plan.md> [--session <id>] [--takeover] [--resume]\n")
+        sys.stderr.write(
+            "usage: igx_stop_guard.py start <plan.md> [--session <id>] [--takeover] [--resume] [--unbound]\n"
+        )
         return 2
     plan = Path(args[0]).resolve()
     if not plan.is_file() or not any(not done for done, _ in _steps_of(plan)):
@@ -619,6 +625,12 @@ def _cli_start(root: Path, args: list[str], session: str, takeover: bool, resume
     if reason:
         sys.stderr.write(reason)
         return 3
+    if not session and not unbound and not _owned_restart(root, plan):
+        sys.stderr.write(
+            "refused: no session to bind (CLAUDE_CODE_SESSION_ID is empty and --session is missing); an unbound plan "
+            "holds nobody. Pass --session <id>; Cursor conversations (bound on their first stop) pass --unbound.\n"
+        )
+        return 5
     if str(plan) in stopped:
         stopped.pop(str(plan))
         _save_stopped(root, stopped)
@@ -628,7 +640,7 @@ def _cli_start(root: Path, args: list[str], session: str, takeover: bool, resume
     if mandate_id:
         sys.stdout.write(f"mandate: {mandate_id}\n")
     if not session:
-        sys.stdout.write("unbound: no Claude Code session will be held by this plan; pass --session <id>\n")
+        sys.stdout.write("unbound: no Claude Code session will be held by this plan (Cursor binds on its first stop)\n")
     return 0
 
 
@@ -663,11 +675,11 @@ def cli(argv: list[str]) -> int:
     command = argv[1]
     if command == "autostart":
         return autostart()
-    args, session, takeover, resume = _cli_flags(argv[2:])
+    args, session, takeover, resume, unbound = _cli_flags(argv[2:])
     session = session or os.environ.get("CLAUDE_CODE_SESSION_ID", "").strip()  # the id the hooks get as session_id
     root = find_root() or project_root()
     if command == "start":
-        return _cli_start(root, args, session, takeover, resume)
+        return _cli_start(root, args, session, takeover, resume, unbound)
     if command in ("stop", "cancel"):
         return _cli_stop(root, session, takeover)
     if command == "status":
@@ -855,6 +867,13 @@ def autostart_decide(root: Path, data: dict) -> dict | None:
             continue
         if _is_stopped(root, plan):
             note = f"igx stop guard: plan {plan.resolve()} was STOPPED by the Operator; not restarted (use --resume)."
+            return {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": note}}
+        _mandate_id, error = _plan_mandate(root, plan.read_text(encoding="utf-8"))
+        if error:
+            note = (
+                f"igx stop guard: plan {plan.resolve()} NOT started (Mandate First): {error[:300]}. Fix its "
+                "`Mandate:` line, then run: python scripts/hooks/igx_stop_guard.py start <plan>."
+            )
             return {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": note}}
         _start(root, plan.resolve(), session)
         note = (

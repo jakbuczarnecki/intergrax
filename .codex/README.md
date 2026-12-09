@@ -62,8 +62,6 @@ production configuration, global skill installation, or cloud execution is set.
 | Codex profile | Existing DevOS role | Limit | Authority |
 | --- | --- | --- | --- |
 | Parent chat (default) | orchestrator | 1 | Coordinates; cannot commit product or publish remotely |
-| `igx-researcher` | architect-planner | 3 | Read-only; no shell |
-| `igx-architect` | architect-planner | 1 | Named plans/tickets only |
 | `igx-implementer` | implementer | registry `max_parallel` | Approved isolated worktree; own branch commits with `Ref:` |
 | `ci-investigator` | tester | 1 | Serial Test contract; no product edits or commits |
 | `igx-reviewer` | reviewer | 1 | Read-only; no shell; cannot certify |
@@ -95,8 +93,7 @@ no role registry, routing registry, or trust pin is changed.
 Native names include the plugin namespace:
 
 ```text
-$intergrax-codex:codex-igx-devos-package-delivery
-$intergrax-codex:codex-intergrax-hep-step
+$intergrax-codex:codex-igx-autonomy
 $intergrax-codex:codex-igx-run-plan agent-env/plans/<approved-plan>.md
 $intergrax-codex:codex-igx-run-plan status
 $intergrax-codex:codex-igx-run-plan stop

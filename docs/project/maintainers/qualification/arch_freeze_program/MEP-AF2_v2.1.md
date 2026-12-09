@@ -971,7 +971,7 @@ From `G2`, no change under: `intergrax/`, `agents/`, `applications/`, `pyproject
 |---|---|
 | Section J ladder table | `G2`, `R`, `FCS`, `M3` as in V6.2. |
 | Section J waves W3 and W4, and the critical path | W3 runs on `development`; it ends with `G2` and CI green except the exact expected-red set. In W4, PT-Q02 and PT-Q03 stay; there is no train merge, and `FCS` is the V6.2 docs commit after `R`. |
-| Section K, concurrency | D-4: at most 6 live sub-sessions, at most 2 of them writing (disjoint write sets), one `uv run pytest` at a time. |
+| Section K, concurrency | SUPERSEDED (Operator chat 2026-12-09, M-002; limits: `governance/agent-control-plane/role_registry.yaml`). D-4: at most 6 live sub-sessions, at most 2 of them writing (disjoint write sets), one `uv run pytest` at a time. |
 | Section K, branches and merges | The `arch-freeze/rw-train` branch lines and "train PRs into the train" no longer apply. D-3 (the orchestrator merges reviewed worktree branches into local `development`; the Operator pushes) needs the separate merge-only override recorded in the register. |
 | Section K, development hold and held-path table | The hold "from now until FCS" and the "from FCS until M3" allowance are replaced by V6.1 and V6.3. |
 | N2 | Read as: every ladder SHA is an ancestor of `development`; `git diff G2 R` is docs only; the held paths at `FCS` and the product tree at `M3` equal those of `G2`. The rest of N2 stands. |

@@ -105,7 +105,7 @@ hours (2026-11-20 05:00-07:00) came from one orchestrator whose Opus subagents p
 - Explicit `model` at dispatch is honoured: `igx-reviewer` with `model: sonnet` from a Haiku parent ran on Sonnet
   (`agent-*.meta.json` and transcript).
 - `CLAUDE_CODE_SUBAGENT_MODEL` does **not** override `model: inherit`: with the variable set to `sonnet`, an
-  `igx-researcher` dispatched without `model` from a Haiku parent ran on Haiku. Routing therefore needs the
+  `igx-researcher` (since retired) dispatched without `model` from a Haiku parent ran on Haiku. Routing therefore needs the
   explicit `model` argument.
 - `BASH_MAX_OUTPUT_LENGTH`, `MAX_MCP_OUTPUT_TOKENS`, `ENABLE_TOOL_SEARCH`, `CLAUDE_CODE_AUTO_COMPACT_WINDOW` are
   present in the installed client. `--settings` adds the two hooks to a session; the 70% reminder reached the
@@ -116,8 +116,7 @@ hours (2026-11-20 05:00-07:00) came from one orchestrator whose Opus subagents p
 | Work | Model | Effort |
 |------|-------|--------|
 | Orchestrator | opus | medium (high for high-risk) |
-| Research (`igx-researcher`) | haiku | low |
-| Task plan (`igx-architect`) | sonnet | medium |
+| Research (native `Explore`) | haiku | low |
 | Implementation (`igx-implementer`) | sonnet | medium |
 | Review (`igx-reviewer`) | sonnet; opus for high risk or when the review contract asks | medium/high |
 
@@ -151,11 +150,11 @@ Paste at the start of an orchestrator session (Desktop or CLI):
 
 ```text
 Token economy (T-IGX-103-A), session rules:
-1. Every Agent dispatch passes model explicitly: igx-researcher haiku; igx-architect and igx-implementer sonnet;
+1. Every Agent dispatch passes model explicitly unless pinned: Explore haiku; igx-implementer sonnet (pinned);
    igx-reviewer sonnet (opus only for high-risk or when the review contract asks). Never omit model.
 2. Rolling-wave planning: detail only the next wave; later waves one line each. Re-plan at wave boundaries.
 3. Briefs: goal, files, acceptance, tests, what is ruled out. No pasted file content or conversation history.
-4. Research goes to igx-researcher (haiku) instead of reading many files in this session.
+4. Research goes to the native Explore agent (haiku) instead of reading many files in this session.
 5. At each wave boundary and before compaction write .tmp/checkpoints/<session_id>.md (state, SHA, open issues,
    next step). After compaction read it instead of re-deriving the state.
 6. Read with offset/limit or grep first; do not re-read a file already in context; keep command output short.
