@@ -16,6 +16,7 @@ import ast
 import importlib
 import importlib.abc
 import importlib.util
+import subprocess
 import sys
 from collections.abc import Iterator, Sequence
 from pathlib import Path
@@ -36,6 +37,7 @@ _PROVIDER_PACKAGES = (
 )
 _BANNED_SDKS = ("ollama", "anthropic", "google.genai", "mistralai", "cohere")
 _SDK = "ollama"
+_REFUSED_SDKS = ("ollama", "anthropic", "google.genai", "mistralai", "cohere")
 
 
 def _imports_of(path: Path) -> set[str]:
@@ -56,12 +58,46 @@ def _banned_imports_of(path: Path) -> set[str]:
     return {sdk for sdk in _BANNED_SDKS if any(name == sdk or name.startswith(f"{sdk}.") for name in imported)}
 
 
-def _scanned_files() -> list[Path]:
+_SCAN_TREES = ("intergrax", "agents", "applications")
+
+
+def _is_generated_copy(relative: Path) -> bool:
+    """Gitignored build-context copies (``docker/runtime-context``) are never product source."""
+    parts = relative.parts
+    return any(parts[i : i + 2] == ("docker", "runtime-context") for i in range(len(parts) - 1))
+
+
+def _tracked_python_files(repo: Path) -> list[Path] | None:
+    """Git-tracked ``*.py`` files under the scanned trees, or ``None`` when git is unavailable."""
+    try:
+        result = subprocess.run(
+            ["git", "ls-files", "-z", "--", *(f"{tree}/*.py" for tree in _SCAN_TREES)],
+            cwd=repo,
+            capture_output=True,
+            check=True,
+            timeout=60,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    names = [n for n in result.stdout.decode("utf-8").split("\0") if n]
+    return sorted(repo / n for n in names if (repo / n).is_file())
+
+
+def _scan_candidates(repo: Path) -> list[Path]:
+    tracked = _tracked_python_files(repo)
+    if tracked is not None:
+        return tracked
     return [
         path
-        for tree in ("intergrax", "agents", "applications")
-        for path in sorted((_REPO / tree).rglob("*.py"))
-        if not any(package in path.parents for package in _PROVIDER_PACKAGES)
+        for tree in _SCAN_TREES
+        for path in sorted((repo / tree).rglob("*.py"))
+        if not _is_generated_copy(path.relative_to(repo))
+    ]
+
+
+def _scanned_files() -> list[Path]:
+    return [
+        path for path in _scan_candidates(_REPO) if not any(package in path.parents for package in _PROVIDER_PACKAGES)
     ]
 
 
@@ -92,21 +128,55 @@ def test_the_scan_reports_a_seeded_violation(tmp_path: Path, source: str) -> Non
     assert _banned_imports_of(seeded)
 
 
+def _run_git(repo: Path, *args: str) -> None:
+    subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True)
+
+
+def test_the_scan_covers_tracked_files_only_and_skips_ignored_copies(tmp_path: Path) -> None:
+    _run_git(tmp_path, "init", "-q")
+    (tmp_path / ".gitignore").write_text("**/docker/runtime-context/\n", encoding="utf-8")
+    tracked = tmp_path / "intergrax" / "tracked_violation.py"
+    ignored = tmp_path / "applications" / "demo" / "docker" / "runtime-context" / "copy.py"
+    untracked = tmp_path / "agents" / "untracked_violation.py"
+    for path in (tracked, ignored, untracked):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("import ollama\n", encoding="utf-8")
+    _run_git(tmp_path, "add", ".gitignore", "intergrax/tracked_violation.py")
+
+    scanned = {p.relative_to(tmp_path).as_posix() for p in _scan_candidates(tmp_path)}
+
+    assert scanned == {"intergrax/tracked_violation.py"}
+    assert _banned_imports_of(tracked) == {"ollama"}
+
+
+def test_the_fallback_scan_excludes_ignored_runtime_context(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(globals(), "_tracked_python_files", lambda repo: None)
+    kept = tmp_path / "intergrax" / "kept.py"
+    skipped = tmp_path / "applications" / "demo" / "docker" / "runtime-context" / "copy.py"
+    for path in (kept, skipped):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("import ollama\n", encoding="utf-8")
+
+    scanned = {p.relative_to(tmp_path).as_posix() for p in _scan_candidates(tmp_path)}
+
+    assert scanned == {"intergrax/kept.py"}
+
+
 def test_the_image_loader_has_no_notebook_import() -> None:
     assert "IPython" not in _imports_of(_REPO / "intergrax" / "multimedia" / "image_smart_loader.py")
 
 
 class _RefuseSdk(importlib.abc.MetaPathFinder):
     def find_spec(self, fullname: str, path: Sequence[str] | None, target: ModuleType | None = None) -> None:
-        if fullname == _SDK or fullname.startswith(f"{_SDK}."):
-            raise ImportError(f"the {_SDK} SDK is refused outside the provider package in this test")
+        if any(fullname == sdk or fullname.startswith(f"{sdk}.") for sdk in _REFUSED_SDKS):
+            raise ImportError(f"the {fullname} SDK is refused outside the provider package in this test")
         return None
 
 
 @pytest.fixture
 def sdk_refused(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     for name in list(sys.modules):
-        if name == _SDK or name.startswith(f"{_SDK}."):
+        if any(name == sdk or name.startswith(f"{sdk}.") for sdk in _REFUSED_SDKS):
             monkeypatch.delitem(sys.modules, name)
     for name in ("model_routing_qualifier.qualification_types",):
         monkeypatch.delitem(sys.modules, name, raising=False)
