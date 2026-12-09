@@ -1,0 +1,36 @@
+{
+  "all_exit_zero": true,
+  "head": "6bb1734606bce81918f8c74d7d81fedad4991e70",
+  "tracked_tree_dirty": false,
+  "tree": "88bbdc2cb9c2cba56e460d01e954c507b1fd34d9",
+  "witnesses": {
+    "R01": {
+      "command": "pytest -q tests/unit/runtime/adaptive/agent_design_search/test_static_gate.py tests/unit/runtime/adaptive/agent_design_search/test_contracts.py::test_w2_delta_requires_declared_change_scope",
+      "counts": {
+        "passed": 15
+      },
+      "exit": 0
+    },
+    "R02": {
+      "command": "pytest -q tests/unit/runtime/adaptive/agent_design_search/test_static_gate.py tests/unit/runtime/adaptive/agent_design_search/test_contracts.py::test_w2_unbounded_or_over_cap_limits_rejected",
+      "counts": {
+        "passed": 15
+      },
+      "exit": 0
+    },
+    "R03": {
+      "command": "pytest -q tests/unit/runtime/adaptive/agent_design_search/test_strategies.py tests/unit/runtime/adaptive/agent_design_search/test_static_gate.py::test_w2_each_candidate_gated_and_rejection_archived",
+      "counts": {
+        "passed": 6
+      },
+      "exit": 0
+    },
+    "R04": {
+      "command": "pytest -q tests/unit/runtime/adaptive/agent_design_search/ tests/integration/runtime/adaptive/agent_design_search/",
+      "counts": {
+        "passed": 792
+      },
+      "exit": 0
+    }
+  }
+}
