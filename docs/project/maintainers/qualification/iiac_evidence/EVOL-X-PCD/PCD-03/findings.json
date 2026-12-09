@@ -1,0 +1,90 @@
+{
+  "schema_version": "evol_x_pcd_findings.v1",
+  "stage_id": "EVOL-X",
+  "ticket": "none (Operator chat order, post-ticket policy)",
+  "delta_id": "PCD-03",
+  "audited_implementation_sha": "ba89d3ece774ab2df3c5bb25bfc5780fb24b10b5",
+  "base_sha": "3c4a641b3e48a13f437e830a0562e2a80b03aabb",
+  "auditor_session_id": "subagent:independent-quality-auditor:PCD-03",
+  "auditor_agent_id": "independent-quality-auditor",
+  "not_certification": true,
+  "overall_verdict": "PASS_SCOPED",
+  "summary": {
+    "PROVEN_ARCHITECTURAL_DEFECT": 0,
+    "IN_SCOPE_BLOCKER": 0,
+    "blocking_for_scoped_pass": 0
+  },
+  "delta_checks": {
+    "a_delta_is_exactly_six_paths": "HOLDS: git diff --no-renames over the audited_implementation_sha prefixes of EVOL_X_AUDITED_SCOPE gives twelve paths; six are the PCD-01 paths (unchanged since ae71b803f) and PCD-02 paths (unchanged since 47952a9ef); the remaining six are exactly the in_scope list, changed only by 1ca20aa8d, 20d3a9139 and 25f5c66e5; the evidence_publication_sha prefix is unchanged since bbf3e33bc",
+    "b_getattr_replacements_equivalent": "HOLDS: at X intergrax.utils.attribute_access.optional(obj, name) is getattr(obj, name) and re-raises AttributeError; optional(obj, name, default) returns default only on AttributeError, as three-argument getattr; the direct attribute reads replace getattr on names that are declared fields or are guarded by isinstance; measured old (B) vs new (X): extractors._docstring_nodes and scan_source 0 differences over 15548 tracked Python files, dossier call-name expression 0 differences over 653107 Call nodes, assess_deploy_safety 0 of 384 input combinations, classify_workflow_change 0 of 128, CompatXRegistryAdapter.schema_for 0 of 8 registry entries plus identical KeyError, P03Manifest and M09AutomatedDiagnosticQualification identical results for the committed bundle files and every short, missing and None SHA variant, missing attribute keys raise the same AttributeError with the same message",
+    "c_gate_tests_not_weaker": "HOLDS: the only test file in scope (test_evol_x_dossier_triggers.py) keeps both assertions of test_dossier_module_is_passive_no_runtime_imports_no_writes unchanged; only the expression that builds the call-name set changed and it yields the same set; the import of intergrax in the test file does not reach the parsed dossier module; compat_x.py is an adapter, not a test",
+    "d_lim_and_frz_hold": "HOLDS: no commit below the EVOL-X evidence or qualification/evol_x docs trees since 47952a9ef; LIM-01..10 text and FRZ-EVOL-01..10 dispositions unchanged; no limitation is contradicted by the delta",
+    "e_vl3_manifest_unchanged": "HOLDS: evol_vl3_execution_manifest.v1.json unchanged since 47952a9ef; evol_x_vl3_manifest.py --check OK (292)",
+    "f_inventory_or_metric_computation_touched": false
+  },
+  "findings": [
+    {
+      "id": "PCD3-F01",
+      "severity": "INFO",
+      "class": "OBSERVATION",
+      "area": "import graph",
+      "title": "Two change_safety modules gain an import edge to intergrax.utils.attribute_access",
+      "summary": "deployment_safety.py and workflow_evolution.py now import intergrax.utils.attribute_access (compat_x.py and the dossier test as well). This is allowed: test_evol_x_import_boundaries forbids only tests imports in change_safety and explicitly accepts 'from intergrax import x'; production roots still import no testing_support. Inventory and metric code is unchanged, but the live import graph at X has these extra outgoing edges, so any graph, inventory or source digest computed at X differs from one computed at B and freshness triggers fire against a baseline accepted earlier, as designed (cf. PCD2-F01). Reverse dependencies of the M-03 arcs A5 and A6 (changed_paths include extractors.py, deployment_safety.py, workflow_evolution.py) do not change; test_evol_x_m03_causal_audit passes at X.",
+      "disposition": "NO_ACTION"
+    },
+    {
+      "id": "PCD3-F02",
+      "severity": "LOW",
+      "class": "SCOPED_LIMITATION",
+      "area": "certified evidence / implementation evidence",
+      "title": "PR 1175 was merged without a completed pytest run; this audit is the first test evidence for its four in-scope modules",
+      "summary": "The PR 1175 (T-IGX-390-A) description records that no pytest run completed (Operator decision) and igx_gov ticket was not run. This audit ran the gate tests that import the four modules (200 passed, 1 skipped) and the old-versus-new probes. The certified P03 evidence stays bound to TEST_EXECUTION_SHA; the runs here are delta-audit evidence, not certification evidence.",
+      "disposition": "ACCEPTED_LIMITATION"
+    },
+    {
+      "id": "PCD3-F03",
+      "severity": "INFO",
+      "class": "SCOPED_LIMITATION",
+      "area": "artifacts.py",
+      "title": "M09HumanDrillArtifact._check_cases equivalence is shown by inspection only",
+      "summary": "No committed instance of M09HumanDrillArtifact exists (template files only), so it was not probed. Its rewrite is token-for-token the same pattern as M09AutomatedDiagnosticQualification (same two fields, same order, same message), which was probed with identical results.",
+      "disposition": "ACCEPTED_LIMITATION"
+    },
+    {
+      "id": "PCD3-F04",
+      "severity": "INFO",
+      "class": "OBSERVATION",
+      "area": "A-11 lane (outside audited scope)",
+      "title": "The preflight script changed after PCD-02 (1ca20aa8d, _loaded_module_paths); the change is behaviour-equivalent",
+      "summary": "getattr(module, '__file__', None) followed by 'if not file: continue' became try: module.__file__ except AttributeError: continue. Both skip a module without __file__ and treat None or empty the same way. Not a path of EVOL_X_AUDITED_SCOPE; reviewed as lane context only. The PCD lane tests (test_pcd_*, stale audit) and the W402-02 module byte-binding tests passed; test_w402_02_real_clone_is_clean_and_every_imported_gate_module_is_byte_bound was skipped on this host because a fresh clone has no core.longpaths and checkout failed with 'Filename too long'.",
+      "disposition": "NO_ACTION"
+    },
+    {
+      "id": "PCD3-F05",
+      "severity": "INFO",
+      "class": "OBSERVATION",
+      "area": "PCD register / ancestry",
+      "title": "At X the PCD-02 entry is rejected because its audit_publication_sha is not an ancestor; an ancestry-only merge exists on igx/evolx-pcd03",
+      "summary": "cb1f4d9e5 (PCD-02 audit_publication_sha) is not an ancestor of X; the PCD-02 evidence reached development through 8f7b3dc59 (PR 1171), a different commit. The preflight at X reports 'entry PCD-02: audit_publication_sha must be a strict ancestor of HEAD; nothing is cleared'. Commit 807c2a5c591c1246c10fb1aea2017e09082b0b5b on igx/evolx-pcd03 (not on development) has parents ba89d3ece and cb1f4d9e5 and tree ac2e0c36e4ebcbb28a3c5ac4732c17975df41651, identical to the tree of X, so it changes no file. The six indexed PCD-02 files have identical blobs at X and at cb1f4d9e5; EVIDENCE_INDEX.json is absent at cb1f4d9e5 (certifier-written later) and its sha256 at X equals the register evidence_index_digest; every indexed sha256 matches the file at X. The merge was prepared by the orchestrator session that dispatched this audit (see PCD3-F06). Whether it lands is outside this audit.",
+      "disposition": "NO_ACTION"
+    },
+    {
+      "id": "PCD3-F06",
+      "severity": "INFO",
+      "class": "RESIDUAL",
+      "area": "independence",
+      "title": "Session identities are process_enforced and the auditor is a subagent of the orchestrator that prepared the publication branch",
+      "summary": "This auditor session (subagent:independent-quality-auditor:PCD-03) was dispatched by the orchestrator session that also prepared the publication branch igx/evolx-pcd03 and the ancestry merge 807c2a5c5. That orchestrator authored none of the audited commits (1ca20aa8d, 20d3a9139, 25f5c66e5) and neither did this auditor. The auditor received the expected path list and the question from its brief and re-derived the delta itself. The lane cannot prove session identity (LIM-10 analogue). PRs 1208 and 1221 record no implementer session id.",
+      "disposition": "ACCEPTED_LIMITATION"
+    },
+    {
+      "id": "PCD3-F07",
+      "severity": "LOW",
+      "class": "PROCESS",
+      "area": "publication",
+      "title": "The handoff record is unsigned; it must be completed before audit_publication_sha",
+      "summary": "The Operator attestation boxes are unticked and the record has no approval line, so the lane fails closed until a session commissioned by the Operator completes it before the publisher commits these bytes. certifier_disposition.certifier_session_id must equal subagent:certification-governance-agent:PCD-03.",
+      "disposition": "OPEN_PROCESS_STEP"
+    }
+  ]
+}
