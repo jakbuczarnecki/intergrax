@@ -19,7 +19,7 @@ agent follows). Every section below says which, and why the control exists.
 7. [The igx_gov CLI](#7-the-igx_gov-cli)
 8. [Merge guard](#8-merge-guard)
 9. [Independent review](#9-independent-review)
-10. [Policy pin, held-path freeze, ticket locks](#10-policy-pin-held-path-freeze-ticket-locks)
+10. [Policy pin and held-path freeze](#10-policy-pin-and-held-path-freeze)
 11. [CI and GitHub](#11-ci-and-github)
 12. [Tests that protect layer A](#12-tests-that-protect-layer-a)
 13. [Honest limits](#13-honest-limits)
@@ -116,7 +116,7 @@ user-invocable only and lists many others as name-only (hidden description) to s
 | Skill | Purpose | Routed role (registry) |
 |---|---|---|
 | `igx-autonomy` | Execution contract: roles, parallelism, decision boundary, DONE/BLOCKED reports, publication by guard class, verification | orchestrator |
-| `igx-run-plan` | Run an approved or mandate plan to the end; the Stop hook keeps the session working | - |
+| `igx-run-plan` | Run an approved plan to the end; the Stop hook keeps the session working | - |
 | `igx-worktree` | Create and use git worktrees for agents | - |
 | `sfx-session`, `sfx-discover`, `sfx-specify`, `sfx-resolve`, `sfx-blueprint`, `sfx-integration-setup`, `sfx-test-plan`, `sfx-present` | Scenario Factory lifecycle: proposal-only drafts under `.tmp/sfx/<slug>/` (see DELIVERY-LAYER) | - |
 
@@ -127,7 +127,7 @@ Rules with `loading` `explicit` or `auto` also become `/<id>` skills in Claude C
 
 | Agent | Tools | Effort / turns | Purpose |
 |---|---|---|---|
-| `igx-implementer` | Read, Edit, Write, Grep, Glob, Bash | medium / 150, isolation worktree | Implements one package or plan step in `<parent>/_wt/<repo>/<slug>`; commits with `Ref:`; after `igx_gov ticket` may push its own branch and run `gh pr create/view/checks`; never `gh pr merge`, `gh api` writes, `curl`, `git config`, `reset --hard`, `--no-verify`, force push or `INTERGRAX_SKIP_*` |
+| `igx-implementer` | Read, Edit, Write, Grep, Glob, Bash | medium / 150, isolation worktree | Implements one package or plan step in `<parent>/_wt/<repo>/<slug>`; commits without a trailer; after `igx_gov ticket` may push its own branch and run `gh pr create/view/checks`; never `gh pr merge`, `gh api` writes, `curl`, `git config`, `reset --hard`, `--no-verify`, force push or `INTERGRAX_SKIP_*` |
 | `igx-reviewer` | Read, Grep, Glob | medium / 60 | Read-only advisory pre-review; findings as `severity \| path:line \| defect \| failure scenario`; never writes `Review: PASS`, never declares G6 |
 
 Both end with exactly `DONE: <one line>` or `BLOCKED: <reason>` and state that the `maxTurns` stop is not
@@ -139,18 +139,13 @@ cannot mutate anything.
 
 ## 4. Roles and control plane
 
-**What it is.** `governance/agent-control-plane/` defines roles, skill routing and the ticket lifecycle.
+**What it is.** `governance/agent-control-plane/` defines roles and skill routing.
 
 Rights (`may_commit`, `may_merge`, `commit_scope`), `default_role` and `subagent_role_map` (`max_parallel`,
 `requires_worktree`) are defined only in `governance/agent-control-plane/role_registry.yaml`; this document does not
 restate them.
 
 - `skill_routing_registry.yaml`: `igx-autonomy` mapped to a role and a path.
-- `task_lifecycle.yaml`: states `draft`, `plan_pending`, `plan_approved`, `in_progress`, `quality_gate`,
-  `ready_for_audit`, `closed`. A mandate ticket starts at `in_progress`; `plan_pending` and `plan_approved` and their
-  approval guard are legacy. `in_progress` to `quality_gate` requires `igx_gov ticket`. Guards are enforced by
-  `verify_ticket_lifecycle.py`.
-- `plan_approvers.yaml`: `legacy_only: true`.
 - `MATRIX.md`: generated role-to-skill table.
 - Verify scripts (all run by `igx_gov doctor`): `verify_agent_control_plane.py` (exactly 8 roles, default `orchestrator`,
   non-empty subagent map), `verify_control_plane_consistency.py` (skill roles and paths exist), `verify_agent_skills.py`
@@ -160,17 +155,15 @@ restate them.
 
 ## 5. Autonomy model
 
-**What it is.** Autonomy is bounded by the task actually assigned to the session: within it, under a valid mandate
-or a started plan, agents execute step by step and never ask for a go-ahead. A mandate or a prepared plan starts
-nothing; an Operator stop (`/igx-run-plan stop`, alias `cancel`) records the plan as STOPPED, not complete, and only
+**What it is.** Autonomy is bounded by the task actually assigned to the session: within it, under the Operator's order
+or a started plan, agents execute step by step and never ask for a go-ahead. A prepared plan starts nothing; an
+Operator stop (`/igx-run-plan stop`, alias `cancel`) records the plan as STOPPED, not complete, and only
 `start <plan> --resume` restarts it.
 
-**Plans.** Multi-step or mandate work first writes `agent-env/plans/<name>.md` with `- [ ]` steps and a
-`Mandate: governance/mandates/M-NNN.yaml` line. Only accepting a plan with at least
+**Plans.** Multi-step work first writes `agent-env/plans/<name>.md` with `- [ ]` steps. Only accepting a plan with at least
 two steps (one open) via `ExitPlanMode` or `/igx-run-plan <plan>` starts the Claude Code stop guard; writing a plan under
-`agent-env/plans/` prints `prepared, NOT started` and starts nothing (`start` validates the `Mandate:` line against
-`origin/development`). `/igx-run-plan <plan>` starts the guard by hand (`status`, `stop` also exist; exit 3
-means another session owns an open plan).
+`agent-env/plans/` prints `prepared, NOT started` and starts nothing. `/igx-run-plan <plan>` starts the guard by hand
+(`status`, `stop` also exist; exit 3 means another session owns an open plan).
 
 ```mermaid
 stateDiagram-v2
@@ -180,7 +173,7 @@ stateDiagram-v2
   Blocked --> Open: blocker removed
   Done --> [*]: no open step, PLAN COMPLETE
   Blocked --> Escalated: no independent step left
-  Escalated --> [*]: ESCALATION with one of five types
+  Escalated --> [*]: ESCALATION with one of three types
 ```
 
 Checkbox forms: `- [ ]` open, `- [x]` done, `- [!] <step> - <reason>` blocked. `PLAN COMPLETE` is accepted only with no
@@ -191,10 +184,9 @@ open step and no blocked step.
 Sub-agent reports, the decision boundary, escalation and anti-loop rules: `/igx-autonomy` (types: core, Autonomy).
 
 **What agents never do.** Merge outside `igx_gov merge`; use `gh pr merge`, `--admin` or `--auto`; push to `development`;
-force push; change GitHub settings; review or merge their own ticket package; declare G6 or IIAC PASS; edit protected paths
-outside a mandate. They also do not poll (no Monitor, no `git fetch` loops, no sleep loops).
+force push; change GitHub settings; review or merge their own elevated PR; declare G6 or IIAC PASS; merge Operator-tier paths. They also do not poll (no Monitor, no `git fetch` loops, no sleep loops).
 
-**Why.** Approval round trips are cost without safety once the Operator has authorized a scope. The stop guard and the
+**Why.** Approval round trips are cost without safety once the Operator has given the order. The stop guard and the
 three escalation types keep an autonomous session working until the plan is done while still stopping for real decisions.
 
 ## 6. Runtime guards
@@ -269,16 +261,9 @@ user `.local/bin`. Mode semantics: `agent-env/rules/igx-cursor-direct-execution.
 | Hook | Runs | Enforces |
 |---|---|---|
 | `pre-commit` | `scripts/ci/run_pre_commit_gate.py` | `ruff check` and `ruff format --check` on staged Python files; `diff_scoped_gates.py --mode staged` |
-| `pre-push` | `scripts/ci/run_push_gate.py --from-hook` | For updates of `development`: File Exchange receipt check (before any skip); diff-scoped gates; ticket `Ref:` trailer gate; finalization lock; regression profile `fast` |
+| `pre-push` | `scripts/ci/run_push_gate.py --from-hook` | For updates of `development`: File Exchange receipt check (before any skip); diff-scoped gates; finalization lock; regression profile `fast` |
 
-Emergency skip variables exist (`INTERGRAX_SKIP_PUSH_GATE`, `INTERGRAX_SKIP_PRE_COMMIT_GATE`,
-`INTERGRAX_SKIP_TICKET_REF_GATE`); agents never set them. The File Exchange check ignores them.
-
-The ticket `Ref:` gate (`verify_commit_ticket_refs.py`) requires, for every commit touching `intergrax/`, `agents/`,
-`applications/` or `scripts/`, exactly one `Ref: governance/tickets/T-IGX-NNN-L.md` line. It runs in `igx_gov ticket`, the
-pre-push hook and the CI job `ticket-governance` (strict `--ci` mode ignores the skip variable and requires the ticket to
-exist at `HEAD`). Historical commits are exempted only through `governance/tickets/historical_ref_evidence.json` read from
-the trusted base.
+Emergency skip variables exist (`INTERGRAX_SKIP_PUSH_GATE`, `INTERGRAX_SKIP_PRE_COMMIT_GATE`); agents never set them. The File Exchange check ignores them.
 
 **Why.** Local hooks give fast feedback and stop agents from the worst mistakes (pushing to `development`, merging by hand)
 before a server is involved; they are process controls, not server enforcement (section 13).
@@ -291,15 +276,15 @@ before a server is involved; they are process controls, not server enforcement (
 |---|---|
 | `bootstrap` | Install git hooks, verify push-gate readiness |
 | `doctor` | Run push-gate readiness, policy registry, control-plane verifiers, `sync_agent_env.py --check`; require `GOVERNANCE-MANIFEST.yaml` |
-| `ticket` | Quality sequence: SDD enrollment check, ticket `Ref:` gate, policy registry, regression profile (`--profile fast` default; `smoke`, `enterprise`, `full`) |
+| `ticket` | Quality sequence: SDD enrollment check, policy registry, regression profile (`--profile fast` default; `smoke`, `enterprise`, `full`) |
 | `before-push` | Alias of `ticket --profile fast --skip-smoke` (`--push-gate-only` runs the push gate) |
 | `lint` | Ruff on changed paths |
 | `inventory` | Print the DCP component list |
 | `sync-adapters` | Regenerate adapters, matrix and fragments |
 | `sdd` | IGX-SDD v0.2 opt-in delivery controls |
 | `pr-ready` | Mark a draft PR ready under the merge-guard checks |
-| `merge` | Guarded merge into `development` when C1-C8 pass |
-| `review-record` | Desktop reviewer: record `Review: PASS @ <sha>` in the ticket and push it |
+| `merge` | Guarded merge into `development` when C2-C8 pass |
+| `review-record` | Desktop reviewer: record `Review: PASS @ <sha>` in the PR description |
 | `review-run` | Orchestrator: headless read-only review of a PR head; records PASS on success |
 
 Regression profiles: `fast` runs environment conformance, `uv lock --check`, ruff on changed paths, and two import-boundary
@@ -310,26 +295,26 @@ touches `intergrax/runtime/`, `agents/` or `tests/`, suggesting `--profile smoke
 ## 8. Merge guard
 
 **What it is.** `scripts/governance/agent_merge.py`, reached through `igx_gov merge` and `igx_gov pr-ready`:
-`igx_gov merge --pr N --expect-sha <40 hex> --session local_<uuid> [--dry-run]`. Exit codes: 0 ok, 2 a condition failed,
-3 Operator merge required or `STOP_EXECUTION`, 125 tool failure.
+`igx_gov merge --pr N --expect-sha <40 hex> --session local_<uuid> [--dry-run]`. Exit codes: 0 ok; 2 a gate failed and is
+fixable (fix the cause, re-run); 3 only for an Operator-tier path, an invalid or tampered policy or control file, a
+reserved decision or `STOP_EXECUTION`; 125 tool failure.
 
 | Check | What the code verifies |
 |---|---|
-| C1 | The PR body has exactly one `Ref: governance/tickets/T-IGX-NNN-L.md` and the ticket is authorized. Mandate ticket: valid post-plan state, mandate valid today for `guarded_merge` at `origin/development`, `Mandate:` and `Implementer session:` equal the base ticket if it exists there, no approval block. Legacy ticket (already on `origin/development`): plan digest, lifecycle and approval bindings. A new ticket without a mandate exits 3 |
 | C2 | `--expect-sha` is 40 hex; PR head equals it; the remote branch head equals it; the merge is pinned with `--match-head-commit` |
 | C3 | Every required check from the policy is `SUCCESS`, `SKIPPED` or `NEUTRAL` on the head; pending or missing fails; informational checks never block; a red `governance-fast` passes only through a live `expected_red` entry equal to the head's failing test IDs |
-| C4 | The ticket `## Review` has a last line `Review: PASS @ <sha>` and a `Reviewer session:` that is not an implementer (current or previous); the reviewed sha is the head, or an ancestor whose later commits touch only the ticket review lines, or an identical net change. A `cli_` reviewer is re-validated against its transcript |
-| C5 | The merging session matches `local_`, `cloud_` or `remote_<uuid>`, or is the headless publication session of `igx_gov publish-run` (`cli_<uuid>`, bound by the hook to itself and proven by its transcript); is not an implementer; is not the reviewer, except for mandate tickets and review-record PRs |
+| C4 | Elevated PRs only: the PR description has a `## Review` section whose last review line is `Review: PASS @ <sha>` equal to the head, and a `Reviewer session:` that is not the `Implementer session:`. A `cli_` reviewer is re-validated against its transcript |
+| C5 | The merging session matches `local_`, `cloud_` or `remote_<uuid>`, or is the headless publication session of `igx_gov publish-run` (`cli_<uuid>`, proven by its transcript); is not the implementer |
 | C6 | Base is `development`; not a draft (unless `pr-ready`); mergeable; merge state `CLEAN`, `HAS_HOOKS` or `BEHIND` |
-| C7 | Merge method: `squash` by default; `merge` only with the single line `History: preserve` on a mandate ticket, or a legacy delegation record that authorizes it |
-| C8 | Default deny by path tier; every changed path lies in the ticket `## Write set` and inside the mandate (or, for legacy tickets, the plan write set read at `origin/development`); other tickets' approval and review fields must not change |
+| C7 | Merge method: `squash` by default; `merge` only with the single line `History: preserve` in the PR description |
+| C8 | Default deny by path tier; the non-weakening check for elevated paths |
 
 ```mermaid
 flowchart TD
   P["gh pr view + fetch origin/development"] --> SC{"self-check: merge controls equal origin/development"}
   SC -->|"differs"| E3["exit 3: Operator merge"]
   SC -->|"same"| PL["load policy from origin/development"]
-  PL --> EV["evaluate C1-C8"]
+  PL --> EV["evaluate C2-C8"]
   EV -->|"only operator-tier paths fail"| OR["OPERATOR MERGE READY, exit 3"]
   EV -->|"other check fails"| E2["exit 2: fix and retry"]
   EV -->|"all pass"| MG["gh pr merge --match-head-commit (squash)"]
@@ -343,74 +328,57 @@ others use `fnmatch`):
 
 | Tier | Meaning | Examples |
 |---|---|---|
-| `product` (`agent_mergeable`) | An agent may merge | `intergrax/`, `agents/`, `applications/`, `tests/`, `docs/`, File Exchange SPEC/REPORT files, tickets, legacy ticket plans |
-| `elevated` (`mandate_mergeable`) | An agent may merge only for a mandate ticket with C1-C7 green and a passing non-weakening check | `scripts/qualification/`, `tests/unit/governance/`, three narrow workflow files |
-| `operator` | Always an Operator merge | everything else (default deny), `never_agent_mergeable` (for example `docs/project/technical/devos/`, `governance/POLICY-HIERARCHY.md`, the IIAC protocol, conftest files), `protected_paths` (hooks, `agent-env/rules`, agents, control plane, merge policy, `.github/`, mandates, guard scripts) |
+| `product` (`agent_mergeable`) | An agent may merge | `intergrax/`, `agents/`, `applications/`, `tests/`, `docs/`, File Exchange SPEC/REPORT files |
+| `elevated` (`mandate_mergeable`, historical key name) | An agent may merge with C2-C7 green, an independent review in the PR description and a passing non-weakening check | `scripts/qualification/`, `tests/unit/governance/`, three narrow workflow files |
+| `operator` | Always an Operator merge | everything else (default deny), `never_agent_mergeable` (for example `docs/project/technical/devos/`, `governance/POLICY-HIERARCHY.md`, the IIAC protocol, conftest files), `protected_paths` (hooks, `agent-env/rules`, agents, control plane, merge policy, `.github/`, guard scripts) |
 
 Precedence: an explicit file entry in `protected_paths`, then an explicit file entry in `mandate_mergeable`, then other
 `protected_paths` entries, then `mandate_mergeable`, then `never_agent_mergeable`, then `agent_mergeable`, then default deny.
-A `mandate_mergeable` entry that matches an authority path (mandates, control plane, merge policy, hooks, guard scripts,
+A `mandate_mergeable` entry that matches an authority path (control plane, merge policy, hooks, guard scripts,
 `agent-env/`, `.claude/`, `.cursor/`, the policy pin) makes the policy invalid (exit 3). `unit-tests.yml` is deliberately
 absent from the elevated list.
 
-**Non-weakening check** (elevated paths only): per path against the merge base, it fails on deleted or renamed-away files,
-new Python files with skip or xfail, removed or changed workflow triggers, jobs and steps (new ones are free), removed
-`test_*` definitions in `tests/unit/governance/`, and more skip or xfail markers than before.
+**Non-weakening check** (elevated paths only; a failure is exit 2): per path against the merge base, it fails on deleted or
+renamed-away files, new Python files with skip or xfail, removed or changed workflow triggers, jobs and steps (new ones are
+free), removed `test_*` definitions in `tests/unit/governance/`, and more skip or xfail markers than before.
 
-**Self-check.** The guard compares the working copy with `origin/development` for `agent_merge.py`, `mandate.py`, the
-ticket and plan validators, the bash guard and hook library, the merge policy, the role registry, the lifecycle file and
-every `scripts/governance/igx_gov/*.py`. Any difference exits 3. `review_record`, `review_run` and the bash guard run the
-same check.
+**Self-check.** The guard compares the working copy with `origin/development` for `agent_merge.py`, `session_identity.py`,
+the bash guard and hook library, the merge policy, the role registry and the package `__init__` files. Any difference exits
+3. `review_record`, `review_run` and the bash guard run the same check.
 
-**Merge method and verification.** The default is `--squash`; the body ends with the `Ref:` trailer. After the merge, the
-guard re-fetches, reads the merge commit, requires parents `[base]` (squash) or `[base, head]` (merge) and a tree equal to
-the clean merge of base and head. Any mismatch prints `STOP_EXECUTION`.
+**Merge method and verification.** The default is `--squash`. After the merge, the guard re-fetches, reads the merge
+commit, requires parents `[base]` (squash) or `[base, head]` (merge) and a tree equal to the clean merge of base and head.
+Any mismatch prints `STOP_EXECUTION`.
 
-**Special PR kinds.**
-
-- Review-record PR: touches only its ticket, changes only the review and lifecycle lines, and names the merged PR it
-  reviews. Its checks prove that the landed change equals the reviewed candidate. The merging session may equal the reviewer.
-- File Exchange PR (exactly one `coordination/**/SPEC.md` or `REPORT.md`): skips C1, C4 and C5, uses the required check
-  `File Exchange / validate-file-exchange` and a role match, and always squashes.
+**Special PR kinds.** A File Exchange PR (exactly one `coordination/**/SPEC.md` or `REPORT.md`) skips C4 and C5, uses the
+required check `File Exchange / validate-file-exchange` and a role match, and always squashes.
 
 **Why.** One tool owns the decision to merge, derives all inputs from the fetched base and the PR head SHA, and fails
 closed. Operator-tier paths are never decided by the same agents the rules bind.
 
 ## 9. Independent review
 
-C4 requires a review by a session that is not an implementer. Two routes record it; both write only the ticket
-`## Review` lines (and the lifecycle line) as one commit on top of the reviewed head.
+C4 requires, for elevated PRs, a review by a session that is not the implementer. Two routes record it; both only append
+`Review: PASS @ <sha>` and `Reviewer session: <id>` to the `## Review` section of the PR description (no commit).
 
 **Route 1 - desktop reviewer session.** The reviewer is a separate desktop session. It runs
-`igx_gov review-record --pr <n> --ticket <path> --sha <head> --session local_<uuid>`. The session id is written literally,
-not as a variable, because the bash guard reads the command text before expansion.
+`igx_gov review-record --pr <n> --sha <head> --session local_<uuid>`. The session id is written literally,
+not as a variable, because the bash guard reads the command text before expansion. The command refuses when the reviewer
+is the implementer or the head differs from `--sha`.
 
-```mermaid
-sequenceDiagram
-  participant RV as Reviewer (local_ session)
-  participant BG as Bash guard
-  participant RR as review-record
-  participant GH as GitHub PR branch
-  RV->>BG: igx_gov review-record --session local_uuid
-  BG->>BG: session record matches payload, merge controls equal origin/development
-  BG->>RR: allowed
-  RR->>RR: refuse if reviewer is an implementer or edit leaves review lines
-  RR->>GH: build commit with plumbing, fast-forward push
-  GH-->>RV: ticket has Review PASS and Reviewer session
-```
-
-**Route 2 - headless review.** `igx_gov review-run --pr <n> --sha <head> --ticket <path>` (orchestrator) starts
+**Route 2 - headless review.** `igx_gov review-run --pr <n> --sha <head>` (orchestrator) starts
 `claude -p` with a fixed prompt, `--tools Glob,Grep,Read`, `--permission-mode dontAsk`, `--strict-mcp-config`, a model
 (default `sonnet`), a budget (default 2 USD) and a fresh `--session-id`. The review runs in a detached worktree of the
-candidate SHA: `<parent>/_wt/<repo>/review-<pr>-<sha8>` is the context directory, the worktree is its `tree/` subdirectory, next to `ticket.md`, `review.diff` and `files.txt`; no candidate `CLAUDE.md` is loaded there.
+candidate SHA: `<parent>/_wt/<repo>/review-<pr>-<sha8>` is the context directory, the worktree is its `tree/`
+subdirectory, next to `pr.md` (the PR description), `review.diff` and `files.txt`; no candidate `CLAUDE.md` is loaded there.
 
 ```mermaid
 sequenceDiagram
   participant OR as Orchestrator
   participant RN as review-run
   participant CL as claude -p (read-only)
-  participant GH as GitHub PR branch
-  OR->>RN: igx_gov review-run --pr --sha --ticket
+  participant GH as PR description
+  OR->>RN: igx_gov review-run --pr --sha
   RN->>RN: validate PR, self-check, detached worktree
   RN->>CL: fixed prompt, Read Grep Glob only
   CL-->>RN: transcript, last line VERDICT
@@ -419,32 +387,29 @@ sequenceDiagram
 ```
 
 The transcript validator (`headless_review_error`) requires: exactly one transcript file for the session; every record under
-the same session id; the first user message equal to the fixed prompt for this PR, sha and ticket; every tool call in
+the same session id; the first user message equal to the fixed prompt for this PR and sha; every tool call in
 `{Read, Grep, Glob}`; the last assistant line equal to `VERDICT: PASS <full sha>`. A FAIL or an invalid transcript exits 2
 and writes nothing. C4 re-validates a `cli_` reviewer at merge time.
 
-**C4 is not G6 or IIAC.** C4 is ordinary ticket-level code review. It never writes an IIAC manifest and never changes IIAC
+**C4 is not G6 or IIAC.** C4 is ordinary code review. It never writes an IIAC manifest and never changes IIAC
 or G6 status. Formal certification stays a separate process ([EVIDENCE-AND-CERTIFICATION.md](./EVIDENCE-AND-CERTIFICATION.md),
 [INDEPENDENT-REVIEW-HANDOFF.md](./INDEPENDENT-REVIEW-HANDOFF.md)). The `igx-reviewer` subagent is advisory only and its
 output is never a C4 PASS.
 
-**Why.** An implementer judging its own change is no review. Making the review a ticket record bound to a head SHA lets the
+**Why.** An implementer judging its own change is no review. Binding the review record to a head SHA lets the
 merge guard prove, mechanically, that someone else looked at exactly what is being merged. The headless route lets the
 orchestrator obtain that review without a second human-driven session, with the reviewer limited to read-only tools.
 
-## 10. Policy pin, held-path freeze, ticket locks
+## 10. Policy pin and held-path freeze
 
-- **Trusted policy pin** (`governance/TRUSTED_POLICY_PIN.yaml`): sha256 of seven policy files (manifest, policy registry,
-  commit-ref config, four control-plane YAML files). `verify_trusted_policy_pin.py` compares them against the git blob at
+- **Trusted policy pin** (`governance/TRUSTED_POLICY_PIN.yaml`): sha256 of the policy files it lists (manifest, policy
+  registry, control-plane YAML files). `verify_trusted_policy_pin.py` compares them against the git blob at
   `HEAD`; the CI job `governance-policy-pin` runs it. Enforcement is `advisory`; the job is not a required check.
 - **Held-path freeze** (`verify_held_path_freeze.py`, workflow `held-path-freeze`): compares held paths (`intergrax/`,
   `agents/`, `applications/`, `scripts/`, `.github/`, `pyproject.toml`, `uv.lock` and the IIAC governance files) with their
-  state at a recorded `G2` commit. The record
-  the held-path freeze record currently has `status: INACTIVE`, so
+  state at a recorded `G2` commit. The freeze record currently has `status: INACTIVE`, so
   the check prints that nothing is compared and exits 0. It is not a required check.
-- **Ticket locks** (`scripts/governance/ticket_lock.py`): advisory lock files under `.tmp/session/ticket-locks/`. No guard
-  or CI check reads them. The only enforced lock is the pre-push finalization lock `igx-finalize.lock` (single host, TTL
-  3600 s).
+- The only enforced lock is the pre-push finalization lock `igx-finalize.lock` (single host, TTL 3600 s).
 
 ## 11. CI and GitHub
 
@@ -452,8 +417,7 @@ orchestrator obtain that review without a second human-driven session, with the 
 
 | Workflow | Trigger | Purpose |
 |---|---|---|
-| `unit-tests.yml` (Regression gate) | PR; push `main`, `development` (the push trigger has a `paths:` filter that excludes `docs/**` and `**/*.md` but keeps ticket and plan files); dispatch | `ci-smoke`; `governance-fast` and `evol-x-b4-preflight` on PRs into `main` and on push; `governance-policy-pin`; dispatch-only qualification and gate jobs |
-| `ticket-governance.yml` | PR | Ticket approvals check and `Ref:` trailer check (`--ci`) |
+| `unit-tests.yml` (Regression gate) | PR; push `main`, `development` (the push trigger has a `paths:` filter that excludes `docs/**` and `**/*.md` but keeps plan files); dispatch | `ci-smoke`; `governance-fast` and `evol-x-b4-preflight` on PRs into `main` and on push; `governance-policy-pin`; dispatch-only qualification and gate jobs |
 | `boundary-gates.yml` | PR; push `main`, `development` | Five tier-boundary scripts |
 | roadmap-owned verifier workflows | PR; push | Roadmap-owned verifiers run as their own CI jobs |
 | `enterprise-debt-register.yml` | PR; push | Debt register check (not required) |
@@ -473,16 +437,14 @@ orchestrator obtain that review without a second human-driven session, with the 
 | `main` | "Protect main" (20844442) | `governance-fast` among its checks; the full current list is not recorded in the repository |
 
 `governance/merge_policy/protected_paths.yaml` `required_checks` is the merge guard's own per-package gate
-(`ticket-governance`, `ci-smoke`, `boundary-gates`, as `<workflow name> / <job name>`), not a mirror of a ruleset.
-Its `ticket_checks` subset (`ticket-governance`) gates only ticket PRs (a `Ref:` line or a changed
-`governance/tickets/` file); for an ordinary PR it is informational, so an unrelated ticket defect never blocks it.
+(`ci-smoke`, `boundary-gates`, as `<workflow name> / <job name>`), not a mirror of a ruleset.
 The checks listed in `informational_checks` (governance and programme-qualification jobs) are reported and never
 block C3. Every other job on a PR into
 `development` (for example `governance-policy-pin`, `held-path-freeze`) blocks C3 while red or pending.
 
 ```mermaid
 flowchart LR
-  PD["PR into development"] --> R3["guard-required: ticket-governance, ci-smoke, boundary-gates"]
+  PD["PR into development"] --> R3["guard-required: ci-smoke, boundary-gates"]
   PD --> OT["other non-informational jobs: block C3 while red"]
   PM["PR into main"] --> SL["adds governance-fast, evol-x-b4-preflight, ent-audit-fast"]
   MG["after merge: push to development"] --> SL2["slow jobs run here"]
@@ -490,7 +452,7 @@ flowchart LR
   DP["workflow_dispatch"] --> QL["qualification and full gate jobs"]
 ```
 
-`ticket-governance.yml` and `boundary-gates.yml` carry no `paths:` filter and no job-level `if:`, so the required status is
+`boundary-gates.yml` carries no `paths:` filter and no job-level `if:`, so the required status is
 always reported.
 
 ## 12. Tests that protect layer A
@@ -500,25 +462,23 @@ always reported.
 | `tests/unit/governance/test_agent_merge_guard.py`, `test_agent_merge_verify_git.py` | Merge guard checks, path tiers, exit codes |
 | `test_bash_guard.py`, `test_read_guard.py`, `test_stop_guard.py`, `test_subagent_guard.py`, `test_igx_orch_handoff_guard.py` and other hook tests | Hook behavior |
 | `test_review_record.py`, `test_review_run.py` | Reviewer routes |
-| `test_mandate_gate.py`, `test_ticket_approval_validator.py`, `test_dcp_commit_ticket_refs.py` | Mandate, ticket and `Ref:` validators |
 | `test_agent_env_sync.py`, `test_codex_agent_env.py` | Adapter generation |
 | `test_claude_surface_unchanged.py` (with `fixtures/team_settings_base.json`) | Pins the Claude autonomy surface by git object id |
-| `test_*_workflow.py` (ticket-governance, boundary-gates, file-exchange) | Workflow files |
+| `test_*_workflow.py` (boundary-gates, file-exchange) | Workflow files |
 | `igx_gov doctor`, `sync_agent_env.py --check`, `verify_*` scripts | Adapter drift, size gates, control-plane consistency |
 
-`tests/unit/governance/` is in the elevated tier: a mandate ticket may change it, but the non-weakening check refuses
+`tests/unit/governance/` is in the elevated tier: an elevated PR may change it, but the non-weakening check refuses
 removed tests and added skips.
 
 ## 13. Honest limits
 
 - The server enforces only the GitHub rulesets (no required status checks on `development`). Hooks, the merge guard, the bash
-  guard, the stop guard and the `Ref:` gate on a local machine are process-attested controls: they bind an honest agent and
+  guard, the stop guard and the push gate on a local machine are process-attested controls: they bind an honest agent and
   catch mistakes; they do not stop someone who bypasses them.
 - All sessions and the Operator share one GitHub token. Session ids (`local_<uuid>`, `cli_<uuid>`) are self-asserted; the bash
   guard binds them to the desktop session record, which is a consistency check, not identity proof. The headless transcript
   is a local file.
-- Mandate budget `limits` is a process limit; no gate reads cost or token data.
 - C4 code review is never G6 or IIAC certification. Reviewer independence is process-attested.
-- The held-path freeze is inactive; the policy pin is advisory; ticket locks are advisory.
+- The held-path freeze is inactive; the policy pin is advisory.
 - `verify_ent_audit_branch_protection.py` still expects the `ent-audit` checks to be required on `development`; the ruleset
   requires no status checks (T-IGX-173-A and T-IGX-397-A left the script unchanged).

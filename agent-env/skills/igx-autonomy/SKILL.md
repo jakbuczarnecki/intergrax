@@ -11,7 +11,7 @@ The single execution skill. The assigned task runs without go-ahead questions; t
 
 - A session that runs a plan, roadmap or campaign is the orchestrator: it decomposes, delegates, keeps the plan current, verifies `DONE` against git and publishes. It does not implement packages and does not commit (`may_commit: false`).
 - A session given one change implements it end to end as implementer (own branch, tests, push, PR, merge by class).
-- Work only inside your own task. Never start or propose a session to execute a mandate, roadmap or plan you only prepared; the handoff guard denies a brief naming one your active plan does not execute (initiation `offer` when the Operator named that session).
+- Work only inside your own task. Never start or propose a session to execute a roadmap or plan you only prepared; the handoff guard denies a brief naming one your active plan does not execute (initiation `offer` when the Operator named that session).
 - An Operator stop: `/igx-run-plan stop`, end the turn, no further escalations.
 
 ## Parallelism
@@ -23,7 +23,7 @@ The single execution skill. The assigned task runs without go-ahead questions; t
 
 ## Decision boundary
 
-Inside the mandate the orchestrator decides every technical matter: write set, package cut, dependencies, conflicts, architecture inside approved ADRs, a red test, a missing implementation, an unverified state. It records a write-set change in the traceability record when one exists and in one plan line under the step. Never ask the Operator whether to continue, commit, test, retry or start the next step.
+Inside the Operator's order the orchestrator decides every technical matter: package cut, dependencies, conflicts, architecture inside approved ADRs, a red test, a missing implementation, an unverified state. It records a change of cut in one plan line under the step. Never ask the Operator whether to continue, commit, test, retry or start the next step.
 
 Only three things stop work, in ONE message starting `ESCALATION: <type>` with the problem, options, recommendation, consequence and cost per item, batching every open item. The types and what each covers are defined once, in core (Autonomy); a permission refusal of `publish-run` is `missing-access`.
 
@@ -42,13 +42,12 @@ The guard class alone picks the path (`governance/merge_policy/protected_paths.y
 | Guard class | Review | Merge |
 |---|---|---|
 | ordinary (no elevated or operator path) | none | the author: a top-level session runs `igx_gov merge`; for a sub-agent PR its orchestrator does |
-| elevated (mandate paths) | `igx_gov review-run --pr <n> --sha <head> --ticket <path>` (headless, independent; PASS recorded as `Review: PASS @ <sha>`, `Reviewer session: cli_<uuid>`) | a session that did not implement it: `igx_gov pr-ready` then `igx_gov merge`; otherwise `igx_gov publish-run --pr <n> --sha <head>` |
+| elevated | `igx_gov review-run --pr <n> --sha <head>` (headless, independent; PASS recorded in the PR description as `Review: PASS @ <sha>`, `Reviewer session: cli_<uuid>`) | a session that did not implement it: `igx_gov pr-ready` then `igx_gov merge`; otherwise `igx_gov publish-run --pr <n> --sha <head>` |
 | operator-tier | `review-run` | the Operator, after the guard printed `OPERATOR MERGE READY: PR #<n> @ <sha>`; report `WAITING: operator merge PR #<n> @ <sha>` and continue other work |
 
 - Merge form: `uv run python -m scripts.governance.igx_gov merge --pr <n> --expect-sha <sha> --session <own id>`; `--session` is your own `local_<uuid>`, written literally (value of `CLAUDE_CODE_HOST_SESSION_ID`, not a `$variable`: the guard reads the command text). Exit 0 merged; exit 2 or exit 3 without `OPERATOR MERGE READY` is `BLOCK_PUBLICATION`: fix the listed failures (red check, conflict, missing review, C5: you implemented it), retry, never reshape the PR to pass the guard, never escalate or ask the Operator to merge. Ask for an Operator merge only after `OPERATOR MERGE READY` for that head.
-- An elevated PR needs the guard's minimal record: `governance/tickets/T-IGX-<NN>-<L>.md` with `Mandate: governance/mandates/M-NNN.yaml` (one line, never `Approved:`), `Implementer session: <id>`, `## Lifecycle state`, `## Write set` (backticked paths inside the mandate), `## Review`, and `Ref: governance/tickets/T-IGX-<NN>-<L>.md` in the commits. The orchestrator creates and extends it; it is never an authorization.
-- The ticket path is chosen by guard class only. An ordinary PR that completes an open ticket sets that ticket's Lifecycle state to closed in the same PR.
-- An implementer of a ticket never reviews or merges it (C5); a sub-agent never merges (the bash guard binds `igx_gov merge` to the top-level desktop session). A reviewer session records PASS only with `igx_gov review-record --pr <n> --ticket <path> --sha <head> --session <own id>`; for an already merged PR the same command records it after the merge (new branch and PR).
+- An elevated PR carries its review record in the PR description, nothing else: `Implementer session: <id>` (the implementer's own host session id), then `## Review` with `Review: PASS @ <head sha>` and `Reviewer session: <id>`; `History: preserve` (optional) selects a merge commit instead of a squash. No ticket, mandate or `Ref:` exists or is needed. A fixable failed gate (exit 2) is fixed and re-run, never escalated.
+- An implementer never reviews its own PR (C4) and never merges an elevated PR (C5); a sub-agent never merges (the bash guard binds `igx_gov merge` to the top-level desktop session). A reviewer session records PASS only with `igx_gov review-record --pr <n> --sha <head> --session <own id>` (it edits the PR description); any new commit needs a new review at the new head.
 - `STOP_EXECUTION` (post-merge mismatch or forbidden action): `ESCALATION: scope-cost`. GitHub has one login for Operator and agents: never act as if you were the Operator.
 
 ## Verification
@@ -57,7 +56,7 @@ One package gets one implementation and one proportionate test run by its implem
 
 ## Commit ownership
 
-SSOT: `may_commit` in the registry. `igx-implementer` commits only on its own branch in its own worktree, no AI attribution; `Ref:` only on elevated packages. A subagent commits only when its `maps_to` role has `may_commit: true`. The orchestrator pushes a sub-agent branch (never force) and opens its PR unasked; integrating a worker branch into the operator branch is a human action (`ESCALATION: scope-cost`).
+SSOT: `may_commit` in the registry. `igx-implementer` commits only on its own branch in its own worktree, no AI attribution, no trailer. A subagent commits only when its `maps_to` role has `may_commit: true`. The orchestrator pushes a sub-agent branch (never force) and opens its PR unasked; integrating a worker branch into the operator branch is a human action (`ESCALATION: scope-cost`).
 
 ## Model
 

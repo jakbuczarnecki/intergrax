@@ -309,27 +309,25 @@ def _plan_baseline_sha(plan_text: str, plan_sha: str) -> str:
     return match.group(1).lower() if match else plan_sha
 
 
-def _assert_trusted_approval(repo: Path, ticket_rel: str, ticket_text: str) -> None:
-    from scripts.governance.ticket_approval import EXCEPTIONS_REL, Git, check_ticket, load_exceptions
+POST_PLAN_STATES = frozenset({"plan_approved", "in_progress", "quality_gate", "ready_for_audit", "closed"})
+_STATE_LINE_RE = re.compile(r"^##\s+Lifecycle state\s*\n+\s*(\w+)\s*$", re.MULTILINE | re.IGNORECASE)
 
-    git = Git(repo)
-    trusted = git.rev_parse("refs/remotes/origin/development")
-    if not trusted:
+
+def _ticket_state(text: str) -> str | None:
+    match = _STATE_LINE_RE.search(text)
+    return match.group(1).strip() if match else None
+
+
+def _assert_trusted_approval(repo: Path, ticket_rel: str, ticket_text: str) -> None:
+    trusted = _git(repo, "rev-parse", "refs/remotes/origin/development")
+    if trusted.returncode or not trusted.stdout.strip():
         raise ValueError("trusted approval ref origin/development is missing")
-    trusted_text = git.show(trusted, ticket_rel)
+    trusted_bytes = _object_bytes_at_sha(repo, ticket_rel, trusted.stdout.strip())
+    trusted_text = trusted_bytes.decode("utf-8") if trusted_bytes is not None else None
     if trusted_text is None or trusted_text != ticket_text:
         raise ValueError("ticket approval not identical to trusted origin/development")
-    from scripts.governance.ticket_approval import POST_PLAN_STATES, parse_state
-
-    if parse_state(trusted_text) not in POST_PLAN_STATES - {"closed"}:
+    if _ticket_state(trusted_text) not in POST_PLAN_STATES - {"closed"}:
         raise ValueError("ticket lifecycle does not authorize implementation")
-    exc_blob = git.show(trusted, EXCEPTIONS_REL)
-    exceptions, exc_errors = load_exceptions(exc_blob)
-    if exc_errors:
-        raise ValueError("approval exceptions invalid: " + "; ".join(exc_errors))
-    result = check_ticket(git, ticket_rel, trusted_text, trusted, exceptions, allow_exceptions=True)
-    if not result.ok:
-        raise ValueError("stale or missing ticket approval: " + "; ".join(result.errors))
 
 
 def validate_executable_contract(contract: ExecutableContract) -> None:
@@ -1748,14 +1746,8 @@ def resolve_owner_evidence(repo: Path, dependency: dict[str, str]) -> str | None
     if raw is None:
         return None
     try:
-        from scripts.governance.ticket_approval import EXCEPTIONS_REL, Git, check_ticket, load_exceptions, parse_state
-
         ticket_text = raw.decode("utf-8")
-        if parse_state(ticket_text) != "closed":
-            return None
-        git = Git(repo)
-        exceptions, errors = load_exceptions(git.show(tip, EXCEPTIONS_REL))
-        if errors or not check_ticket(git, owner, ticket_text, tip, exceptions, allow_exceptions=True).ok:
+        if _ticket_state(ticket_text) != "closed":
             return None
         pattern = r"^Dependency acceptance: ([^\s]+) ([^\s]+) ([^\s@]+)@([0-9a-f]{40})\s*$"
         matches = [

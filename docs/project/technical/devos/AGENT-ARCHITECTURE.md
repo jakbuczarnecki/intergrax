@@ -8,7 +8,6 @@ Summary of the roles and control plane of layer A. Full description:
 
 - [`role_registry.yaml`](../../../../governance/agent-control-plane/role_registry.yaml) - seven roles, `default_role: orchestrator`, `subagent_role_map`.
 - [`skill_routing_registry.yaml`](../../../../governance/agent-control-plane/skill_routing_registry.yaml) - the one execution skill `igx-autonomy` mapped to a role and a path under `agent-env/skills/`.
-- [`task_lifecycle.yaml`](../../../../governance/agent-control-plane/task_lifecycle.yaml) - ticket lifecycle (a mandate ticket starts at `in_progress`; `plan_*` states are legacy).
 
 Generated matrix: [`MATRIX.md`](../../../../governance/agent-control-plane/MATRIX.md) via `generate_control_plane_matrix.py`.
 
@@ -18,7 +17,7 @@ Generated matrix: [`MATRIX.md`](../../../../governance/agent-control-plane/MATRI
 |------|--------------|-------------|-------|
 | orchestrator | no | guarded | Routes intent, spawns subagents; merges only via `igx_gov merge` |
 | architect-planner | no | - | Package scope, write set |
-| implementer | yes | - | Own branch, `Ref:` trailer, write-set-bound |
+| implementer | yes | - | Own branch, scope-bound |
 | tester | no | - | Verification checkpoint |
 | reviewer | no (`review_record_only`) | guarded | Writes only via `igx_gov review-record`; not G6 |
 | independent-quality-auditor | no | - | Separate session; `declares_g6_pass: false` |

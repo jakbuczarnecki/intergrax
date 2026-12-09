@@ -259,15 +259,15 @@ def test_ordinary_change_path_is_consistent_across_sources() -> None:
 
     core = (ROOT / "agent-env" / "rules" / "intergrax-core.md").read_text(encoding="utf-8")
     assert "## Delivery (canonical; other sources point here)" in core
-    assert "commit without ticket or `Ref:`" in core and "merge with `igx_gov merge`" in core
-    assert "Ticket path only for elevated paths" in core
+    assert "No mandate, ticket, `Ref:`, certificate or evidence PR exists." in core and "`igx_gov merge`" in core
+    assert "Elevated change (guard class `elevated`" in core
     registry = yaml.safe_load((ROOT / "governance/agent-control-plane/role_registry.yaml").read_text(encoding="utf-8"))
     implementer = registry["roles"]["implementer"]
     assert implementer["may_commit"] is True and implementer["may_merge"] == "guarded"
     assert "ordinary change has no ticket and no Ref trailer" in " ".join(implementer["description"].split())
     assert registry["roles"]["orchestrator"]["may_commit"] is False
     policy = yaml.safe_load((ROOT / "governance/merge_policy/protected_paths.yaml").read_text(encoding="utf-8"))
-    assert policy["ticket_checks"] and set(policy["ticket_checks"]) <= set(policy["required_checks"])
+    assert "ticket_checks" not in policy and "ticket-governance" not in policy["required_checks"]
     stale = (
         "Sub-agents commit only as ticket",
         "within approved ticket scope only",
@@ -281,7 +281,3 @@ def test_ordinary_change_path_is_consistent_across_sources() -> None:
             text = path.read_text(encoding="utf-8", errors="replace")
             for phrase in stale:
                 assert phrase not in text, f"{path.relative_to(ROOT)} restores Ticket First: {phrase!r}"
-    for adapter in (ROOT / "AGENTS.override.md", ROOT / ".cursor/rules/intergrax-core.mdc"):
-        assert "Ref:` only on ticket packages" in adapter.read_text(encoding="utf-8") or "only on ticket packages" in (
-            adapter.read_text(encoding="utf-8")
-        )

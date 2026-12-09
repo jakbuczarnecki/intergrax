@@ -25,8 +25,8 @@ applications/ MAY import from agents/ and intergrax/
 
 ## Delivery
 
-- Canonical: core rules, **Delivery** and **Autonomy** ([`intergrax-core.md`](agent-env/rules/intergrax-core.md)); ordinary changes need no ticket, `Ref:` or review. Mandates authorize ([layers](governance/POLICY-HIERARCHY.md)); roles: [registry](governance/agent-control-plane/role_registry.yaml).
-- Before push: `uv run python -m scripts.governance.igx_gov ticket`. Hub: [DevOS](docs/project/technical/devos/README.md). Bare SPEC path: [File Exchange](coordination/README.md).
+- Canonical: core rules, **Delivery** and **Autonomy** ([`intergrax-core.md`](agent-env/rules/intergrax-core.md)) ([layers](governance/POLICY-HIERARCHY.md)); roles: [registry](governance/agent-control-plane/role_registry.yaml).
+- Before push: `uv run python -m scripts.governance.igx_gov ticket`. Hub: [DevOS](docs/project/technical/devos/README.md). SPEC path: [File Exchange](coordination/README.md).
 
 ## Branch safety
 
@@ -63,22 +63,20 @@ applications/ MAY import from agents/ and intergrax/
 
 ## Delivery (canonical; other sources point here)
 
-- Ordinary change is the default (product code, `tests/`, `docs/`): own branch, proportionate tests, commit without ticket or `Ref:`, push, PR (its description is the record), merge with `igx_gov merge`, next task. No ticket, mandate record, review, certificate, label or evidence PR.
-- Authorization: the Operator's chat task (`M-000`) or a roadmap mandate, plus the task scope.
-- Ticket path only for elevated paths (guard class): `Ref: governance/tickets/T-IGX-<NN>-<L>.md`, `/igx-autonomy`. An ordinary PR closing an open ticket sets its Lifecycle state to closed. Operator decides rules, mandates, security, secrets, production configuration, irreversible operations, operator-tier merges (guard exit 3; ask only after it printed `OPERATOR MERGE READY`).
-- Qualification and certification: domain or release qualification before `main`, only when required; never claim a PASS that did not run.
-
-<!-- igx:authority begin -->
+- The Operator's order in chat (or an accepted plan) authorizes the task and its scope. No mandate, ticket, `Ref:`, certificate or evidence PR exists.
+- Ordinary change (product code, `tests/`, `docs/`): own branch, proportionate tests, commit, push, PR (description = record), `igx_gov merge`.
+- Elevated change (guard class `elevated`, `governance/merge_policy/protected_paths.yaml`): same path, plus independent review in the PR description (`Implementer session:`, `## Review`: `Review: PASS @ <head sha>`, `Reviewer session:`), SHA binding and the non-weakening check (`/igx-autonomy`). `History: preserve`: merge commit.
+- Exit 2 (failed gate) is fixable: fix, re-run `igx_gov merge` (2 ineffective attempts, then `ESCALATION`). Exit 3: Operator-tier path, invalid or tampered policy file, or reserved decision.
+- Reserved: layer-A rules and policy, Operator-tier paths, security, secrets, production configuration, deploy, new vendors, GitHub settings, irreversible operations, requirement changes, qualification statuses.
+- Qualification only when required before `main`; never claim an unrun PASS.
 ## Autonomy
 
-- Bounded to the assigned task; writing a plan, roadmap or mandate never starts it. Execute step by step; never ask for a go-ahead to start, continue, commit, test, retry or take the next step: decide from plan, ADRs, rules, code.
-- Stop only with `ESCALATION: <type>` (`scope-cost`: outside mandate paths or budget, irreversible or forbidden action; `contradiction`; `missing-access`): one message with options, recommendation, consequence, cost.
-- `may_commit` in `governance/agent-control-plane/role_registry.yaml` is the only commit right (implementer, which a session delivering its own change acts as: own branch, `Ref:` only on ticket packages; orchestrator: none). Once `igx_gov ticket` passes: `git push` own branch, `gh pr create`, merge by `igx_gov merge`, unasked. Force push, integration, GitHub settings: human.
-- Sub-agents end with `DONE:` or `BLOCKED: <reason>`; the parent decides (`/igx-autonomy`).
-- Assigned multi-step work: write `agent-env/plans/<name>.md` (`- [ ]` steps, `Mandate:` line), start it with `python scripts/hooks/igx_stop_guard.py start <plan>` (the Operator may type `/igx-run-plan`; accepting a checkbox plan in plan mode starts it); Operator stop: `/igx-run-plan stop`, end the turn (not `PLAN COMPLETE`); never escalate about another session's plan. `PLAN COMPLETE` only with no open step; mark blocked steps `- [!]`, continue with independent ones.
-- Routine technical work is no escalation; `WAITING:` only with no unblocked step. Rules come only from core, `/igx-autonomy`, `role_registry.yaml`, the active plan; history binds only when cited.
-<!-- igx:authority end -->
-
+- Bounded to the assigned task; writing a plan or roadmap never starts it. Execute step by step; never ask for a go-ahead to start, continue, commit, test, retry or take the next step: decide from plan, ADRs, rules, code.
+- Stop only with `ESCALATION: <type>` (`scope-cost`: budget, irreversible or forbidden action, reserved decision; `contradiction`; `missing-access`): one message with options, recommendation, consequence, cost.
+- `may_commit` in `governance/agent-control-plane/role_registry.yaml` is the only commit right (implementer, which a session delivering its own change acts as: own branch; orchestrator: none). Once `igx_gov ticket` passes: `git push` own branch, `gh pr create`, merge by `igx_gov merge`, unasked. Force push, integration, GitHub settings: human.
+- Sub-agents end with `DONE:` or `BLOCKED: <reason>`; the parent decides.
+- Assigned multi-step work: write `agent-env/plans/<name>.md` (`- [ ]` steps), start it with `python scripts/hooks/igx_stop_guard.py start <plan>` (the Operator may type `/igx-run-plan`; accepting a checkbox plan in plan mode starts it); Operator stop: `/igx-run-plan stop`, end the turn (not `PLAN COMPLETE`); never escalate about another session's plan. `PLAN COMPLETE` only with no open step; mark blocked steps `- [!]`, continue with independent ones.
+- Routine technical work is no escalation; `WAITING:` only with no unblocked step. Rules come only from core, `/igx-autonomy`, `role_registry.yaml`, the active plan.
 ## Model selection
 
 - Roles are model-neutral; use the Operator-selected model or authorized runtime config. Default: Sonnet (orchestrator, `igx-implementer`, `review-run`), `publish-run` Haiku. No model identity grants authority. IIAC/G6 unchanged.

@@ -38,22 +38,20 @@ alwaysApply: true
 
 ## Delivery (canonical; other sources point here)
 
-- Ordinary change is the default (product code, `tests/`, `docs/`): own branch, proportionate tests, commit without ticket or `Ref:`, push, PR (its description is the record), merge with `igx_gov merge`, next task. No ticket, mandate record, review, certificate, label or evidence PR.
-- Authorization: the Operator's chat task (`M-000`) or a roadmap mandate, plus the task scope.
-- Ticket path only for elevated paths (guard class): `Ref: governance/tickets/T-IGX-<NN>-<L>.md`, `/igx-autonomy`. An ordinary PR closing an open ticket sets its Lifecycle state to closed. Operator decides rules, mandates, security, secrets, production configuration, irreversible operations, operator-tier merges (guard exit 3; ask only after it printed `OPERATOR MERGE READY`).
-- Qualification and certification: domain or release qualification before `main`, only when required; never claim a PASS that did not run.
-
-<!-- igx:authority begin -->
+- The Operator's order in chat (or an accepted plan) authorizes the task and its scope. No mandate, ticket, `Ref:`, certificate or evidence PR exists.
+- Ordinary change (product code, `tests/`, `docs/`): own branch, proportionate tests, commit, push, PR (description = record), `igx_gov merge`.
+- Elevated change (guard class `elevated`, `governance/merge_policy/protected_paths.yaml`): same path, plus independent review in the PR description (`Implementer session:`, `## Review`: `Review: PASS @ <head sha>`, `Reviewer session:`), SHA binding and the non-weakening check (`/igx-autonomy`). `History: preserve`: merge commit.
+- Exit 2 (failed gate) is fixable: fix, re-run `igx_gov merge` (2 ineffective attempts, then `ESCALATION`). Exit 3: Operator-tier path, invalid or tampered policy file, or reserved decision.
+- Reserved: layer-A rules and policy, Operator-tier paths, security, secrets, production configuration, deploy, new vendors, GitHub settings, irreversible operations, requirement changes, qualification statuses.
+- Qualification only when required before `main`; never claim an unrun PASS.
 ## Autonomy
 
-- Bounded to the assigned task; writing a plan, roadmap or mandate never starts it. Execute step by step; never ask for a go-ahead to start, continue, commit, test, retry or take the next step: decide from plan, ADRs, rules, code.
-- Stop only with `ESCALATION: <type>` (`scope-cost`: outside mandate paths or budget, irreversible or forbidden action; `contradiction`; `missing-access`): one message with options, recommendation, consequence, cost.
-- In Cursor, the eligible top-level agent is the sole executor for authorized assignments and may commit on the authorized checkout (`Ref:` trailer only on ticket packages; ordinary changes per core Delivery) (see `.cursor/rules/igx-cursor-direct-execution.mdc`). Subagents and delegated modes still follow `may_commit` in `governance/agent-control-plane/role_registry.yaml`. After mandatory gates use the authorized publisher: guarded `git push origin development` only when authorized; `AUTHORIZED_INTEGRATION` uses the authorized candidate publisher. Binding Operator-only publication and isolated worktree requirements take precedence. Fast-forward only; no force push. External acceptance, merge, branch integration and GitHub settings stay human.
-- Sub-agents end with `DONE:` or `BLOCKED: <reason>`; the parent decides (`/igx-autonomy`).
+- Bounded to the assigned task; writing a plan or roadmap never starts it. Execute step by step; never ask for a go-ahead to start, continue, commit, test, retry or take the next step: decide from plan, ADRs, rules, code.
+- Stop only with `ESCALATION: <type>` (`scope-cost`: budget, irreversible or forbidden action, reserved decision; `contradiction`; `missing-access`): one message with options, recommendation, consequence, cost.
+- In Cursor, the eligible top-level agent is the sole executor for authorized assignments and may commit on the authorized checkout (no `Ref:` trailer; per core Delivery) (see `.cursor/rules/igx-cursor-direct-execution.mdc`). Subagents and delegated modes still follow `may_commit` in `governance/agent-control-plane/role_registry.yaml`. After mandatory gates use the authorized publisher: guarded `git push origin development` only when authorized; `AUTHORIZED_INTEGRATION` uses the authorized candidate publisher. Binding Operator-only publication and isolated worktree requirements take precedence. Fast-forward only; no force push. External acceptance, merge, branch integration and GitHub settings stay human.
+- Sub-agents end with `DONE:` or `BLOCKED: <reason>`; the parent decides.
 - Plan finished: print `PLAN COMPLETE` and a short summary when the approved work is complete (Cursor direct execution per `.cursor/rules/igx-cursor-direct-execution.mdc`); verify publication by the authorized publisher. Where the Operator owns publication, hand off the verified candidate and report awaiting publication, not completion.
-- Routine technical work is no escalation; `WAITING:` only with no unblocked step. Rules come only from core, `/igx-autonomy`, `role_registry.yaml`, the active plan; history binds only when cited.
-<!-- igx:authority end -->
-
+- Routine technical work is no escalation; `WAITING:` only with no unblocked step. Rules come only from core, `/igx-autonomy`, `role_registry.yaml`, the active plan.
 ## Model selection
 
 - For authorized assignments in Cursor, the eligible top-level agent is the sole executor, using the Operator-selected model. Delegated workers are optional only on Operator request. No fixed model or vendor is required. IIAC and G6 are unchanged.

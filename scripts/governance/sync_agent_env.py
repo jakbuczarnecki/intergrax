@@ -136,9 +136,9 @@ def _always_extract(rule_id: str) -> str:
 
 
 # T-IGX-177-A: canonical sentence changed (register plans, blocked `- [!]` steps); the Cursor text is unchanged.
-# Autonomy activation fix (2026-12-06): mandate plans in `agent-env/plans/` start the Claude Code stop guard.
+# Autonomy activation fix (2026-12-06): plans in `agent-env/plans/` start the Claude Code stop guard.
 _CORE_PLAN_DONE = (
-    "Assigned multi-step work: write `agent-env/plans/<name>.md` (`- [ ]` steps, `Mandate:` line), start it with "
+    "Assigned multi-step work: write `agent-env/plans/<name>.md` (`- [ ]` steps), start it with "
     "`python scripts/hooks/igx_stop_guard.py start <plan>` (the Operator may type `/igx-run-plan`; "
     "accepting a checkbox plan in plan mode starts it); "
     "Operator stop: `/igx-run-plan stop`, end the turn (not `PLAN COMPLETE`); never "
@@ -153,14 +153,14 @@ _CURSOR_PLAN_DONE = (
 )
 _CORE_MAY_COMMIT = (
     "`may_commit` in `governance/agent-control-plane/role_registry.yaml` is the only commit "
-    "right (implementer, which a session delivering its own change acts as: own branch, `Ref:` only on ticket "
-    "packages; orchestrator: none). Once `igx_gov ticket` "
+    "right (implementer, which a session delivering its own change acts as: own branch; "
+    "orchestrator: none). Once `igx_gov ticket` "
     "passes: `git push` own branch, `gh pr create`, merge by `igx_gov merge`, unasked. Force push, "
     "integration, GitHub settings: human."
 )
 _CURSOR_MAY_COMMIT = (
     "In Cursor, the eligible top-level agent is the sole executor for authorized assignments and "
-    "may commit on the authorized checkout (`Ref:` trailer only on ticket packages; ordinary changes per "
+    "may commit on the authorized checkout (no `Ref:` trailer; per "
     "core Delivery) "
     "(see `.cursor/rules/igx-cursor-direct-execution.mdc`). Subagents and delegated modes still "
     "follow `may_commit` in `governance/agent-control-plane/role_registry.yaml`. After mandatory "

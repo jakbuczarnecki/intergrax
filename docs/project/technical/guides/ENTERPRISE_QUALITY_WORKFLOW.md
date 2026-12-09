@@ -34,8 +34,8 @@ uv run python scripts/dev/verify_push_gate_readiness.py
 
 ## Server enforcement
 
-1. Rulesets (the only server-side enforcement): `development` requires no status checks (the merge guard gates `ticket-governance`, `ci-smoke` and `boundary-gates`); `main` requires `governance-fast`. Slow jobs run only on PRs into `main`. Apply or change them as operator/admin: `scripts/dev/apply_github_branch_protection.ps1` after `gh auth login`.
-2. Merge into `development` by an agent goes through `uv run python -m scripts.governance.igx_gov merge` under an Operator mandate (checks C1-C8); operator-tier paths need an Operator merge. See [ARCHITECTURE.md](../devos/ARCHITECTURE.md).
+1. Rulesets (the only server-side enforcement): `development` requires no status checks (the merge guard gates `ci-smoke` and `boundary-gates`); `main` requires `governance-fast`. Slow jobs run only on PRs into `main`. Apply or change them as operator/admin: `scripts/dev/apply_github_branch_protection.ps1` after `gh auth login`.
+2. Merge into `development` by an agent goes through `uv run python -m scripts.governance.igx_gov merge` under the global policy (checks C2-C8); operator-tier paths need an Operator merge. See [ARCHITECTURE.md](../devos/ARCHITECTURE.md).
 
 ## Bypass (emergency only)
 
@@ -54,4 +54,4 @@ uv run python -m scripts.governance.igx_gov ticket      # before risky push / ba
 uv run python -m scripts.governance.igx_gov doctor      # hooks + control-plane sanity
 ```
 
-Hub: [Delivery DevOS docs](../devos/README.md) · tickets: [`governance/tickets/`](../../../../governance/tickets/).
+Hub: [Delivery DevOS docs](../devos/README.md).

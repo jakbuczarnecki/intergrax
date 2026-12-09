@@ -55,7 +55,7 @@ Verified with real `claude -p` runs (model sonnet): with two open steps and a fi
 
 ## Orchestration
 
-Skill `/igx-autonomy` (name-only) holds the protocol. Sub-agents (`igx-implementer`) end with exactly `DONE: <line>` or `BLOCKED: <reason>` and report to the parent. The parent decides every `BLOCKED` under the mandate, resumes or relaunches the worker, and escalates to the Operator only with the three types above, in one message.
+Skill `/igx-autonomy` (name-only) holds the protocol. Sub-agents (`igx-implementer`) end with exactly `DONE: <line>` or `BLOCKED: <reason>` and report to the parent. The parent decides every `BLOCKED` within the task scope, resumes or relaunches the worker, and escalates to the Operator only with the three types above, in one message.
 
 ## Cursor vs Claude Code
 

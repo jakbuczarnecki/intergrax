@@ -7,9 +7,9 @@ It has two layers, named in [`governance/POLICY-HIERARCHY.md`](../../../../gover
 
 - **Layer A - agent operating layer:** rules, skills, subagents, hooks, `igx_gov`, the merge guard, review routes, CI and
   GitHub settings, and the tests that protect them. It decides how an agent works and why.
-- **Layer B - delivery layer:** roadmaps, requirements, tickets as trace records, plans, File Exchange and acceptance. It
+- **Layer B - delivery layer:** roadmaps, requirements, plans, File Exchange and acceptance. It
   decides what is delivered and what it is worth, never how agents work.
-- **Authorization** sits between them: an Operator mandate (`governance/mandates/`) says who may do what, and when.
+- **Authorization** sits between them: the Operator's order under one global policy says who may do what.
 - Layer A enforces; layer B supplies substance. Layer B never widens, replaces or tightens a layer A rule.
 
 Start with [ARCHITECTURE.md](./ARCHITECTURE.md).
@@ -27,14 +27,14 @@ Start with [ARCHITECTURE.md](./ARCHITECTURE.md).
 | [DEVELOPER-QUALITY-PROCESS.md](./DEVELOPER-QUALITY-PROCESS.md) | `igx_gov ticket`, hooks, bypass |
 | [OPERATIONS-AND-RECOVERY.md](./OPERATIONS-AND-RECOVERY.md) | Locks, failed gates, merge refusals |
 | [TOKEN_ECONOMY.md](./TOKEN_ECONOMY.md) | Claude Code token economy (runtime-specific) |
-| [EXEC_ENV_WAVE_FLOW.md](../guides/EXEC_ENV_WAVE_FLOW.md) | Short mandate-to-merge package flow |
+| [EXEC_ENV_WAVE_FLOW.md](../guides/EXEC_ENV_WAVE_FLOW.md) | Short order-to-merge package flow |
 | [CURSOR_SOFTWARE_FACTORY.md](./CURSOR_SOFTWARE_FACTORY.md) | Optional Cursor factory tooling |
 | [DCP closure backlog](../../../../governance/DCP-CLOSURE-BACKLOG.md) | Historical W1-W8 closure program |
 
 Source locations:
 
 - Policy: `governance/GOVERNANCE-MANIFEST.yaml`, `governance/policy-registry.yaml`, `governance/POLICY-HIERARCHY.md`.
-- Authorization: `governance/mandates/`. Trace records: `governance/tickets/`.
+- Archived tickets (non-binding): `governance/tickets/`.
 - Control plane: `governance/agent-control-plane/`. Merge policy: `governance/merge_policy/protected_paths.yaml`.
 - Canonical agent environment: `agent-env/` (adapters in `.claude/`, `.cursor/`, `.codex/` are generated).
 - CLI: `uv run python -m scripts.governance.igx_gov` (`ticket`, `doctor`, `merge`, `review-record`, `review-run`, ...).

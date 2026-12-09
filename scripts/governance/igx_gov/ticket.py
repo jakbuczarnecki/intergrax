@@ -31,11 +31,6 @@ def run_ticket(*, profile: str = "fast", skip_smoke: bool = False) -> int:
         print(f"[ERROR] SDD enrollment check failed: {exc}", file=sys.stderr)
         return 14
 
-    from scripts.governance.igx_gov import session_ids
-
-    if code := session_ids.check(_REPO):
-        return code
-
     registry = subprocess.run(
         [sys.executable, str(_REPO / "scripts/governance/validate_policy_registry.py")],
         cwd=_REPO,

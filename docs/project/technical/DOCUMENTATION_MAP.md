@@ -39,7 +39,7 @@ Public readers looking for product value, proof paths, evaluation, partnership o
 | **Documentation Design System** (domain / feature hub standard) | [DOCUMENTATION_DESIGN_SYSTEM.md](guides/DOCUMENTATION_DESIGN_SYSTEM.md) |
 | Work with Cursor (AI agent) | [AGENTS.md](../../../AGENTS.md) + [AGENT_INSTRUCTIONS.md](guides/AGENT_INSTRUCTIONS.md) |
 | **Delivery DevOS** (two layers: agent operating layer + delivery layer) | [devos/ARCHITECTURE.md](devos/ARCHITECTURE.md) · [AGENT-OPERATING-LAYER.md](devos/AGENT-OPERATING-LAYER.md) · [DELIVERY-LAYER.md](devos/DELIVERY-LAYER.md) · hub [devos/README.md](devos/README.md) · [ENTERPRISE_QUALITY_WORKFLOW.md](guides/ENTERPRISE_QUALITY_WORKFLOW.md) |
-| Operator mandates, merge policy, package flow | [`governance/mandates/README.md`](../../../governance/mandates/README.md) · [`governance/merge_policy/`](../../../governance/merge_policy/) · [EXEC_ENV_WAVE_FLOW.md](guides/EXEC_ENV_WAVE_FLOW.md) · tickets [`governance/tickets/`](../../../governance/tickets/) |
+| Merge policy, package flow | [`governance/merge_policy/`](../../../governance/merge_policy/) · [EXEC_ENV_WAVE_FLOW.md](guides/EXEC_ENV_WAVE_FLOW.md) |
 | File Exchange (SPEC / REPORT between sessions) | [`coordination/README.md`](../../../coordination/README.md) |
 | Cursor token budget (F2 / F3) | [CURSOR_TOKEN_SETUP.md](guides/CURSOR_TOKEN_SETUP.md) |
 | Platform audit procedure | [audit_results/README.md](../../audit_results/README.md) |

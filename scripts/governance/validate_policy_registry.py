@@ -47,18 +47,6 @@ def validate_registry(*, repo: Path = _REPO, registry_path: Path = _REGISTRY) ->
                 if not path.is_file():
                     errors.append(f"policies.{key} ({policy_id}): missing artifact {rel}")
 
-    gate = doc.get("commit_ref_gate")
-    if not isinstance(gate, dict):
-        errors.append("commit_ref_gate: missing or not a mapping")
-    else:
-        for field in ("config", "verifier"):
-            rel = gate.get(field)
-            if not isinstance(rel, str) or not rel.strip():
-                errors.append(f"commit_ref_gate.{field}: missing")
-                continue
-            if not (repo / rel.replace("\\", "/")).is_file():
-                errors.append(f"commit_ref_gate.{field}: missing file {rel}")
-
     return errors
 
 

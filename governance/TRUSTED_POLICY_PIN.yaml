@@ -7,10 +7,7 @@ version: '1.0'
 enforcement: advisory
 algorithm: sha256-git-head-blob
 pins:
-  governance/GOVERNANCE-MANIFEST.yaml: ca2d6f694ca2e756a36e309a3c40076a8db874e94507978698d95d4e8300bbb0
-  governance/policy-registry.yaml: 352578744414c360fcaca24c8d470b9509998f3c2b475f66dd78428b1a663b09
-  governance/dcp-commit-ref-config.yaml: 0f8ebbb34c6b88f52610281ef1cdf70718c6e8bd6a6a89a63bd9fee1be22859b
+  governance/GOVERNANCE-MANIFEST.yaml: 6353eda87999f4ee3f9474e1a7c21dedcc072cc4faf8c7d10bf7c192cd75f5cb
+  governance/policy-registry.yaml: 6e25efb5c07b0c89cc73007658274f8366a3a19b7d5d4be2b91946b8fe98a89b
   governance/agent-control-plane/role_registry.yaml: 8d873ef6cbc12b8be9be1c3ee9791fd716d9c9640b4f83b74ef9b79073a6c419
   governance/agent-control-plane/skill_routing_registry.yaml: 9814b9251091f16a287f186f751d077701e96c726ca0a19d582b17d996d6a837
-  governance/agent-control-plane/task_lifecycle.yaml: 5473a2e75fde741faf8cad56bc8231941c236419acfe7440b1c356155dceffb1
-  governance/agent-control-plane/plan_approvers.yaml: ce58059b7869c6dc55f3d7c92b11defec7a8d2f7d43c5865140b9afe676a2d8a
