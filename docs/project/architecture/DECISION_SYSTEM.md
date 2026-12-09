@@ -746,8 +746,6 @@ If the hosting Execution uses ORCHESTRATION, Nexus may participate in orchestrat
 
 Proof gates: DS-REC-01 (`tests/unit/runtime/execution/test_decision_finalization_persistence.py`) · DS-REC-02/03 (`tests/unit/runtime/execution/test_decision_durable_recovery.py`) · wire codec (`tests/unit/runtime/execution/test_decision_durable_wire_codec.py`).
 
-**Strict host binding:** STRICT harness and worker composition bind a durable finalization store (`require_strict_decision_finalization_persistence`): by default SQLite `decision_finalizations.db` next to task checkpoints; an injected `InMemoryDecisionFinalizationPersistence` is refused; non-strict composition passes the injected value through. The default store registers no payload codecs, so committing an artifact fails closed until a domain injects its own store. This is binding only (single-host durability), not an end-to-end finalization claim. Proof gate: `tests/unit/runtime/execution/test_wf_decision_finalization_strict.py`.
-
 ---
 
 ## Retry boundaries
@@ -999,4 +997,4 @@ Aligned with [`MATURITY_TAXONOMY.md`](../technical/guides/MATURITY_TAXONOMY.md):
 - **Deliberation slice:** add [`DECISION_DELIBERATION.md`](DECISION_DELIBERATION.md) + [`maintainers/plans/DECISION_DELIBERATION.md`](../maintainers/plans/DECISION_DELIBERATION.md).
 - **Skip** full [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) unless auditing historical migration disposition.
 
-**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.
+**Integrax Intelligence (cross-domain capability, PROPOSED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.
