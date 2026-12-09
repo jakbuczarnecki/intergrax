@@ -8,21 +8,21 @@ from __future__ import annotations
 from typing import Protocol, runtime_checkable
 
 from intergrax.contracts.execution_identity import ExecutionId
+from intergrax.contracts.execution_integration_configuration_provenance_requirement import (
+    ExecutionIntegrationConfigurationProvenanceRequirementCommitPort,
+)
 from intergrax.integrations.contracts.configured_relational_store_execution import (
     ConfiguredRelationalStoreExecutionPort,
 )
 from intergrax.integrations.contracts.execution_integration_configuration import (
     ExecutionIntegrationConfigurationAdoption,
 )
+from intergrax.integrations.contracts.execution_integration_configuration_requirement_recovery_staging_source import (
+    ExecutionIntegrationConfigurationRequirementRecoveryStagingSourcePort,
+)
 from intergrax.integrations.contracts.integration_profile import IntegrationProfile
 from intergrax.integrations.execution_bound_configured_relational_store_port import (
     ExecutionBoundConfiguredRelationalStorePort,
-)
-from intergrax.contracts.execution_integration_configuration_provenance_requirement import (
-    ExecutionIntegrationConfigurationProvenanceRequirementCommitPort,
-)
-from intergrax.integrations.contracts.execution_integration_configuration_requirement_recovery_staging_source import (
-    ExecutionIntegrationConfigurationRequirementRecoveryStagingSourcePort,
 )
 from intergrax.integrations.execution_bound_integration_resolution import (
     ExecutionBoundIntegrationResolution,
@@ -60,9 +60,7 @@ class DefaultConfiguredRelationalStoreExecutionBindingPort(
         requirement_recovery_staging_source: (
             ExecutionIntegrationConfigurationRequirementRecoveryStagingSourcePort | None
         ) = None,
-        requirement_commit_port: (
-            ExecutionIntegrationConfigurationProvenanceRequirementCommitPort | None
-        ) = None,
+        requirement_commit_port: (ExecutionIntegrationConfigurationProvenanceRequirementCommitPort | None) = None,
         require_configured_adopted_requirement_evidence: bool = False,
     ) -> None:
         if require_configured_adopted_requirement_evidence:
@@ -79,9 +77,7 @@ class DefaultConfiguredRelationalStoreExecutionBindingPort(
         self._catalog_slug = catalog_slug
         self._requirement_recovery_staging_source = requirement_recovery_staging_source
         self._requirement_commit_port = requirement_commit_port
-        self._require_configured_adopted_requirement_evidence = (
-            require_configured_adopted_requirement_evidence
-        )
+        self._require_configured_adopted_requirement_evidence = require_configured_adopted_requirement_evidence
 
     def create_bound_port(
         self,
@@ -95,7 +91,7 @@ class DefaultConfiguredRelationalStoreExecutionBindingPort(
         requirement_recovery_staging = None
         if self._requirement_recovery_staging_source is not None:
             requirement_recovery_staging = (
-                self._requirement_recovery_staging_source.candidate_staging_for_configured_invocation(
+                self._requirement_recovery_staging_source.deferred_candidate_staging_for_configured_invocation(
                     tenant_id=tenant_id,
                     execution_id=execution_id,
                 )
@@ -118,9 +114,7 @@ class DefaultConfiguredRelationalStoreExecutionBindingPort(
             catalog_slug=catalog_slug or self._catalog_slug,
             requirement_recovery_staging=requirement_recovery_staging,
             requirement_commit_port=requirement_commit_port,
-            require_configured_adopted_requirement_evidence=(
-                self._require_configured_adopted_requirement_evidence
-            ),
+            require_configured_adopted_requirement_evidence=(self._require_configured_adopted_requirement_evidence),
         )
 
 
@@ -132,9 +126,7 @@ def build_default_configured_relational_store_execution_binding(
     requirement_recovery_staging_source: (
         ExecutionIntegrationConfigurationRequirementRecoveryStagingSourcePort | None
     ) = None,
-    requirement_commit_port: (
-        ExecutionIntegrationConfigurationProvenanceRequirementCommitPort | None
-    ) = None,
+    requirement_commit_port: (ExecutionIntegrationConfigurationProvenanceRequirementCommitPort | None) = None,
     require_configured_adopted_requirement_evidence: bool = False,
 ) -> ConfiguredRelationalStoreExecutionBindingPort:
     return DefaultConfiguredRelationalStoreExecutionBindingPort(

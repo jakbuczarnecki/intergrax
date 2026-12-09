@@ -4,12 +4,13 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from datetime import UTC, datetime, timezone
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
-from typing import Any, Mapping, Sequence
-import pytest
+from typing import Any
 
+import pytest
 from intergrax.applications._shared.integrations.active_execution_requirement_recovery_staging import (
     ActiveExecutionIdentityRequirementRecoveryStagingSource,
 )
@@ -35,23 +36,20 @@ from intergrax.contracts.execution_identity import (
 from intergrax.contracts.execution_integration_configuration_provenance_requirement import (
     derive_integration_configuration_provenance_requirement_event_id,
 )
-from tests.unit.applications.integrations.test_trace_x_p5_r2_p2_persistence import (
-    InMemoryKVStore,
-)
 from intergrax.integrations.configured_relational_store_execution_binding import (
     ConfiguredRelationalStoreExecutionBindingError,
     build_default_configured_relational_store_execution_binding,
 )
+from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.contracts.configured_relational_store_execution import (
     RelationalQueryRequest,
 )
-from intergrax.integrations.contracts.existing_capability_configuration import (
-    ConfiguredCapabilityBinding,
-)
-from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.contracts.execution_integration_configuration import (
     ExecutionIntegrationConfigurationAdoption,
     ExecutionIntegrationConfigurationAdoptionError,
+)
+from intergrax.integrations.contracts.existing_capability_configuration import (
+    ConfiguredCapabilityBinding,
 )
 from intergrax.integrations.execution_bound_integration_resolution import (
     ExecutionBoundIntegrationMaterializationPort,
@@ -69,11 +67,12 @@ from intergrax.runtime.governance.active_execution_governance_identity import (
 from intergrax.runtime.integrations.categories.data import RelationalStoreIntegrationContract
 from tests.unit.applications.integrations.test_trace_x_p5_r2_p2_persistence import (
     _EXEC,
+    InMemoryKVStore,
     _provenance_configured_adopted,
     _recovery_staging,
     _subject,
 )
-from tests.unit.applications.integrations.test_trace_x_p5_r2_p4_r1_r1_r1_r1_r1_r1_pin_ambiguous_outcome_contract import (
+from tests.unit.applications.integrations.test_trace_x_p5_r2_p4_r1_r1_r1_r1_r1_r1_pin_ambiguous_outcome_contract import (  # noqa: E501
     _staging,
 )
 
@@ -664,3 +663,83 @@ def test_integrity_matrix_legacy_pin_without_staging_fails_reconcile() -> None:
             provenance=provenance,
             candidate_staging=_staging("retry"),
         )
+
+
+class _RecordingStagingSource(ActiveExecutionIdentityRequirementRecoveryStagingSource):
+    def __init__(self, events: list[str]) -> None:
+        self.events = events
+
+    def deferred_candidate_staging_for_configured_invocation(self, *, tenant_id, execution_id):
+        self.events.append("capture")
+        inner = super().deferred_candidate_staging_for_configured_invocation(
+            tenant_id=tenant_id,
+            execution_id=execution_id,
+        )
+
+        def build():
+            self.events.append("build")
+            return inner()
+
+        return build
+
+
+class _ReadRecordingPinningStore:
+    def __init__(self, inner, events: list[str]) -> None:
+        self._inner = inner
+        self._events = events
+
+    def read_pin_record(self, **kwargs):
+        self._events.append("read")
+        return self._inner.read_pin_record(**kwargs)
+
+    def __getattr__(self, name):
+        return getattr(self._inner, name)
+
+
+def _recording_binding(pinning, events: list[str]):
+    resolution = ExecutionBoundIntegrationResolution(
+        pinning_store=_ReadRecordingPinningStore(pinning, events),
+        materialization=_Materialization(_FakeRelational(_IoCounter())),
+    )
+    return build_default_configured_relational_store_execution_binding(
+        resolution=resolution,
+        requirement_commit_port=RuntimeEventBusIntegrationConfigurationProvenanceRequirementCommitPort(
+            RuntimeEventBus(persistence=InMemoryRuntimeEventStore()),
+        ),
+        requirement_recovery_staging_source=_RecordingStagingSource(events),
+        require_configured_adopted_requirement_evidence=True,
+    )
+
+
+def test_production_binding_builds_staging_after_read_and_not_when_row_exists() -> None:
+    execution_id = mint_execution_id()
+    pinning = KvExecutionIntegrationConfigurationPinningStore(InMemoryKVStore())
+
+    first_events: list[str] = []
+    identity_token, governance_token = _identity_scope(execution_id)
+    try:
+        port = _recording_binding(pinning, first_events).create_bound_port(
+            tenant_id=_TENANT,
+            execution_id=execution_id,
+            adoption=_adoption(),
+        )
+        assert first_events == ["capture"]
+    finally:
+        _reset_identity_scope(identity_token, governance_token)
+    # First I/O runs outside the identity scope: capture must have been eager.
+    port.query(RelationalQueryRequest(sql="SELECT 1"))
+    assert first_events[:3] == ["capture", "read", "build"]
+
+    second_events: list[str] = []
+    identity_token, governance_token = _identity_scope(execution_id)
+    try:
+        port2 = _recording_binding(pinning, second_events).create_bound_port(
+            tenant_id=_TENANT,
+            execution_id=execution_id,
+            adoption=_adoption(),
+        )
+    finally:
+        _reset_identity_scope(identity_token, governance_token)
+    port2.query(RelationalQueryRequest(sql="SELECT 1"))
+    assert "build" not in second_events
+    assert second_events[:2] == ["capture", "read"]

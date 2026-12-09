@@ -26,7 +26,6 @@ from intergrax.integrations.contracts.execution_integration_configuration import
 )
 from intergrax.integrations.contracts.execution_integration_configuration_pin_record import (
     ExecutionIntegrationConfigurationPinRecord,
-    ExecutionIntegrationConfigurationRequirementRecoveryStaging,
 )
 from intergrax.integrations.contracts.execution_integration_configuration_pinning import (
     ExecutionIntegrationConfigurationPinningError,
@@ -35,6 +34,7 @@ from intergrax.integrations.contracts.execution_integration_configuration_pinnin
 )
 from intergrax.integrations.contracts.integration_profile import IntegrationProfile
 from intergrax.integrations.execution_integration_configuration_pin_reconciliation import (
+    CandidateStaging,
     pin_with_reconcile,
 )
 from intergrax.integrations.registry.catalog import get_entry
@@ -97,7 +97,7 @@ class ExecutionBoundIntegrationResolutionRequest:
     integration_profile: IntegrationProfile | None = None
     catalog_slug: str | None = None
     resource_scope: str | None = None
-    requirement_recovery_staging: ExecutionIntegrationConfigurationRequirementRecoveryStaging | None = None
+    requirement_recovery_staging: CandidateStaging = None
 
 
 @dataclass(frozen=True, slots=True)
