@@ -5,9 +5,9 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from intergrax.runtime.long_running.models import TaskCheckpoint
 from intergrax.runtime.long_running.runtime_checkpoint import UaepStepOutput
@@ -29,19 +29,19 @@ class PartialResultSnapshot(BaseModel):
     progress_message: str
     task_state: str
     created_at_utc: str
-    uaep_step_index: Optional[int] = None
-    uaep_step_id: Optional[str] = None
-    last_step_summary: Optional[str] = None
-    partial_payload: Dict[str, Any] = Field(default_factory=dict)
+    uaep_step_index: int | None = None
+    uaep_step_id: str | None = None
+    last_step_summary: str | None = None
+    partial_payload: dict[str, Any] = Field(default_factory=dict)
     schema_version: str = "partial_result.v1"
 
 
 def partial_result_from_checkpoint(checkpoint: TaskCheckpoint) -> PartialResultSnapshot:
     runtime = checkpoint.runtime
-    partial_payload: Dict[str, Any] = {}
-    last_step_summary: Optional[str] = None
-    uaep_step_index: Optional[int] = None
-    uaep_step_id: Optional[str] = None
+    partial_payload: dict[str, Any] = {}
+    last_step_summary: str | None = None
+    uaep_step_index: int | None = None
+    uaep_step_id: str | None = None
 
     if runtime is not None:
         uaep_step_index = runtime.uaep_step_index
@@ -79,8 +79,8 @@ def build_task_progress_view(
     *,
     task_id: str,
     tenant_id: str,
-    checkpoints: List[TaskCheckpoint],
-) -> Dict[str, Any]:
+    checkpoints: list[TaskCheckpoint],
+) -> dict[str, Any]:
     """Aggregate checkpoint history into a debug/lab progress view."""
     partial_results = [partial_result_from_checkpoint(row) for row in checkpoints]
     latest_checkpoint = checkpoints[-1] if checkpoints else None
@@ -88,10 +88,11 @@ def build_task_progress_view(
 
     task_state = TaskState.CREATED.value
     progress_message = ""
-    resume_token: Optional[str] = None
-    checkpoint_id: Optional[str] = None
-    notify_channel: Optional[str] = None
-    human_request_expires_at: Optional[str] = None
+    resume_token: str | None = None
+    checkpoint_id: str | None = None
+    notify_channel: str | None = None
+    human_request_expires_at: str | None = None
+    task_snapshot_error: str | None = None
 
     if latest_checkpoint is not None:
         task_state = latest_checkpoint.task_state.value
@@ -99,15 +100,22 @@ def build_task_progress_view(
         resume_token = latest_checkpoint.resume_token
         checkpoint_id = latest_checkpoint.checkpoint_id
         notify_channel = latest_checkpoint.notify_channel
-        try:
-            from intergrax.runtime.task.task import Task
+        from intergrax.runtime.task.task import Task
 
+        try:
             task = Task.model_validate(latest_checkpoint.task_snapshot)
+        except ValidationError as exc:
+            # Diagnostics-only consumer (never materializes a Task): surface an
+            # explicit error state instead of silently dropping the snapshot.
+            task_snapshot_error = (
+                f"invalid task snapshot in checkpoint {latest_checkpoint.checkpoint_id!r}: "
+                f"{exc.error_count()} validation error(s): "
+                + "; ".join(f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in exc.errors())
+            )
+        else:
             human_request_expires_at = task.runtime.governance.human_request_expires_at
             if not progress_message:
                 progress_message = task.runtime.orchestration.progress_message
-        except Exception:
-            pass
 
     return {
         "task_id": task_id,
@@ -118,6 +126,8 @@ def build_task_progress_view(
         "checkpoint_id": checkpoint_id,
         "notify_channel": notify_channel,
         "human_request_expires_at": human_request_expires_at,
+        "task_snapshot_valid": task_snapshot_error is None,
+        "task_snapshot_error": task_snapshot_error,
         "is_paused": task_state in _PAUSED_STATES,
         "partial_results": partial_results,
         "latest_partial_result": latest_partial,

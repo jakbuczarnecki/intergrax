@@ -7,6 +7,7 @@ from intergrax.contracts.execution_identity import (
     mint_attempt_id,
     mint_execution_id,
     mint_run_id,
+    mint_task_id,
     reset_active_execution_identity,
 )
 from intergrax.runtime.long_running.coordinator import LongRunningCoordinator
@@ -57,15 +58,57 @@ def test_partial_result_from_checkpoint_extracts_runtime_fields(tmp_path) -> Non
     assert partial.checkpoint_id == checkpoint.checkpoint_id
 
 
-def test_build_task_progress_view_aggregates_checkpoints() -> None:
-    checkpoint = TaskCheckpoint(
-        task_id="task_j5",
+_TASK_ID = mint_task_id()
+
+
+def _checkpoint(task_id: str) -> TaskCheckpoint:
+    return TaskCheckpoint(
+        task_id=_TASK_ID,
         tenant_id="t1",
         resume_token="rt_j5",
         task_state=TaskState.WAITING_FOR_HUMAN,
         progress_message="awaiting human input",
         task_snapshot={
-            "task_id": "task_j5",
+            "task_id": task_id,
+            "tenant_id": "t1",
+            "user_id": "u1",
+            "message": "hello",
+            "context": {"capability": "hitl.basic"},
+        },
+    )
+
+
+def test_build_task_progress_view_flags_invalid_task_snapshot() -> None:
+    view = build_task_progress_view(
+        task_id=_TASK_ID,
+        tenant_id="t1",
+        checkpoints=[_checkpoint("task_j5")],
+    )
+    assert view["task_snapshot_valid"] is False
+    assert "task_id" in view["task_snapshot_error"]
+    assert view["human_request_expires_at"] is None
+
+
+def test_build_task_progress_view_accepts_valid_minimal_snapshot() -> None:
+    view = build_task_progress_view(
+        task_id=_TASK_ID,
+        tenant_id="t1",
+        checkpoints=[_checkpoint(_TASK_ID)],
+    )
+    assert view["checkpoint_count"] == 1
+    assert view["task_snapshot_valid"] is True
+    assert view["task_snapshot_error"] is None
+
+
+def test_build_task_progress_view_aggregates_checkpoints() -> None:
+    checkpoint = TaskCheckpoint(
+        task_id=_TASK_ID,
+        tenant_id="t1",
+        resume_token="rt_j5",
+        task_state=TaskState.WAITING_FOR_HUMAN,
+        progress_message="awaiting human input",
+        task_snapshot={
+            "task_id": _TASK_ID,
             "tenant_id": "t1",
             "user_id": "u1",
             "message": "hello",
@@ -88,10 +131,11 @@ def test_build_task_progress_view_aggregates_checkpoints() -> None:
         },
     )
     view = build_task_progress_view(
-        task_id="task_j5",
+        task_id=_TASK_ID,
         tenant_id="t1",
         checkpoints=[checkpoint],
     )
+    assert view["task_snapshot_valid"] is True
     assert view["is_paused"] is True
     assert view["progress_message"] == "awaiting human input"
     assert view["human_request_expires_at"] == "2026-05-27T12:00:00+00:00"
