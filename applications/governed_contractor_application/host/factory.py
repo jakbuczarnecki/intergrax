@@ -296,6 +296,7 @@ def create_governed_contractor_backend_app(
         resolved_host_runtime = attach_sanctioned_external_work_to_host_runtime(
             resolved_host_runtime,
             operation_port=external_work_session_resources.operation_port,
+            production_runtime=external_work_session_resources.production_runtime,
         )
         serving_handoff = process_composition.serving_runtime_handoff
         if serving_handoff is None:
@@ -384,8 +385,9 @@ def create_governed_contractor_backend_app(
             resolved_host_runtime.decision_requirement_policy
             or default_governed_contractor_harness_orchestration_decision_requirement_policy()
         ),
-        runtime_policy_evaluator=resolve_production_runtime_policy_bundle_evaluator(
-            settings,
+        runtime_policy_evaluator=(
+            resolved_host_runtime.runtime_policy_evaluator
+            or resolve_production_runtime_policy_bundle_evaluator(settings)
         ),
         active_execution_task_scope=resolved_host_runtime.active_execution_task_scope,
         execution_continuation_state_store=resolved_execution_continuation_state_store,
