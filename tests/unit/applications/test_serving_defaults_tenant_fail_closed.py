@@ -118,6 +118,16 @@ def test_lkw_workspace_tenant_is_never_defaulted() -> None:
     assert (caught.value.status_code, caught.value.detail) == (400, "tenant_id_required")
 
 
+@pytest.mark.parametrize("asserted", ["tenant-asserted", "  "])
+def test_lkw_no_app_scope_refuses_any_asserted_tenant(asserted: str) -> None:
+    request = Request({"type": "http", "headers": [], "state": {}})
+
+    with pytest.raises(HTTPException) as caught:
+        resolve_tenant_id(request, body_tenant_id=asserted, header_tenant_id=asserted)
+
+    assert (caught.value.status_code, caught.value.detail) == (400, "tenant_id_required")
+
+
 def _search_context(tenant_id: str | None) -> tuple[ToolWiringContext, MagicMock]:
     session_manager = MagicMock()
     session_manager.search_session_semantic_recall = AsyncMock(return_value=[])

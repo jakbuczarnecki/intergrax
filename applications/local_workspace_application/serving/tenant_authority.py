@@ -62,8 +62,12 @@ def resolve_lkw_request_tenant(
 ) -> str:
     """Apply the host authority; an app composed without one is a laboratory app."""
     try:
-        authority = request.app.state.lkw_request_authority
-    except AttributeError:
+        app = request.app
+    except KeyError:  # no app in the ASGI scope: never build a permissive authority
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="tenant_id_required") from None
+    try:
+        authority = app.state.lkw_request_authority
+    except AttributeError:  # app composed without an authority is a laboratory app
         authority = LkwTenantAuthority()
     return authority.resolve(request, *asserted_tenant_ids, laboratory_default=laboratory_default)
 
