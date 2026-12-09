@@ -82,3 +82,8 @@ in_progress
 ## Independent review request (M-002, 2026-12-09)
 
 Independent C4 review requested through `igx_gov review-run`; the tool records the `## Review` lines. Lifecycle stays `in_progress` while NT-04b, NT-07 and NT-15e remain held. No PASS is claimed by this note.
+
+## Review
+
+Review: PASS @ 8331c1df0bbb99cfa0dbd1b74d142d52fd479e2e
+Reviewer session: cli_20fe23df-5c2d-425f-99ba-4d29d3bf2cb4
