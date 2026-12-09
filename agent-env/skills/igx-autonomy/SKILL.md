@@ -66,7 +66,7 @@ Per item: the problem, the options, a recommendation, the consequence and the co
 
 - Sub-agents never launch sub-agents and never message the Operator; they report to the parent.
 - Typed agents: `igx-researcher` (read-only), `igx-implementer` (worktree), `igx-reviewer` (no shell), `igx-architect` (plans only). `general-purpose` is denied.
-- One `uv run pytest` per session at a time (machine-wide cap in core); the parent verifies a sub-agent's `DONE` against git before ticking the step.
+- One `uv run pytest` per session at a time (machine-wide cap in core); the parent verifies a sub-agent's `DONE` against git (commit, tested SHA, exit code, counts) before ticking the step; it does not re-run the executor's tests unless a contract requires independent verification or the evidence is missing or stale (`/igx-batch-verification`).
 
 ## Model selection
 
