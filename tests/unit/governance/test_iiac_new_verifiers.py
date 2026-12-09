@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from intergrax.utils.attribute_access import optional as optional_attr
 from scripts.governance import (
     iiac_activation_gate,
     iiac_verifier_common,
@@ -360,13 +361,13 @@ def test_wired_new_files_are_material_and_only_the_gate_names_them() -> None:
     excluded = [
         stmt
         for stmt in tree.body
-        if isinstance(stmt, ast.Assign) and getattr(stmt.targets[0], "id", "") == "MATERIAL_GOVERNANCE_PATHS"
+        if isinstance(stmt, ast.Assign) and optional_attr(stmt.targets[0], "id", "") == "MATERIAL_GOVERNANCE_PATHS"
     ]
     # Pin the shape of the one excluded statement: ``MATERIAL_GOVERNANCE_PATHS = frozenset({<string constants>})``,
     # so that no other expression can hide a PT-E04 name inside it.
     assert len(excluded) == 1 and len(excluded[0].targets) == 1
     value = excluded[0].value
-    assert isinstance(value, ast.Call) and getattr(value.func, "id", "") == "frozenset" and len(value.args) == 1
+    assert isinstance(value, ast.Call) and optional_attr(value.func, "id", "") == "frozenset" and len(value.args) == 1
     assert not value.keywords and isinstance(value.args[0], ast.Set)
     assert all(isinstance(el, ast.Constant) and isinstance(el.value, str) for el in value.args[0].elts)
     code = "\n".join(ast.get_source_segment(texts[gate_rel], stmt) or "" for stmt in tree.body if stmt not in excluded)
@@ -387,8 +388,8 @@ def test_wired_new_files_are_material_and_only_the_gate_names_them() -> None:
         if not hits:
             continue
         assert set(hits) == {allowlist_rel}, hits
-        target = stmt.targets[0] if isinstance(stmt, ast.Assign) else getattr(stmt, "target", None)
-        name = getattr(target, "id", type(stmt).__name__)
+        target = stmt.targets[0] if isinstance(stmt, ast.Assign) else optional_attr(stmt, "target", None)
+        name = optional_attr(target, "id", type(stmt).__name__)
         homes[name] = len(hits)
         if name != "MATERIAL_GOVERNANCE_PATHS":
             assert isinstance(stmt, ast.Assign) and isinstance(stmt.value, ast.Constant), name
@@ -400,7 +401,7 @@ def _call_names(tree: ast.AST) -> set[str]:
     for node in ast.walk(tree):
         if isinstance(node, ast.Call):
             func = node.func
-            names.add(func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", ""))
+            names.add(func.attr if isinstance(func, ast.Attribute) else optional_attr(func, "id", ""))
     return names
 
 
@@ -432,7 +433,7 @@ def test_new_scripts_are_stdlib_only_and_never_write(name: str) -> None:
     }
     assert not (_call_names(tree) & forbidden), f"{name} calls a filesystem writer"
     for node in ast.walk(tree):
-        if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "open":
+        if isinstance(node, ast.Call) and optional_attr(node.func, "id", "") == "open":
             mode = node.args[1].value if len(node.args) > 1 and isinstance(node.args[1], ast.Constant) else "r"
             assert not set(str(mode)) & set("wax+"), f"{name} opens a file for writing"
 

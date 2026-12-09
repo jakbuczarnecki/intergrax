@@ -5,6 +5,8 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+from intergrax.utils.attribute_access import optional as optional_attr
+
 ROOT = Path(__file__).resolve().parents[3]
 ADMISSION = ROOT / "scripts/governance/file_exchange_publication_admission.py"
 CHECKER = ROOT / "scripts/governance/check_file_exchange.py"
@@ -15,7 +17,7 @@ def test_admission_module_has_no_runtime_vendor_imports():
     roots = {
         (node.module or "").split(".")[0] if isinstance(node, ast.ImportFrom) else alias.name.split(".")[0]
         for node in ast.walk(tree)
-        for alias in (getattr(node, "names", None) or [None])
+        for alias in (optional_attr(node, "names", None) or [None])
         if isinstance(node, (ast.Import, ast.ImportFrom))
     }
     forbidden = {"cursor", "claude", "anthropic", "openai", "codex"}

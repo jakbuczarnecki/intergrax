@@ -12,6 +12,7 @@ import shutil
 from pathlib import Path
 
 import pytest
+from intergrax.utils.attribute_access import optional as optional_attr
 from scripts.governance import verify_arch_freeze_plan_traceability as v
 
 # ruff: noqa: E501
@@ -104,7 +105,7 @@ def sandbox(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Sandbox:
             shutil.copy(src, tmp_path / name)
     monkeypatch.setattr(v, "_QUAL", tmp_path)
     for attr in ("_CHECKLIST", "_MATRIX", "_WBS", "_GAPS", "_QUAL_PLAN", "_IIAC_PROTOCOL", "_IIAC_ACTIVATION"):
-        monkeypatch.setattr(v, attr, tmp_path / getattr(v, attr).name)
+        monkeypatch.setattr(v, attr, tmp_path / optional_attr(v, attr).name)
     return Sandbox(tmp_path)
 
 
@@ -644,7 +645,7 @@ def test_h4_wbs_row_after_a_table_break_is_an_error(sandbox: Sandbox, breaker: s
 
 @pytest.mark.parametrize(("real_attr", "label"), [("_MATRIX", "matrix"), ("_CHECKLIST", "checklist")])
 def test_h5_duplicate_frz_row_is_an_error(sandbox: Sandbox, real_attr: str, label: str) -> None:
-    real = getattr(v, real_attr)
+    real = optional_attr(v, real_attr)
     lines = sandbox.read(real).split("\n")
     index = next(i for i, line in enumerate(lines) if line.startswith("| FRZ-"))
     frz_id = lines[index].split("|")[1].strip()

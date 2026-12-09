@@ -14,6 +14,7 @@ import time
 from collections.abc import Iterator
 
 import pytest
+from intergrax.utils.attribute_access import optional as optional_attr
 
 _GRACE_SECONDS = 2.0
 _POLL_SECONDS = 0.05
@@ -26,9 +27,9 @@ def live_non_daemon_threads() -> set[threading.Thread]:
 
 def describe_thread(thread: threading.Thread) -> str:
     """A report line for one thread: its name and the target it runs."""
-    target = getattr(thread, "_target", None)
+    target = optional_attr(thread, "_target", None)
     target_name = (
-        f"{getattr(target, '__module__', '?')}.{getattr(target, '__qualname__', repr(target))}"
+        f"{optional_attr(target, '__module__', '?')}.{optional_attr(target, '__qualname__', repr(target))}"
         if target is not None
         else type(thread).__qualname__
     )

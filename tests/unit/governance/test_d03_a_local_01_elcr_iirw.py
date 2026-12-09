@@ -62,6 +62,7 @@ from intergrax.runtime.governance.local_history_continuity import (
 from intergrax.runtime.policy.runtime_policy_bundle_evaluator import (
     RuntimePolicyBundleEvaluator,
 )
+from intergrax.utils.attribute_access import optional as optional_attr
 from pydantic import ValidationError
 
 _REPO = Path(__file__).resolve().parents[3]
@@ -523,8 +524,10 @@ def test_concurrent_cas_has_one_winner() -> None:
         thread.start()
     for thread in threads:
         thread.join()
-    committed = [result for result in results if getattr(result, "outcome", None) is ContinuityOutcome.COMMITTED]
-    stale = [result for result in results if getattr(result, "denial", None) is ContinuityDenialCode.REVISION_STALE]
+    committed = [result for result in results if optional_attr(result, "outcome", None) is ContinuityOutcome.COMMITTED]
+    stale = [
+        result for result in results if optional_attr(result, "denial", None) is ContinuityDenialCode.REVISION_STALE
+    ]
     assert len(committed) == 1
     assert len(stale) == 7
     assert committed[0].head is not None
