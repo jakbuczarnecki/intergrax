@@ -38,6 +38,7 @@ from intergrax.applications._shared.workspace_cleanup_wiring import (
     build_factory_lifespans,
 )
 from intergrax.applications.contracts.execution_mode import ExecutionMode
+from intergrax.background_tasks.active_work import ActiveWorkSource
 from intergrax.contracts.orchestration_capability_tokens import orchestration_capabilities_from_triggers
 from intergrax.debug.store import open_default_task_checkpoint_persistence
 from intergrax.fastapi_core.app_factory import create_app
@@ -116,6 +117,7 @@ def create_dispute_sim_backend_app(
         graph_spec.trigger_capabilities if graph_spec is not None else None,
     )
     pipeline_capability_suffix = graph_spec.pipeline_capability_suffix if graph_spec is not None else ".pipeline"
+    queue_active_work_sources: tuple[ActiveWorkSource, ...] = ()
     if settings.include_queue_worker:
         run_store = InMemoryRunStore()
         inline_adapter = HostTaskExecutionRunAdapter(host_execution, task_enricher=task_enricher)
@@ -136,6 +138,7 @@ def create_dispute_sim_backend_app(
             production_mode=env.execution_mode is ExecutionMode.STRICT,
         )
         run_service.bind_execution_adapter(queue_wiring.execution_adapter)
+        queue_active_work_sources = queue_wiring.active_work_sources
 
     scheduler_wiring = wire_harness_host_long_running_scheduler(
         runtime,
@@ -256,4 +259,5 @@ def create_dispute_sim_backend_app(
         apply_factory_lifespans(app, runtime, schedulers=[scheduler] if scheduler else None)
 
     attach_plugin_shutdown(app, platform.shutdown_callbacks)
+    app.state.queue_active_work_sources = queue_active_work_sources
     return app
