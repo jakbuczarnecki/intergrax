@@ -505,6 +505,13 @@ class LongRunningScheduler:
             return False
         return True
 
+    def _notification_adapter_for(self, task: Task) -> NotificationAdapter | None:
+        """The task's own ``notify_channel`` wins over the host-resolved adapter (which is the fallback)."""
+        channel = task.options.long_running.notify_channel
+        if channel is not None and str(channel).strip():
+            return None
+        return self._notification_adapter
+
     async def _execute_resume(
         self,
         task: Task,
@@ -522,7 +529,7 @@ class LongRunningScheduler:
                 task,
                 subject=subject,
                 body=body,
-                adapter=self._notification_adapter,
+                adapter=self._notification_adapter_for(task),
                 extra={
                     "checkpoint_id": checkpoint.checkpoint_id,
                     "resume_token": checkpoint.resume_token,

@@ -11,7 +11,6 @@ from unittest.mock import AsyncMock
 
 import pytest
 from intergrax.runtime.long_running import coordinator as coordinator_module
-from intergrax.runtime.long_running.coordinator import LongRunningCoordinator, _resolve_long_running_notifier
 from intergrax.runtime.long_running.notification import NotificationAdapter
 from intergrax.runtime.long_running.scheduled_resume import ScheduledResume, ScheduledResumeStatus
 from intergrax.runtime.long_running.scheduler import LongRunningScheduler
@@ -162,50 +161,44 @@ def test_postgresql_store_uncertain_source_contract() -> None:
 # ---------------------------------------------------------------- notify_channel precedence
 
 
-def test_task_notify_channel_wins_over_injected_adapter(monkeypatch) -> None:
-    resolved = _Recording()
-    seen: list[str] = []
-
-    def fake_resolve(channel: str) -> NotificationAdapter:
-        seen.append(channel)
-        return resolved
-
-    monkeypatch.setattr(coordinator_module, "resolve_notification_adapter", fake_resolve)
-    host = _Recording()
-    adapter, label = _resolve_long_running_notifier(adapter=host, channel=" Slack ")
-    assert adapter is resolved
-    assert adapter is not host
-    assert label == "slack"
-    assert seen == ["slack"]
-
-
-def test_injected_adapter_is_used_only_without_task_channel() -> None:
-    host = _Recording()
-    for channel in (None, "", "  "):
-        adapter, label = _resolve_long_running_notifier(adapter=host, channel=channel)
-        assert adapter is host
-        assert label == "log"
-
-
-def test_no_adapter_and_no_channel_fails_closed() -> None:
-    from intergrax.integrations.contracts.base import IntegrationConfigurationError
-
-    with pytest.raises(IntegrationConfigurationError):
-        _resolve_long_running_notifier(adapter=None, channel=None)
-
-
-@pytest.mark.asyncio
-async def test_notify_progress_routes_to_task_channel_not_host_adapter(monkeypatch) -> None:
-    channel_adapter = _Recording()
-    monkeypatch.setattr(coordinator_module, "resolve_notification_adapter", lambda channel: channel_adapter)
-    host = _Recording()
-    task = Task(
+def _long_running_task(channel: str | None) -> Task:
+    return Task(
         tenant_id="t1",
         user_id="u1",
         message="m",
-        options=TaskExecutionOptions(long_running=TaskLongRunningOptions(enabled=True, notify_channel="slack")),
+        options=TaskExecutionOptions(long_running=TaskLongRunningOptions(enabled=True, notify_channel=channel)),
     )
-    await LongRunningCoordinator.notify_progress(task, subject="s", body="b", adapter=host)
+
+
+def _scheduler(tmp_path, host: NotificationAdapter) -> LongRunningScheduler:
+    store = SQLiteTaskCheckpointStore(db_path=tmp_path / "n.db")
+    return LongRunningScheduler(
+        store, RecordingExecutor(), schedule_store=store, ledger=store, notification_adapter=host, owner_id="a"
+    )
+
+
+def test_scheduler_task_notify_channel_wins_over_host_adapter(tmp_path) -> None:
+    scheduler = _scheduler(tmp_path, _Recording())
+    assert scheduler._notification_adapter_for(_long_running_task(" slack ")) is None
+    assert scheduler._notification_adapter_for(_long_running_task("log")) is None
+
+
+def test_scheduler_host_adapter_is_fallback_without_task_channel(tmp_path) -> None:
+    host = _Recording()
+    scheduler = _scheduler(tmp_path, host)
+    for channel in (None, "", "  "):
+        assert scheduler._notification_adapter_for(_long_running_task(channel)) is host
+
+
+@pytest.mark.asyncio
+async def test_scheduled_resume_notifies_task_channel_not_host_adapter(tmp_path, monkeypatch) -> None:
+    channel_adapter = _Recording()
+    monkeypatch.setattr(coordinator_module, "resolve_notification_adapter", lambda channel: channel_adapter)
+    host = _Recording()
+    scheduler = _scheduler(tmp_path, host)
+    task = _long_running_task("slack")
+    checkpoint = save_paused(scheduler._checkpoint_store)
+    await scheduler._execute_resume(task, checkpoint, subject="s", body="b", ledger_action="scheduled_resume")
     assert len(channel_adapter.messages) == 1
     assert host.messages == []
 

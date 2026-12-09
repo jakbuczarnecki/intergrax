@@ -57,16 +57,15 @@ def _resolve_long_running_notifier(
     adapter: NotificationAdapter | None,
     channel: str | None,
 ) -> tuple[NotificationAdapter, str]:
-    # The task's own notify_channel is the more specific choice and wins over the injected
-    # (host-resolved) adapter; the adapter is the fallback for a task without a channel.
-    normalized = str(channel).strip().lower() if channel is not None else ""
-    if normalized:
-        return resolve_notification_adapter(normalized), normalized
     if adapter is not None:
-        return adapter, "log"
-    raise IntegrationConfigurationError(
-        "long-running notification requires an injected adapter or explicit notify_channel"
-    )
+        label = (channel or "log").strip().lower() or "log"
+        return adapter, label
+    if channel is None or not str(channel).strip():
+        raise IntegrationConfigurationError(
+            "long-running notification requires an injected adapter or explicit notify_channel"
+        )
+    normalized = str(channel).strip().lower()
+    return resolve_notification_adapter(normalized), normalized
 
 
 def _wants_human_resume(task: Task) -> bool:
