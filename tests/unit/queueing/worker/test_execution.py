@@ -819,3 +819,43 @@ def test_unkeyed_external_effect_without_a_ledger_is_refused(execution_identity)
     with pytest.raises(ValueError, match="require an idempotency ledger"):
         _run_unkeyed(_effectful_registry(counter), None, execution_identity)
     assert counter[0] == 0
+
+
+def test_handler_declared_without_external_effects_cannot_reach_the_network(execution_identity):
+    from intergrax.contracts.background_egress_guard import BackgroundEgressRefusedError
+    from intergrax.integrations.providers.http_client.allowlist.client import AllowlistHttpClient
+
+    client = AllowlistHttpClient(allowed_hosts=frozenset({"example.com"}))
+
+    @mark_background_task_without_external_side_effects
+    def handler(**_kwargs) -> ToolExecutionResult[DummyOutput]:
+        client.request("GET", "https://example.com/")
+        return ToolExecutionResult(success=True, output=DummyOutput(value="ok"), error=None)
+
+    registry = TaskExecutionRegistry()
+    registry.register("task.a", handler)
+    with pytest.raises(BackgroundEgressRefusedError):
+        execute_logical_task(
+            registry=registry,
+            logical_task_name="task.a",
+            tenant_id="t1",
+            run_id=str(execution_identity.run_id),
+            payload=b"data",
+            idempotency_key=None,
+            idempotency_store=None,
+            execution_identity=execution_identity,
+        )
+
+
+def test_egress_refusal_is_scoped_to_the_handler_invocation():
+    from intergrax.contracts.background_egress_guard import (
+        BackgroundEgressRefusedError,
+        assert_outbound_egress_permitted,
+        refuse_outbound_egress,
+    )
+
+    assert_outbound_egress_permitted("https://example.com/")
+    with refuse_outbound_egress():
+        with pytest.raises(BackgroundEgressRefusedError):
+            assert_outbound_egress_permitted("https://example.com/")
+    assert_outbound_egress_permitted("https://example.com/")

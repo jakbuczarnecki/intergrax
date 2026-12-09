@@ -9,7 +9,6 @@ import time
 from urllib.parse import urlparse
 
 import httpx
-
 from intergrax.runtime.execution.deadline_provider_guard import (
     resolve_active_provider_timeout_seconds,
 )
@@ -55,11 +54,7 @@ def strip_cross_authority_credentials(
 ) -> dict[str, str]:
     if authority_tuple(from_url) == authority_tuple(to_url):
         return headers
-    return {
-        key: value
-        for key, value in headers.items()
-        if key.lower() not in _CREDENTIAL_HEADER_NAMES
-    }
+    return {key: value for key, value in headers.items() if key.lower() not in _CREDENTIAL_HEADER_NAMES}
 
 
 __all__ = [

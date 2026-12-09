@@ -4,8 +4,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 from intergrax.applications._shared.production_queue_resolver import (
     ProductionQueueBackend,
@@ -44,6 +45,7 @@ from intergrax.runtime.task.host_task_execution_run_adapter import (
 from intergrax.runtime.task.queued_host_task_execution_adapter import (
     QueuedHostTaskExecutionAdapter,
 )
+from intergrax.skills.execution_binding import SkillExecutionPinningStore
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,6 +72,28 @@ def _assert_durable_task_store(document_store: DocumentStore) -> ConditionalDocu
     return document_store
 
 
+def _open_worker_idempotency_store(
+    host_store: IdempotencyStore,
+    opener: Callable[[], IdempotencyStore] | None,
+) -> IdempotencyStore:
+    """The worker's own client of the host ledger configuration, never the host's object."""
+    if opener is not None:
+        store = opener()
+        if store is host_store:
+            raise ValueError("worker_idempotency_store_opener must open a new client, not return the host store")
+        return store
+    from intergrax.runtime.persistence.sqlite_opens import open_idempotency_store_at
+    from intergrax.runtime.tools.sqlite_idempotency_store import SQLiteIdempotencyStore
+
+    if isinstance(host_store, SQLiteIdempotencyStore):
+        return open_idempotency_store_at(Path(host_store._db_path))
+    raise UnsupportedQueueBackendError(
+        UnsupportedQueueBackendReason.TASK_STORE_NOT_DURABLE,
+        "out-of-process queue execution cannot reopen this idempotency ledger in the worker; "
+        "supply worker_idempotency_store_opener",
+    )
+
+
 def wire_optional_queue_execution(
     *,
     enabled: bool,
@@ -92,6 +116,8 @@ def wire_optional_queue_execution(
     artifact_audit: GovernanceAuditRecorder | None = None,
     artifact_sweep_tenant_ids: Sequence[str] = (),
     artifact_sweep_interval_seconds: float | None = None,
+    worker_idempotency_store_opener: Callable[[], IdempotencyStore] | None = None,
+    skill_pinning_store: SkillExecutionPinningStore | None = None,
 ) -> QueueWorkerWiring:
     """``artifact_sweep_tenant_ids`` adds the periodic retention sweep to the Celery beat schedule."""
     backend = queue_backend or resolve_production_queue_backend()
@@ -166,6 +192,21 @@ def wire_optional_queue_execution(
             document_store,
             idempotency_store=idempotency_store,
         )
+        worker_idempotency_store = _open_worker_idempotency_store(
+            idempotency_store,
+            worker_idempotency_store_opener,
+        )
+        if required_idempotency_persistence_topology is not None:
+            assert_idempotency_store_satisfies_host_topology(
+                idempotency_store=worker_idempotency_store,
+                required_topology=required_idempotency_persistence_topology,
+            )
+        if skill_pinning_store is None:
+            from intergrax.skills.execution_pinning_persistence import wire_skill_execution_pinning_store
+
+            # Worker-side pin store on the durable task store, so a skill-bound run resumes
+            # against the pins the API process wrote.
+            skill_pinning_store = wire_skill_execution_pinning_store(document_store=document_store)
         worker_app = create_nexus_celery_worker_app(
             app_name=celery_config.app_name,
             broker_url=celery_config.broker_url,
@@ -175,7 +216,8 @@ def wire_optional_queue_execution(
             task_always_eager=False,
             kv_store=kv_store,
             causal_evidence_persistence=causal_evidence_persistence,
-            idempotency_store=idempotency_store,
+            idempotency_store=worker_idempotency_store,
+            skill_pinning_store=skill_pinning_store,
             # The worker's own client of the host checkpoint configuration, so a resume in the
             # worker process is reconciled against the checkpoint the API process wrote.
             checkpoint_store=open_default_task_checkpoint_persistence(),
