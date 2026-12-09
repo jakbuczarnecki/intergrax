@@ -11,17 +11,15 @@ from unittest.mock import AsyncMock, MagicMock
 
 import httpx
 import pytest
-
 from intergrax.contracts.event_severity import EventSeverity
 from intergrax.contracts.execution_identity import mint_event_id
 from intergrax.contracts.execution_phase import ExecutionPhase
-from intergrax.hosting.contracts.events import HostedApplicationEvent, HostedApplicationEventType
 from intergrax.hosting import HostedApplicationLifecycleState
+from intergrax.hosting.contracts.events import HostedApplicationEvent, HostedApplicationEventType
 from intergrax.hosting.eventing import ObservabilityHostedApplicationEventPublisher
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.runtime.events.stores.memory_runtime_event_store import InMemoryRuntimeEventStore
-from intergrax.runtime.hooks.hook_registry import HookRegistry
 from intergrax.runtime.observability.export_boundary import (
     ExportRecordKind,
     InMemoryObservabilityExporter,
@@ -80,9 +78,7 @@ class _OrderingProbeExporter:
         self.persisted_count_at_export: int | None = None
 
     async def export(self, envelope: ObservabilityExportEnvelope) -> None:
-        self.persisted_count_at_export = len(
-            self.runtime_store.list_for_run(self.run_id, tenant_id="tenant-a")
-        )
+        self.persisted_count_at_export = len(self.runtime_store.list_for_run(self.run_id, tenant_id="tenant-a"))
         raise RuntimeError("export sink unavailable")
 
 
@@ -255,7 +251,7 @@ async def test_otlp_transport_uses_configured_timeout(monkeypatch: pytest.Monkey
     client.post = AsyncMock(return_value=response)
     client.aclose = AsyncMock()
 
-    def _fake_async_client(*, timeout: float) -> httpx.AsyncClient:
+    def _fake_async_client(*, timeout: float, **_: object) -> httpx.AsyncClient:
         captured["timeout"] = timeout
         return client
 

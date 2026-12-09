@@ -311,7 +311,6 @@ def test_restart_up_to_the_policy_limit_then_restart_exhausted_and_each_attempt_
     )
 
     assert result.restart_exhausted is True
-    assert result.final_exit.reason_code == "restart_exhausted" or result.restart_exhausted
     # One initial attempt plus two restarts; each attempt's resources are released before the next build.
     assert len(ledger.apps) == 3
     assert ledger.events == [

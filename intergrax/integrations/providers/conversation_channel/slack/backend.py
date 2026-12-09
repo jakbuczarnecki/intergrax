@@ -15,6 +15,7 @@ from urllib.parse import urlparse
 
 import httpx
 
+from intergrax.contracts.background_egress_guard import BackgroundEgressRefusedError
 from intergrax.integrations.contracts.base import (
     HealthStatus,
     IntegrationConfigurationError,
@@ -748,7 +749,7 @@ class SlackConversationChannelBackend:
                             raise ConversationAttachmentFetchError(kind="attachment_too_large")
                         chunks.append(chunk)
                     body = b"".join(chunks)
-        except ConversationAttachmentFetchError:
+        except (ConversationAttachmentFetchError, BackgroundEgressRefusedError):
             raise
         except Exception as exc:
             _LOG.warning(

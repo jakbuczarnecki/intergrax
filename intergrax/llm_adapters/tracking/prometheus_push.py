@@ -9,7 +9,10 @@ import os
 import urllib.error
 import urllib.request
 
-from intergrax.contracts.background_egress_guard import assert_outbound_egress_permitted
+from intergrax.contracts.background_egress_guard import (
+    BackgroundEgressRefusedError,
+    assert_outbound_egress_permitted,
+)
 from intergrax.llm_adapters.tracking.exposition import render_prometheus_text
 
 
@@ -52,5 +55,7 @@ def push_llm_metrics_to_gateway(
         assert_outbound_egress_permitted(req.full_url)
         with urllib.request.urlopen(req, timeout=5) as resp:
             return 200 <= resp.status < 300
+    except BackgroundEgressRefusedError:
+        raise
     except (urllib.error.URLError, TimeoutError, OSError):
         return False
