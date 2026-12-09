@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Protocol, cast
 
 from intergrax.applications.contracts.factory import CanonicalAgentFactory
 from intergrax.contracts.tier2_agent import Tier2Agent
@@ -19,20 +18,14 @@ def qualname_for_agent(agent_type: type[Tier2Agent]) -> str:
     return f"{agent_type.__module__}.{agent_type.__qualname__}"
 
 
-class _QualifiedCallable(Protocol):
-    __module__: str
-    __qualname__: str
-
-
 def qualname_for_callable(fn: Callable[..., object]) -> str:
     """Fully-qualified callable: ``package.module.function``."""
-    named = cast(_QualifiedCallable, fn)
     try:
-        module = named.__module__ or type(fn).__module__
+        module = fn.__module__ or type(fn).__module__
     except AttributeError:
         module = type(fn).__module__
     try:
-        qualname = named.__qualname__ or type(fn).__qualname__
+        qualname = fn.__qualname__ or type(fn).__qualname__
     except AttributeError:
         qualname = type(fn).__qualname__
     if not module or not qualname:
