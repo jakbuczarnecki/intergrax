@@ -22,11 +22,11 @@ Environment:
 """
 
 from __future__ import annotations
-from intergrax.utils import attribute_access
 
 import argparse
 import json
 import sys
+from pathlib import Path
 
 from intergrax.debug.formatters import (
     build_trace_payload,
@@ -34,7 +34,12 @@ from intergrax.debug.formatters import (
     format_run_show,
     format_trace_timeline,
 )
-from intergrax.debug.store import ENV_TRACE_DB, open_trace_reader, resolve_trace_db_path
+from intergrax.debug.store import (
+    ENV_TRACE_DB,
+    open_runtime_event_persistence,
+    open_trace_reader,
+    resolve_trace_db_path,
+)
 from intergrax.experiments.composition import resolve_experiment_persistence
 from intergrax.experiments.formatters import format_experiment_list, format_experiment_show
 from intergrax.experiments.models import ExperimentDecision, RegisterExperimentRequest
@@ -42,6 +47,10 @@ from intergrax.experiments.store import (
     ENV_EXPERIMENTS_DB,
     resolve_experiments_db_path,
 )
+from intergrax.integrations.providers.relational_store.sqlite.paths import (
+    resolve_runtime_events_db_path,
+)
+from intergrax.utils import attribute_access
 
 
 def _cmd_tasks_list(args: argparse.Namespace) -> int:
@@ -58,25 +67,35 @@ def _cmd_tasks_show(args: argparse.Namespace) -> int:
     return 0
 
 
+def _open_runtime_store(args: argparse.Namespace):
+    """Open the persisted RuntimeEvent journal; the trace is never converted into runtime events."""
+    explicit = getattr(args, "runtime_events_db", None)
+    path = resolve_runtime_events_db_path(Path(explicit) if explicit else None)
+    if not path.exists():
+        raise FileNotFoundError(
+            f"Runtime events database not found: {path}. Set INTERGRAX_RUNTIME_EVENTS_DB or pass --runtime-events-db."
+        )
+    return open_runtime_event_persistence(db_path=path)
+
+
 def _cmd_tasks_trace(args: argparse.Namespace) -> int:
     store = open_trace_reader(resolve_trace_db_path(args.db))
     persisted = store.read_run(args.run_id, args.tenant)
+    runtime_store = _open_runtime_store(args) if args.runtime else None
     if args.format == "json":
-        payload = build_trace_payload(persisted, include_runtime=args.runtime)
+        payload = build_trace_payload(persisted, include_runtime=args.runtime, runtime_store=runtime_store)
         print(json.dumps(payload, indent=2, default=str))
     else:
         print(format_trace_timeline(persisted))
         if args.runtime:
-            payload = build_trace_payload(persisted, include_runtime=True)
+            payload = build_trace_payload(persisted, include_runtime=True, runtime_store=runtime_store)
             print("\n--- runtime events (from trace_bridge) ---\n")
             print(json.dumps(payload.get("runtime_events", []), indent=2, default=str))
     return 0
 
 
 def _open_experiments(args: argparse.Namespace):
-    return resolve_experiment_persistence(
-        experiments_db=resolve_experiments_db_path(args.experiments_db)
-    )
+    return resolve_experiment_persistence(experiments_db=resolve_experiments_db_path(args.experiments_db))
 
 
 def _cmd_experiments_register(args: argparse.Namespace) -> int:
@@ -155,10 +174,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--experiments-db",
         dest="experiments_db",
         default=None,
-        help=(
-            f"Experiment registry DB path "
-            f"(default: ${ENV_EXPERIMENTS_DB} or build/intergrax_experiments.db)"
-        ),
+        help=(f"Experiment registry DB path (default: ${ENV_EXPERIMENTS_DB} or build/intergrax_experiments.db)"),
     )
 
     sub = parser.add_subparsers(dest="command", required=True)
@@ -189,6 +205,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--runtime",
         action="store_true",
         help="Include RuntimeEvent view via trace_bridge (JSON or appendix)",
+    )
+    trace_parser.add_argument(
+        "--runtime-events-db",
+        dest="runtime_events_db",
+        default=None,
+        help="Runtime events SQLite database (default: INTERGRAX_RUNTIME_EVENTS_DB / build default)",
     )
     trace_parser.set_defaults(handler=_cmd_tasks_trace)
 
