@@ -26,9 +26,17 @@ name = "intergrax-ci-hotfix"
 enabled = false
 
 [[skills.config]]
+name = "intergrax-hep-step"
+enabled = false
+
+[[skills.config]]
 name = "intergrax-independent-audit"
 enabled = false
 
 [[skills.config]]
 name = "intergrax-iteration"
+enabled = false
+
+[[skills.config]]
+name = "intergrax-micro-implement"
 enabled = false

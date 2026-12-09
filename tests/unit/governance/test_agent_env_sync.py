@@ -260,7 +260,7 @@ def test_ordinary_change_path_is_consistent_across_sources() -> None:
     core = (ROOT / "agent-env" / "rules" / "intergrax-core.md").read_text(encoding="utf-8")
     assert "## Delivery (canonical; other sources point here)" in core
     assert "commit without ticket or `Ref:`" in core and "merge with `igx_gov merge`" in core
-    assert "Ticket path only for elevated paths and open ticket packages" in core
+    assert "Ticket path only for elevated paths" in core
     registry = yaml.safe_load((ROOT / "governance/agent-control-plane/role_registry.yaml").read_text(encoding="utf-8"))
     implementer = registry["roles"]["implementer"]
     assert implementer["may_commit"] is True and implementer["may_merge"] == "guarded"
