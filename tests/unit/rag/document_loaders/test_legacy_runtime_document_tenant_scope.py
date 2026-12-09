@@ -113,6 +113,20 @@ def test_from_legacy_rag_hit_binds_matching_tenant_id() -> None:
     assert native.content == "legacy hit payload"
 
 
+def test_from_legacy_rag_hit_requires_bound_tenant_id() -> None:
+    with pytest.raises(TypeError):
+        from_legacy_rag_hit(_legacy_hit())  # type: ignore[call-arg]
+
+
+def test_from_legacy_rag_hit_foreign_namespace_fails_closed() -> None:
+    hit = _legacy_hit()
+    hit.metadata["namespace"] = "foreign"
+    with pytest.raises(LangChainDocumentBridgeError, match="namespace does not match"):
+        from_legacy_rag_hit(hit, bound_tenant_id="tenant-a", bound_namespace="own")
+    native = from_legacy_rag_hit(hit, bound_tenant_id="tenant-a", bound_namespace="foreign")
+    assert native.scope.namespace == "foreign"
+
+
 def _token_opt_strategy() -> TokenOptimizationStrategyRef:
     return TokenOptimizationStrategyRef(
         strategy_id="tool_catalog.minimize",

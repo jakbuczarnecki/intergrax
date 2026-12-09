@@ -179,13 +179,30 @@ def _remaining_metadata(
     return remaining
 
 
+def _confirm_bound_scope(metadata_value: str | None, bound: str | None, field_name: str) -> str | None:
+    """Return the trusted ``bound`` value; metadata may only match it, never supply it."""
+    if bound is not None:
+        if not isinstance(bound, str) or not bound.strip():
+            raise LangChainDocumentBridgeError(f"bound_{field_name} must be non-empty when provided")
+        bound = bound.strip()
+    if metadata_value is not None and metadata_value.strip() != (bound or ""):
+        raise LangChainDocumentBridgeError(f"metadata {field_name} does not match bound_{field_name}")
+    return bound
+
+
 def from_langchain_document(
     document: object,
     *,
     document_id: str | None = None,
-    bound_tenant_id: str | None = None,
+    bound_tenant_id: str,
+    bound_namespace: str | None = None,
+    bound_workspace_id: str | None = None,
 ) -> KnowledgeDocument:
-    """Convert a LangChain Document into a native KnowledgeDocument."""
+    """Convert a LangChain Document into a native KnowledgeDocument.
+
+    The trusted scope is passed separately. Foreign metadata may only confirm it: a tenant that
+    differs, or a namespace/workspace_id that is present without an equal bound value, fails closed.
+    """
     document_cls = _get_langchain_document_class()
     if not isinstance(document, document_cls):
         raise TypeError("document must be a langchain_core.documents.Document")
@@ -201,15 +218,12 @@ def from_langchain_document(
     schema_version = _resolve_schema_version(metadata_view)
 
     metadata_tenant_id = _required_transport_string(metadata_view, "tenant_id")
-    if bound_tenant_id is not None:
-        bound = bound_tenant_id.strip()
-        if not bound:
-            raise LangChainDocumentBridgeError("bound_tenant_id must be non-empty when provided")
-        if metadata_tenant_id.strip() != bound:
-            raise LangChainDocumentBridgeError("metadata tenant_id does not match bound_tenant_id")
-        tenant_id = bound
-    else:
-        tenant_id = metadata_tenant_id
+    if not isinstance(bound_tenant_id, str) or not bound_tenant_id.strip():
+        raise LangChainDocumentBridgeError("bound_tenant_id must be non-empty")
+    bound = bound_tenant_id.strip()
+    if metadata_tenant_id.strip() != bound:
+        raise LangChainDocumentBridgeError("metadata tenant_id does not match bound_tenant_id")
+    tenant_id = bound
     source_kind = _required_transport_string(metadata_view, "source_kind")
     source_id = _resolve_source_id(metadata_view)
 
@@ -218,8 +232,12 @@ def from_langchain_document(
         root_document_id = resolved_document_id
 
     parent_document_id = _optional_transport_string(metadata_view, "parent_document_id")
-    namespace = _optional_transport_string(metadata_view, "namespace")
-    workspace_id = _optional_transport_string(metadata_view, "workspace_id")
+    namespace = _confirm_bound_scope(
+        _optional_transport_string(metadata_view, "namespace"), bound_namespace, "namespace"
+    )
+    workspace_id = _confirm_bound_scope(
+        _optional_transport_string(metadata_view, "workspace_id"), bound_workspace_id, "workspace_id"
+    )
     source_parent_id = _optional_transport_string(metadata_view, "source_parent_id")
     provider_id = _optional_transport_string(metadata_view, "provider_id")
     source_revision = _optional_transport_string(metadata_view, "source_revision")
