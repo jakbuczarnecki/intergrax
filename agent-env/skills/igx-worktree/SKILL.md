@@ -71,9 +71,15 @@ Restore, checkout, switch (also detached), `branch -d`/`-D` and `worktree remove
 - Use literal paths and branch names (no variables or substitutions).
 - `reset --hard`, `clean` and `worktree add --force` still ask: use `restore` or a new worktree instead.
 
-## Cleanup (never a gate)
+## Lifecycle and cleanup (never a gate)
 
-Remove a finished worktree when its package is integrated (or nothing is to be kept), needed `.tmp/` evidence is saved and no agent or active plan uses it. Prefer plain `git worktree remove <path>` after a clean `git status --porcelain`; `--force` only to discard your own changes you no longer need. Then `git worktree prune`. Any doubt or refusal: leave it and continue; cleanup never blocks delivery or the next task.
+`scripts/hooks/igx_worktree_lifecycle.py` (`uv run python -m scripts.governance.igx_gov worktrees ...`, allowed without a prompt) manages creation limit, ownership, activity, integration and release; it reads the `igx-owners` claims, native `agent-<id>` names and the desktop session registry, never a second registry.
+
+- **Automatic:** the `SubagentStop` and `SessionEnd` hooks (`igx_worktree_reclaim_hook.py`) and a verified `igx_gov merge` start a detached `reclaim` for the finished subagent, session or merged branch. Nothing to do by hand.
+- **Campaign end / low disk:** `worktrees reclaim --scope all` (every determined, idle, integrated, clean worktree; also the other sessions' finished ones). `worktrees inventory [--json]` is the dry run: owner, PR state, local changes, removability, reclaimable space. `worktrees space|admit` shows free space; `git worktree add` is denied below `IGX_WT_MIN_FREE_GB` (12): run `reclaim`, then retry.
+- **Removed only with every proof:** ownership determined; not main, `development`/`main`, locked or mid-rebase/merge; no other session active in it within 6 h (`IGX_WT_ACTIVE_HOURS`); clean tree (ignored files do not count); package integrated (HEAD in `origin/development`, or a MERGED PR to `development` contains HEAD: squash-safe) with no open PR stacked on the branch; `.tmp/proof`, `.tmp/session`, `.tmp/evidence` archived to `<wt-base>/_evidence`. Plain `git worktree remove`, then the integrated branch, claims and `_scratch/<slug>`.
+- **Any doubt:** the worktree is kept and reported (`[KEPT] path: reasons`), the run continues. Undetermined ownership is never removed; only the Operator may pass `--include-unowned` (idle 48 h, under `<parent>/_wt/<repo>` only). Runs are idempotent, locked against parallel runs, resumable after an interruption (ledger `<git common dir>/igx-worktree-ledger.jsonl`).
+- Before ending a task with an own worktree that is not yet integrated, nothing to clean: the next hook run picks it up after integration.
 
 ## Baseline comparison (only when the task needs one)
 

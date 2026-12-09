@@ -152,12 +152,25 @@ def _flags(args: list[str]) -> tuple[set[str], list[str]]:
     return options, positional
 
 
+def _low_disk(repo: Repo) -> str:
+    """Denial text when free space is below the worktree limit; empty otherwise or on error."""
+    try:
+        import igx_worktree_lifecycle as lifecycle  # noqa: PLC0415
+
+        ok, message = lifecycle.admission(lifecycle.Repo(repo.top))
+    except Exception:  # noqa: BLE001 - a broken probe never blocks delivery
+        return ""
+    return "" if ok else f"Worktree creation is limited: {message}"
+
+
 def _worktree(repo: Repo, args: list[str], target: str, caller: Caller) -> Verdict:
     if not args:
         return PASS
     action, rest = args[0], args[1:]
     options, positional = _flags(rest)
     if action == "add":
+        if low := _low_disk(repo):
+            return "deny", low
         values = {"-b", "-B", "--reason"}
         branch = next((rest[i + 1] for i, a in enumerate(rest[:-1]) if a in ("-b", "-B")), "")
         paths = [a for i, a in enumerate(rest) if not a.startswith("-") and (i == 0 or rest[i - 1] not in values)]

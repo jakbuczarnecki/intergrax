@@ -1844,7 +1844,36 @@ def run_guard(
         problems = [f"post-merge check failed: {exc}"]
     for problem in problems:
         print(f"[STOP_EXECUTION] {problem}", file=sys.stderr)
+    if not problems and run is default_runner:
+        release_merged_worktree(str(pr.get("headRefName") or ""))
     return EXIT_HUMAN if problems else EXIT_OK
+
+
+def release_merged_worktree(branch: str) -> None:
+    """Best effort after a verified merge: start the detached worktree reclaim for the merged branch (never blocks)."""
+    worker = REPO / "scripts" / "hooks" / "igx_worktree_lifecycle.py"
+    if not branch or not worker.is_file():
+        return
+    flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    try:
+        # Run from the main checkout: this worktree may be the one being released.
+        common = subprocess.run(  # noqa: S603
+            ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],  # noqa: S607
+            cwd=REPO,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+            timeout=20,
+        ).stdout.strip()
+        subprocess.Popen(  # noqa: S603
+            [sys.executable, str(worker), "reclaim", "--scope", "merged", "--branch", branch, "--quiet",
+             "--delay-s", "5"],
+            cwd=Path(common).parent if common else REPO, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL, creationflags=flags, close_fds=True,
+        )  # fmt: skip
+    except (OSError, subprocess.TimeoutExpired):
+        pass
 
 
 MAX_WAIT_MINUTES = 30
