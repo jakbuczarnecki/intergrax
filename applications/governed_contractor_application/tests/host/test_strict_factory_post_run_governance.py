@@ -81,3 +81,38 @@ def test_strict_factory_hands_durable_post_run_binding_to_the_host_runtime(
     assert serving
     assert serving[-1]["trace_db_path"] == paths["post_run_governance_trace_db_path"]
     assert paths["post_run_governance_run_record_db_path"].is_file()
+
+
+def test_strict_factory_shares_one_authorization_boundary_evaluator_and_stores(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    captured: list[dict[str, object]] = []
+    build = factory.build_harness_host_runtime
+
+    def _capture(*args: object, **kwargs: object) -> object:
+        captured.append(kwargs)
+        return build(*args, **kwargs)
+
+    monkeypatch.setattr(factory, "build_harness_host_runtime", _capture)
+    monkeypatch.setattr(support, "register_owned_strict_http_invocation_session", lambda session: session)
+    fixture = support.build_strict_http_invocation_qual_fixture(
+        monkeypatch,
+        tmp_path,
+        revision_id="rev-ec05-shared",
+        default_agent_id="external_contractor_adapter",
+    )
+    with TestClient(fixture.app):
+        resources = fixture.app.state.governed_external_work_host_session_resources
+        host_runtime = fixture.app.state.governed_contractor_host_runtime
+        production = resources.production_runtime
+        assert host_runtime.meaningful_side_effect_authorization_boundary is production.authorization_boundary
+        assert host_runtime.runtime_policy_evaluator is production.policy_evaluator
+        serving = [call for call in captured if call["post_run_governance"] is not None]
+        assert serving[-1]["runtime_policy_evaluator"] is production.policy_evaluator
+        assert resources.host_stores is fixture.session.composition.governed_external_work_host_store_bundle
+        stores = resources.host_stores
+        assert production.orchestrator._execution_store is stores.execution_store
+        assert production.orchestrator._receipt_store is stores.receipt_store
+        assert production.orchestrator._bundle_store is stores.bundle_store
+        assert production.orchestrator._continuation_store is stores.continuation_store

@@ -20,6 +20,10 @@ from intergrax.fastapi_core.config import ApiEnvironment
 from intergrax.runtime.governance.history_policy_config import HistoryPolicyConfig
 from intergrax.runtime.replay.policy_config import ExecutionPolicyConfig
 
+from governed_contractor_application.host.runtime_policy_bundle_source import (
+    load_runtime_policy_bundle_from_path,
+)
+
 GovernedContractorIdentitySource = Literal["body_or_context", "context_only"]
 
 
@@ -165,8 +169,22 @@ class GovernedContractorBackendSettings(ApplicationSettingsEnvHost, IntergraxApp
                 Path(raw_path.strip()) if raw_path and raw_path.strip() else None
             )
 
+        bundle_path_raw = (env.optional_str("RUNTIME_POLICY_BUNDLE_PATH") or "").strip()
+        runtime_policy_bundle = None
+        if bundle_path_raw:
+            runtime_policy_bundle = load_runtime_policy_bundle_from_path(
+                Path(bundle_path_raw),
+                expected_digest=env.optional_str("RUNTIME_POLICY_BUNDLE_DIGEST"),
+            )
+        elif (env.optional_str("RUNTIME_POLICY_BUNDLE_DIGEST") or "").strip():
+            raise ValueError(
+                "GOVERNED_CONTRACTOR_RUNTIME_POLICY_BUNDLE_DIGEST requires "
+                "GOVERNED_CONTRACTOR_RUNTIME_POLICY_BUNDLE_PATH",
+            )
+
         return {
             **post_run_paths,
+            "runtime_policy_bundle": runtime_policy_bundle,
             "observability_otlp_endpoint": (env.optional_str("OBSERVABILITY_OTLP_ENDPOINT") or "").strip(),
             "observability_otlp_timeout_seconds": float(env.optional_str("OBSERVABILITY_OTLP_TIMEOUT_SECONDS") or 30.0),
             "default_agent_id": agent_id,

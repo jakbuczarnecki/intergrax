@@ -9,6 +9,8 @@ from collections.abc import Generator
 from pathlib import Path
 
 import pytest
+from intergrax.applications._shared.wiring_posture import wiring_fails_closed
+from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.runtime.governance.post_run_governance_binding import PostRunGovernanceBinding
 from intergrax.runtime.replay.policy_config import ExecutionPolicyConfig
 from intergrax.runtime.replay.sqlite_replay_store import SQLiteRunRecordStore
@@ -112,9 +114,16 @@ def test_max_steps_rule_blocks_authenticated_strict_run(
             headers=strict_http_auth_headers(),
         )
 
+        # Posture witness: the verdicts below are those of a STRICT host, not a lax one.
+        posture = fx.app.state.harness_runtime.environment
+        assert posture.execution_mode is ExecutionMode.STRICT
+        assert wiring_fails_closed(posture) is True
+
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["state"] == state, body
+    # ALLOW (max_steps=1000) completes; BLOCK (max_steps=0, block_on_breach) fails the run.
+    assert (state == "completed") is (max_steps == 1000)
     if state == "failed":
         assert body["answer"] == "", body
         assert verdicts == ["post-run governance: blocked: ['Too many steps']"], verdicts

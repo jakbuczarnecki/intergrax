@@ -14,6 +14,13 @@ from intergrax.collaborative_work.persistence import (
 from intergrax.contracts.active_execution_task_scope import ActiveExecutionTaskScopePort
 from intergrax.contracts.decision_requirement_policy import DecisionRequirementPolicy
 from intergrax.contracts.execution_evidence.attestation import HostAttestor
+from intergrax.contracts.governed_execution_governance_evidence import (
+    GovernanceEvidencePersistencePort,
+)
+from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
+from intergrax.contracts.sanctioned_external_work_operation import (
+    SanctionedExternalWorkOperationPort,
+)
 from intergrax.integrations.contracts.external_work import ExternalWorkIntegration
 from intergrax.runtime.policy.meaningful_side_effect_authorization import (
     MeaningfulSideEffectAuthorizationBoundary,
@@ -27,10 +34,6 @@ from governed_contractor_application.host.collaborative_work_boundary import (
     default_external_work_decision_requirement_policy,
 )
 from governed_contractor_application.host.settings import GovernedContractorBackendSettings
-from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
-from intergrax.contracts.sanctioned_external_work_operation import (
-    SanctionedExternalWorkOperationPort,
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,15 +41,14 @@ class GovernedContractorHostRuntimeComposition:
     """Runtime ports and services for governed_contractor_application (host-scoped)."""
 
     external_work_integration: ExternalWorkIntegration | None = None
-    meaningful_side_effect_authorization_boundary: (
-        MeaningfulSideEffectAuthorizationBoundary | None
-    ) = None
+    meaningful_side_effect_authorization_boundary: MeaningfulSideEffectAuthorizationBoundary | None = None
     decision_requirement_policy: DecisionRequirementPolicy | None = None
     collaborative_work_repositories: CollaborativeWorkMaterializedRepositories | None = None
     active_execution_task_scope: ActiveExecutionTaskScopePort | None = None
     host_attestor: HostAttestor | None = None
     sanctioned_external_work_operation_port: SanctionedExternalWorkOperationPort | None = None
     require_sanctioned_external_work_mutations: bool = False
+    runtime_policy_evaluator: RuntimePolicyBundleEvaluator | None = None
 
 
 def resolve_production_runtime_policy_bundle_from_settings(
@@ -94,20 +96,15 @@ def compose_governed_contractor_host_runtime(
     collaborative_work_repositories: CollaborativeWorkMaterializedRepositories | None = None,
     decision_requirement_policy: DecisionRequirementPolicy | None = None,
     host_attestor: HostAttestor | None = None,
+    governance_evidence_persistence: GovernanceEvidencePersistencePort | None = None,
 ) -> GovernedContractorHostRuntimeComposition:
     """Build or extend host runtime composition without mutating declarative settings."""
     base = runtime or GovernedContractorHostRuntimeComposition()
-    resolved_integration = (
-        integration
-        if integration is not None
-        else base.external_work_integration
-    )
+    resolved_integration = integration if integration is not None else base.external_work_integration
     if resolved_integration is None:
         return GovernedContractorHostRuntimeComposition(
             external_work_integration=base.external_work_integration,
-            meaningful_side_effect_authorization_boundary=(
-                base.meaningful_side_effect_authorization_boundary
-            ),
+            meaningful_side_effect_authorization_boundary=(base.meaningful_side_effect_authorization_boundary),
             decision_requirement_policy=(
                 decision_requirement_policy
                 if decision_requirement_policy is not None
@@ -118,14 +115,11 @@ def compose_governed_contractor_host_runtime(
                 if collaborative_work_repositories is not None
                 else base.collaborative_work_repositories
             ),
-            active_execution_task_scope=(
-                task_scope if task_scope is not None else base.active_execution_task_scope
-            ),
+            active_execution_task_scope=(task_scope if task_scope is not None else base.active_execution_task_scope),
             host_attestor=host_attestor if host_attestor is not None else base.host_attestor,
             sanctioned_external_work_operation_port=base.sanctioned_external_work_operation_port,
-            require_sanctioned_external_work_mutations=(
-                base.require_sanctioned_external_work_mutations
-            ),
+            require_sanctioned_external_work_mutations=(base.require_sanctioned_external_work_mutations),
+            runtime_policy_evaluator=base.runtime_policy_evaluator,
         )
 
     if (
@@ -153,9 +147,7 @@ def compose_governed_contractor_host_runtime(
             "production external work requires runtime.collaborative_work_repositories "
             "(CollaborativeWorkMaterializedRepositories); inject at composition time",
         )
-    resolved_task_scope = (
-        task_scope if task_scope is not None else base.active_execution_task_scope
-    )
+    resolved_task_scope = task_scope if task_scope is not None else base.active_execution_task_scope
     if resolved_task_scope is None:
         raise ValueError(
             "production external work requires active_execution_task_scope at composition time",
@@ -167,6 +159,7 @@ def compose_governed_contractor_host_runtime(
         collaborative_work_repositories=cw_core,
         decision_requirement_policy=decision_policy,
         task_scope=resolved_task_scope,
+        governance_evidence_persistence=governance_evidence_persistence,
     )
     return GovernedContractorHostRuntimeComposition(
         external_work_integration=resolved_integration,
@@ -176,9 +169,8 @@ def compose_governed_contractor_host_runtime(
         active_execution_task_scope=resolved_task_scope,
         host_attestor=host_attestor if host_attestor is not None else base.host_attestor,
         sanctioned_external_work_operation_port=base.sanctioned_external_work_operation_port,
-        require_sanctioned_external_work_mutations=(
-            base.require_sanctioned_external_work_mutations
-        ),
+        require_sanctioned_external_work_mutations=(base.require_sanctioned_external_work_mutations),
+        runtime_policy_evaluator=policy_evaluator,
     )
 
 

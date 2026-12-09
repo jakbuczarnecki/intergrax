@@ -137,6 +137,43 @@ def test_harness_host_runtime_puts_the_binding_on_the_loop_spec(
     assert captured.value.spec.post_run_governance is binding
 
 
+def test_direct_agent_without_post_run_binding_completes_and_touches_no_governance_store(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    store_calls: list[str] = []
+    for name in ("save", "get"):
+        monkeypatch.setattr(SQLiteRunRecordStore, name, lambda *a, _n=name, **k: store_calls.append(_n))
+    monkeypatch.setattr(
+        PostRunGovernanceBinding, "failure_reason", lambda *a, **k: store_calls.append("failure_reason")
+    )
+    task = Task(tenant_id="tenant-a", user_id="user-a", message="m", agent_id="agent-a")
+    result = task_result_from_agent_execution(
+        task,
+        run_id="run-a",
+        execution_result=AgentExecutionResult(
+            agent_id="agent-a",
+            run_id="run-a",
+            status=AgentExecutionStatus.COMPLETED,
+            summary="answer",
+            artifacts=[{"name": "answer"}],
+            structured_data={"value": "answer"},
+            evidence=[{"quote": "answer"}],
+            warnings=[],
+            used_tools=[],
+            next_recommendations=[],
+        ),
+    )
+    delegate = TaskBoundAgenticDelegate(task, agent_engine=object(), agent_router=object())
+
+    assert delegate._post_run_governance is None
+    governed = delegate._apply_post_run_governance(task, result, run_id="run-a", attempt_id="attempt-a", started_at=0.0)
+
+    # Unchanged behaviour: the very result object, completed, no store consulted.
+    assert governed is result
+    assert governed.state is not TaskState.FAILED
+    assert store_calls == []
+
+
 @pytest.mark.parametrize("failure", [None, "post-run governance: blocked: ['x']"])
 def test_direct_agent_terminal_point_applies_verdict_exactly_once(failure: str | None) -> None:
     calls: list[str] = []
