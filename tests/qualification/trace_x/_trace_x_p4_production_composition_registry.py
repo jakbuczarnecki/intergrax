@@ -26,7 +26,7 @@ PRODUCTION_COMPOSITION_SITE_REGISTRY: Final[tuple[RegisteredProductionCompositio
     RegisteredProductionCompositionSite(
         path="intergrax/applications/_shared/runtime_config_bridge.py",
         site_kind=ProductionCompositionSiteKind.RUNTIME_CONFIG_LLM_ADAPTER_KW,
-        line_number=135,
+        line_number=136,
         classification=ProductionCompositionSiteClassification.SANCTIONED_PRODUCTION_ROOT,
         composition_anchor="materialize_runtime_config initial RuntimeConfig",
         inference_executor_supplied=False,
@@ -36,7 +36,7 @@ PRODUCTION_COMPOSITION_SITE_REGISTRY: Final[tuple[RegisteredProductionCompositio
     RegisteredProductionCompositionSite(
         path="intergrax/applications/_shared/runtime_config_bridge.py",
         site_kind=ProductionCompositionSiteKind.SANCTIONED_LLM_ADAPTER_P4_WRAP,
-        line_number=163,
+        line_number=165,
         classification=ProductionCompositionSiteClassification.SANCTIONED_PRODUCTION_ROOT,
         composition_anchor="materialize_runtime_config canonical P4 wrap assignment",
         inference_executor_supplied=False,
@@ -46,7 +46,7 @@ PRODUCTION_COMPOSITION_SITE_REGISTRY: Final[tuple[RegisteredProductionCompositio
     RegisteredProductionCompositionSite(
         path="intergrax/runtime/execution/host_task.py",
         site_kind=ProductionCompositionSiteKind.STRATEGY_EXECUTION_ROUTER_INSTANTIATION,
-        line_number=261,
+        line_number=379,
         classification=ProductionCompositionSiteClassification.SANCTIONED_PRODUCTION_ROUTER,
         composition_anchor="build_host_task_strategy_router",
         inference_executor_supplied=False,
