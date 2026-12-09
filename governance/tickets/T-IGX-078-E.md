@@ -55,5 +55,3 @@ Independent C4 review requested through `igx_gov review-run`; the tool records t
 
 Review: PASS @ c71414cb1904923f824ae8a584feefa74343d8be
 Reviewer session: cli_cbc3017a-35d3-41e5-a2b2-1106696e6842
-
-Plan: governance/tickets/plans/PLAN_T-IGX-078-E.md
