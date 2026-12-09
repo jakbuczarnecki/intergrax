@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 from intergrax.contracts.governed_execution_result import GovernedExecutionResultV2
-from intergrax.runtime.replay.sqlite_replay_store import SQLiteRunRecordStore
+from intergrax.runtime.replay.sqlite_replay_store import ReplayStoreTenantMismatchError, SQLiteRunRecordStore
 from opentelemetry.exporter.otlp.proto.grpc import _log_exporter as grpc_log_exporter
 from opentelemetry.exporter.otlp.proto.http import _log_exporter as http_log_exporter
 from opentelemetry.sdk._logs.export import LogRecordExportResult
@@ -82,5 +82,5 @@ def test_strict_run_identity_agrees_and_mismatch_fails_closed(
 
     records = SQLiteRunRecordStore(str(tmp_path / "post-run-records.db"), tenant_id=fx.tenant_id)
     assert records.get(fx.tenant_id, prerequisite.create_run_id).status == "completed"
-    with pytest.raises(Exception):
+    with pytest.raises(ReplayStoreTenantMismatchError, match="tenant does not match"):
         records.get(f"{fx.tenant_id}-other", prerequisite.create_run_id)

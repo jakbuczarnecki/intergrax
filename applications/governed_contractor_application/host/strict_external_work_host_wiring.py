@@ -69,6 +69,11 @@ def build_strict_external_work_host_session_resources(
         raise ValueError("strict external work host wiring requires principal_id")
     validate_production_governed_external_work_host_store_bundle(host_stores)
     policy_bundle = resolve_production_runtime_policy_bundle_from_settings(settings)
+    shared_boundary = host_runtime.meaningful_side_effect_authorization_boundary
+    shared_evaluator = host_runtime.runtime_policy_evaluator
+    if shared_boundary is None or shared_evaluator is None:
+        shared_boundary = None
+        shared_evaluator = None
     production_runtime = build_governed_external_work_production_runtime(
         integration,
         tenant_id=execution_tenant_id,
@@ -87,8 +92,9 @@ def build_strict_external_work_host_session_resources(
         continuation_store=host_stores.continuation_store,
         provider_invocation_store=provider_invocation_store,
         attestor=host_runtime.host_attestor,
-        authorization_boundary=host_runtime.meaningful_side_effect_authorization_boundary,
-        policy_evaluator=host_runtime.runtime_policy_evaluator,
+        # A boundary without its evaluator is never shared: the pair is built together (and adopted by attach).
+        authorization_boundary=shared_boundary,
+        policy_evaluator=shared_evaluator,
     )
     operation_port = GovernedSanctionedExternalWorkOperationPort(
         production_runtime.orchestrator,

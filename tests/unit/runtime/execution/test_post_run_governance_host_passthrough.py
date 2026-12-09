@@ -137,7 +137,15 @@ def test_harness_host_runtime_puts_the_binding_on_the_loop_spec(
     assert captured.value.spec.post_run_governance is binding
 
 
-def test_direct_agent_without_post_run_binding_completes_and_touches_no_governance_store() -> None:
+def test_direct_agent_without_post_run_binding_completes_and_touches_no_governance_store(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    store_calls: list[str] = []
+    for name in ("save", "get"):
+        monkeypatch.setattr(SQLiteRunRecordStore, name, lambda *a, _n=name, **k: store_calls.append(_n))
+    monkeypatch.setattr(
+        PostRunGovernanceBinding, "failure_reason", lambda *a, **k: store_calls.append("failure_reason")
+    )
     task = Task(tenant_id="tenant-a", user_id="user-a", message="m", agent_id="agent-a")
     result = task_result_from_agent_execution(
         task,
@@ -163,6 +171,7 @@ def test_direct_agent_without_post_run_binding_completes_and_touches_no_governan
     # Unchanged behaviour: the very result object, completed, no store consulted.
     assert governed is result
     assert governed.state is not TaskState.FAILED
+    assert store_calls == []
 
 
 @pytest.mark.parametrize("failure", [None, "post-run governance: blocked: ['x']"])

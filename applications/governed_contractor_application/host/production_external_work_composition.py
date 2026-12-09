@@ -149,6 +149,15 @@ def build_governed_external_work_production_runtime(
 
     bundle = policy_bundle
 
+    if (authorization_boundary is None) != (policy_evaluator is None):
+        raise ValueError(
+            "authorization_boundary and policy_evaluator must be injected together or not at all",
+        )
+    if policy_evaluator is not None:
+        expected_digest = bundle.canonical_digest or bundle.compute_digest()
+        if policy_evaluator.bundle.canonical_digest != expected_digest:
+            raise ValueError("injected policy_evaluator bundle does not match policy_bundle")
+
     resolved_policy = (
         decision_requirement_policy
         if decision_requirement_policy is not None

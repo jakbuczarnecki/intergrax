@@ -100,3 +100,48 @@ def test_digest_without_path_is_rejected(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setenv(_DIGEST_ENV, "sha256:" + "2" * 64)
     with pytest.raises(ValueError, match="requires"):
         GovernedContractorBackendSettings.from_env()
+
+
+def test_production_runtime_rejects_unpaired_or_mismatched_injected_authority() -> None:
+    from unittest.mock import MagicMock
+
+    from intergrax.runtime.policy.runtime_policy_bundle_evaluator import RuntimePolicyBundleEvaluator
+
+    from governed_contractor_application.host.production_external_work_composition import (
+        build_governed_external_work_production_runtime,
+    )
+
+    bundle = _bundle()
+    other = build_immutable_runtime_policy_bundle(
+        bundle_id="other",
+        version="1",
+        rules=(),
+        issued_at=datetime(2026, 1, 1, tzinfo=UTC),
+    )
+    common = {
+        "tenant_id": "t",
+        "workspace_id": "w",
+        "principal_id": "p",
+        "task_scope": MagicMock(),
+        "capabilities": MagicMock(),
+        "policy_bundle": bundle,
+        "collaborative_work_repositories": MagicMock(),
+        "execution_store": MagicMock(),
+        "receipt_store": MagicMock(),
+        "bundle_store": MagicMock(),
+        "continuation_store": MagicMock(),
+        "provider_invocation_store": MagicMock(),
+    }
+    with pytest.raises(ValueError, match="together or not at all"):
+        build_governed_external_work_production_runtime(MagicMock(), authorization_boundary=MagicMock(), **common)
+    with pytest.raises(ValueError, match="together or not at all"):
+        build_governed_external_work_production_runtime(
+            MagicMock(), policy_evaluator=RuntimePolicyBundleEvaluator(bundle), **common
+        )
+    with pytest.raises(ValueError, match="does not match policy_bundle"):
+        build_governed_external_work_production_runtime(
+            MagicMock(),
+            authorization_boundary=MagicMock(),
+            policy_evaluator=RuntimePolicyBundleEvaluator(other),
+            **common,
+        )
