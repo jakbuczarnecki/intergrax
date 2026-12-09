@@ -17,7 +17,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate]
 _ROOT = Path(__file__).resolve().parents[3]
 _WORKFLOWS = _ROOT / ".github" / "workflows"
 _WORKFLOW = _WORKFLOWS / "boundary-gates.yml"
-_PIN_SOURCE = _WORKFLOWS / "ticket-governance.yml"
+_PIN_SOURCE = _WORKFLOWS / "file-exchange.yml"
 _NAME = "boundary-gates"
 _SCRIPTS = (
     "check_intergrax_no_applications_imports",

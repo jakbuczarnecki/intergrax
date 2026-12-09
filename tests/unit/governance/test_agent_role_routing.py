@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import subprocess
-import sys
 from pathlib import Path
 
 import yaml
@@ -69,31 +67,6 @@ def test_independent_auditor_cannot_declare_g6_pass() -> None:
     doc = _load_roles()
     auditor = doc["roles"]["independent-quality-auditor"]
     assert auditor.get("declares_g6_pass") is False
-
-
-def test_verify_ticket_lifecycle_valid_ticket(tmp_path: Path) -> None:
-    ticket = tmp_path / "ticket.md"
-    ticket.write_text(
-        "## Lifecycle state\n\nin_progress\n\nApproved: op @ 2026-01-01\n",
-        encoding="utf-8",
-    )
-    completed = subprocess.run(
-        [sys.executable, str(GOV / "verify_ticket_lifecycle.py"), str(ticket)],
-        cwd=ROOT,
-        check=False,
-    )
-    assert completed.returncode == 0
-
-
-def test_verify_ticket_lifecycle_rejects_missing_approved(tmp_path: Path) -> None:
-    ticket = tmp_path / "ticket.md"
-    ticket.write_text("## Lifecycle state\n\nplan_approved\n", encoding="utf-8")
-    completed = subprocess.run(
-        [sys.executable, str(GOV / "verify_ticket_lifecycle.py"), str(ticket)],
-        cwd=ROOT,
-        check=False,
-    )
-    assert completed.returncode == 1
 
 
 def test_igx_agent_tools_and_denies() -> None:
