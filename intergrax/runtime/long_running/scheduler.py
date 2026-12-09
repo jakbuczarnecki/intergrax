@@ -62,6 +62,7 @@ DEFAULT_SCHEDULER_LEASE_SECONDS = 300.0
 DEFAULT_MAX_CLAIM_RELEASE_ATTEMPTS = 5
 RELEASE_CAP_REACHED_LOG_CODE = "scheduled_resume_release_cap_reached"
 TIMEOUT_LEDGER_PREFIX = "timeout:"
+SCHEDULED_RESUME_LEDGER_PREFIX = "scheduled_resume:"
 
 
 @runtime_checkable
@@ -248,6 +249,26 @@ class LongRunningScheduler:
         if recurring and self._recurrence is not None and not self._materialize_successor(claim, now):
             return 0
 
+        action_claim: SchedulerActionClaim | None = None
+        if not recurring and self._ledger is not None:
+            # One resume token resumes at most once, however many schedule rows name it: the second
+            # row finds the action completed (or owned) and ends without executing.
+            action_claim = self._ledger.claim_action(
+                f"{SCHEDULED_RESUME_LEDGER_PREFIX}{entry.tenant_id}:{entry.task_id}:{entry.resume_token}",
+                self._owner_id,
+                self._lease_seconds,
+                action="scheduled_resume",
+            )
+            if action_claim is None:
+                logger.warning(
+                    "scheduled resume %s skipped: resume token already resumed or owned",
+                    claim.schedule_id,
+                )
+                assert self._schedule_store is not None
+                self._schedule_store.skip_claim(claim)
+                self._release_counts.pop(claim.schedule_id, None)
+                return 0
+
         latest = self._checkpoint_store.get_latest(entry.task_id, entry.tenant_id)
         task = build_scheduled_resume_task(
             checkpoint,
@@ -262,6 +283,7 @@ class LongRunningScheduler:
             body=f"Delayed resume triggered for task {entry.task_id}",
             ledger_action="scheduled_resume",
             schedule_claim=claim,
+            action_claim=action_claim,
         )
         return 1
 
@@ -483,6 +505,13 @@ class LongRunningScheduler:
             return False
         return True
 
+    def _notification_adapter_for(self, task: Task) -> NotificationAdapter | None:
+        """The task's own ``notify_channel`` wins over the host-resolved adapter (which is the fallback)."""
+        channel = task.options.long_running.notify_channel
+        if channel is not None and str(channel).strip():
+            return None
+        return self._notification_adapter
+
     async def _execute_resume(
         self,
         task: Task,
@@ -500,7 +529,7 @@ class LongRunningScheduler:
                 task,
                 subject=subject,
                 body=body,
-                adapter=self._notification_adapter,
+                adapter=self._notification_adapter_for(task),
                 extra={
                     "checkpoint_id": checkpoint.checkpoint_id,
                     "resume_token": checkpoint.resume_token,
