@@ -50,3 +50,8 @@ plan_approved
 ## Independent review request (M-002, 2026-12-09)
 
 Independent C4 review requested through `igx_gov review-run`; the tool records the `## Review` lines. No PASS is claimed by this note.
+
+## Review
+
+Review: PASS @ c71414cb1904923f824ae8a584feefa74343d8be
+Reviewer session: cli_cbc3017a-35d3-41e5-a2b2-1106696e6842
