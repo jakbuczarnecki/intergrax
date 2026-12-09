@@ -297,7 +297,7 @@ def prepare_incident_execution_runtime(
         max_decision_revisions=max_decision_revisions,
     )
 
-    rewire_scenario_decision_wiring(composition.platform)
+    composition.attach_platform(rewire_scenario_decision_wiring(composition.platform))
 
 
 def trace_reader_from_composition(
