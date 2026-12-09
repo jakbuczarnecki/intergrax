@@ -14,6 +14,7 @@ from collections.abc import Iterator
 
 import pytest
 from intergrax.applications._shared import environment_wiring
+from intergrax.applications.contracts.application_host import ApplicationProfile
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.core.catalog_bootstrap import reset_tier0_catalog_bootstrap_for_tests
@@ -61,6 +62,7 @@ def _wire_up_to_security_bootstrap(
     monkeypatch: pytest.MonkeyPatch,
     *,
     strict: bool,
+    product: bool = False,
 ) -> tuple[list[str], SecurityConfigurationError | None]:
     """Run the host wiring with discovery on and no provenance; return loaded groups and the refusal."""
     spec = EntryPointSpec(
@@ -88,6 +90,11 @@ def _wire_up_to_security_bootstrap(
     env = ApplicationEnvironmentProfile.lab_defaults(profile_id="sec.provenance.host")
     if strict:
         env = env.model_copy(update={"meta": env.meta.model_copy(update={"execution_mode": ExecutionMode.STRICT})})
+    if product:
+        env = env.model_copy(
+            update={"meta": env.meta.model_copy(update={"application_profile": ApplicationProfile.PRODUCT})}
+        )
+        assert env.execution_mode is not ExecutionMode.STRICT
     assert (env.execution_mode is ExecutionMode.STRICT) is strict
 
     try:
@@ -104,6 +111,17 @@ def test_sec_06_1b_strict_environment_wiring_requires_provenance(monkeypatch: py
     loaded, refusal = _wire_up_to_security_bootstrap(monkeypatch, strict=True)
 
     assert loaded == [], "strict root loaded an unattested security-defense entry point (FRZ-SEC-06)"
+    assert refusal is not None
+    assert refusal.reason_code == PLUGIN_TRUST_POLICY_MISSING
+
+
+@pytest.mark.usefixtures("isolated_host_bootstrap")
+def test_sec_06_1d_product_non_strict_environment_wiring_requires_provenance(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    loaded, refusal = _wire_up_to_security_bootstrap(monkeypatch, strict=False, product=True)
+
+    assert loaded == [], "PRODUCT non-STRICT root loaded an unattested security-defense entry point (SEC-06)"
     assert refusal is not None
     assert refusal.reason_code == PLUGIN_TRUST_POLICY_MISSING
 

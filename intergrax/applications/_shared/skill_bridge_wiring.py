@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 from intergrax.prompts.storage.models import LoadedPrompt
@@ -94,6 +95,7 @@ def _assert_skill_fragment_admissible(
     bundle: RuntimePolicyBundle,
     fragment_id: str,
     payload: dict[str, Any],
+    host_tenant_scope: Sequence[str] | None = None,
 ) -> tuple[DeclarativePolicyRule, ...]:
     rules = _extract_declarative_rules(payload)
     host_rules = _host_rule_index(bundle)
@@ -113,10 +115,9 @@ def _assert_skill_fragment_admissible(
             f"skill fragment requires require_human_on_critical but host bundle does not: {fragment_id}",
         )
 
-    host_tenants = payload.get("allowed_tenants")
-    skill_tenants = payload.get("skill_allowed_tenants")
-    if isinstance(host_tenants, list) and isinstance(skill_tenants, list):
-        widened = set(skill_tenants) - set(host_tenants)
+    skill_tenants = payload.get("allowed_tenants")
+    if host_tenant_scope is not None and isinstance(skill_tenants, list):
+        widened = set(skill_tenants) - set(host_tenant_scope)
         if widened:
             raise SkillBridgeCompositionError(
                 f"skill fragment widens tenant scope: {fragment_id}",
@@ -152,8 +153,13 @@ def merge_skill_policy_fragments(
     pack: ResolvedSkillPack,
     *,
     composition: ResolvedSkillComposition | None = None,
+    host_tenant_scope: Sequence[str] | None = None,
 ) -> RuntimePolicyBundle:
-    """SK-BRIDGE.2 — merge skill catalog policy fragments into the host bundle."""
+    """SK-BRIDGE.2 — merge skill catalog policy fragments into the host bundle.
+
+    ``host_tenant_scope`` is the host/bundle tenant scope; a skill fragment's ``allowed_tenants``
+    must stay inside it (D5).
+    """
     del composition
     if not pack.policy_fragment_ids:
         return bundle
@@ -164,7 +170,7 @@ def merge_skill_policy_fragments(
 
     for fragment_id in sorted(pack.policy_fragment_ids):
         payload = host_policy_fragment_payload(bundle, fragment_id)
-        rules = _assert_skill_fragment_admissible(bundle, fragment_id, payload)
+        rules = _assert_skill_fragment_admissible(bundle, fragment_id, payload, host_tenant_scope)
         skill_rules_with_source.extend((fragment_id, rule) for rule in rules)
         fragments[fragment_id] = {
             "schema_version": _SKILL_FRAGMENT_PAYLOAD_SCHEMA,

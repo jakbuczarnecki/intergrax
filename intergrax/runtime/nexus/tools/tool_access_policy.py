@@ -44,10 +44,15 @@ class ToolAccessPolicy:
         *,
         allowed_tools: Sequence[str] | None,
         state: TraceEmittingRuntimeState | None = None,
+        fail_closed: bool = False,
+        declared_tool_ids: Sequence[str] | None = None,
     ) -> ToolInvocationPlan:
         normalized = plan.normalized()
         if allowed_tools is None:
-            return normalized
+            if not fail_closed:
+                return normalized
+            # PLG-07: on a fail-closed posture a missing allow-list is bounded by the declared contract.
+            allowed_tools = tuple(declared_tool_ids or ())
 
         requested_rag = plan_includes_rag(normalized.tool_ids)
         requested_websearch = plan_includes_websearch(normalized.tool_ids)
@@ -170,9 +175,17 @@ class ToolAccessPolicy:
         return scope_policy.is_allowed(agent_id=agent_id, tool_id=tool_id)
 
     @staticmethod
-    def is_tool_allowed(tool_name: str, allowed_tools: Sequence[str] | None) -> bool:
+    def is_tool_allowed(
+        tool_name: str,
+        allowed_tools: Sequence[str] | None,
+        *,
+        fail_closed: bool = False,
+        declared_tool_ids: Sequence[str] | None = None,
+    ) -> bool:
         if allowed_tools is None:
-            return True
+            if not fail_closed:
+                return True
+            allowed_tools = tuple(declared_tool_ids or ())
         if not allowed_tools:
             return False
         allowed = set(allowed_tools)

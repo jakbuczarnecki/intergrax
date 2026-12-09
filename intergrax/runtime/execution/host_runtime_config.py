@@ -2,61 +2,55 @@
 # Intergrax framework – proprietary and confidential.
 # Use, modification, or distribution without written permission is prohibited.
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Any, Dict, FrozenSet, Optional, Sequence, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Optional
 
 from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
-from intergrax.runtime.nexus.context.context_budget import ContextBudgetPolicy
 from intergrax.runtime.nexus.config_types import (
     ToolChoiceMode,
     ToolInvocationMode,
-    ToolSelectionMode,
     ToolsContextScope,
+    ToolSelectionMode,
 )
+from intergrax.runtime.nexus.context.context_budget import ContextBudgetPolicy
 
 if TYPE_CHECKING:
-    from intergrax.contracts.dependency_concurrency_admission import (
-        DependencyConcurrencyAdmissionConfiguration,
-    )
+    from intergrax.context.protocols import ContextEngine
     from intergrax.contracts.canonical_inner_governance import (
         CanonicalInnerExecutionGuardPort,
     )
-    from intergrax.runtime.agent_governance.ports import AgentRuntimeGovernancePort
-    from intergrax.contracts.meaningful_side_effect_authorization import (
-        MeaningfulSideEffectAuthorizationPort,
+    from intergrax.contracts.dependency_concurrency_admission import (
+        DependencyConcurrencyAdmissionConfiguration,
     )
-    from intergrax.context.protocols import ContextEngine
-    from intergrax.runtime.execution.authority.policy import ExecutionAuthorityPolicy
-    from intergrax.runtime.execution.budget.policy import (
-        ExecutionBudgetAllocationPolicy,
-    )
-    from intergrax.integrations.registry.profile import IntegrationProfile
-    from intergrax.llm_adapters.tracking.llm_usage_track import LLMUsageTracker
-    from intergrax.runtime.events.event_bus import RuntimeEventBus
-    from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
     from intergrax.contracts.host_profile_slices import (
         AdaptiveProfile,
         ApplicationSecurityProfile,
         EvaluationProfile,
     )
+    from intergrax.contracts.meaningful_side_effect_authorization import (
+        MeaningfulSideEffectAuthorizationPort,
+    )
+    from intergrax.integrations.registry.profile import IntegrationProfile
+    from intergrax.llm_adapters.tracking.llm_usage_track import LLMUsageTracker
+    from intergrax.runtime.adaptive.profile_resolution import ResolvedProfileVersions
+    from intergrax.runtime.adaptive.signal_collector import SignalCollector
+    from intergrax.runtime.agent_governance.ports import AgentRuntimeGovernancePort
     from intergrax.runtime.architecture.online_evaluation_registry import (
         OnlineEvaluationRegistry,
     )
-    from intergrax.runtime.adaptive.signal_collector import SignalCollector
-    from intergrax.runtime.adaptive.profile_resolution import ResolvedProfileVersions
     from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
     from intergrax.runtime.attestation.settings import (
         ExecutionBoundaryExportRuntimeSettings,
     )
+    from intergrax.runtime.events.event_bus import RuntimeEventBus
+    from intergrax.runtime.execution.authority.policy import ExecutionAuthorityPolicy
+    from intergrax.runtime.execution.budget.policy import (
+        ExecutionBudgetAllocationPolicy,
+    )
+    from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
 
-from intergrax.rag.profiles.runtime_rag_sync import sync_rag_profile_from_runtime_config
-from intergrax.runtime.nexus.config_sections import (
-    ModelRuntimeConfig,
-    RetrievalRuntimeConfig,
-    ToolsRuntimeConfig,
-    TraceRuntimeConfig,
-)
-
+from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.llm_adapters.routing.context_bridge import LLMRoutingRuntimeSnapshot
 from intergrax.llm_adapters.routing.contracts import RoutingContext
@@ -64,33 +58,39 @@ from intergrax.rag.embedding.contracts.base_embedding_manager import (
     BaseEmbeddingManager,
 )
 from intergrax.rag.profiles.rag_profile import RagProfile
+from intergrax.rag.profiles.runtime_rag_sync import sync_rag_profile_from_runtime_config
+from intergrax.rag.rerankers.contracts.base_reranker_manager import BaseRerankerManager
 from intergrax.rag.retrieval.retrieval_service import RetrievalService
 from intergrax.rag.retrievers.contracts.base_retriever_manager import (
     BaseRetrieverManager,
 )
-from intergrax.rag.rerankers.contracts.base_reranker_manager import BaseRerankerManager
 from intergrax.rag.vectorstore.contracts.base_vectorstore_manager import (
     BaseVectorstoreManager,
 )
+from intergrax.runtime.modality.modality_profile import ModalityProfile
 from intergrax.runtime.nexus.budget.budget_models import BudgetPolicy, RunBudget
+from intergrax.runtime.nexus.config_sections import (
+    ModelRuntimeConfig,
+    RetrievalRuntimeConfig,
+    ToolsRuntimeConfig,
+    TraceRuntimeConfig,
+)
 from intergrax.runtime.nexus.errors.error_codes import RuntimeErrorCode
 from intergrax.runtime.nexus.policies.runtime_policies import RuntimePolicies
 from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
-from intergrax.contracts.idempotency_store import IdempotencyStore
-from intergrax.runtime.modality.modality_profile import ModalityProfile
-from intergrax.runtime.tools.scope_policy import ToolScopePolicy
-from intergrax.tools.core.provider import ToolProvider
-from intergrax.skills.execution_binding import SkillExecutionPinningStore
-from intergrax.skills.registry.profile import SkillProfile
-from intergrax.skills.registry.runtime import SkillRegistry
-from intergrax.tools.registry import ToolProfile
-from intergrax.tools.registry.wiring import ToolWiringContext
-from intergrax.tools.registry.read import ToolRegistryRead
 from intergrax.runtime.nexus.tools.tool_chain_spec import ToolChainSpec
 from intergrax.runtime.nexus.tools.tool_engine_hook import ToolEngineHook
 from intergrax.runtime.nexus.tools.tool_invocation_pattern import ToolInvocationPattern
 from intergrax.runtime.nexus.tools.tool_planner_protocol import ToolPlannerProtocol
 from intergrax.runtime.nexus.tools.tool_selection import ToolSelectionStrategy
+from intergrax.runtime.tools.scope_policy import ToolScopePolicy
+from intergrax.skills.execution_binding import SkillExecutionPinningStore
+from intergrax.skills.registry.profile import SkillProfile
+from intergrax.skills.registry.runtime import SkillRegistry
+from intergrax.tools.core.provider import ToolProvider
+from intergrax.tools.registry import ToolProfile
+from intergrax.tools.registry.read import ToolRegistryRead
+from intergrax.tools.registry.wiring import ToolWiringContext
 from intergrax.websearch.service.websearch_config import WebSearchConfig
 from intergrax.websearch.service.websearch_executor import WebSearchExecutor
 
@@ -118,16 +118,16 @@ class RuntimeConfig:
     llm_adapter: LLMAdapter
 
     # Embedding manager used for RAG/document indexing and retrieval.
-    embedding_manager: Optional[BaseEmbeddingManager] = None
+    embedding_manager: BaseEmbeddingManager | None = None
 
     # Vectorstore manager providing semantic search over stored chunks.
-    vectorstore_manager: Optional[BaseVectorstoreManager] = None
+    vectorstore_manager: BaseVectorstoreManager | None = None
 
     # Optional full RAG stack (unified retrieval for Nexus ContextBuilder).
-    retriever_manager: Optional[BaseRetrieverManager] = None
-    reranker_manager: Optional[BaseRerankerManager] = None
-    rag_profile: Optional[RagProfile] = None
-    retrieval_service: Optional[RetrievalService] = None
+    retriever_manager: BaseRetrieverManager | None = None
+    reranker_manager: BaseRerankerManager | None = None
+    rag_profile: RagProfile | None = None
+    retrieval_service: RetrievalService | None = None
 
     # ------------------------------------------------------------------
     # FEATURE FLAGS
@@ -143,10 +143,10 @@ class RuntimeConfig:
     # MULTI-TENANCY
     # ------------------------------------------------------------------
 
-    tenant_id: Optional[str] = None
-    workspace_id: Optional[str] = None
-    llm_routing_context: Optional[RoutingContext] = None
-    llm_routing_snapshot: Optional[LLMRoutingRuntimeSnapshot] = None
+    tenant_id: str | None = None
+    workspace_id: str | None = None
+    llm_routing_context: RoutingContext | None = None
+    llm_routing_snapshot: LLMRoutingRuntimeSnapshot | None = None
 
     # ------------------------------------------------------------------
     # RAG CONFIGURATION
@@ -159,7 +159,7 @@ class RuntimeConfig:
     max_rag_tokens: int = 4096
 
     # Optional semantic score threshold for filtering low-quality hits.
-    rag_score_threshold: Optional[float] = None
+    rag_score_threshold: float | None = None
 
     # ------------------------------------------------------------------
     # LONG-TERM MEMORY (USER) RETRIEVAL CONFIGURATION
@@ -172,7 +172,7 @@ class RuntimeConfig:
     max_longterm_tokens: int = 4096
 
     # Optional semantic score threshold for filtering low-quality long-term hits.
-    longterm_score_threshold: Optional[float] = None
+    longterm_score_threshold: float | None = None
 
     # ------------------------------------------------------------------
     # WEB SEARCH CONFIGURATION
@@ -180,9 +180,9 @@ class RuntimeConfig:
 
     # Pre-configured executor capable of performing web search queries.
     # If None, web search is effectively unavailable.
-    websearch_executor: Optional[WebSearchExecutor] = None
+    websearch_executor: WebSearchExecutor | None = None
 
-    websearch_config: Optional[WebSearchConfig] = None
+    websearch_config: WebSearchConfig | None = None
 
     # ------------------------------------------------------------------
     # TOOLS / AGENT EXECUTION
@@ -194,7 +194,7 @@ class RuntimeConfig:
     #   - merging tool results into the final answer.
     #
     # If None, tools cannot be used regardless of tools_mode.
-    tool_planner: Optional[ToolPlannerProtocol] = None
+    tool_planner: ToolPlannerProtocol | None = None
 
     # High-level policy defining whether tools may or must be used:
     #   - "off": do not use tools at all.
@@ -215,21 +215,19 @@ class RuntimeConfig:
     # Opt-in LLM category pass for hierarchical selection (TOOL-MAINT-01b / ADR-TOOL-005 v2).
     tool_selection_hierarchical_llm_pass: bool = False
     # Instance override — takes precedence over tool_selection_mode (TOOL-ENG-31).
-    tool_selection_strategy: Optional[ToolSelectionStrategy] = None
+    tool_selection_strategy: ToolSelectionStrategy | None = None
     # Entry-point plugin id from intergrax.tool_selection_strategies (TOOL-ENG-26).
-    tool_selection_strategy_id: Optional[str] = None
+    tool_selection_strategy_id: str | None = None
 
     # Instance override — takes precedence over execution_authority_policy_id (UE-8P2).
     execution_authority_policy: Optional["ExecutionAuthorityPolicy"] = None
     # Entry-point plugin id from intergrax.execution_authority_policies (UE-8P2).
-    execution_authority_policy_id: Optional[str] = None
+    execution_authority_policy_id: str | None = None
 
     # Instance override — takes precedence over execution_budget_allocation_policy_id (UE-8B1).
-    execution_budget_allocation_policy: Optional["ExecutionBudgetAllocationPolicy"] = (
-        None
-    )
+    execution_budget_allocation_policy: Optional["ExecutionBudgetAllocationPolicy"] = None
     # Entry-point plugin id from intergrax.execution_budget_allocation_policies (UE-8B1).
-    execution_budget_allocation_policy_id: Optional[str] = None
+    execution_budget_allocation_policy_id: str | None = None
 
     # Determines how much contextual information the tool planner receives:
     #
@@ -251,22 +249,22 @@ class RuntimeConfig:
     max_tool_iterations: int = 1
 
     # Orchestration pattern for multi-call batches (TOOL-ENG-21). None → infer from max_tool_iterations.
-    tool_invocation_mode: Optional[ToolInvocationMode] = None
+    tool_invocation_mode: ToolInvocationMode | None = None
 
     # Instance override — takes precedence over tool_invocation_mode (TOOL-ENG-24).
-    tool_invocation_pattern: Optional[ToolInvocationPattern] = None
+    tool_invocation_pattern: ToolInvocationPattern | None = None
 
     # Entry-point plugin id from intergrax.tool_invocation_patterns (TOOL-ENG-24).
-    tool_invocation_pattern_id: Optional[str] = None
+    tool_invocation_pattern_id: str | None = None
 
     # Fixed pipeline when tool_invocation_mode=deterministic_chain (TOOL-ENG-20).
-    tool_chain_spec: Optional[ToolChainSpec] = None
+    tool_chain_spec: ToolChainSpec | None = None
 
     # Block HIGH/CRITICAL tool traces without explicit approval (TOOL-ENG-7). None → production_mode.
-    enforce_high_risk_tool_verify: Optional[bool] = None
+    enforce_high_risk_tool_verify: bool | None = None
 
     # Per-run adaptive tool mode hook (TOOL-ENG-10).
-    tool_engine_hook: Optional[ToolEngineHook] = None
+    tool_engine_hook: ToolEngineHook | None = None
 
     # Max concurrent read-only tool invocations per batch (TOOL-ENG-9). 1 = always serial.
     max_parallel_tool_calls: int = 8
@@ -276,33 +274,38 @@ class RuntimeConfig:
 
     # Max executions of the same (tool_id, validated input) within one bounded ReAct loop.
     # None disables identical-call repetition protection.
-    max_identical_tool_call_repeats: Optional[int] = None
+    max_identical_tool_call_repeats: int | None = None
 
-    tool_invoker: Optional[RuntimeToolInvoker] = None
+    tool_invoker: RuntimeToolInvoker | None = None
 
-    idempotency_store: Optional[IdempotencyStore] = None
+    idempotency_store: IdempotencyStore | None = None
 
     tool_providers: Sequence[ToolProvider] = ()
 
-    tool_profile: Optional[ToolProfile] = None
+    tool_profile: ToolProfile | None = None
 
-    skill_profile: Optional[SkillProfile] = None
+    skill_profile: SkillProfile | None = None
 
-    skill_registry: Optional[SkillRegistry] = None
+    skill_registry: SkillRegistry | None = None
 
-    skill_pinning_store: Optional[SkillExecutionPinningStore] = None
+    skill_pinning_store: SkillExecutionPinningStore | None = None
 
-    skill_execution_recovery_required: Optional[bool] = None
+    skill_execution_recovery_required: bool | None = None
 
-    tool_registry: Optional[ToolRegistryRead] = None
+    tool_registry: ToolRegistryRead | None = None
 
-    tool_wiring_context: Optional[ToolWiringContext] = None
+    tool_wiring_context: ToolWiringContext | None = None
 
-    modality_profile: Optional[ModalityProfile] = None
+    modality_profile: ModalityProfile | None = None
 
     # Optional capability-level tool authorization policy.
     # If None → all tools are allowed (backward compatible behavior).
     tool_scope_policy: Optional["ToolScopePolicy"] = None
+
+    # PLG-07: fail-closed posture (PRODUCT or STRICT); a missing allow-list is then bounded by
+    # ``declared_tool_ids`` (empty when not declared) instead of allowing every tool.
+    tool_access_fail_closed: bool = False
+    declared_tool_ids: Sequence[str] | None = None
 
     # NPSC-4 pre-execution agent governance (required when production_mode=True).
     agent_runtime_governance: Optional["AgentRuntimeGovernancePort"] = None
@@ -311,39 +314,35 @@ class RuntimeConfig:
     canonical_inner_execution_guard: Optional["CanonicalInnerExecutionGuardPort"] = None
 
     # GR-10-R9 orchestration MSE boundary (optional override; composition default when None).
-    meaningful_side_effect_authorization: Optional[
-        "MeaningfulSideEffectAuthorizationPort"
-    ] = None
+    meaningful_side_effect_authorization: Optional["MeaningfulSideEffectAuthorizationPort"] = None
 
-    dependency_concurrency_admission: Optional[
-        "DependencyConcurrencyAdmissionConfiguration"
-    ] = None
+    dependency_concurrency_admission: Optional["DependencyConcurrencyAdmissionConfiguration"] = None
 
     # Memory toggles
     enable_user_profile_memory: bool = True
     enable_org_profile_memory: bool = True
     enable_user_longterm_memory: bool = True
     enable_task_memory: bool = False
-    memory_retention_days: Optional[int] = None
+    memory_retention_days: int | None = None
     memory_scope_boundary: str = "tenant"
     memory_consolidation_mode: str = "manual"
     enable_session_vector_index: bool = False
     include_cross_session_episodic: bool = False
     session_index_top_k: int = 8
-    session_index_score_threshold: Optional[float] = None
-    vector_index_namespace: Optional[str] = None
+    session_index_score_threshold: float | None = None
+    vector_index_namespace: str | None = None
 
     # Context assembly (Phase MEM-1.2, MEM-CTX.1)
     context_budget_policy: Optional["ContextBudgetPolicy"] = None
-    task_context_assembly_options: Optional[TaskContextAssemblyOptions] = None
-    context_decision_profile: Optional[Dict[str, Any]] = None
+    task_context_assembly_options: TaskContextAssemblyOptions | None = None
+    context_decision_profile: dict[str, Any] | None = None
 
     # ------------------------------------------------------------------
     # MISC METADATA
     # ------------------------------------------------------------------
 
     # Arbitrary metadata for app-specific instrumentation or tags.
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
     # Execution Boundary Export (EBE) — unsigned tool-boundary events (partner PoC).
     execution_boundary_export: Optional["ExecutionBoundaryExportRuntimeSettings"] = None
@@ -359,36 +358,34 @@ class RuntimeConfig:
     # RUNTIME POLICIES
     # ------------------------------------------------------------------
 
-    runtime_timeout_ms: Optional[int] = None
+    runtime_timeout_ms: int | None = None
 
     # Run-level retry (safety net). Defaults to OFF.
     max_run_retries: int = 0
 
-    retry_run_on: FrozenSet[RuntimeErrorCode] = field(
-        default_factory=lambda: frozenset(
-            {RuntimeErrorCode.LLM_ERROR, RuntimeErrorCode.TOOL_ERROR}
-        )
+    retry_run_on: frozenset[RuntimeErrorCode] = field(
+        default_factory=lambda: frozenset({RuntimeErrorCode.LLM_ERROR, RuntimeErrorCode.TOOL_ERROR})
     )
 
     runtime_policies: RuntimePolicies = RuntimePolicies()
 
     # Warn if execution semaphore slot is held longer than this threshold (ms).
     # If None → disabled.
-    execution_slot_warn_threshold_ms: Optional[int] = None
+    execution_slot_warn_threshold_ms: int | None = None
 
-    hitl_default_message: Optional[str] = None
+    hitl_default_message: str | None = None
 
     # ------------------------------------------------------------------
     # BUDGET CONTROL
     # ------------------------------------------------------------------
 
-    run_budget: Optional[RunBudget] = None
-    budget_policy: Optional[BudgetPolicy] = None
+    run_budget: RunBudget | None = None
+    budget_policy: BudgetPolicy | None = None
 
     # ------------------------------------------------------------------
     # TRACING
     # ------------------------------------------------------------------
-    trace_db_path: Optional[str] = None
+    trace_db_path: str | None = None
     integration_profile: Optional["IntegrationProfile"] = None
 
     # Optional sync bus for planner/context events (Phase Q+-N.5, R-Context.2).
@@ -411,7 +408,7 @@ class RuntimeConfig:
     adaptive_profile: Optional["AdaptiveProfile"] = None
     resolved_profile_versions: Optional["ResolvedProfileVersions"] = None
 
-    prompt_catalog_path: Optional[str] = None
+    prompt_catalog_path: str | None = None
 
     # ------------------------------------------------------------------
     # COMPOSED SECTIONS (Phase Q-N.8)
@@ -512,15 +509,11 @@ class RuntimeConfig:
 
         for code in self.retry_run_on:
             if not isinstance(code, RuntimeErrorCode):
-                raise TypeError(
-                    "retry_run_on must contain RuntimeErrorCode items only."
-                )
+                raise TypeError("retry_run_on must contain RuntimeErrorCode items only.")
 
         if self.enable_rag:
             if self.embedding_manager is None or self.vectorstore_manager is None:
-                raise ValueError(
-                    "enable_rag=True requires embedding_manager and vectorstore_manager."
-                )
+                raise ValueError("enable_rag=True requires embedding_manager and vectorstore_manager.")
             self.ensure_rag_profile()
 
         if self.run_budget is not None:
@@ -529,9 +522,7 @@ class RuntimeConfig:
             self.run_budget.validate()
 
             if self.budget_policy is None:
-                raise ValueError(
-                    "budget_policy must be provided when run_budget is set."
-                )
+                raise ValueError("budget_policy must be provided when run_budget is set.")
 
         if self.budget_policy is not None:
             if not isinstance(self.budget_policy, BudgetPolicy):
@@ -550,10 +541,6 @@ class RuntimeConfig:
 
         if self.max_identical_tool_call_repeats is not None:
             if not isinstance(self.max_identical_tool_call_repeats, int):
-                raise TypeError(
-                    "max_identical_tool_call_repeats must be an int or None."
-                )
+                raise TypeError("max_identical_tool_call_repeats must be an int or None.")
             if self.max_identical_tool_call_repeats < 1:
-                raise ValueError(
-                    "max_identical_tool_call_repeats must be >= 1 when provided."
-                )
+                raise ValueError("max_identical_tool_call_repeats must be >= 1 when provided.")

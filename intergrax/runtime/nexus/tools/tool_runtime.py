@@ -183,6 +183,8 @@ class ToolRuntime:
             incoming_plan,
             allowed_tools=effective_allowed,
             state=state,
+            fail_closed=cfg.tool_access_fail_closed,
+            declared_tool_ids=cfg.declared_tool_ids,
         )
         from intergrax.runtime.governance.governance_policy_decision_evidence_recording import (
             record_tool_plan_or_access_evidence,

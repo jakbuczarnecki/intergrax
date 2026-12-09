@@ -207,8 +207,8 @@ def _compose_plugin_provenance(
     env: ApplicationEnvironmentProfile,
     plugin_provenance: PluginProvenanceAdmission | None,
 ) -> PluginProvenanceAdmission | None:
-    """Bind STRICT plugin admission to the installed files; an injected resolver is kept."""
-    if env.execution_mode is not ExecutionMode.STRICT or plugin_provenance is None:
+    """Bind fail-closed (PRODUCT or STRICT) plugin admission to installed files; injected resolver kept."""
+    if not wiring_fails_closed(env) or plugin_provenance is None:
         return plugin_provenance
     if plugin_provenance.installed_digest_resolver is not None:
         return plugin_provenance
@@ -223,7 +223,7 @@ def _bootstrap_application_security_providers(
         discover_entry_points=discover_plugins_enabled(),
         admission=SecurityDefenseAdmissionPolicy(
             provenance=plugin_provenance,
-            require_provenance=env.execution_mode is ExecutionMode.STRICT,
+            require_provenance=wiring_fails_closed(env),
         ),
     )
 
@@ -345,11 +345,11 @@ def wire_application_environment(
     _assert_strict_security_bootstrap_acceptable(env, security_bootstrap)
     bootstrap_application_integration_catalog(
         plugin_provenance=plugin_provenance,
-        require_plugin_provenance=env.execution_mode is ExecutionMode.STRICT,
+        require_plugin_provenance=wiring_fails_closed(env),
     )
     context_bootstrap = bootstrap_application_context_catalog(
         plugin_provenance=plugin_provenance,
-        require_plugin_provenance=env.execution_mode is ExecutionMode.STRICT,
+        require_plugin_provenance=wiring_fails_closed(env),
     )
     assert_strict_context_bootstrap_acceptable(env, context_bootstrap)
     resolved_integration = integration_profile or env.integration_profile or manifest.integration_profile
@@ -413,7 +413,7 @@ def wire_application_environment(
         skill_bundle_ids=skill_bundle_ids,
         discover_entry_points=discover_plugins_enabled(),
         plugin_provenance=plugin_provenance,
-        require_plugin_provenance=env.execution_mode is ExecutionMode.STRICT,
+        require_plugin_provenance=wiring_fails_closed(env),
     )
     assert_strict_tool_bootstrap_acceptable(env, catalog_bootstrap.tool_plugin_load_report)
     assert_strict_skill_bootstrap_acceptable(env, catalog_bootstrap.skill_plugin_load_report)
@@ -626,6 +626,7 @@ def wire_application_environment(
             policy_bundle,
             skill_composition.pack,
             composition=skill_composition,
+            host_tenant_scope=(normalized_tenant_id,) if normalized_tenant_id is not None else None,
         )
 
     # Canonical prebuilt registry from ApplicationToolWiring — single materialization
