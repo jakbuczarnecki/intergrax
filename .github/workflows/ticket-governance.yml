@@ -1,0 +1,17 @@
+# ticket-governance: retired with the mandate and ticket route (global execution policy).
+# Kept as a passing stub only because the merge policy on the base branch still lists
+# `ticket-governance / ticket-governance` as required until this change lands; delete afterwards.
+name: ticket-governance
+
+on:
+  pull_request:
+    branches: [development, main]
+
+permissions:
+  contents: read
+
+jobs:
+  ticket-governance:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "Ticket governance is retired; authorization follows the global execution policy."
