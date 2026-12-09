@@ -103,6 +103,25 @@ def test_results_of_another_revision_are_not_carried_over() -> None:
     assert all(row["disposition"] != "REEXECUTED" for row in rows)
 
 
+@pytest.mark.parametrize("result", [{}, {"exit_code": True}, {"exit_code": None}])
+def test_result_without_an_integer_exit_code_requires_revalidation(result: dict[str, object]) -> None:
+    assert _classify(reexecution=result) == "REVALIDATION_REQUIRED"
+
+
+def test_dirty_tree_is_an_input_change(tmp_path: Path) -> None:
+    def git(*args: str) -> str:
+        return reuse._git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", *args).stdout.strip()
+
+    git("init", "-q")
+    (tmp_path / "a.py").write_text("x = 1\n", encoding="utf-8")
+    git("add", ".")
+    git("commit", "-q", "-m", "init")
+    assert reuse.uncommitted_paths(tmp_path) == []
+    (tmp_path / "a.py").write_text("x = 2\n", encoding="utf-8")
+    (tmp_path / "new.py").write_text("y = 1\n", encoding="utf-8")
+    assert sorted(reuse.uncommitted_paths(tmp_path)) == ["a.py", "new.py"]
+
+
 def test_timeout_stops_the_whole_process_tree(tmp_path: Path) -> None:
     marker = tmp_path / "grandchild-survived"
     grandchild = f"import pathlib, time; time.sleep(4); pathlib.Path({str(marker)!r}).touch()"
