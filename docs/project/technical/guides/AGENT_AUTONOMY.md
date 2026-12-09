@@ -13,9 +13,7 @@ How agents execute an approved plan without go-ahead questions and come back to 
 
 ## Escalation types
 
-1. `scope-cost`: outside the mandate paths or budget, irreversible, or a forbidden action is needed (merge outside `igx_gov merge`, force push, settings, secrets, protected paths)
-2. `contradiction`: a rule versus the mandate, plan or code that precedence cannot resolve
-3. `missing-access`
+The three types (`scope-cost`, `contradiction`, `missing-access`) are defined once, in [`intergrax-core.md`](../../../../agent-env/rules/intergrax-core.md) (Autonomy).
 
 Architecture inside approved ADRs is an orchestrator decision, not an escalation (EXEC-CONTRACT-SIMPLIFY).
 
@@ -23,10 +21,10 @@ Architecture inside approved ADRs is an orchestrator decision, not an escalation
 
 `maxTurns` in `agent-env/agents/`: implementer 150, reviewer 60. It is a ceiling, not a target.
 
-1. On a stop at `maxTurns`, resume the SAME subagent with `SendMessage` (keeps context, worktree and results). No replacement subagent; the parent does not redo the work. This applies only to turn-limit stops; other failures follow `igx-autonomy` (resume, or one new launch).
+1. On a stop at `maxTurns`, resume the SAME subagent with `SendMessage` (keeps context, worktree and results). No replacement subagent; the parent does not redo the work. This applies only to turn-limit stops; other failures follow `igx-autonomy`.
 2. A turn limit is never task completion and never waives a quality gate (`igx_gov ticket`, listed tests, independent review).
 3. An incomplete change to a protected mechanism (hooks, merge guard, settings, rules, agent definitions, policy) is not pushed as done, not integrated and not merged until it is complete and independently reviewed.
-4. Resume cost counts toward the active budget. After two resumes without progress on the same cause, escalate with `ESCALATION:`. A turn-limit stop follows the two-attempt rule per cause; after two resumes without progress, name the blocker (`STOP_EXECUTION` for that item) and continue unblocked work.
+4. Resume cost counts toward the active budget. The retry limits per cause are stated once, in `igx-autonomy`.
 5. No new orchestrator, scheduler, recovery subsystem or hook.
 
 ## Running a plan (Claude Code)
@@ -48,7 +46,7 @@ Architecture inside approved ADRs is an orchestrator decision, not an escalation
 | starts `ESCALATION: <type>` | allowed with a valid type (`scope-cost`, `contradiction`, `missing-access`) when no unblocked open step remains; otherwise blocked and counted (mark the step `- [!]` and continue); an invalid type is blocked and counted |
 | starts `PLAN COMPLETE` | allowed and active plan cleared only when every step is done; refused with an open or `- [!]` step |
 | no open step left | allowed, active plan cleared |
-| starts `PLAN STALLED:` | allowed (the anti-loop release, not completion) |
+| starts `PLAN STALLED:` | allowed only after the guard issued the anti-loop release request; earlier it is an ordinary counted stop |
 | anything else, open step remains | blocked and counted; the reason names the next open step |
 
 Claude Code output is `decision: block` + `reason` only. For a Cursor native payload the script emits `followup_message` only, never both keys, but `.cursor/hooks.json` does not register it: the Cursor `stop` event runs the IGX-SDD adapter `igx_sdd_cursor_stop.cmd` instead. Loop limit: one budget (`MAX_BLOCKS` = 3) counts every non-final stop without a checkbox change; the third is answered with a request to end with `PLAN STALLED: <open steps>`, which then passes, so a stuck session cannot spin forever. `stop_hook_active` turns are counted by the same limit instead of being allowed outright (that would block only once).

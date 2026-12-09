@@ -672,3 +672,10 @@ def test_autostart_validates_the_mandate_like_the_cli(tmp_path: Path) -> None:
     good.write_text(MANDATE_PLAN, encoding="utf-8")
     out = _autostart(root, {"session_id": "m-1", "tool_input": {"planFilePath": str(good)}})
     assert "is now the active plan" in out["hookSpecificOutput"]["additionalContext"] and (root / ACTIVE).is_file()
+
+
+def test_early_plan_stalled_is_an_ordinary_counted_stop(root: Path) -> None:
+    # Review fix: PLAN STALLED passes only after the guard issued the anti-loop release request.
+    out = _stop(root, "PLAN STALLED: x")
+    assert _blocked(out) and "PLAN STALLED" not in out["reason"].split("'")[0]
+    assert (root / ACTIVE).is_file()

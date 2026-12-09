@@ -356,7 +356,7 @@ def decide(root: Path, data: dict) -> dict | None:
         if not bad_type:
             return None  # nothing unblocked is left: WAITING, a typed ESCALATION or any stop passes
     pending = open_steps or unfinished
-    if text.startswith("PLAN STALLED:") or state.get("stalled") == signature:
+    if state.get("stalled") == signature:
         _save_state(root, keep)  # the anti-loop release: the stall was reported, the counter restarts
         return None
     first = pending[0][:160]

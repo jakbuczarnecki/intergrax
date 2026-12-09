@@ -35,9 +35,9 @@ This file is the **Antigravity-native** counterpart to `CLAUDE.md` (loaded autom
 
 ### Autonomy & Escalation
 - Execute approved plans step by step without routine go-ahead questions; decide from the plan, ADRs, repo rules, and existing code.
-- Stop only with `ESCALATION: <type>` (unplanned architecture; scope/cost/reversibility decision; plan/rules/code contradiction; forbidden action; missing access) in one batched message with options, recommendation, consequence, and cost.
+- Stop only with `ESCALATION: <type>` (`scope-cost`, `missing-access`, `contradiction`; core, Autonomy) in one batched message with options, recommendation, consequence, and cost.
 - **Commit SSOT:** `may_commit` in `governance/agent-control-plane/role_registry.yaml` is authoritative. Only `implementer` (`igx-implementer`) commits on its worktree branch with `Ref:`. Top-level `orchestrator` has `may_commit: false`. Once `igx_gov ticket` passes, push the own branch (never force) and open the PR with `gh pr create` without asking. Merge, force push, branch integration and GitHub settings stay human (forbidden action: escalate, do not try).
-- Subagents end with `DONE: <one line>` or `BLOCKED: <type>: <what, options, recommendation>`.
+- Subagents end with `DONE: <one line>` or `BLOCKED: <reason>`.
 - When an approved plan finishes with no open steps, print `PLAN COMPLETE` and a short summary.
 
 ## Antigravity Tool Vocabulary Mapping
@@ -62,19 +62,17 @@ Default top-level session role: **`orchestrator`** (`may_commit: false`). Route 
 | Phase / Intent | DevOS Role | Antigravity Agent / Session | Workspace | `may_commit` | Max Parallel |
 |----------------|------------|-----------------------------|-----------|--------------|--------------|
 | Route / coordinate | `orchestrator` | Main conversation | main | `false` | 1 |
-| Codebase / docs discovery | `architect-planner` | `igx-researcher` (or built-in `research`) | `inherit` | `false` | 3 |
-| Architecture / plan / ticket scope | `architect-planner` | `igx-architect` | `inherit` | `false` | 1 |
-| Scoped product implementation | `implementer` | `igx-implementer` | `share` / `branch` | `true` (own branch + `Ref:`) | registry `max_parallel` (serial `uv`/`pytest`) |
-| Verification / Test contract | `tester` | `igx-tester` | `inherit` / worker wt | `false` | 1 (serial `uv`/`pytest`) |
+| Codebase / docs discovery | `architect-planner` | built-in `research` | `inherit` | `false` | `role_registry.yaml` |
+| Architecture / plan / ticket scope | `architect-planner` | main conversation (plan mode) | `inherit` | `false` | 1 |
+| Scoped product implementation | `implementer` | `igx-implementer` | `share` / `branch` | `true` (own branch; `Ref:` only on elevated packages) | registry `max_parallel` (serial `uv`/`pytest`) |
 | Code review handoff | `reviewer` | `igx-reviewer` (no shell) | `inherit` | `false` | 1 |
-| PR creation (when authorized) | `delivery-closure` | Skill `igx-devos-github-pr-workflow` | main | `false` | 1 |
 | G6 / IIAC independent audit | `independent-quality-auditor` | **Separate new conversation only** | — | `false` | 1 |
 
 **Hard independence boundary:** No implementer, tester, reviewer, or subagent may declare G6 PASS, IIAC PASS, certification, or FRZ closure.
 
 ## On-Demand Rules & Skills
 
-- **Canonical skills (auto-discovered via `.agents/skills.json` -> `agent-env/skills/`):** all `igx-devos-*`, `sfx-*`, and `igx-worktree`.
-- **Antigravity-adapted skills (`.agents/skills/`):** `/igx-autonomy`, `/igx-run-plan`, `/intergrax-iteration`, `/intergrax-ci-hotfix`, `/intergrax-hep-step`, `/intergrax-micro-implement`, `/intergrax-independent-audit`.
-- **Modular rules (`.agents/rules/`):** auto-triggered (`intergrax-agent-roles`, `intergrax-independent-audit`, `intergrax-env-vendor-qualification`, `intergrax-scenario-factory`) and manual `@`-rules (`intergrax-iteration`, `intergrax-ci-hotfix`, `intergrax-hep-step`, `intergrax-micro-implement`).
+- **Canonical skills (auto-discovered via `.agents/skills.json` -> `agent-env/skills/`):** all `sfx-*` and `igx-worktree`.
+- **Antigravity-adapted skills (`.agents/skills/`):** `/igx-autonomy`, `/igx-run-plan`, `/intergrax-iteration`, `/intergrax-ci-hotfix`, `/intergrax-independent-audit`.
+- **Modular rules (`.agents/rules/`):** auto-triggered (`intergrax-independent-audit`, `intergrax-env-vendor-qualification`, `intergrax-scenario-factory`) and manual `@`-rules (`intergrax-iteration`, `intergrax-ci-hotfix`).
 - **Lifecycle safety hooks (`.agents/hooks.json`):** `.env` read deny, large un-ranged file read & shell dump guard, destructive git / bypass deny, branch-switch & push/PR ask gate, typed subagent guard, and plan-driven `Stop` guard. Disable temporarily with `IGX_HOOKS=off`.

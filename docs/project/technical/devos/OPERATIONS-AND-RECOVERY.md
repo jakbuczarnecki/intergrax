@@ -50,7 +50,7 @@ Exit 3 causes:
 - Elevated paths on a ticket without `Mandate:`, or a failed non-weakening check - Operator merge.
 - Invalid merge policy, or a merge policy whose `base_branch` is not `development` - Operator (exit 3).
 - A PR whose base branch is not `development` is not an exit 3 case: it fails C6 with exit 2.
-- Post-merge verification mismatch (`[STOP_EXECUTION]`) - stop; escalate as `forbidden-action`.
+- Post-merge verification mismatch (`[STOP_EXECUTION]`) - stop; escalate as `scope-cost`.
 
 `igx_gov review-record` and `review-run` refuse in the same way when the self-check differs (exit 3) or when the reviewer
 is an implementer session; a `local_` session is also refused when its desktop session record does not match the bash guard

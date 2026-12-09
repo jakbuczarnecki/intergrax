@@ -18,7 +18,7 @@ Intergrax uses procedural fencing, typed subagents and git worktrees. There is n
 
 | Need | Mechanism |
 |------|-----------|
-| Read-only search | native `Explore` (up to 3 in parallel); `general-purpose` is denied |
+| Read-only search | native `Explore` (cap: `role_registry.yaml`); `general-purpose` is denied |
 | Isolated code change | `igx-implementer` (isolation `worktree`, parallel up to `max_parallel` in `governance/agent-control-plane/role_registry.yaml`) |
 | Single change set | One implementer within the ticket write set; a session given one change implements it itself |
 | Review of an elevated PR | `igx_gov review-run` (headless, independent); `igx-reviewer` is a Cursor integrator gate only |

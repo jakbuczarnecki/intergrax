@@ -9,7 +9,7 @@ Two different things are called "independent review". Keep them apart.
 | Purpose | Merge condition of one package | Formal qualification |
 | Recorded in | Ticket `## Review`: `Review: PASS @ <sha>`, `Reviewer session:` | Audit manifest, activation record |
 | Checked by | Merge guard C4 | IIAC verifiers (`verify_iiac_*`, activation gate) |
-| Required | Every guarded merge | Only when certification is the task goal or a binding requirement |
+| Required | Elevated and operator-tier merges only; an ordinary change merges with `igx_gov merge` without review (R6) | Only when certification is the task goal or a binding requirement |
 
 ## C4 routes
 
@@ -38,6 +38,6 @@ history is recorded there, not here).
 
 1. Lifecycle state `quality_gate`.
 2. Checkpoint: the output of `uv run python -m scripts.governance.igx_gov ticket` and the test list from the ticket Test contract.
-3. For an ordinary package: request C4 review, then the guarded merge. When a G6 audit is required: the Operator moves the ticket to `ready_for_audit` and starts the auditor session with `/intergrax-independent-audit`.
+3. For an elevated or operator-tier package: request C4 review, then the guarded merge. An ordinary change merges with `igx_gov merge` without review. When a G6 audit is required: the Operator moves the ticket to `ready_for_audit` and starts the auditor session with `/intergrax-independent-audit`.
 
 An auditor never closes a ticket without Operator sign-off.

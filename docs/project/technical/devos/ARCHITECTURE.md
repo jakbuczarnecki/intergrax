@@ -193,7 +193,7 @@ Steps in words:
 | Merge only through `igx_gov merge` | One tool evaluates C1-C8, pins the merge to the reviewed head with `--match-head-commit`, and verifies the result. `gh pr merge`, pushes to `development` and `gh api` writes stay denied for agents. |
 | Policy read from `origin/development` | The policy, the mandate and the guard files are taken from the fetched base, never from the PR head or working tree, so a PR cannot change the rules that judge it. A self-check refuses when merge controls differ from `origin/development`. |
 | Mandate instead of per-ticket approvals | A mandate authorizes a whole scope once. Per-package approval blocks, plan digests and delegation records are historical; the ticket is only a minimal trace record. |
-| Cheap, bounded subagents | Typed subagents with fixed tool sets and turn limits do read-only and mechanical work. `general-purpose` is denied. Orchestration is proportional: the parent works alone unless a subagent adds parallelism, competence or independence. |
+| Cheap, bounded subagents | Typed subagents with fixed tool sets and turn limits do read-only and mechanical work. `general-purpose` is denied. Every ready independent package starts at once, one implementer each, and an elevated PR gets an independent review (`/igx-autonomy`, R1/R2). |
 | Worktrees | Parallel implementers need isolated checkouts. Worktrees live outside the repository under `<parent>/_wt/<repo>/<slug>`; the main checkout is never altered by a parallel agent. |
 | Policy pin and held-path freeze | Advisory integrity records for policy files (pin) and a freeze mechanism that is currently inactive. |
 

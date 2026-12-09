@@ -25,15 +25,11 @@ The single execution skill. The assigned task runs without go-ahead questions; t
 
 Inside the mandate the orchestrator decides every technical matter: write set, package cut, dependencies, conflicts, architecture inside approved ADRs, a red test, a missing implementation, an unverified state. It records a write-set change in the traceability record when one exists and in one plan line under the step. Never ask the Operator whether to continue, commit, test, retry or start the next step.
 
-Only three things stop work, in ONE message starting `ESCALATION: <type>` with the problem, options, recommendation, consequence and cost per item, batching every open item:
+Only three things stop work, in ONE message starting `ESCALATION: <type>` with the problem, options, recommendation, consequence and cost per item, batching every open item. The types and what each covers are defined once, in core (Autonomy); a permission refusal of `publish-run` is `missing-access`.
 
-- `scope-cost`: outside the mandate paths or budget, irreversible, or needs a forbidden action (merge outside `igx_gov merge`, force push, settings, secrets, protected paths).
-- `missing-access`: a permission, tool or credential the task needs is absent (a permission refusal of `publish-run` included).
-- `contradiction`: a rule versus the mandate or code that precedence cannot resolve.
+A blocked package never blocks the others: mark it `- [!] <step> - <reason>` and continue with the next independent step. `WAITING:` only when no unblocked step remains (`- [!] <step> - waiting: <who>`). Which stops end a turn, and the anti-loop budget: `/igx-run-plan` (Stop).
 
-A blocked package never blocks the others: mark it `- [!] <step> - <reason>` and continue with the next independent step. `WAITING:` only when no unblocked step remains (`- [!] <step> - waiting: <who>`). A turn ends only with `PLAN COMPLETE`, `ESCALATION:` / `WAITING:` with no unblocked step, the anti-loop `PLAN STALLED`, or an Operator stop.
-
-Two ineffective attempts on the same cause: stop that item, name the blocker in one line, continue the rest.
+Two ineffective attempts, or two resumes without progress, on the same cause: stop that item, name the blocker in one line, continue the rest.
 
 ## Sub-agent report
 
@@ -65,7 +61,7 @@ SSOT: `may_commit` in the registry. `igx-implementer` commits only on its own br
 
 ## Model
 
-Campaign default: Sonnet for orchestrator sessions, `igx-implementer` and `review-run`; `publish-run` stays on Haiku. The Operator may override. No model identity grants authority; IIAC and G6 independence are unchanged.
+Model defaults and the no-authority rule: core (Model selection).
 
 ## Cursor - background task lifecycle
 

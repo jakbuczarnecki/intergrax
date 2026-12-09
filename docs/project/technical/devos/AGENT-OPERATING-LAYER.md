@@ -188,24 +188,14 @@ open step and no blocked step.
 
 **Protocol.**
 
-- A subagent ends with exactly `DONE: <one line>` or `BLOCKED: <type>: <what, options, recommendation>`. It never launches
-  subagents and never messages the Operator. A worker with neither line counts as failed.
-- The parent decides alone when the plan or mandate, an ADR, the repository rules or existing code answer the question. It
-  records the decision as one line in the plan. It never asks the Operator whether to continue, commit, test, retry or start
-  the next step.
-- `ESCALATION: <type>` is one message batching open items with options, recommendation, consequence and cost. The types are
-  `architecture`, `scope-cost`, `contradiction`, `forbidden-action`, `missing-access`. Procedural choices are never escalated.
-- After two ineffective attempts on the same cause, the item stops, the blocker is named in one line, and independent work
-  continues.
-- Orchestration is proportional: the parent works alone by default and starts subagents only for parallelism, needed
-  competence, or required independence.
+Sub-agent reports, the decision boundary, escalation and anti-loop rules: `/igx-autonomy` (types: core, Autonomy).
 
 **What agents never do.** Merge outside `igx_gov merge`; use `gh pr merge`, `--admin` or `--auto`; push to `development`;
 force push; change GitHub settings; review or merge their own ticket package; declare G6 or IIAC PASS; edit protected paths
 outside a mandate. They also do not poll (no Monitor, no `git fetch` loops, no sleep loops).
 
 **Why.** Approval round trips are cost without safety once the Operator has authorized a scope. The stop guard and the
-five escalation types keep an autonomous session working until the plan is done while still stopping for real decisions.
+three escalation types keep an autonomous session working until the plan is done while still stopping for real decisions.
 
 ## 6. Runtime guards
 
