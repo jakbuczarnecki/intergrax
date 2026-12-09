@@ -54,6 +54,12 @@ Operator words (verbatim): "Zlecam tobie decyzję do wszystkich zagadnień. Przy
 
 This note signs nothing. The digest is unsigned until a signing delegate signs it in the strict grammar.
 
+## Verification evidence (2026-12-09, base origin/development e535ecd15)
+
+- One pytest call over `tests/unit/campaign_b` (registry, NT-02 posture contract, tracked negatives executor; batch with 078-D and 078-E): PASS, 154 passed in the whole batch, 0 failed. This supersedes the 2026-12-04 red NT-02 posture run noted in the plan.
+- Residual: HELD_OUT NT-04b and NT-07 route to T-IGX-051-J; NT-15e routes to a PT-WF follow-on. They are not run by PT-T01 and stay open.
+- Residual: ruff check of `tests/unit/campaign_b` and an independent review were not run/recorded here (no `Review:` line). Lifecycle state stays in_progress until those residuals close.
+
 ## Lifecycle state
 
 in_progress

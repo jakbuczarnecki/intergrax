@@ -12,7 +12,7 @@ AF-CLOSE, lane K1-C (WORKLIST row WL-K1-C-08). Opened by GA.2R (T-IGX-078-B) as 
 | FRZ-TEN-07 | event identifiers keep their tenant semantics when persisted, and the emitter gate covers the rebound emitters | event-id persistence node and emitter-gate node named in the RW plan |
 | A4-006 | Campaign A finding on the same emitter gate | NT-T01-A4-006 |
 
-Required pytest node (name declared by the RW plan; the test is not written yet): `tests/unit/scripts/test_t01_runtime_event_tenant_propagation_emitters.py::test_nt_t01_a4_006_seeded_emitter_without_tenant_is_reported` (FRZ-TEN-02, A4-006).
+Required pytest node (name declared by the RW plan; the test exists in the tree): `tests/unit/scripts/test_t01_runtime_event_tenant_propagation_emitters.py::test_nt_t01_a4_006_seeded_emitter_without_tenant_is_reported` (FRZ-TEN-02, A4-006).
 
 T-IGX-056-A moved the emitters to `intergrax/runtime/nexus/uaep/uaep_executor.py` and `intergrax/runtime/middleware/trace_middleware.py`. T-IGX-056-A and T-IGX-065-A are evidence inputs, not owners. T-IGX-051-A is a landing-order predecessor (amendment A1): implementation and red-first evidence of this ticket may proceed before it; this ticket is not recorded landed before T-IGX-051-A.
 
@@ -40,6 +40,11 @@ Superseded approval (historical; plan digest `12d5380d8dca96e6b092adabfc467271f9
 ## Implementer session
 
 Implementer session: local_a41adf00-0650-4bc1-8a82-c10b899a903d
+
+## Verification evidence (2026-12-09, base origin/development e535ecd15)
+
+- One pytest call (batch with T-IGX-078-E and T-IGX-065-A) over the four files of the plan Verification section: PASS, 154 passed in the whole batch, 0 failed. The required node `test_nt_t01_a4_006_seeded_emitter_without_tenant_is_reported` is in `tests/unit/scripts/test_t01_runtime_event_tenant_propagation_emitters.py` and ran green.
+- Residual: no independent review performed (no `Review:` line). Landing-order predecessor T-IGX-051-A not re-checked in this run. Lifecycle state unchanged: closure needs the independent review.
 
 ## Lifecycle state
 
