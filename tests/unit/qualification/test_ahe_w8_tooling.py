@@ -160,3 +160,25 @@ def test_cli_writes_and_verifies_an_audit_package(tmp_path: Path, capsys: pytest
         path.write_text(model.model_dump_json(), encoding="utf-8")
         paths += [f"--{name}", str(path)]
     assert main(["benefit", *paths]) == 0
+
+
+def test_no_consumer_outside_the_adas_package_wires_the_w8_contracts_yet() -> None:
+    """Evidence anchor of the W8 gap list: AHE-side contracts exist, no consumer owner has wired them.
+
+    When an owner wires one, update W8 gap list in W7_DECISION_PACKAGE_D1_D8.md and this expectation.
+    """
+    root = Path(__file__).resolve().parents[3]
+    own = root / "intergrax" / "runtime" / "adaptive" / "agent_design_search"
+    needles = (
+        "agent_design_search.consumer_contracts",
+        "agent_design_search.intelligence_evidence",
+        "agent_design_search.scenario_design",
+    )
+    wired = sorted(
+        str(path.relative_to(root))
+        for top in ("intergrax", "agents", "applications")
+        for path in (root / top).rglob("*.py")
+        if own not in path.parents
+        and any(needle in path.read_text(encoding="utf-8", errors="ignore") for needle in needles)
+    )
+    assert wired == []
