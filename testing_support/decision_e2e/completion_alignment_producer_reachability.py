@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, is_dataclass
 
 from intergrax.decision_system.completion_eligibility import CompletionEligibilityStatus
 from intergrax.runtime.nexus.tracing.execution.completion_alignment import CompletionAlignmentDiagV1
@@ -25,6 +25,7 @@ from platform_proofs.scenarios.ai_incident_investigation.fixtures.runtime_bundle
     FixtureRuntimeBundle,
     build_fixture_runtime_bundle,
 )
+
 from testing_support.decision_e2e.local_qualification_session.behavioral_coverage_analysis import (
     AlignmentCoverageMetrics,
     _aggregate_coverage_metrics,
@@ -66,7 +67,11 @@ def _trace_events_for_execution(
         str(provenance.platform_run_id),
         provenance.execution_tenant_id,
     )
-    return tuple(dict(item) for item in persisted.events if isinstance(item, dict))
+    return tuple(
+        asdict(item) if is_dataclass(item) and not isinstance(item, type) else dict(item)
+        for item in persisted.events
+        if (is_dataclass(item) and not isinstance(item, type)) or isinstance(item, dict)
+    )
 
 
 async def run_completion_alignment_producer_reachability_probe(

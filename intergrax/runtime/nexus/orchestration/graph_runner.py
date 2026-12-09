@@ -8,7 +8,7 @@ from __future__ import annotations
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 from intergrax.contracts.agent_execution_result import (
     AgentExecutionResult,
@@ -18,6 +18,8 @@ from intergrax.contracts.agent_execution_validation_engine import (
     AgentExecutionValidationEnginePort,
 )
 from intergrax.contracts.attempt_lifecycle import AttemptLifecycleError
+from intergrax.contracts.decision_flow_gate import DecisionFlowResult
+from intergrax.contracts.decision_revision import DecisionRevisionDisposition
 from intergrax.contracts.execution_identity import (
     AttemptId,
     RunId,
@@ -60,9 +62,12 @@ from intergrax.runtime.long_running.coordinator import LongRunningCoordinator
 from intergrax.runtime.nexus.errors.error_codes import RuntimeErrorCode
 from intergrax.runtime.nexus.execution.execution_graph import (
     ExecutionGraph,
+    ExecutionNode,
     ExecutionNodeStatus,
 )
-from intergrax.runtime.nexus.execution.graph_executor import GraphExecutor
+from intergrax.runtime.nexus.execution.graph_executor import (
+    GraphExecutor,
+)
 from intergrax.runtime.nexus.orchestration.graph_trace_callbacks import (
     GraphTraceCallbacks,
 )
@@ -416,43 +421,19 @@ class NexusGraphRunner:
                     node.status = ExecutionNodeStatus.PENDING
                     node.execution_result = None
 
-        if graph_cancelled or CancellationCoordinator.is_requested(task.metadata):
-            return await self._handle_cancellation(
-                task,
-                plan=plan,
-                graph=graph,
-                executions=executions,
-                retry_records=retry_records,
-                lifecycle=lifecycle,
-                trace_emitter=trace_emitter,
-                runtime_event_metric_scope=runtime_event_metric_scope,
-            )
-
-        if executions and executions[-1].status == AgentExecutionStatus.NEEDS_INPUT:
-            return await self._handle_needs_input(
-                task,
-                plan=plan,
-                graph=graph,
-                executions=executions,
-                retry_records=retry_records,
-                lifecycle=lifecycle,
-                trace_emitter=trace_emitter,
-                runtime_event_metric_scope=runtime_event_metric_scope,
-            )
-
-        failed_nodes = [n.node_id for n in graph.nodes if n.status == ExecutionNodeStatus.FAILED]
-        if failed_nodes:
-            return await self._handle_graph_failure(
-                task,
-                plan=plan,
-                graph=graph,
-                executions=executions,
-                retry_records=retry_records,
-                failed_nodes=failed_nodes,
-                lifecycle=lifecycle,
-                trace_emitter=trace_emitter,
-                runtime_event_metric_scope=runtime_event_metric_scope,
-            )
+        early = await self._handle_graph_pass_outcome(
+            task,
+            plan=plan,
+            graph=graph,
+            executions=executions,
+            retry_records=retry_records,
+            graph_cancelled=graph_cancelled,
+            lifecycle=lifecycle,
+            trace_emitter=trace_emitter,
+            runtime_event_metric_scope=runtime_event_metric_scope,
+        )
+        if early is not None:
+            return early
 
         lifecycle.transition(task, TaskState.VALIDATING)
         final_validation = ValidationResult(valid=True)
@@ -482,15 +463,68 @@ class NexusGraphRunner:
                     namespace="graph.final",
                     subject=graph.graph_id,
                 )
-                flow_request = build_agent_execution_flow_request(
-                    execution=executions[-1],
-                    identity_seed=identity_seed,
-                    flow_scope=DecisionFlowScope.GRAPH_FINAL,
-                )
-                flow_result = await evaluate_agent_execution_flow(
-                    self.decision_flow_gate,
-                    flow_request,
-                )
+                # Safety cap only: the gate counts revisions and returns EXHAUSTED.
+                safety_cap = self.decision_flow_gate.capabilities.revision_policy.max_revisions
+                revision_passes = 0
+                flow_results: list[DecisionFlowResult[AgentExecutionResult]] = []
+                flow_result: DecisionFlowResult[AgentExecutionResult] | None = None
+                while True:
+                    flow_request = build_agent_execution_flow_request(
+                        execution=executions[-1],
+                        identity_seed=identity_seed,
+                        flow_scope=DecisionFlowScope.GRAPH_FINAL,
+                        revision_of=flow_result,
+                    )
+                    flow_result = await evaluate_agent_execution_flow(
+                        self.decision_flow_gate,
+                        flow_request,
+                    )
+                    flow_results.append(flow_result)
+                    if not (
+                        flow_result.host_action is DecisionFlowHostAction.BLOCK
+                        and flow_result.revision_decision is not None
+                        and flow_result.revision_decision.disposition is DecisionRevisionDisposition.ALLOWED
+                        and revision_passes < safety_cap
+                    ):
+                        break
+                    final_node = next(
+                        (n for n in graph.nodes if n.execution_result is executions[-1]),
+                        None,
+                    )
+                    if final_node is None:
+                        break
+                    revision_passes += 1
+                    rerun = await self._rerun_final_node_for_decision_revision(
+                        task,
+                        plan=plan,
+                        graph=graph,
+                        final_node=final_node,
+                        flow_result=flow_result,
+                        retry_records=retry_records,
+                        callbacks=callbacks,
+                        runtime_diagnostic_port=runtime_diagnostic_port,
+                        on_retry=on_retry,
+                    )
+                    rerun_executions, rerun_cancelled = rerun
+                    executions = [
+                        *(e for e in executions[:-1]),
+                        *rerun_executions,
+                    ]
+                    early = await self._handle_graph_pass_outcome(
+                        task,
+                        plan=plan,
+                        graph=graph,
+                        executions=executions,
+                        retry_records=retry_records,
+                        graph_cancelled=rerun_cancelled,
+                        lifecycle=lifecycle,
+                        trace_emitter=trace_emitter,
+                        runtime_event_metric_scope=runtime_event_metric_scope,
+                    )
+                    if early is not None:
+                        return early
+                    if not rerun_executions:
+                        break
                 if self.decision_exposure_session is not None:
                     from intergrax.runtime.nexus.orchestration.nexus_decision_exposure import (
                         NexusDecisionExposureRunSession,
@@ -499,6 +533,7 @@ class NexusGraphRunner:
 
                     session = self.decision_exposure_session
                     if type(session) is NexusDecisionExposureRunSession:
+                        session.graph_final_flow_results.extend(flow_results)
                         append_graph_decision_flow_exposure_candidate(
                             session,
                             flow_result=flow_result,
@@ -613,6 +648,93 @@ class NexusGraphRunner:
             runtime_event_metric_scope=runtime_event_metric_scope,
         )
         return GraphPhaseOutcome(early_result=early)
+
+    async def _handle_graph_pass_outcome(
+        self,
+        task: Task,
+        *,
+        plan: NexusPlan,
+        graph: ExecutionGraph,
+        executions: list[AgentExecutionResult],
+        retry_records: list[RetryRecord],
+        graph_cancelled: bool,
+        lifecycle: TaskLifecycle,
+        trace_emitter: TaskTraceEmitter,
+        runtime_event_metric_scope: RuntimeEventMetricScope,
+    ) -> GraphPhaseOutcome | None:
+        """Cancellation, NEEDS_INPUT and failed-node handling shared by every graph pass."""
+        if graph_cancelled or CancellationCoordinator.is_requested(task.metadata):
+            return await self._handle_cancellation(
+                task,
+                plan=plan,
+                graph=graph,
+                executions=executions,
+                retry_records=retry_records,
+                lifecycle=lifecycle,
+                trace_emitter=trace_emitter,
+                runtime_event_metric_scope=runtime_event_metric_scope,
+            )
+        if executions and executions[-1].status == AgentExecutionStatus.NEEDS_INPUT:
+            return await self._handle_needs_input(
+                task,
+                plan=plan,
+                graph=graph,
+                executions=executions,
+                retry_records=retry_records,
+                lifecycle=lifecycle,
+                trace_emitter=trace_emitter,
+                runtime_event_metric_scope=runtime_event_metric_scope,
+            )
+        failed_nodes = [n.node_id for n in graph.nodes if n.status == ExecutionNodeStatus.FAILED]
+        if failed_nodes:
+            return await self._handle_graph_failure(
+                task,
+                plan=plan,
+                graph=graph,
+                executions=executions,
+                retry_records=retry_records,
+                failed_nodes=failed_nodes,
+                lifecycle=lifecycle,
+                trace_emitter=trace_emitter,
+                runtime_event_metric_scope=runtime_event_metric_scope,
+            )
+        return None
+
+    async def _rerun_final_node_for_decision_revision(
+        self,
+        task: Task,
+        *,
+        plan: NexusPlan,
+        graph: ExecutionGraph,
+        final_node: ExecutionNode,
+        flow_result: DecisionFlowResult[AgentExecutionResult],
+        retry_records: list[RetryRecord],
+        callbacks: GraphTraceCallbacks,
+        runtime_diagnostic_port: Any,
+        on_retry: Any,
+    ) -> tuple[list[AgentExecutionResult], bool]:
+        """Re-run only the judged node with Decision challenge findings as ``critic_feedback``."""
+        feedback = [
+            record.challenge.finding.message
+            for record in flow_result.verification_result.stage_records
+            if record.challenge is not None
+        ] or [flow_result.authority_reason or "decision_revision_required"]
+        final_node.metadata["critic_feedback"] = feedback
+        try:
+            new_executions, attempt_retries, _graph, cancelled = await self.graph_executor.execute_node_revision(
+                graph,
+                task,
+                final_node,
+                plan_criteria=plan.validation_criteria,
+                on_retry=on_retry,
+                on_node_start=callbacks.on_node_start,
+                on_node_complete=callbacks.on_node_complete,
+                runtime_diagnostic_trace_port=runtime_diagnostic_port,
+            )
+        finally:
+            final_node.metadata.pop("critic_feedback", None)
+        retry_records.extend(attempt_retries)
+        return new_executions, cancelled
 
     async def _handle_needs_input(
         self,

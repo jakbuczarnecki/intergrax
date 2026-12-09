@@ -103,6 +103,48 @@ class NexusDecisionExposureRunSession:
     graph_final_gate_enabled: bool
     policy: DecisionExposurePublicationPolicy = GRAPH_HOST_DECISION_EXPOSURE_PUBLICATION_POLICY
     graph_final_evaluation_occurred: bool = field(default=False)
+    graph_final_flow_results: list[DecisionFlowResult[AgentExecutionResult]] = field(
+        default_factory=list,
+    )
+    """Every graph-final Decision flow pass in order (revision passes included)."""
+
+
+DECISION_REVISION_RECORDS_METADATA_KEY = "decision_revision_records"
+
+
+def graph_final_decision_records(
+    session: NexusDecisionExposureRunSession,
+) -> list[dict[str, object]]:
+    """Plain per-pass Decision verification and revision records of one graph run."""
+    if type(session) is not NexusDecisionExposureRunSession:
+        raise TypeError("session must be NexusDecisionExposureRunSession")
+    records: list[dict[str, object]] = []
+    for index, flow in enumerate(session.graph_final_flow_results):
+        revision = flow.revision_decision
+        max_revisions = revision.policy.max_revisions if revision is not None else 0
+        records.append(
+            {
+                "pass_index": index,
+                "candidate_version": flow.candidate.identity.version.value,
+                "host_action": flow.host_action.value,
+                "verification_disposition": flow.verification_result.disposition.value,
+                "revision_disposition": revision.disposition.value if revision is not None else None,
+                "revision_number": revision.revision_number if revision is not None else None,
+                "max_revisions": max_revisions,
+                "revision_budget_remaining": max(max_revisions - index, 0) if revision is not None else 0,
+                "resolution": (flow.resolution_record.resolution.value if flow.resolution_record is not None else None),
+                "challenges": [
+                    {
+                        "stage": str(stage_record.stage),
+                        "requirement_code": str(stage_record.challenge.requirement_code),
+                        "finding_code": str(stage_record.challenge.finding.code),
+                    }
+                    for stage_record in flow.verification_result.stage_records
+                    if stage_record.challenge is not None
+                ],
+            }
+        )
+    return records
 
 
 def append_graph_decision_flow_exposure_candidate(

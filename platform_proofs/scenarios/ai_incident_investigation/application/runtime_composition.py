@@ -23,7 +23,7 @@ from intergrax.applications._shared.scenario_runtime_baseline import (
 from intergrax.applications._shared.scenario_runtime_baseline import (
     build_scenario_lab_agent_registry,
     build_scenario_runtime_from_environment,
-    rewire_scenario_decision_wiring,
+    rebuild_scenario_runtime_from_composition,
 )
 from intergrax.applications._shared.scenario_runtime_profiles import (
     ScenarioRuntimeMode,
@@ -53,6 +53,9 @@ from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.skills.registry.profile import SkillProfile
 from intergrax.tools.registry import ToolRegistry
 from intergrax.tools.registry.profile import ToolProfile
+from platform_proofs.scenarios.ai_incident_investigation.application.decision_verification_stage import (
+    completion_alignment_stage_registration,
+)
 from platform_proofs.scenarios.ai_incident_investigation.application.investigator_contract import (
     INVESTIGATOR_AGENT_ID,
     INVESTIGATOR_CAPABILITY,
@@ -235,6 +238,7 @@ def build_scenario_runtime_composition(
         agent_contract_authority=ManifestAgentContractAuthority(
             contracts_by_id={INVESTIGATOR_AGENT_ID: incident_investigator_contract()},
         ),
+        llm_adapter=incident_composition.llm_adapter_override,
     )
 
     incident_composition.environment = resolved_environment
@@ -280,6 +284,7 @@ def build_agent_runtime_context(
         composition.build_context,
         composition.environment,
         llm_adapter=resolved_llm,
+        composition=composition.platform.env_wiring.composition,
     )
 
 
@@ -288,8 +293,15 @@ def prepare_incident_execution_runtime(
     *,
     semantic_verification_enabled: bool = False,
     max_decision_revisions: int = 0,
+    completion_alignment_challenge: bool = False,
 ) -> None:
-    """Apply per-execution Decision/graph overrides before ``execute_scenario_task``."""
+    """Apply per-execution Decision/graph overrides before ``execute_scenario_task``.
+
+    ``completion_alignment_challenge`` attaches the scenario completion-alignment verification
+    stage. Only the scenario execution path that interprets the resulting Decision challenge
+    (revision or fail-closed terminal outcome) enables it; a plain platform task keeps the
+    baseline verification stages so an unreviewed challenge cannot fail it closed.
+    """
 
     _apply_execution_environment_overrides(
         composition.environment,
@@ -297,7 +309,15 @@ def prepare_incident_execution_runtime(
         max_decision_revisions=max_decision_revisions,
     )
 
-    rewire_scenario_decision_wiring(composition.platform)
+    extra_stages = (completion_alignment_stage_registration(),) if completion_alignment_challenge else ()
+    composition.attach_platform(
+        rebuild_scenario_runtime_from_composition(
+            composition.platform,
+            environment=composition.environment,
+            extra_verification_stages=extra_stages,
+            llm_adapter=composition.llm_adapter_override,
+        ),
+    )
 
 
 def trace_reader_from_composition(

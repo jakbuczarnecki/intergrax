@@ -100,6 +100,7 @@ from intergrax.applications._shared.startup_resource_release import (
     releases_resources_on_startup_failure,
 )
 from intergrax.applications._shared.task_memory_wiring import wire_task_memory_from_profile
+from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 from intergrax.applications.contracts.application_host import ApplicationProfile
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.execution_mode import ExecutionMode
@@ -112,6 +113,7 @@ from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.contracts.host_observability_stores import HostObservabilityStores
 from intergrax.integrations.contracts.document_store import DocumentStore
+from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.memory.contracts.provider_admission_evidence import (
     MemoryProviderAdmissionEvidenceContext,
 )
@@ -365,12 +367,14 @@ def rewire_scenario_decision_wiring(
     composition: ScenarioRuntimeComposition,
     *,
     validation_engine: NexusValidationEngine | None = None,
+    extra_verification_stages: tuple[Any, ...] = (),
 ) -> ScenarioRuntimeComposition:
     """Rebuild scenario runtime with Decision flow wiring from the current environment profile."""
     return rebuild_scenario_runtime_from_composition(
         composition,
         environment=composition.environment,
         validation_engine=validation_engine,
+        extra_verification_stages=extra_verification_stages,
     )
 
 
@@ -381,6 +385,8 @@ def rebuild_scenario_runtime_from_composition(
     validation_engine: NexusValidationEngine | None = None,
     manifest: ApplicationManifest | None = None,
     conformance_check: bool = True,
+    extra_verification_stages: tuple[Any, ...] = (),
+    llm_adapter: LLMAdapter | None = None,
 ) -> ScenarioRuntimeComposition:
     """Rebuild Nexus-backed scenario runtime while preserving registry and storage paths."""
     return build_scenario_runtime_from_environment(
@@ -396,6 +402,8 @@ def rebuild_scenario_runtime_from_composition(
         runtime_mode=composition.runtime_mode,
         conformance_check=conformance_check,
         validation_engine=validation_engine,
+        extra_verification_stages=extra_verification_stages,
+        llm_adapter=llm_adapter,
         application_tool_registry=composition.application_tool_registry,
         agent_contract_authority=composition.agent_contract_authority,
         memory_admission_evidence=composition.memory_admission_evidence,
@@ -423,6 +431,8 @@ def build_scenario_runtime_from_environment(
     application_tool_registry: ToolRegistry | None = None,
     agent_contract_authority: ContractAuthority | None = None,
     memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None,
+    extra_verification_stages: tuple[Any, ...] = (),
+    llm_adapter: LLMAdapter | None = None,
 ) -> ScenarioRuntimeComposition:
     """
     Compose a lighter Nexus-backed scenario runtime from platform primitives.
@@ -434,6 +444,10 @@ def build_scenario_runtime_from_environment(
     admission fails closed.
     """
     resolved_tenant_id = validate_scenario_tenant_id(tenant_id)
+    if llm_adapter is not None and wiring_fails_closed(environment):
+        raise ScenarioRuntimeBuildError(
+            "llm_adapter override is not allowed for strict or product scenario environments"
+        )
     resolved_manifest = _resolve_scenario_manifest(environment, manifest)
     resolved_document_store = document_store if isinstance(document_store, DocumentStore) else None
     host_profile = wire_host_effective_profile_execution(
@@ -454,6 +468,7 @@ def build_scenario_runtime_from_environment(
         application_tool_registry=application_tool_registry,
         agent_contract_authority=agent_contract_authority,
         memory_admission_evidence=memory_admission_evidence,
+        llm_adapter=llm_adapter,
     )
     profile_provenance_reader = PinningStoreExecutionEffectiveProfileProvenanceReader(
         host_profile.persistence.pinning_store,
@@ -502,6 +517,7 @@ def build_scenario_runtime_from_environment(
         agent_id=resolve_application_decision_agent_id(registry, effective_environment),
         spec=decision_spec,
         environment=effective_environment,
+        extra_verification_stages=extra_verification_stages,
     )
     task_memory = wire_task_memory_from_profile(effective_environment)
     scenario_collaborative_work = _scenario_collaborative_work_repositories(
@@ -548,6 +564,7 @@ def build_scenario_runtime_from_environment(
         sandbox_manager=env_wiring.sandbox_manager,
         llm_adapter=resolve_environment_llm_adapter(
             effective_environment,
+            agent_override=llm_adapter,
             tenant_id=resolved_tenant_id,
         ),
         runtime_event_bus=env_wiring.composition.runtime_event_bus,

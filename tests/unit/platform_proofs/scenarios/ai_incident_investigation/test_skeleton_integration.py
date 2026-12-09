@@ -1,7 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
 from __future__ import annotations
-from platform_proofs.scenarios.ai_incident_investigation.fixtures.runtime_bundle import build_fixture_runtime_bundle, build_runtime_bundle
 
 import json
 import subprocess
@@ -9,11 +8,11 @@ import tempfile
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.agent_execution_result import (
     AgentExecutionResult,
     AgentExecutionStatus,
 )
+from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.contracts.evidence_claims import (
     ChallengeResolution,
     ClaimResolution,
@@ -26,18 +25,81 @@ from intergrax.contracts.execution_identity import (
     mint_run_id,
     mint_task_id,
 )
-from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.runtime.execution.active_execution_budget import bind_root_execution_budget
 from intergrax.runtime.execution.budget.ledger import create_execution_budget_ledger
 from intergrax.runtime.governance.active_execution_authority import bind_active_execution_authority
 from intergrax.runtime.migration.legacy_critic_contracts import (
     LegacyCriticAction as CriticAction,
+)
+from intergrax.runtime.migration.legacy_critic_contracts import (
     LegacyCriticLayer as CriticLayer,
+)
+from intergrax.runtime.migration.legacy_critic_contracts import (
     LegacyCriticScope as CriticScope,
+)
+from intergrax.runtime.migration.legacy_critic_contracts import (
     LegacyCriticVerdict as CriticVerdict,
+)
+from intergrax.runtime.migration.legacy_critic_contracts import (
     LegacyLayerVerdict as LayerVerdict,
 )
-from intergrax.runtime.nexus.tools.tool_runtime import ToolRuntime, ToolInvocationPlan
+from intergrax.runtime.nexus.config import RuntimeConfig
+from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
+from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
+from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
+from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
+from intergrax.runtime.nexus.tools.tool_runtime import ToolInvocationPlan, ToolRuntime
+from intergrax.tools.registry import ToolRegistry
+from platform_proofs.scenarios.ai_incident_investigation.application.completion_transition import (
+    PreReconciliationRecoveryStatus,
+    PreReconciliationValidationError,
+)
+from platform_proofs.scenarios.ai_incident_investigation.application.critic_adapter import (
+    apply_challenge_lifecycle,
+    build_satisfied_challenge,
+    map_critic_verdict_to_challenge,
+)
+from platform_proofs.scenarios.ai_incident_investigation.application.decision_verification_stage import (
+    COMPLETION_ALIGNMENT_REQUIREMENT_CODE,
+)
+from platform_proofs.scenarios.ai_incident_investigation.application.investigator_agent import (
+    COMPARISON_EVIDENCE_ID,
+    INITIAL_CLAIM_ID,
+    INVESTIGATOR_CAPABILITY,
+    REVISED_CLAIM_ID,
+    STAFFING_ATTENDANCE_EVIDENCE_ID,
+    TELEMETRY_EVIDENCE_ID,
+    THROUGHPUT_EVIDENCE_ID,
+    WORKLOAD_EVIDENCE_ID,
+)
+from platform_proofs.scenarios.ai_incident_investigation.application.scenario import (
+    OUTCOME_RESOLVED,
+    execute_resolved_skeleton,
+    execute_with_completion_gate_blocked,
+)
+from platform_proofs.scenarios.ai_incident_investigation.application.tools import (
+    TOOL_THROUGHPUT_READ,
+    TOOL_WORKLOAD_READ,
+    register_scenario_tools,
+)
+from platform_proofs.scenarios.ai_incident_investigation.application.validation import (
+    UNSUPPORTED_INFERENCE_ERROR,
+    IncidentInvestigationValidationEngine,
+)
+from platform_proofs.scenarios.ai_incident_investigation.fixtures.incidents import (
+    FORBIDDEN_LEAK_MARKERS,
+    ScenarioVariant,
+)
+from platform_proofs.scenarios.ai_incident_investigation.fixtures.runtime_bundle import (
+    build_fixture_runtime_bundle,
+    build_runtime_bundle,
+)
+from platform_proofs.scenarios.ai_incident_investigation.proof.evaluator import evaluate_scenario_run
+from platform_proofs.scenarios.ai_incident_investigation.proof.evidence_builder import (
+    EVIDENCE_RESOLVED_FILENAME,
+    PROOF_ID,
+    build_platform_proof_evidence,
+)
 from scripts.proof.intergrax_platform_proof_evidence import (
     PlatformProofEvidence,
     ReportSafeTextSourceKind,
@@ -50,62 +112,11 @@ from scripts.proof.intergrax_platform_proof_execution import (
 from scripts.proof.intergrax_platform_proof_html_renderer import render_platform_proof_report
 from scripts.proof.intergrax_proof_contracts import (
     EvidenceVerificationStatus as ContractEvidenceStatus,
+)
+from scripts.proof.intergrax_proof_contracts import (
     ProofStatus,
 )
 from scripts.proof.intergrax_proof_runner import execute_proof, read_git_metadata
-from platform_proofs.scenarios.ai_incident_investigation.application.critic_adapter import (
-    apply_challenge_lifecycle,
-    build_satisfied_challenge,
-    map_critic_verdict_to_challenge,
-)
-from platform_proofs.scenarios.ai_incident_investigation.proof.evidence_builder import (
-    EVIDENCE_RESOLVED_FILENAME,
-    PROOF_ID,
-    build_platform_proof_evidence,
-)
-from platform_proofs.scenarios.ai_incident_investigation.proof.evaluator import evaluate_scenario_run
-from platform_proofs.scenarios.ai_incident_investigation.fixtures.incidents import (
-    FORBIDDEN_LEAK_MARKERS,
-    ScenarioVariant,
-    TimeWindowLabel,
-    build_resolved_fixture,
-    staffing_record_admissible_for_incident,
-)
-from platform_proofs.scenarios.ai_incident_investigation.application.investigator_agent import (
-    COMPARISON_EVIDENCE_ID,
-    INITIAL_CLAIM_ID,
-    INVESTIGATOR_CAPABILITY,
-    REVISED_CLAIM_ID,
-    STAFFING_ATTENDANCE_EVIDENCE_ID,
-    STAFFING_PRELIMINARY_EVIDENCE_ID,
-    TELEMETRY_EVIDENCE_ID,
-    THROUGHPUT_EVIDENCE_ID,
-    WORKLOAD_EVIDENCE_ID,
-)
-from platform_proofs.scenarios.ai_incident_investigation.application.completion_transition import (
-    PreReconciliationValidationError,
-)
-from platform_proofs.scenarios.ai_incident_investigation.application.scenario import (
-    OUTCOME_RESOLVED,
-    OUTCOME_UNRESOLVED,
-    execute_resolved_skeleton,
-    execute_with_completion_gate_blocked,
-)
-from platform_proofs.scenarios.ai_incident_investigation.application.tools import (
-    register_scenario_tools,
-    TOOL_THROUGHPUT_READ,
-    TOOL_WORKLOAD_READ,
-)
-from platform_proofs.scenarios.ai_incident_investigation.application.validation import (
-    IncidentInvestigationValidationEngine,
-    UNSUPPORTED_INFERENCE_ERROR,
-)
-from intergrax.runtime.nexus.config import RuntimeConfig
-from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
-from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
-from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
-from intergrax.tools.registry import ToolRegistry
 from testing_support.builder import FakeLLMAdapter, build_in_memory_session_manager
 
 pytestmark = pytest.mark.unit
@@ -148,9 +159,7 @@ def _empty_claim_set() -> dict[str, object]:
 
 def _skeleton_manifest_entry(repo_root: Path):
     bundle = load_manifest_bundle(repo_root=repo_root)
-    entry = next(
-        item for item in bundle.manifest.entries if item.proof_id == PROOF_ID
-    )
+    entry = next(item for item in bundle.manifest.entries if item.proof_id == PROOF_ID)
     return entry, bundle.execution_specs[PROOF_ID]
 
 
@@ -165,10 +174,17 @@ async def test_resolved_skeleton_executes_platform_path() -> None:
     bundle = fixture_bundle.bundle
     result = await execute_resolved_skeleton(bundle)
 
+    # Decision-native revision: the completion-alignment stage challenged the first pass, the
+    # platform Decision System granted exactly one revision, and the revised pass was accepted.
+    # The legacy evaluator loop stays retired (zero iterations).
     assert result.critic_verdict_passed
     assert result.evaluator_loop_iterations == 0
-    assert result.failed_critic_verdict is None
-    assert result.evidence_challenge is None
+    assert result.critic_challenged
+    assert result.revision_pass
+    assert result.failed_critic_verdict is not None
+    assert not result.failed_critic_verdict.passed
+    assert result.evidence_challenge is not None
+    assert result.evidence_challenge.resolution is ChallengeResolution.SATISFIED
 
     claim_set = EvidenceClaimSet.model_validate(result.claim_set)
     supported = [c for c in claim_set.claims if c.resolution is ClaimResolution.SUPPORTED]
@@ -252,8 +268,15 @@ async def test_completion_gate_required_on_resolved_path() -> None:
 async def test_completion_gate_blocks_resolved_on_real_scenario_path() -> None:
     fixture_bundle = build_fixture_runtime_bundle()
     bundle = fixture_bundle.bundle
-    with pytest.raises(RuntimeError, match="incident_terminal_state_not_accepted"):
+    # Decision System terminal outcome: the completion-alignment challenge meets a zero revision
+    # budget, so the platform task fails closed and the scenario refuses to return RESOLVED.
+    with pytest.raises(PreReconciliationValidationError) as blocked:
         await execute_with_completion_gate_blocked(bundle)
+    diagnostic = blocked.value.diagnostic
+    assert diagnostic.recovery_status is PreReconciliationRecoveryStatus.BUDGET_EXHAUSTED
+    assert diagnostic.revision_budget_remaining == 0
+    assert diagnostic.has_supported_diagnosis is False
+    assert COMPLETION_ALIGNMENT_REQUIREMENT_CODE in diagnostic.validation_errors
 
 
 @pytest.mark.asyncio
@@ -302,9 +325,7 @@ async def test_summary_revised_with_missing_telemetry_evidence_fails() -> None:
                             "claim_id": str(REVISED_CLAIM_ID),
                             "statement": "bounded H3 diagnosis",
                             "claim_kind": "incident.root_cause_diagnosis",
-                            "supporting_evidence_ids": [
-                            "evidence.telemetry.fake.not_in_graph"
-                            ],
+                            "supporting_evidence_ids": ["evidence.telemetry.fake.not_in_graph"],
                             "resolution": "pending",
                         }
                     ],
@@ -315,6 +336,9 @@ async def test_summary_revised_with_missing_telemetry_evidence_fails() -> None:
                 ],
                 "evidence_nodes": [],
                 "active_hypothesis": "H3",
+                # An explicit aligned completion mode keeps the completion-alignment check from
+                # pre-empting the evidence-observability check this test proves.
+                "completion_mode": "need_more_evidence",
             }
         },
     )
@@ -399,11 +423,7 @@ async def test_follow_up_uses_platform_tools_not_direct_fixture() -> None:
     bundle = fixture_bundle.bundle
     result = await execute_resolved_skeleton(bundle)
     assert result.revision_used_tools
-    evidence_ids = {
-        str(node.get("evidence_id"))
-        for node in result.evidence_nodes
-        if node.get("evidence_id")
-    }
+    evidence_ids = {str(node.get("evidence_id")) for node in result.evidence_nodes if node.get("evidence_id")}
     assert str(TELEMETRY_EVIDENCE_ID) in evidence_ids
     assert str(COMPARISON_EVIDENCE_ID) in evidence_ids
     assert str(STAFFING_ATTENDANCE_EVIDENCE_ID) in evidence_ids
@@ -437,10 +457,7 @@ async def test_platform_proof_evidence_verifier_and_renderer() -> None:
     )
     assert projected.claims[0].statement.source_kind is ReportSafeTextSourceKind.RUNTIME_EXPLICIT
     if projected.challenges:
-        assert (
-            projected.challenges[0].description.source_kind
-            is not ReportSafeTextSourceKind.PROOF_AUTHORED
-        )
+        assert projected.challenges[0].description.source_kind is not ReportSafeTextSourceKind.PROOF_AUTHORED
         assert projected.challenges[0].description.source_kind in {
             ReportSafeTextSourceKind.RUNTIME_EXPLICIT,
             ReportSafeTextSourceKind.RUNTIME_SANITIZED,
@@ -488,9 +505,7 @@ async def test_parent_runner_integration_tampered_evidence_fails(
         artifact_dir = Path(kwargs["env"][INTERGRAX_PROOF_ARTIFACT_DIR_ENV])
         evidence_path = artifact_dir / EVIDENCE_RESOLVED_FILENAME
         tampered = json.loads(evidence_path.read_text(encoding="utf-8"))
-        tampered["evidence_claims"]["claims"][0]["supporting_evidence_ids"] = [
-            "evidence.tampered.missing"
-        ]
+        tampered["evidence_claims"]["claims"][0]["supporting_evidence_ids"] = ["evidence.tampered.missing"]
         evidence_path.write_text(json.dumps(tampered), encoding="utf-8")
         return completed
 
@@ -533,12 +548,7 @@ def test_static_audit_child_run_proof_has_no_self_verification() -> None:
 
 
 def test_static_bypass_audit_no_substitute_runtimes() -> None:
-    package = (
-        Path(__file__).resolve().parents[5]
-        / "platform_proofs"
-        / "scenarios"
-        / "ai_incident_investigation"
-    )
+    package = Path(__file__).resolve().parents[5] / "platform_proofs" / "scenarios" / "ai_incident_investigation"
     forbidden_names = (
         "RetryLoop",
         "VerifierRuntime",
@@ -554,6 +564,8 @@ def test_static_bypass_audit_no_substitute_runtimes() -> None:
     combined = "\n".join(sources)
     for name in forbidden_names:
         assert f"class {name}" not in combined
-    assert "LegacyCriticVerdict(" not in combined or "first_failed_node_partial_verdict_from_persisted_trace" in combined
+    assert (
+        "LegacyCriticVerdict(" not in combined or "first_failed_node_partial_verdict_from_persisted_trace" in combined
+    )
     assert 'summary.startswith("revised:")' not in combined
     assert 'summary.startswith("draft:")' not in combined
