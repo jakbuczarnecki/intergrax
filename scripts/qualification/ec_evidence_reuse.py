@@ -88,6 +88,17 @@ def changed_paths(root: Path, revision: str, target: str) -> list[str] | None:
     return diff.stdout.split() if diff.returncode == 0 else None
 
 
+def uncommitted_paths(root: Path) -> list[str]:
+    """Return tracked and untracked paths that differ from HEAD (porcelain lines, rename targets included)."""
+    status = _git(root, "status", "--porcelain", "--untracked-files=all")
+    if status.returncode != 0:
+        return ["<git status failed>"]
+    paths = []
+    for line in status.stdout.splitlines():
+        paths.extend(part.strip().strip('"') for part in line[3:].split(" -> "))
+    return paths
+
+
 def environment_fingerprint() -> str:
     return f"{platform.system()}-{platform.machine()}-py{platform.python_version()}"
 
@@ -98,8 +109,8 @@ def classify(
     """Return ``(disposition, reason)`` for one evidence item."""
     preregistered = command_sha256(probe.command) == probe.preregistered_sha256
     if reexecution is not None:
-        code = reexecution["exit_code"]
-        if not isinstance(code, int):
+        code = reexecution.get("exit_code")
+        if not isinstance(code, int) or isinstance(code, bool):
             return "REVALIDATION_REQUIRED", f"re-execution ended without an exit code: {code}"
         recorded = reexecution.get("command_sha256")
         if not recorded:
@@ -130,8 +141,13 @@ def classify_all(root: Path, target: str, results: dict[str, object] | None = No
         executed = {str(item["probe_id"]): item for item in results["probes"]}  # type: ignore[union-attr]
     environment = environment_fingerprint()
     rows = []
+    # Evidence is classified for a committed revision; a dirty tree is an input change the diff cannot see.
+    head = _git(root, "rev-parse", "HEAD").stdout.strip()
+    dirty = uncommitted_paths(root) if target == head else []
     for probe in load_probes(root):
         changed = changed_paths(root, probe.revision, target)
+        if changed is not None:
+            changed = [*changed, *dirty]
         disposition, reason = classify(
             probe, changed=changed, reexecution=executed.get(probe.probe_id), environment=environment
         )
