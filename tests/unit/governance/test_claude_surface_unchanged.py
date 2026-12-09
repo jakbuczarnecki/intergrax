@@ -43,7 +43,7 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-012-A (intentional): F10, an owned waiting plan (only `- [!]` left) is not replaced, cleared or taken by another session, 6c94db71 -> 1e06b4c4.  # noqa: E501
     # Delegated publication (intentional): Operator merge is asked only after the guard found it ready.
     # EXEC-CONTRACT-SIMPLIFY (intentional): simplified execution contract.
-    "scripts/hooks/igx_stop_guard.py": "99d66c920431772bb6ea6b652e74e6c05cc6ef5e",
+    "scripts/hooks/igx_stop_guard.py": "897b8d16cd106843924dcb2be7de6823c9e57dd1",
     # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
     # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
     # T-IGX-152-A (intentional): implementer commit right names the ticket Implementer session, e0b424bc -> b888eea2.
@@ -87,7 +87,7 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-012-A (intentional): Stop-hook paragraph for the new WAITING/escalation rules, 9effcb98 -> 03396047.  # noqa: E501
     # Batch Verification (intentional): verify per package, not per edit, c69a7860 -> 6a0018d6.
     # EXEC-CONTRACT-SIMPLIFY (intentional): simplified execution contract.
-    "agent-env/skills/igx-run-plan": "33cfb9851b126c517004b7d919503f978333162a",
+    "agent-env/skills/igx-run-plan": "56729395913a9644a6f94e3710a42270aae4c2f3",
     # T-IGX-123-A (intentional): orchestrator pushes a committed sub-agent branch and opens its PR.
     # T-IGX-145-A (intentional): guarded merge via igx_gov merge, 3b119a41 -> dced25d8.
     # T-IGX-152-A (intentional): correction limit, publication labels, default deny, dced25d8 -> b50eed7f.
@@ -106,7 +106,7 @@ CLAUDE_SURFACE_PINS = {
     # Delegated publication (intentional): C5 refusal delegates the merge; readiness rule.
     # Batch Verification (intentional): parent does not re-run executor tests, 10c182da -> 3f2cb0d0.
     # EXEC-CONTRACT-SIMPLIFY (intentional): simplified execution contract.
-    "agent-env/skills/igx-autonomy": "9f7ec0152398403a5251ef30b1ac9aa7819ab3b3",
+    "agent-env/skills/igx-autonomy": "99f759794f193b43eb611e38b18e893205b38c77",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
@@ -134,7 +134,7 @@ CLAUDE_SURFACE_PINS = {
     # Roadmap neutrality (intentional): sfx-* agent texts made roadmap-neutral, c2e63eb7 -> 88674fd9.
     # T-IGX-402-A (intentional): ordinary changes need no ticket or review, 88674fd9 -> 158e1990.
     # EXEC-CONTRACT-SIMPLIFY (intentional): simplified execution contract.
-    "agent-env/agents": "d8b209538273dc59c14401e2e83805d500c65dd4",
+    "agent-env/agents": "fc134c355d816ad18d42c396ae62dee40e10fa56",
     # T-IGX-116-A (intentional): 0b9c78236 (PR 835, token economy rollout) changed this blob, 77cac162 -> 83348068.
     # T-IGX-142-A (intentional): CLAUDE_CODE_AUTO_COMPACT_WINDOW restored to 200000, 83348068 -> f11040ae.
     # T-IGX-152-A (intentional): PowerShell guard matcher, merge runner, publication denies, 372de51a -> eeade072.
