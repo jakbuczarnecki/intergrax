@@ -946,3 +946,22 @@ def test_current_plan_named_nodes_all_exist():
     mod = _load_verify()
     data = json.loads(mod._RW_JSON.read_text(encoding="utf-8"))
     assert mod.validate_negative_test_node_existence(data) == []
+
+
+def test_node_absent_at_pin_with_file_at_head_and_missing_function_fails(tmp_path):
+    mod = _load_verify()
+    (tmp_path / "t_x.py").write_text("def test_other():\n    pass\n", encoding="utf-8")
+    plan = _plan_with_node("t_x.py::test_renamed_away", state="exists", function_state="absent")
+    errors = mod.validate_negative_test_node_existence(plan, tmp_path)
+    assert any("test_renamed_away" in e for e in errors)
+    assert mod.count_named_negative_tests(plan, repo_root=tmp_path) == (0, 1)
+
+
+def test_explicitly_planned_node_is_exempt(tmp_path):
+    mod = _load_verify()
+    (tmp_path / "t_x.py").write_text("def test_other():\n    pass\n", encoding="utf-8")
+    plan = _plan_with_node("t_x.py::test_future", state="exists", function_state="absent")
+    plan["code_fix_inventory"][0]["negative_tests"][0]["mechanism"] = (
+        "m (planned node name declared by this plan; not authored at the read pin)"
+    )
+    assert mod.validate_negative_test_node_existence(plan, tmp_path) == []

@@ -259,19 +259,27 @@ def _negative_test_errors(row: dict, build) -> list[str]:
     return errors
 
 
+_PLANNED_MARKERS = ("planned node name declared by this plan", "planned; not authored at the read pin")
+
+
 def _node_existence_errors(row: dict, repo_root: Path) -> list[str]:
-    """A node bound as existing must still exist: the file is present and defines the (base) test name."""
+    """A bound node must exist at HEAD whenever its file does, whatever its state at the pin.
+
+    Exempt: nodes explicitly marked planned in the mechanism, and nodes whose file is absent at both the pin
+    and HEAD (still to be authored). A node the pin saw as existing must keep its file.
+    """
     errors: list[str] = []
     frz = row.get("frz_id")
     for entry in row.get("negative_tests") or []:
-        if not isinstance(entry, dict) or entry.get("file_state_at_pin") != "exists":
+        if not isinstance(entry, dict):
             continue
-        if entry.get("function_state_at_pin") == "absent":
+        if any(marker in str(entry.get("mechanism", "")) for marker in _PLANNED_MARKERS):
             continue
         file_part, _, function = str(entry.get("node", "")).partition("::")
         path = repo_root / file_part
         if not path.is_file():
-            errors.append(f"{frz}: negative test node file does not exist: {file_part}")
+            if entry.get("file_state_at_pin") == "exists":
+                errors.append(f"{frz}: negative test node file does not exist: {file_part}")
             continue
         if not function:
             continue
