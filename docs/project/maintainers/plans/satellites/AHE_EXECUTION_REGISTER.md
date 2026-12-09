@@ -1,9 +1,9 @@
 # Adaptive Harness Evolution — Execution Register
 
 **Roadmap:** [ADAPTIVE_HARNESS_EVOLUTION.md](ADAPTIVE_HARNESS_EVOLUTION.md) · **Mapping:** [AHE_REQUIREMENTS_TRACEABILITY.md](AHE_REQUIREMENTS_TRACEABILITY.md) · **Archive:** [AHE_HISTORICAL_RECORDS.md](AHE_HISTORICAL_RECORDS.md)
-**Observed at:** `development` `f0395e69b072664ef0460ab8e52418d1032043b7`
+**Observed at:** `development` `c85c884a19e12da7a795912c54fbe4d9ad5224a5`
 
-Records state. It grants nothing, and no entry here is an acceptance. No tests were run for this observation: results are as **reported** by their sources, including CI results read from GitHub Actions. The [W1 and W2-B01 decision package](../../qualification/ahe_w1/W1_W2B01_DECISION_PACKAGE.md) records test results of the earlier SHA `5617c23b5`. No campaign was run.
+Records state. It grants nothing, and no entry here is an acceptance. No tests were run for this observation: results are as **reported** by their sources, including CI results read from GitHub Actions. The [W1 and W2-B01 decision package](../../qualification/ahe_w1/W1_W2B01_DECISION_PACKAGE.md) records test results of the earlier SHA `5617c23b5`. No campaign was run. Later documents: [W1 and W2-B01 current state](../../qualification/ahe_w1/W1_W2B01_CURRENT_STATE.md) (P16, PR #1321) and [W7 decision package D1-D8](../../qualification/ahe_w7/W7_DECISION_PACKAGE_D1_D8.md) (PR #1319); both issue no verdict.
 
 **Certification authority:** on 2026-12-07 the Operator stated in chat that the Operator is the certification authority for W1 and W2-B01. This designates the authority; it records no acceptance.
 
@@ -29,11 +29,11 @@ Implementation state: `INTEGRATED` (code on `development`), `PARTIAL`, `NOT_IMPL
 | AHE-W2-04 | INTEGRATED, PENDING_QUALIFICATION | NOT_RECORDED | PRs #1129, #1133; T-IGX-310-A, 311-A | Composite has no sealed evidence bundle |
 | AHE-W2-05 | INTEGRATED, PENDING_QUALIFICATION | NOT_RECORDED | PRs #1129, #1133; T-IGX-310-A, 311-A | W2 controller does not use W3 selection, W4 experience or W5 stopping and economics; independent certification open |
 | AHE-W3-01 … W3-04 | INTEGRATED, PENDING_QUALIFICATION (optional in the W1 controller) | NOT_RECORDED | PRs #1063, #1119, #1125; T-IGX-231-A, 294-A, 305-A | Not wired into the W2 controller; the W1 controller ranks one candidate; blinding removes known identity tokens only; human intervention counts have no canonical producer; AHI-ADAS-30 status unchanged |
-| AHE-W4-01 … W4-05 | INTEGRATED, PENDING_QUALIFICATION | NOT_RECORDED | PRs #1065, #1116, #1119, #1125; T-IGX-233-A, 292-A, 294-A, 305-A | No production experience authority (default denies; Memory owner consent reserved); durable store not admitted as a Memory production provider; a failed publication is only logged; no ADAS hooks or lifecycle events |
-| AHE-W5-01 … W5-05 | INTEGRATED, PENDING_QUALIFICATION (optional in the W1 controller) | NOT_RECORDED | PRs #1064, #1116, #1119, #1125; T-IGX-232-A, 292-A, 294-A, 305-A | No host composition or production execution port; per-scenario measurements come from lab ports only; monetary bound reserved, not enforced on execution; Execution remains the budget authority; W2 controller does not use W5 stopping or economics |
+| AHE-W4-01 … W4-05 | INTEGRATED, PENDING_QUALIFICATION | NOT_RECORDED | PRs #1065, #1116, #1119, #1125; T-IGX-233-A, 292-A, 294-A, 305-A | No production experience authority (default denies; Memory owner consent reserved); durable store not admitted as a Memory production provider; a failed publication is only logged; ADAS hooks exist (`AgentDesignHook` and dispatcher, PR #1180), no host consumer is recorded |
+| AHE-W5-01 … W5-05 | INTEGRATED, PENDING_QUALIFICATION (optional in the W1 controller) | NOT_RECORDED | PRs #1064, #1116, #1119, #1125; T-IGX-232-A, 292-A, 294-A, 305-A | No host composition or production execution port; per-scenario measurements come from lab ports only; monetary bound reserved, not enforced on execution (ADAS admission refuses past known aggregate limits, `experiment_budget.py`; durable SQLite aggregate accounting, PR #1116); Execution remains the budget authority; W2 controller does not use W5 stopping or economics |
 | AHE-W6-01 … W6-06 | INTEGRATED (consumed ports), PENDING_QUALIFICATION | NOT_RECORDED | PRs #1114, #1131; T-IGX-291-A, 300-A | No production activation; production Governance, Evaluation and Execution adapters and health source not wired; no host reads workspace overrides, calls canary routing or schedules the rollback monitor; registration not connected to the canonical agent registry; AHI and AHI-ADAS-90 obligations open; W2 candidates cannot be promoted; T-IGX-300-A review not recorded |
-| AHE-W7-01 … W7-06 | PARTIAL (offline tooling, protocol proposal) | NOT_RECORDED | PR #1118, T-IGX-293-A; [protocol proposal](../../qualification/ahe_w7/W7_PROTOCOL_PROPOSAL.md) | Protocol, thresholds and cost not approved (Operator); no measured run; needs the root execution composition (R-11) |
-| AHE-W8-01 … W8-05 | PARTIAL (AHE-side contracts and tooling) | NOT_RECORDED | PR #1124, T-IGX-330-A | Consumer owners; consumer wiring, measured W7 evidence, independent audit |
+| AHE-W7-01 … W7-06 | PARTIAL (offline tooling, protocol proposal) | NOT_RECORDED | PR #1118, T-IGX-293-A; [protocol proposal](../../qualification/ahe_w7/W7_PROTOCOL_PROPOSAL.md) | Protocol, thresholds and cost not approved (Operator); no measured run; needs the root execution composition (R-11); decisions D1-D8 prepared, not decided ([package](../../qualification/ahe_w7/W7_DECISION_PACKAGE_D1_D8.md), PR #1319) |
+| AHE-W8-01 … W8-05 | PARTIAL (AHE-side contracts and tooling) | NOT_RECORDED | PR #1124, T-IGX-330-A | Consumer owners; consumer wiring, measured W7 evidence, independent audit; gap list with owners in [W7 package §6](../../qualification/ahe_w7/W7_DECISION_PACKAGE_D1_D8.md) |
 
 ## 2. Gate status
 
@@ -69,6 +69,8 @@ Merged afterwards, also 2026-12-07: W6 (PRs #1114, #1131), W4/W5 durable stores 
 | #891 | `86d4209d68` → `803f5a3ddf` | W1 follow-up |
 | #896 | `fcf9169d34` → `0dfd6bb374` (2026-12-05) | W2-B01 |
 | #911 | `a669ab0719` → `9a977c97e6` (2026-12-05) | Audit findings AUD-01–08, AUD-10 |
+| #1319 | merged on `development` | W7 decision package D1-D8, proposal corrections, W8 gap list (documentation, tooling tests) |
+| #1321 | merged on `development` (`c85c884a1`) | P16 current-state qualification of W1 and W2-B01 (documentation, replay script) |
 
 Commits: W1-B01 `1a0b4500d`, `66af9c851`, `25886fb8f`, `02b5c837c`, `78de81efa`, `88b853925`; W1-B02/B03 `4cb2ce92d`, `3bf663a3a`, `1ef05e454`, `36d699858`, `eaa998906`, `db194a97a`, `de8a8f9e5`, `d20a3eac1`; W1-B05 documentation `2f3a84802`; W2-B01 `9cd949b95`, `7ef9d0611`, `cfa130817`, `28b4a9db8`, `fcf9169d3`; PR #911 `323957f5e`, `27b39b967`, `5d17dc1d4`, `e4829bcf3`, `f50ffdcca`, `272597e48`, `f83c7810c`, `9cb6a392d`.
 
@@ -83,7 +85,7 @@ Commits: W1-B01 `1a0b4500d`, `66af9c851`, `25886fb8f`, `02b5c837c`, `78de81efa`,
 | AHE-0003 | Specification only | No report |
 | AHE-0004 | PARTIAL (verifier PASS); `36b4b2f184f623f8b8d3a7dd1721bf9706525f2f`; 1573 passed, 7 skipped | CP01 pending; CP04 not met (merged before replay, PR #865); enterprise audit FAIL; certification pending |
 | AHE-0005 | PARTIAL (candidate replay PASS); `0a8c40523d25e791cb4d35938cc0d36cc4681a36`; 425, 111 and 1062 passed, 7 skipped | CP04 FAIL (PR #879); regression CI and enterprise audit FAIL; certification pending; closes neither the witness gaps, AHE-W1-05 nor W1 |
-| AHE-0006 | SPEC published; code integrated (PR #896) | REPORT not found; formal acceptance not confirmed |
+| AHE-0006 | SPEC published; code integrated (PR #896) | REPORT not published (Operator decision D-9): the SPEC requires a fresh-session verifier receipt on the exact candidate, CP02 and CP03 evidence and entry conditions that cannot be produced after the fact; R01-R04 replayed at the P16 SHA, exit 0 each, is not a verifier receipt ([current state §4](../../qualification/ahe_w1/W1_W2B01_CURRENT_STATE.md)); formal acceptance not confirmed |
 
 Revision 1.3 stated that AHE-0004 had no report; a report exists at the observed SHA.
 
@@ -121,8 +123,8 @@ All seven workflows succeeded on the heads of PR #911, PR #896 and PR #1046. The
 | G-W2 | Multi-candidate search, parallel trials, composition and composite verification are implemented (T-IGX-310-A, 311-A), not qualified |
 | G-SC | ADAS dispatches per-scenario inputs to a port that supports it; no canonical root composition runs them (part of R-11) |
 | G-EV | Objective and output texts are persisted and digest-verified; token counts are not re-derivable; baseline records are tenant-scoped only |
-| G-AUD | AUD-09, AUD-11 and AUD-12 await disposition; AUD-13 is reduced to R-11. State: [T-IGX-230-A evidence](../../qualification/ahe_w1/W1_GAP_CLOSURE_EVIDENCE.md) |
-| G-EXT | No ADAS hooks or lifecycle events and no production experience authority; promotion has no host wiring or production owner adapters |
+| G-AUD | AUD-08 is open (no executable witness found), AUD-09, AUD-11 and AUD-12 await disposition; AUD-13 is reduced to R-11. State: [T-IGX-230-A evidence](../../qualification/ahe_w1/W1_GAP_CLOSURE_EVIDENCE.md) |
+| G-EXT | ADAS hooks exist (PR #1180); no production experience authority; promotion has no host wiring or production owner adapters |
 | G-W345 | W3 and W5 are optional in the W1 controller only, not in the W2 controller; no host composition supplies accounting, trial history or economics |
 | G-SF | Scaffold materialization deferred (D-2) |
 
@@ -150,11 +152,11 @@ Two gaps named in earlier planning are closed at the observed SHA: evaluation re
 | Dependency | Owner | Needed for |
 |---|---|---|
 | Root execution composition | Execution | W7 |
-| Canonical aggregate budget accounting (an ADAS SQLite implementation exists) | Execution and cost governance | W5 |
+| Canonical aggregate budget accounting (an ADAS SQLite implementation and budget guard exist; price source and Execution authority missing) | Execution and cost governance | W5 |
 | Trusted experience publication and admission of the durable store | Memory | W4 |
 | AHI-PROMOTION-AUTHORITY-INTEGRITY, AHI-EVIDENCE-QUALIFICATION-INTEGRITY, AHI-ACTIVATION-CONSISTENCY-INTEGRITY (`ACCEPTED / PLANNED`) | AHI | W6 |
 | Production approval adapter and promotion authority | Governance | W6 |
-| Consumer wiring and acceptance | Intelligence, scenario owners | W8 |
+| Consumer wiring and acceptance (no consumer wired; Intelligence II-W7-01..06, Scenario Factory) | Intelligence, scenario owners | W8 |
 
 ## 7. Historical noncompliances and open findings
 
