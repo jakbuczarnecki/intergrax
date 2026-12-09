@@ -17,6 +17,7 @@ from collections.abc import Callable, Sequence
 from intergrax.background_tasks.active_work import ActiveWorkSource, BackgroundActiveWorkController
 from intergrax.fastapi_core.execution.adapters.adapter import ExecutionAdapter
 from intergrax.fastapi_core.execution.models import ExecutionRequest
+from intergrax.utils.attribute_access import optional
 
 __all__ = [
     "QUEUE_ACTIVE_WORK_SOURCES_STATE_KEY",
@@ -112,8 +113,8 @@ class DeferredAppActiveWorkController:
 
     def _controller(self) -> BackgroundActiveWorkController | None:
         app = self._app_getter()
-        state = getattr(app, "state", None)
-        sources = getattr(state, QUEUE_ACTIVE_WORK_SOURCES_STATE_KEY, ())
+        state = optional(app, "state", None)
+        sources = optional(state, QUEUE_ACTIVE_WORK_SOURCES_STATE_KEY, ())
         return active_work_controller_for_sources(sources, cancel_grace_seconds=self._cancel_grace_seconds)
 
     async def stop_intake(self) -> None:

@@ -222,7 +222,11 @@ async def _run(
     )
     executor = GraphExecutor(registry)
     if detach_final_node:
-        stage = _DetachingStage(stage, lambda: setattr(graph.nodes[2], "execution_result", None))
+
+        def _detach_final_result() -> None:
+            graph.nodes[2].execution_result = None
+
+        stage = _DetachingStage(stage, _detach_final_result)
     if third_on_call is _fail_marker:
         executor.apply_validation_engine(_RevisionFailingValidation(agents["c"], third_on_call))
         executor.set_retry_policy(RetryPolicy(max_retries=0))

@@ -47,6 +47,7 @@ from intergrax.runtime.task.queued_host_task_execution_adapter import (
     QueuedHostTaskExecutionAdapter,
 )
 from intergrax.skills.execution_binding import SkillExecutionPinningStore
+from intergrax.utils.attribute_access import optional
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,7 +62,7 @@ class QueueWorkerWiring:
 
 def _closers(*clients: object) -> tuple[Callable[[], object], ...]:
     """``close`` of every client that has one, for release at adapter shutdown."""
-    return tuple(close for client in clients if callable(close := getattr(client, "close", None)))
+    return tuple(close for client in clients if callable(close := optional(client, "close", None)))
 
 
 def _with_active_work_gate(

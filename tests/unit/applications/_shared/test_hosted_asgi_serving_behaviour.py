@@ -13,13 +13,11 @@ import pytest
 from fastapi import FastAPI
 from intergrax.applications._shared import hosted_asgi_serving as serving
 from intergrax.applications._shared.hosted_asgi_serving import (
-    HOSTED_RESOURCE_RELEASERS_STATE_KEY,
     HostedAsgiRuntime,
     register_hosted_resource_releaser,
     run_hosted_asgi_application,
 )
 from intergrax.applications._shared.queue_active_work import (
-    QUEUE_ACTIVE_WORK_SOURCES_STATE_KEY,
     InFlightExecutionAdapter,
 )
 from intergrax.hosting import HostedApplicationPaths, RestartPolicy
@@ -230,7 +228,7 @@ def test_release_runs_each_releaser_once_in_reverse_order_and_survives_errors() 
     serving.release_hosted_app_resources(app)
 
     assert calls == ["last", "failing", "first"]
-    assert len(getattr(app.state, HOSTED_RESOURCE_RELEASERS_STATE_KEY)) == 3
+    assert len(app.state.hosted_resource_releasers) == 3
 
 
 def test_release_shuts_down_queue_sources_so_worker_clients_are_closed() -> None:
@@ -243,7 +241,7 @@ def test_release_shuts_down_queue_sources_so_worker_clients_are_closed() -> None
     app = FastAPI()
     releasers = (lambda: closed.append("ledger"), lambda: closed.append("celery"))
     gate = InFlightExecutionAdapter(_Inner(), release=releasers)  # type: ignore[arg-type]
-    setattr(app.state, QUEUE_ACTIVE_WORK_SOURCES_STATE_KEY, (gate,))
+    app.state.queue_active_work_sources = (gate,)
 
     serving.release_hosted_app_resources(app)
     gate.shutdown(True)

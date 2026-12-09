@@ -39,6 +39,7 @@ from intergrax.contracts.runtime_execution_admission import (
 from intergrax.runtime.agent_governance.audit import GovernanceAuditRecorder
 from intergrax.runtime.agent_governance.ports import AgentRuntimeGovernancePort
 from intergrax.skills.execution_binding import SkillExecutionPinningStore
+from intergrax.utils.attribute_access import optional
 from intergrax.runtime.execution.agent_runtime_context import (
     ArtifactStore,
     WorkerArtifactServices,
@@ -218,7 +219,7 @@ def create_nexus_celery_worker_app(
     if (
         production_mode
         and skill_pinning_store is not None
-        and getattr(skill_pinning_store, "is_durable", False) is not True
+        and optional(skill_pinning_store, "is_durable", False) is not True
     ):
         raise ValueError(
             "the worker's skill execution pinning store must survive process restart in production; "

@@ -23,6 +23,7 @@ from intergrax.integrations.contracts.execution_integration_configuration_pinnin
 from intergrax.integrations.execution_integration_configuration_pin_reconciliation import (
     pin_with_reconcile,
 )
+from intergrax.utils.attribute_access import optional
 from tests.unit.applications.integrations.test_trace_x_p5_r2_p2_persistence import (
     _EXEC,
     InMemoryConditionalDocumentStore,
@@ -66,7 +67,7 @@ class _InterleavingStore:
         self._inner.pin(**kwargs)
 
     def __getattr__(self, name: str) -> Any:
-        return getattr(self._inner, name)
+        return optional(self._inner, name)
 
 
 def _stores() -> list[Any]:

@@ -18,37 +18,20 @@ import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
-from governed_contractor_application.host.factory import create_governed_contractor_backend_app
-from governed_contractor_application.host.settings import GovernedContractorBackendSettings
-from governed_contractor_application.tests.governed_contractor_ac3_projection import (
-    build_governed_contractor_test_registry_projection,
-)
 from intergrax.applications._shared.diagnostic_read_wiring import (
     build_diagnostic_read_service,
     resolve_host_diagnostic_read_dependencies,
 )
-from intergrax.applications._shared.production_platform_persistence import (
-    build_reference_production_platform_persistence,
+from intergrax.applications._shared.harness_host_composition import (
+    resolve_harness_host_event_bus,
 )
 from intergrax.applications._shared.harness_host_runtime import HarnessHostRuntime
 from intergrax.applications._shared.plugin_bootstrap import bootstrap_application_plugins
-from intergrax.applications._shared.harness_host_composition import (
-    bootstrap_harness_host_application_plugins,
-    bootstrap_harness_host_platform,
-    resolve_harness_host_event_bus,
-    resolve_harness_host_lifecycle_hook_coordinator,
-    resolve_harness_host_middleware_pipeline,
-    resolve_harness_host_runtime_event_persistence,
+from intergrax.applications._shared.production_platform_persistence import (
+    build_reference_production_platform_persistence,
 )
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.contracts.execution_phase import ExecutionPhase
-from intergrax.runtime.execution.continuation.persistence import (
-    ExecutionContinuationDurableBacking,
-    backing_execution_continuation_state_store,
-    execution_continuation_state_store_from_durable_export,
-    export_durable_continuation_state,
-)
+from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.runtime.diagnostics.problem_lifecycle import (
     Problem,
     ProblemId,
@@ -56,6 +39,12 @@ from intergrax.runtime.diagnostics.problem_lifecycle import (
     validate_problem_id,
 )
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
+from intergrax.runtime.execution.continuation.persistence import (
+    ExecutionContinuationDurableBacking,
+    backing_execution_continuation_state_store,
+    execution_continuation_state_store_from_durable_export,
+    export_durable_continuation_state,
+)
 from intergrax.runtime.observability.export_boundary import FORBIDDEN_EXPORT_CONTENT_FIELDS
 from intergrax.runtime.observability.export_health import (
     ObservabilityExporterHealthRegistry,
@@ -68,6 +57,12 @@ from intergrax.runtime.observability.operator_wiring import (
     build_observability_export_runtime_plugin,
 )
 from intergrax.runtime.observability.persistence_conformance import sample_runtime_event
+
+from governed_contractor_application.host.factory import create_governed_contractor_backend_app
+from governed_contractor_application.host.settings import GovernedContractorBackendSettings
+from governed_contractor_application.tests.governed_contractor_ac3_projection import (
+    build_governed_contractor_test_registry_projection,
+)
 
 _FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures" / "diag_final_otel"
 _COMPOSE_PROJECT = "diag-final-otel-proof"
@@ -173,8 +168,7 @@ def _collector_container_id() -> str:
     completed = _run_compose("ps", "-q", "otel-collector", timeout=30)
     if completed.returncode != 0 or not completed.stdout.strip():
         raise RuntimeError(
-            "diag-final otel collector container not running:\n"
-            f"stdout={completed.stdout}\nstderr={completed.stderr}",
+            f"diag-final otel collector container not running:\nstdout={completed.stdout}\nstderr={completed.stderr}",
         )
     return completed.stdout.strip().splitlines()[0]
 
@@ -188,8 +182,7 @@ def start_collector_stack(tmp_path: Path) -> DiagFinalCollectorStack:
     up = _run_compose("up", "-d", timeout=180)
     if up.returncode != 0:
         raise RuntimeError(
-            "failed to start diag-final otel collector:\n"
-            f"stdout={up.stdout}\nstderr={up.stderr}",
+            f"failed to start diag-final otel collector:\nstdout={up.stdout}\nstderr={up.stderr}",
         )
 
     deadline = time.monotonic() + 30.0
@@ -198,7 +191,11 @@ def start_collector_stack(tmp_path: Path) -> DiagFinalCollectorStack:
             break
         time.sleep(0.5)
     else:
-        raise RuntimeError("diag-final otel collector endpoint did not become reachable")
+        logs = _run_compose("logs", "--no-color", "otel-collector", timeout=30)
+        raise RuntimeError(
+            "diag-final otel collector endpoint did not become reachable:\n"
+            f"collector logs:\n{logs.stdout}\n{logs.stderr}",
+        )
 
     _collector_container_id()
     if not output_host_path.exists():
@@ -319,9 +316,7 @@ def assert_collector_identity_matches_runtime_event(
     assert matching, f"collector export missing event_id={event_id!r}"
 
     terminal_matches = [
-        attrs
-        for attrs in matching
-        if attrs.get("intergrax.event_type") == terminal_event.event_type.value
+        attrs for attrs in matching if attrs.get("intergrax.event_type") == terminal_event.event_type.value
     ]
     assert len(terminal_matches) == 1, "expected exactly one canonical HOS export per RuntimeEvent"
     chosen = terminal_matches[0]
@@ -377,9 +372,7 @@ def assert_collector_hos_privacy(
                                     serialized_values.append(string_value)
 
     combined = "\n".join(serialized_values)
-    forbidden_attribute_keys = {
-        f"intergrax.{field_name}" for field_name in FORBIDDEN_EXPORT_CONTENT_FIELDS
-    }
+    forbidden_attribute_keys = {f"intergrax.{field_name}" for field_name in FORBIDDEN_EXPORT_CONTENT_FIELDS}
     for record in parse_collector_otlp_records(collector_text):
         for attrs in _otlp_log_record_attribute_maps(record):
             for key in attrs:
@@ -392,8 +385,7 @@ def stop_collector_process_only() -> None:
     completed = _run_compose("stop", "otel-collector", timeout=60)
     if completed.returncode != 0:
         raise RuntimeError(
-            "failed to stop diag-final otel collector:\n"
-            f"stdout={completed.stdout}\nstderr={completed.stderr}",
+            f"failed to stop diag-final otel collector:\nstdout={completed.stdout}\nstderr={completed.stderr}",
         )
 
 
@@ -401,8 +393,7 @@ def start_collector_process_only() -> None:
     completed = _run_compose("start", "otel-collector", timeout=60)
     if completed.returncode != 0:
         raise RuntimeError(
-            "failed to start diag-final otel collector:\n"
-            f"stdout={completed.stdout}\nstderr={completed.stderr}",
+            f"failed to start diag-final otel collector:\nstdout={completed.stdout}\nstderr={completed.stderr}",
         )
 
     deadline = time.monotonic() + 30.0
@@ -585,10 +576,7 @@ def wait_for_exporter_health_snapshot(
         if snapshot.status is not expected_status:
             time.sleep(0.1)
             continue
-        if (
-            min_consecutive_failures is not None
-            and snapshot.consecutive_failures < min_consecutive_failures
-        ):
+        if min_consecutive_failures is not None and snapshot.consecutive_failures < min_consecutive_failures:
             time.sleep(0.1)
             continue
         if min_recovery_count is not None and snapshot.recovery_count < min_recovery_count:
@@ -666,11 +654,7 @@ def assert_runtime_event_truth(
     store = composition.runtime.observability.runtime_event_store
     assert store is not None
     events = store.list_for_run(run_id, tenant_id=tenant_id)
-    terminal = [
-        event
-        for event in events
-        if event.event_type is RuntimeEventType.TASK_COMPLETED
-    ]
+    terminal = [event for event in events if event.event_type is RuntimeEventType.TASK_COMPLETED]
     assert terminal, "expected terminal TASK_COMPLETED RuntimeEvent"
     assert terminal[0].tenant_id == tenant_id
     assert terminal[0].task_id == task_id
