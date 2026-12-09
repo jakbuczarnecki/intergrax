@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
-
 from intergrax.applications._shared.adaptive_runtime_bridge import apply_adaptive_profiles_from_environment
 from intergrax.applications._shared.adaptive_wiring import wire_adaptive_profile
 from intergrax.applications.contracts.environment_profile import AdaptiveProfile, ApplicationEnvironmentProfile
 from intergrax.debug.app import create_debug_app
 from intergrax.integrations.contracts.feature_flag import FeatureFlagEvaluation
+from intergrax.integrations.providers.feature_flag.unleash.integration import (
+    UnleashFeatureFlagIntegration,
+)
 from intergrax.integrations.registry.harness_lab_stack import (
     HARNESS_LAB_STABLE_SLUGS,
     HARNESS_M6_P4_PROBE_SLUGS,
@@ -47,7 +49,9 @@ def test_apply_adaptive_profiles_uses_gated_wiring_profile() -> None:
                 feature_flag_slug="unleash",
                 rollout_flag_key="harness.adaptive.recommend",
             ),
-            "integration_profile": IntegrationProfile(feature_flag=_DisabledFlagBackend()),
+            "integration_profile": IntegrationProfile(
+                feature_flag=UnleashFeatureFlagIntegration.from_client(_DisabledFlagBackend())
+            ),
         }
     )
     wiring = wire_adaptive_profile(env, tenant_id="tenant-a")
