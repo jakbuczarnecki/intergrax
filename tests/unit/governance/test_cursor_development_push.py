@@ -157,18 +157,12 @@ def test_preflight_uses_actual_checkout_and_project_uv(monkeypatch, tmp_path):
     assert all(cwd == root for cwd, _ in calls[1:])
     assert ("status", "--porcelain") not in {a for _, a in calls}
     assert gates == [
-        (
-            root,
-            "uv",
-            "scripts/governance/verify_commit_ticket_refs.py",
-            ("--ci", "--mode", "range", "--rev-range", f"{base}..{head}"),
-        ),
         (root, "uv", "scripts/governance/validate_policy_registry.py", ()),
         (root, "uv", "scripts/governance/igx_gov/sdd.py", ("publication-check",)),
     ]
 
 
-@pytest.mark.parametrize("gate", ["Ticket Ref gate", "Policy registry validation"])
+@pytest.mark.parametrize("gate", ["Policy registry validation"])
 def test_gate_failure_preserves_real_diagnostics(monkeypatch, tmp_path, gate):
     m = _load()
     monkeypatch.delenv("IGX_HOOKS", raising=False)
@@ -187,7 +181,7 @@ def test_gate_failure_preserves_real_diagnostics(monkeypatch, tmp_path, gate):
         return subprocess.CompletedProcess(args, 0, outputs[args], "")
 
     def run_gate(_, _uv, script, *args):
-        fail = ("verify_commit" in script) == (gate == "Ticket Ref gate")
+        fail = "validate_policy_registry" in script
         return subprocess.CompletedProcess(args, int(fail), "specific detail" if fail else "", "")
 
     monkeypatch.setattr(m, "_run_git", git)
@@ -274,23 +268,6 @@ def test_dirty_working_tree_positive_cases(ff_repo, mutate: str) -> None:
         )
     before = _snapshot_tree(repo)
     assert m.validate_development_push(repo) is None
-    _assert_unchanged(repo, before)
-
-
-def test_dirty_tree_ticket_ref_gate_still_denies(ff_repo, monkeypatch) -> None:
-    m, repo, _base, _head = ff_repo
-    (repo / "noise.txt").write_text("x\n", encoding="utf-8")
-    before = _snapshot_tree(repo)
-
-    def run_gate(_cwd, _uv, script, *args):
-        if "verify_commit" in script:
-            return subprocess.CompletedProcess(args, 1, "", "ticket ref failure")
-        return subprocess.CompletedProcess(args, 0, "", "")
-
-    monkeypatch.setattr(m, "_run_gate", run_gate)
-    error = m.validate_development_push(repo)
-    assert error is not None
-    assert error.startswith("Ticket Ref gate failed")
     _assert_unchanged(repo, before)
 
 
@@ -638,10 +615,9 @@ def test_run_sdd_publication_gate_rejects_module_origin_mismatch(monkeypatch, tm
 def test_ticket_fast_gate_does_not_resync(
     monkeypatch: pytest.MonkeyPatch, profile: str, failed_step: int | None
 ) -> None:
-    from scripts.governance.igx_gov import sdd, session_ids, ticket
+    from scripts.governance.igx_gov import sdd, ticket
 
     monkeypatch.setattr(sdd, "verify_publication_alignment", lambda *args, **kwargs: (True, {"enrolled": False}))
-    monkeypatch.setattr(session_ids, "check", lambda repo: 0)  # covered by test_publication_readiness
     calls: list[list[str]] = []
 
     def run(command: list[str], *, cwd: Path, check: bool) -> subprocess.CompletedProcess[str]:
