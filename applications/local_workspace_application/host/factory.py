@@ -35,10 +35,12 @@ from intergrax.applications._shared.task_control_wiring import (
     build_reliability_task_enricher,
     wire_harness_task_control,
 )
+from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 from intergrax.applications._shared.workspace_cleanup_wiring import (
     apply_factory_lifespans,
     build_factory_lifespans,
 )
+from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.contracts.execution_mode import ExecutionMode
 from intergrax.fastapi_core.app_factory import create_app
 from intergrax.fastapi_core.auth.api_key import ApiKeyConfig
@@ -96,6 +98,20 @@ from local_workspace_application.workspaces.request_principal import build_reque
 
 
 @releases_resources_on_startup_failure
+def build_lkw_tenant_authority(
+    env: ApplicationEnvironmentProfile,
+    *,
+    host_tenant_id: str | None,
+    api_key_configured: bool,
+) -> LkwTenantAuthority:
+    """TEN-10: bind the host tenant on every fail-closed posture (PRODUCT or STRICT)."""
+    fails_closed = wiring_fails_closed(env)
+    return LkwTenantAuthority(
+        host_bound_tenant_id=host_tenant_id if fails_closed else None,
+        require_authenticated_principal=fails_closed and api_key_configured,
+    )
+
+
 def create_local_workspace_backend_app(
     *,
     registry_projection: MaterializedRegistryProjection,
@@ -243,9 +259,10 @@ def create_local_workspace_backend_app(
         enabled=resolved_settings.include_scheduler,
     )
 
-    tenant_authority = LkwTenantAuthority(
-        host_bound_tenant_id=host_tenant_id if env.execution_mode is ExecutionMode.STRICT else None,
-        require_authenticated_principal=env.execution_mode is ExecutionMode.STRICT and api_key_config is not None,
+    tenant_authority = build_lkw_tenant_authority(
+        env,
+        host_tenant_id=host_tenant_id,
+        api_key_configured=api_key_config is not None,
     )
 
     api_cfg = ApiConfig(
@@ -439,7 +456,6 @@ def create_local_workspace_backend_app(
 
         load_mcp_coupling()
         from intergrax.applications._shared.fastapi_mcp import couple_harness_host_fastapi_with_mcp
-        from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 
         from local_workspace_application.mcp.server import (
             build_local_workspace_mcp_server,

@@ -33,3 +33,36 @@ def test_run_without_tenant_is_rejected_before_execution(tenant_fields: dict[str
 
     assert response.status_code == 422
     executor.execute.assert_not_awaited()
+
+
+def _env(*, product: bool, strict: bool):
+    from intergrax.applications.contracts.application_host import ApplicationProfile
+    from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+    from intergrax.applications.contracts.execution_mode import ExecutionMode
+
+    env = ApplicationEnvironmentProfile.lab_defaults(profile_id="ten10.posture")
+    update: dict[str, object] = {}
+    if product:
+        update["application_profile"] = ApplicationProfile.PRODUCT
+    update["execution_mode"] = ExecutionMode.STRICT if strict else ExecutionMode.BALANCED
+    return env.model_copy(update={"meta": env.meta.model_copy(update=update)})
+
+
+@pytest.mark.parametrize(
+    ("product", "strict", "bound"),
+    [(True, False, True), (False, True, True), (True, True, True), (False, False, False)],
+    ids=["product-balanced", "lab-strict", "product-strict", "lab-balanced"],
+)
+def test_ten_10_lkw_tenant_authority_binds_host_tenant_on_every_fail_closed_posture(
+    product: bool, strict: bool, bound: bool
+) -> None:
+    from local_workspace_application.host.factory import build_lkw_tenant_authority
+
+    authority = build_lkw_tenant_authority(
+        _env(product=product, strict=strict),
+        host_tenant_id="tenant-host",
+        api_key_configured=True,
+    )
+
+    assert (authority.host_bound_tenant_id == "tenant-host") is bound
+    assert authority.require_authenticated_principal is bound

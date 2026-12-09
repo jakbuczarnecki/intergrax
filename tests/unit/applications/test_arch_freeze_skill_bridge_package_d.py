@@ -280,7 +280,6 @@ def test_clearing_require_human_fails() -> None:
     [
         ({"allowed_tools": ["tool.new"]}, "adds tools"),
         ({"tool_access": {"allowed_tools": ["tool.new"]}}, "adds tools"),
-        ({"allowed_tenants": ["tenant-a"], "skill_allowed_tenants": ["tenant-b"]}, "widens tenant scope"),
     ],
 )
 def test_skill_fragment_cannot_add_tool_or_widen_tenant(payload: dict[str, object], message: str) -> None:
@@ -291,3 +290,22 @@ def test_skill_fragment_cannot_add_tool_or_widen_tenant(payload: dict[str, objec
     )
     with pytest.raises(SkillBridgeCompositionError, match=message):
         merge_skill_policy_fragments(bundle, pack)
+
+
+def _pack_for(fragment_id: str):
+    return replace(
+        SkillResolver(SkillRegistry()).resolve_composition([]).pack,
+        policy_fragment_ids=frozenset({fragment_id}),
+    )
+
+
+def test_d5_skill_tenants_wider_than_host_tenant_scope_fail() -> None:
+    bundle = _policy_bundle_with_fragment("frag.d5", {"allowed_tenants": ["tenant-a", "tenant-b"]})
+    with pytest.raises(SkillBridgeCompositionError, match="widens tenant scope"):
+        merge_skill_policy_fragments(bundle, _pack_for("frag.d5"), host_tenant_scope=("tenant-a",))
+
+
+def test_d5_skill_tenants_within_host_tenant_scope_merge() -> None:
+    bundle = _policy_bundle_with_fragment("frag.d5", {"allowed_tenants": ["tenant-a"]})
+    merged = merge_skill_policy_fragments(bundle, _pack_for("frag.d5"), host_tenant_scope=("tenant-a", "tenant-b"))
+    assert "frag.d5" in merged.domain_fragments
