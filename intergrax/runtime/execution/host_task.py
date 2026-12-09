@@ -75,6 +75,9 @@ from intergrax.runtime.execution.budget.persistence import RunBudgetPersistence
 from intergrax.runtime.execution.deadline_authority import (
     ExecutionDeadlineAuthorityResolver,
 )
+from intergrax.runtime.execution.decision_finalization_persistence import (
+    DecisionFinalizationPersistence,
+)
 from intergrax.runtime.execution.decision_lifecycle_host import (
     CanonicalDecisionLifecycleHost,
 )
@@ -494,6 +497,7 @@ class HostTaskExecution:
     _post_run_governance: PostRunGovernanceBinding | None = None
     _governance_evidence_recorder: GovernanceEvidenceRecorder | None = None
     _trace_store: RunTraceWriter | None = None
+    _decision_finalization_persistence: DecisionFinalizationPersistence | None = None
 
     def _launcher_for_task(
         self,
@@ -552,6 +556,7 @@ class HostTaskExecution:
             ledger_factory=self._ledger_factory,
             run_budget=self._run_budget,
             decision_lifecycle_host=CanonicalDecisionLifecycleHost(),
+            decision_finalization_persistence=self._decision_finalization_persistence,
             execution_lineage_persistence=self._execution_lineage_persistence,
             failure_evidence_recorder=self._failure_evidence_recorder,
             execution_capacity_admission=execution_capacity_admission,

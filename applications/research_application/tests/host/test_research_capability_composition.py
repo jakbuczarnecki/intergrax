@@ -4,8 +4,9 @@
 
 from __future__ import annotations
 
-import pytest
+from pathlib import Path
 
+import pytest
 from intergrax.applications._shared.capability_dependency.composition import (
     validate_capability_dependencies_for_environment,
 )
@@ -19,30 +20,39 @@ from intergrax.skills.providers.research.manifests import (
     RESEARCH_WEB_CACHE_ADMIN,
 )
 from intergrax.skills.registry.factory import build_registry_from_profile
-from intergrax.skills.registry.profile import SkillProfile
 from intergrax.skills.registry.tool_requirements import (
     available_tool_ids_for_profile,
     resolve_skill_tool_requirements,
 )
 from intergrax.tools.registry.profile import ToolProfile
+
 from research_application.host.environment_profile import build_research_environment_profile
+from research_application.host.main import _qualify_reference_memory_providers
 from research_application.host.settings import ResearchBackendSettings
 from research_application.host.skill_wiring import (
     RESEARCH_DEFAULT_ENABLED_SKILL_IDS,
     build_research_skill_profile,
 )
 from research_application.manifest import RESEARCH_APPLICATION_MANIFEST
+from research_application.tests.research_strict_host_support import install_research_strict_environment
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
 
-def test_default_research_environment_composes_successfully() -> None:
-    env = build_research_environment_profile(ResearchBackendSettings())
+def test_default_research_environment_composes_successfully(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    install_research_strict_environment(monkeypatch, tmp_path)
+    settings = ResearchBackendSettings.from_env()
+    env = build_research_environment_profile(settings)
     wire_application_environment(
         RESEARCH_APPLICATION_MANIFEST,
         env,
-        settings=ResearchBackendSettings(),
+        settings=settings,
         conformance_check=False,
+        tenant_id=settings.host_tenant_id,
+        memory_admission_evidence=_qualify_reference_memory_providers(),
     )
 
 

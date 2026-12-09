@@ -71,6 +71,7 @@ from intergrax.runtime.governance.governance_identity_projection import (
 from intergrax.runtime.task.active_task_registry import ActiveTaskBinding, ActiveTaskRegistry
 from intergrax.runtime.task.task import Task
 from intergrax.runtime.task.task_state import task_state_requires_authoritative_exposure
+from intergrax.tools.core.contracts import ToolContract
 from intergrax.tools.registry.runtime import ToolRegistry
 
 _METADATA_STEP_ID = "mcp_catalog_invoke_step_id"
@@ -211,7 +212,7 @@ def _resolve_invoke_agent_id(binding: Task) -> str:
 def _assert_catalog_tool_admitted(
     composition: McpCatalogInvocationComposition,
     tool_id: str,
-) -> BaseModel:
+) -> ToolContract:
     registry = composition.registry
     if not registry.has(tool_id):
         raise _tool_error("unknown_tool", tool_id)
@@ -234,8 +235,10 @@ def _assert_invoker_agent_scope(
     composition: McpCatalogInvocationComposition,
     resolved_agent_id: str,
 ) -> None:
-    invoker = composition.catalog_invoker
-    configured = getattr(invoker, "caller_agent_id", None)
+    configured: object = None
+    match composition.catalog_invoker:
+        case object(caller_agent_id=declared):
+            configured = declared
     if configured is None:
         return
     configured_agent = str(configured).strip()
@@ -283,8 +286,8 @@ def _in_process_parent_matches_binding(
     return True
 
 
-def _parse_tool_input(contract: object, input_payload: dict[str, Any] | None) -> BaseModel:
-    schema = getattr(contract, "input_schema", None)
+def _parse_tool_input(contract: ToolContract, input_payload: dict[str, Any] | None) -> BaseModel:
+    schema = contract.input_schema
     if schema is None or not isinstance(schema, type) or not issubclass(schema, BaseModel):
         raise _tool_error("invalid_tool_contract", "catalog tool input_schema missing")
     try:
@@ -385,7 +388,7 @@ async def execute_mcp_catalog_tool_invocation(
         step_id=resolved_step,
     )
 
-    side_effects = bool(getattr(contract, "side_effects", False))
+    side_effects = bool(contract.side_effects)
     work = CatalogToolChildInvokeWork(
         invoke_request=invoke_request,
         governed_task=binding.task,

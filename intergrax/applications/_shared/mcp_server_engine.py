@@ -10,7 +10,7 @@ import inspect
 import logging
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Protocol, cast
 
 from fastmcp import FastMCP
 
@@ -115,13 +115,24 @@ def _host_builtin_ids(bindings: Sequence[McpHostBuiltinBinding]) -> frozenset[Mc
     return frozenset(binding.builtin for binding in bindings)
 
 
+class _NamedHandler(Protocol):
+    __name__: str
+
+
+def _custom_tool_name(handler: object) -> str:
+    try:
+        return cast(_NamedHandler, handler).__name__
+    except AttributeError:
+        return "custom_tool"
+
+
 async def _run_custom_host_tool_bounded(
     handler: Callable[..., Awaitable[dict[str, object]]],
     kwargs: Mapping[str, object],
     gate: Callable[[], None] | None = None,
 ) -> dict[str, object]:
     """Run a host-supplied custom tool behind the principal gate; bound its result, never echo raw errors."""
-    async with sanitized_tool_errors(getattr(handler, "__name__", "custom_tool")):
+    async with sanitized_tool_errors(_custom_tool_name(handler)):
         if gate is not None:
             gate()
         result = await handler(**kwargs)

@@ -211,3 +211,21 @@ The product integration profile binds `vector_store=qdrant`. The application dep
 - `INTERGRAX_QDRANT_URL` (or `INTERGRAX_QDRANT_HOST` / `INTERGRAX_QDRANT_PORT`) selects the server; the default is `localhost:6333`.
 - `INTERGRAX_EMBEDDING_PROVIDER` must name the embedding provider; there is no implicit default.
 - The server is not probed at startup. When it is unreachable, vector operations raise; nothing falls back to an in-memory store.
+
+## STRICT required settings
+
+The host serves only through the reference production path (`RESEARCH_REFERENCE_PRODUCTION=true`, `python -m research_application.host.main`). Composition fails closed when a required setting is missing.
+
+| Setting | Purpose |
+|---------|---------|
+| `RESEARCH_HOST_TENANT_ID` | Tenant that owns memory and execution. |
+| `RESEARCH_CONTINUATION_STATE_FILE` | Durable execution continuation store. |
+| `RESEARCH_OBSERVABILITY_OTLP_ENDPOINT` | OTLP export endpoint (extra `observability-otlp`). |
+| `INTERGRAX_SANDBOX_ROOT` | Writable root directory for guarded sandbox sessions. |
+| `RESEARCH_LLM_PROVIDER`, `RESEARCH_LLM_MODEL` | Orchestration LLM (or the `INTERGRAX_LLM_*` pair). |
+| `INTERGRAX_HARNESS_API_KEY` | Harness API authentication. |
+| `INTERGRAX_DIAGNOSTIC_PROBLEM_LIST_CURSOR_SECRET` | Signs diagnostic list cursors. |
+| `INTERGRAX_QDRANT_URL`, `INTERGRAX_QDRANT_TENANT_ID` | Default vector store (extra `vector-qdrant`). |
+| `INTERGRAX_INBOUND_VERIFIER` and its secrets | Required while interaction routes are on; otherwise set `RESEARCH_INCLUDE_INTERACTIONS=false`. |
+
+The projected roster must cover every enabled manifest agent. `build_research_registry` is a development helper and does not compose in STRICT.

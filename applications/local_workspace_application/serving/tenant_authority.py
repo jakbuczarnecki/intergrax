@@ -51,7 +51,8 @@ class LkwTenantAuthority:
 
 
 def bind_lkw_tenant_authority(app: FastAPI, authority: LkwTenantAuthority) -> None:
-    app.state.lkw_tenant_authority = authority
+    """Composition wiring: store the host's request rule; it carries no tenant scope of its own."""
+    app.state.lkw_request_authority = authority
 
 
 def resolve_lkw_request_tenant(
@@ -61,7 +62,7 @@ def resolve_lkw_request_tenant(
 ) -> str:
     """Apply the host authority; an app composed without one is a laboratory app."""
     try:
-        authority = request.app.state.lkw_tenant_authority
+        authority = request.app.state.lkw_request_authority
     except AttributeError:
         authority = LkwTenantAuthority()
     return authority.resolve(request, *asserted_tenant_ids, laboratory_default=laboratory_default)

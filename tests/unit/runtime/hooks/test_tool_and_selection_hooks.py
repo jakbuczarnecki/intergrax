@@ -108,6 +108,7 @@ def test_legal_factory_exposes_interaction_intake_route(monkeypatch: pytest.Monk
     ):
         monkeypatch.setenv(name, value)
     monkeypatch.setenv("LEGAL_INCLUDE_MCP", "false")
+    monkeypatch.setenv("INTERGRAX_EMBEDDING_PROVIDER", "ollama")
     monkeypatch.setenv("INTERGRAX_HARNESS_API_KEY", "gate-test-harness-key")
     from legal_application.host.main import create_legal_process_app
     from legal_application.host.settings import LegalBackendSettings

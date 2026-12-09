@@ -59,7 +59,7 @@ def _check_touched(check: ManifestCheck, changed: frozenset[str]) -> bool:
 def invariant_floor(checks: tuple[ManifestCheck, ...]) -> frozenset[str]:
     floor: set[str] = set()
     for check in checks:
-        if getattr(check, "fast_mandatory", False):
+        if check.fast_mandatory:
             floor.add(check.check_id)
         if check.check_id.startswith("TEN-") or check.check_id.startswith("VBN-"):
             floor.add(check.check_id)

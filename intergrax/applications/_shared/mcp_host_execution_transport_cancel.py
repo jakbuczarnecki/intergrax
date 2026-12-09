@@ -8,7 +8,7 @@ import asyncio
 import contextlib
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from intergrax.applications._shared.mcp_harness_principal import _starlette_request_from_fastmcp
 from intergrax.applications._shared.mcp_transport_detachment_supervision_coupling import (
@@ -29,6 +29,7 @@ from intergrax.runtime.governance.control_plane_mutation_authorization import (
 )
 from intergrax.runtime.task.active_task_registry import ActiveTaskRegistry
 from intergrax.runtime.task.task import Task, TaskResult, TaskState
+from intergrax.utils import attribute_access
 
 if TYPE_CHECKING:
     from starlette.requests import Request
@@ -254,7 +255,10 @@ def resolve_mcp_task_control_mutation_boundary_from_request(
         request = _starlette_request_from_fastmcp()
     if request is None:
         return None
-    return getattr(request.app.state, "task_control_mutation_boundary", None)
+    return cast(
+        "ControlPlaneMutationAuthorizationBoundary | None",
+        attribute_access.optional(request.app.state, "task_control_mutation_boundary", None),
+    )
 
 
 async def _client_disconnected(request: Request | None) -> bool:

@@ -362,6 +362,22 @@ WAVE_DIFF_FULL_IMPACT_PREFIXES: tuple[str, ...] = (
     "agents/vendor_discovery/tests/test_vendor_discovery_agent.py",
     "intergrax/runtime/cancellation/coordinator.py",
     "intergrax/utils/cooperative_cancellation.py",
+    # Slice 12 (mandate M-003, EC-19 B1): later wave-diff residuals - exact files only, FULL impact.
+    "agents/dispute_analyst/tests/test_dispute_analyst_agent.py",
+    "agents/dispute_intake/tests/test_dispute_intake_agent.py",
+    "agents/dispute_scenario/tests/test_dispute_scenario_agent.py",
+    "agents/dispute_strategist/tests/test_dispute_strategist_agent.py",
+    "intergrax/runtime/codecraft/qualified_capability_execution_handler.py",
+    "intergrax/runtime/codecraft/qualified_capability_execution_wiring.py",
+    "intergrax/runtime/governance/execution_admission_composition.py",
+    "intergrax/runtime/governance/root_execution_authority_admission.py",
+    "intergrax/runtime/kernel/step_kernel.py",
+    "intergrax/runtime/resilience/dependency_attempt_execution_boundary.py",
+    "intergrax/runtime/transport/bootstrap.py",
+    # Slice 13 (mandate M-002): remaining getattr/setattr removal wave - exact files only, FULL impact.
+    "intergrax/cli/main.py",
+    "intergrax/runtime/decision_plugin_pre_load.py",
+    "intergrax/utils/lazy_export.py",
 )
 
 

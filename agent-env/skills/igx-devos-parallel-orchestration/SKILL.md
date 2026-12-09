@@ -11,7 +11,7 @@ description: When to use Task subagents vs worktrees for parallel InterGRAX deli
 | Isolated code attempts | `best-of-n-runner` or separate git worktree |
 | Single batch | One agent in the task scope |
 
-**Commit SSOT:** `may_commit` in `governance/agent-control-plane/role_registry.yaml`. An `igx-implementer` subagent may commit on its own worktree branch (`Ref:` only on ticket packages). The orchestrator may not commit or integrate branches; it may push a committed sub-agent branch and open its PR, and merges only via `igx_gov merge` (`may_merge: guarded`). No subagent declares G6 PASS or closes the batch. The parent reviews `DONE` against git.
+**Commit SSOT:** `may_commit` in `governance/agent-control-plane/role_registry.yaml`. An `igx-implementer` subagent may commit on its own worktree branch (`Ref:` only on ticket packages). The orchestrator may not commit or integrate branches; it may push a committed sub-agent branch and open its PR, and merges only via `igx_gov merge` (`may_merge: guarded`), delegating with `igx_gov publish-run` when it is an implementer of the ticket. No subagent declares G6 PASS or closes the batch. The parent reviews `DONE` against git.
 
 Optional advisory lock: `uv run python scripts/governance/ticket_lock.py acquire T-IGX-NNN-L --holder <session>`.
 

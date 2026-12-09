@@ -10,7 +10,9 @@ Wraps experiment registry + NexusLoop + trace persistence into a single session 
 from __future__ import annotations
 
 import sys
+from collections.abc import Sequence
 from pathlib import Path
+from typing import Protocol, runtime_checkable
 
 from pydantic import BaseModel, Field
 
@@ -58,6 +60,17 @@ def ensure_repo_root_on_path(start: Path | None = None) -> Path:
         f"Could not locate Intergrax repository root from {probe}. "
         "Open the notebook from the repo or set cwd to the repository root."
     )
+
+
+class _EventLog(Protocol):
+    @property
+    def events(self) -> Sequence[object]: ...
+
+
+@runtime_checkable
+class _TraceEmitting(Protocol):
+    @property
+    def trace_emitter(self) -> _EventLog | None: ...
 
 
 class ExperimentRunOutcome(BaseModel):
@@ -249,7 +262,7 @@ class ExperimentSession:
             updated = self._experiment_store_link_run(authoritative.experiment_id, run_id)
 
         trace_count = 0
-        trace_emitter = getattr(loop, "trace_emitter", None)
+        trace_emitter = loop.trace_emitter if isinstance(loop, _TraceEmitting) else None
         if trace_emitter is not None:
             trace_count = len(trace_emitter.events)
 

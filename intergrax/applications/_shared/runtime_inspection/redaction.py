@@ -16,7 +16,10 @@ from intergrax.applications.contracts.profile_resolution.diff import (
     ProfileDiffEntry,
 )
 from intergrax.applications.contracts.profile_resolution.layer import ProfileLayer
-from intergrax.applications.contracts.profile_resolution.resolution import ProfileResolution
+from intergrax.applications.contracts.profile_resolution.resolution import (
+    ProfileLayerResolution,
+    ProfileResolution,
+)
 from intergrax.applications.contracts.profile_resolution.revision import EffectiveProfileRevision
 from intergrax.applications.contracts.runtime_inspection.provider import InspectionExtensionEvidence
 from intergrax.applications.contracts.runtime_inspection.safe_views import (
@@ -44,10 +47,7 @@ _KEY_VALUE_SECRET_PATTERN = re.compile(
 
 def _redact_mapping(path: str, value: object) -> object:
     if isinstance(value, dict):
-        return {
-            key: _redact_mapping(f"{path}.{key}" if path else key, item)
-            for key, item in sorted(value.items())
-        }
+        return {key: _redact_mapping(f"{path}.{key}" if path else key, item) for key, item in sorted(value.items())}
     if isinstance(value, list):
         return [_redact_mapping(f"{path}[{index}]", item) for index, item in enumerate(value)]
     encoded = encode_provenance_value(path, value)
@@ -130,11 +130,11 @@ def _safe_warning(warning: ProfileResolutionWarning) -> ProfileResolutionWarning
     )
 
 
-def safe_profile_layer_view(layer: object) -> SafeProfileLayerView:
+def safe_profile_layer_view(layer: ProfileLayerResolution) -> SafeProfileLayerView:
     """Build serialized layer view with redacted delta payload."""
-    layer_enum = getattr(layer, "layer")
-    revision = getattr(layer, "revision", None)
-    delta = getattr(layer, "delta", None)
+    layer_enum = layer.layer
+    revision = layer.revision
+    delta = layer.delta
     redacted_delta: dict[str, Any] | None = None
     if delta is not None:
         dumped = delta.model_dump(mode="json")

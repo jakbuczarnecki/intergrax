@@ -686,6 +686,17 @@ class AgentPlatformAdminService:
             operation="install_agent",
         )
         identity = self._resolve_install_identity(request)
+        # Concealment comes before every slot-dependent answer (replay, id conflict, occupied).
+        active_for_slot = self._installation_service.resolve_active_for_slot(
+            application_environment_id,
+            request.installation_slot_id,
+        )
+        if active_for_slot is not None:
+            self._assert_slot_not_owned_by_another_application(
+                application_id=application_id,
+                application_environment_id=application_environment_id,
+                record=active_for_slot,
+            )
         existing = self._installation_store.get_installation(request.installation_id)
         if existing is not None:
             if (
@@ -710,6 +721,16 @@ class AgentPlatformAdminService:
             installation_slot_id=request.installation_slot_id,
         )
         with slot_lock:
+            active_for_slot = self._installation_service.resolve_active_for_slot(
+                application_environment_id,
+                request.installation_slot_id,
+            )
+            if active_for_slot is not None:
+                self._assert_slot_not_owned_by_another_application(
+                    application_id=application_id,
+                    application_environment_id=application_environment_id,
+                    record=active_for_slot,
+                )
             existing = self._installation_store.get_installation(request.installation_id)
             if existing is not None:
                 if (
@@ -729,30 +750,8 @@ class AgentPlatformAdminService:
                     )
                 raise InstallationSlotConflict("installation id already used with different identity")
 
-            active_for_slot = self._installation_service.resolve_active_for_slot(
-                application_environment_id,
-                request.installation_slot_id,
-            )
-            if active_for_slot is not None and active_for_slot.installation_id != request.installation_id:
+            if active_for_slot is not None:
                 raise InstallationSlotConflict("slot occupied: use upgrade_agent with the expected active installation")
-            if active_for_slot is None:
-                current_revision = installation_absent_token(
-                    installation_slot_id=request.installation_slot_id,
-                )
-            else:
-                # An occupied slot belongs to the application that bound it (T-IGX-041-A, F-D1-05);
-                # an unoccupied slot has no owner yet, ownership is created by the later binding.
-                self._assert_installation_application_scope(
-                    application_id=application_id,
-                    application_environment_id=application_environment_id,
-                    record=active_for_slot,
-                )
-                current_revision = installation_state_token(
-                    installation_slot_id=active_for_slot.installation_slot_id,
-                    installation_id=active_for_slot.installation_id,
-                    installation_state=active_for_slot.installation_state.value,
-                    package_digest=active_for_slot.package_identity.package_digest,
-                )
             self._authorize_desired_state_mutation(
                 build_install_agent_mutation_request(
                     principal=principal,
@@ -762,7 +761,9 @@ class AgentPlatformAdminService:
                     installation_slot_id=request.installation_slot_id,
                     installation_id=request.installation_id,
                     package_digest=identity.package_digest,
-                    current_revision=current_revision,
+                    current_revision=installation_absent_token(
+                        installation_slot_id=request.installation_slot_id,
+                    ),
                 ),
                 operation="install_agent",
             )
@@ -2270,6 +2271,25 @@ class AgentPlatformAdminService:
             manifest_defaults=self._manifest_defaults,
             durable_bindings=bindings,
         )
+
+    def _assert_slot_not_owned_by_another_application(
+        self,
+        *,
+        application_id: str,
+        application_environment_id: str,
+        record: AgentInstallationRecord,
+    ) -> None:
+        """Hide an occupied slot from applications that did not bind it (F-D1-05, G-12).
+
+        A slot nobody has bound yet has no owner, so there is nothing to conceal.
+        """
+        owners = {
+            binding.application_id
+            for binding in self._binding_store.list_bindings_for_slot(record.installation_slot_id)
+            if binding.application_environment_id == application_environment_id
+        }
+        if owners and application_id not in owners:
+            raise AgentDistributionNotFoundError(f"installation slot {record.installation_slot_id} was not found")
 
     def _assert_installation_application_scope(
         self,

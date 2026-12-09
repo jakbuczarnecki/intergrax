@@ -9,6 +9,7 @@ decision record through materialization, and Tier-2 agents take the runtime post
 from __future__ import annotations
 
 import threading
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -48,7 +49,11 @@ from intergrax.contracts.runtime_policy_bundle import (
     build_immutable_runtime_policy_bundle,
 )
 from intergrax.integrations.contracts.external_work import ExternalWorkIntegration
-from intergrax.integrations.providers.relational_store.sqlite.paths import ENV_TASK_MEMORY_DB
+from intergrax.integrations.providers.message_bus.celery.bundle import create_nexus_celery_worker_app
+from intergrax.integrations.providers.relational_store.sqlite.paths import (
+    ENV_TASK_CHECKPOINTS_DB,
+    ENV_TASK_MEMORY_DB,
+)
 from intergrax.runtime.execution.agent_runtime_context import RuntimeContext
 from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.continuation.persistence import (
@@ -62,6 +67,9 @@ from intergrax.runtime.execution.environment_orchestration_materialization impor
 )
 from intergrax.runtime.execution.host_orchestration_loop_init_spec import HostOrchestrationLoopInitSpec
 from intergrax.runtime.execution.host_runtime_config import RuntimeConfig
+from intergrax.runtime.execution.in_memory_decision_finalization_persistence import (
+    InMemoryDecisionFinalizationPersistence,
+)
 from intergrax.runtime.execution.worker_host_task_execution_composition import (
     build_worker_host_task_execution_from_registry,
 )
@@ -72,6 +80,8 @@ from intergrax.runtime.human.persistence_contract import (
 )
 from intergrax.runtime.human.persistence_errors import HumanDecisionPersistenceNotConfiguredError
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
+from intergrax.runtime.nexus.context.context_manager import ContextManager
+from intergrax.runtime.nexus.nexus_loop import ProductionContextCompositionError
 from intergrax.runtime.policy.meaningful_side_effect_authorization import (
     MeaningfulSideEffectAuthorizationBoundary,
 )
@@ -79,6 +89,7 @@ from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.resilience.dependency_attempt_boundary_composition import (
     ToolDependencyAttemptBoundaryMaterializationError,
 )
+from intergrax.runtime.task import nexus_worker_execution, worker_bootstrap
 from intergrax.runtime.task.task import Task, TaskContext, TaskState
 from intergrax.runtime.task.task_contract import (
     TaskExecutionOptions,
@@ -253,6 +264,95 @@ def test_strict_worker_composition_refuses_missing_persistence() -> None:
             admit_root_governance_identity=admit_certified_internal_harness_root_governance_identity,
             root_authority_admission=build_reference_allowing_root_execution_authority_admission(),
         )
+
+
+def _strict_worker_with_context_manager(context_manager: ContextManager | None) -> None:
+    backing = ExecutionContinuationDurableBacking()
+    backing_execution_continuation_state_store(backing)
+    build_worker_host_task_execution_from_registry(
+        AgentRegistry(),
+        production_mode=True,
+        context_manager=context_manager,
+        execution_continuation_state_store=execution_continuation_state_store_from_durable_export(
+            export_durable_continuation_state(backing),
+        ),
+        disable_human_decision_persistence=True,
+        disable_task_memory_persistence=True,
+        disable_runtime_event_persistence=True,
+        admit_root_governance_identity=admit_certified_internal_harness_root_governance_identity,
+        root_authority_admission=build_reference_allowing_root_execution_authority_admission(),
+    )
+
+
+def test_strict_worker_composes_with_injected_context_manager(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(ENV_TASK_CHECKPOINTS_DB, str(tmp_path / "tasks.db"))
+    _strict_worker_with_context_manager(ContextManager(context_engine=MagicMock(), llm_adapter=MagicMock()))
+
+
+def test_strict_worker_refuses_missing_context_manager(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(ENV_TASK_CHECKPOINTS_DB, str(tmp_path / "tasks.db"))
+    with pytest.raises(ProductionContextCompositionError):
+        _strict_worker_with_context_manager(None)
+
+
+def _record_worker_composition(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
+    recorder = MagicMock()
+    monkeypatch.setattr(nexus_worker_execution, "build_worker_host_task_execution_from_registry", recorder)
+    return recorder
+
+
+@pytest.mark.parametrize(
+    "compose",
+    [nexus_worker_execution.NexusWorkerRuntime.from_registry, worker_bootstrap.build_nexus_task_execution_registry],
+    ids=["from_registry", "registry_builder"],
+)
+def test_worker_composition_forwards_context_manager_and_finalization_store(
+    monkeypatch: pytest.MonkeyPatch,
+    compose: Callable[..., object],
+) -> None:
+    recorder = _record_worker_composition(monkeypatch)
+    context_manager = MagicMock(spec=ContextManager)
+    store = InMemoryDecisionFinalizationPersistence()
+    compose(
+        AgentRegistry(),
+        production_mode=False,
+        context_manager=context_manager,
+        decision_finalization_persistence=store,
+        admit_root_governance_identity=admit_certified_internal_harness_root_governance_identity,
+        root_authority_admission=build_reference_allowing_root_execution_authority_admission(),
+    )
+    assert recorder.call_args.kwargs["context_manager"] is context_manager
+    assert recorder.call_args.kwargs["decision_finalization_persistence"] is store
+
+
+def test_celery_worker_app_forwards_context_manager_and_finalization_store(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The registry builder raises after recording, so no Celery app or broker is needed.
+    recorder = MagicMock(side_effect=LookupError("recorded"))
+    monkeypatch.setattr(worker_bootstrap, "build_nexus_task_execution_registry", recorder)
+    monkeypatch.setattr(worker_bootstrap, "wire_background_execution_admission_dependencies", MagicMock())
+    context_manager = MagicMock(spec=ContextManager)
+    store = InMemoryDecisionFinalizationPersistence()
+    with pytest.raises(LookupError, match="recorded"):
+        create_nexus_celery_worker_app(
+            app_name="fc1",
+            broker_url="memory://",
+            backend_url=None,
+            agent_registry=AgentRegistry(),
+            causal_evidence_persistence=MagicMock(),
+            production_mode=True,
+            context_manager=context_manager,
+            decision_finalization_persistence=store,
+        )
+    assert recorder.call_args.kwargs["context_manager"] is context_manager
+    assert recorder.call_args.kwargs["decision_finalization_persistence"] is store
 
 
 def test_acknowledgement_is_refused_when_hitl_tools_are_wired(tmp_path: Path) -> None:
