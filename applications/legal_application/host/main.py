@@ -15,6 +15,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from intergrax.applications._shared.harness_registry_authority import HarnessHostRegistryAuthorityError
+from intergrax.applications._shared.hosted_asgi_serving import run_hosted_asgi_application
 from intergrax.applications._shared.memory_builtin_qualification import (
     qualify_builtin_sqlite_memory_providers,
 )
@@ -129,8 +130,6 @@ def _qualify_reference_memory_providers() -> MemoryProviderAdmissionEvidenceCont
 
 def run_reference_production() -> None:
     """Explicit reference path: lifecycle deploy/activate then serve on one composition."""
-    import uvicorn
-
     settings = LegalBackendSettings.from_env()
     if not settings.continuation_state_file:
         raise LegalHostConfigurationError("Legal reference production requires LEGAL_CONTINUATION_STATE_FILE.")
@@ -164,11 +163,11 @@ def run_reference_production() -> None:
     host = os.environ.get("LEGAL_BACKEND_HOST", "127.0.0.1")
     port = int(os.environ.get("LEGAL_BACKEND_PORT", "8000"))
     try:
-        uvicorn.run(
-            create_legal_process_app(process_composition=composition, settings=settings),
-            host=host,
-            port=port,
-            reload=False,
+        run_hosted_asgi_application(
+            application_id="legal",
+            app_factory=lambda: create_legal_process_app(process_composition=composition, settings=settings),
+            bind_host=host,
+            bind_port=port,
         )
     finally:
         continuation_store.close()
