@@ -23,7 +23,7 @@ from intergrax.applications._shared.scenario_runtime_baseline import (
 from intergrax.applications._shared.scenario_runtime_baseline import (
     build_scenario_lab_agent_registry,
     build_scenario_runtime_from_environment,
-    rewire_scenario_decision_wiring,
+    rebuild_scenario_runtime_from_composition,
 )
 from intergrax.applications._shared.scenario_runtime_profiles import (
     ScenarioRuntimeMode,
@@ -53,6 +53,9 @@ from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.skills.registry.profile import SkillProfile
 from intergrax.tools.registry import ToolRegistry
 from intergrax.tools.registry.profile import ToolProfile
+from platform_proofs.scenarios.ai_incident_investigation.application.decision_verification_stage import (
+    completion_alignment_stage_registration,
+)
 from platform_proofs.scenarios.ai_incident_investigation.application.investigator_contract import (
     INVESTIGATOR_AGENT_ID,
     INVESTIGATOR_CAPABILITY,
@@ -297,7 +300,13 @@ def prepare_incident_execution_runtime(
         max_decision_revisions=max_decision_revisions,
     )
 
-    composition.attach_platform(rewire_scenario_decision_wiring(composition.platform))
+    composition.attach_platform(
+        rebuild_scenario_runtime_from_composition(
+            composition.platform,
+            environment=composition.environment,
+            extra_verification_stages=(completion_alignment_stage_registration(),),
+        ),
+    )
 
 
 def trace_reader_from_composition(

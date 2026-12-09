@@ -8,7 +8,7 @@ from __future__ import annotations
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 from intergrax.contracts.agent_execution_result import (
     AgentExecutionResult,
@@ -18,6 +18,8 @@ from intergrax.contracts.agent_execution_validation_engine import (
     AgentExecutionValidationEnginePort,
 )
 from intergrax.contracts.attempt_lifecycle import AttemptLifecycleError
+from intergrax.contracts.decision_flow_gate import DecisionFlowResult
+from intergrax.contracts.decision_revision import DecisionRevisionDisposition
 from intergrax.contracts.execution_identity import (
     AttemptId,
     RunId,
@@ -62,7 +64,10 @@ from intergrax.runtime.nexus.execution.execution_graph import (
     ExecutionGraph,
     ExecutionNodeStatus,
 )
-from intergrax.runtime.nexus.execution.graph_executor import GraphExecutor
+from intergrax.runtime.nexus.execution.graph_executor import (
+    DECISION_REVISION_RERUN_NODE_KEY,
+    GraphExecutor,
+)
 from intergrax.runtime.nexus.orchestration.graph_trace_callbacks import (
     GraphTraceCallbacks,
 )
@@ -482,15 +487,37 @@ class NexusGraphRunner:
                     namespace="graph.final",
                     subject=graph.graph_id,
                 )
-                flow_request = build_agent_execution_flow_request(
-                    execution=executions[-1],
-                    identity_seed=identity_seed,
-                    flow_scope=DecisionFlowScope.GRAPH_FINAL,
-                )
-                flow_result = await evaluate_agent_execution_flow(
-                    self.decision_flow_gate,
-                    flow_request,
-                )
+                revisions_used = 0
+                max_revisions = self.decision_flow_gate.capabilities.revision_policy.max_revisions
+                while True:
+                    flow_request = build_agent_execution_flow_request(
+                        execution=executions[-1],
+                        identity_seed=identity_seed,
+                        flow_scope=DecisionFlowScope.GRAPH_FINAL,
+                    )
+                    flow_result = await evaluate_agent_execution_flow(
+                        self.decision_flow_gate,
+                        flow_request,
+                    )
+                    if not (
+                        flow_result.host_action is DecisionFlowHostAction.BLOCK
+                        and flow_result.revision_decision is not None
+                        and flow_result.revision_decision.disposition is DecisionRevisionDisposition.ALLOWED
+                        and revisions_used < max_revisions
+                    ):
+                        break
+                    revisions_used += 1
+                    executions = await self._rerun_final_node_for_decision_revision(
+                        task,
+                        plan=plan,
+                        graph=graph,
+                        executions=executions,
+                        flow_result=flow_result,
+                        retry_records=retry_records,
+                        callbacks=callbacks,
+                        runtime_diagnostic_port=runtime_diagnostic_port,
+                        on_retry=on_retry,
+                    )
                 if self.decision_exposure_session is not None:
                     from intergrax.runtime.nexus.orchestration.nexus_decision_exposure import (
                         NexusDecisionExposureRunSession,
@@ -613,6 +640,45 @@ class NexusGraphRunner:
             runtime_event_metric_scope=runtime_event_metric_scope,
         )
         return GraphPhaseOutcome(early_result=early)
+
+    async def _rerun_final_node_for_decision_revision(
+        self,
+        task: Task,
+        *,
+        plan: NexusPlan,
+        graph: ExecutionGraph,
+        executions: list[AgentExecutionResult],
+        flow_result: DecisionFlowResult[AgentExecutionResult],
+        retry_records: list[RetryRecord],
+        callbacks: GraphTraceCallbacks,
+        runtime_diagnostic_port: Any,
+        on_retry: Any,
+    ) -> list[AgentExecutionResult]:
+        """Re-run the final node with Decision challenge findings as ``critic_feedback``."""
+        final_node = next(
+            (n for n in graph.nodes if n.execution_result is executions[-1]),
+            graph.nodes[-1],
+        )
+        feedback = [
+            record.challenge.finding.message
+            for record in flow_result.verification_result.stage_records
+            if record.challenge is not None
+        ] or [flow_result.authority_reason or "decision_revision_required"]
+        final_node.metadata["critic_feedback"] = feedback
+        final_node.metadata[DECISION_REVISION_RERUN_NODE_KEY] = True
+        final_node.status = ExecutionNodeStatus.PENDING
+        final_node.execution_result = None
+        new_executions, attempt_retries, _graph, _cancelled = await self.graph_executor.execute(
+            graph,
+            task,
+            plan_criteria=plan.validation_criteria,
+            on_retry=on_retry,
+            on_node_start=callbacks.on_node_start,
+            on_node_complete=callbacks.on_node_complete,
+            runtime_diagnostic_trace_port=runtime_diagnostic_port,
+        )
+        retry_records.extend(attempt_retries)
+        return new_executions
 
     async def _handle_needs_input(
         self,

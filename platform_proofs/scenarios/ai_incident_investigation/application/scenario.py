@@ -17,7 +17,12 @@ from intergrax.applications._shared.scenario_runtime_baseline import (
     build_scenario_lab_agent_registry,
     execute_scenario_task,
 )
-from intergrax.contracts.evidence_claims import ClaimResolution, EvidenceChallenge, EvidenceClaimSet
+from intergrax.contracts.evidence_claims import (
+    ClaimResolution,
+    EvidenceChallenge,
+    EvidenceClaimSet,
+    validate_evidence_claim_id,
+)
 from intergrax.contracts.execution_identity import validate_run_id
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.runtime.diagnostics import ProblemId
@@ -37,6 +42,18 @@ from intergrax.runtime.observability.qualification_runtime_trace import (
 from intergrax.tools.registry import ToolRegistry
 from platform_proofs.scenarios.ai_incident_investigation.application.completion_alignment_telemetry import (
     emit_completion_alignment_qualification_trace,
+)
+from platform_proofs.scenarios.ai_incident_investigation.application.completion_transition import (
+    PreReconciliationTransitionState,
+    PreReconciliationValidationError,
+    decide_pre_reconciliation_transition,
+)
+from platform_proofs.scenarios.ai_incident_investigation.application.critic_adapter import (
+    apply_challenge_lifecycle,
+    legacy_verdict_from_validation_errors,
+)
+from platform_proofs.scenarios.ai_incident_investigation.application.decision_verification_stage import (
+    COMPLETION_ALIGNMENT_REQUIREMENT_CODE,
 )
 from platform_proofs.scenarios.ai_incident_investigation.application.execution_payload import (
     domain_payload_from_execution,
@@ -60,6 +77,7 @@ from platform_proofs.scenarios.ai_incident_investigation.application.investigato
     incident_investigator_contract,
 )
 from platform_proofs.scenarios.ai_incident_investigation.application.runtime_composition import (
+    INVESTIGATOR_NODE_ID,
     ScenarioRuntimeComposition,
     build_scenario_environment_profile,
     build_scenario_runtime_composition,
@@ -68,6 +86,9 @@ from platform_proofs.scenarios.ai_incident_investigation.application.runtime_com
 from platform_proofs.scenarios.ai_incident_investigation.application.scenario_contract import (
     COMPLETION_SUPPORTED_DIAGNOSIS,
     COMPLETION_UNRESOLVED,
+    INITIAL_CLAIM_ID,
+    THROUGHPUT_EVIDENCE_ID,
+    WORKLOAD_EVIDENCE_ID,
 )
 from platform_proofs.scenarios.ai_incident_investigation.application.scenario_execution_provenance import (
     ScenarioExecutionProvenance,
@@ -78,6 +99,7 @@ from platform_proofs.scenarios.ai_incident_investigation.application.tools impor
     register_scenario_tools,
 )
 from platform_proofs.scenarios.ai_incident_investigation.application.validation import (
+    UNSUPPORTED_INFERENCE_ERROR,
     apply_critic_claim_resolutions,
 )
 
@@ -351,7 +373,7 @@ async def execute_resolved_skeleton(
     bundle: ScenarioRuntimeBundle,
     *,
     semantic_verification_enabled: bool = False,
-    max_decision_revisions: int = 0,
+    max_decision_revisions: int = 1,
 ) -> ScenarioExecutionResult:
     composition = bundle.runtime_composition
     prepare_incident_execution_runtime(
@@ -445,8 +467,44 @@ async def _complete_resolved_skeleton_after_platform_run(
     completion_mode = str(domain_payload.get("completion_mode", COMPLETION_SUPPORTED_DIAGNOSIS))
 
     decision_accepted = platform_decision_accepted(task_result.state.value)
+    if not decision_accepted and completion_mode == COMPLETION_SUPPORTED_DIAGNOSIS and not has_supported_diagnosis:
+        raise PreReconciliationValidationError(
+            decide_pre_reconciliation_transition(
+                PreReconciliationTransitionState(
+                    validation_valid=False,
+                    validation_errors=(COMPLETION_ALIGNMENT_REQUIREMENT_CODE,),
+                    revision_budget_remaining=0,
+                    completion_mode=completion_mode,
+                    has_supported_diagnosis=has_supported_diagnosis,
+                )
+            )
+        )
     if not decision_accepted:
         raise RuntimeError(TERMINAL_STATE_NOT_ACCEPTED)
+
+    failed_critic_verdict = None
+    evidence_challenge = None
+    if revision_pass:
+        # The Decision System challenged the first pass (completion alignment); the revision
+        # pass re-ran the final node with that challenge as critic feedback.
+        failed_critic_verdict = legacy_verdict_from_validation_errors(
+            [UNSUPPORTED_INFERENCE_ERROR],
+            node_id=INVESTIGATOR_NODE_ID,
+        )
+        challenged_claim_id = claim_id_for_hypothesis(bindings, "H1")
+        claim_set, evidence_challenge = apply_challenge_lifecycle(
+            claim_set,
+            failed_critic_verdict,
+            claim_id=validate_evidence_claim_id(challenged_claim_id or str(INITIAL_CLAIM_ID)),
+            initial_evidence_ids=(WORKLOAD_EVIDENCE_ID, THROUGHPUT_EVIDENCE_ID),
+            resolving_evidence_ids=(
+                TELEMETRY_EVIDENCE_ID,
+                COMPARISON_EVIDENCE_ID,
+                STAFFING_ATTENDANCE_EVIDENCE_ID,
+            ),
+            resolved=decision_accepted and has_supported_diagnosis,
+            satisfied_description="Follow-up comparison, attendance, and telemetry gathered via platform tools",
+        )
 
     diagnostic = build_terminal_acceptance_diagnostic(
         platform_decision_accepted=decision_accepted,
@@ -490,13 +548,13 @@ async def _complete_resolved_skeleton_after_platform_run(
         tool_trace_count=tool_invocations,
         tool_invocations=tool_invocations,
         evaluator_loop_iterations=0,
-        critic_challenged=False,
+        critic_challenged=failed_critic_verdict is not None,
         revision_used_tools=_revision_gathered_follow_up_evidence(domain_payload),
         revision_pass=revision_pass,
         critic_verdict_passed=decision_accepted,
         leak_scan_blob=leak_blob,
-        failed_critic_verdict=None,
-        evidence_challenge=None,
+        failed_critic_verdict=failed_critic_verdict,
+        evidence_challenge=evidence_challenge,
         claim_hypothesis_bindings=tuple(binding.model_dump(mode="json") for binding in bindings),
         challenged_claim_id=claim_id_for_hypothesis(bindings, "H1"),
         planner_decisions=planner_decisions,

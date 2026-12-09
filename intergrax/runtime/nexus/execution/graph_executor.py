@@ -148,6 +148,10 @@ PayloadT = TypeVar("PayloadT")
 ResultT = TypeVar("ResultT")
 
 
+DECISION_REVISION_RERUN_NODE_KEY = "decision_revision_rerun"
+"""Node metadata flag: host-requested re-run after a Decision revision (bypasses checkpoint skip)."""
+
+
 @dataclass(frozen=True, slots=True)
 class _OrchestrationWorkChildRequest[PayloadT, ResultT]:
     node: ExecutionNode
@@ -658,7 +662,7 @@ class GraphExecutor:
         on_node_complete: Callable[[ExecutionNode], None] | None,
         root_execution_authority: ParentExecutionAuthority,
     ) -> tuple[AgentExecutionResult, list[RetryRecord], bool, bool, list[HandoffExtra]]:
-        if should_skip_graph_node(
+        if not node.metadata.get(DECISION_REVISION_RERUN_NODE_KEY) and should_skip_graph_node(
             node,
             checkpoint=runtime_ckpt,
             prior_outputs=prior_outputs,
@@ -847,7 +851,12 @@ class GraphExecutor:
             node.node_id,
             runtime_ckpt,
         )
-        if parent_execution_id is not None and self._execution_tree_recorder is not None and historical_entry is None:
+        decision_revision_rerun = bool(node.metadata.get(DECISION_REVISION_RERUN_NODE_KEY))
+        if (
+            parent_execution_id is not None
+            and self._execution_tree_recorder is not None
+            and (historical_entry is None or decision_revision_rerun)
+        ):
             self._execution_tree_recorder.record_child_started(
                 execution_id=child_execution_id,
                 parent_execution_id=parent_execution_id,

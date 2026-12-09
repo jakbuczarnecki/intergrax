@@ -365,12 +365,14 @@ def rewire_scenario_decision_wiring(
     composition: ScenarioRuntimeComposition,
     *,
     validation_engine: NexusValidationEngine | None = None,
+    extra_verification_stages: tuple[Any, ...] = (),
 ) -> ScenarioRuntimeComposition:
     """Rebuild scenario runtime with Decision flow wiring from the current environment profile."""
     return rebuild_scenario_runtime_from_composition(
         composition,
         environment=composition.environment,
         validation_engine=validation_engine,
+        extra_verification_stages=extra_verification_stages,
     )
 
 
@@ -381,6 +383,7 @@ def rebuild_scenario_runtime_from_composition(
     validation_engine: NexusValidationEngine | None = None,
     manifest: ApplicationManifest | None = None,
     conformance_check: bool = True,
+    extra_verification_stages: tuple[Any, ...] = (),
 ) -> ScenarioRuntimeComposition:
     """Rebuild Nexus-backed scenario runtime while preserving registry and storage paths."""
     return build_scenario_runtime_from_environment(
@@ -396,6 +399,7 @@ def rebuild_scenario_runtime_from_composition(
         runtime_mode=composition.runtime_mode,
         conformance_check=conformance_check,
         validation_engine=validation_engine,
+        extra_verification_stages=extra_verification_stages,
         application_tool_registry=composition.application_tool_registry,
         agent_contract_authority=composition.agent_contract_authority,
         memory_admission_evidence=composition.memory_admission_evidence,
@@ -423,6 +427,7 @@ def build_scenario_runtime_from_environment(
     application_tool_registry: ToolRegistry | None = None,
     agent_contract_authority: ContractAuthority | None = None,
     memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None,
+    extra_verification_stages: tuple[Any, ...] = (),
 ) -> ScenarioRuntimeComposition:
     """
     Compose a lighter Nexus-backed scenario runtime from platform primitives.
@@ -502,6 +507,7 @@ def build_scenario_runtime_from_environment(
         agent_id=resolve_application_decision_agent_id(registry, effective_environment),
         spec=decision_spec,
         environment=effective_environment,
+        extra_verification_stages=extra_verification_stages,
     )
     task_memory = wire_task_memory_from_profile(effective_environment)
     scenario_collaborative_work = _scenario_collaborative_work_repositories(
