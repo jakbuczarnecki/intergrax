@@ -85,7 +85,7 @@ Commits: W1-B01 `1a0b4500d`, `66af9c851`, `25886fb8f`, `02b5c837c`, `78de81efa`,
 | AHE-0003 | Specification only | No report |
 | AHE-0004 | PARTIAL (verifier PASS); `36b4b2f184f623f8b8d3a7dd1721bf9706525f2f`; 1573 passed, 7 skipped | CP01 pending; CP04 not met (merged before replay, PR #865); enterprise audit FAIL; certification pending |
 | AHE-0005 | PARTIAL (candidate replay PASS); `0a8c40523d25e791cb4d35938cc0d36cc4681a36`; 425, 111 and 1062 passed, 7 skipped | CP04 FAIL (PR #879); regression CI and enterprise audit FAIL; certification pending; closes neither the witness gaps, AHE-W1-05 nor W1 |
-| AHE-0006 | SPEC published; code integrated (PR #896) | REPORT not published (Operator decision D-9): the SPEC requires a fresh-session verifier receipt on the exact candidate, CP02 and CP03 evidence and entry conditions that cannot be produced after the fact; R01-R04 replayed at the P16 SHA, exit 0 each, is not a verifier receipt ([current state §4](../../qualification/ahe_w1/W1_W2B01_CURRENT_STATE.md)); formal acceptance not confirmed |
+| AHE-0006 | SPEC published; code integrated (PR #896) | REPORT not published; Operator decision D-9 pending: the SPEC requires a fresh-session verifier receipt on the exact candidate, CP02 and CP03 evidence and entry conditions that cannot be produced after the fact; R01-R04 replayed at the P16 SHA, exit 0 each, is not a verifier receipt ([current state §4](../../qualification/ahe_w1/W1_W2B01_CURRENT_STATE.md)); formal acceptance not confirmed |
 
 Revision 1.3 stated that AHE-0004 had no report; a report exists at the observed SHA.
 
