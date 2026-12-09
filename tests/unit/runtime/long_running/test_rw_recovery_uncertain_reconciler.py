@@ -4,7 +4,7 @@
 
 REC-06: ``UncertainReconciler`` resolves every UNCERTAIN schedule of its source exactly once with a
 recorded result and a recorded double-execution check; only a proven not-started entry is redriven.
-The source here is in memory: the SQLite and PostgreSQL schedule stores do not implement the port yet.
+The source here is in memory; the durable stores implement the port (tests: test_ec_e2_scheduler_residuals).
 
 REC-07: a permanently failing materialization (a) or eligibility read (b) is released at most
 ``max_claim_release_attempts`` times, then the claim is skipped with one stable error code.

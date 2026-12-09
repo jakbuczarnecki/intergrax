@@ -23,9 +23,10 @@ recorded ``UNPROVEN`` is remembered with its fence for the life of the process a
 again until its fence changes; the listing is widened by the remembered entries, so rows behind
 them are still reached. The memory is process-local and pruned to the rows the source still lists.
 
-Limit: the SQLite and PostgreSQL schedule stores do not implement ``UncertainScheduleSource`` yet
-(no listing by status, no resolve transition). Until a store implements the port the reconciler
-reaches only sources that do; for product hosts PDC-D7-R015 is not closed by this module alone.
+Both durable schedule stores (``SQLiteTaskCheckpointStore``, ``PostgreSQLTaskCheckpointStore``) implement
+``UncertainScheduleSource``: ``list_uncertain`` (optionally narrowed by ``tenant_id``; a malformed quarantined
+row is skipped and left for an operator) and a fenced ``resolve_uncertain`` (status, fence and optional tenant
+match, else ``False`` and nothing changes).
 """
 
 from __future__ import annotations
