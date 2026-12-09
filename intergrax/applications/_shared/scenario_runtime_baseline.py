@@ -112,6 +112,7 @@ from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.contracts.host_observability_stores import HostObservabilityStores
 from intergrax.integrations.contracts.document_store import DocumentStore
+from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.memory.contracts.provider_admission_evidence import (
     MemoryProviderAdmissionEvidenceContext,
 )
@@ -384,6 +385,7 @@ def rebuild_scenario_runtime_from_composition(
     manifest: ApplicationManifest | None = None,
     conformance_check: bool = True,
     extra_verification_stages: tuple[Any, ...] = (),
+    llm_adapter: LLMAdapter | None = None,
 ) -> ScenarioRuntimeComposition:
     """Rebuild Nexus-backed scenario runtime while preserving registry and storage paths."""
     return build_scenario_runtime_from_environment(
@@ -400,6 +402,7 @@ def rebuild_scenario_runtime_from_composition(
         conformance_check=conformance_check,
         validation_engine=validation_engine,
         extra_verification_stages=extra_verification_stages,
+        llm_adapter=llm_adapter,
         application_tool_registry=composition.application_tool_registry,
         agent_contract_authority=composition.agent_contract_authority,
         memory_admission_evidence=composition.memory_admission_evidence,
@@ -428,6 +431,7 @@ def build_scenario_runtime_from_environment(
     agent_contract_authority: ContractAuthority | None = None,
     memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None,
     extra_verification_stages: tuple[Any, ...] = (),
+    llm_adapter: LLMAdapter | None = None,
 ) -> ScenarioRuntimeComposition:
     """
     Compose a lighter Nexus-backed scenario runtime from platform primitives.
@@ -459,6 +463,7 @@ def build_scenario_runtime_from_environment(
         application_tool_registry=application_tool_registry,
         agent_contract_authority=agent_contract_authority,
         memory_admission_evidence=memory_admission_evidence,
+        llm_adapter=llm_adapter,
     )
     profile_provenance_reader = PinningStoreExecutionEffectiveProfileProvenanceReader(
         host_profile.persistence.pinning_store,
@@ -554,6 +559,7 @@ def build_scenario_runtime_from_environment(
         sandbox_manager=env_wiring.sandbox_manager,
         llm_adapter=resolve_environment_llm_adapter(
             effective_environment,
+            agent_override=llm_adapter,
             tenant_id=resolved_tenant_id,
         ),
         runtime_event_bus=env_wiring.composition.runtime_event_bus,

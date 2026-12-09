@@ -380,6 +380,7 @@ async def execute_resolved_skeleton(
         composition,
         semantic_verification_enabled=semantic_verification_enabled,
         max_decision_revisions=max_decision_revisions,
+        completion_alignment_challenge=True,
     )
     platform = composition.platform
 
