@@ -4,10 +4,12 @@
 
 from __future__ import annotations
 
+import dataclasses
 import os
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -96,10 +98,16 @@ def _composition():
         missing_file_policy="empty",
     )
     _STATE_STORES.append(store)
-    return create_reference_production_process_composition(
+    composition = create_reference_production_process_composition(
         execution_continuation_state_store=store,
         memory_admission_evidence=package_gate_memory_admission_evidence(),
     )
+    # The reference launcher refuses NOT_COMPOSED trust admission (W-09), so the lifecycle tests
+    # compose a trust admission that admits (this suite does not test trust verdicts).
+    admitting_runtime = SimpleNamespace(
+        admin_service=SimpleNamespace(assert_revision_trust_admissible=lambda _revision: None),
+    )
+    return dataclasses.replace(composition, agent_capability_runtime=admitting_runtime)
 
 
 def _governed_launcher(

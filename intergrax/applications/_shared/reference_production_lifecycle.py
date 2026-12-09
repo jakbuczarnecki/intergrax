@@ -31,8 +31,8 @@ from intergrax.agent_distribution.in_memory_stores import (
     InMemoryApplicationEnvironmentActivationStore,
     InMemoryDeploymentInstanceStore,
 )
-from intergrax.agent_distribution.sqlite_stores import SqliteAgentDistributionStoreBundle
 from intergrax.agent_distribution.runtime_revision_service import RuntimeRevisionService
+from intergrax.agent_distribution.sqlite_stores import SqliteAgentDistributionStoreBundle
 from intergrax.agent_distribution.stores import DeploymentInstanceStore
 from intergrax.applications._shared.deploy_activate_pipeline import (
     DeployActivatePipelineContext,
@@ -47,7 +47,6 @@ from intergrax.applications._shared.production_process_composition import (
 from intergrax.applications._shared.registry_projection import (
     ApplicationRegistryProjectionCoordinator,
     InMemoryRegistryProjectionInputStore,
-    MaterializedRegistryProjection,
     RegistryProjectionInputBundle,
     RegistryProjectionInputStore,
 )
@@ -57,9 +56,7 @@ from intergrax.applications._shared.registry_projection_descriptor import (
 )
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.control_plane_mutation import (
-    ControlPlaneMutationAuthorizationEvidence,
     ControlPlaneMutationAuthorizationResult,
-    ControlPlaneMutationAuthorizationScope,
 )
 from intergrax.contracts.runtime_policy import PolicyAction
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
@@ -162,14 +159,11 @@ class ReferenceProductionLifecycleLauncher:
         composition: ProductionProcessComposition,
         *,
         services: ReferenceProductionLifecycleServices | None = None,
-        mutation_authorization_boundary: ControlPlaneMutationAuthorizationBoundary
-        | None = None,
+        mutation_authorization_boundary: ControlPlaneMutationAuthorizationBoundary | None = None,
         environment_tenant_resolver: ApplicationEnvironmentTenantResolver | None = None,
     ) -> None:
         self._composition = composition
-        self._services = services or wire_reference_production_lifecycle_services(
-            composition
-        )
+        self._services = services or wire_reference_production_lifecycle_services(composition)
         self._mutation_authorization_boundary = mutation_authorization_boundary
         self._environment_tenant_resolver = environment_tenant_resolver
 
@@ -198,6 +192,7 @@ class ReferenceProductionLifecycleLauncher:
                 services=self._services,
                 mutation_authorization_boundary=boundary,
                 environment_tenant_resolver=resolver,
+                require_composed_trust_admission=True,
             ),
             projection_input,
             activation_request,

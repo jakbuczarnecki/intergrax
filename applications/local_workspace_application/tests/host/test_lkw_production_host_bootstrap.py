@@ -30,6 +30,7 @@ from intergrax.contracts.persistence_topology import (
 from intergrax.integrations.providers.relational_store.sqlite.paths import IDEMPOTENCY_DB_NAME
 from intergrax.integrations.providers.vector_store.qdrant import opens as qdrant_opens
 from intergrax.rag.vectorstore.contracts.vector_store import VectorStore
+from testing_support.composed_trust_admission_stub import with_admitting_trust_admission
 from testing_support.mcp_ac3_strict_product_memory_test_wiring import (
     apply_strict_product_memory_test_patches,
 )
@@ -96,7 +97,7 @@ def test_run_reference_production_activates_composition_before_uvicorn(
     original_create = create_reference_production_process_composition
 
     def _track_create() -> ProductionProcessComposition:
-        composition = original_create()
+        composition = with_admitting_trust_admission(original_create())
         composition_holder.append(composition)
         return composition
 
@@ -177,7 +178,7 @@ def test_run_reference_production_uses_same_composition_stores(monkeypatch: pyte
     original_create = create_reference_production_process_composition
 
     def _track_create() -> ProductionProcessComposition:
-        composition = original_create()
+        composition = with_admitting_trust_admission(original_create())
         composition_holder.append(composition)
         return composition
 

@@ -45,6 +45,7 @@ from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
 )
+from testing_support.composed_trust_admission_stub import with_admitting_trust_admission
 from tests.unit.agent_distribution.test_agent_platform_admin_service import (
     _APP,
     _ENV,
@@ -652,7 +653,7 @@ def test_r1_7_reference_admission_allow_persists_revision(
         ReferenceProductionLifecycleLauncher,
     )
 
-    composition = create_reference_production_process_composition()
+    composition = with_admitting_trust_admission(create_reference_production_process_composition())
     projection_input, activation_request, env = _research_reference_input("rev-r1-7")
     governance = build_reference_production_control_plane_governance(env)
     launcher = ReferenceProductionLifecycleLauncher(
@@ -684,7 +685,7 @@ def test_r1_8_reference_admission_deny_zero_revision_writes(
         ReferenceProductionLifecycleLauncher,
     )
 
-    composition = create_reference_production_process_composition()
+    composition = with_admitting_trust_admission(create_reference_production_process_composition())
     projection_input, activation_request, env = _research_reference_input("rev-r1-8")
     governance = build_reference_production_control_plane_governance(env)
     launcher = ReferenceProductionLifecycleLauncher(
@@ -719,7 +720,7 @@ def test_r1_9_reference_admission_require_human_zero_writes(
         ReferenceProductionLifecycleLauncher,
     )
 
-    composition = create_reference_production_process_composition()
+    composition = with_admitting_trust_admission(create_reference_production_process_composition())
     projection_input, activation_request, env = _research_reference_input("rev-r1-9")
     governance = build_reference_production_control_plane_governance(env)
     launcher = ReferenceProductionLifecycleLauncher(
@@ -766,7 +767,7 @@ def test_r1_11_admission_allow_activation_deny_leaves_traffic_unchanged(
 
     from research_application.manifest import RESEARCH_APPLICATION_MANIFEST
 
-    composition = create_reference_production_process_composition()
+    composition = with_admitting_trust_admission(create_reference_production_process_composition())
     projection_input, activation_request, env = _research_reference_input("rev-r1-11")
     manifest = RESEARCH_APPLICATION_MANIFEST
     governance = build_reference_production_control_plane_governance(env)

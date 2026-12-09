@@ -26,6 +26,7 @@ from intergrax.applications._shared.registry_projection_input_bundle import (
     build_reference_registry_projection_input_bundle,
     reference_admission_mutation_id,
 )
+from testing_support.composed_trust_admission_stub import with_admitting_trust_admission
 
 from research_application.host.agent_builders import RESEARCH_AGENT_BUILDERS
 from research_application.host.settings import ResearchBackendSettings
@@ -51,7 +52,7 @@ def _research_projection(revision_id: str):
 
 
 def test_deploy_without_materialization_fails_closed() -> None:
-    composition = create_reference_production_process_composition()
+    composition = with_admitting_trust_admission(create_reference_production_process_composition())
     projection_input, activation_request, env = _research_projection("rev-mat-missing")
     launcher, governance = wire_governed_reference_production_launcher(composition, env)
     with pytest.raises(
@@ -72,7 +73,7 @@ def test_deploy_without_materialization_fails_closed() -> None:
 
 
 def test_canonical_materialization_enables_activation() -> None:
-    composition = create_reference_production_process_composition()
+    composition = with_admitting_trust_admission(create_reference_production_process_composition())
     projection_input, activation_request, env = _research_projection("rev-mat-ok")
     stores = composition.agent_platform_runtime.stores
     prepare_reference_runtime_materialization(
@@ -93,7 +94,7 @@ def test_canonical_materialization_enables_activation() -> None:
 
 
 def test_materialization_record_scope_matches_revision() -> None:
-    composition = create_reference_production_process_composition()
+    composition = with_admitting_trust_admission(create_reference_production_process_composition())
     projection_input, activation_request, _ = _research_projection("rev-mat-scope")
     revision = projection_input.runtime_revision
     record = prepare_reference_runtime_materialization(
@@ -112,7 +113,7 @@ def test_materialization_record_scope_matches_revision() -> None:
 
 
 def test_conflicting_materialization_artifact_locator_fails_closed() -> None:
-    composition = create_reference_production_process_composition()
+    composition = with_admitting_trust_admission(create_reference_production_process_composition())
     projection_input, activation_request, _ = _research_projection("rev-mat-conflict")
     stores = composition.agent_platform_runtime.stores
     prepare_reference_runtime_materialization(
@@ -136,7 +137,7 @@ def test_conflicting_materialization_artifact_locator_fails_closed() -> None:
 
 
 def test_reference_launcher_does_not_create_materialization_record() -> None:
-    composition = create_reference_production_process_composition()
+    composition = with_admitting_trust_admission(create_reference_production_process_composition())
     projection_input, activation_request, env = _research_projection("rev-mat-launcher")
     launcher, governance = wire_governed_reference_production_launcher(composition, env)
     stores = composition.agent_platform_runtime.stores
