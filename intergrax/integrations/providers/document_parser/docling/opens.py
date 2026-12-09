@@ -10,7 +10,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from intergrax.contracts.background_egress_guard import assert_outbound_egress_permitted
+from intergrax.contracts.background_egress_guard import (
+    BackgroundEgressRefusedError,
+    assert_outbound_egress_permitted,
+)
 from intergrax.integrations.contracts.document_parser import ParsedDocumentFragment
 from intergrax.integrations.providers.document_parser.docling.config import DoclingIntegrationConfig, DoclingMode
 
@@ -94,10 +97,13 @@ def check_docling_server_health(config: DoclingIntegrationConfig) -> dict[str, o
                 "status_code": response.status_code,
                 "url": health_url,
             }
+    except BackgroundEgressRefusedError:
+        raise
     except Exception:
         pass
     parse_url = base + config.server_path
     try:
+        assert_outbound_egress_permitted(parse_url)
         response = httpx.head(parse_url, timeout=min(config.timeout_seconds, 10))
         return {
             "ok": response.status_code < 500,
@@ -105,6 +111,8 @@ def check_docling_server_health(config: DoclingIntegrationConfig) -> dict[str, o
             "url": parse_url,
             "probe": "head_parse",
         }
+    except BackgroundEgressRefusedError:
+        raise
     except Exception as exc:
         return {"ok": False, "url": health_url, "error": str(exc)}
 

@@ -7,7 +7,10 @@ from __future__ import annotations
 import os
 from typing import Any
 
-from intergrax.contracts.background_egress_guard import assert_outbound_egress_permitted
+from intergrax.contracts.background_egress_guard import (
+    BackgroundEgressRefusedError,
+    assert_outbound_egress_permitted,
+)
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.contracts.llm_guardrail import (
     GuardrailRiskLevel,
@@ -207,6 +210,8 @@ def http_guardrail_scan(
         response = httpx.post(url, json=payload, headers=headers, timeout=10.0)
         response.raise_for_status()
         body = response.json()
+    except BackgroundEgressRefusedError:
+        raise
     except Exception as exc:  # noqa: BLE001 — vendor boundary
         return engine_error_result(slug, exc)
     verdict = _VERDICT_PARSERS.get(slug, _generic_verdict)(body) if isinstance(body, dict) else None
