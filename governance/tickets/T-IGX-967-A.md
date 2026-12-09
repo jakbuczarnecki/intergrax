@@ -13,6 +13,11 @@ The work ran as a subagent of that host session (transcript `fc442a9f-cb27-4828-
 - Two keys are the same dynamic calls at new lines (`wiring.py` 83 to 84, vectorstore `prod_slo.py` 57 to 70): the
   keys move, the verdict `EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1` is unchanged.
 - #1305, merged during the package, shifted a third such key the same way (`vision_adapter_registry.py` 60 to 62).
+- #1308 (merged after the review) shifted or removed further keys: `agent_resolution.py` 61 to 62 and 129 to 130 (one
+  added import above, both `importlib.import_module` calls unchanged) and `utils/lazy_export.py` 25 to 28
+  (`export_from_import_path` unchanged, three lines added above) are moved; `agents/authoring/__init__.py:38` is
+  deleted because #1308 removed its `importlib.import_module` call (it now calls `export_from_import_path`). The
+  review recorded below does not cover these moves.
 - The seam qualification test imported a fixed module name through a variable: it becomes a static import after the
   install step, and its disposition key is removed. No disposition or disposition kind is added.
 - The test's install step works in a uv environment without `pip` (`uv pip install`, `pip` as fallback).
