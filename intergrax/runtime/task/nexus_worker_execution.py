@@ -64,6 +64,7 @@ from intergrax.runtime.task.task_run_bridge import (
 )
 from intergrax.runtime.task.worker_payload import decode_execution_request
 from intergrax.tools.execution_models import ToolExecutionError, ToolExecutionResult
+from intergrax.utils.egress_http_clients import submit_in_context
 
 TaskEnricher = Callable[[Task], Task]
 
@@ -76,7 +77,7 @@ def _run_coro_sync(coro):
         return asyncio.run(coro)
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
-        return executor.submit(asyncio.run, coro).result()
+        return submit_in_context(executor, asyncio.run, coro).result()
 
 
 class NexusTaskWorkerOutput(BaseModel):

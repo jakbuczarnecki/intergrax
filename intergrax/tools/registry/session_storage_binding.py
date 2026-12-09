@@ -4,15 +4,15 @@
 """Sync adapter from async ``SessionStorage`` to ``SessionStorageBinding``."""
 
 from __future__ import annotations
-from intergrax.utils import attribute_access
 
 import asyncio
 import inspect
 from concurrent.futures import ThreadPoolExecutor
-from typing import List, Optional
 
 from intergrax.memory.contracts.session_storage import SessionStorage
 from intergrax.tools.registry.runtime_bindings import SessionStorageBinding
+from intergrax.utils import attribute_access
+from intergrax.utils.egress_http_clients import submit_in_context
 
 
 def _run_async(awaitable: object) -> object:
@@ -23,7 +23,7 @@ def _run_async(awaitable: object) -> object:
     except RuntimeError:
         return asyncio.run(awaitable)
     with ThreadPoolExecutor(max_workers=1) as pool:
-        return pool.submit(asyncio.run, awaitable).result()
+        return submit_in_context(pool, asyncio.run, awaitable).result()
 
 
 class SessionStorageToolBinding:
@@ -32,7 +32,7 @@ class SessionStorageToolBinding:
     def __init__(self, storage: SessionStorage) -> None:
         self._storage = storage
 
-    def list_sessions(self, tenant_id: str, user_id: str, *, limit: int = 20) -> List[dict[str, str]]:
+    def list_sessions(self, tenant_id: str, user_id: str, *, limit: int = 20) -> list[dict[str, str]]:
         sessions = _run_async(self._list_sessions_async(tenant_id, user_id, limit=limit))
         rows: list[dict[str, str]] = []
         for session in list(sessions or []):
@@ -62,7 +62,7 @@ class SessionStorageToolBinding:
             ]
         return list(result or [])
 
-    def get_last_user_input(self, tenant_id: str, session_id: str) -> Optional[str]:
+    def get_last_user_input(self, tenant_id: str, session_id: str) -> str | None:
         history = _run_async(
             self._storage.get_history(tenant_id=tenant_id, session_id=session_id),
         )
@@ -79,7 +79,7 @@ class SessionStorageToolBinding:
         session_id: str,
         *,
         limit: int = 50,
-    ) -> List[dict[str, str]]:
+    ) -> list[dict[str, str]]:
         history = _run_async(
             self._storage.get_history(tenant_id=tenant_id, session_id=session_id),
         )
@@ -99,7 +99,9 @@ class SessionStorageToolBinding:
         return rows
 
 
-def session_storage_tool_binding(storage: SessionStorage | SessionStorageBinding | None) -> SessionStorageBinding | None:
+def session_storage_tool_binding(
+    storage: SessionStorage | SessionStorageBinding | None,
+) -> SessionStorageBinding | None:
     if storage is None:
         return None
     if isinstance(storage, SessionStorageBinding):

@@ -11,26 +11,24 @@ All composition roots use ``bundle.create_elasticsearch_*`` or
 
 from __future__ import annotations
 
-from typing import Optional
-
 from intergrax.integrations.contracts.observability_backend import ObservabilityBackend
 from intergrax.integrations.providers.observability_backend._http_contract import (
     ObservabilityHttpClient,
     ObservabilityHttpClientFactory,
     ObservabilityHttpxClientAdapter,
 )
-from intergrax.integrations.providers.observability_backend.elasticsearch.integration import (
-    ElasticsearchObservabilityIntegration,
-)
 from intergrax.integrations.providers.observability_backend.elasticsearch.client import ElasticsearchRestClient
 from intergrax.integrations.providers.observability_backend.elasticsearch.config import (
     DEFAULT_TIMEOUT_SECONDS,
     ElasticsearchIntegrationConfig,
 )
+from intergrax.integrations.providers.observability_backend.elasticsearch.integration import (
+    ElasticsearchObservabilityIntegration,
+)
 
 
 def _create_http_client(config: ElasticsearchIntegrationConfig) -> ObservabilityHttpClient:
-    import httpx
+    from intergrax.utils.egress_http_clients import build_egress_client
 
     headers = {"Accept": "application/json", "Content-Type": "application/json"}
     if config.api_key:
@@ -40,11 +38,11 @@ def _create_http_client(config: ElasticsearchIntegrationConfig) -> Observability
         auth = (config.user, config.password)
     timeout = float(config.timeout_seconds or DEFAULT_TIMEOUT_SECONDS)
     return ObservabilityHttpxClientAdapter(
-        httpx.Client(
-        base_url=config.api_base_url,
-        timeout=timeout,
-        headers=headers,
-        auth=auth,
+        build_egress_client(
+            base_url=config.api_base_url,
+            timeout=timeout,
+            headers=headers,
+            auth=auth,
         )
     )
 
@@ -64,8 +62,8 @@ def open_elasticsearch_rest_client(
 def open_elasticsearch_observability_backend(
     config: ElasticsearchIntegrationConfig,
     *,
-    implementation: Optional[ObservabilityBackend] = None,
-    client: Optional[ElasticsearchRestClient] = None,
+    implementation: ObservabilityBackend | None = None,
+    client: ElasticsearchRestClient | None = None,
     http_client: ObservabilityHttpClient | None = None,
     http_client_factory: ObservabilityHttpClientFactory[ElasticsearchIntegrationConfig] | None = None,
 ) -> ObservabilityBackend:

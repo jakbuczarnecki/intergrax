@@ -36,8 +36,10 @@ class QueueIntakeClosedError(RuntimeError):
 class InFlightExecutionAdapter:
     """ExecutionAdapter decorator that is also an ``ActiveWorkSource``."""
 
-    def __init__(self, inner: ExecutionAdapter) -> None:
+    def __init__(self, inner: ExecutionAdapter, *, release: Sequence[Callable[[], object]] = ()) -> None:
         self._inner = inner
+        self._release = tuple(release)
+        self._released = False
         self._intake_open = True
         self._in_flight = 0
         self._idle = threading.Condition()
@@ -60,6 +62,17 @@ class InFlightExecutionAdapter:
 
     def shutdown(self, wait: bool = True) -> None:
         self._inner.shutdown(wait)
+        with self._idle:
+            if self._released:
+                return
+            self._released = True
+        # Worker-side clients this attempt opened (ledger, checkpoint store, Celery app) are released
+        # once with the adapter, so a hosted restart does not leak the previous attempt's clients.
+        for release in self._release:
+            try:
+                release()
+            except Exception:  # noqa: BLE001, S110 - shutdown must not raise
+                pass
 
     def stop_intake(self) -> None:
         with self._idle:

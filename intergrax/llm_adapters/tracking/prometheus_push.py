@@ -8,12 +8,12 @@ from __future__ import annotations
 import os
 import urllib.error
 import urllib.request
-from typing import Optional
 
+from intergrax.contracts.background_egress_guard import assert_outbound_egress_permitted
 from intergrax.llm_adapters.tracking.exposition import render_prometheus_text
 
 
-def pushgateway_url() -> Optional[str]:
+def pushgateway_url() -> str | None:
     raw = os.getenv("INTERGRAX_LLM_PROMETHEUS_PUSHGATEWAY_URL", "").strip()
     return raw or None
 
@@ -21,8 +21,8 @@ def pushgateway_url() -> Optional[str]:
 def push_llm_metrics_to_gateway(
     *,
     job: str = "intergrax_llm",
-    grouping_key: Optional[str] = None,
-    url: Optional[str] = None,
+    grouping_key: str | None = None,
+    url: str | None = None,
 ) -> bool:
     """
     POST Prometheus text exposition to Pushgateway (``/metrics/job/<job>``).
@@ -49,6 +49,7 @@ def push_llm_metrics_to_gateway(
         headers={"Content-Type": "text/plain; version=0.0.4"},
     )
     try:
+        assert_outbound_egress_permitted(req.full_url)
         with urllib.request.urlopen(req, timeout=5) as resp:
             return 200 <= resp.status < 300
     except (urllib.error.URLError, TimeoutError, OSError):

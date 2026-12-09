@@ -7,7 +7,7 @@ from __future__ import annotations
 import os
 from typing import Any
 
-import httpx
+import httpx  # noqa: F401 - module attribute patched by tests
 
 from intergrax.model_inference.contracts import (
     MediaAuthorizationError,
@@ -21,6 +21,7 @@ from intergrax.model_inference.contracts import (
     VisionResultProvenance,
 )
 from intergrax.model_inference.media_boundary import require_remote_egress_bytes
+from intergrax.utils.egress_http_clients import build_egress_client
 
 
 class HuggingFaceInferenceVisionAdapter(VisionInferenceAdapter):
@@ -58,7 +59,7 @@ class HuggingFaceInferenceVisionAdapter(VisionInferenceAdapter):
             raise
         url = f"https://api-inference.huggingface.co/models/{self._model_id}"
         headers = {"Authorization": f"Bearer {self._api_key}"}
-        with httpx.Client(timeout=self._timeout) as client:
+        with build_egress_client(timeout=self._timeout) as client:
             response = client.post(url, headers=headers, content=raw)
             response.raise_for_status()
             body = response.json()

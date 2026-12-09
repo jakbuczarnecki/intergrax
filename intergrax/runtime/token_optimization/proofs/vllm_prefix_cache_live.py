@@ -15,14 +15,11 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Protocol
 
 import httpx
 
 from intergrax.llm_adapters.providers.openai_compat_providers import VllmChatAdapter
-from intergrax.runtime.execution.agent_catalog_tool_dispatch import (
-    materialize_canonical_tool_definitions_for_llm_dispatch,
-)
 from intergrax.llm_adapters.providers.vllm_diagnostics import (
     VLLM_PINNED_VERSION,
     VllmDiagnosticsError,
@@ -32,6 +29,9 @@ from intergrax.llm_adapters.providers.vllm_diagnostics import (
     fetch_vllm_health,
     fetch_vllm_metrics,
     fetch_vllm_version,
+)
+from intergrax.runtime.execution.agent_catalog_tool_dispatch import (
+    materialize_canonical_tool_definitions_for_llm_dispatch,
 )
 from intergrax.runtime.token_optimization.proofs.vllm_prefix_cache_report import (
     SCHEMA_VERSION,
@@ -44,6 +44,7 @@ from intergrax.runtime.token_optimization.proofs.vllm_prefix_cache_report import
     dedupe_reason_codes,
     write_proof_artifacts,
 )
+from intergrax.utils.egress_http_clients import build_egress_client
 
 __all__ = [
     "VllmPrefixCacheLiveProofConfig",
@@ -56,7 +57,6 @@ __all__ = [
 from intergrax.runtime.token_optimization.vllm_prefix_cache_proof import (
     VllmPrefixCacheProofCaseId,
     VllmPrefixCacheProofCaseObservation,
-    VllmPrefixCacheProofResult,
     assemble_proof_case,
     build_proof_prefix_variant,
     evaluate_vllm_prefix_cache_proof,
@@ -493,9 +493,7 @@ def _execute_warmup(
         read_timeout=config.read_timeout_seconds,
     )
     if payload.tools_schema:
-        canonical_tool_definitions = materialize_canonical_tool_definitions_for_llm_dispatch(
-            list(payload.tools_schema)
-        )
+        canonical_tool_definitions = materialize_canonical_tool_definitions_for_llm_dispatch(list(payload.tools_schema))
         _ = adapter.generate_with_tools(
             payload.messages,
             canonical_tool_definitions,
@@ -538,9 +536,7 @@ def _execute_case(
     )
     started = monotonic()
     if payload.tools_schema:
-        canonical_tool_definitions = materialize_canonical_tool_definitions_for_llm_dispatch(
-            list(payload.tools_schema)
-        )
+        canonical_tool_definitions = materialize_canonical_tool_definitions_for_llm_dispatch(list(payload.tools_schema))
         response = adapter.generate_with_tools(
             payload.messages,
             canonical_tool_definitions,
@@ -565,9 +561,7 @@ def _execute_case(
         raise RuntimeError("adapter response missing usage")
     extensions = response.provider_extensions
     prompt_details_reported = bool(
-        extensions is not None
-        and extensions.vllm is not None
-        and extensions.vllm.prompt_tokens_details_reported
+        extensions is not None and extensions.vllm is not None and extensions.vllm.prompt_tokens_details_reported
     )
     observation = VllmPrefixCacheProofCaseObservation(
         case_id=case_id,
@@ -777,7 +771,7 @@ def run_vllm_prefix_cache_live_proof(
         else:
             server_root = derive_vllm_server_root(config.base_url)
             if client is None:
-                client = httpx.Client(base_url=server_root)
+                client = build_egress_client(base_url=server_root)
             if adapter_instance is None:
                 adapter_instance = VllmChatAdapter(base_url=config.base_url, model=config.model)
 
@@ -895,9 +889,7 @@ def run_vllm_prefix_cache_live_proof(
             startup_timeout_seconds=config.startup_timeout_seconds,
         )
         proof_gates_passed = (
-            len(run_results) == config.runs
-            and all(run.passed for run in run_results)
-            and bool(run_results)
+            len(run_results) == config.runs and all(run.passed for run in run_results) and bool(run_results)
         )
         environment = VllmPrefixCacheLiveProofEnvironment(
             gpu_available=gpu_available,
@@ -960,11 +952,7 @@ def run_vllm_prefix_cache_live_proof(
                 result = replace(result, exit_code=_EXIT_INTERNAL_FAILURE)
         return result
     finally:
-        if (
-            config.manage_vllm
-            and managed_state.runner_started_or_recreated
-            and not config.keep_vllm_running
-        ):
+        if config.manage_vllm and managed_state.runner_started_or_recreated and not config.keep_vllm_running:
             _compose_stop(runner)
         if owns_client and client is not None:
             client.close()
@@ -1008,10 +996,7 @@ def config_from_namespace(namespace: argparse.Namespace) -> VllmPrefixCacheLiveP
 def _print_terminal_summary(result: VllmPrefixCacheLiveProofAggregateResult) -> None:
     status = "PASS" if result.aggregate.canonical_pass else "FAIL"
     print(f"final status: {status}")
-    print(
-        "pass count: "
-        f"{result.aggregate.passed_runs}/{result.aggregate.requested_runs}"
-    )
+    print(f"pass count: {result.aggregate.passed_runs}/{result.aggregate.requested_runs}")
     if result.aggregate.reason_codes:
         print(f"failure reason codes: {', '.join(result.aggregate.reason_codes)}")
     else:

@@ -59,9 +59,19 @@ class QueueWorkerWiring:
     active_work_sources: tuple[ActiveWorkSource, ...] = ()
 
 
-def _with_active_work_gate(adapter: ExecutionAdapter, **fields: object) -> QueueWorkerWiring:
+def _closers(*clients: object) -> tuple[Callable[[], object], ...]:
+    """``close`` of every client that has one, for release at adapter shutdown."""
+    return tuple(close for client in clients if callable(close := getattr(client, "close", None)))
+
+
+def _with_active_work_gate(
+    adapter: ExecutionAdapter,
+    *,
+    release: Sequence[Callable[[], object]] = (),
+    **fields: object,
+) -> QueueWorkerWiring:
     """Wire ``adapter`` behind the in-flight gate and register the gate as the active-work source."""
-    gate = InFlightExecutionAdapter(adapter)
+    gate = InFlightExecutionAdapter(adapter, release=release)
     return QueueWorkerWiring(execution_adapter=gate, active_work_sources=(gate,), **fields)  # type: ignore[arg-type]
 
 
@@ -209,11 +219,18 @@ def wire_optional_queue_execution(
                 required_topology=required_idempotency_persistence_topology,
             )
         if skill_pinning_store is None:
-            from intergrax.skills.execution_pinning_persistence import wire_skill_execution_pinning_store
+            from intergrax.skills.skill_execution_pinning_wiring import (
+                resolve_skill_execution_pinning_wiring,
+            )
 
-            # Worker-side pin store on the durable task store, so a skill-bound run resumes
-            # against the pins the API process wrote.
-            skill_pinning_store = wire_skill_execution_pinning_store(document_store=document_store)
+            # Resolved exactly as the host does (KV store first, document store otherwise), so a
+            # skill-bound run resumes in the worker against the pins the API process wrote.
+            skill_pinning_store = resolve_skill_execution_pinning_wiring(
+                production_mode=production_mode,
+                kv_store=kv_store,
+                document_store=document_store,
+            ).pinning_store
+        worker_checkpoint_store = open_default_task_checkpoint_persistence()
         worker_app = create_nexus_celery_worker_app(
             app_name=celery_config.app_name,
             broker_url=celery_config.broker_url,
@@ -227,7 +244,7 @@ def wire_optional_queue_execution(
             skill_pinning_store=skill_pinning_store,
             # The worker's own client of the host checkpoint configuration, so a resume in the
             # worker process is reconciled against the checkpoint the API process wrote.
-            checkpoint_store=open_default_task_checkpoint_persistence(),
+            checkpoint_store=worker_checkpoint_store,
             orchestration_triggers=orchestration_triggers,
             pipeline_capability_suffix=pipeline_capability_suffix,
             task_enricher=task_enricher,
@@ -268,6 +285,7 @@ def wire_optional_queue_execution(
         )
         return _with_active_work_gate(
             adapter,
+            release=_closers(worker_idempotency_store, worker_checkpoint_store, worker_app),
             celery_app=worker_app,
             worker_kind="out_of_process_durable",
         )
