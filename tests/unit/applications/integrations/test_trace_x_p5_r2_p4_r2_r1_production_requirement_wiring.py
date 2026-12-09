@@ -65,6 +65,7 @@ from intergrax.runtime.governance.active_execution_governance_identity import (
     reset_active_execution_governance_identity,
 )
 from intergrax.runtime.integrations.categories.data import RelationalStoreIntegrationContract
+from intergrax.utils.attribute_access import optional
 from tests.unit.applications.integrations.test_trace_x_p5_r2_p2_persistence import (
     _EXEC,
     InMemoryKVStore,
@@ -693,7 +694,7 @@ class _ReadRecordingPinningStore:
         return self._inner.read_pin_record(**kwargs)
 
     def __getattr__(self, name):
-        return getattr(self._inner, name)
+        return optional(self._inner, name)
 
 
 def _recording_binding(pinning, events: list[str]):

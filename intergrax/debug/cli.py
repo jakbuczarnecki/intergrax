@@ -69,7 +69,7 @@ def _cmd_tasks_show(args: argparse.Namespace) -> int:
 
 def _open_runtime_store(args: argparse.Namespace):
     """Open the persisted RuntimeEvent journal; the trace is never converted into runtime events."""
-    explicit = getattr(args, "runtime_events_db", None)
+    explicit = vars(args).get("runtime_events_db")
     path = resolve_runtime_events_db_path(Path(explicit) if explicit else None)
     if not path.exists():
         raise FileNotFoundError(

@@ -42,6 +42,7 @@ from intergrax.hosting.contracts.policies import (
 from intergrax.hosting.contracts.profile import HostedApplicationProfile
 from intergrax.hosting.engine.ports import HostedApplicationRuntime
 from intergrax.hosting.errors import HostedApplicationRuntimeError
+from intergrax.utils.attribute_access import optional
 
 _STARTUP_POLL_INTERVAL_SECONDS = 0.01
 _LOGGER = logging.getLogger(__name__)
@@ -91,22 +92,23 @@ def register_hosted_resource_releaser(app: FastAPI, releaser: Callable[[], None]
     Every restart attempt builds a new app, so clients an app opens (queue, ledger, stores) are
     released when the attempt ends instead of leaking until process exit.
     """
-    existing = tuple(getattr(app.state, HOSTED_RESOURCE_RELEASERS_STATE_KEY, ()))
-    setattr(app.state, HOSTED_RESOURCE_RELEASERS_STATE_KEY, (*existing, releaser))
+    existing = tuple(optional(app.state, HOSTED_RESOURCE_RELEASERS_STATE_KEY, ()))
+    # Literal attribute name equals HOSTED_RESOURCE_RELEASERS_STATE_KEY.
+    app.state.hosted_resource_releasers = (*existing, releaser)
 
 
 def release_hosted_app_resources(app: FastAPI) -> None:
     """Release the resources one built app instance owns; never raises, runs each release once."""
     state = app.state
-    if getattr(state, "_hosted_resources_released", False):
+    if optional(state, "_hosted_resources_released", False):
         return
     state._hosted_resources_released = True  # noqa: SLF001
     releasers: list[Callable[[], object]] = list(
-        reversed(tuple(getattr(state, HOSTED_RESOURCE_RELEASERS_STATE_KEY, ()))),
+        reversed(tuple(optional(state, HOSTED_RESOURCE_RELEASERS_STATE_KEY, ()))),
     )
     # Queue sources own the queue adapter and worker clients of the attempt (``shutdown`` is idempotent).
-    for source in reversed(tuple(getattr(state, QUEUE_ACTIVE_WORK_SOURCES_STATE_KEY, ()))):
-        shutdown = getattr(source, "shutdown", None)
+    for source in reversed(tuple(optional(state, QUEUE_ACTIVE_WORK_SOURCES_STATE_KEY, ()))):
+        shutdown = optional(source, "shutdown", None)
         if callable(shutdown):
             releasers.append(lambda shutdown=shutdown: shutdown(False))
     for release in releasers:
