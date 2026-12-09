@@ -71,7 +71,7 @@ from testing_support.runtime_event_metric_scope_for_tests import (
     open_runtime_event_metric_scope_for_tests,
 )
 from testing_support.uaep_gate_stubs import UaepPipelineStubAgent
-from tests.unit.runtime.test_decision_flow import (
+from tests.unit.runtime.nexus.orchestration._decision_revision_stages import (
     ChallengedStage,
     PassedStage,
     RecordingHumanReviewPort,
@@ -112,6 +112,26 @@ class _ChallengeUntilRevised:
         if "revised" in (content.summary or ""):
             return await PassedStage(kind=self.kind).verify(candidate)
         return await ChallengedStage(kind=self.kind).verify(candidate)
+
+
+@dataclass(frozen=True, slots=True)
+class _DetachingStage:
+    """Delegates to ``inner`` and detaches the final node's result, so no node matches the judged result."""
+
+    inner: object
+    detach: object
+
+    @property
+    def kind(self) -> str:
+        return self.inner.kind
+
+    @property
+    def execution_class(self):
+        return self.inner.execution_class
+
+    async def verify(self, candidate):
+        self.detach()
+        return await self.inner.verify(candidate)
 
 
 _PAUSE_SENTINEL = object()
@@ -172,7 +192,9 @@ def _gate(stage, *, max_revisions: int, human_port=None) -> CanonicalDecisionFlo
     )
 
 
-async def _run(*, stage, max_revisions: int, human_port=None, third_on_call=None) -> SimpleNamespace:
+async def _run(
+    *, stage, max_revisions: int, human_port=None, third_on_call=None, detach_final_node: bool = False
+) -> SimpleNamespace:
     registry = AgentRegistry()
     agents = {
         "a": _CountingAgent(agent_id="agent_a", capability="cap.a"),
@@ -199,6 +221,8 @@ async def _run(*, stage, max_revisions: int, human_port=None, third_on_call=None
         ],
     )
     executor = GraphExecutor(registry)
+    if detach_final_node:
+        stage = _DetachingStage(stage, lambda: setattr(graph.nodes[2], "execution_result", None))
     if third_on_call is _fail_marker:
         executor.apply_validation_engine(_RevisionFailingValidation(agents["c"], third_on_call))
         executor.set_retry_policy(RetryPolicy(max_retries=0))
@@ -330,6 +354,7 @@ async def test_cancellation_during_revision_ends_cancelled() -> None:
     run = await _run(stage=ChallengedStage(kind="test.stage"), max_revisions=2, third_on_call=_cancel_on_second)
     assert run.task.state is TaskState.CANCELLED
     assert run.agents["c"].calls == 2
+    assert len(run.session.graph_final_flow_results) == 1
 
 
 @pytest.mark.asyncio
@@ -338,3 +363,30 @@ async def test_failed_rerun_node_ends_failed_and_is_not_decision_evaluated() -> 
     assert run.task.state is TaskState.FAILED
     assert run.graph.nodes[2].status is ExecutionNodeStatus.FAILED
     assert len(run.observer.started) == 1
+    assert len(run.session.graph_final_flow_results) == 1
+
+
+@pytest.mark.asyncio
+async def test_no_node_matching_judged_result_fails_closed_without_rerun() -> None:
+    run = await _run(stage=ChallengedStage(kind="test.stage"), max_revisions=2, detach_final_node=True)
+    assert run.task.state is TaskState.FAILED
+    assert run.agents["c"].calls == 1
+    results = run.session.graph_final_flow_results
+    assert len(results) == 1
+    assert results[0].host_action is DecisionFlowHostAction.BLOCK
+    assert results[0].revision_decision.disposition is DecisionRevisionDisposition.ALLOWED
+
+
+@pytest.mark.asyncio
+async def test_execute_node_revision_restores_trace_port_when_setup_raises() -> None:
+    registry = AgentRegistry()
+    executor = GraphExecutor(registry)
+    executor._execution_tree_recorder = object()  # noqa: SLF001
+    sentinel = object()
+    executor._runtime_diagnostic_trace_port = sentinel  # noqa: SLF001
+    task = build_task_for_tests(seed="r2", tenant_id="t", user_id="u", message="m")
+    node = ExecutionNode(node_id="n1", agent_id="a", capability="c")
+    graph = ExecutionGraph(graph_id="g", task_id=task.task_id, nodes=[node])
+    with pytest.raises(Exception):  # noqa: B017, PT011 - no active execution authority bound
+        await executor.execute_node_revision(graph, task, node, runtime_diagnostic_trace_port=MagicMock())
+    assert executor._runtime_diagnostic_trace_port is sentinel  # noqa: SLF001

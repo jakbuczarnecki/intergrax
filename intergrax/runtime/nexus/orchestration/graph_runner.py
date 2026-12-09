@@ -466,6 +466,7 @@ class NexusGraphRunner:
                 # Safety cap only: the gate counts revisions and returns EXHAUSTED.
                 safety_cap = self.decision_flow_gate.capabilities.revision_policy.max_revisions
                 revision_passes = 0
+                revision_unmatched = False
                 flow_results: list[DecisionFlowResult[AgentExecutionResult]] = []
                 flow_result: DecisionFlowResult[AgentExecutionResult] | None = None
                 while True:
@@ -492,6 +493,9 @@ class NexusGraphRunner:
                         None,
                     )
                     if final_node is None:
+                        # Fail closed: no node matches the judged result, so the
+                        # non-terminal ALLOWED verdict is blocked and not exposed.
+                        revision_unmatched = True
                         break
                     revision_passes += 1
                     rerun = await self._rerun_final_node_for_decision_revision(
@@ -522,6 +526,15 @@ class NexusGraphRunner:
                         runtime_event_metric_scope=runtime_event_metric_scope,
                     )
                     if early is not None:
+                        # Terminal path: keep already evaluated passes visible.
+                        session = self.decision_exposure_session
+                        if session is not None:
+                            from intergrax.runtime.nexus.orchestration.nexus_decision_exposure import (
+                                NexusDecisionExposureRunSession,
+                            )
+
+                            if type(session) is NexusDecisionExposureRunSession:
+                                session.graph_final_flow_results.extend(flow_results)
                         return early
                     if not rerun_executions:
                         break
@@ -534,11 +547,12 @@ class NexusGraphRunner:
                     session = self.decision_exposure_session
                     if type(session) is NexusDecisionExposureRunSession:
                         session.graph_final_flow_results.extend(flow_results)
-                        append_graph_decision_flow_exposure_candidate(
-                            session,
-                            flow_result=flow_result,
-                            identity_seed=identity_seed,
-                        )
+                        if not revision_unmatched:
+                            append_graph_decision_flow_exposure_candidate(
+                                session,
+                                flow_result=flow_result,
+                                identity_seed=identity_seed,
+                            )
                 if flow_result.host_action is DecisionFlowHostAction.PENDING_HUMAN:
                     executions[-1] = executions[-1].model_copy(
                         update={"status": AgentExecutionStatus.NEEDS_INPUT},

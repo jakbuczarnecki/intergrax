@@ -405,17 +405,17 @@ class GraphExecutor:
             raise RuntimeError("execution tree recorder required for node revision")
         previous_port = self._runtime_diagnostic_trace_port
         self._runtime_diagnostic_trace_port = runtime_diagnostic_trace_port
-        prior_outputs: dict[str, AgentExecutionResult] = {
-            other.node_id: other.execution_result
-            for other in graph.nodes
-            if other is not node and other.execution_result is not None
-        }
-        runtime_ckpt = resolve_task_runtime_checkpoint(task)
-        root_execution_authority = require_active_execution_authority()
-        node.metadata[DECISION_REVISION_RERUN_NODE_KEY] = True
-        node.status = ExecutionNodeStatus.PENDING
-        node.execution_result = None
         try:
+            prior_outputs: dict[str, AgentExecutionResult] = {
+                other.node_id: other.execution_result
+                for other in graph.nodes
+                if other is not node and other.execution_result is not None
+            }
+            runtime_ckpt = resolve_task_runtime_checkpoint(task)
+            root_execution_authority = require_active_execution_authority()
+            node.metadata[DECISION_REVISION_RERUN_NODE_KEY] = True
+            node.status = ExecutionNodeStatus.PENDING
+            node.execution_result = None
             if CancellationCoordinator.is_requested(task.metadata):
                 return [], [], graph, True
             execution, retries, failed, cancelled, handoff_extras = await self._execute_node(
