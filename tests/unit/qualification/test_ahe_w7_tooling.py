@@ -28,8 +28,10 @@ from scripts.qualification.ahe_w7.protocol import (
     Arm,
     Partition,
     check_datasets,
+    detection_power,
     estimate_cost,
     minimum_detectable_gain,
+    required_tasks,
 )
 
 pytestmark = pytest.mark.unit
@@ -297,3 +299,26 @@ def test_lost_gain_class_regression_cost_and_latency_are_not_met() -> None:
     assert statuses["latency:adaptive"] is CriterionStatus.NOT_MET
     assert dossier.evidence_digest != build_dossier(protocol, datasets, bundle).evidence_digest
     assert len(dossier.run_result_digests) == len(bundle.holdout_runs)
+
+
+def test_power_and_required_tasks_agree_with_the_minimum_detectable_gain() -> None:
+    gain = minimum_detectable_gain(tasks=60, discordance=0.2)
+    assert detection_power(tasks=60, discordance=0.2, gain=gain) == pytest.approx(0.8, abs=0.001)
+    assert required_tasks(gain=gain, discordance=0.2) in (60, 61)
+    assert detection_power(tasks=60, discordance=0.2, gain=0.10) < 0.5
+    assert required_tasks(gain=0.05, discordance=0.2) > required_tasks(gain=0.10, discordance=0.2)
+    with pytest.raises(ValueError):
+        required_tasks(gain=0.0, discordance=0.2)
+    with pytest.raises(ValueError):
+        detection_power(tasks=0, discordance=0.2, gain=0.1)
+
+
+def test_cli_power_and_labelled_caps_in_the_dossier(tmp_path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["power", "--tasks", "60"]) == 0
+    table = json.loads(capsys.readouterr().out)
+    assert table["tasks"] == 60
+    assert table["gain_0.1"]["discordance_0.2"]["power"] < 0.5
+    assert main(["dry-run", "--out", str(tmp_path / "dry")]) == 0
+    markdown = (tmp_path / "dry" / "dossier.md").read_text(encoding="utf-8")
+    assert "executions / tokens / spend:" in markdown
+    assert "e+07" not in markdown

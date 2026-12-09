@@ -214,7 +214,8 @@ def _budget_caps(protocol: Protocol, bundle: EvidenceBundle) -> Criterion:
         _total([*(record.tokens for record in records), *(item.tokens for item in bundle.spend)]),
         _total([*(record.cost for record in records), *(item.monetary for item in bundle.spend)]),
     )
-    observed = " / ".join("unknown" if value is None else f"{value:g}" for value in spent)
+    observed = " / ".join("unknown" if value is None else f"{value:.12g}" for value in spent)
+    observed = f"executions / tokens / spend: {observed}"
     if caps is None:
         return Criterion(
             criterion_id="campaign_caps",
@@ -230,7 +231,7 @@ def _budget_caps(protocol: Protocol, bundle: EvidenceBundle) -> Criterion:
         criterion_id="campaign_caps",
         status=_status(False if exceeded else None if unknown else True),
         observed=observed,
-        threshold=f"{limits[0]} / {limits[1]:g} / {limits[2]:g} {caps.currency}",
+        threshold=f"{limits[0]} / {limits[1]:.12g} / {limits[2]:.12g} {caps.currency}",
     )
 
 
@@ -399,6 +400,8 @@ def render_markdown(dossier: Dossier, spend: Sequence[Spend]) -> str:
         for g in dossier.gains
         if g.regressed_tasks
     ]
+    if lines[-1] == "":
+        lines.append("- none recorded")
     lines += ["", "## Holdout run result digests", ""]
     lines += [f"- {name}: `{digest}`" for name, digest in sorted(dossier.run_result_digests.items())]
     lines += ["", "## Limitations", ""]

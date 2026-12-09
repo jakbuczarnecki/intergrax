@@ -23,8 +23,10 @@ from scripts.qualification.ahe_w7.protocol import (
     Partition,
     Protocol,
     check_datasets,
+    detection_power,
     estimate_cost,
     minimum_detectable_gain,
+    required_tasks,
 )
 
 
@@ -57,6 +59,8 @@ def _parser() -> argparse.ArgumentParser:
     estimate.add_argument("--tokens-per-execution", type=float, default=20_000)
     estimate.add_argument("--price-per-million", type=float, default=5.0)
     estimate.add_argument("--overhead-ratio", type=float, default=0.15)
+    power = commands.add_parser("power", help="detection power and required holdout tasks for the proposed gains")
+    power.add_argument("--tasks", type=int, default=60)
     check = commands.add_parser("check", help="report protocol freeze gaps and dataset problems")
     check.add_argument("--protocol", type=Path, required=True)
     check.add_argument("--datasets", type=Path, required=True)
@@ -82,6 +86,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         tasks = len(PROPOSED_SAMPLE.task_classes) * PROPOSED_SAMPLE.holdout_tasks_per_class
         gains = {f"discordance_{d}": round(minimum_detectable_gain(tasks=tasks, discordance=d), 3) for d in (0.2, 0.3)}
         print(json.dumps({**result.model_dump(), "minimum_detectable_gain": gains}, indent=2))
+        return 0
+    if args.command == "power":
+        table = {
+            f"gain_{gain}": {
+                f"discordance_{d}": {
+                    "power": round(detection_power(tasks=args.tasks, discordance=d, gain=gain), 3),
+                    "tasks_for_80_percent": required_tasks(gain=gain, discordance=d),
+                }
+                for d in (0.2, 0.3)
+            }
+            for gain in (0.05, 0.10, 0.15, 0.20)
+        }
+        print(json.dumps({"tasks": args.tasks, **table}, indent=2))
         return 0
     if args.command == "dry-run":
         datasets = synthetic_datasets(PROPOSED_SAMPLE)

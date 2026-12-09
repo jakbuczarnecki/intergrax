@@ -258,3 +258,24 @@ def minimum_detectable_gain(*, tasks: int, discordance: float, confidence: float
     normal = NormalDist()
     z = normal.inv_cdf(1 - (1 - confidence) / 2) + normal.inv_cdf(power)
     return z * math.sqrt(discordance / tasks)
+
+
+def detection_power(*, tasks: int, discordance: float, gain: float, confidence: float = 0.95) -> float:
+    """Approximate power of the paired success-rate test for a true ``gain`` (normal approximation).
+
+    Inverse of :func:`minimum_detectable_gain`: same standard error ``sqrt(discordance / tasks)``.
+    """
+    if tasks <= 0 or not 0.0 < discordance <= 1.0 or not math.isfinite(gain):
+        raise ValueError("tasks must be positive, discordance in (0, 1] and gain finite")
+    normal = NormalDist()
+    z_alpha = normal.inv_cdf(1 - (1 - confidence) / 2)
+    return normal.cdf(gain / math.sqrt(discordance / tasks) - z_alpha)
+
+
+def required_tasks(*, gain: float, discordance: float, confidence: float = 0.95, power: float = 0.8) -> int:
+    """Smallest number of paired tasks at which a true ``gain`` is detected with ``power``."""
+    if not math.isfinite(gain) or gain <= 0 or not 0.0 < discordance <= 1.0:
+        raise ValueError("gain must be positive and discordance in (0, 1]")
+    normal = NormalDist()
+    z = normal.inv_cdf(1 - (1 - confidence) / 2) + normal.inv_cdf(power)
+    return math.ceil(discordance * (z / gain) ** 2)
