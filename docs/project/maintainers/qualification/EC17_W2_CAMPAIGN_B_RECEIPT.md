@@ -94,3 +94,20 @@ Campaign B probe `pp_ten.py` NT-11a/b exercises the changed signature; it skips 
 ## Method notes
 
 Probe loops longer than 180 s were moved to the background by the harness. The first worktree was removed during the session and the run restarted at `3df4f2851`; earlier results at `35be4d7dc` (W2-01..13 pass) are not retained.
+
+## Second pass (probe revision `e0b9cecd7`, the parent of #1314)
+
+Probes ran one commit before #1314 merged; #1314 changed only the LangChain bridge, its tests and this receipt, so no probed area here is affected. Preregistered command hashes matched. Probes: W2-08 131 passed, 1 skipped (one runner process, 379 s); WB01 37 passed, 1 skipped; WB04 13 passed; WB05 first run 2 failed, 21 passed; WB06 32 passed; WB11 69 passed (X2 `compat_x` candidates no longer fail).
+
+| Item | Result | State |
+|---|---|---|
+| W2-08 | pass | met |
+| WB01 | pass | A4-015 and A4-044 stay MET; A1-021, A5-003, A7-030 stay BLOCKED (audit-type) |
+| WB04 | pass | A2-047 and A7-013 MET (gates pass); A5-015 stays BLOCKED (ENT-AUDIT FULL, X5) |
+| WB05 | 2 regressions from recent merges, fixed below; the 29-test rerun (the two gate files plus Legal wiring and queue wiring tests) passes | A7-021 MET |
+| WB06 | pass | A4-025, A4-042, A5-002 MET; ambient `os.environ` reads in `intergrax/runtime` (28 sites) are not removed |
+| WB11 | pass | gates pass; findings A1-008, A1-012, A1-015, A2-023, A2-024, A2-051, A6-007, A7-003, A7-007, A7-037 stay BLOCKED where they are audit or skip-marker dispositions (X5) |
+
+Fixes: `applications/legal_application/host/wiring.py` no longer imports `intergrax.integrations._shared` (closed-list gate `test_nt_bnd_05_2`); it takes the operator notification binding from `build_profile_from_env()`. `intergrax/agent_distribution/admin_service.py` docstring no longer contains the text `from applications`, which the Tier-0 import gate matched (`test_ebh5_rpl_g_tier0_no_agents_import_applications`).
+
+Finding count after this pass: A4-025, A4-042, A5-002, A7-021, A2-047, A7-013 move to MET, so MET 21 and BLOCKED 30. WB10 (X1) and the residuals above are unchanged; W2 items: W2-01..08 and W2-10 met by probe.

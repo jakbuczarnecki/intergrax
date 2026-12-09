@@ -14,9 +14,8 @@ from intergrax.applications._shared.wiring import build_manifest_development_reg
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.manifest import ApplicationManifest
-from intergrax.integrations._shared.config import read_integration_slug_from_env
 from intergrax.integrations.contracts.base import IntegrationCategory
-from intergrax.integrations.core.binding import IntegrationBinding
+from intergrax.integrations.registry.factory import build_profile_from_env
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.tools.registry.bootstrap import register_default_tools
@@ -41,12 +40,11 @@ def build_legal_manifest(settings: LegalBackendSettings) -> ApplicationManifest:
 
 def apply_operator_notification_channel(env: ApplicationEnvironmentProfile) -> ApplicationEnvironmentProfile:
     """Bind the notification channel the operator selected; the product names no channel of its own."""
-    slug = read_integration_slug_from_env(IntegrationCategory.NOTIFICATION_CHANNEL.value)
-    if not slug:
+    category = IntegrationCategory.NOTIFICATION_CHANNEL.value
+    binding = build_profile_from_env().notification_channel
+    if binding is None:
         return env
-    profile = (env.integration_profile or IntegrationProfile()).model_copy(
-        update={IntegrationCategory.NOTIFICATION_CHANNEL.value: IntegrationBinding.from_slug(slug)},
-    )
+    profile = (env.integration_profile or IntegrationProfile()).model_copy(update={category: binding})
     return env.model_copy(update={"integration_profile": profile})
 
 
