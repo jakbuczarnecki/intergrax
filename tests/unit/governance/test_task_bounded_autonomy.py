@@ -144,7 +144,7 @@ def test_3_editing_an_existing_plan_does_not_start_it(repo: Path) -> None:
 
 
 def test_4_unbound_plan_blocks_no_session_and_gets_no_owner(repo: Path) -> None:
-    start = _cli(repo, "start", str(_plan(repo)))
+    start = _cli(repo, "start", str(_plan(repo)), "--unbound")
     assert start.returncode == 0 and "unbound" in start.stdout
     assert _stop(repo, "Continue?", "X") == {}
     state = json.loads((repo / STATE).read_text(encoding="utf-8")) if (repo / STATE).exists() else {}
@@ -163,12 +163,11 @@ def test_6_escalation_loop_ends_and_resumes_after_progress(repo: Path) -> None:
     plan = _plan(repo)
     assert _cli(repo, "start", str(plan), "--session", "owner-1").returncode == 0
     assert _blocked(_stop(repo, "May I continue?"))
-    first = _stop(repo, "ESCALATION: forbidden-action - cannot run X")
+    first = _stop(repo, "ESCALATION: scope-cost - cannot run X")
     assert _blocked(first) and "- [!]" in first["reason"]
-    assert _stop(repo, "ESCALATION: forbidden-action - cannot run X") == {}
-    for _ in range(3):  # an identical blocker is never re-escalated
-        assert _stop(repo, "ESCALATION: forbidden-action - still blocked") == {}
-    assert _blocked(_stop(repo, "Waiting for the Operator."))  # but plain stops are still continued (F08)
+    assert "PLAN STALLED" in _stop(repo, "ESCALATION: scope-cost - cannot run X")["reason"]  # two counted stops
+    assert _stop(repo, "ESCALATION: scope-cost - still blocked") == {}  # released after the stall request
+    assert _blocked(_stop(repo, "Waiting for the Operator."))  # plain stops are still continued (F08)
     plan.write_text("# Plan\n- [x] first\n- [ ] second\n- [ ] third\n", encoding="utf-8")
     assert _blocked(_stop(repo, "Next?"))
 
@@ -365,7 +364,8 @@ def test_f10_completed_plan_does_not_block_a_new_start(repo: Path) -> None:
 
 def test_f10_unbound_waiting_plan_is_nobodys(repo: Path) -> None:
     plan = _plan(repo, WAITING_PLAN.replace(_WAITING_STEP, "- [ ] merge"), "agent-env/plans/exec.md")
-    assert _cli(repo, "start", str(plan)).returncode == 0  # unbound (no --session, env dropped)
+    assert _cli(repo, "start", str(plan)).returncode == 5  # no session to bind: refused (C06)
+    assert _cli(repo, "start", str(plan), "--unbound").returncode == 0  # explicit unbound start
     plan.write_text(WAITING_PLAN, encoding="utf-8")
     assert _cli(repo, "start", str(_other(repo)), "--session", "other-2").returncode == 0
 

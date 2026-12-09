@@ -86,8 +86,8 @@ size gates keep the always-on context small so agents spend tokens on the task.
 |---|---|---|---|
 | `always` | `intergrax-core`, `intergrax-english-only-commits` | `.mdc`, `alwaysApply: true`, inlined extract | `@agent-env/rules/<id>.md` import in `CLAUDE.md` |
 | `cursor-always` | `igx-cursor-direct-execution`, `igx-cursor-progress-reporting` | `.mdc`, `alwaysApply: true` | not imported |
-| `explicit` | `igx-enterprise-delivery`, `intergrax-ci-hotfix`, `intergrax-hep-step`, `intergrax-iteration`, `intergrax-micro-implement`, `intergrax-orchestrator-handoff` | `.mdc`, `alwaysApply: false` | skill `/<id>`, `disable-model-invocation: true` (Operator only) |
-| `auto` | `intergrax-agent-roles`, `intergrax-env-vendor-qualification`, `intergrax-independent-audit`, `intergrax-scenario-factory` | `.mdc`, `alwaysApply: false` | skill `/<id>`, model may invoke |
+| `explicit` | `intergrax-ci-hotfix`, `intergrax-iteration`, `intergrax-orchestrator-handoff` | `.mdc`, `alwaysApply: false` | skill `/<id>`, `disable-model-invocation: true` (Operator only) |
+| `auto` | `intergrax-env-vendor-qualification`, `intergrax-independent-audit`, `intergrax-scenario-factory` | `.mdc`, `alwaysApply: false` | skill `/<id>`, model may invoke |
 | `retired` | see below | none | none |
 
 **Always-on core (`intergrax-core`).** Sections: Branch safety, Attribution, Session artifacts, Test budget, Token use, No
@@ -109,42 +109,30 @@ situational procedure loads only when asked, so it costs no tokens otherwise.
 
 ## 3. Skills and subagents
 
-**Skills.** 21 skills live in `agent-env/skills/`. Each is generated as a pointer under `.claude/skills/` and
+**Skills.** 11 skills live in `agent-env/skills/`. Each is generated as a pointer under `.claude/skills/` and
 `.cursor/skills/`. `.claude/settings.json` `skillOverrides` makes `igx-run-plan` and the eight `sfx-*` skills
 user-invocable only and lists many others as name-only (hidden description) to save context.
 
 | Skill | Purpose | Routed role (registry) |
 |---|---|---|
-| `igx-autonomy` | Orchestration protocol: DONE/BLOCKED reports, when the parent decides alone, when to escalate | - |
+| `igx-autonomy` | Execution contract: roles, parallelism, decision boundary, DONE/BLOCKED reports, publication by guard class, verification | orchestrator |
 | `igx-run-plan` | Run an approved or mandate plan to the end; the Stop hook keeps the session working | - |
 | `igx-worktree` | Create and use git worktrees for agents | - |
-| `igx-devos-package-delivery` | Product-first delivery of a package under an Operator mandate | implementer |
-| `igx-devos-trace-record` | Create the minimal traceability ticket for a package | orchestrator |
-| `igx-devos-role-architect` | Read-only planning, package scope and write set | architect-planner |
-| `igx-devos-role-implementer` | Code changes within the approved scope only | implementer |
-| `igx-devos-role-tester` | Run verification, record the checkpoint | tester |
-| `igx-devos-role-reviewer` | Code review handoff; not G6 | reviewer |
-| `igx-devos-qc-orchestrator` | Route Operator intent to roles and subagents | orchestrator |
-| `igx-devos-parallel-orchestration` | Task subagents versus worktrees for parallel delivery | orchestrator |
-| `igx-devos-enterprise-quality-gate` | `igx_gov ticket`, hooks, CI tier mapping before push | implementer |
-| `igx-devos-github-pr-workflow` | Create the PR with `gh`; merge only through `igx_gov merge` | delivery-closure |
 | `sfx-session`, `sfx-discover`, `sfx-specify`, `sfx-resolve`, `sfx-blueprint`, `sfx-integration-setup`, `sfx-test-plan`, `sfx-present` | Scenario Factory lifecycle: proposal-only drafts under `.tmp/sfx/<slug>/` (see DELIVERY-LAYER) | - |
 
 Rules with `loading` `explicit` or `auto` also become `/<id>` skills in Claude Code.
 
-**Subagents.** Four typed agents are synced to adapters; `general-purpose` is denied in Claude Code (settings deny
+**Subagents.** Two typed delivery agents are synced to adapters; `general-purpose` is denied in Claude Code (settings deny
 `Agent(general-purpose)`) and in Cursor (`igx_subagent_guard.py`).
 
 | Agent | Tools | Effort / turns | Purpose |
 |---|---|---|---|
-| `igx-researcher` | Read, Grep, Glob | low / 60 | Answers one research question in at most 15 lines with `path:line` citations; writes nothing |
 | `igx-implementer` | Read, Edit, Write, Grep, Glob, Bash | medium / 150, isolation worktree | Implements one package or plan step in `<parent>/_wt/<repo>/<slug>`; commits with `Ref:`; after `igx_gov ticket` may push its own branch and run `gh pr create/view/checks`; never `gh pr merge`, `gh api` writes, `curl`, `git config`, `reset --hard`, `--no-verify`, force push or `INTERGRAX_SKIP_*` |
 | `igx-reviewer` | Read, Grep, Glob | medium / 60 | Read-only advisory pre-review; findings as `severity \| path:line \| defect \| failure scenario`; never writes `Review: PASS`, never declares G6 |
-| `igx-architect` | Read, Grep, Glob, Write | high / 60 | Planner; writes only under `agent-env/plans/` or a caller-named ticket file |
 
-All four end with exactly `DONE: <one line>` or `BLOCKED: <type>: ...` and state that the `maxTurns` stop is not
+Both end with exactly `DONE: <one line>` or `BLOCKED: <reason>` and state that the `maxTurns` stop is not
 completion. Six `sfx-*` agent files are declarative persona briefs, not synced. Generation targets: `.claude/agents/`,
-`.cursor/agents/` and `.codex/agents/*.toml` (researcher and reviewer get no shell tool in Codex).
+`.cursor/agents/` and `.codex/agents/*.toml` (the reviewer gets no shell tool in Codex).
 
 **Why.** Typed subagents with a fixed tool set make delegation cheap and bounded; the reviewer has no shell so its advice
 cannot mutate anything.
@@ -157,7 +145,7 @@ Rights (`may_commit`, `may_merge`, `commit_scope`), `default_role` and `subagent
 `requires_worktree`) are defined only in `governance/agent-control-plane/role_registry.yaml`; this document does not
 restate them.
 
-- `skill_routing_registry.yaml`: ten `igx-devos-*` skills mapped to a role and a path.
+- `skill_routing_registry.yaml`: `igx-autonomy` mapped to a role and a path.
 - `task_lifecycle.yaml`: states `draft`, `plan_pending`, `plan_approved`, `in_progress`, `quality_gate`,
   `ready_for_audit`, `closed`. A mandate ticket starts at `in_progress`; `plan_pending` and `plan_approved` and their
   approval guard are legacy. `in_progress` to `quality_gate` requires `igx_gov ticket`. Guards are enforced by

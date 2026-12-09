@@ -1,17 +1,13 @@
-# InterGRAX agent role registry (Delivery DevOS control plane)
-# Delivery rules are canonical in agent-env/rules/intergrax-core.md (Delivery, Autonomy); this file holds the rights.
-# Commit SSOT: may_commit on the role. implementer=true (own branch). Ordinary change: no ticket, no Ref trailer;
-# a session delivering its own change acts as implementer, pushes its branch, opens the PR and merges it through
-# `igx_gov merge`. Ticket packages only: Ref trailer and the ticket's session separation (see implementer).
-# orchestrator=false: no commit, no branch integration; may push a sub-agent branch and open its PR.
-# may_merge guarded = merge or squash into development only via `igx_gov merge` when its checks pass; paths outside
-# the agent-mergeable tiers of governance/merge_policy/protected_paths.yaml stay Operator-merged (exit 3).
-# A subagent may commit only when maps_to has may_commit true.
-# Ticket packages: the reviewer's only commit is `igx_gov review-record` (commit_scope review_record_only); a counted
-# PASS comes from a separate reviewer session, never from the igx-reviewer subagent.
-# Cursor integrator: only the cursor-runtime integrator may publish/merge scoped accepted PRs via Cursor gate.
-# No existing Claude Code role, map, or subagent is modified by the Cursor-only addition.
-# max_parallel is an upper bound per orchestrator. best-of-n-runner is raised only after a recorded resource benchmark.
+# InterGRAX agent role registry (Delivery DevOS control plane): rights and limits only.
+# Procedure lives in agent-env/rules/intergrax-core.md and agent-env/skills/igx-autonomy/SKILL.md.
+# Commit SSOT: may_commit on the role. may_merge guarded = merge into development only via `igx_gov merge` when its
+# checks pass; paths outside the agent-mergeable tiers of governance/merge_policy/protected_paths.yaml stay
+# Operator-merged (exit 3). A subagent commits only when maps_to has may_commit true and ends with DONE; its parent
+# merges (the bash guard binds `igx_gov merge` to the top-level session).
+# max_parallel is an upper bound per orchestrator. generalPurpose, best-of-n-runner, ci-investigator, bugbot and
+# security-review are Cursor-only limits (Claude Code denies general-purpose); Claude Code runs igx-implementer
+# (max_parallel 6) and the native Explore/Plan agents.
+# Cursor integrator: only the cursor-runtime integrator may publish/merge scoped accepted PRs via the Cursor gate.
 # uv/pytest: one process per session; core caps machine-wide concurrency.
 
 version: "1.0"
@@ -22,76 +18,47 @@ default_role: orchestrator
 
 roles:
   orchestrator:
-    description: Routes operator intent; may spawn subagents per subagent_role_map.
+    description: Routes the task; may spawn subagents per subagent_role_map; never commits.
     allowed_skills:
-      - igx-devos-qc-orchestrator
-      - igx-devos-package-delivery
-      - igx-devos-parallel-orchestration
-      - igx-devos-trace-record
+      - igx-autonomy
     may_commit: false
     may_merge: guarded
     merge_route: igx_gov merge
 
   architect-planner:
-    description: Read-only planning; package scope, write set and traceability record.
+    description: Read-only planning and exploration.
     allowed_skills:
-      - igx-devos-role-architect
-      - igx-devos-trace-record
+      - igx-autonomy
     may_commit: false
 
   implementer:
-    description: >-
-      Code changes on its own branch. Ordinary change (default): no ticket and no Ref trailer; the implementer
-      pushes its branch, opens the PR and merges it through igx_gov merge (operator-tier paths stay
-      Operator-merged). Ticket packages (elevated paths, open ticket packages) only: the commit right binds to the
-      session the ticket names as Implementer session, inside the ticket write set, with the Ref trailer, and the
-      merging session differs from every Implementer session (a mandate-covered ticket's Reviewer session may merge
-      after its own PASS); reviewer and certifier independence is unchanged.
+    description: Code changes on its own branch; ordinary change has no ticket and no Ref trailer; elevated packages bind to the ticket Implementer session and write set.
     allowed_skills:
-      - igx-devos-role-implementer
-      - igx-devos-package-delivery
-      - igx-devos-enterprise-quality-gate
+      - igx-autonomy
     may_commit: true
     may_merge: guarded
     merge_route: igx_gov merge
 
   tester:
-    description: Runs verification; records checkpoint in ticket.
+    description: Runs verification; read-only.
     allowed_skills:
-      - igx-devos-role-tester
-      - igx-devos-enterprise-quality-gate
+      - igx-autonomy
     may_commit: false
 
   reviewer:
-    description: >-
-      Code review handoff; not G6 certification. T-IGX-177-A: for a mandate-covered ticket only (a `Mandate:` line
-      valid on origin/development), the Reviewer session may run `igx_gov merge` after recording its own
-      `Review: PASS @ <sha>`; for every other ticket the merging session still differs from the reviewer. No
-      Implementer session (current or previous) of a ticket can review or merge it. T-IGX-178-A: the reviewer
-      session records its PASS only with `igx_gov review-record` (ticket Review/Lifecycle lines, own PR branch,
-      fast-forward); for an already merged PR the same command records it after the merge (new branch and PR);
-      it commits nothing else.
+    description: Review; commits only review records (`igx_gov review-record`); never G6 certification; no Implementer session of a ticket reviews or merges it.
     allowed_skills:
-      - igx-devos-role-reviewer
+      - igx-autonomy
     may_commit: false
     commit_scope: review_record_only
     may_merge: guarded
     merge_route: igx_gov merge
     review_route: igx_gov review-record
 
-  delivery-closure:
-    description: PR creation and batch checklist; guarded merge via igx_gov merge only.
-    allowed_skills:
-      - igx-devos-github-pr-workflow
-      - igx-devos-enterprise-quality-gate
-    may_commit: false
-    may_merge: guarded
-    merge_route: igx_gov merge
-
   independent-quality-auditor:
     description: Separate session G6 audit per AUDIT_PROTOCOL; never in implementer chat.
     allowed_skills:
-      - igx-devos-role-reviewer
+      - igx-autonomy
     may_commit: false
     declares_g6_pass: false
 
@@ -99,8 +66,7 @@ roles:
     description: Cursor-only integration of reviewed changes via scoped runner; never Claude.
     runtime: cursor
     allowed_skills:
-      - igx-devos-package-delivery
-      - igx-devos-enterprise-quality-gate
+      - igx-autonomy
     may_commit: true
     commit_scope: own_worktree_integration_branch
     remote_scope: cursor_scoped_pr_only
@@ -131,10 +97,6 @@ subagent_role_map:
     max_parallel: 2
     read_only: false
     requires_worktree: true
-  igx-researcher:
-    maps_to: architect-planner
-    max_parallel: 3
-    read_only: true
   igx-implementer:
     maps_to: implementer
     max_parallel: 6
@@ -144,10 +106,6 @@ subagent_role_map:
     maps_to: reviewer
     max_parallel: 1
     read_only: true
-  igx-architect:
-    maps_to: architect-planner
-    max_parallel: 1
-    read_only: false
   igx-integrator:
     maps_to: integrator
     runtime: cursor

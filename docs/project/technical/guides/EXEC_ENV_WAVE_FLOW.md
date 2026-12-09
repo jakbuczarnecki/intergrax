@@ -9,7 +9,7 @@ mandate model (T-IGX-177-A, `governance/mandates/README.md`).
 - The Operator merges one mandate `governance/mandates/M-NNN.yaml` (requirements, scope, allowed paths, operations,
   budget, validity). It authorizes every routine package inside it; no per-package approval, delegation record or
   pre-published plan.
-- Each package gets one minimal traceability record `governance/tickets/T-IGX-<NN>-<L>.md` (`/igx-devos-trace-record`):
+- Each package gets one minimal traceability record `governance/tickets/T-IGX-<NN>-<L>.md` (`/igx-autonomy`, Publication by guard class):
   `Mandate:`, `Implementer session:`, `## Lifecycle state`, `## Write set`, `## Review`. It rides in the package PR.
 
 ## 2. One PR per package
@@ -41,7 +41,7 @@ Each package gets its own branch and PR to `development`. Commits land in this o
   `governance/merge_policy/protected_paths.yaml`, or outside the record write set and the mandate paths.
 - The PR carries no review (C4), or the record lacks `Implementer session:` or `## Review`.
 
-Tickets authorized before the mandate model keep their recorded legacy approval (`/igx-devos-package-delivery`,
+Tickets authorized before the mandate model keep their recorded legacy approval ([`IGX-SDD-REFERENCE.md`](../devos/IGX-SDD-REFERENCE.md),
 Legacy contracts) or migrate to a mandate (`governance/mandates/README.md`); no new package uses that path.
 
 Budget: the mandate `budget.policy` must exist; `budget.limits` is a process limit. No gate reads cost or token

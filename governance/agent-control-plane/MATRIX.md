@@ -2,13 +2,12 @@
 
 | Role | allowed_skills |
 |------|----------------|
-| architect-planner | igx-devos-role-architect, igx-devos-trace-record |
-| delivery-closure | igx-devos-github-pr-workflow, igx-devos-enterprise-quality-gate |
-| implementer | igx-devos-role-implementer, igx-devos-package-delivery, igx-devos-enterprise-quality-gate |
-| independent-quality-auditor | igx-devos-role-reviewer |
-| integrator | igx-devos-package-delivery, igx-devos-enterprise-quality-gate |
-| orchestrator | igx-devos-qc-orchestrator, igx-devos-package-delivery, igx-devos-parallel-orchestration, igx-devos-trace-record |
-| reviewer | igx-devos-role-reviewer |
-| tester | igx-devos-role-tester, igx-devos-enterprise-quality-gate |
+| architect-planner | igx-autonomy |
+| implementer | igx-autonomy |
+| independent-quality-auditor | igx-autonomy |
+| integrator | igx-autonomy |
+| orchestrator | igx-autonomy |
+| reviewer | igx-autonomy |
+| tester | igx-autonomy |
 
 Regenerate: `uv run python scripts/governance/generate_control_plane_matrix.py`

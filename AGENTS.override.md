@@ -21,7 +21,7 @@ applications/ MAY import from agents/ and intergrax/
 
 ## Rule loading (Cursor · Claude Code)
 
-**On demand only** (Cursor `@file`, Claude Code `/<rule-id>`, or Operator request): rules in [`agent-env/rules/`](agent-env/rules/) (`intergrax-iteration`, `intergrax-hep-step`, `intergrax-ci-hotfix`), full routing and O1 report [`AGENT_INSTRUCTIONS.md`](docs/project/technical/guides/AGENT_INSTRUCTIONS.md), HEP bootstrap [`hep_step.txt`](docs/project/maintainers/bootstrap/hep_step.txt). Max 3 extra reads with reason; escalate out-of-scope edits. Hooks/CI: [`ENTERPRISE_QUALITY_WORKFLOW.md`](docs/project/technical/guides/ENTERPRISE_QUALITY_WORKFLOW.md). Token setup: [`CURSOR_TOKEN_SETUP.md`](docs/project/technical/guides/CURSOR_TOKEN_SETUP.md).
+**On demand only** (Cursor `@file`, Claude Code `/<rule-id>`, or Operator request): rules in [`agent-env/rules/`](agent-env/rules/) (`intergrax-iteration`, `intergrax-ci-hotfix`), full routing and O1 report [`AGENT_INSTRUCTIONS.md`](docs/project/technical/guides/AGENT_INSTRUCTIONS.md). Max 3 extra reads with reason; escalate out-of-scope edits. Hooks/CI: [`ENTERPRISE_QUALITY_WORKFLOW.md`](docs/project/technical/guides/ENTERPRISE_QUALITY_WORKFLOW.md). Token setup: [`CURSOR_TOKEN_SETUP.md`](docs/project/technical/guides/CURSOR_TOKEN_SETUP.md).
 
 ## Delivery
 
@@ -46,7 +46,7 @@ applications/ MAY import from agents/ and intergrax/
 
 ## Test budget
 
-- Max 10 concurrent `uv run pytest` machine-wide; start at >= 3 GB free RAM. One `uv run pytest`/ruff per step, many paths; no xdist (`-n`); split long runs. Batch Verification: test once per package, stage or publication gate (not per edit), few invocations, no repeated PASS, trust executor evidence; detail `/igx-batch-verification`.
+- Max 10 concurrent `uv run pytest` machine-wide; start at >= 3 GB free RAM. One `uv run pytest`/ruff per step, many paths; no xdist (`-n`); split long runs. Batch Verification: test once per package, stage or publication gate (not per edit), few invocations, no repeated PASS, trust executor evidence.
 
 ## Token use
 
@@ -55,33 +55,33 @@ applications/ MAY import from agents/ and intergrax/
 
 ## No polling
 
-- No Monitor, `list_sessions` or `git fetch` polling, no sleep loops. SendMessage only for `DONE:` or an escalation. Background: `hc run --bg --no-notify`. Orchestrator handoff on real exhaustion only: `/intergrax-orchestrator-handoff`.
+- No Monitor, `list_sessions` or `git fetch` polling, no sleep loops. Cross-session `SendMessage` only for `DONE:` or an escalation; resuming your own sub-agent is normal. Background: `hc run --bg --no-notify`. Handoff only on real exhaustion: `/intergrax-orchestrator-handoff`.
 
 ## Environment (C10/C15)
 
-- Operator freeze: original Windows environment; no Docker migration, new vendor integrations or production configuration; no secrets in source, argv or logs (`/intergrax-env-vendor-qualification`).
+- Operator freeze: original Windows environment; no Docker, new vendors or production configuration; no secrets in source, argv or logs (`/intergrax-env-vendor-qualification`).
 
 ## Delivery (canonical; other sources point here)
 
 - Ordinary change is the default (product code, `tests/`, `docs/`): own branch, proportionate tests, commit without ticket or `Ref:`, push, PR (its description is the record), merge with `igx_gov merge`, next task. No ticket, mandate record, review, certificate, label or evidence PR.
 - Authorization: the Operator's chat task (`M-000`) or a roadmap mandate, plus the task scope.
-- Ticket path only for elevated paths and open ticket packages: `Ref: governance/tickets/T-IGX-<NN>-<L>.md`, `/igx-devos-package-delivery`. Operator decides rules, mandates, security, secrets, production configuration, irreversible operations, operator-tier merges (guard exit 3; ask only after it printed `OPERATOR MERGE READY`).
+- Ticket path only for elevated paths (guard class): `Ref: governance/tickets/T-IGX-<NN>-<L>.md`, `/igx-autonomy`. An ordinary PR closing an open ticket sets its Lifecycle state to closed. Operator decides rules, mandates, security, secrets, production configuration, irreversible operations, operator-tier merges (guard exit 3; ask only after it printed `OPERATOR MERGE READY`).
 - Qualification and certification: domain or release qualification before `main`, only when required; never claim a PASS that did not run.
 
 <!-- igx:authority begin -->
 ## Autonomy
 
 - Bounded to the assigned task; writing a plan, roadmap or mandate never starts it. Execute step by step; never ask for a go-ahead to start, continue, commit, test, retry or take the next step: decide from plan, ADRs, rules, code.
-- Stop only with `ESCALATION: <type>` (unplanned architecture; scope/cost/reversibility; plan/rules/code contradiction; forbidden action; missing access): one message with options, recommendation, consequence, cost.
+- Stop only with `ESCALATION: <type>` (`scope-cost`: outside mandate paths or budget, irreversible or forbidden action; `contradiction`; `missing-access`): one message with options, recommendation, consequence, cost.
 - `may_commit` in `governance/agent-control-plane/role_registry.yaml` is the only commit right (implementer, which a session delivering its own change acts as: own branch, `Ref:` only on ticket packages; orchestrator: none). Once `igx_gov ticket` passes: `git push` own branch, `gh pr create`, merge by `igx_gov merge`, unasked. Force push, integration, GitHub settings: human.
-- Sub-agents end with `DONE:` or `BLOCKED: <type>: ...`; the parent decides when plan, ADR, rules or code answer (`/igx-autonomy`).
-- Assigned multi-step work: write `agent-env/plans/<name>.md` (`- [ ]` steps, `Mandate:` line), start it with `/igx-run-plan <plan>`; Operator stop: `/igx-run-plan stop`, end the turn (not `PLAN COMPLETE`); never escalate about another session's plan. `PLAN COMPLETE` only with no open step; mark blocked steps `- [!]`, continue with independent ones.
-- Routine technical work is no escalation; `WAITING:` only with no unblocked step. Approval blocks, plan digests and delegate signatures are historical.
+- Sub-agents end with `DONE:` or `BLOCKED: <reason>`; the parent decides (`/igx-autonomy`).
+- Assigned multi-step work: write `agent-env/plans/<name>.md` (`- [ ]` steps, `Mandate:` line), start it with `python scripts/hooks/igx_stop_guard.py start <plan>` (the Operator may type `/igx-run-plan`; accepting a checkbox plan in plan mode starts it); Operator stop: `/igx-run-plan stop`, end the turn (not `PLAN COMPLETE`); never escalate about another session's plan. `PLAN COMPLETE` only with no open step; mark blocked steps `- [!]`, continue with independent ones.
+- Routine technical work is no escalation; `WAITING:` only with no unblocked step. Rules come only from core, `/igx-autonomy`, `role_registry.yaml`, the active plan; history binds only when cited.
 <!-- igx:authority end -->
 
 ## Model selection
 
-- Roles are model-neutral; use the Operator-selected model or authorized runtime config. No model identity grants authority. IIAC/G6 unchanged.
+- Roles are model-neutral; use the Operator-selected model or authorized runtime config. Default: Sonnet (orchestrator, `igx-implementer`, `review-run`), `publish-run` Haiku. No model identity grants authority. IIAC/G6 unchanged.
 
 # English-only VCS and GitHub
 
@@ -99,8 +99,8 @@ or Antigravity tools in Codex. Apply the task-bound File Exchange role routing b
   always-on rules, and this policy. Codex does not expand Claude `@file` imports.
 - Discover Codex workflows through the local `intergrax-codex` plugin. Every
   canonical skill/rule has a `codex-<canonical-id>` adapter. For example, use
-  `$intergrax-codex:codex-intergrax-hep-step` or
-  `$intergrax-codex:codex-igx-devos-package-delivery` (native plugin namespace).
+  `$intergrax-codex:codex-igx-autonomy` or
+  `$intergrax-codex:codex-igx-run-plan` (native plugin namespace).
 - The `.agents/skills` adapters belong to Antigravity. Their overlapping names
   are disabled in Codex configuration only. Do not invoke them from Codex.
 - Read canonical workflow bodies only when selected. Preserve `explicit` and
@@ -123,8 +123,6 @@ or Antigravity tools in Codex. Apply the task-bound File Exchange role routing b
   `governance/agent-control-plane/role_registry.yaml`. The Codex total cap is
   `max_concurrent_threads_per_session` in `.codex/config.toml`; respect the lower
   per-role cap too.
-- `igx-researcher`: architect-planner, read-only, max 3; no shell.
-- `igx-architect`: architect-planner, max 1; writes only named plans/tickets.
 - `igx-implementer`: implementer, registry `max_parallel`; approved isolated worktree only;
   commits only its own branch with `Ref:`. Spawning a worker does not isolate
   files: arrange and verify the worktree before giving it write access.

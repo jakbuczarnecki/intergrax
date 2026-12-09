@@ -15,7 +15,7 @@ Sizes are bytes, measured the way `check_cursor_token_setup.py` measures them (U
 | `AGENTS.md` (root stub, 31 lines; CI max 45) | Yes (Cursor) | 2,248 |
 | `.cursor/rules/intergrax-core.mdc` (extract of `agent-env/rules/intergrax-core.md`) | Yes (`loading: always` → `alwaysApply: true`, text inlined) | 5,199 |
 | `.cursor/rules/intergrax-english-only-commits.mdc` (full body) | Yes (`loading: always` → `alwaysApply: true`) | 579 |
-| `agent-env/rules/intergrax-hep-step.md` | On demand / `@` | 907 |
+| `agent-env/rules/intergrax-hep-step.md` | Retired (tombstone, no adapter) | 907 |
 | `agent-env/rules/intergrax-iteration.md` | On demand / `@` | 1,964 |
 | `docs/project/technical/guides/AGENT_INSTRUCTIONS.md` | No - `@` on demand | 19,297 |
 
@@ -46,7 +46,7 @@ No Background Agents for layer audits unless operator opts in. Typed `igx-*` sub
 
 Bootstraps encode `SESSION:` + `READ_BUDGET:` + `OUTPUT_BUDGET:` on lines 1–3.
 
-HEP implement steps: [`docs/project/maintainers/bootstrap/hep_step.txt`](../../maintainers/bootstrap/hep_step.txt) - edit `STEP=` / `SCOPE=` per C13–C16. Bootstrap lines 1–3 require `@intergrax-hep-step.md` + mandatory preflight before read/edit. **Also `@`:** [`agent-env/rules/intergrax-hep-step.md`](../../../../agent-env/rules/intergrax-hep-step.md).
+HEP implement steps: [`docs/project/maintainers/bootstrap/hep_step.txt`](../../maintainers/bootstrap/hep_step.txt) - edit `STEP=` / `SCOPE=` per C13–C16. Bootstrap lines 1–3 require `@intergrax-hep-step.md` + mandatory preflight before read/edit. **Also `@`:** [`agent-env/rules/intergrax-hep-step.md`](../../../../agent-env/rules/intergrax-hep-step.md).  *(EXEC-CONTRACT-SIMPLIFY: `intergrax-hep-step` is retired; the bootstrap file is historical.)*
 
 ---
 
@@ -85,7 +85,7 @@ Domain read scope (when load is allowed): arch/plan hub read-scope blocks + one 
 
 | Rule | When |
 |------|------|
-| [`agent-env/rules/intergrax-hep-step.md`](../../../../agent-env/rules/intergrax-hep-step.md) | Operator asks for HEP / EVID implementation step (C13+) |
+| [`agent-env/rules/intergrax-hep-step.md`](../../../../agent-env/rules/intergrax-hep-step.md) | Retired (EXEC-CONTRACT-SIMPLIFY); kept as a tombstone |
 
 Operator instruction + listed files = source of truth. No repo search, no full docs, no full test suite unless listed. Token usage in final report: only if Cursor provides it - no guesses.
 

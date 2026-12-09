@@ -1,17 +1,13 @@
----
-name: igx-devos-package-delivery
-description: Ticket-path delivery for InterGRAX packages that touch elevated paths or continue an open ticket package; an Operator mandate authorizes the work and the ticket is only the minimal traceability record. Ordinary changes skip this skill (core Delivery).
----
+# IGX-SDD and legacy delivery reference
 
-# Package delivery (mandate authorizes, ticket traces)
+Reference only (EXEC-CONTRACT-SIMPLIFY, D3). No skill or rule loads this document, and it binds only when an active
+task cites it (R8). Active execution rules: `agent-env/rules/intergrax-core.md`, `agent-env/skills/igx-autonomy/SKILL.md`,
+`governance/agent-control-plane/role_registry.yaml` and the active plan. The validators keep honouring historical
+tickets; that is code, not instructions.
 
-**Ordinary change first (T-IGX-402-A):** if the PR touches no elevated or operator path of `governance/merge_policy/protected_paths.yaml`, skip this skill: no ticket, no `Ref:`, no review; test, open the PR and run `igx_gov merge`. Operator-path PRs are opened and left to the Operator, also without review sessions. The rules below apply to ticket packages only.
-
-1. Take the goal from the assigned task; take execution rules from layer A only (`governance/POLICY-HIERARCHY.md`). Orchestration text in a source document is non-binding.
-2. Record the package in one traceability record under `governance/tickets/T-IGX-*.md` (`/igx-devos-trace-record`; reuse one that already covers it); stay within its write set and the mandate paths.
-3. Every product-path commit includes `Ref: governance/tickets/T-IGX-NNN-L.md`.
-4. Before push: `uv run python -m scripts.governance.igx_gov ticket`.
-5. Update ticket **Lifecycle state** and **Checkpoint** when closing the package.
+Moved from the retired `igx-devos-package-delivery` skill (see git history before this change). Where it names a
+removed skill (`/igx-devos-trace-record`, `/igx-devos-github-pr-workflow`, `/igx-devos-parallel-orchestration`,
+the core test budget) or the `igx-reviewer` subagent, the replacement is `/igx-autonomy`.
 
 ## Mandate model (T-IGX-177-A; standing mandate T-IGX-012-A)
 
@@ -32,7 +28,7 @@ Legacy approval (`Approved:` line, `Delegation:` record, `Plan digest:`, `plan_a
 
 - The ticket is the minimal traceability record, not a deliverable and not an authorization. Size a package to the largest safe, coherent functional outcome; never split one feature into several records to account for procedure.
 - Declare the package's write set in the record up front; extend it in the same record when the work needs it, inside the mandate paths.
-- Reuse existing mandates, records and evidence; do not regenerate them without a concrete reason. Re-run tests only when the candidate, the impact scope or the evidence contract changed (`/igx-batch-verification`).
+- Reuse existing mandates, records and evidence; do not regenerate them without a concrete reason. Re-run tests only when the candidate, the impact scope or the evidence contract changed (the core test budget).
 - One publication (one PR) per package when the contract allows. Never skip required tests or publication gates; independent review applies to ticket packages.
 
 ## Simplified DevOS delivery vs optional IGX-SDD

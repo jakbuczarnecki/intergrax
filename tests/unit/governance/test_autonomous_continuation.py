@@ -19,13 +19,15 @@ def _plan(root: Path, body: str) -> None:
 def repo(tmp_path: Path) -> Path:
     (tmp_path / ".git").mkdir()
     _plan(tmp_path, "- [ ] one\n- [ ] two\n- [ ] three\n")
-    assert _cli(tmp_path, "start", str(tmp_path / "plan.md")).returncode == 0
+    assert _cli(tmp_path, "start", str(tmp_path / "plan.md"), "--unbound").returncode == 0
     return tmp_path
 
 
 def test_waiting_with_independent_open_step_blocked_then_passes(repo: Path) -> None:
     out = _stop(repo, "WAITING: CI")
     assert _blocked(out) and "one" in out["reason"] and "unblocked open step" in out["reason"]
+    assert _blocked(_stop(repo, "WAITING: CI"))  # counted into the one budget
+    assert "PLAN STALLED" in _stop(repo, "WAITING: CI")["reason"]
     assert _stop(repo, "WAITING: CI") == {}
 
 
@@ -65,10 +67,11 @@ def test_blocker_resolution_reactivates_guard(repo: Path) -> None:
 def test_escalation_does_not_silence_continuation(repo: Path) -> None:
     out = _stop(repo, ESC)
     assert _blocked(out) and "- [!]" in out["reason"]
-    assert _stop(repo, ESC) == {}
-    out = _stop(repo, "I will wait.")  # checkboxes unchanged, still continued
+    assert _blocked(_stop(repo, ESC))
+    assert "PLAN STALLED" in _stop(repo, ESC)["reason"]  # the third counted stop asks for the stall report
+    assert _stop(repo, "PLAN STALLED: one; two; three") == {}  # released: no ping-pong
+    out = _stop(repo, "I will wait.")  # checkboxes unchanged, still continued after the release
     assert _blocked(out) and "one" in out["reason"]
-    assert _stop(repo, ESC) == {}  # identical blocker never re-escalated, no ping-pong
 
 
 def test_collision_resolved_and_new_blocker_changes_signature(repo: Path) -> None:
@@ -86,7 +89,7 @@ def test_operator_stop_is_final(repo: Path) -> None:
     _autostart(repo, {"session_id": "s-1", "tool_input": {"planFilePath": str(repo / "plan.md")}})
     assert not (repo / ACTIVE).exists()
     assert _cli(repo, "start", str(repo / "plan.md")).returncode == 4
-    assert _cli(repo, "start", str(repo / "plan.md"), "--resume").returncode == 0
+    assert _cli(repo, "start", str(repo / "plan.md"), "--resume", "--unbound").returncode == 0
 
 
 def test_plan_complete_refused_until_all_done(repo: Path) -> None:
@@ -101,11 +104,12 @@ def test_plan_complete_refused_until_all_done(repo: Path) -> None:
     assert not (repo / ACTIVE).exists()
 
 
-def test_loop_bound_third_plain_stop_allowed_with_warning(repo: Path) -> None:
+def test_loop_bound_third_plain_stop_asks_for_plan_stalled(repo: Path) -> None:
     assert _blocked(_stop(repo, "plain"))
     assert _blocked(_stop(repo, "plain"))
     out = _stop(repo, "plain")
-    assert not _blocked(out) and "systemMessage" in out
+    assert _blocked(out) and "PLAN STALLED" in out["reason"]
+    assert _stop(repo, "plain") == {}
 
 
 def test_status_prints_owner(repo: Path) -> None:
@@ -117,16 +121,19 @@ def test_status_prints_owner(repo: Path) -> None:
 def test_waiting_refusal_counts_toward_loop_bound(repo: Path) -> None:
     assert _blocked(_stop(repo, "WAITING: CI"))
     assert _blocked(_stop(repo, "plain"))
-    out = _stop(repo, "plain")  # one WAITING refusal + two plain stops: third forced turn is not demanded
-    assert not _blocked(out) and "systemMessage" in out
+    out = _stop(repo, "plain")  # one WAITING refusal + two plain stops: the budget asks for the stall report
+    assert _blocked(out) and "PLAN STALLED" in out["reason"]
+    assert _stop(repo, "plain") == {}
     _plan(repo, "- [ ] one\n- [ ] two\n- [ ] three\n- [ ] four\n")
     assert _blocked(_stop(repo, "plain"))
     assert _blocked(_stop(repo, "plain"))
-    assert _stop(repo, "WAITING: CI") == {}  # loop limit reached: WAITING is not refused again
+    assert "PLAN STALLED" in _stop(repo, "WAITING: CI")["reason"]  # WAITING shares the budget
+    assert _stop(repo, "WAITING: CI") == {}
 
 
 def test_bad_escalation_refusal_counts_toward_loop_bound(repo: Path) -> None:
     assert _blocked(_stop(repo, "plain"))
-    assert _blocked(_stop(repo, "ESCALATION: please decide"))  # not an Operator type: refused once
+    assert _blocked(_stop(repo, "ESCALATION: please decide"))  # not an Operator type: refused, counted
     out = _stop(repo, "plain")
-    assert not _blocked(out) and "systemMessage" in out
+    assert _blocked(out) and "PLAN STALLED" in out["reason"]
+    assert _stop(repo, "plain") == {}

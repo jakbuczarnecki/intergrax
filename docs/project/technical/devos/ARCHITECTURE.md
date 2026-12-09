@@ -82,10 +82,8 @@ flowchart LR
 |---|---|
 | Operator | The human. Merges mandates and every governance surface, decides Operator-reserved questions, changes GitHub settings. |
 | Orchestrator session | The lead agent session (default role `orchestrator`). Plans, implements or delegates, runs gates, opens PRs. May merge only through `igx_gov merge`. |
-| `igx-researcher` | Subagent, read-only, answers one research question. |
-| `igx-architect` | Subagent, planner; writes only plan files or a named ticket. |
 | `igx-implementer` | Subagent, implements one package or plan step in its own worktree and commits with a `Ref:` trailer. |
-| `igx-reviewer` | Subagent, read-only advisory pre-review. Never records a PASS and never declares G6. |
+| `igx-reviewer` | Subagent, read-only advisory pre-review; kept as the Cursor integrator's reviewer gate (`igx_integrator.py`). Never records a PASS and never declares G6. Read-only search and planning use the native Explore and Plan agents. |
 | Reviewer session | A separate session that performs the independent C4 code review: a desktop session (`local_<uuid>`) using `igx_gov review-record`, or a headless session (`cli_<uuid>`) started by `igx_gov review-run`. |
 | GitHub | Hosts PRs, Actions and the rulesets for `development` and `main`. The only server-side enforcement. |
 | Local hooks | Claude Code hooks, Cursor and Codex guards, git `pre-commit` and `pre-push`. Local, process-attested controls. |

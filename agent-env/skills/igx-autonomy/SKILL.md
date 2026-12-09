@@ -1,102 +1,76 @@
 ---
 name: igx-autonomy
-description: Orchestration protocol and decision policy - sub-agent DONE/BLOCKED reports, when the parent decides alone, when and how to escalate to the Operator
+description: Execution contract - roles, parallelism, decision boundary, sub-agent reports, publication by guard class, verification, escalation
 ---
 
 # igx-autonomy
 
-Goal: the assigned plan or task runs without go-ahead questions; the Operator hears only about what was not planned.
+The single execution skill. The assigned task runs without go-ahead questions; the Operator hears only about the three escalation types and operator-tier merges. Rules come only from core, this skill, `governance/agent-control-plane/role_registry.yaml` and the active plan; a historical record, archived plan or legacy procedure binds only when the active task cites it.
 
-## Task bounds
+## Roles and task bounds
 
-- Delegate only work inside your own task.
-- Never start or propose a session to execute a mandate, roadmap or plan you only prepared, checked, approved or published.
-- The handoff guard denies a brief naming a mandate or plan that your own active plan does not execute; use initiation `offer` when the Operator named that session.
+- A session that runs a plan, roadmap or campaign is the orchestrator: it decomposes, delegates, keeps the plan current, verifies `DONE` against git and publishes. It does not implement packages and does not commit (`may_commit: false`).
+- A session given one change implements it end to end as implementer (own branch, tests, push, PR, merge by class).
+- Work only inside your own task. Never start or propose a session to execute a mandate, roadmap or plan you only prepared; the handoff guard denies a brief naming one your active plan does not execute (initiation `offer` when the Operator named that session).
 - An Operator stop: `/igx-run-plan stop`, end the turn, no further escalations.
+
+## Parallelism
+
+- Every ready independent package starts at once, one `igx-implementer` each: count = `min(ready packages, max_parallel 6, resources)`. Serialize only on a real dependency or a shared file.
+- Resources: >= 3 GB free RAM per concurrent pytest, >= 12 GiB free disk per new worktree, <= 10 pytest machine-wide (core). `max_parallel` per agent: registry.
+- Run long `review-run` / `publish-run` calls with `run_in_background` so dispatching continues. Do not poll, sleep or wait in a loop.
+- Sub-agents never launch sub-agents and never message the Operator. Typed agents: `igx-implementer` (worktree), native `Explore` (read-only) and `Plan`; `general-purpose` is denied.
+
+## Decision boundary
+
+Inside the mandate the orchestrator decides every technical matter: write set, package cut, dependencies, conflicts, architecture inside approved ADRs, a red test, a missing implementation, an unverified state. It records a write-set change in the traceability record when one exists and in one plan line under the step. Never ask the Operator whether to continue, commit, test, retry or start the next step.
+
+Only three things stop work, in ONE message starting `ESCALATION: <type>` with the problem, options, recommendation, consequence and cost per item, batching every open item:
+
+- `scope-cost`: outside the mandate paths or budget, irreversible, or needs a forbidden action (merge outside `igx_gov merge`, force push, settings, secrets, protected paths).
+- `missing-access`: a permission, tool or credential the task needs is absent (a permission refusal of `publish-run` included).
+- `contradiction`: a rule versus the mandate or code that precedence cannot resolve.
+
+A blocked package never blocks the others: mark it `- [!] <step> - <reason>` and continue with the next independent step. `WAITING:` only when no unblocked step remains (`- [!] <step> - waiting: <who>`). A turn ends only with `PLAN COMPLETE`, `ESCALATION:` / `WAITING:` with no unblocked step, the anti-loop `PLAN STALLED`, or an Operator stop.
+
+Two ineffective attempts on the same cause: stop that item, name the blocker in one line, continue the rest.
 
 ## Sub-agent report
 
-A sub-agent ends with exactly one line:
+A sub-agent ends with exactly one line: `DONE: <sha, tests>` or `BLOCKED: <reason>`. Any `BLOCKED` goes to the orchestrator, which decides it under the boundary above and resumes the worker (`SendMessage`) or relaunches it; a sub-agent never escalates to the Operator. A worker ending with neither line counts as failed; at most one correction or relaunch per worker per step.
 
-- `DONE: <one line>` - result, commit sha, tests.
-- `BLOCKED: <type>: <what, options, recommendation>` - type is one of the escalation types below.
+## Publication by guard class
 
-## Parent decides alone
+The guard class alone picks the path (`governance/merge_policy/protected_paths.yaml`, `igx_gov merge`). Commands run from Bash (PowerShell denies `merge` and `review-record`). Push only with an explicit refspec `git push -u origin <own-branch>`; bare `git push`, a push to `development`, force push, `gh pr merge`, `--admin`, `--auto` are denied. Run `uv run python -m scripts.governance.igx_gov ticket` before push.
 
-When the answer follows from the approved plan or the work under a valid mandate, an ADR, the repository rules (`intergrax-core`, `AGENTS.md`) or an existing pattern in the code:
+| Guard class | Review | Merge |
+|---|---|---|
+| ordinary (no elevated or operator path) | none | the author: a top-level session runs `igx_gov merge`; for a sub-agent PR its orchestrator does |
+| elevated (mandate paths) | `igx_gov review-run --pr <n> --sha <head> --ticket <path>` (headless, independent; PASS recorded as `Review: PASS @ <sha>`, `Reviewer session: cli_<uuid>`) | a session that did not implement it: `igx_gov pr-ready` then `igx_gov merge`; otherwise `igx_gov publish-run --pr <n> --sha <head>` |
+| operator-tier | `review-run` | the Operator, after the guard printed `OPERATOR MERGE READY: PR #<n> @ <sha>`; report `WAITING: operator merge PR #<n> @ <sha>` and continue other work |
 
-1. Pick the option that stays inside scope, is reversible and matches existing code.
-2. Tell the sub-agent in one line (or re-launch it with the decision) and continue.
-3. Record the decision as one line in the plan file under the step. A step blocked by an escalation is marked `- [!] <step> - <reason>`; continue with the next independent step.
+- Merge form: `uv run python -m scripts.governance.igx_gov merge --pr <n> --expect-sha <sha> --session <own id>`; `--session` is your own `local_<uuid>`, written literally (value of `CLAUDE_CODE_HOST_SESSION_ID`, not a `$variable`: the guard reads the command text). Exit 0 merged; exit 2 or exit 3 without `OPERATOR MERGE READY` is `BLOCK_PUBLICATION`: fix the listed failures (red check, conflict, missing review, C5: you implemented it), retry, never reshape the PR to pass the guard, never escalate or ask the Operator to merge. Ask for an Operator merge only after `OPERATOR MERGE READY` for that head.
+- An elevated PR needs the guard's minimal record: `governance/tickets/T-IGX-<NN>-<L>.md` with `Mandate: governance/mandates/M-NNN.yaml` (one line, never `Approved:`), `Implementer session: <id>`, `## Lifecycle state`, `## Write set` (backticked paths inside the mandate), `## Review`, and `Ref: governance/tickets/T-IGX-<NN>-<L>.md` in the commits. The orchestrator creates and extends it; it is never an authorization.
+- The ticket path is chosen by guard class only. An ordinary PR that completes an open ticket sets that ticket's Lifecycle state to closed in the same PR.
+- An implementer of a ticket never reviews or merges it (C5); a sub-agent never merges (the bash guard binds `igx_gov merge` to the top-level desktop session). A reviewer session records PASS only with `igx_gov review-record --pr <n> --ticket <path> --sha <head> --session <own id>`; for an already merged PR the same command records it after the merge (new branch and PR).
+- `STOP_EXECUTION` (post-merge mismatch or forbidden action): `ESCALATION: scope-cost`. GitHub has one login for Operator and agents: never act as if you were the Operator.
 
-Routine technical work inside the goal, mandate, approved architecture and existing contracts (a missing implementation, a red test, a component to design, an unverified feature state) is work, not an escalation. Operator-reserved decisions stay reserved (the five types, protected paths, Operator merge). `WAITING:` only when no unblocked step remains: mark a waiting step `- [!] <step> - waiting: <who>`, continue independent work, batch real blockers in one message.
+## Verification
 
-Never forward a sub-agent question to the Operator when this applies. Never ask the Operator whether to continue, commit, run tests, retry or start the next step.
-
-## Proportional orchestration
-
-- Do the work yourself by default: planning, implementation, testing and fixing within your role. Start a sub-agent or session only for a real execution benefit, valuable parallel work, a needed competence, or independence a rule requires (reviewer, delegate, auditor); never only because a role exists.
-- One approved mandate covers every task inside it; no approval session per routine step unless independence requires a separate act.
-- Check a sub-agent's `DONE` against git; do not redo its work, re-read whole contexts or relay the same information between sessions.
-- After a step, continue with the next implementation item, not with new procedures.
-
-## Escalate to the Operator
-
-Only for these types, in ONE message that starts `ESCALATION: <type>` and batches every open item:
-
-1. unplanned architectural problem
-2. decision that changes scope or cost, or is hard to reverse
-3. contradiction between plan and code or rules
-4. forbidden action needed (merge outside `igx_gov merge`, force push, settings, secrets, protected paths)
-5. missing access
-
-Per item: the problem, the options, a recommendation, the consequence and the cost. Then wait: the stop is allowed only with this prefix naming one of these five types (`architecture`, `scope-cost`, `contradiction`, `forbidden-action`, `missing-access`) or `PLAN COMPLETE`. Procedural choices (review recording, tests, retry, next task, reversible steps) are never escalated: decide them from the rules and continue. A sub-agent `BLOCKED:` about a procedural matter is decided by the orchestrator; only the five types go to the Operator.
-
-## Blockers and correction limit
-
-- Two ineffective attempts on the same cause: stop that item, name the blocker in one line and continue the tasks it does not block.
-- `BLOCK_PUBLICATION` (exit 2): this run may not publish (merge conflict, red check, missing review, or this session is the implementer or reviewer, C5); an agent resolves it and retries. Never an escalation, `WAITING:` or a request for the Operator to merge. For C5 delegate: `uv run python -m scripts.governance.igx_gov publish-run --pr <n> --sha <head>`.
-- Ask for an Operator merge only after the guard printed `OPERATOR MERGE READY: PR #<n> @ <sha>` for that head: a protected path, a ticket note, a local PASS or a C5 refusal is not readiness. First, yourself: required checks green (fix red ones on your branch, `ticket-governance` included), review recorded, guard run (the Stop hook rejects an unready request).
-- `STOP_EXECUTION`: post-merge mismatch or a forbidden action: report as `ESCALATION: forbidden-action`.
-- `OPERATOR_MERGE_READY`: `igx_gov merge` or `publish-run` exit 3 with `OPERATOR MERGE READY` (stderr label `[OPERATOR_MERGE_READY]`, not `[HUMAN_MERGE_REQUIRED]`): one `WAITING: operator merge PR #<n> @ <sha>` notice (not a question), then continue independent work. Exit 3 without it: fix the listed failures (`BLOCK_PUBLICATION`). Exit 2: fix and retry. A merge is never an escalation by itself.
-- Push only with an explicit refspec: `git push -u origin <own-branch>`. A bare `git push` (no refspec) and any push to `development` are always denied.
-- Shared GitHub token: GitHub cannot tell the Operator from an agent (one login); reviewer independence is process-attested, so never act on GitHub as if you were the Operator.
-
-## Limits
-
-- Sub-agents never launch sub-agents and never message the Operator; they report to the parent.
-- Typed agents: `igx-researcher` (read-only), `igx-implementer` (worktree), `igx-reviewer` (no shell), `igx-architect` (plans only). `general-purpose` is denied.
-- One `uv run pytest` per session at a time (machine-wide cap in core); the parent verifies a sub-agent's `DONE` against git (commit, tested SHA, exit code, counts) before ticking the step; it does not re-run the executor's tests unless a contract requires independent verification or the evidence is missing or stale (`/igx-batch-verification`).
-
-## Model selection
-
-Roles are independent of model identity. Use the model selected by the Operator or the authorized runtime configuration. Delegated workers are optional and must satisfy the assigned role's capabilities and permissions; do not hardcode a model, silently switch providers, or infer independence from a different model. IIAC and G6 independence remain unchanged.
-
-## Cursor — background task lifecycle
-
-`run_in_background: true` returns after spawn. Cursor delivers the result as a new user turn ("Perform any necessary follow-up actions in response to the subagent completion above") once the parent has ended its turn. That completion turn is the receive; it is not polling and it is not the stop hook.
-
-`SPAWN` (Task, independent tasks in one message) → other independent work, then end the turn with `WAITING: <task ids>` → `RECEIVE` (the completion turn, or the foreground tool result) → `REVIEW` (check `DONE` against git: branch, sha, tests) → `RESUME/CORRECT` (`resume` with the decision, or one new launch) → `NEXT TASK`.
-
-- End a turn with background workers outstanding only with a `WAITING:` line naming them. Under `/igx-run-plan` the stop hook lets that stop through; any other ending while a step is open gets a follow-up.
-- At most one correction or relaunch per worker per step. A second failure is `ESCALATION:` with the worker report.
-- A worker that ends with neither `DONE:` nor `BLOCKED:` counts as failed.
-- Do not `AwaitShell`, poll, or sleep-loop for a background task. Foreground Task (`run_in_background` false) blocks until the result and is also a receive.
-- Read-only search uses `explore` or `igx-researcher`. `generalPurpose` is denied by the `subagentStart` hook.
-
-## Claude Code - resume lifecycle
-
-The host resumes the parent with a new turn on: subagent completion (`<task-notification>` or hand-back message), side-session turn end (`<side-sessions-event>`), a cross-session message, a background Bash exit, and CI/merge-conflict/review events only for a PR the app monitors (`<ci-monitor-event>`). No event exists for an Operator merge, a GitHub review or CI result on an unmonitored PR, or external systems: name it in `WAITING:`; the Operator's next message resumes. No polling, sleep loops or monitor sessions.
-
-On a resume turn: check the result against git, flip the waited step (`[!]` to `[x]` or `[ ]`), continue with the next open step. An interrupt or app stop does not run the Stop hook; an Operator stop is `/igx-run-plan stop` (recorded STOPPED, never auto-restarted).
+One package gets one implementation and one proportionate test run by its implementer: the listed commands once each, many paths per `uv run pytest`, no xdist, no repeated PASS of the same candidate. The orchestrator verifies `DONE` against git (branch, tested sha, exit code, counts) and does not re-run the executor's tests unless the evidence is missing or stale. Independent review only where the table requires it. The G6 audit is separate (`/intergrax-independent-audit`).
 
 ## Commit ownership
 
-SSOT: `may_commit` in `governance/agent-control-plane/role_registry.yaml`.
+SSOT: `may_commit` in the registry. `igx-implementer` commits only on its own branch in its own worktree, no AI attribution; `Ref:` only on elevated packages. A subagent commits only when its `maps_to` role has `may_commit: true`. The orchestrator pushes a sub-agent branch (never force) and opens its PR unasked; integrating a worker branch into the operator branch is a human action (`ESCALATION: scope-cost`).
 
-- `implementer` (`igx-implementer`, `best-of-n-runner`) commits only on the branch in its own worktree, with no AI attribution; on ticket packages only as the session the ticket names as `Implementer session`, with `Ref: governance/tickets/T-IGX-<NN>-<L>.md` (process-attested).
-- `orchestrator` may not commit. When a sub-agent committed the work and `igx_gov ticket` passes, the orchestrator pushes that branch (never force) and opens its pull request without asking. Integrating a worker branch into the operator branch is a human action: escalate.
-- Ordinary change (core rules, Delivery): the author merges with `igx_gov merge`; no ticket or review.
-- Delegated publication: a session that is an implementer (current or previous) of the ticket, a lead that implemented it included, never runs the merge itself and never asks the Operator to: after the review PASS and green checks it runs `publish-run --pr <n> --sha <head after the review record>` (PR opened ready, not draft; run it from a checkout whose merge controls equal `origin/development`). A fresh headless session then runs the ordinary guarded merge under the hooks with its own `cli_<uuid>` id; exit 0 means merged and confirmed on `origin/development`. A refusal by the permission system of `publish-run` itself is `ESCALATION: missing-access`.
-- Merge of ticket packages (T-IGX-145-A, `may_merge: guarded`): an orchestrator that implemented nothing closes the loop itself: independent review PASS recorded in the ticket `## Review` (`Review: PASS @ <sha>`, `Reviewer session:` of another session) -> `uv run python -m scripts.governance.igx_gov pr-ready --pr <n> --expect-sha <sha> --session <own id>` -> green required checks -> `uv run python -m scripts.governance.igx_gov merge --pr <n> --expect-sha <sha> --session <own id>`. Never `gh pr merge` directly, never `--admin`/`--auto`, never as an implementer (current or previous) of the ticket; never as its reviewer, except for a mandate-covered ticket, where the reviewer session may merge after its own PASS (C5, T-IGX-177-A). The reviewer session records its PASS with `uv run python -m scripts.governance.igx_gov review-record --pr <n> --ticket <path> --sha <head> --session <own id>` (ticket Review/Lifecycle lines only, fast-forward push; T-IGX-178-A); the `igx-reviewer` subagent is an advisory pre-review and never records the C4 PASS. The orchestrator obtains the C4 PASS itself with `uv run python -m scripts.governance.igx_gov review-run --pr <n> --sha <head> --ticket <path>` (headless reviewer, fixed prompt, read-only; records `Reviewer session: cli_<uuid>` on PASS; FAIL: fix and rerun; no Operator click, no separate desktop session); the desktop reviewer session route stays valid. `--session` is your own `local_<uuid>`; the bash guard checks it against your desktop session record (consistency check, not identity proof); write the id literally in the command (the value of `CLAUDE_CODE_HOST_SESSION_ID`), not as a `$variable`, because the guard reads the command text before expansion. Only paths in `agent_mergeable` (default deny, `governance/merge_policy/protected_paths.yaml`) are agent-merged. Elevated paths (`mandate_mergeable`) are agent-merged only for a mandate ticket and when the non-weakening check passes. Exit 3 with `OPERATOR MERGE READY`: `WAITING: operator merge PR #<n> @ <sha>`; other exit 3 or exit 2: fix the listed failures (C5: `publish-run`); do not reshape the PR to pass the guard. Record the review before the merge; if the PR is already merged, the same `review-record` command records it after the merge (new branch and PR), with no Operator choice.
-- A subagent commits only when its `maps_to` role has `may_commit: true`. Read-only roles never commit. No subagent closes a batch or declares G6 PASS.
+## Model
+
+Campaign default: Sonnet for orchestrator sessions, `igx-implementer` and `review-run`; `publish-run` stays on Haiku. The Operator may override. No model identity grants authority; IIAC and G6 independence are unchanged.
+
+## Cursor - background task lifecycle
+
+`run_in_background: true` returns after spawn; Cursor delivers the result as a new turn once the parent ended its own. Flow: spawn independent tasks in one message, do other work, end the turn with `WAITING: <task ids>`, receive (the completion turn is not polling), check `DONE` against git, resume with the decision or relaunch once. Under `/igx-run-plan` the stop hook lets a `WAITING:` stop through only with no unblocked step. Cursor: `generalPurpose` is denied by the `subagentStart` hook.
+
+## Claude Code - resume lifecycle
+
+The host resumes the parent on subagent completion, side-session turn end, a cross-session message, a background Bash exit, and CI events for a PR the app monitors. Nothing signals an Operator merge or an unmonitored CI result: name it in `WAITING:`. On a resume turn check the result against git, flip the waited step, continue. An interrupt does not run the Stop hook; an Operator stop is `/igx-run-plan stop`.

@@ -22,7 +22,7 @@ The reviewer is never a current or previous implementer session. The `igx-review
 
 | Session type | May declare G6 PASS? | May declare IIAC PASS / IN_FORCE? |
 |--------------|----------------------|-----------------------------------|
-| Implementer / tester / delivery-closure | **No** | **No** |
+| Implementer / tester | **No** | **No** |
 | Cursor `bugbot` / `security-review` subagent | **No** | **No** |
 | `igx-reviewer` subagent, C4 reviewer session | **No** | **No** |
 | `independent-quality-auditor` in a **new** Operator-authorized chat | Findings and scoped verdict per protocol | **No** activation - certifier and Operator only |

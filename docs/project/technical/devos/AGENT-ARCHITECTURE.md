@@ -6,8 +6,8 @@ Summary of the roles and control plane of layer A. Full description:
 
 ## Control plane SSOT
 
-- [`role_registry.yaml`](../../../../governance/agent-control-plane/role_registry.yaml) - eight roles, `default_role: orchestrator`, `subagent_role_map`.
-- [`skill_routing_registry.yaml`](../../../../governance/agent-control-plane/skill_routing_registry.yaml) - ten `igx-devos-*` skills mapped to a role and a path under `agent-env/skills/`.
+- [`role_registry.yaml`](../../../../governance/agent-control-plane/role_registry.yaml) - seven roles, `default_role: orchestrator`, `subagent_role_map`.
+- [`skill_routing_registry.yaml`](../../../../governance/agent-control-plane/skill_routing_registry.yaml) - the one execution skill `igx-autonomy` mapped to a role and a path under `agent-env/skills/`.
 - [`task_lifecycle.yaml`](../../../../governance/agent-control-plane/task_lifecycle.yaml) - ticket lifecycle (a mandate ticket starts at `in_progress`; `plan_*` states are legacy).
 
 Generated matrix: [`MATRIX.md`](../../../../governance/agent-control-plane/MATRIX.md) via `generate_control_plane_matrix.py`.
@@ -21,7 +21,6 @@ Generated matrix: [`MATRIX.md`](../../../../governance/agent-control-plane/MATRI
 | implementer | yes | - | Own branch, `Ref:` trailer, write-set-bound |
 | tester | no | - | Verification checkpoint |
 | reviewer | no (`review_record_only`) | guarded | Writes only via `igx_gov review-record`; not G6 |
-| delivery-closure | no | guarded | PR creation, batch checklist |
 | independent-quality-auditor | no | - | Separate session; `declares_g6_pass: false` |
 | integrator | yes (own integration branch) | - | Cursor runtime only |
 
@@ -29,18 +28,16 @@ Generated matrix: [`MATRIX.md`](../../../../governance/agent-control-plane/MATRI
 
 | Subagent | Maps to | Max parallel | Worktree |
 |----------|---------|--------------|----------|
-| `igx-researcher` | architect-planner | 3 | no |
 | `igx-implementer` | implementer | see role registry | required |
-| `igx-reviewer` | reviewer (advisory only) | 1 | no |
-| `igx-architect` | architect-planner | 1 | no |
+| `igx-reviewer` | reviewer (advisory; Cursor integrator gate only, not a delivery review) | 1 | no |
 | `igx-integrator` | integrator (Cursor) | 1 | required |
 
 `general-purpose` is denied in Claude Code (settings) and Cursor (`igx_subagent_guard.py`).
 
 ## Cursor and Claude Code integration
 
-- Rules: `/intergrax-agent-roles`, `/intergrax-independent-audit` (Claude Code skills) or `@` mentions in Cursor.
-- Skills: `agent-env/skills/igx-devos-*/SKILL.md`.
+- Rules: `/intergrax-independent-audit` (Claude Code skills) or `@` mentions in Cursor.
+- Skills: `agent-env/skills/igx-autonomy/SKILL.md` (execution contract); read-only search and planning use the native Explore and Plan agents.
 - Token use is part of the always-on core rule `agent-env/rules/intergrax-core.md` (the old `intergrax-token-budget` rule is retired).
 
 ## Verification

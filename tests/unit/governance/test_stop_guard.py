@@ -60,7 +60,7 @@ def root(tmp_path: Path) -> Path:
     (tmp_path / ".git").mkdir()
     plan = tmp_path / "plan.md"
     plan.write_text("# Plan\n- [x] step one\n- [ ] step two\n- [ ] step three\n", encoding="utf-8")
-    assert _cli(tmp_path, "start", str(plan)).returncode == 0
+    assert _cli(tmp_path, "start", str(plan), "--unbound").returncode == 0
     return tmp_path
 
 
@@ -78,11 +78,14 @@ def test_question_with_open_steps_is_blocked_and_names_next_step(root: Path) -> 
     assert "step two" in out["reason"] and "ESCALATION:" in out["reason"]
 
 
-def test_escalation_with_independent_open_step_is_blocked_once(root: Path) -> None:
-    # T-IGX-177-A (intentional): an escalation while another open step remains is blocked once.
-    out = _stop(root, "ESCALATION: missing access\n- need a token")
+def test_escalation_with_independent_open_step_is_blocked_and_counted(root: Path) -> None:
+    # EXEC-CONTRACT-SIMPLIFY (D6): an escalation while another open step remains counts into the one budget.
+    text = "ESCALATION: missing access\n- need a token"
+    out = _stop(root, text)
     assert _blocked(out) and "- [!]" in out["reason"] and "next independent step" in out["reason"]
-    assert _stop(root, "ESCALATION: missing access\n- need a token") == {}
+    assert _blocked(_stop(root, text))
+    assert "PLAN STALLED" in _stop(root, text)["reason"]
+    assert _stop(root, text) == {}  # anti-loop release
     assert (root / ACTIVE).is_file()
 
 
@@ -98,9 +101,11 @@ def test_waiting_is_allowed_and_keeps_active_plan(root: Path) -> None:
     assert (root / ACTIVE).is_file()
 
 
-def test_waiting_with_open_step_is_blocked_once(root: Path) -> None:
+def test_waiting_with_open_step_is_blocked_and_counted(root: Path) -> None:
     out = _stop(root, "WAITING: CI on PR 42")
     assert _blocked(out) and "step two" in out["reason"] and "WAITING refused" in out["reason"]
+    assert _blocked(_stop(root, "WAITING: CI on PR 42"))
+    assert "PLAN STALLED" in _stop(root, "WAITING: CI on PR 42")["reason"]
     assert _stop(root, "WAITING: CI on PR 42") == {}
     assert (root / ACTIVE).is_file()
 
@@ -144,7 +149,7 @@ def test_other_session_stop_is_allowed_silently(root: Path) -> None:
     assert _stop_raw(root, {**base, "session_id": "other-2"}) == {}
     assert _blocked(_stop_raw(root, {**base, "session_id": "owner-1"}))
     # T-IGX-178-A (intentional): restarting the same plan keeps the owner, so session B is still not bound to it.
-    assert _cli(root, "start", str(root / "plan.md")).returncode == 0
+    assert _cli(root, "start", str(root / "plan.md"), "--unbound").returncode == 0
     assert _stop_raw(root, {**base, "session_id": "other-2"}) == {}
     assert _blocked(_stop_raw(root, {**base, "session_id": "owner-1"}))
 
@@ -463,9 +468,8 @@ def test_mandate_plan_escalation_and_blocked_operator_steps(tmp_path: Path) -> N
     esc = {**base, "last_assistant_message": "ESCALATION: scope - FCS needs the Operator"}
     out = _stop_raw(root, esc)
     assert _blocked(out) and "- [!]" in out["reason"] and "next independent step" in out["reason"]
-    assert _stop_raw(root, esc) == {}
-    out = _stop_raw(root, {**base, "last_assistant_message": "PLAN COMPLETE"})
-    assert _blocked(out) and "independent step" in out["reason"]
+    out = _stop_raw(root, {**base, "last_assistant_message": "PLAN COMPLETE"})  # third counted stop: stall request
+    assert _blocked(out) and "independent step" in out["reason"] and "PLAN STALLED" in out["reason"]
     assert (root / ACTIVE).exists()
 
 
@@ -475,12 +479,13 @@ def test_no_open_steps_allows_and_clears(root: Path) -> None:
     assert not (root / ACTIVE).exists()
 
 
-def test_third_block_without_progress_is_allowed_once_with_warning(root: Path) -> None:
+def test_third_block_without_progress_asks_for_plan_stalled_then_releases(root: Path) -> None:
     assert _blocked(_stop(root, "question?"))
     assert _blocked(_stop(root, "question?"))
     third = _stop(root, "question?")
-    assert not _blocked(third) and "igx stop guard" in third["systemMessage"]
-    assert _blocked(_stop(root, "question?"))  # counter reset after the single allow
+    assert _blocked(third) and "igx stop guard" in third["reason"] and "PLAN STALLED: <open steps>" in third["reason"]
+    assert _stop(root, "PLAN STALLED: step two; step three") == {}
+    assert _blocked(_stop(root, "question?"))  # counter reset after the release
 
 
 def test_checkbox_change_resets_the_counter(root: Path) -> None:
@@ -494,7 +499,7 @@ def test_checkbox_change_resets_the_counter(root: Path) -> None:
 def test_stop_hook_active_is_still_bounded_by_the_loop_limit(root: Path) -> None:
     payload = {"cwd": str(root), "stop_hook_active": True, "last_assistant_message": "q"}
     outs = []
-    for _ in range(3):
+    for _ in range(4):
         done = subprocess.run(
             [sys.executable, str(HOOK)],
             input=json.dumps(payload),
@@ -504,7 +509,7 @@ def test_stop_hook_active_is_still_bounded_by_the_loop_limit(root: Path) -> None
             check=False,
         )
         outs.append(json.loads(done.stdout) if done.stdout.strip() else {})
-    assert _blocked(outs[0]) and _blocked(outs[1]) and not _blocked(outs[2])
+    assert all(_blocked(o) for o in outs[:3]) and "PLAN STALLED" in outs[2]["reason"] and not _blocked(outs[3])
 
 
 def test_works_from_a_subdirectory(root: Path) -> None:
@@ -533,7 +538,7 @@ def test_cli_start_validates_and_stop_clears(tmp_path: Path) -> None:
     assert _cli(tmp_path, "start", str(tmp_path / "missing.md")).returncode == 1
     plan = tmp_path / "p.md"
     plan.write_text("- [ ] only\n", encoding="utf-8")
-    assert _cli(tmp_path, "start", str(plan)).returncode == 0
+    assert _cli(tmp_path, "start", str(plan), "--unbound").returncode == 0
     assert "only" in _cli(tmp_path, "status").stdout
     assert _cli(tmp_path, "stop").returncode == 0
     assert "no active plan" in _cli(tmp_path, "status").stdout
@@ -572,7 +577,7 @@ def test_completed_status_with_visible_message_still_blocks(root: Path) -> None:
 
 def test_visible_escalation_is_allowed_with_native_status(root: Path) -> None:
     (root / "plan.md").write_text("- [x] a\n- [!] b - forbidden action\n", encoding="utf-8")
-    assert _stop_raw(root, {"status": "completed", "last_assistant_message": "ESCALATION: forbidden action"}) == {}
+    assert _stop_raw(root, {"status": "completed", "last_assistant_message": "ESCALATION: missing access"}) == {}
 
 
 def test_native_transcript_escalation_is_allowed(root: Path) -> None:
@@ -621,10 +626,8 @@ def test_worktree_root_wins_over_the_project_dir_variable(root: Path, tmp_path_f
 @pytest.mark.parametrize(
     "line",
     [
-        "ESCALATION: architecture - x",
         "ESCALATION: scope-cost - x",
         "ESCALATION: contradiction - x",
-        "ESCALATION: forbidden-action - x",
         "ESCALATION: missing-access - x",
         "ESCALATION: <missing_access> x",
     ],
@@ -634,15 +637,38 @@ def test_escalation_with_a_canonical_type_is_not_type_blocked(root: Path, line: 
     assert _stop(root, line) == {}
 
 
-def test_escalation_without_a_type_is_blocked_once_then_passes(root: Path) -> None:
+@pytest.mark.parametrize("line", ["ESCALATION: architecture - x", "ESCALATION: forbidden-action - x"])
+def test_removed_escalation_types_are_not_operator_types(root: Path, line: str) -> None:
+    (root / "plan.md").write_text("- [x] a\n- [!] b - needs a token\n", encoding="utf-8")
+    out = _stop(root, line)
+    assert _blocked(out) and "scope-cost, missing-access, contradiction" in out["reason"]
+
+
+def test_escalation_without_a_type_is_blocked_then_released_by_the_budget(root: Path) -> None:
     (root / "plan.md").write_text("- [x] a\n- [!] b - needs a token\n", encoding="utf-8")
     text = "ESCALATION: which review route (a) or (b)?"
     out = _stop(root, text)
     assert _blocked(out) and "Not an Operator escalation type" in out["reason"]
     assert "WAITING: operator merge PR #<n>" in out["reason"]
-    assert _stop(root, text) == {}  # second identical attempt passes (no loop)
+    assert _blocked(_stop(root, text))
+    assert "PLAN STALLED" in _stop(root, text)["reason"]
+    assert _stop(root, text) == {}  # budget exhausted: no loop
 
 
 def test_plan_complete_refusal_names_waiting(root: Path) -> None:
     (root / "plan.md").write_text("- [x] a\n- [!] b - blocked on access\n", encoding="utf-8")
     assert "WAITING: <operator action>" in _stop(root, "PLAN COMPLETE")["reason"]
+
+
+def test_autostart_validates_the_mandate_like_the_cli(tmp_path: Path) -> None:
+    # EXEC-CONTRACT-SIMPLIFY (D6, C07): ExitPlanMode acceptance never starts a plan with an invalid Mandate: line.
+    root = _mandate_repo(tmp_path)
+    bad = root / "agent-env" / "plans" / "bad.md"
+    bad.write_text(MANDATE_PLAN.replace("M-001", "M-003"), encoding="utf-8")  # M-003 is expired
+    out = _autostart(root, {"session_id": "m-1", "tool_input": {"planFilePath": str(bad)}})
+    assert "NOT started (Mandate First)" in out["hookSpecificOutput"]["additionalContext"]
+    assert not (root / ACTIVE).exists()
+    good = root / "agent-env" / "plans" / "good.md"
+    good.write_text(MANDATE_PLAN, encoding="utf-8")
+    out = _autostart(root, {"session_id": "m-1", "tool_input": {"planFilePath": str(good)}})
+    assert "is now the active plan" in out["hookSpecificOutput"]["additionalContext"] and (root / ACTIVE).is_file()

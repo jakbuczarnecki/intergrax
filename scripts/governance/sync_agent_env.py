@@ -139,7 +139,9 @@ def _always_extract(rule_id: str) -> str:
 # Autonomy activation fix (2026-12-06): mandate plans in `agent-env/plans/` start the Claude Code stop guard.
 _CORE_PLAN_DONE = (
     "Assigned multi-step work: write `agent-env/plans/<name>.md` (`- [ ]` steps, `Mandate:` line), start it with "
-    "`/igx-run-plan <plan>`; Operator stop: `/igx-run-plan stop`, end the turn (not `PLAN COMPLETE`); never "
+    "`python scripts/hooks/igx_stop_guard.py start <plan>` (the Operator may type `/igx-run-plan`; "
+    "accepting a checkbox plan in plan mode starts it); "
+    "Operator stop: `/igx-run-plan stop`, end the turn (not `PLAN COMPLETE`); never "
     "escalate about another session's plan. `PLAN COMPLETE` only with no open step; mark blocked steps `- [!]`, "
     "continue with independent ones."
 )
@@ -170,7 +172,8 @@ _CURSOR_MAY_COMMIT = (
 )
 _CORE_MODEL_SELECTION = (
     "Roles are model-neutral; use the Operator-selected model or authorized runtime "
-    "config. No model identity grants authority. IIAC/G6 unchanged."
+    "config. Default: Sonnet (orchestrator, `igx-implementer`, `review-run`), `publish-run` Haiku. "
+    "No model identity grants authority. IIAC/G6 unchanged."
 )
 _CURSOR_MODEL_SELECTION = (
     "For authorized assignments in Cursor, the eligible top-level agent is the sole executor, "
@@ -231,51 +234,6 @@ _CURSOR_DIRECT_RULE_NOTES = {
 
 
 _CURSOR_DIRECT_SKILL_NOTES = {
-    "igx-devos-github-pr-workflow": (
-        "For `AUTHORIZED_INTEGRATION`, use the authorized candidate publisher, not direct gh "
-        "commands. For `DIRECT_DEVELOPMENT`, use guarded `git push origin development` only when "
-        "executor publication is authorized. A binding Operator-only publication requirement takes "
-        "precedence."
-    ),
-    "igx-devos-package-delivery": (
-        "Run assigned tests and gates, commit with the canonical Ref, and use the authorized "
-        "publisher; Operator-only publication takes precedence. For independent fresh-session "
-        "replay, use an eligible runtime. Cursor CLI is optional: discover cursor-agent on PATH or "
-        "the existing local installation; launch a new process with -p, --workspace set to the owned "
-        "verification checkout, --output-format json and the scoped handoff. Do not pass a model "
-        "override unless explicitly selected in the authorized runtime configuration. Preserve "
-        "existing workspace trust and permissions. Capture original result JSON and actual "
-        "session/request IDs; use one bounded invocation, no duplicates or unbounded waits. Missing "
-        "capability is a blocker, not PASS."
-    ),
-    "igx-devos-role-tester": (
-        "The eligible executor runs assigned tests in the same turn unless an authorized tester is assigned."
-    ),
-    "igx-devos-role-implementer": (
-        "The eligible top-level agent implements the assignment, not a mandatory delegated worker. "
-        "Complete authorized publication or hand off the binding Operator-only publication step."
-    ),
-    "igx-devos-enterprise-quality-gate": (
-        "Mandatory local gates remain in force; never set skip variables or bypass controls. Publish only "
-        "through the authorized route after gates pass."
-    ),
-    "igx-devos-qc-orchestrator": (
-        "Not the default for authorized ChatGPT execution. Do not route, delegate or request model approval "
-        "unless the Operator explicitly requested orchestration."
-    ),
-    "igx-devos-parallel-orchestration": (
-        "Optional only on Operator request. Do not spawn subagents by default for authorized ChatGPT execution."
-    ),
-    "igx-devos-trace-record": (
-        "The traceability record names an existing Operator mandate; never fabricate a mandate or an approval."
-    ),
-    "igx-devos-role-architect": (
-        "Architecture and scope decisions are external unless the Operator commissioned planning in this chat."
-    ),
-    "igx-devos-role-reviewer": (
-        "Required independent prepublication replay precedes publication; final acceptance follows "
-        "CI outside the executor. The implementer does not certify."
-    ),
     "igx-worktree": (
         "For `AUTHORIZED_INTEGRATION`, use the authorized named worktree; keep the trusted "
         "development checkout read-only as publisher host. For `DIRECT_DEVELOPMENT`, use the "
@@ -537,7 +495,7 @@ def _codex_files(rules: dict[str, dict[str, str]], skills: dict[str, dict[str, o
             f"# {GENERATED} from agent-env/agents/{path.name} - do not edit.\n"
             f"name = {json.dumps(aid)}\ndescription = {json.dumps(str(meta['description']))}\n"
             f"developer_instructions = {json.dumps(instructions)}\n"
-            + ("\n[features]\nshell_tool = false\n" if aid in ("igx-researcher", "igx-reviewer") else "")
+            + ("\n[features]\nshell_tool = false\n" if aid == "igx-reviewer" else "")
         )
     tester = registry["subagent_role_map"]["ci-investigator"]
     out[_CODEX / "agents" / "ci-investigator.toml"] = (
@@ -548,10 +506,10 @@ def _codex_files(rules: dict[str, dict[str, str]], skills: dict[str, dict[str, o
         + json.dumps(
             "Follow AGENTS.override.md and .codex/AGENTS.md. "
             f"Role: {tester['maps_to']}; max_parallel: {tester['max_parallel']}. "
-            "Read agent-env/skills/igx-devos-role-tester/SKILL.md and the named ticket. "
+            "Read the named ticket. "
             "Run only the Test contract, serially. Report evidence; update a named checkpoint only "
             "when in scope. Never edit product source, commit, spawn workers, or declare G6/IIAC PASS. "
-            "End with DONE: <one line> or BLOCKED: <type>: <what, options, recommendation>."
+            "End with DONE: <one line> or BLOCKED: <reason>."
         )
         + "\n"
     )

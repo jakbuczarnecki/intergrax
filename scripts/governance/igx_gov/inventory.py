@@ -18,7 +18,7 @@ _COMPONENTS: tuple[tuple[str, str], ...] = (
     ("Skill routing", "governance/agent-control-plane/skill_routing_registry.yaml"),
     ("Task lifecycle", "governance/agent-control-plane/task_lifecycle.yaml"),
     ("Plan approvers (legacy)", "governance/agent-control-plane/plan_approvers.yaml"),
-    ("Cursor skills", "agent-env/skills/igx-devos-*/"),
+    ("Execution skill", "agent-env/skills/igx-autonomy/"),
     ("Agent rules", "agent-env/rules/intergrax-agent-roles.md"),
     ("Independent audit rule", "agent-env/rules/intergrax-independent-audit.md"),
     ("Worktrees workflow", "governance/workflows/WORKTREES.md"),

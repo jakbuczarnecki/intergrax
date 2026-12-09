@@ -12,16 +12,16 @@ Intergrax uses procedural fencing, typed subagents and git worktrees. There is n
    implementer commits on its own branch with `Ref:`. The orchestrator does not commit or integrate branches; it may push a
    committed subagent branch, open the PR, and merge only via `igx_gov merge` (`may_merge: guarded`). No subagent closes a
    batch or declares G6 PASS. The parent checks `DONE` against git.
-4. Orchestration is proportional: the parent works alone unless a subagent adds parallelism, competence or independence.
+4. Every ready independent package starts at once, one `igx-implementer` each: `min(ready packages, max_parallel, resources)`; resources are >= 3 GB free RAM per concurrent pytest, >= 12 GiB free disk per new worktree and <= 10 pytest machine-wide (core). Serialize only on a real dependency or a shared file. The orchestrating session does not implement packages (`/igx-autonomy`, Parallelism).
 
 ## Decision tree
 
 | Need | Mechanism |
 |------|-----------|
-| Read-only search | `igx-researcher` (up to 3 in parallel); `explore` in Cursor; `general-purpose` is denied |
+| Read-only search | native `Explore` (up to 3 in parallel); `general-purpose` is denied |
 | Isolated code change | `igx-implementer` (isolation `worktree`, parallel up to `max_parallel` in `governance/agent-control-plane/role_registry.yaml`) |
-| Single change set | The parent, or one implementer within the ticket write set |
-| Pre-review | `igx-reviewer` (advisory; never a C4 PASS) |
+| Single change set | One implementer within the ticket write set; a session given one change implements it itself |
+| Review of an elevated PR | `igx_gov review-run` (headless, independent); `igx-reviewer` is a Cursor integrator gate only |
 
 ## Worktrees
 

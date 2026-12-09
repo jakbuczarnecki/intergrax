@@ -122,7 +122,7 @@ def test_operator_only_skills_are_flagged_in_both_adapters() -> None:
                 assert has_flag, f"{tool}/skills/{skill.name} lacks the flag"
             elif (tool, skill.name) == (".cursor", "igx-run-plan"):
                 assert has_flag, "the Cursor-only native execution alias stays Operator-invoked"
-            elif skill.name.startswith(("igx-devos-", "igx-autonomy", "igx-worktree", "igx-run-plan")):
+            elif skill.name.startswith(("igx-autonomy", "igx-worktree", "igx-run-plan")):
                 assert not has_flag, f"{tool}/skills/{skill.name} must stay model-invocable"
     for tool in (".cursor", ".claude"):
         head = (ROOT / tool / "skills" / "igx-autonomy" / "SKILL.md").read_text(encoding="utf-8").split("---", 2)[1]
@@ -138,17 +138,15 @@ def test_cursor_agents_use_documented_keys_and_derived_readonly() -> None:
     cursor_agents = ROOT / ".cursor" / "agents"
     names = sorted(p.stem for p in cursor_agents.glob("igx-*.md"))
     assert names == [
-        "igx-architect",
         "igx-implementer",
         "igx-integrator",
-        "igx-researcher",
         "igx-reviewer",
     ]
     for name in names:
         head = (cursor_agents / f"{name}.md").read_text(encoding="utf-8").split("---", 2)[1]
         keys = {line.split(":", 1)[0] for line in head.strip().splitlines()}
         assert keys == {"name", "description", "model", "readonly"}
-    for name, readonly in (("igx-reviewer", "true"), ("igx-researcher", "true"), ("igx-implementer", "false")):
+    for name, readonly in (("igx-reviewer", "true"), ("igx-implementer", "false")):
         assert f"readonly: {readonly}" in (cursor_agents / f"{name}.md").read_text(encoding="utf-8")
 
 
@@ -233,22 +231,21 @@ def test_shared_delivery_instructions_do_not_pin_model_or_native_cli() -> None:
     for name in (
         "agent-env/rules/intergrax-core.md",
         "agent-env/skills/igx-autonomy/SKILL.md",
-        "agent-env/skills/igx-devos-package-delivery/SKILL.md",
     ):
         text = (ROOT / name).read_text(encoding="utf-8")
+        # R9 (EXEC-CONTRACT-SIMPLIFY): the campaign default model is stated once in core and once in igx-autonomy.
+        skip = ("Default: Sonnet", "Campaign default: Sonnet")
+        text = "\n".join(line for line in text.splitlines() if not any(k in line for k in skip))
         assert not re.search(r"composer-2\.5|\b(?:Grok|sonnet|opus|haiku)\b|cursor-agent", text, re.I), name
     for name in ("agent-env/agents", ".claude/agents", ".cursor/agents"):
         for path in (ROOT / name).glob("igx-*.md"):
             head = path.read_text(encoding="utf-8").split("---", 2)[1]
-            assert re.search(r"^model:\s*inherit\s*$", head, re.MULTILINE), path
+            pinned = path.name == "igx-implementer.md" and not name.startswith(".cursor")
+            expected = "sonnet" if pinned else "inherit"
+            assert re.search(rf"^model:\s*{expected}\s*$", head, re.MULTILINE), path
 
 
 def test_cursor_dispatch_is_optional_and_respects_bound_publication() -> None:
-    skill = (ROOT / ".cursor/skills/igx-devos-package-delivery/SKILL.md").read_text(encoding="utf-8")
-    assert "Cursor CLI is optional" in skill
-    assert "Operator-only publication takes precedence" in skill
-    assert "Do not pass a model override unless explicitly" in skill
-    assert "one bounded invocation" in skill
     rule = _mdc_body("igx-cursor-direct-execution")
     assert "binding Operator-only publication decision" in rule
     assert "only when executor publication is authorized" in rule
