@@ -7,7 +7,7 @@ description: Run a plan to the end without questions; start it only when executi
 
 Usage: `/igx-run-plan <plan.md>` to start, `/igx-run-plan stop` to end.
 
-The plan is a markdown file with `- [ ]` / `- [x]` step lines and a `Mandate: governance/mandates/M-NNN.yaml` line. Tick a step (`- [x]`) as soon as it is done and verified (per package or stage, not per edit: `/igx-autonomy`). Mark a step you cannot finish `- [!] <step> - <reason>` (blocked: skipped for continuation, not done) and continue with the next independent step.
+The plan is a markdown file with `- [ ]` / `- [x]` step lines. Tick a step (`- [x]`) as soon as it is done and verified (per package or stage, not per edit: `/igx-autonomy`). Mark a step you cannot finish `- [!] <step> - <reason>` (blocked: skipped for continuation, not done) and continue with the next independent step.
 
 ## One orchestrator, one worktree
 
@@ -20,10 +20,10 @@ The active plan, its owner and the stopped list are files under `.tmp/session/au
 
 ## Start
 
-Two start paths, both validate the plan's `Mandate:` line (refused on error; never guess another mandate).
+Two start paths; the plan needs no authorization line (the Operator's order authorizes the task).
 
-1. CLI (the agent path): `python scripts/hooks/igx_stop_guard.py start <plan.md>` (the Operator may type `/igx-run-plan <plan.md>`). It writes `.tmp/session/autonomy/active-plan` and binds `CLAUDE_CODE_SESSION_ID` or `--session <id>`. Exit codes: 3 = another session's plan in this checkout has open steps (no `--takeover` unless the Operator says so; work in your own worktree); 4 = the Operator stopped this plan (`--resume` only on the Operator's order); 5 = no session to bind: pass `--session <id>`, or `--unbound` for a Cursor conversation (bound on its first stop). Any other error (no file, no open step, invalid mandate): stop and report it.
-2. Claude Code plan mode: accepting a multi-step checkbox plan (`ExitPlanMode`) starts it automatically, bound to your session, when no other plan is open (PostToolUse hook `igx_stop_guard.py autostart`, with the same mandate check; Cursor has no such hook). Writing a plan never starts it: the hook prints `prepared, NOT started`.
+1. CLI (the agent path): `python scripts/hooks/igx_stop_guard.py start <plan.md>` (the Operator may type `/igx-run-plan <plan.md>`). It writes `.tmp/session/autonomy/active-plan` and binds `CLAUDE_CODE_SESSION_ID` or `--session <id>`. Exit codes: 3 = another session's plan in this checkout has open steps (no `--takeover` unless the Operator says so; work in your own worktree); 4 = the Operator stopped this plan (`--resume` only on the Operator's order); 5 = no session to bind: pass `--session <id>`, or `--unbound` for a Cursor conversation (bound on its first stop). Any other error (no file, no open step): stop and report it.
+2. Claude Code plan mode: accepting a multi-step checkbox plan (`ExitPlanMode`) starts it automatically, bound to your session, when no other plan is open (PostToolUse hook `igx_stop_guard.py autostart`; Cursor has no such hook). Writing a plan never starts it: the hook prints `prepared, NOT started`.
 
 Then execute the steps in order under `intergrax-core` (Autonomy) and `/igx-autonomy`: no go-ahead questions, decide from the plan, ADRs, rules and code. Stop only with `ESCALATION: <type>` (types: core, Autonomy), batching all open items. With no step open print `PLAN COMPLETE` and a short summary; the hook then clears the active plan.
 

@@ -12,6 +12,6 @@ loading: auto
 - Follow [`docs/audit_results/AUDIT_PROTOCOL.md`](../../docs/audit_results/AUDIT_PROTOCOL.md) when operator requests legacy audit — do not auto-load audit dossiers.
 - Cursor `security-review` or `bugbot` subagents are **tools**, not G6 or IIAC sign-off.
 
-Ticket lifecycle: implementer stops at `quality_gate` with `igx_gov ticket` checkpoint; operator moves to `ready_for_audit` for external review.
+The implementer stops with an `igx_gov ticket` checkpoint; the Operator requests the external review.
 
 See [`docs/project/technical/devos/INDEPENDENT-REVIEW-HANDOFF.md`](../../docs/project/technical/devos/INDEPENDENT-REVIEW-HANDOFF.md).

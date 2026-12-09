@@ -10,13 +10,12 @@ orchestrator (worker, signer and auditor briefs) is never inspected. A successor
   ``agent-env/rules/intergrax-orchestrator-handoff.md``;
 * is made while the measured context of the calling session is below ``MIN_CONTEXT``.
 
-Delegation scope (T-IGX-012-A task-bounded autonomy): a brief (title, name, prompt, remaining_plan) that names a
-mandate id (``M-NNN``) or an ``agent-env/plans/<name>.md`` file is allowed only for the session that executes that
-plan: its checkout has an active plan with an unblocked open step owned by the calling ``session_id``, and every named
-mandate is the plan's own ``Mandate:`` and every named plan file is that plan. Otherwise the call is denied (a
-mandate or plan authorizes scope, it does not start work); ``initiation: "offer"`` (the Operator confirms a task they
-named) is skipped. The standing mandate ``M-000`` is not a scope reference: it names no work, the Operator's order in
-the session defines the task, so delegating an M-000 package needs no plan. The check runs before the successor
+Delegation scope (T-IGX-012-A task-bounded autonomy): a brief (title, name, prompt, remaining_plan) that names an
+``agent-env/plans/<name>.md`` file is allowed only for the session that executes that plan: its checkout has an
+active plan with an unblocked open step owned by the calling ``session_id``, and every named plan file is that plan.
+Otherwise the call is denied (a plan does not start work); ``initiation: "offer"`` (the Operator confirms a task they
+named) is skipped. A brief that names no plan file is not checked: the Operator's order in the session defines the
+task. The check runs before the successor
 checks; it reuses the stop guard's active plan, no new state.
 
 ``start_session`` with only ``proposal_id`` is not re-checked: the call that created the proposal was. An
@@ -43,10 +42,7 @@ TAIL_BYTES = 2 * 1024 * 1024
 
 MARKER = "Orchestrator successor:"
 _HANDOFF_PATH = re.compile(r"\.tmp[\\/]session[\\/]handoff[\\/][\w.\-\\/]+\.md")
-_MANDATE_REF = re.compile(r"\bM-\d{3,}\b")
-STANDING_MANDATE = "M-000"
 _PLAN_REF = re.compile(r"agent-env[\\/]plans[\\/][\w.\-]+\.md")
-_PLAN_MANDATE = re.compile(r"^Mandate:\s*governance/mandates/(M-\d{3,})\.yaml\s*$", re.MULTILINE)
 _FIELD = re.compile(r"^(?P<key>[A-Za-z-]+):\s*(?P<value>.*)$")
 _NUMBER = re.compile(r"(\d+(?:\.\d+)?)\s*([kK]?)")
 
@@ -181,8 +177,8 @@ def _checkout(start: Path) -> Path | None:
     return next((p for p in [here, *here.parents] if (p / ".git").exists()), None)
 
 
-def _own_plan(payload: dict[str, Any]) -> tuple[str, str] | None:
-    """``(plan file name, mandate id or "")`` of the plan the calling session executes, else None."""
+def _own_plan(payload: dict[str, Any]) -> str | None:
+    """File name of the plan the calling session executes, else None."""
     session = str(payload.get("session_id") or "").strip()
     cwd = payload.get("cwd")
     if not session or not isinstance(cwd, str) or not cwd.strip():
@@ -198,30 +194,25 @@ def _own_plan(payload: dict[str, Any]) -> tuple[str, str] | None:
         return None
     if str(guard._load_state(root).get("owner") or "") != session:
         return None
-    found = _PLAN_MANDATE.search(loaded[0].read_text(encoding="utf-8", errors="replace"))
-    return loaded[0].name, found.group(1) if found else ""
+    return loaded[0].name
 
 
 def delegation_denial(payload: dict[str, Any], tool_input: dict[str, Any]) -> dict[str, Any] | None:
-    """Deny a brief that names a mandate or plan the calling session does not execute (T-IGX-012-A)."""
+    """Deny a brief that names a plan the calling session does not execute (T-IGX-012-A)."""
     if str(tool_input.get("initiation") or "").lower() == "offer":
         return None
     text = " ".join(str(tool_input.get(k) or "") for k in ("title", "name", "prompt", "remaining_plan"))
-    mandates = sorted(set(_MANDATE_REF.findall(text)) - {STANDING_MANDATE})
     plans = sorted({Path(m.replace("\\", "/")).name for m in _PLAN_REF.findall(text)})
-    if not mandates and not plans:
+    if not plans:
         return None
     own = _own_plan(payload)
-    if own is not None:
-        plan_name, mandate = own
-        if all(m == mandate for m in mandates) and all(p == plan_name for p in plans):
-            return None
-    refs = ", ".join(mandates + plans)
-    mine = f"plan {own[0]}" + (f" (mandate {own[1]})" if own[1] else "") if own else "no active plan"
+    if own is not None and all(p == own for p in plans):
+        return None
+    mine = f"plan {own}" if own else "no active plan"
     return _deny(
-        f"Delegation scope: the brief names {refs}, this session executes {mine}. A mandate or plan authorizes "
-        "scope and does not start work; only the session that executes that plan (igx_stop_guard.py start) delegates "
-        'it. If the Operator asked for this exact session in their latest message, use initiation "offer".'
+        f"Delegation scope: the brief names {', '.join(plans)}, this session executes {mine}. A plan does not start "
+        "work; only the session that executes that plan (igx_stop_guard.py start) delegates it. If the Operator asked "
+        'for this exact session in their latest message, use initiation "offer".'
     )
 
 

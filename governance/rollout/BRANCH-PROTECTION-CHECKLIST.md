@@ -27,7 +27,7 @@ Treat `governance-policy-pin` as **ADVISORY** until explicitly added as a requir
 
 Ruleset `Protect development` (26771061) has no required status checks (T-IGX-397-A); it keeps no deletion and no
 non-fast-forward. The guarded merge has its own package gate: `governance/merge_policy/protected_paths.yaml`
-`required_checks` (`ticket-governance`, `ci-smoke`, `boundary-gates`) must be green, any other non-green check blocks
+`required_checks` (`ci-smoke`, `boundary-gates`) must be green, any other non-green check blocks
 (`igx_gov merge` C3), and `informational_checks` are reported but do not gate. `governance-fast`,
 `evol-x-b4-preflight` and `ent-audit-fast` do not run on PRs into `development`; they run on PRs into `main` and on push
 to `development`. `main` (20844442) keeps its own list.

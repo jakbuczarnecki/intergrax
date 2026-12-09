@@ -240,9 +240,9 @@ def test_at_a02_commit_right_names_implementer_session() -> None:
     assert roles["implementer"]["may_commit"] is True
     assert "Implementer session" in roles["implementer"]["description"]
     assert roles["orchestrator"]["may_commit"] is False
-    # EE final simplification: the session delivering its own change acts as implementer; Ref only on ticket packages.
+    # The session delivering its own change acts as implementer; no ticket or Ref exists.
     core = _read("agent-env/rules/intergrax-core.md")
-    assert "which a session delivering its own change acts as: own branch, `Ref:` only on ticket packages" in core
+    assert "which a session delivering its own change acts as: own branch" in core
 
 
 def test_at_a18a_run_plan_cursor_stop_hook_matches_cursor_hooks() -> None:

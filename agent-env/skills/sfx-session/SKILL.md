@@ -58,7 +58,7 @@ This skill loads no persona itself. Each step skill names its brief in `agent-en
    | Catalog | Catalog sidecar (`sfx.scenario_catalog_entry.v1`) | MCP catalog read |
    | Timeline | Lifecycle record stream (`sfx.scenario_lifecycle_record.v1`) | MCP lifecycle record read |
 
-   All of these need the full service, CLI and MCP, which are outside this toolkit; use this toolkit only under an Operator-assigned task or mandate that names it. **STOP** there: do not emulate them, do not write their contracts, and do not hand-write an approval, run report, qualification record or dossier.
+   All of these need the full service, CLI and MCP, which are outside this toolkit; use this toolkit only under an Operator-assigned task that names it. **STOP** there: do not emulate them, do not write their contracts, and do not hand-write an approval, run report, qualification record or dossier.
 6. **Save state** once after every completed step and once when the user stops (not after every question; answered questions are already in the drafts and in `open_questions.md`). Rewrite `sfx_session_state.v1.json` in place with `version` + 1. `version` counts saves (no history is kept) and `created_at` is the time of the latest save:
    - `schema_version` `sfx.sfx_session_state.v1`; `door` `IDE`; `chat_session_id` `ide-local` unless the tool exposes a session id;
    - `current_stage` the stage just reached; `lifecycle_state_snapshot` always `DRAFT`;

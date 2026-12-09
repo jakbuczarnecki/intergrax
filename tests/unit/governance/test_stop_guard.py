@@ -314,20 +314,6 @@ def _not_active(out: dict) -> str:
     return context
 
 
-def test_write_of_a_mandate_plan_does_not_start_it(tmp_path: Path) -> None:
-    # T-IGX-012-A (intentional): writing a plan never starts it (it used to start the guard under a valid mandate).
-    root = _mandate_repo(tmp_path)
-    plan = root / "agent-env" / "plans" / "work.md"
-    plan.write_text(MANDATE_PLAN, encoding="utf-8")
-    out = _write_event(root, plan, "w-1")
-    context = out["hookSpecificOutput"]["additionalContext"]
-    assert "prepared, NOT started" in context and "Mandate: M-001" in context and "decision" not in out
-    assert out["hookSpecificOutput"]["hookEventName"] == "PostToolUse"
-    assert not (root / ACTIVE).exists() and not (root / PENDING).exists()
-    base = {"hook_event_name": "Stop", "cwd": str(root), "last_assistant_message": "Shall I start?"}
-    assert _stop_raw(root, {**base, "session_id": "w-1"}) == {}
-
-
 def test_edit_of_a_mandate_plan_does_not_start_it(tmp_path: Path) -> None:
     # T-IGX-012-A (intentional): Edit/MultiEdit never start a plan either.
     root = _mandate_repo(tmp_path)
@@ -367,66 +353,6 @@ def test_autostart_on_write_never_replaces_another_live_plan(tmp_path: Path) -> 
     # T-IGX-012-A (intentional): the foreign plan is only reported as prepared; the live plan is untouched.
     assert "NOT started" in _write_event(root, plan, "s-2")["hookSpecificOutput"]["additionalContext"]
     assert "live.md" in (root / ACTIVE).read_text(encoding="utf-8")
-
-
-def test_repro_bad_mandate_line_is_reported_and_start_is_refused(tmp_path: Path) -> None:
-    # Real failure on development f708701c6: `Mandate: governance/mandates (product-first; ...)` was ignored silently.
-    # T-IGX-012-A (intentional): writing only reports the contract error; no pending state, no blocked stop.
-    root = _mandate_repo(tmp_path)
-    plan = root / "agent-env" / "plans" / "ARCH_FREEZE_CLOSE_PLAN.md"
-    plan.write_bytes((FIXTURES / "arch_freeze_close_plan_bad_mandate.md").read_bytes())
-    context = _write_event(root, plan, "r-1")["hookSpecificOutput"]["additionalContext"]
-    assert "NOT started" in context and "Mandate: error:" in context
-    assert "'Mandate:' must be 'Mandate: governance/mandates/M-NNN.yaml'" in context
-    assert not (root / ACTIVE).exists() and not (root / PENDING).exists()
-    ask = {"hook_event_name": "Stop", "cwd": str(root), "session_id": "r-1", "last_assistant_message": "Start?"}
-    assert _stop_raw(root, ask) == {}
-    refused = _cli(root, "start", str(plan), "--session", "r-1")
-    assert refused.returncode == 1 and "Mandate" in refused.stderr and not (root / ACTIVE).exists()
-
-
-def test_repro_with_a_valid_mandate_line_start_activates(tmp_path: Path) -> None:
-    root = _mandate_repo(tmp_path)
-    plan = root / "agent-env" / "plans" / "ARCH_FREEZE_CLOSE_PLAN.md"
-    body = (FIXTURES / "arch_freeze_close_plan_bad_mandate.md").read_text(encoding="utf-8")
-    fixed = body.replace(
-        "Mandate: governance/mandates (product-first; see PRODUCT_FIRST_MANDATE_PLAN.md)",
-        "Mandate: governance/mandates/M-001.yaml",
-    )
-    assert fixed != body
-    plan.write_text(fixed, encoding="utf-8")
-    out = _write_event(root, plan, "v-1", "Edit")
-    assert "Mandate: M-001" in out["hookSpecificOutput"]["additionalContext"] and not (root / ACTIVE).exists()
-    started = _cli(root, "start", str(plan), "--session", "v-1")
-    assert started.returncode == 0 and "mandate: M-001" in started.stdout
-    ask = {"hook_event_name": "Stop", "cwd": str(root), "session_id": "v-1", "last_assistant_message": "May I go on?"}
-    out = _stop_raw(root, ask)
-    assert _blocked(out) and "Open plan step" in out["reason"]
-
-
-@pytest.mark.parametrize(
-    ("line", "error"),
-    [
-        ("Mandate: governance/mandates/M-009.yaml", "is not on the trusted ref"),
-        ("Mandate: governance/mandates/M-003.yaml", "expired on 2021-01-31"),
-        ("Mandate: governance/mandates/M-004.yaml", "does not permit 'implement'"),
-        (
-            "Mandate: governance/mandates/M-001.yaml\nMandate: governance/mandates/M-003.yaml",
-            "more than one 'Mandate:' line",
-        ),
-    ],
-)
-def test_invalid_mandate_is_not_active(tmp_path: Path, line: str, error: str) -> None:
-    root = _mandate_repo(tmp_path)
-    # A mandate that exists only in the working tree (not at origin/development) never counts.
-    (root / "governance" / "mandates" / "M-009.yaml").write_text("id: M-009\n", encoding="utf-8")
-    plan = root / "agent-env" / "plans" / "bad.md"
-    plan.write_text(f"# Plan\n\n{line}\n\n- [ ] first\n- [ ] second\n", encoding="utf-8")
-    context = _write_event(root, plan, "i-1")["hookSpecificOutput"]["additionalContext"]
-    assert "NOT started" in context and error in context  # T-IGX-012-A (intentional): reported, never pending
-    assert not (root / ACTIVE).exists() and not (root / PENDING).exists()
-    refused = _cli(root, "start", str(plan), "--session", "i-1")
-    assert refused.returncode == 1 and error in refused.stderr
 
 
 def test_plan_without_mandate_line_is_prepared_not_started(tmp_path: Path) -> None:
@@ -658,20 +584,6 @@ def test_escalation_without_a_type_is_blocked_then_released_by_the_budget(root: 
 def test_plan_complete_refusal_names_waiting(root: Path) -> None:
     (root / "plan.md").write_text("- [x] a\n- [!] b - blocked on access\n", encoding="utf-8")
     assert "WAITING: <operator action>" in _stop(root, "PLAN COMPLETE")["reason"]
-
-
-def test_autostart_validates_the_mandate_like_the_cli(tmp_path: Path) -> None:
-    # EXEC-CONTRACT-SIMPLIFY (D6, C07): ExitPlanMode acceptance never starts a plan with an invalid Mandate: line.
-    root = _mandate_repo(tmp_path)
-    bad = root / "agent-env" / "plans" / "bad.md"
-    bad.write_text(MANDATE_PLAN.replace("M-001", "M-003"), encoding="utf-8")  # M-003 is expired
-    out = _autostart(root, {"session_id": "m-1", "tool_input": {"planFilePath": str(bad)}})
-    assert "NOT started (Mandate First)" in out["hookSpecificOutput"]["additionalContext"]
-    assert not (root / ACTIVE).exists()
-    good = root / "agent-env" / "plans" / "good.md"
-    good.write_text(MANDATE_PLAN, encoding="utf-8")
-    out = _autostart(root, {"session_id": "m-1", "tool_input": {"planFilePath": str(good)}})
-    assert "is now the active plan" in out["hookSpecificOutput"]["additionalContext"] and (root / ACTIVE).is_file()
 
 
 def test_early_plan_stalled_is_an_ordinary_counted_stop(root: Path) -> None:

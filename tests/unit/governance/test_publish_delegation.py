@@ -21,11 +21,10 @@ from tests.unit.governance.test_agent_merge_guard import (
     IMPL,
     MERGED,
     POLICY,
-    TICKET,
     FakeRunner,
     make_pr,
+    review_body,
     run,
-    ticket_text,
 )
 from tests.unit.governance.test_bash_guard import _clean_checkout, _denied, _pub
 
@@ -97,24 +96,27 @@ def publication_session(runner: GitHub, home: Path, repo: Path, seen: list[str])
 
 @pytest.fixture
 def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    monkeypatch.setattr(am.ticket_approval_mod, "account_home", lambda: tmp_path / "home")
+    monkeypatch.setattr(am.session_identity, "account_home", lambda: tmp_path / "home")
     return tmp_path / "home"
 
 
-def reviewed_ticket(home: Path) -> str:
+ELEVATED = [{"path": "tests/unit/governance/test_x.py"}]
+
+
+def reviewed_body(home: Path) -> str:
     verdict = {"type": "text", "text": f"VERDICT: PASS {HEAD}"}
     records = [
-        user(am.render_review_prompt(42, HEAD, TICKET)),
+        user(am.render_review_prompt(42, HEAD)),
         {"type": "assistant", "message": {"content": [verdict]}},
     ]
     write_transcript(home, REVIEWER_UUID, records)
-    return ticket_text(reviewer=f"cli_{REVIEWER_UUID}")
+    return review_body(reviewer=f"cli_{REVIEWER_UUID}")
 
 
 def test_implementer_refused_then_delegated_publication_integrates(
     tmp_path: Path, home: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    runner = GitHub(tmp_path, ticket=reviewed_ticket(home))  # implementation by IMPL, independent review PASS
+    runner = GitHub(tmp_path, pr={"body": reviewed_body(home), "files": ELEVATED})  # IMPL implemented, independent PASS
 
     assert run(runner, session=IMPL) == am.EXIT_FAIL
     assert "[FAIL] " + am.C5_IMPLEMENTER in runner.err
@@ -134,7 +136,8 @@ def test_implementer_refused_then_delegated_publication_integrates(
 
 
 def test_delegation_keeps_every_other_condition(tmp_path: Path, home: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    runner = GitHub(tmp_path, ticket=reviewed_ticket(home), pr={"mergeable": "CONFLICTING"})
+    pr = {"body": reviewed_body(home), "files": ELEVATED, "mergeable": "CONFLICTING"}
+    runner = GitHub(tmp_path, pr=pr)
     claude = publication_session(runner, home, _clean_checkout(tmp_path), [])
     assert pub.publish_run(runner, 42, HEAD, claude=claude) == am.EXIT_FAIL
     out = capsys.readouterr().out
@@ -142,24 +145,11 @@ def test_delegation_keeps_every_other_condition(tmp_path: Path, home: Path, caps
     assert not runner.merges()
 
 
-def test_operator_paths_end_in_operator_merge_ready_only_from_the_publisher(
-    tmp_path: Path, home: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_operator_paths_end_in_operator_merge_ready_from_any_session(tmp_path: Path, home: Path) -> None:
+    # An Operator path needs no review: any session ends in OPERATOR_MERGE_READY (exit 3), never a merge.
     runner = GitHub(tmp_path, pr={"files": [{"path": "scripts/x.py"}]})
-
-    def check_ticket(
-        _run: object, _head: str, _ticket: str, session: str, verdict: am.Verdict, *a: object, **k: object
-    ):
-        am.check_review(runner, HEAD, TICKET, ticket_text(), {IMPL}, session, verdict, 42, mandate=True)
-
-    monkeypatch.setattr(am, "check_ticket", check_ticket)
-    assert run(runner, session=IMPL) == am.EXIT_FAIL
-    assert "[BLOCK_PUBLICATION]" in runner.err
-    assert "HUMAN_MERGE_REQUIRED" not in runner.err and "OPERATOR_MERGE_READY" not in runner.err
-
-    claude = publication_session(runner, home, _clean_checkout(tmp_path), [])
-    assert pub.publish_run(runner, 42, HEAD, claude=claude) == am.EXIT_HUMAN
-    assert "[OPERATOR_MERGE_READY] PR 42" in capsys.readouterr().out
+    assert run(runner, session=IMPL) == am.EXIT_HUMAN
+    assert "OPERATOR_MERGE_READY" in runner.err
     assert not runner.merges()
 
 

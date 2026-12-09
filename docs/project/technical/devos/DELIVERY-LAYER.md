@@ -2,15 +2,15 @@
 
 Layer B is the delivery of tasks and roadmaps: what the product must do, in what order, with which acceptance criteria, and
 what value merged work adds. It deliberately says nothing about how agents work; that is layer A
-([AGENT-OPERATING-LAYER.md](./AGENT-OPERATING-LAYER.md)). Authorization (the mandate) connects the two. Entry point and
+([AGENT-OPERATING-LAYER.md](./AGENT-OPERATING-LAYER.md)). Authorization (the Operator's order under the global policy) connects the two. Entry point and
 boundary rule: [ARCHITECTURE.md](./ARCHITECTURE.md).
 
 ## Contents
 
 1. [What layer B is for](#1-what-layer-b-is-for)
-2. [Mandates: the authorization bridge](#2-mandates-the-authorization-bridge)
+2. [Authorization: one global policy](#2-authorization-one-global-policy)
 3. [Roadmaps](#3-roadmaps)
-4. [Product packages and tickets](#4-product-packages-and-tickets)
+4. [Product packages](#4-product-packages)
 5. [Plans](#5-plans)
 6. [File Exchange](#6-file-exchange)
 7. [Product documentation pairs, capabilities, ADRs](#7-product-documentation-pairs-capabilities-adrs)
@@ -29,42 +29,29 @@ task; layer A decides how an agent carries it out.
 | Product scope and requirements | Review, merge or publication steps |
 | Product architecture and domain design | Rules that widen, replace or tighten a layer A rule |
 | Substantive order and dependencies | The choice of an execution methodology |
-| Quality requirements, expected tests, acceptance criteria | Authority grants (that is a mandate) |
+| Quality requirements, expected tests, acceptance criteria | Authority grants (the Operator's order and the global policy decide) |
 | Formal qualification results, when they are part of the task goal | Certification claims made by an implementer |
 | Real safety requirements that layer A gates enforce | |
 
-Orchestration text that remains in older roadmaps, tickets or plans is non-binding archive. A roadmap that states a
+Orchestration text that remains in older roadmaps, tickets (`governance/tickets/` is a non-binding archive) or plans is non-binding archive. A roadmap that states a
 procedure or grants authority is corrected, not followed.
 
-## 2. Mandates: the authorization bridge
+## 2. Authorization: one global policy
 
-A mandate is an Operator authorization record for routine product packages. It is the only thing that lets an agent merge a
-package without a per-package approval. Contract: [`governance/mandates/README.md`](../../../../governance/mandates/README.md);
-single interpretation in `scripts/governance/mandate.py`.
+The Operator's order in chat (or an accepted plan) authorizes a task and its scope. No mandate, ticket, `Ref:` or other
+per-task artifact is required, and none replaces them. What an agent may do is set once, globally:
+[`intergrax-core.md`](../../../../agent-env/rules/intergrax-core.md) (Delivery, Autonomy) and the merge-policy tiers in
+`governance/merge_policy/protected_paths.yaml` (default deny):
 
-**Fields** (`governance/mandates/M-NNN.yaml`, schema `intergrax.mandate.v1`; unknown or missing keys are errors):
-
-| Field | Content |
+| Tier | Merge |
 |---|---|
-| `id` | `M-NNN`, equal to the file name |
-| `requirements` | Non-empty list of `{path, version}`; `version` is a full 40-hex commit that is an ancestor of `origin/development` and holds the path |
-| `product_scope` | What the mandate covers and what stays with the Operator |
-| `allowed_paths`, `excluded_paths` | Repository prefixes (ending `/`) or globs; an excluded match always wins |
-| `operations` | Subset of `implement`, `test`, `push`, `open_pr`, `guarded_merge` |
-| `budget` | `{policy, limits}`; `policy` is a path that exists at `origin/development`; `limits` is text or null |
-| `valid_from`, `valid_until` | Inclusive dates |
-| `authorization` | `{by: Operator, decided_at, statement}` |
+| `product` | Agent merge (`igx_gov merge`) with C2-C7 green |
+| `elevated` | Agent merge with an independent review recorded in the PR description (C4/C5), SHA binding and the non-weakening check |
+| `operator` | Operator merge (`OPERATOR MERGE READY`) |
 
-**Validation.** A mandate counts only as read at `origin/development`, never from a working tree or PR head. The ticket
-check requires: the mandate is valid today, the operation is permitted, every ticket write-set item lies inside the
-mandate, and `History:` is valid. The merge guard additionally checks the changed paths against the write set and the mandate ([merge guard](./AGENT-OPERATING-LAYER.md#8-merge-guard)); the mandate directory is Operator-merge-only.
-
-Mandates are listed in `governance/mandates/`; each states its own scope, exclusions and validity period.
-
-
-**What a mandate never is.** It is not orchestration, not a roadmap, not a plan. It does not exempt a change from any gate,
-review or qualification. Its `budget.limits` is a process limit that no gate reads. All agents and the Operator share one
-GitHub token, so a mandate is a repository-process control, not proof of identity.
+A failed gate (exit 2) is fixable: the agent fixes the cause and re-runs the merge. Exit 3 is only for an Operator-tier
+path, an invalid or tampered policy or control file, or a reserved decision (core, Delivery). All agents and the Operator
+share one GitHub token, so every control here is a repository-process control, not proof of identity.
 
 ## 3. Roadmaps
 
@@ -77,54 +64,25 @@ GitHub token, so a mandate is a repository-process control, not proof of identit
 
 **Roadmap neutrality standard.** Roadmaps carry product scope, requirements, dependencies, acceptance criteria and quality
 targets only. Procedure lives in `agent-env/`, `governance/agent-control-plane/` and `governance/merge_policy/`; authority
-lives in Operator mandates ([`POLICY-HIERARCHY.md`](../../../../governance/POLICY-HIERARCHY.md), "Policy source classes").
+is the Operator's order under the global policy ([`POLICY-HIERARCHY.md`](../../../../governance/POLICY-HIERARCHY.md), "Policy source classes").
 Example: a `<roadmap>.md` may state that it prescribes no execution procedure and treats the older plan file as history.
 
 **From goal to packages.** An executor receives extracted requirements and acceptance criteria, never roadmap orchestration
-text. The roadmap supplies the requirement text; a mandate pins it by commit (`requirements`) and supplies the
+text. The roadmap supplies the requirement text; the Operator's order supplies the
 authorization. The orchestrator then cuts the goal into packages (section 4).
 
-## 4. Product packages and tickets
+## 4. Product packages
 
-**Package.** One coherent functional change is one package: one traceability record and one PR. Batch-first: a package is the
-largest safe coherent functional outcome; a feature is never split across records only to satisfy procedure. The write set is
-declared up front.
+**Package.** One coherent functional change is one package: one PR, whose description is the record. Batch-first: a package
+is the largest safe coherent functional outcome; a feature is never split only to satisfy procedure.
 
-**Ticket.** `governance/tickets/T-IGX-<NN>-<L>.md` is the minimal trace record, not a deliverable and not an authorization
-([README](../../../../governance/tickets/README.md)). Under the mandate model it carries:
+**Review record (elevated PRs only).** The PR description carries `Implementer session: <id>`, a `## Review` section with
+`Review: PASS @ <head sha>` and `Reviewer session: <id>` (written by `igx_gov review-record` or `review-run`), and optionally
+`History: preserve` (merge commit instead of squash). Ordinary PRs carry none of it.
 
-1. exactly one `Mandate: governance/mandates/M-NNN.yaml` line;
-2. `Implementer session:` (plus `Previous implementer sessions:` after a handover);
-3. `## Lifecycle state`;
-4. `## Write set` (backticked paths inside the mandate `allowed_paths`);
-5. `## Review` (`Review: PASS @ <sha>` and `Reviewer session:`, written by `igx_gov review-record`).
-
-Optional: Scope, Test contract, Out of scope, Lease holder (advisory), Checkpoint (the `igx_gov ticket` output),
-`History: preserve`. A new ticket without `Mandate:` is not an authorization and is merged by the Operator. Commits touching
-`intergrax/`, `agents/`, `applications/` or `scripts/` carry the trailer `Ref: governance/tickets/T-IGX-<NN>-<L>.md`.
-
-**Lifecycle** (`task_lifecycle.yaml`, enforced by `verify_ticket_lifecycle.py`):
-
-```mermaid
-stateDiagram-v2
-  [*] --> in_progress: mandate ticket starts here
-  in_progress --> quality_gate: igx_gov ticket passed
-  quality_gate --> in_progress: rework
-  quality_gate --> ready_for_audit: independent audit may start
-  ready_for_audit --> closed
-  closed --> [*]
-```
-
-`quality_gate` means the implementer ran `igx_gov ticket`. `ready_for_audit` means an independent auditor may start when a
-G6 audit is required; an implementer never sets a PASS or claims G6.
-
-`closed` is reachable only from `ready_for_audit`. The states `draft`, `plan_pending` and `plan_approved` exist in the file for legacy
-tickets.
-
-**Legacy (pre-mandate) approvals.** Tickets authorized before the mandate model (T-IGX-177-A) carry `Plan digest:`,
-`Approved:` (operator or operator-delegate), `Delegation:` and `Delegate session:`. They keep working only for tickets
-already on `origin/development`, or they migrate to a mandate (`governance/mandates/README.md`). No new package uses that path;
-CI fails a new non-mandate ticket that carries a legacy approval. Delegation records are checked for historical tickets only.
+**Tickets are archive.** `governance/tickets/T-IGX-*.md` and their plans are historical, non-binding records
+([README](../../../../governance/tickets/README.md)). No new ticket, `Mandate:`, `Plan digest:`, `Approved:` or `Ref:` trailer
+exists; no gate reads one.
 
 **Delivery skills.** The procedures that create and run a package are layer A: see [skills](./AGENT-OPERATING-LAYER.md#3-skills-and-subagents).
 
@@ -132,8 +90,8 @@ CI fails a new non-mandate ticket that carries a legacy approval. Delegation rec
 
 | Plan kind | Location | Status |
 |---|---|---|
-| Agent plan | `agent-env/plans/<name>.md` | Current. `- [ ]` steps and a `Mandate:` line; starts the stop guard. Part of the agent operating layer |
-| Ticket plan | `governance/tickets/plans/<plan>.md` | Historical and legacy: linked from a ticket by `Plan digest:` and `Plan:` for legacy approval. New packages publish no plan beforehand |
+| Agent plan | `agent-env/plans/<name>.md` | Current. `- [ ]` steps; starts the stop guard. Part of the agent operating layer |
+| Ticket plan | `governance/tickets/plans/<plan>.md` | Historical archive, non-binding. New packages publish no plan beforehand |
 | Campaign plans | `governance/tickets/plans/<campaign-plan>.md` | Campaign-level plans |
 
 ## 6. File Exchange
@@ -164,7 +122,7 @@ An Executor COMPLETE is not an ACCEPTED task. Merge and push mechanics for File 
 
 ## 7. Product documentation pairs, capabilities, ADRs
 
-Product decisions and designs are recorded in documents, not in tickets:
+Product decisions and designs are recorded in documents:
 
 | Where | What |
 |---|---|
@@ -178,7 +136,7 @@ IGX-SDD (Spec-Driven Delivery) is an optional methodology implemented as an exte
 [`IGX-SDD-REFERENCE.md`](./IGX-SDD-REFERENCE.md), which is its sole
 normative source (reference only; no skill loads it). It is active only when the Operator's own authorization for the task (an Operator message or an
 Operator-approved authorization record) sets `DELIVERY_METHOD: IGX-SDD v0.2`. A marker in roadmap, ticket or plan text does
-not activate it. Without that authorization the simplified DevOS (mandate, trace record, gates, guarded publication) is used.
+not activate it. Without that authorization the simplified DevOS (global policy, gates, guarded publication) is used.
 
 IGX-SDD adds requirement-level evidence and delivery measurements; the architect or an authorized reviewer reconciles
 acceptance and remaining scope. It creates no authorization, no gate exemption and no certification. Host integration,
@@ -186,7 +144,7 @@ durable telemetry and performance benefit remain subject to qualification. The C
 
 ## 9. Acceptance and qualification
 
-- Acceptance criteria live in the roadmap, the SPEC or the ticket Test contract. They are checked by tests and by the C4
+- Acceptance criteria live in the roadmap, the SPEC or the PR description. They are checked by tests and by the C4
   code review, which looks at scope, acceptance criteria, correctness, tests, non-weakening and unrelated changes.
 - Delivery categories ([EVIDENCE-AND-CERTIFICATION.md](./EVIDENCE-AND-CERTIFICATION.md)): A functional delivery and B
   functional verification apply to every task; C formal certification applies only when it is the task goal or a binding
@@ -201,8 +159,8 @@ durable telemetry and performance benefit remain subject to qualification. The C
 
 ```mermaid
 flowchart LR
-  RG["Roadmap goal and requirements"] --> MD["Operator mandate"]
-  MD --> PK["Package: write set + ticket"]
+  RG["Roadmap goal and requirements"] --> MD["Operator order"]
+  MD --> PK["Package"]
   PK --> PR["PR with tests"]
   PR --> RV["Independent review and gates (layer A)"]
   RV --> MV["Merged value on development"]

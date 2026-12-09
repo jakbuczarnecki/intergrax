@@ -15,7 +15,7 @@ Implement **Intergrax Harness AI / Agent OS**. Root `AGENTS.md` = stub (~350 tok
 ONE DOMAIN = ONE NEW CHAT
 ```
 
-Audit / implement / closeout: one domain pair per chat. **Delivery batch:** track work in `governance/tickets/T-IGX-*.md`; F3 still means one domain pair per chat for architecture/plan hubs. HEP steps: `@docs/project/maintainers/bootstrap/hep_step.txt`. Platform audit: `@docs/audit_results/AUDIT_PROTOCOL.md` only when operator requests audit.
+Audit / implement / closeout: one domain pair per chat. **Delivery batch:** track work in the active plan and the PR description; F3 still means one domain pair per chat for architecture/plan hubs. HEP steps: `@docs/project/maintainers/bootstrap/hep_step.txt`. Platform audit: `@docs/audit_results/AUDIT_PROTOCOL.md` only when operator requests audit.
 
 ## Domain read scope (when I1 allows load)
 
@@ -32,6 +32,6 @@ intergrax/ ↛ agents/|applications/   agents/ ↛ applications/
 
 Default scope: the plan the task cites. Anything beyond it only with explicit operator approval.
 
-Repository artifacts: English. Operator chat: session language. Commit and integrate inside the ticket scope without asking; after `igx_gov ticket` passes, push the branch (never force) and open the PR without asking; merge stays human (escalate: forbidden action, `/intergrax-core`).
+Repository artifacts: English. Operator chat: session language. Commit and integrate inside the task scope without asking; after `igx_gov ticket` passes, push the branch (never force), open the PR and merge by `igx_gov merge` per class (`/igx-autonomy`) without asking.
 
 Verification / ADR / routing: `@docs/project/technical/guides/AGENT_INSTRUCTIONS.md` when needed.

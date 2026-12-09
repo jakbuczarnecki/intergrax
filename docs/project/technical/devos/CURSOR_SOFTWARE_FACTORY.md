@@ -2,8 +2,8 @@
 
 > **Voluntary Cursor tooling.** The factory runs only on explicit Operator request and is never a prerequisite for normal
 > authorized execution (`agent-env/rules/igx-cursor-direct-execution.md`). Its requirement of an `Approved:` line in each
-> step ticket predates the mandate model: a mandate ticket carries `Mandate:` and no `Approved:` line, so `igx_factory.py
-> start` refuses such tickets. It is part of layer A optional tooling; see
+> step ticket predates the current model (no mandates or tickets are required any more), so `igx_factory.py
+> start` refuses tickets without it. It is part of layer A optional tooling; see
 > [AGENT-OPERATING-LAYER.md](./AGENT-OPERATING-LAYER.md#63-cursor-and-codex).
 
 Ticket: `governance/tickets/T-IGX-057-A.md`. Plan: `agent-env/plans/cursor-software-factory.md`. Cursor only; Claude Code

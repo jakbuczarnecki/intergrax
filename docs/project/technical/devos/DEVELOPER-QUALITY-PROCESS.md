@@ -16,8 +16,7 @@ Optional wrapper: `scripts/dev/igx_quality.ps1 ticket`
 ## What `ticket` runs
 
 1. IGX-SDD enrollment alignment check (only matters when a contract is enrolled).
-2. `verify_commit_ticket_refs.py` — commits since upstream merge-base touching product paths need `Ref: governance/tickets/T-IGX-NNN-L.md`.
-3. `validate_policy_registry.py`.
+2. `validate_policy_registry.py`.
 4. `run_regression_gate_ci.py --profile fast` (same default as pre-push).
 
 When the push diff touches `intergrax/runtime/`, `agents/`, or `tests/`, also run:
@@ -45,7 +44,7 @@ Complete before claiming SERVER enforcement on `development`:
 2. **Local gate** — `uv run python scripts/dev/verify_push_gate_readiness.py` green.
 3. **Governance doctor** — `uv run python -m scripts.governance.igx_gov doctor` green @ recorded SHA.
 4. **Branch protection** — follow [`governance/rollout/BRANCH-PROTECTION-CHECKLIST.md`](../../../../governance/rollout/BRANCH-PROTECTION-CHECKLIST.md); apply via [`scripts/dev/apply_github_branch_protection.ps1`](../../../../scripts/dev/apply_github_branch_protection.ps1) after `gh auth login`; verify with `gh api repos/:owner/:repo/branches/main/protection` (do not claim live without API proof).
-5. **CI** — the PR into `development` shows the merge guard's three required checks green (`ticket-governance`, `ci-smoke`, `boundary-gates`). `governance-fast` runs only on PRs into `main` and after a merge into `development`; treat `governance-policy-pin` as **ADVISORY** until promoted.
+5. **CI** — the PR into `development` shows the merge guard's two required checks green (`ci-smoke`, `boundary-gates`). `governance-fast` runs only on PRs into `main` and after a merge into `development`; treat `governance-policy-pin` as **ADVISORY** until promoted.
 
 Track EXTERNAL_BLOCKED items in ticket checkpoint when GitHub admin auth is unavailable.
 
@@ -60,4 +59,3 @@ Track EXTERNAL_BLOCKED items in ticket checkpoint when GitHub admin auth is unav
 ## Related
 
 - [`LOCAL_PUSH_GATE.md`](../guides/LOCAL_PUSH_GATE.md)
-- [`governance/tickets/README.md`](../../../../governance/tickets/README.md)

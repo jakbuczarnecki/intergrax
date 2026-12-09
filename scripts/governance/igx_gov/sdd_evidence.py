@@ -1532,7 +1532,7 @@ SDD_CI_PLAN = "governance/tickets/plans/PLAN_T-IGX-099-A.md"
 SDD_CI_TICKET = "governance/tickets/T-IGX-099-A.md"
 SDD_CI_WORKFLOW = ".github/workflows/unit-tests.yml"
 SDD_CI_SCHEMA = "igx.sdd.correction-ci.v1"
-SDD_CI_COMMANDS = ("strict_ref", "plan_approval", "ticket_lifecycle", "sync_agent_env", "pytest")
+SDD_CI_COMMANDS = ("sync_agent_env", "pytest")
 
 
 def _ci_candidate_identity(repo: Path, candidate: str, base: str) -> dict[str, str]:
@@ -1619,29 +1619,6 @@ def run_correction_ci(repo: Path, candidate: str, base: str, output: Path) -> di
     output.mkdir(parents=True)
     modules = _ci_test_modules(repo, candidate)
     commands = {
-        "strict_ref": [
-            sys.executable,
-            "scripts/governance/verify_commit_ticket_refs.py",
-            "--ci",
-            "--mode",
-            "range",
-            "--rev-range",
-            f"{base}..{candidate}",
-        ],
-        "plan_approval": [
-            sys.executable,
-            "scripts/governance/verify_plan_approval.py",
-            SDD_CI_TICKET,
-            "--plan",
-            SDD_CI_PLAN,
-        ],
-        "ticket_lifecycle": [
-            sys.executable,
-            "scripts/governance/verify_ticket_lifecycle.py",
-            SDD_CI_TICKET,
-            "--plan",
-            SDD_CI_PLAN,
-        ],
         "sync_agent_env": [sys.executable, "scripts/governance/sync_agent_env.py", "--check"],
         "pytest": [
             sys.executable,

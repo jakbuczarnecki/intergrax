@@ -13,14 +13,14 @@ loading: cursor-always
 
 ## Execution vs publication
 
-- **Execution** (scope, tests, commit (ticket packages only: exactly one `Ref: governance/tickets/T-IGX-<NN>-<L>.md`; ordinary changes per core Delivery), local quality gates) is the same regardless of publication mode.
+- **Execution** (scope, tests, commit (no `Ref:`; per core Delivery), local quality gates) is the same regardless of publication mode.
 - **Publication** is selected only by the contract field `PUBLICATION_MODE` (or historical equivalent on an already-authorized integration wave). The label `CHATGPT_DIRECT_IMPLEMENTATION` names a **historical integration contract shape**; it does **not** by itself grant publication authority and is **not** an implicit substitute for `AUTHORIZED_INTEGRATION` when no remote authorization exists.
-- Do not delegate publication that the executor is authorized to perform. A binding Operator-only publication decision (recorded in the task or mandate) takes precedence: prepare the exact verified candidate, then hand off only the reserved step. Never bypass hooks, force-push, or use skip variables.
+- Do not delegate publication that the executor is authorized to perform. A binding Operator-only publication decision (recorded in the task) takes precedence: prepare the exact verified candidate, then hand off only the reserved step. Never bypass hooks, force-push, or use skip variables.
 
 ## DIRECT_DEVELOPMENT (default)
 
 - Default when the contract does not name an explicitly authorized integration route.
-- Use the actual authorized checkout; for ordinary direct execution use `development`, but honor a binding plan's isolated worktree and Operator publication requirement. Implement the write set, run mandatory tests and `uv run python -m scripts.governance.igx_gov ticket`, commit (with the canonical `Ref` on ticket packages), then, only when executor publication is authorized, run **`git push origin development`** as a **standalone** shell command after a single `git fetch origin development`.
+- Use the actual authorized checkout; for ordinary direct execution use `development`, but honor a binding plan's isolated worktree and Operator publication requirement. Implement the write set, run mandatory tests and `uv run python -m scripts.governance.igx_gov ticket`, commit, then, only when executor publication is authorized, run **`git push origin development`** as a **standalone** shell command after a single `git fetch origin development`.
 - When the shell working directory is not the development checkout, use `git -C <absolute-checkout> push origin development` (quote Windows paths that contain spaces). File Exchange report-only: use `git -C <owned-report-worktree> push origin HEAD:development` for one new matching REPORT.md directly on fetched origin/development; no product/foreign changes, all gates apply. Do not chain pushes.
 - Verify the remote SHA after push. No candidate branch, draft PR, publisher preflight, integrator, or extra methodological acceptance is required unless separate governance already binds this batch to integration publication.
 

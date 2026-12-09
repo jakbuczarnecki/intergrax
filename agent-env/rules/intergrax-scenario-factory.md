@@ -6,7 +6,7 @@ toolkit: scenario-factory
 
 # Intergrax - Scenario Factory (SFX) invariants
 
-Explicit-only toolkit rule: load it only when an Operator-assigned task or mandate names this toolkit (an `sfx-*` skill or an SFX persona brief, `agent-env/agents/sfx-*.md`). The task and its cited sources define the scope.
+Explicit-only toolkit rule: load it only when an Operator-assigned task names this toolkit (an `sfx-*` skill or an SFX persona brief, `agent-env/agents/sfx-*.md`). The task and its cited sources define the scope.
 
 ## Invariants
 

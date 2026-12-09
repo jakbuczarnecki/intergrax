@@ -7,9 +7,9 @@ Intergrax uses procedural fencing, typed subagents and git worktrees. There is n
 ## Rules
 
 1. One package = one executor = one worktree. Skill: `/igx-worktree`.
-2. A second agent on the same package stops; record `Lease holder:` in the ticket or use the advisory `ticket_lock.py`.
+2. A second agent on the same package stops; coordinate through the orchestrator's plan.
 3. Commit rights are `may_commit` in [`role_registry.yaml`](../../../../governance/agent-control-plane/role_registry.yaml). The
-   implementer commits on its own branch with `Ref:`. The orchestrator does not commit or integrate branches; it may push a
+   implementer commits on its own branch. The orchestrator does not commit or integrate branches; it may push a
    committed subagent branch, open the PR, and merge only via `igx_gov merge` (`may_merge: guarded`). No subagent closes a
    batch or declares G6 PASS. The parent checks `DONE` against git.
 4. Every ready independent package starts at once, one `igx-implementer` each: `min(ready packages, max_parallel, resources)`; resources are >= 3 GB free RAM per concurrent pytest, >= 12 GiB free disk per new worktree and <= 10 pytest machine-wide (core). Serialize only on a real dependency or a shared file. The orchestrating session does not implement packages (`/igx-autonomy`, Parallelism).

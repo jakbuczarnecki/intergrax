@@ -122,18 +122,13 @@ BASE_REF = "refs/remotes/origin/development"
 # Same list as scripts/governance/agent_merge.py SELF_CHECK_FILES (a unit test keeps them equal).
 SELF_CHECK_FILES = (
     "scripts/governance/agent_merge.py",
-    "scripts/governance/mandate.py",
-    "scripts/governance/ticket_approval.py",
-    "scripts/governance/plan_digest.py",
-    "scripts/governance/verify_plan_approval.py",
-    "scripts/governance/verify_ticket_lifecycle.py",
+    "scripts/governance/session_identity.py",
     "scripts/hooks/igx_bash_guard.py",
     "scripts/hooks/igx_hooklib.py",
     "governance/merge_policy/protected_paths.yaml",
     "governance/agent-control-plane/role_registry.yaml",
     "scripts/__init__.py",
     "scripts/governance/__init__.py",
-    "governance/agent-control-plane/task_lifecycle.yaml",
 )
 SELF_CHECK_DIR = "scripts/governance/igx_gov"
 _LOCAL_SESSION = re.compile(r"^local_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")

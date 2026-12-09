@@ -19,7 +19,7 @@ Workflow: [`.github/workflows/unit-tests.yml`](../../../../.github/workflows/uni
 | `development` ("Protect development") | none |
 | `main` ("Protect main") | its own list, including `governance-fast` |
 
-The merge policy `required_checks` (`ticket-governance`, `ci-smoke`, `boundary-gates`) is the guard's own package gate.
+The merge policy `required_checks` (`ci-smoke`, `boundary-gates`) is the guard's own package gate.
 Other jobs that run on a PR into `development` and are red or pending still block the guarded merge (C3), except the
 policy's `informational_checks`.
 

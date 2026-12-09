@@ -414,18 +414,6 @@ def _validate_gates(root: Path, origin_sha: str, head_sha: str) -> str | None:
         return "Cursor push preflight: uv not found on PATH or in the user .local/bin directory."
     # Use the same project environment as the actual Git pre-push hook; the hook
     # launcher itself may be a system Python without PyYAML or other dependencies.
-    ref_gate = _run_gate(
-        root,
-        uv,
-        "scripts/governance/verify_commit_ticket_refs.py",
-        "--ci",
-        "--mode",
-        "range",
-        "--rev-range",
-        f"{origin_sha}..{head_sha}",
-    )
-    if ref_gate.returncode != 0:
-        return _gate_failure("Ticket Ref gate", ref_gate)
     policy = _run_gate(root, uv, "scripts/governance/validate_policy_registry.py")
     if policy.returncode != 0:
         return _gate_failure("Policy registry validation", policy)
@@ -454,7 +442,7 @@ def validate_coordination_push(
 
     A single new SPEC (coordinator) or matching REPORT (executor) is allowed.
     This is transport, not approval of the report's verdict or product scope.
-    The existing ticket/policy/SDD checks and Git pre-push hook still apply.
+    The existing policy/SDD checks and Git pre-push hook still apply.
     """
     try:
         if _truthy_env("IGX_CURSOR_PUSH_PRECHECK_SKIP") or os.environ.get("IGX_HOOKS", "").strip().lower() == "off":

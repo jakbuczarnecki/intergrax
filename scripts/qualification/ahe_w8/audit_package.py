@@ -32,7 +32,6 @@ SCOPE = (
     "docs/project/maintainers/plans/satellites",
     "docs/project/architecture",
     "coordination/adaptive-harness-evolution",
-    "governance/mandates/M-004.yaml",
 )
 # Shared trees hold other programs' files; only AHE and adaptive paths belong to this audit.
 _IN_SCOPE = re.compile(r"adaptive|ahe[_-]|AHE_|AHI|test_adas|M-004", re.IGNORECASE)

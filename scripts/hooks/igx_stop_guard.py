@@ -51,7 +51,7 @@ Autostart (``PostToolUse`` hook, argument ``autostart``): only ``ExitPlanMode`` 
 in Plan Mode = explicit go-ahead): a multi-step checkbox plan (at least two steps, one open) becomes the active plan
 bound to the event ``session_id`` when no held plan exists in that checkout and the plan was not stopped by the
 Operator. Writing never starts a plan: for ``Write``/``Edit``/``MultiEdit`` of ``agent-env/plans/<name>.md`` the model
-only gets a one-line ``prepared, NOT started`` context (plus the plan's ``Mandate:`` check result); there is no pending
+only gets a one-line ``prepared, NOT started`` context; there is no pending
 state and no blocked stop for an unstarted plan. Cursor: the generic guard is not registered there, so no autostart.
 
 Operator stop (T-IGX-012-A): ``stop``/``cancel`` clears the plan; if steps were open it is recorded in
@@ -611,10 +611,6 @@ def _cli_start(root: Path, args: list[str], session: str, takeover: bool, resume
     if not plan.is_file() or not any(not done for done, _ in _steps_of(plan)):
         sys.stderr.write(f"{args[0]}: not found or has no open '- [ ]' step\n")
         return 1
-    mandate_id, error = _plan_mandate(root, plan.read_text(encoding="utf-8"))
-    if error:
-        sys.stderr.write(f"refused (Mandate First): {error}\n")
-        return 1
     stopped = _stopped(root)
     if str(plan) in stopped and not resume:
         sys.stderr.write(
@@ -637,8 +633,6 @@ def _cli_start(root: Path, args: list[str], session: str, takeover: bool, resume
     _start(root, plan, session)
     steps = _steps_of(plan)
     sys.stdout.write(f"active plan: {plan} ({sum(1 for d, _ in steps if not d)} open of {len(steps)} steps)\n")
-    if mandate_id:
-        sys.stdout.write(f"mandate: {mandate_id}\n")
     if not session:
         sys.stdout.write("unbound: no Claude Code session will be held by this plan (Cursor binds on its first stop)\n")
     return 0
@@ -722,7 +716,6 @@ def _plan_candidates(data: dict, root: Path) -> list[Path]:
 
 
 _WRITE_TOOLS = ("Write", "Edit", "MultiEdit")
-TRUSTED_REF = "refs/remotes/origin/development"
 _MARKING = "Mark steps `- [x]`/`- [!]` as you go; end with PLAN COMPLETE or ESCALATION: <type>."
 
 
@@ -739,94 +732,12 @@ def _written_plan(data: dict, root: Path) -> Path | None:
     return path
 
 
-def _mandate_contract():
-    """``scripts/governance/mandate.py`` (the shared mandate contract), loaded by file path next to this hook."""
-    import importlib.util
-
-    name = "igx_stop_guard_mandate_contract"
-    if name in sys.modules:
-        return sys.modules[name]
-    path = Path(__file__).resolve().parents[1] / "governance" / "mandate.py"
-    spec = importlib.util.spec_from_file_location(name, path)
-    if spec is None or spec.loader is None:
-        raise ImportError(f"mandate contract not found at {path}")
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module  # dataclasses resolve their module through sys.modules
-    try:
-        spec.loader.exec_module(module)
-    except BaseException:
-        sys.modules.pop(name, None)
-        raise
-    return module
-
-
-def _git(root: Path, *args: str) -> tuple[int, str]:
-    import subprocess
-
-    done = subprocess.run(
-        ["git", "-C", str(root), *args], capture_output=True, text=True, encoding="utf-8", timeout=20, check=False
-    )
-    return done.returncode, done.stdout
-
-
-def _trusted_ref(contract, root: Path):
-    """Mandate reader bound to ``origin/development`` (same shape as ``agent_merge.trusted_base``)."""
-
-    def show_at(rev: str, path: str) -> str | None:
-        code, out = _git(root, "show", f"{rev}:{path}")
-        return out if code == 0 else None
-
-    def is_ancestor(ancestor: str, descendant: str) -> bool:
-        return _git(root, "merge-base", "--is-ancestor", ancestor, descendant)[0] == 0
-
-    return contract.TrustedRef(TRUSTED_REF, show_at, is_ancestor)
-
-
-def _trusted_mandates(root: Path) -> list[str]:
-    try:
-        code, out = _git(root, "ls-tree", "--name-only", TRUSTED_REF, "governance/mandates/")
-    except Exception:  # noqa: BLE001 - information only
-        return []
-    if code != 0:
-        return []
-    return sorted(line.strip() for line in out.splitlines() if re.search(r"/M-\d{3}\.yaml$", line.strip()))
-
-
-def _plan_mandate(root: Path, text: str) -> tuple[str | None, str | None]:
-    """``(mandate id, None)`` when the plan's own ``Mandate:`` line names a mandate valid for ``implement`` today at
-    the trusted ref; ``(None, None)`` without a ``Mandate:`` line; else ``(None, contract error)``. Never picks or
-    widens a mandate."""
-    from datetime import date
-
-    try:
-        contract = _mandate_contract()
-        path, err = contract.ticket_mandate_ref(text)
-        if err:
-            return None, err
-        if path is None:
-            return None, None
-        mandate, errors = contract.load_trusted(_trusted_ref(contract, root), path)
-        if mandate is None:
-            return None, "; ".join(errors) or f"mandate {path} could not be loaded"
-        errors = contract.mandate_errors(mandate, date.today(), "implement")
-        return (None, "; ".join(errors)) if errors else (mandate.id, None)
-    except Exception as exc:  # noqa: BLE001 - a detected Mandate: line is never dropped silently
-        if not re.search(r"^Mandate:", text.replace("\r\n", "\n"), re.MULTILINE):
-            raise
-        return None, f"mandate check failed: {type(exc).__name__}: {exc}"
-
-
 def _prepared_note(root: Path, plan: Path) -> str:
     note = (
-        f"igx stop guard: plan {plan} prepared, NOT started (writing a plan, roadmap or mandate never starts it). "
+        f"igx stop guard: plan {plan} prepared, NOT started (writing a plan or roadmap never starts it). "
         "Start it only when executing it is your own assigned task: "
         "python scripts/hooks/igx_stop_guard.py start <plan>."
     )
-    mandate_id, error = _plan_mandate(root, plan.read_text(encoding="utf-8"))
-    if mandate_id:
-        note += f" Mandate: {mandate_id} (valid for implement)"
-    elif error:
-        note += f" Mandate: error: {error[:200]}"
     return note
 
 
@@ -867,13 +778,6 @@ def autostart_decide(root: Path, data: dict) -> dict | None:
             continue
         if _is_stopped(root, plan):
             note = f"igx stop guard: plan {plan.resolve()} was STOPPED by the Operator; not restarted (use --resume)."
-            return {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": note}}
-        _mandate_id, error = _plan_mandate(root, plan.read_text(encoding="utf-8"))
-        if error:
-            note = (
-                f"igx stop guard: plan {plan.resolve()} NOT started (Mandate First): {error[:300]}. Fix its "
-                "`Mandate:` line, then run: python scripts/hooks/igx_stop_guard.py start <plan>."
-            )
             return {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": note}}
         _start(root, plan.resolve(), session)
         note = (

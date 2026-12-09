@@ -116,16 +116,6 @@ def _plan(root: Path, body: str = PLAN, name: str = "plan.md") -> Path:
     return path
 
 
-def test_1_writing_a_valid_mandate_plan_does_not_activate_it(tmp_path: Path) -> None:
-    root = _mandate_repo(tmp_path)
-    plan = _plan(root, MANDATE_PLAN, "agent-env/plans/work.md")
-    out = _autostart(root, "Write", "w-1", file_path=str(plan))
-    context = out["hookSpecificOutput"]["additionalContext"]
-    assert "prepared, NOT started" in context and "Mandate: M-001" in context and "decision" not in out
-    assert not (root / ACTIVE).exists() and not (root / PENDING).exists()
-    assert _stop(root, "Shall I start?", "w-1") == {}
-
-
 def test_2_writing_a_plan_without_a_mandate_line_blocks_nothing(repo: Path) -> None:
     plan = _plan(repo, PLAN, "agent-env/plans/nomandate.md")
     out = _autostart(repo, "Write", "w-1", file_path=str(plan))
@@ -197,24 +187,6 @@ def test_8_a_foreign_session_never_touches_the_live_plan(repo: Path) -> None:
     assert {rel: (repo / rel).read_text(encoding="utf-8") for rel in (ACTIVE, STATE)} == before
 
 
-def test_9_roadmap_order_start_keeps_autonomy_until_plan_complete(tmp_path: Path) -> None:
-    root = _mandate_repo(tmp_path)
-    plan = _plan(root, MANDATE_PLAN, "agent-env/plans/road.md")
-    start = _cli(root, "start", str(plan), "--session", "owner-1")
-    assert start.returncode == 0 and "mandate: M-001" in start.stdout
-    assert _blocked(_stop(root, "Shall I proceed with step 1?"))
-    plan.write_text(MANDATE_PLAN.replace("- [ ]", "- [x]"), encoding="utf-8")
-    assert _stop(root, "PLAN COMPLETE - all steps done") == {}
-    assert not (root / ACTIVE).exists()
-
-
-def test_10_start_with_an_invalid_mandate_line_is_refused(tmp_path: Path) -> None:
-    root = _mandate_repo(tmp_path)
-    plan = _plan(root, MANDATE_PLAN.replace("M-001", "M-077"), "agent-env/plans/bad.md")
-    refused = _cli(root, "start", str(plan), "--session", "owner-1")
-    assert refused.returncode == 1 and "M-077" in refused.stderr and not (root / ACTIVE).exists()
-
-
 def test_11_plan_mode_acceptance_still_activates_bound_to_the_session(repo: Path) -> None:
     plan = _plan(repo, PLAN, "agent-env/plans/accepted.md")
     out = _autostart(repo, "ExitPlanMode", "pm-1", planFilePath=str(plan))
@@ -238,31 +210,6 @@ def _live_plan(root: Path, owner: str, body: str, name: str = "agent-env/plans/e
     (root / AUTONOMY).mkdir(parents=True, exist_ok=True)
     (root / ACTIVE).write_text(str(plan) + "\n", encoding="utf-8")
     (root / STATE).write_text(json.dumps({"owner": owner}), encoding="utf-8")
-
-
-def test_12_delegation_scope(repo: Path) -> None:
-    brief = {"title": "Execute M-003", "prompt": "Run the mandate M-003 roadmap."}
-    out = _delegate(repo, "s-1", brief)
-    assert _denied(out) and "M-003" in out["hookSpecificOutput"]["permissionDecisionReason"]
-    assert _delegate(repo, "s-1", {**brief, "initiation": "offer"}) == {}
-    assert _delegate(repo, "s-1", {"title": "Fix a bug", "prompt": "no references"}) == {}
-    assert _delegate(repo, "s-1", {"proposal_id": "p-1"}) == {}
-    _live_plan(repo, "owner-1", "# Plan\n\nMandate: governance/mandates/M-003.yaml\n\n- [ ] a\n- [ ] b\n")
-    assert _delegate(repo, "owner-1", brief) == {}
-    assert _denied(_delegate(repo, "owner-1", {"title": "Execute M-002", "prompt": "M-002"}))
-    assert _denied(_delegate(repo, "other-2", brief))
-    other = {"title": "Run plan", "prompt": "Execute agent-env/plans/OTHER.md now."}
-    assert _denied(_delegate(repo, "owner-1", other))
-    own = {"title": "Run plan", "prompt": "Execute agent-env/plans/exec.md now."}
-    assert _delegate(repo, "owner-1", own) == {}
-
-
-def test_13_standing_mandate_chat_task_delegates_without_a_plan(repo: Path) -> None:
-    """M-000 names no work (the Operator's order does), so delegating an M-000 package needs no plan."""
-    brief = {"title": "Fix loader error", "prompt": "Ticket under Mandate: governance/mandates/M-000.yaml; fix it."}
-    assert _delegate(repo, "s-1", brief) == {}
-    mixed = {"title": "Fix", "prompt": "Under M-000 and M-003."}
-    assert _denied(_delegate(repo, "s-1", mixed))
 
 
 # F10: an owned plan whose remaining steps are all ``- [!]`` (waiting) keeps its owner and its slot.

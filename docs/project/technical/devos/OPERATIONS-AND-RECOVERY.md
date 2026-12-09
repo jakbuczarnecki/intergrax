@@ -46,8 +46,7 @@ Exit 3 causes:
   `WAITING: operator merge PR #<n> @ <sha>` and continue independent work.
 - `[HUMAN_MERGE_REQUIRED] ... modified merge controls` - the working copy of a merge-control file differs from
   `origin/development`. Fetch and rebase onto `origin/development`; do not edit guard files in a package PR.
-- New ticket without a mandate, invalid or expired mandate, or `guarded_merge` not permitted - the Operator decides.
-- Elevated paths on a ticket without `Mandate:`, or a failed non-weakening check - Operator merge.
+- Elevated path without an independent review record in the PR description, or a failed non-weakening check - exit 2: fix and re-run (not an Operator merge).
 - Invalid merge policy, or a merge policy whose `base_branch` is not `development` - Operator (exit 3).
 - A PR whose base branch is not `development` is not an exit 3 case: it fails C6 with exit 2.
 - Post-merge verification mismatch (`[STOP_EXECUTION]`) - stop; escalate as `scope-cost`.

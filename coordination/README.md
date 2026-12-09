@@ -45,7 +45,7 @@ Every SPEC states exactly one `Publication mode`:
 - `DIRECT_DEVELOPMENT`: authorized product commits published directly to development through the guarded route.
 - `AUTHORIZED_INTEGRATION`: product changes published through an authorized integration route (for example a PR).
 
-The mode is a declaration, not authority: the ticket, approved plan and role registry decide what may be published. The mode never overrides a binding rule.
+The mode is a declaration, not authority: the Operator's order, approved plan and role registry decide what may be published. The mode never overrides a binding rule.
 
 ## Evidence and environment
 - Check the exact authorized checkout, a usable task-local environment and a publication route before editing or expensive tests. One task, one writer; never use another writer's checkout.
@@ -55,7 +55,7 @@ The mode is a declaration, not authority: the ticket, approved plan and role reg
 - Candidate identity helper: `scripts/governance/check_file_exchange.py` (`candidate` and `run` commands check SHA, tree and tracked cleanliness before and after; exit 125 is an identity or launch failure).
 
 ## Authority and publication
-The protocol governs transport, not product authorization. Functional scope and digest, role, publication route and gates are separate checks. Apply the standing autonomy decisions in `governance/tickets/T-IGX-099-A.md` within their scope. A closed PR does not authorize a replacement PR or direct push.
+The protocol governs transport, not product authorization. Functional scope and digest, role, publication route and gates are separate checks. A closed PR does not authorize a replacement PR or direct push.
 
 The Architect publishes only its assigned coordination documents; the Executor publishes only its own REPORT.md plus separately authorized product work; an assigned Coordinator may push exactly one new SPEC in its roadmap. Keep product commits and reports separate. Report-only transport uses an owned clean worktree based on freshly fetched origin/development and commits exactly one new matching REPORT.md; if it is behind, copy that file into a new worktree rather than rebasing or stashing foreign work. Use the guarded publication route with canonical hooks and fast-forward only; verify the remote afterwards. Never reset, force push, bypass hooks or alter trust. If no eligible route exists, keep the local report and return `REPORT NOT PUBLISHED` with the blocker. Do not publish failed or unapproved product commits with a report. The report's own SHA is verified after publication, not embedded.
 

@@ -16,7 +16,7 @@ from scripts.governance.igx_gov import review_run
 UUID = "0b8f6c1e-2d3a-4f5b-8c7d-9e0a1b2c3d4e"
 SESSION = f"cli_{UUID}"
 SHA = "a" * 40
-TICKET = "governance/tickets/T-IGX-900-A.md"
+IMPL = "local_11111111-1111-4111-8111-111111111111"
 
 
 def _record(kind: str, content: object, uuid: str = UUID) -> dict:
@@ -32,7 +32,7 @@ def transcript(
 ) -> list[dict]:
     text = f"No blocking findings.\n\n{verdict}\n"
     return [
-        _record("user", prompt if prompt is not None else am.render_review_prompt(7, SHA, TICKET)),
+        _record("user", prompt if prompt is not None else am.render_review_prompt(7, SHA)),
         _record("assistant", [{"type": "tool_use", "name": tool, "input": {}}]),
         _record("user", [{"type": "tool_result", "content": "x"}]),
         _record("assistant", [{"type": "text", "text": text}], session_id),
@@ -47,16 +47,16 @@ def write_transcript(home: Path, records: list[dict], uuid: str = UUID, folder: 
 
 
 def error(home: Path, session: str = SESSION) -> str | None:
-    return am.headless_review_error(session, 7, SHA, TICKET, home)
+    return am.headless_review_error(session, 7, SHA, home)
 
 
-def test_prompt_is_deterministic_and_binds_pr_sha_ticket() -> None:
-    prompt = am.render_review_prompt(7, SHA, TICKET)
-    assert prompt == am.render_review_prompt(7, SHA, TICKET)
-    assert "PR #7" in prompt and SHA in prompt and TICKET in prompt
+def test_prompt_is_deterministic_and_binds_pr_and_sha() -> None:
+    prompt = am.render_review_prompt(7, SHA)
+    assert prompt == am.render_review_prompt(7, SHA)
+    assert "PR #7" in prompt and SHA in prompt
     assert f"VERDICT: PASS {SHA}" in prompt and "VERDICT: FAIL" in prompt
     assert not re.search(r"[A-Za-z]:[\\/]", prompt)
-    assert am.render_review_prompt(8, SHA, TICKET) != prompt
+    assert am.render_review_prompt(8, SHA) != prompt
 
 
 def test_valid_transcript_passes(tmp_path: Path) -> None:
@@ -97,7 +97,7 @@ def test_malformed_transcript_and_missing_text(tmp_path: Path) -> None:
 
 def test_wrong_pr_number_is_rejected(tmp_path: Path) -> None:
     write_transcript(tmp_path, transcript())
-    assert am.headless_review_error(SESSION, 8, SHA, TICKET, tmp_path)
+    assert am.headless_review_error(SESSION, 8, SHA, tmp_path)
 
 
 def test_cli_session_re_is_uuid4_only() -> None:
@@ -124,7 +124,7 @@ class Env:
             "headRefOid": SHA,
             "headRefName": "igx/x",
             "baseRefName": "development",
-            "body": body if body is not None else f"x\n\nRef: {TICKET}\n",
+            "body": body if body is not None else f"x\n\nImplementer session: {IMPL}\n",
         }
 
     def __call__(self, cmd: Sequence[str], env: object = None) -> tuple[int, str, str]:
@@ -138,8 +138,6 @@ class Env:
             return 0, f"{'d' * 40}\n", ""
         if cmd[:2] == ["git", "diff"]:
             return 0, "diff text\n", ""
-        if cmd[:2] == ["git", "show"]:
-            return 0, "# ticket\n", ""
         return 0, "", ""
 
     def claude(self, argv: Sequence[str], cwd: Path) -> tuple[int, str, str]:
@@ -158,17 +156,17 @@ class Env:
 def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     home = tmp_path / "home"
     home.mkdir()
-    monkeypatch.setattr(am.ticket_approval_mod, "account_home", lambda: home)
+    monkeypatch.setattr(am.session_identity, "account_home", lambda: home)
     monkeypatch.setattr(am, "self_check", lambda run, root=am.REPO: [])
     return home
 
 
 def run_review(env: Env, records: list, **kw: object) -> int:
-    def fake_record(run: object, number: int, ticket: str, sha: str, session: str, state: object, dry: bool) -> int:
-        records.append((number, ticket, sha, session))
+    def fake_record(run: object, number: int, sha: str, session: str, dry: bool) -> int:
+        records.append((number, sha, session))
         return 0
 
-    return review_run.review_run(env, 7, TICKET, SHA, claude=env.claude, record=fake_record, **kw)  # type: ignore[arg-type]
+    return review_run.review_run(env, 7, SHA, claude=env.claude, record=fake_record, **kw)  # type: ignore[arg-type]
 
 
 def ctx_of(env: Env) -> Path:
@@ -188,8 +186,8 @@ def test_pass_records_the_cli_session_and_removes_the_worktree(tmp_path: Path, h
     assert argv[argv.index("--max-budget-usd") + 1] == "2.0"
     assert argv[argv.index("--permission-mode") + 1] == "dontAsk"
     assert re.fullmatch(r"[0-9a-f-]{36}", argv[argv.index("--session-id") + 1])
-    assert argv[2] == am.render_review_prompt(7, SHA, TICKET)
-    assert len(records) == 1 and records[0][3].startswith("cli_") and records[0][2] == SHA
+    assert argv[2] == am.render_review_prompt(7, SHA)
+    assert len(records) == 1 and records[0][2].startswith("cli_") and records[0][1] == SHA
     assert (env.repo / ".tmp" / "proof" / "review" / f"7-{SHA[:8]}" / "result.json").is_file()
     assert any(c[:4] == ["git", "worktree", "add", "--detach"] for c in env.calls)
     assert any(c[:3] == ["git", "worktree", "remove"] for c in env.calls)
@@ -202,13 +200,6 @@ def test_fail_verdict_exits_2_without_recording(tmp_path: Path, home: Path, caps
     assert run_review(env, records) == am.EXIT_FAIL
     assert records == [] and "findings:" in capsys.readouterr().err
     assert any(c[:3] == ["git", "worktree", "remove"] for c in env.calls)
-
-
-def test_pr_body_ref_mismatch_refuses_before_any_claude_run(tmp_path: Path, home: Path) -> None:
-    env = Env(tmp_path, home, body="no ref")
-    records: list = []
-    assert run_review(env, records) == am.EXIT_FAIL
-    assert env.claude_calls == [] and records == []
 
 
 def test_keep_leaves_the_worktree_directory(tmp_path: Path, home: Path) -> None:

@@ -9,31 +9,26 @@ Moved from the retired `igx-devos-package-delivery` skill (see git history befor
 removed skill (`/igx-devos-trace-record`, `/igx-devos-github-pr-workflow`, `/igx-devos-parallel-orchestration`,
 the core test budget) or the `igx-reviewer` subagent, the replacement is `/igx-autonomy`.
 
-## Mandate model (T-IGX-177-A; standing mandate T-IGX-012-A)
+## Authorization model
 
-- A package inside an Operator mandate (`governance/mandates/M-NNN.yaml` on `origin/development`) needs no per-package approval, delegation or plan published beforehand.
-- Chat task on the ticket path (elevated paths only; ordinary changes need no ticket): new ticket with `Mandate: governance/mandates/M-000.yaml`, `## Scope` quoting the order (English rendering). Work that needs paths, permissions or budgets beyond M-000, or that a roadmap or another mandate governs, uses that individual mandate or goes to the Operator. Never change a ticket's existing `Mandate:` line.
-- The lead agent plans, implements, tests, pushes and opens the PR (as the ticket's `Implementer session`).
-- Independent review: `igx_gov review-run` (or a separate desktop reviewer session) records `Review: PASS @ <sha>` and `Reviewer session:` in the ticket. The implementer session never reviews or merges.
+- The Operator's order in chat (or an accepted plan) authorizes the task and its scope; one global policy bounds it (core, Delivery). No mandate, ticket, per-package approval, delegation or plan published beforehand is needed.
+- The lead agent plans, implements, tests, pushes and opens the PR (its `Implementer session:` is recorded in the PR description).
+- Independent review (elevated PRs only): `igx_gov review-run` (or a separate desktop reviewer session) records `Review: PASS @ <sha>` and `Reviewer session:` in the PR description. The implementer session never reviews or merges.
 - Publication: the lead runs `igx_gov publish-run --pr <n> --sha <head>`, which delegates the guarded merge to a fresh headless session. A C5 refusal is never a reason to ask the Operator to merge (`/igx-autonomy`).
-- Ticket = minimal record: `Mandate:` line, `Implementer session:`, `## Lifecycle state` (e.g. `in_progress`), `## Write set` (backticked paths inside the mandate), `## Review`. Never with `Approved:`.
 - Executors receive the extracted functional requirements and acceptance criteria, never roadmap orchestration text.
-- Out-of-mandate or protected work goes to the Operator. IGX-SDD only per the Operator activation rule below.
+- Operator-tier work goes to the Operator. IGX-SDD only per the Operator activation rule below.
 
-## Legacy contracts
-
-Legacy approval (`Approved:` line, `Delegation:` record, `Plan digest:`, `plan_approved` guard, exact-ID delegation records) applies only to tickets authorized before the mandate model and already on `origin/development`. It is never used for a new package: a new ticket without `Mandate:` is not an authorization and goes to the Operator. The validators (`ticket_approval.py`, `verify_plan_approval.py`, `verify_ticket_lifecycle.py`, `agent_merge.py`) keep that path only to honor those historical obligations.
+Historical tickets (`Approved:`, `Delegation:`, `Plan digest:`, `Mandate:`) are a non-binding archive; no validator reads them.
 
 ## Batch-first (Product first)
 
-- The ticket is the minimal traceability record, not a deliverable and not an authorization. Size a package to the largest safe, coherent functional outcome; never split one feature into several records to account for procedure.
-- Declare the package's write set in the record up front; extend it in the same record when the work needs it, inside the mandate paths.
-- Reuse existing mandates, records and evidence; do not regenerate them without a concrete reason. Re-run tests only when the candidate, the impact scope or the evidence contract changed (the core test budget).
-- One publication (one PR) per package when the contract allows. Never skip required tests or publication gates; independent review applies to ticket packages.
+- The PR description is the record. Size a package to the largest safe, coherent functional outcome; never split one feature into several PRs to account for procedure.
+- Reuse existing records and evidence; do not regenerate them without a concrete reason. Re-run tests only when the candidate, the impact scope or the evidence contract changed (the core test budget).
+- One publication (one PR) per package when the contract allows. Never skip required tests or publication gates; independent review applies to elevated PRs.
 
 ## Simplified DevOS delivery vs optional IGX-SDD
 
-**Simplified DevOS** (default): one package = mandate + traceability record + gates + guarded publication — no extra FSC/EXC/EVC/RCC/Delta/DMC deliverables unless IGX-SDD is activated per the rule below.
+**Simplified DevOS** (default): one package = PR description + gates + guarded publication — no extra FSC/EXC/EVC/RCC/Delta/DMC deliverables unless IGX-SDD is activated per the rule below.
 
 **IGX-SDD v0.2** below is optional and opt-in only; it does not replace repository governance or Cursor execution rules.
 
@@ -68,16 +63,16 @@ Freeze requirement count and acceptance oracles before a measured comparison. Pr
 Use the existing authorized publication route and ticket lifecycle rules. No bypass, force push, self-approval, unauthorized role change or self-certification. Do not apply Cursor-only publication exceptions to Claude Code or Codex.
 Return EVC and DMC together using existing reports and evidence artifacts. RCC and subsequent Delta Contracts belong to the architect or authorized reviewer. Preserve unrelated work and keep reporting proportional to the actual scope.
 ### Universal intake
-Read the assigned task (message, SPEC or ticket), then its mandate `requirements:` at the pinned versions (`path@version`), then the documents the task cites at the pinned versions. Nothing else is a source of requirements; an anchor or register never grants execution authority, and a missing cited source is reported exactly rather than guessed.
+Read the assigned task (message, SPEC or ticket), then the requirements it cites at the pinned versions (`path@version`), then the documents the task cites at the pinned versions. Nothing else is a source of requirements; an anchor or register never grants execution authority, and a missing cited source is reported exactly rather than guessed.
 Historical obligations (a historical decision, legacy approval, legacy profile, SDD enrollment or correction profile) apply only when the task or its ticket cites them; the cited record is then read at `origin/development`. Nothing historical applies by default. Under a cited legacy authority the existing ticket, approved plan and gate/review rules are the contract; SDD deliverables are required only for expressly authorized live SDD work.
 A cited historical profile never authorizes a new enrollment, activation marker, K6 GO, K7 or rollout; existing required/active enrollments and their publication controls stay in force; historical simplification and pilot records remain binding history; a CI correction artifact is never EVC/DMC evidence.
-Within the mandate the orchestrator prepares technical authorizations, reconciles dependencies, runs gates, publishes and organizes separate certification or audit sessions without prompting the Operator for routine consent. Each independent certification still requires a new dedicated session; Cursor `Task` review subagents are tooling only, not G6/IIAC organizational sign-off (`INDEPENDENT-REVIEW-HANDOFF.md`). Material scope, security-policy, digest approval, write-set expansion and gate exceptions remain Operator-only.
+Within the task scope the orchestrator prepares technical authorizations, reconciles dependencies, runs gates, publishes and organizes separate certification or audit sessions without prompting the Operator for routine consent. Each independent certification still requires a new dedicated session; Cursor `Task` review subagents are tooling only, not G6/IIAC organizational sign-off (`INDEPENDENT-REVIEW-HANDOFF.md`). Material scope, security-policy, digest approval, write-set expansion and gate exceptions remain Operator-only.
 
 #### Independent sessions — capability-based dispatch
 
 Use an eligible fresh session with its own identity when independent replay or organizational certification is required. The Operator or authorized runtime configuration selects the model and environment; the task contract selects required capabilities, not a model or vendor. Use that environment's existing native session/launch mechanism and adapter instructions. Do not invoke another provider's CLI by default or silently select a different model. If the required capability is unavailable, report the exact blocker.
 
-1. Prepare one scoped handoff under `.tmp/session/<slug>/` only: mandate and traceability record (or the legacy authority of an older ticket), exact candidate SHA/tree, required witnesses, read-only scope, forbidden edits and verdict vocabulary.
+1. Prepare one scoped handoff under `.tmp/session/<slug>/` only: the task order and PR description, exact candidate SHA/tree, required witnesses, read-only scope, forbidden edits and verdict vocabulary.
 2. Launch one fresh independent session, not a resume of the executor. Verify actual read-only product view, shell/test capability where required, writable isolated scratch and unchanged trust/permissions before dispatch. Do not launch duplicate sessions or concurrent test processes. Use a finite runtime budget; on timeout retain actual output and return the precise blocker, without an unbounded retry.
 3. Retain the original native result with the actual session/request identities (or the approved equivalent provenance) and required exact candidate-bound evidence. A task-only diff reviewer without shell does not establish independent runtime replay. Never infer PASS from dispatch, a summary or denied tools.
 4. Scoped replay is distinct from formal G6/IIAC/FRZ certification and ticket/roadmap closure. Preserve required separate roles, attestations and publication gates. The executor and orchestrator cannot certify their own work. An independent prepublication verdict may establish only its actual scoped witnesses; postpublication CI and formal acceptance are settled separately under the applicable protocol. Never treat red or missing mandatory evidence as PASS.

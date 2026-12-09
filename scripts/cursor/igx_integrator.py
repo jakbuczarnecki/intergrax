@@ -56,7 +56,6 @@ TICKET = re.compile(r"^governance/tickets/T-IGX-\d{3}-[A-Z]\.md$")
 DOC_CI_PROFILE = frozenset(
     {
         "ci-smoke",
-        "ticket-governance",
         "governance-policy-pin",
         "evol-x-b4-preflight",
         "ent-audit-fast",
