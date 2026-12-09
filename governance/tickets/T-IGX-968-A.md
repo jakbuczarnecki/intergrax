@@ -1,7 +1,9 @@
 # T-IGX-968-A - EC-15 evidence reuse classifier: dirty tree is an input change, exit code is validated
 
 Mandate: governance/mandates/M-003.yaml
-Implementer session: subagent of the Operator-authorized M-003 session (chat task).
+Implementer session: local_4a021cde-e8a6-4937-a205-60fb7ad00425
+
+The work ran as a subagent of that host session under the Operator chat authorization of M-003.
 
 ## Scope
 
