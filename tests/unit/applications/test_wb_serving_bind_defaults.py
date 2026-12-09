@@ -105,7 +105,7 @@ def _run_reference_production_with_capture(
     def _capture_direct(*_args: object, **_kwargs: object) -> None:
         direct_calls.append("uvicorn.run")
 
-    monkeypatch.setattr(lkw_main, "create_reference_production_process_composition", lambda **_k: composition)
+    monkeypatch.setattr(lkw_main, "create_reference_production_process_composition", lambda: composition)
     monkeypatch.setattr(
         lkw_main,
         "build_local_workspace_reference_lifecycle_input",

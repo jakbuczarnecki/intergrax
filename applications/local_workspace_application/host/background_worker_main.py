@@ -28,9 +28,6 @@ from intergrax.applications._shared.production_process_composition import (
     ProductionProcessComposition,
     create_reference_production_process_composition,
 )
-from intergrax.applications._shared.reference_host_capability_composition import (
-    build_reference_host_application_composition,
-)
 from intergrax.applications._shared.reference_production_governance_wiring import (
     wire_governed_reference_production_launcher,
 )
@@ -130,12 +127,7 @@ def activate_local_workspace_reference_production_authority(
     """Deploy/activate reference production lifecycle and resolve registry projection."""
     resolved_settings = _resolve_settings(settings)
     env = environment_profile or build_local_workspace_environment_profile(resolved_settings)
-    composition = create_reference_production_process_composition(
-        application_composition=build_reference_host_application_composition(
-            env,
-            application_id=LOCAL_WORKSPACE_APPLICATION_MANIFEST.app_id,
-        ),
-    )
+    composition = create_reference_production_process_composition()
     projection_input, activation_request = build_local_workspace_reference_lifecycle_input(
         resolved_settings,
     )

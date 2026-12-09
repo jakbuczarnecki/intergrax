@@ -28,9 +28,6 @@ from intergrax.applications._shared.production_process_composition import (
     ProductionProcessComposition,
     create_reference_production_process_composition,
 )
-from intergrax.applications._shared.reference_host_capability_composition import (
-    build_reference_host_application_composition,
-)
 from intergrax.applications._shared.reference_production_governance_wiring import (
     wire_governed_reference_production_launcher,
 )
@@ -117,18 +114,14 @@ def run_reference_production() -> None:
         Path(settings.continuation_state_file),
         missing_file_policy="empty",
     )
-    env = build_research_environment_profile(settings)
     composition = create_reference_production_process_composition(
-        application_composition=build_reference_host_application_composition(
-            env,
-            application_id=RESEARCH_APPLICATION_MANIFEST.app_id,
-        ),
         execution_continuation_state_store=continuation_store,
         memory_admission_evidence=_qualify_reference_memory_providers(),
     )
     projection_input, activation_request = build_research_reference_lifecycle_input(
         memory_admission_evidence=composition.memory_admission_evidence,
     )
+    env = build_research_environment_profile(settings)
     launcher, governance = wire_governed_reference_production_launcher(composition, env)
     prepare_reference_runtime_materialization(
         composition.agent_platform_runtime.stores,

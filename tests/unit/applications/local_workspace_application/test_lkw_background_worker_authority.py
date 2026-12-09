@@ -22,6 +22,7 @@ from intergrax.applications._shared.registry_projection import MaterializedRegis
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.queueing.contracts.task_queue import TaskQueue
 from intergrax.runtime.observability.causal_evidence_persistence import CausalEvidencePersistence
+from testing_support.composed_trust_admission_stub import with_admitting_trust_admission
 
 from local_workspace_application.background_ingest.contracts import LKW_BACKGROUND_INGEST_TASK_NAME
 from local_workspace_application.host.background_worker_constructor import BlockingBackgroundWorker
@@ -82,6 +83,15 @@ def _activated_projection(
     settings = _settings(monkeypatch)
     composition, projection = activate_local_workspace_reference_production_authority(settings)
     return composition, projection
+
+
+@pytest.fixture(autouse=True)
+def _admitting_trust_admission(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Compose a stub trust admission: the reference launcher refuses NOT_COMPOSED (W-09)."""
+    monkeypatch.setattr(
+        "local_workspace_application.host.background_worker_main.create_reference_production_process_composition",
+        lambda: with_admitting_trust_admission(create_reference_production_process_composition()),
+    )
 
 
 def test_activate_reference_production_authority_uses_one_composition(
@@ -169,10 +179,9 @@ def test_authority_assembly_order_before_worker_start(
     with (
         patch(
             "local_workspace_application.host.background_worker_main.create_reference_production_process_composition",
-            side_effect=lambda **kwargs: _track(
+            side_effect=lambda: _track(
                 "create_composition",
-                create_reference_production_process_composition,
-                **kwargs,
+                lambda: with_admitting_trust_admission(create_reference_production_process_composition()),
             ),
         ),
         patch.object(

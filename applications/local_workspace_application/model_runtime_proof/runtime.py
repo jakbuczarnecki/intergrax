@@ -19,9 +19,6 @@ from intergrax.applications._shared.production_host_composition import (
 from intergrax.applications._shared.production_process_composition import (
     create_reference_production_process_composition,
 )
-from intergrax.applications._shared.reference_host_capability_composition import (
-    build_reference_host_application_composition,
-)
 from intergrax.applications._shared.reference_production_governance_wiring import (
     wire_governed_reference_production_launcher,
 )
@@ -120,12 +117,7 @@ def _activate_reference_registry_projection(
     environment_profile: ApplicationEnvironmentProfile,
 ) -> MaterializedRegistryProjection:
     """Revision-bound registry authority via the explicit reference deploy/activate lifecycle."""
-    composition = create_reference_production_process_composition(
-        application_composition=build_reference_host_application_composition(
-            environment_profile,
-            application_id=LOCAL_WORKSPACE_APPLICATION_MANIFEST.app_id,
-        ),
-    )
+    composition = create_reference_production_process_composition()
     projection_input, activation_request = build_local_workspace_reference_lifecycle_input(settings)
     launcher, governance = wire_governed_reference_production_launcher(composition, environment_profile)
     stores = composition.agent_platform_runtime.stores
