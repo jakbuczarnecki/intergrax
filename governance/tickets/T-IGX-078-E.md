@@ -46,3 +46,7 @@ Decision basis: plan digest `41ad889e5cc37c19592ada459adfc842151ceec326b4fb18a44
 ## Lifecycle state
 
 plan_approved
+
+## Independent review request (M-002, 2026-12-09)
+
+Independent C4 review requested through `igx_gov review-run`; the tool records the `## Review` lines. No PASS is claimed by this note.
