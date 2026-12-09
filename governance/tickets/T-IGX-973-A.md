@@ -5,7 +5,7 @@ Implementer session: local_ce9fc5e5-e7fc-4dda-9880-59b5710401c1
 
 ## Scope
 
-ARCH-FREEZE row W-19: the local workspace tenant authority refuses fail-closed when the request scope carries no app. One-line fix; supersedes PR #1341.
+ARCH-FREEZE row W-19: the local workspace tenant authority refuses fail-closed when the request scope carries no app: no permissive authority is built, and the request is always refused with 400 `tenant_id_required`, whether or not a tenant is asserted. An app composed without a bound authority is unchanged. Supersedes PR #1341.
 
 ## Test contract
 
