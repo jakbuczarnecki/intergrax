@@ -49,7 +49,9 @@
       ],
       "nodes_enumerated": false,
       "note": "Collection errors abort the suite: the tests behind them are unmeasured at baseline.",
-      "nodes_kind": "files"
+      "nodes_kind": "files",
+      "status": "PROVEN-ENV",
+      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Required extra: dependency group `platform-proofs-vpi-dataset`; 321 passed."
     },
     {
       "id": "KR-02",
@@ -69,7 +71,9 @@
       ],
       "nodes_enumerated": false,
       "note": "Unmeasured behind the collection error, as KR-01.",
-      "nodes_kind": "files"
+      "nodes_kind": "files",
+      "status": "PROVEN-ENV",
+      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Required extras: group `platform-proofs-vpi-dataset` plus `integrations-postgresql`; 108 passed."
     },
     {
       "id": "KR-03",
@@ -87,9 +91,11 @@
       "note": "Cause side (test import vs product export) is UNKNOWN; it is not environmental.",
       "nodes_kind": "files",
       "file_scope": [
-        "tests/unit/runtime/nexus/test_reference_harness_strict.py"
+        "tests/unit/agents/test_reference_harness_strict.py"
       ],
-      "negative_test_id": "NT-KR-03-01"
+      "negative_test_id": "NT-KR-03-01",
+      "status": "FIXED",
+      "evidence_delta": "Green in this delta run: 4 files in tests/unit/agents (22 passed), log .tmp/session/krdelta (not committed). file_scope corrected to the real file."
     },
     {
       "id": "KR-04",
@@ -113,9 +119,13 @@
       "note": "Cause side (stale test fixtures vs product contract) is UNKNOWN.",
       "nodes_kind": "node_ids",
       "file_scope": [
-        "tests/unit/runtime/policy/test_acp_token_budget_enforcement.py"
+        "tests/unit/agents/test_acp_token_budget_enforcement.py",
+        "tests/unit/agents/test_acp_token_budget_reactions.py",
+        "tests/unit/agents/test_acp_token_usage_metering.py"
       ],
-      "negative_test_id": "NT-KR-04-01"
+      "negative_test_id": "NT-KR-04-01",
+      "status": "FIXED",
+      "evidence_delta": "Green in this delta run: 4 files in tests/unit/agents (22 passed). file_scope corrected to the real files."
     },
     {
       "id": "KR-05",
@@ -129,7 +139,8 @@
       "nodes": null,
       "nodes_enumerated": false,
       "note": "",
-      "nodes_kind": "none"
+      "nodes_kind": "none",
+      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Red not reproduced; `doctor --ci` hangs >300s. No status change."
     },
     {
       "id": "KR-06",
@@ -145,7 +156,8 @@
       ],
       "nodes_enumerated": true,
       "note": "",
-      "nodes_kind": "node_ids"
+      "nodes_kind": "node_ids",
+      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Needs a docker daemon (C10/C15 freeze). No status change."
     },
     {
       "id": "KR-07",
@@ -227,15 +239,22 @@
       "how_to_prove_env": "not ENV",
       "env_proof": "n/a",
       "nodes": [
-        "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py::test_replay_x_closure_counters_computed"
+        "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_b6_r2_reconciliation.py::test_r2_reconciliation_clean_at_head",
+        "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_b6_r2_reconciliation.py::test_r2_ecap_counter_matches_mechanical_counters",
+        "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py::test_replay_x_prod_delta_empty_since_dup_x",
+        "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py::test_replay_x_closure_counters_computed",
+        "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py::test_replay_x_b6_r2_reconciliation_zero"
       ],
-      "nodes_enumerated": false,
+      "nodes_enumerated": true,
       "note": "The handoff count (5) is not reconciled with the S1 count (1 node); the other 4 are not enumerated in the sources read.",
-      "nodes_kind": "partial",
+      "nodes_kind": "node_ids",
       "file_scope": [
-        "tests/qualification/roadmap_replay_x/test_replay_x_closure_counters_computed.py"
+        "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_b6_r2_reconciliation.py",
+        "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py"
       ],
-      "negative_test_id": "NT-KR-10-01"
+      "negative_test_id": "NT-KR-10-01",
+      "status": "NARROWED",
+      "evidence_delta": "Run of tests/qualification/roadmap_replay_x at 97bfd801f (uv run pytest, log .tmp/session/krdelta/kr10.log, not committed): 5 failed, 65 passed. The old file_scope path does not exist. The task brief expected 3 failing nodes; the run shows 5, all registered here (discrepancy flagged in the PR)."
     },
     {
       "id": "KR-11",
@@ -270,7 +289,8 @@
       "nodes": null,
       "nodes_enumerated": false,
       "note": "Node ids are not enumerated in the sources read.",
-      "nodes_kind": "none"
+      "nodes_kind": "none",
+      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Needs docker and postgres (C10/C15 freeze). No status change."
     },
     {
       "id": "KR-13",
@@ -308,7 +328,9 @@
       "file_scope": [
         "tests/unit/applications/test_scenario_runtime_baseline.py"
       ],
-      "negative_test_id": "NT-KR-14-01"
+      "negative_test_id": "NT-KR-14-01",
+      "status": "FIXED",
+      "evidence_delta": "Already green at 75128ba94; evidence: PR #1365 body (ARCH-FREEZE C3 KR FIX sweep)."
     },
     {
       "id": "KR-15",
@@ -425,7 +447,9 @@
         "tests/qualification/trace_x/",
         "intergrax/applications/local_workspace_application/"
       ],
-      "negative_test_id": "NT-KR-20-01"
+      "negative_test_id": "NT-KR-20-01",
+      "status": "FIXED",
+      "evidence_delta": "Fixed by PR #1365 (trace_x registry anchors)."
     },
     {
       "id": "KR-21",
@@ -439,7 +463,9 @@
       "nodes": null,
       "nodes_enumerated": false,
       "note": "Skips are not reds; they are registered so that no skip is read as a pass.",
-      "nodes_kind": "none"
+      "nodes_kind": "none",
+      "status": "PROVEN-ENV",
+      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Required: the provider extras; 439 passed. 2 residual FIX tests remain: startup_failure_releases_admission_thread:165 and mcp_subprocess_unavailable_exit_code (timeout); they need their own rows or a FIX note."
     },
     {
       "id": "KR-22",
@@ -453,7 +479,8 @@
       "nodes": null,
       "nodes_enumerated": false,
       "note": "",
-      "nodes_kind": "none"
+      "nodes_kind": "none",
+      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Timeout not reproduced (2.67s). No status change."
     },
     {
       "id": "KR-23",
@@ -514,7 +541,9 @@
       ],
       "nodes_enumerated": false,
       "note": "The 27 node ids are not enumerated here.",
-      "nodes_kind": "files"
+      "nodes_kind": "files",
+      "status": "PROVEN-ENV",
+      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Cause: Windows MAX_PATH; fix: a short `--basetemp`; 57 passed."
     },
     {
       "id": "KR-26",
@@ -532,7 +561,9 @@
       "file_scope": [
         "intergrax/platform/enterprise_audit/validators.py"
       ],
-      "negative_test_id": "NT-KR-26-01"
+      "negative_test_id": "NT-KR-26-01",
+      "status": "FIXED",
+      "evidence_delta": "Already green at 75128ba94; evidence: PR #1365 body (ARCH-FREEZE C3 KR FIX sweep)."
     },
     {
       "id": "KR-27",
@@ -550,7 +581,9 @@
       "file_scope": [
         "intergrax/integrations/providers/embedding_provider/ollama/register.py"
       ],
-      "negative_test_id": "NT-KR-27-01"
+      "negative_test_id": "NT-KR-27-01",
+      "status": "FIXED",
+      "evidence_delta": "Already green at 75128ba94; evidence: PR #1365 body (ARCH-FREEZE C3 KR FIX sweep)."
     },
     {
       "id": "KR-28",
@@ -572,7 +605,9 @@
         "tests/acceptance/llm_routing/test_llm_routing_acceptance.py",
         "tests/acceptance/llm_routing/test_llm_routing_resolver_acceptance.py"
       ],
-      "negative_test_id": "NT-KR-28-01"
+      "negative_test_id": "NT-KR-28-01",
+      "status": "FIXED",
+      "evidence_delta": "Already green at 75128ba94; evidence: PR #1365 body (ARCH-FREEZE C3 KR FIX sweep)."
     }
   ]
 }
