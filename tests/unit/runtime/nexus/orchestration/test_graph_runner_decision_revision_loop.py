@@ -66,16 +66,16 @@ from intergrax.runtime.task.task import TaskState
 from intergrax.runtime.task.task_lifecycle import TaskLifecycle
 from intergrax.runtime.task.task_trace import TaskTraceEmitter
 from testing_support.builder import build_task_for_tests
-from testing_support.decision_revision_stages import (
-    ChallengedStage,
-    PassedStage,
-    RecordingHumanReviewPort,
-)
 from testing_support.graph_execution_context import bound_graph_execution_context
 from testing_support.runtime_event_metric_scope_for_tests import (
     open_runtime_event_metric_scope_for_tests,
 )
 from testing_support.uaep_gate_stubs import UaepPipelineStubAgent
+from tests.unit.runtime.nexus.orchestration._decision_revision_stages import (
+    ChallengedStage,
+    PassedStage,
+    RecordingHumanReviewPort,
+)
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
