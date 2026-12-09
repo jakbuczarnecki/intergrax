@@ -32,6 +32,7 @@ from intergrax.applications._shared.registry_projection import MaterializedRegis
 from intergrax.applications._shared.registry_projection_input_bundle import (
     reference_admission_mutation_id,
 )
+from testing_support.composed_trust_admission_stub import with_admitting_trust_admission
 
 from legal_application.host.reference_lifecycle_input import build_legal_reference_lifecycle_input
 from legal_application.host.settings import LegalBackendSettings
@@ -50,10 +51,12 @@ def activated_legal_composition(
         missing_file_policy="empty",
     )
     try:
-        composition = create_reference_production_process_composition(
-            execution_continuation_state_store=store,
-            memory_admission_evidence=package_gate_memory_admission_evidence(),
-            platform_persistence=platform_persistence,
+        composition = with_admitting_trust_admission(
+            create_reference_production_process_composition(
+                execution_continuation_state_store=store,
+                memory_admission_evidence=package_gate_memory_admission_evidence(),
+                platform_persistence=platform_persistence,
+            )
         )
         projection_input, activation_request = build_legal_reference_lifecycle_input(
             settings,
