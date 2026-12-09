@@ -21,6 +21,7 @@ from intergrax.applications._shared.registry_projection_input_bundle import (
     reference_admission_mutation_id,
 )
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from testing_support.composed_trust_admission_stub import with_admitting_trust_admission
 from tests.unit.applications.ac3_projection_helpers import build_test_registry_projection
 
 from local_workspace_application.host.agent_builders import LOCAL_WORKSPACE_AGENT_BUILDERS
@@ -65,7 +66,7 @@ def create_lkw_hosted_test_process_composition(
     revision_id: str = "lkw-hosted-test-runtime-revision",
 ) -> ProductionProcessComposition:
     """Process composition for hosted-runtime tests; optionally activate via AP lifecycle."""
-    composition = create_reference_production_process_composition()
+    composition = with_admitting_trust_admission(create_reference_production_process_composition())
     if not seed_active_projection:
         return composition
     resolved_settings = settings or LocalWorkspaceBackendSettings.from_env()

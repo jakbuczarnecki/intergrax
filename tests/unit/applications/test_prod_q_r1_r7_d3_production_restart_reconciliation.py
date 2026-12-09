@@ -56,6 +56,7 @@ from intergrax.applications._shared.reference_production_lifecycle import (
     wire_durable_reference_production_lifecycle_services,
 )
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from testing_support.composed_trust_admission_stub import with_admitting_trust_admission
 from tests.unit.applications.test_prod_q_r1_r7_d2_production_process_lifecycle import (
     _governance,
     _venv_adapter,
@@ -75,9 +76,11 @@ def _durable_launcher(
     db_path: Path,
 ) -> tuple[ReferenceProductionLifecycleLauncher, object, object]:
     durable = build_durable_production_agent_platform_runtime(db_path)
-    composition = ProductionProcessComposition(
-        agent_platform_runtime=durable.agent_platform_runtime,
-        agent_capability_runtime=None,
+    composition = with_admitting_trust_admission(
+        ProductionProcessComposition(
+            agent_platform_runtime=durable.agent_platform_runtime,
+            agent_capability_runtime=None,
+        )
     )
     services = wire_durable_reference_production_lifecycle_services(
         composition,
