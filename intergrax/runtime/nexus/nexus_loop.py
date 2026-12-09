@@ -1202,7 +1202,23 @@ class NexusLoop:
             authoritative_decision_exposure=exposure,
             runtime_events_count=runtime_event_metric_scope.count(),
         )
-        return result
+        return self._with_decision_revision_records(result)
+
+    def _with_decision_revision_records(self, result: TaskResult) -> TaskResult:
+        from intergrax.runtime.nexus.orchestration.nexus_decision_exposure import (
+            DECISION_REVISION_RECORDS_METADATA_KEY,
+            NexusDecisionExposureRunSession,
+            graph_final_decision_records,
+        )
+
+        session = self._decision_exposure_session
+        if type(session) is not NexusDecisionExposureRunSession or not session.graph_final_flow_results:
+            return result
+        metadata = {
+            **result.metadata,
+            DECISION_REVISION_RECORDS_METADATA_KEY: graph_final_decision_records(session),
+        }
+        return result.model_copy(update={"metadata": metadata})
 
     async def _maybe_restore_long_running(self, task: Task) -> None:
         active_run_id, _ = require_active_execution_identity()

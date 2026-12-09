@@ -71,11 +71,7 @@ def agent_execution_decision_context(
     execution_id: ExecutionId | str | None = None,
 ) -> AgentExecutionDecisionContext:
     """Build one validated agent-execution decision context."""
-    resolved_execution_id = (
-        validate_execution_id(execution_id)
-        if execution_id is not None
-        else None
-    )
+    resolved_execution_id = validate_execution_id(execution_id) if execution_id is not None else None
     return AgentExecutionDecisionContext(
         task_id=validate_task_id(task_id),
         run_id=validate_run_id(run_id),
@@ -143,6 +139,7 @@ def build_agent_execution_flow_request(
     identity_seed: DecisionFlowIdentitySeed,
     flow_scope: DecisionFlowScope,
     artifact_kind: DecisionArtifactKind | None = None,
+    revision_of: DecisionFlowResult[AgentExecutionResult] | None = None,
 ) -> DecisionFlowRequest[AgentExecutionResult]:
     """Build one decision-flow request for an agent execution artifact."""
     if type(execution) is not AgentExecutionResult:
@@ -151,14 +148,13 @@ def build_agent_execution_flow_request(
         raise TypeError("identity_seed must be DecisionFlowIdentitySeed")
     if type(flow_scope) is not DecisionFlowScope:
         raise TypeError("flow_scope must be DecisionFlowScope")
-    resolved_kind = (
-        artifact_kind if artifact_kind is not None else _AGENT_EXECUTION_ARTIFACT_KIND
-    )
+    resolved_kind = artifact_kind if artifact_kind is not None else _AGENT_EXECUTION_ARTIFACT_KIND
     return DecisionFlowRequest(
         identity_seed=identity_seed,
         artifact_kind=resolved_kind,
         payload=execution,
         flow_scope=flow_scope,
+        revision_of=revision_of,
     )
 
 

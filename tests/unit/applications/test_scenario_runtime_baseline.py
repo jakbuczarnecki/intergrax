@@ -219,6 +219,29 @@ def test_build_scenario_runtime_strict_without_manifest_fails_before_runtime_bui
         )
 
 
+def test_build_scenario_runtime_rejects_llm_adapter_override_in_strict_and_product(
+    tmp_path: Path,
+) -> None:
+    from unittest.mock import MagicMock
+
+    strict = ApplicationEnvironmentProfile.lab_defaults(profile_id="scenario.strict.llm_override")
+    strict.execution_mode = ExecutionMode.STRICT
+    product = ApplicationEnvironmentProfile.harness_production_defaults(
+        profile_id="scenario.production.llm_override",
+    )
+    for environment in (strict, product):
+        with pytest.raises(ScenarioRuntimeBuildError, match="llm_adapter override"):
+            build_scenario_runtime_from_environment(
+                environment=environment,
+                registry=_echo_registry(),
+                tenant_id=_TENANT,
+                runtime_events_db_path=tmp_path / "events.db",
+                trace_db_path=tmp_path / "trace.db",
+                use_in_memory_trace=True,
+                llm_adapter=MagicMock(),
+            )
+
+
 def test_build_scenario_runtime_production_attached_without_manifest_fails(
     tmp_path: Path,
 ) -> None:

@@ -100,6 +100,7 @@ from intergrax.applications._shared.startup_resource_release import (
     releases_resources_on_startup_failure,
 )
 from intergrax.applications._shared.task_memory_wiring import wire_task_memory_from_profile
+from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 from intergrax.applications.contracts.application_host import ApplicationProfile
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.execution_mode import ExecutionMode
@@ -443,6 +444,10 @@ def build_scenario_runtime_from_environment(
     admission fails closed.
     """
     resolved_tenant_id = validate_scenario_tenant_id(tenant_id)
+    if llm_adapter is not None and wiring_fails_closed(environment):
+        raise ScenarioRuntimeBuildError(
+            "llm_adapter override is not allowed for strict or product scenario environments"
+        )
     resolved_manifest = _resolve_scenario_manifest(environment, manifest)
     resolved_document_store = document_store if isinstance(document_store, DocumentStore) else None
     host_profile = wire_host_effective_profile_execution(

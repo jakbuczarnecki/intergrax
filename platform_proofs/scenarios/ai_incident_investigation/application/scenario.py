@@ -352,6 +352,11 @@ def _emit_reconciliation_phase_observation(
     )
 
 
+def _decision_revision_records(task_result: Any) -> list[dict[str, Any]]:
+    raw = task_result.metadata.get("decision_revision_records", [])
+    return [dict(item) for item in raw if isinstance(item, dict)]
+
+
 def _revision_gathered_follow_up_evidence(domain_payload: dict[str, Any]) -> bool:
     if not domain_payload.get("revision_pass"):
         return False
@@ -439,7 +444,11 @@ async def _complete_resolved_skeleton_after_platform_run(
         raise RuntimeError("no agent executions produced")
 
     domain_payload = domain_payload_from_execution(final_execution)
-    revision_pass = bool(domain_payload.get("revision_pass", False))
+    decision_records = _decision_revision_records(task_result)
+    # Challenge and revision facts come from the persisted Decision records, not the agent flag.
+    revision_pass = any(
+        record.get("revision_disposition") == "allowed" and record.get("challenges") for record in decision_records
+    )
     bindings = parse_claim_hypothesis_bindings(domain_payload.get("claim_hypothesis_bindings"))
     resolved_claim_set = apply_critic_claim_resolutions(
         EvidenceClaimSet.model_validate(dict(domain_payload.get("claim_set", {}))),
@@ -469,12 +478,16 @@ async def _complete_resolved_skeleton_after_platform_run(
 
     decision_accepted = platform_decision_accepted(task_result.state.value)
     if not decision_accepted and completion_mode == COMPLETION_SUPPORTED_DIAGNOSIS and not has_supported_diagnosis:
+        terminal_record = decision_records[-1] if decision_records else {}
+        challenge_codes = tuple(
+            str(challenge["requirement_code"]) for challenge in terminal_record.get("challenges", ())
+        ) or (COMPLETION_ALIGNMENT_REQUIREMENT_CODE,)
         raise PreReconciliationValidationError(
             decide_pre_reconciliation_transition(
                 PreReconciliationTransitionState(
                     validation_valid=False,
-                    validation_errors=(COMPLETION_ALIGNMENT_REQUIREMENT_CODE,),
-                    revision_budget_remaining=0,
+                    validation_errors=challenge_codes,
+                    revision_budget_remaining=int(terminal_record.get("revision_budget_remaining", 0)),
                     completion_mode=completion_mode,
                     has_supported_diagnosis=has_supported_diagnosis,
                 )
@@ -488,6 +501,13 @@ async def _complete_resolved_skeleton_after_platform_run(
     if revision_pass:
         # The Decision System challenged the first pass (completion alignment); the revision
         # pass re-ran the final node with that challenge as critic feedback.
+        challenged_codes = {
+            str(challenge["requirement_code"])
+            for record in decision_records
+            for challenge in record.get("challenges", ())
+        }
+        if COMPLETION_ALIGNMENT_REQUIREMENT_CODE not in challenged_codes:
+            raise RuntimeError("revision pass without a completion-alignment challenge record")
         failed_critic_verdict = legacy_verdict_from_validation_errors(
             [UNSUPPORTED_INFERENCE_ERROR],
             node_id=INVESTIGATOR_NODE_ID,
