@@ -60,6 +60,13 @@ This note signs nothing. The digest is unsigned until a signing delegate signs i
 - Residual: HELD_OUT NT-04b and NT-07 route to T-IGX-051-J; NT-15e routes to a PT-WF follow-on. They are not run by PT-T01 and stay open.
 - Residual: ruff check of `tests/unit/campaign_b` and an independent review were not run/recorded here (no `Review:` line). Lifecycle state stays in_progress until those residuals close.
 
+## Residual closure (2026-12-09, base 83fd942fc)
+
+- `uv run ruff check tests/unit/campaign_b`: All checks passed (no findings, no edits needed). An independent review is still open (no `Review:` line here).
+- HELD_OUT blocker, NT-04b (A4-026, "detector scope") and NT-07 (A2-049, "trace classifier"): the matrix rows in `tests/unit/campaign_b/_pt_t01_matrix.py` have empty pytest targets (no test exists to run or make pass), and the owner ticket T-IGX-051-J has no file under `governance/tickets/`. The fix is product detector/classifier code plus new tests, which needs that owner ticket opened first; no RED-first test can be written under 065-A without inventing the unscoped behaviour. Not agent-fixable under this ticket.
+- HELD_OUT blocker, NT-15e (X-ESC-E5, "ERL tenant"): empty pytest targets; owner is the PT-WF follow-on, and tenant isolation implementation is owned by T-IGX-043-J (state in_progress). Not runnable here.
+- Registry guard `held == {"NT-04b", "NT-07", "NT-15e"}` stays; the three rows remain open and are not run by PT-T01.
+
 ## Lifecycle state
 
 in_progress
