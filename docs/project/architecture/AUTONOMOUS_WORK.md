@@ -34,10 +34,10 @@ Intergrax already provides governed execution, agents, tools, policy, evidence, 
 ## Claim / maturity boundary
 
 > [!IMPORTANT]
-> **Canonical target architecture exists. Runtime implementation has not started.**
+> **Canonical target architecture exists. Runtime is partially implemented; see the implemented-slice note below.**
 >
 > - Virtual Workforce is **not** a shipped product.
-> - Virtual Worker contracts, persistence, control plane, and recovery controller are **not implemented**.
+> - Virtual Worker contracts, persistence and recovery controls are implemented as library code (AW-1, AW-2, AW-6); the worker control plane (AW-9) and reference application (AW-10) are **not implemented**.
 > - CodeCraft / Sandbox production hardening remains required before production-style autonomous generated-code recovery.
 >
 > Do not present Virtual Workers as production capability until implementation and proof gates say so.
@@ -56,7 +56,7 @@ Intergrax already provides governed execution, agents, tools, policy, evidence, 
 | **Owns** | Responsibilities, goals, worker lifecycle, wake-up semantics, worker→work/execution correlation, obstacle classification hand-off |
 | **Reuses** | Collaborative Principal/authority, WorkItem, Governed Execution, Agents, Tools/Skills/Integrations, CodeCraft, Sandbox, Memory, Observability, Diagnostics, Hosting |
 | **Does not own** | Agent cognition, policy engine, execution lifecycle, memory store, generated-code synthesis, evidence truth, application UX |
-| **Current maturity** | AW-0 REVIEW GATE — canonical architecture and documentation integration complete; independent audit pending; **runtime not implemented** |
+| **Current maturity** | **Partially implemented** — AW-1, AW-2, AW-3, AW-5, AW-6 DONE; AW-4 and AW-7 in progress; AW-8..AW-14 not started. Phase status is decided by the [plan hub](../maintainers/plans/AUTONOMOUS_WORK.md); no production qualification is claimed |
 | **First planned proof** | **Autonomous Order Operations Worker** — planned / not implemented |
 
 ---
@@ -188,7 +188,7 @@ Autonomous Work owns      → persistent work orientation and continuity require
 
 **Planned flagship proof:** [Autonomous Order Operations Worker](#reference-enterprise-scenario) — **not implemented**.
 
-No dedicated public Autonomous Work proof route exists at AW-0. Architecture existence does not imply production qualification.
+No dedicated public Autonomous Work proof route exists. Architecture existence does not imply production qualification.
 
 ---
 
@@ -717,7 +717,7 @@ Autonomous work needs risk-aware capability growth.
 
 Normative direction:
 
-> **SELF-EXTENDING CAPABILITY: conditionally allowed.**  
+> **SELF-EXTENDING CAPABILITY: conditionally allowed.**
 > **SELF-EXTENDING AUTHORITY: forbidden.**
 
 See [extended depth — A0–A4 capability autonomy tiers](satellites/AUTONOMOUS_WORK_extended_depth.md#a0-a4-capability-autonomy-tiers) for per-tier isolation, governance, HITL and persistence rules.
@@ -1046,10 +1046,10 @@ Minimum metrics:
 
 ## Product vocabulary
 
-Canonical technical domain: **Autonomous Work**.  
-Primary product abstraction: **Virtual Worker**.  
+Canonical technical domain: **Autonomous Work**.
+Primary product abstraction: **Virtual Worker**.
 Future multi-worker product/cross-layer positioning: **Virtual Workforce**.
 
 Use `Virtual Employee` only as explanatory market language where useful; do not make it the canonical type/domain name.
 
-**Integrax Intelligence (cross-domain capability, PROPOSED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.
+**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.

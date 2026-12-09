@@ -109,6 +109,8 @@ Platform Foundation evidence is **gate- and audit-oriented**:
 - **CI gates:** `uv run pytest -m gate -q` · `uv run intergrax doctor --ci` (plan §6.1 default).
 - **Tier import guards:** `scripts/check_no_upward_application_imports.py`, `scripts/maintenance/check_intergrax_no_applications_imports.py`, `scripts/maintenance/check_agents_no_tier3_imports.py`.
 - **Harness evidence pack:** [`HARNESS_EVIDENCE_PACK.md`](../maintainers/plans/HARNESS_EVIDENCE_PACK.md) - smoke audit and artifact checker closeouts.
+- **QUAL-X:** [`QUAL_X_ENTERPRISE_QUALIFICATION_BASELINE_AND_GATE_INVENTORY.md`](../maintainers/qualification/QUAL_X_ENTERPRISE_QUALIFICATION_BASELINE_AND_GATE_INVENTORY.md).
+- **RI-01:** [`RUNTIME_INVARIANT_SERVICE_RI01_QUALIFICATION.md`](../maintainers/qualification/RUNTIME_INVARIANT_SERVICE_RI01_QUALIFICATION.md).
 - **Tier-boundary audits:** PF-TIER snapshot `4c92e0a` · Protocol v2 [`TIER_LAYER_BOUNDARIES`](../../audit_results/2026-08-18/TIER_LAYER_BOUNDARIES.md) · [`PLATFORM_FOUNDATION`](../../audit_results/2026-08-18/PLATFORM_FOUNDATION.md).
 - **Platform audit protocol:** [`docs/audit_results/AUDIT_PROTOCOL.md`](../../audit_results/AUDIT_PROTOCOL.md).
 
@@ -130,14 +132,14 @@ Gate green does **not** substitute for closed tier-enforcement qualification or 
 
 ## Maintainer and Cursor context
 
-**Status:** Canonical architecture (domain pair 1:1)  
+**Status:** Canonical architecture (domain pair 1:1)
 
-**Integrax Intelligence (PROPOSED cross-domain capability):** [`../capabilities/architecture/INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — intelligent composition of Tier-0–Tier-3 foundation mechanisms; import boundaries and tier ownership in this document remain authoritative.
-**Hub:** [`intergrax_runtime_architecture.md`](intergrax_runtime_architecture.md)  
-**Plan (1:1):** [`plan/PLATFORM_FOUNDATION.md`](../maintainers/plans/PLATFORM_FOUNDATION.md)  
-**Target:** [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md)  
-**Audit layers:** 1–2, 32  
-**Platform audit:** [`docs/audit_results/AUDIT_PROTOCOL.md`](../../audit_results/AUDIT_PROTOCOL.md)  
+**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; runtime qualification not established):** [`../capabilities/architecture/INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — intelligent composition of Tier-0–Tier-3 foundation mechanisms; import boundaries and tier ownership in this document remain authoritative.
+**Hub:** [`intergrax_runtime_architecture.md`](intergrax_runtime_architecture.md)
+**Plan (1:1):** [`plan/PLATFORM_FOUNDATION.md`](../maintainers/plans/PLATFORM_FOUNDATION.md)
+**Target:** [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md)
+**Audit layers:** 1–2, 32
+**Platform audit:** [`docs/audit_results/AUDIT_PROTOCOL.md`](../../audit_results/AUDIT_PROTOCOL.md)
 **Architecture governance:** [`INTERGRAX_ARCHITECTURE_PRINCIPLES.md`](INTERGRAX_ARCHITECTURE_PRINCIPLES.md) - platform evolution rules; Platform Foundation owns implementation gates and spine verification, not capability-ownership policy.
 
 ### Cursor read scope (token budget)
@@ -317,8 +319,8 @@ This note describes the target state decided by the Operator. The code and gate 
 
 ### Tier-boundary enforcement qualification
 
-**Audit snapshot:** `4c92e0a08f92341f559408c234d213a8ac482d76`  
-**Verdict:** `CONDITIONALLY SOUND - ENFORCEMENT REMEDIATION REQUIRED`  
+**Audit snapshot:** `4c92e0a08f92341f559408c234d213a8ac482d76`
+**Verdict:** `CONDITIONALLY SOUND - ENFORCEMENT REMEDIATION REQUIRED`
 No confirmed current upward Tier-3 import violation was found in the audited scope.
 
 The Tier-0..3 dependency direction above remains canonical and strict. This subsection qualifies **enforcement and proof quality** only - it is **not** a redesign of the tier model.

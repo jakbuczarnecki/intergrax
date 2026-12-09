@@ -16,6 +16,8 @@ Use this map when you know what you want to do but not which document to open.
 | [Architecture Overview](../architecture/ARCHITECTURE_OVERVIEW.md) | Project-level architectural mental model |
 | [Runtime architecture hub](../architecture/intergrax_runtime_architecture.md) | Complete technical index - primary domain-pair baseline + additional canonical pairs + cross-layer feature pairs |
 
+**Integrax Intelligence (OD-INTELLIGENCE-01):** [Architecture hub](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) (normative semantics) · [Master Roadmap](../../../governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md) (sole canonical WBS) · [Execution register](../capabilities/plan/INTEGRAX_INTELLIGENCE.md) (mutable execution and closure status). Runtime implementation and qualification are **not established**; W1 **NOT_AUTHORIZED**.
+
 **First contact** stays in the [README](../../../README.md) - including the three public entry points (**Scenarios**, **Products**, **Platform**), grouped Platform Map, and documentation-layer guide. This file routes by **reader intent**; it does not duplicate the full platform index or persona table.
 
 ---
@@ -36,7 +38,7 @@ Use this map when you know what you want to do but not which document to open.
 ```mermaid
 flowchart TD
     S[Primary reader intent]
-    S -->|Try the primary product| Q[LKW Quick Start]
+    S -->|Try the reference application| Q[LKW Quick Start]
     S -->|Understand the product| T[LKW Product Tour]
     S -->|Check workflow fit| U[Use Cases]
     S -->|Evaluate business or strategic fit| W[WHY_INTERGRAX]
@@ -57,10 +59,9 @@ flowchart TD
     A --> R
 ```
 
-The primary product route leads from orientation to execution
+The reference application route leads from orientation to execution
 and optionally to deeper proof.
-Other branches serve distinct reader intents and do not compete
-with Try LKW as the repository’s primary product action.
+Other branches serve distinct reader intents.
 
 | I want to… | Primary action |
 |------------|----------------|
@@ -128,9 +129,9 @@ Bounded product and capability proof routes - not a second proof dashboard. For 
 
 ### Local Knowledge Workspace
 
-**Active reference product** - **Backend Product Alpha / MVP** - **PARTIAL**
+**Earlier reference application** - **Backend Product Alpha / MVP** - **PARTIAL**
 
-Local Knowledge Workspace (LKW) is the current primary product-development and platform-validation program. The reader route is:
+Local Knowledge Workspace (LKW) is the earlier reference application and a source of bounded platform proofs. The reader route is:
 
 ```text
 Product Tour
@@ -259,7 +260,7 @@ Use the [intent table](#start-by-what-you-want-to-do) first. This quick index he
 | [Agent Marketplace concept](../overview/AGENT_MARKETPLACE.md) | Future ecosystem direction - governed agent distribution concept and reference architecture (not a shipped product) |
 | [Autonomous Organization overview](../overview/AUTONOMOUS_ORGANIZATION.md) | Strategic North Star program — governed self-organizing virtual organization (not an implemented runtime) |
 | [Intergrax Proofs](../proofs/PROOFS.md) | Current evidence status / public evidence dashboard - status legend and verification paths |
-| [Intergrax Proof Library](../proofs/PROOF_LIBRARY.md) | Problem-first Scenario Proof catalog - difficult real-world problems and executable scenarios |
+| [Intergrax Proof Library](../proofs/PROOF_LIBRARY.md) | Problem-first Scenario Proof catalog - difficult real-world problems, scenario designs, and their proof status |
 
 Maintainer contracts and claim controls are intentionally excluded
 from normal reader navigation and remain indexed
