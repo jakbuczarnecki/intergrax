@@ -3112,7 +3112,7 @@ EXPLICIT_MECHANISM_CLASSIFICATIONS: dict[str, ExplicitMechanismClassification] =
         restart_restore_behavior="records reread from the database file",
         backup_restore_responsibility="OPERATOR",
         owner_stage="PLATFORM-EXTENSION",
-        evidence=("execution metrics history outside STATE-X canonical families",),
+        evidence=("replay run records and artifact metadata outside STATE-X canonical families",),
     ),
     "path:intergrax/runtime/human/store.py": ExplicitMechanismClassification(
         classification="outside_state_x",

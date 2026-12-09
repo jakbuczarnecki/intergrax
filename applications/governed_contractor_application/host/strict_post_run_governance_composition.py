@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from intergrax.logging import IntergraxLogging
 from intergrax.runtime.execution.run_trace_store_factories import create_sqlite_run_trace_store
 from intergrax.runtime.governance.history_evaluator import HistoryAwareEvaluator
 from intergrax.runtime.governance.history_policy_config import HistoryPolicyConfig
@@ -42,6 +43,30 @@ from governed_contractor_application.host.governed_contractor_host_runtime_compo
 from governed_contractor_application.host.settings import GovernedContractorBackendSettings
 
 STRICT_POST_RUN_GOVERNANCE_HISTORY_WINDOW = 20
+
+
+def _configured_thresholds(config: ExecutionPolicyConfig) -> tuple[str, ...]:
+    rules = (
+        ("max_total_tokens", config.max_total_tokens),
+        ("max_llm_call_delta", config.max_llm_call_delta),
+        ("min_tool_calls", config.min_tool_calls),
+        ("max_steps", config.max_steps),
+    )
+    return tuple(name for name, value in rules if value is not None)
+
+
+def _reject_unjudgeable_history_rules(config: HistoryPolicyConfig) -> None:
+    # LLM and tool counts are not persisted, so these ratios would be judged on empty data.
+    rules = (
+        ("llm_spike_ratio", config.llm_spike_ratio),
+        ("tool_drop_ratio", config.tool_drop_ratio),
+        ("step_spike_ratio", config.step_spike_ratio),
+    )
+    names = [name for name, value in rules if value is not None]
+    if names:
+        raise ValueError(
+            f"strict post-run governance cannot judge history rules (counts are not persisted): {', '.join(names)}"
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,6 +109,19 @@ def compose_strict_post_run_governance_binding(
         raise ValueError("strict post-run governance requires StrictPostRunGovernancePaths")
     if not isinstance(history_policy_config, HistoryPolicyConfig):
         raise ValueError("strict post-run governance requires history_policy_config")
+    if not isinstance(replay_policy_config, ExecutionPolicyConfig):
+        raise ValueError("strict post-run governance requires replay_policy_config")
+    _reject_unjudgeable_history_rules(history_policy_config)
+    thresholds = _configured_thresholds(replay_policy_config)
+    if thresholds and not replay_policy_config.block_on_breach:
+        raise ValueError(
+            "strict post-run governance requires block_on_breach=True when thresholds are set: " + ", ".join(thresholds)
+        )
+    IntergraxLogging.get_logger(__name__, component="governance").info(
+        "strict post-run governance thresholds: %s",
+        ", ".join(thresholds) if thresholds else "none configured",
+        extra={"tenant_id": tenant_id, "configured_thresholds": list(thresholds)},
+    )
     policy_bundle = resolve_production_runtime_policy_bundle_from_settings(settings)
     run_record_store = SQLiteRunRecordStore(str(paths.run_record_db_path), tenant_id=tenant_id)
     replay_engine = ReplayEngine(

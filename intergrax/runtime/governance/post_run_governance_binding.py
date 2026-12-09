@@ -59,7 +59,11 @@ def _unsupported_rules(config: ExecutionPolicyConfig) -> list[str]:
         ("max_llm_call_delta", config.max_llm_call_delta),
         ("min_tool_calls", config.min_tool_calls),
     )
-    return [name for name, value in rules if value is not None]
+    unsupported = [name for name, value in rules if value is not None]
+    # No evaluator on this path ever sets final_answer_changed, so the rule would never fire.
+    if config.fail_on_answer_change:
+        unsupported.append("fail_on_answer_change")
+    return unsupported
 
 
 def _is_callable_member(read: Callable[[], object]) -> bool:
