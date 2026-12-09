@@ -49,3 +49,12 @@ Implementer session: local_a41adf00-0650-4bc1-8a82-c10b899a903d
 ## Lifecycle state
 
 plan_approved
+
+## Independent review request (M-002, 2026-12-09)
+
+Independent C4 review requested through `igx_gov review-run`; the tool records the `## Review` lines. No PASS is claimed by this note.
+
+## Review
+
+Review: PASS @ 6897ec8a1e55ffdbe6f24ca76dfff03694c722c8
+Reviewer session: cli_7225a3da-68e8-4b7a-a752-45e5f74d0687
