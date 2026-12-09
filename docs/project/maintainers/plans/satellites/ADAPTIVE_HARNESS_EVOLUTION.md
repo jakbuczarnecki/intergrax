@@ -81,7 +81,7 @@ The inventory is a target, not a blanket admission. Each wave admits only what i
 | [AHI plan](../ADAPTIVE_HARNESS_INTELLIGENCE.md) and [AHI ADAS hub](../ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md) | AHI phases and integrity obligations |
 | [Policy hierarchy](../../../../../governance/POLICY-HIERARCHY.md) | What a roadmap may and may not define |
 | Operator decisions (§14.1) | Their exact recorded scope |
-| Approved W1 and W2 plans ([T-IGX-093-A](../../../../../governance/tickets/plans/PLAN_T-IGX-093-A.md), [T-IGX-105-A](../../../../../governance/tickets/plans/PLAN_T-IGX-105-A.md)) and the AHE-0004 and AHE-0005 correction specifications under `coordination/adaptive-harness-evolution/` | The product, compatibility and qualification contracts they already established; their batching and orchestration text is not binding. Itemized in the traceability document |
+| Approved W1 and W2 plans ([T-IGX-093-A](../../../../../governance/tickets/plans/PLAN_T-IGX-093-A.md), [T-IGX-105-A](../../../../../governance/tickets/plans/PLAN_T-IGX-105-A.md)) and the AHE-0004 and AHE-0005 correction specifications under `coordination/adaptive-harness-evolution/` | The product, compatibility and qualification contracts they already established. Itemized in the traceability document |
 
 This roadmap does not restate those sources in full; an obligation not repeated here still applies. Known contradictions between sources are listed in the traceability document and are not resolved here.
 
@@ -376,7 +376,7 @@ A dependency states what the product needs. It authorizes nothing and starts not
 Every package provides:
 
 - Functional implementation evidence and evidence of existing-owner reuse.
-- Exact changed-file inventory and commit SHA, with remote publication evidence.
+- Exact changed-file inventory and commit SHA.
 - Positive and relevant negative tests and adjacent regression results (W1 families in §9).
 - Tenant isolation verdict.
 - Governance compliance evidence.

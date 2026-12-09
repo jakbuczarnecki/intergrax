@@ -654,4 +654,4 @@ These items were in revision 1.3 or in planning documents and are not part of ro
 | 33 proposed delivery batches and launch order | `AHE_ROADMAP_EXECUTION_PLAN.md` | Product dependencies (§10), reserved decisions (§14.2) |
 | "No subsequent wave execution without its explicit authorization" | Execution rules | Wave execution is a reserved decision (§14.2) |
 
-`governance/tickets/plans/AHE_ROADMAP_EXECUTION_PLAN.md` and the approved ticket plans are unchanged. The execution plan states itself that it is plan only and not authorization.
+`agent-env/plans/archive/AHE_ROADMAP_EXECUTION_PLAN.md` and the approved ticket plans are unchanged. The execution plan states itself that it is plan only and not authorization.

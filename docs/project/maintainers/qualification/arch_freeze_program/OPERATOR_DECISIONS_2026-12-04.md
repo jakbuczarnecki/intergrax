@@ -6,7 +6,7 @@ Source: Operator chat with the ARCH-FREEZE orchestrator, 2026-12-04T10:07+01:00.
 
 English rendering: "I delegate the decision on all items to you. Accept the recommended options."
 
-The Operator gave these words in reply to the packet [`agent-env/plans/ARCH_FREEZE_OPERATOR_PACKET.md`](../../../../../agent-env/plans/ARCH_FREEZE_OPERATOR_PACKET.md) (revision 4), which they had been shown. The orchestrator signs nothing (MEP:689). This record only maps the Operator's words onto the packet's recommended options. A signing delegate signs each digest; this record is the decision source only.
+The Operator gave these words in reply to the packet [`agent-env/plans/archive/ARCH_FREEZE_OPERATOR_PACKET.md`](../../../../../agent-env/plans/archive/ARCH_FREEZE_OPERATOR_PACKET.md) (revision 4), which they had been shown. The orchestrator signs nothing (MEP:689). This record only maps the Operator's words onto the packet's recommended options. A signing delegate signs each digest; this record is the decision source only.
 
 ## Mapping onto the packet's recommended options
 

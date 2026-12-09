@@ -6,7 +6,7 @@ Use, modification, or distribution without written permission is prohibited.
 
 # INTELLIGENCE-X — canonical product roadmap
 
-This is the entry point for **what** INTELLIGENCE-X must deliver. It grants no authority (a mandate does), prescribes no way of working (the execution environment does) and records no progress (the [execution register](../../../capabilities/plan/INTEGRAX_INTELLIGENCE.md) does). Publishing it opens no gate, closes no package and changes no Operator decision.
+This is the entry point for **what** INTELLIGENCE-X must deliver. It grants no authority, prescribes no way of working (the execution environment does) and records no progress (the [execution register](../../../capabilities/plan/INTEGRAX_INTELLIGENCE.md) does). Publishing it opens no gate, closes no package and changes no Operator decision.
 
 | Companion | Answers |
 |---|---|
