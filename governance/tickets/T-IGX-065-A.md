@@ -79,3 +79,11 @@ in_progress
 - HELD_OUT: NT-04b, NT-07 -> T-IGX-051-J; NT-15e -> PT-WF follow-on.
 - NT-08: PT-WD owns test_wd_changed_since_default_deny.py.
 - NT-15: tenant store isolation tracked; implementation owner **T-IGX-043-J** (PT-WF); PT-T01 probe only.
+## Independent review request (M-002, 2026-12-09)
+
+Independent C4 review requested through `igx_gov review-run`; the tool records the `## Review` lines. Lifecycle stays `in_progress` while NT-04b, NT-07 and NT-15e remain held. No PASS is claimed by this note.
+
+## Review
+
+Review: PASS @ 8331c1df0bbb99cfa0dbd1b74d142d52fd479e2e
+Reviewer session: cli_20fe23df-5c2d-425f-99ba-4d29d3bf2cb4
