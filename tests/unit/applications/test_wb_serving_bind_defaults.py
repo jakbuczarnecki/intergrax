@@ -30,7 +30,6 @@ _DECLARED_DIRECT_UVICORN_SITES = frozenset(
         "applications/intergrax_assistant_application/host/main.py",
         "applications/lab_application/host/main.py",
         "applications/poc_template_application/host/main.py",
-        "applications/research_application/host/main.py",
         "intergrax/cli/run.py",
         "intergrax/harness/app.py",
         "intergrax/scaffold/external_project/app.py",

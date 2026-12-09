@@ -26,7 +26,6 @@ _DIRECT_SERVING_SITES: dict[str, int] = {
     "applications/intergrax_assistant_application/host/main.py": 1,
     "applications/lab_application/host/main.py": 1,
     "applications/poc_template_application/host/main.py": 1,
-    "applications/research_application/host/main.py": 1,
     "intergrax/cli/run.py": 1,
     "intergrax/harness/app.py": 1,
     "intergrax/scaffold/external_project/app.py": 1,
@@ -40,6 +39,14 @@ _PRODUCTION_SERVING_COMMANDS: dict[str, tuple[str, str]] = {
     "applications/governed_contractor_application/host/package_b_strict_production_serving_command.py": (
         "run_governed_contractor_hosted_strict_production_application",
         "applications/governed_contractor_application/hosting/__init__.py",
+    ),
+    "applications/legal_application/host/main.py": (
+        "run_hosted_asgi_application",
+        "intergrax/applications/_shared/hosted_asgi_serving.py",
+    ),
+    "applications/research_application/host/main.py": (
+        "run_hosted_asgi_application",
+        "intergrax/applications/_shared/hosted_asgi_serving.py",
     ),
 }
 

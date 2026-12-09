@@ -37,3 +37,11 @@ def test_nt_prd_03_unsupported_queue_backend_must_not_fall_back_to_eager_celery(
         "NT-PRD-03 unsupported production configuration fails closed: "
         "queue worker wiring must raise UnsupportedQueueBackendError for unsupported broker backends"
     )
+
+
+@pytest.mark.parametrize("app", ["legal_application", "research_application"])
+def test_nt_prd_05b_legal_research_reference_production_serves_via_hosted_runtime(app: str) -> None:
+    """NT-PRD-05 / FRZ-PRD-05: legal and research production serving routes through the hosted runtime."""
+    text = (_REPO / "applications" / app / "host" / "main.py").read_text(encoding="utf-8")
+    assert "run_hosted_asgi_application" in text, f"FRZ-PRD-05 {app} must serve via the hosted runtime"
+    assert "uvicorn.run(" not in text, f"FRZ-PRD-05 {app} must not call uvicorn.run directly"
