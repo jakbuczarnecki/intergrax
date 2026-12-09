@@ -253,7 +253,7 @@
       "negative_tests": [
         {
           "nt_id": "NT-CFG-06-1",
-          "node": "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py::test_no_module_outside_the_provider_package_imports_the_ollama_sdk",
+          "node": "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py::test_no_module_outside_the_provider_packages_imports_a_vendor_llm_sdk",
           "mechanism": "Red at the recorded prefix (RED_FIRST_GA2R_RESULT). An import of the ollama SDK outside the provider boundary fails the scan.",
           "owner_ticket": "T-IGX-043-C"
         },
@@ -314,7 +314,7 @@
       "negative_tests": [
         {
           "nt_id": "NT-CTR-02-1",
-          "node": "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py::test_no_module_outside_the_provider_package_imports_the_ollama_sdk",
+          "node": "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py::test_no_module_outside_the_provider_packages_imports_a_vendor_llm_sdk",
           "mechanism": "Red at the recorded prefix (RED_FIRST_GA2R_RESULT). An import of the ollama SDK outside the provider boundary fails the scan.",
           "owner_ticket": "T-IGX-051-D"
         }
@@ -329,7 +329,7 @@
       "negative_tests": [
         {
           "nt_id": "NT-CTR-06-1",
-          "node": "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py::test_no_module_outside_the_provider_package_imports_the_ollama_sdk",
+          "node": "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py::test_no_module_outside_the_provider_packages_imports_a_vendor_llm_sdk",
           "mechanism": "Red at the recorded prefix (RED_FIRST_GA2R_RESULT). An import of the ollama SDK outside the provider boundary fails the scan.",
           "owner_ticket": "T-IGX-051-D"
         }
@@ -644,7 +644,7 @@
         },
         {
           "nt_id": "NT-REG-09-2",
-          "node": "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py::test_no_module_outside_the_provider_package_imports_the_ollama_sdk",
+          "node": "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py::test_no_module_outside_the_provider_packages_imports_a_vendor_llm_sdk",
           "mechanism": "A banned import fails the scan.",
           "owner_ticket": "T-IGX-051-F"
         }

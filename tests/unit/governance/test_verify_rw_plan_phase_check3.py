@@ -910,3 +910,39 @@ def test_op_b_metadata_preserved_when_resolved():
     assert not _op_b_obligation_errors(plan["code_fix_inventory"])
     assert row["operator_decision_id"] == "OD-AF-CLOSE-B2"
     assert row["evidence_mechanism"] == mechanism
+
+
+def _plan_with_node(node: str, state: str = "exists", function_state: str | None = None) -> dict:
+    plan = _minimal_plan()
+    entry = plan["code_fix_inventory"][0]["negative_tests"][0]
+    entry["node"] = node
+    entry["file_state_at_pin"] = state
+    if function_state:
+        entry["function_state_at_pin"] = function_state
+    return plan
+
+
+def test_named_node_must_exist_in_file(tmp_path):
+    mod = _load_verify()
+    (tmp_path / "t_x.py").write_text("def test_present():\n    pass\n", encoding="utf-8")
+    ok = _plan_with_node("t_x.py::test_present")
+    assert mod.validate_negative_test_node_existence(ok, tmp_path) == []
+    assert mod.count_named_negative_tests(ok, repo_root=tmp_path) == (1, 1)
+    renamed = _plan_with_node("t_x.py::test_old_name")
+    errors = mod.validate_negative_test_node_existence(renamed, tmp_path)
+    assert any("test_old_name" in e for e in errors)
+    assert mod.count_named_negative_tests(renamed, repo_root=tmp_path) == (0, 1)
+    assert mod.validate_negative_test_node_existence(_plan_with_node("gone.py::test_a"), tmp_path)
+
+
+def test_parametrized_node_checks_base_name_and_planned_node_is_skipped(tmp_path):
+    mod = _load_verify()
+    (tmp_path / "t_x.py").write_text("def test_p(x):\n    pass\n", encoding="utf-8")
+    assert mod.validate_negative_test_node_existence(_plan_with_node("t_x.py::test_p[a-1]"), tmp_path) == []
+    assert mod.validate_negative_test_node_existence(_plan_with_node("nope.py::test_q", state="absent"), tmp_path) == []
+
+
+def test_current_plan_named_nodes_all_exist():
+    mod = _load_verify()
+    data = json.loads(mod._RW_JSON.read_text(encoding="utf-8"))
+    assert mod.validate_negative_test_node_existence(data) == []
