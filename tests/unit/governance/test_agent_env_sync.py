@@ -264,7 +264,7 @@ def test_ordinary_change_path_is_consistent_across_sources() -> None:
     registry = yaml.safe_load((ROOT / "governance/agent-control-plane/role_registry.yaml").read_text(encoding="utf-8"))
     implementer = registry["roles"]["implementer"]
     assert implementer["may_commit"] is True and implementer["may_merge"] == "guarded"
-    assert "Ordinary change (default): no ticket and no Ref trailer" in " ".join(implementer["description"].split())
+    assert "ordinary change has no ticket and no Ref trailer" in " ".join(implementer["description"].split())
     assert registry["roles"]["orchestrator"]["may_commit"] is False
     policy = yaml.safe_load((ROOT / "governance/merge_policy/protected_paths.yaml").read_text(encoding="utf-8"))
     assert policy["ticket_checks"] and set(policy["ticket_checks"]) <= set(policy["required_checks"])
