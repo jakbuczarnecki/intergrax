@@ -1,7 +1,7 @@
 # PDC-X — campaign index (SSOT hub)
 
 **Stage ID:** `PDC-X` (`PLATFORM-DOMAIN-COMPLETENESS-X`)
-**Roadmap status:** `PLANNED / MANDATORY / CURRENT` (roadmap §3, §3.2, §5)
+**Roadmap status:** `CLOSED — INDEPENDENTLY AUDITED (INTERNAL AGENT CERTIFICATION) — PUBLISHED` (roadmap §3, §3.2, §5; IIAC SCOPED, P0-P9; decision [`OD-PDC-X-CLOSE`](./operator_decisions/OD-PDC-X-CLOSE.md), 2026-11-16; quoted from the roadmap row, which decides stage status; no FRZ row promoted, checklist 225 / 26 unchanged; earlier header text `PLANNED / MANDATORY / CURRENT` was the P0 position; EQOA-A1-020)
 **Position:** `MCP-SERVER-X` → **`PDC-X`** → `ARCH-FREEZE`
 **Baseline pin:** `a695c9c835bb5b4b206e6e3e00bb2aee23ca7b6b`
 **ROADMAP_AMENDMENT_SHA:** `bc9ef52bd690738e71638a599eec64c76ac356c9` (PR #461 merge; see [`PDC_SHA_LADDER.md`](./PDC_SHA_LADDER.md))
