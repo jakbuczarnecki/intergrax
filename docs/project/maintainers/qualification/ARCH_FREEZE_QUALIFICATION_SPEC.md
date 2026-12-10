@@ -1,6 +1,6 @@
 # ARCH-FREEZE qualification specification (superseded)
 
-Superseded on 2026-12-10 by [`ARCH_FREEZE_DELIVERY_SPECIFICATION.md`](ARCH_FREEZE_DELIVERY_SPECIFICATION.md), the only canonical source of ARCH-FREEZE task definitions. The parent document remains [`ARCH_FREEZE_ROADMAP.md`](ARCH_FREEZE_ROADMAP.md). The previous text is available in version-control history.
+Superseded on 2026-12-10 by [`ARCH_FREEZE_DELIVERY_SPECIFICATION.md`](../delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md), the only canonical source of ARCH-FREEZE task definitions. The parent document remains [`ARCH_FREEZE_ROADMAP.md`](ARCH_FREEZE_ROADMAP.md). The previous text is available in version-control history.
 
 | Former section | Now in the delivery specification |
 |---|---|

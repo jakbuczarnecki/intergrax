@@ -1,6 +1,6 @@
 # ARCH-FREEZE requirement trace (225 FRZ / 26 families)
 
-> Row -> task mapping: the canonical mapping of every row to tasks is Appendix A of [`ARCH_FREEZE_DELIVERY_SPECIFICATION.md`](ARCH_FREEZE_DELIVERY_SPECIFICATION.md); the closing-node and remediation IDs below are legacy references (see its Appendix B).
+> Row -> task mapping: the canonical mapping of every row to tasks is Appendix A of [`ARCH_FREEZE_DELIVERY_SPECIFICATION.md`](../delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md); the closing-node and remediation IDs below are legacy references (see its Appendix B).
 
 Generated from `PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md` (status, deciding authority), `ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md` (remediation task) and `arch_freeze_program/MEP-AF2_v2.1.md` section D (family closing nodes). Part of the canonical roadmap [`ARCH_FREEZE_ROADMAP.md`](ARCH_FREEZE_ROADMAP.md). This file assigns each requirement to its task; it does not promote any row (FRZ PASS only at M3 with an independent audit row).
 
