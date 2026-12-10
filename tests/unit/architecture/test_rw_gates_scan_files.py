@@ -57,6 +57,28 @@ def test_transport_product_modules_skip_ignored_copy_and_keep_tracked(seeded_rep
     assert _TRACKED in modules
 
 
+def test_ignored_runtime_context_violation_is_flagged_by_old_walk_not_by_gate_scan(tmp_path: Path) -> None:
+    """RED contrast: the pre-fix walk (``rglob``) flags the ignored copy, the gate scan does not."""
+    _git(tmp_path, "init", "-q")
+    (tmp_path / ".gitignore").write_text("**/docker/runtime-context/\n", encoding="utf-8")
+    violation = "from fastapi import APIRouter\n"
+    copy = tmp_path / "applications/demo/docker/runtime-context/intergrax/debug/router.py"
+    real = tmp_path / "intergrax/debug/router.py"
+    for path in (copy, real):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(violation, encoding="utf-8")
+    (tmp_path / "agents").mkdir()
+    _git(tmp_path, "add", ".gitignore", "intergrax/debug/router.py")
+
+    old_walk = {p for name in transport_gate._PRODUCT_ROOTS for p in (tmp_path / name).rglob("*.py")}
+    old_flagged = {p for p in old_walk if transport_gate.imports_framework(p.read_text(encoding="utf-8"))}
+    new_flagged = transport_gate._rule3(tmp_path)
+
+    assert copy in old_flagged
+    assert copy not in new_flagged
+    assert new_flagged == {real}
+
+
 def test_seeded_tracked_violation_is_still_detected_by_each_gate() -> None:
     assert list(plugin_gate._llm_registration_bypasses("intergrax/x.py", "G = 'intergrax.llm_providers'\n"))
     assert list(
