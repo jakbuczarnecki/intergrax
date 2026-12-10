@@ -77,6 +77,18 @@ def test_handoff_specification_outside_canonical_directory_fails() -> None:
     assert any("under docs/project/maintainers/delivery-specifications/" in e for e in guard.validate_handoff(other))
 
 
+def test_handoff_specification_must_name_one_spec_file_of_the_directory() -> None:
+    spec = "docs/project/maintainers/delivery-specifications/EXAMPLE.md"
+    for bad in (
+        "",
+        "docs/project/maintainers/delivery-specifications/../qualification/X.md",
+        "docs/project/maintainers/delivery-specifications/README.md",
+        "docs/project/maintainers/delivery-specifications/sub/X.md",
+    ):
+        errors = guard.validate_handoff(VALID.replace(spec, bad))
+        assert any("Specification must be" in e for e in errors), bad
+
+
 def test_hand_off_to_session_and_fork_are_denied(tmp_path: Path) -> None:
     assert _decision(guard.handle(_payload(tmp_path, HANDOFF, VALID))) == "deny"
     assert _decision(guard.handle(_payload(tmp_path, START, VALID, context="fork"))) == "deny"

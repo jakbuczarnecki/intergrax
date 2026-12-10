@@ -93,8 +93,11 @@ def validate_handoff(text: str) -> list[str]:
     for key in ("specification", "plan", "predecessor", "delta"):
         if key not in fields:
             errors.append(f"missing field {key.title()}")
-    spec = fields.get("specification", "").strip("`").replace("\\", "/")
-    if spec and not (spec.startswith(SPEC_DIR) and spec.endswith(".md")):
+    spec = fields.get("specification", "").strip("`").strip().replace("\\", "/")
+    name = spec[len(SPEC_DIR) :] if spec.startswith(SPEC_DIR) else ""
+    if "specification" in fields and not (
+        name.endswith(".md") and "/" not in name and name.lower() != "readme.md" and not name.startswith(".")
+    ):
         errors.append(f"Specification must be a .md file under {SPEC_DIR} (core, Delivery specifications)")
     limits = (
         ("context-at-handoff", MIN_CONTEXT),

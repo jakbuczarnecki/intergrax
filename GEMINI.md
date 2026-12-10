@@ -33,9 +33,8 @@ This file is the **Antigravity-native** counterpart to `CLAUDE.md` (loaded autom
 - Keep replies concise (<= 12 lines by default; `terse` <= 6; full report only on request).
 - **No polling:** never run sleep loops or poll background tasks/subagents; rely on Antigravity's reactive wakeup.
 
-### Delivery specifications (canonical; mirrors core)
-- Campaign, roadmap, layer or module execution: take the one spec matching the order in `docs/project/maintainers/delivery-specifications/` and execute it; other docs are reference, never scope. No unambiguous match: `ESCALATION: missing-access`. Unit tasks: unchanged.
-- Derived plan line 1: `Specification: <path>`; repeat it in handoffs and briefs.
+### Delivery specifications
+- Defined once in `agent-env/rules/intergrax-core.md`, section Delivery specifications; follow it as written there.
 
 ### Autonomy & Escalation
 - Execute approved plans step by step without routine go-ahead questions; decide from the plan, ADRs, repo rules, and existing code.
