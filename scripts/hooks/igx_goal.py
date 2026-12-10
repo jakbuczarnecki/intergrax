@@ -492,11 +492,15 @@ def set_wait(rec: dict, kind: str, arg: str, **fields: object) -> dict:
         raise GoalError(f"bad wait kind {kind!r}")
     key = f"{kind} {arg}"
     found = next((w for w in rec["waits"] if w["key"] == key), None)
+    created = found is None
     if found is None:  # at most one watcher per wait key
         found = {"key": key, "kind": kind, "arg": arg, "state": "live"}
         rec["waits"].append(found)
-    elif fields.get("release") and not found.get("release"):
-        fields = {k: v for k, v in fields.items() if k != "release"}  # an explicit success wait is never weakened
+    release = fields.pop("release", None)  # True: a reservation wait; False: an explicit success wait
+    if release is False:
+        found.pop("release", None)  # an explicit dependency always needs the holder's success
+    elif release and created:
+        found["release"] = True  # never weakens a success wait registered earlier
     found.update({k: v for k, v in fields.items() if v is not None})
     return found
 
@@ -1301,7 +1305,7 @@ def import_plan(goal: str, plan: Path, session: str, root: Path, now: float, kno
         if wait:
             kind = wait_kind(wait_text)
             item["state"], item["wait"] = "waiting", f"{kind} {item['id']}"
-            set_wait(rec, kind, item["id"], item=item["id"], text=item["plan_wait"])
+            set_wait(rec, kind, item["id"], item=item["id"], text=item["plan_wait"], release=False)
         item["plan_state"] = item["state"]
         if covers := spec_covers(title, rec):
             item["covers"] = covers
@@ -1586,7 +1590,13 @@ def _run(a) -> dict:  # noqa: ANN001, C901, PLR0911, PLR0912
                     else None
                 )
                 return set_wait(
-                    rec, a.kind, a.arg or "", item=a.item, producer=prod, state="satisfied" if a.resolve else None
+                    rec,
+                    a.kind,
+                    a.arg or "",
+                    item=a.item,
+                    producer=prod,
+                    state="satisfied" if a.resolve else None,
+                    release=False,
                 )
             return rec["lease"]
         if verb == "criterion":

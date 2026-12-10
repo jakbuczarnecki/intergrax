@@ -514,6 +514,26 @@ def test_a_release_wait_never_weakens_an_explicit_success_wait_on_the_same_key()
     goal.set_wait(rec, "item", "h/x")
     goal.set_wait(rec, "item", "h/x", release=True)
     assert "release" not in rec["waits"][0]
+    goal.set_wait(rec, "item", "h/y", release=True)  # the reservation first, the explicit dependency after
+    goal.set_wait(rec, "item", "h/y", item="me", release=False)
+    assert "release" not in rec["waits"][1]
+
+
+def test_a_resumed_executor_does_not_inherit_its_earlier_done(env: Path) -> None:
+    _goal(env, "g", *_items(1))
+    _agent("x1", ["T-01"])
+    _finish("x1", "DONE: PR #1")  # round one handed back DONE
+    sub = Path(os.environ["CLAUDE_CONFIG_DIR"]) / "projects" / "proj" / CLI / "subagents"
+    with (sub / "agent-x1.jsonl").open("a", encoding="utf-8") as handle:  # resumed for a fix round, cut off
+        handle.write(_line("user", "Fix the review finding."))
+        text = {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": "Working"}]}}
+        handle.write(json.dumps(text) + "\n")
+    assert rc._tail_verdict(sub / "agent-x1.jsonl") == ""
+    rec = _rec(env)
+    rec["items"][0].update(state="running", producer={"agent": "x1", "session": CLI, "deadline": time.time() + 9})
+    goal.save(_gdir(env), rec)
+    assert _subagent_stop(env, "x1", message="BLOCKED: tests red") == ["g/T-01"]
+    assert _state(env)["T-01"] == "blocked"
 
 
 def test_a_released_reservation_unblocks_the_waiting_item_even_if_its_holder_did_not_succeed(

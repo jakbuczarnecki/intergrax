@@ -890,6 +890,21 @@ def _message_parts(line: bytes) -> tuple[str | None, str]:
     return back, "\n".join(str(c.get("text") or "") for c in parts if c.get("type") == "text")
 
 
+def _incoming(line: bytes) -> bool:
+    """A user message that is not a tool result: the prompt, or a message that resumed the executor."""
+    try:
+        data = json.loads(line)
+    except ValueError:
+        return False
+    msg = data.get("message") if isinstance(data, dict) else None
+    if data.get("type") != "user" or not isinstance(msg, dict):
+        return False
+    content = msg.get("content")
+    if isinstance(content, list):
+        return any(isinstance(c, dict) and c.get("type") != "tool_result" for c in content)
+    return bool(content)
+
+
 def _tail_verdict(path: Path | None) -> str:
     """``DONE`` / ``BLOCKED`` of a finished executor's final message (a hand-back line), else ``""``.
 
@@ -910,6 +925,8 @@ def _tail_verdict(path: Path | None) -> str:
         lines = lines[1:]  # a cut line
     last_text = None
     for line in reversed(lines):  # the latest hand-back wins, whatever text follows it
+        if _incoming(line):
+            break  # the message that started or resumed this round: older verdicts belong to an earlier round
         back, text = _message_parts(line)
         if back is not None:
             found = _HAND_BACK.findall(back)
@@ -944,10 +961,8 @@ def _match(items: list[dict], agent: HostAgent) -> list[dict]:
 
 
 def _assigned(rec: dict, agent: HostAgent) -> bool:
-    """``agent`` is placed: it holds a running item of ``rec`` or names one of its items."""
-    if any((i.get("producer") or {}).get("agent") == agent.id for i in rec["items"]):
-        return True
-    return bool(_match(rec["items"], agent))
+    """``agent`` is placed: it holds a running item of ``rec``."""
+    return any((i.get("producer") or {}).get("agent") == agent.id for i in rec["items"])
 
 
 def _startable(rec: dict, agent: HostAgent | None = None, now: float = 0.0) -> list[dict]:
@@ -1594,10 +1609,12 @@ def status_view(rec: dict, gdir: Path, session: str = "", root: Path | None = No
     view = host_view(session or copy["lease"]["owner"])
     observe(copy, view, now)
     probes = local_probes(gdir, now)
+    probes.refresh_remote = lambda: False  # read-only: no fetch, no stamp
     owner = session or copy["lease"]["owner"]
     pool = [r for r in _records(gdir) if r.get("status") != "done" and r["id"] != copy["id"]
             and goal.same_session(str(r["lease"].get("owner") or ""), owner)]  # fmt: skip
-    probes.slots = free_slots([copy, *pool], view, executor_limit(root))  # one pool for all goals of the session
+    live = [r for r in [copy, *pool] if not r["stopped"]]  # as Stop counts: stopped goals hold no slot
+    probes.slots = free_slots(live, view, executor_limit(root))  # one pool for all goals of the session
     decision = reconcile(copy, probes)
     apply_actions(copy, decision.actions)
     copy["schedule"] = {**decision.schedule, "outcome": decision.outcome, "reason": decision.reason,
