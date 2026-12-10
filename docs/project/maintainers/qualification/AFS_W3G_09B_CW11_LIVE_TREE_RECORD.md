@@ -27,3 +27,15 @@ Open (not fixed, architecture decision): the 44 Tier-0 to `intergrax.application
 Live-tree result after the change (`uv run python scripts/maintenance/check_closed_world_tier_gate.py`): exit 1, `CW-11: findings=44` (`.tmp/session/w3g-09b/cw_tier_after.log`). Still NOT green. `check_seam_ledger.py` is green (exit 0) and `check_agent_registry_bypass.py` is green (exit 0, already in CI).
 
 CI wiring: not done. The tier gate is red, so it must not be wired. `.github/` is Operator-tier in `governance/merge_policy/protected_paths.yaml` (entry `.github/`), so `check_seam_ledger.py` is not wired here either; wiring it (and the tier gate once its 44 findings close) needs an Operator-merged workflow change.
+
+### Authority check: is `intergrax.applications` a sanctioned Tier-0 package?
+
+Checked after review of PR #1432. Result: no. It is declared Tier-3, so the 44 findings stay open and the rule is not relaxed.
+
+- `intergrax/applications/README.md` line 3: "Tier-3 **application composition engine** - manifests, typed agent bindings, and registry materialization."
+- `_PACKAGE_TIER_RULES` in `closed_world.py` classifies `intergrax/applications/` as `tier3` (longest prefix wins over `intergrax/` = `tier0`), mirroring the README.
+- `arch_freeze_program/MEP-AF2_v2.1.md` line 69 (SYS-INV-01): "The gate `scripts/maintenance/check_intergrax_no_applications_imports.py` fails: 12 `intergrax/runtime/**` files import `intergrax.applications.*`. The gate is in no CI profile [A4-003 BLOCKER]. Fix: PT-WA (DP-13)." The authority therefore treats `intergrax.applications` imports from lower tiers as violations to fix, not as a Tier-0 peer.
+- Same file, section on negative tests (line 403): "an AST gate fixture that imports `intergrax.applications` from Tier-0/1 must fail;". Relaxing the rule would contradict this.
+- Gap register row FIND-AF2-01: "12 runtime to `intergrax.applications` imports ... PT-WA; PT-G01; PT-S06 ... OPEN."
+
+The `agents` case differs: `intergrax/agents/` has no Tier-2 declaration and the rule table puts it in Tier-0, so the target-name match was a defect. For `applications` the rule table and README agree on Tier-3, so the match is correct. No facade-removal row was found; the placement decision (relocate the 44 importing Tier-0 modules, or move the shared pieces down) remains open under FIND-AF2-01, PT-WA. `check_intergrax_no_applications_imports.py` exits 0 on the live tree (`.tmp/session/w3g-09b/noapp.log`); it covers the `intergrax/runtime` scope of the original finding, not `cli`, `harness`, `scaffold`, `debug` and `agent_distribution`.
