@@ -21,7 +21,7 @@ Phase 1 of AFS-W2-02 (PR #1435, merge `e01fa8458`) separately closed every broke
 | D03 | PT-D03 (DB-J) | T-IGX-046-A | NOT COMPLETE: 29 of 33 files published; 4 held-back files wait for an Operator release decision |
 | D04 | PT-D04 (DB-C) | T-IGX-046-E, T-IGX-046-F | CLOSED (16 of 16 hunks: 7 notes plus 9 dated gap and custody notes) |
 | D05 | PT-D05 (DB-D) | T-IGX-042-C | CLOSED for the 8 applicable hunks; `EDER label` lines open (AR-24, register-owner approval) |
-| D06 | PT-D06 (DB-E) | T-IGX-046-B | CLOSED (H04 closed by this branch; H07 and H08 present at head, see D06) |
+| D06 | PT-D06 (DB-E) | T-IGX-046-B | PARTLY CLOSED (H04 PARTLY CLOSED: facts documented, retention owner and period still open for the Operator or owner; H07 and H08 present at head, see D06) |
 | D07 | PT-D07 (DB-F2) | T-IGX-042-B | CLOSED (36 of 36 planned hunks; H34 closed by a later commit) |
 | D08 | PT-D08 (DB-H) | T-IGX-046-D | CLOSED (4 of 4 hunks) |
 | D12 | PT-D12 | T-IGX-046-C | CLOSED (5 of 5 files) |
@@ -121,9 +121,11 @@ Findings: A7-012, A2-016, A4-039, A8-001, A8-012, A3-003, A7-016 (plus A4-043, A
 | DB-E-H01 | matrix row count 168 to 172 | already corrected by the PDC session (plan section 3) |
 | DB-E-H02 | `PDC_INDEX.md` P7/P8 rows | rewritten by the PDC session (plan section 3) |
 | DB-E-H03 | `PDC_INDEX.md` row for `PDC_GAP_REGISTER.md` | present: the index carries the row and a governance note (`T-IGX-090-B`); DP-47 decided 2026-11-17 |
-| DB-E-H04 | `architecture/PROOF_RECEIPTS.md` scope and operating facts | closed on this branch: new section "Scope and operating facts of the platform proof store" (tenant scoping, retention, failure and recovery), each fact read from `intergrax/proofs/receipts/{contracts,document_store,store}.py`; the retention owner is stated as unassigned, not invented |
+| DB-E-H04 | `architecture/PROOF_RECEIPTS.md` scope and operating facts | PARTLY CLOSED: new section "Scope and operating facts of the platform proof store" (tenant scoping, retention, failure and recovery), each fact read from `intergrax/proofs/receipts/{contracts,document_store,store}.py`. Open Operator/owner item: the retention owner and retention period are unassigned (ledger line 314 reserves that decision to the Operator or owner); the document states them as open, not invented |
 | DB-E-H07 | `architecture/CRITIC_VERIFICATION.md` legacy tombstone (A8-001) | present at head: the stub exists ("legacy architecture hub", LEGACY / HISTORICAL banner) and is listed at `PDC_CLOSED_WORLD_INVENTORY.json:582`. Added by `c15588151` (2026-11-21, "restore CRITIC hub stub and FRZ-CTL-05 naming"). The batch plan had dropped it (`61af2f064`) to keep the inventory unchanged; the later commit re-added it with the inventory entry |
 | DB-E-H08 | `maintainers/plans/CRITIC_VERIFICATION.md` link mark (A8-001) | present at head: line 11 carries the PDC-D5-R016 note marking the domain LEGACY / HISTORICAL and line 13 links the stub, which resolves (note by `0e92fd812`, 2026-11-12). PR #1435 additionally repaired the other dangling CRITIC links (0 broken links, guard test) |
+
+Open Operator/owner item (D06, DB-E-H04): assign the proof-store retention owner and the retention period. Until then D06 stays PARTLY CLOSED.
 
 ## D07 (PT-D07, DB-F2 decision-dependent domain docs)
 
