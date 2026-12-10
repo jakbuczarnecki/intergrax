@@ -358,7 +358,7 @@ def assert_product_host_security_configuration(
 ) -> None:
     """Host-factory control for a PRODUCT profile (AFS-W3-13, G-09): fail closed on weak strict config.
 
-    Composes :func:`assert_strict_security_configuration` in the host factory. With
+    Raises the first issue of :func:`validate_strict_security_configuration` in the host factory. With
     ``require_audit_sink=False`` the audit-sink item is left to a later call made once the
     evidence plane exists, so a missing signing secret is refused before any state is opened.
     """
