@@ -57,7 +57,7 @@ the findings register and the RW plan. The definitions of WP2-OBS-01, -03 and -0
 
 Saturation and drain negatives: `test_capacity_event_bridge_records_backpressure` (backpressure signal reaches the collector) was red at head and is green; `test_fc2_capacity_fail_closed.py` covers refusal without a cluster and the not-fully-qualified intent-only Celery path; the queue-worker file covers refusal of the eager worker in production mode.
 The persistent-failure retry cap is `test_nt19_a...` (outside `testpaths`) and the collected d3 f08 test above.
-**Open residual: the drain negative tests required by the W3-04 acceptance ("saturation and drain negative tests pass") are NOT done.** No drain test exists in this plan set and none was written here; the saturation side is covered as described, the drain side stays open.
+Drain negative tests: closed by the section "Drain negative tests" below (AFS-W3-04 drain residual).
 
 ## GREEN at head (full commands, exit codes, counts)
 
@@ -79,6 +79,26 @@ All run from the repository root of this branch.
 Regression check for the ollama change: `.venv/Scripts/python.exe -m pytest tests/unit/llm_adapters/test_native_ollama_adapter.py tests/unit/llm_adapters/test_ollama_compatibility_optional.py tests/unit/llm_adapters/test_ollama_tool_calling.py tests/unit/llm_adapters/test_ollama_structured_output.py tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py tests/qualification/pdc_x/d3/test_d3_r022_capability_flags.py -q --no-header`:
 exit 1, 19 failed, 139 passed, 2 skipped. All 19 failures are in `test_d3_f02_refusal_paths.py` for the claude, mistral, gemini and cohere adapters and fail on
 `ModuleNotFoundError` / `ImportError` (`anthropic`, `mistralai`, `cohere`, `google.genai` not installed). They do not reach the diff (no Ollama path) and are environment-only; not repaired.
+
+## Drain negative tests
+
+Production drain path: `HostedApplicationShutdownExecutor` (`intergrax/hosting/shutdown.py`: stop-intake, drain, cancel phases under one budget) over `BackgroundActiveWorkController` (`intergrax/background_tasks/active_work.py`) and the queue gate `InFlightExecutionAdapter` (`intergrax/applications/_shared/queue_active_work.py`). Refusal at the gate was already covered by `test_queue_worker_active_work_wiring.py` and `test_rw_recovery_drain_wait_for_idle.py`; drain timeout was covered only with fakes (`test_shutdown_executor.py`). New file `tests/unit/hosting/shutdown/test_drain_negative_real_controller.py` (4 tests) drives the executor with the real controller and the real gate holding a stuck request:
+
+- drain timeout with stuck work is bounded, recorded as a `TIMED_OUT` DRAIN phase, `timed_out` and `forced` are set, the request stays counted (`active_work_after == 1`) and is not dropped, and late work is refused after drain and cancel;
+- `wait_until_complete` timeout surfaces `timed_out` and leaves work counted;
+- a drain over finishing work does not report idle while the request runs, refuses late work (never started), and completes with the request finished;
+- `cancel_active_work` is bounded, keeps intake closed and keeps stuck work counted.
+
+No product defect was found: the tests were green from the start (`uv run pytest tests/unit/hosting/shutdown/test_drain_negative_real_controller.py -q --no-header`: exit 0, 4 passed). Non-vacuity by temporary mutation (each reverted; failing counts):
+
+| Mutation | Exit | Result |
+|---|---|---|
+| gate `stop_intake` does nothing | 1 | 3 failed, 1 passed |
+| controller `wait_for_idle` returns at once | 1 | 1 failed, 3 passed |
+| gate does not count in-flight work | 1 | 4 failed |
+| executor does not record the drain timeout | 1 | 1 failed, 3 passed |
+
+The AFS-W3-04 residual "saturation and drain negative tests pass" is closed. The wait-until-complete test is covered by the in-flight-count mutation only.
 
 ## Residuals
 
