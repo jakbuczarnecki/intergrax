@@ -544,10 +544,17 @@ def _env_config_reason(command: str) -> str:
     return ""
 
 
-_OPERATOR_VARS = ("IGX_OPERATOR_HEAVY_TESTS", "IGX_PYTEST_ADMISSION", "IGX_TEST_CHECKPOINT", "CI")
-# Denied whatever the command runs: each one turns a refusal or the machine-wide admission off.
-_ALWAYS_DENIED_VARS = frozenset({"IGX_OPERATOR_HEAVY_TESTS", "IGX_TEST_CHECKPOINT", "IGX_PYTEST_ADMISSION_SLOT"})
-_RUNS_TESTS = re.compile(r"pytest|igx_gov", re.IGNORECASE)
+try:
+    sys.path.insert(1, str(Path(__file__).resolve().parents[2]))
+    from testing_support.checkpoint import PROTECTED_ENV as _PROTECTED_ENV  # noqa: E402 - the one exemption table
+
+    _ALWAYS_DENIED_VARS = frozenset(_PROTECTED_ENV)
+except ImportError:  # the hook must still run if the repository layout is broken: same names, fail closed
+    _ALWAYS_DENIED_VARS = frozenset(
+        {"CI", "IGX_OPERATOR_HEAVY_TESTS", "IGX_TEST_CHECKPOINT", "IGX_PYTEST_ADMISSION_SLOT", "IGX_PYTEST_ADMISSION"}
+    )
+# Denied whatever the command runs: each one turns a refusal or the machine-wide admission off. An agent never sets
+# them (real CI and the Operator set them outside the guard); a launcher marks only its child (``child_env``).
 # Programs whose arguments are data: a variable name inside them is text, never an environment assignment.
 _DATA_COMMANDS = frozenset(
     {"echo", "printf", "grep", "rg", "cat", "git", "gh", "write-output", "select-string", "get-content", "sed"}
@@ -561,7 +568,7 @@ def _sets_variable(text: str, name: str) -> bool:
     return bool(
         re.search(rf"(?<![\w-]){n}\s*(?:\+|:)?=", text, re.I)  # Windows names are case-insensitive
         or re.search(
-            rf"\b(?:setx|set|export|set-item|set-content|new-item|sc|set-variable)\b[^;&|\n]*?(?<![\w-]){n}\b",
+            rf"\b(?:setx|set|export|set-item|set-content|new-item|sc|set-variable)\b[^;&|\n]*?(?<![\w./\\-]){n}\b",
             text,
             re.I,
         )
@@ -576,18 +583,16 @@ def _sets_variable(text: str, name: str) -> bool:
 def _operator_env_reason(command: str, *, posix: bool = True) -> str:
     """Deny a command that sets an Operator-mode variable itself (it must come from the Operator's own environment).
 
-    ``IGX_OPERATOR_HEAVY_TESTS`` always; ``IGX_PYTEST_ADMISSION`` and ``CI`` when the same command runs pytest or
-    ``igx_gov``. Arguments of data programs (echo, grep, git commit messages, ...) are text and never count.
+    Every name of ``testing_support.checkpoint.PROTECTED_ENV`` (``CI`` included), whatever the command runs, matched
+    case-insensitively and by exact name. Arguments of data programs (echo, grep, git commit messages, ...) are text
+    and never count.
     """
-    runs_tests = bool(_RUNS_TESTS.search(command))
     parts = _segments(command, posix=posix)
     texts = [" ".join(tokens) for tokens in parts if _base(tokens[0]) not in _DATA_COMMANDS]
     if re.search(r"(?:^|[\s;&|(])(?:python|py|uv|node)\w*(?:\.exe)?\s", command):
         texts.append(command)  # inline code (python -c "...; os.environ[..] = ..") holds ';' the splitter cut at
     for text in texts:
-        for name in (*_OPERATOR_VARS, "IGX_PYTEST_ADMISSION_SLOT"):
-            if name not in _ALWAYS_DENIED_VARS and not runs_tests:
-                continue
+        for name in sorted(_ALWAYS_DENIED_VARS):
             if _sets_variable(text, name):
                 return (
                     f"{name} is set by the Operator in the process environment; a command may not set it "

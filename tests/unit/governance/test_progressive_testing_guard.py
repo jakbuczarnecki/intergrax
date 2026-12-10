@@ -64,6 +64,21 @@ def _decision(command: str, tmp: Path, *, tool: str = "Bash", agent_id: str = ""
         ("Bash", "igx_test_checkpoint=1 bash scripts/ci/test.sh"),
         ("Bash", "export Igx_Operator_Heavy_Tests=1; bash scripts/ci/test.sh"),
         ("Bash", "env igx_pytest_admission_slot=x bash scripts/ci/test.sh"),
+        # CI and the admission switch: denied whatever the command runs (no pytest, no igx_gov in these)
+        ("Bash", "CI=1 uv run python scripts/ci/run_regression_gate_ci.py --profile full"),
+        ("Bash", "CI=1 uv run python scripts/ci/run_regression_gate_ci.py --profile all"),
+        ("Bash", "CI=true uv run python scripts/ci/run_regression_gate_ci.py --profile smoke"),
+        ("Bash", "CI=1 bash scripts/ci/test.sh"),
+        ("Bash", "export CI=1; bash scripts/ci/test.sh"),
+        ("Bash", "env CI=1 bash scripts/ci/test.sh"),
+        ("Bash", "ci=1 bash scripts/ci/test.sh"),
+        ("Bash", "set CI=1 & scripts\\ci\\test.bat"),
+        ("PowerShell", "$env:CI='1'; scripts\\ci\\test.bat"),
+        ("PowerShell", "$env:ci = '1'; scripts\\ci\\test.bat"),
+        ("PowerShell", "Set-Item Env:CI 1; scripts\\ci\\test.bat"),
+        ("PowerShell", "[Environment]::SetEnvironmentVariable('CI','1')"),
+        ("Bash", "IGX_PYTEST_ADMISSION=0 bash scripts/ci/test.sh"),
+        ("PowerShell", "$env:IGX_PYTEST_ADMISSION='0'; scripts\\ci\\test.bat"),
     ],
 )
 def test_agent_cannot_set_the_checkpoint_or_operator_variable(tmp_path: Path, tool: str, command: str) -> None:
@@ -78,6 +93,60 @@ def test_narrow_runs_and_the_checkpoint_entry_point_are_not_denied(tmp_path: Pat
         "echo IGX_TEST_CHECKPOINT",  # the name inside data text is no assignment
     ):
         assert _decision(command, tmp_path, tool=tool) == "allow", command
+
+
+@pytest.mark.parametrize("tool", ["Bash", "PowerShell"])
+@pytest.mark.parametrize(
+    "command",
+    [
+        "CI_FOO=1 bash scripts/ci/test.sh",
+        "GITHUB_CI=1 bash scripts/ci/test.sh",
+        "MY_CI=1 bash scripts/ci/test.sh",
+        "uv run python scripts/ci/run_regression_gate_ci.py --ci --profile smoke",
+        "bash scripts/ci/test.sh --ci",
+        "ls scripts/ci/",
+        "uv run python scripts/ci/check_something.py",
+        "set -e; bash scripts/ci/test.sh",
+        "export PATH=/x/ci/bin; bash scripts/ci/test.sh",
+    ],
+)
+def test_names_that_only_contain_ci_are_not_denied(tmp_path: Path, tool: str, command: str) -> None:
+    assert _decision(command, tmp_path, tool=tool) == "allow", command
+
+
+def test_one_table_of_protected_names_feeds_guard_and_admission() -> None:
+    import ast
+
+    from scripts.hooks import igx_bash_guard
+    from testing_support import checkpoint
+
+    table = set(checkpoint.PROTECTED_ENV)
+    assert set(igx_bash_guard._ALWAYS_DENIED_VARS) == table  # noqa: SLF001
+    # the guard's fail-closed fallback lists the same names
+    source = Path(igx_bash_guard.__file__).read_text(encoding="utf-8")
+    fallback = next(
+        {el.value for el in node.elts if isinstance(el, ast.Constant)}
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Set) and any(isinstance(e, ast.Constant) and e.value == "CI" for e in node.elts)
+    )
+    assert fallback == table
+    # every exemption name the refusals read (string literals and constants) is in the table
+    from scripts.governance.igx_gov import ticket
+    from testing_support import pytest_admission
+
+    honoured = {checkpoint.CHECKPOINT_ENV, checkpoint.HEAVY_ENV, "CI"}
+    for func in (pytest_admission.heavy_run_reason, ticket.gate_profile_refusal, ticket.heavy_profile_refusal):
+        code = func.__code__
+        names = {c for c in code.co_consts if isinstance(c, str)} | set(code.co_names)
+        # names read through helpers resolve to the table's functions
+        assert {"checkpoint_active", "operator_or_ci"} & names, func.__name__
+        assert not {n for n in names if n.startswith("IGX_") and n not in table}, func.__name__
+    assert honoured <= table
+    # behaviour: each exemption really lifts the refusal, and only names of the table do
+    for name in ("CI", checkpoint.HEAVY_ENV, checkpoint.CHECKPOINT_ENV):
+        env = {name: "1"}
+        assert pytest_admission.heavy_run_reason([], "", Path("."), Path("."), env) is None
+    assert pytest_admission.heavy_run_reason([], "", Path("."), Path("."), {"CI_FOO": "1"}) is not None
 
 
 def test_sub_agent_may_list_the_candidate_tests_of_its_diff(tmp_path: Path) -> None:

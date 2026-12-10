@@ -54,6 +54,8 @@ from pathlib import Path
 
 import pytest
 
+from testing_support.checkpoint import checkpoint_active
+
 MAX_CONCURRENT_RUNS = 10
 MIN_FREE_RAM_BYTES = 3 * 1024**3
 DEFAULT_MAX_WAIT_S = 300.0
@@ -427,7 +429,7 @@ def heavy_run_reason(
     """
     del markexpr
     env = os.environ if env is None else env
-    if env.get("CI") or env.get(HEAVY_ENV, "").strip() == "1" or env.get(CHECKPOINT_ENV) or collect_only:
+    if checkpoint_active(env) or collect_only:
         return None  # collect-only executes no test
     named = []
     pyargs = "--pyargs" in args  # then a dotted name is a module (a package directory or a module file), not a path

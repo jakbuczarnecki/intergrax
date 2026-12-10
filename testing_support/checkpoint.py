@@ -14,6 +14,29 @@ import os
 from collections.abc import Mapping
 
 CHECKPOINT_ENV = "IGX_TEST_CHECKPOINT"
+HEAVY_ENV = "IGX_OPERATOR_HEAVY_TESTS"
+
+# The ONE table of environment variables that switch a test refusal or the machine-wide admission off, and who may
+# set each. The shell guard denies an agent setting any of them (every assignment form, case-insensitively, whatever
+# the command runs); the refusals read their exemptions through the helpers below. Adding a name anywhere else
+# without a row here fails ``tests/unit/testing_support/test_launcher_checkpoint.py``.
+PROTECTED_ENV: Mapping[str, str] = {
+    "CI": "CI infrastructure, outside the agent session",
+    HEAVY_ENV: "the Operator, in the process environment of the session",
+    CHECKPOINT_ENV: "launchers, in the CHILD environment only (child_env)",
+    "IGX_PYTEST_ADMISSION_SLOT": "the pytest admission plugin, for its own run",
+    "IGX_PYTEST_ADMISSION": "the Operator (off switch of machine admission)",
+}
+
+
+def operator_or_ci(env: Mapping[str, str]) -> bool:
+    """``CI`` is set or Operator mode (``IGX_OPERATOR_HEAVY_TESTS=1``): every broad run is allowed."""
+    return bool(env.get("CI")) or env.get(HEAVY_ENV, "").strip() == "1"
+
+
+def checkpoint_active(env: Mapping[str, str]) -> bool:
+    """Operator mode, CI or an agreed checkpoint (a launcher or ``igx_gov prepush`` for its own run)."""
+    return operator_or_ci(env) or bool(env.get(CHECKPOINT_ENV))
 
 
 def child_env(extra: Mapping[str, str] | None = None, *, base: Mapping[str, str] | None = None) -> dict[str, str]:

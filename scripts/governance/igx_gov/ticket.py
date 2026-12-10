@@ -7,6 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from testing_support.checkpoint import checkpoint_active, operator_or_ci
+
 _REPO = Path(__file__).resolve().parents[3]
 _CI = _REPO / "scripts" / "ci"
 OPERATOR_HEAVY_ENV = "IGX_OPERATOR_HEAVY_TESTS"
@@ -26,7 +28,7 @@ def _push_touches_runtime(paths: frozenset[str]) -> bool:
 def heavy_profile_refusal(profile: str, env: dict[str, str] | os._Environ[str] | None = None) -> str | None:
     """Refusal text for an enterprise or full profile outside Operator mode (CI runs them), else ``None``."""
     env = os.environ if env is None else env
-    if profile not in HEAVY_PROFILES or env.get("CI") or env.get(OPERATOR_HEAVY_ENV, "").strip() == "1":
+    if profile not in HEAVY_PROFILES or operator_or_ci(env):
         return None
     return (
         f"prepush --profile {profile} runs whole-directory governance and gate-marker suites: Operator mode only "
@@ -44,9 +46,9 @@ def gate_profile_refusal(profile: str, env: dict[str, str] | os._Environ[str] | 
     """
     env = os.environ if env is None else env
     heavy = heavy_profile_refusal(profile, env)
-    if heavy or profile != "smoke" or env.get("CI") or env.get(OPERATOR_HEAVY_ENV, "").strip() == "1":
+    if heavy or profile != "smoke" or operator_or_ci(env):
         return heavy
-    if env.get(CHECKPOINT_ENV):
+    if checkpoint_active(env):
         return None
     return (
         "regression gate profile smoke runs the whole ci_smoke suite: a checkpoint, started through "
