@@ -495,7 +495,7 @@ def test_tier_command_only_reads_and_documents_the_fetch() -> None:
 
 NS = "igx-operator-merge"
 SLUG = "o/r"
-OPERATOR_FILE = "conftest.py"  # a never-agent-mergeable path: Operator tier, authorizable
+OPERATOR_FILE = "tests/conftest.py"  # a never-agent-mergeable path: Operator tier, authorizable
 SSH_KEYGEN = am.system_tool("ssh-keygen")
 if SSH_KEYGEN is None and os.environ.get("CI"):
     raise RuntimeError("the system ssh-keygen is missing: CI must not skip the authorization tests")
@@ -555,11 +555,15 @@ def write_record(
 
 
 class AuthRunner(g.FakeRunner):
-    """The merge fake plus ``gh repo view``."""
+    """The merge fake plus ``gh repo view`` and the top-level listing of the base tree (``top``; None: it fails)."""
+
+    top: str | None = "docs\ngovernance\nintergrax\nscripts\ntesting_support\ntests\nREADME.md\n"
 
     def __call__(self, cmd: Sequence[str]) -> tuple[int, str, str]:
         if list(cmd)[:3] == ["gh", "repo", "view"]:
             return 0, SLUG + "\n", ""
+        if list(cmd)[:3] == ["git", "ls-tree", "--name-only"]:
+            return (0, self.top, "") if self.top is not None else (128, "", "bad ref")
         return super().__call__(cmd)
 
 
@@ -872,6 +876,53 @@ def test_more_machinery_paths_are_never_authorizable(path: str) -> None:
     assert am.is_protected(path, am.NON_AUTHORIZABLE)
 
 
+SHADOWING = [
+    "testing_support/__init__.py",
+    "testing_support/builder.py",
+    "TESTING_SUPPORT/__init__.py",
+    "yaml.py",
+    "sitecustomize.py",
+    "x.pth",
+    "newpkg/__init__.py",
+]
+
+
+@pytest.mark.parametrize("path", SHADOWING)
+def test_non_authorizable_covers_code_that_runs_in_the_guard(path: str) -> None:
+    assert am.non_authorizable(AuthRunner(g.make_pr()), [OPERATOR_FILE, path]) == [path]
+
+
+def test_non_authorizable_leaves_ordinary_paths_and_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+    run = AuthRunner(g.make_pr())
+    assert am.non_authorizable(run, ["README.md", "docs/x.py", "Docs\\x.py", "newpkg/data.md"]) == []
+    monkeypatch.setattr(AuthRunner, "top", None)
+    assert am.non_authorizable(AuthRunner(g.make_pr()), ["docs/x.py", "README.md"]) == ["docs/x.py"]
+
+
+@needs_ssh
+@pytest.mark.parametrize("path", SHADOWING)
+def test_shadowing_paths_are_refused_by_the_guard_and_by_authorize(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, path: str
+) -> None:
+    key = make_key(tmp_path, "k")
+    write_record(tmp_path / "auth", key)
+    pr = operator_pr(files=[{"path": OPERATOR_FILE}, {"path": path}])
+    code, runner, out = guarded(tmp_path / "auth", monkeypatch, auth_policy(key), pr)
+    assert code == am.EXIT_HUMAN and not merged(runner) and "AUTHORIZE" not in out
+    code, _, err = authorize(tmp_path, key, [f"42@{g.HEAD}"], pr=pr)
+    assert code == am.EXIT_FAIL and "merge machinery" in err
+
+
+@needs_ssh
+def test_an_unreadable_base_listing_refuses_a_python_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    key = make_key(tmp_path, "k")
+    write_record(tmp_path / "auth", key)
+    monkeypatch.setattr(AuthRunner, "top", None)
+    pr = operator_pr(files=[{"path": OPERATOR_FILE}, {"path": "docs/x.py"}])
+    code, runner, _ = guarded(tmp_path / "auth", monkeypatch, auth_policy(key), pr)
+    assert code == am.EXIT_HUMAN and not merged(runner)
+
+
 def test_the_policy_section_is_validated() -> None:
     good = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIexample"
     assert am.load_policy(auth_policy(signers=[good])).auth_signers == (good,)
@@ -985,7 +1036,7 @@ def test_authorize_refuses_without_a_listed_signer_and_for_the_machinery(tmp_pat
 @needs_ssh
 def test_authorize_prints_no_control_characters_of_a_path(tmp_path: Path) -> None:
     key = make_key(tmp_path, "k")
-    pr = operator_pr(files=[{"path": "conftest.py"}, {"path": "x/\x1b[2Jevil_secret.py"}])
+    pr = operator_pr(files=[{"path": OPERATOR_FILE}, {"path": "x/\x1b[2Jevil_secret.md"}])
     code, shown, err = authorize(tmp_path, key, [f"42@{g.HEAD}"], pr=pr)
     assert code == 0, err
     assert not any("\x1b" in line for line in shown)

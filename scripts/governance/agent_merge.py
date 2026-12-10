@@ -210,8 +210,32 @@ AUTH_ISSUED_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]
 NON_AUTHORIZABLE = (
     "governance/merge_policy/", "scripts/hooks/", SELF_CHECK_DIR + "/", *SELF_CHECK_FILES,
     ".claude/settings.json", ".claude/settings.local.json", ".claude/hooks/", ".cursor/hooks.json", ".cursor/hooks/",
-    "testing_support/checkpoint.py",
+    "testing_support/",
 )  # fmt: skip
+SHADOW_SUFFIXES = (".py", ".pth")
+
+
+def non_authorizable(run: Runner, paths: Sequence[str]) -> list[str]:
+    """Paths no Operator authorization may cover: the listed machinery, and every ``.py``/``.pth`` file at the repo root
+    or under a top-level directory absent from the base tree (the repo root is on ``sys.path`` of the guard and the
+    hooks, so such a file shadows what they import). Fails closed when the base listing cannot be read."""
+    norm = {p: p.replace("\\", "/") for p in paths}
+    code_like = [p for p in paths if norm[p].casefold().endswith(SHADOW_SUFFIXES)]
+    top: set[str] | None = None
+    if any("/" in norm[p] for p in code_like):
+        try:
+            top = {n.casefold() for n in _call(run, "git", "ls-tree", "--name-only", BASE_REF).splitlines() if n}
+        except (ToolError, OSError, subprocess.TimeoutExpired):
+            top = None
+    locked = []
+    for p in paths:
+        if is_protected(p, NON_AUTHORIZABLE):
+            locked.append(p)
+        elif p in code_like:
+            first = norm[p].split("/", 1)[0].casefold()
+            if "/" not in norm[p] or top is None or first not in top:
+                locked.append(p)
+    return locked
 
 
 def _load_authorization(raw: Any) -> tuple[str, int, tuple[str, ...]]:
@@ -1495,7 +1519,7 @@ def evaluate(
         # C9: an Operator-signed authorization bound to this PR and head lets the agent execute the merge; the
         # machinery that verifies it is never authorizable, and a policy without signers keeps the feature inert.
         state = ("inert", "")
-        if policy.auth_signers and not any(is_protected(p, NON_AUTHORIZABLE) for p in files):
+        if policy.auth_signers and not non_authorizable(run, files):
             state = authorization_status(
                 run,
                 policy,
@@ -2028,7 +2052,7 @@ def authorize_main(
             _call(run, "git", "fetch", "--quiet", "origin", f"refs/heads/{pr.get('headRefName')}")
             files = changed_paths(run, pr, head)
             tiers, reasons, _ = tier_report(run, files, policy=policy, head=head)
-            if locked := [p for p in files if is_protected(p, NON_AUTHORIZABLE)]:
+            if locked := non_authorizable(run, files):
                 print(
                     f"[REFUSED] PR {number} changes the merge machinery, only you can merge it: {locked[:6]}",
                     file=sys.stderr,
