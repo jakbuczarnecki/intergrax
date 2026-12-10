@@ -16,6 +16,7 @@ from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 import pytest
+from tests.unit.architecture.rw_gates_scan_files import keep_scanned, rglob_py
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -105,7 +106,7 @@ def _product_modules(repo: Path) -> list[Path]:
         root = repo / name
         if not root.is_dir():
             raise FileNotFoundError(f"transport scan root missing: {name}")
-        modules.extend(path for path in root.rglob("*.py") if not _is_test_module(path, repo))
+        modules.extend(path for path in rglob_py(root, repo) if not _is_test_module(path, repo))
     return modules
 
 
@@ -117,9 +118,9 @@ def _rule1(repo: Path) -> set[Path]:
     for root in (*(repo / name for name in _SCAN_ROOTS), *application_mcp):
         if not root.is_dir():
             raise FileNotFoundError(f"transport scan root missing: {root}")
-        modules.update(root.rglob("*.py"))
+        modules.update(rglob_py(root, repo))
     for pattern in _SHARED_PATTERNS:
-        matched = list((repo / _SHARED_ROOT).glob(pattern))
+        matched = keep_scanned((repo / _SHARED_ROOT).glob(pattern), repo)
         if not matched:
             raise FileNotFoundError(f"transport scan pattern matched nothing: {_SHARED_ROOT}/{pattern}")
         modules.update(matched)
@@ -137,7 +138,7 @@ def _rule2(repo: Path) -> set[Path]:
     for root in roots:
         if not root.is_dir():
             raise FileNotFoundError(f"transport scan root missing: {root}")
-        modules.update(path for path in root.rglob("*.py") if not _is_test_module(path, repo))
+        modules.update(path for path in rglob_py(root, repo) if not _is_test_module(path, repo))
     return modules
 
 
