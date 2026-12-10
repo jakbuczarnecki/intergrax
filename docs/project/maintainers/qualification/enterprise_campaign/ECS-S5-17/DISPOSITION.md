@@ -14,14 +14,16 @@ Evidence: `EVIDENCE.md` (run revision `2756394d326a7ddc61a7033ab842d0dffa38a94c`
 
 Confirmed product defects recorded for COR: none in A4-026, A4-037, A3-027. A4-031 is a confirmed open design gap (G-DEC), awaiting OD-031.
 
-## AUD (pending AUD)
+## AUD (see V_AUD_INDEPENDENT_VERIFICATION.md)
 Independent verdict bound to run revision `2756394d326a7ddc61a7033ab842d0dffa38a94c` not yet produced. To be written by a separate independent verifier; the producer does not self-audit.
 
-## COR (pending AUD)
+## COR (see COR_DRV_CLS_RECORD.md)
 A4-026, A4-037, A3-027: N/A, no defect confirmed (final only after AUD). A4-031: correction pending OD-031; negative tests required on correction.
 
-## DRV (pending AUD)
+## DRV (see COR_DRV_CLS_RECORD.md)
 Revalidation required if the pin moves after AUD. Since the run, `origin/development` moved to `3f2dc796e0d253b0ec39c2f52bad8a0e918f0567` with an empty diff on code and tests.
 
-## CLS (pending AUD)
+## CLS (see COR_DRV_CLS_RECORD.md)
 Area not closed. Closure needs AUD and, for A4-031, the OD-031 decision plus COR.
+
+Superseding records: AUD in V_AUD_INDEPENDENT_VERIFICATION.md; COR, DRV, CLS in COR_DRV_CLS_RECORD.md. The stub text above is historical.
