@@ -9,6 +9,17 @@ Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DEL
 - **Logs:** under `.tmp/proof/afs-w2-08/<run>/` (paths below), cited by SHA-256 and not committed.
 - **Known-red register:** `arch_freeze_program/known_red_register.v1.json`.
 
+## Partial delivery: acceptance for this PR
+
+This PR delivers AFS-W2-08 partially. It is acceptable when:
+
+1. every executed run is recorded with full command, SHA, exit code and digest (section 1);
+2. every NOT-RUN run is listed with owner and follow-up (section 3);
+3. every observed failure is classified (KR-09, KR-10, KR-21) or assigned to a W3 task (section 2; AFS-W3-18, AFS-W3-19);
+4. AFS-W2-08 and AFS-G2-01 stay open (section 4).
+
+It does not satisfy the AFS-W2-08 acceptance ("all runs recorded; 0 unassigned failures; PT-V04, PT-B01, PT-B02 complete").
+
 ## 1. Executed runs
 
 Every command is written out in full. All run from the worktree root. Digest is SHA-256 of the cited log file.
@@ -73,7 +84,7 @@ Outcomes: R06 and R10 exit 2 (`fastmcp` missing), R17 exit 1 (F10 `STALE`); ever
 
 F10 `STALE` (V04, R17) = KR-09. The 3 roadmap_replay_x reds = KR-10. `fastmcp` collection errors (V02, R06, R10) = KR-21 (ENV); V02, R06, R10 pass with `--extra mcp`. `langchain_core` skips (R24) = KR-21.
 
-**New, unclassified in the register (2 groups):** the extra and `_wt` reruns below produced failures that match no KR row. They are probe-confirmed defects (probe semantics: FAIL = defect confirmed) and need AFS-W2-05 triage; proposed owners are the W3 tenant tasks AFS-W3-18 and AFS-W3-19 (assignment is a proposal, not a decision here).
+**New, unclassified in the register (2 groups):** the extra and `_wt` reruns below produced failures that match no KR row. They are probe-confirmed defects (probe semantics: FAIL = defect confirmed). **Assignment (orchestrator's decision): the R04 tenant probes `nt12a`, `nt12b`, `nt13a`, `nt15c`, `nt15e` go to AFS-W3-18 (Tenant isolation); the R24 retry-bound failure `test_nt19_a_persistent_sdk_failure_is_bounded_by_max_retries[langchain-ollama]` goes to AFS-W3-19.** The known-red register is NOT edited in this PR: its gate test `tests/unit/docs/test_known_red_classification.py` hard-codes 28 rows and requires every non-closed row to map to `AFS-W3-22`, so rows owned by AFS-W3-18/19 cannot be added without changing that gate (elevated path, independent review). Follow-up (orchestrator): register rows KR-29.. plus the gate change, or confirm the assignment stays in this record.
 
 | Run | Full command | Exit | Result | Log | SHA-256 |
 | --- | --- | ---: | --- | --- | --- |
@@ -82,7 +93,7 @@ F10 `STALE` (V04, R17) = KR-09. The 3 roadmap_replay_x reds = KR-10. `fastmcp` c
 | PT-B02 R24 with the extra, this worktree | `uv run --extra llm-langchain-ollama python -m pytest .tmp/campaign-b-overlay/probes/pp_nt19.py -q --tb=line` | 1 | 1 failed (`test_nt19_a_persistent_sdk_failure_is_bounded_by_max_retries[langchain-ollama]`, DID NOT RAISE), 7 passed, 2 skipped (`google.genai` absent) | `pt-b02/R24_langchain_extra.log` | `5beedf8c6063b1ef6fc99ac3a2fa4e5ee3bb17b69b81208c3ff3eddd008db1d9` |
 | PT-B02 R24 with the extra, `_wt` worktree | `uv --directory D:/Projekty/_wt/intergrax/afs-w2-08-r04 run --extra llm-langchain-ollama python -m pytest .tmp/campaign-b-overlay/probes/pp_nt19.py -q --tb=line` | 1 | same: 1 failed, 7 passed, 2 skipped | `pt-b02/R24_wt_langchain_extra.log` | `8dfe998e51fdac4c582c2621deb79d461e22012fad8a7bdb5653111f69c0cdb7` |
 
-The earlier statement "0 unclassified failures" no longer holds; PT-B01 and PT-B02 are therefore incomplete on two further counts (R04 and R24 failures awaiting triage; `google.genai` skips in R24 are KR-21 ENV).
+The earlier statement "0 unclassified failures" no longer holds; PT-B01 and PT-B02 are therefore incomplete on two further counts (R04 and R24 failures assigned above but not yet in the register). The 2 `google.genai` skips in R24 are the same kind of absent optional extra (`llm-gemini`) as KR-21, but KR-21 does not name `google.genai`; they are skips, not failures, and the register row needs that name added (orchestrator follow-up).
 
 ## 3. NOT-RUN items (AFS-W2-08 not complete)
 
@@ -100,7 +111,7 @@ Heavy-test mode is an Operator-set process flag; it was not set here.
 | PT-B02 S03 | `uv run python -m pytest tests/qualification/harness_01 -q --maxfail=3 --tb=line` | NOT-RUN | whole area directory; needs Operator heavy mode | Operator: heavy-mode run |
 | PT-V05 AR-13 part | none tracked (measured semantic-wrapper run) | NOT-RUN | depends on AR-13, not granted | Operator: AR-13 decision, then a run command defined |
 | PT-V05 AR-11 full unit set, gate-matrix and semantic tests | none tracked | NOT-RUN | the ledger records these as not re-run and without a published command | Spec owner: define the command; then run |
-| PT-V06 | none (the 115-ticket approval-validator replay) | NOT-RUN | no ticket-approval validator suite or replay command exists at HEAD (`tests/unit/governance/test_ticket_approval_validator.py` is absent) | Spec correction proposal: amend AFS-W2-08 to drop or redefine PT-V06 (Operator decision) |
+| PT-V06 | none (the 115-ticket approval-validator replay) | NOT-RUN | no ticket-approval validator suite or replay command exists at HEAD (`tests/unit/governance/test_ticket_approval_validator.py` is absent). Earlier recorded results (ledger `ARCH_FREEZE_NODE_LEDGER.md` lines 349 and 361): `verify_ticket_approvals.py --all` exit 1, 492 checked, 114 failed, 55 accepted through legacy exceptions (line 349); at the later pin 499 checked, 117 failed, 53 accepted through `legacy_approval_exceptions.json` (line 361). Not a PASS, and not reproduced here | Spec correction proposal: amend AFS-W2-08 to drop or redefine PT-V06 (Operator decision) |
 
 PT-V05 evidence recorded (executed, section 1): AR-12 impact-map baseline loop = tracked script `scripts/qualification/campaign_b_w2_alpha/scripts/r25_impact12.py`, run as PT-B02 R25 (`uv run python -I .tmp/campaign-b-overlay/scripts/r25_impact12.py .tmp/campaign-b-overlay/r25-out`, exit 0, `exit0=12 nonzero=0`, log `pt-b02/R25.log`); the small ENT-AUDIT/IIAC checks = B1 R13 (37 passed, log `pt-b01/R13.log`). Only the AR-13 part and the AR-11 full set remain NOT-RUN, so PT-V05 stays incomplete.
 
