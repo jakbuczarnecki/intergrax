@@ -72,5 +72,31 @@ returns `[]`, the RUNNING index is empty, and a second recovery is a no-op. Gree
 | XD-05 (`tests/qualification/pdc_x/xd/test_xd_05_host_background.py`) still drains through the test-side `_WorkerActiveWork` double | W7 independent session | Not re-pointed in this item (existing assertions are not loosened). The product class `BackgroundActiveWorkController` is covered by `test_rw_recovery_drain_wait_for_idle.py` and the AFS-W3-04 drain negatives. |
 | EX-D7-01 `PASS_SCOPED` status and the register status moves of all rows above (OPEN to closed) | Operator | Qualification statuses are reserved; this record supplies evidence only, the residual register is not edited. |
 | EX-L-10 remainder (release failure of the scheduler store, occurrence overlap, G-27 one-shot on authority outage) | T-AF2-RW-GATES owner | Only the G-20 component belongs to this item. |
-| PDC-D7-R015 attempt authority (see composition section): proof of NOT_STARTED / EXECUTION_PROVEN needs a real attempt counter | D7 owner | Design decision, not invented here. |
+| PDC-D7-R015 attempt authority: proof of NOT_STARTED / EXECUTION_PROVEN needs a real attempt counter | D7 owner | No durable attempt authority exists; see the investigation section below. Design decision, not invented here. |
 | Behavioural red for drain negatives of AFS-W3-04 | none | Tests were green from the start there; non-vacuity by mutation is recorded in the AFS-W3-04 record. |
+
+## PDC-D7-R015 attempt authority investigation (design decision pending)
+
+Investigated whether a durable record already counts execution attempts per scheduled resume (`schedule_id` / `task_id`). None does, so no `attempt_counter` adapter was written.
+
+| Candidate | Finding | Usable |
+|---|---|---|
+| Schedule rows (`ScheduledResume`, SQLite/PostgreSQL checkpoint stores) | Fields: `status`, `fence`, `run_at_utc`, `resume_metadata`; no claim or attempt count. `fence` changes on claim and release, so it is not an execution count. | No |
+| Task queue `attempts` (`document_store_task_queue.py`, `TaskResult.attempts`) | Counts deliveries of a queue task, keyed by queue handle. The scheduler executes through `HostTaskExecutionPort`, not the queue, so a scheduled resume never increments it and no schedule-to-queue-task link exists. | No |
+| Attempt lifecycle (`runtime/execution/attempt_lifecycle`) | Keyed by `run_id`; `generation` counts retry transitions of a run. Written by background re-entry admission and the nexus graph runner, not by the scheduled-resume path. An absent record would not prove "never started", and reading it as 0 would break the fail-closed rule. | No |
+| Execution terminal records | Terminal outcome only (already used for `terminal_record_present`). No attempt count; absence is not proof of non-start. | No |
+| Scheduler claim-release cap (G-20) | `_release_counts` is process-local memory and counts releases of claims that executed nothing. It does not survive a restart, which is exactly when UNCERTAIN rows arise. | No |
+
+Missing data: a durable, per-occurrence marker written before the resume is handed to host execution ("execution started", keyed by `schedule_id` + `fence`), so a lease-expired RUNNING row can be told apart from one that never started.
+
+Candidate designs:
+
+1. Add an `execution_started_fence` (or `started_at_utc`) column to both schedule stores, written inside the claim-to-execute transition. Attempts observed = 1 if set, else 0.
+2. A separate durable "execution start ledger" keyed by `(tenant_id, schedule_id, fence)` over the existing conditional `DocumentStore`, written before `host_execution.execute`.
+3. Make the scheduled-resume path record an initial attempt in `AttemptLifecycleService` (needs a `run_id` per resume, available from the checkpoint runtime identity) and read `generation` as the counter.
+
+Recommended: design 1. It is the same row and the same fenced CAS that already guards the claim, so the marker and the state cannot disagree, it needs no new store or vendor, and absence of the marker is a true "not started" proof. Design 3 is the second choice (reuses an existing authority) but couples the scheduler to run identity and still needs a write before execution.
+
+Cost: a schema migration on two stores (SQLite and PostgreSQL), a store-protocol extension, a write in the claim path (one more field in the same CAS), a counter adapter in `wiring.py` and host wiring, and RED/GREEN tests through `wire_harness_host_long_running_scheduler`. Roughly one functional package; the schema change is the reserved decision.
+
+PDC-D7-R015 stays COMPOSED but PARTIAL until the design is chosen.
