@@ -8,7 +8,8 @@ import contextlib
 import importlib.util
 import io
 import json
-import shutil
+import os
+import re
 import subprocess
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime, timedelta
@@ -496,13 +497,16 @@ def test_tier_command_only_reads_and_documents_the_fetch() -> None:
 NS = "igx-operator-merge"
 SLUG = "o/r"
 OPERATOR_FILE = "conftest.py"  # a never-agent-mergeable path: Operator tier, authorizable
-needs_ssh = pytest.mark.skipif(shutil.which("ssh-keygen") is None, reason="ssh-keygen is not installed")
+SSH_KEYGEN = am.system_tool("ssh-keygen")
+if SSH_KEYGEN is None and os.environ.get("CI"):
+    raise RuntimeError("the system ssh-keygen is missing: CI must not skip the authorization tests")
+needs_ssh = pytest.mark.skipif(SSH_KEYGEN is None, reason="the system ssh-keygen is not installed")
 
 
 def make_key(folder: Path, name: str) -> Path:
     """A throwaway ed25519 key without passphrase (never a real key); the public key is ``<name>.pub``."""
     path = folder / name
-    subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "t", "-f", str(path)], check=True)  # noqa: S603, S607
+    subprocess.run([str(SSH_KEYGEN), "-q", "-t", "ed25519", "-N", "", "-C", "t", "-f", str(path)], check=True)  # noqa: S603
     return path
 
 
@@ -520,15 +524,10 @@ def auth_policy(*keys: Path, age: int = 72, signers: list[str] | None = None) ->
     return yaml.safe_dump(data)
 
 
-def sign_with(key: Path, namespace: str = NS) -> Callable[[Sequence[str]], int]:
-    def sign(cmd: Sequence[str]) -> int:
-        record = cmd[-1]
-        done = subprocess.run(  # noqa: S603
-            ["ssh-keygen", "-Y", "sign", "-n", namespace, "-f", str(key), record], capture_output=True, check=False
-        )
-        return done.returncode
-
-    return sign
+def sign_record(key: Path, record: Path, namespace: str = NS) -> None:
+    subprocess.run(  # noqa: S603
+        [str(SSH_KEYGEN), "-Y", "sign", "-n", namespace, "-f", str(key), str(record)], capture_output=True, check=True
+    )
 
 
 def write_record(
@@ -541,27 +540,27 @@ def write_record(
     age: timedelta = timedelta(0),
     name: str = "r1",
     namespace: str = NS,
-    tamper: Callable[[str], str] | None = None,
+    tamper: Callable[[str], str | bytes] | None = None,
 ) -> Path:
+    """Write and sign a record; ``tamper`` rewrites the signed text afterwards (str or raw bytes)."""
     folder.mkdir(parents=True, exist_ok=True)
     text = am.render_authorization(repo, base, datetime.now(UTC) - age, prs)
     record = folder / f"{name}.auth"
     record.write_bytes(text.encode())
     if key is not None:
-        sign_with(key, namespace)(["x", str(record)])
+        sign_record(key, record, namespace)
     if tamper:
-        record.write_bytes(tamper(text).encode())
+        changed = tamper(text)
+        record.write_bytes(changed if isinstance(changed, bytes) else changed.encode())
     return record
 
 
 class AuthRunner(g.FakeRunner):
-    """The merge fake plus ``gh repo view``; ssh-keygen runs for real."""
+    """The merge fake plus ``gh repo view``."""
 
     def __call__(self, cmd: Sequence[str]) -> tuple[int, str, str]:
         if list(cmd)[:3] == ["gh", "repo", "view"]:
             return 0, SLUG + "\n", ""
-        if list(cmd)[:1] == ["ssh-keygen"]:
-            return am.default_runner(cmd)
         return super().__call__(cmd)
 
 
@@ -605,7 +604,7 @@ def test_without_a_record_the_pr_is_operator_ready_with_the_authorize_line(
     code, runner, out = guarded(tmp_path / "auth", monkeypatch, auth_policy(key), operator_pr())
     assert code == am.EXIT_HUMAN and not merged(runner)
     assert "OPERATOR MERGE READY" in out
-    assert f"AUTHORIZE: uv run python -m scripts.governance.igx_gov authorize 42@{g.HEAD[:12]}" in out
+    assert f"AUTHORIZE: uv run python -m scripts.governance.igx_gov authorize 42@{g.HEAD}" in out
 
 
 @needs_ssh
@@ -722,6 +721,158 @@ def test_one_record_can_authorize_a_batch_of_prs(tmp_path: Path) -> None:
     assert am.authorization_status(runner, pol, 44, other, root, now) == ("absent", "")
 
 
+def sign_bytes(folder: Path, key: Path, content: bytes, name: str = "shape") -> Path:
+    """A correctly signed record whose text has any shape: only the parser can refuse it."""
+    folder.mkdir(parents=True, exist_ok=True)
+    record = folder / f"{name}.auth"
+    record.write_bytes(content)
+    sign_record(key, record)
+    return record
+
+
+def valid_text() -> str:
+    return am.render_authorization(SLUG, "development", datetime.now(UTC), [(42, g.HEAD)])
+
+
+def _swap(text: str) -> bytes:
+    lines = text.split("\n")
+    lines[1], lines[2] = lines[2], lines[1]
+    return "\n".join(lines).encode()
+
+
+def re_issued(text: str, value: str) -> bytes:
+    return "\n".join(f"issued: {value}" if ln.startswith("issued: ") else ln for ln in text.split("\n")).encode()
+
+
+@needs_ssh
+@pytest.mark.parametrize(
+    "shape",
+    [
+        lambda t: t.replace("\n", "\r\n").encode(),
+        lambda t: t.replace(f"pr: 42 @ {g.HEAD}", f"pr: 42 @ {g.HEAD} ").encode(),
+        lambda t: t.replace("base: development\n", "base: development\nrepo: o/other\n").encode(),
+        _swap,
+        lambda t: (t + "note: hello\n").encode(),
+        lambda t: t.replace("v1", "v2").encode(),
+        lambda t: t.encode() + b"\xff\xfe\n",
+        lambda t: re_issued(t, "2026-13-45T25:61:61Z"),
+    ],
+    ids=[
+        "crlf",
+        "trailing_space",
+        "duplicate_header",
+        "reordered_header",
+        "extra_line",
+        "bad_schema",
+        "non_utf8",
+        "date",
+    ],
+)
+def test_a_record_of_any_other_shape_is_never_valid(tmp_path: Path, shape: Callable[[str], bytes]) -> None:
+    key = make_key(tmp_path, "k")
+    root = tmp_path / "auth"
+    sign_bytes(root, key, shape(valid_text()))
+    pol = am.load_policy(auth_policy(key))
+    state = am.authorization_status(AuthRunner(g.make_pr()), pol, 42, g.HEAD, root, datetime.now(UTC))
+    assert state[0] != "valid"
+
+
+@needs_ssh
+def test_an_invalid_record_never_overrides_or_replaces_a_valid_one(tmp_path: Path) -> None:
+    """Any valid signed record naming the PR at the head authorizes it; an unsigned or stale one beside it can only
+    be ignored, it never grants anything, and alone it is refused."""
+    key = make_key(tmp_path, "k")
+    root = tmp_path / "auth"
+    pol = am.load_policy(auth_policy(key))
+    now = datetime.now(UTC)
+    write_record(root, None, name="a_unsigned")
+    assert am.authorization_status(AuthRunner(g.make_pr()), pol, 42, g.HEAD, root, now)[0] == "invalid"
+    write_record(root, key, name="b_valid")
+    write_record(root, key, name="c_old", age=timedelta(hours=200))
+    assert am.authorization_status(AuthRunner(g.make_pr()), pol, 42, g.HEAD, root, now) == ("valid", "")
+
+
+@needs_ssh
+def test_unusable_ssh_keygen_or_a_changed_signers_file_refuses(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    key = make_key(tmp_path, "k")
+    record = write_record(tmp_path / "auth", key)
+    pol = am.load_policy(auth_policy(key))
+    now = datetime.now(UTC)
+    real = am.run_ssh
+    for failure in (OSError("gone"), subprocess.TimeoutExpired("ssh-keygen", 30)):
+
+        def broken(*a: object, _f: Exception = failure, **k: object) -> tuple[int, bytes]:
+            raise _f
+
+        monkeypatch.setattr(am, "run_ssh", broken)
+        assert "not usable" in str(am.authorization_problem(record, pol, 42, g.HEAD, SLUG, now))
+
+    def rewrite(tool: str, args: Sequence[str], **kw: object) -> tuple[int, bytes]:
+        allowed = Path(args[args.index("-f") + 1])
+        code = real(tool, args, **kw)[0]  # type: ignore[arg-type]
+        allowed.write_text("# swapped\n", encoding="utf-8")
+        return code, b""
+
+    monkeypatch.setattr(am, "run_ssh", rewrite)
+    assert "changed during verification" in str(am.authorization_problem(record, pol, 42, g.HEAD, SLUG, now))
+
+
+@needs_ssh
+def test_only_the_system_ssh_keygen_runs_never_one_planted_in_the_cwd_or_on_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    key, other = make_key(tmp_path, "k"), make_key(tmp_path, "other")
+    work = tmp_path / "work"
+    work.mkdir()
+    (work / ("ssh-keygen.exe" if os.name == "nt" else "ssh-keygen")).write_bytes(b"planted")
+    monkeypatch.chdir(work)
+    monkeypatch.setenv("PATH", str(work) + os.pathsep + os.environ.get("PATH", ""))
+    started: list[tuple[str, object]] = []
+    real = subprocess.run
+
+    def spy(cmd: Sequence[str], *a: object, **k: object) -> object:
+        started.append((cmd[0], k.get("cwd")))
+        return real(cmd, *a, **k)  # type: ignore[call-overload]
+
+    monkeypatch.setattr(subprocess, "run", spy)
+    forged = write_record(tmp_path / "auth", None, name="forged")
+    sign_bytes(tmp_path / "auth", other, forged.read_bytes(), name="forged")  # signed by a key nobody listed
+    why = am.authorization_problem(forged, am.load_policy(auth_policy(key)), 42, g.HEAD, SLUG, datetime.now(UTC))
+    assert why and "not by a listed signer" in why
+    assert started and all(cmd == SSH_KEYGEN for cmd, _ in started)
+    assert all(Path(str(cwd)) not in (am.REPO, work) for _, cwd in started)
+
+
+def test_a_missing_system_tool_is_a_refusal_never_a_path_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(am, "system_tool", lambda name: None)
+    with pytest.raises(OSError, match="not found in the system location"):
+        am.run_ssh("ssh-keygen", ["-V"])
+
+
+@needs_ssh
+def test_an_authorized_file_exchange_pr_still_needs_the_review(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    key = make_key(tmp_path, "k")
+    write_record(tmp_path / "auth", key)
+    pr = g.make_pr(files=[{"path": "coordination/x_secret/SPEC.md"}], body="No review.")
+    code, runner, _ = guarded(tmp_path / "auth", monkeypatch, auth_policy(key), pr)
+    assert code == am.EXIT_FAIL and "C4:" in runner.err and not merged(runner)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        ".claude/settings.json",
+        ".claude/settings.local.json",
+        ".claude/hooks/x.py",
+        ".cursor/hooks.json",
+        ".cursor/hooks/x.py",
+        "testing_support/checkpoint.py",
+    ],
+)
+def test_more_machinery_paths_are_never_authorizable(path: str) -> None:
+    assert am.is_protected(path, am.NON_AUTHORIZABLE)
+
+
 def test_the_policy_section_is_validated() -> None:
     good = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIexample"
     assert am.load_policy(auth_policy(signers=[good])).auth_signers == (good,)
@@ -738,37 +889,38 @@ def test_the_policy_section_is_validated() -> None:
         am.load_policy(yaml.safe_dump(data))
 
 
-class AuthorizeRunner(AuthRunner):
-    """For ``authorize``: ``probe`` answers the passphrase probe of ssh-keygen (0: the key has no passphrase)."""
+def fake_ssh(probe: int | None = 1, loaded: str = "") -> Callable[..., tuple[int, bytes]]:
+    """The OpenSSH tools of ``authorize``: the passphrase probe answers ``probe`` (None: run it for real), ssh-add -L
+    lists ``loaded``; signing runs for real."""
 
-    def __init__(self, pr: dict, probe: int | None = None) -> None:
-        super().__init__(pr)
-        self.probe = probe
+    def ssh(tool: str, args: Sequence[str], *, stdin: bytes | None = None, interactive: bool = False):  # noqa: ANN202
+        if tool == "ssh-keygen" and args[0] == "-y" and probe is not None:
+            return probe, b""
+        if tool == "ssh-add":
+            return 0, loaded.encode()
+        return am.run_ssh(tool, args, stdin=stdin, interactive=interactive)
 
-    def __call__(self, cmd: Sequence[str]) -> tuple[int, str, str]:
-        if list(cmd)[:2] == ["ssh-keygen", "-y"] and self.probe is not None:
-            return self.probe, "", ""
-        return super().__call__(cmd)
+    return ssh
 
 
 def authorize(
-    tmp_path: Path, key: Path, specs: list[str], *, policy_text: str | None = None, env: dict | None = None,
-    probe: int | None = 1, pr: dict | None = None,
+    tmp_path: Path, key: Path, specs: list[str], *, policy_text: str | None = None, ssh: object = None,
+    pr: dict | None = None,
 ) -> tuple[int, list[str], str]:  # fmt: skip
-    runner = AuthorizeRunner(pr or operator_pr(), probe)
+    runner = AuthRunner(pr or operator_pr())
     shown: list[str] = []
     stderr = io.StringIO()
     # The fake serves the repository policy; serve the test policy instead.
     served = _serve_policy(runner, policy_text if policy_text is not None else auth_policy(key))
     with contextlib.redirect_stderr(stderr):
         code = am.authorize_main(
-            [*specs, "--key", str(key)], run=served, out=shown.append, env=env or {}, root=tmp_path / "auth",
-            sign=sign_with(key),
-        )  # fmt: skip
+            [*specs, "--key", str(key)], run=served, out=shown.append, env={}, root=tmp_path / "auth",
+            ssh=ssh or fake_ssh(),
+        )  # type: ignore[arg-type]  # fmt: skip
     return code, shown, stderr.getvalue()
 
 
-def _serve_policy(runner: AuthorizeRunner, text: str) -> Callable[[Sequence[str]], tuple[int, str, str]]:
+def _serve_policy(runner: AuthRunner, text: str) -> Callable[[Sequence[str]], tuple[int, str, str]]:
     def run(cmd: Sequence[str]) -> tuple[int, str, str]:
         if list(cmd)[:2] == ["git", "show"] and str(cmd[2]).endswith(f":{am.POLICY_REL}"):
             return 0, text, ""
@@ -780,7 +932,7 @@ def _serve_policy(runner: AuthorizeRunner, text: str) -> Callable[[Sequence[str]
 @needs_ssh
 def test_authorize_prints_the_payload_signs_and_the_guard_accepts_it(tmp_path: Path) -> None:
     key = make_key(tmp_path, "k")
-    code, shown, err = authorize(tmp_path, key, [f"42@{g.HEAD[:8]}"])
+    code, shown, err = authorize(tmp_path, key, [f"42@{g.HEAD}"])
     assert code == 0, err
     text = "\n".join(shown)
     assert "Demo change" in text and f"operator  {OPERATOR_FILE}" in text
@@ -796,40 +948,61 @@ def test_authorize_prints_the_payload_signs_and_the_guard_accepts_it(tmp_path: P
 
 
 @needs_ssh
-def test_authorize_refuses_a_prefix_that_is_not_the_current_head(tmp_path: Path) -> None:
+def test_authorize_needs_the_full_current_head(tmp_path: Path) -> None:
     key = make_key(tmp_path, "k")
-    code, _, err = authorize(tmp_path, key, ["42@bbbb"])
-    assert code == am.EXIT_FAIL and "not bbbb" in err and not (tmp_path / "auth").exists()
-
-
-@needs_ssh
-@pytest.mark.parametrize("variable", list(am.AGENT_SESSION_ENV))
-def test_authorize_refuses_inside_an_agent_session(tmp_path: Path, variable: str) -> None:
-    key = make_key(tmp_path, "k")
-    code, _, err = authorize(tmp_path, key, [f"42@{g.HEAD[:8]}"], env={variable: "1"})
-    assert code == am.EXIT_FAIL and "Operator's own action" in err and not (tmp_path / "auth").exists()
+    for spec in ("42@bbbbbbbbbbbb", f"42@{g.HEAD[:12]}", f"42@{'b' * 40}"):
+        code, _, err = authorize(tmp_path, key, [spec])
+        assert code == am.EXIT_FAIL and ("<pr>@" in err or "not bbbb" in err), spec
+        assert not (tmp_path / "auth").exists()
 
 
 @needs_ssh
 def test_authorize_refuses_a_key_without_a_passphrase(tmp_path: Path) -> None:
     key = make_key(tmp_path, "k")  # no passphrase: the real ssh-keygen probe succeeds
-    code, _, err = authorize(tmp_path, key, [f"42@{g.HEAD[:8]}"], probe=None)
+    code, _, err = authorize(tmp_path, key, [f"42@{g.HEAD}"], ssh=fake_ssh(probe=None))
     assert code == am.EXIT_FAIL and "no passphrase" in err and not (tmp_path / "auth").exists()
+
+
+@needs_ssh
+def test_authorize_refuses_a_signer_key_loaded_in_an_agent(tmp_path: Path) -> None:
+    key = make_key(tmp_path, "k")
+    loaded = public(key) + " comment\nssh-ed25519 AAAAother x\n"
+    code, _, err = authorize(tmp_path, key, [f"42@{g.HEAD}"], ssh=fake_ssh(loaded=loaded))
+    assert code == am.EXIT_FAIL and "never ssh-add" in err and not (tmp_path / "auth").exists()
+    unrelated = "ssh-ed25519 AAAAother x\n"
+    assert authorize(tmp_path, key, [f"42@{g.HEAD}"], ssh=fake_ssh(loaded=unrelated))[0] == 0
 
 
 @needs_ssh
 def test_authorize_refuses_without_a_listed_signer_and_for_the_machinery(tmp_path: Path) -> None:
     key = make_key(tmp_path, "k")
-    code, _, err = authorize(tmp_path, key, [f"42@{g.HEAD[:8]}"], policy_text=POLICY)
+    code, _, err = authorize(tmp_path, key, [f"42@{g.HEAD}"], policy_text=POLICY)
     assert code == am.EXIT_FAIL and "lists no" in err
     pr = operator_pr(files=[{"path": "scripts/hooks/igx_bash_guard.py"}])
-    code, _, err = authorize(tmp_path, key, [f"42@{g.HEAD[:8]}"], pr=pr)
+    code, _, err = authorize(tmp_path, key, [f"42@{g.HEAD}"], pr=pr)
     assert code == am.EXIT_FAIL and "merge machinery" in err and not (tmp_path / "auth").exists()
+
+
+@needs_ssh
+def test_authorize_prints_no_control_characters_of_a_path(tmp_path: Path) -> None:
+    key = make_key(tmp_path, "k")
+    pr = operator_pr(files=[{"path": "conftest.py"}, {"path": "x/\x1b[2Jevil_secret.py"}])
+    code, shown, err = authorize(tmp_path, key, [f"42@{g.HEAD}"], pr=pr)
+    assert code == 0, err
+    assert not any("\x1b" in line for line in shown)
 
 
 def test_authorize_refuses_a_malformed_argument(tmp_path: Path) -> None:
     code, _, err = authorize(tmp_path, tmp_path / "none", ["42"], policy_text=POLICY)
     assert code == am.EXIT_FAIL and "<pr>@" in err
+
+
+@needs_ssh
+def test_authorize_fails_when_ssh_keygen_is_not_usable(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    key = make_key(tmp_path, "k")
+    monkeypatch.setattr(am, "system_tool", lambda name: None)
+    code, _, err = authorize(tmp_path, key, [f"42@{g.HEAD}"], ssh=am.run_ssh)
+    assert code != 0 and "not found in the system location" in err and not (tmp_path / "auth").exists()
 
 
 HOOKS = ROOT / "scripts" / "hooks"
@@ -841,8 +1014,18 @@ SIGNING_COMMANDS = [
     "ssh-keygen -Ysign -n x -f k f",
     "ssh-keygen.exe -f k -Y sign -n x f",
     "echo ok && ssh-keygen -Y sign -n x -f k f",
+    "uv run python scripts/governance/igx_gov/__main__.py authorize 42@abcdef",
+    "python scripts/governance/igx_gov/cli.py authorize 42@abcdef",
 ]
-HARMLESS_COMMANDS = ["ssh-keygen -t ed25519 -f k", "ssh-keygen -Y verify -f a -I b -n c -s d", "git status"]
+HINT = f"AUTHORIZE: uv run python -m scripts.governance.igx_gov authorize 42@{'a' * 40}"
+HARMLESS_COMMANDS = [
+    "ssh-keygen -t ed25519 -f k",
+    "ssh-keygen -Y verify -f a -I b -n c -s d",
+    "git status",
+    f'echo "{HINT} then ssh-keygen -Y sign"',
+    f'git commit -m "Docs: {HINT}"',
+    f'gh pr create --title t --body "{HINT}"',
+]
 
 
 def _cursor_guard() -> object:
@@ -860,7 +1043,8 @@ def test_the_bash_hook_denies_signing_for_every_agent_session(agent_id: str) -> 
     guard = _load_guard()
     for command in SIGNING_COMMANDS:
         reason = guard.publication_reason(command, "", "", agent_id=agent_id)  # type: ignore[attr-defined]
-        assert "Operator's own action" in reason, command
+        # A sub-agent is refused earlier still (it never publishes at all); either way the command is denied.
+        assert "Operator's own action" in reason or (agent_id and "sub-agent never merges" in reason), command
     for command in HARMLESS_COMMANDS:
         assert "Operator's own action" not in guard.publication_reason(command, "", "", agent_id=agent_id)  # type: ignore[attr-defined]
 
@@ -889,6 +1073,8 @@ SUPPORT_NEVER = [
     "testing_support/checkpoint.py",
     "testing_support/change_safety/*",
     "testing_support/builder.py",
+    "testing_support/architecture/*",
+    "testing_support/runtime_events.py",
 ]
 
 
@@ -909,6 +1095,9 @@ def support_policy() -> am.Policy:
         ("testing_support/pytest_anything_new.py", "operator"),
         ("testing_support/checkpoint.py", "operator"),
         ("testing_support/builder.py", "operator"),
+        ("testing_support/architecture/a.py", "operator"),
+        ("testing_support/architecture/deep/b.py", "operator"),
+        ("testing_support/runtime_events.py", "operator"),
         ("testing_support/change_safety/a.py", "operator"),
         ("testing_support/change_safety/nested/deeper/b.py", "operator"),
         ("testing_support/change_safety/data.json", "operator"),
@@ -940,13 +1129,21 @@ class RepoRunner:
             self.greps.append(cmd)
             if self.grep_code > 1:
                 return self.grep_code, "", "boom"
+            assert "-i" in cmd  # case-insensitive, as the production call
             needles = [cmd[i + 1] for i, c in enumerate(cmd) if c == "-e"]
             scopes = cmd[cmd.index("--") + 1 :]
             rev = cmd[cmd.index("--") - 1]
+
+            def found(text: str) -> bool:
+                if "-E" in cmd:
+                    ere = [n.replace("[:space:]", r"\s").replace("[:alnum:]", r"\w") for n in needles]
+                    return any(re.search(n, text, re.I | re.M) for n in ere)
+                return any(n.lower() in text.lower() for n in needles)
+
             hits = [
                 f"{rev}:{p}"
                 for p, text in self.repo.items()
-                if any(p == s or p.startswith(s.rstrip("/") + "/") for s in scopes) and any(n in text for n in needles)
+                if any(p == s or p.startswith(s.rstrip("/") + "/") for s in scopes) and found(text)
             ]
             return (0, "\n".join(hits) + "\n", "") if hits else (1, "", "")
         return 125, "", f"unexpected {cmd}"
@@ -972,6 +1169,20 @@ def support_tier(path: str, repo: dict[str, str], grep_code: int = 0) -> tuple[s
 def test_a_testing_support_unit_used_by_repository_scripts_is_operator_tier(where: str, text: str) -> None:
     tier, reasons = support_tier("testing_support/helpers.py", {where: text, "intergrax/x.py": "pass"})
     assert tier == "operator" and where in reasons["testing_support/helpers.py"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "from testing_support import helpers",
+        "from TESTING_SUPPORT.Helpers import go",
+        "import testing_support",
+        "import os, testing_support as ts",
+        "from testing_support import (\n    other,\n)",
+    ],
+)
+def test_other_spellings_of_a_reference_make_the_unit_operator_tier(text: str) -> None:
+    assert support_tier("testing_support/helpers.py", {"scripts/a.py": text})[0] == "operator"
 
 
 def test_a_unit_used_only_by_product_tests_and_component_conftests_stays_elevated() -> None:

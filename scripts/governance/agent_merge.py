@@ -54,6 +54,7 @@ decision; 125 tool failure.
 from __future__ import annotations
 
 import argparse
+import ctypes
 import fnmatch
 import hashlib
 import json
@@ -206,7 +207,11 @@ AUTH_REPO_RE = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 AUTH_PR_RE = re.compile(r"pr: ([0-9]+) @ ([0-9a-f]{40})")
 AUTH_ISSUED_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
 # The machinery that verifies an authorization: a change to it is never authorized, only merged by the Operator.
-NON_AUTHORIZABLE = ("governance/merge_policy/", "scripts/hooks/", SELF_CHECK_DIR + "/", *SELF_CHECK_FILES)
+NON_AUTHORIZABLE = (
+    "governance/merge_policy/", "scripts/hooks/", SELF_CHECK_DIR + "/", *SELF_CHECK_FILES,
+    ".claude/settings.json", ".claude/settings.local.json", ".claude/hooks/", ".cursor/hooks.json", ".cursor/hooks/",
+    "testing_support/checkpoint.py",
+)  # fmt: skip
 
 
 def _load_authorization(raw: Any) -> tuple[str, int, tuple[str, ...]]:
@@ -1013,8 +1018,16 @@ SUPPORT_SEARCH_PATHS = ("scripts", ".github", "pyproject.toml")
 
 def _support_unit(path: str) -> str:
     """First-level unit of a ``testing_support/`` path as a module name (``testing_support/a/b.py`` -> ``a``)."""
-    first = path[len(SUPPORT_PREFIX) :].split("/", 1)[0]
+    first = path[len(SUPPORT_PREFIX) :].split("/", 1)[0].casefold()
     return first[:-3] if first.endswith(".py") else first
+
+
+# A bare ``import testing_support`` (or a parenthesized ``from testing_support import (``) can reach every unit.
+SUPPORT_BARE_IMPORT = (
+    r"(^|[^.[:alnum:]_])import[[:space:]]+([[:alnum:]_.]+[[:space:]]*,[[:space:]]*)*testing_support"
+    r"([[:space:]]+as[[:space:]]+[[:alnum:]_]+)?[[:space:]]*(,|$)|from[[:space:]]+testing_support[[:space:]]+import"
+    r"[[:space:]]*\("
+)
 
 
 def support_units_in_use(run: Runner, units: Sequence[str], policy: Policy) -> dict[str, str | None]:
@@ -1030,17 +1043,21 @@ def support_units_in_use(run: Runner, units: Sequence[str], policy: Policy) -> d
         if p.rsplit("/", 1)[-1].casefold() == "conftest.py" and is_protected(p, policy.never)
     ]
     scopes = [*SUPPORT_SEARCH_PATHS, *conftests]
-    found: dict[str, str | None] = {}
-    for unit in sorted(set(units)):
-        names = ["testing_support"] if unit == "__init__" else [f"testing_support.{unit}", f"testing_support/{unit}"]
-        args = ["git", "grep", "-F", "-l", "--no-color"]
-        for name in names:
-            args += ["-e", name]
-        code, out, err = run((*args, BASE_REF, "--", *scopes))
+
+    def first_hit(*options: str) -> str | None:
+        code, out, err = run(("git", "grep", "-i", "-l", "--no-color", *options, BASE_REF, "--", *scopes))
         if code not in (0, 1):
             raise ToolError(f"git grep failed ({code}): {err.strip()[:200]}")
         hits = [ln.split(":", 1)[-1] for ln in out.splitlines() if ln.strip()]
-        found[unit] = hits[0] if code == 0 and hits else None
+        return hits[0] if code == 0 and hits else None
+
+    bare = first_hit("-E", "-e", SUPPORT_BARE_IMPORT)
+    found: dict[str, str | None] = {}
+    for unit in sorted(set(units)):
+        names = ["testing_support"] if unit == "__init__" else [
+            f"testing_support.{unit}", f"testing_support/{unit}", f"from testing_support import {unit}"
+        ]  # fmt: skip
+        found[unit] = bare or first_hit("-F", *(o for n in names for o in ("-e", n)))
     return found
 
 
@@ -1422,19 +1439,51 @@ def render_authorization(repo: str, base: str, issued: datetime, prs: Sequence[t
                                             *(f"pr: {n} @ {sha}" for n, sha in prs)))  # fmt: skip
 
 
+def system_tool(name: str) -> str | None:
+    """Absolute path of an OpenSSH tool in the fixed system location, never found through PATH or the cwd."""
+    if os.name == "nt":
+        buffer = ctypes.create_unicode_buffer(260)
+        if not ctypes.windll.kernel32.GetSystemDirectoryW(buffer, 260):  # type: ignore[attr-defined]
+            return None
+        path = Path(buffer.value) / "OpenSSH" / f"{name}.exe"
+    else:
+        path = Path("/usr/bin") / name
+    return str(path) if path.is_file() else None
+
+
+def run_ssh(
+    tool: str, args: Sequence[str], *, stdin: bytes | None = None, interactive: bool = False
+) -> tuple[int, bytes]:
+    """Run a system OpenSSH tool by its resolved path, outside the repository; ``OSError`` when it is not usable."""
+    exe = system_tool(tool)
+    if exe is None:
+        raise OSError(f"{tool} not found in the system location")
+    done = subprocess.run(  # noqa: S603
+        [exe, *args],
+        input=stdin,
+        capture_output=not interactive,
+        timeout=None if interactive else 30,
+        cwd=tempfile.gettempdir(),
+        check=False,
+    )
+    return done.returncode, done.stdout or b""
+
+
 def _ssh_verify(message: bytes, signature: Path, signers: Sequence[str], namespace: str) -> str | None:
     """None when ``ssh-keygen -Y verify`` accepts the signature of ``message`` by one of the listed keys."""
     with tempfile.TemporaryDirectory() as tmp:
         allowed = Path(tmp) / "allowed_signers"
-        allowed.write_text(
-            "".join(f'{AUTH_PRINCIPAL} namespaces="{namespace}" {key}\n' for key in signers), encoding="utf-8"
-        )
-        cmd = ["ssh-keygen", "-Y", "verify", "-f", str(allowed), "-I", AUTH_PRINCIPAL, "-n", namespace, "-s"]
+        text = "".join(f'{AUTH_PRINCIPAL} namespaces="{namespace}" {key}\n' for key in signers)
+        allowed.write_text(text, encoding="utf-8")
+        args = ["-Y", "verify", "-f", str(allowed), "-I", AUTH_PRINCIPAL, "-n", namespace, "-s", str(signature)]
         try:
-            done = subprocess.run([*cmd, str(signature)], input=message, capture_output=True, timeout=30, check=False)  # noqa: S603
+            code, _ = run_ssh("ssh-keygen", args, stdin=message)
+            unchanged = allowed.read_text(encoding="utf-8") == text
         except (OSError, subprocess.TimeoutExpired) as exc:
             return f"ssh-keygen is not usable ({type(exc).__name__})"
-    return None if done.returncode == 0 else "the signature is not by a listed signer or the record was altered"
+    if not unchanged:
+        return "the allowed-signers file changed during verification"
+    return None if code == 0 else "the signature is not by a listed signer or the record was altered"
 
 
 def authorization_problem(path: Path, policy: Policy, number: int, head: str, slug: str, now: datetime) -> str | None:
@@ -1531,7 +1580,7 @@ def evaluate(
             verdict.fail(verdict.operator_error, EXIT_HUMAN)
             if state[0] == "absent":
                 verdict.authorize_hint = (
-                    f"AUTHORIZE: uv run python -m scripts.governance.igx_gov authorize {pr.get('number')}@{head[:12]}"
+                    f"AUTHORIZE: uv run python -m scripts.governance.igx_gov authorize {pr.get('number')}@{head}"
                 )
             elif state[0] == "invalid":
                 verdict.fail(f"C9: {state[1]}", EXIT_HUMAN)
@@ -1575,6 +1624,10 @@ def evaluate(
         verdict.kind = "file_exchange"
         for err in check_rollup(rollup, required):
             verdict.fail(err)
+        if authorized:  # an authorized path never skips the independent review
+            verdict.kind = "operator_authorized"
+            body = str(pr.get("body") or "").replace("\r\n", "\n")
+            check_review(run, head, body, session, verdict, int(pr.get("number") or 0))
         if not SESSION_RE.match(session):
             return verdict
         check_file_exchange_role(run, head, files[0], pr, session, verdict)
@@ -1974,14 +2027,13 @@ def tier_main(argv: list[str] | None = None, run: Runner = default_runner, out: 
     return 0
 
 
-AGENT_SESSION_ENV = ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_PROJECT_DIR", "CURSOR_AGENT", "CURSOR_TRACE_ID")
 DEFAULT_OPERATOR_KEY = "~/.ssh/igx_operator_merge"
-SPEC_RE = re.compile(r"([0-9]+)@([0-9a-f]{4,40})")
+SPEC_RE = re.compile(r"([0-9]+)@([0-9a-f]{40})")
 
 
-def _sign_interactive(cmd: Sequence[str]) -> int:
-    """ssh-keygen prompts for the passphrase itself on the Operator's terminal; nothing is captured or logged."""
-    return subprocess.run(list(cmd), check=False).returncode  # noqa: S603
+def _clean(text: str) -> str:
+    """Text for the Operator's screen: whitespace collapsed, no control or unprintable characters."""
+    return "".join(c for c in " ".join(text.split()) if c.isprintable())
 
 
 def authorize_main(
@@ -1992,30 +2044,24 @@ def authorize_main(
     env: Any = None,
     root: Path | None = None,
     now: datetime | None = None,
-    sign: Callable[[Sequence[str]], int] = _sign_interactive,
+    ssh: Callable[..., tuple[int, bytes]] = run_ssh,
 ) -> int:
-    """``igx_gov authorize <pr>@<sha-prefix> ...``: the Operator signs a merge authorization for the exact heads.
+    """``igx_gov authorize <pr>@<40-hex head> ...``: the Operator signs a merge authorization for the exact heads.
 
-    Run it in your own terminal, never in an agent session. It resolves each prefix against the current head of its
-    pull request, shows the title, the Operator-tier paths and the exact payload, then signs it with ``ssh-keygen -Y
-    sign`` using ``--key`` or ``IGX_OPERATOR_KEY`` or ``~/.ssh/igx_operator_merge``. The key needs a passphrase,
-    which ssh-keygen asks for itself; no key material or passphrase is read, printed or logged here."""
+    Run it in your own terminal. It checks each head against the current head of its pull request, shows the title,
+    the Operator-tier paths and the exact payload, then signs it with ``ssh-keygen -Y sign`` using ``--key`` or
+    ``IGX_OPERATOR_KEY`` or ``~/.ssh/igx_operator_merge``. The key needs a passphrase, which ssh-keygen asks for
+    itself, and must never be loaded into an ssh-agent; no key material or passphrase is read, printed or logged."""
     parser = argparse.ArgumentParser(prog="igx_gov authorize", description=authorize_main.__doc__)
-    parser.add_argument("specs", nargs="+", metavar="PR@SHA", help="pull request number and a head SHA prefix (4+ hex)")
+    parser.add_argument("specs", nargs="+", metavar="PR@SHA", help="pull request number and its full 40-hex head SHA")
     parser.add_argument(
         "--key", default=None, help=f"private key (env IGX_OPERATOR_KEY, default {DEFAULT_OPERATOR_KEY})"
     )
     args = parser.parse_args(argv)
     env = os.environ if env is None else env
-    if present := [name for name in AGENT_SESSION_ENV if env.get(name)]:
-        print(
-            f"[REFUSED] authorize is the Operator's own action; an agent session is detected ({present[0]})",
-            file=sys.stderr,
-        )
-        return EXIT_FAIL
     specs = [SPEC_RE.fullmatch(s) for s in args.specs]
     if not all(specs):
-        print("[REFUSED] each argument must be <pr>@<4-40 hex sha prefix>", file=sys.stderr)
+        print("[REFUSED] each argument must be <pr>@<40-hex head SHA>", file=sys.stderr)
         return EXIT_FAIL
     key = Path(args.key or env.get("IGX_OPERATOR_KEY") or DEFAULT_OPERATOR_KEY).expanduser()
     try:
@@ -2027,17 +2073,25 @@ def authorize_main(
         if not key.is_file():
             print(f"[REFUSED] no key file at {key}", file=sys.stderr)
             return EXIT_FAIL
-        if run(("ssh-keygen", "-y", "-P", "", "-f", str(key)))[0] == 0:
+        if ssh("ssh-keygen", ["-y", "-P", "", "-f", str(key)])[0] == 0:
             print("[REFUSED] the key has no passphrase; create one with a passphrase", file=sys.stderr)
+            return EXIT_FAIL
+        try:
+            loaded = ssh("ssh-add", ["-L"])[1].decode("utf-8", "replace")
+        except OSError:
+            loaded = ""  # no usable agent client: nothing is loaded
+        offered = {" ".join(line.split()[:2]) for line in loaded.splitlines()}
+        if offered.intersection(policy.auth_signers):
+            print("[REFUSED] a signer key is loaded in an ssh-agent; never ssh-add this key", file=sys.stderr)
             return EXIT_FAIL
         slug = _call(run, "gh", "repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner").strip()
         prs: list[tuple[int, str]] = []
         for spec in (s for s in specs if s):
-            number, prefix = int(spec.group(1)), spec.group(2)
+            number, wanted = int(spec.group(1)), spec.group(2)
             pr = json.loads(_call(run, "gh", "pr", "view", str(number), "--json", PR_FIELDS))
             head = str(pr.get("headRefOid") or "")
-            if not SHA_RE.match(head) or not head.startswith(prefix):
-                print(f"[REFUSED] PR {number}: head is {head[:12]}, not {prefix}", file=sys.stderr)
+            if head != wanted:
+                print(f"[REFUSED] PR {number}: head is {head[:12]}, not {wanted[:12]}", file=sys.stderr)
                 return EXIT_FAIL
             if pr.get("baseRefName") != policy.base_branch:
                 print(f"[REFUSED] PR {number}: base is not {policy.base_branch}", file=sys.stderr)
@@ -2051,12 +2105,11 @@ def authorize_main(
                     file=sys.stderr,
                 )
                 return EXIT_FAIL
-            title = "".join(c for c in " ".join(str(pr.get("title") or "").split()) if c.isprintable())
-            out(f"PR #{number} @ {head}: {title}")
+            out(f"PR #{number} @ {head}: {_clean(str(pr.get('title') or ''))}")
             for path in (p for p, t in tiers.items() if t == "operator"):
-                out(f"  operator  {path}" + (f"  ({reasons[path]})" if path in reasons else ""))
+                out(f"  operator  {_clean(path)}" + (f"  ({_clean(reasons[path])})" if path in reasons else ""))
             prs.append((number, head))
-    except (ToolError, ValueError, yaml.YAMLError, json.JSONDecodeError) as exc:
+    except (OSError, ToolError, ValueError, yaml.YAMLError, json.JSONDecodeError) as exc:
         print(f"[FAIL] authorize: {exc}", file=sys.stderr)
         return EXIT_TOOL
     issued = (now or datetime.now(UTC)).replace(microsecond=0)
@@ -2071,10 +2124,13 @@ def authorize_main(
         return EXIT_FAIL
     record.write_bytes(payload.encode("utf-8"))
     signature = record.with_name(record.name + ".sig")
-    if (
-        sign(["ssh-keygen", "-Y", "sign", "-n", policy.auth_namespace, "-f", str(key), str(record)]) != 0
-        or not signature.is_file()
-    ):
+    try:
+        signed = ssh(
+            "ssh-keygen", ["-Y", "sign", "-n", policy.auth_namespace, "-f", str(key), str(record)], interactive=True
+        )[0]
+    except OSError:
+        signed = 1
+    if signed != 0 or not signature.is_file():
         record.unlink(missing_ok=True)
         signature.unlink(missing_ok=True)
         print("[FAIL] authorize: signing failed; nothing was recorded", file=sys.stderr)

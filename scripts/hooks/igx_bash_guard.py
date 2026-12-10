@@ -1214,18 +1214,20 @@ def _unparsed_publication(tokens: list[str]) -> bool:
     return not _merge_invocation(tokens)
 
 
-_OPERATOR_ONLY = re.compile(
-    r"igx_gov(?:\.cli|\.py)?\s+authorize\b|\bssh-keygen(?:\.exe)?\s[^;&|\n]*?-Y\s*sign\b", re.IGNORECASE
-)
 OPERATOR_ONLY_DENY = (
     "igx_gov authorize and ssh-keygen -Y sign are the Operator's own action; run it in your own terminal, "
     "an agent session never signs a merge authorization."
 )
 
 
-def operator_only_reason(command: str) -> str:
-    """Deny reason for signing a merge authorization, in every agent session; empty for any other command."""
-    return OPERATOR_ONLY_DENY if _OPERATOR_ONLY.search(re.sub(r"[\"'`]", "", command)) else ""
+def _operator_only_invocation(tokens: list[str]) -> bool:
+    """``igx_gov authorize`` (module or script entry point) or ``ssh-keygen -Y sign`` as an invocation, never a mere
+    mention inside an argument."""
+    if _base(tokens[0]) in {"ssh-keygen", "ssh-keygen.exe"}:
+        return "-Ysign" in tokens or any(a == "-Y" and b == "sign" for a, b in zip(tokens, tokens[1:], strict=False))
+    return any(
+        norm.endswith(_IGX_GOV_ENTRY) and _first_positional(rest) == "authorize" for norm, rest in _entry_points(tokens)
+    )
 
 
 def publication_reason(
@@ -1247,8 +1249,6 @@ def publication_reason(
             text, cwd, payload_session, posix=inner_posix, transcript=transcript, agent_id=agent_id, _depth=_depth + 1
         )
 
-    if operator_reason := operator_only_reason(command):
-        return operator_reason
     if agent_id and _depth == 0 and _subagent_mentions_denied(command):
         return _SUBAGENT_DENY + " Only igx_gov " + "/".join(SUBAGENT_IGX_GOV_SUBCOMMANDS) + " run."
     original = command
@@ -1294,6 +1294,8 @@ def publication_reason(
         return "a sub-agent never merges (agent_id is set); end with DONE and let the parent session publish."
     for tokens in segments:
         first = _base(tokens[0])
+        if _operator_only_invocation(tokens):
+            return OPERATOR_ONLY_DENY
         inner = _nested_text(tokens, command)
         if inner is not None:
             text, inner_posix = inner

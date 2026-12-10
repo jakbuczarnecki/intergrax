@@ -60,8 +60,12 @@ BANNED = (
     re.compile(_GH + _sub("api") + rf"""(?={_SEG}(?:\s-X\s*|\s--method(?:\s+|=))["']?(?i:POST|PUT|PATCH|DELETE)\b)"""),
 )
 
+# An invocation at the start of a command segment, never a mention inside an argument.
 _OPERATOR_ONLY = re.compile(
-    r"igx_gov(?:\.cli|\.py)?\s+authorize\b|\bssh-keygen(?:\.exe)?\s[^;&|\n]*?-Y\s*sign\b", re.IGNORECASE
+    r"^(?:uv\s+run\s+)?(?:(?:python[\d.]*|py)(?:\.exe)?\s+(?:-\S+\s+)*)?"
+    r"(?:\S*igx_gov(?:[./\\](?:cli|__main__)(?:\.py)?)?\s+(?:-\S+\s+)*authorize\b"
+    r"|(?:\S*[/\\])?ssh-keygen(?:\.exe)?\s(?:\S+\s+)*?-Y\s*sign\b)",
+    re.IGNORECASE,
 )
 _GH_API_TAIL = re.compile(_GH + _sub("api") + rf"({_SEG})")
 _FIELD = re.compile(r"\s(?:-[fF]|--field\b|--raw-field\b|--input\b)")
@@ -167,7 +171,7 @@ def decide(value: object) -> dict[str, str]:
     if not isinstance(value, dict) or not isinstance(value.get("command"), str):
         return {"permission": "deny", "user_message": "Cursor integration hook received invalid shell payload."}
     cmd = _normalize(value["command"])
-    if _OPERATOR_ONLY.search(re.sub(r"[\"'`]", "", cmd)):
+    if any(_OPERATOR_ONLY.match(re.sub(r"[\"'`]", "", s).strip()) for s in re.split(r"[;&|\n]", cmd)):
         return {
             "permission": "deny",
             "user_message": (
