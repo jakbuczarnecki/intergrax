@@ -127,8 +127,11 @@ CLAUDE_SURFACE_PINS = {
     # Agent-env rebuild C (intentional): wake-up recorded by the session through igx_goal wake, 784f8107 -> e753f6aa.
     # Progressive testing (intentional): one test ladder in Verification, e753f6aa -> a81ab508.
     # Review round 2 (intentional): launcher and direct qualification-area policy sentence, a81ab508 -> 280b42d7.
-    # Merge autonomy (intentional): tickets reference only, tier check, Operator waits, 280b42d7 -> 3c825930.
-    "agent-env/skills/igx-autonomy": "3c82593034d1f31676d9e74a8f563af409c55551",
+    # Merge autonomy (intentional): tickets and Legacy refs are provenance (bullet in Roles), early `igx_gov tier`
+    # check (--paths/--diff) before implementation, separate PRs for independent changes, Operator-tier PR waits only
+    # its own item (two-step igx_goal wait + item sequence, grouped request, no repeat at an unchanged head, re-point
+    # on a new head), operator-tier table row, 280b42d7 -> 135cf5ea.
+    "agent-env/skills/igx-autonomy": "135cf5eae2862ec60b0710f2bbc35b27bfdfa2e0",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
@@ -154,8 +157,10 @@ CLAUDE_SURFACE_PINS = {
     # Agent-env rebuild C fix round 1 (intentional): goal closing sentence, 5cf030a6 -> 49a6f823.
     # Progressive testing (intentional): Test budget: minimal sufficient set, 49a6f823 -> 7f8787a0.
     # Always-on budget fix (intentional): shorter Test budget rule, 7f8787a0 -> 48c3fe7b.
-    # Merge autonomy (intentional): no ticket created or updated, 48c3fe7b -> 887ee5d7.
-    "agent-env/rules/intergrax-core.md": "887ee5d7f7f43f90c665143a6e3a1073fb6fa727",
+    # Merge autonomy (intentional): Delivery bullet says no ticket or further authorization artifact is needed and old
+    # tickets are reference only; wording compressed (Delivery order phrase, Test budget, Session artifacts, Autonomy
+    # "advance") to keep the always-on budget, no rule dropped, 48c3fe7b -> be4a9df6.
+    "agent-env/rules/intergrax-core.md": "be4a9df6be2642efe7e59349dd6e7bfe500a98b3",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
     # T-IGX-153-A (intentional): subagent maxTurns raised and resume rule added, 6b44e056 -> 093eed61.
     # T-IGX-177-A (intentional) pass 2: implementer works on a package write set, 093eed61 -> e4692d53.
