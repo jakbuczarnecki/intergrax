@@ -12,6 +12,7 @@ from intergrax.runtime.adaptive.agent_design_search.consumer_contracts import (
     ConsumerEvidenceClass,
     W7EvidenceReference,
 )
+
 from scripts.qualification.ahe_w7.dossier import Dossier
 from scripts.qualification.ahe_w7.protocol import Protocol
 

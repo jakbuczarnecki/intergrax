@@ -31,11 +31,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from testing_support.checkpoint import child_env
+
 from scripts.qualification.evol_x_b6_attestation import (
     default_governance_path as _default_governance_path,
 )
 from scripts.qualification.evol_x_b6_attestation import evaluate_acceptance, load_governance
-from testing_support.checkpoint import child_env
 
 _REPO = Path(__file__).resolve().parents[2]
 _P03 = _REPO / "scripts" / "qualification" / "evol_x_p03_evidence.py"
