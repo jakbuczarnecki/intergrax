@@ -48,7 +48,8 @@ CLAUDE_SURFACE_PINS = {
     # Delivery specifications (intentional): status prints the plan specification, 740a4777 -> ee189830.
     # Agent-env rebuild A (intentional): shadow-only reconcile call with the plan captured before the Stop decision,
     # ee189830 -> 3d2d5c2d.
-    "scripts/hooks/igx_stop_guard.py": "3d2d5c2deb3b5df6bb6540dc8e007248436c0d9f",
+    # Agent-env rebuild C (intentional): mode on, Stop decided by igx_reconcile, 3d2d5c2d -> ae12548e.
+    "scripts/hooks/igx_stop_guard.py": "ae12548ebca6426f5a7511e83bdd0ca7421dec07",
     # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
     # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
     # T-IGX-152-A (intentional): implementer commit right names the ticket Implementer session, e0b424bc -> b888eea2.
@@ -167,7 +168,8 @@ CLAUDE_SURFACE_PINS = {
     # EXEC-CONTRACT-SIMPLIFY (intentional): simplified execution contract.
     # A4 (intentional): one hook process per shell call and per Read; hints folded into the guards.
     # Agent-env rebuild A (intentional): `igx_goal resume` asks like the stop guard `--takeover`, 05d685e5 -> 1a3a2d84.
-    ".claude/settings.json": "1a3a2d84854e6cbbffd7dd0850bbf545ad6b8d5a",
+    # Agent-env rebuild C (intentional): mode on, hook registrations 12 to 6, 1a3a2d84 -> 74eb150d.
+    ".claude/settings.json": "74eb150dbcdf943d6e9d7576fc7642b6b31ff00f",
 }
 
 

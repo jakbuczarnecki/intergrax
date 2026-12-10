@@ -89,10 +89,15 @@ def test_live_stop_allows_blocked_only_plans_and_honours_the_sticky_operator_sto
     assert rc.live_stop({"cwd": str(root2), "session_id": "s1"}) is None
 
 
-def test_live_stop_source_never_returns_an_allow_decision() -> None:
-    import inspect  # noqa: PLC0415
-
-    assert '"allow"' not in inspect.getsource(rc.live_stop).replace('"new": "allow"', "")
+def test_live_stop_grants_nothing_it_only_blocks_or_stays_silent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _on(monkeypatch)
+    root = _project(tmp_path)
+    event = {"cwd": str(root), "session_id": "s1"}
+    for _ in range(3):
+        result = rc.live_stop(event)
+        assert result is None or set(result) == {"decision", "reason"} and result["decision"] == "block"
 
 
 def test_stop_hook_uses_reconcile_in_mode_on_and_the_old_guard_in_mode_off(
