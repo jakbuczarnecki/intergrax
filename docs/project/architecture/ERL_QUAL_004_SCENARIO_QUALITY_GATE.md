@@ -14,7 +14,7 @@
 
 **Final quality gate (scenario definition):** **READY_FOR_IMPLEMENTATION**
 
-The definition is ready to be recorded as **ACCEPTED FOR IMPLEMENTATION** after human architect sign-off. **`init_scenario_implementation.py` must not run yet** until frontmatter lifecycle gates and § C / § D (INTERGRAX FIT, GAP DECISION) are completed per [`PLATFORM_PROOF_AUTHORING_GUIDE.md`](../../platform_proofs/PLATFORM_PROOF_AUTHORING_GUIDE.md) Phase 3–4.
+The definition is ready to be recorded as **ACCEPTED FOR IMPLEMENTATION** after human architect sign-off. **`init_scenario_implementation.py` must not run yet** until frontmatter lifecycle gates and § C / § D (INTERGRAX FIT, GAP DECISION) are completed per [`PLATFORM_PROOF_AUTHORING_GUIDE.md`](../../../platform_proofs/PLATFORM_PROOF_AUTHORING_GUIDE.md) Phase 3–4.
 
 ---
 
