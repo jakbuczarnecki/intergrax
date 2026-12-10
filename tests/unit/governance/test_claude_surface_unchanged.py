@@ -96,7 +96,8 @@ CLAUDE_SURFACE_PINS = {
     # EXEC-CONTRACT-SIMPLIFY (intentional): simplified execution contract.
     # Mandate retirement (intentional): one global execution policy, 56729395 -> 0a0d5899.
     # Delivery specifications (intentional): campaign plans start with the Specification line, 32446185 -> 448de9bd.
-    "agent-env/skills/igx-run-plan": "448de9bdf150c9712024b1dbf5d9a0b9ec495351",
+    # Agent-env rebuild C (intentional): run-plan is the Operator goal command.
+    "agent-env/skills/igx-run-plan": "7f0706ab0e4e520540694099358f6a592a4ab0c6",
     # T-IGX-123-A (intentional): orchestrator pushes a committed sub-agent branch and opens its PR.
     # T-IGX-145-A (intentional): guarded merge via igx_gov merge, 3b119a41 -> dced25d8.
     # T-IGX-152-A (intentional): correction limit, publication labels, default deny, dced25d8 -> b50eed7f.
@@ -117,7 +118,8 @@ CLAUDE_SURFACE_PINS = {
     # EXEC-CONTRACT-SIMPLIFY (intentional): simplified execution contract.
     # Mandate retirement (intentional): one global execution policy, 99f75979 -> 347104b8.
     # Delivery specifications (intentional): orchestrator scope is the delivery specification, 925f2c1f -> fa38482e.
-    "agent-env/skills/igx-autonomy": "fa38482e6757dff2a0ef234ccacc6f94d5c41e82",
+    # Agent-env rebuild C (intentional): autonomy skill rewritten for the goal record, fa38482e -> 784f8107.
+    "agent-env/skills/igx-autonomy": "784f8107cc88626d8fa9394ce25c9d890ad3c95b",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
@@ -138,7 +140,8 @@ CLAUDE_SURFACE_PINS = {
     # EXEC-CONTRACT-SIMPLIFY (intentional): simplified execution contract.
     # Mandate retirement (intentional): one global execution policy, 37179ec1 -> 25120e8f.
     # Delivery specifications (intentional): canonical delivery-specification rule, aa01be2a -> 42766967.
-    "agent-env/rules/intergrax-core.md": "42766967913571b0c496ed737ca75e44b3b627cd",
+    # Agent-env rebuild C (intentional): core without ticket vocabulary, step order and handoff, 42766967 -> 9ddc66bc.
+    "agent-env/rules/intergrax-core.md": "9ddc66bc42b3cfe48152e4c33a77605a2959580b",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
     # T-IGX-153-A (intentional): subagent maxTurns raised and resume rule added, 6b44e056 -> 093eed61.
     # T-IGX-177-A (intentional) pass 2: implementer works on a package write set, 093eed61 -> e4692d53.
@@ -148,7 +151,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-402-A (intentional): ordinary changes need no ticket or review, 88674fd9 -> 158e1990.
     # EXEC-CONTRACT-SIMPLIFY (intentional): simplified execution contract.
     # Mandate retirement (intentional): one global execution policy, fc134c35 -> d8efa937.
-    "agent-env/agents": "d8efa93706f388e100e79df505920767a2ed9433",
+    # Agent-env rebuild C (intentional): native skills preload, d8efa937 -> 787adfc2.
+    "agent-env/agents": "787adfc28fd7dd3f73de42e9b63c4a35c89c2b94",
     # T-IGX-116-A (intentional): 0b9c78236 (PR 835, token economy rollout) changed this blob, 77cac162 -> 83348068.
     # T-IGX-142-A (intentional): CLAUDE_CODE_AUTO_COMPACT_WINDOW restored to 200000, 83348068 -> f11040ae.
     # T-IGX-152-A (intentional): PowerShell guard matcher, merge runner, publication denies, 372de51a -> eeade072.

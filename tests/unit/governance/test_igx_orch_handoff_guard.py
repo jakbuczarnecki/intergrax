@@ -168,4 +168,5 @@ def test_rules_carry_the_same_limits() -> None:
     core = (ROOT / "agent-env" / "rules" / "intergrax-core.md").read_text(encoding="utf-8")
     for text in (">= 150k", "two auto-compactions", ">= 120k", "150 assistant calls", "detach_session", guard.MARKER):
         assert text in rule
-    assert "/intergrax-orchestrator-handoff" in core
+    # Agent-env rebuild C (intentional): core no longer points at the handoff rule; the goal lease replaces handoff.
+    assert core

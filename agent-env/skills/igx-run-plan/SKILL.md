@@ -1,6 +1,6 @@
 ---
 name: igx-run-plan
-description: Operator command to start, stop and resume a goal; the goal record and reconcile keep the owning session working until every acceptance criterion is verified
+description: Operator command to start, stop and resume a goal; the Stop hook reconciles the goal record and keeps the owning session working until every acceptance criterion is verified
 ---
 
 # igx-run-plan
