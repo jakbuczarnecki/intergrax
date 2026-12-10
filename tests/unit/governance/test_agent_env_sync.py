@@ -259,7 +259,7 @@ def test_ordinary_change_path_is_consistent_across_sources() -> None:
 
     core = (ROOT / "agent-env" / "rules" / "intergrax-core.md").read_text(encoding="utf-8")
     assert "## Delivery (canonical; other sources point here)" in core
-    assert "No ticket or authorization artifact is created or updated" in core and "`igx_gov merge`" in core
+    assert "No ticket or further authorization artifact is needed" in core and "`igx_gov merge`" in core
     assert "Elevated change (guard class `elevated`" in core
     registry = yaml.safe_load((ROOT / "governance/agent-control-plane/role_registry.yaml").read_text(encoding="utf-8"))
     implementer = registry["roles"]["implementer"]

@@ -9,7 +9,7 @@ loading: always
 ## Branch safety
 
 - Default branch `development`; stay on the operator-named branch.
-- Without operator approval: no `git checkout <sha>`/`-b`, `git switch --detach`/`-c` on the main checkout; never end it detached.
+- Without operator approval: no `git checkout <sha>`/`-b`, `git switch --detach`/`-c` on the main checkout; never end it detached. Own worktrees and branches: routine.
 - Own work: `git worktree add -b` per `/igx-worktree`; never alter another checkout.
 - Pinned SHA: fetch `development`; `merge-base --is-ancestor <SHA> HEAD` must pass else escalate; record HEAD.
 - Before ending: `git symbolic-ref HEAD` must succeed.
@@ -20,11 +20,11 @@ loading: always
 
 ## Session artifacts
 
-- Temp, diagnostic and proof files only under `.tmp/` (`.tmp/session/<task>/`, `.tmp/proof/<id>/<run>/`). Worktrees only under `<parent>/_wt/<repo-name>/<slug>`.
+- Temp, diagnostic, proof files only under `.tmp/` (`.tmp/session/<task>/`, `.tmp/proof/<id>/<run>/`). Worktrees only under `<parent>/_wt/<repo-name>/<slug>`.
 
 ## Test budget
 
-- Run the minimal sufficient targeted test files for the diff and SDD criteria, once per package (ladder, widening, test-claim: `/igx-autonomy`, Verification). Max 10 concurrent `uv run pytest` machine-wide; start at >= 3 GB free RAM; no xdist (`-n`). Broad runs (no path, whole tier/area, gate profiles beyond fast, `prepush --profile enterprise|full`) are Operator-mode (`IGX_OPERATOR_HEAVY_TESTS=1`), CI or the `igx_gov prepush` checkpoint.
+- Run the minimal sufficient targeted test files for the diff and SDD criteria, once per package (ladder, test-claim: `/igx-autonomy`, Verification). Max 10 concurrent `uv run pytest` machine-wide; start at >= 3 GB free RAM; no xdist (`-n`). Broad runs (no path, whole tier/area, gate profiles beyond fast, `prepush --profile enterprise|full`) are Operator-mode (`IGX_OPERATOR_HEAVY_TESTS=1`), CI or the `igx_gov prepush` checkpoint.
 
 ## Token use
 
@@ -41,7 +41,7 @@ loading: always
 
 ## Delivery (canonical; other sources point here)
 
-- The Operator's order in chat (or an accepted plan) authorizes the task and its scope. No ticket or authorization artifact is created or updated; old tickets are reference only.
+- The Operator's order (chat or accepted plan) authorizes the task and its scope. No ticket or further authorization artifact is needed; old tickets are reference only.
 - Ordinary change (product code, `tests/`, `docs/`): own branch, proportionate tests, commit, push, PR (description = record), `igx_gov merge`.
 - Elevated change (guard class `elevated`, `governance/merge_policy/protected_paths.yaml`): same path, plus the independent review record, SHA binding and the non-weakening check (`/igx-autonomy`). `History: preserve`: merge commit.
 - Exit 2 (failed gate): fix, re-run `igx_gov merge` (2 ineffective attempts, then `ESCALATION`). Exit 3: Operator-tier path, invalid or tampered policy, or reserved decision.
@@ -52,7 +52,7 @@ loading: always
 - Campaign, roadmap, layer or module order: first take its spec in `docs/project/maintainers/delivery-specifications/` as sole scope (others: reference); no unambiguous one: `ESCALATION: missing-access`. Plan line 1, handoffs, briefs: `Specification: <path>`.
 ## Autonomy
 
-- Bounded to the assigned task; writing a plan or roadmap never starts it. Never ask for a go-ahead to start, continue, commit, test, retry or take the next step: decide from the goal, ADRs, rules, code.
+- Bounded to the assigned task; writing a plan or roadmap never starts it. Never ask for a go-ahead to start, continue, commit, test, retry or advance: decide from the goal, ADRs, rules, code.
 - Stop only with `ESCALATION: <type>` (`scope-cost`: budget, irreversible or forbidden action, reserved decision; `contradiction`; `missing-access`): one message with options, recommendation, consequence, cost.
 - `may_commit` in `governance/agent-control-plane/role_registry.yaml` is the only commit right (implementer, which a session delivering its own change acts as: own branch; orchestrator: none). Once `igx_gov prepush` passes: `git push` own branch, `gh pr create`, merge by `igx_gov merge`, unasked. Force push, integration, GitHub settings: human.
 - Sub-agents end with `DONE:` or `BLOCKED: <reason>`; the parent decides.
