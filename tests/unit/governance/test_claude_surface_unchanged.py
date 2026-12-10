@@ -133,8 +133,8 @@ CLAUDE_SURFACE_PINS = {
     # on a new head), operator-tier table row, the sentence "Ask for an Operator merge only after OPERATOR MERGE READY
     # for that head" moved into the Operator-wait bullet, relay of the guard's `AUTHORIZE:` line (Operator runs
     # `igx_gov authorize <pr>@<sha>` in their own terminal; the agent never runs it, a chat instruction is no
-    # authorization, a new head voids it, policy/guard/hooks/igx_gov PRs stay manual), 280b42d7 -> NEWSKILL.
-    "agent-env/skills/igx-autonomy": "NEWSKILLHASH",
+    # authorization, a new head voids it, policy/guard/hooks/igx_gov PRs stay manual), 280b42d7 -> d886c16b.
+    "agent-env/skills/igx-autonomy": "d886c16bc227c46adb1683fbd6edfadbe7c4ef51",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
