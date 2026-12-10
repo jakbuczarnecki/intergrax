@@ -67,6 +67,7 @@ from intergrax.runtime.policy.contribution import GovernancePolicyContribution
 from intergrax.runtime.policy.policy_bundle import DeclarativePolicyRuntime, RuntimePolicyBundle
 from intergrax.runtime.policy.rules.evaluation import PolicyEnforcementMode, PolicyEvaluationContext
 from intergrax.runtime.policy.rules.schema import PolicyRuleAction
+from intergrax.skills.registry import SkillProfile
 from intergrax.skills.registry.bootstrap import reset_default_skills_for_tests
 from intergrax.skills.registry.catalog import clear_skill_catalog
 from intergrax.tools.registry.bootstrap import reset_default_tools_bootstrap
@@ -838,6 +839,9 @@ def _strict_env(profile_id: str) -> ApplicationEnvironmentProfile:
                 },
             ),
             "policy_rules": _strict_profile(),
+            # Skill policy fragments need a host tenant scope on a fail-closed posture; these
+            # policy-plugin proofs are tenant-less, so no skills are enabled (check stays intact).
+            "skill_profile": SkillProfile(),
             "meta": env.meta.model_copy(update={"execution_mode": ExecutionMode.STRICT}),
         },
     )

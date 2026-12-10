@@ -18,6 +18,7 @@ from intergrax.applications._shared.security_assembly_resolver import SecurityAs
 from intergrax.applications._shared.tool_wiring import ToolCatalogBootstrapError
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.execution_mode import ExecutionMode
+from intergrax.context import bootstrap as context_bootstrap
 from intergrax.core.catalog_bootstrap import reset_tier0_catalog_bootstrap_for_tests
 from intergrax.core.plugin_env import INTERGRAX_DISCOVER_PLUGINS_ENV
 from intergrax.core.plugins import discovery
@@ -199,6 +200,9 @@ def test_rw_plg05_strict_catalog_bootstrap_refuses_altered_tool_plugin(
         lambda group: tool_specs if group == EP_TOOLS else (),
     )
     monkeypatch.setattr(discovery, "load_entry_point_targets", lambda _group, **_kwargs: [])
+    # The context catalog binds ``iter_entry_point_specs`` at import time; without this stub it
+    # discovers plugin distributions installed in the ambient venv (hermetic, not venv-dependent).
+    monkeypatch.setattr(context_bootstrap, "iter_entry_point_specs", lambda _group: ())
 
     def _stop(*_args: object, **_kwargs: object) -> None:
         raise _StopWiring
