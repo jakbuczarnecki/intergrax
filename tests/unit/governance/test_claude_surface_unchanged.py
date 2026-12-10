@@ -49,7 +49,9 @@ CLAUDE_SURFACE_PINS = {
     # Agent-env rebuild A (intentional): shadow-only reconcile call with the plan captured before the Stop decision,
     # ee189830 -> 3d2d5c2d.
     # Agent-env rebuild C (intentional): mode on, Stop decided by igx_reconcile, 3d2d5c2d -> ae12548e.
-    "scripts/hooks/igx_stop_guard.py": "ae12548ebca6426f5a7511e83bdd0ca7421dec07",
+    # Agent-env rebuild C review fix (intentional): Stop decided without the plan pointer, legacy stop on the
+    # record, ae12548e -> 639f6cc1.
+    "scripts/hooks/igx_stop_guard.py": "639f6cc1c8f83b92f9a3ab9ff80a538049108258",
     # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
     # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
     # T-IGX-152-A (intentional): implementer commit right names the ticket Implementer session, e0b424bc -> b888eea2.
