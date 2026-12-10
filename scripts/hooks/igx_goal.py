@@ -388,6 +388,8 @@ def set_item(rec: dict, item_id: str, **fields: object) -> dict:
         cur = {"id": item_id, "after": [], "scope": [], "state": "ready", "attempts": 0}
         items.append(cur)
     cur.update({k: v for k, v in fields.items() if v is not None})
+    if fields.get("after") is not None:
+        cur.pop("unmet_after", None)  # an explicit dependency list is the only way an unmet dependency is dropped
     if err := check_deps(items):
         raise GoalError(err)
     rec["items"] = items
@@ -479,7 +481,220 @@ def pin_spec(path: str, cwd: Path | None = None) -> dict:
     data = (cwd or Path.cwd()).joinpath(path).read_bytes()
     blob = hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()  # noqa: S324 - git object id
     done = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=cwd, check=False)
-    return {"path": path, "commit": done.stdout.strip(), "blob": blob}
+    return {"path": path, "commit": done.stdout.strip(), "blob": blob, "kind": "specification"}
+
+
+# --- specification scope (a goal pinned to a canonical Delivery Specification) ------------------------------------
+#
+# The scope is what the specification states: one item and one criterion per task block (``#### <ID> <title>`` with
+# ``- **Depends:**`` and ``- **Acceptance:**`` lines). Items and criteria are only ever added; a plan step never
+# removes one, and a changed specification revision is surfaced (``spec_drift``), never taken over silently.
+
+_TASK = re.compile(r"^#{3,6}\s+([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+)\s+(.*\S)\s*$")
+_TASK_ID = re.compile(r"[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+")
+_FIELD = re.compile(r"^-\s+\*\*(Depends|Acceptance):\*\*\s*(.*\S)\s*$")
+SCOPE_ITEM = "spec-scope"
+
+
+def scope_id(path: str) -> str:
+    """Id of the one scope item of a specification without task blocks (one per specification path)."""
+    return f"{SCOPE_ITEM}-{hashlib.sha1(path.encode()).hexdigest()[:8]}"  # noqa: S324
+
+
+def spec_tasks(text: str) -> list[dict]:
+    """Tasks of a specification: id, title, mandatory dependencies (``soft:`` ones excluded) and acceptance text."""
+    tasks: list[dict] = []
+    for line in text.splitlines():
+        if m := _TASK.match(line):
+            tasks.append({"id": m.group(1), "title": m.group(2), "depends": "", "acceptance": ""})
+        elif line.startswith("#"):
+            tasks.append({})  # any other heading ends the block
+        elif tasks and tasks[-1] and (f := _FIELD.match(line)):
+            tasks[-1]["depends" if f.group(1) == "Depends" else "acceptance"] = f.group(2)
+    found = [t for t in tasks if t]
+    ids = {t["id"] for t in found}
+    for t in found:
+        hard = re.split(r"\bsoft:", t.pop("depends"))[0]
+        deps = [m.group(0) for seg in re.split(r"[;,]", hard) if (m := _TASK_ID.match(seg.strip()))]
+        t["after"] = [d for n, d in enumerate(deps) if d in ids and d != t["id"] and d not in deps[:n]]
+    return found
+
+
+def _spec_text(path: str, root: Path) -> str:
+    """Specification text; an unreadable file yields ``""`` (one scope item, and a pin that reports drift)."""
+    try:
+        return root.joinpath(path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
+def spec_pins(rec: dict) -> list[dict]:
+    return [p for p in rec["spec_refs"] if p.get("kind") == "specification"]
+
+
+def spec_scope(rec: dict, path: str, root: Path) -> int:
+    """Add the items and criteria the specification states; existing ones are never changed. Returns how many."""
+    scope = {"id": scope_id(path), "title": f"full scope of {path}", "after": []}
+    scope["acceptance"] = f"every task and criterion of {path} met"
+    tasks = spec_tasks(_spec_text(path, root)) or [scope]
+    have_items, have_crit = {i["id"] for i in rec["items"]}, {c["id"] for c in rec["acceptance"]}
+    owned = {i["id"] for i in rec["items"] if i.get("spec_task") and i.get("spec") != path}
+    if clash := sorted(owned & {t["id"] for t in tasks}):
+        raise GoalError(f"task id {', '.join(clash[:3])} of {path} already belongs to another specification")
+    added = [t for t in tasks if t["id"] not in have_items]
+    for t in tasks:
+        cid = f"{t['id']}:acc"
+        if cid not in have_crit:
+            add_criterion(rec, cid, f"spec:{path}", "evidence", t["acceptance"] or t["title"], [path])
+        if t["id"] in have_items:
+            continue
+        item = {
+            "id": t["id"],
+            "title": f"{t['id']} {t['title']}",
+            "after": [],
+            "scope": [],
+            "state": "ready",
+            "attempts": 0,
+        }
+        rec["items"].append(item | {"spec_task": t["id"], "spec": path, "criteria": [cid]})  # fmt: skip
+    for t in added:  # dependencies last, so every id exists; an edge that would close a cycle is left out
+        item = next(i for i in rec["items"] if i["id"] == t["id"])
+        for dep in t["after"]:
+            item["after"].append(dep)
+            if check_deps(rec["items"]):
+                item["after"].pop()
+    return len(added)
+
+
+def spec_covers(title: str, rec: dict) -> list[str]:
+    """Spec task ids a plan step names in its title (one step may cover several tasks; no 1:1 rule)."""
+    ids = {i["id"] for i in rec["items"] if i.get("spec_task")}
+    found = [m.group(0) for m in _TASK_ID.finditer(title)]
+    return [t for n, t in enumerate(found) if t in ids and t not in found[:n]]
+
+
+def _restore_unmet(rec: dict) -> None:
+    """Move a dependency back from ``unmet_after`` into ``after`` once its item exists (never into a cycle)."""
+    ids = {i["id"] for i in rec["items"]}
+    names = {i["plan_key"]: i["id"] for i in rec["items"] if "plan_key" in i}
+    for item in rec["items"]:
+        for dep in list(item.get("unmet_after", [])):
+            target = dep[3:] if dep.startswith("id:") and dep[3:] in ids else names.get(dep, dep)
+            if target not in ids:
+                continue
+            item["unmet_after"].remove(dep)
+            if target == item["id"]:
+                continue
+            if target not in item["after"]:
+                item["after"].append(target)
+                if check_deps(rec["items"]):  # a cycle: the dependency stays unmet, never lost
+                    item["after"].pop()
+                    item["unmet_after"].append(dep)
+        if not item.get("unmet_after"):
+            item.pop("unmet_after", None)
+
+
+def seal_deps(rec: dict) -> None:
+    """No item may name an id the record lacks: such a dependency moves to ``unmet_after`` (kept, surfaced as drift)."""
+    ids = {i["id"] for i in rec["items"]}
+    for item in rec["items"]:
+        bad = [d for d in item.get("after", []) if d not in ids]
+        if bad:
+            item["after"] = [d for d in item["after"] if d in ids]
+            item["unmet_after"] = [*dict.fromkeys([*item.get("unmet_after", []), *bad])]
+
+
+def check_spec_drift(rec: dict, root: Path) -> dict | None:
+    """Compare every pinned specification with its file now; the finding is kept in ``rec['spec_drift']``.
+
+    Kinds: ``revision`` (file differs from the pin), ``path`` (the plan names a specification the goal is not pinned
+    to), ``dependency`` (an item waits on a task id the record does not have). Each blocks closing until ``spec-sync``.
+    """
+    seal_deps(rec)
+    _restore_unmet(rec)
+    drift = rec.get("spec_drift")
+    for pin in spec_pins(rec):
+        try:
+            data = root.joinpath(pin["path"]).read_bytes()
+            now_blob = hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()  # noqa: S324
+        except OSError:
+            now_blob = "missing"
+        if now_blob != pin["blob"]:
+            drift = {"why": "revision", "path": pin["path"], "pinned": pin["blob"], "current": now_blob}
+            break
+    else:
+        if drift and drift.get("why") in ("revision", "dependency"):
+            drift = None
+        elif drift and drift.get("why") == "path" and drift.get("path") in {p["path"] for p in spec_pins(rec)}:
+            drift = None  # a named specification was adopted explicitly (``sync_spec``)
+    unmet = [i["id"] for i in rec["items"] if i.get("unmet_after")]
+    if not drift and unmet:
+        pins = spec_pins(rec)
+        drift = {"why": "dependency", "path": pins[0]["path"] if pins else "", "items": unmet}
+    if drift:
+        rec["spec_drift"] = drift
+    else:
+        rec.pop("spec_drift", None)
+    return drift
+
+
+def _current_criterion(rec: dict, tid: str) -> dict | None:
+    """The newest criterion of a spec task (``<ID>:acc``, ``<ID>:acc.<n>``), whatever its state."""
+    found = [c for c in rec["acceptance"] if c["id"] == f"{tid}:acc" or c["id"].startswith(f"{tid}:acc.")]
+    return found[-1] if found else None
+
+
+def sync_spec(rec: dict, root: Path, now: float, adopt: str = "") -> dict:
+    """Explicit acceptance of a specification change (the only way a changed revision is taken over).
+
+    New tasks become items and criteria. A task whose acceptance text changed gets a new criterion, the old one is
+    superseded against the new blob, and its item is reopened. A task gone from the specification stays open until
+    the Operator supersedes it. ``adopt`` pins one more specification path.
+    """
+    if adopt and adopt not in {p["path"] for p in spec_pins(rec)}:
+        try:
+            adopted = pin_spec(adopt, root)
+        except OSError:
+            raise GoalError(f"specification unreadable: {adopt}") from None
+        spec_scope(rec, adopt, root)  # refuses (before any change) a task id another specification already owns
+        rec["spec_refs"].append(adopted)
+    changed: list[str] = []
+    for pin in spec_pins(rec):
+        try:
+            fresh = pin_spec(pin["path"], root)
+        except OSError:
+            raise GoalError(f"specification unreadable: {pin['path']}") from None
+        tasks = spec_tasks(_spec_text(pin["path"], root))
+        if fresh["blob"] != pin["blob"]:
+            for t in tasks:
+                old = _current_criterion(rec, t["id"])  # the NEWEST criterion of the task, not the first one
+                text = t["acceptance"] or t["title"]
+                if old is None or old["check"]["value"] == text:
+                    continue  # a task new to the record is added by ``spec_scope`` below
+                if old["state"] != "superseded":
+                    ref = f"spec:{pin['path']}@{fresh['blob']}"
+                    mark_criterion(rec, old["id"], ref=ref, reason="acceptance changed", now=now)
+                n = sum(c["id"].startswith(f"{t['id']}:acc") for c in rec["acceptance"])
+                new_id = f"{t['id']}:acc.{n}"
+                add_criterion(rec, new_id, f"spec:{pin['path']}", "evidence", text, [pin["path"]])
+                for item in rec["items"]:
+                    if item.get("spec_task") == t["id"]:
+                        item["criteria"] = [*item.get("criteria", []), new_id]
+                        item["state"] = "ready" if item["state"] == "done" else item["state"]
+                changed.append(t["id"])
+            pin.update(commit=fresh["commit"], blob=fresh["blob"])
+        spec_scope(rec, pin["path"], root)
+        by_id = {i["id"]: i for i in rec["items"]}
+        for t in tasks:  # a dependency newly added to an existing task (an edge closing a cycle is left out)
+            item = by_id.get(t["id"])
+            for dep in t["after"] if item else []:
+                if dep in by_id and dep not in item["after"]:
+                    item["after"].append(dep)
+                    if check_deps(rec["items"]):
+                        item["after"].pop()
+    rec.pop("spec_drift", None)
+    check_spec_drift(rec, root)
+    return {"reopened": changed}
 
 
 # --- allocation -----------------------------------------------------------------------------------------------
@@ -783,6 +998,47 @@ def wait_kind(text: str) -> str:
     return "task"
 
 
+_SPECLINE = re.compile(r"^\s*Specification(-Revision)?:\s*`?([^`\s]+)`?\s*$")
+SPEC_MARK = " <!-- igx-spec -->"
+_AFTER = re.compile(r"^\s*<!--\s*igx-after:\s*(.*?)\s*-->\s*$")
+_IDMARK = re.compile(r"^\s*<!--\s*igx-id:\s*(\S+)\s*-->\s*$")
+
+
+def plan_specs(lines: list[str]) -> list[tuple[str, str]]:
+    """``Specification: <path>`` lines of a plan, each with its optional ``Specification-Revision:``."""
+    found: list[list[str]] = []
+    for line in lines:  # the whole file: a named specification is never ignored because of where it stands
+        if m := _SPECLINE.match(line):
+            if m.group(1) and found:
+                found[-1][1] = m.group(2)
+            elif not m.group(1):
+                found.append([m.group(2), ""])
+    return [(p, r) for p, r in found]
+
+
+def plan_after_names(plan: str) -> list[tuple[str, str]]:
+    """``(step title, name)`` of every ``igx-after`` dependency a plan file names (empty when unreadable)."""
+    try:
+        lines = Path(plan).read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return []
+    found: list[tuple[str, str]] = []
+    title = ""
+    for line in lines:
+        if m := _STEP.match(line.replace(SPEC_MARK, "")):
+            title = m.group(2)
+        elif a := _AFTER.match(line):
+            found += [(title, t.strip()) for t in a.group(1).split("|") if t.strip()]
+    return found
+
+
+def resolve_dep_name(rec: dict, name: str) -> str:
+    """The item id a plan names by ``id:<id>``, step key or plain id (the name itself when nothing matches)."""
+    ids = {i["id"] for i in rec["items"]}
+    keys = {i["plan_key"]: i["id"] for i in rec["items"] if "plan_key" in i}
+    return name[3:] if name.startswith("id:") and name[3:] in ids else keys.get(name, name)
+
+
 def import_plan(goal: str, plan: Path, session: str, root: Path, now: float, known: Iterable[str] = ()) -> dict:
     """Plan file to a record: ``[x]`` done, ``[ ]`` ready, ``[!]`` blocked (``waiting:`` becomes a wait).
 
@@ -801,18 +1057,59 @@ def import_plan(goal: str, plan: Path, session: str, root: Path, now: float, kno
     )
     rec["source_plan"] = str(plan.resolve())  # always absolute: a relative path means a different file elsewhere
     rec["stopped"] = str(plan.resolve()) in stopped
+    lines = data.decode("utf-8", errors="replace").splitlines()
+    for path, revision in plan_specs(lines):  # the canonical specification the plan names: pinned, scope derived
+        try:
+            pin = pin_spec(path, root)
+        except OSError:  # a missing specification is a pin that can never match: the goal cannot close over it
+            pin = {"path": path, "commit": "", "blob": "", "kind": "specification"}
+        try:
+            spec_scope(rec, path, root)
+        except GoalError as exc:  # a task id owned by an earlier specification: no scope and no pin, closing is refused
+            rec["spec_drift"] = {"why": "conflict", "path": path, "error": str(exc)}
+            continue
+        if revision and revision != pin["blob"]:  # the plan was exported at another revision: surfaced, not adopted
+            rec["spec_drift"] = {"why": "revision", "path": path, "pinned": revision, "current": pin["blob"]}
+            pin["blob"] = revision
+        rec["spec_refs"].append(pin)
     seen: dict[str, int] = {}
-    for line in data.decode("utf-8", errors="replace").splitlines():
+    wanted: dict[str, list[str]] = {}
+    marks: dict[int, str] = {}  # step line number -> the item id an exported plan carries for it
+    prev: int | None = None
+    for n, line in enumerate(lines):
+        if SPEC_MARK in line:
+            prev = None
+        elif _STEP.match(line):
+            prev = n
+        elif (mk := _IDMARK.match(line)) and prev is not None and _ID.match(mk.group(1)):
+            marks[prev] = mk.group(1)
+    used = {i["id"] for i in rec["items"]}
+    last = ""  # item the next ``igx-after`` line belongs to
+    for n, line in enumerate(lines):
+        if SPEC_MARK in line:
+            sm = _STEP.match(line.replace(SPEC_MARK, ""))
+            first = sm.group(2).split()[0] if sm else ""
+            last = first if first in used else ""
+            continue
         m = _STEP.match(line)
         if not m:
+            if (a := _AFTER.match(line)) and last:
+                wanted[last] = [t.strip() for t in a.group(1).split("|") if t.strip()]
             continue
         mark, title = m.group(1).lower(), m.group(2)
         key, wait_text = step_key(title, mark, known)
         seen[key] = seen.get(key, 0) + 1
         if seen[key] > 1:
             key = f"{key} #{seen[key]}"  # a duplicate step gets an occurrence suffix
-        item = {"id": "p" + hashlib.sha1(key.encode()).hexdigest()[:10], "title": title}  # noqa: S324
+        sid = "p" + hashlib.sha1(key.encode()).hexdigest()[:10]  # noqa: S324
+        if (explicit := marks.get(n)) and explicit not in used:  # an exported item keeps the id it had
+            sid = explicit
+        last = sid
+        used.add(sid)
+        item = {"id": sid, "title": title}
         item |= {"after": [], "scope": [], "attempts": 0, "plan_key": key}
+        if sid != "p" + hashlib.sha1(key.encode()).hexdigest()[:10]:  # noqa: S324
+            item["explicit_id"] = True
         item["state"] = "done" if mark == "x" else "blocked" if mark == "!" else "ready"
         wait = bool(wait_text) and mark == "!"
         item["plan_wait"] = wait_text if wait else ""
@@ -821,7 +1118,32 @@ def import_plan(goal: str, plan: Path, session: str, root: Path, now: float, kno
             item["state"], item["wait"] = "waiting", f"{kind} {item['id']}"
             set_wait(rec, kind, item["id"], item=item["id"], text=item["plan_wait"])
         item["plan_state"] = item["state"]
+        if covers := spec_covers(title, rec):
+            item["covers"] = covers
         rec["items"].append(item)
+    keys = {i["plan_key"]: i["id"] for i in rec["items"] if "plan_key" in i}
+    ids = {i["id"] for i in rec["items"]}
+
+    def resolve(name: str) -> str:  # ``id:<id>`` names an item by id, anything else a step key (or a plain id)
+        return name[3:] if name.startswith("id:") and name[3:] in ids else keys.get(name, name)
+
+    for item in rec["items"]:  # a plan carries dependencies by step key, item id or task id
+        if item["id"] not in wanted:
+            continue
+        raw = wanted[item["id"]]
+        named = [resolve(t) for t in raw]
+        base = list(item["after"])  # what the specification already gives a spec item
+        good = [d for d in dict.fromkeys(named) if d in ids and d != item["id"] and d not in base]
+        lost = [t for t, d in zip(raw, named, strict=True) if d not in ids]  # unresolved: unmet, never discarded
+        item["after"] = [*base, *good]
+        if check_deps(rec["items"]):  # a cycle: nothing is accepted, nothing is lost
+            item["after"], lost = base, [*lost, *good]
+            good = []
+        if lost:
+            item["unmet_after"] = [*dict.fromkeys(lost)]
+        if good and item.get("spec_task"):
+            item["plan_after"] = good  # what the plan added to a spec item: a re-import merges exactly this
+    check_spec_drift(rec, root)
     return rec
 
 
@@ -846,9 +1168,24 @@ def clear_stopped_plan(root: Path, source_plan: str) -> None:
 def export_plan(rec: dict, out: Path, root: Path) -> None:
     """Record back to a plan file and the active / stopped plan pointers (rollback path)."""
     mark = {"done": "x", "blocked": "!", "failed": "!", "waiting": "!"}
-    lines = [f"# {rec['id']}", ""] + [
-        f"- [{mark.get(i['state'], ' ')}] {i.get('title', i['id'])}" for i in rec["items"]
-    ]
+    # a plan names a dependency by step key, or ``id:<id>`` for an item without one (stable: no title guessing)
+    names = {i["id"]: i.get("plan_key") or f"id:{i['id']}" for i in rec["items"]}
+    names |= {i["id"]: f"id:{i['id']}" for i in rec["items"] if "|" in i.get("plan_key", "")}  # ``|`` separates names
+    lines = [f"# {rec['id']}"]
+    for pin in spec_pins(rec):  # the canonical specification and its pinned revision travel with the plan
+        lines += [f"Specification: {pin['path']}", f"Specification-Revision: {pin['blob']}"]
+    lines.append("")
+    for i in rec["items"]:
+        spec = bool(i.get("spec_task"))  # shown for the legacy view only; the specification derives it again
+        title = i.get("title", i["id"])
+        lines.append(f"- [{mark.get(i['state'], ' ')}] {title}" + (SPEC_MARK if spec else ""))
+        if not spec:
+            key = step_key(title, mark.get(i["state"], " "))[0]
+            if i["id"] != "p" + hashlib.sha1(i.get("plan_key", key).encode()).hexdigest()[:10]:  # noqa: S324
+                lines.append(f"  <!-- igx-id: {i['id']} -->")  # the importer keeps this id (a CLI item, a legacy id)
+        after = [*i.get("after", []), *i.get("unmet_after", [])]  # an unmet dependency is still a dependency
+        if after:
+            lines.append(f"  <!-- igx-after: {' | '.join(names.get(d, d) for d in after)} -->")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     auto = root / ".tmp" / "session" / "autonomy"
@@ -937,7 +1274,7 @@ def _build_parser():  # noqa: ANN202
     sub = top.add_subparsers(dest="verb", required=True)
     for verb in (
         "open item wait wake reserve release test-claim test-record status stop resume import-plan export-plan"
-        " criterion"
+        " criterion spec-sync"
     ).split():
         p = sub.add_parser(verb)
         p.add_argument("goal", nargs="?", default="")
@@ -968,6 +1305,8 @@ def _run(a) -> dict:  # noqa: ANN001, C901, PLR0911, PLR0912
             return acquire(gdir, goal, a.session)
         except NotFound:
             rec = new_record(goal, a.order or "", a.session, [pin_spec(s, root) for s in _csv(a.spec)], now)
+            for pin in rec["spec_refs"]:
+                spec_scope(rec, pin["path"], root)  # the specification's tasks and criteria are the goal's scope
             if create(gdir, rec):
                 return {"goal": goal, "epoch": 1}
             return acquire(gdir, goal, a.session)  # another process created it first: the normal existing outcome
@@ -1026,13 +1365,16 @@ def _run(a) -> dict:  # noqa: ANN001, C901, PLR0911, PLR0912
     with txn(gdir, goal, *fence) as rec:
         if verb == "item":
             fields = {
-                "after": _csv(a.after) if a.after else None, "scope": _csv(a.scope) if a.scope else None,
+                "after": _csv(a.after) if a.after is not None else None, "scope": _csv(a.scope) if a.scope else None,
                 "state": a.state, "executor": a.executor, "branch": a.branch, "pr": a.pr, "head": a.head,
                 "input": a.input, "title": a.title, "failure": a.failure, "last_digest": a.digest, "wait": a.wait,
             }  # fmt: skip
             if a.producer_pid:
                 fields["producer"] = {"pid": int(a.producer_pid), "deadline": float(a.deadline or now + 3600)}
-            return set_item(rec, a.id, **fields)
+            done = set_item(rec, a.id, **fields)
+            if a.after is not None:
+                check_spec_drift(rec, root)  # an explicit dependency list may have cleared the last unmet dependency
+            return done
         if verb == "wake":  # the session records the ONE scheduled wake-up of the goal (``none``: no scheduler tool)
             if not a.job:
                 raise GoalError("wake needs --job <scheduler job id>, or --job none")
@@ -1059,6 +1401,8 @@ def _run(a) -> dict:  # noqa: ANN001, C901, PLR0911, PLR0912
             else:
                 mark_criterion(rec, a.id, met_sha=a.met or "", ref=a.ref or "", reason=a.reason or "", now=now)
             return {"criterion": a.id}
+        if verb == "spec-sync":  # explicit acceptance of a changed specification revision (or one more specification)
+            return sync_spec(rec, root, now, a.spec or "")
         if verb == "test-record":
             test_record(rec, fingerprint(root, a.options), parse_junit(Path(a.junit)), _csv(a.targets))
             return {"recorded": len(rec["tests"])}

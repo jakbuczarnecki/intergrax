@@ -192,6 +192,8 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
     if starved:
         return Decision("wait", "resources", waits=["resources"], wake=not has_wake, **base)
     pending = [i for i in rec["items"] if eff[i["id"]] != "done"]
+    if not pending and rec.get("spec_drift"):  # the pinned specification changed: never close over the old scope
+        return Decision("verify-goal", "specification revision changed", derive=["spec-sync"], **base)
     if not pending:
         open_ids = [c["id"] for c in rec["acceptance"] if c["state"] == "open"]
         open_ids += [c["id"] for c in rec["acceptance"] if c["state"] == "met" and not probes.evidence_valid(c)]
@@ -241,6 +243,8 @@ def digest(rec: dict) -> list[str]:
         f"next ready: {', '.join(ready[:5]) or '-'}",
         f"items: {len(done)}/{len(items)} done",
     ]
+    if rec.get("spec_drift"):
+        lines.append(f"SPECIFICATION CHANGED: {rec['spec_drift']['path']} (igx_goal spec-sync)")
     return lines[:15]
 
 
@@ -347,7 +351,6 @@ def shadow_stop(event: dict, old_decision: str, captured_plan: str | None = None
 
 LIVE_LOG = Path(".tmp") / "session" / "autonomy" / "reconcile.jsonl"
 WAKE_INTERVAL = 900.0  # one scheduled wake-up per goal, every 15 minutes (plan 3.4)
-_SPEC = re.compile(r"^\s*Specification:\s*`?([^`\s]+)`?\s*$", re.MULTILINE)
 
 
 def plan_path(root: Path, src: object) -> Path:
@@ -382,6 +385,19 @@ def _plan_keys(rec: dict | None) -> set[str]:
     return {i["plan_key"] for i in (rec or {}).get("items", []) if "plan_key" in i}
 
 
+def _carry_unmet(item: dict, src: dict, replace: bool = False) -> None:
+    """A dependency the plan names but nothing resolves stays as ``unmet_after`` (blocking, never dropped).
+
+    A plan step is governed by the plan file (``replace``): fixing or removing the name there clears it, and a later
+    merge of the unchanged plan puts back exactly what the plan names, nothing the Operator already resolved."""
+    old = [] if replace else item.get("unmet_after", [])
+    merged = [*dict.fromkeys([*old, *src.get("unmet_after", [])])]
+    if merged:
+        item["unmet_after"] = merged
+    else:
+        item.pop("unmet_after", None)
+
+
 def _merge_plan(rec: dict, new: dict) -> list[str]:
     """Merge the plan's step states into the record. Steps are keyed by their text (``plan_key``), not by position.
 
@@ -393,22 +409,32 @@ def _merge_plan(rec: dict, new: dict) -> list[str]:
     step that is really gone is removed, so the dependent step becomes ready (more refusal, never an unknown id).
     Returns what was removed, for the log.
     """
-    keep = {s["id"] for s in new["items"]}
+    steps = [s for s in new["items"] if "plan_key" in s]  # specification items are merged by ``_merge_spec``
+    keep = {s["id"] for s in steps}
     gone = {i["id"] for i in rec["items"] if _from_plan(i) and i["id"] not in keep}
-    titles = {s["title"]: s["id"] for s in new["items"]}
-    remap = {i["id"]: titles[i["title"]] for i in rec["items"] if i["id"] in gone and i.get("title") in titles}
+    titles = {s["title"]: s["id"] for s in steps}
+    remap = {i["id"]: [titles[i["title"]]] for i in rec["items"] if i["id"] in gone and i.get("title") in titles}
+    for i in rec["items"]:  # a step that covered specification tasks hands its dependents over to those tasks
+        if i["id"] in gone and i["id"] not in remap and i.get("covers"):
+            remap[i["id"]] = list(i["covers"])
     rec["items"] = [i for i in rec["items"] if i["id"] not in gone]
     removed: list[str] = []
     for i in rec["items"]:
-        after = [remap.get(d, d) for d in i.get("after", [])]
+        after = [t for d in i.get("after", []) for t in remap.get(d, [d])]
         removed += [f"{i['id']} after {d}" for d in after if d in gone]
-        i["after"] = [d for d in after if d not in gone]
+        i["after"] = [d for n, d in enumerate(after) if d not in gone and d != i["id"] and d not in after[:n]]
     rec["waits"] = [w for w in rec["waits"] if w.get("item") not in gone]
     have = {i["id"]: i for i in rec["items"]}
-    for step in new["items"]:
+    wanted: list[tuple[dict, str]] = []
+    for step in steps:
         item = have.get(step["id"])
         if item is None:
             rec["items"].append(dict(step))
+            have[step["id"]] = rec["items"][-1]
+            continue
+        if step.get("explicit_id") and "plan_key" not in item and not _from_plan(item):
+            wanted += [(item, dep) for dep in step["after"]]  # an exported CLI item: only its dependencies are merged
+            _carry_unmet(item, step, replace=True)
             continue
         item["title"] = step["title"]
         if item.get("plan_state") != step["plan_state"] or item.get("plan_wait") != step["plan_wait"]:
@@ -418,6 +444,24 @@ def _merge_plan(rec: dict, new: dict) -> list[str]:
                 rec["waits"] = [w for w in rec["waits"] if w["key"] not in old]
                 item["wait"] = step["wait"]
         item.update(plan_state=step["plan_state"], plan_wait=step["plan_wait"])
+        if step.get("covers"):
+            item["covers"] = step["covers"]
+        wanted += [(item, dep) for dep in step["after"]]
+        _carry_unmet(item, step, replace=True)
+    _merge_spec(rec, new)
+    for spec_item in (s for s in new["items"] if s.get("spec_task")):  # what the plan added to a spec item
+        if (item := have.get(spec_item["id"])) is not None:
+            wanted += [(item, dep) for dep in spec_item.get("plan_after", [])]
+            _carry_unmet(item, spec_item)
+    goal.seal_deps(rec)  # an id the record lacks (drifted specification, other specification) never stays in ``after``
+    for item, dep in wanted:  # a dependency the plan file names is added, never replaced; a cycle stays unmet
+        if dep not in have:  # the plan names an item the record lacks (a drifted specification): unmet, re-derived
+            item["unmet_after"] = [*dict.fromkeys([*item.get("unmet_after", []), dep])]
+        elif dep not in item["after"]:
+            item["after"].append(dep)
+            if goal.check_deps(rec["items"]):
+                item["after"].pop()
+                item["unmet_after"] = [*dict.fromkeys([*item.get("unmet_after", []), dep])]
     keys = {w["key"] for w in rec["waits"]}
     rec["waits"] += [w for w in new["waits"] if w["key"] not in keys]
     if new["stopped"] and not rec["stopped"]:
@@ -425,6 +469,40 @@ def _merge_plan(rec: dict, new: dict) -> list[str]:
     if rec["status"] == "done" and any(i["state"] != "done" for i in rec["items"]):
         rec["status"] = "active"  # the plan was reopened
     return removed
+
+
+def _merge_spec(rec: dict, new: dict) -> None:
+    """Carry the specification scope of a re-imported plan into the record: additions only.
+
+    The record's own pin stays. A scope the record has not got yet is adopted when the record has no pin at all or the
+    pinned revision is unchanged; a changed revision or another specification path is surfaced in ``spec_drift``
+    (closing is refused until ``igx_goal spec-sync``) and is never adopted silently. No item, criterion or
+    dependency is removed.
+    """
+    old = {p["path"]: p for p in goal.spec_pins(rec)}
+    fresh = goal.spec_pins(new)
+    if (new.get("spec_drift") or {}).get("why") == "conflict" and not rec.get("spec_drift"):
+        rec["spec_drift"] = new["spec_drift"]  # a specification the plan names but cannot be taken: never closable
+    if not fresh:
+        return
+    for pin in fresh:
+        have = old.get(pin["path"])
+        if have is None and old:  # the plan names a specification the goal is not pinned to
+            rec["spec_drift"] = {"why": "path", "path": pin["path"], "pinned": sorted(old), "current": pin["blob"]}
+            continue
+        stale = (new.get("spec_drift") or {}).get("path") == pin["path"]  # the plan was exported at another revision
+        if have is not None and (stale or have["blob"] != pin["blob"]):
+            continue  # nothing is adopted: the record's accepted pin stays, ``check_spec_drift`` reports the file
+        if have is None:  # a record without a pin takes the whole scope, with the plan's drift: never closable unseen
+            rec["spec_refs"].append(pin)
+            if new.get("spec_drift") and not rec.get("spec_drift"):
+                rec["spec_drift"] = new["spec_drift"]
+        known_i, known_c = {i["id"] for i in rec["items"]}, {c["id"] for c in rec["acceptance"]}
+        rec["items"] += [dict(i) for i in new["items"] if i.get("spec") == pin["path"] and i["id"] not in known_i]
+        rec["acceptance"] += [
+            dict(c) for c in new["acceptance"] if c["source"] == f"spec:{pin['path']}" and c["id"] not in known_c
+        ]
+    # A revision line in the plan never overrides the record's pin: an accepted revision (``spec-sync``) wins.
 
 
 def _plan_record(root: Path, plan: Path, session: str, now: float) -> tuple[Path, dict]:
@@ -437,6 +515,7 @@ def _plan_record(root: Path, plan: Path, session: str, now: float) -> tuple[Path
         return gdir, new
     prior["source_plan"] = str(plan.resolve())  # an older relative path becomes absolute
     _log_removed(root, prior, now, _merge_plan(prior, new))
+    goal.check_spec_drift(prior, root)
     lease = prior["lease"]
     if lease["owner"] != session:  # the plan pointer names this session as owner: a new epoch, the old owner fails
         lease = {
@@ -467,6 +546,7 @@ def _refresh(root: Path, rec: dict, session: str, now: float) -> list[dict]:
     """
     src = rec.get("source_plan")
     if not src:
+        goal.check_spec_drift(rec, root)  # a pinned specification that changed is surfaced for every goal, plan or not
         return []
     plan = plan_path(root, src)
     why = f"plan file missing: {plan}"
@@ -478,8 +558,10 @@ def _refresh(root: Path, rec: dict, session: str, now: float) -> list[dict]:
         else:
             rec["source_plan"] = str(plan)  # an older relative path becomes absolute here
             _log_removed(root, rec, now, _merge_plan(rec, new))
+            goal.check_spec_drift(rec, root)  # after the merge, as in ``_plan_record``: one order for both paths
             return []
     _live_log(root, {"time": now, "session": session, "goal": rec["id"], "reason": why})
+    goal.check_spec_drift(rec, root)
     held = [i for i in rec["items"] if _from_plan(i)]
     rec["items"] = [i for i in rec["items"] if not _from_plan(i)] + [
         {**i, "state": "blocked", "held": True} for i in held
@@ -503,11 +585,24 @@ def _log_line_to(path: Path, line: dict) -> None:
 def _block_reason(rec: dict, decision: Decision) -> str:
     titles = {i["id"]: i.get("title", i["id"]) for i in rec["items"]}
     names = "; ".join(f"{k}: {titles.get(k, k)[:100]}" for k in decision.items[:3]) or ", ".join(decision.derive[:3])
-    return (
+    text = (
         f"Ready plan step: {names}. Continue it, or another independent ready step. A step that waits on an executor, "
         "reviewer, CI or the Operator is `- [!] <step> - waiting: <who>`; a finished step is `- [x]`. "
         "Stop only with ESCALATION: <type>, or when nothing unblocked is left."
     )
+    spec = [i for i in rec["items"] if i["id"] in decision.items[:3] and i.get("spec_task")]
+    if spec:  # a specification task is not a plan line: `- [x]` does nothing for it
+        lease = rec["lease"]
+        cli = (
+            f"python -m scripts.hooks.igx_goal {{verb}} {rec['id']} --session {lease['owner']} --epoch {lease['epoch']}"
+        )
+        crit = (spec[0].get("criteria") or [f"{spec[0]['id']}:acc"])[-1]
+        text += (
+            f" Specification task {spec[0]['id']} is not finished by `- [x]`: meet its criterion with "
+            f"`{cli.format(verb='criterion')} --id {crit} --met <commit sha of the evidence>`, then run "
+            f"`{cli.format(verb='item')} --id {spec[0]['id']} --state done`."
+        )
+    return text
 
 
 UNSIGNALLED = ("operator", "pr-merged", "checks")  # waits the host never signals by itself
@@ -542,6 +637,56 @@ _VERIFY_REASON = (
 )
 
 
+def _drift_reason(rec: dict) -> str:
+    """Refusal text for a specification drift: every command in it succeeds when the owning session runs it as is."""
+    drift = rec["spec_drift"]
+    why, path = drift.get("why", ""), drift.get("path", "")
+    lease = rec["lease"]
+    cli = f"python -m scripts.hooks.igx_goal {{verb}} {rec['id']} --session {lease['owner']} --epoch {lease['epoch']}"
+    sync = cli.format(verb="spec-sync")
+    head = f"Every step of goal {rec['id']} is done, but its specification is not taken over ({why} {path}). "
+    tail = " The goal cannot close before. Stop only with ESCALATION: <type> when the change cannot be accepted."
+    if why == "conflict":
+        body = (
+            f"A task id of {path} is already owned by another specification ({drift.get('error', '')}). That is a fix "
+            f"in the specification files (not a command). After it, run `{sync} --spec {path}`."
+        )
+    elif why == "path":
+        body = f"The plan names {path}, which the goal is not pinned to. Review it, then run `{sync} --spec {path}`."
+    elif why == "dependency":
+        ids = drift.get("items", [])
+        named = goal.plan_after_names(str(rec.get("source_plan", "")))  # what the plan file itself names
+        in_plan: list[str] = []
+        alone = None  # the first item whose unmet dependency exists in the record only
+        for item in (i for i in rec["items"] if i["id"] in ids):
+            for dep in item.get("unmet_after", []):
+                if any(t == item.get("title") and dep in (n, goal.resolve_dep_name(rec, n)) for t, n in named):
+                    in_plan.append(f'step "{item.get("title")}" waits on "{dep}"')
+                elif alone is None:
+                    alone = item
+        parts = []
+        if in_plan:  # the plan is the source: a CLI change would be undone by the next merge of the plan
+            parts.append(
+                f"The plan file {rec.get('source_plan')} names a dependency nothing resolves: "
+                f"{'; '.join(in_plan[:3])}. "
+                "Fix or remove that name in the step's `<!-- igx-after: ... -->` line of the plan file (the plan, not "
+                "the record, is the source of this dependency)."
+            )
+        if alone is not None:
+            keep = ",".join(alone["after"])
+            parts.append(
+                f"Item {alone['id']} waits on {', '.join(alone['unmet_after'])}, which the record does not have and "
+                f"no plan line names. Run `{sync}` if the task is in the specification, or drop it explicitly with "
+                f'`{cli.format(verb="item")} --id {alone["id"]} --after "{keep}"`.'
+            )
+        body = " ".join(parts) or f"A dependency is unresolved. Run `{sync}`."
+    elif drift.get("current") == "missing":
+        body = f"The file {path} is missing. Restore it (or fix the path), then run `{sync}`."
+    else:
+        body = f"{path} changed since it was pinned. Review it, then run `{sync}`."
+    return head + body + tail
+
+
 def _judge(rec: dict, gdir: Path, now: float, active: bool) -> tuple[str | None, bool]:
     """Decide one goal: (refusal text or None, goal closed). The record only ever refuses; it never grants."""
     if rec["stopped"]:
@@ -559,11 +704,16 @@ def _judge(rec: dict, gdir: Path, now: float, active: bool) -> tuple[str | None,
         and not active
         and (rec.get("refusal") or {}).get("digest") != decision.digest
     ):
-        text = _VERIFY_REASON.format(goal=rec["id"], ids=", ".join(decision.derive[:5]))
+        text = (
+            _drift_reason(rec)
+            if rec.get("spec_drift")
+            else _VERIFY_REASON.format(goal=rec["id"], ids=", ".join(decision.derive[:5]))
+        )
     if text:
         rec["refusal"] = {"digest": decision.digest}
     closed = decision.outcome == "close" or (
         decision.outcome == "verify-goal"
+        and not rec.get("spec_drift")
         and not rec["acceptance"]
         and bool(rec.get("source_plan"))
         and bool(rec["items"])
@@ -695,8 +845,8 @@ def _goal_digest(payload: dict) -> str:
     plan = _pointer_plan(root)
     if plan is not None:
         _, rec = _plan_record(root, plan, session, time.time())  # read only: nothing is saved
-        spec = _SPEC.search(plan.read_text(encoding="utf-8", errors="replace"))
-        tail = f"plan: {plan}" + (f"; specification: {spec.group(1)}" if spec else "")
+        specs = goal.plan_specs(plan.read_text(encoding="utf-8", errors="replace").splitlines())  # one rule, as import
+        tail = f"plan: {plan}" + (f"; specification: {', '.join(p for p, _ in specs)}" if specs else "")
     else:
         owned = [
             r
