@@ -25,6 +25,11 @@ from intergrax.runtime.long_running.scheduler import (
     HostTaskResumeExecutor,
     LongRunningScheduler,
 )
+from intergrax.runtime.long_running.uncertain_reconciler import (
+    ExecutionTerminalEvidence,
+    UncertainReconciler,
+    UncertainScheduleSource,
+)
 from intergrax.runtime.task.task import Task
 
 TaskEnricher = Callable[[Task], Task]
@@ -60,12 +65,17 @@ def wire_long_running_scheduler_with_host_execution(
     poll_interval_seconds: float | None = None,
     enabled: bool = True,
     recurrence_rules: Sequence[RecurrenceRule] = (),
+    attempt_counter: Callable[[str, str], int | None] | None = None,
 ) -> LongRunningSchedulerWiring | None:
     """Build scheduler wired to canonical host task execution.
 
     ``recurrence_rules`` (already validated) start their chains on the scheduler
     ledger and enable successor materialization; empty keeps one-shot behaviour.
     Configured rules with a disabled scheduler fail closed.
+
+    PDC-D7-R015: when the checkpoint store is an ``UncertainScheduleSource`` and a terminal service is given,
+    an ``UncertainReconciler`` over ``ExecutionTerminalEvidence`` is composed. Without ``attempt_counter``
+    attempts are not observable and every UNCERTAIN row stays UNPROVEN (fail closed, never redriven).
     """
     rules = tuple(recurrence_rules)
     if not enabled:
@@ -73,6 +83,14 @@ def wire_long_running_scheduler_with_host_execution(
             raise RecurrenceError("recurrence rules are configured but the long-running scheduler is disabled")
         return None
     recurrence = RecurrenceMaterializer(checkpoint_store) if rules else None
+    reconciler = (
+        UncertainReconciler(
+            checkpoint_store,
+            ExecutionTerminalEvidence(execution_terminal, attempt_counter=attempt_counter),
+        )
+        if execution_terminal is not None and isinstance(checkpoint_store, UncertainScheduleSource)
+        else None
+    )
     scheduler = LongRunningScheduler(
         checkpoint_store,
         HostTaskResumeExecutor(host_execution, task_enricher=task_enricher),
@@ -82,6 +100,7 @@ def wire_long_running_scheduler_with_host_execution(
         poll_interval_seconds=_poll_interval_seconds(poll_interval_seconds),
         execution_terminal=execution_terminal,
         recurrence=recurrence,
+        uncertain_reconciler=reconciler,
     )
     starts: list[tuple[str, str, RecurrenceStartResult]] = []
     if recurrence is not None:
