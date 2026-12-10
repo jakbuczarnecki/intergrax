@@ -504,7 +504,7 @@ Configuration surfaces (not frozen internal class APIs):
 - `OrchestrationProfile` - planner, classifier, merge, parallelism, resilience
 - Planners (`TaskPlanner`, `EngineBackedNexusPlanner`, graph-spec seeding)
 - Merge policy / `FinalResponseComposerProfile`
-- Host wiring (`nexus_factory`, `orchestration_wiring`)
+- Host wiring (`host_orchestration_backend_spec_builder`, `orchestration_wiring`)
 
 Authoring: [`satellites/ORCHESTRATION_production_gates.md`](satellites/ORCHESTRATION_production_gates.md#56-platform-interaction--multi-agent-configuration-canon) §56.
 
@@ -770,11 +770,13 @@ RuntimeRequest / HTTP payload
 ApplicationManifest
     → wire_application_environment()
     → AgentRegistry.register(agents…)
-    → build_nexus_loop_from_environment(registry, env, …)
-    → UnifiedTaskRunner(nexus_loop)
+    → build_host_orchestration_loop_init_spec_from_environment(registry, env=env, …)
+    → materialize_host_orchestration_backend(registry, spec)  # runtime/execution owns NexusLoop
+    → build_environment_host_task_execution(orchestration, …)
+    → UnifiedTaskRunner(host_execution)
 ```
 
-Key wiring: `intergrax/applications/_shared/nexus_factory.py`, `orchestration_wiring.py`, `harness_host_runtime.py`.
+Key wiring: `intergrax/applications/_shared/host_orchestration_backend_spec_builder.py`, `intergrax/applications/_shared/orchestration_wiring.py`, `intergrax/applications/_shared/harness_host_runtime.py`, `intergrax/runtime/execution/environment_orchestration_materialization.py`, `intergrax/runtime/execution/environment_host_task_execution.py`. The earlier application-layer `nexus_factory.py` was removed: applications build the spec, and the Execution Engine constructs the loop.
 
 ### 3.1 Application interaction scenarios (CURRENT orchestrated harness path)
 
