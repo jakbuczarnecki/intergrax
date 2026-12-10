@@ -495,6 +495,8 @@ def set_wait(rec: dict, kind: str, arg: str, **fields: object) -> dict:
     if found is None:  # at most one watcher per wait key
         found = {"key": key, "kind": kind, "arg": arg, "state": "live"}
         rec["waits"].append(found)
+    elif fields.get("release") and not found.get("release"):
+        fields = {k: v for k, v in fields.items() if k != "release"}  # an explicit success wait is never weakened
     found.update({k: v for k, v in fields.items() if v is not None})
     return found
 

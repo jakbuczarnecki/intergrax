@@ -778,11 +778,11 @@ EXECUTOR_TYPES = ("igx-implementer",)  # the executors the slot limit counts
 DEFAULT_SLOTS = 6
 LAUNCH_GRACE = 180.0  # a registered executor without a host record after this long never started
 AGENT_TTL = 3600.0
-AGENT_IDLE = 1800.0  # an unfinished executor record whose transcript did not move for this long is dead
+AGENT_IDLE = 3600.0  # an unfinished executor record whose transcript did not move for this long is dead
 _ENDED = ("stoppedByUser", "worktreeCleanlyRemoved")  # end markers of host records without ``finished``
 _REF = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)+")
 _ITEM_LINE = re.compile(r"^\s*Items?:\s*(.+)$", re.MULTILINE)
-_TAIL_VERDICT = re.compile(r"(?:^|\\n|[^A-Za-z0-9])(DONE|BLOCKED):")  # JSONL: a line break is an escaped ``\n``
+_HAND_BACK = re.compile(r"^\s*(DONE|BLOCKED):", re.MULTILINE)  # a hand-back line of the executor's final message
 
 
 @dataclass
@@ -791,6 +791,7 @@ class HostAgent:
     type: str
     finished: bool
     refs: frozenset[str]  # ``Item:`` ids of the prompt, task-id tokens of the description
+    text: str = ""  # description and prompt: any known item id named in them binds (plan ids ``p<hex>`` too)
     path: Path | None = None  # the transcript (read only for a lost notification)
     silent: float = 0.0  # seconds since the record or its transcript last moved
     stale: bool = False  # unfinished, but silent for longer than ``AGENT_IDLE``: dead
@@ -843,7 +844,8 @@ def host_view(session: str, now: float | None = None) -> HostView:
             aid = meta.name[len("agent-") : -len(".meta.json")]
             transcript = meta.with_name(f"agent-{aid}.jsonl")
             refs = _refs(str(data.get("description") or ""))
-            for line in _ITEM_LINE.findall(_prompt(transcript)):
+            prompt = _prompt(transcript)
+            for line in _ITEM_LINE.findall(prompt):
                 refs |= {r.strip() for r in re.split(r"[,\s]+", line) if r.strip()}
             ended = data.get("finished") is True or any(data.get(k) for k in _ENDED)
             silent = max(0.0, now - max(_mtime(meta), _mtime(transcript)))
@@ -852,6 +854,7 @@ def host_view(session: str, now: float | None = None) -> HostView:
                 str(data.get("agentType") or ""),
                 ended,
                 frozenset(refs),
+                f"{data.get('description') or ''}\n{prompt[:8000]}",
                 transcript,
                 silent,
                 not ended and silent > AGENT_IDLE,
@@ -861,19 +864,52 @@ def host_view(session: str, now: float | None = None) -> HostView:
         return HostView()
 
 
+HAND_BACK_TOOL = "SubagentHandback"  # the host tool an executor reports to its caller with
+
+
+def _message_text(line: bytes) -> str | None:
+    """What an assistant line of a transcript says: its hand-back message, else its text, else ``None``."""
+    try:
+        data = json.loads(line)
+    except ValueError:
+        return None
+    msg = data.get("message") if isinstance(data, dict) else None
+    if data.get("type") != "assistant" or not isinstance(msg, dict):
+        return None
+    content = msg.get("content")
+    if not isinstance(content, list):
+        return str(content or "") or None
+    parts = [c for c in content if isinstance(c, dict)]
+    for part in parts:
+        if part.get("type") == "tool_use" and part.get("name") == HAND_BACK_TOOL:
+            return str((part.get("input") or {}).get("message") or "")
+    return "\n".join(str(c.get("text") or "") for c in parts if c.get("type") == "text") or None
+
+
 def _tail_verdict(path: Path | None) -> str:
-    """The last ``DONE:`` / ``BLOCKED:`` at the end of a finished executor's transcript (not its prompt), or ``""``."""
+    """``DONE`` / ``BLOCKED`` of a finished executor's final message (a hand-back line), else ``""``.
+
+    Only the last assistant hand-back or text message counts: a verdict word in the prompt or in tool
+    output is no hand-back.
+    """
     if path is None:
         return ""
     try:
         with path.open("rb") as handle:
-            prompt_end = len(handle.readline())  # the first line is the prompt: its wording is no verdict
             handle.seek(0, os.SEEK_END)
-            handle.seek(max(prompt_end, handle.tell() - 65536))
-            found = _TAIL_VERDICT.findall(handle.read().decode("utf-8", errors="replace"))
+            size = handle.tell()
+            handle.seek(max(0, size - 262144))
+            lines = handle.read().splitlines()
     except OSError:
         return ""
-    return found[-1] if found else ""
+    if size > 262144:
+        lines = lines[1:]  # a cut line
+    for line in reversed(lines):
+        text = _message_text(line)
+        if text is not None:
+            found = _HAND_BACK.findall(text)
+            return found[-1] if found else ""
+    return ""
 
 
 def executor_limit(root: Path | None) -> int:
@@ -892,8 +928,12 @@ def _item_refs(item: dict) -> set[str]:
     return {t for t in _refs(str(item.get("title") or "")) if t.split("-")[0].split("_")[0].isupper()}
 
 
+def _names(text: str, item_id: str) -> bool:
+    return re.search(rf"(?<![A-Za-z0-9_-]){re.escape(item_id)}(?![A-Za-z0-9_-])", text) is not None
+
+
 def _match(items: list[dict], agent: HostAgent) -> list[dict]:
-    exact = [i for i in items if i["id"] in agent.refs]
+    exact = [i for i in items if i["id"] in agent.refs or _names(agent.text, i["id"])]
     return exact or [i for i in items if _item_refs(i) & agent.refs]
 
 
@@ -984,7 +1024,8 @@ def _block_reason(rec: dict, decision: Decision) -> str:
         text = (
             f"Dispatch now ({len(decision.items)} ready, "
             f"{'unbounded' if slots is None else slots} free executor slot(s)), one background executor each: "
-            f"{names}. Put the item id in each executor's description so the hooks track it."
+            f"{names}. Put the item id in each executor's description and an `Item: <id>` line in its prompt "
+            "so the hooks track it."
         )
     elif decision.derive:
         text = f"Derive plan steps for the open criteria: {', '.join(decision.derive[:5])}."

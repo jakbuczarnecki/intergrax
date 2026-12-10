@@ -78,13 +78,20 @@ def _state(root: Path, gid: str = "g") -> dict[str, str]:
     return {i["id"]: i["state"] for i in _rec(root, gid)["items"]}
 
 
-def _agent(aid: str, items: list[str], finished: bool = False, tail: str = "", kind: str = "igx-implementer") -> None:
+def _line(role: str, text: str) -> str:
+    """One transcript line as the host writes it (assistant content: a list of parts)."""
+    hand_back = {"type": "tool_use", "name": rc.HAND_BACK_TOOL, "input": {"message": text}}
+    content = [{"type": "text", "text": "Reporting."}, hand_back] if role == "assistant" else text
+    return json.dumps({"type": role, "message": {"role": role, "content": content}}) + "\n"
+
+
+def _agent(aid: str, items: list[str], kind: str = "igx-implementer", description: str = "", prompt: str = "") -> None:
     sub = Path(os.environ["CLAUDE_CONFIG_DIR"]) / "projects" / "proj" / CLI / "subagents"
     sub.mkdir(parents=True, exist_ok=True)
-    meta = {"agentType": kind, "description": f"implement {items[0]}", "finished": finished}
+    meta = {"agentType": kind, "description": description or f"implement {items[0]}"}
     (sub / f"agent-{aid}.meta.json").write_text(json.dumps(meta), encoding="utf-8")
-    prompt = {"message": {"content": f"Item: {', '.join(items)}\nDo the work."}}
-    (sub / f"agent-{aid}.jsonl").write_text(json.dumps(prompt) + "\n" + tail, encoding="utf-8")
+    text = prompt or f"Item: {', '.join(items)}\nDo the work."
+    (sub / f"agent-{aid}.jsonl").write_text(_line("user", text), encoding="utf-8")
 
 
 def _finish(aid: str, tail: str = "DONE: PR #1") -> None:
@@ -92,7 +99,7 @@ def _finish(aid: str, tail: str = "DONE: PR #1") -> None:
     data = json.loads(meta.read_text(encoding="utf-8"))
     meta.write_text(json.dumps({**data, "finished": True}), encoding="utf-8")
     with meta.with_name(f"agent-{aid}.jsonl").open("a", encoding="utf-8") as handle:
-        handle.write(json.dumps({"message": {"content": tail}}) + "\n")
+        handle.write(_line("assistant", tail))
 
 
 def _stop(root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], **extra: object) -> dict:
@@ -344,15 +351,55 @@ def test_a_prompt_naming_the_verdicts_is_no_hand_back(
     env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _goal(env, "g", *_items(1))
-    sub = Path(os.environ["CLAUDE_CONFIG_DIR"]) / "projects" / "proj" / CLI / "subagents"
-    _agent("a1", ["T-01"])
-    prompt = {"message": {"content": "Item: T-01\nEnd with DONE: <pr> or BLOCKED: <reason>."}}
-    (sub / "agent-a1.jsonl").write_text(json.dumps(prompt) + "\n", encoding="utf-8")
+    _agent("a1", ["T-01"], prompt="Item: T-01\nEnd with DONE: <pr> or BLOCKED: <reason>.")
     _stop(env, monkeypatch, capsys)
+    sub = Path(os.environ["CLAUDE_CONFIG_DIR"]) / "projects" / "proj" / CLI / "subagents"
+    with (sub / "agent-a1.jsonl").open("a", encoding="utf-8") as handle:  # tool output quoting the wording
+        handle.write(_line("user", "file text: DONE: never mind"))
     _finish("a1", "cut off mid-work")
     _stop(env, monkeypatch, capsys)
     item = _rec(env)["items"][0]
     assert (item["state"], item["attempts"]) == ("ready", 1)  # no hand-back: retried, never delivered
+
+
+def test_plan_steps_bind_by_their_plan_id_named_as_the_refusal_says(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = env / "plan.md"
+    plan.write_text("# order\n\n- [ ] add the parser\n- [ ] wire the parser\n- [ ] document it\n", encoding="utf-8")
+    assert goal.main(["import-plan", "pl", "--plan", str(plan), "--session", CLI]) == 0
+    capsys.readouterr()
+    ids = [i["id"] for i in _rec(env, "pl")["items"]]
+    assert all(i.startswith("p") and "-" not in i for i in ids)
+    out = _stop(env, monkeypatch, capsys)
+    assert "`Item: <id>` line" in out["reason"] and all(i in out["reason"] for i in ids)
+    _agent("x1", [ids[0]], description=f"{ids[0]}: add the parser", prompt="Add the parser.")  # description only
+    _agent("x2", [ids[1]])  # prompt line only
+    _stop(env, monkeypatch, capsys)
+    items = {i["id"]: i for i in _rec(env, "pl")["items"]}
+    assert [items[i]["producer"]["agent"] for i in ids[:2]] == ["x1", "x2"]
+    _finish("x1")
+    assert _subagent_stop(env, "x1") == [f"pl/{ids[0]}"] and _state(env, "pl")[ids[0]] == "delivered"
+
+
+def test_a_registered_plan_step_is_bound_not_requeued_while_its_executor_runs(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    since = time.time() - rc.LAUNCH_GRACE - 5
+    producer = {"agent": "pending", "session": CLI, "deadline": time.time() + 3600, "since": since}
+    _goal(env, "g", {"item_id": "p0123456789", "title": "plain step", "state": "running", "producer": producer})
+    _agent("x1", ["p0123456789"], description="implement p0123456789", prompt="Do the plain step.")
+    assert rc.free_slots([_rec(env)], rc.host_view(CLI), 6) == 5
+    _stop(env, monkeypatch, capsys)
+    item = _rec(env)["items"][0]
+    assert (item["state"], item["producer"]["agent"], item.get("attempts", 0)) == ("running", "x1", 0)
+
+
+def test_a_release_wait_never_weakens_an_explicit_success_wait_on_the_same_key() -> None:
+    rec = goal.new_record("g", "o", CLI, [], 0.0)
+    goal.set_wait(rec, "item", "h/x")
+    goal.set_wait(rec, "item", "h/x", release=True)
+    assert "release" not in rec["waits"][0]
 
 
 def test_a_released_reservation_unblocks_the_waiting_item_even_if_its_holder_did_not_succeed(
