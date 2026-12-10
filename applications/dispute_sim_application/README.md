@@ -44,3 +44,7 @@ Default `/mcp` - `list_agents`, `run_agent`. Configure `DISPUTE_SIM_INCLUDE_MCP`
 - Engine: `intergrax/applications/USAGE.md`
 - Layout: `applications/USAGE.md`
 - All environments: `applications/README.md`
+
+## Startup requirement: critical-action signing key
+
+A PRODUCT host refuses to start unless `INTERGRAX_CRITICAL_ACTION_SIGNING_KEY` is set to an operator-generated secret of at least 32 characters. Copy `.env.example` to `.env` and fill in the value (for example `python -c "import secrets; print(secrets.token_urlsafe(48))"`). Never commit the value.

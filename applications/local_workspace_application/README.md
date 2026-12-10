@@ -414,3 +414,7 @@ See [docs/README.md](docs/README.md) for the full local documentation index.
 - Implementation plan: [IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)
 - Agent workflow: [docs/project/technical/guides/AGENT_CREATION_GUIDE.md](../../docs/project/technical/guides/AGENT_CREATION_GUIDE.md)
 - Application layout: [applications/USAGE.md](../USAGE.md)
+
+## Startup requirement: critical-action signing key
+
+A PRODUCT host refuses to start unless `INTERGRAX_CRITICAL_ACTION_SIGNING_KEY` is set to an operator-generated secret of at least 32 characters. Copy `.env.example` to `.env` and fill in the value (for example `python -c "import secrets; print(secrets.token_urlsafe(48))"`). Never commit the value.

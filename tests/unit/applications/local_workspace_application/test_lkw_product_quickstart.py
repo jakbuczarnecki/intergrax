@@ -2036,3 +2036,52 @@ def test_task_to_runtime_request_propagates_task_id_in_metadata() -> None:
     request = task.to_runtime_request(run_id=run_id)
     assert request.metadata["task_id"] == task_id
     assert request.metadata["run_id"] == run_id
+
+
+_SIGNING_KEY = "INTERGRAX_CRITICAL_ACTION_SIGNING_KEY"
+
+
+def _bind_env(quick: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, content: bytes) -> Path:
+    env_file = tmp_path / ".env"
+    env_file.write_bytes(content)
+    monkeypatch.setattr(quick, "_ENV_FILE", env_file)
+    return env_file
+
+
+@pytest.mark.parametrize(
+    "content",
+    [b"SAFE_KEY=safe\n", b"SAFE_KEY=safe", b"SAFE_KEY=safe\n" + _SIGNING_KEY.encode() + b"=\n"],
+)
+def test_signing_key_generated_when_absent_or_empty(
+    quick: ModuleType,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    content: bytes,
+) -> None:
+    env_file = _bind_env(quick, tmp_path, monkeypatch, content)
+    assert quick.ensure_critical_action_signing_key() is True
+    lines = env_file.read_text(encoding="utf-8").splitlines()
+    assert "SAFE_KEY=safe" in lines
+    values = [line.split("=", 1)[1] for line in lines if line.startswith(_SIGNING_KEY + "=")]
+    assert len(values) == 1
+    assert len(values[0]) >= 32
+    captured = capsys.readouterr()
+    assert values[0] not in captured.out + captured.err
+
+
+def test_existing_signing_key_never_replaced(
+    quick: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    original = f"{_SIGNING_KEY}=operator-supplied-value-0123456789abcdef\n".encode()
+    env_file = _bind_env(quick, tmp_path, monkeypatch, original)
+    assert quick.ensure_critical_action_signing_key() is False
+    assert env_file.read_bytes() == original
+
+
+def test_preflight_generates_signing_key(quick: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    env_file = _bind_env(quick, tmp_path, monkeypatch, b"SAFE_KEY=safe\n")
+    monkeypatch.setattr(quick, "_ENV_EXAMPLE", tmp_path / ".env.example")
+    quick.ensure_env_file()
+    quick.ensure_critical_action_signing_key()
+    assert _SIGNING_KEY + "=" in env_file.read_text(encoding="utf-8")
