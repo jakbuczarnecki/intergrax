@@ -55,7 +55,7 @@ Surface adapter -> contract validation -> TaskEnvelope -> TaskClassifier -> Plan
 | `runtime/nexus/orchestration` | Classifier, planner, graph |
 | `runtime/interactions` | Slack/Teams interaction adapters |
 
-**Audit layer:** INTEGRAX_HARNESS_AUDIT_MAP §3 (Interface and Task Intake).
+**Audit layer:** INTEGRAX_HARNESS_AUDIT_MAP §3 (Interface and Task Intake). (guide no longer in the tree; historical reference)
 
 ---
 
@@ -793,7 +793,7 @@ Free text → IntentRoute → acceptance.harness.pipeline (token)
 | [`ELASTIC_CAPACITY_AND_SCALING.md`](../ELASTIC_CAPACITY_AND_SCALING.md) | Replica/worker scale (dimension A infra) |
 | [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md) | Evaluator-loop, verify nodes |
 | [`UNIFIED_EXECUTION_RUNTIME.md`](../UNIFIED_EXECUTION_RUNTIME.md) §42.43 | Reference collaboration flow |
-| `guides/INTEGRAX_HARNESS_AUDIT_MAP.md` §9–§10 | Audit procedure |
+| `guides/INTEGRAX_HARNESS_AUDIT_MAP.md` §9–§10 | Audit procedure (guide no longer in the tree; historical reference) |
 
 ---
 
@@ -898,7 +898,7 @@ Cross-cutting platform capabilities span multiple domain pairs. Use this index w
 
 ## 59.2 Tier-3 host wiring matrix (as-built 2026-06-19)
 
-Honest surface parity across shipped `applications/*/host/factory.py`. ✅ = wired when flag/default on · ⚠️ = optional/off · ❌ = not mounted.
+Honest surface parity across shipped `applications/<app>/host/factory.py`. ✅ = wired when flag/default on · ⚠️ = optional/off · ❌ = not mounted.
 
 | Host | Sync `/run` | `mount_harness_task_routes` (async/cancel/autonomy/resume) | Scheduler | Interactions | MCP | `apply_reliability_task_defaults` |
 |------|-------------|--------------------------------------------------------------|-----------|--------------|-----|-----------------------------------|

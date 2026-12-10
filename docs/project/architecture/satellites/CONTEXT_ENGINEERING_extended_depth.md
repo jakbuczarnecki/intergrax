@@ -588,7 +588,7 @@ profile = ApplicationEnvironmentProfile(
 | `intergrax/applications/_shared/context_runtime_bridge.py` | 3 | Profile → RuntimeConfig |
 | `intergrax/applications/_shared/context_wiring.py` | 3 | Engine + manager resolution |
 | `intergrax/agents/authoring/context_assembly_bridge.py` | 2 | ACP `ContextAssemblyRequest` builder |
-| `intergrax/agents/authoring/uaep_*.py` | 2 bridge | UAEP hooks + `CONTEXT_ASSEMBLED` v2 |
+| `intergrax/runtime/nexus/uaep/uaep_executor.py` | 2 bridge | UAEP hooks + `CONTEXT_ASSEMBLED` v2 |
 | `intergrax/runtime/nexus/context/runtime_state_handle_bridge.py` | 1 | RuntimeState → CE provider metadata sync (CE-HANDLE-FILL) |
 | `scripts/maintenance/check_context_engine_wiring.py` | - | CI preset resolution gate |
 | `scripts/maintenance/check_context_builtin_providers.py` | - | CI builtin collect wiring gate (CE-PROV-GATE) |

@@ -406,7 +406,7 @@ All tasks: [`plan/ELASTIC_CAPACITY_AND_SCALING.md`](../../maintainers/plans/ELAS
 | Module | Tier | Status | Role |
 |--------|------|--------|------|
 | `runtime/nexus/execution/graph_executor.py` | 1 | **Done** | `GRAPH_BACKPRESSURE` emitter |
-| `intergrax/applications/contracts/environment_profile/__init__.py` | 3 | **Done** | `OrchestrationProfile` ceilings |
+| `intergrax/applications/contracts/environment_profile/sub_profiles.py` | 3 | **Done** | `OrchestrationProfile` ceilings |
 | `applications/_shared/orchestration_wiring.py` | 3 | **Done** | Resolve max_inflight |
 | `queueing` | 0 | **Done** | Async task workers |
 | `queueing/task_index.py` | 0 | **Done** | Queue depth (signal source) |

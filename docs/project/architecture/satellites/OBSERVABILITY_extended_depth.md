@@ -152,7 +152,7 @@ with TraceScope(emitter, run_id=..., task_id=..., tenant_id=...) as scope:
 
 ### 7.2 UAEP executor signals
 
-`intergrax/agents/authoring/uaep_*.py` emits directly to the bus: `CONTEXT_BUILT`, `DECISION_EMITTED`, `VALIDATION_PASSED/FAILED`, `POLICY_DECISION`, `INTERRUPT_REQUESTED`, `HUMAN_APPROVAL_REQUESTED`.
+`intergrax/runtime/nexus/uaep/uaep_executor.py` emits directly to the bus: `CONTEXT_BUILT`, `DECISION_EMITTED`, `VALIDATION_PASSED/FAILED`, `POLICY_DECISION`, `INTERRUPT_REQUESTED`, `HUMAN_APPROVAL_REQUESTED`.
 
 ### 7.3 Closed harness gaps (OBS-BUS closeout)
 
@@ -382,7 +382,7 @@ Audit map §21 score: **L4** (OBS-BUS-7 gate evidence).
 | Concern | Path |
 |---------|------|
 | Trace models | `intergrax/runtime/nexus/tracing/trace_models.py` |
-| Trace payloads | `intergrax/runtime/nexus/tracing/**/*.py` |
+| Trace payloads | `intergrax/runtime/nexus/tracing/` |
 | Runtime events | `intergrax/runtime/events/runtime_event.py` |
 | Event catalog (SSOT) | `intergrax/runtime/events/event_catalog.py` |
 | Domain signals (target) | `intergrax/runtime/events/signals.py`, `emit_context.py` |

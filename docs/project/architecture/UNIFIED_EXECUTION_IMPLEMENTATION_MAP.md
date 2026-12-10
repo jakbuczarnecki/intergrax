@@ -763,7 +763,7 @@ Primary symbols verified at UE-DOC-0.9R1 baseline (`862c0dc57928c3af34329a836482
 | Identity | `intergrax/contracts/execution_identity.py` |
 | Task entry | `intergrax/runtime/task/unified_task_runner.py`, `intergrax/runtime/task/task.py` |
 | Nexus | `intergrax/runtime/nexus/nexus_loop.py`, `intergrax/runtime/nexus/execution/graph_executor.py`, `intergrax/runtime/nexus/agent_router.py` |
-| Agent/UAEP | `intergrax/runtime/nexus/agents/agent_engine.py`, `intergrax/agents/authoring/uaep_*.py`, `intergrax/runtime/kernel/step_kernel.py` |
+| Agent/UAEP | `intergrax/runtime/nexus/agents/agent_engine.py`, `intergrax/runtime/nexus/uaep/uaep_executor.py`, `intergrax/runtime/kernel/step_kernel.py` |
 | Tools | `intergrax/runtime/nexus/tools/tool_loop.py`, `tool_runtime.py`, `invoker.py`, `tool_invocation_pattern.py` |
 | Context | `intergrax/runtime/nexus/context/context_compiler.py`, `intergrax/context/orchestrator.py` |
 | Budget | `intergrax/runtime/nexus/budget/budget_models.py`, `budget_ticks.py` |

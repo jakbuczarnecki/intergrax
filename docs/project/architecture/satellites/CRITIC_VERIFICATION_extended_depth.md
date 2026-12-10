@@ -42,7 +42,7 @@ Tier-2  Domain
 
 ### 7.1 CriticOrchestrator (Tier-1)
 
-**Module:** `intergrax/runtime/critic/critic_orchestrator.py` (**Done** - CRIT-V-3.1)
+**Module:** `intergrax/runtime/critic/critic_orchestrator.py` (**Retired** - historical design record; this module no longer exists, CRIT-V-3.1 was Done before retirement)
 
 **Responsibilities:**
 
@@ -106,7 +106,7 @@ Wiring mirrors EVAL phase: `wire_application_critic()` → `RuntimeConfig` → p
 
 ## 8. Core contracts
 
-**Package:** `intergrax/runtime/critic/contracts.py` - **Done** (CRIT-V-1)
+**Package:** `intergrax/runtime/critic/contracts.py` - **Retired** - historical design record; this package no longer exists (CRIT-V-1 was Done before retirement)
 
 ```python
 # Conceptual - implement in CRIT-V-1

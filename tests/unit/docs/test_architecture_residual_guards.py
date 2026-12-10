@@ -11,9 +11,8 @@ file matches. Paths that the text itself presents as removed, historical or thir
 
 from __future__ import annotations
 
-import os
 import re
-from fnmatch import fnmatch
+import subprocess
 from functools import lru_cache
 from pathlib import Path
 
@@ -77,20 +76,20 @@ def _label(path: Path) -> str:
 
 @lru_cache(maxsize=1)
 def _python_files() -> tuple[str, ...]:
-    found: list[str] = []
-    for current, dirs, files in os.walk(REPO_ROOT):
-        dirs[:] = [d for d in dirs if d not in _SKIP_DIRS]
-        base = Path(current).relative_to(REPO_ROOT).as_posix()
-        prefix = "" if base == "." else base + "/"
-        found.extend(prefix + name for name in files if name.endswith(".py"))
-    return tuple(found)
+    """Tracked `.py` files only; untracked or ignored files must not satisfy a citation."""
+    out = subprocess.run(["git", "ls-files", "*.py"], cwd=REPO_ROOT, capture_output=True, text=True, check=True).stdout
+    return tuple(line for line in out.splitlines() if line)
 
 
 def _exists(path: str) -> bool:
-    pattern = path.replace("/.../", "/**/")
-    if "*" in pattern:
-        return any(fnmatch(f, pattern) or fnmatch(f, "*/" + pattern) for f in _python_files())
-    return any(f == path or f.endswith("/" + path) for f in _python_files())
+    return exists_in(path, _python_files())
+
+
+def exists_in(path: str, files: tuple[str, ...]) -> bool:
+    """A citation is a tracked file, or a suffix of one; wildcards and elisions are not accepted."""
+    if "*" in path or "..." in path:
+        return False
+    return any(f == path or f.endswith("/" + path) for f in files)
 
 
 def _text(path: Path) -> str:
@@ -132,3 +131,12 @@ def test_accepted_absent_entries_are_still_needed() -> None:
     stale = sorted(p for p in ACCEPTED_ABSENT if p not in cited or _exists(p))
 
     assert not stale, f"Remove stale accepted-absent entries: {stale}"
+
+
+def test_citation_rule_rejects_untracked_and_wildcard_paths() -> None:
+    tracked = ("intergrax/runtime/nexus/uaep/uaep_executor.py",)
+
+    assert exists_in("runtime/nexus/uaep/uaep_executor.py", tracked)
+    assert not exists_in("intergrax/agents/uaep.py", tracked)
+    assert not exists_in("intergrax/runtime/nexus/uaep/uaep_*.py", tracked)
+    assert not exists_in("intergrax/.../uaep_executor.py", tracked)

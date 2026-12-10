@@ -281,7 +281,7 @@ Effective per-agent config remains **`EnvironmentProfile ⊕ AgentBinding.merge_
 | ID | Anti-pattern | Correct |
 |----|--------------|---------|
 | BND-AP-01 | Multiple composition roots (`HostProfile` + `CapabilityProfile` as peers) | Single `ApplicationEnvironmentProfile` root with nested bundles |
-| BND-AP-02 | Bundle contains business logic or wiring | Bundles are Pydantic data only; wiring stays in `applications/_shared/*_wiring.py` |
+| BND-AP-02 | Bundle contains business logic or wiring | Bundles are Pydantic data only; wiring stays in `applications/_shared/` (`*_wiring` modules` |
 | BND-AP-03 | Merge `OrganizationalPolicyEnvelope` into `CapabilityBundle` | Org envelope stays in `SecurityEnvelope` (§41 primitive) |
 | BND-AP-04 | Per-agent overrides in host bundles | Use `AgentBinding` + `merge_environment()` |
 

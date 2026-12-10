@@ -783,7 +783,7 @@ Use phrase **“Memory core and MEM-ENT-15 certified paths”** — not “fully
 5. Provider abstractions + qualification descriptors
 6. Provider implementations (`intergrax/memory/stores/`, runtime task/org stores)
 7. Vendor integrations (SQLite file, Mongo `DocumentStore`, Qdrant/pgvector/Chroma via vector ports)
-8. Composition roots (`intergrax/applications/_shared/memory_*_wiring.py`, `resolve_memory_platform_wiring`)
+8. Composition roots (`intergrax/applications/_shared/` (`memory_*_wiring` modules`, `resolve_memory_platform_wiring`)
 9. Application / runtime consumers (CE, Nexus, tools)
 
 ### One host-owned control plane
@@ -1049,7 +1049,7 @@ If adding a provider requires editing semantic/domain logic → **stop and redes
 | ------- | ---------- |
 | Control plane | `default_memory_control_plane.py`, `intergrax/memory/contracts/memory_control.py` |
 | Scope authority | `memory_scope_authority.py` |
-| Contracts | `intergrax/memory/contracts/*.py` |
+| Contracts | `intergrax/memory/contracts/` |
 | UserProfile | `user_profile_manager.py`, `user_profile_store.py`, `intergrax/memory/stores/*user_profile*` |
 | Recall | `intergrax/memory/recall/pipeline.py`, `recall_strategy_bundle.py`, `intergrax/memory/strategies/` |
 | Lifecycle | `user_profile_memory_lifecycle.py`, `intergrax/memory/contracts/memory_lifecycle.py` |

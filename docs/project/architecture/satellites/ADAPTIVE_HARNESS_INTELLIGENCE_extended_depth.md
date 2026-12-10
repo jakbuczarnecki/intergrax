@@ -764,7 +764,7 @@ Reuse existing `notification_adapter` and HITL pause infrastructure.
 | `ProcessPatternProposal` | same |
 | `AdaptationExecutionResult` | same |
 | `VerificationReport` | same |
-| `AdaptiveProfile` | `intergrax/applications/contracts/environment_profile/__init__.py` |
+| `AdaptiveProfile` | `intergrax/applications/contracts/environment_profile/sub_profiles.py` |
 
 ### 17.2 Existing contracts (unchanged)
 

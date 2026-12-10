@@ -698,12 +698,12 @@ Developer code path:
 |-----------|--------|------|
 | `Agent` ABC | **Done** | `intergrax/agents/agent_contract.py` |
 | `UAEPAgent` protocol | **Done** | `intergrax/agents/uaep_protocol.py` |
-| `UAEPExecutor` | **Done** | `intergrax/agents/authoring/uaep_*.py` |
+| `UAEPExecutor` | **Done** | `intergrax/runtime/nexus/uaep/uaep_executor.py` |
 | `AgentEngine` | **Done** | `intergrax/runtime/nexus/agents/agent_engine.py` |
 | `IntergraxAgent` + `@step` | **Done** | `intergrax/agents/authoring` |
 | `HarnessReferenceAgent` | **Done** | `intergrax/agents/harness_reference_agent.py` |
 | `CognitiveAgent` base | **Done** ACP-1 | `intergrax/agents/authoring/patterns/base.py` |
-| Pattern classes | **Done** ACP-2–6 | `intergrax/agents/authoring/patterns/*.py` |
+| Pattern classes | **Done** ACP-2–6 | `intergrax/agents/authoring/patterns/` |
 | Reference pattern probes | **Done** ACP-9 | `intergrax/agents/authoring/patterns/reference.py` |
 | Legacy pipeline bridge | **Removed** (LEG-3 · LEG-5 Done) | ADR-FLOW-005 - ACP-only execution |
 | `AgentRunRequest` / `Result` | **Done** ACP-DX-1 | `intergrax/contracts/agent_run.py` |

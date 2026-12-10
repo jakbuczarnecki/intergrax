@@ -538,7 +538,7 @@ All implementation tasks: [`plan/REASONING_AND_COGNITION.md`](../../maintainers/
 | [`MEMORY.md`](../MEMORY.md) §7 | Context compiler feeds cognition inputs |
 | [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md) | Post-reasoning verification (PEV) |
 | [`PLATFORM_FOUNDATION.md`](../PLATFORM_FOUNDATION.md) §8.3 | Nexus owns global reasoning |
-| `guides/INTEGRAX_HARNESS_AUDIT_MAP.md` §7 | Audit procedure |
+| `guides/INTEGRAX_HARNESS_AUDIT_MAP.md` §7 | Audit procedure (guide no longer in the tree; historical reference) |
 | [`guides/AGENT_CREATION_GUIDE.md`](../../technical/guides/AGENT_CREATION_GUIDE.md) Appendix I §I.4 | Planning strategies for authors |
 | [`adr/entries/2026-06-07/ADR-FLOW-001.md`](../../technical/adr/entries/2026-06-07/ADR-FLOW-001.md) | Delegation expansion in plans |
 | [`adr/entries/2026-06-07/ADR-FLOW-003.md`](../../technical/adr/entries/2026-06-07/ADR-FLOW-003.md) | MODIFY_PLAN reserved semantics |
@@ -566,10 +566,10 @@ All implementation tasks: [`plan/REASONING_AND_COGNITION.md`](../../maintainers/
 | `runtime/nexus/tools/catalog_tool_planner.py` | 1 | 3 | Tool planning |
 | `runtime/nexus/tools/tool_planning_service.py` | 1 | 3 | Tool plan LLM service |
 | `contracts/decision_record.py` | 0 | 2 | DecisionRecord contract |
-| `intergrax/agents/authoring/uaep_*.py` | 2 | 2 | UAEP + DECISION_EMITTED |
+| `intergrax/runtime/nexus/uaep/uaep_executor.py` | 2 | 2 | UAEP + DECISION_EMITTED |
 | `applications/_shared/orchestration_wiring.py` | 3 | 1 | Profile → planner/classifier |
 | `applications/contracts/graph_builder.py` | 3 | 1 | Declarative graph authoring |
-| `intergrax/applications/contracts/environment_profile/__init__.py` | 3 | - | `OrchestrationProfile` |
+| `intergrax/applications/contracts/environment_profile/sub_profiles.py` | 3 | - | `OrchestrationProfile` |
 | `prompts/registry` | 0 | input | Prompt assets |
 | `runtime/architecture/prompt_composition.py` | 1 | input | Layer composition |
 

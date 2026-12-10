@@ -601,6 +601,8 @@ RAG bootstrap: `create_default_vectorstore_manager()` in `intergrax/rag/vectorst
 | `lab_json` | USAGE.md |
 | `slash_command` | USAGE.md |
 
+> Historical: no `lab_json` or `slash_command` provider code or `USAGE.md` exists in the current tree; the rows and claims about them in this document are design history, not current state.
+
 ---
 
 ### Collaboration suite

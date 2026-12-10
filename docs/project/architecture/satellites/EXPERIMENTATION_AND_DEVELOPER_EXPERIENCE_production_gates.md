@@ -22,7 +22,7 @@ Architecture health MUST be measured, not inferred.
 |---------|------|
 | `intergrax/scaffold` | `new-agent`, `new-application`, `new-skill` |
 | `intergrax/cli/doctor.py` | Harness health checks |
-| `docs/project/maintainers/bootstrap/idea_audit.txt` | **Mode I** - idea intake procedure (natural language in chat; `agent-env/rules/intergrax-idea-audit.md`) |
+| `docs/project/maintainers/bootstrap/idea_audit.txt` | **Mode I** - idea intake procedure (natural language in chat; the former rule file `intergrax-idea-audit.md` no longer exists, historical reference) |
 | `scripts/ci/test.bat` / `pytest -m gate` | Mandatory merge gates |
 | `guides/AGENT_CREATION_GUIDE.md` | Author workflow |
 
