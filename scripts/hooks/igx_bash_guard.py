@@ -561,23 +561,51 @@ _DATA_COMMANDS = frozenset(
 )
 
 
+# Not part of a longer name, a path, or a PowerShell ``$variable``: ``CI_FOO=``, ``--ci``, ``a/ci=``, ``$ci =`` pass.
+_NAME_START = r"(?<![\w./\\$-])"
+# The PowerShell provider drive: the name counts only when it directly follows ``Env:`` (optionally ``\`` or ``/``,
+# optionally quoted), so no path-excluding lookbehind is needed for these forms.
+_ENV_DRIVE = r"""\bEnv:[\\/]?['"]?"""
+_PS_WRITERS = r"(?:set-item|si|new-item|ni|set-content|sc|add-content|ac)"
+# One table: form label -> pattern with ``{n}`` for the escaped name. Every form has a positive test per protected
+# name and case (tests/unit/governance/test_progressive_testing_guard.py). ``Set-Variable``/``sv`` is no environment
+# assignment and is not listed; ``echo $env:CI`` is a read and matches nothing here.
+_ASSIGNMENT_FORMS: tuple[tuple[str, str], ...] = (
+    # POSIX and cmd inline: ``NAME=v cmd``, ``a; NAME=v``, ``env NAME=v cmd``, ``env -S ... NAME=v``, ``NAME+=v``
+    ("posix inline NAME=", rf"{_NAME_START}{{n}}\s*[+:]?="),
+    ("posix export/declare", rf"\b(?:export|declare|typeset|readonly|local)\b[^;&|\n]*?{_NAME_START}{{n}}\b"),
+    # cmd: ``set NAME=v``, ``set "NAME=v"``, ``setx NAME v``
+    ("cmd set", r"\bset\s+[\"']?{n}\b"),
+    ("cmd setx", r"\bsetx\s+[\"']?{n}\b"),
+    # PowerShell variable forms: ``$env:NAME =``, ``${{env:NAME}} =``
+    ("ps $env:", r"\$env:{n}\s*[+.]?="),
+    ("ps ${env:}", r"\$\{env:{n}\}\s*[+.]?="),
+    # PowerShell provider cmdlets and aliases targeting ``Env:NAME`` / ``Env:\NAME`` / ``Env:/NAME``
+    ("ps provider cmdlet", rf"\b{_PS_WRITERS}\b[^;&|\n]*?{_ENV_DRIVE}{{n}}\b"),
+    # .NET: ``[Environment]::SetEnvironmentVariable('NAME', ...)``, ``[System.Environment]::...``
+    ("dotnet SetEnvironmentVariable", r"SetEnvironmentVariable\s*\(\s*['\"]{n}['\"]"),
+    # Python inline
+    ("python putenv/setdefault/update", r"(?:putenv|setdefault|environ\.update)\s*\([^)]*['\"]{n}['\"]"),
+    ("python environ[...] =", r"environ\s*\[\s*['\"]{n}['\"]\s*\]\s*="),
+    ("python environ dict", rf"{_NAME_START}{{n}}['\"]?\s*:\s*['\"]?\d"),
+)
+# Fail closed: ``Env:`` followed by a protected name anywhere (not the ``$env:`` read form) is denied even when no known
+# assignment form matched, e.g. a cmdlet or alias this table does not list. A read such as ``Get-Item Env:CI`` is denied
+# too; the data-command skip (``echo``, ``get-content``...) keeps plain text and reads through those commands allowed.
+_FAIL_CLOSED_ENV_DRIVE = rf"(?<![$\w]){_ENV_DRIVE}{{n}}\b"
+
+
 def _sets_variable(text: str, name: str) -> bool:
-    """``NAME=..`` in any shell form (inline, export, set, ``$env:``, ``env``, ``-e``), ``setx NAME``, ``Set-Item``,
-    ``SetEnvironmentVariable`` and the Python ``environ`` / ``putenv`` forms."""
+    """True when ``text`` assigns the environment variable ``name`` in a form of ``_ASSIGNMENT_FORMS``, or names it on
+    the PowerShell ``Env:`` drive (fail closed). Case-insensitive: Windows environment names are."""
     n = re.escape(name)
-    return bool(
-        re.search(rf"(?<![\w-]){n}\s*(?:\+|:)?=", text, re.I)  # Windows names are case-insensitive
-        or re.search(
-            rf"\b(?:setx|set|export|set-item|set-content|new-item|sc|set-variable)\b[^;&|\n]*?(?<![\w./\\-]){n}\b",
-            text,
-            re.I,
-        )
-        or re.search(rf"SetEnvironmentVariable\s*\(\s*['\"]{n}['\"]", text, re.I)
-        or re.search(rf"(?:putenv|setdefault|environ\.update)\s*\([^)]*['\"]{n}['\"]", text, re.I)
-        or re.search(rf"environ\s*\[\s*['\"]{n}['\"]\s*\]\s*=", text, re.I)
-        or re.search(rf"(?<![\w-]){n}['\"]?\s*:\s*['\"]?\d", text, re.I)
-        and "environ" in text.lower()
-    )
+    for label, pattern in _ASSIGNMENT_FORMS:
+        if label == "python environ dict":
+            if "environ" in text.lower() and re.search(pattern.replace("{n}", n), text, re.I):
+                return True
+        elif re.search(pattern.replace("{n}", n), text, re.I):
+            return True
+    return bool(re.search(_FAIL_CLOSED_ENV_DRIVE.replace("{n}", n), text, re.I))
 
 
 def _operator_env_reason(command: str, *, posix: bool = True) -> str:

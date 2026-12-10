@@ -469,6 +469,9 @@ OPERATOR_ENV_DENIED = [
     "export CI=1 && uv run python -m scripts.governance.igx_gov ticket",
     "$env:CI = '1'; uv run python -m scripts.governance.igx_gov prepush",
     "set CI=1 && uv run pytest tests/unit/x.py",
+    # CI is denied in every assignment form, whatever the command runs (these SET the variable)
+    "CI=1 echo hello",
+    "export CI=1",
 ]
 OPERATOR_ENV_ALLOWED = [
     "uv run pytest tests/unit/governance/test_package_b_binding.py",
@@ -477,8 +480,6 @@ OPERATOR_ENV_ALLOWED = [
     "grep -rn IGX_OPERATOR_HEAVY_TESTS docs",
     "rg IGX_PYTEST_ADMISSION=off agent-env",
     "git commit -m 'document IGX_OPERATOR_HEAVY_TESTS=1 as an Operator setting'",
-    "CI=1 echo hello",  # no pytest or igx_gov in the command
-    "export CI=1",
     "ls tests/unit/governance",
     "uv run pytest tests/unit/x.py -k CI",
 ]
