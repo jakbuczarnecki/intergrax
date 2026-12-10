@@ -843,3 +843,52 @@ def test_t_igx_178_a_review_record_fallbacks() -> None:
     settings = json.loads(SETTINGS.read_text(encoding="utf-8"))
     deny = settings["permissions"]["deny"]
     assert "PowerShell(*igx_gov review-record*)" in deny and "PowerShell(*review_record*)" in deny
+
+
+def _decision(payload: dict, **env: str) -> str:
+    base = {k: v for k, v in os.environ.items() if k not in ("IGX_HOOKS", "IGX_GOAL_MODE", "IGX_GOAL_DIR")}
+    done = subprocess.run(
+        [sys.executable, str(HOOK)],
+        input=json.dumps({"tool_name": "Bash", **payload}),
+        capture_output=True,
+        text=True,
+        env={**base, **env},
+        check=False,
+    )
+    out = json.loads(done.stdout) if done.stdout.strip() else {}
+    return str(out.get("hookSpecificOutput", {}).get("permissionDecision", "allow" if done.returncode == 0 else "deny"))
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "python -m scripts.hooks.igx_goal resume g1",
+        "uv run python -m scripts.hooks.igx_goal resume g1 --session s",
+        "python scripts/hooks/igx_goal.py --shadow resume g1",
+    ],
+)
+def test_model_issued_goal_resume_asks_like_the_stop_guard_takeover(tmp_path: Path, command: str) -> None:
+    assert _decision({"tool_input": {"command": command}, "cwd": str(tmp_path)}) == "ask"
+    asked = json.loads(SETTINGS.read_text(encoding="utf-8"))["permissions"]["ask"]
+    assert "Bash(python scripts/hooks/igx_stop_guard.py *--takeover*)" in asked
+    assert "Bash(python -m scripts.hooks.igx_goal *resume*)" in asked
+
+
+def test_goal_stop_stays_allowed(tmp_path: Path) -> None:
+    command = "python -m scripts.hooks.igx_goal stop g1"
+    assert _decision({"tool_input": {"command": command}, "cwd": str(tmp_path)}) == "allow"
+
+
+def test_goal_hook_denies_a_superseded_lease_only_when_the_mode_is_on(tmp_path: Path) -> None:
+    sys.path.insert(0, str(HOOK.parent.parent.parent))
+    from scripts.hooks import igx_goal as goal  # noqa: PLC0415
+
+    gdir = tmp_path / "goals"
+    rec = goal.new_record("g1", "o", "s1", [], 1.0)
+    rec["lease"].update(owner="s2", epoch=2, sessions=["s1", "s2"])
+    goal.save(gdir, rec)
+    payload = {"tool_input": {"command": "python -m scripts.hooks.igx_bounded x"}, "cwd": str(tmp_path)}
+    baseline = _decision({**payload, "session_id": "s1"}, IGX_GOAL_DIR=str(gdir))
+    assert _decision({**payload, "session_id": "s1"}, IGX_GOAL_DIR=str(gdir), IGX_GOAL_MODE="shadow") == baseline
+    assert _decision({**payload, "session_id": "s1"}, IGX_GOAL_DIR=str(gdir), IGX_GOAL_MODE="on") == "deny"
+    assert _decision({**payload, "session_id": "s2"}, IGX_GOAL_DIR=str(gdir), IGX_GOAL_MODE="on") == baseline

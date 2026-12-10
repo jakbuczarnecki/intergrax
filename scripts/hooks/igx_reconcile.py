@@ -7,6 +7,10 @@ The function reads nothing from disk or network: every observation arrives throu
 
 ``shadow_stop`` imports the active plan into a SHADOW record, reconciles with local read-only probes and appends
 one comparison line; it can never change the old Stop decision.
+
+Retry bounds (plan 10.5): a dead producer is requeued with attempts + 1 and goes to ``blocked`` once attempts reach
+``MAX_ATTEMPTS`` (3). A ``failed`` item is retried when its input changed (counter ``unchanged_retries`` reset); with an
+unchanged input it gets exactly ONE more attempt, and a second failure with the same input leads to ``blocked``.
 """
 
 from __future__ import annotations
@@ -81,6 +85,8 @@ def apply_actions(rec: dict, actions: list[dict]) -> None:
         item = next(i for i in rec["items"] if i["id"] == act["item"])
         item["state"], item["attempts"] = act["state"], act.get("attempts", item.get("attempts", 0))
         item["last_digest"] = item.get("input")
+        if "unchanged_retries" in act:
+            item["unchanged_retries"] = act["unchanged_retries"]
 
 
 def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Decision:  # noqa: C901, PLR0912
@@ -130,7 +136,21 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
             else:
                 live.append(waits[it["wait"]]["key"])
         elif s in ("failed", "blocked") and it.get("input") != it.get("last_digest"):
-            actions.append(_requeue(it, "input-changed", release=False))  # retried only when its input changed
+            act = _requeue(it, "input-changed", release=False)  # retried when its input changed
+            act["unchanged_retries"] = 0
+            actions.append(act)
+        elif s == "failed" and it.get("unchanged_retries", 0) < 1:
+            n = it.get("attempts", 0) + 1  # unchanged input: ONE more attempt
+            actions.append(
+                {
+                    "item": it["id"],
+                    "state": "ready",
+                    "attempts": n,
+                    "why": "unchanged-retry",
+                    "release": False,
+                    "unchanged_retries": 1,
+                }
+            )
         elif s == "failed":
             actions.append(
                 {"item": it["id"], "state": "blocked", "attempts": it.get("attempts", 0), "why": "ineffective-retry"}
@@ -239,24 +259,33 @@ def local_probes(gdir: Path, now: float | None = None) -> Probes:
     return Probes(now=time.time() if now is None else now, wait=wait)
 
 
-def _find_root(start: Path) -> Path | None:
+def _find_root(start: Path, pointer_cleared: bool = False) -> Path | None:
     for base in (start, *start.parents):
         if (base / ".tmp/session/autonomy/active-plan").is_file():
             return base
         if (base / ".git").exists():
-            return None
+            return base if pointer_cleared else None
     return None
 
 
-def shadow_stop(event: dict, old_decision: str) -> None:
+def capture_plan(event: dict) -> str | None:
+    """Read the active plan pointer now (call before the old guard decides: ``PLAN COMPLETE`` clears it)."""
+    root = _find_root(Path(str(event.get("cwd") or Path.cwd())).resolve())
+    if root is None:
+        return None
+    pointer = (root / ".tmp/session/autonomy/active-plan").read_text(encoding="utf-8").strip().splitlines()
+    return pointer[0].strip() if pointer and pointer[0].strip() else None
+
+
+def shadow_stop(event: dict, old_decision: str, captured_plan: str | None = None) -> None:
     """Compare the new decision with the old guard's (``block`` or ``allow``); effects only in shadow files."""
     if os.environ.get("IGX_GOAL_MODE", "").strip().lower() not in ("", "shadow"):
         return
-    root = _find_root(Path(str(event.get("cwd") or Path.cwd())).resolve())
+    root = _find_root(Path(str(event.get("cwd") or Path.cwd())).resolve(), pointer_cleared=bool(captured_plan))
     if root is None:
         return
-    pointer = (root / ".tmp/session/autonomy/active-plan").read_text(encoding="utf-8").strip().splitlines()
-    plan = Path(pointer[0].strip()) if pointer and pointer[0].strip() else None
+    plan_text = captured_plan if captured_plan else capture_plan(event)
+    plan = Path(plan_text) if plan_text else None
     if plan is None:
         return
     plan = plan if plan.is_absolute() else root / plan

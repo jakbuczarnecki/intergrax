@@ -6,6 +6,8 @@ from __future__ import annotations
 import inspect
 import json
 import os
+import subprocess
+import sys
 import threading
 from pathlib import Path
 
@@ -58,6 +60,66 @@ def test_lease_takeover_has_exactly_one_winner_in_50_races(gdir: Path) -> None:
         assert len(wins) == 1, (n, wins)
         rec = goal.load(gdir, gid)
         assert rec["lease"]["epoch"] == 2 and rec["lease"]["owner"] == wins[0]
+
+
+def test_lease_takeover_through_the_cli_has_exactly_one_winner_per_round(tmp_path: Path) -> None:
+    repo = Path(__file__).resolve().parents[3]
+    gdir = tmp_path / "igx-goals"
+    env = {**os.environ, "IGX_GOAL_DIR": str(gdir), "IGX_GOAL_MODE": "shadow"}
+    for n in range(5):
+        gid = f"proc{n}"
+        _make(gdir, gid, "old")
+        _stale(gdir, gid)
+        cmd = lambda name, gid=gid: [  # noqa: E731
+            sys.executable, "-m", "scripts.hooks.igx_goal", "open", gid, "--session", name,
+        ]  # fmt: skip
+        procs = [
+            subprocess.Popen(cmd(f"p{i}"), cwd=repo, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)  # noqa: S603
+            for i in range(4)
+        ]
+        codes = [p.wait(timeout=120) for p in procs]
+        for p in procs:
+            p.stdout.close()
+            p.stderr.close()
+        assert sorted(codes) == [0, goal.REFUSED, goal.REFUSED, goal.REFUSED], (n, codes)
+        rec = goal.load(gdir, gid)
+        assert rec["lease"]["epoch"] == 2 and rec["lease"]["owner"] in {f"p{i}" for i in range(4)}
+
+
+def test_stale_lock_steal_is_atomic_two_stealers_never_hold_the_lock_together(gdir: Path) -> None:
+    gdir.mkdir(parents=True)
+    (gdir / ".lock").write_text("999999999 1.0", encoding="utf-8")  # dead pid, ancient stamp
+    holders, worst, errors = [0], [0], []
+    guard = threading.Lock()
+    start = threading.Barrier(8)
+
+    def work() -> None:
+        start.wait()
+        try:
+            with goal.locked(gdir):
+                with guard:
+                    holders[0] += 1
+                    worst[0] = max(worst[0], holders[0])
+                threading.Event().wait(0.02)
+                with guard:
+                    holders[0] -= 1
+        except goal.GoalError as exc:
+            errors.append(exc)
+
+    threads = [threading.Thread(target=work) for _ in range(8)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert worst[0] == 1 and not errors
+    assert not list(gdir.glob(".lock*"))
+
+
+def test_live_lock_is_not_stolen_and_leaves_no_residue(gdir: Path) -> None:
+    gdir.mkdir(parents=True)
+    import time
+
+    (gdir / ".lock").write_text(f"{os.getpid()} {time.time()}", encoding="utf-8")
+    goal._break_stale(gdir / ".lock")
+    assert (gdir / ".lock").is_file() and [p.name for p in gdir.glob(".lock*")] == [".lock"]
 
 
 def test_alive_owner_cannot_be_taken_over_and_old_owner_is_fenced(gdir: Path) -> None:
@@ -272,6 +334,37 @@ def test_test_claim_equivalence_table(
     assert got["answer"] == answer
     if unproven is not None:
         assert got["unproven"] == unproven
+
+
+def _selector_rec(selectors: list[str], options: str = "-q", **cases: str) -> dict:
+    rec = goal.new_record("g", "o", "s", [], NOW)
+    goal.test_record(rec, {**FP, "options": options}, {f"tests.a.test_m::{k}": v for k, v in cases.items()}, selectors)
+    return rec
+
+
+@pytest.mark.parametrize(
+    ("selectors", "options", "cases", "target", "answer"),
+    [
+        (["tests/a/test_m.py"], "-q", {"t1": "passed", "t2": "passed"}, "tests/a/test_m.py", "reuse"),
+        (["tests/a"], "-q", {"t1": "passed"}, "tests/a/test_m.py", "reuse"),  # parent selected
+        (["tests"], "-q", {"t1": "passed"}, "tests/a", "reuse"),
+        (["tests/a/test_m.py"], "-q", {"t1": "passed", "t2": "failed"}, "tests/a/test_m.py", "run"),  # one failed
+        (["tests/a/test_m.py"], "-q", {"t1": "passed", "t2": "skipped"}, "tests/a/test_m.py", "run"),
+        (["tests/a/test_m.py"], "-q", {}, "tests/a/test_m.py", "run"),  # no case executed
+        (["tests/a/test_m.py::t1"], "-q", {"t1": "passed"}, "tests/a/test_m.py", "run"),  # node id only
+        (["tests/b"], "-q", {"t1": "passed"}, "tests/a/test_m.py", "run"),  # path not selected
+        (["tests/a/test_m.py"], "-q -k t1", {"t1": "passed"}, "tests/a/test_m.py", "run"),  # -k
+        (["tests/a/test_m.py"], "-q -m fast", {"t1": "passed"}, "tests/a/test_m.py", "run"),  # -m
+        (["tests/a/test_m.py"], "-q --deselect x", {"t1": "passed"}, "tests/a/test_m.py", "run"),
+        ([], "-q", {"t1": "passed"}, "tests/a/test_m.py", "run"),  # selectors unknown
+    ],
+)
+def test_file_and_directory_selectors_need_an_unfiltered_fully_passed_run(
+    selectors: list[str], options: str, cases: dict, target: str, answer: str
+) -> None:
+    rec = _selector_rec(selectors, options, **cases)
+    got = goal.test_claim(rec, {**FP, "options": options}, [target])
+    assert got["answer"] == answer
 
 
 def test_dirty_recorded_run_is_never_reused() -> None:

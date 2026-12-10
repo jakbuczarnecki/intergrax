@@ -7,6 +7,10 @@ lock file. The record GRANTS NOTHING: nothing here returns an allow decision; it
 Operator stop) and to schedule. Nothing in this module is wired into a hook except ``shell_guard_hook``, which
 returns None unless ``IGX_GOAL_MODE=on``.
 
+Verbs implemented: ``open`` (creates the record; also acquire / takeover of the lease), ``item``, ``wait``,
+``reserve``, ``release``, ``test-claim``, ``test-record``, ``status``, ``stop``, ``resume``, ``import-plan``,
+``export-plan`` and ``criterion add|met|supersede``.
+
 CLI: ``python -m scripts.hooks.igx_goal <verb> <goal> [--session S --epoch N] ...``; exit 0 ok, 2 invalid,
 3 stale epoch (stand down), 4 Operator stop, 5 refused (lease alive, lock timeout, conflict).
 """
@@ -99,18 +103,41 @@ def goals_dir(shadow: bool = False, cwd: Path | None = None) -> Path:
     return common_dir(root) / ("igx-goals-shadow" if shadow else "igx-goals")
 
 
-def _break_stale(lock: Path) -> None:
+def _lock_is_stale(lock: Path) -> bool:
     try:
         text = lock.read_text(encoding="utf-8")
         pid, stamp = text.split()
-        stale = not pid_alive(int(pid)) or time.time() - float(stamp) > LOCK_STALE
+        return not pid_alive(int(pid)) or time.time() - float(stamp) > LOCK_STALE
     except ValueError:  # created but not yet written
-        stale = time.time() - lock.stat().st_mtime > LOCK_STALE if lock.exists() else False
+        try:
+            return time.time() - lock.stat().st_mtime > LOCK_STALE
+        except OSError:
+            return False
     except OSError:
+        return False
+
+
+def _break_stale(lock: Path) -> None:
+    """Atomic steal: rename the lock to a unique name; only the process whose rename succeeded may proceed.
+
+    The renamed file is judged again; a live lock taken by mistake (another stealer was faster) is put back
+    without replacing anything (``os.link`` fails when a new lock exists).
+    """
+    if not _lock_is_stale(lock):
         return
-    if stale:
+    mine = lock.with_name(f".lock.stolen.{os.getpid()}.{time.monotonic_ns()}")
+    try:
+        os.rename(lock, mine)
+    except OSError:
+        return  # another stealer won, or the holder released
+    if _lock_is_stale(mine):
         with contextlib.suppress(OSError):
-            lock.unlink()
+            mine.unlink()
+        return
+    with contextlib.suppress(OSError):
+        os.link(mine, lock)
+    with contextlib.suppress(OSError):
+        mine.unlink()
 
 
 @contextlib.contextmanager
@@ -584,25 +611,59 @@ def parse_junit(path: Path) -> dict[str, str]:
     return cases
 
 
-def test_record(rec: dict, fp: dict, cases: dict[str, str]) -> None:
-    rec["tests"].append({"fp": fp, "cases": cases})
+_FILTER_OPTS = re.compile(r"(?:^|\s)(?:-k|-m|--deselect|--ignore|--lf|--last-failed|--sw|--stepwise)(?=[\s=]|$|\S)")
+
+
+def _path_norm(path: str) -> str:
+    return re.sub(r"/+", "/", path.replace("\\", "/")).strip().removeprefix("./").rstrip("/")
+
+
+def _dotted(path: str) -> str:
+    return re.sub(r"\.py$", "", _path_norm(path)).replace("/", ".")
+
+
+def _under(case: str, path: str) -> bool:
+    prefix = _dotted(path)
+    return case.startswith(prefix) and case[len(prefix) : len(prefix) + 1] in (".", ":")
+
+
+def test_record(rec: dict, fp: dict, cases: dict[str, str], selectors: list[str] | None = None) -> None:
+    rec["tests"].append({"fp": fp, "cases": cases, "selectors": [_path_norm(x) for x in selectors or []]})
+
+
+def _selector_proven(old: dict, run: dict, target: str) -> bool:
+    """10.4: a run proves a file / directory selector when it selected that path or a parent of it, was not filtered
+    (no ``-k`` / ``-m`` / deselection), executed at least one case under it and every case under it passed."""
+    path = _path_norm(target)
+    if _FILTER_OPTS.search(" " + str(old.get("options", ""))):
+        return False
+    if not any("::" not in s and (s == path or path.startswith(s + "/")) for s in run.get("selectors", []) if s):
+        return False
+    outcomes = [o for c, o in run["cases"].items() if _under(c, path)]
+    return bool(outcomes) and all(o == "passed" for o in outcomes)
 
 
 def test_claim(rec: dict, fp: dict, targets: list[str], mandatory: bool = False) -> dict:
-    """``reuse`` / ``partial`` (with the unproven targets) / ``run``; unknown field or ``mandatory`` is ``run``."""
-    want = [junit_id(t) for t in targets]
-    if mandatory or not want or not fp.get("clean") or any(v in ("", None) for k, v in fp.items() if k != "env"):
+    """``reuse`` / ``partial`` (with the unproven targets) / ``run``; unknown field or ``mandatory`` is ``run``.
+
+    Node ids are proven by an equivalent clean run that passed that case; file / directory selectors by
+    ``_selector_proven``. Anything else stays unproven.
+    """
+    if mandatory or not targets or not fp.get("clean") or any(v in ("", None) for k, v in fp.items() if k != "env"):
         return {"answer": "run", "unproven": targets}
     proven: set[str] = set()
+    paths: set[str] = set()
     for run in rec["tests"]:
         old = run["fp"]
-        if (
+        if not (
             old.get("clean")
             and all(old.get(k) == fp.get(k) for k in fp)
             and all(v not in ("", None) for k, v in old.items() if k != "env")
         ):
-            proven |= {c for c, outcome in run["cases"].items() if outcome == "passed"}
-    unproven = [t for t, w in zip(targets, want, strict=True) if w not in proven]
+            continue
+        proven |= {c for c, outcome in run["cases"].items() if outcome == "passed"}
+        paths |= {_path_norm(t) for t in targets if "::" not in t and _selector_proven(old, run, t)}
+    unproven = [t for t in targets if (_path_norm(t) not in paths if "::" not in t else junit_id(t) not in proven)]
     return {
         "answer": "reuse" if not unproven else "partial" if len(unproven) < len(targets) else "run",
         "unproven": unproven,
@@ -837,7 +898,7 @@ def _run(a) -> dict:  # noqa: ANN001, C901, PLR0911, PLR0912
                 mark_criterion(rec, a.id, met_sha=a.met or "", ref=a.ref or "", reason=a.reason or "", now=now)
             return {"criterion": a.id}
         if verb == "test-record":
-            test_record(rec, fingerprint(root, a.options or ""), parse_junit(Path(a.junit)))
+            test_record(rec, fingerprint(root, a.options or ""), parse_junit(Path(a.junit)), _csv(a.targets))
             return {"recorded": len(rec["tests"])}
     raise GoalError(f"unknown verb {verb}")
 

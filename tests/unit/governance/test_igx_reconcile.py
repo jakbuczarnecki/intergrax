@@ -119,7 +119,11 @@ def test_only_operator_waits_escalate_with_the_decision_list() -> None:
 def test_failed_item_is_retried_only_when_its_input_changed() -> None:
     same = _rec({"item_id": "a", "state": "failed", "input": "h1", "last_digest": "h1", "failure": "ci"})
     d = rc.reconcile(same, _probes())
-    assert d.actions[0]["state"] == "blocked" and d.outcome == "escalate"  # unchanged input: no repeat
+    assert d.actions[0]["why"] == "unchanged-retry" and d.items == ["a"]  # unchanged input: ONE more attempt
+    rc.apply_actions(same, d.actions)
+    same["items"][0]["state"] = "failed"  # fails again with the same input
+    d = rc.reconcile(same, _probes())
+    assert d.actions[0]["state"] == "blocked" and d.outcome == "escalate"  # two attempts, unchanged: blocked
     changed = _rec({"item_id": "a", "state": "failed", "input": "h2", "last_digest": "h1"})
     d = rc.reconcile(changed, _probes())
     assert d.actions[0]["why"] == "input-changed" and d.items == ["a"]
@@ -236,6 +240,20 @@ def test_shadow_stop_logs_a_comparison_and_writes_only_the_shadow_directory(
     assert second["new"] == "allow" and second["agree"] is False  # unchanged digest: no second refusal
     assert {"time", "reason", "goal"} <= set(first)
     assert (root / ".git" / "igx-goals-shadow").is_dir() and not (root / ".git" / "igx-goals").exists()
+
+
+def test_shadow_stop_logs_a_stop_that_cleared_the_plan_pointer(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("IGX_GOAL_MODE", raising=False)
+    root = _project(tmp_path)
+    event = {"cwd": str(root), "session_id": "s1"}
+    captured = rc.capture_plan(event)
+    assert captured
+    (root / ".tmp/session/autonomy/active-plan").unlink()  # PLAN COMPLETE cleared the pointer
+    rc.shadow_stop(event, "allow")
+    assert _log(root) == []  # without the early capture nothing is logged
+    rc.shadow_stop(event, "allow", captured)
+    (line,) = _log(root)
+    assert line["old"] == "allow" and "new" in line
 
 
 @pytest.mark.parametrize("mode", ["off", "on"])
