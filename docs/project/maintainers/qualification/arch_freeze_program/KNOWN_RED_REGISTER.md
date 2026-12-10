@@ -11,7 +11,7 @@ Ticket `T-IGX-050-J` (`plan_pending`); row KR-28 added by ticket `T-IGX-050-M` (
 - Proposed M3 rule (from the plan's known-red policy): the red set at M3 equals the ENV and OUT rows exactly. FIX and UNKNOWN rows must be gone, or the freeze qualification fails.
 - Baseline for the W0 rows: `AUDIT_BASELINE_2 = 7960ae7f6c82da60ca9acdc0ceebf63810002a42`, dispatch run `43858238803`. Counts are quoted with their source.
 
-Totals: 28 rows. FIX 20, ENV 8, OUT 0, UNKNOWN 0. (P-R0-4 reclassified the former seven UNKNOWN rows; proposed classes, not Operator decisions.)
+Totals: 28 rows. FIX 20, ENV 8, OUT 0, UNKNOWN 0. Red classes (section 2a): FIX-OPEN 7, FIXED 12, NARROWED 1, PENDING-ENV 4, PROVEN-ENV 4. (P-R0-4 reclassified the former seven UNKNOWN rows; proposed classes, not Operator decisions.)
 
 ## 2. Register
 
@@ -45,6 +45,41 @@ Totals: 28 rows. FIX 20, ENV 8, OUT 0, UNKNOWN 0. (P-R0-4 reclassified the forme
 | KR-26 | F-W3-001: FREEZE B5 directory naming (`verify_b5_publication_tree` expects `qualification_at_<TES>`) | **FIX** (resolved) | **Resolved (JSON status FIXED):** a proxy test file (the row itself is not a pytest node) ran green at `ae162f9bf` (`.tmp/proof/af-r4b/run3`). Originally: `ENT_AUDIT_X_W3_FINDINGS_DISPOSITION.md` F-W3-001: `verify_b5_publication_tree` expects `qualification_at_<TES>`; the FREEZE tree has `freeze_normal_at_<TES>` (1 naming-prefix error on replay). Validator change, not environmental. A limitation label is not an OUT decision for ARCH-FREEZE. _Note:_ P-R0-4 proposed FIX. Not a pytest node. | `intergrax/platform/enterprise_audit/validators.py` (`verify_b5_publication_tree`) | not ENV; re-measure `verify_b5_publication_tree` on `freeze_normal_at_32a963344…` → 0 errors after FIX |
 | KR-27 | `embedding_provider` tests failing with `UnknownIntegrationError` for slug `ollama` (2) inside `VBN-REACHABILITY` | **FIX** (resolved) | **Resolved (JSON status FIXED):** proxy test files (no node ids were registered) ran green at `ae162f9bf` (`.tmp/proof/af-r4b/run3`). Originally: `ENT_AUDIT_X_ARCH_FREEZE_HANDOFF.md` item 2 and T-IGX-036-X lineage: `UnknownIntegrationError` for slug `ollama` — embedding-catalog registration (B-REG-P), not missing extras. Debt register A-13 also mentions the slug for `test_harness_evaluation_wiring`. _Note:_ P-R0-4 proposed FIX. | product path — `intergrax/integrations/providers/embedding_provider/ollama/register.py` plus harness registration | not ENV; `uv run pytest tests/qualification/pdc_x/p6_debt/test_p6debt_ollama_single_manifest.py -v` @ `<QUALIFICATION_SHA>` |
 | KR-28 | M-1 (PT-WB review of PR #654): two `tests/acceptance/llm_routing` nodes patch a name that the train no longer has | **FIX** (resolved) | **Resolved (JSON status FIXED):** the registered nodes ran green at `ae162f9bf` (`.tmp/proof/af-r4b/run3`; none of that run's 8 failures is in this row). Originally: Listed as known-red candidates by the independent review of PR #654 (PT-WB) and by the orchestrator: both files patch `intergrax.applications._shared.llm_resolver._create_base_llm_adapter` (`:61` and `:60`), outside PT-WB's write set; neither node is in `expected_red_A01.json` or this register before this row. Static reading, not a run: that name is defined at `origin/development@cb60f683f` and at `arch-freeze/rw-train@05699b633` (after PT-WA) and is absent from the module at `arch-freeze/rw-train@6b94d202f` (after PT-WB, PR #654), so `monkeypatch.setattr` would raise `AttributeError` there. The PR #654 body is quoted as saying the nodes were already red at the train head; the static reading shows the break at `6b94d202f`, so the exact train SHA at which they first went red is not established here. The nodes do not run in the CI jobs of PR #654. On `development` they are not affected. _Note:_ Registered by T-IGX-050-M. Related residuals of PT-WB that need no node id here: NT-OWN-05-1 guards 1 of 5 responsibilities, and a stale `host/factory.py` entry in the closed provider list (owner PT-G01). Nodes (node_ids): 2 listed in the JSON. | PT-G01 (EQO-A node; PT-WB merged without editing the two files) | not ENV |
+
+## 2a. AFS-W2-05 red classes
+
+Every row carries one `red_class` in the JSON twin (field `red_class`, basis in `class_basis`). Classes: FIXED, PROVEN-ENV, PENDING-ENV (ENV by cause, no proof reference yet, see `pending_reason`), NARROWED and FIX-OPEN (both mapped to `AFS-W3-22`), OUT (only with a cited Operator decision; none set). Rows that look OUT are recorded as `out_proposal` in the JSON, not applied (KR-06, KR-12). PENDING-ENV and FIX-OPEN extend the specification class set (FIXED, PROVEN-ENV, NARROWED, OUT); both are mapped to `AFS-W3-22`, and FIX-OPEN means the fix is not landed or not yet confirmed against the registered set (KR-13). Gate: `tests/unit/docs/test_known_red_classification.py` fails on any unclassified or unmapped row. Classified at `4c9470ddc`.
+
+| ID | Red class | AFS task | Basis |
+|---|---|---|---|
+| KR-01 | PROVEN-ENV | - | env_proof PROVEN_HERE; proving run in evidence_delta |
+| KR-02 | PROVEN-ENV | - | env_proof PROVEN_HERE; proving run in evidence_delta |
+| KR-03 | FIXED | - | status FIXED with evidence_delta (run and SHA in evidence_delta) |
+| KR-04 | FIXED | - | status FIXED with evidence_delta (run and SHA in evidence_delta) |
+| KR-05 | PENDING-ENV | AFS-W3-22 | ENV by cause (missing secret, intergrax/applications/_shared/diagnostic_cursor_secret.py:22); no proving run |
+| KR-06 | PENDING-ENV | AFS-W3-22 | ENV candidate (collector container start); cause not isolated, no proving run |
+| KR-07 | FIX-OPEN | AFS-W3-22 | still red in source: HARDEN-2A worker ObservingProblemPersistence.create(self, record) and update(self, record, *, expected_version) (tests/integration/applications/architecture/harden_2a_concurrency_proof_worker.py:173,180) do not accept indexed_subject_refs, which intergrax/runtime/diagnostics/problem_lifecycle.py:456-459 and 498-502 pass (TypeError); last dispatch run 48397354105 failed (2 failed, 1 passed); no green run of the job exists; mapped to the W3 fix task |
+| KR-08 | FIX-OPEN | AFS-W3-22 | expected red only on a PR that changes a product path (ACT-N11, train-only); not a baseline red; mapped to the W3 fix task |
+| KR-09 | FIX-OPEN | AFS-W3-22 | re-measured at 4c9470ddc: `render_ebh7_f10_normative_matrix.py --check` still prints STALE; mapped to the W3 fix task |
+| KR-10 | FIX-OPEN | AFS-W3-22 | all 5 registered nodes still red at ae162f9bf (5 failing of 5 registered; the earlier S1 count of 1 is superseded, see evidence_delta); mapped to the W3 fix task |
+| KR-11 | FIXED | - | status FIXED with evidence_delta (run and SHA in evidence_delta) |
+| KR-12 | PENDING-ENV | AFS-W3-22 | ENV candidate (PostgreSQL handshake and Docker); the PDC decision excludes scope from PDC-X, not from ARCH-FREEZE |
+| KR-13 | FIX-OPEN | AFS-W3-22 | incident scenario directory re-measured at 4c9470ddc: tests/unit/platform_proofs/scenarios/ai_incident_investigation gave 285 passed, 9 skipped (P0-B skips), 0 failed, and #1374 (ae162f9bf) merged; but the 77 registered reds were never enumerated and the registered file_scope path does not exist, so closure to FIXED needs the nodes enumerated; mapped to the W3 fix task to confirm and mark FIXED |
+| KR-14 | FIXED | - | status FIXED with evidence_delta (run and SHA in evidence_delta) |
+| KR-15 | FIX-OPEN | AFS-W3-22 | order-dependent compat_x reds (G-24), 24 failed at 26dcea239; no later fix recorded; mapped to the W3 fix task (CMP-REVAL AFS-W7-07 only requalifies) |
+| KR-16 | FIXED | - | status FIXED with evidence_delta (run and SHA in evidence_delta) |
+| KR-17 | FIXED | - | status FIXED with evidence_delta (run and SHA in evidence_delta) |
+| KR-18 | FIXED | - | status FIXED with evidence_delta (run and SHA in evidence_delta) |
+| KR-19 | FIXED | - | status FIXED with evidence_delta (run and SHA in evidence_delta) |
+| KR-20 | FIX-OPEN | AFS-W3-22 | 3 failing nodes re-measured at ae162f9bf in tests/qualification/trace_x (test_txp4r5_q04, test_txp4r5_q05, test_txp4r6_q02): unregistered composition site intergrax/runtime/nexus/execution/graph_executor.py:379; NOT FIXED per evidence_delta; mapped to the W3 fix task |
+| KR-21 | PROVEN-ENV | - | env_proof PROVEN_HERE; proving run in evidence_delta |
+| KR-22 | PENDING-ENV | AFS-W3-22 | ENV candidate (FREEZE launcher timeout); exact test id UNVERIFIED in the debt register, no proving run |
+| KR-23 | NARROWED | AFS-W3-22 | re-run at 4c9470ddc: 15 passed, 1 skipped, 1 failed of the three files (registered: 11 red); the remaining red is an unsynced optional extra |
+| KR-24 | FIXED | - | status FIXED with evidence_delta (run and SHA in evidence_delta) |
+| KR-25 | PROVEN-ENV | - | env_proof PROVEN_HERE; proving run in evidence_delta |
+| KR-26 | FIXED | - | status FIXED with evidence_delta (run and SHA in evidence_delta) |
+| KR-27 | FIXED | - | status FIXED with evidence_delta (run and SHA in evidence_delta) |
+| KR-28 | FIXED | - | status FIXED with evidence_delta (run and SHA in evidence_delta) |
 
 ## 3. Open points
 
