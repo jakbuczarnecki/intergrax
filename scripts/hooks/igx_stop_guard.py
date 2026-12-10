@@ -817,8 +817,39 @@ def _open_unblocked(plan: Path, steps: list[tuple[bool, str]]) -> list[str]:
     """Open steps the agent can continue with: not done and not marked ``- [!]`` (frontmatter todos as given)."""
     marks = _marks_of(plan) if plan.is_file() else []
     if marks:
-        return [step for mark, step in marks if mark == " "]
+        held = _held_by_dependency(marks)
+        return [step for index, (mark, step) in enumerate(marks) if mark == " " and index not in held]
     return [step for done, step in steps if not done]
+
+
+_AFTER = re.compile(r"\bafter:\s*([A-Za-z0-9_.-]+(?:\s*,\s*[A-Za-z0-9_.-]+)*)")
+
+
+def _step_id(step: str) -> str:
+    """The id of a step: its first word without trailing punctuation (``R1``, ``W2-D``)."""
+    return step.split(None, 1)[0].rstrip(":.,)") if step.split() else ""
+
+
+def _held_by_dependency(marks: list[tuple[str, str]]) -> set[int]:
+    """Open steps that cannot be continued: ``after: <ids>`` names a ``- [!]`` step, directly or through others.
+
+    Only a blocked step holds its dependants; a heading, an unknown id or an open dependency holds nothing, so a
+    step is never excused from continuation by its position in the file.
+    """
+    blocked = {_step_id(step) for mark, step in marks if mark == "!"}
+    held: set[int] = set()
+    changed = True
+    while changed:
+        changed = False
+        for index, (mark, step) in enumerate(marks):
+            if mark != " " or index in held:
+                continue
+            match = _AFTER.search(step)
+            if match and {name.strip().rstrip(".") for name in match.group(1).split(",")} & blocked:
+                held.add(index)
+                blocked.add(_step_id(step))
+                changed = True
+    return held
 
 
 def _steps_of(plan: Path) -> list[tuple[bool, str]]:

@@ -120,6 +120,37 @@ def pointer_for(cwd: Path, session_id: str = "") -> str | None:
     )
 
 
+RESUMED = (
+    "Session resumed after a restart: background commands and sub-agents started before it no longer run and will "
+    "send no notification (unless listed below as running). Do not wait for them. Use finished results as they are; "
+    "rerun only what has no result."
+)
+COMPACTED = (
+    "Context was compacted, nothing was restarted: background commands and sub-agents started earlier still run "
+    "and will notify. Do not start them again and do not wait in a loop."
+)
+
+
+def task_state_for(cwd: Path, source: str) -> str | None:
+    """What happened to background work, by event: a restart ended it, a compaction did not; plus recorded states."""
+    try:
+        import igx_bounded
+    except ImportError:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import igx_bounded
+    if source not in ("resume", "compact"):
+        return None
+    directory = (find_repo_root(cwd) or cwd) / igx_bounded.TASK_DIR
+    if source == "resume":
+        found = igx_bounded.records(directory)  # a record left running by a dead wrapper becomes cancelled
+    else:
+        found = igx_bounded.snapshot(directory)  # read only: the wrappers still run
+    found = sorted(found, key=lambda record: str(record.get("started") or ""), reverse=True)[:20]
+    states = "; ".join(igx_bounded.line_for(record) for record in found)
+    head = RESUMED if source == "resume" else COMPACTED
+    return f"{head} Recorded tasks: {states}." if states else head
+
+
 def handle(payload: dict[str, object]) -> dict[str, object] | None:
     """Build the hook output for a SessionStart payload; ``None`` means print nothing."""
     if hooks_disabled() or payload.get("source") not in SOURCES:
@@ -131,11 +162,28 @@ def handle(payload: dict[str, object]) -> dict[str, object] | None:
     return {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": line}}
 
 
+def with_task_state(payload: dict[str, object]) -> dict[str, object] | None:
+    """The checkpoint pointer plus, on ``resume`` and ``compact``, what that event did to background work."""
+    output = handle(payload)
+    if hooks_disabled():
+        return output
+    cwd = payload.get("cwd")
+    try:
+        state = task_state_for(Path(str(cwd)) if cwd else Path.cwd(), str(payload.get("source")))
+    except Exception:  # the task line is an extra: its failure must not cost the checkpoint pointer
+        return output
+    if state is None:
+        return output
+    pointer = output["hookSpecificOutput"]["additionalContext"] if output else ""  # type: ignore[index]
+    line = f"{pointer} {state}".strip()
+    return {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": line}}
+
+
 def main() -> int:
     try:
         raw = sys.stdin.read()
         payload = json.loads(raw) if raw.strip() else {}
-        output = handle(payload if isinstance(payload, dict) else {})
+        output = with_task_state(payload if isinstance(payload, dict) else {})
         if output is not None:
             sys.stdout.write(json.dumps(output))
     except Exception:  # a context helper must never break a session
