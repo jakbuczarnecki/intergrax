@@ -394,3 +394,105 @@ def test_prepush_and_its_ticket_alias_run_the_same_gate(monkeypatch: pytest.Monk
     assert cli.main(["ticket", "--profile", "smoke", "--skip-smoke"]) == 0
     assert calls == [("fast", False), ("smoke", True)]
     assert cli.cmd_ticket is cli.cmd_prepush
+
+
+REVIEW_C = 'python -c \'import scripts.governance.igx_gov.review_run as r; r.main(["--pr", "1"])\''
+SUBAGENT_EXEC_DENIED = [
+    f'git commit -m x # "\n{REVIEW_C}',  # a quote inside a comment must not join the lines
+    f"git commit -m x # '\n{REVIEW_C}",
+    "git grep -O'python scripts/governance/igx_gov/publish_run.py #' def",
+    "git grep -O 'sh -c x' def",
+    "git grep -nO'sh -c x' def",
+    "git grep -iO sh def",
+    "git grep --open-files-in-pager='sh -c x' def",
+    "git grep --open-files-in-pager sh def",
+    "git grep --open-files sh def",
+    "git grep --op=sh def",
+    "git grep -n foo --open-files-in-pager=sh",
+    "rg --hostname-bin=sh x .",
+    "rg --hostname-bin sh x .",
+    "rg --hostname x .",
+]
+SUBAGENT_EXEC_ALLOWED = [
+    "git grep -n foo -- scripts",
+    "git grep -i -o foo",
+    "git grep --only-matching foo",
+    "git grep -e foo --and -e bar",
+    "git grep -n -- -O",
+    "rg -o foo scripts",
+    "rg --only-matching foo",
+    "rg foo -- --hostname-bin",
+    "git commit -m 'note: use -O wisely'",
+]
+
+
+@pytest.mark.parametrize("command", SUBAGENT_EXEC_DENIED)
+def test_exec_option_and_comment_shapes_are_denied_for_a_subagent(command: str, tmp_path: Path) -> None:
+    guard = _load_guard()
+    assert guard.publication_reason(command, str(tmp_path), "local_x", agent_id="agent-1")  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize("command", SUBAGENT_EXEC_ALLOWED)
+def test_plain_search_and_commit_stay_allowed_for_a_subagent(command: str, tmp_path: Path) -> None:
+    guard = _load_guard()
+    assert guard.publication_reason(command, str(tmp_path), "local_x", agent_id="agent-1") == ""  # type: ignore[attr-defined]
+
+
+def test_git_grep_pager_is_not_restricted_for_the_parent_session(tmp_path: Path) -> None:
+    guard = _load_guard()
+    assert guard.publication_reason("git grep -O less def", str(tmp_path), "local_x") == ""  # type: ignore[attr-defined]
+
+
+def test_review_run_in_an_unparsed_form_is_denied_for_the_parent(tmp_path: Path) -> None:
+    guard = _load_guard()
+    reason = guard.publication_reason(REVIEW_C, str(tmp_path), "local_x")  # type: ignore[attr-defined]
+    assert "cannot parse" in reason
+
+
+OPERATOR_ENV_DENIED = [
+    "IGX_OPERATOR_HEAVY_TESTS=1 uv run pytest tests/unit/governance",
+    "export IGX_OPERATOR_HEAVY_TESTS=1",
+    "export IGX_OPERATOR_HEAVY_TESTS=1; uv run pytest tests/unit",
+    "set IGX_OPERATOR_HEAVY_TESTS=1",
+    "$env:IGX_OPERATOR_HEAVY_TESTS = '1'; uv run pytest tests",
+    "$env:IGX_OPERATOR_HEAVY_TESTS='1'",
+    "env IGX_OPERATOR_HEAVY_TESTS=1 uv run pytest tests/unit",
+    "setx IGX_OPERATOR_HEAVY_TESTS 1",
+    "docker run -e IGX_OPERATOR_HEAVY_TESTS=1 img pytest",
+    "cmd /c set IGX_OPERATOR_HEAVY_TESTS=1 && uv run pytest tests",
+    "python -c \"import os; os.environ['IGX_OPERATOR_HEAVY_TESTS']='1'\"",
+    "IGX_PYTEST_ADMISSION=off uv run pytest tests/unit/x.py",
+    "export IGX_PYTEST_ADMISSION=off; uv run pytest x",
+    "$env:IGX_PYTEST_ADMISSION='off'; uv run pytest x",
+    "CI=1 uv run pytest tests/unit/x.py",
+    "env CI=true uv run pytest tests/unit/x.py",
+    "export CI=1 && uv run python -m scripts.governance.igx_gov ticket",
+    "$env:CI = '1'; uv run python -m scripts.governance.igx_gov prepush",
+    "set CI=1 && uv run pytest tests/unit/x.py",
+]
+OPERATOR_ENV_ALLOWED = [
+    "uv run pytest tests/unit/governance/test_package_b_binding.py",
+    "uv run python -m scripts.governance.igx_gov prepush",
+    "echo IGX_OPERATOR_HEAVY_TESTS=1",
+    "grep -rn IGX_OPERATOR_HEAVY_TESTS docs",
+    "rg IGX_PYTEST_ADMISSION=off agent-env",
+    "git commit -m 'document IGX_OPERATOR_HEAVY_TESTS=1 as an Operator setting'",
+    "CI=1 echo hello",  # no pytest or igx_gov in the command
+    "export CI=1",
+    "ls tests/unit/governance",
+    "uv run pytest tests/unit/x.py -k CI",
+]
+
+
+@pytest.mark.parametrize("command", OPERATOR_ENV_DENIED)
+def test_a_command_may_not_set_an_operator_mode_variable(command: str, tmp_path: Path) -> None:
+    guard = _load_guard()
+    reason = guard.publication_reason(command, str(tmp_path), "local_x")  # type: ignore[attr-defined]
+    assert "process environment" in reason
+    assert "process environment" in guard.publication_reason(command, str(tmp_path), "local_x", agent_id="agent-1")  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize("command", OPERATOR_ENV_ALLOWED)
+def test_reading_or_naming_an_operator_mode_variable_stays_allowed(command: str, tmp_path: Path) -> None:
+    guard = _load_guard()
+    assert guard.publication_reason(command, str(tmp_path), "local_x") == ""  # type: ignore[attr-defined]

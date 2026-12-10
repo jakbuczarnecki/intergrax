@@ -544,6 +544,56 @@ def _env_config_reason(command: str) -> str:
     return ""
 
 
+_OPERATOR_VARS = ("IGX_OPERATOR_HEAVY_TESTS", "IGX_PYTEST_ADMISSION", "CI")
+_RUNS_TESTS = re.compile(r"pytest|igx_gov", re.IGNORECASE)
+# Programs whose arguments are data: a variable name inside them is text, never an environment assignment.
+_DATA_COMMANDS = frozenset(
+    {"echo", "printf", "grep", "rg", "cat", "git", "gh", "write-output", "select-string", "get-content", "sed"}
+)
+
+
+def _sets_variable(text: str, name: str) -> bool:
+    """``NAME=..`` in any shell form (inline, export, set, ``$env:``, ``env``, ``-e``), ``setx NAME``, ``Set-Item``,
+    ``SetEnvironmentVariable`` and the Python ``environ`` / ``putenv`` forms."""
+    n = re.escape(name)
+    return bool(
+        re.search(rf"(?<![\w-]){n}\s*(?:\+|:)?=", text)
+        or re.search(
+            rf"\b(?:setx|set|export|set-item|set-content|new-item|sc|set-variable)\b[^;&|\n]*?(?<![\w-]){n}\b",
+            text,
+            re.I,
+        )
+        or re.search(rf"SetEnvironmentVariable\s*\(\s*['\"]{n}['\"]", text, re.I)
+        or re.search(rf"(?:putenv|setdefault|environ\.update)\s*\([^)]*['\"]{n}['\"]", text)
+        or re.search(rf"environ\s*\[\s*['\"]{n}['\"]\s*\]\s*=", text)
+        or re.search(rf"(?<![\w-]){n}['\"]?\s*:\s*['\"]?\d", text)
+        and "environ" in text
+    )
+
+
+def _operator_env_reason(command: str, *, posix: bool = True) -> str:
+    """Deny a command that sets an Operator-mode variable itself (it must come from the Operator's own environment).
+
+    ``IGX_OPERATOR_HEAVY_TESTS`` always; ``IGX_PYTEST_ADMISSION`` and ``CI`` when the same command runs pytest or
+    ``igx_gov``. Arguments of data programs (echo, grep, git commit messages, ...) are text and never count.
+    """
+    runs_tests = bool(_RUNS_TESTS.search(command))
+    parts = _segments(command, posix=posix)
+    texts = [" ".join(tokens) for tokens in parts if _base(tokens[0]) not in _DATA_COMMANDS]
+    if re.search(r"(?:^|[\s;&|(])(?:python|py|uv|node)\w*(?:\.exe)?\s", command):
+        texts.append(command)  # inline code (python -c "...; os.environ[..] = ..") holds ';' the splitter cut at
+    for text in texts:
+        for name in _OPERATOR_VARS:
+            if name != "IGX_OPERATOR_HEAVY_TESTS" and not runs_tests:
+                continue
+            if _sets_variable(text, name):
+                return (
+                    f"{name} is set by the Operator in the process environment; a command may not set it "
+                    "(Operator mode: IGX_OPERATOR_HEAVY_TESTS=1 outside the agent session)."
+                )
+    return ""
+
+
 def _inline_herestring(match: re.Match[str]) -> str:
     """A PowerShell here-string as an equivalent one-line string literal (same tokens, same value)."""
     quote, body = match.group(1), match.group(2).replace("\r\n", " ").replace("\n", " ")
@@ -793,6 +843,37 @@ def _subagent_publication(tokens: list[str]) -> bool:
         if norm.endswith(_IGX_GOV_ENTRY):
             if _first_positional(rest) != "review-record" and SUBAGENT_DENIED_SUBCOMMANDS.intersection(rest):
                 return True
+    return False
+
+
+def _subagent_exec_option(tokens: list[str]) -> bool:
+    """``git grep -O`` / ``--open-files-in-pager`` and ``rg --hostname-bin`` run a program given as the value.
+
+    Bundled short options and abbreviated long options count. The value is a shell command, so a sub-agent may not
+    use them (the entry-point names inside it would never be parsed).
+    """
+    if not tokens:
+        return False
+    first = _base(tokens[0])
+    if first in {"rg", "rg.exe"}:
+        for word in tokens[1:]:
+            if word == "--":
+                break
+            opt = word[2:].split("=", 1)[0]
+            if word.startswith("--") and len(opt) >= 2 and "hostname-bin".startswith(opt):
+                return True
+        return False
+    if first not in {"git", "git.exe"} or "grep" not in tokens[1:6]:
+        return False
+    for word in tokens[tokens.index("grep") + 1 :]:
+        if word == "--":
+            break
+        if word.startswith("--"):
+            opt = word[2:].split("=", 1)[0]
+            if opt and "open-files-in-pager".startswith(opt):
+                return True
+        elif word.startswith("-") and "O" in word:
+            return True
     return False
 
 
@@ -1049,7 +1130,7 @@ def _subagent_mentions_denied(command: str) -> bool:
         return False
     if "`" in command or re.search(r"[<>]\(", command):
         return True
-    segments, pipeline = _sa_split(command)
+    segments, pipeline = _sa_split(_strip_comments(command))  # a comment holding a quote must not merge two lines
     if pipeline:
         return True
     for raw in segments:
@@ -1065,7 +1146,7 @@ def _subagent_mentions_denied(command: str) -> bool:
     return False
 
 
-_PARENT_RISK = re.compile(r"agent_merge|publish_run|publish-run|igx_gov.*\bmerge\b")
+_PARENT_RISK = re.compile(r"agent_merge|publish_run|publish-run|review_run|review-run|igx_gov.*\bmerge\b")
 _PARENT_EXECUTORS = re.compile(
     r"^(?:pythonw?\d*(?:\.\d+)?|pyw?|bash|sh|zsh|dash|pwsh|powershell|cmd|node|wsl)(?:\.exe)?$"
 )
@@ -1111,7 +1192,7 @@ def publication_reason(
     if agent_id and _depth == 0 and _subagent_mentions_denied(command):
         return _SUBAGENT_DENY + " Only igx_gov prepush/ticket/before-push/pr-ready/review-record/lint/inventory run."
     original = command
-    reason = _env_config_reason(original)
+    reason = _env_config_reason(original) or _operator_env_reason(original, posix=posix)
     if reason:
         return reason
     if not posix:
@@ -1146,6 +1227,8 @@ def publication_reason(
     segments = _pub_segments(command, posix=posix)
     if segments is None:
         return _keyword_fallback(original)
+    if agent_id and any(_subagent_exec_option(tokens) for tokens in segments):
+        return "a sub-agent may not use git grep -O or rg --hostname-bin (they run a program given as the value)."
     if agent_id and any(_subagent_publication(tokens) for tokens in segments):
         # Judged over the whole chain first: an earlier review-record segment must not hide a later merge.
         return "a sub-agent never merges (agent_id is set); end with DONE and let the parent session publish."
