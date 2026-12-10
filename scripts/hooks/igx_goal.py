@@ -262,8 +262,19 @@ def new_record(goal: str, order: str, session: str, spec_refs: list[dict], now: 
 
 
 def producers(rec: dict) -> list[dict]:
+    """Producers that own an OS process (``pid``); a sub-agent producer has none and never extends a lease."""
     found = [i["producer"] for i in rec["items"] if i["state"] == "running" and i.get("producer")]
-    return found + [w["producer"] for w in rec["waits"] if w.get("producer")]
+    return [p for p in found + [w["producer"] for w in rec["waits"] if w.get("producer")] if p.get("pid")]
+
+
+def producer_live(rec: dict, prod: dict | None, now: float, alive: Callable[[int], bool] = pid_alive) -> bool:
+    """A producer works while its process lives, or (sub-agent, no pid of its own) while its owning session still owns
+    the goal; both only until the recorded deadline. A producer without either marker never counts."""
+    if not prod or now > prod.get("deadline", 0):
+        return False
+    if prod.get("pid"):
+        return alive(int(prod["pid"]))
+    return "agent" in prod and prod.get("session") == rec["lease"]["owner"]
 
 
 def _transcript_mtime(session: str) -> float | None:
@@ -460,8 +471,9 @@ def git_rc(*args: str, cwd: Path | None = None) -> int:
     return done.returncode
 
 
-def evidence_valid(crit: dict, run_git: Callable[..., int] = git_rc, dev: str = "development") -> bool:
-    """10.1: exact revision, or ancestor of development with an unchanged declared input scope."""
+def evidence_valid(crit: dict, run_git: Callable[..., int] = git_rc, dev: str = "origin/development") -> bool:
+    """10.1: exact revision, or ancestor of ``origin/development`` (the merged state, never a stale local branch)
+    with an unchanged declared input scope."""
     result, check = crit.get("result"), crit["check"]
     if crit["state"] != "met" or not result:
         return False
@@ -721,6 +733,7 @@ def reserve(
         mine = {
             "id": rid, "goal": goal, "item": item, "session": session, "seq": table["seq"], "at": now,
             "ram_mb": ram_mb, "disk_mb": disk_mb, "scope": scope, "materialized": started,
+            "deadline": now + RESERVE_TTL,
             "pid": pid or 0,  # no producer yet: never this short-lived process
         }  # fmt: skip
         table["reservations"].append(mine)
@@ -746,19 +759,88 @@ def release(
             check_epoch(rec, fence[1], fence[2])
             if rec["stopped"]:
                 raise Stopped("goal stopped by the Operator")
-        table = _alloc(gdir)
         if fence is not None and rid is not None:
+            table = _alloc(gdir)
             other = next((r for r in table["reservations"] if r["id"] == rid and r.get("goal") != fence[0]), None)
             if other:
                 raise Refused(f"reservation {rid} belongs to goal {other.get('goal')}, not {fence[0]}")
-        gone = [
-            r["id"]
-            for r in table["reservations"]
-            if r["id"] == rid or (dead is not None and int(r["pid"] or 0) > 0 and not dead(int(r["pid"])))
-        ]
-        table["reservations"] = [r for r in table["reservations"] if r["id"] not in gone]
+        return release_held(gdir, rid, dead)
+
+
+def release_held(gdir: Path, rid: str | None = None, dead: Callable[[int], bool] | None = None) -> list[str]:
+    """Drop reservation ``rid`` and/or every one whose known holder pid is dead. The CALLER HOLDS the lock."""
+    table = _alloc(gdir)
+    gone = [
+        r["id"]
+        for r in table["reservations"]
+        if r["id"] == rid or (dead is not None and int(r["pid"] or 0) > 0 and not dead(int(r["pid"])))
+    ]
+    table["reservations"] = [r for r in table["reservations"] if r["id"] not in gone]
+    _write_json(gdir / ALLOC_FILE, table)
+    return gone
+
+
+RESERVE_TTL = 900.0  # an unfinished start (no running producer) holds its reservation this long, never longer
+
+
+def reservation_stale(r: dict, rec: dict | None, now: float, alive: Callable[[int], bool] = pid_alive) -> str:
+    """Why reservation ``r`` protects nothing any more (``""`` while it does). ``rec`` is its goal record or None."""
+    if rec is None:
+        return "goal-missing"
+    item = next((i for i in rec["items"] if i["id"] == r.get("item")), None)
+    state = item["state"] if item else ""
+    if state in ("done", "failed", "blocked"):
+        return "item-ended"  # executor finished (or gave up): nothing runs under this reservation
+    pid = int(r.get("pid") or 0)
+    if state == "running" and item is not None:
+        if producer_live(rec, item.get("producer"), now, alive):
+            return ""
+        return "dead-producer"  # crashed, sub-agent gone with its session, or deadline passed
+    if pid > 0 and not alive(pid):
+        return "dead-pid"
+    if r.get("materialized") and pid > 0:
+        return ""  # a live process holds it, whatever the item says
+    if now > r.get("deadline", r.get("at", 0) + RESERVE_TTL):
+        return "expired"  # a start that never produced a pid (failed start), or that never began
+    return ""
+
+
+def reclaim_held(
+    gdir: Path, now: float, own: dict | None = None, alive: Callable[[int], bool] = pid_alive
+) -> list[dict]:
+    """Drop every stale reservation of every goal and re-own the live ones of ``own`` to its current owner.
+
+    The CALLER HOLDS the lock. ``own`` is the in-memory record of the goal being judged (its unsaved state counts).
+    A reservation held by a session that no longer owns its goal (takeover) is kept only while its producer
+    lives, and then belongs to the new owner: one holder per reservation, never a second allocation.
+    """
+    table = _alloc(gdir)
+    cache: dict[str, dict | None] = {}
+    kept: list[dict] = []
+    dropped: list[dict] = []
+    changed = False
+    for r in table["reservations"]:
+        gid = str(r.get("goal") or "")
+        if own is not None and gid == own["id"]:
+            rec: dict | None = own
+        else:
+            if gid not in cache:
+                try:
+                    cache[gid] = load(gdir, gid)
+                except GoalError:
+                    cache[gid] = None
+            rec = cache[gid]
+        why = reservation_stale(r, rec, now, alive)
+        if why:
+            dropped.append({"id": r["id"], "why": why})
+            continue
+        if rec is not None and r.get("session") != rec["lease"]["owner"]:
+            r["session"], changed = rec["lease"]["owner"], True
+        kept.append(r)
+    if dropped or changed:
+        table["reservations"] = kept
         _write_json(gdir / ALLOC_FILE, table)
-        return gone
+    return dropped
 
 
 def materialize(gdir: Path, rid: str, pid: int | None = None, fence: tuple[str, str, int] | None = None) -> None:
@@ -1141,7 +1223,7 @@ def _build_parser():  # noqa: ANN202
             "order spec id after scope state executor branch pr head input title kind arg item pid limit wakeup"
             " interval job"
             " ram-mb disk-mb free-ram-mb free-disk-mb junit options targets plan out root source check value inputs"
-            " revision met ref reason failure digest wait producer-pid deadline rid"
+            " revision met ref reason failure digest wait producer-pid producer-agent deadline rid"
         ).split():
             p.add_argument(f"--{opt}")
         for flag in ("add", "supersede", "mandatory", "dead", "resolve", "started"):
@@ -1226,8 +1308,18 @@ def _run(a) -> dict:  # noqa: ANN001, C901, PLR0911, PLR0912
                 "state": a.state, "executor": a.executor, "branch": a.branch, "pr": a.pr, "head": a.head,
                 "input": a.input, "title": a.title, "failure": a.failure, "last_digest": a.digest, "wait": a.wait,
             }  # fmt: skip
+            if a.ram_mb:
+                fields["ram_mb"] = int(a.ram_mb)
+            if a.disk_mb:
+                fields["disk_mb"] = int(a.disk_mb)
             if a.producer_pid:
                 fields["producer"] = {"pid": int(a.producer_pid), "deadline": float(a.deadline or now + 3600)}
+            elif a.producer_agent:  # an in-process sub-agent: no pid of its own; ``pending`` = id not known yet
+                fields["producer"] = {
+                    "agent": a.producer_agent,
+                    "session": a.session,
+                    "deadline": float(a.deadline or now + 3600),
+                }
             return set_item(rec, a.id, **fields)
         if verb == "wake":  # the session records the ONE scheduled wake-up of the goal (``none``: no scheduler tool)
             if not a.job:
