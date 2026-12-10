@@ -145,6 +145,8 @@ never_agent_mergeable:
   - testing_support/checkpoint.py
   - "testing_support/change_safety/*"
   - testing_support/builder.py
+  - "testing_support/architecture/*"
+  - testing_support/runtime_events.py
   - testing_support/pytest_temp_plugin.py
   - testing_support/pytest_temp_root.py
   - docs/*delegation*
