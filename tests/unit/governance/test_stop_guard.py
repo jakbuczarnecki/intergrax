@@ -108,7 +108,7 @@ def test_waiting_passes_only_when_every_open_step_names_a_blocked_dependency(roo
     )
     out = _stop(root, "WAITING: bg a")
     assert _blocked(out) and "C free" in out["reason"]  # a heading holds nothing
-    plan.write_text("- [!] A test - waiting: bg a\n- [ ] B (after: A)\n- [x] C free\n", encoding="utf-8")
+    plan.write_text("- [!] A test - waiting: bg a\n- [ ] B, after: A.\n- [x] C free\n", encoding="utf-8")
     assert _stop(root, "WAITING: bg a") == {}
     assert _blocked(_stop(root, "PLAN COMPLETE"))  # a held step is still an open step
     assert (root / ACTIVE).is_file()

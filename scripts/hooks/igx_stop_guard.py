@@ -845,7 +845,7 @@ def _held_by_dependency(marks: list[tuple[str, str]]) -> set[int]:
             if mark != " " or index in held:
                 continue
             match = _AFTER.search(step)
-            if match and {name.strip() for name in match.group(1).split(",")} & blocked:
+            if match and {name.strip().rstrip(".") for name in match.group(1).split(",")} & blocked:
                 held.add(index)
                 blocked.add(_step_id(step))
                 changed = True

@@ -163,6 +163,8 @@ def test_a_command_is_taken_only_after_the_separator(tmp_path: Path) -> None:
         ["uv", "run", "gh", "pr", "merge", "1"],
         ["bash", "-c", "cd x && git push origin development"],
         ["pwsh", "-Command", "gh api repos/o/r/pulls/1/merge"],
+        ["bash", "-c", "g''it push origin development"],
+        ["cmd", "/c", "g^it push"],
     ],
 )
 def test_the_wrapper_never_runs_git_or_gh(tmp_path: Path, command: list[str]) -> None:

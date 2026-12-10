@@ -344,7 +344,7 @@ def _names_vcs(command: list[str]) -> bool:
     Publication and repository commands are judged by the Bash guard on the command line the agent writes; the
     wrapper must not become a second way to run them.
     """
-    for argument in command:
+    for argument in [*command, *(re.sub(r"['\"^`]", "", item) for item in command)]:  # also `g''it`, `g^it`
         for word in re.split(r"[\s;&|()'\"`]+", argument):
             if re.split(r"[\\/]", word)[-1].casefold() in _VCS:
                 return True

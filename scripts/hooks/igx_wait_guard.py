@@ -51,7 +51,7 @@ _PS_RANGE = re.compile(r"^\(?\s*(\d+)\s*\.\.\s*(\d+)\s*\)?$")
 _PY_LOOP = re.compile(r"(?<![\w.])while\b[^\n]*:(?:.|\n)*?\bsleep\s*\(", re.I)
 _FILE_TEST = re.compile(r"(?:\[\s*!?\s*-[efsdr]\s|(?<![\w.-])test\s+!?\s*-[efsdr]\s|test-path|os\.path\.exists)", re.I)
 _CMD_POS = (
-    r"(?:^|[;&|({\n]|(?<![\w.-])(?:do|then|else|while|until|if|nohup|command|exec|time|sudo))"
+    r"(?:^|[;&|({}\n]|(?<![\w.-])(?:do|then|else|while|until|if|nohup|command|exec|time|sudo))"
     r"\s*(?:\w+=\S*\s+)*(?:[\w.]*/)?"
 )
 _SLEEP = re.compile(rf"{_CMD_POS}{_SLEEP_WORD}(?=\s|$)(?P<args>[^\n;|&)}}]*)", re.I)

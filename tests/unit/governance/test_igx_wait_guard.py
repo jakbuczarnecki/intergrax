@@ -58,6 +58,9 @@ DENIED = [
     "while (Get-Process -Id 5 -ErrorAction SilentlyContinue) { }",
     "time sleep 600",
     "X=1 sleep 600",
+    "while ($true) { if ($job.State -eq 'Completed') { break } Start-Sleep 5 }",
+    "foreach ($i in 1..500) { if ($x) { break } Start-Sleep 5 }",
+    "if ($x) { 'ok' } Start-Sleep 600",
     "while (Get-Job | Where-Object { $_.State -eq 'Running' }) { Start-Sleep 5 }",
     "cat list | while read f; do sleep 30; done",
 ]
