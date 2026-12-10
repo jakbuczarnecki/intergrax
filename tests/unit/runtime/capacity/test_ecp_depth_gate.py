@@ -183,6 +183,7 @@ async def _publish_backpressure(bus, event) -> None:
 def test_capacity_event_bridge_records_backpressure() -> None:
     import asyncio
 
+    from intergrax.contracts.execution_identity import mint_execution_id
     from intergrax.contracts.execution_phase import ExecutionPhase
     from intergrax.runtime.capacity.event_bridge import CapacityEventBridge
     from intergrax.runtime.events.event_bus import RuntimeEventBus
@@ -198,6 +199,7 @@ def test_capacity_event_bridge_records_backpressure() -> None:
             RuntimeEvent(
                 event_type=RuntimeEventType.GRAPH_BACKPRESSURE,
                 tenant_id="t1",
+                execution_id=mint_execution_id(),
                 task_id="task_0123456789abcdef0123456789abcdef",
                 run_id="run_0123456789abcdef0123456789abcdef",
                 attempt_id="attempt_0123456789abcdef0123456789abcdef",

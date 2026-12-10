@@ -10,6 +10,7 @@ from intergrax.applications._shared.harness_host_runtime import (
     HarnessHostRuntime,
     build_harness_host_runtime,
 )
+from intergrax.applications._shared.package_wiring import PACKAGE_GATE_OTLP_QUALIFICATION_ENDPOINT
 from intergrax.applications._shared.production_platform_persistence import (
     build_reference_production_platform_persistence,
     resolve_reference_production_strict_host_environment,
@@ -26,6 +27,7 @@ from intergrax.collaborative_work.in_memory_repository import (
     InMemoryWorkspaceMembershipRepository,
 )
 from intergrax.collaborative_work.persistence import CollaborativeWorkRepositories
+from intergrax.contracts.sandbox_profile import SandboxProfile
 from intergrax.runtime.execution.continuation.persistence import (
     ExecutionContinuationDurableBacking,
     backing_execution_continuation_state_store,
@@ -97,6 +99,19 @@ def build_task_control_product_harness_host_runtime(
     manifest = build_governed_contractor_manifest()
     base_env = manifest.environment or build_governed_contractor_environment_profile(settings)
     env = resolve_reference_production_strict_host_environment(base_env)
+    if not env.observability_profile.otlp_export_endpoint.strip():
+        # Strict wiring refuses OTLP export without an endpoint (WP2-OBS); a loopback one is enough here.
+        env = env.model_copy(
+            update={
+                "observability_profile": env.observability_profile.model_copy(
+                    update={"otlp_export_endpoint": PACKAGE_GATE_OTLP_QUALIFICATION_ENDPOINT},
+                ),
+            },
+        )
+    if env.sandbox is None or env.sandbox.root is None:
+        # Guarded sandbox composition requires an explicit root (FC-2); keep it inside the test tmp dir.
+        sandbox = env.sandbox if env.sandbox is not None else SandboxProfile()
+        env = env.model_copy(update={"sandbox": sandbox.model_copy(update={"root": tmp_path / "sandbox"})})
     if env.reliability_profile.dependency_concurrency_admission is None:
         env = env.model_copy(
             update={
@@ -129,6 +144,8 @@ def build_task_control_product_harness_host_runtime(
             default_governed_contractor_harness_orchestration_decision_requirement_policy()
         ),
         mutation_authorization_boundary=mutation_authorization_boundary,
+        # Production mode needs a durable human decision store or this acknowledgement; none is exercised here.
+        disable_human_decision_persistence=True,
         agent_contract_authority=(
             agent_contract_authority
             if agent_contract_authority is not None

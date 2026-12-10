@@ -461,6 +461,10 @@ class LangChainOllamaAdapter(BaseLLMAdapter):
                 if buf:
                     # Output was already emitted: re-issuing the call would duplicate it and hide the error.
                     raise
+                if self.call_config.max_retries > 0:
+                    # A retry budget is configured: the stream path already spent it (A5-002), so a buffered
+                    # re-issue would run a second budget and exceed the cap. Fail closed.
+                    raise
                 res = self._execute(lambda: self._on_call_chat(lambda chat: chat.invoke(lc_msgs, **kwargs)))
                 text = res.content or str(res)
                 if text:
