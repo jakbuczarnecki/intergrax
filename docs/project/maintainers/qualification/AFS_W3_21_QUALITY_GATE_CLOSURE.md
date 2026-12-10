@@ -254,11 +254,11 @@ AFS-W3-21 counts eight Embedding-config failures. No source lists them by node i
 
 | Node | Cause | Class | Register row |
 |---|---|---|---|
-| `test_embedding_configuration.py::test_vendor_swap_through_environment` | `unknown embedding provider slug 'openai'`: `platform_proofs/scenarios/verified_product_identification/integrations/embedding/bootstrap.py:9-21` registers only `hf` | **FIX** | KR-32 |
-| `test_embedding_configuration.py::test_openai_provider_string_is_configurable` | same | **FIX** | KR-32 |
+| `test_embedding_configuration.py::test_vendor_swap_through_environment` | `ValidationError: unknown embedding provider slug 'ollama'` (the test sets `VPI_EMBEDDING_PROVIDER=ollama`, `test_embedding_configuration.py:41`; node re-run alone, `.tmp/session/w3-21/vs.log`): `platform_proofs/scenarios/verified_product_identification/integrations/embedding/bootstrap.py:9-21` registers only `hf` | **FIX** | KR-32 |
+| `test_embedding_configuration.py::test_openai_provider_string_is_configurable` | same error with slug `openai` | **FIX** | KR-32 |
 | `tests/unit/scaffold/test_scaffold_application_configuration.py::test_shared_setting_specs_match_settings_base_source` | `MCP_MOUNT_PATH` is in the shared setting specs but not in the settings base source (configuration drift) | **FIX** | KR-33 |
 
-Mapping to the eight: 3 are red now. The other five are not red at this commit. The ollama slug pair of KR-27 is FIXED (proxy tests green at `ae162f9bf`); the four strict deploy-gate nodes that were red on the embedding provider at `dd2723ce2` were fixed by `29b399884` (PR 907, `PT_Q02_REAUDIT_RESULT_2026-12-05.md:39`) and now fail only for the missing `qdrant-client` extra (ENV, KR-30). The eight cannot be tied to one earlier log, so this is an account by evidence, not a proof of which five. One file in the candidate set, `test_p2_002_b3_runtime_binding_extension.py`, does not collect here (`pyarrow` missing, ENV; the `platform-proofs-vpi-dataset` group is not synced), so it is not measured; it falls under the ENV rows KR-01 and its proof. Nothing in the candidate run is unclassified.
+Mapping to the eight: 3 are red now. The other five are not red at this commit. KR-27 (ollama slug, integration catalog registration) is FIXED by its proxy files (green at `ae162f9bf`, not re-run here); the `ollama` failure above is the VPI scenario bootstrap, a different path that no KR-27 proxy file covers, so KR-27 is neither reopened nor re-proven and the node is tracked in KR-32; the four strict deploy-gate nodes that were red on the embedding provider at `dd2723ce2` were fixed by `29b399884` (PR 907, `PT_Q02_REAUDIT_RESULT_2026-12-05.md:39`) and now fail only for the missing `qdrant-client` extra (ENV, KR-30). The eight cannot be tied to one earlier log, so this is an account by evidence, not a proof of which five. One file in the candidate set, `test_p2_002_b3_runtime_binding_extension.py`, does not collect here (`pyarrow` missing, ENV; the `platform-proofs-vpi-dataset` group is not synced), so it is not measured; it falls under the ENV rows KR-01 and its proof. Nothing in the candidate run is unclassified.
 
 ## 8. Known-red register rows added
 
@@ -271,7 +271,7 @@ This record adds KR-29..KR-33 to `known_red_register.v1.json` and `KNOWN_RED_REG
 | KR-29 | PENDING-ENV | 5 (`key_value_cache/test_redis.py`) | `redis` not installed (T-IGX-043-D, section 1) | AFS-W3-22 |
 | KR-30 | PENDING-ENV | 5 (4 deploy-gate + `test_strict_product_package_closure_passes`) | `qdrant-client` not installed (T-IGX-051-I, section 6) | AFS-W3-22 |
 | KR-31 | FIX-OPEN | 3 | 9 PDC-touched modules unmapped (T-IGX-043-I, section 3.3) | AFS-W3-22; the implementing task is AFS-W3-08 |
-| KR-32 | FIX-OPEN | 2 | openai slug not registered (section 7.1) | AFS-W3-22 |
+| KR-32 | FIX-OPEN | 2 | VPI bootstrap registers only `hf`: `ollama` and `openai` slugs unknown (section 7.1) | AFS-W3-22 |
 | KR-33 | FIX-OPEN | 1 | `MCP_MOUNT_PATH` drift (section 7.1) | AFS-W3-22 |
 
 PENDING-ENV, not PROVEN-ENV: no run with the missing package installed was made here. No row for the 044-F symlink skip (a skip, not a red). The 051-I FIX residuals R-051-2 (pyright) and R-051-3 (RES-1..RES-5) and the 043-D FIX residual R-D4 are not failing tests; the owning AFS tasks named above track them.

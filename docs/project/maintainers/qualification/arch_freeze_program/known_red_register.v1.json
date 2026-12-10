@@ -741,7 +741,7 @@
     },
     {
       "id": "KR-30",
-      "name": "T-IGX-051-I: 5 strict capability-graph deploy-gate nodes fail with `qdrant-client` not installed (extra `vector-qdrant` missing in the worktree venv)",
+      "name": "T-IGX-051-I: 5 nodes fail with `qdrant-client` not installed (4 `test_strict_product_capability_graph_deploy_gate[...]` nodes and 1 `test_strict_product_package_closure_passes`; extra `vector-qdrant` missing in the worktree venv)",
       "disposition": "ENV",
       "source": "AFS-W3-21 closure record (docs/project/maintainers/qualification/AFS_W3_21_QUALITY_GATE_CLOSURE.md)",
       "owner_node": "UNASSIGNED (CI sync line; not decided here)",
@@ -781,7 +781,7 @@
         "tests/qualification/pdc_x/p6_impact/test_p6_impact_tier3_root_rule.py::test_synthetic_mcp_rc_range_leaves_no_pdc_touched_product_module_unmapped"
       ],
       "nodes_enumerated": true,
-      "note": "Registered by AFS-W3-21. The implementing task is AFS-W3-08 (043-N/043-M wave diff); it is mapped to AFS-W3-22 per the AFS-W2-05 acceptance.",
+      "note": "Registered by AFS-W3-21. The implementing task is AFS-W3-08 (043-N/043-M wave diff); it is mapped to AFS-W3-22 per the AFS-W2-05 acceptance. negative_test_id is the first listed node (it turns green when the row is fixed); all nodes are in `nodes`.",
       "nodes_kind": "node_ids",
       "file_scope": [
         "tests/qualification/pdc_x/xd/test_xd_12_evol_ent_audit.py",
@@ -791,11 +791,12 @@
       "evidence_delta": "Run in worktree at 7e9e036cc (393 passed, 3 failed); see closure record section 3.",
       "red_class": "FIX-OPEN",
       "class_basis": "still red in source at 7e9e036cc: 9 product modules (intergrax/cli/mvp_evolution.py, intergrax/proof_data/transport/http.py, intergrax/runtime/decision_flow.py, intergrax/runtime/decision_flow_host.py, intergrax/runtime/external_operations/operation_termination.py, intergrax/runtime/token_optimization/proofs/vllm_prefix_cache_live.py, intergrax/speech_adapters/providers/elevenlabs_speech.py, intergrax/utils/egress_http_clients.py, intergrax/websearch/fetcher/http_fetcher.py) are unmapped",
-      "afs_task": "AFS-W3-22"
+      "afs_task": "AFS-W3-22",
+      "negative_test_id": "tests/qualification/pdc_x/xd/test_xd_12_evol_ent_audit.py::test_xd12_every_pdc_touched_product_module_maps_to_a_domain_check"
     },
     {
       "id": "KR-32",
-      "name": "VPI `test_embedding_configuration.py`: 2 nodes fail with `unknown embedding provider slug 'openai'` (the scenario bootstrap registers only `hf`)",
+      "name": "VPI scenario embedding bootstrap registers only `hf`: `test_vendor_swap_through_environment` (slug `ollama`) and `test_openai_provider_string_is_configurable` (slug `openai`) fail with `unknown embedding provider slug`",
       "disposition": "FIX",
       "source": "AFS-W3-21 closure record (docs/project/maintainers/qualification/AFS_W3_21_QUALITY_GATE_CLOSURE.md)",
       "owner_node": "PT-G01",
@@ -806,16 +807,17 @@
         "tests/unit/platform_proofs/scenarios/verified_product_identification/test_embedding_configuration.py::test_openai_provider_string_is_configurable"
       ],
       "nodes_enumerated": true,
-      "note": "Registered by AFS-W3-21. Spec AFS-W3-21 names 8 Embedding-config failures; 3 reproduce now (this row plus KR-33). The count 8 appears in no source.",
+      "note": "Registered by AFS-W3-21. Spec AFS-W3-21 names 8 Embedding-config failures; 3 reproduce now (this row plus KR-33). The count 8 appears in no source. Relation to KR-27 (ollama slug, FIXED): KR-27 was closed on proxy files for the integration catalog registration (green at ae162f9bf), none of which is this node; this node reads the VPI scenario bootstrap catalog. KR-27's proxy files were not re-run here, so KR-27 is neither reopened nor re-proven: same slug class, different path, tracked here. negative_test_id is the first listed node (it turns green when the row is fixed); all nodes are in `nodes`.",
       "nodes_kind": "node_ids",
       "file_scope": [
         "platform_proofs/scenarios/verified_product_identification/integrations/embedding/bootstrap.py",
         "tests/unit/platform_proofs/scenarios/verified_product_identification/test_embedding_configuration.py"
       ],
-      "evidence_delta": "Targeted run at 7e9e036cc (3 failed, 254 passed, 2 skipped over the embedding candidate files); see closure record section 7.1. Sibling of KR-27 (ollama slug, FIXED); same defect class, other slug.",
+      "evidence_delta": "Targeted run at 7e9e036cc (3 failed, 254 passed, 2 skipped over the embedding candidate files); see closure record section 7.1. The `ollama` node was re-run alone (log .tmp/session/w3-21/vs.log): same error with slug `ollama`. See note for KR-27.",
       "red_class": "FIX-OPEN",
-      "class_basis": "still red in source: platform_proofs/scenarios/verified_product_identification/integrations/embedding/bootstrap.py:9-21 registers only `hf`; the tests configure `openai`",
-      "afs_task": "AFS-W3-22"
+      "class_basis": "still red in source: platform_proofs/scenarios/verified_product_identification/integrations/embedding/bootstrap.py:9-21 registers only `hf`; the two tests configure `ollama` (test_embedding_configuration.py:41) and `openai`. Re-run of the ollama node: `ValidationError: unknown embedding provider slug 'ollama'; slug is not registered in the Integrations catalog`",
+      "afs_task": "AFS-W3-22",
+      "negative_test_id": "tests/unit/platform_proofs/scenarios/verified_product_identification/test_embedding_configuration.py::test_vendor_swap_through_environment"
     },
     {
       "id": "KR-33",
@@ -829,7 +831,7 @@
         "tests/unit/scaffold/test_scaffold_application_configuration.py::test_shared_setting_specs_match_settings_base_source"
       ],
       "nodes_enumerated": true,
-      "note": "Registered by AFS-W3-21 as a configuration-drift red found in the embedding-config candidate run.",
+      "note": "Registered by AFS-W3-21 as a configuration-drift red found in the embedding-config candidate run. negative_test_id is the first listed node (it turns green when the row is fixed); all nodes are in `nodes`.",
       "nodes_kind": "node_ids",
       "file_scope": [
         "tests/unit/scaffold/test_scaffold_application_configuration.py"
@@ -837,7 +839,8 @@
       "evidence_delta": "Targeted run at 7e9e036cc; see closure record section 7.1.",
       "red_class": "FIX-OPEN",
       "class_basis": "still red in source: assertion fails with extra item MCP_MOUNT_PATH on the left set (tests/unit/scaffold/test_scaffold_application_configuration.py:126)",
-      "afs_task": "AFS-W3-22"
+      "afs_task": "AFS-W3-22",
+      "negative_test_id": "tests/unit/scaffold/test_scaffold_application_configuration.py::test_shared_setting_specs_match_settings_base_source"
     }
   ],
   "status_values": {
