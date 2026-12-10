@@ -20,6 +20,7 @@ from intergrax.runtime.governance.policy_actions import (
 from intergrax.runtime.governance.post_run_governance_binding import (
     PostRunGovernanceBinding,
     compose_post_run_governance_binding,
+    configured_thresholds,
 )
 from intergrax.runtime.governance.production_governance_composition import (
     ProductionGovernanceInputs,
@@ -43,16 +44,6 @@ from governed_contractor_application.host.governed_contractor_host_runtime_compo
 from governed_contractor_application.host.settings import GovernedContractorBackendSettings
 
 STRICT_POST_RUN_GOVERNANCE_HISTORY_WINDOW = 20
-
-
-def _configured_thresholds(config: ExecutionPolicyConfig) -> tuple[str, ...]:
-    rules = (
-        ("max_total_tokens", config.max_total_tokens),
-        ("max_llm_call_delta", config.max_llm_call_delta),
-        ("min_tool_calls", config.min_tool_calls),
-        ("max_steps", config.max_steps),
-    )
-    return tuple(name for name, value in rules if value is not None)
 
 
 def _reject_unjudgeable_history_rules(config: HistoryPolicyConfig) -> None:
@@ -112,7 +103,7 @@ def compose_strict_post_run_governance_binding(
     if not isinstance(replay_policy_config, ExecutionPolicyConfig):
         raise ValueError("strict post-run governance requires replay_policy_config")
     _reject_unjudgeable_history_rules(history_policy_config)
-    thresholds = _configured_thresholds(replay_policy_config)
+    thresholds = configured_thresholds(replay_policy_config)
     if thresholds and not replay_policy_config.block_on_breach:
         raise ValueError(
             "strict post-run governance requires block_on_breach=True when thresholds are set: " + ", ".join(thresholds)

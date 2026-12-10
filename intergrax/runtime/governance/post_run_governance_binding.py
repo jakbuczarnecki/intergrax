@@ -66,6 +66,17 @@ def _unsupported_rules(config: ExecutionPolicyConfig) -> list[str]:
     return unsupported
 
 
+def configured_thresholds(config: ExecutionPolicyConfig) -> tuple[str, ...]:
+    """Names of the threshold rules the operator configured; there is no default value."""
+    rules = (
+        ("max_total_tokens", config.max_total_tokens),
+        ("max_llm_call_delta", config.max_llm_call_delta),
+        ("min_tool_calls", config.min_tool_calls),
+        ("max_steps", config.max_steps),
+    )
+    return tuple(name for name, value in rules if value is not None)
+
+
 def _is_callable_member(read: Callable[[], object]) -> bool:
     try:
         return callable(read())
@@ -171,6 +182,13 @@ class PostRunGovernanceBinding:
         for name, value in (("tenant_id", tenant_id), ("run_id", run_id), ("agent_id", agent_id)):
             if not (value or "").strip():
                 return f"post-run governance: blank {name}"
+        thresholds = configured_thresholds(self.replay_policy_config)
+        IntergraxLogging.get_logger(__name__, component="governance").info(
+            "post-run governance thresholds for run %s: %s",
+            run_id,
+            ", ".join(thresholds) if thresholds else "none configured",
+            extra={"tenant_id": tenant_id, "run_id": run_id, "configured_thresholds": list(thresholds)},
+        )
         stage = "run trace write"
         try:
             recorded_steps = record_run_trace() if record_run_trace is not None else 0
