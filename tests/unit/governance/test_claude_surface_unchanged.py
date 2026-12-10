@@ -131,8 +131,10 @@ CLAUDE_SURFACE_PINS = {
     # check (--paths/--diff) before implementation, separate PRs for independent changes, Operator-tier PR waits only
     # its own item (two-step igx_goal wait + item sequence, grouped request, no repeat at an unchanged head, re-point
     # on a new head), operator-tier table row, the sentence "Ask for an Operator merge only after OPERATOR MERGE READY
-    # for that head" moved into the Operator-wait bullet, 280b42d7 -> 40ade578.
-    "agent-env/skills/igx-autonomy": "40ade5788ab3f5a600553bf2437c38a2504f6d98",
+    # for that head" moved into the Operator-wait bullet, relay of the guard's `AUTHORIZE:` line (Operator runs
+    # `igx_gov authorize <pr>@<sha>` in their own terminal; the agent never runs it, a chat instruction is no
+    # authorization, a new head voids it, policy/guard/hooks/igx_gov PRs stay manual), 280b42d7 -> NEWSKILL.
+    "agent-env/skills/igx-autonomy": "NEWSKILLHASH",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
@@ -158,10 +160,10 @@ CLAUDE_SURFACE_PINS = {
     # Agent-env rebuild C fix round 1 (intentional): goal closing sentence, 5cf030a6 -> 49a6f823.
     # Progressive testing (intentional): Test budget: minimal sufficient set, 49a6f823 -> 7f8787a0.
     # Always-on budget fix (intentional): shorter Test budget rule, 7f8787a0 -> 48c3fe7b.
-    # Merge autonomy (intentional): Delivery bullet says no ticket or further authorization artifact is needed and old
-    # tickets are reference only; wording compressed (Delivery order phrase, Test budget, Session artifacts, Autonomy
-    # "advance"; the "Verification" pointer after /igx-autonomy in the Test budget line dropped) to keep the
-    # always-on budget, no rule dropped, 48c3fe7b -> 292c1db4.
+    # Merge autonomy (intentional): Delivery bullet says no ticket or further authorization artifact exists or is
+    # needed and old tickets are reference only; wording compressed (Delivery order phrase, Test budget, Session
+    # artifacts, Autonomy "advance"; the "Verification" pointer after /igx-autonomy in the Test budget line
+    # dropped) to keep the always-on budget, no rule dropped, 48c3fe7b -> 292c1db4.
     "agent-env/rules/intergrax-core.md": "292c1db4811bc928c2331ba14da9860804c6ea7e",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
     # T-IGX-153-A (intentional): subagent maxTurns raised and resume rule added, 6b44e056 -> 093eed61.
