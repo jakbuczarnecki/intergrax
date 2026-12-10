@@ -149,7 +149,6 @@ def _unlock(fd: int) -> None:
 
 @contextlib.contextmanager
 def locked(gdir: Path, timeout: float = 20.0) -> Iterator[None]:
-    gdir.mkdir(parents=True, exist_ok=True)
     """Mutual exclusion on an OS-held lock of the persistent ``.lock`` file.
 
     Every acquisition opens its own handle, so threads of one process exclude each other as well as processes.
@@ -495,6 +494,11 @@ _FIELD = re.compile(r"^-\s+\*\*(Depends|Acceptance):\*\*\s*(.*\S)\s*$")
 SCOPE_ITEM = "spec-scope"
 
 
+def scope_id(path: str) -> str:
+    """Id of the one scope item of a specification without task blocks (one per specification path)."""
+    return f"{SCOPE_ITEM}-{hashlib.sha1(path.encode()).hexdigest()[:8]}"  # noqa: S324
+
+
 def spec_tasks(text: str) -> list[dict]:
     """Tasks of a specification: id, title, mandatory dependencies (``soft:`` ones excluded) and acceptance text."""
     tasks: list[dict] = []
@@ -528,7 +532,7 @@ def spec_pins(rec: dict) -> list[dict]:
 
 def spec_scope(rec: dict, path: str, root: Path) -> int:
     """Add the items and criteria the specification states; existing ones are never changed. Returns how many."""
-    scope = {"id": SCOPE_ITEM, "title": f"full scope of {path}", "after": []}
+    scope = {"id": scope_id(path), "title": f"full scope of {path}", "after": []}
     scope["acceptance"] = f"every task and criterion of {path} met"
     tasks = spec_tasks(_spec_text(path, root)) or [scope]
     have_items, have_crit = {i["id"] for i in rec["items"]}, {c["id"] for c in rec["acceptance"]}
@@ -564,8 +568,40 @@ def spec_covers(title: str, rec: dict) -> list[str]:
     return [t for n, t in enumerate(found) if t in ids and t not in found[:n]]
 
 
+def _restore_unmet(rec: dict) -> None:
+    """Move a dependency back from ``unmet_after`` into ``after`` once its item exists (never into a cycle)."""
+    ids = {i["id"] for i in rec["items"]}
+    for item in rec["items"]:
+        for dep in list(item.get("unmet_after", [])):
+            if dep not in ids:
+                continue
+            item["unmet_after"].remove(dep)
+            if dep not in item["after"] and dep != item["id"]:
+                item["after"].append(dep)
+                if check_deps(rec["items"]):
+                    item["after"].pop()
+        if not item.get("unmet_after"):
+            item.pop("unmet_after", None)
+
+
+def seal_deps(rec: dict) -> None:
+    """No item may name an id the record lacks: such a dependency moves to ``unmet_after`` (kept, surfaced as drift)."""
+    ids = {i["id"] for i in rec["items"]}
+    for item in rec["items"]:
+        bad = [d for d in item.get("after", []) if d not in ids]
+        if bad:
+            item["after"] = [d for d in item["after"] if d in ids]
+            item["unmet_after"] = [*dict.fromkeys([*item.get("unmet_after", []), *bad])]
+
+
 def check_spec_drift(rec: dict, root: Path) -> dict | None:
-    """Compare every pinned specification with its file now; the finding is kept in ``rec['spec_drift']``."""
+    """Compare every pinned specification with its file now; the finding is kept in ``rec['spec_drift']``.
+
+    Kinds: ``revision`` (file differs from the pin), ``path`` (the plan names a specification the goal is not pinned
+    to), ``dependency`` (an item waits on a task id the record does not have). Each blocks closing until ``spec-sync``.
+    """
+    seal_deps(rec)
+    _restore_unmet(rec)
     drift = rec.get("spec_drift")
     for pin in spec_pins(rec):
         try:
@@ -577,15 +613,25 @@ def check_spec_drift(rec: dict, root: Path) -> dict | None:
             drift = {"why": "revision", "path": pin["path"], "pinned": pin["blob"], "current": now_blob}
             break
     else:
-        if drift and drift.get("why") == "revision":
+        if drift and drift.get("why") in ("revision", "dependency"):
             drift = None
         elif drift and drift.get("path") in {p["path"] for p in spec_pins(rec)}:
             drift = None  # a named specification was adopted explicitly (``sync_spec``)
+    unmet = [i["id"] for i in rec["items"] if i.get("unmet_after")]
+    if not drift and unmet:
+        pins = spec_pins(rec)
+        drift = {"why": "dependency", "path": pins[0]["path"] if pins else "", "items": unmet}
     if drift:
         rec["spec_drift"] = drift
     else:
         rec.pop("spec_drift", None)
     return drift
+
+
+def _current_criterion(rec: dict, tid: str) -> dict | None:
+    """The newest criterion of a spec task (``<ID>:acc``, ``<ID>:acc.<n>``), whatever its state."""
+    found = [c for c in rec["acceptance"] if c["id"] == f"{tid}:acc" or c["id"].startswith(f"{tid}:acc.")]
+    return found[-1] if found else None
 
 
 def sync_spec(rec: dict, root: Path, now: float, adopt: str = "") -> dict:
@@ -600,24 +646,23 @@ def sync_spec(rec: dict, root: Path, now: float, adopt: str = "") -> dict:
         spec_scope(rec, adopt, root)
     changed: list[str] = []
     for pin in spec_pins(rec):
-        fresh = pin_spec(pin["path"], root)
+        try:
+            fresh = pin_spec(pin["path"], root)
+        except OSError:
+            raise GoalError(f"specification unreadable: {pin['path']}") from None
+        tasks = spec_tasks(_spec_text(pin["path"], root))
         if fresh["blob"] != pin["blob"]:
-            for t in spec_tasks(_spec_text(pin["path"], root)):
-                cid = f"{t['id']}:acc"
-                old = next((c for c in rec["acceptance"] if c["id"] == cid), None)
-                if (
-                    old is None
-                    or old["check"]["value"] == (t["acceptance"] or t["title"])
-                    or old["state"] == "superseded"
-                ):
-                    continue  # fmt: skip
-                mark_criterion(
-                    rec, cid, ref=f"spec:{pin['path']}@{fresh['blob']}", reason="acceptance changed", now=now
-                )
-                new_id = f"{cid}.{fresh['blob'][:7]}"
-                add_criterion(
-                    rec, new_id, f"spec:{pin['path']}", "evidence", t["acceptance"] or t["title"], [pin["path"]]
-                )
+            for t in tasks:
+                old = _current_criterion(rec, t["id"])  # the NEWEST criterion of the task, not the first one
+                text = t["acceptance"] or t["title"]
+                if old is None or old["check"]["value"] == text:
+                    continue  # a task new to the record is added by ``spec_scope`` below
+                if old["state"] != "superseded":
+                    ref = f"spec:{pin['path']}@{fresh['blob']}"
+                    mark_criterion(rec, old["id"], ref=ref, reason="acceptance changed", now=now)
+                n = sum(c["id"].startswith(f"{t['id']}:acc") for c in rec["acceptance"])
+                new_id = f"{t['id']}:acc.{n}"
+                add_criterion(rec, new_id, f"spec:{pin['path']}", "evidence", text, [pin["path"]])
                 for item in rec["items"]:
                     if item.get("spec_task") == t["id"]:
                         item["criteria"] = [*item.get("criteria", []), new_id]
@@ -625,6 +670,14 @@ def sync_spec(rec: dict, root: Path, now: float, adopt: str = "") -> dict:
                 changed.append(t["id"])
             pin.update(commit=fresh["commit"], blob=fresh["blob"])
         spec_scope(rec, pin["path"], root)
+        by_id = {i["id"]: i for i in rec["items"]}
+        for t in tasks:  # a dependency newly added to an existing task (an edge closing a cycle is left out)
+            item = by_id.get(t["id"])
+            for dep in t["after"] if item else []:
+                if dep in by_id and dep not in item["after"]:
+                    item["after"].append(dep)
+                    if check_deps(rec["items"]):
+                        item["after"].pop()
     rec.pop("spec_drift", None)
     check_spec_drift(rec, root)
     return {"reopened": changed}
@@ -1041,8 +1094,9 @@ def export_plan(rec: dict, out: Path, root: Path) -> None:
     for i in rec["items"]:
         spec = bool(i.get("spec_task"))  # shown for the legacy view only; the specification derives it again
         lines.append(f"- [{mark.get(i['state'], ' ')}] {i.get('title', i['id'])}" + (SPEC_MARK if spec else ""))
-        if i.get("after") and not spec:
-            lines.append(f"  <!-- igx-after: {' | '.join(names.get(d, d) for d in i['after'])} -->")
+        after = [*i.get("after", []), *i.get("unmet_after", [])]  # an unmet dependency is still a dependency
+        if after and not spec:
+            lines.append(f"  <!-- igx-after: {' | '.join(names.get(d, d) for d in after)} -->")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     auto = root / ".tmp" / "session" / "autonomy"

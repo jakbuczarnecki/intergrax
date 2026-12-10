@@ -413,6 +413,7 @@ def _merge_plan(rec: dict, new: dict) -> list[str]:
         i["after"] = [d for n, d in enumerate(after) if d not in gone and d != i["id"] and d not in after[:n]]
     rec["waits"] = [w for w in rec["waits"] if w.get("item") not in gone]
     have = {i["id"]: i for i in rec["items"]}
+    wanted: list[tuple[dict, str]] = []
     for step in steps:
         item = have.get(step["id"])
         if item is None:
@@ -429,12 +430,14 @@ def _merge_plan(rec: dict, new: dict) -> list[str]:
         item.update(plan_state=step["plan_state"], plan_wait=step["plan_wait"])
         if step.get("covers"):
             item["covers"] = step["covers"]
-        for dep in step["after"]:  # a dependency the plan file names is added, never replaced; no cycle is accepted
-            if dep in have and dep not in item["after"]:
-                item["after"].append(dep)
-                if goal.check_deps(rec["items"]):
-                    item["after"].pop()
+        wanted += [(item, dep) for dep in step["after"]]
     _merge_spec(rec, new)
+    goal.seal_deps(rec)  # an id the record lacks (drifted specification, other specification) never stays in ``after``
+    for item, dep in wanted:  # a dependency the plan file names is added, never replaced; no cycle is accepted
+        if dep in have and dep not in item["after"]:
+            item["after"].append(dep)
+            if goal.check_deps(rec["items"]):
+                item["after"].pop()
     keys = {w["key"] for w in rec["waits"]}
     rec["waits"] += [w for w in new["waits"] if w["key"] not in keys]
     if new["stopped"] and not rec["stopped"]:
@@ -461,8 +464,9 @@ def _merge_spec(rec: dict, new: dict) -> None:
         if have is None and old:  # the plan names a specification the goal is not pinned to
             rec["spec_drift"] = {"why": "path", "path": pin["path"], "pinned": sorted(old), "current": pin["blob"]}
             continue
-        if have is not None and have["blob"] != pin["blob"]:
-            continue  # revision drift: ``check_spec_drift`` reports it against the file
+        stale = (new.get("spec_drift") or {}).get("path") == pin["path"]  # the plan was exported at another revision
+        if stale or (have is not None and have["blob"] != pin["blob"]):
+            continue  # nothing is adopted: the record's accepted pin stays, ``check_spec_drift`` reports the file
         if have is None:
             rec["spec_refs"].append(pin)
         known_i, known_c = {i["id"] for i in rec["items"]}, {c["id"] for c in rec["acceptance"]}
@@ -470,8 +474,7 @@ def _merge_spec(rec: dict, new: dict) -> None:
         rec["acceptance"] += [
             dict(c) for c in new["acceptance"] if c["source"] == f"spec:{pin['path']}" and c["id"] not in known_c
         ]
-    if new.get("spec_drift") and not rec.get("spec_drift"):
-        rec["spec_drift"] = new["spec_drift"]
+    # A revision line in the plan never overrides the record's pin: an accepted revision (``spec-sync``) wins.
 
 
 def _plan_record(root: Path, plan: Path, session: str, now: float) -> tuple[Path, dict]:
@@ -513,9 +516,9 @@ def _refresh(root: Path, rec: dict, session: str, now: float) -> list[dict]:
     not satisfied for the dependent item only (never a goal-wide contradiction), independent ready items are still
     enforced, and the caller puts the original steps back before saving.
     """
-    goal.check_spec_drift(rec, root)  # a pinned specification that changed is surfaced for every goal, plan or not
     src = rec.get("source_plan")
     if not src:
+        goal.check_spec_drift(rec, root)  # a pinned specification that changed is surfaced for every goal, plan or not
         return []
     plan = plan_path(root, src)
     why = f"plan file missing: {plan}"
@@ -527,8 +530,10 @@ def _refresh(root: Path, rec: dict, session: str, now: float) -> list[dict]:
         else:
             rec["source_plan"] = str(plan)  # an older relative path becomes absolute here
             _log_removed(root, rec, now, _merge_plan(rec, new))
+            goal.check_spec_drift(rec, root)  # after the merge, as in ``_plan_record``: one order for both paths
             return []
     _live_log(root, {"time": now, "session": session, "goal": rec["id"], "reason": why})
+    goal.check_spec_drift(rec, root)
     held = [i for i in rec["items"] if _from_plan(i)]
     rec["items"] = [i for i in rec["items"] if not _from_plan(i)] + [
         {**i, "state": "blocked", "held": True} for i in held
