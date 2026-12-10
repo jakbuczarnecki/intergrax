@@ -38,6 +38,7 @@ from intergrax.contracts.provider_invocation import (
 from intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store import (
     open_provider_invocation_store_at,
 )
+from tests.unit.architecture.rw_gates_scan_files import rglob_py
 from tests.unit.contracts.test_governed_execution_result import _ger_v2
 
 from external_contractor_adapter.side_effect_actions import ACTION_CREATE_EXTERNAL_WORK
@@ -94,7 +95,7 @@ def _production_only_bypasses(path: str, source: str) -> Iterator[str]:
 def test_nt_prd_08_1_no_production_only_control_bypass() -> None:
     findings: set[str] = set()
     for root in _PRODUCT_ROOTS:
-        for file in sorted((_REPO / root).rglob("*.py")):
+        for file in rglob_py(_REPO / root, _REPO):
             rel = file.relative_to(_REPO).as_posix()
             if "/tests/" in rel:
                 continue

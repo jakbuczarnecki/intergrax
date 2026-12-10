@@ -23,6 +23,7 @@ from intergrax.tools.registry.factory import (
 from intergrax.tools.registry.profile import ToolProfile
 from intergrax.tools.registry.runtime import ToolRegistry
 from pydantic import BaseModel
+from tests.unit.architecture.rw_gates_scan_files import rglob_py
 
 pytestmark = pytest.mark.unit
 
@@ -67,7 +68,7 @@ def _llm_registration_bypasses(path: str, source: str) -> Iterator[str]:
 def test_nt_plg_02_2_no_provider_registration_path_outside_llm_adapter_registry() -> None:
     findings: list[str] = []
     for root in _PRODUCT_ROOTS:
-        for file in sorted((_REPO / root).rglob("*.py")):
+        for file in rglob_py(_REPO / root, _REPO):
             rel = file.relative_to(_REPO).as_posix()
             source = file.read_text(encoding="utf-8-sig")
             if "LLMAdapter" in source or "intergrax.llm_" in source:
