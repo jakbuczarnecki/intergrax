@@ -224,6 +224,12 @@ def run(name: str, limit: float, command: list[str], directory: Path, rerun: boo
             f"igx_bounded: need --name [A-Za-z0-9_.-], 0 < --limit <= {MAX_LIMIT_S} and a command after `--`\n"
         )
         return 2
+    if _names_vcs(command):
+        sys.stderr.write(
+            "igx_bounded: a command that names git or gh is not run here; run it directly, where the Bash guard "
+            "judges it\n"
+        )
+        return 2
     directory.mkdir(parents=True, exist_ok=True)
     lock = directory / f"{name}.lock"
     try:  # one starter per name: two `run` calls issued together must not both pass the checks below
@@ -327,6 +333,22 @@ def _run_locked(
     _write(path, record)
     sys.stdout.write(f"igx_bounded: {name}: {state} (exit {code}) in {record['seconds']} s; log {record['log']}\n")
     return code if isinstance(code, int) else 1
+
+
+_VCS = {"git", "git.exe", "gh", "gh.exe"}
+
+
+def _names_vcs(command: list[str]) -> bool:
+    """Whether any word of the command is ``git`` or ``gh``, bare or by path, also inside a quoted shell string.
+
+    Publication and repository commands are judged by the Bash guard on the command line the agent writes; the
+    wrapper must not become a second way to run them.
+    """
+    for argument in command:
+        for word in re.split(r"[\s;&|()'\"`]+", argument):
+            if re.split(r"[\\/]", word)[-1].casefold() in _VCS:
+                return True
+    return False
 
 
 def _stop(process: subprocess.Popen) -> None:

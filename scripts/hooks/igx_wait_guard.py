@@ -36,6 +36,8 @@ _SH_LOOP = re.compile(
 )
 _SH_FOR = re.compile(r"(?<![\w.-])for\b(?P<head>[^\n;]*)[;\n]\s*do\b(?P<body>.*?)(?<![\w.-])done\b", re.S | re.I)
 _PS_WHILE = re.compile(r"(?<![\w.-])(?:while|until)\s*\((?P<cond>[^{}]*)\)", re.I)
+_PS_ANY_WHILE = re.compile(r"(?<![\w.-])(?:while|until)\s*\(", re.I)
+_READS = re.compile(r"\s*(?:IFS=\S*\s+)?read\b")
 _PS_DO = re.compile(r"(?<![\w.-])do\s*\{", re.I)
 _PS_FOR = re.compile(r"(?<![\w.-])for\s*\(|\.foreach\s*\(", re.I)
 _SH_FOR_HEAD = re.compile(r"(?<![\w.-])for\b[^\n;]*[;\n]\s*do\b", re.I)
@@ -55,9 +57,9 @@ _CMD_POS = (
 _SLEEP = re.compile(rf"{_CMD_POS}{_SLEEP_WORD}(?=\s|$)(?P<args>[^\n;|&)}}]*)", re.I)
 _HAS_SLEEP = _SLEEP
 _PROC_TEST = re.compile(r"(?<![\w.-])(?:kill\s+-0|pgrep|pidof|tasklist|get-process)\b", re.I)
-_NUMBER = re.compile(r"^\d+(?:\.\d+)?$")
+_NUMBER = re.compile(r"^(?:\d+(?:\.\d+)?|\.\d+)$")
 _TAIL_F = re.compile(r"(?<![\w.-])tail\b[^\n;|&]*?\s-(?:[a-zA-Z0-9]*[fF][a-zA-Z0-9]*\b|-follow\b)")
-_GC_WAIT = re.compile(r"(?<![\w.-])(?:get-content|gc|cat|type)\b[^\n;|]*\s-wait\b", re.I)
+_GC_WAIT = re.compile(r"(?<![\w.-])(?:get-content|gc|cat|type)\b[^\n;|&]*\s-wait\b", re.I)
 _WAIT_PROCESS = re.compile(r"(?<![\w.-])wait-(?:process|job)\b(?P<args>[^\n;|]*)", re.I)
 _BOUND = re.compile(r"(?<![\w.-])timeout\s+(?:-\S+\s+(?:\d+[smh]?\s+(?=\d))?)*\d+[smh]?\s+tail\b")
 
@@ -146,9 +148,10 @@ def _unquoted(text: str) -> str:
 def _finding(command: str) -> str:
     text = command
     for match in _SH_LOOP.finditer(text):
+        reads = _READS.match(match.group("cond"))  # `while read x`: ends with its input, a file test is no wait
         if (
             _HAS_SLEEP.search(match.group(0))
-            or _FILE_TEST.search(match.group(0))
+            or (not reads and _FILE_TEST.search(match.group(0)))
             or _PROC_TEST.search(match.group("cond"))
         ):
             return f"a `{match.group(1).lower()}` loop that sleeps or tests for a file or a process"
@@ -156,8 +159,8 @@ def _finding(command: str) -> str:
         seen = match.group("cond") + _block(text, match.end())
         if _HAS_SLEEP.search(text) or _FILE_TEST.search(seen) or _PROC_TEST.search(match.group("cond")):
             return "a `while`/`until` loop that sleeps or tests for a file or a process"
-    if (_PS_DO.search(text) or _PS_FOR.search(text)) and _HAS_SLEEP.search(text):
-        return "a `do`/`for(;;)` loop that sleeps"
+    if (_PS_DO.search(text) or _PS_FOR.search(text) or _PS_ANY_WHILE.search(text)) and _HAS_SLEEP.search(text):
+        return "a `while`/`do`/`for(;;)` loop that sleeps"
     if _PY_LOOP.search(text):
         return "an inline `while` loop that sleeps"
     if len(_SH_FOR_HEAD.findall(text)) + len(_PS_FOREACH.findall(text)) > 1 and _HAS_SLEEP.search(text):

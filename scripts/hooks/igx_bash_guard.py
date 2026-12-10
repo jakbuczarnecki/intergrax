@@ -968,13 +968,25 @@ _BOUNDED_DASHES = re.compile(r"""(?<=[\s'"])--(?=[\s'"])""")
 def _wrapped_commands(command: str) -> list[str]:
     """Commands handed to the bounded wrapper (``igx_bounded.py run ... -- <command>``, which requires the ``--``).
 
+    The wrapper itself refuses any command that names ``git`` or ``gh``; this is the second, independent barrier.
+
     Every text that follows a ``--`` after the wrapper's name is returned, so each is judged in addition to the
     whole command: the wrapper can add a deny and can never remove one.
     """
     first = _BOUNDED_NAME.search(command)
     if not first:
         return []
-    return [command[m.end() :].lstrip("'\" \t") for m in _BOUNDED_DASHES.finditer(command, first.end())]
+    found: list[str] = []
+    for match in _BOUNDED_DASHES.finditer(command, first.end()):
+        inner = command[match.end() :]
+        if inner[:1] in ("'", '"'):  # the closing quote of a quoted separator
+            inner = inner[1:]
+        found.append(inner)
+        for quote in ("'", '"'):  # the wrapper call sits in a quoted shell string: drop that string's end
+            if inner.count(quote) % 2:
+                cut = inner.rfind(quote)
+                found.append(inner[:cut] + " " + inner[cut + 1 :])
+    return found
 
 
 def main() -> int:

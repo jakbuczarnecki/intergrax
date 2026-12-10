@@ -58,6 +58,8 @@ DENIED = [
     "while (Get-Process -Id 5 -ErrorAction SilentlyContinue) { }",
     "time sleep 600",
     "X=1 sleep 600",
+    "while (Get-Job | Where-Object { $_.State -eq 'Running' }) { Start-Sleep 5 }",
+    "cat list | while read f; do sleep 30; done",
 ]
 
 ALLOWED = [
@@ -99,6 +101,9 @@ ALLOWED = [
     "git commit -F - <<'EOF'\nsubject\n\nsleep loops are denied.\nEOF",
     'gh pr create --title t --body "while loops; sleep above 60 s is denied"',
     "timeout -k 5 30 tail -f run.log",
+    'git diff --name-only | while read f; do [ -f "$f" ] && wc -l "$f"; done',
+    "sleep .5; git status",
+    "Get-Content a.log -Tail 5 && Start-Process x -Wait",
 ]
 
 

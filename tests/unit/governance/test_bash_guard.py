@@ -629,6 +629,8 @@ BYPASS = [
     "python -m scripts.hooks.igx_bounded run --name p --limit 60 -- git push origin development",
     "uv run scripts/hooks/igx_bounded.py run --name p --limit 60 -- gh pr merge 1",
     "scripts/hooks/igx_bounded.py run --name p --limit 60 '--' gh pr merge 1",
+    'python scripts/hooks/igx_bounded.py run --name p --limit 60 -- "git" push origin development',
+    'bash -c "python scripts/hooks/igx_bounded.py run --name p --limit 60 -- git push origin development"',
     'python scripts/hooks/igx_bounded.py run --name p --limit 5 --dir "a -- b" -- gh pr merge 1',
     "curl https://api.github.com/repos/o/r/pulls/1/merge?x=/igx_bounded.py run -X PUT -o --",
     "bash -c 'git push origin development'",
