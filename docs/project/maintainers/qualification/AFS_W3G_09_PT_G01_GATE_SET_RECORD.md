@@ -6,7 +6,7 @@ Inventory result: all six gates already exist on `development` with seeded red t
 
 Base SHA: `2c3c6b23f243a95c180cb3f9114204281008a795`.
 
-Green-run command (one run, one shell): `uv run pytest -q <the ten test files named in the table>` gave `147 passed in 176.96s` at the base SHA.
+Green-run command (one run, one shell): `uv run pytest -q <the test files named in the table plus `test_seam_ledger_gate.py`, `test_ebh_3_dependency_ownership_gate.py` and `test_g01_import_loader_prefix_check.py` (ten files in all)>` gave `147 passed in 176.96s` at the base SHA.
 
 | Gate | Gate file | Negative (seeded red) test id | Green evidence | SHA |
 |---|---|---|---|---|
@@ -29,5 +29,19 @@ Also covered in the run: `test_g01_import_loader_prefix_check.py` (importlib pre
 ## Notes
 
 - The green run is at base 2c3c6b23f. Acceptance needs a re-run at the G2 candidate, which AFS-G2-01 does.
-- The independent review of T-IGX-211-A is still pending (`governance/tickets/T-IGX-046-H.md` line 46).
+- T-IGX-211-A (construction gate) has `Review: PASS @ cc722aa24eb419fded2fdb6d150076342586c032` (`governance/tickets/T-IGX-211-A.md` line 48); its "review pending" prose line is stale.
 - No protected path touched.
+
+## Real-tree script runs at the branch base (2c3c6b23f)
+
+Commands run from the repo root with `uv run python <script>`; logs under `.tmp/session/w3g-09/` (not committed).
+
+| Script | Exit | Excerpt | Log | Status |
+|---|---|---|---|---|
+| `scripts/maintenance/check_agent_registry_bypass.py` | 0 | `check_agent_registry_bypass: OK` | `.tmp/session/w3g-09/ast.log` | green |
+| `scripts/maintenance/check_seam_ledger.py` | 0 | `check_seam_ledger: OK` | `.tmp/session/w3g-09/seam.log` | green |
+| `scripts/maintenance/check_closed_world_tier_gate.py` | 1 | `closed-world tier gate: FAIL` / `CW-11: findings=228` | `.tmp/session/w3g-09/cw_tier.log` | NOT green |
+
+The closed-world tier gate script is not green on the real tree: CW-11 reports 228 tier-boundary findings. Its fixture tests pass (including the baseline wrapper test), but the live-tree run fails. This is a finding for AFS-G2-01 and the closed-world work (AFS-W2-04 register), not repaired here. Note a first seam-ledger run with the system `python` failed on a missing `tiktoken`; the `uv run` environment is the valid one.
+
+CI wiring: `check_agent_registry_bypass.py` runs in `.github/workflows/boundary-gates.yml:51` and `.github/workflows/unit-tests.yml:477`. A search of `.github/workflows` and `scripts/ci` found no CI call to `check_seam_ledger.py` or `check_closed_world_tier_gate.py`; they are covered through their unit tests only.
