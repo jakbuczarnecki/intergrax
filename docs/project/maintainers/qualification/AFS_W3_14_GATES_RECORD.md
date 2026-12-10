@@ -2,7 +2,7 @@
 
 Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W3-14)
 
-Branch `afs-w3-14-gates`, base `eb2326330` (development). Commits: RED `464d741c0`, GREEN `9512db4d6` (EX-L-13); RED `a538d1a97`, GREEN `9638b013f` (D5-R002). Test commands run without xdist, one run per package. Extras for the adapter parity test: `--extra dev-ci --extra dev-ci-rag --extra llm-ollama`.
+Branch `afs-w3-14-gates`, base `eb2326330` (development). Commits: RED `464d741c0`, GREEN `9512db4d6` (EX-L-13); RED `a538d1a97`, GREEN `9638b013f` (D5-R002); review fix RED `ee1903776`, GREEN in the commit after it (EX-L-13 guard bypass). Test commands run without xdist, one run per package. Extras for the adapter parity test: `--extra dev-ci --extra dev-ci-rag --extra llm-ollama`.
 
 ## EX-L-13: bridged `LLM_CALL` and the context assembly reference (FIXED)
 
@@ -12,7 +12,12 @@ Decision. The trace bridge does not obtain a context assembly reference and does
 - GREEN: same command at `9512db4d6`: `30 passed`. Dependents of the guard, `uv run pytest tests/qualification/inspect_01/test_inspect_01c_extended_domains.py tests/qualification/trace_x/test_trace_x_p4_model_context_attribution.py tests/qualification/trace_x/test_trace_x_p4_r2_qualification_gates.py tests/qualification/trace_x/test_trace_x_p4_r3_abandoned_context.py tests/unit/runtime/events/test_event_catalog.py -q`: `80 passed`.
 - Also added (pass at both commits, they pin the design): `test_ex_l_13_trace_bridge_never_mints_llm_call[llm_call.v1|v2|v3]`, `test_ex_l_13_internal_optimization_call_needs_no_context_assembly_reference`, `test_ex_l_13_primary_llm_call_with_context_assembly_reference_passes`.
 
-## D5-R002: a runtime evaluation consumes the asset (FIXED, independent acceptance still pending)
+Review correction (blocking). The first guard read the raw payload dict and returned early unless `execution_scope` was literally `primary_model_call`; the payload model defaults a missing scope to primary, so `{"payload_schema_id": "llm_call.v3", "payload_schema_version": 1, "data": {}}` bypassed it. The guard now checks the parsed `LlmCallPayloadV3` (scope and reference).
+
+- RED: `uv run pytest tests/unit/architecture/test_rw_gates_trace_bridge_schema.py -q` at `ee1903776`: `2 failed, 31 passed` (`test_ex_l_13_raw_envelope_without_execution_scope_or_reference_is_rejected[data0]` and `[data1]`, DID NOT RAISE).
+- GREEN: same command at the fix commit: `33 passed`. Five dependent files re-run once: `80 passed`.
+
+## D5-R002: a runtime evaluation consumes the asset (implemented, no production caller; acceptance pending)
 
 Before: `load_golden_dataset` was called only by `scripts/release/phase_v_governance_report.py`; no runtime evaluation run consumed the asset. Now `execute_eval_run_on_admitted_dataset(asset, reader, executor=, registry=, provenance=)` in `intergrax/runtime/architecture/golden_dataset_admission.py` admits the dataset (`load_golden_dataset`, which calls `verify_content`) and then runs `execute_eval_run`; tampered or unreadable content fails before any scenario executes. The `eval` import is local to the function (module cycle). The existing gate `test_rw_gates_golden_dataset_content_admission.py` stays green.
 
@@ -40,6 +45,7 @@ Composing a gated capability without its contract raises: `tests/unit/architectu
 
 ## What stays open
 
+- AUDIT_EVIDENCE producer (spec "Results: composed gate set; AUDIT_EVIDENCE producer"): not delivered by this change and open. No code in this diff produces AUDIT_EVIDENCE; the delivered parts are the guard, the evaluation consumer and the cited tests.
 - EX-D5-03 (Operator decision) and EX-L-01/EX-L-11 (out-of-scope `platform_proofs` path), unchanged.
 - D5-R002 independent acceptance, and a production caller for `execute_eval_run_on_admitted_dataset`.
 - The prior verification's red-at-prefix gap for other rows is not addressed here; REG-09 and DEBT-04 are closed at test level only, the FRZ rows stay with independent audit.

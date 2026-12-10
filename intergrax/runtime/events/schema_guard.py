@@ -10,6 +10,7 @@ from intergrax.runtime.events.payload_registry import (
     RuntimeEventPayloadError,
     assert_canonical_production_runtime_event_payload,
     assert_runtime_event_payload,
+    validate_payload_envelope,
 )
 from intergrax.runtime.events.payloads.canonical import LlmCallPayloadV3
 from intergrax.runtime.events.phase_coverage import phase_for_event
@@ -32,22 +33,22 @@ def assert_runtime_event_schema(event: RuntimeEvent) -> None:
     try:
         assert_canonical_production_runtime_event_payload(event)
         assert_runtime_event_payload(event)
+        _assert_primary_llm_call_has_context_assembly_reference(event)
     except (RuntimeEventPayloadError, ValueError) as exc:
         raise RuntimeEventSchemaError(str(exc)) from exc
-    _assert_primary_llm_call_has_context_assembly_reference(event)
 
 
 def _assert_primary_llm_call_has_context_assembly_reference(event: RuntimeEvent) -> None:
-    """EX-L-13: a primary ``llm_call.v3`` record without a context assembly reference is rejected."""
+    """EX-L-13: a primary ``llm_call.v3`` record without a context assembly reference is rejected.
+
+    Checks the parsed payload, so a defaulted ``execution_scope`` counts as primary.
+    """
     if event.event_type != RuntimeEventType.LLM_CALL:
         return
-    if event.payload.get("payload_schema_id") != LlmCallPayloadV3.schema_id:
+    parsed = validate_payload_envelope(event.payload)
+    if not isinstance(parsed, LlmCallPayloadV3):
         return
-    data = event.payload.get("data")
-    if not isinstance(data, dict):
+    if parsed.execution_scope is not ModelCallExecutionScope.PRIMARY_MODEL_CALL:
         return
-    if data.get("execution_scope") != ModelCallExecutionScope.PRIMARY_MODEL_CALL.value:
-        return
-    reference = data.get("context_assembly_event_id")
-    if not isinstance(reference, str) or not reference.strip():
+    if not parsed.context_assembly_event_id.strip():
         raise RuntimeEventSchemaError("context_assembly_event_id required for PRIMARY_MODEL_CALL LLM_CALL evidence")
