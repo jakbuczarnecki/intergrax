@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import importlib.metadata
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
@@ -135,6 +136,18 @@ def _strict_env() -> ApplicationEnvironmentProfile:
         update={
             "meta": env.meta.model_copy(update={"execution_mode": ExecutionMode.STRICT}),
             "policy_rules": _inline_profile(),
+            # STRICT fails closed without an embedding binding (FC-3); this test needs no RAG.
+            "context_profile": env.context_profile.model_copy(
+                update={"enable_rag": False, "enable_websearch": False},
+            ),
+            # Tenant-scoped memory needs a tenant in STRICT (Q-TEN-10); the tenant is passed to the wiring.
+            "memory_profile": env.memory_profile.model_copy(
+                update={
+                    "enable_user_memory": False,
+                    "enable_org_memory": False,
+                    "enable_long_term_memory": False,
+                },
+            ),
         },
     )
 
@@ -353,7 +366,9 @@ def test_balanced_canonical_wiring_preserves_external_plugin_without_bundle(
 @pytest.mark.no_ci
 def test_environment_wiring_threads_qualification_bundle_to_policy_runtime(
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox"))
     compatibility = _compatible_platform()
     qualification = _production_package_qualification(compatibility=compatibility)
     qualifications = _qualification_bundle(qualification)
@@ -372,6 +387,7 @@ def test_environment_wiring_threads_qualification_bundle_to_policy_runtime(
         conformance_check=False,
         platform_plugin_package_qualifications=qualifications,
         plugin_provenance=_lab_provenance(),
+        tenant_id="tenant-qualification",
     )
     runtime = wiring.policy_bundle.declarative_policy_runtime
     assert runtime is not None

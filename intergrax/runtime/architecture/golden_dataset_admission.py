@@ -6,10 +6,14 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
-from intergrax.contracts.evaluation_contracts import EvalContractError, EvalDataset
+from intergrax.contracts.evaluation_contracts import EvalContractError, EvalDataset, EvalRun
 from intergrax.runtime.architecture.evaluation_assets import GoldenDatasetAsset
+
+if TYPE_CHECKING:
+    from intergrax.eval.evaluators import EvaluatorRegistry
+    from intergrax.eval.typed_run import EvalExecutor, EvalRunProvenance
 
 
 class GoldenDatasetAdmissionError(ValueError):
@@ -63,3 +67,19 @@ def load_golden_dataset(asset: GoldenDatasetAsset, reader: GoldenDatasetContentR
     if content_ids != sorted(asset.scenario_ids):
         raise GoldenDatasetAdmissionError(f"{label} content scenarios {content_ids} differ from the asset scenario_ids")
     return dataset
+
+
+def execute_eval_run_on_admitted_dataset(
+    asset: GoldenDatasetAsset,
+    reader: GoldenDatasetContentReader,
+    *,
+    executor: EvalExecutor,
+    registry: EvaluatorRegistry,
+    provenance: EvalRunProvenance,
+) -> EvalRun:
+    """Run an evaluation over ``asset``; the dataset is admitted first, so tampered content never runs."""
+    # Imported here: ``intergrax.eval`` imports runtime modules, and this module is imported by them.
+    from intergrax.eval.typed_run import execute_eval_run
+
+    dataset = load_golden_dataset(asset, reader)
+    return execute_eval_run(dataset=dataset, executor=executor, registry=registry, provenance=provenance)

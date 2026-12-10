@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import importlib.metadata
+from pathlib import Path
 
 import pytest
 from intergrax.agent_distribution.ed25519_package_attestation_verifier import Ed25519PackageAttestationVerifier
@@ -56,6 +57,8 @@ from lab_application.manifest import build_lab_manifest
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _GROUP = "intergrax.security_defenses"
+# STRICT composes skill policy fragments only under a host tenant scope (fail-closed).
+_STRICT_TENANT = "tenant-adoption"
 
 
 class _EntryPoint:
@@ -158,6 +161,18 @@ def _strict_env(profile_id: str) -> ApplicationEnvironmentProfile:
     return env.model_copy(
         update={
             "meta": env.meta.model_copy(update={"execution_mode": ExecutionMode.STRICT}),
+            # STRICT fails closed without an embedding binding (FC-3); these plugin-adoption tests need no RAG.
+            "context_profile": env.context_profile.model_copy(
+                update={"enable_rag": False, "enable_websearch": False},
+            ),
+            # Tenant-scoped memory needs a tenant in STRICT (Q-TEN-10); no tenant is composed here.
+            "memory_profile": env.memory_profile.model_copy(
+                update={
+                    "enable_user_memory": False,
+                    "enable_org_memory": False,
+                    "enable_long_term_memory": False,
+                },
+            ),
         },
     )
 
@@ -290,14 +305,20 @@ def test_strict_wire_application_environment_fails_on_plugin_id_collision(
 
 def test_strict_wire_application_environment_allows_valid_security_plugin(
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox"))
     monkeypatch.setenv(INTERGRAX_DISCOVER_PLUGINS_ENV, "1")
     _install_eps(monkeypatch, [_ep("alpha", "_AlphaDefense")])
     settings = LabApplicationSettings.from_env()
     env = _strict_env("sec.adoption.strict-ok")
 
     wiring = wire_application_environment(
-        build_lab_manifest(settings), env, conformance_check=False, plugin_provenance=_lab_provenance()
+        build_lab_manifest(settings),
+        env,
+        conformance_check=False,
+        plugin_provenance=_lab_provenance(),
+        tenant_id=_STRICT_TENANT,
     )
 
     security_report = wiring.platform_plugin_evidence.report_for(PLATFORM_PLUGIN_DOMAIN_SECURITY)
@@ -308,13 +329,17 @@ def test_strict_wire_application_environment_allows_valid_security_plugin(
 
 def test_wire_application_environment_discovery_disabled_security_evidence_empty(
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox"))
     monkeypatch.delenv(INTERGRAX_DISCOVER_PLUGINS_ENV, raising=False)
     _install_eps(monkeypatch, [_ep("alpha", "_AlphaDefense")])
     settings = LabApplicationSettings.from_env()
     env = _strict_env("sec.adoption.discovery-off")
 
-    wiring = wire_application_environment(build_lab_manifest(settings), env, conformance_check=False)
+    wiring = wire_application_environment(
+        build_lab_manifest(settings), env, conformance_check=False, tenant_id=_STRICT_TENANT
+    )
 
     security_report = wiring.platform_plugin_evidence.report_for(PLATFORM_PLUGIN_DOMAIN_SECURITY)
     assert security_report is not None
