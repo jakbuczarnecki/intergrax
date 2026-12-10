@@ -7,6 +7,9 @@ SHA checked out as a detached worktree under ``<repo-parent>/_wt/<repo>/review-<
 ``CLAUDE.md`` is loaded there). The reviewer sees ``pr.md`` (the PR description), ``review.diff``, ``files.txt``
 and ``tree/``.
 
+An existing verified PASS for the same head SHA is reused (no second review). The claude process runs inside
+``scripts/hooks/igx_bounded.py`` (wall-clock limit, end state, no duplicate run of the same PR and sha).
+
 On ``VERDICT: PASS <sha>`` and a transcript that passes ``agent_merge.headless_review_error`` the review is recorded
 through ``review_record.record`` with ``Reviewer session: cli_<uuid>``; a FAIL verdict or an invalid transcript
 exits 2 and writes nothing. Evidence: ``.tmp/proof/review/<pr>-<sha8>/result.json`` in the main repository.
@@ -34,6 +37,7 @@ from scripts.governance import agent_merge as am
 from scripts.governance.igx_gov import review_record as rr
 
 REVIEW_TIMEOUT_S = 1800
+BOUNDED = am.REPO / "scripts" / "hooks" / "igx_bounded.py"
 Claude = Callable[[Sequence[str], Path], "tuple[int, str, str]"]
 
 
@@ -63,6 +67,30 @@ def default_claude(argv: Sequence[str], cwd: Path) -> tuple[int, str, str]:
         timeout=REVIEW_TIMEOUT_S,
     )
     return done.returncode, done.stdout or "", done.stderr or ""
+
+
+def bounded_claude(name: str, limit_s: float = REVIEW_TIMEOUT_S) -> Claude:
+    """``default_claude`` run inside ``igx_bounded``: a limit, an end state on disk, one live run per ``name``.
+
+    The wrapper logs stdout and stderr together; the claude JSON result is the last line that parses as an object.
+    """
+
+    def run_bounded(argv: Sequence[str], cwd: Path) -> tuple[int, str, str]:
+        tasks = cwd / ".bounded"
+        command = [
+            sys.executable, str(BOUNDED), "run", "--name", name, "--limit", str(limit_s), "--dir", str(tasks),
+            "--rerun", "--", resolve_claude(), *list(argv)[1:],
+        ]  # fmt: skip
+        done = subprocess.run(  # noqa: S603
+            command, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
+            timeout=limit_s + 120,
+        )  # fmt: skip
+        log = tasks / f"{name}.log"
+        text = log.read_text(encoding="utf-8", errors="replace") if log.is_file() else ""
+        lines = [ln for ln in text.splitlines() if ln.strip().startswith("{")]
+        return done.returncode, (lines[-1] if lines else text), done.stderr or ""
+
+    return run_bounded
 
 
 def claude_argv(prompt: str, session_uuid: str, ctx: Path, model: str, budget: float) -> list[str]:
@@ -109,6 +137,21 @@ def validate_pr(run: rr.EnvRunner, number: int, sha: str) -> dict:
     return pr
 
 
+def reusable_pass(pr: dict, number: int, sha: str) -> str | None:
+    """The reviewer session of a PASS already recorded for exactly this head ``sha``, verified; else None."""
+    section = am.REVIEW_SECTION_RE.search(str(pr.get("body") or "").replace("\r\n", "\n"))
+    review = section.group(1) if section else ""
+    lines = am.REVIEW_ANY_RE.findall(review)
+    reviews, reviewers = am.REVIEW_RE.findall(review), am.REVIEWER_RE.findall(review)
+    if not lines or not am.REVIEW_RE.match(lines[-1]) or not reviews or not reviewers or reviews[-1] != sha:
+        return None
+    reviewer = reviewers[-1]
+    if not am.CLI_SESSION_RE.match(reviewer) or am.headless_review_error(reviewer, number, sha):
+        return None
+    record, _ = am.load_review_record(number, sha, reviewer)
+    return reviewer if record is not None else None
+
+
 def main_repo(run: rr.EnvRunner) -> Path:
     common = Path(rr._call(run, "git", "rev-parse", "--path-format=absolute", "--git-common-dir").strip())
     return common.parent
@@ -130,11 +173,15 @@ def review_run(
     tree: Path | None = None
     try:
         pr = validate_pr(run, number, sha)
+        if reused := reusable_pass(pr, number, sha):
+            print(f"[REUSED] PR {number}: verified PASS of {reused} at {sha}; no new review")
+            return am.EXIT_OK
         differs = am.self_check(run)
         if differs:
             print(
                 f"[FAIL] self-check: working copy differs from origin/{am.BASE_BRANCH}: {differs[:8]}", file=sys.stderr
             )
+            print(f"[ADVICE] {am.self_check_advice(run, differs)}", file=sys.stderr)
             return am.EXIT_HUMAN
         rr._call(
             run,
@@ -183,6 +230,8 @@ def review_run(
             reason = problem or "reviewer verdict FAIL"
             print(f"[FAIL] review-run: {reason}; findings: {proof / 'result.json'}", file=sys.stderr)
             return am.EXIT_FAIL
+        implementers = am.IMPLEMENTER_RE.findall(str(pr.get("body") or "").replace("\r\n", "\n"))
+        am.write_review_record(proof.parent, number, sha, session, implementers, proof / "result.json")
         return record(run, number, sha, session, dry_run)
     except rr.Refused as exc:
         print(f"[FAIL] review-run: {exc}", file=sys.stderr)
@@ -207,6 +256,8 @@ def main(
     parser.add_argument("--dry-run", action="store_true", help="review, change nothing on GitHub")
     parser.add_argument("--keep", action="store_true", help="keep the review worktree")
     args = parser.parse_args(argv)
+    if claude is default_claude:
+        claude = bounded_claude(f"review-{args.pr}-{args.sha[:8]}")
     return review_run(
         run,
         args.pr,

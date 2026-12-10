@@ -880,7 +880,14 @@ def _session_reason(tokens: list[str], payload_session: str, transcript: object 
 
 
 def publication_reason(
-    command: str, cwd: str, payload_session: str, *, posix: bool = True, transcript: str = "", _depth: int = 0
+    command: str,
+    cwd: str,
+    payload_session: str,
+    *,
+    posix: bool = True,
+    transcript: str = "",
+    agent_id: str = "",
+    _depth: int = 0,
 ) -> str:
     """Deny reason for pushes to development, GitHub writes and unbound merges, else an empty string."""
     if _depth > _MAX_DEPTH:
@@ -888,7 +895,7 @@ def publication_reason(
 
     def nested(text: str, inner_posix: bool) -> str:
         return publication_reason(
-            text, cwd, payload_session, posix=inner_posix, transcript=transcript, _depth=_depth + 1
+            text, cwd, payload_session, posix=inner_posix, transcript=transcript, agent_id=agent_id, _depth=_depth + 1
         )
 
     original = command
@@ -948,6 +955,10 @@ def publication_reason(
         if reason:
             return reason
         if _merge_invocation(tokens):
+            # A sub-agent shares its parent's session id, so the record lookup cannot tell them apart: the hook's
+            # native agent_id can. A sub-agent never merges; it reports DONE and its parent publishes.
+            if agent_id and not any("review" in t and "record" in t for t in tokens):
+                return "a sub-agent never merges (agent_id is set); end with DONE and let the parent session publish."
             reason = _session_reason(tokens, payload_session, transcript)
             if reason:
                 return reason
@@ -1054,6 +1065,7 @@ def main() -> int:
             str(data.get("session_id") or ""),
             posix=posix,
             transcript=str(data.get("transcript_path") or ""),
+            agent_id=str(data.get("agent_id") or ""),
         )
         decision, why = scope_verdict(data, command, cwd, posix=posix)
         for inner in _wrapped_commands(command):
@@ -1063,6 +1075,7 @@ def main() -> int:
                 str(data.get("session_id") or ""),
                 posix=posix,
                 transcript=str(data.get("transcript_path") or ""),
+                agent_id=str(data.get("agent_id") or ""),
             )
             inner_decision, inner_why = scope_verdict(data, inner, cwd, posix=posix)
             if inner_decision == "deny" and decision != "deny":

@@ -2,6 +2,8 @@
 
 For a session that may not merge its own work (C5). Nothing is bypassed: the publication session runs the ordinary
 ``igx_gov merge`` under the project hooks with its own ``cli_<uuid>`` id, and the guard checks its transcript.
+The session runs inside ``scripts/hooks/igx_bounded.py`` and waits up to ``agent_merge.PUBLISH_WAIT_MINUTES`` for
+the required checks; when it ends without a merge, the merged state is re-checked before any verdict.
 Exit codes are the guard's: 0 merged and confirmed on ``origin/development``, 2 BLOCK_PUBLICATION (an agent fixes
 it), 3 the Operator's decision (OPERATOR_MERGE_READY or HUMAN_MERGE_REQUIRED), 125 tool error.
 """
@@ -18,7 +20,10 @@ from pathlib import Path
 
 from scripts.governance import agent_merge as am
 from scripts.governance.igx_gov import review_record as rr
-from scripts.governance.igx_gov.review_run import Claude, default_claude, main_repo
+from scripts.governance.igx_gov.review_run import Claude, bounded_claude, default_claude, main_repo
+
+PUBLISH_LIMIT_S = 1500
+TIMEOUT_EXIT = 124  # igx_bounded: the limit ended the process tree
 
 PR_FIELDS = "state,headRefOid,mergeCommit"
 
@@ -112,7 +117,8 @@ def publish_run(
         rr._call(run, "git", "fetch", "--quiet", "origin", f"+refs/heads/{am.BASE_BRANCH}:{am.BASE_REF}")
         if differs := am.self_check(run):
             raise rr.Refused(
-                f"merge controls differ from origin/{am.BASE_BRANCH}: {differs[:5]}; run from a checkout level with it"
+                f"merge controls differ from origin/{am.BASE_BRANCH}: {differs[:5]}; "
+                f"{am.self_check_advice(run, differs)}"
             )
         session_uuid = str(uuid.uuid4())
         session = f"cli_{session_uuid}"
@@ -124,6 +130,11 @@ def publish_run(
         (proof / "result.json").write_text(out, encoding="utf-8")
         # The guard may have merged even when the session ended badly, so integration is checked first.
         oid = None if dry_run else integrated(run, number, sha)
+        if code == TIMEOUT_EXIT and not oid:
+            # Re-checked above: the guard may have merged just before the limit; it did not, so checks are pending.
+            raise rr.Refused(
+                f"the publication session hit its time limit and PR {number} is not merged; run publish-run again"
+            )
         if code != 0 and not oid:
             raise am.ToolError(f"claude exited {code}: {err.strip()[:300]}")
         text = output(session, command)
@@ -159,6 +170,8 @@ def main(
     parser.add_argument("--max-budget-usd", type=float, default=1.0)
     parser.add_argument("--dry-run", action="store_true", help="the publication session only checks, merges nothing")
     args = parser.parse_args(argv)
+    if claude is default_claude:
+        claude = bounded_claude(f"publish-{args.pr}-{args.sha[:8]}", PUBLISH_LIMIT_S)
     return publish_run(
         run, args.pr, args.sha, model=args.model, budget=args.max_budget_usd, dry_run=args.dry_run, claude=claude
     )
