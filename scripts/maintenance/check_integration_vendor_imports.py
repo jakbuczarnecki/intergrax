@@ -11,6 +11,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 INTERGRAX = ROOT / "intergrax"
+SDK_SCAN_ROOTS = ("intergrax", "agents", "applications")
+
+# LLM vendor SDKs (ECS-S3-02, EQOA-A4-018): importable only in the sanctioned provider
+# modules below; dotted names match the module and its submodules.
+LLM_VENDOR_SDKS = ("ollama", "anthropic", "google.genai", "mistralai", "cohere")
+
+LLM_SDK_ALLOWED_PREFIXES = ("intergrax/llm_adapters/providers/",)
+LLM_SDK_ALLOWED_FILES = ("intergrax/integrations/providers/rerank_provider/cohere_rerank/opens.py",)
 
 VENDOR_MODULES = frozenset(
     {
@@ -92,6 +100,58 @@ def _collect_imports(path: Path) -> list[tuple[str, str]]:
     return hits
 
 
+def _sdk_of(module: str) -> str | None:
+    for sdk in LLM_VENDOR_SDKS:
+        if module == sdk or module.startswith(sdk + "."):
+            return sdk
+    return None
+
+
+def _collect_sdk_imports(path: Path) -> list[tuple[str, str]]:
+    """Return (sdk, imported name) pairs for the five LLM vendor SDKs."""
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+    except Exception:
+        return []
+    hits: list[tuple[str, str]] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            names = [node.module] + [f"{node.module}.{alias.name}" for alias in node.names]
+        else:
+            continue
+        for name in names:
+            sdk = _sdk_of(name)
+            if sdk is not None:
+                hits.append((sdk, name))
+                break
+    return hits
+
+
+def _is_sdk_sanctioned(path: Path, *, root: Path) -> bool:
+    try:
+        rel = path.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return False
+    return rel.startswith(LLM_SDK_ALLOWED_PREFIXES) or rel in LLM_SDK_ALLOWED_FILES
+
+
+def scan_llm_sdk_boundary(root: Path = ROOT) -> list[str]:
+    violations: list[str] = []
+    for top in SDK_SCAN_ROOTS:
+        base = root / top
+        if not base.is_dir():
+            continue
+        for path in base.rglob("*.py"):
+            if _is_sdk_sanctioned(path, root=root):
+                continue
+            for sdk, name in _collect_sdk_imports(path):
+                rel = path.relative_to(root).as_posix()
+                violations.append(f"[llm-sdk] {rel}: import {name} (vendor {sdk})")
+    return violations
+
+
 def _scan_scope(scope: str) -> list[str]:
     violations: list[str] = []
     for path in INTERGRAX.rglob("*.py"):
@@ -107,6 +167,7 @@ def main() -> int:
     violations: list[str] = []
     for scope in ("integrations", "rag", "agents"):
         violations.extend(_scan_scope(scope))
+    violations.extend(scan_llm_sdk_boundary(ROOT))
     if violations:
         print("Vendor import boundary violations:")
         for line in sorted(violations):
