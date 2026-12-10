@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.applications._shared.notify_tool_wiring import wire_scheduled_notification_tool_binding
 from intergrax.integrations.registry.catalog_manifests import LOG
 from intergrax.tools.providers.notify.contracts import NotifyScheduleInput
@@ -26,6 +25,7 @@ def test_wire_scheduled_notification_tool_binding_attaches_store() -> None:
     out = notify_schedule(
         wired,
         NotifyScheduleInput(
+            tenant_id="tenant-a",
             subject="maintenance",
             body="window",
             deliver_at_utc="2026-06-08T00:00:00Z",
@@ -45,5 +45,5 @@ def test_notify_schedule_requires_store_when_channel_present_without_wiring() ->
     with pytest.raises(RuntimeError, match="scheduled_notification_store_not_configured"):
         notify_schedule(
             ctx,
-            NotifyScheduleInput(subject="x", body="y", deliver_at_utc="2026-06-08T00:00:00Z"),
+            NotifyScheduleInput(tenant_id="tenant-a", subject="x", body="y", deliver_at_utc="2026-06-08T00:00:00Z"),
         )
