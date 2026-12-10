@@ -1113,7 +1113,7 @@ Bounded public proof routes: [`PROOFS.md`](../proofs/PROOFS.md) - LKW Core Platf
 
 ### Core implementation
 
-- [`RuntimeEvent`](../../../intergrax/contracts/runtime_event.py) (compatibility: [`runtime/events/runtime_event.py`](../../../intergrax/runtime/events/runtime_event.py)) · [`RuntimeEventBus`](../../../intergrax/runtime/events/event_bus.py)
+- [`RuntimeEvent`](../../../intergrax/contracts/runtime_event.py) (compatibility: [`intergrax/runtime/events/runtime_event.py`](../../../intergrax/runtime/events/runtime_event.py)) · [`RuntimeEventBus`](../../../intergrax/runtime/events/event_bus.py)
 - [`RuntimeEventPersistence` contract](../../../intergrax/runtime/events/persistence_contract.py)
 - [`build_unified_run_journal`](../../../intergrax/runtime/events/unified_run_journal.py)
 - [Observability export boundary](../../../intergrax/runtime/observability/export_boundary.py)
@@ -1412,7 +1412,7 @@ Need a new signal?
 
 | Property | Requirement |
 |----------|-------------|
-| Semantic model | `PlatformProblemSignal` is the vendor-neutral problem/error signal contract (`intergrax/contracts/platform_problem_signal.py`; legacy re-export under `runtime/observability/problem_signal.py`). |
+| Semantic model | `PlatformProblemSignal` is the vendor-neutral problem/error signal contract (`intergrax/contracts/platform_problem_signal.py`; legacy re-export under `intergrax/runtime/observability/problem_signal.py`). |
 | Not a replacement for `RuntimeEvent` | Execution/audit history remains on the spine; problems are a separate explicit plane. |
 | Not a generic log record | Problems require classified taxonomy fields - not unstructured diagnostic text. |
 | Not vendor-specific | No Sentry/Elastic/OTLP semantics in the platform model; vendors project sanitized envelopes only. |
@@ -1589,7 +1589,7 @@ Diagnostic projections (`ExecutionReconstruction`, `LifecycleAnalysis`, `Diagnos
 
 Transport redelivery alone must **not** create new runtime identity.
 
-**CURRENT implementation debt:** `resolve_background_execution` in `background_execution/bootstrap.py` mints a **new `AttemptId` on every worker boundary invocation**, including transport redelivery of the same logical work - this conflicts with row E above and is a migration gap (remediation tracked in UE-DOC-0.7 / distributed slices; not rewritten here). Required causal evidence may still be appended per delivery until admission semantics align.
+**CURRENT implementation debt:** `resolve_background_execution` in `intergrax/runtime/background_execution/bootstrap.py` mints a **new `AttemptId` on every worker boundary invocation**, including transport redelivery of the same logical work - this conflicts with row E above and is a migration gap (remediation tracked in UE-DOC-0.7 / distributed slices; not rewritten here). Required causal evidence may still be appended per delivery until admission semantics align.
 
 **Optional export projection:** `envelope_from_causal_evidence` maps to `ExportRecordKind.DIAGNOSTIC` with typed `CausalEvidenceExportSource` on `ObservabilityExportEnvelope` - a **lossless export projection**, not canonical persistence. Export backends (Sentry, Datadog, OTLP, `InMemoryObservabilityExporter`) are optional sinks; the causal fact must not depend on them.
 
@@ -2216,8 +2216,8 @@ Immutable health snapshots; per-route fanout isolation; recovery tracking via `e
 
 The **only** approved direct OpenTelemetry instrumentation bypasses HOS for fine-grained spans in:
 
-- `intergrax/runtime/rag/tracking/rag_spans.py`
-- `intergrax/runtime/context/tracking/context_spans.py`
+- `intergrax/rag/tracking/rag_spans.py`
+- `intergrax/context/tracking/context_spans.py`
 
 These spans are **derived observability** - not platform truth. No additional direct OTel paths are qualified without explicit architecture approval.
 

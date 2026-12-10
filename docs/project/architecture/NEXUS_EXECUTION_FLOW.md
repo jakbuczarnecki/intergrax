@@ -6,7 +6,7 @@
 
 > **Orchestration defines HOW work is structured. Nexus decides WHAT EXECUTES NEXT. Unified Execution Runtime owns HOW each Execution behaves.**
 
-> **Owner mapping (EQO-A remediation note, as of 2026-11-16; assignment to existing owners decided by the Operator):** Nexus is a private sub-runtime of the Execution plane, not a peer domain: all 74 Python files outside `intergrax/runtime/nexus/` that import it (a `from`/`import intergrax.runtime.nexus...` statement; tests, docs and notebooks excluded) are under `intergrax/runtime/execution/`; four other files (`reference_harness.py`, `default_inventory.py`, `isolation_gate.py`, `legal_application/serving/schemas.py`) mention it only in docstrings or string literals. The closure owners for the plane are the freeze-checklist rows FRZ-EXE-01..07 and the roadmap stages `GOV-X2`, `HARNESS-FINAL` and `EBH-4`. This is an assignment to existing owners, not a new stage or FRZ family, and it is not a coverage proof: whether those records cover the paths below at the current head is established only by replay evidence.
+> **Owner mapping (EQO-A remediation note, as of 2026-11-16; assignment to existing owners decided by the Operator):** Nexus is a private sub-runtime of the Execution plane, not a peer domain: all 74 Python files outside `intergrax/runtime/nexus/` that import it (a `from`/`import intergrax.runtime.nexus...` statement; tests, docs and notebooks excluded) are under `intergrax/runtime/execution/`; four other files (`reference_harness.py`, `default_inventory.py`, `isolation_gate.py`, `applications/legal_application/serving/schemas.py`) mention it only in docstrings or string literals. The closure owners for the plane are the freeze-checklist rows FRZ-EXE-01..07 and the roadmap stages `GOV-X2`, `HARNESS-FINAL` and `EBH-4`. This is an assignment to existing owners, not a new stage or FRZ family, and it is not a coverage proof: whether those records cover the paths below at the current head is established only by replay evidence.
 
 | `intergrax/runtime/nexus/` sub-package | Python files | Owner document |
 | -------------------------------------- | ------------ | -------------- |
@@ -751,9 +751,9 @@ flowchart TB
 | Lab harness | `lab_fastapi.py` | Yes |
 | MCP server | `mcp_nexus_server.py` | Yes |
 | Eval runner | `nexus_eval_runner.py` | Yes |
-| Long-running scheduler resume | `long_running/scheduler.py` | Yes (resume token) |
-| Scaffold `new-agent` smoke | `scaffold/new_agent.py` | Yes (direct `handle_task`) |
-| Debug HITL service | `debug/hitl_service.py` | Yes |
+| Long-running scheduler resume | `intergrax/runtime/long_running/scheduler.py` | Yes (resume token) |
+| Scaffold `new-agent` smoke | `intergrax/scaffold/new_agent.py` | Yes (direct `handle_task`) |
+| Debug HITL service | `intergrax/debug/hitl_service.py` | Yes |
 
 ```text
 RuntimeRequest / HTTP payload
