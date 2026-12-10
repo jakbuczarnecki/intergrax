@@ -37,6 +37,11 @@ WAIT_KINDS = ("task", "pr-merged", "checks", "operator", "item", "resources")
 CHECK_KINDS = ("command", "evidence", "operator")
 TEST_ENV = ("CI", "PYTHONHASHSEED", "PYTEST_ADDOPTS", "IGX_PROFILE")
 _ID = re.compile(r"^[A-Za-z0-9._/-]{1,64}$")
+_GOAL_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")  # fullmatch: no separator, colon, leading dot, newline
+ALLOC_FILE = "alloc.json"
+LOCK_FILE = ".lock"
+_INTERNAL = {ALLOC_FILE.casefold(), LOCK_FILE.casefold()}  # files beside the records that a goal id must never name
+_DEVICES = {"con", "prn", "aux", "nul", *(f"com{n}" for n in range(1, 10)), *(f"lpt{n}" for n in range(1, 10))}
 _EFFECT = re.compile(
     r"\bgit\b(?:\s+-\S+(?:\s+\S+)?)*\s+(?:commit|push)\b|\bgh\s+pr\s+create\b"
     r"|\bigx_gov\b.*\b(?:review|publish|merge)\b|\bigx_bounded\b"
@@ -49,6 +54,10 @@ class GoalError(Exception):
 
 class Stale(GoalError):
     code = STALE
+
+
+class NotFound(GoalError):
+    """The record file is truly absent (an unreadable or corrupt one is a plain ``GoalError``)."""
 
 
 class Stopped(GoalError):
@@ -143,7 +152,7 @@ def _break_stale(lock: Path) -> None:
 @contextlib.contextmanager
 def locked(gdir: Path, timeout: float = 20.0) -> Iterator[None]:
     gdir.mkdir(parents=True, exist_ok=True)
-    lock = gdir / ".lock"
+    lock = gdir / LOCK_FILE
     end = time.monotonic() + timeout
     while True:
         try:
@@ -195,20 +204,47 @@ def _read_json(path: Path) -> object:
     return None
 
 
-def load(gdir: Path, goal: str) -> dict:
-    if not _ID.match(goal):
+def goal_path(gdir: Path, goal: str) -> Path:
+    """Record path of a goal id; the id is checked BEFORE any path is built and the result must stay in ``gdir``."""
+    if (
+        not isinstance(goal, str)
+        or not _GOAL_ID.fullmatch(goal)
+        or set(goal) == {"."}
+        or f"{goal}.json".casefold() in _INTERNAL
+        or goal.split(".")[0].casefold() in _DEVICES
+    ):
         raise GoalError(f"bad goal id {goal!r}")
+    path = gdir / f"{goal}.json"
+    if path.resolve().parent != gdir.resolve():
+        raise GoalError(f"bad goal id {goal!r}")
+    return path
+
+
+def load(gdir: Path, goal: str) -> dict:
+    path = goal_path(gdir, goal)
     try:
-        data = _read_json(gdir / f"{goal}.json")
+        data = _read_json(path)
+    except FileNotFoundError:
+        raise NotFound(f"unknown goal {goal}") from None
     except (OSError, ValueError):
-        raise GoalError(f"unknown goal {goal}") from None
+        raise GoalError(f"unreadable goal {goal}") from None
     if not isinstance(data, dict):
         raise GoalError(f"unreadable goal {goal}")
     return data
 
 
 def save(gdir: Path, rec: dict) -> None:
-    _write_json(gdir / f"{rec['id']}.json", rec)
+    _write_json(goal_path(gdir, rec["id"]), rec)
+
+
+def create(gdir: Path, rec: dict) -> bool:
+    """Create the record only when the file is absent (check and create under one lock); False when it exists."""
+    path = goal_path(gdir, rec["id"])
+    with locked(gdir):
+        if path.exists():
+            return False
+        _write_json(path, rec)
+        return True
 
 
 # --- lease ----------------------------------------------------------------------------------------------------
@@ -494,7 +530,7 @@ def scopes_overlap(a: list[str], b: list[str]) -> bool:
 
 def _alloc(gdir: Path) -> dict:
     try:
-        data = _read_json(gdir / "alloc.json")
+        data = _read_json(gdir / ALLOC_FILE)
     except (OSError, ValueError):
         data = None
     return data if isinstance(data, dict) else {"seq": 0, "reservations": []}
@@ -512,15 +548,23 @@ def reserve(
     scope: list[str],
     free: tuple[int, int],
     pid: int | None = None,
+    started: bool = False,
     now: float | None = None,
 ) -> dict:
-    """Atomic reservation: older overlapping reservation wins (later item waits), else headroom check (10.3)."""
+    """Atomic reservation: older overlapping reservation wins (later item waits), else headroom check (10.3).
+
+    ``started`` marks the reservation materialized with the producer ``pid`` inside the same fenced transaction, so
+    no Operator stop or takeover can fall between the reservation and its materialization.
+    """
     now = time.time() if now is None else now
     with txn(gdir, goal, session, epoch, now) as rec:
         table = _alloc(gdir)
         rid = f"{goal}/{item}"
         mine = next((r for r in table["reservations"] if r["id"] == rid), None)
         if mine:
+            if started:
+                mine.update(materialized=True, pid=pid)
+                _write_json(gdir / ALLOC_FILE, table)
             return {"admitted": True, "reservation": mine}
         older = next((r for r in table["reservations"] if scopes_overlap(r["scope"], scope)), None)
         if older:
@@ -535,32 +579,63 @@ def reserve(
         table["seq"] += 1
         mine = {
             "id": rid, "goal": goal, "item": item, "session": session, "seq": table["seq"], "at": now,
-            "ram_mb": ram_mb, "disk_mb": disk_mb, "scope": scope, "pid": pid or os.getpid(), "materialized": False,
+            "ram_mb": ram_mb, "disk_mb": disk_mb, "scope": scope, "materialized": started,
+            "pid": os.getpid() if pid is None else pid,
         }  # fmt: skip
         table["reservations"].append(mine)
-        _write_json(gdir / "alloc.json", table)
+        _write_json(gdir / ALLOC_FILE, table)
         return {"admitted": True, "reservation": mine}
 
 
-def release(gdir: Path, rid: str | None = None, dead: Callable[[int], bool] | None = None) -> list[str]:
-    """Drop reservation ``rid`` (item ended) and/or every reservation whose holder pid is dead."""
+def release(
+    gdir: Path,
+    rid: str | None = None,
+    dead: Callable[[int], bool] | None = None,
+    fence: tuple[str, str, int] | None = None,
+) -> list[str]:
+    """Drop reservation ``rid`` (item ended) and/or every reservation whose known holder pid is dead.
+
+    ``fence`` = (goal, session, epoch) checks the caller's lease inside the same lock; an explicit ``rid`` may then
+    only name a reservation of that same goal (``Refused`` otherwise). A reservation without a known producer pid
+    (not started yet) is never dropped as dead; one whose producer is alive is never dropped by ``dead``.
+    """
     with locked(gdir):
+        if fence is not None:
+            rec = load(gdir, fence[0])
+            check_epoch(rec, fence[1], fence[2])
+            if rec["stopped"]:
+                raise Stopped("goal stopped by the Operator")
         table = _alloc(gdir)
+        if fence is not None and rid is not None:
+            other = next((r for r in table["reservations"] if r["id"] == rid and r.get("goal") != fence[0]), None)
+            if other:
+                raise Refused(f"reservation {rid} belongs to goal {other.get('goal')}, not {fence[0]}")
         gone = [
-            r["id"] for r in table["reservations"] if r["id"] == rid or (dead is not None and not dead(int(r["pid"])))
+            r["id"]
+            for r in table["reservations"]
+            if r["id"] == rid or (dead is not None and int(r["pid"] or 0) > 0 and not dead(int(r["pid"])))
         ]
         table["reservations"] = [r for r in table["reservations"] if r["id"] not in gone]
-        _write_json(gdir / "alloc.json", table)
+        _write_json(gdir / ALLOC_FILE, table)
         return gone
 
 
-def materialize(gdir: Path, rid: str) -> None:
+def materialize(gdir: Path, rid: str, pid: int | None = None, fence: tuple[str, str, int] | None = None) -> None:
     with locked(gdir):
+        if fence is not None and not rid.startswith(f"{fence[0]}/"):
+            raise Refused(f"reservation {rid} belongs to another goal")
+        if fence is not None:
+            rec = load(gdir, fence[0])
+            check_epoch(rec, fence[1], fence[2])
+            if rec["stopped"]:
+                raise Stopped("goal stopped by the Operator")
         table = _alloc(gdir)
         for r in table["reservations"]:
             if r["id"] == rid:
                 r["materialized"] = True
-        _write_json(gdir / "alloc.json", table)
+                if pid:
+                    r["pid"] = pid  # the producer that now runs, never the short-lived CLI process
+        _write_json(gdir / ALLOC_FILE, table)
 
 
 # --- test evidence --------------------------------------------------------------------------------------------
@@ -571,7 +646,8 @@ def _git_out(root: Path, *args: str) -> str:
     return done.stdout.strip() if done.returncode == 0 else ""
 
 
-def fingerprint(root: Path, options: str) -> dict:
+def fingerprint(root: Path, options: str | None) -> dict:
+    """``options`` None = not stated (unknown, never reusable); an empty string is the known value "no options"."""
     lock = root / "uv.lock"
     return {
         "commit": _git_out(root, "rev-parse", "HEAD"),
@@ -581,7 +657,7 @@ def fingerprint(root: Path, options: str) -> dict:
         "platform": sys.platform,
         "lock": hashlib.sha256(lock.read_bytes()).hexdigest() if lock.is_file() else "",
         "env": {name: os.environ.get(name, "") for name in TEST_ENV},
-        "options": " ".join(options.split()),
+        "options": None if options is None else " ".join(options.split()),
     }
 
 
@@ -649,7 +725,13 @@ def test_claim(rec: dict, fp: dict, targets: list[str], mandatory: bool = False)
     Node ids are proven by an equivalent clean run that passed that case; file / directory selectors by
     ``_selector_proven``. Anything else stays unproven.
     """
-    if mandatory or not targets or not fp.get("clean") or any(v in ("", None) for k, v in fp.items() if k != "env"):
+    if (
+        mandatory
+        or not targets
+        or not fp.get("clean")
+        or fp.get("options") is None
+        or any(v in ("", None) for k, v in fp.items() if k not in ("env", "options"))
+    ):
         return {"answer": "run", "unproven": targets}
     proven: set[str] = set()
     paths: set[str] = set()
@@ -658,7 +740,8 @@ def test_claim(rec: dict, fp: dict, targets: list[str], mandatory: bool = False)
         if not (
             old.get("clean")
             and all(old.get(k) == fp.get(k) for k in fp)
-            and all(v not in ("", None) for k, v in old.items() if k != "env")
+            and old.get("options") is not None
+            and all(v not in ("", None) for k, v in old.items() if k not in ("env", "options"))
         ):
             continue
         proven |= {c for c, outcome in run["cases"].items() if outcome == "passed"}
@@ -775,6 +858,21 @@ def shell_guard_hook(data: dict) -> str | None:
 # --- CLI ------------------------------------------------------------------------------------------------------
 
 
+def _pid(value: str | None, *, required: bool) -> int:
+    """Producer pid: a positive integer; omitted is 0 (not started) unless ``required``."""
+    if value is None:
+        if required:
+            raise GoalError("reserve --started needs --pid (the producer's pid, not this CLI process)")
+        return 0
+    try:
+        pid = int(value)
+    except ValueError:
+        raise GoalError(f"bad pid {value!r}") from None
+    if pid <= 0:
+        raise GoalError(f"bad pid {value!r}: must be a positive integer")
+    return pid
+
+
 def _csv(value: str | None) -> list[str]:
     return [v for v in (value or "").split(",") if v]
 
@@ -809,15 +907,17 @@ def _run(a) -> dict:  # noqa: ANN001, C901, PLR0911, PLR0912
     now = time.time()
     root = Path(a.root) if a.root else Path.cwd()
     verb, goal, fence = a.verb, a.goal, (a.session, a.epoch)
+    if goal or verb in ("open", "import-plan"):
+        goal_path(gdir, goal)  # an invalid id is an error before any other step, never "goal does not exist"
+    started_pid = _pid(a.pid, required=a.started) if verb == "reserve" else 0
     if verb == "open":
         try:
-            load(gdir, goal)
-        except GoalError:
-            with locked(gdir):
-                rec = new_record(goal, a.order or "", a.session, [pin_spec(s, root) for s in _csv(a.spec)], now)
-                save(gdir, rec)
-            return {"goal": goal, "epoch": 1}
-        return acquire(gdir, goal, a.session)
+            return acquire(gdir, goal, a.session)
+        except NotFound:
+            rec = new_record(goal, a.order or "", a.session, [pin_spec(s, root) for s in _csv(a.spec)], now)
+            if create(gdir, rec):
+                return {"goal": goal, "epoch": 1}
+            return acquire(gdir, goal, a.session)  # another process created it first: the normal existing outcome
     if verb == "stop":
         stop(gdir, goal, a.session)
         return {"stopped": goal}
@@ -826,10 +926,8 @@ def _run(a) -> dict:  # noqa: ANN001, C901, PLR0911, PLR0912
         return {"resumed": goal}
     if verb == "import-plan":
         rec = import_plan(goal, Path(a.plan), a.session, root, now)
-        with locked(gdir):
-            if (gdir / f"{goal}.json").exists() and not a.shadow:
-                raise Refused(f"goal {goal} exists")
-            save(gdir, rec)
+        if not create(gdir, rec):  # one exclusive path, shadow or not: an existing record is never replaced
+            raise Refused(f"goal {goal} exists; import-plan never replaces a record")
         return {"goal": goal, "items": len(rec["items"]), "epoch": 1}
     if verb == "export-plan":
         export_plan(load(gdir, goal), Path(a.out), root)
@@ -848,14 +946,14 @@ def _run(a) -> dict:  # noqa: ANN001, C901, PLR0911, PLR0912
             "stopped": rec["stopped"],
         }
     if verb == "test-claim":
-        fp = fingerprint(root, a.options or "")
+        fp = fingerprint(root, a.options)
         return test_claim(load(gdir, goal), fp, _csv(a.targets), bool(a.mandatory))
     if verb == "release":
-        return {"released": release(gdir, a.rid, pid_alive if a.dead else None)}
+        if not goal:
+            raise GoalError("release needs the goal id, --session and --epoch (fenced like every mutating verb)")
+        return {"released": release(gdir, a.rid, pid_alive if a.dead else None, (goal, *fence))}
     if verb == "reserve":
         free = (int(a.free_ram_mb), int(a.free_disk_mb)) if a.free_ram_mb else measure_free(root)
-        if a.started:
-            materialize(gdir, f"{goal}/{a.item}")
         return reserve(
             gdir,
             goal,
@@ -865,6 +963,8 @@ def _run(a) -> dict:  # noqa: ANN001, C901, PLR0911, PLR0912
             disk_mb=int(a.disk_mb or 0),
             scope=_csv(a.scope),
             free=free,
+            pid=started_pid,  # 0 = producer not started yet: never taken for a dead holder
+            started=bool(a.started),
         )
     with txn(gdir, goal, *fence) as rec:
         if verb == "item":
@@ -898,7 +998,7 @@ def _run(a) -> dict:  # noqa: ANN001, C901, PLR0911, PLR0912
                 mark_criterion(rec, a.id, met_sha=a.met or "", ref=a.ref or "", reason=a.reason or "", now=now)
             return {"criterion": a.id}
         if verb == "test-record":
-            test_record(rec, fingerprint(root, a.options or ""), parse_junit(Path(a.junit)), _csv(a.targets))
+            test_record(rec, fingerprint(root, a.options), parse_junit(Path(a.junit)), _csv(a.targets))
             return {"recorded": len(rec["tests"])}
     raise GoalError(f"unknown verb {verb}")
 
