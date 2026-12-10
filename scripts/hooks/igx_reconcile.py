@@ -1022,7 +1022,7 @@ def observe(
                 a
                 for a in sorted(view.agents.values(), key=lambda a: a.finished)
                 if a.type in EXECUTOR_TYPES
-                and a.id not in bound
+                and (a.id not in bound or it["id"] in a.refs)  # one executor takes every item it names exactly
                 and not a.stale
                 and (not a.finished or now - a.silent >= since)
                 and it in _match([it], a)
@@ -1054,9 +1054,11 @@ def observe(
             else:
                 settle(it, "ready", "executor never started or vanished")
     for agent in view.active():
-        if agent.id in bound or agent.type not in EXECUTOR_TYPES:  # a reader (Explore, Plan) never owns an item
+        if agent.type not in EXECUTOR_TYPES:  # a reader (Explore, Plan) never owns an item
             continue
-        for it in _match(_startable(rec, agent, now), agent):
+        startable = _startable(rec, agent, now)
+        named = [i for i in startable if i["id"] in agent.refs]  # a bound executor takes only what it names exactly
+        for it in named if agent.id in bound else _match(startable, agent):
             it["state"] = "running"
             it["producer"] = {"agent": agent.id, "session": owner, "deadline": now + AGENT_TTL, "since": now}
             changes.append({"item": it["id"], "state": "running", "why": f"executor {agent.id} observed"})
@@ -1595,6 +1597,9 @@ def settle_agent(payload: dict) -> list[str]:
             if executor and i["producer"]["agent"] == "pending" and (host is None or i in _match([i], host))
         ]
         executor = executor and host is not None
+        if host is not None:  # every pending item the executor names exactly was its own
+            exact = [(r, i) for r, i in pending if i["id"] in host.refs]
+            named, pending = named + exact, [p for p in pending if p not in exact]
         unregistered = [  # an executor the orchestrator never registered and no Stop observed: its prompt names it
             (rec, i) for rec in owned for i in (_match(_startable(rec, host, now), host) if executor else [])
         ]

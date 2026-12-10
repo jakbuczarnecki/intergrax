@@ -520,6 +520,32 @@ def test_a_failed_launch_is_requeued_while_a_sibling_goals_executor_or_a_reader_
     assert _state(env, "b")["T-01"] == "ready"
 
 
+def test_one_executor_assigned_several_pending_items_keeps_all_of_them(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    dead = _pending(time.time() - rc.LAUNCH_GRACE - 5)
+    _goal(env, "g", *[{**i, **dead} for i in _items(2)])
+    _agent("x1", ["T-01", "T-02"])
+    _stop(env, monkeypatch, capsys)
+    rec = _rec(env)
+    assert {i["id"]: (i["state"], i["producer"]["agent"]) for i in rec["items"]} == {
+        "T-01": ("running", "x1"),
+        "T-02": ("running", "x1"),
+    }
+    _finish("x1")
+    assert sorted(_subagent_stop(env, "x1")) == ["g/T-01", "g/T-02"]
+    assert set(_state(env).values()) == {"delivered"}
+
+
+def test_subagent_stop_settles_every_pending_item_the_executor_names(env: Path) -> None:
+    dead = _pending(time.time())
+    _goal(env, "g", *[{**i, **dead} for i in _items(3)])
+    _agent("x1", ["T-01", "T-02"])
+    _finish("x1")
+    assert sorted(_subagent_stop(env, "x1")) == ["g/T-01", "g/T-02"]
+    assert _state(env) == {"T-01": "delivered", "T-02": "delivered", "T-03": "running"}
+
+
 def test_a_release_wait_never_weakens_an_explicit_success_wait_on_the_same_key() -> None:
     rec = goal.new_record("g", "o", CLI, [], 0.0)
     goal.set_wait(rec, "item", "h/x")
