@@ -474,3 +474,113 @@ def test_lock_recovers_from_a_dead_holder_and_writes_are_atomic(gdir: Path) -> N
     assert goal.acquire(gdir, "g1", "s1", now=NOW)["epoch"] == 1
     assert not (gdir / ".lock").exists()
     assert not list(gdir.glob("*.tmp"))
+
+
+# --- CLI: goal ids, creation, reservation ownership, fenced release ---------------------------------------------
+
+
+def _cli(gdir: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    repo = Path(__file__).resolve().parents[3]
+    env = {**os.environ, "IGX_GOAL_DIR": str(gdir), "IGX_GOAL_MODE": "shadow"}
+    return subprocess.run(  # noqa: S603
+        [sys.executable, "-m", "scripts.hooks.igx_goal", *args],
+        cwd=repo,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=120,
+    )
+
+
+@pytest.mark.parametrize(
+    "bad", ["C:\\Windows\\evil", "C:evil", "..", ".", "a/b", "..\\x", "../x", "/abs/x", "a:b", ".hidden", "x" * 65]
+)
+@pytest.mark.parametrize("verb", ["open", "import-plan"])
+def test_invalid_goal_ids_are_an_error_and_write_nothing(tmp_path: Path, bad: str, verb: str) -> None:
+    gdir = tmp_path / "igx-goals"
+    plan = tmp_path / "plan.md"
+    plan.write_text("- [ ] one\n", encoding="utf-8")
+    extra = ["--plan", str(plan)] if verb == "import-plan" else []
+    for shadow in ([], ["--shadow"]):
+        got = _cli(gdir, *shadow, verb, bad, "--session", "s1", *extra)
+        assert got.returncode == goal.INVALID and "bad goal id" in got.stderr, (bad, got.stderr)
+    assert not list(tmp_path.rglob("*.json")) and not (tmp_path / "evil.json").exists()
+
+
+def test_corrupt_record_is_an_error_and_is_never_replaced(tmp_path: Path) -> None:
+    gdir = tmp_path / "igx-goals"
+    gdir.mkdir()
+    (gdir / "g1.json").write_text('{"stopped": true, broken', encoding="utf-8")
+    got = _cli(gdir, "open", "g1", "--session", "s1")
+    assert got.returncode == goal.INVALID and "unreadable" in got.stderr
+    assert (gdir / "g1.json").read_text(encoding="utf-8") == '{"stopped": true, broken'
+
+
+def test_two_processes_opening_a_new_goal_create_it_exactly_once(tmp_path: Path) -> None:
+    repo = Path(__file__).resolve().parents[3]
+    env = {**os.environ, "IGX_GOAL_DIR": str(tmp_path / "igx-goals"), "IGX_GOAL_MODE": "shadow"}
+    for n in range(4):
+        cmd = [sys.executable, "-m", "scripts.hooks.igx_goal", "open", f"new{n}", "--session"]
+        procs = [
+            subprocess.Popen(  # noqa: S603
+                [*cmd, f"p{i}"], cwd=repo, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+            )
+            for i in range(2)
+        ]
+        outs = [p.communicate(timeout=120) for p in procs]
+        codes = sorted(p.returncode for p in procs)
+        assert codes == [0, goal.REFUSED], (n, codes, outs)
+        created = [o[0] for p, o in zip(procs, outs, strict=True) if p.returncode == 0]
+        assert '"epoch": 1' in created[0]
+        assert goal.load(tmp_path / "igx-goals", f"new{n}")["lease"]["epoch"] == 1
+
+
+def _open_goal(gdir: Path, name: str = "g1", session: str = "s1") -> None:
+    assert _cli(gdir, "open", name, "--session", session).returncode == 0
+
+
+def test_reserve_records_the_producer_pid_and_dead_release_spares_live_producers(tmp_path: Path) -> None:
+    gdir = tmp_path / "igx-goals"
+    _open_goal(gdir)
+    base = ["--session", "s1", "--epoch", "1", "--free-ram-mb", "1000", "--free-disk-mb", "1000"]
+    started = _cli(gdir, "reserve", "g1", "--item", "a", "--scope", "x", "--pid", str(os.getpid()), "--started", *base)
+    assert started.returncode == 0, started.stderr
+    res = json.loads(started.stdout)["reservation"]
+    assert res["pid"] == os.getpid() and res["materialized"] is True  # the producer, not the CLI process
+    queued = _cli(gdir, "reserve", "g1", "--item", "b", "--scope", "y", *base)
+    assert json.loads(queued.stdout)["reservation"]["pid"] == 0  # not started: no producer yet
+    no_pid = _cli(gdir, "reserve", "g1", "--item", "c", "--scope", "z", "--started", *base)
+    assert no_pid.returncode == goal.INVALID and "--pid" in no_pid.stderr
+    spared = _cli(gdir, "release", "g1", "--dead", "--session", "s1", "--epoch", "1")
+    assert json.loads(spared.stdout)["released"] == []  # live producer and not-started reservation stay
+    table = json.loads((gdir / "alloc.json").read_text(encoding="utf-8"))
+    table["reservations"][0]["pid"] = 99999999  # the producer died
+    (gdir / "alloc.json").write_text(json.dumps(table), encoding="utf-8")
+    dropped = _cli(gdir, "release", "g1", "--dead", "--session", "s1", "--epoch", "1")
+    assert json.loads(dropped.stdout)["released"] == ["g1/a"]
+
+
+def test_release_is_fenced_and_reserve_started_checks_the_epoch_first(tmp_path: Path) -> None:
+    gdir = tmp_path / "igx-goals"
+    _open_goal(gdir)
+    assert _cli(gdir, "release", "g1", "--rid", "g1/a").returncode == goal.STALE  # no session / epoch
+    assert _cli(gdir, "release", "g1", "--rid", "g1/a", "--session", "s1", "--epoch", "9").returncode == goal.STALE
+    assert _cli(gdir, "release", "--rid", "g1/a", "--session", "s1", "--epoch", "1").returncode == goal.INVALID
+    stale = _cli(
+        gdir, "reserve", "g1", "--item", "a", "--scope", "x", "--pid", "1", "--started",
+        "--session", "s1", "--epoch", "9", "--free-ram-mb", "9", "--free-disk-mb", "9",
+    )  # fmt: skip
+    assert stale.returncode == goal.STALE and not (gdir / "alloc.json").exists()
+    ok = _cli(gdir, "release", "g1", "--rid", "g1/a", "--session", "s1", "--epoch", "1")
+    assert ok.returncode == 0
+
+
+def test_plain_pytest_run_with_empty_options_is_reusable() -> None:
+    rec = goal.new_record("g", "o", "s", [], NOW)
+    fp = {**FP, "options": ""}
+    goal.test_record(rec, fp, {"tests.a.test_m::t1": "passed"}, ["tests/a/test_m.py"])
+    assert goal.test_claim(rec, dict(fp), ["tests/a/test_m.py::t1"])["answer"] == "reuse"
+    assert goal.test_claim(rec, dict(fp), ["tests/a/test_m.py"])["answer"] == "reuse"
+    assert goal.test_claim(rec, {**fp, "options": "-x"}, ["tests/a/test_m.py::t1"])["answer"] == "run"
+    assert goal.test_claim(rec, {**fp, "lock": ""}, ["tests/a/test_m.py::t1"])["answer"] == "run"
