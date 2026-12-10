@@ -423,6 +423,26 @@ def test_a_late_hand_back_after_observation_settles_nothing_else(
     assert (_state(env)["T-01"], _rec(env)["items"][0]["attempts"]) == ("ready", 1)
 
 
+def test_subagent_stop_reads_the_hand_back_tool_verdict_even_with_text_after_it(env: Path) -> None:
+    _goal(env, "g", *_items(2))
+    for aid, item, word in (("x1", "T-01", "DONE"), ("x2", "T-02", "BLOCKED")):
+        _agent(aid, [item])
+        _finish(aid, f"{word}: see report")  # the verdict lives only in the SubagentHandback call
+        sub = Path(os.environ["CLAUDE_CONFIG_DIR"]) / "projects" / "proj" / CLI / "subagents"
+        with (sub / f"agent-{aid}.jsonl").open("a", encoding="utf-8") as handle:
+            text = {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": "ok"}]}}
+            handle.write(json.dumps(text) + "\n")
+        goal_rec = _rec(env)
+        for it in goal_rec["items"]:
+            if it["id"] == item:
+                it["state"] = "running"
+                it["producer"] = {"agent": aid, "session": CLI, "deadline": time.time() + 3600}
+        goal.save(_gdir(env), goal_rec)
+        assert _subagent_stop(env, aid, message="Reporting.") == [f"g/{item}"]
+    assert _state(env) == {"T-01": "delivered", "T-02": "blocked"}
+    assert all(i.get("attempts", 0) == 0 for i in _rec(env)["items"])
+
+
 def test_a_release_wait_never_weakens_an_explicit_success_wait_on_the_same_key() -> None:
     rec = goal.new_record("g", "o", CLI, [], 0.0)
     goal.set_wait(rec, "item", "h/x")

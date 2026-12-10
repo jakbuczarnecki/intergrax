@@ -865,29 +865,34 @@ def host_view(session: str, now: float | None = None) -> HostView:
 HAND_BACK_TOOL = "SubagentHandback"  # the host tool an executor reports to its caller with
 
 
-def _message_text(line: bytes) -> str | None:
-    """What an assistant line of a transcript says: its hand-back message, else its text, else ``None``."""
+def _message_parts(line: bytes) -> tuple[str | None, str]:
+    """``(hand-back message or None, text)`` of an assistant line of a transcript; ``(None, "")`` otherwise."""
     try:
         data = json.loads(line)
     except ValueError:
-        return None
+        return None, ""
     msg = data.get("message") if isinstance(data, dict) else None
     if data.get("type") != "assistant" or not isinstance(msg, dict):
-        return None
+        return None, ""
     content = msg.get("content")
     if not isinstance(content, list):
-        return str(content or "") or None
+        return None, str(content or "")
     parts = [c for c in content if isinstance(c, dict)]
-    for part in parts:
-        if part.get("type") == "tool_use" and part.get("name") == HAND_BACK_TOOL:
-            return str((part.get("input") or {}).get("message") or "")
-    return "\n".join(str(c.get("text") or "") for c in parts if c.get("type") == "text") or None
+    back = next(
+        (
+            str((c.get("input") or {}).get("message") or "")
+            for c in parts
+            if c.get("type") == "tool_use" and c.get("name") == HAND_BACK_TOOL
+        ),
+        None,
+    )
+    return back, "\n".join(str(c.get("text") or "") for c in parts if c.get("type") == "text")
 
 
 def _tail_verdict(path: Path | None) -> str:
     """``DONE`` / ``BLOCKED`` of a finished executor's final message (a hand-back line), else ``""``.
 
-    Only the last assistant hand-back or text message counts: a verdict word in the prompt or in tool
+    The latest hand-back tool call counts, else the last assistant text: a verdict word in the prompt or in tool
     output is no hand-back.
     """
     if path is None:
@@ -902,12 +907,16 @@ def _tail_verdict(path: Path | None) -> str:
         return ""
     if size > 262144:
         lines = lines[1:]  # a cut line
-    for line in reversed(lines):
-        text = _message_text(line)
-        if text is not None:
-            found = _HAND_BACK.findall(text)
+    last_text = None
+    for line in reversed(lines):  # the latest hand-back wins, whatever text follows it
+        back, text = _message_parts(line)
+        if back is not None:
+            found = _HAND_BACK.findall(back)
             return found[-1] if found else ""
-    return ""
+        if last_text is None and text:
+            last_text = text
+    found = _HAND_BACK.findall(last_text or "")  # no hand-back tool call: the final text message
+    return found[-1] if found else ""
 
 
 def executor_limit(root: Path | None) -> int:
@@ -1475,9 +1484,13 @@ def settle_agent(payload: dict) -> list[str]:
     if root is None:
         return []
     gdir, now = goal.goals_dir(cwd=root), time.time()
-    verdicts = _VERDICT.findall(str(payload.get("last_assistant_message") or ""))
     settled: list[str] = []
     view = host_view(session)
+    host_record = view.agents.get(agent)
+    word = _tail_verdict(host_record.path) if host_record is not None else ""  # the SubagentHandback message
+    if not word:
+        verdicts = _VERDICT.findall(str(payload.get("last_assistant_message") or ""))
+        word = verdicts[-1] if verdicts else ""
     with goal.locked(gdir):
         owned = [
             r
@@ -1506,7 +1519,6 @@ def settle_agent(payload: dict) -> list[str]:
         for rec, item in named or pending[:1] or unregistered:
             item.pop("producer", None)
             item["settled_by"] = agent
-            word = verdicts[-1] if verdicts else ""
             if word == "DONE":
                 item["state"] = "delivered"
             elif word == "BLOCKED":

@@ -821,7 +821,7 @@ def sync_spec(rec: dict, root: Path, now: float, adopt: str = "") -> dict:
                 for item in rec["items"]:
                     if item.get("spec_task") == t["id"]:
                         item["criteria"] = [*item.get("criteria", []), new_id]
-                        item["state"] = "ready" if item["state"] == "done" else item["state"]
+                        item["state"] = "ready" if item["state"] in ("done", "delivered") else item["state"]
                 changed.append(t["id"])
             pin.update(commit=fresh["commit"], blob=fresh["blob"])
         spec_scope(rec, path, root)
