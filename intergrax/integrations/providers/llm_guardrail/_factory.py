@@ -91,6 +91,8 @@ def create_chained_guardrail_backend(
     provider_options_map: Mapping[str, Mapping[str, Any]] | None = None,
     lab_opt_in: LabSelectorOptIn | None = None,
 ) -> LlmGuardrailBackend:
+    if not slugs:
+        raise ValueError("create_chained_guardrail_backend requires at least one slug")
     opts_map = provider_options_map or {}
     backends = [
         create_guardrail_backend(
@@ -99,10 +101,7 @@ def create_chained_guardrail_backend(
             lab_opt_in=_lab_opt_in_for_slug(slug, lab_opt_in),
         )
         for slug in slugs
-        if slug
     ]
-    if not backends:
-        raise ValueError("create_chained_guardrail_backend requires at least one slug")
     if len(backends) == 1:
         return backends[0]
     return ChainedGuardrailBackend(*backends)
