@@ -950,11 +950,11 @@ CFG-01–13, 15–16, 18–19: **runtime Done** at harness + reference-host leve
 
 **Closed (2026-06-09):** H-APP-WIRING · ORCH-5.* · ORCH-CONFIG.* (harness) · COG-DEPTH · reference host CFG presets.
 
-**Remaining harness-default queue:** §6.1 gate maintenance only.
+**Remaining harness maintenance (reference; ordered work takes its scope from [`delivery-specifications/`](../../maintainers/delivery-specifications/README.md)):** §6.1 gate maintenance only.
 
 **Product-gated (§6.3):** FLOW-8 product host · CFG-14 LKW hybrid daemon · GOV-PROD.1 dashboard · new `applications/<product>`.
 
-**Not default queue:** Band 3 business agents (K.1/K.2) - [`plan/PLATFORM_FOUNDATION.md`](plan/PLATFORM_FOUNDATION.md) §6.3.
+**Not in the maintenance queue:** Band 3 business agents (K.1/K.2) - [`plan/PLATFORM_FOUNDATION.md`](plan/PLATFORM_FOUNDATION.md) §6.3.
 
 ---
 

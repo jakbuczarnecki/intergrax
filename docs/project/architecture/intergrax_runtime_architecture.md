@@ -149,7 +149,7 @@ Execution: [`UNIFIED_EXECUTION_ARCHITECTURE.md`](UNIFIED_EXECUTION_ARCHITECTURE.
 
 ## Implementer quick start
 
-**Default queue:** [`../maintainers/plans/PLATFORM_FOUNDATION.md`](../maintainers/plans/PLATFORM_FOUNDATION.md) **§4.0** priority ladder - Band 1 gate maintenance on every PR; Band 3 product work is **frozen** unless leadership reprioritizes (§6.3).
+**Maintenance queue (reference; the scope of an ordered campaign, roadmap, layer or module comes only from its spec in [`../maintainers/delivery-specifications/`](../maintainers/delivery-specifications/README.md), core Delivery specifications):** [`../maintainers/plans/PLATFORM_FOUNDATION.md`](../maintainers/plans/PLATFORM_FOUNDATION.md) **§4.0** priority ladder - Band 1 gate maintenance on every PR; Band 3 product work is **frozen** unless leadership reprioritizes (§6.3).
 
 | Goal | Read first | Command |
 |------|------------|---------|
