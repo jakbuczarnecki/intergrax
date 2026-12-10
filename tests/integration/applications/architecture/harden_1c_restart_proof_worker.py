@@ -120,6 +120,10 @@ def _echo_registry() -> AgentRegistry:
 def _product_manifest(*, integration_profile: IntegrationProfile) -> ApplicationManifest:
     env = ApplicationEnvironmentProfile.lab_defaults(profile_id="harden.1c.product")
     env.application_profile = ApplicationProfile.PRODUCT
+    # A PRODUCT host factory refuses weak security configuration (AFS-W3-13, G-09): use the product posture.
+    product = ApplicationEnvironmentProfile.product_defaults(profile_id=env.meta.profile_id)
+    env.identity_profile = product.identity_profile
+    env.security_profile = product.security_profile
     env.integration_profile = integration_profile
     # This proof covers durable Problem persistence only. PRODUCT posture fails closed for RAG
     # without bound vendors and for persistent memory without provider qualification evidence.

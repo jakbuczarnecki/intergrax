@@ -16,9 +16,7 @@ from intergrax.scaffold.application_setting_specs import (
     application_setting_specs,
 )
 
-PLATFORM_CONFIGURATION_RELATIVE = (
-    "../../../docs/project/technical/guides/PLATFORM_CONFIGURATION.md"
-)
+PLATFORM_CONFIGURATION_RELATIVE = "../../../docs/project/technical/guides/PLATFORM_CONFIGURATION.md"
 
 _LAB_PLATFORM_GUARDRAILS = """\
 # -----------------------------------------------------------------------------
@@ -197,7 +195,7 @@ def render_application_env_example(
     lines = [
         f"# {env_prefix}* - copy to .env (gitignored) in this application directory.",
         f"# Application settings use the {env_prefix}* prefix.",
-        f"# Platform INTERGRAX_* catalog: docs/project/technical/guides/PLATFORM_CONFIGURATION.md",
+        "# Platform INTERGRAX_* catalog: docs/project/technical/guides/PLATFORM_CONFIGURATION.md",
         "",
         "# =============================================================================",
         "# Application configuration",
@@ -225,9 +223,7 @@ def render_application_env_example(
     lines.extend(
         [
             "",
-            "# Example run capability for POST {route_prefix}/run".format(
-                route_prefix=route_prefix
-            ),
+            f"# Example run capability for POST {route_prefix}/run",
             f"# DEFAULT_CAPABILITY={example_capability}",
             "",
             "# =============================================================================",
@@ -245,5 +241,15 @@ def render_application_env_example(
 
     if profile == "lab":
         lines.append(_LAB_PLATFORM_GUARDRAILS.format(env_prefix=env_prefix).rstrip())
+    else:
+        lines.extend(
+            [
+                "",
+                "# Critical-action signing key: required, operator-generated, at least 32 characters",
+                '# (for example python -c "import secrets; print(secrets.token_urlsafe(48))").',
+                "# A PRODUCT host refuses to start without it. Never commit a value.",
+                "INTERGRAX_CRITICAL_ACTION_SIGNING_KEY=",
+            ]
+        )
 
     return "\n".join(lines) + "\n"

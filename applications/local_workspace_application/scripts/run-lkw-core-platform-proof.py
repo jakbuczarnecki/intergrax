@@ -31,6 +31,7 @@ _APP_DIR = _SCRIPT_DIR.parent
 _REPO_ROOT = _APP_DIR.parent.parent
 if str(_SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPT_DIR))
+from lkw_env_signing_key import ensure_signing_key_in_env_file
 from lkw_host_port_preflight import (
     canonical_compose_owned_host_ports,
     is_loopback_tcp_port_reachable,
@@ -706,11 +707,14 @@ def wait_for_compose_health(
 def ensure_env_file() -> None:
     env_file = _APP_DIR / ".env"
     example = _APP_DIR / ".env.example"
-    if env_file.is_file():
-        return
-    if not example.is_file():
-        raise CoreProofError("env_file_missing")
-    shutil.copyfile(example, env_file)
+    if not env_file.is_file():
+        if not example.is_file():
+            raise CoreProofError("env_file_missing")
+        shutil.copyfile(example, env_file)
+    try:
+        ensure_signing_key_in_env_file(env_file)
+    except OSError:
+        raise CoreProofError("env_file_missing") from None
 
 
 def mongodb_child_env(*, stack: str = "managed") -> dict[str, str]:

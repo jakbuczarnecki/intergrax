@@ -142,7 +142,7 @@ AHI `RoutingTuningEngine` **recommends** profile order; policy engine **approves
 
 ### LLM routing rules (M-LLM-X.9 - Done)
 
-**ADR:** [ADR-LLM-003](../adr/entries/2026-06-19/ADR-LLM-003.md)
+**ADR:** [ADR-LLM-003](../../technical/adr/entries/2026-06-19/ADR-LLM-003.md)
 
 Authors configure dynamic model selection through a **Protocol contract** - not a rigid enum DSL. Built-in parametric rules and **custom classes** from Tier-3 share the same interface.
 
@@ -171,7 +171,7 @@ RoutingContext (snapshot from Nexus / budget meter / classifier)
 
 #### Built-in rules (same Protocol)
 
-**Done (X-9 + X-10):** full parametric **platform catalog** (Tier-0) - constructor params replace former enum DSL. Tier-3 authors may always add **custom** `LLMRoutingRule` subclasses; see custom example below and [plan M-LLM-X.10](../plan/LLM_ADAPTERS.md#wave-m-llm-x-10--llm-routing-enterprise-closeout--predefined-rule-catalog).
+**Done (X-9 + X-10):** full parametric **platform catalog** (Tier-0) - constructor params replace former enum DSL. Tier-3 authors may always add **custom** `LLMRoutingRule` subclasses; see custom example below and [plan M-LLM-X.10](../../maintainers/plans/LLM_ADAPTERS.md#wave-m-llm-x-10--llm-routing-enterprise-closeout--predefined-rule-catalog).
 
 | Class | Status | Covers |
 |-------|--------|--------|
@@ -263,7 +263,7 @@ RoutingContext (snapshot from Nexus / budget meter / classifier)
 | Critic evaluator LLM bypass evaluating wrap | **P3** | M-LLM-X.13.6 | **Done** - routing policy metadata |
 | `nexus_plan_bridge` / `llm_task_classifier` skip routing snapshot sync | **P2** | M-LLM-X.13.7 | **Done** |
 
-**Plan:** [Wave M-LLM-X-13](../plan/LLM_ADAPTERS.md#phase-m-llm-x-13--post-l5-routing-polish-2026-06-19)
+**Plan:** [Wave M-LLM-X-13](../../maintainers/plans/LLM_ADAPTERS.md#phase-m-llm-x-13--post-l5-routing-polish-2026-06-19)
 
 #### Enterprise domain maturity register (M-LLM-X-14 - Done)
 
@@ -313,9 +313,9 @@ RoutingContext (snapshot from Nexus / budget meter / classifier)
 
 **L5 ops criteria:** all six items **Done** (2026-06-19).  
 **Target maturity:** catalog-miss **L5 enterprise ops** - **Met**.  
-**Plan:** [Phase M-LLM-X-16](../plan/LLM_ADAPTERS.md#phase-m-llm-x-16--catalog-miss-l5-enterprise-ops-2026-06-19)
+**Plan:** [Phase M-LLM-X-16](../../maintainers/plans/LLM_ADAPTERS.md#phase-m-llm-x-16--catalog-miss-l5-enterprise-ops-2026-06-19)
 
-**Plan (X-15):** [Phase M-LLM-X-15](../plan/LLM_ADAPTERS.md#phase-m-llm-x-15--catalog-miss-enterprise-observability-2026-06-19)
+**Plan (X-15):** [Phase M-LLM-X-15](../../maintainers/plans/LLM_ADAPTERS.md#phase-m-llm-x-15--catalog-miss-enterprise-observability-2026-06-19)
 
 #### Routing strict enterprise closeout - audit register (historical gaps, closed)
 
@@ -417,7 +417,7 @@ Today: `StepLLMRouter` in `agents/authoring/llm_router.py` - separate stub port 
 
 ## Modality plane A - generative multimodal (LLM)
 
-LLM adapters own **Plane A** ([`MODALITY.md`](MODALITY.md) §7.1.9). Plane C (YOLO, ONNX, …) stays in `model_inference`.
+LLM adapters own **Plane A** ([`MODALITY.md`](../MODALITY.md) §7.1.9). Plane C (YOLO, ONNX, …) stays in `model_inference`.
 
 | Concern | Owner |
 |---------|-------|

@@ -46,3 +46,7 @@ API-key auth, and domain-specific serving (like Legal), copy patterns from
 - Engine: `intergrax/applications/USAGE.md`
 - Layout: `applications/USAGE.md`
 - Full stack (agent + app): `python -m intergrax.scaffold new-stack <slug>`
+
+## Startup requirement: critical-action signing key
+
+A PRODUCT host refuses to start unless `INTERGRAX_CRITICAL_ACTION_SIGNING_KEY` is set to an operator-generated secret of at least 32 characters. Copy `.env.example` to `.env` and fill in the value (for example `python -c "import secrets; print(secrets.token_urlsafe(48))"`). Never commit the value.

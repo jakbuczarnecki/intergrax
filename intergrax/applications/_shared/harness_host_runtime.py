@@ -134,6 +134,7 @@ from intergrax.applications._shared.roster_agent_contract_authority import (
     ContractAuthority,
 )
 from intergrax.applications._shared.security_assembly_resolver import (
+    assert_product_host_security_configuration,
     assert_security_assembly_valid,
 )
 from intergrax.applications._shared.security_wiring import (
@@ -184,6 +185,7 @@ from intergrax.collaborative_work.persistence import (
 )
 from intergrax.contracts.active_execution_task_scope import ActiveExecutionTaskScopePort
 from intergrax.contracts.decision_requirement_policy import DecisionRequirementPolicy
+from intergrax.contracts.execution_evidence.persistence_port import EvidencePersistencePort
 from intergrax.contracts.host_observability_stores import HostObservabilityStores
 from intergrax.contracts.meaningful_side_effect_authorization import (
     MeaningfulSideEffectAuthorizationPort,
@@ -376,6 +378,12 @@ def build_harness_host_runtime(
     profile_resolution = resolve_profile(environment, layers=profile_layers)
     effective_environment = profile_resolution.effective_profile
     production_mode = effective_environment.execution_mode.value == "strict"
+    assert_product_host_security_configuration(
+        effective_environment,
+        audit_evidence_persistence=None,
+        plugin_trust_policy=plugin_provenance.trust_policy if plugin_provenance is not None else None,
+        require_audit_sink=False,
+    )
     kv_store = key_value_cache if isinstance(key_value_cache, DistributedKVStore) else None
     doc_store = document_store if isinstance(document_store, DocumentStore) else None
     profile_persistence = resolve_effective_profile_persistence_wiring(
@@ -737,6 +745,18 @@ def build_harness_host_runtime(
             observability=observability,
             orchestration_host=orchestration_host,
             materialized_dependencies=host_diagnostic_dependencies,
+        )
+        assert_product_host_security_configuration(
+            effective_environment,
+            audit_evidence_persistence=(
+                strict_governance_evidence_persistence
+                or (
+                    observability.runtime_event_store
+                    if isinstance(observability.runtime_event_store, EvidencePersistencePort)
+                    else None
+                )
+            ),
+            plugin_trust_policy=plugin_provenance.trust_policy if plugin_provenance is not None else None,
         )
         control_plane_governance = build_harness_control_plane_governance(
             effective_environment,

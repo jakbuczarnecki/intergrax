@@ -666,7 +666,7 @@ Provider catalog satellite may lag native cutover - hub and plan LCI-6 rows are 
 - **`LLMProfile.model`** is a **free string** - no platform model enum.
 - New vendor models work **immediately** for API calls; **context budgeting** depends on catalog resolution (§Model catalog).
 - Per-step hints (ACP): `StepLLMRouter.resolve_model(model_hint)` backed by catalog + `LLMAdapter` (**Done** - AUDIT-IDEAL-6.6 / M-LLM-X.5.4).
-- Planner ≠ producer: `ReasoningProfile.planner_llm_profile` → `resolve_planner_llm_adapter()` in `nexus_factory.py`.
+- Planner ≠ producer: `ReasoningProfile.planner_llm_profile` → `resolve_planner_llm_adapter()` in `intergrax/applications/_shared/reasoning_wiring.py`.
 
 ### Precedence (single Nexus run)
 

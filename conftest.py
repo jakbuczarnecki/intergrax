@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import os
+import secrets
 from pathlib import Path
 
 import pytest
@@ -59,3 +60,9 @@ def product_harness_api_key(monkeypatch: pytest.MonkeyPatch) -> str:
     """Set harness API key for product Tier-3 host startup (identity_profile.require_api_key)."""
     monkeypatch.setenv("INTERGRAX_HARNESS_API_KEY", GATE_HARNESS_API_KEY)
     return GATE_HARNESS_API_KEY
+
+
+@pytest.fixture(autouse=True)
+def _strict_host_signing_secret(monkeypatch: pytest.MonkeyPatch) -> None:
+    """PRODUCT host factories refuse a missing signing secret (AFS-W3-13, G-09); give tests a generated one."""
+    monkeypatch.setenv("INTERGRAX_CRITICAL_ACTION_SIGNING_KEY", "tv-" + secrets.token_urlsafe(32))

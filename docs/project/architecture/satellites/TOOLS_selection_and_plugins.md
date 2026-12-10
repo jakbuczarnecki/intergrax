@@ -412,7 +412,7 @@ High-risk tool verification emits **`ToolVerifyRequiredDiagV1`** on trace step
 Payload fields: ``tool_id``, ``risk_level``. This is the **L0/L1 boundary signal**
 before optional CVL semantic judges run on tool output.
 
-Cross-ref: [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) ·
+Cross-ref: [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md) ·
 ``CriticProfile.semantic_judge_enabled`` · ``eval.judge`` / ``eval.trajectory``.
 Gate scripts: ``check_tool_injection_defense.py`` · CVL gates in
 ``check_reasoning_gates.py`` when critic hooks are enabled on the host.
@@ -427,7 +427,7 @@ Raises `ToolsRequiredError` when no tool traces (**TOOL-ENG-8** **Done**).
 
 ## Engine gap register (canon)
 
-Tracked in [`plan/TOOLS.md`](../plan/TOOLS.md) Phase **TOOL-ENG**. Summary (updated 2026-06-12 - invocation-pattern audit):
+Tracked in [`plan/TOOLS.md`](../../maintainers/plans/TOOLS.md) Phase **TOOL-ENG**. Summary (updated 2026-06-12 - invocation-pattern audit):
 
 ### Selection & planning (L6–L6b)
 
@@ -491,7 +491,7 @@ Tracked in [`plan/TOOLS.md`](../plan/TOOLS.md) Phase **TOOL-ENG**. Summary (upda
 | TOOL-ENG-DOC.5 | Canon: invocation patterns + plugin contract | **Done** |
 | TOOL-ENG-DOC.6 | ORCHESTRATION §50.4 + FLOW §15.1 cross-refs for graph vs tool-pattern boundary | **Done** |
 
-**ADR:** [ADR-TOOL-001](../adr/entries/2026-06-10/ADR-TOOL-001.md) · [ADR-TOOL-002](../adr/entries/2026-06-11/ADR-TOOL-002.md) · [ADR-TOOL-003](../adr/entries/2026-06-12/ADR-TOOL-003.md) · [ADR-TOOL-004](../adr/entries/2026-06-12/ADR-TOOL-004.md) · [ADR-TOOL-005](../adr/entries/2026-06-12/ADR-TOOL-005.md)
+**ADR:** [ADR-TOOL-001](../../technical/adr/entries/2026-06-10/ADR-TOOL-001.md) · [ADR-TOOL-002](../../technical/adr/entries/2026-06-11/ADR-TOOL-002.md) · [ADR-TOOL-003](../../technical/adr/entries/2026-06-12/ADR-TOOL-003.md) · [ADR-TOOL-004](../../technical/adr/entries/2026-06-12/ADR-TOOL-004.md) · [ADR-TOOL-005](../../technical/adr/entries/2026-06-12/ADR-TOOL-005.md)
 
 ### CI / gate scripts (catalog + engine)
 
@@ -557,7 +557,7 @@ Status legend: **Done** = registered handler in catalog. **Beta** = bundle statu
 |---------|--------|-------------|----------|
 | `sandbox.exec` | **Done** | Execute allowlisted operation in runtime sandbox | `sandbox_session` via `ToolWiringContext`; optional `sandbox_host` integration → `HostedSandboxSession` bridge (M.6 P6) |
 
-**Orchestrated ephemeral codegen** (`codecraft.*`) is **not** owned by this catalog - see [`architecture/CODE_CRAFT.md`](CODE_CRAFT.md) ↔ [`plan/CODE_CRAFT.md`](../plan/CODE_CRAFT.md). Low-level primitives (`code.exec`, `script.run`, `sandbox.exec`) remain substrate for ECC and direct agent use.
+**Orchestrated ephemeral codegen** (`codecraft.*`) is **not** owned by this catalog - see [`architecture/CODE_CRAFT.md`](../CODE_CRAFT.md) ↔ [`plan/CODE_CRAFT.md`](../../maintainers/plans/CODE_CRAFT.md). Low-level primitives (`code.exec`, `script.run`, `sandbox.exec`) remain substrate for ECC and direct agent use.
 
 ### Security (M.6 P6)
 

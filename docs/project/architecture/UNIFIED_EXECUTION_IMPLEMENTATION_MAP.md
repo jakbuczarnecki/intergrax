@@ -64,7 +64,7 @@ IMPLEMENTATION ORDER
 | `WorkerRuntime` + `execute_logical_task` | Background task dispatch | Queue workers | Yes | Re-enter boundary with transport envelope | **KEEP_AND_REWIRE** | High - identity drift on redelivery |
 | `ExecutionMode` (`STRICT`/`BALANCED`) on harness env | Host posture, not strategy | `harness/app.py`, wiring | Yes (governance posture) | **Not** strategy resolution signal | **KEEP** | Low - do not conflate with strategy |
 
-**Evidence:** `intergrax/runtime/task/unified_task_runner.py`, `intergrax/runtime/nexus/nexus_loop.py:382`, `intergrax/agents/agent_engine.py:220`, `intergrax/runtime/kernel/step_kernel.py`, `intergrax/background_tasks/worker_runtime.py`, `intergrax/applications/_shared/harness_task_routes.py`, `tests/integration/applications/test_unified_execution_entry_j1.py`.
+**Evidence:** `intergrax/runtime/task/unified_task_runner.py`, `intergrax/runtime/nexus/nexus_loop.py:382`, `intergrax/runtime/nexus/agents/agent_engine.py:220`, `intergrax/runtime/kernel/step_kernel.py`, `intergrax/background_tasks/worker_runtime.py`, `intergrax/applications/_shared/harness_task_routes.py`, `tests/integration/applications/test_unified_execution_entry_j1.py`.
 
 **Gap:** No neutral `execution.execute`; all major paths either Nexus-first or agent-direct.
 
@@ -763,7 +763,7 @@ Primary symbols verified at UE-DOC-0.9R1 baseline (`862c0dc57928c3af34329a836482
 | Identity | `intergrax/contracts/execution_identity.py` |
 | Task entry | `intergrax/runtime/task/unified_task_runner.py`, `intergrax/runtime/task/task.py` |
 | Nexus | `intergrax/runtime/nexus/nexus_loop.py`, `intergrax/runtime/nexus/execution/graph_executor.py`, `intergrax/runtime/nexus/agent_router.py` |
-| Agent/UAEP | `intergrax/agents/agent_engine.py`, `intergrax/agents/uaep.py`, `intergrax/runtime/kernel/step_kernel.py` |
+| Agent/UAEP | `intergrax/runtime/nexus/agents/agent_engine.py`, `intergrax/runtime/nexus/uaep/uaep_executor.py`, `intergrax/runtime/kernel/step_kernel.py` |
 | Tools | `intergrax/runtime/nexus/tools/tool_loop.py`, `tool_runtime.py`, `invoker.py`, `tool_invocation_pattern.py` |
 | Context | `intergrax/runtime/nexus/context/context_compiler.py`, `intergrax/context/orchestrator.py` |
 | Budget | `intergrax/runtime/nexus/budget/budget_models.py`, `budget_ticks.py` |

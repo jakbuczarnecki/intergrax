@@ -76,6 +76,10 @@ def _production_attached_environment(profile_id: str) -> ApplicationEnvironmentP
 def _product_host_environment() -> ApplicationEnvironmentProfile:
     environment = ApplicationEnvironmentProfile.lab_defaults(profile_id="diag.product.host")
     environment.application_profile = ApplicationProfile.PRODUCT
+    # A PRODUCT host factory refuses weak security configuration (AFS-W3-13, G-09): use the product posture.
+    product = ApplicationEnvironmentProfile.product_defaults(profile_id=environment.meta.profile_id)
+    environment.identity_profile = product.identity_profile
+    environment.security_profile = product.security_profile
     environment.observability_profile = ObservabilityProfile(
         trace_sqlite_enabled=True,
         otel_enabled=False,
