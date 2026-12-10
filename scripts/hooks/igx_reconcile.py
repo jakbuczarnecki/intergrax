@@ -351,7 +351,6 @@ def shadow_stop(event: dict, old_decision: str, captured_plan: str | None = None
 
 LIVE_LOG = Path(".tmp") / "session" / "autonomy" / "reconcile.jsonl"
 WAKE_INTERVAL = 900.0  # one scheduled wake-up per goal, every 15 minutes (plan 3.4)
-_SPEC = re.compile(r"^\s*Specification:\s*`?([^`\s]+)`?\s*$", re.MULTILINE)
 
 
 def plan_path(root: Path, src: object) -> Path:
@@ -386,10 +385,17 @@ def _plan_keys(rec: dict | None) -> set[str]:
     return {i["plan_key"] for i in (rec or {}).get("items", []) if "plan_key" in i}
 
 
-def _carry_unmet(item: dict, src: dict) -> None:
-    """A dependency the plan names but nothing resolves stays as ``unmet_after`` (blocking, never dropped)."""
-    if src.get("unmet_after"):
-        item["unmet_after"] = [*dict.fromkeys([*item.get("unmet_after", []), *src["unmet_after"]])]
+def _carry_unmet(item: dict, src: dict, replace: bool = False) -> None:
+    """A dependency the plan names but nothing resolves stays as ``unmet_after`` (blocking, never dropped).
+
+    A plan step is governed by the plan file (``replace``): fixing or removing the name there clears it, and a later
+    merge of the unchanged plan puts back exactly what the plan names, nothing the Operator already resolved."""
+    old = [] if replace else item.get("unmet_after", [])
+    merged = [*dict.fromkeys([*old, *src.get("unmet_after", [])])]
+    if merged:
+        item["unmet_after"] = merged
+    else:
+        item.pop("unmet_after", None)
 
 
 def _merge_plan(rec: dict, new: dict) -> list[str]:
@@ -428,7 +434,7 @@ def _merge_plan(rec: dict, new: dict) -> list[str]:
             continue
         if step.get("explicit_id") and "plan_key" not in item and not _from_plan(item):
             wanted += [(item, dep) for dep in step["after"]]  # an exported CLI item: only its dependencies are merged
-            _carry_unmet(item, step)
+            _carry_unmet(item, step, replace=True)
             continue
         item["title"] = step["title"]
         if item.get("plan_state") != step["plan_state"] or item.get("plan_wait") != step["plan_wait"]:
@@ -441,7 +447,7 @@ def _merge_plan(rec: dict, new: dict) -> list[str]:
         if step.get("covers"):
             item["covers"] = step["covers"]
         wanted += [(item, dep) for dep in step["after"]]
-        _carry_unmet(item, step)
+        _carry_unmet(item, step, replace=True)
     _merge_spec(rec, new)
     for spec_item in (s for s in new["items"] if s.get("spec_task")):  # what the plan added to a spec item
         if (item := have.get(spec_item["id"])) is not None:
@@ -449,7 +455,9 @@ def _merge_plan(rec: dict, new: dict) -> list[str]:
             _carry_unmet(item, spec_item)
     goal.seal_deps(rec)  # an id the record lacks (drifted specification, other specification) never stays in ``after``
     for item, dep in wanted:  # a dependency the plan file names is added, never replaced; a cycle stays unmet
-        if dep in have and dep not in item["after"]:
+        if dep not in have:  # the plan names an item the record lacks (a drifted specification): unmet, re-derived
+            item["unmet_after"] = [*dict.fromkeys([*item.get("unmet_after", []), dep])]
+        elif dep not in item["after"]:
             item["after"].append(dep)
             if goal.check_deps(rec["items"]):
                 item["after"].pop()
@@ -577,11 +585,24 @@ def _log_line_to(path: Path, line: dict) -> None:
 def _block_reason(rec: dict, decision: Decision) -> str:
     titles = {i["id"]: i.get("title", i["id"]) for i in rec["items"]}
     names = "; ".join(f"{k}: {titles.get(k, k)[:100]}" for k in decision.items[:3]) or ", ".join(decision.derive[:3])
-    return (
+    text = (
         f"Ready plan step: {names}. Continue it, or another independent ready step. A step that waits on an executor, "
         "reviewer, CI or the Operator is `- [!] <step> - waiting: <who>`; a finished step is `- [x]`. "
         "Stop only with ESCALATION: <type>, or when nothing unblocked is left."
     )
+    spec = [i for i in rec["items"] if i["id"] in decision.items[:3] and i.get("spec_task")]
+    if spec:  # a specification task is not a plan line: `- [x]` does nothing for it
+        lease = rec["lease"]
+        cli = (
+            f"python -m scripts.hooks.igx_goal {{verb}} {rec['id']} --session {lease['owner']} --epoch {lease['epoch']}"
+        )
+        crit = (spec[0].get("criteria") or [f"{spec[0]['id']}:acc"])[-1]
+        text += (
+            f" Specification task {spec[0]['id']} is not finished by `- [x]`: meet its criterion with "
+            f"`{cli.format(verb='criterion')} --id {crit} --met <commit sha of the evidence>`, then run "
+            f"`{cli.format(verb='item')} --id {spec[0]['id']} --state done`."
+        )
+    return text
 
 
 UNSIGNALLED = ("operator", "pr-merged", "checks")  # waits the host never signals by itself
@@ -634,14 +655,31 @@ def _drift_reason(rec: dict) -> str:
         body = f"The plan names {path}, which the goal is not pinned to. Review it, then run `{sync} --spec {path}`."
     elif why == "dependency":
         ids = drift.get("items", [])
-        item = next((i for i in rec["items"] if i["id"] in ids), {"id": "", "after": []})
-        unmet = ", ".join(item.get("unmet_after", []))
-        keep = ",".join(item["after"])
-        body = (
-            f"Item {item['id']} waits on {unmet}, which the record does not have. If the task is in the specification, "
-            f"run `{sync}`. Otherwise drop the dependency explicitly: "
-            f'`{cli.format(verb="item")} --id {item["id"]} --after "{keep}"` (items affected: {", ".join(ids[:5])}).'
-        )
+        named = goal.plan_after_names(str(rec.get("source_plan", "")))  # what the plan file itself names
+        in_plan: list[str] = []
+        alone = None  # the first item whose unmet dependency exists in the record only
+        for item in (i for i in rec["items"] if i["id"] in ids):
+            for dep in item.get("unmet_after", []):
+                if any(t == item.get("title") and dep in (n, goal.resolve_dep_name(rec, n)) for t, n in named):
+                    in_plan.append(f'step "{item.get("title")}" waits on "{dep}"')
+                elif alone is None:
+                    alone = item
+        parts = []
+        if in_plan:  # the plan is the source: a CLI change would be undone by the next merge of the plan
+            parts.append(
+                f"The plan file {rec.get('source_plan')} names a dependency nothing resolves: "
+                f"{'; '.join(in_plan[:3])}. "
+                "Fix or remove that name in the step's `<!-- igx-after: ... -->` line of the plan file (the plan, not "
+                "the record, is the source of this dependency)."
+            )
+        if alone is not None:
+            keep = ",".join(alone["after"])
+            parts.append(
+                f"Item {alone['id']} waits on {', '.join(alone['unmet_after'])}, which the record does not have and "
+                f"no plan line names. Run `{sync}` if the task is in the specification, or drop it explicitly with "
+                f'`{cli.format(verb="item")} --id {alone["id"]} --after "{keep}"`.'
+            )
+        body = " ".join(parts) or f"A dependency is unresolved. Run `{sync}`."
     elif drift.get("current") == "missing":
         body = f"The file {path} is missing. Restore it (or fix the path), then run `{sync}`."
     else:
@@ -807,8 +845,8 @@ def _goal_digest(payload: dict) -> str:
     plan = _pointer_plan(root)
     if plan is not None:
         _, rec = _plan_record(root, plan, session, time.time())  # read only: nothing is saved
-        spec = _SPEC.search(plan.read_text(encoding="utf-8", errors="replace"))
-        tail = f"plan: {plan}" + (f"; specification: {spec.group(1)}" if spec else "")
+        specs = goal.plan_specs(plan.read_text(encoding="utf-8", errors="replace").splitlines())  # one rule, as import
+        tail = f"plan: {plan}" + (f"; specification: {', '.join(p for p, _ in specs)}" if specs else "")
     else:
         owned = [
             r

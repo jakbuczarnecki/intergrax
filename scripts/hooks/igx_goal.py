@@ -1005,15 +1005,38 @@ _IDMARK = re.compile(r"^\s*<!--\s*igx-id:\s*(\S+)\s*-->\s*$")
 
 
 def plan_specs(lines: list[str]) -> list[tuple[str, str]]:
-    """``Specification: <path>`` lines in the head of a plan, each with its optional ``Specification-Revision:``."""
+    """``Specification: <path>`` lines of a plan, each with its optional ``Specification-Revision:``."""
     found: list[list[str]] = []
-    for line in lines[:15]:
+    for line in lines:  # the whole file: a named specification is never ignored because of where it stands
         if m := _SPECLINE.match(line):
             if m.group(1) and found:
                 found[-1][1] = m.group(2)
             elif not m.group(1):
                 found.append([m.group(2), ""])
     return [(p, r) for p, r in found]
+
+
+def plan_after_names(plan: str) -> list[tuple[str, str]]:
+    """``(step title, name)`` of every ``igx-after`` dependency a plan file names (empty when unreadable)."""
+    try:
+        lines = Path(plan).read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return []
+    found: list[tuple[str, str]] = []
+    title = ""
+    for line in lines:
+        if m := _STEP.match(line.replace(SPEC_MARK, "")):
+            title = m.group(2)
+        elif a := _AFTER.match(line):
+            found += [(title, t.strip()) for t in a.group(1).split("|") if t.strip()]
+    return found
+
+
+def resolve_dep_name(rec: dict, name: str) -> str:
+    """The item id a plan names by ``id:<id>``, step key or plain id (the name itself when nothing matches)."""
+    ids = {i["id"] for i in rec["items"]}
+    keys = {i["plan_key"]: i["id"] for i in rec["items"] if "plan_key" in i}
+    return name[3:] if name.startswith("id:") and name[3:] in ids else keys.get(name, name)
 
 
 def import_plan(goal: str, plan: Path, session: str, root: Path, now: float, known: Iterable[str] = ()) -> dict:
@@ -1147,6 +1170,7 @@ def export_plan(rec: dict, out: Path, root: Path) -> None:
     mark = {"done": "x", "blocked": "!", "failed": "!", "waiting": "!"}
     # a plan names a dependency by step key, or ``id:<id>`` for an item without one (stable: no title guessing)
     names = {i["id"]: i.get("plan_key") or f"id:{i['id']}" for i in rec["items"]}
+    names |= {i["id"]: f"id:{i['id']}" for i in rec["items"] if "|" in i.get("plan_key", "")}  # ``|`` separates names
     lines = [f"# {rec['id']}"]
     for pin in spec_pins(rec):  # the canonical specification and its pinned revision travel with the plan
         lines += [f"Specification: {pin['path']}", f"Specification-Revision: {pin['blob']}"]
