@@ -17,7 +17,7 @@ TENANT_X_FINAL_IMMUTABLE_CARRIER_TOTAL: Final[int] = 800
 # Re-pinned T-IGX-051-A amendment E1 (RWD19-01 (a)): +10 ADAS carriers of T-IGX-093-A/D -> 849.
 # Re-pinned AFS-W3-18: +26 carriers (24 ADAS, AsyncTaskHandle, RuntimeEventView) -> 875.
 TENANT_X_REPLAY_HEAD_CARRIER_TOTAL: Final[int] = 875
-# Net delta of the pin against TENANT-X-FINAL: 19 classified at ROADMAP-REPLAY-X plus the P7 net (+30).
+# Net delta of the pin against TENANT-X-FINAL: 19 classified at ROADMAP-REPLAY-X plus the P7 net (+56).
 TENANT_X_REPLAY_CARRIER_DELTA: Final[int] = TENANT_X_REPLAY_HEAD_CARRIER_TOTAL - TENANT_X_FINAL_IMMUTABLE_CARRIER_TOTAL
 
 # Surfaces introduced after TENANT-X-FINAL evidence @ 5ccb72f… (prod-effective tenant_id carriers).
@@ -207,7 +207,7 @@ REPLAY_P7_ADDED_CLASSIFICATION: Final[Mapping[str, tuple[str, str]]] = {
     ),
     "intergrax/applications/_shared/async_task_dispatch.py::AsyncTaskHandle" + _SUFFIX: (
         _S,
-        "Owning tenant of an async task handle; the status route compares it with the authenticated tenant.",
+        "Optional (None allowed) tenant of an async task handle; the status route compares it with the caller.",
     ),
     "intergrax/runtime/adaptive/agent_design_search/archive.py::AgentCandidateDeploymentState" + _SUFFIX: (
         _S,
@@ -307,7 +307,7 @@ REPLAY_P7_ADDED_CLASSIFICATION: Final[Mapping[str, tuple[str, str]]] = {
     ),
     "intergrax/runtime/events/transport_read.py::RuntimeEventView" + _SUFFIX: (
         _S,
-        "Tenant of a persisted runtime event as the debug API returns it (FRZ-TEN-07).",
+        "Optional (None allowed) tenant of a persisted runtime event as the debug API returns it (FRZ-TEN-07).",
     ),
 }
 
@@ -321,7 +321,7 @@ REPLAY_P7_REMOVED_SURFACE_IDS: Final[frozenset[str]] = frozenset(
     }
 )
 
-# SHA-256 (replay_class_field_ids_sha256) of all 875 class-field surface ids at the T-IGX-051-A AFS-W3-18 re-pin.
+# SHA-256 (replay_class_field_ids_sha256) of all 875 class-field surface ids at the AFS-W3-18 re-pin.
 # A swap that keeps the count (one carrier removed, another added) changes it.
 TENANT_X_REPLAY_CLASS_FIELD_IDS_SHA256: Final[str] = "d9e164013bc434d5146048ff9f169a52290027b55a040f5061fd1513b5d45676"
 
