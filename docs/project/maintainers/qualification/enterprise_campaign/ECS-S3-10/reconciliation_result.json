@@ -1,0 +1,136 @@
+{
+  "a7_accounting": {
+    "EXCLUDED_NOT_AN_ENTRY_OPEN_UNKNOWN": 155,
+    "IIAC_POINTER_COVERED": 301,
+    "NOT_AN_ENTRY_OTHER": 27,
+    "RESOLVED_CLOSED_SUPERSEDED_NOT_INGESTED": 211,
+    "ROW": 786
+  },
+  "a7_entries_in_source": 1480,
+  "before_values": {
+    "compared_fields": [
+      "origin.id and kind resolve in the tracked dossier source",
+      "title (first 600 characters), owner_raw, origin.entry_id, origin.src_line",
+      "source_evidence equals the dossier evidence list",
+      "every tracked path@sha[:line] pointer resolves to a git blob (line within file)",
+      "IIAC pointer: uid range exists, limitation count equals title count"
+    ],
+    "failed": {},
+    "ingest_projection": {
+      "EDER-F-0016": [
+        "narrative cut at 240"
+      ],
+      "EDER-F-0021": [
+        "pointers 8/9"
+      ],
+      "EDER-F-0029": [
+        "narrative cut at 240"
+      ],
+      "EDER-F-0049": [
+        "narrative cut at 240"
+      ],
+      "EDER-F-0094": [
+        "narrative cut at 240"
+      ],
+      "EDER-F-0101": [
+        "pointers 8/9"
+      ],
+      "EDER-F-0104": [
+        "pointers 8/12"
+      ],
+      "EDER-F-0125": [
+        "pointers 8/9"
+      ],
+      "EDER-F-0126": [
+        "pointers 8/12"
+      ],
+      "EDER-F-0128": [
+        "pointers 8/14"
+      ],
+      "EDER-F-0129": [
+        "pointers 8/9"
+      ],
+      "EDER-F-0134": [
+        "pointers 8/9"
+      ],
+      "EDER-F-0136": [
+        "pointers 8/10"
+      ],
+      "EDER-F-0137": [
+        "narrative cut at 240"
+      ],
+      "EDER-F-0149": [
+        "pointers 8/9"
+      ],
+      "EDER-F-0217": [
+        "narrative cut at 240"
+      ],
+      "EDER-F-0219": [
+        "narrative cut at 240"
+      ],
+      "EDER-F-0220": [
+        "narrative cut at 240"
+      ],
+      "EDER-F-0221": [
+        "narrative cut at 240"
+      ],
+      "EDER-F-0234": [
+        "pointers 8/12"
+      ]
+    },
+    "ingest_projection_rows": 20,
+    "ingest_projection_rule": "row keeps at most 8 dossier pointers and cuts narrative at 240 characters; kept values equal the source, the full list stays in the dossier",
+    "not_compared": "severity, classification, disposition, impact (ECS-S3-11, ECS-S3-14, ECS-S3-15)",
+    "not_verifiable_reg_ids": [
+      "EDER-N-0001",
+      "EDER-N-0002",
+      "EDER-N-0003",
+      "EDER-N-0004"
+    ],
+    "not_verifiable_tracked_secondary": {
+      "EDER-N-0001": {
+        "origin_id_in_tracked_decision_map": true,
+        "tracked_pointers": 1
+      },
+      "EDER-N-0002": {
+        "origin_id_in_tracked_decision_map": true,
+        "tracked_pointers": 0
+      },
+      "EDER-N-0003": {
+        "origin_id_in_tracked_decision_map": false,
+        "tracked_pointers": 0
+      },
+      "EDER-N-0004": {
+        "origin_id_in_tracked_decision_map": true,
+        "tracked_pointers": 1
+      }
+    },
+    "rows_failed": 0,
+    "rows_not_verifiable_untracked_primary": 4,
+    "rows_verified": 1069
+  },
+  "duplicate_origin_id": [],
+  "duplicate_reg_id": [],
+  "findings_in_source": 240,
+  "findings_not_in_rows": [
+    "EQOA-A2-025"
+  ],
+  "orphan_rows": [],
+  "orphan_sources": [],
+  "reconciliation_json_agrees": true,
+  "reconciliation_json_rows_total": 1073,
+  "register": "docs/project/maintainers/qualification/enterprise_debt_register/register.jsonl",
+  "register_sha256": "2e836568af97e4f5d88cf6b7bf32b42663a2a82f9ef586ffcf79ca9a21ad484a",
+  "rows_by_id_prefix": {
+    "EDER-D": 786,
+    "EDER-F": 239,
+    "EDER-N": 4,
+    "EDER-X": 44
+  },
+  "rows_expected": 1073,
+  "rows_total": 1073,
+  "single_register": [
+    "docs/project/maintainers/qualification/enterprise_debt_register/register.jsonl"
+  ],
+  "unique_reg_id": 1073
+}
