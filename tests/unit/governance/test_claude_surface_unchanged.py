@@ -141,8 +141,8 @@ CLAUDE_SURFACE_PINS = {
     # Mandate retirement (intentional): one global execution policy, 37179ec1 -> 25120e8f.
     # Delivery specifications (intentional): canonical delivery-specification rule, aa01be2a -> 42766967.
     # Agent-env rebuild C (intentional): core without ticket vocabulary, step order and handoff, 42766967 -> 9ddc66bc.
-    # Agent-env rebuild C leg 2 (intentional): goal wording in core, 9ddc66bc -> cf3a0dc2.
-    "agent-env/rules/intergrax-core.md": "cf3a0dc20998219dbe9ac3d34dbcf6ab12e9f753",
+    # Agent-env rebuild C leg 2 (intentional): goal wording in core, 9ddc66bc -> 5cf030a6.
+    "agent-env/rules/intergrax-core.md": "5cf030a62538e72c6e0a0b85fefc93600f7bdf8a",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
     # T-IGX-153-A (intentional): subagent maxTurns raised and resume rule added, 6b44e056 -> 093eed61.
     # T-IGX-177-A (intentional) pass 2: implementer works on a package write set, 093eed61 -> e4692d53.
