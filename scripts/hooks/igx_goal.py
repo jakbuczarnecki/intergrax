@@ -30,7 +30,6 @@ from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 
 LEASE_LIMIT = 600.0
-LOCK_STALE = 60.0
 OK, INVALID, STALE, STOPPED, REFUSED = 0, 2, 3, 4, 5
 ITEM_STATES = ("ready", "running", "waiting", "done", "failed", "blocked")
 WAIT_KINDS = ("task", "pr-merged", "checks", "operator", "item", "resources")
@@ -118,71 +117,58 @@ def goals_dir(shadow: bool = False, cwd: Path | None = None) -> Path:
     return common_dir(root) / ("igx-goals-shadow" if shadow else "igx-goals")
 
 
-def _lock_is_stale(lock: Path) -> bool:
+def _try_lock(fd: int) -> bool:
+    """Non-blocking exclusive OS lock on byte 0 of ``fd``; held per open handle."""
     try:
-        text = lock.read_text(encoding="utf-8")
-        pid, stamp = text.split()
-        return not pid_alive(int(pid)) or time.time() - float(stamp) > LOCK_STALE
-    except ValueError:  # created but not yet written
-        try:
-            return time.time() - lock.stat().st_mtime > LOCK_STALE
-        except OSError:
-            return False
+        if sys.platform == "win32":
+            import msvcrt
+
+            os.lseek(fd, 0, os.SEEK_SET)
+            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
         return False
+    return True
 
 
-def _break_stale(lock: Path) -> None:
-    """Atomic steal: rename the lock to a unique name; only the process whose rename succeeded may proceed.
-
-    The renamed file is judged again; a live lock taken by mistake (another stealer was faster) is put back
-    without replacing anything (``os.link`` fails when a new lock exists).
-    """
-    if not _lock_is_stale(lock):
-        return
-    mine = lock.with_name(f".lock.stolen.{os.getpid()}.{time.monotonic_ns()}")
-    try:
-        os.rename(lock, mine)
-    except OSError:
-        return  # another stealer won, or the holder released
-    if _lock_is_stale(mine):
-        with contextlib.suppress(OSError):
-            mine.unlink()
-        return
+def _unlock(fd: int) -> None:
     with contextlib.suppress(OSError):
-        os.link(mine, lock)
-    with contextlib.suppress(OSError):
-        mine.unlink()
+        if sys.platform == "win32":
+            import msvcrt
+
+            os.lseek(fd, 0, os.SEEK_SET)
+            msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(fd, fcntl.LOCK_UN)
 
 
 @contextlib.contextmanager
 def locked(gdir: Path, timeout: float = 20.0) -> Iterator[None]:
+    """Mutual exclusion on an OS-held lock of the persistent ``.lock`` file.
+
+    Every acquisition opens its own handle, so threads of one process exclude each other as well as processes.
+    The OS drops the lock when the holder exits or dies: no stale-lock stealing, no create/delete race. The file
+    itself is never deleted (deleting it would let two holders lock two different inodes).
+    """
     gdir.mkdir(parents=True, exist_ok=True)
-    lock = gdir / LOCK_FILE
-    end = time.monotonic() + timeout
-    while True:
-        try:
-            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-        except (FileExistsError, PermissionError):
-            _break_stale(lock)
-            if time.monotonic() > end:
-                raise Refused("lock timeout") from None
-            time.sleep(0.003)
-            continue
-        os.write(fd, f"{os.getpid()} {time.time()}".encode())
-        os.close(fd)
-        break
+    fd = os.open(gdir / LOCK_FILE, os.O_CREAT | os.O_RDWR, 0o600)
     try:
-        yield
+        end = time.monotonic() + timeout
+        while not _try_lock(fd):
+            if time.monotonic() > end:
+                raise Refused("lock timeout")
+            time.sleep(0.003)
+        try:
+            yield
+        finally:
+            _unlock(fd)
     finally:
-        for _ in range(200):  # a concurrent reader may briefly hold the file open (Windows)
-            try:
-                lock.unlink()
-                break
-            except FileNotFoundError:
-                break
-            except OSError:
-                time.sleep(0.005)
+        os.close(fd)
 
 
 def _write_json(path: Path, data: object) -> None:
