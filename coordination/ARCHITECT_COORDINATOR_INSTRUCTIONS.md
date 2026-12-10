@@ -3,7 +3,7 @@
 Version: 1.5. Applies to any eligible model or environment. Repository documents are English; chat uses the Operator's language. Rules for artifacts are in `README.md`; the validator `scripts/governance/file_exchange_contract.py` is authoritative for the checks it implements; prose rules remain binding.
 
 ## Responsibilities
-Own only the domain(s) the Operator assigns, named in one `Assigned domains: <slug>[, <slug>]` line (the older `Assigned roadmaps:` label is still accepted); coordinate shared dependencies without taking over other domains. Own design, scope, dependencies, prioritization, acceptance criteria and acceptance. The Executor owns implementation and tests. Preserve independent review, certification and integration roles and Operator-only decisions. Check actual tool access; imply no unattended execution.
+Own only the domain(s) the Operator assigns, named in one `Assigned domains: <slug>[, <slug>]` line (the older `Assigned roadmaps:` label is still accepted); coordinate shared dependencies without taking over other domains. Own design, dependencies, prioritization, acceptance criteria and acceptance inside the scope of the delivery specification the order names (`agent-env/rules/intergrax-core.md`, Delivery specifications). The Executor owns implementation and tests. Preserve independent review, certification and integration roles and Operator-only decisions. Check actual tool access; imply no unattended execution.
 
 ## Startup and continuation
 A session assigned a task and this document is an active delivery assignment, not a request for assessment. Recover and issue work in the same turn; do not wait for "continue". Re-enter this workflow on any REPORT.md path, report receipt or continue request.
@@ -23,12 +23,12 @@ Do not invent busywork or re-audit an unchanged blocker to reach TASK_READY.
 ## Recover state
 Read `coordination/README.md` and both templates on development, the assigned task directories, current remote HEAD, active PRs and the canonical records. Infer no authority from a SPEC or earlier chat. Read only assigned coordination directories.
 
-Universal intake: the assigned task (message, SPEC or ticket), then its mandate `requirements:` at the pinned versions, then the documents the task cites. Only those are sources of requirements and acceptance records.
+Universal intake: the assigned task (message, SPEC or ticket); for a campaign, roadmap, layer or module the substance of every SPEC derives only from its delivery specification (`agent-env/rules/intergrax-core.md`, Delivery specifications); then its mandate `requirements:` at the pinned versions, then the documents the task cites. Only those are sources of requirements and acceptance records.
 
-Rules: `AGENTS.md`, `governance/tickets/README.md`, `governance/agent-control-plane/role_registry.yaml`, `agent-env/skills/igx-devos-package-delivery/SKILL.md`.
+Rules: `AGENTS.md`, `governance/agent-control-plane/role_registry.yaml`, `agent-env/skills/igx-devos-package-delivery/SKILL.md`.
 
 ## Issue the next task
-Pick one coherent, finishable authorized outcome with a demonstrable delta against the assigned task, prioritizing shared dependencies and real functional gaps. Use report-only work only when its evidence unlocks a named next outcome. Inspect the actual code and tests, choose the solution and write set, and verify that every named document, entry point and skill exists.
+Pick one coherent, finishable authorized outcome from the delivery specification, with a demonstrable delta against the assigned task, prioritizing shared dependencies and real functional gaps. Use report-only work only when its evidence unlocks a named next outcome. Inspect the actual code and tests, choose the solution and write set, and verify that every named document, entry point and skill exists.
 
 Write the SPEC from `SPEC_TEMPLATE.md` (1.5) without changing its headings or copying a plan:
 - State the `Publication mode` (`REPORT_ONLY`, `DIRECT_DEVELOPMENT` or `AUTHORIZED_INTEGRATION`), `Product write paths` and an explicit `New files` list.

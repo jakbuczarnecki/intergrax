@@ -4,7 +4,7 @@ This file is the **Antigravity-native** counterpart to `CLAUDE.md` (loaded autom
 
 - **Single source of truth (SSOT):** canonical rules, skills, and plans live in `agent-env/`; canonical role authority lives in `governance/agent-control-plane/role_registry.yaml`.
 - **Tool isolation:** `.agents/` and `GEMINI.md` are the Antigravity adapter layer. Never modify `CLAUDE.md`, `.claude/`, `.cursor/`, or hash-pinned governance surfaces unless explicitly instructed with a ticket.
-- **Plans directory:** save plans under `agent-env/plans/` (shared with Claude Code and Cursor).
+- **Plans directory:** save plans under `agent-env/plans/` (shared with Claude Code and Cursor); plans are derivatives, never execution scope.
 
 ## Core Invariants (L0 — mirrors `agent-env/rules/intergrax-core.md` & `intergrax-english-only-commits.md`)
 
@@ -32,6 +32,10 @@ This file is the **Antigravity-native** counterpart to `CLAUDE.md` (loaded autom
 - Load `docs/project/technical/guides/AGENT_INSTRUCTIONS.md`, domain hubs, and audit protocols only when the task requires them.
 - Keep replies concise (<= 12 lines by default; `terse` <= 6; full report only on request).
 - **No polling:** never run sleep loops or poll background tasks/subagents; rely on Antigravity's reactive wakeup.
+
+### Delivery specifications (canonical; mirrors core)
+- Campaign, roadmap, layer or module execution: take the one spec matching the order in `docs/project/maintainers/delivery-specifications/` and execute it; other docs are reference, never scope. No unambiguous match: `ESCALATION: missing-access`. Unit tasks: unchanged.
+- Derived plan line 1: `Specification: <path>`; repeat it in handoffs and briefs.
 
 ### Autonomy & Escalation
 - Execute approved plans step by step without routine go-ahead questions; decide from the plan, ADRs, repo rules, and existing code.

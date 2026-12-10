@@ -28,6 +28,8 @@ import sys
 from pathlib import Path
 
 CHECKPOINT_DIR = Path(".tmp") / "checkpoints"
+ACTIVE_PLAN = Path(".tmp") / "session" / "autonomy" / "active-plan"  # the stop guard's durable goal record
+SPEC_LINE = re.compile(r"^\s*Specification:\s*`?([^`\s]+)`?\s*$")
 SAFE_NAME = re.compile(r"[^A-Za-z0-9._-]+")
 TASK_KEY = re.compile(r"(?<![a-z0-9])t-igx-(\d+)", re.IGNORECASE)
 MAX_DEPTH = 12
@@ -103,6 +105,30 @@ def find_checkpoint(directory: Path, branch: str | None, session_id: str = "") -
     return matches[0].resolve() if len(matches) == 1 else None
 
 
+def plan_pointer(root: Path) -> str | None:
+    """Name the active plan of this checkout and the delivery specification it derives from (pointer only)."""
+    try:
+        raw = (root / ACTIVE_PLAN).read_text(encoding="utf-8").strip().splitlines()
+        plan = Path(raw[0].strip()) if raw and raw[0].strip() else None
+        if plan is None:
+            return None
+        plan = plan if plan.is_absolute() else root / plan
+        head = plan.read_text(encoding="utf-8").splitlines()[:5]
+    except (OSError, IndexError):
+        return None
+    spec = next((m.group(1) for m in map(SPEC_LINE.match, head) if m), "")
+    try:
+        shown = plan.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        shown = plan.as_posix()
+    if not spec:
+        return f"Active plan: `{shown}`. Continue its next open step."
+    return (
+        f"Active plan: `{shown}`, derived from delivery specification `{spec}`. Continue that specification; "
+        "do not select another document (core, Delivery specifications)."
+    )
+
+
 def pointer_for(cwd: Path, session_id: str = "") -> str | None:
     """The context line for ``cwd``, or ``None`` when there is nothing to point at."""
     root = find_repo_root(cwd)
@@ -111,13 +137,15 @@ def pointer_for(cwd: Path, session_id: str = "") -> str | None:
     branch = current_branch(root)
     directory = (root / CHECKPOINT_DIR).resolve()
     target = find_checkpoint(directory, branch, session_id)
-    if target is None or target.parent != directory:
-        return None
-    relative = target.relative_to(root.resolve()).as_posix()
-    return (
-        f"Task checkpoint: `{relative}`. Read it before continuing (state, SHA, open issues, "
-        "next step) instead of re-deriving the state from the repository."
-    )
+    lines = [plan_pointer(root)]
+    if target is not None and target.parent == directory:
+        relative = target.relative_to(root.resolve()).as_posix()
+        lines.append(
+            f"Task checkpoint: `{relative}`. Read it before continuing (state, SHA, open issues, "
+            "next step) instead of re-deriving the state from the repository."
+        )
+    found = [line for line in lines if line]
+    return " ".join(found) if found else None
 
 
 def handle(payload: dict[str, object]) -> dict[str, object] | None:

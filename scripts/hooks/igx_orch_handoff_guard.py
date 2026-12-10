@@ -1,6 +1,6 @@
-"""PreToolUse guard for roadmap orchestrator handoffs (T-IGX-147-A).
+"""PreToolUse guard for campaign orchestrator handoffs (T-IGX-147-A).
 
-Matches ``start_session`` and ``hand_off_to_session`` (any MCP prefix). A call starts a successor roadmap
+Matches ``start_session`` and ``hand_off_to_session`` (any MCP prefix). A call starts a successor campaign
 orchestrator only when it carries an explicit marker: the title prefix ``Orchestrator successor:`` or a
 ``.tmp/session/handoff/*.md`` path in the prompt. The rule makes the marker mandatory; free text that mentions an
 orchestrator (worker, signer and auditor briefs) is never inspected. A successor call is denied if it
@@ -37,6 +37,7 @@ MIN_COMPACTIONS = 2
 MIN_POST_COMPACTION = 120_000
 MIN_CALLS = 150
 MIN_PROGRESS = 3
+SPEC_DIR = "docs/project/maintainers/delivery-specifications/"
 MAX_LINES = 60
 TAIL_BYTES = 2 * 1024 * 1024
 
@@ -89,9 +90,12 @@ def validate_handoff(text: str) -> list[str]:
             continue
         if section == "progress" and line.strip().startswith("- ") and line.strip()[2:].strip():
             progress += 1
-    for key in ("roadmap", "state-file", "predecessor", "delta"):
+    for key in ("specification", "plan", "predecessor", "delta"):
         if key not in fields:
             errors.append(f"missing field {key.title()}")
+    spec = fields.get("specification", "").strip("`").replace("\\", "/")
+    if spec and not (spec.startswith(SPEC_DIR) and spec.endswith(".md")):
+        errors.append(f"Specification must be a .md file under {SPEC_DIR} (core, Delivery specifications)")
     limits = (
         ("context-at-handoff", MIN_CONTEXT),
         ("compactions", MIN_COMPACTIONS),

@@ -42,7 +42,7 @@ Read **only** documents required for the designated layer - do **not** load all 
 | 1 | [INTERGRAX_DEVELOPMENT_STRATEGY.md](INTERGRAX_DEVELOPMENT_STRATEGY.md) | Strategic goal, decision hierarchy, work cycle |
 | 2 | [SYSTEM_INVARIANTS.md](SYSTEM_INVARIANTS.md) | `SYS-INV-*` never-violate index (P2-ARCH-01) - mandatory skim |
 | 3 | [intergrax_runtime_architecture.md](../../architecture/intergrax_runtime_architecture.md) | Hub - domain pair picker |
-| 4 | `docs/project/architecture/<DOMAIN>.md` + `docs/project/maintainers/plans/<DOMAIN>.md` | Canon + plan for **this layer only** (1:1 basename) |
+| 4 | `docs/project/architecture/<DOMAIN>.md` + `docs/project/maintainers/plans/<DOMAIN>.md` | Canon + plan for **this layer only** (1:1 basename; reference - layer scope is its delivery specification (core, Delivery specifications)) |
 | 4b | [`capabilities/README.md`](../../capabilities/README.md) + matching feature pair | When closing a **multi-layer feature** - feature architecture + feature plan, then smallest domain-owned slice |
 | 5 | [audit_results/AUDIT_PROTOCOL.md](../../../audit_results/AUDIT_PROTOCOL.md) | Adversarial layer audit procedure and campaign model |
 | 6 | [AGENT_INSTRUCTIONS.md](AGENT_INSTRUCTIONS.md) | Tier imports, scope, verification commands |
@@ -52,7 +52,7 @@ Read **only** documents required for the designated layer - do **not** load all 
 
 **Architectural safety fuse:** if domain plan, domain architecture, and ideal architecture conflict - **STOP**, explain to the operator, propose doc updates **before** touching code.
 
-**Strategic frame:** the Harness is the product; agents are replaceable. Default platform queue is gate maintenance ([`plan/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md) §6.1) unless the operator selects otherwise. Phase K and §6.3 - **do not start** without explicit reprioritization.
+**Strategic frame:** the Harness is the product; agents are replaceable. Work comes from the Operator's order; a layer is executed from its delivery specification in `docs/project/maintainers/delivery-specifications/` (core, Delivery specifications); [`plan/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md) is reference. Phase K and §6.3 - **do not start** without explicit reprioritization.
 
 **Language:** repository artifacts (code, docs, tests, commits) - **English**. Operator-facing session communication - operator session language.
 

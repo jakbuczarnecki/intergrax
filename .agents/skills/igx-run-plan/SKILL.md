@@ -5,7 +5,7 @@ description: Operator command (explicit only) — run an approved markdown plan 
 
 # igx-run-plan (Antigravity adapter)
 
-Explicit operator-invoked workflow only. Activate ONLY when the operator explicitly invokes `/igx-run-plan` or asks to execute a named approved plan file.
+Explicit operator-invoked workflow only. Activate ONLY when the operator explicitly invokes `/igx-run-plan` or asks to execute a named approved plan file. A campaign plan derives from its delivery specification and starts with its `Specification: <path>` line (core, Delivery specifications).
 
 Canonical policy (SSOT): `agent-env/skills/igx-run-plan/SKILL.md`.
 

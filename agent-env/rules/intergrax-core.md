@@ -9,7 +9,7 @@ loading: always
 ## Branch safety
 
 - Default branch `development`; stay on the operator-named branch.
-- Without operator approval: no `git checkout <sha>`/`-b`, `git switch --detach`/`-c` on the main checkout; never end it detached. In own worktrees and branches git management is routine.
+- Without operator approval: no `git checkout <sha>`/`-b`, `git switch --detach`/`-c` on the main checkout; never end it detached. Own worktrees and branches: routine.
 - Own work: `git worktree add -b` per `/igx-worktree`; never alter another checkout.
 - Pinned SHA: fetch `development`; `merge-base --is-ancestor <SHA> HEAD` must pass else escalate; record HEAD.
 - Before ending: `git symbolic-ref HEAD` must succeed.
@@ -24,7 +24,7 @@ loading: always
 
 ## Test budget
 
-- Max 10 concurrent `uv run pytest` machine-wide; start at >= 3 GB free RAM. One `uv run pytest`/ruff per step, many paths; no xdist (`-n`); split long runs. Batch Verification: test once per package, stage or publication gate (not per edit), few invocations, no repeated PASS, trust executor evidence.
+- Max 10 concurrent `uv run pytest` machine-wide; start at >= 3 GB free RAM. One `uv run pytest`/ruff per step, many paths; no xdist (`-n`); split long runs. Batch Verification: test once per package or gate, not per edit; no repeated PASS; trust executor evidence.
 
 ## Token use
 
@@ -43,10 +43,13 @@ loading: always
 
 - The Operator's order in chat (or an accepted plan) authorizes the task and its scope. No mandate, ticket, `Ref:`, certificate or evidence PR exists.
 - Ordinary change (product code, `tests/`, `docs/`): own branch, proportionate tests, commit, push, PR (description = record), `igx_gov merge`.
-- Elevated change (guard class `elevated`, `governance/merge_policy/protected_paths.yaml`): same path, plus independent review in the PR description (`Implementer session:`, `## Review`: `Review: PASS @ <head sha>`, `Reviewer session:`), SHA binding and the non-weakening check (`/igx-autonomy`). `History: preserve`: merge commit.
-- Exit 2 (failed gate) is fixable: fix, re-run `igx_gov merge` (2 ineffective attempts, then `ESCALATION`). Exit 3: Operator-tier path, invalid or tampered policy file, or reserved decision.
+- Elevated change (guard class `elevated`, `governance/merge_policy/protected_paths.yaml`): same path, plus the independent review record (`/igx-autonomy`), SHA binding and the non-weakening check (`/igx-autonomy`). `History: preserve`: merge commit.
+- Exit 2 (failed gate): fix, re-run `igx_gov merge` (2 ineffective attempts, then `ESCALATION`). Exit 3: Operator-tier path, invalid or tampered policy, or reserved decision.
 - Reserved: layer-A rules and policy, Operator-tier paths, security, secrets, production configuration, deploy, new vendors, GitHub settings, irreversible operations, requirement changes, qualification statuses.
 - Qualification only when required before `main`; never claim an unrun PASS.
+## Delivery specifications
+
+- Campaign, roadmap, layer or module order: first take its spec in `docs/project/maintainers/delivery-specifications/` as sole scope (others: reference); no unambiguous one: `ESCALATION: missing-access`. Plan line 1, handoffs, briefs: `Specification: <path>`.
 ## Autonomy
 
 - Bounded to the assigned task; writing a plan or roadmap never starts it. Execute step by step; never ask for a go-ahead to start, continue, commit, test, retry or take the next step: decide from plan, ADRs, rules, code.

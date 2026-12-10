@@ -7,7 +7,7 @@ description: Run a plan to the end without questions; start it only when executi
 
 Usage: `/igx-run-plan <plan.md>` to start, `/igx-run-plan stop` to end.
 
-The plan is a markdown file with `- [ ]` / `- [x]` step lines. Tick a step (`- [x]`) as soon as it is done and verified (per package or stage, not per edit: `/igx-autonomy`). Mark a step you cannot finish `- [!] <step> - <reason>` (blocked: skipped for continuation, not done) and continue with the next independent step.
+The plan is a markdown file with `- [ ]` / `- [x]` step lines. A campaign plan derives from its delivery specification and starts with its `Specification: <path>` line (core, Delivery specifications); `status` and the compaction pointer print it. Tick a step (`- [x]`) as soon as it is done and verified (per package or stage, not per edit: `/igx-autonomy`). Mark a step you cannot finish `- [!] <step> - <reason>` (blocked: skipped for continuation, not done) and continue with the next independent step.
 
 ## One orchestrator, one worktree
 

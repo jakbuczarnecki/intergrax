@@ -57,10 +57,11 @@ share one GitHub token, so every control here is a repository-process control, n
 
 | Location | Content |
 |---|---|
-| [`docs/project/overview/`](../../overview/) | Public product roadmaps |
-| the qualification tree under `docs/project/maintainers/` | Canonical campaign specifications and qualification records |
-| the plan tree under `governance/tickets/` | Campaign master plans |
-| `coordination/ARCHITECT_COORDINATOR_INSTRUCTIONS.md` | Names the canonical starting points per domain for File Exchange |
+| [`docs/project/maintainers/delivery-specifications/`](../../maintainers/delivery-specifications/) | Active delivery specifications: the only execution scope of a campaign, roadmap, layer or module ([`intergrax-core.md`](../../../../agent-env/rules/intergrax-core.md), Delivery specifications) |
+| [`docs/project/overview/`](../../overview/) | Public product roadmaps (reference) |
+| the qualification tree under `docs/project/maintainers/` | Qualification records (reference) |
+| the plan tree under `governance/tickets/` | Historical campaign plans (non-binding archive) |
+| `coordination/ARCHITECT_COORDINATOR_INSTRUCTIONS.md` | File Exchange design role; SPEC substance derives from the delivery specification |
 
 **Roadmap neutrality standard.** Roadmaps carry product scope, requirements, dependencies, acceptance criteria and quality
 targets only. Procedure lives in `agent-env/`, `governance/agent-control-plane/` and `governance/merge_policy/`; authority
@@ -68,7 +69,7 @@ is the Operator's order under the global policy ([`POLICY-HIERARCHY.md`](../../.
 Example: a `<roadmap>.md` may state that it prescribes no execution procedure and treats the older plan file as history.
 
 **From goal to packages.** An executor receives extracted requirements and acceptance criteria, never roadmap orchestration
-text. The roadmap supplies the requirement text; the Operator's order supplies the
+text. For a campaign, roadmap, layer or module the delivery specification supplies scope, requirements and acceptance, and no other document replaces it; the Operator's order supplies the
 authorization. The orchestrator then cuts the goal into packages (section 4).
 
 ## 4. Product packages
@@ -92,7 +93,7 @@ exists; no gate reads one.
 |---|---|---|
 | Agent plan | `agent-env/plans/<name>.md` | Current. `- [ ]` steps; starts the stop guard. Part of the agent operating layer |
 | Ticket plan | `governance/tickets/plans/<plan>.md` | Historical archive, non-binding. New packages publish no plan beforehand |
-| Campaign plans | `governance/tickets/plans/<campaign-plan>.md` | Campaign-level plans |
+| Campaign plans | `governance/tickets/plans/<campaign-plan>.md` | Historical archive, non-binding; campaign scope is the delivery specification |
 
 ## 6. File Exchange
 
@@ -144,7 +145,7 @@ durable telemetry and performance benefit remain subject to qualification. The C
 
 ## 9. Acceptance and qualification
 
-- Acceptance criteria live in the roadmap, the SPEC or the PR description. They are checked by tests and by the C4
+- Acceptance criteria live in the delivery specification, the SPEC or the PR description (roadmaps are reference). They are checked by tests and by the C4
   code review, which looks at scope, acceptance criteria, correctness, tests, non-weakening and unrelated changes.
 - Delivery categories ([EVIDENCE-AND-CERTIFICATION.md](./EVIDENCE-AND-CERTIFICATION.md)): A functional delivery and B
   functional verification apply to every task; C formal certification applies only when it is the task goal or a binding
@@ -159,7 +160,7 @@ durable telemetry and performance benefit remain subject to qualification. The C
 
 ```mermaid
 flowchart LR
-  RG["Roadmap goal and requirements"] --> MD["Operator order"]
+  RG["Delivery specification"] --> MD["Operator order"]
   MD --> PK["Package"]
   PK --> PR["PR with tests"]
   PR --> RV["Independent review and gates (layer A)"]

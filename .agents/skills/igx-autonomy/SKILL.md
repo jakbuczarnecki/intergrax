@@ -15,6 +15,7 @@ Ignore the Claude/Cursor-only model-routing and Cursor `WAITING:` paragraphs in 
    - `igx-implementer` — scoped code changes and commits (`Workspace: "share"` or `"branch"`, `Model: "inherit"`, parallel up to `max_parallel` in `governance/agent-control-plane/role_registry.yaml`; serial `uv`/`pytest`).
    - `igx-reviewer` — read-only code review, no shell (`Workspace: "inherit"`, `Model: "pro"`; cap: `role_registry.yaml`; never declares G6 PASS).
    - Do not delegate generic implementation to `self` or `general-purpose`.
+   - Every `invoke_subagent` prompt of a campaign names its `Specification: <path>` and the step it executes (core, Delivery specifications).
 2. **Reactive background wakeup (no polling):**
    - `invoke_subagent` runs asynchronously; stop calling tools after launching parallel workers and wait for Antigravity's reactive message notification.
    - Never sleep-loop or poll subagent status; use `send_message` only to deliver a parent decision or correction (retry limits: `/igx-autonomy`).

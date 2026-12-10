@@ -131,7 +131,8 @@ CLAUDE_SURFACE_PINS = {
     # Batch Verification (intentional): Test budget gains the Batch Verification line, 0c60cd24 -> 7b43054e.
     # EXEC-CONTRACT-SIMPLIFY (intentional): simplified execution contract.
     # Mandate retirement (intentional): one global execution policy, 37179ec1 -> 25120e8f.
-    "agent-env/rules/intergrax-core.md": "25120e8f36f1f1aecfd5664ee0760805e94691ab",
+    # Delivery specifications (intentional): canonical delivery-specification rule, 25120e8f -> 5439d2b8.
+    "agent-env/rules/intergrax-core.md": "5439d2b8311abd284e8ecbf2e914a0c7d7be5b5c",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
     # T-IGX-153-A (intentional): subagent maxTurns raised and resume rule added, 6b44e056 -> 093eed61.
     # T-IGX-177-A (intentional) pass 2: implementer works on a package write set, 093eed61 -> e4692d53.

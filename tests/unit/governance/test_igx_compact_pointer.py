@@ -200,3 +200,39 @@ def test_session_id_cannot_escape_the_checkpoint_directory(tmp_path: Path) -> No
     root = _repo(tmp_path, "development")
     (root / "secret.md").write_text("x", encoding="utf-8")
     assert hook.handle({"source": "compact", "cwd": str(root), "session_id": "../../secret"}) is None
+
+
+SPEC = "docs/project/maintainers/delivery-specifications/ANY_NEW_SPEC.md"
+
+
+def _active_plan(root: Path, first_line: str) -> None:
+    plan = root / "agent-env" / "plans" / "RUN.md"
+    plan.parent.mkdir(parents=True, exist_ok=True)
+    plan.write_text(f"{first_line}\n\n- [ ] step one\n", encoding="utf-8")
+    active = root / ".tmp" / "session" / "autonomy" / "active-plan"
+    active.parent.mkdir(parents=True, exist_ok=True)
+    active.write_text(str(plan) + "\n", encoding="utf-8")
+
+
+def test_resume_names_the_active_plan_and_its_delivery_specification(tmp_path: Path) -> None:
+    """Compaction or resume keeps the chosen specification: the durable goal record points at it."""
+    root = _repo(tmp_path)
+    _active_plan(root, f"Specification: `{SPEC}`")
+    _checkpoint(root, "feat_x-1.md")
+    for source in ("compact", "resume"):
+        out = hook.handle({"source": source, "cwd": str(root)})
+        assert out is not None
+        context = out["hookSpecificOutput"]["additionalContext"]  # type: ignore[index]
+        assert SPEC in context and "agent-env/plans/RUN.md" in context
+        assert "do not select another document" in context
+        assert ".tmp/checkpoints/feat_x-1.md" in context
+    assert hook.handle({"source": "startup", "cwd": str(root)}) is None  # a new session is a new order
+
+
+def test_active_plan_without_specification_line_is_named_alone(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    _active_plan(root, "# Unit task plan")
+    out = hook.handle({"source": "compact", "cwd": str(root)})
+    assert out is not None
+    context = out["hookSpecificOutput"]["additionalContext"]  # type: ignore[index]
+    assert "agent-env/plans/RUN.md" in context and "specification" not in context.lower()

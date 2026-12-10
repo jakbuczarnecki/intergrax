@@ -40,7 +40,8 @@ or Antigravity tools in Codex. Apply the task-bound File Exchange role routing b
 - `ci-investigator`: tester, max 1; serial Test contract execution, no commits
   or product edits. This uses the existing tester map, without adding authority.
 - `igx-reviewer`: reviewer, read-only, max 1; no shell; never G6/IIAC PASS.
-- Every worker receives the ticket, read/edit scopes, acceptance criteria,
+- Every worker receives `Specification: <path>` and its step (core,
+  Delivery specifications), read/edit scopes, acceptance criteria,
   worktree path, test contract, and the required `DONE:`/`BLOCKED:` report.
 - Workers never spawn workers. Inherit the parent model and reasoning settings;
   use an explicit model only when the operator authorizes it. Do not translate
@@ -70,7 +71,7 @@ Standing runtime policy (Operator's system-wide role-routing request): this scop
 role for the top-level Codex session, independently of model. A bare assigned
 `coordination/<roadmap>/<task>/SPEC.md` path selects Executor; an explicit
 Architect / Coordinator assignment naming the canonical instructions and
-roadmaps selects Coordinator. Otherwise retain the default orchestrator.
+domains selects Coordinator. Otherwise retain the default orchestrator.
 Do not ask for a separate consent template for each eligible task. The hook
 records the assignment in session-owned temporary state from UserPromptSubmit;
 a new unrelated user prompt clears it; a bare matching REPORT path or explicit continuation preserves an existing Coordinator assignment. Do not fabricate or edit that state.
