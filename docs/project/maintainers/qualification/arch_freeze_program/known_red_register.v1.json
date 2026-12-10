@@ -714,11 +714,11 @@
     },
     {
       "id": "KR-29",
-      "name": "T-IGX-043-D: 5 `key_value_cache/test_redis.py` nodes fail with `ModuleNotFoundError: redis` (worktree venv lacks the `dev`/`dev-ci` groups)",
+      "name": "T-IGX-043-D: 5 `key_value_cache/test_redis.py` nodes fail with `ModuleNotFoundError: redis` (worktree venv lacks the `dev`/`dev-ci` extras)",
       "disposition": "ENV",
       "source": "AFS-W3-21 closure record (docs/project/maintainers/qualification/AFS_W3_21_QUALITY_GATE_CLOSURE.md)",
       "owner_node": "UNASSIGNED (CI sync line; not decided here)",
-      "how_to_prove_env": "Run the file with `uv run --group dev pytest` (or the `dev-ci` extra as CI does); all pass proves ENV.",
+      "how_to_prove_env": "Run the file with `uv run --extra dev pytest` (or the `dev-ci` extra as CI does); all pass proves ENV.",
       "env_proof": "PENDING",
       "nodes": [
         "tests/unit/integrations/providers/key_value_cache/test_redis.py::test_create_redis_key_value_cache_uses_injected_client",
@@ -735,7 +735,7 @@
       ],
       "evidence_delta": "Run in worktree at 7e9e036cc (13 files, 180 passed, 5 failed); see closure record section 1.",
       "red_class": "PENDING-ENV",
-      "class_basis": "ENV by cause (ModuleNotFoundError: redis in the worktree venv); no proving run with the group installed",
+      "class_basis": "ENV by cause (ModuleNotFoundError: redis in the worktree venv); no proving run with the extra installed",
       "pending_reason": "Cause visible in the log (missing optional package in the worktree venv), no run with the extra installed. Owner of proving or reclassifying: AFS-W3-22.",
       "afs_task": "AFS-W3-22"
     },
@@ -786,7 +786,9 @@
       "file_scope": [
         "tests/qualification/pdc_x/xd/test_xd_12_evol_ent_audit.py",
         "tests/qualification/pdc_x/p6_impact/test_p6_impact_map_coverage.py",
-        "tests/qualification/pdc_x/p6_impact/test_p6_impact_tier3_root_rule.py"
+        "tests/qualification/pdc_x/p6_impact/test_p6_impact_tier3_root_rule.py",
+        "intergrax/platform/enterprise_audit/impact_map.py",
+        "intergrax/platform/enterprise_audit/data/changed_since_impact_map.v1.json"
       ],
       "evidence_delta": "Run in worktree at 7e9e036cc (393 passed, 3 failed); see closure record section 3.",
       "red_class": "FIX-OPEN",

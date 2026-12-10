@@ -58,7 +58,7 @@ Ticket lifecycle `quality_gate`; product set landed on `development` (six files)
 |---|---|---|---|
 | R-D1 | Restart red-first criterion not demonstrable as worded (D10) | FIX (criterion/evidence; no product defect found) | AFS-W3-09 (PR #1415; Operator disposition) |
 | R-D2 | OPEN-ATT-1 Redis attestation authority | Operator decision (reserved; not FIX/ENV) | AFS-W3-09 |
-| R-D3 | `redis` not installed in the `uv run` worktree environment: 5 nodes in `tests/unit/integrations/providers/key_value_cache/test_redis.py` fail with `ModuleNotFoundError` | **ENV** (package is in the `dev` and `dev-ci` groups, `pyproject.toml:289,310`) | register row KR-29 (PENDING-ENV, AFS-W3-22); no code change |
+| R-D3 | `redis` not installed in the `uv run` worktree environment: 5 nodes in `tests/unit/integrations/providers/key_value_cache/test_redis.py` fail with `ModuleNotFoundError` | **ENV** (package is in the `dev` and `dev-ci` extras, `pyproject.toml:289,310`) | register row KR-29 (PENDING-ENV, AFS-W3-22); no code change |
 | R-D4 | pyright findings in the six product files and tests | FIX | AFS-W3-17 (RW-TYP) |
 | R-D5 | Wave-level evidence (D11) | audit item, not a defect | AFS-W4-01 (PT-Q02), AFS-W4-02 (RB-2) |
 
@@ -109,7 +109,7 @@ Ticket lifecycle `quality_gate`. Verdict: **RESIDUAL**. Parts A-D (the five Camp
 | I7 | `test_run_qual_wave.py::test_acceptance_tests_not_collected_as_ent_l2` (earlier subprocess-PATH environment residual) | MET | passed in this run |
 | I8 | Two legacy 85-check manifest guards | MET (resolved) | Corrected to 91 under T-IGX-043-M; no failure in this run |
 | I9 | Tier-2 (47 nodes) and independent audit AUD-ENF-3 | RESIDUAL (audit-only) | Defined by the ticket as exact-wave-SHA work; not run. Owner AFS-W4-01 |
-| I10 | Static (ruff/pyright 0) | not re-run | Recorded in ticket checkpoints only; no claim made here |
+| I10 | Static (ruff/pyright 0) | RESIDUAL | Recorded in ticket checkpoints only; no claim made here |
 
 ### 3.3 The three red nodes (043-I residual)
 
@@ -164,7 +164,7 @@ Ticket lifecycle `quality_gate`. Verdict: **MET** for implementation and its tes
 | F7 | Five-SHA strict chain and four-digest binding for v2 final manifests, through the gate | MET | NT-E05-17, -18 passed |
 | F8 | Published manifests and the v1 activation record keep their verdicts | MET | controls C1, C2 passed |
 | F9 | NT-E05-01..28 and C1-C3 all green | MET | 171 passed, 0 failed (five-file run) |
-| F10 | ruff / ruff format on changed Python files | not re-run | No Python file of this ticket changed in this record; the ticket records no edit since qualification. No claim made |
+| F10 | ruff / ruff format on changed Python files | RESIDUAL | No Python file of this ticket changed in this record; the ticket records no edit since qualification. No claim made |
 | F11 | Red-first (step 0) of the amended test file and guard at the pre-change commit | RESIDUAL (recorded only) | The ticket's qualification notes that no artificial rollback or RED replay was made; earlier RED evidence belongs to the pre-amendment form. Not redone here |
 | F12 | Independent audit AUD-ENF-2 at the exact head SHA | RESIDUAL (audit-only) | Separate session; the closure review of the ticket records it as not evidenced |
 | F13 | Direct callers of `verify_iiac_audit_manifest.py` skip the strict bindings (by design, Q-E05-12) | RESIDUAL (by design, documented) | Strict chain and digest binding run through the gate only (scope text); noted in the closure review |
