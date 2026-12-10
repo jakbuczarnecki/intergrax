@@ -6,7 +6,7 @@ Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DEL
 
 - Red-first is demonstrated for the **strict non-durable-store refusal guard only** (pin-store guard tests failing for the real reason: the pre-fix guard accepts non-durable stores).
 - The **restart criterion ("restart tests RED before, GREEN after") is NOT DEMONSTRATED and stays open.** No restart test fails pre-fix for a restart reason: the SQLite pin-recovery on a second instance already succeeds pre-fix, and the SQLite tests fail only on the missing `survives_process_restart` attribute. The Redis and attestation files fail at import (symbol absent), so none of their nodes ran.
-- No new restart test was written in this PR.
+- A cross-process restart test was added (see below). It passes pre-fix, so a restart-reason RED cannot be produced.
 
 ## Method (HEAD test files against pre-fix product)
 
@@ -18,7 +18,7 @@ Collection of the two Redis/attestation files aborts the run, so the first two f
 
 ## RED at `fe1405db4` product + HEAD tests
 
-`test_skill_execution_pinning_durability_guard.py`: 10 failed, 2 passed (guard tests, real reason: the pre-fix guard does not refuse a non-durable store).
+`test_skill_execution_pinning_durability_guard.py`: 10 failed, 2 passed. Eight failures (the seven `DID NOT RAISE` nodes and the `DID NOT RAISE` parametrization) are the real reason: the pre-fix guard does not refuse a non-durable store. Two failures differ: `test_lab_mode_still_allows_in_memory_stores` (the in-memory pin store reports itself durable, `assert True is False`) and one parametrization of `..._without_or_nonbool_is_durable_is_refused` (`AttributeError` inside the pre-fix guard, not a refusal).
 
 | Node | Failure line |
 |---|---|
@@ -40,6 +40,14 @@ Collection of the two Redis/attestation files aborts the run, so the first two f
 | `test_strict_sqlite_kv_is_accepted_and_pin_survives_new_instance` | `:59 AttributeError` (same attribute), the final assertion after the second instance already recovered the binding (the `:58` snapshot digest equality passed); pin recovery works pre-fix |
 
 `test_redis_kv_store_durability.py` and `contracts/test_kv_durability_attestation.py`: collection `ImportError: cannot import name 'KVDurabilityAttestation' from 'intergrax.distributed.contracts.kv_store'` (lines `:15` and `:10`). No node ran.
+
+## Cross-process restart test (added in this PR)
+
+`tests/unit/distributed/test_sqlite_kv_pin_cross_process_restart.py`: subprocess A (`sys.executable -c`) pins a skill execution binding through `KvSkillExecutionPinningStore(SqliteDistributedKVStore(<tmp file>))` and exits; subprocess B opens a new store on the same file and recovers the binding; snapshot digests must match. It does not use `survives_process_restart`, so it can only fail for a restart reason.
+
+- GREEN at branch head: 1 passed (`uv run pytest tests/unit/distributed/test_sqlite_kv_pin_cross_process_restart.py -q`).
+- Replay at pre-fix product `fe1405db4` (scratch worktree, test file copied in, `PYTHONPATH` set to it; the subprocesses derive the repo root from the imported `intergrax` and so also ran pre-fix code): **1 passed.**
+- Conclusion: SQLite pin restart behaviour was never broken before FC-4. A RED for a restart reason cannot be produced for this store. The spec restart criterion ("restart tests RED before, GREEN after") therefore cannot be met as worded and needs an Operator disposition (change or defer). AFS-W3-09 stays open.
 
 ## GREEN at development `4c9470ddc`
 
