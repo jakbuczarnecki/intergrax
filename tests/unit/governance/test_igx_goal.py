@@ -332,9 +332,8 @@ def test_scope_conflict_older_reservation_wins_and_later_item_waits(gdir: Path) 
     second = goal.reserve(gdir, "g2", "y", "s2", 1, ram_mb=1, disk_mb=1, scope=["src"], free=(100, 100))
     assert first["admitted"] and again["reservation"]["seq"] == 1
     assert second == {"admitted": False, "wait": "item g1/x"}
-    assert {"key": "item g1/x", "kind": "item", "arg": "g1/x", "state": "live", "item": "y"} == goal.load(gdir, "g2")[
-        "waits"
-    ][0]
+    expected = {"key": "item g1/x", "kind": "item", "arg": "g1/x", "state": "live", "item": "y", "release": True}
+    assert goal.load(gdir, "g2")["waits"][0] == expected  # satisfied by the release, whatever the holder's outcome
     assert goal.release(gdir, "g1/x") == ["g1/x"]
     assert goal.reserve(gdir, "g2", "y", "s2", 1, ram_mb=1, disk_mb=1, scope=["src"], free=(100, 100))["admitted"]
     with pytest.raises(goal.Stale):

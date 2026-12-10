@@ -308,6 +308,7 @@ def _run_locked(
         "started": _now(),
         "ended": None,
         "log": str(directory / f"{name}.log"),
+        "session": os.environ.get("CLAUDE_CODE_SESSION_ID", "").strip(),  # whose background work it is
     }
     if goal is not None:  # the owner of this task: a later module can tell whose producer it is
         record.update(goal=goal, epoch=epoch)

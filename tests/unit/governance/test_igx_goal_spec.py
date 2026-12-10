@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import copy
 import itertools
+import json
 import re
 import shlex
 from pathlib import Path
@@ -630,6 +631,8 @@ def test_session_start_shows_the_drift_on_the_second_line(root: Path, tmp_path: 
     (root / ".tmp/session/autonomy").mkdir(parents=True)
     plan = root / "plan.md"
     (root / ".tmp/session/autonomy/active-plan").write_text(str(plan) + "\n", encoding="utf-8")
+    owner = json.dumps({"owner": "s1"})  # only the owning session is shown a pointer plan
+    (root / ".tmp/session/autonomy/stop-state.json").write_text(owner, encoding="utf-8")
     _, rec = rc._plan_record(root, plan, "s1", NOW)
     goal.save(goal.goals_dir(cwd=root), rec)
     _spec_v(root, SPEC + "\n#### AFS-A-04 Fourth\n- **Acceptance:** fourth.\n")

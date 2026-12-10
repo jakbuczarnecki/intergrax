@@ -116,9 +116,9 @@ def _settle_payload(agent: str, message: str, session: str = "s1") -> dict:
 @pytest.mark.parametrize(
     ("message", "state", "attempts"),
     [
-        ("report\nDONE: merged", "done", 0),
+        ("report\nDONE: merged", "delivered", 0),  # DONE is a hand-back, not acceptance
         ("BLOCKED: needs a decision", "blocked", 0),
-        ("I ran out of turns", "failed", 1),
+        ("I ran out of turns", "ready", 2),  # failed, then re-queued at once by the post-event reconcile
     ],
 )
 def test_subagent_stop_settles_the_item_and_releases_its_reservation(
@@ -155,7 +155,7 @@ def test_subagent_stop_matches_an_unregistered_agent_id_once_and_ignores_strange
     _mk(gdir, "g", "s1", {"item_id": "a", "state": "running", "producer": _agent(agent="pending", deadline=soon)},
         {"item_id": "b", "state": "running", "producer": _agent(agent="pending", deadline=soon)})  # fmt: skip
     assert rc.settle_agent(_settle_payload("zz", "DONE: x")) == ["g/a"]  # exactly one pending item per hand-back
-    assert [i["state"] for i in goal.load(gdir, "g")["items"]] == ["done", "running"]
+    assert [i["state"] for i in goal.load(gdir, "g")["items"]] == ["delivered", "running"]
     assert rc.settle_agent(_settle_payload("zz", "DONE: x", session="other")) == []
     assert rc.settle_agent({"session_id": "s1"}) == []
 
