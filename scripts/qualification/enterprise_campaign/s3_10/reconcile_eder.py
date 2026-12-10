@@ -27,9 +27,6 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[4]
 REGISTER_DIR = REPO_ROOT / "docs/project/maintainers/qualification/enterprise_debt_register"
 CAMPAIGN_A = REPO_ROOT / "docs/project/maintainers/qualification/enterprise_quality_oversight/campaign_a"
-DECISION_MAP = (
-    REPO_ROOT / "docs/project/maintainers/qualification/arch_freeze_program/continuation/EDER_DECISION_MAP.json"
-)
 
 EXPECTED_ROWS = 1073
 VERIFIED = "VERIFIED"
@@ -149,14 +146,51 @@ def compare_evidence(row: Row, source: Sequence[str], truncations: dict[str, lis
     return problems
 
 
+SOURCES_DIR = REPO_ROOT / "docs/project/maintainers/qualification/enterprise_campaign/ECS-S3-10/sources"
+_TOKEN = re.compile(r"T-IGX-\d+-[A-Z]|T-AF2-[A-Z0-9-]+|#\d+|PT-[A-Z0-9]+|DP-\d+|Q-WA-\d+|A4-\d+|W\d|[\w/]+\.py|\(S2b\)")
+
+
+def verify_excerpt_row(row: Row) -> tuple[list[str], dict[str, Any]]:
+    """Verify a post-ingest row against the tracked verbatim excerpt of its untracked primary source.
+
+    The excerpt files are bound to ``sources/MANIFEST.json`` by sha256. The origin id and every
+    ticket, node, PR, path or decision token of the row title and owner text must occur in the excerpt.
+    """
+    problems: list[str] = []
+    manifest = json.loads((SOURCES_DIR / "MANIFEST.json").read_text(encoding="utf-8"))
+    names = manifest["rows"].get(row["reg_id"], [])
+    if not names:
+        return ["no excerpt registered in sources/MANIFEST.json"], {}
+    text = ""
+    for name in names:
+        data = (SOURCES_DIR / name).read_bytes()
+        if hashlib.sha256(data).hexdigest() != manifest["excerpts"][name]["sha256"]:
+            problems.append(f"excerpt {name} digest differs from MANIFEST.json")
+        text += data.decode("utf-8")
+    origin_id = row["origin"]["id"]
+    suffix = re.match(r"^(.+?)-(b\d)(b\d)$", origin_id)
+    needed = {origin_id} if origin_id in text else set(suffix.groups()) if suffix else {origin_id}
+    needed |= set(_TOKEN.findall(row["title"] + " " + row["owner_raw"]))
+    missing = sorted(token for token in needed if token not in text)
+    if missing:
+        problems.append(f"tokens absent from the excerpt: {missing}")
+    uncovered = [ev for ev in row["source_evidence"] if ev.startswith("ws:") and "FOLLOW_UPS.md" not in ev]
+    note = {
+        "excerpts": names,
+        "tokens_checked": len(needed),
+        "tokens_missing": missing,
+        "workspace_pointers_not_covered": uncovered,
+    }
+    return problems, note
+
+
 def verify_rows(
     rows: Sequence[Row],
     findings: Mapping[str, Mapping[str, Any]],
     entries: Mapping[str, Mapping[str, Any]],
     blobs: GitBlobs,
-    tracked_decision_ids: set[str],
     truncations: dict[str, list[str]],
-    secondary: dict[str, dict[str, Any]],
+    excerpt_notes: dict[str, dict[str, Any]],
 ) -> dict[str, dict[str, Any]]:
     verdicts: dict[str, dict[str, Any]] = {}
     for row in rows:
@@ -212,14 +246,9 @@ def verify_rows(
             if not target.is_file():
                 problems.append(f"source file missing: {source_path}")
         elif basis == "POST_INGEST_REGISTER_ITEM":
-            tracked = [ev for ev in row["source_evidence"] if not ev.startswith("ws:")]
-            if not any(ev.startswith("ws:") for ev in row["source_evidence"]):
-                problems.append("expected an untracked workspace primary source")
-            secondary[row["reg_id"]] = {
-                "tracked_pointers": len(tracked),
-                "origin_id_in_tracked_decision_map": origin["id"] in tracked_decision_ids,
-            }
-            status = UNVERIFIABLE_UNTRACKED
+            row_problems, note = verify_excerpt_row(row)
+            problems.extend(row_problems)
+            excerpt_notes[row["reg_id"]] = note
         else:
             problems.append(f"unknown origin kind/basis {origin['kind']}/{basis}")
         for pointer in row["source_evidence"]:
@@ -274,8 +303,6 @@ def compute(register_dir: Path) -> dict[str, Any]:
     findings = {f["finding_id"]: f for f in read_jsonl(CAMPAIGN_A / "findings/FINDINGS.jsonl")}
     entries = {e["uid"]: e for e in read_jsonl(CAMPAIGN_A / "A7/entries.jsonl")}
     exclusions = read_jsonl(register_dir / "exclusions.jsonl")
-    decision_text = DECISION_MAP.read_text(encoding="utf-8") if DECISION_MAP.is_file() else ""
-    tracked_decision_ids = {r["origin"]["id"] for r in rows if f'"{r["origin"]["id"]}"' in decision_text}
 
     ids = [r["reg_id"] for r in rows]
     id_counts = Counter(ids)
@@ -284,10 +311,10 @@ def compute(register_dir: Path) -> dict[str, Any]:
     duplicate_origins = sorted(i for i, n in origin_counts.items() if n > 1)
 
     truncations: dict[str, list[str]] = {}
-    secondary: dict[str, dict[str, Any]] = {}
+    excerpt_notes: dict[str, dict[str, Any]] = {}
     blobs = GitBlobs()
     try:
-        verdicts = verify_rows(rows, findings, entries, blobs, tracked_decision_ids, truncations, secondary)
+        verdicts = verify_rows(rows, findings, entries, blobs, truncations, excerpt_notes)
     finally:
         blobs.close()
     by_status = Counter(v["status"] for v in verdicts.values())
@@ -326,7 +353,7 @@ def compute(register_dir: Path) -> dict[str, Any]:
             "rows_failed": by_status.get(FAILED, 0),
             "rows_not_verifiable_untracked_primary": by_status.get(UNVERIFIABLE_UNTRACKED, 0),
             "not_verifiable_reg_ids": untracked,
-            "not_verifiable_tracked_secondary": dict(sorted(secondary.items())),
+            "post_ingest_excerpt_checks": dict(sorted(excerpt_notes.items())),
             "failed": failed,
             "ingest_projection_rows": len(truncations),
             "ingest_projection": dict(sorted(truncations.items())),
@@ -340,6 +367,7 @@ def compute(register_dir: Path) -> dict[str, Any]:
                 "source_evidence equals the dossier evidence list",
                 "every tracked path@sha[:line] pointer resolves to a git blob (line within file)",
                 "IIAC pointer: uid range exists, limitation count equals title count",
+                "post-ingest rows: origin id and title/owner tokens occur in the tracked verbatim excerpt (sources/)",
             ],
             "not_compared": "severity, classification, disposition, impact (ECS-S3-11, ECS-S3-14, ECS-S3-15)",
         },

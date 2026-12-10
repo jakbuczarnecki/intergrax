@@ -13,7 +13,8 @@
       "title (first 600 characters), owner_raw, origin.entry_id, origin.src_line",
       "source_evidence equals the dossier evidence list",
       "every tracked path@sha[:line] pointer resolves to a git blob (line within file)",
-      "IIAC pointer: uid range exists, limitation count equals title count"
+      "IIAC pointer: uid range exists, limitation count equals title count",
+      "post-ingest rows: origin id and title/owner tokens occur in the tracked verbatim excerpt (sources/)"
     ],
     "failed": {},
     "ingest_projection": {
@@ -81,33 +82,46 @@
     "ingest_projection_rows": 20,
     "ingest_projection_rule": "row keeps at most 8 dossier pointers and cuts narrative at 240 characters; kept values equal the source, the full list stays in the dossier",
     "not_compared": "severity, classification, disposition, impact (ECS-S3-11, ECS-S3-14, ECS-S3-15)",
-    "not_verifiable_reg_ids": [
-      "EDER-N-0001",
-      "EDER-N-0002",
-      "EDER-N-0003",
-      "EDER-N-0004"
-    ],
-    "not_verifiable_tracked_secondary": {
+    "not_verifiable_reg_ids": [],
+    "post_ingest_excerpt_checks": {
       "EDER-N-0001": {
-        "origin_id_in_tracked_decision_map": true,
-        "tracked_pointers": 1
+        "excerpts": [
+          "FOLLOW_UPS.L11-L18.txt"
+        ],
+        "tokens_checked": 5,
+        "tokens_missing": [],
+        "workspace_pointers_not_covered": []
       },
       "EDER-N-0002": {
-        "origin_id_in_tracked_decision_map": true,
-        "tracked_pointers": 0
+        "excerpts": [
+          "FOLLOW_UPS.L11-L18.txt"
+        ],
+        "tokens_checked": 3,
+        "tokens_missing": [],
+        "workspace_pointers_not_covered": []
       },
       "EDER-N-0003": {
-        "origin_id_in_tracked_decision_map": false,
-        "tracked_pointers": 0
+        "excerpts": [
+          "FOLLOW_UPS.L28-L31.txt"
+        ],
+        "tokens_checked": 8,
+        "tokens_missing": [],
+        "workspace_pointers_not_covered": [
+          "ws:.tmp/session/arch-freeze/w3-packet-1/REVIEW_PR654.md"
+        ]
       },
       "EDER-N-0004": {
-        "origin_id_in_tracked_decision_map": true,
-        "tracked_pointers": 1
+        "excerpts": [
+          "FOLLOW_UPS.L11-L18.txt"
+        ],
+        "tokens_checked": 4,
+        "tokens_missing": [],
+        "workspace_pointers_not_covered": []
       }
     },
     "rows_failed": 0,
-    "rows_not_verifiable_untracked_primary": 4,
-    "rows_verified": 1069
+    "rows_not_verifiable_untracked_primary": 0,
+    "rows_verified": 1073
   },
   "duplicate_origin_id": [],
   "duplicate_reg_id": [],
