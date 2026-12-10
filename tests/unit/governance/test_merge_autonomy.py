@@ -880,3 +880,143 @@ def test_tier_command_needs_input_and_fails_closed_on_a_tool_error(capsys: pytes
         am.tier_main([], run=Tree({}, {}), out=lambda _: None)
     assert am.tier_main(["--paths", "a"], run=lambda cmd: (128, "", "boom"), out=lambda _: None) == am.EXIT_TOOL
     assert "tier" in capsys.readouterr().err
+
+
+# --- testing_support/: elevated with never entries, demoted when a script already uses the unit ----------------------
+
+SUPPORT_NEVER = [
+    "testing_support/pytest_*.py",
+    "testing_support/checkpoint.py",
+    "testing_support/change_safety/*",
+    "testing_support/builder.py",
+]
+
+
+def support_policy() -> am.Policy:
+    """The repository policy with the testing_support/ entries as proposed (a fixture: the live policy may lag)."""
+    data = yaml.safe_load(POLICY)
+    data["elevated"] = [*data["elevated"], "testing_support/"]
+    data["never_agent_mergeable"] = [*data["never_agent_mergeable"], *SUPPORT_NEVER]
+    return am.load_policy(yaml.safe_dump(data))
+
+
+@pytest.mark.parametrize(
+    ("path", "tier"),
+    [
+        ("testing_support/helpers.py", "elevated"),
+        ("testing_support/util/deep/more/x.py", "elevated"),
+        ("testing_support/pytest_temp_root.py", "operator"),
+        ("testing_support/pytest_anything_new.py", "operator"),
+        ("testing_support/checkpoint.py", "operator"),
+        ("testing_support/builder.py", "operator"),
+        ("testing_support/change_safety/a.py", "operator"),
+        ("testing_support/change_safety/nested/deeper/b.py", "operator"),
+        ("testing_support/change_safety/data.json", "operator"),
+        ("Testing_Support/Change_Safety/Nested/B.py", "operator"),
+    ],
+)
+def test_testing_support_is_elevated_and_the_never_entries_cover_whole_subtrees(path: str, tier: str) -> None:
+    assert am.path_tier(path, support_policy()) == tier
+
+
+class RepoRunner:
+    """Origin/development as a dict of files; answers ls-tree, grep, merge-base and show for those files."""
+
+    def __init__(self, repo: dict[str, str], after: dict[str, str] | None = None, grep_code: int = 0) -> None:
+        self.repo, self.after, self.grep_code = repo, after or {}, grep_code
+        self.greps: list[list[str]] = []
+
+    def __call__(self, cmd: Sequence[str]) -> tuple[int, str, str]:
+        cmd = list(cmd)
+        if cmd[:2] == ["git", "merge-base"]:
+            return 0, "base\n", ""
+        if cmd[:3] == ["git", "ls-tree", "-r"]:
+            return 0, "\n".join(self.repo) + "\n", ""
+        if cmd[:2] == ["git", "show"]:
+            rev, path = cmd[2].split(":", 1)
+            side = self.after if rev == g.HEAD else self.repo
+            return (0, side[path], "") if path in side else (128, "", "missing")
+        if cmd[:2] == ["git", "grep"]:
+            self.greps.append(cmd)
+            if self.grep_code > 1:
+                return self.grep_code, "", "boom"
+            needles = [cmd[i + 1] for i, c in enumerate(cmd) if c == "-e"]
+            scopes = cmd[cmd.index("--") + 1 :]
+            rev = cmd[cmd.index("--") - 1]
+            hits = [
+                f"{rev}:{p}"
+                for p, text in self.repo.items()
+                if any(p == s or p.startswith(s.rstrip("/") + "/") for s in scopes) and any(n in text for n in needles)
+            ]
+            return (0, "\n".join(hits) + "\n", "") if hits else (1, "", "")
+        return 125, "", f"unexpected {cmd}"
+
+
+def support_tier(path: str, repo: dict[str, str], grep_code: int = 0) -> tuple[str, dict[str, str]]:
+    runner = RepoRunner(repo, grep_code=grep_code)
+    tiers, reasons, _ = am.tier_report(runner, [path], policy=support_policy(), head=g.HEAD)
+    return tiers[path], reasons
+
+
+@pytest.mark.parametrize(
+    ("where", "text"),
+    [
+        ("scripts/run_checks.py", "from testing_support.helpers import go"),
+        ("scripts/ci/job.sh", "python testing_support/helpers.py"),
+        (".github/workflows/ci.yml", "run: python -m testing_support.helpers"),
+        ("pyproject.toml", 'addopts = "-p testing_support.helpers"'),
+        ("conftest.py", "pytest_plugins = ['testing_support.helpers']"),
+        ("tests/unit/conftest.py", "from testing_support.helpers import go"),
+    ],
+)
+def test_a_testing_support_unit_used_by_repository_scripts_is_operator_tier(where: str, text: str) -> None:
+    tier, reasons = support_tier("testing_support/helpers.py", {where: text, "intergrax/x.py": "pass"})
+    assert tier == "operator" and where in reasons["testing_support/helpers.py"]
+
+
+def test_a_unit_used_only_by_product_tests_and_component_conftests_stays_elevated() -> None:
+    repo = {
+        "tests/unit/test_x.py": "from testing_support.helpers import go",
+        "intergrax/foo/conftest.py": "from testing_support.helpers import go",
+        "scripts/other.py": "from testing_support.other import go",
+        "pyproject.toml": "[project]",
+    }
+    assert support_tier("testing_support/helpers.py", repo) == ("elevated", {})
+
+
+def test_a_nested_file_takes_the_tier_of_its_first_level_unit() -> None:
+    repo = {"scripts/run.py": "import testing_support.util"}
+    assert support_tier("testing_support/util/deep/x.py", repo)[0] == "operator"
+    assert support_tier("testing_support/other/deep/x.py", repo)[0] == "elevated"
+    assert support_tier("testing_support/__init__.py", repo)[0] == "operator"
+
+
+def test_a_failed_reference_search_is_operator_tier() -> None:
+    tier, reasons = support_tier("testing_support/helpers.py", {"scripts/a.py": "x"}, grep_code=2)
+    assert tier == "operator" and "could not be checked" in reasons["testing_support/helpers.py"]
+
+
+def test_the_demotion_leaves_the_never_entries_and_other_tiers_alone() -> None:
+    runner = RepoRunner({"scripts/a.py": "testing_support.builder"})
+    tiers, reasons, top = am.tier_report(
+        runner, ["testing_support/builder.py", "intergrax/x.py"], policy=support_policy(), head=g.HEAD
+    )
+    assert tiers == {"testing_support/builder.py": "operator", "intergrax/x.py": "product"} and reasons == {}
+    assert top == "operator" and runner.greps == []
+
+
+def test_the_skip_rule_covers_testing_support_files() -> None:
+    path = "testing_support/helpers.py"
+
+    def verdict(before: str, after: str) -> am.Verdict:
+        v = am.Verdict(head=g.HEAD)
+        am.check_non_weakening(RepoRunner({path: before}, {path: after}), g.HEAD, [path], support_policy(), v)
+        return v
+
+    assert verdict("def f(): ...\n", "def f(): ...\n").errors == []
+    added = verdict("def f(): ...\n", "import pytest\n\n@pytest.mark.skip\ndef f(): ...\n")
+    assert added.errors and "skip/xfail added" in added.errors[0]
+    assert verdict("@pytest.mark.skip\ndef f(): ...\n", "@pytest.mark.skip\ndef f(): ...\n").errors == []
+    assert verdict("def f(): ...\n", "def f(): pytest.skip('x')\n").errors != []
+    # Fewer assertions are no objection for a helper module (only a test module is held to that).
+    assert verdict("def f():\n    assert 1\n", "def f(): ...\n").errors == []

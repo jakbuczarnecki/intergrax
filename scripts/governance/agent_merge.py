@@ -1007,13 +1007,70 @@ def _exists(run: Runner, rev: str, path: str) -> bool | None:
     return bool(out.strip()) if code == 0 else None
 
 
-def demoted_paths(run: Runner, head: str, files: Sequence[str], tiers: dict[str, str]) -> dict[str, str]:
-    """Elevated paths of a moved entry whose change no classifier recognizes: path -> reason (Operator tier)."""
-    todo = [(f, k) for f in files if tiers.get(f) == "elevated" and (k := classifier_kind(f))]
+SUPPORT_PREFIX = "testing_support/"
+SUPPORT_SEARCH_PATHS = ("scripts", ".github", "pyproject.toml")
+
+
+def _support_unit(path: str) -> str:
+    """First-level unit of a ``testing_support/`` path as a module name (``testing_support/a/b.py`` -> ``a``)."""
+    first = path[len(SUPPORT_PREFIX) :].split("/", 1)[0]
+    return first[:-3] if first.endswith(".py") else first
+
+
+def support_units_in_use(run: Runner, units: Sequence[str], policy: Policy) -> dict[str, str | None]:
+    """Unit -> the first place on origin/development that names it by dotted name or path (``scripts/``,
+    ``.github/``, ``pyproject.toml``, a never-listed conftest), else ``None``. A failed search raises ``ToolError``:
+    fail closed, the caller makes the paths Operator tier."""
+    code, listing, err = run(("git", "ls-tree", "-r", "--name-only", BASE_REF))
+    if code != 0:
+        raise ToolError(f"git ls-tree failed ({code}): {err.strip()[:200]}")
+    conftests = [
+        p
+        for p in listing.splitlines()
+        if p.rsplit("/", 1)[-1].casefold() == "conftest.py" and is_protected(p, policy.never)
+    ]
+    scopes = [*SUPPORT_SEARCH_PATHS, *conftests]
+    found: dict[str, str | None] = {}
+    for unit in sorted(set(units)):
+        names = ["testing_support"] if unit == "__init__" else [f"testing_support.{unit}", f"testing_support/{unit}"]
+        args = ["git", "grep", "-F", "-l", "--no-color"]
+        for name in names:
+            args += ["-e", name]
+        code, out, err = run((*args, BASE_REF, "--", *scopes))
+        if code not in (0, 1):
+            raise ToolError(f"git grep failed ({code}): {err.strip()[:200]}")
+        hits = [ln.split(":", 1)[-1] for ln in out.splitlines() if ln.strip()]
+        found[unit] = hits[0] if code == 0 and hits else None
+    return found
+
+
+def support_demotions(
+    run: Runner, files: Sequence[str], tiers: dict[str, str], policy: Policy | None
+) -> dict[str, str]:
+    """Elevated ``testing_support/`` files whose unit a script, workflow, ``pyproject.toml`` or never-listed conftest
+    on origin/development already uses: that code steers verification itself, so it is Operator tier."""
+    todo = [f for f in files if tiers.get(f) == "elevated" and f.casefold().startswith(SUPPORT_PREFIX)]
     if not todo:
         return {}
+    if policy is None:
+        return dict.fromkeys(todo, "the use of this unit could not be checked")
+    try:
+        found = support_units_in_use(run, [_support_unit(f) for f in todo], policy)
+    except ToolError as exc:
+        return dict.fromkeys(todo, f"the use of this unit could not be checked ({exc})")
+    return {f: f"unit is used by {where}" for f in todo if (where := found[_support_unit(f)])}
+
+
+def demoted_paths(
+    run: Runner, head: str, files: Sequence[str], tiers: dict[str, str], policy: Policy | None = None
+) -> dict[str, str]:
+    """Elevated paths of a moved entry whose change no classifier recognizes, and elevated ``testing_support/``
+    units already in use by repository scripts: path -> reason (Operator tier)."""
+    out = support_demotions(run, files, tiers, policy)
+    todo = [(f, k) for f in files if tiers.get(f) == "elevated" and (k := classifier_kind(f))]
+    if not todo:
+        return out
     mb = _call(run, "git", "merge-base", BASE_REF, head).strip()
-    out: dict[str, str] = {}
     for path, kind in todo:
         old, new = _blob(run, mb, path), _blob(run, head, path)
         if old is None or new is None:
@@ -1051,6 +1108,9 @@ def check_non_weakening(run: Runner, head: str, files: Sequence[str], policy: Po
             problems.append(f"{path}: deleted or renamed away")
         elif path.startswith(".github/workflows/"):
             problems += [f"{path}: {p}" for p in _workflow_weakened(old, new)]
+        elif low.startswith(SUPPORT_PREFIX) and low.endswith(".py"):
+            if len(SKIP_RE.findall(new)) > len(SKIP_RE.findall(old)):
+                problems.append(f"{path}: skip/xfail added")
         elif (low.startswith("tests/") or "/tests/" in low) and low.endswith(".py"):
             if len(ASSERT_RE.findall(new)) < len(ASSERT_RE.findall(old)):
                 problems.append(f"{path}: fewer assertions")
@@ -1443,7 +1503,7 @@ def evaluate(
     # C8 default deny by tier: operator-tier paths are collected, never short-circuit the other checks.
     tiers = {p: path_tier(p, policy) for p in files}
     # Moved entries are elevated only for a change their classifier recognizes; anything else is Operator tier.
-    demoted = demoted_paths(run, head, files, tiers)
+    demoted = demoted_paths(run, head, files, tiers, policy)
     tiers.update(dict.fromkeys(demoted, "operator"))
     hits = [p for p, t in tiers.items() if t == "operator"]
     elevated = [p for p, t in tiers.items() if t == "elevated"]
@@ -1863,7 +1923,7 @@ def tier_report(
     tiers = {p: path_tier(p, policy) for p in files}
     reasons: dict[str, str] = {}
     if head:
-        demoted = demoted_paths(run, head, files, tiers)
+        demoted = demoted_paths(run, head, files, tiers, policy)
         tiers.update(dict.fromkeys(demoted, "operator"))
         reasons.update({p: f"change not recognized as non-weakening: {why}" for p, why in demoted.items()})
     overall = max(tiers.values(), key=TIER_RANK.__getitem__, default="product")
