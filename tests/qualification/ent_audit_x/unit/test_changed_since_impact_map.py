@@ -161,3 +161,24 @@ def test_slice_12_mapping_does_not_widen_to_unlisted_siblings() -> None:
         probes, prefixes=prefixes, manifest_check_ids=manifest_ids, entrypoint_covered=frozenset()
     )
     assert unmapped == probes
+
+
+_KR31_MODULES = (
+    "intergrax/cli/mvp_evolution.py",
+    "intergrax/proof_data/transport/http.py",
+    "intergrax/runtime/decision_flow.py",
+    "intergrax/runtime/decision_flow_host.py",
+    "intergrax/runtime/external_operations/operation_termination.py",
+    "intergrax/runtime/token_optimization/proofs/vllm_prefix_cache_live.py",
+    "intergrax/speech_adapters/providers/elevenlabs_speech.py",
+    "intergrax/utils/egress_http_clients.py",
+    "intergrax/websearch/fetcher/http_fetcher.py",
+)
+
+
+def test_kr31_modules_select_the_full_manifest() -> None:
+    prefixes = load_default_impact_map()
+    manifest_ids = frozenset(check.check_id for check in load_default_manifest())
+    for path in _KR31_MODULES:
+        assert (REPO_ROOT / path).is_file(), path
+        assert check_ids_for_changed_path(path, prefixes) == manifest_ids, path
