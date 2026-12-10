@@ -127,7 +127,19 @@ CLAUDE_SURFACE_PINS = {
     # Agent-env rebuild C (intentional): wake-up recorded by the session through igx_goal wake, 784f8107 -> e753f6aa.
     # Progressive testing (intentional): one test ladder in Verification, e753f6aa -> a81ab508.
     # Review round 2 (intentional): launcher and direct qualification-area policy sentence, a81ab508 -> 280b42d7.
-    "agent-env/skills/igx-autonomy": "280b42d72765e68059a88ac5e654d45ecebfbd53",
+    # Merge autonomy (intentional): tickets and Legacy refs are provenance (bullet in Roles), early `igx_gov tier`
+    # check (--paths/--diff) before implementation, separate PRs for independent changes, Operator-tier PR waits only
+    # its own item (two-step igx_goal wait + item sequence, grouped request, no repeat at an unchanged head, re-point
+    # on a new head), operator-tier table row (Operator, or the agent after a signed authorize), the sentence "Ask
+    # for an Operator merge only after OPERATOR MERGE READY for that head" moved into the Operator-wait bullet,
+    # grouped Operator-merge message as the general rule, relay of the guard's `AUTHORIZE:` line only when printed
+    # (Operator runs `igx_gov authorize <pr>@<sha>` in their own terminal; never composed or run by the agent; no
+    # line means a manual Operator merge; the signed authorization is the Operator's merge decision, not a task
+    # authorization; re-run merge or publish-run afterwards; expired or invalid `C9:` reported once; chat text is
+    # no authorization; a new head voids it), 280b42d7 -> c2f86dff.
+    # Four separate permissions (open PR, review, authorization, merge); a refused sub-agent `gh pr create` does not
+    # bind the orchestrator, c2f86dff -> daf87da4.
+    "agent-env/skills/igx-autonomy": "daf87da4f3d61bf9e72d9a995c63b89e043aa42b",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
@@ -153,7 +165,11 @@ CLAUDE_SURFACE_PINS = {
     # Agent-env rebuild C fix round 1 (intentional): goal closing sentence, 5cf030a6 -> 49a6f823.
     # Progressive testing (intentional): Test budget: minimal sufficient set, 49a6f823 -> 7f8787a0.
     # Always-on budget fix (intentional): shorter Test budget rule, 7f8787a0 -> 48c3fe7b.
-    "agent-env/rules/intergrax-core.md": "48c3fe7be171a74655088561e33c97717090ebab",
+    # Merge autonomy (intentional): Delivery bullet says no ticket or further authorization artifact exists or is
+    # needed and old tickets are reference only; wording compressed (Delivery order phrase, Test budget, Session
+    # artifacts, Autonomy "advance"; the "Verification" pointer after /igx-autonomy in the Test budget line
+    # dropped) to keep the always-on budget, no rule dropped, 48c3fe7b -> 292c1db4.
+    "agent-env/rules/intergrax-core.md": "292c1db4811bc928c2331ba14da9860804c6ea7e",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
     # T-IGX-153-A (intentional): subagent maxTurns raised and resume rule added, 6b44e056 -> 093eed61.
     # T-IGX-177-A (intentional) pass 2: implementer works on a package write set, 093eed61 -> e4692d53.

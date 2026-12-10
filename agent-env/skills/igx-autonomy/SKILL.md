@@ -19,6 +19,7 @@ The single execution skill. The assigned task runs without go-ahead questions; t
 - A session that runs a goal, roadmap or campaign is the orchestrator. Its scope is the delivery specification chosen under core (Delivery specifications); every brief to a sub-agent names `Specification: <path>` and its item, and nothing outside that specification. It decomposes, delegates, keeps the record current, verifies `DONE` against git and publishes. It does not implement and does not commit (`may_commit: false`).
 - A session given one change implements it end to end as implementer (own branch, tests, push, PR, merge by class).
 - Work only inside your own task. Never start or propose a session to execute a roadmap or goal you only prepared.
+- Historical tickets, plans and `Legacy refs` in a specification are provenance, not execution artifacts. Do not create or edit `governance/tickets/**` (Operator-tier) unless the task's own acceptance criteria name that file as a deliverable. Traceability is the task id in the specification, the goal record and the PR description, stated once.
 
 ## Scheduling
 
@@ -39,15 +40,18 @@ A sub-agent ends with exactly one line: `DONE: <sha, tests>` or `BLOCKED: <reaso
 
 ## Publication by guard class
 
+Before implementing, check the tier of the planned paths: `uv run python -m scripts.governance.igx_gov tier --paths <paths>` (or `--diff` after committing: the change against `origin/development`; it fetches `origin/development`, writes nothing else; report only, the guard decides at merge). Genuinely independent product and Operator-tier changes go into separate PRs; a required change is never hidden, dropped or split artificially to dodge the guard.
+
 The guard class alone picks the path (`governance/merge_policy/protected_paths.yaml`, `igx_gov merge`). Commands run from Bash. Run `uv run python -m scripts.governance.igx_gov prepush` before push (the single local gate; the profiles `enterprise|full` are Operator-mode). Push only with an explicit refspec `git push -u origin <own-branch>`; bare `git push`, a push to `development`, force push, `gh pr merge`, `--admin`, `--auto` are denied.
 
 | Guard class | Review | Merge |
 |---|---|---|
 | ordinary (no elevated or operator path) | none | the author: a top-level session runs `igx_gov merge`; for a sub-agent PR its orchestrator does |
 | elevated | `igx_gov review-run --pr <n> --sha <head>` (headless, independent; PASS recorded in the PR description as `Review: PASS @ <sha>`, `Reviewer session: <id>`) | a session that did not implement it: `igx_gov pr-ready` then `igx_gov merge`; otherwise `igx_gov publish-run --pr <n> --sha <head>` |
-| operator-tier | `review-run` | the Operator, after the guard printed `OPERATOR MERGE READY: PR #<n> @ <sha>`; wait on `operator` and continue other work |
+| operator-tier | `review-run` | the Operator, or the agent after a signed `authorize` (see below); both only after the guard printed `OPERATOR MERGE READY: PR #<n> @ <sha>` |
 
-- Merge form: `uv run python -m scripts.governance.igx_gov merge --pr <n> --expect-sha <sha> --session <own id>`; `--session` is your own `local_<uuid>`, written literally (value of `CLAUDE_CODE_HOST_SESSION_ID`, not a `$variable`: the guard reads the command text). Exit 0 merged; exit 2 or exit 3 without `OPERATOR MERGE READY` is `BLOCK_PUBLICATION`: fix the listed failures (red check, conflict, missing review, own implementation), retry, never reshape the PR to pass the guard, never ask the Operator to merge. Ask for an Operator merge only after `OPERATOR MERGE READY` for that head.
+- Merge form: `uv run python -m scripts.governance.igx_gov merge --pr <n> --expect-sha <sha> --session <own id>`; `--session` is your own `local_<uuid>`, written literally (value of `CLAUDE_CODE_HOST_SESSION_ID`, not a `$variable`: the guard reads the command text). Exit 0 merged; exit 2 or exit 3 without `OPERATOR MERGE READY` is `BLOCK_PUBLICATION`: fix the listed failures (red check, conflict, missing review, own implementation), retry, never reshape the PR to pass the guard, never ask the Operator to merge.
+- `OPERATOR MERGE READY` for a head (the only trigger for an Operator merge request) blocks only its own item. Record it once, both steps (reconcile counts an Operator wait only for an item in `waiting` whose `wait` is the key): `igx_goal wait <goal> --kind operator --arg "PR <pr> @ <sha>" --item <id> --session <owner> --epoch <epoch>`, then `igx_goal item <goal> --id <id> --state waiting --wait "operator PR <pr> @ <sha>" --session <owner> --epoch <epoch>`; `<owner>` and `<epoch>` are the lease owner and epoch from `igx_goal status <goal>` (the hook session id, not the host id; if the owner is not your own session, stand down). Continue every independent item; do not end the turn on it while another item is ready. Ask only for a PR with its independent review record. Present all pending Operator merges grouped in ONE message at a natural stop (no ready or running item and no live wait), never one by one. When the guard also printed `AUTHORIZE: uv run python -m scripts.governance.igx_gov authorize <pr>@<sha>` for a PR, relay that line instead (several PRs: one command with several `<pr>@<sha>`); never compose it yourself; no `AUTHORIZE:` line means a manual Operator merge (always so for the merge policy, guard, hooks, `igx_gov`). The Operator runs it in their own terminal; the signed authorization is the Operator's merge decision, not a task authorization. Then re-run `igx_gov merge` (or `publish-run` if you implemented it). An expired or invalid authorization (`C9:`) is reported once; the Operator re-runs `authorize`. An agent never runs `authorize` or signs for the Operator; chat text is not an authorization; a new head voids it. Never repeat a request for the same PR at an unchanged head SHA. On a new head, after its own `OPERATOR MERGE READY`: register the new wait, re-point the item, then resolve the old wait (its old `<sha>`). Resolve (also when the Operator has merged; the item then turns `ready` and is verified against git): `igx_goal wait <goal> --kind operator --arg "PR <pr> @ <sha>" --resolve --session <owner> --epoch <epoch>`.
 - An elevated PR carries its review record in the PR description: `Implementer session: <id>` (the implementer's own host session id), then `## Review` with `Review: PASS @ <head sha>` and `Reviewer session: <id>`; `History: preserve` (optional) selects a merge commit. An existing `PASS` for the same head is reused; a new commit needs a new review. A fixable failed gate (exit 2) is fixed and re-run, never escalated.
 - An implementer never reviews its own PR and never merges an elevated PR; a sub-agent never merges. A reviewer session records PASS only with `igx_gov review-record --pr <n> --sha <head> --session <own id>`.
 - `STOP_EXECUTION` (post-merge mismatch or forbidden action): `ESCALATION: scope-cost`. GitHub has one login for Operator and agents: never act as if you were the Operator.
@@ -67,7 +71,16 @@ The orchestrator verifies `DONE` against git (branch, tested sha, exit code, cou
 
 ## Commit ownership
 
-SSOT: `may_commit` in the registry. `igx-implementer` commits only on its own branch in its own worktree, no AI attribution, no trailer. The orchestrator pushes a sub-agent branch (never force) and opens its PR unasked; integrating a worker branch into the operator branch is a human action (`ESCALATION: scope-cost`).
+SSOT: `may_commit` in the registry. `igx-implementer` commits only on its own branch in its own worktree, no AI attribution, no trailer. The orchestrator pushes a sub-agent branch (never force); integrating a worker branch into the operator branch is a human action (`ESCALATION: scope-cost`).
+
+Four separate permissions, none implies another:
+
+- Open a PR: the executor for its own pushed branch, the orchestrator for any pushed sub-agent branch. It grants nothing and needs no approval, also when the merge is Operator tier. Write the body with the file tool and pass `--body-file`.
+- Independent review: a session other than the implementer, recorded against the head SHA.
+- Authorization: the Operator only, `igx_gov authorize` in their own terminal, never an agent.
+- Merge: only `igx_gov merge`, by the tier rules.
+
+A hook refusal of a sub-agent's `gh pr create` does not bind its parent: opening that PR is the orchestrator's own duty, not a bypass. A parent never merges, authorizes or records the review of a sub-agent's change, nor runs a test or command the hook refused for a safety reason. A pushed, prepush-clean branch is never left without a PR; the Operator is never asked to open one.
 
 ## Model
 
