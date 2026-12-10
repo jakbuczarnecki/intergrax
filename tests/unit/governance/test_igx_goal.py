@@ -277,8 +277,8 @@ def test_evidence_validity_cases() -> None:
 
     both = git({"merge-base": 0, "diff": 0})
     assert goal.evidence_valid(_crit(inputs=["a", "b"]), both)
-    assert ("diff", "--quiet", "S1", "development", "--", "a", "b") in calls
-    assert ("merge-base", "--is-ancestor", "S1", "development") in calls
+    assert ("diff", "--quiet", "S1", "origin/development", "--", "a", "b") in calls
+    assert ("merge-base", "--is-ancestor", "S1", "origin/development") in calls
     assert not goal.evidence_valid(_crit(inputs=["a"]), git({"merge-base": 0, "diff": 1}))  # input changed
     assert not goal.evidence_valid(_crit(inputs=["a"]), git({"merge-base": 1, "diff": 0}))  # not an ancestor
     assert not goal.evidence_valid(_crit(), both)  # no declared scope: re-check, ancestry alone never suffices
