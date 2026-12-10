@@ -256,7 +256,7 @@ def validate_expected_red(entry: dict[str, Any]) -> None:
         not isinstance(nodes, list) or not nodes or not all(isinstance(n, str) and n for n in nodes),
         not isinstance(entry.get("stage"), str) or not STAGE_RE.match(str(entry.get("stage"))),
         isinstance(rung, bool) or not isinstance(rung, str | int) or rung == "",
-        "register_ref" in entry and not isinstance(entry["register_ref"], str),  # optional, unused: only typed
+        not isinstance(entry.get("register_ref"), str),
     ]
     try:
         date.fromisoformat(str(entry.get("expires")))

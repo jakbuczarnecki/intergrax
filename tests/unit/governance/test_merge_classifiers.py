@@ -76,6 +76,7 @@ def test_deny_list_is_unchanged_apart_from_the_moved_entries() -> None:
         POLICY.replace("elevated:\n", "mandate_mergeable:\n", 1)  # the old key name, same content
     )
     assert head.never == old.never and head.protected == old.protected
+    assert "tests/unit/governance/" in head.never
     removed = {
         "docs/project/maintainers/qualification/arch_freeze_b1_mandatory_dispositions.json",
         "docs/project/maintainers/qualification/enterprise_debt_register/",
@@ -84,27 +85,9 @@ def test_deny_list_is_unchanged_apart_from_the_moved_entries() -> None:
         "docs/project/maintainers/qualification/arch_freeze_program/known_red_register.v1.json",
         "docs/project/maintainers/qualification/arch_freeze_program/continuation/red_first_*_result.json",
         "docs/audit_results/",
-        "tests/unit/governance/",
     }
     assert not removed & set(head.never)
-    assert removed - {"tests/unit/governance/"} <= set(head.elevated)
-
-
-def test_dead_never_entry_for_the_governance_tests_changes_no_tier() -> None:
-    with_entry = am.load_policy(
-        POLICY.replace("  - docs/*delegation*\n", "  - tests/unit/governance/\n  - docs/*delegation*\n", 1)
-    )
-    assert "tests/unit/governance/" in with_entry.never
-    paths = [
-        "tests/unit/governance/test_x.py",
-        "tests/unit/governance/test_security_x.py",
-        "tests/unit/governance/test_agent_merge_guard.py",
-        "tests/unit/governance/fixtures/a.json",
-        "tests/unit/governance/conftest.py",
-        "tests/unit/governance/x_secret.py",
-        "tests/unit/governance/test_merge_classifiers.py",
-    ]
-    assert [am.path_tier(p, with_entry) for p in paths] == [am.path_tier(p, policy()) for p in paths]
+    assert removed <= set(head.elevated)
 
 
 def test_old_key_name_is_read_and_both_names_are_refused() -> None:
@@ -118,19 +101,6 @@ def test_old_key_name_is_read_and_both_names_are_refused() -> None:
 def test_an_elevated_entry_without_a_classifier_makes_the_policy_invalid(entry: str) -> None:
     with pytest.raises(ValueError, match="no change classifier"):
         am.load_policy(POLICY.replace("elevated:\n", f"elevated:\n  - {entry}\n", 1))
-
-
-def test_register_ref_is_optional_but_typed() -> None:
-    entry = {
-        "check": am.EXPECTED_RED_CHECK,
-        "node_ids": ["a.py::t"],
-        "stage": "W1",
-        "rung": "R1",
-        "expires": "2026-12-31",
-    }
-    am.validate_expected_red(entry)
-    with pytest.raises(ValueError, match="invalid fields"):
-        am.validate_expected_red({**entry, "register_ref": [1]})
 
 
 # --- classifiers -------------------------------------------------------------------------------------------------

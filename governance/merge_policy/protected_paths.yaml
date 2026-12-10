@@ -119,6 +119,7 @@ never_agent_mergeable:
   - "[!d]*.env.example?*"
   - "[!d]*dockerfile*"
   - "[!d]*docker-compose*"
+  - tests/unit/governance/
   # T-IGX-416-A: global and suite-wide fixtures, qualification and governance fixtures. Component and
   # application conftest.py files are ordinary product test code.
   - conftest.py
@@ -238,7 +239,8 @@ informational_checks:
 # "Regression gate / governance-fast" is eligible (the only check that uploads JUnit). While it is informational
 # (above) no entry is needed: the mechanism stays for the case it is required again.
 # Entry fields: check, node_ids (exact pytest node IDs), stage (W0..W8), rung, expires (ISO date, UTC),
-# (stage and rung are type-checked provenance labels only; no stage is enforced).
+# (stage and rung are type-checked provenance labels only; no stage is enforced),
+# register_ref (known_red_register.v1.json row id; cited reference only, not read for the decision).
 expected_red: []
 
 # File Exchange SPEC/REPORT PRs (D-4): only paths under coordination/, at most one SPEC.md or REPORT.md.
