@@ -45,7 +45,7 @@ CLAUDE_SURFACE_PINS = {
     # EXEC-CONTRACT-SIMPLIFY (intentional): simplified execution contract.
     # Mandate retirement (intentional): one global execution policy, 897b8d16 -> ad0ec72e.
     # Async wait repair (intentional): `after:` step dependencies hold only on a blocked step, ad0ec72e -> 740a4777.
-    "scripts/hooks/igx_stop_guard.py": "740a4777cf1d62b18db4f85f2564ab0ae2af824e",
+    "scripts/hooks/igx_stop_guard.py": "575abdc6a45b0b87e7a58a0db8177129360ec9da",
     # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
     # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
     # T-IGX-152-A (intentional): implementer commit right names the ticket Implementer session, e0b424bc -> b888eea2.
