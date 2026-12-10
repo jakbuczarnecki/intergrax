@@ -28,7 +28,7 @@ The contract applying to an artifact is chosen by the trusted activation commit 
 5. CI: CI runs on the exact candidate SHA.
 6. Acceptance: the Coordinator checks the report against the SPEC and CI, then records acceptance with `scripts/governance/file_exchange_accept.py` and in the SPEC's `Acceptance record` register row. Only then is the task ACCEPTED; `post` gates left PENDING are settled at this step.
 
-A path-only message (optionally prefixed with `@` and an immutable SPEC_COMMIT) naming a SPEC.md is an execution assignment; a bare matching REPORT.md path in a Coordinator session is a review trigger. Incidental path mentions are not triggers.
+A path-only message (optionally prefixed with `@` and an immutable SPEC_COMMIT) naming a SPEC.md is an execution assignment, an explicit unit task whose scope is that SPEC (the Executor does not look up a delivery specification; the Coordinator derives campaign SPECs from one); a bare matching REPORT.md path in a Coordinator session is a review trigger. Incidental path mentions are not triggers.
 
 ## SPEC and REPORT rules (validator-enforced)
 - SPEC: the Execution Directive then headings `## 1. Identity & References`, `## 2. Objective`, `## 3. Implementation`, `## 4. Acceptance`, `## 5. Constraints & Delivery`, each exactly once, in order; header `Template version: 1.5.`
