@@ -222,6 +222,8 @@ def run(transcripts: Path, out: Path, repo: Path) -> dict:
         plan_path.parent.mkdir(parents=True, exist_ok=True)
         plan_path.write_text(text, encoding="utf-8")
         (auto / "active-plan").write_text(str(plan_path) + "\n", encoding="utf-8")
+        # the recorded session was the plan's owner (the old guard refused it), so the ownership check passes
+        (auto / "stop-state.json").write_text(json.dumps({"owner": ev["session"]}), encoding="utf-8")
         log = scratch / rc.LOG
         before = sum(1 for _ in log.open(encoding="utf-8")) if log.is_file() else 0
         event = {"cwd": str(scratch), "session_id": ev["session"], "stop_hook_active": active}

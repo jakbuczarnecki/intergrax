@@ -601,17 +601,6 @@ def test_run_sdd_publication_gate_rejects_module_origin_mismatch(monkeypatch, tm
     assert "module origin mismatch" in result.stderr
 
 
-@pytest.mark.parametrize(
-    ("profile", "failed_step"),
-    [
-        ("fast", None),
-        ("fast", 1),
-        ("fast", 2),
-        ("smoke", None),
-        ("enterprise", None),
-        ("full", None),
-    ],
-)
 @pytest.mark.parametrize("profile", ["enterprise", "full"])
 def test_heavy_profiles_are_refused_outside_operator_mode(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], profile: str
@@ -636,6 +625,17 @@ def test_smoke_hint_is_for_runtime_or_agents_source_only() -> None:
     assert not ticket._push_touches_runtime(frozenset({"tests/unit/governance/test_a.py", "docs/a.md"}))
 
 
+@pytest.mark.parametrize(
+    ("profile", "failed_step"),
+    [
+        ("fast", None),
+        ("fast", 1),
+        ("fast", 2),
+        ("smoke", None),
+        ("enterprise", None),
+        ("full", None),
+    ],
+)
 def test_ticket_fast_gate_does_not_resync(
     monkeypatch: pytest.MonkeyPatch, profile: str, failed_step: int | None
 ) -> None:

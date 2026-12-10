@@ -145,7 +145,7 @@ _CORE_PLAN_DONE = (
 )
 _CURSOR_PLAN_DONE = (
     "Plan finished: print `PLAN COMPLETE` and a short summary when the approved work is complete "
-    "(Cursor direct execution per `.cursor/rules/igx-cursor-direct-execution.mdc`); verify "
+    "(see `.cursor/rules/igx-cursor-direct-execution.mdc`); verify "
     "publication by the authorized publisher. Where the Operator owns publication, hand off the "
     "verified candidate and report awaiting publication, not completion."
 )
@@ -158,16 +158,14 @@ _CORE_MAY_COMMIT = (
 )
 _CURSOR_MAY_COMMIT = (
     "In Cursor, the eligible top-level agent is the sole executor for authorized assignments and "
-    "may commit on the authorized checkout (no `Ref:` trailer; per "
-    "core Delivery) "
-    "(see `.cursor/rules/igx-cursor-direct-execution.mdc`). Subagents and delegated modes still "
+    "may commit on the authorized checkout (core Delivery; "
+    "see `.cursor/rules/igx-cursor-direct-execution.mdc`). Subagents and delegated modes still "
     "follow `may_commit` in `governance/agent-control-plane/role_registry.yaml`. After mandatory "
-    "gates use the authorized publisher: push the own branch, open the PR and merge by "
-    "`igx_gov merge` only when authorized (never a direct push to `development`); "
-    "`AUTHORIZED_INTEGRATION` uses the authorized candidate publisher. Binding "
+    "gates use the authorized publisher: `git push` the own branch, open the PR, merge by "
+    "`igx_gov merge`; never push `development` directly. `AUTHORIZED_INTEGRATION` uses the "
+    "authorized candidate publisher. Binding "
     "Operator-only publication and isolated worktree requirements take precedence. Fast-forward "
-    "only; no force push. External acceptance, merge, branch integration and GitHub settings "
-    "stay human."
+    "only; no force push. Acceptance, integration and GitHub settings stay human."
 )
 _CORE_MODEL_SELECTION = (
     "Roles are model-neutral; use the Operator-selected model or authorized runtime "
