@@ -1164,22 +1164,24 @@ def _sa_split(command: str) -> tuple[list[str], bool]:
 
 _SA_GH_PR = re.compile(r"\s*gh(?:\.exe)?\s+pr\s+(?:create|view|checks|edit)(?=\s|$)")
 _SA_PR_TEXT_OPT = re.compile(r"(?:--title|--body|-t|-b)(?:\s+|=)")
-_SA_BODY_HEREDOC = re.compile(
-    r"(?ms)^([ \t]*gh[ \t]+pr[ \t]+(?:create|edit)\b[^\n]*?[ \t])(--body|-b)[ =]\"\$\(cat[ \t]+<<-?'(\w+)'\n"
-    r".*?\n[ \t]*\3[ \t]*\n[ \t]*\)\""
+_SA_BODY_LINE = re.compile(
+    r"^(?P<head>[ \t]*gh[ \t]+pr[ \t]+(?:create|edit)\b.*?[ \t])(?:--body|-b)[ =]\"\$\(cat[ \t]+"
+    r"<<(?P<dash>-?)'(?P<delim>\w+)'$"
 )
-_SA_FILE_HEREDOC = re.compile(r"^\s*cat\s*>\s*(\.tmp/[\w./-]+)\s*<<-?\s*(['\"])(\w+)\2\s*$")
+_SA_FILE_LINE = re.compile(
+    r"^[ \t]*cat[ \t]*>[ \t]*(?P<path>\.tmp/[\w./-]+)[ \t]*<<(?P<dash>-?)[ \t]*(?P<q>['\"])(?P<delim>\w+)(?P=q)[ \t]*$"
+)
 _SA_FILE_SEGMENTS = re.compile(
     r"^(?:cat > \.tmp/[\w./-]+|gh(?:\.exe)? pr (?:create|view|checks|edit)(?: [^`$]*)?"
     r"|(?:tail|head)(?: -n)?(?: -?\d+)?)$"
 )
 
 
-def _sa_blank_pr_text(command: str) -> str:
-    """Replace inert quoted values of ``gh pr create|view|checks|edit`` text options with ``X``.
+def _sa_blank_pr_text(command: str) -> str | None:
+    """Replace the quoted values of ``gh pr create|view|checks|edit`` text options with ``X``.
 
-    Inert: single-quoted, or double-quoted with no ``$``, backtick or backslash, and followed by a word boundary, so
-    nothing in it can expand or run. Anything else is left untouched and judged as before.
+    Fails closed (None) unless the quote state is exact: a backslash, backtick or ``$`` outside a single-quoted
+    literal, or a quote left open at the end, means the text cannot be modelled and nothing may be removed.
     """
     out: list[str] = []
     quote = ""
@@ -1189,18 +1191,18 @@ def _sa_blank_pr_text(command: str) -> str:
     while i < len(command):
         ch = command[i]
         if quote:
-            out.append(ch)
             if ch == quote:
                 quote = ""
-        elif ch == "\\" and i + 1 < len(command):
-            out += [ch, command[i + 1]]
-            i += 1
-            at_start = False
+            elif quote == '"' and ch in "\\`$":
+                return None
+            out.append(ch)
+        elif ch in "\\`$":
+            return None
         elif ch in "'\"":
             quote = ch
             out.append(ch)
             at_start = False
-        elif ch in ";&|()\n\r":
+        elif ch in ";&|()\n":
             out.append(ch)
             gh = False
             at_start = True
@@ -1210,49 +1212,59 @@ def _sa_blank_pr_text(command: str) -> str:
                 at_start = False
             opt = _SA_PR_TEXT_OPT.match(command, i) if gh and (i == 0 or command[i - 1].isspace()) else None
             if opt and opt.end() < len(command) and command[opt.end()] in "'\"":
-                q = command[opt.end()]
-                end = command.find(q, opt.end() + 1)
-                value = command[opt.end() + 1 : end] if end > 0 else ""
-                bounded = end > 0 and (end + 1 == len(command) or command[end + 1] in " \t;&|()\n\r")
-                if bounded and (q == "'" or not re.search(r"[$`\\]", value)):
-                    out.append(command[i : opt.end()] + "X")
-                    i = end + 1
-                    at_start = False
-                    continue
+                end = command.find(command[opt.end()], opt.end() + 1)
+                if end > 0 and (end + 1 == len(command) or command[end + 1] in " \t;&|()\n"):
+                    value = command[opt.end() + 1 : end]
+                    if command[opt.end()] == "'" or not re.search(r"[$`\\]", value):
+                        out.append(command[i : opt.end()] + "X")
+                        i = end + 1
+                        at_start = False
+                        continue
             out.append(ch)
         i += 1
-    return "".join(out)
+    return None if quote else "".join(out)
 
 
 def _sa_inert_view(command: str) -> str:
-    """The command with inert descriptive text removed, for the mention scan only; unchanged when unsure.
+    """The command with inert descriptive text removed, for the mention scan only; unchanged unless recognised.
 
-    Removed: quoted ``gh pr`` text option values (see ``_sa_blank_pr_text``), a quoted-heredoc ``--body "$(cat <<'E'``
-    value of ``gh pr create|edit``, and the bodies of quoted heredocs that only write a ``.tmp/`` file with
-    ``cat >``. After a file heredoc was removed every remaining segment must be that ``cat >``, a ``gh pr`` call or
-    ``head``/``tail``: a shell or interpreter reading the file in the same command keeps the original text.
+    Fail closed: the original command (strict scan) is returned for CRLF, more than one heredoc, a heredoc the shared
+    ``_split_heredocs`` parser cannot split, a delimiter line that occurs more than once, a heredoc line that is not
+    ``cat > .tmp/<file> <<'E'`` or ``gh pr create|edit ... --body "$(cat <<'E'``, any backslash, backtick or ``$``
+    outside a single-quoted literal, an open quote, ``<<`` left over, or ``<``/``>`` in a ``gh pr`` segment.
+    Removed: that one heredoc body and the quoted values of ``gh pr`` text options. After a file heredoc every
+    remaining segment must be that ``cat >``, a ``gh pr`` call or ``head``/``tail``.
     """
-    text = _SA_BODY_HEREDOC.sub(r"\1\2 X", command)
-    lines = text.split("\n")
-    kept: list[str] = []
+    split = None if "\r" in command else _split_heredocs(command, posix=True)
+    if split is None or len(split[1]) > 1:
+        return command
+    view, docs = split
     wrote = False
-    i = 0
-    while i < len(lines):
-        found = _SA_FILE_HEREDOC.match(lines[i])
-        if not found or ".." in found.group(1):
-            kept.append(lines[i])
-            i += 1
-            continue
-        end = next((j for j in range(i + 1, len(lines)) if lines[j].strip() == found.group(3)), None)
-        if end is None:
+    if docs:
+        line, _, quoted = docs[0]
+        file_form = _SA_FILE_LINE.match(line)
+        found = file_form or _SA_BODY_LINE.match(line)
+        if not quoted or not found or ".." in line or view.count(line + "\n") != 1:
             return command
-        kept.append(f"cat > {found.group(1)}")
-        wrote = True
-        i = end + 1
-    text = _sa_blank_pr_text("\n".join(kept))
-    if wrote:
-        segments, _ = _sa_split(_strip_comments(re.sub(r"(?<=\s)\d?>&\d(?=\s|$)", "", text)))
-        if not all(_SA_FILE_SEGMENTS.match(" ".join(s.split())) for s in segments if s.strip()):
+        delim, dash = found.group("delim"), found.group("dash") == "-"
+        hits = [x for x in command.split("\n") if x.strip() == delim]
+        if len(hits) != 1 or hits[0].lstrip("\t" if dash else "") != delim:
+            return command
+        pre, _, tail = view.partition(line + "\n")
+        if file_form:
+            view, wrote = f"{pre}cat > {found.group('path')}\n{tail}", True
+        elif tail.startswith('\n)"') and (len(tail) == 3 or tail[3] in " \t;&|\n"):
+            view = f"{pre}{found.group('head')}--body X{tail[3:]}"
+        else:
+            return command
+    text = _sa_blank_pr_text(view)
+    if text is None or "<<" in text:
+        return command
+    segments, _ = _sa_split(re.sub(r"(?<=\s)\d?>&\d(?=\s|$)", "", text))
+    for segment in segments:
+        if _SA_GH_PR.match(segment) and re.search(r"[<>]", segment):
+            return command
+        if wrote and segment.strip() and not _SA_FILE_SEGMENTS.match(" ".join(segment.split())):
             return command
     return text
 
@@ -1379,7 +1391,7 @@ def publication_reason(
         return "a sub-agent may not use git grep -O or rg --hostname-bin (they run a program given as the value)."
     if agent_id and any(_subagent_publication(tokens) for tokens in segments):
         # Judged over the whole chain first: an earlier review-record segment must not hide a later merge.
-        return "a sub-agent never merges (agent_id is set); end with DONE and let the parent session publish."
+        return _SUBAGENT_DENY
     for tokens in segments:
         first = _base(tokens[0])
         inner = _nested_text(tokens, command)
@@ -1401,7 +1413,7 @@ def publication_reason(
         if reason:
             return reason
         if agent_id and _subagent_publication(tokens):
-            return "a sub-agent never merges (agent_id is set); end with DONE and let the parent session publish."
+            return _SUBAGENT_DENY
         if not _merge_invocation(tokens) and _unparsed_publication(tokens):
             return "a command names a merge or publication entry point in a form the guard cannot parse; denied."
         if _merge_invocation(tokens):

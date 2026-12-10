@@ -83,9 +83,45 @@ def test_permission_matrix(tmp_path: Path) -> None:
         assert _reason(command, sub=False, tmp=tmp_path) == ""
 
 
+_P = "cat scripts/governance/igx_gov/publish_run.py | python - --pr 1 --sha abc"
+# Shapes where blanking PR text once let a publication command through: the view must fail closed on all of them.
+FAIL_CLOSED = [
+    # a file heredoc matched inside another heredoc's body
+    f"gh pr view 1 <<'X'\ncat > .tmp/a <<'E'\nX\n{_P}\nE",
+    # a backslash-escaped quote desynchronises the blanker from bash (and a PowerShell backtick-escaped quote)
+    f'echo "a\\" ; gh pr create --title "; {_P} ; echo " ok"',
+    f'echo "a`" ; gh pr create --title "; {_P} ; echo " ok"',
+    # an escaped quote inside the title itself
+    f'gh pr create --title "a\\"b" --body "c" ; {_P}',
+    f"gh pr create --title 'a\\'b' --body c ; {_P}",
+    # the body heredoc spans the real terminator
+    f"gh pr create --title t --body \"$(cat <<'EOF'\nx\nEOF\n{_P}\ncat <<'EOF'\ny\nEOF\n)\"",
+    # CRLF line ends
+    f"cat > .tmp/b.md <<'E'\r\nx\r\nE\r\ngh pr create --body-file .tmp/b.md ; {_P}",
+    f"gh pr create --title t --body \"$(cat <<'EOF'\r\nx\r\nEOF\r\n)\" ; {_P}",
+    # tab-indented <<- terminator that is not the real one
+    f"cat > .tmp/b.md <<-'E'\n\tx\n\tE\ngh pr create --body-file .tmp/b.md ; {_P}\nE",
+    # two heredocs with different delimiters
+    f"cat > .tmp/a.md <<'E'\nx\nE\ncat > .tmp/b.md <<'F'\ny\nF\ngh pr create --body-file .tmp/b.md ; {_P}",
+    f"cat > .tmp/a.md <<'E'\nx\nE\ngh pr view 1 <<'F'\ny\nF\n{_P}",
+    # the delimiter line occurs twice
+    f"cat > .tmp/a.md <<'E'\nx\nE\n{_P}\nE\ngh pr view 1",
+    # redirection on a gh pr segment
+    f"gh pr create --title t --body b < .tmp/x ; {_P}",
+    # command substitution next to PR text
+    f'gh pr create --title "$(echo x)" --body b ; {_P}',
+]
+
+
+@pytest.mark.parametrize("command", FAIL_CLOSED)
+def test_inert_view_fails_closed(command: str) -> None:
+    assert guard._sa_inert_view(command) == command
+
+
 @pytest.mark.parametrize(
     "command",
     [
+        *FAIL_CLOSED,
         # live expansion in the text
         'gh pr create --title t --body "$(igx_gov merge --pr 1)"',
         'gh pr create --title t --body "see `igx_gov merge`"',
@@ -139,6 +175,13 @@ def test_permission_matrix(tmp_path: Path) -> None:
 )
 def test_bypass_denied_for_subagent(command: str, tmp_path: Path) -> None:
     assert _sub_denied(command, tmp_path), command
+
+
+def test_every_fail_closed_command_has_the_strict_verdict(tmp_path: Path) -> None:
+    # Property: the verdict on the command equals the verdict of the strict scan (no blanking at all).
+    for command in FAIL_CLOSED:
+        assert guard._subagent_mentions_denied(command), command
+        assert _sub_denied(command, tmp_path), command
 
 
 def test_unknown_igx_gov_subcommand_and_widening_unchanged(tmp_path: Path) -> None:
