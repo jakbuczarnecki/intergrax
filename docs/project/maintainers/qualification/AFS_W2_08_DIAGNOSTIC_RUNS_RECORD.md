@@ -2,7 +2,7 @@
 
 Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (item AFS-W2-08).
 
-**Status: PARTIAL. AFS-W2-08 is NOT complete. No acceptance is claimed.** Several required runs are NOT-RUN (section 3). PT-V04, PT-B01 and PT-B02 are not complete.
+**Status: PARTIAL. AFS-W2-08 is NOT complete. No acceptance is claimed.** Several required runs are NOT-RUN (section 3). PT-V02 (C-3 not run), PT-V03 (WP-5 set only partly run), PT-V04, PT-V05 (AR-13 part), PT-V06, PT-B01 and PT-B02 are incomplete. The B1/B2 manifest classifies itself as `PARTIAL_DIAGNOSTIC` (canonical case sets are larger than the manifest rows).
 
 - **Execution SHA:** `5eb10df00618bea26e2d68900f7263032d2aca4b` (`origin/development`), clean worktree, recorded 2026-12-10. Diagnostic, non-certifying (C-RUN).
 - **Venv:** fresh `uv` default sync. Runs written with `--extra mcp` add the `mcp` extra to the local venv only.
@@ -19,8 +19,10 @@ Every command is written out in full. All run from the worktree root. Digest is 
 | --- | --- | ---: | --- | --- |
 | PT-V02, default venv | `uv run pytest tests/unit/runtime/tools/test_tools_side_effect_safety.py tests/unit/applications/test_mcp_catalog_f3_streamable_http_physical_l3.py::test_f3_streamable_http_parent_cancel_during_catalog_child` | 4 | `pt-v02/run.log` | `927da7860eb485821ece5d81567c89971c263bff221250087f5cb9515f1dbc8a` |
 | PT-V02, `--extra mcp` | `uv run --extra mcp pytest tests/unit/runtime/tools/test_tools_side_effect_safety.py tests/unit/applications/test_mcp_catalog_f3_streamable_http_physical_l3.py::test_f3_streamable_http_parent_cancel_during_catalog_child` | 0 | `pt-v02/run_mcp_extra.log` | `f4fccd7578a936244519a12bf1750f38237e5e9b985368aeb01c9eecccb567fc` |
+| PT-V02 C-1 module, whole C-2 module, MCP deadline/resilience module, `--extra mcp` | `uv run --extra mcp pytest tests/unit/runtime/tools/test_tools_side_effect_safety.py tests/unit/applications/test_mcp_catalog_f3_streamable_http_physical_l3.py tests/unit/applications/test_mcp_deadline_and_resilience.py` | 0 (53 passed) | `pt-v02/run_mcp_extra_full.log` | `bd0dd271d7b98f4e7a52e2855a10f60773c47b72d599be595a07a30dfb4a849b` |
+| PT-V03 `harness_01` gates module (named file, part of the WP-5 set) | `uv run --extra mcp pytest tests/qualification/harness_01/test_harness_01_gates.py -q --tb=line` | 0 (41 passed) | `pt-v03/gates.log` | `2b938569a3d42d8e130565e7cd29ba20180c3b13b325a830c23fc0d3a328eae3` |
 | PT-V04 runner | `uv run python scripts/qualification/run_pt_v04_s1_baseline.py` | 1 | `pt-v04/run.log` | `eaa0c0bb9f922a19e6bbe3954d0c83ffe399f16a7566ea0cd683687545bb0446` |
-| PT-V04 runner JSON (`complete: false`) | written by the runner | - | `pt-v04/PT_V04_S1_BASELINE.json` | `64904d895f5dca10e2ca9195669adc9db05f223550f6ccc2464f33b98e8094cb` |
+| PT-V04 runner JSON (`complete: false`), copied from the runner output `.tmp/session/w2-recovery-02/pt-v04/5eb10df00618/` together with the component stdout/stderr files | copied | - | `pt-v04/PT_V04_S1_BASELINE.json` | `64904d895f5dca10e2ca9195669adc9db05f223550f6ccc2464f33b98e8094cb` |
 
 PT-V04 runner components (runner-reported stdout and stderr digests; `<venv-python>` is `.venv/Scripts/python.exe` of the worktree):
 
@@ -65,11 +67,22 @@ Each case ran as `uv run python <manifest command minus the leading "python">`, 
 | PT-B02 S01 | `uv run python -m pytest tests/unit/architecture/test_ebh_2d_d_application_contract_surface_recertification.py::test_whole_surface_forbids_contract_to_implementation_edges -q --tb=line` | 0 | `pt-b02/S01.log` | `8808e9a41fc7d399fa4546e54ac79924d6643cf5e26da6efbc8da2fdbdbeb4f4` |
 | PT-B02 S02 | `uv run python -m pytest tests/unit/runtime/architecture/test_harness_w5_typed_observability_transport_gate.py -q --tb=line` | 0 | `pt-b02/S02.log` | `e560559c76502ebcfaf6c0853eaade2c5a8d8ddfd303eccbc30810f8c4574a39` |
 
-Outcomes: R06 and R10 exit 2 (`fastmcp` missing), R17 exit 1 (F10 `STALE`); every other case exit 0. R04 exit 0 is 13 skipped (`langchain_core` missing), not a measured pass. R24 is 6 passed, 4 skipped. Counts: R02 242 passed, R07 4, R09 64, R11 48, R12 1, R13 37, R14 37, R22 8, S01 1, S02 9; R25 `exit0=12 nonzero=0`; R06 with extra 92 passed; R10 with extra 48 passed. R00, R21, R01a, R20, R03, R05, R23 are script checks that reported OK.
+Outcomes: R06 and R10 exit 2 (`fastmcp` missing), R17 exit 1 (F10 `STALE`); every other case exit 0. CORRECTION: R04 exit 0 in the first run was 13 skipped because the probe pack requires the worktree path to contain `/_wt/` (guard `_scrub_env_and_check_worktree`); the skips are NOT caused by `langchain_core`. It is not a measured pass. R24 is 6 passed, 4 skipped (the skips are `google.genai` and `langchain_core` absent, see the reruns below). Counts: R02 242 passed, R07 4, R09 64, R11 48, R12 1, R13 37, R14 37, R22 8, S01 1, S02 9; R25 `exit0=12 nonzero=0`; R06 with extra 92 passed; R10 with extra 48 passed. R00, R21, R01a, R20, R03, R05, R23 are script checks that reported OK.
 
 ## 2. Failure classification
 
-0 unclassified failures; no new KR row. F10 `STALE` (V04, R17) = KR-09. The 3 roadmap_replay_x reds = KR-10. `fastmcp` collection errors (V02, R06, R10) and `langchain_core` skips (R04, R24) = KR-21 (ENV); V02, R06, R10 pass with `--extra mcp`.
+F10 `STALE` (V04, R17) = KR-09. The 3 roadmap_replay_x reds = KR-10. `fastmcp` collection errors (V02, R06, R10) = KR-21 (ENV); V02, R06, R10 pass with `--extra mcp`. `langchain_core` skips (R24) = KR-21.
+
+**New, unclassified in the register (2 groups):** the extra and `_wt` reruns below produced failures that match no KR row. They are probe-confirmed defects (probe semantics: FAIL = defect confirmed) and need AFS-W2-05 triage; proposed owners are the W3 tenant tasks AFS-W3-18 and AFS-W3-19 (assignment is a proposal, not a decision here).
+
+| Run | Full command | Exit | Result | Log | SHA-256 |
+| --- | --- | ---: | --- | --- | --- |
+| PT-B01 R04 in `D:/Projekty/_wt/intergrax/afs-w2-08-r04` (detached-free own branch `afs-w2-08-r04-probe` at 5eb10df00, overlay copied to its `.tmp/campaign-b-overlay`) | `uv --directory D:/Projekty/_wt/intergrax/afs-w2-08-r04 run --extra llm-langchain-ollama python -m pytest .tmp/campaign-b-overlay/probes/pp_ten.py -q --tb=line` | 1 | 5 failed, 8 passed: `test_nt12a_tier1_routing_record_not_shared`, `test_nt12b_tier3_routing_record_not_shared`, `test_nt13a_profile_projection_no_silent_drop`, `test_nt15c_debug_app_callers_static_enumeration`, `test_nt15e_erl_ahi_tenant_reference_scan` | `pt-b01/R04_wt_langchain_extra.log` | `3743bd55aa01a91619ae86b6cf9531ebf08afef8ad2c7842002fa02755dfc9bb` |
+| PT-B01 R04 in this worktree with the extra (still guard-skipped) | `uv run --extra llm-langchain-ollama python -m pytest .tmp/campaign-b-overlay/probes/pp_ten.py -q --tb=line` | 0 | 13 skipped (path guard) | `pt-b01/R04_langchain_extra.log` | `89a8911b37fee0fae3dbb1b42e5a3a210cc9a1c7f6e1564615e4611fd2ee720a` |
+| PT-B02 R24 with the extra, this worktree | `uv run --extra llm-langchain-ollama python -m pytest .tmp/campaign-b-overlay/probes/pp_nt19.py -q --tb=line` | 1 | 1 failed (`test_nt19_a_persistent_sdk_failure_is_bounded_by_max_retries[langchain-ollama]`, DID NOT RAISE), 7 passed, 2 skipped (`google.genai` absent) | `pt-b02/R24_langchain_extra.log` | `5beedf8c6063b1ef6fc99ac3a2fa4e5ee3bb17b69b81208c3ff3eddd008db1d9` |
+| PT-B02 R24 with the extra, `_wt` worktree | `uv --directory D:/Projekty/_wt/intergrax/afs-w2-08-r04 run --extra llm-langchain-ollama python -m pytest .tmp/campaign-b-overlay/probes/pp_nt19.py -q --tb=line` | 1 | same: 1 failed, 7 passed, 2 skipped | `pt-b02/R24_wt_langchain_extra.log` | `8dfe998e51fdac4c582c2621deb79d461e22012fad8a7bdb5653111f69c0cdb7` |
+
+The earlier statement "0 unclassified failures" no longer holds; PT-B01 and PT-B02 are therefore incomplete on two further counts (R04 and R24 failures awaiting triage; `google.genai` skips in R24 are KR-21 ENV).
 
 ## 3. NOT-RUN items (AFS-W2-08 not complete)
 
@@ -77,15 +90,19 @@ Heavy-test mode is an Operator-set process flag; it was not set here.
 
 | Run | Exact command | Status | Reason | Owner and follow-up |
 | --- | --- | --- | --- | --- |
-| PT-V03 | `uv run pytest tests/qualification/harness_01` | NOT-RUN | whole qualification area (14 test files); needs Operator heavy mode | Operator: heavy-mode run |
+| PT-V02 C-3 | none (no C-3 node id is published; ledger `PT-V02` RESIDUAL) | NOT-RUN | no published command or node id | Spec owner: publish the C-3 node id (spec correction proposal); then run with `--extra mcp` |
+| PT-V03 (WP-5 set: `harness_01`, `ebh_5`, "etc."), member `harness_01` full | `uv run pytest tests/qualification/harness_01` | NOT-RUN (only `test_harness_01_gates.py` ran, section 1) | whole qualification area (14 test files); needs Operator heavy mode | Operator: heavy-mode run |
+| PT-V03 member `ebh_5` | `uv run pytest tests/qualification/ebh_5` | NOT-RUN | whole area directory (12 test files; ledger: 243 passed in the #1201 run); needs Operator heavy mode | Operator: heavy-mode run |
+| PT-V03 "etc." members | none (the ledger records no published command for the "etc." part of the WP-5 set) | NOT-RUN | WP-5 membership beyond `harness_01` and `ebh_5` is not published | Spec owner: enumerate the WP-5 set (spec correction proposal) |
 | PT-B01 R08 | `uv run python -m pytest tests/qualification/tenant_x -q --tb=line` | NOT-RUN | whole area directory; needs Operator heavy mode | Operator: heavy-mode run |
 | PT-B01 R15 | `uv run python -m pytest tests/qualification/dup_x tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py::test_replay_x_closure_counters_computed -q --tb=line` | NOT-RUN | whole `dup_x` area; needs Operator heavy mode | Operator: heavy-mode run |
 | PT-B01 R16 | `uv run python -m pytest tests/qualification/trace_x -q --tb=line` | NOT-RUN | whole area directory; needs Operator heavy mode | Operator: heavy-mode run |
 | PT-B02 S03 | `uv run python -m pytest tests/qualification/harness_01 -q --maxfail=3 --tb=line` | NOT-RUN | whole area directory; needs Operator heavy mode | Operator: heavy-mode run |
-| PT-V05 | none tracked (WP12: ENT-AUDIT/IIAC small checks, impact-map baseline loop, measured semantic-wrapper run) | NOT-RUN | the measured semantic-wrapper run depends on AR-13, not granted; the impact-map baseline loop has no tracked command | Operator: AR-13 decision, then a V05 run command defined |
+| PT-V05 AR-13 part | none tracked (measured semantic-wrapper run) | NOT-RUN | depends on AR-13, not granted | Operator: AR-13 decision, then a run command defined |
+| PT-V05 AR-11 full unit set, gate-matrix and semantic tests | none tracked | NOT-RUN | the ledger records these as not re-run and without a published command | Spec owner: define the command; then run |
 | PT-V06 | none (the 115-ticket approval-validator replay) | NOT-RUN | no ticket-approval validator suite or replay command exists at HEAD (`tests/unit/governance/test_ticket_approval_validator.py` is absent) | Spec correction proposal: amend AFS-W2-08 to drop or redefine PT-V06 (Operator decision) |
 
-PT-V05 note: the small ENT-AUDIT/IIAC checks tracked at HEAD are B1 R13 (37 passed). This does not satisfy PT-V05, whose other parts are NOT-RUN.
+PT-V05 evidence recorded (executed, section 1): AR-12 impact-map baseline loop = tracked script `scripts/qualification/campaign_b_w2_alpha/scripts/r25_impact12.py`, run as PT-B02 R25 (`uv run python -I .tmp/campaign-b-overlay/scripts/r25_impact12.py .tmp/campaign-b-overlay/r25-out`, exit 0, `exit0=12 nonzero=0`, log `pt-b02/R25.log`); the small ENT-AUDIT/IIAC checks = B1 R13 (37 passed, log `pt-b01/R13.log`). Only the AR-13 part and the AR-11 full set remain NOT-RUN, so PT-V05 stays incomplete.
 
 ## 4. Gate
 
