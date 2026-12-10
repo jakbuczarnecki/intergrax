@@ -87,7 +87,7 @@ CLAUDE_SURFACE_PINS = {
     # Pre-existing on development: role_registry re-pin (5c87e1ccc) was not mirrored here.
     # EXEC-CONTRACT-SIMPLIFY (intentional): simplified execution contract.
     # Mandate retirement (intentional): one global execution policy, 12ad5beb -> 62fc5db3.
-    "governance/TRUSTED_POLICY_PIN.yaml": "202e986456006632361b1aa2ef5fdea423095436",
+    "governance/TRUSTED_POLICY_PIN.yaml": "5a037ec0ac607f65e1eb98a1096a70de556756a2",
     # T-IGX-152-A (intentional): Cursor stop hook named (igx_sdd_cursor_stop.cmd, loop_limit 5), 133a218a -> f16eba1d.
     # T-IGX-176-A (intentional): ESCALATION:/WAITING:/PLAN COMPLETE pass; Cursor hook text, f16eba1d -> 6f701d0c.
     # T-IGX-177-A (intentional): blocked marker, owner binding, PLAN COMPLETE rule, 6f701d0c -> 307e3a52.
