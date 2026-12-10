@@ -8,7 +8,7 @@ Base: `origin/development` 5eb10df00 (AFS-W3-08 merged, #1433). Legacy refs: T-A
 
 | Clause | Evidence |
 |---|---|
-| T-IGX-051-A landed | #1191 (a7982d375), review PASS c08c7a879 (`governance/tickets/T-IGX-051-A.md`, Review: PASS @ 73b62da4b) |
+| T-IGX-051-A landed | #1191 (a7982d375), review PASS @ 73b62da4b930a19e408e153d8f1b5f68581b5dd7 (`governance/tickets/T-IGX-051-A.md`, recorded by c08c7a879). The ticket still reads `plan_approved` / "Product wave not closed"; this record does not edit it |
 | FRZ-TEN-10 (NT-TEN-10-1/-2: missing or client-asserted tenant rejected, never `default`) | Run on this base: `uv run pytest -q` over `tests/unit/applications/` `test_serving_defaults_tenant_fail_closed`, `test_tenant_residuals_fail_closed`, `test_tenant_residuals_lab_scaffold_attestation`, `test_strict_task_routes_require_principal`, `test_checkpoint_introspection_tenant_fail_closed`, `test_rw_tenant_hosted_session_per_tenant`, `test_rw_tenant_online_evaluation_observation`, `test_rw_tenant_strict_unscoped_memory`, `test_ten_02_composed_host_tenant_isolation`, `test_wf_serving_tenant_fail_closed`, `test_wf_tenant_evaluation_fail_closed`, `test_research_run_request_missing_tenant_id_eqo_a4_027`: 115 passed. `uv run --extra mcp pytest -q tests/unit/applications/test_rw_tenant_mcp_client_asserted_tenant.py`: 5 passed (the default env lacks `fastmcp`; the extra is required). The serving schema fields are now required (`tenant_id: str = Field(min_length=1, pattern=r"\S")`) in the local workspace and attestation routers; the governed contractor and dispute sim schemas default to `None` and reject at the route. |
 | Prefix red | See the section Red at prefix below. The earlier reference to `med1_red.log` (nodes 01h/01i) is not evidence for NT-TEN-10-1/-2 and is withdrawn. |
 | TENANT-X gate (tenant SEC rows) | First run of `tests/qualification/tenant_x/test_tenant_x_*_fast.py`, `test_r4_call_site_scanner.py`, `test_tenant_x_final_r1_integrity.py`, `test_tenant_x_replay_carrier_reclassification.py`: 179 passed, **3 failed** (RED): the replay carrier delta gate found 875 class-field tenant carriers against the pin of 849 (26 unclassified, digest `d9e16401...`). |
@@ -21,6 +21,16 @@ The 26 carriers are real tenant_id fields added after the 849 pin: 24 in `interg
 - GREEN: the same three plus the `*_current_head.py` TENANT-X files and `test_tenant_x_final_r1_r1_integrity.py`: 50 passed.
 - The swap-with-unchanged-count test remains the guard that a silent carrier swap changes the digest.
 
+## Evidence per tenant SEC row (all at this base)
+
+| Row | Evidence |
+|---|---|
+| FRZ-TEN-02 | `test_ten_02_composed_host_tenant_isolation.py` and the emitter gate `test_t01_runtime_event_tenant_propagation_emitters.py` (115 + 103 passed above) |
+| FRZ-TEN-04, -05, -06 | `test_rw_tenant_strict_unscoped_memory.py`, `test_rw_tenant_hosted_session_per_tenant.py`; TENANT-X gate files (50 passed after the re-pin). No separate credential live behaviour is claimed (FRZ-TEN-06) |
+| FRZ-TEN-07 | `test_event_id_persistence_semantics.py`, `test_rw_tenant_online_evaluation_observation.py`, `RuntimeEventView` classified |
+| FRZ-TEN-01, -03, -08, -09 | covered only through the TENANT-X gate files and `test_nt_ten_red_first_probes.py` (3 passed); no dedicated negative test was run for them in this item |
+| FRZ-TEN-10 | NT-TEN-10-1/-2/-3 and NT-WF-A07 below |
+
 ## Red at prefix (re-run in a detached worktree at the commit before each fix; HEAD test file copied in)
 
 | Row | Test | Prefix commit | Result at prefix | Result at HEAD |
@@ -28,8 +38,10 @@ The 26 carriers are real tenant_id fields added after the 849 pin: 24 in `interg
 | NT-TEN-10-1 | `tests/unit/applications/test_nt_ten_red_first_probes.py::test_nt_ten_10_missing_or_invalid_tenant_must_not_silently_become_global_scope` (`uv run --extra mcp`) | be53ccff4 (parent of 62b0228f5) | FAILED: OnlineEvaluationObservation must declare tenant_id | passed (the file: 3 passed) |
 | NT-TEN-10-1 (serving) | `test_serving_defaults_tenant_fail_closed.py` | c7a674189 (parent of 3278568fd, #1017) | FAILED: attestation, dispute sim and governed contractor runs without tenant (missing, empty, whitespace) not rejected | passed (in the 115) |
 | NT-TEN-10-2 (client-asserted) | `test_rw_tenant_mcp_client_asserted_tenant.py` | 871b5ae95 (parent of 3379fb244) | collection error: `McpIdentityCompositionError` does not exist (red by absent guard, not an assertion) | 5 passed |
+| NT-WF-A07 (LKW run route, missing tenant) | `tests/unit/applications/test_wf_serving_tenant_fail_closed.py` | 2675decd5 (parent of 44f5573f4) | FAILED: 3 assertions got HTTP 500 instead of a tenant rejection; the rest ImportError (`build_lkw_tenant_authority` absent) | 8 passed |
+| NT-TEN-10-3 (AST detector) | new `tests/unit/architecture/test_nt_ten_10_3_default_tenant_detector.py` | n/a (new test) | seeded fixture with all four patterns (field default, argument default, keyword default, `or "default"`): flagged. With the detector disabled the seed and live-tree tests FAIL (red shown). | 4 passed |
 
-NT-TEN-10-3 (AST detector of defaults) is not separately re-run here; it stays open in this record.
+NT-TEN-10-3 on the live tree (`intergrax/`, `agents/`, `applications/`, no tests) finds 4 residual hits, held in an allowlist keyed by path with a reason and a test that it cannot grow beyond 4 and that every entry stays a live hit: `agent_platform_admin_routes.py` (explicit local-dev bypass), `request_identity_spine.py` (only when `tenant_required` is False), `routing_profile.py` (LLM routing context field), `video_smart_loader.py` (loader label). The last two are open for a later item; none is a serving schema (those were fixed by #1017 and #1191).
 
 ## AFS-W3-19 per row (T-IGX-078-D, FRZ-TEN-02 / FRZ-TEN-07)
 
@@ -47,5 +59,5 @@ The mixed NT-TEN-07 probe `test_nt_ten_07_mcp_client_asserted_tenant_identity_mu
 ## Residuals
 
 - The ticket lifecycle state line of T-IGX-078-D still reads `plan_approved`; this record does not edit it.
-- NT-TEN-10-3 and behavioural (non-import) reds for NT-TEN-10-2 and TEN-07 are open.
+- Behavioural (non-import) reds for NT-TEN-10-2 and TEN-07 are open.
 - Broad tenant suites were not run (test budget); only the targeted files above.
