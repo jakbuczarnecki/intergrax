@@ -1,6 +1,6 @@
 # Intergrax - Development Strategy
 
-**Status:** Canonical (2026-06-06) - default queue: §6.1 maintenance; Band 2ad (FAUDIT-32) **Done**  
+**Status:** Canonical (2026-06-06) - maintenance queue (reference; ordered work takes its scope from [`delivery-specifications/`](../../maintainers/delivery-specifications/README.md)): §6.1 maintenance; Band 2ad (FAUDIT-32) **Done**  
 **Audience:** Maintainers, architects, implementation agents, Cursor AI  
 **Related:** [intergrax_runtime_architecture.md](../../architecture/intergrax_runtime_architecture.md) (hub) · [SYSTEM_INVARIANTS.md](SYSTEM_INVARIANTS.md) (cross-domain never-violate index) · [LAYER_COMPLETION_MODE.md](LAYER_COMPLETION_MODE.md) (deep layer closeout) · [architecture/](../../architecture) · [plan/](../../maintainers/plans) · [features/](../../capabilities/README.md) · [DOCUMENTATION_MAP.md](../DOCUMENTATION_MAP.md)
 
