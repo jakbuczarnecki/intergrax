@@ -733,3 +733,163 @@ def test_table_modes_off_and_shadow_use_the_old_guard_and_ignore_goal_records(
     assert "Open plan step" in _hook(plan_root, monkeypatch, capsys, last_assistant_message="done")["reason"]
     monkeypatch.delenv("IGX_GOAL_MODE")
     assert "Ready plan step" in _hook(plan_root, monkeypatch, capsys)["reason"]
+
+
+# --- review round 3: dependencies on plan steps, per-goal failures, resume details -----------------------------------
+
+
+def _fence(root: Path, gid: str) -> tuple[str, ...]:
+    return ("--session", "s1", "--epoch", str(_rec(root, gid)["lease"]["epoch"]))
+
+
+def _ids(root: Path, gid: str) -> set[str]:
+    return {i["id"] for i in _rec(root, gid)["items"]}
+
+
+def test_a_dependency_on_a_plan_step_follows_a_reason_suffix_and_is_dropped_when_the_step_is_gone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _plan_project(tmp_path, monkeypatch, "- [x] a\n- [ ] b\n")
+    _hook(root, monkeypatch, capsys)
+    gid = _gid(root)
+    b_id = _items(root, gid)["b"]["id"]
+    _cli("item", gid, "--id", "cli1", "--title", "by cli", "--state", "ready", "--after", b_id, *_fence(root, gid))
+    plan = root / "plan.md"
+    plan.write_text("- [x] a\n- [!] b - some reason\n", encoding="utf-8")  # same key as "- [ ] b": the id stays
+    _hook(root, monkeypatch, capsys)
+    assert _items(root, gid)["b"]["id"] == b_id and _items(root, gid)["cli1"]["after"] == [b_id]
+    plan.write_text("- [x] a\n- [x] b2\n", encoding="utf-8")  # a text edit is a new step: b is really gone
+    out = _hook(root, monkeypatch, capsys)
+    assert "by cli" in out["reason"]  # the dependent step became ready: refused, not switched off
+    assert _items(root, gid)["cli1"]["after"] == [] and b_id not in _ids(root, gid)
+    assert "dependency on a removed plan step" in (root / AUTO / "reconcile.jsonl").read_text(encoding="utf-8")
+    _cli("item", gid, "--id", "cli2", "--title", "later", "--state", "ready", *_fence(root, gid))  # still accepted
+
+
+def test_a_dependency_on_a_legacy_step_is_remapped_by_the_migration(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _bare(tmp_path, monkeypatch)
+    plan = root / "p.md"
+    plan.write_text("- [ ] one\n- [x] two\n", encoding="utf-8")
+    rec = goal.new_record("gl", "o", "s1", [], 1.0)
+    rec["source_plan"] = str(plan)
+    base = {"after": [], "scope": [], "attempts": 0}
+    rec["items"] = [
+        {"id": "s1", "title": "one", "state": "ready", **base},
+        {"id": "s2", "title": "two", "state": "done", **base},
+        {"id": "cli1", "title": "by cli", "state": "ready", **{**base, "after": ["s1"]}},
+    ]
+    assert goal.create(root / ".git" / "igx-goals", rec)
+    assert "one" in _hook(root, monkeypatch, capsys)["reason"]  # not switched off by an unknown dependency
+    got = _items(root, "gl")
+    assert got["cli1"]["after"] == [got["one"]["id"]] and "s1" not in _ids(root, "gl")
+    _cli("item", "gl", "--id", "cli2", "--title", "later", "--state", "ready", *_fence(root, "gl"))
+
+
+def test_a_dependency_on_a_set_aside_step_is_unsatisfied_for_that_item_only(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _bare(tmp_path, monkeypatch)
+    plan = root / "p.md"
+    plan.write_text("- [ ] one\n", encoding="utf-8")
+    monkeypatch.chdir(root)
+    _cli("import-plan", "gp", "--session", "s1", "--plan", str(plan))
+    one_id = _items(root, "gp")["one"]["id"]
+    fence = _fence(root, "gp")
+    _cli("item", "gp", "--id", "dep", "--title", "dependent", "--state", "ready", "--after", one_id, *fence)
+    _cli("item", "gp", "--id", "free", "--title", "independent", "--state", "ready", *fence)
+    plan.unlink()
+    out = _hook(root, monkeypatch, capsys)
+    assert "independent" in out["reason"] and "dependent:" not in out["reason"]  # independent items still enforced
+    assert one_id in _ids(root, "gp")  # the set-aside step is kept
+    _cli("item", "gp", "--id", "later", "--title", "later", "--state", "done", *fence)  # writes still accepted
+    _cli("item", "gp", "--id", "free", "--title", "independent", "--state", "done", *fence)
+    assert "wake-up" not in _hook(root, monkeypatch, capsys).get("reason", "")
+
+
+def test_one_undecodable_plan_file_affects_only_its_own_goal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _bare(tmp_path, monkeypatch)
+    monkeypatch.chdir(root)
+    for gid in ("ga", "gb"):
+        (root / f"{gid}.md").write_text("- [ ] one\n", encoding="utf-8")
+        _cli("import-plan", gid, "--session", "s1", "--plan", str(root / f"{gid}.md"))
+    (root / "gb.md").write_bytes(b"\xff\xfe broken\n- [ ] one\n")
+    out = _hook(root, monkeypatch, capsys)
+    assert "[goal ga]" in out["reason"] and "[goal gb]" not in out["reason"]
+    assert "plan file unreadable" in (root / AUTO / "reconcile.jsonl").read_text(encoding="utf-8")
+    assert len(_rec(root, "gb")["items"]) == 1
+
+
+def test_the_pointer_record_gets_an_absolute_plan_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _plan_project(tmp_path, monkeypatch, "- [ ] one\n")
+    _hook(root, monkeypatch, capsys)
+    gid = _gid(root)
+    rec = _rec(root, gid)
+    rec["source_plan"] = "plan.md"  # an older record
+    goal.save(root / ".git" / "igx-goals", rec)
+    _hook(root, monkeypatch, capsys)
+    assert _rec(root, gid)["source_plan"] == str((root / "plan.md").resolve())
+
+
+def test_resume_from_a_sub_directory_clears_the_stop_entry_of_a_relative_record_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _bare(tmp_path, monkeypatch)
+    sub = root / "sub"
+    sub.mkdir()
+    (root / "p.md").write_text("- [ ] one\n", encoding="utf-8")
+    monkeypatch.chdir(root)
+    _cli("import-plan", "gp", "--session", "s1", "--plan", "p.md")
+    rec = _rec(root, "gp")
+    rec["source_plan"] = "p.md"
+    goal.save(root / ".git" / "igx-goals", rec)
+    (root / AUTO).mkdir(parents=True)
+    entry = root / AUTO / "stopped-plans.json"
+    entry.write_text(json.dumps({str((root / "p.md").resolve()): {"open": 1}}), encoding="utf-8")
+    monkeypatch.chdir(sub)
+    _cli("resume", "gp")
+    assert json.loads(entry.read_text(encoding="utf-8")) == {}
+
+
+def test_shadow_resume_never_touches_the_real_stopped_plans_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _bare(tmp_path, monkeypatch)
+    plan = root / "p.md"
+    plan.write_text("- [ ] one\n", encoding="utf-8")
+    monkeypatch.chdir(root)
+    _cli("import-plan", "gp", "--session", "s1", "--plan", str(plan))
+    (root / AUTO).mkdir(parents=True)
+    entry = root / AUTO / "stopped-plans.json"
+    entry.write_text(json.dumps({str(plan.resolve()): {"open": 1}}), encoding="utf-8")
+    _cli("--shadow", "resume", "gp")
+    assert str(plan.resolve()) in json.loads(entry.read_text(encoding="utf-8"))
+    _cli("resume", "gp")
+    assert json.loads(entry.read_text(encoding="utf-8")) == {}
+
+
+def test_start_resume_that_cannot_clear_the_record_stop_fails_truthfully(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _plan_project(tmp_path, monkeypatch, "- [ ] one\n- [ ] two\n")
+    _hook(root, monkeypatch, capsys)
+    gid = _gid(root)
+    _stop_via("stop")
+    sys.path.insert(0, str(Path(rc.__file__).resolve().parent))
+    import igx_goal as bare_goal  # noqa: PLC0415
+
+    def boom(*_args: object, **_kw: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(bare_goal, "resume", boom)
+    capsys.readouterr()
+    assert guard.cli(["igx_stop_guard.py", "start", str(root / "plan.md"), "--resume", "--session", "s1"]) == 6
+    err = capsys.readouterr().err
+    assert "NOT resumed" in err and "disk full" in err
+    assert _rec(root, gid)["stopped"] is True
+    assert str((root / "plan.md").resolve()) in json.loads((root / AUTO / "stopped-plans.json").read_text("utf-8"))
