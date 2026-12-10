@@ -152,7 +152,8 @@ CLAUDE_SURFACE_PINS = {
     # Agent-env rebuild C leg 2 (intentional): goal wording in core, 9ddc66bc -> 5cf030a6.
     # Agent-env rebuild C fix round 1 (intentional): goal closing sentence, 5cf030a6 -> 49a6f823.
     # Progressive testing (intentional): Test budget: minimal sufficient set, 49a6f823 -> 7f8787a0.
-    "agent-env/rules/intergrax-core.md": "7f8787a06ef3e6ec42c6447e73598c0f0ed03ad0",
+    # Always-on budget fix (intentional): shorter Test budget rule, 7f8787a0 -> 48c3fe7b.
+    "agent-env/rules/intergrax-core.md": "48c3fe7be171a74655088561e33c97717090ebab",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
     # T-IGX-153-A (intentional): subagent maxTurns raised and resume rule added, 6b44e056 -> 093eed61.
     # T-IGX-177-A (intentional) pass 2: implementer works on a package write set, 093eed61 -> e4692d53.
