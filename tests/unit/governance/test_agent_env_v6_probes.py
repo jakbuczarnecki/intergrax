@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -37,4 +38,5 @@ def test_prepare_writes_plan_pointer_owner_and_stop(tmp_path: Path) -> None:
     assert plan.read_text(encoding="utf-8") == probes.PLAN2
     assert (auto / "active-plan").read_text(encoding="utf-8").strip() == str(plan)
     assert "sid" in (auto / "stop-state.json").read_text(encoding="utf-8")
-    assert str(plan.resolve()) in (auto / "stopped-plans.json").read_text(encoding="utf-8")
+    stopped = json.loads((auto / "stopped-plans.json").read_text(encoding="utf-8"))
+    assert str(plan.resolve()) in stopped

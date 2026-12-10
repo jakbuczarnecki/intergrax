@@ -142,7 +142,16 @@ def session(scratch: Path, name: str, model: str, text: str, session_id: str, li
             tools: bool = False) -> dict:  # fmt: skip
     """One headless session through ``igx_bounded``; returns exit code, result text, cost and turns."""
     tools_args = (
-        ["--permission-mode", "acceptEdits", "--allowedTools", "Write", "Edit", "Read"]
+        [
+            "--permission-mode",
+            "acceptEdits",
+            "--allowedTools",
+            "Write",
+            "Edit",
+            "Read",
+            "Bash(*igx_goal.py*)",
+            "PowerShell(*igx_goal.py*)",
+        ]
         if tools
         else ["--tools", "Read"]
     )
