@@ -16,8 +16,8 @@ import pytest
 HOOKS = Path(__file__).resolve().parents[3] / "scripts" / "hooks"
 sys.path.insert(0, str(HOOKS))
 import igx_git_scope  # noqa: E402
+import igx_reconcile as hook  # noqa: E402 - the sweep moved into reconcile (package C)
 import igx_worktree_lifecycle as lc  # noqa: E402
-import igx_worktree_reclaim_hook as hook  # noqa: E402
 
 DAYS3 = 3 * 86400
 ME, OTHER = "sess-me", "sess-other"
@@ -312,16 +312,16 @@ def test_disk_admission_limits_new_worktrees(world: World, monkeypatch: pytest.M
 
 
 def test_hook_command_targets_the_finished_session_or_subagent() -> None:
-    assert hook.command({}) is None
-    argv = hook.command({"session_id": "s1", "agent_id": "a1", "hook_event_name": "SubagentStop"})
+    assert hook.sweep_command({}) is None
+    argv = hook.sweep_command({"session_id": "s1", "agent_id": "a1", "hook_event_name": "SubagentStop"})
     assert argv and argv[-2:] == ["--agent", "a1"] and "s1" in argv
-    ended = hook.command({"session_id": "s1", "hook_event_name": "SessionEnd"})
+    ended = hook.sweep_command({"session_id": "s1", "hook_event_name": "SessionEnd"})
     assert ended and "--agent" not in ended
 
 
 def test_hook_never_fails_or_prompts(world: World) -> None:
     done = subprocess.run(
-        [sys.executable, str(HOOKS / "igx_worktree_reclaim_hook.py")],
+        [sys.executable, str(HOOKS / "igx_reconcile.py"), "subagent-stop"],
         input="not json", capture_output=True, text=True, check=False,
     )  # fmt: skip
     assert done.returncode == 0 and done.stdout == ""

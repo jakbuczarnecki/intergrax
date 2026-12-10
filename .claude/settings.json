@@ -405,15 +405,6 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "mcp__ccd_session__start_session|mcp__ccd_session__hand_off_to_session",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_orch_handoff_guard.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__'))\""
-          }
-        ]
-      },
-      {
         "matcher": "Read",
         "hooks": [
           {
@@ -434,31 +425,11 @@
     ],
     "SessionStart": [
       {
-        "matcher": "compact|resume",
+        "matcher": "startup|resume|compact",
         "hooks": [
           {
             "type": "command",
-            "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_read_guard.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__'))\" epoch"
-          }
-        ]
-      },
-      {
-        "matcher": "compact|resume",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_compact_pointer.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__'))\"",
-            "timeout": 10
-          }
-        ]
-      }
-    ],
-    "PostCompact": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_read_guard.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__'))\" epoch"
+            "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_reconcile.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__'))\" session-start"
           }
         ]
       }
@@ -468,18 +439,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_worktree_reclaim_hook.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__'))\"",
-            "timeout": 20
-          }
-        ]
-      }
-    ],
-    "SessionEnd": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_worktree_reclaim_hook.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__'))\"",
+            "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_reconcile.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__'))\" subagent-stop",
             "timeout": 20
           }
         ]
@@ -497,26 +457,7 @@
     ],
     "PostToolUse": [
       {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_context_budget.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__'))\"",
-            "timeout": 10
-          }
-        ]
-      },
-      {
         "matcher": "ExitPlanMode",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_stop_guard.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__'))\" autostart",
-            "timeout": 10
-          }
-        ]
-      },
-      {
-        "matcher": "Write|Edit|MultiEdit",
         "hooks": [
           {
             "type": "command",

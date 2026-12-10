@@ -93,6 +93,7 @@ def fire(root: Path, message: str, session: str = SID, active: bool = False, sta
     if status:
         data["status"] = status
     env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_PROJECT_DIR", "IGX_GOAL_MODE", "IGX_HOOKS")}
+    env["IGX_GOAL_MODE"] = "shadow"  # default is on since package C; compare with the old guard
     subprocess.run(  # noqa: S603
         [sys.executable, str(HOOK)], input=json.dumps(data), text=True, cwd=root, env=env, check=False,
         capture_output=True, timeout=60,

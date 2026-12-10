@@ -36,7 +36,11 @@ def test_existing_env_and_hooks_are_preserved_and_extended() -> None:
             continue
         assert TEAM["env"][key] == value
     assert set(TEAM["env"]) >= set(BASE["env"])
+    # Package C: the SessionStart epoch hook and PostCompact are replaced by the reconcile SessionStart digest.
+    replaced = {"SessionStart", "PostCompact"}
     for event, groups in BASE["hooks"].items():
+        if event in replaced:
+            continue
         for group in groups:
             assert group in TEAM["hooks"][event], event
 
@@ -57,13 +61,18 @@ def test_env_values_follow_od2() -> None:
 def test_new_hooks_are_present_with_expected_matchers() -> None:
     hooks = TEAM["hooks"]
     blob = {event: json.dumps(groups) for event, groups in hooks.items()}
-    assert "igx_context_budget.py" in blob["PostToolUse"]
+    # Package C: context budget, compact pointer, read budget, handoff guard and reclaim hook are removed.
+    for gone in ("igx_context_budget.py", "igx_compact_pointer.py", "igx_read_budget.py", "igx_orch_handoff_guard.py"):
+        assert gone not in json.dumps(hooks), gone
+    assert "igx_worktree_reclaim_hook.py" not in json.dumps(hooks)
     assert any(
-        g.get("matcher") == "compact|resume" and "igx_compact_pointer.py" in json.dumps(g)
+        g.get("matcher") == "startup|resume|compact" and "igx_reconcile.py" in json.dumps(g)
         for g in hooks["SessionStart"]
     )
-    # A4: the read budget runs inside the read guard process; it has no registration of its own.
-    assert "igx_read_budget.py" not in blob["PreToolUse"]
+    assert "igx_reconcile.py" in json.dumps(hooks["SubagentStop"]) and set(hooks) == {
+        "PreToolUse", "SessionStart", "SubagentStop", "Stop", "PostToolUse",
+    }  # fmt: skip
+    assert sum(len(g["hooks"]) for groups in hooks.values() for g in groups) == 6  # plan 3.7: 12 registrations to 6
     assert [g for g in hooks["PreToolUse"] if g.get("matcher") == "Read"] and "igx_read_guard.py" in blob["PreToolUse"]
 
 

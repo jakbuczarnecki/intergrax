@@ -37,7 +37,7 @@ CLAUDE.md                  Claude-only rules + generated import block
 | `intergrax-english-only-commits` | always |
 | `igx-cursor-direct-execution` | cursor-always |
 | `igx-cursor-progress-reporting` | cursor-always |
-| `intergrax-iteration`, `intergrax-ci-hotfix`, `intergrax-orchestrator-handoff` | explicit |
+| `intergrax-iteration`, `intergrax-ci-hotfix` | explicit |
 | `intergrax-independent-audit`, `intergrax-env-vendor-qualification`, `intergrax-scenario-factory` | auto |
 | `loading: retired` (tombstone, no adapters) | `intergrax-token-budget`, `intergrax-test-process-budget`, `intergrax-session-artifacts`, `intergrax-git-branch-safety`, `intergrax-no-ai-attribution`, `intergrax-hep-step`, `intergrax-micro-implement`, `igx-enterprise-delivery`, `intergrax-agent-roles` (EXEC-CONTRACT-SIMPLIFY) |
 
@@ -68,10 +68,10 @@ Older evidence documents (`docs/project/maintainers/qualification/**`, `governan
 
 ## Rollback of the goal record
 
-Goal state lives outside Git (`<git common dir>/igx-goals/`, shadow records in `igx-goals-shadow/`); the mode is `IGX_GOAL_MODE` (`shadow` is the default, `on` makes the goal record decide, `off` disables the new code). To go back to the plan guard:
+Goal state lives outside Git (`<git common dir>/igx-goals/`, shadow records in `igx-goals-shadow/`); the mode is `IGX_GOAL_MODE` (`on` is the default and makes the goal record decide, `shadow` lets the old guard decide while the new code compares, `off` disables the new code). To go back to the plan guard:
 
 1. Back up `.tmp/session/autonomy/` (active-plan pointer, `stop-state.json`, `stopped-plans.json`) and the goal directory first; do not delete either.
-2. Set `IGX_GOAL_MODE=off` (or `shadow`) in the environment or `.claude/settings.json` env; the old plan guard decides again.
+2. Set `IGX_GOAL_MODE=off` (or `shadow`; unset means `on`) in the environment or `.claude/settings.json` env; the old plan guard decides again.
 3. Turn each live goal into a plan: `python -m scripts.hooks.igx_goal export-plan <goal> --out agent-env/plans/<name>.md` (writes the checkbox plan and the active or stopped pointer; a failed item returns as a blocked `- [!]` step). Importing that plan again (`import-plan`) gives an equivalent record.
 4. Code: revert the merge commit of the change (`git revert -m 1 <sha>`); hook registrations and `role_registry.yaml` are untouched by the switch, so no policy revert is needed.
 5. Durable state stays readable: nothing in the goal directory is needed by the old guard, and nothing is migrated back automatically.

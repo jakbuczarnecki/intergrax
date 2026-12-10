@@ -231,7 +231,7 @@ def _log(root: Path) -> list[dict]:
 def test_shadow_stop_logs_a_comparison_and_writes_only_the_shadow_directory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv("IGX_GOAL_MODE", raising=False)
+    monkeypatch.setenv("IGX_GOAL_MODE", "shadow")
     root = _project(tmp_path)
     event = {"cwd": str(root), "session_id": "s1"}
     rc.shadow_stop(event, "block")
@@ -246,7 +246,7 @@ def test_shadow_stop_logs_a_comparison_and_writes_only_the_shadow_directory(
 def test_shadow_stop_allows_a_session_that_does_not_own_the_plan(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv("IGX_GOAL_MODE", raising=False)
+    monkeypatch.setenv("IGX_GOAL_MODE", "shadow")
     root = _project(tmp_path)
     rc.shadow_stop({"cwd": str(root), "session_id": "other"}, "allow")
     (line,) = _log(root)
@@ -261,7 +261,7 @@ def test_shadow_stop_allows_a_session_that_does_not_own_the_plan(
 def test_shadow_stop_allows_a_failed_or_aborted_run(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, status: str
 ) -> None:
-    monkeypatch.delenv("IGX_GOAL_MODE", raising=False)
+    monkeypatch.setenv("IGX_GOAL_MODE", "shadow")
     root = _project(tmp_path)
     rc.shadow_stop({"cwd": str(root), "session_id": "s1", "status": status}, "allow")
     (line,) = _log(root)
@@ -271,7 +271,7 @@ def test_shadow_stop_allows_a_failed_or_aborted_run(
 
 
 def test_shadow_stop_logs_a_stop_that_cleared_the_plan_pointer(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("IGX_GOAL_MODE", raising=False)
+    monkeypatch.setenv("IGX_GOAL_MODE", "shadow")
     root = _project(tmp_path)
     event = {"cwd": str(root), "session_id": "s1"}
     captured = rc.capture_plan(event)
@@ -295,7 +295,7 @@ def test_shadow_stop_is_inactive_outside_shadow_mode(
 
 
 def test_shadow_stop_without_a_plan_does_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("IGX_GOAL_MODE", raising=False)
+    monkeypatch.setenv("IGX_GOAL_MODE", "shadow")
     (tmp_path / ".git").mkdir()
     rc.shadow_stop({"cwd": str(tmp_path)}, "allow")
     assert _log(tmp_path) == []
@@ -312,7 +312,7 @@ def _hook_output(root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.Cap
 def test_shadow_path_never_changes_the_old_decision_even_when_the_new_code_raises(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.delenv("IGX_GOAL_MODE", raising=False)
+    monkeypatch.setenv("IGX_GOAL_MODE", "shadow")
     monkeypatch.delenv("IGX_HOOKS", raising=False)
     root = _project(tmp_path)
     monkeypatch.chdir(root)
@@ -341,6 +341,6 @@ def test_old_guard_output_is_identical_with_shadow_off_and_on(
     monkeypatch.chdir(root)
     monkeypatch.setenv("IGX_GOAL_MODE", "off")
     off = _hook_output(root, monkeypatch, capsys)
-    monkeypatch.delenv("IGX_GOAL_MODE")
+    monkeypatch.setenv("IGX_GOAL_MODE", "shadow")
     assert _hook_output(root, monkeypatch, capsys) == off
     assert len(_log(root)) == 1  # only the run with shadow active logged

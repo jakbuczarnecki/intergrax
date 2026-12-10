@@ -387,16 +387,18 @@ def test_junit_parse_and_node_id_mapping(tmp_path: Path) -> None:
     assert goal.junit_id("tests/a/test_m.py::TestC::t2[x]") == "tests.a.test_m.TestC::t2[x]"
 
 
-def test_shell_guard_hook_is_inactive_by_default_and_never_raises(gdir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_shell_guard_hook_is_active_by_default_and_never_raises(gdir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Package C: the default mode is on (was: inactive by default).
     monkeypatch.setenv("IGX_GOAL_DIR", str(gdir))
     rec = _make(gdir)
     _stale(gdir, "g1")
     goal.acquire(gdir, "g1", "s2", now=NOW, **DEAD)  # s1 superseded
     commit = {"session_id": "s1", "tool_input": {"command": "git commit -m x"}}
     monkeypatch.delenv("IGX_GOAL_MODE", raising=False)
-    assert goal.shell_guard_hook(commit) is None
-    monkeypatch.setenv("IGX_GOAL_MODE", "shadow")
-    assert goal.shell_guard_hook(commit) is None
+    assert "stand down" in (goal.shell_guard_hook(commit) or "")
+    for mode in ("shadow", "off"):
+        monkeypatch.setenv("IGX_GOAL_MODE", mode)
+        assert goal.shell_guard_hook(commit) is None
     monkeypatch.setenv("IGX_GOAL_MODE", "on")
     assert "stand down" in (goal.shell_guard_hook(commit) or "")
     for command in (

@@ -86,12 +86,12 @@ size gates keep the always-on context small so agents spend tokens on the task.
 |---|---|---|---|
 | `always` | `intergrax-core`, `intergrax-english-only-commits` | `.mdc`, `alwaysApply: true`, inlined extract | `@agent-env/rules/<id>.md` import in `CLAUDE.md` |
 | `cursor-always` | `igx-cursor-direct-execution`, `igx-cursor-progress-reporting` | `.mdc`, `alwaysApply: true` | not imported |
-| `explicit` | `intergrax-ci-hotfix`, `intergrax-iteration`, `intergrax-orchestrator-handoff` | `.mdc`, `alwaysApply: false` | skill `/<id>`, `disable-model-invocation: true` (Operator only) |
+| `explicit` | `intergrax-ci-hotfix`, `intergrax-iteration` | `.mdc`, `alwaysApply: false` | skill `/<id>`, `disable-model-invocation: true` (Operator only) |
 | `auto` | `intergrax-env-vendor-qualification`, `intergrax-independent-audit`, `intergrax-scenario-factory` | `.mdc`, `alwaysApply: false` | skill `/<id>`, model may invoke |
 | `retired` | see below | none | none |
 
 **Always-on core (`intergrax-core`).** Sections: Branch safety, Attribution, Session artifacts, Test budget, Token use, No
-polling, Orchestrator handoff, Environment (C10/C15), Product first, Autonomy, Model selection. `intergrax-english-only-commits`
+polling, Environment (C10/C15), Product first, Autonomy, Model selection. `intergrax-english-only-commits`
 requires English in commit messages, PR titles and bodies, and `gh pr create` text.
 
 **Retired tombstones.** Their content moved into `intergrax-core` sections; they produce no adapters.
@@ -181,13 +181,17 @@ publication checks); `IGX_TOKEN_HOOKS=0` disables the advisory token hooks.
 |---|---|---|
 | PreToolUse Bash / PowerShell | `igx_bash_guard.py` | Publication rules (below); dump limits; any guard error denies |
 | PreToolUse Read | `igx_read_guard.py` | Denies an un-ranged read of a file over 80 KB or 1500 lines (shows an outline); denies an identical repeated read in one context epoch |
-| (inside `igx_read_guard.py`) | `igx_read_budget.py` | Advisory: one line for an un-ranged read over 400 lines; runs in the read guard process, no registration of its own |
 | (inside `igx_bash_guard.py`) | `igx_test_log_hint.py` | Advisory: log pytest output under `.tmp/session/<task>/`; runs in the bash guard process, no registration of its own |
-| PreToolUse session tools | `igx_orch_handoff_guard.py` | Successor-orchestrator handoff needs a handoff file and a measured exhausted context |
-| SessionStart `compact\|resume`, PostCompact | `igx_read_guard.py epoch`, `igx_compact_pointer.py` | New context epoch; pointer to the active plan and its `Specification:` plus a checkpoint under `.tmp/checkpoints/` |
-| Stop | `igx_stop_guard.py` | Blocks stopping while a plan step is open (see section 5); at most three consecutive blocks without checkbox change |
-| PostToolUse | `igx_context_budget.py` | Advisory reminders at 70% and 90% of the context window |
-| PostToolUse `ExitPlanMode`, `Write\|Edit\|MultiEdit` | `igx_stop_guard.py autostart` | `ExitPlanMode` starts the stop guard for a valid plan; writing a plan file only reports `prepared, NOT started` |
+| SessionStart `startup\|resume\|compact` | `igx_reconcile.py session-start` | Digest of at most 15 lines (goal, open criteria, running items, live and dead waits, next ready items, plan and its `Specification:`), the background-task line, and the new read-guard context epoch (compact, resume) |
+| SubagentStop | `igx_reconcile.py subagent-stop` | Worktree sweep of the finished sub-agent (detached; every refusal rule of `igx_worktree_lifecycle`) |
+| Stop | `igx_stop_guard.py` | Mode `on` (default): `igx_reconcile.live_stop` refuses a stop only while a ready item exists, once per progress digest; non-owner, `error`/`aborted` and `stop_hook_active` stops pass; the Operator stop is sticky. Mode `off`, and Cursor: the plan guard of section 5 |
+| PostToolUse `ExitPlanMode` | `igx_stop_guard.py autostart` | `ExitPlanMode` starts the active plan for a valid plan; the goal record is imported on its first Stop |
+
+Registrations in `.claude/settings.json`: 12 before package C (handoff guard, read guard, bash guard, two SessionStart,
+PostCompact, two reclaim, Stop, context budget, two autostart), 6 after (bash guard, read guard, SessionStart, SubagentStop,
+Stop, ExitPlanMode autostart). Removed: the handoff guard and rule, compact pointer, context budget, read budget, the
+reclaim hook (its sweep runs inside `igx_reconcile.py`). `IGX_GOAL_MODE`: `on` (default), `shadow` (old guard decides, new
+code compares), `off`.
 
 `igx_bash_guard.py` publication checks (always on): `git push` needs an explicit remote and refspec and is denied when the
 destination is `development` (also via `HEAD`, `refs/heads/development`, `+` prefix), or with `--no-verify`, `--all`,
@@ -432,7 +436,7 @@ always reported.
 | Tests | What they guard |
 |---|---|
 | `tests/unit/governance/test_agent_merge_guard.py`, `test_agent_merge_verify_git.py` | Merge guard checks, path tiers, exit codes |
-| `test_bash_guard.py`, `test_read_guard.py`, `test_stop_guard.py`, `test_subagent_guard.py`, `test_igx_orch_handoff_guard.py` and other hook tests | Hook behavior |
+| `test_bash_guard.py`, `test_read_guard.py`, `test_stop_guard.py`, `test_subagent_guard.py`, `test_igx_reconcile_on.py` and other hook tests | Hook behavior |
 | `test_review_record.py`, `test_review_run.py` | Reviewer routes |
 | `test_agent_env_sync.py`, `test_codex_agent_env.py` | Adapter generation |
 | `test_claude_surface_unchanged.py` (with `fixtures/team_settings_base.json`) | Pins the Claude autonomy surface by git object id |

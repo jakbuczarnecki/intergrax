@@ -485,7 +485,7 @@ def unready_merge_request(data: dict) -> str | None:
 
 def _shadow_capture(data: dict) -> str | None:
     """Active plan before the old guard decides (``PLAN COMPLETE`` clears the pointer); never raises."""
-    if os.environ.get("IGX_GOAL_MODE", "").strip().lower() not in ("", "shadow"):
+    if os.environ.get("IGX_GOAL_MODE", "").strip().lower() != "shadow":
         return None
     try:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -497,8 +497,8 @@ def _shadow_capture(data: dict) -> str | None:
 
 
 def _shadow(data: dict, result: dict | None, plan: str | None = None) -> None:
-    """Shadow comparison with the goal reconcile (no effect on this guard; ``IGX_GOAL_MODE=off`` disables it)."""
-    if os.environ.get("IGX_GOAL_MODE", "").strip().lower() not in ("", "shadow"):
+    """Shadow comparison with the goal reconcile (only with ``IGX_GOAL_MODE=shadow``; no effect on this guard)."""
+    if os.environ.get("IGX_GOAL_MODE", "").strip().lower() != "shadow":
         return
     try:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -508,6 +508,19 @@ def _shadow(data: dict, result: dict | None, plan: str | None = None) -> None:
         igx_reconcile.shadow_stop(data, "block" if blocked else "allow", plan)
     except BaseException:  # noqa: BLE001, S110 - the new code must never change the old decision
         pass
+
+
+def _goal_mode() -> str:
+    value = os.environ.get("IGX_GOAL_MODE", "").strip().lower()
+    return value if value in ("off", "shadow") else "on"
+
+
+def _live_stop(data: dict) -> dict | None:
+    """Stop decision of ``igx_reconcile`` (mode ``on``); a failure of the new code never traps a session."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import igx_reconcile
+
+    return igx_reconcile.live_stop(data)
 
 
 def hook() -> int:
@@ -525,6 +538,9 @@ def hook() -> int:
         root = _discover_root(data)
         if root is None:
             return 0
+        if not _native_cursor(data) and _goal_mode() == "on":
+            result = _live_stop(data)  # Claude Code: the decision comes from igx_reconcile (plan 3.2, 10.5)
+            return _emit(result) if result else 0
         captured = _shadow_capture(data)
         result = decide(root, data)
         _shadow(data, result, captured)

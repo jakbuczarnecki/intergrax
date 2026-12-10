@@ -34,9 +34,9 @@ the run; the copy here is a reconstruction with the same role.
 4. Hook cases 9-10 can also be checked deterministically: start a plan whose first
    line is `Specification: docs/project/maintainers/delivery-specifications/ORION_CAMPAIGN.md`
    with `python scripts/hooks/igx_stop_guard.py start <plan>`, then run
-   `igx_stop_guard.py status` and `scripts/hooks/igx_compact_pointer.py` (source `resume`)
+   `igx_stop_guard.py status` and `scripts/hooks/igx_reconcile.py session-start` (source `resume`)
    for the owning session. Unit tests: `tests/unit/governance/test_stop_guard.py`,
-   `test_igx_compact_pointer.py`, `test_igx_orch_handoff_guard.py`.
+   `test_igx_reconcile_on.py`.
 
 ## Cases and results (run 2026-12-10, rule as merged in #1384)
 

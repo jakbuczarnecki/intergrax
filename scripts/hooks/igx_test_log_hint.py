@@ -11,13 +11,14 @@ read its tail. Other tools, other commands and malformed input produce no output
 from __future__ import annotations
 
 import json
+import os
 import sys
-from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from igx_compact_pointer import hooks_disabled  # noqa: E402
+def hooks_disabled() -> bool:
+    return os.environ.get("IGX_TOKEN_HOOKS", "").strip() == "0"
+
 
 MESSAGE = "Test run without a log file; prefer `... > .tmp/session/<task>/pytest.log 2>&1` and read its tail."
 LOG_MARKERS = (">", "| tail", "|tail", "tee")

@@ -15,9 +15,11 @@ unchanged input it gets exactly ONE more attempt, and a second failure with the 
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 from collections.abc import Callable
@@ -302,7 +304,7 @@ def _not_this_stop(root: Path, event: dict, session: str) -> str:
 
 def shadow_stop(event: dict, old_decision: str, captured_plan: str | None = None) -> None:
     """Compare the new decision with the old guard's (``block`` or ``allow``); effects only in shadow files."""
-    if os.environ.get("IGX_GOAL_MODE", "").strip().lower() not in ("", "shadow"):
+    if os.environ.get("IGX_GOAL_MODE", "").strip().lower() != "shadow":
         return
     root = _find_root(Path(str(event.get("cwd") or Path.cwd())).resolve(), pointer_cleared=bool(captured_plan))
     if root is None:
@@ -339,3 +341,232 @@ def shadow_stop(event: dict, old_decision: str, captured_plan: str | None = None
         "agree": old_decision == new, "reason": f"{decision.outcome}: {decision.reason}",
     }  # fmt: skip
     _log_line(root, line)
+
+
+# --- mode ``on``: the Stop, SessionStart and SubagentStop entry points (plan 3.2, 3.7) -------------------------------
+
+LIVE_LOG = Path(".tmp") / "session" / "autonomy" / "reconcile.jsonl"
+WAKE_INTERVAL = 900.0  # one scheduled wake-up per goal, every 15 minutes (plan 3.4)
+_SPEC = re.compile(r"^\s*Specification:\s*`?([^`\s]+)`?\s*$", re.MULTILINE)
+
+
+def _plan_goal(root: Path, plan: Path, session: str, now: float) -> tuple[Path, dict]:
+    """Record of the active plan: imported on first use, re-derived from the plan file on every call.
+
+    The plan file stays the place where steps are marked; lease, refusal digest and test evidence carry over.
+    The Operator stop is read from ``stopped-plans.json`` by ``import_plan`` (sticky until ``start --resume``).
+    """
+    gdir = goal.goals_dir(cwd=root)
+    gid = "plan-" + hashlib.sha1(str(plan.resolve()).encode()).hexdigest()[:12]  # noqa: S324
+    rec = goal.import_plan(gid, plan, session, root, now)
+    try:
+        prior = goal.load(gdir, gid)
+    except goal.GoalError:
+        return gdir, rec
+    for key in ("refusal", "tests", "acceptance", "created"):
+        rec[key] = prior.get(key, rec[key])
+    lease = prior["lease"]
+    if lease["owner"] != session:  # ownership moved through the CLI: a new epoch, the old owner fails fencing
+        seen = [*lease.get("sessions", []), session]
+        lease = {**lease, "owner": session, "epoch": lease["epoch"] + 1, "sessions": seen}
+    rec["lease"] = {**lease, "heartbeat": now}
+    return gdir, rec
+
+
+def _live_log(root: Path, line: dict) -> None:
+    try:
+        _log_line_to(root / LIVE_LOG, line)
+    except OSError:
+        pass
+
+
+def _log_line_to(path: Path, line: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(line) + "\n")
+
+
+def _block_reason(rec: dict, decision: Decision) -> str:
+    titles = {i["id"]: i.get("title", i["id"]) for i in rec["items"]}
+    names = "; ".join(f"{k}: {titles.get(k, k)[:100]}" for k in decision.items[:3]) or ", ".join(decision.derive[:3])
+    return (
+        f"Ready plan step: {names}. Continue it, or another independent ready step. A step that waits on an executor, "
+        "reviewer, CI or the Operator is `- [!] <step> - waiting: <who>`; a finished step is `- [x]`. "
+        "Stop only with ESCALATION: <type>, or when nothing unblocked is left."
+    )
+
+
+def live_stop(event: dict) -> dict | None:  # noqa: C901
+    """Stop decision in mode ``on``: ``None`` allows; a ``{"decision": "block", ...}`` dict refuses this stop.
+
+    Non-owners and ``error`` / ``aborted`` stops are nobody's to refuse. A refusal is issued only for a ready item and
+    only once per progress digest; ``stop_hook_active`` withholds it. The record grants nothing: it can only refuse.
+    """
+    root = _find_root(Path(str(event.get("cwd") or Path.cwd())).resolve())
+    plan_text = capture_plan(event) if root is not None else None
+    if root is None or not plan_text:
+        return None
+    plan = Path(plan_text)
+    plan = plan if plan.is_absolute() else root / plan
+    if not plan.is_file():
+        return None
+    session = str(event.get("session_id") or "")
+    skip = _not_this_stop(root, event, session)
+    if skip:
+        _live_log(root, {"time": time.time(), "session": session, "new": "allow", "reason": skip})
+        return None
+    now = time.time()
+    gdir = goal.goals_dir(cwd=root)
+    with goal.locked(gdir):
+        gdir, rec = _plan_goal(root, plan, session, now)
+        decision = reconcile(rec, local_probes(gdir, now), bool(event.get("stop_hook_active")))
+        apply_actions(rec, decision.actions)
+        if decision.refuse:
+            rec["refusal"] = {"digest": decision.digest}
+        if decision.wake:  # recorded, so that reconcile reuses it; the native scheduler picks it up from here
+            goal.set_wakeup(rec, "wake-" + rec["id"], now, WAKE_INTERVAL)
+        finished = decision.outcome in ("verify-goal", "close") and not rec["acceptance"]
+        if finished:
+            rec["status"] = "done"
+        goal.save(gdir, rec)
+    _live_log(
+        root,
+        {
+            "time": now, "session": session, "goal": rec["id"], "new": "block" if decision.refuse else "allow",
+            "reason": f"{decision.outcome}: {decision.reason}", "stalled": decision.stalled,
+        },
+    )  # fmt: skip
+    if finished:  # every step of the plan is done: the plan pointer and its stop state are cleared
+        for rel in (Path(".tmp/session/autonomy/active-plan"), Path(".tmp/session/autonomy/stop-state.json")):
+            (root / rel).unlink(missing_ok=True)
+        return None
+    return {"decision": "block", "reason": _block_reason(rec, decision)} if decision.refuse else None
+
+
+RESUMED = (
+    "Session resumed after a restart: background commands and sub-agents started before it no longer run and will "
+    "send no notification (unless listed below as running). Do not wait for them. Use finished results as they are; "
+    "rerun only what has no result."
+)
+COMPACTED = (
+    "Context was compacted, nothing was restarted: background commands and sub-agents started earlier still run "
+    "and will notify. Do not start them again and do not wait in a loop."
+)
+
+
+def _git_root(start: Path) -> Path | None:
+    return next((p for p in (start, *start.parents) if (p / ".git").exists()), None)
+
+
+def task_state_for(cwd: Path, source: str) -> str | None:
+    """What happened to background work, by event: a restart ended it, a compaction did not; plus recorded states."""
+    if source not in ("resume", "compact"):
+        return None
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import igx_bounded  # noqa: PLC0415
+
+    directory = (_git_root(cwd.resolve()) or cwd) / igx_bounded.TASK_DIR
+    if source == "resume":
+        found = igx_bounded.records(directory)  # a record left running by a dead wrapper becomes cancelled
+    else:
+        found = igx_bounded.snapshot(directory)  # read only: the wrappers still run
+    found = sorted(found, key=lambda record: str(record.get("started") or ""), reverse=True)[:20]
+    states = "; ".join(igx_bounded.line_for(record) for record in found)
+    head = RESUMED if source == "resume" else COMPACTED
+    return f"{head} Recorded tasks: {states}." if states else head
+
+
+def _goal_digest(payload: dict) -> str:
+    root = _find_root(Path(str(payload.get("cwd") or Path.cwd())).resolve())
+    plan_text = capture_plan(payload) if root is not None else None
+    if root is None or not plan_text:
+        return ""
+    plan = Path(plan_text)
+    plan = plan if plan.is_absolute() else root / plan
+    if not plan.is_file():
+        return ""
+    _, rec = _plan_goal(root, plan, str(payload.get("session_id") or ""), time.time())  # read only: nothing is saved
+    spec = _SPEC.search(plan.read_text(encoding="utf-8", errors="replace"))
+    lines = [*digest(rec)[:7], f"plan: {plan}" + (f"; specification: {spec.group(1)}" if spec else "")]
+    return "\n".join(lines[:15])
+
+
+def session_start(payload: dict) -> dict | None:
+    """SessionStart digest of the active goal (at most 15 lines) and the background-task line; resets the read epoch."""
+    if str(payload.get("source") or "") in ("compact", "resume") and payload.get("session_id"):
+        try:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import igx_read_guard  # noqa: PLC0415
+
+            igx_read_guard.reset_epoch(str(payload.get("session_id") or ""))
+        except Exception:  # noqa: BLE001, S110 - an advisory reset must never break a session
+            pass
+    text = ""
+    with contextlib.suppress(Exception):  # the digest is an extra: its failure must not cost the task line
+        text = _goal_digest(payload)
+    if os.environ.get("IGX_TOKEN_HOOKS", "").strip() != "0":
+        with contextlib.suppress(Exception):
+            state = task_state_for(Path(str(payload.get("cwd") or Path.cwd())), str(payload.get("source")))
+            text = f"{text}\n{state}".strip() if state else text
+    return {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}} if text else None
+
+
+def sweep_command(payload: dict) -> list[str] | None:
+    """Command of the worktree sweep for the finished session (and sub-agent), or None when there is nothing to do."""
+    worker = Path(__file__).resolve().with_name("igx_worktree_lifecycle.py")
+    session = str(payload.get("session_id") or "")
+    if not session or not worker.is_file():
+        return None
+    argv = [sys.executable, str(worker), "reclaim", "--scope", "session", "--session", session, "--quiet"]
+    argv += ["--delay-s", "5"]
+    agent = str(payload.get("agent_id") or "")
+    if agent:
+        argv += ["--agent", agent]
+    return argv
+
+
+def sweep(payload: dict) -> None:
+    """Worktree sweep of a finished sub-agent or session: detached, never blocks, every refusal rule of the worker."""
+    import subprocess  # noqa: PLC0415
+
+    argv = sweep_command(payload)
+    if argv is None:
+        return
+    cwd = str(payload.get("cwd") or os.getcwd())
+    try:
+        done = subprocess.run(  # noqa: S603
+            ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],  # noqa: S607
+            cwd=cwd, capture_output=True, text=True, encoding="utf-8", check=False, timeout=20,
+        )  # fmt: skip
+        out = done.stdout.strip()
+        main_dir = str(Path(out).parent) if done.returncode == 0 and out else cwd
+    except (OSError, subprocess.TimeoutExpired):
+        main_dir = cwd
+    flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    subprocess.Popen(  # noqa: S603
+        argv, cwd=main_dir if Path(main_dir).is_dir() else None, stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=flags, close_fds=True,
+    )  # fmt: skip
+
+
+def main(argv: list[str]) -> int:
+    """Hook entry: ``session-start`` (SessionStart) and ``subagent-stop`` (SubagentStop); both fail open."""
+    if os.environ.get("IGX_HOOKS", "").strip().lower() == "off" or goal.mode() == "off":
+        return 0
+    try:
+        raw = sys.stdin.read() or "{}"
+        payload = json.loads(raw)
+        payload = payload if isinstance(payload, dict) else {}
+        if argv[1:2] == ["session-start"]:
+            out = session_start(payload)
+            if out:
+                sys.stdout.write(json.dumps(out))
+        elif argv[1:2] == ["subagent-stop"]:
+            sweep(payload)
+    except Exception:  # noqa: BLE001, S110 - a hook must never fail the session
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

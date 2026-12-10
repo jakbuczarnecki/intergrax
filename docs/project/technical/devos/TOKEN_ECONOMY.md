@@ -16,9 +16,7 @@ and in the orchestrator's explicit dispatch arguments.
 |------|------|
 | `scripts/governance/token_usage.py` | Offline analyser of local transcripts: dedup per message id, cost estimate, compactions, planning cost before the first edit/dispatch, tool counts, dispatch `type:model` pairs, actual model per subagent type. Aggregates only. |
 | `scripts/governance/token_budget.py` | Advisory rolling monitor, 15 and 60 minutes, `NORMAL`/`WARNING`/`EXCEEDED`/`UNKNOWN`. `--watch SECONDS` for a terminal. Never stops a process. |
-| `scripts/hooks/igx_context_budget.py` | PostToolUse, advisory: one reminder at 70% and one at 90% of the context window per session; re-armed after compaction. |
-| `scripts/hooks/igx_compact_pointer.py` | SessionStart (`compact`/`resume`): names the active plan and its `Specification:` line, and `.tmp/checkpoints/<session_id>.md` (or the branch file). Pointer only. |
-| `scripts/hooks/igx_read_budget.py` | PreToolUse on `Read`, advisory (T-IGX-103-B): when a file has more than `IGX_READ_MAX_LINES` (default 400) lines and the call sets neither `offset` nor `limit`, adds one line preferring Grep or ranged Read. Never blocks; complements `igx_read_guard.py`, which denies only much larger reads. |
+| `scripts/hooks/igx_reconcile.py` | SessionStart (`startup`/`resume`/`compact`): digest of the active goal or plan with its `Specification:` line and the background-task line; resets the read-guard context epoch. Replaces the compact pointer. |
 | `scripts/hooks/igx_test_log_hint.py` | PreToolUse on `Bash`, advisory (T-IGX-103-C): when a command runs `pytest` without `>`, `\| tail` or `tee`, adds one line preferring a log under `.tmp/session/<task>/` and reading its tail. Never blocks; exit 0. Wired in the team settings and the local profile. |
 | `scripts/claude/igx-claude.ps1` | CLI launcher with profiles `orchestration`, `implementation`, `research`, `review`. |
 | `scripts/claude/profiles/` | `token-economy.settings.json` (env + the three hooks), `mcp-empty.json`, `routing.md`. |
@@ -37,9 +35,8 @@ including worktrees, gets them without a local file. Existing keys (permissions,
 
 `scripts/claude/apply_local_profile.py` is now optional. With both active the hooks run twice:
 
-- context budget: both runs share the per-session state file under `.tmp/token-economy/hook-state/`, so the 70%
-  and 90% reminders are not duplicated (verified in `igx_context_budget.py`);
-- read budget and compact pointer: stateless, so their one-line hint may appear twice.
+- the context-budget, read-budget and compact-pointer hooks were removed in package C (the SessionStart digest is in
+  `igx_reconcile.py`); the local profile now carries only `env`, so nothing runs twice.
 
 To avoid the doubling, roll the local profile back:
 `python scripts/claude/apply_local_profile.py .claude/settings.local.json --rollback`.
@@ -67,7 +64,6 @@ Evidence (four orchestrator reports): every call carries about 122-133k tokens o
 - Compaction window: the team `.claude/settings.json` sets `CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000`.
   T-IGX-103-C lowered it to 120000; T-IGX-142-A restored 200000 because the fixed post-compaction context (system
   prompt, tool schemas, summary) refilled a 120k window within a few turns and long sessions thrashed and aborted.
-  `igx_context_budget.py` follows this value.
 - Test logs: redirect to `.tmp/session/<task>/pytest.log 2>&1` and read only the tail; the advisory hook
   `igx_test_log_hint.py` reminds on a bare `pytest` run.
 - One fresh session per work package, with a short handoff file under `.tmp/session/handoff/`.

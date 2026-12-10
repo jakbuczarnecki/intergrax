@@ -5,7 +5,7 @@ Records live in ``<git common dir>/igx-goals/<goal-id>.json`` (shadow copies in 
 allocation table in ``alloc.json`` beside them. Every write is a temp file plus ``os.replace`` under one exclusive
 lock file. The record GRANTS NOTHING: nothing here returns an allow decision; it is read only to deny (fencing,
 Operator stop) and to schedule. Nothing in this module is wired into a hook except ``shell_guard_hook``, which
-returns None unless ``IGX_GOAL_MODE=on``.
+is active in the default mode ``on`` (``off`` and ``shadow`` disable it).
 
 Verbs implemented: ``open`` (creates the record; also acquire / takeover of the lease), ``item``, ``wait``,
 ``reserve``, ``release``, ``test-claim``, ``test-record``, ``status``, ``stop``, ``resume``, ``import-plan``,
@@ -92,6 +92,12 @@ def pid_alive(pid: int) -> bool:
     except OSError:
         return True
     return True
+
+
+def mode() -> str:
+    """``IGX_GOAL_MODE``: ``off`` and ``shadow`` as named; empty or any other value is the default, ``on``."""
+    value = os.environ.get("IGX_GOAL_MODE", "").strip().lower()
+    return value if value in ("off", "shadow") else "on"
 
 
 def common_dir(root: Path) -> Path:
@@ -822,10 +828,10 @@ def export_plan(rec: dict, out: Path, root: Path) -> None:
 def shell_guard_hook(data: dict) -> str | None:
     """Renew the caller's heartbeat; deny reason when its lease was superseded and the command has outside effect.
 
-    Inactive unless ``IGX_GOAL_MODE=on``; never raises; never returns an allow.
+    Inactive when ``IGX_GOAL_MODE`` is ``off`` or ``shadow``; never raises; never returns an allow.
     """
     try:
-        if os.environ.get("IGX_GOAL_MODE", "").strip().lower() != "on":
+        if mode() != "on":
             return None
         session = str(data.get("session_id") or "")
         command = str((data.get("tool_input") or {}).get("command") or "")

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 from scripts.hooks import igx_bounded as bounded
-from scripts.hooks import igx_compact_pointer as pointer
+from scripts.hooks import igx_reconcile as recon
 from scripts.hooks import igx_stop_guard as stop_guard
 
 SCRIPT = Path(bounded.__file__)
@@ -177,13 +177,14 @@ def test_limit_must_be_finite_and_positive(tmp_path: Path) -> None:
     assert bounded.run("x", bounded.MAX_LIMIT_S + 1, _py("print(1)"), tmp_path, rerun=False) == 2
 
 
-def test_a_failing_task_line_keeps_the_checkpoint_pointer(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_failing_task_line_never_breaks_the_session_start_digest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     def boom(cwd: Path, source: str) -> str:
         raise PermissionError("record is locked")
 
-    monkeypatch.setattr(pointer, "task_state_for", boom)
-    payload = {"source": "resume", "cwd": str(_repo(tmp_path))}
-    assert pointer.with_task_state(payload) == pointer.handle(payload)
+    monkeypatch.setattr(recon, "task_state_for", boom)
+    assert recon.session_start({"source": "resume", "cwd": str(_repo(tmp_path))}) is None  # was the compact pointer
 
 
 def _repo(tmp_path: Path) -> Path:
@@ -203,21 +204,21 @@ def test_restart_compaction_and_other_starts_are_told_apart(tmp_path: Path) -> N
     dead = {"name": "lost", "state": "running", "pid": 0, "child_pid": 0, "limit_s": 60, "exit_code": None}
     (tasks / "lost.task.json").write_text(json.dumps(dead), encoding="utf-8")
 
-    compact = _context(pointer.with_task_state({"source": "compact", "cwd": str(root)}))
+    compact = _context(recon.session_start({"source": "compact", "cwd": str(root)}))
     assert "still run" in compact and "lost: running" in compact
     assert _record(tasks, "lost")["state"] == "running"  # a compaction changes nothing
 
-    resume = _context(pointer.with_task_state({"source": "resume", "cwd": str(root)}))
+    resume = _context(recon.session_start({"source": "resume", "cwd": str(root)}))
     assert "no longer run" in resume and "lost: cancelled" in resume and "done: success (exit 0," in resume
     assert _record(tasks, "done")["state"] == "success"  # a finished result survives the restart
 
-    assert pointer.with_task_state({"source": "startup", "cwd": str(root)}) is None
-    assert pointer.with_task_state({"source": "clear", "cwd": str(root)}) is None
+    assert recon.session_start({"source": "startup", "cwd": str(root)}) is None
+    assert recon.session_start({"source": "clear", "cwd": str(root)}) is None
 
 
 def test_kill_switch_silences_the_recovery_line(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("IGX_TOKEN_HOOKS", "0")
-    assert pointer.with_task_state({"source": "resume", "cwd": str(_repo(tmp_path))}) is None
+    assert recon.session_start({"source": "resume", "cwd": str(_repo(tmp_path))}) is None
 
 
 def _plan(tmp_path: Path, text: str) -> list[str]:
