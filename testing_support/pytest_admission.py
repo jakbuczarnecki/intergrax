@@ -428,12 +428,12 @@ def heavy_run_reason(
     env = os.environ if env is None else env
     if env.get("CI") or env.get(HEAVY_ENV, "").strip() == "1" or env.get(SLOT_ENV) or env.get(CHECKPOINT_ENV):
         return None
-    named = [arg for arg in args if not arg.startswith("-")]
+    named = [(cwd / arg.split("::", 1)[0]).resolve() for arg in args if not arg.startswith("-")]
+    named = [path for path in named if path.exists()]  # a filter or marker word is no target
     if not named:
         return None if collect_only else "a run without a test path (the whole test tree)"
     base = root.resolve()
-    for arg in named:
-        path = (cwd / arg.split("::", 1)[0]).resolve()
+    for path in named:
         if not path.is_dir():
             continue
         try:
