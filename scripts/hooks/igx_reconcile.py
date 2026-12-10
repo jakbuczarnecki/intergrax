@@ -11,6 +11,11 @@ one comparison line; it can never change the old Stop decision.
 Retry bounds (plan 10.5): a dead producer is requeued with attempts + 1 and goes to ``blocked`` once attempts reach
 ``MAX_ATTEMPTS`` (3). A ``failed`` item is retried when its input changed (counter ``unchanged_retries`` reset); with an
 unchanged input it gets exactly ONE more attempt, and a second failure with the same input leads to ``blocked``.
+
+Work-conserving dispatch: every ready item whose dependencies are ``done`` and whose scope is free is chosen, up to the
+free executor slots (``Probes.slots``; ``None`` = unbounded). A ``continue`` decision is refused by key (progress digest
+plus the fill set): a new key always refuses, an unchanged key refuses at most ``REFUSAL_LIMIT`` times per
+``REFUSAL_RESET`` seconds, so a session that cannot act is never trapped and one that idles is asked again.
 """
 
 from __future__ import annotations
@@ -34,6 +39,8 @@ except ImportError:  # run from the hook directory
     import igx_goal as goal  # type: ignore[no-redef]
 
 MAX_ATTEMPTS = 3
+REFUSAL_LIMIT = 2  # refusals of one unchanged key (``stop_hook_active`` included) before the stop is allowed
+REFUSAL_RESET = 600.0  # an unchanged key is refused again after this long (a wake-up turn that idles is asked again)
 LOG = Path(".tmp") / "session" / "autonomy" / "shadow-reconcile.jsonl"
 
 
@@ -45,7 +52,8 @@ class Probes:
     reservable: Callable[[dict], bool] = lambda item: True  # noqa: E731
     evidence_valid: Callable[[dict], bool] = goal.evidence_valid
     refresh_remote: Callable[[], bool] = lambda: False  # noqa: E731 - refresh origin/development once; True if it ran
-    agent: Callable[[dict, dict], dict | None] = lambda rec, prod: None  # noqa: E731 - evidence of sub-agent progress
+    slots: int | None = None  # free executor slots of the owning session (None: unbounded)
+    held: Callable[[str], bool] = lambda rid: True  # noqa: E731 - reservation ``goal/item`` still in the table
 
 
 @dataclass
@@ -57,10 +65,13 @@ class Decision:
     derive: list[str] = field(default_factory=list)
     escalation: str = ""
     digest: str = ""
-    refuse: bool = False  # a stop is refused only for ``continue`` on a changed digest
-    stalled: bool = False  # refusal withheld: unchanged digest or ``stop_hook_active``
+    refuse: bool = False  # a stop is refused for ``continue`` on a new key, or an unchanged key within its bound
+    stalled: bool = False  # refusal withheld: the unchanged key reached its bound
     wake: bool = False  # one wake-up must be registered (none stored yet)
     actions: list[dict] = field(default_factory=list)  # item state changes the caller may apply
+    accept: list[str] = field(default_factory=list)  # delivered items the orchestrator still verifies and accepts
+    key: str = ""  # refusal key: progress digest plus the fill set
+    schedule: dict = field(default_factory=dict)  # deterministic scheduling diagnostics
 
 
 def progress(rec: dict) -> str:
@@ -72,6 +83,34 @@ def progress(rec: dict) -> str:
         len(rec["tests"]),
     ]
     return hashlib.sha1(json.dumps(state).encode()).hexdigest()[:16]  # noqa: S324
+
+
+def refusal_key(dig: str, items: list[str], accept: list[str], derive: list[str]) -> str:
+    raw = json.dumps([dig, sorted(items), sorted(accept), sorted(derive)])
+    return hashlib.sha1(raw.encode()).hexdigest()[:16]  # noqa: S324
+
+
+def should_refuse(rec: dict, key: str, now: float) -> bool:
+    """A new key refuses; an unchanged key refuses up to ``REFUSAL_LIMIT`` times, again after ``REFUSAL_RESET``."""
+    prior = rec.get("refusal") or {}
+    if prior.get("key") != key:
+        return True
+    return int(prior.get("count") or 0) < REFUSAL_LIMIT or now - float(prior.get("at") or 0) >= REFUSAL_RESET
+
+
+def record_refusal(rec: dict, decision: Decision, now: float) -> None:
+    """Store the refusal of this stop. Digest and key are of the state AFTER the applied actions: our own requeue of
+    a dead producer must not count as progress of the next stop."""
+    dig = progress(rec)
+    key = refusal_key(dig, decision.items, decision.accept, decision.derive) if decision.key else ""
+    prior = rec.get("refusal") or {}
+    same = bool(key) and prior.get("key") == key and now - float(prior.get("at") or 0) < REFUSAL_RESET
+    rec["refusal"] = {
+        "digest": dig,
+        "key": key,
+        "count": int(prior.get("count") or 0) + 1 if same else 1,
+        "at": float(prior.get("at") or now) if same else now,
+    }
 
 
 def _requeue(it: dict, why: str, release: bool = True) -> dict:
@@ -95,9 +134,6 @@ def apply_actions(rec: dict, actions: list[dict], gdir: Path | None = None) -> l
         item["last_digest"] = item.get("input")
         if "unchanged_retries" in act:
             item["unchanged_retries"] = act["unchanged_retries"]
-        if "recover" in act:  # where the executor that stopped working left its result
-            item["recover"] = act["recover"]
-            item.pop("producer", None)
         if act.get("release") and gdir is not None:
             released += goal.release_held(gdir, f"{rec['id']}/{act['item']}")
     return released
@@ -114,6 +150,7 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
     live: list[str] = []
     operator: list[str] = []
     actions: list[dict] = []
+    accept: list[str] = []
     eff: dict[str, str] = {}
 
     def wait_state(key: str | None) -> str:
@@ -122,7 +159,10 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
             return "dead"
         if w.get("state") == "satisfied":
             return "satisfied"
-        state = "live" if w["kind"] == "operator" else probes.wait(w["kind"], w["arg"])
+        if w.get("release"):  # a scope wait needs the reservation back, never the holder's success
+            state = "live" if probes.held(w["arg"]) else "satisfied"
+        else:
+            state = "live" if w["kind"] == "operator" else probes.wait(w["kind"], w["arg"])
         prod = w.get("producer")
         if state == "live" and prod and not (probes.pid_alive(int(prod["pid"])) and probes.now <= prod["deadline"]):
             return "dead"
@@ -132,22 +172,11 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
         s = it["state"]
         eff[it["id"]] = s
         if s == "running":
-            # existence is not progress: a sub-agent that only still exists is settled from what the host recorded
-            prod = it.get("producer")
-            st = goal.producer_state(rec, prod, probes.now, probes.pid_alive, probes.agent)
-            if st == "live":
-                live.append(it["id"])
-            elif st == "dead":
+            # a process producer lives while its pid does; a sub-agent (no pid) while its session owns the goal
+            if not goal.producer_live(rec, it.get("producer"), probes.now, probes.pid_alive):
                 actions.append(_requeue(it, "dead-producer"))
             else:
-                seen = probes.agent(rec, prod) or {}
-                left = {"agent": prod.get("agent"), "worktree": seen.get("worktree", ""), "why": st}
-                if st in ("done", "blocked"):  # its verdict stands although no SubagentStop delivered it
-                    act = {"item": it["id"], "state": st, "attempts": it.get("attempts", 0), "why": "recovered-result",
-                           "release": True}  # fmt: skip
-                else:
-                    act = _requeue(it, "stalled-producer" if st == "stalled" else "no-report")
-                actions.append({**act, "recover": left})
+                live.append(it["id"])
         elif s == "waiting":
             st = wait_state(it.get("wait"))
             if st == "satisfied":
@@ -160,6 +189,8 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
                 operator.append(waits[it["wait"]]["key"])
             else:
                 live.append(waits[it["wait"]]["key"])
+        elif s == "delivered":
+            accept.append(it["id"])  # the executor handed back: orchestrator work, never done by itself
         elif s in ("failed", "blocked") and not it.get("held") and it.get("input") != it.get("last_digest"):
             act = _requeue(it, "input-changed", release=False)  # retried when its input changed
             act["unchanged_retries"] = 0
@@ -189,31 +220,57 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
                 eff[it["id"]] = "blocked-by"
     running = [i for i in rec["items"] if eff[i["id"]] == "running"]
     chosen: list[dict] = []
-    starved = False
+    queued: list[str] = []
+    dep_blocked: list[str] = []
+    conflicts: list[str] = []
+    refused: list[str] = []
     for it in rec["items"]:
-        if eff[it["id"]] != "ready" or any(eff[d] != "done" for d in it["after"]):
+        if eff[it["id"]] != "ready":
+            continue
+        if any(eff[d] != "done" for d in it["after"]):
+            dep_blocked.append(it["id"])
             continue
         if any(goal.scopes_overlap(it["scope"], o["scope"]) for o in [*running, *chosen]):
+            conflicts.append(it["id"])
             continue
-        if probes.reservable({**it, "goal": rec["id"]}):
+        if probes.slots is not None and len(chosen) >= probes.slots:
+            queued.append(it["id"])
+        elif probes.reservable({**it, "goal": rec["id"]}):
             chosen.append(it)
         else:
-            starved = True
+            refused.append(it["id"])
+    starved = bool(refused) and not chosen
     has_wake = bool(rec["lease"].get("wakeup"))
-    base = {"digest": dig, "actions": actions}
-    if chosen:
-        refuse = not stop_hook_active and (rec.get("refusal") or {}).get("digest") != dig
+    schedule = {
+        "active": [i["id"] for i in running],
+        "ready": [c["id"] for c in chosen] + queued + refused,
+        "dispatch": [c["id"] for c in chosen],
+        "free_slots": probes.slots,
+        "queued": queued,
+        "accept": accept,
+        "dep_blocked": dep_blocked[:20],
+        "scope_conflicts": conflicts[:20],
+        "resource_refusals": refused[:20],
+    }
+    base = {"digest": dig, "actions": actions, "accept": accept, "schedule": schedule}
+    if chosen or accept:
+        ids = [c["id"] for c in chosen]
+        key = refusal_key(dig, ids, accept, [])
+        refuse = should_refuse(rec, key, probes.now)
         return Decision(
             "continue",
-            "ready item",
-            items=[c["id"] for c in chosen],
+            "ready item" if chosen else "accept delivered item",
+            items=ids,
             refuse=refuse,
             stalled=not refuse,
-            wake=not refuse and not has_wake,
+            wake=not refuse and not has_wake and not running,
+            key=key,
             **base,
         )
+    if queued:  # every slot runs an executor: its completion resumes the session (host-signalled, no wake-up)
+        return Decision("wait", "executor slots full", waits=["executors"], **base)
     if starved:
-        return Decision("wait", "resources", waits=["resources"], wake=not has_wake, **base)
+        return Decision("wait", "resources", waits=["resources"], wake=not has_wake and not running, **base)
     pending = [i for i in rec["items"] if eff[i["id"]] != "done"]
     if not pending and rec.get("spec_drift"):  # the pinned specification changed: never close over the old scope
         return Decision("verify-goal", "specification revision changed", derive=["spec-sync"], **base)
@@ -238,7 +295,8 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
     covered = {c for i in rec["items"] for c in i.get("criteria", [])}
     derive = [c["id"] for c in rec["acceptance"] if c["state"] == "open" and c["id"] not in covered]
     if derive:
-        refuse = not stop_hook_active and (rec.get("refusal") or {}).get("digest") != dig
+        key = refusal_key(dig, [], [], derive)
+        refuse = should_refuse(rec, key, probes.now)
         return Decision(
             "continue",
             "derive items from open criteria",
@@ -246,6 +304,7 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
             refuse=refuse,
             stalled=not refuse,
             wake=not refuse and not has_wake,
+            key=key,
             **base,
         )
     blocked = [f"{i['id']}:{eff[i['id']]}" for i in pending]
@@ -269,10 +328,16 @@ def digest(rec: dict) -> list[str]:
         + (" STOPPED by Operator" if rec["stopped"] else ""),
         f"open criteria ({len(crit)}): {', '.join(crit[:8])}",
         f"running: {', '.join(i['id'] for i in items if i['state'] == 'running') or '-'}",
+        *(
+            [f"delivered (accept): {', '.join(i['id'] for i in items if i['state'] == 'delivered')}"]
+            if any(i["state"] == "delivered" for i in items)
+            else []
+        ),
         f"live waits: {', '.join(w['key'] for w in rec['waits'] if w.get('state') == 'live') or '-'}",
         f"dead waits: {', '.join(w['key'] for w in rec['waits'] if w.get('state') == 'dead') or '-'}",
         f"next ready: {', '.join(ready[:5]) or '-'}",
         f"items: {len(done)}/{len(items)} done",
+        *([schedule_line(rec["schedule"])] if rec.get("schedule") else []),
     ]
     if rec.get("recovery"):  # after the drift line: both stay within the first 7 lines the SessionStart digest keeps
         lines.insert(
@@ -280,6 +345,22 @@ def digest(rec: dict) -> list[str]:
             f"NEEDS RECOVERY: {rec['recovery']['reason']} - resume it (/igx-run-plan), do not start over",
         )
     return lines[:15]
+
+
+def schedule_line(sched: dict) -> str:
+    """One deterministic diagnostics line of the last reconcile."""
+
+    def n(key: str) -> str:
+        return str(len(sched.get(key) or []))
+
+    slots = sched.get("free_slots")
+    return (
+        f"schedule: active {n('active')}, ready {n('ready')}, "
+        f"dispatch {', '.join(sched.get('dispatch') or []) or '-'}, "
+        f"free slots {'-' if slots is None else slots}, accept {n('accept')}, dependency-blocked {n('dep_blocked')}, "
+        f"scope conflicts {n('scope_conflicts')}, resource refusals {n('resource_refusals')}, "
+        f"stale reservations {n('stale_reservations')}, outcome {sched.get('outcome', '-')} at {sched.get('at', '-')}"
+    )
 
 
 FETCH_PAUSE = 300.0  # the remote-tracking ref is refreshed at most this often (never on every Stop)
@@ -367,10 +448,12 @@ def local_probes(gdir: Path, now: float | None = None, free: tuple[int, int] | N
         found = next((i for i in rec["items"] if i["id"] == item), None)
         return "dead" if found is None else "satisfied" if found["state"] == "done" else "live"
 
+    def held(rid: str) -> bool:
+        return any(r["id"] == rid for r in goal._alloc(gdir)["reservations"])  # noqa: SLF001
+
     return Probes(
-        now=when, wait=wait, reservable=reservable, evidence_valid=evidence, refresh_remote=refresh,
-        agent=goal.agent_probe,
-    )  # fmt: skip
+        now=when, wait=wait, reservable=reservable, evidence_valid=evidence, refresh_remote=refresh, held=held
+    )
 
 
 def _find_root(start: Path, pointer_cleared: bool = False) -> Path | None:
@@ -409,7 +492,7 @@ def _not_this_stop(root: Path, event: dict, session: str) -> str:
     except (OSError, ValueError):
         state = {}
     owner = str(state.get("owner") or "") if isinstance(state, dict) else ""
-    if session != owner:
+    if not goal.same_session(session, owner):
         return "allow: the session does not own the plan"
     return ""
 
@@ -445,7 +528,7 @@ def shadow_stop(event: dict, old_decision: str, captured_plan: str | None = None
             pass
         decision = reconcile(rec, local_probes(gdir, now), bool(event.get("stop_hook_active")))
         if decision.refuse:
-            rec["refusal"] = {"digest": decision.digest}
+            record_refusal(rec, decision, now)
         goal.save(gdir, rec)
     new = "block" if decision.refuse else "allow"
     line = {
@@ -614,7 +697,7 @@ def _plan_record(root: Path, plan: Path, session: str, now: float) -> tuple[Path
     _log_removed(root, prior, now, _merge_plan(prior, new))
     goal.check_spec_drift(prior, root)
     lease = prior["lease"]
-    if lease["owner"] != session:  # the plan pointer names this session as owner: a new epoch, the old owner fails
+    if not goal.same_session(lease["owner"], session):  # the pointer names this session as owner: a new epoch
         lease = {
             **lease,
             "owner": session,
@@ -684,23 +767,390 @@ def _log_line_to(path: Path, line: dict) -> None:
         handle.write(json.dumps(line) + "\n")
 
 
+# --- executors observed on the host -----------------------------------------------------------------------------
+# The host keeps one record per sub-agent: ``<projects>/<key>/<cli session>/subagents/agent-<id>.meta.json`` (type,
+# description, ``finished``; ``stoppedByUser`` or ``worktreeCleanlyRemoved`` on some ended records) beside its
+# transcript ``agent-<id>.jsonl`` (first line: the prompt). A record without an end marker is live only while its
+# transcript moves (``AGENT_IDLE``): a killed executor or a restarted host never holds an item or a slot. That is the
+# only truth about which executors run; the goal record follows it, whatever the orchestrator registered or forgot.
+
+EXECUTOR_TYPES = ("igx-implementer",)  # the executors the slot limit counts
+READER_TYPES = ("Explore", "Plan", "igx-reviewer", "claude-code-guide", "statusline-setup", "web-fetch")  # own no item
+DEFAULT_SLOTS = 6
+LAUNCH_GRACE = 180.0  # a registered executor without a host record after this long never started
+STOP_GRACE = 30.0  # at Stop the turn's launches are done: the host has written their records by now
+AGENT_TTL = 3600.0
+AGENT_IDLE = 3600.0  # an unfinished executor record whose transcript did not move for this long is dead
+TASK_BEAT = 300.0  # a bounded command (``igx_bounded``) whose record moved within this long still works
+_ENDED = ("stoppedByUser", "worktreeCleanlyRemoved")  # end markers of host records without ``finished``
+_REF = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)+")
+_ITEM_LINE = re.compile(r"^\s*Items?:\s*(.+)$", re.MULTILINE)
+_HAND_BACK = re.compile(r"^\s*(DONE|BLOCKED):", re.MULTILINE)  # a hand-back line of the executor's final message
+
+
+@dataclass
+class HostAgent:
+    id: str
+    type: str
+    finished: bool
+    refs: frozenset[str]  # the ids it was assigned: ``Item:`` lines of the prompt, the description's leading id
+    path: Path | None = None  # the transcript (read only for a lost notification)
+    silent: float = 0.0  # seconds since the record or its transcript last moved
+    stale: bool = False  # unfinished, silent for longer than ``AGENT_IDLE`` and no command of its own works: dead
+    worktree: str = ""  # where it works: what it left is recovered from there
+    busy: bool = False  # a bounded command it started in its worktree still works (a long test is no deadlock)
+
+
+@dataclass
+class HostView:
+    observable: bool = False  # the session's transcript exists: a missing executor record is meaningful
+    agents: dict[str, HostAgent] = field(default_factory=dict)
+
+    def active(self) -> list[HostAgent]:
+        return [a for a in self.agents.values() if not a.finished and not a.stale]
+
+
+def _refs(text: str) -> set[str]:
+    return {t for t in _REF.findall(text) if any(c.isdigit() for c in t) and len(t) >= 4}
+
+
+def _prompt(path: Path) -> str:
+    try:
+        with path.open(encoding="utf-8", errors="replace") as handle:
+            first = json.loads(handle.readline() or "{}")
+    except (OSError, ValueError):
+        return ""
+    content = (first.get("message") or {}).get("content") if isinstance(first, dict) else ""
+    if isinstance(content, list):
+        content = " ".join(str(c.get("text") or "") for c in content if isinstance(c, dict))
+    return str(content or "")
+
+
+def _mtime(path: Path) -> float:
+    try:
+        return path.stat().st_mtime
+    except OSError:
+        return 0.0
+
+
+def _command_works(tree: str, now: float) -> bool:
+    """A bounded command recorded as running in ``tree`` whose wrapper wrote its record within ``TASK_BEAT``.
+
+    The wrapper beats while its command works and ends a command without progress itself: a silent transcript above
+    a beating record is an executor waiting for a valid long run, never a deadlock."""
+    if not tree:
+        return False
+    try:
+        for record in (Path(tree) / ".tmp" / "session" / "tasks").glob("*.task.json"):
+            if now - _mtime(record) <= TASK_BEAT and json.loads(record.read_text(encoding="utf-8")).get("state") == (
+                "running"
+            ):
+                return True
+    except (OSError, ValueError, AttributeError):
+        return False
+    return False
+
+
+def host_view(session: str, now: float | None = None) -> HostView:
+    """Sub-agents of ``session`` as the host records them; an empty, unobservable view on any failure."""
+    now = time.time() if now is None else now
+    try:
+        cli = goal.cli_session(session)
+        roots = goal.projects_dirs()
+        view = HostView(observable=any(any(r.glob(f"*/{cli}.jsonl")) for r in roots))
+        for meta in (m for r in roots for m in r.glob(f"*/{cli}/subagents/agent-*.meta.json")):
+            try:
+                data = json.loads(meta.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            aid = meta.name[len("agent-") : -len(".meta.json")]
+            transcript = meta.with_name(f"agent-{aid}.jsonl")
+            head = str(data.get("description") or "").split(maxsplit=1)
+            refs = {head[0].rstrip(":,;")} if head else set()
+            for line in _ITEM_LINE.findall(_prompt(transcript)):
+                refs |= {r.strip() for r in re.split(r"[,\s]+", line) if r.strip()}
+            ended = data.get("finished") is True or any(data.get(k) for k in _ENDED)
+            silent = max(0.0, now - max(_mtime(meta), _mtime(transcript)))
+            tree = str(data.get("worktreePath") or "")
+            busy = not any(data.get(k) for k in _ENDED) and _command_works(tree, now)
+            view.agents[aid] = HostAgent(
+                aid,
+                str(data.get("agentType") or ""),
+                ended,
+                frozenset(r for r in refs if r),
+                transcript,
+                silent,
+                not ended and silent > AGENT_IDLE and not busy,
+                tree,
+                busy,
+            )
+        return view
+    except Exception:  # noqa: BLE001 - an unreadable host never changes a decision
+        return HostView()
+
+
+HAND_BACK_TOOL = "SubagentHandback"  # the host tool an executor reports to its caller with
+
+
+def _message_parts(line: bytes) -> tuple[str | None, str]:
+    """``(hand-back message or None, text)`` of an assistant line of a transcript; ``(None, "")`` otherwise."""
+    try:
+        data = json.loads(line)
+    except ValueError:
+        return None, ""
+    msg = data.get("message") if isinstance(data, dict) else None
+    if data.get("type") != "assistant" or not isinstance(msg, dict):
+        return None, ""
+    content = msg.get("content")
+    if not isinstance(content, list):
+        return None, str(content or "")
+    parts = [c for c in content if isinstance(c, dict)]
+    back = next(
+        (
+            str((c.get("input") or {}).get("message") or "")
+            for c in parts
+            if c.get("type") == "tool_use" and c.get("name") == HAND_BACK_TOOL
+        ),
+        None,
+    )
+    return back, "\n".join(str(c.get("text") or "") for c in parts if c.get("type") == "text")
+
+
+def _incoming(line: bytes) -> bool:
+    """A user message that is not a tool result: the prompt, or a message that resumed the executor."""
+    try:
+        data = json.loads(line)
+    except ValueError:
+        return False
+    msg = data.get("message") if isinstance(data, dict) else None
+    if data.get("type") != "user" or not isinstance(msg, dict):
+        return False
+    content = msg.get("content")
+    if isinstance(content, list):
+        return any(isinstance(c, dict) and c.get("type") != "tool_result" for c in content)
+    return bool(content)
+
+
+def _tail_verdict(path: Path | None) -> str:
+    """``DONE`` / ``BLOCKED`` of a finished executor's final message (a hand-back line), else ``""``.
+
+    The latest hand-back tool call counts, else the last assistant text: a verdict word in the prompt or in tool
+    output is no hand-back.
+    """
+    if path is None:
+        return ""
+    try:
+        with path.open("rb") as handle:
+            handle.seek(0, os.SEEK_END)
+            size = handle.tell()
+            handle.seek(max(0, size - 262144))
+            lines = handle.read().splitlines()
+    except OSError:
+        return ""
+    if size > 262144:
+        lines = lines[1:]  # a cut line
+    last_text = None
+    for line in reversed(lines):  # the latest hand-back wins, whatever text follows it
+        if _incoming(line):
+            break  # the message that started or resumed this round: older verdicts belong to an earlier round
+        back, text = _message_parts(line)
+        if back is not None:
+            found = _HAND_BACK.findall(back)
+            return found[-1] if found else ""
+        if last_text is None and text:
+            last_text = text
+    found = _HAND_BACK.findall(last_text or "")  # no hand-back tool call: the final text message
+    return found[-1] if found else ""
+
+
+def executor_limit(root: Path | None) -> int:
+    """``max_parallel`` of ``igx-implementer`` in the role registry (stdlib parse), else ``DEFAULT_SLOTS``."""
+    try:
+        text = (root / "governance/agent-control-plane/role_registry.yaml").read_text(encoding="utf-8")  # type: ignore[operator]
+        block = re.search(r"^\s+igx-implementer:\s*\n((?:\s{4,}.*\n)+)", text, re.MULTILINE)
+        found = re.search(r"max_parallel:\s*(\d+)", block.group(1)) if block else None
+        return int(found.group(1)) if found else DEFAULT_SLOTS
+    except (OSError, TypeError, AttributeError):
+        return DEFAULT_SLOTS
+
+
+def _item_refs(item: dict) -> set[str]:
+    """Task-id tokens of a title (``ECS-S1-03``, ``AFS-A-04``): an upper-case prefix, so ``utf-8`` never binds."""
+    return {t for t in _refs(str(item.get("title") or "")) if t.split("-")[0].split("_")[0].isupper()}
+
+
+def _match(items: list[dict], agent: HostAgent) -> list[dict]:
+    """Items ``agent`` was assigned: named on an ``Item:`` line or as its description's leading id (exact), else
+    by a task id of the item's title. A mere mention elsewhere in the prompt never binds."""
+    exact = [i for i in items if i["id"] in agent.refs]
+    return exact or [i for i in items if _item_refs(i) & agent.refs]
+
+
+def _assigned(rec: dict, agent: HostAgent) -> bool:
+    """``agent`` is placed: it holds a running item of ``rec``."""
+    return any((i.get("producer") or {}).get("agent") == agent.id for i in rec["items"])
+
+
+def _startable(rec: dict, agent: HostAgent | None = None, now: float = 0.0) -> list[dict]:
+    """Ready items of ``rec`` an executor may take: dependencies accepted, and not just settled for ``agent``
+    (a late notification) unless it has worked since (resumed by a message)."""
+    done = {i["id"] for i in rec["items"] if i["state"] == "done"}
+
+    def fresh(i: dict) -> bool:
+        mark = i.get("settled_by") or {}
+        if agent is None or not isinstance(mark, dict) or mark.get("agent") != agent.id:
+            return True
+        return now - agent.silent > float(mark.get("at") or 0)  # its transcript moved after the settlement
+
+    return [i for i in rec["items"] if i["state"] == "ready" and set(i.get("after", [])) <= done and fresh(i)]
+
+
+def _placed_elsewhere(siblings: list[dict], agent: HostAgent) -> bool:
+    """``agent`` holds or was assigned an item of another goal of the session: never an unknown executor here."""
+    return any(_assigned(r, agent) or (agent.type in EXECUTOR_TYPES and _match(r["items"], agent)) for r in siblings)
+
+
+def observe(
+    rec: dict,
+    view: HostView,
+    now: float,
+    gdir: Path | None = None,
+    grace: float = LAUNCH_GRACE,
+    siblings: list[dict] | None = None,
+) -> list[dict]:
+    """Bring the running items of ``rec`` in line with the host's executors; returns the changes (for the log).
+
+    A running item whose executor finished (its notification was lost) is settled; one whose executor never
+    appeared is requeued (failed launch); an executor nobody registered is bound to the ready items it names."""
+    owner = rec["lease"]["owner"]
+    changes: list[dict] = []
+    bound: set[str] = set()
+
+    def settle(it: dict, state: str, why: str, left: HostAgent | None = None) -> None:
+        it["settled_by"] = {"agent": str((it.pop("producer", None) or {}).get("agent") or ""), "at": now}
+        it["state"] = state
+        it.pop("recover", None)
+        if state == "ready":
+            it["attempts"] = it.get("attempts", 0) + 1
+            it["state"] = "blocked" if it["attempts"] >= MAX_ATTEMPTS else "ready"
+            if left is not None:  # it produced no result: what it left is continued, never redone
+                it["recover"] = {"agent": left.id, "worktree": left.worktree, "why": why}
+        if gdir is not None:
+            goal.release_held(gdir, f"{rec['id']}/{it['id']}")
+        changes.append({"item": it["id"], "state": it["state"], "why": why})
+
+    for it in rec["items"]:
+        prod = it.get("producer") or {}
+        if it["state"] != "running" or "agent" not in prod:
+            continue
+        agent = view.agents.get(str(prod["agent"]))
+        if agent is None and prod["agent"] == "pending":
+            since = float(prod.get("since") or 0)
+            free = [  # a live executor first; else one that already finished after the registration
+                a
+                for a in sorted(view.agents.values(), key=lambda a: a.finished)
+                if a.type in EXECUTOR_TYPES
+                and (a.id not in bound or it["id"] in a.refs)  # one executor takes every item it names exactly
+                and not a.stale
+                and (not a.finished or now - a.silent >= since)
+                and it in _match([it], a)
+            ]
+            agent = free[0] if free else None
+            if agent is not None:
+                prod["agent"] = agent.id
+        if agent is not None:
+            bound.add(agent.id)
+            verdict = _tail_verdict(agent.path) if agent.finished else ""
+            if agent.finished and (verdict or not agent.busy):  # SubagentStop never settled it
+                state = {"DONE": "delivered", "BLOCKED": "blocked"}.get(verdict, "ready")  # no hand-back: retried
+                settle(it, state, "executor finished, notification lost", agent)
+            elif agent.stale:
+                settle(it, "ready", f"executor silent for {int(agent.silent)} s", agent)
+            else:  # it works, or its turn ended above a command of its own that still works
+                prod["deadline"] = max(float(prod.get("deadline") or 0), now + AGENT_TTL)
+        elif view.observable and prod.get("since") and now - float(prod["since"]) > grace:
+            unknown = [  # a reader, or an executor holding an item of a sibling goal, is placed
+                a
+                for a in view.active()
+                if a.id not in bound
+                and a.type not in READER_TYPES
+                and not _assigned(rec, a)
+                and not _placed_elsewhere(siblings or [], a)
+            ]
+            if unknown:  # a live agent nobody can place may be its executor: never requeue under it
+                prod["deadline"] = max(float(prod.get("deadline") or 0), now + AGENT_TTL)
+            else:
+                settle(it, "ready", "executor never started or vanished")
+    for agent in view.active():
+        if agent.type not in EXECUTOR_TYPES:  # a reader (Explore, Plan) never owns an item
+            continue
+        startable = _startable(rec, agent, now)
+        named = [i for i in startable if i["id"] in agent.refs]  # a bound executor takes only what it names exactly
+        for it in named if agent.id in bound else _match(startable, agent):
+            it["state"] = "running"
+            it["producer"] = {"agent": agent.id, "session": owner, "deadline": now + AGENT_TTL, "since": now}
+            changes.append({"item": it["id"], "state": "running", "why": f"executor {agent.id} observed"})
+            bound.add(agent.id)
+    return changes
+
+
+def free_slots(records: list[dict], view: HostView, limit: int) -> int:
+    """Executor slots left: the limit minus live executors and registered ones the host does not show yet.
+
+    An item registered as ``pending`` whose executor the host already shows (not yet bound) is that executor:
+    counted once, whether or not ``observe`` ran first."""
+    live = [a for a in view.active() if a.type in EXECUTOR_TYPES]
+    running = [
+        i for r in records for i in r["items"] if i["state"] == "running" and "agent" in (i.get("producer") or {})
+    ]
+    named = {str(i["producer"]["agent"]) for i in running}
+    spare = [a for a in live if a.id not in named]
+    extra = 0
+    for it in running:
+        aid = str(it["producer"]["agent"])
+        if aid in view.agents:
+            continue
+        hit = next((a for a in spare if it in _match([it], a)), None) if aid == "pending" else None
+        if hit is not None:
+            spare.remove(hit)
+            continue
+        extra += 1
+    return max(0, limit - len(live) - extra)
+
+
 def _block_reason(rec: dict, decision: Decision) -> str:
     titles = {i["id"]: i.get("title", i["id"]) for i in rec["items"]}
-    names = "; ".join(f"{k}: {titles.get(k, k)[:100]}" for k in decision.items[:3]) or ", ".join(decision.derive[:3])
-    text = (
-        f"Ready plan step: {names}. Continue it, or another independent ready step. A step that waits on an executor, "
-        "reviewer, CI or the Operator is `- [!] <step> - waiting: <who>`; a finished step is `- [x]`. "
+    sched = decision.schedule
+    if decision.items:
+        slots = sched.get("free_slots")
+        names = "; ".join(f"{k}: {titles.get(k, k)[:80]}" for k in decision.items)
+        text = (
+            f"Dispatch now ({len(decision.items)} ready, "
+            f"{'unbounded' if slots is None else slots} free executor slot(s)), one background executor each: "
+            f"{names}. Start each executor's description with its item id and put an `Item: <id>` line in its prompt "
+            "so the hooks track it."
+        )
+    elif decision.derive:
+        text = f"Derive plan steps for the open criteria: {', '.join(decision.derive[:5])}."
+    else:
+        text = ""
+    for it in rec["items"]:
+        left = it.get("recover") if it["id"] in decision.items else None
+        if left:
+            text += (
+                f" {it['id']}: its executor {left['agent']} ended without a result ({left['why']}); stop it if it "
+                f"still runs and continue from its work{' in ' + left['worktree'] if left.get('worktree') else ''}, "
+                "do not start the step over."
+            )
+    if decision.accept:
+        text += f" Delivered, verify and accept (then `item --state done`): {', '.join(decision.accept[:8])}."
+    if rec.get("source_plan"):
+        text += " A plan step that waits is `- [!] <step> - waiting: <who>`; a finished step is `- [x]`."
+    text += (
+        " A step that waits on a test, CI, review, merge or the Operator never holds back independent ready steps. "
         "Stop only with ESCALATION: <type>, or when nothing unblocked is left."
     )
-    for item in rec["items"]:
-        left = item.get("recover") if item["id"] in decision.items[:3] else None
-        if left and left.get("why") != "done":  # state, not advice: the executor exists but no longer works on it
-            text += (
-                f" Step {item['id']}: its executor {left.get('agent')} made no progress ({left.get('why')}); stop that "
-                f"executor and continue from its work{' in ' + left['worktree'] if left.get('worktree') else ''}, do "
-                "not start the step over."
-            )
-    spec = [i for i in rec["items"] if i["id"] in decision.items[:3] and i.get("spec_task")]
+    spec = [i for i in rec["items"] if i["id"] in decision.items and i.get("spec_task")]
     if spec:  # a specification task is not a plan line: `- [x]` does nothing for it
         lease = rec["lease"]
         cli = (
@@ -717,8 +1167,10 @@ def _block_reason(rec: dict, decision: Decision) -> str:
 
 UNSIGNALLED = ("operator", "pr-merged", "checks", "resources", "item")  # waits the host never signals by itself
 _WAKE_REASON = (
-    "This turn ends on a wait the host does not signal for certain ({cause}) and goal {goal} has no "
-    "wake-up. Register ONE scheduled wake-up for this goal with the session's native scheduler ({interval} minutes, "
+    "This turn ends on work nothing is certain to signal (an Operator, PR merge or CI result, a released resource, "
+    "a sub-agent whose completion notice can be lost or that stops making progress, or ready work without a free "
+    "resource or a started executor) and goal {goal} has no wake-up. Register ONE scheduled wake-up for this goal "
+    "with the session's native scheduler ({interval} minutes, "
     "fires when idle, prompt: run `igx_goal status {goal}` and reconcile), record it with `igx_goal wake {goal} "
     "--job <job id> --session <session> --epoch <epoch>`, then end the turn with `WAITING: <what>`. Without a "
     "scheduler tool record `--job none` and end with `WAITING:`."
@@ -726,12 +1178,9 @@ _WAKE_REASON = (
 
 
 def waiting_on(rec: dict) -> list[dict]:
-    """Every open wait of the goal with its cause and the producer of the event that ends it.
-
-    ``signalled`` is False when nothing on this host is certain to deliver that event (an Operator decision, a merge,
-    a CI result, a released resource, another goal's item, a sub-agent whose completion notice may be lost): such a
-    wait needs the goal's wake-up, or the session waits for ever.
-    """
+    """Every open wait of the goal: its item, its cause, the producer of the event that ends it, and whether that
+    event is certain to reach the session (``signalled``). Only a process the hooks probe is: a sub-agent's completion
+    notice can be lost and a deadlocked one sends none, so both need the goal's wake-up like any external wait."""
     waits = {w["key"]: w for w in rec["waits"]}
     found: list[dict] = []
     for it in rec["items"]:
@@ -747,18 +1196,20 @@ def waiting_on(rec: dict) -> list[dict]:
     return found
 
 
-def _needs_wakeup(rec: dict, decision: Decision, stop_hook_active: bool) -> str:
-    """The cause to name when the turn ends on an unsignalled wait and the goal has no wake-up recorded (once per
-    digest); ``""`` otherwise."""
-    if stop_hook_active or rec["stopped"] or rec["lease"].get("wakeup"):
-        return ""
-    if decision.outcome not in ("wait", "escalate"):
-        return ""
-    if (rec.get("refusal") or {}).get("digest") in (decision.digest, f"wake:{decision.digest}"):
-        return ""
+def _needs_wakeup(rec: dict, decision: Decision, stop_hook_active: bool) -> bool:
+    """Refuse once per digest when the turn ends with nothing certain to signal it and the goal has no wake-up: an
+    unsignalled wait, a running sub-agent (a lost notice, a deadlock), ready work that waits for resources, or ready
+    work left after the refusal bound."""
+    if rec["stopped"] or rec["lease"].get("wakeup") or (rec.get("refusal") or {}).get("digest") == decision.digest:
+        return False
+    if decision.wake and (decision.outcome == "continue" or decision.waits == ["resources"]):
+        return True  # host-signalled work is absent: only a scheduled wake-up resumes this goal
     open_ = [w for w in waiting_on(rec) if not w["signalled"]]
-    held = "ready work: resources held by other work" if decision.waits == ["resources"] else ""
-    return ", ".join(f"{w['item']}: {w['on']} by {w['producer']}" for w in open_[:3]) or held
+    if any(w["on"] == "executor" for w in open_):
+        return True  # whatever else the turn ends on: nothing else notices an executor that stops working
+    if stop_hook_active or decision.outcome not in ("wait", "escalate"):
+        return False
+    return bool(open_)
 
 
 _VERIFY_REASON = (
@@ -807,21 +1258,61 @@ def _drift_reason(rec: dict) -> str:
     return head + body + tail
 
 
-def _judge(rec: dict, gdir: Path, now: float, active: bool) -> tuple[str | None, bool]:
-    """Decide one goal: (refusal text or None, goal closed). The record only ever refuses; it never grants."""
-    if rec["stopped"]:
-        return None, False  # the Operator stop is sticky: never refused, never cleared here
+def _decide(
+    rec: dict,
+    gdir: Path,
+    now: float,
+    active: bool,
+    view: HostView | None = None,
+    slots: int | None = None,
+    observed: list[dict] | None = None,
+) -> Decision:
+    """Observe the executors (unless the caller did, before counting slots), reclaim stale reservations, reconcile
+    and apply; records the schedule diagnostics."""
+    if observed is None:
+        observed = observe(rec, view, now, gdir) if view is not None else []
     probes = local_probes(gdir, now)
-    dropped = goal.reclaim_held(gdir, now, rec, probes.pid_alive, probes.agent)  # crashed, finished, never-started
+    probes.slots = slots
+    dropped = goal.reclaim_held(gdir, now, rec, probes.pid_alive)  # crashed, finished, never-started, taken-over
     if dropped:
         rec["reclaimed"] = {"at": now, "dropped": dropped}
     decision = reconcile(rec, probes, active)
     apply_actions(rec, decision.actions, gdir)
+    rec["schedule"] = {
+        **decision.schedule,
+        "stale_reservations": [d["id"] for d in dropped],
+        "observed": observed[:20],
+        "waiting": waiting_on(rec)[:20],
+        "wake": (rec["lease"].get("wakeup") or {}).get("id"),
+        "outcome": decision.outcome,
+        "reason": decision.reason,
+        "at": round(now, 3),
+    }
+    return decision
+
+
+def _judge(
+    rec: dict,
+    gdir: Path,
+    now: float,
+    active: bool,
+    view: HostView | None = None,
+    slots: int | None = None,
+    observed: list[dict] | None = None,
+) -> tuple[str | None, bool]:
+    """Decide one goal: (refusal text or None, goal closed). The record only ever refuses; it never grants."""
+    if rec["stopped"]:
+        return None, False  # the Operator stop is sticky: never refused, never cleared here
+    decision = _decide(rec, gdir, now, active, view, slots, observed)
     text: str | None = None
     if decision.refuse:
         text = _block_reason(rec, decision)
-    elif cause := _needs_wakeup(rec, decision, active):
-        text = _WAKE_REASON.format(goal=rec["id"], interval=int(WAKE_INTERVAL // 60), cause=cause)
+        if _last_refusal(rec, decision, now) and not rec["lease"].get("wakeup") and not decision.schedule.get("active"):
+            text += " " + _WAKE_REASON.format(goal=rec["id"], interval=int(WAKE_INTERVAL // 60))  # bound reached next
+    elif _needs_wakeup(rec, decision, active):
+        text = _WAKE_REASON.format(goal=rec["id"], interval=int(WAKE_INTERVAL // 60))
+        named = [f"{w['item']} on {w['on']} ({w['producer']})" for w in waiting_on(rec) if not w["signalled"]]
+        text += f" Waiting: {'; '.join(named[:6])}." if named else ""
     elif (
         decision.outcome == "verify-goal"
         and decision.derive
@@ -834,10 +1325,7 @@ def _judge(rec: dict, gdir: Path, now: float, active: bool) -> tuple[str | None,
             else _VERIFY_REASON.format(goal=rec["id"], ids=", ".join(decision.derive[:5]))
         )
     if text:
-        # the state AFTER the actions: our own requeue of a dead producer must not count as progress of the next stop
-        # a wake-up demand is its own refusal: it never uses up the one refusal a later ready step is owed
-        mark = progress(rec) if decision.actions else decision.digest
-        rec["refusal"] = {"digest": f"wake:{mark}" if text.startswith(_WAKE_REASON[:40]) else mark}
+        record_refusal(rec, decision, now)
     closed = decision.outcome == "close" or (
         decision.outcome == "verify-goal"
         and not rec.get("spec_drift")
@@ -854,21 +1342,26 @@ def _judge(rec: dict, gdir: Path, now: float, active: bool) -> tuple[str | None,
         if why
         else None
     )
-    wake = rec["lease"].get("wakeup") or {}
-    rec["waiting"] = (  # WAITING is a state with a cause, an event producer and a wake path, never just an idle turn
-        {"at": now, "why": decision.reason, "on": waiting_on(rec)[:12], "wake": wake.get("id")}
-        if decision.outcome in ("wait", "escalate")
-        else None
-    )
     rec["lease"]["heartbeat"] = now
     return text, closed
+
+
+def _last_refusal(rec: dict, decision: Decision, now: float) -> bool:
+    """This refusal is the last one ``REFUSAL_LIMIT`` allows for its key: with no executor running and no wake-up,
+    nothing would resume the ready work after the next stop, so the refusal also asks for one wake-up."""
+    prior = rec.get("refusal") or {}
+    same = prior.get("key") == decision.key and now - float(prior.get("at") or 0) < REFUSAL_RESET
+    return (int(prior.get("count") or 0) if same else 0) + 1 >= REFUSAL_LIMIT
 
 
 def _recovery(rec: dict, decision: Decision) -> str:
     """Why an allowed Stop leaves an active goal that still needs work: ready work past the refusal bound, ready work
     that waits for resources, or a CI / merge wait that nothing will wake. ``""`` when the goal is not stranded."""
     if decision.outcome == "continue" and not decision.refuse:
-        return "ready work left after the refusal bound: " + ", ".join((decision.items or decision.derive)[:5])
+        left = (decision.items or decision.derive)[:5]
+        if not left and decision.accept:
+            return "delivered work left unaccepted after the refusal bound: " + ", ".join(decision.accept[:5])
+        return "ready work left after the refusal bound: " + ", ".join(left)
     wake = rec["lease"].get("wakeup")
     if decision.outcome == "wait" and decision.waits == ["resources"] and (not wake or wake.get("id") == "none"):
         return "ready work waits for resources and no wake-up runs it"
@@ -879,10 +1372,9 @@ def _recovery(rec: dict, decision: Decision) -> str:
             for i in rec["items"]
             if i["state"] == "waiting"
             and (w := waits.get(i.get("wait") or ""))
-            and w["kind"] in ("pr-merged", "checks", "resources", "item")
+            and w["kind"] in ("pr-merged", "checks")
             if w.get("state") != "satisfied" and not w.get("producer")
         ]
-        pending += [w["item"] for w in waiting_on(rec) if w["on"] == "executor" and not w["signalled"]]
         if pending and (not wake or wake.get("id") == "none"):
             return f"waiting on {', '.join(pending[:3])} and no scheduler wake-up is recorded"
     return ""
@@ -913,8 +1405,9 @@ def live_stop(event: dict) -> dict | None:  # noqa: C901
 
     Every not-done goal record owned by this session is reconciled, whoever created it (``igx_goal open``,
     ``import-plan`` or first use of the active-plan pointer). The plan file is merged into its record, never a rebuild.
-    No pointer and no owned record: allow. A stopped goal, a non-owner, ``error`` / ``aborted`` and
-    ``stop_hook_active`` are never refused. The record grants nothing: it can only refuse.
+    No pointer and no owned record: allow. A stopped goal, a non-owner and ``error`` / ``aborted`` are never refused;
+    ``stop_hook_active`` is no exemption, ``REFUSAL_LIMIT`` per unchanged key bounds every refusal. Ownership is
+    alias-aware (desktop and CLI ids of one session). The record grants nothing: it can only refuse.
     """
     root = _start_root(event)
     if root is None:
@@ -933,11 +1426,13 @@ def live_stop(event: dict) -> dict | None:  # noqa: C901
     pointer_id = ""
     messages: list[str] = []
     closed_plans: list[Path] = []
+    view = host_view(session) if session else HostView()
     with goal.locked(gdir):
-        recs = {r["id"]: r for r in _records(gdir) if r.get("status") != "done" and r["lease"].get("owner") == session}
-        for own in recs.values():  # where the host writes this session: liveness evidence for every other reader
-            if event.get("transcript_path"):
-                own["lease"]["transcript"] = str(event["transcript_path"])
+        recs = {
+            r["id"]: r
+            for r in _records(gdir)
+            if r.get("status") != "done" and goal.same_session(str(r["lease"].get("owner") or ""), session)
+        }
         if owns_plan and plan is not None:
             try:
                 _, prec = _plan_record(root, plan, session, now)
@@ -946,12 +1441,22 @@ def live_stop(event: dict) -> dict | None:  # noqa: C901
             else:
                 recs[prec["id"]] = prec
                 pointer_id = prec["id"]
-        for rec in recs.values():
+        judged: list[tuple[dict, list[dict], list[dict] | None]] = []
+        for rec in recs.values():  # observe every goal first: dead registrations must not hold slots
             held = [] if rec["id"] == pointer_id else _refresh(root, rec, session, now)  # each from its own plan file
             ids = {h["id"] for h in held}
             if rec.get("status") == "done" or (held and all(i["id"] in ids for i in rec["items"])):
                 continue
-            text, closed = _judge(rec, gdir, now, active)
+            others = [r for r in recs.values() if r is not rec]
+            seen = None if rec["stopped"] else observe(rec, view, now, gdir, STOP_GRACE, others)
+            judged.append((rec, held, seen))
+        live = [r for r in recs.values() if not r["stopped"]]  # a stopped goal's unseen registrations hold nothing
+        slots = free_slots(live, view, executor_limit(root))  # one pool for all goals of the session
+        for rec, held, seen in judged:
+            ids = {h["id"] for h in held}
+            text, closed = _judge(rec, gdir, now, active, view, slots, seen)
+            if text:  # the slots this goal asks to fill are no longer free for the next goal
+                slots = max(0, slots - len((rec.get("schedule") or {}).get("dispatch") or []))
             if held:  # the plan file is missing: its steps are neither judged nor closed over
                 rec["items"] = [i for i in rec["items"] if i["id"] not in ids] + held
                 if closed:
@@ -963,6 +1468,7 @@ def live_stop(event: dict) -> dict | None:  # noqa: C901
                 line["recovery"] = rec["recovery"]["reason"]
             if (rec.get("reclaimed") or {}).get("at") == now:
                 line["reclaimed"] = rec["reclaimed"]["dropped"]
+            line["schedule"] = rec.get("schedule")
             _live_log(root, line)
             if text:
                 messages.append(f"[goal {rec['id']}] {text}")
@@ -991,7 +1497,7 @@ def _git_root(start: Path) -> Path | None:
     return next((p for p in (start, *start.parents) if (p / ".git").exists()), None)
 
 
-def task_state_for(cwd: Path, source: str) -> str | None:
+def task_state_for(cwd: Path, source: str, session: str = "") -> str | None:
     """What happened to background work, by event: a restart ended it, a compaction did not; plus recorded states."""
     if source not in ("resume", "compact"):
         return None
@@ -1003,6 +1509,8 @@ def task_state_for(cwd: Path, source: str) -> str | None:
         found = igx_bounded.records(directory)  # a record left running by a dead wrapper becomes cancelled
     else:
         found = igx_bounded.snapshot(directory)  # read only: the wrappers still run
+    if session:  # another session's background work is not this session's to wait for or rerun
+        found = [r for r in found if goal.same_session(str(r.get("session") or ""), session)]
     found = sorted(found, key=lambda record: str(record.get("started") or ""), reverse=True)[:20]
     states = "; ".join(igx_bounded.line_for(record) for record in found)
     head = RESUMED if source == "resume" else COMPACTED
@@ -1015,19 +1523,22 @@ def _goal_digest(payload: dict) -> str:
         return ""
     session = str(payload.get("session_id") or "")
     plan = _pointer_plan(root)
+    if plan is not None and _not_this_stop(root, payload, session):
+        plan = None  # another session's active plan: never shown (or leased) as this session's goal
     if plan is not None:
         _, rec = _plan_record(root, plan, session, time.time())  # read only: nothing is saved
         specs = goal.plan_specs(plan.read_text(encoding="utf-8", errors="replace").splitlines())  # one rule, as import
         tail = f"plan: {plan}" + (f"; specification: {', '.join(p for p, _ in specs)}" if specs else "")
     else:
         records = [r for r in _records(goal.goals_dir(cwd=root)) if r.get("status") != "done"]
-        owned = [r for r in records if r["lease"]["owner"] == session]
+        owned = [r for r in records if goal.same_session(r["lease"]["owner"], session)]
         # a goal another (finished) session left stranded is shown to the next session: it is recoverable
         owned = owned or [r for r in records if r.get("recovery") and not r["stopped"]]
         if not owned:
             return ""
         rec, tail = owned[0], ""
-    lines = [*digest(rec)[:7], *([tail] if tail else [])]
+    sched = [schedule_line(rec["schedule"])] if rec.get("schedule") else []  # the last reconcile, after a compaction
+    lines = [*digest(rec)[:7], *sched, *([tail] if tail else [])]
     return "\n".join(lines[:15])
 
 
@@ -1049,7 +1560,11 @@ def session_start(payload: dict) -> dict | None:
             text = _goal_digest(payload)
     if os.environ.get("IGX_TOKEN_HOOKS", "").strip() != "0":
         with contextlib.suppress(Exception):
-            state = task_state_for(Path(str(payload.get("cwd") or Path.cwd())), str(payload.get("source")))
+            state = task_state_for(
+                Path(str(payload.get("cwd") or Path.cwd())),
+                str(payload.get("source")),
+                str(payload.get("session_id") or ""),
+            )
             text = f"{text}\n{state}".strip() if state else text
     return {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}} if text else None
 
@@ -1090,51 +1605,118 @@ def sweep(payload: dict) -> None:
     )  # fmt: skip
 
 
-_VERDICT = goal.VERDICT
+_VERDICT = re.compile(r"^\s*(DONE|BLOCKED)\b", re.MULTILINE)
 
 
 def settle_agent(payload: dict) -> list[str]:
-    """SubagentStop: settle the running item whose producer is the finished sub-agent (the hand-back).
+    """SubagentStop: settle the running item whose producer is the finished sub-agent (the hand-back), then reconcile.
 
-    ``DONE:`` in the sub-agent's last message makes the item ``done``, ``BLOCKED:`` makes it ``blocked``; the producer
-    is removed and the item's reservation released. A turn that ends without a verdict settles nothing: the agent may
-    only be waiting for its own command, so the item stays ``running`` with its reservation, marked ``unreported``,
-    and reconcile requeues it once nothing shows it still works. An item registered with the agent id ``pending`` is
-    matched when no item names this agent. Returns the settled ``goal/item`` ids; touches only goals of this session.
+    ``DONE:`` in the sub-agent's last message makes the item ``delivered`` (the orchestrator verifies, publishes and
+    accepts it; only ``done`` unblocks dependents), ``BLOCKED:`` makes it ``blocked``, anything else (no hand-back:
+    the agent died or was cut off) ``failed`` with attempts + 1, retried by the usual bound; a turn that ended while a
+    bounded command of the executor still works settles nothing (it reports when resumed). The producer is removed
+    and the item's reservation released. An item registered with the agent id ``pending`` is matched when no item
+    names this agent, only by an executor (``igx-implementer``) and, when the host shows it, only one it names;
+    else the ready items the host record of an executor names (``Item:`` line, task ids). Every
+    goal of the session is then reconciled (executors observed, stale reservations reclaimed, the schedule
+    recorded); nothing here refuses. Returns the settled ``goal/item`` ids.
     """
     agent, session = str(payload.get("agent_id") or ""), str(payload.get("session_id") or "")
     root = _start_root(payload) if agent and session and goal.mode() != "off" else None
     if root is None:
         return []
     gdir, now = goal.goals_dir(cwd=root), time.time()
-    verdicts = _VERDICT.findall(str(payload.get("last_assistant_message") or ""))
     settled: list[str] = []
-    with goal.locked(gdir):
-        found = []
-        for rec in _records(gdir):
-            if rec.get("status") == "done" or rec["lease"]["owner"] != session:
-                continue
-            for i in rec["items"]:
-                if i["state"] == "running" and "agent" in (i.get("producer") or {}):
-                    found.append((rec, i))
-        named = [(r, i) for r, i in found if i["producer"]["agent"] == agent]
-        pending = [(r, i) for r, i in found if i["producer"]["agent"] == "pending"]
+    view = host_view(session)
+    host_record = view.agents.get(agent)
+    word = _tail_verdict(host_record.path) if host_record is not None else ""  # the SubagentHandback message
+    if not word:
+        verdicts = _VERDICT.findall(str(payload.get("last_assistant_message") or ""))
         word = verdicts[-1] if verdicts else ""
-        for rec, item in named or (pending[:1] if word else []):  # a silent turn end never claims an unnamed step
-            if word:
-                item.pop("producer", None)
-                item["state"] = "done" if word == "DONE" else "blocked"
-                goal.release_held(gdir, f"{rec['id']}/{item['id']}")
+    with goal.locked(gdir):
+        owned = [
+            r
+            for r in _records(gdir)
+            if r.get("status") != "done" and goal.same_session(str(r["lease"].get("owner") or ""), session)
+        ]
+        found = [
+            (rec, i)
+            for rec in owned
+            for i in rec["items"]
+            if i["state"] == "running" and "agent" in (i.get("producer") or {})
+        ]
+        named = [(r, i) for r, i in found if i["producer"]["agent"] == agent]
+        host = view.agents.get(agent)
+        kind = host.type if host is not None else str(payload.get("agent_type") or "")
+        executor = kind in EXECUTOR_TYPES or (host is None and not kind)  # unknown type: the hand-back decides
+        pending = [
+            (r, i)
+            for r, i in found
+            if executor and i["producer"]["agent"] == "pending" and (host is None or i in _match([i], host))
+        ]
+        executor = executor and host is not None
+        if host is not None:  # every pending item the executor names exactly was its own
+            exact = [(r, i) for r, i in pending if i["id"] in host.refs]
+            named, pending = named + exact, [p for p in pending if p not in exact]
+        unregistered = [  # an executor the orchestrator never registered and no Stop observed: its prompt names it
+            (rec, i) for rec in owned for i in (_match(_startable(rec, host, now), host) if executor else [])
+        ]
+        works = not word and host is not None and host.busy  # its turn ended, the command it waits for still works
+        for rec, item in [] if works else named or pending[:1] or unregistered:
+            item.pop("producer", None)
+            item.pop("recover", None)
+            item["settled_by"] = {"agent": agent, "at": now}
+            if word == "DONE":
+                item["state"] = "delivered"
+            elif word == "BLOCKED":
+                item["state"] = "blocked"
             else:
-                item["producer"] = {**item["producer"], "agent": agent, "unreported": now}
-            if payload.get("transcript_path"):
-                rec["lease"]["transcript"] = str(payload["transcript_path"])
-            rec["lease"]["heartbeat"] = now
-            goal.save(gdir, rec)
+                item["state"], item["attempts"] = "failed", item.get("attempts", 0) + 1
+            goal.release_held(gdir, f"{rec['id']}/{item['id']}")
             settled.append(f"{rec['id']}/{item['id']}")
             _live_log(root, {"time": now, "session": session, "goal": rec["id"], "item": item["id"], "agent": agent,
-                             "settled": item["state"] if word else "unreported"})  # fmt: skip
+                             "settled": item["state"]})  # fmt: skip
+        if host is not None and not works:
+            host.finished = True  # it is stopping: the host may not have marked it yet, its slot is free
+        seen = {  # before counting slots
+            r["id"]: observe(r, view, now, gdir, siblings=[o for o in owned if o is not r])
+            for r in owned
+            if not r["stopped"]
+        }
+        slots = free_slots([r for r in owned if not r["stopped"]], view, executor_limit(root))
+        touched = {s.split("/", 1)[0] for s in settled}
+        for rec in owned:
+            if rec["stopped"]:  # an Operator stop keeps the result but schedules nothing
+                if rec["id"] in touched:
+                    goal.save(gdir, rec)
+                continue
+            _decide(rec, gdir, now, False, view, slots, seen[rec["id"]])
+            rec["lease"]["heartbeat"] = now
+            goal.save(gdir, rec)
+            _live_log(root, {"time": now, "session": session, "goal": rec["id"], "event": "subagent-stop",
+                             "schedule": rec.get("schedule")})  # fmt: skip
     return settled
+
+
+def status_view(rec: dict, gdir: Path, session: str = "", root: Path | None = None) -> dict:
+    """``igx_goal status``: a read-only reconcile on a copy (executors observed, nothing saved or released)."""
+    copy = json.loads(json.dumps(rec))
+    now = time.time()
+    view = host_view(session or copy["lease"]["owner"])
+    owner = session or copy["lease"]["owner"]
+    pool = [r for r in _records(gdir) if r.get("status") != "done" and r["id"] != copy["id"]
+            and goal.same_session(str(r["lease"].get("owner") or ""), owner)]  # fmt: skip
+    observe(copy, view, now, siblings=pool)
+    probes = local_probes(gdir, now)
+    probes.refresh_remote = lambda: False  # read-only: no fetch, no stamp
+    live = [r for r in [copy, *pool] if not r["stopped"]]  # as Stop counts: stopped goals hold no slot
+    probes.slots = free_slots(live, view, executor_limit(root))  # one pool for all goals of the session
+    decision = reconcile(copy, probes)
+    apply_actions(copy, decision.actions)
+    copy["schedule"] = {**decision.schedule, "waiting": waiting_on(copy)[:20],
+                        "wake": (copy["lease"].get("wakeup") or {}).get("id"),
+                        "outcome": decision.outcome, "reason": decision.reason, "at": round(now, 3)}  # fmt: skip
+    return {"digest": digest(copy), "schedule": copy["schedule"], "outcome": decision.outcome}
 
 
 def main(argv: list[str]) -> int:

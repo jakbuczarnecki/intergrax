@@ -139,7 +139,10 @@ CLAUDE_SURFACE_PINS = {
     # no authorization; a new head voids it), 280b42d7 -> c2f86dff.
     # Four separate permissions (open PR, review, authorization, merge); a refused sub-agent `gh pr create` does not
     # bind the orchestrator, c2f86dff -> daf87da4.
-    "agent-env/skills/igx-autonomy": "daf87da4f3d61bf9e72d9a995c63b89e043aa42b",
+    # Executor liveness (intentional): reconcile requeues an executor without progress and names its worktree, a
+    # `DONE:` hand-back is `delivered`, `igx_bounded --stall`, one wake-up while a notice can be lost,
+    # daf87da4 -> 00cde52c.
+    "agent-env/skills/igx-autonomy": "00cde52c045106b98ea5185e27f0c57bc6d7deab",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.

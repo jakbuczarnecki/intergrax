@@ -1,9 +1,16 @@
 """Executor liveness, starvation and automatic recovery: existence of a process, life of a session and progress of
-the work are three different facts. Eight scenarios; no test needs an Operator message to regain capacity."""
+the work are three different facts.
+
+Every scenario runs through the real hook entries (Stop, SubagentStop, SessionStart) on the host layout the
+work-conserving scheduler observes; none needs an Operator message to regain capacity. An executor's ``DONE``, a
+recovered result and a replayed lost ``SubagentStop`` all end in ``delivered``: only the orchestrator's acceptance
+makes an item ``done``.
+"""
 
 from __future__ import annotations
 
 import dataclasses
+import io
 import json
 import os
 import subprocess
@@ -15,88 +22,147 @@ import pytest
 from scripts.hooks import igx_bounded as bounded
 from scripts.hooks import igx_goal as goal
 from scripts.hooks import igx_reconcile as rc
+from scripts.hooks import igx_stop_guard as guard
 
-NOW = 100000.0
-WINDOW = 1800.0  # the stall window the mechanism documents; a test fails if the code needs an Operator instead
+CLI = "11111111-2222-3333-4444-555555555555"
+HOST = "local_aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+OTHER = "99999999-8888-7777-6666-555555555555"
 
 
 @pytest.fixture
-def gdir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    path = tmp_path / "repo" / ".git" / "igx-goals"
-    path.mkdir(parents=True)
-    monkeypatch.setenv("IGX_GOAL_DIR", str(path))
-    monkeypatch.delenv("IGX_GOAL_MODE", raising=False)
-    monkeypatch.chdir(path.parent.parent)
-    real = rc.local_probes
+def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    root = tmp_path / "repo"
+    (root / ".git").mkdir(parents=True)
+    conf = tmp_path / "profile" / "code"
+    for session in (CLI, OTHER):  # both sessions are observable
+        (conf / "projects" / "proj").mkdir(parents=True, exist_ok=True)
+        (conf / "projects" / "proj" / f"{session}.jsonl").write_text("{}\n", encoding="utf-8")
+    for name in ("IGX_GOAL_MODE", "IGX_HOOKS", "CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_HOST_SESSION_ID"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("IGX_GOAL_DIR", str(root / ".git" / "igx-goals"))
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(conf))
+    monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path / "home"))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    for mod in (goal, sys.modules.get("igx_goal")):
+        if mod is not None:
+            monkeypatch.setattr(mod, "_ALIASES", {})
+    monkeypatch.setattr(rc, "sweep", lambda payload: None)
+    real = rc.local_probes  # CI and merges answer nothing during a test: those waits stay live
     monkeypatch.setattr(
-        rc, "local_probes", lambda g, n, free=None: dataclasses.replace(real(g, n, free), pid_alive=lambda p: p == 77)
+        rc, "local_probes", lambda g, n=None, free=None: dataclasses.replace(real(g, n, free), wait=lambda k, a: "live")
     )
-    return path
+    monkeypatch.chdir(root)
+    return root
 
 
-def _session(tmp_path: Path, session: str, at: float) -> Path:
-    """The host's transcript of ``session``, last written at ``at``."""
-    path = tmp_path / "host" / "projects" / "p" / f"{session}.jsonl"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("{}\n", encoding="utf-8")
-    os.utime(path, (at, at))
-    return path
+def _gdir(root: Path) -> Path:
+    return root / ".git" / "igx-goals"
 
 
-def _subagent(
-    transcript: Path, agent: str, at: float, *, finished: bool = False, last: str = "working", tree: str = ""
-) -> None:
-    """What the host writes for a sub-agent: its transcript (last line at ``at``) and its meta file."""
-    folder = transcript.with_suffix("") / "subagents"
-    folder.mkdir(parents=True, exist_ok=True)
-    line = {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": last}]}}
-    path = folder / f"agent-{agent}.jsonl"
-    path.write_text(json.dumps(line) + "\n", encoding="utf-8")
-    os.utime(path, (at, at))
-    meta = {"agentType": "x", "finished": finished, "worktreePath": tree}
-    (folder / f"agent-{agent}.meta.json").write_text(json.dumps(meta), encoding="utf-8")
-
-
-def _goal(gdir: Path, gid: str, session: str, transcript: Path | None, *items: dict) -> None:
-    rec = goal.new_record(gid, "order", session, [], NOW)
-    if transcript is not None:
-        rec["lease"]["transcript"] = str(transcript)
+def _goal(root: Path, gid: str, *items: dict, owner: str = CLI, wake: bool = True) -> None:
+    rec = goal.new_record(gid, f"order of {gid}", owner, [], time.time())
     for item in items:
         goal.set_item(rec, **item)
-    goal.save(gdir, rec)
+    if wake:  # the goal's one scheduled wake-up: the turn that notices an executor which notifies nobody
+        goal.set_wakeup(rec, "job-1", time.time(), 900)
+    goal.save(_gdir(root), rec)
 
 
-def _run(agent: str, session: str = "s1", **over: object) -> dict:
-    return {
-        "state": "running",
-        "producer": {"agent": agent, "session": session, "at": NOW, "deadline": NOW + 9000},
-    } | over
+def _items(n: int, start: int = 1, **kw: object) -> list[dict]:
+    ks = range(start, start + n)
+    return [{"item_id": f"T-{k:02d}", "title": f"task {k}", "scope": [f"area/{k}"], **kw} for k in ks]
 
 
-def _reserve(gdir: Path, gid: str, item: str, scope: list[str], session: str = "s1") -> None:
-    epoch = goal.load(gdir, gid)["lease"]["epoch"]
-    out = goal.reserve(gdir, gid, item, session, epoch, ram_mb=1, disk_mb=1, scope=scope, free=(10**6, 10**6), now=NOW)
+def _rec(root: Path, gid: str = "g") -> dict:
+    return goal.load(_gdir(root), gid)
+
+
+def _item(root: Path, item: str, gid: str = "g") -> dict:
+    return next(i for i in _rec(root, gid)["items"] if i["id"] == item)
+
+
+def _state(root: Path, gid: str = "g") -> dict[str, str]:
+    return {i["id"]: i["state"] for i in _rec(root, gid)["items"]}
+
+
+def _table(root: Path) -> set[str]:
+    return {r["id"] for r in goal._alloc(_gdir(root))["reservations"]}  # noqa: SLF001
+
+
+def _reserve(root: Path, gid: str, item: str, scope: list[str], at: float | None = None) -> None:
+    rec = _rec(root, gid)
+    lease = rec["lease"]
+    out = goal.reserve(
+        _gdir(root), gid, item, lease["owner"], lease["epoch"],
+        ram_mb=1, disk_mb=1, scope=scope, free=(10**6, 10**6), now=time.time() if at is None else at,
+    )  # fmt: skip
     assert out["admitted"]
 
 
-def _table(gdir: Path) -> set[str]:
-    return {r["id"] for r in goal._alloc(gdir)["reservations"]}  # noqa: SLF001
+def _sub(session: str = CLI) -> Path:
+    path = Path(os.environ["CLAUDE_CONFIG_DIR"]) / "projects" / "proj" / session / "subagents"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
 
 
-def _judge(gdir: Path, gid: str, now: float) -> tuple[dict, str | None]:
-    with goal.locked(gdir):
-        rec = goal.load(gdir, gid)
-        text, _ = rc._judge(rec, gdir, now, False)  # noqa: SLF001
-        goal.save(gdir, rec)
-    return goal.load(gdir, gid), text
+def _line(role: str, text: str) -> str:
+    hand_back = {"type": "tool_use", "name": rc.HAND_BACK_TOOL, "input": {"message": text}}
+    content = [{"type": "text", "text": "Reporting."}, hand_back] if role == "assistant" else text
+    return json.dumps({"type": role, "message": {"role": role, "content": content}}) + "\n"
 
 
-def _items(rec: dict) -> dict[str, dict]:
-    return {i["id"]: i for i in rec["items"]}
+def _agent(aid: str, item: str, tree: Path | str = "", session: str = CLI) -> None:
+    meta = {"agentType": "igx-implementer", "description": f"implement {item}", "worktreePath": str(tree)}
+    (_sub(session) / f"agent-{aid}.meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    (_sub(session) / f"agent-{aid}.jsonl").write_text(_line("user", f"Item: {item}\nDo the work."), encoding="utf-8")
 
 
-def _stop(agent: str, message: str, session: str = "s1") -> dict:
-    return {"agent_id": agent, "session_id": session, "last_assistant_message": message, "cwd": str(Path.cwd())}
+def _silent(aid: str, seconds: float, session: str = CLI) -> None:
+    """The executor's host record and transcript last moved ``seconds`` ago."""
+    old = time.time() - seconds
+    for name in (f"agent-{aid}.meta.json", f"agent-{aid}.jsonl"):
+        os.utime(_sub(session) / name, (old, old))
+
+
+def _finish(aid: str, tail: str | None = "DONE: PR #1", resumed: bool = False) -> None:
+    """The host marks the executor finished; ``tail`` is its hand-back (``None``: it ended without one)."""
+    meta = _sub() / f"agent-{aid}.meta.json"
+    meta.write_text(json.dumps({**json.loads(meta.read_text(encoding="utf-8")), "finished": True}), encoding="utf-8")
+    text = [{"type": "text", "text": "out of turns"}]
+    plain = {"type": "assistant", "message": {"role": "assistant", "content": text}}
+    with meta.with_name(f"agent-{aid}.jsonl").open("a", encoding="utf-8") as handle:
+        handle.write(_line("user", "Continue from your worktree.") if resumed else "")
+        handle.write(_line("assistant", tail) if tail else json.dumps(plain) + "\n")
+
+
+def _command(tree: Path, beat: float = 0.0, state: str = "running") -> Path:
+    """A bounded command recorded in the executor's worktree; its wrapper last wrote the record ``beat`` s ago."""
+    tasks = tree / bounded.TASK_DIR
+    tasks.mkdir(parents=True, exist_ok=True)
+    record = tasks / "suite.task.json"
+    record.write_text(json.dumps({"name": "suite", "state": state}), encoding="utf-8")
+    os.utime(record, (time.time() - beat, time.time() - beat))
+    return record
+
+
+def _stop(root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], session: str = CLI) -> str:
+    capsys.readouterr()
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps({"cwd": str(root), "session_id": session})))
+    assert guard.hook() == 0
+    out = capsys.readouterr().out.strip()
+    return json.loads(out).get("reason", "") if out else ""
+
+
+def _subagent_stop(root: Path, aid: str, message: str = "report\nDONE: PR #1") -> list[str]:
+    return rc.settle_agent({"session_id": CLI, "agent_id": aid, "cwd": str(root), "last_assistant_message": message})
+
+
+def _accept(root: Path, item: str, gid: str = "g") -> None:
+    """The orchestrator verified and published the delivery: the only way an item becomes ``done``."""
+    rec = _rec(root, gid)
+    goal.set_item(rec, item, state="done")
+    goal.save(_gdir(root), rec)
 
 
 class _Clock:
@@ -122,32 +188,45 @@ class _Process:
 
 
 def _wait(process: _Process, clock: _Clock, limit: float, stall: float, sample: object) -> tuple[int | None, str]:
-    wait = getattr(bounded, "_wait", None)
-    assert wait is not None, "the wrapper has no progress check: only the wall-clock limit ends a command"
-    return wait(process, limit, stall, sample, lambda: None, clock=clock, interval=30.0)
+    return bounded._wait(process, limit, stall, sample, lambda: None, clock=clock, interval=30.0)  # noqa: SLF001
 
 
-# --- 1. six executors, one deadlocked ---
+# --- 1. six executors, one deadlocked: detected, slot recovered, result recovered as DELIVERED -------------------
 
 
-def test_1_six_executors_one_deadlocked_is_detected_and_its_slot_recovered(gdir: Path, tmp_path: Path) -> None:
-    late = NOW + 2400
-    host = _session(tmp_path, "s1", late)
-    names = [f"w{n}" for n in range(1, 7)]
-    _goal(gdir, "g", "s1", host, *[_run(f"x{n}", item_id=n, scope=[n]) for n in names])
-    for name in names:
-        _reserve(gdir, "g", name, [name])
-        _subagent(host, f"x{name}", NOW + 60 if name == "w3" else late - 20, tree="D:/wt/w3" if name == "w3" else "")
-    rec, text = _judge(gdir, "g", late)
-    items = _items(rec)
-    assert [items[n]["state"] for n in names] == ["running", "running", "ready", "running", "running", "running"]
-    assert items["w3"]["attempts"] == 1 and "producer" not in items["w3"]
-    assert items["w3"]["recover"] == {"agent": "xw3", "worktree": "D:/wt/w3", "why": "stalled"}
-    assert _table(gdir) == {f"g/{n}" for n in names if n != "w3"}  # the slot and the scope are free again
-    assert text and "w3" in text and "D:/wt/w3" in text  # the turn may not end: the remaining scope is rescheduled
+def test_1_a_deadlocked_executor_is_detected_its_slot_refilled_and_its_recovered_result_is_delivered_not_done(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    _goal(env, "g", *_items(7), {"item_id": "T-08", "title": "after three", "after": ["T-03"], "scope": ["area/8"]})
+    for k in range(1, 7):
+        _agent(f"a{k}", f"T-{k:02d}", tmp_path / f"wt{k}")
+    assert _stop(env, monkeypatch, capsys) == ""  # six live executors, no free slot
+    _reserve(env, "g", "T-03", ["area/3"])
+    _silent("a3", rc.AGENT_IDLE + 60)  # exists, its session lives, but it makes no progress and notifies nobody
+    reason = _stop(env, monkeypatch, capsys)  # the goal's wake-up turn ends: no Operator message
+    item = _item(env, "T-03")
+    assert (item["state"], item["attempts"], "producer" in item) == ("ready", 1, False)
+    assert item["recover"]["agent"] == "a3" and item["recover"]["worktree"] == str(tmp_path / "wt3")
+    assert "g/T-03" not in _table(env)  # its scope is free again
+    assert [_state(env)[f"T-{k:02d}"] for k in (1, 2, 4, 5, 6)] == ["running"] * 5  # the working five are untouched
+    assert "Dispatch now (1 ready, 1 free executor slot(s))" in reason and "T-03" in reason  # the slot is refilled
+    assert str(tmp_path / "wt3") in reason and "do not start the step over" in reason  # its work is continued
+    assert _rec(env)["schedule"]["queued"] == ["T-07"]
+    _finish("a3", resumed=True)  # the orchestrator resumed it from its worktree; it hands back
+    assert _subagent_stop(env, "a3") == ["g/T-03"]
+    item = _item(env, "T-03")
+    assert item["state"] == "delivered" and "recover" not in item  # never done by the executor's own word
+    reason = _stop(env, monkeypatch, capsys)
+    assert "verify and accept" in reason and "T-03" in reason
+    sched = _rec(env)["schedule"]
+    assert "T-08" not in sched["ready"] + sched["dispatch"] + sched["queued"]  # a delivery unblocks no dependent
+    _accept(env, "T-03")
+    _stop(env, monkeypatch, capsys)
+    sched = _rec(env)["schedule"]
+    assert "T-08" in json.dumps([sched["dispatch"], sched["queued"]])  # acceptance, not delivery, unblocks it
 
 
-# --- 2. the process exists but makes no progress ---
+# --- 2. the process exists but makes no progress ------------------------------------------------------------------
 
 
 def test_2_a_command_that_exists_without_progress_is_ended_before_its_limit() -> None:
@@ -171,174 +250,188 @@ def test_2_a_real_idle_process_tree_is_ended_with_a_stalled_note(
     assert time.monotonic() - began < 30
 
 
-# --- 3. a sub-agent ends its turn without a report ---
+# --- 3. a sub-agent ends its turn without a report ----------------------------------------------------------------
 
 
-def test_3_a_turn_that_ends_without_a_verdict_is_not_a_failed_attempt(gdir: Path, tmp_path: Path) -> None:
-    host = _session(tmp_path, "s1", time.time())
-    _goal(
-        gdir,
-        "g",
-        "s1",
-        host,
-        _run("a-1", item_id="a", scope=["x"])
-        | {"producer": _run("a-1")["producer"] | {"deadline": time.time() + 9000}},
-    )  # noqa: E501
-    _reserve(gdir, "g", "a", ["x"])
-    for _ in range(4):  # the host fires SubagentStop at every turn end, while the agent still waits for its command
-        rc.settle_agent(_stop("a-1", "started the tests, waiting for them"))
-    item = _items(goal.load(gdir, "g"))["a"]
-    assert (item["state"], item.get("attempts", 0)) == ("running", 0)
-    assert _table(gdir) == {"g/a"}  # its work is still protected
-    assert rc.settle_agent(_stop("a-1", "report\nDONE: merged")) == ["g/a"]
-    assert _items(goal.load(gdir, "g"))["a"]["state"] == "done" and _table(gdir) == set()
+def test_3_a_turn_that_ends_while_its_own_command_works_settles_nothing(env: Path, tmp_path: Path) -> None:
+    _goal(env, "g", *_items(1))
+    _agent("a1", "T-01", tmp_path / "wt1")
+    rc.settle_agent({"session_id": CLI, "agent_id": "zz", "cwd": str(env)})  # any event: the executor is bound
+    assert _state(env)["T-01"] == "running"
+    _reserve(env, "g", "T-01", ["area/1"])
+    _command(tmp_path / "wt1")
+    for _ in range(4):  # the host fires SubagentStop at every turn end, while the executor waits for its command
+        assert _subagent_stop(env, "a1", "started the tests, waiting for them") == []
+    item = _item(env, "T-01")
+    assert (item["state"], item.get("attempts", 0), item["producer"]["agent"]) == ("running", 0, "a1")
+    assert _table(env) == {"g/T-01"}  # its scope is held
+    _finish("a1")
+    assert _subagent_stop(env, "a1") == ["g/T-01"] and _state(env)["T-01"] == "delivered"
+    assert _table(env) == set()
 
 
-def test_3_an_executor_that_stopped_without_a_report_is_requeued_with_its_work_named(
-    gdir: Path, tmp_path: Path
+def test_3_an_executor_that_ended_without_a_report_is_requeued_with_its_work_named(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    host = _session(tmp_path, "s1", NOW + 900)
-    _goal(gdir, "g", "s1", host, _run("a-1", item_id="a", scope=["x"]))
-    _reserve(gdir, "g", "a", ["x"])
-    _subagent(host, "a-1", NOW + 100, finished=True, last="I ran out of turns", tree="D:/wt/a")
-    rec, text = _judge(gdir, "g", NOW + 900)
-    item = _items(rec)["a"]
-    assert (item["state"], item["attempts"], item["recover"]["why"]) == ("ready", 1, "no-report")
-    assert _table(gdir) == set() and text and "D:/wt/a" in text and "a-1" in text
+    _goal(env, "g", *_items(1))
+    _agent("a1", "T-01", tmp_path / "wt1")
+    assert _stop(env, monkeypatch, capsys) == ""
+    _command(tmp_path / "wt1", state="timeout")  # its command ended too: nothing of it works any more
+    _finish("a1", tail=None)
+    reason = _stop(env, monkeypatch, capsys)
+    item = _item(env, "T-01")
+    assert (item["state"], item["attempts"], item["recover"]["agent"]) == ("ready", 1, "a1")
+    assert "T-01" in reason and str(tmp_path / "wt1") in reason and "a1" in reason
 
 
-# --- 4. the SubagentStop event is lost ---
+# --- 4. the SubagentStop event is lost ----------------------------------------------------------------------------
 
 
-def test_4_a_lost_subagent_stop_is_recovered_from_the_agents_own_transcript(gdir: Path, tmp_path: Path) -> None:
-    host = _session(tmp_path, "s1", NOW + 300)
-    _goal(
-        gdir, "g", "s1", host, _run("a-1", item_id="a", scope=["x"]), {"item_id": "b", "after": ["a"], "scope": ["x"]}
-    )
-    _reserve(gdir, "g", "a", ["x"])
-    _subagent(host, "a-1", NOW + 200, finished=True, last="summary\nDONE: PR merged")
-    rec, text = _judge(gdir, "g", NOW + 300)  # no SubagentStop ever arrived; any Stop or wake-up settles it
-    assert _items(rec)["a"]["state"] == "done" and "g/a" not in _table(gdir)
-    assert text and "b" in text  # the dependent step is started at once
-
-
-def test_4_a_lost_blocked_report_is_recovered_too(gdir: Path, tmp_path: Path) -> None:
-    host = _session(tmp_path, "s1", NOW + 300)
-    _goal(gdir, "g", "s1", host, _run("a-1", item_id="a"))
-    _subagent(host, "a-1", NOW + 200, finished=True, last="BLOCKED: needs a decision")
-    assert _items(_judge(gdir, "g", NOW + 300)[0])["a"]["state"] == "blocked"
-
-
-# --- 5. CI queue and GitHub writes temporarily unavailable ---
-
-
-def test_5_waiting_on_ci_and_on_a_write_outage_has_a_cause_a_producer_and_a_wake_path(
-    gdir: Path, tmp_path: Path
+def test_4_a_replayed_lost_subagent_stop_ends_in_delivered_and_never_starts_the_dependent(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    host = _session(tmp_path, "s1", NOW + 50)
-    _goal(gdir, "g", "s1", host, {"item_id": "ci"}, {"item_id": "push"}, {"item_id": "free"})
-    with goal.locked(gdir):
-        rec = goal.load(gdir, "g")
-        goal.set_wait(rec, "checks", "abc123")
-        goal.set_wait(rec, "resources", "github-writes")
-        goal.set_item(rec, "ci", state="waiting", wait="checks abc123")
-        goal.set_item(rec, "push", state="waiting", wait="resources github-writes")
-        goal.save(gdir, rec)
-    rec, text = _judge(gdir, "g", NOW + 50)
-    assert text and "free" in text  # neither wait stops the independent step
-    with goal.locked(gdir):
-        rec = goal.load(gdir, "g")
-        goal.set_item(rec, "free", state="done")
-        goal.set_item(rec, "ci", state="done")  # CI answered; only the write outage is left
-        goal.save(gdir, rec)
-    rec, text = _judge(gdir, "g", NOW + 60)
-    assert text and "wake-up" in text and "resources github-writes" in text  # nothing signals the end of an outage
-    with goal.locked(gdir):
-        rec = goal.load(gdir, "g")
-        goal.set_wakeup(rec, "job-1", NOW + 61, 900)
-        goal.save(gdir, rec)
-    rec, text = _judge(gdir, "g", NOW + 62)
-    assert text is None  # the turn may end: the wait is recorded with its cause, its producer and its wake path
-    waiting = rec["waiting"]
-    assert waiting["wake"] == "job-1"
-    assert waiting["on"] == [
-        {"item": "push", "on": "resources github-writes", "producer": "resources", "signalled": False}
+    _goal(env, "g", *_items(1), {"item_id": "T-02", "title": "next", "after": ["T-01"], "scope": ["area/2"]})
+    _agent("a1", "T-01")
+    assert _stop(env, monkeypatch, capsys) == ""
+    _reserve(env, "g", "T-01", ["area/1"])
+    _finish("a1")  # no SubagentStop ever arrives; the wake-up turn (or any Stop) replays it from the host record
+    reason = _stop(env, monkeypatch, capsys)
+    assert _state(env) == {"T-01": "delivered", "T-02": "ready"} and "g/T-01" not in _table(env)
+    assert "verify and accept" in reason and "T-01" in reason and "Dispatch now" not in reason
+    assert _subagent_stop(env, "a1") == []  # the late notice settles nothing a second time
+    assert _state(env)["T-01"] == "delivered"
+
+
+def test_4_a_lost_blocked_report_is_recovered_too(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _goal(env, "g", *_items(1))
+    _agent("a1", "T-01")
+    _stop(env, monkeypatch, capsys)
+    _finish("a1", "BLOCKED: needs a decision")
+    _stop(env, monkeypatch, capsys)
+    assert _state(env)["T-01"] == "blocked"
+
+
+def test_4_a_specification_task_is_not_closed_before_its_acceptance(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _goal(env, "g", {"item_id": "T-01", "title": "task 1", "spec_task": "T-01", "criteria": ["T-01:acc"]})
+    rec = _rec(env)
+    rec["acceptance"] = [{"id": "T-01:acc", "text": "the suite passes", "state": "open"}]
+    goal.save(_gdir(env), rec)
+    _agent("a1", "T-01")
+    _stop(env, monkeypatch, capsys)
+    _finish("a1")
+    assert _subagent_stop(env, "a1") == ["g/T-01"]  # the executor says DONE
+    for _ in range(4):  # however often the session stops: delivered work is asked for, then left visible
+        _stop(env, monkeypatch, capsys)
+    rec = _rec(env)
+    assert rec["items"][0]["state"] == "delivered" and rec["status"] == "active"
+    assert rec["acceptance"][0]["state"] == "open" and rec["schedule"]["accept"] == ["T-01"]
+
+
+# --- 5./6. waits on CI, a merge and the Operator next to ready work -----------------------------------------------
+
+
+def _waiting(root: Path, gid: str = "g") -> None:
+    """Three items wait on CI, on a merge and on the Operator (an Operator-class PR)."""
+    rec = _rec(root, gid)
+    for item, kind, arg in (("ci", "checks", "abc123"), ("merge", "pr-merged", "12"), ("hooks", "operator", "pr 13")):
+        goal.set_wait(rec, kind, arg)
+        goal.set_item(rec, item, title=f"waits on {kind}", state="waiting", wait=f"{kind} {arg}", scope=[f"w/{item}"])
+    goal.save(_gdir(root), rec)
+
+
+def test_5_a_ready_item_starts_when_a_slot_frees_while_others_wait_on_ci_a_merge_and_the_operator(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _goal(env, "g", *_items(7))
+    _waiting(env)
+    for k in range(1, 7):
+        _agent(f"a{k}", f"T-{k:02d}")
+    assert _stop(env, monkeypatch, capsys) == ""  # every slot works; T-07 is queued, three items wait
+    assert _rec(env)["schedule"]["queued"] == ["T-07"]
+    _finish("a2")
+    assert _subagent_stop(env, "a2") == ["g/T-02"]  # the event that frees a slot
+    reason = _stop(env, monkeypatch, capsys)
+    assert "Dispatch now (1 ready, 1 free executor slot(s))" in reason and "T-07" in reason
+    state = _state(env)
+    assert (state["ci"], state["merge"], state["hooks"], state["T-02"]) == ("waiting",) * 3 + ("delivered",)
+
+
+def test_5_every_wait_has_a_cause_a_producer_and_a_wake_path(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _goal(env, "g", *_items(1), wake=False)
+    _waiting(env)
+    _agent("a1", "T-01")
+    reason = _stop(env, monkeypatch, capsys)  # nothing is certain to signal any of this: one wake-up is asked for
+    assert "has no wake-up" in reason and "T-01 on executor (sub-agent a1)" in reason
+    assert _stop(env, monkeypatch, capsys) == ""  # once, not at every stop
+    rec = _rec(env)
+    goal.set_wakeup(rec, "job-7", time.time(), 900)
+    goal.save(_gdir(env), rec)
+    assert _stop(env, monkeypatch, capsys) == ""
+    sched = _rec(env)["schedule"]
+    assert sched["wake"] == "job-7"
+    assert [(w["item"], w["on"], w["signalled"]) for w in sched["waiting"]] == [
+        ("T-01", "executor", False),
+        ("ci", "checks abc123", False),
+        ("merge", "pr-merged 12", False),
+        ("hooks", "operator pr 13", False),
     ]
-    with goal.locked(gdir):  # the wake-up fires after the outage: the retry is ready work, started without an Operator
-        rec = goal.load(gdir, "g")
-        goal.set_item(rec, "push", state="ready", wait=None)
-        goal.save(gdir, rec)
-    rec, text = _judge(gdir, "g", NOW + 962)
-    assert text and "push" in text and rec["waiting"] is None
+    assert all(w["producer"] for w in sched["waiting"])
 
 
-# --- 6. a blocked Operator-class PR next to independent work ---
+# --- 7. two campaigns sharing slots and resources -----------------------------------------------------------------
 
 
-def test_6_an_operator_class_pr_does_not_stop_independent_work(gdir: Path, tmp_path: Path) -> None:
-    host = _session(tmp_path, "s1", NOW + 400)
-    _goal(
-        gdir, "g", "s1", host,
-        {"item_id": "hooks-pr"}, {"item_id": "after-pr", "after": ["hooks-pr"]},
-        _run("a-1", item_id="one"), {"item_id": "two"}, {"item_id": "three", "after": ["one"]},
-    )  # fmt: skip
-    with goal.locked(gdir):
-        rec = goal.load(gdir, "g")
-        goal.set_wait(rec, "operator", "merge of the hooks PR")
-        goal.set_item(rec, "hooks-pr", state="waiting", wait="operator merge of the hooks PR")
-        goal.set_wakeup(rec, "job-1", NOW, 900)
-        goal.save(gdir, rec)
-    _subagent(host, "a-1", NOW + 300, finished=True, last="DONE: merged")  # and its SubagentStop never arrived
-    rec, text = _judge(gdir, "g", NOW + 400)
-    items = _items(rec)
-    assert (items["hooks-pr"]["state"], items["after-pr"]["state"], items["one"]["state"]) == (
-        "waiting",
-        "ready",
-        "done",
-    )
-    assert text and "two" in text and "three" in text and "after-pr" not in text  # all independent work is named
+def test_7_a_slot_freed_by_a_deadlocked_executor_of_one_campaign_is_taken_once_across_both(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _goal(env, "one", *_items(6))
+    _goal(env, "two", *[{**i, "scope": [f"other/{n}"]} for n, i in enumerate(_items(1, start=7))])
+    for k in range(1, 7):
+        _agent(f"a{k}", f"T-{k:02d}")
+    assert _stop(env, monkeypatch, capsys) == ""  # one pool: campaign two's ready item waits for a slot
+    assert _rec(env, "two")["schedule"]["queued"] == ["T-07"]
+    _silent("a4", rc.AGENT_IDLE + 60)
+    reason = _stop(env, monkeypatch, capsys)
+    assert _state(env, "one")["T-04"] == "ready"
+    one, two = _rec(env, "one")["schedule"], _rec(env, "two")["schedule"]
+    assert len(one["dispatch"]) + len(two["dispatch"]) == 1  # one slot freed, one start: never seven executors
+    assert len(one["queued"]) + len(two["queued"]) == 1 and "1 free executor slot(s))" in reason
 
 
-# --- 7. two campaigns sharing resources ---
+def test_7_one_campaign_never_takes_the_scope_another_live_campaign_still_works_in(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    past = time.time() - goal.RESERVE_TTL - 600  # on its deadline alone the other campaign's start "expired"
+    _goal(env, "one", {"item_id": "y", "title": "mine", "scope": ["src/a"]})
+    _goal(env, "two", {"item_id": "x", "title": "theirs", "scope": ["src"]}, owner=OTHER)
+    _reserve(env, "two", "x", ["src"], at=past)  # handed to an executor that works without a pid
+    _stop(env, monkeypatch, capsys)  # a Stop of campaign one is no verdict on campaign two's executors
+    assert _table(env) == {"two/x"}
+    assert _rec(env, "one")["schedule"]["resource_refusals"] == ["y"]
+    _stop(env, monkeypatch, capsys, session=OTHER)  # its own campaign settles it ...
+    assert "two/x" not in _table(env) or _state(env, "two")["x"] == "running"
 
 
-def test_7_one_campaign_never_takes_the_scope_another_live_campaign_still_works_in(gdir: Path, tmp_path: Path) -> None:
-    late = NOW + 1000  # past the reservation deadline: on existence alone the other campaign's start "expired"
-    mine, theirs = _session(tmp_path, "s1", late), _session(tmp_path, "s2", late - 5)
-    _goal(gdir, "one", "s1", mine, {"item_id": "y", "scope": ["src/a"]})
-    _goal(gdir, "two", "s2", theirs, {"item_id": "x", "scope": ["src"]}, _run("b-1", "s2", item_id="z", scope=["lib"]))
-    _reserve(gdir, "two", "x", ["src"], "s2")  # handed to an executor that works without a pid
-    _reserve(gdir, "two", "z", ["lib"], "s2")
-    _subagent(theirs, "b-1", late - 5)
-    rec, _ = _judge(gdir, "one", late)
-    assert _table(gdir) == {"two/x", "two/z"}  # a Stop of one campaign is not a verdict on the other's executors
-    assert rec["waiting"]["on"] == [] and "resources" in rec["waiting"]["why"]
+def test_7_hard_facts_about_another_campaign_are_still_acted_on(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    past = time.time() - goal.LEASE_LIMIT - goal.RESERVE_TTL - 600
+    _goal(env, "one", {"item_id": "y", "title": "mine", "scope": ["src/a"]})
+    _goal(env, "gone", {"item_id": "x", "title": "theirs", "scope": ["src"]}, owner="session-that-left", wake=False)
+    rec = _rec(env, "gone")
+    rec["lease"]["heartbeat"] = past  # its session left no sign of life
+    goal.save(_gdir(env), rec)
+    _reserve(env, "gone", "x", ["src"], at=past)
+    assert "Dispatch now (1 ready" in _stop(env, monkeypatch, capsys) and _table(env) == set()
 
 
-def test_7_capacity_freed_by_one_campaign_is_taken_by_the_other_without_an_operator(gdir: Path, tmp_path: Path) -> None:
-    late = NOW + 2400
-    mine, theirs = _session(tmp_path, "s1", late), _session(tmp_path, "s2", late)
-    _goal(gdir, "one", "s1", mine, {"item_id": "y", "scope": ["src/a"]})
-    _goal(gdir, "two", "s2", theirs, _run("b-1", "s2", item_id="x", scope=["src"]))
-    _reserve(gdir, "two", "x", ["src"], "s2")
-    _subagent(theirs, "b-1", NOW + 30)  # the other campaign's executor stopped making progress long ago
-    assert _judge(gdir, "one", late - 1)[1] is not None  # waiting on resources: a wake-up is demanded, not silence
-    rec, text = _judge(gdir, "two", late)  # its own campaign settles it ...
-    assert _items(rec)["x"]["state"] == "ready" and _table(gdir) == set()
-    rec, text = _judge(gdir, "one", late + 1)  # ... and the first campaign starts its step at its next stop or wake
-    assert text and "y" in text
-
-
-def test_7_hard_facts_about_another_campaign_are_still_acted_on(gdir: Path, tmp_path: Path) -> None:
-    mine = _session(tmp_path, "s1", NOW + 2400)
-    _goal(gdir, "one", "s1", mine, {"item_id": "y", "scope": ["src/a"]})
-    _goal(gdir, "gone", "s9", None, {"item_id": "x", "scope": ["src"]})  # its session left no sign of life
-    _reserve(gdir, "gone", "x", ["src"], "s9")
-    _, text = _judge(gdir, "one", NOW + 2400)
-    assert _table(gdir) == set() and text and "y" in text
-
-
-# --- 8. a valid long-running test must not be ended early ---
+# --- 8. a valid long-running test must not be ended early --------------------------------------------------------
 
 
 def test_8_a_long_test_that_works_silently_runs_to_its_own_end() -> None:
@@ -357,31 +450,45 @@ def test_8_a_long_test_that_only_prints_runs_to_its_own_end_and_the_limit_still_
     assert _wait(_Process(clock), clock, limit=3600, stall=1200, sample=lambda: None) == (None, "limit")
 
 
-def test_8_an_executor_waiting_for_its_long_test_is_neither_stalled_nor_failed(gdir: Path, tmp_path: Path) -> None:
-    late = NOW + 3 * WINDOW
-    host = _session(tmp_path, "s1", late)
-    tree = tmp_path / "wt"
-    tasks = tree / ".tmp" / "session" / "tasks"
-    tasks.mkdir(parents=True)
-    (tasks / "suite.task.json").write_text(json.dumps({"name": "suite", "state": "running"}), encoding="utf-8")
-    os.utime(tasks / "suite.task.json", (late - 40, late - 40))  # the wrapper's heartbeat: the test still works
-    _goal(
-        gdir,
-        "g",
-        "s1",
-        host,
-        _run("a-1", item_id="a", scope=["x"])
-        | {"producer": _run("a-1")["producer"] | {"deadline": time.time() + 9000}},
-    )  # noqa: E501
-    _reserve(gdir, "g", "a", ["x"])
-    _subagent(host, "a-1", NOW + 10, finished=True, last="tests started, waiting", tree=str(tree))
-    rc.settle_agent(_stop("a-1", "tests started, waiting"))  # its turn ended while the test runs
-    with goal.locked(
-        gdir
-    ):  # judged at the record's clock: the producer deadline is far, the agent silent for 3 windows
-        rec = goal.load(gdir, "g")
-        rec["items"][0]["producer"]["deadline"] = late + 9000
-        goal.save(gdir, rec)
-    rec, _ = _judge(gdir, "g", late)
-    item = _items(rec)["a"]
-    assert (item["state"], item.get("attempts", 0)) == ("running", 0) and _table(gdir) == {"g/a"}
+def test_8_an_executor_waiting_for_its_long_test_is_live_until_the_test_itself_stops_working(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    _goal(env, "g", *_items(2))
+    _agent("a1", "T-01", tmp_path / "wt1")
+    _agent("a2", "T-02", tmp_path / "wt2")
+    assert _stop(env, monkeypatch, capsys) == ""
+    for aid in ("a1", "a2"):
+        _silent(aid, 3 * rc.AGENT_IDLE)  # both transcripts are silent for three idle windows
+    record = _command(tmp_path / "wt1", beat=40)  # a1 waits for a test whose wrapper still reports progress
+    reason = _stop(env, monkeypatch, capsys)
+    state = _state(env)
+    assert (state["T-01"], _item(env, "T-01").get("attempts", 0)) == ("running", 0)  # a long test is no deadlock
+    assert state["T-02"] == "ready" and "T-02" in reason and "T-01" not in reason  # silence without work is one
+    old = time.time() - rc.TASK_BEAT - 60
+    os.utime(record, (old, old))  # the wrapper died with its command: the record no longer moves
+    assert "T-01" in _stop(env, monkeypatch, capsys) and _state(env)["T-01"] == "ready"
+
+
+# --- 9. compaction and session restart keep ownership and never duplicate executors ------------------------------
+
+
+def test_9_resume_after_compaction_and_restart_keeps_the_owner_and_starts_no_second_executor(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    reg = Path(os.environ["CLAUDE_CONFIG_DIR"]).parent / "desktop" / "claude-code-sessions" / "a" / "b"
+    reg.mkdir(parents=True)
+    (reg / f"{HOST}.json").write_text(json.dumps({"sessionId": HOST, "cliSessionId": CLI}), encoding="utf-8")
+    _goal(env, "g", *_items(3), owner=HOST)  # opened under the desktop id; the hooks send the CLI id
+    _agent("a1", "T-01")
+    _agent("a2", "T-02")
+    assert "Dispatch now (1 ready, 4 free executor slot(s))" in _stop(env, monkeypatch, capsys)
+    before = _rec(env)
+    for source in ("compact", "resume"):  # the context is gone, then the session is restarted
+        start = rc.session_start({"cwd": str(env), "session_id": CLI, "source": source})
+        assert "schedule: active 2" in start["hookSpecificOutput"]["additionalContext"]
+        reason = _stop(env, monkeypatch, capsys)
+        assert "T-01" not in reason and "T-02" not in reason  # what runs is never dispatched a second time
+        after = _rec(env)
+        assert (after["lease"]["owner"], after["lease"]["epoch"]) == (HOST, before["lease"]["epoch"])
+        assert [i["producer"]["agent"] for i in after["items"][:2]] == ["a1", "a2"]
+        assert (len(after["schedule"]["active"]), after["schedule"]["free_slots"]) == (2, 4)

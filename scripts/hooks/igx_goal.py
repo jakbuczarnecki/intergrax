@@ -31,7 +31,9 @@ from pathlib import Path
 
 LEASE_LIMIT = 600.0
 OK, INVALID, STALE, STOPPED, REFUSED = 0, 2, 3, 4, 5
-ITEM_STATES = ("ready", "running", "waiting", "done", "failed", "blocked")
+# ``delivered``: the executor handed back ``DONE`` (one that ended without a readable hand-back is requeued);
+# the orchestrator still verifies, publishes and accepts it (``item --state done``). Only ``done`` satisfies ``after``.
+ITEM_STATES = ("ready", "running", "waiting", "delivered", "done", "failed", "blocked")
 WAIT_KINDS = ("task", "pr-merged", "checks", "operator", "item", "resources")
 CHECK_KINDS = ("command", "evidence", "operator")
 TEST_ENV = ("CI", "PYTHONHASHSEED", "PYTEST_ADDOPTS", "IGX_PROFILE")
@@ -91,6 +93,77 @@ def pid_alive(pid: int) -> bool:
     except OSError:
         return True
     return True
+
+
+# --- session identity -----------------------------------------------------------------------------------------
+# One Claude Code session has two ids: the CLI uuid (hook payload ``session_id``, ``CLAUDE_CODE_SESSION_ID``) and,
+# inside the desktop app, the host id ``local_<uuid>`` (``CLAUDE_CODE_HOST_SESSION_ID``, the id the merge guard and the
+# rules ask for). A goal opened with one and judged by hooks with the other was never reconciled: every ownership
+# test compares through ``same_session``.
+
+_UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+_HOST = re.compile(r"^local_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+_ALIASES: dict[str, frozenset[str]] = {}
+
+
+def _registry_roots() -> list[Path]:
+    """Desktop session registries (``<profile>/desktop/claude-code-sessions``): the profile of ``CLAUDE_CONFIG_DIR``
+    (``<profiles>/<name>/code``) and the default profile under ``APPDATA``."""
+    roots: list[Path] = []
+    conf = os.environ.get("CLAUDE_CONFIG_DIR", "").strip()
+    if conf:
+        roots.append(Path(conf).parent / "desktop" / "claude-code-sessions")
+    appdata = os.environ.get("APPDATA", "").strip()
+    if appdata:
+        roots.append(Path(appdata) / "Claude" / "claude-code-sessions")
+    return [r for r in roots if r.is_dir()]
+
+
+def _registry_alias(session: str) -> str:
+    """The other id of ``session`` from the desktop registry record (``sessionId`` <-> ``cliSessionId``), or ``""``."""
+    for root in _registry_roots():
+        paths = root.glob(f"*/*/{session}.json") if _HOST.match(session) else root.glob("*/*/local_*.json")
+        for path in paths:
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if not isinstance(data, dict):
+                continue
+            host, cli = str(data.get("sessionId") or ""), str(data.get("cliSessionId") or "")
+            if host == session and _UUID.match(cli):
+                return cli
+            if cli == session and _HOST.match(host):
+                return host
+    return ""
+
+
+def session_aliases(session: str) -> frozenset[str]:
+    """Every id of the session ``session`` names: itself, its env pair and its desktop registry counterpart."""
+    if not session:
+        return frozenset()
+    if session in _ALIASES:
+        return _ALIASES[session]
+    found = {session}
+    pair = {os.environ.get("CLAUDE_CODE_SESSION_ID", "").strip(), os.environ.get("CLAUDE_CODE_HOST_SESSION_ID", "")}
+    pair = {p.strip() for p in pair if p and p.strip()}
+    if session in pair:
+        found |= pair
+    if _UUID.match(session) or _HOST.match(session):
+        with contextlib.suppress(OSError):
+            if other := _registry_alias(session):
+                found.add(other)
+    _ALIASES[session] = frozenset(found)
+    return _ALIASES[session]
+
+
+def same_session(a: str, b: str) -> bool:
+    return bool(a) and bool(b) and (a == b or b in session_aliases(a) or a in session_aliases(b))
+
+
+def cli_session(session: str) -> str:
+    """The CLI uuid of a session (where its transcripts live), or the id itself."""
+    return next((s for s in sorted(session_aliases(session)) if _UUID.match(s)), session)
 
 
 def mode() -> str:
@@ -266,141 +339,28 @@ def producers(rec: dict) -> list[dict]:
     return [p for p in found + [w["producer"] for w in rec["waits"] if w.get("producer")] if p.get("pid")]
 
 
-STALL_WINDOW = 1800.0  # an executor with no transcript line and no command progress for this long is not working
-REPORT_GRACE = 300.0  # a turn that ended without a verdict and left no running command is resumed by nothing
-VERDICT = re.compile(r"^\s*(DONE|BLOCKED)\b", re.MULTILINE)
-
-
-def producer_state(
-    rec: dict,
-    prod: dict | None,
-    now: float,
-    alive: Callable[[int], bool] = pid_alive,
-    probe: Callable[[dict, dict], dict | None] | None = None,
-) -> str:
-    """``live`` | ``dead`` | ``stalled`` | ``no-report`` | ``done`` | ``blocked``: existence, ownership and progress.
-
-    A process producer lives while its pid does (the bounded wrapper itself ends a command that stopped making
-    progress). A sub-agent has no pid: it must belong to the session that owns the goal, and ``probe`` (what the host
-    wrote about it: last activity, finished turn, verdict) separates a working executor from one that only still
-    exists. Without evidence the ownership rule alone decides, as before; both only until the recorded deadline.
-    """
+def producer_live(rec: dict, prod: dict | None, now: float, alive: Callable[[int], bool] = pid_alive) -> bool:
+    """A producer works while its process lives, or (sub-agent, no pid of its own) while its owning session still owns
+    the goal; both only until the recorded deadline. A producer without either marker never counts."""
     if not prod or now > prod.get("deadline", 0):
-        return "dead"
+        return False
     if prod.get("pid"):
-        return "live" if alive(int(prod["pid"])) else "dead"
-    if "agent" not in prod or prod.get("session") != rec["lease"]["owner"]:
-        return "dead"
-    seen = probe(rec, prod) if probe is not None else None
-    if seen is None:  # the host shows nothing: only a turn that ended without a verdict, long ago, says it stopped
-        silent = float(prod.get("unreported") or 0)
-        return "no-report" if silent and now - silent > STALL_WINDOW else "live"
-    if seen.get("verdict"):  # it finished and said so: the result stands even when its SubagentStop never arrived
-        return "done" if seen["verdict"] == "DONE" else "blocked"
-    quiet = now - max(float(seen.get("seen") or 0), float(seen.get("task") or 0), float(prod.get("at") or 0))
-    if (seen.get("finished") or prod.get("unreported")) and not seen.get("task"):
-        return "no-report" if quiet > REPORT_GRACE else "live"
-    return "stalled" if quiet > STALL_WINDOW else "live"
+        return alive(int(prod["pid"]))
+    return "agent" in prod and same_session(str(prod.get("session") or ""), rec["lease"]["owner"])
 
 
-def producer_live(
-    rec: dict,
-    prod: dict | None,
-    now: float,
-    alive: Callable[[int], bool] = pid_alive,
-    probe: Callable[[dict, dict], dict | None] | None = None,
-) -> bool:
-    return producer_state(rec, prod, now, alive, probe) == "live"
-
-
-def _session_files(session: str, hint: str = "") -> list[Path]:
-    """Transcript files of ``session``: the path a hook recorded, else every configuration root this host uses."""
-    if hint and Path(hint).is_file():
-        return [Path(hint)]
-    env = os.environ.get("CLAUDE_CONFIG_DIR")
-    roots = [*([Path(env)] if env else []), Path.home() / ".claude"]
-    return [p for root in roots for p in (root / "projects").glob(f"*/{session}.jsonl")]
+def projects_dirs() -> list[Path]:
+    """Transcript roots: ``$CLAUDE_CONFIG_DIR/projects`` (desktop profiles) and ``~/.claude/projects``."""
+    conf = os.environ.get("CLAUDE_CONFIG_DIR", "").strip()
+    found = [Path(conf) / "projects"] if conf else []
+    found.append(Path.home() / ".claude" / "projects")
+    return [p for n, p in enumerate(found) if p.is_dir() and p not in found[:n]]
 
 
 def _transcript_mtime(session: str) -> float | None:
-    times = [p.stat().st_mtime for p in _session_files(session)]
+    names = {cli_session(session), session}
+    times = [p.stat().st_mtime for d in projects_dirs() for n in names for p in d.glob(f"*/{n}.jsonl")]
     return max(times) if times else None
-
-
-def _mtime(path: Path) -> float:
-    try:
-        return path.stat().st_mtime
-    except OSError:
-        return 0.0
-
-
-def _last_verdict(path: Path) -> str:
-    """``DONE`` / ``BLOCKED`` from the last assistant text of a sub-agent transcript (its tail only), else ``""``."""
-    try:
-        with path.open("rb") as handle:
-            handle.seek(max(0, path.stat().st_size - 262144))
-            lines = handle.read().decode("utf-8", "replace").splitlines()
-    except OSError:
-        return ""
-    for line in reversed(lines):
-        try:
-            entry = json.loads(line)
-        except ValueError:
-            continue
-        message = entry.get("message") if isinstance(entry, dict) else None
-        if entry.get("type") != "assistant" or not isinstance(message, dict):
-            continue
-        content = message.get("content")
-        parts = content if isinstance(content, list) else [{"type": "text", "text": content}]
-        text = "\n".join(str(c.get("text") or "") for c in parts if isinstance(c, dict) and c.get("type") == "text")
-        if text.strip():
-            found = VERDICT.findall(text)
-            return found[-1] if found else ""
-    return ""
-
-
-def agent_probe(rec: dict, prod: dict) -> dict | None:
-    """What the host's own files say about a sub-agent producer; ``None`` when they say nothing (no transcript known).
-
-    ``seen``: last line of its transcript; ``task``: last progress of a bounded command still running in its worktree
-    (a long valid test keeps the executor alive while the transcript is silent); ``finished`` / ``verdict``: its turn
-    ended, with ``DONE`` / ``BLOCKED`` or without. An agent id the record does not know (``pending``) is judged by
-    the newest activity of any sub-agent of the session: never stalled while anything there still works.
-    """
-    lease = rec["lease"]
-    dirs = [f.with_suffix("") / "subagents" for f in _session_files(lease["owner"], str(lease.get("transcript") or ""))]
-    dirs = [d for d in dirs if d.is_dir()]
-    if not dirs:
-        return None
-    named = [p for d in dirs if (p := d / f"agent-{prod.get('agent')}.jsonl").is_file()]
-    if not named:
-        if not prod.get("at"):
-            return None  # nothing ties this producer to a time or a transcript
-        times = [_mtime(p) for d in dirs for p in d.glob("agent-*.jsonl")]
-        return {"seen": max(times, default=0.0)}
-    path = named[0]
-    try:
-        meta = json.loads(path.with_suffix(".meta.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        meta = {}
-    meta = meta if isinstance(meta, dict) else {}
-    tree = str(meta.get("worktreePath") or "")
-    tasks = Path(tree) / ".tmp" / "session" / "tasks" if tree else None
-    running = []
-    for record in tasks.glob("*.task.json") if tasks and tasks.is_dir() else []:
-        try:
-            if json.loads(record.read_text(encoding="utf-8")).get("state") == "running":
-                running.append(_mtime(record))
-        except (OSError, ValueError):
-            continue
-    finished = bool(meta.get("finished"))
-    return {
-        "seen": _mtime(path),
-        "task": max(running, default=0.0),
-        "finished": finished,
-        "verdict": _last_verdict(path) if finished else "",
-        "worktree": tree,
-    }
 
 
 def lease_alive(
@@ -414,9 +374,8 @@ def lease_alive(
     lease = rec["lease"]
     if now - lease["heartbeat"] <= limit:
         return True
-    hint = str(lease.get("transcript") or "")
-    seen = max(transcript_mtime(lease["owner"]) or 0.0, _mtime(Path(hint)) if hint else 0.0)
-    if seen and now - seen <= limit:
+    seen = transcript_mtime(lease["owner"])
+    if seen is not None and now - seen <= limit:
         return True
     if any(probe_pid(int(p["pid"])) and now <= p["deadline"] for p in producers(rec)):
         return True
@@ -426,7 +385,7 @@ def lease_alive(
 
 def check_epoch(rec: dict, session: str, epoch: int) -> None:
     lease = rec["lease"]
-    if lease["owner"] != session or lease["epoch"] != epoch:
+    if not same_session(lease["owner"], session) or lease["epoch"] != epoch:
         raise Stale(f"stale lease: owner {lease['owner']} epoch {lease['epoch']}; stand down")
 
 
@@ -447,7 +406,7 @@ def acquire(
             raise Stale("epoch moved: another session took over")
         if rec["stopped"]:
             raise Stopped("goal stopped by the Operator")
-        if lease["owner"] != session:
+        if not same_session(lease["owner"], session):
             if lease_alive(rec, now, **probes):  # type: ignore[arg-type]
                 raise Refused(f"lease held by {lease['owner']} (alive)")
             lease["owner"], lease["epoch"] = session, lease["epoch"] + 1
@@ -533,9 +492,15 @@ def set_wait(rec: dict, kind: str, arg: str, **fields: object) -> dict:
         raise GoalError(f"bad wait kind {kind!r}")
     key = f"{kind} {arg}"
     found = next((w for w in rec["waits"] if w["key"] == key), None)
+    created = found is None
     if found is None:  # at most one watcher per wait key
         found = {"key": key, "kind": kind, "arg": arg, "state": "live"}
         rec["waits"].append(found)
+    release = fields.pop("release", None)  # True: a reservation wait; False: an explicit success wait
+    if release is False:
+        found.pop("release", None)  # an explicit dependency always needs the holder's success
+    elif release and created:
+        found["release"] = True  # never weakens a success wait registered earlier
     found.update({k: v for k, v in fields.items() if v is not None})
     return found
 
@@ -860,7 +825,7 @@ def sync_spec(rec: dict, root: Path, now: float, adopt: str = "") -> dict:
                 for item in rec["items"]:
                     if item.get("spec_task") == t["id"]:
                         item["criteria"] = [*item.get("criteria", []), new_id]
-                        item["state"] = "ready" if item["state"] == "done" else item["state"]
+                        item["state"] = "ready" if item["state"] in ("done", "delivered") else item["state"]
                 changed.append(t["id"])
             pin.update(commit=fresh["commit"], blob=fresh["blob"])
         spec_scope(rec, path, root)
@@ -954,8 +919,8 @@ def reserve(
                 _write_json(gdir / ALLOC_FILE, table)
             return {"admitted": True, "reservation": mine}
         older = next((r for r in table["reservations"] if scopes_overlap(r["scope"], scope)), None)
-        if older:
-            set_wait(rec, "item", older["id"], item=item)
+        if older:  # the later item needs the scope back, not the holder's success: a ``release`` wait
+            set_wait(rec, "item", older["id"], item=item, release=True)
             return {"admitted": False, "wait": f"item {older['id']}"}
         pending = [r for r in table["reservations"] if not r["materialized"]]
         if (
@@ -1017,25 +982,19 @@ def release_held(gdir: Path, rid: str | None = None, dead: Callable[[int], bool]
 RESERVE_TTL = 900.0  # an unfinished start (no running producer) holds its reservation this long, never longer
 
 
-def reservation_stale(
-    r: dict,
-    rec: dict | None,
-    now: float,
-    alive: Callable[[int], bool] = pid_alive,
-    probe: Callable[[dict, dict], dict | None] | None = None,
-) -> str:
+def reservation_stale(r: dict, rec: dict | None, now: float, alive: Callable[[int], bool] = pid_alive) -> str:
     """Why reservation ``r`` protects nothing any more (``""`` while it does). ``rec`` is its goal record or None."""
     if rec is None:
         return "goal-missing"
     item = next((i for i in rec["items"] if i["id"] == r.get("item")), None)
     state = item["state"] if item else ""
-    if state in ("done", "failed", "blocked"):
+    if state in ("delivered", "done", "failed", "blocked"):
         return "item-ended"  # executor finished (or gave up): nothing runs under this reservation
     pid = int(r.get("pid") or 0)
     if state == "running" and item is not None:
-        if producer_live(rec, item.get("producer"), now, alive, probe):
+        if producer_live(rec, item.get("producer"), now, alive):
             return ""
-        return "dead-producer"  # crashed, sub-agent gone with its session, no progress, or deadline passed
+        return "dead-producer"  # crashed, sub-agent gone with its session, or deadline passed
     if pid > 0 and not alive(pid):
         return "dead-pid"
     if r.get("materialized") and pid > 0:
@@ -1046,21 +1005,15 @@ def reservation_stale(
 
 
 def reclaim_held(
-    gdir: Path,
-    now: float,
-    own: dict | None = None,
-    alive: Callable[[int], bool] = pid_alive,
-    probe: Callable[[dict, dict], dict | None] | None = None,
+    gdir: Path, now: float, own: dict | None = None, alive: Callable[[int], bool] = pid_alive
 ) -> list[dict]:
     """Drop every stale reservation of every goal and re-own the live ones of ``own`` to its current owner.
-
-    A dead pid, an ended item and a missing goal are facts anyone may act on. Whether a start without a pid has
-    expired, or a sub-agent has stopped working, is judged by the goal's own reconcile while its owner lives: a Stop
-    of one goal never takes the scope another live goal is still working in.
 
     The CALLER HOLDS the lock. ``own`` is the in-memory record of the goal being judged (its unsaved state counts).
     A reservation held by a session that no longer owns its goal (takeover) is kept only while its producer
     lives, and then belongs to the new owner: one holder per reservation, never a second allocation.
+    A reservation of ANOTHER goal whose owner is alive is dropped only on a hard fact (dead pid, ended item, missing
+    goal), never because a deadline passed: only its own session observes its executors.
     """
     table = _alloc(gdir)
     cache: dict[str, dict | None] = {}
@@ -1078,14 +1031,14 @@ def reclaim_held(
                 except GoalError:
                     cache[gid] = None
             rec = cache[gid]
-        why = reservation_stale(r, rec, now, alive, probe)
+        why = reservation_stale(r, rec, now, alive)
         soft = why in ("expired", "dead-producer") and not int(r.get("pid") or 0)
         if soft and rec is not None and rec is not own and lease_alive(rec, now, alive):
-            why = ""  # another goal's owner is alive: it settles its own executors, nobody else does
+            why = ""  # a deadline alone: the live owner of that goal settles its own executors, nobody else does
         if why:
             dropped.append({"id": r["id"], "why": why})
             continue
-        if rec is not None and r.get("session") != rec["lease"]["owner"]:
+        if rec is not None and not same_session(str(r.get("session") or ""), rec["lease"]["owner"]):
             r["session"], changed = rec["lease"]["owner"], True
         kept.append(r)
     if dropped or changed:
@@ -1357,7 +1310,7 @@ def import_plan(goal: str, plan: Path, session: str, root: Path, now: float, kno
         if wait:
             kind = wait_kind(wait_text)
             item["state"], item["wait"] = "waiting", f"{kind} {item['id']}"
-            set_wait(rec, kind, item["id"], item=item["id"], text=item["plan_wait"])
+            set_wait(rec, kind, item["id"], item=item["id"], text=item["plan_wait"], release=False)
         item["plan_state"] = item["state"]
         if covers := spec_covers(title, rec):
             item["covers"] = covers
@@ -1464,13 +1417,13 @@ def shell_guard_hook(data: dict) -> str | None:
         for path in gdir.glob("*.json"):
             rec = _read_json(path)
             lease = rec["lease"] if isinstance(rec, dict) and "lease" in rec else None
-            if not lease or session not in lease.get("sessions", []):
+            if not lease or not any(same_session(session, s) for s in lease.get("sessions", [])):
                 continue
-            if lease["owner"] == session:
+            if same_session(lease["owner"], session):
                 if now - lease["heartbeat"] > 30:
                     with locked(gdir, timeout=1.0):
                         fresh = load(gdir, rec["id"])
-                        if fresh["lease"]["owner"] == session:
+                        if same_session(fresh["lease"]["owner"], session):
                             fresh["lease"]["heartbeat"] = now
                             save(gdir, fresh)
             elif _EFFECT.search(command):
@@ -1572,12 +1525,13 @@ def _run(a) -> dict:  # noqa: ANN001, C901, PLR0911, PLR0912
     if verb == "status":
         rec = load(gdir, goal)
         try:
-            from scripts.hooks.igx_reconcile import digest  # noqa: PLC0415
+            from scripts.hooks.igx_reconcile import status_view  # noqa: PLC0415
         except ImportError:
             sys.path.insert(0, str(Path(__file__).resolve().parent))
-            from igx_reconcile import digest  # noqa: PLC0415
+            from igx_reconcile import status_view  # noqa: PLC0415
+        view = status_view(rec, gdir, a.session, repo_root(root))  # read-only reconcile: never the stored digest
         return {
-            "digest": digest(rec),
+            **view,
             "epoch": rec["lease"]["epoch"],
             "owner": rec["lease"]["owner"],
             "stopped": rec["stopped"],
@@ -1619,9 +1573,9 @@ def _run(a) -> dict:  # noqa: ANN001, C901, PLR0911, PLR0912
             elif a.producer_agent:  # an in-process sub-agent: no pid of its own; ``pending`` = id not known yet
                 fields["producer"] = {
                     "agent": a.producer_agent,
-                    "at": now,
                     "session": a.session,
                     "deadline": float(a.deadline or now + 3600),
+                    "since": now,  # an executor the host never shows after the launch grace is requeued
                 }
             if unknown := [d for d in fields["after"] or [] if d not in {i["id"] for i in rec["items"]}]:
                 raise GoalError(f"unknown dependency {', '.join(unknown)}: an edge needs an existing item id")
@@ -1641,7 +1595,13 @@ def _run(a) -> dict:  # noqa: ANN001, C901, PLR0911, PLR0912
                     else None
                 )
                 return set_wait(
-                    rec, a.kind, a.arg or "", item=a.item, producer=prod, state="satisfied" if a.resolve else None
+                    rec,
+                    a.kind,
+                    a.arg or "",
+                    item=a.item,
+                    producer=prod,
+                    state="satisfied" if a.resolve else None,
+                    release=False,
                 )
             return rec["lease"]
         if verb == "criterion":

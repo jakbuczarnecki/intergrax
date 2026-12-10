@@ -116,9 +116,9 @@ def _settle_payload(agent: str, message: str, session: str = "s1") -> dict:
 @pytest.mark.parametrize(
     ("message", "state", "attempts"),
     [
-        ("report\nDONE: merged", "done", 0),
+        ("report\nDONE: merged", "delivered", 0),  # DONE is a hand-back, not acceptance
         ("BLOCKED: needs a decision", "blocked", 0),
-        ("I ran out of turns", "running", 0),  # no verdict: nothing is settled, see test_igx_executor_liveness
+        ("I ran out of turns", "ready", 2),  # failed, then re-queued at once by the post-event reconcile
     ],
 )
 def test_subagent_stop_settles_the_item_and_releases_its_reservation(
@@ -139,8 +139,8 @@ def test_subagent_stop_settles_the_item_and_releases_its_reservation(
     (gdir.parent.parent / ".git").mkdir(exist_ok=True)
     assert rc.settle_agent(_settle_payload("a-1", message)) == ["g/a"]
     item = goal.load(gdir, "g")["items"][0]
-    assert (item["state"], item.get("attempts", 0), "producer" in item) == (state, attempts, state == "running")
-    assert ("g/a" in _table(gdir)) == (state == "running")
+    assert (item["state"], item.get("attempts", 0), "producer" in item) == (state, attempts, False)
+    assert "g/a" not in _table(gdir)
     assert goal.load(gdir, "h")["items"] == other["items"]  # another session's goal is never touched
 
 
@@ -155,7 +155,7 @@ def test_subagent_stop_matches_an_unregistered_agent_id_once_and_ignores_strange
     _mk(gdir, "g", "s1", {"item_id": "a", "state": "running", "producer": _agent(agent="pending", deadline=soon)},
         {"item_id": "b", "state": "running", "producer": _agent(agent="pending", deadline=soon)})  # fmt: skip
     assert rc.settle_agent(_settle_payload("zz", "DONE: x")) == ["g/a"]  # exactly one pending item per hand-back
-    assert [i["state"] for i in goal.load(gdir, "g")["items"]] == ["done", "running"]
+    assert [i["state"] for i in goal.load(gdir, "g")["items"]] == ["delivered", "running"]
     assert rc.settle_agent(_settle_payload("zz", "DONE: x", session="other")) == []
     assert rc.settle_agent({"session_id": "s1"}) == []
 

@@ -92,7 +92,7 @@ def test_no_scheduler_ready_step_refuses_once_then_leaves_an_explicit_recoverabl
 ) -> None:
     _goal(root, "g", "s1", {"item_id": "a", "title": "do a"})
     outs = [_stop(root, monkeypatch, capsys) for _ in range(4)]
-    assert [bool(o) for o in outs] == [True, False, False, False]  # bounded: one refusal for an unchanged state
+    assert [bool(o) for o in outs] == [True, True, False, False]  # bounded: REFUSAL_LIMIT for an unchanged state
     assert "do a" in outs[0]["reason"]
     rec = _rec(root)
     assert rec["status"] == "active" and rec["stopped"] is False  # not closed, not done
@@ -115,9 +115,12 @@ def test_stop_hook_active_never_loops_and_still_records_the_recovery_state(
     root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _goal(root, "g", "s1", {"item_id": "a"})
-    assert _stop(root, monkeypatch, capsys, stop_hook_active=True) == {}
+    outs = [_stop(root, monkeypatch, capsys, stop_hook_active=True) for _ in range(4)]
+    assert [bool(o) for o in outs] == [True, True, False, False]  # ready work refuses, bounded by REFUSAL_LIMIT
     assert _rec(root)["recovery"]["reason"].startswith("ready work left")
-    assert _stop(root, monkeypatch, capsys)["decision"] == "block"  # the first real refusal is still given
+    goal.set_item(rec := _rec(root), "a", attempts=1)  # any progress is a new key: refused afresh
+    goal.save(_gdir(root), rec)
+    assert _stop(root, monkeypatch, capsys, stop_hook_active=True)["decision"] == "block"
     assert _rec(root)["recovery"] is None  # refusing replaces the stranded state
 
 
@@ -185,51 +188,51 @@ def _delegated(root: Path) -> None:
         {"item_id": "b", "title": "next step", "after": ["a"], "scope": ["y"]},
     )  # fmt: skip
     _reserve(root, "g", "a", ["x"])
+    rec = _rec(root)  # the goal's wake-up is registered: a running sub-agent is otherwise asked for once
+    goal.set_wakeup(rec, "job-1", time.time(), 900)
+    goal.save(_gdir(root), rec)
 
 
 def test_step_delegated_to_a_running_subagent_is_not_requeued_nor_refused(
     root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _delegated(root)
-    first = _stop(root, monkeypatch, capsys)  # its completion notice may be lost: the wait needs a wake path, once
-    assert first["decision"] == "block" and "wake-up" in first["reason"] and "sub-agent ag-1" in first["reason"]
     assert [_stop(root, monkeypatch, capsys) for _ in range(3)] == [{}, {}, {}]  # it is running: nothing to start
     item = _rec(root)["items"][0]
     assert (item["state"], item.get("attempts", 0), "producer" in item) == ("running", 0, True)  # not ``ready``
-    assert "g/a" in _table(root)
-    assert _rec(root)["recovery"]["reason"] == "waiting on a and no scheduler wake-up is recorded"  # stated, not hidden
+    assert "g/a" in _table(root) and _rec(root)["recovery"] is None
 
 
 def test_subagent_done_settles_the_item_then_stop_continues_with_the_next_step(
     root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _delegated(root)
-    assert "wake-up" in _stop(root, monkeypatch, capsys)["reason"]
     assert _stop(root, monkeypatch, capsys) == {}
     _subagent_stop(root, monkeypatch, "work finished\nDONE: PR #1 @ abc")
     rec = _rec(root)
-    assert rec["items"][0]["state"] == "done" and "producer" not in rec["items"][0]
+    assert rec["items"][0]["state"] == "delivered" and "producer" not in rec["items"][0]  # a hand-back, not done
+    assert rec["items"][1]["state"] == "ready"  # the dependent is NOT unblocked by the executor's DONE
     assert "g/a" not in _table(root)  # released by the hand-back
     out = _stop(root, monkeypatch, capsys)
-    assert out["decision"] == "block" and "next step" in out["reason"]  # the dependent step is the ready work
-    assert [bool(_stop(root, monkeypatch, capsys)) for _ in range(2)] == [False, False]  # bounded
+    assert out["decision"] == "block" and "verify and accept" in out["reason"] and "next step" not in out["reason"]
+    goal.set_item(rec := _rec(root), "a", state="done")  # the orchestrator accepts the delivery
+    goal.save(_gdir(root), rec)
+    out = _stop(root, monkeypatch, capsys)
+    assert out["decision"] == "block" and "next step" in out["reason"]  # now the dependent step is the ready work
+    assert [bool(_stop(root, monkeypatch, capsys)) for _ in range(2)] == [True, False]  # bounded
     assert _rec(root)["recovery"]["reason"].startswith("ready work left")
 
 
-def test_subagent_that_handed_nothing_back_is_requeued_only_once_nothing_shows_it_works(
+def test_subagent_that_handed_nothing_back_is_retried_once_and_then_blocked(
     root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _delegated(root)
-    _subagent_stop(root, monkeypatch, "")  # a turn ended without a hand-back: it may still wait for its own command
+    _subagent_stop(root, monkeypatch, "")  # died without a hand-back
     item = _rec(root)["items"][0]
-    assert (item["state"], item.get("attempts", 0)) == ("running", 0) and "g/a" in _table(root)
-    assert item["producer"]["unreported"]
-    late = time.time() + goal.STALL_WINDOW + 5  # nothing was heard of it since: the step is taken back
-    monkeypatch.setattr(sys.modules["igx_reconcile"], "time", types.SimpleNamespace(time=lambda: late))
-    out = _stop(root, monkeypatch, capsys)
-    assert out["decision"] == "block" and "delegated" in out["reason"] and "no-report" in out["reason"]
-    item = _rec(root)["items"][0]
-    assert (item["state"], item["attempts"]) == ("ready", 1) and "g/a" not in _table(root)
+    assert (item["state"], item["attempts"]) == ("ready", 2) and "g/a" not in _table(root)  # re-queued at the event
+    out = _stop(root, monkeypatch, capsys)  # one retry for an unchanged input, then the usual bound
+    assert out["decision"] == "block"
+    assert _rec(root)["items"][0]["state"] == "ready"
 
 
 # --- producer process crashed ---
@@ -246,7 +249,7 @@ def test_crashed_producer_is_requeued_once_its_reservation_freed_and_no_retry_wi
     assert "g/a" not in _table(root)  # reclaimed
     item = _rec(root)["items"][0]
     assert (item["state"], item["attempts"]) == ("ready", 1)
-    assert [bool(_stop(root, monkeypatch, capsys)) for _ in range(3)] == [False, False, False]
+    assert [bool(_stop(root, monkeypatch, capsys)) for _ in range(3)] == [True, False, False]
     item = _rec(root)["items"][0]
     assert (item["state"], item["attempts"]) == ("ready", 1)  # no retry and no attempt without progress
     assert _rec(root)["recovery"]["reason"].startswith("ready work left") and _rec(root)["status"] == "active"
@@ -263,9 +266,9 @@ def test_expired_reservation_of_another_goal_no_longer_starves_this_goal(
     _goal(root, "holder", "other", {"item_id": "x", "scope": ["src"]})
     _reserve(root, "holder", "x", ["src"], "other", now=time.time())  # reserved, the start never happened
     _goal(root, "g", "s1", {"item_id": "y", "title": "needs src", "scope": ["src/a"]})
-    out = _stop(root, monkeypatch, capsys)  # starved by the reservation: the wait needs a wake path, asked for once
-    assert out["decision"] == "block" and "wake-up" in out["reason"] and "resources" in out["reason"]
-    assert _stop(root, monkeypatch, capsys) == {}
+    starved = _stop(root, monkeypatch, capsys)  # starved by the reservation: ONE wake-up request, nothing to start
+    assert "wake-up" in starved["reason"] and "needs src" not in starved["reason"]
+    assert _stop(root, monkeypatch, capsys) == {}  # asked once
     assert _rec(root)["recovery"]["reason"] == "ready work waits for resources and no wake-up runs it"
     assert "holder/x" in _table(root)
     late = time.time() + goal.RESERVE_TTL + 5
@@ -276,4 +279,4 @@ def test_expired_reservation_of_another_goal_no_longer_starves_this_goal(
     assert out["decision"] == "block" and "needs src" in out["reason"]
     assert "holder/x" not in _table(root)
     assert _rec(root)["recovery"] is None
-    assert [bool(_stop(root, monkeypatch, capsys)) for _ in range(2)] == [False, False]
+    assert [bool(_stop(root, monkeypatch, capsys)) for _ in range(2)] == [True, False]

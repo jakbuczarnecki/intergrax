@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import copy
 import itertools
+import json
 import re
 import shlex
 from pathlib import Path
@@ -221,6 +222,17 @@ def test_import_at_another_revision_surfaces_drift_and_blocks_closing(root: Path
     )
     back = goal.import_plan("g", out, "s1", root, NOW)
     assert back["spec_drift"]["why"] == "revision" and back["spec_drift"]["pinned"] == goal.spec_pins(rec)[0]["blob"]
+
+
+def test_spec_sync_reopens_a_delivered_but_unaccepted_item(root: Path) -> None:
+    rec = _import(root)
+    _finish_spec(rec)
+    for item in rec["items"]:
+        item["state"] = "delivered"
+    (root / "docs" / "spec.md").write_text(SPEC.replace("second is accepted.", "second is audited."), encoding="utf-8")
+    rc._merge_plan(rec, _import(root, known=rc._plan_keys(rec)))
+    assert goal.sync_spec(rec, root, NOW)["reopened"] == ["AFS-A-02"]
+    assert {i["id"]: i["state"] for i in rec["items"]}["AFS-A-02"] == "ready"
 
 
 def test_changed_revision_is_surfaced_not_adopted_until_spec_sync(root: Path) -> None:
@@ -630,6 +642,8 @@ def test_session_start_shows_the_drift_on_the_second_line(root: Path, tmp_path: 
     (root / ".tmp/session/autonomy").mkdir(parents=True)
     plan = root / "plan.md"
     (root / ".tmp/session/autonomy/active-plan").write_text(str(plan) + "\n", encoding="utf-8")
+    owner = json.dumps({"owner": "s1"})  # only the owning session is shown a pointer plan
+    (root / ".tmp/session/autonomy/stop-state.json").write_text(owner, encoding="utf-8")
     _, rec = rc._plan_record(root, plan, "s1", NOW)
     goal.save(goal.goals_dir(cwd=root), rec)
     _spec_v(root, SPEC + "\n#### AFS-A-04 Fourth\n- **Acceptance:** fourth.\n")
