@@ -488,9 +488,13 @@ def pin_spec(path: str, cwd: Path | None = None) -> dict:
 # ``- **Depends:**`` and ``- **Acceptance:**`` lines). Items and criteria are only ever added; a plan step never
 # removes one, and a changed specification revision is surfaced (``spec_drift``), never taken over silently.
 
-_TASK = re.compile(r"^#{3,6}\s+([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+)\s+(.*\S)\s*$")
-_TASK_ID = re.compile(r"[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+")
-_FIELD = re.compile(r"^-\s+\*\*(Depends|Acceptance):\*\*\s*(.*\S)\s*$")
+_TID = r"[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+"
+_RANGE_SEP = r"\s*(?:\.\.|…)\s*"
+_TASK = re.compile(rf"^#{{3,6}}\s+({_TID})(?:{_RANGE_SEP}({_TID}|\d+))?\s+(.*\S)\s*$")
+_TASK_ID = re.compile(_TID)
+_RANGE = re.compile(rf"({_TID}){_RANGE_SEP}({_TID}|\d+)")
+_FIELD = re.compile(r"^-\s+\*\*(Depends|Acceptance|Status):\*\*\s*(.*\S)\s*$")
+_WITHDRAWN = re.compile(r"\bWITHDRAWN\s*$")
 SCOPE_ITEM = "spec-scope"
 
 
@@ -499,23 +503,81 @@ def scope_id(path: str) -> str:
     return f"{SCOPE_ITEM}-{hashlib.sha1(path.encode()).hexdigest()[:8]}"  # noqa: S324
 
 
+def _expand(first: str, last: str) -> list[str]:
+    """``A-03..A-05`` or ``A-03..05``: every id of the numeric-suffix range, padding kept; ``[]`` if unreadable."""
+    lo = re.fullmatch(r"(.*-)(\d+)", first)
+    hi = re.fullmatch(r"(.*-)(\d+)", last) or (lo and re.fullmatch(r"()(\d+)", last))
+    if not lo or not hi or hi.group(1) not in ("", lo.group(1)) or int(hi.group(2)) < int(lo.group(2)):
+        return []
+    return [f"{lo.group(1)}{n:0{len(lo.group(2))}d}" for n in range(int(lo.group(2)), int(hi.group(2)) + 1)]
+
+
+def _dep_ids(text: str) -> tuple[list[str], list[str]]:
+    """Task ids a Depends value names (ranges expanded, the ``soft:`` part excluded) and the ranges it cannot read."""
+    found: list[str] = []
+    bad: list[str] = []
+    for seg in re.split(r"[;,]", re.split(r"\bsoft:", text)[0]):
+        if m := _RANGE.match(seg.strip()):
+            ids = _expand(m.group(1), m.group(2))
+            found += ids
+            bad += [] if ids else [m.group(0)]
+        elif m := _TASK_ID.match(seg.strip()):
+            found.append(m.group(0))
+    return found, bad
+
+
 def spec_tasks(text: str) -> list[dict]:
-    """Tasks of a specification: id, title, mandatory dependencies (``soft:`` ones excluded) and acceptance text."""
-    tasks: list[dict] = []
+    """Tasks of a specification, read by a small grammar (nothing else is parsed).
+
+    - Heading ``#### <ID> <title>``; ``#### <ID> .. <ID> <title>`` (``..`` or ``…``) is one parametric task standing for
+      every id of the numeric-suffix range, the task fields shared by all. A table under it, one row per id (first cell
+      the id, last cell its instance prerequisites), adds the row's dependencies to that id.
+    - Fields ``- **Depends:**``, ``- **Acceptance:**``, ``- **Status:**`` (one line each). Depends ids may be ranges
+      (``A-03..A-05``, ``A-03..05``); text after ``soft:`` and prose are not dependencies.
+    - A task is withdrawn when its heading ends in ``WITHDRAWN`` or its Status starts with it: it is returned (visible)
+      with ``withdrawn`` set, is never a dependency and is no scope.
+    - Acceptance is only what the field says (empty when unreadable, never the title). A dependency on an id of the
+      specification's own family that is unknown, withdrawn or an unreadable range is listed in ``unreadable``.
+    """
+    blocks: list[dict] = []
     for line in text.splitlines():
         if m := _TASK.match(line):
-            tasks.append({"id": m.group(1), "title": m.group(2), "depends": "", "acceptance": ""})
+            ids = _expand(m.group(1), m.group(2)) if m.group(2) else [m.group(1)]
+            title = m.group(3)
+            block = {"ids": ids or [m.group(1)], "title": title, "depends": "", "acceptance": "", "rows": {}}
+            block |= {"withdrawn": bool(_WITHDRAWN.search(title)), "bad": [] if ids else [m.group(0)]}
+            blocks.append(block)
         elif line.startswith("#"):
-            tasks.append({})  # any other heading ends the block
-        elif tasks and tasks[-1] and (f := _FIELD.match(line)):
-            tasks[-1]["depends" if f.group(1) == "Depends" else "acceptance"] = f.group(2)
-    found = [t for t in tasks if t]
-    ids = {t["id"] for t in found}
-    for t in found:
-        hard = re.split(r"\bsoft:", t.pop("depends"))[0]
-        deps = [m.group(0) for seg in re.split(r"[;,]", hard) if (m := _TASK_ID.match(seg.strip()))]
-        t["after"] = [d for n, d in enumerate(deps) if d in ids and d != t["id"] and d not in deps[:n]]
-    return found
+            blocks.append({})  # any other heading ends the block
+        elif blocks and blocks[-1]:
+            if f := _FIELD.match(line):
+                key = f.group(1).lower()
+                if key == "status":
+                    blocks[-1]["withdrawn"] |= f.group(2).startswith("WITHDRAWN")
+                else:
+                    blocks[-1]["depends" if key == "depends" else "acceptance"] = f.group(2)
+            elif line.startswith("|") and len(blocks[-1]["ids"]) > 1:
+                cells = [c.strip() for c in line.strip().strip("|").split("|")]
+                blocks[-1]["rows"][cells[0]] = cells[-1]
+    found = [b for b in blocks if b]
+    active = {i for b in found if not b["withdrawn"] for i in b["ids"]}
+    family = {i.split("-")[0] for b in found for i in b["ids"]}
+    tasks: list[dict] = []
+    for b in found:
+        deps, bad = _dep_ids(b["depends"])
+        for tid in b["ids"]:
+            extra, extra_bad = _dep_ids(b["rows"].get(tid, ""))
+            wanted = [d for d in dict.fromkeys([*deps, *extra]) if d != tid]
+            task = {"id": tid, "title": b["title"], "acceptance": b["acceptance"], "withdrawn": b["withdrawn"]}
+            task["after"] = [d for d in wanted if d in active]
+            task["unreadable"] = [
+                *b["bad"],
+                *bad,
+                *extra_bad,
+                *(d for d in wanted if d not in active and d.split("-")[0] in family),
+            ]
+            tasks.append(task)
+    return tasks
 
 
 def _spec_text(path: str, root: Path) -> str:
@@ -534,16 +596,19 @@ def spec_scope(rec: dict, path: str, root: Path) -> int:
     """Add the items and criteria the specification states; existing ones are never changed. Returns how many."""
     scope = {"id": scope_id(path), "title": f"full scope of {path}", "after": []}
     scope["acceptance"] = f"every task and criterion of {path} met"
-    tasks = spec_tasks(_spec_text(path, root)) or [scope]
+    found = spec_tasks(_spec_text(path, root))
+    tasks = [t for t in found if not t["withdrawn"]] if found else [scope | {"unreadable": []}]  # withdrawn: no scope
     have_items, have_crit = {i["id"] for i in rec["items"]}, {c["id"] for c in rec["acceptance"]}
     owned = {i["id"] for i in rec["items"] if i.get("spec_task") and i.get("spec") != path}
     if clash := sorted(owned & {t["id"] for t in tasks}):
         raise GoalError(f"task id {', '.join(clash[:3])} of {path} already belongs to another specification")
     added = [t for t in tasks if t["id"] not in have_items]
     for t in tasks:
-        cid = f"{t['id']}:acc"
-        if cid not in have_crit:
-            add_criterion(rec, cid, f"spec:{path}", "evidence", t["acceptance"] or t["title"], [path])
+        cid = f"{t['id']}:acc"  # no readable acceptance: no criterion (never the title); the drift reports the defect
+        if t["acceptance"] and cid not in have_crit:
+            add_criterion(rec, cid, f"spec:{path}", "evidence", t["acceptance"], [path])
+            for old in (i for i in rec["items"] if i["id"] == t["id"] and cid not in i.get("criteria", [])):
+                old["criteria"] = [*old.get("criteria", []), cid]  # the specification now states what was missing
         if t["id"] in have_items:
             continue
         item = {
@@ -554,9 +619,12 @@ def spec_scope(rec: dict, path: str, root: Path) -> int:
             "state": "ready",
             "attempts": 0,
         }
-        rec["items"].append(item | {"spec_task": t["id"], "spec": path, "criteria": [cid]})  # fmt: skip
+        crit = [cid] if t["acceptance"] else []
+        rec["items"].append(item | {"spec_task": t["id"], "spec": path, "criteria": crit})  # fmt: skip
     for t in added:  # dependencies last, so every id exists; an edge that would close a cycle is left out
         item = next(i for i in rec["items"] if i["id"] == t["id"])
+        if t["unreadable"]:
+            item["unmet_after"] = t["unreadable"]  # reported, never dropped: blocks closing until the spec is fixed
         for dep in t["after"]:
             item["after"].append(dep)
             if check_deps(rec["items"]):
@@ -603,6 +671,8 @@ def check_spec_drift(rec: dict, root: Path) -> dict | None:
         drift = {"why": "path", "path": loose[0]}
     if unmet := [i["id"] for i in rec["items"] if i.get("unmet_after")]:
         drift = drift or {"why": "dependency", "path": min(pinned, default=""), "items": unmet}
+    if blank := [i for i in rec["items"] if i.get("spec_task") and not i.get("criteria")]:  # no readable acceptance
+        drift = drift or {"why": "defect", "path": blank[0]["spec"], "items": [i["id"] for i in blank]}
     if drift:
         rec["spec_drift"] = drift
     else:
@@ -639,12 +709,12 @@ def sync_spec(rec: dict, root: Path, now: float, adopt: str = "") -> dict:
             spec_scope(rec, path, root)  # refuses (before any change) a task id another specification already owns
             rec["spec_refs"].append(fresh)
             continue
-        tasks = spec_tasks(_spec_text(path, root))
+        tasks = [t for t in spec_tasks(_spec_text(path, root)) if not t["withdrawn"]]
         if fresh["blob"] != pin["blob"]:
             for t in tasks:
                 old = _current_criterion(rec, t["id"])  # the NEWEST criterion of the task, not the first one
-                text = t["acceptance"] or t["title"]
-                if old is None or old["check"]["value"] == text:
+                text = t["acceptance"]
+                if old is None or not text or old["check"]["value"] == text:
                     continue  # a task new to the record is added by ``spec_scope`` below
                 if old["state"] != "superseded":
                     ref = f"spec:{pin['path']}@{fresh['blob']}"

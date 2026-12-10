@@ -69,10 +69,67 @@ def test_real_specification_is_read_deterministically() -> None:
         encoding="utf-8"
     )
     tasks = {t["id"]: t for t in goal.spec_tasks(text)}
-    assert len(tasks) == text.count("\n#### AFS-") and len(tasks) >= 90
+    active = [t for t in tasks.values() if not t["withdrawn"]]
+    assert len(tasks) == 111 and len(active) == 109  # the specification's own task accounting
+    assert sorted(i for i, t in tasks.items() if t["withdrawn"]) == ["AFS-W3G-03", "AFS-W4E-02"]
+    assert sum(1 for i in tasks if i.startswith("AFS-W7-") and 8 <= int(i[-2:]) <= 20) == 13  # parametric: 13 units
     assert tasks["AFS-W2-02"]["after"] == [] and "closed hunks" in tasks["AFS-W2-02"]["acceptance"]
     assert tasks["AFS-W2-03"]["after"] == ["AFS-W3-14", "AFS-W3-15"]
-    assert all(t["acceptance"] for t in tasks.values())
+    assert tasks["AFS-W7-21"]["after"] == [f"AFS-W7-{n:02d}" for n in range(5, 21)]  # a range names every id
+    assert tasks["AFS-W7-11"]["after"] == ["AFS-W7-04", "AFS-W2-02", *(f"AFS-W5-0{n}" for n in (3, 4, 5, 6, 8))]
+    assert all(t["acceptance"] for t in active)  # never the title instead
+    assert not [i for i, t in tasks.items() if t["unreadable"]]  # no dependency is unreadable or silently dropped
+
+
+GRAMMAR = """# S
+
+#### X-01 One
+- **Acceptance:** one.
+
+#### X-02 .. X-04 Many
+- **Depends:** X-01 plus the rows below
+- **Acceptance:** many.
+
+| ID | Prerequisites |
+|---|---|
+| X-03 | X-01..02 |
+
+#### X-05 Gone – WITHDRAWN
+- **Status:** WITHDRAWN (decision).
+
+#### X-06 Without acceptance
+- **Depends:** X-05, X-01..X-09, OD-1 note
+"""
+
+
+def test_spec_grammar_ranges_withdrawn_and_unreadable_dependencies() -> None:
+    tasks = {t["id"]: t for t in goal.spec_tasks(GRAMMAR)}
+    assert list(tasks) == [f"X-0{n}" for n in range(1, 7)]
+    assert tasks["X-02"]["after"] == ["X-01"] and tasks["X-03"]["after"] == ["X-01", "X-02"]
+    assert tasks["X-05"]["withdrawn"] and not tasks["X-06"]["acceptance"]  # no title fallback
+    assert tasks["X-06"]["after"] == ["X-01", "X-02", "X-03", "X-04"]
+    assert tasks["X-06"]["unreadable"] == [
+        "X-05",
+        "X-07",
+        "X-08",
+        "X-09",
+    ]  # withdrawn and unknown: reported, not dropped
+
+
+def test_withdrawn_is_no_scope_and_a_task_without_acceptance_is_a_defect_until_the_spec_states_it(root: Path) -> None:
+    _spec_v(root, GRAMMAR)
+    (root / "plan.md").write_text("# plan\nSpecification: docs/spec.md\n\n- [x] one\n", encoding="utf-8")
+    rec = _import(root)
+    items = {i["id"]: i for i in rec["items"] if i.get("spec_task")}
+    assert set(items) == {"X-01", "X-02", "X-03", "X-04", "X-06"}  # X-05 is withdrawn: never an item an executor gets
+    assert {c["id"] for c in rec["acceptance"]} == {f"X-0{n}:acc" for n in (1, 2, 3, 4)}
+    assert items["X-06"]["criteria"] == [] and items["X-06"]["unmet_after"] == ["X-05", "X-07", "X-08", "X-09"]
+    _spec_v(root, "# S\n\n#### X-01 One\n- **Depends:** none\n")
+    rec = _import(root)
+    assert rec["spec_drift"]["why"] == "defect" and not rec["acceptance"] and not _closable(rec)
+    _spec_v(root, "# S\n\n#### X-01 One\n- **Acceptance:** one.\n")
+    goal.sync_spec(rec, root, NOW)
+    assert next(i for i in rec["items"] if i["id"] == "X-01")["criteria"] == ["X-01:acc"] and "spec_drift" not in rec
 
 
 def test_spec_tasks_dependencies_skip_prose_and_soft(root: Path) -> None:

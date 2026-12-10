@@ -421,8 +421,9 @@ def _merge_plan(rec: dict, new: dict) -> list[str]:
     for step in steps:
         item = have.get(step["id"])
         if item is None:
-            rec["items"].append(dict(step))
+            rec["items"].append({**step, "after": []})  # its edges go through ``wanted``: never an id the record lacks
             have[step["id"]] = rec["items"][-1]
+            wanted += [(have[step["id"]], dep) for dep in step["after"]]
             continue
         if step.get("explicit_id") and "plan_key" not in item and not _from_plan(item):
             wanted += [(item, dep) for dep in step["after"]]  # an exported CLI item: only its dependencies are merged
@@ -526,7 +527,7 @@ def _log_removed(root: Path, rec: dict, now: float, removed: list[str]) -> None:
             {
                 "time": now,
                 "goal": rec["id"],
-                "reason": "plan merge dropped a dependency or kept an item",
+                "reason": "dependency on a removed plan step dropped",
                 "after": removed,
             },
         )
@@ -645,13 +646,18 @@ def _drift_reason(rec: dict) -> str:
     plan = rec.get("source_plan")
     if why == "revision" and drift.get("current") != "missing":
         body = f"{path} changed since it was pinned. Review it, then run `{sync}`."
-    elif why == "dependency":  # the plan file is the only source of such an edge: fix it there
+    elif why == "defect":  # a specification task without a readable acceptance criterion: never replaced by its title
+        body = (
+            f"{path} gives no readable `Acceptance` for {', '.join(drift['items'][:5])}. Fix the specification file, "
+            f"then run `{sync}`."
+        )
+    elif why == "dependency":  # an edge nothing resolves: fix the plan file (or the specification) that names it
         waits = [
             f'step "{i.get("title", i["id"])}" waits on "{d}"' for i in rec["items"] for d in i.get("unmet_after", [])
         ]
         body = (
-            f"Fix this in the plan file {plan}: {'; '.join(waits[:3])}. Correct or remove that name in the step's "
-            "`<!-- igx-after: ... -->` line. The next Stop re-reads the plan."
+            f"Fix this in the plan file {plan} (or the specification): {'; '.join(waits[:3])}. Correct or remove that "
+            "name in the step's `<!-- igx-after: ... -->` line. The next Stop re-reads the plan."
         )
     elif why == "path":
         body = (
