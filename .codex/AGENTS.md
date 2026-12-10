@@ -78,7 +78,7 @@ a new unrelated user prompt clears it; a bare matching REPORT path or explicit c
 Workers and independent verifiers do not inherit the parent's publication right.
 
 Executor: fetch/pin the assigned SPEC from trusted origin/development and read
-the pinned protocol plus current authority. Execute the assigned ticket, approved
+the pinned protocol plus current authority. Execute the assigned task, approved
 scope, tests, independent verification and guarded delivery without delegation
 of product work. An eligible top-level Executor may commit its own approved
 changes with the canonical Ref and publish through existing DIRECT_DEVELOPMENT
@@ -100,7 +100,7 @@ never product commits, reports for an executor, or approval/certification
 records by virtue of the assignment.
 
 Before edits, verify the clean authorized workspace, actual publication mode,
-existing ticket/plan authority, Git hooks installation and available separate
+existing task authority, Git hooks installation and available separate
 read-only verifier (check both PATH and LOCALAPPDATA cursor-agent location
 when using that mechanism). Never stash another agent's changes, change trust,
 disable sandbox/approval controls or edit hooks to finish a task. On a genuine

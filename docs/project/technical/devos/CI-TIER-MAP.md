@@ -4,11 +4,11 @@ Summary. Full description: [AGENT-OPERATING-LAYER.md, section 11](./AGENT-OPERAT
 
 | Tier | Mechanism |
 |------|-----------|
-| gate-fast | pre-push and `igx_gov ticket` with profile `fast` (environment conformance, `uv lock --check`, ruff on changed paths, import-boundary scripts) |
-| smoke | CI job `ci-smoke` (workflow "Regression gate"); local `igx_gov ticket --profile smoke` |
+| gate-fast | pre-push and `igx_gov prepush` with profile `fast` (environment conformance, `uv lock --check`, ruff on changed paths, import-boundary scripts) |
+| smoke | CI job `ci-smoke` (workflow "Regression gate"); local `igx_gov prepush --profile smoke` |
 | governance-fast | CI job `governance-fast`: runs on PRs into `main` and after a merge into `development`; not on PRs into `development`; informational for the merge guard |
-| enterprise | `igx_gov ticket --profile enterprise`; `workflow_dispatch` enterprise profile |
-| full | `igx_gov ticket --profile full`; `workflow_dispatch` full profile |
+| enterprise | Operator mode only: `igx_gov prepush --profile enterprise`; `workflow_dispatch` enterprise profile |
+| full | Operator mode only: `igx_gov prepush --profile full`; `workflow_dispatch` full profile |
 
 Workflow: [`.github/workflows/unit-tests.yml`](../../../../.github/workflows/unit-tests.yml).
 
@@ -27,5 +27,5 @@ Default `[tool.intergrax.push_gate] profile = "fast"` in `pyproject.toml` - do n
 
 ## Agent push flow
 
-`igx_gov ticket` -> `git push -u origin <own-branch>` -> `gh pr create` -> required checks -> independent review ->
+`igx_gov prepush` -> `git push -u origin <own-branch>` -> `gh pr create` -> required checks -> independent review ->
 `igx_gov merge`.

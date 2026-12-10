@@ -127,7 +127,7 @@ Rules with `loading` `explicit` or `auto` also become `/<id>` skills in Claude C
 
 | Agent | Tools | Effort / turns | Purpose |
 |---|---|---|---|
-| `igx-implementer` | Read, Edit, Write, Grep, Glob, Bash | medium / 150, isolation worktree | Implements one package or plan step in `<parent>/_wt/<repo>/<slug>`; commits without a trailer; after `igx_gov ticket` may push its own branch and run `gh pr create/view/checks`; never `gh pr merge`, `gh api` writes, `curl`, `git config`, `reset --hard`, `--no-verify`, force push or `INTERGRAX_SKIP_*` |
+| `igx-implementer` | Read, Edit, Write, Grep, Glob, Bash | medium / 150, isolation worktree | Implements one package or plan step in `<parent>/_wt/<repo>/<slug>`; commits without a trailer; after `igx_gov prepush` may push its own branch and run `gh pr create/view/checks`; never `gh pr merge`, `gh api` writes, `curl`, `git config`, `reset --hard`, `--no-verify`, force push or `INTERGRAX_SKIP_*` |
 | `igx-reviewer` | Read, Grep, Glob | medium / 60 | Read-only advisory pre-review; findings as `severity \| path:line \| defect \| failure scenario`; never writes `Review: PASS`, never declares G6 |
 
 Both end with exactly `DONE: <one line>` or `BLOCKED: <reason>` and state that the `maxTurns` stop is not
@@ -155,39 +155,11 @@ restate them.
 
 ## 5. Autonomy model
 
-**What it is.** Autonomy is bounded by the task actually assigned to the session: within it, under the Operator's order
-or a started plan, agents execute step by step and never ask for a go-ahead. A prepared plan starts nothing; an
-Operator stop (`/igx-run-plan stop`, alias `cancel`) records the plan as STOPPED, not complete, and only
-`start <plan> --resume` restarts it.
+**What it is.** Autonomy is bounded by the task actually assigned to the session; within it agents never ask for a go-ahead. The unit of autonomous work is a durable goal, kept in a record outside Git and decided by reconcile at every stop. The rules are stated once: core (Autonomy, Delivery, Test budget) and the execution skill `/igx-autonomy`; the Operator's start, stop and resume commands are `/igx-run-plan`. Overview and tool parity: [AGENT_AUTONOMY.md](../guides/AGENT_AUTONOMY.md).
 
-**Plans.** Multi-step work first writes `agent-env/plans/<name>.md` with `- [ ]` steps; a campaign plan derives from its delivery specification and starts with `Specification: <path>` (core, Delivery specifications). Only accepting a plan with at least
-two steps (one open) via `ExitPlanMode` or `/igx-run-plan <plan>` starts the Claude Code stop guard; writing a plan under
-`agent-env/plans/` prints `prepared, NOT started` and starts nothing. `/igx-run-plan <plan>` starts the guard by hand
-(`status`, `stop` also exist; exit 3 means another session owns an open plan).
+**What agents never do.** Merge outside `igx_gov merge`; use `gh pr merge`, `--admin` or `--auto`; push to `development`; force push; change GitHub settings; review or merge their own elevated PR; declare G6 or IIAC PASS; merge Operator-tier paths. They also do not poll (no Monitor, no `git fetch` loops, no sleep loops).
 
-```mermaid
-stateDiagram-v2
-  [*] --> Open
-  Open --> Done: step finished
-  Open --> Blocked: two failed attempts, mark blocked with reason
-  Blocked --> Open: blocker removed
-  Done --> [*]: no open step, PLAN COMPLETE
-  Blocked --> Escalated: no independent step left
-  Escalated --> [*]: ESCALATION with one of three types
-```
-
-Checkbox forms: `- [ ]` open, `- [x]` done, `- [!] <step> - <reason>` blocked. `PLAN COMPLETE` is accepted only with no
-open step and no blocked step.
-
-**Protocol.**
-
-Sub-agent reports, the decision boundary, escalation and anti-loop rules: `/igx-autonomy` (types: core, Autonomy).
-
-**What agents never do.** Merge outside `igx_gov merge`; use `gh pr merge`, `--admin` or `--auto`; push to `development`;
-force push; change GitHub settings; review or merge their own elevated PR; declare G6 or IIAC PASS; merge Operator-tier paths. They also do not poll (no Monitor, no `git fetch` loops, no sleep loops).
-
-**Why.** Approval round trips are cost without safety once the Operator has given the order. The stop guard and the
-three escalation types keep an autonomous session working until the plan is done while still stopping for real decisions.
+**Why.** Approval round trips are cost without safety once the Operator has given the order. Reconcile and the three escalation types keep an autonomous session working until every acceptance criterion is verified while still stopping for real decisions.
 
 ## 6. Runtime guards
 
@@ -276,8 +248,8 @@ before a server is involved; they are process controls, not server enforcement (
 |---|---|
 | `bootstrap` | Install git hooks, verify push-gate readiness |
 | `doctor` | Run push-gate readiness, policy registry, control-plane verifiers, `sync_agent_env.py --check`; require `GOVERNANCE-MANIFEST.yaml` |
-| `ticket` | Quality sequence: SDD enrollment check, policy registry, regression profile (`--profile fast` default; `smoke`, `enterprise`, `full`) |
-| `before-push` | Alias of `ticket --profile fast --skip-smoke` (`--push-gate-only` runs the push gate) |
+| `prepush` (alias `ticket`) | The single pre-push gate; quality sequence: SDD enrollment check, policy registry, regression profile (`--profile fast` default; `smoke`, `enterprise`, `full`) |
+| `before-push` | Alias of `prepush --profile fast --skip-smoke` (`--push-gate-only` runs the push gate) |
 | `lint` | Ruff on changed paths |
 | `inventory` | Print the DCP component list |
 | `sync-adapters` | Regenerate adapters, matrix and fragments |
@@ -289,7 +261,7 @@ before a server is involved; they are process controls, not server enforcement (
 
 Regression profiles: `fast` runs environment conformance, `uv lock --check`, ruff on changed paths, and two import-boundary
 scripts; `smoke` (job name `ci-smoke`) adds the CI smoke pytest; `enterprise` adds vendor, production-gate and doc-pair
-checks; `full` runs the four gate jobs of `unit-tests.yml`. `ticket` prints a warning (not a failure) when a `fast` run
+checks; `full` runs the four gate jobs of `unit-tests.yml`. `enterprise` and `full` are Operator mode only (CI runs them); agents run targeted test files once per package (core, Test budget). `prepush` prints a warning (not a failure) when a `fast` run
 touches `intergrax/runtime/`, `agents/` or `tests/`, suggesting `--profile smoke`.
 
 ## 8. Merge guard

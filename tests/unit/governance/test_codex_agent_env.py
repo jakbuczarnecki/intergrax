@@ -74,7 +74,7 @@ def test_all_canonical_workflows_have_codex_adapter_and_invocation_policy():
 def test_codex_guidance_contains_root_stub_and_always_rules():
     text = (ROOT / "AGENTS.override.md").read_text(encoding="utf-8")
     assert (ROOT / "AGENTS.md").read_text(encoding="utf-8").strip() in text
-    for phrase in ("No AI-tool signature", "One `uv run pytest`", "may_commit", "English only", "No polling"):
+    for phrase in ("No AI-tool signature", "targeted test files", "may_commit", "English only", "No polling"):
         assert phrase in text
     assert (ROOT / ".codex/AGENTS.md").read_text(encoding="utf-8").strip() in text
     assert len(text.encode()) < 32768

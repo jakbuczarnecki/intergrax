@@ -30,7 +30,7 @@ DCP implementation does **not** imply G6 PASS or FRZ closure.
 | Artifact | Integrity |
 |----------|-----------|
 | Policy registry | `validate_policy_registry.py` + optional GOV-06 `TRUSTED_POLICY_PIN.yaml` (ADVISORY CI job) |
-| Ticket checkpoint | Paste of `igx_gov ticket` stdout in ticket file |
+| Ticket checkpoint | Paste of `igx_gov prepush` stdout in ticket file |
 
 Session diagnostics belong under `.tmp/` only (section "Session artifacts" of [`intergrax-core`](../../../../agent-env/rules/intergrax-core.md)).
 

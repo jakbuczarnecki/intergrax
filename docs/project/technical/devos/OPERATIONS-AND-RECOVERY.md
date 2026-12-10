@@ -16,7 +16,7 @@ If holder session crashed, operator may `release` or delete lock file under `.tm
 ## Failed push gate
 
 1. Read stderr from pre-push (ticket Ref vs regression).
-2. Fix issues locally; rerun `uv run python -m scripts.governance.igx_gov ticket`.
+2. Fix issues locally; rerun `uv run python -m scripts.governance.igx_gov prepush`.
 3. Emergency only: set bypass env vars documented in DEVELOPER-QUALITY-PROCESS.md with operator approval.
 
 ## Doctor failures

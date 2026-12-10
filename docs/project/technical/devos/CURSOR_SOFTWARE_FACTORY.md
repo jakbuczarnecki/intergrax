@@ -33,8 +33,8 @@ Protocol for the agent: the skill `/igx-native-run-plan` and the rule `agent-env
 See [templates/FACTORY_PLAN_TEMPLATE.md](./templates/FACTORY_PLAN_TEMPLATE.md). One checkbox line per step
 (`- [ ] S1 Title`) followed by indented `deps`, `agent`, `ticket`, `write` and `tests` lines. Preflight at `start`
 rejects: missing ticket or `Approved:` line, missing write set or tests, unknown dependencies, cycles, and overlapping
-write sets between steps that can run in parallel. Parallel implementers are capped by `max_parallel` in `governance/agent-control-plane/role_registry.yaml`; the factory runs one pytest at a time across
-its worktrees via `scripts/cursor/igx_test_lock.py` (one process per session; core caps machine-wide concurrency).
+write sets between steps that can run in parallel. The factory runs one pytest at a time across
+its worktrees via `scripts/cursor/igx_test_lock.py` (core caps machine-wide concurrency).
 
 ## Start in the Cursor IDE
 
@@ -54,7 +54,6 @@ registered**, so in the IDE the loop is procedural unless the Operator registers
 Use PowerShell, not Git Bash (the Cursor hook wrapper breaks under Git Bash):
 
 ```text
-hc run --bg --no-notify -- python scripts/cursor/igx_factory_supervisor.py --plan agent-env/plans/<plan>.md --model <model>
 python scripts/cursor/igx_factory_supervisor.py --plan agent-env/plans/<plan>.md --model <model>
 ```
 

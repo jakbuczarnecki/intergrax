@@ -8,7 +8,7 @@ Maps Delivery DevOS **quality ticket** to existing InterGRAX tooling. Part of la
 ```powershell
 uv run python -m scripts.governance.igx_gov bootstrap   # once per clone
 uv run python -m scripts.governance.igx_gov doctor      # hooks + control plane
-uv run python -m scripts.governance.igx_gov ticket      # before risky push / batch close
+uv run python -m scripts.governance.igx_gov prepush      # before risky push / batch close
 ```
 
 Optional wrapper: `scripts/dev/igx_quality.ps1 ticket`
@@ -22,7 +22,7 @@ Optional wrapper: `scripts/dev/igx_quality.ps1 ticket`
 When the push diff touches `intergrax/runtime/`, `agents/`, or `tests/`, also run:
 
 ```powershell
-uv run python -m scripts.governance.igx_gov ticket --profile smoke
+uv run python -m scripts.governance.igx_gov prepush --profile smoke
 ```
 
 for parity with the GitHub **Regression gate** job `ci-smoke`.

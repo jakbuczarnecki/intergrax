@@ -232,7 +232,7 @@ After each sprint:
 
 - update documentation (**affected domain pair only**),
 - update tests,
-- run verification (minimum: `uv run pytest -m "gate and not no_ci" -q` plus scripts from [AGENT_INSTRUCTIONS.md](AGENT_INSTRUCTIONS.md) and [SYSTEM_INVARIANTS.md §7](SYSTEM_INVARIANTS.md#7-ci-enforcement-map-selected) relevant to the layer),
+- run verification (minimum: the targeted tests of the changed paths plus scripts from [AGENT_INSTRUCTIONS.md](AGENT_INSTRUCTIONS.md) and [SYSTEM_INVARIANTS.md §7](SYSTEM_INVARIANTS.md#7-ci-enforcement-map-selected) relevant to the layer; the full `uv run pytest -m "gate and not no_ci" -q` gate is Operator mode, CI runs it on the head SHA),
 - verify alignment with architecture **and** [SYSTEM_INVARIANTS.md](SYSTEM_INVARIANTS.md),
 - commit **only when the operator explicitly requests**.
 

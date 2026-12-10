@@ -55,6 +55,8 @@ Expect **0 collection errors**.
 
 ## Verify quality gate
 
+Operator mode only: CI runs this gate on the head SHA; agents run targeted test files once per package (core, Test budget).
+
 ```powershell
 uv run pytest tests/unit -m "gate and not no_ci" -q --tb=line
 ```
