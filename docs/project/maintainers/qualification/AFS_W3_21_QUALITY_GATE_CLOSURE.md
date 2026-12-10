@@ -7,8 +7,8 @@ Implementer session: local_cd8f723d-9d17-48a4-8eeb-2c20609a1097
 ## 0. Method and limits
 
 - Base: `development` at `7e9e036cc` (worktree `agent-a18edc5728006e620`). Every status below was re-derived from the code and tests at this commit, not copied from a ticket's older settlement. Ticket text is quoted only to name the scope and acceptance items.
-- Statuses: **MET** (item holds at this commit, evidence cited), **NOT MET** (item does not hold), **RESIDUAL** (item or its evidence is partly open; each residual is classified **FIX** = product or test defect needing a code change, or **ENV** = environment/tooling condition, and gets a proposed owning AFS task).
-- Tests: targeted files only, one `uv run pytest` process per ticket, no xdist, no broad run. Logs are LOCAL_ONLY under `.tmp/session/w3-21/` (not committed). The worktree venv was created by `uv run` without extras: the `redis` package is absent (see 1.4 and 6.2).
+- Statuses: **MET** (item holds at this commit, evidence cited), **NOT MET** (item does not hold), **RESIDUAL** (item or its evidence is partly open; each residual gets a class, **FIX** = product or test defect needing a code change or **ENV** = environment/tooling condition, or else a stated disposition: audit item, process item, by-design, or Operator decision; every residual names an owning AFS task or decision owner).
+- Tests: targeted files only, one `uv run pytest` process per ticket, no xdist, no broad run. Logs are LOCAL_ONLY under `.tmp/session/w3-21/` (not committed). The worktree venv was created by `uv run` without extras: the `redis` package is absent (see 1.3 and 6.1).
 - No independent verification, closure, PASS or FRZ promotion is claimed here. This file is the closure record; the independent review happens through the pull request review (C-AUD).
 - Not edited by this item (by order): `governance/tickets/*`, `scripts/`, `.github/`. The known-red register was left out of the first delivery; on review it is now changed here (stacked on PR #1414), rows KR-29..KR-33, see section 8.
 - Out-of-band state: PR #1415 (AFS-W3-09, open, waits for the Operator) records red-first evidence for the FC-4 guard only; its restart criterion is open. It is reflected in section 1, not redone.
@@ -24,7 +24,7 @@ Implementer session: local_cd8f723d-9d17-48a4-8eeb-2c20609a1097
 | T-IGX-046-D | MET (documentation scope); one adjacent stale-doc residual outside the write set | R-046-1 FIX (separate doc owner) |
 | T-IGX-051-I | RESIDUAL (V2 is mandatory and red: 5 ENV-class nodes, register KR-30; V4 final census MET by static read at `7e9e036cc`, step-0 census not replayed; A4-007 not closed by design) | R-051-1 ENV, R-051-2 FIX, R-051-3 FIX |
 
-Also: the "8 Embedding-config failures": 2 Embedding-related nodes reproduce at this commit (both FIX, KR-32); the count 8 comes from the roadmap plan and is reconciled with #1120 in section 7.1: 6 named nodes were FIXED by #1120 (green here), 2 are red (KR-32). One unrelated scaffold test red (KR-33, FIX, a test defect) surfaced in the same run. Every red measured in this record is a row in the known-red register (KR-29..KR-33, class and AFS-W3-22 mapping); 0 unclassified.
+Also: the "8 Embedding-config failures": 2 Embedding-related nodes reproduce at this commit (both FIX, KR-32); the count 8 comes from the roadmap plan and is reconciled with #1120 in section 7.1: all 8 were fixed by #1120 (6 sourced by node id, 2 inferred) and are green here; the 2 KR-32 reds are additional nodes, not among the 8. One unrelated scaffold test red (KR-33, FIX, a test defect) surfaced in the same run. Every red measured in this record is a row in the known-red register (KR-29..KR-33, class and AFS-W3-22 mapping); 0 unclassified.
 
 ## 1. T-IGX-043-D: skill execution pin durability and KV durability attestation (EQOA-A4-002)
 
@@ -83,10 +83,10 @@ Ticket lifecycle `quality_gate`. Verdict: **MET** for the ticket's own scope (pa
 | E4 | Regression node `test_audit_ideal_30_4_production_capacity` | MET | 1 passed (this run) |
 | E5 | Write set limited to the capacity script, no product path or test file | MET (ticket record) | Ticket implementation record; script unchanged since `85d12790f` per the owner settlement (not re-diffed here). `ruff check` on the script: "All checks passed!" |
 | E6 | Red-first of the unedited script (E-1) | MET (recorded evidence) | Owner settlement AF-W3-FF-01: unedited blob `d72a4543` exit 1 with `ControlPlaneCompositionError`; replayed by the owner, not by this record |
-| E7 | Mutation check (E-3) | RESIDUAL (audit-only, not a defect) | The ticket assigns it to the wave audit; not run. Owner AFS-W4-01 (PT-Q02) |
-| E8 | RW plan landing of `PT-FC2-E` | RESIDUAL | Ticket records `NOT_SYNCHRONIZED` (RW plan and bindings are outside the ticket's write set). Owner AFS-W3-04 (FC-2) / AFS-W4-02 |
+| E7 | Mutation check (E-3) | RESIDUAL, disposition: audit item (not a defect) | The ticket assigns it to the wave audit; not run. Owner AFS-W4-01 (PT-Q02) |
+| E8 | RW plan landing of `PT-FC2-E` | RESIDUAL, disposition: process item (plan landing) | Ticket records `NOT_SYNCHRONIZED` (RW plan and bindings are outside the ticket's write set). Owner AFS-W3-04 (FC-2) / AFS-W4-02 |
 
-No FIX or ENV residual: E7 and E8 are audit and plan-landing obligations of other items. The full runner `scripts/gates/check_audit_ideal_gates.py` is outside the ticket contract and was not run.
+No FIX or ENV residual: E7 is an audit item and E8 a process item (plan landing), both owned by other items. The full runner `scripts/gates/check_audit_ideal_gates.py` is outside the ticket contract and was not run.
 
 ## 3. T-IGX-043-I: ENT-AUDIT-X engine fixes (CHANGED-SINCE default-deny, FRZ family attribution, FAST disclosure)
 
@@ -175,7 +175,7 @@ Ticket lifecycle `quality_gate`. Verdict: **MET** for implementation and its tes
 |---|---|---|---|
 | R-F1 | AUD-ENF-2 independent audit not evidenced | audit item | AFS-W4-01 (PT-Q02) |
 | R-F2 | Direct manifest-verifier callers skip strict bindings | by design; documented behaviour, no defect | AFS-W2-06 (IIAC corpus and validator hardening) to decide whether to tighten |
-| R-F3 | symlink-escape node skipped on this Windows host | **ENV** (host cannot create symlinks) | none (no register row needed; skipped, not red) |
+| R-F3 | symlink-escape node skipped on this Windows host | **ENV** (host cannot create symlinks) | AFS-W3-22 (proves the skip on a symlink-capable host; no register row, skipped not red) |
 | R-F4 | Past ACT-N11 expected-red set: green here; re-pin remains a process step | process | AFS-W4-02 (RB-2) |
 
 ## 5. T-IGX-046-D: documentation under product-path prefixes (agents roster, Neo4j graph-store usage)
@@ -230,8 +230,8 @@ Ticket lifecycle per its text (settled at `a766d2a7`); plan amendment A1 (2026-1
 | S7 | Ruff | MET | see 6.1 |
 | S8 | pyright on the write set | RESIDUAL (FIX) | Not re-run; owner records exit 1 (R-051-2) |
 | S9 | Residuals RES-1..RES-5 of the plan (`load_agent_class`, reference-roster compat call, `agent_resolution.py:111`, rehydration context) | RESIDUAL | Preserved by design; the ticket states A4-007 is not claimed closed |
-| S11 | V4 final caller census: no product caller passes less than the policy; X-1 and X-2 the only unthreaded | MET (final census only; step-0 not replayed) | Read at `7e9e036cc`. Threaded: `wiring.py:128,152,256` (policy from ctx/import_policy), `wiring.py:247` (`load_callable` with `factory_modules`, `fail_closed`), `environment_conformance.py:67`, `package_wiring.py:326`, `agent_resolution.py:118` (forwards), `check_application_migrations.py:27-30` and `check_application_production_gates.py:229-237`; `materialize_manifest_contract_authority_lab_compat` derives the policy from the manifest (`roster_agent_contract_authority.py:134-142`). `allow_compatibility_resolver=False` sites with an authority (`agent_certification_wiring.py:131`, `capability_graph_deploy_gate.py:110`, `capability_graph_wiring.py:89`, `health_score_wiring.py:86`) never reach the importing resolver. `environment_diff_wiring.py:108` (C-6) is unthreaded by design (no import; control CTL-A7C-03). X-1 `load_agent_class` (`wiring.py:653`) and X-2 (`agent_certification_wiring.py:52`) are now threaded with the registered prefixes and `fail_closed`, more than the plan required (RES-1 and RES-2 narrowed). Residual: none for the final census; the auditor repeats the step-0 census (R-051-4, AFS-W4-01). |
 | S10 | Independent wave audit PT-Q02 | RESIDUAL (audit-only) | Not part of the ticket contract |
+| S11 | V4 final caller census: no product caller passes less than the policy; X-1 and X-2 the only unthreaded | MET (final census only; step-0 not replayed) | Read at `7e9e036cc`. Threaded: `wiring.py:128,152,256` (policy from ctx/import_policy), `wiring.py:247` (`load_callable` with `factory_modules`, `fail_closed`), `environment_conformance.py:67`, `package_wiring.py:326`, `agent_resolution.py:118` (forwards), `check_application_migrations.py:27-30` and `check_application_production_gates.py:229-237`; `materialize_manifest_contract_authority_lab_compat` derives the policy from the manifest (`roster_agent_contract_authority.py:134-142`). `allow_compatibility_resolver=False` sites with an authority (`agent_certification_wiring.py:131`, `capability_graph_deploy_gate.py:110`, `capability_graph_wiring.py:89`, `health_score_wiring.py:86`) never reach the importing resolver. `environment_diff_wiring.py:108` (C-6) is unthreaded by design (no import; control CTL-A7C-03). X-1 `load_agent_class` (`wiring.py:653`) and X-2 (`agent_certification_wiring.py:52`) are now threaded with the registered prefixes and `fail_closed`, more than the plan required (RES-1 and RES-2 narrowed). Residual: none for the final census; the auditor repeats the step-0 census (R-051-4, AFS-W4-01). |
 
 ### 6.3 Residual classification
 
@@ -274,7 +274,7 @@ So of the eight, none of the policy_wiring or cross_flow nodes is red at this co
 | `test_embedding_configuration.py::test_openai_provider_string_is_configurable` | same error with slug `openai` | **FIX** | KR-32 |
 | `tests/unit/scaffold/test_scaffold_application_configuration.py::test_shared_setting_specs_match_settings_base_source` | test defect, not an embedding failure: the test scans the source only from `def _load_platform_env` onward (`test_scaffold_application_configuration.py:120-123`) and misses the `MCP_MOUNT_PATH` load in the helper `_resolve_mcp_mount_path_env` (`settings_loader.py:112`, called at :173), so `MCP_MOUNT_PATH` looks like an extra spec suffix (:126). The product source is correct | **FIX** (test) | KR-33 |
 
-KR-27 (ollama slug, integration catalog registration): its proxy file `tests/qualification/pdc_x/p6_debt/test_p6debt_ollama_single_manifest.py` was re-run in Run 1 and is green at `7e9e036cc`, so KR-27 stays FIXED. The `ollama` failure in KR-32 is the VPI scenario bootstrap, a different path that this proxy file does not cover; it is tracked in KR-32 and does not reopen KR-27. The four strict deploy-gate nodes that were red on the embedding provider at `dd2723ce2` were fixed by `29b399884` (PR 907, `PT_Q02_REAUDIT_RESULT_2026-12-05.md:39`) and now fail only for the missing `qdrant-client` extra (ENV, KR-30).
+KR-27 (ollama slug, integration catalog registration) has two proxy files, both re-run at `7e9e036cc` and green: `tests/qualification/pdc_x/p6_debt/test_p6debt_ollama_single_manifest.py` (Run 1) and `tests/qualification/pdc_x/p6_ecapfix/test_p6_ecapfix_register_catalog_slug.py` (7 passed, `.tmp/session/w3-21/rc.log`). KR-27 stays FIXED. The `ollama` failure in KR-32 is the VPI scenario bootstrap, a different path that neither proxy file covers; it is tracked in KR-32 and does not reopen KR-27. The four strict deploy-gate nodes that were red on the embedding provider at `dd2723ce2` were fixed by `29b399884` (PR 907, `PT_Q02_REAUDIT_RESULT_2026-12-05.md:39`) and now fail only for the missing `qdrant-client` extra (ENV, KR-30).
 
 `test_p2_002_b3_runtime_binding_extension.py` collects and passes here (Run 1; it was also in Run 2). No `pyarrow` collection error was reproduced for it, so no new ENV row and no KR-01 file-list change is needed; KR-01 keeps covering the VPI modules that import `pyarrow`. Nothing in these runs is unclassified.
 
