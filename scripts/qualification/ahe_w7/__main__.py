@@ -11,7 +11,6 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from intergrax.contracts.evaluation_contracts import EvalDataset
-
 from scripts.qualification.ahe_w7.dossier import build_dossier, render_markdown
 from scripts.qualification.ahe_w7.dry_run import (
     PROPOSED_SAMPLE,

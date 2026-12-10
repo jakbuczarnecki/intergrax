@@ -19,7 +19,6 @@ import sys
 from pathlib import Path
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-
 from scripts.qualification.evol_x_b6_attestation import IMPLEMENTER_IDENTITIES, bind_and_sign_attestation
 from scripts.qualification.evol_x_b6_replay_ledger import ReplayLedgerError, append_binding
 

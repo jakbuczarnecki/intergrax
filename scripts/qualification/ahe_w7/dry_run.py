@@ -21,7 +21,6 @@ from intergrax.contracts.evaluation_contracts import (
 )
 from intergrax.eval.evaluators import EvaluatorRegistry, ExactMatchEvaluator
 from intergrax.eval.typed_run import EvalRunProvenance, execute_eval_run
-
 from scripts.qualification.ahe_w7.evidence import (
     EvidenceBundle,
     EvidenceClass,
