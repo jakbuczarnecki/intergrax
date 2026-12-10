@@ -114,7 +114,8 @@ CLAUDE_SURFACE_PINS = {
     # Batch Verification (intentional): parent does not re-run executor tests, 10c182da -> 3f2cb0d0.
     # EXEC-CONTRACT-SIMPLIFY (intentional): simplified execution contract.
     # Mandate retirement (intentional): one global execution policy, 99f75979 -> 347104b8.
-    "agent-env/skills/igx-autonomy": "925f2c1f840e972a06725509aa6fcf3421ebd739",
+    # Delivery specifications (intentional): orchestrator scope is the delivery specification, 925f2c1f -> fa38482e.
+    "agent-env/skills/igx-autonomy": "fa38482e6757dff2a0ef234ccacc6f94d5c41e82",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
