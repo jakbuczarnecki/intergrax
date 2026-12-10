@@ -32,7 +32,13 @@ def register_parser(sub: argparse._SubParsersAction) -> None:
     replay.add_argument("--trace-db", type=Path, help="SQLite trace DB path (optional).")
 
 
+CHECKPOINT_ENV = "IGX_TEST_CHECKPOINT"  # pinned to testing_support.checkpoint.CHECKPOINT_ENV by a test
+
+
 def run_mvp_simulate(args: argparse.Namespace) -> int:
+    if not args.pytest_expression.strip():
+        print("mvp simulate requires a non-empty -k expression (an empty one would select the whole area)")
+        return 1
     cmd = [
         sys.executable,
         "-m",
@@ -44,7 +50,7 @@ def run_mvp_simulate(args: argparse.Namespace) -> int:
     ]
     # A named command run by the user, not an agent's routine run: mark only this child as a checkpoint launcher.
     # Same value as testing_support.checkpoint.child_env (intergrax/ does not import repository-level helpers).
-    env = {**os.environ, "IGX_TEST_CHECKPOINT": "launcher"}
+    env = {**os.environ, CHECKPOINT_ENV: "launcher"}
     return subprocess.call(cmd, env=env)
 
 
@@ -52,9 +58,9 @@ def run_mvp_replay(args: argparse.Namespace) -> int:
     if args.trace_db is None:
         print("trace replay requires --trace-db")
         return 1
-    from intergrax.runtime.nexus.tracing.sqlite_run_trace_store import SQLiteRunTraceStore
+    from intergrax.runtime.execution.run_trace_store_factories import create_sqlite_run_trace_store
 
-    reader = SQLiteRunTraceStore(str(args.trace_db))
+    reader = create_sqlite_run_trace_store(args.trace_db)  # RunTraceStore has read_run (RunTraceReader)
     trace_store = PersistedRunTraceEventStore(reader)
     events = list(trace_store.get_events(args.tenant_id, args.run_id))
     persisted = reader.read_run(args.run_id, args.tenant_id)
