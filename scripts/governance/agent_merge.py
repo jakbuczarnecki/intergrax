@@ -93,6 +93,7 @@ SELF_CHECK_FILES = (
     "scripts/governance/session_identity.py",
     "scripts/hooks/igx_bash_guard.py",
     "scripts/hooks/igx_hooklib.py",
+    "scripts/hooks/igx_bounded.py",
     "governance/merge_policy/protected_paths.yaml",
     "governance/agent-control-plane/role_registry.yaml",
     "scripts/__init__.py",
@@ -708,6 +709,7 @@ REFRESH_KEYS = frozenset({"generated_at", "execution_sha", "read_pin", "bindings
 RESULT_KEYS = REFRESH_KEYS | {"branch", "worktree"}
 STATUS_RANK = {"NARROWED": 1, "PROVEN-ENV": 2, "FIXED": 2}
 _STATUS_DISPOSITION = re.compile(r"\bdisposition stays ([A-Z]+)\b")
+_STATUS_ENV_PROOF = re.compile(r"\benv_proof is ([A-Z_]+)\b")
 _MISSING = object()
 
 
@@ -791,6 +793,12 @@ def _classify_register(old: str | None, new: str | None) -> str | None:
                 pinned = _STATUS_DISPOSITION.search(meaning)  # the register's own pairing, e.g. "disposition stays ENV"
                 if pinned and row.get("disposition") != pinned.group(1):
                     return f"row {rid}: status {b} needs disposition {pinned.group(1)}, not {row.get('disposition')!r}"
+                if b == "PROVEN-ENV":
+                    # The register's own requirement (default PROVEN_HERE); PENDING, QUOTED, missing, unknown: no.
+                    needed = _STATUS_ENV_PROOF.search(meaning)
+                    required = needed.group(1) if needed else "PROVEN_HERE"
+                    if row.get("env_proof") != required:
+                        return f"row {rid}: status PROVEN-ENV needs env_proof {required}, not {row.get('env_proof')!r}"
             elif key in ("evidence_delta", "note"):
                 if not (isinstance(b, str) and b.strip()):
                     return f"row {rid}: {key} removed or not text"
