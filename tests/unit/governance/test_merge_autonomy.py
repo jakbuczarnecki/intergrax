@@ -895,6 +895,13 @@ SHADOWING = [
     "pyproject.toml",
     "uv.lock",
     "uv.toml",
+    "scripts/governance/agent_merge/__init__.py",
+    "scripts/governance/agent_merge.pyd",
+    "scripts/governance/__pycache__/agent_merge.cpython-312.pyc",
+    "scripts/cursor/igx_worktree_layout.py",
+    "scripts/ci/x.py",
+    "docs/__pycache__/shlex.cpython-312.pyc",
+    "tests/x.PYD",
 ]
 
 
@@ -1051,9 +1058,10 @@ def test_authorize_refuses_without_a_listed_signer_and_for_the_machinery(tmp_pat
 @needs_ssh
 def test_authorize_prints_no_control_characters_of_a_path(tmp_path: Path) -> None:
     key = make_key(tmp_path, "k")
-    pr = operator_pr(files=[{"path": OPERATOR_FILE}, {"path": "docs/\x1b[2Jevil_secret.md"}])
+    pr = operator_pr(files=[{"path": OPERATOR_FILE}, {"path": "tests/\x1b[2Jqualification_conftest.py"}])
     code, shown, err = authorize(tmp_path, key, [f"42@{g.HEAD}"], pr=pr)
     assert code == 0, err
+    assert any("tests/[2Jqualification_conftest.py" in line for line in shown)  # the path is printed, cleaned
     assert not any("\x1b" in line for line in shown)
 
 

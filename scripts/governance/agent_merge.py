@@ -206,21 +206,24 @@ AUTH_SIGNER_RE = re.compile(
 AUTH_REPO_RE = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 AUTH_PR_RE = re.compile(r"pr: ([0-9]+) @ ([0-9a-f]{40})")
 AUTH_ISSUED_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
-# The machinery that verifies an authorization: a change to it is never authorized, only merged by the Operator.
+# Everything the guard and the hooks execute lives under ``scripts/`` or ``testing_support/``: those trees (and the
+# policy and settings files below) are never authorized, only hand-merged by the Operator.
 NON_AUTHORIZABLE = (
-    "governance/merge_policy/", "scripts/hooks/", SELF_CHECK_DIR + "/", *SELF_CHECK_FILES,
+    "scripts/", "governance/merge_policy/", "governance/agent-control-plane/role_registry.yaml",
     ".claude/settings.json", ".claude/settings.local.json", ".claude/hooks/", ".cursor/hooks.json", ".cursor/hooks/",
     "testing_support/", "pyproject.toml", "uv.lock", "uv.toml",
 )  # fmt: skip
 # Importable suffixes: a root-level file with one of them shadows what the guard imports.
 SHADOW_SUFFIXES = (".py", ".pyc", ".pyw", ".pyd", ".pth", ".so", ".dll")
+# Compiled or loadable suffixes, locked at any depth.
+LOADABLE_SUFFIXES = (".pyc", ".pyw", ".pyd", ".pth", ".so", ".dll")
 
 
 def non_authorizable(run: Runner, paths: Sequence[str]) -> list[str]:
     """Paths no Operator authorization may cover: the listed machinery and environment files, every root-level file
     with an importable suffix, and every path whose first segment is not a top-level entry of the base tree (a new
-    root file or directory could shadow what the guard imports). Fails closed when the base listing is unreadable
-    or empty."""
+    root file or directory could shadow what the guard imports), and, at any depth, every ``__pycache__`` path and
+    every path with a compiled or loadable suffix. Fails closed when the base listing is unreadable or empty."""
     rest = [p for p in paths if not is_protected(p, NON_AUTHORIZABLE)]
     top: set[str] = set()
     if rest:
@@ -234,6 +237,9 @@ def non_authorizable(run: Runner, paths: Sequence[str]) -> list[str]:
             locked.append(p)
             continue
         norm = p.replace("\\", "/")
+        if "__pycache__" in norm.casefold().split("/") or norm.casefold().endswith(LOADABLE_SUFFIXES):
+            locked.append(p)
+            continue
         first = norm.split("/", 1)[0].casefold()
         if first not in top or ("/" not in norm and first.endswith(SHADOW_SUFFIXES)):
             locked.append(p)
