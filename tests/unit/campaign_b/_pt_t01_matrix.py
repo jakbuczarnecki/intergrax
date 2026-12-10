@@ -95,10 +95,10 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         (),
         "T-IGX-051-J",
         held_out_reason=(
-            "A2-049: directory-prefix default closed by T-IGX-077-C (new file under a canonical-resume prefix ending "
-            "in / is G_UNCLEAR); residual is the stem prefix intergrax/contracts/execution_continuation "
-            "(no trailing /, line 61 of the P6 classifier in tests/qualification/trace_x/); test support outside "
-            "PT-T01 scope; held pending "
+            "A2-049 stays open: a real new file with a restart/resume marker under a covered prefix (directory or "
+            "stem, e.g. intergrax/runtime/execution/, intergrax/contracts/execution_continuation) is still "
+            "classified A_CANONICAL_RESUME because the inventory comes from discovery itself; the T-IGX-077-C "
+            "skip covers only paths outside discovery; test support outside PT-T01 scope; held pending "
             "Q-T01-01 (Operator: fixer ticket or accepted residual)"
         ),
     ),
