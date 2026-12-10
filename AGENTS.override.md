@@ -55,7 +55,7 @@ applications/ MAY import from agents/ and intergrax/
 
 ## No polling
 
-- No Monitor, `list_sessions` or `git fetch` polling, no sleep loops. Cross-session `SendMessage` only for `DONE:` or an escalation; resuming your own sub-agent is normal. Background: `hc run --bg --no-notify`. Handoff only on real exhaustion: `/intergrax-orchestrator-handoff`.
+- No Monitor, `list_sessions` or `git fetch` polling, no sleep loops. Cross-session `SendMessage` only for `DONE:` or an escalation; resuming your own sub-agent is normal. Long command: bounded `run_in_background` (`/igx-autonomy`: Waiting). Handoff only on real exhaustion: `/intergrax-orchestrator-handoff`.
 
 ## Environment (C10/C15)
 
