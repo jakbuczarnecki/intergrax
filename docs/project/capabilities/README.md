@@ -111,7 +111,7 @@ idea / audit instruction
   → FEATURE: docs/project/capabilities/architecture/<FEATURE>.md ↔ docs/project/capabilities/plan/<FEATURE>.md
   → update affected domain architecture files
   → add concrete rows to affected domain plans when implementation begins
-  → implement smallest domain-owned slice
+  → implement only the ordered scope (unit task, or the delivery specification of a named campaign, roadmap, layer or module)
   → gate + journal
 ```
 
