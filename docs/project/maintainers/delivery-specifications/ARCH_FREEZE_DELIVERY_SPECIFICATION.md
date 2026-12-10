@@ -3,7 +3,7 @@
 **Document class:** executive delivery specification (Specification-Driven Development).
 **Parent document:** [`ARCH_FREEZE_ROADMAP.md`](../qualification/ARCH_FREEZE_ROADMAP.md) – defines the goal and the scope of the undertaking.
 **Canonical role:** this document is the **only** canonical source of detailed task definitions for ARCH-FREEZE. Any other task list, WBS, DAG or plan is historical or derived; where it disagrees with this document, this document wins.
-**Spec baseline:** `development` at `0d6fad1e8` (2026-12-10). **Revision:** 2026-12-10 compatibility correction against the Execution Environment (decisions AF-SPEC-C1, AF-SPEC-C2, AF-SPEC-C4..C7; AF-SPEC-C3 open) in the decision register. The document is state-free: it defines *what* must be true, not *what is currently true*. Current status lives in the registers named in section 1.4.
+**Spec baseline:** `development` at `0d6fad1e8` (2026-12-10). **Revision:** 2026-12-10 compatibility correction against the Execution Environment (decisions AF-SPEC-C1..C7) in the decision register. The document is state-free: it defines *what* must be true, not *what is currently true*. Current status lives in the registers named in section 1.4.
 
 ---
 
@@ -112,7 +112,7 @@ In scope (all of it is mandatory for `CLOSED`):
 - **Required checks** – the `required_checks` of the merge policy (`governance/merge_policy/protected_paths.yaml`).
 - **Programmatic enforcement** – the publication guard (`igx_gov merge`) refuses a merge unless every required check is green on the pull-request head; it binds every publication made through the guard, not a push or merge made outside it.
 - **GitHub enforcement** – a GitHub branch ruleset that requires every required check for every actor, with no bypass actor, observable through the repository settings API.
-- **LIVE (enforcement)** – GitHub enforcement on the branch named by decision AF-SPEC-C3, with a negative trial blocked. Programmatic enforcement alone is never called LIVE and is never claimed equivalent to it. If AF-SPEC-C3 decides programmatic enforcement only, N10 and FRZ-AUD-10 are recorded as programmatic (not LIVE) under that decision row, and the requirement change is recorded by the deciding authority (I-9).
+- **LIVE (enforcement)** – GitHub enforcement on `main` (decision AF-SPEC-C3): the ruleset 'Protect main', with no bypass actor, requires every required check including `boundary-gates`; the activation is observed through the repository settings API, a negative trial is blocked and a positive trial is accepted. Nothing is called LIVE before that activation and both trials. `development` has no GitHub-required checks; programmatic enforcement there is never called LIVE and is never claimed equivalent to it.
 - **Checkpoint verification** – the governance test set and the full quality gate, green in a run whose tested tree equals the tree of the checkpoint SHA. Checkpoints: AFS-W2-08 (diagnostic SHA), AFS-G2-01 (G2 candidate), AFS-W4-04 (FCS), AFS-W6-01, AFS-W6-07, AFS-W6-11 (M3) and AFS-W7-02 (FREEZE run at M3). Other tasks verify the behaviour they change (V-PROD, V-GATE); test selection, resource limits and result reuse belong to the Execution Environment, not to this document.
 
 ### 1.9 Contract classes (referenced from task blocks)
@@ -810,8 +810,8 @@ Landing order (hard dependencies): 043-B → 043-C → {043-N, 043-F, 051-C}; 04
 
 #### AFS-W4E-01 Publication enforcement of the required checks (S04)
 - **Legacy refs:** PT-S04 (Stage 3).
-- **Goal:** every publication to `development` is refused unless the required checks are green on its head (programmatic enforcement, section 1.8); GitHub enforcement exists where decision AF-SPEC-C3 requires it.
-- **Requirements:** stability before enforcement (replaces the historical "≥ 20 green runs"): each required check is green in a run whose tested tree equals the FCS SHA tree, and every red result of it on `development` between G2 and FCS is classified (I-8), with no unclassified or non-deterministic red; `governance-fast` is not a per-publication required check and runs as checkpoint verification (section 1.8); decision AF-SPEC-C3 recorded (C-DEC).
+- **Goal:** every publication to `development` is refused unless the required checks are green on its head (programmatic enforcement, section 1.8); GitHub enforcement applies to `main` only (decision AF-SPEC-C3).
+- **Requirements:** stability before enforcement (replaces the historical "≥ 20 green runs"): each required check is green in a run whose tested tree equals the FCS SHA tree, and every red result of it on `development` between G2 and FCS is classified (I-8), with no unclassified or non-deterministic red; `governance-fast` is not a per-publication required check and runs as checkpoint verification (section 1.8); no GitHub-required check is added on `development` (AF-SPEC-C3).
 - **Contracts:** C-RUN; C-DEC for any repository settings change (reserved to the repository owner).
 - **Depends:** AFS-W4-02, AFS-W4-04, AFS-W2-10, AFS-W2-11 (ENF12 PASS).
 - **Results:** enforcement record naming the required checks and the enforcing layer per branch; stability record.
@@ -826,12 +826,12 @@ Landing order (hard dependencies): 043-B → 043-C → {043-N, 043-F, 051-C}; 04
 
 #### AFS-W4E-03 Boundary gates enforced (S06)
 - **Legacy refs:** PT-S06, T-IGX-053-I Part B.
-- **Goal:** the five tier-boundary scripts (`boundary-gates`) are a required check under the enforcement of AFS-W4E-01.
-- **Requirements:** PT-G01 gates green at FCS; DP-10 fixes landed.
+- **Goal:** the five tier-boundary scripts (`boundary-gates`) are a required check under the programmatic enforcement of AFS-W4E-01 on `development` and under GitHub enforcement on `main` (AF-SPEC-C3).
+- **Requirements:** PT-G01 gates green at FCS; DP-10 fixes landed; `boundary-gates` confirmed to report a result on pull requests targeting `main` before the repository owner adds it to the 'Protect main' ruleset.
 - **Contracts:** C-RUN; I-6; C-DEC for any repository settings change.
 - **Depends:** AFS-W4E-01, AFS-W3G-04, AFS-W3G-09.
 - **Results:** enforcement record; published evidence record.
-- **Acceptance:** seeded violation blocked at publication; evidence record published.
+- **Acceptance:** seeded violation refused by the publication guard on `development` and blocked by GitHub on a pull request to `main` after the ruleset change; evidence record published.
 - **Evidence:** trial record.
 - **Sources:** FRZ-AUD, FRZ-REG, FRZ-BND families; N10.
 
@@ -842,7 +842,7 @@ Landing order (hard dependencies): 043-B → 043-C → {043-N, 043-F, 051-C}; 04
 - **Contracts:** C-AUD.
 - **Depends:** AFS-W2-10, AFS-W2-11, AFS-W4E-01, AFS-W4E-03.
 - **Results:** audit report stating, per branch and per required check, whether it is under programmatic enforcement, GitHub enforcement or both.
-- **Acceptance:** PASS; no gate requires a ticket reference; FRZ-AUD-10 may be called LIVE only after this PASS and only on GitHub enforcement (section 1.8).
+- **Acceptance:** PASS; no gate requires a ticket reference; FRZ-AUD-10 may be called LIVE only after this PASS and only on GitHub enforcement of `main` after activation, a blocked negative trial and an accepted positive trial (section 1.8).
 - **Evidence:** V-AUD.
 - **Sources:** FRZ-AUD-10; N10; AF-SPEC-C1; AF-SPEC-C3.
 
@@ -1344,7 +1344,7 @@ Return rules: a product change after G2 returns to W3/W4 (new G2); a test or gat
 | N7 | EDER frozen: PARTIAL = 0, DEFERRED disposed, every N/A evidenced; residual qualification accepted. | AFS-W2-03, AFS-W7-10 |
 | N8 | Manifests frozen and drift-gated. | AFS-W3G-05, AFS-W5-08 |
 | N9 | IIAC IN_FORCE bound to G2 (IIAC-GOV-1 PASS); validators exit 0; `_CLOSURE` lint clean. | AFS-W2-06, AFS-W4-02 |
-| N10 | Required checks LIVE (section 1.8; PT-AUD-ENFA PASS); programmatic enforcement on `development` proven; negative trial blocked. | AFS-W2-10, AFS-W2-11, AFS-W4E-01, AFS-W4E-03, AFS-W4E-04 |
+| N10 | Required checks LIVE on `main` (section 1.8, AF-SPEC-C3): activation observed, negative trial blocked, positive trial accepted, PT-AUD-ENFA PASS; programmatic enforcement on `development` proven. | AFS-W2-10, AFS-W2-11, AFS-W4E-01, AFS-W4E-03, AFS-W4E-04 |
 | N11 | Post-freeze policy active and verified (PFP-VERIFY). | AFS-W5-07, AFS-W8-01 |
 | N12 | OD-ARCH-FREEZE-01, OD-AF-15 and OD-AF-16b recorded. | AFS-W8-02, AFS-W8-05 |
 | N13 | Post-publication consistency check at FORMAL_CLOSURE_PUBLICATION (`continuation/w8/W8_N13_TERMINAL_PREP.md`). | AFS-W8-08 |
