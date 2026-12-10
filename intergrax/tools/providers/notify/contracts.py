@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -13,7 +13,7 @@ class NotifySendInput(BaseModel):
     body: str = Field(..., min_length=1)
     channel: str = Field(default="default", description="Logical notification channel label.")
     task_id: str = Field(default="", description="Related task id for tracing.")
-    tenant_id: str = Field(default="default")
+    tenant_id: str = Field(min_length=1)
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -31,7 +31,7 @@ class NotifyBatchMessageInput(BaseModel):
 
 
 class NotifySendBatchInput(BaseModel):
-    tenant_id: str = Field(default="default")
+    tenant_id: str = Field(min_length=1)
     task_id: str = Field(default="")
     messages: list[NotifyBatchMessageInput] = Field(..., min_length=1, max_length=50)
 
@@ -43,7 +43,7 @@ class NotifySendBatchOutput(BaseModel):
 
 
 class NotifyScheduleInput(BaseModel):
-    tenant_id: str = Field(default="default")
+    tenant_id: str = Field(min_length=1)
     channel: str = Field(default="default")
     subject: str = Field(..., min_length=1)
     body: str = Field(..., min_length=1)
@@ -58,7 +58,7 @@ class NotifyScheduleOutput(BaseModel):
 
 
 class NotifyListScheduledInput(BaseModel):
-    tenant_id: str = Field(default="default")
+    tenant_id: str = Field(min_length=1)
     limit: int = Field(default=50, ge=1, le=200)
     status: str = Field(default="pending", description="Filter by schedule status (empty = all).")
 
@@ -80,7 +80,7 @@ class NotifyListScheduledOutput(BaseModel):
 
 
 class NotifyCancelScheduledInput(BaseModel):
-    tenant_id: str = Field(default="default")
+    tenant_id: str = Field(min_length=1)
     schedule_id: str = Field(..., min_length=1)
 
 
@@ -91,7 +91,7 @@ class NotifyCancelScheduledOutput(BaseModel):
 
 
 class NotifyDispatchDueInput(BaseModel):
-    tenant_id: str = Field(default="default")
+    tenant_id: str = Field(min_length=1)
     deliver_before_utc: str = Field(..., min_length=1)
     limit: int = Field(default=20, ge=1, le=100)
 

@@ -2,7 +2,6 @@
 # Intergrax framework – proprietary and confidential.
 
 from __future__ import annotations
-from intergrax.utils import attribute_access
 
 from intergrax.tools.providers.vector_store.contracts import (
     VectorStoreCountInput,
@@ -15,6 +14,7 @@ from intergrax.tools.providers.vector_store.contracts import (
     VectorStoreListCollectionsOutput,
 )
 from intergrax.tools.registry.wiring import ToolWiringContext
+from intergrax.utils import attribute_access
 
 VECTOR_STORE_COUNT_TOOL_ID = "vector_store.count"
 VECTOR_STORE_DELETE_TOOL_ID = "vector_store.delete"
@@ -78,7 +78,7 @@ def vector_store_list_collections(
 
 
 def vector_store_health(ctx: ToolWiringContext, _params: VectorStoreHealthInput) -> VectorStoreHealthOutput:
-    count_out = vector_store_count(ctx, VectorStoreCountInput())
+    count_out = vector_store_count(ctx, VectorStoreCountInput(tenant_id=_params.tenant_id))
     if not count_out.used:
         return VectorStoreHealthOutput(used=True, healthy=False, reason=count_out.reason)
     return VectorStoreHealthOutput(
