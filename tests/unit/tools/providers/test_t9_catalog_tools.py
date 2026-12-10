@@ -1,18 +1,10 @@
 # © Artur Czarnecki. All rights reserved.
 
 from __future__ import annotations
-from intergrax.utils import attribute_access
 
-from typing import Sequence
+from collections.abc import Sequence
 
 import pytest
-
-from intergrax.integrations.contracts.collaboration_suite import CalendarEvent, CollaborationSuite
-from intergrax.integrations.contracts.workflow_orchestrator import (
-    WorkflowOrchestratorBackend,
-    WorkflowRunHandle,
-    WorkflowRunStatus,
-)
 from intergrax.contracts.persisted_run_trace import (
     PersistedRun,
     PersistedRunErrorCode,
@@ -20,6 +12,12 @@ from intergrax.contracts.persisted_run_trace import (
     RunMetadata,
     RunStats,
     decode_persisted_trace_event,
+)
+from intergrax.integrations.contracts.collaboration_suite import CalendarEvent, CollaborationSuite
+from intergrax.integrations.contracts.workflow_orchestrator import (
+    WorkflowOrchestratorBackend,
+    WorkflowRunHandle,
+    WorkflowRunStatus,
 )
 from intergrax.tools.providers.collaboration.contracts import (
     CollaborationCreateEventInput,
@@ -46,6 +44,7 @@ from intergrax.tools.providers.websearch.invalidate_cache_service import perform
 from intergrax.tools.providers.workflow.contracts import WorkflowCancelRunInput, WorkflowListRunsInput
 from intergrax.tools.providers.workflow.service import workflow_cancel_run, workflow_list_runs
 from intergrax.tools.registry.wiring import ToolWiringContext
+from intergrax.utils import attribute_access
 
 pytestmark = pytest.mark.unit
 
@@ -235,10 +234,11 @@ def test_notify_send_batch() -> None:
     out = notify_send_batch(
         ctx,
         NotifySendBatchInput(
+            tenant_id="tenant-a",
             messages=[
                 NotifyBatchMessageInput(subject="one", body="a"),
                 NotifyBatchMessageInput(subject="two", body="b"),
-            ]
+            ],
         ),
     )
     assert out.sent_count == 2

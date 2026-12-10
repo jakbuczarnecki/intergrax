@@ -264,3 +264,7 @@ Status counts in the checklist at generation: 109 x OPEN, 108 x PASS, 6 x PASS -
 | FRZ-TEN-10 | PASS | Tenant isolation | TENANT-X | T-B7-TEN-REVAL | PT-Q04, PT-Q07, T-B7-TEN-REVAL |
 | FRZ-TEN-11 | PASS | Tenant isolation | TENANT-X, EBH-5 | T-B7-TEN-REVAL | PT-Q04, PT-Q07, T-B7-TEN-REVAL |
 | FRZ-TEN-12 | PASS | Tenant isolation | TENANT-X, QUAL-X, EBH-7 | T-B7-TEN-REVAL | PT-Q04, PT-Q07, T-B7-TEN-REVAL |
+
+## AFS-W2-02 batch evidence for FRZ-DOC
+
+Batch closure evidence (V-DOC) for the documentation batches D01, D03-D08, D12 and E00, E01, E03 behind the FRZ-DOC family: [`AFS_W2_02_DOC_BATCH_CLOSURE_RECORD.md`](AFS_W2_02_DOC_BATCH_CLOSURE_RECORD.md). It applies to FRZ-DOC-01, FRZ-DOC-02, FRZ-DOC-03, FRZ-DOC-04, FRZ-DOC-05 and FRZ-DOC-06. It closes batches only; the status of every FRZ-DOC row above is unchanged.

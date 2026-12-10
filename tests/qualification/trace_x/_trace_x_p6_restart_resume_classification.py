@@ -116,7 +116,6 @@ def classify_restart_resume_path(path: str) -> RestartResumePathClass:
             continue
         if (
             classification is RestartResumePathClass.A_CANONICAL_RESUME
-            and prefix.endswith("/")
             and path not in _INVENTORIED_RESTART_RESUME_PATHS
         ):
             continue

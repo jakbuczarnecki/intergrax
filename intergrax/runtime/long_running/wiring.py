@@ -19,11 +19,19 @@ from intergrax.runtime.long_running.recurrence import (
     RecurrenceRule,
     RecurrenceStartResult,
 )
+from intergrax.runtime.long_running.scheduled_resume import ScheduledResume
 from intergrax.runtime.long_running.scheduler import (
     DEFAULT_SCHEDULER_POLL_SECONDS,
     ENV_SCHEDULER_POLL_SECONDS,
     HostTaskResumeExecutor,
     LongRunningScheduler,
+)
+from intergrax.runtime.long_running.uncertain_reconciler import (
+    ExecutionTerminalEvidence,
+    StartedMarkerSource,
+    UncertainReconciler,
+    UncertainScheduleSource,
+    attempts_from_started_marker,
 )
 from intergrax.runtime.task.task import Task
 
@@ -50,6 +58,20 @@ def _poll_interval_seconds(explicit: float | None) -> float:
     return DEFAULT_SCHEDULER_POLL_SECONDS
 
 
+def started_marker_attempt_counter(store: StartedMarkerSource) -> Callable[[ScheduledResume], int | None]:
+    """Attempt counter over the durable started marker of the schedule row (PDC-D7-R015).
+
+    Marker never written (row predates it) or unreadable: ``None``; nothing started: 0; else the number of
+    started fences (a start at the current fence is at least 1). Read failures propagate to the evidence
+    adapter, which turns them into ``None`` (fail closed).
+    """
+
+    def count(entry: ScheduledResume) -> int | None:
+        return attempts_from_started_marker(store.read_started_marker(entry.schedule_id), fence=entry.fence)
+
+    return count
+
+
 def wire_long_running_scheduler_with_host_execution(
     *,
     checkpoint_store: TaskCheckpointPersistence,
@@ -60,12 +82,18 @@ def wire_long_running_scheduler_with_host_execution(
     poll_interval_seconds: float | None = None,
     enabled: bool = True,
     recurrence_rules: Sequence[RecurrenceRule] = (),
+    attempt_counter: Callable[[str, str], int | None] | None = None,
 ) -> LongRunningSchedulerWiring | None:
     """Build scheduler wired to canonical host task execution.
 
     ``recurrence_rules`` (already validated) start their chains on the scheduler
     ledger and enable successor materialization; empty keeps one-shot behaviour.
     Configured rules with a disabled scheduler fail closed.
+
+    PDC-D7-R015: when the checkpoint store is an ``UncertainScheduleSource`` and a terminal service is given,
+    an ``UncertainReconciler`` over ``ExecutionTerminalEvidence`` is composed. Without ``attempt_counter``
+    attempts are read from the store's durable started marker when it has one; otherwise they are not observable
+    and every UNCERTAIN row stays UNPROVEN (fail closed, never redriven).
     """
     rules = tuple(recurrence_rules)
     if not enabled:
@@ -73,6 +101,23 @@ def wire_long_running_scheduler_with_host_execution(
             raise RecurrenceError("recurrence rules are configured but the long-running scheduler is disabled")
         return None
     recurrence = RecurrenceMaterializer(checkpoint_store) if rules else None
+    schedule_counter = (
+        started_marker_attempt_counter(checkpoint_store)
+        if attempt_counter is None and isinstance(checkpoint_store, StartedMarkerSource)
+        else None
+    )
+    reconciler = (
+        UncertainReconciler(
+            checkpoint_store,
+            ExecutionTerminalEvidence(
+                execution_terminal,
+                attempt_counter=attempt_counter,
+                schedule_attempt_counter=schedule_counter,
+            ),
+        )
+        if execution_terminal is not None and isinstance(checkpoint_store, UncertainScheduleSource)
+        else None
+    )
     scheduler = LongRunningScheduler(
         checkpoint_store,
         HostTaskResumeExecutor(host_execution, task_enricher=task_enricher),
@@ -82,6 +127,7 @@ def wire_long_running_scheduler_with_host_execution(
         poll_interval_seconds=_poll_interval_seconds(poll_interval_seconds),
         execution_terminal=execution_terminal,
         recurrence=recurrence,
+        uncertain_reconciler=reconciler,
     )
     starts: list[tuple[str, str, RecurrenceStartResult]] = []
     if recurrence is not None:

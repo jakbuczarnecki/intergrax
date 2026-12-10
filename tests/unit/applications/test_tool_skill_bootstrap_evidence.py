@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import importlib.metadata
+from pathlib import Path
 
 import pytest
 from intergrax.agent_distribution.ed25519_package_attestation_verifier import Ed25519PackageAttestationVerifier
@@ -57,6 +58,8 @@ pytestmark = [
 
 _TOOL_GROUP = EP_TOOLS
 _SKILL_GROUP = EP_SKILLS
+# STRICT composes skill policy fragments only under a host tenant scope (fail-closed).
+_STRICT_TENANT = "tenant-bootstrap"
 _COLLISION_BUNDLE_ID = "stage10_collision"
 _SKILL_COLLISION_BUNDLE_ID = "stage10_skill_collision"
 
@@ -213,6 +216,18 @@ def _strict_env(profile_id: str) -> ApplicationEnvironmentProfile:
     return env.model_copy(
         update={
             "meta": env.meta.model_copy(update={"execution_mode": ExecutionMode.STRICT}),
+            # STRICT fails closed without an embedding binding (FC-3); these bootstrap tests need no RAG.
+            "context_profile": env.context_profile.model_copy(
+                update={"enable_rag": False, "enable_websearch": False},
+            ),
+            # Tenant-scoped memory needs a tenant in STRICT (Q-TEN-10); disabled here, callers pass tenant_id.
+            "memory_profile": env.memory_profile.model_copy(
+                update={
+                    "enable_user_memory": False,
+                    "enable_org_memory": False,
+                    "enable_long_term_memory": False,
+                },
+            ),
         },
     )
 
@@ -341,27 +356,39 @@ def test_skill_load_failure_non_strict_isolated_in_evidence(
 
 def test_strict_wire_application_environment_fails_on_tool_load_failure(
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox"))
     monkeypatch.setenv(INTERGRAX_DISCOVER_PLUGINS_ENV, "1")
     _install_eps(monkeypatch, [_tool_ep("broken", "not-a-valid-target")])
     settings = LabApplicationSettings.from_env()
     env = _strict_env("stage10.strict-tool-fail")
     with pytest.raises(ToolCatalogBootstrapError):
         wire_application_environment(
-            build_lab_manifest(settings), env, conformance_check=False, plugin_provenance=_lab_provenance()
+            build_lab_manifest(settings),
+            env,
+            conformance_check=False,
+            plugin_provenance=_lab_provenance(),
+            tenant_id=_STRICT_TENANT,
         )
 
 
 def test_strict_wire_application_environment_fails_on_skill_load_failure(
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox"))
     monkeypatch.setenv(INTERGRAX_DISCOVER_PLUGINS_ENV, "1")
     _install_eps(monkeypatch, [_skill_ep("broken", "not-a-valid-target")])
     settings = LabApplicationSettings.from_env()
     env = _strict_env("stage10.strict-skill-fail")
     with pytest.raises(SkillCatalogBootstrapError):
         wire_application_environment(
-            build_lab_manifest(settings), env, conformance_check=False, plugin_provenance=_lab_provenance()
+            build_lab_manifest(settings),
+            env,
+            conformance_check=False,
+            plugin_provenance=_lab_provenance(),
+            tenant_id=_STRICT_TENANT,
         )
 
 
@@ -412,16 +439,9 @@ def test_rejected_invalid_skill_target_not_registered(
     monkeypatch.setenv(INTERGRAX_DISCOVER_PLUGINS_ENV, "1")
     _install_eps(monkeypatch, [_skill_ep("nope", "_NotASkill")])
     settings = LabApplicationSettings.from_env()
-    base_env = ApplicationEnvironmentProfile.lab_defaults(profile_id="stage10.skill-invalid")
-    env = base_env.model_copy(
-        update={
-            "capabilities": base_env.capabilities.model_copy(
-                update={
-                    "skills": SkillProfile(enabled=["stage10.skill.invalid.would-be"]),
-                },
-            ),
-        },
-    )
+    # Enabling an id that no plugin registers raises SkillResolutionError (fail closed), so the profile
+    # does not enable the would-be id; the assertions below still prove the rejected target stays inactive.
+    env = ApplicationEnvironmentProfile.lab_defaults(profile_id="stage10.skill-invalid")
     wiring = wire_application_environment(build_lab_manifest(settings), env, conformance_check=False)
 
     skills_report = wiring.platform_plugin_evidence.report_for(PLATFORM_PLUGIN_DOMAIN_SKILLS)
@@ -452,10 +472,9 @@ def test_rejected_skill_plugin_remains_non_active(
             "capabilities": base_env.capabilities.model_copy(
                 update={
                     "skills": SkillProfile(
-                        enabled=[
-                            "stage10.skill.collision.alpha",
-                            "stage10.skill.collision.beta",
-                        ],
+                        # Only the accepted plugin's skill is enabled: enabling the rejected beta id
+                        # raises SkillResolutionError (fail closed); beta stays unregistered below.
+                        enabled=["stage10.skill.collision.alpha"],
                     ),
                 },
             ),
@@ -474,6 +493,10 @@ def test_rejected_skill_plugin_remains_non_active(
     assert len([bid for bid in skill_catalog_snapshot() if bid == _SKILL_COLLISION_BUNDLE_ID]) == 1
     assert wiring.skill_wiring.registry.has("stage10.skill.collision.alpha")
     assert not wiring.skill_wiring.registry.has("stage10.skill.collision.beta")
+    # The profile filter above hides beta from the registry, so also check the unfiltered catalog: the rejected
+    # beta plugin must not have registered its skill (the alpha check is the positive control for this scan).
+    assert any("stage10.skill.collision.alpha" in entry.skill_ids for entry in skill_catalog_snapshot().values())
+    assert not any("stage10.skill.collision.beta" in entry.skill_ids for entry in skill_catalog_snapshot().values())
 
 
 def test_aggregate_domain_reports_include_tools_and_skills() -> None:

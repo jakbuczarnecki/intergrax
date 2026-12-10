@@ -36,14 +36,25 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
-from typing import Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from intergrax.runtime.long_running.scheduled_resume import ScheduledResume
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from intergrax.runtime.execution.execution_terminal.service import ExecutionTerminalService
+    from intergrax.runtime.long_running.scheduler_claim import ScheduledResumeClaim
+
 __all__ = [
+    "ScheduleAttemptEvidence",
+    "StartedMarker",
+    "StartedMarkerSource",
+    "attempts_from_started_marker",
     "UNCERTAIN_RECONCILED_LOG_CODE",
     "DoubleExecutionCheck",
     "ReconciliationRecord",
+    "ExecutionTerminalEvidence",
     "UncertainExecutionEvidence",
     "UncertainOutcome",
     "UncertainReconciler",
@@ -92,6 +103,106 @@ class UncertainExecutionEvidence(Protocol):
     def terminal_record_present(self, *, tenant_id: str, task_id: str) -> bool | None: ...
 
     def attempts_observed(self, *, tenant_id: str, task_id: str) -> int | None: ...
+
+
+@dataclass(frozen=True, slots=True)
+class StartedMarker:
+    """Durable "execution started" marker of one schedule row (PDC-D7-R015).
+
+    ``started_count`` counts the fences whose execution was handed to the host (written, fenced, before
+    the hand-off); ``started_fence`` is the latest of them (``None`` while none started).
+    """
+
+    started_fence: int | None
+    started_count: int
+
+
+@runtime_checkable
+class StartedMarkerSource(Protocol):
+    """Schedule store that records and reads the execution-started marker."""
+
+    def mark_execution_started(self, claim: ScheduledResumeClaim) -> None:
+        """Fenced conditional write before the host hand-off; ``StaleClaimError`` when the claim is not current."""
+        ...
+
+    def read_started_marker(self, schedule_id: str) -> StartedMarker | None:
+        """The marker, or ``None`` when unknown (no row, or a row that predates the marker); a failed read raises."""
+        ...
+
+
+@runtime_checkable
+class ScheduleAttemptEvidence(Protocol):
+    """Attempt evidence for the specific schedule row (schedule_id and fence) being reconciled."""
+
+    def attempts_observed_for_schedule(self, entry: ScheduledResume) -> int | None: ...
+
+
+def attempts_from_started_marker(marker: StartedMarker | None, *, fence: int) -> int | None:
+    """Attempts observed for a schedule row; ``None`` (unknown, fail closed) unless the marker is coherent.
+
+    ``None`` marker: a row that predates the marker, never 0. A count of 0 proves nothing was handed to the
+    host. Otherwise the count of started fences is returned, so more than one start stays detectable
+    (``DoubleExecutionCheck.VIOLATED``); a start at an earlier fence keeps the count above zero, so such a
+    row is never proven not started.
+    """
+    if marker is None:
+        return None
+    count, started = marker.started_count, marker.started_fence
+    if isinstance(count, bool) or not isinstance(count, int) or count < 0:
+        return None
+    if count == 0:
+        return 0 if started is None else None
+    if started is None or started < 0 or started > fence:
+        return None
+    return count
+
+
+class ExecutionTerminalEvidence:
+    """Product evidence over the execution terminal authority; fails closed.
+
+    ``terminal_record_present`` reads the terminal service (a failing read is ``None``, never ``False``).
+    ``attempts_observed`` needs an attempt authority; without an ``attempt_counter`` it is ``None``, so
+    no entry can reach ``NOT_STARTED_PROVEN`` or ``EXECUTION_PROVEN`` and every entry stays ``UNPROVEN``.
+    """
+
+    def __init__(
+        self,
+        terminal: ExecutionTerminalService,
+        *,
+        attempt_counter: Callable[[str, str], int | None] | None = None,
+        schedule_attempt_counter: Callable[[ScheduledResume], int | None] | None = None,
+    ) -> None:
+        self._terminal = terminal
+        self._attempt_counter = attempt_counter
+        self._schedule_attempt_counter = schedule_attempt_counter
+
+    def terminal_record_present(self, *, tenant_id: str, task_id: str) -> bool | None:
+        try:
+            return self._terminal.get_terminal_record(tenant_id=tenant_id, task_id=task_id) is not None
+        except Exception:
+            logger.exception("%s terminal evidence read failed task_id=%s", UNCERTAIN_RECONCILED_LOG_CODE, task_id)
+            return None
+
+    def attempts_observed_for_schedule(self, entry: ScheduledResume) -> int | None:
+        """Attempts for this schedule row (a task may own several rows); ``None`` when not observable."""
+        if self._schedule_attempt_counter is None:
+            return self.attempts_observed(tenant_id=entry.tenant_id, task_id=entry.task_id)
+        try:
+            return self._schedule_attempt_counter(entry)
+        except Exception:
+            logger.exception(
+                "%s attempt evidence read failed schedule_id=%s", UNCERTAIN_RECONCILED_LOG_CODE, entry.schedule_id
+            )
+            return None
+
+    def attempts_observed(self, *, tenant_id: str, task_id: str) -> int | None:
+        if self._attempt_counter is None:
+            return None
+        try:
+            return self._attempt_counter(tenant_id, task_id)
+        except Exception:
+            logger.exception("%s attempt evidence read failed task_id=%s", UNCERTAIN_RECONCILED_LOG_CODE, task_id)
+            return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -180,7 +291,10 @@ class UncertainReconciler:
 
     def _reconcile_entry(self, entry: ScheduledResume, now: datetime) -> ReconciliationRecord:
         terminal = self._evidence.terminal_record_present(tenant_id=entry.tenant_id, task_id=entry.task_id)
-        attempts = self._evidence.attempts_observed(tenant_id=entry.tenant_id, task_id=entry.task_id)
+        if isinstance(self._evidence, ScheduleAttemptEvidence):
+            attempts = self._evidence.attempts_observed_for_schedule(entry)
+        else:
+            attempts = self._evidence.attempts_observed(tenant_id=entry.tenant_id, task_id=entry.task_id)
         double_execution = _double_execution_check(attempts)
         outcome = _classify(terminal=terminal, attempts=attempts, double_execution=double_execution)
         applied = False

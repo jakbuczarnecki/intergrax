@@ -1,0 +1,119 @@
+{
+  "head": "dda5f69752ca5635196ef65af27f6ad9818473b9",
+  "instance": "ECS-S5-21",
+  "results": [
+    {
+      "finding": "EQOA-A2-043",
+      "observed": {
+        "baseline_resolves": true,
+        "post_baseline_commits": 27,
+        "record_files": [
+          "docs/project/maintainers/qualification/ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md",
+          "docs/project/maintainers/qualification/arch_freeze_program/MEP-AF2_v2.1.md",
+          "docs/project/maintainers/qualification/arch_freeze_program/RW_PLAN.md",
+          "docs/project/maintainers/qualification/ENTERPRISE_CAMPAIGN_REQUIREMENT_TRACE.md",
+          "docs/project/maintainers/qualification/eqo_a_remediation/OPERATOR_DECISIONS_EQOA_REMEDIATION.md",
+          "docs/project/maintainers/qualification/platform_domain_completeness/PDC_DOMAIN_REQUIREMENTS_MATRIX.md",
+          "docs/project/maintainers/qualification/platform_domain_completeness/PDC_P7_D3_AUDIT_REPORT.md",
+          "docs/project/maintainers/qualification/PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md",
+          "docs/project/maintainers/qualification/scenario_factory_x/SFX_CAPABILITY_INVENTORY.md"
+        ]
+      },
+      "probe": "post-baseline commits on certified surfaces + requalification record search",
+      "verdict": "RECORD_FOUND"
+    },
+    {
+      "finding": "EQOA-A2-049",
+      "observed": {
+        "auto_canonical_prefixes": [],
+        "classes": {
+          "intergrax/integrations/": "G_UNCLEAR",
+          "intergrax/long_running/": "G_UNCLEAR",
+          "intergrax/queueing/": "G_UNCLEAR",
+          "intergrax/runtime/events/": "G_UNCLEAR",
+          "intergrax/runtime/execution/": "G_UNCLEAR",
+          "intergrax/skills/": "G_UNCLEAR"
+        }
+      },
+      "probe": "classify a synthetic uninventoried module under each resume directory prefix",
+      "verdict": "REFUTED_FAIL_CLOSED"
+    },
+    {
+      "finding": "EQOA-A4-034",
+      "observed": {
+        "mechanisms": [
+          {
+            "bases": [],
+            "line": 41,
+            "name": "RetryBudget",
+            "path": "intergrax/fastapi_core/execution/governance/contracts.py",
+            "prod_refs_outside_own_file": 1
+          },
+          {
+            "bases": [],
+            "line": 95,
+            "name": "_InlineRetryBudgetLogicalCall",
+            "path": "intergrax/llm_adapters/_shared/resilience.py",
+            "prod_refs_outside_own_file": 0
+          },
+          {
+            "bases": [],
+            "line": 11,
+            "name": "StepRetryBudget",
+            "path": "intergrax/runtime/reliability/step_retry_budget.py",
+            "prod_refs_outside_own_file": 0
+          },
+          {
+            "bases": [],
+            "line": 42,
+            "name": "_LocalRetryBudgetLogicalCall",
+            "path": "intergrax/runtime/resilience/local_provider_retry_budget.py",
+            "prod_refs_outside_own_file": 0
+          },
+          {
+            "bases": [
+              "RetryBudgetPort"
+            ],
+            "line": 75,
+            "name": "LocalProviderRetryBudget",
+            "path": "intergrax/runtime/resilience/local_provider_retry_budget.py",
+            "prod_refs_outside_own_file": 0
+          }
+        ],
+        "unreferenced_outside_own_file": [
+          "_InlineRetryBudgetLogicalCall",
+          "StepRetryBudget",
+          "_LocalRetryBudgetLogicalCall",
+          "LocalProviderRetryBudget"
+        ]
+      },
+      "probe": "concrete retry-budget mechanism classes in intergrax/agents/applications",
+      "verdict": "CONFIRMED_MULTIPLE_MECHANISMS"
+    },
+    {
+      "finding": "EQOA-A4-045",
+      "observed": {
+        "unmapped": [
+          "ReliabilityDiagnosticArtifactRefs (intergrax/contracts/enterprise_reliability/diagnostics/artifact_refs.py)",
+          "ObservabilityArtifactReference (intergrax/contracts/observability_artifact_reference.py)",
+          "PersistedTraceArtifactRef (intergrax/contracts/persisted_run_trace.py)",
+          "SharedArtifactRef (intergrax/contracts/shared_context.py)",
+          "TraceArtifactRef (intergrax/contracts/tracing/events.py)",
+          "OptimizationArtifactReference (intergrax/runtime/context_lifecycle/repository.py)",
+          "CostEvidenceArtifactRef (intergrax/runtime/evidence/cost_evidence_contracts.py)",
+          "EvalEvidenceArtifactRef (intergrax/runtime/evidence/eval_evidence_contracts.py)",
+          "EvidencePostureArtifactRef (intergrax/runtime/evidence/evidence_posture_contracts.py)",
+          "LiveCoreProbeArtifactRef (intergrax/runtime/evidence/live_core_probe_contracts.py)",
+          "TraceTimelineArtifactRef (intergrax/runtime/evidence/trace_timeline_contracts.py)",
+          "ArtifactReferenceToken (intergrax/runtime/nexus/artifacts/context_reference.py)",
+          "SerializedArtifactRef (intergrax/runtime/nexus/tracing/persistence_models.py)",
+          "ReplayArtifactRef (intergrax/runtime/replay/models.py)",
+          "ProofArtifactRef (intergrax/runtime/token_optimization/proofs/contracts.py)"
+        ],
+        "vocabulary_count": 19
+      },
+      "probe": "artifact-reference vocabulary classes and their mapping to DurableArtifactRef",
+      "verdict": "CONFIRMED_UNMAPPED_VOCABULARIES"
+    }
+  ]
+}

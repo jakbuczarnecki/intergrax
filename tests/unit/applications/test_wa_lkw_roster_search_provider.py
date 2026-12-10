@@ -54,6 +54,7 @@ def test_wa_23_default_lkw_roster_builds_without_web_search_qualifier(
 ) -> None:
     _stub_llm(monkeypatch)
     monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "qdrant")
+    monkeypatch.setenv("LOCAL_WORKSPACE_HOST_TENANT_ID", "lkw-test-tenant")
     monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox"))
     monkeypatch.setattr(
         "intergrax.applications._shared.memory_wiring.validate_organization_and_session_admission",

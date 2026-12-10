@@ -1,0 +1,73 @@
+{
+ "schema": "ecs_s5_19_wb05_evidence_manifest.v1",
+ "specification": "docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md#ECS-S5-19",
+ "preregistration": {
+  "file": "PREREGISTRATION.md",
+  "sha256": "d40fd1159a8c4dae10c8ec7f854b463ea0281186d8c319862880b1ada1290fcd",
+  "des_commit": "40e3ec1fb2ca3f469cc61402a2768ce87b5f4fb7"
+ },
+ "run_revision": "8151506f650e3488a08d9a7ffbac46564ed23b4e",
+ "origin_development": "f66ec6449a1836cddb7ae511358fc432e1653b55",
+ "run_date": "2026-12-10",
+ "runs": [
+  {
+   "id": "S-A2009",
+   "command": "git grep -n integrations\\._shared -- agents applications",
+   "exit_code": 0,
+   "output_file": "run/S-A2009.out",
+   "output_sha256": "d269a92f9a709ad291629ff4d48a07313d45861b06dd26ddb8b00bdf80dbdd64",
+   "stdout_lines": 85,
+   "valid": true
+  },
+  {
+   "id": "S-A3011",
+   "command": "git grep -n hasattr -- intergrax/rag",
+   "exit_code": 1,
+   "output_file": "run/S-A3011.out",
+   "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "stdout_lines": 0,
+   "valid": true
+  },
+  {
+   "id": "S-A7021",
+   "command": "git grep -nE ^\\s*(from|import)\\s+(agents|applications)(\\.|\\s|$) -- intergrax",
+   "exit_code": 1,
+   "output_file": "run/S-A7021.out",
+   "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "stdout_lines": 0,
+   "valid": true
+  },
+  {
+   "id": "S-A4007",
+   "command": "git grep -n import_module -- intergrax/applications/_shared",
+   "exit_code": 0,
+   "output_file": "run/S-A4007.out",
+   "output_sha256": "30908843cfc8438e944fa26e5ae13e48685f46239d693f1a062bc8a4c4abe26d",
+   "stdout_lines": 7,
+   "valid": true
+  },
+  {
+   "id": "P-T-attempt1",
+   "command": "preregistered pytest command (flags duplicated by the runner; includes -p no:cacheprovider)",
+   "exit_code": 4,
+   "output_file": "run/attempt1_invalid/P-T.out",
+   "output_sha256": "91a4421f1f8b2b535368b42b1046c6e9c9761c2c8991c584ff6dfa4d0d0158f0",
+   "valid": false,
+   "note": "Unknown config option cache_dir; no test ran"
+  },
+  {
+   "id": "P-T-attempt2",
+   "command": "uv run pytest tests/unit/architecture/test_bnd03_tier0_upward_edges_gate.py tests/unit/architecture/test_bnd03b_product_manifest_registry_gate.py tests/unit/architecture/test_rw_bnd05_provider_switch_gate.py tests/unit/architecture/test_ebh_3_dependency_ownership_gate.py tests/unit/architecture/test_g01_import_loader_prefix_check.py tests/unit/context/test_context_tier0_import_boundary.py tests/qualification/ebh_5/test_ebh_5_rpl_g_regression_gates.py tests/unit/applications/test_a4007_caller_import_refusal.py tests/unit/applications/test_a4007_certification_import_refusal.py tests/unit/applications/test_a4007_load_agent_class_refusal.py tests/unit/applications/test_a4007_import_policy_derivation.py tests/unit/applications/test_agent_certification_gate.py tests/unit/scripts/test_a4007_migration_gate_allowlist.py tests/qualification/enterprise_campaign/s0_03/test_ecs_s0_03_a4007_import_guard.py -v --tb=short",
+   "exit_code": 0,
+   "output_file": "run/attempt2/P-T.out",
+   "output_sha256": "e57aaa830ebbdbcffd78d3159060e649445056bd0c85f5866050c7576a7567f2",
+   "summary": "92 passed in 217.47s",
+   "valid": true
+  }
+ ],
+ "runner": {
+  "file": "run/runner.py.txt",
+  "sha256": "93a091c1ce312e0ad9699cc36d1967fa216df183c92d041e1497127a6d829407"
+ },
+ "note": "Output digests are of the raw files in run/. Only valid runs are evidence."
+}
