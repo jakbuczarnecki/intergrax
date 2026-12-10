@@ -43,6 +43,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import igx_hooklib as lib  # noqa: E402
+import igx_wait_guard  # noqa: E402
 
 MAX_SED_RANGE = 600
 _DUMP = {"cat", "type", "get-content", "gc"}
@@ -983,6 +984,9 @@ def main() -> int:
         return 2
     if reason or decision == "deny":
         return lib.deny(reason or why)
+    waiting = igx_wait_guard.wait_reason(command)
+    if waiting:
+        return lib.deny(waiting)
     if not lib.disabled():
         reason = check(command, cwd, posix=posix)
         if reason:

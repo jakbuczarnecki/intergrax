@@ -1,0 +1,337 @@
+"""Run one long command with a wall-clock limit and one unambiguous end state.
+
+This is a command wrapper, not a scheduler: the host (``run_in_background: true``) owns the waiting and the
+completion notification. The wrapper adds what a bare command lacks:
+
+* a time limit: at the limit the whole process tree is ended and the state is ``timeout`` (exit 124);
+* an end state on disk, ``<dir>/<name>.task.json``: ``success`` | ``error`` | ``timeout`` | ``cancelled``;
+  a record left ``running`` by a wrapper that no longer lives is reported (and rewritten) as ``cancelled``;
+* no duplicates: ``run`` refuses a name that is still running (exit 3) and a name that already has a result
+  unless ``--rerun`` (exit 4), so a restart never repeats live work and never overwrites a finished result;
+* no orphans: on Windows the tree runs in a job object that the system ends when the wrapper dies; on POSIX it
+  runs in its own session and is ended by group at the limit or on ``cancel``.
+
+Usage::
+
+    python scripts/hooks/igx_bounded.py run --name <task> --limit <seconds> [--dir <dir>] [--rerun] -- <command...>
+    python scripts/hooks/igx_bounded.py status [--dir <dir>] [--json]
+    python scripts/hooks/igx_bounded.py cancel --name <task> [--dir <dir>]
+
+Default ``<dir>``: ``.tmp/session/tasks`` of the checkout that holds the current directory. Output of the command
+goes to ``<dir>/<name>.log``. ``run`` exits with the command's code (124 timeout, 125 could not start).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+TASK_DIR = Path(".tmp") / "session" / "tasks"
+SUFFIX = ".task.json"
+EXIT_TIMEOUT = 124
+EXIT_NOT_STARTED = 125
+EXIT_RUNNING = 3
+EXIT_HAS_RESULT = 4
+FINAL = ("success", "error", "timeout", "cancelled")
+_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
+_WINDOWS = os.name == "nt"
+
+
+def find_root(start: Path) -> Path:
+    for candidate in (start, *start.parents):
+        if (candidate / ".git").exists():
+            return candidate
+    return start
+
+
+def task_dir(value: str | None) -> Path:
+    return Path(value).resolve() if value else find_root(Path.cwd().resolve()) / TASK_DIR
+
+
+def _now() -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+def _write(path: Path, record: dict) -> None:
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(record, indent=1), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def _read(path: Path) -> dict | None:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _started_at(pid: int) -> float | None:
+    """Start time of a live process, ``None`` when no such process lives (guards against a reused pid)."""
+    if pid <= 0:
+        return None
+    if not _WINDOWS:
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return None
+        except PermissionError:
+            pass
+        try:
+            return Path(f"/proc/{pid}").stat().st_ctime
+        except OSError:
+            return 0.0
+    import ctypes
+    from ctypes import wintypes
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.OpenProcess.restype = wintypes.HANDLE
+    handle = kernel.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not handle:
+        return None
+    try:
+        code = wintypes.DWORD()
+        if not kernel.GetExitCodeProcess(wintypes.HANDLE(handle), ctypes.byref(code)) or code.value != 259:
+            return None
+        times = [wintypes.FILETIME() for _ in range(4)]
+        if not kernel.GetProcessTimes(wintypes.HANDLE(handle), *[ctypes.byref(item) for item in times]):
+            return 0.0
+        ticks = (times[0].dwHighDateTime << 32) | times[0].dwLowDateTime
+        return ticks / 1e7 - 11644473600
+    finally:
+        kernel.CloseHandle(wintypes.HANDLE(handle))
+
+
+def _alive(record: dict) -> bool:
+    """Whether the wrapper that wrote ``record`` still lives (same pid and same start time)."""
+    started = _started_at(int(record.get("pid") or 0))
+    if started is None:
+        return False
+    known = record.get("pid_started")
+    return known is None or started == 0.0 or abs(float(known) - started) < 2.0
+
+
+def _job_for(process: subprocess.Popen) -> object | None:
+    """Windows: put the child in a kill-on-close job, so its tree ends when this wrapper ends for any reason."""
+    if not _WINDOWS:
+        return None
+    import ctypes
+    from ctypes import wintypes
+
+    class Basic(ctypes.Structure):
+        _fields_ = [
+            ("PerProcessUserTimeLimit", ctypes.c_int64),
+            ("PerJobUserTimeLimit", ctypes.c_int64),
+            ("LimitFlags", wintypes.DWORD),
+            ("MinimumWorkingSetSize", ctypes.c_size_t),
+            ("MaximumWorkingSetSize", ctypes.c_size_t),
+            ("ActiveProcessLimit", wintypes.DWORD),
+            ("Affinity", ctypes.c_size_t),
+            ("PriorityClass", wintypes.DWORD),
+            ("SchedulingClass", wintypes.DWORD),
+        ]
+
+    class Extended(ctypes.Structure):
+        _fields_ = [
+            ("BasicLimitInformation", Basic),
+            ("IoInfo", ctypes.c_uint64 * 6),
+            ("ProcessMemoryLimit", ctypes.c_size_t),
+            ("JobMemoryLimit", ctypes.c_size_t),
+            ("PeakProcessMemoryUsed", ctypes.c_size_t),
+            ("PeakJobMemoryUsed", ctypes.c_size_t),
+        ]
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateJobObjectW.restype = wintypes.HANDLE
+    job = kernel.CreateJobObjectW(None, None)
+    if not job:
+        return None
+    info = Extended()
+    info.BasicLimitInformation.LimitFlags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    kernel.SetInformationJobObject(wintypes.HANDLE(job), 9, ctypes.byref(info), ctypes.sizeof(info))
+    kernel.AssignProcessToJobObject(wintypes.HANDLE(job), wintypes.HANDLE(int(process._handle)))  # noqa: SLF001
+    return job
+
+
+def _end_tree(pid: int) -> None:
+    if pid <= 0:
+        return
+    if _WINDOWS:
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(pid)], capture_output=True, check=False)
+        return
+    import signal
+
+    try:
+        os.killpg(pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
+def reconcile(path: Path) -> dict | None:
+    """The record at ``path``; one left ``running`` by a dead wrapper becomes ``cancelled`` (and its tree is ended)."""
+    record = _read(path)
+    if record is None:
+        return None
+    if record.get("state") == "running" and not _alive(record):
+        _end_tree(int(record.get("child_pid") or 0))
+        record.update(state="cancelled", exit_code=None, ended=_now(), note="wrapper ended before the command did")
+        _write(path, record)
+    return record
+
+
+def records(directory: Path) -> list[dict]:
+    if not directory.is_dir():
+        return []
+    found = (reconcile(path) for path in sorted(directory.glob(f"*{SUFFIX}")))
+    return [record for record in found if record is not None]
+
+
+def snapshot(directory: Path) -> list[dict]:
+    """The records as written, without reconciling (for a reader that must not change state)."""
+    if not directory.is_dir():
+        return []
+    return [record for record in map(_read, sorted(directory.glob(f"*{SUFFIX}"))) if record is not None]
+
+
+def run(name: str, limit: float, command: list[str], directory: Path, rerun: bool) -> int:
+    if not _NAME.match(name) or limit <= 0 or not command:
+        sys.stderr.write("igx_bounded: need --name [A-Za-z0-9_.-], --limit > 0 and a command after `--`\n")
+        return 2
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"{name}{SUFFIX}"
+    previous = reconcile(path) if path.is_file() else None
+    if previous is not None and previous.get("state") == "running":
+        sys.stderr.write(f"igx_bounded: `{name}` is already running (pid {previous.get('pid')}); not started twice\n")
+        return EXIT_RUNNING
+    if previous is not None and not rerun:
+        sys.stderr.write(
+            f"igx_bounded: `{name}` already ended: {previous.get('state')} (exit {previous.get('exit_code')}); "
+            "use the result, or pass --rerun to run it again\n"
+        )
+        return EXIT_HAS_RESULT
+    if previous is not None:
+        _write(directory / f"{name}.prev.json", previous)
+    record = {
+        "name": name,
+        "command": command,
+        "cwd": str(Path.cwd()),
+        "limit_s": limit,
+        "state": "running",
+        "exit_code": None,
+        "pid": os.getpid(),
+        "pid_started": _started_at(os.getpid()),
+        "child_pid": None,
+        "started": _now(),
+        "ended": None,
+        "log": str(directory / f"{name}.log"),
+    }
+    _write(path, record)
+    began = time.monotonic()
+    with (directory / f"{name}.log").open("wb") as log:
+        try:
+            process = subprocess.Popen(  # noqa: S603 - the caller's own command, argv form, no shell
+                command,
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                stdin=subprocess.DEVNULL,
+                start_new_session=not _WINDOWS,
+            )
+        except OSError as exc:
+            record.update(state="error", exit_code=EXIT_NOT_STARTED, ended=_now(), note=f"not started: {exc}")
+            _write(path, record)
+            sys.stderr.write(f"igx_bounded: `{name}` not started: {exc}\n")
+            return EXIT_NOT_STARTED
+        job = _job_for(process)
+        record["child_pid"] = process.pid
+        _write(path, record)
+        try:
+            code = process.wait(timeout=limit)
+            state = "success" if code == 0 else "error"
+        except subprocess.TimeoutExpired:
+            _end_tree(process.pid)
+            process.wait()
+            code, state = EXIT_TIMEOUT, "timeout"
+        except KeyboardInterrupt:
+            _end_tree(process.pid)
+            process.wait()
+            code, state = 130, "cancelled"
+        _ = job  # held until the wrapper ends: the system then ends whatever the command left behind
+    current = _read(path) or record
+    if current.get("state") == "cancelled":  # `cancel` ended the tree and already wrote the end state
+        state, code = "cancelled", current.get("exit_code")
+    record.update(state=state, exit_code=code, ended=_now(), seconds=round(time.monotonic() - began, 1))
+    _write(path, record)
+    sys.stdout.write(f"igx_bounded: {name}: {state} (exit {code}) in {record['seconds']} s; log {record['log']}\n")
+    return code if isinstance(code, int) else 1
+
+
+def line_for(record: dict) -> str:
+    state = record.get("state")
+    tail = (
+        f"pid {record.get('pid')}, limit {record.get('limit_s')} s"
+        if state == "running"
+        else f"exit {record.get('exit_code')}"
+    )
+    return f"{record.get('name')}: {state} ({tail})"
+
+
+def status(directory: Path, as_json: bool) -> int:
+    found = records(directory)
+    if as_json:
+        sys.stdout.write(json.dumps(found, indent=1) + "\n")
+    elif not found:
+        sys.stdout.write(f"igx_bounded: no task records in {directory}\n")
+    else:
+        sys.stdout.write("\n".join(line_for(record) for record in found) + "\n")
+    return 0
+
+
+def cancel(name: str, directory: Path) -> int:
+    path = directory / f"{name}{SUFFIX}"
+    record = reconcile(path) if path.is_file() else None
+    if record is None:
+        sys.stderr.write(f"igx_bounded: no task `{name}` in {directory}\n")
+        return 2
+    if record.get("state") == "running":
+        record.update(state="cancelled", exit_code=None, ended=_now(), note="cancelled on request")
+        _write(path, record)
+        _end_tree(int(record.get("child_pid") or 0))
+    sys.stdout.write(line_for(record) + "\n")
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="igx_bounded.py", description="Run one long command with a limit and an end state."
+    )
+    sub = parser.add_subparsers(dest="action", required=True)
+    run_parser = sub.add_parser("run")
+    run_parser.add_argument("--name", required=True)
+    run_parser.add_argument("--limit", required=True, type=float)
+    run_parser.add_argument("--dir")
+    run_parser.add_argument("--rerun", action="store_true")
+    run_parser.add_argument("command", nargs=argparse.REMAINDER)
+    status_parser = sub.add_parser("status")
+    status_parser.add_argument("--dir")
+    status_parser.add_argument("--json", action="store_true")
+    cancel_parser = sub.add_parser("cancel")
+    cancel_parser.add_argument("--name", required=True)
+    cancel_parser.add_argument("--dir")
+    args = parser.parse_args(argv)
+    directory = task_dir(args.dir)
+    if args.action == "run":
+        command = args.command[1:] if args.command[:1] == ["--"] else args.command
+        return run(args.name, args.limit, command, directory, args.rerun)
+    if args.action == "status":
+        return status(directory, args.json)
+    return cancel(args.name, directory)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
