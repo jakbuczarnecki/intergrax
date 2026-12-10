@@ -5,7 +5,7 @@
 > [!CAUTION]
 > **CURRENT IMPLEMENTATION SNAPSHOT - NOT TARGET CANON**
 >
-> This satellite documents the **shipped Critic / CVL runtime**. Target architecture: [`DECISION_VERIFICATION.md`](../DECISION_VERIFICATION.md) · [`DECISION_SYSTEM.md`](../DECISION_SYSTEM.md).
+> This satellite is a **historical design record** of the retired Critic / CVL runtime (`intergrax/runtime/critic/` no longer exists; current path: `intergrax/runtime/decision_verification.py`). Target architecture: [`DECISION_VERIFICATION.md`](../DECISION_VERIFICATION.md) · [`DECISION_SYSTEM.md`](../DECISION_SYSTEM.md).
 > Route target readers to Decision Verification satellites - not this file.
 
 
@@ -42,7 +42,7 @@ Tier-2  Domain
 
 ### 7.1 CriticOrchestrator (Tier-1)
 
-**Module:** `intergrax/runtime/critic/critic_orchestrator.py` (**Done** - CRIT-V-3.1)
+**Module:** `intergrax/runtime/critic/critic_orchestrator.py` (**Retired** - historical design record; this module no longer exists, CRIT-V-3.1 was Done before retirement)
 
 **Responsibilities:**
 
@@ -106,7 +106,7 @@ Wiring mirrors EVAL phase: `wire_application_critic()` → `RuntimeConfig` → p
 
 ## 8. Core contracts
 
-**Package:** `intergrax/runtime/critic/contracts.py` - **Done** (CRIT-V-1)
+**Package:** `intergrax/runtime/critic/contracts.py` - **Retired** - historical design record; this package no longer exists (CRIT-V-1 was Done before retirement)
 
 ```python
 # Conceptual - implement in CRIT-V-1
@@ -212,7 +212,7 @@ CVL **feeds** existing infrastructure; does not replace it:
 
 ## 10. Evaluator-loop pattern (critique–revise)
 
-Aligns with [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](guides/IDEAL_HARNESS_AI_ARCHITECTURE.md) §6.4 and canon §53.10.
+Aligns with [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md) §6.4 and canon §53.10.
 
 ```mermaid
 sequenceDiagram
@@ -248,9 +248,9 @@ CVL answers correctness questions; it does **not** silently grant authority for 
 
 **Normative rule:** Verification may block, escalate, request more evidence, request HITL, or mark a result as insufficient. Verification **MUST NOT** silently authorize high-risk irreversible side effects based only on probabilistic or LLM-based judgment.
 
-Verification is a **Harness/runtime concern** - orchestrated through `CriticOrchestrator`, policy bridges, and HITL gates - not a private agent decision buried in narrative output.
+Verification is a **Harness/runtime concern** - orchestrated (in the retired design, through `CriticOrchestrator`; now through Decision Verification), policy bridges, and HITL gates - not a private agent decision buried in narrative output.
 
-**Cross-refs:** [`SYSTEM_INVARIANTS.md`](../guides/SYSTEM_INVARIANTS.md) §8 · [`RELIABILITY_FAILURE_AND_HITL.md`](RELIABILITY_FAILURE_AND_HITL.md#attempt-ledger) · [`NEXUS_EXECUTION_FLOW.md`](NEXUS_EXECUTION_FLOW.md) · [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) · [`OBSERVABILITY.md`](OBSERVABILITY.md#observability-event-spine) · [`AGENT_CONTRACTS_AND_ASSEMBLY.md`](AGENT_CONTRACTS_AND_ASSEMBLY.md) · [`TOOLS.md`](TOOLS.md) · [`MATURITY_TAXONOMY.md`](../guides/MATURITY_TAXONOMY.md) · [`ADAPTIVE_HARNESS_INTELLIGENCE.md`](ADAPTIVE_HARNESS_INTELLIGENCE.md#governance-boundary) · [`CODE_CRAFT.md`](CODE_CRAFT.md#codecraft-safety-boundary)
+**Cross-refs:** [`SYSTEM_INVARIANTS.md`](../../technical/guides/SYSTEM_INVARIANTS.md) §8 · [`RELIABILITY_FAILURE_AND_HITL.md`](../RELIABILITY_FAILURE_AND_HITL.md#attempt-ledger) · [`NEXUS_EXECUTION_FLOW.md`](../NEXUS_EXECUTION_FLOW.md) · [`UNIFIED_EXECUTION_RUNTIME.md`](../UNIFIED_EXECUTION_RUNTIME.md) · [`OBSERVABILITY.md`](../OBSERVABILITY.md#observability-event-spine) · [`AGENT_CONTRACTS_AND_ASSEMBLY.md`](../AGENT_CONTRACTS_AND_ASSEMBLY.md) · [`TOOLS.md`](../TOOLS.md) · [`MATURITY_TAXONOMY.md`](../../technical/guides/MATURITY_TAXONOMY.md) · [`ADAPTIVE_HARNESS_INTELLIGENCE.md`](../ADAPTIVE_HARNESS_INTELLIGENCE.md#governance-boundary) · [`CODE_CRAFT.md`](../CODE_CRAFT.md#codecraft-safety-boundary)
 
 ---
 
@@ -305,7 +305,7 @@ Hard rules for side effects that are irreversible, externally visible, or policy
 - Semantic confidence alone **MUST NOT** override deterministic validation failure.
 - Human approval boundaries must be managed by Nexus / HITL mechanisms, not ad-hoc agent messages.
 - If verification cannot establish sufficient confidence, the runtime should escalate, degrade, request human review, or stop.
-- Verification results must be traceable through the observability spine (`RuntimeEvent` / `CriticTraceEmitter` - [`OBSERVABILITY.md`](OBSERVABILITY.md#observability-event-spine)).
+- Verification results must be traceable through the observability spine (`RuntimeEvent` / `CriticTraceEmitter` - [`OBSERVABILITY.md`](../OBSERVABILITY.md#observability-event-spine)).
 
 ---
 
@@ -337,7 +337,7 @@ Agents, tools, and applications **MUST NOT**:
 - bypass `RuntimeEvent` / observability spine for verification outcomes
 - use semantic evaluator results without preserving evidence / provenance
 - silently downgrade risk tier to avoid HITL
-- describe a verification path as production-ready without maturity / evidence statement ([`MATURITY_TAXONOMY.md`](../guides/MATURITY_TAXONOMY.md))
+- describe a verification path as production-ready without maturity / evidence statement ([`MATURITY_TAXONOMY.md`](../../technical/guides/MATURITY_TAXONOMY.md))
 
 ---
 
@@ -352,7 +352,7 @@ Before adding or modifying verification behavior, Cursor must verify:
 - [ ] If high-risk, is L2 / HITL or authoritative verification required?
 - [ ] Are verification results traced through `RuntimeEvent` / observability spine?
 - [ ] Are rubrics domain-owned and policies application / runtime-owned?
-- [ ] Is the production readiness claim expressed through [`MATURITY_TAXONOMY.md`](../guides/MATURITY_TAXONOMY.md)?
+- [ ] Is the production readiness claim expressed through [`MATURITY_TAXONOMY.md`](../../technical/guides/MATURITY_TAXONOMY.md)?
 - [ ] Does the change avoid private agent-local approval systems?
 
 ---
@@ -423,7 +423,7 @@ Integrates with existing `RuntimePolicyEngine` - no agent-specific branches.
 
 ## 16. Implementation tracking
 
-See [`plan/CRITIC_VERIFICATION.md) - **Phase CRIT-V**.
+See [`plan/CRITIC_VERIFICATION.md`](../../maintainers/plans/CRITIC_VERIFICATION.md) - **Phase CRIT-V**.
 
 | Wave | Focus | Status |
 |------|-------|--------|
@@ -452,9 +452,9 @@ See [`plan/CRITIC_VERIFICATION.md) - **Phase CRIT-V**.
 ## 18. References
 
 - Canon §29 Validation Model · §42.43 Multi-Agent Flow · §53.10 Coordination patterns
-- [`architecture/NEXUS_EXECUTION_FLOW.md`](architecture/NEXUS_EXECUTION_FLOW.md) §18 Evaluation hooks
-- [`guides/AGENT_CREATION_GUIDE.md`](guides/AGENT_CREATION_GUIDE.md) Appendix U (Evaluation) · Appendix W (Critic)
-- [`architecture/ADAPTIVE_HARNESS_INTELLIGENCE.md`](architecture/ADAPTIVE_HARNESS_INTELLIGENCE.md) - L4 verify loop consumes CVL signals
+- [`architecture/NEXUS_EXECUTION_FLOW.md`](../NEXUS_EXECUTION_FLOW.md) §18 Evaluation hooks
+- [`guides/AGENT_CREATION_GUIDE.md`](../../technical/guides/AGENT_CREATION_GUIDE.md) Appendix U (Evaluation) · Appendix W (Critic)
+- [`architecture/ADAPTIVE_HARNESS_INTELLIGENCE.md`](../ADAPTIVE_HARNESS_INTELLIGENCE.md) - L4 verify loop consumes CVL signals
 
 ---
 
