@@ -67,6 +67,13 @@ This note signs nothing. The digest is unsigned until a signing delegate signs i
 - HELD_OUT blocker, NT-15e (X-ESC-E5, "ERL tenant"): empty pytest targets; owner is the PT-WF follow-on, and tenant isolation implementation is owned by T-IGX-043-J (state in_progress). Not runnable here.
 - Registry guard `held == {"NT-04b", "NT-07", "NT-15e"}` stays; the three rows remain open and are not run by PT-T01.
 
+## Held-row disposition and deliberate-defect runs (AFS-W3-20 / AFS-W2-09, 2026-12-10)
+
+- NT-04b and NT-07: the code under test is test support (`tests/qualification/tenant_x/_r1_silent_substitution.py`, `tests/qualification/trace_x/_trace_x_p6_restart_resume_classification.py`), not product code, and lies outside the PT-T01 write set. RW-PLAN v21 item Q-T01-01 is Operator-only (fixer ticket or accepted residual); owner ticket T-IGX-051-J has no file. Left HELD_OUT for an Operator disposition; reasons in the matrix are now explicit.
+- NT-15e: product behaviour (harness guard/IdP, G5-03..06) is owned by PT-WF T-IGX-043-J (Part JB gated by Q-WF-04, Operator-only). Left HELD_OUT.
+- NT-08 stays CONDITIONAL (PT-WD owns the test). The registry guard `held == {"NT-04b","NT-07","NT-15e"}` is unchanged.
+- Deliberate-defect runs NT-PTT01-01..04 (plan section 5A), all four defects applied together, one pytest call over the registry and NT-02 contract files: 8 failed, 21 passed. Red nodes: row_count_is_canonical and identifier_set_matches_canonical_inventory (01); mapped_source_files_exist and active_tracked_source_file_exists[...] (02); a4_006_emitter_gate_listed (03); nt02_strict_host_flag_requires_host_materialization (04); disposition_counts and held_out_ids also red (side effect of 01). Defects reverted, tree clean; the NT-01 probe node in `test_pt_t01_tracked_negatives.py` was not run (heavy executor).
+
 ## Lifecycle state
 
 in_progress

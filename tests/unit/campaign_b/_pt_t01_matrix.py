@@ -56,7 +56,18 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         ("tests/unit/applications/test_strict_production_serving_execution_tenant_authority.py",),
         "T-IGX-043-J",
     ),
-    PtT01Row("NT-04b", "A4-026", "HELD_OUT", (), "T-IGX-051-J", held_out_reason="detector scope"),
+    PtT01Row(
+        "NT-04b",
+        "A4-026",
+        "HELD_OUT",
+        (),
+        "T-IGX-051-J",
+        held_out_reason=(
+            "detector scope of A4-027: fix lives in test support "
+            "tests/qualification/tenant_x/_r1_silent_substitution.py, "
+            "outside PT-T01 scope; needs Operator item Q-T01-01 (fixer ticket or accepted residual)"
+        ),
+    ),
     PtT01Row(
         "NT-05",
         "A4-037",
@@ -76,7 +87,18 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         ),
         "T-IGX-043-G",
     ),
-    PtT01Row("NT-07", "A2-049", "HELD_OUT", (), "T-IGX-051-J", held_out_reason="trace classifier"),
+    PtT01Row(
+        "NT-07",
+        "A2-049",
+        "HELD_OUT",
+        (),
+        "T-IGX-051-J",
+        held_out_reason=(
+            "A2-049: P6 classifier in tests/qualification/trace_x/_trace_x_p6_restart_resume_classification.py "
+            "defaults a new file under a covered prefix to canonical resume; test support outside PT-T01 scope; "
+            "needs Operator item Q-T01-01 (fixer ticket or accepted residual)"
+        ),
+    ),
     PtT01Row(
         "NT-08",
         "A6-007",
@@ -131,7 +153,17 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         ),
         "T-IGX-043-J",
     ),
-    PtT01Row("NT-15e", "X-ESC-E5", "HELD_OUT", (), "PT-WF-follow-on", held_out_reason="ERL tenant"),
+    PtT01Row(
+        "NT-15e",
+        "X-ESC-E5",
+        "HELD_OUT",
+        (),
+        "PT-WF-follow-on",
+        held_out_reason=(
+            "X-ESC-E5 5b (G5-03..06): harness guard/IdP product behaviour owned by PT-WF T-IGX-043-J "
+            "(Part JB gated by Operator-only Q-WF-04); no ticket recorded"
+        ),
+    ),
     PtT01Row(
         "NT-16",
         "A7-031",
