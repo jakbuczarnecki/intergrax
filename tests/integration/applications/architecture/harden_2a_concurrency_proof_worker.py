@@ -170,16 +170,34 @@ class ObservingProblemPersistence:
             subject_ref=subject_ref,
         )
 
-    def create(self, record: Problem) -> Problem:
+    def create(
+        self,
+        record: Problem,
+        *,
+        indexed_subject_refs: tuple[ProblemGroupingSubjectRef, ...] = (),
+    ) -> Problem:
         try:
-            return self._delegate.create(record)
+            return self._delegate.create(
+                record,
+                indexed_subject_refs=indexed_subject_refs,
+            )
         except ProblemPersistenceConflictError:
             self.conflicts_observed += 1
             raise
 
-    def update(self, record: Problem, *, expected_version: int) -> Problem:
+    def update(
+        self,
+        record: Problem,
+        *,
+        expected_version: int,
+        indexed_subject_refs: tuple[ProblemGroupingSubjectRef, ...] = (),
+    ) -> Problem:
         try:
-            return self._delegate.update(record, expected_version=expected_version)
+            return self._delegate.update(
+                record,
+                expected_version=expected_version,
+                indexed_subject_refs=indexed_subject_refs,
+            )
         except ProblemPersistenceConflictError:
             self.conflicts_observed += 1
             raise

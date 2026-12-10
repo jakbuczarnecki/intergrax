@@ -324,7 +324,14 @@ def _capture_host_mse_wiring(
     return captured
 
 
-def test_host_passes_explicit_collaborative_work_integration_profile_unmodified() -> None:
+def _baseline_trace_path(tmp_path: Path) -> Path:
+    """A durable trace and event path: a PRODUCT host needs an audit sink (AFS-W3-13), so no in-memory arm."""
+    baseline = tmp_path / "baseline"
+    baseline.mkdir()
+    return baseline / "trace.db"
+
+
+def test_host_passes_explicit_collaborative_work_integration_profile_unmodified(tmp_path: Path) -> None:
     marker = {"mse_host_neutrality_marker": "explicit-profile-proof"}
     explicit_profile = IntegrationProfile(
         relational_store=SQLITE,
@@ -332,6 +339,7 @@ def test_host_passes_explicit_collaborative_work_integration_profile_unmodified(
     )
     captured = _capture_host_mse_wiring(
         _minimal_diag_style_manifest(),
+        trace_db_path=_baseline_trace_path(tmp_path),
         collaborative_work_integration_profile=explicit_profile,
     )
     profile = captured["collaborative_work_integration_profile"]
@@ -353,7 +361,9 @@ def test_host_default_collaborative_work_integration_profile_is_not_locally_muta
 def test_trace_db_path_does_not_mutate_collaborative_work_integration_profile(
     tmp_path: Path,
 ) -> None:
-    without_trace = _capture_host_mse_wiring(_minimal_diag_style_manifest())
+    without_trace = _capture_host_mse_wiring(
+        _minimal_diag_style_manifest(), trace_db_path=_baseline_trace_path(tmp_path)
+    )
     with_trace = _capture_host_mse_wiring(
         _minimal_diag_style_manifest(),
         trace_db_path=tmp_path / "trace.db",
@@ -365,10 +375,13 @@ def test_trace_db_path_does_not_mutate_collaborative_work_integration_profile(
     )
 
 
-def test_document_store_does_not_mutate_collaborative_work_integration_profile() -> None:
-    without_store = _capture_host_mse_wiring(_minimal_diag_style_manifest())
+def test_document_store_does_not_mutate_collaborative_work_integration_profile(tmp_path: Path) -> None:
+    without_store = _capture_host_mse_wiring(
+        _minimal_diag_style_manifest(), trace_db_path=_baseline_trace_path(tmp_path)
+    )
     with_store = _capture_host_mse_wiring(
         _minimal_diag_style_manifest(),
+        trace_db_path=tmp_path / "trace.db",
         document_store=InMemoryDocumentStore(),
     )
     assert (
