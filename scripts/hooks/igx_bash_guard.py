@@ -375,6 +375,13 @@ def _unwrap(tokens: list[str]) -> list[str]:
             i += 1
             while low == "env" and i < len(tokens) and tokens[i].startswith("-"):
                 i += 1
+        elif (
+            i + 2 < len(tokens)
+            and _base(tokens[i + 1]) == "igx_bounded.py"
+            and tokens[i + 2] == "run"
+            and "--" in tokens[i + 3 :]
+        ):  # the bounded wrapper runs what follows `--`: judge that command, not the wrapper
+            i = tokens.index("--", i + 3) + 1
         elif low in {"uv", "uv.exe"} and i + 1 < len(tokens) and tokens[i + 1] == "run":
             i += 2
             while i < len(tokens) and tokens[i].startswith("-") and tokens[i] not in ("-m", "--module"):

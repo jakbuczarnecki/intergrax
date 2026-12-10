@@ -122,7 +122,8 @@ def pointer_for(cwd: Path, session_id: str = "") -> str | None:
 
 RESUMED = (
     "Session resumed after a restart: background commands and sub-agents started before it no longer run and will "
-    "send no notification. Do not wait for them. Use finished results as they are; rerun only what has no result."
+    "send no notification (unless listed below as running). Do not wait for them. Use finished results as they are; "
+    "rerun only what has no result."
 )
 COMPACTED = (
     "Context was compacted, nothing was restarted: background commands and sub-agents started earlier still run "
@@ -144,7 +145,8 @@ def task_state_for(cwd: Path, source: str) -> str | None:
         found = igx_bounded.records(directory)  # a record left running by a dead wrapper becomes cancelled
     else:
         found = igx_bounded.snapshot(directory)  # read only: the wrappers still run
-    states = "; ".join(igx_bounded.line_for(record) for record in found[:20])
+    found = sorted(found, key=lambda record: str(record.get("started") or ""), reverse=True)[:20]
+    states = "; ".join(igx_bounded.line_for(record) for record in found)
     head = RESUMED if source == "resume" else COMPACTED
     return f"{head} Recorded tasks: {states}." if states else head
 
@@ -166,7 +168,10 @@ def with_task_state(payload: dict[str, object]) -> dict[str, object] | None:
     if hooks_disabled():
         return output
     cwd = payload.get("cwd")
-    state = task_state_for(Path(str(cwd)) if cwd else Path.cwd(), str(payload.get("source")))
+    try:
+        state = task_state_for(Path(str(cwd)) if cwd else Path.cwd(), str(payload.get("source")))
+    except Exception:  # the task line is an extra: its failure must not cost the checkpoint pointer
+        return output
     if state is None:
         return output
     pointer = output["hookSpecificOutput"]["additionalContext"] if output else ""  # type: ignore[index]

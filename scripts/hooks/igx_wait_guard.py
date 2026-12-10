@@ -10,8 +10,10 @@ wait loop becomes one more process that never ends. This check denies:
 * sleeps outside loops above ``MAX_SLEEP_S`` in total, or with a non-literal duration;
 * followers without an end: ``tail -f``, ``Get-Content -Wait``, ``Wait-Process`` without ``-Timeout``.
 
-It is stateless and reads only the command text. Quoted text is scanned too (``bash -c '...'``, a here-document that
-writes a runner script): a wait loop is denied wherever it is written.
+It is stateless and reads only the command text. Loops are found in quoted text too (``bash -c '...'``, a
+here-document that writes a runner script). Known limit of a text check: a plain long sleep hidden in a quoted
+string or inside a script file (``bash -c 'sleep 600'``, ``python -c "time.sleep(600)"``) is not seen here; such a
+command still ends, and the wait contract plus the bounded wrapper cover it.
 """
 
 from __future__ import annotations
@@ -30,25 +32,27 @@ ADVICE = (
 
 _SLEEP_WORD = r"(?:sleep|start-sleep|timeout(?:\.exe)?\s+/t)"
 _SH_LOOP = re.compile(
-    r"(?<![\w.-])(while|until)\b(?P<cond>[^\n;]*)[;\n]\s*do\b(?P<body>.*?)(?<![\w.-])done\b", re.S | re.I
+    r"(?<![\w.-])(while|until)\b(?P<cond>[^\n]*?)[;\n]\s*do\b(?P<body>.*?)(?<![\w.-])done\b", re.S | re.I
 )
 _SH_FOR = re.compile(r"(?<![\w.-])for\b(?P<head>[^\n;]*)[;\n]\s*do\b(?P<body>.*?)(?<![\w.-])done\b", re.S | re.I)
 _PS_WHILE = re.compile(r"(?<![\w.-])(?:while|until)\s*\((?P<cond>[^{}]*)\)", re.I)
 _PS_DO = re.compile(r"(?<![\w.-])do\s*\{", re.I)
 _PS_FOR = re.compile(r"(?<![\w.-])for\s*\(", re.I)
 _PS_FOREACH = re.compile(
-    r"(?<![\w.-])foreach\s*\(\s*\$\w+\s+in\s+(?P<seq>[^)]*)\)|(?P<pipe>\S+)\s*\|\s*(?:foreach-object|%)\s*\{", re.I
+    r"(?<![\w.-])foreach\s*\(\s*\$\w+\s+in\s+(?P<seq>[^)]*)\)|(?<!\S)(?P<pipe>\S+)\s*\|\s*(?:foreach-object|%)\s*\{",
+    re.I,
 )
 _PS_RANGE = re.compile(r"^\(?\s*(\d+)\s*\.\.\s*(\d+)\s*\)?$")
 _PY_LOOP = re.compile(r"(?<![\w.])while\b[^\n]*:(?:.|\n)*?\bsleep\s*\(", re.I)
 _FILE_TEST = re.compile(r"(?:\[\s*!?\s*-[efsdr]\s|(?<![\w.-])test\s+!?\s*-[efsdr]\s|test-path|os\.path\.exists)", re.I)
-_CMD_POS = r"(?:^|[;&|({\n]|(?<![\w.-])(?:do|then|else))\s*"
-_SLEEP = re.compile(rf"{_CMD_POS}{_SLEEP_WORD}(?![\w-])(?P<args>[^\n;|&)}}]*)", re.I)
+_CMD_POS = r"(?:^|[;&|({\n]|(?<![\w.-])(?:do|then|else|while|until|if|nohup|command|exec))\s*(?:[\w.]*/)?"
+_SLEEP = re.compile(rf"{_CMD_POS}{_SLEEP_WORD}(?=\s|$)(?P<args>[^\n;|&)}}]*)", re.I)
 _HAS_SLEEP = _SLEEP
+_PROC_TEST = re.compile(r"(?<![\w.-])(?:kill\s+-0|pgrep|pidof|tasklist|get-process)\b", re.I)
 _NUMBER = re.compile(r"^\d+(?:\.\d+)?$")
-_TAIL_F = re.compile(r"(?<![\w.-])tail\b[^\n;|&]*?\s-(?:[a-zA-Z0-9]*[fF]\b|-follow\b)")
+_TAIL_F = re.compile(r"(?<![\w.-])tail\b[^\n;|&]*?\s-(?:[a-zA-Z0-9]*[fF][a-zA-Z0-9]*\b|-follow\b)")
 _GC_WAIT = re.compile(r"(?<![\w.-])(?:get-content|gc|cat|type)\b[^\n;|]*\s-wait\b", re.I)
-_WAIT_PROCESS = re.compile(r"(?<![\w.-])wait-process\b(?P<args>[^\n;|]*)", re.I)
+_WAIT_PROCESS = re.compile(r"(?<![\w.-])wait-(?:process|job)\b(?P<args>[^\n;|]*)", re.I)
 _BOUND = re.compile(r"(?<![\w.-])timeout\s+(?:-\S+\s+)*\d+[smh]?\s+tail\b")
 
 
@@ -132,8 +136,12 @@ def _counted(iterations: int | None, body: str) -> str:
 def _finding(command: str) -> str:
     text = command
     for match in _SH_LOOP.finditer(text):
-        if _HAS_SLEEP.search(match.group(0)) or _FILE_TEST.search(match.group("cond")):
-            return f"a `{match.group(1).lower()}` loop that sleeps or tests for a file"
+        if (
+            _HAS_SLEEP.search(match.group(0))
+            or _FILE_TEST.search(match.group(0))
+            or _PROC_TEST.search(match.group("cond"))
+        ):
+            return f"a `{match.group(1).lower()}` loop that sleeps or tests for a file or a process"
     for match in _PS_WHILE.finditer(text):
         if _HAS_SLEEP.search(text) or _FILE_TEST.search(match.group("cond")):
             return "a `while`/`until` loop that sleeps or tests for a file"
@@ -171,13 +179,15 @@ def _finding(command: str) -> str:
         return "`Get-Content -Wait` without an end"
     for match in _WAIT_PROCESS.finditer(text):
         if not re.search(r"\s-timeout\b", match.group("args"), re.I):
-            return "`Wait-Process` without `-Timeout`"
+            return "`Wait-Process`/`Wait-Job` without `-Timeout`"
     return ""
 
 
 def wait_reason(command: str) -> str:
     """Deny reason for a command that waits by looping, sleeping long or following without an end; else ``""``."""
-    if not command or not re.search(r"sleep|timeout|tail|-wait|wait-process|\[|test", command, re.I):
+    if not command or not re.search(
+        r"sleep|timeout|tail|-wait|wait-process|wait-job|\[|test|while|until", command, re.I
+    ):
         return ""
     finding = _finding(command)
     return f"Wait loop denied: {finding}. {ADVICE}" if finding else ""

@@ -1,6 +1,6 @@
-# Async orchestration repair (2026-12-09) - minimal plan, NOT started
+# Async orchestration repair (2026-12-09) - minimal plan
 
-Status: prepared for Operator acceptance. Roadmap-neutral: nothing here names a campaign, wave or product row.
+Status: direction and the core-rule line accepted by the Operator in chat on 2026-12-10; R1-R7 done, R8 is the PR. As built: the wait check is its own module `igx_wait_guard.py`; the SessionStart line covers `resume` and `compact` and lists recorded commands (not plan steps); long commands run through `igx_bounded.py`. Roadmap-neutral: nothing here names a campaign, wave or product row.
 Scope class: hooks and `agent-env/` rules are elevated; the one-line change in `intergrax-core.md` is layer A (Operator).
 Non-goals: no custom process manager, no new governance layer, no mandate/ticket, no change to gates or qualification criteria.
 
@@ -42,7 +42,7 @@ Non-goals: no custom process manager, no new governance layer, no mandate/ticket
   grouping only. A `- [!]` step blocks only steps naming it. Remove the drifted sentence at line 44.
 - [x] R6 Unit tests for R1 and R4 (table of allowed/denied commands incl. the nine incident commands, counted retries,
   `git`/`uv`/`gh` one-liners, quoted text containing "sleep"); one run of `tests/unit` for the hooks package.
-- [ ] R7 Empirical verification (below) on a synthetic plan; record under `.tmp/proof/async-orch/<run>/`.
+- [x] R7 Empirical verification (below) on a synthetic plan; record under `.tmp/proof/async-orch/<run>/`.
 - [ ] R8 Publish as one elevated package (independent review, `igx_gov merge`).
 
 ## Acceptance criteria

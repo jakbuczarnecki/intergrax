@@ -623,6 +623,8 @@ BYPASS = [
     "time git push origin development",
     "uv run git push origin development",
     "uv run --frozen gh pr merge 1",
+    "python scripts/hooks/igx_bounded.py run --name p --limit 60 -- git push origin development",
+    "uv run python scripts/hooks/igx_bounded.py run --limit 60 --name p -- gh pr merge 1",
     "bash -c 'git push origin development'",
     "sh -c 'gh pr merge 1'",
     'cmd /c "git push origin development"',

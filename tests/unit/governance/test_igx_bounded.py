@@ -51,7 +51,7 @@ def test_a_hung_command_ends_as_timeout_with_its_children_gone(tmp_path: Path) -
         "time.sleep(600)\n"
     )
     began = time.monotonic()
-    assert bounded.run("hang", 3, _py(code), tmp_path, rerun=False) == bounded.EXIT_TIMEOUT
+    assert bounded.run("hang", 10, _py(code), tmp_path, rerun=False) == bounded.EXIT_TIMEOUT
     assert time.monotonic() - began < 30
     assert _record(tmp_path, "hang")["state"] == "timeout"
     child = int(marker.read_text())
@@ -114,6 +114,52 @@ def test_cancel_ends_the_tree_and_the_state_is_cancelled(tmp_path: Path) -> None
     assert _record(tmp_path, "c")["state"] == "cancelled"
 
 
+def test_a_dead_record_never_ends_a_process_that_only_shares_its_pid(tmp_path: Path) -> None:
+    bystander = subprocess.Popen(_py("import time; time.sleep(600)"))  # noqa: S603
+    try:
+        stale = {"name": "old", "state": "running", "pid": 0, "child_pid": bystander.pid, "child_started": 1.0}
+        (tmp_path / "old.task.json").write_text(json.dumps(stale), encoding="utf-8")
+        assert [r["state"] for r in bounded.records(tmp_path)] == ["cancelled"]
+        assert bounded.cancel("old", tmp_path) == 0
+        time.sleep(0.5)
+        assert bystander.poll() is None, "a process that reused the pid was ended"
+    finally:
+        bystander.kill()
+        bystander.wait()
+
+
+def test_an_old_result_of_another_command_is_not_offered_as_this_one(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert bounded.run("unit", 30, _py("print(1)"), tmp_path, rerun=False) == 0
+    capsys.readouterr()
+    assert bounded.run("unit", 30, _py("print(2)"), tmp_path, rerun=False) == bounded.EXIT_HAS_RESULT
+    assert "DIFFERENT command" in capsys.readouterr().err
+    assert bounded.run("unit", 30, _py("print(1)"), tmp_path, rerun=False) == bounded.EXIT_HAS_RESULT
+    err = capsys.readouterr().err
+    assert "DIFFERENT" not in err and "ended" in err and "--rerun" in err
+
+
+def test_a_second_starter_is_refused_while_the_first_holds_the_name(tmp_path: Path) -> None:
+    (tmp_path / "twin.lock").write_text("", encoding="utf-8")
+    assert bounded.run("twin", 30, _py("print(1)"), tmp_path, rerun=False) == bounded.EXIT_RUNNING
+    assert not (tmp_path / "twin.task.json").exists()
+
+
+def test_limit_must_be_finite_and_positive(tmp_path: Path) -> None:
+    assert bounded.run("x", 0, _py("print(1)"), tmp_path, rerun=False) == 2
+    assert bounded.run("x", bounded.MAX_LIMIT_S + 1, _py("print(1)"), tmp_path, rerun=False) == 2
+
+
+def test_a_failing_task_line_keeps_the_checkpoint_pointer(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def boom(cwd: Path, source: str) -> str:
+        raise PermissionError("record is locked")
+
+    monkeypatch.setattr(pointer, "task_state_for", boom)
+    payload = {"source": "resume", "cwd": str(_repo(tmp_path))}
+    assert pointer.with_task_state(payload) == pointer.handle(payload)
+
+
 def _repo(tmp_path: Path) -> Path:
     (tmp_path / ".git").mkdir()
     (tmp_path / ".git" / "HEAD").write_text("ref: refs/heads/feat/x\n", encoding="utf-8")
@@ -136,7 +182,7 @@ def test_restart_compaction_and_other_starts_are_told_apart(tmp_path: Path) -> N
     assert _record(tasks, "lost")["state"] == "running"  # a compaction changes nothing
 
     resume = _context(pointer.with_task_state({"source": "resume", "cwd": str(root)}))
-    assert "no longer run" in resume and "lost: cancelled" in resume and "done: success (exit 0)" in resume
+    assert "no longer run" in resume and "lost: cancelled" in resume and "done: success (exit 0," in resume
     assert _record(tasks, "done")["state"] == "success"  # a finished result survives the restart
 
     assert pointer.with_task_state({"source": "startup", "cwd": str(root)}) is None

@@ -101,6 +101,19 @@ def test_waiting_is_allowed_and_keeps_active_plan(root: Path) -> None:
     assert (root / ACTIVE).is_file()
 
 
+def test_waiting_passes_only_when_every_open_step_names_a_blocked_dependency(root: Path) -> None:
+    plan = root / "plan.md"
+    plan.write_text(
+        "## Wave 1\n- [!] A test - waiting: bg a\n## Wave 2\n- [ ] B (after: A)\n- [ ] C free\n", encoding="utf-8"
+    )
+    out = _stop(root, "WAITING: bg a")
+    assert _blocked(out) and "C free" in out["reason"]  # a heading holds nothing
+    plan.write_text("- [!] A test - waiting: bg a\n- [ ] B (after: A)\n- [x] C free\n", encoding="utf-8")
+    assert _stop(root, "WAITING: bg a") == {}
+    assert _blocked(_stop(root, "PLAN COMPLETE"))  # a held step is still an open step
+    assert (root / ACTIVE).is_file()
+
+
 def test_waiting_with_open_step_is_blocked_and_counted(root: Path) -> None:
     out = _stop(root, "WAITING: CI on PR 42")
     assert _blocked(out) and "step two" in out["reason"] and "WAITING refused" in out["reason"]

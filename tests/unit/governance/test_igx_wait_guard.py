@@ -44,6 +44,12 @@ DENIED = [
     "Get-Content .tmp/x/log.txt -Wait",
     "Wait-Process -Id 4242",
     "timeout /t 300 /nobreak",
+    "while true; do [ -f x ] && break; /bin/sleep 5; done",
+    "while sleep 5; [ ! -f x ]; do :; done",
+    "while kill -0 $pid; do :; done",
+    "nohup sleep 600",
+    "tail -fn 20 run.log",
+    "Wait-Job -Id 3",
 ]
 
 ALLOWED = [
@@ -73,7 +79,20 @@ ALLOWED = [
     "python -c \"import time; time.sleep(1); print('ok')\"",
     "if [ -f x ]; then echo yes; fi",
     "Test-Path .tmp/x/done",
+    'grep -E "foo|sleep" notes.txt',
+    'rg "(sleep|poll)" src',
+    'gh pr create --title t --body "Deny wait loops (sleep, Start-Sleep) in the guard"',
+    "Wait-Job -Id 3 -Timeout 30",
+    "tail -n 20 run.log",
 ]
+
+
+def test_a_long_token_is_judged_quickly() -> None:
+    import time
+
+    began = time.monotonic()
+    assert guard.wait_reason("echo [" + "A" * 60000 + "] | % { $_ }") == ""
+    assert time.monotonic() - began < 2
 
 
 @pytest.mark.parametrize("command", DENIED)

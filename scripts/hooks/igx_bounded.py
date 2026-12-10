@@ -38,6 +38,7 @@ EXIT_TIMEOUT = 124
 EXIT_NOT_STARTED = 125
 EXIT_RUNNING = 3
 EXIT_HAS_RESULT = 4
+MAX_LIMIT_S = 86400
 FINAL = ("success", "error", "timeout", "cancelled")
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
 _WINDOWS = os.name == "nt"
@@ -61,7 +62,14 @@ def _now() -> str:
 def _write(path: Path, record: dict) -> None:
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(json.dumps(record, indent=1), encoding="utf-8")
-    os.replace(tmp, path)
+    for attempt in range(20):  # Windows refuses the replace while a reader holds the record open
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if attempt == 19:
+                raise
+            time.sleep(0.05)
 
 
 def _read(path: Path) -> dict | None:
@@ -159,6 +167,14 @@ def _job_for(process: subprocess.Popen) -> object | None:
     return job
 
 
+def _same_process(pid: int, known: object) -> bool:
+    """Whether ``pid`` is live and started when the record says: never act on a pid the system gave to another."""
+    started = _started_at(pid)
+    if started is None or started == 0.0 or not isinstance(known, (int, float)):
+        return False
+    return abs(float(known) - started) < 2.0
+
+
 def _end_tree(pid: int) -> None:
     if pid <= 0:
         return
@@ -179,7 +195,9 @@ def reconcile(path: Path) -> dict | None:
     if record is None:
         return None
     if record.get("state") == "running" and not _alive(record):
-        _end_tree(int(record.get("child_pid") or 0))
+        child = int(record.get("child_pid") or 0)
+        if _same_process(child, record.get("child_started")):  # the command itself, not a later owner of its pid
+            _end_tree(child)
         record.update(state="cancelled", exit_code=None, ended=_now(), note="wrapper ended before the command did")
         _write(path, record)
     return record
@@ -200,19 +218,42 @@ def snapshot(directory: Path) -> list[dict]:
 
 
 def run(name: str, limit: float, command: list[str], directory: Path, rerun: bool) -> int:
-    if not _NAME.match(name) or limit <= 0 or not command:
-        sys.stderr.write("igx_bounded: need --name [A-Za-z0-9_.-], --limit > 0 and a command after `--`\n")
+    if not _NAME.match(name) or not 0 < limit <= MAX_LIMIT_S or not command:
+        sys.stderr.write(
+            f"igx_bounded: need --name [A-Za-z0-9_.-], 0 < --limit <= {MAX_LIMIT_S} and a command after `--`\n"
+        )
         return 2
     directory.mkdir(parents=True, exist_ok=True)
+    lock = directory / f"{name}.lock"
+    try:  # one starter per name: two `run` calls issued together must not both pass the checks below
+        os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+    except FileExistsError:
+        if time.time() - lock.stat().st_mtime < 30:
+            sys.stderr.write(f"igx_bounded: `{name}` is being started by another call; not started twice\n")
+            return EXIT_RUNNING
+        lock.touch()  # left by a starter that died between its checks and its first record
+    try:
+        return _run_locked(name, limit, command, directory, rerun, lock)
+    finally:
+        lock.unlink(missing_ok=True)
+
+
+def _run_locked(name: str, limit: float, command: list[str], directory: Path, rerun: bool, lock: Path) -> int:
     path = directory / f"{name}{SUFFIX}"
     previous = reconcile(path) if path.is_file() else None
     if previous is not None and previous.get("state") == "running":
         sys.stderr.write(f"igx_bounded: `{name}` is already running (pid {previous.get('pid')}); not started twice\n")
         return EXIT_RUNNING
     if previous is not None and not rerun:
+        same = previous.get("command") == command and previous.get("cwd") == str(Path.cwd())
+        advice = (
+            "use that result only if nothing it covers changed since, else pass --rerun"
+            if same
+            else "that was a DIFFERENT command or directory: it is not a result of this one; pick a new name or --rerun"
+        )
         sys.stderr.write(
-            f"igx_bounded: `{name}` already ended: {previous.get('state')} (exit {previous.get('exit_code')}); "
-            "use the result, or pass --rerun to run it again\n"
+            f"igx_bounded: `{name}` already ended: {previous.get('state')} (exit {previous.get('exit_code')}) "
+            f"at {previous.get('ended')}, command {previous.get('command')}; {advice}\n"
         )
         return EXIT_HAS_RESULT
     if previous is not None:
@@ -232,6 +273,7 @@ def run(name: str, limit: float, command: list[str], directory: Path, rerun: boo
         "log": str(directory / f"{name}.log"),
     }
     _write(path, record)
+    lock.unlink(missing_ok=True)  # the running record now refuses a second start
     began = time.monotonic()
     with (directory / f"{name}.log").open("wb") as log:
         try:
@@ -248,18 +290,19 @@ def run(name: str, limit: float, command: list[str], directory: Path, rerun: boo
             sys.stderr.write(f"igx_bounded: `{name}` not started: {exc}\n")
             return EXIT_NOT_STARTED
         job = _job_for(process)
-        record["child_pid"] = process.pid
-        _write(path, record)
+        record.update(child_pid=process.pid, child_started=_started_at(process.pid))
+        if (_read(path) or {}).get("state") == "cancelled":  # cancelled between the start record and this one
+            _stop(process)
+        else:
+            _write(path, record)
         try:
             code = process.wait(timeout=limit)
             state = "success" if code == 0 else "error"
         except subprocess.TimeoutExpired:
-            _end_tree(process.pid)
-            process.wait()
+            _stop(process)
             code, state = EXIT_TIMEOUT, "timeout"
         except KeyboardInterrupt:
-            _end_tree(process.pid)
-            process.wait()
+            _stop(process)
             code, state = 130, "cancelled"
         _ = job  # held until the wrapper ends: the system then ends whatever the command left behind
     current = _read(path) or record
@@ -271,12 +314,25 @@ def run(name: str, limit: float, command: list[str], directory: Path, rerun: boo
     return code if isinstance(code, int) else 1
 
 
+def _stop(process: subprocess.Popen) -> None:
+    """End the command and its tree; never wait without a limit for it to go."""
+    _end_tree(process.pid)
+    try:
+        process.wait(timeout=30)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        try:
+            process.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            pass
+
+
 def line_for(record: dict) -> str:
     state = record.get("state")
     tail = (
         f"pid {record.get('pid')}, limit {record.get('limit_s')} s"
         if state == "running"
-        else f"exit {record.get('exit_code')}"
+        else f"exit {record.get('exit_code')}, ended {record.get('ended')}"
     )
     return f"{record.get('name')}: {state} ({tail})"
 
@@ -301,7 +357,9 @@ def cancel(name: str, directory: Path) -> int:
     if record.get("state") == "running":
         record.update(state="cancelled", exit_code=None, ended=_now(), note="cancelled on request")
         _write(path, record)
-        _end_tree(int(record.get("child_pid") or 0))
+        child = int(record.get("child_pid") or 0)
+        if _same_process(child, record.get("child_started")):
+            _end_tree(child)
     sys.stdout.write(line_for(record) + "\n")
     return 0
 

@@ -68,9 +68,9 @@ Model defaults and the no-authority rule: core (Model selection).
 
 ## Waiting (one contract, every role)
 
-- A command that may outlast about 2 minutes is started once: `run_in_background: true`, `python scripts/hooks/igx_bounded.py run --name <task> --limit <seconds> -- <command>`. Its end is the host's task notification. Its state is always one of `success`, `error`, `timeout`, `cancelled` in `.tmp/session/tasks/<task>.task.json` (log beside it).
+- A command that may outlast about 2 minutes is started once: `run_in_background: true`, `python scripts/hooks/igx_bounded.py run --name <task> --limit <seconds> -- <command>`. Its end is the host's task notification. A name is one run: a result recorded under it earlier proves nothing about changed code (`--rerun`). Its state is always one of `success`, `error`, `timeout`, `cancelled` in `.tmp/session/tasks/<task>.task.json` (log beside it).
 - Then end the turn (`WAITING: <task>`) or do other work: the host resumes the session that started the command, a sub-agent included (measured 5 s to 8 min after the exit; a loop is never the substitute). The parent's notice that a sub-agent "is waiting on its own background work" is interim, not `DONE:`: keep dispatching.
-- While anything runs, start every open step that names no unfinished step in `after:`. `WAITING: <tasks>` only when none is left; a failed, timed-out or cancelled command is a result (`- [!]` or a fix step), never a reason to hold independent steps.
+- While anything runs, mark its step `- [!] ... - waiting: bg <task>` and start every open step whose `after:` names no `- [!]` step. `WAITING: <tasks>` only when none is left; a failed, timed-out or cancelled command is a result (`- [!]` or a fix step), never a reason to hold independent steps.
 - Never a `sleep`/`while`/`until` loop, a sentinel file, or a hand-made multi-command runner: the Bash guard denies them.
 - Session restart (`resume`): background commands and sub-agents are gone. Run `igx_bounded.py status`, use finished results, rerun only what has none (`run` refuses a live or finished name). Compaction restarts nothing: do not start or wait again. A resumed turn is the notification: read the record, flip the step.
 - Before `DONE:`, `BLOCKED:` or an Operator stop: `igx_bounded.py cancel --name <task>` for every command still running.
