@@ -19,7 +19,11 @@ _CI = _REPO / "scripts" / "ci"
 _TEST_GLOBS = ("tests", ":(glob)**/tests/**/test_*.py")
 
 
-def _git(*args: str) -> list[str]:
+class GitError(RuntimeError):
+    """A git command failed: the scope would be silently empty, so the failure is reported instead."""
+
+
+def _git(*args: str, ok: tuple[int, ...] = (0,)) -> list[str]:
     done = subprocess.run(  # noqa: S603
         ["git", *args],  # noqa: S607
         cwd=_REPO,
@@ -28,19 +32,23 @@ def _git(*args: str) -> list[str]:
         text=True,
         encoding="utf-8",
     )
-    return [line.strip() for line in done.stdout.splitlines() if line.strip()] if done.returncode == 0 else []
+    if done.returncode not in ok:
+        raise GitError(f"git {' '.join(args[:2])} failed (exit {done.returncode}): {done.stderr.strip()}")
+    return [line.strip() for line in done.stdout.splitlines() if line.strip()]
 
 
 def changed_paths(base: str | None = None) -> frozenset[str]:
     """Paths of the branch diff (against ``base`` or the upstream), uncommitted changes and new untracked files."""
     if base:
-        committed = frozenset(_git("diff", "--name-only", f"{base}...HEAD"))
+        if base.startswith("-"):
+            raise GitError(f"--base must be a ref, not an option: {base}")
+        committed = frozenset(_git("diff", "--name-only", f"{base}...HEAD", "--"))
     else:
         sys.path.insert(0, str(_CI))
         from git_changed_paths import push_paths  # noqa: PLC0415 - existing diff helper
 
         committed = push_paths()
-    uncommitted = frozenset(_git("diff", "--name-only", "HEAD"))
+    uncommitted = frozenset(_git("diff", "--name-only", "HEAD", "--"))
     return committed | uncommitted | frozenset(_git("ls-files", "--others", "--exclude-standard"))
 
 
@@ -62,7 +70,7 @@ def tests_for(path: str) -> set[str]:
     needles = ["-e", dotted]
     if not path.startswith(("intergrax/", "agents/", "applications/")) and len(stem) >= 6:
         needles += ["-e", stem]  # scripts and helpers are imported by their file name
-    found |= set(_git("grep", "-l", "-w", "-F", *needles, "--", *_TEST_GLOBS))
+    found |= set(_git("grep", "-l", "-w", "-F", *needles, "--", *_TEST_GLOBS, ok=(0, 1)))  # 1: no match
     return {f for f in found if _is_test_file(f)}
 
 
@@ -86,8 +94,12 @@ def main(argv: list[str]) -> int:
     elif argv:
         print("usage: igx_gov tests [--base <ref>]", file=sys.stderr)
         return 2
-    paths = changed_paths(base)
-    mapped, unmapped = suggest(paths)
+    try:
+        paths = changed_paths(base)
+        mapped, unmapped = suggest(paths)
+    except GitError as exc:
+        print(f"[ERROR] {exc}", file=sys.stderr)
+        return 1
     files = sorted({f for found in mapped.values() for f in found})
     print(f"[INFO] {len(paths)} changed path(s); {len(files)} candidate test file(s) (initial scope, not a verdict):")
     for path, found in mapped.items():

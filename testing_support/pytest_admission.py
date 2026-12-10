@@ -420,18 +420,26 @@ def heavy_run_reason(
     ``args`` are the explicit test targets; ``markexpr`` is kept for callers: a marker never narrows a selection.
     Broad: no target at all (the whole tree, also with only ``-k`` / ``-m``), the repository root, ``tests``,
     ``tests/<tier>``, ``tests/<tier>/<area>`` or a product tier root. Allowed: test files, node ids, narrower
-    directories, ``--collect-only``, a nested run (its parent was admitted), ``CI``, Operator mode
+    directories, ``--collect-only`` (any target), ``CI``, Operator mode
     (``IGX_OPERATOR_HEAVY_TESTS=1``) and an agreed checkpoint (``IGX_TEST_CHECKPOINT``, set by ``igx_gov prepush``
     and the push gate for their own runs).
     """
     del markexpr
     env = os.environ if env is None else env
-    if env.get("CI") or env.get(HEAVY_ENV, "").strip() == "1" or env.get(SLOT_ENV) or env.get(CHECKPOINT_ENV):
-        return None
-    named = [(cwd / arg.split("::", 1)[0]).resolve() for arg in args if not arg.startswith("-")]
-    named = [path for path in named if path.exists()]  # a filter or marker word is no target
+    if env.get("CI") or env.get(HEAVY_ENV, "").strip() == "1" or env.get(CHECKPOINT_ENV) or collect_only:
+        return None  # collect-only executes no test
+    named = []
+    for arg in args:
+        if arg.startswith("-"):
+            continue
+        path = (cwd / arg.split("::", 1)[0]).resolve()
+        if path.exists():
+            named.append(path)
+        elif "/" in arg or "\\" in arg or ".py" in arg or "::" in arg:
+            return f"a test path that does not exist: {arg}"
+        # anything else is a filter or marker word, not a target
     if not named:
-        return None if collect_only else "a run without a test path (the whole test tree)"
+        return "a run without a test path (the whole test tree)"
     base = root.resolve()
     for path in named:
         if not path.is_dir():

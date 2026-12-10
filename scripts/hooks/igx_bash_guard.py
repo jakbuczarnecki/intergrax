@@ -545,6 +545,8 @@ def _env_config_reason(command: str) -> str:
 
 
 _OPERATOR_VARS = ("IGX_OPERATOR_HEAVY_TESTS", "IGX_PYTEST_ADMISSION", "IGX_TEST_CHECKPOINT", "CI")
+# Denied whatever the command runs: each one turns a refusal or the machine-wide admission off.
+_ALWAYS_DENIED_VARS = frozenset({"IGX_OPERATOR_HEAVY_TESTS", "IGX_TEST_CHECKPOINT", "IGX_PYTEST_ADMISSION_SLOT"})
 _RUNS_TESTS = re.compile(r"pytest|igx_gov", re.IGNORECASE)
 # Programs whose arguments are data: a variable name inside them is text, never an environment assignment.
 _DATA_COMMANDS = frozenset(
@@ -583,8 +585,8 @@ def _operator_env_reason(command: str, *, posix: bool = True) -> str:
     if re.search(r"(?:^|[\s;&|(])(?:python|py|uv|node)\w*(?:\.exe)?\s", command):
         texts.append(command)  # inline code (python -c "...; os.environ[..] = ..") holds ';' the splitter cut at
     for text in texts:
-        for name in _OPERATOR_VARS:
-            if name != "IGX_OPERATOR_HEAVY_TESTS" and not runs_tests:
+        for name in (*_OPERATOR_VARS, "IGX_PYTEST_ADMISSION_SLOT"):
+            if name not in _ALWAYS_DENIED_VARS and not runs_tests:
                 continue
             if _sets_variable(text, name):
                 return (
