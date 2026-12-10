@@ -77,9 +77,6 @@ elevated:
   - tests/*authority*
   - tests/*authoriz*
   - tests/*sandbox*
-  # Shared test support: elevated, except the never entries below. The guard also treats a first-level unit that a
-  # script, workflow, pyproject.toml or never-listed conftest on origin/development already uses as Operator tier.
-  - testing_support/
 
 # Wins over agent_mergeable. Q = docs/project/maintainers/qualification/.
 never_agent_mergeable:
@@ -139,14 +136,8 @@ never_agent_mergeable:
   - "tests/*qualification*conftest.py"
   - "tests/unit/governance/*conftest.py"
   - "scripts/*conftest.py"
-  # Pytest plugins, the checkpoint, the change-safety tree (`*` spans `/`: the whole subtree) and the builder steer
-  # verification and stay Operator-merged; the rest of testing_support/ is elevated (above).
-  - "testing_support/pytest_*.py"
-  - testing_support/checkpoint.py
-  - "testing_support/change_safety/*"
-  - testing_support/builder.py
-  - "testing_support/architecture/*"
-  - testing_support/runtime_events.py
+  # T-IGX-285-A: these two steer every pytest run (collection, temp roots). T-IGX-321-A: the rest of testing_support/
+  # holds qualification verifiers and is Operator-tier by default deny.
   - testing_support/pytest_temp_plugin.py
   - testing_support/pytest_temp_root.py
   - docs/*delegation*
