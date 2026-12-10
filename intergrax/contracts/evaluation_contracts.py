@@ -20,6 +20,7 @@ import hashlib
 import inspect
 import math
 import re
+import warnings
 from collections.abc import Sequence
 from enum import StrEnum
 from typing import Any, Literal, Protocol, runtime_checkable
@@ -534,7 +535,7 @@ def resolve_eval_scenario_steps(
     agent: EvalScenarioStepSource,
     context: RuntimeExecutionContext,
 ) -> tuple[AgentStep, ...]:
-    """Resolve scenario steps; refuse legacy ``get_steps()`` without context (no reflection bypass)."""
+    """Resolve scenario steps; legacy ``get_steps()`` without context still works but warns (deprecation path)."""
     try:
         method = agent.get_steps
     except AttributeError:
@@ -548,12 +549,23 @@ def resolve_eval_scenario_steps(
     if class_method is None:
         raise EvalScenarioStepSignatureError(f"{type(agent).__name__} has no class-level get_steps")
     parameters = [name for name in inspect.signature(class_method).parameters if name != "self"]
-    if len(parameters) != 1:
+    if not parameters:
+        # Deprecation path: the pre-context signature get_steps(self) stays callable. No in-tree
+        # implementation reads the context, so calling without it preserves the old behaviour.
+        warnings.warn(
+            f"{type(agent).__name__}.get_steps() without a context argument is deprecated; "
+            "declare get_steps(self, context) (canonical signature).",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        steps = method()
+    elif len(parameters) == 1:
+        steps = method(context)
+    else:
         raise EvalScenarioStepSignatureError(
-            f"{type(agent).__name__}.get_steps must accept exactly one context argument "
+            f"{type(agent).__name__}.get_steps must accept at most one context argument "
             f"(canonical signature get_steps(self, context)); found {parameters!r}"
         )
-    steps = method(context)
     if not isinstance(steps, (list, tuple)) or not steps:
         raise EvalScenarioStepSignatureError(
             f"{type(agent).__name__}.get_steps(context) must return a non-empty list of AgentStep"
