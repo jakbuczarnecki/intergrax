@@ -471,6 +471,20 @@ def unready_merge_request(data: dict) -> str | None:
     )
 
 
+def _shadow(data: dict, result: dict | None) -> None:
+    """Shadow comparison with the goal reconcile (no effect on this guard; ``IGX_GOAL_MODE=off`` disables it)."""
+    if os.environ.get("IGX_GOAL_MODE", "").strip().lower() not in ("", "shadow"):
+        return
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import igx_reconcile
+
+        blocked = bool(result) and ("decision" in result or "followup_message" in result)
+        igx_reconcile.shadow_stop(data, "block" if blocked else "allow")
+    except BaseException:  # noqa: BLE001, S110 - the new code must never change the old decision
+        pass
+
+
 def hook() -> int:
     if os.environ.get("IGX_HOOKS", "").strip().lower() == "off":
         return 0
@@ -487,6 +501,7 @@ def hook() -> int:
         if root is None:
             return 0
         result = decide(root, data)
+        _shadow(data, result)
         return _emit(result) if result else 0
     except Exception:  # noqa: BLE001 - fail open: a broken guard must never trap a session
         return 0

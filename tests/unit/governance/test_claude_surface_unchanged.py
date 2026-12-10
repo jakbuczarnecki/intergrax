@@ -44,7 +44,8 @@ CLAUDE_SURFACE_PINS = {
     # Delegated publication (intentional): Operator merge is asked only after the guard found it ready.
     # EXEC-CONTRACT-SIMPLIFY (intentional): simplified execution contract.
     # Mandate retirement (intentional): one global execution policy, 897b8d16 -> ad0ec72e.
-    "scripts/hooks/igx_stop_guard.py": "ad0ec72e6128daa5ee91f883a871a29a15d9f322",
+    # Agent-env rebuild A3 (intentional): shadow-only reconcile call after the Stop decision, ad0ec72e -> 71f4ca22.
+    "scripts/hooks/igx_stop_guard.py": "71f4ca22033dc5bb92acdc7a67e7f26e20743277",
     # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
     # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
     # T-IGX-152-A (intentional): implementer commit right names the ticket Implementer session, e0b424bc -> b888eea2.
