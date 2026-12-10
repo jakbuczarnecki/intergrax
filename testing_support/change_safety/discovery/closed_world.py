@@ -355,7 +355,9 @@ def forbidden_tier_import_rule(source_tier: str, target_dotted: str) -> str | No
     if source_tier in ("tier0", "tier1"):
         if top == "applications" or target_dotted.startswith("intergrax.applications"):
             return "tier-boundary:applications-import"
-        if top == "agents" or target_dotted.startswith("intergrax.agents"):
+        # Only the top-level ``agents`` package is Tier-2. ``intergrax.agents`` lives under
+        # ``intergrax/`` (Tier-0, ``_PACKAGE_TIER_RULES``), so importing it is not a tier crossing.
+        if top == "agents":
             return "tier-boundary:agents-import"
     if source_tier == "tier2":
         if top == "applications" or target_dotted.startswith("intergrax.applications"):
