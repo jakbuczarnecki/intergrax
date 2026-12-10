@@ -24,7 +24,7 @@ Counts: 0 findings routed; 0 confirmed defects; verdict `PARTIAL_REACHABILITY` w
 
 | Stage | State |
 |---|---|
-| AUD | pending: independent verifier, bound to run revision `304ed8bb2` |
+| AUD | done: `V_AUD_INDEPENDENT_VERIFICATION.md` (bound to run revision `304ed8bb2`) |
 | COR | pending AUD: only for modules the audit confirms dormant; negative tests required for each correction |
 | DRV | pending AUD |
 | CLS | pending AUD |
