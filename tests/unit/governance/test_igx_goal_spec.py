@@ -318,3 +318,120 @@ def test_non_pointer_refresh_reports_and_clears_a_stale_revision_line(root: Path
     goal.sync_spec(rec, root, NOW)
     rc._refresh(root, rec, "s1", NOW)
     assert "spec_drift" not in rec
+
+
+STEPS = "\n- [x] local cleanup\n- [x] more cleanup\n"
+OTHER = "# Other\n\n#### OTH-01 Other task\n- **Acceptance:** other is accepted.\n"
+
+
+def _plan_text(spec: str, revision: str | None) -> str:
+    head = f"Specification: {spec}\n" if spec else ""
+    return "# plan\n" + head + (f"Specification-Revision: {revision}\n" if revision is not None else "") + STEPS
+
+
+def _record_with(root: Path, pinned: str) -> dict:
+    """A record whose pin is {none, same path, other path}; its plan steps are all done."""
+    (root / "docs" / "other.md").write_text(OTHER, encoding="utf-8")
+    spec = {"none": "", "same": "docs/spec.md", "other": "docs/other.md"}[pinned]
+    (root / "plan.md").write_text(_plan_text(spec, None), encoding="utf-8")
+    rec = _import(root)
+    assert bool(goal.spec_pins(rec)) == bool(spec)
+    return rec
+
+
+def _closable(rec: dict) -> bool:
+    """What ``_judge`` closes on: reconcile says close, or verify-goal with nothing to verify and no drift."""
+    decision = rc.reconcile(rec, _probes())
+    return decision.outcome == "close" or (
+        decision.outcome == "verify-goal" and not rec.get("spec_drift") and not rec["acceptance"]
+    )
+
+
+def _unlink_spec(root: Path) -> None:
+    (root / "docs" / "spec.md").unlink()
+
+
+REVISIONS = {
+    "no-revision": lambda root: None,
+    "equal": lambda root: goal.pin_spec("docs/spec.md", root)["blob"],
+    "differing": lambda root: "0" * 40,
+    "missing-file": lambda root: _unlink_spec(root),
+    "missing-file-with-revision": lambda root: _unlink_spec(root) or "1" * 40,
+}
+
+
+@pytest.mark.parametrize("pinned", ["none", "same", "other"])
+@pytest.mark.parametrize("variant", list(REVISIONS))
+def test_a_plan_naming_a_specification_never_closes_on_checkboxes_alone(root: Path, pinned: str, variant: str) -> None:
+    rec = _record_with(root, pinned)
+    revision = REVISIONS[variant](root)
+    (root / "plan.md").write_text(_plan_text("docs/spec.md", revision), encoding="utf-8")
+    rc._merge_plan(rec, _import(root, known=rc._plan_keys(rec)))
+    goal.check_spec_drift(rec, root)
+    assert goal.spec_pins(rec), "the record ends with a pin"
+    crit = {c["id"] for c in rec["acceptance"]}
+    full = pinned != "other" and "AFS-A-01" in {i["id"] for i in rec["items"]} and "AFS-A-01:acc" in crit
+    assert full or rec.get("spec_drift"), "full scope, or a drift that blocks closing"
+    assert not _closable(rec)
+
+
+@pytest.mark.parametrize("variant", ["differing", "missing-file"])
+@pytest.mark.parametrize("path", ["refresh", "pointer"])
+def test_unpinned_record_reimported_with_a_named_specification_is_blocked(
+    root: Path, tmp_path: Path, monkeypatch, variant: str, path: str
+) -> None:
+    monkeypatch.setenv("IGX_GOAL_DIR", str(tmp_path / "goals"))
+    rec = _record_with(root, "none")
+    revision = REVISIONS[variant](root)
+    plan = root / "plan.md"
+    plan.write_text(_plan_text("docs/spec.md", revision), encoding="utf-8")
+    rec["source_plan"] = str(plan.resolve())
+    if path == "refresh":
+        rc._refresh(root, rec, "s1", NOW)
+    else:
+        goal.save(goal.goals_dir(cwd=root), rec)
+        _, rec = rc._plan_record(root, plan, "s1", NOW)
+    assert goal.spec_pins(rec) and rec["spec_drift"]["why"] == "revision"
+    assert not _closable(rec)
+    if variant == "differing":
+        assert {"AFS-A-01", "AFS-A-03"} <= {i["id"] for i in rec["items"]}  # the scope is adopted as well
+
+
+def test_a_conflicting_task_id_in_two_specifications_is_refused_with_a_clear_error(root: Path) -> None:
+    rec = _import(root)
+    (root / "docs" / "other.md").write_text(SPEC.replace("First task", "Clashing task"), encoding="utf-8")
+    with pytest.raises(goal.GoalError, match="already belongs to another specification"):
+        goal.sync_spec(rec, root, NOW, adopt="docs/other.md")
+    assert [p["path"] for p in goal.spec_pins(rec)] == ["docs/spec.md"]  # nothing was changed
+    plan = PLAN.replace("docs/spec.md\n", "docs/spec.md\nSpecification: docs/other.md\n")
+    (root / "plan.md").write_text(plan, encoding="utf-8")
+    fresh = _import(root)
+    assert fresh["spec_drift"]["why"] == "conflict" and not _closable(fresh)
+
+
+def test_spec_sync_with_a_missing_specification_is_a_goal_error(root: Path) -> None:
+    rec = _import(root)
+    with pytest.raises(goal.GoalError, match="unreadable"):
+        goal.sync_spec(rec, root, NOW, adopt="docs/nope.md")
+
+
+def test_drift_refusal_names_spec_sync_not_a_criterion(root: Path, tmp_path: Path) -> None:
+    rec = _import(root)
+    _finish_spec(rec)
+    for item in rec["items"]:
+        item["state"] = "done"
+    _spec_v(root, SPEC + "\n#### AFS-A-04 Fourth\n- **Acceptance:** fourth.\n")
+    goal.check_spec_drift(rec, root)
+    text, closed = rc._judge(rec, tmp_path, NOW, False)
+    assert not closed and text and "spec-sync" in text and "acceptance criteria are still open" not in text
+
+
+def test_fresh_import_keeps_an_exported_dependency_on_a_task_the_spec_lacks(root: Path) -> None:
+    rec = _import(root)
+    out = root / "exported.md"
+    work = next(i for i in rec["items"] if i["title"] == "local cleanup")
+    work["unmet_after"] = ["AFS-A-09"]
+    goal.export_plan(rec, out, root)
+    back = goal.import_plan("g", out, "s1", root, NOW)
+    item = next(i for i in back["items"] if i["title"] == "local cleanup")
+    assert item["unmet_after"] == ["AFS-A-09"] and back["spec_drift"]["why"] == "dependency"
