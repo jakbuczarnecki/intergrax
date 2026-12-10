@@ -161,7 +161,7 @@ def test_unknown_igx_gov_subcommand_and_widening_unchanged(tmp_path: Path) -> No
 def test_deny_text_names_the_refusal_and_the_body_file_route(tmp_path: Path) -> None:
     text = _reason("bash -c 'igx_gov merge'", sub=True, tmp=tmp_path)
     assert "executable position" in text and "--body-file" in text and "nothing was run" in text
-    assert "never merges" not in text
+    assert text.startswith("a sub-agent never merges")
 
 
 def _implementer_text() -> str:

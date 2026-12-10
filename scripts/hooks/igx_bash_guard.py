@@ -1333,8 +1333,9 @@ def publication_reason(
 
     if agent_id and _depth == 0 and _subagent_mentions_denied(command):
         return (
-            "a publication entry-point name (igx_gov, agent_merge, publish/review-run, gh pr merge) stands in an "
-            "executable position of this sub-agent command (agent_id is set); nothing was run. Only igx_gov "
+            "a sub-agent never merges (agent_id is set); end with DONE and let the parent session publish. "
+            "A publication entry-point name (igx_gov, agent_merge, publish/review-run, gh pr merge) stands in an "
+            "executable position of this command; nothing was run. Only igx_gov "
             + "/".join(SUBAGENT_IGX_GOV_SUBCOMMANDS)
             + " run. Put PR or other description text in a file (cat > .tmp/... <<'E') and pass --body-file."
         )
