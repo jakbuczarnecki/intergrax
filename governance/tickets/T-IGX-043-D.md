@@ -77,5 +77,6 @@ Executor: Cursor Composer (`AF-W3-PT-FC4-01`). Execution SHA `2944320dad50398a56
 - **Q5 governance:** `verify_rw_plan_phase_check3.py` exit 0; `--pre-g2` exit 1 (11 OP-B `EVIDENCE_MISSING`, expected); `verify_arch_freeze_plan_traceability.py` exit 0; `igx_gov ticket` exit 0 after ticket staging.
 - **Documentation (`SKILLS.md`):** ALREADY_IMPLEMENTED_VERIFIED — default-False KV, SQLite reused-file limit, strict document `is True`, KV precedence, Redis typed attestation, both AOF mechanisms, claim limits, no live Redis, OPEN-ATT-1 (operator authority unnamed).
 - **Historical red-first @ `258bbf6a`:** HISTORICAL_RED_FIRST_EVIDENCE_INCOMPLETE (no authorized replay); prior implementer notes retained.
+- **Red-first replay (AFS-W3-09, 2026-12-10):** RED at `fe1405db4` (12 failures, 2 collection errors), GREEN at `4c9470ddc` (36 passed); see `docs/project/maintainers/qualification/AFS_W3_09_FC4_RED_FIRST_EVIDENCE.md`. The red-first gap is closed by replay; OPEN-ATT-1 (Operator authority) stays open.
 - **Evidence log:** `.tmp/proof/af-w3-pt-fc4-01/pytest_batch.txt` (LOCAL_ONLY).
 - **FRZ / wave:** EQOA-A4-002 not closed; FRZ-PRD-07 not promoted; `RED_FIRST_EVIDENCE=INCOMPLETE`; OPEN-ATT-1 open; PT-Q02 / RB-2 / independent audit pending.
