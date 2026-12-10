@@ -25,7 +25,7 @@ Tier-3  applications/        Deployable product environments
 
 **Execution scope:** a named campaign, roadmap, layer or module starts from its delivery specification (core, Delivery specifications); the pairs below are reference for it, never scope.
 
-**Per-iteration reading rule:** when implementing a harness layer, read **only** the matching architecture + plan pair (e.g. `MEMORY.md` in both folders) plus `docs/project/technical/guides/` as needed - do not load unrelated domain docs.
+**Per-iteration reading rule:** scope comes first from the Operator's order: an explicit unit task is its own scope; a named campaign, roadmap, layer or module is scoped only by its delivery specification. Then, as reference, read **only** the matching architecture + plan pair (e.g. `MEMORY.md` in both folders) plus `docs/project/technical/guides/` as needed - do not load unrelated domain docs.
 
 **Cursor context budget:** respect `.cursorignore`. **I1/O1:** always-on `agent-env/rules/intergrax-core.md`, section "Token use" (the former `intergrax-token-budget` rule is a retired tombstone). Plan hubs + [`../plan/satellites/`](../../maintainers/plans/satellites) satellites. Platform audits: follow [`docs/audit_results/AUDIT_PROTOCOL.md`](../../../audit_results/AUDIT_PROTOCOL.md). **F2:** root `AGENTS.md` is a stub; full reference is this file - see [`CURSOR_TOKEN_SETUP.md`](CURSOR_TOKEN_SETUP.md). **F3:** one domain = one new chat; HEP → [`../bootstrap/hep_step.txt`](../../maintainers/bootstrap/hep_step.txt). **O1:** terse operator replies by default - see § Operator communication below.
 
@@ -83,9 +83,9 @@ Include **only**:
 
 0. Campaign, roadmap, layer or module work: take its delivery specification in `docs/project/maintainers/delivery-specifications/` first (core, Delivery specifications); the steps below are reference
 1. Read [README.md - Start here](../../../../README.md#start-here) for documentation navigation
-2. Read [docs/project/architecture/intergrax_runtime_architecture.md](../../architecture/intergrax_runtime_architecture.md) - pick your domain pair from the table
+2. Read [docs/project/architecture/intergrax_runtime_architecture.md](../../architecture/intergrax_runtime_architecture.md) - find the reference domain pair for the scope you already have
 3. Skim [docs/project/technical/guides/SYSTEM_INVARIANTS.md](SYSTEM_INVARIANTS.md) - cross-domain rules you must not break (P2-ARCH-01)
-4. Read **both** `docs/project/architecture/<DOMAIN>.md` and `docs/project/maintainers/plans/<DOMAIN>.md` for that domain only
+4. Read **both** `docs/project/architecture/<DOMAIN>.md` and `docs/project/maintainers/plans/<DOMAIN>.md` for that domain only (reference; plan rows never add scope)
 5. Follow the work cycle in [docs/project/technical/guides/INTERGRAX_DEVELOPMENT_STRATEGY.md](INTERGRAX_DEVELOPMENT_STRATEGY.md):
 
 ```text
@@ -137,7 +137,9 @@ applications/    MAY import from agents/ and intergrax/
 
 ## Task routing - what to read
 
-| Task | Read first (architecture + plan pair) |
+Reference reading for a scope you already have (explicit unit task, or the delivery specification of a named campaign, roadmap, layer or module). These pairs never select or add work.
+
+| Task | Reference (architecture + plan pair) |
 |------|---------------------------------------|
 | Conduct platform audit | [docs/audit_results/AUDIT_PROTOCOL.md](../../../audit_results/AUDIT_PROTOCOL.md) |
 | Remediate accepted audit findings | [docs/audit_results/AUDIT_REMEDIATION_PROTOCOL.md](../../../audit_results/AUDIT_REMEDIATION_PROTOCOL.md) |

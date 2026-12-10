@@ -15,11 +15,11 @@ Implement **Intergrax Harness AI / Agent OS**. Root `AGENTS.md` = stub (~350 tok
 ONE DOMAIN = ONE NEW CHAT
 ```
 
-Audit / implement / closeout: one domain pair per chat. **Delivery batch:** track work in the active plan and the PR description; F3 still means one domain pair per chat for architecture/plan hubs. HEP steps: `@docs/project/maintainers/bootstrap/hep_step.txt`. Platform audit: `@docs/audit_results/AUDIT_PROTOCOL.md` only when operator requests audit.
+Audit / implement / closeout: one domain per chat. Scope: an explicit unit task is its own scope; a named campaign, roadmap, layer or module is scoped only by its delivery specification (core, Delivery specifications). Track work in the active plan and the PR description. HEP steps: `@docs/project/maintainers/bootstrap/hep_step.txt`. Platform audit: `@docs/audit_results/AUDIT_PROTOCOL.md` only when operator requests audit.
 
 ## Domain read scope (when I1 allows load)
 
-- **Read:** arch hub read-scope block + plan hub read-scope + **one** satellite plan the task cites.
+- **Read (reference only, never a source of tasks):** arch hub read-scope block + plan hub read-scope + **one** satellite plan the task cites.
 - **Audits:** follow `docs/audit_results/AUDIT_PROTOCOL.md`; load campaign result files only when operator cites them.
 - **Max:** one file >5k tok per session unless RESUME cites more.
 
@@ -30,7 +30,7 @@ Tier-0 intergrax/ · Tier-1 runtime/ · Tier-2 agents/ · Tier-3 applications/
 intergrax/ ↛ agents/|applications/   agents/ ↛ applications/
 ```
 
-Default scope: the task; for a campaign, roadmap, layer or module, its delivery specification (core, Delivery specifications), the cited plans being reference. Anything beyond it only with explicit operator approval.
+Anything beyond that scope only with explicit operator approval.
 
 Repository artifacts: English. Operator chat: session language. Commit and integrate inside the task scope without asking; after `igx_gov ticket` passes, push the branch (never force), open the PR and merge by `igx_gov merge` per class (`/igx-autonomy`) without asking.
 
