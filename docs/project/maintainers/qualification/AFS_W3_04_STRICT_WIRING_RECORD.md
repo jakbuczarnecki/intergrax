@@ -1,0 +1,87 @@
+# AFS-W3-04 strict wiring record (FC-2, T-IGX-043-B)
+
+Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W3-04).
+Branch `afs-w3-04-strict-wiring`, based on `origin/development` `b24b655304c8045b843a7842a0b5e9487f1c338a`.
+Starting point: the verification record on PR #1455 lists 12 red STRICT wiring tests. Reproduced at head: 13 red in the five named
+files, plus `test_capacity_event_bridge_records_backpressure` (capacity, the saturation test) and
+`test_nt19_a_persistent_sdk_failure_is_bounded_by_max_retries[langchain-ollama]` (A5-002): 15 red in total.
+
+## Disposition of each failure
+
+| Test | Verdict | Cause and change |
+|---|---|---|
+| `test_security_plugin_adoption_wiring.py` (3: `allows_valid_security_plugin`, `discovery_disabled_security_evidence_empty`, `fails_on_failed_memory_plugin_load`) | test stale | STRICT now fails closed without an embedding binding (FC-3), without a tenant for tenant-scoped memory and skill policy fragments, and without an explicit sandbox root. `_strict_env` disables RAG, websearch and tenant-scoped memory (the repo convention of `test_environment_snapshot_wiring.py`); the two tests that compose the full wiring pass `tenant_id` and `INTERGRAX_SANDBOX_ROOT`. No assertion changed. |
+| `test_tool_skill_bootstrap_evidence.py` (4) | test stale | Same STRICT fixture change for the two `fails_on_*_load_failure` tests (still `pytest.raises(ToolCatalogBootstrapError / SkillCatalogBootstrapError)`). The two non-STRICT skill tests enabled skill ids that no plugin registers (rejected target, rejected collision beta); enabling an unknown skill id now raises `SkillResolutionError` (fail closed). They no longer enable the unregistered ids; the existing assertions are kept, but enabling only alpha makes the profile filter hide beta from `skill_wiring.registry`, so `registry.has(beta)` alone is vacuous. The collision test therefore adds a scan of the unfiltered catalog (`not any(beta in e.skill_ids for e in skill_catalog_snapshot().values())`, as the invalid-target test does) with an alpha positive control. Non-vacuity: with the negative scan temporarily pointed at the alpha id (which is in the catalog) `.venv/Scripts/python.exe -m pytest tests/unit/applications/test_tool_skill_bootstrap_evidence.py -k rejected_skill_plugin_remains_non_active -q --no-header` exits 1, 1 failed (`assert not True`); restored: the file exits 0, 14 passed. Enabling only alpha made the registry assertion for beta vacuous; the catalog scan restores a non-vacuous check, so no check is lost. |
+| `gr12/test_gr12_a2_mandatory_cla04_composition.py` (4) | test-support stale | `tests/unit/applications/task_control_product_host_test_support.py` builds a PRODUCT host. Current fail-closed wiring needs an OTLP endpoint (WP2-OBS), a sandbox root (A4-032b), and the explicit `disable_human_decision_persistence=True` acknowledgement (convention of the other STRICT host tests). The helper supplies a loopback OTLP endpoint (`PACKAGE_GATE_OTLP_QUALIFICATION_ENDPOINT`), a sandbox root under `tmp_path` and the acknowledgement. Test bodies unchanged. |
+| `test_plugin_qualification_authority_wiring.py::test_environment_wiring_threads_qualification_bundle_to_policy_runtime` (1) | test stale | `_strict_env` as above, plus `tenant_id` and sandbox root. |
+| `test_package_wiring.py::test_strict_product_package_closure_passes` (1) | environment only | Fails with `ModuleNotFoundError: qdrant_client` (the STRICT package-gate profile uses Qdrant). Passes unchanged with the `vector-qdrant` extra installed. No code change. |
+| `tests/unit/runtime/capacity/test_ecp_depth_gate.py::test_capacity_event_bridge_records_backpressure` | test stale | `RuntimeEvent` now requires `execution_id`; the test passes `mint_execution_id()`. |
+| `scripts/qualification/campaign_b_w2_alpha/probes/pp_nt19.py::test_nt19_a...[langchain-ollama]` (A5-002) | product regressed | See below. |
+
+No production code regressed for the 14 stale or environment failures: each failing path is current fail-closed behaviour.
+
+### A5-002 product fix
+
+`LangChainOllamaAdapter.stream_messages` (`intergrax/llm_adapters/providers/ollama_adapter.py`) fell back to one buffered `chat.invoke` call
+whenever the stream failed before any output, after `_execute_streaming` had already spent the retry budget. A persistent
+stream failure therefore ran a second, independent budget through `_execute` and did not raise
+(`DID NOT RAISE`; up to `2 * (max_retries + 1)` provider attempts). Fix: when `call_config.max_retries > 0` the stream failure is
+re-raised, so the cap holds (a retryable error makes up to `max_retries + 1` stream attempts, a non-retryable one a single attempt).
+Consequence: with `max_retries > 0` the adapter loses the buffered `invoke` fallback for pre-output stream failures; it is kept only
+with `max_retries == 0`. Collected regression test (in `testpaths`):
+`tests/qualification/pdc_x/d3/test_d3_f08_langchain_ollama_stream.py::test_persistent_stream_failure_with_retry_budget_raises_and_is_not_reissued_buffered`
+(`max_retries=2`, persistently failing `chat.stream`; asserts `LLMProviderTimeoutError` is raised, `chat.invoke` is never called and
+`1 <= chat.stream.call_count <= max_retries + 1`).
+RED with the guard neutralized (`if False and self.call_config.max_retries > 0:`): `.venv/Scripts/python.exe -m pytest tests/qualification/pdc_x/d3/test_d3_f08_langchain_ollama_stream.py -q --no-header -rf`:
+exit 1, 1 failed, 3 passed (`DID NOT RAISE LLMProviderTimeoutError`). GREEN with the guard restored: same command, exit 0, 4 passed; with
+`test_d3_f01_stream_guard.py` added: exit 0, 35 passed, 7 skipped. With `max_retries == 0` the documented single buffered fallback is kept
+(`test_failure_before_any_chunk_falls_back_to_one_buffered_call`). Failure after output is still re-raised (unchanged).
+
+## RED/GREEN per finding
+
+Method: red-at-prefix. A detached worktree under `.tmp/session/w304` (removed afterwards) at the parent of the fix commit, the HEAD test
+file copied in, run with `PYTHONPATH` set to that worktree and the interpreter confirmed to import the prefix tree. Driver: `.tmp/session/w304/prefix.py` (not committed).
+Interpreter for every command: `.venv/Scripts/python.exe -m pytest`. A collection `ImportError` means the symbol the test needs did not exist at the prefix (the feature was absent); it is red, but weaker than a behavioural red.
+Fix commits are the T-IGX-043-B parts on `origin/development`. The mapping of finding to fix is taken from the spec,
+the findings register and the RW plan. The definitions of WP2-OBS-01, -03 and -04 are not in the repository: the observability and sandbox legs are mapped by shared fix, and WP2-OBS-02 is named in the delegation record with the sandbox leg.
+
+| Finding | Fix commit (prefix = its parent) | RED at prefix | GREEN at head |
+|---|---|---|---|
+| A4-035 capacity fail closed | `0b7c62042` (`a01b7e415`) | `test_fc2_capacity_fail_closed.py`: exit 2, 1 collection error (`CapacityQualification` missing) | capacity files below: 22 passed after the fixture fix |
+| A4-036 queue worker no rewrite | `946a6232a` (`0b7c62042`) | `test_fc2_queue_worker_fail_closed.py` + `test_fc2_wiring_posture.py`: exit 2, 1 collection error (`UnsupportedQueueBackendError` missing) | 16 passed |
+| A4-030 memory org/session admission | `63efe78a6` (`946a6232a`) | `test_fc2_memory_org_session_admission.py`: exit 2, 1 collection error (`MemoryOrgSessionAdmissionError` missing) | within the 16 passed above |
+| A4-032a, WP2-OBS-01 OTLP endpoint | `149031101` (`6495498f7`) | `test_fc2_otlp_composition_fail_closed.py`: exit 1, 2 failed, 2 passed (`DID NOT RAISE ConfigurationError` for PRODUCT and STRICT without endpoint) | 30 passed (with the next row) |
+| A4-032b, WP2-OBS-02 sandbox root | `149031101` (`6495498f7`) | `test_fc2_sandbox_composition_fail_closed.py` + `test_ec_v3_w02_sandbox_fail_closed.py`: exit 2, 2 collection errors (`SandboxCompositionError`, `package_gate_metadata_environment` missing) | 30 passed |
+| WP2-OBS-03, -04 (package-gate OTLP and sandbox qualification) | `149031101` | `test_ec_v3_w02_otlp_fail_closed.py` with the OTLP file: exit 2, collection error (`PACKAGE_GATE_OTLP_QUALIFICATION_ENDPOINT` missing) | 30 passed |
+| A5-002 stream retry cap (Campaign B R24) | this change; prefix `b24b65530` (development) | `pp_nt19.py`: exit 1, 1 failed, 7 passed, 2 skipped (`DID NOT RAISE` for `langchain-ollama`) | 42 passed, 9 skipped (with the two d3 files) |
+
+Saturation and drain negatives: `test_capacity_event_bridge_records_backpressure` (backpressure signal reaches the collector) was red at head and is green; `test_fc2_capacity_fail_closed.py` covers refusal without a cluster and the not-fully-qualified intent-only Celery path; the queue-worker file covers refusal of the eager worker in production mode.
+The persistent-failure retry cap is `test_nt19_a...` (outside `testpaths`) and the collected d3 f08 test above.
+**Open residual: the drain negative tests required by the W3-04 acceptance ("saturation and drain negative tests pass") are NOT done.** No drain test exists in this plan set and none was written here; the saturation side is covered as described, the drain side stays open.
+
+## GREEN at head (full commands, exit codes, counts)
+
+All run from the repository root of this branch.
+
+| Command | Exit | Result |
+|---|---|---|
+| `.venv/Scripts/python.exe -m pytest tests/unit/runtime/capacity/test_fc2_capacity_fail_closed.py tests/unit/runtime/capacity/test_ecp_depth_gate.py -q --no-header` | 0 | 22 passed (7 + 15) |
+| `.venv/Scripts/python.exe -m pytest tests/unit/applications/test_fc2_queue_worker_fail_closed.py tests/unit/applications/test_fc2_wiring_posture.py tests/unit/applications/test_fc2_memory_org_session_admission.py -q --no-header` | 0 | 16 passed |
+| `.venv/Scripts/python.exe -m pytest tests/unit/applications/test_fc2_otlp_composition_fail_closed.py tests/unit/applications/test_ec_v3_w02_otlp_fail_closed.py tests/unit/applications/test_fc2_sandbox_composition_fail_closed.py tests/unit/applications/test_ec_v3_w02_sandbox_fail_closed.py -q --no-header` | 0 | 30 passed |
+| `.venv/Scripts/python.exe -m pytest tests/unit/applications/test_security_plugin_adoption_wiring.py -q --no-header` | 0 | 11 passed |
+| `.venv/Scripts/python.exe -m pytest tests/unit/applications/test_tool_skill_bootstrap_evidence.py -q --no-header` | 0 | 14 passed |
+| `.venv/Scripts/python.exe -m pytest tests/unit/applications/test_plugin_qualification_authority_wiring.py -q --no-header` | 0 | 7 passed |
+| `.venv/Scripts/python.exe -m pytest tests/qualification/governance/gr12/test_gr12_a2_mandatory_cla04_composition.py -q --no-header` | 0 | 12 passed |
+| `.venv/Scripts/python.exe -m pytest tests/unit/applications/test_package_wiring.py -q --no-header` | 0 | 7 passed (environment had `qdrant-client` via `uv run --extra vector-qdrant`) |
+| `.venv/Scripts/python.exe -m pytest scripts/qualification/campaign_b_w2_alpha/probes/pp_nt19.py tests/qualification/pdc_x/d3/test_d3_f08_langchain_ollama_stream.py tests/qualification/pdc_x/d3/test_d3_f01_stream_guard.py -q --no-header` | 0 | 42 passed, 9 skipped (gemini import skipped; environment had `llm-langchain-ollama` extra) |
+| `.venv/Scripts/python.exe -m pytest tests/unit/runtime/capacity/test_ecp_depth_gate.py -q --no-header` (after fixture fix) | 0 | 15 passed |
+
+Regression check for the ollama change: `.venv/Scripts/python.exe -m pytest tests/unit/llm_adapters/test_native_ollama_adapter.py tests/unit/llm_adapters/test_ollama_compatibility_optional.py tests/unit/llm_adapters/test_ollama_tool_calling.py tests/unit/llm_adapters/test_ollama_structured_output.py tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py tests/qualification/pdc_x/d3/test_d3_r022_capability_flags.py -q --no-header`:
+exit 1, 19 failed, 139 passed, 2 skipped. All 19 failures are in `test_d3_f02_refusal_paths.py` for the claude, mistral, gemini and cohere adapters and fail on
+`ModuleNotFoundError` / `ImportError` (`anthropic`, `mistralai`, `cohere`, `google.genai` not installed). They do not reach the diff (no Ollama path) and are environment-only; not repaired.
+
+## Residuals
+
+- A real behavioural red-at-prefix is absent for A4-030, A4-032b, A4-035 and A4-036: the tests need symbols the prefix lacked, so the prefix run is a collection error.
+- The probe `pp_nt19.py` has no `/_wt/` path guard in this tree (unlike `pp_ten.py`); it ran from a worktree outside `_wt`.
+- The 38-file plan set was not re-run as a whole; the five named files, the capacity and FC-2 files and the adapter regression files above were.
