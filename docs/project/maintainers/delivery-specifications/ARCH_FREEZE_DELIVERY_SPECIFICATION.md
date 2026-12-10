@@ -3,7 +3,7 @@
 **Document class:** executive delivery specification (Specification-Driven Development).
 **Parent document:** [`ARCH_FREEZE_ROADMAP.md`](../qualification/ARCH_FREEZE_ROADMAP.md) – defines the goal and the scope of the undertaking.
 **Canonical role:** this document is the **only** canonical source of detailed task definitions for ARCH-FREEZE. Any other task list, WBS, DAG or plan is historical or derived; where it disagrees with this document, this document wins.
-**Spec baseline:** `development` at `0d6fad1e8` (2026-12-10). The document is state-free: it defines *what* must be true, not *what is currently true*. Current status lives in the registers named in section 1.4.
+**Spec baseline:** `development` at `0d6fad1e8` (2026-12-10). **Revision:** 2026-12-10 compatibility correction against the Execution Environment (decisions AF-SPEC-C1, AF-SPEC-C2, AF-SPEC-C4..C7; AF-SPEC-C3 open) in the decision register. The document is state-free: it defines *what* must be true, not *what is currently true*. Current status lives in the registers named in section 1.4.
 
 ---
 
@@ -31,9 +31,9 @@ In scope (all of it is mandatory for `CLOSED`):
 |---|---|---|
 | S-A Residual baseline work | W0–W2 residual nodes: node disposition, docs batches, debt register, closed-world, red classes, IIAC verifiers, diagnostic runs, tenant campaign, human-only settings, enforcement probes | W2 |
 | S-B Product remediation | All remaining W3 product remediation (RW train, OP-B rows, quality-gate closures, known-red fixes, absorbed scope incl. Enterprise Campaign product work landing before G2) | W3 |
-| S-C Pre-G2 repository deliverables | 12 guard/gate/engine deliverables that must exist before the product freeze | W3G |
+| S-C Pre-G2 repository deliverables | 9 guard/gate/engine task IDs: 8 active deliverables that must exist before the product freeze, 1 WITHDRAWN (AFS-W3G-03) | W3G |
 | S-D Product freeze | G2 readiness and G2, independent pre-freeze audit, RB-2, R, FCS | G2, W4 |
-| S-E Enforcement activation | Required-check settings and the enforcement-activation audit | W4E |
+| S-E Enforcement activation | Publication enforcement of the required checks and the enforcement-activation audit | W4E |
 | S-F Pre-pin qualification preparation | Documentation completion, policy activation, manifests, ECAP revision, VBN dossier, pre-freeze ENT baseline, pre-pin decisions | W5 |
 | S-G Certification run | Consolidated verification at one pinned SHA, M3 pin, independent B6 | W6 |
 | S-H Independent re-acceptance and promotion | LOCK, independent audits, requalification, family promotions, coordination counters, ENTRY | W7 |
@@ -108,6 +108,12 @@ In scope (all of it is mandatory for `CLOSED`):
 - **Independent** – performed by a party that did not produce the audited artifact (Q2).
 - **Evidence bundle** – the verifiable output of a task: pinned SHA, command(s), exit codes, produced artifacts, reviewer verdict where required.
 - **Legacy refs** – IDs used by historical plans (T-IGX-*, PT-*, T-AF2-*, T-B*, KR-*, OD-*); they identify the same work and exist for traceability only.
+- **WITHDRAWN** – a task ID kept for traceability whose work is not part of ARCH-FREEZE (decision named in its block). It is neither complete nor pending, is never a dependency, and maps no FRZ row on its own.
+- **Required checks** – the `required_checks` of the merge policy (`governance/merge_policy/protected_paths.yaml`).
+- **Programmatic enforcement** – the publication guard (`igx_gov merge`) refuses a merge unless every required check is green on the pull-request head; it binds every publication made through the guard, not a push or merge made outside it.
+- **GitHub enforcement** – a GitHub branch ruleset that requires the checks for every actor, with no bypass actor, observable through the repository settings API.
+- **LIVE (enforcement)** – GitHub enforcement on the branch named by decision AF-SPEC-C3, with a negative trial blocked. Programmatic enforcement alone is never called LIVE and is never claimed equivalent to it.
+- **Checkpoint verification** – the full `governance-fast` set and the full quality gate run at the checkpoint tasks AFS-W2-08, AFS-G2-01, AFS-W4-04, AFS-W6-* and AFS-W7-02 on the checkpoint SHA. Other tasks verify the behaviour they change (V-PROD, V-GATE); test selection, resource limits and result reuse belong to the Execution Environment, not to this document.
 
 ### 1.9 Contract classes (referenced from task blocks)
 
@@ -159,17 +165,21 @@ Stage blocks additionally define **entry** and **exit** criteria. A stage is com
 |---|---|---|---|
 | W2 | Residual baseline work (W0–W2 residuals) | spec baseline | all W2 tasks accepted; docs residuals closed before LOCK; EDER ready for M3 |
 | W3 | Product remediation | spec baseline (parallel with W2) | every product remediation landed with red-first evidence; pre-G2 OP-B rows 12/12 |
-| W3G | Pre-G2 repository deliverables | spec baseline | all 9 deliverables merged, gated and negatively tested; held-path guard active |
+| W3G | Pre-G2 repository deliverables | spec baseline | all 8 active deliverables merged, gated and negatively tested; held-path guard active |
 | G2 | Product freeze | W2 (G2-relevant tasks), W3, W3G | G2 recorded at one candidate SHA meeting all readiness conditions |
 | W4 | Freeze confirmation | G2 | PT-Q02 PASS; RB-2 done; R and FCS recorded |
-| W4E | Enforcement activation | W4 (PT-Q03, FCS) | required checks live; PT-AUD-ENFA PASS |
+| W4E | Enforcement activation | W4 (PT-Q03, FCS) | publication enforcement of the required checks proven; PT-AUD-ENFA PASS |
 | W5 | Pre-pin preparation | FCS | docs, policy, manifests, ECAP, VBN, ENT pre-freeze baseline, pre-pin decisions done; `git diff G2..pre-pin` empty on product/scripts/.github |
 | W6 | Certification run and M3 | W4E, W5 | M3 recorded; independent B6 PASS; known-red only ENV/OUT |
 | W7 | Independent re-acceptance and promotion | M3 | FRZ OPEN = 0 except W8 set; ENTRY recorded |
 | W8 | Admission and closure | ENTRY | N1–N13 hold; ARCH-FREEZE CLOSED |
 
 Critical path:
-`AFS-W3-01 -> W3 -> AFS-G2-02 -> AFS-W4-01 -> AFS-W4-02 -> AFS-W4-03 -> AFS-W4-04 -> AFS-W4E-01 -> AFS-W4E-02/03 -> AFS-W4E-04 -> W6 -> AFS-W6-11 (M3) -> AFS-W7-02 -> AFS-W7-03 -> AFS-W7-21 -> AFS-W7-22 -> W8 -> AFS-W8-06 -> AFS-W8-08`.
+`AFS-W3-01 -> W3 -> AFS-G2-02 -> AFS-W4-01 -> AFS-W4-02 -> AFS-W4-03 -> AFS-W4-04 -> AFS-W4E-01 -> AFS-W4E-03 -> AFS-W4E-04 -> W6 -> AFS-W6-11 (M3) -> AFS-W7-02 -> AFS-W7-03 -> AFS-W7-21 -> AFS-W7-22 -> W8 -> AFS-W8-06 -> AFS-W8-08`.
+
+Task accounting: 111 task IDs; 109 active tasks; 2 WITHDRAWN (AFS-W3G-03, AFS-W4E-02, decision AF-SPEC-C1). Per stage (active / IDs): W2 12/12, W3 24/24, W3G 8/9, G2 2/2, W4 4/4, W4E 3/4, W5 12/12, W6 13/13, W7 23/23, W8 8/8.
+
+Parallelism: only the **Depends** fields and the stage entry criteria order tasks. Tasks without a dependency path between them may run in parallel; in particular W2, W3 and W3G run in parallel; W3 tasks after AFS-W3-02; W5 in parallel with W4E after FCS (except AFS-W5-11 after AFS-W4E-03); AFS-W7-05..AFS-W7-20 in parallel after AFS-W7-04.
 
 ---
 
@@ -301,7 +311,7 @@ Critical path:
 - **Legacy refs:** PT-AUD-ENF1, PT-AUD-ENF12.
 - **Goal:** enforcement of required checks proven on probe changes.
 - **Scope:** probes ENF1 and ENF12.
-- **Requirements:** probe changes that violate a required check are blocked.
+- **Requirements:** probe changes that violate a required check are blocked; each probe record names the enforcing layer (programmatic or GitHub enforcement, section 1.8).
 - **Contracts:** C-RUN; C-AUD.
 - **Depends:** AFS-W2-10.
 - **Results:** probe records.
@@ -623,7 +633,7 @@ Landing order (hard dependencies): 043-B → 043-C → {043-N, 043-F, 051-C}; 04
 
 **Entry:** spec baseline. Every deliverable changes `scripts/`, `.github/`, `tests/` or a product path, therefore it lands before G2; the settings activation of a deliverable (W4E) is not a predecessor of G2.
 **Stage-wide contracts:** C-GATE. **Stage-wide evidence:** V-GATE.
-**Exit:** all 9 tasks accepted; CI green except the expected-red set; held-path guard active.
+**Exit:** all 8 active tasks accepted (AFS-W3G-03 WITHDRAWN); CI green except the expected-red set; held-path guard active.
 
 #### AFS-W3G-01 Held-path guard
 - **Legacy refs:** T-IGX-052-I; FRZ-FRZ-10 technical preparation.
@@ -645,21 +655,17 @@ Landing order (hard dependencies): 043-B → 043-C → {043-N, 043-F, 051-C}; 04
 - **Acceptance:** job fails on held-path change after G2; green on docs-only.
 - **Sources:** FRZ-FRZ-10.
 
-#### AFS-W3G-03 Ticket-governance workflow (Part A)
+#### AFS-W3G-03 Ticket-governance workflow (Part A) – WITHDRAWN
+- **Status:** WITHDRAWN (decision AF-SPEC-C1, 2026-12-10). Not executed; not a dependency of any task.
 - **Legacy refs:** T-IGX-053-H Part A (PT-S05 preparation).
-- **Goal:** `ticket-governance` workflow header and contract test exist.
-- **Scope:** workflow file and contract test.
-- **Depends:** AFS-W3G-01 (serialized `.github/` edit).
-- **Results:** workflow; contract test.
-- **Acceptance:** contract test green.
-- **Sources:** FRZ-AUD family.
+- **Reason:** the task built the `ticket-governance` workflow of the Ticket First execution mechanism, retired from the Execution Environment (per-task tickets and their validators removed). It is a historical execution mechanism, not a product or qualification requirement, and is not restored. FRZ-AUD coverage is unchanged (Appendix A).
 
 #### AFS-W3G-04 Boundary-gates workflow (Part A)
 - **Legacy refs:** T-IGX-053-I Part A (PT-S06 preparation).
 - **Goal:** a `boundary-gates` workflow runs the five tier-boundary scripts on every pull request.
 - **Scope:** workflow; contract test; the known `redis` import violation in `check_integration_vendor_imports.py` fixed or recorded.
 - **Requirements:** I-6.
-- **Depends:** AFS-W3G-09, AFS-W3G-03, AFS-W3G-01.
+- **Depends:** AFS-W3G-09, AFS-W3G-01.
 - **Results:** workflow; contract test.
 - **Acceptance:** workflow green on clean tree; seeded violation red.
 - **Sources:** FRZ-BND, FRZ-AUD families.
@@ -788,63 +794,57 @@ Landing order (hard dependencies): 043-B → 043-C → {043-N, 043-F, 051-C}; 04
 #### AFS-W4-04 FCS product-freeze confirmation
 - **Legacy refs:** FCS rung.
 - **Goal:** the product freeze is confirmed by the deciding authority.
-- **Requirements:** IIAC activation validator reports IN_FORCE (exit 0); `governance-fast` green; held paths equal G2.
+- **Requirements:** IIAC activation validator reports IN_FORCE (exit 0); `governance-fast` green in a CI run at the FCS SHA (checkpoint verification, section 1.8); held paths equal G2.
 - **Contracts:** C-DEC; I-3, I-9.
 - **Depends:** AFS-W4-03.
 - **Results:** ladder row FCS.
 - **Acceptance:** listed requirements hold at FCS.
-- **Evidence:** V-DEC; validator and guard output.
-- **Sources:** N1, N2.
+- **Evidence:** V-DEC; validator and guard output; `governance-fast` run record bound to the FCS SHA.
+- **Sources:** N1, N2; AF-SPEC-C2.
 
 ---
 
 ### Stage W4E – Enforcement activation
 
-**Entry:** FCS. These tasks change repository settings only (no held-path change). **Exit:** AFS-W4E-04 PASS.
+**Entry:** FCS. These tasks change no held path; a repository settings change inside them is reserved to the repository owner. **Exit:** AFS-W4E-04 PASS.
 
-#### AFS-W4E-01 `governance-fast` required (S04)
+#### AFS-W4E-01 Publication enforcement of the required checks (S04)
 - **Legacy refs:** PT-S04 (Stage 3).
-- **Goal:** `governance-fast` is a required check on `development`.
-- **Requirements:** ≥ 20 green runs before activation; ruleset decision recorded.
-- **Contracts:** C-DEC (repository settings are reserved to the repository owner).
+- **Goal:** every publication to `development` is refused unless the required checks are green on its head (programmatic enforcement, section 1.8); GitHub enforcement exists where decision AF-SPEC-C3 requires it.
+- **Requirements:** stability before enforcement (replaces the historical "≥ 20 green runs"): each required check is green at the FCS SHA and every red result of it on `development` between G2 and FCS is classified (I-8), with no unclassified or non-deterministic red; `governance-fast` is not a per-publication required check and runs as checkpoint verification (AFS-W4-04, W6, AFS-W7-02).
+- **Contracts:** C-RUN; C-DEC for any repository settings change (reserved to the repository owner).
 - **Depends:** AFS-W4-02, AFS-W4-04, AFS-W2-10, AFS-W2-11 (ENF12 PASS).
-- **Results:** active required check.
-- **Acceptance:** required check live; negative trial blocked.
-- **Evidence:** settings snapshot; trial record.
-- **Sources:** FRZ-AUD family; N10.
+- **Results:** enforcement record naming the required checks and the enforcing layer per branch; stability record.
+- **Acceptance:** negative trial: a pull request with a red required check is refused at publication; positive trial: a green docs-only pull request is accepted; stability record complete.
+- **Evidence:** V-RUN (trial and stability records); settings snapshot where GitHub enforcement is claimed.
+- **Sources:** FRZ-AUD family; N10; AF-SPEC-C2.
 
-#### AFS-W4E-02 `ticket-governance` required (S05)
+#### AFS-W4E-02 `ticket-governance` required (S05) – WITHDRAWN
+- **Status:** WITHDRAWN (decision AF-SPEC-C1, 2026-12-10). Not executed; not a dependency of any task.
 - **Legacy refs:** PT-S05, T-IGX-053-H Part B.
-- **Goal:** `ticket-governance` is required.
-- **Requirements:** a docs-only change under `qualification/` without ticket reference is still accepted.
-- **Contracts:** C-DEC.
-- **Depends:** AFS-W4E-01, AFS-W2-07, AFS-W3G-03.
-- **Results:** active required check.
-- **Acceptance:** required check live; negative and positive trials recorded.
-- **Evidence:** trial records.
-- **Sources:** FRZ-AUD family; N10.
+- **Reason:** the task made the `ticket-governance` check of the retired Ticket First mechanism required; that check no longer exists and is not restored. Its acceptance intent (a docs-only change without a ticket reference is accepted) is verified by AFS-W4E-04 (no gate requires a ticket reference) and AFS-W6-09.
 
-#### AFS-W4E-03 Boundary gates required (S06)
+#### AFS-W4E-03 Boundary gates enforced (S06)
 - **Legacy refs:** PT-S06, T-IGX-053-I Part B.
-- **Goal:** the five tier-boundary scripts run as required checks on `development`.
+- **Goal:** the five tier-boundary scripts (`boundary-gates`) are a required check under the enforcement of AFS-W4E-01.
 - **Requirements:** PT-G01 gates green at FCS; DP-10 fixes landed.
-- **Contracts:** C-DEC; I-6.
+- **Contracts:** C-RUN; I-6; C-DEC for any repository settings change.
 - **Depends:** AFS-W4E-01, AFS-W3G-04, AFS-W3G-09.
-- **Results:** active required checks; published evidence record.
-- **Acceptance:** seeded violation blocked; evidence record published.
+- **Results:** enforcement record; published evidence record.
+- **Acceptance:** seeded violation blocked at publication; evidence record published.
 - **Evidence:** trial record.
 - **Sources:** FRZ-AUD, FRZ-REG, FRZ-BND families; N10.
 
 #### AFS-W4E-04 Enforcement-activation audit (ENFA)
 - **Legacy refs:** PT-AUD-ENFA, T-B6-FRZ-AUD (AUD-10 part).
 - **Goal:** independent audit of enforcement stages 3–5 and boundary checks.
-- **Scope:** S03..S06 (S07 only if enabled), ENF12.
+- **Scope:** S03, S04, S06 (S05 WITHDRAWN; S07 only if enabled), ENF12; the absence of any gate that requires a ticket reference.
 - **Contracts:** C-AUD.
-- **Depends:** AFS-W2-10, AFS-W2-11, AFS-W4E-01, AFS-W4E-02, AFS-W4E-03.
-- **Results:** audit report.
-- **Acceptance:** PASS; FRZ-AUD-10 may be called LIVE only after this PASS.
+- **Depends:** AFS-W2-10, AFS-W2-11, AFS-W4E-01, AFS-W4E-03.
+- **Results:** audit report stating, per branch and per required check, whether it is under programmatic enforcement, GitHub enforcement or both.
+- **Acceptance:** PASS; no gate requires a ticket reference; FRZ-AUD-10 may be called LIVE only after this PASS and only on GitHub enforcement (section 1.8).
 - **Evidence:** V-AUD.
-- **Sources:** FRZ-AUD-10; N10.
+- **Sources:** FRZ-AUD-10; N10; AF-SPEC-C1; AF-SPEC-C3.
 
 ---
 ### Stage W5 – Pre-pin preparation
@@ -1344,7 +1344,7 @@ Return rules: a product change after G2 returns to W3/W4 (new G2); a test or gat
 | N7 | EDER frozen: PARTIAL = 0, DEFERRED disposed, every N/A evidenced; residual qualification accepted. | AFS-W2-03, AFS-W7-10 |
 | N8 | Manifests frozen and drift-gated. | AFS-W3G-05, AFS-W5-08 |
 | N9 | IIAC IN_FORCE bound to G2 (IIAC-GOV-1 PASS); validators exit 0; `_CLOSURE` lint clean. | AFS-W2-06, AFS-W4-02 |
-| N10 | Required checks LIVE (PT-AUD-ENFA PASS); negative trial blocked. | AFS-W2-10, AFS-W2-11, AFS-W4E-01..AFS-W4E-04 |
+| N10 | Required checks LIVE (section 1.8; PT-AUD-ENFA PASS); programmatic enforcement on `development` proven; negative trial blocked. | AFS-W2-10, AFS-W2-11, AFS-W4E-01, AFS-W4E-03, AFS-W4E-04 |
 | N11 | Post-freeze policy active and verified (PFP-VERIFY). | AFS-W5-07, AFS-W8-01 |
 | N12 | OD-ARCH-FREEZE-01, OD-AF-15 and OD-AF-16b recorded. | AFS-W8-02, AFS-W8-05 |
 | N13 | Post-publication consistency check at FORMAL_CLOSURE_PUBLICATION (`continuation/w8/W8_N13_TERMINAL_PREP.md`). | AFS-W8-08 |
@@ -1573,16 +1573,16 @@ Generated from [`ARCH_FREEZE_REQUIREMENT_TRACE.md`](../qualification/ARCH_FREEZE
 | FRZ-FRZ-11 | PASS - SCOPED | Freeze mechanics | ARCH-FREEZE | AFS-W3G-05, AFS-W5-08, AFS-W7-01, AFS-W7-05, AFS-W8-03, AFS-W8-04, AFS-W8-05 |  |
 | FRZ-FRZ-12 | OPEN | Freeze mechanics | ARCH-FREEZE | AFS-W3G-05, AFS-W5-08, AFS-W7-01, AFS-W7-05, AFS-W8-03, AFS-W8-04, AFS-W8-05 |  |
 | FRZ-FRZ-13 | OPEN | Freeze mechanics | ARCH-FREEZE | AFS-W3G-05, AFS-W5-08, AFS-W7-01, AFS-W7-05, AFS-W8-03, AFS-W8-04, AFS-W8-05 |  |
-| FRZ-AUD-01 | PASS | Continuous enterprise audit | ENT-AUDIT-X | AFS-W2-10, AFS-W4E-01, AFS-W4E-02, AFS-W4E-03, AFS-W4E-04, AFS-W7-05 |  |
-| FRZ-AUD-02 | PASS | Continuous enterprise audit | ENT-AUDIT-X | AFS-W2-10, AFS-W4E-01, AFS-W4E-02, AFS-W4E-03, AFS-W4E-04, AFS-W7-05 |  |
-| FRZ-AUD-03 | PASS | Continuous enterprise audit | ENT-AUDIT-X | AFS-W2-10, AFS-W4E-01, AFS-W4E-02, AFS-W4E-03, AFS-W4E-04, AFS-W7-05 |  |
-| FRZ-AUD-04 | PASS | Continuous enterprise audit | ENT-AUDIT-X | AFS-W2-10, AFS-W4E-01, AFS-W4E-02, AFS-W4E-03, AFS-W4E-04, AFS-W7-05 |  |
-| FRZ-AUD-05 | PASS | Continuous enterprise audit | ENT-AUDIT-X | AFS-W2-10, AFS-W4E-01, AFS-W4E-02, AFS-W4E-03, AFS-W4E-04, AFS-W7-05 |  |
-| FRZ-AUD-06 | PASS | Continuous enterprise audit | ENT-AUDIT-X | AFS-W2-10, AFS-W4E-01, AFS-W4E-02, AFS-W4E-03, AFS-W4E-04, AFS-W7-05 |  |
-| FRZ-AUD-07 | PASS | Continuous enterprise audit | ENT-AUDIT-X | AFS-W2-10, AFS-W4E-01, AFS-W4E-02, AFS-W4E-03, AFS-W4E-04, AFS-W7-05 |  |
-| FRZ-AUD-08 | PASS | Continuous enterprise audit | ENT-AUDIT-X | AFS-W2-10, AFS-W4E-01, AFS-W4E-02, AFS-W4E-03, AFS-W4E-04, AFS-W7-05 |  |
-| FRZ-AUD-09 | PASS | Continuous enterprise audit | ENT-AUDIT-X | AFS-W2-10, AFS-W4E-01, AFS-W4E-02, AFS-W4E-03, AFS-W4E-04, AFS-W7-05 |  |
-| FRZ-AUD-10 | PASS - COMPENSATING (SCOPED) | Continuous enterprise audit | ENT-AUDIT-X | AFS-W2-10, AFS-W4E-01, AFS-W4E-02, AFS-W4E-03, AFS-W4E-04, AFS-W7-05 |  |
+| FRZ-AUD-01 | PASS | Continuous enterprise audit | ENT-AUDIT-X | AFS-W2-10, AFS-W4E-01, AFS-W4E-03, AFS-W4E-04, AFS-W7-05 |  |
+| FRZ-AUD-02 | PASS | Continuous enterprise audit | ENT-AUDIT-X | AFS-W2-10, AFS-W4E-01, AFS-W4E-03, AFS-W4E-04, AFS-W7-05 |  |
+| FRZ-AUD-03 | PASS | Continuous enterprise audit | ENT-AUDIT-X | AFS-W2-10, AFS-W4E-01, AFS-W4E-03, AFS-W4E-04, AFS-W7-05 |  |
+| FRZ-AUD-04 | PASS | Continuous enterprise audit | ENT-AUDIT-X | AFS-W2-10, AFS-W4E-01, AFS-W4E-03, AFS-W4E-04, AFS-W7-05 |  |
+| FRZ-AUD-05 | PASS | Continuous enterprise audit | ENT-AUDIT-X | AFS-W2-10, AFS-W4E-01, AFS-W4E-03, AFS-W4E-04, AFS-W7-05 |  |
+| FRZ-AUD-06 | PASS | Continuous enterprise audit | ENT-AUDIT-X | AFS-W2-10, AFS-W4E-01, AFS-W4E-03, AFS-W4E-04, AFS-W7-05 |  |
+| FRZ-AUD-07 | PASS | Continuous enterprise audit | ENT-AUDIT-X | AFS-W2-10, AFS-W4E-01, AFS-W4E-03, AFS-W4E-04, AFS-W7-05 |  |
+| FRZ-AUD-08 | PASS | Continuous enterprise audit | ENT-AUDIT-X | AFS-W2-10, AFS-W4E-01, AFS-W4E-03, AFS-W4E-04, AFS-W7-05 |  |
+| FRZ-AUD-09 | PASS | Continuous enterprise audit | ENT-AUDIT-X | AFS-W2-10, AFS-W4E-01, AFS-W4E-03, AFS-W4E-04, AFS-W7-05 |  |
+| FRZ-AUD-10 | PASS - COMPENSATING (SCOPED) | Continuous enterprise audit | ENT-AUDIT-X | AFS-W2-10, AFS-W4E-01, AFS-W4E-03, AFS-W4E-04, AFS-W7-05 |  |
 | FRZ-TEN-01 | PASS | Tenant isolation | TENANT-X, EBH-7 | AFS-W3-07, AFS-W5-01, AFS-W6-06, AFS-W7-06 |  |
 | FRZ-TEN-02 | PASS | Tenant isolation | TENANT-X, TRACE-X | AFS-W2-09, AFS-W3-19, AFS-W3-24, AFS-W5-01, AFS-W6-06, AFS-W7-06 |  |
 | FRZ-TEN-03 | PASS | Tenant isolation | TENANT-X, GOV-X2, EBH-4 | AFS-W5-01, AFS-W6-06, AFS-W7-06 |  |
@@ -1620,7 +1620,8 @@ Legacy IDs from historical plans map to AFS tasks as follows (from the **Legacy 
 | PT-Q12 | AFS-W6-07 |
 | PT-Q13 | AFS-W7-02 |
 | PT-R01..R03 | AFS-W2-03 |
-| PT-S01..S06 | AFS-W2-10, AFS-W4E-01, AFS-W4E-02, AFS-W4E-03 |
+| PT-S01..S06 | AFS-W2-10, AFS-W4E-01, AFS-W4E-03 (PT-S05: AFS-W4E-02 WITHDRAWN) |
+| T-IGX-053-H Part A / Part B | AFS-W3G-03 / AFS-W4E-02 (both WITHDRAWN, AF-SPEC-C1) |
 | PT-S06 | AFS-W4E-03 |
 | PT-VBN | AFS-W7-04 |
 | PT-WA | AFS-W3-01 |
