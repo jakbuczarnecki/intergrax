@@ -132,6 +132,9 @@ def apply_actions(rec: dict, actions: list[dict], gdir: Path | None = None) -> l
         item = next(i for i in rec["items"] if i["id"] == act["item"])
         item["state"], item["attempts"] = act["state"], act.get("attempts", item.get("attempts", 0))
         item["last_digest"] = item.get("input")
+        agent = str((item.get("producer") or {}).get("agent") or "")
+        if act.get("why") == "dead-producer" and act["state"] == "ready" and agent not in ("", "pending"):
+            item["recover"] = {"agent": agent, "worktree": "", "why": "its deadline passed"}  # continued, not redone
         if "unchanged_retries" in act:
             item["unchanged_retries"] = act["unchanged_retries"]
         if act.get("release") and gdir is not None:
@@ -931,14 +934,10 @@ def _incoming(line: bytes) -> bool:
     return bool(content)
 
 
-def _tail_verdict(path: Path | None) -> str:
-    """``DONE`` / ``BLOCKED`` of a finished executor's final message (a hand-back line), else ``""``.
-
-    The latest hand-back tool call counts, else the last assistant text: a verdict word in the prompt or in tool
-    output is no hand-back.
-    """
+def _tail(path: Path | None) -> list[bytes]:
+    """The last lines of a transcript (at most 256 KiB); ``[]`` when it cannot be read."""
     if path is None:
-        return ""
+        return []
     try:
         with path.open("rb") as handle:
             handle.seek(0, os.SEEK_END)
@@ -946,9 +945,39 @@ def _tail_verdict(path: Path | None) -> str:
             handle.seek(max(0, size - 262144))
             lines = handle.read().splitlines()
     except OSError:
-        return ""
-    if size > 262144:
-        lines = lines[1:]  # a cut line
+        return []
+    return lines[1:] if size > 262144 else lines  # a cut line
+
+
+def _open_call(path: Path | None) -> str:
+    """The last tool call of an executor's transcript when no result followed it (``tool: command``), else ``""``.
+
+    The host record shows a call that never returned, not why: a permission prompt nobody answered and a command
+    that hangs look the same here."""
+    for line in reversed(_tail(path)):
+        try:
+            data = json.loads(line)
+        except ValueError:
+            continue
+        msg = data.get("message") if isinstance(data, dict) else None
+        content = msg.get("content") if isinstance(msg, dict) else None
+        if data.get("type") == "user" and content:
+            return ""  # a result or a message came after every earlier call
+        calls = [c for c in content or [] if isinstance(c, dict) and c.get("type") == "tool_use"]
+        if data.get("type") == "assistant" and calls:
+            args = calls[-1].get("input") if isinstance(calls[-1].get("input"), dict) else {}
+            what = str(args.get("command") or args.get("file_path") or args.get("description") or "")
+            return f"{calls[-1].get('name')}: {' '.join(what.split())[:160]}".rstrip(": ")
+    return ""
+
+
+def _tail_verdict(path: Path | None) -> str:
+    """``DONE`` / ``BLOCKED`` of a finished executor's final message (a hand-back line), else ``""``.
+
+    The latest hand-back tool call counts, else the last assistant text: a verdict word in the prompt or in tool
+    output is no hand-back.
+    """
+    lines = _tail(path)
     last_text = None
     for line in reversed(lines):  # the latest hand-back wins, whatever text follows it
         if _incoming(line):
@@ -1035,6 +1064,8 @@ def observe(
             it["state"] = "blocked" if it["attempts"] >= MAX_ATTEMPTS else "ready"
             if left is not None:  # it produced no result: what it left is continued, never redone
                 it["recover"] = {"agent": left.id, "worktree": left.worktree, "why": why}
+                if call := _open_call(left.path):
+                    it["recover"]["call"] = call
         if gdir is not None:
             goal.release_held(gdir, f"{rec['id']}/{it['id']}")
         changes.append({"item": it["id"], "state": it["state"], "why": why})
@@ -1142,6 +1173,11 @@ def _block_reason(rec: dict, decision: Decision) -> str:
                 f"still runs and continue from its work{' in ' + left['worktree'] if left.get('worktree') else ''}, "
                 "do not start the step over."
             )
+            if left.get("call"):
+                text += (
+                    f" Its last tool call never returned (`{left['call']}`): it hung or waited for a permission "
+                    "nobody gave. Do not repeat that command; reach the result by a non-destructive alternative."
+                )
     if decision.accept:
         text += f" Delivered, verify and accept (then `item --state done`): {', '.join(decision.accept[:8])}."
     if rec.get("source_plan"):
@@ -1605,9 +1641,6 @@ def sweep(payload: dict) -> None:
     )  # fmt: skip
 
 
-_VERDICT = re.compile(r"^\s*(DONE|BLOCKED)\b", re.MULTILINE)
-
-
 def settle_agent(payload: dict) -> list[str]:
     """SubagentStop: settle the running item whose producer is the finished sub-agent (the hand-back), then reconcile.
 
@@ -1631,7 +1664,7 @@ def settle_agent(payload: dict) -> list[str]:
     host_record = view.agents.get(agent)
     word = _tail_verdict(host_record.path) if host_record is not None else ""  # the SubagentHandback message
     if not word:
-        verdicts = _VERDICT.findall(str(payload.get("last_assistant_message") or ""))
+        verdicts = _HAND_BACK.findall(str(payload.get("last_assistant_message") or ""))
         word = verdicts[-1] if verdicts else ""
     with goal.locked(gdir):
         owned = [

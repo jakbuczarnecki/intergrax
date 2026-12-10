@@ -415,7 +415,8 @@ def test_7_one_campaign_never_takes_the_scope_another_live_campaign_still_works_
     assert _table(env) == {"two/x"}
     assert _rec(env, "one")["schedule"]["resource_refusals"] == ["y"]
     _stop(env, monkeypatch, capsys, session=OTHER)  # its own campaign settles it ...
-    assert "two/x" not in _table(env) or _state(env, "two")["x"] == "running"
+    sched = _rec(env, "two")["schedule"]  # ... as stale: no executor of its own holds it
+    assert (_table(env), sched["stale_reservations"], sched["dispatch"]) == (set(), ["two/x"], ["x"])
 
 
 def test_7_hard_facts_about_another_campaign_are_still_acted_on(
@@ -492,3 +493,113 @@ def test_9_resume_after_compaction_and_restart_keeps_the_owner_and_starts_no_sec
         assert (after["lease"]["owner"], after["lease"]["epoch"]) == (HOST, before["lease"]["epoch"])
         assert [i["producer"]["agent"] for i in after["items"][:2]] == ["a1", "a2"]
         assert (len(after["schedule"]["active"]), after["schedule"]["free_slots"]) == (2, 4)
+
+
+def test_9_a_restart_under_a_new_session_id_keeps_the_owner_and_requeues_the_lost_executors_once(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    new = "22222222-3333-4444-5555-666666666666"
+    reg = Path(os.environ["CLAUDE_CONFIG_DIR"]).parent / "desktop" / "claude-code-sessions" / "a" / "b"
+    reg.mkdir(parents=True)
+    (reg / f"{HOST}.json").write_text(json.dumps({"sessionId": HOST, "cliSessionId": CLI}), encoding="utf-8")
+    _goal(env, "g", *_items(2), owner=HOST)
+    _agent("a1", "T-01")
+    _agent("a2", "T-02")
+    assert _stop(env, monkeypatch, capsys) == ""
+    before = _rec(env)
+    # the process is restarted: the desktop session now runs under another CLI id, its executors died with the old one
+    (reg / f"{HOST}.json").write_text(json.dumps({"sessionId": HOST, "cliSessionId": new}), encoding="utf-8")
+    (Path(os.environ["CLAUDE_CONFIG_DIR"]) / "projects" / "proj" / f"{new}.jsonl").write_text("{}\n", encoding="utf-8")
+    for mod in (goal, sys.modules.get("igx_goal")):
+        if mod is not None:
+            monkeypatch.setattr(mod, "_ALIASES", {})
+    start = rc.session_start({"cwd": str(env), "session_id": new, "source": "resume"})
+    assert "goal g" in start["hookSpecificOutput"]["additionalContext"]
+    assert _stop(env, monkeypatch, capsys, session=new) == ""  # inside the launch grace: nothing is started twice
+    after = _rec(env)
+    assert (after["lease"]["owner"], after["lease"]["epoch"]) == (HOST, before["lease"]["epoch"])  # no takeover
+    assert _state(env) == {"T-01": "running", "T-02": "running"}
+    rec = _rec(env)
+    for item in rec["items"]:
+        item["producer"]["since"] -= rc.LAUNCH_GRACE + 60  # the grace passed and the new session shows no executor
+    goal.save(_gdir(env), rec)
+    reason = _stop(env, monkeypatch, capsys, session=new)
+    assert "Dispatch now (2 ready" in reason
+    assert [(i["state"], i["attempts"]) for i in _rec(env)["items"]] == [("ready", 1), ("ready", 1)]
+    _stop(env, monkeypatch, capsys, session=new)
+    assert [i["attempts"] for i in _rec(env)["items"]] == [1, 1]  # requeued once, not on every turn
+
+
+# --- acceptance is a gate: an executor-run item becomes done only from delivered ----------------------------------
+
+
+def _item_cli(root: Path, item: str, state: str) -> int:
+    lease = _rec(root)["lease"]
+    fence = ["--session", lease["owner"], "--epoch", str(lease["epoch"])]
+    return goal.main(["item", "g", "--id", item, "--state", state, *fence])
+
+
+def test_acceptance_done_is_refused_for_an_executor_run_item_that_is_not_delivered(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _goal(env, "g", *_items(3))
+    _agent("a1", "T-01")
+    _agent("a2", "T-02")
+    assert _stop(env, monkeypatch, capsys)  # T-03 is left for the orchestrator
+    assert _state(env)["T-01"] == "running"
+    assert _item_cli(env, "T-01", "done") == goal.REFUSED  # an executor never accepts its own running item ...
+    assert _item_cli(env, "T-01", "delivered") == goal.REFUSED  # ... nor delivers it without a hand-back
+    assert _state(env)["T-01"] == "running" and "producer" in _item(env, "T-01")
+    _finish("a2", tail=None)
+    _stop(env, monkeypatch, capsys)  # it ended without a result: requeued
+    assert (_state(env)["T-02"], _item(env, "T-02")["recover"]["agent"]) == ("ready", "a2")
+    assert _item_cli(env, "T-02", "done") == goal.REFUSED  # ready -> done: refused
+    assert _state(env)["T-02"] == "ready"
+    _finish("a1")
+    assert _subagent_stop(env, "a1") == ["g/T-01"]
+    assert _state(env)["T-01"] == "delivered"
+    assert _item_cli(env, "T-01", "done") == goal.OK  # delivered -> done: accepted
+    assert _state(env)["T-01"] == "done"
+    assert _item_cli(env, "T-03", "done") == goal.OK  # a step no executor ran is the orchestrator's own
+    capsys.readouterr()
+
+
+# --- an executor whose last tool call never returned (a permission nobody gave, a hung command) -------------------
+
+
+def _call(aid: str, command: str, answered: bool = False) -> None:
+    use = {"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": command}}
+    result = {"type": "tool_result", "tool_use_id": "t1", "content": "ok"}
+    with (_sub() / f"agent-{aid}.jsonl").open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [use]}}) + "\n")
+        if answered:
+            handle.write(json.dumps({"type": "user", "message": {"role": "user", "content": [result]}}) + "\n")
+
+
+def test_a_silent_executor_whose_last_call_never_returned_is_requeued_with_that_command_named_not_to_repeat(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    _goal(env, "g", *_items(2))
+    _agent("a1", "T-01", tmp_path / "wt1")
+    _agent("a2", "T-02", tmp_path / "wt2")
+    assert _stop(env, monkeypatch, capsys) == ""
+    _call("a1", "git push   --force origin topic")  # no result ever followed: it waits for an answer or hangs
+    _call("a2", "uv run pytest tests/unit/x.py", answered=True)
+    _silent("a1", rc.AGENT_IDLE + 60)
+    _silent("a2", rc.AGENT_IDLE + 60)
+    reason = _stop(env, monkeypatch, capsys)
+    assert _item(env, "T-01")["recover"]["call"] == "Bash: git push --force origin topic"
+    assert "call" not in _item(env, "T-02")["recover"]  # its last call returned: nothing to avoid
+    assert reason.count("never returned") == 1 and "`Bash: git push --force origin topic`" in reason
+    assert "Do not repeat that command" in reason and "non-destructive alternative" in reason
+    assert "g/T-01" not in _table(env) and _item(env, "T-01")["attempts"] == 1  # slot and scope are free again
+
+
+def test_an_executor_requeued_on_its_deadline_alone_is_continued_not_redone(env: Path) -> None:
+    _goal(env, "g", *_items(1))
+    rec = _rec(env)
+    goal.set_item(rec, "T-01", state="running", producer={"agent": "a1", "session": CLI, "deadline": 1.0})
+    decision = rc.reconcile(rec, rc.Probes(now=time.time()))  # no host view: only its deadline speaks
+    rc.apply_actions(rec, decision.actions)
+    item = rec["items"][0]
+    assert (item["state"], item["recover"]["agent"]) == ("ready", "a1")
