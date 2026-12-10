@@ -154,7 +154,8 @@ CLAUDE_SURFACE_PINS = {
     # Delegated publication (intentional): allow igx_gov publish-run.
     # Worktree lifecycle (intentional): reclaim hooks and worktrees allow, 046f1d10 -> 55218ad8.
     # EXEC-CONTRACT-SIMPLIFY (intentional): simplified execution contract.
-    ".claude/settings.json": "d370c726f028e76596157075cd468de5bf3c8f33",
+    # A4 (intentional): one hook process per shell call and per Read; hints folded into the guards.
+    ".claude/settings.json": "05d685e5e277f77674d2f5164d1816e2bfd6b8a3",
 }
 
 

@@ -13,7 +13,7 @@ PROFILES = Path(__file__).resolve().parents[3] / "scripts" / "claude" / "profile
 def test_profile_files_are_valid_and_hooks_are_advisory() -> None:
     profile = json.loads((PROFILES / "token-economy.settings.json").read_text(encoding="utf-8"))
     assert set(profile) == {"env", "hooks"}
-    assert set(profile["hooks"]) == {"PostToolUse", "SessionStart", "PreToolUse"}
+    assert set(profile["hooks"]) == {"PostToolUse", "SessionStart"}
     blob = json.dumps(profile)
     assert "igx_context_budget.py" in blob and "igx_compact_pointer.py" in blob
     assert "permissions" not in blob and "model" not in profile["env"]

@@ -14,6 +14,7 @@ count as large. ``IGX_HOOKS=off`` disables the guard.
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import sys
@@ -48,10 +49,30 @@ def _is_large(path: Path, size: int) -> bool:
     return size > lib.MAX_BYTES or lib.count_lines(path) > lib.MAX_LINES
 
 
+def _budget_hint(data: dict) -> None:
+    """Advisory whole-file-read nudge (folded in from ``igx_read_budget``); never raises."""
+    try:
+        import igx_read_budget  # noqa: PLC0415 - loaded only when the read was allowed
+
+        out = igx_read_budget.handle(data)
+        if out is not None:
+            sys.stdout.write(json.dumps(out))
+    except Exception:  # noqa: BLE001 - an advisory helper must never break a session
+        return
+
+
 def main(argv: list[str]) -> int:
-    if lib.disabled():
-        return 0
     data = lib.load_input()
+    denied = _guard(argv, data)
+    if not denied and argv[1:2] != ["epoch"] and data.get("tool_name") == "Read":
+        _budget_hint(data)
+    return 0
+
+
+def _guard(argv: list[str], data: dict) -> bool:
+    """Run the guard; ``True`` when it denied the read."""
+    if lib.disabled():
+        return False
     session = str(data.get("session_id", ""))
     state = lib.load_state(session)
 
@@ -59,21 +80,21 @@ def main(argv: list[str]) -> int:
         state["epoch"] = int(state.get("epoch", 0)) + 1
         state["seen"], state["last_denied"] = {}, None
         lib.save_state(session, state)
-        return 0
+        return False
 
     if data.get("tool_name") != "Read":
-        return 0
+        return False
     args = data.get("tool_input") or {}
     raw = args.get("file_path")
     if not isinstance(raw, str) or not raw:
-        return 0
+        return False
     path = Path(raw)
     if path.suffix.lower() in _SKIP_SUFFIX:
-        return 0
+        return False
     try:
         st = path.stat()
     except OSError:
-        return 0
+        return False
     offset, limit = args.get("offset"), args.get("limit")
     ranged = offset is not None or limit is not None
     key = f"{path}|{offset}|{limit}"
@@ -94,12 +115,13 @@ def main(argv: list[str]) -> int:
         else:
             state["last_denied"] = key
             lib.save_state(session, state)
-            return lib.deny(reason)
+            lib.deny(reason)
+            return True
     else:
         state["last_denied"] = None
     state.setdefault("seen", {})[key] = fingerprint
     lib.save_state(session, state)
-    return 0
+    return False
 
 
 if __name__ == "__main__":
