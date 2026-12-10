@@ -3,6 +3,10 @@
 
 from __future__ import annotations
 
+import copy
+import itertools
+import re
+import shlex
 from pathlib import Path
 
 import pytest
@@ -435,3 +439,162 @@ def test_fresh_import_keeps_an_exported_dependency_on_a_task_the_spec_lacks(root
     back = goal.import_plan("g", out, "s1", root, NOW)
     item = next(i for i in back["items"] if i["title"] == "local cleanup")
     assert item["unmet_after"] == ["AFS-A-09"] and back["spec_drift"]["why"] == "dependency"
+
+
+# --- the recovery command of a refusal is executed, not just read ----------------------------------------------------
+
+
+def _drift_revision(root: Path) -> dict:
+    rec = _import(root)
+    _spec_v(root, SPEC + "\n#### AFS-A-04 Fourth\n- **Acceptance:** fourth.\n")
+    return rec
+
+
+def _drift_missing(root: Path) -> dict:
+    rec = _import(root)
+    _unlink_spec(root)
+    return rec
+
+
+def _drift_path(root: Path) -> dict:
+    rec = _import(root)
+    (root / "docs" / "other.md").write_text(OTHER, encoding="utf-8")
+    (root / "plan.md").write_text(PLAN.replace("docs/spec.md\n", "docs/spec.md\nSpecification: docs/other.md\n"))
+    rc._merge_plan(rec, _import(root, known=rc._plan_keys(rec)))
+    return rec
+
+
+def _drift_dependency(root: Path) -> dict:
+    rec = _import(root)
+    next(i for i in rec["items"] if i["title"] == "local cleanup")["unmet_after"] = ["AFS-A-09"]
+    return rec
+
+
+def _drift_conflict(root: Path) -> dict:
+    (root / "docs" / "other.md").write_text(SPEC.replace("First task", "Clashing task"), encoding="utf-8")
+    (root / "plan.md").write_text(PLAN.replace("docs/spec.md\n", "docs/spec.md\nSpecification: docs/other.md\n"))
+    return _import(root)
+
+
+def _human_fix(root: Path, kind: str) -> None:
+    if kind == "missing":
+        _spec_v(root, SPEC)
+    if kind == "conflict":
+        (root / "docs" / "other.md").write_text(OTHER, encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("kind", "build", "words"),
+    [
+        ("revision", _drift_revision, "changed since"),
+        ("missing", _drift_missing, "is missing"),
+        ("path", _drift_path, "--spec docs/other.md"),
+        ("dependency", _drift_dependency, "AFS-A-09"),
+        ("conflict", _drift_conflict, "specification files"),
+    ],
+)
+def test_the_commands_in_a_drift_refusal_run_and_clear_the_drift(
+    root: Path, tmp_path: Path, monkeypatch, capsys, kind: str, build, words: str
+) -> None:
+    monkeypatch.setenv("IGX_GOAL_DIR", str(tmp_path / "goals"))
+    rec = build(root)
+    _finish_spec(rec)
+    for item in rec["items"]:
+        item["state"] = "done"
+    goal.check_spec_drift(rec, root)
+    assert rec["spec_drift"]["why"] == ("revision" if kind == "missing" else kind)
+    gdir = goal.goals_dir()
+    assert goal.create(gdir, rec)
+    text, closed = rc._judge(rec, gdir, NOW, False)
+    assert text and not closed and words in text
+    commands = [shlex.split(c)[3:] for c in re.findall(r"`([^`]+)`", text) if c.startswith("python -m scripts.hooks")]
+    assert commands and all("--session" in c and "--epoch" in c for c in commands)
+    _human_fix(root, kind)
+    for argv in commands:  # the text names every command it wants run: each succeeds verbatim for the owning session
+        assert goal.main([*argv, "--root", str(root)]) == goal.OK, (kind, argv, capsys.readouterr().err)
+    after = goal.load(gdir, "g")
+    assert "spec_drift" not in after, (kind, after.get("spec_drift"))
+    assert rc.reconcile(after, _probes()).derive != ["spec-sync"]
+
+
+def test_a_conflicting_import_keeps_no_pin_for_the_clashing_specification(root: Path) -> None:
+    pinned = _import(root)  # a record whose plan named only the first specification
+    rec = _drift_conflict(root)
+    assert [p["path"] for p in goal.spec_pins(rec)] == ["docs/spec.md"] and rec["spec_drift"]["why"] == "conflict"
+    rc._merge_plan(pinned, _import(root, known=rc._plan_keys(pinned)))
+    assert pinned["spec_drift"]["why"] == "conflict" and not _closable(pinned)  # the merge keeps the drift
+    assert [p["path"] for p in goal.spec_pins(pinned)] == ["docs/spec.md"]
+
+
+# --- export / import never loses a dependency (invariant I2) ----------------------------------------------------------
+
+KINDS = {"step": "step-a-id", "titled": "build", "capital": "Ship-It", "spec": "AFS-A-02"}
+GRAPH_PLAN = "# plan\nSpecification: docs/spec.md\n\n- [ ] step a\n"
+SPEC_OWN = {"AFS-A-01": [], "AFS-A-02": ["AFS-A-01"], "AFS-A-03": ["AFS-A-01", "AFS-A-02"]}
+
+
+def _graph_record(root: Path, order: tuple[str, ...]) -> tuple[dict, dict[str, str]]:
+    (root / "plan.md").write_text(GRAPH_PLAN, encoding="utf-8")
+    rec = _import(root)
+    ids = {"step": next(i["id"] for i in rec["items"] if i.get("plan_key") == "step a")}
+    goal.set_item(rec, "build", title="Build the thing")
+    goal.set_item(rec, "Ship-It")
+    ids |= {"titled": "build", "capital": "Ship-It", "spec": "AFS-A-02"}
+    for n, kind in enumerate(order):  # every item waits on every earlier one of the permutation: all kinds meet
+        item = next(i for i in rec["items"] if i["id"] == ids[kind])
+        for earlier in order[:n]:
+            item["after"].append(ids[earlier])
+        assert goal.check_deps(rec["items"]) is None
+    return rec, ids
+
+
+def _graph(rec: dict) -> dict[str, list[str]]:
+    return {i["id"]: sorted(i.get("after", [])) for i in rec["items"]}
+
+
+@pytest.mark.parametrize("order", list(itertools.permutations(KINDS)))
+def test_export_import_keeps_the_dependency_graph(root: Path, order: tuple[str, ...]) -> None:
+    rec, _ = _graph_record(root, order)
+    out = root / "exported.md"
+    goal.export_plan(rec, out, root)
+    fresh = goal.import_plan("g", out, "s1", root, NOW)
+    assert _graph(fresh) == _graph(rec) and not any(i.get("unmet_after") for i in fresh["items"])
+    into = copy.deepcopy(rec)  # export, then re-import into the existing record: the same graph, no duplicates
+    rc._merge_plan(into, goal.import_plan("g", out, "s1", root, NOW, rc._plan_keys(into)))
+    assert _graph(into) == _graph(rec)
+    bare = copy.deepcopy(rec)  # ... and into a record that lost its edges: the plan restores every one
+    for item in bare["items"]:
+        item["after"] = list(SPEC_OWN.get(item["id"], []))
+    rc._merge_plan(bare, goal.import_plan("g", out, "s1", root, NOW, rc._plan_keys(bare)))
+    assert _graph(bare) == _graph(rec)
+
+
+def test_titled_cli_item_keeps_its_dependent_waiting_after_a_round_trip(root: Path) -> None:
+    rec = _import(root)
+    goal.set_item(rec, "build", title="Build the thing")
+    goal.set_item(rec, "ship", after=["build"])
+    out = root / "exported.md"
+    goal.export_plan(rec, out, root)
+    back = goal.import_plan("g", out, "s1", root, NOW)
+    ship = next(i for i in back["items"] if i["id"] == "ship")
+    assert ship["after"] == ["build"] and rc.reconcile(back, _probes()).items != ["ship"]
+
+
+def test_an_unresolvable_dependency_name_is_unmet_and_blocks_closing(root: Path) -> None:
+    (root / "plan.md").write_text("# plan\n- [x] one\n  <!-- igx-after: no such step -->\n", encoding="utf-8")
+    rec = _import(root)
+    item = next(i for i in rec["items"] if i["title"] == "one")
+    assert item["unmet_after"] == ["no such step"] and rec["spec_drift"]["why"] == "dependency"
+    assert not _closable(rec)
+    goal.set_item(rec, item["id"], after=[])  # the explicit CLI change is the only way to drop it
+    assert goal.check_spec_drift(rec, root) is None
+
+
+def test_a_spec_dependency_added_by_the_cli_is_exported_and_survives(root: Path) -> None:
+    rec = _import(root)
+    goal.set_item(rec, "local-cli")
+    goal.set_item(rec, "AFS-A-01", after=["local-cli"])
+    out = root / "exported.md"
+    goal.export_plan(rec, out, root)
+    assert "AFS-A-01" in out.read_text(encoding="utf-8") and "id:local-cli" in out.read_text(encoding="utf-8")
+    assert _graph(goal.import_plan("g", out, "s1", root, NOW)) == _graph(rec)
