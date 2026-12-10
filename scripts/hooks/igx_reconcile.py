@@ -790,8 +790,7 @@ class HostAgent:
     id: str
     type: str
     finished: bool
-    refs: frozenset[str]  # ``Item:`` ids of the prompt, task-id tokens of the description
-    text: str = ""  # description and prompt: any known item id named in them binds (plan ids ``p<hex>`` too)
+    refs: frozenset[str]  # the ids it was assigned: ``Item:`` lines of the prompt, the description's leading id
     path: Path | None = None  # the transcript (read only for a lost notification)
     silent: float = 0.0  # seconds since the record or its transcript last moved
     stale: bool = False  # unfinished, but silent for longer than ``AGENT_IDLE``: dead
@@ -843,9 +842,9 @@ def host_view(session: str, now: float | None = None) -> HostView:
                 continue
             aid = meta.name[len("agent-") : -len(".meta.json")]
             transcript = meta.with_name(f"agent-{aid}.jsonl")
-            refs = _refs(str(data.get("description") or ""))
-            prompt = _prompt(transcript)
-            for line in _ITEM_LINE.findall(prompt):
+            head = str(data.get("description") or "").split(maxsplit=1)
+            refs = {head[0].rstrip(":,;")} if head else set()
+            for line in _ITEM_LINE.findall(_prompt(transcript)):
                 refs |= {r.strip() for r in re.split(r"[,\s]+", line) if r.strip()}
             ended = data.get("finished") is True or any(data.get(k) for k in _ENDED)
             silent = max(0.0, now - max(_mtime(meta), _mtime(transcript)))
@@ -853,8 +852,7 @@ def host_view(session: str, now: float | None = None) -> HostView:
                 aid,
                 str(data.get("agentType") or ""),
                 ended,
-                frozenset(refs),
-                f"{data.get('description') or ''}\n{prompt[:8000]}",
+                frozenset(r for r in refs if r),
                 transcript,
                 silent,
                 not ended and silent > AGENT_IDLE,
@@ -928,13 +926,21 @@ def _item_refs(item: dict) -> set[str]:
     return {t for t in _refs(str(item.get("title") or "")) if t.split("-")[0].split("_")[0].isupper()}
 
 
-def _names(text: str, item_id: str) -> bool:
-    return re.search(rf"(?<![A-Za-z0-9_-]){re.escape(item_id)}(?![A-Za-z0-9_-])", text) is not None
-
-
 def _match(items: list[dict], agent: HostAgent) -> list[dict]:
-    exact = [i for i in items if i["id"] in agent.refs or _names(agent.text, i["id"])]
+    """Items ``agent`` was assigned: named on an ``Item:`` line or as its description's leading id (exact), else
+    by a task id of the item's title. A mere mention elsewhere in the prompt never binds."""
+    exact = [i for i in items if i["id"] in agent.refs]
     return exact or [i for i in items if _item_refs(i) & agent.refs]
+
+
+def _startable(rec: dict, agent: str = "") -> list[dict]:
+    """Ready items of ``rec`` an executor may take: dependencies accepted, not just settled for ``agent``."""
+    done = {i["id"] for i in rec["items"] if i["state"] == "done"}
+    return [
+        i
+        for i in rec["items"]
+        if i["state"] == "ready" and set(i.get("after", [])) <= done and (not agent or i.get("settled_by") != agent)
+    ]
 
 
 def observe(rec: dict, view: HostView, now: float, gdir: Path | None = None) -> list[dict]:
@@ -947,7 +953,7 @@ def observe(rec: dict, view: HostView, now: float, gdir: Path | None = None) -> 
     bound: set[str] = set()
 
     def settle(it: dict, state: str, why: str) -> None:
-        it.pop("producer", None)
+        it["settled_by"] = str((it.pop("producer", None) or {}).get("agent") or "")
         it["state"] = state
         if state == "ready":
             it["attempts"] = it.get("attempts", 0) + 1
@@ -983,7 +989,7 @@ def observe(rec: dict, view: HostView, now: float, gdir: Path | None = None) -> 
     for agent in view.active():
         if agent.id in bound or agent.type not in EXECUTOR_TYPES:  # a reader (Explore, Plan) never owns an item
             continue
-        for it in _match([i for i in rec["items"] if i["state"] == "ready"], agent):
+        for it in _match(_startable(rec, agent.id), agent):
             it["state"] = "running"
             it["producer"] = {"agent": agent.id, "session": owner, "deadline": now + AGENT_TTL, "since": now}
             changes.append({"item": it["id"], "state": "running", "why": f"executor {agent.id} observed"})
@@ -1024,7 +1030,7 @@ def _block_reason(rec: dict, decision: Decision) -> str:
         text = (
             f"Dispatch now ({len(decision.items)} ready, "
             f"{'unbounded' if slots is None else slots} free executor slot(s)), one background executor each: "
-            f"{names}. Put the item id in each executor's description and an `Item: <id>` line in its prompt "
+            f"{names}. Start each executor's description with its item id and put an `Item: <id>` line in its prompt "
             "so the hooks track it."
         )
     elif decision.derive:
@@ -1495,12 +1501,11 @@ def settle_agent(payload: dict) -> list[str]:
         ]
         executor = executor and host is not None
         unregistered = [  # an executor the orchestrator never registered and no Stop observed: its prompt names it
-            (rec, i)
-            for rec in owned
-            for i in (_match([i for i in rec["items"] if i["state"] == "ready"], host) if executor else [])
+            (rec, i) for rec in owned for i in (_match(_startable(rec, agent), host) if executor else [])
         ]
         for rec, item in named or pending[:1] or unregistered:
             item.pop("producer", None)
+            item["settled_by"] = agent
             word = verdicts[-1] if verdicts else ""
             if word == "DONE":
                 item["state"] = "delivered"

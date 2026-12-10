@@ -388,11 +388,39 @@ def test_a_registered_plan_step_is_bound_not_requeued_while_its_executor_runs(
     since = time.time() - rc.LAUNCH_GRACE - 5
     producer = {"agent": "pending", "session": CLI, "deadline": time.time() + 3600, "since": since}
     _goal(env, "g", {"item_id": "p0123456789", "title": "plain step", "state": "running", "producer": producer})
-    _agent("x1", ["p0123456789"], description="implement p0123456789", prompt="Do the plain step.")
+    _agent("x1", ["p0123456789"], description="p0123456789 plain step", prompt="Do the plain step.")
     assert rc.free_slots([_rec(env)], rc.host_view(CLI), 6) == 5
     _stop(env, monkeypatch, capsys)
     item = _rec(env)["items"][0]
     assert (item["state"], item["producer"]["agent"], item.get("attempts", 0)) == ("running", "x1", 0)
+
+
+def test_a_mentioned_item_or_one_with_open_dependencies_is_never_bound(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    extra = [{"item_id": "a", "title": "a", "scope": ["area/a"]}]
+    _goal(env, "g", *_items(2), *extra, {"item_id": "T-03", "title": "after", "scope": ["area/3"], "after": ["T-01"]})
+    prompt = "Item: T-01\nT-02 depends on this, do not touch it; a test file and T-03 come later."
+    _agent("x1", ["T-01"], description="T-01: the parser", prompt=prompt)
+    _agent("x2", ["T-03"])  # assigned, but its dependency is not accepted
+    _stop(env, monkeypatch, capsys)
+    assert _state(env) == {"T-01": "running", "T-02": "ready", "a": "ready", "T-03": "ready"}
+    _finish("x1")
+    assert _subagent_stop(env, "x1") == ["g/T-01"]
+    assert _state(env) == {"T-01": "delivered", "T-02": "ready", "a": "ready", "T-03": "ready"}
+
+
+def test_a_late_hand_back_after_observation_settles_nothing_else(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _goal(env, "g", *_items(1))
+    _agent("x1", ["T-01"])
+    _stop(env, monkeypatch, capsys)
+    _finish("x1", "cut off")  # the notification is lost: the next Stop requeues T-01
+    _stop(env, monkeypatch, capsys)
+    assert (_state(env)["T-01"], _rec(env)["items"][0]["attempts"]) == ("ready", 1)
+    assert _subagent_stop(env, "x1") == []  # the late notification arrives
+    assert (_state(env)["T-01"], _rec(env)["items"][0]["attempts"]) == ("ready", 1)
 
 
 def test_a_release_wait_never_weakens_an_explicit_success_wait_on_the_same_key() -> None:
