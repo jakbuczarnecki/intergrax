@@ -559,17 +559,17 @@ def _sets_variable(text: str, name: str) -> bool:
     ``SetEnvironmentVariable`` and the Python ``environ`` / ``putenv`` forms."""
     n = re.escape(name)
     return bool(
-        re.search(rf"(?<![\w-]){n}\s*(?:\+|:)?=", text)
+        re.search(rf"(?<![\w-]){n}\s*(?:\+|:)?=", text, re.I)  # Windows names are case-insensitive
         or re.search(
             rf"\b(?:setx|set|export|set-item|set-content|new-item|sc|set-variable)\b[^;&|\n]*?(?<![\w-]){n}\b",
             text,
             re.I,
         )
         or re.search(rf"SetEnvironmentVariable\s*\(\s*['\"]{n}['\"]", text, re.I)
-        or re.search(rf"(?:putenv|setdefault|environ\.update)\s*\([^)]*['\"]{n}['\"]", text)
-        or re.search(rf"environ\s*\[\s*['\"]{n}['\"]\s*\]\s*=", text)
-        or re.search(rf"(?<![\w-]){n}['\"]?\s*:\s*['\"]?\d", text)
-        and "environ" in text
+        or re.search(rf"(?:putenv|setdefault|environ\.update)\s*\([^)]*['\"]{n}['\"]", text, re.I)
+        or re.search(rf"environ\s*\[\s*['\"]{n}['\"]\s*\]\s*=", text, re.I)
+        or re.search(rf"(?<![\w-]){n}['\"]?\s*:\s*['\"]?\d", text, re.I)
+        and "environ" in text.lower()
     )
 
 

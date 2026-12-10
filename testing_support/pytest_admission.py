@@ -43,6 +43,7 @@ import atexit
 import json
 import math
 import os
+import re
 import sys
 import tempfile
 import time
@@ -429,13 +430,21 @@ def heavy_run_reason(
     if env.get("CI") or env.get(HEAVY_ENV, "").strip() == "1" or env.get(CHECKPOINT_ENV) or collect_only:
         return None  # collect-only executes no test
     named = []
+    pyargs = "--pyargs" in args  # then a dotted name is a module (a package directory or a module file), not a path
     for arg in args:
         if arg.startswith("-"):
             continue
-        path = (cwd / arg.split("::", 1)[0]).resolve()
-        if path.exists():
+        spec = arg.split("::", 1)[0]
+        candidates = [spec]
+        if pyargs and "/" not in spec and "\\" not in spec and not spec.endswith(".py"):
+            dotted = spec.replace(".", "/")
+            candidates = [dotted, dotted + ".py"]
+        path = next((p for p in ((cwd / c).resolve() for c in candidates) if p.exists()), None)
+        if path is None and pyargs:
+            path = next((p for p in ((root / c).resolve() for c in candidates) if p.exists()), None)
+        if path is not None:
             named.append(path)
-        elif "/" in arg or "\\" in arg or ".py" in arg or "::" in arg:
+        elif "/" in arg or "\\" in arg or ".py" in arg or "::" in arg or (pyargs and re.fullmatch(r"[\w.]+", spec)):
             return f"a test path that does not exist: {arg}"
         # anything else is a filter or marker word, not a target
     if not named:
@@ -462,7 +471,7 @@ def _refuse_heavy_run(config: pytest.Config) -> None:
     if args is None or rootpath is None or params is None:
         return  # not a real pytest config (unit tests of the hook use stand-ins)
     reason = heavy_run_reason(
-        [str(a) for a in args],
+        [*(["--pyargs"] if getattr(option, "pyargs", False) is True else []), *(str(a) for a in args)],
         str(getattr(option, "markexpr", "") or ""),
         Path(str(rootpath)),
         Path(str(params.dir)),

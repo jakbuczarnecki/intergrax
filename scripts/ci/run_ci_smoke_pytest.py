@@ -13,6 +13,7 @@ _REPO = Path(__file__).resolve().parents[2]
 if str(_REPO) not in sys.path:
     sys.path.insert(0, str(_REPO))
 
+from testing_support.checkpoint import child_env  # noqa: E402
 from tests.unit.conftest import CI_SMOKE_DIR_PREFIXES, CI_SMOKE_FILES  # noqa: E402
 
 
@@ -32,7 +33,7 @@ def main() -> int:
         "--tb=line",
         *sys.argv[1:],
     ]
-    return subprocess.call(cmd, cwd=_REPO)
+    return subprocess.call(cmd, cwd=_REPO, env=child_env())  # a launcher of its own directory list
 
 
 if __name__ == "__main__":

@@ -32,7 +32,11 @@ _CI_DIR = Path(__file__).resolve().parent
 if str(_CI_DIR) not in sys.path:
     sys.path.insert(0, str(_CI_DIR))
 
+if str(_REPO) not in sys.path:
+    sys.path.insert(0, str(_REPO))
+
 from push_gate_config import load_push_gate_config, push_gate_skipped  # noqa: E402
+from testing_support.checkpoint import child_env  # noqa: E402
 
 _CHECKER = _REPO / "scripts" / "governance" / "check_file_exchange.py"
 ZERO_SHA = "0" * 40
@@ -313,13 +317,10 @@ def main(argv: list[str] | None = None) -> int:
     except GateError as exc:
         print(f"[ERROR] {exc}", file=sys.stderr)
         return 1
-    had_checkpoint = "IGX_TEST_CHECKPOINT" in os.environ
-    os.environ.setdefault("IGX_TEST_CHECKPOINT", "push-gate")  # the hook's own run is the agreed checkpoint
     try:
-        completed = subprocess.run(command, cwd=_REPO, check=False)
+        # the hook's own run is the agreed checkpoint: only the child environment carries the marker
+        completed = subprocess.run(command, cwd=_REPO, check=False, env=child_env())
     finally:
-        if not had_checkpoint:
-            os.environ.pop("IGX_TEST_CHECKPOINT", None)
         release_lock(lock, owner)
     if completed.returncode != 0:
         print("[ERROR] Push gate failed. Fix issues or set bypass only in emergencies.", file=sys.stderr)

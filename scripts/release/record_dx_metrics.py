@@ -8,8 +8,14 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
+
+_REPO = Path(__file__).resolve().parents[2]
+if str(_REPO) not in sys.path:
+    sys.path.insert(0, str(_REPO))
+
+from testing_support.checkpoint import child_env  # noqa: E402
 
 
 def main() -> int:
@@ -19,12 +25,13 @@ def main() -> int:
         cwd=str(root),
         capture_output=True,
         text=True,
+        env=child_env(),
     )
     gate_passed = proc.returncode == 0
     out = root / "build" / "architecture_hardening" / "dx_metrics.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     payload = {
-        "recorded_at": datetime.now(timezone.utc).isoformat(),
+        "recorded_at": datetime.now(UTC).isoformat(),
         "gate_passed": gate_passed,
         "author_file_count_minimal_stack": 4,
         "ttf_run_target_seconds": 60,
