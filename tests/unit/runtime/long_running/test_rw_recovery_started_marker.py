@@ -287,3 +287,95 @@ def test_postgresql_started_marker_contract() -> None:
             "UPDATE scheduled_resumes SET started_count = NULL WHERE schedule_id = %s", (entry.schedule_id,)
         )
     assert store.read_started_marker(entry.schedule_id) is None
+
+
+# ---------------------------------------------------------------- crash windows through the scheduler
+
+
+def _scheduler_with_reconciler(store: SQLiteTaskCheckpointStore, executor: RecordingExecutor) -> LongRunningScheduler:
+    from intergrax.runtime.long_running.uncertain_reconciler import ExecutionTerminalEvidence
+    from intergrax.runtime.long_running.wiring import started_marker_attempt_counter
+
+    terminal = ExecutionTerminalService(InMemoryExecutionTerminalStore())
+    reconciler = UncertainReconciler(
+        store,
+        ExecutionTerminalEvidence(terminal, schedule_attempt_counter=started_marker_attempt_counter(store)),
+    )
+    return LongRunningScheduler(
+        store,
+        executor,
+        schedule_store=store,
+        ledger=store,
+        owner_id="a",
+        execution_terminal=terminal,
+        uncertain_reconciler=reconciler,
+    )
+
+
+def _schedule_due(store: SQLiteTaskCheckpointStore, scheduler: LongRunningScheduler) -> ScheduledResume:
+    checkpoint = save_paused(store)
+    return scheduler.schedule_resume(
+        task_id=checkpoint.task_id,
+        tenant_id=checkpoint.tenant_id,
+        resume_token=checkpoint.resume_token,
+        run_at_utc=(datetime.now(UTC) - timedelta(seconds=5)).isoformat(),
+    )
+
+
+def _expire_leases(store: SQLiteTaskCheckpointStore) -> None:
+    past = (datetime.now(UTC) - timedelta(hours=1)).isoformat()
+    for table in ("scheduled_resumes", "scheduler_ledger"):
+        _sql(store, f"UPDATE {table} SET lease_expires_at_utc = ? WHERE lease_expires_at_utc IS NOT NULL", past)  # noqa: S608
+
+
+@pytest.mark.asyncio
+async def test_crash_before_the_marker_is_redriven_exactly_once(tmp_path: Path) -> None:
+    class _FailsOnce(SQLiteTaskCheckpointStore):
+        failed = False
+
+        def mark_execution_started(self, claim):  # type: ignore[no-untyped-def]
+            if not self.failed:
+                type(self).failed = True
+                raise RuntimeError("crash before the marker")
+            super().mark_execution_started(claim)
+
+    store = _FailsOnce(db_path=tmp_path / "m.db")
+    executor = RecordingExecutor()
+    scheduler = _scheduler_with_reconciler(store, executor)
+    entry = _schedule_due(store, scheduler)
+    with pytest.raises(RuntimeError):
+        await scheduler.tick(now=datetime.now(UTC))
+    assert executor.fired == []
+    _expire_leases(store)
+    await scheduler.tick(now=datetime.now(UTC))  # lease expiry -> UNCERTAIN -> reconciled NOT_STARTED -> pending
+    assert _status(store, entry.schedule_id) == "pending"
+    await scheduler.tick(now=datetime.now(UTC))
+    assert len(executor.fired) == 1
+    assert _status(store, entry.schedule_id) == "completed"
+
+
+@pytest.mark.asyncio
+async def test_crash_after_the_ledger_claim_is_never_redriven_into_a_silent_skip(tmp_path: Path) -> None:
+    class _CrashAfterLedgerClaim(SQLiteTaskCheckpointStore):
+        crashed = False
+
+        def claim_action(self, *args, **kwargs):  # type: ignore[no-untyped-def]
+            claim = super().claim_action(*args, **kwargs)
+            if claim is not None and not type(self).crashed:
+                type(self).crashed = True
+                raise RuntimeError("crash right after the ledger claim")
+            return claim
+
+    store = _CrashAfterLedgerClaim(db_path=tmp_path / "m.db")
+    executor = RecordingExecutor()
+    scheduler = _scheduler_with_reconciler(store, executor)
+    entry = _schedule_due(store, scheduler)
+    with pytest.raises(RuntimeError):
+        await scheduler.tick(now=datetime.now(UTC))
+    _expire_leases(store)
+    for _ in range(3):
+        await scheduler.tick(now=datetime.now(UTC))
+    # The ledger action is owned by the interrupted attempt: the row is not provably not started, so it stays
+    # UNCERTAIN for an operator. It is never pending-then-SKIPPED (a silently lost resume) and never executed twice.
+    assert _status(store, entry.schedule_id) == "uncertain"
+    assert executor.fired == []

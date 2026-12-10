@@ -249,6 +249,13 @@ class LongRunningScheduler:
         if recurring and self._recurrence is not None and not self._materialize_successor(claim, now):
             return 0
 
+        if isinstance(self._schedule_store, StartedMarkerSource):
+            # Durable "execution started" marker (fenced), written BEFORE the one-shot ledger claim and before
+            # any hand-off: a failed write means no execution and nothing durable beyond the claim. From here
+            # the row is no longer provably not started, so a crash after the ledger claim can never be
+            # redriven into the ledger's own skip (the resume would otherwise be lost silently).
+            self._schedule_store.mark_execution_started(claim)
+
         action_claim: SchedulerActionClaim | None = None
         if not recurring and self._ledger is not None:
             # One resume token resumes at most once, however many schedule rows name it: the second
@@ -540,9 +547,6 @@ class LongRunningScheduler:
             raise
         except Exception:
             logger.exception("scheduler notification for task %s failed; resume proceeds", task.task_id)
-        if schedule_claim is not None and isinstance(self._schedule_store, StartedMarkerSource):
-            # Durable "execution started" marker, fenced, before the hand-off; a failed write means no execution.
-            self._schedule_store.mark_execution_started(schedule_claim)
         result = await self._resume_executor.resume_task(task, checkpoint=checkpoint)
         if schedule_claim is not None and self._schedule_store is not None:
             self._schedule_store.complete_claim(schedule_claim)

@@ -696,7 +696,7 @@ class SQLiteTaskCheckpointStore(TaskCheckpointPersistence):
     def mark_execution_started(self, claim: ScheduledResumeClaim) -> None:
         """Durable "execution started" marker (``StartedMarkerSource``), a second fenced conditional write.
 
-        Written by the scheduler immediately before the hand-off to host execution. Applies only while the
+        Written by the scheduler before the one-shot ledger claim and the host hand-off. Applies only while the
         row is RUNNING for this owner at this fence and no marker exists for this fence; else
         ``StaleClaimError`` and the scheduler does not execute. ``started_count`` is incremented in SQL, so a
         legacy row (NULL count) stays unknown (NULL) while its ``started_fence`` is still recorded.
