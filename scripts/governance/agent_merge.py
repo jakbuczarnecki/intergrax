@@ -210,31 +210,33 @@ AUTH_ISSUED_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]
 NON_AUTHORIZABLE = (
     "governance/merge_policy/", "scripts/hooks/", SELF_CHECK_DIR + "/", *SELF_CHECK_FILES,
     ".claude/settings.json", ".claude/settings.local.json", ".claude/hooks/", ".cursor/hooks.json", ".cursor/hooks/",
-    "testing_support/",
+    "testing_support/", "pyproject.toml", "uv.lock", "uv.toml",
 )  # fmt: skip
-SHADOW_SUFFIXES = (".py", ".pth")
+# Importable suffixes: a root-level file with one of them shadows what the guard imports.
+SHADOW_SUFFIXES = (".py", ".pyc", ".pyw", ".pyd", ".pth", ".so", ".dll")
 
 
 def non_authorizable(run: Runner, paths: Sequence[str]) -> list[str]:
-    """Paths no Operator authorization may cover: the listed machinery, and every ``.py``/``.pth`` file at the repo root
-    or under a top-level directory absent from the base tree (the repo root is on ``sys.path`` of the guard and the
-    hooks, so such a file shadows what they import). Fails closed when the base listing cannot be read."""
-    norm = {p: p.replace("\\", "/") for p in paths}
-    code_like = [p for p in paths if norm[p].casefold().endswith(SHADOW_SUFFIXES)]
-    top: set[str] | None = None
-    if any("/" in norm[p] for p in code_like):
+    """Paths no Operator authorization may cover: the listed machinery and environment files, every root-level file
+    with an importable suffix, and every path whose first segment is not a top-level entry of the base tree (a new
+    root file or directory could shadow what the guard imports). Fails closed when the base listing is unreadable
+    or empty."""
+    rest = [p for p in paths if not is_protected(p, NON_AUTHORIZABLE)]
+    top: set[str] = set()
+    if rest:
         try:
             top = {n.casefold() for n in _call(run, "git", "ls-tree", "--name-only", BASE_REF).splitlines() if n}
         except (ToolError, OSError, subprocess.TimeoutExpired):
-            top = None
+            top = set()
     locked = []
     for p in paths:
-        if is_protected(p, NON_AUTHORIZABLE):
+        if p not in rest:
             locked.append(p)
-        elif p in code_like:
-            first = norm[p].split("/", 1)[0].casefold()
-            if "/" not in norm[p] or top is None or first not in top:
-                locked.append(p)
+            continue
+        norm = p.replace("\\", "/")
+        first = norm.split("/", 1)[0].casefold()
+        if first not in top or ("/" not in norm and first.endswith(SHADOW_SUFFIXES)):
+            locked.append(p)
     return locked
 
 

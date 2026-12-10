@@ -557,7 +557,7 @@ def write_record(
 class AuthRunner(g.FakeRunner):
     """The merge fake plus ``gh repo view`` and the top-level listing of the base tree (``top``; None: it fails)."""
 
-    top: str | None = "docs\ngovernance\nintergrax\nscripts\ntesting_support\ntests\nREADME.md\n"
+    top: str | None = "coordination\ndocs\ngovernance\nintergrax\nscripts\ntesting_support\ntests\nREADME.md\n"
 
     def __call__(self, cmd: Sequence[str]) -> tuple[int, str, str]:
         if list(cmd)[:3] == ["gh", "repo", "view"]:
@@ -884,6 +884,17 @@ SHADOWING = [
     "sitecustomize.py",
     "x.pth",
     "newpkg/__init__.py",
+    "yaml.pyc",
+    "yaml.pyd",
+    "shlex.pyw",
+    "x.dll",
+    "X.SO",
+    "newdir/README.md",
+    "newdir/__init__.pyc",
+    "NOTES.md",
+    "pyproject.toml",
+    "uv.lock",
+    "uv.toml",
 ]
 
 
@@ -894,9 +905,11 @@ def test_non_authorizable_covers_code_that_runs_in_the_guard(path: str) -> None:
 
 def test_non_authorizable_leaves_ordinary_paths_and_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
     run = AuthRunner(g.make_pr())
-    assert am.non_authorizable(run, ["README.md", "docs/x.py", "Docs\\x.py", "newpkg/data.md"]) == []
-    monkeypatch.setattr(AuthRunner, "top", None)
-    assert am.non_authorizable(AuthRunner(g.make_pr()), ["docs/x.py", "README.md"]) == ["docs/x.py"]
+    assert am.non_authorizable(run, ["README.md", "docs/x.py", "Docs\\x.py", "tests/conftest.py"]) == []
+    for top in (None, ""):
+        monkeypatch.setattr(AuthRunner, "top", top)
+        run = AuthRunner(g.make_pr())
+        assert am.non_authorizable(run, ["docs/x.py", "README.md"]) == ["docs/x.py", "README.md"]
 
 
 @needs_ssh
@@ -921,6 +934,8 @@ def test_an_unreadable_base_listing_refuses_a_python_path(tmp_path: Path, monkey
     pr = operator_pr(files=[{"path": OPERATOR_FILE}, {"path": "docs/x.py"}])
     code, runner, _ = guarded(tmp_path / "auth", monkeypatch, auth_policy(key), pr)
     assert code == am.EXIT_HUMAN and not merged(runner)
+    code, _, err = authorize(tmp_path, key, [f"42@{g.HEAD}"], pr=pr)
+    assert code == am.EXIT_FAIL and "merge machinery" in err
 
 
 def test_the_policy_section_is_validated() -> None:
@@ -1036,7 +1051,7 @@ def test_authorize_refuses_without_a_listed_signer_and_for_the_machinery(tmp_pat
 @needs_ssh
 def test_authorize_prints_no_control_characters_of_a_path(tmp_path: Path) -> None:
     key = make_key(tmp_path, "k")
-    pr = operator_pr(files=[{"path": OPERATOR_FILE}, {"path": "x/\x1b[2Jevil_secret.md"}])
+    pr = operator_pr(files=[{"path": OPERATOR_FILE}, {"path": "docs/\x1b[2Jevil_secret.md"}])
     code, shown, err = authorize(tmp_path, key, [f"42@{g.HEAD}"], pr=pr)
     assert code == 0, err
     assert not any("\x1b" in line for line in shown)
