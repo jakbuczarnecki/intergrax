@@ -69,7 +69,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-415-A (intentional): igx-implementer max_parallel 2 -> 6, 864403b8 -> 94e5d96a.
     # EXEC-CONTRACT-SIMPLIFY (intentional): simplified execution contract.
     # Mandate retirement (intentional): one global execution policy, 5b652e74 -> b7e4dc3b.
-    "governance/agent-control-plane": "b7e4dc3b6326be12b1cbd6021e5eb6310bfbddae",
+    # Sub-agent merge denial (intentional): subagent_may_merge and merge_scope in the registry, b7e4dc3b -> 4cad2236.
+    "governance/agent-control-plane": "4cad2236005a335790ccd327606f122794fb73c0",
     # T-IGX-123-A (intentional): role_registry.yaml header comment re-pinned, e8d5614f -> 4284054a.
     # T-IGX-145-A (intentional): role_registry.yaml pin updated for may_merge, 4284054a -> 6a509b97.
     # T-IGX-152-A (intentional): role_registry.yaml re-pinned via --write-pin, 6a509b97 -> 7e06094b.
