@@ -111,9 +111,9 @@ In scope (all of it is mandatory for `CLOSED`):
 - **WITHDRAWN** – a task ID kept for traceability whose work is not part of ARCH-FREEZE (decision named in its block). It is neither complete nor pending, is never a dependency, and maps no FRZ row on its own.
 - **Required checks** – the `required_checks` of the merge policy (`governance/merge_policy/protected_paths.yaml`).
 - **Programmatic enforcement** – the publication guard (`igx_gov merge`) refuses a merge unless every required check is green on the pull-request head; it binds every publication made through the guard, not a push or merge made outside it.
-- **GitHub enforcement** – a GitHub branch ruleset that requires the checks for every actor, with no bypass actor, observable through the repository settings API.
-- **LIVE (enforcement)** – GitHub enforcement on the branch named by decision AF-SPEC-C3, with a negative trial blocked. Programmatic enforcement alone is never called LIVE and is never claimed equivalent to it.
-- **Checkpoint verification** – the full `governance-fast` set and the full quality gate run at the checkpoint tasks AFS-W2-08, AFS-G2-01, AFS-W4-04, AFS-W6-* and AFS-W7-02 on the checkpoint SHA. Other tasks verify the behaviour they change (V-PROD, V-GATE); test selection, resource limits and result reuse belong to the Execution Environment, not to this document.
+- **GitHub enforcement** – a GitHub branch ruleset that requires every required check for every actor, with no bypass actor, observable through the repository settings API.
+- **LIVE (enforcement)** – GitHub enforcement on the branch named by decision AF-SPEC-C3, with a negative trial blocked. Programmatic enforcement alone is never called LIVE and is never claimed equivalent to it. If AF-SPEC-C3 decides programmatic enforcement only, N10 and FRZ-AUD-10 are recorded as programmatic (not LIVE) under that decision row, and the requirement change is recorded by the deciding authority (I-9).
+- **Checkpoint verification** – the governance test set and the full quality gate, green in a run whose tested tree equals the tree of the checkpoint SHA. Checkpoints: AFS-W2-08 (diagnostic SHA), AFS-G2-01 (G2 candidate), AFS-W4-04 (FCS), AFS-W6-01, AFS-W6-07, AFS-W6-11 (M3) and AFS-W7-02 (FREEZE run at M3). Other tasks verify the behaviour they change (V-PROD, V-GATE); test selection, resource limits and result reuse belong to the Execution Environment, not to this document.
 
 ### 1.9 Contract classes (referenced from task blocks)
 
@@ -794,12 +794,12 @@ Landing order (hard dependencies): 043-B → 043-C → {043-N, 043-F, 051-C}; 04
 #### AFS-W4-04 FCS product-freeze confirmation
 - **Legacy refs:** FCS rung.
 - **Goal:** the product freeze is confirmed by the deciding authority.
-- **Requirements:** IIAC activation validator reports IN_FORCE (exit 0); `governance-fast` green in a CI run at the FCS SHA (checkpoint verification, section 1.8); held paths equal G2.
+- **Requirements:** IIAC activation validator reports IN_FORCE (exit 0); checkpoint verification (section 1.8) green at the FCS SHA; held paths equal G2.
 - **Contracts:** C-DEC; I-3, I-9.
 - **Depends:** AFS-W4-03.
 - **Results:** ladder row FCS.
 - **Acceptance:** listed requirements hold at FCS.
-- **Evidence:** V-DEC; validator and guard output; `governance-fast` run record bound to the FCS SHA.
+- **Evidence:** V-DEC; validator and guard output; checkpoint verification run record whose tested tree equals the FCS SHA tree.
 - **Sources:** N1, N2; AF-SPEC-C2.
 
 ---
@@ -811,7 +811,7 @@ Landing order (hard dependencies): 043-B → 043-C → {043-N, 043-F, 051-C}; 04
 #### AFS-W4E-01 Publication enforcement of the required checks (S04)
 - **Legacy refs:** PT-S04 (Stage 3).
 - **Goal:** every publication to `development` is refused unless the required checks are green on its head (programmatic enforcement, section 1.8); GitHub enforcement exists where decision AF-SPEC-C3 requires it.
-- **Requirements:** stability before enforcement (replaces the historical "≥ 20 green runs"): each required check is green at the FCS SHA and every red result of it on `development` between G2 and FCS is classified (I-8), with no unclassified or non-deterministic red; `governance-fast` is not a per-publication required check and runs as checkpoint verification (AFS-W4-04, W6, AFS-W7-02).
+- **Requirements:** stability before enforcement (replaces the historical "≥ 20 green runs"): each required check is green in a run whose tested tree equals the FCS SHA tree, and every red result of it on `development` between G2 and FCS is classified (I-8), with no unclassified or non-deterministic red; `governance-fast` is not a per-publication required check and runs as checkpoint verification (section 1.8); decision AF-SPEC-C3 recorded (C-DEC).
 - **Contracts:** C-RUN; C-DEC for any repository settings change (reserved to the repository owner).
 - **Depends:** AFS-W4-02, AFS-W4-04, AFS-W2-10, AFS-W2-11 (ENF12 PASS).
 - **Results:** enforcement record naming the required checks and the enforcing layer per branch; stability record.
@@ -837,7 +837,7 @@ Landing order (hard dependencies): 043-B → 043-C → {043-N, 043-F, 051-C}; 04
 
 #### AFS-W4E-04 Enforcement-activation audit (ENFA)
 - **Legacy refs:** PT-AUD-ENFA, T-B6-FRZ-AUD (AUD-10 part).
-- **Goal:** independent audit of enforcement stages 3–5 and boundary checks.
+- **Goal:** independent audit of enforcement stages 3 and 5 (S04, S06; S05 WITHDRAWN) and boundary checks.
 - **Scope:** S03, S04, S06 (S05 WITHDRAWN; S07 only if enabled), ENF12; the absence of any gate that requires a ticket reference.
 - **Contracts:** C-AUD.
 - **Depends:** AFS-W2-10, AFS-W2-11, AFS-W4E-01, AFS-W4E-03.
