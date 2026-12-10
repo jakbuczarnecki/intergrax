@@ -9,7 +9,7 @@ This file, `probes.py` and `../_s5_probe_lib.py` are fixed by `PREREGISTRATION.s
 Revision rule: probes run once at `origin/development` (fetched immediately before EXE), working tree identical to it except documents under `docs/`.
 
 - Pytest probe `PT21` (one invocation, no xdist):
-  `uv run pytest tests/unit/runtime/execution/test_decision_durable_recovery.py tests/unit/runtime/resilience/test_decision_durable_recovery_w3_c4.py tests/unit/runtime/resilience/test_decision_durable_recovery_admission.py tests/qualification/trace_x/test_trace_x_p6_adversarial_bundle.py tests/qualification/trace_x/test_trace_x_p6_restart_resume_directory_prefix.py tests/qualification/harness_01/test_harness_01_gates.py -q --tb=line -p no:cacheprovider --junitxml=.tmp/proof/ECS-S5-21/run1/junit.xml`
+  `uv run pytest tests/unit/runtime/execution/test_decision_durable_recovery.py tests/unit/runtime/resilience/test_decision_durable_recovery_w3_c4.py tests/unit/runtime/resilience/test_decision_durable_recovery_admission.py tests/qualification/trace_x/test_trace_x_p6_adversarial_bundle.py tests/qualification/trace_x/test_trace_x_p6_restart_resume_directory_prefix.py tests/qualification/harness_01/test_harness_01_gates.py -q --tb=line --junitxml=.tmp/proof/ECS-S5-21/run1/junit.xml`
 - Static probe `ST21`: `uv run python docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-21/probes.py .tmp/proof/ECS-S5-21/run1/static_results.json` (read-only; one JSON record per finding).
 
 ## Per finding: probe and oracle
@@ -22,3 +22,7 @@ Revision rule: probes run once at `origin/development` (fetched immediately befo
 | EQOA-A4-045 artifact reference vocabularies beside DurableArtifactRef without mapping | `ST21.a4_045` (AST: classes named `*ArtifactRef*`/`*ArtifactReference*` in `intergrax/` other than `DurableArtifactRef`; a class is mapped when its module mentions `DurableArtifactRef` or an architecture document names both) | No unmapped class: `REFUTED_ALL_MAPPED`. Otherwise `CONFIRMED_UNMAPPED_VOCABULARIES` with the list (G-DEF: owner decision is a blocker). |
 
 Disposition vocabulary for DIS: `CONFIRMED_DEFECT` (product defect, recorded for COR, not fixed here), `CONFIRMED_EVIDENCE_GAP`, `REFUTED_AT_REV`, `EXACT_BLOCKER` (names missing input and owner). Every disposition cites a manifest entry. AUD, COR, DRV and CLS are pending stubs.
+
+## Amendment 1 (before the valid run)
+
+First EXE attempt (artifacts in `evidence_attempt1/`, run at HEAD `a45aa6ecf`; its preregistration hash is in the version history of `PREREGISTRATION.sha256`): the pytest command ended with exit code 4, "no tests ran", `ERROR: Unknown config option: cache_dir`, because `-p no:cacheprovider` disables the plugin that owns the repository `cache_dir` option. No test was executed and no test oracle was evaluated. The only change of this amendment is the removal of `-p no:cacheprovider` from `PT21`; probes, oracles and `probes.py` are unchanged. The static probe `ST21` ran in the first attempt as well; its attempt-1 output is kept and the amended run repeats it (determinism check). The amended hash is committed and pushed before the amended run.
