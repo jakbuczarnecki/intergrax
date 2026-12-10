@@ -23,7 +23,7 @@ Counts: 10 findings; 4 `REFUTED_AT_REV` (A6-007, A1-012, A1-015, A2-024); 4 `CON
 
 | Stage | State |
 |---|---|
-| AUD | pending: independent verifier, bound to run revision `ce8b857c1` (also supplies the independence missing for A2-023) |
+| AUD | done: `V_AUD_INDEPENDENT_VERIFICATION.md` (CONFIRMED_SCOPED, bound to run revision `ce8b857c1`) |
 | COR | pending AUD: evidence-gap corrections above; negative tests required for each corrected defect |
 | DRV | pending AUD |
 | CLS | pending AUD |
