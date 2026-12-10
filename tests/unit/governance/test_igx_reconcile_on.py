@@ -893,3 +893,108 @@ def test_start_resume_that_cannot_clear_the_record_stop_fails_truthfully(
     assert "NOT resumed" in err and "disk full" in err
     assert _rec(root, gid)["stopped"] is True
     assert str((root / "plan.md").resolve()) in json.loads((root / AUTO / "stopped-plans.json").read_text("utf-8"))
+
+
+# --- review round 4: one step key rule for import and merge, dashes in step titles ------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("mark", "title", "known", "key", "wait"),
+    [
+        (" ", "Fix X - part 1", (), "fix x - part 1", ""),
+        ("!", "Fix X - part 1 - waiting: CI", (), "fix x - part 1", "CI"),
+        ("!", "Fix X - part 1 - waiting: CI", ("fix x - part 1",), "fix x - part 1", "CI"),
+        ("!", "Fix X - part 1 - blocked by vendor", ("fix x - part 1",), "fix x - part 1", ""),
+        ("!", "Fix X - part 1 - blocked by vendor", (), "fix x - part 1 - blocked by vendor", ""),
+        ("!", "Fix X - part 1 - blocked - waiting: CI", ("fix x", "fix x - part 1"), "fix x - part 1", "CI"),
+        ("!", "Phase - a", ("phase - a", "phase - b"), "phase - a", ""),
+        ("!", "Phase - b", ("phase - a", "phase - b"), "phase - b", ""),
+        ("!", "Phase - b", ("phase - a",), "phase - b", ""),
+        (" ", "Phase - b - because", ("phase - b",), "phase - b - because", ""),  # only a blocked line is matched
+        ("!", "Deploy: step 2 - waiting: operator", (), "deploy: step 2", "operator"),
+        ("!", "Check waiting: states - waiting: CI", (), "check waiting: states", "CI"),
+        ("!", "Check waiting: states - why", ("check waiting: states",), "check waiting: states", ""),
+        ("x", "  Spaced   out  title   ", (), "spaced out title", ""),
+        ("!", "Fix X   -   part 1  - waiting:   the Operator  ", ("fix x - part 1",), "fix x - part 1", "the Operator"),
+        ("!", "a - b - c", ("a",), "a", ""),
+        ("!", "a - b - c", ("a", "a - b"), "a - b", ""),
+        ("!", "a - b", ("a - b",), "a - b", ""),  # already a key: never cut
+    ],
+)
+def test_step_key_rule(mark: str, title: str, known: tuple[str, ...], key: str, wait: str) -> None:
+    assert goal.step_key(title, mark, known) == (key, wait)
+
+
+def test_duplicate_dashed_titles_get_an_occurrence_suffix(tmp_path: Path) -> None:
+    plan = tmp_path / "p.md"
+    plan.write_text("- [ ] A - b\n- [ ] A - b\n- [!] A - b - waiting: CI\n", encoding="utf-8")
+    rec = goal.import_plan("g", plan, "s1", tmp_path, 1.0)
+    assert [i["plan_key"] for i in rec["items"]] == ["a - b", "a - b #2", "a - b #3"]
+
+
+def test_a_dashed_step_keeps_its_identity_state_and_dependency_across_blocking_edits(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _plan_project(tmp_path, monkeypatch, "- [ ] Fix X - part 1\n- [ ] other\n")
+    _hook(root, monkeypatch, capsys)
+    gid = _gid(root)
+    step_id = _items(root, gid)["fix x - part 1"]["id"]
+    _cli("item", gid, "--id", "cli1", "--title", "by cli", "--state", "ready", "--after", step_id, *_fence(root, gid))
+    rec = _rec(root, gid)
+    next(i for i in rec["items"] if i["id"] == step_id)["attempts"] = 2
+    goal.set_wait(rec, "operator", "cli-wait", item=step_id)
+    goal.save(root / ".git" / "igx-goals", rec)
+    plan = root / "plan.md"
+    for text in (
+        "- [!] Fix X - part 1 - waiting: CI\n- [ ] other\n",
+        "- [!] Fix X - part 1 - blocked by vendor\n- [ ] other\n",
+        "- [ ] Fix X - part 1\n- [ ] other\n",
+    ):
+        plan.write_text(text, encoding="utf-8")
+        _hook(root, monkeypatch, capsys)
+        got = _items(root, gid)
+        assert got["fix x - part 1"]["id"] == step_id and "fix x" not in got
+        assert got["fix x - part 1"]["attempts"] == 2 and got["cli1"]["after"] == [step_id]
+        assert any(w["key"] == "operator cli-wait" for w in _rec(root, gid)["waits"])
+    log = root / AUTO / "reconcile.jsonl"
+    assert not log.exists() or "removed plan step" not in log.read_text(encoding="utf-8")
+
+
+def test_blocked_steps_that_share_a_prefix_stay_distinct_in_either_order(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _plan_project(tmp_path, monkeypatch, "- [!] Phase - a\n- [!] Phase - b\n")
+    _hook(root, monkeypatch, capsys)
+    gid = _gid(root)
+    ids = {k: v["id"] for k, v in _items(root, gid).items()}
+    assert set(ids) == {"phase - a", "phase - b"}
+    plan = root / "plan.md"
+    for text in (
+        "- [!] Phase - b\n- [!] Phase - a\n",
+        "- [!] Phase - b - waiting: CI\n- [!] Phase - a - some reason\n",
+        "- [!] Phase - a - waiting: CI\n- [!] Phase - b\n",
+    ):
+        plan.write_text(text, encoding="utf-8")
+        _hook(root, monkeypatch, capsys)
+        assert {k: v["id"] for k, v in _items(root, gid).items()} == ids
+
+
+def test_a_set_aside_step_with_an_input_is_not_requeued(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _bare(tmp_path, monkeypatch)
+    plan = root / "p.md"
+    plan.write_text("- [ ] one\n", encoding="utf-8")
+    monkeypatch.chdir(root)
+    _cli("import-plan", "gp", "--session", "s1", "--plan", str(plan))
+    fence = _fence(root, "gp")
+    _cli("item", "gp", "--id", "free", "--title", "independent", "--state", "done", *fence)
+    rec = _rec(root, "gp")
+    step = next(i for i in rec["items"] if i.get("plan_key") == "one")
+    step["input"], step["last_digest"] = "changed", "old"
+    goal.save(root / ".git" / "igx-goals", rec)
+    plan.unlink()
+    out = _hook(root, monkeypatch, capsys)
+    assert "one" not in out.get("reason", "")  # the set-aside step is not judged ready
+    kept = next(i for i in _rec(root, "gp")["items"] if i.get("plan_key") == "one")
+    assert kept["state"] == "ready" and "held" not in kept
