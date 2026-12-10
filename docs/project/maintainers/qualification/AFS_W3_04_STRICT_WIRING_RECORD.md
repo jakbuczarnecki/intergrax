@@ -26,7 +26,15 @@ No production code regressed for the 14 stale or environment failures: each fail
 whenever the stream failed before any output, after `_execute_streaming` had already spent the retry budget. A persistent
 stream failure therefore ran a second, independent budget through `_execute` and did not raise
 (`DID NOT RAISE`; up to `2 * (max_retries + 1)` provider attempts). Fix: when `call_config.max_retries > 0` the stream failure is
-re-raised, so the cap holds. With `max_retries == 0` the documented single buffered fallback is kept
+re-raised, so the cap holds (a retryable error makes up to `max_retries + 1` stream attempts, a non-retryable one a single attempt).
+Consequence: with `max_retries > 0` the adapter loses the buffered `invoke` fallback for pre-output stream failures; it is kept only
+with `max_retries == 0`. Collected regression test (in `testpaths`):
+`tests/qualification/pdc_x/d3/test_d3_f08_langchain_ollama_stream.py::test_persistent_stream_failure_with_retry_budget_raises_and_is_not_reissued_buffered`
+(`max_retries=2`, persistently failing `chat.stream`; asserts `LLMProviderTimeoutError` is raised, `chat.invoke` is never called and
+`1 <= chat.stream.call_count <= max_retries + 1`).
+RED with the guard neutralized (`if False and self.call_config.max_retries > 0:`): `.venv/Scripts/python.exe -m pytest tests/qualification/pdc_x/d3/test_d3_f08_langchain_ollama_stream.py -q --no-header -rf`:
+exit 1, 1 failed, 3 passed (`DID NOT RAISE LLMProviderTimeoutError`). GREEN with the guard restored: same command, exit 0, 4 passed; with
+`test_d3_f01_stream_guard.py` added: exit 0, 35 passed, 7 skipped. With `max_retries == 0` the documented single buffered fallback is kept
 (`test_failure_before_any_chunk_falls_back_to_one_buffered_call`). Failure after output is still re-raised (unchanged).
 
 ## RED/GREEN per finding
@@ -48,7 +56,8 @@ the findings register and the RW plan. The definitions of WP2-OBS-01, -03 and -0
 | A5-002 stream retry cap (Campaign B R24) | this change; prefix `b24b65530` (development) | `pp_nt19.py`: exit 1, 1 failed, 7 passed, 2 skipped (`DID NOT RAISE` for `langchain-ollama`) | 42 passed, 9 skipped (with the two d3 files) |
 
 Saturation and drain negatives: `test_capacity_event_bridge_records_backpressure` (backpressure signal reaches the collector) was red at head and is green; `test_fc2_capacity_fail_closed.py` covers refusal without a cluster and the not-fully-qualified intent-only Celery path; the queue-worker file covers refusal of the eager worker in production mode.
-The persistent-failure retry cap is `test_nt19_a...`. No separate drain test exists in this plan set beyond these.
+The persistent-failure retry cap is `test_nt19_a...` (outside `testpaths`) and the collected d3 f08 test above.
+**Open residual: the drain negative tests required by the W3-04 acceptance ("saturation and drain negative tests pass") are NOT done.** No drain test exists in this plan set and none was written here; the saturation side is covered as described, the drain side stays open.
 
 ## GREEN at head (full commands, exit codes, counts)
 
