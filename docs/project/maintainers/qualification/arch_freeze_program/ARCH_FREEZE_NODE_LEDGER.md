@@ -4,6 +4,8 @@ Packet: V5 read pin (@ canonical development). Prior packet: V4 identity lock (2
 
 **Ledger scope.** This ledger records node state, not runs. The per-session disposition sections below (from "S1.6c node dispositions" onward and the P0 focal table) are frozen history: they are not extended; run evidence goes to the pull request description and the node state table stays the current record.
 
+**AFS disposition.** Each of the 218 historical node IDs has an owning AFS task, VOID (X-4) or OPTIONAL (X-5) in [`ARCH_FREEZE_NODE_AFS_DISPOSITION.md`](./ARCH_FREEZE_NODE_AFS_DISPOSITION.md) (AFS-W2-01); node state stays here.
+
 **Recount pins (V5 @ 2026-11-25):** `origin/development` = `5935fa4f0cd3596852b3a6500f9d4e1d613a53df` (**canonical integration head**; **not** G2, **not** R, **not** FCS, **not** M3). `origin/arch-freeze/rw-train` = `e9bebe0aca6f6e80d4f1aa7d52d51292133e8e4a` (published train tip; **not** G2). Historical V4 pin `7657745c38500653c57980b0b477f611a86cccdc` and P0 pin `11787a7e196cbfea32a982bfa260f02a34fe05fc` are ancestors, not the V5 read pin. Local `arch-freeze/fc-train` `ad1fb7f24eec2e730b0e286c60d6dc5b1aeb640a` is cite-only vs prior recounts; use `origin/` for train evidence. `origin/arch-freeze/fc-train` is absent. PT-Q02 candidate `ea923cf03d88fc9d22637796e9002eb9d68e6e59` is **stale**, is **not** an ancestor of `5935fa4f`, and is **not** G2. Local `arch-freeze/rw-train` may be behind `origin/` — use `origin/` only.
 
 **Main-table status histogram (150 data rows):** `UNK` 90, `REQ` 14, `PARTIAL` 16, `DONE-FORMAL` 22, `VOID` 3, `OPEN` 3, `VALIDATED` 2 (T-AF2-RW-PLAN and REV-MASTER). G2, R, FCS, M3, ENTRY and ARCH-FREEZE remain unset.
