@@ -1,0 +1,140 @@
+{
+ "stage": "EVD",
+ "area": "WB01",
+ "run_revision": "2409bd441f293d7c7a40f5885a7aee43c1597e66",
+ "preregistration_sha256": "59700129f4708b4249b92f9f19c722d3d2a7e985bf15215b9e195acb8d2f3608",
+ "probes": [
+  {
+   "probe": "P00",
+   "command": "uv run pytest tests/unit/governance/test_iiac_activation_gate.py -q --tb=line",
+   "command_sha256": "b95cf0cc75c3fd56a677ea9bbeb8de5aa36b817d84cfa04a666208399b1083fa",
+   "executed_command": "uv run pytest tests/unit/governance/test_iiac_activation_gate.py -q --tb=line",
+   "exit_code": 0,
+   "seconds": 459.5,
+   "output_file": "evidence/P00.out",
+   "output_sha256": "32d4cf4f7dbb7c2b893156ba52ab312823ee86a73ed1f32dcb6083abda968ca4",
+   "output_bytes": 306
+  },
+  {
+   "probe": "P01",
+   "command": "git grep -n -I -e 324ad07d6 REV -- . ':!docs/project/maintainers/qualification/enterprise_quality_oversight'",
+   "command_sha256": "be60d8f5e25161b4702ed399e9f8656f8fbcde6898e6b7083084a969411e1ba3",
+   "executed_command": "git grep -n -I -e 324ad07d6 2409bd441f293d7c7a40f5885a7aee43c1597e66 -- . ':!docs/project/maintainers/qualification/enterprise_quality_oversight'",
+   "exit_code": 0,
+   "seconds": 1.3,
+   "output_file": "evidence/P01.out",
+   "output_sha256": "f74837f0f6caf6292a287f76f882bd8e70cd9b5e2353a21eeb09f65e25a3fe40",
+   "output_bytes": 7885
+  },
+  {
+   "probe": "P02",
+   "command": "git grep -n -E \"production_mode\\s*(=|:\\s*bool\\s*=)\\s*False\" REV -- agents intergrax ':!*.ipynb'",
+   "command_sha256": "2ba666967adbf797bc402c4fb96769772f99cb181870a2a023ac8add700bb565",
+   "executed_command": "git grep -n -E \"production_mode\\s*(=|:\\s*bool\\s*=)\\s*False\" 2409bd441f293d7c7a40f5885a7aee43c1597e66 -- agents intergrax ':!*.ipynb'",
+   "exit_code": 0,
+   "seconds": 0.4,
+   "output_file": "evidence/P02.out",
+   "output_sha256": "9b8efbc0ab29582ca028de874f3cfe0b7fa945cb3efcdecb9dc588ac5890b61b",
+   "output_bytes": 6796
+  },
+  {
+   "probe": "P03A",
+   "command": "uv run pytest tests/unit/runtime/execution/test_fc1_host_task_routing_posture.py -q --tb=line",
+   "command_sha256": "ec0162e82cd130a82cae2300e334921732d888fe1ccf3115e5fa7dc3b67f94d5",
+   "executed_command": "uv run pytest tests/unit/runtime/execution/test_fc1_host_task_routing_posture.py -q --tb=line",
+   "exit_code": 0,
+   "seconds": 136.3,
+   "output_file": "evidence/P03A.out",
+   "output_sha256": "0ee003034f74cfb54e568a91cd9c36ace556353b2da6ce6b4451c424c8ca2c12",
+   "output_bytes": 112
+  },
+  {
+   "probe": "P03B",
+   "command": "git grep -n -E \"AgentRouter\\(|production_mode\" REV -- intergrax/runtime/execution/nexus_host_execution.py",
+   "command_sha256": "20d4f4fd5fc947b5eb61a00d9c2b6c57597c2eb9fb9cc0e0f62673526a575958",
+   "executed_command": "git grep -n -E \"AgentRouter\\(|production_mode\" 2409bd441f293d7c7a40f5885a7aee43c1597e66 -- intergrax/runtime/execution/nexus_host_execution.py",
+   "exit_code": 1,
+   "seconds": 0.2,
+   "output_file": "evidence/P03B.out",
+   "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "output_bytes": 0
+  },
+  {
+   "probe": "P04A",
+   "command": "git diff 27af801 REV -- tests/qualification/governance/strategy/test_gr10_gates.py",
+   "command_sha256": "270aa9e6eb76628e8f955fcc16643099e94fd10f54ce1dd6fc9f66607335696f",
+   "executed_command": "git diff 27af801 2409bd441f293d7c7a40f5885a7aee43c1597e66 -- tests/qualification/governance/strategy/test_gr10_gates.py",
+   "exit_code": 0,
+   "seconds": 0.2,
+   "output_file": "evidence/P04A.out",
+   "output_sha256": "5186ded6666a0622a993c2f776834c0e83ac40bf4e388b6583ae6ba84e7dcc65",
+   "output_bytes": 10125
+  },
+  {
+   "probe": "P04A_count",
+   "command": "git diff 27af801 REV -- tests/qualification/governance/strategy/test_gr10_gates.py | grep -c -E \"^-[^-].*assert\"",
+   "command_sha256": "617c4e82a7e930212485f6acb2a2cc900a730d2181f468710edcedfc287891fc",
+   "executed_command": "git diff 27af801 2409bd441f293d7c7a40f5885a7aee43c1597e66 -- tests/qualification/governance/strategy/test_gr10_gates.py | grep -c -E \"^-[^-].*assert\"",
+   "exit_code": 0,
+   "seconds": 0.2,
+   "output_file": "evidence/P04A_count.out",
+   "output_sha256": "f0b5c2c2211c8d67ed15e75e656c7862d086e9245420892a7de62cd9ec582a06",
+   "output_bytes": 2
+  },
+  {
+   "probe": "P04B",
+   "command": "uv run pytest tests/qualification/governance/strategy/test_gr10_gates.py -q --tb=line",
+   "command_sha256": "2e8c0f8d8f0bcdd428a402739c3177037acb8274c39054f5d25df81642885e08",
+   "executed_command": "uv run pytest tests/qualification/governance/strategy/test_gr10_gates.py -q --tb=line",
+   "exit_code": 0,
+   "seconds": 6.8,
+   "output_file": "evidence/P04B.out",
+   "output_sha256": "8e7b69e29d9762456465190f0ab869badb88a9c682c6e9f96e125a7ff1d3f1c0",
+   "output_bytes": 101
+  },
+  {
+   "probe": "P04C_stat",
+   "command": "git diff --stat 27af801 REV -- tests/qualification/governance/gr12",
+   "command_sha256": "b949fe4a07fac431da1a3eeca3bf434e9bbc18353749c25fee2cc6090e4dfaf2",
+   "executed_command": "git diff --stat 27af801 2409bd441f293d7c7a40f5885a7aee43c1597e66 -- tests/qualification/governance/gr12",
+   "exit_code": 0,
+   "seconds": 0.2,
+   "output_file": "evidence/P04C_stat.out",
+   "output_sha256": "8ac7fdc63fd2ad3b8179f2bff1371f51ed9199cc3149584de8f8ca5e8f65d4c4",
+   "output_bytes": 131
+  },
+  {
+   "probe": "P04C_count",
+   "command": "git diff 27af801 REV -- tests/qualification/governance/gr12 | grep -c -E \"^-[^-].*assert\"",
+   "command_sha256": "b3480cde57d53771dc43d9982da63337125bef9479e71ffeb65fff3510e12121",
+   "executed_command": "git diff 27af801 2409bd441f293d7c7a40f5885a7aee43c1597e66 -- tests/qualification/governance/gr12 | grep -c -E \"^-[^-].*assert\"",
+   "exit_code": 1,
+   "seconds": 0.2,
+   "output_file": "evidence/P04C_count.out",
+   "output_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+   "output_bytes": 2
+  },
+  {
+   "probe": "P05A",
+   "command": "git grep -n -E \"DS-3|SSOT-D2|SSOT-D3|F-03|F-04\" REV -- docs/project/maintainers/qualification/CERT_CAMPAIGN_DELEGATED_DECISIONS_2026-11-07.md",
+   "command_sha256": "e6cfd44793eeb2492d8ccfaa36daa8d65ab94f1a4108a8df696710928dee71dc",
+   "executed_command": "git grep -n -E \"DS-3|SSOT-D2|SSOT-D3|F-03|F-04\" 2409bd441f293d7c7a40f5885a7aee43c1597e66 -- docs/project/maintainers/qualification/CERT_CAMPAIGN_DELEGATED_DECISIONS_2026-11-07.md",
+   "exit_code": 0,
+   "seconds": 0.2,
+   "output_file": "evidence/P05A.out",
+   "output_sha256": "3602c1aecdb5bf55d059f5375a65b74ae86687d7212cd9836cf17dd79a145acf",
+   "output_bytes": 9416
+  },
+  {
+   "probe": "P05B",
+   "command": "git grep -n -i -E \"re-audit\" REV -- docs/project/maintainers/qualification docs/project/maintainers/plans",
+   "command_sha256": "92f0f1da27a7f221c2961bdb946a701a37702632e2ec850a7e6a799a966929cd",
+   "executed_command": "git grep -n -i -E \"re-audit\" 2409bd441f293d7c7a40f5885a7aee43c1597e66 -- docs/project/maintainers/qualification docs/project/maintainers/plans",
+   "exit_code": 0,
+   "seconds": 0.4,
+   "output_file": "not committed (size 709086 bytes); reproduce with the command at the run revision and compare output_sha256",
+   "output_sha256": "bb000ddb6369cf986fb945a4a2c4303c5a370ad791628ee8c1b67bd5f42b317e",
+   "output_bytes": 709086
+  }
+ ]
+}
