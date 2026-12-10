@@ -2050,7 +2050,12 @@ def _bind_env(quick: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 
 @pytest.mark.parametrize(
     "content",
-    [b"SAFE_KEY=safe\n", b"SAFE_KEY=safe", b"SAFE_KEY=safe\n" + _SIGNING_KEY.encode() + b"=\n"],
+    [
+        b"SAFE_KEY=safe\n",
+        b"SAFE_KEY=safe",
+        b"SAFE_KEY=safe\n" + _SIGNING_KEY.encode() + b"=\n",
+        b"SAFE_KEY=safe\r\n" + _SIGNING_KEY.encode() + b"=\r\n",
+    ],
 )
 def test_signing_key_generated_when_absent_or_empty(
     quick: ModuleType,
@@ -2080,8 +2085,47 @@ def test_existing_signing_key_never_replaced(
 
 
 def test_preflight_generates_signing_key(quick: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    env_file = _bind_env(quick, tmp_path, monkeypatch, b"SAFE_KEY=safe\n")
-    monkeypatch.setattr(quick, "_ENV_EXAMPLE", tmp_path / ".env.example")
-    quick.ensure_env_file()
-    quick.ensure_critical_action_signing_key()
-    assert _SIGNING_KEY + "=" in env_file.read_text(encoding="utf-8")
+    """The key is provisioned by the real preflight: deleting its call from ``run_product_preflight`` fails here."""
+    _prepare_preflight_files(quick, tmp_path, monkeypatch, "INTERGRAX_LLM_PROVIDER=ollama\n")
+    monkeypatch.setattr(quick, "_validate_mandatory_configuration", lambda: "llama3.1:latest")
+    monkeypatch.setattr(quick, "_check_docker_capabilities", lambda: None)
+    monkeypatch.setattr(
+        quick.shutil,
+        "disk_usage",
+        lambda _path: type("Usage", (), {"free": quick._MIN_FREE_SPACE_BYTES})(),
+    )
+    quick._real_run_product_preflight(_config(quick))
+    lines = Path(quick._ENV_FILE).read_text(encoding="utf-8").splitlines()
+    values = [line.split("=", 1)[1] for line in lines if line.startswith(_SIGNING_KEY + "=")]
+    assert len(values) == 1
+    assert len(values[0]) >= 32
+
+
+def test_shared_helper_cli_provisions_key_and_is_silent(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    helper = _load_signing_key_helper()
+    env_file = tmp_path / ".env"
+    env_file.write_bytes(b"SAFE_KEY=safe\r\n")
+    assert helper.main(["lkw_env_signing_key.py", str(env_file)]) == 0
+    text = env_file.read_bytes().decode()
+    assert text.startswith("SAFE_KEY=safe\r\n" + _SIGNING_KEY + "=")
+    assert text.endswith("\r\n")
+    captured = capsys.readouterr()
+    assert captured.out == "" and captured.err == ""
+    assert helper.main(["lkw_env_signing_key.py", str(tmp_path / "missing.env")]) == 1
+
+
+def _load_signing_key_helper() -> ModuleType:
+    import importlib.util
+
+    path = (
+        Path(__file__).resolve().parents[4]
+        / "applications"
+        / "local_workspace_application"
+        / "scripts"
+        / "lkw_env_signing_key.py"
+    )
+    spec = importlib.util.spec_from_file_location("lkw_env_signing_key_under_test", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module

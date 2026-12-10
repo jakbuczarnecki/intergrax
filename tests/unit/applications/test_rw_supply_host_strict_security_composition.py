@@ -2,7 +2,7 @@
 
 """AFS-W3-13 / NT-RW-SUP-08: a production host factory composes the D6 strict security controls (G-09).
 
-``build_harness_host_runtime`` must call ``assert_strict_security_configuration`` for a PRODUCT
+``build_harness_host_runtime`` must call ``assert_product_host_security_configuration`` for a PRODUCT
 profile, so a missing or weak signing secret refuses the host instead of being validated only in
 isolation (EX-D6-02, F-D6-04). Secrets are generated at run time and never printed.
 """

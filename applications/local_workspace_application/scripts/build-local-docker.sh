@@ -14,6 +14,9 @@ if [ ! -f "$APP_DIR/.env" ]; then
   cp "$APP_DIR/.env.example" "$APP_DIR/.env"
 fi
 
+# A PRODUCT host refuses to start without the critical-action signing key; generate it into .env if absent.
+uv run python "$SCRIPT_DIR/lkw_env_signing_key.py" "$APP_DIR/.env"
+
 if [ -z "${INTERGRAX_LLM_MODEL:-}" ]; then
   INTERGRAX_LLM_MODEL=$(
     awk -F= '

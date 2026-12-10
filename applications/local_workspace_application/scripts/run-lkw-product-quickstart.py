@@ -16,7 +16,6 @@ import os
 import platform
 import queue
 import re
-import secrets
 import shutil
 import subprocess
 import sys
@@ -58,6 +57,7 @@ _ENV_KEYS = frozenset(
 )
 if str(_SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPT_DIR))
+from lkw_env_signing_key import ensure_signing_key_in_env_file  # noqa: E402, I001
 from lkw_host_port_preflight import (  # noqa: E402, I001
     PortOwnershipKind,
     classify_port_ownership,
@@ -485,12 +485,6 @@ def ensure_env_file() -> bool:
     return True
 
 
-_SIGNING_KEY_NAME = "INTERGRAX_CRITICAL_ACTION_SIGNING_KEY"
-_SIGNING_KEY_LINE = re.compile(
-    rb"^(?:export[ \t]+)?" + _SIGNING_KEY_NAME.encode() + rb"[ \t]*=([^\r\n]*)$", re.MULTILINE
-)
-
-
 def ensure_critical_action_signing_key() -> bool:
     """Generate the PRODUCT critical-action signing key into ``.env`` when it is absent or empty.
 
@@ -498,24 +492,9 @@ def ensure_critical_action_signing_key() -> bool:
     was generated.
     """
     try:
-        raw = _ENV_FILE.read_bytes()
+        return ensure_signing_key_in_env_file(_ENV_FILE)
     except OSError:
         raise QuickstartError("env_materialization_failed", stage="preflight") from None
-    for match in _SIGNING_KEY_LINE.finditer(raw):
-        if match.group(1).strip().strip(b"\"'"):
-            return False
-    eol = b"\r\n" if b"\r\n" in raw else b"\n"
-    assignment = f"{_SIGNING_KEY_NAME}={secrets.token_urlsafe(48)}".encode()
-    empty = _SIGNING_KEY_LINE.search(raw)
-    if empty is not None:
-        updated = raw[: empty.start()] + assignment + raw[empty.end() :]
-    else:
-        updated = raw + (b"" if raw.endswith(b"\n") or not raw else eol) + assignment + eol
-    try:
-        _ENV_FILE.write_bytes(updated)
-    except OSError:
-        raise QuickstartError("env_materialization_failed", stage="preflight") from None
-    return True
 
 
 def _read_supported_env_values() -> dict[str, str]:
