@@ -45,9 +45,10 @@ CLAUDE_SURFACE_PINS = {
     # EXEC-CONTRACT-SIMPLIFY (intentional): simplified execution contract.
     # Mandate retirement (intentional): one global execution policy, 897b8d16 -> ad0ec72e.
     # Async wait repair (intentional): `after:` step dependencies hold only on a blocked step, ad0ec72e -> 740a4777.
+    # Delivery specifications (intentional): status prints the plan specification, 740a4777 -> ee189830.
     # Agent-env rebuild A (intentional): shadow-only reconcile call with the plan captured before the Stop decision,
-    # 575abdc6 -> 59d3eec7.
-    "scripts/hooks/igx_stop_guard.py": "59d3eec7bcdfea95291c94f2f6cb33fb7fbb0945",
+    # ee189830 -> 3d2d5c2d.
+    "scripts/hooks/igx_stop_guard.py": "3d2d5c2deb3b5df6bb6540dc8e007248436c0d9f",
     # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
     # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
     # T-IGX-152-A (intentional): implementer commit right names the ticket Implementer session, e0b424bc -> b888eea2.
@@ -94,7 +95,8 @@ CLAUDE_SURFACE_PINS = {
     # Batch Verification (intentional): verify per package, not per edit, c69a7860 -> 6a0018d6.
     # EXEC-CONTRACT-SIMPLIFY (intentional): simplified execution contract.
     # Mandate retirement (intentional): one global execution policy, 56729395 -> 0a0d5899.
-    "agent-env/skills/igx-run-plan": "32446185a3093bb140aaaf9d7b99c8d17c49a25a",
+    # Delivery specifications (intentional): campaign plans start with the Specification line, 32446185 -> 448de9bd.
+    "agent-env/skills/igx-run-plan": "448de9bdf150c9712024b1dbf5d9a0b9ec495351",
     # T-IGX-123-A (intentional): orchestrator pushes a committed sub-agent branch and opens its PR.
     # T-IGX-145-A (intentional): guarded merge via igx_gov merge, 3b119a41 -> dced25d8.
     # T-IGX-152-A (intentional): correction limit, publication labels, default deny, dced25d8 -> b50eed7f.
@@ -114,7 +116,8 @@ CLAUDE_SURFACE_PINS = {
     # Batch Verification (intentional): parent does not re-run executor tests, 10c182da -> 3f2cb0d0.
     # EXEC-CONTRACT-SIMPLIFY (intentional): simplified execution contract.
     # Mandate retirement (intentional): one global execution policy, 99f75979 -> 347104b8.
-    "agent-env/skills/igx-autonomy": "925f2c1f840e972a06725509aa6fcf3421ebd739",
+    # Delivery specifications (intentional): orchestrator scope is the delivery specification, 925f2c1f -> fa38482e.
+    "agent-env/skills/igx-autonomy": "fa38482e6757dff2a0ef234ccacc6f94d5c41e82",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
@@ -134,7 +137,8 @@ CLAUDE_SURFACE_PINS = {
     # Batch Verification (intentional): Test budget gains the Batch Verification line, 0c60cd24 -> 7b43054e.
     # EXEC-CONTRACT-SIMPLIFY (intentional): simplified execution contract.
     # Mandate retirement (intentional): one global execution policy, 37179ec1 -> 25120e8f.
-    "agent-env/rules/intergrax-core.md": "aa01be2afcc75dfce55f279a8213748d07fb9615",
+    # Delivery specifications (intentional): canonical delivery-specification rule, aa01be2a -> 42766967.
+    "agent-env/rules/intergrax-core.md": "42766967913571b0c496ed737ca75e44b3b627cd",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
     # T-IGX-153-A (intentional): subagent maxTurns raised and resume rule added, 6b44e056 -> 093eed61.
     # T-IGX-177-A (intentional) pass 2: implementer works on a package write set, 093eed61 -> e4692d53.

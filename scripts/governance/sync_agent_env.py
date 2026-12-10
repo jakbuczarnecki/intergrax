@@ -176,9 +176,8 @@ _CORE_MODEL_SELECTION = (
     "No model identity grants authority. IIAC/G6 unchanged."
 )
 _CURSOR_MODEL_SELECTION = (
-    "For authorized assignments in Cursor, the eligible top-level agent is the sole executor, "
-    "using the Operator-selected model. Delegated workers are optional only on Operator request. "
-    "No fixed model or vendor is required. IIAC and G6 are unchanged."
+    "Cursor: the Operator-selected model; delegated workers only on Operator request; no fixed "
+    "model or vendor. IIAC and G6 are unchanged."
 )
 _CORE_PINNED_SHA = (
     "Pinned SHA: fetch `development`; `merge-base --is-ancestor <SHA> HEAD` must pass else escalate; record HEAD."

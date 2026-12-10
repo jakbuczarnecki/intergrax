@@ -9,7 +9,7 @@ The single execution skill. The assigned task runs without go-ahead questions; t
 
 ## Roles and task bounds
 
-- A session that runs a plan, roadmap or campaign is the orchestrator: it decomposes, delegates, keeps the plan current, verifies `DONE` against git and publishes. It does not implement packages and does not commit (`may_commit: false`).
+- A session that runs a plan, roadmap or campaign is the orchestrator. Its scope is the delivery specification chosen under core (Delivery specifications); every brief to a sub-agent or sub-session names that `Specification: <path>` and the step it executes, and nothing outside that specification. It decomposes, delegates, keeps the plan current, verifies `DONE` against git and publishes. It does not implement packages and does not commit (`may_commit: false`).
 - A session given one change implements it end to end as implementer (own branch, tests, push, PR, merge by class).
 - Work only inside your own task. Never start or propose a session to execute a roadmap or plan you only prepared; the handoff guard denies a brief naming one your active plan does not execute (initiation `offer` when the Operator named that session).
 - An Operator stop: `/igx-run-plan stop`, end the turn, no further escalations.

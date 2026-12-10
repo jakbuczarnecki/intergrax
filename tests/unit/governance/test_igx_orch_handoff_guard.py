@@ -13,8 +13,8 @@ START = "mcp__ccd_session__start_session"
 HANDOFF = "mcp__ccd_session__hand_off_to_session"
 REL = ".tmp/session/handoff/arch-freeze-20261205-0900.md"
 
-VALID = """Roadmap: ARCH-FREEZE
-State-file: agent-env/plans/ARCH_FREEZE_STATE.md
+VALID = """Specification: docs/project/maintainers/delivery-specifications/EXAMPLE.md
+Plan: agent-env/plans/EXAMPLE_STATE.md
 Predecessor: local_abc
 Context-at-handoff: 158k
 Compactions: 2
@@ -68,7 +68,25 @@ def test_handoff_below_limits_lists_each_failure() -> None:
 
 def test_handoff_file_too_long_or_missing_fields_fails() -> None:
     assert any("lines" in e for e in guard.validate_handoff(VALID + "- x\n" * 60))
-    assert any("State-File" in e for e in guard.validate_handoff(VALID.replace("State-file:", "State:")))
+    assert any("Plan" in e for e in guard.validate_handoff(VALID.replace("Plan:", "State:")))
+    assert any("Specification" in e for e in guard.validate_handoff(VALID.replace("Specification:", "Roadmap:")))
+
+
+def test_handoff_specification_outside_canonical_directory_fails() -> None:
+    other = VALID.replace("maintainers/delivery-specifications/", "maintainers/qualification/")
+    assert any("under docs/project/maintainers/delivery-specifications/" in e for e in guard.validate_handoff(other))
+
+
+def test_handoff_specification_must_name_one_spec_file_of_the_directory() -> None:
+    spec = "docs/project/maintainers/delivery-specifications/EXAMPLE.md"
+    for bad in (
+        "",
+        "docs/project/maintainers/delivery-specifications/../qualification/X.md",
+        "docs/project/maintainers/delivery-specifications/README.md",
+        "docs/project/maintainers/delivery-specifications/sub/X.md",
+    ):
+        errors = guard.validate_handoff(VALID.replace(spec, bad))
+        assert any("Specification must be" in e for e in errors), bad
 
 
 def test_hand_off_to_session_and_fork_are_denied(tmp_path: Path) -> None:

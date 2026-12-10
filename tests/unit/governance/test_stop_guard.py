@@ -483,6 +483,15 @@ def test_cli_start_validates_and_stop_clears(tmp_path: Path) -> None:
     assert "no active plan" in _cli(tmp_path, "status").stdout
 
 
+def test_cli_status_names_the_delivery_specification_of_the_plan(tmp_path: Path) -> None:
+    (tmp_path / ".git").mkdir()
+    plan = tmp_path / "campaign.md"
+    spec = "docs/project/maintainers/delivery-specifications/NEW.md"
+    plan.write_text(f"Specification: {spec}\n\n- [ ] first\n", encoding="utf-8")
+    assert _cli(tmp_path, "start", str(plan), "--unbound").returncode == 0
+    assert f"specification: {spec}" in _cli(tmp_path, "status").stdout
+
+
 def test_hook_is_fast(root: Path) -> None:
     import time
 

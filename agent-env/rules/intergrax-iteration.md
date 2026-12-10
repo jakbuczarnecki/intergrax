@@ -30,7 +30,7 @@ Tier-0 intergrax/ · Tier-1 runtime/ · Tier-2 agents/ · Tier-3 applications/
 intergrax/ ↛ agents/|applications/   agents/ ↛ applications/
 ```
 
-Default scope: the plan the task cites. Anything beyond it only with explicit operator approval.
+Default scope: the task; for a campaign, roadmap, layer or module, its delivery specification (core, Delivery specifications), the cited plans being reference. Anything beyond it only with explicit operator approval.
 
 Repository artifacts: English. Operator chat: session language. Commit and integrate inside the task scope without asking; after `igx_gov ticket` passes, push the branch (never force), open the PR and merge by `igx_gov merge` per class (`/igx-autonomy`) without asking.
 

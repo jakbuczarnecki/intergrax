@@ -7,7 +7,8 @@ It has two layers, named in [`governance/POLICY-HIERARCHY.md`](../../../../gover
 
 - **Layer A - agent operating layer:** rules, skills, subagents, hooks, `igx_gov`, the merge guard, review routes, CI and
   GitHub settings, and the tests that protect them. It decides how an agent works and why.
-- **Layer B - delivery layer:** roadmaps, requirements, plans, File Exchange and acceptance. It
+- **Layer B - delivery layer:** delivery specifications (`docs/project/maintainers/delivery-specifications/`, the only
+  execution scope of a campaign, roadmap, layer or module), roadmaps, requirements, plans, File Exchange and acceptance. It
   decides what is delivered and what it is worth, never how agents work.
 - **Authorization** sits between them: the Operator's order under one global policy says who may do what.
 - Layer A enforces; layer B supplies substance. Layer B never widens, replaces or tightens a layer A rule.

@@ -160,7 +160,7 @@ or a started plan, agents execute step by step and never ask for a go-ahead. A p
 Operator stop (`/igx-run-plan stop`, alias `cancel`) records the plan as STOPPED, not complete, and only
 `start <plan> --resume` restarts it.
 
-**Plans.** Multi-step work first writes `agent-env/plans/<name>.md` with `- [ ]` steps. Only accepting a plan with at least
+**Plans.** Multi-step work first writes `agent-env/plans/<name>.md` with `- [ ]` steps; a campaign plan derives from its delivery specification and starts with `Specification: <path>` (core, Delivery specifications). Only accepting a plan with at least
 two steps (one open) via `ExitPlanMode` or `/igx-run-plan <plan>` starts the Claude Code stop guard; writing a plan under
 `agent-env/plans/` prints `prepared, NOT started` and starts nothing. `/igx-run-plan <plan>` starts the guard by hand
 (`status`, `stop` also exist; exit 3 means another session owns an open plan).
@@ -212,7 +212,7 @@ publication checks); `IGX_TOKEN_HOOKS=0` disables the advisory token hooks.
 | (inside `igx_read_guard.py`) | `igx_read_budget.py` | Advisory: one line for an un-ranged read over 400 lines; runs in the read guard process, no registration of its own |
 | (inside `igx_bash_guard.py`) | `igx_test_log_hint.py` | Advisory: log pytest output under `.tmp/session/<task>/`; runs in the bash guard process, no registration of its own |
 | PreToolUse session tools | `igx_orch_handoff_guard.py` | Successor-orchestrator handoff needs a handoff file and a measured exhausted context |
-| SessionStart `compact\|resume`, PostCompact | `igx_read_guard.py epoch`, `igx_compact_pointer.py` | New context epoch; one-line pointer to a checkpoint under `.tmp/checkpoints/` |
+| SessionStart `compact\|resume`, PostCompact | `igx_read_guard.py epoch`, `igx_compact_pointer.py` | New context epoch; pointer to the active plan and its `Specification:` plus a checkpoint under `.tmp/checkpoints/` |
 | Stop | `igx_stop_guard.py` | Blocks stopping while a plan step is open (see section 5); at most three consecutive blocks without checkbox change |
 | PostToolUse | `igx_context_budget.py` | Advisory reminders at 70% and 90% of the context window |
 | PostToolUse `ExitPlanMode`, `Write\|Edit\|MultiEdit` | `igx_stop_guard.py autostart` | `ExitPlanMode` starts the stop guard for a valid plan; writing a plan file only reports `prepared, NOT started` |

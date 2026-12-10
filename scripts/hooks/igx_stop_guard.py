@@ -118,6 +118,18 @@ def read_plan(root: Path) -> tuple[Path, list[tuple[bool, str]]] | None:
     return plan, steps
 
 
+_SPEC_LINE = re.compile(r"^\s*Specification:\s*`?([^`\s]+)`?\s*$")
+
+
+def plan_specification(plan: Path) -> str:
+    """The ``Specification: <path>`` line of a derived plan (core, Delivery specifications), else ``""``."""
+    try:
+        head = plan.read_text(encoding="utf-8").splitlines()[:5]
+    except OSError:
+        return ""
+    return next((m.group(1) for m in map(_SPEC_LINE.match, head) if m), "")
+
+
 def _load_state(root: Path) -> dict:
     try:
         data = json.loads((root / STATE).read_text(encoding="utf-8"))
@@ -712,7 +724,10 @@ def cli(argv: list[str]) -> int:
             return 0
         nxt = next(iter(_open_unblocked(loaded[0], loaded[1])), None)
         owner = str(_load_state(root).get("owner") or "") or "unbound"
-        sys.stdout.write(f"active plan: {loaded[0]}; next open step: {nxt or 'none'}; owner {owner}\n")
+        spec = plan_specification(loaded[0]) or "none"
+        sys.stdout.write(
+            f"active plan: {loaded[0]}; specification: {spec}; next open step: {nxt or 'none'}; owner {owner}\n"
+        )
         return 0
     sys.stderr.write(
         "usage: igx_stop_guard.py [start <plan.md> | stop | cancel | status | autostart] [--session <id>]\n"

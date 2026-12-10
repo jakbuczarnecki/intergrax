@@ -1,11 +1,11 @@
 ---
-description: Roadmap orchestrator handoff - only on real context exhaustion, minimum progress first, successor always a top-level session
+description: Campaign orchestrator handoff - only on real context exhaustion, minimum progress first, successor always a top-level session
 loading: explicit
 ---
 
 # Orchestrator handoff (T-IGX-147-A)
 
-A roadmap orchestrator keeps its roadmap until its context is really exhausted. Auto-compaction plus the checkpoint
+A campaign orchestrator keeps its delivery specification until its context is really exhausted. Auto-compaction plus the checkpoint
 (`.tmp/checkpoints/<session_id>.md`, read back through `igx_compact_pointer.py`) is the normal way to continue. A
 handoff to a successor orchestrator is the exception.
 
@@ -20,7 +20,7 @@ handoff to a successor orchestrator is the exception.
 
 1. **Real exhaustion:** current context >= 150k **and** at least two auto-compactions in this session **and** the
    context after the last compaction was >= 120k (compaction no longer frees enough room).
-2. **Minimum progress:** since this session started, at least 3 roadmap results: merged or opened PRs, or completed
+2. **Minimum progress:** since this session started, at least 3 specification results: merged or opened PRs, or completed
    plan steps that are recorded in the state file.
 3. **Not first:** at least 150 assistant calls in this session (all transcripts of it together). A handoff is never
    the first or the only action of a session; a session started from a handoff document works first.
@@ -32,11 +32,11 @@ let auto-compaction run. Do not ask the Operator to run `/compact` for a context
 
 ## Handoff package (minimal)
 
-One file `.tmp/session/handoff/<roadmap>-<YYYYMMDD-HHMM>.md`, at most 60 lines, with these lines:
+One file `.tmp/session/handoff/<slug>-<YYYYMMDD-HHMM>.md`, at most 60 lines, with these lines:
 
 ```text
-Roadmap: <name>
-State-file: <repo path of the roadmap state file>
+Specification: <repo path of the delivery specification (core, Delivery specifications)>
+Plan: <repo path of the derived plan / state file>
 Predecessor: <session id>
 Context-at-handoff: <N>k
 Compactions: <N>
@@ -48,7 +48,7 @@ Delta:
 - <what changed since the state file was last written; open items; next step>
 ```
 
-The successor reads the state file and the delta only. It does not re-read the whole roadmap, the accounting
+The successor executes the named specification unchanged and reads the plan and the delta only; it never selects another document. It does not re-read the whole specification, the accounting
 document or earlier handoff files.
 
 ## The successor is a top-level session
@@ -56,7 +56,7 @@ document or earlier handoff files.
 A successor orchestrator is never a linked sub-session, child or fork of the predecessor.
 
 - Mandatory marker: the successor's title starts with `Orchestrator successor:` and its prompt names the handoff
-  file. A session started without both is not a successor and must not take over the roadmap. Worker, signer and
+  file. A session started without both is not a successor and must not take over the specification. Worker, signer and
   auditor sessions never carry the marker.
 
 - Forbidden: `hand_off_to_session`, `start_session` with `context: "fork"`, and leaving a successor started with
@@ -64,11 +64,11 @@ A successor orchestrator is never a linked sub-session, child or fork of the pre
 - `start_session` always creates a linked session. The only tool that removes the link is
   `detach_session` (app action "Detach to top level"). Route A, when the session is attended:
   1. `start_session` (`initiation: "user_asked"` only on a turn the Operator started, `context: "fresh"`), with the
-     marker title and a prompt that names the handoff file and nothing else of the roadmap;
+     marker title and a prompt that names the handoff file and nothing else of the specification;
   2. in the next call, `detach_session` with the new session id;
   3. `get_session` on that id must show `detached: true`. Otherwise stop with `ESCALATION: forbidden action needed`.
   The successor's first action is `get_session("self")`; if it shows a `parentSessionId` that is not detached, it
-  calls `detach_session("self")` before any roadmap work.
+  calls `detach_session("self")` before any specification work.
 - Route B (default when route A is unavailable: unattended session, a turn not started by the Operator, a failed
   detach): write the handoff file, stop all new work and end with
   `ESCALATION: missing access - open a new top-level orchestrator session with: <handoff file path>`.
