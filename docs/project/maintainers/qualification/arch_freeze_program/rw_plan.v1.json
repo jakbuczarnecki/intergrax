@@ -1,9 +1,9 @@
 {
   "schema": "rw_plan.v1",
-  "generated_at": "2026-12-06T19:03:11.247334+00:00",
-  "execution_sha": "bb8580590854166b63cc1765a1e13b335bb51d3f",
+  "generated_at": "2026-12-09T20:19:03.127229+00:00",
+  "execution_sha": "04300ec5bdd0d6c37ad2f007b2939214668fbdf9",
   "read_pin": "aabd3925c48bce40bfa5357f39e81bdc7858f8cc",
-  "bindings_sha256": "552976f0b6a838ea68d6675943d229faf4dd06dadb8617d01c231492cfc06215",
+  "bindings_sha256": "9f5b3f93ad8862f13a725b91790d684025463a5e0942c97a88acdc0495340636",
   "node": "T-AF2-RW-PLAN",
   "notes": [
     "**Authority:** this file is the live RW plan. Older versioned RW plans cited by tickets are kept verbatim in `rw_plan_binding_record/` as historical binding authority; MEP-AF2 Appendix V6 supersedes their train rules.",
@@ -376,11 +376,11 @@
       "negative_tests": [
         {
           "nt_id": "NT-CFG-06-1",
-          "node": "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py::test_no_module_outside_the_provider_package_imports_the_ollama_sdk",
+          "node": "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py::test_no_module_outside_the_provider_packages_imports_a_vendor_llm_sdk",
           "mechanism": "Red at the recorded prefix (RED_FIRST_GA2R_RESULT). An import of the ollama SDK outside the provider boundary fails the scan.",
           "owner_ticket": "T-IGX-043-C",
           "file_state_at_pin": "exists",
-          "function_state_at_pin": "exists"
+          "function_state_at_pin": "absent"
         },
         {
           "nt_id": "NT-CFG-06-2",
@@ -536,11 +536,11 @@
       "negative_tests": [
         {
           "nt_id": "NT-CTR-02-1",
-          "node": "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py::test_no_module_outside_the_provider_package_imports_the_ollama_sdk",
+          "node": "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py::test_no_module_outside_the_provider_packages_imports_a_vendor_llm_sdk",
           "mechanism": "Red at the recorded prefix (RED_FIRST_GA2R_RESULT). An import of the ollama SDK outside the provider boundary fails the scan.",
           "owner_ticket": "T-IGX-051-D",
           "file_state_at_pin": "exists",
-          "function_state_at_pin": "exists"
+          "function_state_at_pin": "absent"
         }
       ],
       "red_first_prefix_sha": "0cee41a88274a53d14bb3558752d55bdde0d0b01",
@@ -582,11 +582,11 @@
       "negative_tests": [
         {
           "nt_id": "NT-CTR-06-1",
-          "node": "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py::test_no_module_outside_the_provider_package_imports_the_ollama_sdk",
+          "node": "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py::test_no_module_outside_the_provider_packages_imports_a_vendor_llm_sdk",
           "mechanism": "Red at the recorded prefix (RED_FIRST_GA2R_RESULT). An import of the ollama SDK outside the provider boundary fails the scan.",
           "owner_ticket": "T-IGX-051-D",
           "file_state_at_pin": "exists",
-          "function_state_at_pin": "exists"
+          "function_state_at_pin": "absent"
         }
       ],
       "red_first_prefix_sha": "0cee41a88274a53d14bb3558752d55bdde0d0b01",
@@ -1462,11 +1462,11 @@
         },
         {
           "nt_id": "NT-REG-09-2",
-          "node": "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py::test_no_module_outside_the_provider_package_imports_the_ollama_sdk",
+          "node": "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py::test_no_module_outside_the_provider_packages_imports_a_vendor_llm_sdk",
           "mechanism": "A banned import fails the scan.",
           "owner_ticket": "T-IGX-051-F",
           "file_state_at_pin": "exists",
-          "function_state_at_pin": "exists"
+          "function_state_at_pin": "absent"
         }
       ],
       "red_first_prefix_sha": "754ee000675d71c1734656702beb0aef8ba58fd8",
@@ -1664,7 +1664,7 @@
         {
           "nt_id": "NT-WF-C01",
           "node": "tests/unit/applications/test_wf_colocated_drain_protocol.py::test_nt_wf_c01_no_isinstance_check_on_colocated_adapter",
-          "mechanism": "NT-WF-C01..C05: the co-located drain path binds the typed consumer protocol. (planned node name declared by this plan; not authored at the read pin)",
+          "mechanism": "NT-WF-C01..C05: the co-located drain path binds the typed consumer protocol.",
           "owner_ticket": "T-IGX-078-C",
           "file_state_at_pin": "absent",
           "function_state_at_pin": "absent"
@@ -1882,7 +1882,7 @@
         {
           "nt_id": "NT-T01-A4-006",
           "node": "tests/unit/scripts/test_t01_runtime_event_tenant_propagation_emitters.py::test_nt_t01_a4_006_seeded_emitter_without_tenant_is_reported",
-          "mechanism": "Every emitter path listed by check_runtime_event_tenant_propagation.py exists, and a seeded emitter that publishes a RuntimeEvent without a tenant is reported. (planned node name declared by this plan; not authored at the read pin)",
+          "mechanism": "Every emitter path listed by check_runtime_event_tenant_propagation.py exists, and a seeded emitter that publishes a RuntimeEvent without a tenant is reported.",
           "owner_ticket": "T-IGX-078-D",
           "file_state_at_pin": "absent",
           "function_state_at_pin": "absent"
@@ -1928,7 +1928,7 @@
       "operator_decision_id": "OD-AF-CLOSE-B2",
       "operator_decision_ref": "docs/project/maintainers/qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md#OD-AF-CLOSE-B2",
       "evidence_negative_test": "tests/unit/scripts/test_t01_runtime_event_tenant_propagation_emitters.py::test_nt_t01_a4_006_seeded_emitter_without_tenant_is_reported",
-      "evidence_mechanism": "Every emitter path listed by check_runtime_event_tenant_propagation.py exists, and a seeded emitter that publishes a RuntimeEvent without a tenant is reported. (planned node name declared by this plan; not authored at the read pin)",
+      "evidence_mechanism": "Every emitter path listed by check_runtime_event_tenant_propagation.py exists, and a seeded emitter that publishes a RuntimeEvent without a tenant is reported.",
       "evidence_certification_obligation": "The owner ticket must record the negative node red at its pre-fix SHA and green after the fix before certification."
     },
     {
@@ -2052,7 +2052,7 @@
         {
           "nt_id": "NT-WF-B01",
           "node": "tests/unit/runtime/nexus/test_wf_exposure_payload_typed_seam.py::test_nt_wf_b01_no_object_typed_exposure_annotation_remains",
-          "mechanism": "NT-WF-B01..B06: the Nexus exposure path carries a bounded typed payload; no object-typed exposure, accepted or flow-result annotation remains. The EBH-6 Q2-D2 gate files are inverted only by the Operator (Q-WF-04). (planned node name declared by this plan; not authored at the read pin)",
+          "mechanism": "NT-WF-B01..B06: the Nexus exposure path carries a bounded typed payload; no object-typed exposure, accepted or flow-result annotation remains. The EBH-6 Q2-D2 gate files are inverted only by the Operator (Q-WF-04).",
           "owner_ticket": "T-IGX-078-C",
           "file_state_at_pin": "absent",
           "function_state_at_pin": "absent"
@@ -2094,7 +2094,7 @@
       "operator_decision_id": "OD-AF-CLOSE-B2",
       "operator_decision_ref": "docs/project/maintainers/qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md#OD-AF-CLOSE-B2",
       "evidence_negative_test": "tests/unit/runtime/nexus/test_wf_exposure_payload_typed_seam.py::test_nt_wf_b01_no_object_typed_exposure_annotation_remains",
-      "evidence_mechanism": "NT-WF-B01..B06: the Nexus exposure path carries a bounded typed payload; no object-typed exposure, accepted or flow-result annotation remains. The EBH-6 Q2-D2 gate files are inverted only by the Operator (Q-WF-04). (planned node name declared by this plan; not authored at the read pin)",
+      "evidence_mechanism": "NT-WF-B01..B06: the Nexus exposure path carries a bounded typed payload; no object-typed exposure, accepted or flow-result annotation remains. The EBH-6 Q2-D2 gate files are inverted only by the Operator (Q-WF-04).",
       "evidence_certification_obligation": "The owner ticket must record the negative node red at its pre-fix SHA and green after the fix before certification."
     },
     {
@@ -2107,7 +2107,7 @@
         {
           "nt_id": "NT-WF-B01",
           "node": "tests/unit/runtime/nexus/test_wf_exposure_payload_typed_seam.py::test_nt_wf_b01_no_object_typed_exposure_annotation_remains",
-          "mechanism": "NT-WF-B01..B06: same typed seam as FRZ-TYP-01, with the same Operator condition (Q-WF-04). (planned node name declared by this plan; not authored at the read pin)",
+          "mechanism": "NT-WF-B01..B06: same typed seam as FRZ-TYP-01, with the same Operator condition (Q-WF-04).",
           "owner_ticket": "T-IGX-078-C",
           "file_state_at_pin": "absent",
           "function_state_at_pin": "absent"
@@ -2149,7 +2149,7 @@
       "operator_decision_id": "OD-AF-CLOSE-B2",
       "operator_decision_ref": "docs/project/maintainers/qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md#OD-AF-CLOSE-B2",
       "evidence_negative_test": "tests/unit/runtime/nexus/test_wf_exposure_payload_typed_seam.py::test_nt_wf_b01_no_object_typed_exposure_annotation_remains",
-      "evidence_mechanism": "NT-WF-B01..B06: same typed seam as FRZ-TYP-01, with the same Operator condition (Q-WF-04). (planned node name declared by this plan; not authored at the read pin)",
+      "evidence_mechanism": "NT-WF-B01..B06: same typed seam as FRZ-TYP-01, with the same Operator condition (Q-WF-04).",
       "evidence_certification_obligation": "The owner ticket must record the negative node red at its pre-fix SHA and green after the fix before certification."
     },
     {
