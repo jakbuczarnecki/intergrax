@@ -339,7 +339,7 @@ def test_proven_env_follows_the_requirement_written_in_the_register() -> None:
             {**json.loads(t), "rows": [*json.loads(t)["rows"], {"id": "KR-03", "disposition": "ENV"}]}
         ),
         lambda t: json.dumps({**json.loads(t), "status_values": {"FIXED": "x"}}),  # a changed top-level value
-        lambda t: json.dumps({**json.loads(t), "extra": 1}),  # a new top-level key
+        lambda t: json.dumps({**json.loads(t), "exemptions": 1}),  # a new top-level key that names an exemption
         lambda t: "{not json",
         lambda t: "[]",
     ],
@@ -390,7 +390,7 @@ def test_refresh_recognizes_only_pin_and_timestamp_values() -> None:
         json.dumps({"generated_at": "t1", "read_pin": "a", "tickets": [{"id": "T1", "lane": 3}], "lane_cap": 5}),
         json.dumps({"generated_at": "t1", "read_pin": "a", "tickets": [], "lane_cap": 5}),
         json.dumps(
-            {"generated_at": "t1", "read_pin": "a", "tickets": [{"id": "T1", "lane": 2}], "lane_cap": 5, "n": 1}
+            {"generated_at": "t1", "read_pin": "a", "tickets": [{"id": "T1", "lane": 2}], "lane_cap": 5, "waiver": 1}
         ),
         json.dumps({"generated_at": ["t1"], "read_pin": "a", "tickets": [{"id": "T1", "lane": 2}], "lane_cap": 5}),
         "[1]",
