@@ -17,20 +17,25 @@ def test_classify_each_disposition() -> None:
     assert eder.classify(_row(lifecycle_state="CLOSED")) == eder.FIXED
     assert eder.classify(_row(lifecycle_state="EXCEPTION_ACCEPTED")) == eder.ACCEPTED_RESIDUAL
     assert eder.classify(_row(disposition="DEFERRED_AS_STATED")) == eder.DEFERRED
-    assert eder.classify(_row(disposition="PARTIAL_FIX")) == eder.PARTIAL
     assert eder.classify(_row()) == eder.UNDISPOSED
 
 
-def test_na_needs_evidence() -> None:
+def test_na_needs_decided_state_and_evidence() -> None:
     assert eder.classify(_row(lifecycle_state="WITHDRAWN")) == eder.NA_UNEVIDENCED
     assert eder.classify(_row(lifecycle_state="WITHDRAWN", closure_evidence="x@y")) == eder.NA_EVIDENCED
 
 
-def test_counters_and_check(tmp_path: Path) -> None:
+def test_ingested_na_decision_with_evidence_still_fails_check(tmp_path: Path) -> None:
     path = tmp_path / "r.jsonl"
-    rows = [_row(lifecycle_state="CLOSED"), _row()]
-    path.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    row = _row(register_class="NA_DECISION", closure_evidence="x@y")
+    assert eder.classify(row) == eder.UNDISPOSED
+    path.write_text(json.dumps(row) + "\n", encoding="utf-8")
+    assert eder.main(["--register", str(path), "--check"]) == 1
+
+
+def test_partial_not_established_fails_check_even_when_all_closed(tmp_path: Path) -> None:
+    path = tmp_path / "r.jsonl"
+    path.write_text(json.dumps(_row(lifecycle_state="CLOSED")) + "\n", encoding="utf-8")
+    assert eder.counters(eder.load_rows(path))["partial"] == "NOT_ESTABLISHED"
     assert eder.main(["--register", str(path)]) == 0
     assert eder.main(["--register", str(path), "--check"]) == 1
-    path.write_text(json.dumps(rows[0]) + "\n", encoding="utf-8")
-    assert eder.main(["--register", str(path), "--check"]) == 0

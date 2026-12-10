@@ -4,7 +4,10 @@
 """AFS-W2-03: EDER freeze counters (read-only).
 
 Maps every row of the enterprise debt register to one freeze disposition and prints the counters.
-``--check`` exits 1 unless PARTIAL = 0, DEFERRED = 0, no row is undisposed and every N/A row has evidence.
+PARTIAL cannot be derived: no schema-valid field of ``register_schema.json`` can express it (``disposition``,
+``lifecycle_state``, ``snapshot_currency`` and ``entry_kind`` have no such value), so it is reported as
+NOT_ESTABLISHED and ``--check`` fails on that state (EDER-F-0182). ``--check`` also exits 1 while any row is DEFERRED,
+undisposed, or N/A without evidence. A row is N/A only in a decided lifecycle state (SUPERSEDED, WITHDRAWN).
 """
 
 from __future__ import annotations
@@ -24,7 +27,7 @@ FIXED = "FIXED"
 ACCEPTED_RESIDUAL = "ACCEPTED-RESIDUAL"
 NA_EVIDENCED = "N/A-EVIDENCED"
 NA_UNEVIDENCED = "N/A-UNEVIDENCED"
-PARTIAL = "PARTIAL"
+PARTIAL_STATE = "NOT_ESTABLISHED"
 DEFERRED = "DEFERRED"
 UNDISPOSED = "UNDISPOSED"
 
@@ -35,15 +38,13 @@ def classify(row: Row) -> str:
     """Return the freeze disposition of one register row."""
     lifecycle = str(row.get("lifecycle_state") or "")
     disposition = str(row.get("disposition") or "")
-    if "PARTIAL" in disposition or "PARTIAL" in lifecycle:
-        return PARTIAL
     if disposition.startswith("DEFERRED"):
         return DEFERRED
     if lifecycle == "CLOSED":
         return FIXED
     if lifecycle == "EXCEPTION_ACCEPTED":
         return ACCEPTED_RESIDUAL
-    if lifecycle in {"SUPERSEDED", "WITHDRAWN"} or row.get("register_class") == "NA_DECISION":
+    if lifecycle in {"SUPERSEDED", "WITHDRAWN"}:
         return NA_EVIDENCED if row.get("closure_evidence") or row.get("superseded_by") else NA_UNEVIDENCED
     return UNDISPOSED
 
@@ -59,17 +60,13 @@ def load_rows(path: Path) -> list[Row]:
 def counters(rows: Sequence[Row]) -> dict[str, Any]:
     by_class = Counter(classify(row) for row in rows)
     undisposed_by_disposition = Counter(str(row.get("disposition")) for row in rows if classify(row) == UNDISPOSED)
-    ready = (
-        by_class[PARTIAL] == 0
-        and by_class[DEFERRED] == 0
-        and by_class[UNDISPOSED] == 0
-        and by_class[NA_UNEVIDENCED] == 0
-    )
+    ready = by_class[DEFERRED] == 0 and by_class[UNDISPOSED] == 0 and by_class[NA_UNEVIDENCED] == 0
     return {
         "rows": len(rows),
         "freeze_disposition": dict(sorted(by_class.items())),
         "undisposed_by_disposition": dict(sorted(undisposed_by_disposition.items())),
-        "freeze_ready": ready,
+        "partial": PARTIAL_STATE,
+        "freeze_ready": ready and PARTIAL_STATE == "ESTABLISHED_ZERO",
     }
 
 
