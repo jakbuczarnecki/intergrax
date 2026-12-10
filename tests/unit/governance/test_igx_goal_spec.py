@@ -464,10 +464,13 @@ def _drift_path(root: Path) -> dict:
     return rec
 
 
+DEP_LINE = "<!-- igx-after: AFS-A-09 -->"
+
+
 def _drift_dependency(root: Path) -> dict:
-    rec = _import(root)
-    next(i for i in rec["items"] if i["title"] == "local cleanup")["unmet_after"] = ["AFS-A-09"]
-    return rec
+    """The state a real plan produces: a step names an ``igx-after`` dependency nothing resolves."""
+    (root / "plan.md").write_text(PLAN.replace("- [x] local cleanup\n", f"- [x] local cleanup\n{DEP_LINE}\n"))
+    return _import(root)
 
 
 def _drift_conflict(root: Path) -> dict:
@@ -481,6 +484,8 @@ def _human_fix(root: Path, kind: str) -> None:
         _spec_v(root, SPEC)
     if kind == "conflict":
         (root / "docs" / "other.md").write_text(OTHER, encoding="utf-8")
+    if kind == "dependency":  # what the refusal asks for: the name is fixed in the plan file itself
+        (root / "plan.md").write_text(PLAN, encoding="utf-8")
 
 
 @pytest.mark.parametrize(
@@ -508,13 +513,72 @@ def test_the_commands_in_a_drift_refusal_run_and_clear_the_drift(
     text, closed = rc._judge(rec, gdir, NOW, False)
     assert text and not closed and words in text
     commands = [shlex.split(c)[3:] for c in re.findall(r"`([^`]+)`", text) if c.startswith("python -m scripts.hooks")]
-    assert commands and all("--session" in c and "--epoch" in c for c in commands)
+    if kind == "dependency":  # the plan is the source: the text sends the Operator to the plan file, no CLI drop
+        assert not commands and "--after" not in text and str(root / "plan.md") in text and "AFS-A-09" in text
+    else:
+        assert commands and all("--session" in c and "--epoch" in c for c in commands)
     _human_fix(root, kind)
     for argv in commands:  # the text names every command it wants run: each succeeds verbatim for the owning session
         assert goal.main([*argv, "--root", str(root)]) == goal.OK, (kind, argv, capsys.readouterr().err)
     after = goal.load(gdir, "g")
-    assert "spec_drift" not in after, (kind, after.get("spec_drift"))
-    assert rc.reconcile(after, _probes()).derive != ["spec-sync"]
+    for cycle in range(3):  # then two further Stop cycles over an unchanged plan file: the recovery holds
+        if cycle or kind == "dependency":  # a plan edit takes effect at the next Stop
+            rc._refresh(root, after, "s1", NOW)
+        assert "spec_drift" not in after, (kind, cycle, after.get("spec_drift"))
+        assert rc.reconcile(after, _probes()).derive != ["spec-sync"]
+
+
+def test_a_cli_drop_is_offered_only_for_an_edge_the_record_alone_holds(root: Path, tmp_path: Path) -> None:
+    rec = _import(root)
+    item = next(i for i in rec["items"] if i["title"] == "local cleanup")
+    item["unmet_after"] = ["AFS-A-09"]  # no plan line names it
+    goal.check_spec_drift(rec, root)
+    text = rc._drift_reason(rec)
+    assert f"--id {item['id']} --after" in text and "igx-after" not in text
+    plan_rec = _drift_dependency(root)
+    assert "--after" not in rc._drift_reason(plan_rec)
+
+
+def test_removing_the_unresolved_name_from_the_plan_stays_removed(root: Path) -> None:
+    rec = _drift_dependency(root)
+    assert rec["spec_drift"]["why"] == "dependency"
+    rc._refresh(root, rec, "s1", NOW)
+    assert rec["spec_drift"]["why"] == "dependency"  # the unchanged plan keeps naming it
+    (root / "plan.md").write_text(PLAN, encoding="utf-8")
+    for _ in range(2):
+        rc._refresh(root, rec, "s1", NOW)
+        assert "spec_drift" not in rec and not any(i.get("unmet_after") for i in rec["items"])
+
+
+def test_a_specification_item_is_finished_by_the_cli_not_by_a_checkbox(root: Path) -> None:
+    rec = _import(root)
+    rec["lease"] |= {"owner": "s1", "epoch": 3}
+    for item in rec["items"]:
+        item["state"] = "done" if not item.get("spec_task") else "ready"
+    ready = [i["id"] for i in rec["items"] if i.get("spec_task")]
+    text = rc._block_reason(rec, rc.Decision("continue", items=ready[:1]))
+    assert "--state done" in text and "--session s1 --epoch 3" in text and "criterion" in text and ready[0] in text
+
+
+def test_a_specification_named_late_in_the_plan_is_read(root: Path) -> None:
+    lines = [*(["filler"] * 40), "Specification: docs/spec.md"]
+    assert goal.plan_specs(lines) == [("docs/spec.md", "")]
+    (root / "plan.md").write_text(
+        "# plan\n" + "\n" * 30 + "Specification: docs/spec.md\n\n- [ ] one\n", encoding="utf-8"
+    )
+    assert {i["id"] for i in _import(root)["items"]} >= {"AFS-A-01", "AFS-A-02", "AFS-A-03"}
+
+
+def test_a_pipe_in_a_step_title_survives_a_round_trip(root: Path, tmp_path: Path) -> None:
+    (root / "plan.md").write_text("# plan\n\n- [ ] build a | b\n- [ ] ship it\n", encoding="utf-8")
+    rec = _import(root)
+    ids = {i["title"]: i["id"] for i in rec["items"]}
+    goal.set_item(rec, ids["ship it"], after=[ids["build a | b"]])
+    out = tmp_path / "out.md"
+    goal.export_plan(rec, out, root)
+    back = goal.import_plan("g", out, "s1", root, NOW)
+    got = {i["title"]: i for i in back["items"]}
+    assert got["ship it"]["after"] == [got["build a | b"]["id"]] and not got["ship it"].get("unmet_after")
 
 
 def test_a_conflicting_import_keeps_no_pin_for_the_clashing_specification(root: Path) -> None:
