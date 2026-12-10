@@ -93,7 +93,8 @@ CLAUDE_SURFACE_PINS = {
     # Batch Verification (intentional): verify per package, not per edit, c69a7860 -> 6a0018d6.
     # EXEC-CONTRACT-SIMPLIFY (intentional): simplified execution contract.
     # Mandate retirement (intentional): one global execution policy, 56729395 -> 0a0d5899.
-    "agent-env/skills/igx-run-plan": "32446185a3093bb140aaaf9d7b99c8d17c49a25a",
+    # Delivery specifications (intentional): campaign plans start with the Specification line, 32446185 -> 448de9bd.
+    "agent-env/skills/igx-run-plan": "448de9bdf150c9712024b1dbf5d9a0b9ec495351",
     # T-IGX-123-A (intentional): orchestrator pushes a committed sub-agent branch and opens its PR.
     # T-IGX-145-A (intentional): guarded merge via igx_gov merge, 3b119a41 -> dced25d8.
     # T-IGX-152-A (intentional): correction limit, publication labels, default deny, dced25d8 -> b50eed7f.
