@@ -60,9 +60,9 @@ def run_ticket(*, profile: str = "fast", skip_smoke: bool = False) -> int:
         if _push_touches_runtime(push_paths()):
             print(
                 "[WARN] Diff touches runtime/agents/tests — consider: "
-                "uv run python -m scripts.governance.igx_gov ticket --profile smoke",
+                "uv run python -m scripts.governance.igx_gov prepush --profile smoke",
                 file=sys.stderr,
             )
 
-    print("[INFO] igx_gov ticket: OK")
+    print("[INFO] igx_gov prepush: OK")
     return 0
