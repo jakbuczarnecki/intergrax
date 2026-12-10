@@ -792,20 +792,26 @@ def import_plan(goal: str, plan: Path, session: str, root: Path, now: float) -> 
     )
     rec["source_plan"] = str(plan)
     rec["stopped"] = str(plan.resolve()) in stopped
-    n = 0
+    seen: dict[str, int] = {}
     for line in data.decode("utf-8", errors="replace").splitlines():
         m = _STEP.match(line)
         if not m:
             continue
-        n += 1
         mark, title = m.group(1).lower(), m.group(2)
-        item = {"id": f"s{n}", "title": title, "after": [], "scope": [], "attempts": 0}
+        key = " ".join(_WAITING.sub("", title).rstrip(" -:").split()).lower()  # the step text without mark and wait
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            key = f"{key} #{seen[key]}"  # a duplicate step gets an occurrence suffix
+        item = {"id": "p" + hashlib.sha1(key.encode()).hexdigest()[:10], "title": title}  # noqa: S324
+        item |= {"after": [], "scope": [], "attempts": 0, "plan_key": key}
         item["state"] = "done" if mark == "x" else "blocked" if mark == "!" else "ready"
         wait = _WAITING.search(title) if mark == "!" else None
+        item["plan_wait"] = wait.group(1).strip() if wait else ""
         if wait:
             kind = wait_kind(wait.group(1))
             item["state"], item["wait"] = "waiting", f"{kind} {item['id']}"
             set_wait(rec, kind, item["id"], item=item["id"])
+        item["plan_state"] = item["state"]
         rec["items"].append(item)
     return rec
 

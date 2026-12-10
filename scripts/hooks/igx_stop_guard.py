@@ -535,12 +535,13 @@ def hook() -> int:
             return _emit(
                 {"followup_message": reason} if _native_cursor(data) else {"decision": "block", "reason": reason}
             )
+        if not _native_cursor(data) and _goal_mode() == "on":
+            # Claude Code: the decision comes from igx_reconcile; its root is the checkout, not the active-plan pointer
+            result = _live_stop(data)
+            return _emit(result) if result else 0
         root = _discover_root(data)
         if root is None:
             return 0
-        if not _native_cursor(data) and _goal_mode() == "on":
-            result = _live_stop(data)  # Claude Code: the decision comes from igx_reconcile (plan 3.2, 10.5)
-            return _emit(result) if result else 0
         captured = _shadow_capture(data)
         result = decide(root, data)
         _shadow(data, result, captured)
@@ -695,6 +696,21 @@ def _cli_start(root: Path, args: list[str], session: str, takeover: bool, resume
     return 0
 
 
+def _stop_records(root: Path, plan: Path, session: str) -> None:
+    """Mode ``on``: the Operator stop of a plan is the sticky stop of every goal record backed by that plan."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import igx_goal
+        import igx_reconcile
+
+        gdir = igx_goal.goals_dir(cwd=root)
+        for rec in igx_reconcile._records(gdir):
+            if igx_reconcile._same_plan(rec, plan):
+                igx_goal.stop(gdir, rec["id"], session)
+    except Exception as exc:  # noqa: BLE001 - the stopped-plans file still holds the stop; the merge applies it
+        sys.stderr.write(f"goal record not stopped: {exc}\n")
+
+
 def _cli_stop(root: Path, session: str, takeover: bool) -> int:
     reason = _conflict(root, None, session, takeover)
     if reason:
@@ -710,6 +726,8 @@ def _cli_stop(root: Path, session: str, takeover: bool) -> int:
         pass
     owner = str(_load_state(root).get("owner") or "")
     _clear(root)
+    if plan_path is not None and open_n and _goal_mode() == "on":
+        _stop_records(root, plan_path, owner or session)
     if plan_path is not None and open_n:
         stopped = _stopped(root)
         stopped[str(plan_path)] = {"session": owner or session, "open": open_n}
