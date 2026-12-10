@@ -63,7 +63,7 @@ applications/ MAY import from agents/ and intergrax/
 
 ## Delivery (canonical; other sources point here)
 
-- The Operator's order in chat (or an accepted plan) authorizes the task and its scope. No further authorization artifact exists or is needed.
+- The Operator's order in chat (or an accepted plan) authorizes the task and its scope. No ticket, mandate or other authorization artifact is created or updated; historical tickets are reference only.
 - Ordinary change (product code, `tests/`, `docs/`): own branch, proportionate tests, commit, push, PR (description = record), `igx_gov merge`.
 - Elevated change (guard class `elevated`, `governance/merge_policy/protected_paths.yaml`): same path, plus the independent review record, SHA binding and the non-weakening check (`/igx-autonomy`). `History: preserve`: merge commit.
 - Exit 2 (failed gate): fix, re-run `igx_gov merge` (2 ineffective attempts, then `ESCALATION`). Exit 3: Operator-tier path, invalid or tampered policy, or reserved decision.
