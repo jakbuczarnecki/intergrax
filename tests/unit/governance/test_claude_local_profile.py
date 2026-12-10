@@ -13,9 +13,10 @@ PROFILES = Path(__file__).resolve().parents[3] / "scripts" / "claude" / "profile
 def test_profile_files_are_valid_and_hooks_are_advisory() -> None:
     profile = json.loads((PROFILES / "token-economy.settings.json").read_text(encoding="utf-8"))
     assert set(profile) == {"env", "hooks"}
-    assert set(profile["hooks"]) == {"PostToolUse", "SessionStart"}
+    # Package C: the context budget and the compact pointer are removed; the profile keeps only env settings.
+    assert profile["hooks"] == {}
     blob = json.dumps(profile)
-    assert "igx_context_budget.py" in blob and "igx_compact_pointer.py" in blob
+    assert "igx_context_budget.py" not in blob and "igx_compact_pointer.py" not in blob
     assert "permissions" not in blob and "model" not in profile["env"]
     empty = json.loads((PROFILES / "mcp-empty.json").read_text(encoding="utf-8"))
     assert empty == {"mcpServers": {}}
@@ -49,7 +50,7 @@ def test_apply_backs_up_and_rollback_restores(tmp_path: Path) -> None:
     assert json.loads(target.read_text(encoding="utf-8")) == original
     assert alp.main([str(target)]) == 0
     applied = json.loads(target.read_text(encoding="utf-8"))
-    assert applied["permissions"] == original["permissions"] and "hooks" in applied
+    assert applied["permissions"] == original["permissions"] and "env" in applied
     assert len(alp.backups(target)) == 1
     assert alp.main([str(target), "--rollback"]) == 0
     assert json.loads(target.read_text(encoding="utf-8")) == original

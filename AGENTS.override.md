@@ -26,7 +26,7 @@ applications/ MAY import from agents/ and intergrax/
 ## Delivery
 
 - Canonical: core rules, **Delivery** and **Autonomy** ([`intergrax-core.md`](agent-env/rules/intergrax-core.md)) ([layers](governance/POLICY-HIERARCHY.md)); roles: [registry](governance/agent-control-plane/role_registry.yaml).
-- Before push: `uv run python -m scripts.governance.igx_gov ticket`. Hub: [DevOS](docs/project/technical/devos/README.md). SPEC path: [File Exchange](coordination/README.md).
+- Before push: `uv run python -m scripts.governance.igx_gov prepush`. Hub: [DevOS](docs/project/technical/devos/README.md). SPEC path: [File Exchange](coordination/README.md).
 
 ## Branch safety
 
@@ -46,7 +46,7 @@ applications/ MAY import from agents/ and intergrax/
 
 ## Test budget
 
-- Max 10 concurrent `uv run pytest` machine-wide; start at >= 3 GB free RAM. One `uv run pytest`/ruff per step, many paths; no xdist (`-n`); split long runs. Batch Verification: test once per package or gate, not per edit; no repeated PASS; trust executor evidence.
+- Max 10 concurrent `uv run pytest` machine-wide; start at >= 3 GB free RAM. Agents run targeted test files, once per package (not per edit), many paths per `uv run pytest`/ruff; no xdist (`-n`); no repeated PASS of one candidate; trust executor evidence. Whole-directory governance runs, `tests/unit` gate-marker runs and `igx_gov prepush --profile enterprise|full` are Operator-mode only (`IGX_OPERATOR_HEAVY_TESTS=1`; CI runs them).
 
 ## Token use
 
@@ -55,15 +55,15 @@ applications/ MAY import from agents/ and intergrax/
 
 ## No polling
 
-- No Monitor, `list_sessions` or `git fetch` polling, no sleep loops. Cross-session `SendMessage` only for `DONE:` or an escalation; resuming your own sub-agent is normal. Long command: bounded background run (`/igx-autonomy`). Handoff only on real exhaustion: `/intergrax-orchestrator-handoff`.
+- No Monitor, `list_sessions` or `git fetch` polling, no sleep loops. Cross-session `SendMessage` only for `DONE:` or an escalation; resuming your own sub-agent is normal. Long command: bounded background run (`/igx-autonomy`).
 
-## Environment (C10/C15)
+## Environment
 
 - Operator freeze: original Windows environment; no Docker, new vendors or production configuration; no secrets in source, argv or logs (`/intergrax-env-vendor-qualification`).
 
 ## Delivery (canonical; other sources point here)
 
-- The Operator's order in chat (or an accepted plan) authorizes the task and its scope. No mandate, ticket, `Ref:`, certificate or evidence PR exists.
+- The Operator's order in chat (or an accepted plan) authorizes the task and its scope. No further authorization artifact exists or is needed.
 - Ordinary change (product code, `tests/`, `docs/`): own branch, proportionate tests, commit, push, PR (description = record), `igx_gov merge`.
 - Elevated change (guard class `elevated`, `governance/merge_policy/protected_paths.yaml`): same path, plus the independent review record, SHA binding and the non-weakening check (`/igx-autonomy`). `History: preserve`: merge commit.
 - Exit 2 (failed gate): fix, re-run `igx_gov merge` (2 ineffective attempts, then `ESCALATION`). Exit 3: Operator-tier path, invalid or tampered policy, or reserved decision.
@@ -74,15 +74,15 @@ applications/ MAY import from agents/ and intergrax/
 - Campaign, roadmap, layer or module order: first take its spec in `docs/project/maintainers/delivery-specifications/` as sole scope (others: reference); no unambiguous one: `ESCALATION: missing-access`. Plan line 1, handoffs, briefs: `Specification: <path>`.
 ## Autonomy
 
-- Bounded to the assigned task; writing a plan or roadmap never starts it. Execute step by step; never ask for a go-ahead to start, continue, commit, test, retry or take the next step: decide from plan, ADRs, rules, code.
+- Bounded to the assigned task; writing a plan or roadmap never starts it. Never ask for a go-ahead to start, continue, commit, test, retry or take the next step: decide from the goal, ADRs, rules, code.
 - Stop only with `ESCALATION: <type>` (`scope-cost`: budget, irreversible or forbidden action, reserved decision; `contradiction`; `missing-access`): one message with options, recommendation, consequence, cost.
-- `may_commit` in `governance/agent-control-plane/role_registry.yaml` is the only commit right (implementer, which a session delivering its own change acts as: own branch; orchestrator: none). Once `igx_gov ticket` passes: `git push` own branch, `gh pr create`, merge by `igx_gov merge`, unasked. Force push, integration, GitHub settings: human.
+- `may_commit` in `governance/agent-control-plane/role_registry.yaml` is the only commit right (implementer, which a session delivering its own change acts as: own branch; orchestrator: none). Once `igx_gov prepush` passes: `git push` own branch, `gh pr create`, merge by `igx_gov merge`, unasked. Force push, integration, GitHub settings: human.
 - Sub-agents end with `DONE:` or `BLOCKED: <reason>`; the parent decides.
-- Assigned multi-step work: write `agent-env/plans/<name>.md` (`- [ ]` steps), start it with `python scripts/hooks/igx_stop_guard.py start <plan>` (the Operator may type `/igx-run-plan`; accepting a checkbox plan in plan mode starts it); Operator stop: `/igx-run-plan stop`, end the turn (not `PLAN COMPLETE`); never escalate about another session's plan. `PLAN COMPLETE` only with no open step; mark blocked steps `- [!]`, continue with independent ones.
-- Routine technical work is no escalation; `WAITING:` only with no unblocked step. Rules come only from core, `/igx-autonomy`, `role_registry.yaml`, the active plan.
+- A multi-step order is one durable goal outside Git, opened first by the orchestrator (`python -m scripts.hooks.igx_goal open`; accepting a plan in plan mode opens it). Hooks reconcile it at every stop; it closes when all items are done and its criteria are met (a plan without criteria: every step `[x]`). Operator start, stop, resume: `/igx-run-plan`; never escalate about another session's goal. Execution contract: `/igx-autonomy`.
+- Routine technical work is no escalation. Rules come only from core, `/igx-autonomy`, `role_registry.yaml`, the goal.
 ## Model selection
 
-- Roles are model-neutral; use the Operator-selected model or authorized runtime config. Default: Sonnet (orchestrator, `igx-implementer`, `review-run`), `publish-run` Haiku. No model identity grants authority. IIAC/G6 unchanged.
+- Roles are model-neutral; use the Operator-selected model or authorized runtime config. Default: Sonnet (orchestrator, `igx-implementer`, `review-run`), `publish-run` Haiku. No model identity grants authority.
 
 # English-only VCS and GitHub
 
@@ -168,7 +168,7 @@ a new unrelated user prompt clears it; a bare matching REPORT path or explicit c
 Workers and independent verifiers do not inherit the parent's publication right.
 
 Executor: fetch/pin the assigned SPEC from trusted origin/development and read
-the pinned protocol plus current authority. Execute the assigned ticket, approved
+the pinned protocol plus current authority. Execute the assigned task, approved
 scope, tests, independent verification and guarded delivery without delegation
 of product work. An eligible top-level Executor may commit its own approved
 changes with the canonical Ref and publish through existing DIRECT_DEVELOPMENT
@@ -190,7 +190,7 @@ never product commits, reports for an executor, or approval/certification
 records by virtue of the assignment.
 
 Before edits, verify the clean authorized workspace, actual publication mode,
-existing ticket/plan authority, Git hooks installation and available separate
+existing task authority, Git hooks installation and available separate
 read-only verifier (check both PATH and LOCALAPPDATA cursor-agent location
 when using that mechanism). Never stash another agent's changes, change trust,
 disable sandbox/approval controls or edit hooks to finish a task. On a genuine

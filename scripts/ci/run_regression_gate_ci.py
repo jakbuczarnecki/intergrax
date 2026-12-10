@@ -190,8 +190,8 @@ def _gate_tests_job() -> Job:
                     "tests/unit",
                     "-m",
                     "gate and not no_ci",
-                    "-n",
-                    "auto",
+                    # CI keeps xdist; a local (Operator mode) run follows the no-xdist rule of the test budget.
+                    *(["-n", "auto"] if os.environ.get("CI") else []),
                     "-q",
                     "--tb=line",
                 ],

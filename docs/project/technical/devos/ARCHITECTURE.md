@@ -142,7 +142,7 @@ sequenceDiagram
   OR->>OR: optional agent-env/plans plan with steps
   OR->>IM: package scope and write set
   IM->>IM: implement, commit
-  IM->>GV: igx_gov ticket
+  IM->>GV: igx_gov prepush
   GV-->>IM: SDD check, policy registry, fast regression
   IM->>GH: git push own branch, gh pr create
   GH-->>GH: guard-required checks: ci-smoke, boundary-gates
@@ -162,7 +162,7 @@ Steps in words:
 2. For multi-step work the orchestrator writes a plan file under `agent-env/plans/` with `- [ ]` steps; accepting it
    starts the Claude Code stop guard.
 3. An implementer works in its own worktree, limited to the package scope, and commits on its own branch.
-4. `igx_gov ticket` runs the local quality sequence. After it passes, the agent may push its own branch and open the PR.
+4. `igx_gov prepush` runs the local quality sequence. After it passes, the agent may push its own branch and open the PR.
 5. The merge guard requires two checks (the `development` ruleset requires none). Other red or pending jobs still block it unless the policy lists them as informational.
 6. For an elevated PR an independent reviewer records `Review: PASS @ <sha>` in the PR description. The implementer never reviews or merges.
 7. `igx_gov merge` evaluates checks C2-C8, merges, and verifies the merge commit. Paths in the operator tier, or any failed

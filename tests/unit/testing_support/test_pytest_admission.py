@@ -174,6 +174,58 @@ def test_skip_reason(env: dict[str, str], expected: str | None) -> None:
     assert adm.admission_skip_reason(env) == expected
 
 
+def _heavy(args: list[str], mark: str = "", env: dict[str, str] | None = None, tmp: Path | None = None) -> str | None:
+    root = tmp if tmp is not None else Path(__file__).resolve().parents[3]
+    return adm.heavy_run_reason(args, mark, root, root, env or {})
+
+
+def test_heavy_runs_are_refused_without_operator_mode(tmp_path: Path) -> None:
+    (tmp_path / "tests/unit/governance").mkdir(parents=True)
+    for args, mark in (
+        (["tests/unit/governance"], ""),
+        (["tests/unit/governance/"], ""),
+        (["-q", "tests/unit/governance", "-x"], "not slow"),
+        (["tests/unit"], "gate and not no_ci"),
+        (["tests"], "gate"),
+        ([str(tmp_path)], "gate"),
+    ):
+        reason = _heavy(args, mark, tmp=tmp_path)
+        assert reason and ("governance" in reason or "gate marker" in reason), (args, mark)
+
+
+def test_heavy_check_allows_targeted_runs_operator_mode_and_ci(tmp_path: Path) -> None:
+    (tmp_path / "tests/unit/governance").mkdir(parents=True)
+    (tmp_path / "tests/unit/governance/test_a.py").write_text("", encoding="utf-8")
+    (tmp_path / "tests/unit/runtime").mkdir(parents=True)
+    assert _heavy(["tests/unit/governance/test_a.py"], tmp=tmp_path) is None
+    assert _heavy(["tests/unit/governance/test_a.py::test_x", "tests/unit/governance/test_b.py"], tmp=tmp_path) is None
+    assert _heavy(["tests/unit/runtime"], "gate", tmp=tmp_path) is None  # not the whole unit tree
+    assert _heavy(["tests/unit"], "", tmp=tmp_path) is None  # no gate marker
+    assert _heavy(["tests/unit"], "not gate", tmp=tmp_path) is None
+    assert _heavy(["tests/unit/governance"], tmp=tmp_path, env={adm.HEAVY_ENV: "1"}) is None
+    assert _heavy(["tests/unit/governance"], tmp=tmp_path, env={"CI": "true"}) is None
+    assert _heavy(["tests/unit/governance"], tmp=tmp_path, env={adm.HEAVY_ENV: "0"})  # only 1 is Operator mode
+
+
+def test_hook_refuses_a_heavy_run_with_the_alternative(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (tmp_path / "tests/unit/governance").mkdir(parents=True)
+    for name in ("CI", adm.HEAVY_ENV):
+        monkeypatch.delenv(name, raising=False)
+
+    class Heavy:
+        args = ["tests/unit/governance"]
+        rootpath = tmp_path
+        option = type("O", (), {"markexpr": ""})()
+        invocation_params = type("P", (), {"dir": tmp_path})()
+
+    with pytest.raises(pytest.UsageError, match="targeted test files") as caught:
+        adm.apply_pytest_admission(Heavy())  # type: ignore[arg-type]
+    assert adm.HEAVY_ENV in str(caught.value)
+    monkeypatch.setenv(adm.HEAVY_ENV, "1")
+    monkeypatch.setenv("IGX_PYTEST_ADMISSION", "off")
+    adm.apply_pytest_admission(Heavy())  # type: ignore[arg-type]  # Operator mode: not refused
+
+
 class _Config:
     def __init__(self, *, worker: bool = False) -> None:
         self.cleanups: list[object] = []

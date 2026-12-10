@@ -157,15 +157,47 @@ jobs:
       - name: Regression gate smoke (SSOT)
         run: uv run --frozen python scripts/ci/run_regression_gate_ci.py --profile smoke --skip-uv-sync
 
+  governance-changes:
+    # Path filter for governance-fast on PRs into `development`: only governance, hook or governance-test changes.
+    if: github.event_name == 'pull_request' && github.base_ref == 'development'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      governance: ${{ steps.scope.outputs.governance }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Changed governance paths
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git diff --name-only "$BASE_SHA" "$HEAD_SHA" | grep -E '^(scripts/governance/|scripts/hooks/|tests/unit/governance/)' > /dev/null; then
+            echo "governance=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "governance=false" >> "$GITHUB_OUTPUT"
+          fi
+
   governance-fast:
-    # T-IGX-173-A: not on PRs into `development` (slow, not required there); runs on PRs into `main` and after merge.
+    # T-IGX-173-A: runs on PRs into `main` and after merge. On PRs into `development` only when the PR changes
+    # scripts/governance/**, scripts/hooks/** or tests/unit/governance/** (job governance-changes).
+    needs: [governance-changes]
     if: >-
-      (github.event_name == 'pull_request' && github.base_ref == 'main') ||
-      (
-        github.event_name == 'push' &&
+      always() && (
+        (github.event_name == 'pull_request' && github.base_ref == 'main') ||
         (
-          github.ref == 'refs/heads/main' ||
-          github.ref == 'refs/heads/development'
+          github.event_name == 'pull_request' && github.base_ref == 'development' &&
+          needs.governance-changes.outputs.governance == 'true'
+        ) ||
+        (
+          github.event_name == 'push' &&
+          (
+            github.ref == 'refs/heads/main' ||
+            github.ref == 'refs/heads/development'
+          )
         )
       )
     runs-on: ubuntu-24.04

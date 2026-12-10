@@ -5,7 +5,7 @@ loading: auto
 
 # Intergrax — env config & vendor qualification
 
-**Authority (semantic detail):** the qualification record the task cites. **Evidence layout:** [intergrax-session-artifacts.md](intergrax-session-artifacts.md) (`.tmp/` only).
+**Authority (semantic detail):** the qualification record the task cites. **Evidence layout:** core Session artifacts (`.tmp/` only).
 
 ## Environment configuration
 
@@ -13,7 +13,7 @@ loading: auto
 - **Forbidden:** hardcoded credentials, API keys, secrets, or production vendor endpoints in source, tests committed as qualification proof, or agent/session artifacts.
 - **Missing mandatory configuration:** fail closed at composition/startup — no silent defaults that widen authority or bypass contracts.
 - **Diagnostic overrides:** explicit operator intent, temporary, isolated (prefer `.tmp/session/<task-id>/` overlays), restored after use; never checked into tracked trees.
-- **Logging & evidence:** no secrets in logs, subprocess argv, process-tree snapshots, or qualification bundles; redact or omit — see session-artifacts rule for capture paths.
+- **Logging & evidence:** no secrets in logs, subprocess argv, process-tree snapshots, or qualification bundles; redact or omit — see core Session artifacts for capture paths.
 
 ## Vendor integration qualification
 
@@ -22,7 +22,7 @@ loading: auto
 - **Contract stubs, fakes, or in-process doubles** are not real vendor integration evidence — label scope accordingly in qualification records.
 - Preserve **platform-defined contracts**, provider **replaceability**, and **sanctioned composition ownership** (as defined by the qualification record the task cites); no vendor-specific shortcuts at semantic boundaries (`intergrax/` ↔ `agents/` ↔ `applications/` layering unchanged).
 
-## Current C10/C15 restriction (operator freeze)
+## Current restriction (operator freeze)
 
 Until explicitly lifted by an Operator decision — **do not change**:
 

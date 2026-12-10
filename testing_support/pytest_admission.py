@@ -24,6 +24,9 @@ When a run is not admitted it waits with backoff up to a bound, then pytest stop
 Environment:
 
 - ``IGX_PYTEST_ADMISSION=off`` disables the check; it is also disabled when ``CI`` is set (GitHub runners).
+- ``IGX_OPERATOR_HEAVY_TESTS=1`` is the Operator mode switch: without it (and without ``CI``) a whole-directory
+  ``tests/unit/governance`` run, or ``tests/unit`` with the ``gate`` marker, is refused (:func:`heavy_run_reason`);
+  explicit test file lists are never affected. Agents run targeted files; CI runs the heavy suites.
 - ``IGX_PYTEST_ADMISSION_SLOT`` is set by the admitted run for its children; a nested pytest started by a test
   inherits the admission and skips the check (otherwise a full machine would deadlock).
 - ``IGX_PYTEST_ADMISSION_WAIT_S`` bounds the wait in seconds (default 300; ``0`` fails immediately).
@@ -38,10 +41,11 @@ import atexit
 import json
 import math
 import os
+import re
 import sys
 import tempfile
 import time
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -56,6 +60,8 @@ SLOT_ENV = "IGX_PYTEST_ADMISSION_SLOT"
 SWITCH_ENV = "IGX_PYTEST_ADMISSION"
 WAIT_ENV = "IGX_PYTEST_ADMISSION_WAIT_S"
 DIR_ENV = "IGX_PYTEST_ADMISSION_DIR"
+HEAVY_ENV = "IGX_OPERATOR_HEAVY_TESTS"
+_GATE_MARKER = re.compile(r"(?<!not )\bgate\b")
 # A slot file whose content cannot be parsed is treated as being written for this long before it counts as stale.
 _UNPARSEABLE_GRACE_S = 30.0
 
@@ -398,9 +404,64 @@ def _max_wait_from_env() -> float:
     return min(value, MAX_WAIT_CAP_S)
 
 
+def heavy_run_reason(
+    args: Sequence[str],
+    markexpr: str,
+    root: Path,
+    cwd: Path,
+    env: Mapping[str, str] | None = None,
+) -> str | None:
+    """Why a run is an Operator-mode heavy run (whole governance directory, or ``tests/unit`` with ``gate``).
+
+    ``None`` when it is allowed: ``CI`` is set, ``IGX_OPERATOR_HEAVY_TESTS=1`` is set, or the arguments name
+    test files, node ids or other directories.
+    """
+    env = os.environ if env is None else env
+    if env.get("CI") or env.get(HEAVY_ENV, "").strip() == "1":
+        return None
+    governance = (root / "tests" / "unit" / "governance").resolve()
+    unit = (root / "tests" / "unit").resolve()
+    covers_unit = {unit, (root / "tests").resolve(), root.resolve()}
+    gate = bool(_GATE_MARKER.search(markexpr or ""))
+    for arg in args:
+        if arg.startswith("-"):
+            continue
+        path = (cwd / arg.split("::", 1)[0]).resolve()
+        if not path.is_dir():
+            continue
+        if path == governance:
+            return "a whole-directory run of tests/unit/governance"
+        if gate and path in covers_unit:
+            return "a run of tests/unit with the gate marker"
+    return None
+
+
+def _refuse_heavy_run(config: pytest.Config) -> None:
+    args = getattr(config, "args", None)
+    rootpath = getattr(config, "rootpath", None)
+    params = getattr(config, "invocation_params", None)
+    if args is None or rootpath is None or params is None:
+        return  # not a real pytest config (unit tests of the hook use stand-ins)
+    reason = heavy_run_reason(
+        [str(a) for a in args],
+        str(getattr(getattr(config, "option", None), "markexpr", "") or ""),
+        Path(str(rootpath)),
+        Path(str(params.dir)),
+    )
+    if reason is not None:
+        raise pytest.UsageError(
+            f"pytest refused {reason}: Operator mode only (CI runs it). Run the targeted test files instead, e.g. "
+            f"`uv run pytest tests/unit/governance/<test_file>.py -q`, once per package. Operator mode: set "
+            f"{HEAVY_ENV}=1 in the process environment (agent-env/rules/intergrax-core.md, Test budget)."
+        )
+
+
 def apply_pytest_admission(config: pytest.Config) -> None:
     """Gate a new top-level pytest run; called once from the root ``pytest_configure``."""
-    if hasattr(config, "workerinput") or admission_skip_reason() is not None:
+    if hasattr(config, "workerinput"):
+        return
+    _refuse_heavy_run(config)
+    if admission_skip_reason() is not None:
         return
     slot_dir = default_slot_dir()
     try:

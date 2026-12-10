@@ -71,7 +71,7 @@ Include **only**:
 8. Remaining risks
 9. Out-of-scope findings
 10. Suggested next step (one line)
-11. One-line commit message (English); commit inside ticket scope, push/PR/merge only as pre-authorized
+11. One-line commit message (English); commit inside the task scope; publication per core Delivery
 
 ---
 
@@ -190,7 +190,7 @@ uv run intergrax doctor
 
 **CI/test hotfix:** run only the failing command from GitHub, the exact failing test file, or `uv run python scripts/ci/run_ci_smoke_pytest.py`. Do **not** run the full checklist below unless the operator explicitly requests full harness verification.
 
-**Full harness verification** (domain implementation, architecture changes, milestone closeout):
+**Full harness verification** (Operator mode only; CI runs the same gates on the head SHA - agents run targeted test files once per package, core Test budget) for domain implementation, architecture changes, milestone closeout:
 
 ```bash
 uv run pytest -m "gate and not no_ci" -q

@@ -5,7 +5,7 @@ Records live in ``<git common dir>/igx-goals/<goal-id>.json`` (shadow copies in 
 allocation table in ``alloc.json`` beside them. Every write is a temp file plus ``os.replace`` under one exclusive
 lock file. The record GRANTS NOTHING: nothing here returns an allow decision; it is read only to deny (fencing,
 Operator stop) and to schedule. Nothing in this module is wired into a hook except ``shell_guard_hook``, which
-returns None unless ``IGX_GOAL_MODE=on``.
+is active in the default mode ``on`` (``off`` and ``shadow`` disable it).
 
 Verbs implemented: ``open`` (creates the record; also acquire / takeover of the lease), ``item``, ``wait``,
 ``reserve``, ``release``, ``test-claim``, ``test-record``, ``status``, ``stop``, ``resume``, ``import-plan``,
@@ -92,6 +92,12 @@ def pid_alive(pid: int) -> bool:
     except OSError:
         return True
     return True
+
+
+def mode() -> str:
+    """``IGX_GOAL_MODE``: ``off`` and ``shadow`` as named; empty or any other value is the default, ``on``."""
+    value = os.environ.get("IGX_GOAL_MODE", "").strip().lower()
+    return value if value in ("off", "shadow") else "on"
 
 
 def common_dir(root: Path) -> Path:
@@ -580,7 +586,7 @@ def reserve(
         mine = {
             "id": rid, "goal": goal, "item": item, "session": session, "seq": table["seq"], "at": now,
             "ram_mb": ram_mb, "disk_mb": disk_mb, "scope": scope, "materialized": started,
-            "pid": os.getpid() if pid is None else pid,
+            "pid": pid or 0,  # no producer yet: never this short-lived process
         }  # fmt: skip
         table["reservations"].append(mine)
         _write_json(gdir / ALLOC_FILE, table)
@@ -756,7 +762,19 @@ def test_claim(rec: dict, fp: dict, targets: list[str], mandatory: bool = False)
 # --- plan import / export -------------------------------------------------------------------------------------
 
 _STEP = re.compile(r"^\s*[-*]\s+\[( |x|X|!)\]\s+(.*\S)\s*$")
-_WAITING = re.compile(r"waiting:\s*(\w+)", re.IGNORECASE)
+_WAITING = re.compile(r"waiting:\s*(.*)", re.IGNORECASE)
+
+
+def wait_kind(text: str) -> str:
+    """Wait kind of the text after ``waiting:``: Operator/decision, CI/checks, PR merged, otherwise a task."""
+    low = text.lower()
+    if re.search(r"\b(operator|decision|approval)\b", low):
+        return "operator"
+    if re.search(r"\b(ci|checks?)\b", low):
+        return "checks"
+    if re.search(r"\bmerged?\b", low):
+        return "pr-merged"
+    return "task"
 
 
 def import_plan(goal: str, plan: Path, session: str, root: Path, now: float) -> dict:
@@ -785,11 +803,9 @@ def import_plan(goal: str, plan: Path, session: str, root: Path, now: float) -> 
         item["state"] = "done" if mark == "x" else "blocked" if mark == "!" else "ready"
         wait = _WAITING.search(title) if mark == "!" else None
         if wait:
-            item["state"], item["wait"] = (
-                "waiting",
-                f"{'operator' if wait.group(1).lower() == 'operator' else 'task'} {item['id']}",
-            )
-            set_wait(rec, item["wait"].split()[0], item["id"], item=item["id"])
+            kind = wait_kind(wait.group(1))
+            item["state"], item["wait"] = "waiting", f"{kind} {item['id']}"
+            set_wait(rec, kind, item["id"], item=item["id"])
         rec["items"].append(item)
     return rec
 
@@ -822,10 +838,10 @@ def export_plan(rec: dict, out: Path, root: Path) -> None:
 def shell_guard_hook(data: dict) -> str | None:
     """Renew the caller's heartbeat; deny reason when its lease was superseded and the command has outside effect.
 
-    Inactive unless ``IGX_GOAL_MODE=on``; never raises; never returns an allow.
+    Inactive when ``IGX_GOAL_MODE`` is ``off`` or ``shadow``; never raises; never returns an allow.
     """
     try:
-        if os.environ.get("IGX_GOAL_MODE", "").strip().lower() != "on":
+        if mode() != "on":
             return None
         session = str(data.get("session_id") or "")
         command = str((data.get("tool_input") or {}).get("command") or "")
@@ -858,6 +874,9 @@ def shell_guard_hook(data: dict) -> str | None:
 # --- CLI ------------------------------------------------------------------------------------------------------
 
 
+PID_MAX = 2**31 - 1  # above this no platform pid exists; a larger value would only overflow the probe
+
+
 def _pid(value: str | None, *, required: bool) -> int:
     """Producer pid: a positive integer; omitted is 0 (not started) unless ``required``."""
     if value is None:
@@ -868,8 +887,8 @@ def _pid(value: str | None, *, required: bool) -> int:
         pid = int(value)
     except ValueError:
         raise GoalError(f"bad pid {value!r}") from None
-    if pid <= 0:
-        raise GoalError(f"bad pid {value!r}: must be a positive integer")
+    if not 0 < pid <= PID_MAX:
+        raise GoalError(f"bad pid {value!r}: must be a positive integer up to {PID_MAX}")
     return pid
 
 
@@ -884,7 +903,8 @@ def _build_parser():  # noqa: ANN202
     top.add_argument("--shadow", action="store_true")
     sub = top.add_subparsers(dest="verb", required=True)
     for verb in (
-        "open item wait reserve release test-claim test-record status stop resume import-plan export-plan criterion"
+        "open item wait wake reserve release test-claim test-record status stop resume import-plan export-plan"
+        " criterion"
     ).split():
         p = sub.add_parser(verb)
         p.add_argument("goal", nargs="?", default="")
@@ -892,7 +912,7 @@ def _build_parser():  # noqa: ANN202
         p.add_argument("--epoch", type=int, default=-1)
         for opt in (
             "order spec id after scope state executor branch pr head input title kind arg item pid limit wakeup"
-            " interval"
+            " interval job"
             " ram-mb disk-mb free-ram-mb free-disk-mb junit options targets plan out root source check value inputs"
             " revision met ref reason failure digest wait producer-pid deadline rid"
         ).split():
@@ -976,6 +996,11 @@ def _run(a) -> dict:  # noqa: ANN001, C901, PLR0911, PLR0912
             if a.producer_pid:
                 fields["producer"] = {"pid": int(a.producer_pid), "deadline": float(a.deadline or now + 3600)}
             return set_item(rec, a.id, **fields)
+        if verb == "wake":  # the session records the ONE scheduled wake-up of the goal (``none``: no scheduler tool)
+            if not a.job:
+                raise GoalError("wake needs --job <scheduler job id>, or --job none")
+            set_wakeup(rec, a.job, now, float(a.interval or 900))
+            return rec["lease"]
         if verb == "wait":
             if a.wakeup:
                 set_wakeup(rec, a.wakeup, now, float(a.interval or 900))

@@ -25,4 +25,4 @@ applications/ MAY import from agents/ and intergrax/
 ## Delivery
 
 - Canonical: core rules, **Delivery** and **Autonomy** ([`intergrax-core.md`](agent-env/rules/intergrax-core.md)) ([layers](governance/POLICY-HIERARCHY.md)); roles: [registry](governance/agent-control-plane/role_registry.yaml).
-- Before push: `uv run python -m scripts.governance.igx_gov ticket`. Hub: [DevOS](docs/project/technical/devos/README.md). SPEC path: [File Exchange](coordination/README.md).
+- Before push: `uv run python -m scripts.governance.igx_gov prepush`. Hub: [DevOS](docs/project/technical/devos/README.md). SPEC path: [File Exchange](coordination/README.md).

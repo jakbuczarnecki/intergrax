@@ -138,42 +138,40 @@ def _always_extract(rule_id: str) -> str:
 # T-IGX-177-A: canonical sentence changed (register plans, blocked `- [!]` steps); the Cursor text is unchanged.
 # Autonomy activation fix (2026-12-06): plans in `agent-env/plans/` start the Claude Code stop guard.
 _CORE_PLAN_DONE = (
-    "Assigned multi-step work: write `agent-env/plans/<name>.md` (`- [ ]` steps), start it with "
-    "`python scripts/hooks/igx_stop_guard.py start <plan>` (the Operator may type `/igx-run-plan`; "
-    "accepting a checkbox plan in plan mode starts it); "
-    "Operator stop: `/igx-run-plan stop`, end the turn (not `PLAN COMPLETE`); never "
-    "escalate about another session's plan. `PLAN COMPLETE` only with no open step; mark blocked steps `- [!]`, "
-    "continue with independent ones."
+    "A multi-step order is one durable goal outside Git, opened first by the orchestrator "
+    "(`python -m scripts.hooks.igx_goal open`; accepting a plan in plan mode opens it). Hooks reconcile it at "
+    "every stop; it closes when all items are done and its criteria are met (a plan without criteria: every step "
+    "`[x]`). Operator start, stop, resume: `/igx-run-plan`; "
+    "never escalate about another session's goal. Execution contract: `/igx-autonomy`."
 )
 _CURSOR_PLAN_DONE = (
     "Plan finished: print `PLAN COMPLETE` and a short summary when the approved work is complete "
-    "(Cursor direct execution per `.cursor/rules/igx-cursor-direct-execution.mdc`); verify "
+    "(see `.cursor/rules/igx-cursor-direct-execution.mdc`); verify "
     "publication by the authorized publisher. Where the Operator owns publication, hand off the "
     "verified candidate and report awaiting publication, not completion."
 )
 _CORE_MAY_COMMIT = (
     "`may_commit` in `governance/agent-control-plane/role_registry.yaml` is the only commit "
     "right (implementer, which a session delivering its own change acts as: own branch; "
-    "orchestrator: none). Once `igx_gov ticket` "
+    "orchestrator: none). Once `igx_gov prepush` "
     "passes: `git push` own branch, `gh pr create`, merge by `igx_gov merge`, unasked. Force push, "
     "integration, GitHub settings: human."
 )
 _CURSOR_MAY_COMMIT = (
     "In Cursor, the eligible top-level agent is the sole executor for authorized assignments and "
-    "may commit on the authorized checkout (no `Ref:` trailer; per "
-    "core Delivery) "
-    "(see `.cursor/rules/igx-cursor-direct-execution.mdc`). Subagents and delegated modes still "
+    "may commit on the authorized checkout (core Delivery; "
+    "see `.cursor/rules/igx-cursor-direct-execution.mdc`). Subagents and delegated modes still "
     "follow `may_commit` in `governance/agent-control-plane/role_registry.yaml`. After mandatory "
-    "gates use the authorized publisher: guarded `git push origin development` only when "
-    "authorized; `AUTHORIZED_INTEGRATION` uses the authorized candidate publisher. Binding "
+    "gates use the authorized publisher: `git push` the own branch, open the PR, merge by "
+    "`igx_gov merge`; never push `development` directly. `AUTHORIZED_INTEGRATION` uses the "
+    "authorized candidate publisher. Binding "
     "Operator-only publication and isolated worktree requirements take precedence. Fast-forward "
-    "only; no force push. External acceptance, merge, branch integration and GitHub settings "
-    "stay human."
+    "only; no force push. Acceptance, integration and GitHub settings stay human."
 )
 _CORE_MODEL_SELECTION = (
     "Roles are model-neutral; use the Operator-selected model or authorized runtime "
     "config. Default: Sonnet (orchestrator, `igx-implementer`, `review-run`), `publish-run` Haiku. "
-    "No model identity grants authority. IIAC/G6 unchanged."
+    "No model identity grants authority."
 )
 _CURSOR_MODEL_SELECTION = (
     "Cursor: the Operator-selected model; delegated workers only on Operator request; no fixed "

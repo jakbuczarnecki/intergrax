@@ -86,12 +86,12 @@ size gates keep the always-on context small so agents spend tokens on the task.
 |---|---|---|---|
 | `always` | `intergrax-core`, `intergrax-english-only-commits` | `.mdc`, `alwaysApply: true`, inlined extract | `@agent-env/rules/<id>.md` import in `CLAUDE.md` |
 | `cursor-always` | `igx-cursor-direct-execution`, `igx-cursor-progress-reporting` | `.mdc`, `alwaysApply: true` | not imported |
-| `explicit` | `intergrax-ci-hotfix`, `intergrax-iteration`, `intergrax-orchestrator-handoff` | `.mdc`, `alwaysApply: false` | skill `/<id>`, `disable-model-invocation: true` (Operator only) |
+| `explicit` | `intergrax-ci-hotfix`, `intergrax-iteration` | `.mdc`, `alwaysApply: false` | skill `/<id>`, `disable-model-invocation: true` (Operator only) |
 | `auto` | `intergrax-env-vendor-qualification`, `intergrax-independent-audit`, `intergrax-scenario-factory` | `.mdc`, `alwaysApply: false` | skill `/<id>`, model may invoke |
 | `retired` | see below | none | none |
 
 **Always-on core (`intergrax-core`).** Sections: Branch safety, Attribution, Session artifacts, Test budget, Token use, No
-polling, Orchestrator handoff, Environment (C10/C15), Product first, Autonomy, Model selection. `intergrax-english-only-commits`
+polling, Environment (C10/C15), Product first, Autonomy, Model selection. `intergrax-english-only-commits`
 requires English in commit messages, PR titles and bodies, and `gh pr create` text.
 
 **Retired tombstones.** Their content moved into `intergrax-core` sections; they produce no adapters.
@@ -127,7 +127,7 @@ Rules with `loading` `explicit` or `auto` also become `/<id>` skills in Claude C
 
 | Agent | Tools | Effort / turns | Purpose |
 |---|---|---|---|
-| `igx-implementer` | Read, Edit, Write, Grep, Glob, Bash | medium / 150, isolation worktree | Implements one package or plan step in `<parent>/_wt/<repo>/<slug>`; commits without a trailer; after `igx_gov ticket` may push its own branch and run `gh pr create/view/checks`; never `gh pr merge`, `gh api` writes, `curl`, `git config`, `reset --hard`, `--no-verify`, force push or `INTERGRAX_SKIP_*` |
+| `igx-implementer` | Read, Edit, Write, Grep, Glob, Bash | medium / 150, isolation worktree | Implements one package or plan step in `<parent>/_wt/<repo>/<slug>`; commits without a trailer; after `igx_gov prepush` may push its own branch and run `gh pr create/view/checks`; never `gh pr merge`, `gh api` writes, `curl`, `git config`, `reset --hard`, `--no-verify`, force push or `INTERGRAX_SKIP_*` |
 | `igx-reviewer` | Read, Grep, Glob | medium / 60 | Read-only advisory pre-review; findings as `severity \| path:line \| defect \| failure scenario`; never writes `Review: PASS`, never declares G6 |
 
 Both end with exactly `DONE: <one line>` or `BLOCKED: <reason>` and state that the `maxTurns` stop is not
@@ -155,39 +155,11 @@ restate them.
 
 ## 5. Autonomy model
 
-**What it is.** Autonomy is bounded by the task actually assigned to the session: within it, under the Operator's order
-or a started plan, agents execute step by step and never ask for a go-ahead. A prepared plan starts nothing; an
-Operator stop (`/igx-run-plan stop`, alias `cancel`) records the plan as STOPPED, not complete, and only
-`start <plan> --resume` restarts it.
+**What it is.** Autonomy is bounded by the task actually assigned to the session; within it agents never ask for a go-ahead. The unit of autonomous work is a durable goal, kept in a record outside Git and decided by reconcile at every stop. The rules are stated once: core (Autonomy, Delivery, Test budget) and the execution skill `/igx-autonomy`; the Operator's start, stop and resume commands are `/igx-run-plan`. Overview and tool parity: [AGENT_AUTONOMY.md](../guides/AGENT_AUTONOMY.md).
 
-**Plans.** Multi-step work first writes `agent-env/plans/<name>.md` with `- [ ]` steps; a campaign plan derives from its delivery specification and starts with `Specification: <path>` (core, Delivery specifications). Only accepting a plan with at least
-two steps (one open) via `ExitPlanMode` or `/igx-run-plan <plan>` starts the Claude Code stop guard; writing a plan under
-`agent-env/plans/` prints `prepared, NOT started` and starts nothing. `/igx-run-plan <plan>` starts the guard by hand
-(`status`, `stop` also exist; exit 3 means another session owns an open plan).
+**What agents never do.** Merge outside `igx_gov merge`; use `gh pr merge`, `--admin` or `--auto`; push to `development`; force push; change GitHub settings; review or merge their own elevated PR; declare G6 or IIAC PASS; merge Operator-tier paths. They also do not poll (no Monitor, no `git fetch` loops, no sleep loops).
 
-```mermaid
-stateDiagram-v2
-  [*] --> Open
-  Open --> Done: step finished
-  Open --> Blocked: two failed attempts, mark blocked with reason
-  Blocked --> Open: blocker removed
-  Done --> [*]: no open step, PLAN COMPLETE
-  Blocked --> Escalated: no independent step left
-  Escalated --> [*]: ESCALATION with one of three types
-```
-
-Checkbox forms: `- [ ]` open, `- [x]` done, `- [!] <step> - <reason>` blocked. `PLAN COMPLETE` is accepted only with no
-open step and no blocked step.
-
-**Protocol.**
-
-Sub-agent reports, the decision boundary, escalation and anti-loop rules: `/igx-autonomy` (types: core, Autonomy).
-
-**What agents never do.** Merge outside `igx_gov merge`; use `gh pr merge`, `--admin` or `--auto`; push to `development`;
-force push; change GitHub settings; review or merge their own elevated PR; declare G6 or IIAC PASS; merge Operator-tier paths. They also do not poll (no Monitor, no `git fetch` loops, no sleep loops).
-
-**Why.** Approval round trips are cost without safety once the Operator has given the order. The stop guard and the
-three escalation types keep an autonomous session working until the plan is done while still stopping for real decisions.
+**Why.** Approval round trips are cost without safety once the Operator has given the order. Reconcile and the three escalation types keep an autonomous session working until every acceptance criterion is verified while still stopping for real decisions.
 
 ## 6. Runtime guards
 
@@ -209,13 +181,17 @@ publication checks); `IGX_TOKEN_HOOKS=0` disables the advisory token hooks.
 |---|---|---|
 | PreToolUse Bash / PowerShell | `igx_bash_guard.py` | Publication rules (below); dump limits; any guard error denies |
 | PreToolUse Read | `igx_read_guard.py` | Denies an un-ranged read of a file over 80 KB or 1500 lines (shows an outline); denies an identical repeated read in one context epoch |
-| (inside `igx_read_guard.py`) | `igx_read_budget.py` | Advisory: one line for an un-ranged read over 400 lines; runs in the read guard process, no registration of its own |
 | (inside `igx_bash_guard.py`) | `igx_test_log_hint.py` | Advisory: log pytest output under `.tmp/session/<task>/`; runs in the bash guard process, no registration of its own |
-| PreToolUse session tools | `igx_orch_handoff_guard.py` | Successor-orchestrator handoff needs a handoff file and a measured exhausted context |
-| SessionStart `compact\|resume`, PostCompact | `igx_read_guard.py epoch`, `igx_compact_pointer.py` | New context epoch; pointer to the active plan and its `Specification:` plus a checkpoint under `.tmp/checkpoints/` |
-| Stop | `igx_stop_guard.py` | Blocks stopping while a plan step is open (see section 5); at most three consecutive blocks without checkbox change |
-| PostToolUse | `igx_context_budget.py` | Advisory reminders at 70% and 90% of the context window |
-| PostToolUse `ExitPlanMode`, `Write\|Edit\|MultiEdit` | `igx_stop_guard.py autostart` | `ExitPlanMode` starts the stop guard for a valid plan; writing a plan file only reports `prepared, NOT started` |
+| SessionStart `startup\|resume\|compact` | `igx_reconcile.py session-start` | Digest of at most 15 lines (goal, open criteria, running items, live and dead waits, next ready items, plan and its `Specification:`), the background-task line, and the new read-guard context epoch (compact, resume) |
+| SubagentStop | `igx_reconcile.py subagent-stop` | Worktree sweep of the finished sub-agent (detached; every refusal rule of `igx_worktree_lifecycle`) |
+| Stop | `igx_stop_guard.py` | Mode `on` (default): `igx_reconcile.live_stop` refuses a stop only while a ready item exists, once per progress digest; non-owner, `error`/`aborted` and `stop_hook_active` stops pass; the Operator stop is sticky. Mode `off`, and Cursor: the plan guard of section 5 |
+| PostToolUse `ExitPlanMode` | `igx_stop_guard.py autostart` | `ExitPlanMode` starts the active plan for a valid plan; the goal record is imported on its first Stop |
+
+Registrations in `.claude/settings.json`: 12 before package C (handoff guard, read guard, bash guard, two SessionStart,
+PostCompact, two reclaim, Stop, context budget, two autostart), 6 after (bash guard, read guard, SessionStart, SubagentStop,
+Stop, ExitPlanMode autostart). Removed: the handoff guard and rule, compact pointer, context budget, read budget, the
+reclaim hook (its sweep runs inside `igx_reconcile.py`). `IGX_GOAL_MODE`: `on` (default), `shadow` (old guard decides, new
+code compares), `off`.
 
 `igx_bash_guard.py` publication checks (always on): `git push` needs an explicit remote and refspec and is denied when the
 destination is `development` (also via `HEAD`, `refs/heads/development`, `+` prefix), or with `--no-verify`, `--all`,
@@ -276,8 +252,8 @@ before a server is involved; they are process controls, not server enforcement (
 |---|---|
 | `bootstrap` | Install git hooks, verify push-gate readiness |
 | `doctor` | Run push-gate readiness, policy registry, control-plane verifiers, `sync_agent_env.py --check`; require `GOVERNANCE-MANIFEST.yaml` |
-| `ticket` | Quality sequence: SDD enrollment check, policy registry, regression profile (`--profile fast` default; `smoke`, `enterprise`, `full`) |
-| `before-push` | Alias of `ticket --profile fast --skip-smoke` (`--push-gate-only` runs the push gate) |
+| `prepush` (alias `ticket`) | The single pre-push gate; quality sequence: SDD enrollment check, policy registry, regression profile (`--profile fast` default; `smoke`, `enterprise`, `full`) |
+| `before-push` | Alias of `prepush --profile fast --skip-smoke` (`--push-gate-only` runs the push gate) |
 | `lint` | Ruff on changed paths |
 | `inventory` | Print the DCP component list |
 | `sync-adapters` | Regenerate adapters, matrix and fragments |
@@ -289,7 +265,7 @@ before a server is involved; they are process controls, not server enforcement (
 
 Regression profiles: `fast` runs environment conformance, `uv lock --check`, ruff on changed paths, and two import-boundary
 scripts; `smoke` (job name `ci-smoke`) adds the CI smoke pytest; `enterprise` adds vendor, production-gate and doc-pair
-checks; `full` runs the four gate jobs of `unit-tests.yml`. `ticket` prints a warning (not a failure) when a `fast` run
+checks; `full` runs the four gate jobs of `unit-tests.yml`. `enterprise` and `full` are Operator mode only (CI runs them); agents run targeted test files once per package (core, Test budget). `prepush` prints a warning (not a failure) when a `fast` run
 touches `intergrax/runtime/`, `agents/` or `tests/`, suggesting `--profile smoke`.
 
 ## 8. Merge guard
@@ -460,7 +436,7 @@ always reported.
 | Tests | What they guard |
 |---|---|
 | `tests/unit/governance/test_agent_merge_guard.py`, `test_agent_merge_verify_git.py` | Merge guard checks, path tiers, exit codes |
-| `test_bash_guard.py`, `test_read_guard.py`, `test_stop_guard.py`, `test_subagent_guard.py`, `test_igx_orch_handoff_guard.py` and other hook tests | Hook behavior |
+| `test_bash_guard.py`, `test_read_guard.py`, `test_stop_guard.py`, `test_subagent_guard.py`, `test_igx_reconcile_on.py` and other hook tests | Hook behavior |
 | `test_review_record.py`, `test_review_run.py` | Reviewer routes |
 | `test_agent_env_sync.py`, `test_codex_agent_env.py` | Adapter generation |
 | `test_claude_surface_unchanged.py` (with `fixtures/team_settings_base.json`) | Pins the Claude autonomy surface by git object id |

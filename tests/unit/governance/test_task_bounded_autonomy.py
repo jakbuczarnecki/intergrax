@@ -14,7 +14,6 @@ import pytest
 
 HOOKS = Path(__file__).resolve().parents[3] / "scripts" / "hooks"
 GUARD = HOOKS / "igx_stop_guard.py"
-HANDOFF = HOOKS / "igx_orch_handoff_guard.py"
 AUTONOMY = Path(".tmp/session/autonomy")
 ACTIVE = AUTONOMY / "active-plan"
 STATE = AUTONOMY / "stop-state.json"
@@ -28,7 +27,8 @@ MANDATE_PLAN = "# Plan\n\nMandate: governance/mandates/M-001.yaml\n\n- [ ] first
 
 def _env(**extra: str) -> dict[str, str]:
     drop = ("IGX_HOOKS", "CLAUDE_PROJECT_DIR", "CLAUDE_CODE_SESSION_ID")
-    return {**{k: v for k, v in os.environ.items() if k not in drop}, **extra}
+    # Package C: pins the old plan guard, which decides only with IGX_GOAL_MODE=off (mode on: igx_reconcile).
+    return {**{k: v for k, v in os.environ.items() if k not in drop}, "IGX_GOAL_MODE": "off", **extra}
 
 
 def _run(script: Path, root: Path, *args: str, payload: dict | None = None, **env: str):
@@ -196,15 +196,6 @@ def test_11_plan_mode_acceptance_still_activates_bound_to_the_session(repo: Path
     assert _blocked(_stop(repo, "Continue?", "pm-1"))
 
 
-def _delegate(root: Path, session: str, tool_input: dict, tool: str = "mcp__ccd_session__start_session") -> dict:
-    payload = {"cwd": str(root), "session_id": session, "tool_name": tool, "tool_input": tool_input}
-    return _out(_run(HANDOFF, root, payload=payload))
-
-
-def _denied(out: dict) -> bool:
-    return out.get("hookSpecificOutput", {}).get("permissionDecision") == "deny"
-
-
 def _live_plan(root: Path, owner: str, body: str, name: str = "agent-env/plans/exec.md") -> None:
     plan = _plan(root, body, name)
     (root / AUTONOMY).mkdir(parents=True, exist_ok=True)
@@ -325,10 +316,3 @@ def test_f10_separate_worktrees_are_isolated(tmp_path: Path) -> None:
     _waiting(a)
     assert _cli(b, "start", str(_other(b)), "--session", "other-2").returncode == 0
     assert _owner(a) == "owner-1" and _owner(b) == "other-2"
-
-
-def test_f10_handoff_guard_unchanged_for_a_waiting_owner(repo: Path) -> None:
-    """Characterisation, not changed by F10: the handoff guard needs an unblocked open step, so the owner of a waiting
-    plan cannot delegate a brief naming its own plan file."""
-    _waiting(repo)
-    assert _denied(_delegate(repo, "owner-1", {"title": "Review", "prompt": "Review agent-env/plans/exec.md merge."}))

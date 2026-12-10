@@ -46,11 +46,11 @@ See also [LOCAL_PUSH_GATE.md](LOCAL_PUSH_GATE.md).
 
 ## Delivery DevOS (agent batches)
 
-For ticket-scoped product work, use the unified CLI (hooks unchanged; `igx_gov ticket` adds Ref verification and documents the recommended sequence):
+Agents use the unified CLI; the single local pre-push gate is `igx_gov prepush` (alias `ticket`). The rules are in [`intergrax-core.md`](../../../../agent-env/rules/intergrax-core.md) (Delivery, Test budget) and `/igx-autonomy`; the `enterprise` and `full` profiles are Operator mode only, CI runs them:
 
 ```bash
 uv run python -m scripts.governance.igx_gov bootstrap   # once per clone
-uv run python -m scripts.governance.igx_gov ticket      # before risky push / batch close
+uv run python -m scripts.governance.igx_gov prepush      # before risky push / batch close
 uv run python -m scripts.governance.igx_gov doctor      # hooks + control-plane sanity
 ```
 

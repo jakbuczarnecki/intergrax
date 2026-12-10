@@ -45,7 +45,7 @@ git -C "$MAIN" worktree add --detach "$WT_BASE/<slug>" <sha>                  # 
 
 ## Rules
 
-- `<slug>`: lowercase `[a-z0-9-]`, max 24 chars, named after the ticket or task (`t-igx-019-r3`).
+- `<slug>`: lowercase `[a-z0-9-]`, max 24 chars, named after the task (`pkg-c-docs`).
 - Keep the full path under ~60 characters (Windows MAX_PATH is 260 and fixtures nest deeply); shorten the slug.
 - If the parent of the main checkout is itself inside a git repository, or `MAIN` cannot be resolved, escalate (missing access) and create nothing.
 - Scratch and temporary test directories (for example `pytest --basetemp`) go under `<wt-base>/_scratch/<slug>`: short paths, outside the repo, create the parent first.
@@ -75,7 +75,7 @@ Restore, checkout, switch (also detached), `branch -d`/`-D` and `worktree remove
 
 `scripts/hooks/igx_worktree_lifecycle.py` (`uv run python -m scripts.governance.igx_gov worktrees ...`, allowed without a prompt) manages creation limit, ownership, activity, integration and release; it reads the `igx-owners` claims, native `agent-<id>` names and the desktop session registry, never a second registry.
 
-- **Automatic:** the `SubagentStop` and `SessionEnd` hooks (`igx_worktree_reclaim_hook.py`) and a verified `igx_gov merge` start a detached `reclaim` for the finished subagent, session or merged branch. Nothing to do by hand.
+- **Automatic:** the `SubagentStop` hook (`igx_reconcile.py subagent-stop`) and a verified `igx_gov merge` start a detached `reclaim` for the finished subagent, session or merged branch. Nothing to do by hand.
 - **Campaign end / low disk:** `worktrees reclaim --scope all` (every determined, idle, integrated, clean worktree; also the other sessions' finished ones). `worktrees inventory [--json]` is the dry run: owner, PR state, local changes, removability, reclaimable space. `worktrees space|admit` shows free space; `git worktree add` is denied below `IGX_WT_MIN_FREE_GB` (12): run `reclaim`, then retry.
 - **Removed only with every proof:** ownership determined; not main, `development`/`main`, locked or mid-rebase/merge; no other session active in it within 6 h (`IGX_WT_ACTIVE_HOURS`); clean tree (ignored files do not count); package integrated (HEAD in `origin/development`, or a MERGED PR to `development` contains HEAD: squash-safe) with no open PR stacked on the branch; `.tmp/proof`, `.tmp/session`, `.tmp/evidence` archived to `<wt-base>/_evidence`. Plain `git worktree remove`, then the integrated branch, claims and `_scratch/<slug>`.
 - **Any doubt:** the worktree is kept and reported (`[KEPT] path: reasons`), the run continues. Undetermined ownership is never removed; only the Operator may pass `--include-unowned` (idle 48 h, under `<parent>/_wt/<repo>` only). Runs are idempotent, locked against parallel runs, resumable after an interruption (ledger `<git common dir>/igx-worktree-ledger.jsonl`).

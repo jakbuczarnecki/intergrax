@@ -896,7 +896,8 @@ def test_goal_hook_denies_a_superseded_lease_only_when_the_mode_is_on(tmp_path: 
     rec["lease"].update(owner="s2", epoch=2, sessions=["s1", "s2"])
     goal.save(gdir, rec)
     payload = {"tool_input": {"command": "python -m scripts.hooks.igx_bounded x"}, "cwd": str(tmp_path)}
-    baseline = _decision({**payload, "session_id": "s1"}, IGX_GOAL_DIR=str(gdir))
+    # Package C: the default mode is on, so the pre-goal baseline is mode off.
+    baseline = _decision({**payload, "session_id": "s1"}, IGX_GOAL_DIR=str(gdir), IGX_GOAL_MODE="off")
     assert _decision({**payload, "session_id": "s1"}, IGX_GOAL_DIR=str(gdir), IGX_GOAL_MODE="shadow") == baseline
     assert _decision({**payload, "session_id": "s1"}, IGX_GOAL_DIR=str(gdir), IGX_GOAL_MODE="on") == "deny"
     assert _decision({**payload, "session_id": "s2"}, IGX_GOAL_DIR=str(gdir), IGX_GOAL_MODE="on") == baseline

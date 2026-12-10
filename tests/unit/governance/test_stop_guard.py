@@ -18,7 +18,8 @@ def _env(**extra: str) -> dict[str, str]:
     base = {
         k: v for k, v in os.environ.items() if k not in ("IGX_HOOKS", "CLAUDE_PROJECT_DIR", "CLAUDE_CODE_SESSION_ID")
     }
-    return {**base, **extra}
+    # Package C: pins the old plan guard, which decides only with IGX_GOAL_MODE=off (mode on: igx_reconcile).
+    return {**base, "IGX_GOAL_MODE": "off", **extra}
 
 
 def _stop(root: Path, message: str, *, cwd: Path | None = None, **env: str) -> dict:

@@ -25,7 +25,7 @@ Start with [ARCHITECTURE.md](./ARCHITECTURE.md).
 | [CI-TIER-MAP.md](./CI-TIER-MAP.md) | Local profiles, CI jobs, required checks (summary) |
 | [INDEPENDENT-REVIEW-HANDOFF.md](./INDEPENDENT-REVIEW-HANDOFF.md) | C4 code review routes; G6 / IIAC separation |
 | [EVIDENCE-AND-CERTIFICATION.md](./EVIDENCE-AND-CERTIFICATION.md) | Delivery, verification, certification |
-| [DEVELOPER-QUALITY-PROCESS.md](./DEVELOPER-QUALITY-PROCESS.md) | `igx_gov ticket`, hooks, bypass |
+| [DEVELOPER-QUALITY-PROCESS.md](./DEVELOPER-QUALITY-PROCESS.md) | `igx_gov prepush`, hooks, bypass |
 | [OPERATIONS-AND-RECOVERY.md](./OPERATIONS-AND-RECOVERY.md) | Locks, failed gates, merge refusals |
 | [TOKEN_ECONOMY.md](./TOKEN_ECONOMY.md) | Claude Code token economy (runtime-specific) |
 | [EXEC_ENV_WAVE_FLOW.md](../guides/EXEC_ENV_WAVE_FLOW.md) | Short order-to-merge package flow |
@@ -38,7 +38,7 @@ Source locations:
 - Archived tickets (non-binding): `governance/tickets/`.
 - Control plane: `governance/agent-control-plane/`. Merge policy: `governance/merge_policy/protected_paths.yaml`.
 - Canonical agent environment: `agent-env/` (adapters in `.claude/`, `.cursor/`, `.codex/` are generated).
-- CLI: `uv run python -m scripts.governance.igx_gov` (`ticket`, `doctor`, `merge`, `review-record`, `review-run`, ...).
+- CLI: `uv run python -m scripts.governance.igx_gov` (`prepush`, `doctor`, `merge`, `review-record`, `review-run`, ...).
 
 Cursor publication modes are described in [AGENT-OPERATING-LAYER.md](./AGENT-OPERATING-LAYER.md#63-cursor-and-codex). The
 roadmap neutrality standard and IGX-SDD are in [DELIVERY-LAYER.md](./DELIVERY-LAYER.md#3-roadmaps) and
