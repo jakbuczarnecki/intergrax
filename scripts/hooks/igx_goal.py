@@ -362,7 +362,8 @@ def resume(gdir: Path, goal: str) -> dict:
     """The only place that clears the Operator stop."""
     with locked(gdir):
         rec = load(gdir, goal)
-        rec["stopped"], rec["stop"], rec["refusal"] = False, None, None  # a resumed goal may be refused again
+        rec["stopped"], rec["stop"] = False, None
+        rec["refusal"] = None  # a resumed goal may be refused again
         save(gdir, rec)
         return rec
 
