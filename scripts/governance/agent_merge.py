@@ -54,6 +54,8 @@ decision; 125 tool failure.
 from __future__ import annotations
 
 import argparse
+import ast
+import copy
 import fnmatch
 import hashlib
 import json
@@ -704,10 +706,25 @@ CLASSIFIED_ENTRIES: dict[str, str] = {
     f"{_QUAL}arch_freeze_program/continuation/red_first_*_result.json": "result",
     f"{_QUAL}enterprise_debt_register/": "new_file",
     "docs/audit_results/": "new_file",
+    # Plan files are bound by their digest: no classifier, so a change stays Operator tier. Listed before the directory.
+    "governance/tickets/plans/": "none",
+    "governance/tickets/": "ticket",
+    # Global and suite-wide pytest fixtures: elevated only through the AST check of ``_classify_conftest``.
+    "conftest.py": "conftest",
+    "tests/conftest.py": "conftest",
+    "tests/unit/conftest.py": "conftest",
 }
+CLASSIFIED_PREFIXES = (*CLASSIFIED_PREFIXES, "governance/tickets/")
+# A name that carries a decision, exemption, expiry or skip: never accepted as an added key (fail closed).
+RISK_KEY_RE = re.compile(r"operator|exempt|waiv|expir|overrid|approv|decision|suppress|ignor|skip|deselect|allow", re.I)
+GUARDED_ROW_KEYS = frozenset(
+    {"id", "disposition", "env_proof", "file_scope", "negative_test_id", "nodes_kind", "nodes_enumerated"}
+    | {"status", "evidence_delta", "note", "nodes"}
+)
 REFRESH_KEYS = frozenset({"generated_at", "execution_sha", "read_pin", "bindings_sha256", "integration_head"})
 RESULT_KEYS = REFRESH_KEYS | {"branch", "worktree"}
 STATUS_RANK = {"NARROWED": 1, "PROVEN-ENV": 2, "FIXED": 2}
+STATUS_RANK_NAMES = frozenset({"FIXED", "PROVEN-ENV", "NARROWED"})
 _STATUS_DISPOSITION = re.compile(r"\bdisposition stays ([A-Z]+)\b")
 _STATUS_ENV_PROOF = re.compile(r"\benv_proof is ([A-Z_]+)\b")
 _MISSING = object()
@@ -733,11 +750,33 @@ def _json_object(text: str | None) -> dict[str, Any]:
     return data
 
 
+def _extension_problem(key: str, value: Any, where: str) -> str | None:
+    """None when an added key (with its value) is a recognized safe extension: it names no decision, exemption,
+    expiry or skip, and nothing inside it assigns the Operator-only class ``OUT``. Else the reason."""
+    if RISK_KEY_RE.search(key):
+        return f"{where}: an added key names a decision, exemption, expiry or skip"
+    if isinstance(value, dict):
+        for sub, item in value.items():
+            if (found := _extension_problem(str(sub), item, f"{where}.{sub}")) is not None:
+                return found
+    elif isinstance(value, list):
+        for index, item in enumerate(value):
+            if (found := _extension_problem("", item, f"{where}[{index}]")) is not None:
+                return found
+    elif isinstance(value, str) and value.strip().upper() == "OUT":
+        return f"{where}: an OUT classification is an Operator decision"
+    return None
+
+
 def _same_except(old: Any, new: Any, keys: frozenset[str], where: str = "$") -> str | None:
-    """None when the values are equal apart from scalar values under ``keys``; else the first difference."""
+    """None when the values are equal apart from scalar values under ``keys`` and safe added keys; else the first
+    difference (a removed key, a changed value or an unsafe added key)."""
     if isinstance(old, dict) and isinstance(new, dict):
-        if set(old) != set(new):
-            return f"{where}: keys differ"
+        if set(old) - set(new):
+            return f"{where}: keys removed"
+        for key in sorted(set(new) - set(old)):
+            if (found := _extension_problem(key, new[key], f"{where}.{key}")) is not None:
+                return found
         for key in old:
             scalar = isinstance(old[key], str | int) and isinstance(new[key], str | int)
             if key in keys and scalar and not isinstance(old[key], bool) and not isinstance(new[key], bool):
@@ -757,8 +796,11 @@ def _same_except(old: Any, new: Any, keys: frozenset[str], where: str = "$") -> 
 
 def _classify_register(old: str | None, new: str | None) -> str | None:
     before, after = _json_object(old), _json_object(new)
-    if set(before) != set(after):
-        return "top-level keys differ"
+    if set(before) - set(after):
+        return "a top-level key was removed"
+    for key in sorted(set(after) - set(before)):
+        if (found := _extension_problem(key, after[key], f"$.{key}")) is not None:
+            return found
     for key in before:
         if key != "rows" and before[key] != after[key]:
             return f"top-level {key!r} changed"
@@ -769,14 +811,32 @@ def _classify_register(old: str | None, new: str | None) -> str | None:
         return "rows are not a list of rows with a string id"
     old_rows = {r["id"]: r for r in rows[0]}
     new_rows = {r["id"]: r for r in rows[1]}
-    if len(old_rows) != len(rows[0]) or len(new_rows) != len(rows[1]) or set(old_rows) != set(new_rows):
-        return "a row was added or removed, or an id is not unique"
+    if len(old_rows) != len(rows[0]) or len(new_rows) != len(rows[1]) or set(old_rows) - set(new_rows):
+        return "a row was removed, or an id is not unique"
+    for rid in sorted(set(new_rows) - set(old_rows)):
+        # A new row only registers a red that must still be fixed: a FIX row with no status and no decision field.
+        added = new_rows[rid]
+        if added.get("disposition") != "FIX" or "status" in added:
+            return f"row {rid}: a new row must be a FIX row without a status"
+        for key, value in added.items():
+            if key != "id" and (found := _extension_problem(key, value, f"row {rid}.{key}")) is not None:
+                return found
+        if isinstance(added.get("red_class"), str) and added["red_class"] in STATUS_RANK_NAMES:
+            return f"row {rid}: a new row cannot be classed {added['red_class']} without a status"
     allowed = after.get("status_values")
     for rid, row in new_rows.items():
+        if rid not in old_rows:
+            continue
         was = old_rows[rid]
         for key in sorted(set(was) | set(row)):
             a, b = was.get(key, _MISSING), row.get(key, _MISSING)
             if a == b:
+                continue
+            if a is _MISSING and key not in GUARDED_ROW_KEYS:
+                if (found := _extension_problem(key, b, f"row {rid}.{key}")) is not None:
+                    return found
+                if key == "red_class" and isinstance(b, str) and b in STATUS_RANK_NAMES and row.get("status") != b:
+                    return f"row {rid}: red_class {b} needs the same status"
                 continue
             if key == "status":
                 if not (isinstance(b, str) and b in STATUS_RANK and isinstance(allowed, dict) and b in allowed):
@@ -845,6 +905,134 @@ def _classify_result(old: str | None, new: str | None) -> str | None:
     return _same_except(_json_object(old), _json_object(new), RESULT_KEYS)
 
 
+CONFTEST_FORBIDDEN_RE = re.compile(
+    r"skip|xfail|deselect|ignore_collect|collect_ignore|exitstatus|admission|basetemp|temp_root|temp_plugin|addopts",
+    re.I,
+)
+CONFTEST_GROW_NAMES = frozenset({"CI_SMOKE_FILES", "CI_SMOKE_DIR_PREFIXES"})
+CONFTEST_NEW_NODES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Assign, ast.AnnAssign)
+CONFTEST_PATCHING_RE = re.compile(r"[sd]etattr|[sd]elitem|setitem|\bpatch\b|\bmock\b|Mock")
+
+
+def _conftest_key(node: ast.stmt) -> str:
+    """The name a top-level statement defines (def, class, single-name assignment), else its own dump."""
+    if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
+        return node.name
+    target = (
+        node.targets[0] if isinstance(node, ast.Assign) and len(node.targets) == 1 else getattr(node, "target", None)
+    )
+    return target.id if isinstance(target, ast.Name) else ast.dump(node)
+
+
+def _conftest_dump(node: ast.stmt) -> str:
+    """The node's dump without a leading docstring (a documentation edit is not a behaviour change)."""
+    if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef) and ast.get_docstring(node):
+        node = copy.deepcopy(node)
+        node.body = node.body[1:] or [ast.Pass()]
+    return ast.dump(node)
+
+
+def _classify_conftest(old: str | None, new: str | None) -> str | None:
+    """Non-weakening change of a global pytest fixture file, else the reason it stays Operator tier. Allowed: added
+    imports, added fixtures and helpers, docstring edits, a grown CI smoke list. Refused: a removed, renamed or edited
+    definition, a new pytest hook, a new module-level statement, a skip, xfail, deselect, collect-ignore, admission or
+    temp-root name in new code, a new autouse fixture that patches code instead of the environment, unparseable code."""
+    try:
+        before, after = ast.parse(old or ""), ast.parse(new or "")
+    except (SyntaxError, ValueError, RecursionError):
+        return "not parseable Python"
+    # A module docstring or a bare string statement is documentation, not code.
+    before.body = [n for n in before.body if not (isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant))]
+    after.body = [n for n in after.body if not (isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant))]
+    imports = {ast.dump(n) for n in after.body if isinstance(n, ast.Import | ast.ImportFrom)}
+    new_nodes = {_conftest_key(n): n for n in after.body if not isinstance(n, ast.Import | ast.ImportFrom)}
+    old_keys = set()
+    for node in before.body:
+        if isinstance(node, ast.Import | ast.ImportFrom):
+            if ast.dump(node) not in imports:
+                return "an import was removed or changed"
+            continue
+        key = _conftest_key(node)
+        old_keys.add(key)
+        other = new_nodes.get(key)
+        if other is None:
+            return f"{key!r} was removed or renamed"
+        if _conftest_dump(node) == _conftest_dump(other) or (
+            key in CONFTEST_GROW_NAMES
+            and type(node) is type(other)
+            and {c.value for c in ast.walk(node) if isinstance(c, ast.Constant) and isinstance(c.value, str)}
+            <= {c.value for c in ast.walk(other) if isinstance(c, ast.Constant) and isinstance(c.value, str)}
+        ):
+            continue
+        return f"{key!r} was modified"
+    for key, node in new_nodes.items():
+        if key in old_keys:
+            continue
+        if not isinstance(node, CONFTEST_NEW_NODES):
+            return "a new module-level statement runs at collection"
+        if key.startswith(("pytest_", "collect_ignore")):
+            return f"{key!r} is a new pytest hook or collection setting"
+        source = ast.unparse(node)
+        if CONFTEST_FORBIDDEN_RE.search(source):
+            return f"{key!r} mentions skip, xfail, deselect, collect-ignore, admission or temp-root"
+        if "autouse=True" in source.replace(" ", "") and CONFTEST_PATCHING_RE.search(source):
+            return f"{key!r} is an autouse fixture that patches code"
+    return None
+
+
+TICKET_PROTECTED_RE = re.compile(
+    r"approv|authoriz|delegat|review|plan digest|scope|write set|test contract|acceptance|owner|lease|operator"
+    r"|implementer|priority|status|roles",
+    re.I,
+)
+TICKET_AUTH_RE = re.compile(
+    r"^\s*(?:[-*]\s*)?(?:Approved|Delegation|Delegate session|Review|Reviewer session|Plan digest|Implementer session"
+    r"|Architect session)\s*:.*$",
+    re.M,
+)
+
+
+def _ticket_sections(text: str) -> list[tuple[str, str]]:
+    """(heading, body) pairs; the title block before the first ``## `` heading has the heading ``""``."""
+    out: list[tuple[str, list[str]]] = [("", [])]
+    for line in text.splitlines():
+        if line.startswith("## "):
+            out.append((line[3:].strip(), []))
+        else:
+            out[-1][1].append(line)
+    return [(head, "\n".join(body).strip()) for head, body in out]
+
+
+def _classify_ticket(old: str | None, new: str | None) -> str | None:
+    """A historical ticket is reference material. Allowed: new text in a section that is not about scope, tests,
+    approval, delegation, review, ownership or status, and a new ticket without approval lines. The title, every
+    protected section and the set of approval lines (``Approved:``, ``Review:``, digests, sessions) stay unchanged."""
+    if new is None:
+        return "the file is added or deleted"
+    after = _ticket_sections(new)
+    if old is None:
+        return "approval lines in a new ticket" if TICKET_AUTH_RE.search(new) else None
+    if sorted(m.group(0).strip() for m in TICKET_AUTH_RE.finditer(old)) != sorted(
+        m.group(0).strip() for m in TICKET_AUTH_RE.finditer(new)
+    ):
+        return "an approval, review, digest or session line was added, removed or changed"
+    pool: dict[str, list[str]] = {}
+    for head, body in after:
+        pool.setdefault(head, []).append(body)
+    for head, body in _ticket_sections(old):
+        found = pool.get(head)
+        if not found:
+            return f"section {head!r} was removed or renamed"
+        same = body in found
+        found.remove(body if same else found[0])
+        if (not head or TICKET_PROTECTED_RE.search(head)) and not same:
+            return f"protected section {head or 'title'!r} was changed"
+    for head, bodies in pool.items():
+        if bodies and head and TICKET_PROTECTED_RE.search(head):
+            return f"protected section {head!r} was added"
+    return None
+
+
 def classify_change(kind: str, old: str | None, new: str | None) -> str | None:
     """None when the change is a recognized non-weakening shape, else the reason it stays Operator tier."""
     try:
@@ -852,10 +1040,14 @@ def classify_change(kind: str, old: str | None, new: str | None) -> str | None:
             return None if old is None and new is not None else "only a new file is recognized"
         if kind == "result" and old is None and new is not None:
             return _classify_result(old, new)
+        if kind == "ticket" and old is None and new is not None:
+            return _classify_ticket(old, new)
         if old is None or new is None:
             return "the file is added or deleted"
         classifiers = {
             "register": _classify_register,
+            "conftest": _classify_conftest,
+            "ticket": _classify_ticket,
             "drift": _classify_drift,
             "refresh": _classify_refresh,
             "result": _classify_result,
@@ -1585,6 +1777,58 @@ def release_merged_worktree(branch: str) -> None:
         )  # fmt: skip
     except (OSError, subprocess.TimeoutExpired):
         pass
+
+
+TIER_RANK = {"product": 0, "elevated": 1, "operator": 2}
+
+
+def tier_report(
+    run: Runner, paths: Sequence[str], *, policy: Policy, head: str | None = None
+) -> tuple[dict[str, str], dict[str, str], str]:
+    """Read-only: (tier per path, reasons for the paths a classifier or the policy raises, overall tier).
+
+    With ``head`` the content classifiers also run on the change merge-base..head, exactly as the guard does."""
+    files = sorted({p.replace("\\", "/") for p in paths if p})
+    tiers = {p: path_tier(p, policy) for p in files}
+    reasons: dict[str, str] = {}
+    if head:
+        demoted = demoted_paths(run, head, files, tiers)
+        tiers.update(dict.fromkeys(demoted, "operator"))
+        reasons.update({p: f"change not recognized as non-weakening: {why}" for p, why in demoted.items()})
+    overall = max(tiers.values(), key=TIER_RANK.__getitem__, default="product")
+    return tiers, reasons, overall
+
+
+def tier_main(argv: list[str] | None = None, run: Runner = default_runner, out: Callable[[str], Any] = print) -> int:
+    """``igx_gov tier``: which tier a set of paths (or the committed diff against origin/development) would get.
+    It reports only: nothing is written, no state is kept, and the merge guard decides on its own."""
+    parser = argparse.ArgumentParser(prog="igx_gov tier", description=tier_main.__doc__)
+    parser.add_argument("--paths", nargs="+", default=[], metavar="PATH", help="repository-relative paths")
+    parser.add_argument(
+        "--diff", action="store_true", help=f"the committed change of HEAD against origin/{BASE_BRANCH}"
+    )
+    args = parser.parse_args(argv)
+    if not args.paths and not args.diff:
+        parser.error("give --paths or --diff")
+    try:
+        _call(run, "git", "fetch", "--quiet", "origin", f"+refs/heads/{BASE_BRANCH}:{BASE_REF}")
+        policy = load_policy(_show(run, BASE_REF, POLICY_REL))
+        paths = list(args.paths)
+        head = None
+        if args.diff:
+            head = _call(run, "git", "rev-parse", "--verify", "HEAD").strip()
+            paths += _call(run, "git", "diff", "--name-only", "--no-renames", f"{BASE_REF}...{head}").splitlines()
+            if _call(run, "git", "status", "--porcelain").strip():
+                out("[NOTE] uncommitted changes are not part of --diff")
+        tiers, reasons, overall = tier_report(run, paths, policy=policy, head=head)
+    except (ToolError, ValueError, yaml.YAMLError) as exc:
+        print(f"[FAIL] tier: {exc}", file=sys.stderr)
+        return EXIT_TOOL
+    for path, tier in tiers.items():
+        out(f"{tier:9} {path}" + (f"  ({reasons[path]})" if path in reasons else ""))
+    raising = [p for p, t in tiers.items() if t == overall and overall != "product"]
+    out(f"overall: {overall}" + (f"; raised by: {', '.join(raising[:12])}" if raising else ""))
+    return 0
 
 
 MAX_WAIT_MINUTES = 30
