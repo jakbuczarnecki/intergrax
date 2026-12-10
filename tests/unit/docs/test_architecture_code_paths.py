@@ -19,6 +19,8 @@ DOCS = (
     "NEXUS_EXECUTION_FLOW.md",
     "PLATFORM_FOUNDATION.md",
     "OBSERVABILITY.md",
+    "SKILLS.md",
+    "MEMORY_ARCHITECTURE.md",
 )
 
 # Paths quoted as a historical record (state at a past commit), not as current files.
