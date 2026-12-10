@@ -63,7 +63,8 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         (),
         "T-IGX-051-J",
         held_out_reason=(
-            "detector scope of A4-027: fix lives in test support "
+            "detector scope (matrix finding A4-026; "
+            "RW-PLAN v21 RWD18-02 names the detector scope of A4-027): fix lives in test support "
             "tests/qualification/tenant_x/_r1_silent_substitution.py, "
             "outside PT-T01 scope; needs Operator item Q-T01-01 (fixer ticket or accepted residual)"
         ),
@@ -161,7 +162,7 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         "PT-WF-follow-on",
         held_out_reason=(
             "X-ESC-E5 5b (G5-03..06): harness guard/IdP product behaviour owned by PT-WF T-IGX-043-J "
-            "(Part JB gated by Operator-only Q-WF-04); no ticket recorded"
+            "(Part JB gated by Operator-only Q-WF-04); no follow-on ticket recorded"
         ),
     ),
     PtT01Row(
