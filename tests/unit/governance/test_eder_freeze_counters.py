@@ -39,3 +39,17 @@ def test_partial_not_established_fails_check_even_when_all_closed(tmp_path: Path
     assert eder.counters(eder.load_rows(path))["partial"] == "NOT_ESTABLISHED"
     assert eder.main(["--register", str(path)]) == 0
     assert eder.main(["--register", str(path), "--check"]) == 1
+
+
+def test_freeze_ready_each_condition() -> None:
+    clean = {eder.FIXED: 3, eder.ACCEPTED_RESIDUAL: 1, eder.NA_EVIDENCED: 1}
+    assert eder.is_freeze_ready(clean, eder.ESTABLISHED_ZERO)
+    assert not eder.is_freeze_ready(clean, eder.PARTIAL_STATE)
+    for bad in (eder.DEFERRED, eder.UNDISPOSED, eder.NA_UNEVIDENCED):
+        assert not eder.is_freeze_ready({**clean, bad: 1}, eder.ESTABLISHED_ZERO)
+
+
+def test_counters_with_established_partial_and_clean_rows(tmp_path: Path) -> None:
+    path = tmp_path / "r.jsonl"
+    path.write_text(json.dumps(_row(lifecycle_state="CLOSED")) + "\n", encoding="utf-8")
+    assert eder.counters(eder.load_rows(path), eder.ESTABLISHED_ZERO)["freeze_ready"] is True

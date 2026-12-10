@@ -34,6 +34,8 @@ Impact classes: UNKNOWN 489, CONDITIONS 325, NONE 147, BLOCKS 112 (an UNKNOWN ro
 - PARTIAL = 0: NOT established. No register field can express PARTIAL, so a PARTIAL inventory needs a new schema field (Operator-tier decision) or a documented source list.
 - DEFERRED = 0, N/A evidenced, every row disposed: NOT met. 1048 rows have no FIXED/ACCEPTED-RESIDUAL/N/A disposition; closing them needs
   per-row work and independent review that this item cannot do honestly in one change, and rows closed by W3 tasks (AFS-W3-14, AFS-W3-15) depend on those tasks.
+- Residual qualification records R01-R03 (PT-R01..R03): outstanding; none exists in this change.
+- `--check` cannot pass until PARTIAL is expressible: that needs a code change (a source for PARTIAL fed to the counters) plus register work.
 - Gate: `--check` exits 1 today; it must exit 0 at the M3 pin (AFS-W6-11).
 
 ## Operator decisions required

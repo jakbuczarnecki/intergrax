@@ -57,16 +57,28 @@ def load_rows(path: Path) -> list[Row]:
     return rows
 
 
-def counters(rows: Sequence[Row]) -> dict[str, Any]:
+ESTABLISHED_ZERO = "ESTABLISHED_ZERO"
+
+
+def is_freeze_ready(by_class: Mapping[str, int], partial: str) -> bool:
+    """Pure freeze condition: PARTIAL established at zero and no DEFERRED, UNDISPOSED or unevidenced N/A row."""
+    return (
+        partial == ESTABLISHED_ZERO
+        and by_class.get(DEFERRED, 0) == 0
+        and by_class.get(UNDISPOSED, 0) == 0
+        and by_class.get(NA_UNEVIDENCED, 0) == 0
+    )
+
+
+def counters(rows: Sequence[Row], partial: str = PARTIAL_STATE) -> dict[str, Any]:
     by_class = Counter(classify(row) for row in rows)
     undisposed_by_disposition = Counter(str(row.get("disposition")) for row in rows if classify(row) == UNDISPOSED)
-    ready = by_class[DEFERRED] == 0 and by_class[UNDISPOSED] == 0 and by_class[NA_UNEVIDENCED] == 0
     return {
         "rows": len(rows),
         "freeze_disposition": dict(sorted(by_class.items())),
         "undisposed_by_disposition": dict(sorted(undisposed_by_disposition.items())),
-        "partial": PARTIAL_STATE,
-        "freeze_ready": ready and PARTIAL_STATE == "ESTABLISHED_ZERO",
+        "partial": partial,
+        "freeze_ready": is_freeze_ready(by_class, partial),
     }
 
 
