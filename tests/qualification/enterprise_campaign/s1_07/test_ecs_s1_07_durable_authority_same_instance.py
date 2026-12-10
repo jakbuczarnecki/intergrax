@@ -142,10 +142,11 @@ def test_authorization_boundary_and_operation_port_are_the_host_composed_instanc
 
 def test_host_runtime_input_boundary_is_adopted_not_replaced(live: _Live) -> None:
     host_boundary = live.host_runtime.meaningful_side_effect_authorization_boundary
-    if host_boundary is None:
-        pytest.skip("host runtime supplied no shared boundary; the strict wiring composes the boundary itself")
-    assert live.agent._authorization_boundary is host_boundary
+    assert host_boundary is not None
     evaluator = live.host_runtime.runtime_policy_evaluator
+    assert evaluator is not None
+    assert live.agent._authorization_boundary is host_boundary
+    assert live.orchestrator._adapter._authorization_boundary is host_boundary
     assert evaluator is live.orchestrator._policy
 
 
