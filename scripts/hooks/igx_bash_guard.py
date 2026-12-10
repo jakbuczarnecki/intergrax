@@ -43,6 +43,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import igx_hooklib as lib  # noqa: E402
+import igx_wait_guard  # noqa: E402
 
 MAX_SED_RANGE = 600
 _DUMP = {"cat", "type", "get-content", "gc"}
@@ -374,6 +375,13 @@ def _unwrap(tokens: list[str]) -> list[str]:
             i += 1
             while low == "env" and i < len(tokens) and tokens[i].startswith("-"):
                 i += 1
+        elif (
+            i + 2 < len(tokens)
+            and _base(tokens[i + 1]) == "igx_bounded.py"
+            and tokens[i + 2] == "run"
+            and "--" in tokens[i + 3 :]
+        ):  # the bounded wrapper runs what follows `--`: judge that command, not the wrapper
+            i = tokens.index("--", i + 3) + 1
         elif low in {"uv", "uv.exe"} and i + 1 < len(tokens) and tokens[i + 1] == "run":
             i += 2
             while i < len(tokens) and tokens[i].startswith("-") and tokens[i] not in ("-m", "--module"):
@@ -961,6 +969,34 @@ def scope_verdict(data: dict, command: str, cwd: str, *, posix: bool = True) -> 
     return igx_git_scope.verdict(_pub_segments(text, posix=posix) or [], data, cwd, project)
 
 
+def _test_log_hint(data: dict) -> str:
+    """Advisory line for a pytest run without a log (folded in from ``igx_test_log_hint``); never raises."""
+    try:
+        if data.get("tool_name") != "Bash":
+            return ""
+        import igx_test_log_hint  # noqa: PLC0415 - only loaded for a command that mentions pytest
+
+        if "pytest" not in str((data.get("tool_input") or {}).get("command", "")):
+            return ""
+        out = igx_test_log_hint.handle(data)
+        return str(out["hookSpecificOutput"]["additionalContext"]) if out else ""
+    except Exception:  # noqa: BLE001 - an advisory helper must never break a session
+        return ""
+
+
+def _ask_with_hint(reason: str, hint: str) -> int:
+    out = {
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "ask",
+            "permissionDecisionReason": reason,
+            "additionalContext": hint,
+        }
+    }
+    sys.stdout.write(json.dumps(out))
+    return 0
+
+
 def main() -> int:
     try:
         data = lib.load_input()
@@ -983,11 +1019,19 @@ def main() -> int:
         return 2
     if reason or decision == "deny":
         return lib.deny(reason or why)
+    waiting = igx_wait_guard.wait_reason(command)
+    if waiting:
+        return lib.deny(waiting)
     if not lib.disabled():
         reason = check(command, cwd, posix=posix)
         if reason:
             return lib.deny(reason)
-    return lib.ask(why) if decision == "ask" else 0
+    hint = _test_log_hint(data)
+    if decision == "ask":
+        return _ask_with_hint(why, hint) if hint else lib.ask(why)
+    if hint:
+        sys.stdout.write(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": hint}}))
+    return 0
 
 
 if __name__ == "__main__":
