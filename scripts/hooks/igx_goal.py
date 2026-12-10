@@ -388,6 +388,8 @@ def set_item(rec: dict, item_id: str, **fields: object) -> dict:
         cur = {"id": item_id, "after": [], "scope": [], "state": "ready", "attempts": 0}
         items.append(cur)
     cur.update({k: v for k, v in fields.items() if v is not None})
+    if fields.get("after") is not None:
+        cur.pop("unmet_after", None)  # an explicit dependency list is the only way an unmet dependency is dropped
     if err := check_deps(items):
         raise GoalError(err)
     rec["items"] = items
@@ -574,15 +576,20 @@ def spec_covers(title: str, rec: dict) -> list[str]:
 def _restore_unmet(rec: dict) -> None:
     """Move a dependency back from ``unmet_after`` into ``after`` once its item exists (never into a cycle)."""
     ids = {i["id"] for i in rec["items"]}
+    names = {i["plan_key"]: i["id"] for i in rec["items"] if "plan_key" in i}
     for item in rec["items"]:
         for dep in list(item.get("unmet_after", [])):
-            if dep not in ids:
+            target = dep[3:] if dep.startswith("id:") and dep[3:] in ids else names.get(dep, dep)
+            if target not in ids:
                 continue
             item["unmet_after"].remove(dep)
-            if dep not in item["after"] and dep != item["id"]:
-                item["after"].append(dep)
-                if check_deps(rec["items"]):
+            if target == item["id"]:
+                continue
+            if target not in item["after"]:
+                item["after"].append(target)
+                if check_deps(rec["items"]):  # a cycle: the dependency stays unmet, never lost
                     item["after"].pop()
+                    item["unmet_after"].append(dep)
         if not item.get("unmet_after"):
             item.pop("unmet_after", None)
 
@@ -994,6 +1001,7 @@ def wait_kind(text: str) -> str:
 _SPECLINE = re.compile(r"^\s*Specification(-Revision)?:\s*`?([^`\s]+)`?\s*$")
 SPEC_MARK = " <!-- igx-spec -->"
 _AFTER = re.compile(r"^\s*<!--\s*igx-after:\s*(.*?)\s*-->\s*$")
+_IDMARK = re.compile(r"^\s*<!--\s*igx-id:\s*(\S+)\s*-->\s*$")
 
 
 def plan_specs(lines: list[str]) -> list[tuple[str, str]]:
@@ -1034,27 +1042,51 @@ def import_plan(goal: str, plan: Path, session: str, root: Path, now: float, kno
             pin = {"path": path, "commit": "", "blob": "", "kind": "specification"}
         try:
             spec_scope(rec, path, root)
-        except GoalError as exc:  # a task id owned by an earlier specification: no scope is taken, closing is refused
+        except GoalError as exc:  # a task id owned by an earlier specification: no scope and no pin, closing is refused
             rec["spec_drift"] = {"why": "conflict", "path": path, "error": str(exc)}
+            continue
         if revision and revision != pin["blob"]:  # the plan was exported at another revision: surfaced, not adopted
             rec["spec_drift"] = {"why": "revision", "path": path, "pinned": revision, "current": pin["blob"]}
             pin["blob"] = revision
         rec["spec_refs"].append(pin)
     seen: dict[str, int] = {}
     wanted: dict[str, list[str]] = {}
-    for line in lines:
-        m = None if SPEC_MARK in line else _STEP.match(line)
+    marks: dict[int, str] = {}  # step line number -> the item id an exported plan carries for it
+    prev: int | None = None
+    for n, line in enumerate(lines):
+        if SPEC_MARK in line:
+            prev = None
+        elif _STEP.match(line):
+            prev = n
+        elif (mk := _IDMARK.match(line)) and prev is not None and _ID.match(mk.group(1)):
+            marks[prev] = mk.group(1)
+    used = {i["id"] for i in rec["items"]}
+    last = ""  # item the next ``igx-after`` line belongs to
+    for n, line in enumerate(lines):
+        if SPEC_MARK in line:
+            sm = _STEP.match(line.replace(SPEC_MARK, ""))
+            first = sm.group(2).split()[0] if sm else ""
+            last = first if first in used else ""
+            continue
+        m = _STEP.match(line)
         if not m:
-            if (a := _AFTER.match(line)) and rec["items"]:
-                wanted[rec["items"][-1]["id"]] = [t.strip() for t in a.group(1).split("|") if t.strip()]
+            if (a := _AFTER.match(line)) and last:
+                wanted[last] = [t.strip() for t in a.group(1).split("|") if t.strip()]
             continue
         mark, title = m.group(1).lower(), m.group(2)
         key, wait_text = step_key(title, mark, known)
         seen[key] = seen.get(key, 0) + 1
         if seen[key] > 1:
             key = f"{key} #{seen[key]}"  # a duplicate step gets an occurrence suffix
-        item = {"id": "p" + hashlib.sha1(key.encode()).hexdigest()[:10], "title": title}  # noqa: S324
+        sid = "p" + hashlib.sha1(key.encode()).hexdigest()[:10]  # noqa: S324
+        if (explicit := marks.get(n)) and explicit not in used:  # an exported item keeps the id it had
+            sid = explicit
+        last = sid
+        used.add(sid)
+        item = {"id": sid, "title": title}
         item |= {"after": [], "scope": [], "attempts": 0, "plan_key": key}
+        if sid != "p" + hashlib.sha1(key.encode()).hexdigest()[:10]:  # noqa: S324
+            item["explicit_id"] = True
         item["state"] = "done" if mark == "x" else "blocked" if mark == "!" else "ready"
         wait = bool(wait_text) and mark == "!"
         item["plan_wait"] = wait_text if wait else ""
@@ -1068,14 +1100,26 @@ def import_plan(goal: str, plan: Path, session: str, root: Path, now: float, kno
         rec["items"].append(item)
     keys = {i["plan_key"]: i["id"] for i in rec["items"] if "plan_key" in i}
     ids = {i["id"] for i in rec["items"]}
-    for item in (i for i in rec["items"] if "plan_key" in i):  # a plan carries dependencies by step key or task id
-        named = [keys.get(t, t) for t in wanted.get(item["id"], [])]
-        item["after"] = [d for d in named if d in ids and d != item["id"]]
-        if check_deps(rec["items"]):
-            item["after"] = []
-        lost = [d for d in dict.fromkeys(named) if d not in ids and _TASK_ID.fullmatch(d)]
-        if lost:  # a task the specification lacks: kept as an unmet dependency, never silently dropped
-            item["unmet_after"] = lost
+
+    def resolve(name: str) -> str:  # ``id:<id>`` names an item by id, anything else a step key (or a plain id)
+        return name[3:] if name.startswith("id:") and name[3:] in ids else keys.get(name, name)
+
+    for item in rec["items"]:  # a plan carries dependencies by step key, item id or task id
+        if item["id"] not in wanted:
+            continue
+        raw = wanted[item["id"]]
+        named = [resolve(t) for t in raw]
+        base = list(item["after"])  # what the specification already gives a spec item
+        good = [d for d in dict.fromkeys(named) if d in ids and d != item["id"] and d not in base]
+        lost = [t for t, d in zip(raw, named, strict=True) if d not in ids]  # unresolved: unmet, never discarded
+        item["after"] = [*base, *good]
+        if check_deps(rec["items"]):  # a cycle: nothing is accepted, nothing is lost
+            item["after"], lost = base, [*lost, *good]
+            good = []
+        if lost:
+            item["unmet_after"] = [*dict.fromkeys(lost)]
+        if good and item.get("spec_task"):
+            item["plan_after"] = good  # what the plan added to a spec item: a re-import merges exactly this
     check_spec_drift(rec, root)
     return rec
 
@@ -1101,16 +1145,22 @@ def clear_stopped_plan(root: Path, source_plan: str) -> None:
 def export_plan(rec: dict, out: Path, root: Path) -> None:
     """Record back to a plan file and the active / stopped plan pointers (rollback path)."""
     mark = {"done": "x", "blocked": "!", "failed": "!", "waiting": "!"}
-    names = {i["id"]: i.get("plan_key") or i["id"] for i in rec["items"]}  # a plan names a dependency by step key
+    # a plan names a dependency by step key, or ``id:<id>`` for an item without one (stable: no title guessing)
+    names = {i["id"]: i.get("plan_key") or f"id:{i['id']}" for i in rec["items"]}
     lines = [f"# {rec['id']}"]
     for pin in spec_pins(rec):  # the canonical specification and its pinned revision travel with the plan
         lines += [f"Specification: {pin['path']}", f"Specification-Revision: {pin['blob']}"]
     lines.append("")
     for i in rec["items"]:
         spec = bool(i.get("spec_task"))  # shown for the legacy view only; the specification derives it again
-        lines.append(f"- [{mark.get(i['state'], ' ')}] {i.get('title', i['id'])}" + (SPEC_MARK if spec else ""))
+        title = i.get("title", i["id"])
+        lines.append(f"- [{mark.get(i['state'], ' ')}] {title}" + (SPEC_MARK if spec else ""))
+        if not spec:
+            key = step_key(title, mark.get(i["state"], " "))[0]
+            if i["id"] != "p" + hashlib.sha1(i.get("plan_key", key).encode()).hexdigest()[:10]:  # noqa: S324
+                lines.append(f"  <!-- igx-id: {i['id']} -->")  # the importer keeps this id (a CLI item, a legacy id)
         after = [*i.get("after", []), *i.get("unmet_after", [])]  # an unmet dependency is still a dependency
-        if after and not spec:
+        if after:
             lines.append(f"  <!-- igx-after: {' | '.join(names.get(d, d) for d in after)} -->")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -1291,13 +1341,16 @@ def _run(a) -> dict:  # noqa: ANN001, C901, PLR0911, PLR0912
     with txn(gdir, goal, *fence) as rec:
         if verb == "item":
             fields = {
-                "after": _csv(a.after) if a.after else None, "scope": _csv(a.scope) if a.scope else None,
+                "after": _csv(a.after) if a.after is not None else None, "scope": _csv(a.scope) if a.scope else None,
                 "state": a.state, "executor": a.executor, "branch": a.branch, "pr": a.pr, "head": a.head,
                 "input": a.input, "title": a.title, "failure": a.failure, "last_digest": a.digest, "wait": a.wait,
             }  # fmt: skip
             if a.producer_pid:
                 fields["producer"] = {"pid": int(a.producer_pid), "deadline": float(a.deadline or now + 3600)}
-            return set_item(rec, a.id, **fields)
+            done = set_item(rec, a.id, **fields)
+            if a.after is not None:
+                check_spec_drift(rec, root)  # an explicit dependency list may have cleared the last unmet dependency
+            return done
         if verb == "wake":  # the session records the ONE scheduled wake-up of the goal (``none``: no scheduler tool)
             if not a.job:
                 raise GoalError("wake needs --job <scheduler job id>, or --job none")

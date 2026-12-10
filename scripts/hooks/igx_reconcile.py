@@ -386,6 +386,12 @@ def _plan_keys(rec: dict | None) -> set[str]:
     return {i["plan_key"] for i in (rec or {}).get("items", []) if "plan_key" in i}
 
 
+def _carry_unmet(item: dict, src: dict) -> None:
+    """A dependency the plan names but nothing resolves stays as ``unmet_after`` (blocking, never dropped)."""
+    if src.get("unmet_after"):
+        item["unmet_after"] = [*dict.fromkeys([*item.get("unmet_after", []), *src["unmet_after"]])]
+
+
 def _merge_plan(rec: dict, new: dict) -> list[str]:
     """Merge the plan's step states into the record. Steps are keyed by their text (``plan_key``), not by position.
 
@@ -420,6 +426,10 @@ def _merge_plan(rec: dict, new: dict) -> list[str]:
             rec["items"].append(dict(step))
             have[step["id"]] = rec["items"][-1]
             continue
+        if step.get("explicit_id") and "plan_key" not in item and not _from_plan(item):
+            wanted += [(item, dep) for dep in step["after"]]  # an exported CLI item: only its dependencies are merged
+            _carry_unmet(item, step)
+            continue
         item["title"] = step["title"]
         if item.get("plan_state") != step["plan_state"] or item.get("plan_wait") != step["plan_wait"]:
             item["state"] = step["state"]
@@ -431,15 +441,19 @@ def _merge_plan(rec: dict, new: dict) -> list[str]:
         if step.get("covers"):
             item["covers"] = step["covers"]
         wanted += [(item, dep) for dep in step["after"]]
-        if step.get("unmet_after"):  # a dependency on a task the plan names but the specification lacks
-            item["unmet_after"] = [*dict.fromkeys([*item.get("unmet_after", []), *step["unmet_after"]])]
+        _carry_unmet(item, step)
     _merge_spec(rec, new)
+    for spec_item in (s for s in new["items"] if s.get("spec_task")):  # what the plan added to a spec item
+        if (item := have.get(spec_item["id"])) is not None:
+            wanted += [(item, dep) for dep in spec_item.get("plan_after", [])]
+            _carry_unmet(item, spec_item)
     goal.seal_deps(rec)  # an id the record lacks (drifted specification, other specification) never stays in ``after``
-    for item, dep in wanted:  # a dependency the plan file names is added, never replaced; no cycle is accepted
+    for item, dep in wanted:  # a dependency the plan file names is added, never replaced; a cycle stays unmet
         if dep in have and dep not in item["after"]:
             item["after"].append(dep)
             if goal.check_deps(rec["items"]):
                 item["after"].pop()
+                item["unmet_after"] = [*dict.fromkeys([*item.get("unmet_after", []), dep])]
     keys = {w["key"] for w in rec["waits"]}
     rec["waits"] += [w for w in new["waits"] if w["key"] not in keys]
     if new["stopped"] and not rec["stopped"]:
@@ -459,6 +473,8 @@ def _merge_spec(rec: dict, new: dict) -> None:
     """
     old = {p["path"]: p for p in goal.spec_pins(rec)}
     fresh = goal.spec_pins(new)
+    if (new.get("spec_drift") or {}).get("why") == "conflict" and not rec.get("spec_drift"):
+        rec["spec_drift"] = new["spec_drift"]  # a specification the plan names but cannot be taken: never closable
     if not fresh:
         return
     for pin in fresh:
@@ -600,11 +616,37 @@ _VERIFY_REASON = (
 )
 
 
-_DRIFT_REASON = (
-    "Every step of goal {goal} is done, but its specification changed or is not taken over ({drift}). Review the "
-    "specification, then accept it with `python -m scripts.hooks.igx_goal spec-sync {goal}`; the goal cannot close "
-    "before. Stop only with ESCALATION: <type> when the change cannot be accepted."
-)
+def _drift_reason(rec: dict) -> str:
+    """Refusal text for a specification drift: every command in it succeeds when the owning session runs it as is."""
+    drift = rec["spec_drift"]
+    why, path = drift.get("why", ""), drift.get("path", "")
+    lease = rec["lease"]
+    cli = f"python -m scripts.hooks.igx_goal {{verb}} {rec['id']} --session {lease['owner']} --epoch {lease['epoch']}"
+    sync = cli.format(verb="spec-sync")
+    head = f"Every step of goal {rec['id']} is done, but its specification is not taken over ({why} {path}). "
+    tail = " The goal cannot close before. Stop only with ESCALATION: <type> when the change cannot be accepted."
+    if why == "conflict":
+        body = (
+            f"A task id of {path} is already owned by another specification ({drift.get('error', '')}). That is a fix "
+            f"in the specification files (not a command). After it, run `{sync} --spec {path}`."
+        )
+    elif why == "path":
+        body = f"The plan names {path}, which the goal is not pinned to. Review it, then run `{sync} --spec {path}`."
+    elif why == "dependency":
+        ids = drift.get("items", [])
+        item = next((i for i in rec["items"] if i["id"] in ids), {"id": "", "after": []})
+        unmet = ", ".join(item.get("unmet_after", []))
+        keep = ",".join(item["after"])
+        body = (
+            f"Item {item['id']} waits on {unmet}, which the record does not have. If the task is in the specification, "
+            f"run `{sync}`. Otherwise drop the dependency explicitly: "
+            f'`{cli.format(verb="item")} --id {item["id"]} --after "{keep}"` (items affected: {", ".join(ids[:5])}).'
+        )
+    elif drift.get("current") == "missing":
+        body = f"The file {path} is missing. Restore it (or fix the path), then run `{sync}`."
+    else:
+        body = f"{path} changed since it was pinned. Review it, then run `{sync}`."
+    return head + body + tail
 
 
 def _judge(rec: dict, gdir: Path, now: float, active: bool) -> tuple[str | None, bool]:
@@ -624,9 +666,11 @@ def _judge(rec: dict, gdir: Path, now: float, active: bool) -> tuple[str | None,
         and not active
         and (rec.get("refusal") or {}).get("digest") != decision.digest
     ):
-        reason = _DRIFT_REASON if rec.get("spec_drift") else _VERIFY_REASON
-        why = f"{(rec.get('spec_drift') or {}).get('why', '')} {(rec.get('spec_drift') or {}).get('path', '')}".strip()
-        text = reason.format(goal=rec["id"], ids=", ".join(decision.derive[:5]), drift=why)
+        text = (
+            _drift_reason(rec)
+            if rec.get("spec_drift")
+            else _VERIFY_REASON.format(goal=rec["id"], ids=", ".join(decision.derive[:5]))
+        )
     if text:
         rec["refusal"] = {"digest": decision.digest}
     closed = decision.outcome == "close" or (
