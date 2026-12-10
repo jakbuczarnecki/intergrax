@@ -22,7 +22,7 @@ Implementer session: local_cd8f723d-9d17-48a4-8eeb-2c20609a1097
 | T-IGX-043-I | RESIDUAL | R-I1 FIX: 9 PDC-touched modules unmapped (3 red nodes, KR-31) |
 | T-IGX-044-F | MET (171 passed, 1 skipped, 0 failed); audit AUD-ENF-2 is a separate obligation | R-F1 audit item, R-F3 ENV skip (symlinks) |
 | T-IGX-046-D | MET (documentation scope); one adjacent stale-doc residual outside the write set | R-046-1 FIX (separate doc owner) |
-| T-IGX-051-I | RESIDUAL (V2 is mandatory and red: 5 ENV-class nodes, register KR-30; V4 census not run in this record; A4-007 not closed by design) | R-051-1 ENV, R-051-2 FIX, R-051-3 FIX |
+| T-IGX-051-I | RESIDUAL (V2 is mandatory and red: 5 ENV-class nodes, register KR-30; V4 final census MET by static read at `7e9e036cc`, step-0 census not replayed; A4-007 not closed by design) | R-051-1 ENV, R-051-2 FIX, R-051-3 FIX |
 
 Also: the "8 Embedding-config failures": 3 reproduce at this commit (all FIX: KR-32 x2, KR-33 x1); the count 8 matches no source and the other 5 are not red here, see section 7.1. Every red measured in this record is a row in the known-red register (KR-29..KR-33, class and AFS-W3-22 mapping); 0 unclassified.
 
@@ -207,13 +207,14 @@ ACT-N11 note: both edited documents are product-prefix paths; a future change ne
 
 ## 6. T-IGX-051-I: A4-007 import allowlist threaded through the product callers
 
-Ticket lifecycle per its text (settled at `a766d2a7`); plan amendment A1 (2026-12-05) added three stale-fixture test fixes. Verdict: **RESIDUAL**: V1, V3 and ruff pass; the mandatory V2 regression is red (five nodes, all tracing to a missing optional extra in this environment, class ENV, row KR-30, not yet proven by a run with the extra installed); the V4 census was not run in this record; A4-007 is explicitly not claimed closed by the ticket.
+Ticket lifecycle per its text (settled at `a766d2a7`); plan amendment A1 (2026-12-05) added three stale-fixture test fixes. Verdict: **RESIDUAL**: V1, V3 and ruff pass; the mandatory V2 regression is red (five nodes, all tracing to a missing optional extra in this environment, class ENV, row KR-30, not yet proven by a run with the extra installed); the V4 final census (static `git grep` read, no pytest) holds at `7e9e036cc`, the step-0 census was not replayed; A4-007 is explicitly not claimed closed by the ticket.
 
 ### 6.1 Targeted runs
 
 - V1: `uv run pytest tests/unit/applications/test_a4007_caller_import_refusal.py tests/unit/applications/test_a4007_import_policy_derivation.py tests/unit/scripts/test_a4007_migration_gate_allowlist.py`: **21 passed**, exit 0 (log `.tmp/session/w3-21/v1.log`). (`-p no:cacheprovider` is invalid in this repo per the owner settlement and was not used.)
 - V2: one process over the 25 plan files plus the A1 file `test_historical_projection_isolation_phase4e.py` (26 files; `test_wb_import_allowlist.py`, `test_agent_resolution.py`, `test_migration_wiring.py`, the EBH architecture pins and the two AC3 files included): **279 passed, 5 failed**, exit 1 (log `.tmp/session/w3-21/v2.log`). The five failures: `test_capability_graph_deploy_gate.py::test_strict_product_capability_graph_deploy_gate[dispute_sim|legal|local_workspace|research]` and `test_package_wiring.py::test_strict_product_package_closure_passes`, all `Qdrant integration requires qdrant-client` (`ModuleNotFoundError: qdrant_client`). The owner's earlier V2 at `a766d2a7` showed 16 failed; the current count is 5.
 - V3: `uv run python scripts/maintenance/check_application_migrations.py`: exit 0, "application migrations gate: OK".
+- V4 (final census only): `git grep -n -E "resolve_agent_type_from_binding|resolve_agent_type\(|load_callable\(|resolve_roster_agent_contract\(|materialize_manifest_contract_authority_lab_compat\(|check_application_migrations\(|load_agent_class\(|load_mcp_server_builder" 7e9e036cc -- intergrax agents applications scripts platform_proofs`, every hit read in context. Result in S11 of 6.2. The step-0 census at the pre-change head (`881428fb2`) was not replayed.
 - V5 (partial): `uv run ruff check` on the five product files, `import_policy.py` and the two scripts: "All checks passed!". pyright was not run here; the owner settlement records pyright exit 1 on the write set (pre-existing typing drift), not re-measured.
 
 ### 6.2 Scope and acceptance items
@@ -229,6 +230,7 @@ Ticket lifecycle per its text (settled at `a766d2a7`); plan amendment A1 (2026-1
 | S7 | Ruff | MET | see 6.1 |
 | S8 | pyright on the write set | RESIDUAL (FIX) | Not re-run; owner records exit 1 (R-051-2) |
 | S9 | Residuals RES-1..RES-5 of the plan (`load_agent_class`, reference-roster compat call, `agent_resolution.py:111`, rehydration context) | RESIDUAL | Preserved by design; the ticket states A4-007 is not claimed closed |
+| S11 | V4 final caller census: no product caller passes less than the policy; X-1 and X-2 the only unthreaded | MET (final census only; step-0 not replayed) | Read at `7e9e036cc`. Threaded: `wiring.py:128,152,256` (policy from ctx/import_policy), `wiring.py:247` (`load_callable` with `factory_modules`, `fail_closed`), `environment_conformance.py:67`, `package_wiring.py:326`, `agent_resolution.py:118` (forwards), `check_application_migrations.py:27-30` and `check_application_production_gates.py:229-237`; `materialize_manifest_contract_authority_lab_compat` derives the policy from the manifest (`roster_agent_contract_authority.py:134-142`). `allow_compatibility_resolver=False` sites with an authority (`agent_certification_wiring.py:131`, `capability_graph_deploy_gate.py:110`, `capability_graph_wiring.py:89`, `health_score_wiring.py:86`) never reach the importing resolver. `environment_diff_wiring.py:108` (C-6) is unthreaded by design (no import; control CTL-A7C-03). X-1 `load_agent_class` (`wiring.py:653`) and X-2 (`agent_certification_wiring.py:52`) are now threaded with the registered prefixes and `fail_closed`, more than the plan required (RES-1 and RES-2 narrowed). Residual: none for the final census; the auditor repeats the step-0 census (R-051-4, AFS-W4-01). |
 | S10 | Independent wave audit PT-Q02 | RESIDUAL (audit-only) | Not part of the ticket contract |
 
 ### 6.3 Residual classification
@@ -240,7 +242,7 @@ Ticket lifecycle per its text (settled at `a766d2a7`); plan amendment A1 (2026-1
 | R-051-3 | RES-1..RES-5 import-site residuals; A4-007 not closed | FIX (product follow-up; not in this ticket) | AFS-W3-12 (trust isolation) |
 | R-051-4 | PT-Q02 independent audit | audit item | AFS-W4-01 |
 
-051-I's own acceptance (V1, V3, caller census) holds; closure of the ticket as a whole stays RESIDUAL until R-051-1 is shown green in a synced environment or registered ENV.
+Verified here: V1 (21 passed), V3 (exit 0), ruff, and the V4 final census (S11). Not verified: the V4 step-0 census, pyright (V5) and V6. V2 is mandatory and is red (5 nodes, ENV-class, KR-30); the ticket stays RESIDUAL until R-051-1 is shown green in an environment synced with the `vector-qdrant` extra.
 
 ## 7. Embedding-config failures and environment notes
 
@@ -259,6 +261,8 @@ AFS-W3-21 counts eight Embedding-config failures. No source lists them by node i
 Mapping to the eight: 3 are red now. The other five are not red at this commit. The ollama slug pair of KR-27 is FIXED (proxy tests green at `ae162f9bf`); the four strict deploy-gate nodes that were red on the embedding provider at `dd2723ce2` were fixed by `29b399884` (PR 907, `PT_Q02_REAUDIT_RESULT_2026-12-05.md:39`) and now fail only for the missing `qdrant-client` extra (ENV, KR-30). The eight cannot be tied to one earlier log, so this is an account by evidence, not a proof of which five. One file in the candidate set, `test_p2_002_b3_runtime_binding_extension.py`, does not collect here (`pyarrow` missing, ENV; the `platform-proofs-vpi-dataset` group is not synced), so it is not measured; it falls under the ENV rows KR-01 and its proof. Nothing in the candidate run is unclassified.
 
 ## 8. Known-red register rows added
+
+KR-29..KR-33 were measured in the worktree at `7e9e036cc` (not at the register's `classified_at_sha` `4c9470ddc`); their `evidence_delta` states that SHA.
 
 This record adds KR-29..KR-33 to `known_red_register.v1.json` and `KNOWN_RED_REGISTER.md` (schema of PR #1414, which this branch is stacked on; `tests/unit/docs/test_known_red_classification.py` passes, row count in its first test updated 28 to 33). All non-closed rows map to AFS-W3-22 (AFS-W2-05 acceptance, spec line 246).
 
