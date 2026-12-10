@@ -51,7 +51,7 @@ STAYS_OPERATOR = [
     "governance/POLICY-HIERARCHY.md",
     "scripts/anything.py",
     "governance/merge_policy/protected_paths.yaml",
-    "tests/conftest.py",
+    "tests/integration/conftest.py",
 ]
 
 
@@ -230,12 +230,50 @@ MOVED_ENTRIES = {
 def test_deny_list_is_unchanged_apart_from_the_moved_entries() -> None:
     """Compared with a literal snapshot of the development policy: dropping any other entry fails here."""
     head = policy()
-    assert MOVED_ENTRIES <= set(DEV_NEVER) and not MOVED_ENTRIES & set(head.never)
-    assert [e for e in DEV_NEVER if e not in MOVED_ENTRIES] == list(head.never)
+    dropped = MOVED_ENTRIES | set(FIXTURE_ENTRIES)
+    assert dropped <= set(DEV_NEVER) and not dropped & set(head.never)
+    assert [e for e in DEV_NEVER if e not in dropped] == list(head.never)
     assert "tests/unit/governance/" in head.never
     assert list(DEV_PROTECTED) == list(head.protected)
     assert list(DEV_MERGEABLE) == list(head.mergeable)
-    assert set(head.elevated[:7]) == MOVED_ENTRIES and list(head.elevated[7:]) == list(DEV_ELEVATED)
+    assert set(head.elevated[:7]) == MOVED_ENTRIES
+    assert list(head.elevated[7:]) == [*DEV_ELEVATED[:2], TICKETS_ENTRY, *FIXTURE_ENTRIES, *DEV_ELEVATED[2:]]
+
+
+# The autonomy policy change: three global fixture files and the historical tickets move from Operator tier (never /
+# default deny) to elevated; each has a deterministic classifier in agent_merge.CLASSIFIED_ENTRIES.
+FIXTURE_ENTRIES = ("conftest.py", "tests/conftest.py", "tests/unit/conftest.py")
+TICKETS_ENTRY = "governance/tickets/"
+
+
+@pytest.mark.parametrize("path", [*FIXTURE_ENTRIES, "governance/tickets/T-X-1.md", "governance/tickets/plans/P.md"])
+def test_fixture_files_and_tickets_are_elevated(path: str) -> None:
+    assert am.path_tier(path, policy()) == "elevated"
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "tests/integration/conftest.py",
+        "tests/qualification/conftest.py",
+        "tests/unit/governance/conftest.py",
+        "tests/unit/qualification_x/conftest.py",
+        "scripts/x_conftest.py",
+        "testing_support/pytest_temp_root.py",
+        "testing_support/pytest_temp_plugin.py",
+        "governance/merge_policy/protected_paths.yaml",
+        "governance/agent-control-plane/role_registry.yaml",
+        "governance/TRUSTED_POLICY_PIN.yaml",
+    ],
+)
+def test_other_fixture_and_governance_files_stay_operator(path: str) -> None:
+    assert am.path_tier(path, policy()) == "operator"
+
+
+def test_every_new_elevated_entry_has_a_classifier() -> None:
+    for entry in (*FIXTURE_ENTRIES, TICKETS_ENTRY):
+        assert am.classifier_kind(entry) in {"conftest", "ticket"}
+    assert am.classifier_kind("governance/tickets/plans/P.md") == "none"
 
 
 def test_old_key_name_is_read_and_both_names_are_refused() -> None:

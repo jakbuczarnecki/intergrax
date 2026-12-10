@@ -880,8 +880,8 @@ def test_at_a05_allowlisted_pr_merges_and_post_merge_check_passes() -> None:
         f"{Q}/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md",
         f"{Q}/arch_freeze_program/AF_EXECUTION_AUTHORIZATION_RECORD.md",
         "docs/project/maintainers/operator_decisions/DELEGATION-T-IGX-071-A-INT.md",
-        "tests/conftest.py",
-        "tests/unit/conftest.py",
+        "tests/integration/conftest.py",
+        "tests/qualification/conftest.py",
         "docs/project/technical/devos/PARALLEL-EXECUTION.md",
         "docs/project/technical/devos/INDEPENDENT-REVIEW-HANDOFF.md",
         "docs/project/technical/devos/README.md",
@@ -1868,9 +1868,9 @@ def test_wait_minutes_rejects_values_outside_the_bounds(value: str) -> None:
         ("applications/demo/deploy/prod.env.example", "operator"),
         ("applications/demo/secrets/.env.example", "operator"),
         # Global, suite-wide, qualification and governance fixtures.
-        ("conftest.py", "operator"),
-        ("tests/conftest.py", "operator"),
-        ("tests/unit/conftest.py", "operator"),
+        ("conftest.py", "elevated"),  # AST classifier decides (agent_merge.CLASSIFIED_ENTRIES)
+        ("tests/conftest.py", "elevated"),
+        ("tests/unit/conftest.py", "elevated"),
         ("tests/integration/conftest.py", "operator"),
         ("tests/qualification/conftest.py", "operator"),
         ("tests/qualification/pdc_x/d3/conftest.py", "operator"),
