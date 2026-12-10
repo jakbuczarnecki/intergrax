@@ -152,7 +152,7 @@ _CONFIG_READ_SUB = {"get", "list", "get-regexp", "get-all"}
 _CONFIG_WRITE_SUB = {"set", "unset", "unset-all", "replace-all", "add", "rename-section", "remove-section", "edit"}
 _CONFIG_VALUE_OPTS = {"--file", "-f", "--blob", "--type", "--default", "--comment", "--value", "--url"}
 _GH_FIELD = {"-f", "-F", "--field", "--raw-field"}
-_PYTHON = re.compile(r"^(?:python(?:3(?:\.\d+)?)?|py)(?:\.exe)?$")
+_PYTHON = re.compile(r"^(?:pythonw?(?:3(?:\.\d+)?)?|pyw?)(?:\.exe)?$")
 _KEYWORDS = re.compile(r"\bpush\b|\bgh\b|\bmerge\b|review[-_]record|api\.github\.com", re.IGNORECASE)
 _SEPARATOR = re.compile(r"^[;&|\n]+$")
 _ASSIGN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
@@ -373,6 +373,20 @@ def _pub_segments(command: str, *, posix: bool) -> list[list[str]] | None:
     return [seg for seg in (_unwrap(t) for t in out) if seg]
 
 
+_ATTACHED_MODULE = re.compile(r"^-m[^-]")
+# ``uv run`` options that take a separate value (``--opt=value`` is one token and needs no entry).
+_UV_VALUE_OPTIONS = frozenset(
+    {
+        "-p", "--python", "--with", "-w", "--with-requirements", "--with-editable", "--project", "--directory",
+        "--env-file", "--group", "--only-group", "--extra", "--package", "--index", "--default-index", "--index-url",
+        "--extra-index-url", "--find-links", "-f", "--python-platform", "--cache-dir", "--config-file",
+        "--exclude-newer", "--resolution", "--prerelease", "--link-mode", "--color", "--reinstall-package",
+        "--upgrade-package", "-P", "--refresh-package", "--keyring-provider", "--no-binary-package",
+        "--no-build-package", "--offline-dir", "--script", "-s",
+    }
+)  # fmt: skip
+
+
 def _unwrap(tokens: list[str]) -> list[str]:
     """Drop ``NAME=value``, ``env``/``command``/``time``/``exec``/``nohup``/``&`` and ``uv run [opts]`` prefixes."""
     i = 0
@@ -387,8 +401,10 @@ def _unwrap(tokens: list[str]) -> list[str]:
         elif low in {"uv", "uv.exe"} and i + 1 < len(tokens) and tokens[i + 1] == "run":
             i += 2
             while i < len(tokens) and tokens[i].startswith("-") and tokens[i] not in ("-m", "--module"):
+                if _ATTACHED_MODULE.match(tokens[i]):
+                    break  # ``-mpackage.module``: the module option with its value attached
                 i += 1
-                if tokens[i - 1] in ("--with", "--project", "--directory", "--python", "--env-file", "--group"):
+                if tokens[i - 1] in _UV_VALUE_OPTIONS:
                     i += 1
         else:
             break
@@ -711,13 +727,15 @@ def _entry_points(tokens: list[str]) -> list[tuple[str, list[str]]]:
     starts = [0] + [i + 1 for i, t in enumerate(tokens) if _PYTHON.match(_base(t))]
     for i in starts:
         while i < len(tokens) and tokens[i].startswith("-") and tokens[i] not in ("-m", "--module"):
-            if tokens[i].startswith("--module="):
+            if tokens[i].startswith("--module=") or _ATTACHED_MODULE.match(tokens[i]):
                 break
             i += 2 if tokens[i] in ("-X", "-W") else 1
         if i >= len(tokens):
             continue
         token = tokens[i]
-        if token in ("-m", "--module"):
+        if _ATTACHED_MODULE.match(token):
+            target, rest = token[2:], tokens[i + 1 :]
+        elif token in ("-m", "--module"):
             target, rest = (tokens[i + 1] if i + 1 < len(tokens) else ""), tokens[i + 2 :]
         elif token.startswith("--module="):
             target, rest = token.split("=", 1)[1], tokens[i + 1 :]
@@ -732,15 +750,16 @@ def _first_positional(rest: list[str]) -> str:
     return next((a for a in rest if not a.startswith("-")), "")
 
 
+_IGX_GOV_ENTRY = ("igx_gov", "igx_gov/__main__", "igx_gov/__main__/py", "igx_gov/cli", "igx_gov/cli/py")
+
+
 def _merge_invocation(tokens: list[str]) -> bool:
     """``python``/``uv run`` ``-m``/``--module`` ``igx_gov merge``/``review-record``, ``agent_merge`` or
     ``review_record``, or their script paths (T-IGX-178-A: review-record is bound like merge)."""
     for norm, rest in _entry_points(tokens):
         if norm.endswith(("agent_merge", "agent_merge/py", "review_record", "review_record/py")):
             return True
-        if norm.endswith(("igx_gov", "igx_gov/__main__/py", "igx_gov/cli/py")) and (
-            "merge" in rest or "review-record" in rest
-        ):
+        if norm.endswith(_IGX_GOV_ENTRY) and ("merge" in rest or "review-record" in rest):
             return True
     return False
 
@@ -771,7 +790,7 @@ def _subagent_publication(tokens: list[str]) -> bool:
             if sub.group(1) not in SUBAGENT_IGX_GOV_MODULES:
                 return True
             continue
-        if norm.endswith(("igx_gov", "igx_gov/__main__/py", "igx_gov/cli/py")):
+        if norm.endswith(_IGX_GOV_ENTRY):
             if _first_positional(rest) != "review-record" and SUBAGENT_DENIED_SUBCOMMANDS.intersection(rest):
                 return True
     return False
@@ -925,6 +944,78 @@ def _session_reason(tokens: list[str], payload_session: str, transcript: object 
     return ""
 
 
+_SUBAGENT_DENY = "a sub-agent never merges (agent_id is set); end with DONE and let the parent session publish."
+_NAMES = re.compile(r"igx_gov|agent_merge|publish_run|publish-run|review_run|review-run|gh\s+pr\s+merge")
+_SEGMENT_SPLIT = re.compile(r"[;&|()\n\r]+")
+_PY_RUN = r"(?:uv run )?(?:python3?|py)(?:\.exe)? "
+# Exact shapes a sub-agent may run when a segment names igx_gov, agent_merge, publish/review-run or gh pr merge.
+SUBAGENT_IGX_GOV_SUBCOMMANDS = ("prepush", "ticket", "before-push", "pr-ready", "review-record", "lint", "inventory")
+_SA_ALLOWED_SHAPES = (
+    re.compile(
+        rf"^{_PY_RUN}-m scripts\.governance\.igx_gov (?:{'|'.join(SUBAGENT_IGX_GOV_SUBCOMMANDS)})"
+        r"(?: (?P<args>[^$`]*))?$"
+    ),
+    re.compile(rf"^{_PY_RUN}-m scripts\.governance\.igx_gov\.review_record(?: (?P<args>[^$`]*))?$"),
+    re.compile(rf"^{_PY_RUN}(?:\./)?scripts/governance/igx_gov/review_record\.py(?: (?P<args>[^$`]*))?$"),
+)
+# Read-only programs: a name may only appear as a path argument (any word for ``git commit`` messages).
+_SA_READONLY = re.compile(
+    r"^(?:uv run )?(?:git (?:diff|log|show|grep|add|commit|status|ls-files|blame)|rg|grep|cat|ruff|pytest"
+    r"|(?:python3?|py)(?:\.exe)? -m pytest)(?: |$)"
+)
+
+
+def _sa_normalise(text: str) -> str:
+    return re.sub(r"[\"']", "", text.casefold().replace("\\", "/"))
+
+
+def _sa_segment_allowed(segment: str) -> bool:
+    segment = " ".join(segment.split())
+    for shape in _SA_ALLOWED_SHAPES:
+        found = shape.match(segment)
+        if found:
+            # Arguments may not name another publication entry point or hide a substitution.
+            return not _NAMES.search(found.group("args") or "")
+    if not _SA_READONLY.match(segment) or "$" in segment or "`" in segment or "--pre" in segment.split():
+        return False
+    if segment.startswith(("git commit", "git grep", "rg ", "grep ")):  # message text or search pattern
+        return True
+    for word in segment.split():
+        if _NAMES.search(word) and not ("/" in word or ".py" in word or "::" in word):
+            return False
+    return True
+
+
+def _subagent_mentions_denied(command: str) -> bool:
+    """Fail-closed rule for a sub-agent: any mention of a publication name outside an allowed shape is denied.
+
+    Works on the raw text (quotes removed, ``\\`` as ``/``) and every ``;``/``&``/``|``/newline/parenthesis segment,
+    so nested ``-c`` strings, heredocs, env prefixes and attached ``-m`` cannot hide a name.
+    """
+    text = _sa_normalise(command)
+    if not _NAMES.search(text):
+        return False
+    return any(
+        _NAMES.search(segment) and not _sa_segment_allowed(segment.strip()) for segment in _SEGMENT_SPLIT.split(text)
+    )
+
+
+_PARENT_RISK = re.compile(r"agent_merge|publish_run|publish-run|igx_gov.*\bmerge\b")
+
+
+def _unparsed_publication(tokens: list[str]) -> bool:
+    """A segment of a parent session that names a publication entry point but is no known form (fail closed)."""
+    text = _sa_normalise(" ".join(tokens))
+    if not _PARENT_RISK.search(text) or _sa_segment_allowed(text):
+        return False
+    for norm, rest in _entry_points(tokens):
+        if norm.endswith(("publish_run", "publish_run/py", "review_run", "review_run/py")):
+            return False
+        if norm.endswith(_IGX_GOV_ENTRY) and _first_positional(rest) in {"publish-run", "review-run", "pr-ready"}:
+            return False
+    return not _merge_invocation(tokens)
+
+
 def publication_reason(
     command: str,
     cwd: str,
@@ -944,6 +1035,8 @@ def publication_reason(
             text, cwd, payload_session, posix=inner_posix, transcript=transcript, agent_id=agent_id, _depth=_depth + 1
         )
 
+    if agent_id and _depth == 0 and _subagent_mentions_denied(command):
+        return _SUBAGENT_DENY + " Only igx_gov prepush/ticket/before-push/pr-ready/review-record/lint/inventory run."
     original = command
     reason = _env_config_reason(original)
     if reason:
@@ -1005,6 +1098,8 @@ def publication_reason(
             return reason
         if agent_id and _subagent_publication(tokens):
             return "a sub-agent never merges (agent_id is set); end with DONE and let the parent session publish."
+        if not _merge_invocation(tokens) and _unparsed_publication(tokens):
+            return "a command names a merge or publication entry point in a form the guard cannot parse; denied."
         if _merge_invocation(tokens):
             # A sub-agent shares its parent's session id, so the record lookup cannot tell them apart: the hook's
             # native agent_id can. A sub-agent never merges; it reports DONE and its parent publishes.

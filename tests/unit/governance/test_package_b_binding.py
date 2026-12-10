@@ -158,6 +158,31 @@ SUBAGENT_DENIED = [
     f"git status && uv run python -m scripts.governance.igx_gov.publish_run --pr 1 --sha {SHA40}",
     f"git status || python scripts/governance/igx_gov/publish_run.py --pr 1 --sha {SHA40}",
     f"echo x | python -m scripts.governance.igx_gov.publish_run --pr 1 --sha {SHA40}",
+    # Review 3: __main__ module, attached -m, pythonw, uv value options, -c, nested shells, env prefixes.
+    *[f"python -m scripts.governance.igx_gov.__main__ {sub} --pr 1" for sub in ("merge", "publish-run", "review-run")],
+    *[f"uv run python -m scripts.governance.igx_gov.__main__ {sub} --pr 1" for sub in ("merge", "publish-run")],
+    f"python -mscripts.governance.igx_gov.publish_run --pr 1 --sha {SHA40}",
+    f"uv run -mscripts.governance.igx_gov.publish_run --pr 1 --sha {SHA40}",
+    *[f"python -mscripts.governance.igx_gov {sub} --pr 1" for sub in ("merge", "publish-run", "review-run")],
+    f"uv run -mscripts.governance.igx_gov merge --pr 1 --expect-sha {SHA40}",
+    f"pythonw -m scripts.governance.igx_gov merge --pr 1 --expect-sha {SHA40}",
+    f"uv run -p 3.12 -m scripts.governance.igx_gov merge --pr 1 --expect-sha {SHA40}",
+    f"uv run --python 3.12 python -m scripts.governance.igx_gov.publish_run --pr 1 --sha {SHA40}",
+    'python -c "import scripts.governance.igx_gov.publish_run as p; p.main()"',
+    "python -c 'from scripts.governance.igx_gov import cli; cli.main([\"merge\"])'",
+    f"bash -c '{PY} publish-run --pr 1 --sha {SHA40}'",
+    'bash -c "uv run python -mscripts.governance.igx_gov merge --pr 1"',
+    f'powershell -Command "{PY} merge --pr 1"',
+    f"IGX_X=1 {PY} merge --pr 1 --expect-sha {SHA40}",
+    f"env IGX_X=1 {PY} publish-run --pr 1 --sha {SHA40}",
+    f"cat <<EOF | bash\n{PY} merge --pr 1\nEOF",
+    "gh pr merge 1 --squash",
+    "echo ok; gh  pr  merge 1",
+    f"python scripts/governance/igx_gov/__main__.py publish-run --pr 1 --sha {SHA40}",
+    f"{PY} sdd status",
+    f"{PY} bootstrap",
+    f"{PY} prepush merge",
+    "git commit -m 'drop igx_gov merge' && git status; uv run python -m scripts.governance.igx_gov merge",
 ]
 SUBAGENT_ALLOWED = [
     f"{PY} review-record --pr 1 --sha {SHA40} --session cli_x",
@@ -167,7 +192,20 @@ SUBAGENT_ALLOWED = [
     f"uv run python scripts/governance/igx_gov/review_record.py --pr 1 --sha {SHA40}",
     f"{PY} ticket",
     f"{PY} prepush",
-    f"{PY} sdd status",
+    f"{PY} before-push",
+    f"{PY} pr-ready --pr 1",
+    "uv run python -m scripts.governance.igx_gov prepush --profile smoke",
+    "git add scripts/governance/igx_gov/x.py",
+    "git diff -- scripts/governance/igx_gov/cli.py",
+    "git log --oneline -- scripts/governance/agent_merge.py",
+    'git commit -m "tighten the igx_gov guard"',
+    "rg publish_run scripts/governance",
+    "git commit -m 'drop igx_gov merge; tidy'",
+    "grep -n agent_merge scripts/hooks/igx_bash_guard.py",
+    "cat scripts/governance/igx_gov/publish_run.py",
+    "uv run ruff check scripts/governance/igx_gov/publish_run.py",
+    "uv run pytest tests/unit/governance/test_publish_delegation.py",
+    "uv run pytest tests/unit/governance/test_agent_merge_guard.py -q",
     f"echo hi && {PY} review-record --pr 1 --sha {SHA40}",
 ]
 
@@ -177,6 +215,44 @@ def test_every_publication_shape_is_denied_for_a_subagent(command: str, tmp_path
     guard = _load_guard()
     reason = guard.publication_reason(command, str(tmp_path), "local_x", agent_id="agent-1")  # type: ignore[attr-defined]
     assert "sub-agent never merges" in reason
+
+
+PARENT_UNPARSED = [
+    'python -c "import scripts.governance.igx_gov.publish_run as p; p.main()"',
+    "uv run python -c 'import scripts.governance.agent_merge as m; m.main()'",
+]
+PARENT_MERGE_FORMS = [
+    f"python -m scripts.governance.igx_gov.__main__ merge --pr 1 --expect-sha {SHA40}",
+    f"python -mscripts.governance.igx_gov merge --pr 1 --expect-sha {SHA40}",
+    f"uv run -mscripts.governance.igx_gov merge --pr 1 --expect-sha {SHA40}",
+    f"pythonw -m scripts.governance.igx_gov merge --pr 1 --expect-sha {SHA40}",
+    f"uv run -p 3.12 -m scripts.governance.igx_gov merge --pr 1 --expect-sha {SHA40}",
+    f"uv run --python 3.12 python -m scripts.governance.igx_gov merge --pr 1 --expect-sha {SHA40}",
+]
+
+
+@pytest.mark.parametrize("command", PARENT_MERGE_FORMS)
+def test_a_parent_merge_in_every_spelling_gets_the_session_binding(command: str, tmp_path: Path) -> None:
+    guard = _load_guard()
+    assert guard._merge_invocation(guard._pub_segments(command, posix=True)[0])  # type: ignore[attr-defined]
+    reason = guard.publication_reason(command, str(tmp_path), "local_x")  # type: ignore[attr-defined]
+    assert reason
+    assert "sub-agent never merges" not in reason
+
+
+@pytest.mark.parametrize("command", PARENT_UNPARSED)
+def test_a_parent_command_naming_an_unparsed_publication_entry_is_denied(command: str, tmp_path: Path) -> None:
+    guard = _load_guard()
+    assert guard.publication_reason(command, str(tmp_path), "local_x")  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize(
+    "command",
+    [f"{PY} publish-run --pr 1 --sha {SHA40}", "git add scripts/governance/igx_gov/x.py", f"{PY} prepush"],
+)
+def test_a_parent_publication_and_read_only_forms_still_pass(command: str, tmp_path: Path) -> None:
+    guard = _load_guard()
+    assert guard.publication_reason(command, str(tmp_path), "local_x") == ""  # type: ignore[attr-defined]
 
 
 @pytest.mark.parametrize("command", SUBAGENT_ALLOWED)
