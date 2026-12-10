@@ -126,3 +126,46 @@ def test_captioning_goes_through_neutral_adapter_contract(monkeypatch: pytest.Mo
         str(path), text_mode="caption", caption_llm=VendorNeutralAdapter(), tenant_id="t"
     ).load()[0]
     assert "a cat" in doc.model_dump_json()
+
+
+# ---- fail-closed on unparseable sources --------------------------------------------
+
+
+def _seed_unreadable(tmp_path: Path, kind: str) -> Path:
+    seeded = tmp_path / "intergrax" / "knowledge" / "broken.py"
+    seeded.parent.mkdir(parents=True)
+    if kind == "syntax":
+        seeded.write_text("def broken(:\n    import ollama\n", encoding="utf-8")
+    else:
+        seeded.write_bytes(b"import os\n# \xff\xfe\x80 not utf-8\n")
+    return seeded
+
+
+@pytest.mark.parametrize(("kind", "error_class"), [("syntax", "SyntaxError"), ("bytes", "UnicodeDecodeError")])
+def test_unparseable_source_fails_the_gate_and_names_the_file(
+    kind: str,
+    error_class: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    checker = _checker()
+    _seed_unreadable(tmp_path, kind)
+    monkeypatch.setattr(checker, "ROOT", tmp_path)
+    monkeypatch.setattr(checker, "INTERGRAX", tmp_path / "intergrax")
+    assert checker.main() != 0
+    out = capsys.readouterr().out
+    assert "broken.py" in out
+    assert error_class in out
+
+
+@pytest.mark.parametrize("kind", ["syntax", "bytes"])
+def test_each_collector_reports_unparseable_source(kind: str, tmp_path: Path) -> None:
+    checker = _checker()
+    seeded = _seed_unreadable(tmp_path, kind)
+    violations = checker.scan_llm_sdk_boundary(tmp_path)
+    assert any("broken.py" in v for v in violations)
+    with pytest.raises(checker.UnparseableSource):
+        checker._collect_imports(seeded)
+    with pytest.raises(checker.UnparseableSource):
+        checker._collect_sdk_imports(seeded)

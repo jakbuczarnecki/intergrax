@@ -81,11 +81,23 @@ def _is_allowed(path: Path, *, scope: str) -> bool:
     return True
 
 
-def _collect_imports(path: Path) -> list[tuple[str, str]]:
+class UnparseableSource(Exception):
+    """A scanned file cannot be read or parsed; the gate treats it as a violation (fail-closed)."""
+
+    def __init__(self, error: Exception) -> None:
+        super().__init__(f"{type(error).__name__}: {error}")
+        self.error_class = type(error).__name__
+
+
+def _parse(path: Path) -> ast.AST:
     try:
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-    except Exception:
-        return []
+        return ast.parse(path.read_text(encoding="utf-8"))
+    except (SyntaxError, ValueError, UnicodeDecodeError, OSError) as exc:
+        raise UnparseableSource(exc) from exc
+
+
+def _collect_imports(path: Path) -> list[tuple[str, str]]:
+    tree = _parse(path)
     hits: list[tuple[str, str]] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -109,10 +121,7 @@ def _sdk_of(module: str) -> str | None:
 
 def _collect_sdk_imports(path: Path) -> list[tuple[str, str]]:
     """Return (sdk, imported name) pairs for the five LLM vendor SDKs."""
-    try:
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-    except Exception:
-        return []
+    tree = _parse(path)
     hits: list[tuple[str, str]] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -146,8 +155,13 @@ def scan_llm_sdk_boundary(root: Path = ROOT) -> list[str]:
         for path in base.rglob("*.py"):
             if _is_sdk_sanctioned(path, root=root):
                 continue
-            for sdk, name in _collect_sdk_imports(path):
-                rel = path.relative_to(root).as_posix()
+            rel = path.relative_to(root).as_posix()
+            try:
+                hits = _collect_sdk_imports(path)
+            except UnparseableSource as exc:
+                violations.append(f"[llm-sdk] {rel}: unparseable source ({exc})")
+                continue
+            for sdk, name in hits:
                 violations.append(f"[llm-sdk] {rel}: import {name} (vendor {sdk})")
     return violations
 
@@ -157,8 +171,13 @@ def _scan_scope(scope: str) -> list[str]:
     for path in INTERGRAX.rglob("*.py"):
         if _is_allowed(path, scope=scope):
             continue
-        for root, mod in _collect_imports(path):
-            rel = path.relative_to(ROOT)
+        rel = path.relative_to(ROOT)
+        try:
+            hits = _collect_imports(path)
+        except UnparseableSource as exc:
+            violations.append(f"[{scope}] {rel}: unparseable source ({exc})")
+            continue
+        for root, mod in hits:
             violations.append(f"[{scope}] {rel}: import {mod} (vendor {root})")
     return violations
 
@@ -170,7 +189,7 @@ def main() -> int:
     violations.extend(scan_llm_sdk_boundary(ROOT))
     if violations:
         print("Vendor import boundary violations:")
-        for line in sorted(violations):
+        for line in sorted(set(violations)):
             print(f"  - {line}")
         return 1
     print("OK: no vendor imports outside approved boundary modules.")

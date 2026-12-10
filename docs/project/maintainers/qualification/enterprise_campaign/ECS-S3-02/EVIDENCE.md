@@ -26,3 +26,43 @@ Baseline revision: a3ca484201a870039925a07d756c21c3fc34400a (development). Gap c
 
 Delivered fix: captioning goes through the adapter contract with no provider branch (loader unchanged here, state
 proven by tests), and the ban gate now covers all five SDKs with negative controls.
+
+## Fail-closed parse handling (follow-up on PR #1452)
+
+Defect: both collectors (`_collect_imports`, `_collect_sdk_imports`) did `except Exception: return []`, so an
+unparseable or undecodable file was treated as clean (fail-open). Fix: a shared `_parse` raises
+`UnparseableSource` (only `SyntaxError`, `ValueError`, `UnicodeDecodeError`, `OSError`); the scanners report
+`unparseable source (<ErrorClass>: <message>)` with the file path as a violation, so `main()` exits 1.
+Red first: the four new tests failed before the fix (4 failed, 15 passed), then passed after it.
+
+## V-GATE
+
+Revision: branch `worktree-agent-ae10760dbdef8f0f3` on top of 6b05dba7c (the fix commit follows it).
+
+| Control | Command / test | Result |
+| --- | --- | --- |
+| Product run | `python scripts/check_integration_vendor_imports.py` | exit 0 |
+| Seeded `ollama` outside sanctioned provider | `test_seeded_import_outside_sanctioned_provider_is_rejected[ollama]` | non-zero (main() != 0) |
+| Seeded `anthropic` | same test, `[anthropic]` | non-zero |
+| Seeded `google.genai` | same test, `[google.genai]` | non-zero |
+| Seeded `mistralai` | same test, `[mistralai]` | non-zero |
+| Seeded `cohere` | same test, `[cohere]` | non-zero |
+| Syntactically invalid `.py` | `test_unparseable_source_fails_the_gate_and_names_the_file[syntax-SyntaxError]` | non-zero, path and `SyntaxError` named |
+| Undecodable bytes | `...[bytes-UnicodeDecodeError]` | non-zero, path and `UnicodeDecodeError` named |
+| Collector level | `test_each_collector_reports_unparseable_source[...]` | both collectors raise `UnparseableSource` |
+| Captioning provider-neutral | `test_image_loader_has_no_provider_specific_branch`, `test_captioning_goes_through_neutral_adapter_contract` | pass |
+| Targeted run | `uv run pytest tests/qualification/enterprise_campaign/s3_02 -q` | exit 0, 19 passed |
+
+V-PROD: the product gate run above exits 0 after the fail-closed change, so every product `.py` under
+`intergrax/`, `agents/`, `applications/` parses and decodes.
+
+## Operator merge (C8)
+
+`scripts/maintenance/check_integration_vendor_imports.py` is outside `agent_mergeable` (guard class C8), so this PR
+needs an Operator merge; no agent performs it. The Operator should check:
+
+1. The sanctioned list is only `intergrax/llm_adapters/providers/` and the cohere rerank `opens.py`.
+2. The exception handling is narrow (the four types in `_parse`) and fail-closed in both collectors.
+3. `python scripts/check_integration_vendor_imports.py` exits 0 on the base.
+4. The s3_02 tests pass (19) and the seeded controls fail the gate.
+5. The PR changes no file other than the gate, its tests and this record.
