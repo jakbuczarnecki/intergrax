@@ -946,7 +946,6 @@ def _session_reason(tokens: list[str], payload_session: str, transcript: object 
 
 _SUBAGENT_DENY = "a sub-agent never merges (agent_id is set); end with DONE and let the parent session publish."
 _NAMES = re.compile(r"igx_gov|agent_merge|publish_run|publish-run|review_run|review-run|gh\s+pr\s+merge")
-_SEGMENT_SPLIT = re.compile(r"[;&|()\n\r]+")
 _PY_RUN = r"(?:uv run )?(?:python3?|py)(?:\.exe)? "
 # Exact shapes a sub-agent may run when a segment names igx_gov, agent_merge, publish/review-run or gh pr merge.
 SUBAGENT_IGX_GOV_SUBCOMMANDS = ("prepush", "ticket", "before-push", "pr-ready", "review-record", "lint", "inventory")
@@ -976,7 +975,12 @@ def _sa_segment_allowed(segment: str) -> bool:
         if found:
             # Arguments may not name another publication entry point or hide a substitution.
             return not _NAMES.search(found.group("args") or "")
-    if not _SA_READONLY.match(segment) or "$" in segment or "`" in segment or "--pre" in segment.split():
+    if (
+        not _SA_READONLY.match(segment)
+        or "$" in segment
+        or "`" in segment
+        or any(w.startswith("--pre") for w in segment.split())
+    ):
         return False
     if segment.startswith(("git commit", "git grep", "rg ", "grep ")):  # message text or search pattern
         return True
@@ -986,25 +990,94 @@ def _sa_segment_allowed(segment: str) -> bool:
     return True
 
 
+_SA_INTERPRETER = re.compile(
+    r"(?:^|\s)(?:python\w*|py|pyw|bash|sh|zsh|pwsh|powershell|node|cmd|wsl|xargs|perl|ruby|deno|bun)(?:\.exe)?(?:\s|$)"
+)
+_SA_QUOTED = re.compile(r"\"[^\"]*\"|'[^']*'")
+
+
+def _sa_split(command: str) -> tuple[list[str], bool]:
+    """Quote-aware split on ``;`` ``&`` ``|`` parentheses and newlines: ``(segments, has a pipeline)``.
+
+    A quoted span is data and never splits; a backslash escapes the next character outside single quotes.
+    """
+    segments: list[str] = []
+    current: list[str] = []
+    pipeline = False
+    quote = ""
+    i = 0
+    while i < len(command):
+        ch = command[i]
+        if quote:
+            current.append(ch)
+            if ch == "\\" and quote == '"' and i + 1 < len(command):
+                current.append(command[i + 1])
+                i += 1
+            elif ch == quote:
+                quote = ""
+        elif ch == "\\" and i + 1 < len(command):
+            current += [ch, command[i + 1]]
+            i += 1
+        elif ch in "'\"":
+            quote = ch
+            current.append(ch)
+        elif ch in ";&|()\n\r":
+            j = i
+            while j + 1 < len(command) and command[j + 1] in ";&|()\n\r":
+                j += 1
+            run = command[i : j + 1]
+            pipeline = pipeline or ("|" in run and run != "||")
+            segments.append("".join(current))
+            current = []
+            i = j
+        else:
+            current.append(ch)
+        i += 1
+    segments.append("".join(current))
+    return segments, pipeline
+
+
 def _subagent_mentions_denied(command: str) -> bool:
     """Fail-closed rule for a sub-agent: any mention of a publication name outside an allowed shape is denied.
 
-    Works on the raw text (quotes removed, ``\\`` as ``/``) and every ``;``/``&``/``|``/newline/parenthesis segment,
-    so nested ``-c`` strings, heredocs, env prefixes and attached ``-m`` cannot hide a name.
+    Works on the raw text (quotes removed, ``\\`` as ``/``) and every quote-aware segment, so nested ``-c`` strings,
+    heredocs, env prefixes and attached ``-m`` cannot hide a name. With a mention present the command is also denied
+    when it has a pipeline, a process substitution, a backtick, a redirection or output option on the mentioning
+    segment, or any other interpreter or shell segment (a protected file could be fed to it).
     """
-    text = _sa_normalise(command)
-    if not _NAMES.search(text):
+    if not _NAMES.search(_sa_normalise(command)):
         return False
-    return any(
-        _NAMES.search(segment) and not _sa_segment_allowed(segment.strip()) for segment in _SEGMENT_SPLIT.split(text)
-    )
+    if "`" in command or re.search(r"[<>]\(", command):
+        return True
+    segments, pipeline = _sa_split(command)
+    if pipeline:
+        return True
+    for raw in segments:
+        text = _sa_normalise(raw).strip()
+        mentions = bool(_NAMES.search(text))
+        allowed = _sa_segment_allowed(text)
+        if mentions and not allowed:
+            return True
+        if mentions and re.search(r"[<>]|--output", _SA_QUOTED.sub("", raw)):
+            return True
+        if not allowed and _SA_INTERPRETER.search(" ".join(text.split())):
+            return True
+    return False
 
 
 _PARENT_RISK = re.compile(r"agent_merge|publish_run|publish-run|igx_gov.*\bmerge\b")
+_PARENT_EXECUTORS = re.compile(
+    r"^(?:pythonw?\d*(?:\.\d+)?|pyw?|bash|sh|zsh|dash|pwsh|powershell|cmd|node|wsl)(?:\.exe)?$"
+)
 
 
 def _unparsed_publication(tokens: list[str]) -> bool:
-    """A segment of a parent session that names a publication entry point but is no known form (fail closed)."""
+    """A parent segment run by an interpreter or shell that names a publication entry point in no known form.
+
+    Any other program (git, gh, ls, sed, mypy, ...) is untouched: it cannot execute the entry point by itself.
+    """
+    if not tokens or not _PARENT_EXECUTORS.match(_base(tokens[0])):
+        return False
     text = _sa_normalise(" ".join(tokens))
     if not _PARENT_RISK.search(text) or _sa_segment_allowed(text):
         return False

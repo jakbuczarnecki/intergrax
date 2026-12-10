@@ -182,6 +182,30 @@ SUBAGENT_DENIED = [
     f"{PY} sdd status",
     f"{PY} bootstrap",
     f"{PY} prepush merge",
+    # Review 4: protected files fed to an interpreter, copied, or reached through pipelines and substitutions.
+    f"cat scripts/governance/igx_gov/publish_run.py | uv run python - --pr 1 --sha {SHA40}",
+    f"git show HEAD:scripts/governance/igx_gov/publish_run.py | python - --pr 1 --sha {SHA40}",
+    f"cat scripts/governance/igx_gov/review_run.py | python - --pr 1 --sha {SHA40}",
+    "git show HEAD:scripts/governance/igx_gov/review_run.py | python - --pr 1",
+    "cat scripts/governance/igx_gov/publish_run.py |& python -",
+    "git ls-files scripts/governance/igx_gov | xargs cat",
+    "echo scripts/governance/igx_gov/publish_run.py | xargs python",
+    "python <(cat scripts/governance/igx_gov/publish_run.py)",
+    "diff <(cat scripts/governance/igx_gov/publish_run.py) x",
+    "cp scripts/governance/igx_gov/publish_run.py x.py && python x.py --pr 1",
+    "cp scripts/governance/igx_gov/review_run.py x.py",
+    "mv scripts/governance/agent_merge.py x.py",
+    "Copy-Item scripts/governance/igx_gov/publish_run.py x.py",
+    "tee x.py < scripts/governance/igx_gov/publish_run.py",
+    "cat scripts/governance/igx_gov/publish_run.py > x.py; python x.py",
+    "cat scripts/governance/igx_gov/publish_run.py > x.py",
+    "git show HEAD:scripts/governance/agent_merge.py > x.py",
+    "git show --output=x.py HEAD:scripts/governance/agent_merge.py",
+    "rg --pre=igx_gov x scripts",
+    "rg --pre igx_gov x scripts",
+    "git add scripts/governance/igx_gov/x.py && python x.py",
+    'echo "$(cat scripts/governance/igx_gov/publish_run.py)" | python -',
+    'git commit -m \\" ; python -mscripts.governance.igx_gov.publish_run --pr 1 ; echo \\"',
     "git commit -m 'drop igx_gov merge' && git status; uv run python -m scripts.governance.igx_gov merge",
 ]
 SUBAGENT_ALLOWED = [
@@ -200,6 +224,9 @@ SUBAGENT_ALLOWED = [
     "git log --oneline -- scripts/governance/agent_merge.py",
     'git commit -m "tighten the igx_gov guard"',
     "rg publish_run scripts/governance",
+    'git commit -m "fix(igx_gov): tighten the guard"',
+    "git commit -m 'feat(igx_gov): a; b | c'",
+    "git status && git add scripts/governance/igx_gov/x.py && git commit -m 'fix(agent_merge): y'",
     "git commit -m 'drop igx_gov merge; tidy'",
     "grep -n agent_merge scripts/hooks/igx_bash_guard.py",
     "cat scripts/governance/igx_gov/publish_run.py",
@@ -221,6 +248,19 @@ PARENT_UNPARSED = [
     'python -c "import scripts.governance.igx_gov.publish_run as p; p.main()"',
     "uv run python -c 'import scripts.governance.agent_merge as m; m.main()'",
 ]
+PARENT_ORDINARY = [
+    "git push -u origin fix/publish-run",
+    "git checkout -b fix/agent_merge-proof",
+    "ls scripts/governance/igx_gov/publish_run.py",
+    "sed -n 1,40p scripts/governance/agent_merge.py",
+    "head -n 20 scripts/governance/igx_gov/publish_run.py",
+    "wc -l scripts/governance/agent_merge.py",
+    "Get-Content scripts/governance/igx_gov/publish_run.py",
+    "Select-String -Path scripts/governance/agent_merge.py -Pattern merge",
+    "git -C /tmp/wt diff -- scripts/governance/agent_merge.py",
+    "uv run mypy scripts/governance/agent_merge.py",
+    'gh pr create --title "fix publish-run guard" --body x',
+]
 PARENT_MERGE_FORMS = [
     f"python -m scripts.governance.igx_gov.__main__ merge --pr 1 --expect-sha {SHA40}",
     f"python -mscripts.governance.igx_gov merge --pr 1 --expect-sha {SHA40}",
@@ -238,6 +278,12 @@ def test_a_parent_merge_in_every_spelling_gets_the_session_binding(command: str,
     reason = guard.publication_reason(command, str(tmp_path), "local_x")  # type: ignore[attr-defined]
     assert reason
     assert "sub-agent never merges" not in reason
+
+
+@pytest.mark.parametrize("command", PARENT_ORDINARY)
+def test_a_parent_ordinary_command_naming_an_entry_point_is_untouched(command: str, tmp_path: Path) -> None:
+    guard = _load_guard()
+    assert guard.publication_reason(command, str(tmp_path), "local_x") == ""  # type: ignore[attr-defined]
 
 
 @pytest.mark.parametrize("command", PARENT_UNPARSED)
