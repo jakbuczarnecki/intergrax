@@ -10,7 +10,7 @@ Implementer session: local_cd8f723d-9d17-48a4-8eeb-2c20609a1097
 - Statuses: **MET** (item holds at this commit, evidence cited), **NOT MET** (item does not hold), **RESIDUAL** (item or its evidence is partly open; each residual is classified **FIX** = product or test defect needing a code change, or **ENV** = environment/tooling condition, and gets a proposed owning AFS task).
 - Tests: targeted files only, one `uv run pytest` process per ticket, no xdist, no broad run. Logs are LOCAL_ONLY under `.tmp/session/w3-21/` (not committed). The worktree venv was created by `uv run` without extras: the `redis` package is absent (see 1.4 and 6.2).
 - No independent verification, closure, PASS or FRZ promotion is claimed here. This file is the closure record; the independent review happens through the pull request review (C-AUD).
-- Not edited by this item (by order): `governance/tickets/*`, the known-red register (open PR #1414 changes it), `scripts/`, `.github/`. Register rows are proposed in section 8.
+- Not edited by this item (by order): `governance/tickets/*`, `scripts/`, `.github/`. The known-red register was left out of the first delivery; on review it is now changed here (stacked on PR #1414), rows KR-29..KR-33, see section 8.
 - Out-of-band state: PR #1415 (AFS-W3-09, open, waits for the Operator) records red-first evidence for the FC-4 guard only; its restart criterion is open. It is reflected in section 1, not redone.
 
 ## 0.1 Verdict summary
@@ -19,12 +19,12 @@ Implementer session: local_cd8f723d-9d17-48a4-8eeb-2c20609a1097
 |---|---|---|
 | T-IGX-043-D | RESIDUAL (implementation MET; two evidence items open) | R-D1 restart red-first (Operator disposition), R-D2 OPEN-ATT-1 (Operator), R-D3 ENV redis x5 |
 | T-IGX-043-E | MET for part 1 (capacity gate); part 2 held outside this ticket | E7 mutation check (audit-only) and E8 RW plan landing; neither is a defect |
-| T-IGX-043-I | RESIDUAL | R-I1 FIX: 9 PDC-touched modules unmapped (3 red nodes) |
+| T-IGX-043-I | RESIDUAL | R-I1 FIX: 9 PDC-touched modules unmapped (3 red nodes, KR-31) |
 | T-IGX-044-F | MET (171 passed, 1 skipped, 0 failed); audit AUD-ENF-2 is a separate obligation | R-F1 audit item, R-F3 ENV skip (symlinks) |
 | T-IGX-046-D | MET (documentation scope); one adjacent stale-doc residual outside the write set | R-046-1 FIX (separate doc owner) |
-| T-IGX-051-I | RESIDUAL (implementation MET; V2 has 5 ENV-class reds, A4-007 not closed by design) | R-051-1 ENV, R-051-2 FIX, R-051-3 FIX |
+| T-IGX-051-I | RESIDUAL (V2 is mandatory and red: 5 ENV-class nodes, register KR-30; V4 census not run in this record; A4-007 not closed by design) | R-051-1 ENV, R-051-2 FIX, R-051-3 FIX |
 
-Also: the "8 Embedding-config failures" are only partly reproduced (2 measured, FIX; 6 not identified), see section 7.1. Section 8 proposes register rows. The criterion "0 unclassified red" is **not** asserted for the Embedding-config family.
+Also: the "8 Embedding-config failures": 3 reproduce at this commit (all FIX: KR-32 x2, KR-33 x1); the count 8 matches no source and the other 5 are not red here, see section 7.1. Every red measured in this record is a row in the known-red register (KR-29..KR-33, class and AFS-W3-22 mapping); 0 unclassified.
 
 ## 1. T-IGX-043-D: skill execution pin durability and KV durability attestation (EQOA-A4-002)
 
@@ -58,7 +58,7 @@ Ticket lifecycle `quality_gate`; product set landed on `development` (six files)
 |---|---|---|---|
 | R-D1 | Restart red-first criterion not demonstrable as worded (D10) | FIX (criterion/evidence; no product defect found) | AFS-W3-09 (PR #1415; Operator disposition) |
 | R-D2 | OPEN-ATT-1 Redis attestation authority | Operator decision (reserved; not FIX/ENV) | AFS-W3-09 |
-| R-D3 | `redis` not installed in the `uv run` worktree environment: 5 nodes in `tests/unit/integrations/providers/key_value_cache/test_redis.py` fail with `ModuleNotFoundError` | **ENV** (package is in the `dev` and `dev-ci` groups, `pyproject.toml:289,310`) | AFS-W2-05 register row (KR-new-A, section 8); no code change |
+| R-D3 | `redis` not installed in the `uv run` worktree environment: 5 nodes in `tests/unit/integrations/providers/key_value_cache/test_redis.py` fail with `ModuleNotFoundError` | **ENV** (package is in the `dev` and `dev-ci` groups, `pyproject.toml:289,310`) | register row KR-29 (PENDING-ENV, AFS-W3-22); no code change |
 | R-D4 | pyright findings in the six product files and tests | FIX | AFS-W3-17 (RW-TYP) |
 | R-D5 | Wave-level evidence (D11) | audit item, not a defect | AFS-W4-01 (PT-Q02), AFS-W4-02 (RB-2) |
 
@@ -137,7 +137,7 @@ This is the defect family already fixed before (commit `cde2d5445`, "map 11 late
 
 | ID | Residual | Class | Owning AFS task |
 |---|---|---|---|
-| R-I1 | Nine unmapped PDC-touched modules; 3 red nodes (I6) | **FIX** (exact-file FULL entries plus regenerated impact map, as in `cde2d5445`) | AFS-W3-08 (043-N, 043-M wave diff) |
+| R-I1 | Nine unmapped PDC-touched modules; 3 red nodes (I6) | **FIX** (exact-file FULL entries plus regenerated impact map, as in `cde2d5445`) | AFS-W3-08 (043-N, 043-M wave diff); register row KR-31 maps to AFS-W3-22 |
 | R-I2 | Tier-2 selection and AUD-ENF-3 not run | audit item | AFS-W4-01 |
 | R-I3 | Any such fix touches ACT-N11-sensitive paths (IIAC re-pin) | process | AFS-W4-02 (RB-2) |
 
@@ -201,13 +201,13 @@ Ticket lifecycle `quality_gate`. Verdict: **MET** (documentation scope; no code 
 
 | ID | Residual | Class | Owning AFS task |
 |---|---|---|---|
-| R-046-1 | Two other documents still present `INTERGRAX_RAG_GRAPH_STORE` as a live selector (`intergrax/tools/providers/rag/USAGE.md:63`, `docs/project/technical/guides/RAG_OPERATOR_GUIDE.md:121`), contradicting the corrected Neo4j USAGE. The ticket lists both as out of scope and its closure review flags them | **FIX** (documentation) | AFS-W2-02 (documentation residual batches) |
+| R-046-1 | Two other documents still present `INTERGRAX_RAG_GRAPH_STORE` as a live selector (`intergrax/tools/providers/rag/USAGE.md:63`, `docs/project/technical/guides/RAG_OPERATOR_GUIDE.md:121` and `:140` (the Neo4j environment variables line, "Set `INTERGRAX_RAG_GRAPH_STORE=neo4j`")), contradicting the corrected Neo4j USAGE. The ticket lists both as out of scope and its closure review flags them | **FIX** (documentation) | AFS-W2-02 (documentation residual batches) |
 
 ACT-N11 note: both edited documents are product-prefix paths; a future change needs the RB-2 re-pin (AFS-W4-02). 046-D itself is MET; R-046-1 belongs to other documents.
 
 ## 6. T-IGX-051-I: A4-007 import allowlist threaded through the product callers
 
-Ticket lifecycle per its text (settled at `a766d2a7`); plan amendment A1 (2026-12-05) added three stale-fixture test fixes. Verdict: **RESIDUAL**: the implementation is MET; the mandatory V2 regression has five red nodes that all trace to a missing optional extra in this environment (ENV); A4-007 is explicitly not claimed closed by the ticket.
+Ticket lifecycle per its text (settled at `a766d2a7`); plan amendment A1 (2026-12-05) added three stale-fixture test fixes. Verdict: **RESIDUAL**: V1, V3 and ruff pass; the mandatory V2 regression is red (five nodes, all tracing to a missing optional extra in this environment, class ENV, row KR-30, not yet proven by a run with the extra installed); the V4 census was not run in this record; A4-007 is explicitly not claimed closed by the ticket.
 
 ### 6.1 Targeted runs
 
@@ -235,7 +235,7 @@ Ticket lifecycle per its text (settled at `a766d2a7`); plan amendment A1 (2026-1
 
 | ID | Residual | Class | Owning AFS task |
 |---|---|---|---|
-| R-051-1 | 4 `test_strict_product_capability_graph_deploy_gate` nodes + `test_strict_product_package_closure_passes`: `qdrant-client` extra not installed in the worktree env | **ENV** (`vector-qdrant` extra; row KR-new-E) | AFS-W2-05 register row |
+| R-051-1 | 4 `test_strict_product_capability_graph_deploy_gate` nodes + `test_strict_product_package_closure_passes`: `qdrant-client` extra not installed in the worktree env | **ENV** (`vector-qdrant` extra; register row KR-30, PENDING-ENV) | AFS-W3-22 (proves or reclassifies) |
 | R-051-2 | pyright drift on the write set | FIX | AFS-W3-17 (RW-TYP) |
 | R-051-3 | RES-1..RES-5 import-site residuals; A4-007 not closed | FIX (product follow-up; not in this ticket) | AFS-W3-12 (trust isolation) |
 | R-051-4 | PT-Q02 independent audit | audit item | AFS-W4-01 |
@@ -248,24 +248,26 @@ All environment-class failures seen here (redis x5 in 1.1; qdrant-client x5 in 6
 
 ### 7.1 Embedding-config failures
 
-AFS-W3-21 counts eight Embedding-config failures. The count of eight is **not reproduced** by any ticket in this item, and no row or node list for it exists on `development`. What was measured at this commit:
+AFS-W3-21 counts eight Embedding-config failures. No source lists them by node id (greps of docs, governance and the qualification tree find only the spec line). So the candidate files were run once, targeted, at `7e9e036cc` (log `.tmp/session/w3-21/emb.log`): the VPI `test_embedding_*` files, `tests/unit/rag/embedding/*`, the `test_p2_002_b1/b2/b3` integration files, `config_x/test_config_x_fc3_vendor_slug_defaults.py`, `pdc_x/p6_ecapfix/test_p6_ecapfix_openai_embedding_resolve.py`, `test_platform_configuration_reference.py`, `test_scaffold_application_configuration.py`, plus `test_nt_ent_iso_red_first_probes.py`. Result: **3 failed, 254 passed, 2 skipped**.
 
-- `uv run pytest tests/unit/platform_proofs/scenarios/verified_product_identification/test_embedding_configuration.py tests/unit/architecture/test_nt_ent_iso_red_first_probes.py`: 11 passed, 2 failed (both files together). The two failures are `test_embedding_configuration.py::test_vendor_swap_through_environment` and `::test_openai_provider_string_is_configurable`, both `ValidationError: unknown embedding provider slug 'openai'; slug is not registered in the Integrations catalog`. Cause read: `platform_proofs/scenarios/verified_product_identification/integrations/embedding/bootstrap.py:9-21` registers only the `hf` slug, while these tests select another. Class **FIX** (test fixture or bootstrap registration; not an environment condition).
-- The four `test_strict_product_capability_graph_deploy_gate[...]` nodes and `test_package_wiring.py::test_strict_product_package_closure_passes` (6.1) fail on the missing `qdrant-client` extra (ENV); amendment A1 of PLAN_T-IGX-051-I (2026-12-05) also mentions "no embedding provider selected" for the former. That makes 7 Embedding/qdrant-related nodes, not 8, and the grouping is an inference, not a source.
-- The exact log that produced "8" was not available. Finding the remaining node ids needs a broad run, which is forbidden here.
+| Node | Cause | Class | Register row |
+|---|---|---|---|
+| `test_embedding_configuration.py::test_vendor_swap_through_environment` | `unknown embedding provider slug 'openai'`: `platform_proofs/scenarios/verified_product_identification/integrations/embedding/bootstrap.py:9-21` registers only `hf` | **FIX** | KR-32 |
+| `test_embedding_configuration.py::test_openai_provider_string_is_configurable` | same | **FIX** | KR-32 |
+| `tests/unit/scaffold/test_scaffold_application_configuration.py::test_shared_setting_specs_match_settings_base_source` | `MCP_MOUNT_PATH` is in the shared setting specs but not in the settings base source (configuration drift) | **FIX** | KR-33 |
 
-Proposed classification: the two reproduced failures FIX; the remainder UNIDENTIFIED. The register owner (AFS-W2-05, PR #1414) must list the eight by node id before the "0 unclassified red" criterion can be asserted. This record does **not** claim that criterion for the Embedding-config family.
+Mapping to the eight: 3 are red now. The other five are not red at this commit. The ollama slug pair of KR-27 is FIXED (proxy tests green at `ae162f9bf`); the four strict deploy-gate nodes that were red on the embedding provider at `dd2723ce2` were fixed by `29b399884` (PR 907, `PT_Q02_REAUDIT_RESULT_2026-12-05.md:39`) and now fail only for the missing `qdrant-client` extra (ENV, KR-30). The eight cannot be tied to one earlier log, so this is an account by evidence, not a proof of which five. One file in the candidate set, `test_p2_002_b3_runtime_binding_extension.py`, does not collect here (`pyarrow` missing, ENV; the `platform-proofs-vpi-dataset` group is not synced), so it is not measured; it falls under the ENV rows KR-01 and its proof. Nothing in the candidate run is unclassified.
 
-## 8. Proposed known-red register rows (not applied; the register is changed by PR #1414)
+## 8. Known-red register rows added
 
-Ids are placeholders for the register owner.
+This record adds KR-29..KR-33 to `known_red_register.v1.json` and `KNOWN_RED_REGISTER.md` (schema of PR #1414, which this branch is stacked on; `tests/unit/docs/test_known_red_classification.py` passes, row count in its first test updated 28 to 33). All non-closed rows map to AFS-W3-22 (AFS-W2-05 acceptance, spec line 246).
 
-| Proposed id | Symptom (node set) | Class | Owner | Evidence |
+| Row | Red class | Nodes | Cause | Task |
 |---|---|---|---|---|
-| KR-new-A | `tests/unit/integrations/providers/key_value_cache/test_redis.py`: 5 nodes (`test_create_redis_key_value_cache_uses_injected_client`, `test_create_redis_integration_bundle_shares_one_client`, `test_create_redis_rerank_cache_uses_shared_client_factory`, `test_register_and_resolve_via_profile`, `test_register_default_integrations_includes_redis`), `ModuleNotFoundError: redis` | **ENV** (resolves with the `dev` group synced; ticket 043-D recorded them green where `redis` is importable) | AFS-W2-05 | `.tmp/session/w3-21/d.log` |
-| KR-new-B | `tests/qualification/pdc_x/xd/test_xd_12_evol_ent_audit.py::test_xd12_every_pdc_touched_product_module_maps_to_a_domain_check`, `tests/qualification/pdc_x/p6_impact/test_p6_impact_map_coverage.py::test_every_pdc_touched_product_module_maps_to_at_least_one_check`, `tests/qualification/pdc_x/p6_impact/test_p6_impact_tier3_root_rule.py::test_synthetic_mcp_rc_range_leaves_no_pdc_touched_product_module_unmapped`: 9 unmapped modules (3.3) | **FIX** | AFS-W3-08 | `.tmp/session/w3-21/i.log` |
-| KR-new-C | `tests/unit/platform_proofs/scenarios/verified_product_identification/test_embedding_configuration.py::test_vendor_swap_through_environment`, `::test_openai_provider_string_is_configurable`: unknown embedding provider slug | **FIX** | AFS-W3-05 / AFS-W3-06 | 7.1 |
-| KR-new-D | Remaining six of the "8 Embedding-config failures": node ids not identified | **UNCLASSIFIED until identified** | AFS-W2-05 | 7.1 |
-| KR-new-E | `tests/unit/applications/test_capability_graph_deploy_gate.py::test_strict_product_capability_graph_deploy_gate[dispute_sim]`, `[legal]`, `[local_workspace]`, `[research]` and `tests/unit/applications/test_package_wiring.py::test_strict_product_package_closure_passes`: `qdrant-client` not installed | **ENV** (`vector-qdrant` extra; commit `29b399884` already binds the gate embedding provider) | AFS-W2-05 | `.tmp/session/w3-21/v2.log` |
+| KR-29 | PENDING-ENV | 5 (`key_value_cache/test_redis.py`) | `redis` not installed (T-IGX-043-D, section 1) | AFS-W3-22 |
+| KR-30 | PENDING-ENV | 5 (4 deploy-gate + `test_strict_product_package_closure_passes`) | `qdrant-client` not installed (T-IGX-051-I, section 6) | AFS-W3-22 |
+| KR-31 | FIX-OPEN | 3 | 9 PDC-touched modules unmapped (T-IGX-043-I, section 3.3) | AFS-W3-22; the implementing task is AFS-W3-08 |
+| KR-32 | FIX-OPEN | 2 | openai slug not registered (section 7.1) | AFS-W3-22 |
+| KR-33 | FIX-OPEN | 1 | `MCP_MOUNT_PATH` drift (section 7.1) | AFS-W3-22 |
 
-No row is proposed for the 044-F symlink skip (a skip, not a red). The 051-I FIX residuals R-051-2 (pyright) and R-051-3 (RES-1..RES-5) and the 043-D FIX residual R-D4 are not known-red nodes (no failing test); they are tracked by the owning AFS tasks named above.
+PENDING-ENV, not PROVEN-ENV: no run with the missing package installed was made here. No row for the 044-F symlink skip (a skip, not a red). The 051-I FIX residuals R-051-2 (pyright) and R-051-3 (RES-1..RES-5) and the 043-D FIX residual R-D4 are not failing tests; the owning AFS tasks named above track them.
