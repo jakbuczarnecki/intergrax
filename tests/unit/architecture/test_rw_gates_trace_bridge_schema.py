@@ -180,6 +180,28 @@ def test_ex_l_13_primary_llm_call_with_context_assembly_reference_passes() -> No
     assert_runtime_event_schema(_llm_call_v3_event(context_assembly_event_id=str(mint_event_id())))
 
 
+@pytest.mark.parametrize(
+    "data",
+    [{}, {"model": "m1", "model_input_messages_hash": "h"}, {"execution_scope": "primary_model_call"}],
+)
+def test_ex_l_13_raw_envelope_without_execution_scope_or_reference_is_rejected(data: dict) -> None:
+    from intergrax.contracts.execution_phase import ExecutionPhase
+    from intergrax.runtime.events.schema_guard import RuntimeEventSchemaError
+
+    event = RuntimeEvent(
+        tenant_id="t1",
+        task_id=mint_task_id(),
+        run_id=mint_run_id(),
+        attempt_id=mint_attempt_id(),
+        execution_id=mint_execution_id(),
+        event_type=RuntimeEventType.LLM_CALL,
+        phase=ExecutionPhase.STEP_EXECUTION,
+        payload={"payload_schema_id": "llm_call.v3", "payload_schema_version": 1, "data": data},
+    )
+    with pytest.raises(RuntimeEventSchemaError, match="context_assembly_event_id"):
+        assert_runtime_event_schema(event)
+
+
 def test_ex_l_13_internal_optimization_call_needs_no_context_assembly_reference() -> None:
     assert_runtime_event_schema(_llm_call_v3_event(context_assembly_event_id="", scope="internal_optimization_call"))
 
