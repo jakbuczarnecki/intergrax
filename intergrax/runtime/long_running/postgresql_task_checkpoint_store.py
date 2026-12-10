@@ -46,9 +46,10 @@ from intergrax.runtime.long_running.scheduler_claim import (
     ScheduledResumeScheduleConflictError,
     SchedulerActionClaim,
 )
-from intergrax.runtime.long_running.uncertain_reconciler import UncertainOutcome
+from intergrax.runtime.long_running.uncertain_reconciler import StartedMarker, UncertainOutcome
 from intergrax.runtime.long_running.uncertain_store_support import (
     collect_uncertain_entries,
+    started_marker_from_row,
     uncertain_target_status,
 )
 from intergrax.runtime.task.task_state import TaskState
@@ -145,10 +146,15 @@ class PostgreSQLTaskCheckpointStore(TaskCheckpointPersistence):
                     created_at_utc TEXT NOT NULL,
                     owner_id TEXT,
                     lease_expires_at_utc TEXT,
-                    fence INTEGER NOT NULL DEFAULT 0
+                    fence INTEGER NOT NULL DEFAULT 0,
+                    started_fence INTEGER,
+                    started_count INTEGER
                 );
                 """,
             )
+            # Nullable on purpose: a pre-existing row reads as "unknown" (None), never "not started".
+            session.execute("ALTER TABLE scheduled_resumes ADD COLUMN IF NOT EXISTS started_fence INTEGER")
+            session.execute("ALTER TABLE scheduled_resumes ADD COLUMN IF NOT EXISTS started_count INTEGER")
             session.execute(
                 """
                 CREATE INDEX IF NOT EXISTS idx_scheduled_resumes_due
@@ -416,8 +422,8 @@ class PostgreSQLTaskCheckpointStore(TaskCheckpointPersistence):
                     """
                     INSERT INTO scheduled_resumes (
                         schedule_id, task_id, tenant_id, resume_token, run_at_utc,
-                        status, resume_metadata_json, created_at_utc
-                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                        status, resume_metadata_json, created_at_utc, started_count
+                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 0)
                     """,
                     (
                         validated.schedule_id,
@@ -623,6 +629,51 @@ class PostgreSQLTaskCheckpointStore(TaskCheckpointPersistence):
                 ).fetchall()
 
         return collect_uncertain_entries(fetch_page, self._row_to_scheduled_resume, limit)
+
+    def mark_execution_started(self, claim: ScheduledResumeClaim) -> None:
+        """Durable "execution started" marker (``StartedMarkerSource``), a second fenced conditional write.
+
+        Written by the scheduler immediately before the hand-off to host execution. Applies only while the
+        row is RUNNING for this owner at this fence and no marker exists for this fence; else
+        ``StaleClaimError`` and the scheduler does not execute. ``started_count`` is incremented in SQL, so a
+        legacy row (NULL count) stays unknown (NULL) while its ``started_fence`` is still recorded.
+        """
+        with self._provider.transaction() as session:
+            updated = session.execute(
+                """
+                UPDATE scheduled_resumes
+                SET started_fence = %s, started_count = started_count + 1
+                WHERE schedule_id = %s
+                  AND status = %s
+                  AND owner_id = %s
+                  AND fence = %s
+                  AND (started_fence IS NULL OR started_fence < %s)
+                """,
+                (
+                    claim.fence,
+                    claim.schedule_id,
+                    ScheduledResumeStatus.RUNNING.value,
+                    claim.owner_id,
+                    claim.fence,
+                    claim.fence,
+                ),
+            )
+            if updated.rowcount != 1:
+                raise StaleClaimError(
+                    f"Stale execution-started marker rejected for schedule_id={claim.schedule_id} fence={claim.fence}.",
+                )
+
+    def read_started_marker(self, schedule_id: str) -> StartedMarker | None:
+        """Started marker of a schedule row; ``None`` is unknown (no row, or a legacy row with a NULL count).
+
+        A failing read raises.
+        """
+        with self._provider.connection() as session:
+            row = session.execute(
+                "SELECT started_fence, started_count FROM scheduled_resumes WHERE schedule_id = %s",
+                (schedule_id,),
+            ).fetchone()
+        return started_marker_from_row(row)
 
     def resolve_uncertain(
         self,

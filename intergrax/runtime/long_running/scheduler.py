@@ -50,7 +50,7 @@ from intergrax.runtime.long_running.scheduler_claim import (
     ScheduledResumeClaim,
     SchedulerActionClaim,
 )
-from intergrax.runtime.long_running.uncertain_reconciler import UncertainReconciler
+from intergrax.runtime.long_running.uncertain_reconciler import StartedMarkerSource, UncertainReconciler
 from intergrax.runtime.task.task import Task, TaskResult
 from intergrax.utils.time_provider import SystemTimeProvider
 
@@ -540,6 +540,9 @@ class LongRunningScheduler:
             raise
         except Exception:
             logger.exception("scheduler notification for task %s failed; resume proceeds", task.task_id)
+        if schedule_claim is not None and isinstance(self._schedule_store, StartedMarkerSource):
+            # Durable "execution started" marker, fenced, before the hand-off; a failed write means no execution.
+            self._schedule_store.mark_execution_started(schedule_claim)
         result = await self._resume_executor.resume_task(task, checkpoint=checkpoint)
         if schedule_claim is not None and self._schedule_store is not None:
             self._schedule_store.complete_claim(schedule_claim)
