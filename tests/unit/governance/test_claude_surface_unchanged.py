@@ -137,7 +137,9 @@ CLAUDE_SURFACE_PINS = {
     # line means a manual Operator merge; the signed authorization is the Operator's merge decision, not a task
     # authorization; re-run merge or publish-run afterwards; expired or invalid `C9:` reported once; chat text is
     # no authorization; a new head voids it), 280b42d7 -> c2f86dff.
-    "agent-env/skills/igx-autonomy": "c2f86dff617a386e9441be8ea0011fb628b4875c",
+    # Four separate permissions (open PR, review, authorization, merge); a refused sub-agent `gh pr create` does not
+    # bind the orchestrator, c2f86dff -> daf87da4.
+    "agent-env/skills/igx-autonomy": "daf87da4f3d61bf9e72d9a995c63b89e043aa42b",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
