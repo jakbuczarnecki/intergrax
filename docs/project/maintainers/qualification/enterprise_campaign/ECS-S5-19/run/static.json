@@ -1,0 +1,30 @@
+[
+ {
+  "id": "S-A2009",
+  "command": "git grep -n integrations\\._shared -- agents applications",
+  "exit": 0,
+  "stdout_lines": 85,
+  "output_sha256": "d269a92f9a709ad291629ff4d48a07313d45861b06dd26ddb8b00bdf80dbdd64"
+ },
+ {
+  "id": "S-A3011",
+  "command": "git grep -n hasattr -- intergrax/rag",
+  "exit": 1,
+  "stdout_lines": 0,
+  "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ {
+  "id": "S-A7021",
+  "command": "git grep -nE ^\\s*(from|import)\\s+(agents|applications)(\\.|\\s|$) -- intergrax",
+  "exit": 1,
+  "stdout_lines": 0,
+  "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ {
+  "id": "S-A4007",
+  "command": "git grep -n import_module -- intergrax/applications/_shared",
+  "exit": 0,
+  "stdout_lines": 7,
+  "output_sha256": "30908843cfc8438e944fa26e5ae13e48685f46239d693f1a062bc8a4c4abe26d"
+ }
+]

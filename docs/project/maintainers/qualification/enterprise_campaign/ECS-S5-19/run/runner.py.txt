@@ -1,0 +1,32 @@
+import hashlib, json, re, subprocess, sys, time, pathlib
+
+out = pathlib.Path(".tmp/proof/ecs-s5-19/" + (sys.argv[2] if len(sys.argv)>2 else "run1"))
+out.mkdir(parents=True, exist_ok=True)
+prereg = pathlib.Path("docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-19/PREREGISTRATION.md").read_bytes()
+tests = re.search(r"```\nuv run pytest (.*?)\n```", prereg.decode(), re.S).group(1).split()
+tests=[t for t in tests if t.startswith("tests/")]
+cmds = {
+    "S-A2009": ["git", "grep", "-n", r"integrations\._shared", "--", "agents", "applications"],
+    "S-A3011": ["git", "grep", "-n", "hasattr", "--", "intergrax/rag"],
+    "S-A7021": ["git", "grep", "-nE", r"^\s*(from|import)\s+(agents|applications)(\.|\s|$)", "--", "intergrax"],
+    "S-A4007": ["git", "grep", "-n", "import_module", "--", "intergrax/applications/_shared"],
+}
+which = sys.argv[1]
+res = []
+if which == "static":
+    for k, c in cmds.items():
+        r = subprocess.run(c, capture_output=True)
+        (out / f"{k}.out").write_bytes(r.stdout + r.stderr)
+        res.append({"id": k, "command": " ".join(c), "exit": r.returncode,
+                    "stdout_lines": len(r.stdout.splitlines()),
+                    "output_sha256": hashlib.sha256(r.stdout + r.stderr).hexdigest()})
+else:
+    c = ["uv", "run", "pytest", *tests, "-v", "--tb=short"]
+    t = time.time()
+    r = subprocess.run(c, capture_output=True)
+    (out / "P-T.out").write_bytes(r.stdout + r.stderr)
+    res.append({"id": "P-T", "command": " ".join(c), "exit": r.returncode,
+                "seconds": round(time.time() - t, 1),
+                "output_sha256": hashlib.sha256(r.stdout + r.stderr).hexdigest()})
+(out / f"{which}.json").write_text(json.dumps(res, indent=1))
+print(json.dumps(res, indent=1))
