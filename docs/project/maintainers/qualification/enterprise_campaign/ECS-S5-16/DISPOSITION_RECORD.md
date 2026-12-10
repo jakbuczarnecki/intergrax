@@ -33,9 +33,7 @@ Producer record. It is not an independent audit; AUD is a separate task. It chan
 
 Counts: 6 findings; 1 evidenced no defect; 5 exact blockers; 0 confirmed product defects for COR; 0 unaccounted.
 
-## Pending stages
+## Later stages
 
-- AUD: pending (independent verdict bound to revision `0878776defd7ff8bb9ac7a89efa03333b1e66db9`).
-- COR: pending AUD. No confirmed defect at this stage; negative tests are required only if AUD confirms one (A4-027 if the owner classifies the lab surfaces as defects).
-- DRV: pending AUD (revalidation if the pin moves).
-- CLS: pending AUD.
+- AUD: done, `V_AUD_INDEPENDENT_VERIFICATION.md` (CONFIRMED, bound to `0878776defd7ff8bb9ac7a89efa03333b1e66db9`).
+- COR, DRV, CLS: done, see `COR_DRV_CLS_RECORD.md` (no correction needed; the A4-027 blocker lists five sites; P0 and P1 re-run at `33233cce4`).
