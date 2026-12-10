@@ -97,7 +97,7 @@ CLAUDE_SURFACE_PINS = {
     # Mandate retirement (intentional): one global execution policy, 56729395 -> 0a0d5899.
     # Delivery specifications (intentional): campaign plans start with the Specification line, 32446185 -> 448de9bd.
     # Agent-env rebuild C (intentional): run-plan is the Operator goal command.
-    "agent-env/skills/igx-run-plan": "7f0706ab0e4e520540694099358f6a592a4ab0c6",
+    "agent-env/skills/igx-run-plan": "3a31507c2dc088563a7d40f46b5078730d999ed3",
     # T-IGX-123-A (intentional): orchestrator pushes a committed sub-agent branch and opens its PR.
     # T-IGX-145-A (intentional): guarded merge via igx_gov merge, 3b119a41 -> dced25d8.
     # T-IGX-152-A (intentional): correction limit, publication labels, default deny, dced25d8 -> b50eed7f.
