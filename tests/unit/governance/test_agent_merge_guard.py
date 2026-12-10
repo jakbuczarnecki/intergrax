@@ -402,11 +402,24 @@ def _cli_transcript(home: Path, prompt: str, verdict: str) -> None:
     path.write_text("\n".join(json.dumps(r) for r in records), encoding="utf-8")
 
 
+def _cli_record(root: Path, monkeypatch: pytest.MonkeyPatch, implementers: tuple[str, ...] = (IMPL,)) -> None:
+    """The verified review record of ``review-run`` (result file, its hash, the implementers it saw)."""
+    folder = root / f"42-{HEAD[:8]}"
+    folder.mkdir(parents=True)
+    result = {"session_id": CLI_UUID, "result": f"ok\nVERDICT: PASS {HEAD}"}
+    (folder / "result.json").write_text(json.dumps(result), encoding="utf-8")
+    am.write_review_record(root, 42, HEAD, f"cli_{CLI_UUID}", implementers, folder / "result.json")
+    monkeypatch.setattr(am, "review_proof_root", lambda *a, **k: root)
+
+
 def test_c4_headless_cli_reviewer_needs_a_valid_transcript(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(am.session_identity, "account_home", lambda: tmp_path)
+    monkeypatch.setattr(am, "review_proof_root", lambda *a, **k: tmp_path / "proof")
     pr = elevated_pr(reviewer=f"cli_{CLI_UUID}")
     assert any(e.startswith("C4:") for e in evaluate(pr).errors)  # no transcript
     _cli_transcript(tmp_path, am.render_review_prompt(42, HEAD), f"VERDICT: PASS {HEAD}")
+    assert any("review record" in e for e in evaluate(pr).errors)  # a transcript alone is not the verified record
+    _cli_record(tmp_path / "proof", monkeypatch)
     assert not any(e.startswith("C4") for e in evaluate(pr).errors)
 
 
@@ -1275,7 +1288,8 @@ def test_path_tier_precedence(path: str, tier: str) -> None:
     ],
 )
 def test_mandate_mergeable_entry_on_an_authority_path_invalidates_the_policy(entry: str) -> None:
-    bad = POLICY.replace("mandate_mergeable:\n", f"mandate_mergeable:\n  - {entry}\n")
+    bad = POLICY.replace("elevated:\n", f"elevated:\n  - {entry}\n", 1)
+    assert bad != POLICY
     with pytest.raises(ValueError, match="authority path"):
         am.load_policy(bad)
 

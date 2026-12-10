@@ -100,6 +100,7 @@ def record(run: EnvRunner, number: int, sha: str, session: str, dry_run: bool = 
             print(
                 f"[FAIL] self-check: working copy differs from origin/{am.BASE_BRANCH}: {differs[:8]}", file=sys.stderr
             )
+            print(f"[ADVICE] {am.self_check_advice(run, differs)}", file=sys.stderr)
             return am.EXIT_HUMAN
         remote = _call(run, "git", "ls-remote", "origin", f"refs/heads/{branch}").split()
         if not remote or remote[0] != sha:

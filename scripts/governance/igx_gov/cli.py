@@ -39,16 +39,20 @@ def cmd_doctor(_: argparse.Namespace) -> int:
     return doctor_mod.run_doctor()
 
 
-def cmd_ticket(args: argparse.Namespace) -> int:
+def cmd_prepush(args: argparse.Namespace) -> int:
+    """The one pre-push gate; ``ticket`` is its alias for one release."""
     from scripts.governance.igx_gov import ticket as ticket_mod
 
     return ticket_mod.run_ticket(profile=args.profile, skip_smoke=args.skip_smoke)
 
 
+cmd_ticket = cmd_prepush
+
+
 def cmd_before_push(args: argparse.Namespace) -> int:
     if args.push_gate_only:
         return _run("scripts/ci/run_push_gate.py")
-    return cmd_ticket(argparse.Namespace(profile="fast", skip_smoke=True))
+    return cmd_prepush(argparse.Namespace(profile="fast", skip_smoke=True))
 
 
 def cmd_lint(_: argparse.Namespace) -> int:
@@ -115,11 +119,13 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("bootstrap", help="Install hooks + verify push gate readiness").set_defaults(func=cmd_bootstrap)
     sub.add_parser("doctor", help="Hooks, YAML, skills consistency checks").set_defaults(func=cmd_doctor)
-    ticket_p = sub.add_parser("ticket", help="Pre-close / pre-push quality sequence")
-    ticket_p.add_argument("--profile", default="fast", choices=("fast", "smoke", "enterprise", "full"))
-    ticket_p.add_argument("--skip-smoke", action="store_true", help="Do not suggest smoke profile")
-    ticket_p.set_defaults(func=cmd_ticket)
-    bp = sub.add_parser("before-push", help="Alias for ticket or raw push gate")
+    prepush_p = sub.add_parser(
+        "prepush", aliases=["ticket"], help="The single pre-push gate (`ticket` is an alias, kept for one release)"
+    )
+    prepush_p.add_argument("--profile", default="fast", choices=("fast", "smoke", "enterprise", "full"))
+    prepush_p.add_argument("--skip-smoke", action="store_true", help="Do not suggest smoke profile")
+    prepush_p.set_defaults(func=cmd_prepush)
+    bp = sub.add_parser("before-push", help="Alias for prepush or raw push gate")
     bp.add_argument("--push-gate-only", action="store_true")
     bp.set_defaults(func=cmd_before_push)
     sub.add_parser("lint", help="Ruff on changed Python paths (push mode)").set_defaults(func=cmd_lint)

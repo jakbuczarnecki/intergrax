@@ -97,6 +97,7 @@ def publication_session(runner: GitHub, home: Path, repo: Path, seen: list[str])
 @pytest.fixture
 def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setattr(am.session_identity, "account_home", lambda: tmp_path / "home")
+    monkeypatch.setattr(am, "review_proof_root", lambda *a, **k: tmp_path / "proof")
     return tmp_path / "home"
 
 
@@ -110,6 +111,13 @@ def reviewed_body(home: Path) -> str:
         {"type": "assistant", "message": {"content": [verdict]}},
     ]
     write_transcript(home, REVIEWER_UUID, records)
+    folder = home.parent / "proof" / f"42-{HEAD[:8]}"
+    folder.mkdir(parents=True)
+    result = folder / "result.json"
+    result.write_text(
+        json.dumps({"session_id": REVIEWER_UUID, "result": f"ok\nVERDICT: PASS {HEAD}"}), encoding="utf-8"
+    )
+    am.write_review_record(home.parent / "proof", 42, HEAD, f"cli_{REVIEWER_UUID}", (IMPL,), result)
     return review_body(reviewer=f"cli_{REVIEWER_UUID}")
 
 

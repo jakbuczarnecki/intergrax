@@ -5,14 +5,14 @@
 # prefixes. A path is agent-mergeable only when it matches agent_mergeable and no never_agent_mergeable or
 # protected_paths entry (default deny: everything else, e.g. AGENTS.md, CLAUDE.md, .cursor/, .claude/, .codex/,
 # .githooks/, .github/, scripts/, agent-env/, pyproject.toml, uv.lock, governance/).
-# Tiers per path: `operator` (always Operator merge), `elevated` (the key `mandate_mergeable`, a historical name: agent
-# merge with an independent review recorded in the PR description, all of C2-C7 green and the non-weakening check
-# passing), `product`.
+# Tiers per path: `operator` (always Operator merge), `elevated` (the key `elevated`; the old name `mandate_mergeable` is
+# still read for one release, never both: agent merge with an independent review, all of C2-C7 green and the
+# non-weakening check passing), `product`.
 # Precedence: an explicit FILE entry in protected_paths (no trailing "/" and no "*") > an explicit FILE entry in
-# mandate_mergeable > any other protected_paths entry (directory prefix or glob) > mandate_mergeable (directory or
-# file; but a never_agent_mergeable file/glob entry such as tests/conftest.py beats a mandate_mergeable DIRECTORY entry,
-# and every never_agent_mergeable entry beats a mandate_mergeable GLOB entry)
-# > never_agent_mergeable > agent_mergeable > default deny. A mandate_mergeable entry that matches an authority
+# elevated > any other protected_paths entry (directory prefix or glob) > elevated (directory or
+# file; but a never_agent_mergeable file/glob entry such as tests/conftest.py beats an elevated DIRECTORY entry,
+# and every never_agent_mergeable entry beats an elevated GLOB entry)
+# > never_agent_mergeable > agent_mergeable > default deny. An elevated entry that matches an authority
 # path (control plane, merge policy, hooks, merge guard, igx_gov, agent-env, adapters, policy pin) makes the
 # policy invalid (exit 3). An Operator-tier hit never short-circuits C2-C7: they still run and are all reported.
 schema: intergrax.agent_merge_policy.v1
@@ -30,7 +30,21 @@ agent_mergeable:
 
 # Elevated risk (publication tiers): merged by an agent only with an independent review (see header). Explicit entries only.
 # unit-tests.yml is deliberately absent: it runs the governance gates.
-mandate_mergeable:
+# The seven entries under "Register and evidence state" are elevated only when a deterministic classifier of
+# scripts/governance/agent_merge.py (CLASSIFIED_ENTRIES) recognizes the change as non-weakening; every other shape of a
+# change to them (an added exemption, an extended expiry, a removed disposition, a lowered status, unparseable content,
+# a modified or deleted file under a directory entry) is Operator tier. An entry under docs/project/maintainers/
+# qualification/ or docs/audit_results/ without a classifier makes the policy invalid.
+elevated:
+  # Register and evidence state.
+  - docs/project/maintainers/qualification/arch_freeze_program/known_red_register.v1.json
+  - docs/project/maintainers/qualification/arch_freeze_b1_mandatory_dispositions.json
+  - docs/project/maintainers/qualification/arch_freeze_program/rw_plan.v1.json
+  - docs/project/maintainers/qualification/arch_freeze_program/rw_plan_bindings.v1.json
+  - docs/project/maintainers/qualification/arch_freeze_program/continuation/red_first_*_result.json
+  - docs/project/maintainers/qualification/enterprise_debt_register/
+  # T-IGX-152-A re-run of the grep: audit outputs read by scripts/ci/check_cursor_token_setup.py.
+  - docs/audit_results/
   - scripts/qualification/
   - tests/unit/governance/
   - .github/workflows/boundary-gates.yml
@@ -71,7 +85,7 @@ never_agent_mergeable:
   - intergrax/runtime/policy/
   - intergrax/runtime/governance/
   # Product enforcement packages stay Operator-merged as directories; elsewhere the words security, authority,
-  # authoriz and sandbox only raise the risk tier (mandate_mergeable above).
+  # authoriz and sandbox only raise the risk tier (elevated above).
   - intergrax/core/security/
   - intergrax/runtime/security/
   - intergrax/runtime/sandbox/
@@ -143,22 +157,14 @@ never_agent_mergeable:
   - docs/project/maintainers/qualification/examples/
   - docs/project/maintainers/qualification/arch_freeze_sha_ladder.md
   - docs/project/maintainers/qualification/arch_freeze_frz_acceptance_matrix.md
-  - docs/project/maintainers/qualification/arch_freeze_b1_mandatory_dispositions.json
   - docs/project/maintainers/qualification/pdc_to_arch_freeze_residual_qualification.md
-  - docs/project/maintainers/qualification/enterprise_debt_register/
   - docs/project/maintainers/qualification/ent_audit_x/od_ent_02_*
   - docs/project/maintainers/qualification/arch_freeze_program/held_path_freeze.v1.json
-  - docs/project/maintainers/qualification/arch_freeze_program/rw_plan.v1.json
-  - docs/project/maintainers/qualification/arch_freeze_program/rw_plan_bindings.v1.json
-  - docs/project/maintainers/qualification/arch_freeze_program/known_red_register.v1.json
   - docs/project/maintainers/qualification/arch_freeze_program/sources.sha256
   - docs/project/maintainers/qualification/arch_freeze_program/mep-af2_v2.1.md
   - docs/project/maintainers/qualification/arch_freeze_program/operator_*
   - docs/project/maintainers/qualification/arch_freeze_program/manifests/
-  - docs/project/maintainers/qualification/arch_freeze_program/continuation/red_first_*_result.json
   - docs/project/maintainers/qualification/arch_freeze_program/continuation/red_first_v5_red_classes_packet.md
-  # T-IGX-152-A re-run of the grep: audit outputs read by scripts/ci/check_cursor_token_setup.py.
-  - docs/audit_results/
 
 # A product test is not security code because its name mentions one: for a `test_*.py` under `roots` and outside
 # `excluded`, only the name patterns below are ignored. Every other entry (and every other file) still applies.

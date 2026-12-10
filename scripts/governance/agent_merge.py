@@ -28,7 +28,8 @@ Every condition below must hold, otherwise nothing is merged:
   union of ``gh pr view`` files (capped at 100) and ``git diff --name-only origin/development...<head>``; an
   unresolvable head, an incomplete list or an unreadable or invalid policy is exit 3.
 
-Publication tiers (``mandate_mergeable`` in the policy, a historical key name): a path is ``product``, ``elevated`` or
+Publication tiers (``elevated`` in the policy, old name ``mandate_mergeable`` still read): a path is ``product``,
+``elevated`` or
 ``operator``. A product-only PR needs C2, C3, C6 and C8. An elevated path adds C4, C5 and ``check_non_weakening``.
 C8 never short-circuits: when only operator-tier paths fail, the tool prints ``OPERATOR MERGE READY`` and exits 3.
 
@@ -182,7 +183,7 @@ class Policy:
     test_exempt: tuple[str, ...] = ()
 
 
-# Authority paths: never elevated (a ``mandate_mergeable`` entry matching one makes the policy invalid).
+# Authority paths: never elevated (an ``elevated`` entry matching one makes the policy invalid).
 AUTHORITY_PATHS = (
     "governance/agent-control-plane/", "governance/merge_policy/", "scripts/hooks/",
     "scripts/governance/agent_merge.py", "scripts/governance/igx_gov/", "scripts/governance/session_identity.py",
@@ -212,12 +213,16 @@ def load_policy(text: str) -> Policy:
     informational = tuple(info_raw)
     if overlap := sorted(set(informational) & set(required)):
         raise ValueError(f"merge policy informational_checks overlap required_checks: {overlap}")
-    elevated = tuple(str(p) for p in data.get("mandate_mergeable") or ())
+    if "elevated" in data and "mandate_mergeable" in data:
+        raise ValueError("merge policy has both elevated and its old name mandate_mergeable")
+    elevated = tuple(str(p) for p in (data.get("elevated") or data.get("mandate_mergeable") or ()))
     for entry in elevated:
         low = entry.casefold()
         for auth in AUTHORITY_PATHS:
             if is_protected(entry, [auth]) or (low.endswith("/") and auth.casefold().startswith(low)):
-                raise ValueError(f"merge policy mandate_mergeable entry {entry!r} matches authority path {auth!r}")
+                raise ValueError(f"merge policy elevated entry {entry!r} matches authority path {auth!r}")
+        if low.startswith(CLASSIFIED_PREFIXES) and entry not in CLASSIFIED_ENTRIES:
+            raise ValueError(f"merge policy elevated entry {entry!r} has no change classifier")
     tests = data.get("product_test_modules") or {}
     test_exempt = tuple(str(p) for p in tests.get("exempt_name_patterns") or ())
     if unknown := [p for p in test_exempt if p not in never or "*" not in p]:
@@ -504,6 +509,15 @@ class Verdict:
     operator_error: str = ""
     required_checks: tuple[str, ...] = ()
     informational_checks: tuple[str, ...] = ()
+    tiers: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def tier(self) -> str:
+        """The tier the merge is bound to: the highest of every changed path (file exchange has its own kind)."""
+        if self.kind == "file_exchange":
+            return "file_exchange"
+        values = set(self.tiers.values())
+        return next((t for t in ("operator", "elevated", "product") if t in values), "product")
 
     @property
     def operator_ready(self) -> bool:
@@ -676,6 +690,198 @@ def _lock_weakened(base: str | None, head: str | None) -> bool:
         return True
 
 
+# Change classifiers of the entries that moved from the Operator tier to the elevated tier (rebuild plan 10.6).
+# A change is elevated only when its classifier positively recognizes it as non-weakening: an added exemption, an
+# extended expiry, a removed disposition, a lowered status, unparseable content and unknown shapes stay Operator tier.
+_QUAL = "docs/project/maintainers/qualification/"
+CLASSIFIED_PREFIXES = (_QUAL, "docs/audit_results/")
+CLASSIFIED_ENTRIES: dict[str, str] = {
+    f"{_QUAL}arch_freeze_program/known_red_register.v1.json": "register",
+    f"{_QUAL}arch_freeze_b1_mandatory_dispositions.json": "drift",
+    f"{_QUAL}arch_freeze_program/rw_plan.v1.json": "refresh",
+    f"{_QUAL}arch_freeze_program/rw_plan_bindings.v1.json": "refresh",
+    f"{_QUAL}arch_freeze_program/continuation/red_first_*_result.json": "result",
+    f"{_QUAL}enterprise_debt_register/": "new_file",
+    "docs/audit_results/": "new_file",
+}
+REFRESH_KEYS = frozenset({"generated_at", "execution_sha", "read_pin", "bindings_sha256", "integration_head"})
+RESULT_KEYS = REFRESH_KEYS | {"branch", "worktree"}
+STATUS_RANK = {"NARROWED": 1, "PROVEN-ENV": 2, "FIXED": 2}
+_STATUS_DISPOSITION = re.compile(r"\bdisposition stays ([A-Z]+)\b")
+_MISSING = object()
+
+
+def classifier_kind(path: str) -> str | None:
+    """The classifier of the moved entry that matches ``path``, or None for any other path."""
+    for entry, kind in CLASSIFIED_ENTRIES.items():
+        if is_protected(path, [entry]):
+            return kind
+    return None
+
+
+def _json_object(text: str | None) -> dict[str, Any]:
+    if text is None:
+        raise ValueError("file is missing")
+    try:
+        data = json.loads(text)
+    except (ValueError, RecursionError) as exc:
+        raise ValueError(f"not parseable JSON ({type(exc).__name__})") from exc
+    if not isinstance(data, dict):
+        raise ValueError("top level is not a JSON object")
+    return data
+
+
+def _same_except(old: Any, new: Any, keys: frozenset[str], where: str = "$") -> str | None:
+    """None when the values are equal apart from scalar values under ``keys``; else the first difference."""
+    if isinstance(old, dict) and isinstance(new, dict):
+        if set(old) != set(new):
+            return f"{where}: keys differ"
+        for key in old:
+            scalar = isinstance(old[key], str | int) and isinstance(new[key], str | int)
+            if key in keys and scalar and not isinstance(old[key], bool) and not isinstance(new[key], bool):
+                continue
+            if (found := _same_except(old[key], new[key], keys, f"{where}.{key}")) is not None:
+                return found
+        return None
+    if isinstance(old, list) and isinstance(new, list):
+        if len(old) != len(new):
+            return f"{where}: list length differs"
+        for index, (a, b) in enumerate(zip(old, new, strict=True)):
+            if (found := _same_except(a, b, keys, f"{where}[{index}]")) is not None:
+                return found
+        return None
+    return None if type(old) is type(new) and old == new else f"{where}: value differs"
+
+
+def _classify_register(old: str | None, new: str | None) -> str | None:
+    before, after = _json_object(old), _json_object(new)
+    if set(before) != set(after):
+        return "top-level keys differ"
+    for key in before:
+        if key != "rows" and before[key] != after[key]:
+            return f"top-level {key!r} changed"
+    rows = [before.get("rows"), after.get("rows")]
+    if not all(
+        isinstance(r, list) and all(isinstance(x, dict) and isinstance(x.get("id"), str) for x in r) for r in rows
+    ):
+        return "rows are not a list of rows with a string id"
+    old_rows = {r["id"]: r for r in rows[0]}
+    new_rows = {r["id"]: r for r in rows[1]}
+    if len(old_rows) != len(rows[0]) or len(new_rows) != len(rows[1]) or set(old_rows) != set(new_rows):
+        return "a row was added or removed, or an id is not unique"
+    allowed = after.get("status_values")
+    for rid, row in new_rows.items():
+        was = old_rows[rid]
+        for key in sorted(set(was) | set(row)):
+            a, b = was.get(key, _MISSING), row.get(key, _MISSING)
+            if a == b:
+                continue
+            if key == "status":
+                if not (isinstance(b, str) and b in STATUS_RANK and isinstance(allowed, dict) and b in allowed):
+                    return f"row {rid}: status is removed or not a recognized value"
+                if a is not _MISSING and (not isinstance(a, str) or a not in STATUS_RANK):
+                    return f"row {rid}: previous status is not a recognized value"
+                if (STATUS_RANK[a] if isinstance(a, str) else 0) > STATUS_RANK[b]:
+                    return f"row {rid}: status lowered"
+                if isinstance(a, str) and a != b and STATUS_RANK[a] == STATUS_RANK[b]:
+                    return f"row {rid}: a terminal status {a} cannot become {b}"
+                meaning = allowed[b]
+                if not isinstance(meaning, str):
+                    return f"row {rid}: status_values[{b!r}] is not text"
+                pinned = _STATUS_DISPOSITION.search(meaning)  # the register's own pairing, e.g. "disposition stays ENV"
+                if pinned and row.get("disposition") != pinned.group(1):
+                    return f"row {rid}: status {b} needs disposition {pinned.group(1)}, not {row.get('disposition')!r}"
+            elif key in ("evidence_delta", "note"):
+                if not (isinstance(b, str) and b.strip()):
+                    return f"row {rid}: {key} removed or not text"
+            elif key == "nodes":
+                if not (isinstance(a, list) and isinstance(b, list) and all(isinstance(n, str) for n in (*a, *b))):
+                    return f"row {rid}: nodes are not lists of strings"
+                if not set(b) <= set(a):
+                    return f"row {rid}: a failing node was added"
+            else:
+                return f"row {rid}: {key!r} changed"
+        if "status" in row and not (isinstance(row.get("evidence_delta"), str) and row["evidence_delta"].strip()):
+            return f"row {rid}: a status without evidence_delta"
+    return None
+
+
+def _classify_drift(old: str | None, new: str | None) -> str | None:
+    """Only line numbers move: every (location prefix, disposition) pair keeps its count."""
+    before, after = _json_object(old), _json_object(new)
+    if not all(isinstance(k, str) and isinstance(v, str) for d in (before, after) for k, v in d.items()):
+        return "entries are not string to string"
+
+    def pairs(data: dict[str, Any]) -> list[tuple[str, str]] | None:
+        out = []
+        for key, value in data.items():
+            head, _, line = key.rpartition(":")
+            if not head or not line.isdigit():
+                return None
+            out.append((head, value))
+        return sorted(out)
+
+    left, right = pairs(before), pairs(after)
+    if left is None or right is None:
+        return "an entry key does not end in a line number"
+    return None if left == right else "an entry or disposition was added, removed or changed"
+
+
+def _classify_refresh(old: str | None, new: str | None) -> str | None:
+    return _same_except(_json_object(old), _json_object(new), REFRESH_KEYS)
+
+
+def _classify_result(old: str | None, new: str | None) -> str | None:
+    if old is None:
+        return None if isinstance(_json_object(new).get("schema"), str) else "a new result has no schema"
+    return _same_except(_json_object(old), _json_object(new), RESULT_KEYS)
+
+
+def classify_change(kind: str, old: str | None, new: str | None) -> str | None:
+    """None when the change is a recognized non-weakening shape, else the reason it stays Operator tier."""
+    try:
+        if kind == "new_file":
+            return None if old is None and new is not None else "only a new file is recognized"
+        if kind == "result" and old is None and new is not None:
+            return _classify_result(old, new)
+        if old is None or new is None:
+            return "the file is added or deleted"
+        classifiers = {
+            "register": _classify_register,
+            "drift": _classify_drift,
+            "refresh": _classify_refresh,
+            "result": _classify_result,
+        }
+        return classifiers[kind](old, new) if kind in classifiers else "no classifier"
+    except (ValueError, RecursionError) as exc:
+        return str(exc)
+
+
+def _exists(run: Runner, rev: str, path: str) -> bool | None:
+    code, out, _ = run(("git", "ls-tree", "--name-only", rev, "--", path))
+    return bool(out.strip()) if code == 0 else None
+
+
+def demoted_paths(run: Runner, head: str, files: Sequence[str], tiers: dict[str, str]) -> dict[str, str]:
+    """Elevated paths of a moved entry whose change no classifier recognizes: path -> reason (Operator tier)."""
+    todo = [(f, k) for f in files if tiers.get(f) == "elevated" and (k := classifier_kind(f))]
+    if not todo:
+        return {}
+    mb = _call(run, "git", "merge-base", BASE_REF, head).strip()
+    out: dict[str, str] = {}
+    for path, kind in todo:
+        old, new = _blob(run, mb, path), _blob(run, head, path)
+        if old is None or new is None:
+            # A failed read must not look like an absent file: ask the tree itself.
+            before, after = _exists(run, mb, path), _exists(run, head, path)
+            if before is None or after is None or (old is None) == before or (new is None) == after:
+                out[path] = "the tree could not be read"
+                continue
+        if (reason := classify_change(kind, old, new)) is not None:
+            out[path] = reason
+    return out
+
+
 def check_non_weakening(run: Runner, head: str, files: Sequence[str], policy: Policy, verdict: Verdict) -> None:
     """C8 for the elevated tier: no deletion, weakened workflow job or step, removed or newly skipped test, or a
     test module with fewer assertions."""
@@ -781,10 +987,15 @@ the command output, unchanged.
 """
 
 
+# The publication session runs one Bash command, whose limit is 600000 ms: wait for the required checks for up to
+# this long (not one minute); a session that ends first is followed by a merged-state re-check in publish-run.
+PUBLISH_WAIT_MINUTES = 9
+
+
 def publish_command(number: int, sha: str, session: str, *, dry_run: bool = False) -> str:
     command = (
         f"uv run python -m scripts.governance.igx_gov merge --pr {number} --expect-sha {sha} "
-        f"--session {session} --wait-minutes 1"
+        f"--session {session} --wait-minutes {PUBLISH_WAIT_MINUTES}"
     )
     return f"{command} --dry-run" if dry_run else command
 
@@ -850,6 +1061,73 @@ def headless_review_error(session: str, number: int, sha: str, home: Path | None
     return None
 
 
+REVIEW_PROOF = Path(".tmp") / "proof" / "review"
+RECORD_SCHEMA = "intergrax.review_record.v1"
+GITDIR_RE = re.compile(r"^gitdir:\s*(.+?)\s*$", re.MULTILINE)
+
+
+def review_proof_root(repo: Path = REPO) -> Path:
+    """``.tmp/proof/review`` of the main checkout: a linked worktree's ``.git`` file names the common git dir."""
+    marker = repo / ".git"
+    if marker.is_file():
+        found = GITDIR_RE.search(marker.read_text(encoding="utf-8", errors="replace"))
+        if found:
+            gitdir = Path(found.group(1))
+            gitdir = gitdir if gitdir.is_absolute() else repo / gitdir
+            return gitdir.parent.parent.parent / REVIEW_PROOF  # <main>/.git/worktrees/<name>
+    return repo / REVIEW_PROOF
+
+
+def write_review_record(
+    root: Path, number: int, sha: str, reviewer: str, implementers: Sequence[str], result: Path
+) -> Path:
+    """The verified review record of ``review-run``: names the result file by hash and the implementers it saw."""
+    record = {
+        "schema": RECORD_SCHEMA,
+        "produced_by": "igx_gov review-run",
+        "pr": number,
+        "sha": sha,
+        "reviewer_session": reviewer,
+        "result_file": result.name,
+        "result_sha256": hashlib.sha256(result.read_bytes()).hexdigest(),
+        "implementer_sessions": sorted(set(implementers)),
+    }
+    path = root / f"{number}-{sha[:8]}" / "record.json"
+    path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return path
+
+
+def load_review_record(
+    number: int, sha: str, reviewer: str, root: Path | None = None
+) -> tuple[dict[str, Any] | None, str | None]:
+    """The review record of ``review-run`` for this PR and sha, verified against its result file, or why not."""
+    folder = (root if root is not None else review_proof_root()) / f"{number}-{sha[:8]}"
+    try:
+        record = json.loads((folder / "record.json").read_text(encoding="utf-8"))
+        if not isinstance(record, dict):
+            return None, "record is not a JSON object"
+        listed = record.get("implementer_sessions")
+        checks = (
+            record.get("schema") == RECORD_SCHEMA and record.get("produced_by") == "igx_gov review-run",
+            record.get("pr") == number and record.get("sha") == sha and record.get("reviewer_session") == reviewer,
+            isinstance(listed, list) and all(isinstance(s, str) for s in listed),
+            record.get("result_file") == "result.json",
+        )
+        if not all(checks):
+            return None, "record does not name this PR, sha and reviewer session"
+        result = (folder / "result.json").read_bytes()
+        if hashlib.sha256(result).hexdigest() != record.get("result_sha256"):
+            return None, "result file hash does not match the record"
+        data = json.loads(result.decode("utf-8"))
+        text = str(data.get("result") or "") if isinstance(data, dict) else ""
+        last = next((ln.strip() for ln in reversed(text.splitlines()) if ln.strip()), "")
+        if not isinstance(data, dict) or f"cli_{data.get('session_id')}" != reviewer or last != f"VERDICT: PASS {sha}":
+            return None, "result file is not a PASS of this reviewer session at this sha"
+        return record, None
+    except (OSError, ValueError) as exc:
+        return None, f"no readable review record ({type(exc).__name__})"
+
+
 def check_review(run: Runner, head: str, body: str, session: str, verdict: Verdict, number: int = 0) -> None:
     """C4 review record and C5 merging session, read from the PR description (elevated paths only).
 
@@ -877,8 +1155,19 @@ def check_review(run: Runner, head: str, body: str, session: str, verdict: Verdi
         verdict.fail("C4: reviewer session equals the implementer session")
     if same_session({session}, implementers):
         verdict.fail(C5_IMPLEMENTER)
-    if CLI_SESSION_RE.match(reviewer) and (error := headless_review_error(reviewer, number, reviewed)):
-        verdict.fail(f"C4: {error}")
+    if CLI_SESSION_RE.match(reviewer):
+        if error := headless_review_error(reviewer, number, reviewed):
+            verdict.fail(f"C4: {error}")
+        # Identity from the verified record, not from the description alone: the implementers the review saw count.
+        record, problem = load_review_record(number, reviewed, reviewer)
+        if record is None:
+            verdict.fail(f"C4: review record: {problem}")
+        else:
+            seen = set(record["implementer_sessions"])
+            if same_session({reviewer}, seen):
+                verdict.fail("C4: the reviewer session is an implementer session of the review record")
+            if same_session({session}, seen) and not same_session({session}, implementers):
+                verdict.fail(C5_IMPLEMENTER)  # the record names the merging session as an implementer
     if reviewed == head:
         return
     if run(("git", "merge-base", "--is-ancestor", reviewed, head))[0] != 0:
@@ -906,11 +1195,17 @@ def evaluate(
 
     # C8 default deny by tier: operator-tier paths are collected, never short-circuit the other checks.
     tiers = {p: path_tier(p, policy) for p in files}
+    # Moved entries are elevated only for a change their classifier recognizes; anything else is Operator tier.
+    demoted = demoted_paths(run, head, files, tiers)
+    tiers.update(dict.fromkeys(demoted, "operator"))
     hits = [p for p, t in tiers.items() if t == "operator"]
     elevated = [p for p, t in tiers.items() if t == "elevated"]
+    verdict.tiers = tiers
     if hits:
         verdict.operator_paths = hits
         verdict.operator_error = f"C8: paths outside agent_mergeable touched, Operator merge required: {hits[:8]}"
+        if demoted:
+            verdict.operator_error += f"; change not recognized as non-weakening: {dict(list(demoted.items())[:4])}"
         verdict.fail(verdict.operator_error, EXIT_HUMAN)
 
     if CLI_SESSION_RE.match(session):
@@ -1033,6 +1328,28 @@ def self_check(run: Runner, root: Path = REPO) -> list[str]:
     return differs
 
 
+def self_check_advice(run: Runner, differs: Sequence[str]) -> str:
+    """What to do about a failed self-check; the check itself is never relaxed.
+
+    A checkout that is only behind ``origin/development`` (``HEAD`` is an ancestor of it and none of the differing files
+    is modified here) is brought level with a fast-forward; anything else carries its own change to the merge controls.
+    """
+    behind = run(("git", "merge-base", "--is-ancestor", "HEAD", BASE_REF))[0] == 0
+    edited = [p for p in differs if run(("git", "diff", "--quiet", "HEAD", "--", p))[0] != 0]
+    if behind and not edited:
+        return (
+            f"this checkout is only behind origin/{BASE_BRANCH}: bring it level (git merge --ff-only origin/"
+            f"{BASE_BRANCH}) and run the command again"
+        )
+    if edited:
+        return (
+            f"this checkout modifies merge controls ({edited[:4]}); run from a checkout level with origin/{BASE_BRANCH}"
+        )
+    return (
+        f"this checkout differs from origin/{BASE_BRANCH} in merge controls; rebase on it or run from a level checkout"
+    )
+
+
 def _is_ancestor(run: Runner, old: str, new: str) -> bool:
     return run(("git", "merge-base", "--is-ancestor", old, new))[0] == 0
 
@@ -1123,6 +1440,7 @@ def run_guard(
     wait_minutes: float = 0,
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], float] = time.monotonic,
+    expect_tier: str | None = None,
 ) -> int:
     try:
         deadline: float | None = None
@@ -1143,6 +1461,7 @@ def run_guard(
                 print(
                     f"[FAIL] self-check: working copy differs from origin/{BASE_BRANCH}: {differs[:8]}", file=sys.stderr
                 )
+                print(f"[ADVICE] {self_check_advice(run, differs)}", file=sys.stderr)
                 print(f"[HUMAN_MERGE_REQUIRED] PR {number}: not merged (modified merge controls)", file=sys.stderr)
                 return EXIT_HUMAN
             base_sha = _call(run, "git", "rev-parse", "--verify", BASE_REF).strip()
@@ -1156,6 +1475,8 @@ def run_guard(
             verdict = evaluate(
                 run, policy, pr, expect_sha=expect_sha, session=session, allow_draft=action == "pr-ready", today=today
             )
+            if expect_tier and verdict.kind != "file_exchange" and verdict.tier != expect_tier:
+                verdict.fail(f"C2: the merge is bound to tier {expect_tier!r}, the change is {verdict.tier!r}")
             method = merge_method(pr)
             # The same effective checks as C3 and C6 (File Exchange: none informational).
             rollup = pr.get("statusCheckRollup") or []
@@ -1209,7 +1530,7 @@ def run_guard(
         cmd = ["gh", "pr", "ready", str(number)] if pr.get("isDraft") else []
     else:
         cmd = merge_command(pr, verdict, method)
-    print(f"[OK] PR {number} ({verdict.kind}) passes C1-C8 at {verdict.head}")
+    print(f"[OK] PR {number} ({verdict.kind}, tier {verdict.tier}) passes C1-C8 at {verdict.head}")
     if dry_run or not cmd:
         print(f"[DRY-RUN] would run: {cmd}" if cmd else "[INFO] PR is already ready for review")
         return EXIT_OK
@@ -1279,6 +1600,11 @@ def main(argv: list[str] | None = None, *, action: str = "merge") -> int:
     parser.add_argument("--session", required=True, help="host session id of the merging session")
     parser.add_argument("--dry-run", action="store_true", help="check only, change nothing on GitHub")
     parser.add_argument(
+        "--expect-tier",
+        choices=("product", "elevated"),
+        help="bind the merge to the tier of the change (the highest tier of every changed path); a mismatch refuses",
+    )
+    parser.add_argument(
         "--wait-minutes",
         type=wait_minutes_arg,
         default=5,
@@ -1287,7 +1613,7 @@ def main(argv: list[str] | None = None, *, action: str = "merge") -> int:
     args = parser.parse_args(argv)
     return run_guard(
         action, args.pr, expect_sha=args.expect_sha, session=args.session, dry_run=args.dry_run,
-        wait_minutes=args.wait_minutes,
+        wait_minutes=args.wait_minutes, expect_tier=args.expect_tier,
     )  # fmt: skip
 
 
