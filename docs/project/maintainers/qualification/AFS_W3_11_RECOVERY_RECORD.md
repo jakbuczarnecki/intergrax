@@ -73,6 +73,38 @@ returns `[]`, the RUNNING index is empty, and a second recovery is a no-op. Gree
 | PDC-D7-R015 attempt authority | none | Closed by the started-marker section below; the register status move stays Operator-reserved. |
 | Behavioural red for drain negatives of AFS-W3-04 | none | Tests were green from the start there; non-vacuity by mutation is recorded in the AFS-W3-04 record. |
 
+## PDC-D7-R015 attempt authority investigation (design 1 chosen, delivered in the started-marker section)
+
+Investigated whether a durable record already counts execution attempts per scheduled resume (`schedule_id` / `task_id`). None did at the time of the investigation.
+
+| Candidate | Finding | Usable |
+|---|---|---|
+| Schedule rows (`ScheduledResume`, SQLite/PostgreSQL checkpoint stores) | Fields: `status`, `fence`, `run_at_utc`, `resume_metadata`; no claim or attempt count. `fence` is incremented only by `claim_due` (`release_claim` leaves it unchanged), so it counts claims, not executions, and a claim that executed nothing is indistinguishable from one that did. | No |
+| Task queue `attempts` (`document_store_task_queue.py`, `TaskResult.attempts`) | Counts deliveries of a queue task, keyed by queue handle. The scheduler executes through `HostTaskExecutionPort`, not the queue, so a scheduled resume never increments it and no schedule-to-queue-task link exists. | No |
+| Attempt lifecycle (`runtime/execution/attempt_lifecycle`) | Keyed by `run_id`; `generation` counts retry transitions of a run. Written by background re-entry admission and the nexus graph runner (which seeds an attempt, `graph_runner.py:324`, where a host path reaches it); the scheduled-resume path does not write it. The record is keyed by `run_id`, not by schedule, so it is unusable as a per-schedule counter. An absent record would not prove "never started", and reading it as 0 would break the fail-closed rule. | No |
+| Execution terminal records | Terminal outcome only (already used for `terminal_record_present`). No attempt count; absence is not proof of non-start. | No |
+| Scheduler claim-release cap (G-20) | `_release_counts` is process-local memory and counts releases of claims that executed nothing. It does not survive a restart, which is exactly when UNCERTAIN rows arise. | No |
+
+Missing data: a durable, per-occurrence marker written before the resume is handed to host execution ("execution started", keyed by `schedule_id` + `fence`), so a lease-expired RUNNING row can be told apart from one that never started.
+
+Candidate designs:
+
+1. Add an `execution_started_fence` (or `started_at_utc`) column to both schedule stores, written by a second fenced write (`mark_execution_started(claim)`) made immediately before the hand-off to host execution. It cannot ride the `claim_due` CAS: `claim_due` is followed by eligibility checks, successor materialization, the ledger claim and notification (`scheduler.py:230-287`, `515-543`), any of which may end in a release or skip with nothing executed. To keep `DoubleExecutionCheck.VIOLATED` reachable the marker must be a count kept across fences per task (a started-count incremented by that write), not a 0/1 flag.
+2. A separate durable "execution start ledger" keyed by `(tenant_id, schedule_id, fence)` over the existing conditional `DocumentStore`, written before `host_execution.execute`.
+3. Make the scheduled-resume path record an initial attempt in `AttemptLifecycleService` (needs a `run_id` per resume, available from the checkpoint runtime identity) and read `generation` as the counter.
+
+Recommended: design 1. It is the same row and the same fence that already guards the claim, so the marker and the state cannot disagree, it needs no new store or vendor, and absence of the marker is a true "not started" proof. Design 3 is the second choice (reuses an existing authority) but couples the scheduler to run identity and still needs a write before execution.
+
+Cost: a schema migration on two stores (SQLite and PostgreSQL); a store-protocol extension with the second fenced write and its stale-claim handling; a counter adapter in `wiring.py` and host wiring; RED/GREEN tests through `wire_harness_host_long_running_scheduler`. Further required changes:
+
+- Port mismatch: `attempt_counter` and `UncertainExecutionEvidence.attempts_observed` are keyed by `(tenant_id, task_id)`, but one task can have several schedule rows. The evidence protocol and the reconciler must change to a schedule-level key, or sum counts across the task's rows.
+- With a 0/1 marker `DoubleExecutionCheck.VIOLATED` is unreachable, so counts must be kept across fences as described in design 1.
+- Migration rule: RUNNING or UNCERTAIN rows that predate the migration have no marker and must read as unknown (`None`, stays UNPROVEN), never as 0 or not started. This needs a representation that tells NULL (unknown) from an explicit zero written at claim time, and tests for pre-migration rows.
+
+Roughly one functional package plus a protocol change; the schema change is the reserved decision.
+
+PDC-D7-R015 was COMPOSED but PARTIAL at the time of this investigation; design 1 (as recommended, with the corrections above) is delivered in the started-marker section below (PR #1514).
+
 ## PDC-D7-R015 started marker (attempt authority, design option 1 as corrected by the PR #1512 review)
 
 Design reasoning:
