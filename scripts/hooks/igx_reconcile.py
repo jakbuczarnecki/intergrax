@@ -350,27 +350,73 @@ WAKE_INTERVAL = 900.0  # one scheduled wake-up per goal, every 15 minutes (plan 
 _SPEC = re.compile(r"^\s*Specification:\s*`?([^`\s]+)`?\s*$", re.MULTILINE)
 
 
-def _plan_goal(root: Path, plan: Path, session: str, now: float) -> tuple[Path, dict]:
-    """Record of the active plan: imported on first use, re-derived from the plan file on every call.
+def _same_plan(rec: dict, plan: Path) -> bool:
+    src = rec.get("source_plan")
+    return bool(src) and Path(str(src)).resolve() == plan.resolve()
 
-    The plan file stays the place where steps are marked; lease, refusal digest and test evidence carry over.
-    The Operator stop is read from ``stopped-plans.json`` by ``import_plan`` (sticky until ``start --resume``).
+
+def _records(gdir: Path) -> list[dict]:
+    """Every readable goal record in the goals directory (unreadable files and internal names are skipped)."""
+    found: list[dict] = []
+    for path in sorted(gdir.glob("*.json")) if gdir.is_dir() else []:
+        try:
+            found.append(goal.load(gdir, path.stem))
+        except goal.GoalError:
+            continue
+    return found
+
+
+def _merge_plan(rec: dict, new: dict) -> None:
+    """Merge the plan's step states into the record: new steps are added, a changed checkbox updates the step.
+
+    Everything else stays: stop, lease, wake-up, refusal, tests, acceptance, and items and waits written by the CLI.
+    A step keeps its recorded state while its checkbox is unchanged since the last merge (``plan_state``).
     """
+    have = {i["id"]: i for i in rec["items"]}
+    waits = {w["key"]: w for w in rec["waits"]}
+    for step in new["items"]:
+        item = have.get(step["id"])
+        if item is None:
+            rec["items"].append(dict(step))
+            have[step["id"]] = rec["items"][-1]
+        else:
+            item["title"] = step["title"]
+            was = item.get("plan_state", item["state"])
+            if was != step["state"]:
+                item["state"] = step["state"]
+                if step.get("wait"):
+                    item["wait"] = step["wait"]
+            item["plan_state"] = step["state"]
+        if step.get("wait"):
+            for w in new["waits"]:
+                if w["key"] == step["wait"] and w["key"] not in waits:
+                    rec["waits"].append(w)
+                    waits[w["key"]] = w
+    if rec["status"] == "done" and any(i["state"] != "done" for i in rec["items"]):
+        rec["status"] = "active"  # the plan was reopened
+
+
+def _plan_record(root: Path, plan: Path, session: str, now: float) -> tuple[Path, dict]:
+    """Record of the active plan: imported on first use, afterwards the plan file is merged into it, never a rebuild."""
     gdir = goal.goals_dir(cwd=root)
-    gid = "plan-" + hashlib.sha1(str(plan.resolve()).encode()).hexdigest()[:12]  # noqa: S324
-    rec = goal.import_plan(gid, plan, session, root, now)
-    try:
-        prior = goal.load(gdir, gid)
-    except goal.GoalError:
-        return gdir, rec
-    for key in ("refusal", "tests", "acceptance", "created"):
-        rec[key] = prior.get(key, rec[key])
+    prior = next((r for r in _records(gdir) if _same_plan(r, plan)), None)
+    gid = prior["id"] if prior else "plan-" + hashlib.sha1(str(plan.resolve()).encode()).hexdigest()[:12]  # noqa: S324
+    new = goal.import_plan(gid, plan, session, root, now)
+    for step in new["items"]:
+        step["plan_state"] = step["state"]
+    if prior is None:
+        return gdir, new
+    _merge_plan(prior, new)
     lease = prior["lease"]
-    if lease["owner"] != session:  # ownership moved through the CLI: a new epoch, the old owner fails fencing
-        seen = [*lease.get("sessions", []), session]
-        lease = {**lease, "owner": session, "epoch": lease["epoch"] + 1, "sessions": seen}
-    rec["lease"] = {**lease, "heartbeat": now}
-    return gdir, rec
+    if lease["owner"] != session:  # the plan pointer names this session as owner: a new epoch, the old owner fails
+        lease = {
+            **lease,
+            "owner": session,
+            "epoch": lease["epoch"] + 1,
+            "sessions": [*lease.get("sessions", []), session],
+        }
+    prior["lease"] = {**lease, "heartbeat": now}
+    return gdir, prior
 
 
 def _live_log(root: Path, line: dict) -> None:
@@ -421,54 +467,109 @@ def _needs_wakeup(rec: dict, decision: Decision, stop_hook_active: bool) -> bool
     return False
 
 
+_VERIFY_REASON = (
+    "Every step of goal {goal} is done, but acceptance criteria are still open or their evidence is invalid: "
+    "{ids}. Verify the open criteria (`igx_goal criterion`), then stop. Stop only with ESCALATION: <type> when a "
+    "criterion cannot be met."
+)
+
+
+def _judge(rec: dict, gdir: Path, now: float, active: bool) -> tuple[str | None, bool]:
+    """Decide one goal: (refusal text or None, goal closed). The record only ever refuses; it never grants."""
+    if rec["stopped"]:
+        return None, False  # the Operator stop is sticky: never refused, never cleared here
+    decision = reconcile(rec, local_probes(gdir, now), active)
+    apply_actions(rec, decision.actions)
+    text: str | None = None
+    if decision.refuse:
+        text = _block_reason(rec, decision)
+    elif _needs_wakeup(rec, decision, active):
+        text = _WAKE_REASON.format(goal=rec["id"], interval=int(WAKE_INTERVAL // 60))
+    elif (
+        decision.outcome == "verify-goal"
+        and decision.derive
+        and not active
+        and (rec.get("refusal") or {}).get("digest") != decision.digest
+    ):
+        text = _VERIFY_REASON.format(goal=rec["id"], ids=", ".join(decision.derive[:5]))
+    if text:
+        rec["refusal"] = {"digest": decision.digest}
+    closed = decision.outcome == "close" or (
+        decision.outcome == "verify-goal"
+        and not rec["acceptance"]
+        and bool(rec.get("source_plan"))
+        and bool(rec["items"])
+    )
+    if closed:
+        rec["status"] = "done"
+    rec["lease"]["heartbeat"] = now
+    return text, closed
+
+
+def _pointer_plan(root: Path) -> Path | None:
+    pointer = root / ".tmp/session/autonomy/active-plan"
+    try:
+        lines = pointer.read_text(encoding="utf-8").strip().splitlines()
+    except OSError:
+        return None
+    if not lines or not lines[0].strip():
+        return None
+    plan = Path(lines[0].strip())
+    plan = plan if plan.is_absolute() else root / plan
+    return plan if plan.is_file() else None
+
+
+def _start_root(event: dict) -> Path | None:
+    start = Path(str(event.get("cwd") or Path.cwd())).resolve()
+    return _find_root(start) or _git_root(start)
+
+
 def live_stop(event: dict) -> dict | None:  # noqa: C901
     """Stop decision in mode ``on``: ``None`` allows; a ``{"decision": "block", ...}`` dict refuses this stop.
 
-    Non-owners and ``error`` / ``aborted`` stops are nobody's to refuse. A refusal is issued only for a ready item and
-    only once per progress digest; ``stop_hook_active`` withholds it. The record grants nothing: it can only refuse.
+    Every not-done goal record owned by this session is reconciled, whoever created it (``igx_goal open``,
+    ``import-plan`` or first use of the active-plan pointer). The plan file is merged into its record, never a rebuild.
+    No pointer and no owned record: allow. A stopped goal, a non-owner, ``error`` / ``aborted`` and
+    ``stop_hook_active`` are never refused. The record grants nothing: it can only refuse.
     """
-    root = _find_root(Path(str(event.get("cwd") or Path.cwd())).resolve())
-    plan_text = capture_plan(event) if root is not None else None
-    if root is None or not plan_text:
-        return None
-    plan = Path(plan_text)
-    plan = plan if plan.is_absolute() else root / plan
-    if not plan.is_file():
+    root = _start_root(event)
+    if root is None:
         return None
     session = str(event.get("session_id") or "")
-    skip = _not_this_stop(root, event, session)
-    if skip:
-        _live_log(root, {"time": time.time(), "session": session, "new": "allow", "reason": skip})
+    if str(event.get("status") or "").strip().lower() in ("error", "aborted"):
+        _live_log(
+            root, {"time": time.time(), "session": session, "new": "allow", "reason": "allow: status error or aborted"}
+        )
         return None
+    active = bool(event.get("stop_hook_active"))
     now = time.time()
     gdir = goal.goals_dir(cwd=root)
+    plan = _pointer_plan(root)
+    owns_plan = plan is not None and not _not_this_stop(root, event, session)
+    messages: list[str] = []
+    closed_plans: list[Path] = []
     with goal.locked(gdir):
-        gdir, rec = _plan_goal(root, plan, session, now)
-        decision = reconcile(rec, local_probes(gdir, now), bool(event.get("stop_hook_active")))
-        apply_actions(rec, decision.actions)
-        if decision.refuse:
-            rec["refusal"] = {"digest": decision.digest}
-        wake_refuse = _needs_wakeup(rec, decision, bool(event.get("stop_hook_active")))
-        if wake_refuse:  # never recorded here: only the session registers and records its scheduler job
-            rec["refusal"] = {"digest": decision.digest}
-        finished = decision.outcome in ("verify-goal", "close") and not rec["acceptance"]
-        if finished:
-            rec["status"] = "done"
-        goal.save(gdir, rec)
-    _live_log(
-        root,
-        {
-            "time": now, "session": session, "goal": rec["id"], "new": "block" if decision.refuse or wake_refuse else "allow",  # noqa: E501
-            "reason": f"{decision.outcome}: {decision.reason}", "stalled": decision.stalled,
-        },
-    )  # fmt: skip
-    if finished:  # every step of the plan is done: the plan pointer and its stop state are cleared
+        recs = {r["id"]: r for r in _records(gdir) if r.get("status") != "done" and r["lease"].get("owner") == session}
+        if owns_plan and plan is not None:
+            _, prec = _plan_record(root, plan, session, now)
+            recs[prec["id"]] = prec
+        for rec in recs.values():
+            if rec.get("status") == "done":
+                continue
+            text, closed = _judge(rec, gdir, now, active)
+            goal.save(gdir, rec)
+            _live_log(root, {"time": now, "session": session, "goal": rec["id"], "new": "block" if text else "allow",
+                             "stopped": rec["stopped"], "closed": closed})  # fmt: skip
+            if text:
+                messages.append(f"[goal {rec['id']}] {text}")
+            if closed and rec.get("source_plan"):
+                closed_plans.append(Path(str(rec["source_plan"])))
+    if plan is not None and any(p.resolve() == plan.resolve() for p in closed_plans):
         for rel in (Path(".tmp/session/autonomy/active-plan"), Path(".tmp/session/autonomy/stop-state.json")):
-            (root / rel).unlink(missing_ok=True)
+            (root / rel).unlink(missing_ok=True)  # every step of the plan is done: pointer and stop state cleared
+    if not messages:
         return None
-    if wake_refuse:
-        return {"decision": "block", "reason": _WAKE_REASON.format(goal=rec["id"], interval=int(WAKE_INTERVAL // 60))}
-    return {"decision": "block", "reason": _block_reason(rec, decision)} if decision.refuse else None
+    return {"decision": "block", "reason": messages[0] if len(messages) == 1 else " | ".join(messages)}
 
 
 RESUMED = (
@@ -505,17 +606,25 @@ def task_state_for(cwd: Path, source: str) -> str | None:
 
 
 def _goal_digest(payload: dict) -> str:
-    root = _find_root(Path(str(payload.get("cwd") or Path.cwd())).resolve())
-    plan_text = capture_plan(payload) if root is not None else None
-    if root is None or not plan_text:
+    root = _start_root(payload)
+    if root is None:
         return ""
-    plan = Path(plan_text)
-    plan = plan if plan.is_absolute() else root / plan
-    if not plan.is_file():
-        return ""
-    _, rec = _plan_goal(root, plan, str(payload.get("session_id") or ""), time.time())  # read only: nothing is saved
-    spec = _SPEC.search(plan.read_text(encoding="utf-8", errors="replace"))
-    lines = [*digest(rec)[:7], f"plan: {plan}" + (f"; specification: {spec.group(1)}" if spec else "")]
+    session = str(payload.get("session_id") or "")
+    plan = _pointer_plan(root)
+    if plan is not None:
+        _, rec = _plan_record(root, plan, session, time.time())  # read only: nothing is saved
+        spec = _SPEC.search(plan.read_text(encoding="utf-8", errors="replace"))
+        tail = f"plan: {plan}" + (f"; specification: {spec.group(1)}" if spec else "")
+    else:
+        owned = [
+            r
+            for r in _records(goal.goals_dir(cwd=root))
+            if r.get("status") != "done" and r["lease"]["owner"] == session
+        ]
+        if not owned:
+            return ""
+        rec, tail = owned[0], ""
+    lines = [*digest(rec)[:7], *([tail] if tail else [])]
     return "\n".join(lines[:15])
 
 
@@ -530,8 +639,11 @@ def session_start(payload: dict) -> dict | None:
         except Exception:  # noqa: BLE001, S110 - an advisory reset must never break a session
             pass
     text = ""
-    with contextlib.suppress(Exception):  # the digest is an extra: its failure must not cost the task line
-        text = _goal_digest(payload)
+    if (
+        goal.mode() != "off"
+    ):  # the goal digest belongs to the goal code; the epoch reset and task line run in every mode
+        with contextlib.suppress(Exception):  # the digest is an extra: its failure must not cost the task line
+            text = _goal_digest(payload)
     if os.environ.get("IGX_TOKEN_HOOKS", "").strip() != "0":
         with contextlib.suppress(Exception):
             state = task_state_for(Path(str(payload.get("cwd") or Path.cwd())), str(payload.get("source")))
@@ -579,7 +691,7 @@ def sweep(payload: dict) -> None:
 
 def main(argv: list[str]) -> int:
     """Hook entry: ``session-start`` (SessionStart) and ``subagent-stop`` (SubagentStop); both fail open."""
-    if os.environ.get("IGX_HOOKS", "").strip().lower() == "off" or goal.mode() == "off":
+    if os.environ.get("IGX_HOOKS", "").strip().lower() == "off":  # the sweep and the epoch reset run in every goal mode
         return 0
     try:
         raw = sys.stdin.read() or "{}"

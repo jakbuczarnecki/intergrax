@@ -762,7 +762,19 @@ def test_claim(rec: dict, fp: dict, targets: list[str], mandatory: bool = False)
 # --- plan import / export -------------------------------------------------------------------------------------
 
 _STEP = re.compile(r"^\s*[-*]\s+\[( |x|X|!)\]\s+(.*\S)\s*$")
-_WAITING = re.compile(r"waiting:\s*(\w+)", re.IGNORECASE)
+_WAITING = re.compile(r"waiting:\s*(.*)", re.IGNORECASE)
+
+
+def wait_kind(text: str) -> str:
+    """Wait kind of the text after ``waiting:``: Operator/decision, CI/checks, PR merged, otherwise a task."""
+    low = text.lower()
+    if re.search(r"\b(operator|decision|approval)\b", low):
+        return "operator"
+    if re.search(r"\b(ci|checks?)\b", low):
+        return "checks"
+    if re.search(r"\bmerged?\b", low):
+        return "pr-merged"
+    return "task"
 
 
 def import_plan(goal: str, plan: Path, session: str, root: Path, now: float) -> dict:
@@ -791,11 +803,9 @@ def import_plan(goal: str, plan: Path, session: str, root: Path, now: float) -> 
         item["state"] = "done" if mark == "x" else "blocked" if mark == "!" else "ready"
         wait = _WAITING.search(title) if mark == "!" else None
         if wait:
-            item["state"], item["wait"] = (
-                "waiting",
-                f"{'operator' if wait.group(1).lower() == 'operator' else 'task'} {item['id']}",
-            )
-            set_wait(rec, item["wait"].split()[0], item["id"], item=item["id"])
+            kind = wait_kind(wait.group(1))
+            item["state"], item["wait"] = "waiting", f"{kind} {item['id']}"
+            set_wait(rec, kind, item["id"], item=item["id"])
         rec["items"].append(item)
     return rec
 

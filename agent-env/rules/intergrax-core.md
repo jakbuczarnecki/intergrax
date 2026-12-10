@@ -56,7 +56,7 @@ loading: always
 - Stop only with `ESCALATION: <type>` (`scope-cost`: budget, irreversible or forbidden action, reserved decision; `contradiction`; `missing-access`): one message with options, recommendation, consequence, cost.
 - `may_commit` in `governance/agent-control-plane/role_registry.yaml` is the only commit right (implementer, which a session delivering its own change acts as: own branch; orchestrator: none). Once `igx_gov prepush` passes: `git push` own branch, `gh pr create`, merge by `igx_gov merge`, unasked. Force push, integration, GitHub settings: human.
 - Sub-agents end with `DONE:` or `BLOCKED: <reason>`; the parent decides.
-- A multi-step order is one durable goal outside Git, opened first by the orchestrator (`python -m scripts.hooks.igx_goal open`; accepting a plan in plan mode opens it). Hooks reconcile it at every stop; only verified acceptance criteria close it. Operator start, stop, resume: `/igx-run-plan`; never escalate about another session's goal. Execution contract: `/igx-autonomy`.
+- A multi-step order is one durable goal outside Git, opened first by the orchestrator (`python -m scripts.hooks.igx_goal open`; accepting a plan in plan mode opens it). Hooks reconcile it at every stop; it closes when all items are done and its criteria are met (a plan without criteria: every step `[x]`). Operator start, stop, resume: `/igx-run-plan`; never escalate about another session's goal. Execution contract: `/igx-autonomy`.
 - Routine technical work is no escalation. Rules come only from core, `/igx-autonomy`, `role_registry.yaml`, the goal.
 ## Model selection
 

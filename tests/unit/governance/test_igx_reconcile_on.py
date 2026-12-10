@@ -192,3 +192,198 @@ def test_a_live_bounded_task_wait_needs_no_wakeup(tmp_path: Path, monkeypatch: p
     monkeypatch.setattr(rc, "local_probes", lambda gdir, now: rc.Probes(now=now, wait=lambda kind, arg: "live"))
     assert rc.live_stop({"cwd": str(root), "session_id": "s1"}) is None
     assert goal.load(goal.goals_dir(cwd=root), _gid(root))["lease"]["wakeup"] is None
+
+
+# --- fix round 1: the goal record is the truth, the plan file is merged in ------------------------------------------
+
+
+def _bare(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A checkout with no plan pointer; the CLI and the hook share one goals directory."""
+    (tmp_path / ".git").mkdir(parents=True)
+    _on(monkeypatch)
+    monkeypatch.setenv("IGX_GOAL_DIR", str(tmp_path / ".git" / "igx-goals"))
+    return tmp_path
+
+
+def _cli(*args: str) -> None:
+    assert goal.main(list(args)) == 0
+
+
+def _open_goal(gid: str, session: str = "s1") -> None:
+    _cli("open", gid, "--order", "order", "--session", session)
+
+
+def _rec(root: Path, gid: str) -> dict:
+    return goal.load(root / ".git" / "igx-goals", gid)
+
+
+def test_goal_opened_by_the_cli_is_reconciled_without_a_plan_pointer(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _bare(tmp_path, monkeypatch)
+    event = {"cwd": str(root), "session_id": "s1"}
+    assert rc.live_stop(event) is None  # no pointer and no owned record
+    _open_goal("g1")
+    _cli("item", "g1", "--id", "a", "--title", "do a", "--state", "ready", "--session", "s1", "--epoch", "1")
+    out = rc.live_stop(event)
+    assert out and out["decision"] == "block" and "[goal g1]" in out["reason"] and "do a" in out["reason"]
+    assert rc.live_stop(event) is None  # once per digest
+    assert rc.live_stop({"cwd": str(root), "session_id": "s2"}) is None  # not the owner
+    assert rc.live_stop({**event, "stop_hook_active": True}) is None
+    assert rc.live_stop({**event, "status": "aborted"}) is None
+
+
+def test_every_owned_goal_is_reconciled_and_the_message_names_the_goal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _bare(tmp_path, monkeypatch)
+    for gid in ("g1", "g2"):
+        _open_goal(gid)
+    _cli("item", "g2", "--id", "b", "--title", "do b", "--state", "ready", "--session", "s1", "--epoch", "1")
+    out = rc.live_stop({"cwd": str(root), "session_id": "s1"})
+    assert out and "[goal g2]" in out["reason"] and "[goal g1]" not in out["reason"]
+
+
+def test_plan_merge_keeps_what_the_cli_wrote(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _on(monkeypatch)
+    root = _project(tmp_path, "- [ ] one\n")
+    event = {"cwd": str(root), "session_id": "s1"}
+    assert rc.live_stop(event)  # first use: the plan is imported
+    gid = _gid(root)
+    monkeypatch.setenv("IGX_GOAL_DIR", str(root / ".git" / "igx-goals"))
+    epoch = str(_rec(root, gid)["lease"]["epoch"])
+    fence = ("--session", "s1", "--epoch", epoch)
+    _cli("item", gid, "--id", "extra", "--title", "ci", "--state", "waiting", "--wait", "checks abc", *fence)
+    _cli("wait", gid, "--kind", "checks", "--arg", "abc", "--item", "extra", *fence)
+    _cli("wake", gid, "--job", "job-1", *fence)
+    (root / "plan.md").write_text("- [x] one\n- [ ] two\n", encoding="utf-8")
+    assert rc.live_stop(event)  # step two is ready
+    rec = _rec(root, gid)
+    states = {i["id"]: i["state"] for i in rec["items"]}
+    assert states == {"s1": "done", "extra": "waiting", "s2": "ready"}
+    assert [w["key"] for w in rec["waits"]] == ["checks abc"]
+    assert rec["lease"]["wakeup"]["id"] == "job-1" and rec["refusal"]
+
+
+def test_the_operator_stop_is_sticky_through_the_hook_and_a_stale_owner_cannot_clear_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _on(monkeypatch)
+    root = _project(tmp_path, "- [ ] one\n")
+    event = {"cwd": str(root), "session_id": "s1"}
+    assert rc.live_stop(event)
+    gid = _gid(root)
+    monkeypatch.setenv("IGX_GOAL_DIR", str(root / ".git" / "igx-goals"))
+    _cli("stop", gid, "--session", "s1")
+    (root / "plan.md").write_text("- [ ] one\n- [ ] two\n", encoding="utf-8")  # progress would normally refuse again
+    assert rc.live_stop(event) is None
+    assert rc.live_stop(event) is None
+    assert _rec(root, gid)["stopped"] is True
+    (root / AUTO / "stop-state.json").write_text(json.dumps({"owner": "s2"}), encoding="utf-8")
+    assert rc.live_stop({"cwd": str(root), "session_id": "s2"}) is None  # a different session does not clear it
+    assert rc.live_stop(event) is None
+    assert _rec(root, gid)["stopped"] is True
+    _cli("resume", gid)  # only the Operator-side resume clears it
+    assert _rec(root, gid)["stopped"] is False
+
+
+@pytest.mark.parametrize(
+    ("text", "kind"),
+    [
+        ("operator", "operator"),
+        ("a decision by the Operator", "operator"),
+        ("merge by Operator", "operator"),
+        ("CI", "checks"),
+        ("checks on the head", "checks"),
+        ("PR merged", "pr-merged"),
+        ("the reviewer", "task"),
+    ],
+)
+def test_plan_waiting_text_maps_to_a_wait_kind(text: str, kind: str) -> None:
+    assert goal.wait_kind(text) == kind
+
+
+@pytest.mark.parametrize("text", ["CI", "PR merged"])
+def test_ci_and_pr_merge_waits_from_the_plan_are_refused_once_for_a_wakeup(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, text: str
+) -> None:
+    _on(monkeypatch)
+    root = _project(tmp_path, f"- [!] one - waiting: {text}\n")
+    event = {"cwd": str(root), "session_id": "s1"}
+    out = rc.live_stop(event)
+    assert out and "igx_goal wake" in out["reason"]
+    assert rc.live_stop(event) is None
+    assert _rec(root, _gid(root))["lease"]["wakeup"] is None
+
+
+@pytest.mark.parametrize("kind", ["checks", "pr-merged"])
+def test_ci_and_pr_merge_waits_from_the_cli_are_refused_once_for_a_wakeup(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, kind: str
+) -> None:
+    root = _bare(tmp_path, monkeypatch)
+    _open_goal("g1")
+    fence = ("--session", "s1", "--epoch", "1")
+    _cli("item", "g1", "--id", "a", "--title", "wait", "--state", "waiting", "--wait", f"{kind} x", *fence)
+    _cli("wait", "g1", "--kind", kind, "--arg", "x", "--item", "a", *fence)
+    event = {"cwd": str(root), "session_id": "s1"}
+    out = rc.live_stop(event)
+    assert out and "igx_goal wake" in out["reason"]
+    assert rc.live_stop(event) is None
+    _cli("wake", "g1", "--job", "none", *fence)
+    _cli("item", "g1", "--id", "b", "--title", "more", "--state", "done", *fence)  # a new digest
+    assert rc.live_stop(event) is None  # the wake-up is recorded: no refusal
+
+
+def test_open_criteria_refuse_once_and_all_criteria_met_closes_the_goal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _on(monkeypatch)
+    root = _project(tmp_path, "- [ ] one\n")
+    event = {"cwd": str(root), "session_id": "s1"}
+    assert rc.live_stop(event)
+    gid = _gid(root)
+    monkeypatch.setenv("IGX_GOAL_DIR", str(root / ".git" / "igx-goals"))
+    _cli("criterion", gid, "--add", "--id", "c1", "--source", "spec", "--session", "s1", "--epoch", "1")
+    (root / "plan.md").write_text("- [x] one\n", encoding="utf-8")
+    out = rc.live_stop(event)
+    assert out and "criteria" in out["reason"] and "c1" in out["reason"]
+    assert rc.live_stop(event) is None  # the anti-loop bound
+    assert _rec(root, gid)["status"] == "active" and (root / AUTO / "active-plan").exists()
+    rec = _rec(root, gid)
+    rec["acceptance"][0].update(state="met", result={"sha": "abc", "at": 1.0})
+    goal.save(root / ".git" / "igx-goals", rec)
+    monkeypatch.setattr(rc, "local_probes", lambda gdir, now: rc.Probes(now=now, evidence_valid=lambda crit: True))
+    assert rc.live_stop(event) is None
+    assert _rec(root, gid)["status"] == "done" and not (root / AUTO / "active-plan").exists()
+
+
+def test_a_plan_goal_without_criteria_closes_when_every_step_is_done(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _on(monkeypatch)
+    root = _project(tmp_path, "- [ ] one\n")
+    event = {"cwd": str(root), "session_id": "s1"}
+    assert rc.live_stop(event)
+    (root / "plan.md").write_text("- [x] one\n", encoding="utf-8")
+    assert rc.live_stop(event) is None
+    assert _rec(root, _gid(root))["status"] == "done"
+
+
+def test_mode_off_still_resets_the_read_epoch_and_runs_the_sweep(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sys.path.insert(0, str(Path(rc.__file__).resolve().parent))
+    import igx_read_guard as read_guard  # noqa: PLC0415
+
+    monkeypatch.setenv("IGX_GOAL_MODE", "off")
+    monkeypatch.delenv("IGX_HOOKS", raising=False)
+    resets: list[str] = []
+    monkeypatch.setattr(read_guard, "reset_epoch", resets.append)
+    out = rc.session_start({"cwd": str(_project(tmp_path)), "session_id": "s9", "source": "compact"})
+    assert resets == ["s9"]
+    assert out and "plan:" not in out["hookSpecificOutput"]["additionalContext"]  # no goal digest in mode off
+    swept: list[dict] = []
+    monkeypatch.setattr(rc, "sweep", swept.append)
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps({"session_id": "s9"})))
+    assert rc.main(["igx_reconcile.py", "subagent-stop"]) == 0
+    assert swept == [{"session_id": "s9"}]

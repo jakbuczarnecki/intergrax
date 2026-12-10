@@ -140,7 +140,8 @@ def _always_extract(rule_id: str) -> str:
 _CORE_PLAN_DONE = (
     "A multi-step order is one durable goal outside Git, opened first by the orchestrator "
     "(`python -m scripts.hooks.igx_goal open`; accepting a plan in plan mode opens it). Hooks reconcile it at "
-    "every stop; only verified acceptance criteria close it. Operator start, stop, resume: `/igx-run-plan`; "
+    "every stop; it closes when all items are done and its criteria are met (a plan without criteria: every step "
+    "`[x]`). Operator start, stop, resume: `/igx-run-plan`; "
     "never escalate about another session's goal. Execution contract: `/igx-autonomy`."
 )
 _CURSOR_PLAN_DONE = (
