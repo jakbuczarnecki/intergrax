@@ -15,7 +15,7 @@ This PR delivers AFS-W2-08 partially. It is acceptable when:
 
 1. every executed run is recorded with full command, SHA, exit code and digest (section 1);
 2. every NOT-RUN run is listed with owner and follow-up (section 3);
-3. every observed failure is classified (KR-09, KR-10, KR-21) or assigned to a W3 task (section 2; AFS-W3-18, AFS-W3-19);
+3. every observed failure is classified (KR-09, KR-10, KR-21) or assigned to a W3 task (section 2; AFS-W3-18, AFS-W3-04);
 4. AFS-W2-08 and AFS-G2-01 stay open (section 4).
 
 It does not satisfy the AFS-W2-08 acceptance ("all runs recorded; 0 unassigned failures; PT-V04, PT-B01, PT-B02 complete").
@@ -84,7 +84,7 @@ Outcomes: R06 and R10 exit 2 (`fastmcp` missing), R17 exit 1 (F10 `STALE`); ever
 
 F10 `STALE` (V04, R17) = KR-09. The 3 roadmap_replay_x reds = KR-10. `fastmcp` collection errors (V02, R06, R10) = KR-21 (ENV); V02, R06, R10 pass with `--extra mcp`. `langchain_core` skips (R24) = KR-21.
 
-**New, unclassified in the register (2 groups):** the extra and `_wt` reruns below produced failures that match no KR row. They are probe-confirmed defects (probe semantics: FAIL = defect confirmed). **Assignment (orchestrator's decision): the R04 tenant probes `nt12a`, `nt12b`, `nt13a`, `nt15c`, `nt15e` go to AFS-W3-18 (Tenant isolation); the R24 retry-bound failure `test_nt19_a_persistent_sdk_failure_is_bounded_by_max_retries[langchain-ollama]` goes to AFS-W3-19.** The known-red register is NOT edited in this PR: its gate test `tests/unit/docs/test_known_red_classification.py` hard-codes 28 rows and requires every non-closed row to map to `AFS-W3-22`, so rows owned by AFS-W3-18/19 cannot be added without changing that gate (elevated path, independent review). Follow-up (orchestrator): register rows KR-29.. plus the gate change, or confirm the assignment stays in this record.
+**New, unclassified in the register (2 groups):** the extra and `_wt` reruns below produced failures that match no KR row. They are probe-confirmed defects (probe semantics: FAIL = defect confirmed). **Assignment (orchestrator's decision): the R04 tenant probes `nt12a`, `nt12b`, `nt13a`, `nt15c`, `nt15e` go to AFS-W3-18 (Tenant isolation); the R24 retry-bound failure `test_nt19_a_persistent_sdk_failure_is_bounded_by_max_retries[langchain-ollama]` goes to AFS-W3-04 (A5-002, bounded retry on a persistent SDK stream failure; scope "stream-open errors, retry cap").** The known-red register is NOT edited in this PR: its gate test `tests/unit/docs/test_known_red_classification.py` hard-codes 28 rows and requires every non-closed row to map to `AFS-W3-22`, so rows owned by AFS-W3-18/19 cannot be added without changing that gate (elevated path, independent review). Follow-up (orchestrator): register rows KR-29.. plus the gate change, or confirm the assignment stays in this record.
 
 | Run | Full command | Exit | Result | Log | SHA-256 |
 | --- | --- | ---: | --- | --- | --- |
