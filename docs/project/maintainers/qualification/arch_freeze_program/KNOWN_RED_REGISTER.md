@@ -56,24 +56,24 @@ Every row carries one `red_class` in the JSON twin (field `red_class`, basis in 
 | KR-02 | PROVEN-ENV | - | env_proof PROVEN_HERE; proving run in evidence_delta |
 | KR-03 | FIXED | - | status FIXED with evidence_delta (run and SHA in evidence_delta) |
 | KR-04 | FIXED | - | status FIXED with evidence_delta (run and SHA in evidence_delta) |
-| KR-05 | PENDING-ENV | - | ENV by cause (missing secret, intergrax/applications/_shared/diagnostic_cursor_secret.py:22); no proving run |
-| KR-06 | PENDING-ENV | - | ENV candidate (collector container start); cause not isolated, no proving run |
-| KR-07 | NARROWED | AFS-W3-22 | PR #1376 (86794f600) fixed the CI job (replica-set mongo service) and the HARDEN-2A/4F helpers to the occurrence API, which removed the registered reds; no green durable-diagnostics-external-proof run is cited, so the row is narrowed, not FIXED |
+| KR-05 | PENDING-ENV | AFS-W3-22 | ENV by cause (missing secret, intergrax/applications/_shared/diagnostic_cursor_secret.py:22); no proving run |
+| KR-06 | PENDING-ENV | AFS-W3-22 | ENV candidate (collector container start); cause not isolated, no proving run |
+| KR-07 | FIX-OPEN | AFS-W3-22 | still red in source: HARDEN-2A worker ObservingProblemPersistence.create(self, record) and update(self, record, *, expected_version) (tests/integration/applications/architecture/harden_2a_concurrency_proof_worker.py:173,180) do not accept indexed_subject_refs, which intergrax/runtime/diagnostics/problem_lifecycle.py:456-459 and 498-502 pass (TypeError); last dispatch run 48397354105 failed (2 failed, 1 passed); no green run of the job exists; mapped to the W3 fix task |
 | KR-08 | FIX-OPEN | AFS-W3-22 | expected red only on a PR that changes a product path (ACT-N11, train-only); not a baseline red; mapped to the W3 fix task |
 | KR-09 | FIX-OPEN | AFS-W3-22 | re-measured at 4c9470ddc: `render_ebh7_f10_normative_matrix.py --check` still prints STALE; mapped to the W3 fix task |
-| KR-10 | NARROWED | AFS-W3-22 | status NARROWED (5 reds narrowed to 1 node); the remaining red is mapped to the W3 fix task |
+| KR-10 | FIX-OPEN | AFS-W3-22 | all 5 registered nodes still red at ae162f9bf (5 failing of 5 registered; the earlier S1 count of 1 is superseded, see evidence_delta); mapped to the W3 fix task |
 | KR-11 | FIXED | - | status FIXED with evidence_delta (run and SHA in evidence_delta) |
-| KR-12 | PENDING-ENV | - | ENV candidate (PostgreSQL handshake and Docker); the PDC decision excludes scope from PDC-X, not from ARCH-FREEZE |
-| KR-13 | FIX-OPEN | AFS-W3-22 | 77 incident scenario reds quoted from the handoff, node ids not enumerated; no fix found in history; mapped to the W3 fix task |
+| KR-12 | PENDING-ENV | AFS-W3-22 | ENV candidate (PostgreSQL handshake and Docker); the PDC decision excludes scope from PDC-X, not from ARCH-FREEZE |
+| KR-13 | FIX-OPEN | AFS-W3-22 | incident scenario directory re-measured at 4c9470ddc: tests/unit/platform_proofs/scenarios/ai_incident_investigation gave 285 passed, 9 skipped (P0-B skips), 0 failed, and #1374 (ae162f9bf) merged; but the 77 registered reds were never enumerated and the registered file_scope path does not exist, so closure to FIXED needs the nodes enumerated; mapped to the W3 fix task to confirm and mark FIXED |
 | KR-14 | FIXED | - | status FIXED with evidence_delta (run and SHA in evidence_delta) |
 | KR-15 | FIX-OPEN | AFS-W3-22 | order-dependent compat_x reds (G-24), 24 failed at 26dcea239; no later fix recorded; mapped to the W3 fix task (CMP-REVAL AFS-W7-07 only requalifies) |
 | KR-16 | FIXED | - | status FIXED with evidence_delta (run and SHA in evidence_delta) |
 | KR-17 | FIXED | - | status FIXED with evidence_delta (run and SHA in evidence_delta) |
 | KR-18 | FIXED | - | status FIXED with evidence_delta (run and SHA in evidence_delta) |
 | KR-19 | FIXED | - | status FIXED with evidence_delta (run and SHA in evidence_delta) |
-| KR-20 | FIX-OPEN | AFS-W3-22 | trace_x/LKW registry mismatches, not re-reproduced; product defect versus stale registry undecided; mapped to the W3 fix task |
+| KR-20 | FIX-OPEN | AFS-W3-22 | 3 failing nodes re-measured at ae162f9bf in tests/qualification/trace_x (test_txp4r5_q04, test_txp4r5_q05, test_txp4r6_q02): unregistered composition site intergrax/runtime/nexus/execution/graph_executor.py:379; NOT FIXED per evidence_delta; mapped to the W3 fix task |
 | KR-21 | PROVEN-ENV | - | env_proof PROVEN_HERE; proving run in evidence_delta |
-| KR-22 | PENDING-ENV | - | ENV candidate (FREEZE launcher timeout); exact test id UNVERIFIED in the debt register, no proving run |
+| KR-22 | PENDING-ENV | AFS-W3-22 | ENV candidate (FREEZE launcher timeout); exact test id UNVERIFIED in the debt register, no proving run |
 | KR-23 | NARROWED | AFS-W3-22 | re-run at 4c9470ddc: 15 passed, 1 skipped, 1 failed of the three files (registered: 11 red); the remaining red is an unsynced optional extra |
 | KR-24 | FIXED | - | status FIXED with evidence_delta (run and SHA in evidence_delta) |
 | KR-25 | PROVEN-ENV | - | env_proof PROVEN_HERE; proving run in evidence_delta |

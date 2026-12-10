@@ -152,7 +152,8 @@
       "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Red not reproduced; `doctor --ci` hangs >300s. No status change.",
       "red_class": "PENDING-ENV",
       "class_basis": "ENV by cause (missing secret, intergrax/applications/_shared/diagnostic_cursor_secret.py:22); no proving run",
-      "pending_reason": "Proof run at .tmp/proof/af-c6/result.md (@ 75128ba94) did not reproduce the red: `doctor --ci` hung over 300 s. Needs a non-production secret value applied on the CI runner (Operator or repo-admin)."
+      "pending_reason": "Proof run at .tmp/proof/af-c6/result.md (@ 75128ba94) did not reproduce the red: `doctor --ci` hung over 300 s. Needs a non-production secret value applied on the CI runner (Operator or repo-admin). Owner of proving or reclassifying: AFS-W3-22.",
+      "afs_task": "AFS-W3-22"
     },
     {
       "id": "KR-06",
@@ -172,8 +173,9 @@
       "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Needs a docker daemon (C10/C15 freeze). No status change.",
       "red_class": "PENDING-ENV",
       "class_basis": "ENV candidate (collector container start); cause not isolated, no proving run",
-      "pending_reason": "Needs a docker daemon (C10/C15 environment freeze); .tmp/proof/af-c6/result.md (@ 75128ba94) could not run it.",
-      "out_proposal": "PROPOSAL only: OUT (Docker excluded by the environment freeze) if the Operator records a decision; not applied."
+      "pending_reason": "Needs a docker daemon (C10/C15 environment freeze); .tmp/proof/af-c6/result.md (@ 75128ba94) could not run it. Owner of proving or reclassifying: AFS-W3-22.",
+      "out_proposal": "PROPOSAL only: OUT (Docker excluded by the environment freeze) if the Operator records a decision; not applied.",
+      "afs_task": "AFS-W3-22"
     },
     {
       "id": "KR-07",
@@ -193,11 +195,11 @@
         "tests/integration/applications/architecture/test_harden_1c_durable_problem_restart_proof.py"
       ],
       "negative_test_id": "NT-KR-07-01",
-      "evidence_delta": "PR #1376 (86794f600) merged on development; commit text cites runs 48367996312 (replica-set error) and 48393870480 (occurrence API) as the successive reds it removed. At 4c9470ddc the job is skipped on the latest pull_request runs (48554513510, 48554530525), so no green run exists yet. Close to FIXED by one green run of the job (AFS-W3-22).",
-      "red_class": "NARROWED",
-      "class_basis": "PR #1376 (86794f600) fixed the CI job (replica-set mongo service) and the HARDEN-2A/4F helpers to the occurrence API, which removed the registered reds; no green durable-diagnostics-external-proof run is cited, so the row is narrowed, not FIXED",
+      "evidence_delta": "Run of 2026-12-10 @ 26264b1e28e7feb156bf805a1e567073a6fe457b (.tmp/proof/afs-t1/run1/pytest.log): tests/unit/tools/test_document_store_surface_wiring.py passed (the registered ConditionalDocumentStore defect, fixed by 162d58ab4, does not reproduce in it). NOT marked FIXED: the registered job durable-diagnostics-external-proof was not shown green. It needs a MongoDB replica set (not run here), and its last dispatch seen (run 48397354105, head e3d7389e8 of PR #1376) failed in 'Diagnostic concurrency external proof' (2 failed, 1 passed): ObservingProblemPersistence.create/update() got an unexpected keyword argument 'indexed_subject_refs'.",
+      "red_class": "FIX-OPEN",
+      "class_basis": "still red in source: HARDEN-2A worker ObservingProblemPersistence.create(self, record) and update(self, record, *, expected_version) (tests/integration/applications/architecture/harden_2a_concurrency_proof_worker.py:173,180) do not accept indexed_subject_refs, which intergrax/runtime/diagnostics/problem_lifecycle.py:456-459 and 498-502 pass (TypeError); last dispatch run 48397354105 failed (2 failed, 1 passed); no green run of the job exists; mapped to the W3 fix task",
       "afs_task": "AFS-W3-22",
-      "status": "NARROWED"
+      "measured_red_count": 2
     },
     {
       "id": "KR-08",
@@ -283,9 +285,11 @@
       "negative_test_id": "NT-KR-10-01",
       "status": "NARROWED",
       "evidence_delta": "Batch verification .tmp/proof/af-r4b/run3 (pytest.log, junit.xml) @ ae162f9bff8b0a53019d69885e6e16033f4c5a40 (development after #1365, #1366, #1369, #1374): tests/qualification/roadmap_replay_x gave exactly 5 failing nodes, equal to the 5 registered node_ids (all still red; disposition FIX unchanged). Earlier run at 97bfd801f also gave 5 failed, 65 passed. Count of 5 matches the handoff count, so the S1 count of 1 node is superseded; the log dir .tmp/session/krdelta never existed.",
-      "red_class": "NARROWED",
-      "class_basis": "status NARROWED (5 reds narrowed to 1 node); the remaining red is mapped to the W3 fix task",
-      "afs_task": "AFS-W3-22"
+      "red_class": "FIX-OPEN",
+      "class_basis": "all 5 registered nodes still red at ae162f9bf (5 failing of 5 registered; the earlier S1 count of 1 is superseded, see evidence_delta); mapped to the W3 fix task",
+      "afs_task": "AFS-W3-22",
+      "registered_red_count": 5,
+      "measured_red_count": 5
     },
     {
       "id": "KR-11",
@@ -328,8 +332,9 @@
       "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Needs docker and postgres (C10/C15 freeze). No status change.",
       "red_class": "PENDING-ENV",
       "class_basis": "ENV candidate (PostgreSQL handshake and Docker); the PDC decision excludes scope from PDC-X, not from ARCH-FREEZE",
-      "pending_reason": "Needs docker and postgres (C10/C15 freeze); .tmp/proof/af-c6/result.md (@ 75128ba94). Node ids are not enumerated.",
-      "out_proposal": "PROPOSAL only: OUT for the DIST-SCALE-X scoped envelope if the Operator cites an ARCH-FREEZE decision; not applied."
+      "pending_reason": "Needs docker and postgres (C10/C15 freeze); .tmp/proof/af-c6/result.md (@ 75128ba94). Node ids are not enumerated. Owner of proving or reclassifying: AFS-W3-22.",
+      "out_proposal": "PROPOSAL only: OUT for the DIST-SCALE-X scoped envelope if the Operator cites an ARCH-FREEZE decision; not applied.",
+      "afs_task": "AFS-W3-22"
     },
     {
       "id": "KR-13",
@@ -348,10 +353,11 @@
         "tests/qualification/platform_domain_completeness/"
       ],
       "negative_test_id": "NT-KR-13-01",
-      "evidence_delta": "#1374 merged on development (ae162f9bf): the incident scenario tests are green; the registered file_scope tests/qualification/platform_domain_completeness/ does not exist. Class unchanged (not re-run in R4b).",
+      "evidence_delta": "#1374 merged on development (ae162f9bf): the incident scenario tests are green; the registered file_scope tests/qualification/platform_domain_completeness/ does not exist. Class unchanged (not re-run in R4b). Re-measured at 4c9470ddc (AFS-W2-05): tests/unit/platform_proofs/scenarios/ai_incident_investigation = 285 passed, 9 skipped, 0 failed.",
       "red_class": "FIX-OPEN",
-      "class_basis": "77 incident scenario reds quoted from the handoff, node ids not enumerated; no fix found in history; mapped to the W3 fix task",
-      "afs_task": "AFS-W3-22"
+      "class_basis": "incident scenario directory re-measured at 4c9470ddc: tests/unit/platform_proofs/scenarios/ai_incident_investigation gave 285 passed, 9 skipped (P0-B skips), 0 failed, and #1374 (ae162f9bf) merged; but the 77 registered reds were never enumerated and the registered file_scope path does not exist, so closure to FIXED needs the nodes enumerated; mapped to the W3 fix task to confirm and mark FIXED",
+      "afs_task": "AFS-W3-22",
+      "measured_red_count": 0
     },
     {
       "id": "KR-14",
@@ -514,8 +520,9 @@
       "negative_test_id": "NT-KR-20-01",
       "evidence_delta": "NOT FIXED. Batch verification .tmp/proof/af-r4b/run3 (pytest.log, junit.xml) @ ae162f9bff8b0a53019d69885e6e16033f4c5a40 (development after #1365, #1366, #1369, #1374): tests/qualification/trace_x has 3 failing nodes (test_txp4r5_q04_production_composition_registry_parity, test_txp4r5_q05_production_composition_negative_sensitivity, test_txp4r6_q02_production_composition_parity_unchanged): an unregistered composition site intergrax/runtime/nexus/execution/graph_executor.py:379 (strategy_execution_router_instantiation) after the registry anchors fixed in #1365; test_audit_ideal_depth_gate.py is green. file_scope corrected: applications/local_workspace_application/ (top-level tier-3 path).",
       "red_class": "FIX-OPEN",
-      "class_basis": "trace_x/LKW registry mismatches, not re-reproduced; product defect versus stale registry undecided; mapped to the W3 fix task",
-      "afs_task": "AFS-W3-22"
+      "class_basis": "3 failing nodes re-measured at ae162f9bf in tests/qualification/trace_x (test_txp4r5_q04, test_txp4r5_q05, test_txp4r6_q02): unregistered composition site intergrax/runtime/nexus/execution/graph_executor.py:379; NOT FIXED per evidence_delta; mapped to the W3 fix task",
+      "afs_task": "AFS-W3-22",
+      "measured_red_count": 3
     },
     {
       "id": "KR-21",
@@ -551,7 +558,8 @@
       "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Timeout not reproduced (2.67s). No status change.",
       "red_class": "PENDING-ENV",
       "class_basis": "ENV candidate (FREEZE launcher timeout); exact test id UNVERIFIED in the debt register, no proving run",
-      "pending_reason": "No proof reference exists: the test id is unconfirmed (likely tests/qualification/ent_audit_x/integration/test_audit_launchers_cross_platform.py) and no run attributes the timeout to the runner."
+      "pending_reason": "No proof reference exists: the test id is unconfirmed (likely tests/qualification/ent_audit_x/integration/test_audit_launchers_cross_platform.py) and no run attributes the timeout to the runner. Owner of proving or reclassifying: AFS-W3-22.",
+      "afs_task": "AFS-W3-22"
     },
     {
       "id": "KR-23",
@@ -580,7 +588,9 @@
       "class_basis": "re-run at 4c9470ddc: 15 passed, 1 skipped, 1 failed of the three files (registered: 11 red); the remaining red is an unsynced optional extra",
       "afs_task": "AFS-W3-22",
       "status": "NARROWED",
-      "evidence_delta": "Run at 4c9470ddc: `pytest` on the three file_scope files = 1 failed, 15 passed, 1 skipped. The failure `test_mcp_enabled_factory_mounts_mcp_route_when_available` raises MCPDependencyError (fastmcp not installed in this worktree, extra `mcp` not synced); not proven ENV, mapped to AFS-W3-22."
+      "evidence_delta": "Run at 4c9470ddc: `pytest` on the three file_scope files = 1 failed, 15 passed, 1 skipped. The failure `test_mcp_enabled_factory_mounts_mcp_route_when_available` raises MCPDependencyError (fastmcp not installed in this worktree, extra `mcp` not synced); not proven ENV, mapped to AFS-W3-22.",
+      "registered_red_count": 11,
+      "measured_red_count": 1
     },
     {
       "id": "KR-24",
@@ -712,8 +722,8 @@
   "red_classes": {
     "FIXED": "nodes run green at the SHA in evidence_delta; status FIXED",
     "PROVEN-ENV": "environment cause proven by a run (env_proof PROVEN_HERE) with a cited path; may stay red at M3",
-    "PENDING-ENV": "ENV by cause but no proof reference yet; pending_reason states what is missing; not allowed to stay red at M3 until proven",
-    "NARROWED": "re-measured smaller but not green; status NARROWED; mapped to a W3 fix task",
+    "PENDING-ENV": "ENV by cause but no proof reference yet; pending_reason states what is missing; not allowed to stay red at M3 until proven; owned by AFS-W3-22 (prove or reclassify)",
+    "NARROWED": "re-measured smaller (0 < measured_red_count < registered_red_count) but not green; status NARROWED; mapped to a W3 fix task",
     "FIX-OPEN": "FIX row with no fix landed; mapped to a W3 fix task",
     "OUT": "excluded by a cited Operator decision (operator_decision); never set by an agent, a candidate is recorded as out_proposal"
   },
@@ -725,9 +735,9 @@
     "classified_at_sha": "4c9470ddc",
     "unclassified": 0,
     "counts": {
-      "FIX-OPEN": 5,
+      "FIX-OPEN": 7,
       "FIXED": 12,
-      "NARROWED": 3,
+      "NARROWED": 1,
       "PENDING-ENV": 4,
       "PROVEN-ENV": 4
     }

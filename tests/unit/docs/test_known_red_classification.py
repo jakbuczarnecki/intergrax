@@ -17,7 +17,14 @@ REPO = Path(__file__).resolve().parents[3]
 PROGRAM = REPO / "docs" / "project" / "maintainers" / "qualification" / "arch_freeze_program"
 
 RED_CLASSES = {"FIXED", "PROVEN-ENV", "PENDING-ENV", "NARROWED", "FIX-OPEN", "OUT"}
-FIX_TASK_CLASSES = {"NARROWED", "FIX-OPEN"}
+CLOSED_CLASSES = {"FIXED", "PROVEN-ENV", "OUT"}
+FIX_TASK_CLASSES = RED_CLASSES - CLOSED_CLASSES  # NARROWED, FIX-OPEN, PENDING-ENV
+FORBIDDEN_BASIS = (
+    "removed the registered reds",
+    "close to fixed",
+    "not re-reproduced",
+    "no fix found in history",
+)
 FIX_TASK = "AFS-W3-22"
 _TASK = re.compile(r"^AFS-W3-\d+$")
 _MD_CLASS_ROW = re.compile(r"^\|\s*(KR-\d+)\s*\|\s*([A-Z-]+)\s*\|\s*([^|]*?)\s*\|")
@@ -55,6 +62,22 @@ def classification_errors(rows: list[dict]) -> list[str]:
                 errors.append(f"{rid}: {red_class} red is not mapped to a W3 task (afs_task={task!r})")
             if red_class == "NARROWED" and (row.get("status") != "NARROWED" or not row.get("evidence_delta")):
                 errors.append(f"{rid}: NARROWED needs status NARROWED and evidence_delta")
+        measured = row.get("measured_red_count")
+        registered = row.get("registered_red_count")
+        if red_class == "NARROWED":
+            if not (isinstance(measured, int) and isinstance(registered, int) and 0 < measured < registered):
+                errors.append(f"{rid}: NARROWED needs 0 < measured_red_count < registered_red_count")
+        if isinstance(measured, int) and measured > 0 and red_class in {"FIXED", "PROVEN-ENV"}:
+            errors.append(f"{rid}: {red_class} contradicts measured_red_count={measured}")
+        if isinstance(measured, int) and isinstance(registered, int) and measured >= registered:
+            if red_class == "NARROWED":
+                errors.append(f"{rid}: narrowed claim contradicts measured_red_count={measured}")
+        basis = str(row.get("class_basis", "")).lower()
+        if "narrowed" in basis and red_class != "NARROWED":
+            errors.append(f"{rid}: class_basis says narrowed but red_class is {red_class}")
+        for phrase in FORBIDDEN_BASIS:
+            if phrase in basis:
+                errors.append(f"{rid}: class_basis contains refuted claim {phrase!r}")
         if red_class == "OUT" and not str(row.get("operator_decision", "")).strip():
             errors.append(f"{rid}: OUT needs a cited operator_decision (a proposal is out_proposal, not OUT)")
     return errors
@@ -66,9 +89,9 @@ def test_every_known_red_is_classified_and_mapped() -> None:
     assert classification_errors(register["rows"]) == []
 
 
-def test_every_red_without_env_or_out_maps_to_the_fix_task() -> None:
+def test_every_red_without_closed_class_maps_to_the_fix_task() -> None:
     for row in _load()["rows"]:
-        if row["red_class"] in FIX_TASK_CLASSES:
+        if row["red_class"] not in CLOSED_CLASSES:
             assert row["afs_task"] == FIX_TASK, row["id"]
 
 
@@ -76,7 +99,7 @@ def test_red_class_agrees_with_disposition() -> None:
     for row in _load()["rows"]:
         if row["red_class"] in {"PROVEN-ENV", "PENDING-ENV"}:
             assert row["disposition"] == "ENV", row["id"]
-        if row["red_class"] in {"FIXED", *FIX_TASK_CLASSES}:
+        if row["red_class"] in {"FIXED", "NARROWED", "FIX-OPEN"}:
             assert row["disposition"] == "FIX", row["id"]
 
 
@@ -95,6 +118,37 @@ def test_gate_fails_on_a_seeded_unmapped_fix_row() -> None:
     rows[0].update({"red_class": "FIX-OPEN", "class_basis": "seeded"})
     rows[0].pop("afs_task", None)
     assert any("not mapped to a W3 task" in error for error in classification_errors(rows))
+
+
+def test_gate_fails_on_a_seeded_unowned_pending_env_row() -> None:
+    rows = copy.deepcopy(_load()["rows"])
+    pending = next(row for row in rows if row["red_class"] == "PENDING-ENV")
+    pending.pop("afs_task")
+    assert any("not mapped to a W3 task" in error for error in classification_errors(rows))
+
+
+def test_gate_fails_when_a_basis_contradicts_the_measured_count() -> None:
+    rows = copy.deepcopy(_load()["rows"])
+    row = next(row for row in rows if row["id"] == "KR-10")
+    row["class_basis"] = "5 reds narrowed to 1 node"
+    assert any("says narrowed" in error for error in classification_errors(rows))
+    row.update({"red_class": "NARROWED", "status": "NARROWED", "registered_red_count": 5, "measured_red_count": 5})
+    assert any("NARROWED needs 0 <" in error for error in classification_errors(rows))
+    row.update({"red_class": "FIXED", "status": "FIXED"})
+    assert any("contradicts measured_red_count" in error for error in classification_errors(rows))
+
+
+def test_gate_fails_on_a_refuted_basis_phrase() -> None:
+    rows = copy.deepcopy(_load()["rows"])
+    rows[0]["class_basis"] = "PR removed the registered reds"
+    assert any("refuted claim" in error for error in classification_errors(rows))
+
+
+def test_still_red_rows_carry_their_measured_counts() -> None:
+    by_id = {row["id"]: row for row in _load()["rows"]}
+    assert by_id["KR-07"]["red_class"] == "FIX-OPEN" and by_id["KR-07"]["measured_red_count"] == 2
+    assert by_id["KR-10"]["red_class"] == "FIX-OPEN" and by_id["KR-10"]["measured_red_count"] == 5
+    assert by_id["KR-20"]["measured_red_count"] == 3
 
 
 def test_gate_fails_on_seeded_unproven_env_and_unsourced_out() -> None:
