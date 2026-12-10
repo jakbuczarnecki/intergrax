@@ -443,6 +443,38 @@ def test_subagent_stop_reads_the_hand_back_tool_verdict_even_with_text_after_it(
     assert all(i.get("attempts", 0) == 0 for i in _rec(env)["items"])
 
 
+def test_a_resumed_executor_is_bound_again_and_its_hand_back_counts(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _goal(env, "g", *_items(1))
+    _agent("x1", ["T-01"])
+    _stop(env, monkeypatch, capsys)
+    _finish("x1", "need input")  # stops without a verdict: requeued
+    assert _subagent_stop(env, "x1", message="need input") == ["g/T-01"] and _state(env)["T-01"] == "ready"
+    sub = Path(os.environ["CLAUDE_CONFIG_DIR"]) / "projects" / "proj" / CLI / "subagents"
+    meta = sub / "agent-x1.meta.json"
+    meta.write_text(json.dumps({**json.loads(meta.read_text(encoding="utf-8")), "finished": False}), encoding="utf-8")
+    later = time.time() + 5  # resumed by a message: its transcript moves after the settlement
+    os.utime(sub / "agent-x1.jsonl", (later, later))
+    monkeypatch.setattr(rc.time, "time", lambda: later + 1)
+    out = _stop(env, monkeypatch, capsys)
+    assert _state(env)["T-01"] == "running" and "Dispatch now" not in out.get("reason", "")
+    _finish("x1")
+    assert _subagent_stop(env, "x1") == ["g/T-01"] and _state(env)["T-01"] == "delivered"
+
+
+def test_a_pending_item_is_not_requeued_under_a_live_agent_nobody_can_place(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    since = time.time() - rc.LAUNCH_GRACE - 5
+    producer = {"agent": "pending", "session": CLI, "deadline": time.time() + 3600, "since": since}
+    _goal(env, "g", {"item_id": "T-01", "title": "t", "scope": ["area/1"], "state": "running", "producer": producer})
+    _agent("r1", ["x"], kind="general-purpose", description="look into it", prompt="Do the thing.")
+    _stop(env, monkeypatch, capsys)
+    item = _rec(env)["items"][0]
+    assert (item["state"], item["producer"]["agent"], item.get("attempts", 0)) == ("running", "pending", 0)
+
+
 def test_a_release_wait_never_weakens_an_explicit_success_wait_on_the_same_key() -> None:
     rec = goal.new_record("g", "o", CLI, [], 0.0)
     goal.set_wait(rec, "item", "h/x")

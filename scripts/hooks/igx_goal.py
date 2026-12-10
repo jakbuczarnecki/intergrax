@@ -31,7 +31,7 @@ from pathlib import Path
 
 LEASE_LIMIT = 600.0
 OK, INVALID, STALE, STOPPED, REFUSED = 0, 2, 3, 4, 5
-# ``delivered``: the executor handed back ``DONE`` (or ended without a readable hand-back after a lost notification);
+# ``delivered``: the executor handed back ``DONE`` (one that ended without a readable hand-back is requeued);
 # the orchestrator still verifies, publishes and accepts it (``item --state done``). Only ``done`` satisfies ``after``.
 ITEM_STATES = ("ready", "running", "waiting", "delivered", "done", "failed", "blocked")
 WAIT_KINDS = ("task", "pr-merged", "checks", "operator", "item", "resources")

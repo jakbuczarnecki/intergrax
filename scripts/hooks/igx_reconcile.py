@@ -942,14 +942,25 @@ def _match(items: list[dict], agent: HostAgent) -> list[dict]:
     return exact or [i for i in items if _item_refs(i) & agent.refs]
 
 
-def _startable(rec: dict, agent: str = "") -> list[dict]:
-    """Ready items of ``rec`` an executor may take: dependencies accepted, not just settled for ``agent``."""
+def _assigned(rec: dict, agent: HostAgent) -> bool:
+    """``agent`` is placed: it holds a running item of ``rec`` or names one of its items."""
+    if any((i.get("producer") or {}).get("agent") == agent.id for i in rec["items"]):
+        return True
+    return bool(_match(rec["items"], agent))
+
+
+def _startable(rec: dict, agent: HostAgent | None = None, now: float = 0.0) -> list[dict]:
+    """Ready items of ``rec`` an executor may take: dependencies accepted, and not just settled for ``agent``
+    (a late notification) unless it has worked since (resumed by a message)."""
     done = {i["id"] for i in rec["items"] if i["state"] == "done"}
-    return [
-        i
-        for i in rec["items"]
-        if i["state"] == "ready" and set(i.get("after", [])) <= done and (not agent or i.get("settled_by") != agent)
-    ]
+
+    def fresh(i: dict) -> bool:
+        mark = i.get("settled_by") or {}
+        if agent is None or not isinstance(mark, dict) or mark.get("agent") != agent.id:
+            return True
+        return now - agent.silent > float(mark.get("at") or 0)  # its transcript moved after the settlement
+
+    return [i for i in rec["items"] if i["state"] == "ready" and set(i.get("after", [])) <= done and fresh(i)]
 
 
 def observe(rec: dict, view: HostView, now: float, gdir: Path | None = None) -> list[dict]:
@@ -962,7 +973,7 @@ def observe(rec: dict, view: HostView, now: float, gdir: Path | None = None) -> 
     bound: set[str] = set()
 
     def settle(it: dict, state: str, why: str) -> None:
-        it["settled_by"] = str((it.pop("producer", None) or {}).get("agent") or "")
+        it["settled_by"] = {"agent": str((it.pop("producer", None) or {}).get("agent") or ""), "at": now}
         it["state"] = state
         if state == "ready":
             it["attempts"] = it.get("attempts", 0) + 1
@@ -994,11 +1005,15 @@ def observe(rec: dict, view: HostView, now: float, gdir: Path | None = None) -> 
             else:
                 prod["deadline"] = max(float(prod.get("deadline") or 0), now + AGENT_TTL)
         elif view.observable and prod.get("since") and now - float(prod["since"]) > LAUNCH_GRACE:
-            settle(it, "ready", "executor never started or vanished")
+            unknown = [a for a in view.active() if a.id not in bound and not _assigned(rec, a)]
+            if unknown:  # a live agent nobody can place may be its executor: never requeue under it
+                prod["deadline"] = max(float(prod.get("deadline") or 0), now + AGENT_TTL)
+            else:
+                settle(it, "ready", "executor never started or vanished")
     for agent in view.active():
         if agent.id in bound or agent.type not in EXECUTOR_TYPES:  # a reader (Explore, Plan) never owns an item
             continue
-        for it in _match(_startable(rec, agent.id), agent):
+        for it in _match(_startable(rec, agent, now), agent):
             it["state"] = "running"
             it["producer"] = {"agent": agent.id, "session": owner, "deadline": now + AGENT_TTL, "since": now}
             changes.append({"item": it["id"], "state": "running", "why": f"executor {agent.id} observed"})
@@ -1514,11 +1529,11 @@ def settle_agent(payload: dict) -> list[str]:
         ]
         executor = executor and host is not None
         unregistered = [  # an executor the orchestrator never registered and no Stop observed: its prompt names it
-            (rec, i) for rec in owned for i in (_match(_startable(rec, agent), host) if executor else [])
+            (rec, i) for rec in owned for i in (_match(_startable(rec, host, now), host) if executor else [])
         ]
         for rec, item in named or pending[:1] or unregistered:
             item.pop("producer", None)
-            item["settled_by"] = agent
+            item["settled_by"] = {"agent": agent, "at": now}
             if word == "DONE":
                 item["state"] = "delivered"
             elif word == "BLOCKED":
@@ -1529,6 +1544,8 @@ def settle_agent(payload: dict) -> list[str]:
             settled.append(f"{rec['id']}/{item['id']}")
             _live_log(root, {"time": now, "session": session, "goal": rec["id"], "item": item["id"], "agent": agent,
                              "settled": item["state"]})  # fmt: skip
+        if host is not None:
+            host.finished = True  # it is stopping: the host may not have marked it yet, its slot is free
         slots = free_slots(owned, view, executor_limit(root))
         for rec in owned:
             if rec["stopped"]:
