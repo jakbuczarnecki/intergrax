@@ -114,6 +114,115 @@ def test_names_that_only_contain_ci_are_not_denied(tmp_path: Path, tool: str, co
     assert _decision(command, tmp_path, tool=tool) == "allow", command
 
 
+_POSIX_FORMS = (
+    "{n}=1 uv run python x.py",
+    "export {n}=1; bash w.sh",
+    "declare -x {n}=1; bash w.sh",
+    "env {n}=1 bash w.sh",
+    "true && {n}=1 bash w.sh",
+    "true | {n}=1 bash w.sh",
+    "true; {n}=1 bash w.sh",
+    "true; {n}+=1 bash w.sh",
+)
+_POWERSHELL_FORMS = (
+    "$env:{n} = '1'; scripts\\ci\\test.bat",
+    "$env:{n}='1'; scripts\\ci\\test.bat",
+    "${env:{n}} = '1'; scripts\\ci\\test.bat",
+    *(
+        f"{cmdlet} {target} 1; scripts\\ci\\test.bat"
+        for cmdlet in ("Set-Item", "si", "New-Item", "ni", "Set-Content", "sc", "Add-Content", "ac")
+        for target in (
+            "Env:{n}",
+            "Env:\\{n}",
+            "Env:/{n}",
+            "-Path Env:{n}",
+            "-Path Env:\\{n}",
+            "-Path Env:/{n}",
+            "-LiteralPath 'Env:\\{n}'",
+            '-Path "Env:/{n}"',
+        )
+    ),
+    "[Environment]::SetEnvironmentVariable('{n}','1')",
+    '[System.Environment]::SetEnvironmentVariable("{n}","1","User")',
+)
+_CMD_FORMS = ("set {n}=1 & scripts\\ci\\test.bat", 'set "{n}=1" & scripts\\ci\\test.bat', "setx {n} 1")
+_PYTHON_FORMS = (
+    "python -c \"import os; os.environ['{n}']='1'\"",
+    "python -c \"import os; os.putenv('{n}','1')\"",
+)
+
+
+def _guard_module():  # noqa: ANN202
+    from scripts.hooks import igx_bash_guard
+
+    return igx_bash_guard
+
+
+def _name_cases(name: str) -> list[str]:
+    mixed = "".join(c.lower() if i % 2 else c.upper() for i, c in enumerate(name))
+    return [name.upper(), name.lower(), mixed]
+
+
+def _protected_names() -> list[str]:
+    from testing_support.checkpoint import PROTECTED_ENV
+
+    return sorted(PROTECTED_ENV)
+
+
+@pytest.mark.parametrize("name", _protected_names())
+def test_every_assignment_form_is_denied_for_every_protected_name_and_case(name: str) -> None:
+    guard = _guard_module()
+    groups = ((_POSIX_FORMS, True), (_POWERSHELL_FORMS, False), (_CMD_FORMS, True), (_CMD_FORMS, False))
+    groups += ((_PYTHON_FORMS, True), (_PYTHON_FORMS, False))
+    missed = [
+        (form, spelled, posix)
+        for forms, posix in groups
+        for form in forms
+        for spelled in _name_cases(name)
+        if not guard._operator_env_reason(form.replace("{n}", spelled), posix=posix)  # noqa: SLF001
+    ]
+    assert not missed, missed
+
+
+@pytest.mark.parametrize("name", _protected_names())
+def test_reads_prefixes_variables_and_prose_are_not_assignments(name: str) -> None:
+    guard = _guard_module()
+    allowed = [
+        ("{n}_FOO=1 bash w.sh", True),
+        ("GITHUB_{n}=1 bash w.sh", True),
+        ("bash w.sh --{n}", True),
+        ("echo $env:{n}", False),
+        ("if ($env:{n}) { 'x' }", False),
+        ("$x = $env:{n}", False),
+        ("$" + "{n} = 1", False),
+        ("Set-Variable {n} 1", False),
+        ("sv {n} 1", False),
+        ('Set-Content notes.md "{n} green"', False),
+        ("Set-Location {n}", False),
+        ("cd scripts\\{n}", False),
+        ("ls scripts/{n}/", True),
+        ('git commit -m "{n}=1 fix"', True),  # data command: quoted text is text (existing behaviour, kept)
+    ]
+    for form, posix in allowed:
+        for spelled in _name_cases(name):
+            command = form.replace("{n}", spelled)
+            assert not guard._operator_env_reason(command, posix=posix), command  # noqa: SLF001
+
+
+@pytest.mark.parametrize("name", _protected_names())
+def test_the_env_drive_naming_a_protected_name_is_denied_even_in_an_unlisted_form(name: str) -> None:
+    # fail closed: a cmdlet the form table does not list still counts when it names ``Env:`` + the protected name
+    guard = _guard_module()
+    for form in (
+        "Remove-Item Env:\\{n}",
+        "Clear-Item Env:/{n}",
+        "Rename-Item -Path Env:{n} -NewName X",
+        "Get-Item Env:{n}",
+    ):
+        for spelled in _name_cases(name):
+            assert guard._operator_env_reason(form.replace("{n}", spelled), posix=False), form  # noqa: SLF001
+
+
 def test_one_table_of_protected_names_feeds_guard_and_admission() -> None:
     import ast
 
