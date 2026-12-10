@@ -1,0 +1,857 @@
+# © Artur Czarnecki. All rights reserved.
+"""Durable goal record: lease with fencing, allocation table, test evidence (stdlib only, shadow only).
+
+Records live in ``<git common dir>/igx-goals/<goal-id>.json`` (shadow copies in ``igx-goals-shadow``), the
+allocation table in ``alloc.json`` beside them. Every write is a temp file plus ``os.replace`` under one exclusive
+lock file. The record GRANTS NOTHING: nothing here returns an allow decision; it is read only to deny (fencing,
+Operator stop) and to schedule. Nothing in this module is wired into a hook except ``shell_guard_hook``, which
+returns None unless ``IGX_GOAL_MODE=on``.
+
+CLI: ``python -m scripts.hooks.igx_goal <verb> <goal> [--session S --epoch N] ...``; exit 0 ok, 2 invalid,
+3 stale epoch (stand down), 4 Operator stop, 5 refused (lease alive, lock timeout, conflict).
+"""
+
+from __future__ import annotations
+
+import contextlib
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from collections.abc import Callable, Iterator
+from pathlib import Path
+
+LEASE_LIMIT = 600.0
+LOCK_STALE = 60.0
+OK, INVALID, STALE, STOPPED, REFUSED = 0, 2, 3, 4, 5
+ITEM_STATES = ("ready", "running", "waiting", "done", "failed", "blocked")
+WAIT_KINDS = ("task", "pr-merged", "checks", "operator", "item", "resources")
+CHECK_KINDS = ("command", "evidence", "operator")
+TEST_ENV = ("CI", "PYTHONHASHSEED", "PYTEST_ADDOPTS", "IGX_PROFILE")
+_ID = re.compile(r"^[A-Za-z0-9._/-]{1,64}$")
+_EFFECT = re.compile(
+    r"\bgit\b(?:\s+-\S+(?:\s+\S+)?)*\s+(?:commit|push)\b|\bgh\s+pr\s+create\b"
+    r"|\bigx_gov\b.*\b(?:review|publish|merge)\b|\bigx_bounded\b"
+)
+
+
+class GoalError(Exception):
+    code = INVALID
+
+
+class Stale(GoalError):
+    code = STALE
+
+
+class Stopped(GoalError):
+    code = STOPPED
+
+
+class Refused(GoalError):
+    code = REFUSED
+
+
+# --- files, lock ----------------------------------------------------------------------------------------------
+
+
+def pid_alive(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    if sys.platform == "win32":
+        import ctypes
+
+        kernel = ctypes.windll.kernel32
+        handle = kernel.OpenProcess(0x1000, False, pid)
+        if not handle:
+            return False
+        code = ctypes.c_ulong()
+        ok = kernel.GetExitCodeProcess(handle, ctypes.byref(code))
+        kernel.CloseHandle(handle)
+        return bool(ok) and code.value == 259
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except OSError:
+        return True
+    return True
+
+
+def common_dir(root: Path) -> Path:
+    """Git common dir of a checkout without starting a process."""
+    git = root / ".git"
+    if git.is_file():
+        git = (root / git.read_text(encoding="utf-8").split(":", 1)[1].strip()).resolve()
+    common = git / "commondir"
+    return (git / common.read_text(encoding="utf-8").strip()).resolve() if common.is_file() else git
+
+
+def goals_dir(shadow: bool = False, cwd: Path | None = None) -> Path:
+    env = os.environ.get("IGX_GOAL_DIR")
+    if env:
+        return Path(env)
+    here = (cwd or Path.cwd()).resolve()
+    root = next((p for p in (here, *here.parents) if (p / ".git").exists()), here)
+    return common_dir(root) / ("igx-goals-shadow" if shadow else "igx-goals")
+
+
+def _break_stale(lock: Path) -> None:
+    try:
+        text = lock.read_text(encoding="utf-8")
+        pid, stamp = text.split()
+        stale = not pid_alive(int(pid)) or time.time() - float(stamp) > LOCK_STALE
+    except ValueError:  # created but not yet written
+        stale = time.time() - lock.stat().st_mtime > LOCK_STALE if lock.exists() else False
+    except OSError:
+        return
+    if stale:
+        with contextlib.suppress(OSError):
+            lock.unlink()
+
+
+@contextlib.contextmanager
+def locked(gdir: Path, timeout: float = 20.0) -> Iterator[None]:
+    gdir.mkdir(parents=True, exist_ok=True)
+    lock = gdir / ".lock"
+    end = time.monotonic() + timeout
+    while True:
+        try:
+            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except (FileExistsError, PermissionError):
+            _break_stale(lock)
+            if time.monotonic() > end:
+                raise Refused("lock timeout") from None
+            time.sleep(0.003)
+            continue
+        os.write(fd, f"{os.getpid()} {time.time()}".encode())
+        os.close(fd)
+        break
+    try:
+        yield
+    finally:
+        for _ in range(200):  # a concurrent reader may briefly hold the file open (Windows)
+            try:
+                lock.unlink()
+                break
+            except FileNotFoundError:
+                break
+            except OSError:
+                time.sleep(0.005)
+
+
+def _write_json(path: Path, data: object) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.{time.monotonic_ns()}.tmp")
+    tmp.write_text(json.dumps(data, indent=1, sort_keys=True), encoding="utf-8")
+    for attempt in range(40):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if attempt == 39:
+                raise
+            time.sleep(0.005)
+
+
+def _read_json(path: Path) -> object:
+    for attempt in range(40):
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except PermissionError:
+            if attempt == 39:
+                raise
+            time.sleep(0.005)
+    return None
+
+
+def load(gdir: Path, goal: str) -> dict:
+    if not _ID.match(goal):
+        raise GoalError(f"bad goal id {goal!r}")
+    try:
+        data = _read_json(gdir / f"{goal}.json")
+    except (OSError, ValueError):
+        raise GoalError(f"unknown goal {goal}") from None
+    if not isinstance(data, dict):
+        raise GoalError(f"unreadable goal {goal}")
+    return data
+
+
+def save(gdir: Path, rec: dict) -> None:
+    _write_json(gdir / f"{rec['id']}.json", rec)
+
+
+# --- lease ----------------------------------------------------------------------------------------------------
+
+
+def new_record(goal: str, order: str, session: str, spec_refs: list[dict], now: float) -> dict:
+    return {
+        "id": goal,
+        "order": order,
+        "spec_refs": spec_refs,
+        "acceptance": [],
+        "items": [],
+        "waits": [],
+        "tests": [],
+        "lease": {"owner": session, "epoch": 1, "heartbeat": now, "wakeup": None, "sessions": [session]},
+        "stopped": False,
+        "stop": None,
+        "refusal": None,
+        "status": "active",
+        "created": now,
+    }
+
+
+def producers(rec: dict) -> list[dict]:
+    found = [i["producer"] for i in rec["items"] if i["state"] == "running" and i.get("producer")]
+    return found + [w["producer"] for w in rec["waits"] if w.get("producer")]
+
+
+def _transcript_mtime(session: str) -> float | None:
+    times = [p.stat().st_mtime for p in (Path.home() / ".claude" / "projects").glob(f"*/{session}.jsonl")]
+    return max(times) if times else None
+
+
+def lease_alive(
+    rec: dict,
+    now: float,
+    probe_pid: Callable[[int], bool] = pid_alive,
+    transcript_mtime: Callable[[str], float | None] = _transcript_mtime,
+    limit: float = LEASE_LIMIT,
+) -> bool:
+    """Owner is alive while any of four conditions holds (10.2)."""
+    lease = rec["lease"]
+    if now - lease["heartbeat"] <= limit:
+        return True
+    seen = transcript_mtime(lease["owner"])
+    if seen is not None and now - seen <= limit:
+        return True
+    if any(probe_pid(int(p["pid"])) and now <= p["deadline"] for p in producers(rec)):
+        return True
+    wake = lease.get("wakeup")
+    return bool(wake) and now < wake["at"] + wake["interval"]
+
+
+def check_epoch(rec: dict, session: str, epoch: int) -> None:
+    lease = rec["lease"]
+    if lease["owner"] != session or lease["epoch"] != epoch:
+        raise Stale(f"stale lease: owner {lease['owner']} epoch {lease['epoch']}; stand down")
+
+
+def acquire(
+    gdir: Path,
+    goal: str,
+    session: str,
+    now: float | None = None,
+    expect: int | None = None,
+    **probes: object,
+) -> dict:
+    """Own session: heartbeat. Other session: atomic compare-and-increment takeover when the owner is not alive."""
+    now = time.time() if now is None else now
+    with locked(gdir):
+        rec = load(gdir, goal)
+        lease = rec["lease"]
+        if expect is not None and lease["epoch"] != expect:
+            raise Stale("epoch moved: another session took over")
+        if rec["stopped"]:
+            raise Stopped("goal stopped by the Operator")
+        if lease["owner"] != session:
+            if lease_alive(rec, now, **probes):  # type: ignore[arg-type]
+                raise Refused(f"lease held by {lease['owner']} (alive)")
+            lease["owner"], lease["epoch"] = session, lease["epoch"] + 1
+            lease["sessions"] = [*lease.get("sessions", []), session]
+        lease["heartbeat"] = now
+        save(gdir, rec)
+        return {"goal": goal, "epoch": lease["epoch"], "owner": session}
+
+
+@contextlib.contextmanager
+def txn(gdir: Path, goal: str, session: str, epoch: int, now: float | None = None) -> Iterator[dict]:
+    """Fenced read-modify-write of one record; an exception skips the save."""
+    with locked(gdir):
+        rec = load(gdir, goal)
+        check_epoch(rec, session, epoch)
+        if rec["stopped"]:
+            raise Stopped("goal stopped by the Operator")
+        yield rec
+        rec["lease"]["heartbeat"] = time.time() if now is None else now
+        save(gdir, rec)
+
+
+def stop(gdir: Path, goal: str, session: str, now: float | None = None) -> dict:
+    with locked(gdir):
+        rec = load(gdir, goal)
+        rec["stopped"], rec["stop"] = True, {"session": session, "at": time.time() if now is None else now}
+        save(gdir, rec)
+        return rec
+
+
+def resume(gdir: Path, goal: str) -> dict:
+    """The only place that clears the Operator stop."""
+    with locked(gdir):
+        rec = load(gdir, goal)
+        rec["stopped"], rec["stop"] = False, None
+        save(gdir, rec)
+        return rec
+
+
+# --- items, waits, criteria -----------------------------------------------------------------------------------
+
+
+def check_deps(items: list[dict]) -> str | None:
+    ids = {i["id"] for i in items}
+    for item in items:
+        for dep in item.get("after", []):
+            if dep not in ids:
+                return f"item {item['id']}: unknown dependency {dep}"
+    color: dict[str, int] = {}
+
+    def visit(node: str) -> bool:
+        color[node] = 1
+        for dep in next(i for i in items if i["id"] == node).get("after", []):
+            if color.get(dep) == 1 or (dep not in color and visit(dep)):
+                return True
+        color[node] = 2
+        return False
+
+    return "dependency cycle" if any(i["id"] not in color and visit(i["id"]) for i in items) else None
+
+
+def set_item(rec: dict, item_id: str, **fields: object) -> dict:
+    if not _ID.match(item_id):
+        raise GoalError(f"bad item id {item_id!r}")
+    state = fields.get("state")
+    if state is not None and state not in ITEM_STATES:
+        raise GoalError(f"bad item state {state!r}")
+    items = [dict(i) for i in rec["items"]]
+    cur = next((i for i in items if i["id"] == item_id), None)
+    if cur is None:
+        cur = {"id": item_id, "after": [], "scope": [], "state": "ready", "attempts": 0}
+        items.append(cur)
+    cur.update({k: v for k, v in fields.items() if v is not None})
+    if err := check_deps(items):
+        raise GoalError(err)
+    rec["items"] = items
+    return cur
+
+
+def set_wait(rec: dict, kind: str, arg: str, **fields: object) -> dict:
+    if kind not in WAIT_KINDS:
+        raise GoalError(f"bad wait kind {kind!r}")
+    key = f"{kind} {arg}"
+    found = next((w for w in rec["waits"] if w["key"] == key), None)
+    if found is None:  # at most one watcher per wait key
+        found = {"key": key, "kind": kind, "arg": arg, "state": "live"}
+        rec["waits"].append(found)
+    found.update({k: v for k, v in fields.items() if v is not None})
+    return found
+
+
+def set_wakeup(rec: dict, wake_id: str, at: float, interval: float) -> None:
+    cur = rec["lease"].get("wakeup")
+    if cur and cur["id"] != wake_id:
+        raise Refused(f"wake-up {cur['id']} already registered for this goal")
+    rec["lease"]["wakeup"] = {"id": wake_id, "at": at, "interval": interval}
+
+
+def add_criterion(
+    rec: dict, cid: str, source: str, kind: str, value: str, inputs: list[str], revision: str = ""
+) -> None:
+    if kind not in CHECK_KINDS:
+        raise GoalError(f"bad check kind {kind!r}")
+    if any(c["id"] == cid for c in rec["acceptance"]):
+        raise GoalError(f"criterion {cid} exists; criteria are append-only")
+    rec["acceptance"].append(
+        {
+            "id": cid,
+            "source": source,
+            "check": {"kind": kind, "value": value, "inputs": inputs, "revision": revision},
+            "state": "open",
+            "result": None,
+            "superseded": None,
+        }
+    )
+
+
+def mark_criterion(
+    rec: dict, cid: str, *, met_sha: str = "", ref: str = "", reason: str = "", now: float = 0.0
+) -> None:
+    """``met`` with a result bound to a SHA, or ``superseded`` by a spec change or an Operator decision."""
+    crit = next((c for c in rec["acceptance"] if c["id"] == cid), None)
+    if crit is None:
+        raise GoalError(f"unknown criterion {cid}")
+    if met_sha:
+        crit["state"], crit["result"] = "met", {"sha": met_sha, "at": now}
+        return
+    if ref == "operator":
+        pass
+    elif ref.startswith("spec:") and "@" in ref:
+        path, blob = ref[5:].rsplit("@", 1)
+        pins = {p["path"]: p["blob"] for p in rec["spec_refs"]}
+        if pins.get(path) in (None, blob):
+            raise GoalError("supersede needs a changed specification blob of a pinned path")
+    else:
+        raise GoalError("supersede needs ref 'operator' or 'spec:<path>@<new blob>'")
+    crit["state"], crit["superseded"] = "superseded", {"ref": ref, "reason": reason, "at": now}
+
+
+def git_rc(*args: str, cwd: Path | None = None) -> int:
+    done = subprocess.run(["git", *args], capture_output=True, cwd=cwd, check=False)
+    return done.returncode
+
+
+def evidence_valid(crit: dict, run_git: Callable[..., int] = git_rc, dev: str = "development") -> bool:
+    """10.1: exact revision, or ancestor of development with an unchanged declared input scope."""
+    result, check = crit.get("result"), crit["check"]
+    if crit["state"] != "met" or not result:
+        return False
+    sha = result["sha"]
+    if check.get("revision"):
+        return sha == check["revision"]
+    if not check.get("inputs"):
+        return False  # no declared scope: re-check on current development
+    return (
+        run_git("merge-base", "--is-ancestor", sha, dev) == 0
+        and run_git("diff", "--quiet", sha, dev, "--", *check["inputs"]) == 0
+    )
+
+
+def pin_spec(path: str, cwd: Path | None = None) -> dict:
+    data = (cwd or Path.cwd()).joinpath(path).read_bytes()
+    blob = hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()  # noqa: S324 - git object id
+    done = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=cwd, check=False)
+    return {"path": path, "commit": done.stdout.strip(), "blob": blob}
+
+
+# --- allocation -----------------------------------------------------------------------------------------------
+
+
+def measure_free(path: Path) -> tuple[int, int]:
+    """Measured free (RAM MB, disk MB); RAM 0 when it cannot be measured (admission then refuses)."""
+    disk = shutil.disk_usage(path).free // 2**20
+    ram = 0
+    if sys.platform == "win32":
+        import ctypes
+
+        class Mem(ctypes.Structure):
+            _fields_ = [("l", ctypes.c_ulong), ("p", ctypes.c_ulong)] + [
+                (f"q{i}", ctypes.c_ulonglong) for i in range(7)
+            ]
+
+        mem = Mem()
+        mem.l = ctypes.sizeof(Mem)
+        if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(mem)):
+            ram = mem.q1 // 2**20  # ullAvailPhys
+    else:
+        with contextlib.suppress(OSError, ValueError, IndexError):
+            for line in Path("/proc/meminfo").read_text(encoding="utf-8").splitlines():
+                if line.startswith("MemAvailable:"):
+                    ram = int(line.split()[1]) // 1024
+    return ram, disk
+
+
+def _norm(scope: list[str]) -> list[str]:
+    return [s.replace("\\", "/").strip("/") or "." for s in scope]
+
+
+def scopes_overlap(a: list[str], b: list[str]) -> bool:
+    for x in _norm(a):
+        for y in _norm(b):
+            if x == "." or y == "." or x == y or x.startswith(y + "/") or y.startswith(x + "/"):
+                return True
+    return False
+
+
+def _alloc(gdir: Path) -> dict:
+    try:
+        data = _read_json(gdir / "alloc.json")
+    except (OSError, ValueError):
+        data = None
+    return data if isinstance(data, dict) else {"seq": 0, "reservations": []}
+
+
+def reserve(
+    gdir: Path,
+    goal: str,
+    item: str,
+    session: str,
+    epoch: int,
+    *,
+    ram_mb: int,
+    disk_mb: int,
+    scope: list[str],
+    free: tuple[int, int],
+    pid: int | None = None,
+    now: float | None = None,
+) -> dict:
+    """Atomic reservation: older overlapping reservation wins (later item waits), else headroom check (10.3)."""
+    now = time.time() if now is None else now
+    with txn(gdir, goal, session, epoch, now) as rec:
+        table = _alloc(gdir)
+        rid = f"{goal}/{item}"
+        mine = next((r for r in table["reservations"] if r["id"] == rid), None)
+        if mine:
+            return {"admitted": True, "reservation": mine}
+        older = next((r for r in table["reservations"] if scopes_overlap(r["scope"], scope)), None)
+        if older:
+            set_wait(rec, "item", older["id"], item=item)
+            return {"admitted": False, "wait": f"item {older['id']}"}
+        pending = [r for r in table["reservations"] if not r["materialized"]]
+        if (
+            free[0] - sum(r["ram_mb"] for r in pending) < ram_mb
+            or free[1] - sum(r["disk_mb"] for r in pending) < disk_mb
+        ):
+            return {"admitted": False, "wait": "resources"}
+        table["seq"] += 1
+        mine = {
+            "id": rid, "goal": goal, "item": item, "session": session, "seq": table["seq"], "at": now,
+            "ram_mb": ram_mb, "disk_mb": disk_mb, "scope": scope, "pid": pid or os.getpid(), "materialized": False,
+        }  # fmt: skip
+        table["reservations"].append(mine)
+        _write_json(gdir / "alloc.json", table)
+        return {"admitted": True, "reservation": mine}
+
+
+def release(gdir: Path, rid: str | None = None, dead: Callable[[int], bool] | None = None) -> list[str]:
+    """Drop reservation ``rid`` (item ended) and/or every reservation whose holder pid is dead."""
+    with locked(gdir):
+        table = _alloc(gdir)
+        gone = [
+            r["id"] for r in table["reservations"] if r["id"] == rid or (dead is not None and not dead(int(r["pid"])))
+        ]
+        table["reservations"] = [r for r in table["reservations"] if r["id"] not in gone]
+        _write_json(gdir / "alloc.json", table)
+        return gone
+
+
+def materialize(gdir: Path, rid: str) -> None:
+    with locked(gdir):
+        table = _alloc(gdir)
+        for r in table["reservations"]:
+            if r["id"] == rid:
+                r["materialized"] = True
+        _write_json(gdir / "alloc.json", table)
+
+
+# --- test evidence --------------------------------------------------------------------------------------------
+
+
+def _git_out(root: Path, *args: str) -> str:
+    done = subprocess.run(["git", *args], capture_output=True, text=True, cwd=root, check=False)
+    return done.stdout.strip() if done.returncode == 0 else ""
+
+
+def fingerprint(root: Path, options: str) -> dict:
+    lock = root / "uv.lock"
+    return {
+        "commit": _git_out(root, "rev-parse", "HEAD"),
+        "tree": _git_out(root, "rev-parse", "HEAD^{tree}"),
+        "clean": _git_out(root, "status", "--porcelain") == "",
+        "interpreter": sys.version.split()[0],
+        "platform": sys.platform,
+        "lock": hashlib.sha256(lock.read_bytes()).hexdigest() if lock.is_file() else "",
+        "env": {name: os.environ.get(name, "") for name in TEST_ENV},
+        "options": " ".join(options.split()),
+    }
+
+
+def junit_id(nodeid: str) -> str:
+    """pytest node id to the junit ``classname::name`` form."""
+    parts = nodeid.split("::")
+    mod = re.sub(r"\.py$", "", parts[0]).replace("/", ".")
+    return f"{'.'.join([mod, *parts[1:-1]])}::{parts[-1]}" if len(parts) > 1 else nodeid
+
+
+def parse_junit(path: Path) -> dict[str, str]:
+    from xml.etree import ElementTree  # noqa: PLC0415, S405 - local report file
+
+    cases = {}
+    for case in ElementTree.parse(path).getroot().iter("testcase"):  # noqa: S314
+        kinds = {child.tag for child in case}
+        outcome = (
+            "failed"
+            if "failure" in kinds
+            else "error"
+            if "error" in kinds
+            else "skipped"
+            if "skipped" in kinds
+            else "passed"
+        )
+        cases[f"{case.get('classname', '')}::{case.get('name', '')}"] = outcome
+    return cases
+
+
+def test_record(rec: dict, fp: dict, cases: dict[str, str]) -> None:
+    rec["tests"].append({"fp": fp, "cases": cases})
+
+
+def test_claim(rec: dict, fp: dict, targets: list[str], mandatory: bool = False) -> dict:
+    """``reuse`` / ``partial`` (with the unproven targets) / ``run``; unknown field or ``mandatory`` is ``run``."""
+    want = [junit_id(t) for t in targets]
+    if mandatory or not want or not fp.get("clean") or any(v in ("", None) for k, v in fp.items() if k != "env"):
+        return {"answer": "run", "unproven": targets}
+    proven: set[str] = set()
+    for run in rec["tests"]:
+        old = run["fp"]
+        if (
+            old.get("clean")
+            and all(old.get(k) == fp.get(k) for k in fp)
+            and all(v not in ("", None) for k, v in old.items() if k != "env")
+        ):
+            proven |= {c for c, outcome in run["cases"].items() if outcome == "passed"}
+    unproven = [t for t, w in zip(targets, want, strict=True) if w not in proven]
+    return {
+        "answer": "reuse" if not unproven else "partial" if len(unproven) < len(targets) else "run",
+        "unproven": unproven,
+    }
+
+
+# --- plan import / export -------------------------------------------------------------------------------------
+
+_STEP = re.compile(r"^\s*[-*]\s+\[( |x|X|!)\]\s+(.*\S)\s*$")
+_WAITING = re.compile(r"waiting:\s*(\w+)", re.IGNORECASE)
+
+
+def import_plan(goal: str, plan: Path, session: str, root: Path, now: float) -> dict:
+    """Plan file to a record: ``[x]`` done, ``[ ]`` ready, ``[!]`` blocked (``waiting:`` becomes a wait)."""
+    data = plan.read_bytes()
+    stopped = {}
+    with contextlib.suppress(OSError, ValueError):
+        stopped = json.loads((root / ".tmp/session/autonomy/stopped-plans.json").read_text(encoding="utf-8"))
+    rec = new_record(
+        goal,
+        plan.read_text(encoding="utf-8").splitlines()[0] if data else "",
+        session,
+        [{"path": str(plan), "commit": "", "blob": hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()}],  # noqa: S324
+        now,
+    )
+    rec["source_plan"] = str(plan)
+    rec["stopped"] = str(plan.resolve()) in stopped
+    n = 0
+    for line in data.decode("utf-8", errors="replace").splitlines():
+        m = _STEP.match(line)
+        if not m:
+            continue
+        n += 1
+        mark, title = m.group(1).lower(), m.group(2)
+        item = {"id": f"s{n}", "title": title, "after": [], "scope": [], "attempts": 0}
+        item["state"] = "done" if mark == "x" else "blocked" if mark == "!" else "ready"
+        wait = _WAITING.search(title) if mark == "!" else None
+        if wait:
+            item["state"], item["wait"] = (
+                "waiting",
+                f"{'operator' if wait.group(1).lower() == 'operator' else 'task'} {item['id']}",
+            )
+            set_wait(rec, item["wait"].split()[0], item["id"], item=item["id"])
+        rec["items"].append(item)
+    return rec
+
+
+def export_plan(rec: dict, out: Path, root: Path) -> None:
+    """Record back to a plan file and the active / stopped plan pointers (rollback path)."""
+    mark = {"done": "x", "blocked": "!", "failed": "!", "waiting": "!"}
+    lines = [f"# {rec['id']}", ""] + [
+        f"- [{mark.get(i['state'], ' ')}] {i.get('title', i['id'])}" for i in rec["items"]
+    ]
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    auto = root / ".tmp" / "session" / "autonomy"
+    auto.mkdir(parents=True, exist_ok=True)
+    if rec["stopped"]:
+        path = auto / "stopped-plans.json"
+        data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+        data[str(out.resolve())] = {
+            "session": (rec["stop"] or {}).get("session", ""),
+            "open": sum(i["state"] != "done" for i in rec["items"]),
+        }
+        path.write_text(json.dumps(data), encoding="utf-8")
+    elif rec["status"] == "active":
+        (auto / "active-plan").write_text(str(out) + "\n", encoding="utf-8")
+
+
+# --- shell guard (not wired in this package) ------------------------------------------------------------------
+
+
+def shell_guard_hook(data: dict) -> str | None:
+    """Renew the caller's heartbeat; deny reason when its lease was superseded and the command has outside effect.
+
+    Inactive unless ``IGX_GOAL_MODE=on``; never raises; never returns an allow.
+    """
+    try:
+        if os.environ.get("IGX_GOAL_MODE", "").strip().lower() != "on":
+            return None
+        session = str(data.get("session_id") or "")
+        command = str((data.get("tool_input") or {}).get("command") or "")
+        if not session:
+            return None
+        gdir = goals_dir(cwd=Path(str(data.get("cwd") or Path.cwd())))
+        now = time.time()
+        reason = None
+        for path in gdir.glob("*.json"):
+            rec = _read_json(path)
+            lease = rec["lease"] if isinstance(rec, dict) and "lease" in rec else None
+            if not lease or session not in lease.get("sessions", []):
+                continue
+            if lease["owner"] == session:
+                if now - lease["heartbeat"] > 30:
+                    with locked(gdir, timeout=1.0):
+                        fresh = load(gdir, rec["id"])
+                        if fresh["lease"]["owner"] == session:
+                            fresh["lease"]["heartbeat"] = now
+                            save(gdir, fresh)
+            elif _EFFECT.search(command):
+                reason = (
+                    f"igx goal {rec['id']}: lease taken over by {lease['owner']} (epoch {lease['epoch']}); stand down"
+                )
+        return reason
+    except Exception:  # noqa: BLE001 - a guard helper must never break a shell call
+        return None
+
+
+# --- CLI ------------------------------------------------------------------------------------------------------
+
+
+def _csv(value: str | None) -> list[str]:
+    return [v for v in (value or "").split(",") if v]
+
+
+def _build_parser():  # noqa: ANN202
+    import argparse  # noqa: PLC0415
+
+    top = argparse.ArgumentParser(prog="igx_goal")
+    top.add_argument("--shadow", action="store_true")
+    sub = top.add_subparsers(dest="verb", required=True)
+    for verb in (
+        "open item wait reserve release test-claim test-record status stop resume import-plan export-plan criterion"
+    ).split():
+        p = sub.add_parser(verb)
+        p.add_argument("goal", nargs="?", default="")
+        p.add_argument("--session", default=os.environ.get("CLAUDE_CODE_SESSION_ID", ""))
+        p.add_argument("--epoch", type=int, default=-1)
+        for opt in (
+            "order spec id after scope state executor branch pr head input title kind arg item pid limit wakeup"
+            " interval"
+            " ram-mb disk-mb free-ram-mb free-disk-mb junit options targets plan out root source check value inputs"
+            " revision met ref reason failure digest wait producer-pid deadline rid"
+        ).split():
+            p.add_argument(f"--{opt}")
+        for flag in ("add", "supersede", "mandatory", "dead", "resolve", "started"):
+            p.add_argument(f"--{flag}", action="store_true")
+    return top
+
+
+def _run(a) -> dict:  # noqa: ANN001, C901, PLR0911, PLR0912
+    gdir = goals_dir(a.shadow)
+    now = time.time()
+    root = Path(a.root) if a.root else Path.cwd()
+    verb, goal, fence = a.verb, a.goal, (a.session, a.epoch)
+    if verb == "open":
+        try:
+            load(gdir, goal)
+        except GoalError:
+            with locked(gdir):
+                rec = new_record(goal, a.order or "", a.session, [pin_spec(s, root) for s in _csv(a.spec)], now)
+                save(gdir, rec)
+            return {"goal": goal, "epoch": 1}
+        return acquire(gdir, goal, a.session)
+    if verb == "stop":
+        stop(gdir, goal, a.session)
+        return {"stopped": goal}
+    if verb == "resume":
+        resume(gdir, goal)
+        return {"resumed": goal}
+    if verb == "import-plan":
+        rec = import_plan(goal, Path(a.plan), a.session, root, now)
+        with locked(gdir):
+            if (gdir / f"{goal}.json").exists() and not a.shadow:
+                raise Refused(f"goal {goal} exists")
+            save(gdir, rec)
+        return {"goal": goal, "items": len(rec["items"]), "epoch": 1}
+    if verb == "export-plan":
+        export_plan(load(gdir, goal), Path(a.out), root)
+        return {"exported": a.out}
+    if verb == "status":
+        rec = load(gdir, goal)
+        try:
+            from scripts.hooks.igx_reconcile import digest  # noqa: PLC0415
+        except ImportError:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            from igx_reconcile import digest  # noqa: PLC0415
+        return {
+            "digest": digest(rec),
+            "epoch": rec["lease"]["epoch"],
+            "owner": rec["lease"]["owner"],
+            "stopped": rec["stopped"],
+        }
+    if verb == "test-claim":
+        fp = fingerprint(root, a.options or "")
+        return test_claim(load(gdir, goal), fp, _csv(a.targets), bool(a.mandatory))
+    if verb == "release":
+        return {"released": release(gdir, a.rid, pid_alive if a.dead else None)}
+    if verb == "reserve":
+        free = (int(a.free_ram_mb), int(a.free_disk_mb)) if a.free_ram_mb else measure_free(root)
+        if a.started:
+            materialize(gdir, f"{goal}/{a.item}")
+        return reserve(
+            gdir,
+            goal,
+            a.item,
+            *fence,
+            ram_mb=int(a.ram_mb or 0),
+            disk_mb=int(a.disk_mb or 0),
+            scope=_csv(a.scope),
+            free=free,
+        )
+    with txn(gdir, goal, *fence) as rec:
+        if verb == "item":
+            fields = {
+                "after": _csv(a.after) if a.after else None, "scope": _csv(a.scope) if a.scope else None,
+                "state": a.state, "executor": a.executor, "branch": a.branch, "pr": a.pr, "head": a.head,
+                "input": a.input, "title": a.title, "failure": a.failure, "last_digest": a.digest, "wait": a.wait,
+            }  # fmt: skip
+            if a.producer_pid:
+                fields["producer"] = {"pid": int(a.producer_pid), "deadline": float(a.deadline or now + 3600)}
+            return set_item(rec, a.id, **fields)
+        if verb == "wait":
+            if a.wakeup:
+                set_wakeup(rec, a.wakeup, now, float(a.interval or 900))
+            if a.kind:
+                prod = (
+                    {"pid": int(a.producer_pid), "deadline": float(a.deadline or now + 3600)}
+                    if a.producer_pid
+                    else None
+                )
+                return set_wait(
+                    rec, a.kind, a.arg or "", item=a.item, producer=prod, state="satisfied" if a.resolve else None
+                )
+            return rec["lease"]
+        if verb == "criterion":
+            if a.add:
+                add_criterion(
+                    rec, a.id, a.source or "", a.check or "evidence", a.value or "", _csv(a.inputs), a.revision or ""
+                )
+            else:
+                mark_criterion(rec, a.id, met_sha=a.met or "", ref=a.ref or "", reason=a.reason or "", now=now)
+            return {"criterion": a.id}
+        if verb == "test-record":
+            test_record(rec, fingerprint(root, a.options or ""), parse_junit(Path(a.junit)))
+            return {"recorded": len(rec["tests"])}
+    raise GoalError(f"unknown verb {verb}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _build_parser().parse_args(argv)
+    try:
+        out = _run(args)
+    except GoalError as exc:
+        sys.stderr.write(f"igx_goal: {exc}\n")
+        return exc.code
+    sys.stdout.write(json.dumps(out, sort_keys=True) + "\n")
+    return OK
+
+
+if __name__ == "__main__":
+    sys.exit(main())
