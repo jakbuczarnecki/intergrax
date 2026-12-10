@@ -650,7 +650,7 @@ deprecation or removal requires an independent product/architecture decision.
 
 - Compatibility conversion receives trusted canonical scope separately; foreign LangChain/provider metadata may only match/confirm trusted scope; mismatch fails closed.
 - `from_legacy_rag_hit` and equivalent legacy/provider paths verify returned routing identity against expected trusted scope.
-- Cross-link [`RAG`](../../maintainers/plans/RAG.md) **RAG-SCOPE-CONTRACT-INTEGRITY** and [`IDENTITY_TRUST`](../../../audit_results/2026-08-18/IDENTITY_TRUST.md) where applicable.
+- Cross-link [`RAG`](../../maintainers/plans/RAG.md) **RAG-SCOPE-CONTRACT-INTEGRITY** and [`IDENTITY_TRUST` audit](../../../audit_results/2026-08-18/IDENTITY_TRUST.md) where applicable.
 - Do not create a second document contract.
 
 #### LCI-BOUNDARY-ENFORCEMENT-INTEGRITY - conditional provider exemption and robust static dynamic-import detection

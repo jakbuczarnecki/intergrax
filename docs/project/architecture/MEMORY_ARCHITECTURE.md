@@ -783,7 +783,7 @@ Use phrase **“Memory core and MEM-ENT-15 certified paths”** — not “fully
 5. Provider abstractions + qualification descriptors
 6. Provider implementations (`intergrax/memory/stores/`, runtime task/org stores)
 7. Vendor integrations (SQLite file, Mongo `DocumentStore`, Qdrant/pgvector/Chroma via vector ports)
-8. Composition roots (`intergrax/applications/_shared/` (`memory_*_wiring` modules`, `resolve_memory_platform_wiring`)
+8. Composition roots (`intergrax/applications/_shared/` (`memory_*_wiring` modules), `resolve_memory_platform_wiring`)
 9. Application / runtime consumers (CE, Nexus, tools)
 
 ### One host-owned control plane

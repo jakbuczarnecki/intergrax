@@ -387,7 +387,7 @@ Evidence maturity:         E4
 | Execution recovery | [`RELIABILITY_FAILURE_AND_HITL.md`](RELIABILITY_FAILURE_AND_HITL.md) |
 | Evidence spine | [`OBSERVABILITY.md`](OBSERVABILITY.md) |
 | LKW reviewer proof | [`applications/local_workspace_application/docs/proof/LKW_PLATFORM_PROOF.md`](../../../applications/local_workspace_application/docs/proof/LKW_PLATFORM_PROOF.md) |
-| Maturity vocabulary | [`MATURITY_TAXONOMY.md](../technical/guides/MATURITY_TAXONOMY.md) |
+| Maturity vocabulary | [`MATURITY_TAXONOMY.md`](../technical/guides/MATURITY_TAXONOMY.md) |
 
 ---
 

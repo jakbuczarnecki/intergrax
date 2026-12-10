@@ -2,10 +2,11 @@
 
 """AFS-W2-02 residual guards over every architecture and capability document.
 
-Two classes are guarded for the whole tree (satellites included): relative Markdown links resolve, and
-backtick-quoted `.py` repository paths exist. A path may be written as a suffix of its real location
-(`cli/run.py`) or with an elided middle (`platform_proofs/.../x.py`); both count as existing when a tracked
-file matches. Paths that the text itself presents as removed, historical or third-party are listed in
+Three classes are guarded for the whole tree (satellites included): relative Markdown links resolve,
+backtick-quoted `.py` repository paths exist, and no line has an odd number of backticks outside fenced code.
+A path may be written as a suffix of its real location (`cli/run.py`) and must match a tracked file;
+wildcard and elided (`...`) citations are rejected.
+Paths that the text itself presents as removed, historical or third-party are listed in
 `ACCEPTED_ABSENT` with the reason.
 """
 
@@ -140,3 +141,27 @@ def test_citation_rule_rejects_untracked_and_wildcard_paths() -> None:
     assert not exists_in("intergrax/agents/uaep.py", tracked)
     assert not exists_in("intergrax/runtime/nexus/uaep/uaep_*.py", tracked)
     assert not exists_in("intergrax/.../uaep_executor.py", tracked)
+
+
+def _odd_backtick_lines(text: str) -> list[int]:
+    odd: list[int] = []
+    fenced = False
+    for number, line in enumerate(text.splitlines(), start=1):
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+            continue
+        if not fenced and line.count("`") % 2:
+            odd.append(number)
+    return odd
+
+
+def test_no_odd_backtick_lines_in_architecture_and_capability_documents() -> None:
+    bad = [f"{_label(doc)}:{n}" for doc in _doc_files() for n in _odd_backtick_lines(_text(doc))]
+
+    assert not bad, f"{len(bad)} lines with an unbalanced backtick: {bad[:20]}"
+
+
+def test_odd_backtick_check_flags_a_stray_backtick_and_skips_fences() -> None:
+    text = "ok `a` and `b`\nbad `a` (`b` modules`\n```\nfenced `odd\n```\n"
+
+    assert _odd_backtick_lines(text) == [2]

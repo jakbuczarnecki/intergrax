@@ -1091,7 +1091,7 @@ Tier-1 agent merge (`merge_environment`, `ACPSessionHostContext`, ACP run loop) 
 | `AgentBinding` (manifest roster) | `AgentRunBinding` (`intergrax/contracts/agent_run_binding.py`) | `agent_binding_to_run_binding()` |
 | `ExecutionMode`, org policy envelopes | `intergrax/contracts/execution_mode.py`, `intergrax/contracts/org_policy.py` | Re-exported from `intergrax/applications/contracts/*` for host authoring |
 
-Adapters: `intergrax/applications/_shared/runtime_boundary_adapters.py`. Runtime bridges previously under `intergrax/applications/_shared/` (`*_runtime_bridge` modules` that agents/runtime consumed now live under `intergrax/runtime/wiring`.
+Adapters: `intergrax/applications/_shared/runtime_boundary_adapters.py`. Runtime bridges previously under `intergrax/applications/_shared/` (`*_runtime_bridge` modules) that agents/runtime consumed now live under `intergrax/runtime/wiring`.
 
 CI: `scripts/check_no_upward_application_imports.py` (canonical) plus maintenance guards in `scripts/maintenance`.
 

@@ -318,7 +318,7 @@ Proof lifecycle phases documented for README authors: CONFIGURE → PREFLIGHT �
 
 ### 9.4 Adjacent E2E qualification (not scenario package scaffold)
 
-- `testing_support/decision_e2e/` — local AI incident qualification (`local_ai_incident_qualification.py`), controlled/natural alignment, model matrix (DS-E2E-15J-*), with CLIs under `scripts/proof/` (`ds_e2e_*` CLIs`.
+- `testing_support/decision_e2e/` — local AI incident qualification (`local_ai_incident_qualification.py`), controlled/natural alignment, model matrix (DS-E2E-15J-*), with CLIs under `scripts/proof/` (`ds_e2e_*` CLIs).
 - Uses frozen source lists pointing at `platform_proofs/scenarios/ai_incident_investigation/application/*` for behavioral evidence—not a substitute for Platform Proof library acceptance.
 
 ### 9.5 CI

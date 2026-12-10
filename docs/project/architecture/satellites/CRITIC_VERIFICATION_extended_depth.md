@@ -423,7 +423,7 @@ Integrates with existing `RuntimePolicyEngine` - no agent-specific branches.
 
 ## 16. Implementation tracking
 
-See [`plan/CRITIC_VERIFICATION.md) - **Phase CRIT-V**.
+See [`plan/CRITIC_VERIFICATION.md`](../../maintainers/plans/CRITIC_VERIFICATION.md) - **Phase CRIT-V**.
 
 | Wave | Focus | Status |
 |------|-------|--------|

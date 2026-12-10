@@ -318,7 +318,7 @@ bootstrap_catalogs(
 - **Runtime Nexus plugins** (`RuntimePlugin`, `plugin_bootstrap.py`) are a **separate** extensibility plane from Tier-0 catalog plugins.
 - Tool execution observability (trace, scope policy, error mapping) lives in `RuntimeToolInvoker` - not in plugin registration.
 
-Author guide: [`guides/EXTENSION_AUTHOR_GUIDE.md`](../../technical/guides/EXTENSION_AUTHOR_GUIDE.md). Implementation tracker: [`plan/PLATFORM_FOUNDATION.md) Phase P-Ext + Appendix I.
+Author guide: [`guides/EXTENSION_AUTHOR_GUIDE.md`](../../technical/guides/EXTENSION_AUTHOR_GUIDE.md). Implementation tracker: [`plan/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md) Phase P-Ext + Appendix I.
 
 ### 7.1.6 Tool Library - Canonical Catalog
 
@@ -407,7 +407,7 @@ Every catalog tool MUST be exportable as:
 
 Single source of truth: `ToolContract` in the catalog - not parallel schema definitions per surface.
 
-**Catalog reference:** [`architecture/TOOLS.md`](../TOOLS.md) - 11 first-party tools **Done** (Phase O.4, 2026-05-30) · Implementation: Phase O in [`plan/PLATFORM_FOUNDATION.md).
+**Catalog reference:** [`architecture/TOOLS.md`](../TOOLS.md) - 11 first-party tools **Done** (Phase O.4, 2026-05-30) · Implementation: Phase O in [`plan/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md).
 
 ### 7.1.7 Unified Tool Model - Everything Is a Tool
 
@@ -735,7 +735,7 @@ Extend V-COST envelopes: `inference_ms`, `media_bytes`, `tts_characters`.
 
 #### Implementation tracker
 
-Phase **W-ML** in [`plan/PLATFORM_FOUNDATION.md). Existing Plane B assets: M.6 (`whisper`, `yt_dlp`), image/audio smart loaders, HF embeddings.
+Phase **W-ML** in [`plan/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md). Existing Plane B assets: M.6 (`whisper`, `yt_dlp`), image/audio smart loaders, HF embeddings.
 
 ---
 
@@ -1045,7 +1045,7 @@ The manifest is the **roster contract** (who is mounted). **Instance creation** 
 | Priority | Source | Use when |
 |----------|--------|----------|
 | 1 | ``factory=`` on ``AgentBinding.mount()`` | **Preferred** - typed callable; mypy/IDE see class + factory |
-| 2 | ``builders[type[Agent]]`` | Type-keyed map in `host/agent_builders.py`` (lab) |
+| 2 | ``builders[type[Agent]]`` | Type-keyed map in `host/agent_builders.py` (lab) |
 | 3 | ``builder_key`` / ``factory_path`` strings | Scaffold-generated manifests only |
 | 4 | zero-arg ``agent_type()`` | Simple agents with no Tier-3 config |
 
@@ -1059,7 +1059,7 @@ The manifest is the **roster contract** (who is mounted). **Instance creation** 
 - Reference: ``AgentBinding.mount(EchoAgent)`` + ``LAB_AGENT_BUILDERS`` keyed by type; ``AgentBinding.mount(LegalAgent, factory=build_legal_agent_from_context)``.
 - `python -m intergrax.scaffold new-application` generates manifest + builders skeleton (Phase N.3).
 
-See [`plan/PLATFORM_FOUNDATION.md) Phase N for step-by-step delivery.
+See [`plan/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md) Phase N for step-by-step delivery.
 
 **Usage guides:** composition engine - [`intergrax/applications/USAGE.md`](../../../../applications/USAGE.md); application hosts - [`applications/USAGE.md`](../../../../applications/USAGE.md).
 

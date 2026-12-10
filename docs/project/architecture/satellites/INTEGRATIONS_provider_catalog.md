@@ -601,7 +601,7 @@ RAG bootstrap: `create_default_vectorstore_manager()` in `intergrax/rag/vectorst
 | `lab_json` | USAGE.md |
 | `slash_command` | USAGE.md |
 
-> Historical: no `lab_json` or `slash_command` provider code or `USAGE.md` exists in the current tree; the rows and claims about them in this document are design history, not current state.
+> Note: `lab_json` and `slash_command` are implemented as interaction adapters in `intergrax/runtime/interactions/adapters/` (`lab_json_adapter.py`, `slash_command_adapter.py`) and wired in `intergrax/runtime/interactions/factory.py`. There is no `intergrax/integrations/providers/interaction_surface/` package and no `USAGE.md` for them; the provider-directory layout and `USAGE.md` rows above are design history.
 
 ---
 

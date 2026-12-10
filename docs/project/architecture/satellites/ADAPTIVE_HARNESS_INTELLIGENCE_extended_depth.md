@@ -1104,7 +1104,7 @@ Phase W-ADAPT Wave 0–7 **Done** (2026-06-02). Ongoing work: §6.1 harness main
 
 ## Appendix B - Proposed implementation plan task IDs
 
-Insert into [`plan/ADAPTIVE_HARNESS_INTELLIGENCE.md) as **Phase W-ADAPT** - **synced 2026-06-05** (70 tasks, Band 2y):
+Insert into [`plan/ADAPTIVE_HARNESS_INTELLIGENCE.md`](../../maintainers/plans/ADAPTIVE_HARNESS_INTELLIGENCE.md) as **Phase W-ADAPT** - **synced 2026-06-05** (70 tasks, Band 2y):
 
 ```text
 Phase W-ADAPT - Adaptive Harness Intelligence (AHI)

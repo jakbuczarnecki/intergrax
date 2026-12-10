@@ -49,7 +49,7 @@ This document maps those needs to **what Intergrax already provides** versus **w
 | Reliability case lifecycle | `intergrax/contracts/enterprise_reliability/case_lifecycle.py`, `intergrax/runtime/enterprise_reliability/case_lifecycle_coordination.py` | **Implemented (state machine)** |
 | Effect safety declarations | `intergrax/contracts/enterprise_reliability/effect_contract.py` | **Implemented (contracts)** |
 | Evidence verdict → outcome | `intergrax/contracts/enterprise_reliability/evidence.py` | **Implemented (contracts)** |
-| Reconciliation planning and probe execution | `intergrax/contracts/enterprise_reliability/` (`reconciliation*` modules`, `intergrax/runtime/enterprise_reliability/` (`reconciliation_*` modules` | **Foundation + unit-tested orchestration** |
+| Reconciliation planning and probe execution | `intergrax/contracts/enterprise_reliability/` (`reconciliation*` modules), `intergrax/runtime/enterprise_reliability/` (`reconciliation_*` modules) | **Foundation + unit-tested orchestration** |
 | Plugin SPI (domain probes, resolution, compensation, governance) | `intergrax/contracts/enterprise_reliability/plugin_spi.py`, `intergrax/runtime/enterprise_reliability/plugin_gateway.py` | **Implemented (ports)** |
 | UNKNOWN vs Reliability failure | `intergrax/contracts/enterprise_reliability/reliability_boundary.py` — `project_external_effect_to_reliability` | **Implemented (contracts)** |
 | Recovery handoff to execution runtime | `intergrax/contracts/enterprise_reliability/execution_lifecycle_port.py` | **Port defined; UER adapter not in `intergrax/runtime/nexus/`** |

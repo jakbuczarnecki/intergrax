@@ -3090,7 +3090,7 @@ feat: add token optimization contracts and receipts
 - Token savings, receipts, and emitted evidence use truthful canonical measurement units; character counts are never labeled `MEASURED` tokens.
 - Execution-scoped receipt/evidence identity is distinct from transformation/content fingerprint.
 - Effective `TokenOptimizationPolicy.emit_observability` binds to canonical HOS emission; no disconnected second emission-policy truth.
-- Cross-link [`LLM_ADAPTERS`](../../maintainers/plans/LLM_ADAPTERS.md) and [`OBSERVABILITY`](../../maintainers/plans/OBSERVABILITY.md) / [`OBSERVABILITY_EVIDENCE`](../../../audit_results/2026-08-18/OBSERVABILITY_EVIDENCE.md).
+- Cross-link [`LLM_ADAPTERS`](../../maintainers/plans/LLM_ADAPTERS.md) and [`OBSERVABILITY`](../../maintainers/plans/OBSERVABILITY.md) / [`OBSERVABILITY_EVIDENCE` audit](../../../audit_results/2026-08-18/OBSERVABILITY_EVIDENCE.md).
 
 #### TOKEN-PROTECTED-TRANSFORMATION-INTEGRITY - occurrence-aware preservation and mandatory validation
 
