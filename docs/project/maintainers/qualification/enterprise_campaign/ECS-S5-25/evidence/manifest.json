@@ -1,0 +1,35 @@
+{
+  "instance": "ECS-S5-25",
+  "prereg_check": {
+    "command": "sha256sum -c <inst>/PREREGISTRATION.sha256 (in enterprise_campaign dir)",
+    "exit": 0,
+    "output": "ECS-S5-25/PREREGISTRATION.md: OK\nECS-S5-25/probes.py: OK\n_s5_probe_lib.py: OK"
+  },
+  "head": "ce8b857c1bcb4c6f4ed43af91a2ef53eb8cfd97d",
+  "origin_development": "207f7bf2ebda8f7fa9dbacd399b17042b5241b64",
+  "product_tree_diff_vs_origin_development": "empty",
+  "runs": [
+    {
+      "n": 1,
+      "command": "uv run pytest tests/qualification/pdc_x/xd/test_xd_12_evol_ent_audit.py tests/qualification/ent_audit_x/integration/test_ent_audit_cannot_exit_clean_with_skipped_mandatory.py tests/qualification/compat_x/test_compat_x_inventory_gates.py tests/qualification/compat_x/test_compat_x_persisted_r2_final_gates.py tests/qualification/prod_q/test_prod_q_r1_durable_seal_store.py tests/qualification/ebh_7/test_ebh_7_w4_gov_dup_gates.py tests/qualification/prod_q/test_prod_q_p0_current_head.py tests/qualification/prod_q/test_prod_q_p0_factory_ast_evidence.py tests/qualification/prod_q/test_prod_q_p0_fast.py tests/qualification/prod_q/test_prod_q_p0_integrity.py tests/qualification/prod_q/test_prod_q_p0_r1_r1_r1_gate.py tests/qualification/prod_q/test_prod_q_p0_r1_r1_r1_r1_gate.py tests/qualification/prod_q/test_prod_q_p0_r1_r1_r1_r1_r1_gate.py tests/qualification/prod_q/test_prod_q_p0_r1_r1_r1_r1_r1_r1_gate.py tests/qualification/prod_q/test_prod_q_p2_r2_research_hosting_strict_reachability.py tests/qualification/prod_q/test_prod_q_r1_r7_q_p3_integration_gate.py tests/qualification/compat_x/test_compat_x_deprecation_r5_p0_gates.py tests/qualification/compat_x/test_compat_x_deprecation_r5_shim_reconciliation_pure.py -q --tb=line --junitxml=.tmp/proof/ECS-S5-25/run1/junit.xml",
+      "exit_code": 0,
+      "start_utc": "2026-12-10T18:06:17.166492+00:00",
+      "end_utc": "2026-12-10T18:31:04.987183+00:00",
+      "output_log": "cmd1.log",
+      "output_sha256": "a184209a4c9db27b0cc85ecd74f43c32f72ddb3c55687a3756ade20b8f8ce949"
+    },
+    {
+      "n": 2,
+      "command": "uv run python docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-25/probes.py .tmp/proof/ECS-S5-25/run1/static_results.json",
+      "exit_code": 0,
+      "start_utc": "2026-12-10T18:31:05.007993+00:00",
+      "end_utc": "2026-12-10T18:31:38.241754+00:00",
+      "output_log": "cmd2.log",
+      "output_sha256": "d523f33a622b1cea0e9db86537f8f1777b7dc01548d5d2678b8fe74667c63e8c"
+    }
+  ],
+  "artifacts": {
+    "junit.xml": "469433df7d58712705329e81f2923946954a9010a0a9ac0b6e507d15cd1b14d9",
+    "static_results.json": "d523f33a622b1cea0e9db86537f8f1777b7dc01548d5d2678b8fe74667c63e8c"
+  }
+}
