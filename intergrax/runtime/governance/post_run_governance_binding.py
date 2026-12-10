@@ -183,12 +183,6 @@ class PostRunGovernanceBinding:
             if not (value or "").strip():
                 return f"post-run governance: blank {name}"
         thresholds = configured_thresholds(self.replay_policy_config)
-        IntergraxLogging.get_logger(__name__, component="governance").info(
-            "post-run governance thresholds for run %s: %s",
-            run_id,
-            ", ".join(thresholds) if thresholds else "none configured",
-            extra={"tenant_id": tenant_id, "run_id": run_id, "configured_thresholds": list(thresholds)},
-        )
         stage = "run trace write"
         try:
             recorded_steps = record_run_trace() if record_run_trace is not None else 0
@@ -205,6 +199,8 @@ class PostRunGovernanceBinding:
                     finished_at=time.time(),
                     status=status,
                     final_answer=final_answer,
+                    # Durable per-run evidence; empty means no threshold was configured.
+                    metadata={"configured_thresholds": list(thresholds)},
                 ),
             )
             stage = "evaluation"
