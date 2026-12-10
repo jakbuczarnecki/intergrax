@@ -6,7 +6,7 @@ Specification: docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPA
 - DES: `PREREGISTRATION.md`, SHA256 `8b6efe9a4f4d2816e3b367b165d52d8594bc98bf56492f35fcd1325414ba3fc8` (`PREREGISTRATION.sha256`); committed and pushed as `4148f6b699de83fd2969cce46a72de814e1d4a7c` before any probe ran. The manifest digest equals this value.
 - EXE: run revision `4148f6b699de83fd2969cce46a72de814e1d4a7c` (tree identical to `origin/development` `2409bd441f293d7c7a40f5885a7aee43c1597e66` plus the DES files only). `origin/development` moved to `edea0bf78cf44c6debd7a3cf5b716fca0181c7bf` during the run; the audited revision is the run revision above, and a pin move is handled by DRV.
 - EVD: `EVD_MANIFEST.json` (commands, exit codes, output SHA256) and `logs/`.
-- AUD, COR, DRV, CLS: see "Pending stubs" below.
+- AUD, COR, DRV, CLS: see "Stage pointers" below.
 
 ## Deviations from the preregistration (recorded, not hidden)
 1. P1 attempt 1 used the preregistered `-p no:cacheprovider`; pytest exited 4 (`Unknown config option: cache_dir`), no tests ran. Attempt 2 dropped that flag only. Oracle and file set unchanged.
@@ -22,8 +22,8 @@ Specification: docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPA
 
 Confirmed product defects for COR: none.
 
-## Pending stubs
-- AUD: pending. An independent verifier must bind the verdict to run revision `4148f6b699de83fd2969cce46a72de814e1d4a7c`. This producer did not self-audit.
-- COR: pending AUD. No confirmed defect, so no correction and no negative test is expected; N/A requires AUD concurrence. A5-015 correction = the blocked FULL run.
-- DRV: pending AUD. Pin already moved (`2409bd441` -> `edea0bf78`); revalidation (re-run P1 and P2a) is due if AUD requires the current pin.
-- CLS: pending AUD; area not closed.
+## Stage pointers
+- AUD: done. See `V_AUD_INDEPENDENT_VERIFICATION.md` (CONFIRMED_SCOPED, bound to the run revision).
+- COR: see `COR_DRV_CLS_RECORD.md` (no product defect; record corrections BLOCKED_EXACT with owners).
+- DRV: see `COR_DRV_CLS_RECORD.md` (no drift over probed paths).
+- CLS: see `COR_DRV_CLS_RECORD.md` (instance acceptance met; A5-015 blocks full area closure).
