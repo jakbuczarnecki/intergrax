@@ -1214,6 +1214,20 @@ def _unparsed_publication(tokens: list[str]) -> bool:
     return not _merge_invocation(tokens)
 
 
+_OPERATOR_ONLY = re.compile(
+    r"igx_gov(?:\.cli|\.py)?\s+authorize\b|\bssh-keygen(?:\.exe)?\s[^;&|\n]*?-Y\s*sign\b", re.IGNORECASE
+)
+OPERATOR_ONLY_DENY = (
+    "igx_gov authorize and ssh-keygen -Y sign are the Operator's own action; run it in your own terminal, "
+    "an agent session never signs a merge authorization."
+)
+
+
+def operator_only_reason(command: str) -> str:
+    """Deny reason for signing a merge authorization, in every agent session; empty for any other command."""
+    return OPERATOR_ONLY_DENY if _OPERATOR_ONLY.search(re.sub(r"[\"'`]", "", command)) else ""
+
+
 def publication_reason(
     command: str,
     cwd: str,
@@ -1233,6 +1247,8 @@ def publication_reason(
             text, cwd, payload_session, posix=inner_posix, transcript=transcript, agent_id=agent_id, _depth=_depth + 1
         )
 
+    if operator_reason := operator_only_reason(command):
+        return operator_reason
     if agent_id and _depth == 0 and _subagent_mentions_denied(command):
         return _SUBAGENT_DENY + " Only igx_gov " + "/".join(SUBAGENT_IGX_GOV_SUBCOMMANDS) + " run."
     original = command

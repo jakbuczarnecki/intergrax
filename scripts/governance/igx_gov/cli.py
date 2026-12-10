@@ -90,6 +90,12 @@ def cmd_tier(args: argparse.Namespace) -> int:
     return agent_merge.tier_main(args.merge_argv)
 
 
+def cmd_authorize(args: argparse.Namespace) -> int:
+    from scripts.governance import agent_merge
+
+    return agent_merge.authorize_main(args.merge_argv)
+
+
 def cmd_review_record(args: argparse.Namespace) -> int:
     from scripts.governance.igx_gov import review_record
 
@@ -167,6 +173,11 @@ def main(argv: list[str] | None = None) -> int:
         add_help=False,
     ).set_defaults(func=cmd_tier)
     sub.add_parser(
+        "authorize",
+        help="Operator only: sign a merge authorization for <pr>@<sha-prefix> (run in your own terminal)",
+        add_help=False,
+    ).set_defaults(func=cmd_authorize)
+    sub.add_parser(
         "review-record",
         help="Reviewer: record 'Review: PASS @ <sha>' in the PR ticket and push it (T-IGX-178-A)",
         add_help=False,
@@ -198,6 +209,7 @@ def main(argv: list[str] | None = None) -> int:
         "worktrees",
         "tests",
         "tier",
+        "authorize",
     }:
         args.merge_argv = rest
     elif rest:

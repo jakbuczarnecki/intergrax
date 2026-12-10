@@ -60,6 +60,9 @@ BANNED = (
     re.compile(_GH + _sub("api") + rf"""(?={_SEG}(?:\s-X\s*|\s--method(?:\s+|=))["']?(?i:POST|PUT|PATCH|DELETE)\b)"""),
 )
 
+_OPERATOR_ONLY = re.compile(
+    r"igx_gov(?:\.cli|\.py)?\s+authorize\b|\bssh-keygen(?:\.exe)?\s[^;&|\n]*?-Y\s*sign\b", re.IGNORECASE
+)
 _GH_API_TAIL = re.compile(_GH + _sub("api") + rf"({_SEG})")
 _FIELD = re.compile(r"\s(?:-[fF]|--field\b|--raw-field\b|--input\b)")
 _EXPLICIT_READ = re.compile(r"""(?:\s-X\s*|\s--method(?:\s+|=))["']?(?i:GET|HEAD)\b""")
@@ -164,6 +167,14 @@ def decide(value: object) -> dict[str, str]:
     if not isinstance(value, dict) or not isinstance(value.get("command"), str):
         return {"permission": "deny", "user_message": "Cursor integration hook received invalid shell payload."}
     cmd = _normalize(value["command"])
+    if _OPERATOR_ONLY.search(re.sub(r"[\"'`]", "", cmd)):
+        return {
+            "permission": "deny",
+            "user_message": (
+                "igx_gov authorize and ssh-keygen -Y sign are the Operator's own action; run it in your own "
+                "terminal, an agent session never signs a merge authorization."
+            ),
+        }
     raw_cwd = value.get("cwd")
     cwd = Path(raw_cwd) if isinstance(raw_cwd, str) and raw_cwd else Path.cwd()
     push_block = _push_denial(cmd, cwd)

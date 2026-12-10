@@ -4,12 +4,21 @@ command. Every rule of the allowlist has a negative case; the cases use neutral 
 
 from __future__ import annotations
 
+import contextlib
+import importlib.util
+import io
 import json
+import shutil
+import subprocess
 from collections.abc import Callable, Sequence
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+import yaml
 from scripts.governance import agent_merge as am
+from tests.unit.governance import test_agent_merge_guard as g
+from tests.unit.governance.test_bash_guard import _load_guard
 
 ROOT = Path(__file__).resolve().parents[3]
 POLICY = (ROOT / am.POLICY_REL).read_text(encoding="utf-8")
@@ -58,7 +67,7 @@ def mutated(fn: Callable[[dict], None]) -> dict:
 def test_clean_top_level_and_row_additions_are_recognized() -> None:
     def grow(d: dict) -> None:
         d["meta_generation"] = 3
-        d["meta_tags"] = ["x", "y"]
+        d["meta_tags"] = [1, 2]
         d["meta_ratio"] = 0.5
         d["rows"][0]["meta_measured_count"] = 11
         d["rows"][1]["meta_follow_up"] = "next run"
@@ -204,6 +213,54 @@ def test_added_decision_like_or_class_text_is_refused(text: str) -> None:
     assert verdict(mutated(lambda d: d["rows"][0].update(meta_info=["fine", text]))) is not None
 
 
+@pytest.mark.parametrize(
+    "name",
+    [
+        "meta_mandatory",
+        "meta_verdict_x",
+        "meta_gate_count",
+        "meta_rule_set",
+        "meta_criteria",
+        "meta_threshold",
+        "meta_limit",
+        "meta_budget",
+        "meta_enforced",
+        "meta_blocked_by",
+        "meta_required",
+        "meta_proof_run",
+    ],
+)
+def test_added_key_with_a_guard_word_after_the_prefix_is_refused(name: str) -> None:
+    assert verdict(mutated(lambda d: d["rows"][0].update({name: 1}))) is not None
+    assert verdict(mutated(lambda d: d.update({name: 1}))) is not None
+
+
+def test_added_key_that_repeats_an_existing_key_of_its_object_is_refused() -> None:
+    assert verdict(mutated(lambda d: d["rows"][1].update(meta_evidence_delta_x=1))) is not None
+    assert verdict(mutated(lambda d: d["rows"][0].update(meta_my_note=1))) is not None  # contains "note"
+    assert verdict(mutated(lambda d: d["rows"][0].update(meta_disposition_copy=1))) is not None
+    assert verdict(mutated(lambda d: d.update(meta_schema_copy=1))) is not None  # top level: contains "schema"
+    assert verdict(mutated(lambda d: d["rows"][0].update(meta_schema_copy=1))) is None  # not a key of this row
+    assert verdict(mutated(lambda d: d["rows"][0].update(meta_id=1))) is None  # shorter than 3: not compared
+
+
+def test_top_level_additions_are_numbers_only() -> None:
+    assert verdict(mutated(lambda d: d.update(meta_a="text"))) is not None
+    assert verdict(mutated(lambda d: d.update(meta_a=["x"]))) is not None
+    assert verdict(mutated(lambda d: d.update(meta_a=[1, "x"]))) is not None
+    assert verdict(mutated(lambda d: d.update(meta_a=[1, 2.5]))) is None
+    assert verdict(mutated(lambda d: d["rows"][0].update(meta_a="text"))) is None
+
+
+def test_an_existing_meta_value_cannot_be_changed_or_removed() -> None:
+    old = mutated(lambda d: (d.update(meta_count=1), d["rows"][0].update(meta_label="a")))
+    assert verdict(old, old) is None
+    assert verdict(mutated(lambda d: (d.update(meta_count=2), d["rows"][0].update(meta_label="a"))), old) is not None
+    assert verdict(mutated(lambda d: (d.update(meta_count=1), d["rows"][0].update(meta_label="b"))), old) is not None
+    assert verdict(mutated(lambda d: d["rows"][0].update(meta_label="a")), old) is not None  # top-level removed
+    assert verdict(mutated(lambda d: d.update(meta_count=1)), old) is not None  # row field removed
+
+
 def test_top_level_vocabulary_words_are_class_words() -> None:
     old = mutated(lambda d: d.update(red_kinds=["PENDING", "BLOCKED"]))
     new = mutated(lambda d: d.update(red_kinds=["PENDING", "BLOCKED"]))
@@ -272,7 +329,7 @@ def test_a_real_world_shaped_extension_with_nested_and_decision_text_stays_opera
     assert verdict(proposal) is not None
     note = mutated(lambda d: d["rows"][1].update(meta_pending="Awaits an Operator decision."))
     assert verdict(note) is not None
-    clean = mutated(lambda d: d.update(meta_owner="team-a"))
+    clean = mutated(lambda d: d["rows"][0].update(meta_owner="team-a"))
     assert verdict(clean) is None
 
 
@@ -432,6 +489,390 @@ def test_tier_command_only_reads_and_documents_the_fetch() -> None:
     assert {c[1] for c in tree.calls} <= {"fetch", "show"}
     assert "fetches origin/development" in (am.tier_main.__doc__ or "")
     assert "reads the local\n    HEAD" in (am.tier_main.__doc__ or "")
+
+
+# --- Operator-authorized merges (C9) --------------------------------------------------------------------------------
+
+NS = "igx-operator-merge"
+SLUG = "o/r"
+OPERATOR_FILE = "conftest.py"  # a never-agent-mergeable path: Operator tier, authorizable
+needs_ssh = pytest.mark.skipif(shutil.which("ssh-keygen") is None, reason="ssh-keygen is not installed")
+
+
+def make_key(folder: Path, name: str) -> Path:
+    """A throwaway ed25519 key without passphrase (never a real key); the public key is ``<name>.pub``."""
+    path = folder / name
+    subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "t", "-f", str(path)], check=True)  # noqa: S603, S607
+    return path
+
+
+def public(key: Path) -> str:
+    return " ".join(key.with_name(key.name + ".pub").read_text(encoding="utf-8").split()[:2])
+
+
+def auth_policy(*keys: Path, age: int = 72, signers: list[str] | None = None) -> str:
+    data = yaml.safe_load(POLICY)
+    data["operator_authorization"] = {
+        "namespace": NS,
+        "max_age_hours": age,
+        "signers": [public(k) for k in keys] if signers is None else signers,
+    }
+    return yaml.safe_dump(data)
+
+
+def sign_with(key: Path, namespace: str = NS) -> Callable[[Sequence[str]], int]:
+    def sign(cmd: Sequence[str]) -> int:
+        record = cmd[-1]
+        done = subprocess.run(  # noqa: S603
+            ["ssh-keygen", "-Y", "sign", "-n", namespace, "-f", str(key), record], capture_output=True, check=False
+        )
+        return done.returncode
+
+    return sign
+
+
+def write_record(
+    folder: Path,
+    key: Path | None,
+    *,
+    prs: Sequence[tuple[int, str]] = ((42, g.HEAD),),
+    repo: str = SLUG,
+    base: str = "development",
+    age: timedelta = timedelta(0),
+    name: str = "r1",
+    namespace: str = NS,
+    tamper: Callable[[str], str] | None = None,
+) -> Path:
+    folder.mkdir(parents=True, exist_ok=True)
+    text = am.render_authorization(repo, base, datetime.now(UTC) - age, prs)
+    record = folder / f"{name}.auth"
+    record.write_bytes(text.encode())
+    if key is not None:
+        sign_with(key, namespace)(["x", str(record)])
+    if tamper:
+        record.write_bytes(tamper(text).encode())
+    return record
+
+
+class AuthRunner(g.FakeRunner):
+    """The merge fake plus ``gh repo view``; ssh-keygen runs for real."""
+
+    def __call__(self, cmd: Sequence[str]) -> tuple[int, str, str]:
+        if list(cmd)[:3] == ["gh", "repo", "view"]:
+            return 0, SLUG + "\n", ""
+        if list(cmd)[:1] == ["ssh-keygen"]:
+            return am.default_runner(cmd)
+        return super().__call__(cmd)
+
+
+def guarded(
+    root: Path, monkeypatch: pytest.MonkeyPatch, policy_text: str, pr: dict, **kw: object
+) -> tuple[int, AuthRunner, str]:
+    monkeypatch.setattr(am, "authorization_root", lambda *a, **k: root)
+    runner = AuthRunner(pr)
+    stdout = io.StringIO()
+    with contextlib.redirect_stdout(stdout):
+        code = g.run(runner, policy=policy_text, **kw)  # type: ignore[arg-type]
+    return code, runner, stdout.getvalue()
+
+
+def operator_pr(**over: object) -> dict:
+    over.setdefault("files", [{"path": OPERATOR_FILE}])
+    over.setdefault("body", g.review_body())
+    return g.make_pr(**over)
+
+
+def merged(runner: AuthRunner) -> bool:
+    return any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
+
+
+@needs_ssh
+def test_a_valid_authorization_lets_the_agent_merge_an_operator_tier_pr(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    key = make_key(tmp_path, "k")
+    write_record(tmp_path / "auth", key)
+    code, runner, out = guarded(tmp_path / "auth", monkeypatch, auth_policy(key), operator_pr())
+    assert code == 0, runner.err
+    assert merged(runner) and "(operator_authorized, tier operator)" in out and "AUTHORIZE" not in out
+
+
+@needs_ssh
+def test_without_a_record_the_pr_is_operator_ready_with_the_authorize_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    key = make_key(tmp_path, "k")
+    code, runner, out = guarded(tmp_path / "auth", monkeypatch, auth_policy(key), operator_pr())
+    assert code == am.EXIT_HUMAN and not merged(runner)
+    assert "OPERATOR MERGE READY" in out
+    assert f"AUTHORIZE: uv run python -m scripts.governance.igx_gov authorize 42@{g.HEAD[:12]}" in out
+
+
+@needs_ssh
+@pytest.mark.parametrize(
+    ("case", "reason"),
+    [
+        ("unsigned", "unsigned"),
+        ("unlisted", "not by a listed signer"),
+        ("tampered", "not by a listed signer"),
+        ("wrong_namespace", "not by a listed signer"),
+        ("wrong_repo", "is for"),
+        ("wrong_base", "is for"),
+        ("expired", "older than 72 hours"),
+        ("future", "in the future"),
+    ],
+)
+def test_an_invalid_authorization_is_exit_3_with_c9(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: str, reason: str
+) -> None:
+    key, other = make_key(tmp_path, "k"), make_key(tmp_path, "other")
+    root = tmp_path / "auth"
+    options: dict[str, object] = {
+        "unsigned": {"key": None},
+        "unlisted": {"key": other},
+        "tampered": {"key": key, "tamper": lambda t: t + f"pr: 43 @ {'c' * 40}\n"},
+        "wrong_namespace": {"key": key, "namespace": "other-namespace"},
+        "wrong_repo": {"key": key, "repo": "o/other"},
+        "wrong_base": {"key": key, "base": "main"},
+        "expired": {"key": key, "age": timedelta(hours=100)},
+        "future": {"key": key, "age": timedelta(hours=-3)},
+    }[case]  # type: ignore[assignment]
+    write_record(root, **options)  # type: ignore[arg-type]
+    code, runner, _ = guarded(root, monkeypatch, auth_policy(key), operator_pr())
+    assert code == am.EXIT_HUMAN and not merged(runner)
+    assert "[FAIL] C9:" in runner.err and reason in runner.err
+
+
+@needs_ssh
+@pytest.mark.parametrize("prs", [[(42, "c" * 40)], [(43, g.HEAD)]], ids=["stale_sha", "other_pr"])
+def test_a_record_for_another_head_or_pr_is_absent_not_valid(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, prs: list[tuple[int, str]]
+) -> None:
+    key = make_key(tmp_path, "k")
+    write_record(tmp_path / "auth", key, prs=prs)
+    code, runner, out = guarded(tmp_path / "auth", monkeypatch, auth_policy(key), operator_pr())
+    assert code == am.EXIT_HUMAN and not merged(runner) and "AUTHORIZE:" in out
+
+
+@needs_ssh
+def test_authorized_with_a_red_required_check_or_missing_review_is_exit_2(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    key = make_key(tmp_path, "k")
+    write_record(tmp_path / "auth", key)
+    red = operator_pr()
+    red["statusCheckRollup"] = g.checks(list(am.load_policy(POLICY).required_checks), "FAILURE")
+    code, runner, _ = guarded(tmp_path / "auth", monkeypatch, auth_policy(key), red)
+    assert code == am.EXIT_FAIL and "C3" in runner.err and not merged(runner)
+    code, runner, _ = guarded(tmp_path / "auth", monkeypatch, auth_policy(key), operator_pr(body="No review."))
+    assert code == am.EXIT_FAIL and "C4:" in runner.err and not merged(runner)
+
+
+@needs_ssh
+def test_the_implementer_cannot_merge_an_authorized_pr(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    key = make_key(tmp_path, "k")
+    write_record(tmp_path / "auth", key)
+    code, runner, _ = guarded(tmp_path / "auth", monkeypatch, auth_policy(key), operator_pr(), session=g.IMPL)
+    assert code == am.EXIT_FAIL and am.C5_IMPLEMENTER in runner.err and not merged(runner)
+
+
+@needs_ssh
+@pytest.mark.parametrize(
+    "path",
+    [
+        "governance/merge_policy/protected_paths.yaml",
+        "scripts/governance/agent_merge.py",
+        "scripts/hooks/igx_bash_guard.py",
+        "scripts/governance/igx_gov/cli.py",
+    ],
+)
+def test_a_change_to_the_merge_machinery_is_never_authorizable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, path: str
+) -> None:
+    key = make_key(tmp_path, "k")
+    write_record(tmp_path / "auth", key)
+    pr = operator_pr(files=[{"path": OPERATOR_FILE}, {"path": path}])
+    code, runner, out = guarded(tmp_path / "auth", monkeypatch, auth_policy(key), pr)
+    assert code == am.EXIT_HUMAN and not merged(runner) and "AUTHORIZE" not in out
+
+
+@needs_ssh
+@pytest.mark.parametrize("signers", [None, []], ids=["no_key", "empty"])
+def test_the_feature_is_inert_without_signers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, signers: list[str] | None
+) -> None:
+    key = make_key(tmp_path, "k")
+    write_record(tmp_path / "auth", key)
+    text = POLICY if signers is None else auth_policy(signers=signers)
+    code, runner, out = guarded(tmp_path / "auth", monkeypatch, text, operator_pr())
+    assert code == am.EXIT_HUMAN and not merged(runner) and "AUTHORIZE" not in out and "C9" not in runner.err
+
+
+@needs_ssh
+def test_one_record_can_authorize_a_batch_of_prs(tmp_path: Path) -> None:
+    key = make_key(tmp_path, "k")
+    other = "b" * 40
+    write_record(tmp_path / "auth", key, prs=[(42, g.HEAD), (43, other)])
+    pol = am.load_policy(auth_policy(key))
+    runner = AuthRunner(g.make_pr())
+    now = datetime.now(UTC)
+    root = tmp_path / "auth"
+    assert am.authorization_status(runner, pol, 42, g.HEAD, root, now) == ("valid", "")
+    assert am.authorization_status(runner, pol, 43, other, root, now) == ("valid", "")
+    assert am.authorization_status(runner, pol, 44, other, root, now) == ("absent", "")
+
+
+def test_the_policy_section_is_validated() -> None:
+    good = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIexample"
+    assert am.load_policy(auth_policy(signers=[good])).auth_signers == (good,)
+    assert am.load_policy(POLICY).auth_signers == ()
+    for bad in (["not a key"], ["ssh-ed25519"], [5], "x"):
+        with pytest.raises(ValueError, match="operator_authorization"):
+            am.load_policy(auth_policy(signers=bad))  # type: ignore[arg-type]
+    data = yaml.safe_load(POLICY)
+    data["operator_authorization"] = {"namespace": NS, "max_age_hours": 0, "signers": []}
+    with pytest.raises(ValueError, match="max_age_hours"):
+        am.load_policy(yaml.safe_dump(data))
+    data["operator_authorization"] = {"namespace": NS, "signers": [good], "extra": 1}
+    with pytest.raises(ValueError, match="operator_authorization"):
+        am.load_policy(yaml.safe_dump(data))
+
+
+class AuthorizeRunner(AuthRunner):
+    """For ``authorize``: ``probe`` answers the passphrase probe of ssh-keygen (0: the key has no passphrase)."""
+
+    def __init__(self, pr: dict, probe: int | None = None) -> None:
+        super().__init__(pr)
+        self.probe = probe
+
+    def __call__(self, cmd: Sequence[str]) -> tuple[int, str, str]:
+        if list(cmd)[:2] == ["ssh-keygen", "-y"] and self.probe is not None:
+            return self.probe, "", ""
+        return super().__call__(cmd)
+
+
+def authorize(
+    tmp_path: Path, key: Path, specs: list[str], *, policy_text: str | None = None, env: dict | None = None,
+    probe: int | None = 1, pr: dict | None = None,
+) -> tuple[int, list[str], str]:  # fmt: skip
+    runner = AuthorizeRunner(pr or operator_pr(), probe)
+    shown: list[str] = []
+    stderr = io.StringIO()
+    # The fake serves the repository policy; serve the test policy instead.
+    served = _serve_policy(runner, policy_text if policy_text is not None else auth_policy(key))
+    with contextlib.redirect_stderr(stderr):
+        code = am.authorize_main(
+            [*specs, "--key", str(key)], run=served, out=shown.append, env=env or {}, root=tmp_path / "auth",
+            sign=sign_with(key),
+        )  # fmt: skip
+    return code, shown, stderr.getvalue()
+
+
+def _serve_policy(runner: AuthorizeRunner, text: str) -> Callable[[Sequence[str]], tuple[int, str, str]]:
+    def run(cmd: Sequence[str]) -> tuple[int, str, str]:
+        if list(cmd)[:2] == ["git", "show"] and str(cmd[2]).endswith(f":{am.POLICY_REL}"):
+            return 0, text, ""
+        return runner(cmd)
+
+    return run
+
+
+@needs_ssh
+def test_authorize_prints_the_payload_signs_and_the_guard_accepts_it(tmp_path: Path) -> None:
+    key = make_key(tmp_path, "k")
+    code, shown, err = authorize(tmp_path, key, [f"42@{g.HEAD[:8]}"])
+    assert code == 0, err
+    text = "\n".join(shown)
+    assert "Demo change" in text and f"operator  {OPERATOR_FILE}" in text
+    assert f"{am.AUTH_SCHEMA}\nrepo: {SLUG}\nbase: development\nissued: " in text
+    assert f"pr: 42 @ {g.HEAD}" in text
+    records = sorted((tmp_path / "auth").glob("*.auth"))
+    assert len(records) == 1 and records[0].with_name(records[0].name + ".sig").is_file()
+    pol = am.load_policy(auth_policy(key))
+    assert am.authorization_status(AuthRunner(g.make_pr()), pol, 42, g.HEAD, tmp_path / "auth", datetime.now(UTC)) == (
+        "valid",
+        "",
+    )
+
+
+@needs_ssh
+def test_authorize_refuses_a_prefix_that_is_not_the_current_head(tmp_path: Path) -> None:
+    key = make_key(tmp_path, "k")
+    code, _, err = authorize(tmp_path, key, ["42@bbbb"])
+    assert code == am.EXIT_FAIL and "not bbbb" in err and not (tmp_path / "auth").exists()
+
+
+@needs_ssh
+@pytest.mark.parametrize("variable", list(am.AGENT_SESSION_ENV))
+def test_authorize_refuses_inside_an_agent_session(tmp_path: Path, variable: str) -> None:
+    key = make_key(tmp_path, "k")
+    code, _, err = authorize(tmp_path, key, [f"42@{g.HEAD[:8]}"], env={variable: "1"})
+    assert code == am.EXIT_FAIL and "Operator's own action" in err and not (tmp_path / "auth").exists()
+
+
+@needs_ssh
+def test_authorize_refuses_a_key_without_a_passphrase(tmp_path: Path) -> None:
+    key = make_key(tmp_path, "k")  # no passphrase: the real ssh-keygen probe succeeds
+    code, _, err = authorize(tmp_path, key, [f"42@{g.HEAD[:8]}"], probe=None)
+    assert code == am.EXIT_FAIL and "no passphrase" in err and not (tmp_path / "auth").exists()
+
+
+@needs_ssh
+def test_authorize_refuses_without_a_listed_signer_and_for_the_machinery(tmp_path: Path) -> None:
+    key = make_key(tmp_path, "k")
+    code, _, err = authorize(tmp_path, key, [f"42@{g.HEAD[:8]}"], policy_text=POLICY)
+    assert code == am.EXIT_FAIL and "lists no" in err
+    pr = operator_pr(files=[{"path": "scripts/hooks/igx_bash_guard.py"}])
+    code, _, err = authorize(tmp_path, key, [f"42@{g.HEAD[:8]}"], pr=pr)
+    assert code == am.EXIT_FAIL and "merge machinery" in err and not (tmp_path / "auth").exists()
+
+
+def test_authorize_refuses_a_malformed_argument(tmp_path: Path) -> None:
+    code, _, err = authorize(tmp_path, tmp_path / "none", ["42"], policy_text=POLICY)
+    assert code == am.EXIT_FAIL and "<pr>@" in err
+
+
+HOOKS = ROOT / "scripts" / "hooks"
+SIGNING_COMMANDS = [
+    "uv run python -m scripts.governance.igx_gov authorize 42@abcdef123456",
+    "python -m scripts.governance.igx_gov authorize 42@abcdef123456 --key k",
+    'uv run python -m scripts.governance.igx_gov "authorize" 42@abcdef',
+    "ssh-keygen -Y sign -n igx-operator-merge -f ~/.ssh/k record.auth",
+    "ssh-keygen -Ysign -n x -f k f",
+    "ssh-keygen.exe -f k -Y sign -n x f",
+    "echo ok && ssh-keygen -Y sign -n x -f k f",
+]
+HARMLESS_COMMANDS = ["ssh-keygen -t ed25519 -f k", "ssh-keygen -Y verify -f a -I b -n c -s d", "git status"]
+
+
+def _cursor_guard() -> object:
+    spec = importlib.util.spec_from_file_location(
+        "igx_cursor_guard_under_test", HOOKS / "igx_cursor_integration_guard.py"
+    )
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.mark.parametrize("agent_id", ["", "sub-agent-1"], ids=["session", "sub_agent"])
+def test_the_bash_hook_denies_signing_for_every_agent_session(agent_id: str) -> None:
+    guard = _load_guard()
+    for command in SIGNING_COMMANDS:
+        reason = guard.publication_reason(command, "", "", agent_id=agent_id)  # type: ignore[attr-defined]
+        assert "Operator's own action" in reason, command
+    for command in HARMLESS_COMMANDS:
+        assert "Operator's own action" not in guard.publication_reason(command, "", "", agent_id=agent_id)  # type: ignore[attr-defined]
+
+
+def test_the_cursor_hook_denies_signing() -> None:
+    guard = _cursor_guard()
+    for command in SIGNING_COMMANDS:
+        decision = guard.decide({"command": command, "cwd": str(ROOT)})  # type: ignore[attr-defined]
+        assert decision["permission"] == "deny" and "Operator's own action" in decision["user_message"], command
+    for command in HARMLESS_COMMANDS:
+        decision = guard.decide({"command": command, "cwd": str(ROOT)})  # type: ignore[attr-defined]
+        assert "Operator's own action" not in decision.get("user_message", ""), command
 
 
 def test_tier_command_needs_input_and_fails_closed_on_a_tool_error(capsys: pytest.CaptureFixture[str]) -> None:
