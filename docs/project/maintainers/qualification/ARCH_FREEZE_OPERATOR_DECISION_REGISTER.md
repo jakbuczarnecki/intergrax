@@ -310,3 +310,17 @@ Full details and the 87-case matrix are in governance/tickets/T-IGX-043-F.md,
 checkpoint AF-W3-PT-FC3-F-CORRECTIVE-02. Personal approval remains PENDING in ## Approved;
 PT-Q02 remains PENDING; FRZ promotion NONE. This records execution evidence and the explicit test
 exception, without changing architecture, authority, gate scope, DAG or existing decision status.
+
+## ARCH-FREEZE specification compatibility decisions (2026-12-10)
+
+Rows AF-SPEC-C1 and AF-SPEC-C2 are transcriptions of the 2026-12-10 Operator chat decision; they are not
+Operator-written. The final compatibility review of
+[`ARCH_FREEZE_DELIVERY_SPECIFICATION.md`](../delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md)
+(baseline `0d6fad1e8`) against the Execution Environment on `development` (`4ca22ec79`) raised contradictions C1-C7.
+The Operator typed in the chat: "Przyjmuję C1 i C2" (English rendering: 'I accept C1 and C2'), which selects the
+recommended option of C1 and C2. C3-C7 stay open. The specification text itself is not changed by this record.
+
+| OD_ID | Question | Decision | Date | Authority / record | Status |
+| --- | --- | --- | --- | --- | --- |
+| AF-SPEC-C1 | AFS-W3G-03 (`ticket-governance` workflow and contract test) and AFS-W4E-02 (`ticket-governance` required, S05) target the Ticket First mechanism retired in #1345 and #1346. | Option (a): both tasks are WITHDRAWN as historical; the mechanism is not restored. A "no gate requires a ticket reference" negative check is folded into AFS-W4E-04 (ENFA audit). Dependency edges AFS-W3G-04 -> AFS-W3G-03 and AFS-W4E-04 -> AFS-W4E-02 are dropped; the critical path step `AFS-W4E-02/03` becomes `AFS-W4E-03`. FRZ-AUD-01..10 keep coverage through AFS-W2-10, AFS-W4E-01, AFS-W4E-03, AFS-W4E-04 and AFS-W7-05 (no row without task). | 2026-12-10 | Transcription (not Operator-written) of the Operator chat decision 2026-12-10 ('I accept C1 and C2') | **DECIDED** (as transcribed; in force when this register change is merged) |
+| AF-SPEC-C2 | AFS-W4E-01 (S04) requires `governance-fast` as a per-PR required check with at least 20 green runs, while the merge policy keeps it informational and path-filtered (T-IGX-157-A). | Option (A): S04 / AFS-W4E-01 means the merge-policy `required_checks` (`governance/merge_policy/protected_paths.yaml`) are mirrored as a no-bypass GitHub ruleset on `development`. `governance-fast` (IIAC activation, policy registry validation) runs at the qualification checkpoints FCS, M3 and FREEZE on the checkpoint SHA, not on every PR. The GitHub ruleset change itself stays Operator-reserved (C3, open). | 2026-12-10 | Transcription (not Operator-written) of the Operator chat decision 2026-12-10 ('I accept C1 and C2') | **DECIDED** (as transcribed; in force when this register change is merged) |
