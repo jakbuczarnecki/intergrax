@@ -52,7 +52,8 @@ CLAUDE_SURFACE_PINS = {
     # Agent-env rebuild C review fix (intentional): Stop decided without the plan pointer, legacy stop on the
     # record, ae12548e -> 639f6cc1.
     # Agent-env rebuild C review fix 2 (intentional): start --resume clears the record stop, 639f6cc1 -> 7a8c15a0.
-    "scripts/hooks/igx_stop_guard.py": "7a8c15a0056561c51617a098b09ec9ed43247e42",
+    # Agent-env rebuild C review fix 3 (intentional): truthful start --resume failure, 7a8c15a0 -> b0ff4ee5.
+    "scripts/hooks/igx_stop_guard.py": "b0ff4ee5dc82dcbecec2ecdd602394ca14e0516f",
     # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
     # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
     # T-IGX-152-A (intentional): implementer commit right names the ticket Implementer session, e0b424bc -> b888eea2.
