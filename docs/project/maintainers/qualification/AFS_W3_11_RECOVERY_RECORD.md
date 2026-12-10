@@ -81,9 +81,9 @@ Investigated whether a durable record already counts execution attempts per sche
 
 | Candidate | Finding | Usable |
 |---|---|---|
-| Schedule rows (`ScheduledResume`, SQLite/PostgreSQL checkpoint stores) | Fields: `status`, `fence`, `run_at_utc`, `resume_metadata`; no claim or attempt count. `fence` changes on claim and release, so it is not an execution count. | No |
+| Schedule rows (`ScheduledResume`, SQLite/PostgreSQL checkpoint stores) | Fields: `status`, `fence`, `run_at_utc`, `resume_metadata`; no claim or attempt count. `fence` is incremented only by `claim_due` (`release_claim` leaves it unchanged), so it counts claims, not executions, and a claim that executed nothing is indistinguishable from one that did. | No |
 | Task queue `attempts` (`document_store_task_queue.py`, `TaskResult.attempts`) | Counts deliveries of a queue task, keyed by queue handle. The scheduler executes through `HostTaskExecutionPort`, not the queue, so a scheduled resume never increments it and no schedule-to-queue-task link exists. | No |
-| Attempt lifecycle (`runtime/execution/attempt_lifecycle`) | Keyed by `run_id`; `generation` counts retry transitions of a run. Written by background re-entry admission and the nexus graph runner, not by the scheduled-resume path. An absent record would not prove "never started", and reading it as 0 would break the fail-closed rule. | No |
+| Attempt lifecycle (`runtime/execution/attempt_lifecycle`) | Keyed by `run_id`; `generation` counts retry transitions of a run. Written by background re-entry admission and the nexus graph runner (which seeds an attempt, `graph_runner.py:324`, where a host path reaches it); the scheduled-resume path does not write it. The record is keyed by `run_id`, not by schedule, so it is unusable as a per-schedule counter. An absent record would not prove "never started", and reading it as 0 would break the fail-closed rule. | No |
 | Execution terminal records | Terminal outcome only (already used for `terminal_record_present`). No attempt count; absence is not proof of non-start. | No |
 | Scheduler claim-release cap (G-20) | `_release_counts` is process-local memory and counts releases of claims that executed nothing. It does not survive a restart, which is exactly when UNCERTAIN rows arise. | No |
 
@@ -91,12 +91,18 @@ Missing data: a durable, per-occurrence marker written before the resume is hand
 
 Candidate designs:
 
-1. Add an `execution_started_fence` (or `started_at_utc`) column to both schedule stores, written inside the claim-to-execute transition. Attempts observed = 1 if set, else 0.
+1. Add an `execution_started_fence` (or `started_at_utc`) column to both schedule stores, written by a second fenced write (`mark_execution_started(claim)`) made immediately before the hand-off to host execution. It cannot ride the `claim_due` CAS: `claim_due` is followed by eligibility checks, successor materialization, the ledger claim and notification (`scheduler.py:230-287`, `515-543`), any of which may end in a release or skip with nothing executed. To keep `DoubleExecutionCheck.VIOLATED` reachable the marker must be a count kept across fences per task (a started-count incremented by that write), not a 0/1 flag.
 2. A separate durable "execution start ledger" keyed by `(tenant_id, schedule_id, fence)` over the existing conditional `DocumentStore`, written before `host_execution.execute`.
 3. Make the scheduled-resume path record an initial attempt in `AttemptLifecycleService` (needs a `run_id` per resume, available from the checkpoint runtime identity) and read `generation` as the counter.
 
-Recommended: design 1. It is the same row and the same fenced CAS that already guards the claim, so the marker and the state cannot disagree, it needs no new store or vendor, and absence of the marker is a true "not started" proof. Design 3 is the second choice (reuses an existing authority) but couples the scheduler to run identity and still needs a write before execution.
+Recommended: design 1. It is the same row and the same fence that already guards the claim, so the marker and the state cannot disagree, it needs no new store or vendor, and absence of the marker is a true "not started" proof. Design 3 is the second choice (reuses an existing authority) but couples the scheduler to run identity and still needs a write before execution.
 
-Cost: a schema migration on two stores (SQLite and PostgreSQL), a store-protocol extension, a write in the claim path (one more field in the same CAS), a counter adapter in `wiring.py` and host wiring, and RED/GREEN tests through `wire_harness_host_long_running_scheduler`. Roughly one functional package; the schema change is the reserved decision.
+Cost: a schema migration on two stores (SQLite and PostgreSQL); a store-protocol extension with the second fenced write and its stale-claim handling; a counter adapter in `wiring.py` and host wiring; RED/GREEN tests through `wire_harness_host_long_running_scheduler`. Further required changes:
+
+- Port mismatch: `attempt_counter` and `UncertainExecutionEvidence.attempts_observed` are keyed by `(tenant_id, task_id)`, but one task can have several schedule rows. The evidence protocol and the reconciler must change to a schedule-level key, or sum counts across the task's rows.
+- With a 0/1 marker `DoubleExecutionCheck.VIOLATED` is unreachable, so counts must be kept across fences as described in design 1.
+- Migration rule: RUNNING or UNCERTAIN rows that predate the migration have no marker and must read as unknown (`None`, stays UNPROVEN), never as 0 or not started. This needs a representation that tells NULL (unknown) from an explicit zero written at claim time, and tests for pre-migration rows.
+
+Roughly one functional package plus a protocol change; the schema change is the reserved decision.
 
 PDC-D7-R015 stays COMPOSED but PARTIAL until the design is chosen.
