@@ -47,6 +47,15 @@ elevated:
   - docs/audit_results/
   - scripts/qualification/
   - tests/unit/governance/
+  # Historical ticket files (reference material): a classifier keeps approval, delegation, review and digest lines,
+  # criteria sections and the section set fixed; plans under governance/tickets/plans/ have no classifier (Operator).
+  - governance/tickets/
+  # Global fixtures: an AST classifier requires every old definition unchanged and refuses removed or renamed
+  # fixtures and hooks, skip/xfail/deselect/collect_ignore, pytest_* hooks, admission or temp-root changes and
+  # autouse patching.
+  - conftest.py
+  - tests/conftest.py
+  - tests/unit/conftest.py
   - .github/workflows/boundary-gates.yml
   - .github/workflows/rag-guard.yml
   - .github/workflows/llm-adapters-guard.yml
@@ -123,8 +132,7 @@ never_agent_mergeable:
   - tests/unit/governance/
   # T-IGX-416-A: global and suite-wide fixtures, qualification and governance fixtures. Component and
   # application conftest.py files are ordinary product test code.
-  - conftest.py
-  - tests/conftest.py
+  # conftest.py, tests/conftest.py and tests/unit/conftest.py are elevated (an AST non-weakening classifier decides).
   - tests/acceptance/conftest.py
   - tests/conformance/conftest.py
   - tests/contract/conftest.py
@@ -132,7 +140,6 @@ never_agent_mergeable:
   - tests/integration/conftest.py
   - tests/qualification/conftest.py
   - tests/system/conftest.py
-  - tests/unit/conftest.py
   - "tests/*qualification*conftest.py"
   - "tests/unit/governance/*conftest.py"
   - "scripts/*conftest.py"
