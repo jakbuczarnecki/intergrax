@@ -262,7 +262,7 @@ Strategies (`intergrax/memory/strategies/`) produce recall/ranking/conflict deci
 
 - `valid_from` / `valid_until` parsed as ISO-8601 (`enterprise_memory_record.parse_memory_record_timestamp`).
 - Activity filtering: `is_memory_entry_active` / `filter_active_memory_entries` (timezone-aware when offsets present).
-- Chronology contracts: `contracts/temporal_chronology.py`.
+- Chronology contracts: `intergrax/memory/contracts/temporal_chronology.py`.
 
 ### Supersession
 
@@ -292,10 +292,10 @@ Semantics (not full class dump): `intergrax/memory/contracts/enterprise_memory_r
 
 | Role | Contract | Default implementation | Composition owner |
 | ---- | -------- | ---------------------- | ----------------- |
-| Persistence primitive | `EntityTemporalMemoryStore` — `contracts/entity_temporal_memory.py` | `InMemoryEntityTemporalMemoryStore` — `stores/in_memory_entity_temporal_memory_store.py` (+ plugins) | `entity_graph_wiring` |
-| Governed read surface | `EntityTemporalMemoryCapability` — `contracts/entity_temporal_memory.py` | `EntityTemporalMemoryService` — `entity_temporal_memory_service.py` | `entity_graph_wiring` |
-| Indexing port | `EntityMemoryIndexer` — `contracts/entity_temporal_memory.py` | `DefaultEntityMemoryIndexer` — `entity_memory_indexing.py` | `memory_wiring` |
-| Projection adapter | `UserProfileMemoryProjection` — `contracts/memory_lifecycle.py` | `EntityIndexerUserProfileMemoryProjection` — `applications/_shared/entity_user_profile_memory_projection.py` | `memory_vector_wiring` |
+| Persistence primitive | `EntityTemporalMemoryStore` — `intergrax/memory/contracts/entity_temporal_memory.py` | `InMemoryEntityTemporalMemoryStore` — `intergrax/memory/stores/in_memory_entity_temporal_memory_store.py` (+ plugins) | `entity_graph_wiring` |
+| Governed read surface | `EntityTemporalMemoryCapability` — `intergrax/memory/contracts/entity_temporal_memory.py` | `EntityTemporalMemoryService` — `entity_temporal_memory_service.py` | `entity_graph_wiring` |
+| Indexing port | `EntityMemoryIndexer` — `intergrax/memory/contracts/entity_temporal_memory.py` | `DefaultEntityMemoryIndexer` — `entity_memory_indexing.py` | `memory_wiring` |
+| Projection adapter | `UserProfileMemoryProjection` — `intergrax/memory/contracts/memory_lifecycle.py` | `EntityIndexerUserProfileMemoryProjection` — `intergrax/applications/_shared/entity_user_profile_memory_projection.py` | `memory_vector_wiring` |
 
 **Store vs capability vs indexer**
 
@@ -335,7 +335,7 @@ Enabled when `MemoryProfile.enable_entity_graph_memory` and indexer + capability
 - **Canonical source:** user-profile memory entries (promotion/indexing from source id + revision).
 - **Store:** `ProceduralMemoryStore` (in-memory default + plugin).
 - **Service:** `procedural_memory_service.py` — `remember_procedure`, `recall_procedures`, `apply_supersession` when store supports it.
-- Steps and temporal/lifecycle invariants are enforced in service + store contracts (`contracts/procedural_memory.py`).
+- Steps and temporal/lifecycle invariants are enforced in service + store contracts (`intergrax/memory/contracts/procedural_memory.py`).
 
 ---
 
@@ -344,7 +344,7 @@ Enabled when `MemoryProfile.enable_entity_graph_memory` and indexer + capability
 - **Canonical source authority:** underlying user-profile (or explicit source refs) — compaction produces **derived** summaries.
 - **Not canonical memory:** LH summaries/compactions are derived; do not treat them as primary user facts.
 - **Service:** `long_horizon_memory_service.py` — compaction, `recall` over derived state with source refs and temporal coverage.
-- Contract: `contracts/long_horizon_memory.py`.
+- Contract: `intergrax/memory/contracts/long_horizon_memory.py`.
 
 ---
 
@@ -368,11 +368,11 @@ contracts → discovery → qualification → materialization → configured pro
 
 | Stage | Code |
 | ----- | ---- |
-| Discovery | `resolver/discovery.py`, `EP_MEMORY_STORES` |
-| Classification | `resolver/classifier.py` |
-| Materialization | `resolver/materialization.py`, `MemoryStoreMaterializationContext` |
-| Resolution | `resolver/resolver.py`, `memory_wiring.resolve_memory_platform_wiring` |
-| Qualification | `provider_qualification/runner.py`, per-store checks |
+| Discovery | `intergrax/memory/resolver/discovery.py`, `EP_MEMORY_STORES` |
+| Classification | `intergrax/memory/resolver/classifier.py` |
+| Materialization | `intergrax/memory/resolver/materialization.py`, `MemoryStoreMaterializationContext` |
+| Resolution | `intergrax/memory/resolver/resolver.py`, `memory_wiring.resolve_memory_platform_wiring` |
+| Qualification | `intergrax/memory/provider_qualification/runner.py`, per-store checks |
 
 ### Qualification types
 
@@ -500,7 +500,7 @@ Source governance authority: `canonical_memory_governance_source_authority.py`.
 
 ## Environment configuration (`MemoryProfile`)
 
-Real flags (`applications/contracts/environment_profile/sub_profiles.py`):
+Real flags (`intergrax/applications/contracts/environment_profile/sub_profiles.py`):
 
 | Flag | Effect (wiring) |
 | ---- | ---------------- |
@@ -547,9 +547,9 @@ LTM tool: `ltm.write_fact` requires trusted `RequestIdentity` via control plane 
 | Mechanism | Contract | Default implementation | Replaceable? | Composition owner |
 | --------- | -------- | ---------------------- | ------------ | ----------------- |
 | UserProfile store | `UserProfileStore` / plugin | In-memory, SQLite bundle | YES | `memory_wiring` |
-| Entity store | `EntityTemporalMemoryStore` (`contracts/entity_temporal_memory.py`) | `InMemoryEntityTemporalMemoryStore` + plugins | YES | `entity_graph_wiring` |
-| Entity indexer | `EntityMemoryIndexer` (`contracts/entity_temporal_memory.py`) | `DefaultEntityMemoryIndexer` (`entity_memory_indexing.py`) | YES | `memory_wiring` |
-| Entity capability | `EntityTemporalMemoryCapability` (`contracts/entity_temporal_memory.py`) | `EntityTemporalMemoryService` (`entity_temporal_memory_service.py`) | YES | `entity_graph_wiring` |
+| Entity store | `EntityTemporalMemoryStore` (`intergrax/memory/contracts/entity_temporal_memory.py`) | `InMemoryEntityTemporalMemoryStore` + plugins | YES | `entity_graph_wiring` |
+| Entity indexer | `EntityMemoryIndexer` (`intergrax/memory/contracts/entity_temporal_memory.py`) | `DefaultEntityMemoryIndexer` (`entity_memory_indexing.py`) | YES | `memory_wiring` |
+| Entity capability | `EntityTemporalMemoryCapability` (`intergrax/memory/contracts/entity_temporal_memory.py`) | `EntityTemporalMemoryService` (`entity_temporal_memory_service.py`) | YES | `entity_graph_wiring` |
 | Projections | `UserProfileMemoryProjection` | entity + LTM vector | YES | `memory_vector_wiring` |
 | Qualification checks | per-store check modules | bundled suite | YES (plugins) | host runner |
 | Long-horizon | `LongHorizonMemoryStore` | in-memory plugin (NON-DURABLE REFERENCE) | YES | `specialized_memory_wiring` + `memory_wiring` |
@@ -783,7 +783,7 @@ Use phrase **“Memory core and MEM-ENT-15 certified paths”** — not “fully
 5. Provider abstractions + qualification descriptors
 6. Provider implementations (`intergrax/memory/stores/`, runtime task/org stores)
 7. Vendor integrations (SQLite file, Mongo `DocumentStore`, Qdrant/pgvector/Chroma via vector ports)
-8. Composition roots (`applications/_shared/memory_*_wiring.py`, `resolve_memory_platform_wiring`)
+8. Composition roots (`intergrax/applications/_shared/memory_*_wiring.py`, `resolve_memory_platform_wiring`)
 9. Application / runtime consumers (CE, Nexus, tools)
 
 ### One host-owned control plane
@@ -820,7 +820,7 @@ Active filtering uses `memory_temporal.is_memory_entry_active` / enterprise reco
 domain/service code in intergrax/memory/ DOES NOT instantiate concrete vendors
 ```
 
-Selection happens in **integration**, **provider materialization** (`resolver/materialization.py`), and **composition roots**. `ConditionalDocumentStore` belongs to **Integration**, not Memory core.
+Selection happens in **integration**, **provider materialization** (`intergrax/memory/resolver/materialization.py`), and **composition roots**. `ConditionalDocumentStore` belongs to **Integration**, not Memory core.
 
 ### Provider composite identity
 
@@ -1047,20 +1047,20 @@ If adding a provider requires editing semantic/domain logic → **stop and redes
 
 | Concern | Main files |
 | ------- | ---------- |
-| Control plane | `default_memory_control_plane.py`, `contracts/memory_control.py` |
+| Control plane | `default_memory_control_plane.py`, `intergrax/memory/contracts/memory_control.py` |
 | Scope authority | `memory_scope_authority.py` |
-| Contracts | `contracts/*.py` |
-| UserProfile | `user_profile_manager.py`, `user_profile_store.py`, `stores/*user_profile*` |
-| Recall | `recall/pipeline.py`, `recall_strategy_bundle.py`, `strategies/` |
-| Lifecycle | `user_profile_memory_lifecycle.py`, `contracts/memory_lifecycle.py` |
-| Security / governance | `memory_security_governance_service.py`, `contracts/memory_security_governance.py` |
-| Observability | `memory_diagnostic_emitter.py`, `contracts/memory_observability.py` |
+| Contracts | `intergrax/memory/contracts/*.py` |
+| UserProfile | `user_profile_manager.py`, `user_profile_store.py`, `intergrax/memory/stores/*user_profile*` |
+| Recall | `intergrax/memory/recall/pipeline.py`, `recall_strategy_bundle.py`, `intergrax/memory/strategies/` |
+| Lifecycle | `user_profile_memory_lifecycle.py`, `intergrax/memory/contracts/memory_lifecycle.py` |
+| Security / governance | `memory_security_governance_service.py`, `intergrax/memory/contracts/memory_security_governance.py` |
+| Observability | `memory_diagnostic_emitter.py`, `intergrax/memory/contracts/memory_observability.py` |
 | Task | `intergrax/runtime/task_memory/**` |
 | Organization | `intergrax/runtime/organization/**` |
-| SessionTurnIndex | `session_turn_index_service.py`, `contracts/session_turn_index.py` |
-| Vector providers | `applications/_shared/memory_vector_wiring.py`, integration RAG stack |
-| Composition roots | `applications/_shared/memory_wiring.py`, `memory_control_wiring.py` |
-| Qualification | `provider_qualification/**`, `tests/qualification/memory_behavior/**` |
+| SessionTurnIndex | `session_turn_index_service.py`, `intergrax/memory/contracts/session_turn_index.py` |
+| Vector providers | `intergrax/applications/_shared/memory_vector_wiring.py`, integration RAG stack |
+| Composition roots | `intergrax/applications/_shared/memory_wiring.py`, `memory_control_wiring.py` |
+| Qualification | `intergrax/memory/provider_qualification/**`, `tests/qualification/memory_behavior/**` |
 
 ### Qualification evidence index (stages 1–7)
 
