@@ -196,6 +196,7 @@ def test_heavy_runs_are_refused_without_operator_mode(tmp_path: Path) -> None:
 def test_heavy_check_allows_targeted_runs_operator_mode_and_ci(tmp_path: Path) -> None:
     (tmp_path / "tests/unit/governance").mkdir(parents=True)
     (tmp_path / "tests/unit/governance/test_a.py").write_text("", encoding="utf-8")
+    (tmp_path / "tests/unit/governance/test_b.py").write_text("", encoding="utf-8")
     (tmp_path / "tests/unit/runtime").mkdir(parents=True)
     assert _heavy(["tests/unit/governance/test_a.py"], tmp=tmp_path) is None
     assert _heavy(["tests/unit/governance/test_a.py::test_x", "tests/unit/governance/test_b.py"], tmp=tmp_path) is None

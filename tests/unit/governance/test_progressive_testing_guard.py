@@ -38,6 +38,16 @@ def _decision(command: str, tmp: Path, *, tool: str = "Bash", agent_id: str = ""
         ("PowerShell", "uv run pytest; [Environment]::SetEnvironmentVariable('IGX_TEST_CHECKPOINT','1')"),
         ("Bash", "IGX_OPERATOR_HEAVY_TESTS=1 uv run pytest tests/unit"),
         ("PowerShell", "$env:IGX_OPERATOR_HEAVY_TESTS='1'; uv run pytest tests/unit"),
+        # whatever the command runs: no word "pytest" in these
+        ("Bash", "IGX_TEST_CHECKPOINT=1 uv run python scripts/ci/run_regression_gate_ci.py --profile smoke"),
+        ("Bash", "export IGX_TEST_CHECKPOINT=1 && bash scripts/ci/test.sh"),
+        ("Bash", "env IGX_TEST_CHECKPOINT=1 uv run python -m scripts.ci.gate"),
+        ("PowerShell", "$env:IGX_TEST_CHECKPOINT='1'; scripts\\ci\\test.bat"),
+        ("PowerShell", "set IGX_TEST_CHECKPOINT=1 & scripts\\ci\\test.bat"),
+        ("Bash", "IGX_PYTEST_ADMISSION_SLOT=x uv run pytest tests/unit/governance"),
+        ("Bash", "IGX_PYTEST_ADMISSION_SLOT=x uv run python scripts/ci/run_regression_gate_ci.py"),
+        ("PowerShell", "$env:IGX_PYTEST_ADMISSION_SLOT='x'; scripts\\ci\\test.bat"),
+        ("PowerShell", "$env:IGX_OPERATOR_HEAVY_TESTS='1'; scripts\\ci\\test.bat"),
     ],
 )
 def test_agent_cannot_set_the_checkpoint_or_operator_variable(tmp_path: Path, tool: str, command: str) -> None:

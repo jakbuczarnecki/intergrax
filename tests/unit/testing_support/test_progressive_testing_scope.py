@@ -93,13 +93,22 @@ def test_operator_mode_ci_checkpoint_nested_and_collect_only_pass(layout: Path) 
         {adm.HEAVY_ENV: "1"},
         {"CI": "true"},
         {adm.CHECKPOINT_ENV: "prepush"},
-        {adm.SLOT_ENV: "slot-0"},
     ):
         assert _reason(layout, [], env) is None, env
         assert _reason(layout, ["tests/unit"], env) is None, env
     assert _reason(layout, [], {adm.HEAVY_ENV: "0"})  # only 1 is Operator mode
-    assert _reason(layout, [], collect_only=True) is None  # no test executes
-    assert _reason(layout, ["tests/unit"], collect_only=True)  # a named broad layer still counts
+    # the nested-run slot variable is no exemption: an agent could set it
+    assert _reason(layout, ["tests/unit/governance"], {adm.SLOT_ENV: "slot-0"})
+    assert _reason(layout, [], {adm.SLOT_ENV: "x"})
+    # collect-only executes no test: any target
+    assert _reason(layout, [], collect_only=True) is None
+    assert _reason(layout, ["tests/unit"], collect_only=True) is None
+    assert _reason(layout, ["tests"], collect_only=True) is None
+
+
+def test_a_mistyped_path_is_reported_as_missing(layout: Path) -> None:
+    reason = _reason(layout, ["tests/unit/governence/test_x.py"])
+    assert reason and "does not exist" in reason and "governence" in reason
 
 
 def test_checkpoint_variable_name_is_the_same_in_every_module() -> None:
@@ -194,3 +203,19 @@ def test_candidate_tests_map_changed_modules_and_tests() -> None:
     }
     assert unmapped == ["docs/project/x.md"]  # a document maps to no test: the executor names its own
     assert tests_scope.main(["--bogus"]) == 2
+
+
+def test_scope_helper_reports_a_failing_git_command_and_rejects_option_bases(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    from scripts.governance.igx_gov import tests_scope
+
+    assert tests_scope.main(["--base", "no-such-ref-zz9"]) == 1  # not an empty scope
+    assert "failed" in capsys.readouterr().err
+    assert tests_scope.main(["--base", "--output=x"]) == 1
+    assert "not an option" in capsys.readouterr().err
+
+
+def test_push_gate_restores_the_checkpoint_variable() -> None:
+    text = (_REPO_ROOT / "scripts" / "ci" / "run_push_gate.py").read_text(encoding="utf-8")
+    assert 'os.environ.pop("IGX_TEST_CHECKPOINT", None)' in text
