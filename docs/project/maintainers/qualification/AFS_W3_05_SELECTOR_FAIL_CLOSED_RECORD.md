@@ -6,7 +6,7 @@ Base: `cb8551a9ff36f2c1a5eec1f2f089c0b00e5435a3` (origin/development). Depends o
 
 ## Result
 
-No unfixed silent default or fallback was found in the FC-3 selector paths. Every selector was already fail-closed by the T-IGX-043-C Parts A-F. This item adds the missing red evidence per part, adds one negative-test matrix (`tests/unit/architecture/test_afs_w3_05_selector_fail_closed_matrix.py`, no product code change), and lists the residuals. No existing assertion was changed.
+The FC-3 selector paths (embedding, vector store, notification, inbound verifier, guardrail, LLM registry) were already fail-closed by the T-IGX-043-C Parts A-F. One defect remained and is fixed here: `create_chained_guardrail_backend` silently dropped empty-string slugs (F11). The vision environment selector keeps a documented OpenCV default, recorded as residuals R5 and R6 (not fixed). This item adds red evidence per part, a negative-test matrix (`tests/unit/architecture/test_afs_w3_05_selector_fail_closed_matrix.py`) and the residual list. No existing assertion was changed.
 
 ## Method
 
@@ -25,6 +25,8 @@ No unfixed silent default or fallback was found in the FC-3 selector paths. Ever
 | F6 | Guardrail: `intergrax/integrations/providers/llm_guardrail/_factory.py` | unknown slug fell back to stub/pattern scanner | `12be340b6` (Part F) | already fixed | RED: `test_nt_fc3_gr1..gr5` all 5 FAILED; matrix guardrail 3 cases FAILED (no raise) |
 | F7 | LLM adapter registry: `intergrax/llm_adapters/llm_provider_registry.py`, `contracts/llm_provider.py` | none (unknown or empty provider raises) | n/a | already fixed (never defaulted) | GREEN matrix `test_afs_w3_05_llm_adapter_registry_unknown_or_empty_provider_raises` (3 cases); older tests `test_llm_provider_registry.py`, `test_llm_provider_identity.py` unchanged |
 | F8 | `LabSelectorOptIn` empty or blank selector | none (raises) | `1b46b0a3d` (foundation) | already fixed | GREEN matrix `test_afs_w3_05_lab_opt_in_rejects_empty_selector` (2 cases) |
+| F11 | Chained guardrail: `intergrax/integrations/providers/llm_guardrail/_factory.py` `create_chained_guardrail_backend` | empty-string slugs filtered out silently (`if slug`), so an empty slug plus a valid one built a single backend | this PR | fixed here | RED (fix reverted): `test_afs_w3_05_chained_guardrail_empty_slug_raises[]` FAILED (1 failed, 31 passed); GREEN with fix. Whitespace slug was never dropped. Caller `guardrail_runtime_bridge.py` passes only non-empty slugs |
+| F12 | Vision provider: `intergrax/model_inference/registry/vision_profile.py` (`VisionProfile`, `vision_profile_from_env`) | unknown, empty or `stub` slug raises; both env variables unset or empty returns OpenCV | n/a | unknown/empty/stub: already fixed; unset: residual R5 | GREEN matrix: `test_afs_w3_05_vision_profile_unknown_or_empty_slug_raises` (3), `test_afs_w3_05_vision_env_unknown_or_stub_raises` (2); `test_afs_w3_05_vision_env_unset_keeps_documented_opencv_default` pins the default. These behaviours were never defective, so this is a non-regression pin, not a RED/GREEN |
 | F9 | CONFIG-X FC-3 gate input: `tests/qualification/config_x/test_config_x_fc3_vendor_slug_defaults.py` | n/a | T-IGX-043-C / F-series | already fixed | GREEN 12 `NT-FC3-CX1..CX12` plus the scoped-gate checks (inside the 173 below) |
 | F10 | Environment wiring (`environment_wiring.py`, `rag_lab_opt_in.py`, `package_wiring.py`, `notification_wiring.py`, `interaction_wiring.py`) | n/a | Parts A-E; STRICT embedding binding in AFS-W3-04 | already fixed | covered by F1, F3, F5 files |
 
@@ -35,13 +37,15 @@ No unfixed silent default or fallback was found in the FC-3 selector paths. Ever
 | GREEN, FC-3 per-part and CONFIG-X FC-3 files | `uv run pytest <6 per-part fc3 files> tests/qualification/config_x/test_config_x_fc3_vendor_slug_defaults.py -q` | 0 | 173 passed |
 | GREEN, new matrix | `uv run pytest tests/unit/architecture/test_afs_w3_05_selector_fail_closed_matrix.py -q` | 0 | 14 passed |
 | RED, six per-part files at pre-fix sources (`--continue-on-collection-errors`) | scratch worktree | 1 | 7 failed, 2 passed, 4 collection errors (embedding, notification, vision, inbound) |
-| RED, new matrix at pre-fix sources | scratch worktree | 1 | 7 failed, 7 passed (the 7 passes are the already-correct cases: unknown embedding slug, empty embedding profile, LLM registry 3, LabSelectorOptIn 2 are not selectors that defaulted) |
+| RED, first matrix revision (14 tests) at pre-fix sources | scratch worktree | 1 | 7 failed, 7 passed (the passes are cases that never defaulted: unknown embedding slug, empty embedding profile, LLM registry 3, LabSelectorOptIn 2) |
+| GREEN, matrix revision 2 (32 tests incl. vision, vector store, notification and inbound env, chained guardrail) plus `tests/unit/integrations/providers/llm_guardrail`, `test_harness_guardrail_wiring.py`, `test_llm_guardrail_contract.py`, `test_fc3_vision_fail_closed.py` | one `uv run pytest` | 1 | 121 passed, 3 failed; the 3 failures (`test_chained_backend_blocks_on_primary`, `test_chained_backend_slug_joins`, `test_nemo_guardrails_pattern_fallback_without_colang`) fail in `_require_vendor_engine` (`llm_guard` / `nemo_guardrails` vendor engine not installed in this venv), before any chained-slug logic: unreachable from this diff, pre-existing in this environment |
+| RED, chained empty slug with the `_factory.py` fix reverted | `uv run pytest <matrix>` | 1 | 1 failed, 31 passed |
 
 The scratch worktree was removed after the runs.
 
 ## Probe (current tree, no ambient selector env)
 
-Empty, whitespace and unknown slugs all raise: guardrail (`''`, `'  '`, `no_such`), embedding (`unset`, unknown, empty profile), vector store (unset), notification (unset), inbound verifier (unset), LLM registry (unknown, empty), `LabSelectorOptIn` (empty, blank).
+Probed by script and now pinned in the matrix: guardrail (empty, whitespace, unknown), embedding (unset, unknown slug, empty profile provider), vector store (unset; unknown, empty and whitespace profile slug), notification and inbound verifier (unset; unknown, empty and whitespace environment value), LLM registry (unknown, empty), `LabSelectorOptIn` (empty, blank), vision (unknown, empty, `stub`). Not probed here: the embedding environment variable path beyond `provider_id`, and notification and inbound selection through programmatic settings objects (covered by the existing `test_fc3_*` files).
 
 ## Residual list (explicit)
 
@@ -49,4 +53,7 @@ Empty, whitespace and unknown slugs all raise: guardrail (`''`, `'  '`, `no_such
 2. Cloud adapter slugs `aws`, `azure`, `gcp` outside the nine scoped paths, recorded by `test_fc3_outside_scope_cloud_adapter_slugs_recorded`; AFS-W3-06 scan.
 3. `intergrax/applications/_shared/integration_tool_wiring.py` falls back to the label `stub` when a supplied speech backend has no selected or inferable slug. This labels an already supplied backend, it is not a selector, and it selects nothing; the label can mislabel audit provenance. Not changed (outside the AFS-W3-05 selector scope); candidate for the AFS-W3-06 scan.
 4. Row-level red for INT9-INT12 and the G6 audit and GR3/GR5 patch residuals named in `AFS_W3_PRIOR_DELIVERY_VERIFICATION_RECORD.md` are not reproduced here; F6 shows red for GR1-GR5.
-5. The independent review PASS required by the acceptance is run by the orchestrator, not by this record.
+5. Vision environment selector keeps a silent default (R5, owner: AFS-W3-06 scan and the modality owner): `vision_profile_from_env` (`intergrax/model_inference/registry/vision_profile.py`; `INTERGRAX_VISION_PROVIDER` and legacy `INTERGRAX_VISION_ADAPTER` both unset or empty) returns `VisionProvider.OPENCV`. Kept because OpenCV is the documented deterministic local default (`docs/project/architecture/satellites/MODALITY_tool_surface_detail.md`) and `modality_wiring.py`, `model_inference/bootstrap.py`, `tools/providers/speech/bundle.py` and `test_celery_modality_execution.py` rely on it; it is a local, non-vendor, non-fabricating engine. Failing closed would change a documented contract and needs an Operator or requirement decision. Unknown and `stub` values do raise.
+6. `resolve_live_vision_profile` (`intergrax/applications/_shared/modality_production_resolver.py`, used by `modality_product_worker_wiring.py`) has the same OpenCV default when no remote endpoint is configured and `INTERGRAX_VISION_PROVIDER` is unset (R6); same reason and owner as R5. Both files are outside the CONFIG-X scoped paths.
+7. `create_chained_guardrail_backend` whitespace-only slugs were never dropped; only the empty string was, now fixed (F11).
+8. The independent review PASS required by the acceptance is run by the orchestrator, not by this record.
