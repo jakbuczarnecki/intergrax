@@ -35,7 +35,7 @@ Intergrax Tools addresses this through `ToolContract` / registry, layered permis
 | **ToolRuntime** | Enforcement facade - policy-checked execution path agents and Nexus **must** use |
 | **Atomic invocation** | `ToolRuntime` → gateway → `RuntimeToolInvoker` → `ToolExecutor` → backend |
 | **Invocation patterns** | `single_pass`, bounded ReAct, parallel batch - reusable orchestration, not agent-private loops |
-| **Side effects / idempotency** | Stricter policy and optional `IdempotentToolInvoker` where contracts declare side effects |
+| **Side effects / idempotency** | Stricter policy and idempotency coordination (`IdempotencyPreEffectCoordinator`) where contracts declare side effects |
 | **Governance / HITL** | Policy owns allow/deny/approval semantics; Tools owns execution enforcement point |
 | **Skills relation** | Skills compose `tool_ids` and guidance - **not** runtime-callable tools |
 | **Integrations relation** | Vendor/backend binding behind tool handlers |
@@ -282,7 +282,7 @@ Do **not** claim every mutating tool has exactly-once semantics across external 
 
 ### Idempotency
 
-`IdempotentToolInvoker` wraps the invoker when `ToolContract` declares `side_effects` and the request carries an `idempotency_key` - protecting against duplicate **platform** invocation. Idempotency identity MUST canonically bind `(tenant_id, idempotency_key)` to logical operation identity - at minimum `tool_id` and, when required, deterministic input/operation fingerprint via typed key contract (not loose hidden string concatenation). Repeated key with different operation identity MUST fail closed. Ledger outcome semantics MUST distinguish successful completion, known failed-before-effect, and failed-with-unknown-external-outcome - not collapse all returns into a single `COMPLETED` replay bucket. Platform idempotency support ≠ universal exactly-once guarantee for external vendors.
+`RuntimeToolInvoker` coordinates idempotency through `IdempotencyPreEffectCoordinator` when `ToolContract` declares `side_effects` and the request carries an `idempotency_key` (it fails closed if no coordinator is wired) - protecting against duplicate **platform** invocation. Idempotency identity MUST canonically bind `(tenant_id, idempotency_key)` to logical operation identity - at minimum `tool_id` and, when required, deterministic input/operation fingerprint via typed key contract (not loose hidden string concatenation). Repeated key with different operation identity MUST fail closed. Ledger outcome semantics MUST distinguish successful completion, known failed-before-effect, and failed-with-unknown-external-outcome - not collapse all returns into a single `COMPLETED` replay bucket. Platform idempotency support ≠ universal exactly-once guarantee for external vendors.
 
 ### Retry / timeout
 
@@ -714,7 +714,7 @@ Runtime tool engine (Phase O **Done** · **T-EXPAND Done** · **T14–T17 Done**
 | `ToolInvocationPattern` | `intergrax/runtime/nexus/tools/tool_invocation_pattern.py` | **Done** - protocol + `pattern_for_mode()` (TOOL-ENG-16,21) · ADR-TOOL-003 |
 | `SinglePassPattern` / `BoundedReactPattern` / `ParallelBatchPattern` | `intergrax/runtime/nexus/tools/patterns` | **Done** - shipped orchestration (TOOL-ENG-17,18,9) |
 | `ToolInvocationAggregate` | `intergrax/runtime/nexus/tools/tool_invocation_aggregate.py` | **Done** - batch merge (TOOL-ENG-29) |
-| `IdempotentToolInvoker` | `intergrax/runtime/tools/idempotent_invoker.py` | **Done** - dedup for `side_effects` + `idempotency_key` |
+| `IdempotencyPreEffectCoordinator` | `intergrax/runtime/tools/idempotency_pre_effect_coordinator.py` | **Done** - dedup for `side_effects` + `idempotency_key`, run inside `RuntimeToolInvoker.invoke`; the earlier wrapper class `IdempotentToolInvoker` was removed |
 | `catalog_context` | `intergrax/runtime/nexus/tools/catalog_context.py` | **Done** - `rag.retrieve` / `websearch.query` dispatch via `plan_context_invocation` |
 | `ToolAccessPolicy` | `intergrax/runtime/nexus/tools/tool_access_policy.py` | **Done** - plan-level filter (`ToolInvocationPlan`); modality intersect |
 | `StaticToolScopePolicy` | `intergrax/runtime/tools/scope_policy.py` | **Done** - wired via `config.tool_scope_policy` in `RuntimeContext.build()` (TOOL-ENG-3) |
@@ -749,7 +749,7 @@ flowchart TD
         TR[ToolRuntime.invoke / invoke_request]
         GW[RuntimeToolGateway / BoundToolGateway]
         RTI[RuntimeToolInvoker]
-        IID[IdempotentToolInvoker optional]
+        IPC[IdempotencyPreEffectCoordinator side-effect calls]
         EX[ToolExecutor → ToolHandler]
         BE[Integration / RAG / sandbox backend]
     end
@@ -767,7 +767,8 @@ flowchart TD
     CTP --> LLM --> TAP --> RBL
     RBL --> TIP
     TIP --> TR
-    TR --> GW --> RTI --> IID --> EX --> BE
+    TR --> GW --> RTI --> EX --> BE
+    RTI --> IPC
     RTI --> TE --> EVT
     RTI --> MW
     TE --> TRW
@@ -793,7 +794,7 @@ flowchart TD
 | **Engine plan tool_ids** | Nexus `EngineBackedNexusPlanner` node metadata | `ToolRuntime` via graph/agent host | **Yes** - when host wires planner output |
 | **Tests / internal** | Unit tests, provider conformance | Direct `RuntimeToolInvoker.invoke` | **Yes** |
 
-All successful catalog executions converge on **`RuntimeToolInvoker`** (optionally wrapped by **`IdempotentToolInvoker`**) - registry lookup, input/output schema validation, optional `ToolScopePolicy`, timeout/retry, error mapping, trace start/end.
+All successful catalog executions converge on **`RuntimeToolInvoker`** - registry lookup, input/output schema validation, optional `ToolScopePolicy`, timeout/retry, error mapping, trace start/end.
 
 Multi-call batches route through **`run_bounded_tool_loop`** / **`ctx.invoke_tool`**, which resolve and delegate to a configured **`ToolInvocationPattern`** before `RuntimeToolInvoker` (see [Tool invocation patterns](#tool-invocation-patterns) · author guide [`TOOL_INVOCATION_PATTERN_AUTHOR_GUIDE.md`](../technical/guides/TOOL_INVOCATION_PATTERN_AUTHOR_GUIDE.md)).
 
@@ -817,11 +818,11 @@ See [`REASONING_AND_COGNITION.md`](REASONING_AND_COGNITION.md) - cognition Plane
 
 ```text
 ToolExecutionRequest(run_id, step_id, tool_id, input, idempotency_key)
-    → [optional] IdempotentToolInvoker (side_effects + idempotency_key)
     → RuntimeToolInvoker.invoke(state, agent_id, request)
         → ToolScopePolicy.is_allowed(agent_id, tool_id)   # when wired; else skipped
         → ToolRegistry.get(tool_id)
         → validate input_schema
+        → IdempotencyPreEffectCoordinator (side_effects + idempotency_key)
         → ToolExecutor → ToolHandler → integration backend
         → validate output_schema (strict isinstance)
         → ToolRetryPolicy on contract (runtime-managed; agents MUST NOT retry)
