@@ -978,6 +978,9 @@ def scope_verdict(data: dict, command: str, cwd: str, *, posix: bool = True) -> 
     return igx_git_scope.verdict(_pub_segments(text, posix=posix) or [], data, cwd, project)
 
 
+_PYTEST_RUN = re.compile(r"(?<![\w./\\-])pytest(?![\w/\\.-])")
+
+
 def _test_log_hint(data: dict) -> str:
     """Advisory line for a pytest run without a log (folded in from ``igx_test_log_hint``); never raises."""
     try:
@@ -985,8 +988,8 @@ def _test_log_hint(data: dict) -> str:
             return ""
         import igx_test_log_hint  # noqa: PLC0415 - only loaded for a command that mentions pytest
 
-        if "pytest" not in str((data.get("tool_input") or {}).get("command", "")):
-            return ""
+        if not _PYTEST_RUN.search(str((data.get("tool_input") or {}).get("command", ""))):
+            return ""  # a path such as build/pytest/... is no test run
         out = igx_test_log_hint.handle(data)
         return str(out["hookSpecificOutput"]["additionalContext"]) if out else ""
     except Exception:  # noqa: BLE001 - an advisory helper must never break a session

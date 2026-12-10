@@ -206,7 +206,13 @@
       "Bash(git -C * worktree add *--force*)",
       "Bash(python scripts/hooks/igx_stop_guard.py *--takeover*)",
       "PowerShell(git -C * worktree add *--force*)",
-      "PowerShell(python scripts/hooks/igx_stop_guard.py *--takeover*)"
+      "PowerShell(python scripts/hooks/igx_stop_guard.py *--takeover*)",
+      "Bash(python -m scripts.hooks.igx_goal *resume*)",
+      "Bash(uv run python -m scripts.hooks.igx_goal *resume*)",
+      "Bash(python scripts/hooks/igx_goal.py *resume*)",
+      "PowerShell(python -m scripts.hooks.igx_goal *resume*)",
+      "PowerShell(uv run python -m scripts.hooks.igx_goal *resume*)",
+      "PowerShell(python scripts/hooks/igx_goal.py *resume*)"
     ],
     "deny": [
       "Read(./.env)",
