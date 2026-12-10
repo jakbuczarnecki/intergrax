@@ -536,6 +536,9 @@ def spec_scope(rec: dict, path: str, root: Path) -> int:
     scope["acceptance"] = f"every task and criterion of {path} met"
     tasks = spec_tasks(_spec_text(path, root)) or [scope]
     have_items, have_crit = {i["id"] for i in rec["items"]}, {c["id"] for c in rec["acceptance"]}
+    owned = {i["id"] for i in rec["items"] if i.get("spec_task") and i.get("spec") != path}
+    if clash := sorted(owned & {t["id"] for t in tasks}):
+        raise GoalError(f"task id {', '.join(clash[:3])} of {path} already belongs to another specification")
     added = [t for t in tasks if t["id"] not in have_items]
     for t in tasks:
         cid = f"{t['id']}:acc"
@@ -615,7 +618,7 @@ def check_spec_drift(rec: dict, root: Path) -> dict | None:
     else:
         if drift and drift.get("why") in ("revision", "dependency"):
             drift = None
-        elif drift and drift.get("path") in {p["path"] for p in spec_pins(rec)}:
+        elif drift and drift.get("why") == "path" and drift.get("path") in {p["path"] for p in spec_pins(rec)}:
             drift = None  # a named specification was adopted explicitly (``sync_spec``)
     unmet = [i["id"] for i in rec["items"] if i.get("unmet_after")]
     if not drift and unmet:
@@ -642,8 +645,12 @@ def sync_spec(rec: dict, root: Path, now: float, adopt: str = "") -> dict:
     the Operator supersedes it. ``adopt`` pins one more specification path.
     """
     if adopt and adopt not in {p["path"] for p in spec_pins(rec)}:
-        rec["spec_refs"].append(pin_spec(adopt, root))
-        spec_scope(rec, adopt, root)
+        try:
+            adopted = pin_spec(adopt, root)
+        except OSError:
+            raise GoalError(f"specification unreadable: {adopt}") from None
+        spec_scope(rec, adopt, root)  # refuses (before any change) a task id another specification already owns
+        rec["spec_refs"].append(adopted)
     changed: list[str] = []
     for pin in spec_pins(rec):
         try:
@@ -1025,7 +1032,10 @@ def import_plan(goal: str, plan: Path, session: str, root: Path, now: float, kno
             pin = pin_spec(path, root)
         except OSError:  # a missing specification is a pin that can never match: the goal cannot close over it
             pin = {"path": path, "commit": "", "blob": "", "kind": "specification"}
-        spec_scope(rec, path, root)
+        try:
+            spec_scope(rec, path, root)
+        except GoalError as exc:  # a task id owned by an earlier specification: no scope is taken, closing is refused
+            rec["spec_drift"] = {"why": "conflict", "path": path, "error": str(exc)}
         if revision and revision != pin["blob"]:  # the plan was exported at another revision: surfaced, not adopted
             rec["spec_drift"] = {"why": "revision", "path": path, "pinned": revision, "current": pin["blob"]}
             pin["blob"] = revision
@@ -1059,9 +1069,14 @@ def import_plan(goal: str, plan: Path, session: str, root: Path, now: float, kno
     keys = {i["plan_key"]: i["id"] for i in rec["items"] if "plan_key" in i}
     ids = {i["id"] for i in rec["items"]}
     for item in (i for i in rec["items"] if "plan_key" in i):  # a plan carries dependencies by step key or task id
-        item["after"] = [d for t in wanted.get(item["id"], []) if (d := keys.get(t, t)) in ids and d != item["id"]]
+        named = [keys.get(t, t) for t in wanted.get(item["id"], [])]
+        item["after"] = [d for d in named if d in ids and d != item["id"]]
         if check_deps(rec["items"]):
             item["after"] = []
+        lost = [d for d in dict.fromkeys(named) if d not in ids and _TASK_ID.fullmatch(d)]
+        if lost:  # a task the specification lacks: kept as an unmet dependency, never silently dropped
+            item["unmet_after"] = lost
+    check_spec_drift(rec, root)
     return rec
 
 

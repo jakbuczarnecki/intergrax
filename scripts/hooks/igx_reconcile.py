@@ -431,6 +431,8 @@ def _merge_plan(rec: dict, new: dict) -> list[str]:
         if step.get("covers"):
             item["covers"] = step["covers"]
         wanted += [(item, dep) for dep in step["after"]]
+        if step.get("unmet_after"):  # a dependency on a task the plan names but the specification lacks
+            item["unmet_after"] = [*dict.fromkeys([*item.get("unmet_after", []), *step["unmet_after"]])]
     _merge_spec(rec, new)
     goal.seal_deps(rec)  # an id the record lacks (drifted specification, other specification) never stays in ``after``
     for item, dep in wanted:  # a dependency the plan file names is added, never replaced; no cycle is accepted
@@ -465,10 +467,12 @@ def _merge_spec(rec: dict, new: dict) -> None:
             rec["spec_drift"] = {"why": "path", "path": pin["path"], "pinned": sorted(old), "current": pin["blob"]}
             continue
         stale = (new.get("spec_drift") or {}).get("path") == pin["path"]  # the plan was exported at another revision
-        if stale or (have is not None and have["blob"] != pin["blob"]):
+        if have is not None and (stale or have["blob"] != pin["blob"]):
             continue  # nothing is adopted: the record's accepted pin stays, ``check_spec_drift`` reports the file
-        if have is None:
+        if have is None:  # a record without a pin takes the whole scope, with the plan's drift: never closable unseen
             rec["spec_refs"].append(pin)
+            if new.get("spec_drift") and not rec.get("spec_drift"):
+                rec["spec_drift"] = new["spec_drift"]
         known_i, known_c = {i["id"] for i in rec["items"]}, {c["id"] for c in rec["acceptance"]}
         rec["items"] += [dict(i) for i in new["items"] if i.get("spec") == pin["path"] and i["id"] not in known_i]
         rec["acceptance"] += [
@@ -596,6 +600,13 @@ _VERIFY_REASON = (
 )
 
 
+_DRIFT_REASON = (
+    "Every step of goal {goal} is done, but its specification changed or is not taken over ({drift}). Review the "
+    "specification, then accept it with `python -m scripts.hooks.igx_goal spec-sync {goal}`; the goal cannot close "
+    "before. Stop only with ESCALATION: <type> when the change cannot be accepted."
+)
+
+
 def _judge(rec: dict, gdir: Path, now: float, active: bool) -> tuple[str | None, bool]:
     """Decide one goal: (refusal text or None, goal closed). The record only ever refuses; it never grants."""
     if rec["stopped"]:
@@ -613,11 +624,14 @@ def _judge(rec: dict, gdir: Path, now: float, active: bool) -> tuple[str | None,
         and not active
         and (rec.get("refusal") or {}).get("digest") != decision.digest
     ):
-        text = _VERIFY_REASON.format(goal=rec["id"], ids=", ".join(decision.derive[:5]))
+        reason = _DRIFT_REASON if rec.get("spec_drift") else _VERIFY_REASON
+        why = f"{(rec.get('spec_drift') or {}).get('why', '')} {(rec.get('spec_drift') or {}).get('path', '')}".strip()
+        text = reason.format(goal=rec["id"], ids=", ".join(decision.derive[:5]), drift=why)
     if text:
         rec["refusal"] = {"digest": decision.digest}
     closed = decision.outcome == "close" or (
         decision.outcome == "verify-goal"
+        and not rec.get("spec_drift")
         and not rec["acceptance"]
         and bool(rec.get("source_plan"))
         and bool(rec["items"])
