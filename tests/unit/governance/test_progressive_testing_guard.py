@@ -48,6 +48,22 @@ def _decision(command: str, tmp: Path, *, tool: str = "Bash", agent_id: str = ""
         ("Bash", "IGX_PYTEST_ADMISSION_SLOT=x uv run python scripts/ci/run_regression_gate_ci.py"),
         ("PowerShell", "$env:IGX_PYTEST_ADMISSION_SLOT='x'; scripts\\ci\\test.bat"),
         ("PowerShell", "$env:IGX_OPERATOR_HEAVY_TESTS='1'; scripts\\ci\\test.bat"),
+        # Windows environment names are case-insensitive: lowercase and mixed case are the same variable
+        ("PowerShell", "$env:igx_test_checkpoint='1'; uv run pytest"),
+        ("PowerShell", "$env:Igx_Test_Checkpoint='1'; scripts\\ci\\test.bat"),
+        ("PowerShell", "$env:igx_operator_heavy_tests='1'; uv run pytest tests/unit"),
+        ("PowerShell", "$env:Igx_Operator_Heavy_Tests = '1'; scripts\\ci\\test.bat"),
+        ("PowerShell", "$env:igx_pytest_admission_slot='x'; scripts\\ci\\test.bat"),
+        ("PowerShell", "$env:Igx_Pytest_Admission_Slot='x'; uv run pytest tests/unit"),
+        ("PowerShell", "[Environment]::SetEnvironmentVariable('igx_test_checkpoint','1')"),
+        ("PowerShell", "Set-Item Env:igx_test_checkpoint 1; scripts\\ci\\test.bat"),
+        ("PowerShell", "Set-Item -Path Env:Igx_Pytest_Admission_Slot -Value x; scripts\\ci\\test.bat"),
+        ("Bash", "set igx_test_checkpoint=1 & scripts\\ci\\test.bat"),
+        ("Bash", "set Igx_Operator_Heavy_Tests=1 & scripts\\ci\\test.bat"),
+        ("Bash", "set igx_pytest_admission_slot=x & scripts\\ci\\test.bat"),
+        ("Bash", "igx_test_checkpoint=1 bash scripts/ci/test.sh"),
+        ("Bash", "export Igx_Operator_Heavy_Tests=1; bash scripts/ci/test.sh"),
+        ("Bash", "env igx_pytest_admission_slot=x bash scripts/ci/test.sh"),
     ],
 )
 def test_agent_cannot_set_the_checkpoint_or_operator_variable(tmp_path: Path, tool: str, command: str) -> None:

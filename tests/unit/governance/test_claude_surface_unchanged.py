@@ -126,7 +126,8 @@ CLAUDE_SURFACE_PINS = {
     # Agent-env rebuild C (intentional): autonomy skill rewritten for the goal record, fa38482e -> 784f8107.
     # Agent-env rebuild C (intentional): wake-up recorded by the session through igx_goal wake, 784f8107 -> e753f6aa.
     # Progressive testing (intentional): one test ladder in Verification, e753f6aa -> a81ab508.
-    "agent-env/skills/igx-autonomy": "a81ab508442b5cf454870fbc2cf1325f50b4e353",
+    # Review round 2 (intentional): launcher and direct qualification-area policy sentence, a81ab508 -> 280b42d7.
+    "agent-env/skills/igx-autonomy": "280b42d72765e68059a88ac5e654d45ecebfbd53",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.

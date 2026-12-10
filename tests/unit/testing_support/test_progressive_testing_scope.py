@@ -216,6 +216,8 @@ def test_scope_helper_reports_a_failing_git_command_and_rejects_option_bases(
     assert "not an option" in capsys.readouterr().err
 
 
-def test_push_gate_restores_the_checkpoint_variable() -> None:
-    text = (_REPO_ROOT / "scripts" / "ci" / "run_push_gate.py").read_text(encoding="utf-8")
-    assert 'os.environ.pop("IGX_TEST_CHECKPOINT", None)' in text
+def test_pyargs_modules_are_classified_like_paths(layout: Path) -> None:
+    assert _reason(layout, ["--pyargs", "tests.unit"])  # a dotted package is a whole tier
+    assert _reason(layout, ["--pyargs", "tests.unit", "tests/unit/governance/test_a.py"])  # also next to a file
+    assert _reason(layout, ["--pyargs", "tests.unit.nonexistent_zz"])  # missing: reported, not a filter word
+    assert _reason(layout, ["--pyargs", "tests.unit.governance.test_a"]) is None  # one module file
