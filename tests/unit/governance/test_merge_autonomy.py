@@ -557,7 +557,10 @@ def write_record(
 class AuthRunner(g.FakeRunner):
     """The merge fake plus ``gh repo view`` and the top-level listing of the base tree (``top``; None: it fails)."""
 
-    top: str | None = "coordination\ndocs\ngovernance\nintergrax\nscripts\ntesting_support\ntests\nREADME.md\n"
+    top: str | None = (
+        "coordination\ndocs\ngovernance\nintergrax\nscripts\ntesting_support\ntests\nREADME.md\n"
+        ".githooks\n.claude\n.cursor\n.codex\n.agents\n"
+    )
 
     def __call__(self, cmd: Sequence[str]) -> tuple[int, str, str]:
         if list(cmd)[:3] == ["gh", "repo", "view"]:
@@ -902,6 +905,16 @@ SHADOWING = [
     "scripts/ci/x.py",
     "docs/__pycache__/shlex.cpython-312.pyc",
     "tests/x.PYD",
+    ".githooks/reference-transaction",
+    ".githooks/pre-push",
+    ".claude/agents/igx-reviewer.md",
+    ".claude/skills/x/SKILL.md",
+    ".claude/commands/x.md",
+    ".cursor/mcp.json",
+    ".cursor/cli.json",
+    ".codex/config.toml",
+    ".agents/x.md",
+    ".CLAUDE/agents/x.md",
 ]
 
 

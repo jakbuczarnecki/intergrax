@@ -206,11 +206,12 @@ AUTH_SIGNER_RE = re.compile(
 AUTH_REPO_RE = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 AUTH_PR_RE = re.compile(r"pr: ([0-9]+) @ ([0-9a-f]{40})")
 AUTH_ISSUED_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
-# Everything the guard and the hooks execute lives under ``scripts/`` or ``testing_support/``: those trees (and the
-# policy and settings files below) are never authorized, only hand-merged by the Operator.
+# Code that runs in the enforcement flow is never authorized, only hand-merged by the Operator: the guard and the hooks
+# execute code from ``scripts/`` and ``testing_support/``, git executes ``.githooks/`` (``core.hooksPath``) during the
+# guard's own commands, and agent hosts execute what their configuration directories declare (hooks, commands, MCP).
 NON_AUTHORIZABLE = (
     "scripts/", "governance/merge_policy/", "governance/agent-control-plane/role_registry.yaml",
-    ".claude/settings.json", ".claude/settings.local.json", ".claude/hooks/", ".cursor/hooks.json", ".cursor/hooks/",
+    ".claude/", ".cursor/", ".codex/", ".agents/", ".githooks/",
     "testing_support/", "pyproject.toml", "uv.lock", "uv.toml",
 )  # fmt: skip
 # Importable suffixes: a root-level file with one of them shadows what the guard imports.
@@ -2062,7 +2063,8 @@ def authorize_main(
             tiers, reasons, _ = tier_report(run, files, policy=policy, head=head)
             if locked := non_authorizable(run, files):
                 print(
-                    f"[REFUSED] PR {number} changes the merge machinery, only you can merge it: {locked[:6]}",
+                    f"[REFUSED] PR {number}: {locked[:6]} is never covered by an authorization (merge machinery, "
+                    "agent or git configuration, new top-level entry or loadable file); the Operator merges it by hand",
                     file=sys.stderr,
                 )
                 return EXIT_FAIL
