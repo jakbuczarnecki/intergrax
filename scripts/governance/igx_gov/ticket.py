@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
 
 _REPO = Path(__file__).resolve().parents[3]
 _CI = _REPO / "scripts" / "ci"
+OPERATOR_HEAVY_ENV = "IGX_OPERATOR_HEAVY_TESTS"
+HEAVY_PROFILES = ("enterprise", "full")
 
 
 def _push_touches_runtime(paths: frozenset[str]) -> bool:
-    prefixes = ("intergrax/runtime/", "agents/", "tests/")
+    prefixes = ("intergrax/runtime/", "agents/")  # product source only: a tests-only diff never asks for smoke
     for path in paths:
         normalized = path.replace("\\", "/")
         if any(normalized.startswith(p) for p in prefixes):
@@ -19,7 +22,23 @@ def _push_touches_runtime(paths: frozenset[str]) -> bool:
     return False
 
 
+def heavy_profile_refusal(profile: str, env: dict[str, str] | os._Environ[str] | None = None) -> str | None:
+    """Refusal text for an enterprise or full profile outside Operator mode (CI runs them), else ``None``."""
+    env = os.environ if env is None else env
+    if profile not in HEAVY_PROFILES or env.get("CI") or env.get(OPERATOR_HEAVY_ENV, "").strip() == "1":
+        return None
+    return (
+        f"prepush --profile {profile} runs whole-directory governance and gate-marker suites: Operator mode only "
+        f"(CI runs them). Agents use the default profile (fast) or --profile smoke plus targeted test files. "
+        f"Operator mode: set {OPERATOR_HEAVY_ENV}=1 in the process environment."
+    )
+
+
 def run_ticket(*, profile: str = "fast", skip_smoke: bool = False) -> int:
+    refusal = heavy_profile_refusal(profile)
+    if refusal:
+        print(f"[ERROR] {refusal}", file=sys.stderr)
+        return 2
     try:
         from scripts.governance.igx_gov import sdd
 
@@ -59,7 +78,7 @@ def run_ticket(*, profile: str = "fast", skip_smoke: bool = False) -> int:
 
         if _push_touches_runtime(push_paths()):
             print(
-                "[WARN] Diff touches runtime/agents/tests — consider: "
+                "[WARN] Diff touches runtime or agents source; the smoke profile is available: "
                 "uv run python -m scripts.governance.igx_gov prepush --profile smoke",
                 file=sys.stderr,
             )

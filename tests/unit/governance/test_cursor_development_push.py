@@ -612,12 +612,37 @@ def test_run_sdd_publication_gate_rejects_module_origin_mismatch(monkeypatch, tm
         ("full", None),
     ],
 )
+@pytest.mark.parametrize("profile", ["enterprise", "full"])
+def test_heavy_profiles_are_refused_outside_operator_mode(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], profile: str
+) -> None:
+    from scripts.governance.igx_gov import ticket
+
+    for name in ("CI", ticket.OPERATOR_HEAVY_ENV):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(ticket.subprocess, "run", lambda *a, **k: pytest.fail("no gate step may start"))
+    assert ticket.run_ticket(profile=profile, skip_smoke=True) == 2
+    assert "Operator mode only" in capsys.readouterr().err
+    assert ticket.heavy_profile_refusal("smoke", {}) is None and ticket.heavy_profile_refusal("fast", {}) is None
+    assert ticket.heavy_profile_refusal(profile, {"CI": "true"}) is None
+    assert ticket.heavy_profile_refusal(profile, {ticket.OPERATOR_HEAVY_ENV: "1"}) is None
+    assert ticket.heavy_profile_refusal(profile, {ticket.OPERATOR_HEAVY_ENV: "0"})
+
+
+def test_smoke_hint_is_for_runtime_or_agents_source_only() -> None:
+    from scripts.governance.igx_gov import ticket
+
+    assert ticket._push_touches_runtime(frozenset({"intergrax/runtime/x.py"}))
+    assert not ticket._push_touches_runtime(frozenset({"tests/unit/governance/test_a.py", "docs/a.md"}))
+
+
 def test_ticket_fast_gate_does_not_resync(
     monkeypatch: pytest.MonkeyPatch, profile: str, failed_step: int | None
 ) -> None:
     from scripts.governance.igx_gov import sdd, ticket
 
     monkeypatch.setattr(sdd, "verify_publication_alignment", lambda *args, **kwargs: (True, {"enrolled": False}))
+    monkeypatch.setenv(ticket.OPERATOR_HEAVY_ENV, "1")  # enterprise and full are Operator mode only
     calls: list[list[str]] = []
 
     def run(command: list[str], *, cwd: Path, check: bool) -> subprocess.CompletedProcess[str]:

@@ -46,7 +46,7 @@ applications/ MAY import from agents/ and intergrax/
 
 ## Test budget
 
-- Max 10 concurrent `uv run pytest` machine-wide; start at >= 3 GB free RAM. Agents run targeted test files, once per package (not per edit), many paths per `uv run pytest`/ruff; no xdist (`-n`); no repeated PASS of one candidate; trust executor evidence. Whole-directory governance runs, `tests/unit` gate-marker runs and `igx_gov prepush --profile enterprise|full` are Operator-mode only (CI runs them).
+- Max 10 concurrent `uv run pytest` machine-wide; start at >= 3 GB free RAM. Agents run targeted test files, once per package (not per edit), many paths per `uv run pytest`/ruff; no xdist (`-n`); no repeated PASS of one candidate; trust executor evidence. Whole-directory governance runs, `tests/unit` gate-marker runs and `igx_gov prepush --profile enterprise|full` are Operator-mode only (`IGX_OPERATOR_HEAVY_TESTS=1`; the tools refuse them otherwise; CI runs them).
 
 ## Token use
 
