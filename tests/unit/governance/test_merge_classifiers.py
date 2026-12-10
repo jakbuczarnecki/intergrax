@@ -259,13 +259,19 @@ def register(rows: list[dict] | None = None, **top: object) -> str:
         "schema": "af2.known_red_register.v1",
         "status_values": {
             "FIXED": "disposition stays FIX; green at the SHA",
-            "PROVEN-ENV": "disposition stays ENV; proven here",
+            "PROVEN-ENV": "disposition stays ENV; env_proof is PROVEN_HERE with a cited proving run",
             "NARROWED": "disposition unchanged; fewer nodes",
         },
         "rows": rows
         if rows is not None
         else [
-            {"id": "KR-01", "disposition": "ENV", "nodes": ["a::1", "a::2"], "evidence": "e"},
+            {
+                "id": "KR-01",
+                "disposition": "ENV",
+                "env_proof": "PROVEN_HERE",
+                "nodes": ["a::1", "a::2"],
+                "evidence": "e",
+            },
             {"id": "KR-02", "disposition": "FIX", "status": "NARROWED", "evidence_delta": "run 1", "nodes": ["b::1"]},
         ],
     }
@@ -295,6 +301,23 @@ def test_register_recognizes_a_correction_and_a_tightening() -> None:
     assert verdict("register", old, edit_row(old, "KR-02", status="FIXED")) is None  # NARROWED -> FIXED on a FIX row
     assert verdict("register", old, edit_row(old, "KR-01", nodes=["a::1"])) is None  # one failing node fewer
     assert verdict("register", old, edit_row(old, "KR-01", note="clarified")) is None
+
+
+@pytest.mark.parametrize("proof", ["PENDING", "QUOTED", "n/a", "", None, "proven_here", "UNKNOWN_X"])
+def test_proven_env_needs_the_registers_own_env_proof(proof: str | None) -> None:
+    old = edit_row(register(), "KR-01", env_proof=proof)
+    new = edit_row(old, "KR-01", status="PROVEN-ENV", evidence_delta="run @ abc")
+    assert verdict("register", old, new) is not None
+    assert "env_proof" in (verdict("register", old, new) or "")
+
+
+def test_proven_env_follows_the_requirement_written_in_the_register() -> None:
+    values = {"PROVEN-ENV": "disposition stays ENV; env_proof is CITED_RUN", "FIXED": "disposition stays FIX; g"}
+    old = edit_row(register(status_values=values), "KR-01", env_proof="PROVEN_HERE")
+    new = edit_row(old, "KR-01", status="PROVEN-ENV", evidence_delta="x")
+    assert verdict("register", old, new) is not None
+    old = edit_row(old, "KR-01", env_proof="CITED_RUN")
+    assert verdict("register", old, edit_row(old, "KR-01", status="PROVEN-ENV", evidence_delta="x")) is None
 
 
 @pytest.mark.parametrize(
