@@ -16,6 +16,7 @@ from testing_support.change_safety.discovery.closed_world import (
     build_tier_enforcement_report,
     classify_package_tier,
     collect_unclassified_dependencies,
+    forbidden_tier_import_rule,
 )
 from testing_support.change_safety.discovery.closed_world_gates import run_cw11, run_cw12, run_tier_closed_world_gates
 from testing_support.change_safety.discovery.extractors import GraphEdge, reset_fact_cache
@@ -165,3 +166,20 @@ def test_tier_closed_world_gate_wrapper_passes_exclusion_baseline(
 def test_tier_gate_fails_on_fixture_violations(tier_fixture_inventory: ClosedWorldInventory) -> None:
     report = build_tier_enforcement_report(tier_fixture_inventory)
     assert not run_cw11(report).passed
+
+
+@pytest.mark.parametrize(
+    ("source_tier", "target", "expected"),
+    [
+        ("tier0", "agents.some_agent", "tier-boundary:agents-import"),
+        ("tier1", "agents.some_agent", "tier-boundary:agents-import"),
+        ("tier0", "intergrax.agents.authoring.base", None),
+        ("tier1", "intergrax.agents.persistence.store", None),
+        ("tier0", "intergrax.applications._shared.x", "tier-boundary:applications-import"),
+        ("tier2", "applications.shop", "tier-boundary:applications-import"),
+    ],
+)
+def test_tier_rule_distinguishes_top_level_agents_from_intergrax_agents(
+    source_tier: str, target: str, expected: str | None
+) -> None:
+    assert forbidden_tier_import_rule(source_tier, target) == expected
