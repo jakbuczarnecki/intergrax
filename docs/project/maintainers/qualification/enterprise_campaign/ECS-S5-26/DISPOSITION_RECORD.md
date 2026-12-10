@@ -20,6 +20,6 @@ Counts: 6 findings; 1 `CONFIRMED_DEFECT` (A4-039, with G-DEF blocker); 5 `CONFIR
 | Stage | State |
 |---|---|
 | AUD | done: see `V_AUD_INDEPENDENT_VERIFICATION.md` (CONFIRMED_SCOPED, bound to run revision `48aaf49c1`) |
-| COR | pending AUD and the named decisions; negative tests required for each corrected defect |
-| DRV | pending AUD |
-| CLS | pending AUD |
+| COR | done: see `COR_DRV_CLS_RECORD.md` section 1 (no defect corrected; no negative test due) |
+| DRV | done: see `COR_DRV_CLS_RECORD.md` section 2 (re-run at `3dcc92246`, unchanged) |
+| CLS | done: see `COR_DRV_CLS_RECORD.md` sections 3 and 4 |
