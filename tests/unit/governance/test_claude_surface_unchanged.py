@@ -127,7 +127,8 @@ CLAUDE_SURFACE_PINS = {
     # Agent-env rebuild C (intentional): wake-up recorded by the session through igx_goal wake, 784f8107 -> e753f6aa.
     # Progressive testing (intentional): one test ladder in Verification, e753f6aa -> a81ab508.
     # Review round 2 (intentional): launcher and direct qualification-area policy sentence, a81ab508 -> 280b42d7.
-    "agent-env/skills/igx-autonomy": "280b42d72765e68059a88ac5e654d45ecebfbd53",
+    # Merge autonomy (intentional): tickets reference only, tier check, Operator waits, 280b42d7 -> 3c825930.
+    "agent-env/skills/igx-autonomy": "3c82593034d1f31676d9e74a8f563af409c55551",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
@@ -153,7 +154,8 @@ CLAUDE_SURFACE_PINS = {
     # Agent-env rebuild C fix round 1 (intentional): goal closing sentence, 5cf030a6 -> 49a6f823.
     # Progressive testing (intentional): Test budget: minimal sufficient set, 49a6f823 -> 7f8787a0.
     # Always-on budget fix (intentional): shorter Test budget rule, 7f8787a0 -> 48c3fe7b.
-    "agent-env/rules/intergrax-core.md": "48c3fe7be171a74655088561e33c97717090ebab",
+    # Merge autonomy (intentional): no ticket created or updated, 48c3fe7b -> 71dbbfcc.
+    "agent-env/rules/intergrax-core.md": "71dbbfccee59f47657cf8140c65946a6727be8de",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
     # T-IGX-153-A (intentional): subagent maxTurns raised and resume rule added, 6b44e056 -> 093eed61.
     # T-IGX-177-A (intentional) pass 2: implementer works on a package write set, 093eed61 -> e4692d53.
