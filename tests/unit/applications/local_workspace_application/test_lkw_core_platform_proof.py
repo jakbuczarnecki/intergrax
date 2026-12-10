@@ -1935,3 +1935,18 @@ def test_pre_validation_failure_skips_teardown(
     assert teardown_calls["n"] == 0
     assert "core_teardown_attempted=true" not in text
     assert "failure_reason=operating_system_mismatch" in text
+
+
+def test_core_proof_env_materialization_provisions_signing_key(
+    core: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / ".env.example").write_text("SAFE_KEY=safe\nINTERGRAX_CRITICAL_ACTION_SIGNING_KEY=\n", encoding="utf-8")
+    monkeypatch.setattr(core, "_APP_DIR", tmp_path)
+    core.ensure_env_file()
+    lines = (tmp_path / ".env").read_text(encoding="utf-8").splitlines()
+    values = [line.split("=", 1)[1] for line in lines if line.startswith("INTERGRAX_CRITICAL_ACTION_SIGNING_KEY=")]
+    assert len(values) == 1 and len(values[0]) >= 32
+    assert values[0] not in capsys.readouterr().out
+    before = (tmp_path / ".env").read_bytes()
+    core.ensure_env_file()
+    assert (tmp_path / ".env").read_bytes() == before

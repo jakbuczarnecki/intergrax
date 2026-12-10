@@ -31,6 +31,9 @@ if [[ ! -f "${ENV_FILE}" ]]; then
   echo "Created ${ENV_FILE} from .env.example"
 fi
 
+# A PRODUCT host refuses to start without the critical-action signing key; generate it into .env if absent.
+uv run python "${SCRIPT_DIR}/lkw_env_signing_key.py" "${ENV_FILE}"
+
 compose_files=("${BASE_COMPOSE}")
 while IFS= read -r overlay; do
   compose_files+=("${overlay}")
