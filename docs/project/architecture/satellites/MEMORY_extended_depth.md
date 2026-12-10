@@ -53,7 +53,7 @@ The Harness selects memory and compression strategies from:
 ### 9.2 `ContextDecisionProfile` (declarative policy)
 
 ```python
-# intergrax/applications/contracts/environment_profile/__init__.py
+# intergrax/applications/contracts/environment_profile/sub_profiles.py
 include_session_history: bool = True
 prefer_longterm_memory: bool = True
 prefer_rag_when_enabled: bool = True

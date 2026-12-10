@@ -58,6 +58,10 @@ ACCEPTED_ABSENT: dict[tuple[str, str], str] = {
         "intergrax/runtime/critic/critic_orchestrator.py",
     ): _REMOVED,
     (_ARCH + "satellites/OBSERVABILITY_extended_depth.md", "intergrax/runtime/critic/trace.py"): _REMOVED,
+    (
+        _ARCH + "satellites/AGENT_CONTRACTS_AND_ASSEMBLY_extended_depth.md",
+        "runtime/nexus/planning/step_executor.py",
+    ): _REMOVED,
     (_ARCH + "PLATFORM_FOUNDATION.md", "intergrax/runtime/architecture/obs_diag_x3_ast_gates.py"): (
         "DP-13 ruling recorded at 2ab57e36d; module has moved"
     ),

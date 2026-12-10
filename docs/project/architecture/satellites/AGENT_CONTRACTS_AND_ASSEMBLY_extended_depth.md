@@ -19,7 +19,7 @@
 |------|------|-------------------------|
 | **Harness (practical)** | 0+1+3 | Nexus + platform catalogs + application wiring - the governed execution environment |
 | **Nexus** | 1 | Agent Operating System: **`NexusLoop`** - one `Task` lifecycle, multi-agent graphs, governance |
-| **Nexus planning executor** | 1 | `planning/StepExecutor` - runs **ExecutionPlan** steps (orchestration plane); **not** agent cognitive steps §38 |
+| **Nexus planning executor** | 1 | *Removed (historical):* the former `planning/StepExecutor` ran **ExecutionPlan** steps (orchestration plane); it is not an agent cognitive step §38 |
 | **Harness step kernel** | 0+1 | **`HarnessKernel.execute_step`** - deterministic one agent-runtime cycle (policy, trace, gateways) §38 |
 | **Agent** | 2 | Python class: `AgentContract` + **`on_next_step`** domain logic + optional cognitive pattern |
 | **Agent session loop** | 2 | **`Agent.run()`** - agent decision loop until terminal; **not** NexusLoop |
@@ -1726,7 +1726,7 @@ async def HarnessKernel.execute_step(outcome, step_ctx) -> StepExecutionRecord:
 ```
 
 **Target module:** `intergrax/runtime/kernel/step_kernel.py` (ACP-STEP-2b).  
-**Disambiguation:** the former planning `StepExecutor` module was removed; **ExecutionPlan** steps now run in `GraphExecutor` (`intergrax/runtime/nexus/execution/graph_executor.py`) - different plane (§38).
+**Disambiguation (historical):** the former planning `StepExecutor` ran **ExecutionPlan** steps - a different plane (§38). That module and `ExecutionPlan` no longer exist in the tree; no successor is named here.
 
 ## 32.5 Cognitive patterns and `@step`
 
@@ -2155,7 +2155,7 @@ Acceptance: integration test routes by `research.web_search` with two implementa
 | **`Agent.run`** | L3 | Agent session decision loop | `nexus.run()`, repeated `run()` per micro-step |
 | **`Agent.on_next_step`** | L2 | Domain decision hook | `run_step` author override |
 | **`AgentRuntime.advance_step`** | L3 glue | One iteration orchestration | Nexus planning |
-| **`HarnessKernel.execute_step`** | L1 | Deterministic harness cycle | **`planning/StepExecutor`** (ExecutionPlan) |
+| **`HarnessKernel.execute_step`** | L1 | Deterministic harness cycle | *Removed (historical):* `planning/StepExecutor` (ExecutionPlan) |
 | `execute_next_step` | - | **Deprecated alias** of `advance_step` | - |
 | `UAEPExecutor` / `run_step` | - | **Legacy implementation** of L1+L2 bridge | - |
 
@@ -2177,12 +2177,12 @@ Acceptance: integration test routes by `research.web_search` with two implementa
 | Record trace events? | **`HarnessKernel.execute_step`** |
 | Merge state safely? | **`HarnessKernel.execute_step`** §37.2 |
 
-## 38.4 `planning/StepExecutor` disambiguation
+## 38.4 `planning/StepExecutor` disambiguation (historical; module removed)
 
 | Component | Path | Executes |
 |-----------|------|----------|
 | **HarnessKernel** | `runtime/kernel/step_kernel.py` *(target)* | One **agent runtime** cycle (ACP cognitive step) |
-| **GraphExecutor** (formerly the planning StepExecutor, removed) | `intergrax/runtime/nexus/execution/graph_executor.py` | **ExecutionPlan** steps (orchestration / tool-plan plane) |
+| **Planning StepExecutor** *(removed, historical)* | `runtime/nexus/planning/step_executor.py` | **ExecutionPlan** steps (orchestration / tool-plan plane); no longer exists |
 
 Documentation and code reviews MUST NOT conflate these two "step executors".
 

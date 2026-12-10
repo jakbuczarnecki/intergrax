@@ -1097,7 +1097,7 @@ Phase W-ADAPT Wave 0–7 **Done** (2026-06-02). Ongoing work: §6.1 harness main
 | Graph impact | `capability_graph_compatibility.py` | Pre-apply gate |
 | Lab workflow | `experiments/workflow.py` | Pattern reference |
 | RAG tuning target | `rag/routing/query_router.py` | Accept profile overrides |
-| Nexus wiring | `intergrax/applications/_shared/orchestration_wiring.py` (replaces the removed `nexus_factory`) | Load profile versions |
+| Profile version wiring | `intergrax/applications/_shared/adaptive_wiring.py` (the former `nexus_factory` was removed) | Wires `ProfileVersionStore` and `ProfileVersionLifecycleManager` from the environment profile |
 | Maturity evidence | `maturity_gate_evidence.py` | Add runtime L4 inputs |
 
 ---
