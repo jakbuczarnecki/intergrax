@@ -31,3 +31,7 @@ Classes use only the register schema values (`red_classes`: FIXED, PROVEN-ENV, P
 | KR-24 | FIXED | Fixed by T-IGX-179-A, PR #984; `test_scaffold_defaults_mcp_to_opt_in[product]` passed in `.tmp/proof/af-r4b/run4/pytest.log` @ ae162f9bf. Not re-run here. | evidence_delta SHA ae162f9bf. |
 
 Out of this item: KR-01..04, 11, 14, 21, 25..28 (not W3-22 rows).
+
+## Applied (AFS-W3-22 register apply)
+
+The register now carries these changes. KR-13: FIXED (77 nodes enumerated in `AFS_W3_22_KR13_NODES.md`; 75 RED at `f310354df`, GREEN at `8b6531c79`; 2 fixed before the prefix). KR-15: FIXED; the re-run at `8b6531c79` gave 367 passed, 1 failed (a line shift from #1485 in `golden_dataset_admission.py`, repinned in `repin_pdc_x_p7_delta.json`). KR-20: FIXED (33 passed at `8b6531c79`, plus `tests/unit/runtime/nexus/engine/test_runtime_state_event_bus.py::test_runtime_state_trace_event_records_on_event_bus`: 1 passed; the KR-20 row above, which says this case has no resolvable test, is superseded). KR-23, KR-07, KR-08: evidence_delta only. Counts: FIX-OPEN 4, FIXED 15, NARROWED 1, PENDING-ENV 4, PROVEN-ENV 4.

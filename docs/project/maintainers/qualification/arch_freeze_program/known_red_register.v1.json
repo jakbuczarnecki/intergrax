@@ -197,7 +197,7 @@
       "negative_test_id": "NT-KR-07-01",
       "evidence_delta": "Run of 2026-12-10 @ 26264b1e28e7feb156bf805a1e567073a6fe457b (.tmp/proof/afs-t1/run1/pytest.log): tests/unit/tools/test_document_store_surface_wiring.py passed (the registered ConditionalDocumentStore defect, fixed by 162d58ab4, does not reproduce in it). NOT marked FIXED: the registered job durable-diagnostics-external-proof was not shown green. It needs a MongoDB replica set (not run here), and its last dispatch seen (run 48397354105, head e3d7389e8 of PR #1376) failed in 'Diagnostic concurrency external proof' (2 failed, 1 passed): ObservingProblemPersistence.create/update() got an unexpected keyword argument 'indexed_subject_refs'. AFS-W3-22: #1419 (c44eadcab) added indexed_subject_refs to the HARDEN-2A worker wrapper (the TypeError source); the job durable-diagnostics-external-proof needs a MongoDB replica set and no green run exists, so the row stays FIX-OPEN until a green dispatch is cited.",
       "red_class": "FIX-OPEN",
-      "class_basis": "still red in source: HARDEN-2A worker ObservingProblemPersistence.create(self, record) and update(self, record, *, expected_version) (tests/integration/applications/architecture/harden_2a_concurrency_proof_worker.py:173,180) do not accept indexed_subject_refs, which intergrax/runtime/diagnostics/problem_lifecycle.py:456-459 and 498-502 pass (TypeError); last dispatch run 48397354105 failed (2 failed, 1 passed); no green run of the job exists; mapped to the W3 fix task",
+      "class_basis": "source fixed, job unproven: HARDEN-2A worker ObservingProblemPersistence.create/update now accept indexed_subject_refs (tests/integration/applications/architecture/harden_2a_concurrency_proof_worker.py:173-199, #1419 c44eadcab); the job durable-diagnostics-external-proof needs a MongoDB replica set, its last dispatch seen (run 48397354105, before #1419) failed (2 failed, 1 passed) and no green run exists; mapped to the W3 fix task",
       "afs_task": "AFS-W3-22",
       "measured_red_count": 2
     },
@@ -350,7 +350,7 @@
         "docs/project/maintainers/qualification/AFS_W3_22_KR13_NODES.md"
       ],
       "nodes_enumerated": true,
-      "note": "The 77 node ids are enumerated in AFS_W3_22_KR13_NODES.md (run at d39a520dd).",
+      "note": "The 77 node ids are enumerated in AFS_W3_22_KR13_NODES.md (run at d39a520dd); nodes_kind evidence_file.",
       "nodes_kind": "evidence_file",
       "file_scope": [
         "tests/unit/platform_proofs/scenarios/ai_incident_investigation/"
@@ -518,16 +518,16 @@
       "env_proof": "n/a",
       "nodes": null,
       "nodes_enumerated": false,
-      "note": "Exact test ids are not given.",
+      "note": "The runtime_state_event_bus case resolves to tests/unit/runtime/nexus/engine/test_runtime_state_event_bus.py::test_runtime_state_trace_event_records_on_event_bus.",
       "nodes_kind": "none",
       "file_scope": [
         "tests/qualification/trace_x/",
         "applications/local_workspace_application/"
       ],
       "negative_test_id": "NT-KR-20-01",
-      "evidence_delta": "Re-run at 8b6531c79 (development after #1495): tests/qualification/trace_x/test_trace_x_p4_r5_closed_world.py, test_trace_x_p4_r6_closed_world.py, tests/unit/runtime/architecture/test_audit_ideal_depth_gate.py::test_audit_ideal_28_3_lkw_hybrid_daemon and tests/qualification/pdc_x/d4/test_d4_no_product_vocabulary.py: 33 passed, 0 failed (the three nodes red at ae162f9bf, txp4r5_q04, txp4r5_q05, txp4r6_q02, are green; the earlier run at 2b9dd4c47 also gave 33 passed). The `runtime_state_event_bus` case has no test and no product symbol: a grep for `state_event_bus` / `StateEventBus` finds no match in tests/ (tests/qualification, tests/unit, and every other tests/ subdirectory) and none in intergrax/; the register gives no node id and the source (PDC debt register s10 Z-D5) names none. It is retired as a non-resolvable registration (no artifact to be red or green); if the owner later names a test, it is a new row.",
+      "evidence_delta": "Re-run at 8b6531c79 (development after #1495): tests/qualification/trace_x/test_trace_x_p4_r5_closed_world.py, test_trace_x_p4_r6_closed_world.py, tests/unit/runtime/architecture/test_audit_ideal_depth_gate.py::test_audit_ideal_28_3_lkw_hybrid_daemon and tests/qualification/pdc_x/d4/test_d4_no_product_vocabulary.py: 33 passed, 0 failed (the three nodes red at ae162f9bf, txp4r5_q04, txp4r5_q05, txp4r6_q02, are green; the earlier run at 2b9dd4c47 also gave 33 passed). The runtime_state_event_bus case is tests/unit/runtime/nexus/engine/test_runtime_state_event_bus.py::test_runtime_state_trace_event_records_on_event_bus: 1 passed at 8b6531c79.",
       "red_class": "FIXED",
-      "class_basis": "all four resolvable parts re-run at 8b6531c79: 33 passed, 0 failed; the `runtime_state_event_bus` registration resolves to no test and no product symbol (grep over tests/ and intergrax/), retired with that evidence; mapped to the W3 fix task",
+      "class_basis": "all parts re-run at 8b6531c79: the four trace_x / lkw_hybrid_daemon / d4 selections 33 passed, 0 failed, and the runtime_state_event_bus case (tests/unit/runtime/nexus/engine/test_runtime_state_event_bus.py) 1 passed; mapped to the W3 fix task",
       "afs_task": "AFS-W3-22",
       "measured_red_count": 0,
       "status": "FIXED"
