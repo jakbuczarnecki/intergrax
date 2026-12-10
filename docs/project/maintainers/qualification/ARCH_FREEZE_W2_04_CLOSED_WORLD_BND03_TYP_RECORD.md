@@ -60,7 +60,7 @@ Source: [`ARCH_FREEZE_CLOSED_WORLD_GAP_REGISTER.md`](./ARCH_FREEZE_CLOSED_WORLD_
 | -22 TYP-02..05 feasibility | CLOSED for the measurement: section 4 (baseline exists, gate exit 0, negative tests green). Reduction work: AFS-W3-16 and AFS-W3-17 |
 | -23 18 CODE_FIX findings without negative tests | ASSIGNED AFS-W3-24 (OP-B red-first settlement) |
 
-Count: rows closed here or in the register 9 of the AF2 table plus wave-1 closures; every other row is ASSIGNED (W3 unless justified above) or OUT. **0 rows lack a disposition.**
+Count for FIND-AF2-01..23: CLOSED 5 (-01, -02, -19, -21, -22), OUT 1 (-18), ASSIGNED 17; 0 rows lack a disposition.
 
 ## 3. BND-03 / HIST-F-BND-03B reconciliation (DP-21)
 
