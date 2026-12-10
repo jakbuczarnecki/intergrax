@@ -391,7 +391,8 @@ def _merge_plan(rec: dict, new: dict) -> None:
         if item.get("plan_state") != step["plan_state"] or item.get("plan_wait") != step["plan_wait"]:
             item["state"] = step["state"]
             if step.get("wait"):
-                rec["waits"] = [w for w in rec["waits"] if w["key"] != step["wait"]]  # a changed wait is a new wait
+                old = {step["wait"], item.get("wait")}  # a changed wait is a new wait: the old one goes
+                rec["waits"] = [w for w in rec["waits"] if w["key"] not in old]
                 item["wait"] = step["wait"]
         item.update(plan_state=step["plan_state"], plan_wait=step["plan_wait"])
     keys = {w["key"] for w in rec["waits"]}
