@@ -1162,14 +1162,112 @@ def _sa_split(command: str) -> tuple[list[str], bool]:
     return segments, pipeline
 
 
+_SA_GH_PR = re.compile(r"\s*gh(?:\.exe)?\s+pr\s+(?:create|view|checks|edit)(?=\s|$)")
+_SA_PR_TEXT_OPT = re.compile(r"(?:--title|--body|-t|-b)(?:\s+|=)")
+_SA_BODY_HEREDOC = re.compile(
+    r"(?ms)^([ \t]*gh[ \t]+pr[ \t]+(?:create|edit)\b[^\n]*?[ \t])(--body|-b)[ =]\"\$\(cat[ \t]+<<-?'(\w+)'\n"
+    r".*?\n[ \t]*\3[ \t]*\n[ \t]*\)\""
+)
+_SA_FILE_HEREDOC = re.compile(r"^\s*cat\s*>\s*(\.tmp/[\w./-]+)\s*<<-?\s*(['\"])(\w+)\2\s*$")
+_SA_FILE_SEGMENTS = re.compile(
+    r"^(?:cat > \.tmp/[\w./-]+|gh(?:\.exe)? pr (?:create|view|checks|edit)(?: [^`$]*)?"
+    r"|(?:tail|head)(?: -n)?(?: -?\d+)?)$"
+)
+
+
+def _sa_blank_pr_text(command: str) -> str:
+    """Replace inert quoted values of ``gh pr create|view|checks|edit`` text options with ``X``.
+
+    Inert: single-quoted, or double-quoted with no ``$``, backtick or backslash, and followed by a word boundary, so
+    nothing in it can expand or run. Anything else is left untouched and judged as before.
+    """
+    out: list[str] = []
+    quote = ""
+    gh = False
+    at_start = True
+    i = 0
+    while i < len(command):
+        ch = command[i]
+        if quote:
+            out.append(ch)
+            if ch == quote:
+                quote = ""
+        elif ch == "\\" and i + 1 < len(command):
+            out += [ch, command[i + 1]]
+            i += 1
+            at_start = False
+        elif ch in "'\"":
+            quote = ch
+            out.append(ch)
+            at_start = False
+        elif ch in ";&|()\n\r":
+            out.append(ch)
+            gh = False
+            at_start = True
+        else:
+            if at_start and not ch.isspace():
+                gh = bool(_SA_GH_PR.match(command, i))
+                at_start = False
+            opt = _SA_PR_TEXT_OPT.match(command, i) if gh and (i == 0 or command[i - 1].isspace()) else None
+            if opt and opt.end() < len(command) and command[opt.end()] in "'\"":
+                q = command[opt.end()]
+                end = command.find(q, opt.end() + 1)
+                value = command[opt.end() + 1 : end] if end > 0 else ""
+                bounded = end > 0 and (end + 1 == len(command) or command[end + 1] in " \t;&|()\n\r")
+                if bounded and (q == "'" or not re.search(r"[$`\\]", value)):
+                    out.append(command[i : opt.end()] + "X")
+                    i = end + 1
+                    at_start = False
+                    continue
+            out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def _sa_inert_view(command: str) -> str:
+    """The command with inert descriptive text removed, for the mention scan only; unchanged when unsure.
+
+    Removed: quoted ``gh pr`` text option values (see ``_sa_blank_pr_text``), a quoted-heredoc ``--body "$(cat <<'E'``
+    value of ``gh pr create|edit``, and the bodies of quoted heredocs that only write a ``.tmp/`` file with
+    ``cat >``. After a file heredoc was removed every remaining segment must be that ``cat >``, a ``gh pr`` call or
+    ``head``/``tail``: a shell or interpreter reading the file in the same command keeps the original text.
+    """
+    text = _SA_BODY_HEREDOC.sub(r"\1\2 X", command)
+    lines = text.split("\n")
+    kept: list[str] = []
+    wrote = False
+    i = 0
+    while i < len(lines):
+        found = _SA_FILE_HEREDOC.match(lines[i])
+        if not found or ".." in found.group(1):
+            kept.append(lines[i])
+            i += 1
+            continue
+        end = next((j for j in range(i + 1, len(lines)) if lines[j].strip() == found.group(3)), None)
+        if end is None:
+            return command
+        kept.append(f"cat > {found.group(1)}")
+        wrote = True
+        i = end + 1
+    text = _sa_blank_pr_text("\n".join(kept))
+    if wrote:
+        segments, _ = _sa_split(_strip_comments(re.sub(r"(?<=\s)\d?>&\d(?=\s|$)", "", text)))
+        if not all(_SA_FILE_SEGMENTS.match(" ".join(s.split())) for s in segments if s.strip()):
+            return command
+    return text
+
+
 def _subagent_mentions_denied(command: str) -> bool:
     """Fail-closed rule for a sub-agent: any mention of a publication name outside an allowed shape is denied.
+
+    Inert descriptive text (see ``_sa_inert_view``) is not an executable position and is removed first.
 
     Works on the raw text (quotes removed, ``\\`` as ``/``) and every quote-aware segment, so nested ``-c`` strings,
     heredocs, env prefixes and attached ``-m`` cannot hide a name. With a mention present the command is also denied
     when it has a pipeline, a process substitution, a backtick, a redirection or output option on the mentioning
     segment, or any other interpreter or shell segment (a protected file could be fed to it).
     """
+    command = _sa_inert_view(command)
     if not _NAMES.search(_sa_normalise(command)):
         return False
     if "`" in command or re.search(r"[<>]\(", command):
@@ -1234,7 +1332,12 @@ def publication_reason(
         )
 
     if agent_id and _depth == 0 and _subagent_mentions_denied(command):
-        return _SUBAGENT_DENY + " Only igx_gov " + "/".join(SUBAGENT_IGX_GOV_SUBCOMMANDS) + " run."
+        return (
+            "a publication entry-point name (igx_gov, agent_merge, publish/review-run, gh pr merge) stands in an "
+            "executable position of this sub-agent command (agent_id is set); nothing was run. Only igx_gov "
+            + "/".join(SUBAGENT_IGX_GOV_SUBCOMMANDS)
+            + " run. Put PR or other description text in a file (cat > .tmp/... <<'E') and pass --body-file."
+        )
     original = command
     reason = _env_config_reason(original) or _operator_env_reason(original, posix=posix)
     if reason:
