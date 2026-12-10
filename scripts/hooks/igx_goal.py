@@ -167,7 +167,7 @@ def cli_session(session: str) -> str:
 
 
 def mode() -> str:
-    """``IGX_GOAL_MODE``:``off`` and ``shadow`` as named; empty or any other value is the default, ``on``."""
+    """``IGX_GOAL_MODE``: ``off`` and ``shadow`` as named; empty or any other value is the default, ``on``."""
     value = os.environ.get("IGX_GOAL_MODE", "").strip().lower()
     return value if value in ("off", "shadow") else "on"
 

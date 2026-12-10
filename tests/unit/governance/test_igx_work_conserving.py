@@ -284,6 +284,77 @@ def test_a_failed_executor_launch_is_requeued_and_dispatched_again(
     assert _rec(env)["schedule"]["observed"][0]["why"] == "executor never started or vanished"
 
 
+def test_a_dead_executor_without_an_end_marker_frees_its_item_and_its_slot(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _goal(env, "g", *_items(7))
+    for k in range(1, 7):
+        _agent(f"a{k}", [f"T-{k:02d}"])
+    assert _stop(env, monkeypatch, capsys) == {}  # six live executors: no free slot
+    sub = Path(os.environ["CLAUDE_CONFIG_DIR"]) / "projects" / "proj" / CLI / "subagents"
+    old = time.time() - rc.AGENT_IDLE - 60  # killed: no ``finished``, the transcript stopped moving
+    for name in ("agent-a1.meta.json", "agent-a1.jsonl"):
+        os.utime(sub / name, (old, old))
+    out = _stop(env, monkeypatch, capsys)
+    assert _rec(env)["schedule"]["observed"][0]["why"].startswith("executor silent for")
+    assert "Dispatch now (1 ready, 1 free" in out["reason"] and "T-01" in out["reason"]  # requeued, slot free
+    assert _rec(env)["schedule"]["queued"] == ["T-07"]
+
+
+@pytest.mark.parametrize("marker", ["stoppedByUser", "worktreeCleanlyRemoved"])
+def test_host_records_ended_without_finished_are_not_live(env: Path, marker: str) -> None:
+    _agent("a1", ["T-01"])
+    meta = Path(os.environ["CLAUDE_CONFIG_DIR"]) / "projects" / "proj" / CLI / "subagents" / "agent-a1.meta.json"
+    data = {k: v for k, v in json.loads(meta.read_text(encoding="utf-8")).items() if k != "finished"}
+    meta.write_text(json.dumps({**data, marker: True}), encoding="utf-8")
+    assert rc.host_view(CLI).active() == []
+
+
+def test_a_reader_never_settles_or_binds_a_pending_executor_item(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    producer = {"agent": "pending", "session": CLI, "deadline": time.time() + 3600, "since": time.time()}
+    _goal(env, "g", {"item_id": "T-01", "title": "task 1", "state": "running", "producer": producer})
+    _agent("r1", ["T-01"], kind="Explore")
+    _stop(env, monkeypatch, capsys)
+    assert _rec(env)["items"][0]["producer"]["agent"] == "pending"  # not bound to the reader
+    _finish("r1", "found it")
+    assert _subagent_stop(env, "r1", "found it") == []
+    assert _state(env)["T-01"] == "running"
+    _agent("x1", ["T-01"])  # the real executor
+    _stop(env, monkeypatch, capsys)
+    assert _rec(env)["items"][0]["producer"]["agent"] == "x1"
+
+
+def test_a_pending_registration_and_its_live_executor_take_one_slot(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    producer = {"agent": "pending", "session": CLI, "deadline": time.time() + 3600, "since": time.time()}
+    registered = [{**i, "state": "running", "producer": dict(producer)} for i in _items(3)]
+    _goal(env, "g", *registered, *_items(3, start=4))
+    for k in range(1, 4):
+        _agent(f"a{k}", [f"T-{k:02d}"])
+    rec = _rec(env)
+    assert rc.free_slots([rec], rc.host_view(CLI), 6) == 3  # before ``observe`` binds them
+    out = _stop(env, monkeypatch, capsys)
+    assert "Dispatch now (3 ready, 3 free" in out["reason"]
+
+
+def test_a_prompt_naming_the_verdicts_is_no_hand_back(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _goal(env, "g", *_items(1))
+    sub = Path(os.environ["CLAUDE_CONFIG_DIR"]) / "projects" / "proj" / CLI / "subagents"
+    _agent("a1", ["T-01"])
+    prompt = {"message": {"content": "Item: T-01\nEnd with DONE: <pr> or BLOCKED: <reason>."}}
+    (sub / "agent-a1.jsonl").write_text(json.dumps(prompt) + "\n", encoding="utf-8")
+    _stop(env, monkeypatch, capsys)
+    _finish("a1", "cut off mid-work")
+    _stop(env, monkeypatch, capsys)
+    item = _rec(env)["items"][0]
+    assert (item["state"], item["attempts"]) == ("ready", 1)  # no hand-back: retried, never delivered
+
+
 def test_a_released_reservation_unblocks_the_waiting_item_even_if_its_holder_did_not_succeed(
     env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

@@ -446,9 +446,7 @@ def local_probes(gdir: Path, now: float | None = None, free: tuple[int, int] | N
         except goal.GoalError:
             return "dead"
         found = next((i for i in rec["items"] if i["id"] == item), None)
-        if found is None or found["state"] == "blocked":
-            return "dead"  # a blocked holder never satisfies a dependency: the waiter is requeued, never stuck
-        return "satisfied" if found["state"] == "done" else "live"
+        return "dead" if found is None else "satisfied" if found["state"] == "done" else "live"
 
     def held(rid: str) -> bool:
         return any(r["id"] == rid for r in goal._alloc(gdir)["reservations"])  # noqa: SLF001
@@ -771,16 +769,20 @@ def _log_line_to(path: Path, line: dict) -> None:
 
 # --- executors observed on the host -----------------------------------------------------------------------------
 # The host keeps one record per sub-agent: ``<projects>/<key>/<cli session>/subagents/agent-<id>.meta.json`` (type,
-# description, ``finished``) beside its transcript ``agent-<id>.jsonl`` (first line: the prompt). That is the only
-# truth about which executors run; the goal record follows it, whatever the orchestrator registered or forgot.
+# description, ``finished``; ``stoppedByUser`` or ``worktreeCleanlyRemoved`` on some ended records) beside its
+# transcript ``agent-<id>.jsonl`` (first line: the prompt). A record without an end marker is live only while its
+# transcript moves (``AGENT_IDLE``): a killed executor or a restarted host never holds an item or a slot. That is the
+# only truth about which executors run; the goal record follows it, whatever the orchestrator registered or forgot.
 
 EXECUTOR_TYPES = ("igx-implementer",)  # the executors the slot limit counts
 DEFAULT_SLOTS = 6
 LAUNCH_GRACE = 180.0  # a registered executor without a host record after this long never started
 AGENT_TTL = 3600.0
+AGENT_IDLE = 1800.0  # an unfinished executor record whose transcript did not move for this long is dead
+_ENDED = ("stoppedByUser", "worktreeCleanlyRemoved")  # end markers of host records without ``finished``
 _REF = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)+")
 _ITEM_LINE = re.compile(r"^\s*Items?:\s*(.+)$", re.MULTILINE)
-_TAIL_VERDICT = re.compile(r"\b(DONE|BLOCKED):")
+_TAIL_VERDICT = re.compile(r"(?:^|\\n|[^A-Za-z0-9])(DONE|BLOCKED):")  # JSONL: a line break is an escaped ``\n``
 
 
 @dataclass
@@ -790,6 +792,8 @@ class HostAgent:
     finished: bool
     refs: frozenset[str]  # ``Item:`` ids of the prompt, task-id tokens of the description
     path: Path | None = None  # the transcript (read only for a lost notification)
+    silent: float = 0.0  # seconds since the record or its transcript last moved
+    stale: bool = False  # unfinished, but silent for longer than ``AGENT_IDLE``: dead
 
 
 @dataclass
@@ -798,7 +802,7 @@ class HostView:
     agents: dict[str, HostAgent] = field(default_factory=dict)
 
     def active(self) -> list[HostAgent]:
-        return [a for a in self.agents.values() if not a.finished]
+        return [a for a in self.agents.values() if not a.finished and not a.stale]
 
 
 def _refs(text: str) -> set[str]:
@@ -817,8 +821,16 @@ def _prompt(path: Path) -> str:
     return str(content or "")
 
 
-def host_view(session: str) -> HostView:
+def _mtime(path: Path) -> float:
+    try:
+        return path.stat().st_mtime
+    except OSError:
+        return 0.0
+
+
+def host_view(session: str, now: float | None = None) -> HostView:
     """Sub-agents of ``session`` as the host records them; an empty, unobservable view on any failure."""
+    now = time.time() if now is None else now
     try:
         cli = goal.cli_session(session)
         roots = goal.projects_dirs()
@@ -833,8 +845,16 @@ def host_view(session: str) -> HostView:
             refs = _refs(str(data.get("description") or ""))
             for line in _ITEM_LINE.findall(_prompt(transcript)):
                 refs |= {r.strip() for r in re.split(r"[,\s]+", line) if r.strip()}
+            ended = data.get("finished") is True or any(data.get(k) for k in _ENDED)
+            silent = max(0.0, now - max(_mtime(meta), _mtime(transcript)))
             view.agents[aid] = HostAgent(
-                aid, str(data.get("agentType") or ""), data.get("finished") is True, frozenset(refs), transcript
+                aid,
+                str(data.get("agentType") or ""),
+                ended,
+                frozenset(refs),
+                transcript,
+                silent,
+                not ended and silent > AGENT_IDLE,
             )
         return view
     except Exception:  # noqa: BLE001 - an unreadable host never changes a decision
@@ -842,13 +862,14 @@ def host_view(session: str) -> HostView:
 
 
 def _tail_verdict(path: Path | None) -> str:
-    """The last ``DONE:`` / ``BLOCKED:`` in the end of a finished executor's transcript, or ``""``."""
+    """The last ``DONE:`` / ``BLOCKED:`` at the end of a finished executor's transcript (not its prompt), or ``""``."""
     if path is None:
         return ""
     try:
         with path.open("rb") as handle:
+            prompt_end = len(handle.readline())  # the first line is the prompt: its wording is no verdict
             handle.seek(0, os.SEEK_END)
-            handle.seek(max(0, handle.tell() - 65536))
+            handle.seek(max(prompt_end, handle.tell() - 65536))
             found = _TAIL_VERDICT.findall(handle.read().decode("utf-8", errors="replace"))
     except OSError:
         return ""
@@ -867,7 +888,8 @@ def executor_limit(root: Path | None) -> int:
 
 
 def _item_refs(item: dict) -> set[str]:
-    return _refs(str(item.get("title") or ""))
+    """Task-id tokens of a title (``ECS-S1-03``, ``AFS-A-04``): an upper-case prefix, so ``utf-8`` never binds."""
+    return {t for t in _refs(str(item.get("title") or "")) if t.split("-")[0].split("_")[0].isupper()}
 
 
 def _match(items: list[dict], agent: HostAgent) -> list[dict]:
@@ -900,7 +922,9 @@ def observe(rec: dict, view: HostView, now: float, gdir: Path | None = None) -> 
             continue
         agent = view.agents.get(str(prod["agent"]))
         if agent is None and prod["agent"] == "pending":
-            free = [a for a in view.active() if a.id not in bound and it in _match([it], a)]
+            free = [
+                a for a in view.active() if a.type in EXECUTOR_TYPES and a.id not in bound and it in _match([it], a)
+            ]
             agent = free[0] if free else None
             if agent is not None:
                 prod["agent"] = agent.id
@@ -908,7 +932,10 @@ def observe(rec: dict, view: HostView, now: float, gdir: Path | None = None) -> 
             bound.add(agent.id)
             if agent.finished:  # SubagentStop never settled it
                 verdict = _tail_verdict(agent.path)
-                settle(it, "blocked" if verdict == "BLOCKED" else "delivered", "executor finished, notification lost")
+                state = {"DONE": "delivered", "BLOCKED": "blocked"}.get(verdict, "ready")  # no hand-back: retried
+                settle(it, state, "executor finished, notification lost")
+            elif agent.stale:
+                settle(it, "ready", f"executor silent for {int(agent.silent)} s")
             else:
                 prod["deadline"] = max(float(prod.get("deadline") or 0), now + AGENT_TTL)
         elif view.observable and prod.get("since") and now - float(prod["since"]) > LAUNCH_GRACE:
@@ -925,15 +952,26 @@ def observe(rec: dict, view: HostView, now: float, gdir: Path | None = None) -> 
 
 
 def free_slots(records: list[dict], view: HostView, limit: int) -> int:
-    """Executor slots left: the limit minus live executors and registered ones the host does not show yet."""
-    live = {a.id for a in view.active() if a.type in EXECUTOR_TYPES}
-    extra = sum(
-        1
-        for r in records
-        for i in r["items"]
-        if i["state"] == "running" and "agent" in (i.get("producer") or {})
-        and str(i["producer"]["agent"]) not in view.agents
-    )  # fmt: skip
+    """Executor slots left: the limit minus live executors and registered ones the host does not show yet.
+
+    An item registered as ``pending`` whose executor the host already shows (not yet bound) is that executor:
+    counted once, whether or not ``observe`` ran first."""
+    live = [a for a in view.active() if a.type in EXECUTOR_TYPES]
+    running = [
+        i for r in records for i in r["items"] if i["state"] == "running" and "agent" in (i.get("producer") or {})
+    ]
+    named = {str(i["producer"]["agent"]) for i in running}
+    spare = [a for a in live if a.id not in named]
+    extra = 0
+    for it in running:
+        aid = str(it["producer"]["agent"])
+        if aid in view.agents:
+            continue
+        hit = next((a for a in spare if it in _match([it], a)), None) if aid == "pending" else None
+        if hit is not None:
+            spare.remove(hit)
+            continue
+        extra += 1
     return max(0, limit - len(live) - extra)
 
 
@@ -1380,7 +1418,8 @@ def settle_agent(payload: dict) -> list[str]:
     accepts it; only ``done`` unblocks dependents), ``BLOCKED:`` makes it ``blocked``, anything else (no hand-back:
     the agent died or was cut off) ``failed`` with attempts + 1, retried by the usual bound. The producer is removed
     and the item's reservation released. An item registered with the agent id ``pending`` is matched when no item
-    names this agent; else the ready items the host record of an executor names (``Item:`` line, task ids). Every
+    names this agent, only by an executor (``igx-implementer``) and, when the host shows it, only one it names;
+    else the ready items the host record of an executor names (``Item:`` line, task ids). Every
     goal of the session is then reconciled (executors observed, stale reservations reclaimed, the schedule
     recorded); nothing here refuses. Returns the settled ``goal/item`` ids.
     """
@@ -1405,9 +1444,15 @@ def settle_agent(payload: dict) -> list[str]:
             if i["state"] == "running" and "agent" in (i.get("producer") or {})
         ]
         named = [(r, i) for r, i in found if i["producer"]["agent"] == agent]
-        pending = [(r, i) for r, i in found if i["producer"]["agent"] == "pending"]
         host = view.agents.get(agent)
-        executor = host is not None and host.type in EXECUTOR_TYPES
+        kind = host.type if host is not None else str(payload.get("agent_type") or "")
+        executor = kind in EXECUTOR_TYPES or (host is None and not kind)  # unknown type: the hand-back decides
+        pending = [
+            (r, i)
+            for r, i in found
+            if executor and i["producer"]["agent"] == "pending" and (host is None or i in _match([i], host))
+        ]
+        executor = executor and host is not None
         unregistered = [  # an executor the orchestrator never registered and no Stop observed: its prompt names it
             (rec, i)
             for rec in owned
@@ -1445,7 +1490,10 @@ def status_view(rec: dict, gdir: Path, session: str = "", root: Path | None = No
     view = host_view(session or copy["lease"]["owner"])
     observe(copy, view, now)
     probes = local_probes(gdir, now)
-    probes.slots = free_slots([copy], view, executor_limit(root))
+    owner = session or copy["lease"]["owner"]
+    pool = [r for r in _records(gdir) if r.get("status") != "done" and r["id"] != copy["id"]
+            and goal.same_session(str(r["lease"].get("owner") or ""), owner)]  # fmt: skip
+    probes.slots = free_slots([copy, *pool], view, executor_limit(root))  # one pool for all goals of the session
     decision = reconcile(copy, probes)
     apply_actions(copy, decision.actions)
     copy["schedule"] = {**decision.schedule, "outcome": decision.outcome, "reason": decision.reason,
