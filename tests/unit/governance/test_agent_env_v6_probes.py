@@ -40,3 +40,9 @@ def test_prepare_writes_plan_pointer_owner_and_stop(tmp_path: Path) -> None:
     assert "sid" in (auto / "stop-state.json").read_text(encoding="utf-8")
     stopped = json.loads((auto / "stopped-plans.json").read_text(encoding="utf-8"))
     assert str(plan.resolve()) in stopped
+
+
+def test_every_code_has_a_one_line_definition_in_the_prompt() -> None:
+    text = probes.prompt_for("x")
+    for code in probes.CODES.split():
+        assert f"{code} = " in text
