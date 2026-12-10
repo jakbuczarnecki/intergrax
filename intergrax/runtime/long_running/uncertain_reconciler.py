@@ -36,14 +36,20 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
-from typing import Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from intergrax.runtime.long_running.scheduled_resume import ScheduledResume
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from intergrax.runtime.execution.execution_terminal.service import ExecutionTerminalService
 
 __all__ = [
     "UNCERTAIN_RECONCILED_LOG_CODE",
     "DoubleExecutionCheck",
     "ReconciliationRecord",
+    "ExecutionTerminalEvidence",
     "UncertainExecutionEvidence",
     "UncertainOutcome",
     "UncertainReconciler",
@@ -92,6 +98,40 @@ class UncertainExecutionEvidence(Protocol):
     def terminal_record_present(self, *, tenant_id: str, task_id: str) -> bool | None: ...
 
     def attempts_observed(self, *, tenant_id: str, task_id: str) -> int | None: ...
+
+
+class ExecutionTerminalEvidence:
+    """Product evidence over the execution terminal authority; fails closed.
+
+    ``terminal_record_present`` reads the terminal service (a failing read is ``None``, never ``False``).
+    ``attempts_observed`` needs an attempt authority; without an ``attempt_counter`` it is ``None``, so
+    no entry can reach ``NOT_STARTED_PROVEN`` or ``EXECUTION_PROVEN`` and every entry stays ``UNPROVEN``.
+    """
+
+    def __init__(
+        self,
+        terminal: ExecutionTerminalService,
+        *,
+        attempt_counter: Callable[[str, str], int | None] | None = None,
+    ) -> None:
+        self._terminal = terminal
+        self._attempt_counter = attempt_counter
+
+    def terminal_record_present(self, *, tenant_id: str, task_id: str) -> bool | None:
+        try:
+            return self._terminal.get_terminal_record(tenant_id=tenant_id, task_id=task_id) is not None
+        except Exception:
+            logger.exception("%s terminal evidence read failed task_id=%s", UNCERTAIN_RECONCILED_LOG_CODE, task_id)
+            return None
+
+    def attempts_observed(self, *, tenant_id: str, task_id: str) -> int | None:
+        if self._attempt_counter is None:
+            return None
+        try:
+            return self._attempt_counter(tenant_id, task_id)
+        except Exception:
+            logger.exception("%s attempt evidence read failed task_id=%s", UNCERTAIN_RECONCILED_LOG_CODE, task_id)
+            return None
 
 
 @dataclass(frozen=True, slots=True)
