@@ -18,3 +18,14 @@ Run revision `2409bd441f293d7c7a40f5885a7aee43c1597e66`; evidence `EXE_RECORD.md
 - Findings with a disposition: 1 (A4-044). Findings with an exact blocker: 4 (A4-015, A5-003, A1-021, A7-030).
 - Area-level P00: 37 passed, 1 skipped, exit 0. The historical area FAIL verdict is preserved unchanged and this probe does not close any finding.
 - AUD, COR, DRV, CLS: `PENDING_STAGES.md`.
+
+## Corrections (COR stage, ECS-S5-15)
+
+Specification: docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md (ECS-S5-15 WB01)
+
+The rows above are the producer's original text and are kept unchanged. After independent verification (`V_AUD_INDEPENDENT_VERIFICATION.md`) they are corrected as follows; the authoritative dispositions are in `COR_DRV_CLS_RECORD.md`.
+
+1. EQOA-A5-003: the statement that the GR-10 diff "also removes `test_gr10_inf_premodel_scenarios_reference_inference_executor`" is wrong. The test is present (`tests/qualification/governance/strategy/test_gr10_gates.py:324`); only its body was reflowed. No weakening in GR-10 or GR-12; the blocker is cleared and the finding is closed as `REFUTED_NO_WEAKENING`.
+2. EQOA-A7-030: SSOT-D2 is closed (audited by `enterprise_campaign/ECS-S4-02/AUDIT_REPORT.md`, which names both target SHAs). Open: DS-3, SSOT-D3, F-03, F-04. The blanket statement "none carry owner, target SHA or date" is inaccurate for SSOT-D2 and SSOT-D3.
+3. EQOA-A4-015: "no such contract ... was found" is overstated. A partial contract exists (`intergrax/agents/defaults.py`, `AGENT_CREATION_GUIDE.md` L544, `HARNESS_ENVIRONMENT.md` L239, the TRACE-X P4 composition registry). The missing input was the per-hit reachability classification, now supplied in `COR_DRV_CLS_RECORD.md` (14 of 46 hits are production-reachable with the posture not propagated).
+4. EQOA-A4-044: preregistered Oracle B was written for the baseline code shape and could not be met after the fix; the mutation proof in `COR_DRV_CLS_RECORD.md` section 1.1 replaces it.
