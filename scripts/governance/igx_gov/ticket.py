@@ -10,7 +10,8 @@ from pathlib import Path
 _REPO = Path(__file__).resolve().parents[3]
 _CI = _REPO / "scripts" / "ci"
 OPERATOR_HEAVY_ENV = "IGX_OPERATOR_HEAVY_TESTS"
-HEAVY_PROFILES = ("enterprise", "full")
+CHECKPOINT_ENV = "IGX_TEST_CHECKPOINT"  # same name as testing_support.pytest_admission.CHECKPOINT_ENV
+HEAVY_PROFILES = ("enterprise", "full", "all")
 
 
 def _push_touches_runtime(paths: frozenset[str]) -> bool:
@@ -34,11 +35,43 @@ def heavy_profile_refusal(profile: str, env: dict[str, str] | os._Environ[str] |
     )
 
 
+def gate_profile_refusal(profile: str, env: dict[str, str] | os._Environ[str] | None = None) -> str | None:
+    """Refusal text for a regression-gate profile an agent may not start directly, else ``None``.
+
+    ``enterprise``, ``full`` and ``all`` need Operator mode or CI. ``smoke`` (the whole ci_smoke suite) is the
+    checkpoint run: only through ``prepush --profile smoke`` or the push gate (they set the checkpoint variable),
+    Operator mode or CI. ``fast`` runs no tests and is never refused.
+    """
+    env = os.environ if env is None else env
+    heavy = heavy_profile_refusal(profile, env)
+    if heavy or profile != "smoke" or env.get("CI") or env.get(OPERATOR_HEAVY_ENV, "").strip() == "1":
+        return heavy
+    if env.get(CHECKPOINT_ENV):
+        return None
+    return (
+        "regression gate profile smoke runs the whole ci_smoke suite: a checkpoint, started through "
+        "`prepush --profile smoke` (or the push gate), not directly. Otherwise run the test files that follow from "
+        f"your diff. Operator mode: set {OPERATOR_HEAVY_ENV}=1 in the process environment."
+    )
+
+
 def run_ticket(*, profile: str = "fast", skip_smoke: bool = False) -> int:
     refusal = heavy_profile_refusal(profile)
     if refusal:
         print(f"[ERROR] {refusal}", file=sys.stderr)
         return 2
+    previous = os.environ.get(CHECKPOINT_ENV)
+    os.environ[CHECKPOINT_ENV] = "prepush"  # the gate's own pytest runs are the agreed checkpoint
+    try:
+        return _run_ticket(profile=profile, skip_smoke=skip_smoke)
+    finally:
+        if previous is None:
+            os.environ.pop(CHECKPOINT_ENV, None)
+        else:
+            os.environ[CHECKPOINT_ENV] = previous
+
+
+def _run_ticket(*, profile: str, skip_smoke: bool) -> int:
     try:
         from scripts.governance.igx_gov import sdd
 

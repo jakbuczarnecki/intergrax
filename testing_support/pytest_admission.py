@@ -24,9 +24,11 @@ When a run is not admitted it waits with backoff up to a bound, then pytest stop
 Environment:
 
 - ``IGX_PYTEST_ADMISSION=off`` disables the check; it is also disabled when ``CI`` is set (GitHub runners).
-- ``IGX_OPERATOR_HEAVY_TESTS=1`` is the Operator mode switch: without it (and without ``CI``) a whole-directory
-  ``tests/unit/governance`` run, or ``tests/unit`` with the ``gate`` marker, is refused (:func:`heavy_run_reason`);
-  explicit test file lists are never affected. Agents run targeted files; CI runs the heavy suites.
+- ``IGX_OPERATOR_HEAVY_TESTS=1`` is the Operator mode switch: without it (and without ``CI``) a run that is broad by
+  construction (no test path, the repository root, a whole tier or ``tests/unit/<area>`` directory) is refused
+  (:func:`heavy_run_reason`); test files, node ids and narrower directories are never affected. This is the one check
+  every launcher passes (bare ``pytest``, ``python -m pytest``, gate scripts, IDE). ``IGX_TEST_CHECKPOINT`` is set only
+  by ``igx_gov prepush`` and the push gate for their own runs (the agreed checkpoint).
 - ``IGX_PYTEST_ADMISSION_SLOT`` is set by the admitted run for its children; a nested pytest started by a test
   inherits the admission and skips the check (otherwise a full machine would deadlock).
 - ``IGX_PYTEST_ADMISSION_WAIT_S`` bounds the wait in seconds (default 300; ``0`` fails immediately).
@@ -41,7 +43,6 @@ import atexit
 import json
 import math
 import os
-import re
 import sys
 import tempfile
 import time
@@ -61,7 +62,8 @@ SWITCH_ENV = "IGX_PYTEST_ADMISSION"
 WAIT_ENV = "IGX_PYTEST_ADMISSION_WAIT_S"
 DIR_ENV = "IGX_PYTEST_ADMISSION_DIR"
 HEAVY_ENV = "IGX_OPERATOR_HEAVY_TESTS"
-_GATE_MARKER = re.compile(r"(?<!not )\bgate\b")
+CHECKPOINT_ENV = "IGX_TEST_CHECKPOINT"
+TIER_ROOTS = frozenset({"intergrax", "agents", "applications", "scripts", "testing_support"})
 # A slot file whose content cannot be parsed is treated as being written for this long before it counts as stale.
 _UNPARSEABLE_GRACE_S = 30.0
 
@@ -410,50 +412,71 @@ def heavy_run_reason(
     root: Path,
     cwd: Path,
     env: Mapping[str, str] | None = None,
+    *,
+    collect_only: bool = False,
 ) -> str | None:
-    """Why a run is an Operator-mode heavy run (whole governance directory, or ``tests/unit`` with ``gate``).
+    """Why a run is broad by construction (progressive testing), else ``None``.
 
-    ``None`` when it is allowed: ``CI`` is set, ``IGX_OPERATOR_HEAVY_TESTS=1`` is set, or the arguments name
-    test files, node ids or other directories.
+    ``args`` are the explicit test targets; ``markexpr`` is kept for callers: a marker never narrows a selection.
+    Broad: no target at all (the whole tree, also with only ``-k`` / ``-m``), the repository root, ``tests``,
+    ``tests/<tier>``, ``tests/<tier>/<area>`` or a product tier root. Allowed: test files, node ids, narrower
+    directories, ``--collect-only``, a nested run (its parent was admitted), ``CI``, Operator mode
+    (``IGX_OPERATOR_HEAVY_TESTS=1``) and an agreed checkpoint (``IGX_TEST_CHECKPOINT``, set by ``igx_gov prepush``
+    and the push gate for their own runs).
     """
+    del markexpr
     env = os.environ if env is None else env
-    if env.get("CI") or env.get(HEAVY_ENV, "").strip() == "1":
+    if env.get("CI") or env.get(HEAVY_ENV, "").strip() == "1" or env.get(SLOT_ENV) or env.get(CHECKPOINT_ENV):
         return None
-    governance = (root / "tests" / "unit" / "governance").resolve()
-    unit = (root / "tests" / "unit").resolve()
-    covers_unit = {unit, (root / "tests").resolve(), root.resolve()}
-    gate = bool(_GATE_MARKER.search(markexpr or ""))
-    for arg in args:
-        if arg.startswith("-"):
-            continue
+    named = [arg for arg in args if not arg.startswith("-")]
+    if not named:
+        return None if collect_only else "a run without a test path (the whole test tree)"
+    base = root.resolve()
+    for arg in named:
         path = (cwd / arg.split("::", 1)[0]).resolve()
         if not path.is_dir():
             continue
-        if path == governance:
-            return "a whole-directory run of tests/unit/governance"
-        if gate and path in covers_unit:
-            return "a run of tests/unit with the gate marker"
+        try:
+            rel = path.relative_to(base).parts
+        except ValueError:
+            continue
+        if _broad_directory(rel):
+            return f"a whole-layer run of {'/'.join(rel) or 'the repository root'}"
     return None
 
 
 def _refuse_heavy_run(config: pytest.Config) -> None:
-    args = getattr(config, "args", None)
     rootpath = getattr(config, "rootpath", None)
     params = getattr(config, "invocation_params", None)
+    option = getattr(config, "option", None)
+    explicit = getattr(option, "file_or_dir", None)  # positionals only (option values are not targets)
+    args = explicit if explicit is not None else getattr(config, "args", None)
     if args is None or rootpath is None or params is None:
         return  # not a real pytest config (unit tests of the hook use stand-ins)
     reason = heavy_run_reason(
         [str(a) for a in args],
-        str(getattr(getattr(config, "option", None), "markexpr", "") or ""),
+        str(getattr(option, "markexpr", "") or ""),
         Path(str(rootpath)),
         Path(str(params.dir)),
+        collect_only=bool(getattr(option, "collectonly", False)),
     )
     if reason is not None:
         raise pytest.UsageError(
-            f"pytest refused {reason}: Operator mode only (CI runs it). Run the targeted test files instead, e.g. "
-            f"`uv run pytest tests/unit/governance/<test_file>.py -q`, once per package. Operator mode: set "
+            f"pytest refused {reason}: broad runs are Operator mode or a justified checkpoint (CI runs them). Run the "
+            f"targeted test files that follow from the diff (`uv run python -m scripts.governance.igx_gov tests` "
+            f"lists candidates), once per package, or run `igx_gov prepush` as the checkpoint. Operator mode: set "
             f"{HEAVY_ENV}=1 in the process environment (agent-env/rules/intergrax-core.md, Test budget)."
         )
+
+
+def _broad_directory(rel: tuple[str, ...]) -> bool:
+    """A directory that is a whole layer by construction: the repository root, ``tests``, ``tests/<tier>``,
+    ``tests/<tier>/<area>`` or a product tier root. A narrower directory names one component's tests."""
+    if not rel:
+        return True
+    if rel[0] == "tests":
+        return len(rel) <= 3
+    return rel[0] in TIER_ROOTS and len(rel) <= 1
 
 
 def apply_pytest_admission(config: pytest.Config) -> None:

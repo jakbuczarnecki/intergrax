@@ -21,7 +21,7 @@ alwaysApply: true
 
 ## Test budget
 
-- Max 10 concurrent `uv run pytest` machine-wide; start at >= 3 GB free RAM. Agents run targeted test files, once per package (not per edit), many paths per `uv run pytest`/ruff; no xdist (`-n`); no repeated PASS of one candidate; trust executor evidence. Whole-directory governance runs, `tests/unit` gate-marker runs and `igx_gov prepush --profile enterprise|full` are Operator-mode only (`IGX_OPERATOR_HEAVY_TESTS=1`; CI runs them).
+- Run the minimal sufficient tests the real diff and the SDD criteria require, progressively (ladder: `/igx-autonomy`, Verification); widen only with a stated reason. Max 10 concurrent `uv run pytest` machine-wide; start at >= 3 GB free RAM. Named test files, once per package, many paths per `uv run pytest`/ruff; no xdist (`-n`); skip a run `igx_goal test-claim` proves; trust executor evidence. Broad runs (no path, whole tier or `tests/unit/<area>`, gate profiles other than fast, `prepush --profile enterprise|full`) are Operator-mode (`IGX_OPERATOR_HEAVY_TESTS=1`) or CI, or the `igx_gov prepush` checkpoint.
 
 ## Token use
 

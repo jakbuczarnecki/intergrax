@@ -300,6 +300,7 @@ def main(argv: list[str] | None = None) -> int:
             print("[ERROR] Diff-scoped gates failed before push gate.", file=sys.stderr)
             return diff.returncode
 
+    os.environ.setdefault("IGX_TEST_CHECKPOINT", "push-gate")  # the hook's own run is the agreed checkpoint
     print(f"[INFO] Running push gate profile={config.profile} ...", flush=True)
     regression = _REPO / "scripts" / "ci" / "run_regression_gate_ci.py"
     command = [sys.executable, "-u", str(regression), "--profile", config.profile]

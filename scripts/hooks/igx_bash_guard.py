@@ -544,7 +544,7 @@ def _env_config_reason(command: str) -> str:
     return ""
 
 
-_OPERATOR_VARS = ("IGX_OPERATOR_HEAVY_TESTS", "IGX_PYTEST_ADMISSION", "CI")
+_OPERATOR_VARS = ("IGX_OPERATOR_HEAVY_TESTS", "IGX_PYTEST_ADMISSION", "IGX_TEST_CHECKPOINT", "CI")
 _RUNS_TESTS = re.compile(r"pytest|igx_gov", re.IGNORECASE)
 # Programs whose arguments are data: a variable name inside them is text, never an environment assignment.
 _DATA_COMMANDS = frozenset(
@@ -1029,7 +1029,16 @@ _SUBAGENT_DENY = "a sub-agent never merges (agent_id is set); end with DONE and 
 _NAMES = re.compile(r"igx_gov|agent_merge|publish_run|publish-run|review_run|review-run|gh\s+pr\s+merge")
 _PY_RUN = r"(?:uv run )?(?:python3?|py)(?:\.exe)? "
 # Exact shapes a sub-agent may run when a segment names igx_gov, agent_merge, publish/review-run or gh pr merge.
-SUBAGENT_IGX_GOV_SUBCOMMANDS = ("prepush", "ticket", "before-push", "pr-ready", "review-record", "lint", "inventory")
+SUBAGENT_IGX_GOV_SUBCOMMANDS = (
+    "prepush",
+    "ticket",
+    "before-push",
+    "pr-ready",
+    "review-record",
+    "lint",
+    "inventory",
+    "tests",  # read-only: prints the candidate test files of the current diff
+)
 _SA_ALLOWED_SHAPES = (
     re.compile(
         rf"^{_PY_RUN}-m scripts\.governance\.igx_gov (?:{'|'.join(SUBAGENT_IGX_GOV_SUBCOMMANDS)})"
@@ -1190,7 +1199,7 @@ def publication_reason(
         )
 
     if agent_id and _depth == 0 and _subagent_mentions_denied(command):
-        return _SUBAGENT_DENY + " Only igx_gov prepush/ticket/before-push/pr-ready/review-record/lint/inventory run."
+        return _SUBAGENT_DENY + " Only igx_gov " + "/".join(SUBAGENT_IGX_GOV_SUBCOMMANDS) + " run."
     original = command
     reason = _env_config_reason(original) or _operator_env_reason(original, posix=posix)
     if reason:
