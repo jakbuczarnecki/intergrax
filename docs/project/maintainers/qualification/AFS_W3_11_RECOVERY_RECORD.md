@@ -29,7 +29,7 @@ Raw outputs: `.tmp/w311/red_*.txt` (not committed).
 | G-20 (permanently failing claim release capped) | `7c72873bb` | same file, `test_rw_rec_07_permanent_failure_release_is_capped[materialization|eligibility]` | included in the 5 failed above | included in the 11 passed |
 | EX-D1-07 / G-08 (durable projection CAS compares lifecycle fields and full bindings) | `7ff094a24` (`b5724c3c2`; same change replayed as `171e7110d`) | `tests/unit/applications/test_rw_recovery_durable_cas_projection.py` | exit 1, 1 failed, 1 passed (`DID NOT RAISE RegistryProjectionError`; the control leg `rec_05c` passes) | exit 0, 2 passed |
 
-| PDC-D7-R015 composition in production wiring (this PR) | this PR; prefix = the same tree with `uncertain_reconciler=None` in `wiring.py` | `tests/unit/runtime/long_running/test_rw_recovery_uncertain_wiring.py` (4 tests through `wire_long_running_scheduler_with_host_execution`) | exit 1, 2 failed, 2 passed (terminal-proven row stays `uncertain`; not-started-proven row stays `uncertain`; the two fail-closed tests pass vacuously) | exit 0, 4 passed |
+| PDC-D7-R015 composition in production wiring (this PR) | this PR; prefix = the same tree with `uncertain_reconciler=None` in `wiring.py` | `tests/unit/runtime/long_running/test_rw_recovery_uncertain_wiring.py` (6 tests through `wire_long_running_scheduler_with_host_execution`) | exit 1, 2 failed, 2 passed, measured with the first four tests (terminal-proven row stays `uncertain`; not-started-proven row stays `uncertain`; the fail-closed tests pass vacuously, which is why the error paths have their own mutation below) | exit 0, 6 passed |
 
 Combined GREEN command at head of the first pass (before the composition change), run once (exit 0, 22 passed in 6.76 s):
 
@@ -37,7 +37,7 @@ Combined GREEN command at head of the first pass (before the composition change)
 
 Per-file counts (3 + 2 + 4 + 11 + 2 = 22) were confirmed with one run per file, all exit 0.
 
-Final GREEN run after the composition change, once (exit 0, 54 passed, 1 skipped): the six files above (with the new wiring test file) plus `tests/unit/runtime/long_running/test_ec_e2_scheduler_residuals.py` and `tests/qualification/sched_01/test_sched_01_gates.py` (existing dependents of `wiring.py` and the scheduler). The wiring file alone after `ruff format`: exit 0, 4 passed.
+Final GREEN run after the composition change and the error-path tests, once (exit 0, 56 passed, 1 skipped): the six files above (with the new wiring test file) plus `tests/unit/runtime/long_running/test_ec_e2_scheduler_residuals.py` and `tests/qualification/sched_01/test_sched_01_gates.py` (existing dependents of `wiring.py` and the scheduler). The wiring file alone: 6 tests.
 
 ## PDC-D7-R015 composition (product change)
 
@@ -47,9 +47,11 @@ Final GREEN run after the composition change, once (exit 0, 54 passed, 1 skipped
   default is fail closed: the row stays UNCERTAIN and is never redriven.
 - `intergrax/runtime/long_running/wiring.py`: `wire_long_running_scheduler_with_host_execution` composes `UncertainReconciler` when `execution_terminal` is
   given and the checkpoint store is an `UncertainScheduleSource` (SQLite and PostgreSQL stores are). New optional `attempt_counter` parameter.
-- Tests (4, through `wiring.py`): terminal-present and 1 attempt gives `completed`; no terminal and 0 attempts gives `pending` (one redrive, not executed by the
+- Tests (6, through `wiring.py`): terminal-present and 1 attempt gives `completed`; no terminal and 0 attempts gives `pending` (one redrive, not executed by the
   reconcile phase); terminal present but no attempt evidence stays `uncertain`; 2 observed attempts stays `uncertain` (double execution never resolved). In
-  all four the mocked host execution receives no call. Ticks run with `now` before the schedule is due, so only the reconcile phase can act.
+  all four the mocked host execution receives no call. Two error-path tests use the real class: a raising terminal read with an attempt counter returning 0 stays
+  `uncertain` (never `not_started_proven`), and a raising attempt counter stays `uncertain`. Non-vacuity: a temporary mutation of the terminal-read failure branch
+  (`return None` changed to `return False`) makes the first of these fail (exit 1, 1 failed, 5 passed; the row was resolved `not_started_proven`); reverted. Ticks run with `now` before the schedule is due, so only the reconcile phase can act.
 - Residual: no shipped host composition passes an `attempt_counter`, so in production the reconciler currently records `UNPROVEN` for every UNCERTAIN row (fail closed,
   operator decides). Providing a real attempt authority needs a design decision (which store counts attempts); owner D7 owner. PDC-D7-R015 is therefore
   COMPOSED but PARTIAL: reconciler live and fail closed, proof-capable only when an attempt counter is wired.

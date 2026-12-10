@@ -82,7 +82,7 @@ async def test_wiring_reconciles_terminal_task_without_execution(tmp_path: Path)
 
 
 @pytest.mark.asyncio
-async def test_wiring_not_started_proven_is_redriven_once_not_executed_by_reconcile(tmp_path: Path) -> None:
+async def test_wiring_not_started_proven_returns_to_pending_and_is_not_executed_by_reconcile(tmp_path: Path) -> None:
     store = SQLiteTaskCheckpointStore(db_path=tmp_path / "w.db")
     terminal = ExecutionTerminalService(InMemoryExecutionTerminalStore())
     entry = _make_uncertain(store)
@@ -119,6 +119,50 @@ async def test_wiring_observed_double_execution_is_never_resolved(tmp_path: Path
     entry = _make_uncertain(store)
     host = MagicMock()
     wiring = _wire(store, terminal, host, attempt_counter=lambda tenant_id, task_id: 2)
+
+    await wiring.scheduler.tick(now=_BEFORE_DUE)
+
+    assert _status(store, entry.schedule_id) == "uncertain"
+    assert host.mock_calls == []
+
+
+class _FailingTerminalService(ExecutionTerminalService):
+    """Real service whose terminal read raises (store outage)."""
+
+    def get_terminal_record(self, *, tenant_id: str, task_id: str):  # type: ignore[no-untyped-def]
+        raise RuntimeError("terminal store unavailable")
+
+
+@pytest.mark.asyncio
+async def test_wiring_terminal_read_failure_fails_closed_even_with_zero_attempts(tmp_path: Path) -> None:
+    store = SQLiteTaskCheckpointStore(db_path=tmp_path / "w.db")
+    terminal = _FailingTerminalService(InMemoryExecutionTerminalStore())
+    entry = _make_uncertain(store)
+    host = MagicMock()
+    wiring = _wire(store, terminal, host, attempt_counter=lambda tenant_id, task_id: 0)
+
+    await wiring.scheduler.tick(now=_BEFORE_DUE)
+
+    assert _status(store, entry.schedule_id) == "uncertain", (
+        "an unreadable terminal authority must not prove not-started"
+    )
+    assert host.mock_calls == []
+
+
+@pytest.mark.asyncio
+async def test_wiring_attempt_counter_failure_fails_closed(tmp_path: Path) -> None:
+    store = SQLiteTaskCheckpointStore(db_path=tmp_path / "w.db")
+    terminal = ExecutionTerminalService(InMemoryExecutionTerminalStore())
+    entry = _make_uncertain(store)
+    terminal.commit_terminal_outcome(
+        tenant_id=_TENANT, task_id=entry.task_id, outcome=ExecutionTerminalOutcome.COMPLETED
+    )
+    host = MagicMock()
+
+    def _boom(tenant_id: str, task_id: str) -> int | None:
+        raise RuntimeError("attempt store unavailable")
+
+    wiring = _wire(store, terminal, host, attempt_counter=_boom)
 
     await wiring.scheduler.tick(now=_BEFORE_DUE)
 
