@@ -1,7 +1,7 @@
 # ARCH-FREEZE Delivery Specification
 
 **Document class:** executive delivery specification (Specification-Driven Development).
-**Parent document:** [`ARCH_FREEZE_ROADMAP.md`](ARCH_FREEZE_ROADMAP.md) – defines the goal and the scope of the undertaking.
+**Parent document:** [`ARCH_FREEZE_ROADMAP.md`](../qualification/ARCH_FREEZE_ROADMAP.md) – defines the goal and the scope of the undertaking.
 **Canonical role:** this document is the **only** canonical source of detailed task definitions for ARCH-FREEZE. Any other task list, WBS, DAG or plan is historical or derived; where it disagrees with this document, this document wins.
 **Spec baseline:** `development` at `0d6fad1e8` (2026-12-10). The document is state-free: it defines *what* must be true, not *what is currently true*. Current status lives in the registers named in section 1.4.
 
@@ -44,11 +44,11 @@ In scope (all of it is mandatory for `CLOSED`):
 | Register | Path | Role |
 |---|---|---|
 | Requirement checklist (authority) | `PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md` | FRZ row status and deciding authority |
-| Requirement trace | [`ARCH_FREEZE_REQUIREMENT_TRACE.md`](ARCH_FREEZE_REQUIREMENT_TRACE.md) | 225 rows / 26 families, semantic owner |
-| SHA ladder | [`ARCH_FREEZE_SHA_LADDER.md`](ARCH_FREEZE_SHA_LADDER.md) | ladder records (N1, N2) |
+| Requirement trace | [`ARCH_FREEZE_REQUIREMENT_TRACE.md`](../qualification/ARCH_FREEZE_REQUIREMENT_TRACE.md) | 225 rows / 26 families, semantic owner |
+| SHA ladder | [`ARCH_FREEZE_SHA_LADDER.md`](../qualification/ARCH_FREEZE_SHA_LADDER.md) | ladder records (N1, N2) |
 | Known-red register | `arch_freeze_program/known_red_register.v1.json` | KR-01..KR-28 and their classes |
 | Remediation plan data | `RW_PLAN` / `rw_plan.v1.json` | row-level remediation binding |
-| Decision register | [`ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md`](ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md), `WP12_OPEN_QUESTIONS`, `OPERATOR_DECISIONS_2026-12-04` | decided / open decisions |
+| Decision register | [`ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md`](../qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md), `WP12_OPEN_QUESTIONS`, `OPERATOR_DECISIONS_2026-12-04` | decided / open decisions |
 | Node ledger | `NODE_LEDGER` + archive `COVERAGE_MATRIX` | 218 historical node IDs, 0 unmapped |
 | Engineering debt register | EDER | debt rows (N7) |
 | Held-path freeze | `held_path_freeze.v1.json` | held paths frozen at G2 |
@@ -1366,7 +1366,7 @@ This document's structure is the template for the delivery specifications of Ent
 
 ## Appendix A – FRZ requirement → task mapping (225 rows, 26 families)
 
-Generated from [`ARCH_FREEZE_REQUIREMENT_TRACE.md`](ARCH_FREEZE_REQUIREMENT_TRACE.md) (semantic owner, remediation task, closing nodes) and `rw_plan.v1.json` (row-level remediation). "Baseline status" is the checklist status at the spec baseline and is informative only. Every row is additionally covered by AFS-W5-09 (recount), AFS-W7-21 (counters) and AFS-W8-08 (terminal check).
+Generated from [`ARCH_FREEZE_REQUIREMENT_TRACE.md`](../qualification/ARCH_FREEZE_REQUIREMENT_TRACE.md) (semantic owner, remediation task, closing nodes) and `rw_plan.v1.json` (row-level remediation). "Baseline status" is the checklist status at the spec baseline and is informative only. Every row is additionally covered by AFS-W5-09 (recount), AFS-W7-21 (counters) and AFS-W8-08 (terminal check).
 
 | FRZ ID | Baseline status | Requirement | Semantic owner | AFS tasks | Exclusion |
 |---|---|---|---|---|---|
