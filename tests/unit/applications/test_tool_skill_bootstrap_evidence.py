@@ -220,7 +220,7 @@ def _strict_env(profile_id: str) -> ApplicationEnvironmentProfile:
             "context_profile": env.context_profile.model_copy(
                 update={"enable_rag": False, "enable_websearch": False},
             ),
-            # Tenant-scoped memory needs a tenant in STRICT (Q-TEN-10); no tenant is composed here.
+            # Tenant-scoped memory needs a tenant in STRICT (Q-TEN-10); disabled here, callers pass tenant_id.
             "memory_profile": env.memory_profile.model_copy(
                 update={
                     "enable_user_memory": False,
@@ -493,6 +493,10 @@ def test_rejected_skill_plugin_remains_non_active(
     assert len([bid for bid in skill_catalog_snapshot() if bid == _SKILL_COLLISION_BUNDLE_ID]) == 1
     assert wiring.skill_wiring.registry.has("stage10.skill.collision.alpha")
     assert not wiring.skill_wiring.registry.has("stage10.skill.collision.beta")
+    # The profile filter above hides beta from the registry, so also check the unfiltered catalog: the rejected
+    # beta plugin must not have registered its skill (the alpha check is the positive control for this scan).
+    assert any("stage10.skill.collision.alpha" in entry.skill_ids for entry in skill_catalog_snapshot().values())
+    assert not any("stage10.skill.collision.beta" in entry.skill_ids for entry in skill_catalog_snapshot().values())
 
 
 def test_aggregate_domain_reports_include_tools_and_skills() -> None:
