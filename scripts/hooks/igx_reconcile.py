@@ -45,6 +45,7 @@ class Probes:
     reservable: Callable[[dict], bool] = lambda item: True  # noqa: E731
     evidence_valid: Callable[[dict], bool] = goal.evidence_valid
     refresh_remote: Callable[[], bool] = lambda: False  # noqa: E731 - refresh origin/development once; True if it ran
+    agent: Callable[[dict, dict], dict | None] = lambda rec, prod: None  # noqa: E731 - evidence of sub-agent progress
 
 
 @dataclass
@@ -94,6 +95,9 @@ def apply_actions(rec: dict, actions: list[dict], gdir: Path | None = None) -> l
         item["last_digest"] = item.get("input")
         if "unchanged_retries" in act:
             item["unchanged_retries"] = act["unchanged_retries"]
+        if "recover" in act:  # where the executor that stopped working left its result
+            item["recover"] = act["recover"]
+            item.pop("producer", None)
         if act.get("release") and gdir is not None:
             released += goal.release_held(gdir, f"{rec['id']}/{act['item']}")
     return released
@@ -128,11 +132,22 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
         s = it["state"]
         eff[it["id"]] = s
         if s == "running":
-            # a process producer lives while its pid does; a sub-agent (no pid) while its session owns the goal
-            if not goal.producer_live(rec, it.get("producer"), probes.now, probes.pid_alive):
+            # existence is not progress: a sub-agent that only still exists is settled from what the host recorded
+            prod = it.get("producer")
+            st = goal.producer_state(rec, prod, probes.now, probes.pid_alive, probes.agent)
+            if st == "live":
+                live.append(it["id"])
+            elif st == "dead":
                 actions.append(_requeue(it, "dead-producer"))
             else:
-                live.append(it["id"])
+                seen = probes.agent(rec, prod) or {}
+                left = {"agent": prod.get("agent"), "worktree": seen.get("worktree", ""), "why": st}
+                if st in ("done", "blocked"):  # its verdict stands although no SubagentStop delivered it
+                    act = {"item": it["id"], "state": st, "attempts": it.get("attempts", 0), "why": "recovered-result",
+                           "release": True}  # fmt: skip
+                else:
+                    act = _requeue(it, "stalled-producer" if st == "stalled" else "no-report")
+                actions.append({**act, "recover": left})
         elif s == "waiting":
             st = wait_state(it.get("wait"))
             if st == "satisfied":
@@ -352,7 +367,10 @@ def local_probes(gdir: Path, now: float | None = None, free: tuple[int, int] | N
         found = next((i for i in rec["items"] if i["id"] == item), None)
         return "dead" if found is None else "satisfied" if found["state"] == "done" else "live"
 
-    return Probes(now=when, wait=wait, reservable=reservable, evidence_valid=evidence, refresh_remote=refresh)
+    return Probes(
+        now=when, wait=wait, reservable=reservable, evidence_valid=evidence, refresh_remote=refresh,
+        agent=goal.agent_probe,
+    )  # fmt: skip
 
 
 def _find_root(start: Path, pointer_cleared: bool = False) -> Path | None:
@@ -674,6 +692,14 @@ def _block_reason(rec: dict, decision: Decision) -> str:
         "reviewer, CI or the Operator is `- [!] <step> - waiting: <who>`; a finished step is `- [x]`. "
         "Stop only with ESCALATION: <type>, or when nothing unblocked is left."
     )
+    for item in rec["items"]:
+        left = item.get("recover") if item["id"] in decision.items[:3] else None
+        if left and left.get("why") != "done":  # state, not advice: the executor exists but no longer works on it
+            text += (
+                f" Step {item['id']}: its executor {left.get('agent')} made no progress ({left.get('why')}); stop that "
+                f"executor and continue from its work{' in ' + left['worktree'] if left.get('worktree') else ''}, do "
+                "not start the step over."
+            )
     spec = [i for i in rec["items"] if i["id"] in decision.items[:3] and i.get("spec_task")]
     if spec:  # a specification task is not a plan line: `- [x]` does nothing for it
         lease = rec["lease"]
@@ -689,9 +715,9 @@ def _block_reason(rec: dict, decision: Decision) -> str:
     return text
 
 
-UNSIGNALLED = ("operator", "pr-merged", "checks")  # waits the host never signals by itself
+UNSIGNALLED = ("operator", "pr-merged", "checks", "resources", "item")  # waits the host never signals by itself
 _WAKE_REASON = (
-    "This turn ends on a wait the host does not signal (Operator, PR merge or CI result) and goal {goal} has no "
+    "This turn ends on a wait the host does not signal for certain ({cause}) and goal {goal} has no "
     "wake-up. Register ONE scheduled wake-up for this goal with the session's native scheduler ({interval} minutes, "
     "fires when idle, prompt: run `igx_goal status {goal}` and reconcile), record it with `igx_goal wake {goal} "
     "--job <job id> --session <session> --epoch <epoch>`, then end the turn with `WAITING: <what>`. Without a "
@@ -699,19 +725,40 @@ _WAKE_REASON = (
 )
 
 
-def _needs_wakeup(rec: dict, decision: Decision, stop_hook_active: bool) -> bool:
-    """Refuse once per digest when the turn ends on an unsignalled wait and the goal has no wake-up recorded."""
-    if stop_hook_active or rec["stopped"] or rec["lease"].get("wakeup"):
-        return False
-    if decision.outcome not in ("wait", "escalate") or (rec.get("refusal") or {}).get("digest") == decision.digest:
-        return False
+def waiting_on(rec: dict) -> list[dict]:
+    """Every open wait of the goal with its cause and the producer of the event that ends it.
+
+    ``signalled`` is False when nothing on this host is certain to deliver that event (an Operator decision, a merge,
+    a CI result, a released resource, another goal's item, a sub-agent whose completion notice may be lost): such a
+    wait needs the goal's wake-up, or the session waits for ever.
+    """
     waits = {w["key"]: w for w in rec["waits"]}
+    found: list[dict] = []
     for it in rec["items"]:
         w = waits.get(it.get("wait") or "")
-        if it["state"] == "waiting" and w and w["kind"] in UNSIGNALLED and not w.get("producer"):
-            if w.get("state") != "satisfied":
-                return True
-    return False
+        prod = it.get("producer") or {}
+        if it["state"] == "waiting" and w and w.get("state") != "satisfied":
+            by = f"pid {w['producer']['pid']}" if w.get("producer") else w["kind"]
+            found.append({"item": it["id"], "on": w["key"], "producer": by,
+                          "signalled": bool(w.get("producer")) or w["kind"] not in UNSIGNALLED})  # fmt: skip
+        elif it["state"] == "running" and prod:
+            by = f"pid {prod['pid']}" if prod.get("pid") else f"sub-agent {prod.get('agent')}"
+            found.append({"item": it["id"], "on": "executor", "producer": by, "signalled": bool(prod.get("pid"))})
+    return found
+
+
+def _needs_wakeup(rec: dict, decision: Decision, stop_hook_active: bool) -> str:
+    """The cause to name when the turn ends on an unsignalled wait and the goal has no wake-up recorded (once per
+    digest); ``""`` otherwise."""
+    if stop_hook_active or rec["stopped"] or rec["lease"].get("wakeup"):
+        return ""
+    if decision.outcome not in ("wait", "escalate"):
+        return ""
+    if (rec.get("refusal") or {}).get("digest") in (decision.digest, f"wake:{decision.digest}"):
+        return ""
+    open_ = [w for w in waiting_on(rec) if not w["signalled"]]
+    held = "ready work: resources held by other work" if decision.waits == ["resources"] else ""
+    return ", ".join(f"{w['item']}: {w['on']} by {w['producer']}" for w in open_[:3]) or held
 
 
 _VERIFY_REASON = (
@@ -765,7 +812,7 @@ def _judge(rec: dict, gdir: Path, now: float, active: bool) -> tuple[str | None,
     if rec["stopped"]:
         return None, False  # the Operator stop is sticky: never refused, never cleared here
     probes = local_probes(gdir, now)
-    dropped = goal.reclaim_held(gdir, now, rec, probes.pid_alive)  # crashed, finished, never-started, taken-over
+    dropped = goal.reclaim_held(gdir, now, rec, probes.pid_alive, probes.agent)  # crashed, finished, never-started
     if dropped:
         rec["reclaimed"] = {"at": now, "dropped": dropped}
     decision = reconcile(rec, probes, active)
@@ -773,8 +820,8 @@ def _judge(rec: dict, gdir: Path, now: float, active: bool) -> tuple[str | None,
     text: str | None = None
     if decision.refuse:
         text = _block_reason(rec, decision)
-    elif _needs_wakeup(rec, decision, active):
-        text = _WAKE_REASON.format(goal=rec["id"], interval=int(WAKE_INTERVAL // 60))
+    elif cause := _needs_wakeup(rec, decision, active):
+        text = _WAKE_REASON.format(goal=rec["id"], interval=int(WAKE_INTERVAL // 60), cause=cause)
     elif (
         decision.outcome == "verify-goal"
         and decision.derive
@@ -788,7 +835,9 @@ def _judge(rec: dict, gdir: Path, now: float, active: bool) -> tuple[str | None,
         )
     if text:
         # the state AFTER the actions: our own requeue of a dead producer must not count as progress of the next stop
-        rec["refusal"] = {"digest": progress(rec) if decision.actions else decision.digest}
+        # a wake-up demand is its own refusal: it never uses up the one refusal a later ready step is owed
+        mark = progress(rec) if decision.actions else decision.digest
+        rec["refusal"] = {"digest": f"wake:{mark}" if text.startswith(_WAKE_REASON[:40]) else mark}
     closed = decision.outcome == "close" or (
         decision.outcome == "verify-goal"
         and not rec.get("spec_drift")
@@ -803,6 +852,12 @@ def _judge(rec: dict, gdir: Path, now: float, active: bool) -> tuple[str | None,
     rec["recovery"] = (  # explicit and durable: the Stop is allowed, the goal is neither closed nor done
         {"reason": why, "at": prior["at"] if prior.get("reason") == why else now, "digest": decision.digest}
         if why
+        else None
+    )
+    wake = rec["lease"].get("wakeup") or {}
+    rec["waiting"] = (  # WAITING is a state with a cause, an event producer and a wake path, never just an idle turn
+        {"at": now, "why": decision.reason, "on": waiting_on(rec)[:12], "wake": wake.get("id")}
+        if decision.outcome in ("wait", "escalate")
         else None
     )
     rec["lease"]["heartbeat"] = now
@@ -824,9 +879,10 @@ def _recovery(rec: dict, decision: Decision) -> str:
             for i in rec["items"]
             if i["state"] == "waiting"
             and (w := waits.get(i.get("wait") or ""))
-            and w["kind"] in ("pr-merged", "checks")
+            and w["kind"] in ("pr-merged", "checks", "resources", "item")
             if w.get("state") != "satisfied" and not w.get("producer")
         ]
+        pending += [w["item"] for w in waiting_on(rec) if w["on"] == "executor" and not w["signalled"]]
         if pending and (not wake or wake.get("id") == "none"):
             return f"waiting on {', '.join(pending[:3])} and no scheduler wake-up is recorded"
     return ""
@@ -879,6 +935,9 @@ def live_stop(event: dict) -> dict | None:  # noqa: C901
     closed_plans: list[Path] = []
     with goal.locked(gdir):
         recs = {r["id"]: r for r in _records(gdir) if r.get("status") != "done" and r["lease"].get("owner") == session}
+        for own in recs.values():  # where the host writes this session: liveness evidence for every other reader
+            if event.get("transcript_path"):
+                own["lease"]["transcript"] = str(event["transcript_path"])
         if owns_plan and plan is not None:
             try:
                 _, prec = _plan_record(root, plan, session, now)
@@ -1031,15 +1090,16 @@ def sweep(payload: dict) -> None:
     )  # fmt: skip
 
 
-_VERDICT = re.compile(r"^\s*(DONE|BLOCKED)\b", re.MULTILINE)
+_VERDICT = goal.VERDICT
 
 
 def settle_agent(payload: dict) -> list[str]:
     """SubagentStop: settle the running item whose producer is the finished sub-agent (the hand-back).
 
-    ``DONE:`` in the sub-agent's last message makes the item ``done``, ``BLOCKED:`` makes it ``blocked``, anything else
-    (no hand-back: the agent died or was cut off) ``failed`` with attempts + 1, retried by the usual bound. The
-    producer is removed and the item's reservation released. An item registered with the agent id ``pending`` is
+    ``DONE:`` in the sub-agent's last message makes the item ``done``, ``BLOCKED:`` makes it ``blocked``; the producer
+    is removed and the item's reservation released. A turn that ends without a verdict settles nothing: the agent may
+    only be waiting for its own command, so the item stays ``running`` with its reservation, marked ``unreported``,
+    and reconcile requeues it once nothing shows it still works. An item registered with the agent id ``pending`` is
     matched when no item names this agent. Returns the settled ``goal/item`` ids; touches only goals of this session.
     """
     agent, session = str(payload.get("agent_id") or ""), str(payload.get("session_id") or "")
@@ -1059,21 +1119,21 @@ def settle_agent(payload: dict) -> list[str]:
                     found.append((rec, i))
         named = [(r, i) for r, i in found if i["producer"]["agent"] == agent]
         pending = [(r, i) for r, i in found if i["producer"]["agent"] == "pending"]
-        for rec, item in named or pending[:1]:
-            item.pop("producer", None)
-            word = verdicts[-1] if verdicts else ""
-            if word == "DONE":
-                item["state"] = "done"
-            elif word == "BLOCKED":
-                item["state"] = "blocked"
+        word = verdicts[-1] if verdicts else ""
+        for rec, item in named or (pending[:1] if word else []):  # a silent turn end never claims an unnamed step
+            if word:
+                item.pop("producer", None)
+                item["state"] = "done" if word == "DONE" else "blocked"
+                goal.release_held(gdir, f"{rec['id']}/{item['id']}")
             else:
-                item["state"], item["attempts"] = "failed", item.get("attempts", 0) + 1
-            goal.release_held(gdir, f"{rec['id']}/{item['id']}")
+                item["producer"] = {**item["producer"], "agent": agent, "unreported": now}
+            if payload.get("transcript_path"):
+                rec["lease"]["transcript"] = str(payload["transcript_path"])
             rec["lease"]["heartbeat"] = now
             goal.save(gdir, rec)
             settled.append(f"{rec['id']}/{item['id']}")
             _live_log(root, {"time": now, "session": session, "goal": rec["id"], "item": item["id"], "agent": agent,
-                             "settled": item["state"]})  # fmt: skip
+                             "settled": item["state"] if word else "unreported"})  # fmt: skip
     return settled
 
 

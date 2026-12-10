@@ -266,19 +266,141 @@ def producers(rec: dict) -> list[dict]:
     return [p for p in found + [w["producer"] for w in rec["waits"] if w.get("producer")] if p.get("pid")]
 
 
-def producer_live(rec: dict, prod: dict | None, now: float, alive: Callable[[int], bool] = pid_alive) -> bool:
-    """A producer works while its process lives, or (sub-agent, no pid of its own) while its owning session still owns
-    the goal; both only until the recorded deadline. A producer without either marker never counts."""
+STALL_WINDOW = 1800.0  # an executor with no transcript line and no command progress for this long is not working
+REPORT_GRACE = 300.0  # a turn that ended without a verdict and left no running command is resumed by nothing
+VERDICT = re.compile(r"^\s*(DONE|BLOCKED)\b", re.MULTILINE)
+
+
+def producer_state(
+    rec: dict,
+    prod: dict | None,
+    now: float,
+    alive: Callable[[int], bool] = pid_alive,
+    probe: Callable[[dict, dict], dict | None] | None = None,
+) -> str:
+    """``live`` | ``dead`` | ``stalled`` | ``no-report`` | ``done`` | ``blocked``: existence, ownership and progress.
+
+    A process producer lives while its pid does (the bounded wrapper itself ends a command that stopped making
+    progress). A sub-agent has no pid: it must belong to the session that owns the goal, and ``probe`` (what the host
+    wrote about it: last activity, finished turn, verdict) separates a working executor from one that only still
+    exists. Without evidence the ownership rule alone decides, as before; both only until the recorded deadline.
+    """
     if not prod or now > prod.get("deadline", 0):
-        return False
+        return "dead"
     if prod.get("pid"):
-        return alive(int(prod["pid"]))
-    return "agent" in prod and prod.get("session") == rec["lease"]["owner"]
+        return "live" if alive(int(prod["pid"])) else "dead"
+    if "agent" not in prod or prod.get("session") != rec["lease"]["owner"]:
+        return "dead"
+    seen = probe(rec, prod) if probe is not None else None
+    if seen is None:  # the host shows nothing: only a turn that ended without a verdict, long ago, says it stopped
+        silent = float(prod.get("unreported") or 0)
+        return "no-report" if silent and now - silent > STALL_WINDOW else "live"
+    if seen.get("verdict"):  # it finished and said so: the result stands even when its SubagentStop never arrived
+        return "done" if seen["verdict"] == "DONE" else "blocked"
+    quiet = now - max(float(seen.get("seen") or 0), float(seen.get("task") or 0), float(prod.get("at") or 0))
+    if (seen.get("finished") or prod.get("unreported")) and not seen.get("task"):
+        return "no-report" if quiet > REPORT_GRACE else "live"
+    return "stalled" if quiet > STALL_WINDOW else "live"
+
+
+def producer_live(
+    rec: dict,
+    prod: dict | None,
+    now: float,
+    alive: Callable[[int], bool] = pid_alive,
+    probe: Callable[[dict, dict], dict | None] | None = None,
+) -> bool:
+    return producer_state(rec, prod, now, alive, probe) == "live"
+
+
+def _session_files(session: str, hint: str = "") -> list[Path]:
+    """Transcript files of ``session``: the path a hook recorded, else every configuration root this host uses."""
+    if hint and Path(hint).is_file():
+        return [Path(hint)]
+    env = os.environ.get("CLAUDE_CONFIG_DIR")
+    roots = [*([Path(env)] if env else []), Path.home() / ".claude"]
+    return [p for root in roots for p in (root / "projects").glob(f"*/{session}.jsonl")]
 
 
 def _transcript_mtime(session: str) -> float | None:
-    times = [p.stat().st_mtime for p in (Path.home() / ".claude" / "projects").glob(f"*/{session}.jsonl")]
+    times = [p.stat().st_mtime for p in _session_files(session)]
     return max(times) if times else None
+
+
+def _mtime(path: Path) -> float:
+    try:
+        return path.stat().st_mtime
+    except OSError:
+        return 0.0
+
+
+def _last_verdict(path: Path) -> str:
+    """``DONE`` / ``BLOCKED`` from the last assistant text of a sub-agent transcript (its tail only), else ``""``."""
+    try:
+        with path.open("rb") as handle:
+            handle.seek(max(0, path.stat().st_size - 262144))
+            lines = handle.read().decode("utf-8", "replace").splitlines()
+    except OSError:
+        return ""
+    for line in reversed(lines):
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        message = entry.get("message") if isinstance(entry, dict) else None
+        if entry.get("type") != "assistant" or not isinstance(message, dict):
+            continue
+        content = message.get("content")
+        parts = content if isinstance(content, list) else [{"type": "text", "text": content}]
+        text = "\n".join(str(c.get("text") or "") for c in parts if isinstance(c, dict) and c.get("type") == "text")
+        if text.strip():
+            found = VERDICT.findall(text)
+            return found[-1] if found else ""
+    return ""
+
+
+def agent_probe(rec: dict, prod: dict) -> dict | None:
+    """What the host's own files say about a sub-agent producer; ``None`` when they say nothing (no transcript known).
+
+    ``seen``: last line of its transcript; ``task``: last progress of a bounded command still running in its worktree
+    (a long valid test keeps the executor alive while the transcript is silent); ``finished`` / ``verdict``: its turn
+    ended, with ``DONE`` / ``BLOCKED`` or without. An agent id the record does not know (``pending``) is judged by
+    the newest activity of any sub-agent of the session: never stalled while anything there still works.
+    """
+    lease = rec["lease"]
+    dirs = [f.with_suffix("") / "subagents" for f in _session_files(lease["owner"], str(lease.get("transcript") or ""))]
+    dirs = [d for d in dirs if d.is_dir()]
+    if not dirs:
+        return None
+    named = [p for d in dirs if (p := d / f"agent-{prod.get('agent')}.jsonl").is_file()]
+    if not named:
+        if not prod.get("at"):
+            return None  # nothing ties this producer to a time or a transcript
+        times = [_mtime(p) for d in dirs for p in d.glob("agent-*.jsonl")]
+        return {"seen": max(times, default=0.0)}
+    path = named[0]
+    try:
+        meta = json.loads(path.with_suffix(".meta.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        meta = {}
+    meta = meta if isinstance(meta, dict) else {}
+    tree = str(meta.get("worktreePath") or "")
+    tasks = Path(tree) / ".tmp" / "session" / "tasks" if tree else None
+    running = []
+    for record in tasks.glob("*.task.json") if tasks and tasks.is_dir() else []:
+        try:
+            if json.loads(record.read_text(encoding="utf-8")).get("state") == "running":
+                running.append(_mtime(record))
+        except (OSError, ValueError):
+            continue
+    finished = bool(meta.get("finished"))
+    return {
+        "seen": _mtime(path),
+        "task": max(running, default=0.0),
+        "finished": finished,
+        "verdict": _last_verdict(path) if finished else "",
+        "worktree": tree,
+    }
 
 
 def lease_alive(
@@ -292,8 +414,9 @@ def lease_alive(
     lease = rec["lease"]
     if now - lease["heartbeat"] <= limit:
         return True
-    seen = transcript_mtime(lease["owner"])
-    if seen is not None and now - seen <= limit:
+    hint = str(lease.get("transcript") or "")
+    seen = max(transcript_mtime(lease["owner"]) or 0.0, _mtime(Path(hint)) if hint else 0.0)
+    if seen and now - seen <= limit:
         return True
     if any(probe_pid(int(p["pid"])) and now <= p["deadline"] for p in producers(rec)):
         return True
@@ -894,7 +1017,13 @@ def release_held(gdir: Path, rid: str | None = None, dead: Callable[[int], bool]
 RESERVE_TTL = 900.0  # an unfinished start (no running producer) holds its reservation this long, never longer
 
 
-def reservation_stale(r: dict, rec: dict | None, now: float, alive: Callable[[int], bool] = pid_alive) -> str:
+def reservation_stale(
+    r: dict,
+    rec: dict | None,
+    now: float,
+    alive: Callable[[int], bool] = pid_alive,
+    probe: Callable[[dict, dict], dict | None] | None = None,
+) -> str:
     """Why reservation ``r`` protects nothing any more (``""`` while it does). ``rec`` is its goal record or None."""
     if rec is None:
         return "goal-missing"
@@ -904,9 +1033,9 @@ def reservation_stale(r: dict, rec: dict | None, now: float, alive: Callable[[in
         return "item-ended"  # executor finished (or gave up): nothing runs under this reservation
     pid = int(r.get("pid") or 0)
     if state == "running" and item is not None:
-        if producer_live(rec, item.get("producer"), now, alive):
+        if producer_live(rec, item.get("producer"), now, alive, probe):
             return ""
-        return "dead-producer"  # crashed, sub-agent gone with its session, or deadline passed
+        return "dead-producer"  # crashed, sub-agent gone with its session, no progress, or deadline passed
     if pid > 0 and not alive(pid):
         return "dead-pid"
     if r.get("materialized") and pid > 0:
@@ -917,9 +1046,17 @@ def reservation_stale(r: dict, rec: dict | None, now: float, alive: Callable[[in
 
 
 def reclaim_held(
-    gdir: Path, now: float, own: dict | None = None, alive: Callable[[int], bool] = pid_alive
+    gdir: Path,
+    now: float,
+    own: dict | None = None,
+    alive: Callable[[int], bool] = pid_alive,
+    probe: Callable[[dict, dict], dict | None] | None = None,
 ) -> list[dict]:
     """Drop every stale reservation of every goal and re-own the live ones of ``own`` to its current owner.
+
+    A dead pid, an ended item and a missing goal are facts anyone may act on. Whether a start without a pid has
+    expired, or a sub-agent has stopped working, is judged by the goal's own reconcile while its owner lives: a Stop
+    of one goal never takes the scope another live goal is still working in.
 
     The CALLER HOLDS the lock. ``own`` is the in-memory record of the goal being judged (its unsaved state counts).
     A reservation held by a session that no longer owns its goal (takeover) is kept only while its producer
@@ -941,7 +1078,10 @@ def reclaim_held(
                 except GoalError:
                     cache[gid] = None
             rec = cache[gid]
-        why = reservation_stale(r, rec, now, alive)
+        why = reservation_stale(r, rec, now, alive, probe)
+        soft = why in ("expired", "dead-producer") and not int(r.get("pid") or 0)
+        if soft and rec is not None and rec is not own and lease_alive(rec, now, alive):
+            why = ""  # another goal's owner is alive: it settles its own executors, nobody else does
         if why:
             dropped.append({"id": r["id"], "why": why})
             continue
@@ -1479,6 +1619,7 @@ def _run(a) -> dict:  # noqa: ANN001, C901, PLR0911, PLR0912
             elif a.producer_agent:  # an in-process sub-agent: no pid of its own; ``pending`` = id not known yet
                 fields["producer"] = {
                     "agent": a.producer_agent,
+                    "at": now,
                     "session": a.session,
                     "deadline": float(a.deadline or now + 3600),
                 }

@@ -118,7 +118,7 @@ def _settle_payload(agent: str, message: str, session: str = "s1") -> dict:
     [
         ("report\nDONE: merged", "done", 0),
         ("BLOCKED: needs a decision", "blocked", 0),
-        ("I ran out of turns", "failed", 1),
+        ("I ran out of turns", "running", 0),  # no verdict: nothing is settled, see test_igx_executor_liveness
     ],
 )
 def test_subagent_stop_settles_the_item_and_releases_its_reservation(
@@ -139,8 +139,8 @@ def test_subagent_stop_settles_the_item_and_releases_its_reservation(
     (gdir.parent.parent / ".git").mkdir(exist_ok=True)
     assert rc.settle_agent(_settle_payload("a-1", message)) == ["g/a"]
     item = goal.load(gdir, "g")["items"][0]
-    assert (item["state"], item.get("attempts", 0), "producer" in item) == (state, attempts, False)
-    assert "g/a" not in _table(gdir)
+    assert (item["state"], item.get("attempts", 0), "producer" in item) == (state, attempts, state == "running")
+    assert ("g/a" in _table(gdir)) == (state == "running")
     assert goal.load(gdir, "h")["items"] == other["items"]  # another session's goal is never touched
 
 

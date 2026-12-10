@@ -191,16 +191,20 @@ def test_step_delegated_to_a_running_subagent_is_not_requeued_nor_refused(
     root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _delegated(root)
+    first = _stop(root, monkeypatch, capsys)  # its completion notice may be lost: the wait needs a wake path, once
+    assert first["decision"] == "block" and "wake-up" in first["reason"] and "sub-agent ag-1" in first["reason"]
     assert [_stop(root, monkeypatch, capsys) for _ in range(3)] == [{}, {}, {}]  # it is running: nothing to start
     item = _rec(root)["items"][0]
     assert (item["state"], item.get("attempts", 0), "producer" in item) == ("running", 0, True)  # not ``ready``
-    assert "g/a" in _table(root) and _rec(root)["recovery"] is None
+    assert "g/a" in _table(root)
+    assert _rec(root)["recovery"]["reason"] == "waiting on a and no scheduler wake-up is recorded"  # stated, not hidden
 
 
 def test_subagent_done_settles_the_item_then_stop_continues_with_the_next_step(
     root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _delegated(root)
+    assert "wake-up" in _stop(root, monkeypatch, capsys)["reason"]
     assert _stop(root, monkeypatch, capsys) == {}
     _subagent_stop(root, monkeypatch, "work finished\nDONE: PR #1 @ abc")
     rec = _rec(root)
@@ -212,16 +216,20 @@ def test_subagent_done_settles_the_item_then_stop_continues_with_the_next_step(
     assert _rec(root)["recovery"]["reason"].startswith("ready work left")
 
 
-def test_subagent_that_handed_nothing_back_is_retried_once_and_then_blocked(
+def test_subagent_that_handed_nothing_back_is_requeued_only_once_nothing_shows_it_works(
     root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _delegated(root)
-    _subagent_stop(root, monkeypatch, "")  # died without a hand-back
+    _subagent_stop(root, monkeypatch, "")  # a turn ended without a hand-back: it may still wait for its own command
     item = _rec(root)["items"][0]
-    assert (item["state"], item["attempts"]) == ("failed", 1) and "g/a" not in _table(root)
-    out = _stop(root, monkeypatch, capsys)  # one retry for an unchanged input, then the usual bound
-    assert out["decision"] == "block"
-    assert _rec(root)["items"][0]["state"] == "ready"
+    assert (item["state"], item.get("attempts", 0)) == ("running", 0) and "g/a" in _table(root)
+    assert item["producer"]["unreported"]
+    late = time.time() + goal.STALL_WINDOW + 5  # nothing was heard of it since: the step is taken back
+    monkeypatch.setattr(sys.modules["igx_reconcile"], "time", types.SimpleNamespace(time=lambda: late))
+    out = _stop(root, monkeypatch, capsys)
+    assert out["decision"] == "block" and "delegated" in out["reason"] and "no-report" in out["reason"]
+    item = _rec(root)["items"][0]
+    assert (item["state"], item["attempts"]) == ("ready", 1) and "g/a" not in _table(root)
 
 
 # --- producer process crashed ---
@@ -255,7 +263,9 @@ def test_expired_reservation_of_another_goal_no_longer_starves_this_goal(
     _goal(root, "holder", "other", {"item_id": "x", "scope": ["src"]})
     _reserve(root, "holder", "x", ["src"], "other", now=time.time())  # reserved, the start never happened
     _goal(root, "g", "s1", {"item_id": "y", "title": "needs src", "scope": ["src/a"]})
-    assert _stop(root, monkeypatch, capsys) == {}  # starved by the reservation: nothing to refuse, waits on resources
+    out = _stop(root, monkeypatch, capsys)  # starved by the reservation: the wait needs a wake path, asked for once
+    assert out["decision"] == "block" and "wake-up" in out["reason"] and "resources" in out["reason"]
+    assert _stop(root, monkeypatch, capsys) == {}
     assert _rec(root)["recovery"]["reason"] == "ready work waits for resources and no wake-up runs it"
     assert "holder/x" in _table(root)
     late = time.time() + goal.RESERVE_TTL + 5
