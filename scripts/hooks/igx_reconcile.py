@@ -63,7 +63,7 @@ class Decision:
 def progress(rec: dict) -> str:
     state = [
         [[i["id"], i["state"], i.get("attempts", 0), i.get("input"), i.get("head")] for i in rec["items"]],
-        [[w["key"], w.get("state")] for w in rec["waits"]],
+        [[w["key"], w.get("state"), w.get("text")] for w in rec["waits"]],
         [[c["id"], c["state"]] for c in rec["acceptance"]],
         bool(rec["stopped"]),
         len(rec["tests"]),
@@ -350,9 +350,15 @@ WAKE_INTERVAL = 900.0  # one scheduled wake-up per goal, every 15 minutes (plan 
 _SPEC = re.compile(r"^\s*Specification:\s*`?([^`\s]+)`?\s*$", re.MULTILINE)
 
 
-def _same_plan(rec: dict, plan: Path) -> bool:
+def plan_path(root: Path, src: object) -> Path:
+    """A recorded plan path; a relative one (older record) is relative to the checkout root, never the cwd."""
+    path = Path(str(src))
+    return (path if path.is_absolute() else root / path).resolve()
+
+
+def _same_plan(root: Path, rec: dict, plan: Path) -> bool:
     src = rec.get("source_plan")
-    return bool(src) and Path(str(src)).resolve() == plan.resolve()
+    return bool(src) and plan_path(root, src) == plan.resolve()
 
 
 def _records(gdir: Path) -> list[dict]:
@@ -366,47 +372,66 @@ def _records(gdir: Path) -> list[dict]:
     return found
 
 
-def _merge_plan(rec: dict, new: dict) -> None:
-    """Merge the plan's step states into the record: new steps are added, a changed checkbox updates the step.
+def _from_plan(item: dict) -> bool:
+    """Plan step: carries ``plan_key``. Older records (#1392) made ``s<N>`` ids, with or without ``plan_state``."""
+    return "plan_key" in item or "plan_state" in item or re.fullmatch(r"s\d+", str(item["id"])) is not None
 
-    Everything else stays: stop, lease, wake-up, refusal, tests, acceptance, and items and waits written by the CLI.
-    A step keeps its recorded state while its checkbox is unchanged since the last merge (``plan_state``).
+
+def _merge_plan(rec: dict, new: dict) -> list[str]:
+    """Merge the plan's step states into the record. Steps are keyed by their text (``plan_key``), not by position.
+
+    A new step is added; a step gone from the plan is dropped (items from the CLI never are). A changed checkbox or
+    changed ``waiting:`` text updates the step and replaces its wait. Everything else stays: lease, wake-up, refusal,
+    tests, acceptance, and the state and waits the CLI wrote. The Operator stop of ``stopped-plans.json`` is applied.
+    A changed step text is a new step (the state and waits of the old text are dropped). ``after`` lists follow:
+    a dependency on a step that is only re-keyed (same title, e.g. a legacy ``s<N>`` id) is remapped; a dependency on a
+    step that is really gone is removed, so the dependent step becomes ready (more refusal, never an unknown id).
+    Returns what was removed, for the log.
     """
+    keep = {s["id"] for s in new["items"]}
+    gone = {i["id"] for i in rec["items"] if _from_plan(i) and i["id"] not in keep}
+    titles = {s["title"]: s["id"] for s in new["items"]}
+    remap = {i["id"]: titles[i["title"]] for i in rec["items"] if i["id"] in gone and i.get("title") in titles}
+    rec["items"] = [i for i in rec["items"] if i["id"] not in gone]
+    removed: list[str] = []
+    for i in rec["items"]:
+        after = [remap.get(d, d) for d in i.get("after", [])]
+        removed += [f"{i['id']} after {d}" for d in after if d in gone]
+        i["after"] = [d for d in after if d not in gone]
+    rec["waits"] = [w for w in rec["waits"] if w.get("item") not in gone]
     have = {i["id"]: i for i in rec["items"]}
-    waits = {w["key"]: w for w in rec["waits"]}
     for step in new["items"]:
         item = have.get(step["id"])
         if item is None:
             rec["items"].append(dict(step))
-            have[step["id"]] = rec["items"][-1]
-        else:
-            item["title"] = step["title"]
-            was = item.get("plan_state", item["state"])
-            if was != step["state"]:
-                item["state"] = step["state"]
-                if step.get("wait"):
-                    item["wait"] = step["wait"]
-            item["plan_state"] = step["state"]
-        if step.get("wait"):
-            for w in new["waits"]:
-                if w["key"] == step["wait"] and w["key"] not in waits:
-                    rec["waits"].append(w)
-                    waits[w["key"]] = w
+            continue
+        item["title"] = step["title"]
+        if item.get("plan_state") != step["plan_state"] or item.get("plan_wait") != step["plan_wait"]:
+            item["state"] = step["state"]
+            if step.get("wait"):
+                old = {step["wait"], item.get("wait")}  # a changed wait is a new wait: the old one goes
+                rec["waits"] = [w for w in rec["waits"] if w["key"] not in old]
+                item["wait"] = step["wait"]
+        item.update(plan_state=step["plan_state"], plan_wait=step["plan_wait"])
+    keys = {w["key"] for w in rec["waits"]}
+    rec["waits"] += [w for w in new["waits"] if w["key"] not in keys]
+    if new["stopped"] and not rec["stopped"]:
+        rec["stopped"], rec["stop"] = True, {"session": new["lease"]["owner"], "at": new["lease"]["heartbeat"]}
     if rec["status"] == "done" and any(i["state"] != "done" for i in rec["items"]):
         rec["status"] = "active"  # the plan was reopened
+    return removed
 
 
 def _plan_record(root: Path, plan: Path, session: str, now: float) -> tuple[Path, dict]:
     """Record of the active plan: imported on first use, afterwards the plan file is merged into it, never a rebuild."""
     gdir = goal.goals_dir(cwd=root)
-    prior = next((r for r in _records(gdir) if _same_plan(r, plan)), None)
+    prior = next((r for r in _records(gdir) if _same_plan(root, r, plan)), None)
     gid = prior["id"] if prior else "plan-" + hashlib.sha1(str(plan.resolve()).encode()).hexdigest()[:12]  # noqa: S324
     new = goal.import_plan(gid, plan, session, root, now)
-    for step in new["items"]:
-        step["plan_state"] = step["state"]
     if prior is None:
         return gdir, new
-    _merge_plan(prior, new)
+    prior["source_plan"] = str(plan.resolve())  # an older relative path becomes absolute
+    _log_removed(root, prior, now, _merge_plan(prior, new))
     lease = prior["lease"]
     if lease["owner"] != session:  # the plan pointer names this session as owner: a new epoch, the old owner fails
         lease = {
@@ -417,6 +442,42 @@ def _plan_record(root: Path, plan: Path, session: str, now: float) -> tuple[Path
         }
     prior["lease"] = {**lease, "heartbeat": now}
     return gdir, prior
+
+
+def _log_removed(root: Path, rec: dict, now: float, removed: list[str]) -> None:
+    if removed:
+        _live_log(
+            root,
+            {"time": now, "goal": rec["id"], "reason": "dependency on a removed plan step dropped", "after": removed},
+        )
+
+
+def _refresh(root: Path, rec: dict, session: str, now: float) -> list[dict]:
+    """Merge a plan-backed record from its own plan file; returns the plan steps set aside when that file is missing
+    or unreadable (one bad plan file affects only its own goal).
+
+    The reason is logged. The set-aside steps stay in the judged view as ``blocked`` copies: a dependency on one is
+    not satisfied for the dependent item only (never a goal-wide contradiction), independent ready items are still
+    enforced, and the caller puts the original steps back before saving.
+    """
+    src = rec.get("source_plan")
+    if not src:
+        return []
+    plan = plan_path(root, src)
+    why = f"plan file missing: {plan}"
+    if plan.is_file():
+        try:
+            new = goal.import_plan(rec["id"], plan, session, root, now)
+        except Exception as exc:  # noqa: BLE001 - an undecodable or unreadable plan must not disable the other goals
+            why = f"plan file unreadable: {plan}: {exc}"
+        else:
+            rec["source_plan"] = str(plan)  # an older relative path becomes absolute here
+            _log_removed(root, rec, now, _merge_plan(rec, new))
+            return []
+    _live_log(root, {"time": now, "session": session, "goal": rec["id"], "reason": why})
+    held = [i for i in rec["items"] if _from_plan(i)]
+    rec["items"] = [i for i in rec["items"] if not _from_plan(i)] + [{**i, "state": "blocked"} for i in held]
+    return held
 
 
 def _live_log(root: Path, line: dict) -> None:
@@ -521,7 +582,9 @@ def _pointer_plan(root: Path) -> Path | None:
 
 def _start_root(event: dict) -> Path | None:
     start = Path(str(event.get("cwd") or Path.cwd())).resolve()
-    return _find_root(start) or _git_root(start)
+    found = _find_root(start) or _git_root(start)
+    env = os.environ.get("CLAUDE_PROJECT_DIR")
+    return found or (Path(env) if env else None)
 
 
 def live_stop(event: dict) -> dict | None:  # noqa: C901
@@ -546,17 +609,29 @@ def live_stop(event: dict) -> dict | None:  # noqa: C901
     gdir = goal.goals_dir(cwd=root)
     plan = _pointer_plan(root)
     owns_plan = plan is not None and not _not_this_stop(root, event, session)
+    pointer_id = ""
     messages: list[str] = []
     closed_plans: list[Path] = []
     with goal.locked(gdir):
         recs = {r["id"]: r for r in _records(gdir) if r.get("status") != "done" and r["lease"].get("owner") == session}
         if owns_plan and plan is not None:
-            _, prec = _plan_record(root, plan, session, now)
-            recs[prec["id"]] = prec
+            try:
+                _, prec = _plan_record(root, plan, session, now)
+            except Exception as exc:  # noqa: BLE001 - one bad plan file affects only its own goal
+                _live_log(root, {"time": now, "session": session, "reason": f"plan file unreadable: {plan}: {exc}"})
+            else:
+                recs[prec["id"]] = prec
+                pointer_id = prec["id"]
         for rec in recs.values():
-            if rec.get("status") == "done":
+            held = [] if rec["id"] == pointer_id else _refresh(root, rec, session, now)  # each from its own plan file
+            ids = {h["id"] for h in held}
+            if rec.get("status") == "done" or (held and all(i["id"] in ids for i in rec["items"])):
                 continue
             text, closed = _judge(rec, gdir, now, active)
+            if held:  # the plan file is missing: its steps are neither judged nor closed over
+                rec["items"] = [i for i in rec["items"] if i["id"] not in ids] + held
+                if closed:
+                    rec["status"], closed = "active", False
             goal.save(gdir, rec)
             _live_log(root, {"time": now, "session": session, "goal": rec["id"], "new": "block" if text else "allow",
                              "stopped": rec["stopped"], "closed": closed})  # fmt: skip

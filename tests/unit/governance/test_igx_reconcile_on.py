@@ -259,8 +259,8 @@ def test_plan_merge_keeps_what_the_cli_wrote(tmp_path: Path, monkeypatch: pytest
     (root / "plan.md").write_text("- [x] one\n- [ ] two\n", encoding="utf-8")
     assert rc.live_stop(event)  # step two is ready
     rec = _rec(root, gid)
-    states = {i["id"]: i["state"] for i in rec["items"]}
-    assert states == {"s1": "done", "extra": "waiting", "s2": "ready"}
+    states = {i.get("plan_key", i["id"]): i["state"] for i in rec["items"]}  # steps are keyed by text
+    assert states == {"one": "done", "extra": "waiting", "two": "ready"}
     assert [w["key"] for w in rec["waits"]] == ["checks abc"]
     assert rec["lease"]["wakeup"]["id"] == "job-1" and rec["refusal"]
 
@@ -387,3 +387,509 @@ def test_mode_off_still_resets_the_read_epoch_and_runs_the_sweep(
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps({"session_id": "s9"})))
     assert rc.main(["igx_reconcile.py", "subagent-stop"]) == 0
     assert swept == [{"session_id": "s9"}]
+
+
+# --- review fixes: the real Stop entry point, legacy stop, step identity, per-goal plan merge -----------------------
+
+
+def _hook(
+    root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    session: str = "s1",
+    cwd: Path | None = None,
+    **extra: object,
+) -> dict:
+    """One Stop event through ``guard.hook()``, the process entry point; ``{}`` when the stop is allowed."""
+    capsys.readouterr()  # drop what the CLI calls of the test printed
+    monkeypatch.delenv("IGX_HOOKS", raising=False)
+    monkeypatch.chdir(cwd or root)
+    payload = {"cwd": str(cwd or root), "session_id": session, **extra}
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
+    assert guard.hook() == 0
+    out = capsys.readouterr().out.strip()
+    return json.loads(out) if out else {}
+
+
+def _plan_project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, plan_text: str) -> Path:
+    root = _project(tmp_path, plan_text)
+    _on(monkeypatch)
+    monkeypatch.setenv("IGX_GOAL_DIR", str(root / ".git" / "igx-goals"))
+    return root
+
+
+def _items(root: Path, gid: str) -> dict[str, dict]:
+    return {i.get("plan_key", i["id"]): i for i in _rec(root, gid)["items"]}
+
+
+def test_stop_hook_reconciles_a_goal_with_and_without_a_plan_pointer(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _bare(tmp_path / "bare", monkeypatch)
+    assert _hook(root, monkeypatch, capsys) == {}  # nothing owned: allowed
+    _open_goal("g1")
+    _cli("item", "g1", "--id", "a", "--title", "do a", "--state", "ready", "--session", "s1", "--epoch", "1")
+    assert not (root / AUTO / "active-plan").exists()
+    out = _hook(root, monkeypatch, capsys)  # no pointer: the entry point still reconciles the goal
+    assert out["decision"] == "block" and "[goal g1]" in out["reason"]
+    pointer_root = _plan_project(tmp_path / "with", monkeypatch, "- [ ] one\n")
+    assert _hook(pointer_root, monkeypatch, capsys)["decision"] == "block"  # with a pointer: the same entry point
+
+
+def test_import_plan_goal_is_reconciled_through_the_hook_without_a_pointer(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _bare(tmp_path, monkeypatch)
+    plan = root / "p.md"
+    plan.write_text("- [ ] one\n", encoding="utf-8")
+    monkeypatch.chdir(root)
+    _cli("import-plan", "gp", "--session", "s1", "--plan", str(plan))
+    assert "Ready plan step" in _hook(root, monkeypatch, capsys)["reason"]
+    plan.write_text("- [x] one\n", encoding="utf-8")
+    assert _hook(root, monkeypatch, capsys) == {} and _rec(root, "gp")["status"] == "done"
+
+
+def test_legacy_operator_stop_stops_the_record_and_survives_a_second_plan(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _plan_project(tmp_path, monkeypatch, "- [ ] alpha\n")
+    assert _hook(root, monkeypatch, capsys)["decision"] == "block"
+    gid_a = _gid(root)
+    assert guard.cli(["igx_stop_guard.py", "stop", "--session", "s1"]) == 0
+    capsys.readouterr()
+    assert _rec(root, gid_a)["stopped"] is True  # the legacy stop reached the record
+    plan_b = root / "plan-b.md"
+    plan_b.write_text("- [ ] beta\n", encoding="utf-8")
+    assert guard.cli(["igx_stop_guard.py", "start", str(plan_b), "--session", "s1"]) == 0
+    capsys.readouterr()
+    out = _hook(root, monkeypatch, capsys)
+    assert out["decision"] == "block" and "beta" in out["reason"] and gid_a not in out["reason"]
+    assert _rec(root, gid_a)["stopped"] is True
+
+
+def test_stopped_plans_file_is_applied_to_an_existing_record_at_every_merge(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _plan_project(tmp_path, monkeypatch, "- [ ] one\n")
+    assert _hook(root, monkeypatch, capsys)["decision"] == "block"
+    stopped = {str((root / "plan.md").resolve()): {"session": "s1", "open": 1}}
+    (root / AUTO / "stopped-plans.json").write_text(json.dumps(stopped), encoding="utf-8")  # as the old guard writes
+    (root / "plan.md").write_text("- [ ] one\n- [ ] two\n", encoding="utf-8")  # progress would refuse again
+    assert _hook(root, monkeypatch, capsys) == {}
+    assert _rec(root, _gid(root))["stopped"] is True
+
+
+def test_steps_are_keyed_by_text_so_remove_insert_and_reorder_keep_state(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _plan_project(tmp_path, monkeypatch, "- [ ] a\n- [!] b - waiting: operator\n- [ ] c\n- [ ] c\n")
+    _hook(root, monkeypatch, capsys)
+    gid = _gid(root)
+    first = _items(root, gid)
+    assert set(first) == {"a", "b", "c", "c #2"}  # duplicates get an occurrence suffix
+    fence = ("--session", "s1", "--epoch", str(_rec(root, gid)["lease"]["epoch"]))
+    _cli("wait", gid, "--kind", "checks", "--arg", "abc", "--item", first["b"]["id"], *fence)
+    _cli("item", gid, "--id", "cli-item", "--title", "by cli", "--state", "ready", *fence)
+    plan = root / "plan.md"
+    plan.write_text("- [x] a\n- [ ] c\n- [ ] c\n- [ ] new\n- [!] b - waiting: operator\n", encoding="utf-8")
+    _hook(root, monkeypatch, capsys)  # a done; insert new; reorder
+    now = _items(root, gid)
+    assert {k: v["state"] for k, v in now.items()} == {
+        "a": "done", "b": "waiting", "c": "ready", "c #2": "ready", "new": "ready", "cli-item": "ready"}  # fmt: skip
+    assert now["b"]["id"] == first["b"]["id"] and now["a"]["id"] == first["a"]["id"]
+    assert {"checks abc", f"operator {first['b']['id']}"} <= {w["key"] for w in _rec(root, gid)["waits"]}
+    plan.write_text("- [x] a\n- [x] b\n- [x] c\n", encoding="utf-8")  # the second c, and new, are removed
+    _hook(root, monkeypatch, capsys)
+    assert set(_items(root, gid)) == {"a", "b", "c", "cli-item"}  # a CLI item is never dropped by the merge
+    ids = {i["id"] for i in _rec(root, gid)["items"]}
+    assert all(w.get("item") in ids for w in _rec(root, gid)["waits"])
+
+
+def test_a_step_removed_from_the_plan_no_longer_refuses_and_the_goal_closes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _plan_project(tmp_path, monkeypatch, "- [x] a\n- [ ] b\n- [ ] c\n")
+    assert _hook(root, monkeypatch, capsys)["decision"] == "block"
+    gid = _gid(root)
+    (root / "plan.md").write_text("- [x] a\n- [x] b\n", encoding="utf-8")  # c dropped, b checked
+    assert _hook(root, monkeypatch, capsys) == {}
+    assert _rec(root, gid)["status"] == "done" and not (root / AUTO / "active-plan").exists()
+
+
+def test_a_changed_waiting_text_replaces_the_wait_and_gets_the_wakeup_refusal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _plan_project(tmp_path, monkeypatch, "- [ ] a\n- [!] b - waiting: reviewer\n")
+    _hook(root, monkeypatch, capsys)
+    gid = _gid(root)
+    assert [w["kind"] for w in _rec(root, gid)["waits"]] == ["task"]
+    (root / "plan.md").write_text("- [x] a\n- [!] b - waiting: operator\n", encoding="utf-8")
+    out = _hook(root, monkeypatch, capsys)
+    assert [w["kind"] for w in _rec(root, gid)["waits"]] == ["operator"]
+    assert out["decision"] == "block" and "wake-up" in out["reason"]
+
+
+def test_every_plan_backed_goal_is_merged_from_its_own_plan_and_a_missing_plan_does_not_refuse(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _bare(tmp_path, monkeypatch)
+    monkeypatch.chdir(root)
+    plans = {"ga": root / "a.md", "gb": root / "b.md"}
+    for gid, plan in plans.items():
+        plan.write_text("- [ ] one\n- [ ] two\n", encoding="utf-8")
+        _cli("import-plan", gid, "--session", "s1", "--plan", str(plan))
+    out = _hook(root, monkeypatch, capsys)
+    assert "[goal ga]" in out["reason"] and "[goal gb]" in out["reason"]
+    plans["ga"].write_text("- [x] one\n- [x] two\n", encoding="utf-8")  # ga is finished, gb is not
+    plans["gb"].write_text("- [x] one\n- [ ] two\n- [ ] three\n", encoding="utf-8")
+    out = _hook(root, monkeypatch, capsys)
+    assert "[goal gb]" in out["reason"] and "[goal ga]" not in out["reason"]
+    assert _rec(root, "ga")["status"] == "done"
+    assert {k: v["state"] for k, v in _items(root, "gb").items()} == {"one": "done", "two": "ready", "three": "ready"}
+    plans["gb"].unlink()  # the plan file is gone: logged, no refusal for its steps, the steps stay in the record
+    assert _hook(root, monkeypatch, capsys) == {}
+    assert len(_rec(root, "gb")["items"]) == 3 and _rec(root, "gb")["status"] != "done"
+    assert "plan file missing" in (root / AUTO / "reconcile.jsonl").read_text(encoding="utf-8")
+
+
+# --- review round 2: resume, relative plan paths, legacy records, wait text, transition table -----------------------
+
+
+def _stop_via(verb: str) -> None:
+    assert guard.cli(["igx_stop_guard.py", verb, "--session", "s1"]) == 0
+
+
+@pytest.mark.parametrize(("verb", "route"), [("stop", "start"), ("cancel", "start"), ("stop", "goal")])
+def test_resume_after_a_legacy_stop_restores_enforcement(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], verb: str, route: str
+) -> None:
+    root = _plan_project(tmp_path, monkeypatch, "- [ ] one\n- [ ] two\n")
+    assert _hook(root, monkeypatch, capsys)["decision"] == "block"
+    gid = _gid(root)
+    _stop_via(verb)
+    assert _hook(root, monkeypatch, capsys) == {}  # stopped: allowed
+    if route == "start":
+        assert guard.cli(["igx_stop_guard.py", "start", str(root / "plan.md"), "--resume", "--session", "s1"]) == 0
+    else:
+        _cli("resume", gid)  # the record's own resume also removes the legacy stop entry
+    assert _rec(root, gid)["stopped"] is False
+    assert _hook(root, monkeypatch, capsys)["decision"] == "block"  # the open step is refused again
+
+
+def test_a_relative_plan_path_is_stored_absolute_and_never_read_from_the_hook_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _bare(tmp_path, monkeypatch)
+    sub = root / "sub"
+    sub.mkdir()
+    (root / "p.md").write_text("- [ ] one\n", encoding="utf-8")
+    monkeypatch.chdir(sub)
+    _cli("import-plan", "gp", "--session", "s1", "--plan", "p.md")  # relative: against the checkout root
+    assert _rec(root, "gp")["source_plan"] == str((root / "p.md").resolve())
+    (sub / "p.md").write_text("- [x] other\n", encoding="utf-8")  # a same-named file in the hook's directory
+    assert "Ready plan step" in _hook(root, monkeypatch, capsys, cwd=sub)["reason"]  # Stop from a sub-directory
+    assert [i["plan_key"] for i in _rec(root, "gp")["items"]] == ["one"]
+    legacy = _rec(root, "gp")
+    legacy["source_plan"] = "p.md"  # an older record with a relative path
+    goal.save(root / ".git" / "igx-goals", legacy)
+    (root / "p.md").write_text("- [ ] one\n- [ ] two\n", encoding="utf-8")  # a new digest: refused through the old path
+    assert "two" in _hook(root, monkeypatch, capsys, cwd=sub)["reason"]
+    assert _rec(root, "gp")["source_plan"] == str((root / "p.md").resolve())
+    (root / "p.md").unlink()  # missing at the checkout root: never the file in the sub-directory
+    assert _hook(root, monkeypatch, capsys, cwd=sub) == {}
+    assert "plan file missing" in (root / AUTO / "reconcile.jsonl").read_text(encoding="utf-8")
+
+
+def test_a_record_imported_by_the_earlier_code_is_replaced_by_text_keyed_steps(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _bare(tmp_path, monkeypatch)
+    plan = root / "p.md"
+    plan.write_text("- [x] one\n- [x] two\n- [x] three - waiting: operator\n", encoding="utf-8")
+    rec = goal.new_record("gl", "o", "s1", [], 1.0)
+    rec["source_plan"] = str(plan)
+    rec["items"] = [
+        {"id": "s1", "title": "one", "state": "ready", "after": [], "scope": [], "attempts": 0},
+        {"id": "s2", "title": "two", "state": "ready", "after": [], "scope": [], "attempts": 0},
+        {"id": "s3", "title": "three", "state": "waiting", "after": [], "scope": [], "attempts": 0,
+         "wait": "operator s3"},
+    ]  # fmt: skip
+    goal.set_wait(rec, "operator", "s3", item="s3")
+    assert goal.create(root / ".git" / "igx-goals", rec)
+    assert _hook(root, monkeypatch, capsys) == {}  # the legacy steps no longer refuse
+    got = _rec(root, "gl")
+    assert got["status"] == "done" and {i["plan_key"] for i in got["items"]} == {"one", "two", "three"}
+    assert [w for w in got["waits"] if w["key"] == "operator s3"] == []
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [("CI of PR 1", "CI of PR 2"), ("Operator decision on x", "Operator decision on y")],
+)
+def test_a_changed_waiting_text_of_the_same_kind_is_refused_once_for_a_wakeup(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], before: str, after: str
+) -> None:
+    root = _plan_project(tmp_path, monkeypatch, f"- [x] a\n- [!] b - waiting: {before}\n")
+    assert "wake-up" in _hook(root, monkeypatch, capsys)["reason"]
+    assert _hook(root, monkeypatch, capsys) == {}  # once per digest
+    (root / "plan.md").write_text(f"- [x] a\n- [!] b - waiting: {after}\n", encoding="utf-8")
+    out = _hook(root, monkeypatch, capsys)
+    assert "wake-up" in out["reason"]
+    assert [w["text"] for w in _rec(root, _gid(root))["waits"]] == [after]
+
+
+# Transition table (plan-backed goal P, CLI-opened goal C), each cell through guard.hook() unless noted.
+
+
+def test_table_cli_goal_stop_resume_wake_and_other_session(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _bare(tmp_path, monkeypatch)
+    _open_goal("g1")
+    _cli("item", "g1", "--id", "a", "--title", "do a", "--state", "ready", "--session", "s1", "--epoch", "1")
+    assert _hook(root, monkeypatch, capsys, session="s2") == {}  # another session
+    assert _hook(root, monkeypatch, capsys, stop_hook_active=True) == {}  # stop_hook_active
+    assert _hook(root, monkeypatch, capsys)["decision"] == "block"
+    _cli("stop", "g1", "--session", "s1")
+    assert _hook(root, monkeypatch, capsys) == {}  # stop
+    _cli("resume", "g1")
+    assert _hook(root, monkeypatch, capsys)["decision"] == "block"  # resume
+    fence = ("--session", "s1", "--epoch", "1")
+    _cli("item", "g1", "--id", "a", "--title", "do a", "--state", "waiting", "--wait", "operator x", *fence)
+    _cli("wait", "g1", "--kind", "operator", "--arg", "x", "--item", "a", *fence)
+    assert "igx_goal wake" in _hook(root, monkeypatch, capsys)["reason"]
+    _cli("wake", "g1", "--job", "none", *fence)
+    _cli("item", "g1", "--id", "b", "--title", "more", "--state", "done", *fence)
+    assert _hook(root, monkeypatch, capsys) == {}  # wake recorded
+
+
+def test_table_plan_goal_other_session_sub_directory_and_stop_hook_active(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _plan_project(tmp_path, monkeypatch, "- [ ] one\n")
+    sub = root / "a" / "b"
+    sub.mkdir(parents=True)
+    assert _hook(root, monkeypatch, capsys, session="s2") == {}
+    assert _hook(root, monkeypatch, capsys, stop_hook_active=True) == {}
+    assert _hook(root, monkeypatch, capsys, cwd=sub)["decision"] == "block"  # with a pointer, from a sub-directory
+    assert _rec(root, _gid(root))["stopped"] is False
+
+
+def test_table_plan_edits_rename_and_pointer_plan_deleted(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _plan_project(tmp_path, monkeypatch, "- [ ] a\n- [ ] b\n")
+    assert _hook(root, monkeypatch, capsys)["decision"] == "block"
+    gid = _gid(root)
+    plan = root / "plan.md"
+    plan.write_text("- [x] a\n- [ ] b renamed\n", encoding="utf-8")  # text changed: the old step is a removed step
+    assert "b renamed" in _hook(root, monkeypatch, capsys)["reason"]
+    assert set(_items(root, gid)) == {"a", "b renamed"}
+    plan.unlink()  # the pointer plan is deleted: logged, no refusal, the steps stay
+    assert _hook(root, monkeypatch, capsys) == {}
+    assert len(_rec(root, gid)["items"]) == 2 and _rec(root, gid)["status"] != "done"
+
+
+def test_table_autostart_after_a_stop_and_for_a_new_plan(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _plan_project(tmp_path, monkeypatch, "- [ ] one\n- [ ] two\n")
+    assert _hook(root, monkeypatch, capsys)["decision"] == "block"
+    _stop_via("stop")
+
+    def accept(plan: Path) -> str:
+        event = {
+            "tool_name": "ExitPlanMode",
+            "session_id": "s1",
+            "cwd": str(root),
+            "tool_input": {"planFilePath": str(plan)},
+        }
+        monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(event)))
+        capsys.readouterr()
+        assert guard.autostart() == 0
+        return capsys.readouterr().out
+
+    assert "STOPPED" in accept(root / "plan.md")  # a stopped plan is not restarted by plan acceptance
+    assert _hook(root, monkeypatch, capsys) == {}
+    fresh = root / "fresh.md"
+    fresh.write_text("- [ ] x\n- [ ] y\n", encoding="utf-8")
+    assert "now the active plan" in accept(fresh)
+    assert "x" in _hook(root, monkeypatch, capsys)["reason"]
+
+
+@pytest.mark.parametrize("mode", ["off", "shadow"])
+def test_table_modes_off_and_shadow_use_the_old_guard_and_ignore_goal_records(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], mode: str
+) -> None:
+    root = _bare(tmp_path / "c", monkeypatch)
+    _open_goal("g1")
+    _cli("item", "g1", "--id", "a", "--title", "do a", "--state", "ready", "--session", "s1", "--epoch", "1")
+    monkeypatch.setenv("IGX_GOAL_MODE", mode)
+    assert _hook(root, monkeypatch, capsys) == {}  # a CLI goal alone is not the old guard's business
+    monkeypatch.delenv("IGX_GOAL_MODE")
+    plan_root = _plan_project(tmp_path / "p", monkeypatch, "- [ ] one\n")
+    monkeypatch.setenv("IGX_GOAL_MODE", mode)
+    (plan_root / AUTO / "stop-state.json").write_text(json.dumps({"owner": "s1"}), encoding="utf-8")
+    assert "Open plan step" in _hook(plan_root, monkeypatch, capsys, last_assistant_message="done")["reason"]
+    monkeypatch.delenv("IGX_GOAL_MODE")
+    assert "Ready plan step" in _hook(plan_root, monkeypatch, capsys)["reason"]
+
+
+# --- review round 3: dependencies on plan steps, per-goal failures, resume details -----------------------------------
+
+
+def _fence(root: Path, gid: str) -> tuple[str, ...]:
+    return ("--session", "s1", "--epoch", str(_rec(root, gid)["lease"]["epoch"]))
+
+
+def _ids(root: Path, gid: str) -> set[str]:
+    return {i["id"] for i in _rec(root, gid)["items"]}
+
+
+def test_a_dependency_on_a_plan_step_follows_a_reason_suffix_and_is_dropped_when_the_step_is_gone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _plan_project(tmp_path, monkeypatch, "- [x] a\n- [ ] b\n")
+    _hook(root, monkeypatch, capsys)
+    gid = _gid(root)
+    b_id = _items(root, gid)["b"]["id"]
+    _cli("item", gid, "--id", "cli1", "--title", "by cli", "--state", "ready", "--after", b_id, *_fence(root, gid))
+    plan = root / "plan.md"
+    plan.write_text("- [x] a\n- [!] b - some reason\n", encoding="utf-8")  # same key as "- [ ] b": the id stays
+    _hook(root, monkeypatch, capsys)
+    assert _items(root, gid)["b"]["id"] == b_id and _items(root, gid)["cli1"]["after"] == [b_id]
+    plan.write_text("- [x] a\n- [x] b2\n", encoding="utf-8")  # a text edit is a new step: b is really gone
+    out = _hook(root, monkeypatch, capsys)
+    assert "by cli" in out["reason"]  # the dependent step became ready: refused, not switched off
+    assert _items(root, gid)["cli1"]["after"] == [] and b_id not in _ids(root, gid)
+    assert "dependency on a removed plan step" in (root / AUTO / "reconcile.jsonl").read_text(encoding="utf-8")
+    _cli("item", gid, "--id", "cli2", "--title", "later", "--state", "ready", *_fence(root, gid))  # still accepted
+
+
+def test_a_dependency_on_a_legacy_step_is_remapped_by_the_migration(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _bare(tmp_path, monkeypatch)
+    plan = root / "p.md"
+    plan.write_text("- [ ] one\n- [x] two\n", encoding="utf-8")
+    rec = goal.new_record("gl", "o", "s1", [], 1.0)
+    rec["source_plan"] = str(plan)
+    base = {"after": [], "scope": [], "attempts": 0}
+    rec["items"] = [
+        {"id": "s1", "title": "one", "state": "ready", **base},
+        {"id": "s2", "title": "two", "state": "done", **base},
+        {"id": "cli1", "title": "by cli", "state": "ready", **{**base, "after": ["s1"]}},
+    ]
+    assert goal.create(root / ".git" / "igx-goals", rec)
+    assert "one" in _hook(root, monkeypatch, capsys)["reason"]  # not switched off by an unknown dependency
+    got = _items(root, "gl")
+    assert got["cli1"]["after"] == [got["one"]["id"]] and "s1" not in _ids(root, "gl")
+    _cli("item", "gl", "--id", "cli2", "--title", "later", "--state", "ready", *_fence(root, "gl"))
+
+
+def test_a_dependency_on_a_set_aside_step_is_unsatisfied_for_that_item_only(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _bare(tmp_path, monkeypatch)
+    plan = root / "p.md"
+    plan.write_text("- [ ] one\n", encoding="utf-8")
+    monkeypatch.chdir(root)
+    _cli("import-plan", "gp", "--session", "s1", "--plan", str(plan))
+    one_id = _items(root, "gp")["one"]["id"]
+    fence = _fence(root, "gp")
+    _cli("item", "gp", "--id", "dep", "--title", "dependent", "--state", "ready", "--after", one_id, *fence)
+    _cli("item", "gp", "--id", "free", "--title", "independent", "--state", "ready", *fence)
+    plan.unlink()
+    out = _hook(root, monkeypatch, capsys)
+    assert "independent" in out["reason"] and "dependent:" not in out["reason"]  # independent items still enforced
+    assert one_id in _ids(root, "gp")  # the set-aside step is kept
+    _cli("item", "gp", "--id", "later", "--title", "later", "--state", "done", *fence)  # writes still accepted
+    _cli("item", "gp", "--id", "free", "--title", "independent", "--state", "done", *fence)
+    assert "wake-up" not in _hook(root, monkeypatch, capsys).get("reason", "")
+
+
+def test_one_undecodable_plan_file_affects_only_its_own_goal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _bare(tmp_path, monkeypatch)
+    monkeypatch.chdir(root)
+    for gid in ("ga", "gb"):
+        (root / f"{gid}.md").write_text("- [ ] one\n", encoding="utf-8")
+        _cli("import-plan", gid, "--session", "s1", "--plan", str(root / f"{gid}.md"))
+    (root / "gb.md").write_bytes(b"\xff\xfe broken\n- [ ] one\n")
+    out = _hook(root, monkeypatch, capsys)
+    assert "[goal ga]" in out["reason"] and "[goal gb]" not in out["reason"]
+    assert "plan file unreadable" in (root / AUTO / "reconcile.jsonl").read_text(encoding="utf-8")
+    assert len(_rec(root, "gb")["items"]) == 1
+
+
+def test_the_pointer_record_gets_an_absolute_plan_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _plan_project(tmp_path, monkeypatch, "- [ ] one\n")
+    _hook(root, monkeypatch, capsys)
+    gid = _gid(root)
+    rec = _rec(root, gid)
+    rec["source_plan"] = "plan.md"  # an older record
+    goal.save(root / ".git" / "igx-goals", rec)
+    _hook(root, monkeypatch, capsys)
+    assert _rec(root, gid)["source_plan"] == str((root / "plan.md").resolve())
+
+
+def test_resume_from_a_sub_directory_clears_the_stop_entry_of_a_relative_record_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _bare(tmp_path, monkeypatch)
+    sub = root / "sub"
+    sub.mkdir()
+    (root / "p.md").write_text("- [ ] one\n", encoding="utf-8")
+    monkeypatch.chdir(root)
+    _cli("import-plan", "gp", "--session", "s1", "--plan", "p.md")
+    rec = _rec(root, "gp")
+    rec["source_plan"] = "p.md"
+    goal.save(root / ".git" / "igx-goals", rec)
+    (root / AUTO).mkdir(parents=True)
+    entry = root / AUTO / "stopped-plans.json"
+    entry.write_text(json.dumps({str((root / "p.md").resolve()): {"open": 1}}), encoding="utf-8")
+    monkeypatch.chdir(sub)
+    _cli("resume", "gp")
+    assert json.loads(entry.read_text(encoding="utf-8")) == {}
+
+
+def test_shadow_resume_never_touches_the_real_stopped_plans_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _bare(tmp_path, monkeypatch)
+    plan = root / "p.md"
+    plan.write_text("- [ ] one\n", encoding="utf-8")
+    monkeypatch.chdir(root)
+    _cli("import-plan", "gp", "--session", "s1", "--plan", str(plan))
+    (root / AUTO).mkdir(parents=True)
+    entry = root / AUTO / "stopped-plans.json"
+    entry.write_text(json.dumps({str(plan.resolve()): {"open": 1}}), encoding="utf-8")
+    _cli("--shadow", "resume", "gp")
+    assert str(plan.resolve()) in json.loads(entry.read_text(encoding="utf-8"))
+    _cli("resume", "gp")
+    assert json.loads(entry.read_text(encoding="utf-8")) == {}
+
+
+def test_start_resume_that_cannot_clear_the_record_stop_fails_truthfully(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _plan_project(tmp_path, monkeypatch, "- [ ] one\n- [ ] two\n")
+    _hook(root, monkeypatch, capsys)
+    gid = _gid(root)
+    _stop_via("stop")
+    sys.path.insert(0, str(Path(rc.__file__).resolve().parent))
+    import igx_goal as bare_goal  # noqa: PLC0415
+
+    def boom(*_args: object, **_kw: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(bare_goal, "resume", boom)
+    capsys.readouterr()
+    assert guard.cli(["igx_stop_guard.py", "start", str(root / "plan.md"), "--resume", "--session", "s1"]) == 6
+    err = capsys.readouterr().err
+    assert "NOT resumed" in err and "disk full" in err
+    assert _rec(root, gid)["stopped"] is True
+    assert str((root / "plan.md").resolve()) in json.loads((root / AUTO / "stopped-plans.json").read_text("utf-8"))

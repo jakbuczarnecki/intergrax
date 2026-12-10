@@ -363,6 +363,7 @@ def resume(gdir: Path, goal: str) -> dict:
     with locked(gdir):
         rec = load(gdir, goal)
         rec["stopped"], rec["stop"] = False, None
+        rec["refusal"] = None  # a resumed goal may be refused again
         save(gdir, rec)
         return rec
 
@@ -790,24 +791,50 @@ def import_plan(goal: str, plan: Path, session: str, root: Path, now: float) -> 
         [{"path": str(plan), "commit": "", "blob": hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()}],  # noqa: S324
         now,
     )
-    rec["source_plan"] = str(plan)
+    rec["source_plan"] = str(plan.resolve())  # always absolute: a relative path means a different file elsewhere
     rec["stopped"] = str(plan.resolve()) in stopped
-    n = 0
+    seen: dict[str, int] = {}
     for line in data.decode("utf-8", errors="replace").splitlines():
         m = _STEP.match(line)
         if not m:
             continue
-        n += 1
         mark, title = m.group(1).lower(), m.group(2)
-        item = {"id": f"s{n}", "title": title, "after": [], "scope": [], "attempts": 0}
+        base = _WAITING.sub("", title).rstrip(" -:")
+        base = base.split(" - ")[0] if mark == "!" else base  # a blocked step's `- <reason>` is not part of its key
+        key = " ".join(base.split()).lower()  # the step text without mark, reason and wait
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            key = f"{key} #{seen[key]}"  # a duplicate step gets an occurrence suffix
+        item = {"id": "p" + hashlib.sha1(key.encode()).hexdigest()[:10], "title": title}  # noqa: S324
+        item |= {"after": [], "scope": [], "attempts": 0, "plan_key": key}
         item["state"] = "done" if mark == "x" else "blocked" if mark == "!" else "ready"
         wait = _WAITING.search(title) if mark == "!" else None
+        item["plan_wait"] = wait.group(1).strip() if wait else ""
         if wait:
             kind = wait_kind(wait.group(1))
             item["state"], item["wait"] = "waiting", f"{kind} {item['id']}"
-            set_wait(rec, kind, item["id"], item=item["id"])
+            set_wait(rec, kind, item["id"], item=item["id"], text=item["plan_wait"])
+        item["plan_state"] = item["state"]
         rec["items"].append(item)
     return rec
+
+
+def repo_root(start: Path) -> Path:
+    """Nearest parent holding ``.git`` (the checkout), else ``start``."""
+    here = start.resolve()
+    return next((p for p in (here, *here.parents) if (p / ".git").exists()), here)
+
+
+def clear_stopped_plan(root: Path, source_plan: str) -> None:
+    """Drop the plan from the legacy ``stopped-plans.json`` so a later merge does not stop the record again.
+
+    A relative ``source_plan`` (older record) is relative to the checkout ``root``, as everywhere else."""
+    path = root / ".tmp/session/autonomy/stopped-plans.json"
+    plan = Path(source_plan)
+    with contextlib.suppress(OSError, ValueError):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if data.pop(str((plan if plan.is_absolute() else root / plan).resolve()), None) is not None:
+            path.write_text(json.dumps(data), encoding="utf-8")
 
 
 def export_plan(rec: dict, out: Path, root: Path) -> None:
@@ -942,10 +969,14 @@ def _run(a) -> dict:  # noqa: ANN001, C901, PLR0911, PLR0912
         stop(gdir, goal, a.session)
         return {"stopped": goal}
     if verb == "resume":
-        resume(gdir, goal)
+        rec = resume(gdir, goal)
+        if rec.get("source_plan") and not a.shadow:  # the shadow store never touches the real stopped-plans file
+            clear_stopped_plan(repo_root(root), rec["source_plan"])  # the legacy stop file would stop it again
         return {"resumed": goal}
     if verb == "import-plan":
-        rec = import_plan(goal, Path(a.plan), a.session, root, now)
+        plan = Path(a.plan)
+        plan = plan if plan.is_absolute() else repo_root(root) / plan  # relative: against the checkout root
+        rec = import_plan(goal, plan, a.session, root, now)
         if not create(gdir, rec):  # one exclusive path, shadow or not: an existing record is never replaced
             raise Refused(f"goal {goal} exists; import-plan never replaces a record")
         return {"goal": goal, "items": len(rec["items"]), "epoch": 1}
