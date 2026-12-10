@@ -1,0 +1,1628 @@
+{
+  "baseline": {
+    "on_development": "yes (merge-base --is-ancestor exit 0)",
+    "revision": "a3ca484201a870039925a07d756c21c3fc34400a",
+    "specification": "docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md",
+    "specification_sha256": "04927f795069a3e927c68b3ad9e2b742de1a35e357b8d68cc51263e301d89e79",
+    "tree": "e49a518328a4ce5de3cec26b458fc97cd7800cd3"
+  },
+  "census": {
+    "coordination_files": [
+      {
+        "bytes": 6021,
+        "path": "coordination/enterprise-campaign/0001-otlp-p2c-independent-qualification/REPORT.md",
+        "sha256": "095f895181d6e61e317faffe98d3a05d3d1568d39a08093a4f9681f3cfcb6248"
+      },
+      {
+        "bytes": 25809,
+        "path": "coordination/enterprise-campaign/0001-otlp-p2c-independent-qualification/SPEC.md",
+        "sha256": "8fc2903a32abfbab78cad0f2165fd76f069ea2292873ddb2138d2099ad15acbe"
+      },
+      {
+        "bytes": 6242,
+        "path": "coordination/enterprise-campaign/0002-otlp-p2c-exact-candidate-receipt/REPORT.md",
+        "sha256": "4e93759428810bfe921d7d4e98465849af3ed1771d97f1a3d9b0f7ed53cc2cd8"
+      },
+      {
+        "bytes": 17212,
+        "path": "coordination/enterprise-campaign/0002-otlp-p2c-exact-candidate-receipt/SPEC.md",
+        "sha256": "b6316d896713cb0a94a3bd839db145f2b99f4b226ef09b08cb719d8d9f734547"
+      },
+      {
+        "bytes": 6385,
+        "path": "coordination/enterprise-campaign/0003-r01-architecture-recovery-gate/REPORT.md",
+        "sha256": "f2158ebe454dc4997560858bcac43f45ba2dca1a9fb06e1d0c5eb7861fe0bce6"
+      },
+      {
+        "bytes": 18967,
+        "path": "coordination/enterprise-campaign/0003-r01-architecture-recovery-gate/SPEC.md",
+        "sha256": "263dec5507e166ead37cf482a6de4a076e54e1d0959c82812512932bb40d14b5"
+      },
+      {
+        "bytes": 3508,
+        "path": "coordination/enterprise-campaign/0004-r11-lkw-replay-disposition/REPORT.md",
+        "sha256": "e4fe315ec4a4e8c18e65696d3bc16f1d18bc11982874c8bba11b8d0cf646211f"
+      },
+      {
+        "bytes": 21453,
+        "path": "coordination/enterprise-campaign/0004-r11-lkw-replay-disposition/SPEC.md",
+        "sha256": "e0c418e5259ed86cc7229ba2c9cd8bfc89617b0bf0ec70dd8961ff7c7f657800"
+      },
+      {
+        "bytes": 8711,
+        "path": "coordination/enterprise-campaign/0005-r11-published-disposition-verification/REPORT.md",
+        "sha256": "06bd3468a52c29a3af971103de5b26dab9461a52ac86286edbc0eaeed0977e97"
+      },
+      {
+        "bytes": 19452,
+        "path": "coordination/enterprise-campaign/0005-r11-published-disposition-verification/SPEC.md",
+        "sha256": "a79bf469f63c270a4e16736c3813c3a37f2fbd739386915525d65935b3a2d6cb"
+      },
+      {
+        "bytes": 24748,
+        "path": "coordination/enterprise-campaign/0006-r04-strict-gca-startup-lifecycle-repair/SPEC.md",
+        "sha256": "1bd1e6faf28202045650f0a4310e0c6104fe542fd0df259123d57a37d363fd9f"
+      },
+      {
+        "bytes": 8784,
+        "path": "coordination/enterprise-campaign/0007-r04-strict-gca-startup-lifecycle-repair-v15/REPORT.md",
+        "sha256": "95e92078b50f8fd3ce3fa1daf99dd5bcdcbde3551f83e95124638a2475d2747f"
+      },
+      {
+        "bytes": 15002,
+        "path": "coordination/enterprise-campaign/0007-r04-strict-gca-startup-lifecycle-repair-v15/SPEC.md",
+        "sha256": "f09378dcb97c5bef2b72db53a75b98d7abeecbdebfcb44219ea317c1f3bdd3ec"
+      },
+      {
+        "bytes": 10808,
+        "path": "coordination/enterprise-campaign/0008-ec-0007-candidate-acceptance-verification/REPORT.md",
+        "sha256": "b62ff22d84de69c64d93f7dd662931009d76b41bda44b84df736520a00357fe8"
+      },
+      {
+        "bytes": 12062,
+        "path": "coordination/enterprise-campaign/0008-ec-0007-candidate-acceptance-verification/SPEC.md",
+        "sha256": "20a1acbd0fe0829bf1e4505ecd77cc8443a89f0538bfec1f8c881e425b123174"
+      },
+      {
+        "bytes": 11676,
+        "path": "coordination/enterprise-campaign/0009-ec-0007-r04-repair-acceptance-on-green-development/REPORT.md",
+        "sha256": "982e04aa872576560fafb59cd34dec6e5c9f601321c32a622d35dd3bd5053a73"
+      },
+      {
+        "bytes": 15289,
+        "path": "coordination/enterprise-campaign/0009-ec-0007-r04-repair-acceptance-on-green-development/SPEC.md",
+        "sha256": "d7a7cb9186beb049448393a1f2e5f223dfb0249d4e0f7d88ea9bcfe66912c359"
+      },
+      {
+        "bytes": 13136,
+        "path": "coordination/enterprise-campaign/0010-ec-0007-r04-acceptance-after-ticket-merge/REPORT.md",
+        "sha256": "7b32482ab77e9081fbb09c8ef026c52d961408c3c71ce6aa03cfb9f7d1cc45f1"
+      },
+      {
+        "bytes": 17161,
+        "path": "coordination/enterprise-campaign/0010-ec-0007-r04-acceptance-after-ticket-merge/SPEC.md",
+        "sha256": "9c9b031cce7d0df1d27c484ca84f883cfa6655c253333560c9515714d7baad83"
+      },
+      {
+        "bytes": 20750,
+        "path": "coordination/enterprise-campaign/0011-ec-0007-r04-acceptance-squash-publication/SPEC.md",
+        "sha256": "b4826774b1588f15e20e9178b5b09c06c3b98b48efaf805660633509d9da1269"
+      },
+      {
+        "bytes": 22157,
+        "path": "coordination/enterprise-campaign/0012-ec-0007-r04-acceptance-first-parent-checker/SPEC.md",
+        "sha256": "d6a89ea2a4edfe9dd05dec35b00f21895f61ea2c962227403ecdd48bc8c08934"
+      },
+      {
+        "bytes": 20682,
+        "path": "coordination/enterprise-campaign/0013-ec-0007-r04-acceptance-protected-path-freeze/SPEC.md",
+        "sha256": "d4d321a21c2e1f0ce41ace903fc7681b8a401286134e71c40f6592c49be84e5c"
+      },
+      {
+        "bytes": 18140,
+        "path": "coordination/enterprise-campaign/0014-ec-0007-r04-acceptance-parallel-merges/SPEC.md",
+        "sha256": "598044d5c48853af32e4ec92bfa2dafad3425ff530caad596989ca3540bd1170"
+      }
+    ],
+    "ec_receipts": [
+      {
+        "bytes": 3401,
+        "ec_rows": [
+          "EC-01",
+          "EC-20",
+          "EC-24"
+        ],
+        "owning_tasks": [
+          "ECS-S0-01",
+          "ECS-S0-02",
+          "ECS-S0-03",
+          "ECS-S1-01",
+          "ECS-S1-10",
+          "ECS-S1-15"
+        ],
+        "path": "docs/project/maintainers/qualification/EC01_EC20_EC24_EVIDENCE_RECEIPT.md",
+        "sha256": "378dec6577397b5acedda9772beea63d5e03523459b2251752275ea339a5c8f0"
+      },
+      {
+        "bytes": 4886,
+        "ec_rows": [
+          "EC-08"
+        ],
+        "owning_tasks": [
+          "ECS-S2-01",
+          "ECS-S2-02",
+          "ECS-S2-03"
+        ],
+        "path": "docs/project/maintainers/qualification/EC08_EVIDENCE_RECEIPT.md",
+        "sha256": "7d49400253262bb44f1431dcc1ee7c98b85bf9751137f5d9d927b5551fb1fab7"
+      },
+      {
+        "bytes": 1803,
+        "ec_rows": [
+          "EC-08"
+        ],
+        "owning_tasks": [
+          "ECS-S2-01",
+          "ECS-S2-02",
+          "ECS-S2-03"
+        ],
+        "path": "docs/project/maintainers/qualification/EC08_R2_EVIDENCE_RECEIPT.md",
+        "sha256": "c8377deb787116839c15b3cdf35969ef3b61b42410c3bfe3666183c7e1551d2b"
+      },
+      {
+        "bytes": 5463,
+        "ec_rows": [
+          "EC-09",
+          "EC-12",
+          "EC-23"
+        ],
+        "owning_tasks": [
+          "ECS-S3-03",
+          "ECS-S3-05",
+          "ECS-S3-06",
+          "ECS-S3-07",
+          "ECS-S3-08",
+          "ECS-S3-09",
+          "ECS-S5-29",
+          "ECS-S6-01"
+        ],
+        "path": "docs/project/maintainers/qualification/EC09_EC12_EC23_BLOCKER_RECEIPT.md",
+        "sha256": "a9302f19d4a1ca5e8e76ac5be874e885f24926124818ce0f71c17c4ea30d5672"
+      },
+      {
+        "bytes": 5382,
+        "ec_rows": [
+          "EC-14"
+        ],
+        "owning_tasks": [
+          "ECS-S3-10",
+          "ECS-S3-11",
+          "ECS-S3-12",
+          "ECS-S3-13",
+          "ECS-S3-14",
+          "ECS-S3-15"
+        ],
+        "path": "docs/project/maintainers/qualification/EC14_EVIDENCE_RECEIPT.md",
+        "sha256": "89f74722d3e7694fd02f30c3ee3af7853cefb9e7c7aa9407d35832bca052e4a2"
+      },
+      {
+        "bytes": 3137,
+        "ec_rows": [
+          "EC-15",
+          "EC-16"
+        ],
+        "owning_tasks": [
+          "ECS-S5-01",
+          "ECS-S5-28",
+          "ECS-S5-29",
+          "ECS-S5-30",
+          "ECS-S5-31",
+          "ECS-S5-32",
+          "ECS-S5-43"
+        ],
+        "path": "docs/project/maintainers/qualification/EC15_EC16_EVIDENCE_RECEIPT.md",
+        "sha256": "81e0fdd8602ae23c831d72de41b0925440de3b54df5e40fce2eb3ed7df9e9e27"
+      },
+      {
+        "bytes": 8532,
+        "ec_rows": [
+          "EC-15"
+        ],
+        "owning_tasks": [
+          "ECS-S5-01",
+          "ECS-S5-43"
+        ],
+        "path": "docs/project/maintainers/qualification/EC15_EVIDENCE_REUSE_CLASSIFICATION_c184d0573.json",
+        "sha256": "b7593e50e934d04aad508179becc7e833846cd3c65043649ae91c4d0ffd66ce5"
+      },
+      {
+        "bytes": 2399,
+        "ec_rows": [
+          "EC-15"
+        ],
+        "owning_tasks": [
+          "ECS-S5-01",
+          "ECS-S5-43"
+        ],
+        "path": "docs/project/maintainers/qualification/EC15_EVIDENCE_REUSE_CLASSIFICATION_c184d0573.md",
+        "sha256": "9190ca6db3bb1ad9c09dced58f51e5ea08ef54eb793924cbd55927d0851d5e28"
+      },
+      {
+        "bytes": 4198,
+        "ec_rows": [
+          "EC-16"
+        ],
+        "owning_tasks": [
+          "ECS-S5-28",
+          "ECS-S5-29",
+          "ECS-S5-30",
+          "ECS-S5-31",
+          "ECS-S5-32"
+        ],
+        "path": "docs/project/maintainers/qualification/EC16_CAMPAIGN_C_RECEIPT.md",
+        "sha256": "08107d3ca38fc24c05c070fd91da2f35b1336a55a77a10d4c13502bd86c54283"
+      },
+      {
+        "bytes": 5332,
+        "ec_rows": [
+          "EC-17"
+        ],
+        "owning_tasks": [
+          "ECS-S5-02",
+          "ECS-S5-03",
+          "ECS-S5-04",
+          "ECS-S5-05",
+          "ECS-S5-06",
+          "ECS-S5-07",
+          "ECS-S5-08",
+          "ECS-S5-09",
+          "ECS-S5-10",
+          "ECS-S5-11",
+          "ECS-S5-12",
+          "ECS-S5-13",
+          "ECS-S5-14",
+          "ECS-S5-15",
+          "ECS-S5-16",
+          "ECS-S5-17",
+          "ECS-S5-18",
+          "ECS-S5-19",
+          "ECS-S5-20",
+          "ECS-S5-21",
+          "ECS-S5-22",
+          "ECS-S5-23",
+          "ECS-S5-24",
+          "ECS-S5-25",
+          "ECS-S5-26",
+          "ECS-S5-27"
+        ],
+        "path": "docs/project/maintainers/qualification/EC17_EVIDENCE_RECEIPT.md",
+        "sha256": "a7d494b5729440f111f2bef6b7e1234693f04f3c33916ad33975302f6b79cd0d"
+      },
+      {
+        "bytes": 7014,
+        "ec_rows": [
+          "EC-17"
+        ],
+        "owning_tasks": [
+          "ECS-S5-02",
+          "ECS-S5-03",
+          "ECS-S5-04",
+          "ECS-S5-05",
+          "ECS-S5-06",
+          "ECS-S5-07",
+          "ECS-S5-08",
+          "ECS-S5-09",
+          "ECS-S5-10",
+          "ECS-S5-11",
+          "ECS-S5-12",
+          "ECS-S5-13",
+          "ECS-S5-14",
+          "ECS-S5-15",
+          "ECS-S5-16",
+          "ECS-S5-17",
+          "ECS-S5-18",
+          "ECS-S5-19",
+          "ECS-S5-20",
+          "ECS-S5-21",
+          "ECS-S5-22",
+          "ECS-S5-23",
+          "ECS-S5-24",
+          "ECS-S5-25",
+          "ECS-S5-26",
+          "ECS-S5-27"
+        ],
+        "path": "docs/project/maintainers/qualification/EC17_EVIDENCE_RUNS.md",
+        "sha256": "c73f48008d22704651ba3fafe10ceaee802893c1ac7a0f29d6c4c730770d48b6"
+      },
+      {
+        "bytes": 10068,
+        "ec_rows": [
+          "EC-17"
+        ],
+        "owning_tasks": [
+          "ECS-S5-02",
+          "ECS-S5-03",
+          "ECS-S5-04",
+          "ECS-S5-05",
+          "ECS-S5-06",
+          "ECS-S5-07",
+          "ECS-S5-08",
+          "ECS-S5-09",
+          "ECS-S5-10",
+          "ECS-S5-11",
+          "ECS-S5-12",
+          "ECS-S5-13",
+          "ECS-S5-14",
+          "ECS-S5-15",
+          "ECS-S5-16",
+          "ECS-S5-17",
+          "ECS-S5-18",
+          "ECS-S5-19",
+          "ECS-S5-20",
+          "ECS-S5-21",
+          "ECS-S5-22",
+          "ECS-S5-23",
+          "ECS-S5-24",
+          "ECS-S5-25",
+          "ECS-S5-26",
+          "ECS-S5-27"
+        ],
+        "path": "docs/project/maintainers/qualification/EC17_W2_CAMPAIGN_B_RECEIPT.md",
+        "sha256": "7e2f5cb2b6454df2ac325d8968b6727a8caf9cbeb8b912501100e915ddb22955"
+      },
+      {
+        "bytes": 6705,
+        "ec_rows": [
+          "EC-18"
+        ],
+        "owning_tasks": [
+          "ECS-S5-44"
+        ],
+        "path": "docs/project/maintainers/qualification/EC18_COMPLETENESS_RECEIPT.md",
+        "sha256": "804aeedcc6df75bf18504da28be3d82efa2a737093b1be867568d6322b087c9b"
+      },
+      {
+        "bytes": 4970,
+        "ec_rows": [
+          "EC-18"
+        ],
+        "owning_tasks": [
+          "ECS-S5-44"
+        ],
+        "path": "docs/project/maintainers/qualification/EC18_DISPOSITION_DRAFTS_RECEIPT.md",
+        "sha256": "ca0c954270c4204c0767e9947d9fa0f92d65a8f101731be6baa9d896696992e7"
+      },
+      {
+        "bytes": 5909,
+        "ec_rows": [
+          "EC-19"
+        ],
+        "owning_tasks": [
+          "ECS-S1-16"
+        ],
+        "path": "docs/project/maintainers/qualification/EC19_EVIDENCE_RECEIPT.md",
+        "sha256": "0d7726c54061b0e0d234b0c90c65210c5fb2c18b526b2809c4e80306fc620c17"
+      },
+      {
+        "bytes": 3284,
+        "ec_rows": [
+          "EC-21",
+          "EC-22"
+        ],
+        "owning_tasks": [
+          "ECS-S4-01",
+          "ECS-S4-02"
+        ],
+        "path": "docs/project/maintainers/qualification/EC21_EC22_EVIDENCE_RECEIPT.md",
+        "sha256": "74b586144d496a03020fe987c3614ee76f72234dbacacd1a7641f7b8dcffc87e"
+      },
+      {
+        "bytes": 2954,
+        "ec_rows": [
+          "EC-24"
+        ],
+        "owning_tasks": [
+          "ECS-S0-01",
+          "ECS-S0-02",
+          "ECS-S0-03"
+        ],
+        "path": "docs/project/maintainers/qualification/EC24_BASELINE_RECEIPT.md",
+        "sha256": "f8c024a6cda26edfa7e287e4eef010aa3d7cab602decf95d118d77ceb2a4c11e"
+      },
+      {
+        "bytes": 2945,
+        "ec_rows": [
+          "EC-25"
+        ],
+        "owning_tasks": [
+          "ECS-S5-33",
+          "ECS-S5-34",
+          "ECS-S5-35",
+          "ECS-S5-36",
+          "ECS-S5-37",
+          "ECS-S5-38",
+          "ECS-S5-39",
+          "ECS-S5-40",
+          "ECS-S5-41",
+          "ECS-S5-42",
+          "ECS-S7-07"
+        ],
+        "path": "docs/project/maintainers/qualification/EC25_BLOCKS_EVIDENCE_RECEIPT.md",
+        "sha256": "f49274151784524f98e7406a5b2056545189c1153caeb0e8255809adb8acece7"
+      },
+      {
+        "bytes": 2434,
+        "ec_rows": [
+          "EC-25"
+        ],
+        "owning_tasks": [
+          "ECS-S5-33",
+          "ECS-S5-34",
+          "ECS-S5-35",
+          "ECS-S5-36",
+          "ECS-S5-37",
+          "ECS-S5-38",
+          "ECS-S5-39",
+          "ECS-S5-40",
+          "ECS-S5-41",
+          "ECS-S5-42",
+          "ECS-S7-07"
+        ],
+        "path": "docs/project/maintainers/qualification/EC25_EVIDENCE_RECEIPT.md",
+        "sha256": "e042adb9580f4ae924b883412ac8cda6f931377d3893a33de6a902a2280eb9ac"
+      },
+      {
+        "bytes": 6353,
+        "ec_rows": [
+          "EC-25"
+        ],
+        "owning_tasks": [
+          "ECS-S5-33",
+          "ECS-S5-34",
+          "ECS-S5-35",
+          "ECS-S5-36",
+          "ECS-S5-37",
+          "ECS-S5-38",
+          "ECS-S5-39",
+          "ECS-S5-40",
+          "ECS-S5-41",
+          "ECS-S5-42",
+          "ECS-S7-07"
+        ],
+        "path": "docs/project/maintainers/qualification/EC25_KNOWN_RED_CLASSIFICATION.md",
+        "sha256": "dcdfadc2a0d025748eef39ca6b3b2bbee9289a6243e7fb100bbe8dec80af5b6e"
+      },
+      {
+        "bytes": 2016,
+        "ec_rows": [
+          "EC-25"
+        ],
+        "owning_tasks": [
+          "ECS-S5-33",
+          "ECS-S5-34",
+          "ECS-S5-35",
+          "ECS-S5-36",
+          "ECS-S5-37",
+          "ECS-S5-38",
+          "ECS-S5-39",
+          "ECS-S5-40",
+          "ECS-S5-41",
+          "ECS-S5-42",
+          "ECS-S7-07"
+        ],
+        "path": "docs/project/maintainers/qualification/EC25_RECHECK_RECEIPT.md",
+        "sha256": "9111024a0e8987e5ca6583ee7f76074e1368ae5a79d0ed6f305470a588219aa8"
+      }
+    ],
+    "evidence_runs": [
+      {
+        "files": 6,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/c/",
+        "run": "c"
+      },
+      {
+        "files": 1,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec15/",
+        "run": "ec15"
+      },
+      {
+        "files": 4,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec17/",
+        "run": "ec17"
+      },
+      {
+        "files": 1,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec19/",
+        "run": "ec19"
+      },
+      {
+        "files": 62,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_03_4dc76c0e/",
+        "run": "ec_acceleration_03_4dc76c0e"
+      },
+      {
+        "files": 3,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_04_delta_01/",
+        "run": "ec_acceleration_04_delta_01"
+      },
+      {
+        "files": 4,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_04_delta_02/",
+        "run": "ec_acceleration_04_delta_02"
+      },
+      {
+        "files": 8,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/pre_g2_batch_786088a9/",
+        "run": "pre_g2_batch_786088a9"
+      },
+      {
+        "files": 44,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/pre_g2_context_recovery_reconciliation_11_2944320d/",
+        "run": "pre_g2_context_recovery_reconciliation_11_2944320d"
+      },
+      {
+        "files": 10,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/pre_g2_corrective_58ccf54e/",
+        "run": "pre_g2_corrective_58ccf54e"
+      },
+      {
+        "files": 12,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/pre_g2_defect_settlement_09_4abc43fa/",
+        "run": "pre_g2_defect_settlement_09_4abc43fa"
+      },
+      {
+        "files": 47,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/pre_g2_evidence_integrity_recovery_12_09ea7193/",
+        "run": "pre_g2_evidence_integrity_recovery_12_09ea7193"
+      },
+      {
+        "files": 165,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/pre_g2_evidence_integrity_recovery_12_8f03bae2/",
+        "run": "pre_g2_evidence_integrity_recovery_12_8f03bae2"
+      },
+      {
+        "files": 18,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/pre_g2_host_contract_settlement_10_8b78d592/",
+        "run": "pre_g2_host_contract_settlement_10_8b78d592"
+      },
+      {
+        "files": 23,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/pre_g2_host_policy_corrective_07_063b6ee9/",
+        "run": "pre_g2_host_policy_corrective_07_063b6ee9"
+      },
+      {
+        "files": 21,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/pre_g2_mapped_corrective_06_272479cd/",
+        "run": "pre_g2_mapped_corrective_06_272479cd"
+      },
+      {
+        "files": 20,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/pre_g2_mapped_qualification_f0cc4cf6/",
+        "run": "pre_g2_mapped_qualification_f0cc4cf6"
+      },
+      {
+        "files": 53,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/pre_g2_qualification_execution_08_245d4717/",
+        "run": "pre_g2_qualification_execution_08_245d4717"
+      },
+      {
+        "files": 19,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/pre_g2_targeted_recovery_c94745b1/",
+        "run": "pre_g2_targeted_recovery_c94745b1"
+      },
+      {
+        "files": 1,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/w2-01/",
+        "run": "w2-01"
+      },
+      {
+        "files": 1,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/w2-02/",
+        "run": "w2-02"
+      },
+      {
+        "files": 1,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/w2-03/",
+        "run": "w2-03"
+      },
+      {
+        "files": 1,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/w2-04/",
+        "run": "w2-04"
+      },
+      {
+        "files": 1,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/w2-05/",
+        "run": "w2-05"
+      },
+      {
+        "files": 1,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/w2-06/",
+        "run": "w2-06"
+      },
+      {
+        "files": 1,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/w2-07/",
+        "run": "w2-07"
+      },
+      {
+        "files": 1,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/w2-08/",
+        "run": "w2-08"
+      },
+      {
+        "files": 1,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/w2-09/",
+        "run": "w2-09"
+      },
+      {
+        "files": 1,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/w2-10/",
+        "run": "w2-10"
+      },
+      {
+        "files": 1,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/w2-11/",
+        "run": "w2-11"
+      },
+      {
+        "files": 1,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/w2-12/",
+        "run": "w2-12"
+      },
+      {
+        "files": 1,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/w2-13/",
+        "run": "w2-13"
+      },
+      {
+        "files": 13,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb01/",
+        "run": "wb01"
+      },
+      {
+        "files": 13,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb02/",
+        "run": "wb02"
+      },
+      {
+        "files": 16,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb03/",
+        "run": "wb03"
+      },
+      {
+        "files": 14,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb04/",
+        "run": "wb04"
+      },
+      {
+        "files": 11,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb05/",
+        "run": "wb05"
+      },
+      {
+        "files": 14,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb06/",
+        "run": "wb06"
+      },
+      {
+        "files": 13,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb07/",
+        "run": "wb07"
+      },
+      {
+        "files": 13,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb08/",
+        "run": "wb08"
+      },
+      {
+        "files": 13,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb09/",
+        "run": "wb09"
+      },
+      {
+        "files": 13,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb10/",
+        "run": "wb10"
+      },
+      {
+        "files": 13,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb11/",
+        "run": "wb11"
+      },
+      {
+        "files": 13,
+        "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb12/",
+        "run": "wb12"
+      }
+    ],
+    "historical_tickets": [
+      {
+        "path": "governance/tickets/T-IGX-097-B.md",
+        "present": true,
+        "sha256": "9f97a3aca3ccb49b18c0a83169a156ac3d15fce689d2b70a1a0f45f76019fa20",
+        "ticket": "T-IGX-097-B"
+      },
+      {
+        "path": "governance/tickets/T-IGX-098-A.md",
+        "present": true,
+        "sha256": "24ab0cd51139e6a5141bdcb34e36777f422ea49200e7139fedfef5c59e8bb0b4",
+        "ticket": "T-IGX-098-A"
+      },
+      {
+        "path": "governance/tickets/T-IGX-098-B.md",
+        "present": true,
+        "sha256": "9eb9b71b6546de7a6171652101e3b39dcab3d3653747efb6c211a2782d45b02f",
+        "ticket": "T-IGX-098-B"
+      },
+      {
+        "path": "governance/tickets/T-IGX-098-C.md",
+        "present": true,
+        "sha256": "881ec828f7ce6a9864920f49839f94ba3da0bc0cd1668fada2b270697488c462",
+        "ticket": "T-IGX-098-C"
+      },
+      {
+        "path": "governance/tickets/T-IGX-098-D.md",
+        "present": true,
+        "sha256": "43747d2fd3417651190df2b995f2a655747c142f2c3d1311fc2ede9d8f2ee7da",
+        "ticket": "T-IGX-098-D"
+      },
+      {
+        "path": "governance/tickets/T-IGX-098-E.md",
+        "present": true,
+        "sha256": "48d8666184991c948a434780364ce6aaaec8ba12de6eb1026e3eb60cc334306a",
+        "ticket": "T-IGX-098-E"
+      },
+      {
+        "path": "governance/tickets/T-IGX-101-A.md",
+        "present": true,
+        "sha256": "66588e88ae7962de3e5af682d30bdcde9c4cfb163319d2820071b96bed39676e",
+        "ticket": "T-IGX-101-A"
+      },
+      {
+        "path": "governance/tickets/T-IGX-102-A.md",
+        "present": true,
+        "sha256": "a1afdebbe93637ce47ac3428d37b93e41e4f4322c47c9b64f02ba95a332b966f",
+        "ticket": "T-IGX-102-A"
+      },
+      {
+        "path": "governance/tickets/T-IGX-104-A.md",
+        "present": true,
+        "sha256": "defd25ff82b4b79d14b41e60a35d8cda6052458a8863048798342941f1f8ff0d",
+        "ticket": "T-IGX-104-A"
+      },
+      {
+        "path": "governance/tickets/T-IGX-105-A.md",
+        "present": true,
+        "sha256": "c336b74e147564ec04de650129a7156289252cf3e726bf85b85e2b7c77fd453c",
+        "ticket": "T-IGX-105-A"
+      },
+      {
+        "path": "governance/tickets/T-IGX-106-A.md",
+        "present": true,
+        "sha256": "5c93c348bdd31b3d8811ac694f08616fed64de28a0ea4b054076ae6a4faedfa1",
+        "ticket": "T-IGX-106-A"
+      },
+      {
+        "path": "governance/tickets/T-IGX-107-A.md",
+        "present": true,
+        "sha256": "fbbc7cad18d5895a19f51b00e8b0f6133c803bb3b7dc503e185dee9f87c437ef",
+        "ticket": "T-IGX-107-A"
+      },
+      {
+        "path": "governance/tickets/T-IGX-108-A.md",
+        "present": true,
+        "sha256": "d94e49f318ecfc8fabf3d64d04f9f538a3483f8f3200f4142d40d8df4fc40337",
+        "ticket": "T-IGX-108-A"
+      },
+      {
+        "path": "governance/tickets/T-IGX-109-A.md",
+        "present": true,
+        "sha256": "0fb06cb482688c32b77c4444b021f8e64d96db3b242590fc15073e9e4d2fb842",
+        "ticket": "T-IGX-109-A"
+      },
+      {
+        "path": "governance/tickets/T-IGX-110-A.md",
+        "present": true,
+        "sha256": "edb39459740a178a91f9f56b1909ff4b30f9ab06942bd6ae33fbcf8f68b84b13",
+        "ticket": "T-IGX-110-A"
+      },
+      {
+        "path": "governance/tickets/T-IGX-111-A.md",
+        "present": true,
+        "sha256": "fe78f3baba79d11a49d4f7412b074a41502f0bea84860d5182efbe15005685a2",
+        "ticket": "T-IGX-111-A"
+      },
+      {
+        "path": "governance/tickets/T-IGX-133-A.md",
+        "present": true,
+        "sha256": "3e03d409bea90abb1462948c45eadccda985c605a9c27f68ea5685a7232eac3b",
+        "ticket": "T-IGX-133-A"
+      }
+    ]
+  },
+  "counts": {
+    "b1_findings": 51,
+    "b2_w4_findings": 186,
+    "campaign_a_findings": 240,
+    "campaign_c_surfaces": 18,
+    "closure_criteria": 25,
+    "dag_edge_occurrences": 340,
+    "eder_rows": 1073,
+    "known_red_rows": 28,
+    "ledger_rows": 26,
+    "requirements": 20,
+    "wbs_items": 151
+  },
+  "differences": [],
+  "eder": {
+    "a6_tasks_referenced": [
+      "ECS-S3-10",
+      "ECS-S3-11",
+      "ECS-S3-12",
+      "ECS-S3-13",
+      "ECS-S3-14",
+      "ECS-S3-15",
+      "ECS-S5-39",
+      "ECS-S5-44",
+      "ECS-S7-07",
+      "ECS-S7-08"
+    ],
+    "eder_finding_origin_duplicated": [],
+    "eder_finding_origin_not_in_matrix": [],
+    "eder_n_rows_in_register": [
+      "EDER-N-0001",
+      "EDER-N-0002",
+      "EDER-N-0003",
+      "EDER-N-0004"
+    ],
+    "eder_n_rows_not_named_in_a6": [
+      "EDER-N-0003",
+      "EDER-N-0004"
+    ],
+    "finding_rows": 239,
+    "findings_without_eder_finding_row": [
+      "EQOA-A2-025"
+    ],
+    "matrix_related_eder_id_not_a_reg_id": [
+      "EDER-F-001",
+      "EDER-F-002",
+      "EDER-F-003",
+      "EDER-F-004",
+      "EDER-F-005",
+      "EDER-F-006",
+      "EDER-F-007",
+      "EDER-F-008",
+      "EDER-F-009",
+      "EDER-F-010",
+      "EDER-F-011",
+      "EDER-F-012",
+      "EDER-F-013",
+      "EDER-F-014",
+      "EDER-F-015",
+      "EDER-F-016",
+      "EDER-F-017",
+      "EDER-F-018",
+      "EDER-F-019",
+      "EDER-F-020",
+      "EDER-F-021",
+      "EDER-F-022",
+      "EDER-F-023",
+      "EDER-F-024",
+      "EDER-F-025",
+      "EDER-F-026",
+      "EDER-F-027",
+      "EDER-F-028",
+      "EDER-F-029",
+      "EDER-F-030",
+      "EDER-F-031",
+      "EDER-F-032",
+      "EDER-F-033",
+      "EDER-F-034",
+      "EDER-F-035",
+      "EDER-F-036",
+      "EDER-F-037",
+      "EDER-F-038",
+      "EDER-F-039",
+      "EDER-F-040",
+      "EDER-F-041",
+      "EDER-F-042",
+      "EDER-F-043",
+      "EDER-F-044",
+      "EDER-F-045",
+      "EDER-F-046",
+      "EDER-F-047",
+      "EDER-F-048",
+      "EDER-F-049",
+      "EDER-F-050",
+      "EDER-F-051"
+    ],
+    "matrix_related_eder_id_resolving_after_zero_pad_to_4": [
+      "EDER-F-001",
+      "EDER-F-002",
+      "EDER-F-003",
+      "EDER-F-004",
+      "EDER-F-005",
+      "EDER-F-006",
+      "EDER-F-007",
+      "EDER-F-008",
+      "EDER-F-009",
+      "EDER-F-010",
+      "EDER-F-011",
+      "EDER-F-012",
+      "EDER-F-013",
+      "EDER-F-014",
+      "EDER-F-015",
+      "EDER-F-016",
+      "EDER-F-017",
+      "EDER-F-018",
+      "EDER-F-019",
+      "EDER-F-020",
+      "EDER-F-021",
+      "EDER-F-022",
+      "EDER-F-023",
+      "EDER-F-024",
+      "EDER-F-025",
+      "EDER-F-026",
+      "EDER-F-027",
+      "EDER-F-028",
+      "EDER-F-029",
+      "EDER-F-030",
+      "EDER-F-031",
+      "EDER-F-032",
+      "EDER-F-033",
+      "EDER-F-034",
+      "EDER-F-035",
+      "EDER-F-036",
+      "EDER-F-037",
+      "EDER-F-038",
+      "EDER-F-039",
+      "EDER-F-040",
+      "EDER-F-041",
+      "EDER-F-042",
+      "EDER-F-043",
+      "EDER-F-044",
+      "EDER-F-045",
+      "EDER-F-046",
+      "EDER-F-047",
+      "EDER-F-048",
+      "EDER-F-049",
+      "EDER-F-050",
+      "EDER-F-051"
+    ],
+    "matrix_related_eder_id_values": 240,
+    "record_types": {
+      "DEBT_ENTRY": 640,
+      "EXCEPTION": 194,
+      "FINDING": 239
+    },
+    "reg_id_prefixes": {
+      "EDER-D-": 786,
+      "EDER-F-": 239,
+      "EDER-N-": 4,
+      "EDER-X-": 44
+    },
+    "rows": 1073,
+    "unique_reg_id": 1073
+  },
+  "expected_counts": {
+    "b1_findings": 51,
+    "b2_w4_findings": 186,
+    "campaign_a_findings": 240,
+    "campaign_c_surfaces": 18,
+    "closure_criteria": 25,
+    "dag_edge_occurrences": 340,
+    "eder_rows": 1073,
+    "known_red_rows": 28,
+    "ledger_rows": 26,
+    "requirements": 20,
+    "wbs_items": 151
+  },
+  "findings": {
+    "a5_count_mismatch": [],
+    "a_rows": 240,
+    "a_status": {
+      "BLOCKED": 77,
+      "MERGED": 1,
+      "MERGED_TO_TRAIN": 2,
+      "NOT_STARTED": 107,
+      "PARTIALLY_VERIFIED": 1,
+      "PLANNED": 52
+    },
+    "a_unique": 240,
+    "b1_b2_overlap": 0,
+    "b1_not_in_a": [],
+    "b1_rows": 51,
+    "b1_workstreams": {
+      "WB01": 5,
+      "WB02": 6,
+      "WB03": 4,
+      "WB04": 3,
+      "WB05": 5,
+      "WB06": 3,
+      "WB07": 4,
+      "WB09": 2,
+      "WB10": 3,
+      "WB11": 10,
+      "WB12": 6
+    },
+    "b2_not_in_a": [],
+    "b2_route_vs_spec_mismatch": [],
+    "b2_routes": {
+      "EQO-W2-02": 2,
+      "EQO-W4-02": 95,
+      "EQO-W4-03": 69,
+      "EQO-W4-04": 5,
+      "EQO-W4-05": 5,
+      "EQO-X-02": 2,
+      "EQO-X-03": 1,
+      "EQO-X-04": 1,
+      "EQO-X-05": 1,
+      "EQO-X-08": 5
+    },
+    "b2_rows": 186,
+    "in_a_not_in_b1_or_b2": [
+      "EQOA-A2-025",
+      "EQOA-A3-004",
+      "EQOA-A6-004"
+    ],
+    "multi_owned": [],
+    "owned_not_in_matrix": [],
+    "owner_task_counts": {
+      "ECS-S3-01": 1,
+      "ECS-S3-02": 1,
+      "ECS-S3-03": 1,
+      "ECS-S3-04": 1,
+      "ECS-S3-05": 91,
+      "ECS-S3-06": 69,
+      "ECS-S3-07": 5,
+      "ECS-S3-08": 5,
+      "ECS-S5-03": 2,
+      "ECS-S5-15": 5,
+      "ECS-S5-16": 6,
+      "ECS-S5-17": 4,
+      "ECS-S5-18": 3,
+      "ECS-S5-19": 5,
+      "ECS-S5-20": 3,
+      "ECS-S5-21": 4,
+      "ECS-S5-23": 2,
+      "ECS-S5-24": 3,
+      "ECS-S5-25": 10,
+      "ECS-S5-26": 6,
+      "ECS-S5-28": 1,
+      "ECS-S5-29": 1,
+      "ECS-S5-34": 2,
+      "ECS-S5-35": 1,
+      "ECS-S5-36": 1,
+      "ECS-S5-37": 1,
+      "ECS-S5-40": 5,
+      "ECS-S5-41": 1
+    },
+    "owner_unknown_task": [],
+    "trace_route_mismatch": [],
+    "trace_route_rows": 240,
+    "unowned": [],
+    "w4_acceptance_preserved_nonempty": 186,
+    "w4_equals_b2": true,
+    "w4_rows": 186,
+    "w4_status": {
+      "ALREADY_CORRECTED_DOCUMENTARY_DISPOSITION": 19,
+      "ALREADY_CORRECTED_PRIOR_OWNER_EVIDENCE": 15,
+      "EXACT_BLOCKER": 4,
+      "MISSING_OWNER_AUTHORIZATION": 57,
+      "NONE_JUSTIFICATION_REUSED": 5,
+      "OWNER_DECISION_REQUIRED": 79,
+      "REQUALIFY_BOUND_TO_FORMAL_GATE": 7
+    }
+  },
+  "other_registers": {
+    "criteria_ids": [
+      "C01",
+      "C02",
+      "C03",
+      "C04",
+      "C05",
+      "C06",
+      "C07",
+      "C08",
+      "C09",
+      "C10",
+      "C11",
+      "C12",
+      "C13",
+      "C14",
+      "C15",
+      "C16",
+      "C17",
+      "C18",
+      "C19",
+      "C20",
+      "C21",
+      "C22",
+      "C23",
+      "C24",
+      "C25"
+    ],
+    "drift_layer_not_named_in_s5_30_scope": [],
+    "drift_layers": {
+      "CODEOWNERS_DELTA": "NO_PRODUCT_DELTA",
+      "COMPAT-X": "TARGETED_REPLAY",
+      "CONFIG-X": "FULL_REQUAL_REQUIRED",
+      "CTRL-X": "TARGETED_REPLAY",
+      "DIST-SCALE-X": "FULL_REQUAL_REQUIRED",
+      "DUP-X": "TARGETED_REPLAY",
+      "EBH-5/6/7": "FULL_REQUAL_REQUIRED",
+      "ENT-AUDIT-X": "FULL_REQUAL_REQUIRED",
+      "GOV-X": "FULL_REQUAL_REQUIRED",
+      "IIAC": "FULL_REQUAL_REQUIRED",
+      "MCP-SERVER-X": "FULL_REQUAL_REQUIRED",
+      "PDC-X": "TARGETED_REPLAY",
+      "ROADMAP-REPLAY-X": "TARGETED_REPLAY",
+      "SKILL-X": "FULL_REQUAL_REQUIRED",
+      "STATE-X": "FULL_REQUAL_REQUIRED",
+      "TENANT-X": "FULL_REQUAL_REQUIRED",
+      "TOOL-LIFE-X": "FULL_REQUAL_REQUIRED",
+      "TRACE-X": "FULL_REQUAL_REQUIRED"
+    },
+    "drift_task_ids": [
+      "EQO-C-03"
+    ],
+    "known_red_register_rows": 28,
+    "known_red_register_status": "DRAFT: a register of what is red, not evidence that anything passes; a row marked FIXED, PROVEN-ENV or NARROWED carries its own evidence_delta, all other rows are unchanged since registration",
+    "kr_settlement_ids": [
+      "KR-01",
+      "KR-28"
+    ],
+    "kr_settlement_rows": 28,
+    "ledger_ids": [
+      "EC-01",
+      "EC-02",
+      "EC-03",
+      "EC-04",
+      "EC-05",
+      "EC-06",
+      "EC-07",
+      "EC-08",
+      "EC-09",
+      "EC-10",
+      "EC-11",
+      "EC-12",
+      "EC-13",
+      "EC-14",
+      "EC-15",
+      "EC-16",
+      "EC-17",
+      "EC-18",
+      "EC-19",
+      "EC-20",
+      "EC-21",
+      "EC-22",
+      "EC-23",
+      "EC-24",
+      "EC-25",
+      "EC-26"
+    ],
+    "owners_unknown_task": [],
+    "requirement_ids": [
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12",
+      "R13",
+      "R14",
+      "R15",
+      "R16",
+      "R17",
+      "R18",
+      "R19",
+      "R20"
+    ],
+    "rows_without_owner": {
+      "criteria": [],
+      "ledger_rows": [],
+      "requirements": []
+    }
+  },
+  "ownership": [
+    {
+      "family": "Campaign A findings",
+      "owned_exactly_once": 240,
+      "owner_tasks": {
+        "ECS-S3-01": 1,
+        "ECS-S3-02": 1,
+        "ECS-S3-03": 1,
+        "ECS-S3-04": 1,
+        "ECS-S3-05": 91,
+        "ECS-S3-06": 69,
+        "ECS-S3-07": 5,
+        "ECS-S3-08": 5,
+        "ECS-S5-03": 2,
+        "ECS-S5-15": 5,
+        "ECS-S5-16": 6,
+        "ECS-S5-17": 4,
+        "ECS-S5-18": 3,
+        "ECS-S5-19": 5,
+        "ECS-S5-20": 3,
+        "ECS-S5-21": 4,
+        "ECS-S5-23": 2,
+        "ECS-S5-24": 3,
+        "ECS-S5-25": 10,
+        "ECS-S5-26": 6,
+        "ECS-S5-28": 1,
+        "ECS-S5-29": 1,
+        "ECS-S5-34": 2,
+        "ECS-S5-35": 1,
+        "ECS-S5-36": 1,
+        "ECS-S5-37": 1,
+        "ECS-S5-40": 5,
+        "ECS-S5-41": 1
+      },
+      "rows": 240,
+      "unowned": []
+    },
+    {
+      "family": "Master WBS items",
+      "owned_exactly_once": 151,
+      "owner_tasks": {
+        "ECS-S0-01": 3,
+        "ECS-S0-02": 1,
+        "ECS-S0-03": 1,
+        "ECS-S3-05": 1,
+        "ECS-S3-06": 1,
+        "ECS-S3-07": 1,
+        "ECS-S3-08": 1,
+        "ECS-S3-09": 3,
+        "ECS-S3-10": 1,
+        "ECS-S3-11": 1,
+        "ECS-S3-12": 1,
+        "ECS-S3-13": 1,
+        "ECS-S3-14": 1,
+        "ECS-S3-15": 1,
+        "ECS-S5-01": 1,
+        "ECS-S5-02": 1,
+        "ECS-S5-03": 1,
+        "ECS-S5-04": 1,
+        "ECS-S5-05": 1,
+        "ECS-S5-06": 1,
+        "ECS-S5-07": 1,
+        "ECS-S5-08": 1,
+        "ECS-S5-09": 1,
+        "ECS-S5-10": 1,
+        "ECS-S5-11": 1,
+        "ECS-S5-12": 1,
+        "ECS-S5-13": 1,
+        "ECS-S5-14": 1,
+        "ECS-S5-15": 8,
+        "ECS-S5-16": 8,
+        "ECS-S5-17": 8,
+        "ECS-S5-18": 8,
+        "ECS-S5-19": 8,
+        "ECS-S5-20": 8,
+        "ECS-S5-21": 8,
+        "ECS-S5-22": 8,
+        "ECS-S5-23": 8,
+        "ECS-S5-24": 8,
+        "ECS-S5-25": 8,
+        "ECS-S5-26": 8,
+        "ECS-S5-28": 1,
+        "ECS-S5-29": 1,
+        "ECS-S5-30": 1,
+        "ECS-S5-31": 1,
+        "ECS-S5-32": 1,
+        "ECS-S5-33": 1,
+        "ECS-S5-34": 1,
+        "ECS-S5-35": 1,
+        "ECS-S5-36": 1,
+        "ECS-S5-37": 1,
+        "ECS-S5-38": 1,
+        "ECS-S5-39": 1,
+        "ECS-S5-40": 1,
+        "ECS-S7-01": 1,
+        "ECS-S7-02": 1,
+        "ECS-S7-03": 1,
+        "ECS-S7-04": 2,
+        "ECS-S7-05": 1,
+        "ECS-S7-06": 2,
+        "ECS-S7-08": 1,
+        "ECS-S7-09": 1
+      },
+      "rows": 151,
+      "unowned": []
+    },
+    {
+      "family": "EDER rows",
+      "owned_exactly_once": 1073,
+      "owner_tasks": {
+        "ECS-S3-15": 1071,
+        "ECS-S5-39": 2
+      },
+      "rows": 1073,
+      "unowned": []
+    },
+    {
+      "family": "Requirements R01-R20",
+      "owned_exactly_once": 20,
+      "owner_tasks": {
+        "ECS-S1-01": 1,
+        "ECS-S1-02": 1,
+        "ECS-S1-03": 1,
+        "ECS-S1-04": 1,
+        "ECS-S1-05": 1,
+        "ECS-S1-06": 1,
+        "ECS-S1-07": 1,
+        "ECS-S1-13": 1,
+        "ECS-S1-14": 1,
+        "ECS-S1-16": 1,
+        "ECS-S2-01": 1,
+        "ECS-S2-02": 1,
+        "ECS-S2-03": 1,
+        "ECS-S3-01": 1,
+        "ECS-S3-10": 1,
+        "ECS-S5-01": 1,
+        "ECS-S5-02": 1,
+        "ECS-S5-28": 1,
+        "ECS-S5-44": 1,
+        "ECS-S6-01": 1
+      },
+      "rows": 20,
+      "unowned": []
+    },
+    {
+      "family": "Ledger rows EC-01..EC-26",
+      "owned_exactly_once": 26,
+      "owner_tasks": {
+        "ECS-S0-01": 1,
+        "ECS-S1-01": 1,
+        "ECS-S1-02": 1,
+        "ECS-S1-03": 1,
+        "ECS-S1-04": 1,
+        "ECS-S1-05": 1,
+        "ECS-S1-08": 1,
+        "ECS-S1-12": 1,
+        "ECS-S1-15": 1,
+        "ECS-S1-16": 1,
+        "ECS-S2-01": 1,
+        "ECS-S3-01": 1,
+        "ECS-S3-02": 1,
+        "ECS-S3-03": 1,
+        "ECS-S3-04": 1,
+        "ECS-S3-05": 1,
+        "ECS-S3-10": 1,
+        "ECS-S4-01": 1,
+        "ECS-S4-02": 1,
+        "ECS-S5-01": 1,
+        "ECS-S5-02": 1,
+        "ECS-S5-28": 1,
+        "ECS-S5-33": 1,
+        "ECS-S5-44": 1,
+        "ECS-S6-01": 1,
+        "ECS-S7-01": 1
+      },
+      "rows": 26,
+      "unowned": []
+    },
+    {
+      "family": "Closure criteria C01-C25",
+      "owned_exactly_once": 25,
+      "owner_tasks": {
+        "ECS-S0-02": 1,
+        "ECS-S1-04": 1,
+        "ECS-S1-07": 1,
+        "ECS-S1-08": 1,
+        "ECS-S1-16": 2,
+        "ECS-S3-03": 1,
+        "ECS-S3-09": 2,
+        "ECS-S3-10": 1,
+        "ECS-S4-02": 1,
+        "ECS-S5-15": 2,
+        "ECS-S5-27": 1,
+        "ECS-S5-28": 1,
+        "ECS-S5-31": 1,
+        "ECS-S5-35": 1,
+        "ECS-S5-37": 1,
+        "ECS-S5-40": 2,
+        "ECS-S5-44": 3,
+        "ECS-S6-01": 1,
+        "ECS-S7-09": 1
+      },
+      "rows": 25,
+      "unowned": []
+    },
+    {
+      "family": "Campaign C surfaces",
+      "owned_exactly_once": 18,
+      "owner_tasks": {
+        "ECS-S5-30": 18
+      },
+      "rows": 18,
+      "unowned": []
+    },
+    {
+      "family": "Known-red rows KR-01..KR-28",
+      "owned_exactly_once": 28,
+      "owner_tasks": {
+        "ECS-S0-02": 28
+      },
+      "rows": 28,
+      "unowned": []
+    }
+  ],
+  "ownership_totals": {
+    "rows": 1581,
+    "without_owning_task": 0
+  },
+  "registers": [
+    {
+      "bytes": 4197,
+      "id": "state_ledger",
+      "path": "docs/project/maintainers/qualification/ENTERPRISE_CAMPAIGN_STATE_LEDGER.md",
+      "present": true,
+      "role": "State ledger",
+      "sha256": "7dd1211335c6e076940553d9c287153c00adb445ad05789439a26ea915a5eac2"
+    },
+    {
+      "bytes": 50342,
+      "id": "requirement_trace",
+      "path": "docs/project/maintainers/qualification/ENTERPRISE_CAMPAIGN_REQUIREMENT_TRACE.md",
+      "present": true,
+      "role": "Requirement trace",
+      "sha256": "c95aa9b988e5abce3dd999a01f15910de70483269fc4a422845bc6444b7e6c27"
+    },
+    {
+      "bytes": 9296,
+      "id": "closure_criteria",
+      "path": "docs/project/maintainers/qualification/ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md",
+      "present": true,
+      "role": "Closure criteria",
+      "sha256": "36676b389c024e279feaff179745cc5cdf43defb179d3bb2be380bb1333ccf9c"
+    },
+    {
+      "bytes": 153641,
+      "id": "finding_matrix_a",
+      "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/EQO_A_REM_MASTER_FINDING_MATRIX.jsonl",
+      "present": true,
+      "role": "Finding matrix (240)",
+      "sha256": "e0a4f491f7f4aa573a45b5186fe82c0dae92a44f2a7ced0f8a754c2b455d5ec4"
+    },
+    {
+      "bytes": 24131,
+      "id": "finding_matrix_b1",
+      "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/EQO_B1_ADVERSARIAL_TEST_MATRIX.jsonl",
+      "present": true,
+      "role": "Finding matrix (B1 51)",
+      "sha256": "9a1d91d22c20403aad103e10fcb748c0872daeeec19b66ca0a1f28f0834a5b2c"
+    },
+    {
+      "bytes": 29616,
+      "id": "finding_matrix_b2",
+      "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/EQO_B2_DISPOSITION.jsonl",
+      "present": true,
+      "role": "Finding matrix (B2 186)",
+      "sha256": "ddea8fc00e327ffbb0574913125f93c8f877d0bd9411be3e2c4abc4e53a69f05"
+    },
+    {
+      "bytes": 299012,
+      "id": "w4_accounting",
+      "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_03_4dc76c0e/W4_186_ACCOUNTING.jsonl",
+      "present": true,
+      "role": "W4 accounting",
+      "sha256": "c87b2b3f98d779c223ba1a414661b7cf8f8f77111545689f0d73d51e0bbedc8d"
+    },
+    {
+      "bytes": 3803449,
+      "id": "eder",
+      "path": "docs/project/maintainers/qualification/enterprise_debt_register/register.jsonl",
+      "present": true,
+      "role": "Evidence-debt register",
+      "sha256": "2e836568af97e4f5d88cf6b7bf32b42663a2a82f9ef586ffcf79ca9a21ad484a"
+    },
+    {
+      "bytes": 173791,
+      "id": "master_wbs",
+      "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/EQO_MASTER_COMPLETION_WBS.json",
+      "present": true,
+      "role": "Master WBS",
+      "sha256": "300cab7c0eca40aa3f836c9224a1a3ea35cae58593fdf472b104a2a612664d03"
+    },
+    {
+      "bytes": 3938,
+      "id": "master_dag",
+      "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/EQO_MASTER_DEPENDENCY_DAG.json",
+      "present": true,
+      "role": "Master DAG",
+      "sha256": "45cf2106cf44c03159fd850bd66d9558b8dbb41a505b035e9f923077418e7668"
+    },
+    {
+      "bytes": 17835,
+      "id": "campaign_c_drift",
+      "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/EQO_C_DRIFT.jsonl",
+      "present": true,
+      "role": "Campaign C drift",
+      "sha256": "793fb290dae292564f15a8e7cc75cdb7af46d7c0e2441f8be55157b1b8baa181"
+    },
+    {
+      "bytes": 4110,
+      "id": "kr_settlement",
+      "path": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/kr_settlement.jsonl",
+      "present": true,
+      "role": "Known-red settlement",
+      "sha256": "30664ab78422d3f33fe4ec6db1f4f24d2940dfbf9b70a506156496efd42ca490"
+    },
+    {
+      "bytes": 55984,
+      "id": "known_red_register",
+      "path": "docs/project/maintainers/qualification/arch_freeze_program/known_red_register.v1.json",
+      "present": true,
+      "role": "ARCH-FREEZE known-red register",
+      "sha256": "32b0f7172f29aced011937eeb88dea9008c72225598498aa7f7cbc1dda4f92c2"
+    },
+    {
+      "bytes": 5545,
+      "id": "freeze_sha_ladder",
+      "path": "docs/project/maintainers/qualification/ARCH_FREEZE_SHA_LADDER.md",
+      "present": true,
+      "role": "ARCH-FREEZE ladder",
+      "sha256": "2d8edee01ba21b220cdad4476871638c07137a7ad4c45ba7cbb4299635526ffd"
+    },
+    {
+      "bytes": 105031,
+      "id": "freeze_operator_decisions",
+      "path": "docs/project/maintainers/qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md",
+      "present": true,
+      "role": "ARCH-FREEZE decisions",
+      "sha256": "a9054ce1ddc40aef64ab95f3c085fd6d7a38383211c76e0c6276b7e5db806e40"
+    },
+    {
+      "bytes": 443003,
+      "id": "platform_roadmap",
+      "path": "docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md",
+      "present": true,
+      "role": "Platform roadmap",
+      "sha256": "31328f4883d114130360572239f465dcc0749b1d0b6f1fbc0f5e4ce461bf7292"
+    }
+  ],
+  "schema": "ecs_s0_01_baseline.v1",
+  "valid_ecs_task_count": 93,
+  "wbs_dag": {
+    "a4_count_mismatch": [],
+    "a4_multi_row": [],
+    "a4_shared_items_primary_first": {
+      "EQO-CL-01": [
+        "ECS-S3-09",
+        "ECS-S5-27",
+        "ECS-S5-44"
+      ],
+      "EQO-RV-01": [
+        "ECS-S5-01",
+        "ECS-S5-43"
+      ],
+      "EQO-W4-02": [
+        "ECS-S3-05",
+        "ECS-S3-01",
+        "ECS-S3-02",
+        "ECS-S3-03",
+        "ECS-S3-04"
+      ]
+    },
+    "a4_unknown_items": [],
+    "a4_unknown_task": [],
+    "a4_unowned": [],
+    "critical_path_nodes": 17,
+    "dag_edges_raw": 36,
+    "edge_distinct": 276,
+    "edge_occurrences_wildcard_expanded": 340,
+    "task_count_field": 151,
+    "tasks_listed": 151,
+    "unique_ids": 151,
+    "wb_stage_items": 96,
+    "wbs_dependency_entries_raw": 216
+  }
+}
