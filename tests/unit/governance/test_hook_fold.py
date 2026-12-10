@@ -58,11 +58,15 @@ def test_bash_guard_deny_is_not_masked_by_the_hint(tmp_path: Path) -> None:
     assert out.get("permissionDecision") == "deny"
 
 
-def test_read_guard_adds_the_budget_line_and_still_denies(tmp_path: Path) -> None:
+def test_read_guard_has_no_budget_line_and_still_denies(tmp_path: Path) -> None:
+    # Package C removed the advisory "prefer Grep" read budget on purpose (six hook registrations); what stays in
+    # force is the deny of un-ranged large reads and of identical repeats, checked below.
     mid = tmp_path / "mid.txt"
     mid.write_text("line\n" * 450, encoding="utf-8")
     payload = {"session_id": "s", "tool_name": "Read", "tool_input": {"file_path": str(mid)}}
-    assert "prefer Grep" in _run("igx_read_guard.py", payload, tmp_path)["additionalContext"]
+    assert _run("igx_read_guard.py", payload, tmp_path) == {}  # allowed, no advisory output any more
+    repeat = _run("igx_read_guard.py", payload, tmp_path)
+    assert repeat["permissionDecision"] == "deny" and "Repeat read" in repeat["permissionDecisionReason"]
     ranged = {**payload, "session_id": "t", "tool_input": {"file_path": str(mid), "limit": 5}}
     assert _run("igx_read_guard.py", ranged, tmp_path) == {}
     big = tmp_path / "big.md"

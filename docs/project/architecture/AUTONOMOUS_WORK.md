@@ -166,7 +166,7 @@ Autonomous Work sits above governed execution and composes existing domains:
 | [Context Engineering](CONTEXT_ENGINEERING.md) | Bounded active working context per model call |
 | [Unified Context Lifecycle](UNIFIED_CONTEXT_LIFECYCLE.md) | Durable context artifact reuse, compaction coordination |
 | [RAG](RAG.md) | External knowledge retrieval when worker needs corpus/documents |
-| [Token Optimization](TOKEN_OPTIMIZATION.md) | Approved context transformations under UCL |
+| [Token Optimization](../capabilities/architecture/TOKEN_OPTIMIZATION.md) | Approved context transformations under UCL |
 | [Observability](OBSERVABILITY.md) / [Diagnostics](DIAGNOSTICS.md) | Execution truth, obstacle evidence, continuity-efficiency metrics |
 | [Application Hosting](APPLICATION_HOSTING.md) | Host process lifetime; worker identity survives restart |
 | [Multiplayer AI](../capabilities/architecture/MULTIPLAYER_AI.md) | Future collaboration may compose Multiplayer; neither owns Autonomous Work |

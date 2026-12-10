@@ -25,6 +25,7 @@ from intergrax.platform.enterprise_audit.baseline import (
 from intergrax.platform.enterprise_audit.contracts import AuditMode, EnterpriseAuditExitCode
 from intergrax.platform.enterprise_audit.manifest import load_default_manifest
 from intergrax.platform.enterprise_audit.runner import EnterpriseAuditRunner
+from testing_support.checkpoint import child_env
 
 _CLI = Path(__file__).resolve().parent / "run_enterprise_audit.py"
 
@@ -118,9 +119,7 @@ def pytest_collect_count(
     cmd = ["uv", "run", "pytest", *paths, "--collect-only", "-q"]
     if marker:
         cmd.extend(["-m", marker])
-    merged = os.environ.copy()
-    if env:
-        merged.update(env)
+    merged = child_env(env)
     completed = subprocess.run(cmd, cwd=root, capture_output=True, text=True, check=False, env=merged)
     text = completed.stdout + completed.stderr
     match = re.search(r"(\d+) tests? collected", text)
@@ -144,9 +143,7 @@ def run_pytest_strict(
     cmd = ["uv", "run", "pytest", *paths, "-q", "--tb=line", "--no-header"]
     if marker:
         cmd.extend(["-m", marker])
-    merged = os.environ.copy()
-    if env:
-        merged.update(env)
+    merged = child_env(env)
     try:
         completed = subprocess.run(
             cmd,

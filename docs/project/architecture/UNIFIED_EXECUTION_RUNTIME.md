@@ -632,7 +632,7 @@ UER evidence is **engineering- and audit-oriented** - there is **no** dedicated 
 
 - [`RuntimeEvent`](../../../intergrax/runtime/events/runtime_event.py) · [event catalog](../../../intergrax/runtime/events/event_catalog.py)
 - [`RuntimeEventBus`](../../../intergrax/runtime/events/event_bus.py)
-- [`AgentEngine`](../../../intergrax/agents/agent_engine.py) · [`UAEP` / executor](../../../intergrax/agents/uaep.py)
+- [`AgentEngine`](../../../intergrax/runtime/nexus/agents/agent_engine.py) · [`UAEP` / executor](../../../intergrax/runtime/nexus/uaep/uaep_executor.py)
 - [`HarnessKernel`](../../../intergrax/runtime/kernel/step_kernel.py)
 
 ### Go deeper

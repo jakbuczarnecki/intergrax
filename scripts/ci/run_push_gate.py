@@ -32,7 +32,11 @@ _CI_DIR = Path(__file__).resolve().parent
 if str(_CI_DIR) not in sys.path:
     sys.path.insert(0, str(_CI_DIR))
 
+if str(_REPO) not in sys.path:
+    sys.path.insert(0, str(_REPO))
+
 from push_gate_config import load_push_gate_config, push_gate_skipped  # noqa: E402
+from testing_support.checkpoint import child_env  # noqa: E402
 
 _CHECKER = _REPO / "scripts" / "governance" / "check_file_exchange.py"
 ZERO_SHA = "0" * 40
@@ -314,7 +318,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[ERROR] {exc}", file=sys.stderr)
         return 1
     try:
-        completed = subprocess.run(command, cwd=_REPO, check=False)
+        # the hook's own run is the agreed checkpoint: only the child environment carries the marker
+        completed = subprocess.run(command, cwd=_REPO, check=False, env=child_env())
     finally:
         release_lock(lock, owner)
     if completed.returncode != 0:

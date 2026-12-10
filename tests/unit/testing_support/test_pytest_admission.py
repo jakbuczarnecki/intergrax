@@ -190,18 +190,18 @@ def test_heavy_runs_are_refused_without_operator_mode(tmp_path: Path) -> None:
         ([str(tmp_path)], "gate"),
     ):
         reason = _heavy(args, mark, tmp=tmp_path)
-        assert reason and ("governance" in reason or "gate marker" in reason), (args, mark)
+        assert reason and "whole-layer" in reason, (args, mark)
 
 
 def test_heavy_check_allows_targeted_runs_operator_mode_and_ci(tmp_path: Path) -> None:
     (tmp_path / "tests/unit/governance").mkdir(parents=True)
     (tmp_path / "tests/unit/governance/test_a.py").write_text("", encoding="utf-8")
+    (tmp_path / "tests/unit/governance/test_b.py").write_text("", encoding="utf-8")
     (tmp_path / "tests/unit/runtime").mkdir(parents=True)
     assert _heavy(["tests/unit/governance/test_a.py"], tmp=tmp_path) is None
     assert _heavy(["tests/unit/governance/test_a.py::test_x", "tests/unit/governance/test_b.py"], tmp=tmp_path) is None
-    assert _heavy(["tests/unit/runtime"], "gate", tmp=tmp_path) is None  # not the whole unit tree
-    assert _heavy(["tests/unit"], "", tmp=tmp_path) is None  # no gate marker
-    assert _heavy(["tests/unit"], "not gate", tmp=tmp_path) is None
+    (tmp_path / "tests/unit/runtime/sub").mkdir(parents=True)
+    assert _heavy(["tests/unit/runtime/sub"], "gate", tmp=tmp_path) is None  # a leaf directory of one component
     assert _heavy(["tests/unit/governance"], tmp=tmp_path, env={adm.HEAVY_ENV: "1"}) is None
     assert _heavy(["tests/unit/governance"], tmp=tmp_path, env={"CI": "true"}) is None
     assert _heavy(["tests/unit/governance"], tmp=tmp_path, env={adm.HEAVY_ENV: "0"})  # only 1 is Operator mode
@@ -209,7 +209,7 @@ def test_heavy_check_allows_targeted_runs_operator_mode_and_ci(tmp_path: Path) -
 
 def test_hook_refuses_a_heavy_run_with_the_alternative(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     (tmp_path / "tests/unit/governance").mkdir(parents=True)
-    for name in ("CI", adm.HEAVY_ENV):
+    for name in ("CI", adm.HEAVY_ENV, adm.SLOT_ENV, adm.CHECKPOINT_ENV):  # the test run itself is admitted
         monkeypatch.delenv(name, raising=False)
 
     class Heavy:

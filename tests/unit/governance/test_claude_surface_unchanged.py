@@ -125,7 +125,9 @@ CLAUDE_SURFACE_PINS = {
     # Delivery specifications (intentional): orchestrator scope is the delivery specification, 925f2c1f -> fa38482e.
     # Agent-env rebuild C (intentional): autonomy skill rewritten for the goal record, fa38482e -> 784f8107.
     # Agent-env rebuild C (intentional): wake-up recorded by the session through igx_goal wake, 784f8107 -> e753f6aa.
-    "agent-env/skills/igx-autonomy": "e753f6aabc2064c7a0383384ef1308cffcb036bb",
+    # Progressive testing (intentional): one test ladder in Verification, e753f6aa -> a81ab508.
+    # Review round 2 (intentional): launcher and direct qualification-area policy sentence, a81ab508 -> 280b42d7.
+    "agent-env/skills/igx-autonomy": "280b42d72765e68059a88ac5e654d45ecebfbd53",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
@@ -149,7 +151,8 @@ CLAUDE_SURFACE_PINS = {
     # Agent-env rebuild C (intentional): core without ticket vocabulary, step order and handoff, 42766967 -> 9ddc66bc.
     # Agent-env rebuild C leg 2 (intentional): goal wording in core, 9ddc66bc -> 5cf030a6.
     # Agent-env rebuild C fix round 1 (intentional): goal closing sentence, 5cf030a6 -> 49a6f823.
-    "agent-env/rules/intergrax-core.md": "49a6f823b0bcdedeeb587d39ee2f88072c03a1f9",
+    # Progressive testing (intentional): Test budget: minimal sufficient set, 49a6f823 -> 7f8787a0.
+    "agent-env/rules/intergrax-core.md": "7f8787a06ef3e6ec42c6447e73598c0f0ed03ad0",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
     # T-IGX-153-A (intentional): subagent maxTurns raised and resume rule added, 6b44e056 -> 093eed61.
     # T-IGX-177-A (intentional) pass 2: implementer works on a package write set, 093eed61 -> e4692d53.
@@ -160,7 +163,8 @@ CLAUDE_SURFACE_PINS = {
     # EXEC-CONTRACT-SIMPLIFY (intentional): simplified execution contract.
     # Mandate retirement (intentional): one global execution policy, fc134c35 -> d8efa937.
     # Agent-env rebuild C (intentional): native skills preload, d8efa937 -> 787adfc2.
-    "agent-env/agents": "787adfc28fd7dd3f73de42e9b63c4a35c89c2b94",
+    # Progressive testing (intentional): implementer and reviewer test scope lines, 787adfc2 -> b6a6ed49.
+    "agent-env/agents": "b6a6ed492a059827655b67015bde99028a9a7eb2",
     # T-IGX-116-A (intentional): 0b9c78236 (PR 835, token economy rollout) changed this blob, 77cac162 -> 83348068.
     # T-IGX-142-A (intentional): CLAUDE_CODE_AUTO_COMPACT_WINDOW restored to 200000, 83348068 -> f11040ae.
     # T-IGX-152-A (intentional): PowerShell guard matcher, merge runner, publication denies, 372de51a -> eeade072.
