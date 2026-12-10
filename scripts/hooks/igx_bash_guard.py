@@ -134,6 +134,7 @@ SELF_CHECK_FILES = (
     "scripts/governance/session_identity.py",
     "scripts/hooks/igx_bash_guard.py",
     "scripts/hooks/igx_hooklib.py",
+    "scripts/hooks/igx_bounded.py",
     "governance/merge_policy/protected_paths.yaml",
     "governance/agent-control-plane/role_registry.yaml",
     "scripts/__init__.py",
@@ -744,19 +745,34 @@ def _merge_invocation(tokens: list[str]) -> bool:
     return False
 
 
-def _subagent_publication(tokens: list[str]) -> bool:
-    """True when these tokens publish (merge, agent_merge, publish-run) and are not the ``review-record`` subcommand.
+# igx_gov submodules a sub-agent may run directly; every other ``igx_gov.<module>`` is denied (fail closed).
+SUBAGENT_IGX_GOV_MODULES = frozenset({"review_record"})
+# igx_gov subcommands that merge or start a review or publication session.
+SUBAGENT_DENIED_SUBCOMMANDS = frozenset({"merge", "publish-run", "review-run"})
+_IGX_GOV_SUBMODULE = re.compile(r"igx_gov/([^/]+?)(?:/py)?$")
+_SESSION_RUNNERS = ("publish_run", "publish_run/py", "review_run", "review_run/py")
 
-    Decided on the parsed subcommand only: the one right after ``igx_gov``. A ``review-record`` named elsewhere (a
-    redirection target, an argument, another segment) never excuses a merge; ``publish-run`` counts as a merge.
+
+def _subagent_publication(tokens: list[str]) -> bool:
+    """True when these tokens merge or start a publication or review session and are not ``review-record``.
+
+    Decided on the parsed entry point and the subcommand right after ``igx_gov`` only. A ``review-record`` named
+    elsewhere (a redirection target, an argument, another segment) never excuses a merge. Module and script-path
+    forms of ``publish_run``, ``review_run`` and ``agent_merge`` are denied; an unknown ``igx_gov.<module>`` is denied
+    unless it is on ``SUBAGENT_IGX_GOV_MODULES``.
     """
     for norm, rest in _entry_points(tokens):
         if norm.endswith(("review_record", "review_record/py")):
             continue
-        if norm.endswith(("agent_merge", "agent_merge/py")):
+        if norm.endswith(("agent_merge", "agent_merge/py") + _SESSION_RUNNERS):
             return True
+        sub = _IGX_GOV_SUBMODULE.search(norm)
+        if sub and sub.group(1) not in {"__main__", "cli"}:
+            if sub.group(1) not in SUBAGENT_IGX_GOV_MODULES:
+                return True
+            continue
         if norm.endswith(("igx_gov", "igx_gov/__main__/py", "igx_gov/cli/py")):
-            if _first_positional(rest) != "review-record" and ("merge" in rest or "publish-run" in rest):
+            if _first_positional(rest) != "review-record" and SUBAGENT_DENIED_SUBCOMMANDS.intersection(rest):
                 return True
     return False
 
