@@ -705,19 +705,15 @@ CLASSIFIED_ENTRIES: dict[str, str] = {
     f"{_QUAL}enterprise_debt_register/": "new_file",
     "docs/audit_results/": "new_file",
 }
-# Register extension allowlist: an added key is a plain identifier whose name carries no decision, state, exemption,
-# expiry, skip or Operator word and does not overlap an existing key of the same object (no ``status_v2``).
-ADDED_KEY_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+# Register extension allowlist: an added key must be named ``meta_<name>`` (a non-normative annotation) and the name
+# must carry no decision, state, exemption, expiry, skip or Operator word.
+ADDED_KEY_RE = re.compile(r"meta_[a-z0-9_]+")
 RISK_KEY_RE = re.compile(
     r"operator|exempt|waiv|expir|overrid|approv|decision|suppress|ignor|skip|deselect|allow|status|state|disposition"
-    r"|resolved|exclud|quarantin|tolerat|accept|authoriz|mandate|delegat|valid|deadline|until|effective|(?:^|_)out(?:_|$)",
-    re.I,
+    r"|resolved|exclud|quarantin|tolerat|accept|authoriz|mandate|delegat|valid|deadline|until|effective|fix|(?<![a-z0-9])out(?![a-z0-9])",
 )
 # A string that talks about a decision or an exclusion is not an agent-set note.
 RISK_VALUE_RE = re.compile(r"operator|decision|waiv|exempt|approv|authoriz|out.of.scope", re.I)
-GUARDED_ROW_KEYS = frozenset(
-    {"id", "disposition", "env_proof", "file_scope", "negative_test_id", "nodes_kind", "nodes_enumerated"}
-)
 REFRESH_KEYS = frozenset({"generated_at", "execution_sha", "read_pin", "bindings_sha256", "integration_head"})
 RESULT_KEYS = REFRESH_KEYS | {"branch", "worktree"}
 STATUS_RANK = {"NARROWED": 1, "PROVEN-ENV": 2, "FIXED": 2}
@@ -766,36 +762,36 @@ def _strict_equal(a: Any, b: Any) -> bool:
     return bool(a == b)
 
 
-def _is_scalar(value: Any) -> bool:
-    return value is None or isinstance(value, str | int | float | bool)
-
-
-def _added_problem(
-    key: str, value: Any, existing: Sequence[str], where: str, classes: frozenset[str], status: Any = _MISSING
-) -> str | None:
-    """None when an added key with its value is a pure structure extension of the object that already has the keys
-    ``existing``; else the reason. The key is a plain identifier without a risk word and without overlap with an
-    existing key; the value is a scalar or a list of scalars, a string of it carries no decision word and is no
-    class of the Operator (``classes``); a status-like word needs the row's own status."""
-    low = key.casefold()
-    if not ADDED_KEY_RE.match(key) or RISK_KEY_RE.search(key):
-        return f"{where}: the added key is not a plain name or names a decision, state, exemption, expiry or skip"
-    for name in existing:
-        have = str(name).casefold()
-        if have == low or (len(have) >= 3 and (have in low or low in have)):  # a 2-letter key (``id``) only by equality
-            return f"{where}: the added key overlaps an existing key"
-    items = value if isinstance(value, list) else [value]
-    if not all(_is_scalar(item) for item in items):
-        return f"{where}: an added value must be a scalar or a list of scalars"
-    for item in items:
-        if not isinstance(item, str):
-            continue
-        norm = item.strip().casefold()
-        if RISK_VALUE_RE.search(item) or norm in classes:
-            return f"{where}: an added text names a decision or an Operator class"
-        if item.strip().upper() in STATUS_RANK and (status is _MISSING or item != status):
-            return f"{where}: a status class needs the row's own status"
+def _added_problem(key: str, value: Any, where: str, classes: tuple[re.Pattern[str], ...]) -> str | None:
+    """None when an added key with its value is an annotation (``meta_<name>`` without a risk word; a number, a text
+    or a list of them; a text names no decision and no class of ``classes``); else the reason."""
+    if not ADDED_KEY_RE.fullmatch(key) or RISK_KEY_RE.search(key[5:]):
+        return f"{where}: an added key must be meta_<name> without a decision, state, exemption or skip word"
+    for item in value if isinstance(value, list) else [value]:
+        if isinstance(item, bool) or not isinstance(item, str | int | float):
+            return f"{where}: an added value must be a number, a text or a list of them"
+        if isinstance(item, float) and not math.isfinite(item):
+            return f"{where}: an added number is not finite"
+        if isinstance(item, str) and (
+            RISK_VALUE_RE.search(item) or any(c.search(item.strip().upper()) for c in classes)
+        ):
+            return f"{where}: an added text names a decision or a class"
     return None
+
+
+def _class_patterns(rows: list[dict[str, Any]], top: dict[str, Any]) -> tuple[re.Pattern[str], ...]:
+    """The words of the register's own vocabulary that no annotation may contain: OUT, the dispositions of the rows,
+    the status names, and the keys and texts of the top-level vocabulary (``status_values``-like objects, lists)."""
+    words = {"OUT", *STATUS_RANK}
+    words |= {r["disposition"].strip().upper() for r in rows if isinstance(r.get("disposition"), str)}
+    for key, value in top.items():
+        if key == "rows":
+            continue
+        if isinstance(value, dict):
+            words |= {str(k).strip().upper() for k in value}
+        elif isinstance(value, list):
+            words |= {v.strip().upper() for v in value if isinstance(v, str)}
+    return tuple(re.compile(rf"(?<![A-Z0-9]){re.escape(w)}(?![A-Z0-9])") for w in sorted(words) if len(w) >= 2)
 
 
 def _same_except(old: Any, new: Any, keys: frozenset[str], where: str = "$") -> str | None:
@@ -839,11 +835,9 @@ def _classify_register(old: str | None, new: str | None) -> str | None:
         return "an id is not unique (after stripping whitespace)"
     if set(new_rows) != set(old_rows):
         return "a row was added or removed: a new row registers a new tolerated red"
-    classes = frozenset(
-        {"out"} | {str(r["disposition"]).strip().casefold() for r in rows[0] if isinstance(r.get("disposition"), str)}
-    )
+    classes = _class_patterns(rows[0], before)
     for key in sorted(set(after) - set(before)):
-        if (found := _added_problem(key, after[key], list(before), f"$.{key}", classes)) is not None:
+        if (found := _added_problem(key, after[key], f"$.{key}", classes)) is not None:
             return found
     for key in before:
         if key != "rows" and not _strict_equal(before[key], after[key]):
@@ -855,14 +849,8 @@ def _classify_register(old: str | None, new: str | None) -> str | None:
             a, b = was.get(key, _MISSING), row.get(key, _MISSING)
             if a is not _MISSING and b is not _MISSING and _strict_equal(a, b):
                 continue
-            if (
-                a is _MISSING
-                and key not in GUARDED_ROW_KEYS
-                and key not in ("status", "evidence_delta", "note", "nodes")
-            ):
-                if (
-                    found := _added_problem(key, b, list(was), f"row {rid}.{key}", classes, row.get("status"))
-                ) is not None:
+            if a is _MISSING and key not in ("status", "evidence_delta", "note", "nodes"):
+                if (found := _added_problem(key, b, f"row {rid}.{key}", classes)) is not None:
                     return found
                 continue
             if key == "status":
@@ -1697,7 +1685,8 @@ def tier_report(
 def tier_main(argv: list[str] | None = None, run: Runner = default_runner, out: Callable[[str], Any] = print) -> int:
     """``igx_gov tier``: which tier a set of paths (or the committed diff against origin/development) would get.
     Like the guard it fetches origin/development and reads the policy from it, never from the working tree. It
-    reports only: nothing is written, no state is kept, and the guard decides on its own."""
+    reports only: nothing is written, no state is kept, and the guard decides on its own. ``--diff`` reads the local
+    HEAD, so the file list of a pull request may be wider."""
     parser = argparse.ArgumentParser(prog="igx_gov tier", description=tier_main.__doc__)
     parser.add_argument("--paths", nargs="+", default=[], metavar="PATH", help="repository-relative paths")
     parser.add_argument(
@@ -1733,6 +1722,7 @@ def tier_main(argv: list[str] | None = None, run: Runner = default_runner, out: 
         out(f"{tier:9} {path}" + note)
     raising = [p for p, t in tiers.items() if t == overall and overall != "product"]
     out(f"overall: {overall}" + (f"; raised by: {', '.join(raising[:12])}" if raising else ""))
+    out("report only: the guard decides at merge")
     return 0
 
 

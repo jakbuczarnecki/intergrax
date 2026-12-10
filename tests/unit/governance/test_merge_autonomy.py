@@ -57,11 +57,12 @@ def mutated(fn: Callable[[dict], None]) -> dict:
 
 def test_clean_top_level_and_row_additions_are_recognized() -> None:
     def grow(d: dict) -> None:
-        d["generation"] = 3
-        d["tags"] = ["x", "y"]
-        d["rows"][0]["measured_count"] = 11
-        d["rows"][1]["follow_up"] = "next run"
-        d["rows"][2]["labels"] = ["l1"]
+        d["meta_generation"] = 3
+        d["meta_tags"] = ["x", "y"]
+        d["meta_ratio"] = 0.5
+        d["rows"][0]["meta_measured_count"] = 11
+        d["rows"][1]["meta_follow_up"] = "next run"
+        d["rows"][2]["meta_labels"] = ["l1", 2]
 
     assert verdict(mutated(grow)) is None
     assert verdict(base_register()) is None
@@ -107,55 +108,72 @@ def test_lowered_status_stays_operator() -> None:
 @pytest.mark.parametrize(
     "name",
     [
+        "fixed",
+        "mandatory",
+        "verdict",
+        "gate_rule",
+        "id2",
+        "env_proof2",  # look-alikes of guarded keys, on rows that lack them
+        "negative_test_id",
+        "file_scope",
+        "nodes_kind",
         "status_v2",
-        "my_status",
-        "state_x",
-        "disposition_next",
-        "resolved_at",
-        "excluded_nodes",
         "exemption",
         "waiver",
-        "quarantine",
-        "tolerated",
-        "accepted_by",
-        "approval",
-        "authorized",
-        "mandate_ref",
-        "delegation",
-        "decision_ref",
-        "operator_note",
         "expires",
-        "valid_to",
-        "deadline",
-        "until",
-        "allow_list",
-        "skip_nodes",
-        "ignore_nodes",
-        "override",
-        "effective_from",
-        "out_proposal",
-        "bad key",  # not a plain identifier
-        "x-y",
-        "STATUS",  # case variants of risk words
+        "meta",  # no suffix
+        "meta_",
+        "Meta_x",  # not lower case
+        "meta_X",
+        "meta_x\n",  # a trailing newline
+        "meta-x",
+        "meta x",
+        "xmeta_x",
+        " meta_x",
+        "meta_status",  # a risk word after the prefix
+        "meta_status_v2",
+        "meta_state",
+        "meta_exempt",
+        "meta_waiver",
+        "meta_expires_at",
+        "meta_decision",
+        "meta_operator",
+        "meta_disposition",
+        "meta_skip_nodes",
+        "meta_fixed",
+        "meta_out_proposal",
+        "meta_proposal_out",
+        "meta_allow_list",
     ],
 )
-def test_added_key_with_a_risk_or_shadow_name_is_refused(name: str) -> None:
+def test_added_key_that_is_not_a_clean_annotation_is_refused(name: str) -> None:
     assert verdict(mutated(lambda d: d.update({name: 1}))) is not None
     assert verdict(mutated(lambda d: d["rows"][0].update({name: 1}))) is not None
 
 
-def test_added_key_that_is_contained_in_an_existing_key_is_refused() -> None:
-    assert verdict(mutated(lambda d: d.update(rows_v2=[]))) is not None  # contains "rows"
-    assert verdict(mutated(lambda d: d.update(schema_v2="x"))) is not None
-    assert verdict(mutated(lambda d: d.update(statu=1))) is not None  # inside "status_values"
-    assert verdict(mutated(lambda d: d["rows"][1].update(evidence=1))) is not None  # inside "evidence_delta"
-    assert verdict(mutated(lambda d: d["rows"][1].update(nodes=["b::1"], nodes_x=1))) is not None
+@pytest.mark.parametrize(
+    "value",
+    [
+        {"a": 1},
+        [{"a": 1}],
+        [[1]],
+        {"nested": {"deep": 1}},
+        True,
+        False,
+        None,
+        [True],
+        [None],
+        float("nan"),
+        float("inf"),
+    ],
+)
+def test_added_value_that_is_not_a_number_or_text_is_refused(value: object) -> None:
+    assert verdict(dump_unsafe(mutated(lambda d: d.update(meta_info=value)))) is not None
+    assert verdict(dump_unsafe(mutated(lambda d: d["rows"][0].update(meta_info=value)))) is not None
 
 
-@pytest.mark.parametrize("value", [{"a": 1}, [{"a": 1}], [[1]], {"nested": {"deep": 1}}])
-def test_added_nested_value_is_refused(value: object) -> None:
-    assert verdict(mutated(lambda d: d.update(extra_info=value))) is not None
-    assert verdict(mutated(lambda d: d["rows"][0].update(extra_info=value))) is not None
+def dump_unsafe(data: dict) -> str:
+    return json.dumps(data, allow_nan=True)
 
 
 @pytest.mark.parametrize(
@@ -174,22 +192,25 @@ def test_added_nested_value_is_refused(value: object) -> None:
         "Out",
         " ENV ",  # an existing disposition value, with whitespace and case
         "fix",
+        "kept as env on the runner",  # a class word inside a longer string
+        "a note, then FIXED later",
+        "proven-env here",
+        "narrowed",
     ],
 )
-def test_added_decision_like_or_class_value_is_refused(text: str) -> None:
-    assert verdict(mutated(lambda d: d["rows"][0].update(extra_info=text))) is not None
-    assert verdict(mutated(lambda d: d.update(extra_info=text))) is not None
-    assert verdict(mutated(lambda d: d["rows"][0].update(extra_info=["fine", text]))) is not None
+def test_added_decision_like_or_class_text_is_refused(text: str) -> None:
+    assert verdict(mutated(lambda d: d["rows"][0].update(meta_info=text))) is not None
+    assert verdict(mutated(lambda d: d.update(meta_info=text))) is not None
+    assert verdict(mutated(lambda d: d["rows"][0].update(meta_info=["fine", text]))) is not None
 
 
-def test_added_status_class_needs_the_rows_own_status() -> None:
-    assert verdict(mutated(lambda d: d["rows"][1].update(extra_info="NARROWED"))) is not None
-    assert verdict(mutated(lambda d: d["rows"][1].update(extra_info=" narrowed "))) is not None
-
-    def both(d: dict) -> None:
-        d["rows"][1].update(status="NARROWED", evidence_delta="run", extra_info="NARROWED", nodes=["b::1"])
-
-    assert verdict(mutated(both)) is None
+def test_top_level_vocabulary_words_are_class_words() -> None:
+    old = mutated(lambda d: d.update(red_kinds=["PENDING", "BLOCKED"]))
+    new = mutated(lambda d: d.update(red_kinds=["PENDING", "BLOCKED"]))
+    new["rows"][0]["meta_info"] = "still blocked"
+    assert verdict(new, old) is not None
+    new["rows"][0]["meta_info"] = "waiting for hardware"
+    assert verdict(new, old) is None
 
 
 def test_status_value_variants_are_refused() -> None:
@@ -243,13 +264,15 @@ def test_rows_must_be_a_list_of_rows() -> None:
 def test_a_real_world_shaped_extension_with_nested_and_decision_text_stays_operator() -> None:
     """Shape of an actual agent change: a per-class object and a nested summary at the top level, a proposal-named
     row field and notes that talk about an Operator decision. Each part is refused on its own; nothing is widened."""
-    nested = mutated(lambda d: d.update(classes={"A": "text"}, summary={"counts": {"A": 1}}))
+    nested = mutated(lambda d: d.update(meta_classes={"A": "text"}, meta_summary={"counts": {"A": 1}}))
     assert verdict(nested) is not None
-    proposal = mutated(lambda d: d["rows"][0].update(out_proposal="PROPOSAL: OUT if the Operator records a decision"))
+    unprefixed = mutated(lambda d: d.update(classes="A", afs_task="x"))
+    assert verdict(unprefixed) is not None
+    proposal = mutated(lambda d: d["rows"][0].update(meta_proposal="PROPOSAL: OUT if the Operator records a decision"))
     assert verdict(proposal) is not None
-    note = mutated(lambda d: d["rows"][1].update(pending_reason="Awaits an Operator decision."))
+    note = mutated(lambda d: d["rows"][1].update(meta_pending="Awaits an Operator decision."))
     assert verdict(note) is not None
-    clean = mutated(lambda d: d.update(fix_owner="team-a", rows=base_register()["rows"]))
+    clean = mutated(lambda d: d.update(meta_owner="team-a"))
     assert verdict(clean) is None
 
 
@@ -349,9 +372,9 @@ def raised(files: list[str], tree: Tree) -> tuple[str, dict[str, str]]:
 
 def test_register_extension_change_is_elevated_and_a_nested_one_is_operator() -> None:
     old = dump(base_register())
-    ok = dump(mutated(lambda d: d["rows"][0].update(measured_count=11)))
+    ok = dump(mutated(lambda d: d["rows"][0].update(meta_measured_count=11)))
     assert raised(REGISTER_CHANGE, Tree({REGISTER: old}, {REGISTER: ok})) == ("elevated", {REGISTER: "elevated"})
-    nested = dump(mutated(lambda d: d.update(summary={"counts": {"A": 1}})))
+    nested = dump(mutated(lambda d: d.update(meta_summary={"counts": {"A": 1}})))
     assert raised(REGISTER_CHANGE, Tree({REGISTER: old}, {REGISTER: nested})) == ("operator", {REGISTER: "operator"})
 
 
@@ -379,7 +402,8 @@ def test_tier_command_marks_content_dependent_paths_and_the_raising_ones() -> No
     assert code == 0
     assert "operator  scripts/hooks/x.py" in lines and "product   docs/a.md" in lines
     assert f"elevated  {REGISTER}  (content-dependent: an unrecognised change is Operator tier)" in lines
-    assert lines[-1] == "overall: operator; raised by: scripts/hooks/x.py"
+    assert lines[-2] == "overall: operator; raised by: scripts/hooks/x.py"
+    assert lines[-1] == "report only: the guard decides at merge"
 
 
 def test_tier_command_diff_runs_the_content_classifier_on_the_real_content() -> None:
@@ -387,16 +411,18 @@ def test_tier_command_diff_runs_the_content_classifier_on_the_real_content() -> 
     lines: list[str] = []
     assert (
         am.tier_main(
-            ["--diff"], run=Tree({REGISTER: old}, {REGISTER: dump(mutated(lambda d: d.update(g=1)))}), out=lines.append
+            ["--diff"],
+            run=Tree({REGISTER: old}, {REGISTER: dump(mutated(lambda d: d.update(meta_g=1)))}),
+            out=lines.append,
         )
         == 0
     )
     assert f"elevated  {REGISTER}  (content recognized as non-weakening)" in lines
-    assert lines[-1].startswith("overall: elevated")
-    bad = dump(mutated(lambda d: d.update(summary={"a": 1})))
+    assert lines[-2].startswith("overall: elevated")
+    bad = dump(mutated(lambda d: d.update(meta_summary={"a": 1})))
     lines.clear()
     assert am.tier_main(["--diff"], run=Tree({REGISTER: old}, {REGISTER: bad}), out=lines.append) == 0
-    assert lines[-1] == f"overall: operator; raised by: {REGISTER}"
+    assert lines[-2] == f"overall: operator; raised by: {REGISTER}"
     assert "not recognized as non-weakening" in "\n".join(lines)
 
 
@@ -405,6 +431,7 @@ def test_tier_command_only_reads_and_documents_the_fetch() -> None:
     am.tier_main(["--paths", "docs/a.md"], run=tree, out=lambda _: None)
     assert {c[1] for c in tree.calls} <= {"fetch", "show"}
     assert "fetches origin/development" in (am.tier_main.__doc__ or "")
+    assert "reads the local\n    HEAD" in (am.tier_main.__doc__ or "")
 
 
 def test_tier_command_needs_input_and_fails_closed_on_a_tool_error(capsys: pytest.CaptureFixture[str]) -> None:
