@@ -481,9 +481,9 @@ def set_item(rec: dict, item_id: str, **fields: object) -> dict:
         cur = {"id": item_id, "after": [], "scope": [], "state": "ready", "attempts": 0}
         items.append(cur)
     agent = (cur.get("producer") or {}).get("agent")
-    if state == "delivered" and cur["state"] == "running" and agent:
-        raise Refused(f"item {item_id} is running in executor {agent}: only its hand-back makes it delivered")
     ran = agent or (cur.get("settled_by") or {}).get("agent") or cur.get("recover")
+    if state == "delivered" and ran and cur["state"] != "delivered":
+        raise Refused(f"item {item_id} was run by an executor: only its hand-back makes it delivered")
     if state == "done" and ran and cur["state"] not in ("delivered", "done"):
         raise Refused(
             f"item {item_id} was run by an executor and is {cur['state']}: only a delivered item is accepted as done"

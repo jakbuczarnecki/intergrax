@@ -554,6 +554,7 @@ def test_acceptance_done_is_refused_for_an_executor_run_item_that_is_not_deliver
     _stop(env, monkeypatch, capsys)  # it ended without a result: requeued
     assert (_state(env)["T-02"], _item(env, "T-02")["recover"]["agent"]) == ("ready", "a2")
     assert _item_cli(env, "T-02", "done") == goal.REFUSED  # ready -> done: refused
+    assert _item_cli(env, "T-02", "delivered") == goal.REFUSED  # ready -> delivered: no hand-back, refused
     assert _state(env)["T-02"] == "ready"
     _finish("a1")
     assert _subagent_stop(env, "a1") == ["g/T-01"]
@@ -562,37 +563,6 @@ def test_acceptance_done_is_refused_for_an_executor_run_item_that_is_not_deliver
     assert _state(env)["T-01"] == "done"
     assert _item_cli(env, "T-03", "done") == goal.OK  # a step no executor ran is the orchestrator's own
     capsys.readouterr()
-
-
-# --- an executor whose last tool call never returned (a permission nobody gave, a hung command) -------------------
-
-
-def _call(aid: str, command: str, answered: bool = False) -> None:
-    use = {"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": command}}
-    result = {"type": "tool_result", "tool_use_id": "t1", "content": "ok"}
-    with (_sub() / f"agent-{aid}.jsonl").open("a", encoding="utf-8") as handle:
-        handle.write(json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [use]}}) + "\n")
-        if answered:
-            handle.write(json.dumps({"type": "user", "message": {"role": "user", "content": [result]}}) + "\n")
-
-
-def test_a_silent_executor_whose_last_call_never_returned_is_requeued_with_that_command_named_not_to_repeat(
-    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
-) -> None:
-    _goal(env, "g", *_items(2))
-    _agent("a1", "T-01", tmp_path / "wt1")
-    _agent("a2", "T-02", tmp_path / "wt2")
-    assert _stop(env, monkeypatch, capsys) == ""
-    _call("a1", "git push   --force origin topic")  # no result ever followed: it waits for an answer or hangs
-    _call("a2", "uv run pytest tests/unit/x.py", answered=True)
-    _silent("a1", rc.AGENT_IDLE + 60)
-    _silent("a2", rc.AGENT_IDLE + 60)
-    reason = _stop(env, monkeypatch, capsys)
-    assert _item(env, "T-01")["recover"]["call"] == "Bash: git push --force origin topic"
-    assert "call" not in _item(env, "T-02")["recover"]  # its last call returned: nothing to avoid
-    assert reason.count("never returned") == 1 and "`Bash: git push --force origin topic`" in reason
-    assert "Do not repeat that command" in reason and "non-destructive alternative" in reason
-    assert "g/T-01" not in _table(env) and _item(env, "T-01")["attempts"] == 1  # slot and scope are free again
 
 
 def test_an_executor_requeued_on_its_deadline_alone_is_continued_not_redone(env: Path) -> None:

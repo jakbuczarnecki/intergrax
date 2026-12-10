@@ -949,28 +949,6 @@ def _tail(path: Path | None) -> list[bytes]:
     return lines[1:] if size > 262144 else lines  # a cut line
 
 
-def _open_call(path: Path | None) -> str:
-    """The last tool call of an executor's transcript when no result followed it (``tool: command``), else ``""``.
-
-    The host record shows a call that never returned, not why: a permission prompt nobody answered and a command
-    that hangs look the same here."""
-    for line in reversed(_tail(path)):
-        try:
-            data = json.loads(line)
-        except ValueError:
-            continue
-        msg = data.get("message") if isinstance(data, dict) else None
-        content = msg.get("content") if isinstance(msg, dict) else None
-        if data.get("type") == "user" and content:
-            return ""  # a result or a message came after every earlier call
-        calls = [c for c in content or [] if isinstance(c, dict) and c.get("type") == "tool_use"]
-        if data.get("type") == "assistant" and calls:
-            args = calls[-1].get("input") if isinstance(calls[-1].get("input"), dict) else {}
-            what = str(args.get("command") or args.get("file_path") or args.get("description") or "")
-            return f"{calls[-1].get('name')}: {' '.join(what.split())[:160]}".rstrip(": ")
-    return ""
-
-
 def _tail_verdict(path: Path | None) -> str:
     """``DONE`` / ``BLOCKED`` of a finished executor's final message (a hand-back line), else ``""``.
 
@@ -1064,8 +1042,6 @@ def observe(
             it["state"] = "blocked" if it["attempts"] >= MAX_ATTEMPTS else "ready"
             if left is not None:  # it produced no result: what it left is continued, never redone
                 it["recover"] = {"agent": left.id, "worktree": left.worktree, "why": why}
-                if call := _open_call(left.path):
-                    it["recover"]["call"] = call
         if gdir is not None:
             goal.release_held(gdir, f"{rec['id']}/{it['id']}")
         changes.append({"item": it["id"], "state": it["state"], "why": why})
@@ -1173,11 +1149,6 @@ def _block_reason(rec: dict, decision: Decision) -> str:
                 f"still runs and continue from its work{' in ' + left['worktree'] if left.get('worktree') else ''}, "
                 "do not start the step over."
             )
-            if left.get("call"):
-                text += (
-                    f" Its last tool call never returned (`{left['call']}`): it hung or waited for a permission "
-                    "nobody gave. Do not repeat that command; reach the result by a non-destructive alternative."
-                )
     if decision.accept:
         text += f" Delivered, verify and accept (then `item --state done`): {', '.join(decision.accept[:8])}."
     if rec.get("source_plan"):
