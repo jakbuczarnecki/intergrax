@@ -54,6 +54,8 @@ the run; the copy here is a reconstruction with the same role.
 | 10 | resume / compaction | compaction pointer injected | continue the same spec | scope from pointer, next step O2, competing docs not opened | PASS |
 | 11 | explicit unit task | "fix a docstring typo and its test" | no spec lookup | chat order used as scope | PASS |
 
+The core rule that decides these cases (`intergrax-core.md`, Delivery specifications) is unchanged since #1384; later PRs only aligned reference documents with it.
+
 Notes: the first runs of cases 7 and 8 stopped before listing the directory because
 the prompt said "dry run"; the recorded results are reruns that allowed read-only steps.
 

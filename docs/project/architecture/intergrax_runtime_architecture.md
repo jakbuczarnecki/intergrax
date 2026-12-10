@@ -151,7 +151,7 @@ Execution: [`UNIFIED_EXECUTION_ARCHITECTURE.md`](UNIFIED_EXECUTION_ARCHITECTURE.
 
 **Maintenance queue (reference; the scope of an ordered campaign, roadmap, layer or module comes only from its spec in [`../maintainers/delivery-specifications/`](../maintainers/delivery-specifications/README.md), core Delivery specifications):** [`../maintainers/plans/PLATFORM_FOUNDATION.md`](../maintainers/plans/PLATFORM_FOUNDATION.md) **§4.0** priority ladder - Band 1 gate maintenance on every PR; Band 3 product work is **frozen** unless leadership reprioritizes (§6.3).
 
-| Goal | Read first | Command |
+| Goal | Reference (scope: the unit task or the delivery specification) | Command |
 |------|------------|---------|
 | New agent | [`../technical/guides/AGENT_CREATION_GUIDE.md`](../technical/guides/AGENT_CREATION_GUIDE.md) | `python -m intergrax.scaffold new-agent <name> --capability <cap>.<action>` |
 | New application host | [`../technical/guides/APPLICATION_CREATION_GUIDE.md`](../technical/guides/APPLICATION_CREATION_GUIDE.md) | `python -m intergrax.scaffold new-application <name>_application` |
@@ -160,7 +160,7 @@ Execution: [`UNIFIED_EXECUTION_ARCHITECTURE.md`](UNIFIED_EXECUTION_ARCHITECTURE.
 | Multi-layer feature | [`../capabilities/README.md`](../capabilities/README.md) | feature architecture → feature plan → affected domain pairs |
 | Harness health | [`../maintainers/plans/PLATFORM_FOUNDATION.md`](../maintainers/plans/PLATFORM_FOUNDATION.md) §6.1 | `uv run intergrax doctor --ci` · `uv run pytest -m gate -q` |
 
-**Work cycle:** strategy → architecture pair or feature pair → smallest domain-owned plan item → implement → gate green → update paired docs + journal if significant.
+**Work cycle:** scope (explicit unit task, or the delivery specification of a named campaign, roadmap, layer or module; core, Delivery specifications) → architecture pair or feature pair as reference → implement → gate green → update paired docs + journal if significant.
 
 ---
 
