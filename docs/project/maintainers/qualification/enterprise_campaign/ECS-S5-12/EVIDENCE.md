@@ -58,3 +58,23 @@ All Part C-I tests (trust hook, digest, audit trail, fail-open set, strict valid
 ## Result
 
 Located and Part C-I tests pass; the acceptance "a test exercising it passes" is met by the 98 passing tests. The 8 failing wiring tests are recorded as pre-existing defects D-1, D-2 and are not claimed green.
+
+## Correction (2026-12-10)
+
+Specification: `docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md`, ECS-S5-12. Revision re-checked: `origin/development` @ `aac3246c6`. No product change; test-only record.
+
+Root cause. The guard `EmbeddingProviderConfigurationError: embedding provider binding is required for RAG in STRICT or PRODUCT posture` (`intergrax/applications/_shared/environment_wiring.py`) was introduced by FC-3 Part A (`1ac145981`, `66664e2bf`, 2026-11-21) and is correct fail-closed behaviour; it was not weakened. Both defects were stale test fixtures, not product defects, and were already corrected by `e0707da88` (AFS-W3-04, PR #1477; record `docs/project/maintainers/qualification/AFS_W3_04_STRICT_WIRING_RECORD.md`), which landed after the revision `0dbba5ac5` this record was measured on.
+
+- D-1 (6 tests): the STRICT fixtures enabled RAG without an embedding binding (and without tenant and sandbox root). `_strict_env` now disables RAG, websearch and tenant-scoped memory, and the two full-wiring tests pass `tenant_id` and `INTERGRAX_SANDBOX_ROOT`. No assertion changed.
+- D-2 (2 tests): not order dependent. The tests enabled skill ids that no plugin registers (`stage10.skill.invalid.would-be`, `stage10.skill.collision.beta`); enabling an unknown skill id fails closed with `SkillResolutionError`. They no longer enable the unregistered ids, and a non-vacuous unfiltered-catalog scan keeps the "not registered" assertion.
+
+RED (this record, at `0dbba5ac5`): the 8 tests listed above. GREEN (at `aac3246c6`, one file per run, no `-n`):
+
+| Command | Result |
+|---|---|
+| `uv run pytest tests/unit/applications/test_plugin_qualification_authority_wiring.py -q` | 7 passed |
+| `uv run pytest tests/unit/applications/test_security_plugin_adoption_wiring.py -q` | 11 passed |
+| `uv run pytest tests/unit/applications/test_tool_skill_bootstrap_evidence.py -q` | 14 passed |
+| `uv run pytest tests/unit/rag/embedding/test_fc3_embedding_selector_fail_closed.py -q` | 6 passed (guard still rejects a missing binding) |
+
+Updated acceptance: the product change is located on an identified revision, tests exercising it pass (98 earlier plus the 8 wiring tests, now green), the routed findings are none, and D-1 and D-2 are closed with fix commit `e0707da88`. F-5 strict-root residue stays tracked, open (unchanged).
