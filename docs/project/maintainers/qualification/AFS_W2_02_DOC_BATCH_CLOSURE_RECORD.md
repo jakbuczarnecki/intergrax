@@ -18,10 +18,10 @@ Phase 1 of AFS-W2-02 (PR #1435, merge `e01fa8458`) separately closed every broke
 | Batch | Legacy ref | Ticket | Status |
 |---|---|---|---|
 | D01 | PT-D01 (DB-F1) | T-IGX-042-A | CLOSED (hunks H01-H22; 18 by #605, H18-H21 by later commits) |
-| D03 | PT-D03 (DB-J) | T-IGX-046-A | CLOSED for 29 of 33 files; 4 held-back files need an Operator release decision |
+| D03 | PT-D03 (DB-J) | T-IGX-046-A | NOT COMPLETE: 29 of 33 files published; 4 held-back files wait for an Operator release decision |
 | D04 | PT-D04 (DB-C) | T-IGX-046-E, T-IGX-046-F | CLOSED (16 of 16 hunks: 7 notes plus 9 dated gap and custody notes) |
 | D05 | PT-D05 (DB-D) | T-IGX-042-C | CLOSED for the 8 applicable hunks; `EDER label` lines open (AR-24, register-owner approval) |
-| D06 | PT-D06 (DB-E) | T-IGX-046-B | CLOSED (H04 closed by this branch; H07 and H08 superseded) |
+| D06 | PT-D06 (DB-E) | T-IGX-046-B | CLOSED (H04 closed by this branch; H07 and H08 present at head, see D06) |
 | D07 | PT-D07 (DB-F2) | T-IGX-042-B | CLOSED (36 of 36 planned hunks; H34 closed by a later commit) |
 | D08 | PT-D08 (DB-H) | T-IGX-046-D | CLOSED (4 of 4 hunks) |
 | D12 | PT-D12 | T-IGX-046-C | CLOSED (5 of 5 files) |
@@ -29,7 +29,7 @@ Phase 1 of AFS-W2-02 (PR #1435, merge `e01fa8458`) separately closed every broke
 | E01 | PT-E01 | T-IGX-044-B | CLOSED |
 | E03 | PT-E03 | T-IGX-182-A | Code and test part landed; three named items are not documentation and stay open |
 
-D03 and D04 are complete as far as the repository can complete them; the open D03 item (held-back files) is a custody decision and does not change the published evidence. AFS-W5-03 reads D03 and D04 from this record.
+AFS-W2-02 acceptance is only partly met: D03 is NOT complete and D05 and E03 keep named residuals (below). D04 is complete. The dependency "D03 and D04 complete before AFS-W5-03" is NOT satisfied until the Operator decides on the release of the four D03 held-back files; nothing in this record changes that.
 
 ## D03 (PT-D03, DB-J evidence publication)
 
@@ -37,7 +37,7 @@ Findings: A2-026, A7-026. Ticket `T-IGX-046-A`; merge #618 `010ccbab9` (content 
 
 - Published: 29 of the 33 locally held audit artefacts, byte-for-byte, under `docs/project/maintainers/qualification/iiac_evidence/` with `EQO-A-PT-D03/EVIDENCE_MANIFEST.md` (path, sha256, size, origin, scan result, custody statement). Presence check at head: all added lines present in every published file and in the manifest.
 - Held back, not published: four local files with a scan hit (one `pytest-p0.log` line with a profile path, three lines in the delegation and SIGN-1 decision files with an account handle). The manifest records path, line, kind, sha256 and size, so release later keeps the same digest.
-- Open: release of the four held-back files. It needs an Operator decision and the files exist only on the Operator machine, so it cannot be made here. Finding A2-026 keeps its `EXACT_BLOCKER` trace status for the same reason.
+- Open, and D03 is therefore NOT complete: release of the four held-back files. It needs an Operator release decision and the files exist only on the Operator machine, so it cannot be made here. Finding A2-026 keeps its `EXACT_BLOCKER` trace status for the same reason. The AFS-W5-03 dependency on D03 is not satisfied until that decision is taken.
 - A7-026: `ALREADY_CORRECTED_PRIOR_OWNER_EVIDENCE` in `ENTERPRISE_CAMPAIGN_REQUIREMENT_TRACE.md`.
 
 ## D04 (PT-D04, DB-C stage-record notes)
@@ -90,7 +90,18 @@ All 11 files of the plan write set: every added line present at head. Residual: 
 
 Findings: A3-002, A2-004, A2-032, A7-001, A7-006, A7-022, A3-028, A2-021, A2-033, A7-002, A7-004, A7-011, A7-024, A7-032. Ticket `T-IGX-042-C`; merge #606 `00f316e42`.
 
-- Applied (8 of 8 applicable hunks, H01-H03, H05, H09, H10, H16, H17): the registers `ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md`, `ARCH_FREEZE_CLOSED_WORLD_GAP_REGISTER.md`, `DIAGNOSTIC_GAP_LEDGER.md`, `EBH_5_OPERATOR_DECISION_REGISTER.md`, `EBH_6_CONDITIONAL_REMEDIATION_REGISTER.md`, `EBH_6_EVIDENCE_FRESHNESS_LEDGER.md`, `technical/guides/ARCHITECTURE_DEBT_REGISTER.md` carry the point-in-time notes. Presence check: every line present; the matrix currency note was later extended by `T-AF2-FRZ-MATRIX` (`T-IGX-050-D`), same note.
+- Applied (8 of 8 applicable hunks), current line at head (paths under `docs/project/maintainers/qualification/` unless given):
+
+| Hunk | Finding | File and current line |
+|---|---|---|
+| H01 | A3-002 | `ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md:5` currency note (later extended by `T-AF2-FRZ-MATRIX`, `T-IGX-050-D`; same note) |
+| H02 | A2-021 | `ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md:78` row `FRZ-TRC-11`, `ACCEPTED_EVIDENCE_SHA` cell filled |
+| H03 | A7-002 | `ARCH_FREEZE_CLOSED_WORLD_GAP_REGISTER.md:3` |
+| H05 | A2-033 | `EBH_5_OPERATOR_DECISION_REGISTER.md:3` |
+| H09 | A7-006 | `EBH_6_CONDITIONAL_REMEDIATION_REGISTER.md:3` |
+| H10 | A7-006 | `EBH_6_EVIDENCE_FRESHNESS_LEDGER.md:3` |
+| H16 | A7-002, A7-004 | `docs/project/technical/guides/ARCHITECTURE_DEBT_REGISTER.md:3` (row settlement of `P1-ARCH-01` at line 5, `T-IGX-182-A`) |
+| H17 | A7-002 | `DIAGNOSTIC_GAP_LEDGER.md:3` |
 - H06, H07, H08, H11, H13, H14, H15: planned as needing an owner fact; the files H06-H08 and H11-H15 were covered later by `994b40380` (per `ARCH_FREEZE_NODE_LEDGER.md`).
 - H04 (`ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md`): the replacing decision rows state the supersession of OD-EVOL-11, OD-EVOL-FORMAL and OD-ENT-00; the file is an Operator-tier path.
 - H12 (`DUP_X_FINDINGS_REGISTER.md`): consisted only of the `EDER label` line.
@@ -111,7 +122,8 @@ Findings: A7-012, A2-016, A4-039, A8-001, A8-012, A3-003, A7-016 (plus A4-043, A
 | DB-E-H02 | `PDC_INDEX.md` P7/P8 rows | rewritten by the PDC session (plan section 3) |
 | DB-E-H03 | `PDC_INDEX.md` row for `PDC_GAP_REGISTER.md` | present: the index carries the row and a governance note (`T-IGX-090-B`); DP-47 decided 2026-11-17 |
 | DB-E-H04 | `architecture/PROOF_RECEIPTS.md` scope and operating facts | closed on this branch: new section "Scope and operating facts of the platform proof store" (tenant scoping, retention, failure and recovery), each fact read from `intergrax/proofs/receipts/{contracts,document_store,store}.py`; the retention owner is stated as unassigned, not invented |
-| DB-E-H07, H08 | `CRITIC_VERIFICATION` tombstone and link mark (A8-001) | superseded: a new file would make `PDC_CLOSED_WORLD_INVENTORY.json` stale; the dangling links were repaired and the satellite marked historical in PR #1435 (0 broken links, guard test) |
+| DB-E-H07 | `architecture/CRITIC_VERIFICATION.md` legacy tombstone (A8-001) | present at head: the stub exists ("legacy architecture hub", LEGACY / HISTORICAL banner) and is listed at `PDC_CLOSED_WORLD_INVENTORY.json:582`. Added by `c15588151` (2026-11-21, "restore CRITIC hub stub and FRZ-CTL-05 naming"). The batch plan had dropped it (`61af2f064`) to keep the inventory unchanged; the later commit re-added it with the inventory entry |
+| DB-E-H08 | `maintainers/plans/CRITIC_VERIFICATION.md` link mark (A8-001) | present at head: line 11 carries the PDC-D5-R016 note marking the domain LEGACY / HISTORICAL and line 13 links the stub, which resolves (note by `0e92fd812`, 2026-11-12). PR #1435 additionally repaired the other dangling CRITIC links (0 broken links, guard test) |
 
 ## D07 (PT-D07, DB-F2 decision-dependent domain docs)
 

@@ -38,7 +38,7 @@ The source of truth is a **`ProofReceipt`** document persisted through the provi
 
 Facts read from `intergrax/proofs/receipts/` at the head of this change; no ownership is assigned here.
 
-- **Tenant scoping:** none in the model. `ProofReceipt` has no tenant field (`extra="forbid"`, so a tenant could only travel inside the free-form `metadata` bag), and the store scopes every read and write by `application_id` alone (`proof_receipt_partition_key`). Isolation is per proof workload application, not per tenant.
+- **Tenant scoping:** none in the model. `ProofReceipt` has no typed tenant field (`extra="forbid"`; the four free-form dict fields `provider_evidence`, `domain_evidence`, `guardrails` and `metadata` could carry a tenant value, but nothing in the model defines or enforces one), and the store scopes every read and write by `application_id` alone (`proof_receipt_partition_key`). Isolation is per proof workload application, not per tenant.
 - **Retention:** `proof_receipt_to_document` sets `ttl_seconds=None`, so the store itself never expires a receipt. No retention owner or retention period is named in code or in this document; that assignment is open and belongs to the Operator or the proof-store owner.
 - **Failure and recovery:** `ProofReceiptStore` adds no retry, buffering or fallback. A `DocumentStore` error propagates to the caller of `put`, `get`, `query` or `close`; blank `application_id`, `proof_kind` or `run_id` raise `ValueError`. `put` is an upsert on `(application_id, proof_kind, run_id)`, so re-recording the same run replaces the stored receipt. Recovery of a lost or failed write is the responsibility of the calling proof workload.
 
