@@ -181,9 +181,9 @@ def test_changed_revision_is_surfaced_not_adopted_until_spec_sync(root: Path) ->
     assert "AFS-A-04" not in {i["id"] for i in rec["items"]}  # not adopted silently
     decision = rc.reconcile(rec, _probes())
     assert decision.outcome == "verify-goal" and decision.derive == ["spec-sync"]
-    assert any("SPECIFICATION CHANGED" in line for line in rc.digest(rec))
+    assert rc.digest(rec)[1].startswith("SPECIFICATION DRIFT (revision)")  # line 2: it survives the SessionStart cut
 
-    assert goal.sync_spec(rec, root, NOW) == {"reopened": ["AFS-A-02"]}
+    assert goal.sync_spec(rec, root, NOW) == {"reopened": ["AFS-A-02"], "unreadable": []}
     assert "spec_drift" not in rec
     states = {c["id"]: c["state"] for c in rec["acceptance"]}
     assert states["AFS-A-02:acc"] == "superseded" and states["AFS-A-04:acc"] == "open"
@@ -222,7 +222,7 @@ def test_second_acceptance_change_is_not_dropped_by_the_second_sync(root: Path) 
     _finish_spec(rec)
     for n, text in enumerate(("second is accepted and audited.", "second is accepted, audited and signed."), 2):
         _spec_v(root, SPEC.replace("second is accepted.", text))
-        assert goal.sync_spec(rec, root, NOW) == {"reopened": ["AFS-A-02"]}, n
+        assert goal.sync_spec(rec, root, NOW) == {"reopened": ["AFS-A-02"], "unreadable": []}, n
         item = next(i for i in rec["items"] if i["id"] == "AFS-A-02")
         assert item["state"] == "ready"  # open again after every accepted change
         item["state"] = "done"
@@ -230,7 +230,7 @@ def test_second_acceptance_change_is_not_dropped_by_the_second_sync(root: Path) 
     assert [c["check"]["value"] for c in live] == ["second is accepted, audited and signed."]
     assert len(goal.spec_pins(rec)) == 1 and "spec_drift" not in rec
     _spec_v(root, SPEC)  # back to the first text: a new criterion, never a duplicate id
-    assert goal.sync_spec(rec, root, NOW) == {"reopened": ["AFS-A-02"]}
+    assert goal.sync_spec(rec, root, NOW) == {"reopened": ["AFS-A-02"], "unreadable": []}
     assert len({c["id"] for c in rec["acceptance"]}) == len(rec["acceptance"])
 
 
@@ -270,6 +270,8 @@ def test_merge_never_leaves_an_unknown_dependency_and_keeps_other_work_enforced(
     decision = rc.reconcile(rec, _probes())
     assert decision.outcome == "continue" and "AFS-A-01" in decision.items  # no contradiction: work stays enforced
     goal.sync_spec(rec, root, NOW)
+    rc._merge_plan(rec, _import(root, known=rc._plan_keys(rec)))  # the unmet edge is re-derived at the next merge
+    goal.check_spec_drift(rec, root)
     assert work["after"] == ["AFS-A-04"] and "unmet_after" not in work and "spec_drift" not in rec
 
 
@@ -281,9 +283,9 @@ def test_removed_step_covering_an_unknown_task_leaves_the_dependent_marked_not_b
     dependent["after"] = [covering["id"]]
     (root / "plan.md").write_text("# plan\nSpecification: docs/spec.md\n\n- [x] local cleanup\n", encoding="utf-8")
     rc._merge_plan(rec, _import(root, known=rc._plan_keys(rec)))
-    assert dependent["after"] == [] and dependent["unmet_after"] == ["AFS-A-09"]
+    assert dependent["after"] == [] and not dependent.get("unmet_after")  # no id the record lacks is ever kept
     assert goal.check_deps(rec["items"]) is None
-    assert goal.check_spec_drift(rec, root)["why"] == "dependency"
+    assert all(set(i["after"]) <= {x["id"] for x in rec["items"]} for i in rec["items"])
     assert rc.reconcile(rec, _probes()).outcome != "escalate"
 
 
@@ -374,7 +376,7 @@ def test_a_plan_naming_a_specification_never_closes_on_checkboxes_alone(root: Pa
     goal.check_spec_drift(rec, root)
     assert goal.spec_pins(rec), "the record ends with a pin"
     crit = {c["id"] for c in rec["acceptance"]}
-    full = pinned != "other" and "AFS-A-01" in {i["id"] for i in rec["items"]} and "AFS-A-01:acc" in crit
+    full = "AFS-A-01" in {i["id"] for i in rec["items"]} and "AFS-A-01:acc" in crit
     assert full or rec.get("spec_drift"), "full scope, or a drift that blocks closing"
     assert not _closable(rec)
 
@@ -410,7 +412,7 @@ def test_a_conflicting_task_id_in_two_specifications_is_refused_with_a_clear_err
     plan = PLAN.replace("docs/spec.md\n", "docs/spec.md\nSpecification: docs/other.md\n")
     (root / "plan.md").write_text(plan, encoding="utf-8")
     fresh = _import(root)
-    assert fresh["spec_drift"]["why"] == "conflict" and not _closable(fresh)
+    assert fresh["spec_drift"]["why"] == "path" and not _closable(fresh)
 
 
 def test_spec_sync_with_a_missing_specification_is_a_goal_error(root: Path) -> None:
@@ -456,14 +458,6 @@ def _drift_missing(root: Path) -> dict:
     return rec
 
 
-def _drift_path(root: Path) -> dict:
-    rec = _import(root)
-    (root / "docs" / "other.md").write_text(OTHER, encoding="utf-8")
-    (root / "plan.md").write_text(PLAN.replace("docs/spec.md\n", "docs/spec.md\nSpecification: docs/other.md\n"))
-    rc._merge_plan(rec, _import(root, known=rc._plan_keys(rec)))
-    return rec
-
-
 DEP_LINE = "<!-- igx-after: AFS-A-09 -->"
 
 
@@ -482,7 +476,7 @@ def _drift_conflict(root: Path) -> dict:
 def _human_fix(root: Path, kind: str) -> None:
     if kind == "missing":
         _spec_v(root, SPEC)
-    if kind == "conflict":
+    if kind == "path":  # what the refusal asks for: the clash is fixed in the specification files
         (root / "docs" / "other.md").write_text(OTHER, encoding="utf-8")
     if kind == "dependency":  # what the refusal asks for: the name is fixed in the plan file itself
         (root / "plan.md").write_text(PLAN, encoding="utf-8")
@@ -493,9 +487,8 @@ def _human_fix(root: Path, kind: str) -> None:
     [
         ("revision", _drift_revision, "changed since"),
         ("missing", _drift_missing, "is missing"),
-        ("path", _drift_path, "--spec docs/other.md"),
         ("dependency", _drift_dependency, "AFS-A-09"),
-        ("conflict", _drift_conflict, "specification files"),
+        ("path", _drift_conflict, "specification files"),
     ],
 )
 def test_the_commands_in_a_drift_refusal_run_and_clear_the_drift(
@@ -507,36 +500,113 @@ def test_the_commands_in_a_drift_refusal_run_and_clear_the_drift(
     for item in rec["items"]:
         item["state"] = "done"
     goal.check_spec_drift(rec, root)
-    assert rec["spec_drift"]["why"] == ("revision" if kind == "missing" else kind)
+    assert rec["spec_drift"]["why"] == ("revision" if kind == "missing" else kind)  # "path": the plan names a clash
     gdir = goal.goals_dir()
     assert goal.create(gdir, rec)
     text, closed = rc._judge(rec, gdir, NOW, False)
     assert text and not closed and words in text
     commands = [shlex.split(c)[3:] for c in re.findall(r"`([^`]+)`", text) if c.startswith("python -m scripts.hooks")]
-    if kind == "dependency":  # the plan is the source: the text sends the Operator to the plan file, no CLI drop
-        assert not commands and "--after" not in text and str(root / "plan.md") in text and "AFS-A-09" in text
-    else:
+    if kind == "revision":  # the one command: accept the changed revision
         assert commands and all("--session" in c and "--epoch" in c for c in commands)
+    else:  # every other case is a fix in a file; the next Stop re-derives the state
+        assert not commands and "--after" not in text and "--spec" not in text
+    if kind == "dependency":
+        assert str(root / "plan.md") in text and "AFS-A-09" in text
     _human_fix(root, kind)
     for argv in commands:  # the text names every command it wants run: each succeeds verbatim for the owning session
         assert goal.main([*argv, "--root", str(root)]) == goal.OK, (kind, argv, capsys.readouterr().err)
     after = goal.load(gdir, "g")
     for cycle in range(3):  # then two further Stop cycles over an unchanged plan file: the recovery holds
-        if cycle or kind == "dependency":  # a plan edit takes effect at the next Stop
+        if cycle or kind != "revision":  # a file fix takes effect at the next Stop
             rc._refresh(root, after, "s1", NOW)
         assert "spec_drift" not in after, (kind, cycle, after.get("spec_drift"))
         assert rc.reconcile(after, _probes()).derive != ["spec-sync"]
 
 
-def test_a_cli_drop_is_offered_only_for_an_edge_the_record_alone_holds(root: Path, tmp_path: Path) -> None:
+def test_a_cli_edge_to_an_unknown_item_is_refused_and_a_known_one_is_kept(
+    root: Path, tmp_path: Path, monkeypatch, capsys
+) -> None:
+    gdir = tmp_path / "goals"
+    monkeypatch.setenv("IGX_GOAL_DIR", str(gdir))
+    args = ["--root", str(root), "--session", "s1", "--epoch", "1"]
+    assert goal.main(["open", "g1", "--session", "s1", "--spec", "docs/spec.md", "--root", str(root)]) == goal.OK
+    assert goal.main(["item", "g1", "--id", "AFS-A-03", "--after", "AFS-A-09", *args]) != goal.OK
+    assert "unknown dependency AFS-A-09" in capsys.readouterr().err
+    assert "AFS-A-09" not in goal.load(gdir, "g1")["items"][2]["after"]
+    assert goal.main(["item", "g1", "--id", "AFS-A-03", "--after", "AFS-A-01", *args]) == goal.OK
+    assert goal.load(gdir, "g1")["items"][2]["after"] == ["AFS-A-01"]
+
+
+def test_a_second_specification_in_the_plan_is_adopted_and_a_removed_one_is_unpinned(root: Path) -> None:
+    (root / "docs" / "other.md").write_text(OTHER, encoding="utf-8")
     rec = _import(root)
-    item = next(i for i in rec["items"] if i["title"] == "local cleanup")
-    item["unmet_after"] = ["AFS-A-09"]  # no plan line names it
-    goal.check_spec_drift(rec, root)
-    text = rc._drift_reason(rec)
-    assert f"--id {item['id']} --after" in text and "igx-after" not in text
-    plan_rec = _drift_dependency(root)
-    assert "--after" not in rc._drift_reason(plan_rec)
+    (root / "plan.md").write_text(PLAN.replace("docs/spec.md\n", "docs/spec.md\nSpecification: docs/other.md\n"))
+    rc._merge_plan(rec, _import(root, known=rc._plan_keys(rec)))
+    assert [p["path"] for p in goal.spec_pins(rec)] == ["docs/spec.md", "docs/other.md"]
+    assert "OTH-01" in {i["id"] for i in rec["items"]} and goal.check_spec_drift(rec, root) is None
+    goal.mark_criterion(rec, "AFS-A-01:acc", met_sha="a" * 40, now=NOW)  # evidence on the first specification
+    (root / "plan.md").write_text("# plan\nSpecification: docs/other.md\n\n- [x] local cleanup\n", encoding="utf-8")
+    removed = rc._merge_plan(rec, _import(root, known=rc._plan_keys(rec)))
+    assert [p["path"] for p in goal.spec_pins(rec)] == ["docs/other.md"]
+    ids = {i["id"] for i in rec["items"]}
+    assert ids >= {"AFS-A-01", "OTH-01"} and not ids & {"AFS-A-02", "AFS-A-03"}  # evidenced work is kept, the rest goes
+    assert any(r.startswith("AFS-A-01 kept") for r in removed)
+    assert {c["id"] for c in rec["acceptance"]} == {"AFS-A-01:acc", "OTH-01:acc"}
+
+
+def test_sync_spec_handles_every_pin_on_its_own(root: Path) -> None:
+    (root / "docs" / "other.md").write_text(OTHER, encoding="utf-8")
+    rec = _import(root)
+    goal.sync_spec(rec, root, NOW, adopt="docs/other.md")
+    (root / "docs" / "other.md").unlink()
+    _spec_v(root, SPEC + "\n#### AFS-A-04 Fourth\n- **Acceptance:** fourth.\n")
+    done = goal.sync_spec(rec, root, NOW)
+    assert done["unreadable"] == ["docs/other.md"] and "AFS-A-04" in {i["id"] for i in rec["items"]}
+    assert goal.sync_spec(rec, root, NOW, adopt="docs/spec.md")["unreadable"] == []  # one path touches only that path
+
+
+def test_session_start_shows_the_drift_on_the_second_line(root: Path, tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.delenv("IGX_GOAL_MODE", raising=False)
+    monkeypatch.setenv("IGX_GOAL_DIR", str(tmp_path / "goals"))
+    monkeypatch.setenv("IGX_TOKEN_HOOKS", "0")
+    (root / ".git").mkdir()
+    (root / ".tmp/session/autonomy").mkdir(parents=True)
+    plan = root / "plan.md"
+    (root / ".tmp/session/autonomy/active-plan").write_text(str(plan) + "\n", encoding="utf-8")
+    _, rec = rc._plan_record(root, plan, "s1", NOW)
+    goal.save(goal.goals_dir(cwd=root), rec)
+    _spec_v(root, SPEC + "\n#### AFS-A-04 Fourth\n- **Acceptance:** fourth.\n")
+    out = rc.session_start({"cwd": str(root), "session_id": "s1", "source": "startup"})
+    lines = out["hookSpecificOutput"]["additionalContext"].splitlines()
+    assert lines[1].startswith("SPECIFICATION DRIFT (revision)") and "docs/spec.md" in lines[1]
+
+
+def test_an_unresolved_name_under_a_specification_line_is_removed_by_removing_it_from_the_plan(root: Path) -> None:
+    with_name = "# plan\nSpecification: docs/spec.md\n\n- [x] AFS-A-01 first package\n"
+    with_name += "- [ ] AFS-A-02 Second task <!-- igx-spec -->\n<!-- igx-after: AFS-A-09 -->\n"
+    (root / "plan.md").write_text(with_name, encoding="utf-8")
+    rec = _import(root)
+    second = next(i for i in rec["items"] if i["id"] == "AFS-A-02")
+    assert second["unmet_after"] == ["AFS-A-09"] and rec["spec_drift"]["why"] == "dependency"
+    (root / "plan.md").write_text(with_name.replace("<!-- igx-after: AFS-A-09 -->\n", ""), encoding="utf-8")
+    for _ in range(2):
+        rc._refresh(root, rec, "s1", NOW)
+        assert not any(i.get("unmet_after") for i in rec["items"]) and "spec_drift" not in rec
+
+
+def test_a_mistyped_specification_path_corrected_in_the_plan_clears_the_drift_without_a_command(root: Path) -> None:
+    (root / "plan.md").write_text(PLAN.replace("docs/spec.md", "docs/specc.md"), encoding="utf-8")
+    rec = _import(root)
+    assert rec["spec_drift"]["why"] == "revision" and rec["spec_drift"]["current"] == "missing"
+    assert "python -m scripts.hooks" not in rc._drift_reason(rec) and "plan" in rc._drift_reason(rec)
+    (root / "plan.md").write_text(PLAN, encoding="utf-8")
+    for _ in range(2):
+        rc._refresh(root, rec, "s1", NOW)
+        assert "spec_drift" not in rec
+    assert [p["path"] for p in goal.spec_pins(rec)] == ["docs/spec.md"]
+    assert not any(i.get("spec") == "docs/specc.md" for i in rec["items"]) and "AFS-A-01" in {
+        i["id"] for i in rec["items"]
+    }
 
 
 def test_removing_the_unresolved_name_from_the_plan_stays_removed(root: Path) -> None:
@@ -584,9 +654,9 @@ def test_a_pipe_in_a_step_title_survives_a_round_trip(root: Path, tmp_path: Path
 def test_a_conflicting_import_keeps_no_pin_for_the_clashing_specification(root: Path) -> None:
     pinned = _import(root)  # a record whose plan named only the first specification
     rec = _drift_conflict(root)
-    assert [p["path"] for p in goal.spec_pins(rec)] == ["docs/spec.md"] and rec["spec_drift"]["why"] == "conflict"
+    assert [p["path"] for p in goal.spec_pins(rec)] == ["docs/spec.md"] and rec["spec_drift"]["why"] == "path"
     rc._merge_plan(pinned, _import(root, known=rc._plan_keys(pinned)))
-    assert pinned["spec_drift"]["why"] == "conflict" and not _closable(pinned)  # the merge keeps the drift
+    assert goal.check_spec_drift(pinned, root)["why"] == "path" and not _closable(pinned)  # derived, not stored
     assert [p["path"] for p in goal.spec_pins(pinned)] == ["docs/spec.md"]
 
 
@@ -650,8 +720,9 @@ def test_an_unresolvable_dependency_name_is_unmet_and_blocks_closing(root: Path)
     item = next(i for i in rec["items"] if i["title"] == "one")
     assert item["unmet_after"] == ["no such step"] and rec["spec_drift"]["why"] == "dependency"
     assert not _closable(rec)
-    goal.set_item(rec, item["id"], after=[])  # the explicit CLI change is the only way to drop it
-    assert goal.check_spec_drift(rec, root) is None
+    (root / "plan.md").write_text("# plan\n- [x] one\n", encoding="utf-8")  # the plan line is the only source: fix it
+    rc._refresh(root, rec, "s1", NOW)
+    assert not item.get("unmet_after") and "spec_drift" not in rec
 
 
 def test_a_spec_dependency_added_by_the_cli_is_exported_and_survives(root: Path) -> None:
