@@ -66,6 +66,12 @@ def cmd_inventory(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_tests(args: argparse.Namespace) -> int:
+    from scripts.governance.igx_gov import tests_scope
+
+    return tests_scope.main(args.merge_argv)
+
+
 def cmd_sdd(args: argparse.Namespace) -> int:
     from scripts.governance.igx_gov import sdd as sdd_mod
 
@@ -131,6 +137,11 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("lint", help="Ruff on changed Python paths (push mode)").set_defaults(func=cmd_lint)
     sub.add_parser("inventory", help="List DCP components").set_defaults(func=cmd_inventory)
     sub.add_parser(
+        "tests",
+        help="Initial test scope for the current diff (candidate test files; verify against the real diff)",
+        add_help=False,
+    ).set_defaults(func=cmd_tests)
+    sub.add_parser(
         "sync-adapters",
         help="Regenerate agent-env adapters (.cursor/.claude), Cursor MATRIX + advisory Claude/Codex fragments",
     ).set_defaults(func=cmd_sync_adapters)
@@ -167,7 +178,7 @@ def main(argv: list[str] | None = None) -> int:
     ).set_defaults(func=cmd_worktrees)
 
     args, rest = parser.parse_known_args(argv)
-    if args.command in {"merge", "pr-ready", "review-record", "review-run", "publish-run", "worktrees"}:
+    if args.command in {"merge", "pr-ready", "review-record", "review-run", "publish-run", "worktrees", "tests"}:
         args.merge_argv = rest
     elif rest:
         parser.error(f"unrecognized arguments: {' '.join(rest)}")

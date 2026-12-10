@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -41,14 +42,17 @@ def run_mvp_simulate(args: argparse.Namespace) -> int:
         args.pytest_expression,
         "-q",
     ]
-    return subprocess.call(cmd)
+    # A named command run by the user, not an agent's routine run: mark only this child as a checkpoint launcher.
+    # Same value as testing_support.checkpoint.child_env (intergrax/ does not import repository-level helpers).
+    env = {**os.environ, "IGX_TEST_CHECKPOINT": "launcher"}
+    return subprocess.call(cmd, env=env)
 
 
 def run_mvp_replay(args: argparse.Namespace) -> int:
     if args.trace_db is None:
         print("trace replay requires --trace-db")
         return 1
-    from intergrax.runtime.execution.run_trace_store_factories import create_sqlite_run_trace_store
+    from intergrax.runtime.nexus.tracing.sqlite_run_trace_store import SQLiteRunTraceStore
 
     reader = SQLiteRunTraceStore(str(args.trace_db))
     trace_store = PersistedRunTraceEventStore(reader)

@@ -392,6 +392,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     args = parser.parse_args(list(argv) if argv is not None else None)
 
+    if str(_REPO) not in sys.path:
+        sys.path.insert(0, str(_REPO))
+    from scripts.governance.igx_gov.ticket import gate_profile_refusal  # noqa: PLC0415 - one refusal for every entry
+
+    refusal = gate_profile_refusal(args.profile)
+    if refusal:
+        print(f"[ERROR] {refusal}", file=sys.stderr)
+        return 2
+
     jobs = _jobs_for_profile(args.profile, include_uv_sync=not args.skip_uv_sync)
     results: list[tuple[str, int, float]] = []
     for job in jobs:
