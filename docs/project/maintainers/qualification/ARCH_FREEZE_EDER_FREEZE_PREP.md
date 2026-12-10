@@ -8,8 +8,8 @@ Authorizes nothing: no FRZ-DEBT PASS, no row closed, no register row edited by t
 `scripts/qualification/eder_freeze_counters.py` (read-only; tests `tests/unit/governance/test_eder_freeze_counters.py`) maps each
 row of `enterprise_debt_register/register.jsonl` to a freeze disposition (FIXED = lifecycle CLOSED, ACCEPTED-RESIDUAL =
 EXCEPTION_ACCEPTED, N/A = SUPERSEDED/WITHDRAWN with evidence, DEFERRED, UNDISPOSED). A `NA_DECISION` row in a non-decided
-lifecycle state (EDER-X-0044, INGESTED) is UNDISPOSED whatever evidence it carries. PARTIAL cannot be derived: no schema-valid value of
-`disposition`, `lifecycle_state`, `snapshot_currency` or `entry_kind` (`register_schema.json`) expresses it, so it is reported as
+lifecycle state (EDER-X-0044, INGESTED) is UNDISPOSED whatever evidence it carries. PARTIAL cannot be derived: no field has a defined PARTIAL vocabulary
+(`disposition` and `lifecycle_state` exclude it in `register_schema.json`; `snapshot_currency` and `entry_kind` are unconstrained there and no row uses them for PARTIAL), so it is reported as
 `NOT_ESTABLISHED` (see EDER-F-0182, BLOCKS: the FRZ-DEBT-04/05 reconciliation proves "no new" rows, not a zero inventory). `--check` exits 1
 while PARTIAL is not established, or DEFERRED > 0, UNDISPOSED > 0, or an N/A row lacks evidence; it is the "EDER counters output" required by the item.
 
@@ -31,11 +31,13 @@ Impact classes: UNKNOWN 489, CONDITIONS 325, NONE 147, BLOCKS 112 (an UNKNOWN ro
 
 ## Acceptance status
 
-- PARTIAL = 0: NOT established. No register field can express PARTIAL, so a PARTIAL inventory needs a new schema field (Operator-tier decision) or a documented source list.
+- PARTIAL = 0: NOT established. No register field has a defined PARTIAL vocabulary, so a PARTIAL inventory needs a defined field or value (Operator-tier decision) or a documented source list.
 - DEFERRED = 0, N/A evidenced, every row disposed: NOT met. 1048 rows have no FIXED/ACCEPTED-RESIDUAL/N/A disposition; closing them needs
   per-row work and independent review that this item cannot do honestly in one change, and rows closed by W3 tasks (AFS-W3-14, AFS-W3-15) depend on those tasks.
 - Residual qualification records R01-R03 (PT-R01..R03): outstanding; none exists in this change.
 - `--check` cannot pass until PARTIAL is expressible: that needs a code change (a source for PARTIAL fed to the counters) plus register work.
+- DEFERRED 25 vs the README count of 26 (DP-51): EDER-D-0111 has `snapshot_currency` DEFERRED but `disposition` is not DEFERRED_*, so the tool counts it UNDISPOSED (still blocking); the 26 DEFERRED snapshot rows would be 25 + EDER-D-0111.
+- Known limitation: FIXED and ACCEPTED-RESIDUAL rows are taken from `lifecycle_state` alone; their closure fields (closure_evidence, acceptance record) are not checked. Only N/A rows are checked for evidence.
 - Gate: `--check` exits 1 today; it must exit 0 at the M3 pin (AFS-W6-11).
 
 ## Operator decisions required

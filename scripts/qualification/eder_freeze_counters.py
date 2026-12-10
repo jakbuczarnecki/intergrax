@@ -4,10 +4,11 @@
 """AFS-W2-03: EDER freeze counters (read-only).
 
 Maps every row of the enterprise debt register to one freeze disposition and prints the counters.
-PARTIAL cannot be derived: no schema-valid field of ``register_schema.json`` can express it (``disposition``,
-``lifecycle_state``, ``snapshot_currency`` and ``entry_kind`` have no such value), so it is reported as
-NOT_ESTABLISHED and ``--check`` fails on that state (EDER-F-0182). ``--check`` also exits 1 while any row is DEFERRED,
-undisposed, or N/A without evidence. A row is N/A only in a decided lifecycle state (SUPERSEDED, WITHDRAWN).
+PARTIAL cannot be derived: no field has a defined PARTIAL vocabulary (``disposition`` and ``lifecycle_state``
+exclude it in ``register_schema.json``; ``snapshot_currency`` and ``entry_kind`` are unconstrained and no row uses
+them for PARTIAL), so it is reported as NOT_ESTABLISHED and ``--check`` fails on that state
+(EDER-F-0182). ``--check`` also exits 1 while any row is DEFERRED, undisposed, or N/A without
+evidence. A row is N/A only in a decided lifecycle state (SUPERSEDED, WITHDRAWN).
 """
 
 from __future__ import annotations

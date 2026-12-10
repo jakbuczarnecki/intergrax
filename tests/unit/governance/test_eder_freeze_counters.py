@@ -53,3 +53,8 @@ def test_counters_with_established_partial_and_clean_rows(tmp_path: Path) -> Non
     path = tmp_path / "r.jsonl"
     path.write_text(json.dumps(_row(lifecycle_state="CLOSED")) + "\n", encoding="utf-8")
     assert eder.counters(eder.load_rows(path), eder.ESTABLISHED_ZERO)["freeze_ready"] is True
+
+
+def test_superseded_branch_and_superseded_by_evidence() -> None:
+    assert eder.classify(_row(lifecycle_state="SUPERSEDED")) == eder.NA_UNEVIDENCED
+    assert eder.classify(_row(lifecycle_state="SUPERSEDED", superseded_by="EDER-D-0001")) == eder.NA_EVIDENCED
