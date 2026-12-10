@@ -71,7 +71,16 @@ The orchestrator verifies `DONE` against git (branch, tested sha, exit code, cou
 
 ## Commit ownership
 
-SSOT: `may_commit` in the registry. `igx-implementer` commits only on its own branch in its own worktree, no AI attribution, no trailer. The orchestrator pushes a sub-agent branch (never force) and opens its PR unasked; integrating a worker branch into the operator branch is a human action (`ESCALATION: scope-cost`).
+SSOT: `may_commit` in the registry. `igx-implementer` commits only on its own branch in its own worktree, no AI attribution, no trailer. The orchestrator pushes a sub-agent branch (never force); integrating a worker branch into the operator branch is a human action (`ESCALATION: scope-cost`).
+
+Four separate permissions, none implies another:
+
+- Open a PR: the executor for its own pushed branch, the orchestrator for any pushed sub-agent branch. It grants nothing and needs no approval, also when the merge is Operator tier. Write the body with the file tool and pass `--body-file`.
+- Independent review: a session other than the implementer, recorded against the head SHA.
+- Authorization: the Operator only, `igx_gov authorize` in their own terminal, never an agent.
+- Merge: only `igx_gov merge`, by the tier rules.
+
+A hook refusal of a sub-agent's `gh pr create` does not bind its parent: opening that PR is the orchestrator's own duty, not a bypass. A parent never merges, authorizes or records the review of a sub-agent's change, nor runs a test or command the hook refused for a safety reason. A pushed, prepush-clean branch is never left without a PR; the Operator is never asked to open one.
 
 ## Model
 
