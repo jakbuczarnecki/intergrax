@@ -19,4 +19,15 @@ Green-run command (one run, one shell): `uv run pytest -q <the ten test files na
 
 Also covered in the run: `test_g01_import_loader_prefix_check.py` (importlib prefix check, S11), same ticket.
 
-Notes: no protected path touched. Red runs per gate are recorded in `governance/tickets/T-IGX-046-H.md` (Verification evidence); the seeded cases fail the gate by construction, since each asserts the gate reports the seeded violation.
+## Red evidence
+
+- Seam ledger, EBH-3, profile parity, direct-serving, importlib prefix: red runs are in `governance/tickets/T-IGX-046-H.md` (Verification evidence). The AST check red cases are in its first slice (PR #837).
+- Construction gate (delivered by T-IGX-211-A) and closed-world tier gate (not in T-IGX-046-H): red taken here by temporarily disabling the check, then reverting (tree clean before commit).
+  - RED: scan neutered (`scan_construction_sites` returned `[]`) and tier import edges emptied (`import_edges = []` in `build_tier_enforcement_report`); `uv run pytest -q test_closed_world_tier_gate.py::test_tier_gate_fails_on_fixture_violations test_rw_gates_construction_ownership.py::test_seeded_relative_re_export_is_reported test_rw_gates_construction_ownership.py::test_seeded_rogue_nexus_loop_is_reported` gave 14 failed.
+  - GREEN: same command after the revert gave 14 passed.
+
+## Notes
+
+- The green run is at base 2c3c6b23f. Acceptance needs a re-run at the G2 candidate, which AFS-G2-01 does.
+- The independent review of T-IGX-211-A is still pending (`governance/tickets/T-IGX-046-H.md` line 46).
+- No protected path touched.
