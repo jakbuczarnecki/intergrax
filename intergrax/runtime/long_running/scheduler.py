@@ -50,7 +50,7 @@ from intergrax.runtime.long_running.scheduler_claim import (
     ScheduledResumeClaim,
     SchedulerActionClaim,
 )
-from intergrax.runtime.long_running.uncertain_reconciler import UncertainReconciler
+from intergrax.runtime.long_running.uncertain_reconciler import StartedMarkerSource, UncertainReconciler
 from intergrax.runtime.task.task import Task, TaskResult
 from intergrax.utils.time_provider import SystemTimeProvider
 
@@ -248,6 +248,13 @@ class LongRunningScheduler:
             return 0
         if recurring and self._recurrence is not None and not self._materialize_successor(claim, now):
             return 0
+
+        if isinstance(self._schedule_store, StartedMarkerSource):
+            # Durable "execution started" marker (fenced), written BEFORE the one-shot ledger claim and before
+            # any hand-off: a failed write means no execution and nothing durable beyond the claim. From here
+            # the row is no longer provably not started, so a crash after the ledger claim can never be
+            # redriven into the ledger's own skip (the resume would otherwise be lost silently).
+            self._schedule_store.mark_execution_started(claim)
 
         action_claim: SchedulerActionClaim | None = None
         if not recurring and self._ledger is not None:

@@ -11,9 +11,9 @@ from typing import Any
 
 from intergrax.runtime.long_running.scheduled_resume import ScheduledResume, ScheduledResumeStatus
 from intergrax.runtime.long_running.scheduled_resume_metadata import ScheduledResumeMetadataValidationError
-from intergrax.runtime.long_running.uncertain_reconciler import UncertainOutcome
+from intergrax.runtime.long_running.uncertain_reconciler import StartedMarker, UncertainOutcome
 
-__all__ = ["collect_uncertain_entries", "uncertain_target_status"]
+__all__ = ["collect_uncertain_entries", "started_marker_from_row", "uncertain_target_status"]
 
 logger = logging.getLogger(__name__)
 
@@ -55,3 +55,14 @@ def collect_uncertain_entries(
         if len(rows) < page_size:
             break
     return entries
+
+
+def started_marker_from_row(row: Any) -> StartedMarker | None:
+    """Marker of a schedule row; ``None`` (unknown) for no row or a NULL ``started_count`` (pre-marker row)."""
+    if row is None or row["started_count"] is None:
+        return None
+    started_fence = row["started_fence"]
+    return StartedMarker(
+        started_fence=None if started_fence is None else int(started_fence),
+        started_count=int(row["started_count"]),
+    )

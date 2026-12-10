@@ -100,6 +100,9 @@ async def test_wiring_without_attempt_evidence_fails_closed(tmp_path: Path) -> N
     store = SQLiteTaskCheckpointStore(db_path=tmp_path / "w.db")
     terminal = ExecutionTerminalService(InMemoryExecutionTerminalStore())
     entry = _make_uncertain(store)
+    # A row that predates the started marker has no attempt evidence (unknown, never zero).
+    with sqlite3.connect(store._db_path) as conn:
+        conn.execute("UPDATE scheduled_resumes SET started_count = NULL WHERE schedule_id = ?", (entry.schedule_id,))
     terminal.commit_terminal_outcome(
         tenant_id=_TENANT, task_id=entry.task_id, outcome=ExecutionTerminalOutcome.COMPLETED
     )
