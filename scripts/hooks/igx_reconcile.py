@@ -396,6 +396,31 @@ def _block_reason(rec: dict, decision: Decision) -> str:
     )
 
 
+UNSIGNALLED = ("operator", "pr-merged", "checks")  # waits the host never signals by itself
+_WAKE_REASON = (
+    "This turn ends on a wait the host does not signal (Operator, PR merge or CI result) and goal {goal} has no "
+    "wake-up. Register ONE scheduled wake-up for this goal with the session's native scheduler ({interval} minutes, "
+    "fires when idle, prompt: run `igx_goal status {goal}` and reconcile), record it with `igx_goal wake {goal} "
+    "--job <job id> --session <session> --epoch <epoch>`, then end the turn with `WAITING: <what>`. Without a "
+    "scheduler tool record `--job none` and end with `WAITING:`."
+)
+
+
+def _needs_wakeup(rec: dict, decision: Decision, stop_hook_active: bool) -> bool:
+    """Refuse once per digest when the turn ends on an unsignalled wait and the goal has no wake-up recorded."""
+    if stop_hook_active or rec["stopped"] or rec["lease"].get("wakeup"):
+        return False
+    if decision.outcome not in ("wait", "escalate") or (rec.get("refusal") or {}).get("digest") == decision.digest:
+        return False
+    waits = {w["key"]: w for w in rec["waits"]}
+    for it in rec["items"]:
+        w = waits.get(it.get("wait") or "")
+        if it["state"] == "waiting" and w and w["kind"] in UNSIGNALLED and not w.get("producer"):
+            if w.get("state") != "satisfied":
+                return True
+    return False
+
+
 def live_stop(event: dict) -> dict | None:  # noqa: C901
     """Stop decision in mode ``on``: ``None`` allows; a ``{"decision": "block", ...}`` dict refuses this stop.
 
@@ -423,8 +448,9 @@ def live_stop(event: dict) -> dict | None:  # noqa: C901
         apply_actions(rec, decision.actions)
         if decision.refuse:
             rec["refusal"] = {"digest": decision.digest}
-        if decision.wake:  # recorded, so that reconcile reuses it; the native scheduler picks it up from here
-            goal.set_wakeup(rec, "wake-" + rec["id"], now, WAKE_INTERVAL)
+        wake_refuse = _needs_wakeup(rec, decision, bool(event.get("stop_hook_active")))
+        if wake_refuse:  # never recorded here: only the session registers and records its scheduler job
+            rec["refusal"] = {"digest": decision.digest}
         finished = decision.outcome in ("verify-goal", "close") and not rec["acceptance"]
         if finished:
             rec["status"] = "done"
@@ -432,7 +458,7 @@ def live_stop(event: dict) -> dict | None:  # noqa: C901
     _live_log(
         root,
         {
-            "time": now, "session": session, "goal": rec["id"], "new": "block" if decision.refuse else "allow",
+            "time": now, "session": session, "goal": rec["id"], "new": "block" if decision.refuse or wake_refuse else "allow",  # noqa: E501
             "reason": f"{decision.outcome}: {decision.reason}", "stalled": decision.stalled,
         },
     )  # fmt: skip
@@ -440,6 +466,8 @@ def live_stop(event: dict) -> dict | None:  # noqa: C901
         for rel in (Path(".tmp/session/autonomy/active-plan"), Path(".tmp/session/autonomy/stop-state.json")):
             (root / rel).unlink(missing_ok=True)
         return None
+    if wake_refuse:
+        return {"decision": "block", "reason": _WAKE_REASON.format(goal=rec["id"], interval=int(WAKE_INTERVAL // 60))}
     return {"decision": "block", "reason": _block_reason(rec, decision)} if decision.refuse else None
 
 

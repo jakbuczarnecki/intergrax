@@ -893,7 +893,8 @@ def _build_parser():  # noqa: ANN202
     top.add_argument("--shadow", action="store_true")
     sub = top.add_subparsers(dest="verb", required=True)
     for verb in (
-        "open item wait reserve release test-claim test-record status stop resume import-plan export-plan criterion"
+        "open item wait wake reserve release test-claim test-record status stop resume import-plan export-plan"
+        " criterion"
     ).split():
         p = sub.add_parser(verb)
         p.add_argument("goal", nargs="?", default="")
@@ -901,7 +902,7 @@ def _build_parser():  # noqa: ANN202
         p.add_argument("--epoch", type=int, default=-1)
         for opt in (
             "order spec id after scope state executor branch pr head input title kind arg item pid limit wakeup"
-            " interval"
+            " interval job"
             " ram-mb disk-mb free-ram-mb free-disk-mb junit options targets plan out root source check value inputs"
             " revision met ref reason failure digest wait producer-pid deadline rid"
         ).split():
@@ -985,6 +986,11 @@ def _run(a) -> dict:  # noqa: ANN001, C901, PLR0911, PLR0912
             if a.producer_pid:
                 fields["producer"] = {"pid": int(a.producer_pid), "deadline": float(a.deadline or now + 3600)}
             return set_item(rec, a.id, **fields)
+        if verb == "wake":  # the session records the ONE scheduled wake-up of the goal (``none``: no scheduler tool)
+            if not a.job:
+                raise GoalError("wake needs --job <scheduler job id>, or --job none")
+            set_wakeup(rec, a.job, now, float(a.interval or 900))
+            return rec["lease"]
         if verb == "wait":
             if a.wakeup:
                 set_wakeup(rec, a.wakeup, now, float(a.interval or 900))
