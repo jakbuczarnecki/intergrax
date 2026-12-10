@@ -22,8 +22,14 @@ def _is_tenant_attr(node: ast.AST) -> bool:
     return isinstance(node, ast.Name) and node.id in _TENANT_NAMES
 
 
-def _mentions_tenant(node: ast.AST) -> bool:
-    return any(_is_tenant_attr(n) for n in ast.walk(node))
+def _tenant_operand(node: ast.AST) -> bool:
+    """A tenant read: ``x.tenant_id``, ``x.get("tenant_id")``, or such a read wrapped in ``(...).strip()``/``str()``."""
+    for sub in ast.walk(node):
+        if _is_tenant_attr(sub):
+            return True
+        if isinstance(sub, ast.Constant) and sub.value in _TENANT_NAMES:
+            return True
+    return False
 
 
 def _is_field_default(node: ast.AST | None) -> bool:
@@ -99,7 +105,7 @@ def tenant_default_findings(source: str) -> list[tuple[int, str]]:
             if _is_get_default(node):
                 found.append((node.lineno, "get_default"))
         elif isinstance(node, ast.BoolOp) and isinstance(node.op, ast.Or):
-            if _is_tenant_attr(node.values[0]) and any(_is_default_literal(v) for v in node.values[1:]):
+            if _tenant_operand(node.values[0]) and any(_is_default_literal(v) for v in node.values[1:]):
                 found.append((node.lineno, "or_fallback"))
     return sorted(found)
 

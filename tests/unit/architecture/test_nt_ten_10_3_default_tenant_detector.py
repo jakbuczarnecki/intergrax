@@ -35,6 +35,8 @@ def route(body, tenant, *, tenant_id: str = "default"):
     tenant_id = "default" if tenant is None else tenant
     resolved = body.tenant_id or "default"
     other = body.get("tenant_id", "default")
+    via_get = body.get("tenant_id") or "default"
+    stripped = (body.get("tenant_id") or "").strip() or "default"
     return build(tenant_id="default", resolved=resolved, other=other)
 
 
@@ -90,7 +92,7 @@ _ALLOWLIST_MAX_FINDINGS = 7
 def test_seed_fixture_contains_every_pattern_and_is_flagged() -> None:
     findings = tenant_default_findings(_SEED)
     assert {kind for _, kind in findings} == _SEED_KINDS
-    assert len(findings) == 9
+    assert len(findings) == 11
 
 
 def test_clean_source_is_not_flagged() -> None:
