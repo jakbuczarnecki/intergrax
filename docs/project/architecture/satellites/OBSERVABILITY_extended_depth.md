@@ -398,7 +398,7 @@ Audit map §21 score: **L4** (OBS-BUS-7 gate evidence).
 | App wiring | `intergrax/applications/_shared/observability_wiring.py` |
 | Pipeline emit | `intergrax/runtime/nexus/engine/runtime_state.py` |
 | Task lifecycle | `intergrax/runtime/task/task_trace.py` |
-| Critic trace | `intergrax/runtime/critic/trace.py` |
+| Critic trace | *Retired (historical):* `intergrax/runtime/critic/trace.py` no longer exists; task trace events now go through `intergrax/runtime/task/task_trace.py` |
 | Graph trace | `intergrax/runtime/nexus/orchestration/graph_trace_callbacks.py` |
 | Middleware | `intergrax/runtime/middleware/trace_middleware.py` |
 | Metrics export | `intergrax/runtime/metrics/export.py` |

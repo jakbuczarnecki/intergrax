@@ -411,7 +411,7 @@ All runtime contracts carry **`schema_version`**. Breaking changes require ADR +
 **Migration strategy:**
 
 1. Additive fields - minor bump, old readers ignore.
-2. Semantic change - new schema_version; adapter layer for one release (`intergrax/contracts/migrations/agent_run_v1_to_v2.py`).
+2. Semantic change - new schema_version; adapter layer for one release (no adapter exists yet; it would be added under `intergrax/contracts/migrations/`).
 3. Deprecation - `DeprecationWarning` in harness one release; remove with ADR.
 
 **Plan:** ACP-PROD-11 (**Done** - `intergrax/contracts/migrations/registry.py` + `check_contract_schema_versions.py`).

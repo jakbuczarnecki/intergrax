@@ -591,8 +591,8 @@ RAG bootstrap: `create_default_vectorstore_manager()` in `intergrax/rag/vectorst
 |------|--------|-----------------|------------|-------|
 | `slack` | stable | `create_slack_interaction_surface()` | `INTERGRAX_SLACK` | Inbound slash commands / events |
 | `teams` | stable | `create_teams_interaction_surface()` | `INTERGRAX_TEAMS` | Microsoft Teams activity intake |
-| `lab_json` | stable | `create_lab_json_interaction_surface()` | `INTERGRAX_LAB_JSON` | Laboratory JSON webhook intake |
-| `slash_command` | beta | `create_slash_command_interaction_surface()` | `INTERGRAX_SLASH_COMMAND` | Generic slash-command payloads (Slack/Teams/CLI) |
+| `lab_json` | stable | `LabJsonInteractionAdapter` (`intergrax/runtime/interactions/adapters/lab_json_adapter.py`; no `create_lab_json_interaction_surface()` factory exists) | `INTERGRAX_LAB_JSON` | Laboratory JSON webhook intake |
+| `slash_command` | beta | `SlashCommandInteractionAdapter` (`intergrax/runtime/interactions/adapters/slash_command_adapter.py`; no `create_slash_command_interaction_surface()` factory exists) | `INTERGRAX_SLASH_COMMAND` | Generic slash-command payloads (Slack/Teams/CLI) |
 
 | Provider | Usage guide |
 |----------|-------------|
@@ -731,7 +731,7 @@ Alphabetical reference - all shipped integrations in one table.
 | `google_workspace` | `collaboration_suite` | beta | `create_google_workspace_collaboration_suite()` | [USAGE](../../../../intergrax/integrations/providers/collaboration_suite/google_workspace/USAGE.md) |
 | `jira` | `issue_tracker` | beta | `create_jira_issue_tracker()` | [USAGE](../../../../intergrax/integrations/providers/issue_tracker/jira/USAGE.md) |
 | `kafka` | `message_bus` | stable | `create_kafka_message_bus()` | [USAGE](../../../../intergrax/integrations/providers/message_bus/kafka/USAGE.md) |
-| `lab_json` | `interaction_surface` | stable | `create_lab_json_interaction_surface()` | USAGE |
+| `lab_json` | `interaction_surface` | stable | `LabJsonInteractionAdapter` (no `create_lab_json_interaction_surface()` factory exists) | USAGE |
 | `linear` | `issue_tracker` | beta | `create_linear_issue_tracker()` | [USAGE](../../../../intergrax/integrations/providers/issue_tracker/linear/USAGE.md) |
 | `log` | `notification_channel` | stable | `create_log_notification_channel()` | [USAGE](../../../../intergrax/integrations/providers/notification_channel/log/USAGE.md) |
 | `memcached` | `key_value_cache` | beta | `create_memcached_key_value_cache()` | [USAGE](../../../../intergrax/integrations/providers/key_value_cache/memcached/USAGE.md) |

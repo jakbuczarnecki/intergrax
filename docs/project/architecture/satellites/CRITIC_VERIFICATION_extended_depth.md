@@ -5,7 +5,7 @@
 > [!CAUTION]
 > **CURRENT IMPLEMENTATION SNAPSHOT - NOT TARGET CANON**
 >
-> This satellite documents the **shipped Critic / CVL runtime**. Target architecture: [`DECISION_VERIFICATION.md`](../DECISION_VERIFICATION.md) · [`DECISION_SYSTEM.md`](../DECISION_SYSTEM.md).
+> This satellite is a **historical design record** of the retired Critic / CVL runtime (`intergrax/runtime/critic/` no longer exists; current path: `intergrax/runtime/decision_verification.py`). Target architecture: [`DECISION_VERIFICATION.md`](../DECISION_VERIFICATION.md) · [`DECISION_SYSTEM.md`](../DECISION_SYSTEM.md).
 > Route target readers to Decision Verification satellites - not this file.
 
 
@@ -248,7 +248,7 @@ CVL answers correctness questions; it does **not** silently grant authority for 
 
 **Normative rule:** Verification may block, escalate, request more evidence, request HITL, or mark a result as insufficient. Verification **MUST NOT** silently authorize high-risk irreversible side effects based only on probabilistic or LLM-based judgment.
 
-Verification is a **Harness/runtime concern** - orchestrated through `CriticOrchestrator`, policy bridges, and HITL gates - not a private agent decision buried in narrative output.
+Verification is a **Harness/runtime concern** - orchestrated (in the retired design, through `CriticOrchestrator`; now through Decision Verification), policy bridges, and HITL gates - not a private agent decision buried in narrative output.
 
 **Cross-refs:** [`SYSTEM_INVARIANTS.md`](../../technical/guides/SYSTEM_INVARIANTS.md) §8 · [`RELIABILITY_FAILURE_AND_HITL.md`](../RELIABILITY_FAILURE_AND_HITL.md#attempt-ledger) · [`NEXUS_EXECUTION_FLOW.md`](../NEXUS_EXECUTION_FLOW.md) · [`UNIFIED_EXECUTION_RUNTIME.md`](../UNIFIED_EXECUTION_RUNTIME.md) · [`OBSERVABILITY.md`](../OBSERVABILITY.md#observability-event-spine) · [`AGENT_CONTRACTS_AND_ASSEMBLY.md`](../AGENT_CONTRACTS_AND_ASSEMBLY.md) · [`TOOLS.md`](../TOOLS.md) · [`MATURITY_TAXONOMY.md`](../../technical/guides/MATURITY_TAXONOMY.md) · [`ADAPTIVE_HARNESS_INTELLIGENCE.md`](../ADAPTIVE_HARNESS_INTELLIGENCE.md#governance-boundary) · [`CODE_CRAFT.md`](../CODE_CRAFT.md#codecraft-safety-boundary)
 

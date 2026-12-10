@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import re
 import subprocess
+from fnmatch import fnmatch
 from functools import lru_cache
 from pathlib import Path
 
@@ -32,37 +33,81 @@ DOC_ROOTS = (
     REPO_ROOT / "docs" / "project" / "capabilities",
 )
 
-# path -> reason.
-_RETIRED = "retired module named in a design-history record"
-_PLAN = "file named in the token optimization record; not present"
-# Each entry is a path the document names although the file is absent from the tree.
-ACCEPTED_ABSENT: dict[str, str] = {
-    "intergrax/contracts/decision.py": "listed as REMOVED (MP-4R1) in the legacy inventory",
-    "intergrax/contracts/approval.py": "listed as REMOVED (MP-4R2) in the legacy inventory",
-    "scripts/check_langgraph_not_required.py": "quoted as the stale reference an earlier gate run exposed",
-    "transformers/integrations/tensor_parallel.py": "third-party package path in an installation-gate log",
-    "transformers/utils/import_utils.py": "third-party package path in an installation-gate log",
-    "agents/*/steps/pipeline.py": "listed as Removed in the migration table",
-    "intergrax/runtime/architecture/obs_diag_x3_ast_gates.py": "DP-13 ruling recorded at 2ab57e36d; module has moved",
-    "applications/lab_application/docker/runtime-context/intergrax/supervisor/supervisor_to_state_graph.py": _RETIRED,  # noqa: E501
-    "applications/lab_application/docker/runtime-context/intergrax/websearch/integration/langgraph_nodes.py": _RETIRED,  # noqa: E501
-    "applications/local_workspace_application/docker/runtime-context/intergrax/supervisor/supervisor_to_state_graph.py": _RETIRED,  # noqa: E501
-    "applications/local_workspace_application/docker/runtime-context/intergrax/websearch/integration/langgraph_nodes.py": _RETIRED,  # noqa: E501
-    "applications/_shared/nexus_factory.py": _RETIRED,
-    "intergrax/contracts/migrations/agent_run_v1_to_v2.py": _RETIRED,
-    "intergrax/runtime/critic/contracts.py": _RETIRED,
-    "intergrax/runtime/critic/critic_orchestrator.py": _RETIRED,
-    "intergrax/runtime/critic/trace.py": _RETIRED,
-    "intergrax/runtime/nexus/planning/step_executor.py": _RETIRED,
-    "runtime/nexus/planning/step_executor.py": _RETIRED,
-    "intergrax/runtime/token_optimization/optimizer.py": _PLAN,
-    "scripts/check_compression_receipts.py": _PLAN,
-    "scripts/check_memory_compression_receipts.py": _PLAN,
-    "scripts/check_output_policy_wiring.py": _PLAN,
-    "scripts/check_token_optimization_contracts.py": _PLAN,
-}
+_REMOVED = "named in the text as removed or retired"
+_GENERATED = "generated build copy (see LANGGRAPH_LEGACY_RETIREMENT_REVIEW.md); not tracked"
+_THIRD_PARTY = "third-party package path in a gate log"
+_PLAN = "named in the token optimization plan; the document states it is not present"
+_ARCH = "docs/project/architecture/"
+_CAP = "docs/project/capabilities/architecture/"
+_RT = "applications/{}/docker/runtime-context/intergrax/"
+_COPIES = tuple(
+    _RT.format(app) + leaf
+    for app in ("lab_application", "local_workspace_application")
+    for leaf in ("supervisor/supervisor_to_state_graph.py", "websearch/integration/langgraph_nodes.py")
+)
 
-_SKIP_DIRS = frozenset({".git", ".venv", ".tmp", ".claude", "_wt", "node_modules", "__pycache__", ".mypy_cache"})
+# (document, path) -> reason. Each entry is a path that one document names although no tracked file matches.
+ACCEPTED_ABSENT: dict[tuple[str, str], str] = {
+    (_ARCH + "AGENT_CONTRACTS_AND_ASSEMBLY.md", "agents/*/steps/pipeline.py"): _REMOVED,
+    (_ARCH + "DECISION_APPROVAL_GOVERNANCE.md", "intergrax/contracts/decision.py"): _REMOVED,
+    (_ARCH + "DECISION_APPROVAL_GOVERNANCE.md", "intergrax/contracts/approval.py"): _REMOVED,
+    (_CAP + "MULTIPLAYER_AI.md", "intergrax/contracts/approval.py"): _REMOVED,
+    (_ARCH + "satellites/CRITIC_VERIFICATION_extended_depth.md", "intergrax/runtime/critic/contracts.py"): _REMOVED,
+    (
+        _ARCH + "satellites/CRITIC_VERIFICATION_extended_depth.md",
+        "intergrax/runtime/critic/critic_orchestrator.py",
+    ): _REMOVED,
+    (_ARCH + "satellites/OBSERVABILITY_extended_depth.md", "intergrax/runtime/critic/trace.py"): _REMOVED,
+    (_ARCH + "PLATFORM_FOUNDATION.md", "intergrax/runtime/architecture/obs_diag_x3_ast_gates.py"): (
+        "DP-13 ruling recorded at 2ab57e36d; module has moved"
+    ),
+    (_CAP + "satellites/LANGCHAIN_INDEPENDENCE_FINAL_SYSTEM_GATE.md", "scripts/check_langgraph_not_required.py"): (
+        "quoted as the stale reference an earlier gate run exposed"
+    ),
+    (
+        _CAP + "satellites/LANGCHAIN_COMPATIBILITY_INSTALLATION_GATE.md",
+        "transformers/integrations/tensor_parallel.py",
+    ): (_THIRD_PARTY),
+    (
+        _CAP + "satellites/LANGCHAIN_COMPATIBILITY_STABILITY_FORENSICS.md",
+        "transformers/integrations/tensor_parallel.py",
+    ): (_THIRD_PARTY),
+    (_CAP + "satellites/LANGCHAIN_COMPATIBILITY_STABILITY_FORENSICS.md", "transformers/utils/import_utils.py"): (
+        _THIRD_PARTY
+    ),
+    (_CAP + "TOKEN_OPTIMIZATION.md", "intergrax/runtime/token_optimization/optimizer.py"): (
+        "the row states the slice is not present"
+    ),
+}
+for _doc in ("satellites/LANGCHAIN_INDEPENDENCE_CLOSEOUT.md", "satellites/LANGGRAPH_LEGACY_RETIREMENT_REVIEW.md"):
+    for _copy in _COPIES:
+        ACCEPTED_ABSENT[(_CAP + _doc, _copy)] = _GENERATED
+for _script in (
+    "check_compression_receipts",
+    "check_memory_compression_receipts",
+    "check_output_policy_wiring",
+    "check_token_optimization_contracts",
+):
+    ACCEPTED_ABSENT[("docs/project/capabilities/plan/TOKEN_OPTIMIZATION.md", f"scripts/{_script}.py")] = _PLAN
+
+# Directory-level and placeholder citations: (glob over tracked files) must match at least one file.
+GLOB_CITATIONS: tuple[str, ...] = (
+    "applications/*/host/factory.py",
+    "applications/*/manifest.py",
+    "applications/*/mcp/server.py",
+    "integrations/providers/*/opens.py",
+    "providers/speech_provider/*/manifest.py",
+    "intergrax/applications/_shared/*_wiring.py",
+    "intergrax/applications/_shared/memory_*_wiring.py",
+    "intergrax/memory/contracts/*.py",
+    "intergrax/agents/authoring/patterns/*.py",
+    "intergrax/runtime/nexus/tracing/*.py",
+    "intergrax/contracts/enterprise_reliability/reconciliation*.py",
+    "intergrax/runtime/enterprise_reliability/reconciliation_*.py",
+    "scripts/proof/ds_e2e_*.py",
+    "scripts/qualification/evol_x_*.py",
+)
+
 _INLINE_CODE = re.compile(r"`([^`\n]+)`")
 _PY_PATH = re.compile(r"(?<![\w.*/-])(?:[\w.*-]+/)+[\w.*-]+\.py(?!\w)")
 
@@ -119,19 +164,39 @@ def test_cited_python_paths_exist_in_every_architecture_and_capability_document(
     missing: list[str] = []
     for doc in _doc_files():
         cited = {p for span in _INLINE_CODE.findall(_text(doc)) for p in _PY_PATH.findall(span)}
-        missing.extend(f"{_label(doc)} -> {p}" for p in sorted(cited) if p not in ACCEPTED_ABSENT and not _exists(p))
+        missing.extend(
+            f"{_label(doc)} -> {p}" for p in sorted(cited) if (_label(doc), p) not in ACCEPTED_ABSENT and not _exists(p)
+        )
 
     assert not missing, f"{len(missing)} cited files do not exist: {missing[:20]}"
 
 
 def test_accepted_absent_entries_are_still_needed() -> None:
-    cited: set[str] = set()
-    for doc in _doc_files():
-        cited.update(p for span in _INLINE_CODE.findall(_text(doc)) for p in _PY_PATH.findall(span))
-
-    stale = sorted(p for p in ACCEPTED_ABSENT if p not in cited or _exists(p))
+    stale: list[tuple[str, str]] = []
+    for doc, path in ACCEPTED_ABSENT:
+        cited = {p for span in _INLINE_CODE.findall(_text(REPO_ROOT / doc)) for p in _PY_PATH.findall(span)}
+        if path not in cited or _exists(path):
+            stale.append((doc, path))
 
     assert not stale, f"Remove stale accepted-absent entries: {stale}"
+
+
+def test_glob_and_placeholder_citations_match_tracked_files() -> None:
+    files = _python_files()
+    unmatched = [g for g in GLOB_CITATIONS if not any(fnmatch(f, g) or fnmatch(f, "*/" + g) for f in files)]
+
+    assert not unmatched, f"Glob citations without a tracked match: {unmatched}"
+
+
+def test_placeholder_citations_are_listed() -> None:
+    placeholder = re.compile(r"(?<![\w.*/-])(?:[\w.*-]+/)*<[\w-]+>(?:/[\w.*-]+)*\.py")
+    found: set[str] = set()
+    for doc in _doc_files():
+        for span in _INLINE_CODE.findall(_text(doc)):
+            found.update(m.group(0) for m in placeholder.finditer(span))
+    normalised = {re.sub(r"<[\w-]+>", "*", f) for f in found}
+
+    assert normalised <= set(GLOB_CITATIONS), f"Add to GLOB_CITATIONS: {sorted(normalised - set(GLOB_CITATIONS))}"
 
 
 def test_citation_rule_rejects_untracked_and_wildcard_paths() -> None:

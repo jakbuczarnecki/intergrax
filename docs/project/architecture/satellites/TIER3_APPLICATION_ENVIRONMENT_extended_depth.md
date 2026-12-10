@@ -162,7 +162,7 @@ ApplicationManifest
 |--------|------|
 | `applications/_shared/environment_wiring.py` | Single wiring entry |
 | `runtime_config_bridge.py` | Environment → `RuntimeConfig` |
-| `nexus_factory.py` | NexusLoop from profile |
+| `nexus_factory.py` *(removed; see `orchestration_wiring.py`)* | NexusLoop from profile |
 | `identity_wiring.py` | Host auth from `IdentityProfile` |
 | `shadow_wiring.py` / `sandbox_wiring.py` | Isolated execution |
 | `guardrail_wiring.py` / `guardrail_runtime_bridge.py` | `llm_guardrail` slug → `LlmGuardrailMiddleware` (M.12) |

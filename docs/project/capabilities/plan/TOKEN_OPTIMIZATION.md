@@ -6,6 +6,8 @@ Use, modification, or distribution without written permission is prohibited.
 
 # Token Optimization - Multi-layer Feature Plan
 
+> Note: the CI scripts `scripts/check_token_optimization_contracts.py`, `scripts/check_output_policy_wiring.py`, `scripts/check_memory_compression_receipts.py` and `scripts/check_compression_receipts.py` named in the slices below are not present in the tree (historical plan text); only `scripts/check_token_regression_benchmarks.py` exists.
+
 **Status:** Implemented foundation and execution engine; **TOKEN-10E ACCEPTED / CLOSED**; **TOKEN-10F ACCEPTED / CLOSED**; **TOKEN-10F-EVIDENCE-EXTENSION ACCEPTED / CLOSED**; **TOKEN-10G CLOSED**; **TOKEN-10H CLOSED (NOT QUALIFIED: MODEL_BEHAVIOR_MISMATCH, 14/16, STABLE)**; **TOKEN-10I BLOCKED_HARDWARE_CAPACITY_FINAL**.
 **Feature architecture (1:1):** [`../architecture/TOKEN_OPTIMIZATION.md`](../architecture/TOKEN_OPTIMIZATION.md)  
 **Source audit instruction:** [`../../../audit_results/TOKEN_OPTIMIZATION.md`](../../../audit_results/2026-08-18/TOKEN_OPTIMIZATION.md)

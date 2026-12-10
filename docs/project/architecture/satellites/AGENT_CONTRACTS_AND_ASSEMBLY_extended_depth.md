@@ -1726,7 +1726,7 @@ async def HarnessKernel.execute_step(outcome, step_ctx) -> StepExecutionRecord:
 ```
 
 **Target module:** `intergrax/runtime/kernel/step_kernel.py` (ACP-STEP-2b).  
-**Disambiguation:** `intergrax/runtime/nexus/planning/step_executor.py` runs **ExecutionPlan** steps - different plane (§38).
+**Disambiguation:** the former planning `StepExecutor` module was removed; **ExecutionPlan** steps now run in `GraphExecutor` (`intergrax/runtime/nexus/execution/graph_executor.py`) - different plane (§38).
 
 ## 32.5 Cognitive patterns and `@step`
 
@@ -2182,7 +2182,7 @@ Acceptance: integration test routes by `research.web_search` with two implementa
 | Component | Path | Executes |
 |-----------|------|----------|
 | **HarnessKernel** | `runtime/kernel/step_kernel.py` *(target)* | One **agent runtime** cycle (ACP cognitive step) |
-| **Planning StepExecutor** | `runtime/nexus/planning/step_executor.py` | **ExecutionPlan** steps (orchestration / tool-plan plane) |
+| **GraphExecutor** (formerly the planning StepExecutor, removed) | `intergrax/runtime/nexus/execution/graph_executor.py` | **ExecutionPlan** steps (orchestration / tool-plan plane) |
 
 Documentation and code reviews MUST NOT conflate these two "step executors".
 
