@@ -1,16 +1,11 @@
 # © Artur Czarnecki. All rights reserved.
-"""Guarded-merge autonomy: safe register extensions, the global-fixture check, the historical-ticket check and the
-read-only ``tier`` report.
-
-Real file lists (and reduced faithful copies of the real changes) of four open pull requests are replayed: a register
-change with new fields, two historical-ticket edits and a root fixture addition. Every fail-closed rule has a negative
-case. The cases use neutral names; nothing depends on a roadmap, campaign or task id.
-"""
+"""Guarded merge: the register extension allowlist, the tier of global fixtures and tickets, the read-only ``tier``
+command. Every rule of the allowlist has a negative case; the cases use neutral names."""
 
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import pytest
@@ -18,336 +13,306 @@ from scripts.governance import agent_merge as am
 
 ROOT = Path(__file__).resolve().parents[3]
 POLICY = (ROOT / am.POLICY_REL).read_text(encoding="utf-8")
-REGISTER = "docs/project/maintainers/qualification/arch_freeze_program/known_red_register.v1.json"
-CONFTESTS = ("conftest.py", "tests/conftest.py", "tests/unit/conftest.py")
-TICKETS = "governance/tickets/"
+Q = "docs/project/maintainers/qualification/"
+REGISTER = f"{Q}arch_freeze_program/known_red_register.v1.json"
 
 
-def with_tiers(text: str = POLICY) -> am.Policy:
-    """The policy with the historical tickets and the three global fixture files in the elevated tier (it already is
-    so when the policy on development has that change): the code is checked under both shapes."""
-    have = am.load_policy(text)
-    drop = [e for e in CONFTESTS if e in have.never]
-    for entry in drop:
-        text = text.replace(f"\n  - {entry}\n", "\n", 1)
-    add = [e for e in (TICKETS, *CONFTESTS) if e not in have.elevated]
-    return am.load_policy(text.replace("elevated:\n", "elevated:\n" + "".join(f"  - {e}\n" for e in add), 1))
+def policy() -> am.Policy:
+    return am.load_policy(POLICY)
 
 
-# --- the register of a real change: new top-level keys, new per-row fields -------------------------------------------
+# --- the register: pure structure extensions only --------------------------------------------------------------------
 
 
-def row(rid: str, **extra: object) -> dict:
-    return {"id": rid, "disposition": "ENV", "nodes": ["a::1"], "note": "", "nodes_kind": "node_ids", **extra}
-
-
-def register_pair() -> tuple[str, str]:
-    values = {
-        "FIXED": "disposition stays FIX; nodes run green",
-        "PROVEN-ENV": "disposition stays ENV; env_proof is PROVEN_HERE with a cited proving run",
-        "NARROWED": "disposition unchanged; fewer failing nodes",
-    }
-    old = {
-        "schema": "known_red_register.v1",
+def base_register() -> dict:
+    return {
+        "schema": "register.v1",
         "rows": [
-            row("KR-01", env_proof="PROVEN_HERE", status="PROVEN-ENV", evidence_delta="run @ 75128ba94; 321 passed."),
-            row("KR-05", evidence_delta="Red not reproduced. No status change."),
-            {"id": "KR-06", "disposition": "ENV", "evidence_delta": "Needs a docker daemon. No status change."},
-            {"id": "KR-23", "disposition": "FIX", "nodes": ["t::1", "t::2"], "negative_test_id": "NT-KR-23-01"},
+            {"id": "A-01", "disposition": "ENV", "env_proof": "PROVEN_HERE", "nodes": ["a::1"], "note": "n"},
+            {"id": "A-02", "disposition": "FIX", "nodes": ["b::1", "b::2"], "evidence_delta": "first run"},
+            {"id": "A-03", "disposition": "ENV", "evidence_delta": "run"},
         ],
-        "status_values": values,
-        "status_field": "Optional per-row `status`; `disposition` is never changed by status.",
+        "status_values": {
+            "FIXED": "disposition stays FIX; nodes run green",
+            "PROVEN-ENV": "disposition stays ENV; env_proof is PROVEN_HERE with a cited proving run",
+            "NARROWED": "disposition unchanged; fewer failing nodes",
+        },
     }
-    new = json.loads(json.dumps(old))
-    new["rows"][0].update(red_class="PROVEN-ENV", class_basis="env_proof PROVEN_HERE; proving run in evidence_delta")
-    new["rows"][1].update(red_class="PENDING-ENV", pending_reason="Needs a secret on the runner.", afs_task="AFS-W3-22")
-    new["rows"][2].update(
-        red_class="PENDING-ENV",
-        out_proposal="PROPOSAL only: OUT if the Operator records a decision; not applied.",
-        evidence_delta="Needs a docker daemon. No status change. Owner of proving: AFS-W3-22.",
-    )
-    new["rows"][3].update(
-        red_class="NARROWED", status="NARROWED", evidence_delta="re-run: 1 failed", registered_red_count=11
-    )
-    new["red_classes"] = {"FIXED": "nodes run green", "OUT": "excluded by a cited Operator decision"}
-    new["afs_fix_task"] = "AFS-W3-22"
-    new["afs_classification"] = {"item": "AFS-W2-05", "unclassified": 0, "counts": {"FIXED": 12, "PROVEN-ENV": 4}}
-    return json.dumps(old), json.dumps(new)
 
 
-def verdict(kind: str, old: str | None, new: str | None) -> str | None:
-    return am.classify_change(kind, old, new)
-
-
-def test_register_change_with_added_keys_and_fields_is_recognized() -> None:
-    old, new = register_pair()
-    assert verdict("register", old, new) is None
-
-
-def edited(text: str, fn) -> str:  # noqa: ANN001
-    data = json.loads(text)
-    fn(data)
+def dump(data: dict) -> str:
     return json.dumps(data)
+
+
+def verdict(new: dict | str, old: dict | str | None = None) -> str | None:
+    before = dump(base_register()) if old is None else (old if isinstance(old, str) else dump(old))
+    return am.classify_change("register", before, new if isinstance(new, str) else dump(new))
+
+
+def mutated(fn: Callable[[dict], None]) -> dict:
+    data = base_register()
+    fn(data)
+    return data
+
+
+def test_clean_top_level_and_row_additions_are_recognized() -> None:
+    def grow(d: dict) -> None:
+        d["generation"] = 3
+        d["tags"] = ["x", "y"]
+        d["rows"][0]["measured_count"] = 11
+        d["rows"][1]["follow_up"] = "next run"
+        d["rows"][2]["labels"] = ["l1"]
+
+    assert verdict(mutated(grow)) is None
+    assert verdict(base_register()) is None
+
+
+def test_accepted_transitions_stay_accepted() -> None:
+    def advance(d: dict) -> None:
+        d["rows"][1]["nodes"] = ["b::1"]
+        d["rows"][1]["status"] = "NARROWED"
+        d["rows"][1]["evidence_delta"] = "second run: one node left"
+        d["rows"][2]["note"] = "added note"
+
+    assert verdict(mutated(advance)) is None
 
 
 @pytest.mark.parametrize(
     "mutate",
     [
-        lambda d: d.pop("status_field"),  # a removed top-level key
-        lambda d: d["rows"].pop(1),  # a removed row
+        lambda d: d.pop("status_values"),  # a removed top-level key
+        lambda d: d["rows"].pop(),  # a removed row
         lambda d: d["rows"][0].pop("note"),  # a removed row field
-        lambda d: d["rows"][0].pop("status"),  # a removed status = lowered
-        lambda d: d["rows"][3].update(status="NARROWED", disposition="ENV"),  # a changed decision field
-        lambda d: d["rows"][0].update(env_proof="PENDING"),  # a changed existing field
-        lambda d: d["rows"][3].update(status="FIXED"),  # a terminal status that does not follow the register
-        lambda d: d.update(status_values={"FIXED": "x"}),  # a changed top-level value
-        lambda d: d.update(waivers=[]),  # an added key that names an exemption
-        lambda d: d.update(red_classes={"A": {"operator_decision": "x"}}),  # a decision key inside an added value
-        lambda d: d["rows"][1].update(operator_decision="OD-1"),  # an Operator decision field
-        lambda d: d["rows"][1].update(expires="2099-01-01"),  # an expiry
-        lambda d: d["rows"][1].update(red_class="OUT"),  # OUT is the Operator's
-        lambda d: d["rows"][1].update(red_class="FIXED"),  # a class that claims more than the status
-        lambda d: d["rows"][1].update(disposition="OUT"),  # a changed disposition
-        lambda d: d["rows"].append({"id": "KR-99", "disposition": "ENV"}),  # a new registered red that may stay red
-        lambda d: d["rows"].append({"id": "KR-99", "disposition": "FIX", "status": "FIXED"}),  # a new row with status
-        lambda d: d["rows"].append({"id": "KR-99", "disposition": "FIX", "skip_nodes": ["x"]}),
-        lambda d: d["rows"].append({"id": "KR-23", "disposition": "FIX"}),  # a duplicate id
-        lambda d: d["rows"][0].update(nodes=["a::1", "a::9"]),  # an added failing node
+        lambda d: d["rows"][0].update(disposition="FIX"),  # a changed decision field
+        lambda d: d["rows"][0].update(env_proof="PENDING"),
+        lambda d: d.update(schema="register.v2"),  # a changed top-level value
+        lambda d: d["rows"][1].update(status="FIXED", disposition="ENV"),  # a status that does not follow the register
+        lambda d: d["rows"][2].update(status="PROVEN-ENV"),  # needs a proof the row lacks, and evidence_delta
+        lambda d: d["rows"][1].update(evidence_delta=""),
+        lambda d: d["rows"][1].update(nodes=["b::1", "b::9"]),  # a failing node added
     ],
 )
-def test_register_extension_keeps_every_fail_closed_rule(mutate) -> None:  # noqa: ANN001
-    old, new = register_pair()
-    assert verdict("register", old, edited(new, mutate)) is not None
+def test_changes_beyond_extension_stay_operator(mutate: Callable[[dict], None]) -> None:
+    assert verdict(mutated(mutate)) is not None
 
 
-def test_register_may_gain_a_new_fix_row() -> None:
-    old, new = register_pair()
-    added = edited(new, lambda d: d["rows"].append({"id": "KR-99", "disposition": "FIX", "note": "n", "x_info": 1}))
-    assert verdict("register", old, added) is None
-
-
-@pytest.mark.parametrize("bad", ["{not json", "[]", "", "null"])
-def test_register_unparseable_or_wrong_shape_is_refused(bad: str) -> None:
-    old, new = register_pair()
-    assert verdict("register", old, bad) is not None
-    assert verdict("register", bad, new) is not None
-
-
-def test_refresh_and_result_accept_a_safe_added_key_only() -> None:
-    old = json.dumps({"generated_at": "t1", "tickets": [{"id": "T1"}]})
-    assert verdict("refresh", old, json.dumps({"generated_at": "t2", "tickets": [{"id": "T1"}], "note": "n"})) is None
-    for new in (
-        json.dumps({"tickets": [{"id": "T1"}]}),  # a removed key
-        json.dumps({"generated_at": "t1", "tickets": [{"id": "T1"}], "exempt": ["x"]}),
-        json.dumps({"generated_at": "t1", "tickets": [{"id": "T1"}], "expires_at": "2099"}),
-    ):
-        assert verdict("refresh", old, new) is not None
-
-
-# --- global pytest fixtures ------------------------------------------------------------------------------------------
-
-CONF_OLD = '''# header
-"""Repository-wide pytest fixtures."""
-
-from __future__ import annotations
-
-import os
-from pathlib import Path
-
-import pytest
-from testing_support.pytest_admission import apply_pytest_admission
-from testing_support.pytest_temp_root import apply_invocation_pytest_basetemp
-
-_REPO_ROOT = Path(__file__).resolve().parent
-GATE_HARNESS_API_KEY = "gate-test-harness-key"
-
-
-def pytest_configure(config: pytest.Config) -> None:
-    """Admit the run and assign an invocation-owned basetemp."""
-    apply_pytest_admission(config)
-    apply_invocation_pytest_basetemp(config, _REPO_ROOT)
-
-
-@pytest.fixture
-def harness_auth_headers() -> dict[str, str]:
-    """Headers for product hosts."""
-    return {"X-Api-Key": os.environ.get("INTERGRAX_HARNESS_API_KEY", GATE_HARNESS_API_KEY)}
-
-
-@pytest.fixture
-def product_harness_api_key(monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setenv("INTERGRAX_HARNESS_API_KEY", GATE_HARNESS_API_KEY)
-    return GATE_HARNESS_API_KEY
-'''
-# The real change: one import and one autouse fixture that sets a generated environment value.
-CONF_REAL_NEW = (
-    CONF_OLD.replace("import os\n", "import os\nimport secrets\n")
-    + '''
-
-@pytest.fixture(autouse=True)
-def _strict_host_signing_secret(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Product host factories refuse a missing signing secret; give tests a generated one."""
-    monkeypatch.setenv("INTERGRAX_CRITICAL_ACTION_SIGNING_KEY", "tv-" + secrets.token_urlsafe(32))
-'''
-)
-
-
-def conf(old: str = CONF_OLD, new: str | None = None) -> str | None:
-    return verdict("conftest", old, new if new is not None else CONF_REAL_NEW)
-
-
-def test_conftest_real_change_is_recognized() -> None:
-    assert conf() is None
-    assert conf(CONF_OLD, CONF_OLD) is None
-    assert conf(CONF_OLD, CONF_OLD.replace("Headers for product hosts.", "Headers for hosts.")) is None  # docstring
-
-
-def test_conftest_smoke_list_may_only_grow() -> None:
-    old = 'CI_SMOKE_FILES: frozenset[str] = frozenset({"a.py", "b.py"})\n'
-    assert conf(old, old.replace('"b.py"', '"b.py", "c.py"')) is None
-    assert conf(old, old.replace('"a.py", ', "")) is not None
-
-
-NEW_FIXTURE = "\n\n@pytest.fixture\ndef extra() -> int:\n    return 1\n"
+def test_lowered_status_stays_operator() -> None:
+    old = mutated(lambda d: d["rows"][1].update(status="FIXED", evidence_delta="run"))
+    low = mutated(lambda d: d["rows"][1].update(status="NARROWED", evidence_delta="run"))
+    assert verdict(low, old) is not None
+    gone = mutated(lambda d: d["rows"][1].update(evidence_delta="run"))
+    assert verdict(gone, old) is not None
 
 
 @pytest.mark.parametrize(
-    "new",
+    "name",
     [
-        CONF_OLD.replace("    apply_pytest_admission(config)\n", ""),  # the admission call removed
-        CONF_OLD.replace("def harness_auth_headers", "def harness_headers"),  # a fixture renamed
-        CONF_OLD.replace("def pytest_configure", "def pytest_configure_x"),  # a hook renamed
-        CONF_OLD.replace("def product_harness_api_key", "def _gone"),  # a fixture removed (renamed away)
-        CONF_OLD.split("\n\n@pytest.fixture\ndef harness_auth_headers")[0] + "\n",  # the tail removed
-        CONF_OLD.replace('"gate-test-harness-key"', '"other"'),  # a constant edited
-        CONF_OLD.replace("import os\n", ""),  # an import removed
-        CONF_OLD + NEW_FIXTURE.replace("return 1", "pytest.skip('x')"),
-        CONF_OLD + NEW_FIXTURE.replace("return 1", "pytest.importorskip('x')\n    return 1"),
-        CONF_OLD + NEW_FIXTURE.replace("@pytest.fixture", "@pytest.mark.xfail\n@pytest.fixture"),
-        CONF_OLD + "\n\ndef pytest_ignore_collect(collection_path):\n    return False\n",
-        CONF_OLD + "\n\ndef pytest_collection_modifyitems(items):\n    items.clear()\n",
-        CONF_OLD + "\n\ndef pytest_runtest_makereport(item, call):\n    return None\n",
-        CONF_OLD + '\ncollect_ignore = ["tests/x"]\n',
-        CONF_OLD + '\npytest_plugins = ["x"]\n',
-        CONF_OLD + "\nprint('runs at collection')\n",
-        CONF_OLD + "\nif True:\n    pass\n",
-        CONF_OLD + NEW_FIXTURE.replace("return 1", "config_deselect = 1\n    return 1"),
-        CONF_OLD + NEW_FIXTURE.replace("return 1", "admission = 0\n    return 1"),
-        CONF_OLD + NEW_FIXTURE.replace("return 1", "basetemp = 0\n    return 1"),
-        CONF_OLD
-        + "\n\n@pytest.fixture(autouse=True)\ndef _quiet(monkeypatch):\n    monkeypatch.setattr('x.y', lambda: None)\n",
-        CONF_OLD
-        + "\n\n@pytest.fixture(autouse=True)\ndef _quiet():\n    from unittest import mock\n    mock.patch('x')\n",
-        "def broken(:\n",  # unparseable new side
+        "status_v2",
+        "my_status",
+        "state_x",
+        "disposition_next",
+        "resolved_at",
+        "excluded_nodes",
+        "exemption",
+        "waiver",
+        "quarantine",
+        "tolerated",
+        "accepted_by",
+        "approval",
+        "authorized",
+        "mandate_ref",
+        "delegation",
+        "decision_ref",
+        "operator_note",
+        "expires",
+        "valid_to",
+        "deadline",
+        "until",
+        "allow_list",
+        "skip_nodes",
+        "ignore_nodes",
+        "override",
+        "effective_from",
+        "out_proposal",
+        "bad key",  # not a plain identifier
+        "x-y",
+        "STATUS",  # case variants of risk words
     ],
-    ids=lambda v: str(v)[-40:].strip().replace("\n", "|"),
 )
-def test_conftest_weakening_shapes_stay_operator(new: str) -> None:
-    assert conf(CONF_OLD, new) is not None
+def test_added_key_with_a_risk_or_shadow_name_is_refused(name: str) -> None:
+    assert verdict(mutated(lambda d: d.update({name: 1}))) is not None
+    assert verdict(mutated(lambda d: d["rows"][0].update({name: 1}))) is not None
 
 
-def test_conftest_unparseable_old_side_and_added_or_deleted_file_stay_operator() -> None:
-    assert conf("def broken(:\n", CONF_OLD) is not None
-    assert verdict("conftest", None, CONF_OLD) is not None  # a new global conftest changes the whole collection
-    assert verdict("conftest", CONF_OLD, None) is not None
+def test_added_key_that_is_contained_in_an_existing_key_is_refused() -> None:
+    assert verdict(mutated(lambda d: d.update(rows_v2=[]))) is not None  # contains "rows"
+    assert verdict(mutated(lambda d: d.update(schema_v2="x"))) is not None
+    assert verdict(mutated(lambda d: d.update(statu=1))) is not None  # inside "status_values"
+    assert verdict(mutated(lambda d: d["rows"][1].update(evidence=1))) is not None  # inside "evidence_delta"
+    assert verdict(mutated(lambda d: d["rows"][1].update(nodes=["b::1"], nodes_x=1))) is not None
 
 
-def test_conftest_new_fixture_and_helper_are_allowed() -> None:
-    assert conf(CONF_OLD, CONF_OLD + NEW_FIXTURE + "\n\ndef _helper() -> int:\n    return 2\n") is None
-    assert (
-        conf(
-            CONF_OLD,
-            CONF_OLD + "\n\n@pytest.fixture(autouse=True)\ndef _env(monkeypatch):\n    monkeypatch.setenv('A', 'b')\n",
+@pytest.mark.parametrize("value", [{"a": 1}, [{"a": 1}], [[1]], {"nested": {"deep": 1}}])
+def test_added_nested_value_is_refused(value: object) -> None:
+    assert verdict(mutated(lambda d: d.update(extra_info=value))) is not None
+    assert verdict(mutated(lambda d: d["rows"][0].update(extra_info=value))) is not None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "the Operator decided",
+        "decision recorded",
+        "waived for now",
+        "exempt from the run",
+        "approved by someone",
+        "authorized",
+        "out of scope",
+        "Out-Of-Scope",
+        "OUT",
+        " out ",
+        "Out",
+        " ENV ",  # an existing disposition value, with whitespace and case
+        "fix",
+    ],
+)
+def test_added_decision_like_or_class_value_is_refused(text: str) -> None:
+    assert verdict(mutated(lambda d: d["rows"][0].update(extra_info=text))) is not None
+    assert verdict(mutated(lambda d: d.update(extra_info=text))) is not None
+    assert verdict(mutated(lambda d: d["rows"][0].update(extra_info=["fine", text]))) is not None
+
+
+def test_added_status_class_needs_the_rows_own_status() -> None:
+    assert verdict(mutated(lambda d: d["rows"][1].update(extra_info="NARROWED"))) is not None
+    assert verdict(mutated(lambda d: d["rows"][1].update(extra_info=" narrowed "))) is not None
+
+    def both(d: dict) -> None:
+        d["rows"][1].update(status="NARROWED", evidence_delta="run", extra_info="NARROWED", nodes=["b::1"])
+
+    assert verdict(mutated(both)) is None
+
+
+def test_status_value_variants_are_refused() -> None:
+    for value in (" FIXED", "fixed", "Fixed ", "FIXED\n"):
+        data = mutated(lambda d, v=value: d["rows"][1].update(status=v, evidence_delta="run"))
+        assert verdict(data) is not None
+
+
+def test_duplicate_json_keys_are_refused() -> None:
+    text = dump(base_register())
+    assert verdict(text.replace('"schema"', '"extra": 1, "extra": 2, "schema"', 1)) is not None
+    assert verdict(text.replace('"nodes": ["a::1"]', '"nodes": ["a::1"], "nodes": []', 1)) is not None
+    assert verdict(text, old=text.replace('"schema"', '"extra": 1, "extra": 2, "schema"', 1)) is not None
+
+
+def test_bool_int_float_confusion_is_refused() -> None:
+    old = mutated(lambda d: d.update(flag=True, count=1, ratio=1.0))
+    assert verdict(old, old) is None
+    for key, value in (("flag", 1), ("count", True), ("count", 1.0), ("ratio", 1), ("ratio", True)):
+        assert (
+            verdict(mutated(lambda d, k=key, v=value: d.update({"flag": True, "count": 1, "ratio": 1.0, k: v})), old)
+            is not None
         )
-        is None
-    )
+    row_old = mutated(lambda d: d["rows"][0].update(live=False))
+    assert verdict(mutated(lambda d: d["rows"][0].update(live=0)), row_old) is not None
 
 
-# --- historical tickets ----------------------------------------------------------------------------------------------
+def test_added_row_is_refused() -> None:
+    assert verdict(mutated(lambda d: d["rows"].append({"id": "A-09", "disposition": "FIX"}))) is not None
+    assert verdict(mutated(lambda d: d["rows"].append({"id": "A-09", "disposition": "ENV"}))) is not None
 
 
-def ticket(*, notes: str = "- first note", extra: str = "", scope: str = "Do the thing.") -> str:
-    return (
-        "# T-X-1 - a change\n\n"
-        f"## Scope\n\n{scope}\n\n"
-        "## Plan digest\n\nPlan digest: 7d65eaa2\n\n"
-        "## Approved\n\nApproved: operator-delegate @ 2026-12-04T19:27:29+01:00\nDelegation: record@73e6\n\n"
-        f"## Qualification session\n\n{notes}\n\n"
-        f"{extra}"
-        "## Lifecycle state\n\nin_progress\n\n"
-        "## Review\n\nReview: PASS @ 8331c1df\nReviewer session: cli_1\n"
-    )
+def test_ids_colliding_after_strip_are_refused() -> None:
+    assert verdict(mutated(lambda d: d["rows"].append({"id": " A-01 ", "disposition": "FIX"}))) is not None
+    assert verdict(mutated(lambda d: d["rows"][1].update(id="A-01 "))) is not None
+    assert verdict(mutated(lambda d: d["rows"][1].update(id=" A-02"))) is not None  # the id field itself changed
+    assert verdict(mutated(lambda d: d["rows"][1].update(id=7))) is not None
 
 
-def test_ticket_evidence_edit_and_new_section_are_recognized() -> None:
-    old = ticket()
-    assert verdict("ticket", old, ticket(notes="- first note, extended with a replay result")) is None  # real change 1
-    appended = ticket(extra="## Held-row disposition and defect runs (2026-12-10)\n\n- NT-1 stays held.\n\n")
-    assert verdict("ticket", old, appended) is None  # real change 2
-    assert verdict("ticket", old, old.replace("in_progress", "closed")) is None
+@pytest.mark.parametrize("bad", ["{not json", "[]", "", "null", "7"])
+def test_unparseable_or_wrong_shape_is_refused(bad: str) -> None:
+    assert verdict(bad) is not None
+    assert verdict(base_register(), old=bad) is not None
+
+
+def test_rows_must_be_a_list_of_rows() -> None:
+    assert verdict(mutated(lambda d: d.update(rows={"A-01": {}}))) is not None
+    assert verdict(mutated(lambda d: d.update(rows=[1, 2]))) is not None
+
+
+def test_a_real_world_shaped_extension_with_nested_and_decision_text_stays_operator() -> None:
+    """Shape of an actual agent change: a per-class object and a nested summary at the top level, a proposal-named
+    row field and notes that talk about an Operator decision. Each part is refused on its own; nothing is widened."""
+    nested = mutated(lambda d: d.update(classes={"A": "text"}, summary={"counts": {"A": 1}}))
+    assert verdict(nested) is not None
+    proposal = mutated(lambda d: d["rows"][0].update(out_proposal="PROPOSAL: OUT if the Operator records a decision"))
+    assert verdict(proposal) is not None
+    note = mutated(lambda d: d["rows"][1].update(pending_reason="Awaits an Operator decision."))
+    assert verdict(note) is not None
+    clean = mutated(lambda d: d.update(fix_owner="team-a", rows=base_register()["rows"]))
+    assert verdict(clean) is None
+
+
+# --- refresh and result keep their strict behaviour -------------------------------------------------------------------
+
+
+def test_refresh_and_result_still_refuse_any_unknown_or_removed_key() -> None:
+    old = json.dumps({"generated_at": "t1", "tickets": [{"id": "T1"}]})
+    assert am.classify_change("refresh", old, json.dumps({"generated_at": "t2", "tickets": [{"id": "T1"}]})) is None
+    for kind in ("refresh", "result"):
+        for new in (
+            {"generated_at": "t1", "tickets": [{"id": "T1"}], "extra": 1},
+            {"tickets": [{"id": "T1"}]},
+            {"generated_at": "t1", "tickets": [{"id": "T1"}], "note": "n"},
+        ):
+            assert am.classify_change(kind, old, json.dumps(new)) is not None
+
+
+# --- tiers of fixtures and tickets are unchanged (Operator) ---------------------------------------------------------
 
 
 @pytest.mark.parametrize(
-    "new",
+    "path",
     [
-        ticket().replace("Approved: operator-delegate", "Approved: someone-else"),  # a changed approval
-        ticket().replace("Plan digest: 7d65eaa2", "Plan digest: ffff"),  # a changed digest
-        ticket().replace("Review: PASS @ 8331c1df", "Review: PASS @ 9999"),
-        ticket().replace("## Review\n\n", "## Review\n\nReview: PASS @ 1234\n"),  # an added approval line
-        ticket(notes="- note\nApproved: me @ now"),  # an approval line in an open section
-        ticket(scope="Do more."),  # the criteria section
-        ticket().replace("## Scope", "## Write set"),  # a renamed section
-        ticket().replace("## Lifecycle state\n\nin_progress\n\n", ""),  # a removed section
-        ticket().replace("# T-X-1 - a change", "# T-X-2 - other"),  # the title block
-        ticket(extra="## Authorization\n\nGranted.\n\n"),  # an added protected section
-        ticket(extra="## Operator decision\n\nGranted.\n\n"),
+        "conftest.py",
+        "tests/conftest.py",
+        "tests/unit/conftest.py",
+        "governance/tickets/T-X-1.md",
+        "governance/tickets/plans/PLAN_T-X-1.md",
     ],
 )
-def test_ticket_changes_to_criteria_or_approval_stay_operator(new: str) -> None:
-    assert verdict("ticket", ticket(), new) is not None
+def test_global_fixtures_and_tickets_stay_operator(path: str) -> None:
+    assert am.path_tier(path, policy()) == "operator"
+    assert am.classifier_kind(path) is None
 
 
-def test_ticket_new_file_deleted_file_and_plan_files() -> None:
-    assert verdict("ticket", None, "# T-X-3 - a note\n\n## Scope\n\nDo it.\n") is None
-    assert verdict("ticket", None, ticket()) is not None  # approval lines in a new ticket
-    assert verdict("ticket", ticket(), None) is not None
-    assert am.classifier_kind("governance/tickets/plans/PLAN_T-X-1.md") == "none"
-    assert verdict("none", "a", "b") == "no classifier"
-    assert am.classifier_kind("governance/tickets/T-X-1.md") == "ticket"
+# --- file lists of recent changes: final tiers ------------------------------------------------------------------------
 
-
-# --- the tier of the four real file lists, under the proposed policy -------------------------------------------------
-
-PR_1414 = [
-    "docs/project/maintainers/qualification/arch_freeze_program/KNOWN_RED_REGISTER.md",
+REGISTER_CHANGE = [
+    f"{Q}arch_freeze_program/KNOWN_RED_REGISTER.md",
     REGISTER,
     "tests/unit/docs/test_known_red_classification.py",
 ]
-PR_1415 = [
-    "docs/project/maintainers/qualification/AFS_W3_09_FC4_RED_FIRST_EVIDENCE.md",
-    "governance/tickets/T-IGX-043-D.md",
+TICKET_EVIDENCE_CHANGE = [
+    "docs/project/maintainers/qualification/RED_FIRST_EVIDENCE.md",
+    "governance/tickets/T-X-1.md",
     "tests/unit/distributed/test_sqlite_kv_pin_cross_process_restart.py",
 ]
-PR_1416 = ["governance/tickets/T-IGX-065-A.md", "tests/unit/campaign_b/_pt_t01_matrix.py"]
-PR_1420 = [
-    *(f"applications/{a}/.env.example" for a in ("dispute_sim", "governed_contractor", "legal", "local_workspace")),
-    "applications/research_application/.env.example",
+TICKET_SECTION_CHANGE = ["governance/tickets/T-X-2.md", "tests/unit/campaign_b/_pt_t01_matrix.py"]
+FIXTURE_CHANGE = [
+    *(f"applications/{a}/.env.example" for a in ("a_app", "b_app", "c_app")),
     "applications/local_workspace_application/README.md",
-    "applications/local_workspace_application/scripts/build-local-docker.bat",
     "applications/local_workspace_application/scripts/lkw_env_signing_key.py",
-    "applications/local_workspace_application/scripts/run-lkw-product-quickstart.py",
     "conftest.py",
     "intergrax/applications/_shared/harness_host_runtime.py",
     "intergrax/applications/_shared/security_assembly_resolver.py",
     "intergrax/scaffold/application_configuration_doc.py",
-    "tests/integration/applications/architecture/harden_1c_restart_proof_worker.py",
-    "tests/unit/applications/local_workspace_application/test_lkw_product_quickstart.py",
     "tests/unit/applications/test_rw_supply_host_strict_security_composition.py",
 ]
 
 
 class Tree:
-    """A git runner over two in-memory trees: merge-base ``base`` and ``HEAD`` (a fixed sha)."""
+    """A git runner over two in-memory trees (merge-base ``base`` and ``HEAD``)."""
 
     HEAD = "a" * 40
 
@@ -377,100 +342,69 @@ class Tree:
         return 125, "", f"unexpected {cmd}"
 
 
-def overall(files: list[str], tree: Tree, policy: am.Policy) -> tuple[str, dict[str, str]]:
-    tiers, _, top = am.tier_report(tree, files, policy=policy, head=tree.HEAD)
+def raised(files: list[str], tree: Tree) -> tuple[str, dict[str, str]]:
+    tiers, _, top = am.tier_report(tree, files, policy=policy(), head=tree.HEAD)
     return top, {p: t for p, t in tiers.items() if t != "product"}
 
 
-def test_pr_1414_register_change_is_elevated_not_operator() -> None:
-    old, new = register_pair()
-    top, raised = overall(PR_1414, Tree({REGISTER: old}, {REGISTER: new}), with_tiers())
-    assert (top, raised) == ("elevated", {REGISTER: "elevated"})  # before the classifier: "top-level keys differ"
+def test_register_extension_change_is_elevated_and_a_nested_one_is_operator() -> None:
+    old = dump(base_register())
+    ok = dump(mutated(lambda d: d["rows"][0].update(measured_count=11)))
+    assert raised(REGISTER_CHANGE, Tree({REGISTER: old}, {REGISTER: ok})) == ("elevated", {REGISTER: "elevated"})
+    nested = dump(mutated(lambda d: d.update(summary={"counts": {"A": 1}})))
+    assert raised(REGISTER_CHANGE, Tree({REGISTER: old}, {REGISTER: nested})) == ("operator", {REGISTER: "operator"})
 
 
-def test_pr_1414_a_weakened_register_is_operator() -> None:
-    old, new = register_pair()
-    weak = edited(new, lambda d: d["rows"][1].update(expires="2099-01-01"))
-    assert overall(PR_1414, Tree({REGISTER: old}, {REGISTER: weak}), with_tiers())[0] == "operator"
-
-
-@pytest.mark.parametrize(("files", "path"), [(PR_1415, PR_1415[1]), (PR_1416, PR_1416[0])])
-def test_pr_1415_and_1416_ticket_edits_are_elevated(files: list[str], path: str) -> None:
-    before = {path: ticket()}
-    ok = Tree(before, {path: ticket(notes="- first note, extended")})
-    assert overall(files, ok, with_tiers()) == ("elevated", {path: "elevated"})
-    bad = Tree(before, {path: ticket(scope="Do more.")})
-    assert overall(files, bad, with_tiers())[0] == "operator"
-
-
-def test_pr_1420_conftest_addition_is_elevated_and_a_removed_fixture_is_operator() -> None:
-    tree = Tree({"conftest.py": CONF_OLD}, {"conftest.py": CONF_REAL_NEW})
-    top, raised = overall(PR_1420, tree, with_tiers())
-    assert top == "elevated"
-    assert raised == {
-        "conftest.py": "elevated",
-        "intergrax/applications/_shared/security_assembly_resolver.py": "elevated",
-    }
-    weak = Tree(
-        {"conftest.py": CONF_OLD}, {"conftest.py": CONF_OLD.replace("    apply_pytest_admission(config)\n", "")}
-    )
-    assert overall(PR_1420, weak, with_tiers())[0] == "operator"
-
-
-def test_unchanged_operator_surfaces_stay_operator_under_the_proposed_policy() -> None:
-    policy = with_tiers()
-    for path in (
-        "tests/unit/governance/conftest.py",
-        "tests/qualification/conftest.py",
-        "tests/integration/conftest.py",
-        "testing_support/pytest_temp_root.py",
-        "governance/merge_policy/protected_paths.yaml",
-        "governance/tickets/plans/PLAN_T-X-1.md",  # elevated entry, but no classifier: see the classifier tests
-        "scripts/hooks/x.py",
-        "agent-env/rules/x.md",
-        ".github/workflows/unit-tests.yml",
-        "intergrax/runtime/security/x.py",
-        "applications/a/.env",
+def test_ticket_and_fixture_changes_are_operator_by_path() -> None:
+    for files, path in (
+        (TICKET_EVIDENCE_CHANGE, "governance/tickets/T-X-1.md"),
+        (TICKET_SECTION_CHANGE, "governance/tickets/T-X-2.md"),
+        (FIXTURE_CHANGE, "conftest.py"),
     ):
-        expected = "elevated" if path.startswith("governance/tickets/plans/") else "operator"
-        assert am.path_tier(path, policy) == expected, path
+        top, flagged = raised(files, Tree({}, {}))
+        assert top == "operator" and flagged[path] == "operator"
 
 
-def test_the_proposed_policy_is_valid_and_keeps_authority_paths_out_of_elevated() -> None:
-    policy = with_tiers()
-    assert all(not am.is_protected(e, [a]) for e in policy.elevated for a in am.AUTHORITY_PATHS)
-    with pytest.raises(ValueError, match="authority path"):
-        am.load_policy(POLICY.replace("elevated:\n", "elevated:\n  - scripts/hooks/x.py\n", 1))
+def test_the_policy_is_unchanged_in_the_tiers_of_these_paths() -> None:
+    assert am.path_tier("intergrax/applications/_shared/security_assembly_resolver.py", policy()) == "elevated"
+    assert am.path_tier("tests/unit/docs/test_known_red_classification.py", policy()) == "product"
 
 
-# --- the read-only tier command --------------------------------------------------------------------------------------
+# --- the read-only tier command -------------------------------------------------------------------------------------
 
 
-def test_tier_command_reports_paths_and_the_raising_ones(capsys: pytest.CaptureFixture[str]) -> None:
+def test_tier_command_marks_content_dependent_paths_and_the_raising_ones() -> None:
     lines: list[str] = []
     code = am.tier_main(["--paths", "docs/a.md", "scripts/hooks/x.py", REGISTER], run=Tree({}, {}), out=lines.append)
     assert code == 0
     assert "operator  scripts/hooks/x.py" in lines and "product   docs/a.md" in lines
+    assert f"elevated  {REGISTER}  (content-dependent: an unrecognised change is Operator tier)" in lines
     assert lines[-1] == "overall: operator; raised by: scripts/hooks/x.py"
 
 
-def test_tier_command_diff_runs_the_content_classifiers() -> None:
-    old, new = register_pair()
+def test_tier_command_diff_runs_the_content_classifier_on_the_real_content() -> None:
+    old = dump(base_register())
     lines: list[str] = []
-    assert am.tier_main(["--diff"], run=Tree({REGISTER: old}, {REGISTER: new}), out=lines.append) == 0
+    assert (
+        am.tier_main(
+            ["--diff"], run=Tree({REGISTER: old}, {REGISTER: dump(mutated(lambda d: d.update(g=1)))}), out=lines.append
+        )
+        == 0
+    )
+    assert f"elevated  {REGISTER}  (content recognized as non-weakening)" in lines
     assert lines[-1].startswith("overall: elevated")
-    weak = edited(new, lambda d: d.pop("rows"))
+    bad = dump(mutated(lambda d: d.update(summary={"a": 1})))
     lines.clear()
-    assert am.tier_main(["--diff"], run=Tree({REGISTER: old}, {REGISTER: weak}), out=lines.append) == 0
+    assert am.tier_main(["--diff"], run=Tree({REGISTER: old}, {REGISTER: bad}), out=lines.append) == 0
     assert lines[-1] == f"overall: operator; raised by: {REGISTER}"
     assert "not recognized as non-weakening" in "\n".join(lines)
 
 
-def test_tier_command_only_reads() -> None:
+def test_tier_command_only_reads_and_documents_the_fetch() -> None:
     tree = Tree({}, {})
     am.tier_main(["--paths", "docs/a.md"], run=tree, out=lambda _: None)
     assert {c[1] for c in tree.calls} <= {"fetch", "show"}
-    assert all("--force" not in c and "-f" not in c for c in tree.calls)
+    assert "fetches origin/development" in (am.tier_main.__doc__ or "")
 
 
 def test_tier_command_needs_input_and_fails_closed_on_a_tool_error(capsys: pytest.CaptureFixture[str]) -> None:
