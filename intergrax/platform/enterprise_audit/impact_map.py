@@ -378,6 +378,16 @@ WAVE_DIFF_FULL_IMPACT_PREFIXES: tuple[str, ...] = (
     "intergrax/cli/main.py",
     "intergrax/runtime/decision_plugin_pre_load.py",
     "intergrax/utils/lazy_export.py",
+    # AFS-W3-08 (043-N wiring, 043-M wave diff; KR-31): later PDC-touched modules - exact files only, FULL impact.
+    "intergrax/cli/mvp_evolution.py",
+    "intergrax/proof_data/transport/http.py",
+    "intergrax/runtime/decision_flow.py",
+    "intergrax/runtime/decision_flow_host.py",
+    "intergrax/runtime/external_operations/operation_termination.py",
+    "intergrax/runtime/token_optimization/proofs/vllm_prefix_cache_live.py",
+    "intergrax/speech_adapters/providers/elevenlabs_speech.py",
+    "intergrax/utils/egress_http_clients.py",
+    "intergrax/websearch/fetcher/http_fetcher.py",
 )
 
 

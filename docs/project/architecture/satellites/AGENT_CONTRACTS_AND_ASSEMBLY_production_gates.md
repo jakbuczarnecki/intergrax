@@ -6,7 +6,7 @@
 
 **Purpose:** Close the gap between **canonical architecture** (§13–§39) and **safe production coding**. New Tier-2 agents for mutating workloads MUST satisfy **ACP-PROD-*** platform modules **and** **ACP-CLOSE-PROD-*** host depth before `production_mode` promotion - both tracks **Done** at platform level (2026-06-13).
 
-**Cross-domain:** [`RELIABILITY_FAILURE_AND_HITL.md`](RELIABILITY_FAILURE_AND_HITL.md) · [`OBSERVABILITY.md`](OBSERVABILITY.md) · [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) §42.12 tools · [`EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md`](EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) eval gates · §20 lifecycle governance
+**Cross-domain:** [`RELIABILITY_FAILURE_AND_HITL.md`](../RELIABILITY_FAILURE_AND_HITL.md) · [`OBSERVABILITY.md`](../OBSERVABILITY.md) · [`UNIFIED_EXECUTION_RUNTIME.md`](../UNIFIED_EXECUTION_RUNTIME.md) §42.12 tools · [`EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md`](../EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) eval gates · §20 lifecycle governance
 
 **Status:** Normative spec - **platform implemented** (ACP-PROD-1..12 **Done**); **host depth + prod evidence** (**ACP-CLOSE-PROD-1..8 Done**); CI aggregate **`check_agent_acp_close_ci.py` green**; per-agent promotion via §40.15 scoreboard thresholds.
 
@@ -111,7 +111,7 @@ Authors MAY supply explicit keys for business-level dedupe (e.g. `email:{case_id
 | **Mutating idempotent** | **Effective exactly-once** via key + store | Dedupe on retry/resume |
 | **Mutating non-idempotent** | **Blocked in STRICT prod** unless tool declares idempotency support | Register gate ACP-PROD-2 |
 
-**Dedupe policy:** `ReliabilityProfile.idempotency_store` (see [`RELIABILITY_FAILURE_AND_HITL.md`](RELIABILITY_FAILURE_AND_HITL.md)) - TTL ≥ max task duration.
+**Dedupe policy:** `ReliabilityProfile.idempotency_store` (see [`RELIABILITY_FAILURE_AND_HITL.md`](../RELIABILITY_FAILURE_AND_HITL.md)) - TTL ≥ max task duration.
 
 ### 40.2.3 Retry policy (side effects)
 
@@ -411,7 +411,7 @@ All runtime contracts carry **`schema_version`**. Breaking changes require ADR +
 **Migration strategy:**
 
 1. Additive fields - minor bump, old readers ignore.
-2. Semantic change - new schema_version; adapter layer for one release (`intergrax/contracts/migrations/agent_run_v1_to_v2.py`).
+2. Semantic change - new schema_version; adapter layer for one release (no adapter exists yet; it would be added under `intergrax/contracts/migrations/`).
 3. Deprecation - `DeprecationWarning` in harness one release; remove with ADR.
 
 **Plan:** ACP-PROD-11 (**Done** - `intergrax/contracts/migrations/registry.py` + `check_contract_schema_versions.py`).
@@ -448,7 +448,7 @@ Waivers require ADR + operator sign-off - not silent skip.
 
 **Purpose:** One typed **`AgentProductionReadinessReport`** per agent - 10 dimensions scored **0–100%**, rolling up to `overall_pct` and `production_eligible_recommendation`. Replaces scattered gate knowledge for roster promotion decisions.
 
-**Plan:** [`plan/AGENT_CONTRACTS_AND_ASSEMBLY.md`](../plan/AGENT_CONTRACTS_AND_ASSEMBLY.md) §6.1az · implementation **ACP-PROD-12**.
+**Plan:** [`plan/AGENT_CONTRACTS_AND_ASSEMBLY.md`](../../maintainers/plans/AGENT_CONTRACTS_AND_ASSEMBLY.md) §6.1az · implementation **ACP-PROD-12**.
 
 | Dimension | Canon |
 |-----------|--------|
@@ -577,7 +577,7 @@ Before implementing a new agent, answer:
 42. Can a reviewer understand terminal vs continue from the **final `return` only** - without tracing harness internals §32.0?
 ```
 
-If these questions cannot be answered, do not implement the agent yet. **Author guide:** §29–§36 · **ADR:** [ADR-AGENT-001](../adr/entries/2026-06-11/ADR-AGENT-001.md) · [ADR-AGENT-002](../adr/entries/2026-06-11/ADR-AGENT-002.md) · [ADR-AGENT-003](../adr/entries/2026-06-11/ADR-AGENT-003.md).
+If these questions cannot be answered, do not implement the agent yet. **Author guide:** §29–§36 · **ADR:** [ADR-AGENT-001](../../technical/adr/entries/2026-06-11/ADR-AGENT-001.md) · [ADR-AGENT-002](../../technical/adr/entries/2026-06-11/ADR-AGENT-002.md) · [ADR-AGENT-003](../../technical/adr/entries/2026-06-11/ADR-AGENT-003.md).
 
 ---
 

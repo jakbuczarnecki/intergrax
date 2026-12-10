@@ -16,7 +16,7 @@ Deliver **change-time** impact analysis, consumer closure, regression selection,
 | **P** | `intergrax/` (ship) | Existing runtime/domain; optional **single** additive AD port if OD-EVOL-05b Option 2 |
 | **Q** | `testing_support/change_safety/` | Typed contracts, discovery, graph, selection, assessors, dossier |
 | **T** | `tests/qualification/evol_x/` | Adapters to COMPAT-X, QUAL-X, DUP-X, STATE-X, AD harness |
-| **S** | `scripts/qualification/evol_x_*.py` | Workflow CLI, evidence publication |
+| **S** | `scripts/qualification/` (`evol_x_*` CLIs) | Workflow CLI, evidence publication |
 | **D** | `docs/.../evol_x_p03_independent_replay/` | Protocol 03 dossier (W6) |
 
 ## Component ownership (10-question screen summary)
@@ -55,7 +55,7 @@ One line per area (as of 2026-11-26 @ `646e63953`); "not applicable" lines state
 
 | Area | Statement |
 | --- | --- |
-| Tenant & Security | Not applicable at runtime: EVOL-X is a passive change-time analysis and qualification toolchain (`testing_support/change_safety/`, `tests/qualification/evol_x/`, `scripts/qualification/evol_x_*.py`) that processes repository artifacts and introduces no runtime tenant or authorization bypass; production tiers remain strictly isolated from Q/T/S zones (IB-1). |
+| Tenant & Security | Not applicable at runtime: EVOL-X is a passive change-time analysis and qualification toolchain (`testing_support/change_safety/`, `tests/qualification/evol_x/`, `scripts/qualification/` (`evol_x_*` CLIs)) that processes repository artifacts and introduces no runtime tenant or authorization bypass; production tiers remain strictly isolated from Q/T/S zones (IB-1). |
 | Configuration | Configured strictly via CLI flags, checked-in change-safety policies, and consumed COMPAT-X / QUAL-X Pop-A manifests; no runtime environment or production config mutation. |
 | Observability | Passive change dossier emission only (Zone Q/D); explicitly does not duplicate or write into `TRACE-X` runtime traces or production telemetry. |
 | Failure & Recovery | Fail-closed static/qualification execution: discovery, diff, or suite-selection errors abort the change-safety assessment with non-zero exit status and never auto-approve deploy or rollback; optional AD rollback precondition port (Zone P) extends canonical Agent Distribution rather than creating a parallel recovery engine. |

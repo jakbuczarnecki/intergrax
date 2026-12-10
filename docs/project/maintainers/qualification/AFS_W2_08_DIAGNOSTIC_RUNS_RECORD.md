@@ -1,0 +1,120 @@
+# AFS-W2-08 diagnostic runs record (PARTIAL)
+
+Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (item AFS-W2-08).
+
+**Status: PARTIAL. AFS-W2-08 is NOT complete. No acceptance is claimed.** Several required runs are NOT-RUN (section 3). PT-V02 (C-3 not run), PT-V03 (WP-5 set only partly run), PT-V04, PT-V05 (AR-13 part), PT-V06, PT-B01 and PT-B02 are incomplete. The B1/B2 manifest classifies itself as `PARTIAL_DIAGNOSTIC` (canonical case sets are larger than the manifest rows).
+
+- **Execution SHA:** `5eb10df00618bea26e2d68900f7263032d2aca4b` (`origin/development`), clean worktree, recorded 2026-12-10. Diagnostic, non-certifying (C-RUN).
+- **Venv:** fresh `uv` default sync. Runs written with `--extra mcp` add the `mcp` extra to the local venv only.
+- **Logs:** under `.tmp/proof/afs-w2-08/<run>/` (paths below), cited by SHA-256 and not committed.
+- **Known-red register:** `arch_freeze_program/known_red_register.v1.json`.
+
+## Partial delivery: acceptance for this PR
+
+This PR delivers AFS-W2-08 partially. It is acceptable when:
+
+1. every executed run is recorded with full command, SHA, exit code and digest (section 1);
+2. every NOT-RUN run is listed with owner and follow-up (section 3);
+3. every observed failure is classified (KR-09, KR-10, KR-21) or assigned to a W3 task (section 2; AFS-W3-18, AFS-W3-04);
+4. AFS-W2-08 and AFS-G2-01 stay open (section 4).
+
+It does not satisfy the AFS-W2-08 acceptance ("all runs recorded; 0 unassigned failures; PT-V04, PT-B01, PT-B02 complete").
+
+## 1. Executed runs
+
+Every command is written out in full. All run from the worktree root. Digest is SHA-256 of the cited log file.
+
+### PT-V02 and PT-V04
+
+| Run | Full command | Exit | Log (under `.tmp/proof/afs-w2-08/`) | SHA-256 |
+| --- | --- | ---: | --- | --- |
+| PT-V02, default venv | `uv run pytest tests/unit/runtime/tools/test_tools_side_effect_safety.py tests/unit/applications/test_mcp_catalog_f3_streamable_http_physical_l3.py::test_f3_streamable_http_parent_cancel_during_catalog_child` | 4 | `pt-v02/run.log` | `927da7860eb485821ece5d81567c89971c263bff221250087f5cb9515f1dbc8a` |
+| PT-V02, `--extra mcp` | `uv run --extra mcp pytest tests/unit/runtime/tools/test_tools_side_effect_safety.py tests/unit/applications/test_mcp_catalog_f3_streamable_http_physical_l3.py::test_f3_streamable_http_parent_cancel_during_catalog_child` | 0 | `pt-v02/run_mcp_extra.log` | `f4fccd7578a936244519a12bf1750f38237e5e9b985368aeb01c9eecccb567fc` |
+| PT-V02 C-1 module, whole C-2 module, MCP deadline/resilience module, `--extra mcp` | `uv run --extra mcp pytest tests/unit/runtime/tools/test_tools_side_effect_safety.py tests/unit/applications/test_mcp_catalog_f3_streamable_http_physical_l3.py tests/unit/applications/test_mcp_deadline_and_resilience.py` | 0 (53 passed) | `pt-v02/run_mcp_extra_full.log` | `bd0dd271d7b98f4e7a52e2855a10f60773c47b72d599be595a07a30dfb4a849b` |
+| PT-V03 `harness_01` gates module (named file, part of the WP-5 set) | `uv run --extra mcp pytest tests/qualification/harness_01/test_harness_01_gates.py -q --tb=line` | 0 (41 passed) | `pt-v03/gates.log` | `2b938569a3d42d8e130565e7cd29ba20180c3b13b325a830c23fc0d3a328eae3` |
+| PT-V04 runner | `uv run python scripts/qualification/run_pt_v04_s1_baseline.py` | 1 | `pt-v04/run.log` | `eaa0c0bb9f922a19e6bbe3954d0c83ffe399f16a7566ea0cd683687545bb0446` |
+| PT-V04 runner JSON (`complete: false`), copied from the runner output `.tmp/session/w2-recovery-02/pt-v04/5eb10df00618/` together with the component stdout/stderr files | copied | - | `pt-v04/PT_V04_S1_BASELINE.json` | `64904d895f5dca10e2ca9195669adc9db05f223550f6ccc2464f33b98e8094cb` |
+
+PT-V04 runner components (runner-reported stdout and stderr digests; `<venv-python>` is `.venv/Scripts/python.exe` of the worktree):
+
+| Component | Full command | Exit | stdout SHA-256 | stderr SHA-256 |
+| --- | --- | ---: | --- | --- |
+| F10_check | `<venv-python> scripts/qualification/render_ebh7_f10_normative_matrix.py --check` | 1 | `69869d5af939fc2bbd7bbfeeff469ecfaf3f82b8179e8f8eea0bfecd9b6fc434` | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` |
+| PT_V04_pytest_suite | `<venv-python> -m pytest -q --tb=line tests/qualification/roadmap_replay_x/test_roadmap_replay_x_closure_counter_integrity.py tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py tests/qualification/state_x/test_state_x_p0_baseline.py tests/qualification/trace_x/test_trace_x_p0_baseline.py tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py tests/qualification/tenant_x/test_tenant_x_p0_fast.py` | 1 | `42e81d5f284201fd599514eba67582f81196a4cf4c2f6312177a2baa6a27da86` | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` |
+| traceability | `<venv-python> scripts/governance/verify_arch_freeze_plan_traceability.py` | 0 | `9c974b844cda6cc7838ce1213f443405003bb451a32f188184601cf4861439f4` | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` |
+
+Results: F10 prints `STALE` (KR-09). Pytest: 3 failed, 187 passed. The 3 failures (`test_replay_x_prod_delta_empty_since_dup_x`, `test_replay_x_closure_counters_computed`, `test_replay_x_b6_r2_reconciliation_zero`) are KR-10, the same 3 as the 3150a5202 replay. The runner itself reports `complete: false`, so **PT-V04 is NOT complete** until KR-09 and KR-10 are resolved by their W3 owners and the run is repeated.
+
+### PT-B01 and PT-B02 executed cases
+
+Each case ran as `uv run python <manifest command minus the leading "python">`, written out below; manifest `scripts/qualification/campaign_b_w2_manifest.v1.json`. Overlay probes for R04, R24, R25 were copied from `scripts/qualification/campaign_b_w2_alpha/probes` and `.../scripts` to `.tmp/campaign-b-overlay/`. Logs under `.tmp/proof/afs-w2-08/`.
+
+| Case | Full command | Exit | Log | SHA-256 |
+| --- | --- | ---: | --- | --- |
+| PT-B01 R00 | `uv run python scripts/governance/verify_arch_freeze_plan_traceability.py` | 0 | `pt-b01/R00.log` | `dfb8160fccbf670330508a3f7a74497a0335a07ae8bfed4beb05d6c15ed25b31` |
+| PT-B01 R01a | `uv run python scripts/governance/verify_rw_plan_phase_check3.py` | 0 | `pt-b01/R01a.log` | `19ed735cb18ca1b5e135a50078201944a3e35d3a4fb215d1e398e53686756375` |
+| PT-B01 R01b | `uv run python scripts/maintenance/check_agent_registry_bypass.py` | 0 | `pt-b01/R01b.log` | `8f08571a6f7fc58c6290db817b559f22e344081fedb9dcfb1aa97bcf65dd9dc0` |
+| PT-B01 R02 | `uv run python -m pytest tests/unit/governance/test_arch_freeze_plan_traceability.py -q --tb=line` | 0 | `pt-b01/R02.log` | `4e479140334f63a4c10edaaba1d5fac8b907e0aab07ff732ade8ca08ccb64532` |
+| PT-B01 R03 | `uv run python scripts/governance/arch_freeze_b1_closed_world_inventory.py --report-only --output-dir .tmp/session/w2-recovery-01/b1/closed-world` | 0 | `pt-b01/R03.log` | `37b6f22c2bee71620477da7b66cd961dc7f6a8a478868db024b4d06b10a521ff` |
+| PT-B01 R04 | `uv run python -m pytest .tmp/campaign-b-overlay/probes/pp_ten.py -q --tb=line` | 0 | `pt-b01/R04.log` | `b435ff0ed8d064d82790c6db8ab09921823f63999a11aa429c80f159ebfb7c4e` |
+| PT-B01 R05 | `uv run python scripts/governance/lint_iiac_closure_regex.py` | 0 | `pt-b01/R05.log` | `3072f15e7a98c679e25391ed079333ce1287b75921e2357cf08284a892b3b871` |
+| PT-B01 R06 | `uv run python -m pytest tests/unit/applications/test_mcp_identity_mode_fail_closed.py tests/unit/applications/test_mcp_rc_audit_corrections.py tests/qualification/mcp_server_x/test_mcp_server_x_p7_l2_security_trace.py tests/qualification/mcp_server_x/test_mcp_server_x_p7_l3_invoke_security.py -q --tb=line` | 2 | `pt-b01/R06.log` | `53f69ccdad7af05761151ae3aa0352016540c62b611c20f2b8e79087f903bd03` |
+| PT-B01 R06 `--extra mcp` | `uv run --extra mcp pytest tests/unit/applications/test_mcp_identity_mode_fail_closed.py tests/unit/applications/test_mcp_rc_audit_corrections.py tests/qualification/mcp_server_x/test_mcp_server_x_p7_l2_security_trace.py tests/qualification/mcp_server_x/test_mcp_server_x_p7_l3_invoke_security.py -q --tb=line` | 0 | `pt-b01/R06_mcp_extra.log` | `185667a10b7d4608865324e8a2db7d1377eb9a70f0aeaa3e867b360bc6e4e530` |
+| PT-B01 R07 | `uv run python -m pytest tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py::test_txp6_q02_restart_resume_closed_world_parity tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py::test_txp6_q10_semantic_owner_discovery_exact_parity tests/qualification/trace_x/test_trace_x_p5_r2_closed_world_gates.py::test_txp5cw_q03_configured_execution_paths_closed_world_parity tests/qualification/trace_x/test_trace_x_p5_r2_closed_world_gates.py::test_txp5cw_q13_semantic_owner_duplicate_matrix -q --tb=line` | 0 | `pt-b01/R07.log` | `5269224792792cddde8d8e8c76cdf07163afb262cab7976f6c3a6719a70f06bf` |
+| PT-B01 R09 | `uv run python -m pytest tests/qualification/tenant_x/test_tenant_x_p0_fast.py -q --tb=line` | 0 | `pt-b01/R09.log` | `e218361fbc59047e751f68fd5df30cf609e1b3a97182b0aa1d7c95c751df6dea` |
+| PT-B01 R10 | `uv run python -m pytest tests/unit/runtime/tools/test_tools_side_effect_safety.py tests/unit/applications/test_mcp_catalog_f3_streamable_http_physical_l3.py tests/unit/runtime/nexus/tools/test_tool_life_x_c0_no_boundary_submit_failure_terminal.py -q --tb=line` | 2 | `pt-b01/R10.log` | `d59626b60ed113d69fa56200bf3cc1a4586f7dca01620e742291b5b339cd9054` |
+| PT-B01 R10 `--extra mcp` | `uv run --extra mcp pytest tests/unit/runtime/tools/test_tools_side_effect_safety.py tests/unit/applications/test_mcp_catalog_f3_streamable_http_physical_l3.py tests/unit/runtime/nexus/tools/test_tool_life_x_c0_no_boundary_submit_failure_terminal.py -q --tb=line` | 0 | `pt-b01/R10_mcp_extra.log` | `c0dee42c0122c9fa2267f374bbda921923e87fd496b3a6f6afefbd7b89859c90` |
+| PT-B01 R11 | `uv run python -m pytest tests/qualification/trace_x/test_trace_x_p0_baseline.py -q --tb=line` | 0 | `pt-b01/R11.log` | `f1c4757b801bba7f6e8bc14369f81a6d9d251406a4c024a312754b80bdee698b` |
+| PT-B01 R12 | `uv run python -m pytest tests/integration/decision_system/test_concurrent_finalization.py -q --tb=line` | 0 | `pt-b01/R12.log` | `b6767be27e6b68fe156bb45d455d29b985bb6887a8877ee42beb485a47fa3f58` |
+| PT-B01 R13 | `uv run python -m pytest tests/qualification/ent_audit_x/unit/test_od_ent_02_verifiers.py tests/qualification/ent_audit_x/unit/test_changed_since_impact_map.py tests/unit/governance/test_iiac_negative_guards.py::test_n09_implementer_must_not_publish_unbound_pass_records -q --tb=line` | 0 | `pt-b01/R13.log` | `a75091500594199673234e7ecda4dbb18214c4d0e35de4fff881dce3feafce6b` |
+| PT-B01 R14 | `uv run python -m pytest tests/qualification/state_x/test_state_x_p0_baseline.py -q --tb=line` | 0 | `pt-b01/R14.log` | `66877b4ab7d479923007e39c3a4798ca20fe85914e19ee65808c59f8408aaf96` |
+| PT-B01 R17 | `uv run python scripts/qualification/render_ebh7_f10_normative_matrix.py --check` | 1 | `pt-b01/R17.log` | `6a342d082d8ea71ec64d88ab4d688518904046fe5bee09ac12255fde1a97d479` |
+| PT-B02 R20 | `uv run python scripts/governance/verify_rw_plan_phase_check3.py` | 0 | `pt-b02/R20.log` | `19ed735cb18ca1b5e135a50078201944a3e35d3a4fb215d1e398e53686756375` |
+| PT-B02 R21 | `uv run python scripts/governance/verify_arch_freeze_plan_traceability.py` | 0 | `pt-b02/R21.log` | `dfb8160fccbf670330508a3f7a74497a0335a07ae8bfed4beb05d6c15ed25b31` |
+| PT-B02 R22 | `uv run python -m pytest tests/qualification/roadmap_replay_x/test_roadmap_replay_x_scoped_path_net_zero.py -q --tb=line` | 0 | `pt-b02/R22.log` | `71ec9d281a71648b7753e95f2c6c7cddcdbc914616c65494d9419342b9be9952` |
+| PT-B02 R23 | `uv run python scripts/docs/check_docs_domain_pairs.py` | 0 | `pt-b02/R23.log` | `0f87599017b1218b8ecf1888104815c415e251b4dca53aa4e2d9681a9580a7f3` |
+| PT-B02 R24 | `uv run python -m pytest .tmp/campaign-b-overlay/probes/pp_nt19.py -q --tb=line` | 0 | `pt-b02/R24.log` | `946b846a723f929599b899dd143c43cfe041e248615b0fd287645112404ac89a` |
+| PT-B02 R25 | `uv run python -I .tmp/campaign-b-overlay/scripts/r25_impact12.py .tmp/campaign-b-overlay/r25-out` | 0 | `pt-b02/R25.log` | `e55633a12affbf508c94bf7efb8c8238b19dd050da7f2e992cdd77957ad16ec9` |
+| PT-B02 S01 | `uv run python -m pytest tests/unit/architecture/test_ebh_2d_d_application_contract_surface_recertification.py::test_whole_surface_forbids_contract_to_implementation_edges -q --tb=line` | 0 | `pt-b02/S01.log` | `8808e9a41fc7d399fa4546e54ac79924d6643cf5e26da6efbc8da2fdbdbeb4f4` |
+| PT-B02 S02 | `uv run python -m pytest tests/unit/runtime/architecture/test_harness_w5_typed_observability_transport_gate.py -q --tb=line` | 0 | `pt-b02/S02.log` | `e560559c76502ebcfaf6c0853eaade2c5a8d8ddfd303eccbc30810f8c4574a39` |
+
+Outcomes: R06 and R10 exit 2 (`fastmcp` missing), R17 exit 1 (F10 `STALE`); every other case exit 0. CORRECTION: R04 exit 0 in the first run was 13 skipped because the probe pack requires the worktree path to contain `/_wt/` (guard `_scrub_env_and_check_worktree`); the skips are NOT caused by `langchain_core`. It is not a measured pass. R24 is 6 passed, 4 skipped (the skips are `google.genai` and `langchain_core` absent, see the reruns below). Counts: R02 242 passed, R07 4, R09 64, R11 48, R12 1, R13 37, R14 37, R22 8, S01 1, S02 9; R25 `exit0=12 nonzero=0`; R06 with extra 92 passed; R10 with extra 48 passed. R00, R21, R01a, R20, R03, R05, R23 are script checks that reported OK.
+
+## 2. Failure classification
+
+F10 `STALE` (V04, R17) = KR-09. The 3 roadmap_replay_x reds = KR-10. `fastmcp` collection errors (V02, R06, R10) = KR-21 (ENV); V02, R06, R10 pass with `--extra mcp`. `langchain_core` skips (R24) = KR-21.
+
+**New, unclassified in the register (2 groups):** the extra and `_wt` reruns below produced failures that match no KR row. They are probe-confirmed defects (probe semantics: FAIL = defect confirmed). **Assignment (orchestrator's decision): the R04 tenant probes `nt12a`, `nt12b`, `nt13a`, `nt15c`, `nt15e` go to AFS-W3-18 (Tenant isolation); the R24 retry-bound failure `test_nt19_a_persistent_sdk_failure_is_bounded_by_max_retries[langchain-ollama]` goes to AFS-W3-04 (A5-002, bounded retry on a persistent SDK stream failure; scope "stream-open errors, retry cap").** The known-red register is NOT edited in this PR: its gate test `tests/unit/docs/test_known_red_classification.py` hard-codes 28 rows and requires every non-closed row to map to `AFS-W3-22`, so rows owned by AFS-W3-18/19 cannot be added without changing that gate (elevated path, independent review). Follow-up (orchestrator): register rows KR-29.. plus the gate change, or confirm the assignment stays in this record.
+
+| Run | Full command | Exit | Result | Log | SHA-256 |
+| --- | --- | ---: | --- | --- | --- |
+| PT-B01 R04 in `D:/Projekty/_wt/intergrax/afs-w2-08-r04` (detached-free own branch `afs-w2-08-r04-probe` at 5eb10df00, overlay copied to its `.tmp/campaign-b-overlay`) | `uv --directory D:/Projekty/_wt/intergrax/afs-w2-08-r04 run --extra llm-langchain-ollama python -m pytest .tmp/campaign-b-overlay/probes/pp_ten.py -q --tb=line` | 1 | 5 failed, 8 passed: `test_nt12a_tier1_routing_record_not_shared`, `test_nt12b_tier3_routing_record_not_shared`, `test_nt13a_profile_projection_no_silent_drop`, `test_nt15c_debug_app_callers_static_enumeration`, `test_nt15e_erl_ahi_tenant_reference_scan` | `pt-b01/R04_wt_langchain_extra.log` | `3743bd55aa01a91619ae86b6cf9531ebf08afef8ad2c7842002fa02755dfc9bb` |
+| PT-B01 R04 in this worktree with the extra (still guard-skipped) | `uv run --extra llm-langchain-ollama python -m pytest .tmp/campaign-b-overlay/probes/pp_ten.py -q --tb=line` | 0 | 13 skipped (path guard) | `pt-b01/R04_langchain_extra.log` | `89a8911b37fee0fae3dbb1b42e5a3a210cc9a1c7f6e1564615e4611fd2ee720a` |
+| PT-B02 R24 with the extra, this worktree | `uv run --extra llm-langchain-ollama python -m pytest .tmp/campaign-b-overlay/probes/pp_nt19.py -q --tb=line` | 1 | 1 failed (`test_nt19_a_persistent_sdk_failure_is_bounded_by_max_retries[langchain-ollama]`, DID NOT RAISE), 7 passed, 2 skipped (`google.genai` absent) | `pt-b02/R24_langchain_extra.log` | `5beedf8c6063b1ef6fc99ac3a2fa4e5ee3bb17b69b81208c3ff3eddd008db1d9` |
+| PT-B02 R24 with the extra, `_wt` worktree | `uv --directory D:/Projekty/_wt/intergrax/afs-w2-08-r04 run --extra llm-langchain-ollama python -m pytest .tmp/campaign-b-overlay/probes/pp_nt19.py -q --tb=line` | 1 | same: 1 failed, 7 passed, 2 skipped | `pt-b02/R24_wt_langchain_extra.log` | `8dfe998e51fdac4c582c2621deb79d461e22012fad8a7bdb5653111f69c0cdb7` |
+
+The earlier statement "0 unclassified failures" no longer holds; PT-B01 and PT-B02 are therefore incomplete on two further counts (R04 and R24 failures assigned above but not yet in the register). The 2 `google.genai` skips in R24 are the same kind of absent optional extra (`llm-gemini`) as KR-21, but KR-21 does not name `google.genai`; they are skips, not failures, and the register row needs that name added (orchestrator follow-up).
+
+## 3. NOT-RUN items (AFS-W2-08 not complete)
+
+Heavy-test mode is an Operator-set process flag; it was not set here.
+
+| Run | Exact command | Status | Reason | Owner and follow-up |
+| --- | --- | --- | --- | --- |
+| PT-V02 C-3 | none (no C-3 node id is published; ledger `PT-V02` RESIDUAL) | NOT-RUN | no published command or node id | Spec owner: publish the C-3 node id (spec correction proposal); then run with `--extra mcp` |
+| PT-V03 (WP-5 set: `harness_01`, `ebh_5`, "etc."), member `harness_01` full | `uv run pytest tests/qualification/harness_01` | NOT-RUN (only `test_harness_01_gates.py` ran, section 1) | whole qualification area (14 test files); needs Operator heavy mode | Operator: heavy-mode run |
+| PT-V03 member `ebh_5` | `uv run pytest tests/qualification/ebh_5` | NOT-RUN | whole area directory (12 test files; ledger: 243 passed in the #1201 run); needs Operator heavy mode | Operator: heavy-mode run |
+| PT-V03 "etc." members | none (the ledger records no published command for the "etc." part of the WP-5 set) | NOT-RUN | WP-5 membership beyond `harness_01` and `ebh_5` is not published | Spec owner: enumerate the WP-5 set (spec correction proposal) |
+| PT-B01 R08 | `uv run python -m pytest tests/qualification/tenant_x -q --tb=line` | NOT-RUN | whole area directory; needs Operator heavy mode | Operator: heavy-mode run |
+| PT-B01 R15 | `uv run python -m pytest tests/qualification/dup_x tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py::test_replay_x_closure_counters_computed -q --tb=line` | NOT-RUN | whole `dup_x` area; needs Operator heavy mode | Operator: heavy-mode run |
+| PT-B01 R16 | `uv run python -m pytest tests/qualification/trace_x -q --tb=line` | NOT-RUN | whole area directory; needs Operator heavy mode | Operator: heavy-mode run |
+| PT-B02 S03 | `uv run python -m pytest tests/qualification/harness_01 -q --maxfail=3 --tb=line` | NOT-RUN | whole area directory; needs Operator heavy mode | Operator: heavy-mode run |
+| PT-V05 AR-13 part | none tracked (measured semantic-wrapper run) | NOT-RUN | depends on AR-13, not granted | Operator: AR-13 decision, then a run command defined |
+| PT-V05 AR-11 full unit set, gate-matrix and semantic tests | none tracked | NOT-RUN | the ledger records these as not re-run and without a published command | Spec owner: define the command; then run |
+| PT-V06 | none (the 115-ticket approval-validator replay) | NOT-RUN | no ticket-approval validator suite or replay command exists at HEAD (`tests/unit/governance/test_ticket_approval_validator.py` is absent). Earlier recorded results (ledger `ARCH_FREEZE_NODE_LEDGER.md` lines 349 and 361): `verify_ticket_approvals.py --all` exit 1, 492 checked, 114 failed, 55 accepted through legacy exceptions (line 349); at the later pin 499 checked, 117 failed, 53 accepted through `legacy_approval_exceptions.json` (line 361). Not a PASS, and not reproduced here | Spec correction proposal: amend AFS-W2-08 to drop or redefine PT-V06 (Operator decision) |
+
+PT-V05 evidence recorded (executed, section 1): AR-12 impact-map baseline loop = tracked script `scripts/qualification/campaign_b_w2_alpha/scripts/r25_impact12.py`, run as PT-B02 R25 (`uv run python -I .tmp/campaign-b-overlay/scripts/r25_impact12.py .tmp/campaign-b-overlay/r25-out`, exit 0, `exit0=12 nonzero=0`, log `pt-b02/R25.log`); the small ENT-AUDIT/IIAC checks = B1 R13 (37 passed, log `pt-b01/R13.log`). Only the AR-13 part and the AR-11 full set remain NOT-RUN, so PT-V05 stays incomplete.
+
+## 4. Gate
+
+AFS-G2-01 remains blocked until PT-B01/B02 complete via AFS-W2-08 (and PT-V04, per the specification's pre-G2 condition). The earlier settled diagnostic record (`CAMPAIGN_B_DIAGNOSTIC_ACCEPTANCE_RECORD.md`, baseline `7960ae7f6`) does not substitute for these runs.

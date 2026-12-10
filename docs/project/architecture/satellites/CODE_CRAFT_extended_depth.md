@@ -110,7 +110,7 @@ Correlation: `craft_id` ↔ `sandbox_session_id` ↔ `task_id` ↔ `run_id` ↔ 
 - Iterations to success, static gate failure rate, exec vs generation time ratio, token cost per craft, HITL rate in supervised mode.
 - Emitted via ``codecraft.metrics_snapshot`` trace step and ``CodeCraftMetricsSnapshot.to_panel()`` (`runtime/codecraft/trace.py`).
 
-Canon cross-ref: [`OBSERVABILITY.md`](OBSERVABILITY.md#observability-event-spine) · [`TOOLS.md`](TOOLS.md) §Tool execution pipeline · [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md#verification-safety-boundaries) · [`SYSTEM_INVARIANTS.md`](../guides/SYSTEM_INVARIANTS.md) §10 · [`MATURITY_TAXONOMY.md`](../guides/MATURITY_TAXONOMY.md).
+Canon cross-ref: [`OBSERVABILITY.md`](../OBSERVABILITY.md#observability-event-spine) · [`TOOLS.md`](../TOOLS.md) §Tool execution pipeline · [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md#verification-safety-boundaries) · [`SYSTEM_INVARIANTS.md`](../../technical/guides/SYSTEM_INVARIANTS.md) §10 · [`MATURITY_TAXONOMY.md`](../../technical/guides/MATURITY_TAXONOMY.md).
 
 ---
 
@@ -122,7 +122,7 @@ CodeCraft **MUST NOT** become a second autonomous runtime, private tool system o
 
 ECC is a **controlled, auditable, sandboxed auxiliary mechanism** - not an alternate AgentEngine, Nexus loop, or agent-local subprocess runtime. Agents declare goals and invoke `codecraft.*` through `ToolRuntime`; the Harness owns orchestration, gating, execution substrate, verification and promotion boundaries.
 
-**Cross-refs:** [`SYSTEM_INVARIANTS.md`](../guides/SYSTEM_INVARIANTS.md) §10 · [`MATURITY_TAXONOMY.md`](../guides/MATURITY_TAXONOMY.md) · [`TOOLS.md`](TOOLS.md) · [`SKILLS.md`](SKILLS.md) · [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) · [`OBSERVABILITY.md`](OBSERVABILITY.md#observability-event-spine) · [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md#verification-safety-boundaries) · [`RELIABILITY_FAILURE_AND_HITL.md`](RELIABILITY_FAILURE_AND_HITL.md#attempt-ledger) · [`INTEGRATIONS.md`](INTEGRATIONS.md) · [`AGENT_CONTRACTS_AND_ASSEMBLY.md`](AGENT_CONTRACTS_AND_ASSEMBLY.md) §21
+**Cross-refs:** [`SYSTEM_INVARIANTS.md`](../../technical/guides/SYSTEM_INVARIANTS.md) §10 · [`MATURITY_TAXONOMY.md`](../../technical/guides/MATURITY_TAXONOMY.md) · [`TOOLS.md`](../TOOLS.md) · [`SKILLS.md`](../SKILLS.md) · [`UNIFIED_EXECUTION_RUNTIME.md`](../UNIFIED_EXECUTION_RUNTIME.md) · [`OBSERVABILITY.md`](../OBSERVABILITY.md#observability-event-spine) · [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md#verification-safety-boundaries) · [`RELIABILITY_FAILURE_AND_HITL.md`](../RELIABILITY_FAILURE_AND_HITL.md#attempt-ledger) · [`INTEGRATIONS.md`](../INTEGRATIONS.md) · [`AGENT_CONTRACTS_AND_ASSEMBLY.md`](../AGENT_CONTRACTS_AND_ASSEMBLY.md) §21
 
 Implementation profile modes (`disabled`, `dry_run`, `assist_only`, `supervised`, `autonomous`) - §6.3 - map onto the governance-facing [execution modes](.#execution-modes) below. When in doubt, treat **Lab** or **Supervised** as the safe default; **Governed production** is never implicit.
 
@@ -203,7 +203,7 @@ CodeCraft may run in production **only** when **all** conditions are met:
 - filesystem/network limits,
 - CVL / validation,
 - rollback/kill behavior,
-- maturity statement using [`MATURITY_TAXONOMY.md`](../guides/MATURITY_TAXONOMY.md).
+- maturity statement using [`MATURITY_TAXONOMY.md`](../../technical/guides/MATURITY_TAXONOMY.md).
 
 **Governed production is not the default.**
 
@@ -230,7 +230,7 @@ An approved CodeCraft sandbox **SHOULD** define:
 
 A local subprocess is **not** sufficient as a production sandbox unless explicitly wrapped, constrained, audited and approved.
 
-See also §9 (Security and isolation) and [`INTEGRATIONS.md`](INTEGRATIONS.md) (`sandbox_host` substrate).
+See also §9 (Security and isolation) and [`INTEGRATIONS.md`](../INTEGRATIONS.md) (`sandbox_host` substrate).
 
 ---
 
@@ -250,7 +250,7 @@ Promotion into durable tool/catalog code requires:
 - maturity/evidence statement,
 - traceability from generated helper to promoted artifact.
 
-CodeCraft **MUST NOT** silently expand the durable tool catalog. `EphemeralToolRegistry` entries remain task-scoped; global catalog changes follow the Tool Library process ([`TOOLS.md`](TOOLS.md)).
+CodeCraft **MUST NOT** silently expand the durable tool catalog. `EphemeralToolRegistry` entries remain task-scoped; global catalog changes follow the Tool Library process ([`TOOLS.md`](../TOOLS.md)).
 
 ---
 
@@ -267,7 +267,7 @@ Before adding or modifying CodeCraft behavior, Cursor must verify:
 - [ ] Are RuntimeEvent / observability records preserved?
 - [ ] Are side effects routed through ToolRuntime where agent-invokable?
 - [ ] Does this avoid creating a second runtime, scheduler or tool system?
-- [ ] Is maturity stated using [`MATURITY_TAXONOMY.md`](../guides/MATURITY_TAXONOMY.md)?
+- [ ] Is maturity stated using [`MATURITY_TAXONOMY.md`](../../technical/guides/MATURITY_TAXONOMY.md)?
 - [ ] Does this avoid claiming production safety without evidence?
 
 ---
@@ -331,12 +331,12 @@ Before adding or modifying CodeCraft behavior, Cursor must verify:
 
 | Document | Role |
 |----------|------|
-| [`plan/CODE_CRAFT.md`](../plan/CODE_CRAFT.md) | Full audit register + ECC-0…ECC-6 implementation phases |
-| [`TOOLS.md`](TOOLS.md) | Catalog primitives `code.exec`, `sandbox.exec` |
-| [`SKILLS.md`](SKILLS.md) | `sandbox.code_exec`, `sandbox.refactor_loop` compositions |
-| [`RELIABILITY_FAILURE_AND_HITL.md`](RELIABILITY_FAILURE_AND_HITL.md) | Sandbox/shadow isolation |
-| [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) | Verification loop reuse |
-| [`guides/AGENT_CREATION_GUIDE.md`](../guides/AGENT_CREATION_GUIDE.md) Appendix B | Shadow workspace + sandbox task flags |
+| [`plan/CODE_CRAFT.md`](../../maintainers/plans/CODE_CRAFT.md) | Full audit register + ECC-0…ECC-6 implementation phases |
+| [`TOOLS.md`](../TOOLS.md) | Catalog primitives `code.exec`, `sandbox.exec` |
+| [`SKILLS.md`](../SKILLS.md) | `sandbox.code_exec`, `sandbox.refactor_loop` compositions |
+| [`RELIABILITY_FAILURE_AND_HITL.md`](../RELIABILITY_FAILURE_AND_HITL.md) | Sandbox/shadow isolation |
+| [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md) | Verification loop reuse |
+| [`guides/AGENT_CREATION_GUIDE.md`](../../technical/guides/AGENT_CREATION_GUIDE.md) Appendix B | Shadow workspace + sandbox task flags |
 
 ---
 
@@ -355,7 +355,7 @@ Before adding or modifying CodeCraft behavior, Cursor must verify:
 | ECC-8 | Single-shot sandbox routing parity on `codecraft.run` | **Done** (2026-06-13, S9) |
 | ECC-9 | `health.check_codecraft` probe + `check_codecraft_layer.py` gate | **Done** (2026-06-13, S10) |
 
-Detail: [`plan/CODE_CRAFT.md`](../plan/CODE_CRAFT.md).
+Detail: [`plan/CODE_CRAFT.md`](../../maintainers/plans/CODE_CRAFT.md).
 
 ---
 
