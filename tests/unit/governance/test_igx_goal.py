@@ -9,6 +9,7 @@ import os
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -86,40 +87,99 @@ def test_lease_takeover_through_the_cli_has_exactly_one_winner_per_round(tmp_pat
         assert rec["lease"]["epoch"] == 2 and rec["lease"]["owner"] in {f"p{i}" for i in range(4)}
 
 
-def test_stale_lock_steal_is_atomic_two_stealers_never_hold_the_lock_together(gdir: Path) -> None:
+def test_lock_is_mutually_exclusive_across_threads_in_20_rounds(gdir: Path) -> None:
     gdir.mkdir(parents=True)
-    (gdir / ".lock").write_text("999999999 1.0", encoding="utf-8")  # dead pid, ancient stamp
+    (gdir / ".lock").write_text("999999999 1.0", encoding="utf-8")  # leftover of the old file contract: irrelevant
     holders, worst, errors = [0], [0], []
     guard = threading.Lock()
-    start = threading.Barrier(8)
+    for _ in range(20):
+        start = threading.Barrier(8)
 
-    def work() -> None:
-        start.wait()
-        try:
-            with goal.locked(gdir):
-                with guard:
-                    holders[0] += 1
-                    worst[0] = max(worst[0], holders[0])
-                threading.Event().wait(0.02)
-                with guard:
-                    holders[0] -= 1
-        except goal.GoalError as exc:
-            errors.append(exc)
+        def work(start: threading.Barrier = start) -> None:
+            start.wait()
+            try:
+                with goal.locked(gdir):
+                    with guard:
+                        holders[0] += 1
+                        worst[0] = max(worst[0], holders[0])
+                    threading.Event().wait(0.005)
+                    with guard:
+                        holders[0] -= 1
+            except goal.GoalError as exc:
+                errors.append(exc)
 
-    threads = [threading.Thread(target=work) for _ in range(8)]
-    [t.start() for t in threads]
-    [t.join() for t in threads]
+        threads = [threading.Thread(target=work) for _ in range(8)]
+        [t.start() for t in threads]
+        [t.join() for t in threads]
     assert worst[0] == 1 and not errors
-    assert not list(gdir.glob(".lock*"))
+    assert [p.name for p in gdir.glob(".lock*")] == [".lock"]  # one persistent lock file, no steal residue
 
 
-def test_live_lock_is_not_stolen_and_leaves_no_residue(gdir: Path) -> None:
+_HOLD = """
+import sys, time
+from pathlib import Path
+from scripts.hooks import igx_goal as goal
+with goal.locked(Path(sys.argv[1])):
+    print("held", flush=True)
+    time.sleep(120)
+"""
+_COUNT = """
+import sys
+from pathlib import Path
+from scripts.hooks import igx_goal as goal
+gdir, counter, rounds = Path(sys.argv[1]), Path(sys.argv[2]), int(sys.argv[3])
+for _ in range(rounds):
+    with goal.locked(gdir):
+        n = int(counter.read_text()) if counter.is_file() else 0
+        counter.write_text(str(n + 1))
+"""
+
+
+def _py(code: str, *args: object, **kw) -> subprocess.Popen:
+    repo = Path(__file__).resolve().parents[3]
+    return subprocess.Popen(  # noqa: S603
+        [sys.executable, "-c", code, *map(str, args)], cwd=repo, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        text=True, **kw,
+    )  # fmt: skip
+
+
+def test_lock_is_mutually_exclusive_across_processes(gdir: Path, tmp_path: Path) -> None:
     gdir.mkdir(parents=True)
-    import time
+    counter = tmp_path / "counter"
+    procs = [_py(_COUNT, gdir, counter, 25) for _ in range(4)]
+    results = [(p.wait(timeout=180), p.stderr.read()) for p in procs]
+    for p in procs:
+        p.stdout.close()
+        p.stderr.close()
+    assert all(code == 0 for code, _ in results), results
+    assert int(counter.read_text()) == 100  # a lost update would be a second holder
 
-    (gdir / ".lock").write_text(f"{os.getpid()} {time.time()}", encoding="utf-8")
-    goal._break_stale(gdir / ".lock")
-    assert (gdir / ".lock").is_file() and [p.name for p in gdir.glob(".lock*")] == [".lock"]
+
+def test_live_holder_in_another_process_is_not_stolen_and_dies_with_its_process(gdir: Path) -> None:
+    gdir.mkdir(parents=True)
+    holder = _py(_HOLD, gdir)
+    try:
+        assert holder.stdout.readline().strip() == "held"
+        with pytest.raises(goal.Refused, match="lock timeout"), goal.locked(gdir, timeout=0.3):
+            pass
+        holder.kill()  # the OS drops the lock of a dead holder: no stale-lock wait, no steal
+        holder.wait(timeout=30)
+        start = time.monotonic()
+        with goal.locked(gdir, timeout=10):
+            pass
+        assert time.monotonic() - start < 5
+    finally:
+        holder.kill()
+        holder.wait(timeout=30)
+        holder.stdout.close()
+        holder.stderr.close()
+
+
+def test_lock_is_released_when_the_body_raises(gdir: Path) -> None:
+    with pytest.raises(RuntimeError), goal.locked(gdir):
+        raise RuntimeError
+    with goal.locked(gdir, timeout=0.5):
+        pass
 
 
 def test_alive_owner_cannot_be_taken_over_and_old_owner_is_fenced(gdir: Path) -> None:
@@ -496,7 +556,7 @@ def test_lock_recovers_from_a_dead_holder_and_writes_are_atomic(gdir: Path) -> N
     (gdir / ".lock").write_text(f"99999999 {os.times()[4]}", encoding="utf-8")
     _make(gdir)  # plain save does not lock; acquire does
     assert goal.acquire(gdir, "g1", "s1", now=NOW)["epoch"] == 1
-    assert not (gdir / ".lock").exists()
+    assert not [p for p in gdir.glob(".lock*") if p.name != ".lock"]  # persistent lock file only, no residue
     assert not list(gdir.glob("*.tmp"))
 
 
