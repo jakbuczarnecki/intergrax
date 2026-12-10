@@ -98,7 +98,7 @@ A **controlled execution environment** for risky computation - code exec, browse
 
 Tier-3 hosts are configured through **`ApplicationEnvironmentProfile`** - a typed umbrella aggregating every harness control plane slice.
 
-**Evolution (P1-ARCH-01):** the flat surface in §22.1 remains the **current wire-compatible shape** (`spec_version` `1.x`). Canonical target structure is **seven nested bundles** under the same root - §22.6 · [`ADR-APP-003`](../adr/entries/2026-06-17/ADR-APP-003.md) · plan `APP-EVOL-8`.
+**Evolution (P1-ARCH-01):** the flat surface in §22.1 remains the **current wire-compatible shape** (`spec_version` `1.x`). Canonical target structure is **seven nested bundles** under the same root - §22.6 · [`ADR-APP-003`](../../technical/adr/entries/2026-06-17/ADR-APP-003.md) · plan `APP-EVOL-8`.
 
 ## 22.1 Profile composition (flat surface - current)
 
@@ -111,7 +111,7 @@ Tier-3 hosts are configured through **`ApplicationEnvironmentProfile`** - a type
 | `ToolProfile` / `SkillProfile` | Allowed catalogs |
 | `IntegrationProfile` | Provider stack - includes optional `llm_guardrail` slug (§47) |
 | `LLMProfile` / `ModalityProfile` | Model and modality posture |
-| `LLMRoutingProfile` (M-LLM-X.9) | Dynamic model routing - built-in + custom `LLMRoutingRule` classes · [ADR-LLM-003](../adr/entries/2026-06-19/ADR-LLM-003.md) |
+| `LLMRoutingProfile` (M-LLM-X.9) | Dynamic model routing - built-in + custom `LLMRoutingRule` classes · [ADR-LLM-003](../../technical/adr/entries/2026-06-19/ADR-LLM-003.md) |
 | `ContextProfile` / `MemoryProfile` / `ContextDecisionProfile` | Assembly and stores |
 | `PromptProfile` | YAML prompt catalog path |
 | `ReliabilityProfile` | Idempotency, circuit breaker, checkpoint |
@@ -145,7 +145,7 @@ Tier-3 declares which Observability & Evaluation Control Plane (OECP) capabiliti
 
 **Rules:** surfaces reference Tier-0/1 contracts only; no private trace DB; mandatory `schema_id`, namespace, versioning, redaction, tenant isolation, retention class, export policy, sampling policy, and high-cardinality safeguards per OECP canon.
 
-**Contract:** `intergrax/applications/contracts/environment_profile.py`
+**Contract:** `intergrax/applications/contracts/environment_profile/__init__.py`
 
 ## 22.2 Unified wiring entrypoints
 
@@ -162,7 +162,7 @@ ApplicationManifest
 |--------|------|
 | `applications/_shared/environment_wiring.py` | Single wiring entry |
 | `runtime_config_bridge.py` | Environment → `RuntimeConfig` |
-| `nexus_factory.py` | NexusLoop from profile |
+| `nexus_factory.py` *(removed)* | Formerly NexusLoop from profile; now composed inside `build_harness_host_runtime` (`harness_host_runtime.py`) |
 | `identity_wiring.py` | Host auth from `IdentityProfile` |
 | `shadow_wiring.py` / `sandbox_wiring.py` | Isolated execution |
 | `guardrail_wiring.py` / `guardrail_runtime_bridge.py` | `llm_guardrail` slug → `LlmGuardrailMiddleware` (M.12) |
@@ -180,7 +180,7 @@ Normalized intake MUST converge on the same Nexus lifecycle:
 | Webhook / worker | `applications/_shared/task_intake.py`, queue consumers |
 | Scheduler | `intergrax/queueing` + long-running task API |
 
-See [`ORCHESTRATION.md`](ORCHESTRATION.md) §48 for `TaskEnvelope` normalization.
+See [`ORCHESTRATION.md`](../ORCHESTRATION.md) §48 for `TaskEnvelope` normalization.
 
 ## 22.4 Host migration rule
 
@@ -190,22 +190,22 @@ Every Tier-3 application MUST:
 2. wire through `wire_application_environment` (no ad-hoc `getattr` profile access),
 3. keep business logic in Tier-2 agents - hosts only compose harness.
 
-**Plan:** [`plan/TIER3_APPLICATION_ENVIRONMENT.md`](../plan/TIER3_APPLICATION_ENVIRONMENT.md) - Phase H-APP **Done** · [Architecture fidelity matrix](../plan/TIER3_APPLICATION_ENVIRONMENT.md#architecture-fidelity-matrix--20-51) for §20–§51 implementation status.
+**Plan:** [`plan/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) - Phase H-APP **Done** · [Architecture fidelity matrix](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md#architecture-fidelity-matrix--20-51) for §20–§51 implementation status.
 
 ## 22.5 Related documents
 
 | Document | Relationship |
 |----------|--------------|
 | [`applications/USAGE.md`](../../../../applications/USAGE.md) | Authoring Tier-3 hosts |
-| [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) | UAEP + policy runtime |
-| [`ORCHESTRATION.md`](ORCHESTRATION.md) | Nexus orchestration fields on profile |
-| [`ELASTIC_CAPACITY_AND_SCALING.md`](ELASTIC_CAPACITY_AND_SCALING.md) | `ScalingProfile`, deploy/Helm vs ECP provisioning |
-| [`guides/HARNESS_ENVIRONMENT.md`](../guides/HARNESS_ENVIRONMENT.md) | Lab stack operator guide |
-| [`ADR-APP-003`](../adr/entries/2026-06-17/ADR-APP-003.md) | Hierarchical profile bundles decision |
+| [`UNIFIED_EXECUTION_RUNTIME.md`](../UNIFIED_EXECUTION_RUNTIME.md) | UAEP + policy runtime |
+| [`ORCHESTRATION.md`](../ORCHESTRATION.md) | Nexus orchestration fields on profile |
+| [`ELASTIC_CAPACITY_AND_SCALING.md`](../ELASTIC_CAPACITY_AND_SCALING.md) | `ScalingProfile`, deploy/Helm vs ECP provisioning |
+| [`guides/HARNESS_ENVIRONMENT.md`](../../technical/guides/HARNESS_ENVIRONMENT.md) | Lab stack operator guide |
+| [`ADR-APP-003`](../../technical/adr/entries/2026-06-17/ADR-APP-003.md) | Hierarchical profile bundles decision |
 
 ## 22.6 Hierarchical profile bundles
 
-**Status:** Architecture **accepted** · **M1 Done** · **M2 Done** · **M3 Done** (`APP-EVOL-8.6`) · **ADR:** [`ADR-APP-003`](../adr/entries/2026-06-17/ADR-APP-003.md) · **Code:** `intergrax/applications/contracts/environment_profile`
+**Status:** Architecture **accepted** · **M1 Done** · **M2 Done** · **M3 Done** (`APP-EVOL-8.6`) · **ADR:** [`ADR-APP-003`](../../technical/adr/entries/2026-06-17/ADR-APP-003.md) · **Code:** `intergrax/applications/contracts/environment_profile`
 
 ### 22.6.1 Problem
 
@@ -281,11 +281,11 @@ Effective per-agent config remains **`EnvironmentProfile ⊕ AgentBinding.merge_
 | ID | Anti-pattern | Correct |
 |----|--------------|---------|
 | BND-AP-01 | Multiple composition roots (`HostProfile` + `CapabilityProfile` as peers) | Single `ApplicationEnvironmentProfile` root with nested bundles |
-| BND-AP-02 | Bundle contains business logic or wiring | Bundles are Pydantic data only; wiring stays in `applications/_shared/*_wiring.py` |
+| BND-AP-02 | Bundle contains business logic or wiring | Bundles are Pydantic data only; wiring stays in `applications/_shared/` (`*_wiring` modules) |
 | BND-AP-03 | Merge `OrganizationalPolicyEnvelope` into `CapabilityBundle` | Org envelope stays in `SecurityEnvelope` (§41 primitive) |
 | BND-AP-04 | Per-agent overrides in host bundles | Use `AgentBinding` + `merge_environment()` |
 
-**Plan:** [`plan/TIER3_APPLICATION_ENVIRONMENT.md`](../plan/TIER3_APPLICATION_ENVIRONMENT.md) - `APP-EVOL-8` · `P1-ARCH-01`.
+**Plan:** [`plan/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) - `APP-EVOL-8` · `P1-ARCH-01`.
 
 ---
 
@@ -293,9 +293,9 @@ Effective per-agent config remains **`EnvironmentProfile ⊕ AgentBinding.merge_
 
 Tier-3 hosts are **composition shells** around a long-lived Nexus runtime. The same platform mechanisms support different **interaction postures** - selected through `ApplicationEnvironmentProfile` and host wiring, not separate runtime forks.
 
-> **Master configuration canon (all postures × agent counts × strategies × CFG cases):** [`ORCHESTRATION.md`](ORCHESTRATION.md) **§56** - start there for product design and implementation planning. This section is the **Tier-3 host summary** only.
+> **Master configuration canon (all postures × agent counts × strategies × CFG cases):** [`ORCHESTRATION.md`](../ORCHESTRATION.md) **§56** - start there for product design and implementation planning. This section is the **Tier-3 host summary** only.
 
-**Runtime narrative:** [`NEXUS_EXECUTION_FLOW.md`](NEXUS_EXECUTION_FLOW.md) §3.1 · **Patterns:** [`ORCHESTRATION.md`](ORCHESTRATION.md) §50–§56 · **Routing modes:** [`REASONING_AND_COGNITION.md`](REASONING_AND_COGNITION.md) §9.4.
+**Runtime narrative:** [`NEXUS_EXECUTION_FLOW.md`](../NEXUS_EXECUTION_FLOW.md) §3.1 · **Patterns:** [`ORCHESTRATION.md`](../ORCHESTRATION.md) §50–§56 · **Routing modes:** [`REASONING_AND_COGNITION.md`](../REASONING_AND_COGNITION.md) §9.4.
 
 ## 23.1 Posture catalog
 
@@ -384,7 +384,7 @@ flowchart LR
 | Free-text chatbot | L3 when available; until then L1 shim in host | `SINGLE_AGENT_DEFAULT` |
 | Fixed multi-agent product | L1 `*.pipeline` capability + L4 `graph_spec` | `MULTI_AGENT` classification alone |
 
-See [`REASONING_AND_COGNITION.md`](REASONING_AND_COGNITION.md) §9.4 for classification vs orchestration mode.
+See [`REASONING_AND_COGNITION.md`](../REASONING_AND_COGNITION.md) §9.4 for classification vs orchestration mode.
 
 ## 23.4 Multi-agent topology configuration (Tier-3)
 
@@ -396,7 +396,7 @@ Three **supported** ways to run multiple agents with different roles. Pick one p
 | **B - Pipeline capability** | `Task.context.capability = "<app>.pipeline"` | Sequential steps from `TaskPlanner` or graph seed | Product-specific; see §23.5 |
 | **C - Engine planner** | `OrchestrationProfile.planner_kind = engine` | LLM emits `NexusPlan` steps | Any; validated against registry |
 
-**Not a multi-agent mode:** `TaskClassification.MULTI_AGENT` when several agents declare the **same** capability - that is **competitive routing**, not a cross-role pipeline. See [`REASONING_AND_COGNITION.md`](REASONING_AND_COGNITION.md) §9.4.
+**Not a multi-agent mode:** `TaskClassification.MULTI_AGENT` when several agents declare the **same** capability - that is **competitive routing**, not a cross-role pipeline. See [`REASONING_AND_COGNITION.md`](../REASONING_AND_COGNITION.md) §9.4.
 
 ### Graph spec seeding rules (runtime today)
 
@@ -419,7 +419,7 @@ should_seed_plan_from_graph_spec(task) is True
 | `capability = "<product>.pipeline"` | Signals multi-step product intent to operators and traces |
 | `graph_spec` with `DEPENDS_ON` chain | Sequential cooperation (A → B → C) |
 | Parallel branches | Multiple nodes with no `depends_on` between them → same topological batch |
-| `DELEGATES_TO` edges | Hierarchical delegation per [ADR-FLOW-001](../adr/entries/2026-06-07/ADR-FLOW-001.md) |
+| `DELEGATES_TO` edges | Hierarchical delegation per [ADR-FLOW-001](../../technical/adr/entries/2026-06-07/ADR-FLOW-001.md) |
 | `merge_strategy` on profile | How parallel/sequential summaries compose for the user |
 
 **Implemented (H-APP-DOC.2 / ORCH-CONFIG.2):** `ApplicationGraphSpec.trigger_capabilities` - seed graph only when task capability matches (avoids graph override on single-agent routes). See ADR-FLOW-004.
@@ -440,7 +440,7 @@ Copy a row when designing a new Tier-3 host. Adjust profile fields; do not fork 
 | Index corpus continuously | Hybrid daemon | 1 | Scheduled single-agent | Queue + `dispute.intake`; notify on batch complete |
 | Legal draft review + HITL | Reactive | 1–2 | Supervisor–worker | `require_human_approval`, shadow workspace, L2 critic |
 
-**Cross-ref:** pattern names and parallelism rules - [`ORCHESTRATION.md`](ORCHESTRATION.md) §50–§51; completion policy - [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md).
+**Cross-ref:** pattern names and parallelism rules - [`ORCHESTRATION.md`](../ORCHESTRATION.md) §50–§51; completion policy - [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md).
 
 ## 23.6 Host checklist (every Tier-3 application)
 
@@ -451,11 +451,11 @@ Copy a row when designing a new Tier-3 host. Adjust profile fields; do not fork 
 5. Set `execution_mode=strict` in production; wire critic profile for high-risk capabilities.
 6. Do not implement business orchestration loops in Tier-2 - use Nexus graph + UAEP steps.
 
-**Plan:** [`plan/TIER3_APPLICATION_ENVIRONMENT.md`](../plan/TIER3_APPLICATION_ENVIRONMENT.md) Phase H-APP-DOC · platform cases **ORCH-CONFIG** in [`plan/ORCHESTRATION.md`](../plan/ORCHESTRATION.md).
+**Plan:** [`plan/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) Phase H-APP-DOC · platform cases **ORCH-CONFIG** in [`plan/ORCHESTRATION.md`](../../maintainers/plans/ORCHESTRATION.md).
 
 ## 23.7 Tier-3 host wiring audit (as-built 2026-06-09)
 
-**Canonical full matrix:** [`ORCHESTRATION.md`](ORCHESTRATION.md) §59.2.
+**Canonical full matrix:** [`ORCHESTRATION.md`](../ORCHESTRATION.md) §59.2.
 
 Phase H-APP (**Done**) delivered unified `ApplicationEnvironmentProfile` and `wire_application_environment` - but **surface mounting** (task control API, scheduler, interactions, reliability enricher) is **per-host optional**. Only `lab_application` is the reference for full platform runtime capabilities (ORCH-6, FLOW-CTL, REL-ADV HTTP).
 
@@ -480,7 +480,7 @@ Phase H-APP (**Done**) delivered unified `ApplicationEnvironmentProfile` and `wi
 | Free-text routing | `classifier_kind=rules` | Reference host presets enable rules classifier | LKW/assistant per-host opt-in |
 | Scaffold parity | H-APP-DOC.4 + H-APP-WIRING Done | Scaffold defaults: `INCLUDE_TASK_CONTROL`, interactions, scheduler | Queue worker still opt-in |
 
-**Paydown:** [Phase H-APP-WIRING](../plan/TIER3_APPLICATION_ENVIRONMENT.md) (Band 2aw) **Done** (2026-06-09). Default queue: §6.1 gate maintenance only.
+**Paydown:** [Phase H-APP-WIRING](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) (Band 2aw) **Done** (2026-06-09). Default queue: §6.1 gate maintenance only.
 
 ---
 
@@ -665,6 +665,6 @@ Tier-3 applications **do not** receive `on_next_orchestration_step()` or any ses
 | Import `agents.*` business rules into `factory.py` | **Forbidden** - roster + profile only |
 | `Application.on_next_orchestration_step()` as public API | **Rejected** - duplicates NexusLoop (APP-INV-03) |
 
-**Guide:** [`applications/USAGE.md`](../../../../applications/USAGE.md) · [`guides/EXTENSION_AUTHOR_GUIDE.md`](../guides/EXTENSION_AUTHOR_GUIDE.md) §0 · **Plan:** Phase **H-APP** + **H-APP-CON**.
+**Guide:** [`applications/USAGE.md`](../../../../applications/USAGE.md) · [`guides/EXTENSION_AUTHOR_GUIDE.md`](../../technical/guides/EXTENSION_AUTHOR_GUIDE.md) §0 · **Plan:** Phase **H-APP** + **H-APP-CON**.
 
 ---

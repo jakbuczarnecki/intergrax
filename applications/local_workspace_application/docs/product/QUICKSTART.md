@@ -195,7 +195,7 @@ INTERGRAX_EMBEDDING_PROVIDER=ollama
 INTERGRAX_EMBEDDING_MODEL=nomic-embed-text
 ```
 
-- An existing `applications/local_workspace_application/.env` is not modified; a missing `applications/local_workspace_application/.env` is created once from `applications/local_workspace_application/.env.example`.
+- The quickstart generates `INTERGRAX_CRITICAL_ACTION_SIGNING_KEY` (required by the PRODUCT host, at least 32 characters) into `.env` only when it is absent or empty; the value is never printed or logged. Any other content of an existing `.env` is not modified; a missing `applications/local_workspace_application/.env` is created once from `applications/local_workspace_application/.env.example`.
 - Operational failures return `failed_stage`, `failure_reason`, and `recommended_action` instead of raw Docker, HTTP or subprocess logs.
 - Duration varies by environment; timing is not claimed as validated until external sessions confirm it.
 

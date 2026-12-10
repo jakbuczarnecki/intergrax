@@ -25,7 +25,7 @@ Reliability is enforced at **graph**, **run**, and **integration** layers.
 
 - `RuntimeCheckpoint` captures plan snapshot, graph snapshot, UAEP cursor (§42.9).
 - HITL pause creates `PauseRecord`; resume restores checkpoint.
-- Long-running tasks expose partial results API + scheduler hooks (§26 in [`ORCHESTRATION.md`](ORCHESTRATION.md)).
+- Long-running tasks expose partial results API + scheduler hooks (§26 in [`ORCHESTRATION.md`](../ORCHESTRATION.md)).
 
 ## 33.4 Error taxonomy (Harness)
 
@@ -47,7 +47,7 @@ Reliability is enforced at **graph**, **run**, and **integration** layers.
 | `runtime/sandbox`, `runtime/shadow` | Isolated risky execution |
 | `runtime/human` | HITL approval flow (§32, UAEP §42.10) |
 
-**Plan:** [`plan/RELIABILITY_FAILURE_AND_HITL.md`](../plan/RELIABILITY_FAILURE_AND_HITL.md) Phase REL.
+**Plan:** [`plan/RELIABILITY_FAILURE_AND_HITL.md`](../../maintainers/plans/RELIABILITY_FAILURE_AND_HITL.md) Phase REL.
 
 ---
 
@@ -73,13 +73,13 @@ Policies are **orthogonal modules** composed through profiles - authors enable o
 |--------|-------|--------------|-------|
 | **Graph retry** | Nexus node after validation failure | `max_retries`, `retry_alternate_agent`, `RetryRecord` | §31.1, `RetryEngine` |
 | **Run retry** | UAEP step (LLM/tool transient) | `max_run_retries`, `retry_run_on` | §31.1, `AgentEngine` |
-| **Run-level graph retry** | Whole graph re-execution | `max_run_retries` on `OrchestrationProfile` | [`ORCHESTRATION.md`](ORCHESTRATION.md) §52.1 Layer C |
+| **Run-level graph retry** | Whole graph re-execution | `max_run_retries` on `OrchestrationProfile` | [`ORCHESTRATION.md`](../ORCHESTRATION.md) §52.1 Layer C |
 | **Circuit breaker** | Integration / provider calls | Open/half-open thresholds via `ReliabilityProfile` | §33.2 |
 | **Idempotency** | Side-effectful tools | `idempotency_key` on `ToolRequest` | §33.1 |
 | **Checkpoint / resume** | Long-running and HITL tasks | `RuntimeCheckpoint`, `resume_token` | §33.3, UAEP §42.9 |
-| **Partial completion** | Multi-node graphs | `PARTIALLY_COMPLETED` when policy allows | [`ORCHESTRATION.md`](ORCHESTRATION.md) §52.2 |
+| **Partial completion** | Multi-node graphs | `PARTIALLY_COMPLETED` when policy allows | [`ORCHESTRATION.md`](../ORCHESTRATION.md) §52.2 |
 | **Failover (agent)** | Same logical role | Alternate `agent_id` on node retry | §31.1 Layer A |
-| **Redundancy (infra)** | Host availability | Nexus replicas, queue workers | [`ELASTIC_CAPACITY_AND_SCALING.md`](ELASTIC_CAPACITY_AND_SCALING.md) |
+| **Redundancy (infra)** | Host availability | Nexus replicas, queue workers | [`ELASTIC_CAPACITY_AND_SCALING.md`](../ELASTIC_CAPACITY_AND_SCALING.md) |
 | **Recovery reboot** | Corrupted / stuck run | `RUNTIME_RECOVERY_REQUIRED` interrupt → policy: retry graph, cold restart node, or escalate | UAEP §42.8, §34.4 |
 
 **Rule:** agents emit **intent** (`AgentDecision.RETRY`, `INTERRUPT`); Nexus + PolicyEngine **execute** policy - no agent-internal unbounded retry against adapters.
@@ -104,7 +104,7 @@ ResiliencePolicy:
 
 **As-built (2026-06-09):** unified `ResiliencePolicy` on `ReliabilityProfile`; resolved via `policy_resolver` into `RetryEngine` and trace `RECOVERY_REBOOT`. **Tier-3 debt:** `apply_reliability_task_defaults` wired on **lab host only** - other hosts need profile enricher or H-APP-WIRING.1.
 
-**Cross-domain maintenance (§6.1av):** durable async queue opt-in - [`ORCH-MAINT-04`](../plan/ORCHESTRATION.md#61av-harness-implementation-queue--orchestration-audit-maintenance-planned) (REL-MAINT-03); LLM profile failover on retriable provider errors - [`LLM-MAINT-03`](../plan/LLM_ADAPTERS.md#61av-harness-implementation-queue--llm-adapters-audit-maintenance-planned) (REL-MAINT-04). Verification: `scripts/maintenance/check_harness_resilience_policy.py`.
+**Cross-domain maintenance (§6.1av):** durable async queue opt-in - [`ORCH-MAINT-04`](../../maintainers/plans/ORCHESTRATION.md#61av-harness-implementation-queue--orchestration-audit-maintenance-planned) (REL-MAINT-03); LLM profile failover on retriable provider errors - [`LLM-MAINT-03`](../../maintainers/plans/LLM_ADAPTERS.md#61av-harness-implementation-queue--llm-adapters-audit-maintenance-planned) (REL-MAINT-04). Verification: `scripts/maintenance/check_harness_resilience_policy.py`.
 
 ## 34.4 Recovery reboot semantics
 
@@ -132,6 +132,6 @@ PolicyEngine
     → maps failure class (§33.4) → ResiliencePolicy action
 ```
 
-**Cross-ref:** orchestration resilience matrix [`ORCHESTRATION.md`](ORCHESTRATION.md) §52 · execution flow [`NEXUS_EXECUTION_FLOW.md`](NEXUS_EXECUTION_FLOW.md) §14 · interrupt model UAEP §42.8.
+**Cross-ref:** orchestration resilience matrix [`ORCHESTRATION.md`](../ORCHESTRATION.md) §52 · execution flow [`NEXUS_EXECUTION_FLOW.md`](../NEXUS_EXECUTION_FLOW.md) §14 · interrupt model UAEP §42.8.
 
 ---

@@ -32,9 +32,9 @@ This satellite is the **source of truth** for the canonical Intergrax knowledge 
 
 ## Parser-stage transition boundary (LCI-2A)
 
-`	ext
+```text
 provider parser -> ParsedDocumentFragment -> scoped loader/handler -> KnowledgeDocument
-`
+```
 
 ParsedDocumentFragment is a short-lived extraction-stage result. Parser load(source) receives only a source URI - no authoritative tenant, namespace, or document scope - so parser-stage code must not construct KnowledgeDocument or invent a default tenant.
 
@@ -574,13 +574,13 @@ Per [`LANGCHAIN_INDEPENDENCE_dependency_inventory.md`](LANGCHAIN_INDEPENDENCE_de
 
 Native ingestion path:
 
-`	ext
+```text
 ParsedDocumentFragment
 → scoped BaseDocumentHandler
 → KnowledgeDocument
 → DocumentsLoader
 → KnowledgeDocument
-`
+```
 
 - Parser fragments do not carry tenant scope; the handler receives typed KnowledgeDocumentScope.
 - Fragment document_id is deterministic per normalized source + position.
