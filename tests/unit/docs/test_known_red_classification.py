@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 REPO = Path(__file__).resolve().parents[3]
 PROGRAM = REPO / "docs" / "project" / "maintainers" / "qualification" / "arch_freeze_program"
@@ -167,3 +167,29 @@ def test_markdown_class_table_matches_json() -> None:
     table = {m.group(1): (m.group(2), m.group(3)) for line in section.splitlines() if (m := _MD_CLASS_ROW.match(line))}
     expected = {row["id"]: (row["red_class"], row.get("afs_task", "-")) for row in register["rows"]}
     assert table == expected
+
+
+def _derived_counts() -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for row in _load()["rows"]:
+        counts[row["red_class"]] = counts.get(row["red_class"], 0) + 1
+    return counts
+
+
+def test_json_counts_equal_counts_derived_from_rows() -> None:
+    assert _load()["afs_classification"]["counts"] == _derived_counts()
+
+
+def test_markdown_totals_line_equals_counts_derived_from_rows() -> None:
+    text = (PROGRAM / "KNOWN_RED_REGISTER.md").read_text(encoding="utf-8")
+    line = next(line for line in text.splitlines() if line.startswith("Totals:"))
+    match = re.search(r"Red classes \(section 2a\): (.*?)\. \(", line)
+    assert match, line
+    stated = {name: int(n) for name, n in re.findall(r"([A-Z-]+) (\d+)", match.group(1))}
+    assert stated == _derived_counts()
+
+
+def test_markdown_states_that_pending_env_and_fix_open_extend_the_spec_classes() -> None:
+    text = (PROGRAM / "KNOWN_RED_REGISTER.md").read_text(encoding="utf-8")
+    section = text.split("## 2a.", 1)[1].split("\n## ", 1)[0]
+    assert "extend the specification class set" in section

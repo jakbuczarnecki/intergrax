@@ -724,7 +724,7 @@
     "PROVEN-ENV": "environment cause proven by a run (env_proof PROVEN_HERE) with a cited path; may stay red at M3",
     "PENDING-ENV": "ENV by cause but no proof reference yet; pending_reason states what is missing; not allowed to stay red at M3 until proven; owned by AFS-W3-22 (prove or reclassify)",
     "NARROWED": "re-measured smaller (0 < measured_red_count < registered_red_count) but not green; status NARROWED; mapped to a W3 fix task",
-    "FIX-OPEN": "FIX row with no fix landed; mapped to a W3 fix task",
+    "FIX-OPEN": "FIX row whose fix is not landed, or not yet confirmed against the registered set (KR-13: scenario directory green but the registered reds were never enumerated); mapped to a W3 fix task",
     "OUT": "excluded by a cited Operator decision (operator_decision); never set by an agent, a candidate is recorded as out_proposal"
   },
   "afs_fix_task": "AFS-W3-22",

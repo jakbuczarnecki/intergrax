@@ -11,7 +11,7 @@ Ticket `T-IGX-050-J` (`plan_pending`); row KR-28 added by ticket `T-IGX-050-M` (
 - Proposed M3 rule (from the plan's known-red policy): the red set at M3 equals the ENV and OUT rows exactly. FIX and UNKNOWN rows must be gone, or the freeze qualification fails.
 - Baseline for the W0 rows: `AUDIT_BASELINE_2 = 7960ae7f6c82da60ca9acdc0ceebf63810002a42`, dispatch run `43858238803`. Counts are quoted with their source.
 
-Totals: 28 rows. FIX 20, ENV 8, OUT 0, UNKNOWN 0. Red classes (section 2a): FIX-OPEN 5, FIXED 12, NARROWED 3, PENDING-ENV 4, PROVEN-ENV 4. (P-R0-4 reclassified the former seven UNKNOWN rows; proposed classes, not Operator decisions.)
+Totals: 28 rows. FIX 20, ENV 8, OUT 0, UNKNOWN 0. Red classes (section 2a): FIX-OPEN 7, FIXED 12, NARROWED 1, PENDING-ENV 4, PROVEN-ENV 4. (P-R0-4 reclassified the former seven UNKNOWN rows; proposed classes, not Operator decisions.)
 
 ## 2. Register
 
@@ -48,7 +48,7 @@ Totals: 28 rows. FIX 20, ENV 8, OUT 0, UNKNOWN 0. Red classes (section 2a): FIX-
 
 ## 2a. AFS-W2-05 red classes
 
-Every row carries one `red_class` in the JSON twin (field `red_class`, basis in `class_basis`). Classes: FIXED, PROVEN-ENV, PENDING-ENV (ENV by cause, no proof reference yet, see `pending_reason`), NARROWED and FIX-OPEN (both mapped to `AFS-W3-22`), OUT (only with a cited Operator decision; none set). Rows that look OUT are recorded as `out_proposal` in the JSON, not applied (KR-06, KR-12). Gate: `tests/unit/docs/test_known_red_classification.py` fails on any unclassified or unmapped row. Classified at `4c9470ddc`.
+Every row carries one `red_class` in the JSON twin (field `red_class`, basis in `class_basis`). Classes: FIXED, PROVEN-ENV, PENDING-ENV (ENV by cause, no proof reference yet, see `pending_reason`), NARROWED and FIX-OPEN (both mapped to `AFS-W3-22`), OUT (only with a cited Operator decision; none set). Rows that look OUT are recorded as `out_proposal` in the JSON, not applied (KR-06, KR-12). PENDING-ENV and FIX-OPEN extend the specification class set (FIXED, PROVEN-ENV, NARROWED, OUT); both are mapped to `AFS-W3-22`, and FIX-OPEN means the fix is not landed or not yet confirmed against the registered set (KR-13). Gate: `tests/unit/docs/test_known_red_classification.py` fails on any unclassified or unmapped row. Classified at `4c9470ddc`.
 
 | ID | Red class | AFS task | Basis |
 |---|---|---|---|
