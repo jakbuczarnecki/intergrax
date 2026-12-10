@@ -43,6 +43,7 @@ elevated:
   - docs/project/maintainers/qualification/arch_freeze_program/rw_plan_bindings.v1.json
   - docs/project/maintainers/qualification/arch_freeze_program/continuation/red_first_*_result.json
   - docs/project/maintainers/qualification/enterprise_debt_register/
+  # T-IGX-152-A re-run of the grep: audit outputs read by scripts/ci/check_cursor_token_setup.py.
   - docs/audit_results/
   - scripts/qualification/
   - tests/unit/governance/
@@ -164,7 +165,6 @@ never_agent_mergeable:
   - docs/project/maintainers/qualification/arch_freeze_program/operator_*
   - docs/project/maintainers/qualification/arch_freeze_program/manifests/
   - docs/project/maintainers/qualification/arch_freeze_program/continuation/red_first_v5_red_classes_packet.md
-  # T-IGX-152-A re-run of the grep: audit outputs read by scripts/ci/check_cursor_token_setup.py.
 
 # A product test is not security code because its name mentions one: for a `test_*.py` under `roots` and outside
 # `excluded`, only the name patterns below are ignored. Every other entry (and every other file) still applies.

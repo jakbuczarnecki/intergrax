@@ -703,9 +703,10 @@ def _gh_reason(tokens: list[str]) -> str:
     return ""
 
 
-def _merge_invocation(tokens: list[str]) -> bool:
-    """``python``/``uv run`` ``-m``/``--module`` ``igx_gov merge``/``review-record``, ``agent_merge`` or
-    ``review_record``, or their script paths (T-IGX-178-A: review-record is bound like merge)."""
+def _entry_points(tokens: list[str]) -> list[tuple[str, list[str]]]:
+    """Every ``(normalized target, remaining tokens)`` the tokens start: ``-m``/``--module`` targets and script paths
+    behind ``python``/``uv run``."""
+    found: list[tuple[str, list[str]]] = []
     starts = [0] + [i + 1 for i, t in enumerate(tokens) if _PYTHON.match(_base(t))]
     for i in starts:
         while i < len(tokens) and tokens[i].startswith("-") and tokens[i] not in ("-m", "--module"):
@@ -721,13 +722,42 @@ def _merge_invocation(tokens: list[str]) -> bool:
             target, rest = token.split("=", 1)[1], tokens[i + 1 :]
         else:
             target, rest = token, tokens[i + 1 :]
-        norm = target.replace("\\", "/").replace(".", "/").casefold()
+        found.append((target.replace("\\", "/").replace(".", "/").casefold(), rest))
+    return found
+
+
+def _first_positional(rest: list[str]) -> str:
+    """The ``igx_gov`` subcommand: the token right after the module or entry point, never a substring search."""
+    return next((a for a in rest if not a.startswith("-")), "")
+
+
+def _merge_invocation(tokens: list[str]) -> bool:
+    """``python``/``uv run`` ``-m``/``--module`` ``igx_gov merge``/``review-record``, ``agent_merge`` or
+    ``review_record``, or their script paths (T-IGX-178-A: review-record is bound like merge)."""
+    for norm, rest in _entry_points(tokens):
         if norm.endswith(("agent_merge", "agent_merge/py", "review_record", "review_record/py")):
             return True
         if norm.endswith(("igx_gov", "igx_gov/__main__/py", "igx_gov/cli/py")) and (
             "merge" in rest or "review-record" in rest
         ):
             return True
+    return False
+
+
+def _subagent_publication(tokens: list[str]) -> bool:
+    """True when these tokens publish (merge, agent_merge, publish-run) and are not the ``review-record`` subcommand.
+
+    Decided on the parsed subcommand only: the one right after ``igx_gov``. A ``review-record`` named elsewhere (a
+    redirection target, an argument, another segment) never excuses a merge; ``publish-run`` counts as a merge.
+    """
+    for norm, rest in _entry_points(tokens):
+        if norm.endswith(("review_record", "review_record/py")):
+            continue
+        if norm.endswith(("agent_merge", "agent_merge/py")):
+            return True
+        if norm.endswith(("igx_gov", "igx_gov/__main__/py", "igx_gov/cli/py")):
+            if _first_positional(rest) != "review-record" and ("merge" in rest or "publish-run" in rest):
+                return True
     return False
 
 
@@ -934,6 +964,9 @@ def publication_reason(
     segments = _pub_segments(command, posix=posix)
     if segments is None:
         return _keyword_fallback(original)
+    if agent_id and any(_subagent_publication(tokens) for tokens in segments):
+        # Judged over the whole chain first: an earlier review-record segment must not hide a later merge.
+        return "a sub-agent never merges (agent_id is set); end with DONE and let the parent session publish."
     for tokens in segments:
         first = _base(tokens[0])
         inner = _nested_text(tokens, command)
@@ -954,11 +987,11 @@ def publication_reason(
             reason = _gh_reason(tokens)
         if reason:
             return reason
+        if agent_id and _subagent_publication(tokens):
+            return "a sub-agent never merges (agent_id is set); end with DONE and let the parent session publish."
         if _merge_invocation(tokens):
             # A sub-agent shares its parent's session id, so the record lookup cannot tell them apart: the hook's
             # native agent_id can. A sub-agent never merges; it reports DONE and its parent publishes.
-            if agent_id and not any("review" in t and "record" in t for t in tokens):
-                return "a sub-agent never merges (agent_id is set); end with DONE and let the parent session publish."
             reason = _session_reason(tokens, payload_session, transcript)
             if reason:
                 return reason

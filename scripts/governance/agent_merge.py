@@ -28,7 +28,8 @@ Every condition below must hold, otherwise nothing is merged:
   union of ``gh pr view`` files (capped at 100) and ``git diff --name-only origin/development...<head>``; an
   unresolvable head, an incomplete list or an unreadable or invalid policy is exit 3.
 
-Publication tiers (``mandate_mergeable`` in the policy, a historical key name): a path is ``product``, ``elevated`` or
+Publication tiers (``elevated`` in the policy, old name ``mandate_mergeable`` still read): a path is ``product``,
+``elevated`` or
 ``operator``. A product-only PR needs C2, C3, C6 and C8. An elevated path adds C4, C5 and ``check_non_weakening``.
 C8 never short-circuits: when only operator-tier paths fail, the tool prints ``OPERATOR MERGE READY`` and exits 3.
 
@@ -706,6 +707,7 @@ CLASSIFIED_ENTRIES: dict[str, str] = {
 REFRESH_KEYS = frozenset({"generated_at", "execution_sha", "read_pin", "bindings_sha256", "integration_head"})
 RESULT_KEYS = REFRESH_KEYS | {"branch", "worktree"}
 STATUS_RANK = {"NARROWED": 1, "PROVEN-ENV": 2, "FIXED": 2}
+_STATUS_DISPOSITION = re.compile(r"\bdisposition stays ([A-Z]+)\b")
 _MISSING = object()
 
 
@@ -781,6 +783,14 @@ def _classify_register(old: str | None, new: str | None) -> str | None:
                     return f"row {rid}: previous status is not a recognized value"
                 if (STATUS_RANK[a] if isinstance(a, str) else 0) > STATUS_RANK[b]:
                     return f"row {rid}: status lowered"
+                if isinstance(a, str) and a != b and STATUS_RANK[a] == STATUS_RANK[b]:
+                    return f"row {rid}: a terminal status {a} cannot become {b}"
+                meaning = allowed[b]
+                if not isinstance(meaning, str):
+                    return f"row {rid}: status_values[{b!r}] is not text"
+                pinned = _STATUS_DISPOSITION.search(meaning)  # the register's own pairing, e.g. "disposition stays ENV"
+                if pinned and row.get("disposition") != pinned.group(1):
+                    return f"row {rid}: status {b} needs disposition {pinned.group(1)}, not {row.get('disposition')!r}"
             elif key in ("evidence_delta", "note"):
                 if not (isinstance(b, str) and b.strip()):
                     return f"row {rid}: {key} removed or not text"

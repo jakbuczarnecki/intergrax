@@ -121,6 +121,74 @@ def test_a_subagent_may_still_record_a_review(tmp_path: Path) -> None:
     assert "sub-agent never merges" not in reason
 
 
+SHA40 = "a" * 40
+PY = "uv run python -m scripts.governance.igx_gov"
+SUBAGENT_DENIED = [
+    f"{PY} merge --pr 1 --expect-sha {SHA40} --session local_x > review-record.log",
+    f"{PY} merge --pr 1 --expect-sha {SHA40} --session local_x 2>&1 | tee review-record.txt",
+    f"{PY} merge --pr 1 --expect-sha {SHA40} --session local_x --note review-record",
+    f"{PY} merge --pr 1 --expect-sha {SHA40} --session local_x ; echo review-record",
+    f"echo review record && {PY} merge --pr 1 --expect-sha {SHA40} --session local_x",
+    f"{PY} review-record --pr 1 --sha {SHA40} && {PY} merge --pr 1 --expect-sha {SHA40} --session local_x",
+    f"{PY} publish-run --pr 1 --sha {SHA40}",
+    f"{PY} publish-run --pr 1 --sha {SHA40} > review-record.log",
+    f"{PY} publish-run --pr 1 --sha {SHA40} && echo review-record",
+    f"uv run python -m scripts.governance.agent_merge merge --pr 1 --expect-sha {SHA40} --session local_x",
+    f"uv run python scripts/governance/agent_merge.py merge --pr 1 --expect-sha {SHA40} --session local_x",
+    f"python -m scripts.governance.igx_gov --verbose merge --pr 1 --expect-sha {SHA40} --session local_x",
+    f"uv run -m scripts.governance.igx_gov merge --pr 1 --expect-sha {SHA40} --session local_x",
+]
+SUBAGENT_ALLOWED = [
+    f"{PY} review-record --pr 1 --sha {SHA40} --session cli_x",
+    f"python -m scripts.governance.igx_gov review-record --pr 1 --sha {SHA40}",
+    f"uv run python -m scripts.governance.review_record --pr 1 --sha {SHA40}",
+]
+
+
+@pytest.mark.parametrize("command", SUBAGENT_DENIED)
+def test_every_publication_shape_is_denied_for_a_subagent(command: str, tmp_path: Path) -> None:
+    guard = _load_guard()
+    reason = guard.publication_reason(command, str(tmp_path), "local_x", agent_id="agent-1")  # type: ignore[attr-defined]
+    assert "sub-agent never merges" in reason
+
+
+@pytest.mark.parametrize("command", SUBAGENT_ALLOWED)
+def test_the_review_record_subcommand_is_not_a_publication_for_a_subagent(command: str, tmp_path: Path) -> None:
+    guard = _load_guard()
+    reason = guard.publication_reason(command, str(tmp_path), "local_x", agent_id="agent-1")  # type: ignore[attr-defined]
+    assert "sub-agent never merges" not in reason
+
+
+def test_publish_run_is_not_changed_for_a_session_without_agent_id(tmp_path: Path) -> None:
+    guard = _load_guard()
+    reason = guard.publication_reason(f"{PY} publish-run --pr 1 --sha {SHA40}", str(tmp_path), "local_x")  # type: ignore[attr-defined]
+    assert "sub-agent never merges" not in reason
+
+
+def test_main_passes_the_hooks_agent_id_to_the_publication_check(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    guard = _load_guard()
+    seen: list[str] = []
+    payload = {
+        "tool_name": "Bash",
+        "tool_input": {"command": f"{PY} merge --pr 1 --expect-sha {SHA40} --session local_x"},
+        "cwd": ".",
+        "session_id": "local_x",
+        "agent_id": "agent-1",
+    }
+    monkeypatch.setattr(guard.lib, "load_input", lambda: payload)  # type: ignore[attr-defined]
+    real = guard.publication_reason  # type: ignore[attr-defined]
+    monkeypatch.setattr(
+        guard,
+        "publication_reason",
+        lambda *a, **k: seen.append(k["agent_id"]) or real(*a, **k),  # type: ignore[attr-defined]
+    )
+    guard.main()  # type: ignore[attr-defined]
+    assert seen[0] == "agent-1"
+    assert "sub-agent never merges" in capsys.readouterr().out
+
+
 # --- B3: reuse, bounded wait, actionable self-check -----------------------------------------------------------------
 
 
