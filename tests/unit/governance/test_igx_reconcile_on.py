@@ -46,10 +46,11 @@ def test_live_stop_refuses_once_per_digest_and_imports_the_plan_on_first_use(
     root = _project(tmp_path)
     event = {"cwd": str(root), "session_id": "s1"}
     first = rc.live_stop(event)
-    assert first and first["decision"] == "block" and "Ready plan step" in first["reason"]
+    assert first and first["decision"] == "block" and "Dispatch now" in first["reason"]
     assert len(list((root / ".git" / "igx-goals").glob("plan-*.json"))) == 1
     assert not (root / ".git" / "igx-goals-shadow").exists()
-    assert rc.live_stop(event) is None  # unchanged digest: the stall is logged, the stop is allowed
+    assert (rc.live_stop(event) or {}).get("decision") == "block"  # the same key, under REFUSAL_LIMIT
+    assert rc.live_stop(event) is None  # limit reached: the stall is logged, the stop is allowed
     assert (root / AUTO / "reconcile.jsonl").is_file()
     (root / "plan.md").write_text("- [x] one\n- [ ] two\n", encoding="utf-8")  # progress: refused again
     again = rc.live_stop(event)
@@ -61,11 +62,13 @@ def test_live_stop_honours_stop_hook_active_non_owner_and_failed_runs(
 ) -> None:
     _on(monkeypatch)
     root = _project(tmp_path)
-    assert rc.live_stop({"cwd": str(root), "session_id": "s1", "stop_hook_active": True}) is None
     assert rc.live_stop({"cwd": str(root), "session_id": "other"}) is None
     for status in ("error", "aborted"):
         assert rc.live_stop({"cwd": str(root), "session_id": "s1", "status": status}) is None
-    assert (rc.live_stop({"cwd": str(root), "session_id": "s1"}) or {}).get("decision") == "block"
+    active = {"cwd": str(root), "session_id": "s1", "stop_hook_active": True}
+    assert (rc.live_stop(active) or {}).get("decision") == "block"  # ready work: the native flag is no exemption
+    assert (rc.live_stop(active) or {}).get("decision") == "block"
+    assert rc.live_stop(active) is None  # bounded: REFUSAL_LIMIT refusals of one unchanged key
 
 
 def test_live_stop_allows_when_every_step_is_done_and_clears_the_pointer(
@@ -118,7 +121,7 @@ def test_stop_hook_uses_reconcile_in_mode_on_and_the_old_guard_in_mode_off(
 
     _on(monkeypatch)
     out = run()
-    assert out["decision"] == "block" and "Ready plan step" in out["reason"]
+    assert out["decision"] == "block" and "Dispatch now" in out["reason"]
     monkeypatch.setenv("IGX_GOAL_MODE", "off")
     out = run()
     assert out["decision"] == "block" and "Open plan step" in out["reason"]
@@ -227,9 +230,9 @@ def test_goal_opened_by_the_cli_is_reconciled_without_a_plan_pointer(
     _cli("item", "g1", "--id", "a", "--title", "do a", "--state", "ready", "--session", "s1", "--epoch", "1")
     out = rc.live_stop(event)
     assert out and out["decision"] == "block" and "[goal g1]" in out["reason"] and "do a" in out["reason"]
-    assert rc.live_stop(event) is None  # once per digest
     assert rc.live_stop({"cwd": str(root), "session_id": "s2"}) is None  # not the owner
-    assert rc.live_stop({**event, "stop_hook_active": True}) is None
+    assert (rc.live_stop({**event, "stop_hook_active": True}) or {}).get("decision") == "block"  # under the limit
+    assert rc.live_stop(event) is None  # REFUSAL_LIMIT refusals of one unchanged key
     assert rc.live_stop({**event, "status": "aborted"}) is None
 
 
@@ -444,7 +447,7 @@ def test_import_plan_goal_is_reconciled_through_the_hook_without_a_pointer(
     plan.write_text("- [ ] one\n", encoding="utf-8")
     monkeypatch.chdir(root)
     _cli("import-plan", "gp", "--session", "s1", "--plan", str(plan))
-    assert "Ready plan step" in _hook(root, monkeypatch, capsys)["reason"]
+    assert "Dispatch now" in _hook(root, monkeypatch, capsys)["reason"]
     plan.write_text("- [x] one\n", encoding="utf-8")
     assert _hook(root, monkeypatch, capsys) == {} and _rec(root, "gp")["status"] == "done"
 
@@ -587,7 +590,7 @@ def test_a_relative_plan_path_is_stored_absolute_and_never_read_from_the_hook_di
     _cli("import-plan", "gp", "--session", "s1", "--plan", "p.md")  # relative: against the checkout root
     assert _rec(root, "gp")["source_plan"] == str((root / "p.md").resolve())
     (sub / "p.md").write_text("- [x] other\n", encoding="utf-8")  # a same-named file in the hook's directory
-    assert "Ready plan step" in _hook(root, monkeypatch, capsys, cwd=sub)["reason"]  # Stop from a sub-directory
+    assert "Dispatch now" in _hook(root, monkeypatch, capsys, cwd=sub)["reason"]  # Stop from a sub-directory
     assert [i["plan_key"] for i in _rec(root, "gp")["items"]] == ["one"]
     legacy = _rec(root, "gp")
     legacy["source_plan"] = "p.md"  # an older record with a relative path
@@ -648,8 +651,7 @@ def test_table_cli_goal_stop_resume_wake_and_other_session(
     _open_goal("g1")
     _cli("item", "g1", "--id", "a", "--title", "do a", "--state", "ready", "--session", "s1", "--epoch", "1")
     assert _hook(root, monkeypatch, capsys, session="s2") == {}  # another session
-    assert _hook(root, monkeypatch, capsys, stop_hook_active=True) == {}  # stop_hook_active
-    assert _hook(root, monkeypatch, capsys)["decision"] == "block"
+    assert _hook(root, monkeypatch, capsys, stop_hook_active=True)["decision"] == "block"  # ready work
     _cli("stop", "g1", "--session", "s1")
     assert _hook(root, monkeypatch, capsys) == {}  # stop
     _cli("resume", "g1")
@@ -670,8 +672,9 @@ def test_table_plan_goal_other_session_sub_directory_and_stop_hook_active(
     sub = root / "a" / "b"
     sub.mkdir(parents=True)
     assert _hook(root, monkeypatch, capsys, session="s2") == {}
-    assert _hook(root, monkeypatch, capsys, stop_hook_active=True) == {}
     assert _hook(root, monkeypatch, capsys, cwd=sub)["decision"] == "block"  # with a pointer, from a sub-directory
+    assert _hook(root, monkeypatch, capsys, stop_hook_active=True)["decision"] == "block"  # under the limit
+    assert _hook(root, monkeypatch, capsys, stop_hook_active=True) == {}  # bounded
     assert _rec(root, _gid(root))["stopped"] is False
 
 
@@ -732,7 +735,7 @@ def test_table_modes_off_and_shadow_use_the_old_guard_and_ignore_goal_records(
     (plan_root / AUTO / "stop-state.json").write_text(json.dumps({"owner": "s1"}), encoding="utf-8")
     assert "Open plan step" in _hook(plan_root, monkeypatch, capsys, last_assistant_message="done")["reason"]
     monkeypatch.delenv("IGX_GOAL_MODE")
-    assert "Ready plan step" in _hook(plan_root, monkeypatch, capsys)["reason"]
+    assert "Dispatch now" in _hook(plan_root, monkeypatch, capsys)["reason"]
 
 
 # --- review round 3: dependencies on plan steps, per-goal failures, resume details -----------------------------------

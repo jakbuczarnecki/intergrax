@@ -180,19 +180,23 @@ def test_stopped_goal_allows_every_stop() -> None:
     assert (d.outcome, d.refuse, d.reason) == ("wait", False, "operator-stop")
 
 
-def test_stop_bound_no_second_refusal_on_unchanged_digest() -> None:
+def test_stop_bound_refuses_one_unchanged_key_at_most_refusal_limit_times() -> None:
     rec = _rec({"item_id": "a"})
     first = rc.reconcile(rec, _probes())
-    assert first.refuse
-    rec["refusal"] = {"digest": first.digest}
+    assert first.refuse and first.key
+    rec["refusal"] = {"digest": first.digest, "key": first.key, "count": 1, "at": NOW}
+    assert rc.reconcile(rec, _probes()).refuse  # the same key is refused again while under the limit
+    assert rc.reconcile(rec, _probes(), stop_hook_active=True).refuse  # the native flag is no exemption
+    rec["refusal"]["count"] = rc.REFUSAL_LIMIT
     second = rc.reconcile(rec, _probes())
     assert (second.refuse, second.stalled, second.wake, second.outcome) == (False, True, True, "continue")
-    rec["items"][0]["attempts"] = 1  # progress changes the digest
+    rec["refusal"]["at"] = NOW - rc.REFUSAL_RESET  # a key refused long ago counts afresh
     assert rc.reconcile(rec, _probes()).refuse
-    rec["refusal"] = None
-    assert not rc.reconcile(rec, _probes(), stop_hook_active=True).refuse  # native flag honoured
+    rec["refusal"]["at"] = NOW
+    rec["items"][0]["attempts"] = 1  # progress changes the key
+    assert rc.reconcile(rec, _probes()).refuse
+    rec["items"][0]["attempts"] = 0
     rec["lease"]["wakeup"] = {"id": "w", "at": NOW, "interval": 1}
-    rec["refusal"] = {"digest": first.digest}
     assert rc.reconcile(rec, _probes()).wake is False  # one wake-up id per goal, reused
 
 
@@ -238,7 +242,7 @@ def test_shadow_stop_logs_a_comparison_and_writes_only_the_shadow_directory(
     rc.shadow_stop(event, "block")
     first, second = _log(root)
     assert first["agree"] is True and first["new"] == "block" and first["old"] == "block" and first["session"] == "s1"
-    assert second["new"] == "allow" and second["agree"] is False  # unchanged digest: no second refusal
+    assert second["new"] == "block"  # the same key is refused up to REFUSAL_LIMIT times
     assert {"time", "reason", "goal"} <= set(first)
     assert (root / ".git" / "igx-goals-shadow").is_dir() and not (root / ".git" / "igx-goals").exists()
 
