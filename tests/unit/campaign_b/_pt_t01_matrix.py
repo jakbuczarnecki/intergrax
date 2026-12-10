@@ -162,7 +162,8 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         "PT-WF-follow-on",
         held_out_reason=(
             "X-ESC-E5 5b (G5-03..06): harness guard/IdP product behaviour owned by PT-WF T-IGX-043-J "
-            "(Part JB gated by Operator-only Q-WF-04); no follow-on ticket recorded"
+            '(JG-5a scope); recorded as "5b held" in RW-PLAN v21 NT-ROW-149, no blocking Operator gate recorded; '
+            "no follow-on ticket recorded"
         ),
     ),
     PtT01Row(
