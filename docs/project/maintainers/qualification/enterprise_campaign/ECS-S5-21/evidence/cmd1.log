@@ -1,0 +1,5 @@
+................s..........................................              [100%]
+- generated xml file: D:\Projekty\intergrax\.claude\worktrees\agent-afab6f7bf27daa67a\.tmp\proof\ECS-S5-21\run1\junit.xml -
+=========================== short test summary info ===========================
+SKIPPED [1] tests\qualification\trace_x\test_trace_x_p6_adversarial_bundle.py:69: adversarial bundle session manifest missing; rerun qualification batch with TRACE_X_P6_PASS1=1 including all P6-A..H tests
+58 passed, 1 skipped in 116.66s (0:01:56)
