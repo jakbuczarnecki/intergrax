@@ -688,6 +688,8 @@ def _cli_start(root: Path, args: list[str], session: str, takeover: bool, resume
     if str(plan) in stopped:
         stopped.pop(str(plan))
         _save_stopped(root, stopped)
+    if resume and _goal_mode() == "on":
+        _stop_records(root, plan, session, resume=True)
     _start(root, plan, session)
     steps = _steps_of(plan)
     sys.stdout.write(f"active plan: {plan} ({sum(1 for d, _ in steps if not d)} open of {len(steps)} steps)\n")
@@ -696,8 +698,9 @@ def _cli_start(root: Path, args: list[str], session: str, takeover: bool, resume
     return 0
 
 
-def _stop_records(root: Path, plan: Path, session: str) -> None:
-    """Mode ``on``: the Operator stop of a plan is the sticky stop of every goal record backed by that plan."""
+def _stop_records(root: Path, plan: Path, session: str, resume: bool = False) -> None:
+    """Mode ``on``: the Operator stop (or ``start --resume``) of a plan is the sticky stop (or its removal, through
+    ``igx_goal.resume``) of every goal record backed by that plan."""
     try:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import igx_goal
@@ -705,8 +708,8 @@ def _stop_records(root: Path, plan: Path, session: str) -> None:
 
         gdir = igx_goal.goals_dir(cwd=root)
         for rec in igx_reconcile._records(gdir):
-            if igx_reconcile._same_plan(rec, plan):
-                igx_goal.stop(gdir, rec["id"], session)
+            if igx_reconcile._same_plan(root, rec, plan):
+                igx_goal.resume(gdir, rec["id"]) if resume else igx_goal.stop(gdir, rec["id"], session)
     except Exception as exc:  # noqa: BLE001 - the stopped-plans file still holds the stop; the merge applies it
         sys.stderr.write(f"goal record not stopped: {exc}\n")
 

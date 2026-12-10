@@ -362,7 +362,7 @@ def resume(gdir: Path, goal: str) -> dict:
     """The only place that clears the Operator stop."""
     with locked(gdir):
         rec = load(gdir, goal)
-        rec["stopped"], rec["stop"] = False, None
+        rec["stopped"], rec["stop"], rec["refusal"] = False, None, None  # a resumed goal may be refused again
         save(gdir, rec)
         return rec
 
@@ -790,7 +790,7 @@ def import_plan(goal: str, plan: Path, session: str, root: Path, now: float) -> 
         [{"path": str(plan), "commit": "", "blob": hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()}],  # noqa: S324
         now,
     )
-    rec["source_plan"] = str(plan)
+    rec["source_plan"] = str(plan.resolve())  # always absolute: a relative path means a different file elsewhere
     rec["stopped"] = str(plan.resolve()) in stopped
     seen: dict[str, int] = {}
     for line in data.decode("utf-8", errors="replace").splitlines():
@@ -810,10 +810,25 @@ def import_plan(goal: str, plan: Path, session: str, root: Path, now: float) -> 
         if wait:
             kind = wait_kind(wait.group(1))
             item["state"], item["wait"] = "waiting", f"{kind} {item['id']}"
-            set_wait(rec, kind, item["id"], item=item["id"])
+            set_wait(rec, kind, item["id"], item=item["id"], text=item["plan_wait"])
         item["plan_state"] = item["state"]
         rec["items"].append(item)
     return rec
+
+
+def repo_root(start: Path) -> Path:
+    """Nearest parent holding ``.git`` (the checkout), else ``start``."""
+    here = start.resolve()
+    return next((p for p in (here, *here.parents) if (p / ".git").exists()), here)
+
+
+def clear_stopped_plan(root: Path, source_plan: str) -> None:
+    """Drop the plan from the legacy ``stopped-plans.json`` so a later merge does not stop the record again."""
+    path = root / ".tmp/session/autonomy/stopped-plans.json"
+    with contextlib.suppress(OSError, ValueError):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if data.pop(str(Path(source_plan).resolve()), None) is not None:
+            path.write_text(json.dumps(data), encoding="utf-8")
 
 
 def export_plan(rec: dict, out: Path, root: Path) -> None:
@@ -948,10 +963,14 @@ def _run(a) -> dict:  # noqa: ANN001, C901, PLR0911, PLR0912
         stop(gdir, goal, a.session)
         return {"stopped": goal}
     if verb == "resume":
-        resume(gdir, goal)
+        rec = resume(gdir, goal)
+        if rec.get("source_plan"):
+            clear_stopped_plan(repo_root(root), rec["source_plan"])  # the legacy stop file would stop it again
         return {"resumed": goal}
     if verb == "import-plan":
-        rec = import_plan(goal, Path(a.plan), a.session, root, now)
+        plan = Path(a.plan)
+        plan = plan if plan.is_absolute() else repo_root(root) / plan  # relative: against the checkout root
+        rec = import_plan(goal, plan, a.session, root, now)
         if not create(gdir, rec):  # one exclusive path, shadow or not: an existing record is never replaced
             raise Refused(f"goal {goal} exists; import-plan never replaces a record")
         return {"goal": goal, "items": len(rec["items"]), "epoch": 1}

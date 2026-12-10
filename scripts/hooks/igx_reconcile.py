@@ -63,7 +63,7 @@ class Decision:
 def progress(rec: dict) -> str:
     state = [
         [[i["id"], i["state"], i.get("attempts", 0), i.get("input"), i.get("head")] for i in rec["items"]],
-        [[w["key"], w.get("state")] for w in rec["waits"]],
+        [[w["key"], w.get("state"), w.get("text")] for w in rec["waits"]],
         [[c["id"], c["state"]] for c in rec["acceptance"]],
         bool(rec["stopped"]),
         len(rec["tests"]),
@@ -350,9 +350,15 @@ WAKE_INTERVAL = 900.0  # one scheduled wake-up per goal, every 15 minutes (plan 
 _SPEC = re.compile(r"^\s*Specification:\s*`?([^`\s]+)`?\s*$", re.MULTILINE)
 
 
-def _same_plan(rec: dict, plan: Path) -> bool:
+def plan_path(root: Path, src: object) -> Path:
+    """A recorded plan path; a relative one (older record) is relative to the checkout root, never the cwd."""
+    path = Path(str(src))
+    return (path if path.is_absolute() else root / path).resolve()
+
+
+def _same_plan(root: Path, rec: dict, plan: Path) -> bool:
     src = rec.get("source_plan")
-    return bool(src) and Path(str(src)).resolve() == plan.resolve()
+    return bool(src) and plan_path(root, src) == plan.resolve()
 
 
 def _records(gdir: Path) -> list[dict]:
@@ -367,7 +373,8 @@ def _records(gdir: Path) -> list[dict]:
 
 
 def _from_plan(item: dict) -> bool:
-    return "plan_key" in item or "plan_state" in item  # items written by ``igx_goal item`` have neither
+    """Plan step: carries ``plan_key``. Older records (#1392) made ``s<N>`` ids, with or without ``plan_state``."""
+    return "plan_key" in item or "plan_state" in item or re.fullmatch(r"s\d+", str(item["id"])) is not None
 
 
 def _merge_plan(rec: dict, new: dict) -> None:
@@ -406,7 +413,7 @@ def _merge_plan(rec: dict, new: dict) -> None:
 def _plan_record(root: Path, plan: Path, session: str, now: float) -> tuple[Path, dict]:
     """Record of the active plan: imported on first use, afterwards the plan file is merged into it, never a rebuild."""
     gdir = goal.goals_dir(cwd=root)
-    prior = next((r for r in _records(gdir) if _same_plan(r, plan)), None)
+    prior = next((r for r in _records(gdir) if _same_plan(root, r, plan)), None)
     gid = prior["id"] if prior else "plan-" + hashlib.sha1(str(plan.resolve()).encode()).hexdigest()[:12]  # noqa: S324
     new = goal.import_plan(gid, plan, session, root, now)
     if prior is None:
@@ -433,8 +440,9 @@ def _refresh(root: Path, rec: dict, session: str, now: float) -> list[dict]:
     src = rec.get("source_plan")
     if not src:
         return []
-    plan = Path(str(src))
+    plan = plan_path(root, src)
     if plan.is_file():
+        rec["source_plan"] = str(plan)  # an older relative path becomes absolute here
         _merge_plan(rec, goal.import_plan(rec["id"], plan, session, root, now))
         return []
     _live_log(root, {"time": now, "session": session, "goal": rec["id"], "reason": f"plan file missing: {plan}"})
