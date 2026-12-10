@@ -1162,124 +1162,14 @@ def _sa_split(command: str) -> tuple[list[str], bool]:
     return segments, pipeline
 
 
-_SA_GH_PR = re.compile(r"\s*gh(?:\.exe)?\s+pr\s+(?:create|view|checks|edit)(?=\s|$)")
-_SA_PR_TEXT_OPT = re.compile(r"(?:--title|--body|-t|-b)(?:\s+|=)")
-_SA_BODY_LINE = re.compile(
-    r"^(?P<head>[ \t]*gh[ \t]+pr[ \t]+(?:create|edit)\b.*?[ \t])(?:--body|-b)[ =]\"\$\(cat[ \t]+"
-    r"<<(?P<dash>-?)'(?P<delim>\w+)'$"
-)
-_SA_FILE_LINE = re.compile(
-    r"^[ \t]*cat[ \t]*>[ \t]*(?P<path>\.tmp/[\w./-]+)[ \t]*<<(?P<dash>-?)[ \t]*(?P<q>['\"])(?P<delim>\w+)(?P=q)[ \t]*$"
-)
-_SA_FILE_SEGMENTS = re.compile(
-    r"^(?:cat > \.tmp/[\w./-]+|gh(?:\.exe)? pr (?:create|view|checks|edit)(?: [^`$]*)?"
-    r"|(?:tail|head)(?: -n)?(?: -?\d+)?)$"
-)
-
-
-def _sa_blank_pr_text(command: str) -> str | None:
-    """Replace the quoted values of ``gh pr create|view|checks|edit`` text options with ``X``.
-
-    Fails closed (None) unless the quote state is exact: a backslash, backtick or ``$`` outside a single-quoted
-    literal, or a quote left open at the end, means the text cannot be modelled and nothing may be removed.
-    """
-    out: list[str] = []
-    quote = ""
-    gh = False
-    at_start = True
-    i = 0
-    while i < len(command):
-        ch = command[i]
-        if quote:
-            if ch == quote:
-                quote = ""
-            elif quote == '"' and ch in "\\`$":
-                return None
-            out.append(ch)
-        elif ch in "\\`$":
-            return None
-        elif ch in "'\"":
-            quote = ch
-            out.append(ch)
-            at_start = False
-        elif ch in ";&|()\n":
-            out.append(ch)
-            gh = False
-            at_start = True
-        else:
-            if at_start and not ch.isspace():
-                gh = bool(_SA_GH_PR.match(command, i))
-                at_start = False
-            opt = _SA_PR_TEXT_OPT.match(command, i) if gh and (i == 0 or command[i - 1].isspace()) else None
-            if opt and opt.end() < len(command) and command[opt.end()] in "'\"":
-                end = command.find(command[opt.end()], opt.end() + 1)
-                if end > 0 and (end + 1 == len(command) or command[end + 1] in " \t;&|()\n"):
-                    value = command[opt.end() + 1 : end]
-                    if command[opt.end()] == "'" or not re.search(r"[$`\\]", value):
-                        out.append(command[i : opt.end()] + "X")
-                        i = end + 1
-                        at_start = False
-                        continue
-            out.append(ch)
-        i += 1
-    return None if quote else "".join(out)
-
-
-def _sa_inert_view(command: str) -> str:
-    """The command with inert descriptive text removed, for the mention scan only; unchanged unless recognised.
-
-    Fail closed: the original command (strict scan) is returned for CRLF, more than one heredoc, a heredoc the shared
-    ``_split_heredocs`` parser cannot split, a delimiter line that occurs more than once, a heredoc line that is not
-    ``cat > .tmp/<file> <<'E'`` or ``gh pr create|edit ... --body "$(cat <<'E'``, any backslash, backtick or ``$``
-    outside a single-quoted literal, an open quote, ``<<`` left over, or ``<``/``>`` in a ``gh pr`` segment.
-    Removed: that one heredoc body and the quoted values of ``gh pr`` text options. After a file heredoc every
-    remaining segment must be that ``cat >``, a ``gh pr`` call or ``head``/``tail``.
-    """
-    split = None if "\r" in command else _split_heredocs(command, posix=True)
-    if split is None or len(split[1]) > 1:
-        return command
-    view, docs = split
-    wrote = False
-    if docs:
-        line, _, quoted = docs[0]
-        file_form = _SA_FILE_LINE.match(line)
-        found = file_form or _SA_BODY_LINE.match(line)
-        if not quoted or not found or ".." in line or view.count(line + "\n") != 1:
-            return command
-        delim, dash = found.group("delim"), found.group("dash") == "-"
-        hits = [x for x in command.split("\n") if x.strip() == delim]
-        if len(hits) != 1 or hits[0].lstrip("\t" if dash else "") != delim:
-            return command
-        pre, _, tail = view.partition(line + "\n")
-        if file_form:
-            view, wrote = f"{pre}cat > {found.group('path')}\n{tail}", True
-        elif tail.startswith('\n)"') and (len(tail) == 3 or tail[3] in " \t;&|\n"):
-            view = f"{pre}{found.group('head')}--body X{tail[3:]}"
-        else:
-            return command
-    text = _sa_blank_pr_text(view)
-    if text is None or "<<" in text:
-        return command
-    segments, _ = _sa_split(re.sub(r"(?<=\s)\d?>&\d(?=\s|$)", "", text))
-    for segment in segments:
-        if _SA_GH_PR.match(segment) and re.search(r"[<>]", segment):
-            return command
-        if wrote and segment.strip() and not _SA_FILE_SEGMENTS.match(" ".join(segment.split())):
-            return command
-    return text
-
-
 def _subagent_mentions_denied(command: str) -> bool:
     """Fail-closed rule for a sub-agent: any mention of a publication name outside an allowed shape is denied.
-
-    Inert descriptive text (see ``_sa_inert_view``) is not an executable position and is removed first.
 
     Works on the raw text (quotes removed, ``\\`` as ``/``) and every quote-aware segment, so nested ``-c`` strings,
     heredocs, env prefixes and attached ``-m`` cannot hide a name. With a mention present the command is also denied
     when it has a pipeline, a process substitution, a backtick, a redirection or output option on the mentioning
     segment, or any other interpreter or shell segment (a protected file could be fed to it).
     """
-    command = _sa_inert_view(command)
     if not _NAMES.search(_sa_normalise(command)):
         return False
     if "`" in command or re.search(r"[<>]\(", command):
@@ -1345,11 +1235,11 @@ def publication_reason(
 
     if agent_id and _depth == 0 and _subagent_mentions_denied(command):
         return (
-            "a sub-agent never merges (agent_id is set); end with DONE and let the parent session publish. "
-            "A publication entry-point name (igx_gov, agent_merge, publish/review-run, gh pr merge) stands in an "
-            "executable position of this command; nothing was run. Only igx_gov "
+            _SUBAGENT_DENY
+            + " Only igx_gov "
             + "/".join(SUBAGENT_IGX_GOV_SUBCOMMANDS)
-            + " run. Put PR or other description text in a file (cat > .tmp/... <<'E') and pass --body-file."
+            + " run. A PR description naming these commands must be written to a file with the file tool and"
+            " passed as gh pr create --body-file <file> / gh pr edit --body-file <file>."
         )
     original = command
     reason = _env_config_reason(original) or _operator_env_reason(original, posix=posix)
@@ -1391,7 +1281,7 @@ def publication_reason(
         return "a sub-agent may not use git grep -O or rg --hostname-bin (they run a program given as the value)."
     if agent_id and any(_subagent_publication(tokens) for tokens in segments):
         # Judged over the whole chain first: an earlier review-record segment must not hide a later merge.
-        return _SUBAGENT_DENY
+        return "a sub-agent never merges (agent_id is set); end with DONE and let the parent session publish."
     for tokens in segments:
         first = _base(tokens[0])
         inner = _nested_text(tokens, command)
@@ -1413,7 +1303,7 @@ def publication_reason(
         if reason:
             return reason
         if agent_id and _subagent_publication(tokens):
-            return _SUBAGENT_DENY
+            return "a sub-agent never merges (agent_id is set); end with DONE and let the parent session publish."
         if not _merge_invocation(tokens) and _unparsed_publication(tokens):
             return "a command names a merge or publication entry point in a form the guard cannot parse; denied."
         if _merge_invocation(tokens):

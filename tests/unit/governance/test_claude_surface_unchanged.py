@@ -165,7 +165,8 @@ CLAUDE_SURFACE_PINS = {
     # Mandate retirement (intentional): one global execution policy, fc134c35 -> d8efa937.
     # Agent-env rebuild C (intentional): native skills preload, d8efa937 -> 787adfc2.
     # Progressive testing (intentional): implementer and reviewer test scope lines, 787adfc2 -> b6a6ed49.
-    "agent-env/agents": "b6a6ed492a059827655b67015bde99028a9a7eb2",
+    # Sub-agent PR text (intentional): implementer writes the PR body with the file tool, b6a6ed49 -> 3355b201.
+    "agent-env/agents": "3355b2017535a86b543cad50735f01ff674c23f3",
     # T-IGX-116-A (intentional): 0b9c78236 (PR 835, token economy rollout) changed this blob, 77cac162 -> 83348068.
     # T-IGX-142-A (intentional): CLAUDE_CODE_AUTO_COMPACT_WINDOW restored to 200000, 83348068 -> f11040ae.
     # T-IGX-152-A (intentional): PowerShell guard matcher, merge runner, publication denies, 372de51a -> eeade072.
