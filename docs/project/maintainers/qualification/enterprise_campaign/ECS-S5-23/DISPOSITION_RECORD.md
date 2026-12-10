@@ -19,7 +19,7 @@ Counts: 2 findings; 1 `CONFIRMED_DOC_DRIFT`, 1 `CONFIRMED_DEFECT` candidate with
 
 | Stage | State |
 |---|---|
-| AUD | pending: independent verifier, bound to run revision `1759368be` |
+| AUD | done: independent verification in `V_AUD_INDEPENDENT_VERIFICATION.md` (run revision `1759368be`) |
 | COR | pending AUD: roadmap note update for A2-027; A4-040 after D-3; negative tests required for each corrected defect |
 | DRV | pending AUD |
 | CLS | pending AUD |
