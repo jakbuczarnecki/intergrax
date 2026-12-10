@@ -777,6 +777,7 @@ def _log_line_to(path: Path, line: dict) -> None:
 EXECUTOR_TYPES = ("igx-implementer",)  # the executors the slot limit counts
 DEFAULT_SLOTS = 6
 LAUNCH_GRACE = 180.0  # a registered executor without a host record after this long never started
+STOP_GRACE = 30.0  # at Stop the turn's launches are done: the host has written their records by now
 AGENT_TTL = 3600.0
 AGENT_IDLE = 3600.0  # an unfinished executor record whose transcript did not move for this long is dead
 _ENDED = ("stoppedByUser", "worktreeCleanlyRemoved")  # end markers of host records without ``finished``
@@ -963,7 +964,7 @@ def _startable(rec: dict, agent: HostAgent | None = None, now: float = 0.0) -> l
     return [i for i in rec["items"] if i["state"] == "ready" and set(i.get("after", [])) <= done and fresh(i)]
 
 
-def observe(rec: dict, view: HostView, now: float, gdir: Path | None = None) -> list[dict]:
+def observe(rec: dict, view: HostView, now: float, gdir: Path | None = None, grace: float = LAUNCH_GRACE) -> list[dict]:
     """Bring the running items of ``rec`` in line with the host's executors; returns the changes (for the log).
 
     A running item whose executor finished (its notification was lost) is settled; one whose executor never
@@ -988,8 +989,15 @@ def observe(rec: dict, view: HostView, now: float, gdir: Path | None = None) -> 
             continue
         agent = view.agents.get(str(prod["agent"]))
         if agent is None and prod["agent"] == "pending":
-            free = [
-                a for a in view.active() if a.type in EXECUTOR_TYPES and a.id not in bound and it in _match([it], a)
+            since = float(prod.get("since") or 0)
+            free = [  # a live executor first; else one that already finished after the registration
+                a
+                for a in sorted(view.agents.values(), key=lambda a: a.finished)
+                if a.type in EXECUTOR_TYPES
+                and a.id not in bound
+                and not a.stale
+                and (not a.finished or now - a.silent >= since)
+                and it in _match([it], a)
             ]
             agent = free[0] if free else None
             if agent is not None:
@@ -1004,7 +1012,7 @@ def observe(rec: dict, view: HostView, now: float, gdir: Path | None = None) -> 
                 settle(it, "ready", f"executor silent for {int(agent.silent)} s")
             else:
                 prod["deadline"] = max(float(prod.get("deadline") or 0), now + AGENT_TTL)
-        elif view.observable and prod.get("since") and now - float(prod["since"]) > LAUNCH_GRACE:
+        elif view.observable and prod.get("since") and now - float(prod["since"]) > grace:
             unknown = [a for a in view.active() if a.id not in bound and not _assigned(rec, a)]
             if unknown:  # a live agent nobody can place may be its executor: never requeue under it
                 prod["deadline"] = max(float(prod.get("deadline") or 0), now + AGENT_TTL)
@@ -1161,10 +1169,18 @@ def _drift_reason(rec: dict) -> str:
 
 
 def _decide(
-    rec: dict, gdir: Path, now: float, active: bool, view: HostView | None = None, slots: int | None = None
+    rec: dict,
+    gdir: Path,
+    now: float,
+    active: bool,
+    view: HostView | None = None,
+    slots: int | None = None,
+    observed: list[dict] | None = None,
 ) -> Decision:
-    """Observe the executors, reclaim stale reservations, reconcile and apply; records the schedule diagnostics."""
-    observed = observe(rec, view, now, gdir) if view is not None else []
+    """Observe the executors (unless the caller did, before counting slots), reclaim stale reservations, reconcile
+    and apply; records the schedule diagnostics."""
+    if observed is None:
+        observed = observe(rec, view, now, gdir) if view is not None else []
     probes = local_probes(gdir, now)
     probes.slots = slots
     dropped = goal.reclaim_held(gdir, now, rec, probes.pid_alive)  # crashed, finished, never-started, taken-over
@@ -1184,12 +1200,18 @@ def _decide(
 
 
 def _judge(
-    rec: dict, gdir: Path, now: float, active: bool, view: HostView | None = None, slots: int | None = None
+    rec: dict,
+    gdir: Path,
+    now: float,
+    active: bool,
+    view: HostView | None = None,
+    slots: int | None = None,
+    observed: list[dict] | None = None,
 ) -> tuple[str | None, bool]:
     """Decide one goal: (refusal text or None, goal closed). The record only ever refuses; it never grants."""
     if rec["stopped"]:
         return None, False  # the Operator stop is sticky: never refused, never cleared here
-    decision = _decide(rec, gdir, now, active, view, slots)
+    decision = _decide(rec, gdir, now, active, view, slots, observed)
     text: str | None = None
     if decision.refuse:
         text = _block_reason(rec, decision)
@@ -1322,13 +1344,19 @@ def live_stop(event: dict) -> dict | None:  # noqa: C901
             else:
                 recs[prec["id"]] = prec
                 pointer_id = prec["id"]
-        slots = free_slots(list(recs.values()), view, executor_limit(root))  # one pool for all goals of the session
-        for rec in recs.values():
+        judged: list[tuple[dict, list[dict], list[dict] | None]] = []
+        for rec in recs.values():  # observe every goal first: dead registrations must not hold slots
             held = [] if rec["id"] == pointer_id else _refresh(root, rec, session, now)  # each from its own plan file
             ids = {h["id"] for h in held}
             if rec.get("status") == "done" or (held and all(i["id"] in ids for i in rec["items"])):
                 continue
-            text, closed = _judge(rec, gdir, now, active, view, slots)
+            seen = None if rec["stopped"] else observe(rec, view, now, gdir, STOP_GRACE)
+            judged.append((rec, held, seen))
+        live = [r for r in recs.values() if not r["stopped"]]  # a stopped goal's unseen registrations hold nothing
+        slots = free_slots(live, view, executor_limit(root))  # one pool for all goals of the session
+        for rec, held, seen in judged:
+            ids = {h["id"] for h in held}
+            text, closed = _judge(rec, gdir, now, active, view, slots, seen)
             if text:  # the slots this goal asks to fill are no longer free for the next goal
                 slots = max(0, slots - len((rec.get("schedule") or {}).get("dispatch") or []))
             if held:  # the plan file is missing: its steps are neither judged nor closed over
@@ -1546,11 +1574,12 @@ def settle_agent(payload: dict) -> list[str]:
                              "settled": item["state"]})  # fmt: skip
         if host is not None:
             host.finished = True  # it is stopping: the host may not have marked it yet, its slot is free
-        slots = free_slots(owned, view, executor_limit(root))
+        seen = {r["id"]: observe(r, view, now, gdir) for r in owned if not r["stopped"]}  # before counting slots
+        slots = free_slots([r for r in owned if not r["stopped"]], view, executor_limit(root))
         for rec in owned:
             if rec["stopped"]:
                 continue
-            _decide(rec, gdir, now, False, view, slots)
+            _decide(rec, gdir, now, False, view, slots, seen[rec["id"]])
             rec["lease"]["heartbeat"] = now
             goal.save(gdir, rec)
             _live_log(root, {"time": now, "session": session, "goal": rec["id"], "event": "subagent-stop",

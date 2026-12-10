@@ -475,6 +475,40 @@ def test_a_pending_item_is_not_requeued_under_a_live_agent_nobody_can_place(
     assert (item["state"], item["producer"]["agent"], item.get("attempts", 0)) == ("running", "pending", 0)
 
 
+def _pending(since: float) -> dict:
+    return {"state": "running", "producer": {"agent": "pending", "session": CLI, "deadline": time.time() + 3600,
+                                             "since": since}}  # fmt: skip
+
+
+def test_dead_pending_registrations_filling_every_slot_are_requeued_before_slots_are_counted(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    dead = _pending(time.time() - rc.LAUNCH_GRACE - 5)
+    _goal(env, "g", *[{**i, **dead} for i in _items(6)])
+    out = _stop(env, monkeypatch, capsys)
+    assert set(_state(env).values()) == {"ready"}
+    assert "Dispatch now (6 ready, 6 free" in _dispatch(out)
+
+
+def test_a_launch_that_failed_in_this_turn_is_requeued_at_stop_within_the_launch_grace(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _goal(env, "g", {**_items(1)[0], **_pending(time.time() - rc.STOP_GRACE - 5)})
+    out = _stop(env, monkeypatch, capsys)
+    assert _state(env)["T-01"] == "ready" and "Dispatch now (1 ready" in _dispatch(out)
+
+
+def test_an_executor_that_finished_before_any_stop_bound_it_is_settled_from_its_hand_back(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _goal(env, "g", {**_items(1)[0], **_pending(time.time() - rc.LAUNCH_GRACE - 5)})
+    _agent("x1", ["T-01"])
+    _finish("x1")  # its SubagentStop is lost
+    _stop(env, monkeypatch, capsys)
+    item = _rec(env)["items"][0]
+    assert (item["state"], item.get("attempts", 0)) == ("delivered", 0)
+
+
 def test_a_release_wait_never_weakens_an_explicit_success_wait_on_the_same_key() -> None:
     rec = goal.new_record("g", "o", CLI, [], 0.0)
     goal.set_wait(rec, "item", "h/x")
