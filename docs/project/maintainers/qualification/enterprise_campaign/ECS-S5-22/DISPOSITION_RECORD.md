@@ -20,11 +20,11 @@ Candidate modules: `intergrax.context.dedup`, `intergrax.context.providers.legac
 
 Counts: 0 findings routed; 0 confirmed defects; verdict `PARTIAL_REACHABILITY` with 1 exact blocker (24 candidate modules).
 
-## Pending stages (not produced here)
+## Later stages (pointers appended after the producer record)
 
 | Stage | State |
 |---|---|
 | AUD | done: `V_AUD_INDEPENDENT_VERIFICATION.md` (bound to run revision `304ed8bb2`) |
-| COR | pending AUD: only for modules the audit confirms dormant; negative tests required for each correction |
-| DRV | pending AUD |
-| CLS | pending AUD |
+| COR | done: `COR_DRV_CLS_RECORD.md` section 1 (no defect, no code change, no negative test due) |
+| DRV | done: `COR_DRV_CLS_RECORD.md` section 2 (head `ad1e0d872`, 173/24 unchanged, PT22 44 passed) |
+| CLS | done: `COR_DRV_CLS_RECORD.md` section 3 |
