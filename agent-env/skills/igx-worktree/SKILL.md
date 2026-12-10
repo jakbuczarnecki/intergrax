@@ -45,7 +45,7 @@ git -C "$MAIN" worktree add --detach "$WT_BASE/<slug>" <sha>                  # 
 
 ## Rules
 
-- `<slug>`: lowercase `[a-z0-9-]`, max 24 chars, named after the ticket or task (`t-igx-019-r3`).
+- `<slug>`: lowercase `[a-z0-9-]`, max 24 chars, named after the task (`pkg-c-docs`).
 - Keep the full path under ~60 characters (Windows MAX_PATH is 260 and fixtures nest deeply); shorten the slug.
 - If the parent of the main checkout is itself inside a git repository, or `MAIN` cannot be resolved, escalate (missing access) and create nothing.
 - Scratch and temporary test directories (for example `pytest --basetemp`) go under `<wt-base>/_scratch/<slug>`: short paths, outside the repo, create the parent first.

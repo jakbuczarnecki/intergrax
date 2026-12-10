@@ -21,9 +21,9 @@ File Exchange SPEC tasks use the matching remote REPORT.md and its verified rece
 9. **Next** — next authorized action (not invented roadmap planning).
 10. **Elapsed** — actual wall time for this session when measured.
 11. **Operator** — interventions count or “none”.
-12. **Evidence** — one line pointing at ticket/checkpoint or `.tmp/` proof if audit detail is needed.
+12. **Evidence** — one line pointing at the checkpoint or `.tmp/` proof if audit detail is needed.
 
-Do not narrate debugging steps, routine identifiers, or failed attempts unless required for a real blocker. Keep full technical detail in ticket checkpoints and existing qualification artifacts.
+Do not narrate debugging steps, routine identifiers, or failed attempts unless required for a real blocker. Keep full technical detail in checkpoints and existing qualification artifacts.
 
 The report is not a stop: after it, continue every authorized task still in scope. Do not wait for routine continue orders. Governance, security, independent certification, and formal authorization remain in force.
 

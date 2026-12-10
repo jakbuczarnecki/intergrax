@@ -7,7 +7,7 @@ agent-env/
   rules/<id>.md            canonical rules (frontmatter: description, loading)
   skills/<id>/SKILL.md     canonical skills (frontmatter: name, description)
   agents/<id>.md           canonical subagent definitions (igx-implementer, igx-reviewer (Cursor integrator gate), sfx-* scenario factory)
-  plans/                   plan-mode output (Claude: plansDirectory; Cursor: move by hand)
+  plans/                   optional readable plans (plan-mode output); goal state is the goal record, not a plan file
 AGENTS.md                  tool-neutral project stub (Claude imports it via CLAUDE.md)
 CLAUDE.md                  Claude-only rules + generated import block
 .cursor/rules/<id>.mdc     GENERATED  Cursor rule  -> @agent-env/rules/<id>.md
@@ -45,7 +45,7 @@ CLAUDE.md                  Claude-only rules + generated import block
 
 **Always-on extract (Cursor).** Cursor does not expand `@` inside a rule body, so the generator inlines the text between `<!-- igx:active:start -->` and `<!-- igx:active:end -->` of every `loading: always` rule into its `.mdc` (a short always-on rule without markers is inlined whole; a long one without markers fails the generator). The extract is a projection of the SSOT, not a second source of law: edit only `agent-env/rules/`, re-run the sync, and the combined always-on `.mdc` bodies are capped at 6 KB by `scripts/ci/check_cursor_token_setup.py` (not by the generator). Skills with `disable-model-invocation: true` in the canonical frontmatter (the `sfx-*` skills) carry the flag in both the `.cursor` and `.claude` adapters. `igx-run-plan` has no such flag in its canonical frontmatter; `.claude/settings.json` `skillOverrides` makes it (and the `sfx-*` entry points) user-invocable only for Claude Code, and Cursor gets a generated alias that points at `igx-native-run-plan`.
 
-**Size gates** (`sync_agent_env.py --check`): L0 (CLAUDE.md + AGENTS.md + always-on rules) <= 8 KB, CLAUDE.md <= 25 lines, AGENTS.md <= 60 lines, descriptions <= 300 chars, skill body <= 120 lines unless listed in `size_exemptions.yaml`, agent body <= 40 lines.
+**Size gates** (`sync_agent_env.py --check`): L0 (CLAUDE.md + AGENTS.md + always-on rules) <= 8 KB, CLAUDE.md <= 25 lines, AGENTS.md <= 60 lines, descriptions <= 300 chars, skill body <= 120 lines unless listed in `size_exemptions.yaml`, agent body <= 40 lines. Agent definitions list the skills they must follow in a native `skills:` preload (`igx-implementer`: `igx-autonomy`, `igx-worktree`; `igx-reviewer`: `igx-autonomy`).
 
 The execution skill `igx-autonomy` is routed to roles by [`governance/agent-control-plane/skill_routing_registry.yaml`](../governance/agent-control-plane/skill_routing_registry.yaml) and exist in both tools under the same id.
 

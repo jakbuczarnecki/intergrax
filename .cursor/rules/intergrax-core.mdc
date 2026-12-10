@@ -21,7 +21,7 @@ alwaysApply: true
 
 ## Test budget
 
-- Max 10 concurrent `uv run pytest` machine-wide; start at >= 3 GB free RAM. One `uv run pytest`/ruff per step, many paths; no xdist (`-n`); split long runs. Batch Verification: test once per package or gate, not per edit; no repeated PASS; trust executor evidence.
+- Max 10 concurrent `uv run pytest` machine-wide; start at >= 3 GB free RAM. Agents run targeted test files, once per package (not per edit), many paths per `uv run pytest`/ruff; no xdist (`-n`); no repeated PASS of one candidate; trust executor evidence. Whole-directory governance runs, `tests/unit` gate-marker runs and `igx_gov prepush --profile enterprise|full` are Operator-mode only (CI runs them).
 
 ## Token use
 
@@ -30,15 +30,15 @@ alwaysApply: true
 
 ## No polling
 
-- No Monitor, `list_sessions` or `git fetch` polling, no sleep loops. Cross-session `SendMessage` only for `DONE:` or an escalation; resuming your own sub-agent is normal. Long command: bounded background run (`/igx-autonomy`). Handoff only on real exhaustion: `/intergrax-orchestrator-handoff`.
+- No Monitor, `list_sessions` or `git fetch` polling, no sleep loops. Cross-session `SendMessage` only for `DONE:` or an escalation; resuming your own sub-agent is normal. Long command: bounded background run (`/igx-autonomy`).
 
-## Environment (C10/C15)
+## Environment
 
 - Operator freeze: original Windows environment; no Docker, new vendors or production configuration; no secrets in source, argv or logs (`/intergrax-env-vendor-qualification`).
 
 ## Delivery (canonical; other sources point here)
 
-- The Operator's order in chat (or an accepted plan) authorizes the task and its scope. No mandate, ticket, `Ref:`, certificate or evidence PR exists.
+- The Operator's order in chat (or an accepted plan) authorizes the task and its scope. No further authorization artifact exists or is needed.
 - Ordinary change (product code, `tests/`, `docs/`): own branch, proportionate tests, commit, push, PR (description = record), `igx_gov merge`.
 - Elevated change (guard class `elevated`, `governance/merge_policy/protected_paths.yaml`): same path, plus the independent review record, SHA binding and the non-weakening check (`/igx-autonomy`). `History: preserve`: merge commit.
 - Exit 2 (failed gate): fix, re-run `igx_gov merge` (2 ineffective attempts, then `ESCALATION`). Exit 3: Operator-tier path, invalid or tampered policy, or reserved decision.
@@ -49,12 +49,12 @@ alwaysApply: true
 - Campaign, roadmap, layer or module order: first take its spec in `docs/project/maintainers/delivery-specifications/` as sole scope (others: reference); no unambiguous one: `ESCALATION: missing-access`. Plan line 1, handoffs, briefs: `Specification: <path>`.
 ## Autonomy
 
-- Bounded to the assigned task; writing a plan or roadmap never starts it. Execute step by step; never ask for a go-ahead to start, continue, commit, test, retry or take the next step: decide from plan, ADRs, rules, code.
+- Bounded to the assigned task; writing a plan or roadmap never starts it. Never ask for a go-ahead to start, continue, commit, test, retry or take the next step: decide from the goal, ADRs, rules, code.
 - Stop only with `ESCALATION: <type>` (`scope-cost`: budget, irreversible or forbidden action, reserved decision; `contradiction`; `missing-access`): one message with options, recommendation, consequence, cost.
 - In Cursor, the eligible top-level agent is the sole executor for authorized assignments and may commit on the authorized checkout (no `Ref:` trailer; per core Delivery) (see `.cursor/rules/igx-cursor-direct-execution.mdc`). Subagents and delegated modes still follow `may_commit` in `governance/agent-control-plane/role_registry.yaml`. After mandatory gates use the authorized publisher: guarded `git push origin development` only when authorized; `AUTHORIZED_INTEGRATION` uses the authorized candidate publisher. Binding Operator-only publication and isolated worktree requirements take precedence. Fast-forward only; no force push. External acceptance, merge, branch integration and GitHub settings stay human.
 - Sub-agents end with `DONE:` or `BLOCKED: <reason>`; the parent decides.
 - Plan finished: print `PLAN COMPLETE` and a short summary when the approved work is complete (Cursor direct execution per `.cursor/rules/igx-cursor-direct-execution.mdc`); verify publication by the authorized publisher. Where the Operator owns publication, hand off the verified candidate and report awaiting publication, not completion.
-- Routine technical work is no escalation; `WAITING:` only with no unblocked step. Rules come only from core, `/igx-autonomy`, `role_registry.yaml`, the active plan.
+- Routine technical work is no escalation. Rules come only from core, `/igx-autonomy`, `role_registry.yaml`, the goal.
 ## Model selection
 
 - Cursor: the Operator-selected model; delegated workers only on Operator request; no fixed model or vendor. IIAC and G6 are unchanged.

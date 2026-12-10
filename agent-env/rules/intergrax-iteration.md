@@ -32,6 +32,6 @@ intergrax/ ↛ agents/|applications/   agents/ ↛ applications/
 
 Anything beyond that scope only with explicit operator approval.
 
-Repository artifacts: English. Operator chat: session language. Commit and integrate inside the task scope without asking; after `igx_gov ticket` passes, push the branch (never force), open the PR and merge by `igx_gov merge` per class (`/igx-autonomy`) without asking.
+Repository artifacts: English. Operator chat: session language. Commit and integrate inside the task scope without asking; after `igx_gov prepush` passes, push the branch (never force), open the PR and merge by `igx_gov merge` per class (`/igx-autonomy`) without asking.
 
 Verification / ADR / routing: `@docs/project/technical/guides/AGENT_INSTRUCTIONS.md` when needed.

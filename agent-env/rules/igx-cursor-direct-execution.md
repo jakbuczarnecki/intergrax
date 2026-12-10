@@ -20,9 +20,8 @@ loading: cursor-always
 ## DIRECT_DEVELOPMENT (default)
 
 - Default when the contract does not name an explicitly authorized integration route.
-- Use the actual authorized checkout; for ordinary direct execution use `development`, but honor a binding plan's isolated worktree and Operator publication requirement. Implement the write set, run mandatory tests and `uv run python -m scripts.governance.igx_gov ticket`, commit, then, only when executor publication is authorized, run **`git push origin development`** as a **standalone** shell command after a single `git fetch origin development`.
-- When the shell working directory is not the development checkout, use `git -C <absolute-checkout> push origin development` (quote Windows paths that contain spaces). File Exchange report-only: use `git -C <owned-report-worktree> push origin HEAD:development` for one new matching REPORT.md directly on fetched origin/development; no product/foreign changes, all gates apply. Do not chain pushes.
-- Verify the remote SHA after push. No candidate branch, draft PR, publisher preflight, integrator, or extra methodological acceptance is required unless separate governance already binds this batch to integration publication.
+- Use the actual authorized checkout and honor a binding plan's isolated worktree and Operator publication requirement. Implement the write set, run the mandatory targeted tests and `uv run python -m scripts.governance.igx_gov prepush`, commit on your own branch, then, only when executor publication is authorized, publish by core Delivery: `git push -u origin <own-branch>` (explicit refspec, never force), `gh pr create`, merge by `igx_gov merge`. A push to `development` is never an executor action. A File Exchange report-only REPORT.md takes the same own-branch route.
+- Verify the remote SHA of the pushed branch. No publisher preflight, integrator, or extra methodological acceptance is required unless separate governance already binds this batch to integration publication.
 
 ## AUTHORIZED_INTEGRATION
 
