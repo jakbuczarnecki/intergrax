@@ -43,7 +43,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import igx_hooklib as lib  # noqa: E402
-import igx_wait_guard  # noqa: E402
 
 try:
     import igx_goal  # noqa: E402
@@ -978,6 +977,34 @@ def scope_verdict(data: dict, command: str, cwd: str, *, posix: bool = True) -> 
     return igx_git_scope.verdict(_pub_segments(text, posix=posix) or [], data, cwd, project)
 
 
+_BOUNDED_NAME = re.compile(r"igx_bounded", re.I)
+_BOUNDED_DASHES = re.compile(r"""(?<=[\s'"])--(?=[\s'"])""")
+
+
+def _wrapped_commands(command: str) -> list[str]:
+    """Commands handed to the bounded wrapper (``igx_bounded.py run ... -- <command>``, which requires the ``--``).
+
+    The wrapper itself refuses any command that names ``git`` or ``gh``; this is the second, independent barrier.
+
+    Every text that follows a ``--`` after the wrapper's name is returned, so each is judged in addition to the
+    whole command: the wrapper can add a deny and can never remove one.
+    """
+    first = _BOUNDED_NAME.search(command)
+    if not first:
+        return []
+    found: list[str] = []
+    for match in _BOUNDED_DASHES.finditer(command, first.end()):
+        inner = command[match.end() :]
+        if inner[:1] in ("'", '"'):  # the closing quote of a quoted separator
+            inner = inner[1:]
+        found.append(inner)
+        for quote in ("'", '"'):  # the wrapper call sits in a quoted shell string: drop that string's end
+            if inner.count(quote) % 2:
+                cut = inner.rfind(quote)
+                found.append(inner[:cut] + " " + inner[cut + 1 :])
+    return found
+
+
 _PYTEST_RUN = re.compile(r"(?<![\w./\\-])pytest(?![\w/\\.-])")
 
 
@@ -1019,6 +1046,8 @@ def _goal_reason(data: dict) -> str | None:
 
 def main() -> int:
     try:
+        import igx_wait_guard  # noqa: PLC0415 - inside the try, so a broken module denies instead of failing open
+
         data = lib.load_input()
         tool = data.get("tool_name")
         if tool not in ("Bash", "PowerShell"):
@@ -1034,12 +1063,25 @@ def main() -> int:
             transcript=str(data.get("transcript_path") or ""),
         )
         decision, why = scope_verdict(data, command, cwd, posix=posix)
+        for inner in _wrapped_commands(command):
+            reason = reason or publication_reason(
+                inner,
+                cwd,
+                str(data.get("session_id") or ""),
+                posix=posix,
+                transcript=str(data.get("transcript_path") or ""),
+            )
+            inner_decision, inner_why = scope_verdict(data, inner, cwd, posix=posix)
+            if inner_decision == "deny" and decision != "deny":
+                decision, why = inner_decision, inner_why
+            elif inner_decision == "ask" and decision not in ("deny", "ask"):
+                decision, why = inner_decision, inner_why
+        waiting = igx_wait_guard.wait_reason(command)
     except Exception as exc:  # noqa: BLE001 - the publication guard never fails open
         print(f"igx_bash_guard: publication check failed ({type(exc).__name__}); denied.", file=sys.stderr)
         return 2
     if reason or decision == "deny":
         return lib.deny(reason or why)
-    waiting = igx_wait_guard.wait_reason(command)
     if waiting:
         return lib.deny(waiting)
     goal_reason = _goal_reason(data)

@@ -259,10 +259,55 @@ def _negative_test_errors(row: dict, build) -> list[str]:
     return errors
 
 
-def count_named_negative_tests(data: dict[str, object]) -> tuple[int, int]:
+_PLANNED_MARKERS = ("planned node name declared by this plan", "planned; not authored at the read pin")
+
+
+def _node_existence_errors(row: dict, repo_root: Path) -> list[str]:
+    """A bound node must exist at HEAD unless it is explicitly planned and not yet authored.
+
+    A planned marker exempts a node only while its def is missing at HEAD; a marker on an existing node is stale.
+    A node without a marker must have its file and def at HEAD, whatever its state at the pin.
+    """
+    errors: list[str] = []
+    frz = row.get("frz_id")
+    for entry in row.get("negative_tests") or []:
+        if not isinstance(entry, dict):
+            continue
+        planned = any(marker in str(entry.get("mechanism", "")) for marker in _PLANNED_MARKERS)
+        file_part, _, function = str(entry.get("node", "")).partition("::")
+        path = repo_root / file_part
+        exists = path.is_file()
+        if exists and function:
+            name = function.split("[", 1)[0].split("::")[-1]
+            source = path.read_text(encoding="utf-8", errors="replace")
+            exists = bool(re.search(rf"^\s*(?:async\s+)?def {re.escape(name)}\(", source, re.MULTILINE))
+        if planned and exists:
+            errors.append(f"{frz}: negative test node {entry.get('node')} is marked planned but exists at HEAD")
+        elif not planned and not exists:
+            errors.append(f"{frz}: negative test node {entry.get('node')} does not exist at HEAD")
+    return errors
+
+
+def validate_negative_test_node_existence(data: dict[str, object], repo_root: Path | None = None) -> list[str]:
+    root = repo_root or _REPO
+    inventory = data.get("code_fix_inventory") or []
+    errors: list[str] = []
+    for row in inventory:
+        if isinstance(row, dict):
+            errors.extend(_node_existence_errors(row, root))
+    return errors
+
+
+def count_named_negative_tests(data: dict[str, object], *, repo_root: Path | None = None) -> tuple[int, int]:
     build = _load_build_rw_plan()
     inventory = data.get("code_fix_inventory") or []
-    named = sum(1 for row in inventory if isinstance(row, dict) and not _negative_test_errors(row, build))
+    named = sum(
+        1
+        for row in inventory
+        if isinstance(row, dict)
+        and not _negative_test_errors(row, build)
+        and (repo_root is None or not _node_existence_errors(row, repo_root))
+    )
     return named, len(inventory)
 
 
@@ -1151,6 +1196,7 @@ def main(argv: list[str] | None = None) -> int:
         str(r["frz_id"]) for r in _load_build_rw_plan().parse_appendix_a_all_rows() if r["matrix_status"] == "OPEN"
     }
     plan_errors.extend(validate_plan_structure(data, canonical, open_outside_inventory=open_rows - canonical))
+    plan_errors.extend(validate_negative_test_node_existence(data))
     red_first_errors = validate_red_first_evidence(data)
     audit_notes = validate_rw_plan_audit(data)
     plan_status = "PASS" if not plan_errors else "FAIL"
@@ -1174,7 +1220,7 @@ def main(argv: list[str] | None = None) -> int:
         plan_status,
         ownership_verified=ownership_verified,
         ownership_total=ownership_total,
-        named_negative_tests=count_named_negative_tests(data),
+        named_negative_tests=count_named_negative_tests(data, repo_root=_REPO),
     )
     if args.pre_g2:
         return 0 if pre_g2_settlement == "PASS" else 1

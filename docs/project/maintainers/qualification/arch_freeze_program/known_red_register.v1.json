@@ -12,9 +12,10 @@
   "env_proof_values": {
     "PENDING": "ENV provisional: cause visible in logs, no proving run yet",
     "QUOTED": "ENV provisional: proof quoted from a source, not re-run",
-    "n/a": "not an ENV row"
+    "n/a": "not an ENV row",
+    "PROVEN_HERE": "ENV proven by a run: the required extra or setting was applied and the tests passed; evidence path in evidence_delta (.tmp/proof/af-c6/result.md @ 75128ba94)"
   },
-  "status": "DRAFT: a register of what is red, not evidence that anything passes; no row is closed",
+  "status": "DRAFT: a register of what is red, not evidence that anything passes; a row marked FIXED, PROVEN-ENV or NARROWED carries its own evidence_delta, all other rows are unchanged since registration",
   "m3_rule_proposed": "At M3 the red set must equal the ENV and OUT rows exactly; ENV is provisional until a proving run at the M3 SHA (env_proof PENDING or QUOTED is not proof); only a proven ENV row may stay in the expected-red set; FIX and UNKNOWN rows must be gone or the qualification fails.",
   "rows": [
     {
@@ -25,7 +26,7 @@
       "evidence": "`ModuleNotFoundError: No module named 'pyarrow'` at collection (baseline_failed.log). `pyproject.toml` lists pyarrow only in the dependency group `platform-proofs-vpi-dataset`; the job syncs `--extra dev-ci --extra dev-unit-cert` (unit-tests.yml:281), not that group.",
       "owner_node": "UNASSIGNED (CI workflow sync line; not decided here)",
       "how_to_prove_env": "On the baseline SHA, install the group (`uv sync --group platform-proofs-vpi-dataset` plus the job's extras) and run `pytest --collect-only` on the 19 modules. ENV is proven only if all collect; their tests then pass or fail as ordinary reds, each registered.",
-      "env_proof": "PENDING",
+      "env_proof": "PROVEN_HERE",
       "nodes": [
         "tests/unit/platform_proofs/scenarios/verified_product_identification/test_identifier_projection.py",
         "tests/unit/platform_proofs/scenarios/verified_product_identification/test_parquet_streaming_type_hardening.py",
@@ -61,7 +62,7 @@
       "evidence": "`ModuleNotFoundError: No module named 'psycopg'` and `PostgreSQL integration requires psycopg. Install with: uv sync --extra integrations-postgresql` (baseline_failed.log). The job does not sync `integrations-postgresql`.",
       "owner_node": "UNASSIGNED (CI workflow sync line; not decided here)",
       "how_to_prove_env": "Same as KR-01 with `--extra integrations-postgresql`; collect-only must succeed. Live PostgreSQL tests stay under the C10/C15 restriction.",
-      "env_proof": "PENDING",
+      "env_proof": "PROVEN_HERE",
       "nodes": [
         "tests/unit/integrations/providers/relational_store/test_postgresql_bounded_fetch.py",
         "tests/unit/platform_proofs/scenarios/verified_product_identification/test_postgresql_exact_identifier_lookup.py",
@@ -95,7 +96,7 @@
       ],
       "negative_test_id": "NT-KR-03-01",
       "status": "FIXED",
-      "evidence_delta": "Green in this delta run: 4 files in tests/unit/agents (22 passed), log .tmp/session/krdelta (not committed). file_scope corrected to the real file."
+      "evidence_delta": "Registered file green in .tmp/proof/af-r4b/run3 @ ae162f9bf (1337 passed, 4 skipped, 8 failed; none of the 8 in this row). The earlier cited log dir .tmp/session/krdelta did not exist and is dropped."
     },
     {
       "id": "KR-04",
@@ -125,7 +126,7 @@
       ],
       "negative_test_id": "NT-KR-04-01",
       "status": "FIXED",
-      "evidence_delta": "Green in this delta run: 4 files in tests/unit/agents (22 passed). file_scope corrected to the real files."
+      "evidence_delta": "Registered nodes green in .tmp/proof/af-r4b/run3 @ ae162f9bf (1337 passed, 4 skipped, 8 failed; none of the 8 in this row)."
     },
     {
       "id": "KR-05",
@@ -164,7 +165,7 @@
       "name": "durable-diagnostics-external-proof: `MongoDBDocumentStoreIntegration` is not a `ConditionalDocumentStore`",
       "disposition": "FIX",
       "source": "W0 baseline, job durable-diagnostics-external-proof",
-      "evidence": "`AssertionError: Expected instance of ConditionalDocumentStore, got <class '...MongoDBDocumentStoreIntegration'>` from an `isinstance` check against a Protocol (`intergrax/integrations/_shared/conformance.py:49`; `ConditionalDocumentStore` at `intergrax/integrations/contracts/document_store.py:429`). An attribute-presence check does not depend on a live database, and the job syncs `--extra integrations-mongodb` (unit-tests.yml:534). Script failure, no pytest node.",
+      "evidence": "`AssertionError: Expected instance of ConditionalDocumentStore, got <class '...MongoDBDocumentStoreIntegration'>` from an `isinstance` check against a Protocol (`intergrax/integrations/_shared/conformance.py:49`; `ConditionalDocumentStore` at `intergrax/integrations/contracts/document_store.py:429`). An attribute-presence check does not depend on a live database, and the job syncs `--extra integrations-mongodb` (unit-tests.yml:534). Script failure, no pytest node. UPDATE: CI run 48367996312 shows the real failure is HARDEN-1C, `MongoDB partition atomic batch requires a replica-set deployment` (the workflow runs a standalone mongo service); the fix is workflow-only in PR #1376. scripts/ci/durable_diagnostics_external_proof.py does not exist. Status unchanged.",
       "owner_node": "T-AF2-RW-SUPPLY",
       "how_to_prove_env": "not ENV",
       "env_proof": "n/a",
@@ -173,7 +174,8 @@
       "note": "Cause side (the resolver returns the integration object, or a method is missing) is UNKNOWN.",
       "nodes_kind": "none",
       "file_scope": [
-        "scripts/ci/durable_diagnostics_external_proof.py"
+        ".github/workflows/unit-tests.yml (job durable-diagnostics-external-proof)",
+        "tests/integration/applications/architecture/test_harden_1c_durable_problem_restart_proof.py"
       ],
       "negative_test_id": "NT-KR-07-01"
     },
@@ -246,7 +248,7 @@
         "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py::test_replay_x_b6_r2_reconciliation_zero"
       ],
       "nodes_enumerated": true,
-      "note": "The handoff count (5) is not reconciled with the S1 count (1 node); the other 4 are not enumerated in the sources read.",
+      "note": "The handoff count (5) is now reproduced by a run; the 5 failing nodes are the registered node_ids.",
       "nodes_kind": "node_ids",
       "file_scope": [
         "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_b6_r2_reconciliation.py",
@@ -254,7 +256,7 @@
       ],
       "negative_test_id": "NT-KR-10-01",
       "status": "NARROWED",
-      "evidence_delta": "Run of tests/qualification/roadmap_replay_x at 97bfd801f (uv run pytest, log .tmp/session/krdelta/kr10.log, not committed): 5 failed, 65 passed. The old file_scope path does not exist. The task brief expected 3 failing nodes; the run shows 5, all registered here (discrepancy flagged in the PR)."
+      "evidence_delta": "Batch verification .tmp/proof/af-r4b/run3 (pytest.log, junit.xml) @ ae162f9bff8b0a53019d69885e6e16033f4c5a40 (development after #1365, #1366, #1369, #1374): tests/qualification/roadmap_replay_x gave exactly 5 failing nodes, equal to the 5 registered node_ids (all still red; disposition FIX unchanged). Earlier run at 97bfd801f also gave 5 failed, 65 passed. Count of 5 matches the handoff count, so the S1 count of 1 node is superseded; the log dir .tmp/session/krdelta never existed."
     },
     {
       "id": "KR-11",
@@ -269,10 +271,10 @@
         "tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py::test_txp6_q02_restart_resume_closed_world_parity"
       ],
       "nodes_enumerated": true,
-      "note": "Resolved. The schema has no resolved state; disposition stays FIX and the nodes are expected green.",
+      "note": "Resolved. Per the registered source only; not re-run in R4b, so no status is set; disposition stays FIX and the nodes are expected green.",
       "nodes_kind": "node_ids",
       "file_scope": [
-        "tests/qualification/trace_x/test_txp6_q02_restart_resume_closed_world_parity.py",
+        "tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py",
         "intergrax/platform/enterprise_audit/impact_map.py"
       ],
       "negative_test_id": "NT-KR-11-01"
@@ -308,14 +310,15 @@
       "file_scope": [
         "tests/qualification/platform_domain_completeness/"
       ],
-      "negative_test_id": "NT-KR-13-01"
+      "negative_test_id": "NT-KR-13-01",
+      "evidence_delta": "#1374 merged on development (ae162f9bf): the incident scenario tests are green; the registered file_scope tests/qualification/platform_domain_completeness/ does not exist. Class unchanged (not re-run in R4b)."
     },
     {
       "id": "KR-14",
       "name": "Finalized-trace orchestration test (EX-L-13) and the `trace_bridge.v1` test",
       "disposition": "FIX",
       "source": "PDC handoff s5.7; PDC debt register K-07",
-      "evidence": "Debt register K-07: `test_execute_scenario_task_persists_finalized_trace_for_orchestration` 'still red = EX-L-13'. The test is at `tests/unit/applications/test_scenario_runtime_baseline.py:604`.",
+      "evidence": "Debt register K-07: `test_execute_scenario_task_persists_finalized_trace_for_orchestration` 'still red = EX-L-13'. The test is at `tests/unit/applications/test_scenario_runtime_baseline.py:713`.",
       "owner_node": "T-AF2-RW-GATES",
       "how_to_prove_env": "not ENV",
       "env_proof": "n/a",
@@ -330,7 +333,7 @@
       ],
       "negative_test_id": "NT-KR-14-01",
       "status": "FIXED",
-      "evidence_delta": "Already green at 75128ba94; evidence: PR #1365 body (ARCH-FREEZE C3 KR FIX sweep)."
+      "evidence_delta": "Registered node green in .tmp/proof/af-r4b/run3 @ ae162f9bf (1337 passed, 4 skipped, 8 failed; none of the 8 in this row)."
     },
     {
       "id": "KR-15",
@@ -364,11 +367,11 @@
         "tests/integration/rag/document_loaders/parsers/test_image_smart_document_handler.py::test_image_handler_builds_parser"
       ],
       "nodes_enumerated": false,
-      "note": "Resolved. The schema has no resolved state; disposition stays FIX and the nodes are expected green.",
+      "note": "Resolved. Per the registered source only; not re-run in R4b, so no status is set; disposition stays FIX and the nodes are expected green.",
       "nodes_kind": "partial",
       "file_scope": [
-        "tests/unit/applications/test_fixture_dataset_ingestion.py",
-        "tests/unit/applications/test_image_smart_document_handler.py"
+        "tests/integration/rag/document_loaders/test_fixture_dataset_ingestion.py",
+        "tests/integration/rag/document_loaders/parsers/test_image_smart_document_handler.py"
       ],
       "negative_test_id": "NT-KR-16-01"
     },
@@ -385,10 +388,10 @@
         "tests/unit/runtime/integrations/test_document_store_vendor_category_cutover.py::test_vendor_sdk_imports_stay_inside_provider_packages"
       ],
       "nodes_enumerated": true,
-      "note": "Resolved. The schema has no resolved state; disposition stays FIX and the nodes are expected green.",
+      "note": "Resolved. Per the registered source only; not re-run in R4b, so no status is set; disposition stays FIX and the nodes are expected green.",
       "nodes_kind": "node_ids",
       "file_scope": [
-        "intergrax/integrations/providers/relational_store/mongodb/client.py"
+        "intergrax/integrations/providers/document_store/mongodb/client.py"
       ],
       "negative_test_id": "NT-KR-17-01"
     },
@@ -405,7 +408,7 @@
         "tests/unit/architecture/test_ebh_2d_d_application_contract_surface_recertification.py::test_whole_surface_forbids_contract_to_implementation_edges"
       ],
       "nodes_enumerated": true,
-      "note": "Resolved. The schema has no resolved state; disposition stays FIX and the nodes are expected green.",
+      "note": "Resolved. Per the registered source only; not re-run in R4b, so no status is set; disposition stays FIX and the nodes are expected green.",
       "nodes_kind": "node_ids",
       "file_scope": [
         "intergrax/applications/contracts/environment_profile/root.py"
@@ -423,10 +426,10 @@
       "env_proof": "n/a",
       "nodes": null,
       "nodes_enumerated": false,
-      "note": "Resolved. The schema has no resolved state; disposition stays FIX and the nodes are expected green. Exact test ids are not given in the source.",
+      "note": "Resolved. Per the registered source only; not re-run in R4b, so no status is set; disposition stays FIX and the nodes are expected green. Exact test ids are not given in the source.",
       "nodes_kind": "none",
       "file_scope": [
-        "intergrax/runtime/observability_otlp/export_boundary.py"
+        "intergrax/runtime/observability/export_boundary.py"
       ],
       "negative_test_id": "NT-KR-19-01"
     },
@@ -445,11 +448,10 @@
       "nodes_kind": "none",
       "file_scope": [
         "tests/qualification/trace_x/",
-        "intergrax/applications/local_workspace_application/"
+        "applications/local_workspace_application/"
       ],
       "negative_test_id": "NT-KR-20-01",
-      "status": "FIXED",
-      "evidence_delta": "Fixed by PR #1365 (trace_x registry anchors)."
+      "evidence_delta": "NOT FIXED. Batch verification .tmp/proof/af-r4b/run3 (pytest.log, junit.xml) @ ae162f9bff8b0a53019d69885e6e16033f4c5a40 (development after #1365, #1366, #1369, #1374): tests/qualification/trace_x has 3 failing nodes (test_txp4r5_q04_production_composition_registry_parity, test_txp4r5_q05_production_composition_negative_sensitivity, test_txp4r6_q02_production_composition_parity_unchanged): an unregistered composition site intergrax/runtime/nexus/execution/graph_executor.py:379 (strategy_execution_router_instantiation) after the registry anchors fixed in #1365; test_audit_ideal_depth_gate.py is green. file_scope corrected: applications/local_workspace_application/ (top-level tier-3 path)."
     },
     {
       "id": "KR-21",
@@ -459,13 +461,13 @@
       "evidence": "Debt register s10: optional extras not synced in the venv; 'the `dev-ci` sync passes them'. Quoted, not re-run.",
       "owner_node": "none needed (environment)",
       "how_to_prove_env": "Run the cases on a venv with the `dev-ci` sync; a pass proves ENV.",
-      "env_proof": "QUOTED",
+      "env_proof": "PROVEN_HERE",
       "nodes": null,
       "nodes_enumerated": false,
       "note": "Skips are not reds; they are registered so that no skip is read as a pass.",
       "nodes_kind": "none",
       "status": "PROVEN-ENV",
-      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Required: the provider extras; 439 passed. 2 residual FIX tests remain: startup_failure_releases_admission_thread:165 and mcp_subprocess_unavailable_exit_code (timeout); they need their own rows or a FIX note."
+      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Required: the provider extras; 439 passed. The 2 residual FIX nodes are now green: test_mcp_subprocess_unavailable_exit_code fixed by e8071a0c0 (#1369); the startup red was test_every_application_factory_that_builds_a_harness_runtime_releases_it (local_workspace_application unguarded), fixed by bfd2d6ad9 (#1366). Executor R2 re-run @ 49811694f (fresh venv, --extra dev-ci --extra mcp, anthropic, langchain-core), KR-21 file_scope batch: 404 passed, 8 skipped, 29 failed; all 29 in pdc_x/d3 (test_d3_f01/f02/f08) on missing provider extras (langchain_ollama, mistral, gemini, cohere) = ENV. The R2 re-run log was not persisted in the repository or under .tmp/proof (reported by the executor in chat); only the C6 result.md is a cited path."
     },
     {
       "id": "KR-22",
@@ -519,22 +521,24 @@
         "tests/unit/applications/test_mcp_surface_opt_in.py::test_scaffold_defaults_mcp_to_opt_in[product]"
       ],
       "nodes_enumerated": true,
-      "note": "Resolved (fixed by T-IGX-179-A, PR #984). The schema has no resolved state; disposition stays FIX and the node is expected green.",
+      "note": "Resolved (fixed by T-IGX-179-A, PR #984). Status FIXED; disposition stays FIX.",
       "nodes_kind": "node_ids",
       "file_scope": [
         "tests/unit/applications/test_mcp_surface_opt_in.py"
       ],
-      "negative_test_id": "NT-KR-24-01"
+      "negative_test_id": "NT-KR-24-01",
+      "status": "FIXED",
+      "evidence_delta": "Fixed by T-IGX-179-A, PR #984. Re-run: .tmp/proof/af-r4b/run4/pytest.log, test_scaffold_defaults_mcp_to_opt_in[product] passed (400 passed with tests/unit/governance/test_agent_merge_guard.py) @ ae162f9bf."
     },
     {
       "id": "KR-25",
       "name": "27 `test_agent_distribution_materialization*.py` reds from worktree MAX_PATH",
       "disposition": "ENV",
       "source": "PDC debt register K-04",
-      "evidence": "Debt register K-04: 27 reds from the worktree MAX_PATH; '57 passed with a short base temp' (PR bodies #574, #575). Quoted, not re-run here.",
+      "evidence": "Debt register K-04: 27 reds from the worktree MAX_PATH; '57 passed with a short base temp' (PR bodies #574, #575). Quoted at registration; re-run in C6 (see evidence_delta).",
       "owner_node": "none needed (environment)",
       "how_to_prove_env": "Run `tests/unit/agent_distribution/test_agent_distribution_materialization.py` and `..._adapter.py` with a short `--basetemp` (for example `D:/w4a/...`): all pass proves ENV; reds that remain are FIX.",
-      "env_proof": "QUOTED",
+      "env_proof": "PROVEN_HERE",
       "nodes": [
         "tests/unit/agent_distribution/test_agent_distribution_materialization.py",
         "tests/unit/agent_distribution/test_agent_distribution_materialization_adapter.py"
@@ -554,16 +558,18 @@
       "owner_node": "PT-WD",
       "how_to_prove_env": "n/a (not environmental)",
       "env_proof": "n/a",
-      "nodes": null,
+      "nodes": [
+        "tests/qualification/ent_audit_x/unit/test_b5_publication_verifier.py"
+      ],
       "nodes_enumerated": false,
       "note": "",
-      "nodes_kind": "none",
+      "nodes_kind": "files",
       "file_scope": [
         "intergrax/platform/enterprise_audit/validators.py"
       ],
       "negative_test_id": "NT-KR-26-01",
       "status": "FIXED",
-      "evidence_delta": "Already green at 75128ba94; evidence: PR #1365 body (ARCH-FREEZE C3 KR FIX sweep)."
+      "evidence_delta": "Proxy test file (the row itself is not a pytest node) green in .tmp/proof/af-r4b/run3 @ ae162f9bf (1337 passed, 4 skipped, 8 failed; none of the 8 in this row)."
     },
     {
       "id": "KR-27",
@@ -574,16 +580,19 @@
       "owner_node": "PT-G01",
       "how_to_prove_env": "Not environmental on its face (catalog registration); a run on the baseline SHA would show whether it still fails.",
       "env_proof": "n/a",
-      "nodes": null,
+      "nodes": [
+        "tests/qualification/pdc_x/p6_ecapfix/test_p6_ecapfix_register_catalog_slug.py",
+        "tests/qualification/pdc_x/p6_debt/test_p6debt_ollama_single_manifest.py"
+      ],
       "nodes_enumerated": false,
       "note": "",
-      "nodes_kind": "none",
+      "nodes_kind": "files",
       "file_scope": [
         "intergrax/integrations/providers/embedding_provider/ollama/register.py"
       ],
       "negative_test_id": "NT-KR-27-01",
       "status": "FIXED",
-      "evidence_delta": "Already green at 75128ba94; evidence: PR #1365 body (ARCH-FREEZE C3 KR FIX sweep)."
+      "evidence_delta": "Proxy test files (no node ids were registered) green in .tmp/proof/af-r4b/run3 @ ae162f9bf (1337 passed, 4 skipped, 8 failed; none of the 8 in this row)."
     },
     {
       "id": "KR-28",
@@ -602,12 +611,18 @@
       "note": "Registered by T-IGX-050-M. Related residuals of PT-WB that need no node id here: NT-OWN-05-1 guards 1 of 5 responsibilities, and a stale `host/factory.py` entry in the closed provider list (owner PT-G01).",
       "nodes_kind": "node_ids",
       "file_scope": [
-        "tests/acceptance/llm_routing/test_llm_routing_acceptance.py",
-        "tests/acceptance/llm_routing/test_llm_routing_resolver_acceptance.py"
+        "tests/acceptance/llm_routing/test_mid_run_budget_routing_e2e.py",
+        "tests/acceptance/llm_routing/test_production_metering_routing_e2e.py"
       ],
       "negative_test_id": "NT-KR-28-01",
       "status": "FIXED",
-      "evidence_delta": "Already green at 75128ba94; evidence: PR #1365 body (ARCH-FREEZE C3 KR FIX sweep)."
+      "evidence_delta": "Registered nodes green in .tmp/proof/af-r4b/run3 @ ae162f9bf (1337 passed, 4 skipped, 8 failed; none of the 8 in this row)."
     }
-  ]
+  ],
+  "status_values": {
+    "FIXED": "disposition stays FIX; the nodes were run green at the SHA named in evidence_delta",
+    "PROVEN-ENV": "disposition stays ENV; env_proof is PROVEN_HERE with a cited proving run",
+    "NARROWED": "disposition unchanged; the set of failing nodes was re-measured and is smaller or better enumerated than first registered"
+  },
+  "status_field": "Optional per-row `status` (allowed values in status_values: FIXED, PROVEN-ENV, NARROWED). Rows without it are unchanged since registration. Optional per-row `evidence_delta` states the run, SHA and evidence path behind the status. `disposition` is never changed by status."
 }

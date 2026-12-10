@@ -11,6 +11,8 @@ from pathlib import Path
 
 import pytest
 from scripts.hooks import igx_bounded as bounded
+from scripts.hooks import igx_compact_pointer as pointer
+from scripts.hooks import igx_stop_guard as stop_guard
 
 SCRIPT = Path(bounded.__file__)
 
@@ -144,9 +146,99 @@ def test_a_second_starter_is_refused_while_the_first_holds_the_name(tmp_path: Pa
     assert not (tmp_path / "twin.task.json").exists()
 
 
+def test_a_command_is_taken_only_after_the_separator(tmp_path: Path) -> None:
+    # The Bash guard judges what follows `--`; the wrapper accepts a command in no other form.
+    head = ["run", "--name", "sep", "--limit", "30", "--dir", str(tmp_path)]
+    assert bounded.main([*head, *_py("print(1)")]) == 2
+    assert not (tmp_path / "sep.task.json").exists()
+    assert bounded.main([*head, "--", *_py("print(1)")]) == 0
+    assert bounded.cancel("../sep", tmp_path) == 2
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        ["git", "push", "origin", "development"],
+        ["C:\\Program Files\\Git\\cmd\\git.exe", "push"],
+        ["uv", "run", "gh", "pr", "merge", "1"],
+        ["bash", "-c", "cd x && git push origin development"],
+        ["pwsh", "-Command", "gh api repos/o/r/pulls/1/merge"],
+        ["bash", "-c", "g''it push origin development"],
+        ["cmd", "/c", "g^it push"],
+    ],
+)
+def test_the_wrapper_never_runs_git_or_gh(tmp_path: Path, command: list[str]) -> None:
+    assert bounded.run("vcs", 30, command, tmp_path, rerun=False) == 2
+    assert not list(tmp_path.iterdir())
+
+
 def test_limit_must_be_finite_and_positive(tmp_path: Path) -> None:
     assert bounded.run("x", 0, _py("print(1)"), tmp_path, rerun=False) == 2
     assert bounded.run("x", bounded.MAX_LIMIT_S + 1, _py("print(1)"), tmp_path, rerun=False) == 2
+
+
+def test_a_failing_task_line_keeps_the_checkpoint_pointer(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def boom(cwd: Path, source: str) -> str:
+        raise PermissionError("record is locked")
+
+    monkeypatch.setattr(pointer, "task_state_for", boom)
+    payload = {"source": "resume", "cwd": str(_repo(tmp_path))}
+    assert pointer.with_task_state(payload) == pointer.handle(payload)
+
+
+def _repo(tmp_path: Path) -> Path:
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".git" / "HEAD").write_text("ref: refs/heads/feat/x\n", encoding="utf-8")
+    return tmp_path
+
+
+def _context(out: dict | None) -> str:
+    return out["hookSpecificOutput"]["additionalContext"] if out else ""  # type: ignore[index]
+
+
+def test_restart_compaction_and_other_starts_are_told_apart(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    tasks = root / bounded.TASK_DIR
+    assert bounded.run("done", 30, _py("print(1)"), tasks, rerun=False) == 0
+    dead = {"name": "lost", "state": "running", "pid": 0, "child_pid": 0, "limit_s": 60, "exit_code": None}
+    (tasks / "lost.task.json").write_text(json.dumps(dead), encoding="utf-8")
+
+    compact = _context(pointer.with_task_state({"source": "compact", "cwd": str(root)}))
+    assert "still run" in compact and "lost: running" in compact
+    assert _record(tasks, "lost")["state"] == "running"  # a compaction changes nothing
+
+    resume = _context(pointer.with_task_state({"source": "resume", "cwd": str(root)}))
+    assert "no longer run" in resume and "lost: cancelled" in resume and "done: success (exit 0," in resume
+    assert _record(tasks, "done")["state"] == "success"  # a finished result survives the restart
+
+    assert pointer.with_task_state({"source": "startup", "cwd": str(root)}) is None
+    assert pointer.with_task_state({"source": "clear", "cwd": str(root)}) is None
+
+
+def test_kill_switch_silences_the_recovery_line(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("IGX_TOKEN_HOOKS", "0")
+    assert pointer.with_task_state({"source": "resume", "cwd": str(_repo(tmp_path))}) is None
+
+
+def _plan(tmp_path: Path, text: str) -> list[str]:
+    plan = tmp_path / "plan.md"
+    plan.write_text(text, encoding="utf-8")
+    return stop_guard._open_unblocked(plan, stop_guard._steps_of(plan))  # noqa: SLF001
+
+
+def test_only_a_named_blocked_dependency_holds_a_step_never_a_heading(tmp_path: Path) -> None:
+    text = (
+        "## Wave 1\n- [x] A done\n- [!] B long test - waiting: bg b1\n- [ ] C independent\n"
+        "## Wave 2\n- [ ] D uses the test (after: B)\n- [ ] E report (after: D, C)\n- [ ] F independent of wave 1\n"
+    )
+    assert [step.split()[0] for step in _plan(tmp_path, text)] == ["C", "F"]
+    reopened = text.replace("- [!] B long test - waiting: bg b1", "- [x] B long test")
+    assert [step.split()[0] for step in _plan(tmp_path, reopened)] == ["C", "D", "E", "F"]
+
+
+def test_open_or_unknown_dependencies_and_cycles_never_excuse_a_step(tmp_path: Path) -> None:
+    text = "- [ ] A first\n- [ ] B (after: A)\n- [ ] C (after: Z)\n- [ ] D (after: E)\n- [ ] E (after: D)\n"
+    assert [step.split()[0] for step in _plan(tmp_path, text)] == ["A", "B", "C", "D", "E"]
 
 
 def test_goal_and_epoch_are_recorded_and_status_json_tells_alive_from_dead(

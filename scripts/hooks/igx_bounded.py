@@ -31,6 +31,7 @@ import re
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 TASK_DIR = Path(".tmp") / "session" / "tasks"
@@ -61,7 +62,7 @@ def _now() -> str:
 
 
 def _write(path: Path, record: dict) -> None:
-    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp = path.with_suffix(f"{path.suffix}.{os.getpid()}.tmp")  # per writer: wrapper and cancel never share it
     tmp.write_text(json.dumps(record, indent=1), encoding="utf-8")
     for attempt in range(20):  # Windows refuses the replace while a reader holds the record open
         try:
@@ -232,19 +233,37 @@ def run(
             f"igx_bounded: need --name [A-Za-z0-9_.-], 0 < --limit <= {MAX_LIMIT_S} and a command after `--`\n"
         )
         return 2
+    if _names_vcs(command):
+        sys.stderr.write(
+            "igx_bounded: a command that names git or gh is not run here; run it directly, where the Bash guard "
+            "judges it\n"
+        )
+        return 2
     directory.mkdir(parents=True, exist_ok=True)
     lock = directory / f"{name}.lock"
     try:  # one starter per name: two `run` calls issued together must not both pass the checks below
         os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
     except FileExistsError:
-        if time.time() - lock.stat().st_mtime < 30:
+        try:
+            fresh = time.time() - lock.stat().st_mtime < 30
+        except FileNotFoundError:
+            fresh = True  # released this instant: the other starter owns the name
+        if fresh:
             sys.stderr.write(f"igx_bounded: `{name}` is being started by another call; not started twice\n")
             return EXIT_RUNNING
         lock.touch()  # left by a starter that died between its checks and its first record
+    released = False
+
+    def release() -> None:
+        nonlocal released
+        if not released:  # once: after a long run the lock may belong to a later starter
+            released = True
+            lock.unlink(missing_ok=True)
+
     try:
-        return _run_locked(name, limit, command, directory, rerun, lock, goal, epoch)
+        return _run_locked(name, limit, command, directory, rerun, release, goal, epoch)
     finally:
-        lock.unlink(missing_ok=True)
+        release()
 
 
 def _run_locked(
@@ -253,7 +272,7 @@ def _run_locked(
     command: list[str],
     directory: Path,
     rerun: bool,
-    lock: Path,
+    release: Callable[[], None],
     goal: str | None = None,
     epoch: int | None = None,
 ) -> int:
@@ -293,7 +312,7 @@ def _run_locked(
     if goal is not None:  # the owner of this task: a later module can tell whose producer it is
         record.update(goal=goal, epoch=epoch)
     _write(path, record)
-    lock.unlink(missing_ok=True)  # the running record now refuses a second start
+    release()  # the running record now refuses a second start
     began = time.monotonic()
     with (directory / f"{name}.log").open("wb") as log:
         try:
@@ -334,6 +353,22 @@ def _run_locked(
     return code if isinstance(code, int) else 1
 
 
+_VCS = {"git", "git.exe", "gh", "gh.exe"}
+
+
+def _names_vcs(command: list[str]) -> bool:
+    """Whether any word of the command is ``git`` or ``gh``, bare or by path, also inside a quoted shell string.
+
+    Publication and repository commands are judged by the Bash guard on the command line the agent writes; the
+    wrapper must not become a second way to run them.
+    """
+    for argument in [*command, *(re.sub(r"['\"^`]", "", item) for item in command)]:  # also `g''it`, `g^it`
+        for word in re.split(r"[\s;&|()'\"`]+", argument):
+            if re.split(r"[\\/]", word)[-1].casefold() in _VCS:
+                return True
+    return False
+
+
 def _stop(process: subprocess.Popen) -> None:
     """End the command and its tree; never wait without a limit for it to go."""
     _end_tree(process.pid)
@@ -370,6 +405,9 @@ def status(directory: Path, as_json: bool) -> int:
 
 
 def cancel(name: str, directory: Path) -> int:
+    if not _NAME.match(name):
+        sys.stderr.write("igx_bounded: need --name [A-Za-z0-9_.-]\n")
+        return 2
     path = directory / f"{name}{SUFFIX}"
     record = reconcile(path) if path.is_file() else None
     if record is None:
@@ -390,7 +428,7 @@ def main(argv: list[str]) -> int:
         prog="igx_bounded.py", description="Run one long command with a limit and an end state."
     )
     sub = parser.add_subparsers(dest="action", required=True)
-    run_parser = sub.add_parser("run")
+    run_parser = sub.add_parser("run", allow_abbrev=False)
     run_parser.add_argument("--name", required=True)
     run_parser.add_argument("--limit", required=True, type=float)
     run_parser.add_argument("--dir")
@@ -407,7 +445,10 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
     directory = task_dir(args.dir)
     if args.action == "run":
-        command = args.command[1:] if args.command[:1] == ["--"] else args.command
+        if args.command[:1] != ["--"]:  # the guard judges what follows `--`: no other way to pass a command
+            sys.stderr.write("igx_bounded: put `--` before the command: run --name <n> --limit <s> -- <command>\n")
+            return 2
+        command = args.command[1:]
         return run(args.name, args.limit, command, directory, args.rerun, args.goal, args.epoch)
     if args.action == "status":
         return status(directory, args.json)

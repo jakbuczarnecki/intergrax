@@ -50,6 +50,19 @@ DENIED = [
     "nohup sleep 600",
     "tail -fn 20 run.log",
     "Wait-Job -Id 3",
+    "1..1000 | foreach { Start-Sleep 30 }",
+    "1..1000 | ForEach-Object -Process { Start-Sleep 30 }",
+    "(1..1000).ForEach({ Start-Sleep 30 })",
+    "for a in 1 2 3; do for b in 1 2 3; do sleep 12; done; done",
+    "while ($true) { if (Test-Path done) { break } }",
+    "while (Get-Process -Id 5 -ErrorAction SilentlyContinue) { }",
+    "time sleep 600",
+    "X=1 sleep 600",
+    "while ($true) { if ($job.State -eq 'Completed') { break } Start-Sleep 5 }",
+    "foreach ($i in 1..500) { if ($x) { break } Start-Sleep 5 }",
+    "if ($x) { 'ok' } Start-Sleep 600",
+    "while (Get-Job | Where-Object { $_.State -eq 'Running' }) { Start-Sleep 5 }",
+    "cat list | while read f; do sleep 30; done",
 ]
 
 ALLOWED = [
@@ -84,6 +97,16 @@ ALLOWED = [
     'gh pr create --title t --body "Deny wait loops (sleep, Start-Sleep) in the guard"',
     "Wait-Job -Id 3 -Timeout 30",
     "tail -n 20 run.log",
+    'grep -n "tail -f" scripts/hooks/igx_wait_guard.py',
+    'git commit -m "Deny tail -f without an end"',
+    'rg -n "Wait-Process|Wait-Job" scripts/hooks',
+    'grep -En "wait|sleep [0-9]+" run.sh',
+    "git commit -F - <<'EOF'\nsubject\n\nsleep loops are denied.\nEOF",
+    'gh pr create --title t --body "while loops; sleep above 60 s is denied"',
+    "timeout -k 5 30 tail -f run.log",
+    'git diff --name-only | while read f; do [ -f "$f" ] && wc -l "$f"; done',
+    "sleep .5; git status",
+    "Get-Content a.log -Tail 5 && Start-Process x -Wait",
 ]
 
 

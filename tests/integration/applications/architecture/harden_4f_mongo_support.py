@@ -41,7 +41,9 @@ from intergrax.runtime.diagnostics.problem_lifecycle import Problem, ProblemId
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from pymongo.errors import PyMongoError
 from testing_support.runtime.diagnostics.problem_persistence_test_support import (
+    document_store_occurrence_persistence_for_tests,
     document_store_problem_persistence_for_tests,
+    query_all_occurrences_for_problem,
 )
 from tests.integration.runtime.diag_final_otel_support import attach_retry_violation_injector
 
@@ -547,8 +549,18 @@ def cleanup_proof_tenant(*, tenant_id: str) -> None:
 
 
 def occurrence_run_ids(problem: Problem) -> set[str]:
+    """Run ids of every occurrence, read from provider-truth occurrence history."""
     run_ids: set[str] = set()
-    for occurrence in problem.occurrences:
+    store = create_proof_document_store()
+    try:
+        occurrences = query_all_occurrences_for_problem(
+            document_store_occurrence_persistence_for_tests(store),
+            tenant_id=problem.tenant_id,
+            problem_id=problem.problem_id,
+        )
+    finally:
+        store.close()
+    for occurrence in occurrences:
         execution = occurrence.subject_ref.execution()
         if execution is not None:
             run_ids.add(str(execution.run_id))
