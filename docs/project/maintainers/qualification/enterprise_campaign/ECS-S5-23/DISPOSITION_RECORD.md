@@ -20,6 +20,6 @@ Counts: 2 findings; 1 `CONFIRMED_DOC_DRIFT`, 1 `CONFIRMED_DEFECT` candidate with
 | Stage | State |
 |---|---|
 | AUD | done: independent verification in `V_AUD_INDEPENDENT_VERIFICATION.md` (run revision `1759368be`) |
-| COR | pending AUD: roadmap note update for A2-027; A4-040 after D-3; negative tests required for each corrected defect |
-| DRV | pending AUD |
-| CLS | pending AUD |
+| COR | done: see `COR_DRV_CLS_RECORD.md` section 1 (A2-027 roadmap note corrected; A4-040 blocker recorded; AUD-S5-23-C1 disposed) |
+| DRV | done: see `COR_DRV_CLS_RECORD.md` section 3 |
+| CLS | done: see `COR_DRV_CLS_RECORD.md` sections 4 and 5 |
