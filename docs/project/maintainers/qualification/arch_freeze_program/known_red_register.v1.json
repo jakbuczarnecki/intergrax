@@ -177,7 +177,8 @@
         ".github/workflows/unit-tests.yml (job durable-diagnostics-external-proof)",
         "tests/integration/applications/architecture/test_harden_1c_durable_problem_restart_proof.py"
       ],
-      "negative_test_id": "NT-KR-07-01"
+      "negative_test_id": "NT-KR-07-01",
+      "evidence_delta": "Run of 2026-12-10 @ 26264b1e28e7feb156bf805a1e567073a6fe457b (.tmp/proof/afs-t1/run1/pytest.log): tests/unit/tools/test_document_store_surface_wiring.py passed (the registered ConditionalDocumentStore defect, fixed by 162d58ab4, does not reproduce in it). NOT marked FIXED: the registered job durable-diagnostics-external-proof was not shown green. It needs a MongoDB replica set (not run here), and its last dispatch seen (run 48397354105, head e3d7389e8 of PR #1376) failed in 'Diagnostic concurrency external proof' (2 failed, 1 passed): ObservingProblemPersistence.create/update() got an unexpected keyword argument 'indexed_subject_refs'."
     },
     {
       "id": "KR-08",
@@ -271,13 +272,15 @@
         "tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py::test_txp6_q02_restart_resume_closed_world_parity"
       ],
       "nodes_enumerated": true,
-      "note": "Resolved. Per the registered source only; not re-run in R4b, so no status is set; disposition stays FIX and the nodes are expected green.",
+      "note": "Resolved and re-run in AFS T1. Status FIXED; disposition stays FIX.",
       "nodes_kind": "node_ids",
       "file_scope": [
         "tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py",
         "intergrax/platform/enterprise_audit/impact_map.py"
       ],
-      "negative_test_id": "NT-KR-11-01"
+      "negative_test_id": "NT-KR-11-01",
+      "status": "FIXED",
+      "evidence_delta": "Run of 2026-12-10 @ 26264b1e28e7feb156bf805a1e567073a6fe457b (.tmp/proof/afs-t1/run1/pytest.log): tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py passed, including the registered node (fix 3f2c0757d)."
     },
     {
       "id": "KR-12",
@@ -367,13 +370,15 @@
         "tests/integration/rag/document_loaders/parsers/test_image_smart_document_handler.py::test_image_handler_builds_parser"
       ],
       "nodes_enumerated": false,
-      "note": "Resolved. Per the registered source only; not re-run in R4b, so no status is set; disposition stays FIX and the nodes are expected green.",
+      "note": "Resolved and re-run in AFS T1. Status FIXED; disposition stays FIX.",
       "nodes_kind": "partial",
       "file_scope": [
         "tests/integration/rag/document_loaders/test_fixture_dataset_ingestion.py",
         "tests/integration/rag/document_loaders/parsers/test_image_smart_document_handler.py"
       ],
-      "negative_test_id": "NT-KR-16-01"
+      "negative_test_id": "NT-KR-16-01",
+      "status": "FIXED",
+      "evidence_delta": "Run of 2026-12-10 @ 26264b1e28e7feb156bf805a1e567073a6fe457b with --extra dev-ci --extra dev-ci-rag --extra rag-langchain-loaders --extra parsing-office (.tmp/proof/afs-t1/run1/pytest_kr16_extras.log): the two registered files gave 7 passed, 1 skipped (fix 66c2abf8f). test_image_handler_builds_parser and the docx, txt and xlsx ingestion tests passed; test_html_ingestion skipped on its own 'unstructured' guard and is not counted as a pass. Without the extras test_docx_ingestion fails on the missing langchain_community (pytest.log)."
     },
     {
       "id": "KR-17",
@@ -388,12 +393,14 @@
         "tests/unit/runtime/integrations/test_document_store_vendor_category_cutover.py::test_vendor_sdk_imports_stay_inside_provider_packages"
       ],
       "nodes_enumerated": true,
-      "note": "Resolved. Per the registered source only; not re-run in R4b, so no status is set; disposition stays FIX and the nodes are expected green.",
+      "note": "Resolved and re-run in AFS T1. Status FIXED; disposition stays FIX.",
       "nodes_kind": "node_ids",
       "file_scope": [
         "intergrax/integrations/providers/document_store/mongodb/client.py"
       ],
-      "negative_test_id": "NT-KR-17-01"
+      "negative_test_id": "NT-KR-17-01",
+      "status": "FIXED",
+      "evidence_delta": "Run of 2026-12-10 @ 26264b1e28e7feb156bf805a1e567073a6fe457b (.tmp/proof/afs-t1/run1/pytest.log): tests/unit/runtime/integrations/test_document_store_vendor_category_cutover.py passed, including the registered node (fix db2231af0)."
     },
     {
       "id": "KR-18",
@@ -408,12 +415,14 @@
         "tests/unit/architecture/test_ebh_2d_d_application_contract_surface_recertification.py::test_whole_surface_forbids_contract_to_implementation_edges"
       ],
       "nodes_enumerated": true,
-      "note": "Resolved. Per the registered source only; not re-run in R4b, so no status is set; disposition stays FIX and the nodes are expected green.",
+      "note": "Resolved and re-run in AFS T1. Status FIXED; disposition stays FIX.",
       "nodes_kind": "node_ids",
       "file_scope": [
         "intergrax/applications/contracts/environment_profile/root.py"
       ],
-      "negative_test_id": "NT-KR-18-01"
+      "negative_test_id": "NT-KR-18-01",
+      "status": "FIXED",
+      "evidence_delta": "Run of 2026-12-10 @ 26264b1e28e7feb156bf805a1e567073a6fe457b (.tmp/proof/afs-t1/run1/pytest.log): tests/unit/architecture/test_ebh_2d_d_application_contract_surface_recertification.py and test_wa_kr18_contract_root_no_shared_import.py passed (fixes e79f17f8a, 5a13d33cc)."
     },
     {
       "id": "KR-19",
@@ -426,12 +435,14 @@
       "env_proof": "n/a",
       "nodes": null,
       "nodes_enumerated": false,
-      "note": "Resolved. Per the registered source only; not re-run in R4b, so no status is set; disposition stays FIX and the nodes are expected green. Exact test ids are not given in the source.",
+      "note": "Resolved and re-run in AFS T1. Status FIXED; disposition stays FIX. Exact test ids are not given in the source.",
       "nodes_kind": "none",
       "file_scope": [
         "intergrax/runtime/observability/export_boundary.py"
       ],
-      "negative_test_id": "NT-KR-19-01"
+      "negative_test_id": "NT-KR-19-01",
+      "status": "FIXED",
+      "evidence_delta": "Run of 2026-12-10 @ 26264b1e28e7feb156bf805a1e567073a6fe457b (.tmp/proof/afs-t1/run1/pytest.log): tests/unit/test_dep1_dependency_foundation.py and tests/qualification/pdc_x/p6_repair/test_p6r_observability_import.py (the two former strict-xfail cases registry-first and registry-first-core-preset) passed (fix 97a5187b2). Targeted files only; full-suite order not run."
     },
     {
       "id": "KR-20",
