@@ -576,7 +576,9 @@ def test_operator_stop_is_supreme_and_never_cleared_by_the_hooks(
     _stop(env, monkeypatch, capsys)
     goal.stop(_gdir(env), "g", CLI)
     _finish("a1")
-    _subagent_stop(env, "a1")
+    assert _subagent_stop(env, "a1") == ["g/T-01"]
+    item = _rec(env)["items"][0]  # the result is kept, the goal stays stopped
+    assert (item["state"], "producer" in item, _rec(env)["stopped"]) == ("delivered", False, True)
     assert [_stop(env, monkeypatch, capsys, stop_hook_active=flag) for flag in (False, True, False)] == [{}, {}, {}]
     rec = _rec(env)
     assert rec["stopped"] is True and rec["lease"].get("wakeup") is None

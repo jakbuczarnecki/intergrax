@@ -1591,8 +1591,11 @@ def settle_agent(payload: dict) -> list[str]:
             host.finished = True  # it is stopping: the host may not have marked it yet, its slot is free
         seen = {r["id"]: observe(r, view, now, gdir) for r in owned if not r["stopped"]}  # before counting slots
         slots = free_slots([r for r in owned if not r["stopped"]], view, executor_limit(root))
+        touched = {s.split("/", 1)[0] for s in settled}
         for rec in owned:
-            if rec["stopped"]:
+            if rec["stopped"]:  # an Operator stop keeps the result but schedules nothing
+                if rec["id"] in touched:
+                    goal.save(gdir, rec)
                 continue
             _decide(rec, gdir, now, False, view, slots, seen[rec["id"]])
             rec["lease"]["heartbeat"] = now
