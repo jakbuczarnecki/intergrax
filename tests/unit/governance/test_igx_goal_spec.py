@@ -191,8 +191,8 @@ def test_changed_revision_is_surfaced_not_adopted_until_spec_sync(root: Path) ->
 def test_unreadable_structure_binds_the_goal_to_one_scope_criterion(root: Path) -> None:
     (root / "docs" / "spec.md").write_text("# Free text specification\n\nNo task blocks.\n", encoding="utf-8")
     rec = _import(root)
-    assert [i["id"] for i in rec["items"] if i.get("spec_task")] == [goal.SCOPE_ITEM]
-    assert [c["id"] for c in rec["acceptance"]] == [f"{goal.SCOPE_ITEM}:acc"]
+    assert [i["id"] for i in rec["items"] if i.get("spec_task")] == [goal.scope_id("docs/spec.md")]
+    assert [c["id"] for c in rec["acceptance"]] == [f"{goal.scope_id('docs/spec.md')}:acc"]
 
 
 def test_open_with_spec_creates_the_scope_and_spec_sync_is_a_cli_verb(root: Path, tmp_path: Path, monkeypatch) -> None:
@@ -207,3 +207,114 @@ def test_open_with_spec_creates_the_scope_and_spec_sync_is_a_cli_verb(root: Path
     )
     assert goal.main(["spec-sync", "g1", "--session", "s1", "--epoch", "1", *args]) == goal.OK
     assert len(goal.load(gdir, "g1")["items"]) == 4
+
+
+def _spec_v(root: Path, text: str) -> None:
+    (root / "docs" / "spec.md").write_text(text, encoding="utf-8")
+
+
+def test_second_acceptance_change_is_not_dropped_by_the_second_sync(root: Path) -> None:
+    rec = _import(root)
+    _finish_spec(rec)
+    for n, text in enumerate(("second is accepted and audited.", "second is accepted, audited and signed."), 2):
+        _spec_v(root, SPEC.replace("second is accepted.", text))
+        assert goal.sync_spec(rec, root, NOW) == {"reopened": ["AFS-A-02"]}, n
+        item = next(i for i in rec["items"] if i["id"] == "AFS-A-02")
+        assert item["state"] == "ready"  # open again after every accepted change
+        item["state"] = "done"
+    live = [c for c in rec["acceptance"] if c["id"].startswith("AFS-A-02:acc") and c["state"] != "superseded"]
+    assert [c["check"]["value"] for c in live] == ["second is accepted, audited and signed."]
+    assert len(goal.spec_pins(rec)) == 1 and "spec_drift" not in rec
+    _spec_v(root, SPEC)  # back to the first text: a new criterion, never a duplicate id
+    assert goal.sync_spec(rec, root, NOW) == {"reopened": ["AFS-A-02"]}
+    assert len({c["id"] for c in rec["acceptance"]}) == len(rec["acceptance"])
+
+
+def test_sync_adds_a_dependency_new_to_an_existing_task(root: Path) -> None:
+    rec = _import(root)
+    _spec_v(root, SPEC.replace("- **Depends:** none (X before AFS-A-03)", "- **Depends:** AFS-A-03"))
+    goal.sync_spec(rec, root, NOW)  # a cycle (A-01 after A-03 after A-01) is left out, never accepted
+    assert next(i for i in rec["items"] if i["id"] == "AFS-A-01")["after"] == []
+    _spec_v(root, SPEC + "\n#### AFS-A-04 Fourth\n- **Acceptance:** fourth.\n")
+    goal.sync_spec(rec, root, NOW)
+    _spec_v(root, SPEC + "\n#### AFS-A-04 Fourth\n- **Depends:** AFS-A-01\n- **Acceptance:** fourth.\n")
+    goal.sync_spec(rec, root, NOW)
+    assert next(i for i in rec["items"] if i["id"] == "AFS-A-04")["after"] == ["AFS-A-01"]
+
+
+def test_two_specifications_without_task_blocks_get_two_scope_items(root: Path) -> None:
+    (root / "docs" / "other.md").write_text("free text\n", encoding="utf-8")
+    _spec_v(root, "free text\n")
+    rec = _import(root)
+    goal.sync_spec(rec, root, NOW, adopt="docs/other.md")
+    scopes = [i["id"] for i in rec["items"] if i.get("spec_task")]
+    assert len(scopes) == 2 and len(set(scopes)) == 2
+
+
+def test_merge_never_leaves_an_unknown_dependency_and_keeps_other_work_enforced(root: Path) -> None:
+    rec = _import(root)
+    _spec_v(root, SPEC + "\n#### AFS-A-04 Fourth\n- **Acceptance:** fourth.\n")  # drifted: the record lacks A-04
+    (root / "plan.md").write_text(
+        PLAN + "- [ ] new work\n  <!-- igx-after: AFS-A-04 -->\n- [ ] independent work\n", encoding="utf-8"
+    )
+    rc._merge_plan(rec, _import(root, known=rc._plan_keys(rec)))
+    ids = {i["id"] for i in rec["items"]}
+    assert all(set(i["after"]) <= ids for i in rec["items"])
+    work = next(i for i in rec["items"] if i["title"] == "new work")
+    assert work["unmet_after"] == ["AFS-A-04"]  # kept as an explicit marker, not dropped
+    assert goal.check_spec_drift(rec, root)["why"] == "revision"
+    decision = rc.reconcile(rec, _probes())
+    assert decision.outcome == "continue" and "AFS-A-01" in decision.items  # no contradiction: work stays enforced
+    goal.sync_spec(rec, root, NOW)
+    assert work["after"] == ["AFS-A-04"] and "unmet_after" not in work and "spec_drift" not in rec
+
+
+def test_removed_step_covering_an_unknown_task_leaves_the_dependent_marked_not_broken(root: Path) -> None:
+    rec = _import(root)
+    dependent = next(i for i in rec["items"] if i["title"] == "local cleanup")
+    covering = next(i for i in rec["items"] if i["title"] == "AFS-A-01 first package")
+    covering["covers"] = ["AFS-A-09"]
+    dependent["after"] = [covering["id"]]
+    (root / "plan.md").write_text("# plan\nSpecification: docs/spec.md\n\n- [x] local cleanup\n", encoding="utf-8")
+    rc._merge_plan(rec, _import(root, known=rc._plan_keys(rec)))
+    assert dependent["after"] == [] and dependent["unmet_after"] == ["AFS-A-09"]
+    assert goal.check_deps(rec["items"]) is None
+    assert goal.check_spec_drift(rec, root)["why"] == "dependency"
+    assert rc.reconcile(rec, _probes()).outcome != "escalate"
+
+
+def _drifted_export(root: Path) -> tuple[dict, Path]:
+    rec = _import(root)
+    out = root / "exported.md"
+    goal.export_plan(rec, out, root)
+    _spec_v(root, SPEC.replace("third is accepted.", "third is accepted and audited."))
+    return rec, out
+
+
+def test_spec_sync_wins_over_an_older_revision_line_in_the_exported_plan(root: Path) -> None:
+    rec, out = _drifted_export(root)
+    back = goal.import_plan("g", out, "s1", root, NOW)
+    assert back["spec_drift"]["why"] == "revision"  # export, change spec, import -> drift
+    rc._merge_plan(rec, back)
+    assert goal.check_spec_drift(rec, root)["why"] == "revision"
+    goal.sync_spec(rec, root, NOW)
+    assert "spec_drift" not in rec
+    rec["source_plan"] = str(out)
+    rc._merge_plan(rec, goal.import_plan("g", out, "s1", root, NOW, rc._plan_keys(rec)))  # old revision line again
+    assert goal.check_spec_drift(rec, root) is None
+    rc._refresh(root, rec, "s1", NOW)  # the non-pointer path: same order, same result
+    assert "spec_drift" not in rec
+    for item in rec["items"]:
+        item["state"] = "done"
+    _finish_spec(rec)
+    assert rc.reconcile(rec, _probes()).outcome == "close"
+
+
+def test_non_pointer_refresh_reports_and_clears_a_stale_revision_line(root: Path) -> None:
+    rec, out = _drifted_export(root)
+    rec["source_plan"] = str(out)
+    rc._refresh(root, rec, "s1", NOW)
+    assert rec["spec_drift"]["why"] == "revision"
+    goal.sync_spec(rec, root, NOW)
+    rc._refresh(root, rec, "s1", NOW)
+    assert "spec_drift" not in rec
