@@ -761,7 +761,7 @@
         "tests/unit/applications/test_capability_graph_deploy_gate.py",
         "tests/unit/applications/test_package_wiring.py"
       ],
-      "evidence_delta": "Run in worktree at 7e9e036cc (V2: 26 files, 279 passed, 5 failed); see closure record section 6. V2 is mandatory for 051-I, so 051-I stays NOT MET until this is proven or fixed.",
+      "evidence_delta": "Run in worktree at 7e9e036cc (V2: 26 files, 279 passed, 5 failed); see closure record section 6. V2 is mandatory for 051-I, so 051-I stays RESIDUAL until this is shown green in a synced environment.",
       "red_class": "PENDING-ENV",
       "class_basis": "ENV by cause (qdrant-client missing in the worktree venv); no proving run with the extra installed",
       "pending_reason": "Cause visible in the log (missing optional package in the worktree venv), no run with the extra installed. Owner of proving or reclassifying: AFS-W3-22.",
@@ -807,7 +807,7 @@
         "tests/unit/platform_proofs/scenarios/verified_product_identification/test_embedding_configuration.py::test_openai_provider_string_is_configurable"
       ],
       "nodes_enumerated": true,
-      "note": "Registered by AFS-W3-21. Spec AFS-W3-21 names 8 Embedding-config failures; 3 reproduce now (this row plus KR-33). The count 8 appears in no source. Relation to KR-27 (ollama slug, FIXED): KR-27 was closed on proxy files for the integration catalog registration (green at ae162f9bf), none of which is this node; this node reads the VPI scenario bootstrap catalog. KR-27's proxy files were not re-run here, so KR-27 is neither reopened nor re-proven: same slug class, different path, tracked here. negative_test_id is the first listed node (it turns green when the row is fixed); all nodes are in `nodes`.",
+      "note": "Registered by AFS-W3-21. Spec AFS-W3-21 names 8 Embedding-config failures; 2 Embedding-config nodes reproduce now (this row; KR-33 is an unrelated scaffold test). The count 8 appears in no source. Relation to KR-27 (ollama slug, FIXED): KR-27 was closed on proxy files for the integration catalog registration (green at ae162f9bf), none of which is this node; this node reads the VPI scenario bootstrap catalog. KR-27's proxy files were not re-run here, so KR-27 is neither reopened nor re-proven: same slug class, different path, tracked here. negative_test_id is the first listed node (it turns green when the row is fixed); all nodes are in `nodes`.",
       "nodes_kind": "node_ids",
       "file_scope": [
         "platform_proofs/scenarios/verified_product_identification/integrations/embedding/bootstrap.py",
@@ -821,7 +821,7 @@
     },
     {
       "id": "KR-33",
-      "name": "scaffold `test_shared_setting_specs_match_settings_base_source`: `MCP_MOUNT_PATH` is in the shared setting specs but not in the settings base source",
+      "name": "scaffold `test_shared_setting_specs_match_settings_base_source`: test defect, the source scan covers only the `_load_platform_env` body and misses the `MCP_MOUNT_PATH` load in the `_resolve_mcp_mount_path_env` helper",
       "disposition": "FIX",
       "source": "AFS-W3-21 closure record (docs/project/maintainers/qualification/AFS_W3_21_QUALITY_GATE_CLOSURE.md)",
       "owner_node": "PT-G01",
@@ -831,14 +831,14 @@
         "tests/unit/scaffold/test_scaffold_application_configuration.py::test_shared_setting_specs_match_settings_base_source"
       ],
       "nodes_enumerated": true,
-      "note": "Registered by AFS-W3-21 as a configuration-drift red found in the embedding-config candidate run. negative_test_id is the first listed node (it turns green when the row is fixed); all nodes are in `nodes`.",
+      "note": "Registered by AFS-W3-21. A scaffold-configuration test red found in the candidate run; it is not an Embedding-config failure. The product source is correct; the fix is in the test file (file_scope). negative_test_id is the first listed node (it turns green when the row is fixed); all nodes are in `nodes`.",
       "nodes_kind": "node_ids",
       "file_scope": [
         "tests/unit/scaffold/test_scaffold_application_configuration.py"
       ],
       "evidence_delta": "Targeted run at 7e9e036cc; see closure record section 7.1.",
       "red_class": "FIX-OPEN",
-      "class_basis": "still red in source: assertion fails with extra item MCP_MOUNT_PATH on the left set (tests/unit/scaffold/test_scaffold_application_configuration.py:126)",
+      "class_basis": "still red in source: test defect. `settings_loader.py:112` loads `MCP_MOUNT_PATH` in `_resolve_mcp_mount_path_env`, which `_load_platform_env` calls at :173; the test (test_scaffold_application_configuration.py:120-123) scans only from `def _load_platform_env` onward, so the helper's load is missed and `MCP_MOUNT_PATH` shows as an extra spec suffix (assertion at :126)",
       "afs_task": "AFS-W3-22",
       "negative_test_id": "tests/unit/scaffold/test_scaffold_application_configuration.py::test_shared_setting_specs_match_settings_base_source"
     }
