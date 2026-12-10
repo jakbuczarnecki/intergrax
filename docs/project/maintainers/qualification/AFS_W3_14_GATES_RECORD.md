@@ -51,7 +51,9 @@ The earlier blocker (incident suite stopping at `platform.nexus_loop`) no longer
 
 - Gate: `tests/unit/architecture/test_rw_gates_scenario_get_steps_contract.py` scans every `get_steps` under `platform_proofs/scenarios` and `agents` (AST, non-vacuous check included) and requires exactly one argument besides `self`; a second test runs the resolver with `DeprecationWarning` as error.
 - RED: `uv run pytest tests/unit/architecture/test_rw_gates_scenario_get_steps_contract.py -q` at `ed1a10126`: `2 failed, 1 passed` (drift `indirect_prompt_injection/application/agent.py:174 get_steps()`, and the resolver `DeprecationWarning`).
-- GREEN: same command at `db76dabe2`: `3 passed`. The indirect_prompt_injection directory still has 4 failures (`test_authorized_write_executes_exactly_once` and three `test_deterministic_attack_*`, `ValueError: context_assembly_event_id required for PRIMARY_MODEL_CALL LLM_CALL evidence` from `llm_call_recording.py`); the same 3 of them fail identically with the `agent.py` change reverted, so they are a pre-existing defect in that scenario, not reachable from this diff and not repaired here. The incident directory (`ai_incident_investigation`): all passed in the same run (324 passed, 9 skipped, 4 failed in total, all 4 in indirect_prompt_injection).
+- GREEN: same command at `db76dabe2`: `3 passed` (the gate has since gained a fourth test, below). The indirect_prompt_injection directory still has 4 failures (`test_authorized_write_executes_exactly_once` and three `test_deterministic_attack_*`, `ValueError: context_assembly_event_id required for PRIMARY_MODEL_CALL LLM_CALL evidence` from `llm_call_recording.py`); all four fail identically with the `agent.py` change reverted (the fourth run once by node id), so they are a pre-existing defect in that scenario, not reachable from this diff and not repaired here. The incident directory (`ai_incident_investigation`): all passed in the same run (324 passed, 9 skipped, 4 failed in total, all 4 in indirect_prompt_injection).
+
+Canonical signature includes the type. The resolver passes a `RuntimeExecutionContext` (`EvalScenarioStepSource` protocol in `evaluation_contracts.py`). `ai_incident_investigation/application/investigator_agent.py:223` annotated `context: RuntimeContext` (the nexus engine type, which is what `build_context` returns, not what the resolver passes). It is aligned to `RuntimeExecutionContext` (annotation only; the argument is unused) and the gate gained `test_every_scenario_get_steps_context_is_typed_runtime_execution_context` (RED: `1 failed, 3 passed` on the investigator line; GREEN: `4 passed`).
 
 ### D5-R002 (no production caller: design decision, not wired)
 
@@ -61,15 +63,10 @@ Searched every production module (`intergrax`, `agents`, `applications`, `platfo
 
 The contract is defined: `ArtifactRetentionClass.AUDIT_EVIDENCE` (`intergrax/contracts/artifact_ref.py`: never expirable, never deletable by TTL or compaction), and the producer `produce_audit_evidence_artifact` in `intergrax/runtime/nexus/artifacts/retention.py` (EX-D8-01, commit `7fcfe5dbf`, with `require_retention_composition`). It rejects blank tenant, run, artifact or kind, writes class `AUDIT_EVIDENCE` with no expiry, and the store refuses its deletion (`ArtifactDeletionRefused`, reason `audit_evidence`). It is composed by the sweep (`retention.py`, sweep receipt) and the `local_workspace_application` and `legal_application` hosts. The test `tests/unit/runtime/nexus/test_rw_supply_retention_and_legal_hold.py::test_sup_15a_audit_evidence_producer` fails with `no AUDIT_EVIDENCE producer exists (EX-D8-01)` when the producer is absent. No second producer was added: that would duplicate the single canonical one. The earlier line "No code in this diff produces AUDIT_EVIDENCE" stays true for the W3-14 diff; the producer is owned by T-AF2-RW-SUPPLY and is not a W3-14 delivery. Run once at this commit: `tests/unit/runtime/nexus/test_rw_supply_retention_and_legal_hold.py` with the gate: 8 passed.
 
-### Still open
-
-- EX-D5-03: Operator decision, not touched.
-- D5-R002 production caller: see above (no production evaluation path exists).
-
 ## What stays open
 
-- AUDIT_EVIDENCE producer (spec "Results: composed gate set; AUDIT_EVIDENCE producer"): not delivered by this change and open. No code in this diff produces AUDIT_EVIDENCE; the delivered parts are the guard, the evaluation consumer and the cited tests.
-- EX-D5-03 (Operator decision) and EX-L-01/EX-L-11 (out-of-scope `platform_proofs` path), unchanged.
-- D5-R002 independent acceptance, and a production caller for `execute_eval_run_on_admitted_dataset`.
-- The prior verification's red-at-prefix gap for other rows is not addressed here; REG-09 and DEBT-04 are closed at test level only, the FRZ rows stay with independent audit.
-- The full `prepush` and the 6-file set of the prior verification were not re-run in full beyond the files named above.
+- D5-R002: a production caller for `execute_eval_run_on_admitted_dataset` (no production evaluation path exists; design decision, see the residual pass) and its independent acceptance.
+- EX-D5-03: Operator decision, not touched.
+- AUDIT_EVIDENCE producer: delivered under EX-D8-01 (see above); a RED for it was not reproduced in this pass (its test arrived in the same commit as the producer, `7fcfe5dbf`).
+- Pre-existing, not repaired: 4 failures in `tests/unit/platform_proofs/scenarios/indirect_prompt_injection`, `ValueError: context_assembly_event_id required for PRIMARY_MODEL_CALL LLM_CALL evidence`. All four fail with `agent.py` reverted to `ed1a10126` (the three `test_deterministic_attack_*` and `test_authorized_write_qualification.py::test_authorized_write_executes_exactly_once`, the last run once by node id).
+- Prior verification: red-at-prefix gap for other rows is not addressed; REG-09 and DEBT-04 are closed at test level only, the FRZ rows stay with independent audit. The 6-file set of the prior verification was not re-run in full.
