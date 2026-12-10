@@ -19,7 +19,7 @@ Counts: 6 findings; 1 `CONFIRMED_DEFECT` (A4-039, with G-DEF blocker); 5 `CONFIR
 
 | Stage | State |
 |---|---|
-| AUD | pending: independent verifier, bound to run revision `48aaf49c1` |
+| AUD | done: see `V_AUD_INDEPENDENT_VERIFICATION.md` (CONFIRMED_SCOPED, bound to run revision `48aaf49c1`) |
 | COR | pending AUD and the named decisions; negative tests required for each corrected defect |
 | DRV | pending AUD |
 | CLS | pending AUD |
