@@ -137,7 +137,7 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
                 operator.append(waits[it["wait"]]["key"])
             else:
                 live.append(waits[it["wait"]]["key"])
-        elif s in ("failed", "blocked") and it.get("input") != it.get("last_digest"):
+        elif s in ("failed", "blocked") and not it.get("held") and it.get("input") != it.get("last_digest"):
             act = _requeue(it, "input-changed", release=False)  # retried when its input changed
             act["unchanged_retries"] = 0
             actions.append(act)
@@ -377,6 +377,11 @@ def _from_plan(item: dict) -> bool:
     return "plan_key" in item or "plan_state" in item or re.fullmatch(r"s\d+", str(item["id"])) is not None
 
 
+def _plan_keys(rec: dict | None) -> set[str]:
+    """Plan-step keys of a record: what a ``[!]`` line's reason suffix is matched against."""
+    return {i["plan_key"] for i in (rec or {}).get("items", []) if "plan_key" in i}
+
+
 def _merge_plan(rec: dict, new: dict) -> list[str]:
     """Merge the plan's step states into the record. Steps are keyed by their text (``plan_key``), not by position.
 
@@ -427,7 +432,7 @@ def _plan_record(root: Path, plan: Path, session: str, now: float) -> tuple[Path
     gdir = goal.goals_dir(cwd=root)
     prior = next((r for r in _records(gdir) if _same_plan(root, r, plan)), None)
     gid = prior["id"] if prior else "plan-" + hashlib.sha1(str(plan.resolve()).encode()).hexdigest()[:12]  # noqa: S324
-    new = goal.import_plan(gid, plan, session, root, now)
+    new = goal.import_plan(gid, plan, session, root, now, _plan_keys(prior))
     if prior is None:
         return gdir, new
     prior["source_plan"] = str(plan.resolve())  # an older relative path becomes absolute
@@ -467,7 +472,7 @@ def _refresh(root: Path, rec: dict, session: str, now: float) -> list[dict]:
     why = f"plan file missing: {plan}"
     if plan.is_file():
         try:
-            new = goal.import_plan(rec["id"], plan, session, root, now)
+            new = goal.import_plan(rec["id"], plan, session, root, now, _plan_keys(rec))
         except Exception as exc:  # noqa: BLE001 - an undecodable or unreadable plan must not disable the other goals
             why = f"plan file unreadable: {plan}: {exc}"
         else:
@@ -476,7 +481,9 @@ def _refresh(root: Path, rec: dict, session: str, now: float) -> list[dict]:
             return []
     _live_log(root, {"time": now, "session": session, "goal": rec["id"], "reason": why})
     held = [i for i in rec["items"] if _from_plan(i)]
-    rec["items"] = [i for i in rec["items"] if not _from_plan(i)] + [{**i, "state": "blocked"} for i in held]
+    rec["items"] = [i for i in rec["items"] if not _from_plan(i)] + [
+        {**i, "state": "blocked", "held": True} for i in held
+    ]
     return held
 
 
