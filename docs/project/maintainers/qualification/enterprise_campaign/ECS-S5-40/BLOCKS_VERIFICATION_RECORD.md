@@ -1,0 +1,39 @@
+# ECS-S5-40 - BLOCKS impact verification state (five findings)
+
+Revision (read): `3390aebb1917a398698d3002069b49908b3f6a36` (`development`). Contracts C-AUD, C-DEC; evidence V-AUD, V-DEC.
+Rule applied: a BLOCKS impact is removed only after a verified fix (independent, V-AUD) or an Operator decision (D-2). Neither exists as a merged record for any of the five, so all five KEEP BLOCKS. No BLOCKS impact was changed, no limitation accepted, and nothing here is a self-certified verification. Independent V-AUD is arranged by the orchestrator.
+
+## Sources read
+
+- `docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/x/X-08/BLOCKS_IMPACT_READ.md` (EQO-X-08: all five `BLOCKS_ARCH_FREEZE` / `BLOCKED`, owner route `WAIT_FOR_OPERATOR`; no downgrade without an Operator packet).
+- `docs/project/maintainers/qualification/EC25_BLOCKS_EVIDENCE_RECEIPT.md` (M-003, base after PR #1220; states it changes no BLOCKS impact and is not independent exact-SHA evidence).
+- `.../eqo_closure/EQO_B2_DISPOSITION.jsonl` (all five: `OWNER_DECISION`, task EQO-X-08), `.../eqo_closure/EQO_ARCH_FREEZE_IMPACT_MATRIX.jsonl`.
+- Search for an Operator decision (D-2) or an independent audit on these ids in `enterprise_campaign/` and `arch_freeze_program/`: none found at this revision (the ids occur only in the ECS-S0-01 baseline, mapping them to this task).
+
+## Per-finding state
+
+| Finding | Severity | Current verification state | Disposition | Exact blocker (missing input; owner; unblocks) |
+|---|---|---|---|---|
+| EQOA-A1-017 | MEDIUM | Receipt: product defects named by the audit fixed (`C-1`, `C-2` tests pass; `H01-F015` guard present); the roadmap still labels TOOL-LIFE-X `CLOSED - INDEPENDENTLY ACCEPTED`. Receipt is not independent. | KEEP BLOCKS | Operator decision on the roadmap label (or independent exact-SHA evidence for TOOL-LIFE-X); owner Operator / TOOL-LIFE-X stage owner; revision `3390aebb1`; unblocked by a C-DEC record or a V-AUD report bound to an exact SHA. |
+| EQOA-A2-017 | INFO | Receipt: status snapshot outdated; `PDC_SHA_LADDER.md` records `GLOBAL_AUDITED_SHA` PASS_SCOPED and closure publication `feaa2a87d` (PR #603); `PDC_INDEPENDENT_AUDIT.md` G-01 `VERIFIED_FIXED`. Documents read, no PDC gate re-run. | KEEP BLOCKS | Operator decision to change the impact (D-2) after an up-to-date snapshot; owner PDC-X; unblocked by refreshed snapshot plus C-DEC record, or a V-AUD that re-runs the PDC gate at an exact SHA. |
+| EQOA-A3-021 | MEDIUM | Receipt: all 42 `FRZ-OBS/RPL/SEC/REL/REG` freeze-checklist rows `OPEN`; no product defect. | KEEP BLOCKS | Independent freeze evidence for those 42 rows; owner ARCH-FREEZE / PDC-X; unblocked by the ARCH-FREEZE audit settled in ECS-S7-07 (C24: not deferred past freeze). |
+| EQOA-A7-005 | INFO | Receipt: `FRZ-DEBT-01..06` `OPEN`; independent acceptance of `FIND-VBN-PARTIAL` (`PT-VBN`) recorded as not started. | KEEP BLOCKS | Independent acceptance of `PT-VBN` and closure of `FRZ-DEBT-01..06`; owner ARCH-FREEZE; unblocked by a V-AUD record at an exact SHA. Track DECISION (WP12-Q01: DS-5). |
+| EQOA-A7-029 | INFO | Receipt: partly outdated; six of the Operator decisions now COMPLETE/EXECUTED/SUPERSEDED/COMPENSATING (`OD-ENT-02`: live enforcement not in place); `OD-ARCH-FREEZE-01` open. | KEEP BLOCKS | Operator decision `OD-ARCH-FREEZE-01` (admission and closure text); owner Operator; unblocked by its decision record (C-DEC) and then independent verification of the rest. |
+
+Counts: 5 findings, 5 keep BLOCKS with an exact blocker, 0 verified dispositions, 0 BLOCKS removed, 0 missing, 0 double.
+
+## Acceptance status
+
+The ECS-S5-40 acceptance ("each of the five carries a verified disposition, or keeps BLOCKS with an exact blocker; no BLOCKS removed without verification or decision") is met on its second branch for all five. C24 stays open until the blockers above are settled (not later than ECS-S7-07).
+
+## Reproduce
+
+```text
+git rev-parse HEAD                                    # 3390aebb1917a398698d3002069b49908b3f6a36
+read x/X-08/BLOCKS_IMPACT_READ.md and EC25_BLOCKS_EVIDENCE_RECEIPT.md                 # states above
+grep -rlE "A1-017|A7-029|OD-ARCH-FREEZE-01" docs/.../enterprise_campaign docs/.../arch_freeze_program   # no independent verification or D-2 record
+```
+
+## Limits
+
+Read of existing records only. No test or gate was run for this record, so it is not a verification and not independent.
