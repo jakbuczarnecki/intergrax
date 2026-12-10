@@ -377,16 +377,27 @@ def _from_plan(item: dict) -> bool:
     return "plan_key" in item or "plan_state" in item or re.fullmatch(r"s\d+", str(item["id"])) is not None
 
 
-def _merge_plan(rec: dict, new: dict) -> None:
+def _merge_plan(rec: dict, new: dict) -> list[str]:
     """Merge the plan's step states into the record. Steps are keyed by their text (``plan_key``), not by position.
 
     A new step is added; a step gone from the plan is dropped (items from the CLI never are). A changed checkbox or
     changed ``waiting:`` text updates the step and replaces its wait. Everything else stays: lease, wake-up, refusal,
     tests, acceptance, and the state and waits the CLI wrote. The Operator stop of ``stopped-plans.json`` is applied.
+    A changed step text is a new step (the state and waits of the old text are dropped). ``after`` lists follow:
+    a dependency on a step that is only re-keyed (same title, e.g. a legacy ``s<N>`` id) is remapped; a dependency on a
+    step that is really gone is removed, so the dependent step becomes ready (more refusal, never an unknown id).
+    Returns what was removed, for the log.
     """
     keep = {s["id"] for s in new["items"]}
     gone = {i["id"] for i in rec["items"] if _from_plan(i) and i["id"] not in keep}
+    titles = {s["title"]: s["id"] for s in new["items"]}
+    remap = {i["id"]: titles[i["title"]] for i in rec["items"] if i["id"] in gone and i.get("title") in titles}
     rec["items"] = [i for i in rec["items"] if i["id"] not in gone]
+    removed: list[str] = []
+    for i in rec["items"]:
+        after = [remap.get(d, d) for d in i.get("after", [])]
+        removed += [f"{i['id']} after {d}" for d in after if d in gone]
+        i["after"] = [d for d in after if d not in gone]
     rec["waits"] = [w for w in rec["waits"] if w.get("item") not in gone]
     have = {i["id"]: i for i in rec["items"]}
     for step in new["items"]:
@@ -408,6 +419,7 @@ def _merge_plan(rec: dict, new: dict) -> None:
         rec["stopped"], rec["stop"] = True, {"session": new["lease"]["owner"], "at": new["lease"]["heartbeat"]}
     if rec["status"] == "done" and any(i["state"] != "done" for i in rec["items"]):
         rec["status"] = "active"  # the plan was reopened
+    return removed
 
 
 def _plan_record(root: Path, plan: Path, session: str, now: float) -> tuple[Path, dict]:
@@ -418,7 +430,8 @@ def _plan_record(root: Path, plan: Path, session: str, now: float) -> tuple[Path
     new = goal.import_plan(gid, plan, session, root, now)
     if prior is None:
         return gdir, new
-    _merge_plan(prior, new)
+    prior["source_plan"] = str(plan.resolve())  # an older relative path becomes absolute
+    _log_removed(root, prior, now, _merge_plan(prior, new))
     lease = prior["lease"]
     if lease["owner"] != session:  # the plan pointer names this session as owner: a new epoch, the old owner fails
         lease = {
@@ -431,23 +444,39 @@ def _plan_record(root: Path, plan: Path, session: str, now: float) -> tuple[Path
     return gdir, prior
 
 
-def _refresh(root: Path, rec: dict, session: str, now: float) -> list[dict]:
-    """Merge a plan-backed record from its own plan file; returns the plan steps set aside when that file is missing.
+def _log_removed(root: Path, rec: dict, now: float, removed: list[str]) -> None:
+    if removed:
+        _live_log(
+            root,
+            {"time": now, "goal": rec["id"], "reason": "dependency on a removed plan step dropped", "after": removed},
+        )
 
-    A missing plan file is logged with its reason; its steps are not judged (never a refusal) and are put back by the
-    caller, so the record keeps them for when the file returns.
+
+def _refresh(root: Path, rec: dict, session: str, now: float) -> list[dict]:
+    """Merge a plan-backed record from its own plan file; returns the plan steps set aside when that file is missing
+    or unreadable (one bad plan file affects only its own goal).
+
+    The reason is logged. The set-aside steps stay in the judged view as ``blocked`` copies: a dependency on one is
+    not satisfied for the dependent item only (never a goal-wide contradiction), independent ready items are still
+    enforced, and the caller puts the original steps back before saving.
     """
     src = rec.get("source_plan")
     if not src:
         return []
     plan = plan_path(root, src)
+    why = f"plan file missing: {plan}"
     if plan.is_file():
-        rec["source_plan"] = str(plan)  # an older relative path becomes absolute here
-        _merge_plan(rec, goal.import_plan(rec["id"], plan, session, root, now))
-        return []
-    _live_log(root, {"time": now, "session": session, "goal": rec["id"], "reason": f"plan file missing: {plan}"})
+        try:
+            new = goal.import_plan(rec["id"], plan, session, root, now)
+        except Exception as exc:  # noqa: BLE001 - an undecodable or unreadable plan must not disable the other goals
+            why = f"plan file unreadable: {plan}: {exc}"
+        else:
+            rec["source_plan"] = str(plan)  # an older relative path becomes absolute here
+            _log_removed(root, rec, now, _merge_plan(rec, new))
+            return []
+    _live_log(root, {"time": now, "session": session, "goal": rec["id"], "reason": why})
     held = [i for i in rec["items"] if _from_plan(i)]
-    rec["items"] = [i for i in rec["items"] if not _from_plan(i)]
+    rec["items"] = [i for i in rec["items"] if not _from_plan(i)] + [{**i, "state": "blocked"} for i in held]
     return held
 
 
@@ -586,16 +615,21 @@ def live_stop(event: dict) -> dict | None:  # noqa: C901
     with goal.locked(gdir):
         recs = {r["id"]: r for r in _records(gdir) if r.get("status") != "done" and r["lease"].get("owner") == session}
         if owns_plan and plan is not None:
-            _, prec = _plan_record(root, plan, session, now)
-            recs[prec["id"]] = prec
-            pointer_id = prec["id"]
+            try:
+                _, prec = _plan_record(root, plan, session, now)
+            except Exception as exc:  # noqa: BLE001 - one bad plan file affects only its own goal
+                _live_log(root, {"time": now, "session": session, "reason": f"plan file unreadable: {plan}: {exc}"})
+            else:
+                recs[prec["id"]] = prec
+                pointer_id = prec["id"]
         for rec in recs.values():
             held = [] if rec["id"] == pointer_id else _refresh(root, rec, session, now)  # each from its own plan file
-            if rec.get("status") == "done" or (held and not rec["items"]):
+            ids = {h["id"] for h in held}
+            if rec.get("status") == "done" or (held and all(i["id"] in ids for i in rec["items"])):
                 continue
             text, closed = _judge(rec, gdir, now, active)
             if held:  # the plan file is missing: its steps are neither judged nor closed over
-                rec["items"] += held
+                rec["items"] = [i for i in rec["items"] if i["id"] not in ids] + held
                 if closed:
                     rec["status"], closed = "active", False
             goal.save(gdir, rec)

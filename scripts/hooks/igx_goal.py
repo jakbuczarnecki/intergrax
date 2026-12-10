@@ -799,7 +799,9 @@ def import_plan(goal: str, plan: Path, session: str, root: Path, now: float) -> 
         if not m:
             continue
         mark, title = m.group(1).lower(), m.group(2)
-        key = " ".join(_WAITING.sub("", title).rstrip(" -:").split()).lower()  # the step text without mark and wait
+        base = _WAITING.sub("", title).rstrip(" -:")
+        base = base.split(" - ")[0] if mark == "!" else base  # a blocked step's `- <reason>` is not part of its key
+        key = " ".join(base.split()).lower()  # the step text without mark, reason and wait
         seen[key] = seen.get(key, 0) + 1
         if seen[key] > 1:
             key = f"{key} #{seen[key]}"  # a duplicate step gets an occurrence suffix
@@ -824,11 +826,14 @@ def repo_root(start: Path) -> Path:
 
 
 def clear_stopped_plan(root: Path, source_plan: str) -> None:
-    """Drop the plan from the legacy ``stopped-plans.json`` so a later merge does not stop the record again."""
+    """Drop the plan from the legacy ``stopped-plans.json`` so a later merge does not stop the record again.
+
+    A relative ``source_plan`` (older record) is relative to the checkout ``root``, as everywhere else."""
     path = root / ".tmp/session/autonomy/stopped-plans.json"
+    plan = Path(source_plan)
     with contextlib.suppress(OSError, ValueError):
         data = json.loads(path.read_text(encoding="utf-8"))
-        if data.pop(str(Path(source_plan).resolve()), None) is not None:
+        if data.pop(str((plan if plan.is_absolute() else root / plan).resolve()), None) is not None:
             path.write_text(json.dumps(data), encoding="utf-8")
 
 
@@ -965,7 +970,7 @@ def _run(a) -> dict:  # noqa: ANN001, C901, PLR0911, PLR0912
         return {"stopped": goal}
     if verb == "resume":
         rec = resume(gdir, goal)
-        if rec.get("source_plan"):
+        if rec.get("source_plan") and not a.shadow:  # the shadow store never touches the real stopped-plans file
             clear_stopped_plan(repo_root(root), rec["source_plan"])  # the legacy stop file would stop it again
         return {"resumed": goal}
     if verb == "import-plan":
