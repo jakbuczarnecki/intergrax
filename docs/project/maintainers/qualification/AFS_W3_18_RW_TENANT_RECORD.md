@@ -1,0 +1,33 @@
+# AFS-W3-18 / AFS-W3-19 closure record (RW-TENANT)
+
+Specification: docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md (AFS-W3-18, AFS-W3-19)
+
+Base: `origin/development` 5eb10df00 (AFS-W3-08 merged, #1433). Legacy refs: T-AF2-RW-TENANT, T-IGX-051-A, T-IGX-078-D.
+
+## Acceptance: "tenant negative tests red at prefix, green after"
+
+| Clause | Evidence |
+|---|---|
+| T-IGX-051-A landed | #1191 (a7982d375), review PASS c08c7a879 (`governance/tickets/T-IGX-051-A.md`, Review: PASS @ 73b62da4b) |
+| FRZ-TEN-10 (NT-TEN-10-1/-2: missing or client-asserted tenant rejected, never `default`) | Run on this base: `uv run pytest -q` over `tests/unit/applications/` `test_serving_defaults_tenant_fail_closed`, `test_tenant_residuals_fail_closed`, `test_tenant_residuals_lab_scaffold_attestation`, `test_strict_task_routes_require_principal`, `test_checkpoint_introspection_tenant_fail_closed`, `test_rw_tenant_hosted_session_per_tenant`, `test_rw_tenant_online_evaluation_observation`, `test_rw_tenant_strict_unscoped_memory`, `test_ten_02_composed_host_tenant_isolation`, `test_wf_serving_tenant_fail_closed`, `test_wf_tenant_evaluation_fail_closed`, `test_research_run_request_missing_tenant_id_eqo_a4_027`: 115 passed. `uv run --extra mcp pytest -q tests/unit/applications/test_rw_tenant_mcp_client_asserted_tenant.py`: 5 passed (the default env lacks `fastmcp`; the extra is required). The serving schema fields are now required (`tenant_id: str = Field(min_length=1, pattern=r"\S")`) in the local workspace and attestation routers; the governed contractor and dispute sim schemas default to `None` and reject at the route. |
+| Prefix red | The red side of these tests is recorded in `governance/tickets/T-IGX-051-A.md` (`med1_red.log`, 3 failed against the pre-fix wiring) and in the #1191 test file `test_tenant_residuals_lab_scaffold_attestation.py`. |
+| TENANT-X gate (tenant SEC rows) | First run of `tests/qualification/tenant_x/test_tenant_x_*_fast.py`, `test_r4_call_site_scanner.py`, `test_tenant_x_final_r1_integrity.py`, `test_tenant_x_replay_carrier_reclassification.py`: 179 passed, **3 failed** (RED): the replay carrier delta gate found 875 class-field tenant carriers against the pin of 849 (26 unclassified, digest `d9e16401...`). |
+
+## Defect repaired (RED then GREEN)
+
+The 26 carriers are real tenant_id fields added after the 849 pin: 24 in `intergrax/runtime/adaptive/agent_design_search/` (ADAS), `AsyncTaskHandle` (`intergrax/applications/_shared/async_task_dispatch.py`, from #1191) and `RuntimeEventView` (`intergrax/runtime/events/transport_read.py`). Each is classified TENANT_SCOPED with a reason in `REPLAY_P7_ADDED_CLASSIFICATION`, the pin is raised to 875 and the ids digest re-pinned in `tests/qualification/tenant_x/_replay_x_carrier_reconciliation.py`.
+
+- RED: `test_real_data_has_no_violation`, `test_swap_with_unchanged_count_fails_through_the_digest`, `test_gate_helper_raises_on_a_wrong_digest` failed on the base.
+- GREEN: the same three plus the `*_current_head.py` TENANT-X files and `test_tenant_x_final_r1_r1_integrity.py`: 50 passed.
+- The swap-with-unchanged-count test remains the guard that a silent carrier swap changes the digest.
+
+## AFS-W3-19 (T-IGX-078-D, FRZ-TEN-02 / FRZ-TEN-07)
+
+- Plan Verification command (`uv run pytest -q tests/unit/scripts/test_t01_runtime_event_tenant_propagation_emitters.py tests/unit/scripts/test_check_runtime_event_tenant_propagation.py tests/unit/runtime/events/test_event_id_persistence_semantics.py tests/unit/runtime/kernel/test_step_kernel.py`): 103 passed, including `test_nt_t01_a4_006_seeded_emitter_without_tenant_is_reported`.
+- Independent review: `governance/tickets/T-IGX-078-D.md` records `Review: PASS @ 6897ec8a1e55ffdbe6f24ca76dfff03694c722c8` (reviewer session cli_7225a3da-68e8-4b7a-a752-45e5f74d0687, #1333). Predecessor T-IGX-051-A is landed (above).
+- Per-row RED/GREEN: the seeded-emitter negative node is the RED case of the gate; its GREEN is the run above. The event tenant carrier `RuntimeEventView` is classified in the TENANT-X gate by this change.
+
+## Residuals
+
+- The ticket lifecycle state line of T-IGX-078-D still reads `plan_approved`; this record does not edit it.
+- Broad tenant suites were not run (test budget); only the targeted files above.
