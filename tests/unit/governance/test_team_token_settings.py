@@ -62,8 +62,9 @@ def test_new_hooks_are_present_with_expected_matchers() -> None:
         g.get("matcher") == "compact|resume" and "igx_compact_pointer.py" in json.dumps(g)
         for g in hooks["SessionStart"]
     )
-    reads = [g for g in hooks["PreToolUse"] if g.get("matcher") == "Read" and "igx_read_budget.py" in json.dumps(g)]
-    assert len(reads) == 1 and reads[0]["hooks"][0]["timeout"] == 10
+    # A4: the read budget runs inside the read guard process; it has no registration of its own.
+    assert "igx_read_budget.py" not in blob["PreToolUse"]
+    assert [g for g in hooks["PreToolUse"] if g.get("matcher") == "Read"] and "igx_read_guard.py" in blob["PreToolUse"]
 
 
 def test_every_hook_command_references_an_existing_script() -> None:
@@ -75,8 +76,9 @@ def test_every_hook_command_references_an_existing_script() -> None:
                 assert (ROOT / "scripts" / "hooks" / match.group(1)).is_file()
 
 
-def test_test_log_hint_hook_is_wired_additively_on_bash() -> None:
-    groups = [
-        g for g in TEAM["hooks"]["PreToolUse"] if g.get("matcher") == "Bash" and "igx_test_log_hint.py" in json.dumps(g)
-    ]
-    assert len(groups) == 1 and groups[0]["hooks"][0]["timeout"] == 10
+def test_test_log_hint_runs_inside_the_bash_guard_process() -> None:
+    # A4: one process per shell call; the hint has no registration of its own.
+    assert "igx_test_log_hint.py" not in json.dumps(TEAM["hooks"])
+    bash = [g for g in TEAM["hooks"]["PreToolUse"] if g.get("matcher") == "Bash|PowerShell"]
+    assert len(bash) == 1 and "igx_bash_guard.py" in json.dumps(bash[0])
+    assert "if" not in bash[0]["hooks"][0]
