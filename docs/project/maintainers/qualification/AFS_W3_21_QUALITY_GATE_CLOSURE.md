@@ -24,7 +24,7 @@ Implementer session: local_cd8f723d-9d17-48a4-8eeb-2c20609a1097
 | T-IGX-046-D | MET (documentation scope); one adjacent stale-doc residual outside the write set | R-046-1 FIX (separate doc owner) |
 | T-IGX-051-I | RESIDUAL (V2 is mandatory and red: 5 ENV-class nodes, register KR-30; V4 final census MET by static read at `7e9e036cc`, step-0 census not replayed; A4-007 not closed by design) | R-051-1 ENV, R-051-2 FIX, R-051-3 FIX |
 
-Also: the "8 Embedding-config failures": 2 Embedding-related nodes reproduce at this commit (both FIX, KR-32); the count 8 matches no source and the other 6 are not red here, see section 7.1. One unrelated scaffold test red (KR-33, FIX, a test defect) surfaced in the same run. Every red measured in this record is a row in the known-red register (KR-29..KR-33, class and AFS-W3-22 mapping); 0 unclassified.
+Also: the "8 Embedding-config failures": 2 Embedding-related nodes reproduce at this commit (both FIX, KR-32); the count 8 comes from the roadmap plan and is reconciled with #1120 in section 7.1: 6 named nodes were FIXED by #1120 (green here), 2 are red (KR-32). One unrelated scaffold test red (KR-33, FIX, a test defect) surfaced in the same run. Every red measured in this record is a row in the known-red register (KR-29..KR-33, class and AFS-W3-22 mapping); 0 unclassified.
 
 ## 1. T-IGX-043-D: skill execution pin durability and KV durability attestation (EQOA-A4-002)
 
@@ -246,11 +246,27 @@ Verified here: V1 (21 passed), V3 (exit 0), ruff, and the V4 final census (S11).
 
 ## 7. Embedding-config failures and environment notes
 
-All environment-class failures seen here (redis x5 in 1.1; qdrant-client x5 in 6.1; a `pyarrow` collection error in an unrelated probe) come from the worktree `uv run` environment lacking the `dev`/`dev-ci`/`vector-qdrant` dependencies. They are ENV, not product defects, but this record did not run them in a fully synced environment, so no green is claimed for those nodes.
+All environment-class failures seen here (redis x5 in 1.1; qdrant-client x5 in 6.1) come from the worktree `uv run` environment lacking the `dev`/`dev-ci`/`vector-qdrant` dependencies. They are ENV, not product defects, but this record did not run them in a fully synced environment, so no green is claimed for those nodes.
 
 ### 7.1 Embedding-config failures
 
-AFS-W3-21 counts eight Embedding-config failures. No source lists them by node id (greps of docs, governance and the qualification tree find only the spec line). So the candidate files were run once, targeted, at `7e9e036cc` (log `.tmp/session/w3-21/emb.log`): the VPI `test_embedding_*` files, `tests/unit/rag/embedding/*`, the `test_p2_002_b1/b2/b3` integration files, `config_x/test_config_x_fc3_vendor_slug_defaults.py`, `pdc_x/p6_ecapfix/test_p6_ecapfix_openai_embedding_resolve.py`, `test_platform_configuration_reference.py`, `test_scaffold_application_configuration.py`, plus `test_nt_ent_iso_red_first_probes.py`. Result: **3 failed, 254 passed, 2 skipped**. Two failures are Embedding-config (KR-32); the third is a scaffold test that is not embedding-related (KR-33) and is not counted toward the eight.
+AFS-W3-21 counts eight Embedding-config failures. Sources: `agent-env/plans/archive/ARCH_FREEZE_ROADMAP_PLAN.md:255` ("Pre-existing red app tests (EmbeddingProviderConfigurationError, 8 tests)", classify in S0.2); `governance/tickets/T-IGX-051-B.md:70` (the AF-V2 residual names four `tests/unit/applications/test_policy_wiring.py` nodes at `:858/:895/:920/:977`, red at base for `EmbeddingProviderConfigurationError`, and two `tests/integration/platform_plugins/test_plugin_engine_cross_flow.py` nodes at `:362` and `:426`); `agent-env/plans/archive/ARCH_FREEZE_G2_ACCOUNT.md:34` (W-04 "8 embedding-config failures classified", MET by #1120, merge `2081c5444`, ticket T-IGX-229-A). Neither source lists all eight by node id; six are named by the ticket and the other two are inferred below.
+
+**Run 1** (targeted, one process, `7e9e036cc`, log `.tmp/session/w3-21/pw.log`): `tests/unit/applications/test_policy_wiring.py`, `tests/integration/platform_plugins/test_plugin_engine_cross_flow.py`, `tests/qualification/pdc_x/p6_debt/test_p6debt_ollama_single_manifest.py` (the KR-27 proxy file in the `af-r4b/run3` junit), `tests/unit/integrations/test_p2_002_b3_runtime_binding_extension.py`: **45 passed, 0 failed**.
+
+| # | Node | Source | State | Evidence |
+|---|---|---|---|---|
+| 1 | `test_policy_wiring.py::test_strict_wire_application_environment_allows_valid_policy_plugin` (was `:858`) | T-IGX-051-B:70 | **fixed** | `2081c5444` (#1120, T-IGX-229-A: strict wiring fixtures compose an explicit embedding binding via `lab_embedding_provider_slug()`); green in Run 1 |
+| 2 | `..::test_strict_wire_application_environment_fails_on_unqualified_policy_plugin` (`:895`) | same | **fixed** | same |
+| 3 | `..::test_strict_wire_application_environment_fails_on_invalid_policy_target` (`:920`) | same | **fixed** | same |
+| 4 | `..::test_strict_wire_application_environment_fails_on_broken_policy_plugin_load` (`:977`) | same | **fixed** | same |
+| 5 | `test_plugin_engine_cross_flow.py::test_strict_application_plugin_cross_flow_happy_path` (`:362`) | same | **fixed** | `2081c5444` (the ticket records it as a fixture-setup error, not necessarily the embedding error); green in Run 1 |
+| 6 | `..::test_strict_application_plugin_cross_flow_rejects_invalid_plugin` (`:426`) | same | **fixed** | same |
+| 7, 8 | inferred, not sourced by node id: `test_policy_wiring.py::test_handler_discovery_occurs_once_per_bundle` and `::test_strict_wire_application_environment_discovery_disabled_policy_report_acceptable` | the #1120 diff of `test_policy_wiring.py` also adds the embedding binding in these two tests | **fixed** (inference) | `2081c5444`; green in Run 1 |
+
+So of the eight, none of the policy_wiring or cross_flow nodes is red at this commit; the roadmap's S0.2 classification was FIX and #1120 closed it. This reconciles with the W-04 row (MET). The two Embedding-config reds that exist now are different nodes (KR-32, below) and are not among the eight.
+
+**Run 2** (targeted candidate files, one process, log `.tmp/session/w3-21/emb.log`): the VPI `test_embedding_*` files, `tests/unit/rag/embedding/*`, the `test_p2_002_b1/b2/b3` integration files, `config_x/test_config_x_fc3_vendor_slug_defaults.py`, `pdc_x/p6_ecapfix/test_p6_ecapfix_openai_embedding_resolve.py`, `test_platform_configuration_reference.py`, `test_scaffold_application_configuration.py`, plus `test_nt_ent_iso_red_first_probes.py`. Result: **3 failed, 254 passed, 2 skipped**. Two failures are Embedding-config (KR-32); the third is a scaffold test that is not embedding-related (KR-33) and is not one of the eight.
 
 | Node | Cause | Class | Register row |
 |---|---|---|---|
@@ -258,7 +274,9 @@ AFS-W3-21 counts eight Embedding-config failures. No source lists them by node i
 | `test_embedding_configuration.py::test_openai_provider_string_is_configurable` | same error with slug `openai` | **FIX** | KR-32 |
 | `tests/unit/scaffold/test_scaffold_application_configuration.py::test_shared_setting_specs_match_settings_base_source` | test defect, not an embedding failure: the test scans the source only from `def _load_platform_env` onward (`test_scaffold_application_configuration.py:120-123`) and misses the `MCP_MOUNT_PATH` load in the helper `_resolve_mcp_mount_path_env` (`settings_loader.py:112`, called at :173), so `MCP_MOUNT_PATH` looks like an extra spec suffix (:126). The product source is correct | **FIX** (test) | KR-33 |
 
-Mapping to the eight: 2 Embedding-config nodes are red now (KR-32); the other six are not red at this commit. KR-27 (ollama slug, integration catalog registration) is FIXED by its proxy files (green at `ae162f9bf`, not re-run here); the `ollama` failure above is the VPI scenario bootstrap, a different path that no KR-27 proxy file covers, so KR-27 is neither reopened nor re-proven and the node is tracked in KR-32; the four strict deploy-gate nodes that were red on the embedding provider at `dd2723ce2` were fixed by `29b399884` (PR 907, `PT_Q02_REAUDIT_RESULT_2026-12-05.md:39`) and now fail only for the missing `qdrant-client` extra (ENV, KR-30). The eight cannot be tied to one earlier log, so this is an account by evidence, not a proof of which five. One file in the candidate set, `test_p2_002_b3_runtime_binding_extension.py`, does not collect here (`pyarrow` missing, ENV; the `platform-proofs-vpi-dataset` group is not synced), so it is not measured; it falls under the ENV rows KR-01 and its proof. Nothing in the candidate run is unclassified.
+KR-27 (ollama slug, integration catalog registration): its proxy file `tests/qualification/pdc_x/p6_debt/test_p6debt_ollama_single_manifest.py` was re-run in Run 1 and is green at `7e9e036cc`, so KR-27 stays FIXED. The `ollama` failure in KR-32 is the VPI scenario bootstrap, a different path that this proxy file does not cover; it is tracked in KR-32 and does not reopen KR-27. The four strict deploy-gate nodes that were red on the embedding provider at `dd2723ce2` were fixed by `29b399884` (PR 907, `PT_Q02_REAUDIT_RESULT_2026-12-05.md:39`) and now fail only for the missing `qdrant-client` extra (ENV, KR-30).
+
+`test_p2_002_b3_runtime_binding_extension.py` collects and passes here (Run 1; it was also in Run 2). No `pyarrow` collection error was reproduced for it, so no new ENV row and no KR-01 file-list change is needed; KR-01 keeps covering the VPI modules that import `pyarrow`. Nothing in these runs is unclassified.
 
 ## 8. Known-red register rows added
 
