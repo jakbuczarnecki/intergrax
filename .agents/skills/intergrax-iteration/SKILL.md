@@ -9,6 +9,6 @@ Read and follow the canonical rule (SSOT): `agent-env/rules/intergrax-iteration.
 
 Key reminders:
 - `ONE DOMAIN = ONE NEW CHAT`: work on one architecture/plan domain pair per conversation.
-- Track product batches in `governance/tickets/T-IGX-*.md`.
+- Track work in the active plan and the PR description; a campaign plan starts with its `Specification: <path>` line (core, Delivery specifications).
 - Never violate four-tier boundaries: `intergrax/ ↛ agents/|applications/`, `agents/ ↛ applications/`.
 - Load `docs/project/technical/guides/AGENT_INSTRUCTIONS.md` or `SYMBOL_INDEX.md` only when needed by the task.

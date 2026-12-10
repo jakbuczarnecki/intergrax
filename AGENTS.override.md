@@ -17,11 +17,11 @@ agents/ MUST NOT import from applications/
 applications/ MAY import from agents/ and intergrax/
 ```
 
-**Doc pairs:** `docs/project/architecture/<DOMAIN>.md` ↔ `docs/project/maintainers/plans/<DOMAIN>.md`; capability features under `docs/project/capabilities/` (hub [`README.md`](docs/project/capabilities/README.md)).
+**Execution scope:** core, Delivery specifications. Architecture/plan doc pairs are reference.
 
 ## Rule loading (Cursor · Claude Code)
 
-**On demand only** (Cursor `@file`, Claude Code `/<rule-id>`, or Operator request): rules in [`agent-env/rules/`](agent-env/rules/) (`intergrax-iteration`, `intergrax-ci-hotfix`), full routing and O1 report [`AGENT_INSTRUCTIONS.md`](docs/project/technical/guides/AGENT_INSTRUCTIONS.md). Max 3 extra reads with reason; escalate out-of-scope edits. Hooks/CI: [`ENTERPRISE_QUALITY_WORKFLOW.md`](docs/project/technical/guides/ENTERPRISE_QUALITY_WORKFLOW.md). Token setup: [`CURSOR_TOKEN_SETUP.md`](docs/project/technical/guides/CURSOR_TOKEN_SETUP.md).
+**On demand only** (Cursor `@file`, Claude Code `/<rule-id>`): rules in [`agent-env/rules/`](agent-env/rules/); routing and O1 report [`AGENT_INSTRUCTIONS.md`](docs/project/technical/guides/AGENT_INSTRUCTIONS.md). Max 3 extra reads with reason. Hooks/CI: [`ENTERPRISE_QUALITY_WORKFLOW.md`](docs/project/technical/guides/ENTERPRISE_QUALITY_WORKFLOW.md).
 
 ## Delivery
 
@@ -31,7 +31,7 @@ applications/ MAY import from agents/ and intergrax/
 ## Branch safety
 
 - Default branch `development`; stay on the operator-named branch.
-- Without operator approval: no `git checkout <sha>`/`-b`, `git switch --detach`/`-c` on the main checkout; never end it detached. In own worktrees and branches git management is routine.
+- Without operator approval: no `git checkout <sha>`/`-b`, `git switch --detach`/`-c` on the main checkout; never end it detached. Own worktrees and branches: routine.
 - Own work: `git worktree add -b` per `/igx-worktree`; never alter another checkout.
 - Pinned SHA: fetch `development`; `merge-base --is-ancestor <SHA> HEAD` must pass else escalate; record HEAD.
 - Before ending: `git symbolic-ref HEAD` must succeed.
@@ -46,7 +46,7 @@ applications/ MAY import from agents/ and intergrax/
 
 ## Test budget
 
-- Max 10 concurrent `uv run pytest` machine-wide; start at >= 3 GB free RAM. One `uv run pytest`/ruff per step, many paths; no xdist (`-n`); split long runs. Batch Verification: test once per package, stage or publication gate (not per edit), few invocations, no repeated PASS, trust executor evidence.
+- Max 10 concurrent `uv run pytest` machine-wide; start at >= 3 GB free RAM. One `uv run pytest`/ruff per step, many paths; no xdist (`-n`); split long runs. Batch Verification: test once per package or gate, not per edit; no repeated PASS; trust executor evidence.
 
 ## Token use
 
@@ -65,10 +65,13 @@ applications/ MAY import from agents/ and intergrax/
 
 - The Operator's order in chat (or an accepted plan) authorizes the task and its scope. No mandate, ticket, `Ref:`, certificate or evidence PR exists.
 - Ordinary change (product code, `tests/`, `docs/`): own branch, proportionate tests, commit, push, PR (description = record), `igx_gov merge`.
-- Elevated change (guard class `elevated`, `governance/merge_policy/protected_paths.yaml`): same path, plus independent review in the PR description (`Implementer session:`, `## Review`: `Review: PASS @ <head sha>`, `Reviewer session:`), SHA binding and the non-weakening check (`/igx-autonomy`). `History: preserve`: merge commit.
-- Exit 2 (failed gate) is fixable: fix, re-run `igx_gov merge` (2 ineffective attempts, then `ESCALATION`). Exit 3: Operator-tier path, invalid or tampered policy file, or reserved decision.
+- Elevated change (guard class `elevated`, `governance/merge_policy/protected_paths.yaml`): same path, plus the independent review record, SHA binding and the non-weakening check (`/igx-autonomy`). `History: preserve`: merge commit.
+- Exit 2 (failed gate): fix, re-run `igx_gov merge` (2 ineffective attempts, then `ESCALATION`). Exit 3: Operator-tier path, invalid or tampered policy, or reserved decision.
 - Reserved: layer-A rules and policy, Operator-tier paths, security, secrets, production configuration, deploy, new vendors, GitHub settings, irreversible operations, requirement changes, qualification statuses.
 - Qualification only when required before `main`; never claim an unrun PASS.
+## Delivery specifications
+
+- Campaign, roadmap, layer or module order: first take its spec in `docs/project/maintainers/delivery-specifications/` as sole scope (others: reference); no unambiguous one: `ESCALATION: missing-access`. Plan line 1, handoffs, briefs: `Specification: <path>`.
 ## Autonomy
 
 - Bounded to the assigned task; writing a plan or roadmap never starts it. Execute step by step; never ask for a go-ahead to start, continue, commit, test, retry or take the next step: decide from plan, ADRs, rules, code.
@@ -127,7 +130,8 @@ or Antigravity tools in Codex. Apply the task-bound File Exchange role routing b
 - `ci-investigator`: tester, max 1; serial Test contract execution, no commits
   or product edits. This uses the existing tester map, without adding authority.
 - `igx-reviewer`: reviewer, read-only, max 1; no shell; never G6/IIAC PASS.
-- Every worker receives the ticket, read/edit scopes, acceptance criteria,
+- Every worker receives `Specification: <path>` and its step (core,
+  Delivery specifications), read/edit scopes, acceptance criteria,
   worktree path, test contract, and the required `DONE:`/`BLOCKED:` report.
 - Workers never spawn workers. Inherit the parent model and reasoning settings;
   use an explicit model only when the operator authorizes it. Do not translate
@@ -157,7 +161,7 @@ Standing runtime policy (Operator's system-wide role-routing request): this scop
 role for the top-level Codex session, independently of model. A bare assigned
 `coordination/<roadmap>/<task>/SPEC.md` path selects Executor; an explicit
 Architect / Coordinator assignment naming the canonical instructions and
-roadmaps selects Coordinator. Otherwise retain the default orchestrator.
+domains selects Coordinator. Otherwise retain the default orchestrator.
 Do not ask for a separate consent template for each eligible task. The hook
 records the assignment in session-owned temporary state from UserPromptSubmit;
 a new unrelated user prompt clears it; a bare matching REPORT path or explicit continuation preserves an existing Coordinator assignment. Do not fabricate or edit that state.

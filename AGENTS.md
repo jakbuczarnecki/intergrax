@@ -16,11 +16,11 @@ agents/ MUST NOT import from applications/
 applications/ MAY import from agents/ and intergrax/
 ```
 
-**Doc pairs:** `docs/project/architecture/<DOMAIN>.md` ↔ `docs/project/maintainers/plans/<DOMAIN>.md`; capability features under `docs/project/capabilities/` (hub [`README.md`](docs/project/capabilities/README.md)).
+**Execution scope:** core, Delivery specifications. Architecture/plan doc pairs are reference.
 
 ## Rule loading (Cursor · Claude Code)
 
-**On demand only** (Cursor `@file`, Claude Code `/<rule-id>`, or Operator request): rules in [`agent-env/rules/`](agent-env/rules/) (`intergrax-iteration`, `intergrax-ci-hotfix`), full routing and O1 report [`AGENT_INSTRUCTIONS.md`](docs/project/technical/guides/AGENT_INSTRUCTIONS.md). Max 3 extra reads with reason; escalate out-of-scope edits. Hooks/CI: [`ENTERPRISE_QUALITY_WORKFLOW.md`](docs/project/technical/guides/ENTERPRISE_QUALITY_WORKFLOW.md). Token setup: [`CURSOR_TOKEN_SETUP.md`](docs/project/technical/guides/CURSOR_TOKEN_SETUP.md).
+**On demand only** (Cursor `@file`, Claude Code `/<rule-id>`): rules in [`agent-env/rules/`](agent-env/rules/); routing and O1 report [`AGENT_INSTRUCTIONS.md`](docs/project/technical/guides/AGENT_INSTRUCTIONS.md). Max 3 extra reads with reason. Hooks/CI: [`ENTERPRISE_QUALITY_WORKFLOW.md`](docs/project/technical/guides/ENTERPRISE_QUALITY_WORKFLOW.md).
 
 ## Delivery
 
