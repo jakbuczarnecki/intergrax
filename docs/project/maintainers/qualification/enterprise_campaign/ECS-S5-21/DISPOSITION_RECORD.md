@@ -17,7 +17,7 @@ Counts: 4 findings; 2 `CONFIRMED_DEFECT` (each with a G-DEF exact blocker), 1 `R
 
 | Stage | State |
 |---|---|
-| AUD | pending: independent verifier, bound to run revision `dda5f69` |
+| AUD | done: `V_AUD_INDEPENDENT_VERIFICATION.md` (PASS_WITH_CORRECTIONS, bound to run revision `dda5f69`) |
 | COR | pending AUD: corrections for EQOA-A4-034 and EQOA-A4-045 once the owner decisions exist; negative tests required for each corrected defect |
 | DRV | pending AUD |
 | CLS | pending AUD |
