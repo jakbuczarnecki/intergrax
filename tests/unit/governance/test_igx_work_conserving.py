@@ -509,6 +509,17 @@ def test_an_executor_that_finished_before_any_stop_bound_it_is_settled_from_its_
     assert (item["state"], item.get("attempts", 0)) == ("delivered", 0)
 
 
+def test_a_failed_launch_is_requeued_while_a_sibling_goals_executor_or_a_reader_runs(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _goal(env, "a", {**_items(1)[0], "id": "A-01", "title": "A-01 sibling"})
+    _goal(env, "b", {**_items(1)[0], **_pending(time.time() - rc.LAUNCH_GRACE - 5)})
+    _agent("x1", ["A-01"])  # the sibling goal's live executor
+    _agent("r1", [], kind="Explore", description="read the plan")  # a live reader
+    _stop(env, monkeypatch, capsys)
+    assert _state(env, "b")["T-01"] == "ready"
+
+
 def test_a_release_wait_never_weakens_an_explicit_success_wait_on_the_same_key() -> None:
     rec = goal.new_record("g", "o", CLI, [], 0.0)
     goal.set_wait(rec, "item", "h/x")

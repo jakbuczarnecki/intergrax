@@ -775,6 +775,7 @@ def _log_line_to(path: Path, line: dict) -> None:
 # only truth about which executors run; the goal record follows it, whatever the orchestrator registered or forgot.
 
 EXECUTOR_TYPES = ("igx-implementer",)  # the executors the slot limit counts
+READER_TYPES = ("Explore", "Plan", "igx-reviewer", "claude-code-guide", "statusline-setup", "web-fetch")  # own no item
 DEFAULT_SLOTS = 6
 LAUNCH_GRACE = 180.0  # a registered executor without a host record after this long never started
 STOP_GRACE = 30.0  # at Stop the turn's launches are done: the host has written their records by now
@@ -979,7 +980,19 @@ def _startable(rec: dict, agent: HostAgent | None = None, now: float = 0.0) -> l
     return [i for i in rec["items"] if i["state"] == "ready" and set(i.get("after", [])) <= done and fresh(i)]
 
 
-def observe(rec: dict, view: HostView, now: float, gdir: Path | None = None, grace: float = LAUNCH_GRACE) -> list[dict]:
+def _placed_elsewhere(siblings: list[dict], agent: HostAgent) -> bool:
+    """``agent`` holds or was assigned an item of another goal of the session: never an unknown executor here."""
+    return any(_assigned(r, agent) or (agent.type in EXECUTOR_TYPES and _match(r["items"], agent)) for r in siblings)
+
+
+def observe(
+    rec: dict,
+    view: HostView,
+    now: float,
+    gdir: Path | None = None,
+    grace: float = LAUNCH_GRACE,
+    siblings: list[dict] | None = None,
+) -> list[dict]:
     """Bring the running items of ``rec`` in line with the host's executors; returns the changes (for the log).
 
     A running item whose executor finished (its notification was lost) is settled; one whose executor never
@@ -1028,7 +1041,14 @@ def observe(rec: dict, view: HostView, now: float, gdir: Path | None = None, gra
             else:
                 prod["deadline"] = max(float(prod.get("deadline") or 0), now + AGENT_TTL)
         elif view.observable and prod.get("since") and now - float(prod["since"]) > grace:
-            unknown = [a for a in view.active() if a.id not in bound and not _assigned(rec, a)]
+            unknown = [  # a reader, or an executor holding an item of a sibling goal, is placed
+                a
+                for a in view.active()
+                if a.id not in bound
+                and a.type not in READER_TYPES
+                and not _assigned(rec, a)
+                and not _placed_elsewhere(siblings or [], a)
+            ]
             if unknown:  # a live agent nobody can place may be its executor: never requeue under it
                 prod["deadline"] = max(float(prod.get("deadline") or 0), now + AGENT_TTL)
             else:
@@ -1279,7 +1299,10 @@ def _recovery(rec: dict, decision: Decision) -> str:
     """Why an allowed Stop leaves an active goal that still needs work: ready work past the refusal bound, ready work
     that waits for resources, or a CI / merge wait that nothing will wake. ``""`` when the goal is not stranded."""
     if decision.outcome == "continue" and not decision.refuse:
-        return "ready work left after the refusal bound: " + ", ".join((decision.items or decision.derive)[:5])
+        left = (decision.items or decision.derive)[:5]
+        if not left and decision.accept:
+            return "delivered work left unaccepted after the refusal bound: " + ", ".join(decision.accept[:5])
+        return "ready work left after the refusal bound: " + ", ".join(left)
     wake = rec["lease"].get("wakeup")
     if decision.outcome == "wait" and decision.waits == ["resources"] and (not wake or wake.get("id") == "none"):
         return "ready work waits for resources and no wake-up runs it"
@@ -1365,7 +1388,8 @@ def live_stop(event: dict) -> dict | None:  # noqa: C901
             ids = {h["id"] for h in held}
             if rec.get("status") == "done" or (held and all(i["id"] in ids for i in rec["items"])):
                 continue
-            seen = None if rec["stopped"] else observe(rec, view, now, gdir, STOP_GRACE)
+            others = [r for r in recs.values() if r is not rec]
+            seen = None if rec["stopped"] else observe(rec, view, now, gdir, STOP_GRACE, others)
             judged.append((rec, held, seen))
         live = [r for r in recs.values() if not r["stopped"]]  # a stopped goal's unseen registrations hold nothing
         slots = free_slots(live, view, executor_limit(root))  # one pool for all goals of the session
@@ -1589,7 +1613,11 @@ def settle_agent(payload: dict) -> list[str]:
                              "settled": item["state"]})  # fmt: skip
         if host is not None:
             host.finished = True  # it is stopping: the host may not have marked it yet, its slot is free
-        seen = {r["id"]: observe(r, view, now, gdir) for r in owned if not r["stopped"]}  # before counting slots
+        seen = {  # before counting slots
+            r["id"]: observe(r, view, now, gdir, siblings=[o for o in owned if o is not r])
+            for r in owned
+            if not r["stopped"]
+        }
         slots = free_slots([r for r in owned if not r["stopped"]], view, executor_limit(root))
         touched = {s.split("/", 1)[0] for s in settled}
         for rec in owned:
@@ -1610,12 +1638,12 @@ def status_view(rec: dict, gdir: Path, session: str = "", root: Path | None = No
     copy = json.loads(json.dumps(rec))
     now = time.time()
     view = host_view(session or copy["lease"]["owner"])
-    observe(copy, view, now)
-    probes = local_probes(gdir, now)
-    probes.refresh_remote = lambda: False  # read-only: no fetch, no stamp
     owner = session or copy["lease"]["owner"]
     pool = [r for r in _records(gdir) if r.get("status") != "done" and r["id"] != copy["id"]
             and goal.same_session(str(r["lease"].get("owner") or ""), owner)]  # fmt: skip
+    observe(copy, view, now, siblings=pool)
+    probes = local_probes(gdir, now)
+    probes.refresh_remote = lambda: False  # read-only: no fetch, no stamp
     live = [r for r in [copy, *pool] if not r["stopped"]]  # as Stop counts: stopped goals hold no slot
     probes.slots = free_slots(live, view, executor_limit(root))  # one pool for all goals of the session
     decision = reconcile(copy, probes)
