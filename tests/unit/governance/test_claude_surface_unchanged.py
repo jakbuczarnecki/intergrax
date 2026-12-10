@@ -46,7 +46,9 @@ CLAUDE_SURFACE_PINS = {
     # Mandate retirement (intentional): one global execution policy, 897b8d16 -> ad0ec72e.
     # Async wait repair (intentional): `after:` step dependencies hold only on a blocked step, ad0ec72e -> 740a4777.
     # Delivery specifications (intentional): status prints the plan specification, 740a4777 -> ee189830.
-    "scripts/hooks/igx_stop_guard.py": "ee189830bc4e783b62d4eca248170887b3aa95ff",
+    # Agent-env rebuild A (intentional): shadow-only reconcile call with the plan captured before the Stop decision,
+    # ee189830 -> 3d2d5c2d.
+    "scripts/hooks/igx_stop_guard.py": "3d2d5c2deb3b5df6bb6540dc8e007248436c0d9f",
     # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
     # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
     # T-IGX-152-A (intentional): implementer commit right names the ticket Implementer session, e0b424bc -> b888eea2.
@@ -158,7 +160,9 @@ CLAUDE_SURFACE_PINS = {
     # Delegated publication (intentional): allow igx_gov publish-run.
     # Worktree lifecycle (intentional): reclaim hooks and worktrees allow, 046f1d10 -> 55218ad8.
     # EXEC-CONTRACT-SIMPLIFY (intentional): simplified execution contract.
-    ".claude/settings.json": "d370c726f028e76596157075cd468de5bf3c8f33",
+    # A4 (intentional): one hook process per shell call and per Read; hints folded into the guards.
+    # Agent-env rebuild A (intentional): `igx_goal resume` asks like the stop guard `--takeover`, 05d685e5 -> 1a3a2d84.
+    ".claude/settings.json": "1a3a2d84854e6cbbffd7dd0850bbf545ad6b8d5a",
 }
 
 

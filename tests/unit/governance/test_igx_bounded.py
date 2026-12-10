@@ -239,3 +239,63 @@ def test_only_a_named_blocked_dependency_holds_a_step_never_a_heading(tmp_path: 
 def test_open_or_unknown_dependencies_and_cycles_never_excuse_a_step(tmp_path: Path) -> None:
     text = "- [ ] A first\n- [ ] B (after: A)\n- [ ] C (after: Z)\n- [ ] D (after: E)\n- [ ] E (after: D)\n"
     assert [step.split()[0] for step in _plan(tmp_path, text)] == ["A", "B", "C", "D", "E"]
+
+
+def test_goal_and_epoch_are_recorded_and_status_json_tells_alive_from_dead(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert bounded.run("owned", 30, _py("print(1)"), tmp_path, rerun=False, goal="g1", epoch=3) == 0
+    assert (_record(tmp_path, "owned")["goal"], _record(tmp_path, "owned")["epoch"]) == ("g1", 3)
+    assert bounded.run("plain", 30, _py("print(1)"), tmp_path, rerun=False) == 0
+    assert "goal" not in _record(tmp_path, "plain")
+    dead = {"name": "lost", "state": "running", "pid": 0, "child_pid": 0, "limit_s": 60, "exit_code": None}
+    (tmp_path / "lost.task.json").write_text(json.dumps(dead), encoding="utf-8")
+    capsys.readouterr()
+    assert bounded.status(tmp_path, as_json=True) == 0
+    shown = {r["name"]: r for r in json.loads(capsys.readouterr().out)}
+    assert shown["lost"]["alive"] is False and shown["lost"]["state"] == "cancelled"
+    assert shown["owned"]["alive"] is False and shown["owned"]["pid"]
+
+
+def test_status_json_reports_a_live_producer_as_alive(tmp_path: Path) -> None:
+    holder = subprocess.Popen(  # noqa: S603
+        [
+            sys.executable,
+            str(SCRIPT),
+            "run",
+            "--name",
+            "live",
+            "--limit",
+            "60",
+            "--dir",
+            str(tmp_path),
+            "--goal",
+            "g2",
+            "--epoch",
+            "7",
+            "--",
+            sys.executable,
+            "-c",
+            "import time; time.sleep(30)",
+        ],
+    )
+    try:
+        assert _wait_for(lambda: (tmp_path / "live.task.json").is_file() and _record(tmp_path, "live")["child_pid"])
+        out = subprocess.run(  # noqa: S603
+            [sys.executable, str(SCRIPT), "status", "--dir", str(tmp_path), "--json"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        live = json.loads(out)[0]
+        assert live["alive"] is True and live["pid"] > 0 and (live["goal"], live["epoch"]) == ("g2", 7)
+        again = subprocess.run(  # noqa: S603
+            [sys.executable, str(SCRIPT), "run", "--name", "live", "--limit", "5", "--dir", str(tmp_path), "--", "x"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert again.returncode == bounded.EXIT_RUNNING
+    finally:
+        subprocess.run([sys.executable, str(SCRIPT), "cancel", "--name", "live", "--dir", str(tmp_path)], check=False)  # noqa: S603
+        holder.wait(timeout=30)

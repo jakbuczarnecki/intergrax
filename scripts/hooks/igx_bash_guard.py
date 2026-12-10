@@ -44,6 +44,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import igx_hooklib as lib  # noqa: E402
 
+try:
+    import igx_goal  # noqa: E402
+except Exception:  # noqa: BLE001 - the goal helper is optional; a broken import never breaks the guard
+    igx_goal = None  # type: ignore[assignment]
+
+# A model-issued ``igx_goal resume`` clears an Operator stop: same treatment as ``igx_stop_guard.py ... --takeover``
+# in the permission settings (``ask``: the Operator decides).
+_GOAL_RESUME = re.compile(r"(?:^|[\s;&|(\"'])\S*igx_goal(?:\.py)?\s+(?:--\S+\s+)*resume\b")
+
 MAX_SED_RANGE = 600
 _DUMP = {"cat", "type", "get-content", "gc"}
 _RANGE = re.compile(r"^(\d+),(\d+)p$")
@@ -989,6 +998,45 @@ def _wrapped_commands(command: str) -> list[str]:
     return found
 
 
+_PYTEST_RUN = re.compile(r"(?<![\w./\\-])pytest(?![\w/\\.-])")
+
+
+def _test_log_hint(data: dict) -> str:
+    """Advisory line for a pytest run without a log (folded in from ``igx_test_log_hint``); never raises."""
+    try:
+        if data.get("tool_name") != "Bash":
+            return ""
+        import igx_test_log_hint  # noqa: PLC0415 - only loaded for a command that mentions pytest
+
+        if not _PYTEST_RUN.search(str((data.get("tool_input") or {}).get("command", ""))):
+            return ""  # a path such as build/pytest/... is no test run
+        out = igx_test_log_hint.handle(data)
+        return str(out["hookSpecificOutput"]["additionalContext"]) if out else ""
+    except Exception:  # noqa: BLE001 - an advisory helper must never break a session
+        return ""
+
+
+def _ask_with_hint(reason: str, hint: str) -> int:
+    out = {
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "ask",
+            "permissionDecisionReason": reason,
+            "additionalContext": hint,
+        }
+    }
+    sys.stdout.write(json.dumps(out))
+    return 0
+
+
+def _goal_reason(data: dict) -> str | None:
+    """One guarded call into the goal record: a deny reason (superseded lease) or None; never raises."""
+    try:
+        return igx_goal.shell_guard_hook(data) if igx_goal is not None else None
+    except BaseException:  # noqa: BLE001 - never changes a decision unless it returns a deny reason
+        return None
+
+
 def main() -> int:
     try:
         import igx_wait_guard  # noqa: PLC0415 - inside the try, so a broken module denies instead of failing open
@@ -1029,11 +1077,21 @@ def main() -> int:
         return lib.deny(reason or why)
     if waiting:
         return lib.deny(waiting)
+    goal_reason = _goal_reason(data)
+    if goal_reason:
+        return lib.deny(goal_reason)
     if not lib.disabled():
         reason = check(command, cwd, posix=posix)
         if reason:
             return lib.deny(reason)
-    return lib.ask(why) if decision == "ask" else 0
+    if _GOAL_RESUME.search(command):
+        return lib.ask("igx_goal resume clears an Operator stop: only on an explicit Operator decision.")
+    hint = _test_log_hint(data)
+    if decision == "ask":
+        return _ask_with_hint(why, hint) if hint else lib.ask(why)
+    if hint:
+        sys.stdout.write(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": hint}}))
+    return 0
 
 
 if __name__ == "__main__":

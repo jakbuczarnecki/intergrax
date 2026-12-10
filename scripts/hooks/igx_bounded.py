@@ -13,8 +13,9 @@ completion notification. The wrapper adds what a bare command lacks:
 
 Usage::
 
-    python scripts/hooks/igx_bounded.py run --name <task> --limit <seconds> [--dir <dir>] [--rerun] -- <command...>
-    python scripts/hooks/igx_bounded.py status [--dir <dir>] [--json]
+    python scripts/hooks/igx_bounded.py run --name <task> --limit <seconds> [--dir <dir>] [--rerun]
+        [--goal <id> --epoch <n>] -- <command...>
+    python scripts/hooks/igx_bounded.py status [--dir <dir>] [--json]   (json: pid and alive per task)
     python scripts/hooks/igx_bounded.py cancel --name <task> [--dir <dir>]
 
 Default ``<dir>``: ``.tmp/session/tasks`` of the checkout that holds the current directory. Output of the command
@@ -218,7 +219,15 @@ def snapshot(directory: Path) -> list[dict]:
     return [record for record in map(_read, sorted(directory.glob(f"*{SUFFIX}"))) if record is not None]
 
 
-def run(name: str, limit: float, command: list[str], directory: Path, rerun: bool) -> int:
+def run(
+    name: str,
+    limit: float,
+    command: list[str],
+    directory: Path,
+    rerun: bool,
+    goal: str | None = None,
+    epoch: int | None = None,
+) -> int:
     if not _NAME.match(name) or not 0 < limit <= MAX_LIMIT_S or not command:
         sys.stderr.write(
             f"igx_bounded: need --name [A-Za-z0-9_.-], 0 < --limit <= {MAX_LIMIT_S} and a command after `--`\n"
@@ -252,13 +261,20 @@ def run(name: str, limit: float, command: list[str], directory: Path, rerun: boo
             lock.unlink(missing_ok=True)
 
     try:
-        return _run_locked(name, limit, command, directory, rerun, release)
+        return _run_locked(name, limit, command, directory, rerun, release, goal, epoch)
     finally:
         release()
 
 
 def _run_locked(
-    name: str, limit: float, command: list[str], directory: Path, rerun: bool, release: Callable[[], None]
+    name: str,
+    limit: float,
+    command: list[str],
+    directory: Path,
+    rerun: bool,
+    release: Callable[[], None],
+    goal: str | None = None,
+    epoch: int | None = None,
 ) -> int:
     path = directory / f"{name}{SUFFIX}"
     previous = reconcile(path) if path.is_file() else None
@@ -293,6 +309,8 @@ def _run_locked(
         "ended": None,
         "log": str(directory / f"{name}.log"),
     }
+    if goal is not None:  # the owner of this task: a later module can tell whose producer it is
+        record.update(goal=goal, epoch=epoch)
     _write(path, record)
     release()  # the running record now refuses a second start
     began = time.monotonic()
@@ -377,7 +395,8 @@ def line_for(record: dict) -> str:
 def status(directory: Path, as_json: bool) -> int:
     found = records(directory)
     if as_json:
-        sys.stdout.write(json.dumps(found, indent=1) + "\n")
+        shown = [{**r, "alive": r.get("state") == "running" and _alive(r)} for r in found]
+        sys.stdout.write(json.dumps(shown, indent=1) + "\n")
     elif not found:
         sys.stdout.write(f"igx_bounded: no task records in {directory}\n")
     else:
@@ -414,6 +433,8 @@ def main(argv: list[str]) -> int:
     run_parser.add_argument("--limit", required=True, type=float)
     run_parser.add_argument("--dir")
     run_parser.add_argument("--rerun", action="store_true")
+    run_parser.add_argument("--goal")
+    run_parser.add_argument("--epoch", type=int)
     run_parser.add_argument("command", nargs=argparse.REMAINDER)
     status_parser = sub.add_parser("status")
     status_parser.add_argument("--dir")
@@ -428,7 +449,7 @@ def main(argv: list[str]) -> int:
             sys.stderr.write("igx_bounded: put `--` before the command: run --name <n> --limit <s> -- <command>\n")
             return 2
         command = args.command[1:]
-        return run(args.name, args.limit, command, directory, args.rerun)
+        return run(args.name, args.limit, command, directory, args.rerun, args.goal, args.epoch)
     if args.action == "status":
         return status(directory, args.json)
     return cancel(args.name, directory)

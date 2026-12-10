@@ -206,7 +206,13 @@
       "Bash(git -C * worktree add *--force*)",
       "Bash(python scripts/hooks/igx_stop_guard.py *--takeover*)",
       "PowerShell(git -C * worktree add *--force*)",
-      "PowerShell(python scripts/hooks/igx_stop_guard.py *--takeover*)"
+      "PowerShell(python scripts/hooks/igx_stop_guard.py *--takeover*)",
+      "Bash(python -m scripts.hooks.igx_goal *resume*)",
+      "Bash(uv run python -m scripts.hooks.igx_goal *resume*)",
+      "Bash(python scripts/hooks/igx_goal.py *resume*)",
+      "PowerShell(python -m scripts.hooks.igx_goal *resume*)",
+      "PowerShell(uv run python -m scripts.hooks.igx_goal *resume*)",
+      "PowerShell(python scripts/hooks/igx_goal.py *resume*)"
     ],
     "deny": [
       "Read(./.env)",
@@ -422,26 +428,6 @@
           {
             "type": "command",
             "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_bash_guard.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__')) or (lambda s: sys.exit(2 if ('agent_merge' in s or 'review_record' in s or ('igx_gov' in s and ('merge' in s or 'review-record' in s))) else 0))(sys.stdin.read())\""
-          }
-        ]
-      },
-      {
-        "matcher": "Read",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_read_budget.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__'))\"",
-            "timeout": 10
-          }
-        ]
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_test_log_hint.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__'))\"",
-            "timeout": 10
           }
         ]
       }

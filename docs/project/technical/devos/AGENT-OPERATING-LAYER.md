@@ -209,8 +209,8 @@ publication checks); `IGX_TOKEN_HOOKS=0` disables the advisory token hooks.
 |---|---|---|
 | PreToolUse Bash / PowerShell | `igx_bash_guard.py` | Publication rules (below); dump limits; any guard error denies |
 | PreToolUse Read | `igx_read_guard.py` | Denies an un-ranged read of a file over 80 KB or 1500 lines (shows an outline); denies an identical repeated read in one context epoch |
-| PreToolUse Read | `igx_read_budget.py` | Advisory: one line for an un-ranged read over 400 lines |
-| PreToolUse Bash | `igx_test_log_hint.py` | Advisory: log pytest output under `.tmp/session/<task>/` |
+| (inside `igx_read_guard.py`) | `igx_read_budget.py` | Advisory: one line for an un-ranged read over 400 lines; runs in the read guard process, no registration of its own |
+| (inside `igx_bash_guard.py`) | `igx_test_log_hint.py` | Advisory: log pytest output under `.tmp/session/<task>/`; runs in the bash guard process, no registration of its own |
 | PreToolUse session tools | `igx_orch_handoff_guard.py` | Successor-orchestrator handoff needs a handoff file and a measured exhausted context |
 | SessionStart `compact\|resume`, PostCompact | `igx_read_guard.py epoch`, `igx_compact_pointer.py` | New context epoch; pointer to the active plan and its `Specification:` plus a checkpoint under `.tmp/checkpoints/` |
 | Stop | `igx_stop_guard.py` | Blocks stopping while a plan step is open (see section 5); at most three consecutive blocks without checkbox change |

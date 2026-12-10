@@ -483,6 +483,33 @@ def unready_merge_request(data: dict) -> str | None:
     )
 
 
+def _shadow_capture(data: dict) -> str | None:
+    """Active plan before the old guard decides (``PLAN COMPLETE`` clears the pointer); never raises."""
+    if os.environ.get("IGX_GOAL_MODE", "").strip().lower() not in ("", "shadow"):
+        return None
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import igx_reconcile
+
+        return igx_reconcile.capture_plan(data)
+    except BaseException:  # noqa: BLE001 - the new code must never change the old decision
+        return None
+
+
+def _shadow(data: dict, result: dict | None, plan: str | None = None) -> None:
+    """Shadow comparison with the goal reconcile (no effect on this guard; ``IGX_GOAL_MODE=off`` disables it)."""
+    if os.environ.get("IGX_GOAL_MODE", "").strip().lower() not in ("", "shadow"):
+        return
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import igx_reconcile
+
+        blocked = bool(result) and ("decision" in result or "followup_message" in result)
+        igx_reconcile.shadow_stop(data, "block" if blocked else "allow", plan)
+    except BaseException:  # noqa: BLE001, S110 - the new code must never change the old decision
+        pass
+
+
 def hook() -> int:
     if os.environ.get("IGX_HOOKS", "").strip().lower() == "off":
         return 0
@@ -498,7 +525,9 @@ def hook() -> int:
         root = _discover_root(data)
         if root is None:
             return 0
+        captured = _shadow_capture(data)
         result = decide(root, data)
+        _shadow(data, result, captured)
         return _emit(result) if result else 0
     except Exception:  # noqa: BLE001 - fail open: a broken guard must never trap a session
         return 0
