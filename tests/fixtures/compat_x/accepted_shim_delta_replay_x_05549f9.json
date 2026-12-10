@@ -1,5 +1,5 @@
 {
-  "freeze_label": "ROADMAP-REPLAY-X L2 @ 05549f9 — shim set delta vs 0612c2a7 historical baseline; re-pinned by T-IGX-041-L at 63005e290 (four heuristic hits added)",
+  "freeze_label": "ROADMAP-REPLAY-X L2 @ 05549f9 — shim set delta vs 0612c2a7 historical baseline; re-pinned by T-IGX-041-L at 63005e290 (four heuristic hits added); re-pinned by AFS-W3-22 KR-15 at 2c3c6b23f (five heuristic hits added)",
   "baseline_source_sha": "0612c2a7a263b22a6b72ed5476e0bf0a52cdfea0",
   "lineage_head_sha": "05549f9acb9ecedf910c7470d442bba5d0a27337",
   "added_paths": [
@@ -13,9 +13,11 @@
     "intergrax/applications/_shared/colocated_unit_physical_execution_gate.py",
     "intergrax/applications/_shared/host_orchestration_backend_spec_builder.py",
     "intergrax/applications/_shared/host_orchestration_environment_resolution.py",
+    "intergrax/applications/_shared/hosted_asgi_serving.py",
     "intergrax/applications/_shared/mcp_host_mount.py",
     "intergrax/applications/_shared/production_lifecycle.py",
     "intergrax/applications/_shared/production_process_lifecycle.py",
+    "intergrax/applications/_shared/queue_active_work.py",
     "intergrax/applications/_shared/strict_production_serving_launcher.py",
     "intergrax/applications/_shared/venv_bundle_colocated_serving_unit_runtime_accessor.py",
     "intergrax/contracts/governance/history_continuity.py",
@@ -23,6 +25,9 @@
     "intergrax/contracts/host_orchestration_environment.py",
     "intergrax/contracts/sanctioned_external_work_operation.py",
     "intergrax/contracts/structured_inference_pre_model_gate.py",
+    "intergrax/runtime/adaptive/agent_design_search/promotion_approvals.py",
+    "intergrax/runtime/adaptive/agent_design_search/promotion_owner_adapters.py",
+    "intergrax/runtime/adaptive/agent_design_search/sqlite_experience_store.py",
     "intergrax/runtime/events/tool_event_summary.py",
     "intergrax/runtime/events/transport_read.py",
     "intergrax/runtime/external_operations/execution_recovery_worker_execution_revocation_supervision.py",
