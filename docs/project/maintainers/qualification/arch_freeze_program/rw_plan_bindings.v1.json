@@ -253,7 +253,7 @@
       "negative_tests": [
         {
           "nt_id": "NT-CFG-06-1",
-          "node": "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py::test_no_module_outside_the_provider_package_imports_the_ollama_sdk",
+          "node": "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py::test_no_module_outside_the_provider_packages_imports_a_vendor_llm_sdk",
           "mechanism": "Red at the recorded prefix (RED_FIRST_GA2R_RESULT). An import of the ollama SDK outside the provider boundary fails the scan.",
           "owner_ticket": "T-IGX-043-C"
         },
@@ -314,7 +314,7 @@
       "negative_tests": [
         {
           "nt_id": "NT-CTR-02-1",
-          "node": "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py::test_no_module_outside_the_provider_package_imports_the_ollama_sdk",
+          "node": "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py::test_no_module_outside_the_provider_packages_imports_a_vendor_llm_sdk",
           "mechanism": "Red at the recorded prefix (RED_FIRST_GA2R_RESULT). An import of the ollama SDK outside the provider boundary fails the scan.",
           "owner_ticket": "T-IGX-051-D"
         }
@@ -329,7 +329,7 @@
       "negative_tests": [
         {
           "nt_id": "NT-CTR-06-1",
-          "node": "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py::test_no_module_outside_the_provider_package_imports_the_ollama_sdk",
+          "node": "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py::test_no_module_outside_the_provider_packages_imports_a_vendor_llm_sdk",
           "mechanism": "Red at the recorded prefix (RED_FIRST_GA2R_RESULT). An import of the ollama SDK outside the provider boundary fails the scan.",
           "owner_ticket": "T-IGX-051-D"
         }
@@ -644,7 +644,7 @@
         },
         {
           "nt_id": "NT-REG-09-2",
-          "node": "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py::test_no_module_outside_the_provider_package_imports_the_ollama_sdk",
+          "node": "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py::test_no_module_outside_the_provider_packages_imports_a_vendor_llm_sdk",
           "mechanism": "A banned import fails the scan.",
           "owner_ticket": "T-IGX-051-F"
         }
@@ -715,7 +715,7 @@
         {
           "nt_id": "NT-WF-C01",
           "node": "tests/unit/applications/test_wf_colocated_drain_protocol.py::test_nt_wf_c01_no_isinstance_check_on_colocated_adapter",
-          "mechanism": "NT-WF-C01..C05: the co-located drain path binds the typed consumer protocol. (planned node name declared by this plan; not authored at the read pin)",
+          "mechanism": "NT-WF-C01..C05: the co-located drain path binds the typed consumer protocol.",
           "owner_ticket": "T-IGX-078-C"
         },
         {
@@ -799,7 +799,7 @@
         {
           "nt_id": "NT-T01-A4-006",
           "node": "tests/unit/scripts/test_t01_runtime_event_tenant_propagation_emitters.py::test_nt_t01_a4_006_seeded_emitter_without_tenant_is_reported",
-          "mechanism": "Every emitter path listed by check_runtime_event_tenant_propagation.py exists, and a seeded emitter that publishes a RuntimeEvent without a tenant is reported. (planned node name declared by this plan; not authored at the read pin)",
+          "mechanism": "Every emitter path listed by check_runtime_event_tenant_propagation.py exists, and a seeded emitter that publishes a RuntimeEvent without a tenant is reported.",
           "owner_ticket": "T-IGX-078-D"
         },
         {
@@ -865,7 +865,7 @@
         {
           "nt_id": "NT-WF-B01",
           "node": "tests/unit/runtime/nexus/test_wf_exposure_payload_typed_seam.py::test_nt_wf_b01_no_object_typed_exposure_annotation_remains",
-          "mechanism": "NT-WF-B01..B06: the Nexus exposure path carries a bounded typed payload; no object-typed exposure, accepted or flow-result annotation remains. The EBH-6 Q2-D2 gate files are inverted only by the Operator (Q-WF-04). (planned node name declared by this plan; not authored at the read pin)",
+          "mechanism": "NT-WF-B01..B06: the Nexus exposure path carries a bounded typed payload; no object-typed exposure, accepted or flow-result annotation remains. The EBH-6 Q2-D2 gate files are inverted only by the Operator (Q-WF-04).",
           "owner_ticket": "T-IGX-078-C"
         }
       ],
@@ -881,7 +881,7 @@
         {
           "nt_id": "NT-WF-B01",
           "node": "tests/unit/runtime/nexus/test_wf_exposure_payload_typed_seam.py::test_nt_wf_b01_no_object_typed_exposure_annotation_remains",
-          "mechanism": "NT-WF-B01..B06: same typed seam as FRZ-TYP-01, with the same Operator condition (Q-WF-04). (planned node name declared by this plan; not authored at the read pin)",
+          "mechanism": "NT-WF-B01..B06: same typed seam as FRZ-TYP-01, with the same Operator condition (Q-WF-04).",
           "owner_ticket": "T-IGX-078-C"
         }
       ],
@@ -2617,17 +2617,17 @@
       "FRZ-TEN-02": {
         "owner_ticket": "T-IGX-078-D",
         "negative_test_node": "tests/unit/scripts/test_t01_runtime_event_tenant_propagation_emitters.py::test_nt_t01_a4_006_seeded_emitter_without_tenant_is_reported",
-        "mechanism": "Every emitter path listed by check_runtime_event_tenant_propagation.py exists, and a seeded emitter that publishes a RuntimeEvent without a tenant is reported. (planned node name declared by this plan; not authored at the read pin)"
+        "mechanism": "Every emitter path listed by check_runtime_event_tenant_propagation.py exists, and a seeded emitter that publishes a RuntimeEvent without a tenant is reported."
       },
       "FRZ-TYP-01": {
         "owner_ticket": "T-IGX-078-C",
         "negative_test_node": "tests/unit/runtime/nexus/test_wf_exposure_payload_typed_seam.py::test_nt_wf_b01_no_object_typed_exposure_annotation_remains",
-        "mechanism": "NT-WF-B01..B06: the Nexus exposure path carries a bounded typed payload; no object-typed exposure, accepted or flow-result annotation remains. The EBH-6 Q2-D2 gate files are inverted only by the Operator (Q-WF-04). (planned node name declared by this plan; not authored at the read pin)"
+        "mechanism": "NT-WF-B01..B06: the Nexus exposure path carries a bounded typed payload; no object-typed exposure, accepted or flow-result annotation remains. The EBH-6 Q2-D2 gate files are inverted only by the Operator (Q-WF-04)."
       },
       "FRZ-TYP-03": {
         "owner_ticket": "T-IGX-078-C",
         "negative_test_node": "tests/unit/runtime/nexus/test_wf_exposure_payload_typed_seam.py::test_nt_wf_b01_no_object_typed_exposure_annotation_remains",
-        "mechanism": "NT-WF-B01..B06: same typed seam as FRZ-TYP-01, with the same Operator condition (Q-WF-04). (planned node name declared by this plan; not authored at the read pin)"
+        "mechanism": "NT-WF-B01..B06: same typed seam as FRZ-TYP-01, with the same Operator condition (Q-WF-04)."
       },
       "FRZ-TYP-05": {
         "owner_ticket": "T-IGX-051-G",

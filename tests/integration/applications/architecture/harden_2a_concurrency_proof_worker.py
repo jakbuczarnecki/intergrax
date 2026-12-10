@@ -30,6 +30,7 @@ from intergrax.runtime.diagnostics.persistence_conformance import (
     _sample_signature,
     _sample_subject_ref,
     query_all_problems_for_tenant,
+    sample_occurrences,
     sample_problem,
 )
 from intergrax.runtime.diagnostics.problem_grouping import (
@@ -54,7 +55,9 @@ from intergrax.runtime.diagnostics.problem_persistence import (
 )
 from intergrax.tools.registry.wiring import document_store_surface
 from testing_support.runtime.diagnostics.problem_persistence_test_support import (
+    document_store_occurrence_persistence_for_tests,
     document_store_problem_persistence_for_tests,
+    query_all_occurrences_for_problem,
 )
 
 _EXIT_OK = 0
@@ -232,7 +235,7 @@ def _append_occurrence(
     *,
     subject_ref,
     observed_at: datetime,
-) -> Problem:
+) -> tuple[Problem, ProblemOccurrence]:
     new_occurrence = ProblemOccurrence(
         subject_ref=subject_ref,
         observed_at=observed_at,
@@ -240,22 +243,17 @@ def _append_occurrence(
         strategy_version=STRATEGY_VERSION,
         method=ProblemGroupingMethod.DETERMINISTIC,
     )
-    merged_occurrences = base.occurrences + (new_occurrence,)
-    merged_subject_refs = base.current_subject_refs
-    if subject_ref not in merged_subject_refs:
-        merged_subject_refs = base.current_subject_refs + (subject_ref,)
-    return Problem(
+    candidate = Problem(
         problem_id=base.problem_id,
         tenant_id=base.tenant_id,
         status=ProblemStatus.OPEN,
         first_seen_at=min(base.first_seen_at, observed_at),
         last_seen_at=max(base.last_seen_at, observed_at),
         occurrence_count=base.occurrence_count + 1,
-        current_subject_refs=merged_subject_refs,
-        occurrences=merged_occurrences,
         provenance=base.provenance,
         record_version=base.record_version + 1,
     )
+    return candidate, new_occurrence
 
 
 def _run_probe() -> None:
@@ -275,10 +273,18 @@ def _run_probe() -> None:
 def _run_seed_baseline(*, tenant_id: str, other_tenant_id: str) -> None:
     store = _resolve_platform_document_store()
     persistence = document_store_problem_persistence_for_tests(store)
+    occurrence_persistence = document_store_occurrence_persistence_for_tests(store)
     _purge_tenant_documents(store, tenant_id)
     _purge_tenant_documents(store, other_tenant_id)
-    baseline = sample_problem(tenant_id=tenant_id)
+    baseline_subject_refs = (_sample_subject_ref(tenant_id=tenant_id),)
+    baseline = sample_problem(tenant_id=tenant_id, subject_refs=baseline_subject_refs)
     created = persistence.create(baseline)
+    for baseline_occurrence in sample_occurrences(subject_refs=baseline_subject_refs):
+        occurrence_persistence.append_if_absent(
+            tenant_id=tenant_id,
+            problem_id=created.problem_id,
+            occurrence=baseline_occurrence,
+        )
     payload = {
         "ok": True,
         "pid": os.getpid(),
@@ -288,7 +294,7 @@ def _run_seed_baseline(*, tenant_id: str, other_tenant_id: str) -> None:
         "problem_id": str(created.problem_id),
         "baseline_occurrence_count": created.occurrence_count,
         "baseline_record_version": created.record_version,
-        "baseline_subject_refs": created.current_subject_refs,
+        "baseline_subject_refs": baseline_subject_refs,
         "reconciliation_key": created.provenance.reconciliation_key,
     }
     persistence.close()
@@ -309,6 +315,7 @@ def _run_concurrent_update(
     _wait_for_start(start_path)
     store = _resolve_platform_document_store()
     persistence = document_store_problem_persistence_for_tests(store)
+    occurrence_persistence = document_store_occurrence_persistence_for_tests(store)
     validated_id = ProblemId(problem_id)
     baseline = persistence.get(tenant_id=tenant_id, problem_id=validated_id)
     if baseline is None:
@@ -330,7 +337,7 @@ def _run_concurrent_update(
 
     observed_at = datetime(2026, 8, 29, 12, worker_label.count("a") + 1, tzinfo=UTC)
     new_subject = _sample_subject_ref(tenant_id=tenant_id)
-    candidate = _append_occurrence(
+    candidate, new_occurrence = _append_occurrence(
         baseline,
         subject_ref=new_subject,
         observed_at=observed_at,
@@ -341,6 +348,11 @@ def _run_concurrent_update(
         updated = persistence.update(
             candidate,
             expected_version=baseline.record_version,
+        )
+        occurrence_persistence.append_if_absent(
+            tenant_id=tenant_id,
+            problem_id=validated_id,
+            occurrence=new_occurrence,
         )
         outcome = {
             "status": "updated",
@@ -391,7 +403,10 @@ def _run_concurrent_lifecycle_reconcile(
     store = _resolve_platform_document_store()
     delegate = document_store_problem_persistence_for_tests(store)
     persistence = ObservingProblemPersistence(delegate)
-    lifecycle = ProblemLifecycleEngine(persistence)
+    lifecycle = ProblemLifecycleEngine(
+        persistence,
+        document_store_occurrence_persistence_for_tests(store),
+    )
 
     snapshot_record_version: int | None = None
     snapshot_occurrence_count: int | None = None
@@ -508,7 +523,10 @@ def _run_concurrent_lifecycle_resolve(
     store = _resolve_platform_document_store()
     delegate = document_store_problem_persistence_for_tests(store)
     persistence = ObservingProblemPersistence(delegate)
-    lifecycle = ProblemLifecycleEngine(persistence)
+    lifecycle = ProblemLifecycleEngine(
+        persistence,
+        document_store_occurrence_persistence_for_tests(store),
+    )
 
     validated_id = ProblemId(problem_id)
     baseline = persistence.get(tenant_id=tenant_id, problem_id=validated_id)
@@ -583,6 +601,7 @@ def _run_concurrent_lifecycle_resolve(
 def _run_read_final(*, tenant_id: str, problem_id: str, other_tenant_id: str) -> None:
     store = _resolve_platform_document_store()
     persistence = document_store_problem_persistence_for_tests(store)
+    occurrence_persistence = document_store_occurrence_persistence_for_tests(store)
     validated_id = ProblemId(problem_id)
     final = persistence.get(tenant_id=tenant_id, problem_id=validated_id)
     if final is None:
@@ -591,6 +610,11 @@ def _run_read_final(*, tenant_id: str, problem_id: str, other_tenant_id: str) ->
     by_key = persistence.find_by_reconciliation_key(
         tenant_id=tenant_id,
         reconciliation_key=final.provenance.reconciliation_key,
+    )
+    final_occurrences = query_all_occurrences_for_problem(
+        occurrence_persistence,
+        tenant_id=tenant_id,
+        problem_id=validated_id,
     )
     listed = query_all_problems_for_tenant(persistence, tenant_id)
     other_listed = query_all_problems_for_tenant(persistence, other_tenant_id)
@@ -603,7 +627,7 @@ def _run_read_final(*, tenant_id: str, problem_id: str, other_tenant_id: str) ->
         "problem_id": problem_id,
         "occurrence_count": final.occurrence_count,
         "record_version": final.record_version,
-        "occurrence_subject_refs": [item.subject_ref for item in final.occurrences],
+        "occurrence_subject_refs": [item.subject_ref for item in final_occurrences],
         "listed_problem_ids": [str(item.problem_id) for item in listed],
         "reconciliation_lookup_problem_id": (None if by_key is None else str(by_key.problem_id)),
         "other_tenant_problem_count": len(other_listed),

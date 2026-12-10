@@ -18,7 +18,7 @@ The single execution skill. The assigned task runs without go-ahead questions; t
 
 - Every ready independent package starts at once, one `igx-implementer` each: count = `min(ready packages, max_parallel 6, resources)`. Serialize only on a real dependency or a shared file.
 - Resources: >= 3 GB free RAM per concurrent pytest, >= 12 GiB free disk per new worktree, <= 10 pytest machine-wide (core). `max_parallel` per agent: registry.
-- Run long `review-run` / `publish-run` calls with `run_in_background` so dispatching continues. Do not poll, sleep or wait in a loop.
+- Long commands (tests, `review-run`, `publish-run`) follow **Waiting** below, so dispatching continues.
 - Sub-agents never launch sub-agents and never message the Operator. Typed agents: `igx-implementer` (worktree), native `Explore` (read-only) and `Plan`; `general-purpose` is denied.
 
 ## Decision boundary
@@ -65,6 +65,15 @@ Model defaults and the no-authority rule: core (Model selection).
 ## Cursor - background task lifecycle
 
 `run_in_background: true` returns after spawn; Cursor delivers the result as a new turn once the parent ended its own. Flow: spawn independent tasks in one message, do other work, end the turn with `WAITING: <task ids>`, receive (the completion turn is not polling), check `DONE` against git, resume with the decision or relaunch once. Under `/igx-run-plan` the stop hook lets a `WAITING:` stop through only with no unblocked step. Cursor: `generalPurpose` is denied by the `subagentStart` hook.
+
+## Waiting (one contract, every role)
+
+- A command that may outlast about 2 minutes is started once: `run_in_background: true`, `python scripts/hooks/igx_bounded.py run --name <task> --limit <seconds> -- <command>`. Its end is the host's task notification. A name is one run: a result recorded under it earlier proves nothing about changed code (`--rerun`). Its state is always one of `success`, `error`, `timeout`, `cancelled` in `.tmp/session/tasks/<task>.task.json` (log beside it).
+- Then end the turn (`WAITING: <task>`) or do other work: the host resumes the session that started the command, a sub-agent included (measured 5 s to 8 min after the exit; a loop is never the substitute). The parent's notice that a sub-agent "is waiting on its own background work" is interim, not `DONE:`: keep dispatching.
+- While anything runs, mark its step `- [!] ... - waiting: bg <task>` and start every open step whose `after:` names no `- [!]` step. `WAITING: <tasks>` only when none is left; a failed, timed-out or cancelled command is a result (`- [!]` or a fix step), never a reason to hold independent steps.
+- Never a `sleep`/`while`/`until` loop, a sentinel file, or a hand-made multi-command runner: the Bash guard denies them.
+- Session restart (`resume`): background commands and sub-agents are gone. Run `igx_bounded.py status`, use finished results, rerun only what has none (`run` refuses a live or finished name). Compaction restarts nothing: do not start or wait again. A resumed turn is the notification: read the record, flip the step.
+- Before `DONE:`, `BLOCKED:` or an Operator stop: `igx_bounded.py cancel --name <task>` for every command still running.
 
 ## Claude Code - resume lifecycle
 

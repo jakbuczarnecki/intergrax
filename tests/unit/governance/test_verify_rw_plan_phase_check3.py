@@ -910,3 +910,97 @@ def test_op_b_metadata_preserved_when_resolved():
     assert not _op_b_obligation_errors(plan["code_fix_inventory"])
     assert row["operator_decision_id"] == "OD-AF-CLOSE-B2"
     assert row["evidence_mechanism"] == mechanism
+
+
+def _plan_with_node(node: str, state: str = "exists", function_state: str | None = None) -> dict:
+    plan = _minimal_plan()
+    entry = plan["code_fix_inventory"][0]["negative_tests"][0]
+    entry["node"] = node
+    entry["file_state_at_pin"] = state
+    if function_state:
+        entry["function_state_at_pin"] = function_state
+    return plan
+
+
+def test_named_node_must_exist_in_file(tmp_path):
+    mod = _load_verify()
+    (tmp_path / "t_x.py").write_text("def test_present():\n    pass\n", encoding="utf-8")
+    ok = _plan_with_node("t_x.py::test_present")
+    assert mod.validate_negative_test_node_existence(ok, tmp_path) == []
+    assert mod.count_named_negative_tests(ok, repo_root=tmp_path) == (1, 1)
+    renamed = _plan_with_node("t_x.py::test_old_name")
+    errors = mod.validate_negative_test_node_existence(renamed, tmp_path)
+    assert any("test_old_name" in e for e in errors)
+    assert mod.count_named_negative_tests(renamed, repo_root=tmp_path) == (0, 1)
+    assert mod.validate_negative_test_node_existence(_plan_with_node("gone.py::test_a"), tmp_path)
+
+
+def test_parametrized_node_checks_base_name(tmp_path):
+    mod = _load_verify()
+    (tmp_path / "t_x.py").write_text("def test_p(x):\n    pass\n", encoding="utf-8")
+    assert mod.validate_negative_test_node_existence(_plan_with_node("t_x.py::test_p[a-1]"), tmp_path) == []
+
+
+def test_current_plan_named_nodes_all_exist():
+    mod = _load_verify()
+    data = json.loads(mod._RW_JSON.read_text(encoding="utf-8"))
+    assert mod.validate_negative_test_node_existence(data) == []
+
+
+def test_node_absent_at_pin_with_file_at_head_and_missing_function_fails(tmp_path):
+    mod = _load_verify()
+    (tmp_path / "t_x.py").write_text("def test_other():\n    pass\n", encoding="utf-8")
+    plan = _plan_with_node("t_x.py::test_renamed_away", state="exists", function_state="absent")
+    errors = mod.validate_negative_test_node_existence(plan, tmp_path)
+    assert any("test_renamed_away" in e for e in errors)
+    assert mod.count_named_negative_tests(plan, repo_root=tmp_path) == (0, 1)
+
+
+def test_explicitly_planned_node_is_exempt(tmp_path):
+    mod = _load_verify()
+    (tmp_path / "t_x.py").write_text("def test_other():\n    pass\n", encoding="utf-8")
+    plan = _plan_with_node("t_x.py::test_future", state="exists", function_state="absent")
+    plan["code_fix_inventory"][0]["negative_tests"][0]["mechanism"] = (
+        "m (planned node name declared by this plan; not authored at the read pin)"
+    )
+    assert mod.validate_negative_test_node_existence(plan, tmp_path) == []
+
+
+_PLANNED_TEXT = "m (planned node name declared by this plan; not authored at the read pin)"
+
+
+def test_planned_marker_on_existing_node_is_an_error(tmp_path):
+    mod = _load_verify()
+    (tmp_path / "t_x.py").write_text("def test_here():\n    pass\n", encoding="utf-8")
+    plan = _plan_with_node("t_x.py::test_here", state="absent", function_state="absent")
+    plan["code_fix_inventory"][0]["negative_tests"][0]["mechanism"] = _PLANNED_TEXT
+    errors = mod.validate_negative_test_node_existence(plan, tmp_path)
+    assert any("marked planned but exists" in e for e in errors)
+
+
+def test_planned_marker_on_missing_node_is_exempt(tmp_path):
+    mod = _load_verify()
+    plan = _plan_with_node("nope.py::test_future", state="absent", function_state="absent")
+    plan["code_fix_inventory"][0]["negative_tests"][0]["mechanism"] = _PLANNED_TEXT
+    assert mod.validate_negative_test_node_existence(plan, tmp_path) == []
+
+
+def test_unmarked_node_with_file_absent_at_pin_and_head_is_an_error(tmp_path):
+    mod = _load_verify()
+    plan = _plan_with_node("nope.py::test_future", state="absent", function_state="absent")
+    errors = mod.validate_negative_test_node_existence(plan, tmp_path)
+    assert any("does not exist at HEAD" in e for e in errors)
+
+
+def test_vendor_sdk_scan_rows_are_bound_to_the_renamed_node():
+    mod = _load_verify()
+    data = json.loads(mod._RW_JSON.read_text(encoding="utf-8"))
+    renamed = (
+        "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py"
+        "::test_no_module_outside_the_provider_packages_imports_a_vendor_llm_sdk"
+    )
+    nodes = [(row["frz_id"], entry["node"]) for row in data["code_fix_inventory"] for entry in row["negative_tests"]]
+    assert {frz for frz, node in nodes if node == renamed} == {"FRZ-CFG-06", "FRZ-CTR-02", "FRZ-CTR-06", "FRZ-REG-09"}
+    assert not [n for _, n in nodes if "test_no_module_outside_the_provider_package_imports_the_ollama_sdk" in n]
+    source = (mod._REPO / renamed.split("::")[0]).read_text(encoding="utf-8")
+    assert "def test_no_module_outside_the_provider_packages_imports_a_vendor_llm_sdk(" in source

@@ -33,7 +33,7 @@ loading: always
 
 ## No polling
 
-- No Monitor, `list_sessions` or `git fetch` polling, no sleep loops. Cross-session `SendMessage` only for `DONE:` or an escalation; resuming your own sub-agent is normal. Background: `hc run --bg --no-notify`. Handoff only on real exhaustion: `/intergrax-orchestrator-handoff`.
+- No Monitor, `list_sessions` or `git fetch` polling, no sleep loops. Cross-session `SendMessage` only for `DONE:` or an escalation; resuming your own sub-agent is normal. Long command: bounded background run (`/igx-autonomy`). Handoff only on real exhaustion: `/intergrax-orchestrator-handoff`.
 
 ## Environment (C10/C15)
 
@@ -43,7 +43,7 @@ loading: always
 
 - The Operator's order in chat (or an accepted plan) authorizes the task and its scope. No mandate, ticket, `Ref:`, certificate or evidence PR exists.
 - Ordinary change (product code, `tests/`, `docs/`): own branch, proportionate tests, commit, push, PR (description = record), `igx_gov merge`.
-- Elevated change (guard class `elevated`, `governance/merge_policy/protected_paths.yaml`): same path, plus the independent review record (`/igx-autonomy`), SHA binding and the non-weakening check (`/igx-autonomy`). `History: preserve`: merge commit.
+- Elevated change (guard class `elevated`, `governance/merge_policy/protected_paths.yaml`): same path, plus the independent review record, SHA binding and the non-weakening check (`/igx-autonomy`). `History: preserve`: merge commit.
 - Exit 2 (failed gate): fix, re-run `igx_gov merge` (2 ineffective attempts, then `ESCALATION`). Exit 3: Operator-tier path, invalid or tampered policy, or reserved decision.
 - Reserved: layer-A rules and policy, Operator-tier paths, security, secrets, production configuration, deploy, new vendors, GitHub settings, irreversible operations, requirement changes, qualification statuses.
 - Qualification only when required before `main`; never claim an unrun PASS.

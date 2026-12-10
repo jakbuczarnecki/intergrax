@@ -1,8 +1,8 @@
 {
   "unknown:dynamic:intergrax/agents/authoring/__init__.py:38": "EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1",
   "unknown:dynamic:intergrax/agents/readiness/scoreboard.py:86": "EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1",
-  "unknown:dynamic:intergrax/applications/_shared/agent_resolution.py:61": "EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1",
-  "unknown:dynamic:intergrax/applications/_shared/agent_resolution.py:129": "EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1",
+  "unknown:dynamic:intergrax/applications/_shared/agent_resolution.py:62": "EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1",
+  "unknown:dynamic:intergrax/applications/_shared/agent_resolution.py:130": "EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1",
   "unknown:dynamic:intergrax/applications/_shared/mcp_import_guard.py:76": "EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1",
   "unknown:dynamic:intergrax/applications/_shared/migration_wiring.py:349": "EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1",
   "unknown:dynamic:intergrax/applications/_shared/product_manifest_registry.py:30": "EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1",
@@ -18,5 +18,5 @@
   "unknown:dynamic:intergrax/runtime/execution/__init__.py:41": "EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1",
   "unknown:dynamic:intergrax/runtime/execution/context_engine_resolver.py:29": "EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1",
   "unknown:dynamic:intergrax/speech_adapters/registry/speech_adapter_registry.py:43": "EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1",
-  "unknown:dynamic:intergrax/utils/lazy_export.py:25": "EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1"
+  "unknown:dynamic:intergrax/utils/lazy_export.py:28": "EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1"
 }
