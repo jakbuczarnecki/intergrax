@@ -9,6 +9,7 @@ import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
 
+import pytest
 from scripts.dev import agent_env_shadow_replay as replay
 from scripts.dev import agent_env_shadow_report as report
 from scripts.dev import agent_env_shadow_scenarios as scen
@@ -146,7 +147,10 @@ def test_stream_events_reads_start_stop_and_feedback(tmp_path: Path) -> None:
     assert kinds == [("start", "agent-env/plans/p.md"), ("stop", "Open plan step: a. Continue")]
 
 
-def test_replay_accepts_verified_states_and_skips_everything_else(tmp_path: Path) -> None:
+def test_replay_accepts_verified_states_and_skips_everything_else(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("IGX_GOAL_MODE", "shadow")  # package C: the default mode is on; the replay compares shadow
     repo = tmp_path / "repo"
     repo.mkdir()
     _git(repo, "init", "-q")

@@ -82,6 +82,8 @@ def test_live_stop_allows_blocked_only_plans_and_honours_the_sticky_operator_sto
 ) -> None:
     _on(monkeypatch)
     root = _project(tmp_path / "a", "- [x] one\n- [!] two - waiting: operator\n")
+    first = rc.live_stop({"cwd": str(root), "session_id": "s1"})  # an Operator wait asks once for a wake-up
+    assert first and "igx_goal wake" in first["reason"]
     assert rc.live_stop({"cwd": str(root), "session_id": "s1"}) is None
     root2 = _project(tmp_path / "b", "- [ ] one\n")
     stopped = {str((root2 / "plan.md").resolve()): {}}
@@ -135,43 +137,35 @@ def test_session_start_digest_is_short_and_names_the_plan_and_background_tasks(
     assert compact and "Context was compacted" in compact["hookSpecificOutput"]["additionalContext"]
 
 
-def _waiting_goal(root: Path, kind: str, arg: str, producer: dict | None = None) -> tuple[Path, dict]:
-    """A goal record whose only item waits on ``kind arg``; the plan pointer is set up like ``_project``."""
-    rc.live_stop({"cwd": str(root), "session_id": "s1"})  # imports the plan as a goal record
-    gdir = goal.goals_dir(cwd=root)
-    rec_id = next((root / ".git" / "igx-goals").glob("plan-*.json")).stem
-    rec = goal.load(gdir, rec_id)
-    for it in rec["items"]:
-        it["state"] = "done"
-    rec["items"][0]["state"] = "waiting"
-    goal.set_wait(rec, kind, arg, item=rec["items"][0]["id"], producer=producer)
-    rec["items"][0]["wait"] = f"{kind} {arg}"
-    goal.save(gdir, rec)
-    return gdir, rec
+def _gid(root: Path) -> str:
+    return next((root / ".git" / "igx-goals").glob("plan-*.json")).stem
 
 
-def _wake_project(tmp_path: Path, kind: str, arg: str, producer: dict | None = None) -> tuple[Path, str]:
-    root = _project(tmp_path, "- [ ] one\n")
-    gdir, rec = _waiting_goal(root, kind, arg, producer)
-    return root, rec["id"]
+def _progress(root: Path) -> None:
+    """Change the progress digest: one more finished step in the plan file."""
+    plan = root / "plan.md"
+    plan.write_text(plan.read_text(encoding="utf-8") + "- [x] extra\n", encoding="utf-8")
 
 
 def test_operator_wait_without_wakeup_is_refused_once_and_the_hook_never_records_one(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _on(monkeypatch)
-    root, gid = _wake_project(tmp_path, "operator", "merge")
+    root = _project(tmp_path, "- [!] one - waiting: operator\n")
     event = {"cwd": str(root), "session_id": "s1"}
     out = rc.live_stop(event)
     assert out and out["decision"] == "block" and "igx_goal wake" in out["reason"] and "WAITING" in out["reason"]
-    assert goal.load(goal.goals_dir(cwd=root), gid)["lease"]["wakeup"] is None  # the hook records nothing
+    gdir = goal.goals_dir(cwd=root)
+    assert goal.load(gdir, _gid(root))["lease"]["wakeup"] is None  # the hook records nothing
     assert rc.live_stop(event) is None  # anti-loop: once per digest
-    assert goal.load(goal.goals_dir(cwd=root), gid)["lease"]["wakeup"] is None
+    _progress(root)
+    assert rc.live_stop(event)  # a changed digest without a wake-up is refused again
+    assert goal.load(gdir, _gid(root))["lease"]["wakeup"] is None
 
 
 def test_stop_hook_active_never_gets_the_wakeup_refusal(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _on(monkeypatch)
-    root, _ = _wake_project(tmp_path, "checks", "abc123")
+    root = _project(tmp_path, "- [!] one - waiting: operator\n")
     assert rc.live_stop({"cwd": str(root), "session_id": "s1", "stop_hook_active": True}) is None
 
 
@@ -180,19 +174,21 @@ def test_wait_is_allowed_after_the_wake_verb_or_job_none(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, job: str
 ) -> None:
     _on(monkeypatch)
-    root, gid = _wake_project(tmp_path, "pr-merged", "17")
+    root = _project(tmp_path, "- [!] one - waiting: operator\n")
+    event = {"cwd": str(root), "session_id": "s1"}
+    assert rc.live_stop(event)  # refused once: no wake-up yet
     gdir = goal.goals_dir(cwd=root)
-    epoch = goal.load(gdir, gid)["lease"]["epoch"]
+    epoch = goal.load(gdir, _gid(root))["lease"]["epoch"]
     monkeypatch.setenv("IGX_GOAL_DIR", str(gdir))
-    code = goal.main(["wake", gid, "--job", job, "--session", "s1", "--epoch", str(epoch)])
-    assert code == 0
-    assert goal.load(gdir, gid)["lease"]["wakeup"]["id"] == job
-    assert rc.live_stop({"cwd": str(root), "session_id": "s1"}) is None
+    assert goal.main(["wake", _gid(root), "--job", job, "--session", "s1", "--epoch", str(epoch)]) == 0
+    assert goal.load(gdir, _gid(root))["lease"]["wakeup"]["id"] == job
+    _progress(root)  # a new digest: without the record this would be refused again
+    assert rc.live_stop(event) is None
 
 
 def test_a_live_bounded_task_wait_needs_no_wakeup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _on(monkeypatch)
-    root, gid = _wake_project(tmp_path, "task", "pytest-run")
+    root = _project(tmp_path, "- [!] one - waiting: task\n")
     monkeypatch.setattr(rc, "local_probes", lambda gdir, now: rc.Probes(now=now, wait=lambda kind, arg: "live"))
     assert rc.live_stop({"cwd": str(root), "session_id": "s1"}) is None
-    assert goal.load(goal.goals_dir(cwd=root), gid)["lease"]["wakeup"] is None
+    assert goal.load(goal.goals_dir(cwd=root), _gid(root))["lease"]["wakeup"] is None

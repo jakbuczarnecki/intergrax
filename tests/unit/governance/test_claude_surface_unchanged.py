@@ -120,7 +120,8 @@ CLAUDE_SURFACE_PINS = {
     # Mandate retirement (intentional): one global execution policy, 99f75979 -> 347104b8.
     # Delivery specifications (intentional): orchestrator scope is the delivery specification, 925f2c1f -> fa38482e.
     # Agent-env rebuild C (intentional): autonomy skill rewritten for the goal record, fa38482e -> 784f8107.
-    "agent-env/skills/igx-autonomy": "784f8107cc88626d8fa9394ce25c9d890ad3c95b",
+    # Agent-env rebuild C (intentional): wake-up recorded by the session through igx_goal wake, 784f8107 -> e753f6aa.
+    "agent-env/skills/igx-autonomy": "e753f6aabc2064c7a0383384ef1308cffcb036bb",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
