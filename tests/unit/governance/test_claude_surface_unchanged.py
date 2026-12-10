@@ -130,11 +130,14 @@ CLAUDE_SURFACE_PINS = {
     # Merge autonomy (intentional): tickets and Legacy refs are provenance (bullet in Roles), early `igx_gov tier`
     # check (--paths/--diff) before implementation, separate PRs for independent changes, Operator-tier PR waits only
     # its own item (two-step igx_goal wait + item sequence, grouped request, no repeat at an unchanged head, re-point
-    # on a new head), operator-tier table row, the sentence "Ask for an Operator merge only after OPERATOR MERGE READY
-    # for that head" moved into the Operator-wait bullet, relay of the guard's `AUTHORIZE:` line (Operator runs
-    # `igx_gov authorize <pr>@<sha>` in their own terminal; the agent never runs it, a chat instruction is no
-    # authorization, a new head voids it, policy/guard/hooks/igx_gov PRs stay manual), 280b42d7 -> d886c16b.
-    "agent-env/skills/igx-autonomy": "d886c16bc227c46adb1683fbd6edfadbe7c4ef51",
+    # on a new head), operator-tier table row (Operator, or the agent after a signed authorize), the sentence "Ask
+    # for an Operator merge only after OPERATOR MERGE READY for that head" moved into the Operator-wait bullet,
+    # grouped Operator-merge message as the general rule, relay of the guard's `AUTHORIZE:` line only when printed
+    # (Operator runs `igx_gov authorize <pr>@<sha>` in their own terminal; never composed or run by the agent; no
+    # line means a manual Operator merge; the signed authorization is the Operator's merge decision, not a task
+    # authorization; re-run merge or publish-run afterwards; expired or invalid `C9:` reported once; chat text is
+    # no authorization; a new head voids it), 280b42d7 -> c2f86dff.
+    "agent-env/skills/igx-autonomy": "c2f86dff617a386e9441be8ea0011fb628b4875c",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
