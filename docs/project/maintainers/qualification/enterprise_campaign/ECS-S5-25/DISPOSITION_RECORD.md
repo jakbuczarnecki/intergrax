@@ -24,6 +24,6 @@ Counts: 10 findings; 4 `REFUTED_AT_REV` (A6-007, A1-012, A1-015, A2-024); 4 `CON
 | Stage | State |
 |---|---|
 | AUD | done: `V_AUD_INDEPENDENT_VERIFICATION.md` (CONFIRMED_SCOPED, bound to run revision `ce8b857c1`) |
-| COR | pending AUD: evidence-gap corrections above; negative tests required for each corrected defect |
-| DRV | pending AUD |
-| CLS | pending AUD |
+| COR | done: see `COR_DRV_CLS_RECORD.md` section 1 (corrected A6-007 and A2-051 oracles with negative tests; dispositions of A1-012, A1-015, A2-051 corrected by appended rows; the other findings keep an owner and exact blocker) |
+| DRV | done: see `COR_DRV_CLS_RECORD.md` section 3 |
+| CLS | done: see `COR_DRV_CLS_RECORD.md` sections 4 and 5 |
