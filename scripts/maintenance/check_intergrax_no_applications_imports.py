@@ -11,6 +11,9 @@ Two checks run:
   ``applications`` package (Tier-3). The scan is fail-closed: a new ``intergrax``
   subpackage is covered without being listed. ``intergrax.applications`` stays
   allowed outside the named roots because it is the Tier-1 composition package.
+
+Limitation: only static ``import`` / ``from ... import`` statements are detected; a
+dynamic ``importlib.import_module("applications...")`` is not.
 """
 
 from __future__ import annotations
@@ -65,7 +68,7 @@ def collect_violations(
                 continue
             rel = path.relative_to(repo_root).as_posix()
             if FORBIDDEN_TIER3.search(path.read_text(encoding="utf-8")):
-                violations.append(rel)
+                violations.append(f"{rel} (imports top-level `applications`)")
     return sorted(set(violations))
 
 

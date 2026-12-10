@@ -15,6 +15,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
+
 _SCRIPT = Path(__file__).resolve().parents[3] / "scripts" / "maintenance" / "check_intergrax_no_applications_imports.py"
 
 

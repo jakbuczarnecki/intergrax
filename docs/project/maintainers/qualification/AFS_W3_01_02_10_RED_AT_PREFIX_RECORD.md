@@ -2,7 +2,7 @@
 
 Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W3-01, AFS-W3-02, AFS-W3-10)
 
-Scope: the red-at-prefix evidence that `AFS_W3_PRIOR_DELIVERY_VERIFICATION_RECORD.md` named as missing for T-IGX-043-G, T-IGX-043-H and T-IGX-051-D. Every run below was executed in this session; nothing is copied from earlier records. Earlier GA2R measurements (`continuation/RED_FIRST_GA2R_RESULT.json`) are used only to locate fix commits.
+Scope: the red-at-prefix evidence that `docs/project/maintainers/qualification/AFS_W3_PRIOR_DELIVERY_VERIFICATION_RECORD.md` named as missing for T-IGX-043-G, T-IGX-043-H and T-IGX-051-D. Every run below was executed in this session; nothing is copied from earlier records. Earlier GA2R measurements (`continuation/RED_FIRST_GA2R_RESULT.json`) are used only to locate fix commits.
 
 ## Method
 
@@ -62,6 +62,20 @@ Command at the prefix: `pytest` over the six `tests/unit/llm_adapters/test_rw_ru
 ## GREEN run (current head)
 
 One process, main-checkout `.venv` (no `langchain_core`), in the delivery worktree, over all 15 files named in the rows above (the 14 test files of the rows plus the new script test): `python -m pytest <15 files> -q -rfE`: `5 failed, 288 passed, 23 skipped in 102.84s`, exit 1. The 5 failures are all in `tests/unit/llm_adapters/test_rw_runtime_timeout_enforced.py` (`langchain-ollama` cells) and all `ModuleNotFoundError: No module named 'langchain_core'`, an environment-only failure. That file was re-run once with the extras the earlier record names: `uv run --extra dev-ci --extra dev-ci-rag pytest tests/unit/llm_adapters/test_rw_runtime_timeout_enforced.py -q -rfE` via `igx_bounded` (exit 0): `59 passed, 6 skipped in 32.60s`. No other file had a failure, so every node named in the rows passed (a per-node PASSED list was not printed; the evidence is the absence of FAILED lines in the files). The skips are SDK-optional adapter cells.
+
+## Boundary script acceptance (W3-01)
+
+The five scripts wired in `.github/workflows/boundary-gates.yml`, each run once at the branch head with the workflow command `uv run --frozen python scripts/maintenance/<script>.py`:
+
+| Script | Exit | Output |
+|---|---|---|
+| `check_intergrax_no_applications_imports.py` | 0 | `intergrax tier-3 applications import audit: OK` |
+| `check_agents_no_tier3_imports.py` | 0 | `agents tier-3 import audit: OK` |
+| `check_agents_vendor_imports.py` | 0 | `agents/ vendor import audit: OK` |
+| `check_agent_registry_bypass.py` | 0 | `check_agent_registry_bypass: OK` |
+| `check_integration_vendor_imports.py` | 0 | `OK: no vendor imports outside approved boundary modules.` |
+
+Limitation: the widened import scan detects static import statements only; a dynamic `importlib.import_module("applications...")` is not detected (an AST walk at head found none).
 
 ## Fix on the delivery branch
 
