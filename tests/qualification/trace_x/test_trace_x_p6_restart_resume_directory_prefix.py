@@ -27,3 +27,16 @@ def test_txp6_directory_prefix_requires_inventory_for_canonical_resume() -> None
     )
     assert _EXECUTION_INVENTORY_EXAMPLE in _INVENTORIED
     assert classify_restart_resume_path(_EXECUTION_INVENTORY_EXAMPLE) is RestartResumePathClass.A_CANONICAL_RESUME
+
+
+def test_txp6_filename_family_prefix_requires_inventory_for_canonical_resume() -> None:
+    """ECS-S5-21 A2-049 residual: a no-slash prefix must not classify a new file as canonical resume."""
+    assert (
+        classify_restart_resume_path(
+            "intergrax/contracts/execution_continuation_probe_not_in_inventory.py",
+        )
+        is RestartResumePathClass.G_UNCLEAR
+    )
+    for path in sorted(_INVENTORIED):
+        if path.startswith("intergrax/contracts/execution_continuation"):
+            assert classify_restart_resume_path(path) is RestartResumePathClass.A_CANONICAL_RESUME

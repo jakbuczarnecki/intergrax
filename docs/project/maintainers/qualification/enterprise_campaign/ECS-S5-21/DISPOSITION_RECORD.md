@@ -18,6 +18,6 @@ Counts: 4 findings; 2 `CONFIRMED_DEFECT` (each with a G-DEF exact blocker), 1 `R
 | Stage | State |
 |---|---|
 | AUD | done: `V_AUD_INDEPENDENT_VERIFICATION.md` (PASS_WITH_CORRECTIONS, bound to run revision `dda5f69`) |
-| COR | pending AUD: corrections for EQOA-A4-034 and EQOA-A4-045 once the owner decisions exist; negative tests required for each corrected defect |
-| DRV | pending AUD |
-| CLS | pending AUD |
+| COR | done: `COR_DRV_CLS_RECORD.md` (A2-049 residual fixed in tests; A2-043, A4-034, A4-045 carry exact blockers and owners) |
+| DRV | done: `COR_DRV_CLS_RECORD.md` |
+| CLS | done: `COR_DRV_CLS_RECORD.md` (final dispositions, eight-stage table, acceptance statement) |
