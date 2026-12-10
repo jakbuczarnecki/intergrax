@@ -174,7 +174,7 @@ def main(argv: list[str] | None = None) -> int:
     ).set_defaults(func=cmd_tier)
     sub.add_parser(
         "authorize",
-        help="Operator only: sign a merge authorization for <pr>@<sha-prefix> (run in your own terminal)",
+        help="Operator only: sign a merge authorization for <pr>@<full 40-hex SHA> (run in your own terminal)",
         add_help=False,
     ).set_defaults(func=cmd_authorize)
     sub.add_parser(

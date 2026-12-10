@@ -454,7 +454,8 @@ def _shell_inner(tokens: list[str], command: str) -> tuple[str, bool] | None:
             return "\n".join(texts), True
         if operand is not None:
             return "", True  # script file: its content is not a command line here
-        return ("__IGX_STDIN__ " + command if _KEYWORDS.search(command) else ""), True  # stdin-fed shell
+        named = _KEYWORDS.search(command) or _operator_raw(command)
+        return ("__IGX_STDIN__ " + command if named else ""), True  # stdin-fed shell
     if name == "cmd":
         for idx, arg in enumerate(args):
             if arg.casefold() in ("/c", "/k", "/r"):
@@ -635,8 +636,21 @@ def _inline_herestring(match: re.Match[str]) -> str:
     return "'" + body.replace("'", "''") + "'" if quote == "'" else '"' + body.replace('"', '`"') + '"'
 
 
+_OPERATOR_RAW = re.compile(
+    r"igx_gov(?:[./\\](?:cli|__main__)(?:\.py)?)?\s+(?:-\S+\s+)*authorize\b|ssh-keygen(?:\.exe)?\s(?:\S+\s+)*?-Y\s*sign\b",
+    re.IGNORECASE,
+)
+
+
+def _operator_raw(text: str) -> bool:
+    """The second barrier for text that is not parsed into segments: a mention counts too."""
+    return bool(_OPERATOR_RAW.search(re.sub(r"[\"'`]", "", text)))
+
+
 def _keyword_fallback(command: str) -> str:
     """Unparseable text: deny on any publication keyword (word boundaries), literals included."""
+    if _operator_raw(command):
+        return OPERATOR_ONLY_DENY
     if _KEYWORDS.search(command):
         return "command could not be parsed and names push, gh, merge, review-record or api.github.com; denied."
     return ""
@@ -1223,8 +1237,11 @@ OPERATOR_ONLY_DENY = (
 def _operator_only_invocation(tokens: list[str]) -> bool:
     """``igx_gov authorize`` (module or script entry point) or ``ssh-keygen -Y sign`` as an invocation, never a mere
     mention inside an argument."""
-    if _base(tokens[0]) in {"ssh-keygen", "ssh-keygen.exe"}:
-        return "-Ysign" in tokens or any(a == "-Y" and b == "sign" for a, b in zip(tokens, tokens[1:], strict=False))
+    for i, token in enumerate(tokens):  # at any position: ``timeout 5``, ``sudo``, ``winpty`` precede it
+        if _base(token) in {"ssh-keygen", "ssh-keygen.exe"}:
+            rest = tokens[i + 1 :]
+            if "-Ysign" in rest or any(a == "-Y" and b == "sign" for a, b in zip(rest, rest[1:], strict=False)):
+                return True
     return any(
         norm.endswith(_IGX_GOV_ENTRY) and _first_positional(rest) == "authorize" for norm, rest in _entry_points(tokens)
     )

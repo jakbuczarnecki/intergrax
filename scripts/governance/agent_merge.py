@@ -1022,11 +1022,10 @@ def _support_unit(path: str) -> str:
     return first[:-3] if first.endswith(".py") else first
 
 
-# A bare ``import testing_support`` (or a parenthesized ``from testing_support import (``) can reach every unit.
+# Any ``from testing_support import`` and any non-dotted ``import testing_support`` can reach every unit.
 SUPPORT_BARE_IMPORT = (
-    r"(^|[^.[:alnum:]_])import[[:space:]]+([[:alnum:]_.]+[[:space:]]*,[[:space:]]*)*testing_support"
-    r"([[:space:]]+as[[:space:]]+[[:alnum:]_]+)?[[:space:]]*(,|$)|from[[:space:]]+testing_support[[:space:]]+import"
-    r"[[:space:]]*\("
+    r"(^|[^.[:alnum:]_])import[[:space:]]+(.*[[:space:],])?testing_support([^.[:alnum:]_]|$)"
+    r"|from[[:space:]]+testing_support[[:space:]]+import"
 )
 
 
@@ -1055,7 +1054,7 @@ def support_units_in_use(run: Runner, units: Sequence[str], policy: Policy) -> d
     found: dict[str, str | None] = {}
     for unit in sorted(set(units)):
         names = ["testing_support"] if unit == "__init__" else [
-            f"testing_support.{unit}", f"testing_support/{unit}", f"from testing_support import {unit}"
+            f"testing_support.{unit}", f"testing_support/{unit}"
         ]  # fmt: skip
         found[unit] = bare or first_hit("-F", *(o for n in names for o in ("-e", n)))
     return found
@@ -1461,7 +1460,8 @@ def run_ssh(
     done = subprocess.run(  # noqa: S603
         [exe, *args],
         input=stdin,
-        capture_output=not interactive,
+        stdout=subprocess.PIPE,
+        stderr=None if interactive else subprocess.PIPE,  # interactive: the passphrase prompt uses the console
         timeout=None if interactive else 30,
         cwd=tempfile.gettempdir(),
         check=False,
@@ -2063,7 +2063,7 @@ def authorize_main(
     if not all(specs):
         print("[REFUSED] each argument must be <pr>@<40-hex head SHA>", file=sys.stderr)
         return EXIT_FAIL
-    key = Path(args.key or env.get("IGX_OPERATOR_KEY") or DEFAULT_OPERATOR_KEY).expanduser()
+    key = Path(args.key or env.get("IGX_OPERATOR_KEY") or DEFAULT_OPERATOR_KEY).expanduser().resolve()
     try:
         _call(run, "git", "fetch", "--quiet", "origin", f"+refs/heads/{BASE_BRANCH}:{BASE_REF}")
         policy = load_policy(_show(run, BASE_REF, POLICY_REL))
@@ -2109,7 +2109,7 @@ def authorize_main(
             for path in (p for p, t in tiers.items() if t == "operator"):
                 out(f"  operator  {_clean(path)}" + (f"  ({_clean(reasons[path])})" if path in reasons else ""))
             prs.append((number, head))
-    except (OSError, ToolError, ValueError, yaml.YAMLError, json.JSONDecodeError) as exc:
+    except (OSError, subprocess.TimeoutExpired, ToolError, ValueError, yaml.YAMLError, json.JSONDecodeError) as exc:
         print(f"[FAIL] authorize: {exc}", file=sys.stderr)
         return EXIT_TOOL
     issued = (now or datetime.now(UTC)).replace(microsecond=0)
@@ -2122,24 +2122,32 @@ def authorize_main(
     if record.exists():
         print(f"[REFUSED] {record.name} exists; wait a second and run again", file=sys.stderr)
         return EXIT_FAIL
-    record.write_bytes(payload.encode("utf-8"))
     signature = record.with_name(record.name + ".sig")
     try:
-        signed = ssh(
-            "ssh-keygen", ["-Y", "sign", "-n", policy.auth_namespace, "-f", str(key), str(record)], interactive=True
-        )[0]
-    except OSError:
-        signed = 1
-    if signed != 0 or not signature.is_file():
-        record.unlink(missing_ok=True)
-        signature.unlink(missing_ok=True)
-        print("[FAIL] authorize: signing failed; nothing was recorded", file=sys.stderr)
+        sig_bytes = sign_payload(ssh, key, policy, payload.encode("utf-8"))
+    except (OSError, subprocess.TimeoutExpired, ValueError) as exc:
+        print(f"[FAIL] authorize: {exc}; nothing was recorded", file=sys.stderr)
         return EXIT_FAIL
-    if problem := authorization_problem(record, policy, prs[0][0], prs[0][1], slug, issued):
-        print(f"[FAIL] authorize: the new record does not verify: {problem}", file=sys.stderr)
-        return EXIT_FAIL
+    record.write_bytes(payload.encode("utf-8"))
+    signature.write_bytes(sig_bytes)
     out(f"signed: {record}")
     return 0
+
+
+def sign_payload(ssh: Callable[..., tuple[int, bytes]], key: Path, policy: Policy, payload: bytes) -> bytes:
+    """The signature of ``payload``, which is signed from memory (stdin) never from a file an agent could rewrite,
+    and verified against those same bytes before anything is written. ``ValueError`` when it cannot be trusted."""
+    code, signature = ssh(
+        "ssh-keygen", ["-Y", "sign", "-n", policy.auth_namespace, "-f", str(key)], stdin=payload, interactive=True
+    )
+    if code != 0 or not signature:
+        raise ValueError("signing failed")
+    with tempfile.TemporaryDirectory() as tmp:
+        sig_file = Path(tmp) / "payload.sig"
+        sig_file.write_bytes(signature)
+        if problem := _ssh_verify(payload, sig_file, policy.auth_signers, policy.auth_namespace):
+            raise ValueError(f"the new signature does not verify: {problem}")
+    return signature
 
 
 MAX_WAIT_MINUTES = 30

@@ -998,6 +998,61 @@ def test_authorize_refuses_a_malformed_argument(tmp_path: Path) -> None:
 
 
 @needs_ssh
+def test_the_payload_is_signed_from_memory_and_the_signature_verifies_against_those_bytes(tmp_path: Path) -> None:
+    key = make_key(tmp_path, "k")  # no passphrase: the passphrase refusal sits above the signing helper
+    policy = am.load_policy(auth_policy(key))
+    payload = valid_text().encode()
+    signature = am.sign_payload(am.run_ssh, key, policy, payload)
+    sig_file = tmp_path / "p.sig"
+    sig_file.write_bytes(signature)
+    assert am._ssh_verify(payload, sig_file, policy.auth_signers, policy.auth_namespace) is None
+    altered = payload + b"pr: 99 @ " + b"c" * 40 + b"\n"
+    assert am._ssh_verify(altered, sig_file, policy.auth_signers, policy.auth_namespace) is not None
+    assert list(tmp_path.glob("*.auth*")) == []
+
+
+@needs_ssh
+def test_a_signature_of_other_bytes_or_a_failed_signing_leaves_nothing_on_disk(tmp_path: Path) -> None:
+    key = make_key(tmp_path, "k")
+
+    def other_bytes(tool: str, args: Sequence[str], *, stdin: bytes | None = None, interactive: bool = False):  # noqa: ANN202
+        if args[0] == "-Y":
+            return am.run_ssh(tool, args, stdin=b"something else", interactive=interactive)
+        return fake_ssh()(tool, args, stdin=stdin, interactive=interactive)
+
+    code, _, err = authorize(tmp_path, key, [f"42@{g.HEAD}"], ssh=other_bytes)
+    assert code != 0 and "does not verify" in err
+    assert not list((tmp_path / "auth").glob("*"))
+
+    def failing(tool: str, args: Sequence[str], *, stdin: bytes | None = None, interactive: bool = False):  # noqa: ANN202
+        if args[0] == "-Y":
+            return 1, b""
+        return fake_ssh()(tool, args, stdin=stdin, interactive=interactive)
+
+    code, _, err = authorize(tmp_path, key, [f"42@{g.HEAD}"], ssh=failing)
+    assert code != 0 and "nothing was recorded" in err and not list((tmp_path / "auth").glob("*"))
+
+
+@needs_ssh
+def test_authorize_refuses_when_a_probe_or_the_agent_client_times_out(tmp_path: Path) -> None:
+    key = make_key(tmp_path, "k")
+
+    def slow(tool: str, args: Sequence[str], **kw: object):  # noqa: ANN202
+        raise subprocess.TimeoutExpired(tool, 30)
+
+    code, _, err = authorize(tmp_path, key, [f"42@{g.HEAD}"], ssh=slow)
+    assert code != 0 and not (tmp_path / "auth").exists()
+
+    def slow_agent(tool: str, args: Sequence[str], **kw: object):  # noqa: ANN202
+        if tool == "ssh-add":
+            raise subprocess.TimeoutExpired(tool, 30)
+        return fake_ssh()(tool, args, **kw)  # type: ignore[arg-type]
+
+    code, _, err = authorize(tmp_path, key, [f"42@{g.HEAD}"], ssh=slow_agent)
+    assert code != 0 and not (tmp_path / "auth").exists()
+
+
+@needs_ssh
 def test_authorize_fails_when_ssh_keygen_is_not_usable(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     key = make_key(tmp_path, "k")
     monkeypatch.setattr(am, "system_tool", lambda name: None)
@@ -1016,12 +1071,24 @@ SIGNING_COMMANDS = [
     "echo ok && ssh-keygen -Y sign -n x -f k f",
     "uv run python scripts/governance/igx_gov/__main__.py authorize 42@abcdef",
     "python scripts/governance/igx_gov/cli.py authorize 42@abcdef",
+    "FOO=1 uv run python -m scripts.governance.igx_gov authorize 42@abcdef",
+    "env X=1 python -m scripts.governance.igx_gov authorize 42@abcdef",
+    "uv run --no-sync python -m scripts.governance.igx_gov authorize 42@abcdef",
+    "C:/x/.venv/Scripts/python.exe -W ignore -m scripts.governance.igx_gov authorize 42@abcdef",
+    'bash -c "python -m scripts.governance.igx_gov authorize 42@abcdef"',
+    'cmd /c "python -m scripts.governance.igx_gov authorize 42@abcdef"',
+    "echo 'python -m scripts.governance.igx_gov authorize 42@abcdef' | bash",
+    "timeout 5 ssh-keygen -Y sign -n x -f k f",
+    "env A=1 ssh-keygen -Y sign -n x -f k f",
+    "sudo -n ssh-keygen -Y sign -n x -f k f",
+    "winpty ssh-keygen -Y sign -n x -f k f",
+    "nice ssh-keygen -Y sign -n x -f k f",
+    "echo 'ssh-keygen -Y sign -n x -f k f' | sh",
 ]
 HINT = f"AUTHORIZE: uv run python -m scripts.governance.igx_gov authorize 42@{'a' * 40}"
-HARMLESS_COMMANDS = [
-    "ssh-keygen -t ed25519 -f k",
-    "ssh-keygen -Y verify -f a -I b -n c -s d",
-    "git status",
+HARMLESS_COMMANDS = ["ssh-keygen -t ed25519 -f k", "ssh-keygen -Y verify -f a -I b -n c -s d", "git status"]
+# A mere mention in an argument: the Bash guard parses tokens and allows it; the regex-based Cursor guard blocks it.
+MENTION_COMMANDS = [
     f'echo "{HINT} then ssh-keygen -Y sign"',
     f'git commit -m "Docs: {HINT}"',
     f'gh pr create --title t --body "{HINT}"',
@@ -1044,9 +1111,18 @@ def test_the_bash_hook_denies_signing_for_every_agent_session(agent_id: str) -> 
     for command in SIGNING_COMMANDS:
         reason = guard.publication_reason(command, "", "", agent_id=agent_id)  # type: ignore[attr-defined]
         # A sub-agent is refused earlier still (it never publishes at all); either way the command is denied.
-        assert "Operator's own action" in reason or (agent_id and "sub-agent never merges" in reason), command
-    for command in HARMLESS_COMMANDS:
+        assert reason, command  # denied; a stdin-fed shell is denied by the unreadable-text rule instead
+        if not agent_id and "| " not in command:
+            assert "Operator's own action" in reason, command
+    for command in [*HARMLESS_COMMANDS, *MENTION_COMMANDS]:
         assert "Operator's own action" not in guard.publication_reason(command, "", "", agent_id=agent_id)  # type: ignore[attr-defined]
+
+
+def test_the_bash_hook_keeps_the_raw_barrier_on_the_unparsed_paths() -> None:
+    guard = _load_guard()
+    assert guard._keyword_fallback("x 'unterminated python -m scripts.governance.igx_gov authorize 42@a") != ""  # type: ignore[attr-defined]
+    assert guard._keyword_fallback("x ssh-keygen -Y sign -f k") != ""  # type: ignore[attr-defined]
+    assert guard._keyword_fallback("echo harmless") == ""  # type: ignore[attr-defined]
 
 
 def test_the_cursor_hook_denies_signing() -> None:
