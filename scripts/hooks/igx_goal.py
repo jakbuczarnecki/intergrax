@@ -580,7 +580,7 @@ def reserve(
         mine = {
             "id": rid, "goal": goal, "item": item, "session": session, "seq": table["seq"], "at": now,
             "ram_mb": ram_mb, "disk_mb": disk_mb, "scope": scope, "materialized": started,
-            "pid": os.getpid() if pid is None else pid,
+            "pid": pid or 0,  # no producer yet: never this short-lived process
         }  # fmt: skip
         table["reservations"].append(mine)
         _write_json(gdir / ALLOC_FILE, table)
@@ -858,6 +858,9 @@ def shell_guard_hook(data: dict) -> str | None:
 # --- CLI ------------------------------------------------------------------------------------------------------
 
 
+PID_MAX = 2**31 - 1  # above this no platform pid exists; a larger value would only overflow the probe
+
+
 def _pid(value: str | None, *, required: bool) -> int:
     """Producer pid: a positive integer; omitted is 0 (not started) unless ``required``."""
     if value is None:
@@ -868,8 +871,8 @@ def _pid(value: str | None, *, required: bool) -> int:
         pid = int(value)
     except ValueError:
         raise GoalError(f"bad pid {value!r}") from None
-    if pid <= 0:
-        raise GoalError(f"bad pid {value!r}: must be a positive integer")
+    if not 0 < pid <= PID_MAX:
+        raise GoalError(f"bad pid {value!r}: must be a positive integer up to {PID_MAX}")
     return pid
 
 

@@ -467,6 +467,28 @@ def test_plan_import_export_roundtrip_keeps_stopped_pointer(tmp_path: Path) -> N
     )
 
 
+def test_export_then_import_gives_an_equivalent_record(tmp_path: Path) -> None:
+    plan = tmp_path / "p.md"
+    plan.write_text(
+        "# P\n- [x] one\n- [ ] two\n- [!] three - waiting: operator\n- [!] four - nope\n- [ ] five\n",
+        encoding="utf-8",
+    )
+    first = goal.import_plan("g", plan, "s", tmp_path, NOW)
+    first["items"][1]["state"] = "failed"  # a failed item rolls back as a blocked step
+    out = tmp_path / "back.md"
+    goal.export_plan(first, out, tmp_path)
+    second = goal.import_plan("g", out, "s", tmp_path, NOW)
+
+    def shape(rec: dict) -> list[tuple[str, str, str]]:
+        return [(i["title"], i["state"], i.get("wait", "")) for i in rec["items"]]
+
+    expected = shape(first)
+    expected[1] = (expected[1][0], "blocked", "")
+    assert shape(second) == expected
+    assert [(w["kind"], w["item"]) for w in second["waits"]] == [(w["kind"], w["item"]) for w in first["waits"]]
+    assert second["stopped"] is False and second["status"] == first["status"]
+
+
 def test_lock_recovers_from_a_dead_holder_and_writes_are_atomic(gdir: Path) -> None:
     gdir.mkdir(parents=True)
     (gdir / ".lock").write_text(f"99999999 {os.times()[4]}", encoding="utf-8")
@@ -644,7 +666,7 @@ def test_reserve_started_is_one_fenced_step_and_pid_must_be_positive(tmp_path: P
     gdir = tmp_path / "igx-goals"
     _open_goal(gdir)
     base = ["--session", "s1", "--epoch", "1", "--free-ram-mb", "1000", "--free-disk-mb", "1000"]
-    for bad in ("0", "-5", "abc", "1.5"):
+    for bad in ("0", "-5", "abc", "1.5", "", " ", "2147483648", "99999999999999999999"):
         got = _cli(gdir, "reserve", "g1", "--item", "a", "--scope", "x", "--pid", bad, "--started", *base)
         assert got.returncode == goal.INVALID and "bad pid" in got.stderr, (bad, got.stderr)
     assert not (gdir / "alloc.json").exists()
@@ -659,6 +681,27 @@ def test_reserve_started_is_one_fenced_step_and_pid_must_be_positive(tmp_path: P
         goal.materialize(gdir, "g9/a", 5, fence=("g1", "s1", 1))
     goal.materialize(gdir, "g9/a", 5, fence=("g9", "s1", 1))
     assert goal._alloc(gdir)["reservations"][0]["pid"] == 5
+
+
+def test_reserve_then_reserve_started_materializes_the_same_reservation(tmp_path: Path) -> None:
+    gdir = tmp_path / "igx-goals"
+    _open_goal(gdir)
+    base = ["--session", "s1", "--epoch", "1", "--free-ram-mb", "1000", "--free-disk-mb", "1000"]
+    first = _cli(gdir, "reserve", "g1", "--item", "a", "--scope", "x", "--ram-mb", "600", *base)
+    assert json.loads(first.stdout)["reservation"]["materialized"] is False
+    again = _cli(gdir, "reserve", "g1", "--item", "a", "--scope", "x", "--pid", "4242", "--started", *base)
+    assert again.returncode == 0, again.stderr
+    res = json.loads(again.stdout)["reservation"]
+    assert res["materialized"] is True and res["pid"] == 4242
+    table = json.loads((gdir / "alloc.json").read_text(encoding="utf-8"))
+    assert [r["id"] for r in table["reservations"]] == ["g1/a"] and table["reservations"][0]["pid"] == 4242
+
+
+def test_library_reserve_without_pid_records_no_producer(gdir: Path) -> None:
+    _make(gdir, "g1", "s1")
+    got = goal.reserve(gdir, "g1", "x", "s1", 1, ram_mb=1, disk_mb=1, scope=["a"], free=(100, 100))
+    assert got["reservation"]["pid"] == 0  # never the pid of the calling process
+    assert goal.release(gdir, dead=lambda pid: True) == []  # a reservation without a producer is never dead
 
 
 def test_options_omitted_is_unknown_and_explicit_empty_is_known(

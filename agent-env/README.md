@@ -65,3 +65,13 @@ Older evidence documents (`docs/project/maintainers/qualification/**`, `governan
 | `.cursor/rules/<id>.mdc` | `agent-env/rules/<id>.md` |
 | `.cursor/skills/<id>/SKILL.md` | `agent-env/skills/<id>/SKILL.md` |
 | `.cursor/plans/` | `agent-env/plans/` |
+
+## Rollback of the goal record
+
+Goal state lives outside Git (`<git common dir>/igx-goals/`, shadow records in `igx-goals-shadow/`); the mode is `IGX_GOAL_MODE` (`shadow` is the default, `on` makes the goal record decide, `off` disables the new code). To go back to the plan guard:
+
+1. Back up `.tmp/session/autonomy/` (active-plan pointer, `stop-state.json`, `stopped-plans.json`) and the goal directory first; do not delete either.
+2. Set `IGX_GOAL_MODE=off` (or `shadow`) in the environment or `.claude/settings.json` env; the old plan guard decides again.
+3. Turn each live goal into a plan: `python -m scripts.hooks.igx_goal export-plan <goal> --out agent-env/plans/<name>.md` (writes the checkbox plan and the active or stopped pointer; a failed item returns as a blocked `- [!]` step). Importing that plan again (`import-plan`) gives an equivalent record.
+4. Code: revert the merge commit of the change (`git revert -m 1 <sha>`); hook registrations and `role_registry.yaml` are untouched by the switch, so no policy revert is needed.
+5. Durable state stays readable: nothing in the goal directory is needed by the old guard, and nothing is migrated back automatically.

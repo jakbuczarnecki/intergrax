@@ -277,6 +277,29 @@ def capture_plan(event: dict) -> str | None:
     return pointer[0].strip() if pointer and pointer[0].strip() else None
 
 
+def _log_line(root: Path, line: dict) -> None:
+    log = root / LOG
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with log.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(line) + "\n")
+
+
+def _not_this_stop(root: Path, event: dict, session: str) -> str:
+    """Reason a Stop is nobody's to refuse: a failed or aborted run, or a session that does not own the plan."""
+    if str(event.get("status") or "").strip().lower() in ("error", "aborted"):
+        return "allow: status error or aborted"
+    if not session:
+        return ""
+    try:
+        state = json.loads((root / ".tmp/session/autonomy/stop-state.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        state = {}
+    owner = str(state.get("owner") or "") if isinstance(state, dict) else ""
+    if session != owner:
+        return "allow: the session does not own the plan"
+    return ""
+
+
 def shadow_stop(event: dict, old_decision: str, captured_plan: str | None = None) -> None:
     """Compare the new decision with the old guard's (``block`` or ``allow``); effects only in shadow files."""
     if os.environ.get("IGX_GOAL_MODE", "").strip().lower() not in ("", "shadow"):
@@ -292,6 +315,11 @@ def shadow_stop(event: dict, old_decision: str, captured_plan: str | None = None
     if not plan.is_file():
         return
     session = str(event.get("session_id") or "")
+    skip = _not_this_stop(root, event, session)
+    if skip:
+        _log_line(root, {"time": time.time(), "session": session, "goal": "", "old": old_decision, "new": "allow",
+                         "agree": old_decision == "allow", "reason": skip})  # fmt: skip
+        return
     gdir = goal.common_dir(root) / "igx-goals-shadow"
     gid = "shadow-" + hashlib.sha1(str(plan).encode()).hexdigest()[:12]  # noqa: S324
     now = time.time()
@@ -310,7 +338,4 @@ def shadow_stop(event: dict, old_decision: str, captured_plan: str | None = None
         "time": now, "session": session, "goal": gid, "old": old_decision, "new": new,
         "agree": old_decision == new, "reason": f"{decision.outcome}: {decision.reason}",
     }  # fmt: skip
-    log = root / LOG
-    log.parent.mkdir(parents=True, exist_ok=True)
-    with log.open("a", encoding="utf-8") as handle:
-        handle.write(json.dumps(line) + "\n")
+    _log_line(root, line)

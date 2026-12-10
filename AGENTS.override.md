@@ -76,13 +76,13 @@ applications/ MAY import from agents/ and intergrax/
 
 - Bounded to the assigned task; writing a plan or roadmap never starts it. Never ask for a go-ahead to start, continue, commit, test, retry or take the next step: decide from the goal, ADRs, rules, code.
 - Stop only with `ESCALATION: <type>` (`scope-cost`: budget, irreversible or forbidden action, reserved decision; `contradiction`; `missing-access`): one message with options, recommendation, consequence, cost.
-- `may_commit` in `governance/agent-control-plane/role_registry.yaml` is the only commit right (implementer, which a session delivering its own change acts as: own branch; orchestrator: none). Once `igx_gov ticket` passes: `git push` own branch, `gh pr create`, merge by `igx_gov merge`, unasked. Force push, integration, GitHub settings: human.
+- `may_commit` in `governance/agent-control-plane/role_registry.yaml` is the only commit right (implementer, which a session delivering its own change acts as: own branch; orchestrator: none). Once `igx_gov prepush` passes: `git push` own branch, `gh pr create`, merge by `igx_gov merge`, unasked. Force push, integration, GitHub settings: human.
 - Sub-agents end with `DONE:` or `BLOCKED: <reason>`; the parent decides.
-- Assigned multi-step work: write `agent-env/plans/<name>.md` (`- [ ]` steps), start it with `python scripts/hooks/igx_stop_guard.py start <plan>` (the Operator may type `/igx-run-plan`; accepting a checkbox plan in plan mode starts it); Operator stop: `/igx-run-plan stop`, end the turn (not `PLAN COMPLETE`); never escalate about another session's plan. `PLAN COMPLETE` only with no open step; mark blocked steps `- [!]`, continue with independent ones.
+- A multi-step order is one durable goal outside Git, opened first by the orchestrator (`python -m scripts.hooks.igx_goal open`; accepting a plan in plan mode opens it). Hooks reconcile it at every stop; only verified acceptance criteria close it. Operator start, stop, resume: `/igx-run-plan`; never escalate about another session's goal. Execution contract: `/igx-autonomy`.
 - Routine technical work is no escalation. Rules come only from core, `/igx-autonomy`, `role_registry.yaml`, the goal.
 ## Model selection
 
-- Roles are model-neutral; use the Operator-selected model or authorized runtime config. Default: Sonnet (orchestrator, `igx-implementer`, `review-run`), `publish-run` Haiku. No model identity grants authority. IIAC/G6 unchanged.
+- Roles are model-neutral; use the Operator-selected model or authorized runtime config. Default: Sonnet (orchestrator, `igx-implementer`, `review-run`), `publish-run` Haiku. No model identity grants authority.
 
 # English-only VCS and GitHub
 

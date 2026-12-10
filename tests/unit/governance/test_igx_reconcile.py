@@ -219,6 +219,7 @@ def _project(tmp_path: Path, plan_text: str = "- [ ] one\n- [ ] two\n") -> Path:
     plan = tmp_path / "plan.md"
     plan.write_text(plan_text, encoding="utf-8")
     (auto / "active-plan").write_text(str(plan) + "\n", encoding="utf-8")
+    (auto / "stop-state.json").write_text(json.dumps({"owner": "s1"}), encoding="utf-8")
     return tmp_path
 
 
@@ -240,6 +241,33 @@ def test_shadow_stop_logs_a_comparison_and_writes_only_the_shadow_directory(
     assert second["new"] == "allow" and second["agree"] is False  # unchanged digest: no second refusal
     assert {"time", "reason", "goal"} <= set(first)
     assert (root / ".git" / "igx-goals-shadow").is_dir() and not (root / ".git" / "igx-goals").exists()
+
+
+def test_shadow_stop_allows_a_session_that_does_not_own_the_plan(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("IGX_GOAL_MODE", raising=False)
+    root = _project(tmp_path)
+    rc.shadow_stop({"cwd": str(root), "session_id": "other"}, "allow")
+    (line,) = _log(root)
+    assert line["new"] == "allow" and line["agree"] is True and "does not own" in line["reason"]
+    assert not (root / ".git" / "igx-goals-shadow").exists()
+    (root / ".tmp/session/autonomy/stop-state.json").unlink()  # unbound plan: nobody's, like the old guard
+    rc.shadow_stop({"cwd": str(root), "session_id": "s1"}, "allow")
+    assert _log(root)[-1]["new"] == "allow"
+
+
+@pytest.mark.parametrize("status", ["error", "aborted", "ABORTED"])
+def test_shadow_stop_allows_a_failed_or_aborted_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, status: str
+) -> None:
+    monkeypatch.delenv("IGX_GOAL_MODE", raising=False)
+    root = _project(tmp_path)
+    rc.shadow_stop({"cwd": str(root), "session_id": "s1", "status": status}, "allow")
+    (line,) = _log(root)
+    assert line["new"] == "allow" and line["agree"] is True and "error or aborted" in line["reason"]
+    rc.shadow_stop({"cwd": str(root), "session_id": "s1", "status": "completed"}, "block")
+    assert _log(root)[-1]["new"] == "block"
 
 
 def test_shadow_stop_logs_a_stop_that_cleared_the_plan_pointer(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
