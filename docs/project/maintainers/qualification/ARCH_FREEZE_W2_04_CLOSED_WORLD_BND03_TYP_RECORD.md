@@ -18,7 +18,7 @@ Command: `uv run python scripts/governance/arch_freeze_b1_closed_world_inventory
 
 ## 2. Closed-world gap register for architecture scope
 
-Source: [`ARCH_FREEZE_CLOSED_WORLD_GAP_REGISTER.md`](./ARCH_FREEZE_CLOSED_WORLD_GAP_REGISTER.md). The register is parsed by `verify_arch_freeze_plan_traceability.py` and its rows are point-in-time records, so no status column is edited; the dispositions live here. Result: every row is CLOSED or ASSIGNED to a named AFS task; rows without a disposition: 0; rows whose owner is not a W3 task: 8 (see status below). Closing a row here is a code or gate finding at `1cced0ea3`, not an FRZ promotion; independent acceptance stays with the W7 family promotions.
+Source: [`ARCH_FREEZE_CLOSED_WORLD_GAP_REGISTER.md`](./ARCH_FREEZE_CLOSED_WORLD_GAP_REGISTER.md). The register is parsed by `verify_arch_freeze_plan_traceability.py` and its rows are point-in-time records, so no status column is edited; the dispositions live here. Result: every row is CLOSED or ASSIGNED to a named AFS task; rows without a disposition: 0; rows whose owner is not a W3 task: 9 (see status below). CLOSED for -01, -02 and -22 means the code or gate finding is resolved at `1cced0ea3`; promotion still needs independent acceptance at the FREEZE SHA. -23 is closed at the plan-naming level only: 8 negative-test files are still to be created. None of this is an FRZ promotion; independent acceptance stays with the W7 family promotions.
 
 ### 2a. Wave-1 rows (first table)
 
@@ -55,14 +55,14 @@ Source: [`ARCH_FREEZE_CLOSED_WORLD_GAP_REGISTER.md`](./ARCH_FREEZE_CLOSED_WORLD_
 | -17 C10/C15 limits (DIST-SCALE-X envelope) | ASSIGNED AFS-W5-10 - SPEC CONTRADICTION (requirement says W3; escalated to Operator): a documentation of limits (C10/C15 are operator-freeze exclusions, spec X-6); no W3 task covers it |
 | -18 ACT-N11 fragility, product change voids activation | ASSIGNED AFS-G2-01 - SPEC CONTRADICTION (requirement says W3; escalated to Operator): a process constraint of the legacy RW train; no W3 task covers it, the candidate SHA is re-audited at AFS-G2-01 |
 | -19 workflow source probe | CLOSED (FALSE), already per the register |
-| -20 freeze manifests | ASSIGNED AFS-W3G-05 and AFS-W5-08 |
+| -20 freeze manifests | ASSIGNED AFS-W3G-05 and AFS-W5-08 - SPEC CONTRADICTION (requirement says W3; escalated to Operator): W3G is a separate stage from W3 and AFS-W5-08 is W5; no W3 task covers the final freeze manifests |
 | -21 single plan | CLOSED, already per the register (OD-AF-00) |
 | -22 TYP-02..05 feasibility | CLOSED for the measurement: section 4 (baseline exists, gate exit 0, negative tests green). Reduction work: AFS-W3-16 and AFS-W3-17 |
 | -23 18 CODE_FIX findings without negative tests | CLOSED: T-AF2-RW-PLAN maps to AFS-W2-12 (done). `rw_plan.v1.json` `audit_ids_18` lists 18 rows, each with a named negative test (`NT-ROW-001..018`), and `code_fix_inventory` has 39/39 entries with `negative_test_id`; `uv run python scripts/governance/verify_rw_plan_phase_check3.py` exit 0: `NAMED_NEGATIVE_TESTS=39/39`, `RED_FIRST_EVIDENCE=COMPLETE`. 8 of the 18 named test files are `state: new` (A4-011, A4-006, A3-008, A6-001, A6-002, A6-006, A5-001, A3-018); their owning tickets create them in W3 |
 
-Count for FIND-AF2-01..23: CLOSED 6 (-01, -02, -19, -21, -22, -23); ASSIGNED to a W3 task 10 (-05, -09, -10, -11, -12, -13, -14, -15, -16, -20); ASSIGNED outside W3 with SPEC CONTRADICTION 7 (-03, -04, -06, -07, -08, -17, -18). With FIND-VBN-PARTIAL from the wave-1 table the contradiction rows are **8**.
+Count for FIND-AF2-01..23: CLOSED 6 (-01, -02, -19, -21, -22, -23); ASSIGNED to a W3 task 9 (-05, -09, -10, -11, -12, -13, -14, -15, -16); ASSIGNED outside W3 with SPEC CONTRADICTION 8 (-03, -04, -06, -07, -08, -17, -18, -20). With FIND-VBN-PARTIAL from the wave-1 table the contradiction rows are **9**.
 
-**Status: AFS-W2-04 partially met: 8 gaps pending an Operator disposition of the W3-only requirement** (spec line 230: every gap closed or assigned to a W3 task; no W3 task's scope covers FIND-VBN-PARTIAL, FIND-AF2-03, -04, -06, -07, -08, -17, -18). Their owner tasks are named above; they are not claimed as met.
+**Status: AFS-W2-04 partially met: 9 gaps pending an Operator disposition of the W3-only requirement** (spec line 230: every gap closed or assigned to a W3 task; no W3 task's scope covers FIND-VBN-PARTIAL, FIND-AF2-03, -04, -06, -07, -08, -17, -18, -20). Their owner tasks are named above; they are not claimed as met.
 
 ## 3. BND-03 / HIST-F-BND-03B reconciliation (DP-21)
 
