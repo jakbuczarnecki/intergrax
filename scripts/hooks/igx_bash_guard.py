@@ -43,7 +43,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import igx_hooklib as lib  # noqa: E402
-import igx_wait_guard  # noqa: E402
 
 MAX_SED_RANGE = 600
 _DUMP = {"cat", "type", "get-content", "gc"}
@@ -375,13 +374,6 @@ def _unwrap(tokens: list[str]) -> list[str]:
             i += 1
             while low == "env" and i < len(tokens) and tokens[i].startswith("-"):
                 i += 1
-        elif (
-            i + 2 < len(tokens)
-            and _base(tokens[i + 1]) == "igx_bounded.py"
-            and tokens[i + 2] == "run"
-            and "--" in tokens[i + 3 :]
-        ):  # the bounded wrapper runs what follows `--`: judge that command, not the wrapper
-            i = tokens.index("--", i + 3) + 1
         elif low in {"uv", "uv.exe"} and i + 1 < len(tokens) and tokens[i + 1] == "run":
             i += 2
             while i < len(tokens) and tokens[i].startswith("-") and tokens[i] not in ("-m", "--module"):
@@ -969,8 +961,26 @@ def scope_verdict(data: dict, command: str, cwd: str, *, posix: bool = True) -> 
     return igx_git_scope.verdict(_pub_segments(text, posix=posix) or [], data, cwd, project)
 
 
+_BOUNDED_NAME = re.compile(r"igx_bounded", re.I)
+_BOUNDED_DASHES = re.compile(r"""(?<=[\s'"])--(?=[\s'"])""")
+
+
+def _wrapped_commands(command: str) -> list[str]:
+    """Commands handed to the bounded wrapper (``igx_bounded.py run ... -- <command>``, which requires the ``--``).
+
+    Every text that follows a ``--`` after the wrapper's name is returned, so each is judged in addition to the
+    whole command: the wrapper can add a deny and can never remove one.
+    """
+    first = _BOUNDED_NAME.search(command)
+    if not first:
+        return []
+    return [command[m.end() :].lstrip("'\" \t") for m in _BOUNDED_DASHES.finditer(command, first.end())]
+
+
 def main() -> int:
     try:
+        import igx_wait_guard  # noqa: PLC0415 - inside the try, so a broken module denies instead of failing open
+
         data = lib.load_input()
         tool = data.get("tool_name")
         if tool not in ("Bash", "PowerShell"):
@@ -986,12 +996,25 @@ def main() -> int:
             transcript=str(data.get("transcript_path") or ""),
         )
         decision, why = scope_verdict(data, command, cwd, posix=posix)
+        for inner in _wrapped_commands(command):
+            reason = reason or publication_reason(
+                inner,
+                cwd,
+                str(data.get("session_id") or ""),
+                posix=posix,
+                transcript=str(data.get("transcript_path") or ""),
+            )
+            inner_decision, inner_why = scope_verdict(data, inner, cwd, posix=posix)
+            if inner_decision == "deny" and decision != "deny":
+                decision, why = inner_decision, inner_why
+            elif inner_decision == "ask" and decision not in ("deny", "ask"):
+                decision, why = inner_decision, inner_why
+        waiting = igx_wait_guard.wait_reason(command)
     except Exception as exc:  # noqa: BLE001 - the publication guard never fails open
         print(f"igx_bash_guard: publication check failed ({type(exc).__name__}); denied.", file=sys.stderr)
         return 2
     if reason or decision == "deny":
         return lib.deny(reason or why)
-    waiting = igx_wait_guard.wait_reason(command)
     if waiting:
         return lib.deny(waiting)
     if not lib.disabled():

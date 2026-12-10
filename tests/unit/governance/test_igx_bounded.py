@@ -146,6 +146,15 @@ def test_a_second_starter_is_refused_while_the_first_holds_the_name(tmp_path: Pa
     assert not (tmp_path / "twin.task.json").exists()
 
 
+def test_a_command_is_taken_only_after_the_separator(tmp_path: Path) -> None:
+    # The Bash guard judges what follows `--`; the wrapper accepts a command in no other form.
+    head = ["run", "--name", "sep", "--limit", "30", "--dir", str(tmp_path)]
+    assert bounded.main([*head, *_py("print(1)")]) == 2
+    assert not (tmp_path / "sep.task.json").exists()
+    assert bounded.main([*head, "--", *_py("print(1)")]) == 0
+    assert bounded.cancel("../sep", tmp_path) == 2
+
+
 def test_limit_must_be_finite_and_positive(tmp_path: Path) -> None:
     assert bounded.run("x", 0, _py("print(1)"), tmp_path, rerun=False) == 2
     assert bounded.run("x", bounded.MAX_LIMIT_S + 1, _py("print(1)"), tmp_path, rerun=False) == 2

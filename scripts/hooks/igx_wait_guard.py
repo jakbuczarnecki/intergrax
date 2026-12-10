@@ -12,7 +12,7 @@ wait loop becomes one more process that never ends. This check denies:
 
 It is stateless and reads only the command text. Loops are found in quoted text too (``bash -c '...'``, a
 here-document that writes a runner script). Known limit of a text check: a plain long sleep hidden in a quoted
-string or inside a script file (``bash -c 'sleep 600'``, ``python -c "time.sleep(600)"``) is not seen here; such a
+string, a here-document or a script file (``bash -c 'sleep 600'``) is not seen here; such a
 command still ends, and the wait contract plus the bounded wrapper cover it.
 """
 
@@ -37,15 +37,21 @@ _SH_LOOP = re.compile(
 _SH_FOR = re.compile(r"(?<![\w.-])for\b(?P<head>[^\n;]*)[;\n]\s*do\b(?P<body>.*?)(?<![\w.-])done\b", re.S | re.I)
 _PS_WHILE = re.compile(r"(?<![\w.-])(?:while|until)\s*\((?P<cond>[^{}]*)\)", re.I)
 _PS_DO = re.compile(r"(?<![\w.-])do\s*\{", re.I)
-_PS_FOR = re.compile(r"(?<![\w.-])for\s*\(", re.I)
+_PS_FOR = re.compile(r"(?<![\w.-])for\s*\(|\.foreach\s*\(", re.I)
+_SH_FOR_HEAD = re.compile(r"(?<![\w.-])for\b[^\n;]*[;\n]\s*do\b", re.I)
+_QUOTED = re.compile(r"\"(?:\\.|[^\"\\])*\"|'[^']*'", re.S)
+_HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?\n\s*\2\b", re.S)
 _PS_FOREACH = re.compile(
-    r"(?<![\w.-])foreach\s*\(\s*\$\w+\s+in\s+(?P<seq>[^)]*)\)|(?<!\S)(?P<pipe>\S+)\s*\|\s*(?:foreach-object|%)\s*\{",
+    r"(?<![\w.-])foreach\s*\(\s*\$\w+\s+in\s+(?P<seq>[^)]*)\)|(?<!\S)(?P<pipe>\S+)\s*\|\s*(?:foreach-object|foreach|%)\s*(?:-process\s+)?\{",
     re.I,
 )
 _PS_RANGE = re.compile(r"^\(?\s*(\d+)\s*\.\.\s*(\d+)\s*\)?$")
 _PY_LOOP = re.compile(r"(?<![\w.])while\b[^\n]*:(?:.|\n)*?\bsleep\s*\(", re.I)
 _FILE_TEST = re.compile(r"(?:\[\s*!?\s*-[efsdr]\s|(?<![\w.-])test\s+!?\s*-[efsdr]\s|test-path|os\.path\.exists)", re.I)
-_CMD_POS = r"(?:^|[;&|({\n]|(?<![\w.-])(?:do|then|else|while|until|if|nohup|command|exec))\s*(?:[\w.]*/)?"
+_CMD_POS = (
+    r"(?:^|[;&|({\n]|(?<![\w.-])(?:do|then|else|while|until|if|nohup|command|exec|time|sudo))"
+    r"\s*(?:\w+=\S*\s+)*(?:[\w.]*/)?"
+)
 _SLEEP = re.compile(rf"{_CMD_POS}{_SLEEP_WORD}(?=\s|$)(?P<args>[^\n;|&)}}]*)", re.I)
 _HAS_SLEEP = _SLEEP
 _PROC_TEST = re.compile(r"(?<![\w.-])(?:kill\s+-0|pgrep|pidof|tasklist|get-process)\b", re.I)
@@ -53,7 +59,7 @@ _NUMBER = re.compile(r"^\d+(?:\.\d+)?$")
 _TAIL_F = re.compile(r"(?<![\w.-])tail\b[^\n;|&]*?\s-(?:[a-zA-Z0-9]*[fF][a-zA-Z0-9]*\b|-follow\b)")
 _GC_WAIT = re.compile(r"(?<![\w.-])(?:get-content|gc|cat|type)\b[^\n;|]*\s-wait\b", re.I)
 _WAIT_PROCESS = re.compile(r"(?<![\w.-])wait-(?:process|job)\b(?P<args>[^\n;|]*)", re.I)
-_BOUND = re.compile(r"(?<![\w.-])timeout\s+(?:-\S+\s+)*\d+[smh]?\s+tail\b")
+_BOUND = re.compile(r"(?<![\w.-])timeout\s+(?:-\S+\s+(?:\d+[smh]?\s+(?=\d))?)*\d+[smh]?\s+tail\b")
 
 
 def _sleep_seconds(args: str) -> float | None:
@@ -133,6 +139,10 @@ def _counted(iterations: int | None, body: str) -> str:
     return ""
 
 
+def _unquoted(text: str) -> str:
+    return _QUOTED.sub('""', _HEREDOC.sub(" ", text))
+
+
 def _finding(command: str) -> str:
     text = command
     for match in _SH_LOOP.finditer(text):
@@ -143,12 +153,15 @@ def _finding(command: str) -> str:
         ):
             return f"a `{match.group(1).lower()}` loop that sleeps or tests for a file or a process"
     for match in _PS_WHILE.finditer(text):
-        if _HAS_SLEEP.search(text) or _FILE_TEST.search(match.group("cond")):
-            return "a `while`/`until` loop that sleeps or tests for a file"
+        seen = match.group("cond") + _block(text, match.end())
+        if _HAS_SLEEP.search(text) or _FILE_TEST.search(seen) or _PROC_TEST.search(match.group("cond")):
+            return "a `while`/`until` loop that sleeps or tests for a file or a process"
     if (_PS_DO.search(text) or _PS_FOR.search(text)) and _HAS_SLEEP.search(text):
         return "a `do`/`for(;;)` loop that sleeps"
     if _PY_LOOP.search(text):
         return "an inline `while` loop that sleeps"
+    if len(_SH_FOR_HEAD.findall(text)) + len(_PS_FOREACH.findall(text)) > 1 and _HAS_SLEEP.search(text):
+        return "several counted loops with a sleep (their passes multiply)"
     counted_spans: list[tuple[int, int]] = []
     for match in _SH_FOR.finditer(text):
         if _HAS_SLEEP.search(match.group("body")):
@@ -168,7 +181,9 @@ def _finding(command: str) -> str:
     outside = text
     for start, end in sorted(counted_spans, reverse=True):
         outside = outside[:start] + outside[end:]
-    total = _total_sleep(outside)
+    # What follows is judged outside quoted text and here-documents: a pattern, a message or prose is no command.
+    text = _unquoted(text)
+    total = _total_sleep(_unquoted(outside))
     if total is None:
         return "a sleep with a non-literal duration"
     if total > MAX_SLEEP_S:
