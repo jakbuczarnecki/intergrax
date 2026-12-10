@@ -53,7 +53,7 @@ The Harness selects memory and compression strategies from:
 ### 9.2 `ContextDecisionProfile` (declarative policy)
 
 ```python
-# intergrax/applications/contracts/environment_profile.py
+# intergrax/applications/contracts/environment_profile/__init__.py
 include_session_history: bool = True
 prefer_longterm_memory: bool = True
 prefer_rag_when_enabled: bool = True
@@ -220,7 +220,7 @@ Memory and context operations emit through the Harness Observability Spine:
 
 Operators reconstruct: what was retrieved, what was trimmed, which strategy fired, and why LTM was skipped.
 
-See [`architecture/OBSERVABILITY.md`](architecture/OBSERVABILITY.md) §3.
+See [`architecture/OBSERVABILITY.md`](../OBSERVABILITY.md) §3.
 
 ---
 
@@ -307,7 +307,7 @@ See [`architecture/OBSERVABILITY.md`](architecture/OBSERVABILITY.md) §3.
 
 **Closed baselines:** MEM (48/48), MEM-DEPTH, AUDIT-IDEAL-15.1–15.3, AUDIT-IDEAL-16.1–16.2 (CE owner).
 
-Implementation tasks: [Phase MEM-VEC](../plan/MEMORY.md#phase-mem-vec--vector-memory-integration-band-2aw) · [Phase MEM-DEPTH](../plan/MEMORY.md) (closed).
+Implementation tasks: [Phase MEM-VEC](../../maintainers/plans/MEMORY.md#phase-mem-vec--vector-memory-integration-band-2aw) · [Phase MEM-DEPTH](../../maintainers/plans/MEMORY.md) (closed).
 
 ---
 
@@ -315,15 +315,15 @@ Implementation tasks: [Phase MEM-VEC](../plan/MEMORY.md#phase-mem-vec--vector-me
 
 | Document | Relationship |
 |----------|--------------|
-| [intergrax_runtime_architecture.md §27–§28](architecture/MEMORY.md#27-memory-model) | Canon summary - links here for depth |
-| [architecture/CONTEXT_ENGINEERING.md](CONTEXT_ENGINEERING.md) | Context engineering engine (Layer C); AUDIT-IDEAL-16.1–16.2 owner |
-| [guides/AGENT_CREATION_GUIDE.md Appendix G](guides/AGENT_CREATION_GUIDE.md#appendix-g--memory--rag-naming-phase-q) | Author control plane |
-| [guides/AGENT_CREATION_GUIDE.md Appendix L](guides/AGENT_CREATION_GUIDE.md#appendix-l--context-engineering-control-plane) | Author control plane (links CE canon) |
-| [adr/entries/2026-06-08/ADR-MEM-001.md](../adr/entries/2026-06-08/ADR-MEM-001.md) | Context Compiler + degradation ladder |
-| [adr/entries/2026-06-14/ADR-MEM-002.md](../adr/entries/2026-06-14/ADR-MEM-002.md) | Three-domain vector catalog |
-| [architecture/TOOLS.md](architecture/TOOLS.md) | `memory.*` and `rag.retrieve` tools |
-| [architecture/NEXUS_EXECUTION_FLOW.md](architecture/NEXUS_EXECUTION_FLOW.md) | Runtime turn narrative |
-| [IDEAL_HARNESS_AI_ARCHITECTURE.md §16](../guides/IDEAL_HARNESS_AI_ARCHITECTURE.md#16-context-engineering-layer) | Target context compiler vision |
+| [intergrax_runtime_architecture.md §27–§28](../MEMORY.md#27-memory-model) | Canon summary - links here for depth |
+| [architecture/CONTEXT_ENGINEERING.md](../CONTEXT_ENGINEERING.md) | Context engineering engine (Layer C); AUDIT-IDEAL-16.1–16.2 owner |
+| [guides/AGENT_CREATION_GUIDE.md Appendix G](../../technical/guides/AGENT_CREATION_GUIDE.md#appendix-g--memory--rag-naming-phase-q) | Author control plane |
+| [guides/AGENT_CREATION_GUIDE.md Appendix L](../../technical/guides/AGENT_CREATION_GUIDE.md#appendix-l--context-engineering-control-plane) | Author control plane (links CE canon) |
+| [adr/entries/2026-06-08/ADR-MEM-001.md](../../technical/adr/entries/2026-06-08/ADR-MEM-001.md) | Context Compiler + degradation ladder |
+| [adr/entries/2026-06-14/ADR-MEM-002.md](../../technical/adr/entries/2026-06-14/ADR-MEM-002.md) | Three-domain vector catalog |
+| [architecture/TOOLS.md](../TOOLS.md) | `memory.*` and `rag.retrieve` tools |
+| [architecture/NEXUS_EXECUTION_FLOW.md](../NEXUS_EXECUTION_FLOW.md) | Runtime turn narrative |
+| [IDEAL_HARNESS_AI_ARCHITECTURE.md §16](../../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md#16-context-engineering-layer) | Target context compiler vision |
 
 ---
 
@@ -333,7 +333,7 @@ Implementation tasks: [Phase MEM-VEC](../plan/MEMORY.md#phase-mem-vec--vector-me
 
 ## 19. Context quality (delegated)
 
-Context quality controls (scoring, dedup, regression, lineage) are owned by **[`CONTEXT_ENGINEERING.md`](CONTEXT_ENGINEERING.md) §11**.
+Context quality controls (scoring, dedup, regression, lineage) are owned by **[`CONTEXT_ENGINEERING.md`](../CONTEXT_ENGINEERING.md) §11**.
 
 ---
 
@@ -352,6 +352,6 @@ Graph-native knowledge evolves from optional enhancement to first-class capabili
 | `hybrid_retrieval.py` | Hybrid strategy |
 | `graph_provenance.py` | Lineage for graph edges |
 
-**Distinction:** Graph RAG indexes **document knowledge** - not user episodic memory (§4). Integration backends (Neo4j, etc.) are catalog providers in [`INTEGRATIONS.md`](INTEGRATIONS.md).
+**Distinction:** Graph RAG indexes **document knowledge** - not user episodic memory (§4). Integration backends (Neo4j, etc.) are catalog providers in [`INTEGRATIONS.md`](../INTEGRATIONS.md).
 
 ---

@@ -22,11 +22,11 @@ Architecture health MUST be measured, not inferred.
 |---------|------|
 | `intergrax/scaffold` | `new-agent`, `new-application`, `new-skill` |
 | `intergrax/cli/doctor.py` | Harness health checks |
-| `docs/project/maintainers/bootstrap/idea_audit.txt` | **Mode I** - idea intake procedure (natural language in chat; [`agent-env/rules/intergrax-idea-audit.md`](../../agent-env/rules/intergrax-idea-audit.md)) |
+| `docs/project/maintainers/bootstrap/idea_audit.txt` | **Mode I** - idea intake procedure (natural language in chat; `agent-env/rules/intergrax-idea-audit.md`) |
 | `scripts/ci/test.bat` / `pytest -m gate` | Mandatory merge gates |
 | `guides/AGENT_CREATION_GUIDE.md` | Author workflow |
 
-**TTFRun** (idea → first Nexus run) is the primary DX metric. **Plan:** Phase DX, AA, W-OPS in [`plan/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md`](../plan/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md).
+**TTFRun** (idea → first Nexus run) is the primary DX metric. **Plan:** Phase DX, AA, W-OPS in [`plan/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md`](../../maintainers/plans/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md).
 
 ## 43.3 Operational L3 evidence
 
@@ -108,7 +108,7 @@ PROTOTYPE → MVP → BETA → PRODUCTION → OPTIMIZE (L4 / AHI)
 | **PRODUCTION** | SLO-backed operation | `STRICT`, critic gates, reliability profiles | SLO window, incident budget, PRR |
 | **OPTIMIZE** | Closed-loop improvement | AHI proposals, bounded policy learning | Eval deltas + human approval |
 
-Promotion between stages is **evidence-driven** - see §44.5 and [`ADAPTIVE_HARNESS_INTELLIGENCE.md`](ADAPTIVE_HARNESS_INTELLIGENCE.md).
+Promotion between stages is **evidence-driven** - see §44.5 and [`ADAPTIVE_HARNESS_INTELLIGENCE.md`](../ADAPTIVE_HARNESS_INTELLIGENCE.md).
 
 ## 44.2 Developer toolchain (as-built + target)
 
@@ -126,7 +126,7 @@ Promotion between stages is **evidence-driven** - see §44.5 and [`ADAPTIVE_HARN
 | **Promotion gates** | MVP → Beta evidence | **Done** - `scripts/gates/check_mvp_promotion_gates.py` (MVP-EVOL.1) |
 | **Product KPI / satisfaction** | Tenant metrics + CSAT bridge | **Done** - `product_kpi_registry.py`, `user_satisfaction.py` (MVP-EVOL.4–5); export surfaces CLI-only |
 
-**IDEAL reference:** [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../guides/IDEAL_HARNESS_AI_ARCHITECTURE.md) §22 (Developer Experience Layer).
+**IDEAL reference:** [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md) §22 (Developer Experience Layer).
 
 ## 44.3 Evaluation and testing strategy
 
@@ -185,8 +185,8 @@ MVP iteration MUST feed the Harness - not only the product:
 | Cost overrun | Cost profile tuning; model routing (AHI) |
 | Failure patterns | Resilience policy proposals (REL-ADV) |
 
-**Cross-ref:** L4 adaptive loop [`ADAPTIVE_HARNESS_INTELLIGENCE.md`](ADAPTIVE_HARNESS_INTELLIGENCE.md) · agent lifecycle [`AGENT_CONTRACTS_AND_ASSEMBLY.md`](AGENT_CONTRACTS_AND_ASSEMBLY.md) §20.
+**Cross-ref:** L4 adaptive loop [`ADAPTIVE_HARNESS_INTELLIGENCE.md`](../ADAPTIVE_HARNESS_INTELLIGENCE.md) · agent lifecycle [`AGENT_CONTRACTS_AND_ASSEMBLY.md`](../AGENT_CONTRACTS_AND_ASSEMBLY.md) §20.
 
-**Plan:** [`plan/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md`](../plan/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) Phase MVP-EVOL.
+**Plan:** [`plan/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md`](../../maintainers/plans/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) Phase MVP-EVOL.
 
 ---

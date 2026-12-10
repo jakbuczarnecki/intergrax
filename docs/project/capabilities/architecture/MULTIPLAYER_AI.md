@@ -817,7 +817,7 @@ consumer (runtime, agent, MP-7 LKW, future MP-8 external projection)
 
 **Reused (not owners):** `RuntimeEvent` / `AgentRunTrace` (OBSERVABILITY), `ProofReceipt` (PROOF_RECEIPTS), `ExecutionProvenanceRef`, `GovernanceEvidenceRef`, Decision/Approval IDs (MP-4 / governance).
 
-**New required:** Typed `CollaborativeActivity`, `CollaborativeActivityTypeId`, `CollaborativeActivitySourceId`, and publication/read/store ports — [`intergrax/contracts/collaborative_activity.py`](../../../intergrax/contracts/collaborative_activity.py).
+**New required:** Typed `CollaborativeActivity`, `CollaborativeActivityTypeId`, `CollaborativeActivitySourceId`, and publication/read/store ports — [`intergrax/contracts/collaborative_activity.py`](../../../../intergrax/contracts/collaborative_activity.py).
 
 **Anti-substitution:** `Collaborative Activity != Runtime Trace`; Activity ≠ observability telemetry; Activity ≠ proof receipt storage.
 

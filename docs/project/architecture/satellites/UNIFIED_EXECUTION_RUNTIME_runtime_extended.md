@@ -168,9 +168,9 @@ AutonomyLevel:
 
 **Events:** `AUTONOMY_LEVEL_SET`, `AUTONOMY_LEVEL_CHANGED` on `ops:governance` channel.
 
-**Full model:** [`RELIABILITY_FAILURE_AND_HITL.md`](RELIABILITY_FAILURE_AND_HITL.md) §35 · **Attempt Ledger / retry layers:** [`RELIABILITY_FAILURE_AND_HITL.md`](RELIABILITY_FAILURE_AND_HITL.md#attempt-ledger) (R0–R4, stop reasons).
+**Full model:** [`RELIABILITY_FAILURE_AND_HITL.md`](../RELIABILITY_FAILURE_AND_HITL.md) §35 · **Attempt Ledger / retry layers:** [`RELIABILITY_FAILURE_AND_HITL.md`](../RELIABILITY_FAILURE_AND_HITL.md#attempt-ledger) (R0–R4, stop reasons).
 
-**Implementation coverage (2026-06-09):** runtime enforcement **Done** (REL-ADV). **HTTP mid-run setter** is lab-only (`harness_task_routes`); see [`ORCHESTRATION.md`](ORCHESTRATION.md) §59.4 · [`TIER3_APPLICATION_ENVIRONMENT.md`](TIER3_APPLICATION_ENVIRONMENT.md) §23.7.
+**Implementation coverage (2026-06-09):** runtime enforcement **Done** (REL-ADV). **HTTP mid-run setter** is lab-only (`harness_task_routes`); see [`ORCHESTRATION.md`](../ORCHESTRATION.md) §59.4 · [`TIER3_APPLICATION_ENVIRONMENT.md`](../TIER3_APPLICATION_ENVIRONMENT.md) §23.7.
 
 ---
 
@@ -249,13 +249,13 @@ For a single task/run, policy is **composed once** at Tier-3 startup and read do
 
 **Trace checklist:** `RuntimeEvent` stream (`PLAN_CREATED`, `SKILL_RESOLVED`, `CONTEXT_ASSEMBLED`, tool events) + Nexus trace DB for planner/tool steps. Planner hard failures emit `PLAN_FAILED` (parse / PlanSource).
 
-**Authoring reference:** Tier-3 control-plane map (profiles, bundles, observability mandatory vs optional, verification commands) - [`guides/AGENT_CREATION_GUIDE.md` Appendix H](guides/AGENT_CREATION_GUIDE.md#appendix-h--governance-policy--observability-control-plane). Harness operator context: [`guides/HARNESS_ENVIRONMENT.md`](guides/HARNESS_ENVIRONMENT.md#harness-control-plane-authoring).
+**Authoring reference:** Tier-3 control-plane map (profiles, bundles, observability mandatory vs optional, verification commands) - [`guides/AGENT_CREATION_GUIDE.md` Appendix H](../../technical/guides/AGENT_CREATION_GUIDE.md#appendix-h--governance-policy--observability-control-plane). Harness operator context: [`guides/HARNESS_ENVIRONMENT.md`](../../technical/guides/HARNESS_ENVIRONMENT.md#harness-control-plane-authoring).
 
 ### 42.11.6 Guardrail catalog (operator index)
 
-**Terminology:** In Intergrax, **guardrails** are **not** a separate Tier-0/Tier-1 package. They are the **enforcement surface** of Policy & Governance - typed checks at UAEP hook points that produce `PolicyDecision`, `ValidationResult`, security inspection results, or provider safety signals (`refusal`, `content_filter`). Canonical Harness AI term: [`PLATFORM_FOUNDATION.md`](PLATFORM_FOUNDATION.md) §5.3.1.
+**Terminology:** In Intergrax, **guardrails** are **not** a separate Tier-0/Tier-1 package. They are the **enforcement surface** of Policy & Governance - typed checks at UAEP hook points that produce `PolicyDecision`, `ValidationResult`, security inspection results, or provider safety signals (`refusal`, `content_filter`). Canonical Harness AI term: [`PLATFORM_FOUNDATION.md`](../PLATFORM_FOUNDATION.md) §5.3.1.
 
-**Ideal model:** prompt, output, tools, cost, execution time - [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../guides/IDEAL_HARNESS_AI_ARCHITECTURE.md) §3.3. **Third-party guardrail engines** (NeMo Guardrails, Guardrails AI, LLM Guard, OpenGuardrails, …) are wired as **Integration Library** backends - see [`INTEGRATIONS.md`](INTEGRATIONS.md) §47.
+**Ideal model:** prompt, output, tools, cost, execution time - [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md) §3.3. **Third-party guardrail engines** (NeMo Guardrails, Guardrails AI, LLM Guard, OpenGuardrails, …) are wired as **Integration Library** backends - see [`INTEGRATIONS.md`](../INTEGRATIONS.md) §47.
 
 #### Guardrail types → hook points → owners
 
@@ -299,7 +299,7 @@ Terminal:
     CVL final verification if require_critic_on_completion
 ```
 
-**Verification safety:** L0 / L1 / L2 authority, high-risk side-effect rules, and disallowed patterns - [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md#verification-safety-boundaries) · [`SYSTEM_INVARIANTS.md`](../guides/SYSTEM_INVARIANTS.md) §8
+**Verification safety:** L0 / L1 / L2 authority, high-risk side-effect rules, and disallowed patterns - [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md#verification-safety-boundaries) · [`SYSTEM_INVARIANTS.md`](../../technical/guides/SYSTEM_INVARIANTS.md) §8
 
 #### What is explicitly not a guardrail layer
 
@@ -310,7 +310,7 @@ Terminal:
 | Duplicate policy objects per agent | Use `RuntimePolicyBundle` only (§42.11.4) |
 | CVL rubrics in Nexus for domain logic | Tier-2 owns rubric content; Nexus orchestrates only |
 
-**Implementation plan:** [`plan/UNIFIED_EXECUTION_RUNTIME.md`](../plan/UNIFIED_EXECUTION_RUNTIME.md) Phase **GR-DOC** (documentation) + [`plan/INTEGRATIONS.md`](../plan/INTEGRATIONS.md) Phase **M.12** (vendor adapters).
+**Implementation plan:** [`plan/UNIFIED_EXECUTION_RUNTIME.md`](../../maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md) Phase **GR-DOC** (documentation) + [`plan/INTEGRATIONS.md`](../../maintainers/plans/INTEGRATIONS.md) Phase **M.12** (vendor adapters).
 
 ---
 
@@ -453,9 +453,9 @@ Harness literature describes **subagents** as autonomous units with their own ru
 
 **Forbidden:** Tier-2 agent spawning another agent by direct import or private API. **Required:** Nexus schedules child node after parent decision or plan edge.
 
-**Declarative `DELEGATES_TO` (implemented):** Tier-3 `ApplicationGraphSpec` may declare `DELEGATES_TO` as authoring sugar; `graph_spec_to_plan.py` **expands** it to a **child `PlanStep` / `ExecutionNode`** with `DelegationSpec` on the **child** node ([ADR-FLOW-001](adr/entries/2026-06-07/ADR-FLOW-001.md) Option C). `SubtaskContract` supplies objective, scopes, and budget envelope on the child delegation path (FLOW-14/15).
+**Declarative `DELEGATES_TO` (implemented):** Tier-3 `ApplicationGraphSpec` may declare `DELEGATES_TO` as authoring sugar; `graph_spec_to_plan.py` **expands** it to a **child `PlanStep` / `ExecutionNode`** with `DelegationSpec` on the **child** node ([ADR-FLOW-001](../../technical/adr/entries/2026-06-07/ADR-FLOW-001.md) Option C). `SubtaskContract` supplies objective, scopes, and budget envelope on the child delegation path (FLOW-14/15).
 
-Implementation: R-Delegate (**Done**) for contracts and memory namespace; graph expansion (**Done**, Phase FLOW) in [`plan/UNIFIED_EXECUTION_RUNTIME.md) · operational narrative [`architecture/NEXUS_EXECUTION_FLOW.md`](architecture/NEXUS_EXECUTION_FLOW.md) §13.
+Implementation: R-Delegate (**Done**) for contracts and memory namespace; graph expansion (**Done**, Phase FLOW) in [`plan/UNIFIED_EXECUTION_RUNTIME.md) · operational narrative [`architecture/NEXUS_EXECUTION_FLOW.md`](../NEXUS_EXECUTION_FLOW.md) §13.
 
 ```text
 DelegationSpec:
@@ -617,7 +617,7 @@ Each runtime step MUST:
 
 **`AgentEngine` is the single canonical executor for all Tier-2 agents.**
 
-Location: `intergrax/agents/agent_engine.py` (evolving toward full §42 compliance).
+Location: `intergrax/runtime/nexus/agents/agent_engine.py` (evolving toward full §42 compliance).
 
 ### 42.19.1 AgentEngine MUST
 
@@ -1222,9 +1222,9 @@ Task: "Design and validate new checkout flow for SaaS product"
 
 All cross-agent data via `SharedTaskContext` / artifacts - never direct calls.
 
-**Authoring reference:** orchestration control plane (Nexus runners, `ExecutionGraph`, `DelegationSpec`, hooks, customization surfaces) - [`guides/AGENT_CREATION_GUIDE.md` Appendix I](guides/AGENT_CREATION_GUIDE.md#appendix-i--orchestration-control-plane).
+**Authoring reference:** orchestration control plane (Nexus runners, `ExecutionGraph`, `DelegationSpec`, hooks, customization surfaces) - [`guides/AGENT_CREATION_GUIDE.md` Appendix I](../../technical/guides/AGENT_CREATION_GUIDE.md#appendix-i--orchestration-control-plane).
 
-**End-to-end flow reference (diagrams, edge cases, plan traceability):** [`architecture/NEXUS_EXECUTION_FLOW.md`](architecture/NEXUS_EXECUTION_FLOW.md).
+**End-to-end flow reference (diagrams, edge cases, plan traceability):** [`architecture/NEXUS_EXECUTION_FLOW.md`](../NEXUS_EXECUTION_FLOW.md).
 
 ---
 
@@ -1288,7 +1288,7 @@ Every execution MUST carry identity, scope, and data boundaries (AUDIT_MAP §4).
 | `integrations/providers/.../identity_*` | Auth0, Keycloak, WorkOS hosts |
 | `tools/providers/identity` | `identity.*` tools |
 
-Tier-3 declares posture in `IdentityProfile`; Tier-1 enforces on execution path. **Plan:** [`plan/UNIFIED_EXECUTION_RUNTIME.md`](../plan/UNIFIED_EXECUTION_RUNTIME.md) V-REM-SEC, SEC.
+Tier-3 declares posture in `IdentityProfile`; Tier-1 enforces on execution path. **Plan:** [`plan/UNIFIED_EXECUTION_RUNTIME.md`](../../maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md) V-REM-SEC, SEC.
 
 ---
 
@@ -1296,7 +1296,7 @@ Tier-3 declares posture in `IdentityProfile`; Tier-1 enforces on execution path.
 
 Agent-native threats MUST have explicit defenses (AUDIT_MAP §23). Security is a **runtime property of the Harness Agent OS** - not a separate tier, domain pair, or parallel execution engine.
 
-**Canonical index:** Security & Trust Planes (§42.45.3) · guardrail hook map (§42.11.6) · ideal model §3.2–3.3 · **Plan:** [Phase SEC-PLANES](../plan/UNIFIED_EXECUTION_RUNTIME.md#phase-sec-planes--security--trust-planes-active) (Done) · [Phase SEC-PLANES-EVOL](../plan/UNIFIED_EXECUTION_RUNTIME.md#phase-sec-planes-evol--enterprise-hardening-active) (Active).
+**Canonical index:** Security & Trust Planes (§42.45.3) · guardrail hook map (§42.11.6) · ideal model §3.2–3.3 · **Plan:** [Phase SEC-PLANES](../../maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md#phase-sec-planes--security--trust-planes-active) (Done) · [Phase SEC-PLANES-EVOL](../../maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md#phase-sec-planes-evol--enterprise-hardening-active) (Active).
 
 ### 42.45.1 Agent-native threat map
 
@@ -1322,7 +1322,7 @@ Agent-native threats MUST have explicit defenses (AUDIT_MAP §23). Security is a
 |----------|-----------|
 | **No** standalone `SecurityEngine` or 23rd domain pair | Violates **SYS-INV-10** (one canonical path per concern); duplicates UAEP + PolicyEngine |
 | **No** guardrails as a separate Tier-0/Tier-1 package | Guardrails are the **enforcement surface** of Policy & Governance (§42.11.6) |
-| **Yes** Security & Trust Planes as a **logical index** inside UAEP | Same pattern as modality planes ([`MODALITY.md`](MODALITY.md)) - documentation + provider catalog, not a new runtime loop |
+| **Yes** Security & Trust Planes as a **logical index** inside UAEP | Same pattern as modality planes ([`MODALITY.md`](../MODALITY.md)) - documentation + provider catalog, not a new runtime loop |
 | **Yes** modular providers and plugins | Through approved extension points (§42.21) - integrations, `policy_rules`, `intergrax.security_defenses` EP |
 
 Governance failures MUST default to **fail-closed** on strict / CRITICAL-risk hosts (`SecurityEnvelope.strict()`).
@@ -1388,7 +1388,7 @@ Modularity is delivered through **four extension surfaces** - not a monolithic e
 | **Runtime plugins** | `RuntimePlugin` at Tier-3 bootstrap | S2, S3 | Metrics, persistence hooks | `register(bus, hooks, policy)` |
 | **Security defense plugins** | `intergrax.security_defenses` | S2 | `harness.strict_injection` | `SecurityDefensePlugin` on declared `HookPoint`s |
 
-**Authoring:** [`guides/AGENT_CREATION_GUIDE.md` Appendix H](../guides/AGENT_CREATION_GUIDE.md#appendix-h--governance-policy--observability-control-plane) · [Appendix S](../guides/AGENT_CREATION_GUIDE.md#appendix-s--security-control-plane-closeout) · [`guides/EXTENSION_AUTHOR_GUIDE.md`](../guides/EXTENSION_AUTHOR_GUIDE.md) §10 (policy rules) · §12 (security defenses).
+**Authoring:** [`guides/AGENT_CREATION_GUIDE.md` Appendix H](../../technical/guides/AGENT_CREATION_GUIDE.md#appendix-h--governance-policy--observability-control-plane) · [Appendix S](../../technical/guides/AGENT_CREATION_GUIDE.md#appendix-s--security-control-plane-closeout) · [`guides/EXTENSION_AUTHOR_GUIDE.md`](../../technical/guides/EXTENSION_AUTHOR_GUIDE.md) §10 (policy rules) · §12 (security defenses).
 
 Tier-2 agents **MUST NOT** implement parallel security - they consume a host already configured via `SecurityEnvelope`.
 
@@ -1445,7 +1445,7 @@ TERMINAL
 | Encryption enforcement bridge (`RESTRICTED` → secrets_store) | **Done** | ENC-* |
 | Author map Appendix H / EXTENSION §12 sync | **Done** | SEC-PLANES-DOC.2–3 |
 
-**Follow-on (enterprise hardening):** [Phase SEC-PLANES-EVOL](../plan/UNIFIED_EXECUTION_RUNTIME.md#phase-sec-planes-evol--enterprise-hardening-closed) - **Done** (2026-06-19).
+**Follow-on (enterprise hardening):** [Phase SEC-PLANES-EVOL](../../maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md#phase-sec-planes-evol--enterprise-hardening-closed) - **Done** (2026-06-19).
 
 | Capability | Status | Plan ID |
 |------------|--------|---------|
@@ -1481,7 +1481,7 @@ Phase SEC-PLANES (2026-06-19) delivers a **harness-grade** Security & Trust Plan
 | **Resilience** | Plugins run synchronously on hook path | Per-plugin inspection budget / timeout guard to limit DoS on hot paths |
 | **Multi-tenant** | `TenantSecurityMiddleware` on native path | Author checklist: defense plugins MUST respect tenant scope from `HookContext` |
 
-**Canonical plan register:** [Phase SEC-PLANES-EVOL](../plan/UNIFIED_EXECUTION_RUNTIME.md#phase-sec-planes-evol--enterprise-hardening-closed) · [Phase SEC-ENT](../plan/UNIFIED_EXECUTION_RUNTIME.md#phase-sec-ent--enterprise-production-closed).
+**Canonical plan register:** [Phase SEC-PLANES-EVOL](../../maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md#phase-sec-planes-evol--enterprise-hardening-closed) · [Phase SEC-ENT](../../maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md#phase-sec-ent--enterprise-production-closed).
 
 **Explicitly out of scope:** harness-native blockchain; SOC2/ISO certification evidence; Tier-0 KMS SDK; duplicate PolicyEngine.
 
@@ -1502,7 +1502,7 @@ Phase SEC-ENT (2026-06-19) closes harness-scope **enterprise production** gaps i
 
 **Remaining product-tier work (out of harness):** field-level KMS in Tier-3 products, SOC2 evidence packs, vendor SIEM dashboard templates.
 
-**Authoring (wire-time closeout):** [`guides/AGENT_CREATION_GUIDE.md` Appendix S](../guides/AGENT_CREATION_GUIDE.md).
+**Authoring (wire-time closeout):** [`guides/AGENT_CREATION_GUIDE.md` Appendix S](../../technical/guides/AGENT_CREATION_GUIDE.md).
 
 ---
 
@@ -1522,8 +1522,8 @@ Cost control MUST be enforceable at runtime (AUDIT_MAP §24):
 | `cost_forecast.py` | Forecasting |
 | `cost_optimization.py` | Optimization loops |
 
-`RuntimePolicyBundle.budget` merges into Nexus and UAEP. Observability emits cost signals (see [`OBSERVABILITY.md`](OBSERVABILITY.md)).
+`RuntimePolicyBundle.budget` merges into Nexus and UAEP. Observability emits cost signals (see [`OBSERVABILITY.md`](../OBSERVABILITY.md)).
 
-**Plan:** [`plan/UNIFIED_EXECUTION_RUNTIME.md`](../plan/UNIFIED_EXECUTION_RUNTIME.md) Phase COST.
+**Plan:** [`plan/UNIFIED_EXECUTION_RUNTIME.md`](../../maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md) Phase COST.
 
 ---

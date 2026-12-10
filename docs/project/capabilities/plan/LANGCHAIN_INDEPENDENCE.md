@@ -637,27 +637,27 @@ deprecation or removal requires an independent product/architecture decision.
 
 ## Protocol v2 remediation - LANGCHAIN_INDEPENDENCE (2026-08-18)
 
-**Audit:** [`docs/audit_results/2026-08-18/LANGCHAIN_INDEPENDENCE.md`](../../audit_results/2026-08-18/LANGCHAIN_INDEPENDENCE.md) · campaign [`README`](../../audit_results/2026-08-18/README.md)
+**Audit:** [`docs/audit_results/2026-08-18/LANGCHAIN_INDEPENDENCE.md`](../../../audit_results/2026-08-18/LANGCHAIN_INDEPENDENCE.md) · campaign [`README`](../../../audit_results/2026-08-18/README.md)
 **Status:** ACCEPTED findings - **PLANNED** remediation only. **Not implemented** by audit persistence task AUDIT-20260818-LANGCHAIN-INDEPENDENCE-PERSIST.
 
 #### LCI-COMPATIBILITY-SCOPE-INTEGRITY - trusted scope injection and provider-hit identity validation
 
 **Priority:** P0
 **Status:** `ACCEPTED / PLANNED`
-**Findings:** [`AUDIT-20260818-LANGCHAIN_INDEPENDENCE-01`](../../audit_results/2026-08-18/LANGCHAIN_INDEPENDENCE.md), [`02`](../../audit_results/2026-08-18/LANGCHAIN_INDEPENDENCE.md)
+**Findings:** [`AUDIT-20260818-LANGCHAIN_INDEPENDENCE-01`](../../../audit_results/2026-08-18/LANGCHAIN_INDEPENDENCE.md), [`02`](../../../audit_results/2026-08-18/LANGCHAIN_INDEPENDENCE.md)
 
 **Acceptance intent:**
 
 - Compatibility conversion receives trusted canonical scope separately; foreign LangChain/provider metadata may only match/confirm trusted scope; mismatch fails closed.
 - `from_legacy_rag_hit` and equivalent legacy/provider paths verify returned routing identity against expected trusted scope.
-- Cross-link [`RAG`](../../maintainers/plans/RAG.md) **RAG-SCOPE-CONTRACT-INTEGRITY** and [`IDENTITY_TRUST`](../../maintainers/plans/IDENTITY_TRUST.md) where applicable.
+- Cross-link [`RAG`](../../maintainers/plans/RAG.md) **RAG-SCOPE-CONTRACT-INTEGRITY** and [`IDENTITY_TRUST`](../../../audit_results/2026-08-18/IDENTITY_TRUST.md) where applicable.
 - Do not create a second document contract.
 
 #### LCI-BOUNDARY-ENFORCEMENT-INTEGRITY - conditional provider exemption and robust static dynamic-import detection
 
 **Priority:** P1
 **Status:** `ACCEPTED / PLANNED`
-**Findings:** [`AUDIT-20260818-LANGCHAIN_INDEPENDENCE-03`](../../audit_results/2026-08-18/LANGCHAIN_INDEPENDENCE.md), [`04`](../../audit_results/2026-08-18/LANGCHAIN_INDEPENDENCE.md)
+**Findings:** [`AUDIT-20260818-LANGCHAIN_INDEPENDENCE-03`](../../../audit_results/2026-08-18/LANGCHAIN_INDEPENDENCE.md), [`04`](../../../audit_results/2026-08-18/LANGCHAIN_INDEPENDENCE.md)
 
 **Acceptance intent:**
 
@@ -669,7 +669,7 @@ deprecation or removal requires an independent product/architecture decision.
 
 **Priority:** P1/P2
 **Status:** `ACCEPTED / PLANNED`
-**Findings:** [`AUDIT-20260818-LANGCHAIN_INDEPENDENCE-05`](../../audit_results/2026-08-18/LANGCHAIN_INDEPENDENCE.md), [`06`](../../audit_results/2026-08-18/LANGCHAIN_INDEPENDENCE.md)
+**Findings:** [`AUDIT-20260818-LANGCHAIN_INDEPENDENCE-05`](../../../audit_results/2026-08-18/LANGCHAIN_INDEPENDENCE.md), [`06`](../../../audit_results/2026-08-18/LANGCHAIN_INDEPENDENCE.md)
 
 **Acceptance intent:**
 
@@ -681,5 +681,5 @@ deprecation or removal requires an independent product/architecture decision.
 
 - Revalidate each finding against then-current `development` HEAD before implementation.
 - Historical LCI-0A..8A closeout rows remain historical delivery facts - do not reopen or rewrite as incomplete.
-- Implementer may advance finding status only through **IMPLEMENTED**; independent verification required for **VERIFIED**; **CLOSED** per [`AUDIT_REMEDIATION_PROTOCOL.md`](../../audit_results/AUDIT_REMEDIATION_PROTOCOL.md).
+- Implementer may advance finding status only through **IMPLEMENTED**; independent verification required for **VERIFIED**; **CLOSED** per [`AUDIT_REMEDIATION_PROTOCOL.md`](../../../audit_results/AUDIT_REMEDIATION_PROTOCOL.md).
 

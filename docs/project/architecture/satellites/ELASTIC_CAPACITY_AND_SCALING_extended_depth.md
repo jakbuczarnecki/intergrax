@@ -59,7 +59,7 @@ TIER3_APPLICATION_ENVIRONMENT →  deploy package, ScalingProfile host wiring
 
 ### 10.2 HarnessOutcomeSignal bridge (optional)
 
-[`ADAPTIVE_HARNESS_INTELLIGENCE.md`](ADAPTIVE_HARNESS_INTELLIGENCE.md) `HarnessOutcomeSignal` may include step/retry/parallel efficiency - ECP MAY consume as **secondary** signal; AHI does not provision infrastructure by default.
+[`ADAPTIVE_HARNESS_INTELLIGENCE.md`](../ADAPTIVE_HARNESS_INTELLIGENCE.md) `HarnessOutcomeSignal` may include step/retry/parallel efficiency - ECP MAY consume as **secondary** signal; AHI does not provision infrastructure by default.
 
 ### 10.3 Signal contract
 
@@ -147,7 +147,7 @@ Agents **MUST NOT** invoke high-risk scale tools by default - ECP control plane 
 
 **Live K8s soak runbook (ECP-MAINT-02):** manual operator workflow - run `uv run pytest tests/unit/runtime/capacity/test_ecp_depth_gate.py -q`, then validate cluster scale via `ScalingProvisioner` against staging deployment; export evidence to `build/capacity/k8s_soak_report.json` (operator-maintained artifact; not blocking PR CI).
 
-**Ingress bridge (ECP-MAINT-03):** nginx/ingress integration slug owned by [`INT-MAINT-04`](../plan/INTEGRATIONS.md#61av-harness-implementation-queue--integrations-audit-maintenance-planned).
+**Ingress bridge (ECP-MAINT-03):** nginx/ingress integration slug owned by [`INT-MAINT-04`](../../maintainers/plans/INTEGRATIONS.md#61av-harness-implementation-queue--integrations-audit-maintenance-planned).
 
 | Attribute | Value |
 |-----------|-------|
@@ -158,7 +158,7 @@ Agents **MUST NOT** invoke high-risk scale tools by default - ECP control plane 
 | Today | `create_kubernetes_cloud_platform()` - **health-only default client**; `KubernetesCloudPlatform.scale_workload` / `get_replicas` delegate to **injected** client |
 | Target (ECP-PROD.3) | REST scale subresource on default factory when `INTERGRAX_KUBERNETES_*` configured |
 
-**Plan reference:** [`plan/INTEGRATIONS.md`](../plan/INTEGRATIONS.md) H-INT-5 M-P4.20 - extend for scale API (ECP-4.* cross-ref).
+**Plan reference:** [`plan/INTEGRATIONS.md`](../../maintainers/plans/INTEGRATIONS.md) H-INT-5 M-P4.20 - extend for scale API (ECP-4.* cross-ref).
 
 ### 12.4 nginx / ingress (not in catalog)
 
@@ -168,7 +168,7 @@ No `nginx` slug exists today. Target: **`ingress_controller`** or **`nginx`** un
 
 ## 13. Relationship to orchestration backpressure
 
-[`ORCHESTRATION.md`](ORCHESTRATION.md) and [`NEXUS_EXECUTION_FLOW.md`](NEXUS_EXECUTION_FLOW.md) §9 define **in-process** limits:
+[`ORCHESTRATION.md`](../ORCHESTRATION.md) and [`NEXUS_EXECUTION_FLOW.md`](../NEXUS_EXECUTION_FLOW.md) §9 define **in-process** limits:
 
 | Control | Source | Event |
 |---------|--------|-------|
@@ -201,7 +201,7 @@ Recommended escalation:
 
 ## 14. Relationship to queueing and workers
 
-Tier-0 async plane - [`ORCHESTRATION.md`](ORCHESTRATION.md) §49:
+Tier-0 async plane - [`ORCHESTRATION.md`](../ORCHESTRATION.md) §49:
 
 | Module | Role |
 |--------|------|
@@ -214,7 +214,7 @@ Workers consume logical tasks via `register_dispatcher_task` - **fixed pool** un
 
 **ECP target:** correlate `task_index` depth with worker count; emit `SCALE_CELERY_WORKERS` when depth exceeds threshold for N windows.
 
-**Modality Celery scale-out (as-built):** W-OPS.12 - `INTERGRAX_MODALITY_EXECUTION=celery` documented in [`guides/HARNESS_ENVIRONMENT.md`](../guides/HARNESS_ENVIRONMENT.md). ECP generalizes this pattern beyond modality.
+**Modality Celery scale-out (as-built):** W-OPS.12 - `INTERGRAX_MODALITY_EXECUTION=celery` documented in [`guides/HARNESS_ENVIRONMENT.md`](../../technical/guides/HARNESS_ENVIRONMENT.md). ECP generalizes this pattern beyond modality.
 
 ---
 
@@ -260,7 +260,7 @@ class ScalingProfile(BaseModel):
 
 **Policy hooks (target):** `BEFORE_CAPACITY_ACTION`, `AFTER_CAPACITY_ACTION` - analogous to FLOW-11 planning hooks.
 
-**Cost:** integrate `RuntimePolicyBundle.budget` - block scale-up when budget exhausted ([`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) cost section).
+**Cost:** integrate `RuntimePolicyBundle.budget` - block scale-up when budget exhausted ([`UNIFIED_EXECUTION_RUNTIME.md`](../UNIFIED_EXECUTION_RUNTIME.md) cost section).
 
 ---
 
@@ -283,7 +283,7 @@ class ScalingProfile(BaseModel):
 
 **Metrics (target ECP-OBS.*):** `harness_capacity_signal_*`, `harness_scale_actions_total`, `harness_replica_count`.
 
-**SLO linkage:** W-OPS SLO catalog in [`guides/HARNESS_ENVIRONMENT.md`](../guides/HARNESS_ENVIRONMENT.md) - breach triggers ECP rules.
+**SLO linkage:** W-OPS SLO catalog in [`guides/HARNESS_ENVIRONMENT.md`](../../technical/guides/HARNESS_ENVIRONMENT.md) - breach triggers ECP rules.
 
 ---
 
@@ -380,7 +380,7 @@ sequenceDiagram
 
 **FAUDIT-32 §30** (Operational Excellence) - SLOs **production**; **elastic closed-loop** **L3** when profile enabled.
 
-All tasks: [`plan/ELASTIC_CAPACITY_AND_SCALING.md`](../plan/ELASTIC_CAPACITY_AND_SCALING.md).
+All tasks: [`plan/ELASTIC_CAPACITY_AND_SCALING.md`](../../maintainers/plans/ELASTIC_CAPACITY_AND_SCALING.md).
 
 ---
 
@@ -388,16 +388,16 @@ All tasks: [`plan/ELASTIC_CAPACITY_AND_SCALING.md`](../plan/ELASTIC_CAPACITY_AND
 
 | Document | Relationship |
 |----------|--------------|
-| [`ORCHESTRATION.md`](ORCHESTRATION.md) §49 | Scheduler, queueing, backpressure |
-| [`NEXUS_EXECUTION_FLOW.md`](NEXUS_EXECUTION_FLOW.md) §9 | Graph concurrency, `GRAPH_BACKPRESSURE` |
-| [`OBSERVABILITY.md`](OBSERVABILITY.md) §9.3 | Data plane scale-out (not compute) |
-| [`INTEGRATIONS.md`](INTEGRATIONS.md) | K8s, Celery, Prometheus slugs |
-| [`MODALITY.md`](MODALITY.md) | Worker pool / Celery modality |
-| [`ADAPTIVE_HARNESS_INTELLIGENCE.md`](ADAPTIVE_HARNESS_INTELLIGENCE.md) | Profile tuning vs provisioning |
-| [`TIER3_APPLICATION_ENVIRONMENT.md`](TIER3_APPLICATION_ENVIRONMENT.md) | Deploy manifests, host profiles |
-| [`REASONING_AND_COGNITION.md`](REASONING_AND_COGNITION.md) | Agent topology (dimension B) |
-| [`guides/HARNESS_ENVIRONMENT.md`](../guides/HARNESS_ENVIRONMENT.md) | SLO catalog, Celery env vars |
-| [`adr/entries/2026-06-08/ADR-SCALE-001.md`](../adr/entries/2026-06-08/ADR-SCALE-001.md) | ECP vs K8s HPA decision |
+| [`ORCHESTRATION.md`](../ORCHESTRATION.md) §49 | Scheduler, queueing, backpressure |
+| [`NEXUS_EXECUTION_FLOW.md`](../NEXUS_EXECUTION_FLOW.md) §9 | Graph concurrency, `GRAPH_BACKPRESSURE` |
+| [`OBSERVABILITY.md`](../OBSERVABILITY.md) §9.3 | Data plane scale-out (not compute) |
+| [`INTEGRATIONS.md`](../INTEGRATIONS.md) | K8s, Celery, Prometheus slugs |
+| [`MODALITY.md`](../MODALITY.md) | Worker pool / Celery modality |
+| [`ADAPTIVE_HARNESS_INTELLIGENCE.md`](../ADAPTIVE_HARNESS_INTELLIGENCE.md) | Profile tuning vs provisioning |
+| [`TIER3_APPLICATION_ENVIRONMENT.md`](../TIER3_APPLICATION_ENVIRONMENT.md) | Deploy manifests, host profiles |
+| [`REASONING_AND_COGNITION.md`](../REASONING_AND_COGNITION.md) | Agent topology (dimension B) |
+| [`guides/HARNESS_ENVIRONMENT.md`](../../technical/guides/HARNESS_ENVIRONMENT.md) | SLO catalog, Celery env vars |
+| [`adr/entries/2026-06-08/ADR-SCALE-001.md`](../../technical/adr/entries/2026-06-08/ADR-SCALE-001.md) | ECP vs K8s HPA decision |
 
 ---
 
@@ -406,7 +406,7 @@ All tasks: [`plan/ELASTIC_CAPACITY_AND_SCALING.md`](../plan/ELASTIC_CAPACITY_AND
 | Module | Tier | Status | Role |
 |--------|------|--------|------|
 | `runtime/nexus/execution/graph_executor.py` | 1 | **Done** | `GRAPH_BACKPRESSURE` emitter |
-| `applications/contracts/environment_profile.py` | 3 | **Done** | `OrchestrationProfile` ceilings |
+| `intergrax/applications/contracts/environment_profile/__init__.py` | 3 | **Done** | `OrchestrationProfile` ceilings |
 | `applications/_shared/orchestration_wiring.py` | 3 | **Done** | Resolve max_inflight |
 | `queueing` | 0 | **Done** | Async task workers |
 | `queueing/task_index.py` | 0 | **Done** | Queue depth (signal source) |

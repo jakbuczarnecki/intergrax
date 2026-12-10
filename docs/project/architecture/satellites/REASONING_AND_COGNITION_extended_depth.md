@@ -106,7 +106,7 @@ RIGHT:  "I have 2 agents → graph_spec DEPENDS_ON chain OR *.pipeline OR engine
 | Graph ignored | Task carries pre-built `plan_id` | Clear `plan_id` for fresh graph seed |
 | Chat sends free text, wrong agent | No L1 capability; classifier not enabled | `classifier_kind=rules` + `IntentRoute`, or host `B1` shim |
 
-**Cross-ref:** full configuration canon (CFG-*, matrices, plan register) - [`ORCHESTRATION_production_gates.md`](ORCHESTRATION_production_gates.md#56-platform-interaction--multi-agent-configuration-canon) §56 · Tier-3 host summary - [`TIER3_APPLICATION_ENVIRONMENT.md`](TIER3_APPLICATION_ENVIRONMENT.md) §23.
+**Cross-ref:** full configuration canon (CFG-*, matrices, plan register) - [`ORCHESTRATION_production_gates.md`](ORCHESTRATION_production_gates.md#56-platform-interaction--multi-agent-configuration-canon) §56 · Tier-3 host summary - [`TIER3_APPLICATION_ENVIRONMENT.md`](../TIER3_APPLICATION_ENVIRONMENT.md) §23.
 
 ### 9.5 Intake → classification → planning contract
 
@@ -232,16 +232,16 @@ GraphSpecSeedingPlanner wraps inner planner
 | Edge kind | Effect on `NexusPlan` |
 |-----------|----------------------|
 | `DEPENDS_ON` | Target step `depends_on` source |
-| `DELEGATES_TO` | Child step + `DelegationSpec` on child ([ADR-FLOW-001](../adr/entries/2026-06-07/ADR-FLOW-001.md)) |
+| `DELEGATES_TO` | Child step + `DelegationSpec` on child ([ADR-FLOW-001](../../technical/adr/entries/2026-06-07/ADR-FLOW-001.md)) |
 
 **Authoring:** `AgentGraph` fluent builder - `intergrax/applications/contracts/graph_builder.py`  
-**Application domain:** [`TIER3_APPLICATION_ENVIRONMENT.md`](TIER3_APPLICATION_ENVIRONMENT.md)
+**Application domain:** [`TIER3_APPLICATION_ENVIRONMENT.md`](../TIER3_APPLICATION_ENVIRONMENT.md)
 
 ---
 
 ## 12. Retired engine planner stack
 
-**Status:** **Removed** (ACP-CLOSE-LEG-5 · [ADR-FLOW-005](../adr/entries/2026-06-12/ADR-FLOW-005.md)).
+**Status:** **Removed** (ACP-CLOSE-LEG-5 · [ADR-FLOW-005](../../technical/adr/entries/2026-06-12/ADR-FLOW-005.md)).
 
 The Tier-1 **agent session** pipeline (`RuntimeEngine`, `RuntimePipeline`, `runtime_steps`, pipeline-bound `plan_loop_controller`) was deleted (ACP-CLOSE-LEG-5). Per-run step decomposition and replan are **author responsibilities** inside **`on_next_step`** (cognitive patterns: ReAct, plan-execute, reflection). Nexus **task** planning (`EngineBackedNexusPlanner`, `nexus_llm_plan_builder`, `TaskPlanner`) is unchanged - it schedules multi-agent work, not in-session cognitive steps.
 
@@ -259,9 +259,9 @@ The Tier-1 **agent session** pipeline (`RuntimeEngine`, `RuntimePipeline`, `runt
 
 Tool cognition selects **which tools** the LLM calls inside a step loop.
 
-**Selection modes (production strategies):** before `ToolPlanningService` runs, `ToolSelectionStrategy` may narrow the planner schema - standard (full catalog), keyword top-k, skill pack, semantic index, and hierarchical traversal **Done** (TOOL-ENG-13/14). Canon: [`TOOLS.md`](TOOLS.md#tool-selection-modes-production-strategies) · plugin model: [`TOOLS.md`](TOOLS.md#tool-selection-plugin-model-l6-extensibility).
+**Selection modes (production strategies):** before `ToolPlanningService` runs, `ToolSelectionStrategy` may narrow the planner schema - standard (full catalog), keyword top-k, skill pack, semantic index, and hierarchical traversal **Done** (TOOL-ENG-13/14). Canon: [`TOOLS.md`](../TOOLS.md#tool-selection-modes-production-strategies) · plugin model: [`TOOLS.md`](../TOOLS.md#tool-selection-plugin-model-l6-extensibility).
 
-**Invocation patterns (orchestration):** after `ToolCallPlan` is produced, `ToolInvocationPattern` **Done** (TOOL-ENG-16) determines how the batch executes - single-pass, parallel batch, bounded ReAct, deterministic chain. Distinct from Nexus `ExecutionGraph` (agent-level). Canon: [`TOOLS.md`](TOOLS.md#tool-invocation-patterns-production-orchestration) · flow: [`NEXUS_EXECUTION_FLOW_extended_depth.md`](NEXUS_EXECUTION_FLOW_extended_depth.md#151-tool-invocation-orchestration-plane-3--vs-graph) §15.1.
+**Invocation patterns (orchestration):** after `ToolCallPlan` is produced, `ToolInvocationPattern` **Done** (TOOL-ENG-16) determines how the batch executes - single-pass, parallel batch, bounded ReAct, deterministic chain. Distinct from Nexus `ExecutionGraph` (agent-level). Canon: [`TOOLS.md`](../TOOLS.md#tool-invocation-patterns-production-orchestration) · flow: [`NEXUS_EXECUTION_FLOW_extended_depth.md`](NEXUS_EXECUTION_FLOW_extended_depth.md#151-tool-invocation-orchestration-plane-3--vs-graph) §15.1.
 
 | Module | Role |
 |--------|------|
@@ -287,7 +287,7 @@ class ToolPlanDecision:
 
 ## 14. UAEP step cognition and DecisionRecord
 
-UAEP ([`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) §42.5) mandates the agent step loop. Cognition-relevant steps:
+UAEP ([`UNIFIED_EXECUTION_RUNTIME.md`](../UNIFIED_EXECUTION_RUNTIME.md) §42.5) mandates the agent step loop. Cognition-relevant steps:
 
 ```text
 3. BEFORE_CONTEXT_BUILD hooks
@@ -340,7 +340,7 @@ class DecisionRecord(BaseModel):
 
 ## 15. Prompt compilation as cognition input
 
-Cognition quality depends on layered prompt assembly. Prompt **assets** are governed in [`AGENT_CONTRACTS_AND_ASSEMBLY.md`](AGENT_CONTRACTS_AND_ASSEMBLY.md) §17; RCL **consumes** composed prompts at decision time.
+Cognition quality depends on layered prompt assembly. Prompt **assets** are governed in [`AGENT_CONTRACTS_AND_ASSEMBLY.md`](../AGENT_CONTRACTS_AND_ASSEMBLY.md) §17; RCL **consumes** composed prompts at decision time.
 
 | Layer | Source | Cognition use |
 |-------|--------|---------------|
@@ -356,7 +356,7 @@ Cognition quality depends on layered prompt assembly. Prompt **assets** are gove
 - Golden catalog regression - `check_harness_prompt_golden_catalog.py`
 - Tier-3 `PromptProfile` selects catalog path per host
 
-**Authoring:** [`guides/AGENT_CREATION_GUIDE.md` Appendix M](../guides/AGENT_CREATION_GUIDE.md) · Appendix I §I.4 planning strategies
+**Authoring:** [`guides/AGENT_CREATION_GUIDE.md` Appendix M](../../technical/guides/AGENT_CREATION_GUIDE.md) · Appendix I §I.4 planning strategies
 
 ---
 
@@ -369,9 +369,9 @@ Reasoning MAY use a different LLM profile than the producing agent - especially 
 | Nexus LLM planner | `resolve_planner_llm_adapter()` - separate adapter when `ReasoningProfile.planner_llm_profile` set; else producer adapter (COG-PROD.1) | `planner_llm_profile_id` for deny-list policy (COG-5.3) |
 | Tool planner | `resolve_tool_planning_config()` from `tool_planner_prompt_id` | `ToolPlanningConfig` + registry |
 | UAEP agent steps | Agent `LLMProfile` | Unchanged |
-| CVL judge | `resolve_critic_llm_adapter()` | [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) |
+| CVL judge | `resolve_critic_llm_adapter()` | [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md) |
 
-**Related:** FAUDIT-LLM.1 policy-driven routing - [`LLM_ADAPTERS.md`](LLM_ADAPTERS.md), [`ADAPTIVE_HARNESS_INTELLIGENCE.md`](ADAPTIVE_HARNESS_INTELLIGENCE.md) routing proposals.
+**Related:** FAUDIT-LLM.1 policy-driven routing - [`LLM_ADAPTERS.md`](../LLM_ADAPTERS.md), [`ADAPTIVE_HARNESS_INTELLIGENCE.md`](../ADAPTIVE_HARNESS_INTELLIGENCE.md) routing proposals.
 
 **Provider metadata:** `LLMTokenUsage.reasoning_tokens` captures provider-native reasoning token accounting - observability only, not harness reasoning layer semantics.
 
@@ -496,7 +496,7 @@ sequenceDiagram
     AE-->>GE: DecisionRecord + result
 ```
 
-**Platform principle ([`PLATFORM_FOUNDATION.md`](PLATFORM_FOUNDATION.md) §8.3):** Nexus owns **global** reasoning (Plane 1); agents own **local** execution cognition (Planes 2–3) within UAEP bounds.
+**Platform principle ([`PLATFORM_FOUNDATION.md`](../PLATFORM_FOUNDATION.md) §8.3):** Nexus owns **global** reasoning (Plane 1); agents own **local** execution cognition (Planes 2–3) within UAEP bounds.
 
 ---
 
@@ -522,7 +522,7 @@ sequenceDiagram
 
 **Post-COG-PROD / COG-LC:** Typed reasoning plane production-ready at L3+; L4 adaptive planner selection remains AHI scope (observe-only default).
 
-All implementation tasks: [`plan/REASONING_AND_COGNITION.md`](../plan/REASONING_AND_COGNITION.md).
+All implementation tasks: [`plan/REASONING_AND_COGNITION.md`](../../maintainers/plans/REASONING_AND_COGNITION.md).
 
 ---
 
@@ -530,19 +530,19 @@ All implementation tasks: [`plan/REASONING_AND_COGNITION.md`](../plan/REASONING_
 
 | Document | Relationship |
 |----------|--------------|
-| [`ORCHESTRATION.md`](ORCHESTRATION.md) | Nexus loop; graph scheduling consumes plans |
-| [`NEXUS_EXECUTION_FLOW.md`](NEXUS_EXECUTION_FLOW.md) | End-to-end flow narrative; §7–§8 summary points here |
-| [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) §42.5 | UAEP separation invariant |
-| [`LLM_ADAPTERS.md`](LLM_ADAPTERS.md) | Provider abstraction for cognition LLM calls |
-| [`AGENT_CONTRACTS_AND_ASSEMBLY.md`](AGENT_CONTRACTS_AND_ASSEMBLY.md) §17 | Prompt Registry governance |
-| [`MEMORY.md`](MEMORY.md) §7 | Context compiler feeds cognition inputs |
-| [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) | Post-reasoning verification (PEV) |
-| [`PLATFORM_FOUNDATION.md`](PLATFORM_FOUNDATION.md) §8.3 | Nexus owns global reasoning |
-| [`guides/INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md) §7 | Audit procedure |
-| [`guides/AGENT_CREATION_GUIDE.md`](../guides/AGENT_CREATION_GUIDE.md) Appendix I §I.4 | Planning strategies for authors |
-| [`adr/entries/2026-06-07/ADR-FLOW-001.md`](../adr/entries/2026-06-07/ADR-FLOW-001.md) | Delegation expansion in plans |
-| [`adr/entries/2026-06-07/ADR-FLOW-003.md`](../adr/entries/2026-06-07/ADR-FLOW-003.md) | MODIFY_PLAN reserved semantics |
-| [`ELASTIC_CAPACITY_AND_SCALING.md`](ELASTIC_CAPACITY_AND_SCALING.md) | Execution capacity (dimension A) vs agent topology (dimension B) |
+| [`ORCHESTRATION.md`](../ORCHESTRATION.md) | Nexus loop; graph scheduling consumes plans |
+| [`NEXUS_EXECUTION_FLOW.md`](../NEXUS_EXECUTION_FLOW.md) | End-to-end flow narrative; §7–§8 summary points here |
+| [`UNIFIED_EXECUTION_RUNTIME.md`](../UNIFIED_EXECUTION_RUNTIME.md) §42.5 | UAEP separation invariant |
+| [`LLM_ADAPTERS.md`](../LLM_ADAPTERS.md) | Provider abstraction for cognition LLM calls |
+| [`AGENT_CONTRACTS_AND_ASSEMBLY.md`](../AGENT_CONTRACTS_AND_ASSEMBLY.md) §17 | Prompt Registry governance |
+| [`MEMORY.md`](../MEMORY.md) §7 | Context compiler feeds cognition inputs |
+| [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md) | Post-reasoning verification (PEV) |
+| [`PLATFORM_FOUNDATION.md`](../PLATFORM_FOUNDATION.md) §8.3 | Nexus owns global reasoning |
+| `guides/INTEGRAX_HARNESS_AUDIT_MAP.md` §7 | Audit procedure |
+| [`guides/AGENT_CREATION_GUIDE.md`](../../technical/guides/AGENT_CREATION_GUIDE.md) Appendix I §I.4 | Planning strategies for authors |
+| [`adr/entries/2026-06-07/ADR-FLOW-001.md`](../../technical/adr/entries/2026-06-07/ADR-FLOW-001.md) | Delegation expansion in plans |
+| [`adr/entries/2026-06-07/ADR-FLOW-003.md`](../../technical/adr/entries/2026-06-07/ADR-FLOW-003.md) | MODIFY_PLAN reserved semantics |
+| [`ELASTIC_CAPACITY_AND_SCALING.md`](../ELASTIC_CAPACITY_AND_SCALING.md) | Execution capacity (dimension A) vs agent topology (dimension B) |
 
 ---
 
@@ -566,10 +566,10 @@ All implementation tasks: [`plan/REASONING_AND_COGNITION.md`](../plan/REASONING_
 | `runtime/nexus/tools/catalog_tool_planner.py` | 1 | 3 | Tool planning |
 | `runtime/nexus/tools/tool_planning_service.py` | 1 | 3 | Tool plan LLM service |
 | `contracts/decision_record.py` | 0 | 2 | DecisionRecord contract |
-| `agents/uaep.py` | 2 | 2 | UAEP + DECISION_EMITTED |
+| `intergrax/agents/authoring/uaep_*.py` | 2 | 2 | UAEP + DECISION_EMITTED |
 | `applications/_shared/orchestration_wiring.py` | 3 | 1 | Profile → planner/classifier |
 | `applications/contracts/graph_builder.py` | 3 | 1 | Declarative graph authoring |
-| `applications/contracts/environment_profile.py` | 3 | - | `OrchestrationProfile` |
+| `intergrax/applications/contracts/environment_profile/__init__.py` | 3 | - | `OrchestrationProfile` |
 | `prompts/registry` | 0 | input | Prompt assets |
 | `runtime/architecture/prompt_composition.py` | 1 | input | Layer composition |
 

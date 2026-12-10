@@ -152,7 +152,7 @@ with TraceScope(emitter, run_id=..., task_id=..., tenant_id=...) as scope:
 
 ### 7.2 UAEP executor signals
 
-`intergrax/agents/uaep.py` emits directly to the bus: `CONTEXT_BUILT`, `DECISION_EMITTED`, `VALIDATION_PASSED/FAILED`, `POLICY_DECISION`, `INTERRUPT_REQUESTED`, `HUMAN_APPROVAL_REQUESTED`.
+`intergrax/agents/authoring/uaep_*.py` emits directly to the bus: `CONTEXT_BUILT`, `DECISION_EMITTED`, `VALIDATION_PASSED/FAILED`, `POLICY_DECISION`, `INTERRUPT_REQUESTED`, `HUMAN_APPROVAL_REQUESTED`.
 
 ### 7.3 Closed harness gaps (OBS-BUS closeout)
 
@@ -210,7 +210,7 @@ Canonical payload families (canon §42.23.1):
 1. `uv run python scripts/maintenance/check_observability_gates.py` green  
 2. Payload registry includes all `RuntimeEventType` mappings  
 3. Tenant propagation on hot-path events (`check_runtime_event_tenant_propagation.py`)  
-4. Product dashboards deferred to [`plan/PLATFORM_FOUNDATION.md`](../plan/PLATFORM_FOUNDATION.md) §6.3a (Phase K) - **OBS-MAINT-02**
+4. Product dashboards deferred to [`plan/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md) §6.3a (Phase K) - **OBS-MAINT-02**
 
 ### 8.3 Extension rules for developers
 
@@ -264,7 +264,7 @@ wiring = wire_application_observability(env_profile)
 
 **Rule (canon §33.1):** Extend `RunTraceWriter` / `RuntimeEventPersistence` - do not fork a parallel trace system.
 
-**Compute / worker elastic capacity** (Nexus replicas, queue workers, load balancers): [`ELASTIC_CAPACITY_AND_SCALING.md`](ELASTIC_CAPACITY_AND_SCALING.md#production-boundary) - capacity signals and governed scaling; distinct from datastore scale-out above; not a production autoscaler by default.
+**Compute / worker elastic capacity** (Nexus replicas, queue workers, load balancers): [`ELASTIC_CAPACITY_AND_SCALING.md`](../ELASTIC_CAPACITY_AND_SCALING.md#production-boundary) - capacity signals and governed scaling; distinct from datastore scale-out above; not a production autoscaler by default.
 
 ### 9.4 Custom persistence adapter
 
@@ -353,13 +353,13 @@ External: wire `RuntimeEventBus.subscribe()` to PagerDuty/Slack via `notify` too
 
 | Document | Relationship |
 |----------|--------------|
-| [intergrax_runtime_architecture.md](intergrax_runtime_architecture.md) §33, §42.1, §42.24 | Normative summary; this doc is the deep dive |
-| [architecture/NEXUS_EXECUTION_FLOW.md](architecture/NEXUS_EXECUTION_FLOW.md) | Execution narrative; cross-links execution phases |
-| [architecture/CRITIC_VERIFICATION.md](architecture/CRITIC_VERIFICATION.md) | Critic trace steps on the spine |
-| [architecture/ADAPTIVE_HARNESS_INTELLIGENCE.md](architecture/ADAPTIVE_HARNESS_INTELLIGENCE.md) | `ADAPTIVE_*` events |
-| [guides/HARNESS_ENVIRONMENT.md](guides/HARNESS_ENVIRONMENT.md) | Lab OTLP, env vars, local backends |
-| [architecture/LLM_ADAPTERS.md](architecture/LLM_ADAPTERS.md) | LLM metrics plane |
-| [guides/AGENT_CREATION_GUIDE.md Appendix Q](guides/AGENT_CREATION_GUIDE.md#appendix-q--observability-control-plane-closeout) | Author wiring checklist |
+| [intergrax_runtime_architecture.md](../intergrax_runtime_architecture.md) §33, §42.1, §42.24 | Normative summary; this doc is the deep dive |
+| [architecture/NEXUS_EXECUTION_FLOW.md](../NEXUS_EXECUTION_FLOW.md) | Execution narrative; cross-links execution phases |
+| [architecture/CRITIC_VERIFICATION.md](../CRITIC_VERIFICATION.md) | Critic trace steps on the spine |
+| [architecture/ADAPTIVE_HARNESS_INTELLIGENCE.md](../ADAPTIVE_HARNESS_INTELLIGENCE.md) | `ADAPTIVE_*` events |
+| [guides/HARNESS_ENVIRONMENT.md](../../technical/guides/HARNESS_ENVIRONMENT.md) | Lab OTLP, env vars, local backends |
+| [architecture/LLM_ADAPTERS.md](../LLM_ADAPTERS.md) | LLM metrics plane |
+| [guides/AGENT_CREATION_GUIDE.md Appendix Q](../../technical/guides/AGENT_CREATION_GUIDE.md#appendix-q--observability-control-plane-closeout) | Author wiring checklist |
 
 ---
 
@@ -435,7 +435,7 @@ uv run python scripts/maintenance/check_observability_gates.py
 ## 18. Execution Boundary Export (EBE) - optional side channel
 
 **Status:** PoC v1 **Done** · PoC v2 (EBE-8) **Done** (partner validated) · **EBE-9 host signing Done** (partner validated).  
-**Reference host:** `applications/attestation_demo` · **ADR:** [ADR-OBS-002](../adr/entries/2026-06-13/ADR-OBS-002.md) · [ADR-OBS-004](../adr/entries/2026-06-19/ADR-OBS-004.md)
+**Reference host:** `applications/attestation_demo` · **ADR:** [ADR-OBS-002](../../technical/adr/entries/2026-06-13/ADR-OBS-002.md) · [ADR-OBS-004](../../technical/adr/entries/2026-06-19/ADR-OBS-004.md)
 
 EBE is an **optional** export path for **unsigned, vendor-neutral** tool-boundary facts. It complements - does not replace - the Harness Observability Spine (HOS).
 
@@ -496,7 +496,7 @@ Unsigned v2 remains available when signing is disabled. Golden vector: `applicat
 ## Observability & Evaluation Control Plane
 
 **Status:** Target architecture (canonical decision) · **2026-06-24**  
-**Audit source:** [`audit/OBSERVABILITY_EVALUATION_CONTROL_PLANE_AUDIT.md`](../../../audit_results/OBSERVABILITY_EVALUATION_CONTROL_PLANE_AUDIT.md)
+**Audit source:** [`audit/OBSERVABILITY_EVALUATION_CONTROL_PLANE_AUDIT.md`](../../../audit_results/legacy/OBSERVABILITY_EVALUATION_CONTROL_PLANE_AUDIT.md)
 **Plan:** [`plan/satellites/OBSERVABILITY_eval_control_plane.md`](../../maintainers/plans/satellites/OBSERVABILITY_eval_control_plane.md)
 
 OECP sits **above** the Harness Observability Spine (HOS). It **consumes** `RuntimeEvent`, `TraceEvent`, unified journal, and evidence refs. It **must not** introduce a parallel trace system, private eval database, or vendor-owned semantics.
@@ -722,4 +722,4 @@ Applications declare target level via profile surfaces (`eval_gate_profiles`, `c
 
 
 
-*This document is the canonical observability architecture. Update it when changing spine contracts, emission rules, or persistence profiles. Implementation status: [Phase OBS-BUS - Done](../plan/OBSERVABILITY.md). EBE PoC v1: [Phase EBE](../plan/OBSERVABILITY.md#phase-ebe--execution-boundary-export-partner-poc). **OECP:** [Phase register](../../maintainers/plans/satellites/OBSERVABILITY_eval_control_plane.md).*
+*This document is the canonical observability architecture. Update it when changing spine contracts, emission rules, or persistence profiles. Implementation status: [Phase OBS-BUS - Done](../../maintainers/plans/OBSERVABILITY.md). EBE PoC v1: [Phase EBE](../../maintainers/plans/OBSERVABILITY.md#phase-ebe--execution-boundary-export-partner-poc). **OECP:** [Phase register](../../maintainers/plans/satellites/OBSERVABILITY_eval_control_plane.md).*
