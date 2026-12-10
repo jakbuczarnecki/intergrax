@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import secrets
 import sys
 from pathlib import Path
 
@@ -36,3 +37,9 @@ def _stub_tier3_environment_llm_adapter(monkeypatch: pytest.MonkeyPatch) -> None
 @pytest.fixture(autouse=True)
 def _diagnostic_problem_list_cursor_secret(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv(_CURSOR_SECRET_ENV, _CURSOR_SECRET_VALUE)
+
+
+@pytest.fixture(autouse=True)
+def _strict_host_signing_secret(monkeypatch: pytest.MonkeyPatch) -> None:
+    """PRODUCT host factories refuse a missing signing secret (AFS-W3-13, G-09); give them a generated one."""
+    monkeypatch.setenv("INTERGRAX_CRITICAL_ACTION_SIGNING_KEY", "tv-" + secrets.token_urlsafe(32))
