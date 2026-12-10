@@ -584,3 +584,105 @@ def test_plain_pytest_run_with_empty_options_is_reusable() -> None:
     assert goal.test_claim(rec, dict(fp), ["tests/a/test_m.py"])["answer"] == "reuse"
     assert goal.test_claim(rec, {**fp, "options": "-x"}, ["tests/a/test_m.py::t1"])["answer"] == "run"
     assert goal.test_claim(rec, {**fp, "lock": ""}, ["tests/a/test_m.py::t1"])["answer"] == "run"
+
+
+def _stopped_record(gdir: Path, name: str = "g1") -> bytes:
+    gdir.mkdir(parents=True, exist_ok=True)
+    rec = goal.new_record(name, "o", "s1", [], NOW)
+    rec["stopped"] = True
+    goal.save(gdir, rec)
+    return (gdir / f"{name}.json").read_bytes()
+
+
+@pytest.mark.parametrize("shadow", [[], ["--shadow"]])
+def test_import_plan_never_replaces_an_existing_record(tmp_path: Path, shadow: list[str]) -> None:
+    gdir = tmp_path / "igx-goals"
+    plan = tmp_path / "plan.md"
+    plan.write_text("- [ ] one\n", encoding="utf-8")
+    before = _stopped_record(gdir)
+    got = _cli(gdir, *shadow, "import-plan", "g1", "--session", "s2", "--plan", str(plan))
+    assert got.returncode == goal.REFUSED and "never replaces" in got.stderr
+    assert (gdir / "g1.json").read_bytes() == before  # the Operator stop survives
+    (gdir / "g2.json").write_text("{broken", encoding="utf-8")
+    assert _cli(gdir, *shadow, "import-plan", "g2", "--session", "s2", "--plan", str(plan)).returncode == goal.REFUSED
+    assert (gdir / "g2.json").read_text(encoding="utf-8") == "{broken"
+    fresh = _cli(gdir, *shadow, "import-plan", "g3", "--session", "s2", "--plan", str(plan))
+    assert fresh.returncode == 0 and goal.load(gdir, "g3")["items"]
+
+
+def test_goal_ids_are_full_matched_and_internal_names_are_reserved(tmp_path: Path) -> None:
+    gdir = tmp_path / "igx-goals"
+    for bad in ("g1\n", "alloc", "ALLOC", "nul", "con.x", ".lock", "g1\r"):
+        with pytest.raises(goal.GoalError):
+            goal.goal_path(gdir, bad)
+    assert goal.goal_path(gdir, "g.1-x_y").name == "g.1-x_y.json"
+    assert _cli(gdir, "open", "alloc", "--session", "s1").returncode == goal.INVALID
+    assert not (gdir / "alloc.json").exists()
+
+
+def test_release_cannot_drop_another_goals_reservation(tmp_path: Path) -> None:
+    gdir = tmp_path / "igx-goals"
+    _open_goal(gdir, "g1", "s1")
+    _open_goal(gdir, "g2", "s2")
+    free = ["--free-ram-mb", "1000", "--free-disk-mb", "1000"]
+    got = _cli(
+        gdir, "reserve", "g1", "--item", "a", "--scope", "x", "--pid", str(os.getpid()), "--started",
+        "--session", "s1", "--epoch", "1", *free,
+    )  # fmt: skip
+    assert got.returncode == 0, got.stderr
+    table = (gdir / "alloc.json").read_bytes()
+    stolen = _cli(gdir, "release", "g2", "--rid", "g1/a", "--session", "s2", "--epoch", "1")
+    assert stolen.returncode == goal.REFUSED and "belongs to goal g1" in stolen.stderr
+    spared = _cli(gdir, "release", "g2", "--dead", "--session", "s2", "--epoch", "1")
+    assert json.loads(spared.stdout)["released"] == []  # live producer of another goal
+    assert (gdir / "alloc.json").read_bytes() == table
+    own = _cli(gdir, "release", "g1", "--rid", "g1/a", "--session", "s1", "--epoch", "1")
+    assert json.loads(own.stdout)["released"] == ["g1/a"]
+
+
+def test_reserve_started_is_one_fenced_step_and_pid_must_be_positive(tmp_path: Path) -> None:
+    gdir = tmp_path / "igx-goals"
+    _open_goal(gdir)
+    base = ["--session", "s1", "--epoch", "1", "--free-ram-mb", "1000", "--free-disk-mb", "1000"]
+    for bad in ("0", "-5", "abc", "1.5"):
+        got = _cli(gdir, "reserve", "g1", "--item", "a", "--scope", "x", "--pid", bad, "--started", *base)
+        assert got.returncode == goal.INVALID and "bad pid" in got.stderr, (bad, got.stderr)
+    assert not (gdir / "alloc.json").exists()
+    assert _cli(gdir, "stop", "g1", "--session", "op").returncode == 0
+    stopped = _cli(gdir, "reserve", "g1", "--item", "a", "--scope", "x", "--pid", "123", "--started", *base)
+    assert stopped.returncode == goal.STOPPED and not (gdir / "alloc.json").exists()  # no reservation after a stop
+    goal.create(gdir, goal.new_record("g9", "o", "s1", [], NOW))
+    goal.reserve(gdir, "g9", "a", "s1", 1, ram_mb=1, disk_mb=1, scope=["q"], free=(9, 9), pid=0)
+    with pytest.raises(goal.Stale):
+        goal.materialize(gdir, "g9/a", 5, fence=("g9", "s1", 7))
+    with pytest.raises(goal.Refused):
+        goal.materialize(gdir, "g9/a", 5, fence=("g1", "s1", 1))
+    goal.materialize(gdir, "g9/a", 5, fence=("g9", "s1", 1))
+    assert goal._alloc(gdir)["reservations"][0]["pid"] == 5
+
+
+def test_options_omitted_is_unknown_and_explicit_empty_is_known(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    seen: list[str | None] = []
+    real = goal.fingerprint
+    monkeypatch.setenv("IGX_GOAL_DIR", str(tmp_path / "igx-goals"))
+    monkeypatch.setenv("IGX_GOAL_MODE", "shadow")
+    assert goal.main(["open", "g1", "--session", "s1"]) == 0
+
+    def spy(root: Path, options: str | None) -> dict:
+        seen.append(options)
+        return real(root, options)
+
+    monkeypatch.setattr(goal, "fingerprint", spy)
+    goal.main(["test-claim", "g1", "--targets", "tests/a.py"])
+    goal.main(["test-claim", "g1", "--targets", "tests/a.py", "--options", ""])
+    assert seen == [None, ""]
+    rec = goal.new_record("g", "o", "s", [], NOW)
+    assert real(tmp_path, None)["options"] is None and real(tmp_path, "")["options"] == ""
+    goal.test_record(rec, {**FP, "options": None}, {"tests.a.test_m::t1": "passed"}, ["tests/a/test_m.py"])
+    assert goal.test_claim(rec, {**FP, "options": None}, ["tests/a/test_m.py::t1"])["answer"] == "run"
+    assert goal.test_claim(rec, {**FP, "options": ""}, ["tests/a/test_m.py::t1"])["answer"] == "run"
+    goal.test_record(rec, {**FP, "options": ""}, {"tests.a.test_m::t1": "passed"}, ["tests/a/test_m.py"])
+    assert goal.test_claim(rec, {**FP, "options": ""}, ["tests/a/test_m.py::t1"])["answer"] == "reuse"
+    assert goal.test_claim(rec, {**FP, "options": None}, ["tests/a/test_m.py::t1"])["answer"] == "run"
