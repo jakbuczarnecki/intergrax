@@ -26,7 +26,7 @@ import shutil
 import subprocess
 import sys
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 
 LEASE_LIMIT = 600.0
@@ -763,7 +763,26 @@ def test_claim(rec: dict, fp: dict, targets: list[str], mandatory: bool = False)
 # --- plan import / export -------------------------------------------------------------------------------------
 
 _STEP = re.compile(r"^\s*[-*]\s+\[( |x|X|!)\]\s+(.*\S)\s*$")
-_WAITING = re.compile(r"waiting:\s*(.*)", re.IGNORECASE)
+_WAITING = re.compile(r"\s+-\s+waiting:", re.IGNORECASE)
+
+
+def step_key(title: str, mark: str, known: Iterable[str] = ()) -> tuple[str, str]:
+    """Key and ``waiting:`` text of one plan line (``mark`` is ``" "``, ``x`` or ``!``).
+
+    The mark and a trailing ``- waiting: ...`` suffix (the last ``waiting:`` marker only) are stripped; the rest is the
+    full title and is never split on `` - `` blindly. Only for a ``!`` line whose full title is not already a known
+    key: when a prefix ending before a `` - `` is a known plan-step key, the line is that step with a reason suffix
+    (the longest such prefix wins). Otherwise the full title is the key. Without known keys (first import) the full
+    title is the key. Returns ``(key, wait text)``.
+    """
+    marks = list(_WAITING.finditer(title))
+    base, wait = (title[: marks[-1].start()], title[marks[-1].end() :].strip()) if marks else (title, "")
+    full = " ".join(base.rstrip(" -:").split()).lower()
+    have = set(known)
+    if mark == "!" and full not in have:
+        cuts = [m.start() for m in re.finditer(r" - ", full)]
+        return next((full[:c] for c in reversed(cuts) if full[:c] in have), full), wait
+    return full, wait
 
 
 def wait_kind(text: str) -> str:
@@ -778,8 +797,11 @@ def wait_kind(text: str) -> str:
     return "task"
 
 
-def import_plan(goal: str, plan: Path, session: str, root: Path, now: float) -> dict:
-    """Plan file to a record: ``[x]`` done, ``[ ]`` ready, ``[!]`` blocked (``waiting:`` becomes a wait)."""
+def import_plan(goal: str, plan: Path, session: str, root: Path, now: float, known: Iterable[str] = ()) -> dict:
+    """Plan file to a record: ``[x]`` done, ``[ ]`` ready, ``[!]`` blocked (``waiting:`` becomes a wait).
+
+    ``known`` holds the plan-step keys already in the record (see ``step_key``)."""
+    known = set(known)
     data = plan.read_bytes()
     stopped = {}
     with contextlib.suppress(OSError, ValueError):
@@ -799,19 +821,17 @@ def import_plan(goal: str, plan: Path, session: str, root: Path, now: float) -> 
         if not m:
             continue
         mark, title = m.group(1).lower(), m.group(2)
-        base = _WAITING.sub("", title).rstrip(" -:")
-        base = base.split(" - ")[0] if mark == "!" else base  # a blocked step's `- <reason>` is not part of its key
-        key = " ".join(base.split()).lower()  # the step text without mark, reason and wait
+        key, wait_text = step_key(title, mark, known)
         seen[key] = seen.get(key, 0) + 1
         if seen[key] > 1:
             key = f"{key} #{seen[key]}"  # a duplicate step gets an occurrence suffix
         item = {"id": "p" + hashlib.sha1(key.encode()).hexdigest()[:10], "title": title}  # noqa: S324
         item |= {"after": [], "scope": [], "attempts": 0, "plan_key": key}
         item["state"] = "done" if mark == "x" else "blocked" if mark == "!" else "ready"
-        wait = _WAITING.search(title) if mark == "!" else None
-        item["plan_wait"] = wait.group(1).strip() if wait else ""
+        wait = bool(wait_text) and mark == "!"
+        item["plan_wait"] = wait_text if wait else ""
         if wait:
-            kind = wait_kind(wait.group(1))
+            kind = wait_kind(wait_text)
             item["state"], item["wait"] = "waiting", f"{kind} {item['id']}"
             set_wait(rec, kind, item["id"], item=item["id"], text=item["plan_wait"])
         item["plan_state"] = item["state"]
