@@ -7,6 +7,7 @@ from __future__ import annotations
 import os
 import subprocess
 import time
+from pathlib import Path
 
 from tests.qualification.dist_scale_x._p2_support import pg_port_open, resolve_pg_dsn
 from tests.qualification.dist_scale_x._p3_support import (
@@ -97,16 +98,16 @@ def ensure_qual_pg_schema(dsn: str, schema: str) -> None:
             conn.rollback()
 
 
-def write_p4_manifest(**kwargs):  # type: ignore[no-untyped-def]
-    from pathlib import Path
+_REPO_ROOT = Path(__file__).resolve().parents[3]
 
+
+def write_p4_manifest(**kwargs):  # type: ignore[no-untyped-def]
     from tests.qualification.dist_scale_x.evidence_manifest import (
         DistScaleXEvidenceManifest,
         catalog_integrity_digest,
         write_manifest,
     )
 
-    repo = Path(__file__).resolve().parents[3]
     manifest = DistScaleXEvidenceManifest(
         schema_version=1,
         run_id=kwargs["run_id"],
@@ -117,7 +118,7 @@ def write_p4_manifest(**kwargs):  # type: ignore[no-untyped-def]
         qualification_phase="P4",
         records=kwargs["records"],
     )
-    return write_manifest(repo, manifest)
+    return write_manifest(_REPO_ROOT, manifest)
 
 
 def write_p4_crash_manifest(

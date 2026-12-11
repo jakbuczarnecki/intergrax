@@ -133,6 +133,41 @@ def _run_wl5_phase(
     return offered
 
 
+def write_wl5_manifest(
+    *,
+    run_id: str,
+    schema: str,
+    worker_pids: list[int],
+    session_name: str,
+    metrics: DistScaleXMetricsSnapshot,
+    correctness_violations: tuple[CorrectnessInvariantViolation, ...],
+) -> Path:
+    """Record and manifest share one topology string; the validator requires equality."""
+    topology = (
+        f"P4 WL-5 PG M; schema={schema}; writers={WL5_WRITERS}; tenants={_TENANTS}; "
+        f"worker_pids={worker_pids}; session={session_name}"
+    )
+    return write_p4_manifest(
+        run_id=run_id,
+        records=(
+            DistScaleXEvidenceRecord(
+                record_id=f"{run_id}-wl5-base",
+                code_sha=code_sha(),
+                topology_description=topology,
+                environment_definition=P4_ENV_DEFINITION,
+                workload_id="WL-5",
+                dimension_ids=("A",),
+                duration_seconds=float(WL5_WARMUP_SECONDS + WL5_MEASURE_SECONDS),
+                fault_description="baseline fault rate 0%",
+                disposition=EvidenceDisposition.FAIL if correctness_violations else EvidenceDisposition.PASS,
+                metrics=metrics,
+                correctness_violations=correctness_violations,
+            ),
+        ),
+        topology_description=topology,
+    )
+
+
 def test_wl05_persistence_heavy_baseline() -> None:
     require_p4_pg_infra()
     dsn = resolve_pg_dsn()
@@ -188,43 +223,28 @@ def test_wl05_persistence_heavy_baseline() -> None:
     if total_ops > 50 and abs(read_share - target_read) > _READ_SHARE_TOLERANCE:
         violations.append(f"read_share={read_share:.3f}")
     correctness = (CorrectnessInvariantViolation.LOST_EVIDENCE,) if violations else ()
-    topology = (
-        f"P4 WL-5 PG M; schema={schema}; writers={WL5_WRITERS}; tenants={_TENANTS}; "
-        f"worker_pids={[p.pid for p in procs]}; session={session_dir.name}"
-    )
-    manifest_path = write_p4_manifest(
+    manifest_path = write_wl5_manifest(
         run_id=run_id,
-        records=(
-            DistScaleXEvidenceRecord(
-                record_id=f"{run_id}-wl5-base",
-                code_sha=code_sha(),
-                topology_description=topology,
-                environment_definition=P4_ENV_DEFINITION,
-                workload_id="WL-5",
-                dimension_ids=("A",),
-                duration_seconds=float(WL5_WARMUP_SECONDS + WL5_MEASURE_SECONDS),
-                fault_description="baseline fault rate 0%",
-                disposition=EvidenceDisposition.PASS if not correctness else EvidenceDisposition.FAIL,
-                metrics=DistScaleXMetricsSnapshot(
-                    throughput_per_sec=total_ops / max(1.0, float(WL5_MEASURE_SECONDS)),
-                    error_rate=measure_metrics["errors"] / max(1.0, total_ops),
-                    extra={
-                        "warmup_offered": float(warmup_offered),
-                        "measure_offered": float(measure_offered),
-                        "warmup_writes": warmup_metrics["writes"],
-                        "warmup_reads": warmup_metrics["reads"],
-                        "measure_writes": total_writes,
-                        "measure_reads": total_reads,
-                        "measure_read_share": read_share,
-                        "warmup_errors": warmup_metrics["errors"],
-                        "measure_errors": measure_metrics["errors"],
-                        "write_rate_cap": WL5_WRITE_RATE_CAP,
-                    },
-                ),
-                correctness_violations=correctness,
-            ),
+        schema=schema,
+        worker_pids=[p.pid for p in procs],
+        session_name=session_dir.name,
+        metrics=DistScaleXMetricsSnapshot(
+            throughput_per_sec=total_ops / max(1.0, float(WL5_MEASURE_SECONDS)),
+            error_rate=measure_metrics["errors"] / max(1.0, total_ops),
+            extra={
+                "warmup_offered": float(warmup_offered),
+                "measure_offered": float(measure_offered),
+                "warmup_writes": warmup_metrics["writes"],
+                "warmup_reads": warmup_metrics["reads"],
+                "measure_writes": total_writes,
+                "measure_reads": total_reads,
+                "measure_read_share": read_share,
+                "warmup_errors": warmup_metrics["errors"],
+                "measure_errors": measure_metrics["errors"],
+                "write_rate_cap": WL5_WRITE_RATE_CAP,
+            },
         ),
-        topology_description=topology,
+        correctness_violations=correctness,
     )
     assert manifest_path.exists()
     assert not violations, violations

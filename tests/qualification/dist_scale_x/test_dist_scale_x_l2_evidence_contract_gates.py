@@ -95,7 +95,7 @@ def test_l2_not_sufficient_historical_cannot_pass_alone() -> None:
     assert any("NOT SUFFICIENT" in v for v in violations)
 
 
-def test_l2_manifest_roundtrip_under_tmp_proof_layout() -> None:
+def test_l2_manifest_roundtrip_under_tmp_proof_layout(tmp_path: Path) -> None:
     run_id = "p1-metadata-smoke"
     record = _minimal_pass_record()
     manifest = DistScaleXEvidenceManifest(
@@ -108,7 +108,7 @@ def test_l2_manifest_roundtrip_under_tmp_proof_layout() -> None:
         qualification_phase="P1",
         records=(record,),
     )
-    path = write_manifest(_REPO_ROOT, manifest)
+    path = write_manifest(tmp_path, manifest)
     assert path.is_file()
     assert ".tmp/proof/dist-scale-x" in path.as_posix()
     violations = load_and_validate_manifest_file(path)

@@ -36,6 +36,8 @@ from tests.qualification.dist_scale_x.wl07_backends import (
     QueueSlices,
 )
 from tests.qualification.dist_scale_x.wl07_profile import (
+    DRIVERS,
+    HOT_KEY_BURST,
     TENANTS,
     WL6_FAULT_PERCENT,
     disposition_for,
@@ -164,7 +166,8 @@ def test_p6_wl07_mixed_soak_stability(tmp_path: Path) -> None:
 
     topology = (
         f"WL-7 soak duration_s={duration}; workers={WL7_WORKERS} per queue backend; "
-        f"tenants={len(TENANTS)}; driver=1; PG+DocumentStore queue+RabbitMQ+HTTP loopback; "
+        f"tenants={len(TENANTS)}; driver_threads={DRIVERS}; hot_key_burst={HOT_KEY_BURST}; "
+        "PG+DocumentStore queue+RabbitMQ+HTTP loopback; "
         f"queue_sample_s={WL7_QUEUE_SAMPLE_SECONDS}; rss_sample_s={WL7_RSS_SAMPLE_SECONDS}; "
         f"p95_window_s={WL7_LAT_SAMPLE_SECONDS}; min_envelope_s={min_envelope}"
     )

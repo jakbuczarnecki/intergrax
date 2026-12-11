@@ -8,6 +8,7 @@ import json
 import threading
 import time
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -25,7 +26,12 @@ from tests.qualification.dist_scale_x.evidence_schema import (
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.qualification]
 
-_REPO_ROOT = Path(__file__).resolve().parents[3]
+
+@pytest.fixture
+def p6_root(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    """Synthetic manifests never reach the repository proof root."""
+    monkeypatch.setattr(_p6_support, "_REPO_ROOT", tmp_path)
+    return tmp_path
 
 
 def _p6_manifest(run_id: str, *, record_topology: str, manifest_topology: str) -> Path:
@@ -44,19 +50,23 @@ def _p6_manifest(run_id: str, *, record_topology: str, manifest_topology: str) -
     )
 
 
-def test_p6_record_binds_p6_environment_and_validates() -> None:
+def test_p6_record_binds_p6_environment_and_validates(p6_root: Path) -> None:
     path = _p6_manifest(f"gate-p6-{uuid.uuid4().hex[:8]}", record_topology="t", manifest_topology="t")
+    assert path.is_relative_to(p6_root)
     assert load_and_validate_manifest_file(path) == ()
 
 
-def test_writer_refuses_manifest_that_the_validator_rejects() -> None:
+def test_writer_refuses_manifest_that_the_validator_rejects(p6_root: Path) -> None:
     run_id = f"gate-bad-{uuid.uuid4().hex[:8]}"
     with pytest.raises(DistScaleXManifestInvalidError, match="topology_description"):
         _p6_manifest(run_id, record_topology="a", manifest_topology="b")
-    assert not manifest_path_for_run(_REPO_ROOT, run_id).exists()
+    assert not manifest_path_for_run(p6_root, run_id).exists()
 
 
-def test_chaos_matrix_manifest_validates_with_measured_duration(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_chaos_matrix_manifest_validates_with_measured_duration(
+    monkeypatch: pytest.MonkeyPatch,
+    p6_root: Path,
+) -> None:
     from tests.qualification.dist_scale_x import p4_physical_faults, p6_chaos_matrix
 
     written: list[Path] = []
@@ -75,6 +85,7 @@ def test_chaos_matrix_manifest_validates_with_measured_duration(monkeypatch: pyt
     )
     p6_chaos_matrix.test_p6_n_chaos_matrix_delegate("N-05", "event_store_deny")
 
+    assert written[0].is_relative_to(p6_root)
     assert load_and_validate_manifest_file(written[0]) == ()
     record = json.loads(written[0].read_text(encoding="utf-8"))["records"][0]
     assert record["duration_seconds"] >= 0.15
@@ -305,3 +316,159 @@ def test_batch_with_skipped_targets_is_not_a_pass(tmp_path: Path) -> None:
     assert run_selection_batch((str(passing),), argv=argv) is None
     with pytest.raises(pytest.skip.Exception, match="NOT RUN"):
         run_selection_batch((str(passing), str(skipping)), argv=argv)
+
+
+def test_wl07_run_without_concurrency_can_never_pass() -> None:
+    from tests.qualification.dist_scale_x import wl07_profile as profile
+
+    result = _fake_run(drivers=1, hot_key_burst=1)
+    violations = profile.profile_violations(result)
+    assert any("driver concurrency" in v for v in violations), violations
+    assert any("hot-key" in v for v in violations), violations
+    assert profile.disposition_for(result, envelope_complete=True) is EvidenceDisposition.FAIL
+
+
+def test_wl07_drives_slices_and_hot_key_submissions_concurrently() -> None:
+    from tests.qualification.dist_scale_x import wl07_profile as profile
+
+    lock = threading.Lock()
+    in_flight: dict[str, int] = {}
+    peak = {"all": 0, "hot": 0}
+
+    def _tracked(name: str):  # type: ignore[no-untyped-def]
+        def _execute(op_index: int, tenant_id: str) -> profile.SliceOutcome:
+            key = f"{name}:{tenant_id}"
+            with lock:
+                in_flight[key] = in_flight.get(key, 0) + 1
+                peak["all"] = max(peak["all"], sum(in_flight.values()))
+                if name == "WL-3":
+                    peak["hot"] = max(peak["hot"], in_flight[key])
+            time.sleep(0.01)
+            with lock:
+                in_flight[key] -= 1
+            return profile.SliceOutcome(ok=True)
+
+        return _execute
+
+    result = _fake_run(executors={name: _tracked(name) for name in profile.MIX_PERCENT})
+    assert peak["all"] >= 2 and peak["hot"] >= 2, peak
+    assert profile.profile_violations(result) == ()
+
+
+def test_wl07_queue_depth_is_sampled_while_every_driver_is_blocked() -> None:
+    from tests.qualification.dist_scale_x import wl07_profile as profile
+
+    sampled = threading.Event()
+    calls: list[int] = []
+    released: list[bool] = []
+
+    def _depth() -> int:
+        calls.append(1)
+        if len(calls) >= 2:  # the first call is the start sample
+            sampled.set()
+        return len(calls)
+
+    def _blocked(op_index: int, tenant_id: str) -> profile.SliceOutcome:
+        released.append(sampled.wait(timeout=2.0))
+        return profile.SliceOutcome(ok=True)
+
+    _fake_run(
+        executors={name: _blocked for name in profile.MIX_PERCENT},
+        queue_depth=_depth,
+        queue_every_s=0.01,
+        duration_s=0.1,
+        pause_s=0.01,
+        clock=time.monotonic,
+        sleep=time.sleep,
+    )
+    assert released and all(released)
+
+
+@contextmanager
+def _drained_queue(task_name: str):  # type: ignore[no-untyped-def]
+    from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+    from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
+    from tests.qualification.dist_scale_x.wl07_backends import build_queue_worker
+
+    store = InMemoryDocumentStore()
+    worker = build_queue_worker(store, task_name=task_name, effects=[])
+    stop = threading.Event()
+
+    def _drain() -> None:
+        while not stop.is_set():
+            worker.drain_once()
+            time.sleep(0.01)
+
+    thread = threading.Thread(target=_drain, daemon=True)
+    thread.start()
+    try:
+        yield DocumentStoreTaskQueue(store)
+    finally:
+        stop.set()
+        thread.join(timeout=10)
+
+
+def test_wl07_concurrent_hot_key_submissions_yield_one_task() -> None:
+    from tests.qualification.dist_scale_x import wl07_profile as profile
+    from tests.qualification.dist_scale_x.wl07_backends import QueueSlices
+
+    with _drained_queue("gate.wl7.hot") as queue:
+        slices = QueueSlices(queue, task_name="gate.wl7.hot", timeout_s=20.0)
+        executors = {name: lambda i, t: profile.SliceOutcome(ok=True) for name in profile.MIX_PERCENT}
+        executors["WL-3"] = slices.wl3
+        result = _fake_run(executors=executors, duration_s=1.0)
+    assert result.errors == 0, result.first_errors
+    assert result.correctness_violations == ()
+    assert result.max_hot_key_in_flight >= 2
+
+
+def test_pending_task_count_is_not_capped_at_500() -> None:
+    from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+    from intergrax.queueing.contracts.task_queue import TaskRequest
+    from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
+    from tests.qualification.dist_scale_x.p2_task_load import pending_task_count
+
+    queue = DocumentStoreTaskQueue(InMemoryDocumentStore())
+    for index in range(1200):
+        queue.enqueue(
+            TaskRequest(
+                tenant_id="tenant-a",
+                run_id=f"depth-{index}",
+                task_name="gate.depth",
+                payload=b"x",
+                idempotency_key=f"depth-key-{index}",
+            ),
+        )
+    assert pending_task_count(queue, "tenant-a") == 1200
+    assert pending_task_count(queue, "tenant-b") == 0
+
+
+def test_p4_crash_manifest_validates(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from tests.qualification.dist_scale_x import _p4_support
+
+    monkeypatch.setattr(_p4_support, "_REPO_ROOT", tmp_path)
+    path = _p4_support.write_p4_crash_manifest(
+        dimension_id="G",
+        label="gate probe",
+        topology="P4 gate probe",
+        duration_seconds=1.5,
+    )
+    assert path.is_relative_to(tmp_path)
+    assert load_and_validate_manifest_file(path) == ()
+
+
+def test_wl05_manifest_binds_one_topology(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from tests.qualification.dist_scale_x import _p4_support
+    from tests.qualification.dist_scale_x.wl_05_persistence_heavy import write_wl5_manifest
+
+    monkeypatch.setattr(_p4_support, "_REPO_ROOT", tmp_path)
+    path = write_wl5_manifest(
+        run_id=f"gate-wl05-{uuid.uuid4().hex[:8]}",
+        schema="gate_schema",
+        worker_pids=[1, 2],
+        session_name="gate-session",
+        metrics=DistScaleXMetricsSnapshot(),
+        correctness_violations=(),
+    )
+    assert path.is_relative_to(tmp_path)
+    assert load_and_validate_manifest_file(path) == ()

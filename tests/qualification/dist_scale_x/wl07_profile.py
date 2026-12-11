@@ -4,8 +4,10 @@
 
 from __future__ import annotations
 
+import threading
 import time
 from collections.abc import Callable, Mapping
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
 from tests.qualification.dist_scale_x.evidence_schema import (
@@ -22,6 +24,11 @@ from tests.qualification.dist_scale_x.wl07_monitoring import (
 
 TENANTS: tuple[str, ...] = ("tenant-a", "tenant-b", "tenant-c")
 WORKERS = 2
+DRIVERS = 4
+HOT_KEY_BURST = 4
+HOT_KEY_SLICE = "WL-3"
+_RENDEZVOUS_TIMEOUT_S = 60.0
+_SAMPLER_POLL_S = 0.05
 MIX_PERCENT: dict[str, int] = {"WL-1": 40, "WL-3": 20, "WL-4": 15, "WL-6": 15, "WL-5": 10}
 WL6_FAULT_PERCENT = 5
 GOVERNANCE_NEGATIVES: tuple[str, ...] = ("mse_denial", "cross_tenant_queue_read")
@@ -72,6 +79,9 @@ class SliceOutcome:
 @dataclass(slots=True)
 class Wl07Result:
     workers: int
+    drivers: int = 1
+    max_slots_in_flight: int = 0
+    max_hot_key_in_flight: int = 0
     duration_seconds: float = 0.0
     executed: dict[str, int] = field(default_factory=dict)
     skipped: int = 0
@@ -100,6 +110,8 @@ def run_wl07_soak(
     queue_depth: Callable[[], int],
     duration_s: float,
     workers: int,
+    drivers: int = DRIVERS,
+    hot_key_burst: int = HOT_KEY_BURST,
     rss: Callable[[], float | None] = rss_bytes,
     handles: Callable[[], int | None] = process_handles,
     rss_every_s: float = 300.0,
@@ -109,8 +121,19 @@ def run_wl07_soak(
     clock: Callable[[], float] = time.monotonic,
     sleep: Callable[[float], None] = time.sleep,
 ) -> Wl07Result:
-    result = Wl07Result(workers=workers)
+    """Drive the mix from ``drivers`` threads; signals are sampled by a separate thread.
+
+    A hot-key slot submits ``hot_key_burst`` identical requests released together.
+    Executors and ``queue_depth`` must therefore be thread-safe.
+    """
+    result = Wl07Result(workers=workers, drivers=drivers)
     violations: set[CorrectnessInvariantViolation] = set()
+    lock = threading.Lock()
+    stop = threading.Event()
+    first_slot = threading.Barrier(drivers)
+    hot_in_flight: dict[str, int] = {}
+    slots_in_flight = 0
+    next_index = 0
     started = clock()
     windows = LatencyWindows(window_seconds=latency_window_s, started_at=started)
 
@@ -130,40 +153,111 @@ def run_wl07_soak(
             if not holds():
                 violations.add(CorrectnessInvariantViolation.GOVERNANCE_BYPASS)
 
+    def _sample_signals() -> None:
+        next_rss = started + rss_every_s
+        next_queue = started + queue_every_s
+        while not stop.wait(min(_SAMPLER_POLL_S, rss_every_s, queue_every_s)):
+            now = clock()
+            if now >= next_rss:
+                _sample_process()
+                next_rss = now + rss_every_s
+            if now >= next_queue:
+                result.queue_depth_samples.append(queue_depth())
+                next_queue = now + queue_every_s
+
+    def _submit_hot_key(
+        executor: Callable[[int, str], SliceOutcome],
+        op_index: int,
+        tenant: str,
+        release: threading.Barrier,
+    ) -> SliceOutcome:
+        with lock:
+            hot_in_flight[tenant] = hot_in_flight.get(tenant, 0) + 1
+            result.max_hot_key_in_flight = max(result.max_hot_key_in_flight, hot_in_flight[tenant])
+        try:
+            release.wait(timeout=_RENDEZVOUS_TIMEOUT_S)
+            return executor(op_index, tenant)
+        finally:
+            with lock:
+                hot_in_flight[tenant] -= 1
+
+    def _run_slot(
+        name: str,
+        executor: Callable[[int, str], SliceOutcome],
+        op_index: int,
+        tenant: str,
+        burst_pool: ThreadPoolExecutor,
+    ) -> list[SliceOutcome]:
+        if name != HOT_KEY_SLICE:
+            return [executor(op_index, tenant)]
+        release = threading.Barrier(hot_key_burst)
+        pending = [
+            burst_pool.submit(_submit_hot_key, executor, op_index, tenant, release) for _ in range(hot_key_burst)
+        ]
+        return [future.result() for future in pending]
+
+    def _record(name: str, tenant: str, outcomes: list[SliceOutcome], before: float) -> None:
+        # one slot counts once, whatever the burst size, so the locked mix shares hold
+        after = clock()
+        if all(outcome.skipped for outcome in outcomes):
+            result.skipped += 1
+        else:
+            result.executed[name] = result.executed.get(name, 0) + 1
+            result.tenants_seen.add(tenant)
+            windows.add(now=after, latency_ms=(after - before) * 1000.0)
+        for outcome in outcomes:
+            violations.update(outcome.violations)
+        failed = [outcome for outcome in outcomes if not outcome.ok]
+        if failed:
+            result.errors += 1
+            if len(result.first_errors) < 5:
+                result.first_errors.append(f"{name}: {failed[0].error}")
+
+    def _drive(burst_pool: ThreadPoolExecutor) -> None:
+        nonlocal next_index, slots_in_flight
+        rendezvous = True
+        try:
+            while not stop.is_set() and (rendezvous or clock() - started < duration_s):
+                with lock:
+                    name = slice_for(next_index)
+                    tenant = tenant_for(next_index)
+                    next_index += 1
+                    op_index = next_index
+                    slots_in_flight += 1
+                    result.max_slots_in_flight = max(result.max_slots_in_flight, slots_in_flight)
+                if rendezvous:
+                    # every driver holds one slot before any of them executes
+                    first_slot.wait(timeout=_RENDEZVOUS_TIMEOUT_S)
+                    rendezvous = False
+                executor = executors.get(name)
+                if executor is not None:
+                    before = clock()
+                    outcomes = _run_slot(name, executor, op_index, tenant, burst_pool)
+                    with lock:
+                        _record(name, tenant, outcomes, before)
+                with lock:
+                    slots_in_flight -= 1
+                sleep(pause_s)
+        except BaseException:
+            stop.set()
+            first_slot.abort()
+            raise
+
     _sample_process()
     result.queue_depth_samples.append(queue_depth())
     _run_negatives()
-    next_rss = started + rss_every_s
-    next_queue = started + queue_every_s
-    op_index = 0
-    while clock() - started < duration_s:
-        name = slice_for(op_index)
-        tenant = tenant_for(op_index)
-        executor = executors.get(name)
-        op_index += 1
-        if executor is not None:
-            before = clock()
-            outcome = executor(op_index, tenant)
-            after = clock()
-            if outcome.skipped:
-                result.skipped += 1
-            else:
-                result.executed[name] = result.executed.get(name, 0) + 1
-                result.tenants_seen.add(tenant)
-                windows.add(now=after, latency_ms=(after - before) * 1000.0)
-            violations.update(outcome.violations)
-            if not outcome.ok:
-                result.errors += 1
-                if len(result.first_errors) < 5:
-                    result.first_errors.append(f"{name}: {outcome.error}")
-        now = clock()
-        if now >= next_rss:
-            _sample_process()
-            next_rss = now + rss_every_s
-        if now >= next_queue:
-            result.queue_depth_samples.append(queue_depth())
-            next_queue = now + queue_every_s
-        sleep(pause_s)
+    with (
+        ThreadPoolExecutor(max_workers=1) as sampler_pool,
+        ThreadPoolExecutor(max_workers=drivers * hot_key_burst) as burst_pool,
+        ThreadPoolExecutor(max_workers=drivers) as driver_pool,
+    ):
+        sampler = sampler_pool.submit(_sample_signals)
+        try:
+            for future in [driver_pool.submit(_drive, burst_pool) for _ in range(drivers)]:
+                future.result()
+        finally:
+            stop.set()
+        sampler.result()
 
     _sample_process()
     result.queue_depth_samples.append(queue_depth())
@@ -182,6 +276,10 @@ def profile_violations(result: Wl07Result) -> tuple[str, ...]:
     found: list[str] = []
     if result.workers != WORKERS:
         found.append(f"workers={result.workers}, locked {WORKERS}")
+    if result.max_slots_in_flight < 2:
+        found.append(f"driver concurrency not observed: max {result.max_slots_in_flight} in flight")
+    if result.max_hot_key_in_flight < 2:
+        found.append(f"concurrent hot-key submissions not observed: max {result.max_hot_key_in_flight}")
     for name in MIX_PERCENT:
         if not result.executed.get(name):
             found.append(f"slice {name} not executed")
@@ -227,6 +325,9 @@ def fault_description_for(result: Wl07Result) -> str:
 def metrics_for(result: Wl07Result) -> DistScaleXMetricsSnapshot:
     extra: dict[str, float | int | str] = {
         "op_count": float(sum(result.executed.values())),
+        "driver_count": float(result.drivers),
+        "max_slots_in_flight": float(result.max_slots_in_flight),
+        "max_hot_key_in_flight": float(result.max_hot_key_in_flight),
         "skipped_read_slots": float(result.skipped),
         "error_count": float(result.errors),
         "latency_sample_count": float(result.latency_sample_count),

@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import threading
 import time
 import uuid
 from collections.abc import Iterable
@@ -184,17 +185,20 @@ class PersistenceSlice:
         self._schema = schema
         self._last_task: dict[str, str] = {}
         self._count = 0
+        self._lock = threading.Lock()
 
     def execute(self, op_index: int, tenant_id: str) -> SliceOutcome:
         from tests.qualification.dist_scale_x.p4_persistence_op import execute_p4_persistence_op
 
-        self._count += 1
-        is_read = self._count % 10 == 0
+        with self._lock:
+            self._count += 1
+            count = self._count
+        is_read = count % 10 == 0
         result = execute_p4_persistence_op(
             dsn=self._dsn,
             schema=self._schema,
             tenant_id=tenant_id,
-            op_index=10 if is_read else 1 + (self._count % 9),
+            op_index=10 if is_read else 1 + (count % 9),
             payload_pad="s" * 256,
             task_id=self._last_task.get(tenant_id) if is_read else None,
         )
