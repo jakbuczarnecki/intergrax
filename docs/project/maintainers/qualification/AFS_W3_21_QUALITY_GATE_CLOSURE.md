@@ -19,8 +19,8 @@ Implementer session: local_cd8f723d-9d17-48a4-8eeb-2c20609a1097
 |---|---|---|
 | T-IGX-043-D | RESIDUAL (implementation MET; two evidence items open) | R-D1 restart red-first (Operator disposition), R-D2 OPEN-ATT-1 (Operator), R-D3 ENV redis x5 |
 | T-IGX-043-E | MET for part 1 (capacity gate); part 2 held outside this ticket | E7 mutation check (audit-only) and E8 RW plan landing; neither is a defect |
-| T-IGX-043-I | RESIDUAL | R-I1 FIX: 9 PDC-touched modules unmapped (3 red nodes, KR-31) |
-| T-IGX-044-F | MET (171 passed, 1 skipped, 0 failed); audit AUD-ENF-2 is a separate obligation | R-F1 audit item, R-F3 ENV skip (symlinks) |
+| T-IGX-043-I | RESIDUAL | R-I1 FIX: 9 PDC-touched modules unmapped (3 red nodes, KR-31); R-I4 I10 static check not re-run (audit item, AFS-W4-01) |
+| T-IGX-044-F | MET (171 passed, 1 skipped, 0 failed); audit AUD-ENF-2 is a separate obligation | R-F1 audit item, R-F3 ENV skip (symlinks), R-F5 F10 ruff not re-run (audit item, AFS-W4-01), R-F6 F11 red-first step 0 not replayed (process, AFS-W4-02) |
 | T-IGX-046-D | MET (documentation scope); one adjacent stale-doc residual outside the write set | R-046-1 FIX (separate doc owner) |
 | T-IGX-051-I | RESIDUAL (V2 is mandatory and red: 5 ENV-class nodes, register KR-30; V4 final census MET by static read at `7e9e036cc`, step-0 census not replayed; A4-007 not closed by design) | R-051-1 ENV, R-051-2 FIX, R-051-3 FIX |
 
@@ -109,7 +109,7 @@ Ticket lifecycle `quality_gate`. Verdict: **RESIDUAL**. Parts A-D (the five Camp
 | I7 | `test_run_qual_wave.py::test_acceptance_tests_not_collected_as_ent_l2` (earlier subprocess-PATH environment residual) | MET | passed in this run |
 | I8 | Two legacy 85-check manifest guards | MET (resolved) | Corrected to 91 under T-IGX-043-M; no failure in this run |
 | I9 | Tier-2 (47 nodes) and independent audit AUD-ENF-3 | RESIDUAL (audit-only) | Defined by the ticket as exact-wave-SHA work; not run. Owner AFS-W4-01 |
-| I10 | Static (ruff/pyright 0) | RESIDUAL | Recorded in ticket checkpoints only; no claim made here |
+| I10 | Static (ruff/pyright 0) | RESIDUAL, disposition: evidence gap (audit item, not a defect; no FIX/ENV class applies because no failing check was measured) | Recorded in ticket checkpoints only; no claim made here. Closed by running ruff and pyright on the 043-I write set at the exact wave SHA. Owner AFS-W4-01 (PT-Q02), row R-I4 |
 
 ### 3.3 The three red nodes (043-I residual)
 
@@ -140,12 +140,13 @@ This is the defect family already fixed before (commit `cde2d5445`, "map 11 late
 | R-I1 | Nine unmapped PDC-touched modules; 3 red nodes (I6) | **FIX** (exact-file FULL entries plus regenerated impact map, as in `cde2d5445`) | AFS-W3-08 (043-N, 043-M wave diff); register row KR-31 maps to AFS-W3-22 |
 | R-I2 | Tier-2 selection and AUD-ENF-3 not run | audit item | AFS-W4-01 |
 | R-I3 | Any such fix touches ACT-N11-sensitive paths (IIAC re-pin) | process | AFS-W4-02 (RB-2) |
+| R-I4 | I10: ruff and pyright on the 043-I write set not re-run here | audit item (evidence gap, no failing check measured) | AFS-W4-01 (PT-Q02) |
 
 043-I is **not** closeable at this commit. No unclassified red remains for this ticket.
 
 ## 4. T-IGX-044-F: IIAC validator hardening (PT-E05)
 
-Ticket lifecycle `quality_gate`. Verdict: **MET** for implementation and its test contract; the independent audit AUD-ENF-2 is a separate obligation, not a defect. No FIX or ENV residual.
+Ticket lifecycle `quality_gate`. Verdict: **MET** for implementation and its test contract; the independent audit AUD-ENF-2 is a separate obligation, not a defect. No FIX or ENV residual; open residuals are R-F1, R-F3, R-F5 (F10) and R-F6 (F11), all audit, process or ENV items with an owner (section 4.3).
 
 ### 4.1 Targeted run
 
@@ -164,8 +165,8 @@ Ticket lifecycle `quality_gate`. Verdict: **MET** for implementation and its tes
 | F7 | Five-SHA strict chain and four-digest binding for v2 final manifests, through the gate | MET | NT-E05-17, -18 passed |
 | F8 | Published manifests and the v1 activation record keep their verdicts | MET | controls C1, C2 passed |
 | F9 | NT-E05-01..28 and C1-C3 all green | MET | 171 passed, 0 failed (five-file run) |
-| F10 | ruff / ruff format on changed Python files | RESIDUAL | No Python file of this ticket changed in this record; the ticket records no edit since qualification. No claim made |
-| F11 | Red-first (step 0) of the amended test file and guard at the pre-change commit | RESIDUAL (recorded only) | The ticket's qualification notes that no artificial rollback or RED replay was made; earlier RED evidence belongs to the pre-amendment form. Not redone here |
+| F10 | ruff / ruff format on changed Python files | RESIDUAL, disposition: evidence gap (audit item, not a defect; no FIX/ENV class applies) | No Python file of this ticket changed in this record; the ticket records no edit since qualification. No claim made. Closed by running ruff and ruff format on the 044-F write set at the exact wave SHA. Owner AFS-W4-01 (PT-Q02), row R-F5 |
+| F11 | Red-first (step 0) of the amended test file and guard at the pre-change commit | RESIDUAL (recorded only), disposition: process item (red-first replay at the pre-change commit is not redone; the pre-amendment RED evidence stands as the record). Owner AFS-W4-02 (RB-2), row R-F6 | The ticket's qualification notes that no artificial rollback or RED replay was made; earlier RED evidence belongs to the pre-amendment form. Not redone here |
 | F12 | Independent audit AUD-ENF-2 at the exact head SHA | RESIDUAL (audit-only) | Separate session; the closure review of the ticket records it as not evidenced |
 | F13 | Direct callers of `verify_iiac_audit_manifest.py` skip the strict bindings (by design, Q-E05-12) | RESIDUAL (by design, documented) | Strict chain and digest binding run through the gate only (scope text); noted in the closure review |
 
@@ -177,6 +178,8 @@ Ticket lifecycle `quality_gate`. Verdict: **MET** for implementation and its tes
 | R-F2 | Direct manifest-verifier callers skip strict bindings | by design; documented behaviour, no defect | AFS-W2-06 (IIAC corpus and validator hardening) to decide whether to tighten |
 | R-F3 | symlink-escape node skipped on this Windows host | **ENV** (host cannot create symlinks) | AFS-W3-22 (proves the skip on a symlink-capable host; no register row, skipped not red) |
 | R-F4 | Past ACT-N11 expected-red set: green here; re-pin remains a process step | process | AFS-W4-02 (RB-2) |
+| R-F5 | F10: ruff and ruff format on the 044-F write set not re-run here | audit item (evidence gap, no failing check measured) | AFS-W4-01 (PT-Q02) |
+| R-F6 | F11: red-first step 0 of the amended test file not replayed at the pre-change commit | process (pre-amendment RED evidence stands) | AFS-W4-02 (RB-2) |
 
 ## 5. T-IGX-046-D: documentation under product-path prefixes (agents roster, Neo4j graph-store usage)
 
