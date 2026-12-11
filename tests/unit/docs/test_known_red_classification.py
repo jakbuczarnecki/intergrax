@@ -85,7 +85,7 @@ def classification_errors(rows: list[dict]) -> list[str]:
 
 def test_every_known_red_is_classified_and_mapped() -> None:
     register = _load()
-    assert len(register["rows"]) == 38
+    assert len(register["rows"]) == 40
     assert classification_errors(register["rows"]) == []
 
 

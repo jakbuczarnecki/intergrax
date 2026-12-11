@@ -170,7 +170,7 @@
       "nodes_enumerated": true,
       "note": "",
       "nodes_kind": "node_ids",
-      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Needs a docker daemon (C10/C15 freeze). No status change.",
+      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Needs a docker daemon (C10/C15 freeze). No status change. The node is also the HARDEN-3F external OTLP proof left open by PR #1584 (same test, same Docker need).",
       "red_class": "PENDING-ENV",
       "class_basis": "ENV candidate (collector container start); cause not isolated, no proving run",
       "pending_reason": "Needs a docker daemon (C10/C15 environment freeze); .tmp/proof/af-c6/result.md (@ 75128ba94) could not run it. Owner of proving or reclassifying: AFS-W3-22.",
@@ -558,16 +558,16 @@
       "evidence": "Debt register W-07: 'exact test id UNVERIFIED'; the likely file is `tests/qualification/ent_audit_x/integration/test_audit_launchers_cross_platform.py`.",
       "owner_node": "UNASSIGNED",
       "how_to_prove_env": "A timed run of that file with a recorded duration would show timeout versus defect.",
-      "env_proof": "n/a",
+      "env_proof": "PROVEN_HERE",
       "nodes": null,
       "nodes_enumerated": false,
       "note": "",
       "nodes_kind": "none",
-      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Timeout not reproduced (2.67s). No status change.",
-      "red_class": "PENDING-ENV",
-      "class_basis": "ENV candidate (FREEZE launcher timeout); exact test id UNVERIFIED in the debt register, no proving run",
-      "pending_reason": "No proof reference exists: the test id is unconfirmed (likely tests/qualification/ent_audit_x/integration/test_audit_launchers_cross_platform.py) and no run attributes the timeout to the runner. Owner of proving or reclassifying: AFS-W3-22.",
-      "afs_task": "AFS-W3-22"
+      "evidence_delta": "At b7b6dce70 on win32: test_audit_launchers_cross_platform.py::test_launcher_05_freeze_without_accepted_blocked passed (whole selection of 20 tests 8.62 s), the row's own how_to_prove_env criterion; log .tmp/proof/afs-w2-05/b7b6dce70/fixed-default.log (sha256 7440d4d15cf055c61f85c3b280261db93c7c82f97f327d8a203eef84a644bd9c, not committed).",
+      "red_class": "PROVEN-ENV",
+      "class_basis": "proving run at b7b6dce70 on win32: the registered launcher test completes within its 120 s limit",
+      "afs_task": "AFS-W3-22",
+      "status": "PROVEN-ENV"
     },
     {
       "id": "KR-23",
@@ -592,13 +592,13 @@
         "tests/unit/applications/test_mcp_catalog_e2e_hung_server_qualification.py"
       ],
       "negative_test_id": "NT-KR-23-01",
-      "red_class": "NARROWED",
-      "class_basis": "re-run at 4c9470ddc: 15 passed, 1 skipped, 1 failed of the three files (registered: 11 red); the remaining red is an unsynced optional extra",
+      "red_class": "FIXED",
+      "class_basis": "all three registered files green at b7b6dce70 with the mcp extra the nodes need (32 passed, 0 failed, 0 skipped)",
       "afs_task": "AFS-W3-22",
-      "status": "NARROWED",
-      "evidence_delta": "Run at c44eadcab: pytest on the three file_scope files = 15 passed, 1 skipped, 1 failed. The failure test_mcp_surface_opt_in_runtime.py::test_mcp_enabled_factory_mounts_mcp_route_when_available raises MCPDependencyError (extra `mcp` / FastMCP not synced); with `uv run --extra mcp` the same node passed (1 passed). The registered 11 reds are no longer reproduced. Not PROVEN-ENV: that needs disposition ENV and env_proof PROVEN_HERE (material per AF_ROUTINE_TASKS_ADDENDUM.md).",
+      "status": "FIXED",
+      "evidence_delta": "At b7b6dce70: `uv run --extra mcp pytest` over the three file_scope files: 32 passed, 0 failed, 0 skipped; log .tmp/proof/afs-w2-05/b7b6dce70/kr23.log (sha256 a05d5cf38a29067393d3eb3d080e55001bc75d113f45165c008eeed48b43d3de, not committed). Without the extra one node raises MCPDependencyError (measured at c44eadcab); that cause, an unsynced optional extra, is the class of KR-21.",
       "registered_red_count": 11,
-      "measured_red_count": 1
+      "measured_red_count": 0
     },
     {
       "id": "KR-24",
@@ -727,7 +727,7 @@
       "source": "AFS-W3-21 closure record (docs/project/maintainers/qualification/AFS_W3_21_QUALITY_GATE_CLOSURE.md)",
       "owner_node": "UNASSIGNED (CI sync line; not decided here)",
       "how_to_prove_env": "Run the file with `uv run --extra dev pytest` (or the `dev-ci` extra as CI does); all pass proves ENV.",
-      "env_proof": "PENDING",
+      "env_proof": "PROVEN_HERE",
       "nodes": [
         "tests/unit/integrations/providers/key_value_cache/test_redis.py::test_create_redis_key_value_cache_uses_injected_client",
         "tests/unit/integrations/providers/key_value_cache/test_redis.py::test_create_redis_integration_bundle_shares_one_client",
@@ -741,11 +741,11 @@
       "file_scope": [
         "tests/unit/integrations/providers/key_value_cache/test_redis.py"
       ],
-      "evidence_delta": "Run in worktree at 7e9e036cc (13 files, 180 passed, 5 failed); see closure record section 1. Re-run at 9741004d7: 13 files, 180 passed, 5 failed, same redis ModuleNotFoundError.",
-      "red_class": "PENDING-ENV",
-      "class_basis": "ENV by cause (ModuleNotFoundError: redis in the worktree venv); no proving run with the extra installed",
-      "pending_reason": "Cause visible in the log (missing optional package in the worktree venv), no run with the extra installed. Owner of proving or reclassifying: AFS-W3-22.",
-      "afs_task": "AFS-W3-22"
+      "evidence_delta": "At b7b6dce70: `uv run --extra dev pytest tests/unit/integrations/providers/key_value_cache/test_redis.py`: 6 passed, the 5 registered nodes included; log .tmp/proof/afs-w2-05/b7b6dce70/kr29.log (sha256 bac52b073aef6583ddb960e40e5717d0b7c207fdf09a1732dae6949cc65c9597, not committed).",
+      "red_class": "PROVEN-ENV",
+      "class_basis": "proving run at b7b6dce70 with the dev extra: the registered nodes pass",
+      "afs_task": "AFS-W3-22",
+      "status": "PROVEN-ENV"
     },
     {
       "id": "KR-30",
@@ -754,7 +754,7 @@
       "source": "AFS-W3-21 closure record (docs/project/maintainers/qualification/AFS_W3_21_QUALITY_GATE_CLOSURE.md)",
       "owner_node": "UNASSIGNED (CI sync line; not decided here)",
       "how_to_prove_env": "Run the two files with `uv run --extra vector-qdrant pytest`; all pass proves ENV.",
-      "env_proof": "PENDING",
+      "env_proof": "PROVEN_HERE",
       "nodes": [
         "tests/unit/applications/test_capability_graph_deploy_gate.py::test_strict_product_capability_graph_deploy_gate[dispute_sim]",
         "tests/unit/applications/test_capability_graph_deploy_gate.py::test_strict_product_capability_graph_deploy_gate[legal]",
@@ -769,11 +769,11 @@
         "tests/unit/applications/test_capability_graph_deploy_gate.py",
         "tests/unit/applications/test_package_wiring.py"
       ],
-      "evidence_delta": "Run in worktree at 7e9e036cc (V2: 26 files, 279 passed, 5 failed); see closure record section 6. V2 is mandatory for 051-I, so 051-I stays RESIDUAL until this is shown green in a synced environment. Re-run at 9741004d7: 26 files, 279 passed, 5 failed, same missing qdrant-client.",
-      "red_class": "PENDING-ENV",
-      "class_basis": "ENV by cause (qdrant-client missing in the worktree venv); no proving run with the extra installed",
-      "pending_reason": "Cause visible in the log (missing optional package in the worktree venv), no run with the extra installed. Owner of proving or reclassifying: AFS-W3-22.",
-      "afs_task": "AFS-W3-22"
+      "evidence_delta": "At b7b6dce70: `uv run --extra vector-qdrant pytest` over test_capability_graph_deploy_gate.py and test_package_wiring.py: 14 passed, the 5 registered nodes included; log .tmp/proof/afs-w2-05/b7b6dce70/kr30.log (sha256 6dd5a06bf4e701f64ccd96c6bae7f6eb889fb90f5bd4929caf85b65038108695, not committed).",
+      "red_class": "PROVEN-ENV",
+      "class_basis": "proving run at b7b6dce70 with the vector-qdrant extra: the registered nodes pass",
+      "afs_task": "AFS-W3-22",
+      "status": "PROVEN-ENV"
     },
     {
       "id": "KR-31",
@@ -825,11 +825,12 @@
         "platform_proofs/scenarios/verified_product_identification/integrations/embedding/bootstrap.py",
         "tests/unit/platform_proofs/scenarios/verified_product_identification/test_embedding_configuration.py"
       ],
-      "evidence_delta": "Targeted run at 7e9e036cc (3 failed, 254 passed, 2 skipped over the embedding candidate files); see closure record section 7.1. The `ollama` node was re-run alone (log .tmp/session/w3-21/vs.log): same error with slug `ollama`. See note for KR-27. Re-run at 9741004d7: both nodes still fail with the unknown embedding provider slug.",
-      "red_class": "FIX-OPEN",
-      "class_basis": "still red in source: platform_proofs/scenarios/verified_product_identification/integrations/embedding/bootstrap.py:9-21 registers only `hf`; the two tests configure `ollama` (test_embedding_configuration.py:41) and `openai`. Re-run of the ollama node: `ValidationError: unknown embedding provider slug 'ollama'; slug is not registered in the Integrations catalog`",
+      "evidence_delta": "PR #1584 registers every first-party embedding provider row. At b7b6dce70: `uv run --group platform-proofs-vpi-dataset pytest` of test_embedding_configuration.py: 10 passed, both registered nodes included; log .tmp/proof/afs-w2-05/b7b6dce70/kr32.log (sha256 4def849608e34eb15a4ea4169a2404e6fb3a74937c93cea008ab3e20e1e51ae5, not committed).",
+      "red_class": "FIXED",
+      "class_basis": "fixed by PR #1584 (merge 1a627e970); both registered nodes green at b7b6dce70",
       "afs_task": "AFS-W3-22",
-      "negative_test_id": "tests/unit/platform_proofs/scenarios/verified_product_identification/test_embedding_configuration.py::test_vendor_swap_through_environment"
+      "negative_test_id": "tests/unit/platform_proofs/scenarios/verified_product_identification/test_embedding_configuration.py::test_vendor_swap_through_environment",
+      "status": "FIXED"
     },
     {
       "id": "KR-33",
@@ -848,11 +849,12 @@
       "file_scope": [
         "tests/unit/scaffold/test_scaffold_application_configuration.py"
       ],
-      "evidence_delta": "Targeted run at 7e9e036cc; see closure record section 7.1. Re-run at 9741004d7: the node still fails.",
-      "red_class": "FIX-OPEN",
-      "class_basis": "still red in source: test defect. `settings_loader.py:112` loads `MCP_MOUNT_PATH` in `_resolve_mcp_mount_path_env`, which `_load_platform_env` calls at :173; the test (test_scaffold_application_configuration.py:120-123) scans only from `def _load_platform_env` onward, so the helper's load is missed and `MCP_MOUNT_PATH` shows as an extra spec suffix (assertion at :126)",
+      "evidence_delta": "At b7b6dce70: the registered node passed (selection of 20 passed); log .tmp/proof/afs-w2-05/b7b6dce70/fixed-default.log (sha256 7440d4d15cf055c61f85c3b280261db93c7c82f97f327d8a203eef84a644bd9c, not committed).",
+      "red_class": "FIXED",
+      "class_basis": "test defect fixed by PR #1584 (merge 1a627e970); the registered node is green at b7b6dce70",
       "afs_task": "AFS-W3-22",
-      "negative_test_id": "tests/unit/scaffold/test_scaffold_application_configuration.py::test_shared_setting_specs_match_settings_base_source"
+      "negative_test_id": "tests/unit/scaffold/test_scaffold_application_configuration.py::test_shared_setting_specs_match_settings_base_source",
+      "status": "FIXED"
     },
     {
       "id": "KR-34",
@@ -874,9 +876,11 @@
         "scripts/qualification/campaign_b_w2_alpha/probes/pp_ten.py"
       ],
       "negative_test_id": "NT-KR-34-01",
-      "red_class": "FIX-OPEN",
-      "class_basis": "stale probe artefact, red at a31d38eee; not changed yet",
-      "afs_task": "AFS-W3-22"
+      "red_class": "FIXED",
+      "class_basis": "probe updated by PR #1584 (merge 1a627e970); nt12a and nt12b green at b7b6dce70",
+      "afs_task": "AFS-W3-22",
+      "status": "FIXED",
+      "evidence_delta": "pp_ten probe pack at b7b6dce70 from a _wt worktree with --extra llm-langchain-ollama: 11 passed, 2 failed (nt13a, nt15e); log .tmp/proof/afs-w2-05/b7b6dce70/ppten.log (sha256 918b87b1a4c95f4160d9892c2a714c298acd2376666dd36ed862b58e03f5677b, not committed). nt12a and nt12b passed."
     },
     {
       "id": "KR-35",
@@ -900,7 +904,8 @@
       "negative_test_id": "NT-KR-35-01",
       "red_class": "FIX-OPEN",
       "class_basis": "red at a31d38eee; criterion Q-WB-03 undecided",
-      "afs_task": "AFS-W3-22"
+      "afs_task": "AFS-W3-22",
+      "evidence_delta": "pp_ten probe pack at b7b6dce70 from a _wt worktree with --extra llm-langchain-ollama: 11 passed, 2 failed (nt13a, nt15e); log .tmp/proof/afs-w2-05/b7b6dce70/ppten.log (sha256 918b87b1a4c95f4160d9892c2a714c298acd2376666dd36ed862b58e03f5677b, not committed). nt13a still red; the criterion Q-WB-03 is still undecided."
     },
     {
       "id": "KR-36",
@@ -922,9 +927,11 @@
         "scripts/qualification/campaign_b_w2_alpha/probes/pp_ten.py"
       ],
       "negative_test_id": "NT-KR-36-01",
-      "red_class": "FIX-OPEN",
-      "class_basis": "red at a31d38eee; static observation not yet confirmed by a behaviour test",
-      "afs_task": "AFS-W3-22"
+      "red_class": "FIXED",
+      "class_basis": "defect fixed by PR #1584 (merge 1a627e970); nt15c green at b7b6dce70",
+      "afs_task": "AFS-W3-22",
+      "status": "FIXED",
+      "evidence_delta": "pp_ten probe pack at b7b6dce70 from a _wt worktree with --extra llm-langchain-ollama: 11 passed, 2 failed (nt13a, nt15e); log .tmp/proof/afs-w2-05/b7b6dce70/ppten.log (sha256 918b87b1a4c95f4160d9892c2a714c298acd2376666dd36ed862b58e03f5677b, not committed). nt15c passed; tests/unit/applications/test_harness_host_debug_app_identity.py passed; log .tmp/proof/afs-w2-05/b7b6dce70/fixed-default.log (sha256 7440d4d15cf055c61f85c3b280261db93c7c82f97f327d8a203eef84a644bd9c, not committed)."
     },
     {
       "id": "KR-37",
@@ -946,7 +953,8 @@
       "negative_test_id": "NT-KR-37-01",
       "red_class": "FIX-OPEN",
       "class_basis": "red at a31d38eee; no fix landed",
-      "afs_task": "AFS-W3-22"
+      "afs_task": "AFS-W3-22",
+      "evidence_delta": "pp_ten probe pack at b7b6dce70 from a _wt worktree with --extra llm-langchain-ollama: 11 passed, 2 failed (nt13a, nt15e); log .tmp/proof/afs-w2-05/b7b6dce70/ppten.log (sha256 918b87b1a4c95f4160d9892c2a714c298acd2376666dd36ed862b58e03f5677b, not committed). nt15e still red: the provider-invocation record, store API and schema carry no tenant identity."
     },
     {
       "id": "KR-38",
@@ -965,9 +973,58 @@
         "scripts/enterprise_audit/qual_wave_lib.py"
       ],
       "negative_test_id": "NT-KR-38-01",
+      "red_class": "FIXED",
+      "class_basis": "fixed by PR #1584 (merge 1a627e970); proxy test green at b7b6dce70 (the row is a script failure)",
+      "afs_task": "AFS-W3-22",
+      "status": "FIXED",
+      "evidence_delta": "The expected ENT-A acceptance count is derived from the check manifest (PR #1584). At b7b6dce70: tests/qualification/ent_audit_x/unit/test_run_qual_wave.py passed, including the preflight proxy test_preflight_accepts_every_ent_a_acceptance_wrapper; log .tmp/proof/afs-w2-05/b7b6dce70/fixed-default.log (sha256 7440d4d15cf055c61f85c3b280261db93c7c82f97f327d8a203eef84a644bd9c, not committed). The full run_qual_wave profile was not re-run."
+    },
+    {
+      "id": "KR-39",
+      "name": "HARDEN-4B product-host multi-tenant diagnostic isolation E2E: 2 nodes red on host construction",
+      "disposition": "FIX",
+      "source": "PR #1584, section 'Not fixed'",
+      "evidence": "Run at b7b6dce70 of both HARDEN-4B and HARDEN-4E files: 3 failed, 1 passed; log .tmp/proof/afs-w2-05/b7b6dce70/harden.log (sha256 fbca9abfc80f4ad3151196ccb52252b23e49b9f7b40b599d2efae2c356e4c09e, not committed). ConfigurationError: OTLP export requires non-empty otlp_export_endpoint. PR #1584 also records that strict serving binds one authoritative tenant while these tests run two (not re-measured: construction fails first).",
+      "owner_node": "AFS-W3-22",
+      "env_proof": "n/a",
+      "nodes": [
+        "tests/integration/runtime/test_harden_4b_tenant_diagnostic_isolation_e2e.py::test_harden_4b_same_violation_isolated_between_tenants",
+        "tests/integration/runtime/test_harden_4b_tenant_diagnostic_isolation_e2e.py::test_harden_4b_cross_tenant_problem_id_read_returns_none"
+      ],
+      "nodes_enumerated": true,
+      "note": "",
+      "nodes_kind": "node_ids",
       "red_class": "FIX-OPEN",
-      "class_basis": "red at e5c49370a; no fix landed",
-      "afs_task": "AFS-W3-22"
+      "class_basis": "red at b7b6dce70; no fix landed; no environment cause shown",
+      "afs_task": "AFS-W3-22",
+      "file_scope": [
+        "tests/integration/runtime/test_harden_4b_tenant_diagnostic_isolation_e2e.py",
+        "tests/integration/runtime/diag_final_otel_support.py"
+      ],
+      "negative_test_id": "tests/integration/runtime/test_harden_4b_tenant_diagnostic_isolation_e2e.py::test_harden_4b_same_violation_isolated_between_tenants"
+    },
+    {
+      "id": "KR-40",
+      "name": "HARDEN-4E product-host diagnostic read truth E2E: the missing-evidence node is red on host construction",
+      "disposition": "FIX",
+      "source": "PR #1584, section 'Not fixed'",
+      "evidence": "Run at b7b6dce70 of both HARDEN-4B and HARDEN-4E files: 3 failed, 1 passed; log .tmp/proof/afs-w2-05/b7b6dce70/harden.log (sha256 fbca9abfc80f4ad3151196ccb52252b23e49b9f7b40b599d2efae2c356e4c09e, not committed). ConfigurationError: OTLP export requires non-empty otlp_export_endpoint.",
+      "owner_node": "AFS-W3-22",
+      "env_proof": "n/a",
+      "nodes": [
+        "tests/integration/runtime/test_harden_4e_diagnostic_read_truth_e2e.py::test_harden_4e_missing_execution_evidence_returns_unavailable_not_fabricated_diagnosis"
+      ],
+      "nodes_enumerated": true,
+      "note": "",
+      "nodes_kind": "node_ids",
+      "red_class": "FIX-OPEN",
+      "class_basis": "red at b7b6dce70; no fix landed; no environment cause shown",
+      "afs_task": "AFS-W3-22",
+      "file_scope": [
+        "tests/integration/runtime/test_harden_4e_diagnostic_read_truth_e2e.py",
+        "tests/integration/runtime/diag_final_otel_support.py"
+      ],
+      "negative_test_id": "tests/integration/runtime/test_harden_4e_diagnostic_read_truth_e2e.py::test_harden_4e_missing_execution_evidence_returns_unavailable_not_fabricated_diagnosis"
     }
   ],
   "status_values": {
@@ -992,11 +1049,10 @@
     "classified_at_sha": "4c9470ddc",
     "unclassified": 0,
     "counts": {
-      "FIX-OPEN": 11,
-      "FIXED": 16,
-      "NARROWED": 1,
-      "PENDING-ENV": 6,
-      "PROVEN-ENV": 4
+      "FIX-OPEN": 8,
+      "FIXED": 22,
+      "PENDING-ENV": 3,
+      "PROVEN-ENV": 7
     }
   }
 }
