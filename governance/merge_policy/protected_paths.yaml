@@ -112,6 +112,14 @@ operator_reserved:
     why: MCP servers Cursor starts when launched below this directory
   - path: .cursor/environment.json
     why: the install and start commands Cursor background agents run
+  - path: "*/.cursor/hooks.json"
+    why: Cursor hook wiring when launched below this directory
+  - path: "*/.cursor/cli.json"
+    why: Cursor CLI permissions when launched below this directory
+  - path: "*/.codex/config.toml"
+    why: Codex sandbox, approval and MCP configuration when launched below this directory
+  - path: "*/.codex/hooks.json"
+    why: Codex hook wiring when launched below this directory
   # What git runs: the hooks exec these, and igx_gov prepush and the guard's own git push run them.
   - path: scripts/ci/run_push_gate.py
     why: the pre-push gate .githooks/pre-push execs and igx_gov prepush runs; its exit code decides the push
@@ -232,6 +240,8 @@ elevated:
     why: closeout and evidence gates CI jobs run
   - path: scripts/docs/check_docs_domain_pairs.py
     why: the documentation gate a CI job runs
+  - path: scripts/docs/docs_domain_common.py
+    why: imported by the documentation gate; it defines the domain ids the gate checks against
   - path: scripts/enterprise_audit/run_enterprise_audit.py
     why: the audit a CI job runs
   - path: .github/workflows/boundary-gates.yml

@@ -235,6 +235,8 @@ CONTROL_PLANE_FLOOR = (
     ".cursor/environment.json",
     "scripts/ci/run_push_gate.py", "scripts/ci/run_pre_commit_gate.py", "scripts/ci/push_gate_config.py",
     "scripts/ci/git_changed_paths.py", "intergrax/AGENTS.md", "intergrax/CLAUDE.md", "intergrax/.claude/settings.json",
+    "intergrax/.mcp.json", "intergrax/.cursor/mcp.json", "intergrax/.gitattributes", "intergrax/.codex/config.toml",
+    "intergrax/.cursor/hooks.json",
 )  # fmt: skip
 
 AUTH_SCHEMA = "intergrax.operator_merge_authorization.v1"

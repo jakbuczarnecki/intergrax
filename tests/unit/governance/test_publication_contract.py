@@ -586,6 +586,10 @@ def test_c11_verifiers_and_test_configuration_are_reviewed(path: str) -> None:
         ".cursor/mcp.json",
         ".cursor/environment.json",
         "applications/x/.cursor/mcp.json",
+        "applications/x/.cursor/hooks.json",
+        "applications/x/.cursor/cli.json",
+        "applications/x/.codex/config.toml",  # sandbox and approvals when launched below this directory
+        "applications/x/.codex/hooks.json",
         ".claude/skills/igx-autonomy/SKILL.md",  # the adapter the host loads, not only its canonical source
         ".agents/skills/igx-run-plan/SKILL.md",
         ".cursor/skills/igx-worktree/SKILL.md",
@@ -613,7 +617,8 @@ def test_c11_what_a_host_or_hook_loads_in_place_of_the_control_plane_is_control_
         "scripts/release/phase_v_closeout_gate.py",
         "scripts/docs/check_docs_domain_pairs.py",
         "applications/x/.cursor/rules/r.mdc",
-        "applications/x/.codex/config.toml",
+        "applications/x/.codex/prompts/p.md",
+        "scripts/docs/docs_domain_common.py",  # imported by the documentation gate
     ],
 )
 def test_c11_a_hook_directory_module_with_its_own_name_is_reviewed(path: str) -> None:
@@ -675,6 +680,10 @@ def test_c11_a_workspace_member_version_bump_is_reviewed_not_reserved() -> None:
         "*/.claude/",
         "scripts/ci/run_push_gate.py",
         "scripts/ci/git_changed_paths.py",
+        "*/.mcp.json",
+        "*/.cursor/mcp.json",
+        "*/.gitattributes",
+        "*/.codex/config.toml",
     ],
 )
 def test_c10_the_floor_keeps_reserved_files_inside_reviewed_directories(path: str) -> None:
