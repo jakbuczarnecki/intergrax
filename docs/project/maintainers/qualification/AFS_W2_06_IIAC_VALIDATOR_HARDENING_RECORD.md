@@ -33,6 +33,15 @@ Run on the candidate SHA with the change of this task in the working tree.
 - After the review fix: `tests/qualification/ent_audit_x/unit/test_formal_closure_preflight_gates.py` and `test_od_ent_02_verifiers.py`, 87 passed (the draft and load-by-path cases failed before the fix; a valid final v2 manifest passes); `test_iiac_negative_guards.py`, which imports the preflight, rerun and passed.
 - After the parenthesised-reference fix to the delegation verifier: `test_iiac_new_verifiers.py`, 81 passed; its four new negative cases failed before the fix.
 
+## Operator decisions of 2026-12-11
+
+Relayed by the orchestrator. The matching criterion text of AFS-W2-06 and the list of the 28 findings (`AFS_W2_06_HISTORICAL_DELEGATION_RESIDUE.md`) are in pull request #1555, not merged when this was written; until it merges, the specification on `development` still requires exit 0.
+
+- D2: the 28 historical findings are named historical residue, not valid delegation evidence. No ticket is edited, no validator is weakened, the real verification result is kept, no other finding is allowed and active artefacts stay fully strict.
+- D3: the independent validator review, PT-E04 included, belongs to AFS-W2-06; AUD-ENF-2 stays with AFS-W4-01.
+
+Run on this branch level with `development` at `e299006f2`: exit 1, 28 errors, 240 warnings, one error on each of the 28 listed tickets and none elsewhere.
+
 ## Residuals checked
 
 | Id | Residual | State |
@@ -59,19 +68,9 @@ The verifier was changed after the candidate run: a parenthesised `(Delegation: 
 
 Outside the 28: some of these tickets carry further `Approved OD-...:` lines that the verifier does not read.
 
-### Proposed corrections (not applied)
+### Ticket corrections
 
-By Operator order historical tickets are not rewritten and no validator is relaxed. For a later decision only:
-
-| Ticket line | Proposed value | Checked effect |
-|---|---|---|
-| `T-IGX-071-A.md` `Delegation:` | same path `@c46ef60637be1b356b93c6ea0cae986e4faf22ce` | error cleared, warnings only |
-| `T-IGX-072-A.md` `Delegation:` | same path `@a6cd65b7843e018c9af471dae5bb145c4ad3c785` | error cleared, warnings only |
-| `T-IGX-030-A.md` inline `Delegation:` | `docs/project/maintainers/qualification/historical_certification_campaign/delegations/DELEG-HIST-030A-2026-11-08.md@2a7aec93d4e1dfe049a7805f037866d5db2f4779` | still fails with `DELEGATION_SCOPE_MISMATCH` |
-
-For 030-A the record names the ticket only by its file name `T-IGX-030-A.md`, which the token rule does not read as the ticket id. The verifier is left unchanged. That record is also a language revision of the text first signed and prescribes the `.tmp/` form of the line.
-
-Consequence: the requirement "validators exit 0 on the real corpus" is not met for the delegation verifier and cannot be met from repository data without an Operator decision.
+None is applied (D2). For the history: `071-A` and `072-A` have an ancestor commit holding the identical record. `030-A` has a tracked record, but pinning it would still give `DELEGATION_SCOPE_MISMATCH`, because the record names the ticket only by its file name `T-IGX-030-A.md`; the verifier is left unchanged.
 
 ## AUD-ENF-2
 
@@ -81,14 +80,12 @@ Missing: the audit session, its report and register entry, and an independent re
 
 ### Suspected cycle
 
-The delivery specification has no cycle. It never names AUD-ENF-2, and it orders the tasks one way: AFS-W2-06 "**Depends:** none; complete before AFS-W4-01."; AFS-G2-01 "**Depends:** W3, W3G, AFS-W2-04, AFS-W2-06, ..."; AFS-G2-02 "**Depends:** AFS-G2-01."; AFS-W4-01 "**Depends:** AFS-G2-02; AFS-W2-02 (D08), AFS-W2-06.". A cycle appears only if the AUD-ENF-2 report, which the WP-12 reference plan assigns to PT-Q02 (AFS-W4-01), is made a condition of AFS-W2-06.
-
-Smallest resolution: do not make it one. AFS-W2-06 keeps its own criterion "independent review PASS", met by an independent review of the validators, PT-E04 included, at the candidate SHA. AUD-ENF-2 stays due at AFS-W4-01, whose scope (`a73d15ab3..G2`, all IIAC changes) contains PT-E04 and PT-E05. No criterion changes.
+The delivery specification has no cycle. It never made AUD-ENF-2 a condition of AFS-W2-06, and it orders the tasks one way: AFS-W2-06 "**Depends:** none; complete before AFS-W4-01."; AFS-G2-01 "**Depends:** W3, W3G, AFS-W2-04, AFS-W2-06, ..."; AFS-G2-02 "**Depends:** AFS-G2-01."; AFS-W4-01 "**Depends:** AFS-G2-02; AFS-W2-02 (D08), AFS-W2-06.". A cycle would appear only if the AUD-ENF-2 report, which the WP-12 reference plan assigns to PT-Q02 (AFS-W4-01), were required by AFS-W2-06. D3 excludes that.
 
 ## Acceptance criteria
 
 | Criterion | Result |
 |---|---|
-| Validators exit 0 at the candidate SHA | PASS for the IIAC manifest corpus, bound manifest, activation gate, G0 inventory and traceability validator; the delegation verifier does not exit 0 on historical tickets (R3) |
+| Validators exit 0 at the candidate SHA | PASS for the IIAC manifest corpus, bound manifest, activation gate, G0 inventory and traceability validator; the delegation verifier exits 1 with exactly the 28 historical findings (R3), which D2 names as residue; that criterion text is pending in #1555 |
 | Negative tests fail as designed; `_CLOSURE` lint clean | PASS for the targeted files above (one symlink case skipped on this host); `_CLOSURE` lint exit 0 |
-| Independent review PASS | Referenced, not re-run: `T-IGX-044-F` (PT-E05) and `T-IGX-193-A` (traceability validator). No separate review record exists for PT-E04 and no AUD-ENF-2 report (R2). The change of this task needs its own independent review at its head SHA. |
+| Independent review PASS | Referenced, not re-run: `T-IGX-044-F` (PT-E05) and `T-IGX-193-A` (traceability validator). No separate review record exists for PT-E04; under D3 the independent validator review including PT-E04 is still outstanding for this task. The AUD-ENF-2 report (R2) is due at AFS-W4-01. The change of this task needs its own independent review at its head SHA. |
