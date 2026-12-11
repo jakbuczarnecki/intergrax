@@ -1,5 +1,7 @@
 # DIST-SCALE-X — Capacity envelope (P7)
 
+> **Pre-D7 envelope** (DP-62, EQOA-A5-009): recorded before PDC-X D7; it does not describe the product after D7.
+
 | Field | Value |
 | --- | --- |
 | **Mode** | `ENVELOPE_ONLY` / `NOT_LOCKED` (OD-04) |

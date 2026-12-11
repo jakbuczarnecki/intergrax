@@ -167,7 +167,7 @@ VAUD_REMEDIATED = {
         [MQ + "HARNESS_FINAL_CURRENT_HEAD_CERTIFICATION.md"],
         "CE-02 assignment (ADR-PDC-02, DP-38) and FRZ-HRN SHAs and test selections recorded; row U stated as open residual",
         (
-            "Closure of row U runtime-control transport parity; no CTRL-X record or parity test exists.",
+            "Row U transport parity for pause and resume: cancel parity is tested, no HTTP or MCP pause entry point exists and resume is HTTP only. Unblocks: a transport pause entry point, or a classification of both as outside transport parity.",
             "PDC-X (FRZ-HRN-08)",
         ),
     ),
