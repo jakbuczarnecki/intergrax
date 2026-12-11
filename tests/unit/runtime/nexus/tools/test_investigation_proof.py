@@ -17,8 +17,10 @@ from intergrax.runtime.nexus.tools.investigation_proof import (
     build_completed_observation_reference_index,
     build_investigation_proof_step,
     collect_available_evidence_ids,
+    format_available_evidence_block,
     format_investigation_follow_up_context,
     mint_runtime_observation_evidence_reference,
+    parse_follow_up_context_evidence_references,
     parse_public_decision_note,
     prepare_native_planner_messages_with_follow_up_context,
     record_first_investigation_step,
@@ -167,6 +169,7 @@ def test_tool_supplied_reference_text_never_reaches_system_message(content: str)
     ]
     prepared = prepare_native_planner_messages_with_follow_up_context(messages, round_index=1)
     assert [m for m in prepared if m.role == "system"] == []
+    assert prepared == messages
 
 
 def test_prior_reference_with_instruction_text_is_not_rendered() -> None:
@@ -181,8 +184,8 @@ def test_prior_reference_with_instruction_text_is_not_rendered() -> None:
     prepared = prepare_native_planner_messages_with_follow_up_context(
         messages, round_index=1, prior_model_visible_references=(prior,)
     )
-    assert _INJECTED not in prepared[-1].content
-    assert "- evidence.a" in prepared[-1].content
+    assert all(_INJECTED not in m.content for m in prepared if m.role != "tool")
+    assert parse_follow_up_context_evidence_references(prepared) == ("evidence.a",)
 
 
 def test_parse_public_decision_note() -> None:
@@ -419,17 +422,19 @@ def test_empty_follow_up_basis_diagnostic_includes_counts() -> None:
 
 
 def test_format_investigation_follow_up_context_lists_available_refs() -> None:
-    rendered = format_investigation_follow_up_context(
-        round_index=2,
-        available_evidence_references=(
+    rendered = format_investigation_follow_up_context(round_index=2)
+    evidence_block = format_available_evidence_block(
+        (
             "evidence.workload.line4.incident_window",
             "evidence.throughput.line4.incident_window",
-        ),
+        )
     )
     assert "ENG6_FOLLOW_UP_CONTEXT" in rendered
     assert "ROUND: 2" in rendered
-    assert "- evidence.workload.line4.incident_window" in rendered
-    assert "- evidence.throughput.line4.incident_window" in rendered
+    assert "evidence.workload.line4.incident_window" not in rendered
+    assert evidence_block.startswith("[context:tool_output:eng6_follow_up] ")
+    assert "- evidence.workload.line4.incident_window" in evidence_block
+    assert "- evidence.throughput.line4.incident_window" in evidence_block
     assert PLANNER_ROUND_TOOL_ID in rendered
     assert "AVAILABLE_EVIDENCE_REFS" in rendered
     assert f"emit exactly one {PLANNER_ROUND_TOOL_ID}" in rendered
@@ -455,9 +460,9 @@ def test_prepare_native_planner_messages_appends_follow_up_context() -> None:
             ),
         ),
     )
-    assert len(prepared) == 2
-    assert prepared[-1].role == "system"
-    assert workload_ref in prepared[-1].content
+    assert [message.role for message in prepared] == ["user", "user", "system"]
+    assert workload_ref in prepared[0].content
+    assert workload_ref not in prepared[-1].content
     assert "ENG6_FOLLOW_UP_CONTEXT" in prepared[-1].content
 
 
@@ -483,7 +488,7 @@ def test_available_refs_in_context_match_validator_inventory() -> None:
     )
     index = build_completed_observation_reference_index(messages)
     for reference in index:
-        assert f"- {reference}" in prepared[-1].content
+        assert reference in parse_follow_up_context_evidence_references(prepared)
 
 
 def test_first_native_round_with_baseline_inventory_requires_basis() -> None:

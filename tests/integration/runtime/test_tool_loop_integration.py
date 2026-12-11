@@ -2021,15 +2021,14 @@ async def test_orphan_raw_evidence_basis_rejected_before_second_tool() -> None:
     invoker = RuntimeToolInvoker(registry=registry, executor=RegistryToolExecutor(registry))
     planner = ToolPlanningService(llm=llm, tools=registry)
 
+    # AFS-W3-12 (EX-D2-07): an orphan tool message is refused outright
+    # (test_rw_trust_orphan_tool_call_id_strict), so the input carries none.
     with pytest.raises(ValueError, match="unknown basis"):
         await _invoke_bounded_tool_loop(
             state=state,
             invoker=invoker,
             tool_planner=planner,
-            planner_input=[
-                ChatMessage(role="tool", content="orphan", tool_call_id="fake-x"),
-                ChatMessage(role="user", content="objective"),
-            ],
+            planner_input=[ChatMessage(role="user", content="objective")],
             allowed_tool_ids=("probe.a", "probe.b"),
             max_iterations=3,
         )
