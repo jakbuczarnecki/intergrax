@@ -30,3 +30,10 @@ Volume delete, shared production stop, host-wide network cut, live vendor sandbo
 ## WL-7 soak failure signals (M)
 
 Monitor: RSS slope samples, p95 latency samples, error_count, `soak_complete_envelope` in manifest. **Exit 11** requires 14400 s run with `soak_complete_envelope=1`.
+
+## Correction notes (2026-12-11, ECS-S5-34 review findings)
+
+Added after [INDEPENDENT_REVIEW_DIST_SCALE_X.md](enterprise_campaign/ECS-S5-34/INDEPENDENT_REVIEW_DIST_SCALE_X.md). No qualification status is changed here; historical manifests are not edited; re-review is pending.
+
+- (F13) The 14400 s requirement stated above for exit 11 is the original lock. The 1 h amendment ([DIST_SCALE_X_WL7_ENVELOPE_AMENDMENT_1H_RECORD.md](DIST_SCALE_X_WL7_ENVELOPE_AMENDMENT_1H_RECORD.md)) substitutes 3600 s for scoped acceptance; 14400 s stays NOT PROVEN.
+- (F2, F3) Run `wl07-soak-c8e86ebef60e` executed single-tenant, single-thread PostgreSQL checkpoint writes only (about 10% of counted operations were read slots that wrote nothing). It did not exercise the locked WL-1/3/4/5/6 mix, two workers, three tenants, RabbitMQ, HTTP, a hot key or governance negatives, whatever its `fault_description` says. Queue depth was not sampled, the p95 comes from four samples, and `rss_slope_per_sample=0.0` should be read as not measured.

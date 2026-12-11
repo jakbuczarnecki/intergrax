@@ -10,8 +10,6 @@ import sqlite3
 from pathlib import Path
 
 from celery import Celery
-from pydantic import BaseModel
-
 from intergrax.distributed.providers.sqlite_kv_store import SqliteDistributedKVStore
 from intergrax.queueing.worker.execution import RetryableHandlerError
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
@@ -22,9 +20,10 @@ from intergrax.runtime.observability.memory_causal_evidence_persistence import (
     InMemoryCausalEvidencePersistence,
 )
 from intergrax.tools.execution_models import ToolExecutionResult
+from pydantic import BaseModel
 
 P3_CELERY_TASK = "dist_scale_x.p3.wl6.celery"
-_FAULT_RATE_PERCENT = 20
+_FAULT_RATE_PERCENT = int(os.environ.get("DIST_SCALE_X_P3_WL6_FAULT_PERCENT", "20"))
 _LOCK_TTL_SECONDS = 600
 _RABBIT_HOST = "localhost"
 _RABBIT_PORT = 5672
@@ -55,15 +54,10 @@ def _state_conn(state_db: Path) -> sqlite3.Connection:
     state_db.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(state_db, timeout=30.0)
     conn.execute("CREATE TABLE IF NOT EXISTS wl6_state (k TEXT PRIMARY KEY, v TEXT NOT NULL)")
+    conn.execute("CREATE TABLE IF NOT EXISTS wl6_metrics (k TEXT PRIMARY KEY, v INTEGER NOT NULL)")
+    conn.execute("CREATE TABLE IF NOT EXISTS wl6_semantic_effects (logical_id TEXT PRIMARY KEY)")
     conn.execute(
-        "CREATE TABLE IF NOT EXISTS wl6_metrics (k TEXT PRIMARY KEY, v INTEGER NOT NULL)"
-    )
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS wl6_semantic_effects (logical_id TEXT PRIMARY KEY)"
-    )
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS wl6_logical_attempts "
-        "(logical_id TEXT PRIMARY KEY, attempts INTEGER NOT NULL)"
+        "CREATE TABLE IF NOT EXISTS wl6_logical_attempts (logical_id TEXT PRIMARY KEY, attempts INTEGER NOT NULL)"
     )
     conn.commit()
     return conn
@@ -72,8 +66,7 @@ def _state_conn(state_db: Path) -> sqlite3.Connection:
 def set_fault_injection(state_db: Path, enabled: bool) -> None:
     with _state_conn(state_db) as conn:
         conn.execute(
-            "INSERT INTO wl6_state(k,v) VALUES('fault_injection',?) "
-            "ON CONFLICT(k) DO UPDATE SET v=excluded.v",
+            "INSERT INTO wl6_state(k,v) VALUES('fault_injection',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v",
             ("1" if enabled else "0",),
         )
         conn.commit()
@@ -142,11 +135,7 @@ def build_wl6_celery_app(
             ).fetchone()
             conn.commit()
         attempt_num = int(row[0]) if row else 1
-        if (
-            _fault_enabled(state_db)
-            and attempt_num == 1
-            and (hash(logical_id) % 100) < _FAULT_RATE_PERCENT
-        ):
+        if _fault_enabled(state_db) and attempt_num == 1 and (hash(logical_id) % 100) < _FAULT_RATE_PERCENT:
             raise RetryableHandlerError("transient wl6 handler fault")
         with _state_conn(state_db) as conn:
             conn.execute(

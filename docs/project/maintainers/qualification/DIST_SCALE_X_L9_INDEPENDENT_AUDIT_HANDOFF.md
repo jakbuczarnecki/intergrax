@@ -46,3 +46,10 @@ Use [DIST_SCALE_X_L9_AUDITOR_CHECKLIST.md](DIST_SCALE_X_L9_AUDITOR_CHECKLIST.md)
 | **AUDIT PASS (scoped)** | Implementation + documentary evidence consistent @ SHA; row **11** **1 h PROVEN** acceptable with **4 h NOT PROVEN** footnote |
 | **AUDIT FAIL** | Contradiction, missing owner, mock-only **M** claim, or undocumented SAC drift |
 | **Parent CLOSED** | After **G-07** — **`CLOSED — OPERATOR SCOPED ACCEPTANCE`** @ 2026-10-28; **not INDEPENDENTLY ACCEPTED** without external G-06 on file |
+
+## Correction notes (2026-12-11, ECS-S5-34 review findings)
+
+Added after [INDEPENDENT_REVIEW_DIST_SCALE_X.md](enterprise_campaign/ECS-S5-34/INDEPENDENT_REVIEW_DIST_SCALE_X.md). No qualification status is changed here; historical manifests are not edited; re-review is pending.
+
+- (F4) The earlier `AUDIT_BASELINE_SHA` pins `1786a7fc762360dfa90c9ac7eddf2ae30c0c4327` and `6f4193fa9a06204b32fab76a9774511ef0a6ad72` do not contain every record cited today (for example `DIST_SCALE_X_WL7_4H_DEFERRED_NON_BLOCKING_RECORD.md`). `f3ae49ef4170dfcb3452483bccac1096dfdc1bcf` contains the handoff, parent evidence, reconciliation, checklist, amendment and both deferral records. It is a document baseline only, not a new execution SHA: physical evidence stays bound to its own execution SHAs, and these correction notes are newer than that commit.
+- (F6) `.tmp/proof/dist-scale-x/` exists only on the Operator machine; manifest checks cannot be reproduced from GitHub.

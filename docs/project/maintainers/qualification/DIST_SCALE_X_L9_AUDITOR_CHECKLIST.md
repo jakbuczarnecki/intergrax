@@ -117,3 +117,9 @@ Mock-only jako dowód wymiaru **M** przy deklaracji pełnego soak → **AUDIT FA
 4. Opcjonalnie: szablon [ECAP §14](ENTERPRISE_CONTINUOUS_ARCHITECTURE_ASSURANCE_PROTOCOL.md) z `Audit mode: PARENT`.
 
 Zapis wyniku: issue/PR komentarz lub rekord kwalifikacyjny wskazany przez operatora — **bez** zmiany statusu parent na CLOSED w tym kroku.
+
+## Correction notes (2026-12-11, ECS-S5-34 review findings)
+
+Added after [INDEPENDENT_REVIEW_DIST_SCALE_X.md](enterprise_campaign/ECS-S5-34/INDEPENDENT_REVIEW_DIST_SCALE_X.md). No qualification status is changed here; historical manifests are not edited; re-review is pending.
+
+- (F13) Rows 11 and 16 above still read BLOCKED. The parent closure records them as PASS (SCOPED) with 14400 s NOT PROVEN, and the independent review does not accept that evidence. Auditors must not rely on either wording until the re-review.

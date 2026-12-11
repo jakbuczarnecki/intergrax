@@ -125,6 +125,7 @@ def start_p3_strict_http_stack(
     fault_mode: Literal["mix", "ok", "503", "slow", "lost_ack"] = "ok",
     slow_seconds: float = 30.0,
     mse_allow: bool = True,
+    tenant_ids: tuple[str, ...] = ("tenant-a", "tenant-b"),
 ) -> P3StrictHttpStack:
     import os
 
@@ -160,7 +161,7 @@ def start_p3_strict_http_stack(
         tool_wiring,
         idempotency_db_path=str(tmp_path / "strict_idempotency.db"),
         tool_life_execution_recovery=wiring,
-        tenant_ids=("tenant-a", "tenant-b"),
+        tenant_ids=tenant_ids,
         agent_id="dist-scale-x-p3",
         meaningful_side_effect_authorization=_RecordingMseBoundary(allow=mse_allow),
     )

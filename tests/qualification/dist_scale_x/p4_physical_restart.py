@@ -11,12 +11,12 @@ import time
 from pathlib import Path
 
 import pytest
-
 from tests.qualification.dist_scale_x._p4_support import (
     new_run_id,
     qual_pg_schema,
     require_p4_pg_infra,
     resolve_pg_dsn,
+    write_p4_crash_manifest,
 )
 from tests.qualification.dist_scale_x.p4_staged_persistence import BOUNDARY_SYNC
 
@@ -29,6 +29,7 @@ _H_MODULE = "tests.qualification.dist_scale_x.p4_h_crash_recovery_worker"
 
 def test_p4_h_sigkill_then_recovery_continuation() -> None:
     require_p4_pg_infra()
+    started = time.monotonic()
     dsn = resolve_pg_dsn()
     schema = qual_pg_schema(new_run_id("p4-h-kill"))
     session = _REPO_ROOT / ".tmp" / "session" / f"p4-h-kill-{schema}"
@@ -94,3 +95,9 @@ def test_p4_h_sigkill_then_recovery_continuation() -> None:
     assert payload["f03_present"] is True
     assert payload["f07_event_present"] is True
     assert payload["f09_present"] is True
+    write_p4_crash_manifest(
+        dimension_id="H",
+        label="h-restart",
+        topology=f"P4 H SIGKILL at G-06 and recovery in a new PID; PG M; schema={schema}",
+        duration_seconds=time.monotonic() - started,
+    )

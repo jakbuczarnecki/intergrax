@@ -11,7 +11,6 @@ import time
 from pathlib import Path
 
 import pytest
-
 from tests.qualification.dist_scale_x._p4_support import (
     P4_ENV_DEFINITION,
     WL5_MEASURE_SECONDS,
@@ -21,8 +20,8 @@ from tests.qualification.dist_scale_x._p4_support import (
     WL5_WRITERS,
     code_sha,
     new_run_id,
-    qual_pg_schema,
     prime_p4_qualification_stores,
+    qual_pg_schema,
     require_p4_pg_infra,
     resolve_pg_dsn,
     write_p4_manifest,
@@ -189,16 +188,17 @@ def test_wl05_persistence_heavy_baseline() -> None:
     if total_ops > 50 and abs(read_share - target_read) > _READ_SHARE_TOLERANCE:
         violations.append(f"read_share={read_share:.3f}")
     correctness = (CorrectnessInvariantViolation.LOST_EVIDENCE,) if violations else ()
+    topology = (
+        f"P4 WL-5 PG M; schema={schema}; writers={WL5_WRITERS}; tenants={_TENANTS}; "
+        f"worker_pids={[p.pid for p in procs]}; session={session_dir.name}"
+    )
     manifest_path = write_p4_manifest(
         run_id=run_id,
         records=(
             DistScaleXEvidenceRecord(
                 record_id=f"{run_id}-wl5-base",
                 code_sha=code_sha(),
-                topology_description=(
-                    f"P4 WL-5 PG M; schema={schema}; writers={WL5_WRITERS}; "
-                    f"worker_pids={[p.pid for p in procs]}"
-                ),
+                topology_description=topology,
                 environment_definition=P4_ENV_DEFINITION,
                 workload_id="WL-5",
                 dimension_ids=("A",),
@@ -224,7 +224,7 @@ def test_wl05_persistence_heavy_baseline() -> None:
                 correctness_violations=correctness,
             ),
         ),
-        topology_description=f"P4 WL-5; tenants={_TENANTS}; session={session_dir.name}",
+        topology_description=topology,
     )
     assert manifest_path.exists()
     assert not violations, violations
