@@ -114,6 +114,12 @@ def cmd_review_run(args: argparse.Namespace) -> int:
     return review_run.main(args.merge_argv)
 
 
+def cmd_ci_run(args: argparse.Namespace) -> int:
+    from scripts.governance.igx_gov import ci_run
+
+    return ci_run.main(args.merge_argv)
+
+
 def cmd_worktrees(args: argparse.Namespace) -> int:
     from scripts.hooks import igx_worktree_lifecycle
 
@@ -194,6 +200,11 @@ def main(argv: list[str] | None = None) -> int:
     ).set_defaults(func=cmd_publish_run)
 
     sub.add_parser(
+        "ci-run",
+        help="Agent channel for a heavy test profile: dispatch (or reuse) a CI run on an exact SHA, print its wait",
+        add_help=False,
+    ).set_defaults(func=cmd_ci_run)
+    sub.add_parser(
         "worktrees",
         help="Worktree lifecycle: inventory (dry run), reclaim integrated worktrees, disk admission",
         add_help=False,
@@ -206,6 +217,7 @@ def main(argv: list[str] | None = None) -> int:
         "review-record",
         "review-run",
         "publish-run",
+        "ci-run",
         "worktrees",
         "tests",
         "tier",

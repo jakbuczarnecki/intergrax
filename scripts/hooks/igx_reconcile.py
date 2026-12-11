@@ -257,6 +257,7 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
             if st in ("satisfied", "dead") and handed_back(it):  # its result exists: accepted, never redone
                 actions.append({"item": it["id"], "state": "delivered", "attempts": it.get("attempts", 0),
                                 "why": f"result-kept: wait {st}", "release": False})  # fmt: skip
+                accept.append(it["id"])  # accepted in this same decision, not one stop later
             elif st == "satisfied":
                 actions.append(
                     {"item": it["id"], "state": "ready", "attempts": it.get("attempts", 0), "why": "wait-satisfied"}
@@ -488,6 +489,30 @@ def _ci(runs: list) -> str:
     return "satisfied" if states and not pending and all(s in _CI_GOOD for s in states) else "live"
 
 
+CI_WORKFLOW = "unit-tests.yml"  # the regression gate: its workflow_dispatch profiles are the heavy-run channel
+CI_REF = re.compile(r"ci:([a-z0-9_]+)@([0-9a-f]{40})")
+
+
+def ci_title(profile: str, sha: str) -> str:
+    """The run name a dispatched regression gate run carries (``run-name`` in the workflow): profile and exact SHA."""
+    return f"ci {profile} @ {sha}"
+
+
+def ci_run_of(ref: str, runs: list) -> dict | None:
+    """The newest dispatched run of ``ci:<profile>@<sha>`` that ran on that SHA. ``diagnostics_full`` checks out the
+    SHA it names (and fails on a mismatch); every other profile tests the head it ran on, which must be the SHA."""
+    m = CI_REF.fullmatch(ref)
+    if not m:
+        return None
+    profile, sha = m.groups()
+    own = [
+        r for r in runs
+        if isinstance(r, dict) and r.get("displayTitle") == ci_title(profile, sha)
+        and (profile == "diagnostics_full" or r.get("headSha") == sha)
+    ]  # fmt: skip
+    return max(own, key=lambda r: int(r.get("databaseId") or 0), default=None)
+
+
 def ref_verdict(kind: str, ref: str, pr: dict | None, runs: list | None) -> str:
     """Pure: the state of a wait of ``kind`` on ``ref`` from what GitHub answered (``None``: no answer -> live).
 
@@ -506,6 +531,8 @@ def ref_verdict(kind: str, ref: str, pr: dict | None, runs: list | None) -> str:
         return "dead" if state == "CLOSED" else "live"
     if ref.startswith("sha:") and kind == "checks" and runs is not None:
         return _ci(runs)
+    if ref.startswith("ci:") and runs is not None and (run := ci_run_of(ref, runs)):  # a heavy run (R3)
+        return _ci([run])
     return "live"
 
 
@@ -617,6 +644,13 @@ def local_probes(gdir: Path, now: float | None = None, free: tuple[int, int] | N
             api = f"repos/{{owner}}/{{repo}}/commits/{ref[4:]}/check-runs"
             answer = _gh_json(["api", api], cwd)
             runs = answer.get("check_runs") if isinstance(answer, dict) else None
+        elif CI_REF.fullmatch(ref):
+            fields = "databaseId,displayTitle,headSha,status,conclusion,url"
+            runs = _gh_json(
+                ["run", "list", "--workflow", CI_WORKFLOW, "--event", "workflow_dispatch", "--json", fields,
+                 "--limit", "100"],
+                cwd,
+            )  # fmt: skip
         pr = pr if isinstance(pr, dict) else None
         runs = runs if isinstance(runs, list) else None
         cache = cache if isinstance(cache, dict) else {}

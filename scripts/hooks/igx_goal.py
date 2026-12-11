@@ -1320,6 +1320,7 @@ def step_key(title: str, mark: str, known: Iterable[str] = ()) -> tuple[str, str
 _WAIT_PREFIX = re.compile(r"^\s*(task|pr-merged|checks|operator)\b", re.IGNORECASE)
 _PR_REF = re.compile(r"(?:\bPR\s*#?|#)(\d+)(?:\s*@\s*([0-9a-f]{7,40})\b)?", re.IGNORECASE)
 _SHA_REF = re.compile(r"\b[0-9a-f]{40}\b")
+_CI_REF = re.compile(r"\bci:[a-z0-9_]+@[0-9a-f]{40}\b")
 
 
 def wait_kind(text: str) -> str:
@@ -1341,7 +1342,10 @@ def wait_kind(text: str) -> str:
 
 def wait_ref(text: str) -> str:
     """What a wait names, for the probes: ``pr:<n>`` or ``pr:<n>@<sha>`` (``PR 1603``, ``#1603@abc1234``),
-    ``sha:<sha>`` (a full commit id), else ``""`` (nothing a probe can verify: the wait stays live)."""
+    ``sha:<sha>`` (a full commit id), ``ci:<profile>@<sha>`` (a dispatched heavy CI run), else ``""`` (nothing a
+    probe can verify: the wait stays live)."""
+    if m := _CI_REF.search(text):
+        return m.group(0)
     if m := _PR_REF.search(text):
         return f"pr:{m.group(1)}" + (f"@{m.group(2).lower()}" if m.group(2) else "")
     if m := _SHA_REF.search(text):
