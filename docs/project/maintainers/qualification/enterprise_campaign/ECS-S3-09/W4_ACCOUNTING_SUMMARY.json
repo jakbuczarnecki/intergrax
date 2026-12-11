@@ -73,10 +73,10 @@
     "EQOA-A7-005",
     "EQOA-A7-029"
   ],
-  "blockers_total": 32,
+  "blockers_total": 46,
   "blockers_by_task": {
     "ECS-S3-05": 16,
-    "ECS-S3-06": 15,
+    "ECS-S3-06": 29,
     "ECS-S3-07": 1
   },
   "independent_verdicts": {
@@ -92,46 +92,10 @@
     "ECS-S3-05": 91,
     "ECS-S3-06": 69
   },
-  "decided_consequences_without_named_ecs_task": [
-    "EQOA-A0-006",
-    "EQOA-A1-018",
-    "EQOA-A2-008",
-    "EQOA-A2-020",
-    "EQOA-A2-022",
-    "EQOA-A2-034",
-    "EQOA-A2-037",
-    "EQOA-A2-038",
-    "EQOA-A2-040",
-    "EQOA-A2-041",
-    "EQOA-A2-042",
-    "EQOA-A2-048",
-    "EQOA-A2-050",
-    "EQOA-A3-007",
-    "EQOA-A3-008",
-    "EQOA-A3-010",
-    "EQOA-A3-016",
-    "EQOA-A3-022",
-    "EQOA-A3-025",
-    "EQOA-A4-009",
-    "EQOA-A4-012",
-    "EQOA-A4-013",
-    "EQOA-A4-016",
-    "EQOA-A4-017",
-    "EQOA-A4-019",
-    "EQOA-A4-024",
-    "EQOA-A4-030",
-    "EQOA-A4-032",
-    "EQOA-A4-035",
-    "EQOA-A4-036",
-    "EQOA-A5-009",
-    "EQOA-A6-002",
-    "EQOA-A6-006",
-    "EQOA-A7-019",
-    "EQOA-A7-025",
-    "EQOA-A7-036",
-    "EQOA-A8-003",
-    "EQOA-A8-004",
-    "EQOA-A8-013",
-    "EQOA-A8-021"
-  ]
+  "decided_consequences_without_named_ecs_task": [],
+  "consequence_routes_by_state": {
+    "EXACT_BLOCKER": 14,
+    "EXECUTED": 24,
+    "ROUTED": 2
+  }
 }

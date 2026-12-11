@@ -55,6 +55,149 @@ MARKDOWN_DISPOSITIONS = {
 }
 
 
+ROADMAP = "docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md"
+CHECKLIST = f"{QUAL}/PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md"
+TICKETS = "governance/tickets"
+FC1 = (f"{CAMPAIGN}/ECS-S5-02/EVIDENCE.md", f"{TICKETS}/T-IGX-043-A.md")
+FC2 = (f"{CAMPAIGN}/ECS-S5-08/EVIDENCE.md", f"{TICKETS}/T-IGX-043-B.md")
+HOST_RESOLVER = (f"{CAMPAIGN}/ECS-S5-04/EVIDENCE.md", f"{TICKETS}/T-IGX-043-H.md")
+FC3_NOTE = "Fail-closed selectors delivered (T-IGX-043-C), tests pass on this change; residuals of its closure review (GR3/GR5 patch ineffective, scaffolds pass notification_adapter=None, G6 audit not done, OpenCV OCR placeholder provenance) are settled in ECS-S7-07."
+LABELLED = "Closure basis labelled in roadmap section 2.6; register rows are disposed by ECS-S3-15."
+OWNED = "Domain ownership recorded in roadmap section 2.6."
+PER_ROW = (
+    "The DP-34 per-row architecture/live sub-row split is not materialised in the freeze checklist. Unblocks: a checklist amendment that splits the rows.",
+    "ARCH-FREEZE",
+)
+VALIDATORS_D5 = "Live branch settings and the C9 activation are Operator-reserved (D-5). Unblocks: the Operator applies the settings and records the activation."
+
+
+def executed(task, note, *evidence):
+    return {"state": "EXECUTED", "task": task, "note": note, "evidence": list(evidence), "blocker": None}
+
+
+def routed(task, note, *evidence):
+    return {"state": "ROUTED", "task": task, "note": note, "evidence": list(evidence), "blocker": None}
+
+
+def blocked(note, needed, owner, *evidence):
+    return {
+        "state": "EXACT_BLOCKER",
+        "task": "ECS-S7-07",
+        "note": note,
+        "evidence": list(evidence),
+        "blocker": {"text": needed, "owner": owner},
+    }
+
+
+# Consequence of each recorded owner decision that names no ECS task in its S3-06 record.
+CONSEQUENCE_ROUTES = {
+    "EQOA-A0-006": executed(
+        "ECS-S3-09",
+        "The ECAP executable exists with its test.",
+        "scripts/qualification/ecap_section_2c_gate.py",
+        "tests/unit/qualification/test_ecap_section_2c_gate.py",
+    ),
+    "EQOA-A2-022": executed("ECS-S3-09", "Roadmap states the PROD-Q parent OPEN for the live slice.", ROADMAP),
+    **{
+        f"EQOA-{n}": executed("ECS-S3-09", LABELLED, ROADMAP)
+        for n in ("A2-008", "A2-020", "A2-041", "A2-042", "A2-048", "A2-050")
+    },
+    "EQOA-A5-009": executed(
+        "ECS-S3-09",
+        "Both envelope documents are labelled pre-D7.",
+        f"{QUAL}/DIST_SCALE_X_CAPACITY_ENVELOPE.md",
+        f"{QUAL}/DIST_SCALE_X_FAILURE_ENVELOPE.md",
+    ),
+    "EQOA-A3-016": executed(
+        "ECS-S5-03",
+        "Agent seams inverted, the gate passes on the current tree (ECS-S5-33), historical bypass claims are labelled in roadmap section 2.6.",
+        f"{CAMPAIGN}/ECS-S5-03/EVIDENCE.md",
+        f"{CAMPAIGN}/ECS-S5-33/GATE_RUN_RECORD.md",
+        ROADMAP,
+    ),
+    "EQOA-A4-009": executed("ECS-S5-02", "Router fallback fails closed (FC-1).", *FC1),
+    "EQOA-A4-024": executed("ECS-S5-02", "Ambient store selection fails closed (FC-1).", *FC1),
+    **{f"EQOA-{n}": executed("ECS-S5-08", "Wiring fails closed (FC-2).", *FC2) for n in ("A4-030", "A4-035", "A4-036")},
+    "EQOA-A4-032": executed(
+        "ECS-S5-08",
+        "FC-2 wiring fails closed; the guardrail leg is covered by its FC-3 test.",
+        *FC2,
+        "tests/unit/integrations/providers/llm_guardrail/test_fc3_guardrail_fail_closed.py",
+    ),
+    "EQOA-A4-016": executed("ECS-S5-04", "One host LLM resolver.", *HOST_RESOLVER),
+    "EQOA-A8-003": executed("ECS-S5-04", "Profile models are projected from one source.", *HOST_RESOLVER),
+    "EQOA-A4-017": executed(
+        "ECS-S3-09", FC3_NOTE, f"{TICKETS}/T-IGX-043-C.md", "tests/unit/model_inference/test_fc3_vision_fail_closed.py"
+    ),
+    "EQOA-A4-019": executed(
+        "ECS-S3-09",
+        FC3_NOTE,
+        f"{TICKETS}/T-IGX-043-C.md",
+        "tests/unit/rag/embedding/test_fc3_embedding_selector_fail_closed.py",
+        "tests/unit/rag/vectorstore/test_fc3_vectorstore_selector_fail_closed.py",
+        "tests/unit/runtime/notifications/test_fc3_notification_selector_fail_closed.py",
+        "tests/qualification/config_x/test_config_x_fc3_vendor_slug_defaults.py",
+    ),
+    **{f"EQOA-{n}": executed("ECS-S3-09", OWNED, ROADMAP) for n in ("A4-012", "A4-013", "A8-004", "A8-021")},
+    "EQOA-A2-034": routed(
+        "ECS-S7-07",
+        "C5/C8 and R-P7-04/06 recorded in roadmap section 2.6; the R-P8-01 re-verification at the freeze SHA is open.",
+        ROADMAP,
+    ),
+    "EQOA-A7-036": routed("ECS-S3-12", "One owner row per carry-forward chain, PDC-X D7 drain-seam R014 first."),
+    "EQOA-A8-013": blocked(
+        "Section 2.6 records ownership only for the domains it names; the maturity claims of unmapped packages have no roadmap or FRZ link.",
+        "Roadmap stage or FRZ mapping for each unmapped package claiming maturity (B7). Unblocks: the ARCH-FREEZE mapping record.",
+        "ARCH-FREEZE",
+        ROADMAP,
+    ),
+    "EQOA-A2-040": blocked(
+        "G-SKILL scoped limitation recorded in roadmap section 2.6.",
+        "SKILL-X scope wording and report rows are open; no independent exact-SHA evidence. Unblocks: SKILL-X owner wording and report rows.",
+        "SKILL-X owner",
+        ROADMAP,
+    ),
+    "EQOA-A2-037": blocked("Validator hardening is separate from the live setting.", VALIDATORS_D5, "Operator"),
+    "EQOA-A2-038": blocked(
+        "PT-E05 role separation is implemented and tested.",
+        "RB-2 re-pin and the S1.5a review are not recorded; live branch settings are Operator-reserved (D-5). Unblocks: both records and the Operator setting.",
+        "Operator",
+        "tests/unit/governance/test_e05_role_separation_identity.py",
+    ),
+    "EQOA-A6-002": blocked(
+        "Ticket approval validators are retired (PR #1345), so there is nothing left to harden there.",
+        VALIDATORS_D5,
+        "Operator",
+    ),
+    "EQOA-A6-006": blocked(
+        "PT-E03 semantic gate content delivered (T-IGX-182-A).",
+        "The DP-66 automation under .github is not delivered. Unblocks: an Operator-authorized .github change.",
+        "Operator",
+        "tests/qualification/ent_audit_x/acceptance/test_e03_debt_gate_content.py",
+    ),
+    "EQOA-A3-007": blocked(
+        "Nothing is LIVE before the repository-owner actions (DP-64).",
+        "Ruleset, boundary-gates addition and both trials on main (D-5). Unblocks: the repository owner performs and records them.",
+        "Operator (repository owner)",
+    ),
+    **{
+        f"EQOA-{n}": blocked("Per-row classification decided (C8).", *PER_ROW, CHECKLIST)
+        for n in ("A3-008", "A3-010", "A3-022", "A3-025", "A7-019")
+    },
+    "EQOA-A1-018": blocked(
+        "No waiver: DIST-SCALE-X stays BLOCKS.",
+        "Independent stage audit of DIST-SCALE-X at the wave audited SHA. Unblocks: the audit record.",
+        "DIST-SCALE-X stage owner / independent auditor",
+    ),
+    "EQOA-A7-025": blocked(
+        "Only an extract of the delegation record is committed.",
+        "Publish the delegation master record and obtain the Operator re-affirmation in a tracked signature. Unblocks: both are committed.",
+        "Operator",
+        f"{EQO}/campaign_a/extracts/registers/CERT_DELEGATED_DECISIONS.json",
+    ),
+}
+
+
 def read(path):
     return (ROOT / path).read_text(encoding="utf-8").replace("\r\n", "\n")
 
@@ -121,6 +264,7 @@ def build_rows():
             "disposition_source": None,
             "blocker": None,
             "consequence_execution": None,
+            "consequence_route": None,
             "independent_verdict": audited.get(finding),
         }
         if task in S5_TASKS:
@@ -142,6 +286,13 @@ def build_rows():
             )
             if record["exact_blocker"]:
                 row["blocker"] = {"text": record["exact_blocker"], "owner": record["deciding_authority"]}
+            route = CONSEQUENCE_ROUTES.get(finding)
+            if route:
+                missing = [p for p in route["evidence"] if not (ROOT / p).exists()]
+                if missing:
+                    raise ValueError(f"{finding}: route evidence missing {missing}")
+                row["consequence_route"] = {k: route[k] for k in ("state", "task", "note", "evidence")}
+                row["blocker"] = row["blocker"] or route["blocker"]
         elif finding in MARKDOWN_DISPOSITIONS:
             disposition, path, anchor = MARKDOWN_DISPOSITIONS[finding]
             if anchor not in read(path):
@@ -172,7 +323,9 @@ def summarize(rows):
     unrouted = [
         r["finding_id"]
         for r in rows
-        if r["disposition"] == "SETTLING_OWNER_DECISION" and "rows handled by ECS-" not in r["consequence_execution"]
+        if r["disposition"] == "SETTLING_OWNER_DECISION"
+        and "rows handled by ECS-" not in r["consequence_execution"]
+        and not r["consequence_route"]
     ]
     return {
         "findings_total": len(rows),
@@ -202,6 +355,7 @@ def summarize(rows):
             r["owning_task"] for r in w4 if r["independent_verdict"] is None
         ),
         "decided_consequences_without_named_ecs_task": unrouted,
+        "consequence_routes_by_state": count(r["consequence_route"]["state"] for r in rows if r["consequence_route"]),
     }
 
 
@@ -263,8 +417,21 @@ def render(rows, summary):
         "",
         f"1. Missing disposition: {', '.join(summary['w4_routed_without_disposition']) or 'none'}.",
         f"2. Independent verification: {summary['w4_routed_without_independent_verdict']} W4-routed dispositions have no committed independent verdict ({summary['w4_routed_without_independent_verdict_by_task']}).",
-        f"3. Consequence routing: {len(summary['decided_consequences_without_named_ecs_task'])} recorded owner decisions name no ECS task for execution: {', '.join(summary['decided_consequences_without_named_ecs_task'])}. This record routes nothing; the task cut belongs to the orchestrator.",
+        f"3. Consequence routing: recorded owner decisions without an ECS task: {', '.join(summary['decided_consequences_without_named_ecs_task']) or 'none'}. Routes by state: {summary['consequence_routes_by_state']} (table below).",
         f"4. Exact blockers: {summary['blockers_total']} (below).",
+        "",
+        "## Consequence routing",
+        "",
+        "Producer record, not independently verified. EXECUTED rows keep their disposition; EXACT_BLOCKER rows also appear under Exact blockers.",
+        "",
+        *table(
+            ("Finding", "State", "Task", "Consequence", "Evidence"),
+            [
+                (r["finding_id"], c["state"], c["task"], c["note"], ", ".join(f"`{p}`" for p in c["evidence"]) or "-")
+                for r in rows
+                if (c := r["consequence_route"])
+            ],
+        ),
         "",
         "## Exact blockers",
         "",
