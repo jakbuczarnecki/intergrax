@@ -39,7 +39,7 @@ Short name `S1-13` = tests/qualification/enterprise_campaign/s1_13/test_ecs_s1_1
 |---|---|
 | Health returns 200 | S1-13::test_authenticated_strict_smoke[1..3] |
 | Agent listing contains the GCA agent and `external_contractor.adapt` | S1-13::test_authenticated_strict_smoke[1..3] |
-| Smoke 3/3, completed authenticated `external_contractor.adapt` with a provider call | S1-13::test_authenticated_strict_smoke[1..3] (own host per case) |
+| Smoke 3/3, completed authenticated `external_contractor.adapt` with a provider call | S1-13::test_authenticated_strict_smoke[1..3] (own host per case; `/run` response `state == "completed"`, `create_response_body` assertion) |
 | STRICT posture witness | S1-13::test_authenticated_strict_smoke[1..3] (`execution_mode` STRICT and `wiring_fails_closed`) |
 | Real bundle id and tenant in the run record | S1-13::test_authenticated_strict_smoke[1..3]; foreign tenant read refused |
 | Post-run verdict | S1-13::test_authenticated_strict_smoke[1..3] (the host's own `evaluate` result, not BLOCK) |
@@ -60,7 +60,29 @@ uv run pytest tests/qualification/enterprise_campaign/s1_13/test_ecs_s1_13_authe
 
 Exit code 1, 3 failed, 1 passed.
 
-Green, one run of the targeted files (bounded runner), exit code 0, 155 passed, 0 failed, one StarletteDeprecationWarning:
+Green, run on revision 4deb64a5c6ed8c0f59b9dcb7d53250b257bdd0dc (tree 6355a184454777a4d8cedb22f3777ea0a063e4c8),
+which includes origin/development. The commit that records these results changes this file only.
+155 passed, 0 failed in total.
+
+Injection regressions: exit code 0, 34 passed.
+
+```
+uv run pytest -q \
+  tests/unit/applications/governed_contractor/test_prod_q_r1_r7_q_r3_ac3_provenance_and_capabilities.py \
+  tests/unit/agents/external_contractor_adapter/test_strict_host_dependency_injection_identity.py \
+  tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py
+```
+
+Strict launcher regressions: exit code 0, 35 passed.
+
+```
+uv run pytest -q \
+  tests/unit/applications/governed_contractor/test_prod_q_r1_r7_d4_strict_production_gca_launcher.py \
+  tests/unit/applications/governed_contractor/test_prod_q_r1_r5_strict_gca_startup.py \
+  tests/unit/applications/governed_contractor/test_prod_q_r1_r6_strict_gca_lifecycle.py
+```
+
+Acceptance and post-run governance files: exit code 0, 86 passed.
 
 ```
 uv run pytest -q \
@@ -74,17 +96,8 @@ uv run pytest -q \
   tests/qualification/prod_q/test_prod_q_ecs_s1_11_governance_input_limits.py \
   tests/unit/runtime/execution/test_post_run_governance_host_passthrough.py \
   tests/unit/runtime/governance/test_post_run_governance_binding.py \
-  applications/governed_contractor_application/tests/host/test_governed_contractor_host_smoke.py \
-  tests/unit/applications/governed_contractor/test_prod_q_r1_r7_d4_strict_production_gca_launcher.py \
-  tests/unit/applications/governed_contractor/test_prod_q_r1_r5_strict_gca_startup.py \
-  tests/unit/applications/governed_contractor/test_prod_q_r1_r6_strict_gca_lifecycle.py \
-  tests/unit/applications/governed_contractor/test_prod_q_r1_r7_q_r3_ac3_provenance_and_capabilities.py \
-  tests/unit/agents/external_contractor_adapter/test_strict_host_dependency_injection_identity.py \
-  tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py
+  applications/governed_contractor_application/tests/host/test_governed_contractor_host_smoke.py
 ```
-
-After that run the lease witness was added to the S1-13 test. The S1-13 file was then run again on its final content:
-exit code 0, 4 passed.
 
 ## Product files touched
 
