@@ -593,7 +593,7 @@ app = (
 | `.from_files(env_path, agents_path)` | YAML round-trip (DX-5.3) |
 | `.build_runtime()` / `.build_fastapi()` | `HarnessHostRuntime` assembly |
 
-**Module:** `intergrax/harness/app.py`
+**Module:** `intergrax/applications/harness/app.py`
 
 ## 25.3 Imperative API - `ApplicationHost.on_hook()`
 
