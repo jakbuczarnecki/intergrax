@@ -132,6 +132,11 @@ def apply_actions(rec: dict, actions: list[dict], gdir: Path | None = None) -> l
         item = next(i for i in rec["items"] if i["id"] == act["item"])
         item["state"], item["attempts"] = act["state"], act.get("attempts", item.get("attempts", 0))
         item["last_digest"] = item.get("input")
+        why = str(act.get("why") or "")
+        if why in ("dead-producer", "dead-wait", "input-changed"):
+            item["reason"] = why  # kept on the item (a requeue)
+        elif why == "ineffective-retry":
+            item["reason"] = f"{why}: {item.get('reason') or 'failed twice on an unchanged input'}"
         agent = str((item.get("producer") or {}).get("agent") or "")
         if act.get("why") == "dead-producer" and act["state"] == "ready" and agent not in ("", "pending"):
             item["recover"] = {"agent": agent, "worktree": "", "why": "its deadline passed"}  # continued, not redone
@@ -140,6 +145,33 @@ def apply_actions(rec: dict, actions: list[dict], gdir: Path | None = None) -> l
         if act.get("release") and gdir is not None:
             released += goal.release_held(gdir, f"{rec['id']}/{act['item']}")
     return released
+
+
+def _blocked_by(rec: dict, eff: dict[str, str], actions: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Diagnostics only: every ``blocked-by`` item with the root blocked/failed items that hold it (transitively), and
+    those roots with their state and reason. Decides nothing."""
+    items = {i["id"]: i for i in rec["items"]}
+    acts = {a["item"]: a for a in actions}
+    cache: dict[str, list[str]] = {}
+
+    def roots_of(iid: str) -> list[str]:
+        if iid not in cache:
+            cache[iid] = []  # the graph is acyclic (``check_deps``); the guard only keeps a bad record finite
+            found: set[str] = set()
+            for dep in items[iid]["after"]:
+                if eff[dep] in ("blocked", "failed"):
+                    found.add(dep)
+                elif eff[dep] == "blocked-by":
+                    found |= set(roots_of(dep))
+            cache[iid] = sorted(found)
+        return cache[iid]
+
+    held = [{"item": i["id"], "roots": roots_of(i["id"])} for i in rec["items"] if eff[i["id"]] == "blocked-by"]
+    roots = sorted({r for h in held for r in h["roots"]})
+    return held, [
+        {"item": r, "state": eff[r], "reason": str(acts[r]["why"] if r in acts else items[r].get("reason") or "")}
+        for r in roots
+    ]
 
 
 def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Decision:  # noqa: C901, PLR0912
@@ -221,6 +253,7 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
         for it in rec["items"]:
             if eff[it["id"]] in ("ready",) and any(eff[d] in ("blocked", "failed", "blocked-by") for d in it["after"]):
                 eff[it["id"]] = "blocked-by"
+    held, roots = _blocked_by(rec, eff, actions)
     running = [i for i in rec["items"] if eff[i["id"]] == "running"]
     chosen: list[dict] = []
     queued: list[str] = []
@@ -252,6 +285,10 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
         "queued": queued,
         "accept": accept,
         "dep_blocked": dep_blocked[:20],
+        "dep_blocked_total": len(dep_blocked),
+        "blocked_by": held[:20],
+        "blocked_by_total": len(held),
+        "blocked_roots": roots[:20],
         "scope_conflicts": conflicts[:20],
         "resource_refusals": refused[:20],
     }
@@ -357,10 +394,15 @@ def schedule_line(sched: dict) -> str:
         return str(len(sched.get(key) or []))
 
     slots = sched.get("free_slots")
+    dep = sched.get("dep_blocked_total", len(sched.get("dep_blocked") or []))  # the list is capped, the count is not
+    held = sched.get("blocked_by_total", len(sched.get("blocked_by") or []))
+    shown = (sched.get("blocked_roots") or [])[:3]
+    roots = "; ".join(f"{r['item']}: {r.get('reason') or r['state']}"[:60] for r in shown)
     return (
         f"schedule: active {n('active')}, ready {n('ready')}, "
         f"dispatch {', '.join(sched.get('dispatch') or []) or '-'}, "
-        f"free slots {'-' if slots is None else slots}, accept {n('accept')}, dependency-blocked {n('dep_blocked')}, "
+        f"free slots {'-' if slots is None else slots}, accept {n('accept')}, dependency-blocked {dep}, "
+        f"blocked-by {held}{f' (roots {roots})' if roots else ''}, "
         f"scope conflicts {n('scope_conflicts')}, resource refusals {n('resource_refusals')}, "
         f"stale reservations {n('stale_reservations')}, outcome {sched.get('outcome', '-')} at {sched.get('at', '-')}"
     )
@@ -808,6 +850,7 @@ class HostAgent:
 class HostView:
     observable: bool = False  # the session's transcript exists: a missing executor record is meaningful
     agents: dict[str, HostAgent] = field(default_factory=dict)
+    session: str = ""  # whose view it is: only the session that owns an executor may settle it as lost
 
     def active(self) -> list[HostAgent]:
         return [a for a in self.agents.values() if not a.finished and not a.stale]
@@ -860,7 +903,7 @@ def host_view(session: str, now: float | None = None) -> HostView:
     try:
         cli = goal.cli_session(session)
         roots = goal.projects_dirs()
-        view = HostView(observable=any(any(r.glob(f"*/{cli}.jsonl")) for r in roots))
+        view = HostView(observable=any(any(r.glob(f"*/{cli}.jsonl")) for r in roots), session=session)
         for meta in (m for r in roots for m in r.glob(f"*/{cli}/subagents/agent-*.meta.json")):
             try:
                 data = json.loads(meta.read_text(encoding="utf-8"))
@@ -1032,12 +1075,15 @@ def observe(
     owner = rec["lease"]["owner"]
     changes: list[dict] = []
     bound: set[str] = set()
+    if view.session and not goal.same_session(view.session, owner):
+        return changes  # another session's view of the host proves nothing about this goal's executors
 
     def settle(it: dict, state: str, why: str, left: HostAgent | None = None) -> None:
         it["settled_by"] = {"agent": str((it.pop("producer", None) or {}).get("agent") or ""), "at": now}
         it["state"] = state
         it.pop("recover", None)
         if state == "ready":
+            it["reason"] = why  # kept on the item: the log alone never explains a requeue or a block
             it["attempts"] = it.get("attempts", 0) + 1
             it["state"] = "blocked" if it["attempts"] >= MAX_ATTEMPTS else "ready"
             if left is not None:  # it produced no result: what it left is continued, never redone
@@ -1050,6 +1096,8 @@ def observe(
         prod = it.get("producer") or {}
         if it["state"] != "running" or "agent" not in prod:
             continue
+        if view.session and prod.get("session") and not goal.same_session(view.session, str(prod["session"])):
+            continue  # launched by another session: only that session's view can tell it is lost
         agent = view.agents.get(str(prod["agent"]))
         if agent is None and prod["agent"] == "pending":
             since = float(prod.get("since") or 0)
@@ -1673,9 +1721,10 @@ def settle_agent(payload: dict) -> list[str]:
             if word == "DONE":
                 item["state"] = "delivered"
             elif word == "BLOCKED":
-                item["state"] = "blocked"
+                item["state"], item["reason"] = "blocked", f"executor {agent} handed back BLOCKED"
             else:
                 item["state"], item["attempts"] = "failed", item.get("attempts", 0) + 1
+                item["reason"] = f"executor {agent} ended without a hand-back"
             goal.release_held(gdir, f"{rec['id']}/{item['id']}")
             settled.append(f"{rec['id']}/{item['id']}")
             _live_log(root, {"time": now, "session": session, "goal": rec["id"], "item": item["id"], "agent": agent,

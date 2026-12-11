@@ -138,23 +138,34 @@ def _registry_alias(session: str) -> str:
     return ""
 
 
+def _contradicted(pair: set[str]) -> bool:
+    """The desktop registry maps a member of the env ``pair`` to an id outside it: a child started with the parent's
+    environment (its own CLI id next to the parent's host id) is not the session the host id names."""
+    for member in pair:
+        with contextlib.suppress(OSError):
+            if (other := _registry_alias(member)) and other not in pair:
+                return True
+    return False
+
+
 def session_aliases(session: str) -> frozenset[str]:
     """Every id of the session ``session`` names: itself, its env pair and its desktop registry counterpart."""
     if not session:
         return frozenset()
-    if session in _ALIASES:
-        return _ALIASES[session]
-    found = {session}
     pair = {os.environ.get("CLAUDE_CODE_SESSION_ID", "").strip(), os.environ.get("CLAUDE_CODE_HOST_SESSION_ID", "")}
     pair = {p.strip() for p in pair if p and p.strip()}
-    if session in pair:
+    key = f"{session}|{'|'.join(sorted(pair))}"  # the answer depends on the env pair as well
+    if key in _ALIASES:
+        return _ALIASES[key]
+    found = {session}
+    if session in pair and not _contradicted(pair):
         found |= pair
     if _UUID.match(session) or _HOST.match(session):
         with contextlib.suppress(OSError):
             if other := _registry_alias(session):
                 found.add(other)
-    _ALIASES[session] = frozenset(found)
-    return _ALIASES[session]
+    _ALIASES[key] = frozenset(found)
+    return _ALIASES[key]
 
 
 def same_session(a: str, b: str) -> bool:
