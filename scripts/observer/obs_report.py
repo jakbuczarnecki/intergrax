@@ -809,7 +809,8 @@ def render_markdown(rep: dict) -> str:
     oh = rep.get("observer_overhead") or {}
     if oh:
         L += [
-            f"Observer overhead: CPU {oh.get('cpu_s')} s, RSS {oh.get('rss_mb')} MB, ticks {oh.get('ticks')}, "
+            f"Observer overhead (process that wrote the last snapshot): CPU {oh.get('cpu_s')} s, "
+            f"RSS {oh.get('rss_mb')} MB, ticks {oh.get('ticks')}, "
             f"mean tick {oh.get('mean_tick_s')} s, max tick {oh.get('max_tick_s')} s, bytes read "
             f"{oh.get('bytes_read')}, data {rep.get('data_bytes')} B.",
             "",
@@ -910,6 +911,8 @@ def render_markdown(rep: dict) -> str:
 def _val(m: dict | None) -> str:
     m = m or {}
     v = m.get("value")
+    if m.get("basis") == "unavailable":
+        return "n/a (unavailable)"
     if isinstance(v, dict):
         v = v.get("median_s") if "median_s" in v else ", ".join(f"{a}={b}" for a, b in v.items())
     return f"{_fmt(v)} ({m.get('basis', 'n/a')})"
@@ -922,7 +925,8 @@ def render_summary(rep: dict, full_report: str = "") -> str:
         f"# Observer summary: {rep['experiment']}",
         "",
         f"Mode {rep['mode']}, running {rep['running']}, generated {rep['generated']}, events {rep['events']}, "
-        f"observer CPU {oh.get('cpu_s', 'n/a')} s, RSS {oh.get('rss_mb', 'n/a')} MB.",
+        f"observer CPU {oh.get('cpu_s', 'n/a')} s, RSS {oh.get('rss_mb', 'n/a')} MB (process that wrote the "
+        "last snapshot).",
     ]
     for g, gm in rep["goals"].items():
         m = gm["metrics"]
@@ -953,7 +957,7 @@ def render_summary(rep: dict, full_report: str = "") -> str:
             f"for operator {_fmt(run.get('waiting_for_operator_s'))} s; open waits "
             f"{json.dumps(waits.get('open') or {})}",
         ]
-        L += [f"  - {b['ts']} {b['item']} ({b['kind']}): {(b['reason'] or '')[:100]}" for b in gm["blockages"][-3:]]
+        L += [f"  - {b['ts']} {b['item']} ({b['kind']}): {(b['reason'] or '-')[:100]}" for b in gm["blockages"][-3:]]
         L += [
             f"- recovery: autonomous {_val(m.get('autonomous_recovery_rate'))}, latency "
             f"{_val(m.get('recovery_latency'))} s, autonomous runtime {_val(run)} s",
@@ -994,6 +998,8 @@ def render_comparison(reps: list[dict]) -> str:
             for k in keys:
                 m = gm["metrics"].get(k) or {}
                 v = m.get("value")
+                if m.get("basis") == "unavailable":
+                    v = None
                 vals.append(_fmt(v) if not isinstance(v, dict) else _fmt(v.get("median_s")))
             L.append(f"| {r['experiment']} ({r['mode']}) | {g} | " + " | ".join(vals) + " |")
     return "\n".join(L) + "\n"

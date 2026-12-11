@@ -148,4 +148,5 @@ A manual mark that matches an intervention already recorded (from a transcript o
 `manual.jsonl` but counted once: within 600 s of it, with no conflicting PR, item or session, and the same PR,
 the same session or a shared goal (an earlier mark must also have the same kind and item). The report shows
 `duplicate_marks`. Use `mark --distinct` for a separate act inside that window. The rule prefers an undercount
-to a double count.
+to a double count. Against an intervention recorded from a transcript the kind is not compared (a chat
+message and a merge a few minutes later on the same goal count once unless the merge is marked `--distinct`).

@@ -68,7 +68,8 @@ OBS = uv run python -m scripts.observer.autonomy_observer
   Return the exact `report`, `summary` and `bundle` paths. Goals keep running.
 - RESUME: restarts the daemon of the CURRENT (or `--exp <name>`) LIVE experiment with its saved goals, sources and interval; all
   data is appended, nothing is reset. Confirm `verified: true`.
-- COMPARE, TIMELINE, LIST, EXPORT, CLASSIFY, HISTORY: run and return the key lines and paths only.
+- HISTORY writes its own experiment (not CURRENT): report on it with `OBS report --summary --exp <name>`.
+- COMPARE, TIMELINE, LIST, EXPORT, CLASSIFY: run and return the key lines and paths only.
 
 ## Reliability
 

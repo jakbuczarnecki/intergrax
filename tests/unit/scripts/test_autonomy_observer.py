@@ -14,7 +14,7 @@ import pytest
 from scripts.observer import autonomy_observer as cli
 from scripts.observer import obs_report
 from scripts.observer import obs_sources as src
-from scripts.observer.obs_store import Experiment, complete_lines, read_json, redact
+from scripts.observer.obs_store import Experiment, complete_lines, read_json, redact, single_instance
 
 PREFIX = "D--repo"
 SESSION = "11111111-2222-3333-4444-555555555555"
@@ -741,15 +741,20 @@ def test_start_without_goals_monitors_every_open_goal(sb: Sandbox) -> None:
 
 def test_start_and_resume_refuse_a_second_running_observer(sb: Sandbox) -> None:
     exp = cli.cmd_init(sb.args(), mode="live")
-    exp.pid_path.write_text(str(os.getpid()), encoding="utf-8")  # a live process holds the experiment
-    assert cli.running_observers(sb.data) == [{"experiment": "e1", "pid": os.getpid()}]
-    with pytest.raises(SystemExit, match="already running"):
-        cli.cmd_start(sb.args(exp="e2", foreground=True))
-    with pytest.raises(SystemExit, match="already running"):
-        cli.cmd_resume(sb.args(goal=None, interval=None))
+    exp.pid_path.write_text(str(os.getpid()), encoding="utf-8")
+    assert cli.running_observers(sb.data) == []  # a live pid without the experiment lock is a stale pid file
+    with single_instance(exp.lock_path):  # a live process holds the experiment
+        assert cli.running_observers(sb.data) == [{"experiment": "e1", "pid": os.getpid()}]
+        with pytest.raises(SystemExit, match="already running"):
+            cli.cmd_start(sb.args(exp="e2", foreground=True))
+        with pytest.raises(SystemExit, match="already running"):
+            cli.cmd_resume(sb.args(goal=None, interval=None))
+        with single_instance(sb.data / "start.lock"):  # a start in progress elsewhere
+            with pytest.raises(SystemExit, match="in progress"):
+                cli.cmd_start(sb.args(exp="e3", foreground=True))
     with pytest.raises(SystemExit, match="already exists"):
         cli.cmd_init(sb.args(), mode="live")  # an existing experiment is never overwritten
-    assert not (sb.data / "e2").exists()
+    assert not (sb.data / "e2").exists() and not (sb.data / "e3").exists()
 
 
 def test_resume_restores_sources_goals_and_keeps_data(sb: Sandbox, monkeypatch: pytest.MonkeyPatch) -> None:

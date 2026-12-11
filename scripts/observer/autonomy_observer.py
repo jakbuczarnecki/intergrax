@@ -329,8 +329,16 @@ def _goals(args: argparse.Namespace) -> list[str]:
 _SOURCE_FLAGS = ("goals_dir", "git_common_dir", "projects_dir", "repo_prefix", "reconcile_log", "desktop_profile")
 
 
+def observer_alive(exp_dir: Path, pid: int) -> bool:
+    """A live pid that also holds the experiment's OS lock (a reused pid of a stale pid file does not)."""
+    if not src._pid_alive(pid):
+        return False
+    with single_instance(exp_dir / "observer.lock") as free:
+        return not free
+
+
 def running_observers(root: Path) -> list[dict]:
-    """Experiments under ``root`` whose daemon process is alive (pid file + live process)."""
+    """Experiments under ``root`` whose daemon process is alive (pid file + live process holding the lock)."""
     out: list[dict] = []
     if not root.is_dir():
         return out
@@ -342,7 +350,7 @@ def running_observers(root: Path) -> list[dict]:
             pid = int(pid_file.read_text(encoding="utf-8").strip())
         except (OSError, ValueError):
             continue
-        if src._pid_alive(pid):
+        if observer_alive(d, pid):
             out.append({"experiment": d.name, "pid": pid})
     return out
 
@@ -386,7 +394,17 @@ def cmd_init(args: argparse.Namespace, *, mode: str) -> Experiment:
 
 
 def cmd_start(args: argparse.Namespace) -> int:
-    _refuse_if_running(data_root(args), args)
+    root = data_root(args)
+    root.mkdir(parents=True, exist_ok=True)
+    # held from the running-observer check until the daemon is verified, so two starts cannot both pass it
+    with single_instance(root / "start.lock") as ok:
+        if not ok and not getattr(args, "allow_concurrent", False):
+            raise SystemExit(json.dumps({"error": "another observer start is in progress"}))
+        return _start(args, root)
+
+
+def _start(args: argparse.Namespace, root: Path) -> int:
+    _refuse_if_running(root, args)
     if args.interval is None:
         args.interval = DEFAULT_INTERVAL_S
     exp = cmd_init(args, mode="live")
@@ -477,6 +495,13 @@ def cmd_resume(args: argparse.Namespace) -> int:
     exp = current_experiment(args)
     if exp.meta.get("mode") != "live":
         raise SystemExit(f"experiment {exp.root.name} is {exp.meta.get('mode')}, only LIVE experiments resume")
+    with single_instance(exp.root.parent / "start.lock") as ok:
+        if not ok and not getattr(args, "allow_concurrent", False):
+            raise SystemExit(json.dumps({"error": "another observer start is in progress"}))
+        return _resume(exp, args)
+
+
+def _resume(exp: Experiment, args: argparse.Namespace) -> int:
     _refuse_if_running(exp.root.parent, args)
     saved = exp.meta.get("sources") or {}
     for flag in (*_SOURCE_FLAGS, "no_github"):
@@ -583,13 +608,12 @@ def cmd_run(args: argparse.Namespace) -> int:
 def cmd_stop(args: argparse.Namespace) -> int:
     """Stop the daemon (never a monitored goal), confirm it ended, then write the final report and bundle."""
     exp = current_experiment(args)
-    pid = exp.pid_path.read_text(encoding="utf-8").strip() if exp.pid_path.is_file() else ""
-    was_running = bool(pid) and pid.isdigit() and src._pid_alive(int(pid))
+    pid, was_running = _pid_state(exp)
     exp.stop_path.write_text(utc_iso(), encoding="utf-8")
     deadline = time.time() + args.wait
-    while exp.pid_path.exists() and time.time() < deadline:
+    while was_running and exp.pid_path.exists() and time.time() < deadline:
         time.sleep(0.5)
-    if exp.pid_path.exists() and pid.isdigit() and src._pid_alive(int(pid)):
+    if _pid_state(exp)[1]:
         print(json.dumps({"stopped": False, "pid": pid, "hint": "still running; re-run stop or end the pid"}))
         return 1
     out: dict[str, Any] = {"stopped": True, "experiment": exp.root.name, "pid": pid, "was_running": was_running}
@@ -611,7 +635,7 @@ def _last_snapshot(exp: Experiment) -> dict | None:
 
 def _pid_state(exp: Experiment) -> tuple[str, bool]:
     pid = exp.pid_path.read_text(encoding="utf-8").strip() if exp.pid_path.is_file() else ""
-    return pid, bool(pid) and pid.isdigit() and src._pid_alive(int(pid))
+    return pid, bool(pid) and pid.isdigit() and observer_alive(exp.root, int(pid))
 
 
 def _age(t: Any, now: float) -> float | None:
