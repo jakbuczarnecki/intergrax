@@ -140,6 +140,8 @@ def test_authenticated_strict_smoke(
         assert wiring_fails_closed(posture) is True
 
         created = support.post_strict_http_create_prerequisite(client, fx, idempotency_key=f"idem-s1-13-{attempt}")
+        # Completed for the client: HTTP 200 alone also carries a withheld, failed result.
+        assert created.create_response_body["state"] == "completed", created.create_response_body
         resources = fx.app.state.governed_external_work_host_session_resources
         result = resources.host_stores.execution_store.get_result(created.execution_id)
         assert result.tenant_id == fx.tenant_id

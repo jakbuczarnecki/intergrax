@@ -142,6 +142,7 @@ class StrictHttpExternalWorkCreatePrerequisite:
     baseline_accept_calls: int
     baseline_cancel_calls: int
     baseline_intent_ids: tuple[str, ...]
+    create_response_body: dict[str, object]
 
 
 def domain_summary_from_strict_http_run_body(body: dict[str, object]) -> dict[str, object]:
@@ -218,6 +219,7 @@ def post_strict_http_create_prerequisite(
         baseline_accept_calls=baseline_accept,
         baseline_cancel_calls=baseline_cancel,
         baseline_intent_ids=intents_before,
+        create_response_body=body,
     )
 
 
