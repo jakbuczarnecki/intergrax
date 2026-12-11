@@ -66,7 +66,17 @@ def test_committed_register_is_fully_gated() -> None:
     text = (gate.DEFAULT_DIR / "register.jsonl").read_text(encoding="utf-8")
     rows = [json.loads(line) for line in text.split("\n") if line.strip()]
     assert len(rows) == len({row["reg_id"] for row in rows}) == 1073
-    assert all((row["lifecycle_state"] == "TRIAGED") == (not row["triage_blockers"]) for row in rows)
+    # The gate covers INGESTED and TRIAGED rows (register README section 5); a CLOSED row keeps what it had.
+    assert all(
+        (row["lifecycle_state"] == "TRIAGED") == (not row["triage_blockers"])
+        for row in rows
+        if row["lifecycle_state"] in ("INGESTED", "TRIAGED")
+    )
+    assert {row["lifecycle_state"] for row in rows} <= {"INGESTED", "TRIAGED", "CLOSED"}
+    for row in rows:
+        if row["lifecycle_state"] == "CLOSED":
+            assert all(row[field] for field in ("closure_evidence", "closed_at_sha", "closed_by", "reviewed_by"))
+            assert row["reviewed_by"] != row["closed_by"], row["reg_id"]
 
 
 def test_check_mode_fails_on_a_hand_edited_row(tmp_path) -> None:
