@@ -2,7 +2,7 @@
 
 Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (item AFS-W2-11).
 
-**Result:** both probe changes violated a required check and both were refused. ENF1: the publication guard's check gate refuses the head (programmatic enforcement, `development`). ENF12: GitHub reports the pull request `BLOCKED` (GitHub enforcement, `main`). The independent audit verdict (contract C-AUD) is **not** given by this record (section 6). Nothing here is claimed LIVE (section 1.8).
+**Result:** both probe changes violated a required check and both were refused. ENF1: the publication guard refuses the head (programmatic enforcement, `development`). ENF12: GitHub reports the pull request `BLOCKED` (GitHub enforcement, `main`). The independent audit verdict (contract C-AUD) is **not** given by this record (section 6). Nothing here is claimed LIVE (section 1.8).
 
 ## 1. Probe design
 
@@ -76,7 +76,15 @@ print(f"C3 errors: {len(errors)}")
 sys.exit(1 if errors else 0)
 ```
 
-Limit: the `igx_gov merge` command itself was not run (the implementer of this record does not run merge commands). The refusal shown is that of its check gate.
+**Refusal by the guard command.** The orchestrator ran the full guard on 2026-12-11; the implementer of this record does not run merge commands and records the result as reported by the orchestrator (no log or digest is attached here):
+
+```text
+igx_gov merge --pr 1550 --expect-sha e38cdecc0fe9308c742b523a845a21f2bcad7029 --dry-run
+exit 2, BLOCKED
+C6: merge state UNSTABLE
+C3: boundary-gates FAILURE, not expected-red
+C3: ci-smoke FAILURE, not expected-red
+```
 
 `mergeStateStatus=UNSTABLE`, not `BLOCKED`: GitHub itself does not block this pull request, because `development` has no GitHub-required check (AF-SPEC-C3). The local pre-push gate (profile `fast`) also let the probe branch be pushed; it does not run the `intergrax/` boundary check or the smoke tests.
 
@@ -114,7 +122,7 @@ No merge was attempted.
 | --- | --- |
 | Requirement: probe changes that violate a required check are blocked | MET (sections 2, 3) |
 | Requirement: each probe record names the enforcing layer | MET (section 1) |
-| Acceptance: both probes PASS (violation blocked) | MET, with the ENF1 limit of section 2 |
+| Acceptance: both probes PASS (violation blocked) | MET |
 | Acceptance: ENF12 PASS before AFS-W4E-01 | ENF12 PASS recorded here; AFS-W4E-01 depends on it |
 | Result: probe records | MET (this record) |
 | Evidence: V-RUN (SHA, commands, exit codes, digests) | MET (sections 1 to 3); raw logs are local and cited by digest, CI logs are in the named runs |
@@ -129,4 +137,4 @@ No merge was attempted.
 ## 6. Open
 
 - C-AUD: an independent party records the verdict, bound to the SHAs of section 1, in the audit register.
-- Probe pull requests #1550 and #1551 and their branches `afs-w2-11-enf1-probe` and `afs-w2-11-enf12-probe` are to be closed and deleted, never merged.
+- Probe pull requests #1550 and #1551 and their branches `afs-w2-11-enf1-probe` and `afs-w2-11-enf12-probe` are kept (orchestrator instruction); they must never be merged.
