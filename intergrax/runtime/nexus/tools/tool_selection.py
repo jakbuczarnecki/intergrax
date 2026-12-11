@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
@@ -25,7 +25,7 @@ from intergrax.runtime.nexus.tools.hierarchical_tool_selector import (
 from intergrax.runtime.nexus.tools.tool_catalog_embedder import ToolCatalogEmbedder
 from intergrax.skills.execution_binding import (
     SkillExecutionPinningStore,
-    resolve_bound_skill_pack,
+    resolve_bound_skill_execution,
 )
 from intergrax.skills.registry import SkillProfile, build_registry_from_profile
 from intergrax.skills.registry.runtime import SkillRegistry
@@ -58,6 +58,7 @@ class ToolSelectionContext:
     embedding_manager: BaseEmbeddingManager | None = None
     hierarchical_llm_category_pass: bool = False
     llm_adapter: LLMAdapter | None = None
+    skill_prompt_instruction_sink: Callable[[tuple[str, ...]], None] | None = None
 
 
 @runtime_checkable
@@ -95,7 +96,7 @@ class SkillPackSelectionStrategy:
         if ctx.skill_profile is None:
             return ()
         skill_registry = ctx.skill_registry or build_registry_from_profile(ctx.skill_profile)
-        pack = resolve_bound_skill_pack(
+        resolution = resolve_bound_skill_execution(
             tenant_id=ctx.tenant_id or "",
             skill_profile=ctx.skill_profile,
             skill_registry=skill_registry,
@@ -106,6 +107,9 @@ class SkillPackSelectionStrategy:
             prompt_registry=ctx.prompt_registry,
             host_policy_bundle=ctx.host_policy_bundle,
         )
+        if ctx.skill_prompt_instruction_sink is not None:
+            ctx.skill_prompt_instruction_sink(resolution.prompt_instructions)
+        pack = resolution.pack
         if not pack.resolved_skills:
             return ()
         present = tuple(sorted(tool_id for tool_id in pack.tool_ids if ctx.registry.has(tool_id)))

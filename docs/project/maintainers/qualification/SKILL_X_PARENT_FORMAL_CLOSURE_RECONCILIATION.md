@@ -8,11 +8,11 @@
 | **Next mandatory stage** | **`TOOL-LIFE-X`** (eligible for entry — not CLOSED / not implemented) |
 | **START_HEAD (reconciliation package)** | `e00a0aab20d98a7050dc26a0e46324f635afe798` |
 | **IMPLEMENTATION_AND_TEST_SHA** | `e00a0aab20d98a7050dc26a0e46324f635afe798` (Batch E implementation + integrated pytest inventory) |
-| **INDEPENDENT_ACCEPTANCE_BASELINE_SHA** | `552e379845a9512c275f3ebe520ac51767c97cf8` (external independent review of GitHub code @ this SHA — authoritative acceptance baseline for EC1–EC11 in §3.0.4 scope) |
+| **INDEPENDENT_ACCEPTANCE_BASELINE_SHA** | `552e379845a9512c275f3ebe520ac51767c97cf8` (AUD-SKILLX audit of this SHA, accepted by `OD-SKILLX-ACCEPT-2026-11-07` — acceptance baseline for EC1–EC11 in §3.0.4 scope) |
 | **DOCUMENTATION_PUBLICATION_SHA** | Recorded in roadmap §5 ledger row **SKILL-X** after atomic acceptance publication on `development` (distinct from **INDEPENDENT_ACCEPTANCE_BASELINE_SHA**; **pytest @ publication = 0**) |
 | **Repository** | `jakbuczarnecki/intergrax` @ `origin` |
 | **Branch** | `development` |
-| **Disposition** | **`SKILL-X PARENT CLOSURE PUBLICATION — READY FOR INDEPENDENT AUDIT`** (publication commit on GitHub — not Cursor self-certification) |
+| **Disposition** | **`SKILL-X PARENT — CLOSED — INDEPENDENTLY ACCEPTED`** (`OD-SKILLX-ACCEPT-2026-11-07`; the publication-time disposition `READY FOR INDEPENDENT AUDIT` is audit history, see §0) |
 
 Canonical exit criteria: roadmap §3.0.4 (EC1–EC11). ECAP mode: **§2.B Parent Closure Audit** (evidence reconciliation + **B6** independent acceptance recorded in roadmap §5).
 
@@ -22,7 +22,7 @@ Canonical exit criteria: roadmap §3.0.4 (EC1–EC11). ECAP mode: **§2.B Parent
 
 ## 0. Independent acceptance disposition (controlling)
 
-**External independent review** @ **`INDEPENDENT_ACCEPTANCE_BASELINE_SHA`** `552e379845a9512c275f3ebe520ac51767c97cf8` accepted SKILL-X parent closure evidence for the canonical §3.0.4 scope:
+The publication of this file cited an "external independent review"; no artefact of such a review exists in the repository. `OD-SKILLX-ACCEPT-2026-11-07` ([signed text](iiac_evidence/CERT-CAMPAIGN-2026-11-07/signing/SIGN-2_SKILLX/SIGNED_TEXT_OD-SKILLX-ACCEPT-2026-11-07.txt)) replaced that claim: acceptance rests on the [AUD-SKILLX audit](iiac_evidence/SKILL-X/audit/AUD-SKILLX/AUDIT_REPORT.md) of **`INDEPENDENT_ACCEPTANCE_BASELINE_SHA`** `552e379845a9512c275f3ebe520ac51767c97cf8`, for the canonical §3.0.4 scope:
 
 | Finding | Disposition |
 | --- | --- |
@@ -49,6 +49,8 @@ Canonical exit criteria: roadmap §3.0.4 (EC1–EC11). ECAP mode: **§2.B Parent
 | **C** — pinning / recovery | `4a466a5681f5f023aa8402a2313de3477a9ad2d3` | `test_skill_x_batch_c_versioning_provenance_recovery.py` |
 | **D** — trust boundary | `9228f2c9e77b5e766ae77f707e620671ba507f00` (evidence publication `b413b81f506cec8c46c5e70fa6d04c1f821e186c`) | [`SKILL_X_BATCH_D_COMPLETE_QUALIFICATION_EVIDENCE.md`](SKILL_X_BATCH_D_COMPLETE_QUALIFICATION_EVIDENCE.md) |
 | **E** — integrated adversarial | `e00a0aab20d98a7050dc26a0e46324f635afe798` | [`SKILL_X_BATCH_E_INTEGRATED_QUALIFICATION_EVIDENCE.md`](SKILL_X_BATCH_E_INTEGRATED_QUALIFICATION_EVIDENCE.md) |
+
+Waves A, B and C have no batch evidence document in this repository; their records are the commit references and test files above.
 
 **pytest (integrated SKILL-X inventory):** **117 passed**, 0 failed @ **`IMPLEMENTATION_AND_TEST_SHA`** `e00a0aab20d98a7050dc26a0e46324f635afe798` (executed **before** documentation reconciliation/publication commits — **not** re-attributed to **DOCUMENTATION_PUBLICATION_SHA**).
 
@@ -174,3 +176,7 @@ Auditor should verify @ **DOCUMENTATION_PUBLICATION_SHA** (descendant of **`INDE
 5. **`TOOL-LIFE-X`** not marked CLOSED; **`DIST-SCALE-X`** remains blocked on **`TOOL-LIFE-X`**.
 
 **Cursor AI reports are not independent acceptance.**
+
+## Current-state note (ECS-S5-34 review findings)
+
+The [independent review of SKILL-X](enterprise_campaign/ECS-S5-34/INDEPENDENT_REVIEW_SKILL_X.md) (verdict `NOT ACCEPTED`) found defects D1-D9 at the reviewed revision, among them that the "fail-closed when executable content cannot be verified" row of §4 did not hold on the recovery path (D1) or for mixed bound and unbound packs (D4). D1-D7 and D9 are corrected in the product after that revision; D8 stays the recorded exception `EX-D1-06`. This note changes no qualification status: the corrections await re-check by a separate independent reviewer. Manifest-observation bindings compare the catalog manifest, not package content, and structural `recover_skill_execution_binding` without a registry remains not content-authenticated.

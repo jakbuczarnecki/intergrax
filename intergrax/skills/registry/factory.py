@@ -19,7 +19,7 @@ def build_registry_from_profile(
         entry.register_bundle(target)
 
     if profile.enabled and not profile.register_all_catalog_bundles:
-        enabled = set(profile.enabled)
+        enabled = set(enabled_skill_ids_for_profile(profile))
         for skill_id in list(target.skill_ids()):
             if skill_id not in enabled:
                 target.unregister(skill_id)
@@ -28,17 +28,9 @@ def build_registry_from_profile(
 
 
 def enabled_skill_ids_for_profile(profile: SkillProfile) -> list[str]:
-    """Enabled skill ids — explicit ``enabled`` / ``enabled_bundles`` only (not catalog registration)."""
-    if not profile.enabled and not profile.enabled_bundles:
-        return []
+    """Enabled skill ids — union of ``enabled`` and ``enabled_bundles`` (not catalog registration)."""
     ids: set[str] = set(profile.enabled)
-    enabled_set = set(profile.enabled)
     for entry in iter_bundles():
-        normalized = entry.bundle_id.strip().lower()
-        if normalized in profile.enabled_bundles:
+        if entry.bundle_id.strip().lower() in profile.enabled_bundles:
             ids.update(entry.skill_ids)
-        elif profile.enabled and any(sid in enabled_set for sid in entry.skill_ids):
-            ids.update(entry.skill_ids)
-    if profile.enabled:
-        ids &= enabled_set
     return sorted(ids)

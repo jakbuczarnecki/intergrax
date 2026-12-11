@@ -64,6 +64,7 @@ def extract_provider_metadata_from_runtime_state(state: RuntimeState) -> dict[st
         instruction_parts.append(state.profile_org_instructions.strip())
     if state.profile_user_instructions and state.profile_user_instructions.strip():
         instruction_parts.append(state.profile_user_instructions.strip())
+    instruction_parts.extend(state.skill_prompt_instructions)
     if instruction_parts:
         metadata[SYSTEM_INSTRUCTIONS_METADATA_KEY] = "\n\n".join(instruction_parts)
 

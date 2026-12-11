@@ -40,6 +40,7 @@ def _state(event_bus: object | None) -> SimpleNamespace:
         request=SimpleNamespace(workspace_id="ws-1", message="m", metadata={}, agent_id="agent-1"),
         context=SimpleNamespace(config=SimpleNamespace(runtime_event_bus=event_bus)),
         iterative_tool_output_blocks=[],
+        skill_prompt_instructions=(),
     )
 
 
