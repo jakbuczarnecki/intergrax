@@ -38,6 +38,7 @@ from intergrax.tools.providers.filesystem.allowlist import read_allowlist_roots_
 
 from local_workspace_application.host.lifecycle import LocalWorkspaceHostLifecycle
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
+from local_workspace_application.host.source_scope_authority import LkwSourceScopeAuthority
 from local_workspace_application.host.task_executor import LocalWorkspaceTaskExecutor
 from local_workspace_application.serving.knowledge_configuration_http import (
     hash_knowledge_configuration_idempotency_key,
@@ -520,6 +521,7 @@ def mount_managed_workspace_routes(
     live_access_remote_resource_lookup_port: LiveAccessRemoteResourceLookupPort | None = None,
     ask_service_v2: WorkspaceAskServiceV2 | None = None,
     host_lifecycle: LocalWorkspaceHostLifecycle | None = None,
+    source_scope_authority: LkwSourceScopeAuthority | None = None,
 ) -> ManagedWorkspaceService:
     from pathlib import Path
 
@@ -1002,6 +1004,7 @@ def mount_managed_workspace_routes(
             llm_adapter=llm_adapter,
             llm_adapter_factory=(None if llm_adapter is not None else (lambda: resolve_llm_adapter(None))),
             knowledge_inspection_service=knowledge_inspection_service,
+            source_scope_authority=source_scope_authority,
         )
 
     if ask_service_v2 is None:

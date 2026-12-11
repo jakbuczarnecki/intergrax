@@ -237,23 +237,24 @@
   },
   "rows_by_disposition": {
    "DOC_PATCH_PENDING": 178,
-   "DECISION_PENDING": 76,
+   "DECISION_PENDING": 74,
    "REQUALIFY_PENDING": 20,
    "ACCEPTED_AS_STATED_RECORD_REQUIRED": 199,
-   "VERIFICATION_PENDING": 40,
+   "VERIFICATION_PENDING": 38,
    "FIX_PENDING_AFTER_PDC": 29,
    "CURRENCY_UNVERIFIED": 161,
    "STALE_SNAPSHOT_REVERIFY": 33,
    "DEFERRED_AS_STATED_IMPACT_CLASS_REQUIRED": 2,
    "DEFERRED_AS_STATED": 23,
-   "TRIAGE_PENDING": 312
+   "TRIAGE_PENDING": 312,
+   "CLOSED_VERIFIED": 4
   },
   "rows_by_next_track": {
    "DOC_PATCH": 222,
-   "DECISION": 133,
+   "DECISION": 131,
    "REQUALIFY": 20,
    "ACCEPTED_LIMITATION": 199,
-   "VERIFY_TEST": 45,
+   "VERIFY_TEST": 47,
    "CODE_FIX": 31,
    "UNCLASSIFIED": 423
   },
@@ -263,8 +264,9 @@
    "tbd": 482
   },
   "rows_by_lifecycle": {
-   "INGESTED": 878,
-   "TRIAGED": 195
+   "INGESTED": 877,
+   "TRIAGED": 192,
+   "CLOSED": 4
   },
   "rows_by_current_head_status": {
    "UNKNOWN": 215,

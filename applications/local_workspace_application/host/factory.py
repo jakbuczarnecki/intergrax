@@ -69,6 +69,7 @@ from local_workspace_application.host.observability_wiring import (
 )
 from local_workspace_application.host.readiness import LocalWorkspaceReadinessProvider
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
+from local_workspace_application.host.source_scope_authority import LkwSourceScopeAuthority
 from local_workspace_application.host.task_executor import LocalWorkspaceTaskExecutor
 from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
 from local_workspace_application.serving.background_task_proof_routes import (
@@ -221,7 +222,9 @@ def create_local_workspace_backend_app(
         idempotency_store=runtime.reliability.idempotency_store,
         declarative_tool_invoker_factory=lkw_declarative_invoker_owner.get,
     )
-    lkw_host_execution = runtime.execution
+    # EDER-N-0001: every LKW entry point executes through the binding authority's guard.
+    lkw_source_scope_authority = LkwSourceScopeAuthority()
+    lkw_host_execution = lkw_source_scope_authority.guard(runtime.execution)
     lkw_task_executor = LocalWorkspaceTaskExecutor(
         lkw_host_execution,
         task_enricher=lkw_task_enricher,
@@ -338,6 +341,7 @@ def create_local_workspace_backend_app(
         ask_service_v2=hybrid_ask_service,
         repository=lkw_managed_workspace_repository,
         host_lifecycle=host_lifecycle,
+        source_scope_authority=lkw_source_scope_authority,
     )
     repository = app.state.lkw_managed_workspace_repository
     try:
