@@ -16,9 +16,9 @@ the Operator, adds both BEFORE publication. Until then the A-11 lane fails close
 
 ## Operator attestation
 
-- [ ] `implementation_session_id`: `local_cd8f723d-9d17-48a4-8eeb-2c20609a1097`
-- [ ] `auditor_session_id`: `subagent:independent-quality-auditor:PCD-04`
-- [ ] `certifier_session_id`: `subagent:certification-governance-agent:PCD-04`
+- [x] `implementation_session_id`: `local_cd8f723d-9d17-48a4-8eeb-2c20609a1097`
+- [x] `auditor_session_id`: `subagent:independent-quality-auditor:PCD-04`
+- [x] `certifier_session_id`: `subagent:certification-governance-agent:PCD-04`
 
 ## Operator signature line
 
@@ -27,5 +27,15 @@ Approved handoff: operator @ 2026-12-11T08:49:37Z
 Recorded by a delegated session (a sub-agent of the orchestrating session) on the Operator's chat authorization of
 2026-12-11. Question put to the Operator (translated from Polish): "Do you authorize a separate executor session to add
 the Operator approval line to the PCD-04 handoff for the audit in PR 1561?" Answer (translated): "Yes, I authorize".
-The time above is the time of that answer. The authorization covers this line only: the attestation boxes above were
-not ticked by this session and remain open.
+The time above is the time of that answer. That first authorization covered the approval line only.
+
+The three attestation boxes above were ticked later, by a second delegated session (a sub-agent of the orchestrating
+session), on a second Operator chat authorization of 2026-12-11. Question put to the Operator (translated from Polish),
+after the three identifiers were shown and the Operator was told that the certifier session has not run yet: "Do you
+authorize a separate executor session to tick on your behalf the three attestation boxes above in the PCD-04 record in
+PR 1561?" Answer (translated): "Yes, I authorize". The ticking session did not see the chat itself: it received the
+question and the answer in its task brief from the orchestrating session.
+
+The ticks attest the three identifiers only. `subagent:certification-governance-agent:PCD-04` had not acted when they
+were made: this record contains no certifier disposition and no PCD register entry. The "Provenance" paragraph at the
+top describes the record as the auditor wrote it, before these Operator additions.
