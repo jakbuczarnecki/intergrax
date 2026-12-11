@@ -582,7 +582,7 @@ LocalWorkspace hosted profile
 
 Generic contracts and engine code **MUST NOT** live under `applications/local_workspace_application`.
 
-### Direct serving declaration (Operator ruling DP-19, 2026-11-16 - target state)
+### Direct serving declaration (Operator ruling DP-19, 2026-11-16)
 
 Rule decided by the Operator (DP-19):
 
@@ -590,14 +590,13 @@ Rule decided by the Operator (DP-19):
 - Production serving goes through `run_hosted_application` (`intergrax/hosting/runner.py`) and the hosting engine described above.
 - The default bind host is `127.0.0.1`; binding `0.0.0.0` requires an explicit opt-in.
 
-Present state at `origin/development` `2ab57e36d` (read from the code; the rule above is not yet implemented):
+Present state at `origin/development` `f717a5ad7` (read from the code):
 
-- Non-test `uvicorn.run` call sites: 7 under `applications/` (`attestation_demo`, `governed_contractor_application` strict-production serving command, `intergrax_assistant_application`, `lab_application`, `local_workspace_application`, `poc_template_application`, `research_application`) and 4 under `intergrax/` (`cli/run.py`, `harness/app.py`, `scaffold/external_project/app.py`, and the `scaffold/new_application.py` template).
-- Three of them default the bind host to `0.0.0.0`: `applications/local_workspace_application/host/main.py`, `applications/research_application/host/main.py` and `applications/governed_contractor_application/host/package_b_strict_production_serving_command.py`. The other call sites default to `127.0.0.1`.
-- The only non-test caller of `run_hosted_application` is `applications/local_workspace_application/hosting/foreground.py`.
-- Until the code wave moves the production-named entrypoints above onto `run_hosted_application`, this document makes no production-serving claim for them; by decision DP-19 their direct `uvicorn.run` path is non-production.
-
-The gate, the bind-default change and the entrypoint migration are not part of this documentation change; the code wave implements them.
+- Non-test `uvicorn.run` call sites: 4 under `applications/` (`attestation_demo`, `intergrax_assistant_application`, `lab_application`, `poc_template_application`) and 3 under `intergrax/` (`cli/run.py`, `applications/harness/app.py`, `applications/harness/external_project/app.py`). The application template in `scaffold/new_application.py` also emits one.
+- The call sites above and the template default the bind host to `127.0.0.1`.
+- Production serving commands reach `run_hosted_application`: `local_workspace_application` and `governed_contractor_application` (strict-production serving command) through their `hosting/` packages, `legal_application` and `research_application` through `run_hosted_asgi_application` (`intergrax/applications/_shared/hosted_asgi_serving.py`).
+- The gate `tests/unit/architecture/test_g01_direct_serving_count.py` pins the call sites and the production serving commands.
+- By decision DP-19 a direct `uvicorn.run` path is non-production.
 
 ### Anti-patterns
 

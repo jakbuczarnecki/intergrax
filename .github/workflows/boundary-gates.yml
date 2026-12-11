@@ -5,6 +5,7 @@
 # Required status of this check is a repository ruleset setting recorded outside this file.
 # It has no `paths:` filter and no job-level `if:` so that it can become required without the never-reported hazard.
 # check_integration_vendor_imports.py is wired after the redis bundle import fix (plan amendment A1).
+# The PT-G01 gate set (AFS-W3G-09) runs as pytest and uploads its JUnit report.
 
 name: boundary-gates
 
@@ -52,3 +53,28 @@ jobs:
 
       - name: Tier boundary - integration vendor imports
         run: uv run --frozen python scripts/maintenance/check_integration_vendor_imports.py
+
+      # AFS-W3G-09 (PT-G01): every gate runs on the live tree and on its seeded violations.
+      - name: PT-G01 gate set
+        run: >-
+          uv run --frozen pytest
+          tests/unit/architecture/test_g01_seam_ledger_closed_world.py
+          tests/unit/architecture/test_seam_ledger_gate.py
+          tests/unit/architecture/test_closed_world_tier_gate.py
+          tests/unit/architecture/test_g01_ebh3_scan_roots.py
+          tests/unit/architecture/test_ebh_3_dependency_ownership_gate.py
+          tests/unit/architecture/test_rw_gates_construction_ownership.py
+          tests/unit/architecture/test_g01_profile_parity.py
+          tests/unit/architecture/test_g01_direct_serving_count.py
+          tests/unit/architecture/test_g01_import_loader_prefix_check.py
+          tests/unit/maintenance/test_check_agent_registry_bypass_ast.py
+          -q --tb=short --junitxml=.tmp/ci/pt-g01/junit.xml
+
+      - name: Upload PT-G01 gate report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: pt-g01-gates-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/ci/pt-g01/junit.xml
+          if-no-files-found: error
+          retention-days: 30

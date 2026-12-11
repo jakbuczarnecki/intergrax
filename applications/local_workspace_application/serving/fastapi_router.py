@@ -11,6 +11,10 @@ from intergrax.runtime.interactions.errors import HostNotAcceptingWorkError
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task, TaskContext
 
+from local_workspace_application.host.source_scope_authority import (
+    SOURCE_SCOPE_NOT_GRANTED,
+    LkwSourceScopeNotGrantedError,
+)
 from local_workspace_application.host.task_executor import LocalWorkspaceTaskExecutor
 from local_workspace_application.serving.proof_summary import attach_lkw_proof_summary_metadata
 from local_workspace_application.serving.run_artifact_metadata import ensure_run_artifact_bundle_metadata
@@ -44,6 +48,11 @@ class LocalWorkspaceRunService:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail={"error_id": exc.error_id, "message": exc.detail},
+            ) from exc
+        except LkwSourceScopeNotGrantedError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=SOURCE_SCOPE_NOT_GRANTED,
             ) from exc
         metadata = dict(result.metadata)
         ensure_run_artifact_bundle_metadata(metadata, task_result=result)

@@ -85,3 +85,19 @@ def test_a_row_without_disposition_or_pending_carries_a_blocker_with_owner():
     for row in committed_rows():
         if row["disposition"] in (None, "BLOCKED", "EXACT_BLOCKER"):
             assert row["blocker"]["text"] and row["blocker"]["owner"], row["finding_id"]
+
+
+def test_every_decided_consequence_names_an_existing_spec_task():
+    rows = {r["finding_id"]: r for r in committed_rows()}
+    spec = build.read(build.SPEC)
+    assert build.summarize(list(rows.values()))["decided_consequences_without_named_ecs_task"] == []
+    assert set(build.CONSEQUENCE_ROUTES) <= set(rows)
+    for finding, route in build.CONSEQUENCE_ROUTES.items():
+        assert rows[finding]["disposition"] == "SETTLING_OWNER_DECISION", finding
+        assert rows[finding]["consequence_route"]["state"] == route["state"], finding
+        assert route["task"] in spec, finding
+        if route["state"] == "EXECUTED":
+            assert route["evidence"], finding
+        if route["state"] == "EXACT_BLOCKER":
+            assert rows[finding]["blocker"]["owner"], finding
+            assert "Unblocks:" in rows[finding]["blocker"]["text"], finding

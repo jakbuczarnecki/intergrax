@@ -5,6 +5,9 @@
 from __future__ import annotations
 
 import importlib.util
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -27,6 +30,27 @@ _SCRIPTS = (
     "check_integration_vendor_imports",
 )
 _GATE_COMMANDS = tuple(f"uv run --frozen python scripts/maintenance/{name}.py" for name in _SCRIPTS)
+_UPLOAD_SOURCE = _WORKFLOWS / "unit-tests.yml"
+_PT_G01_REPORT = ".tmp/ci/pt-g01/junit.xml"
+_PT_G01_TESTS = (
+    "architecture/test_g01_seam_ledger_closed_world",
+    "architecture/test_seam_ledger_gate",
+    "architecture/test_closed_world_tier_gate",
+    "architecture/test_g01_ebh3_scan_roots",
+    "architecture/test_ebh_3_dependency_ownership_gate",
+    "architecture/test_rw_gates_construction_ownership",
+    "architecture/test_g01_profile_parity",
+    "architecture/test_g01_direct_serving_count",
+    "architecture/test_g01_import_loader_prefix_check",
+    "maintenance/test_check_agent_registry_bypass_ast",
+)
+_PT_G01_COMMAND = " ".join(
+    (
+        "uv run --frozen pytest",
+        *(f"tests/unit/{name}.py" for name in _PT_G01_TESTS),
+        f"-q --tb=short --junitxml={_PT_G01_REPORT}",
+    )
+)
 
 
 def _read() -> str:
@@ -52,12 +76,21 @@ def _assert_contract(text: str) -> None:
     job = data["jobs"][_NAME]
     assert not {"if", "env", "permissions", "continue-on-error"} & set(job)
     steps = job["steps"]
+    upload = steps[-1]
+    assert upload.get("uses", "").startswith("actions/upload-artifact@")
+    # The report is uploaded after a red gate too; no other step may be conditional.
+    assert upload["if"] == "always()"
+    assert upload["with"]["path"] == _PT_G01_REPORT
+    assert upload["with"]["if-no-files-found"] == "error"
     for step in steps:
-        assert not {"if", "env", "continue-on-error"} & set(step), f"step may skip or hide a failure: {step}"
+        forbidden = {"env", "continue-on-error"} | (set() if step is upload else {"if"})
+        assert not forbidden & set(step), f"step may skip or hide a failure: {step}"
     commands = [str(step["run"]).strip() for step in steps if "run" in step]
-    assert commands == ["uv sync --extra dev-ci --frozen", *_GATE_COMMANDS]
+    assert commands == ["uv sync --extra dev-ci --frozen", *_GATE_COMMANDS, _PT_G01_COMMAND]
     shared = _action_pins(yaml.safe_load(_PIN_SOURCE.read_text(encoding="utf-8")))
-    assert _action_pins(data) == shared
+    reference = _action_pins(yaml.safe_load(_UPLOAD_SOURCE.read_text(encoding="utf-8")))
+    assert upload["uses"] in reference
+    assert _action_pins(data) == shared | {upload["uses"]}
     setup = next(step for step in steps if step.get("uses", "").startswith("astral-sh/setup-uv@"))
     assert setup["with"] == {"enable-cache": True, "python-version": "3.12"}
 
@@ -77,6 +110,9 @@ _MUTATIONS = {
         text, "    runs-on: ubuntu-24.04\n", "    if: github.actor != 'x'\n    runs-on: ubuntu-24.04\n"
     ),
     "removed_step": lambda text: _replace_once(text, _FIRST_GATE, "run: true\n"),
+    "dropped_pt_g01_gate": lambda text: _replace_once(
+        text, "          tests/unit/architecture/test_g01_profile_parity.py\n", ""
+    ),
     "continue_on_error": lambda text: _replace_once(
         text, _FIRST_GATE, f"{_FIRST_GATE}        continue-on-error: true\n"
     ),
@@ -111,6 +147,35 @@ def test_integration_vendor_gate_red_on_seeded_violation(tmp_path: Path, monkeyp
     assert gate.main() == 1
     violations = gate._scan_scope("integrations")
     assert len(violations) == 1 and "bundle.py" in violations[0]
+
+
+def _run_gate_copy(root: Path, script: str, source: str) -> subprocess.CompletedProcess[str]:
+    """Run a copy of the gate script against a synthetic tree holding one agent module."""
+    target = root / "scripts" / "maintenance" / f"{script}.py"
+    target.parent.mkdir(parents=True)
+    shutil.copy(_ROOT / "scripts" / "maintenance" / target.name, target)
+    agent = root / "agents" / "seed.py"
+    agent.parent.mkdir()
+    agent.write_text(source, encoding="utf-8")
+    return subprocess.run([sys.executable, str(target)], capture_output=True, text=True, check=False)
+
+
+# The vendor gate has its own seeded case above.
+_SEEDED_VIOLATIONS = {
+    "check_intergrax_no_applications_imports": "from applications.demo import x\n",
+    "check_agents_no_tier3_imports": "from intergrax.applications import x\n",
+    "check_agents_vendor_imports": "import openai\n",
+    "check_agent_registry_bypass": "from intergrax.tools import x\n",
+}
+
+
+@pytest.mark.parametrize("script", sorted(_SEEDED_VIOLATIONS))
+def test_boundary_gate_red_only_on_seeded_violation(script: str, tmp_path: Path) -> None:
+    clean = _run_gate_copy(tmp_path / "clean", script, "import os\n")
+    assert clean.returncode == 0, clean.stdout + clean.stderr
+    seeded = _run_gate_copy(tmp_path / "seeded", script, _SEEDED_VIOLATIONS[script])
+    assert seeded.returncode == 1, seeded.stdout + seeded.stderr
+    assert "seed.py" in seeded.stdout
 
 
 @pytest.mark.parametrize("mutation", sorted(_MUTATIONS))

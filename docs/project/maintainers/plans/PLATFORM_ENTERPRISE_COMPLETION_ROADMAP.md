@@ -385,6 +385,31 @@ If a new blocker is discovered:
 - do not hide the finding as “out of scope” if it breaks the parent invariant;
 - if a finding is proven not to break the current parent but is still a real enterprise/qualification debt, record it as an explicit mandatory roadmap item before the relevant final certification wave.
 
+### 2.6 Closure basis and ownership notes (EQO-A recorded decisions)
+
+Source of every note: [`OPERATOR_DECISIONS_EQOA_REMEDIATION.md`](../qualification/eqo_a_remediation/OPERATOR_DECISIONS_EQOA_REMEDIATION.md) (an unsigned transcription the Operator may correct). These notes change no status cell, add no PASS and claim no independence.
+
+**Successor wording (EQOA-A1-004).** Inside a `[x] CLOSED` §3 row or a §5 ledger row, wording such as `Next …`, `eligible — not entered` or `not entered` records the state at that row's publication. The current status of a named stage is its own §3 status cell.
+
+**Closure basis (DP-04, DP-05, DP-09).** For the stages listed here, `independently accepted` and similar wording in §3 and §5 is historical publication wording, not evidence of independence. Later requalification records stand on their own revision.
+
+- **Qualified CLOSED, no independence implied** (no preserved audit artefact is relied on): GOV-X1, INT-EXTCOMP-X, S24-GAP-04-P1-R1, S24-GAP-04-P2, S24-GAP-04-CERT (EQOA-A2-008); TRACE-X, TRACE-X-CERT, TRACE-X-P6 (EQOA-A2-020); EBH-2E, EBH-2F, EBH-2G, EBH-2H, EBH-2I, ADR3-IMP-03-R1, ADR3-IMP-03 / M4, ADR3-IMP-04, ADR3-IMP-05, HARNESS-01-R5-W3-R1-Q2, HARNESS-QINF-01 (EQOA-A2-041); HARNESS-W7, HARNESS-W8, SCHED-01, CE-01, HARNESS-FINAL, GOV-X2, CTRL-X, STATE-X (EQOA-A2-048); CONFIG-X, COMPAT-X, TENANT-X (EQOA-A2-050).
+- **Basis: ROADMAP-REPLAY-X class-A L2 parent replay** ([historical stage matrix](../qualification/ROADMAP_REPLAY_X_HISTORICAL_STAGE_MATRIX.md)): HARNESS-W4 (EQOA-A2-042), INT-CONFIG-REAL-X, AW-7C, EBH-3, EBH-4 (EQOA-A2-008).
+- DP-09 still asks for an artefact or an audit for HARNESS-W7, HARNESS-W8, SCHED-01 and GOV-X1; this note supplies neither.
+
+**Domain ownership (DP-55, DP-56, DP-57).** Assignments only; the ARCH-FREEZE B7 mapping and the EBH-7 / ENT-AUDIT-X replay scope additions stay with ARCH-FREEZE.
+
+- Decision System: a named sub-domain of GOV-X2, CTRL-X CX-05 and EBH-5 / EBH-7; DS-E2E-15J is historical and non-independent (EQOA-A4-013).
+- Execution-path domains (EQOA-A8-004): MODALITY → D3; CODE_CRAFT → FRZ-SEC-05 / D6; AHI → HARNESS-W6, GOV-X2, PDC-D5; ELASTIC_CAPACITY → DIST-SCALE-X (scoped) and HARNESS-W4, default off / lab-only.
+- EBH-2A..2D (EQOA-A4-012): hardening work owned by the `EBH-2*` stage group of §2.0.2, not separate §3 stages.
+- PROOF_DATA_PACKAGE_DISTRIBUTION: a satellite of QUAL-X / EBH-6 (EQOA-A8-021).
+
+**Scoped rulings.**
+
+- MCP-SERVER-X (DP-45, EQOA-A2-034): C5 and C8 are accepted with their recorded scope; R-P7-04 and R-P7-06 are carried as limitations; R-P8-01 waits for re-verification at the freeze SHA.
+- SKILL-X (DP-44, EQOA-A2-040): G-SKILL is a scoped limitation. Publication of AUD-SKILLX alone is not independent exact-SHA evidence.
+- Agent-registry bypass claims (EQOA-A3-016): the `bypass 0` results recorded for CTRL-X (CX-08, CX-10), GOV-X2 and HARNESS-FINAL are historical; the Tier-2 agent-registry bypass gate was already violated at those SHAs. The current-tree gate run is [ECS-S5-33](../qualification/enterprise_campaign/ECS-S5-33/GATE_RUN_RECORD.md) and does not requalify those stages.
+
 ---
 
 ## 3. Canonical ordered roadmap

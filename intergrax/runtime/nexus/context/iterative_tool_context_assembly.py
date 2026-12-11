@@ -14,7 +14,10 @@ from intergrax.context.contracts import (
     ContextProviderContext,
 )
 from intergrax.context.protocols import ContextEngine
-from intergrax.context.source_inputs import ContextProviderSourceInputs
+from intergrax.context.source_inputs import (
+    ContextProviderSourceInputs,
+    ContextSystemInstructionsInput,
+)
 from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
 from intergrax.contracts.model_visible_evidence import ModelVisibleEvidenceReference
 from intergrax.llm.messages import ChatMessage
@@ -68,10 +71,13 @@ async def assemble_iterative_tool_planner_messages(
     messages: list[ChatMessage],
     *,
     include_tool_outputs: bool = True,
+    include_skill_instructions: bool = True,
 ) -> tuple[ChatMessage, ...]:
     """Run canonical CE assembly for the next bounded ReAct planner round.
 
     ``include_tool_outputs=False`` is for a call whose ``messages`` hold no assistant tool-call turns.
+    ``include_skill_instructions=False`` is for composing the messages appended to the conversation,
+    whose system instructions the final prompt composition adds itself.
     """
     assembly_request = ContextAssemblyRequest(
         trace_id=state.run_id,
@@ -97,7 +103,10 @@ async def assemble_iterative_tool_planner_messages(
         agent_id=state.request.agent_id,
     )
     tool_blocks = tuple(state.iterative_tool_output_blocks) if include_tool_outputs else ()
-    sources = ContextProviderSourceInputs(tools=tool_blocks)
+    system_input: ContextSystemInstructionsInput | None = None
+    if include_skill_instructions and state.skill_prompt_instructions:
+        system_input = ContextSystemInstructionsInput(text="\n\n".join(state.skill_prompt_instructions))
+    sources = ContextProviderSourceInputs(tools=tool_blocks, system=system_input)
     provider_ctx = ContextProviderContext(
         engine_id=engine.engine_id,
         sources=sources,
@@ -226,7 +235,12 @@ async def run_ce_bounded_tool_loop(
             final_available_evidence_ids=final_available_evidence_ids,
         )
 
-    final_assembled = await assemble_iterative_tool_planner_messages(state, engine, messages)
+    final_assembled = await assemble_iterative_tool_planner_messages(
+        state,
+        engine,
+        messages,
+        include_skill_instructions=False,
+    )
     appended = list(final_assembled[initial_len:])
 
     return ToolInvocationResult(

@@ -44,3 +44,7 @@ Neither finding can reach `CLOSED_WITH_EVIDENCE` from this record, and no part o
 - `git merge-base --is-ancestor <rev> origin/development` for the seven revisions in the table (`1548640708c8`, `552e379845a9`, `e00a0aab20d9`, `9ac74ca3849`, `9a062322826`, `1786a7fc762`, `df485a962688`): all exit 0. Tool: git in this worktree.
 - Files read: the three parent reconciliation records, `EC25_EVIDENCE_RECEIPT.md`, `EC25_BLOCKS_EVIDENCE_RECEIPT.md`, `ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md`, matrix rows 3-4 of `EQO_A_REM_MASTER_FINDING_MATRIX.jsonl`.
 - Not done: no test or qualification run; the pinned test results are the programs' own historical claims, not re-verified here. The independent verification of this record (V-AUD) is a separate step by a different verifier.
+
+## Correction (SKILL-X, review finding R3)
+
+The SKILL-X statement above that there is no named reviewer and no report in the repository is wrong. [`AUD-SKILLX`](../../iiac_evidence/SKILL-X/audit/AUD-SKILLX/AUDIT_REPORT.md) (report, findings and log for `552e37984`) and [`SIGN-2_SKILLX`](../../iiac_evidence/CERT-CAMPAIGN-2026-11-07/signing/SIGN-2_SKILLX/SIGNED_DECISIONS.md) (`OD-SKILLX-ACCEPT-2026-11-07`) exist. The text above is kept as written; finding states are unchanged by this correction.

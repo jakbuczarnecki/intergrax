@@ -106,6 +106,8 @@ class RuntimeState(RuntimeStateContract):
     # Profile-based instruction fragments prepared by the memory layer
     profile_user_instructions: str | None = None
     profile_org_instructions: str | None = None
+    # Verified bodies of the execution's pinned skill prompt instructions
+    skill_prompt_instructions: tuple[str, ...] = ()
 
     # Usage flags
     used_rag: bool = False

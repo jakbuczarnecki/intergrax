@@ -8,6 +8,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from scripts.maintenance import check_closed_world_tier_gate
 from testing_support.change_safety.data.loaders import load_evol_x_data_document
 from testing_support.change_safety.discovery.closed_world import (
     ClosedWorldInventory,
@@ -69,6 +70,11 @@ def tier_fixture_inventory(tmp_path: Path) -> ClosedWorldInventory:
     root = tmp_path / "tree"
     _write_tier_fixture_tree(root)
     return _fixture_inventory(root)
+
+
+def test_closed_world_tier_gate_is_green_on_the_live_tree() -> None:
+    reset_fact_cache()
+    assert check_closed_world_tier_gate.main() == 0
 
 
 def test_forbidden_tier_import_detected(tier_fixture_inventory: ClosedWorldInventory) -> None:
