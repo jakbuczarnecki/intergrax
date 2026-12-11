@@ -1,0 +1,602 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""Regression gates for the DIST-SCALE-X independent review findings (no physical backends)."""
+
+from __future__ import annotations
+
+import ast
+import json
+import re
+import threading
+import time
+import uuid
+from contextlib import contextmanager
+from pathlib import Path
+
+import pytest
+from tests.qualification.dist_scale_x import _p6_support
+from tests.qualification.dist_scale_x.evidence_manifest import (
+    DistScaleXManifestInvalidError,
+    load_and_validate_manifest_file,
+    manifest_path_for_run,
+)
+from tests.qualification.dist_scale_x.evidence_schema import (
+    CorrectnessInvariantViolation,
+    DistScaleXMetricsSnapshot,
+    EvidenceDisposition,
+)
+
+pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.qualification]
+
+
+@pytest.fixture
+def p6_root(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    """Synthetic manifests never reach the repository proof root."""
+    monkeypatch.setattr(_p6_support, "_REPO_ROOT", tmp_path)
+    return tmp_path
+
+
+def _p6_manifest(run_id: str, *, record_topology: str, manifest_topology: str) -> Path:
+    record = _p6_support.p6_record(
+        record_id=f"{run_id}-r",
+        workload_id="WL-7",
+        dimension_ids=("N",),
+        duration_seconds=1.0,
+        topology_description=record_topology,
+        fault_description="gate probe",
+    )
+    return _p6_support.write_p6_manifest(
+        run_id=run_id,
+        topology_description=manifest_topology,
+        records=(record,),
+    )
+
+
+def test_p6_record_binds_p6_environment_and_validates(p6_root: Path) -> None:
+    path = _p6_manifest(f"gate-p6-{uuid.uuid4().hex[:8]}", record_topology="t", manifest_topology="t")
+    assert path.is_relative_to(p6_root)
+    assert load_and_validate_manifest_file(path) == ()
+
+
+def test_writer_refuses_manifest_that_the_validator_rejects(p6_root: Path) -> None:
+    run_id = f"gate-bad-{uuid.uuid4().hex[:8]}"
+    with pytest.raises(DistScaleXManifestInvalidError, match="topology_description"):
+        _p6_manifest(run_id, record_topology="a", manifest_topology="b")
+    assert not manifest_path_for_run(p6_root, run_id).exists()
+
+
+def test_chaos_matrix_manifest_validates_with_measured_duration(
+    monkeypatch: pytest.MonkeyPatch,
+    p6_root: Path,
+) -> None:
+    from tests.qualification.dist_scale_x import p4_physical_faults, p6_chaos_matrix
+
+    written: list[Path] = []
+
+    def _capture(**kwargs: object) -> Path:
+        path = _p6_support.write_p6_manifest(**kwargs)  # type: ignore[arg-type]
+        written.append(path)
+        return path
+
+    monkeypatch.setattr(p6_chaos_matrix, "require_p5_infra", lambda: None)
+    monkeypatch.setattr(p6_chaos_matrix, "write_p6_manifest", _capture)
+    monkeypatch.setattr(
+        p4_physical_faults,
+        "test_p4_f_event_injected_append_outage_fail_closed",
+        lambda: time.sleep(0.2),
+    )
+    p6_chaos_matrix.test_p6_n_chaos_matrix_delegate("N-05", "event_store_deny")
+
+    assert written[0].is_relative_to(p6_root)
+    assert load_and_validate_manifest_file(written[0]) == ()
+    record = json.loads(written[0].read_text(encoding="utf-8"))["records"][0]
+    assert record["duration_seconds"] >= 0.15
+    assert record["duration_seconds"] != 1.0
+
+
+def test_rss_and_handles_are_measured_without_a_new_dependency() -> None:
+    from tests.qualification.dist_scale_x.wl07_monitoring import process_handles, rss_bytes
+
+    assert rss_bytes() > 1_000_000
+    assert process_handles() > 0
+
+
+def test_latency_windows_use_every_operation_not_one_sample() -> None:
+    from tests.qualification.dist_scale_x.wl07_monitoring import LatencyWindows
+
+    windows = LatencyWindows(window_seconds=900.0, started_at=0.0)
+    for index in range(1000):
+        windows.add(now=index * 1.0, latency_ms=float(index % 100))
+    windows.close()
+    assert windows.sample_count == 1000
+    assert windows.window_p95_ms == (94.0, 94.0)
+    assert windows.overall_p95_ms() == 94.0
+
+
+def test_wl07_mix_matches_locked_profile() -> None:
+    from tests.qualification.dist_scale_x import wl07_profile as profile
+
+    slices = [profile.slice_for(index) for index in range(1000)]
+    shares = {name: slices.count(name) / 10 for name in profile.MIX_PERCENT}
+    assert shares == {"WL-1": 40, "WL-3": 20, "WL-4": 15, "WL-6": 15, "WL-5": 10}
+    pairs = {(profile.slice_for(i), profile.tenant_for(i)) for i in range(1000)}
+    assert len(pairs) == 5 * 3
+    assert profile.WORKERS == 2
+    assert profile.WL6_FAULT_PERCENT == 5
+
+
+def _fake_run(**overrides: object):  # type: ignore[no-untyped-def]
+    from tests.qualification.dist_scale_x import wl07_profile as profile
+
+    clock = [0.0]
+
+    def _sleep(seconds: float) -> None:
+        clock[0] += seconds
+
+    def _ok(op_index: int, tenant_id: str) -> profile.SliceOutcome:
+        return profile.SliceOutcome(ok=True)
+
+    arguments: dict[str, object] = {
+        "executors": {name: _ok for name in profile.MIX_PERCENT},
+        "negatives": {name: (lambda: True) for name in profile.GOVERNANCE_NEGATIVES},
+        "queue_depth": lambda: 3,
+        "rss": lambda: 100.0,
+        "handles": lambda: 10,
+        "duration_s": 10.0,
+        "workers": 2,
+        "clock": lambda: clock[0],
+        "sleep": _sleep,
+    }
+    arguments.update(overrides)
+    return profile.run_wl07_soak(**arguments)  # type: ignore[arg-type]
+
+
+def test_wl07_complete_run_is_pass_only_when_envelope_complete() -> None:
+    from tests.qualification.dist_scale_x import wl07_profile as profile
+
+    result = _fake_run()
+    assert profile.profile_violations(result) == ()
+    assert result.max_queue_depth == 3
+    assert profile.disposition_for(result, envelope_complete=True) is EvidenceDisposition.PASS
+    assert profile.disposition_for(result, envelope_complete=False) is EvidenceDisposition.NOT_RUN
+
+
+@pytest.mark.parametrize(
+    ("overrides", "fragment"),
+    [
+        ({"workers": 1}, "workers"),
+        ({"negatives": {}}, "governance negative"),
+        ({"rss": lambda: None}, "rss"),
+    ],
+)
+def test_wl07_reduced_profile_can_never_pass(overrides: dict[str, object], fragment: str) -> None:
+    from tests.qualification.dist_scale_x import wl07_profile as profile
+
+    result = _fake_run(**overrides)
+    violations = profile.profile_violations(result)
+    assert any(fragment in v for v in violations), violations
+    assert profile.disposition_for(result, envelope_complete=True) is EvidenceDisposition.FAIL
+
+
+def test_wl07_single_workload_loop_can_never_pass() -> None:
+    from tests.qualification.dist_scale_x import wl07_profile as profile
+
+    only_wl5 = {"WL-5": lambda op_index, tenant_id: profile.SliceOutcome(ok=True)}
+    result = _fake_run(executors=only_wl5)
+    assert any("WL-1" in v for v in profile.profile_violations(result))
+    assert profile.disposition_for(result, envelope_complete=True) is EvidenceDisposition.FAIL
+
+
+def test_wl07_correctness_violations_reach_the_record() -> None:
+    from tests.qualification.dist_scale_x import wl07_profile as profile
+
+    def _lost(op_index: int, tenant_id: str) -> profile.SliceOutcome:
+        return profile.SliceOutcome(ok=True, violations=(CorrectnessInvariantViolation.LOST_STATE,))
+
+    executors = {name: _lost for name in profile.MIX_PERCENT}
+    result = _fake_run(executors=executors, negatives={n: (lambda: False) for n in profile.GOVERNANCE_NEGATIVES})
+    assert CorrectnessInvariantViolation.LOST_STATE in result.correctness_violations
+    assert CorrectnessInvariantViolation.GOVERNANCE_BYPASS in result.correctness_violations
+    assert profile.disposition_for(result, envelope_complete=True) is EvidenceDisposition.FAIL
+    metrics = profile.metrics_for(result, envelope_complete=True, min_envelope_seconds=14400)
+    assert isinstance(metrics, DistScaleXMetricsSnapshot)
+    assert metrics.max_queue_depth == 3
+
+
+def test_wl07_http_slice_and_governance_negative_run_on_loopback(tmp_path: Path) -> None:
+    from tests.qualification.dist_scale_x.wl07_backends import HttpSlice
+
+    with HttpSlice(tmp_path) as http:
+        assert http.execute(1, "tenant-c").ok
+        assert http.mse_denial_holds()
+
+
+def test_wl07_queue_slices_run_on_the_product_queue() -> None:
+    from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+    from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
+    from tests.qualification.dist_scale_x.wl07_backends import QueueSlices, build_queue_worker
+
+    store = InMemoryDocumentStore()
+    queue = DocumentStoreTaskQueue(store)
+    worker = build_queue_worker(store, task_name="gate.wl7", effects=[])
+    stop = threading.Event()
+
+    def _drain() -> None:
+        while not stop.is_set():
+            worker.drain_once()
+            time.sleep(0.01)
+
+    thread = threading.Thread(target=_drain, daemon=True)
+    thread.start()
+    try:
+        slices = QueueSlices(queue, task_name="gate.wl7", timeout_s=20.0)
+        first = slices.wl3(1, "tenant-a")
+        second = slices.wl3(2, "tenant-a")
+        plain = slices.wl1(3, "tenant-a")
+        assert first.ok and second.ok and plain.ok
+        assert second.violations == ()
+        assert slices.cross_tenant_read_denied()
+        assert slices.queue_depth(("tenant-a",)) == 0
+    finally:
+        stop.set()
+        thread.join(timeout=10)
+
+
+class _Result:
+    def __init__(self, error: str | None) -> None:
+        self.error = error
+
+
+def test_pg_pause_scenario_counts_every_write_and_checks_recovery() -> None:
+    from tests.qualification.dist_scale_x.p5_network_unavailable import run_pg_pause_scenario
+
+    paused = threading.Event()
+
+    def _execute(op_index: int) -> _Result:
+        return _Result("down" if paused.is_set() else None)
+
+    outcome = run_pg_pause_scenario(
+        pause=paused.set,
+        unpause=paused.clear,
+        execute=_execute,
+        writes=5,
+        interval_s=0.01,
+        pause_seconds=1.0,
+    )
+    assert outcome.attempted == 5
+    assert outcome.errors == 5 and outcome.successes == 0
+    assert outcome.writer_finished and outcome.recovered
+    assert outcome.duration_seconds >= 0.05
+
+
+def test_rabbit_outage_scenario_runs_workload_during_the_outage() -> None:
+    from tests.qualification.dist_scale_x.p5_network_unavailable import run_outage_workload
+
+    down = threading.Event()
+
+    def _publish() -> None:
+        if down.is_set():
+            raise ConnectionError("broker down")
+
+    def _outage() -> None:
+        down.set()
+        time.sleep(0.2)
+        down.clear()
+
+    outcome = run_outage_workload(outage=_outage, publish=_publish, interval_s=0.01)
+    assert outcome.attempts > 1
+    assert outcome.errors > 0
+    assert outcome.recovered
+    assert outcome.max_attempt_seconds < 30.0
+
+
+def test_admission_saturation_admits_exactly_the_limit() -> None:
+    from tests.qualification.dist_scale_x.p5_resource_exhaustion import saturate_admission
+
+    outcome = saturate_admission(limit=4, callers=32, rounds=3)
+    assert outcome.admitted == 4 * 3
+    assert outcome.rejected == 28 * 3
+    assert outcome.max_concurrent == 4
+
+
+def test_reuse_evidence_anchors_resolve_to_tests_at_their_sha() -> None:
+    from tests.qualification.dist_scale_x.p5_j_evidence_contract import reuse_evidence_violations
+
+    assert reuse_evidence_violations("e6020efc3f299afc9ff776fd8a1e4a4ac1ac913c", "wl_06_retry_storm::missing") != ()
+    assert reuse_evidence_violations("0" * 40, "wl_06_retry_storm::missing") != ()
+
+
+def test_batch_with_skipped_targets_is_not_a_pass(tmp_path: Path) -> None:
+    from tests.qualification.dist_scale_x.selection import run_selection_batch
+
+    passing = tmp_path / "test_gate_passing.py"
+    passing.write_text("def test_ok():\n    assert True\n", encoding="utf-8")
+    skipping = tmp_path / "test_gate_skipping.py"
+    skipping.write_text("import pytest\n\ndef test_no():\n    pytest.skip('no infra')\n", encoding="utf-8")
+    argv = (f"--rootdir={tmp_path}", f"--confcutdir={tmp_path}")
+
+    assert run_selection_batch((str(passing),), argv=argv) is None
+    with pytest.raises(pytest.skip.Exception, match="NOT RUN"):
+        run_selection_batch((str(passing), str(skipping)), argv=argv)
+
+
+def test_wl07_run_without_concurrency_can_never_pass() -> None:
+    from tests.qualification.dist_scale_x import wl07_profile as profile
+
+    result = _fake_run(drivers=1, hot_key_burst=1)
+    violations = profile.profile_violations(result)
+    assert any("driver concurrency" in v for v in violations), violations
+    assert any("hot-key" in v for v in violations), violations
+    assert profile.disposition_for(result, envelope_complete=True) is EvidenceDisposition.FAIL
+
+
+def test_wl07_drives_slices_and_hot_key_submissions_concurrently() -> None:
+    from tests.qualification.dist_scale_x import wl07_profile as profile
+
+    lock = threading.Lock()
+    in_flight: dict[str, int] = {}
+    peak = {"all": 0, "hot": 0}
+
+    def _tracked(name: str):  # type: ignore[no-untyped-def]
+        def _execute(op_index: int, tenant_id: str) -> profile.SliceOutcome:
+            key = f"{name}:{tenant_id}"
+            with lock:
+                in_flight[key] = in_flight.get(key, 0) + 1
+                peak["all"] = max(peak["all"], sum(in_flight.values()))
+                if name == "WL-3":
+                    peak["hot"] = max(peak["hot"], in_flight[key])
+            time.sleep(0.01)
+            with lock:
+                in_flight[key] -= 1
+            return profile.SliceOutcome(ok=True)
+
+        return _execute
+
+    result = _fake_run(executors={name: _tracked(name) for name in profile.MIX_PERCENT})
+    assert peak["all"] >= 2 and peak["hot"] >= 2, peak
+    assert profile.profile_violations(result) == ()
+
+
+def test_wl07_queue_depth_is_sampled_while_every_driver_is_blocked() -> None:
+    from tests.qualification.dist_scale_x import wl07_profile as profile
+
+    sampled = threading.Event()
+    calls: list[int] = []
+    released: list[bool] = []
+
+    def _depth() -> int:
+        calls.append(1)
+        if len(calls) >= 2:  # the first call is the start sample
+            sampled.set()
+        return len(calls)
+
+    def _blocked(op_index: int, tenant_id: str) -> profile.SliceOutcome:
+        released.append(sampled.wait(timeout=2.0))
+        return profile.SliceOutcome(ok=True)
+
+    _fake_run(
+        executors={name: _blocked for name in profile.MIX_PERCENT},
+        queue_depth=_depth,
+        queue_every_s=0.01,
+        duration_s=0.1,
+        pause_s=0.01,
+        clock=time.monotonic,
+        sleep=time.sleep,
+    )
+    assert released and all(released)
+
+
+@contextmanager
+def _drained_queue(task_name: str):  # type: ignore[no-untyped-def]
+    from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+    from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
+    from tests.qualification.dist_scale_x.wl07_backends import build_queue_worker
+
+    store = InMemoryDocumentStore()
+    worker = build_queue_worker(store, task_name=task_name, effects=[])
+    stop = threading.Event()
+
+    def _drain() -> None:
+        while not stop.is_set():
+            worker.drain_once()
+            time.sleep(0.01)
+
+    thread = threading.Thread(target=_drain, daemon=True)
+    thread.start()
+    try:
+        yield DocumentStoreTaskQueue(store)
+    finally:
+        stop.set()
+        thread.join(timeout=10)
+
+
+def test_wl07_concurrent_hot_key_submissions_yield_one_task() -> None:
+    from tests.qualification.dist_scale_x import wl07_profile as profile
+    from tests.qualification.dist_scale_x.wl07_backends import QueueSlices
+
+    with _drained_queue("gate.wl7.hot") as queue:
+        slices = QueueSlices(queue, task_name="gate.wl7.hot", timeout_s=20.0)
+        executors = {name: lambda i, t: profile.SliceOutcome(ok=True) for name in profile.MIX_PERCENT}
+        executors["WL-3"] = slices.wl3
+        result = _fake_run(executors=executors, duration_s=1.0)
+    assert result.errors == 0, result.first_errors
+    assert result.correctness_violations == ()
+    assert result.max_hot_key_in_flight >= 2
+
+
+def test_pending_task_count_is_not_capped_at_500() -> None:
+    from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+    from intergrax.queueing.contracts.task_queue import TaskRequest
+    from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
+    from tests.qualification.dist_scale_x.p2_task_load import pending_task_count
+
+    queue = DocumentStoreTaskQueue(InMemoryDocumentStore())
+    for index in range(1200):
+        queue.enqueue(
+            TaskRequest(
+                tenant_id="tenant-a",
+                run_id=f"depth-{index}",
+                task_name="gate.depth",
+                payload=b"x",
+                idempotency_key=f"depth-key-{index}",
+            ),
+        )
+    assert pending_task_count(queue, "tenant-a") == 1200
+    assert pending_task_count(queue, "tenant-b") == 0
+
+
+def test_p4_crash_manifest_validates(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from tests.qualification.dist_scale_x import _p4_support
+
+    monkeypatch.setattr(_p4_support, "_REPO_ROOT", tmp_path)
+    path = _p4_support.write_p4_crash_manifest(
+        dimension_id="G",
+        label="gate probe",
+        topology="P4 gate probe",
+        duration_seconds=1.5,
+    )
+    assert path.is_relative_to(tmp_path)
+    assert load_and_validate_manifest_file(path) == ()
+
+
+def test_wl05_manifest_binds_one_topology(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from tests.qualification.dist_scale_x import _p4_support
+    from tests.qualification.dist_scale_x.wl_05_persistence_heavy import write_wl5_manifest
+
+    monkeypatch.setattr(_p4_support, "_REPO_ROOT", tmp_path)
+    path = write_wl5_manifest(
+        run_id=f"gate-wl05-{uuid.uuid4().hex[:8]}",
+        schema="gate_schema",
+        worker_pids=[1, 2],
+        session_name="gate-session",
+        metrics=DistScaleXMetricsSnapshot(),
+        correctness_violations=(),
+    )
+    assert path.is_relative_to(tmp_path)
+    assert load_and_validate_manifest_file(path) == ()
+
+
+_MANIFEST_WRITE = re.compile(r"write_\w*manifest")
+# Both derive the record disposition from the checked values (FAIL on any violation) before writing.
+_DISPOSITION_DERIVED = {
+    # (file, test): (function that must contain the derivation, marker)
+    ("wl_05_persistence_heavy.py", "test_wl05_persistence_heavy_baseline"): (
+        "write_wl5_manifest",
+        "EvidenceDisposition.FAIL",
+    ),
+    ("wl_07_soak_mixed_load.py", "test_p6_wl07_mixed_soak_stability"): (
+        "test_p6_wl07_mixed_soak_stability",
+        "disposition_for(",
+    ),
+    # writes a synthetic manifest to tmp_path and validates the written file itself
+    ("test_dist_scale_x_l2_evidence_contract_gates.py", "test_l2_manifest_roundtrip_under_tmp_proof_layout"): (
+        "test_l2_manifest_roundtrip_under_tmp_proof_layout",
+        "load_and_validate_manifest_file(path)",
+    ),
+}
+
+
+def _is_check(node: ast.AST) -> bool:
+    """An assert, a raise, pytest.fail or a call to an assert_* helper."""
+    if isinstance(node, ast.Assert | ast.Raise):
+        return True
+    if isinstance(node, ast.Call):
+        name = node.func.id if isinstance(node.func, ast.Name) else getattr(node.func, "attr", "")
+        return name == "fail" or name.lstrip("_").startswith("assert")
+    return False
+
+
+def _assertions_after_manifest_write(path: Path) -> list[tuple[str, int, int]]:
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    found: list[tuple[str, int, int]] = []
+    for function in ast.walk(tree):
+        if not isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef):
+            continue
+        nodes = [n for n in ast.walk(function) if hasattr(n, "lineno")]
+        writes = [
+            n.lineno
+            for n in nodes
+            if isinstance(n, ast.Call)
+            and _MANIFEST_WRITE.fullmatch(n.func.id if isinstance(n.func, ast.Name) else getattr(n.func, "attr", ""))
+        ]
+        if not writes:
+            continue
+        first_write = min(writes)
+        for node in nodes:
+            if node.lineno <= first_write or not _is_check(node):
+                continue
+            if isinstance(node, ast.Assert) and re.search(
+                r"\.(exists|is_file)\(\)|manifest_path", ast.unparse(node.test)
+            ):
+                continue  # checks the written file, not the run
+            found.append((function.name, first_write, node.lineno))
+    return found
+
+
+def _function_source(path: Path, name: str) -> str:
+    source = path.read_text(encoding="utf-8")
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef) and node.name == name:
+            return ast.get_source_segment(source, node) or ""
+    return ""
+
+
+def _ordering_offenders(path: Path) -> list[str]:
+    offenders: list[str] = []
+    for function, write_line, assert_line in _assertions_after_manifest_write(path):
+        derived = _DISPOSITION_DERIVED.get((path.name, function))
+        if derived and derived[1] in _function_source(path, derived[0]):
+            continue
+        offenders.append(f"{path.name}:{function} writes at {write_line}, asserts at {assert_line}")
+    return offenders
+
+
+def test_no_manifest_is_written_before_the_assertions_it_states() -> None:
+    root = Path(__file__).resolve().parent
+    offenders: list[str] = []
+    for path in sorted(root.glob("*.py")):
+        if path.name != Path(__file__).name:
+            offenders.extend(_ordering_offenders(path))
+    assert offenders == []
+
+
+def test_manifest_gate_detects_a_write_before_an_assert(tmp_path: Path) -> None:
+    sample = tmp_path / "sample.py"
+    sample.write_text(
+        "def test_bad():\n    write_p3_manifest()\n    assert ok\n\n"
+        "def test_good():\n    assert ok\n    write_p3_manifest()\n",
+        encoding="utf-8",
+    )
+    assert [name for name, _, _ in _assertions_after_manifest_write(sample)] == ["test_bad"]
+
+
+def test_p5_j_history_check_is_not_run_when_history_is_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+    from tests.qualification.dist_scale_x import p5_j_evidence_contract as contract
+
+    monkeypatch.setattr(contract, "history_available", lambda sha: False)
+    with pytest.raises(pytest.skip.Exception, match="NOT RUN"):
+        contract.test_p5_j_reuse_contract_registered("J-01_competing_writers")
+
+
+def test_wl07_metrics_pin_the_envelope_keys_the_locked_records_name() -> None:
+    from tests.qualification.dist_scale_x import wl07_profile as profile
+
+    complete = profile.metrics_for(_fake_run(), envelope_complete=True, min_envelope_seconds=3600)
+    assert complete.extra["soak_complete_envelope"] == 1.0
+    assert complete.extra["min_envelope_seconds"] == 3600.0
+    short = profile.metrics_for(_fake_run(), envelope_complete=False, min_envelope_seconds=14400)
+    assert short.extra["soak_complete_envelope"] == 0.0
+    assert short.extra["min_envelope_seconds"] == 14400.0
+    # a complete envelope that is not a PASS (here: one worker) never claims completeness
+    failed = profile.metrics_for(_fake_run(workers=1), envelope_complete=True, min_envelope_seconds=14400)
+    assert failed.extra["soak_complete_envelope"] == 0.0
+
+
+def test_ordering_gate_exemption_is_scoped_to_the_function_body(tmp_path: Path) -> None:
+    sample = tmp_path / "wl_05_persistence_heavy.py"
+    sample.write_text(
+        "def helper():\n    return EvidenceDisposition.FAIL\n\n"
+        "def test_wl05_persistence_heavy_baseline():\n    write_p4_manifest()\n    assert ok\n",
+        encoding="utf-8",
+    )
+    assert _ordering_offenders(sample) != []

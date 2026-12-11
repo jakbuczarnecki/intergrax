@@ -10,12 +10,12 @@ import time
 from pathlib import Path
 
 import pytest
-
 from tests.qualification.dist_scale_x._p4_support import (
     new_run_id,
     qual_pg_schema,
     require_p4_pg_infra,
     resolve_pg_dsn,
+    write_p4_crash_manifest,
 )
 from tests.qualification.dist_scale_x.p4_pg_state_inspection import (
     assert_boundary_snapshot,
@@ -77,6 +77,7 @@ def _run_crash_scenario(boundary: BoundaryId, schema: str) -> Path:
 @pytest.mark.parametrize("boundary", ["G-01", "G-02", "G-03", "G-04", "G-05", "G-06"])
 def test_p4_g_crash_boundary_durable_state(boundary: BoundaryId) -> None:
     require_p4_pg_infra()
+    started = time.monotonic()
     schema = qual_pg_schema(f"crash-{boundary.lower()}-{new_run_id('g')}")
     state_path = _run_crash_scenario(boundary, schema)
     handle = handle_from_json(state_path.read_text(encoding="utf-8"))
@@ -91,3 +92,9 @@ def test_p4_g_crash_boundary_durable_state(boundary: BoundaryId) -> None:
         event_id=handle.event_id,
     )
     assert_boundary_snapshot(boundary, snap)
+    write_p4_crash_manifest(
+        dimension_id="G",
+        label=f"g-{boundary.lower()}",
+        topology=f"P4 G staged SIGKILL at {boundary}; PG M; schema={schema}",
+        duration_seconds=time.monotonic() - started,
+    )

@@ -20,3 +20,9 @@
 ## Residual
 
 None for dimension **F** @ `EXECUTION_SHA` on qual PostgreSQL + Docker host used for this run.
+
+## Correction notes (2026-12-11, ECS-S5-34 review findings)
+
+Added after [INDEPENDENT_REVIEW_DIST_SCALE_X.md](enterprise_campaign/ECS-S5-34/INDEPENDENT_REVIEW_DIST_SCALE_X.md). No qualification status is changed here; historical manifests are not edited; re-review is pending.
+
+- (F5) Runs `p4-a-20261027-094853` and `p4-a-20261027-091225` hold only `run.log`; there is no F02 manifest for them. The G and H harness now writes one after its assertions; a rerun on PostgreSQL is required to produce it.

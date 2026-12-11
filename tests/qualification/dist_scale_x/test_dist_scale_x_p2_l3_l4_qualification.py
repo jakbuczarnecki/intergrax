@@ -11,19 +11,17 @@ import uuid
 from pathlib import Path
 
 import pytest
-
+from intergrax.distributed.providers.sqlite_kv_store import SqliteDistributedKVStore
 from intergrax.integrations.providers.document_store.postgresql.bundle import (
     create_postgresql_document_store,
 )
-from intergrax.distributed.providers.sqlite_kv_store import SqliteDistributedKVStore
 from intergrax.integrations.providers.message_bus.rabbitmq.bundle import create_rabbitmq_integration
-from intergrax.queueing.contracts.task_queue import TaskRequest, TaskStatus
+from intergrax.queueing.contracts.task_queue import TaskRequest
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
 from pydantic import BaseModel
 from testing_support.uca6c_r6_r5_9_r4_postgresql_durable_document_store import (
     drop_postgresql_document_schema,
 )
-
 from tests.qualification.dist_scale_x._p2_support import (
     LOCK_ENV_DEFINITION,
     LOCK_TOPOLOGY_TEMPLATE,
@@ -159,6 +157,7 @@ def test_p2_wl01_l4_document_store_scaling_envelope() -> None:
     thr1 = n1.useful_throughput_per_sec(duration)
     thr2 = n2.useful_throughput_per_sec(duration)
     eff = thr2 / (2.0 * thr1) if thr1 > 0 else 0.0
+    assert thr2 > 0.0
     topology = LOCK_TOPOLOGY_TEMPLATE.format(
         n_workers=2,
         in_flight=P2_MAX_IN_FLIGHT,
@@ -194,7 +193,6 @@ def test_p2_wl01_l4_document_store_scaling_envelope() -> None:
     )
     path = write_p2_manifest(run_id=run_id, records=(record,), topology_description=topology)
     assert path.is_file()
-    assert thr2 > 0.0
 
 
 def test_p2_wl01_rabbit_m_two_os_worker_processes() -> None:
@@ -354,9 +352,8 @@ def test_p2_wl02_hot_tenant_tenant_isolation_slice() -> None:
             worker_health=lambda: _assert_workers_alive(workers),
         )
         measure.assert_acceptance_reconciled()
-        cold_completed = (
-            measure.completions_by_tenant.get("tenant-cold-a", 0)
-            + measure.completions_by_tenant.get("tenant-cold-b", 0)
+        cold_completed = measure.completions_by_tenant.get("tenant-cold-a", 0) + measure.completions_by_tenant.get(
+            "tenant-cold-b", 0
         )
         assert cold_completed > 0, "cold tenants must complete work during hot window"
         assert_cross_tenant_queue_fail_closed(

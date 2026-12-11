@@ -6,11 +6,12 @@ from __future__ import annotations
 
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable
 
 from intergrax.queueing.contracts.task_queue import TaskHandle, TaskRequest, TaskStatus
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
+from intergrax.queueing.providers.document_store.document_store_task_queue import _PARTITION_PREFIX
 
 P2_TASK_PAYLOAD_BYTES = 1024
 P2_MAX_IN_FLIGHT = 2
@@ -173,12 +174,20 @@ def run_document_store_completed_work_load(
 
 
 def pending_task_count(queue: DocumentStoreTaskQueue, tenant_id: str) -> int:
-    rows = queue.list_tasks(tenant_id, limit=500)
-    return sum(
-        1
-        for row in rows
-        if row.status in (TaskStatus.PENDING, TaskStatus.RUNNING)
-    )
+    """Count every PENDING or RUNNING task; pages the partition so depth is never capped."""
+    active = {TaskStatus.PENDING.value, TaskStatus.RUNNING.value}
+    depth = 0
+    cursor: str | None = None
+    while True:
+        page = queue.document_store.query(
+            f"{_PARTITION_PREFIX}:{tenant_id}",
+            limit=1000,
+            cursor=cursor,
+        )
+        depth += sum(1 for doc in page.documents if "task_name" in doc.data and str(doc.data.get("status")) in active)
+        cursor = page.next_cursor
+        if cursor is None:
+            return depth
 
 
 def assert_cross_tenant_queue_fail_closed(
