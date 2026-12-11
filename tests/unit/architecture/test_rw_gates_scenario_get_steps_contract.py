@@ -15,7 +15,7 @@ import pytest
 from intergrax.contracts.evaluation_contracts import resolve_eval_scenario_steps
 from tests.unit.architecture.rw_gates_scan_files import scanned_python_files
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO = Path(__file__).resolve().parents[3]
 _ROOTS = ("platform_proofs/scenarios", "agents")

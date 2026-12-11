@@ -7,7 +7,7 @@ import importlib
 import pytest
 from intergrax.utils.attribute_access import optional
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 
 def test_nt_debt_04_enforce_eval_run_digest_guard() -> None:
