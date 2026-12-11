@@ -200,7 +200,6 @@ def test_capacity_event_bridge_records_backpressure() -> None:
                 event_type=RuntimeEventType.GRAPH_BACKPRESSURE,
                 execution_id=mint_execution_id(),
                 tenant_id="t1",
-                execution_id=mint_execution_id(),
                 task_id="task_0123456789abcdef0123456789abcdef",
                 run_id="run_0123456789abcdef0123456789abcdef",
                 attempt_id="attempt_0123456789abcdef0123456789abcdef",
