@@ -4,10 +4,12 @@
 
 from __future__ import annotations
 
+import threading
 import time
 from concurrent.futures import Future as ConcurrentFuture
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FuturesTimeoutError
+from concurrent.futures import wait as wait_for_futures
 from dataclasses import replace
 from typing import TYPE_CHECKING, Protocol, cast, runtime_checkable
 
@@ -183,6 +185,10 @@ class _ToolPhysicalAttemptParentDeadlineExceeded(Exception):
     """Parent execution budget exhausted before or immediately after dependency admission."""
 
 
+class RuntimeToolInvokerShutdownTimeoutError(RuntimeError):
+    """``close()`` could not drain running tool workers within its bound; the invoker is not closed."""
+
+
 class RuntimeToolInvoker:
     """
     Nexus-owned enforcement wrapper for tool invocation.
@@ -195,6 +201,8 @@ class RuntimeToolInvoker:
     - trace start/end/error
     - optional idempotency coordination before external effects
     """
+
+    _CLOSE_DRAIN_TIMEOUT_SECONDS = 30.0
 
     def __init__(
         self,
@@ -238,6 +246,9 @@ class RuntimeToolInvoker:
         # preserves concurrent independent invocations (not max_workers=1).
         self._execution_pool = ThreadPoolExecutor()
         self._execution_pool_closed = False
+        self._inflight_lock = threading.Lock()
+        self._inflight_attempts: set[ConcurrentFuture[BaseModel]] = set()
+        self._close_drain_timeout_seconds = self._CLOSE_DRAIN_TIMEOUT_SECONDS
         self._invocation_wiring_resolver = invocation_wiring_resolver or DelegatingToolInvocationWiringResolver()
         self._governance_evidence_recorder = governance_evidence_recorder
         if effect_crash_injection is None:
@@ -246,11 +257,26 @@ class RuntimeToolInvoker:
             self._effect_crash_injection = effect_crash_injection
 
     def close(self) -> None:
-        """Shut down admission boundary (when configured) and the execution pool."""
+        """Shut down admission boundary (when configured) and the execution pool.
+
+        Running tool workers are drained within a bound. On expiry queued attempts are
+        cancelled and ``RuntimeToolInvokerShutdownTimeoutError`` is raised; the invoker
+        stays not closed, so a later ``close()`` completes once the workers have returned.
+        """
         if self._execution_pool_closed:
             return
         if self._dependency_attempt_boundary is not None:
             self._dependency_attempt_boundary.begin_shutdown()
+        with self._inflight_lock:
+            self._execution_pool.shutdown(wait=False)
+            inflight = set(self._inflight_attempts)
+        _done, running = wait_for_futures(inflight, timeout=self._close_drain_timeout_seconds)
+        if running:
+            self._execution_pool.shutdown(wait=False, cancel_futures=True)
+            raise RuntimeToolInvokerShutdownTimeoutError(
+                f"{len(running)} tool attempt(s) still running after "
+                f"{self._close_drain_timeout_seconds}s shutdown drain",
+            )
         self._execution_pool.shutdown(wait=True)
         if self._dependency_attempt_boundary is not None:
             self._dependency_attempt_boundary.drain_and_close()
@@ -1244,6 +1270,8 @@ class RuntimeToolInvoker:
         policy = contract.retry_policy
         attempts = self._effective_max_attempts(contract, request)
         last_exc: Exception | None = None
+        # Without an idempotency claim the submit still has to be tracked (retry exhaustion).
+        effect_boundary = boundary if boundary is not None else _ExternalEffectBoundary()
 
         for attempt in range(1, attempts + 1):
             if self._cooperative_cancellation_requested(state):
@@ -1307,7 +1335,7 @@ class RuntimeToolInvoker:
                     agent_id,
                     contract,
                     request,
-                    effect_boundary=boundary,
+                    effect_boundary=effect_boundary,
                     physical_attempt_sequence=attempt,
                     pre_effect_claim=pre_effect_claim,
                 )
@@ -1485,9 +1513,8 @@ class RuntimeToolInvoker:
                 code = self._map_error(contract, exc)
                 msg = f"{type(exc).__name__}: {exc}"
                 duration_ms = max(0, int((time.perf_counter() - start_perf) * 1000))
-                effect_started = boundary is not None and boundary.may_have_started
                 if must_abandon_after_retry_exhaustion(
-                    effect_may_have_started=effect_started,
+                    effect_may_have_started=effect_boundary.may_have_started,
                     contract=contract,
                     request=request,
                 ):
@@ -1886,6 +1913,27 @@ class RuntimeToolInvoker:
             return True
         return False
 
+    def _submit_physical_attempt(
+        self,
+        request: ToolExecutionRequest[BaseModel],
+        *,
+        timeout_s: float,
+    ) -> ConcurrentFuture[BaseModel]:
+        """Submit one attempt that must not start once its caller's wait has expired."""
+        start_before = time.monotonic() + timeout_s
+        execute = self._executor.execute
+
+        def _start_within_deadline() -> BaseModel:
+            if time.monotonic() >= start_before:
+                raise FuturesTimeoutError("tool attempt expired before execution started")
+            return execute(request)
+
+        with self._inflight_lock:
+            future = self._execution_pool.submit(_start_within_deadline)
+            self._inflight_attempts.add(future)
+        future.add_done_callback(self._inflight_attempts.discard)
+        return future
+
     def _execute_once(
         self,
         state: RuntimeState,
@@ -1927,16 +1975,25 @@ class RuntimeToolInvoker:
             )
             ext_op.mark_running()
             try:
-                future = self._execution_pool.submit(self._executor.execute, request)
+                future = self._submit_physical_attempt(request, timeout_s=timeout_s)
             except BaseException:
                 ext_op.mark_failed()
                 raise
+            if effect_boundary is not None:
+                effect_boundary.may_have_started = True
             if self._tool_termination_port is not None and ext_op.operation_id is not None:
-                self._tool_termination_port.bind_future(ext_op.operation_id, future)
+                try:
+                    self._tool_termination_port.bind_future(ext_op.operation_id, future)
+                except BaseException:
+                    future.cancel()
+                    ext_op.mark_unknown()
+                    raise
             result: BaseModel | None = None
             try:
                 result = future.result(timeout=timeout_s)
             except FuturesTimeoutError:
+                # A still queued call must never run after it was reported as timed out.
+                future.cancel()
                 ext_op.mark_unknown()
                 raise
             except BaseException as exc:
@@ -1988,22 +2045,37 @@ class RuntimeToolInvoker:
                 physical_attempt_sequence=physical_attempt_sequence,
             )
             ext_op.mark_running()
-            future = self._execution_pool.submit(self._executor.execute, request)
-            if self._tool_termination_port is not None and ext_op.operation_id is not None:
-                self._tool_termination_port.bind_future(ext_op.operation_id, future)
+            future = self._submit_physical_attempt(request, timeout_s=timeout_s)
         except BaseException:
             ext_op.mark_failed()
             dep_boundary.release_after_submit_failure(attempt_handle)
             raise
 
+        if effect_boundary is not None:
+            effect_boundary.may_have_started = True
         dep_boundary.bind_worker(
             attempt_handle,
             cast(ConcurrentFuture[object], future),
         )
+        if self._tool_termination_port is not None and ext_op.operation_id is not None:
+            try:
+                self._tool_termination_port.bind_future(ext_op.operation_id, future)
+            except BaseException:
+                future.cancel()
+                ext_op.mark_unknown()
+                # A running worker keeps its permit until it returns.
+                if not dep_boundary.detach_if_still_running(attempt_handle):
+                    dep_boundary.complete_attached(attempt_handle)
+                raise
 
         try:
             result = future.result(timeout=timeout_s)
         except FuturesTimeoutError:
+            if future.cancel():
+                # Never started: it must not run after it was reported as timed out.
+                ext_op.mark_unknown()
+                dep_boundary.complete_attached(attempt_handle)
+                raise
             if dep_boundary.detach_if_still_running(attempt_handle):
                 ext_op.mark_unknown()
                 raise
@@ -2186,7 +2258,15 @@ class RuntimeToolInvoker:
                     effect_may_have_started=True,
                 )
                 raise
-            out = self._validate_output(contract.output_schema, raw_out)
+            try:
+                out = self._validate_output(contract.output_schema, raw_out)
+            except Exception:
+                coordinator.on_post_claim_exception(
+                    claim_context=claim_context,
+                    contract=contract,
+                    effect_may_have_started=True,
+                )
+                raise
             result = ToolExecutionResult.ok(out)
             coordinator.after_external_effect(
                 claim_context=claim_context,
