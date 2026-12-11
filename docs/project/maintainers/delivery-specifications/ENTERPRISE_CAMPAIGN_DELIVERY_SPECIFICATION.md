@@ -459,7 +459,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Contracts:** C-GATE; I-3.
 - **Depends:** ECS-S1-13.
 - **Results:** exact delta record; negative-control results.
-- **Acceptance:** recorded delta equals exactly the three added and one removed members; classifier source is byte-identical to the baseline; each negative control fails the gate; COMPAT-X gates exit 0.
+- **Acceptance:** recorded delta equals exactly the reviewed member list: the original three added and one removed members plus the attributed later changes (T-IGX-236-A two added, one removed; AFS-W3-22 KR-15 five added; AFS-W3G-09 two added), twelve added and two removed in total (Operator decision 2026-12-11); classifier source is byte-identical to the baseline; each negative control fails the gate; COMPAT-X gates exit 0.
 - **Evidence:** V-GATE; `tests/qualification/compat_x/test_ec04_compat_exact_delta_negative_controls.py`.
 - **Sources:** roadmap EC-08; trace R10.
 
