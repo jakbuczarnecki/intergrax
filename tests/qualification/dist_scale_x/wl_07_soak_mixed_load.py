@@ -182,7 +182,11 @@ def test_p6_wl07_mixed_soak_stability(tmp_path: Path) -> None:
                 dimension_ids=("M",),
                 duration_seconds=result.duration_seconds,
                 topology_description=topology,
-                metrics=metrics_for(result),
+                metrics=metrics_for(
+                    result,
+                    envelope_complete=envelope_complete,
+                    min_envelope_seconds=min_envelope,
+                ),
                 fault_description=fault_description_for(result),
                 disposition=disposition,
                 correctness_violations=result.correctness_violations,

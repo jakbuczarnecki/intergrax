@@ -198,7 +198,7 @@ def test_wl07_correctness_violations_reach_the_record() -> None:
     assert CorrectnessInvariantViolation.LOST_STATE in result.correctness_violations
     assert CorrectnessInvariantViolation.GOVERNANCE_BYPASS in result.correctness_violations
     assert profile.disposition_for(result, envelope_complete=True) is EvidenceDisposition.FAIL
-    metrics = profile.metrics_for(result)
+    metrics = profile.metrics_for(result, envelope_complete=True, min_envelope_seconds=14400)
     assert isinstance(metrics, DistScaleXMetricsSnapshot)
     assert metrics.max_queue_depth == 3
 
@@ -479,13 +479,20 @@ def test_wl05_manifest_binds_one_topology(monkeypatch: pytest.MonkeyPatch, tmp_p
 _MANIFEST_WRITE = re.compile(r"write_\w*manifest")
 # Both derive the record disposition from the checked values (FAIL on any violation) before writing.
 _DISPOSITION_DERIVED = {
-    ("wl_05_persistence_heavy.py", "test_wl05_persistence_heavy_baseline"): "EvidenceDisposition.FAIL",
-    ("wl_07_soak_mixed_load.py", "test_p6_wl07_mixed_soak_stability"): "disposition_for(",
+    # (file, test): (function that must contain the derivation, marker)
+    ("wl_05_persistence_heavy.py", "test_wl05_persistence_heavy_baseline"): (
+        "write_wl5_manifest",
+        "EvidenceDisposition.FAIL",
+    ),
+    ("wl_07_soak_mixed_load.py", "test_p6_wl07_mixed_soak_stability"): (
+        "test_p6_wl07_mixed_soak_stability",
+        "disposition_for(",
+    ),
     # writes a synthetic manifest to tmp_path and validates the written file itself
-    (
-        "test_dist_scale_x_l2_evidence_contract_gates.py",
+    ("test_dist_scale_x_l2_evidence_contract_gates.py", "test_l2_manifest_roundtrip_under_tmp_proof_layout"): (
         "test_l2_manifest_roundtrip_under_tmp_proof_layout",
-    ): "load_and_validate_manifest_file(path)",
+        "load_and_validate_manifest_file(path)",
+    ),
 }
 
 
@@ -526,17 +533,30 @@ def _assertions_after_manifest_write(path: Path) -> list[tuple[str, int, int]]:
     return found
 
 
+def _function_source(path: Path, name: str) -> str:
+    source = path.read_text(encoding="utf-8")
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef) and node.name == name:
+            return ast.get_source_segment(source, node) or ""
+    return ""
+
+
+def _ordering_offenders(path: Path) -> list[str]:
+    offenders: list[str] = []
+    for function, write_line, assert_line in _assertions_after_manifest_write(path):
+        derived = _DISPOSITION_DERIVED.get((path.name, function))
+        if derived and derived[1] in _function_source(path, derived[0]):
+            continue
+        offenders.append(f"{path.name}:{function} writes at {write_line}, asserts at {assert_line}")
+    return offenders
+
+
 def test_no_manifest_is_written_before_the_assertions_it_states() -> None:
     root = Path(__file__).resolve().parent
     offenders: list[str] = []
     for path in sorted(root.glob("*.py")):
-        if path.name == Path(__file__).name:
-            continue
-        for function, write_line, assert_line in _assertions_after_manifest_write(path):
-            marker = _DISPOSITION_DERIVED.get((path.name, function))
-            if marker and marker in path.read_text(encoding="utf-8"):
-                continue
-            offenders.append(f"{path.name}:{function} writes at {write_line}, asserts at {assert_line}")
+        if path.name != Path(__file__).name:
+            offenders.extend(_ordering_offenders(path))
     assert offenders == []
 
 
@@ -556,3 +576,27 @@ def test_p5_j_history_check_is_not_run_when_history_is_missing(monkeypatch: pyte
     monkeypatch.setattr(contract, "history_available", lambda sha: False)
     with pytest.raises(pytest.skip.Exception, match="NOT RUN"):
         contract.test_p5_j_reuse_contract_registered("J-01_competing_writers")
+
+
+def test_wl07_metrics_pin_the_envelope_keys_the_locked_records_name() -> None:
+    from tests.qualification.dist_scale_x import wl07_profile as profile
+
+    complete = profile.metrics_for(_fake_run(), envelope_complete=True, min_envelope_seconds=3600)
+    assert complete.extra["soak_complete_envelope"] == 1.0
+    assert complete.extra["min_envelope_seconds"] == 3600.0
+    short = profile.metrics_for(_fake_run(), envelope_complete=False, min_envelope_seconds=14400)
+    assert short.extra["soak_complete_envelope"] == 0.0
+    assert short.extra["min_envelope_seconds"] == 14400.0
+    # a complete envelope that is not a PASS (here: one worker) never claims completeness
+    failed = profile.metrics_for(_fake_run(workers=1), envelope_complete=True, min_envelope_seconds=14400)
+    assert failed.extra["soak_complete_envelope"] == 0.0
+
+
+def test_ordering_gate_exemption_is_scoped_to_the_function_body(tmp_path: Path) -> None:
+    sample = tmp_path / "wl_05_persistence_heavy.py"
+    sample.write_text(
+        "def helper():\n    return EvidenceDisposition.FAIL\n\n"
+        "def test_wl05_persistence_heavy_baseline():\n    write_p4_manifest()\n    assert ok\n",
+        encoding="utf-8",
+    )
+    assert _ordering_offenders(sample) != []

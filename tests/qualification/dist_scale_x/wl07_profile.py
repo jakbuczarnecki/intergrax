@@ -322,8 +322,16 @@ def fault_description_for(result: Wl07Result) -> str:
     )
 
 
-def metrics_for(result: Wl07Result) -> DistScaleXMetricsSnapshot:
+def metrics_for(
+    result: Wl07Result,
+    *,
+    envelope_complete: bool,
+    min_envelope_seconds: int,
+) -> DistScaleXMetricsSnapshot:
+    complete = disposition_for(result, envelope_complete=envelope_complete) is EvidenceDisposition.PASS
     extra: dict[str, float | int | str] = {
+        "soak_complete_envelope": 1.0 if complete else 0.0,
+        "min_envelope_seconds": float(min_envelope_seconds),
         "op_count": float(sum(result.executed.values())),
         "driver_count": float(result.drivers),
         "max_slots_in_flight": float(result.max_slots_in_flight),
