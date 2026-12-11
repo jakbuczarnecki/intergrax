@@ -96,7 +96,11 @@ class View:
         kept: list[dict] = []
         out: list[dict] = []
         for ev in events:
-            if ev.get("source") != "manual-mark" or not is_intervention(ev) or (ev.get("data") or {}).get("distinct"):
+            if ev.get("source") != "manual-mark" or not is_intervention(ev):
+                out.append(ev)
+                continue
+            if (ev.get("data") or {}).get("distinct"):  # never a duplicate itself, but a later repeat of it is
+                kept.append(ev)
                 out.append(ev)
                 continue
             dup = next((c for c in auto if self._same_act(ev, c, same_kind=False)), None) or next(

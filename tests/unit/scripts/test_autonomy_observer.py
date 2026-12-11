@@ -735,7 +735,7 @@ def test_start_without_goals_monitors_every_open_goal(sb: Sandbox) -> None:
     assert exp.meta["goals"] == ["g1", "g2"]
     for p in sb.goals.glob("*.json"):
         p.unlink()
-    with pytest.raises(SystemExit, match="no open goal"):
+    with pytest.raises(SystemExit, match="no goal found"):
         cli.cmd_init(sb.args(goal=None, exp="e2"), mode="live")
     assert not (sb.data / "e2").exists()  # a refused start leaves nothing behind
     assert cli.cmd_init(sb.args(goal=["x"], exp="e2"), mode="live").meta["goals"] == ["x"]
@@ -807,6 +807,23 @@ def test_manual_mark_is_not_counted_twice(sb: Sandbox, capsys: pytest.CaptureFix
     assert rep["g1"]["metrics"]["hic"]["duplicate_marks"] == 1
     assert rep["g2"]["metrics"]["hic"]["value"] == 1
     assert exp.manual_path.read_text(encoding="utf-8").count('"pr": "1600"') == 3  # nothing is deleted
+
+
+def test_repeat_of_a_distinct_mark_counts_once(sb: Sandbox, capsys: pytest.CaptureFixture[str]) -> None:
+    cli.cmd_init(sb.args(), mode="live")
+    common = ["--data-dir", str(sb.data), "--exp", "e1", "--kind", "merge", "--pr", "5"]
+    assert cli.main(["mark", *common, "--distinct"]) == 0
+    first = _json_out(capsys)
+    assert first["counted"] is True
+    assert cli.main(["mark", *common]) == 0
+    assert _json_out(capsys)["duplicate_of"] == first["marked"]
+
+
+def test_historical_default_includes_finished_goals(sb: Sandbox) -> None:
+    _write_json(sb.goals / "open.json", {**_goal(_items()), "id": "open"})
+    _write_json(sb.goals / "old.json", {**_goal(_items()), "id": "old", "status": "done"})
+    assert cli.cmd_init(sb.args(goal=None, exp="h1"), mode="historical").meta["goals"] == ["old", "open"]
+    assert cli.cmd_init(sb.args(goal=None, exp="l1"), mode="live").meta["goals"] == ["open"]
 
 
 def test_mark_defaults_to_the_only_monitored_goal(sb: Sandbox, capsys: pytest.CaptureFixture[str]) -> None:
