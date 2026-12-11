@@ -109,28 +109,43 @@ PRs are used (inferred).
 
 ## Commands
 
-Run from the repository root (main checkout or any worktree). Default goals: `arch-freeze`, `enterprise-campaign`.
+Agents drive the observer through the on-demand skill `igx-observer` (`/igx-observer <operation> [parameters]`,
+or a natural request such as "start the observer"). Run from the repository root (main checkout or any worktree).
 
 ```powershell
-# start a LIVE experiment (baseline + detached daemon)
-uv run python -m scripts.observer.autonomy_observer start --exp campaigns-1 --goal arch-freeze --goal enterprise-campaign
-# state of the daemon
+# start a LIVE experiment: generated name, every open Goal Record (stopped goals included), 15 s interval;
+# prints {experiment, verified, pid, goals}; refuses while another observer runs (--allow-concurrent)
+uv run python -m scripts.observer.autonomy_observer start
+uv run python -m scripts.observer.autonomy_observer start --exp exp-03 --goal <goal-id> --goal <goal-id>
+# goals a start without --goal would monitor; experiments and which one is CURRENT
+uv run python -m scripts.observer.autonomy_observer goals
+uv run python -m scripts.observer.autonomy_observer list
+# daemon state: duration, goals, age of the last pass and snapshot, collector problems
 uv run python -m scripts.observer.autonomy_observer status
-# record a manual Operator intervention (also: resume, stop, answer, merge, approval, note)
-uv run python -m scripts.observer.autonomy_observer mark --kind intervention --goal arch-freeze --item <ITEM> --note "what was done"
+# manual Operator intervention (kinds: intervention, resume, stop, answer, merge, approval, note);
+# prints the goals it counts for, or duplicate_of when the act is already recorded
+uv run python -m scripts.observer.autonomy_observer mark --kind merge --pr 1600 --goal <goal-id>
 # independent audit verdict for one escalation event
 uv run python -m scripts.observer.autonomy_observer classify --event <event-id> --verdict unnecessary --by <auditor>
-# reports (allowed while running): reports/report-<stamp>.md|json and reports/latest.md
-uv run python -m scripts.observer.autonomy_observer report
+# reports (allowed while running): reports/report-<stamp>.md|json, latest.md, latest-summary.md
+uv run python -m scripts.observer.autonomy_observer report --summary
 uv run python -m scripts.observer.autonomy_observer compare
-uv run python -m scripts.observer.autonomy_observer timeline --goal arch-freeze
+uv run python -m scripts.observer.autonomy_observer timeline --goal <goal-id>
 uv run python -m scripts.observer.autonomy_observer export
-# stop (stop file; the daemon finishes its pass and exits)
+# stop the daemon (never a goal), confirm it ended, write the final report and the evidence zip
 uv run python -m scripts.observer.autonomy_observer stop
-# resume after a reboot (no duplicates)
-uv run python -m scripts.observer.autonomy_observer run --exp campaigns-1
+# restart the CURRENT experiment after a stop or reboot: same goals, sources and interval, data appended
+uv run python -m scripts.observer.autonomy_observer resume
 # historical analysis in its own experiment
 uv run python -m scripts.observer.autonomy_observer historical --exp history-1 --since 2026-12-01T00:00:00Z
 ```
 
-Useful options: `--data-dir`, `--interval` (seconds), `--no-github`, `--foreground`.
+Useful options: `--data-dir`, `--interval` (seconds), `--no-github`, `--foreground`, `stop --no-finalize`.
+
+### Manual marks and double counting
+
+A manual mark that matches an intervention already recorded (from a transcript or an earlier mark) is kept in
+`manual.jsonl` but counted once: within 600 s of it, with no conflicting PR, item or session, and the same PR,
+the same session or a shared goal (an earlier mark must also have the same kind and item). The report shows
+`duplicate_marks`. Use `mark --distinct` for a separate act inside that window. The rule prefers an undercount
+to a double count.
