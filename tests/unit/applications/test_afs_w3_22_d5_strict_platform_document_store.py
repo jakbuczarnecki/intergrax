@@ -16,6 +16,7 @@ from applications.governed_contractor_application.tests.host.strict_serving_test
     install_strict_serving_test_environment,
     strict_serving_settings,
 )
+from intergrax.applications._shared import venv_bundle_runtime_agent_factory_resolver as resolver
 from intergrax.applications._shared.diagnostic_read_wiring import (
     resolve_host_diagnostic_read_dependencies,
 )
@@ -125,3 +126,29 @@ def test_platform_persistence_refuses_a_store_without_the_strict_contracts(tmp_p
             db_path=tmp_path / "platform.db",
             document_store=object(),  # type: ignore[arg-type]
         )
+
+
+def test_artifact_import_hook_survives_an_import_made_while_it_resolves_ownership(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Some CPython patch releases import ``ntpath`` lazily inside ``pathlib``."""
+    original = resolver._resolve_artifact_module
+
+    def _resolve_with_lazy_import(site_packages: Path, module_path: str) -> tuple[Path, bool]:
+        resolver._artifact_aware_import("ntpath")
+        return original(site_packages, module_path)
+
+    monkeypatch.setattr(resolver, "_resolve_artifact_module", _resolve_with_lazy_import)
+    scope = resolver._ArtifactImportScope(
+        artifact_digest="sha256:d5",
+        scope_root="_intergrax_artifact_d5",
+        site_packages=tmp_path,
+    )
+    token = resolver._ActiveArtifactImportScope.set(scope)
+    try:
+        module = resolver._artifact_aware_import("json")
+        assert resolver._ActiveArtifactImportScope.get() is scope
+    finally:
+        resolver._ActiveArtifactImportScope.reset(token)
+    assert module.__name__ == "json"
