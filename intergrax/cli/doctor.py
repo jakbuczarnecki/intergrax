@@ -9,20 +9,21 @@ import subprocess
 import sys
 from pathlib import Path
 
+from intergrax.cli.command_set import PlatformCliCommandSet, resolve_platform_command_set
 from intergrax.utils import attribute_access
 
 
-def register_parser(sub: argparse._SubParsersAction) -> None:
+def register_parser(
+    sub: argparse._SubParsersAction,
+    *,
+    platform_commands: PlatformCliCommandSet | None = None,
+) -> None:
     parser = sub.add_parser("doctor", help="Harness health checks and Tier-3 environment diff")
     parser.add_argument("--ci", action="store_true", help="Exit non-zero on violations")
     parser.add_argument("--root", type=Path, default=Path.cwd())
     doctor_sub = parser.add_subparsers(dest="doctor_command")
     doctor_sub.add_parser("check", help="Run harness health scripts (default)")
-    from intergrax.cli.doctor_diff_app import register_parser as register_diff_app
-    from intergrax.cli.doctor_health_app import register_parser as register_health_app
-
-    register_diff_app(doctor_sub)
-    register_health_app(doctor_sub)
+    (platform_commands or resolve_platform_command_set()).register_doctor_parsers(doctor_sub)
 
 
 def _run_script(script: Path, root: Path) -> tuple[bool, str]:
@@ -40,14 +41,9 @@ def _run_script(script: Path, root: Path) -> tuple[bool, str]:
 
 
 def run_doctor(args: argparse.Namespace) -> int:
-    if attribute_access.optional(args, "doctor_command", None) == "diff-app":
-        from intergrax.cli.doctor_diff_app import run_doctor_diff_app
-
-        return run_doctor_diff_app(args)
-    if attribute_access.optional(args, "doctor_command", None) == "health-app":
-        from intergrax.cli.doctor_health_app import run_doctor_health_app
-
-        return run_doctor_health_app(args)
+    contributed = attribute_access.optional(args, "cli_run", None)
+    if contributed is not None:
+        return int(contributed(args))
 
     root = args.root.resolve()
     checks: list[tuple[str, bool, str]] = []

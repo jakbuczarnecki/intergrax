@@ -1,5 +1,5 @@
 {
-  "freeze_label": "ROADMAP-REPLAY-X L2 @ 05549f9 — shim set delta vs 0612c2a7 historical baseline; re-pinned by T-IGX-041-L at 63005e290 (four heuristic hits added); re-pinned by AFS-W3-22 KR-15 at 2c3c6b23f (five heuristic hits added)",
+  "freeze_label": "ROADMAP-REPLAY-X L2 @ 05549f9 — shim set delta vs 0612c2a7 historical baseline; re-pinned by T-IGX-041-L at 63005e290 (four heuristic hits added); re-pinned by AFS-W3-22 KR-15 at 2c3c6b23f (five heuristic hits added); re-pinned by AFS-W3G-09 at 06db0425a (two heuristic hits added by the module move)",
   "baseline_source_sha": "0612c2a7a263b22a6b72ed5476e0bf0a52cdfea0",
   "lineage_head_sha": "05549f9acb9ecedf910c7470d442bba5d0a27337",
   "added_paths": [
@@ -20,6 +20,8 @@
     "intergrax/applications/_shared/queue_active_work.py",
     "intergrax/applications/_shared/strict_production_serving_launcher.py",
     "intergrax/applications/_shared/venv_bundle_colocated_serving_unit_runtime_accessor.py",
+    "intergrax/applications/harness/app.py",
+    "intergrax/applications/harness/yaml_loader.py",
     "intergrax/contracts/governance/history_continuity.py",
     "intergrax/contracts/governed_external_work_create_follow_on.py",
     "intergrax/contracts/host_orchestration_environment.py",

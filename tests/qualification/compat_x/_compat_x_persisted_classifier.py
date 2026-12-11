@@ -371,7 +371,7 @@ def _exclusion_for_candidate(
             "intergrax/applications/_shared/sqlite_async_task_index.py",
             DurableExclusionReason.SQL_METADATA_NOT_SEMANTIC_PAYLOAD,
         ),
-        ("intergrax/applications/_shared/docker_templates.py", DurableExclusionReason.CACHE_NON_DURABLE),
+        ("intergrax/scaffold/docker_templates.py", DurableExclusionReason.CACHE_NON_DURABLE),
         ("intergrax/applications/_shared/integrations/persistence.py", DurableExclusionReason.TRANSPORT_ONLY_ENCODING),
         # Release CLI: signed zip + manifest hand-off to reference_package_install, not runtime state.
         ("intergrax/applications/_shared/reference_package_release.py", DurableExclusionReason.TRANSPORT_ONLY_ENCODING),

@@ -11,39 +11,10 @@ from unittest.mock import patch
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
 from intergrax.agent_distribution.control_plane_governance import build_activation_mutation_request
-from governed_contractor_application.tests.governed_contractor_ac3_projection import (
-    build_governed_contractor_test_registry_projection,
-)
-from governed_contractor_application.host.factory import create_governed_contractor_backend_app
-from governed_contractor_application.host.settings import GovernedContractorBackendSettings
-from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.applications._shared.harness_control_plane_governance_wiring import (
     build_harness_control_plane_governance,
     resolve_harness_task_control_mutation_boundary,
-)
-from tests.unit.applications.harness_canonical_task_routes_test_support import (
-    mount_canonical_harness_task_routes_for_tests,
-)
-from intergrax.runtime.governance.control_plane_mutation_approval import (
-    ApprovalConsumingControlPlaneMutationEvaluator,
-)
-from intergrax.runtime.governance.control_plane_mutation_policy import (
-    BundleBackedControlPlaneMutationEvaluator,
-)
-from intergrax.applications._shared.task_control_governance import (
-    build_cancel_task_execution_mutation_request,
-)
-from intergrax.applications._shared.task_control_wiring import wire_harness_task_control
-from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
-from intergrax.applications._shared.harness_host_composition import (
-    bootstrap_harness_host_application_plugins,
-    bootstrap_harness_host_platform,
-    resolve_harness_host_event_bus,
-    resolve_harness_host_lifecycle_hook_coordinator,
-    resolve_harness_host_middleware_pipeline,
-    resolve_harness_host_runtime_event_persistence,
 )
 from intergrax.applications._shared.production_agent_platform_runtime import (
     build_production_agent_platform_runtime,
@@ -54,11 +25,17 @@ from intergrax.applications._shared.production_platform_persistence import (
 from intergrax.applications._shared.production_process_composition import (
     ProductionProcessComposition,
 )
+from intergrax.applications._shared.task_control_governance import (
+    build_cancel_task_execution_mutation_request,
+)
+from intergrax.applications._shared.task_control_wiring import wire_harness_task_control
+from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.agent_run_enums import PrincipalType
 from intergrax.contracts.control_plane_mutation import ControlPlaneMutationRequest
 from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 from intergrax.contracts.runtime_policy import EnforcementLevel, PolicyAction, PolicyDecision
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.integrations.contracts.identity_provider import IdentityUser
 from intergrax.runtime.cancellation.coordinator import CancellationCoordinator
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
@@ -66,15 +43,23 @@ from intergrax.runtime.governance.control_plane_mutation_authorization import (
 )
 from intergrax.runtime.task.active_task_registry import ActiveTaskRegistry
 from intergrax.runtime.task.task import Task, TaskContext, TaskState
-from intergrax.runtime.task.unified_task_runner import UnifiedTaskRunner
+from intergrax.scaffold.application_names import ScaffoldApplicationNames
+from intergrax.scaffold.new_application_product import factory_py
 from testing_support.orchestration.orchestration_consequential_effect_reliability_doubles import (
     DurableTestProviderInvocationStore,
 )
-from intergrax.scaffold.application_names import ScaffoldApplicationNames
-from intergrax.scaffold.new_application_product import factory_py
+from tests.unit.applications.harness_canonical_task_routes_test_support import (
+    mount_canonical_harness_task_routes_for_tests,
+)
 from tests.unit.applications.task_control_product_host_test_support import (
     build_task_control_product_harness_host_runtime,
     durable_execution_continuation_state_store_for_tests,
+)
+
+from governed_contractor_application.host.factory import create_governed_contractor_backend_app
+from governed_contractor_application.host.settings import GovernedContractorBackendSettings
+from governed_contractor_application.tests.governed_contractor_ac3_projection import (
+    build_governed_contractor_test_registry_projection,
 )
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
@@ -428,11 +413,7 @@ def test_taskcpm_h1b_governed_contractor_factory_wires_runtime_boundary(
 def test_taskcpm_h7b_local_workspace_factory_wires_runtime_boundary() -> None:
     """LKW factory must pass host runtime into canonical task-control wiring (runtime-boundary)."""
     factory_source = (
-        Path(__file__).resolve().parents[3]
-        / "applications"
-        / "local_workspace_application"
-        / "host"
-        / "factory.py"
+        Path(__file__).resolve().parents[3] / "applications" / "local_workspace_application" / "host" / "factory.py"
     ).read_text(encoding="utf-8")
     assert "wire_harness_task_control" in factory_source
     assert "runtime=runtime" in factory_source

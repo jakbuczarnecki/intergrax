@@ -12,6 +12,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Final
 
+from testing_support.relocated_application_modules import RELOCATED_APPLICATION_MODULES, python_files
 from tests.qualification.state_x._state_x_explicit_mechanism_classifications import (
     EXPLICIT_MECHANISM_CLASSIFICATIONS,
     ExplicitMechanismClassification,
@@ -57,6 +58,7 @@ DISCOVERY_SCAN_ROOTS: Final[tuple[str, ...]] = (
     "agents",
     "applications",
     "intergrax/applications",
+    *RELOCATED_APPLICATION_MODULES,
 )
 
 _DISCOVERY_EXCLUDE_PREFIXES: Final[tuple[str, ...]] = (
@@ -173,9 +175,9 @@ def discover_durable_state_candidates() -> tuple[DiscoveredMechanism, ...]:
     found: dict[str, DiscoveredMechanism] = {}
     for root in DISCOVERY_SCAN_ROOTS:
         base = _REPO_ROOT / root
-        if not base.is_dir():
+        if not base.exists():
             continue
-        for path in base.rglob("*.py"):
+        for path in python_files(base):
             rel = path.relative_to(_REPO_ROOT).as_posix()
             if _excluded(rel):
                 continue
@@ -582,11 +584,17 @@ def assert_current_family_registry_complete() -> None:
 def scan_unclassified_durable_persistence_paths() -> tuple[str, ...]:
     """Legacy filename scan — must remain empty when classification SSOT is complete."""
     hits: list[str] = []
-    for root in ("intergrax/runtime/", "agents/", "applications/", "intergrax/applications/"):
+    for root in (
+        "intergrax/runtime/",
+        "agents/",
+        "applications/",
+        "intergrax/applications/",
+        *RELOCATED_APPLICATION_MODULES,
+    ):
         base = _REPO_ROOT / root
-        if not base.is_dir():
+        if not base.exists():
             continue
-        for path in base.rglob("*.py"):
+        for path in python_files(base):
             rel = path.relative_to(_REPO_ROOT).as_posix()
             if _excluded(rel):
                 continue

@@ -8,6 +8,8 @@ import ast
 import re
 from pathlib import Path
 
+from testing_support.relocated_application_modules import python_files, relocated_application_module_paths
+
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 
 ARCH_MODEL = (
@@ -35,12 +37,7 @@ P0_INVENTORY = (
     / "PLATFORM_EXECUTION_UNIFICATION_P0_BYPASS_INVENTORY.md"
 )
 OWNERSHIP_MODEL = (
-    _REPO_ROOT
-    / "docs"
-    / "project"
-    / "maintainers"
-    / "architecture"
-    / "EXECUTION_ENGINE_OWNERSHIP_MODEL.md"
+    _REPO_ROOT / "docs" / "project" / "maintainers" / "architecture" / "EXECUTION_ENGINE_OWNERSHIP_MODEL.md"
 )
 
 INTERGRAX_ROOT = _REPO_ROOT / "intergrax"
@@ -61,13 +58,12 @@ EXECUTION_CORE_FILE_NAMES = frozenset(
 
 PRODUCTION_SCAN_ROOTS = (
     INTERGRAX_ROOT / "applications",
+    *relocated_application_module_paths(_REPO_ROOT),
     _REPO_ROOT / "applications",
     INTERGRAX_ROOT / "agents",
 )
 
-BYPASS_FORBIDDEN_IMPORT_PREFIXES = (
-    "intergrax.runtime.external_operations.admission.provider_executor",
-)
+BYPASS_FORBIDDEN_IMPORT_PREFIXES = ("intergrax.runtime.external_operations.admission.provider_executor",)
 
 BYPASS_FORBIDDEN_SYMBOL_SUBSTRINGS = ("ExecutionRuntime(",)
 
@@ -153,10 +149,10 @@ ARCH_MODEL_REQUIRED_SECTIONS = (
 
 
 def iter_python_files(root: Path) -> list[Path]:
-    if not root.is_dir():
+    if not root.exists():
         return []
     paths: list[Path] = []
-    for path in root.rglob("*.py"):
+    for path in python_files(root):
         if "__pycache__" in path.parts:
             continue
         paths.append(path)

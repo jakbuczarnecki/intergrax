@@ -27,6 +27,7 @@ from intergrax.tools.registry import ToolRegistry
 from testing_support.catalog_declarative_invoker import (
     build_catalog_declarative_invoker_from_registry,
 )
+from testing_support.relocated_application_modules import python_files, relocated_application_module_paths
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -38,13 +39,14 @@ _PRODUCTION_ROOTS = (
     _REPO / "intergrax" / "runtime",
     _REPO / "intergrax" / "agents",
     _REPO / "intergrax" / "applications",
+    *relocated_application_module_paths(_REPO),
 )
 
 
 def _production_py_files() -> list[Path]:
     paths: list[Path] = []
     for root in _PRODUCTION_ROOTS:
-        paths.extend(root.rglob("*.py"))
+        paths.extend(python_files(root))
     return paths
 
 

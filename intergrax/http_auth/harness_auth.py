@@ -13,7 +13,7 @@ from fastapi import Depends, Header, HTTPException, Request, status
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
 
-from intergrax.applications._shared.harness_principal import (
+from intergrax.http_auth.harness_principal import (
     HarnessAuthenticatedPrincipal,
     api_key_service_harness_principal,
     identity_user_to_harness_principal,

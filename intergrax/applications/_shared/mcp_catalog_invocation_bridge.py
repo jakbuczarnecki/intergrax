@@ -16,7 +16,6 @@ from intergrax.agents.tool_enablement import ToolEnablementProfile
 from intergrax.applications._shared.catalog_tool_child_mse_admission_hook import (
     CatalogToolChildMeaningfulSideEffectAdmissionHook,
 )
-from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.applications._shared.mcp_harness_principal import resolve_mcp_run_agent_identity
 from intergrax.applications._shared.mcp_identity_mode import McpIdentityMode
 from intergrax.applications._shared.mcp_invocation_id import (
@@ -48,6 +47,7 @@ from intergrax.contracts.meaningful_side_effect_authorization import (
 from intergrax.contracts.root_execution_child_work_ingress import (
     RootExecutionChildWorkIngressPort,
 )
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.runtime.cancellation.coordinator import CancellationCoordinator
 from intergrax.runtime.execution.catalog_tool_child_work_port import (
     CatalogToolChildExecutionPort,

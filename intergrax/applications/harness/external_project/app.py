@@ -6,8 +6,7 @@ from __future__ import annotations
 
 import importlib
 
-from intergrax.harness import AgentGraph, HarnessApplication
-from intergrax.integrations.registry.profile import IntegrationProfile
+from intergrax.applications.harness import AgentGraph, HarnessApplication
 from intergrax.integrations.registry.presets import lab_stack
 
 

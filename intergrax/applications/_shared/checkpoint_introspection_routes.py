@@ -6,14 +6,14 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
-from intergrax.applications._shared.harness_auth import (
+from intergrax.debug.progress_service import TaskProgressService
+from intergrax.fastapi_core.context import get_request_context
+from intergrax.http_auth.harness_auth import (
     require_harness_api_key,
     resolve_harness_auth_state_from_app,
     resolve_harness_authenticated_principal,
 )
-from intergrax.applications._shared.harness_principal import HarnessAuthenticatedPrincipal
-from intergrax.debug.progress_service import TaskProgressService
-from intergrax.fastapi_core.context import get_request_context
+from intergrax.http_auth.harness_principal import HarnessAuthenticatedPrincipal
 from intergrax.runtime.long_running.persistence_contract import TaskCheckpointReader
 
 

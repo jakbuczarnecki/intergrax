@@ -7,21 +7,20 @@ from __future__ import annotations
 
 import argparse
 import re
-import sys
 from pathlib import Path
 from textwrap import dedent
 
+from intergrax.scaffold.adr_templates import write_agent_adr_scaffold
 from intergrax.scaffold.agent_layout import (
     agent_docs_dir,
     write_agent_journal_scaffold,
 )
-from intergrax.scaffold.adr_templates import write_agent_adr_scaffold
-from intergrax.scaffold.signal_templates import write_agent_signal_scaffold
-from intergrax.scaffold.tracing_templates import write_agent_tracing_scaffold
 from intergrax.scaffold.doc_templates import (
     render_agent_architecture_doc,
     render_agent_implementation_plan,
 )
+from intergrax.scaffold.signal_templates import write_agent_signal_scaffold
+from intergrax.scaffold.tracing_templates import write_agent_tracing_scaffold
 
 SCAFFOLD_PATTERNS: dict[str, str] = {
     "reflex": "ReflexAgent",
@@ -160,9 +159,7 @@ def _acp_agent_py(
     pattern_import = _PATTERN_IMPORTS[pattern]
     hooks = _acp_agent_hooks(slug, class_name, primary_capability, pattern=pattern)
     if reference:
-        class_doc = (
-            "Harness reference agent — ACP hooks only; host/runtime owns LLM and execution wiring."
-        )
+        class_doc = "Harness reference agent — ACP hooks only; host/runtime owns LLM and execution wiring."
         agent_description = f"Scaffolded {pattern} reference agent"
     else:
         class_doc = "Typed cognitive-pattern agent — implement hooks below (ACP §32.0)."
@@ -203,9 +200,7 @@ def _acp_agent_py(
     )
 
 
-def _acp_contract_py(
-    slug: str, class_name: str, primary_capability: str, *, pattern: str
-) -> str:
+def _acp_contract_py(slug: str, class_name: str, primary_capability: str, *, pattern: str) -> str:
     enum_member = _PATTERN_ENUM_MEMBER[pattern]
     return dedent(
         f'''\
@@ -327,7 +322,9 @@ def _notebook_stub(slug: str, primary_capability: str) -> str:
           {{
            "cell_type": "markdown",
            "metadata": {{}},
-           "source": ["# {slug} experiment (historical / offline)\\n", "\\n", "Prefer ``agent.run()`` — not a canonical production quickstart. For lab/product HTTP use Agent Distribution lifecycle (see AGENT_CREATION_GUIDE Step 4)."]
+           "source": ["# {slug} experiment (historical / offline)\\n", "\\n", "Prefer ``agent.run()`` — not a \
+canonical production quickstart. For lab/product HTTP use Agent Distribution lifecycle (see AGENT_CREATION_GUIDE \
+Step 4)."]
           }},
           {{
            "cell_type": "code",
@@ -358,9 +355,7 @@ def _notebook_stub(slug: str, primary_capability: str) -> str:
     )
 
 
-def _readme(
-    slug: str, class_name: str, capabilities: list[str], *, pattern: str
-) -> str:
+def _readme(slug: str, class_name: str, capabilities: list[str], *, pattern: str) -> str:
     caps = ", ".join(f"`{c}`" for c in capabilities)
     return dedent(
         f"""\
@@ -368,9 +363,12 @@ def _readme(
 
         Typed **{pattern}** cognitive agent — standalone smoke tests under ``agents/{slug}/tests/``.
 
-        **Architecture:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · **Plan:** [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) · **ADRs:** [`docs/project/technical/adr/README.md`](docs/project/technical/adr/README.md)
+        **Architecture:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · **Plan:** \
+[`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) · **ADRs:** \
+[`docs/project/technical/adr/README.md`](docs/project/technical/adr/README.md)
 
-        Full process: [`docs/project/technical/guides/AGENT_CREATION_GUIDE.md`](../../docs/project/technical/guides/AGENT_CREATION_GUIDE.md)
+        Full process: \
+[`docs/project/technical/guides/AGENT_CREATION_GUIDE.md`](../../docs/project/technical/guides/AGENT_CREATION_GUIDE.md)
 
         ## Standalone verification
 
@@ -473,9 +471,7 @@ def create_acp_pattern_agent(
         _acp_contract_py(slug, class_name, primary_capability, pattern=normalized),
         force=force,
     )
-    _write(
-        target / "capabilities.py", _capabilities_py(slug, capabilities), force=force
-    )
+    _write(target / "capabilities.py", _capabilities_py(slug, capabilities), force=force)
     _write(target / "steps" / "__init__.py", "", force=force)
     _write(target / "steps" / "domain_job.py", _domain_job_py(slug), force=force)
     _write(target / "tests" / "__init__.py", "", force=force)
@@ -530,7 +526,7 @@ def create_acp_pattern_agent(
     write_agent_adr_scaffold(agent_dir=target, slug=slug, force=force)
     write_agent_tracing_scaffold(target=target, slug=slug, force=force)
     write_agent_signal_scaffold(target=target, slug=slug, force=force)
-    from intergrax.applications._shared.application_runtime_graph import (
+    from intergrax.application_runtime_graph import (
         agent_distribution_name,
     )
     from intergrax.scaffold.workspace_members import ensure_workspace_member

@@ -17,9 +17,7 @@ from intergrax.skills.registry.profile import SkillProfile
 from intergrax.tools.registry.profile import ToolProfile
 
 _NON_EMPTY = Field(min_length=1)
-SCHEMA_RUNTIME_REGISTRY_PROJECTION_DESCRIPTOR_V1: Final = (
-    "runtime_registry_projection_descriptor.v1"
-)
+SCHEMA_RUNTIME_REGISTRY_PROJECTION_DESCRIPTOR_V1: Final = "runtime_registry_projection_descriptor.v1"
 PROJECTION_DESCRIPTOR_CONTRACT_VERSION: Final = "projection_descriptor_contract.v1"
 
 
@@ -133,8 +131,7 @@ class RuntimeRegistryProjectionDescriptor(BaseModel):
         normalized = _strip_required(value)
         if normalized != PROJECTION_DESCRIPTOR_CONTRACT_VERSION:
             raise ValueError(
-                f"unsupported descriptor contract {normalized!r}; "
-                f"expected {PROJECTION_DESCRIPTOR_CONTRACT_VERSION!r}"
+                f"unsupported descriptor contract {normalized!r}; expected {PROJECTION_DESCRIPTOR_CONTRACT_VERSION!r}"
             )
         return normalized
 
@@ -183,22 +180,14 @@ def build_runtime_registry_projection_descriptor(
     lock_digest = revision.materialized_runtime_lock_digest
     roster_revision_id = roster.effective_roster_revision_id
     if artifact_digest is None:
-        raise RegistryProjectionDescriptorError(
-            "projection input requires materialization_artifact_digest"
-        )
+        raise RegistryProjectionDescriptorError("projection input requires materialization_artifact_digest")
     if lock_id is None or lock_digest is None:
-        raise RegistryProjectionDescriptorError(
-            "runtime revision requires materialized runtime lock identity"
-        )
+        raise RegistryProjectionDescriptorError("runtime revision requires materialized runtime lock identity")
     if roster_revision_id is None:
-        raise RegistryProjectionDescriptorError(
-            "effective roster requires effective_roster_revision_id"
-        )
+        raise RegistryProjectionDescriptorError("effective roster requires effective_roster_revision_id")
     manifest = bundle.manifest
     if not isinstance(manifest, ApplicationManifest):
-        raise RegistryProjectionDescriptorError(
-            "projection descriptor requires ApplicationManifest authority"
-        )
+        raise RegistryProjectionDescriptorError("projection descriptor requires ApplicationManifest authority")
     return RuntimeRegistryProjectionDescriptor(
         application_id=revision.application_id,
         application_environment_id=revision.application_environment_id,
@@ -229,9 +218,7 @@ class InMemoryRuntimeRegistryProjectionDescriptorStore:
         with self._lock:
             existing = self._descriptors.get(revision_id)
             if existing is not None and existing != descriptor:
-                raise RegistryProjectionDescriptorError(
-                    f"conflicting projection descriptor for {revision_id!r}"
-                )
+                raise RegistryProjectionDescriptorError(f"conflicting projection descriptor for {revision_id!r}")
             self._descriptors[revision_id] = descriptor
 
     def get_for_revision(
@@ -245,9 +232,7 @@ class InMemoryRuntimeRegistryProjectionDescriptorStore:
         if descriptor is None:
             return None
         if descriptor.application_id != application_id:
-            raise RegistryProjectionDescriptorError(
-                "projection descriptor application_id mismatch with lookup scope"
-            )
+            raise RegistryProjectionDescriptorError("projection descriptor application_id mismatch with lookup scope")
         if descriptor.application_environment_id != application_environment_id:
             raise RegistryProjectionDescriptorError(
                 "projection descriptor application_environment_id mismatch with lookup scope"

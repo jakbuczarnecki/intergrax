@@ -16,11 +16,12 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
+from testing_support.relocated_application_modules import RELOCATED_APPLICATION_MODULES, python_files
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_SCAN_ROOTS = ("intergrax/runtime", "intergrax/applications", "applications", "agents")
+_SCAN_ROOTS = ("intergrax/runtime", "intergrax/applications", "applications", "agents", *RELOCATED_APPLICATION_MODULES)
 _AREA_PREFIX = "intergrax/runtime/vendor_knowledge/"
 _PROVIDER_PREFIXES = ("intergrax.integrations.providers", "intergrax.integrations._shared")
 
@@ -108,7 +109,7 @@ def _imports_provider_package(tree: ast.AST) -> bool:
 def _provider_importing_modules() -> set[str]:
     found: set[str] = set()
     for root in _SCAN_ROOTS:
-        for path in (_REPO_ROOT / root).rglob("*.py"):
+        for path in python_files(_REPO_ROOT / root):
             relative = path.relative_to(_REPO_ROOT).as_posix()
             parts = path.relative_to(_REPO_ROOT).parts
             if "/tests/" in relative or relative.startswith(_AREA_PREFIX):

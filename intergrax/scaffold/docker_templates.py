@@ -236,11 +236,12 @@ def render_docker_compose(
 
     blocks = [
         "# © Artur Czarnecki. All rights reserved.",
-        f"# Prepare minimal context, then compose:",
+        "# Prepare minimal context, then compose:",
         f"#   uv run python scripts/build/build_application_image.py --application {pkg} \\",
         f"#     --context-dir applications/{pkg}/docker/runtime-context --keep-context --manifest-only",
         f"#   uv run python scripts/build/build_application_image.py --application {pkg} \\",
-        f"#     --tag {short}-application:latest --context-dir applications/{pkg}/docker/runtime-context --keep-context",
+        f"#     --tag {short}-application:latest --context-dir applications/{pkg}/docker/runtime-context "
+        f"--keep-context",
         f"# Or: docker compose -f applications/{pkg}/docker/docker-compose.yml up --build",
         "# (requires runtime-context/ already materialized; same isolation contract as CLI).",
         "",
@@ -333,7 +334,8 @@ def render_build_docker_bat(*, pkg: str, short: str, port: int) -> str:
           exit /b 1
         )
 
-        uv run python scripts/build/build_application_image.py --application %PKG% --tag %IMAGE_TAG% --context-dir applications/%PKG%/docker/runtime-context --keep-context
+        uv run python scripts/build/build_application_image.py --application %PKG% --tag %IMAGE_TAG% --context-dir \
+applications/%PKG%/docker/runtime-context --keep-context
         if errorlevel 1 exit /b 1
 
         echo.
@@ -364,7 +366,7 @@ def render_local_docker_compose_sh(*, pkg: str, short: str, port: int) -> str:
           --context-dir "applications/{pkg}/docker/runtime-context" \
           --materialize-only
 
-        echo "Building and starting {short.replace('_', ' ')} via Docker Compose..."
+        echo "Building and starting {short.replace("_", " ")} via Docker Compose..."
         docker compose -f "$COMPOSE_FILE" up --build -d
 
         echo "Stack is starting. Verify with:"
@@ -390,13 +392,14 @@ def render_local_docker_compose_bat(*, pkg: str, short: str, port: int) -> str:
         )
 
         echo Materializing minimal runtime context for {pkg}...
-        uv run python scripts/build/build_application_image.py --application {pkg} --context-dir applications/{pkg}/docker/runtime-context --materialize-only
+        uv run python scripts/build/build_application_image.py --application {pkg} --context-dir \
+applications/{pkg}/docker/runtime-context --materialize-only
         if errorlevel 1 (
             popd >nul
             exit /b 1
         )
 
-        echo Building and starting {short.replace('_', ' ')} via Docker Compose...
+        echo Building and starting {short.replace("_", " ")} via Docker Compose...
         docker compose -f "%COMPOSE_FILE%" up --build -d
         if errorlevel 1 (
             popd >nul
@@ -451,7 +454,7 @@ def render_local_docker_bootstrap_sh(*, pkg: str, short: str, port: int, route_p
 
         cd "$REPO_ROOT"
 
-        echo "Building {short.replace('_', ' ')} Docker image..."
+        echo "Building {short.replace("_", " ")} Docker image..."
         docker compose -f "$COMPOSE_FILE" build
 
         echo "Starting Ollama service..."

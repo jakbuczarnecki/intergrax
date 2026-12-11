@@ -5,28 +5,19 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
 from intergrax.agent_distribution.control_plane_governance import build_activation_mutation_request
-from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.applications._shared.harness_control_plane_governance_wiring import (
     build_harness_control_plane_governance,
     resolve_harness_task_control_mutation_boundary,
 )
 from intergrax.applications._shared.harness_control_plane_policy_wiring import (
     build_harness_host_control_plane_policy_bundle,
-)
-from pathlib import Path
-
-from tests.unit.applications.task_control_product_host_test_support import (
-    build_task_control_product_harness_host_runtime,
-)
-from tests.unit.applications.harness_canonical_task_routes_test_support import (
-    mount_canonical_harness_task_routes_for_tests,
 )
 from intergrax.applications._shared.task_control import (
     TaskControlValidationError,
@@ -42,7 +33,6 @@ from intergrax.applications._shared.task_control_governance import (
     task_execution_resource_id,
     task_execution_resource_scope,
 )
-from intergrax.applications._shared.task_control_wiring import wire_harness_task_control
 from intergrax.applications.contracts.application_host import ApplicationProfile
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.contracts.agent_run import RequestIdentity
@@ -55,6 +45,7 @@ from intergrax.contracts.runtime_policy_bundle import (
     PolicyBundleRule,
     build_immutable_runtime_policy_bundle,
 )
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.integrations.contracts.identity_provider import IdentityUser
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
@@ -65,7 +56,12 @@ from intergrax.runtime.governance.control_plane_mutation_policy import (
 from intergrax.runtime.policy.runtime_policy_bundle_evaluator import RuntimePolicyBundleEvaluator
 from intergrax.runtime.task.active_task_registry import ActiveTaskBinding, ActiveTaskRegistry
 from intergrax.runtime.task.task import Task, TaskContext, TaskState
-from intergrax.runtime.task.unified_task_runner import UnifiedTaskRunner
+from tests.unit.applications.harness_canonical_task_routes_test_support import (
+    mount_canonical_harness_task_routes_for_tests,
+)
+from tests.unit.applications.task_control_product_host_test_support import (
+    build_task_control_product_harness_host_runtime,
+)
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -659,7 +655,6 @@ async def test_taskcpm_a20_lab_without_boundary_fail_closed() -> None:
 
 def test_taskcpm_a21_http_route_requires_governed_request_shape() -> None:
     task = _task()
-    run_id = mint_run_id()
     app = FastAPI()
     app.state.harness_auth = HarnessAuthState(
         identity_provider=_FakeIdentityProvider(),

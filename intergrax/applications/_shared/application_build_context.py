@@ -15,12 +15,12 @@ import shutil
 import sys
 from pathlib import Path
 
-from intergrax.applications._shared.application_runtime_graph import (
+from intergrax.application_runtime_graph import (
     ApplicationRuntimeGraph,
-    load_application_runtime_graph,
     list_application_projects,
+    load_application_runtime_graph,
 )
-from intergrax.applications._shared.docker_templates import render_runtime_graph_dockerfile
+from intergrax.scaffold.docker_templates import render_runtime_graph_dockerfile
 
 SCHEMA_VERSION = 2
 
@@ -65,9 +65,7 @@ _SECRET_PATTERNS = (
     ),
 )
 
-_PLACEHOLDER_OK = re.compile(
-    r"(?i)(changeme|placeholder|your[_-]|xxx|redacted|example|dummy|\$\{|<.+>)"
-)
+_PLACEHOLDER_OK = re.compile(r"(?i)(changeme|placeholder|your[_-]|xxx|redacted|example|dummy|\$\{|<.+>)")
 
 
 def _is_within(root: Path, path: Path) -> bool:
@@ -123,25 +121,17 @@ def validate_canonical_application_python_syntax(repo_root: Path) -> None:
     applications_root = repo_root / "applications"
     if not applications_root.is_dir():
         return
-    paths = [
-        path
-        for path in sorted(applications_root.rglob("*.py"))
-        if not _should_skip(path, repo_root=repo_root)
-    ]
+    paths = [path for path in sorted(applications_root.rglob("*.py")) if not _should_skip(path, repo_root=repo_root)]
     errors = _collect_python_syntax_errors(paths, display_root=repo_root)
     if errors:
-        raise ApplicationPythonSyntaxError(
-            "APPLICATION_CANONICAL_PYTHON_SYNTAX_FAILED:\n" + "\n".join(errors)
-        )
+        raise ApplicationPythonSyntaxError("APPLICATION_CANONICAL_PYTHON_SYNTAX_FAILED:\n" + "\n".join(errors))
 
 
 def _validate_materialized_runtime_context_syntax(context_root: Path) -> None:
     paths = sorted(context_root.rglob("*.py"))
     errors = _collect_python_syntax_errors(paths, display_root=context_root)
     if errors:
-        raise ApplicationPythonSyntaxError(
-            "DOCKER_RUNTIME_CONTEXT_SYNTAX_FAILED:\n" + "\n".join(errors)
-        )
+        raise ApplicationPythonSyntaxError("DOCKER_RUNTIME_CONTEXT_SYNTAX_FAILED:\n" + "\n".join(errors))
 
 
 def scan_secrets(path: Path, content: bytes) -> None:
@@ -169,17 +159,20 @@ def scan_secrets(path: Path, content: bytes) -> None:
             return
         for pattern in _SECRET_PATTERNS[:3]:  # xapp-, xoxb-, Bearer
             if pattern.search(text) and not _PLACEHOLDER_OK.search(text):
-                raise ValueError(
-                    f"secret-like content rejected in build context: {path}"
-                )
+                raise ValueError(f"secret-like content rejected in build context: {path}")
         return
-    if name_l not in sensitive_names and suffix not in {
-        ".env",
-        ".pem",
-        ".key",
-        ".p12",
-        ".pfx",
-    } and not name_l.endswith(".env"):
+    if (
+        name_l not in sensitive_names
+        and suffix
+        not in {
+            ".env",
+            ".pem",
+            ".key",
+            ".p12",
+            ".pfx",
+        }
+        and not name_l.endswith(".env")
+    ):
         return
     try:
         text = content.decode("utf-8")
@@ -194,9 +187,7 @@ def scan_secrets(path: Path, content: bytes) -> None:
                 _key, _, value = snippet.partition("=")
                 if not value.strip() or _PLACEHOLDER_OK.search(value):
                     continue
-            raise ValueError(
-                f"secret-like content rejected in build context: {path} ({pattern.pattern})"
-            )
+            raise ValueError(f"secret-like content rejected in build context: {path} ({pattern.pattern})")
 
 
 def _copy_filtered_tree(
@@ -215,11 +206,7 @@ def _copy_filtered_tree(
     for dirpath, dirnames, filenames in os.walk(src, followlinks=False):
         current = Path(dirpath)
         _reject_symlink_escape(repo_root, current)
-        dirnames[:] = [
-            d
-            for d in dirnames
-            if d not in skip_dirs and not d.endswith(".egg-info")
-        ]
+        dirnames[:] = [d for d in dirnames if d not in skip_dirs and not d.endswith(".egg-info")]
         rel_dir = current.relative_to(src)
         for name in filenames:
             source_file = current / name
@@ -238,10 +225,6 @@ def _copy_filtered_tree(
 
 
 def _rewrite_workspace_members(root_pyproject: str, members: list[str]) -> str:
-    start = root_pyproject.index("[tool.uv.workspace]")
-    # members table ends before next top-level TOML table at column 0 that is not comments
-    rest = root_pyproject[start:]
-    # Find end: next [[ or [ that starts a new section after members
     match = re.search(
         r"\[tool\.uv\.workspace\][^\[]*?members\s*=\s*\[[^\]]*\]",
         root_pyproject,
@@ -290,9 +273,7 @@ def render_runtime_graph_manifest(
         "direct_agent_dirs": list(graph.direct_agent_dirs),
         "transitive_agent_dirs": list(graph.transitive_agent_dirs),
         "all_agent_dirs": list(graph.all_agent_dirs),
-        "direct_third_party_distributions": list(
-            graph.direct_third_party_distributions
-        ),
+        "direct_third_party_distributions": list(graph.direct_third_party_distributions),
         "included_source_roots": included_source_roots,
         "excluded_tier3_applications": excluded_applications,
         "lock_digest": _lock_digest(lock_path) if lock_path.is_file() else "",
@@ -437,15 +418,11 @@ def materialize_application_build_context(
     for child in (output / "applications").iterdir():
         if child.name in {"__init__.py", graph.application}:
             continue
-        raise ValueError(
-            f"DOCKER_ISOLATION_FAILED: unexpected path in context: {child}"
-        )
+        raise ValueError(f"DOCKER_ISOLATION_FAILED: unexpected path in context: {child}")
 
     # Fail closed: actual agent directories == expected all_agent_dirs
     # (ignore intentional sentinel files such as .keep)
-    actual_agent_dirs = sorted(
-        p.name for p in agents_out.iterdir() if p.is_dir()
-    )
+    actual_agent_dirs = sorted(p.name for p in agents_out.iterdir() if p.is_dir())
     expected_agent_dirs = sorted(graph.all_agent_dirs)
     if actual_agent_dirs != expected_agent_dirs:
         raise ValueError(
@@ -467,9 +444,7 @@ def _guess_env_prefix(application: str) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        description="Materialize a minimal application Docker build context"
-    )
+    parser = argparse.ArgumentParser(description="Materialize a minimal application Docker build context")
     parser.add_argument(
         "--project",
         required=True,

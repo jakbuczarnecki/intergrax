@@ -10,8 +10,8 @@ from fastapi.testclient import TestClient
 from intergrax.applications._shared.checkpoint_introspection_routes import (
     create_checkpoint_introspection_router,
 )
-from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.fastapi_core.context import RequestContext
+from intergrax.http_auth.harness_auth import HarnessAuthState
 
 pytestmark = pytest.mark.unit
 

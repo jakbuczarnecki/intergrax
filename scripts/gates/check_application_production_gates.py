@@ -22,7 +22,7 @@ import shipped_product_manifest_catalog  # noqa: E402, F401
 _CI_DIR = REPO_ROOT / "scripts" / "ci"
 if str(_CI_DIR) not in sys.path:
     sys.path.insert(0, str(_CI_DIR))
-from intergrax.applications._shared.application_runtime_graph import list_application_projects  # noqa: E402
+from intergrax.application_runtime_graph import list_application_projects  # noqa: E402
 
 REQUIRED_FACTORY_MARKERS = (
     "build_harness_host_runtime",

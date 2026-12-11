@@ -54,6 +54,9 @@ from intergrax.applications._shared.registry_projection_descriptor import (
     InMemoryRuntimeRegistryProjectionDescriptorStore,
     RuntimeRegistryProjectionDescriptorStore,
 )
+from intergrax.applications._shared.registry_projection_descriptor_sqlite import (
+    build_sqlite_registry_projection_descriptor_store,
+)
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.control_plane_mutation import (
     ControlPlaneMutationAuthorizationResult,
@@ -125,7 +128,7 @@ def wire_durable_reference_production_lifecycle_services(
     projection_input_store = build_descriptor_backed_projection_input_store(
         durable_store_bundle,
     )
-    descriptor_store = durable_store_bundle.projection_descriptor_store
+    descriptor_store = build_sqlite_registry_projection_descriptor_store(durable_store_bundle.database)
     projection_coordinator = ApplicationRegistryProjectionCoordinator(
         revision_store=revision_store,
         input_store=projection_input_store,

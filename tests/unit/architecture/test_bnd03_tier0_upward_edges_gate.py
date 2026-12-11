@@ -15,7 +15,7 @@ _REPO = Path(__file__).resolve().parents[3]
 _TIER0 = _REPO / "intergrax"
 _TIER0_CLI = _TIER0 / "cli"
 # `intergrax init demo` copies this template into an external project; `echo` is that project's agent.
-_SCAFFOLD_TEMPLATE_IMPORT = "intergrax/scaffold/external_project/app.py: import_module('echo.echo_agent')"
+_SCAFFOLD_TEMPLATE_IMPORT = "intergrax/applications/harness/external_project/app.py: import_module('echo.echo_agent')"
 
 
 def _tier23_roots(repo: Path) -> set[str]:
@@ -45,6 +45,29 @@ def _static_upward_imports(root: Path) -> list[str]:
                     top = alias.name.split(".", 1)[0]
                     if top in {"agents", "applications"}:
                         violations.append(f"{rel} -> {alias.name}")
+    return violations
+
+
+def _imports_of_tier3_namespace(root: Path, repo: Path) -> list[str]:
+    """Imports of ``intergrax.applications`` (Tier-3) from the rest of the ``intergrax`` package."""
+    violations: list[str] = []
+    tier3 = root / "applications"
+    for path in sorted(root.rglob("*.py")):
+        if path.is_relative_to(tier3):
+            continue
+        rel = path.relative_to(repo).as_posix()
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8-sig"))):
+            if isinstance(node, ast.ImportFrom) and node.module:
+                modules = [f"{node.module}.{alias.name}" for alias in node.names]
+            elif isinstance(node, ast.Import):
+                modules = [alias.name for alias in node.names]
+            else:
+                continue
+            violations.extend(
+                f"{rel} -> {module}"
+                for module in modules
+                if module == "intergrax.applications" or module.startswith("intergrax.applications.")
+            )
     return violations
 
 
@@ -128,3 +151,22 @@ def test_intergrax_applications_path_not_flagged(tmp_path: Path) -> None:
     fake.parent.mkdir(parents=True)
     fake.write_text(snippet, encoding="utf-8")
     assert _cli_tier23_module_string_violations(tmp_path) == []
+
+
+def test_lower_tiers_do_not_import_intergrax_applications() -> None:
+    assert _imports_of_tier3_namespace(_TIER0, _REPO) == []
+
+
+@pytest.mark.parametrize(
+    "snippet",
+    [
+        "from intergrax.applications._shared.x import y\n",
+        "from intergrax import applications\n",
+        "def f() -> None:\n    import intergrax.applications.harness\n",
+    ],
+)
+def test_negative_control_tier3_namespace_import_detected(tmp_path: Path, snippet: str) -> None:
+    fake = tmp_path / "intergrax" / "runtime" / "fake.py"
+    fake.parent.mkdir(parents=True)
+    fake.write_text(snippet, encoding="utf-8")
+    assert len(_imports_of_tier3_namespace(tmp_path / "intergrax", tmp_path)) == 1

@@ -1,7 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 # Intergrax framework – proprietary and confidential.
 
-"""Minimal lab FastAPI surface for :class:`~intergrax.harness.app.HarnessApplication`."""
+"""Minimal lab FastAPI surface for :class:`~intergrax.applications.harness.app.HarnessApplication`."""
 
 from __future__ import annotations
 

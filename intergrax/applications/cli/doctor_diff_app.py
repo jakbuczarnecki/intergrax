@@ -34,6 +34,7 @@ def register_parser(sub: argparse._SubParsersAction) -> None:
         "diff-app",
         help="Diff two application environment versions for pre-deploy review",
     )
+    parser.set_defaults(cli_run=run_doctor_diff_app)
     parser.add_argument("--app", required=True, help="Product app_id (legal, research, ...)")
     parser.add_argument("--left", required=True, help="Left manifest version label")
     parser.add_argument("--right", required=True, help="Right manifest version label")

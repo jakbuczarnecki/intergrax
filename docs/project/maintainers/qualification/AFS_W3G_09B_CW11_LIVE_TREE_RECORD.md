@@ -39,3 +39,116 @@ Checked after review of PR #1432. Result: no. It is declared Tier-3, so the 44 f
 - Gap register row FIND-AF2-01: "12 runtime to `intergrax.applications` imports ... PT-WA; PT-G01; PT-S06 ... OPEN."
 
 The `agents` case differs: `intergrax/agents/` has no Tier-2 declaration and the rule table puts it in Tier-0, so the target-name match was a defect. For `applications` the rule table and README agree on Tier-3, so the match is correct. No facade-removal row was found; the placement decision (relocate the 44 importing Tier-0 modules, or move the shared pieces down) remains open under FIND-AF2-01, PT-WA. `check_intergrax_no_applications_imports.py` exits 0 on the live tree (`.tmp/session/w3g-09b/noapp.log`); it covers the `intergrax/runtime` scope of the original finding, not `cli`, `harness`, `scaffold`, `debug` and `agent_distribution`.
+
+## Placement decision and correction of the 44 (AFS-W3G-09 follow-up)
+
+No record reserves the placement decision to the Operator; the correction follows DP-13 (`docs/project/architecture/PLATFORM_FOUNDATION.md`): neutral Tier-0 contracts, Tier-3 builds, no allowlist.
+
+| Source | Count | Correction |
+|---|---|---|
+| `intergrax/debug` | 2 | HTTP authentication primitives moved down to `intergrax/http_auth/`. |
+| `intergrax/scaffold` | 6 | Neutral helpers moved down (`intergrax/application_runtime_graph.py`, `intergrax/scaffold/{build_deploy_doc,docker_templates}.py`). |
+| `intergrax/scaffold` | 9 | `package.json` emission moved to `intergrax/applications/scaffold_support/`, bound to the Tier-0 port `intergrax/scaffold/package_writer.py`. |
+| `intergrax/cli` | 10 | `apps`, `envs`, `init`, `doctor diff-app`, `doctor health-app` moved to `intergrax/applications/cli/`, bound to the Tier-0 port `intergrax/cli/command_set.py`. |
+| `intergrax/harness` | 16 | `HarnessApplication`, `lab_fastapi`, YAML loader and the external project template moved to `intergrax/applications/harness/`; `intergrax.harness` keeps `ApplicationHost`. |
+| `intergrax/agent_distribution` | 1 | The SQLite descriptor store takes the record decoder from Tier-3; the store bundle no longer holds it. |
+
+The two ports are bound by `pyproject.toml` entry points and resolved by `intergrax/core/plugins/first_party.py`, which accepts only the platform distribution and fails closed. The gate rule is unchanged. `tests/unit/architecture/test_bnd03_tier0_upward_edges_gate.py` also rejects `intergrax.applications` imports from the rest of `intergrax/`, including function-local ones.
+
+Result: `uv run python scripts/maintenance/check_closed_world_tier_gate.py` reports OK (44 findings before, 0 after). Still open: wiring of the tier gate and of `check_seam_ledger.py` into the workflows (`.github/` is Operator-tier, Operator merge needed). FIND-AF2-01 status is unchanged; it closes only by independent acceptance.
+
+## Qualification state of PR #1543
+
+Baseline: `origin/development` at `8794fa531`. The affected list has 168 test files (those that reach a changed or moved module).
+
+### (a) Regressions caused by this change, confirmed against the baseline: 5 tests, all fixed
+
+They pass on the baseline and failed on the branch before the fix.
+
+- `tests/qualification/prod_q/test_prod_q_r1_r7_q_env1_strict_production_import_cycle.py::test_env1_g04_no_alternate_projection_store_authority`
+- `tests/unit/applications/architecture/test_npsc3f_runtime_convergence_gate.py::test_npsc3f_lab_fastapi_routes_through_host_execution`
+- `tests/unit/applications/_shared/test_obs_diag_x3_universal_spine_adoption.py::test_x3_surface_discovery_matches_qualification_registry`
+- `tests/unit/test_runtime_graph_semantics.py` (collection error on the old import path)
+- `tests/unit/applications/test_registry_projection_rehydration_architecture_gates.py::test_descriptor_module_has_no_sqlite_imports` (the SQLite store binding moved to `registry_projection_descriptor_sqlite.py`; the gate is unchanged)
+
+### Lost gate coverage found by the review of `c45264e64`
+
+Gates that select files by path or module prefix lost the modules moved out of `intergrax/applications/`. Closed:
+
+- EBH-6 typing gate: discovery now follows `intergrax.http_auth` and the other moved modules. Debt entry `EBH6-DEBT-APP-TYP-08` is kept. The gate reports the same 7 findings as on the baseline; its 2 tests fail on both because of line drift in the debt registry (pre-existing, not changed here).
+- Other path-based gates and inventories, the two maintenance audit scripts and the PDC inventory now also scan the moved modules (`testing_support/relocated_application_modules.py`).
+- PDC changed-since impact map: 10 moved paths mapped to no check (2 failing tests); mapped, and the SSOT JSON regenerated.
+- PDC closed-world inventory was stale after the change (1 test); regenerated.
+
+Runs after the fix: 43 unit gate files, 399 passed and 5 failed (all 5 fail on the baseline); 22 qualification targets, 409 passed, 18 failed, 1 skipped, followed by the PDC inventory file, 11 passed. Of the 18: 2 EBH-6 and 1 COMPAT-X fail on the baseline, 1 is the inventory fixed above, 14 are open (below).
+
+### COMPAT-X re-pin (14 tests red before it)
+
+The move changed the COMPAT-X discovery set: 18 raw candidates added, 1 removed (7565 to 7582). The baseline matched its pins exactly, so the whole delta comes from this change:
+
+- 7 `wire.persistence`: `model_dump` calls of the CLI application commands, moved verbatim from `intergrax/cli/`.
+- 7 `public.export`: the unchanged `__all__` of the harness authoring API, now in `applications/harness/__init__.py`.
+- 2 `compat.shim`: `applications/harness/app.py` and `yaml_loader.py`; heuristic hits on the word "adapter", not shims.
+- 1 `migration.mechanism` moved: `harness_auth.py` (1 added, 1 removed).
+- 1 `migration.mechanism` added: `core/plugins/first_party.py` (helper name `_normalized`), the port loader the move needs.
+- Exclusions also shift 3 line-numbered ids in `agent_distribution/sqlite_stores.py`.
+
+Id-exact delta record: `tests/fixtures/compat_x/repin_pdc_x_p7_delta.json` (`AFS-W3G-09`). Twelve exclusion ids of earlier re-pins were already stale on the baseline; they are not changed here.
+
+### (b) Failures that reproduce on the baseline: 57 tests
+
+Found before the file runs: 16.
+
+- `tests/integration/applications/test_unified_execution_entry_j1.py::test_research_run_uses_unified_task_runner`
+- `tests/acceptance/dx/test_minimal_stack_ttf_run.py::test_minimal_stack_scaffold_and_http_run_under_60s`
+- `tests/unit/applications/architecture/test_gr10_r10_r2_strict_host_decision_policy_adoption.py::test_gr10_r10_r2_missing_generic_production_policy_still_fail_closed`
+- `tests/qualification/prod_q/test_prod_q_r1_strict_http_invocation_identity_qualification.py::test_h10_http_strict_post_accept_quote_traverses_reflex_sanctioned_pis_and_provider`
+- `tests/unit/applications/test_application_environment_state_lifecycle.py` (2 tests)
+- `tests/unit/applications/test_application_host_wiring.py::test_application_host_blocks_agent_selection`
+- `tests/unit/applications/test_application_runtime_graphs.py::test_representative_graphs_unchanged[local_workspace_application-expected_direct0]`
+- `tests/unit/applications/test_application_startup_guards.py::test_local_workspace_factory_http_only_startup`
+- `tests/unit/applications/test_idt_fix_a_authenticated_principal_spine.py::test_idt_r1_t2_metadata_attack_rejected_after_envelope_round_trip`
+- `tests/unit/applications/test_idt_fix_c_hitl_approver_provenance.py::test_c6_missing_pause_record_fails_closed`
+- `tests/unit/applications/local_workspace_application/test_lkw_background_worker_authority.py` (4 tests; `ollama` extra not installed locally)
+- `tests/unit/runtime/architecture/test_npsc4_1_execution_boundary_hardening_gate.py::test_npsc4_1_forbidden_zones_do_not_start_execution_lifecycle`
+
+Found in the file runs below: 41. Each fails on the baseline with the same assertion or exception lines (one differs only in a snapshot id). Counts per file:
+
+- 8 `test_reference_production_lifecycle_launcher.py`, 4 `test_production_composition_store_continuity.py`: `chromadb` not installed
+- 5 `test_rag_entry_point_load.py`, 2 `test_rag_plugin_discovery.py`: no vector store or embedding provider configured
+- 4 `test_task_control_bypass_closure.py`: production pinning requires durable stores
+- 3 `test_check_application_registry.py`, 1 `test_check_application_environment_diff.py`, 1 `test_langgraph_not_required.py`: the script path they call does not exist, or the CLI lists nothing
+- 3 `test_public_reader_documents_contract.py`, 1 `test_adr_scaffold.py`: documentation contract
+- 2 `test_npsc2_canonical_scaffold_execution.py`, 1 `test_scaffold_acceptance.py`: generated code has `NameError: lab_stack` or an `IndentationError` (pre-existing generator defect)
+- 2 `test_check_application_health_score.py`: missing script, `doctor` smoke
+- 1 each: `test_p6_integration_tool_wiring.py`, `test_task_control_host_composition.py`, `test_ue_8b1_budget_architecture_gate.py`, `test_scaffold_application_configuration.py`
+
+The 12 `chromadb` failures hid the composition path that this change touches. With the locked `vector-chroma` extra installed, `test_reference_production_lifecycle_launcher.py` and `test_production_composition_store_continuity.py` pass on the branch (37 passed in the same run). The 2 health-score tests still fail: missing script, `qdrant-client` not installed.
+
+### (c) File runs of the previously unverified files
+
+109 files, run once each under the Operator decision D9, at most two at a time, no xdist: 86 files green, 23 red; 1833 tests passed, 47 failed. The 47: 4 already listed in (b), 41 added to (b), 1 regression in (a), and 1 environmental:
+
+- `test_supply_catalog_entry_point_provenance.py::test_the_shipped_context_entry_point_does_not_block_a_strict_catalog` failed only while the reference enterprise plugin, installed into the local virtual environment by a `tests/conftest.py` fixture in an earlier run, was present. It passes after `uv pip uninstall`.
+
+Not run: no affected file. After the fix in (a): the rehydration gate, descriptor contract, SQLite bounded store and supply catalog files, 25 passed.
+
+`tests/unit/applications/test_application_build_context.py` was reported earlier as a hang. It is not one: 10 passed in 369 s, four materialization tests take 82-105 s each, and one of them took 94.5 s on the baseline.
+
+## Remaining qualification scope for AFS-W3G-09
+
+Acceptance: each gate has a seeded red case and is green at the G2 candidate.
+
+1. Independent review of PR #1543 and the Operator merge decision.
+2. File runs of the affected set: done, see (c). The failures in (b) remain open pre-existing defects outside this item.
+3. Tier gate: green on this branch. Seeded red and green at the G2 candidate stay to be shown there (AFS-G2-01 re-runs the gate set).
+4. Workflow wiring of `check_closed_world_tier_gate.py` and `check_seam_ledger.py`: not done, needs an Operator-merged `.github/` change. The acceptance text does not itself name CI wiring.
+5. The seam ledger entry `tier0_cli_harness_application_wiring` still allows imports that no longer exist; it can be narrowed (`governance/`).
+
+## Overlap with AFS-W3-01
+
+AFS-W3-01 (boundary inversion, PT-WA: DP-13, no upward imports, inversion seams) covers the code change of this PR. `AFS_W3_01_02_10_RED_AT_PREFIX_RECORD.md` records it as MET for NT-BND-04 and the five boundary scripts, and states that `intergrax/cli`, `harness` and `debug` import `intergrax.applications` by design. The CW-11 gate (AFS-W3G-09, PT-G01) classifies those imports as violations, so that statement is superseded by this change.
+
+- AFS-W3G-09 owns: the gates, their seeded red cases, their green state at G2, and the removal of the 44 delivered here.
+- AFS-W3-01 owns: the five boundary scripts and their acceptance, including any widening of `check_intergrax_no_applications_imports.py` to ban `intergrax.applications` in all of `intergrax/`. This PR does not change that script; the BND-03 AST test now enforces the same ban.
+- AFS-W3-01 must not repeat the 44-import inversion. After merge it only needs to cite this PR and correct the "by design" sentence in its record.

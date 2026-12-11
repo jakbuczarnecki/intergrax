@@ -8,17 +8,17 @@ from typing import Literal
 
 from fastapi import HTTPException, Request
 
-from intergrax.applications._shared.harness_auth import (
+from intergrax.applications._shared.wiring_posture import wiring_fails_closed
+from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.http_auth.harness_auth import (
     require_harness_authenticated_principal,
     resolve_harness_auth_state_from_app,
     resolve_harness_authenticated_principal,
 )
-from intergrax.applications._shared.harness_principal import (
+from intergrax.http_auth.harness_principal import (
     harness_principal_to_request_identity,
     reject_identity_assertion_conflicts,
 )
-from intergrax.applications._shared.wiring_posture import wiring_fails_closed
-from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 
 
 def fail_closed_identity_source[IdentitySource: str](

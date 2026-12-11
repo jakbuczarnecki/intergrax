@@ -12,6 +12,7 @@ import textwrap
 from pathlib import Path
 
 import pytest
+from testing_support.relocated_application_modules import RELOCATED_APPLICATION_MODULES, python_files
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -22,7 +23,7 @@ _INTEGRATIONS_PREFIX = "intergrax/integrations/"
 _EBH3_R1_SCAN_ROOTS = ("intergrax", "agents", "applications")
 # Deliberate coverage gap (CW/B1 owns these; EBH-3 does not widen silently).
 _EBH3_R1_UNCOVERED_ROOTS = ("scripts", "testing_support", "platform_proofs")
-_PRIVATE_BREAKER_APPLICATION_ROOTS = ("intergrax/applications", "applications")
+_PRIVATE_BREAKER_APPLICATION_ROOTS = ("intergrax/applications", "applications", *RELOCATED_APPLICATION_MODULES)
 
 _CONTRACT_MODULE = _REPO_ROOT / "intergrax/integrations/contracts/circuit_breaker.py"
 _CONTRACT_FORBIDDEN_IMPORT_PREFIXES = (
@@ -239,9 +240,9 @@ def test_ebh_3_applications_must_not_construct_private_integration_breaker() -> 
     violations: list[str] = []
     for root_rel in _PRIVATE_BREAKER_APPLICATION_ROOTS:
         root = _REPO_ROOT / root_rel
-        if not root.is_dir():
+        if not root.exists():
             continue
-        for path in sorted(root.rglob("*.py")):
+        for path in sorted(python_files(root)):
             if _is_application_docker_runtime_context_mirror(path.relative_to(_REPO_ROOT).parts):
                 continue
             violations.extend(_collect_applications_private_breaker_violations(path))

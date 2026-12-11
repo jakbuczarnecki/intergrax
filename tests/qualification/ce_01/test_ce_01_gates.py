@@ -47,6 +47,7 @@ from intergrax.runtime.nexus.context.iterative_tool_context_assembly import (
     assemble_iterative_tool_planner_messages,
 )
 from intergrax.runtime.nexus.context.uaep_assemble import assemble_uaep_session_messages
+from testing_support.relocated_application_modules import relocated_application_module_paths
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -447,7 +448,7 @@ def test_ce_q15_nexus_canonical_paths_forbid_direct_prompt_injection() -> None:
 
     apps_root = _REPO_ROOT / "intergrax" / "applications"
     if apps_root.is_dir():
-        for path in apps_root.rglob("*.py"):
+        for path in (*apps_root.rglob("*.py"), *relocated_application_module_paths(_REPO_ROOT)):
             text = path.read_text(encoding="utf-8")
             if "DefaultPromptBuilder" in text or "legacy.rag_answers.builders.prompt_builder" in text:
                 rel = path.relative_to(_REPO_ROOT).as_posix()

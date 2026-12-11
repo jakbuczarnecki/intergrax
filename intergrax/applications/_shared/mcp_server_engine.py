@@ -15,7 +15,6 @@ from typing import Any, Protocol, cast
 from fastmcp import FastMCP
 
 from intergrax.agents.tool_enablement import ToolEnablementProfile
-from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.applications._shared.mcp_catalog_invocation_bridge import (
     McpCatalogInvocationComposition,
 )
@@ -53,6 +52,7 @@ from intergrax.contracts.meaningful_side_effect_authorization import (
 from intergrax.contracts.root_execution_transport_detachment_supervision import (
     RootExecutionTransportDetachmentSupervisionPort,
 )
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,

@@ -25,7 +25,7 @@ import uvicorn
 from fastapi import FastAPI
 from fastmcp import FastMCP
 from intergrax.applications._shared.fastapi_mcp import couple_fastapi_with_mcp
-from intergrax.applications._shared.harness_auth import HarnessAuthState
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
 from intergrax.runtime.registry.agent_registry import AgentRegistry

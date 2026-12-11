@@ -12,8 +12,8 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 from fastapi import FastAPI, HTTPException, Request, status
-from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.fastapi_core.context import get_request_context
+from intergrax.http_auth.harness_auth import HarnessAuthState
 
 
 @dataclass(frozen=True, slots=True)

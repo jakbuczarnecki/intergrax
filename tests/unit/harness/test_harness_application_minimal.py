@@ -7,7 +7,7 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 from intergrax.applications.contracts.graph_builder import AgentGraph
-from intergrax.harness import HarnessApplication
+from intergrax.applications.harness import HarnessApplication
 from intergrax.integrations.registry.presets import lab_stack
 
 from echo.echo_agent import EchoAgent

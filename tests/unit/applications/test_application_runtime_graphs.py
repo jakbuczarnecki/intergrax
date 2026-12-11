@@ -12,8 +12,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
-
-from intergrax.applications._shared.application_runtime_graph import (
+from intergrax.application_runtime_graph import (
     agent_dir_from_distribution,
     agent_distribution_name,
     list_agent_projects,
@@ -59,16 +58,14 @@ def _agent_pyproject(
     workspace_sources: list[str] | None = None,
 ) -> str:
     dep_lines = ",\n".join(f'  "{d}"' for d in deps)
-    sources = workspace_sources or [
-        s for s in deps if s.startswith("intergrax-") or s == "Intergrax-ai"
-    ]
+    sources = workspace_sources or [s for s in deps if s.startswith("intergrax-") or s == "Intergrax-ai"]
     # Strip extras / markers for source keys
     source_keys: list[str] = []
     for s in sources:
         key = re.split(r"[<>=!~\[]", s.strip(), maxsplit=1)[0].strip()
         if key not in source_keys:
             source_keys.append(key)
-    source_block = "\n".join(f'{k} = {{ workspace = true }}' for k in source_keys)
+    source_block = "\n".join(f"{k} = {{ workspace = true }}" for k in source_keys)
     return f"""
     [project]
     name = "{dist}"
@@ -150,9 +147,7 @@ def _build_fixture_repo(
                 root / "applications" / other_app / "pyproject.toml",
                 _app_pyproject(dist=other_dist, deps=other_deps),
             )
-            (root / "applications" / other_app / "__init__.py").write_text(
-                "", encoding="utf-8"
-            )
+            (root / "applications" / other_app / "__init__.py").write_text("", encoding="utf-8")
 
 
 # ---------------------------------------------------------------------------
@@ -170,9 +165,7 @@ def test_every_application_declares_selected_agents() -> None:
         deps = data["project"]["dependencies"]
         for agent in graph.direct_agent_dirs:
             dist = agent_distribution_name(agent)
-            assert any(dep.startswith(dist) for dep in deps), (
-                f"{app} missing declared agent {dist}"
-            )
+            assert any(dep.startswith(dist) for dep in deps), f"{app} missing declared agent {dist}"
             assert data["tool"]["uv"]["sources"][dist] == {"workspace": True}
 
 
@@ -184,10 +177,7 @@ def test_imported_agents_are_declared() -> None:
         imported = _static_top_level_imports(REPO / "applications" / app) & agents
         declared = set(graph.all_agent_dirs)
         missing = imported - declared
-        assert not missing, (
-            f"{app} imports undeclared agents {sorted(missing)}; "
-            f"declared={sorted(declared)}"
-        )
+        assert not missing, f"{app} imports undeclared agents {sorted(missing)}; declared={sorted(declared)}"
 
 
 @pytest.mark.gate
@@ -202,9 +192,7 @@ def test_every_agent_has_project_metadata() -> None:
         assert pyproject.is_file(), f"missing agent project: {pyproject}"
         data = _load_toml(pyproject)
         assert data["project"]["name"] == agent_distribution_name(path.name)
-        assert any(
-            dep.startswith("Intergrax-ai") for dep in data["project"]["dependencies"]
-        )
+        assert any(dep.startswith("Intergrax-ai") for dep in data["project"]["dependencies"])
         assert not any(
             "application" in dep.lower() and "intergrax-ai" not in dep.lower()
             for dep in data["project"]["dependencies"]
@@ -227,10 +215,9 @@ def test_no_application_depends_on_another_application_dist() -> None:
         data = _load_toml(REPO / "applications" / app / "pyproject.toml")
         for dep in data["project"]["dependencies"]:
             name = re.split(r"[<>=!~\[]", dep.strip(), maxsplit=1)[0].strip()
-            assert not (
-                name.lower().startswith("intergrax-")
-                and name.lower().endswith("-application")
-            ), f"{app} depends on Tier-3 package {name}"
+            assert not (name.lower().startswith("intergrax-") and name.lower().endswith("-application")), (
+                f"{app} depends on Tier-3 package {name}"
+            )
 
 
 @pytest.mark.gate
@@ -295,9 +282,7 @@ def test_production_fleet_has_no_agent_to_agent_edges() -> None:
         ),
     ],
 )
-def test_representative_graphs_unchanged(
-    app: str, expected_direct: tuple[str, ...]
-) -> None:
+def test_representative_graphs_unchanged(app: str, expected_direct: tuple[str, ...]) -> None:
     graph = load_application_runtime_graph(REPO, app)
     assert graph.direct_agent_dirs == expected_direct
     assert graph.transitive_agent_dirs == ()

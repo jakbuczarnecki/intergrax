@@ -68,9 +68,7 @@ def render_build_deploy_doc(
     agents_csv = ", ".join(agent_dirs)
     tests_dir = tests_pkg or "tests"
     display_title = display or _display_name(short)
-    health = health_path or (
-        f"{route_prefix}/agents" if profile == "lab" else "/health"
-    )
+    health = health_path or (f"{route_prefix}/agents" if profile == "lab" else "/health")
     run_section = ""
     if profile == "lab":
         run_section = dedent(
@@ -105,9 +103,11 @@ def render_build_deploy_doc(
         f"""\
         # Build & deploy — {display_title}
 
-        Tier-3 application package: ``applications/{pkg}/``. This document is the **operational runbook** for local development, verification, and container deployment.
+        Tier-3 application package: ``applications/{pkg}/``. This document is the **operational runbook** for local \
+development, verification, and container deployment.
 
-        > Quick overview: [`README.md`](../README.md) · Layout canon: [`applications/USAGE.md`](../USAGE.md) · Engine API: [`intergrax/applications/USAGE.md`](../../intergrax/applications/USAGE.md)
+        > Quick overview: [`README.md`](../README.md) · Layout canon: [`applications/USAGE.md`](../USAGE.md) · \
+Engine API: [`intergrax/applications/USAGE.md`](../../intergrax/applications/USAGE.md)
 
         ---
 
@@ -115,7 +115,8 @@ def render_build_deploy_doc(
 
         | Tool | Purpose |
         |------|---------|
-        | [uv](https://docs.astral.sh/uv/) | Workspace lock + application project ``applications/{pkg}/pyproject.toml`` |
+        | [uv](https://docs.astral.sh/uv/) | Workspace lock + application project \
+``applications/{pkg}/pyproject.toml`` |
         | Repo clone | Monorepo; **build context is always repository root** |
         | Docker (optional) | Image build via ``docker/`` |
         | Docker Buildx (recommended) | Per-app ``.dockerignore`` via ``--ignorefile`` |
@@ -141,7 +142,8 @@ def render_build_deploy_doc(
         cp applications/{pkg}/.env.example applications/{pkg}/.env
         ```
 
-        Edit ``.env`` (gitignored). Variables use the application prefix **`{env_prefix}`** — do not put app secrets only in the repository-root ``.env``.
+        Edit ``.env`` (gitignored). Variables use the application prefix **`{env_prefix}`** — do not put app \
+secrets only in the repository-root ``.env``.
 
         | Variable | Default | Role |
         |----------|---------|------|
@@ -207,7 +209,8 @@ def render_build_deploy_doc(
         applications\\{pkg}\\docker\\build-docker.bat
         ```
 
-        Override image tag: ``IMAGE_TAG=my-registry/{short}:1.0.0`` (sh) or ``build-docker.bat my-registry/{short}:1.0.0`` (bat).
+        Override image tag: ``IMAGE_TAG=my-registry/{short}:1.0.0`` (sh) or ``build-docker.bat \
+my-registry/{short}:1.0.0`` (bat).
 
         ### Manual — BuildKit
 
@@ -228,11 +231,13 @@ def render_build_deploy_doc(
 
         - First build can take several minutes (``uv sync --project applications/{pkg}`` inside the image).
         - Application ``pyproject.toml`` is the dependency source of truth (Intergrax extras selected there).
-        - Root ``pyproject.toml`` already declares disjoint Linux/Windows uv environments; Dockerfile must not rewrite platform markers.
+        - Root ``pyproject.toml`` already declares disjoint Linux/Windows uv environments; Dockerfile must not \
+rewrite platform markers.
         - Image ``HEALTHCHECK`` probes ``{health}``.
         - Scripts use BuildKit when ``docker buildx`` is available; otherwise they fall back to ``docker build``.
         - Dockerfile runs a **build-time factory smoke** (MCP/scheduler/interactions disabled) before the runtime stage.
-        - ``docker-compose.yml`` sets an explicit Compose project ``name:`` so Docker Desktop does not label the stack ``docker``.
+        - ``docker-compose.yml`` sets an explicit Compose project ``name:`` so Docker Desktop does not label the \
+stack ``docker``.
 
         ---
 
@@ -277,8 +282,10 @@ def render_build_deploy_doc(
           registry snapshot; global catalog graphs are opt-in via explicit ``catalog=...``.
         - **Optional MCP:** HTTP-only startup (``INCLUDE_MCP=false`` default) must not import ``fastmcp``,
           ``mcp``, or ``fastapi_mcp``; enable MCP explicitly via ``{env_prefix}INCLUDE_MCP=true``.
-        - **Minimal Docker closure:** copy only agent packages required by the application roster (plus shared packages), never ``COPY agents/ ./agents/`` by default.
-        - **Feedback loop:** every LKW runtime/deployment issue should be evaluated as a platform/scaffold feedback signal, not only as an application-local patch.
+        - **Minimal Docker closure:** copy only agent packages required by the application roster (plus shared \
+packages), never ``COPY agents/ ./agents/`` by default.
+        - **Feedback loop:** every LKW runtime/deployment issue should be evaluated as a platform/scaffold feedback \
+signal, not only as an application-local patch.
 
         ---
 
@@ -286,7 +293,8 @@ def render_build_deploy_doc(
 
         - [ ] ``INTERGRAX_ENV=prod`` and application-prefixed secrets in orchestrator / ``.env``, not committed
         - [ ] ``{env_prefix}*`` reviewed against ``host/settings.py``
-        - [ ] Image tagged and pushed to your registry: ``docker tag {short}-application <registry>/{short}-application:<version>``
+        - [ ] Image tagged and pushed to your registry: ``docker tag {short}-application \
+<registry>/{short}-application:<version>``
         - [ ] Health check wired to ``GET {health}`` (or orchestrator equivalent)
         - [ ] Agent roster in ``manifest.py`` matches agents copied in ``docker/Dockerfile`` / ``.dockerignore``
 

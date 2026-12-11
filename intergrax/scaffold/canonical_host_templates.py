@@ -250,7 +250,7 @@ def render_canonical_mcp_server_py(
 
         from fastmcp import FastMCP
 
-        from intergrax.applications._shared.harness_auth import HarnessAuthState
+        from intergrax.http_auth.harness_auth import HarnessAuthState
         from intergrax.applications._shared.mcp_nexus_server import build_nexus_mcp_server
         from intergrax.applications._shared.run_route_identity import resolve_run_route_tenant
         from intergrax.runtime.execution.host_task import HostTaskExecutionPort

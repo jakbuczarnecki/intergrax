@@ -8,6 +8,7 @@ import ast
 from pathlib import Path
 
 import pytest
+from testing_support.relocated_application_modules import python_files, relocated_application_module_paths
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -75,12 +76,15 @@ _UNIFIED_TASK_RUNNER_HARNESS_ALLOWLIST_ROOTS = (
     _REPO_ROOT / "intergrax" / "eval",
     _REPO_ROOT / "intergrax" / "experiments",
     _REPO_ROOT / "intergrax" / "harness",
+    _REPO_ROOT / "intergrax" / "applications" / "harness",
+    _REPO_ROOT / "intergrax" / "applications" / "scaffold_support",
     _REPO_ROOT / "intergrax" / "scaffold",
 )
 
 _FORBIDDEN_INTAKE_SCAN_ROOTS = (
     _APPLICATIONS_ROOT,
     _SHARED_APPLICATIONS_ROOT,
+    *relocated_application_module_paths(_REPO_ROOT),
     _INTERACTIONS_ROOT,
     _NEXUS_ROOT,
     _SCHEDULER_ROOT,
@@ -130,7 +134,7 @@ def _call_name(func: ast.AST) -> str | None:
 
 def _iter_python_files(root: Path) -> list[Path]:
     paths: list[Path] = []
-    for path in root.rglob("*.py"):
+    for path in python_files(root):
         if _path_excluded(path):
             continue
         paths.append(path)
@@ -189,9 +193,7 @@ def test_npsc4_1_task_run_bridge_has_no_intake_identity_helper() -> None:
 
 def test_npsc4_1_application_intake_does_not_mint_execution_identity() -> None:
     violations = _collect_intake_forbidden_calls(forbidden=_IDENTITY_INTAKE_FORBIDDEN_CALLS)
-    assert violations == [], (
-        "application intake must not mint execution identity: " + ", ".join(violations)
-    )
+    assert violations == [], "application intake must not mint execution identity: " + ", ".join(violations)
 
 
 def test_npsc4_1_interactions_do_not_mint_execution_identity() -> None:
@@ -199,9 +201,7 @@ def test_npsc4_1_interactions_do_not_mint_execution_identity() -> None:
         (_INTERACTIONS_ROOT,),
         forbidden=_IDENTITY_INTAKE_FORBIDDEN_CALLS,
     )
-    assert violations == [], (
-        "interaction intake must not mint execution identity: " + ", ".join(violations)
-    )
+    assert violations == [], "interaction intake must not mint execution identity: " + ", ".join(violations)
 
 
 def test_npsc4_1_nexus_does_not_mint_or_bind_execution_identity() -> None:
@@ -222,9 +222,7 @@ def test_npsc4_1_scheduler_does_not_mint_execution_identity() -> None:
         (_SCHEDULER_ROOT,),
         forbidden=_IDENTITY_INTAKE_FORBIDDEN_CALLS | frozenset({"mint_task_id"}),
     )
-    assert violations == [], (
-        "scheduler must not mint execution identity: " + ", ".join(violations)
-    )
+    assert violations == [], "scheduler must not mint execution identity: " + ", ".join(violations)
 
 
 def test_npsc4_1_explicit_non_production_demo_allowlist_is_minimal_and_exact() -> None:
@@ -236,9 +234,7 @@ def test_npsc4_1_explicit_non_production_demo_allowlist_is_minimal_and_exact() -
 
 
 def test_npsc4_1_non_production_demo_classification_rejects_filename_pattern() -> None:
-    assert _is_explicit_non_production_demo(
-        "applications/governed_contractor_application/host/offline_demo.py"
-    )
+    assert _is_explicit_non_production_demo("applications/governed_contractor_application/host/offline_demo.py")
     assert not _is_explicit_non_production_demo("applications/example/host/offline_demo.py")
     assert not _is_explicit_non_production_demo("applications/example/offline_demo.py")
 
@@ -248,9 +244,8 @@ def test_npsc4_1_forbidden_zones_do_not_bind_execution_identity() -> None:
         _FORBIDDEN_INTAKE_SCAN_ROOTS,
         forbidden=frozenset({_IDENTITY_BIND_CALL}),
     )
-    assert violations == [], (
-        "bind_active_execution_identity must remain owned by ExecutionBoundary: "
-        + ", ".join(violations)
+    assert violations == [], "bind_active_execution_identity must remain owned by ExecutionBoundary: " + ", ".join(
+        violations
     )
 
 
@@ -260,9 +255,7 @@ def test_npsc4_1_forbidden_zones_do_not_start_execution_lifecycle() -> None:
         forbidden=_LIFECYCLE_CALLS,
     )
     scoped = [item for item in violations if item.split(":")[0] not in _LIFECYCLE_ALLOWED_FILES]
-    assert scoped == [], (
-        "lifecycle start must remain owned by ExecutionRuntime adapters: " + ", ".join(scoped)
-    )
+    assert scoped == [], "lifecycle start must remain owned by ExecutionRuntime adapters: " + ", ".join(scoped)
 
 
 def _annotation_base_name(node: ast.AST | None) -> str | None:
@@ -316,9 +309,7 @@ def _unified_task_runner_delegates_execute(tree: ast.Module) -> None:
                 and func.value.value.id == "self"
             ):
                 return
-    raise AssertionError(
-        "UnifiedTaskRunner.run_task must delegate via await self._execution.execute(...)"
-    )
+    raise AssertionError("UnifiedTaskRunner.run_task must delegate via await self._execution.execute(...)")
 
 
 def _module_imports_nexus_runtime(tree: ast.Module) -> list[str]:
@@ -340,9 +331,7 @@ def test_npsc4_1_unified_task_runner_classified_harness_scheduling_only() -> Non
     _unified_task_runner_init_execution_port(tree)
     _unified_task_runner_delegates_execute(tree)
     nexus_imports = _module_imports_nexus_runtime(tree)
-    assert nexus_imports == [], (
-        "UnifiedTaskRunner must not import private Nexus runtime: " + ", ".join(nexus_imports)
-    )
+    assert nexus_imports == [], "UnifiedTaskRunner must not import private Nexus runtime: " + ", ".join(nexus_imports)
     for token in ("mint_run_id", "mint_attempt_id", "mint_execution_id", "mint_task_id"):
         assert token not in source
 
@@ -357,8 +346,7 @@ def test_npsc4_1_tier3_factories_do_not_reference_unified_task_runner() -> None:
         if "UnifiedTaskRunner" in source:
             violations.append(f"{rel}: UnifiedTaskRunner")
     assert violations == [], (
-        "Tier-3 factories must route through HostTaskExecutionPort, not UnifiedTaskRunner: "
-        + ", ".join(violations)
+        "Tier-3 factories must route through HostTaskExecutionPort, not UnifiedTaskRunner: " + ", ".join(violations)
     )
 
 

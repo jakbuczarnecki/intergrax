@@ -23,7 +23,7 @@ from unittest.mock import AsyncMock
 
 import httpx
 import pytest
-from intergrax.applications._shared.harness_auth import HarnessAuthState
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from tests.qualification.mcp_server_x.reference_app.build import (

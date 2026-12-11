@@ -34,6 +34,7 @@ def register_parser(sub: argparse._SubParsersAction) -> None:
         "health-app",
         help="Score Tier-3 application environment health for release review",
     )
+    parser.set_defaults(cli_run=run_doctor_health_app)
     parser.add_argument("--app", required=True, help="Product app_id (legal, research, ...)")
     parser.add_argument("--json", action="store_true", help="Emit JSON health artifact")
     parser.add_argument(

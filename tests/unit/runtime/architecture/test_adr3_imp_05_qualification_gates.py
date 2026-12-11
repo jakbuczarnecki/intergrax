@@ -13,6 +13,7 @@ from intergrax.agents.persistence.tool_invoker_wiring import (
     resolve_declarative_tool_invoker_from_metadata,
 )
 from intergrax.contracts.acp_metadata_keys import AcpMetadataKey
+from testing_support.relocated_application_modules import python_files, relocated_application_module_paths
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -22,6 +23,7 @@ _PRODUCTION_ROOTS = (
     _REPO / "intergrax" / "runtime",
     _REPO / "intergrax" / "agents",
     _REPO / "intergrax" / "applications",
+    *relocated_application_module_paths(_REPO),
 )
 
 _DECLARATIVE_FLOW_PATHS = (
@@ -77,7 +79,7 @@ ADR3_QUALIFICATION_TEST_PATHS: tuple[str, ...] = (
 def _production_py_files() -> list[Path]:
     paths: list[Path] = []
     for root in _PRODUCTION_ROOTS:
-        paths.extend(root.rglob("*.py"))
+        paths.extend(python_files(root))
     return paths
 
 

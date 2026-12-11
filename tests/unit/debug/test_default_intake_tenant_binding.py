@@ -10,11 +10,11 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from intergrax.applications._shared.harness_auth import HarnessAuthState
+from intergrax.applications.harness.lab_fastapi import mount_harness_routes
 from intergrax.context.bootstrap import bootstrap_context_catalog
 from intergrax.context.registry import clear_context_plugin_catalog, list_context_plugin_ids
 from intergrax.debug.app import create_debug_app
-from intergrax.harness.lab_fastapi import mount_harness_routes
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.lab.organization_worker import create_organization_worker_lab_app
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]

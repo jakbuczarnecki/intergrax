@@ -8,10 +8,6 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI
 from intergrax.applications._shared.acp_checkpoint_task_enricher import make_acp_checkpoint_task_enricher
-from intergrax.applications._shared.harness_auth import (
-    require_harness_auth,
-    resolve_harness_api_key,
-)
 from intergrax.applications._shared.harness_host_auxiliary_wiring import (
     wire_harness_host_long_running_scheduler,
     wire_harness_host_task_control,
@@ -39,6 +35,10 @@ from intergrax.applications._shared.workspace_cleanup_wiring import (
 from intergrax.debug.app import create_debug_app
 from intergrax.debug.hitl_service import DebugHitlResumeService
 from intergrax.debug.interaction_service import DebugInteractionIntakeService
+from intergrax.http_auth.harness_auth import (
+    require_harness_auth,
+    resolve_harness_api_key,
+)
 from intergrax.integrations.contracts.base import LabSelectorOptIn
 from intergrax.llm_adapters.tracking.exposition import register_llm_metrics_routes
 from intergrax.runtime.adaptive.proposal_store import SQLiteProposalStore

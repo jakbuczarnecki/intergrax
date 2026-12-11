@@ -7,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from intergrax.applications._shared.application_runtime_graph import list_application_projects
+from intergrax.application_runtime_graph import list_application_projects
 from intergrax.applications._shared.diagnostic_assembly_resolver import (
     DiagnosticAssemblyError,
     DiagnosticReadiness,

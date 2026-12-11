@@ -11,16 +11,16 @@ from fastapi import HTTPException, status
 
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.agent_run_enums import PrincipalType
+from intergrax.contracts.human_approver import (
+    HumanApproverAuthMode,
+    HumanApproverEvidence,
+)
 from intergrax.contracts.request_identity_spine import (
     api_key_service_request_identity,
     identity_user_to_request_identity,
     request_identity_to_actor_identity,
 )
 from intergrax.integrations.contracts.identity_provider import IdentityUser
-from intergrax.contracts.human_approver import (
-    HumanApproverAuthMode,
-    HumanApproverEvidence,
-)
 
 __all__ = [
     "HarnessAuthenticatedPrincipal",

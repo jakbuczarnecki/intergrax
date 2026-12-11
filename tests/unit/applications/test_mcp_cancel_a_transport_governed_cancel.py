@@ -9,16 +9,14 @@ import contextlib
 import socket
 import threading
 import time
+from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Iterator
 from unittest.mock import AsyncMock, patch
 
 import pytest
 import uvicorn
 from fastapi import FastAPI
-
 from intergrax.applications._shared.fastapi_mcp import couple_fastapi_with_mcp
-from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.applications._shared.harness_control_plane_policy_wiring import (
     build_harness_control_plane_mutation_boundary,
 )
@@ -42,6 +40,7 @@ from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 from intergrax.contracts.root_execution_transport_detachment_supervision import (
     RootExecutionTransportDetachmentHandoffDisposition,
 )
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.runtime.cancellation.coordinator import CancellationCoordinator
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.execution.root_execution_transport_detachment_supervision import (
@@ -49,11 +48,10 @@ from intergrax.runtime.execution.root_execution_transport_detachment_supervision
 )
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.active_task_registry import ActiveTaskRegistry
-from intergrax.runtime.task.task import Task, TaskState
+from intergrax.runtime.task.task import Task, TaskResult, TaskState
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )
-from intergrax.runtime.task.task import TaskResult
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -83,8 +81,7 @@ def _transport_supervision():
 @pytest.fixture(autouse=True)
 def fast_mcp_transport_drain(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
-        "intergrax.applications._shared.mcp_host_execution_transport_cancel."
-        "_HOST_DRAIN_AFTER_TRANSPORT_CANCEL_S",
+        "intergrax.applications._shared.mcp_host_execution_transport_cancel._HOST_DRAIN_AFTER_TRANSPORT_CANCEL_S",
         0.25,
     )
 
@@ -262,8 +259,7 @@ async def test_cancel_a_governed_rejection_does_not_certify_admission() -> None:
     )
     await asyncio.sleep(0.05)
     with patch(
-        "intergrax.applications._shared.mcp_host_execution_transport_cancel."
-        "governed_cancel_active_task",
+        "intergrax.applications._shared.mcp_host_execution_transport_cancel.governed_cancel_active_task",
         new_callable=AsyncMock,
         return_value=TaskControlResult(
             task_id=task.task_id,
@@ -638,7 +634,9 @@ async def test_own_a2_refused_handoff_raises_not_silent_transport_release() -> N
 async def test_own_a2_protected_http_missing_supervision_fail_closed_before_execution() -> None:
     """OWN-FINAL-02: coupled HTTP MCP with governance boundary but no supervision rejects before execute."""
     port = AsyncMock(spec=HostTaskExecutionPort)
-    port.execute = AsyncMock(return_value=_cancelled_result(Task(tenant_id=_TENANT, user_id="u", message="m"), mint_run_id()))
+    port.execute = AsyncMock(
+        return_value=_cancelled_result(Task(tenant_id=_TENANT, user_id="u", message="m"), mint_run_id())
+    )
     boundary = _harness_boundary()
     api = FastAPI()
     api.state.harness_auth = HarnessAuthState(
@@ -700,8 +698,7 @@ async def test_cancel_a_governed_admitted_without_supervision_raises_ownership_i
 
     host_coro = asyncio.create_task(_host())
     with patch(
-        "intergrax.applications._shared.mcp_host_execution_transport_cancel."
-        "governed_cancel_active_task",
+        "intergrax.applications._shared.mcp_host_execution_transport_cancel.governed_cancel_active_task",
         new_callable=AsyncMock,
         return_value=TaskControlResult(
             task_id=task.task_id,
@@ -793,9 +790,7 @@ async def test_adm01_refused_admission_never_starts_business_execution() -> None
 
 
 @pytest.mark.asyncio
-async def test_af06_cancellation_while_admission_pending_no_business_no_supervision_leak() -> (
-    None
-):
+async def test_af06_cancellation_while_admission_pending_no_business_no_supervision_leak() -> None:
     """AF-06: cancel during pending admission terminates gated work without supervision leak."""
     supervision = _transport_supervision()
     task = Task(tenant_id=_TENANT, user_id="u", message="m")
@@ -837,9 +832,7 @@ async def test_af06_cancellation_while_admission_pending_no_business_no_supervis
 
 
 @pytest.mark.asyncio
-async def test_af04_admission_exception_after_supervisor_accept_relinquishes_gated_host() -> (
-    None
-):
+async def test_af04_admission_exception_after_supervisor_accept_relinquishes_gated_host() -> None:
     """AF-04: fault after internal ACCEPT must not leave closed gated task or orphan supervision."""
     supervision = _transport_supervision()
     task = Task(tenant_id=_TENANT, user_id="u", message="m")
@@ -853,10 +846,7 @@ async def test_af04_admission_exception_after_supervisor_accept_relinquishes_gat
 
     async def _admit_then_fault(request: object) -> object:
         result = await original_admit(request)
-        if (
-            result.disposition
-            is RootExecutionTransportDetachmentHandoffDisposition.ACCEPTED
-        ):
+        if result.disposition is RootExecutionTransportDetachmentHandoffDisposition.ACCEPTED:
             raise RuntimeError("admission caller fault after supervisor accept")
         return result
 
@@ -896,10 +886,7 @@ async def test_af07_cancel_after_supervisor_accept_opens_gate_for_supervised_hos
 
     async def _admit_block_return(request: object) -> object:
         result = await original_admit(request)
-        if (
-            result.disposition
-            is RootExecutionTransportDetachmentHandoffDisposition.ACCEPTED
-        ):
+        if result.disposition is RootExecutionTransportDetachmentHandoffDisposition.ACCEPTED:
             supervisor_accepted.set()
             await block_admit_return.wait()
         return result

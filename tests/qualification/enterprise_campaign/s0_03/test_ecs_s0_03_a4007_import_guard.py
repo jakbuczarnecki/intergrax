@@ -18,6 +18,7 @@ from intergrax.applications._shared.import_allowlist import (
     ImportPrefixAllowlist,
 )
 from intergrax.applications._shared.wiring import load_callable
+from testing_support.relocated_application_modules import relocated_application_module_paths
 
 pytestmark = [pytest.mark.unit]
 
@@ -66,7 +67,7 @@ def test_scanner_passes_on_guarded_seed() -> None:
 def test_product_shared_loaders_guard_every_dynamic_import() -> None:
     offenders = []
     scanned = 0
-    for path in sorted(_SHARED.glob("*.py")):
+    for path in (*sorted(_SHARED.glob("*.py")), *relocated_application_module_paths(_SHARED.parents[2])):
         scanned += 1
         for name in unguarded_import_functions(path.read_text(encoding="utf-8")):
             if (path.name, name) not in _EXEMPT:

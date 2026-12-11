@@ -13,11 +13,9 @@ from unittest.mock import patch
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
 from intergrax.agent_distribution.admin_models import (
     AgentPlatformAdminBlockedError,
     AgentPlatformAdminGovernanceBlockedError,
-    BindAgentRequest,
     SetAgentEnablementRequest,
     UpdateAgentBindingRequest,
 )
@@ -38,14 +36,12 @@ from intergrax.agent_distribution.installation import InstallationState
 from intergrax.applications._shared.agent_platform_admin_routes import (
     mount_agent_platform_admin_routes,
 )
-from intergrax.applications._shared.harness_auth import HarnessAuthState
-from intergrax.contracts.agent_run import RequestIdentity
-from intergrax.contracts.agent_run_enums import PrincipalType
 from intergrax.contracts.control_plane_mutation import (
     ControlPlaneMutationRequest,
     control_plane_mutation_request_digest,
 )
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
 )
@@ -73,16 +69,12 @@ _CONTROL_PLANE_GOVERNANCE_SLICE_FILES = (
     "intergrax/applications/_shared/agent_platform_admin_routes.py",
 )
 
-_FORBIDDEN_DYNAMIC_PATTERNS = re.compile(
-    r"getattr\s*\(|setattr\s*\(|hasattr\s*\(|__dict__|eval\s*\(|exec\s*\("
-)
+_FORBIDDEN_DYNAMIC_PATTERNS = re.compile(r"getattr\s*\(|setattr\s*\(|hasattr\s*\(|__dict__|eval\s*\(|exec\s*\(")
 
 
 @dataclass
 class _RecordingEvaluator:
-    decision: PolicyDecision = field(
-        default_factory=lambda: PolicyDecision(action=PolicyAction.ALLOW, reason="ok")
-    )
+    decision: PolicyDecision = field(default_factory=lambda: PolicyDecision(action=PolicyAction.ALLOW, reason="ok"))
     calls: list[ControlPlaneMutationRequest] = field(default_factory=list)
     raise_error: bool = False
 
@@ -158,9 +150,7 @@ def test_ads1_install_allow_one_mutation_sequence() -> None:
 
 
 def test_ads2_install_deny_zero_mutations() -> None:
-    evaluator = _RecordingEvaluator(
-        decision=PolicyDecision(action=PolicyAction.DENY, reason="deny")
-    )
+    evaluator = _RecordingEvaluator(decision=PolicyDecision(action=PolicyAction.DENY, reason="deny"))
     stack = _stack_with_evaluator(evaluator)
     before = len(stack.state.installations)
     with pytest.raises(AgentPlatformAdminGovernanceBlockedError):
@@ -236,9 +226,7 @@ def test_ads5_install_package_digest_changes_request_digest() -> None:
         package_digest=_OTHER_DIGEST,
         current_revision="slot:slot-search|inst:__absent__",
     )
-    assert control_plane_mutation_request_digest(base) != control_plane_mutation_request_digest(
-        other
-    )
+    assert control_plane_mutation_request_digest(base) != control_plane_mutation_request_digest(other)
 
 
 def test_ads6_bind_allow_one_create() -> None:
@@ -260,9 +248,7 @@ def test_ads6_bind_allow_one_create() -> None:
 def test_ads7_bind_deny_zero_create() -> None:
     stack = build_admin_stack()
     _install_only(stack)
-    evaluator = _RecordingEvaluator(
-        decision=PolicyDecision(action=PolicyAction.DENY, reason="deny")
-    )
+    evaluator = _RecordingEvaluator(decision=PolicyDecision(action=PolicyAction.DENY, reason="deny"))
     stack.service._mutation_authorization_boundary = (  # type: ignore[attr-defined]
         ControlPlaneMutationAuthorizationBoundary(evaluator=evaluator)
     )
@@ -301,9 +287,7 @@ def test_ads8_bind_target_identity_changes_request_digest() -> None:
         enablement=False,
         current_revision="binding:__absent__",
     )
-    assert control_plane_mutation_request_digest(base) != control_plane_mutation_request_digest(
-        other
-    )
+    assert control_plane_mutation_request_digest(base) != control_plane_mutation_request_digest(other)
 
 
 def test_ads9_update_config_allow_one_update() -> None:
@@ -329,9 +313,7 @@ def test_ads9_update_config_allow_one_update() -> None:
 def test_ads10_update_config_deny_zero_updates() -> None:
     stack = build_admin_stack()
     _install_and_bind(stack)
-    evaluator = _RecordingEvaluator(
-        decision=PolicyDecision(action=PolicyAction.DENY, reason="deny")
-    )
+    evaluator = _RecordingEvaluator(decision=PolicyDecision(action=PolicyAction.DENY, reason="deny"))
     stack.service._mutation_authorization_boundary = (  # type: ignore[attr-defined]
         ControlPlaneMutationAuthorizationBoundary(evaluator=evaluator)
     )
@@ -482,9 +464,7 @@ def test_ads13_config_digest_changes_target_request_digest() -> None:
         expected_revision=0,
         config_digest_value=digest_b,
     )
-    assert control_plane_mutation_request_digest(first) != control_plane_mutation_request_digest(
-        second
-    )
+    assert control_plane_mutation_request_digest(first) != control_plane_mutation_request_digest(second)
 
 
 def test_ads14_enable_allow_once() -> None:
@@ -505,9 +485,7 @@ def test_ads14_enable_allow_once() -> None:
 def test_ads15_enable_deny_zero_mutation() -> None:
     stack = build_admin_stack()
     _install_and_bind(stack)
-    evaluator = _RecordingEvaluator(
-        decision=PolicyDecision(action=PolicyAction.DENY, reason="deny")
-    )
+    evaluator = _RecordingEvaluator(decision=PolicyDecision(action=PolicyAction.DENY, reason="deny"))
     stack.service._mutation_authorization_boundary = (  # type: ignore[attr-defined]
         ControlPlaneMutationAuthorizationBoundary(evaluator=evaluator)
     )
@@ -565,9 +543,7 @@ def test_ads17_enable_vs_disable_different_digest() -> None:
         current_enablement=True,
     )
     assert enable.mutation_type != disable.mutation_type
-    assert control_plane_mutation_request_digest(enable) != control_plane_mutation_request_digest(
-        disable
-    )
+    assert control_plane_mutation_request_digest(enable) != control_plane_mutation_request_digest(disable)
 
 
 def test_ads18_no_policy_tenant_match_deny() -> None:
@@ -622,9 +598,7 @@ def test_ads20_policy_failure_deny_zero_mutation() -> None:
 
 
 def test_ads21_modify_deny_zero_mutation() -> None:
-    evaluator = _RecordingEvaluator(
-        decision=PolicyDecision(action=PolicyAction.MODIFY, reason="modify")
-    )
+    evaluator = _RecordingEvaluator(decision=PolicyDecision(action=PolicyAction.MODIFY, reason="modify"))
     stack = _stack_with_evaluator(evaluator)
     before = len(stack.state.installations)
     with pytest.raises(AgentPlatformAdminGovernanceBlockedError):

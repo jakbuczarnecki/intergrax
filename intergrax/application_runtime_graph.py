@@ -97,9 +97,7 @@ def build_workspace_registry(repo_root: Path) -> dict[str, WorkspacePackage]:
     """
     root_pyproject = repo_root / "pyproject.toml"
     if not root_pyproject.is_file():
-        raise FileNotFoundError(
-            f"RUNTIME_GRAPH_UNRESOLVED: missing root pyproject: {root_pyproject}"
-        )
+        raise FileNotFoundError(f"RUNTIME_GRAPH_UNRESOLVED: missing root pyproject: {root_pyproject}")
     root_data = tomllib.loads(root_pyproject.read_text(encoding="utf-8"))
     registry: dict[str, WorkspacePackage] = {}
 
@@ -122,23 +120,16 @@ def build_workspace_registry(repo_root: Path) -> dict[str, WorkspacePackage]:
             ),
         )
 
-    members = (
-        root_data.get("tool", {}).get("uv", {}).get("workspace", {}).get("members", [])
-    )
+    members = root_data.get("tool", {}).get("uv", {}).get("workspace", {}).get("members", [])
     for member in members:
         member_path = str(member).replace("\\", "/").strip().strip("/")
         pyproject = repo_root / member_path / "pyproject.toml"
         if not pyproject.is_file():
-            raise FileNotFoundError(
-                f"RUNTIME_GRAPH_UNRESOLVED: missing workspace member metadata: {pyproject}"
-            )
+            raise FileNotFoundError(f"RUNTIME_GRAPH_UNRESOLVED: missing workspace member metadata: {pyproject}")
         data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
         dist_name = str(data.get("project", {}).get("name", "")).strip()
         if not dist_name:
-            raise ValueError(
-                f"RUNTIME_GRAPH_UNRESOLVED: workspace member {member_path} "
-                "missing [project].name"
-            )
+            raise ValueError(f"RUNTIME_GRAPH_UNRESOLVED: workspace member {member_path} missing [project].name")
         if member_path.startswith("agents/"):
             kind: WorkspaceKind = "agent"
             dir_name = member_path.split("/", 1)[1]
@@ -156,18 +147,14 @@ def build_workspace_registry(repo_root: Path) -> dict[str, WorkspacePackage]:
         )
         key = normalize_distribution_name(dist_name)
         if key in registry and registry[key].kind != kind:
-            raise ValueError(
-                f"RUNTIME_GRAPH_UNRESOLVED: conflicting workspace entry for {dist_name}"
-            )
+            raise ValueError(f"RUNTIME_GRAPH_UNRESOLVED: conflicting workspace entry for {dist_name}")
         registry[key] = entry
     return registry
 
 
 def _load_project(pyproject: Path) -> dict:
     if not pyproject.is_file():
-        raise FileNotFoundError(
-            f"RUNTIME_GRAPH_UNRESOLVED: missing project metadata: {pyproject}"
-        )
+        raise FileNotFoundError(f"RUNTIME_GRAPH_UNRESOLVED: missing project metadata: {pyproject}")
     return tomllib.loads(pyproject.read_text(encoding="utf-8"))
 
 
@@ -207,9 +194,7 @@ def _classify_dep(
                 f"application distribution {entry.dist_name} "
                 f"(agent pyproject: {importer_pyproject})"
             )
-        raise ValueError(
-            f"APPLICATION_TIER_VIOLATION: {importer_label} depends on {entry.dist_name}"
-        )
+        raise ValueError(f"APPLICATION_TIER_VIOLATION: {importer_label} depends on {entry.dist_name}")
     if entry is not None and entry.kind == "other":
         raise ValueError(
             f"RUNTIME_GRAPH_UNRESOLVED: unrecognized local workspace package "
@@ -236,23 +221,17 @@ def _classify_dep(
                 f"application distribution {name} "
                 f"(agent pyproject: {importer_pyproject})"
             )
-        raise ValueError(
-            f"APPLICATION_TIER_VIOLATION: {importer_label} depends on {name}"
-        )
+        raise ValueError(f"APPLICATION_TIER_VIOLATION: {importer_label} depends on {name}")
     return "third_party", None
 
 
 def _ensure_agent_source(repo_root: Path, entry: WorkspacePackage) -> None:
     agent_path = repo_root / entry.member_path
     if not agent_path.is_dir():
-        raise FileNotFoundError(
-            f"RUNTIME_GRAPH_UNRESOLVED: missing agent source for "
-            f"{entry.dist_name}: {agent_path}"
-        )
+        raise FileNotFoundError(f"RUNTIME_GRAPH_UNRESOLVED: missing agent source for {entry.dist_name}: {agent_path}")
     if not (agent_path / "pyproject.toml").is_file():
         raise FileNotFoundError(
-            f"RUNTIME_GRAPH_UNRESOLVED: missing agent metadata for "
-            f"{entry.dist_name}: {agent_path / 'pyproject.toml'}"
+            f"RUNTIME_GRAPH_UNRESOLVED: missing agent metadata for {entry.dist_name}: {agent_path / 'pyproject.toml'}"
         )
 
 
