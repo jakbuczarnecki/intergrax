@@ -30,6 +30,8 @@ from intergrax.applications._shared.registry_projection_authority_resolver impor
 )
 from intergrax.applications._shared.registry_projection_descriptor import (
     RuntimeRegistryProjectionDescriptorStore,
+)
+from intergrax.applications._shared.registry_projection_descriptor_sqlite import (
     build_sqlite_registry_projection_descriptor_store,
 )
 from intergrax.applications._shared.registry_projection_rehydrator import (

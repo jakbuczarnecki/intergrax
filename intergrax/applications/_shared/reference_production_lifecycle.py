@@ -53,6 +53,8 @@ from intergrax.applications._shared.registry_projection import (
 from intergrax.applications._shared.registry_projection_descriptor import (
     InMemoryRuntimeRegistryProjectionDescriptorStore,
     RuntimeRegistryProjectionDescriptorStore,
+)
+from intergrax.applications._shared.registry_projection_descriptor_sqlite import (
     build_sqlite_registry_projection_descriptor_store,
 )
 from intergrax.contracts.agent_run import RequestIdentity

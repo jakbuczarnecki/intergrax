@@ -17,6 +17,8 @@ from intergrax.applications._shared.registry_projection_descriptor import (
     EnvironmentIdentitySnapshot,
     InMemoryRuntimeRegistryProjectionDescriptorStore,
     RuntimeRegistryProjectionDescriptor,
+)
+from intergrax.applications._shared.registry_projection_descriptor_sqlite import (
     build_sqlite_registry_projection_descriptor_store,
 )
 from intergrax.applications.contracts.build_context import ApplicationBuildContext

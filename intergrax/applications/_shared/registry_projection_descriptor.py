@@ -10,11 +10,6 @@ from typing import Final, Protocol
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from intergrax.agent_distribution.runtime_revision import MaterializationTopology
-from intergrax.agent_distribution.sqlite_stores import (
-    SqliteAgentDistributionDatabase,
-    SqliteRuntimeRegistryProjectionDescriptorStore,
-    decode_versioned_payload,
-)
 from intergrax.applications._shared.registry_projection import RegistryProjectionInputBundle
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
 from intergrax.applications.contracts.manifest import ApplicationManifest
@@ -245,20 +240,6 @@ class InMemoryRuntimeRegistryProjectionDescriptorStore:
         return descriptor
 
 
-def build_sqlite_registry_projection_descriptor_store(
-    database: SqliteAgentDistributionDatabase,
-) -> SqliteRuntimeRegistryProjectionDescriptorStore[RuntimeRegistryProjectionDescriptor]:
-    """Bind the Tier-0 SQLite descriptor store to the Tier-3 descriptor record."""
-    return SqliteRuntimeRegistryProjectionDescriptorStore(
-        database,
-        decode=lambda payload: decode_versioned_payload(
-            RuntimeRegistryProjectionDescriptor,
-            payload,
-            SCHEMA_RUNTIME_REGISTRY_PROJECTION_DESCRIPTOR_V1,
-        ),
-    )
-
-
 __all__ = [
     "BuildContextDescriptorSnapshot",
     "EnvironmentIdentitySnapshot",
@@ -269,5 +250,4 @@ __all__ = [
     "RuntimeRegistryProjectionDescriptorStore",
     "SCHEMA_RUNTIME_REGISTRY_PROJECTION_DESCRIPTOR_V1",
     "build_runtime_registry_projection_descriptor",
-    "build_sqlite_registry_projection_descriptor_store",
 ]

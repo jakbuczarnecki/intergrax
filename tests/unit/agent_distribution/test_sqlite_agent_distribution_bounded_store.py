@@ -31,6 +31,8 @@ from intergrax.agent_distribution.trust import (
 from intergrax.applications._shared.registry_projection_descriptor import (
     BuildContextDescriptorSnapshot,
     RuntimeRegistryProjectionDescriptor,
+)
+from intergrax.applications._shared.registry_projection_descriptor_sqlite import (
     build_sqlite_registry_projection_descriptor_store,
 )
 from intergrax.applications.contracts.manifest import ApplicationManifest
