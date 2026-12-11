@@ -2,7 +2,7 @@
   "ticket": "T-IGX-041-L",
   "purpose": "Id-exact evidence for the re-pin of the COMPAT-X counters (debt item Z-D1 of T-IGX-036-Z). Not a certification verdict.",
   "baseline_lineage_head_sha": "05549f9acb9ecedf910c7470d442bba5d0a27337",
-  "measured_at_sha": "2c3c6b23f243a95c180cb3f9114204281008a795",
+  "measured_at_sha": "06db0425a997017ed9e4b54182902d4311baf99a",
   "previous": {
     "raw_candidates": 7356,
     "remainder_raw_candidates": 7355,
@@ -40,12 +40,12 @@
     ]
   },
   "repinned": {
-    "raw_candidates": 7565,
-    "remainder_raw_candidates": 7564,
-    "remainder_fingerprint_sha256": "72804e1cfedafd3f35aa54d37394dc4a4aef869450dd419c00a6d888ce8868b2",
-    "semantic_surfaces": 2080,
-    "legacy_projected_semantic_surfaces": 1983,
-    "exclusions": 5485,
+    "raw_candidates": 7582,
+    "remainder_raw_candidates": 7581,
+    "remainder_fingerprint_sha256": "7ccc102a44706430a22cf6a0610f73135fc59669fd67020b100d2e0f4573efe9",
+    "semantic_surfaces": 2083,
+    "legacy_projected_semantic_surfaces": 1986,
+    "exclusions": 5499,
     "shim_delta_added_paths": [
       "intergrax/agent_distribution/activation_domain_coordinator.py",
       "intergrax/agent_distribution/admin_service.py",
@@ -64,6 +64,8 @@
       "intergrax/applications/_shared/queue_active_work.py",
       "intergrax/applications/_shared/strict_production_serving_launcher.py",
       "intergrax/applications/_shared/venv_bundle_colocated_serving_unit_runtime_accessor.py",
+      "intergrax/applications/harness/app.py",
+      "intergrax/applications/harness/yaml_loader.py",
       "intergrax/contracts/governance/history_continuity.py",
       "intergrax/contracts/governed_external_work_create_follow_on.py",
       "intergrax/contracts/host_orchestration_environment.py",
@@ -96,7 +98,7 @@
   "evidence_guards": {
     "unclassified_candidate_ids": 0,
     "defect_persisted_without_version_candidates": 6,
-    "compat_shim_candidates": 510
+    "compat_shim_candidates": 512
   },
   "groups": {
     "D1": "B-D1 bc7739c07 (T-IGX-036-J); B-P6-M 4dbe68452 (T-IGX-036-U); repair f38a91f14 (T-IGX-041-A, PR #574)",
@@ -137,7 +139,8 @@
     "G-0340fb91f": "0340fb91f fix(adaptive): keep pre-release W6 promotion data usable (T-IGX-300-A) (#1138)",
     "G-f0395e69b": "f0395e69b fix(adaptive): address AHE W2 review follow-ups (T-IGX-311-A) (#1133)",
     "G-838ea2e9c": "838ea2e9c C5-fix-B (WIP, stopped): hosted ASGI behaviour tests, worker skill pin resolution, shared egress HTTP client seam (#1368)",
-    "G-75128ba94": "75128ba94 EC-06/EC-07: fail-closed strict post-run governance (history rules, block_on_breach, evidence, run start) (#1361)"
+    "G-75128ba94": "75128ba94 EC-06/EC-07: fail-closed strict post-run governance (history rules, block_on_breach, evidence, run start) (#1361)",
+    "AFS-W3G-09": "AFS-W3G-09: application modules moved into and out of intergrax/applications (06db0425a); verbatim moves now inside the discovery roots, line shifts from the moved imports, and the first-party port loader"
   },
   "added_candidate_ids": [
     {
@@ -1600,6 +1603,114 @@
       "kind": "wire.persistence",
       "group": "D8",
       "owning_change": "B-D8 92ee26bf3 (T-IGX-036-Q); 97a5187b2 (T-IGX-036-T); repair 03844eda9 (T-IGX-041-H, PR #572)"
+    },
+    {
+      "id": "export.intergrax.applications.harness.__init__.py::AgentGraph",
+      "kind": "public.export",
+      "group": "AFS-W3G-09",
+      "owning_change": "AFS-W3G-09: application modules moved into and out of intergrax/applications (06db0425a); verbatim moves now inside the discovery roots, line shifts from the moved imports, and the first-party port loader"
+    },
+    {
+      "id": "export.intergrax.applications.harness.__init__.py::ApplicationHost",
+      "kind": "public.export",
+      "group": "AFS-W3G-09",
+      "owning_change": "AFS-W3G-09: application modules moved into and out of intergrax/applications (06db0425a); verbatim moves now inside the discovery roots, line shifts from the moved imports, and the first-party port loader"
+    },
+    {
+      "id": "export.intergrax.applications.harness.__init__.py::HarnessApplication",
+      "kind": "public.export",
+      "group": "AFS-W3G-09",
+      "owning_change": "AFS-W3G-09: application modules moved into and out of intergrax/applications (06db0425a); verbatim moves now inside the discovery roots, line shifts from the moved imports, and the first-party port loader"
+    },
+    {
+      "id": "export.intergrax.applications.harness.__init__.py::load_agents_yaml",
+      "kind": "public.export",
+      "group": "AFS-W3G-09",
+      "owning_change": "AFS-W3G-09: application modules moved into and out of intergrax/applications (06db0425a); verbatim moves now inside the discovery roots, line shifts from the moved imports, and the first-party port loader"
+    },
+    {
+      "id": "export.intergrax.applications.harness.__init__.py::load_environment_profile_yaml",
+      "kind": "public.export",
+      "group": "AFS-W3G-09",
+      "owning_change": "AFS-W3G-09: application modules moved into and out of intergrax/applications (06db0425a); verbatim moves now inside the discovery roots, line shifts from the moved imports, and the first-party port loader"
+    },
+    {
+      "id": "export.intergrax.applications.harness.__init__.py::load_manifest_yaml",
+      "kind": "public.export",
+      "group": "AFS-W3G-09",
+      "owning_change": "AFS-W3G-09: application modules moved into and out of intergrax/applications (06db0425a); verbatim moves now inside the discovery roots, line shifts from the moved imports, and the first-party port loader"
+    },
+    {
+      "id": "export.intergrax.applications.harness.__init__.py::merge_manifest_with_files",
+      "kind": "public.export",
+      "group": "AFS-W3G-09",
+      "owning_change": "AFS-W3G-09: application modules moved into and out of intergrax/applications (06db0425a); verbatim moves now inside the discovery roots, line shifts from the moved imports, and the first-party port loader"
+    },
+    {
+      "id": "migration.intergrax.core.plugins.first_party.py",
+      "kind": "migration.mechanism",
+      "group": "AFS-W3G-09",
+      "owning_change": "AFS-W3G-09: application modules moved into and out of intergrax/applications (06db0425a); verbatim moves now inside the discovery roots, line shifts from the moved imports, and the first-party port loader"
+    },
+    {
+      "id": "migration.intergrax.http_auth.harness_auth.py",
+      "kind": "migration.mechanism",
+      "group": "AFS-W3G-09",
+      "owning_change": "AFS-W3G-09: application modules moved into and out of intergrax/applications (06db0425a); verbatim moves now inside the discovery roots, line shifts from the moved imports, and the first-party port loader"
+    },
+    {
+      "id": "shim.intergrax.applications.harness.app.py",
+      "kind": "compat.shim",
+      "group": "AFS-W3G-09",
+      "owning_change": "AFS-W3G-09: application modules moved into and out of intergrax/applications (06db0425a); verbatim moves now inside the discovery roots, line shifts from the moved imports, and the first-party port loader"
+    },
+    {
+      "id": "shim.intergrax.applications.harness.yaml_loader.py",
+      "kind": "compat.shim",
+      "group": "AFS-W3G-09",
+      "owning_change": "AFS-W3G-09: application modules moved into and out of intergrax/applications (06db0425a); verbatim moves now inside the discovery roots, line shifts from the moved imports, and the first-party port loader"
+    },
+    {
+      "id": "wire:intergrax/applications/cli/apps.py:module_level:model_dump:1",
+      "kind": "wire.persistence",
+      "group": "AFS-W3G-09",
+      "owning_change": "AFS-W3G-09: application modules moved into and out of intergrax/applications (06db0425a); verbatim moves now inside the discovery roots, line shifts from the moved imports, and the first-party port loader"
+    },
+    {
+      "id": "wire:intergrax/applications/cli/apps.py:module_level:model_dump:2",
+      "kind": "wire.persistence",
+      "group": "AFS-W3G-09",
+      "owning_change": "AFS-W3G-09: application modules moved into and out of intergrax/applications (06db0425a); verbatim moves now inside the discovery roots, line shifts from the moved imports, and the first-party port loader"
+    },
+    {
+      "id": "wire:intergrax/applications/cli/doctor_diff_app.py:module_level:model_dump:1",
+      "kind": "wire.persistence",
+      "group": "AFS-W3G-09",
+      "owning_change": "AFS-W3G-09: application modules moved into and out of intergrax/applications (06db0425a); verbatim moves now inside the discovery roots, line shifts from the moved imports, and the first-party port loader"
+    },
+    {
+      "id": "wire:intergrax/applications/cli/doctor_health_app.py:module_level:model_dump:1",
+      "kind": "wire.persistence",
+      "group": "AFS-W3G-09",
+      "owning_change": "AFS-W3G-09: application modules moved into and out of intergrax/applications (06db0425a); verbatim moves now inside the discovery roots, line shifts from the moved imports, and the first-party port loader"
+    },
+    {
+      "id": "wire:intergrax/applications/cli/doctor_health_app.py:module_level:model_dump:2",
+      "kind": "wire.persistence",
+      "group": "AFS-W3G-09",
+      "owning_change": "AFS-W3G-09: application modules moved into and out of intergrax/applications (06db0425a); verbatim moves now inside the discovery roots, line shifts from the moved imports, and the first-party port loader"
+    },
+    {
+      "id": "wire:intergrax/applications/cli/envs.py:module_level:model_dump:1",
+      "kind": "wire.persistence",
+      "group": "AFS-W3G-09",
+      "owning_change": "AFS-W3G-09: application modules moved into and out of intergrax/applications (06db0425a); verbatim moves now inside the discovery roots, line shifts from the moved imports, and the first-party port loader"
+    },
+    {
+      "id": "wire:intergrax/applications/cli/envs.py:module_level:model_dump:2",
+      "kind": "wire.persistence",
+      "group": "AFS-W3G-09",
+      "owning_change": "AFS-W3G-09: application modules moved into and out of intergrax/applications (06db0425a); verbatim moves now inside the discovery roots, line shifts from the moved imports, and the first-party port loader"
     }
   ],
   "removed_candidate_ids": [
@@ -1731,6 +1842,12 @@
       "kind": "wire.persistence",
       "group": "D5",
       "owning_change": "B-D5 85a8c441d (T-IGX-036-O); repair c076c7d0b (T-IGX-041-E, PR #568)"
+    },
+    {
+      "id": "migration.intergrax.applications._shared.harness_auth.py",
+      "kind": "migration.mechanism",
+      "group": "AFS-W3G-09",
+      "owning_change": "AFS-W3G-09: application modules moved into and out of intergrax/applications (06db0425a); verbatim moves now inside the discovery roots, line shifts from the moved imports, and the first-party port loader"
     }
   ],
   "added_surface_ids": [
@@ -1785,12 +1902,17 @@
     "semantic.shim:intergrax/runtime/adaptive/agent_design_search/sqlite_experience_store.py",
     "semantic.shim:intergrax/runtime/events/tool_event_summary.py",
     "semantic.shim:intergrax/runtime/events/transport_read.py",
-    "semantic.shim:intergrax/runtime/security/security_audit_trail.py"
+    "semantic.shim:intergrax/runtime/security/security_audit_trail.py",
+    "semantic.migration:intergrax/core/plugins/first_party.py",
+    "semantic.migration:intergrax/http_auth/harness_auth.py",
+    "semantic.shim:intergrax/applications/harness/app.py",
+    "semantic.shim:intergrax/applications/harness/yaml_loader.py"
   ],
   "removed_surface_ids": [
     "semantic.class.field:intergrax/applications/contracts/application_artifacts.py:RunArtifactBundle:schema_version",
     "semantic.shim:intergrax/contracts/host_profile_slices.py",
-    "semantic.shim:intergrax/runtime/events/trace_bridge.py"
+    "semantic.shim:intergrax/runtime/events/trace_bridge.py",
+    "semantic.migration:intergrax/applications/_shared/harness_auth.py"
   ],
   "added_exclusion_ids": [
     {
@@ -2992,6 +3114,74 @@
     {
       "id": "exclusion.wire.intergrax.skills.execution_pinning_persistence.py::module_level.model_validate:211:3",
       "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.export.intergrax.applications.harness.__init__.py::AgentGraph",
+      "reason": "export_list_requires_semantic_classification"
+    },
+    {
+      "id": "exclusion.export.intergrax.applications.harness.__init__.py::ApplicationHost",
+      "reason": "export_list_requires_semantic_classification"
+    },
+    {
+      "id": "exclusion.export.intergrax.applications.harness.__init__.py::HarnessApplication",
+      "reason": "export_list_requires_semantic_classification"
+    },
+    {
+      "id": "exclusion.export.intergrax.applications.harness.__init__.py::load_agents_yaml",
+      "reason": "export_list_requires_semantic_classification"
+    },
+    {
+      "id": "exclusion.export.intergrax.applications.harness.__init__.py::load_environment_profile_yaml",
+      "reason": "export_list_requires_semantic_classification"
+    },
+    {
+      "id": "exclusion.export.intergrax.applications.harness.__init__.py::load_manifest_yaml",
+      "reason": "export_list_requires_semantic_classification"
+    },
+    {
+      "id": "exclusion.export.intergrax.applications.harness.__init__.py::merge_manifest_with_files",
+      "reason": "export_list_requires_semantic_classification"
+    },
+    {
+      "id": "exclusion.wire.intergrax.agent_distribution.sqlite_stores.py::module_level.model_dump_json:1024:3",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.agent_distribution.sqlite_stores.py::module_level.model_dump_json:92:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.agent_distribution.sqlite_stores.py::module_level.model_validate:102:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.applications.cli.apps.py::module_level.model_dump:52:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.applications.cli.apps.py::module_level.model_dump:64:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.applications.cli.doctor_diff_app.py::module_level.model_dump:73:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.applications.cli.doctor_health_app.py::module_level.model_dump:71:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.applications.cli.doctor_health_app.py::module_level.model_dump:78:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.applications.cli.envs.py::module_level.model_dump:45:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.applications.cli.envs.py::module_level.model_dump:57:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
     }
   ],
   "removed_exclusion_ids": [
@@ -3554,6 +3744,18 @@
     {
       "id": "exclusion.wire.intergrax.skills.execution_pinning_persistence.py::module_level.model_validate:198:3",
       "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.agent_distribution.sqlite_stores.py::module_level.model_dump_json:101:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.agent_distribution.sqlite_stores.py::module_level.model_dump_json:1087:3",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.agent_distribution.sqlite_stores.py::module_level.model_validate:112:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
     }
   ],
   "shim_heuristic_hits": [
@@ -3668,11 +3870,28 @@
       "evidence_line": 18,
       "evidence_text": "from pydantic import TypeAdapter, ValidationError",
       "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/applications/harness/app.py",
+      "signal": "source.contains:adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 22,
+      "evidence_text": "from intergrax.llm_adapters.registry.profile import LLMProfile",
+      "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/applications/harness/yaml_loader.py",
+      "signal": "source.contains:adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 11,
+      "evidence_text": "from pydantic import TypeAdapter",
+      "classification": "heuristic hit, not a compatibility shim"
     }
   ],
   "repin_tickets": [
     "T-IGX-236-A",
-    "AFS-W3-22 KR-15"
+    "AFS-W3-22 KR-15",
+    "AFS-W3G-09"
   ],
   "compat_preserved": [
     {

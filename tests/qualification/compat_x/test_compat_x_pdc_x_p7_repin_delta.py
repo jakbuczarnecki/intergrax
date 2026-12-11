@@ -92,6 +92,7 @@ _KNOWN_GROUPS = frozenset(
         "G-e0b9cecd7",
         "G-f0395e69b",
         "KR-15-DEPRECATION",
+        "AFS-W3G-09",
     }
 )
 
@@ -199,7 +200,7 @@ def test_the_legacy_projected_pin_matches_the_reconciliation_closure() -> None:
 def test_the_accepted_shim_delta_is_the_previous_paths_plus_the_four_heuristic_hits() -> None:
     fx = _fx()
     hits = tuple(h["path"] for h in fx["shim_heuristic_hits"])
-    assert len(hits) == len(set(hits)) == 14
+    assert len(hits) == len(set(hits)) == 16
     previous = tuple(fx["previous"]["shim_delta_added_paths"])
     assert len(previous) == 25
     assert not set(hits) & set(previous)
@@ -239,7 +240,7 @@ def test_nothing_is_unclassified_and_no_persisted_write_lacks_a_version() -> Non
     kinds = [c.discovery_kind for c in report.raw_candidates]
     assert kinds.count("defect.persisted_without_version") == guards["defect_persisted_without_version_candidates"] == 6
     assert kinds.count("compat.shim") == guards["compat_shim_candidates"]
-    assert guards["compat_shim_candidates"] == _fx()["previous"]["compat_shim_candidates"] + 12
+    assert guards["compat_shim_candidates"] == _fx()["previous"]["compat_shim_candidates"] + 14
     assert not any(row["kind"] == "defect.persisted_without_version" for row in _fx()["added_candidate_ids"])
 
 

@@ -82,9 +82,18 @@ Gates that select files by path or module prefix lost the modules moved out of `
 
 Runs after the fix: 43 unit gate files, 399 passed and 5 failed (all 5 fail on the baseline); 22 qualification targets, 409 passed, 18 failed, 1 skipped, followed by the PDC inventory file, 11 passed. Of the 18: 2 EBH-6 and 1 COMPAT-X fail on the baseline, 1 is the inventory fixed above, 14 are open (below).
 
-### Open regression: COMPAT-X pinned counters (14 tests)
+### COMPAT-X re-pin (14 tests red before it)
 
-The modules moved into `intergrax/applications/` (CLI application commands, harness app) and the new `core/plugins/first_party.py` are now inside the COMPAT-X discovery roots: 17 more raw candidates than the pin (7582 against 7565). The failing files are `test_compat_x_event_evolution_r3_r1_gates.py` (7), `test_compat_x_pdc_x_p7_repin_delta.py` (5 of its 6 failures) and the two versioning files (1 each). Not fixed here: it needs a COMPAT-X re-pin with its delta record.
+The move changed the COMPAT-X discovery set: 18 raw candidates added, 1 removed (7565 to 7582). The baseline matched its pins exactly, so the whole delta comes from this change:
+
+- 7 `wire.persistence`: `model_dump` calls of the CLI application commands, moved verbatim from `intergrax/cli/`.
+- 7 `public.export`: the unchanged `__all__` of the harness authoring API, now in `applications/harness/__init__.py`.
+- 2 `compat.shim`: `applications/harness/app.py` and `yaml_loader.py`; heuristic hits on the word "adapter", not shims.
+- 1 `migration.mechanism` moved: `harness_auth.py` (1 added, 1 removed).
+- 1 `migration.mechanism` added: `core/plugins/first_party.py` (helper name `_normalized`), the port loader the move needs.
+- Exclusions also shift 3 line-numbered ids in `agent_distribution/sqlite_stores.py`.
+
+Id-exact delta record: `tests/fixtures/compat_x/repin_pdc_x_p7_delta.json` (`AFS-W3G-09`). Twelve exclusion ids of earlier re-pins were already stale on the baseline; they are not changed here.
 
 ### (b) Failures that reproduce on the baseline: 57 tests
 
