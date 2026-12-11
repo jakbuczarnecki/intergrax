@@ -60,6 +60,11 @@ _ROWS: dict[str, tuple[_Gate, ...] | _Residual] = {
     ),
     "FRZ-OWN-04": (
         _Gate(_CONSTRUCTION, "test_seeded_rogue_nexus_loop_is_reported", "shadow construction of runtime owners only"),
+        _Gate(
+            "tests/qualification/pdc_x/d1/test_d1_adversarial_lifecycle.py",
+            "test_r004_seeded_shadow_registry_in_the_distribution_plane_is_reported",
+            "single agent registry authority (PDC-D1-R004)",
+        ),
     ),
     "FRZ-OWN-05": (
         _Gate(
@@ -80,7 +85,12 @@ _ROWS: dict[str, tuple[_Gate, ...] | _Residual] = {
         _Gate(
             f"{_ARCH}/test_rw_typ_ratchet_new_any_fails.py",
             "test_rw_typ_ratchet_new_any_fails",
-            "ratchet on new Any in frozen contracts; no dedicated dict-contract scan",
+            "ratchet on new Any in frozen contracts",
+        ),
+        _Gate(
+            f"{_ARCH}/test_rw_ctr03_pseudo_contract_dicts.py",
+            "test_seeded_pseudo_contract_dict_is_reported",
+            "new untyped string-keyed mappings on the frozen contract surface; pinned sites remain",
         ),
     ),
     "FRZ-CTR-04": (
@@ -96,12 +106,22 @@ _ROWS: dict[str, tuple[_Gate, ...] | _Residual] = {
     "FRZ-CTR-06": (_Gate(_VENDOR_SDK, "test_the_scan_reports_a_seeded_violation", "vendor LLM SDK imports"),),
     "FRZ-PLG-01": (
         _Gate(
+            "tests/qualification/pdc_x/d5/test_d5_evaluators.py",
+            "test_r005_duplicate_and_non_contract_registration_rejected",
+            "evaluator contract registration (NT-PLG-01-1)",
+        ),
+        _Gate(
             "tests/unit/applications/test_nt_plg_red_first_probes.py",
             "test_nt_plg_01_probe_reports_a_seeded_untenanted_wiring",
             "evaluation wiring registry only",
         ),
     ),
     "FRZ-PLG-02": (
+        _Gate(
+            "tests/unit/rag/test_rag_plugin_discovery.py",
+            "test_external_chunker_entry_point_uses_normal_splitter_and_profile",
+            "external chunker without core patch (NT-PLG-02-1); positive witness, mutation-proven in AFS W3-07",
+        ),
         _Gate(_PLUGIN_CONTRACTS, "test_nt_plg_02_2_gate_detects_seeded_bypass", "LLM adapter registration path"),
     ),
     "FRZ-PLG-03": (
