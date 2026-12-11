@@ -39,6 +39,7 @@ from intergrax.applications._shared.registry_projection_rehydrator import (
     RuntimeRegistryProjectionRehydrator,
     rehydrate_serving_registry_projection,
 )
+from intergrax.integrations.contracts.document_store import DocumentStore
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,10 +82,15 @@ class DurableAgentPlatformRuntime:
 
 def build_durable_production_agent_platform_runtime(
     db_path: Path,
+    *,
+    platform_document_store: DocumentStore | None = None,
 ) -> DurableAgentPlatformRuntime:
     """Construct one durable AP lifecycle store bundle backed by SQLite."""
     distribution_bundle = build_sqlite_agent_distribution_store_bundle(db_path)
-    platform_persistence = build_reference_production_platform_persistence(db_path=db_path)
+    platform_persistence = build_reference_production_platform_persistence(
+        db_path=db_path,
+        document_store=platform_document_store,
+    )
     effective_roster_snapshot_store = distribution_bundle.effective_roster_snapshot_store
     revision_store = distribution_bundle.revision_store
     lock_store = distribution_bundle.lock_store

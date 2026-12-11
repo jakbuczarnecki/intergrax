@@ -3,7 +3,7 @@
 **Document class:** executive delivery specification (Specification-Driven Development).
 **Parent document:** [`ARCH_FREEZE_ROADMAP.md`](../qualification/ARCH_FREEZE_ROADMAP.md) – defines the goal and the scope of the undertaking.
 **Canonical role:** this document is the **only** canonical source of detailed task definitions for ARCH-FREEZE. Any other task list, WBS, DAG or plan is historical or derived; where it disagrees with this document, this document wins.
-**Spec baseline:** `development` at `0d6fad1e8` (2026-12-10). **Revision:** 2026-12-10 compatibility correction against the Execution Environment (decisions AF-SPEC-C1..C7) in the decision register. The document is state-free: it defines *what* must be true, not *what is currently true*. Current status lives in the registers named in section 1.4.
+**Spec baseline:** `development` at `0d6fad1e8` (2026-12-10). **Revision:** 2026-12-10 compatibility correction against the Execution Environment (decisions AF-SPEC-C1..C7) in the decision register; point corrections 2026-12-11 (Operator decision of that date): gap ownership in AFS-W2-04, and AFS-W2-10 / AFS-W4E-04 aligned with AF-SPEC-C3; point corrections 2026-12-11 (Operator decision package of that date, items D1, D2, D3 and D6): AFS-W2-04 goal and results, AFS-W2-06 historical delegation residue and review ownership, AFS-W2-08 PT-V03 sets and PT-V06 withdrawal. The document is state-free: it defines *what* must be true, not *what is currently true*. Current status lives in the registers named in section 1.4.
 
 ---
 
@@ -225,12 +225,12 @@ Parallelism: only the **Depends** fields and the stage entry criteria order task
 
 #### AFS-W2-04 Closed-world, boundary closure and typing measurement
 - **Legacy refs:** T-AF2-CLOSED-WORLD, BND-CLOSURE, T-AF2-TYP-MEASURE, T-B2-BND03-RECONCILE.
-- **Goal:** the closed-world gap register is empty for architecture scope; boundary evidence is reconciled; typing coverage is measured on frozen contract surfaces.
+- **Goal:** no closed-world gap in architecture scope is without an assigned owner task; boundary evidence is reconciled; typing coverage is measured on frozen contract surfaces.
 - **Scope:** closed-world gap register; HIST-F-BND-03B reconciliation (DP-21); typing measurement baseline for TYP-02/04/05 ratchet (OD-AF-11).
-- **Requirements:** every closed-world gap closed or assigned to a W3 task; BND-03 evidence reconciled; typing measurement emitted as machine-readable baseline consumed by the ratchet gate.
+- **Requirements:** every closed-world gap closed or assigned to the proper task of this specification, regardless of stage; BND-03 evidence reconciled; typing measurement emitted as machine-readable baseline consumed by the ratchet gate.
 - **Contracts:** C-GATE for the strict-certify closed-world check; C-DOC.
 - **Depends:** none (final strict-certify run in AFS-G2-01).
-- **Results:** closed-world register (0 open in scope); BND-03 reconciliation record; typing baseline JSON.
+- **Results:** closed-world register (0 gaps without an assigned owner task); BND-03 reconciliation record; typing baseline JSON.
 - **Acceptance:** closed-world `strict-certify` exits 0 at the candidate SHA; typing baseline present and referenced by AFS-W3-16/17.
 - **Evidence:** V-GATE; V-DOC.
 - **Sources:** FRZ-BND, FRZ-TYP families; DP-21, DP-36, OD-AF-11.
@@ -250,12 +250,12 @@ Parallelism: only the **Depends** fields and the stage entry criteria order task
 #### AFS-W2-06 IIAC corpus and validator hardening
 - **Legacy refs:** PT-E04, PT-E05, VALIDATOR-INDEP-REVIEW, T-B5-EVOL-FRZ, T-B6-FRZ-AUD (pre-lock validator part).
 - **Goal:** IIAC artifact verifiers and validators are strict, schema-v2, provenance-checked and independently reviewed.
-- **Scope:** IIAC corpus/artifact verifiers (E04); validator hardening: schema v2, strict default, delegate resolver, provenance (E05); independent validator review.
-- **Requirements:** validators exit 0 on the real corpus and non-zero on seeded violations; `_CLOSURE` lint clean; review verdict PASS.
+- **Scope:** IIAC corpus/artifact verifiers (E04); validator hardening: schema v2, strict default, delegate resolver, provenance (E05); independent validator review, PT-E04 included.
+- **Requirements:** validators exit 0 on the real corpus and non-zero on seeded violations, with one named exception: `verify_iiac_delegation_refs` over `governance/tickets/T-IGX-*.md` may exit non-zero only for the 28 historical findings, one per ticket, listed by name in [`AFS_W2_06_HISTORICAL_DELEGATION_RESIDUE.md`](../qualification/AFS_W2_06_HISTORICAL_DELEGATION_RESIDUE.md). Those findings are historical residue and are not valid delegation evidence; the verifier keeps reporting them and its real result is recorded; the run has no finding outside the 28; historical tickets are not edited, no validator is weakened, and validation of active artefacts stays fully strict. `_CLOSURE` lint clean; review verdict PASS. The independent validator review belongs to this task; AUD-ENF-2 is not a condition of this task and stays with AFS-W4-01.
 - **Contracts:** C-GATE; C-AUD for the review; IIAC paths are protected (changes only by the deciding authority's path).
 - **Depends:** none; complete before AFS-W4-01.
 - **Results:** hardened validators; review report.
-- **Acceptance:** validators exit 0 at candidate SHA; negative tests fail as designed; independent review PASS.
+- **Acceptance:** validators exit 0 at candidate SHA, except the delegation verifier, which reports exactly the named historical residue and nothing else; negative tests fail as designed; independent review PASS.
 - **Evidence:** V-GATE; V-AUD.
 - **Sources:** FRZ-EVOL, FRZ-AUD families; N9.
 
@@ -274,7 +274,7 @@ Parallelism: only the **Depends** fields and the stage entry criteria order task
 #### AFS-W2-08 Diagnostic runs
 - **Legacy refs:** PT-V02, PT-V03, PT-V04, PT-V05, PT-V06, PT-B01, PT-B02.
 - **Goal:** diagnostic baseline of the full verification set before G2.
-- **Scope:** diagnostic verification runs V02–V06; baseline runs B01/B02.
+- **Scope:** diagnostic verification runs V02–V05; baseline runs B01/B02. PT-V03 comprises the complete, explicitly named qualification sets `tests/qualification/harness_01` and `tests/qualification/ebh_5`, each run as a whole directory; the unnamed "etc." of the legacy wording adds no run. PT-V06 (ticket-approval validator replay) is withdrawn because PR #1345 retired its subject; it is not run and does not count as PASS evidence. Every other run stays required.
 - **Requirements:** each run recorded with SHA and exit codes; every failure classified (AFS-W2-05) or assigned to a W3 task.
 - **Contracts:** C-RUN.
 - **Depends:** none.
@@ -298,14 +298,14 @@ Parallelism: only the **Depends** fields and the stage entry criteria order task
 #### AFS-W2-10 Human-only required settings (S01–S03)
 - **Legacy refs:** PT-S01, PT-S02, PT-S03 (optional PT-S07, X-5).
 - **Goal:** repository settings required before G2 are in place.
-- **Scope:** settings S01–S03 as specified in MEP-AF2 section N; performed by the repository owner.
+- **Scope:** settings S01–S03 as corrected by AF-SPEC-C3; a settings change is performed by the repository owner. The historical enforcement-trial ruleset and the staged GitHub-required checks on `development` are not performed, and none is added. The settings required before G2 are: ruleset 'Protect development' active with no bypass actor, deletion and non-fast-forward rules and no required status check; ruleset 'Protect main' active with no bypass actor, deletion, non-fast-forward and pull-request rules; 'Protect main' requiring `ci-smoke`, `governance-fast` and `governance-policy-pin`. Adding `boundary-gates` to 'Protect main' belongs to AFS-W4E-03.
 - **Requirements:** each setting present and observable through the repository settings API.
 - **Contracts:** C-DEC (settings are reserved to the repository owner).
 - **Depends:** none; before AFS-G2-01.
 - **Results:** settings snapshots.
 - **Acceptance:** snapshot shows each setting active.
 - **Evidence:** settings snapshot with timestamp.
-- **Sources:** FRZ-AUD family; AUD-10; N10.
+- **Sources:** FRZ-AUD family; AUD-10; N10; AF-SPEC-C3.
 
 #### AFS-W2-11 Enforcement probes ENF1 and ENF12
 - **Legacy refs:** PT-AUD-ENF1, PT-AUD-ENF12.
@@ -838,7 +838,7 @@ Landing order (hard dependencies): 043-B → 043-C → {043-N, 043-F, 051-C}; 04
 #### AFS-W4E-04 Enforcement-activation audit (ENFA)
 - **Legacy refs:** PT-AUD-ENFA, T-B6-FRZ-AUD (AUD-10 part).
 - **Goal:** independent audit of enforcement stages 3 and 5 (S04, S06; S05 WITHDRAWN) and boundary checks.
-- **Scope:** S03, S04, S06 (S05 WITHDRAWN; S07 only if enabled), ENF12; the absence of any gate that requires a ticket reference.
+- **Scope:** the AFS-W2-10 settings (S01–S03), S04, S06 (S05 WITHDRAWN; S07 only if enabled), ENF12; the absence of any gate that requires a ticket reference.
 - **Contracts:** C-AUD.
 - **Depends:** AFS-W2-10, AFS-W2-11, AFS-W4E-01, AFS-W4E-03.
 - **Results:** audit report stating, per branch and per required check, whether it is under programmatic enforcement, GitHub enforcement or both.

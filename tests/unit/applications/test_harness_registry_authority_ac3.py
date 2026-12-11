@@ -4,12 +4,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import replace
+from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 import pytest
-
-from echo.echo_agent import EchoAgent
 from intergrax.agent_distribution.roster import EffectiveRosterEntry
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
 from intergrax.applications._shared.harness_registry_authority import (
@@ -17,44 +18,106 @@ from intergrax.applications._shared.harness_registry_authority import (
     RegistryAssemblyMode,
     resolve_registry_assembly_mode,
 )
+from intergrax.applications._shared.package_wiring import PACKAGE_GATE_OTLP_QUALIFICATION_ENDPOINT
+from intergrax.applications._shared.production_platform_persistence import (
+    resolve_reference_production_strict_host_environment,
+)
 from intergrax.applications._shared.registry_projection import (
     MaterializedRegistryProjection,
     RegistryProjectionInputBundle,
     build_registry_projection,
 )
+from intergrax.applications._shared.roster_agent_contract_authority import (
+    ManifestAgentContractAuthority,
+    materialize_manifest_contract_authority_lab_compat,
+)
 from intergrax.applications._shared.wiring import build_manifest_development_registry
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
-from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
-from intergrax.applications._shared.harness_host_composition import (
-    bootstrap_harness_host_application_plugins,
-    bootstrap_harness_host_platform,
-    resolve_harness_host_event_bus,
-    resolve_harness_host_lifecycle_hook_coordinator,
-    resolve_harness_host_middleware_pipeline,
-    resolve_harness_host_runtime_event_persistence,
+from intergrax.distributed.providers.sqlite_kv_store import SqliteDistributedKVStore
+from intergrax.integrations.contracts.integration_profile import IntegrationProfile
+from intergrax.integrations.registry.reference_document_store import create_reference_in_memory_document_store
+from intergrax.runtime.governance.decision_requirement_policy import (
+    PermissiveDecisionRequirementPolicy,
+)
+from intergrax.runtime.registry.agent_registry import AgentRegistry
+from tests.unit.applications.task_control_product_host_test_support import (
+    durable_execution_continuation_state_store_for_tests,
+    in_memory_collaborative_work_repositories_for_tests,
 )
 from tests.unit.applications.test_registry_projection_ap10 import (
-    ECHO_BUILDERS,
     _APP,
     _ARTIFACT,
     _ENV,
     _ROSTER_A,
+    ECHO_BUILDERS,
     _echo_factory,
     _entry,
     _manifest,
+    _resolver_from_roster,
     _revision,
     _roster,
-    _resolver_from_roster,
 )
+
+from echo.echo_agent import EchoAgent
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 
+StrictHostKwargs = Callable[[ApplicationManifest], dict[str, Any]]
+
+
+def _contract_authority(manifest: ApplicationManifest) -> ManifestAgentContractAuthority:
+    """Strict hosts need an explicit authority whose contract ids match the roster bindings."""
+    snapshots = materialize_manifest_contract_authority_lab_compat(manifest).contracts_by_id
+    return ManifestAgentContractAuthority(
+        contracts_by_id={
+            contract_id: contract.model_copy(update={"id": contract_id}) for contract_id, contract in snapshots.items()
+        },
+    )
+
+
 def _strict_environment(*, profile_id: str = _ENV) -> ApplicationEnvironmentProfile:
-    return ApplicationEnvironmentProfile.product_defaults(profile_id=profile_id)
+    env = resolve_reference_production_strict_host_environment(
+        ApplicationEnvironmentProfile.product_defaults(profile_id=profile_id),
+    )
+    # Registry authority proofs bind a roster subset and no external service. Integration and sandbox
+    # tools stay off: their capability grants require every manifest agent to be registered.
+    return env.model_copy(
+        update={
+            "integration_profile": IntegrationProfile(),
+            "sandbox": None,
+            # Strict wiring refuses OTLP export without an endpoint (WP2-OBS); no backend is bound, so OTel is off.
+            "observability_profile": env.observability_profile.model_copy(
+                update={"otel_enabled": False, "otlp_export_endpoint": PACKAGE_GATE_OTLP_QUALIFICATION_ENDPOINT},
+            ),
+        },
+    )
+
+
+@pytest.fixture
+def strict_host(tmp_path: Path) -> StrictHostKwargs:
+    """Infrastructure a STRICT host requires before registry authority is reached."""
+
+    def _kwargs(manifest: ApplicationManifest) -> dict[str, Any]:
+        return {
+            "key_value_cache": SqliteDistributedKVStore(tmp_path / "kv.db"),
+            # Strict orchestration needs durable runtime events, which the in-memory trace shortcut disables.
+            "trace_db_path": tmp_path / "trace.db",
+            "runtime_events_db_path": tmp_path / "events.db",
+            "tenant_id": manifest.app_id,
+            # No human decision is exercised here.
+            "disable_human_decision_persistence": True,
+            "document_store": create_reference_in_memory_document_store(),
+            "execution_continuation_state_store": durable_execution_continuation_state_store_for_tests(),
+            "agent_contract_authority": _contract_authority(manifest),
+            "orchestration_decision_requirement_policy": PermissiveDecisionRequirementPolicy(),
+            "collaborative_work_repositories": in_memory_collaborative_work_repositories_for_tests(),
+        }
+
+    return _kwargs
 
 
 def _build_projection(*, roster_entries: tuple[EffectiveRosterEntry, ...]) -> MaterializedRegistryProjection:
@@ -86,7 +149,7 @@ def test_resolve_registry_assembly_mode_lab_is_manifest_development() -> None:
     assert resolve_registry_assembly_mode(env) is RegistryAssemblyMode.MANIFEST_DEVELOPMENT
 
 
-def test_revision_bound_host_uses_projection_registry_only() -> None:
+def test_revision_bound_host_uses_projection_registry_only(strict_host: StrictHostKwargs) -> None:
     manifest = _manifest()
     environment = _strict_environment()
     projection = _build_projection(roster_entries=(_entry("search"),))
@@ -94,7 +157,7 @@ def test_revision_bound_host_uses_projection_registry_only() -> None:
         manifest,
         environment,
         registry_projection=projection,
-        use_in_memory_trace=True,
+        **strict_host(manifest),
     )
     assert runtime.registry.list_agent_ids() == ["search"]
     assert runtime.registry_projection_evidence is not None
@@ -102,7 +165,7 @@ def test_revision_bound_host_uses_projection_registry_only() -> None:
     assert runtime.registry.list_agent_ids() == ["search"]
 
 
-def test_manifest_extra_agent_absent_from_revision_bound_nexus_registry() -> None:
+def test_manifest_extra_agent_absent_from_revision_bound_nexus_registry(strict_host: StrictHostKwargs) -> None:
     manifest = _manifest()
     environment = _strict_environment()
     projection = _build_projection(roster_entries=(_entry("search"),))
@@ -110,25 +173,25 @@ def test_manifest_extra_agent_absent_from_revision_bound_nexus_registry() -> Non
         manifest,
         environment,
         registry_projection=projection,
-        use_in_memory_trace=True,
+        **strict_host(manifest),
     )
     assert "indexer" in {binding.contract_id for binding in manifest.enabled_agents()}
     assert "indexer" not in runtime.registry.list_agent_ids()
     assert "synthesizer" not in runtime.registry.list_agent_ids()
 
 
-def test_revision_bound_without_projection_fails_closed() -> None:
+def test_revision_bound_without_projection_fails_closed(strict_host: StrictHostKwargs) -> None:
     manifest = _manifest()
     environment = _strict_environment()
     with pytest.raises(HarnessHostRegistryAuthorityError, match="MaterializedRegistryProjection"):
         build_harness_host_runtime(
             manifest,
             environment,
-            use_in_memory_trace=True,
+            **strict_host(manifest),
         )
 
 
-def test_revision_bound_without_projection_does_not_call_manifest_builder() -> None:
+def test_revision_bound_without_projection_does_not_call_manifest_builder(strict_host: StrictHostKwargs) -> None:
     manifest = _manifest()
     environment = _strict_environment()
     with patch(
@@ -138,12 +201,12 @@ def test_revision_bound_without_projection_does_not_call_manifest_builder() -> N
             build_harness_host_runtime(
                 manifest,
                 environment,
-                use_in_memory_trace=True,
+                **strict_host(manifest),
             )
     manifest_builder.assert_not_called()
 
 
-def test_projection_scope_mismatch_application_id_fails_closed() -> None:
+def test_projection_scope_mismatch_application_id_fails_closed(strict_host: StrictHostKwargs) -> None:
     manifest = _manifest(app_id="host_app")
     environment = _strict_environment(profile_id=_ENV)
     projection = _build_projection(roster_entries=(_entry("search"),))
@@ -156,11 +219,11 @@ def test_projection_scope_mismatch_application_id_fails_closed() -> None:
             manifest,
             environment,
             registry_projection=mismatched,
-            use_in_memory_trace=True,
+            **strict_host(manifest),
         )
 
 
-def test_projection_scope_mismatch_environment_id_fails_closed() -> None:
+def test_projection_scope_mismatch_environment_id_fails_closed(strict_host: StrictHostKwargs) -> None:
     manifest = _manifest()
     environment = _strict_environment(profile_id="host-env")
     projection = _build_projection(roster_entries=(_entry("search"),))
@@ -169,7 +232,7 @@ def test_projection_scope_mismatch_environment_id_fails_closed() -> None:
             manifest,
             environment,
             registry_projection=projection,
-            use_in_memory_trace=True,
+            **strict_host(manifest),
         )
 
 
@@ -200,7 +263,7 @@ def test_build_manifest_development_registry_is_explicit_non_production_path() -
     assert registry.list_agent_ids() == ["echo"]
 
 
-def test_revision_bound_rejects_anonymous_registry_override() -> None:
+def test_revision_bound_rejects_anonymous_registry_override(strict_host: StrictHostKwargs) -> None:
     manifest = _manifest()
     environment = _strict_environment()
     projection = _build_projection(roster_entries=(_entry("search"),))
@@ -211,11 +274,11 @@ def test_revision_bound_rejects_anonymous_registry_override() -> None:
             environment,
             registry_projection=projection,
             registry=injected,
-            use_in_memory_trace=True,
+            **strict_host(manifest),
         )
 
 
-def test_revision_bound_rejects_builders_fallback() -> None:
+def test_revision_bound_rejects_builders_fallback(strict_host: StrictHostKwargs) -> None:
     manifest = _manifest()
     environment = _strict_environment()
     projection = _build_projection(roster_entries=(_entry("search"),))
@@ -225,20 +288,22 @@ def test_revision_bound_rejects_builders_fallback() -> None:
             environment,
             registry_projection=projection,
             builders=ECHO_BUILDERS,
-            use_in_memory_trace=True,
+            **strict_host(manifest),
         )
 
 
-def test_strict_environment_infers_revision_bound_without_silent_manifest_fallback() -> None:
+def test_strict_environment_infers_revision_bound_without_silent_manifest_fallback(
+    strict_host: StrictHostKwargs,
+) -> None:
     manifest = _manifest()
-    environment = ApplicationEnvironmentProfile.product_defaults(profile_id=_ENV)
+    environment = _strict_environment()
     assert environment.execution_mode is ExecutionMode.STRICT
     with pytest.raises(HarnessHostRegistryAuthorityError, match="manifest-only registry fallback"):
         build_harness_host_runtime(
             manifest,
             environment,
             builders=ECHO_BUILDERS,
-            use_in_memory_trace=True,
+            **strict_host(manifest),
         )
 
 
@@ -254,7 +319,9 @@ def test_strict_explicit_manifest_development_override_fails_closed() -> None:
         )
 
 
-def test_strict_explicit_manifest_development_host_build_fails_without_manifest_builder() -> None:
+def test_strict_explicit_manifest_development_host_build_fails_without_manifest_builder(
+    strict_host: StrictHostKwargs,
+) -> None:
     manifest = _manifest()
     environment = _strict_environment()
     with patch(
@@ -265,6 +332,6 @@ def test_strict_explicit_manifest_development_host_build_fails_without_manifest_
                 manifest,
                 environment,
                 registry_assembly_mode=RegistryAssemblyMode.MANIFEST_DEVELOPMENT,
-                use_in_memory_trace=True,
+                **strict_host(manifest),
             )
     manifest_builder.assert_not_called()

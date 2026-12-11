@@ -27,7 +27,7 @@ from unittest.mock import Mock
 import pytest
 from intergrax.llm_adapters.contracts.image_captioning import ImageCaption
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO = Path(__file__).resolve().parents[3]
 # Sanctioned provider boundaries: the LLM provider package and the Cohere rerank integration provider.

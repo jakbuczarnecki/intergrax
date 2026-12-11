@@ -20,6 +20,7 @@ from intergrax.applications._shared.harness_host_composition import (
     bootstrap_harness_host_platform,
     resolve_harness_host_execution_terminal,
 )
+from intergrax.applications._shared.identity_wiring import bind_fail_closed_harness_identity
 from intergrax.applications._shared.interaction_wiring import wire_interaction_intake_service
 from intergrax.applications._shared.notification_wiring import resolve_host_notification_adapter
 from intergrax.applications._shared.task_control_wiring import (
@@ -134,8 +135,12 @@ def create_harness_host_debug_app(
     interaction_service: InteractionIntakeService | None = None,
     hitl_service: DebugHitlResumeService | None = None,
 ) -> FastAPI:
-    """Laboratory debug API over the composed harness host runtime."""
-    return create_debug_app(
+    """Laboratory debug API over the composed harness host runtime.
+
+    A fail-closed host gets its identity profile bound here, so the debug routes verify callers
+    even when the host composes no identity wiring of its own.
+    """
+    app = create_debug_app(
         db_path=runtime.observability.trace_db_path,
         experiments_db_path=experiments_db_path,
         runtime_events_db_path=runtime.observability.runtime_events_db_path,
@@ -148,6 +153,8 @@ def create_harness_host_debug_app(
         trace_store=runtime.observability.trace_store,
         runtime_event_store=runtime.observability.runtime_event_store,
     )
+    bind_fail_closed_harness_identity(app, runtime.environment)
+    return app
 
 
 __all__ = [

@@ -24,6 +24,7 @@ from intergrax.contracts.host_observability_stores import HostObservabilityStore
 from intergrax.contracts.host_orchestration_wiring_capabilities import (
     HostOrchestrationRuntimeEventPort,
 )
+from intergrax.contracts.run_trace_store import RunTraceStore
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.runtime.execution.host_observability_composition import wire_host_observability
 
@@ -93,11 +94,13 @@ def wire_application_observability(
     trace_db_path: Path | None = None,
     runtime_events_db_path: Path | None = None,
     integration_profile: IntegrationProfile | None = None,
+    trace_store: RunTraceStore | None = None,
 ) -> ApplicationObservabilityWiring:
     """Materialize Nexus observability stores from environment profile."""
     options = resolve_observability_wiring_options(env.observability_profile)
     stores = wire_host_observability(
         trace_db_path=trace_db_path,
+        trace_store=trace_store,
         runtime_events_db_path=runtime_events_db_path,
         use_in_memory_trace=options.use_in_memory_trace,
         enable_runtime_events=options.enable_runtime_events,

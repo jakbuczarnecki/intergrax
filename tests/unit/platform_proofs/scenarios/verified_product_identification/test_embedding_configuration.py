@@ -6,9 +6,17 @@ import ast
 import os
 import subprocess
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.integrations.providers.embedding_provider.register_all import EMBEDDING_PROVIDER_SLUGS
+from intergrax.integrations.registry.bootstrap import (
+    register_default_integrations,
+    reset_default_integrations_state,
+)
+from intergrax.integrations.registry.catalog import clear_catalog, list_slugs
 from intergrax.rag.embedding.registry.profile import EmbeddingProfile
 from platform_proofs.scenarios.verified_product_identification.application.config.embedding_configuration import (
     EMBEDDING_CONFIGURATION_VERSION,
@@ -20,6 +28,9 @@ from platform_proofs.scenarios.verified_product_identification.application.confi
     VpiIndexEmbeddingIdentity,
     load_vpi_embedding_configuration,
     validate_resolved_provider_dimension,
+)
+from platform_proofs.scenarios.verified_product_identification.integrations.embedding.bootstrap import (
+    ensure_embedding_provider_integrations_registered,
 )
 
 pytestmark = pytest.mark.unit
@@ -128,6 +139,25 @@ def test_loads_in_a_process_with_an_empty_integrations_catalog() -> None:
     )
 
     assert result.returncode == 0, result.stderr
+
+
+@pytest.fixture
+def clean_integrations_catalog() -> Iterator[None]:
+    clear_catalog()
+    reset_default_integrations_state()
+    yield
+    clear_catalog()
+    reset_default_integrations_state()
+
+
+@pytest.mark.usefixtures("clean_integrations_catalog")
+def test_full_default_bootstrap_after_embedding_bootstrap() -> None:
+    ensure_embedding_provider_integrations_registered()
+
+    register_default_integrations(preset="full")
+
+    registered = list_slugs(category=IntegrationCategory.EMBEDDING_PROVIDER)
+    assert set(EMBEDDING_PROVIDER_SLUGS) <= set(registered)
 
 
 def test_config_module_has_no_vendor_imports() -> None:

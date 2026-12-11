@@ -9,6 +9,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
+from intergrax.contracts.diagnostics.problem_record import PersistedProblem
+from intergrax.contracts.diagnostics.reconciliation_key import ProblemReconciliationKey
+from intergrax.contracts.diagnostics.subject_ref import ProblemGroupingSubjectRef
 from intergrax.integrations.contracts.document_store import (
     ConditionalDocumentStore,
     DocumentQueryCursorCodec,
@@ -18,9 +21,6 @@ from intergrax.integrations.contracts.document_store import (
 from intergrax.integrations.contracts.document_store_query_cursor_provider import (
     DocumentStoreQueryCursorProvider,
 )
-from intergrax.contracts.diagnostics.problem_record import PersistedProblem
-from intergrax.contracts.diagnostics.reconciliation_key import ProblemReconciliationKey
-from intergrax.contracts.diagnostics.subject_ref import ProblemGroupingSubjectRef
 from intergrax.runtime.diagnostics.problem_grouping import (
     ProblemGroupingSubjectRef as RuntimeProblemGroupingSubjectRef,
 )
@@ -30,18 +30,13 @@ from intergrax.runtime.diagnostics.problem_lifecycle import (
     ProblemStatus,
     reconciliation_keys_equal,
 )
-
-
-def _as_runtime_problem(record: PersistedProblem) -> Problem:
-    if type(record) is not Problem:
-        raise TypeError("document store Problem persistence requires runtime Problem records")
-    return record
-from intergrax.runtime.diagnostics.problem_persistence import (
-    ProblemListPage,
-    ProblemPersistence,
-    ProblemPersistenceConflictError,
-    ProblemPersistenceIntegrityError,
-    ProblemPersistenceIntegrityReason,
+from intergrax.runtime.diagnostics.problem_list_index_reconciliation import (
+    MIN_SAFE_PROJECTION_AGE,
+    ProblemListIndexReconciler,
+    ProblemListIndexReconciliationPage,
+    ProblemListProjectionHealth,
+    ProblemListProjectionTelemetrySnapshot,
+    projection_health_from_state,
 )
 from intergrax.runtime.diagnostics.problem_list_query import (
     ProblemListQueryCursorCodec,
@@ -53,13 +48,12 @@ from intergrax.runtime.diagnostics.problem_list_query import (
     problem_list_row_key_prefix,
     problem_list_scope_for_status,
 )
-from intergrax.runtime.diagnostics.problem_list_index_reconciliation import (
-    MIN_SAFE_PROJECTION_AGE,
-    ProblemListIndexReconciler,
-    ProblemListIndexReconciliationPage,
-    ProblemListProjectionHealth,
-    ProblemListProjectionTelemetrySnapshot,
-    projection_health_from_state,
+from intergrax.runtime.diagnostics.problem_persistence import (
+    ProblemListPage,
+    ProblemPersistence,
+    ProblemPersistenceConflictError,
+    ProblemPersistenceIntegrityError,
+    ProblemPersistenceIntegrityReason,
 )
 from intergrax.runtime.diagnostics.problem_record_codec import (
     decode_problem_record,
@@ -75,12 +69,21 @@ _INDEX_SCHEMA = "intergrax.diagnostic_problem.index.v1"
 _PROBLEM_ID_FIELD = "problem_id"
 _LIST_QUERY_OVERFETCH_FACTOR = 4
 _LIST_QUERY_MAX_INDEX_EXAMINED_FACTOR = 16
+_LIST_INDEX_FINALIZE_ATTEMPTS = 3
 
 
 @dataclass(frozen=True, slots=True)
 class _ListIndexUpdatePlan:
+    record_version: int
+    additions: tuple[DocumentRecord, ...]
     deletes: tuple[DocumentRecord, ...]
     replacements: tuple[tuple[DocumentRecord, DocumentRecord], ...]
+
+
+def _as_runtime_problem(record: PersistedProblem) -> Problem:
+    if type(record) is not Problem:
+        raise TypeError("document store Problem persistence requires runtime Problem records")
+    return record
 
 
 def _document_partition(tenant_id: str) -> str:
@@ -163,6 +166,10 @@ class _IndexClaims:
                 indexed_subject_refs=indexed_subject_refs,
             )
         }
+        required_keys.update(
+            (partition_key, list_index_row_key(scope=scope, problem=canonical))
+            for scope in list_scopes_for_status(canonical.status)
+        )
         for document in reversed(self._claimed):
             if (document.partition_key, document.row_key) in required_keys:
                 continue
@@ -414,13 +421,10 @@ class DocumentStoreProblemPersistence(ProblemPersistence):
 
             continuation = page.next_cursor
 
-        has_more = (
-            last_consumed_row_key is not None
-            and self._index_has_more_after(
-                partition_key=partition_key,
-                row_key_prefix=row_key_prefix,
-                after_row_key=last_consumed_row_key,
-            )
+        has_more = last_consumed_row_key is not None and self._index_has_more_after(
+            partition_key=partition_key,
+            row_key_prefix=row_key_prefix,
+            after_row_key=last_consumed_row_key,
         )
         return tuple(collected), last_consumed_row_key, has_more
 
@@ -619,9 +623,20 @@ class DocumentStoreProblemPersistence(ProblemPersistence):
                 partition_key=partition_key,
                 claims=claims,
             )
-        except ProblemPersistenceConflictError:
-            claims.rollback_all(partition_key=partition_key)
-            raise
+        except (ProblemPersistenceConflictError, ProblemPersistenceIntegrityError) as exc:
+            # A rival that commits between the canonical read and this preparation
+            # moves the projections under us: that is a conflict, not corruption.
+            latest = self._document_store.get(partition_key, row_key)
+            if latest is None or dict(latest.data) == dict(existing_record.data):
+                claims.rollback_all(partition_key=partition_key)
+                raise
+            claims.rollback_except_required_by(
+                decode_problem_record(dict(latest.data)),
+                partition_key=partition_key,
+            )
+            raise ProblemPersistenceConflictError(
+                "optimistic concurrency conflict for Problem",
+            ) from exc
         except Exception:
             claims.rollback_all(partition_key=partition_key)
             raise
@@ -1046,6 +1061,7 @@ class DocumentStoreProblemPersistence(ProblemPersistence):
         scopes_to_add = new_scopes - old_scopes
         scopes_to_keep = old_scopes & new_scopes
 
+        additions: list[DocumentRecord] = []
         deletes: list[DocumentRecord] = []
         replacements: list[tuple[DocumentRecord, DocumentRecord]] = []
 
@@ -1073,6 +1089,7 @@ class DocumentStoreProblemPersistence(ProblemPersistence):
                 replacements.append((old_document, new_document))
                 continue
             deletes.append(old_document)
+            additions.append(new_document)
             if not claims.try_claim(new_document):
                 self._verify_list_index_document(new_document, record)
 
@@ -1082,37 +1099,96 @@ class DocumentStoreProblemPersistence(ProblemPersistence):
                 scope=scope,
                 partition_key=partition_key,
             )
+            additions.append(new_document)
             if not claims.try_claim(new_document):
                 self._verify_list_index_document(new_document, record)
 
         return _ListIndexUpdatePlan(
+            record_version=record.record_version,
+            additions=tuple(additions),
             deletes=tuple(deletes),
             replacements=tuple(replacements),
         )
 
     def _finalize_list_index_update(self, plan: _ListIndexUpdatePlan) -> None:
         for expected, replacement in plan.replacements:
+            self._replace_list_index(expected=expected, replacement=replacement)
+        for document in plan.deletes:
+            self._delete_list_index(document, record_version=plan.record_version)
+        for document in plan.additions:
+            self._restore_list_index(document, record_version=plan.record_version)
+
+    def _replace_list_index(
+        self,
+        *,
+        expected: DocumentRecord,
+        replacement: DocumentRecord,
+    ) -> None:
+        """Publish a committed projection unless the same or a newer one is present."""
+        target = decode_list_index_data(dict(replacement.data))
+        for _ in range(_LIST_INDEX_FINALIZE_ATTEMPTS):
             if self._document_store.replace_if_match(
                 expected=expected,
                 replacement=replacement,
             ):
-                continue
-            existing = self._document_store.get(
-                expected.partition_key,
-                expected.row_key,
-            )
-            if existing is None or dict(existing.data) != dict(replacement.data):
-                raise ProblemPersistenceIntegrityError(
-                    "diagnostic problem list index update failed",
+                return
+            current = self._document_store.get(expected.partition_key, expected.row_key)
+            if current is None:
+                # A newer committed writer moved the row to another key.
+                canonical_version = self._canonical_version(
+                    expected.partition_key,
+                    target.problem_id,
                 )
-        for document in plan.deletes:
-            if self._document_store.delete_if_match(expected=document):
-                continue
-            existing = self._document_store.get(document.partition_key, document.row_key)
-            if existing is not None:
-                raise ProblemPersistenceIntegrityError(
-                    "stale diagnostic problem list index entry remains after update",
-                )
+                if canonical_version > target.record_version:
+                    return
+                break
+            indexed = decode_list_index_data(dict(current.data))
+            if indexed.problem_id != target.problem_id:
+                break
+            if indexed.record_version > target.record_version:
+                return
+            if indexed.record_version == target.record_version:
+                if indexed.last_seen_at == target.last_seen_at and indexed.status is target.status:
+                    return
+                break
+            # An older writer finalized late: replace its projection.
+            expected = current
+        raise ProblemPersistenceIntegrityError(
+            "diagnostic problem list index update failed",
+        )
+
+    def _delete_list_index(self, document: DocumentRecord, *, record_version: int) -> None:
+        """Remove a row this write made obsolete, including a late older rewrite of it."""
+        expected = document
+        for _ in range(_LIST_INDEX_FINALIZE_ATTEMPTS):
+            if self._document_store.delete_if_match(expected=expected):
+                return
+            current = self._document_store.get(document.partition_key, document.row_key)
+            if current is None:
+                return
+            indexed = decode_list_index_data(dict(current.data))
+            if indexed.record_version > record_version:
+                return
+            if indexed.record_version == record_version:
+                break
+            expected = current
+        raise ProblemPersistenceIntegrityError(
+            "stale diagnostic problem list index entry remains after update",
+        )
+
+    def _restore_list_index(self, document: DocumentRecord, *, record_version: int) -> None:
+        """Re-publish a row a losing writer rolled back after only sharing its key."""
+        if self._document_store.get(document.partition_key, document.row_key) is not None:
+            return
+        problem_id = decode_list_index_data(dict(document.data)).problem_id
+        if self._canonical_version(document.partition_key, problem_id) == record_version:
+            self._document_store.put_if_absent(document)
+
+    def _canonical_version(self, partition_key: str, problem_id: ProblemId) -> int:
+        record = self._document_store.get(partition_key, _record_row_key(problem_id))
+        if record is None:
+            return 0
+        return decode_problem_record(dict(record.data)).record_version
 
     def _ensure_list_indexes(self, *, record: Problem, partition_key: str) -> None:
         for scope in list_scopes_for_status(record.status):

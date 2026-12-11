@@ -1,5 +1,7 @@
 # EBH-6 — APP-TYP Debt Disposition Register (E02)
 
+**EDER label:** `SNAPSHOT_AS_OF_646e63953ae1a7eb28a229322590c9cdcbb96625`
+
 | Field | Value |
 | --- | --- |
 | **SSOT** | [`_contracts_typing_qualification.py`](../../../tests/qualification/ebh_6/_contracts_typing_qualification.py) |

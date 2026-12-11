@@ -61,7 +61,7 @@ Statuses: `QUALIFIED` · `CLOSED` · `OPEN` · `BLOCKED` · `UNVERIFIED`. `Aud` 
 | E-5 | OD-ENT-02 compensating-control package refreshed and independently accepted | **SATISFIED (SCOPED)** | Certifier `SUFFICIENT_COMPENSATING_SCOPED` @ W4 pub `5f178174e…`; OPEN-BP-01 carried |
 | E-6 | OD-ENT-00 (accept EVOL formal status) | RECORDED | W3-01 done; BLK-ROADMAP-ENT-DEP satisfied at record |
 | E-7 | OD-ENT-08 (formal closure authorisation) | **RECORDED** @ `2026-11-11T07:20:00Z` | W5 · OD |
-| P-1 | `B6_ACCEPTANCE_PUBLICATION_SHA` | `add6a6ce2015ebaa4bc38b7fadf3936f100a1522` (phase-1 evidence publication) | W2 adds FRZ/current-SHA evidence |
+| P-1 | `B6_ACCEPTANCE_PUBLICATION_SHA` | `add6a6ce2015ebaa4bc38b7fadf3936f100a1522` (historical: phase-1 evidence publication for the earlier TES `b5c2481d…`; current pins W3 `fd5728955605ef2ec013d69ec9290736f0970419`, W4 `5f178174e2462b038d544b61192a666d5b0ca79f`) | W2 adds FRZ/current-SHA evidence |
 | P-2 | `ACCEPTED_BASELINE_SHA` | `480550d80…` | W3-02 — ladder pinned |
 | P-3 | `FORMAL_CLOSURE_PUBLICATION_SHA` | `3726c1da3a37f3c457e93bf44f1513adaedbf57d` | W6 handoff |
 | P-4 | Roadmap §5 headline, FRZ-FRZ-11, WBS rows, terminal dossier | **PUBLISHED** (W5-01); pin W5-02 | W6 handoff |

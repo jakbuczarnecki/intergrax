@@ -11,10 +11,15 @@ from __future__ import annotations
 
 import json
 from datetime import datetime
-from typing import Final, Literal, TypeAlias
+from typing import Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from intergrax.contracts.decision_authorization import (
+    DecisionExecutionActionKind,
+    validate_decision_execution_action_kind,
+)
+from intergrax.contracts.evaluated_policy_decision import EvaluatedPolicyDecision
 from intergrax.contracts.execution_identity import (
     AttemptId,
     ExecutionId,
@@ -25,12 +30,6 @@ from intergrax.contracts.execution_identity import (
     validate_run_id,
     validate_task_id,
 )
-
-from intergrax.contracts.decision_authorization import (
-    DecisionExecutionActionKind,
-    validate_decision_execution_action_kind,
-)
-from intergrax.contracts.evaluated_policy_decision import EvaluatedPolicyDecision
 from intergrax.contracts.governed_proof import GovernedProofProfile
 from intergrax.contracts.provider_invocation import (
     ProviderInvocation,
@@ -43,14 +42,14 @@ SCHEMA_GOVERNED_EXECUTION_RESULT_V1: Final = "governed_execution_result.v1"
 SCHEMA_GOVERNED_EXECUTION_RESULT_V2: Final = "governed_execution_result.v2"
 _NON_EMPTY = Field(min_length=1)
 
-_EXTERNAL_WORK_ACTION_CREATE: Final[DecisionExecutionActionKind] = (
-    validate_decision_execution_action_kind("external_work.create")
+_EXTERNAL_WORK_ACTION_CREATE: Final[DecisionExecutionActionKind] = validate_decision_execution_action_kind(
+    "external_work.create"
 )
-_EXTERNAL_WORK_ACTION_ACCEPT_QUOTE: Final[DecisionExecutionActionKind] = (
-    validate_decision_execution_action_kind("external_work.accept_quote")
+_EXTERNAL_WORK_ACTION_ACCEPT_QUOTE: Final[DecisionExecutionActionKind] = validate_decision_execution_action_kind(
+    "external_work.accept_quote"
 )
-_EXTERNAL_WORK_ACTION_CANCEL: Final[DecisionExecutionActionKind] = (
-    validate_decision_execution_action_kind("external_work.cancel")
+_EXTERNAL_WORK_ACTION_CANCEL: Final[DecisionExecutionActionKind] = validate_decision_execution_action_kind(
+    "external_work.cancel"
 )
 
 # Canonical External Work DecisionExecutionActionKind → provider integration operation.
@@ -67,13 +66,13 @@ _EFFECT_CONTRACT_OPERATION_KEY_TO_PROVIDER_OPERATION: Final[dict[str, str]] = {
     "external_work.cancel_work": "cancel_work",
 }
 
-_PROVIDER_OPERATION_TO_DECISION_ACTION: Final[dict[str, str]] = {
-    "create_work": _EXTERNAL_WORK_ACTION_CREATE,
-    "submit_quote_acceptance": _EXTERNAL_WORK_ACTION_ACCEPT_QUOTE,
-    "cancel_work": _EXTERNAL_WORK_ACTION_CANCEL,
-    "external_work.create_work": _EXTERNAL_WORK_ACTION_CREATE,
-    "external_work.accept_quote": _EXTERNAL_WORK_ACTION_ACCEPT_QUOTE,
-    "external_work.cancel_work": _EXTERNAL_WORK_ACTION_CANCEL,
+# Inverse of the two tables above (provider operation and legacy ERL operation_key → action).
+_DECISION_ACTION_BY_OPERATION: Final[dict[str, str]] = {
+    operation: action for action, operation in _ACTION_TO_OPERATION.items()
+}
+_PROVIDER_OPERATION_TO_DECISION_ACTION: Final[dict[str, str]] = _DECISION_ACTION_BY_OPERATION | {
+    key: _DECISION_ACTION_BY_OPERATION[operation]
+    for key, operation in _EFFECT_CONTRACT_OPERATION_KEY_TO_PROVIDER_OPERATION.items()
 }
 
 
@@ -120,9 +119,7 @@ class GovernedExecutionResult(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["governed_execution_result.v1"] = (
-        SCHEMA_GOVERNED_EXECUTION_RESULT_V1
-    )
+    schema_version: Literal["governed_execution_result.v1"] = SCHEMA_GOVERNED_EXECUTION_RESULT_V1
     execution_id: str = _NON_EMPTY
     task_id: str = _NON_EMPTY
     run_id: str = _NON_EMPTY
@@ -176,10 +173,7 @@ class GovernedExecutionResult(BaseModel):
             raise ValueError("proof_requires_allow")
         if proof.policy_action is not decision.action:
             raise ValueError("proof_policy_action_mismatch")
-        if (
-            proof.policy_rule_id.strip()
-            and proof.policy_rule_id != ev.matched_rule_id
-        ):
+        if proof.policy_rule_id.strip() and proof.policy_rule_id != ev.matched_rule_id:
             raise ValueError("proof_policy_rule_mismatch")
         if (
             decision.policy_bundle_id != ev.bundle_id
@@ -194,19 +188,21 @@ class GovernedExecutionResult(BaseModel):
         expected_op = _ACTION_TO_OPERATION.get(self.action)
         if expected_op is not None and inv.operation != expected_op:
             raise ValueError("action_operation_mismatch")
-        if self.correlation_id and inv.correlation_id and (
-            self.correlation_id != inv.correlation_id
-            or (
-                proof.correlation_id
-                and proof.correlation_id != self.correlation_id
+        if (
+            self.correlation_id
+            and inv.correlation_id
+            and (
+                self.correlation_id != inv.correlation_id
+                or (proof.correlation_id and proof.correlation_id != self.correlation_id)
             )
         ):
             raise ValueError("correlation_id_inconsistent")
-        if self.idempotency_key and inv.idempotency_key and (
-            self.idempotency_key != inv.idempotency_key
-            or (
-                proof.idempotency_key
-                and proof.idempotency_key != self.idempotency_key
+        if (
+            self.idempotency_key
+            and inv.idempotency_key
+            and (
+                self.idempotency_key != inv.idempotency_key
+                or (proof.idempotency_key and proof.idempotency_key != self.idempotency_key)
             )
         ):
             raise ValueError("idempotency_key_inconsistent")
@@ -220,9 +216,7 @@ class GovernedExecutionResultV2(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["governed_execution_result.v2"] = (
-        SCHEMA_GOVERNED_EXECUTION_RESULT_V2
-    )
+    schema_version: Literal["governed_execution_result.v2"] = SCHEMA_GOVERNED_EXECUTION_RESULT_V2
     task_id: TaskId
     run_id: RunId
     attempt_id: AttemptId
@@ -293,10 +287,7 @@ class GovernedExecutionResultV2(BaseModel):
             raise ValueError("proof_requires_allow")
         if proof.policy_action is not decision.action:
             raise ValueError("proof_policy_action_mismatch")
-        if (
-            proof.policy_rule_id.strip()
-            and proof.policy_rule_id != ev.matched_rule_id
-        ):
+        if proof.policy_rule_id.strip() and proof.policy_rule_id != ev.matched_rule_id:
             raise ValueError("proof_policy_rule_mismatch")
         if (
             decision.policy_bundle_id != ev.bundle_id
@@ -315,19 +306,21 @@ class GovernedExecutionResultV2(BaseModel):
             raise ValueError("proof_tenant_id_required")
         if self.tenant_id != proof.tenant_id:
             raise ValueError("tenant_id_inconsistent")
-        if self.correlation_id and inv.correlation_id and (
-            self.correlation_id != inv.correlation_id
-            or (
-                proof.correlation_id
-                and proof.correlation_id != self.correlation_id
+        if (
+            self.correlation_id
+            and inv.correlation_id
+            and (
+                self.correlation_id != inv.correlation_id
+                or (proof.correlation_id and proof.correlation_id != self.correlation_id)
             )
         ):
             raise ValueError("correlation_id_inconsistent")
-        if self.idempotency_key and inv.idempotency_key and (
-            self.idempotency_key != inv.idempotency_key
-            or (
-                proof.idempotency_key
-                and proof.idempotency_key != self.idempotency_key
+        if (
+            self.idempotency_key
+            and inv.idempotency_key
+            and (
+                self.idempotency_key != inv.idempotency_key
+                or (proof.idempotency_key and proof.idempotency_key != self.idempotency_key)
             )
         ):
             raise ValueError("idempotency_key_inconsistent")
@@ -336,7 +329,7 @@ class GovernedExecutionResultV2(BaseModel):
         return self
 
 
-AnyGovernedExecutionResult: TypeAlias = GovernedExecutionResult | GovernedExecutionResultV2
+AnyGovernedExecutionResult = GovernedExecutionResult | GovernedExecutionResultV2
 
 
 def parse_governed_execution_result_json(raw: str) -> AnyGovernedExecutionResult:

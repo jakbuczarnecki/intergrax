@@ -142,6 +142,7 @@ class StrictHttpExternalWorkCreatePrerequisite:
     baseline_accept_calls: int
     baseline_cancel_calls: int
     baseline_intent_ids: tuple[str, ...]
+    create_response_body: dict[str, object]
 
 
 def domain_summary_from_strict_http_run_body(body: dict[str, object]) -> dict[str, object]:
@@ -218,6 +219,7 @@ def post_strict_http_create_prerequisite(
         baseline_accept_calls=baseline_accept,
         baseline_cancel_calls=baseline_cancel,
         baseline_intent_ids=intents_before,
+        create_response_body=body,
     )
 
 
@@ -505,7 +507,9 @@ def build_strict_http_invocation_qual_fixture(
     *,
     revision_id: str,
     default_agent_id: str = "search",
+    permissive_decision_policy: bool = True,
 ) -> StrictHttpInvocationQualFixture:
+    """``permissive_decision_policy=False`` composes the product's default decision policy."""
     d4, err = load_d4_launcher_module()
     assert err is None, f"integration import blocked: {err}"
     install_diagnostic_cursor_secret(monkeypatch)
@@ -548,7 +552,7 @@ def build_strict_http_invocation_qual_fixture(
             integration=external_fake,
             task_scope=http_task_scope,
             collaborative_work_repositories=cw,
-            decision_requirement_policy=PermissiveDecisionRequirementPolicy(),
+            decision_requirement_policy=PermissiveDecisionRequirementPolicy() if permissive_decision_policy else None,
         )
 
     monkeypatch.setattr(d4, "_host_runtime_for_startup", _host_runtime_for_startup)

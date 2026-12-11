@@ -1,0 +1,21 @@
+{
+  "stage_id": "EVOL-X",
+  "ticket": "AFS-W2-05",
+  "delta_id": "PCD-04",
+  "subject": "EVOL-X post-closure scope delta 3c4a641b3e48a13f437e830a0562e2a80b03aabb..baeb1ba7c0fbb9a79b98c679d60cffb268a0b18d for the three PCD-01 paths; PCD-04 is meant to replace the PCD-01 register entry",
+  "base_key": "audited_implementation_sha",
+  "base_sha": "3c4a641b3e48a13f437e830a0562e2a80b03aabb",
+  "delta_audited_sha": "baeb1ba7c0fbb9a79b98c679d60cffb268a0b18d",
+  "in_scope": [
+    "testing_support/change_safety/discovery/closed_world.py",
+    "testing_support/change_safety/discovery/closed_world_gates.py",
+    "tests/qualification/evol_x/data/exclusion_register_cw12_baseline.v1.json"
+  ],
+  "out_of_scope": [
+    "the other nine paths changed below EVOL_X_AUDITED_SCOPE since the base (PCD-02 and PCD-03 entries)",
+    "the A-11 lane code in scripts/qualification/evol_x_closure_publication_preflight.py",
+    "the 44 intergrax/ to intergrax.applications imports reported by CW-11 on the live tree (FIND-AF2-01)",
+    "full EVOL-X re-certification, P2, ladder, certification record, FRZ promotion",
+    "tests/qualification/evol_x full suite"
+  ]
+}

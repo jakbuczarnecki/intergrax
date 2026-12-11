@@ -92,7 +92,7 @@
 | OD-AF-10 | Residuals left after the RW product train. | Not yet decided; audit-dependent. | — | MEP-AF2 v2.1 M4 | **OPEN** |
 | OD-AF-11 | Scope of FRZ-TYP-02..05, measured in `closed-world/typ_measure.json`: all of `intergrax/` has 3348 `Any`; the frozen contracts in `intergrax/contracts/` have 138 `Any` and 357 `object` annotations (packet 3). | **Ratchet on the frozen contract surfaces.** TYP-01/03 are remediated per DP-36. TYP-02/04/05 get a ratchet gate that fails on any new `Any`/`object` in a frozen contract surface, plus a reduction target for TYP-05. The rest of the platform is outside the freeze scope, and the freeze documents say so. Owner: T-AF2-RW-TYP (T-IGX-051-G). Also meets the Q-RW-07 audit condition on TYP-05. (Row corrected by T-IGX-050-M: it previously read "Not yet decided; audit-dependent" with status OPEN.) | 2026-11-17 | Session record (session artefact, untracked): `.tmp/session/arch-freeze/OPERATOR_PACKET_3.md` (table, row OD-AF-11); MEP-AF2 v2.1 M4 | DECIDED (was OPEN) |
 | OD-AF-12 | RB-2 activation line at G2. | Not yet decided; to be written by the Operator or a recorded delegate. | — | MEP-AF2 v2.1 M4 | **OPEN** |
-| OD-AF-17 | Where the post-freeze ENT baseline JSON lives under the EBH-7 identity allowlist. | Asked in the pre-pin packet (W5/W6, before PT-Q11). | — | MEP-AF2 v2.1 M3 | **OPEN** |
+| OD-AF-17 | Where the post-freeze ENT baseline JSON lives under the EBH-7 identity allowlist. | A. The accepted JSON stays at `tests/qualification/ent_audit_x/ENTERPRISE_AUDIT_BASELINE.json`, and that exact file is on the identity allowlist of `scripts/qualification/verify_ebh7_p03_immutable_evidence.py`. No prefix is added; option B (candidate file) is not taken. | Option A relayed 2026-12-07; this row is in force from the Operator merge that adds it | Operator merge of the pull request that adds this text (AFS-W3G-07; process control, not proof of identity). Earlier transcription, not entered in this register then: [`T-IGX-222-A`](../../../../governance/tickets/T-IGX-222-A.md) (D1=A), PR #1086. Evidence: [`AFS_W3G_07_BASELINE_ALLOWLIST_RECORD.md`](./AFS_W3G_07_BASELINE_ALLOWLIST_RECORD.md); MEP-AF2 v2.1 M3 | **DECIDED** (was OPEN) |
 | OD-AF-14 | M3 confirmation. | Not yet decided. | — | MEP-AF2 v2.1 M5 | **OPEN** |
 | OD-AF-15 | Closure text and acceptance of the FRZ promotions. | Not yet decided. | — | MEP-AF2 v2.1 M5 | **OPEN** |
 | OD-AF-16b | Post-freeze baseline promotion and the section 16 handoff. | Not yet decided. | — | MEP-AF2 v2.1 M5 | **OPEN** |
@@ -268,7 +268,7 @@ State snapshot at 2026-12-04 (`development` @ `3334f1706`; refresh from the regi
 
 ## Settled outcomes cited by the roadmap specifications
 
-The specifications name these decisions without their outcome; the outcome is recorded in the rows above: OD-AF-06 (certifying run), OD-AF-16a (pre-freeze ENT baseline path), OD-AF-18 (SEC-05/06 exclusion) and DP-54 (standalone ECAP executable). OD-AF-10, OD-AF-11, OD-AF-12 and OD-AF-17 are open rows.
+The specifications name these decisions without their outcome; the outcome is recorded in the rows above: OD-AF-06 (certifying run), OD-AF-16a (pre-freeze ENT baseline path), OD-AF-17 (post-freeze ENT baseline location), OD-AF-18 (SEC-05/06 exclusion) and DP-54 (standalone ECAP executable). OD-AF-10, OD-AF-11 and OD-AF-12 are open rows.
 
 ## Historical autonomy rows (superseded for program execution)
 

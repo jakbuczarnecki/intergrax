@@ -17,13 +17,13 @@ Review correction (blocking). The first guard read the raw payload dict and retu
 - RED: `uv run pytest tests/unit/architecture/test_rw_gates_trace_bridge_schema.py -q` at `ee1903776`: `2 failed, 31 passed` (`test_ex_l_13_raw_envelope_without_execution_scope_or_reference_is_rejected[data0]` and `[data1]`, DID NOT RAISE).
 - GREEN: same command at the fix commit: `33 passed`. Five dependent files re-run once: `80 passed`.
 
-## D5-R002: a runtime evaluation consumes the asset (implemented, no production caller; acceptance pending)
+## D5-R002: a runtime evaluation consumes the asset (implemented, no production caller)
 
 Before: `load_golden_dataset` was called only by `scripts/release/phase_v_governance_report.py`; no runtime evaluation run consumed the asset. Now `execute_eval_run_on_admitted_dataset(asset, reader, executor=, registry=, provenance=)` in `intergrax/runtime/architecture/golden_dataset_admission.py` admits the dataset (`load_golden_dataset`, which calls `verify_content`) and then runs `execute_eval_run`; tampered or unreadable content fails before any scenario executes. The `eval` import is local to the function (module cycle). The existing gate `test_rw_gates_golden_dataset_content_admission.py` stays green.
 
 - RED: `uv run pytest tests/unit/architecture/test_rw_gates_eval_run_consumes_admitted_asset.py -q` at `a538d1a97`: collection error, `ImportError: cannot import name 'execute_eval_run_on_admitted_dataset' from 'intergrax.runtime.architecture.golden_dataset_admission'`.
 - GREEN: `uv run pytest tests/unit/architecture/test_rw_gates_eval_run_consumes_admitted_asset.py tests/unit/architecture/test_rw_gates_golden_dataset_content_admission.py tests/unit/runtime/architecture/test_golden_dataset_admission.py` at `9638b013f`: `36 passed`.
-- Remains open: no production host calls this function yet; it is the consumer seam and is exercised by tests only. The independent acceptance named in the ticket is not done by this record.
+- Remains open: no production host calls this function yet; it is the consumer seam and is exercised by tests only. Independent review: see the acceptance verification below.
 
 ## Other owned findings (checked against the code, run at `9638b013f`)
 
@@ -36,7 +36,7 @@ One run, `uv run --extra dev-ci --extra dev-ci-rag --extra llm-ollama pytest` ov
 | D6-R015 | CLOSED | `tests/qualification/pdc_x/d6/test_xd06_provider_boundary.py::test_xd06_tenant_data_outside_scope_or_classification_never_reaches_the_model` |
 | REG-09 | CLOSED (test level) | `tests/unit/architecture/test_rw_gates_gate_completeness.py::test_nt_reg_09_1_removing_a_banned_entry_fails_completeness`, `::test_nt_reg_09_1c_current_banned_list_is_complete`; `tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py` |
 | DEBT-04 | CLOSED (test level) | `tests/unit/architecture/test_rw_gates_partial_inventory.py` (NT-DEBT-04-1; 49 passed with the trace bridge file), `tests/unit/architecture/test_rw_gates_eval_digest_denied.py::test_nt_debt_04_enforce_eval_run_digest_guard` |
-| EX-D5-03 | DELIVERED, register row not settled | Decided as D10=A and delivered in PR #1079 (see the closing pass); `test_rw_gates_promotion_unrelated_ticket_denied.py` |
+| EX-D5-03 | DELIVERED, register row settled (2026-12-11, Operator decision D4) | Decided as D10=A and delivered in PR #1079 (see the closing pass); `test_rw_gates_promotion_unrelated_ticket_denied.py` |
 | EX-L-01, EX-L-11 | CLOSED (residual pass, see below) | `tests/unit/architecture/test_rw_gates_scenario_get_steps_contract.py` (3 tests) |
 
 ## Composition acceptance
@@ -78,15 +78,48 @@ Dependents: the gate files above, the CE tool loop tests and `tests/unit/platfor
 
 ### D5-R002 (disposition)
 
-The finding (the content digest of a dataset asset was advisory) is enforced: `load_golden_dataset` is the only admitted loader, and `test_rw_gates_golden_dataset_content_admission.py` fails when another module reads `storage_ref` or takes up the asset without it. The specification asks for RED/GREEN per owned finding, which exists; it does not ask for a new evaluation host. No production caller was added (reopen condition above). Independent acceptance is the review of this change, not this record.
+The finding (the content digest of a dataset asset was advisory) is enforced: `load_golden_dataset` is the only admitted loader, and `test_rw_gates_golden_dataset_content_admission.py` fails when another module reads `storage_ref` or takes up the asset without it. The specification asks for RED/GREEN per owned finding, which exists; it does not ask for a new evaluation host. No production caller was added (reopen condition above). Independent review: see the acceptance verification below.
 
-### EX-D5-03 (already decided and delivered; row not settled)
+### EX-D5-03 (decided, delivered; row settled 2026-12-11)
 
-The earlier statement that an Operator decision was needed was stale. `governance/tickets/T-IGX-223-A.md` records Operator decision D10=A, delivered in PR #1079 (`fe5dfec73`): authorization only from a `governance/promotions/<id>.md` record naming agent, version, revision digest and source and target stage, with `Approved: Operator @`, read from `origin` `development`. `test_rw_gates_promotion_unrelated_ticket_denied.py` covers it. That ticket excludes settling the register row: `PDC_EXCEPTION_REGISTER.md` still lists EX-D5-03, and this record does not change a qualification status.
+The earlier statement that an Operator decision was needed was stale. `governance/tickets/T-IGX-223-A.md` records Operator decision D10=A, delivered in PR #1079 (`fe5dfec73`): authorization only from a `governance/promotions/<id>.md` record naming agent, version, revision digest and source and target stage, with `Approved: Operator @`, read from `origin` `development`. `test_rw_gates_promotion_unrelated_ticket_denied.py` covers it. That ticket excluded settling the register row. On 2026-12-11 Operator decision D4 (ACCEPT) ordered the settlement on the basis of D10=A and its implementation evidence; the EX-D5-03 row of `PDC_EXCEPTION_REGISTER.md` records it. No PDC row rating changes, and Table A of `PDC_TO_ARCH_FREEZE_RESIDUAL_QUALIFICATION.md` keeps `FINAL_ACCEPTANCE: OPEN` for the W7 audit.
+
+## Acceptance verification (2026-12-11, base `e299006f2`, after PR #1554)
+
+Specification acceptance: "RED/GREEN per owned finding; composing a gated capability without contract raises; existing PRESENT gates still green."
+
+### GREEN, one run
+
+`uv run --extra dev-ci --extra dev-ci-rag --extra llm-ollama pytest` over the 11 files of `PLAN_T-IGX-051-F.md` section 7 and the owned-finding files named in this record (RW-GATES, golden dataset admission, adapter parity, D1 upgrade/retire, D6 provider boundary, retention, reference launcher, iterative context recorder): `245 passed`, exit 0. Plan section 7 steps 2-5: `check_mvp_promotion_gates.py`, `check_agent_promotion_eval_gate.py`, `check_eval_digest_enforcement.py`, `check_not_composed_reachability.py --probe` under `scripts/gates/`, all exit 0.
+
+### RED reproduced in this pass (temporary worktrees, removed afterwards)
+
+| Finding | Kind | Result |
+|---|---|---|
+| EX-D8-01 AUDIT_EVIDENCE producer | red at prefix: test file of `7fcfe5dbf` on `7fcfe5dbf~1` | `test_sup_15a_audit_evidence_producer`: 1 failed, `no AUDIT_EVIDENCE producer exists (EX-D8-01)` |
+| EX-D5-03 | red at prefix: CLI at `fe5dfec73~1` (`a0d61f2dc`), `check_mvp_promotion_gates.py --governance-ticket governance/tickets/T-IGX-036-O.md --require-authorization` | `GRANTED by governance`, exit 0 from an unrelated ticket. At `e299006f2` the option is rejected (exit 2); `--require-authorization` without a record: `NOT GRANTED`, exit 1 |
+| EX-D3-04 | red at prefix: adapter parity file at `584c84168~1` | 4 failed, 1 passed, `ValueError: AgentBinding requires agent_type or import_path` |
+| D1-R015 | seeded negative (`list_bindings` returns the bindings of `app-a`/`env-a` to every host) | 1 failed: `env-b` enablement `[True]` instead of `[False]` |
+| D6-R015 | seeded negative (`isolate_assembly_scope` returns every fragment) | 1 failed: `payload-foreign-public` reaches the model. Removing only the first engine call of that function leaves the test green (a second layer still excludes) |
+
+D1-R015 and D6-R015 were closed by adding tests, with no product fix, so there is no red-at-prefix for them.
+
+Previously recorded red at prefix (not re-run): REG-09 at `754ee000` (`continuation/RED_FIRST_V5_RESULT.json`), DEBT-04 at `cfba6798` (`continuation/RED_FIRST_GA2R_RESULT.json`) and at `8bdb0038` (`RED_FIRST_V5_RESULT.json`), both under `arch_freeze_program/`. This replaces "closed at test level only" for their red-first evidence; the FRZ row status is unchanged.
+
+### D5-R002 independent review
+
+`governance/tickets/T-IGX-051-F.md` records `Review: PASS @ 1e59b5f0692eb9609df55ae6b62187426f97e5f2`, reviewer session `local_2ef8efa0-5c17-470f-9748-ba78904f8b97`, scope PDC-D5-R002 (PR #1051); `T-IGX-211-A.md` records the review of the implementation. The earlier "acceptance pending" was stale for that enforcement. Not covered by it: the later additive seam `execute_eval_run_on_admitted_dataset` (PR #1485, the only change to `golden_dataset_admission.py` since `1e59b5f06`); no independent review of that addition is recorded.
+
+### CI wiring (C-GATE)
+
+Seven W3-14 test files carried only the `unit` marker, so the full gate (`pytest tests/unit -m "gate and not no_ci"`) deselected all their tests. They now carry `gate` too (the 11 RW-GATES and runtime vendor files: 150 tests collected under that expression). That job runs on `workflow_dispatch` with profile `full`, not on every PR.
 
 ## What stays open
 
-- D5-R002: independent acceptance; a production caller only when a host composes an eval run from a `GoldenDatasetAsset`.
-- EX-D5-03: settlement of the register row (Operator or auditor).
-- AUDIT_EVIDENCE producer: delivered under EX-D8-01 (see above); a RED for it was not reproduced in this pass (its test arrived in the same commit as the producer, `7fcfe5dbf`).
-- Prior verification: red-at-prefix gap for other rows is not addressed; REG-09 and DEBT-04 are closed at test level only, the FRZ rows stay with independent audit. The 6-file set of the prior verification was not re-run in full.
+| Item | Who | Action |
+|---|---|---|
+| Review of `execute_eval_run_on_admitted_dataset` | independent reviewer session (not an implementer), dispatched by the orchestrator | review the PR #1485 addition and record the verdict |
+| Production caller for the admitted-dataset eval run | owner of the first host that composes an eval run from a `GoldenDatasetAsset` | call the seam (reopen condition above) |
+| PR-time CI for these gates and the gate scripts no workflow calls (`check_mvp_promotion_gates`, `check_eval_digest_enforcement`, `check_not_composed_reachability`) | Operator (`.github/` is Operator-tier) | decide and merge a workflow change |
+| `deploy_activate_pipeline.py` still passes through when `require_composed_trust_admission` is `False`; the specification goal says "no longer pass-through" | specification owner (Operator) | accept the tested opt-out (production launchers set `True`) or order its removal |
+| FRZ-REG-09, FRZ-DEBT-04, Table A final acceptance | W7 independent audit / AFS-W3-24 settlement | rate the rows; this record changes no status |

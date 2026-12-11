@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from intergrax.contracts.run_trace_store import RunTraceStore
 from intergrax.logging import IntergraxLogging
 from intergrax.runtime.execution.run_trace_store_factories import create_sqlite_run_trace_store
 from intergrax.runtime.governance.history_evaluator import HistoryAwareEvaluator
@@ -88,10 +89,12 @@ def compose_strict_post_run_governance_binding(
     paths: StrictPostRunGovernancePaths,
     replay_policy_config: ExecutionPolicyConfig,
     history_policy_config: HistoryPolicyConfig,
+    trace_store: RunTraceStore | None = None,
 ) -> PostRunGovernanceBinding:
     """Compose one tenant-bound binding.
 
-    ``paths.trace_db_path`` must be the trace database the host loop writes.
+    ``paths.trace_db_path`` must be the trace database the host loop writes; a host
+    passes ``trace_store`` so replay reads the very instance its loop writes.
     Thresholds come only from the two policy configs supplied by the caller.
     """
     if not isinstance(tenant_id, str) or not tenant_id.strip():
@@ -117,7 +120,9 @@ def compose_strict_post_run_governance_binding(
     run_record_store = SQLiteRunRecordStore(str(paths.run_record_db_path), tenant_id=tenant_id)
     replay_engine = ReplayEngine(
         run_record_store,
-        PersistedRunTraceEventStore(create_sqlite_run_trace_store(paths.trace_db_path)),
+        PersistedRunTraceEventStore(
+            trace_store if trace_store is not None else create_sqlite_run_trace_store(paths.trace_db_path)
+        ),
         SQLiteReplayArtifactStore(str(paths.run_record_db_path), tenant_id=tenant_id),
     )
     return compose_post_run_governance_binding(
@@ -143,8 +148,8 @@ def compose_strict_post_run_governance_from_settings(
     *,
     tenant_id: str,
     trace_db_path: Path | None,
-) -> tuple[PostRunGovernanceBinding, Path]:
-    """Binding plus the trace database the host loop must write; anything missing raises."""
+) -> tuple[PostRunGovernanceBinding, RunTraceStore, Path]:
+    """Binding plus the trace store and database the host loop must write; anything missing raises."""
     configured_trace = settings.post_run_governance_trace_db_path
     if trace_db_path is not None and configured_trace is not None and trace_db_path != configured_trace:
         raise ValueError("strict post-run governance rejects two different trace_db_path values")
@@ -163,18 +168,21 @@ def compose_strict_post_run_governance_from_settings(
         raise ValueError("strict post-run governance requires settings.post_run_replay_policy_config")
     if history_policy_config is None:
         raise ValueError("strict post-run governance requires settings.post_run_history_policy_config")
+    paths = StrictPostRunGovernancePaths(
+        trace_db_path=resolved_trace,
+        run_record_db_path=run_record_db_path,
+        metrics_db_path=metrics_db_path,
+    )
+    trace_store = create_sqlite_run_trace_store(paths.trace_db_path)
     binding = compose_strict_post_run_governance_binding(
         settings,
         tenant_id=tenant_id,
-        paths=StrictPostRunGovernancePaths(
-            trace_db_path=resolved_trace,
-            run_record_db_path=run_record_db_path,
-            metrics_db_path=metrics_db_path,
-        ),
+        paths=paths,
         replay_policy_config=replay_policy_config,
         history_policy_config=history_policy_config,
+        trace_store=trace_store,
     )
-    return binding, resolved_trace
+    return binding, trace_store, resolved_trace
 
 
 __all__ = [

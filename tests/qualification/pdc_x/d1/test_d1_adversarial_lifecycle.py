@@ -255,31 +255,31 @@ _PRODUCT_ROOTS = ("intergrax", "agents", "applications")
 _AGENT_DISTRIBUTION = _REPO_ROOT / "intergrax" / "agent_distribution"
 
 
-def _python_files(root: str) -> list[Path]:
+def _python_files(root: str, *, repo_root: Path = _REPO_ROOT) -> list[Path]:
     return sorted(
         path
-        for path in (_REPO_ROOT / root).rglob("*.py")
+        for path in (repo_root / root).rglob("*.py")
         if "__pycache__" not in path.parts and ".venv" not in path.parts
     )
 
 
-def test_r004_agent_registry_is_defined_exactly_once() -> None:
+def _agent_registry_definitions(root: Path) -> list[str]:
     definitions: list[str] = []
-    for root in _PRODUCT_ROOTS:
-        for path in _python_files(root):
+    for product_root in _PRODUCT_ROOTS:
+        for path in _python_files(product_root, repo_root=root):
             text = path.read_text(encoding="utf-8")
             if "AgentRegistry" not in text:
                 continue
             tree = ast.parse(text)
             for node in ast.walk(tree):
                 if isinstance(node, ast.ClassDef) and node.name == "AgentRegistry":
-                    definitions.append(path.relative_to(_REPO_ROOT).as_posix())
-    assert definitions == ["intergrax/runtime/registry/agent_registry.py"]
+                    definitions.append(path.relative_to(root).as_posix())
+    return definitions
 
 
-def test_r004_distribution_plane_defines_no_registry_and_never_imports_agent_registry() -> None:
+def _distribution_registry_offenders(plane: Path) -> list[str]:
     offenders: list[str] = []
-    for path in sorted(_AGENT_DISTRIBUTION.glob("*.py")):
+    for path in sorted(plane.glob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if isinstance(node, ast.ClassDef) and re.fullmatch(r"\w*Agent\w*Registry", node.name):
@@ -289,7 +289,35 @@ def test_r004_distribution_plane_defines_no_registry_and_never_imports_agent_reg
                     offenders.append(f"{path.name}: imports {node.module}")
                 if any(alias.name == "AgentRegistry" for alias in node.names):
                     offenders.append(f"{path.name}: imports AgentRegistry")
+    return offenders
+
+
+def test_r004_agent_registry_is_defined_exactly_once() -> None:
+    assert _agent_registry_definitions(_REPO_ROOT) == ["intergrax/runtime/registry/agent_registry.py"]
+
+
+def test_r004_distribution_plane_defines_no_registry_and_never_imports_agent_registry() -> None:
+    offenders = _distribution_registry_offenders(_AGENT_DISTRIBUTION)
     assert not offenders, offenders
+
+
+def test_r004_seeded_second_agent_registry_is_reported(tmp_path: Path) -> None:
+    (tmp_path / "applications").mkdir()
+    (tmp_path / "applications" / "shadow.py").write_text("class AgentRegistry:\n    pass\n", encoding="utf-8")
+    assert _agent_registry_definitions(tmp_path) == ["applications/shadow.py"]
+
+
+def test_r004_seeded_shadow_registry_in_the_distribution_plane_is_reported(tmp_path: Path) -> None:
+    (tmp_path / "shadow.py").write_text(
+        "from intergrax.runtime.registry.agent_registry import AgentRegistry\n\n\n"
+        "class ShadowAgentRegistry(AgentRegistry):\n    pass\n",
+        encoding="utf-8",
+    )
+    assert sorted(_distribution_registry_offenders(tmp_path)) == [
+        "shadow.py: class ShadowAgentRegistry",
+        "shadow.py: imports AgentRegistry",
+        "shadow.py: imports intergrax.runtime.registry.agent_registry",
+    ]
 
 
 def test_r004_runtime_registry_is_a_projection_without_install_api() -> None:

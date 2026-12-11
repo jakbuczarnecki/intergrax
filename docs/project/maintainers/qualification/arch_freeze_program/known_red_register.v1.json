@@ -719,6 +719,140 @@
       "evidence_delta": "Registered nodes green in .tmp/proof/af-r4b/run3 @ ae162f9bf (1337 passed, 4 skipped, 8 failed; none of the 8 in this row).",
       "red_class": "FIXED",
       "class_basis": "status FIXED with evidence_delta (run and SHA in evidence_delta)"
+    },
+    {
+      "id": "KR-29",
+      "name": "T-IGX-043-D: 5 `key_value_cache/test_redis.py` nodes fail with `ModuleNotFoundError: redis` (worktree venv lacks the `dev`/`dev-ci` extras)",
+      "disposition": "ENV",
+      "source": "AFS-W3-21 closure record (docs/project/maintainers/qualification/AFS_W3_21_QUALITY_GATE_CLOSURE.md)",
+      "owner_node": "UNASSIGNED (CI sync line; not decided here)",
+      "how_to_prove_env": "Run the file with `uv run --extra dev pytest` (or the `dev-ci` extra as CI does); all pass proves ENV.",
+      "env_proof": "PENDING",
+      "nodes": [
+        "tests/unit/integrations/providers/key_value_cache/test_redis.py::test_create_redis_key_value_cache_uses_injected_client",
+        "tests/unit/integrations/providers/key_value_cache/test_redis.py::test_create_redis_integration_bundle_shares_one_client",
+        "tests/unit/integrations/providers/key_value_cache/test_redis.py::test_create_redis_rerank_cache_uses_shared_client_factory",
+        "tests/unit/integrations/providers/key_value_cache/test_redis.py::test_register_and_resolve_via_profile",
+        "tests/unit/integrations/providers/key_value_cache/test_redis.py::test_register_default_integrations_includes_redis"
+      ],
+      "nodes_enumerated": true,
+      "note": "Registered by AFS-W3-21 (T-IGX-043-D closure).",
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "tests/unit/integrations/providers/key_value_cache/test_redis.py"
+      ],
+      "evidence_delta": "Run in worktree at 7e9e036cc (13 files, 180 passed, 5 failed); see closure record section 1. Re-run at 9741004d7: 13 files, 180 passed, 5 failed, same redis ModuleNotFoundError.",
+      "red_class": "PENDING-ENV",
+      "class_basis": "ENV by cause (ModuleNotFoundError: redis in the worktree venv); no proving run with the extra installed",
+      "pending_reason": "Cause visible in the log (missing optional package in the worktree venv), no run with the extra installed. Owner of proving or reclassifying: AFS-W3-22.",
+      "afs_task": "AFS-W3-22"
+    },
+    {
+      "id": "KR-30",
+      "name": "T-IGX-051-I: 5 nodes fail with `qdrant-client` not installed (4 `test_strict_product_capability_graph_deploy_gate[...]` nodes and 1 `test_strict_product_package_closure_passes`; extra `vector-qdrant` missing in the worktree venv)",
+      "disposition": "ENV",
+      "source": "AFS-W3-21 closure record (docs/project/maintainers/qualification/AFS_W3_21_QUALITY_GATE_CLOSURE.md)",
+      "owner_node": "UNASSIGNED (CI sync line; not decided here)",
+      "how_to_prove_env": "Run the two files with `uv run --extra vector-qdrant pytest`; all pass proves ENV.",
+      "env_proof": "PENDING",
+      "nodes": [
+        "tests/unit/applications/test_capability_graph_deploy_gate.py::test_strict_product_capability_graph_deploy_gate[dispute_sim]",
+        "tests/unit/applications/test_capability_graph_deploy_gate.py::test_strict_product_capability_graph_deploy_gate[legal]",
+        "tests/unit/applications/test_capability_graph_deploy_gate.py::test_strict_product_capability_graph_deploy_gate[local_workspace]",
+        "tests/unit/applications/test_capability_graph_deploy_gate.py::test_strict_product_capability_graph_deploy_gate[research]",
+        "tests/unit/applications/test_package_wiring.py::test_strict_product_package_closure_passes"
+      ],
+      "nodes_enumerated": true,
+      "note": "Registered by AFS-W3-21 (T-IGX-051-I closure). Related history: PT_Q02_REAUDIT_RESULT_2026-12-05.md:39.",
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "tests/unit/applications/test_capability_graph_deploy_gate.py",
+        "tests/unit/applications/test_package_wiring.py"
+      ],
+      "evidence_delta": "Run in worktree at 7e9e036cc (V2: 26 files, 279 passed, 5 failed); see closure record section 6. V2 is mandatory for 051-I, so 051-I stays RESIDUAL until this is shown green in a synced environment. Re-run at 9741004d7: 26 files, 279 passed, 5 failed, same missing qdrant-client.",
+      "red_class": "PENDING-ENV",
+      "class_basis": "ENV by cause (qdrant-client missing in the worktree venv); no proving run with the extra installed",
+      "pending_reason": "Cause visible in the log (missing optional package in the worktree venv), no run with the extra installed. Owner of proving or reclassifying: AFS-W3-22.",
+      "afs_task": "AFS-W3-22"
+    },
+    {
+      "id": "KR-31",
+      "name": "T-IGX-043-I: 3 `pdc_x` nodes red because 9 PDC-touched product modules map to no domain check",
+      "disposition": "FIX",
+      "source": "AFS-W3-21 closure record (docs/project/maintainers/qualification/AFS_W3_21_QUALITY_GATE_CLOSURE.md)",
+      "owner_node": "AFS-W3-08",
+      "how_to_prove_env": "not ENV",
+      "env_proof": "n/a",
+      "nodes": [
+        "tests/qualification/pdc_x/xd/test_xd_12_evol_ent_audit.py::test_xd12_every_pdc_touched_product_module_maps_to_a_domain_check",
+        "tests/qualification/pdc_x/p6_impact/test_p6_impact_map_coverage.py::test_every_pdc_touched_product_module_maps_to_at_least_one_check",
+        "tests/qualification/pdc_x/p6_impact/test_p6_impact_tier3_root_rule.py::test_synthetic_mcp_rc_range_leaves_no_pdc_touched_product_module_unmapped"
+      ],
+      "nodes_enumerated": true,
+      "note": "Registered by AFS-W3-21. The implementing task is AFS-W3-08 (043-N/043-M wave diff); it is mapped to AFS-W3-22 per the AFS-W2-05 acceptance. negative_test_id is the first listed node (it turns green when the row is fixed); all nodes are in `nodes`.",
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "tests/qualification/pdc_x/xd/test_xd_12_evol_ent_audit.py",
+        "tests/qualification/pdc_x/p6_impact/test_p6_impact_map_coverage.py",
+        "tests/qualification/pdc_x/p6_impact/test_p6_impact_tier3_root_rule.py",
+        "intergrax/platform/enterprise_audit/impact_map.py",
+        "intergrax/platform/enterprise_audit/data/changed_since_impact_map.v1.json"
+      ],
+      "evidence_delta": "Fixed by AFS-W3-08, PR #1433 (merge 5eb10df00). RED at 7e9e036cc (393 passed, 3 failed). Re-run at 9741004d7 (merged development 0267b582f): the ent_audit_x unit, xd-12, p6_impact and r4 impact-map selection of closure record section 3.1 gave 403 passed, 0 failed; the three nodes are green.",
+      "red_class": "FIXED",
+      "status": "FIXED",
+      "measured_red_count": 0,
+      "class_basis": "the nine PDC-touched product modules are mapped (PR #1433, 5eb10df00) and the three registered nodes are green at 9741004d7",
+      "afs_task": "AFS-W3-22",
+      "negative_test_id": "tests/qualification/pdc_x/xd/test_xd_12_evol_ent_audit.py::test_xd12_every_pdc_touched_product_module_maps_to_a_domain_check"
+    },
+    {
+      "id": "KR-32",
+      "name": "VPI scenario embedding bootstrap registers only `hf`: `test_vendor_swap_through_environment` (slug `ollama`) and `test_openai_provider_string_is_configurable` (slug `openai`) fail with `unknown embedding provider slug`",
+      "disposition": "FIX",
+      "source": "AFS-W3-21 closure record (docs/project/maintainers/qualification/AFS_W3_21_QUALITY_GATE_CLOSURE.md)",
+      "owner_node": "PT-G01",
+      "how_to_prove_env": "not ENV",
+      "env_proof": "n/a",
+      "nodes": [
+        "tests/unit/platform_proofs/scenarios/verified_product_identification/test_embedding_configuration.py::test_vendor_swap_through_environment",
+        "tests/unit/platform_proofs/scenarios/verified_product_identification/test_embedding_configuration.py::test_openai_provider_string_is_configurable"
+      ],
+      "nodes_enumerated": true,
+      "note": "Registered by AFS-W3-21. Spec AFS-W3-21 names 8 Embedding-config failures; 2 Embedding-config nodes reproduce now (this row; KR-33 is an unrelated scaffold test). The 8 is the roadmap S0.2 count; its named nodes (test_policy_wiring, test_plugin_engine_cross_flow) were fixed by #1120 (2081c5444) and are green; the KR-32 nodes are different ones (closure record 7.1). Relation to KR-27 (ollama slug, FIXED): KR-27 was closed on proxy files for the integration catalog registration (green at ae162f9bf), none of which is this node; this node reads the VPI scenario bootstrap catalog. Both KR-27 proxy files (p6_debt/test_p6debt_ollama_single_manifest.py and p6_ecapfix/test_p6_ecapfix_register_catalog_slug.py) were re-run at 7e9e036cc and are green, so KR-27 stays FIXED: same slug class, different path, tracked here. negative_test_id is the first listed node (it turns green when the row is fixed); all nodes are in `nodes`.",
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "platform_proofs/scenarios/verified_product_identification/integrations/embedding/bootstrap.py",
+        "tests/unit/platform_proofs/scenarios/verified_product_identification/test_embedding_configuration.py"
+      ],
+      "evidence_delta": "Targeted run at 7e9e036cc (3 failed, 254 passed, 2 skipped over the embedding candidate files); see closure record section 7.1. The `ollama` node was re-run alone (log .tmp/session/w3-21/vs.log): same error with slug `ollama`. See note for KR-27. Re-run at 9741004d7: both nodes still fail with the unknown embedding provider slug.",
+      "red_class": "FIX-OPEN",
+      "class_basis": "still red in source: platform_proofs/scenarios/verified_product_identification/integrations/embedding/bootstrap.py:9-21 registers only `hf`; the two tests configure `ollama` (test_embedding_configuration.py:41) and `openai`. Re-run of the ollama node: `ValidationError: unknown embedding provider slug 'ollama'; slug is not registered in the Integrations catalog`",
+      "afs_task": "AFS-W3-22",
+      "negative_test_id": "tests/unit/platform_proofs/scenarios/verified_product_identification/test_embedding_configuration.py::test_vendor_swap_through_environment"
+    },
+    {
+      "id": "KR-33",
+      "name": "scaffold `test_shared_setting_specs_match_settings_base_source`: test defect, the source scan covers only the `_load_platform_env` body and misses the `MCP_MOUNT_PATH` load in the `_resolve_mcp_mount_path_env` helper",
+      "disposition": "FIX",
+      "source": "AFS-W3-21 closure record (docs/project/maintainers/qualification/AFS_W3_21_QUALITY_GATE_CLOSURE.md)",
+      "owner_node": "PT-G01",
+      "how_to_prove_env": "not ENV",
+      "env_proof": "n/a",
+      "nodes": [
+        "tests/unit/scaffold/test_scaffold_application_configuration.py::test_shared_setting_specs_match_settings_base_source"
+      ],
+      "nodes_enumerated": true,
+      "note": "Registered by AFS-W3-21. A scaffold-configuration test red found in the candidate run; it is not an Embedding-config failure. The product source is correct; the fix is in the test file (file_scope). negative_test_id is the first listed node (it turns green when the row is fixed); all nodes are in `nodes`.",
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "tests/unit/scaffold/test_scaffold_application_configuration.py"
+      ],
+      "evidence_delta": "Targeted run at 7e9e036cc; see closure record section 7.1. Re-run at 9741004d7: the node still fails.",
+      "red_class": "FIX-OPEN",
+      "class_basis": "still red in source: test defect. `settings_loader.py:112` loads `MCP_MOUNT_PATH` in `_resolve_mcp_mount_path_env`, which `_load_platform_env` calls at :173; the test (test_scaffold_application_configuration.py:120-123) scans only from `def _load_platform_env` onward, so the helper's load is missed and `MCP_MOUNT_PATH` shows as an extra spec suffix (assertion at :126)",
+      "afs_task": "AFS-W3-22",
+      "negative_test_id": "tests/unit/scaffold/test_scaffold_application_configuration.py::test_shared_setting_specs_match_settings_base_source"
     }
   ],
   "status_values": {
@@ -743,10 +877,10 @@
     "classified_at_sha": "4c9470ddc",
     "unclassified": 0,
     "counts": {
-      "FIX-OPEN": 4,
-      "FIXED": 15,
+      "FIX-OPEN": 6,
+      "FIXED": 16,
       "NARROWED": 1,
-      "PENDING-ENV": 4,
+      "PENDING-ENV": 6,
       "PROVEN-ENV": 4
     }
   }

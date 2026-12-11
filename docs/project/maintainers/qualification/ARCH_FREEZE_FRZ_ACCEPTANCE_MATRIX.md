@@ -1,5 +1,7 @@
 # ARCH-FREEZE FRZ acceptance matrix
 
+**EDER label:** `SNAPSHOT_AS_OF_a0624e28ff77b061e83f3e10aab4c2a9083ee1b4`
+
 **Rows:** 225 | **Families:** 26 | **AUDIT_BASELINE_SHA:** `a0624e28ff77b061e83f3e10aab4c2a9083ee1b4`
 
 > **Currency note (EQO-A remediation, as of 2026-11-16; reconciled by T-AF2-FRZ-MATRIX, T-IGX-050-D).** This matrix is a point-in-time snapshot (see `AUDIT_BASELINE_SHA` above) and is not regenerated from the checklist. At `258bbf6abb6fdbb92ef0185d058527fbb1e47f04` it differed from `PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md` in the status of exactly 21 rows (FRZ-AUD-01..10, FRZ-EVOL-01..10, FRZ-FRZ-11 read `OPEN` here before T-IGX-050-D; the other columns remain the `AUDIT_BASELINE_SHA` snapshot). T-IGX-050-D reconciled those 21 `CURRENT_STATUS` cells to the checklist at `origin/development` `2ab57e36d` (108 `PASS`, 8 off-vocabulary `PASS` labels, 109 `OPEN`); no other cell of the table changed. The checklist stays the deciding authority. The `--sync-matrix` option of `scripts/governance/verify_arch_freeze_plan_traceability.py` rewrites the REMEDIATION_TASK column from the status (a `-` for rows that are not `OPEN`, except TEN rows) and does not refresh the status column. The 17 planning columns are in Appendix A below; this is a planning record and promotes no row.
@@ -551,6 +553,8 @@ One table per family. Cells quote or compress the sources named in the legend; `
 | `FRZ-HRN-08` | no PARTIAL/GAP/TARGET remains in frozen scope | HARNESS-FINAL / accountable: HARNESS-FINAL; Operator (scope of CE-02); PDC-X (CE-02 per ADR-PDC-02) | harness contracts of the owner stages | PP0 [PRODUCTION_EFFECTIVE] | PASS | PASS | no tagged record in the checklist row | EV0; WP-4 head status: UNCHANGED | ENT-A / stage pytest | NEG-P (prohibition criterion) | DECISION (delta in PASS_condition) | PT-Q12, T-AF2-REQUAL-HIST-PASS; row nodes: PT-D10, PT-BA, PT-Q05 (+ independent re-acceptance at M3) | DP-38: assigned to PDC-X per ADR-PDC-02 | PC4; delta: Resolve scorecard row U (transport parity partial deferred to CTRL-X with no resolution in the CTRL-X record); assign CE-02 compaction to a roadmap stage or classify it OUTSIDE FROZEN SCOPE with justification; add SHA to the row; reconcile TENANT-X deferral. | NA0 | NONE (not on L66) | BLOCKS (architecture) |
 
 ### FRZ-DOC (6 rows)
+
+Batch evidence (V-DOC, closes documentation batches only, changes no row status) for `FRZ-DOC-01` to `FRZ-DOC-06`: [`AFS_W2_02_DOC_BATCH_CLOSURE_RECORD.md`](AFS_W2_02_DOC_BATCH_CLOSURE_RECORD.md).
 
 | FRZ_ID | meaning | semantic_owner | contract | production_paths | checklist_status | matrix_status | historical_evidence | evidence_valid_at_HEAD | tests | negative_tests | required_fix | required_certification | operator_decision | PASS_condition | NA_condition | path_B | freeze_impact |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

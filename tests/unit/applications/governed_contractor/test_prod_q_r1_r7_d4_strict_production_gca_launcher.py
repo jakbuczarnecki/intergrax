@@ -611,6 +611,7 @@ def _open_with_activation(
     *,
     environment: StrictProductionServingEnvironment,
     revision_id: str = "rev-d4-activate",
+    platform_document_store: object | None = None,
 ):
     from intergrax.applications.contracts.environment_profile import (
         ApplicationEnvironmentProfile,
@@ -652,6 +653,7 @@ def _open_with_activation(
         deployment_adapter=adapter,
         **_lifecycle_gca_kwargs(storage),
         missing_continuation_file_policy="empty",
+        **({} if platform_document_store is None else {"platform_document_store": platform_document_store}),
     )
 
 

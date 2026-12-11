@@ -29,6 +29,7 @@ from intergrax.runtime.governance.post_run_governance_binding import (
     PostRunGovernanceBinding,
     PostRunGovernanceBindingError,
 )
+from intergrax.runtime.governance.production_governance_composition import BundleBoundGovernanceService
 from intergrax.runtime.long_running.notification import LoggingNotificationAdapter
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
@@ -203,7 +204,14 @@ async def test_run_record_persists_the_configured_thresholds_or_their_absence(
     assert result.state is TaskState.COMPLETED, result
     # Read back through a fresh store on the database file, keyed by tenant and run.
     stored = SQLiteRunRecordStore(str(tmp_path / "records.db"), tenant_id=_TENANT).get(_TENANT, run_id)
-    assert stored.metadata == {"configured_thresholds": expected}
+    service = binding.governance_service
+    assert isinstance(service, BundleBoundGovernanceService)
+    assert stored.metadata == {
+        "configured_thresholds": expected,
+        "policy_bundle_id": "ecs-s1-11",
+        "policy_bundle_version": "1",
+        "policy_bundle_digest": service.policy_bundle.canonical_digest,
+    }
 
 
 # Limit 3: absent artifact metadata.

@@ -139,6 +139,8 @@ SELF_CHECK_FILES = (
     "governance/agent-control-plane/role_registry.yaml",
     "scripts/__init__.py",
     "scripts/governance/__init__.py",
+    "testing_support/__init__.py",
+    "testing_support/checkpoint.py",
 )
 SELF_CHECK_DIR = "scripts/governance/igx_gov"
 _LOCAL_SESSION = re.compile(r"^local_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")

@@ -66,9 +66,7 @@ class _ArtifactImportScope:
 def _artifact_scope_root(artifact_digest: str) -> str:
     normalized = artifact_digest.removeprefix("sha256:").replace("-", "").lower()
     if not normalized:
-        raise RuntimeAgentFactoryResolutionError(
-            "artifact digest is required for import isolation scope"
-        )
+        raise RuntimeAgentFactoryResolutionError("artifact digest is required for import isolation scope")
     return f"_intergrax_artifact_{normalized}"
 
 
@@ -99,9 +97,7 @@ def _resolve_artifact_module(
         target = package_init
         is_package = True
     else:
-        raise RuntimeAgentFactoryResolutionError(
-            f"module {module_path!r} not found in artifact site-packages"
-        )
+        raise RuntimeAgentFactoryResolutionError(f"module {module_path!r} not found in artifact site-packages")
     resolved = target.resolve()
     try:
         resolved.relative_to(site_packages.resolve())
@@ -164,7 +160,13 @@ def _artifact_aware_import(
     scope = _ActiveArtifactImportScope.get()
     if scope is None or level != 0:
         return _OriginalBuiltinImport(name, globals, locals, fromlist, level)
-    scoped_name = _scoped_import_name_if_artifact_owned(scope, name)
+    # The ownership check imports host modules itself (``pathlib`` imports ``ntpath``
+    # lazily on some CPython releases); those must not re-enter artifact resolution.
+    token = _ActiveArtifactImportScope.set(None)
+    try:
+        scoped_name = _scoped_import_name_if_artifact_owned(scope, name)
+    finally:
+        _ActiveArtifactImportScope.reset(token)
     if scoped_name is None:
         return _OriginalBuiltinImport(name, globals, locals, fromlist, level)
     if fromlist:
@@ -185,18 +187,14 @@ def _artifact_aware_import(
     return _OriginalBuiltinImport(scoped_name, globals, locals, fromlist, level)
 
 
-def _register_artifact_scope(
-    *, artifact_digest: str, site_packages: Path
-) -> _ArtifactImportScope:
+def _register_artifact_scope(*, artifact_digest: str, site_packages: Path) -> _ArtifactImportScope:
     resolved_site_packages = site_packages.resolve()
     scope_root = _artifact_scope_root(artifact_digest)
     with _ArtifactScopeRegistryLock:
         existing = _ArtifactScopeRegistry.get(scope_root)
         if existing is not None:
             if existing.artifact_digest != artifact_digest:
-                raise RuntimeAgentFactoryResolutionError(
-                    f"artifact import scope collision for {scope_root!r}"
-                )
+                raise RuntimeAgentFactoryResolutionError(f"artifact import scope collision for {scope_root!r}")
             return existing
         scope = _ArtifactImportScope(
             artifact_digest=artifact_digest,
@@ -234,9 +232,7 @@ def _package_search_locations(
     return [str(package_dir)]
 
 
-def _cleanup_scoped_modules(
-    module_names: Sequence[str], *, scope_root: str | None = None
-) -> None:
+def _cleanup_scoped_modules(module_names: Sequence[str], *, scope_root: str | None = None) -> None:
     for name in reversed(module_names):
         sys.modules.pop(name, None)
     if scope_root is not None:
@@ -320,9 +316,7 @@ class _ArtifactScopedImportFinder(importlib.abc.MetaPathFinder):
             loader=loader,
         )
         if spec is None:
-            raise RuntimeAgentFactoryResolutionError(
-                f"cannot create import spec for {original_module_path!r}"
-            )
+            raise RuntimeAgentFactoryResolutionError(f"cannot create import spec for {original_module_path!r}")
         if is_package:
             locations = _package_search_locations(
                 scope.site_packages,
@@ -433,9 +427,7 @@ def _ensure_package_hierarchy(
             )
         spec = _ARTIFACT_IMPORT_FINDER._spec_for_original(scope, package_original)
         if spec is None or spec.loader is None:
-            raise RuntimeAgentFactoryResolutionError(
-                f"cannot create import spec for package {package_original!r}"
-            )
+            raise RuntimeAgentFactoryResolutionError(f"cannot create import spec for package {package_original!r}")
         module = importlib.util.module_from_spec(spec)
         sys.modules[scoped_name] = module
         touched.append(scoped_name)
@@ -466,13 +458,9 @@ def _import_scoped_module(
             touched.extend(_ensure_package_hierarchy(scope, original_module_path))
             if scoped_name in sys.modules:
                 return sys.modules[scoped_name]
-            spec = _ARTIFACT_IMPORT_FINDER._spec_for_original(
-                scope, original_module_path
-            )
+            spec = _ARTIFACT_IMPORT_FINDER._spec_for_original(scope, original_module_path)
             if spec is None or spec.loader is None:
-                raise RuntimeAgentFactoryResolutionError(
-                    f"cannot create import spec for {original_module_path!r}"
-                )
+                raise RuntimeAgentFactoryResolutionError(f"cannot create import spec for {original_module_path!r}")
             module = importlib.util.module_from_spec(spec)
             sys.modules[scoped_name] = module
             touched.append(scoped_name)
@@ -515,9 +503,7 @@ def build_production_runtime_agent_factory_resolver(
     """Construct the production resolver for one revision-bound artifact."""
     topology = runtime_revision.materialization_topology
     if topology == MaterializationTopology.VENV_BUNDLE:
-        digest = (
-            expected_artifact_digest or runtime_revision.materialization_artifact_digest
-        )
+        digest = expected_artifact_digest or runtime_revision.materialization_artifact_digest
         return VenvBundleRuntimeAgentFactoryResolver(
             artifact_root=artifact_root,
             expected_artifact_digest=digest,
@@ -526,9 +512,7 @@ def build_production_runtime_agent_factory_resolver(
         MaterializationTopology.OCI_IMAGE,
         MaterializationTopology.SANDBOX_SIDECAR,
     }:
-        raise RuntimeAgentFactoryResolutionError(
-            f"{topology.value} production factory resolver is deferred"
-        )
+        raise RuntimeAgentFactoryResolutionError(f"{topology.value} production factory resolver is deferred")
     raise RuntimeAgentFactoryResolutionError(
         f"unsupported materialization topology for production factory resolver: {topology!r}"
     )
@@ -545,9 +529,7 @@ def _parse_factory_path(factory_path: str) -> tuple[str, str]:
     module_path = module_path.strip()
     attr_name = attr_name.strip()
     if not module_path or not attr_name:
-        raise RuntimeAgentFactoryResolutionError(
-            f"ambiguous factory_path reference: {factory_path!r}"
-        )
+        raise RuntimeAgentFactoryResolutionError(f"ambiguous factory_path reference: {factory_path!r}")
     return module_path, attr_name
 
 
@@ -581,9 +563,7 @@ def _load_lock_manifest(artifact_root: Path) -> MaterializedRuntimeLock:
     try:
         return MaterializedRuntimeLock.model_validate(payload)
     except ValueError as exc:
-        raise RuntimeAgentFactoryResolutionError(
-            "runtime lock manifest failed validation"
-        ) from exc
+        raise RuntimeAgentFactoryResolutionError("runtime lock manifest failed validation") from exc
 
 
 def _verify_package_digest_in_lock(
@@ -591,9 +571,7 @@ def _verify_package_digest_in_lock(
     package_digest: str,
 ) -> None:
     trusted = {entry.package_digest for entry in lock.agent_closure}
-    trusted.update(
-        pkg.package_digest for pkg in lock.packages if pkg.package_digest is not None
-    )
+    trusted.update(pkg.package_digest for pkg in lock.packages if pkg.package_digest is not None)
     if package_digest not in trusted:
         raise RuntimeAgentFactoryResolutionError(
             f"package_digest {package_digest!r} is not authorized by artifact lock"
@@ -623,19 +601,13 @@ def _load_callable_from_site_packages(
     )
     module = _import_scoped_module(scope, module_path)
     if not isinstance(module, types.ModuleType):
-        raise RuntimeAgentFactoryResolutionError(
-            f"factory module {module_path!r} did not resolve to a module object"
-        )
+        raise RuntimeAgentFactoryResolutionError(f"factory module {module_path!r} did not resolve to a module object")
     module_namespace = vars(module)
     if attr_name not in module_namespace:
-        raise RuntimeAgentFactoryResolutionError(
-            f"factory attribute {attr_name!r} missing from module {module_path!r}"
-        )
+        raise RuntimeAgentFactoryResolutionError(f"factory attribute {attr_name!r} missing from module {module_path!r}")
     target = module_namespace[attr_name]
     if not callable(target):
-        raise RuntimeAgentFactoryResolutionError(
-            f"factory reference {module_path}.{attr_name} is not callable"
-        )
+        raise RuntimeAgentFactoryResolutionError(f"factory reference {module_path}.{attr_name} is not callable")
     return target
 
 
@@ -650,9 +622,7 @@ class VenvBundleRuntimeAgentFactoryResolver:
     ) -> None:
         self._artifact_root = artifact_root.resolve()
         self._expected_artifact_digest = (
-            expected_artifact_digest.strip().lower()
-            if expected_artifact_digest is not None
-            else None
+            expected_artifact_digest.strip().lower() if expected_artifact_digest is not None else None
         )
         self._site_packages = _discover_site_packages(self._artifact_root)
         self._lock = _load_lock_manifest(self._artifact_root)
@@ -677,17 +647,12 @@ class VenvBundleRuntimeAgentFactoryResolver:
                 return self._verified_digest
             actual = directory_content_digest(self._artifact_root)
             if actual != self._expected_artifact_digest:
-                raise RuntimeAgentFactoryResolutionError(
-                    "materialization artifact digest mismatch before factory load"
-                )
+                raise RuntimeAgentFactoryResolutionError("materialization artifact digest mismatch before factory load")
             self._verified_digest = actual
             return actual
 
     def _validate_revision(self, runtime_revision: RuntimeRevision) -> None:
-        if (
-            runtime_revision.materialization_topology
-            != MaterializationTopology.VENV_BUNDLE
-        ):
+        if runtime_revision.materialization_topology != MaterializationTopology.VENV_BUNDLE:
             raise RuntimeAgentFactoryResolutionError(
                 "VenvBundleRuntimeAgentFactoryResolver requires VENV_BUNDLE topology"
             )
@@ -696,23 +661,17 @@ class VenvBundleRuntimeAgentFactoryResolver:
             if lock_digest is None:
                 lock_digest = self._lock.with_content_identity().lock_digest
             if lock_digest != runtime_revision.materialized_runtime_lock_digest:
-                raise RuntimeAgentFactoryResolutionError(
-                    "artifact lock digest does not match runtime revision"
-                )
+                raise RuntimeAgentFactoryResolutionError("artifact lock digest does not match runtime revision")
         if runtime_revision.materialized_runtime_lock_id is not None:
             lock_id = self._lock.lock_id
             if lock_id is None:
                 lock_id = self._lock.with_content_identity().lock_id
             if lock_id != runtime_revision.materialized_runtime_lock_id:
-                raise RuntimeAgentFactoryResolutionError(
-                    "artifact lock id does not match runtime revision"
-                )
+                raise RuntimeAgentFactoryResolutionError("artifact lock id does not match runtime revision")
         try:
             resolve_safe_path(self._artifact_root, ".")
         except Exception as exc:
-            raise RuntimeAgentFactoryResolutionError(
-                "artifact root path is not a safe bounded directory"
-            ) from exc
+            raise RuntimeAgentFactoryResolutionError("artifact root path is not a safe bounded directory") from exc
 
     def resolve_factory(
         self,
@@ -726,8 +685,7 @@ class VenvBundleRuntimeAgentFactoryResolver:
         trusted = frozenset(runtime_revision.installed_agent_package_digests)
         if digest not in trusted:
             raise RuntimeAgentFactoryResolutionError(
-                f"package_digest {digest!r} is not part of runtime revision "
-                f"{runtime_revision.runtime_revision_id!r}"
+                f"package_digest {digest!r} is not part of runtime revision {runtime_revision.runtime_revision_id!r}"
             )
         _verify_package_digest_in_lock(self._lock, digest)
         if factory_reference.builder_key is not None:
@@ -737,9 +695,7 @@ class VenvBundleRuntimeAgentFactoryResolver:
             )
         factory_path = factory_reference.factory_path
         if factory_path is None:
-            raise RuntimeAgentFactoryResolutionError(
-                "production VENV_BUNDLE resolution requires factory_path"
-            )
+            raise RuntimeAgentFactoryResolutionError("production VENV_BUNDLE resolution requires factory_path")
         artifact_digest = self._ensure_artifact_digest()
         cache_key = (
             artifact_digest,

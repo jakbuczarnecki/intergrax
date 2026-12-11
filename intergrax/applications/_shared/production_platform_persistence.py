@@ -19,7 +19,11 @@ from intergrax.contracts.attempt_lifecycle import AttemptLifecyclePersistencePro
 from intergrax.contracts.execution_terminal import ExecutionTerminalPersistenceProvider
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.distributed.providers.sqlite_kv_store import build_sqlite_distributed_kv_store
-from intergrax.integrations.contracts.document_store import DocumentStore
+from intergrax.integrations.contracts.base import IntegrationConfigurationError
+from intergrax.integrations.contracts.document_store import ConditionalDocumentStore, DocumentStore
+from intergrax.integrations.contracts.partition_atomic_document_store import (
+    PartitionAtomicDocumentStore,
+)
 from intergrax.integrations.registry.reference_document_store import (
     create_reference_in_memory_document_store,
 )
@@ -42,17 +46,26 @@ class ProductionPlatformPersistence:
 def build_reference_production_platform_persistence(
     *,
     db_path: Path | None = None,
+    document_store: DocumentStore | None = None,
 ) -> ProductionPlatformPersistence:
-    """Construct one durable reference-production platform persistence bundle."""
-    resolved_path = db_path or (
-        Path(tempfile.gettempdir())
-        / "intergrax"
-        / "platform-kv"
-        / f"{uuid.uuid4().hex}.db"
-    )
+    """Construct one durable reference-production platform persistence bundle.
+
+    ``document_store`` is caller-owned: this bundle never closes it. It must be conditional and
+    partition-atomic, which diagnostic Problem persistence requires; anything else is refused.
+    Without it the reference in-memory document store is used.
+    """
+    if document_store is not None and not (
+        isinstance(document_store, ConditionalDocumentStore)
+        and isinstance(document_store, PartitionAtomicDocumentStore)
+    ):
+        raise IntegrationConfigurationError(
+            "production platform document_store must be a ConditionalDocumentStore "
+            f"and a PartitionAtomicDocumentStore, got {type(document_store).__name__}",
+        )
+    resolved_path = db_path or (Path(tempfile.gettempdir()) / "intergrax" / "platform-kv" / f"{uuid.uuid4().hex}.db")
     return ProductionPlatformPersistence(
         kv_store=build_sqlite_distributed_kv_store(resolved_path),
-        document_store=create_reference_in_memory_document_store(),
+        document_store=(create_reference_in_memory_document_store() if document_store is None else document_store),
         db_path=resolved_path,
     )
 

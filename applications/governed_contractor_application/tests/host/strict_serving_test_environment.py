@@ -61,7 +61,10 @@ def close_strict_serving_session(session: StrictProductionServingSession) -> Non
 def install_strict_serving_test_environment(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
+    *,
+    otlp_endpoint: str | None = None,
 ) -> None:
+    """``otlp_endpoint`` names a real receiver: the real transport is then left in place."""
     sandbox_root = tmp_path / "gca-sandbox"
     sandbox_root.mkdir()
     monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(sandbox_root))
@@ -72,13 +75,14 @@ def install_strict_serving_test_environment(
     monkeypatch.setenv("INTERGRAX_SLACK_VERIFY_SIGNATURE", "true")
     monkeypatch.setenv(
         "GOVERNED_CONTRACTOR_OBSERVABILITY_OTLP_ENDPOINT",
-        _LOCAL_DUMMY_OTLP_ENDPOINT,
+        otlp_endpoint or _LOCAL_DUMMY_OTLP_ENDPOINT,
     )
 
     def _recording_transport(config: OtlpExportConfiguration) -> OtlpTransportPort:
         return _RecordingOtlpTransport(config)
 
-    monkeypatch.setattr(otlp_transport, "OtlpTransport", _recording_transport)
+    if otlp_endpoint is None:
+        monkeypatch.setattr(otlp_transport, "OtlpTransport", _recording_transport)
     # Register the target with the import-policy authority, on an isolated copy of the catalog.
     monkeypatch.setattr(
         product_manifest_registry,
