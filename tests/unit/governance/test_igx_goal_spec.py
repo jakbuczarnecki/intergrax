@@ -79,7 +79,15 @@ def test_real_specification_is_read_deterministically() -> None:
     assert tasks["AFS-W7-21"]["after"] == [f"AFS-W7-{n:02d}" for n in range(5, 21)]  # a range names every id
     assert tasks["AFS-W7-11"]["after"] == ["AFS-W7-04", "AFS-W2-02", *(f"AFS-W5-0{n}" for n in (3, 4, 5, 6, 8))]
     assert all(t["acceptance"] for t in active)  # never the title instead
-    assert not [i for i, t in tasks.items() if t["unreadable"]]  # no dependency is unreadable or silently dropped
+    # nothing silently dropped: the one prose prerequisite the grammar cannot read is reported (a specification fix)
+    assert {i: t["unreadable"] for i, t in tasks.items() if t["unreadable"]} == {"AFS-W3G-06": ["draft ECAP revision"]}
+    stage = {i for i in tasks if i.startswith(("AFS-W3-", "AFS-W3G-")) and not tasks[i]["withdrawn"]}
+    assert stage <= set(tasks["AFS-G2-01"]["after"])  # ``Depends: W3, W3G``: every active task of both stages
+    assert "AFS-W3G-03" not in tasks["AFS-G2-01"]["after"]  # a withdrawn task is never a dependency
+    assert {"AFS-W2-10", "AFS-W2-12"} <= set(tasks["AFS-G2-01"]["after"])  # ``none; before AFS-G2-01``
+    assert "AFS-W5-12" in tasks["AFS-W6-11"]["after"]  # ``before AFS-W6-11``
+    assert tasks["AFS-W6-11"]["soft"] == ["AFS-W6-05", "AFS-W6-06", "AFS-W6-01"]  # ``soft:``: ordering, not blocking
+    assert not set(tasks["AFS-W6-11"]["soft"]) & set(tasks["AFS-W6-11"]["after"])
 
 
 GRAMMAR = """# S
@@ -109,12 +117,8 @@ def test_spec_grammar_ranges_withdrawn_and_unreadable_dependencies() -> None:
     assert tasks["X-02"]["after"] == ["X-01"] and tasks["X-03"]["after"] == ["X-01", "X-02"]
     assert tasks["X-05"]["withdrawn"] and not tasks["X-06"]["acceptance"]  # no title fallback
     assert tasks["X-06"]["after"] == ["X-01", "X-02", "X-03", "X-04"]
-    assert tasks["X-06"]["unreadable"] == [
-        "X-05",
-        "X-07",
-        "X-08",
-        "X-09",
-    ]  # withdrawn and unknown: reported, not dropped
+    # a segment naming only another family's id, withdrawn and unknown ids: reported, not dropped
+    assert tasks["X-06"]["unreadable"] == ["OD-1 note", "X-05", "X-07", "X-08", "X-09"]
 
 
 def test_withdrawn_is_no_scope_and_a_task_without_acceptance_is_a_defect_until_the_spec_states_it(root: Path) -> None:
@@ -124,7 +128,8 @@ def test_withdrawn_is_no_scope_and_a_task_without_acceptance_is_a_defect_until_t
     items = {i["id"]: i for i in rec["items"] if i.get("spec_task")}
     assert set(items) == {"X-01", "X-02", "X-03", "X-04", "X-06"}  # X-05 is withdrawn: never an item an executor gets
     assert {c["id"] for c in rec["acceptance"]} == {f"X-0{n}:acc" for n in (1, 2, 3, 4)}
-    assert items["X-06"]["criteria"] == [] and items["X-06"]["unmet_after"] == ["X-05", "X-07", "X-08", "X-09"]
+    assert items["X-06"]["criteria"] == []
+    assert items["X-06"]["spec_unmet"] == ["OD-1 note", "X-05", "X-07", "X-08", "X-09"]
     _spec_v(root, "# S\n\n#### X-01 One\n- **Depends:** none\n")
     rec = _import(root)
     assert rec["spec_drift"]["why"] == "defect" and not rec["acceptance"] and not _closable(rec)

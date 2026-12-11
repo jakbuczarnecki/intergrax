@@ -263,7 +263,7 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
     for it in rec["items"]:
         if eff[it["id"]] != "ready":
             continue
-        if any(eff[d] != "done" for d in it["after"]):
+        if any(eff[d] != "done" for d in it["after"]) or goal.unmet(it):  # an unresolved name is a dependency too
             dep_blocked.append(it["id"])
             continue
         if any(goal.scopes_overlap(it["scope"], o["scope"]) for o in [*running, *chosen]):
@@ -347,6 +347,9 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
             key=key,
             **base,
         )
+    if unresolved := [i["id"] for i in pending if goal.unmet(i)]:  # a name nothing resolves: fix the plan or spec
+        why = "unresolved dependency: " + ", ".join(f"{i}<-{'|'.join(goal.unmet(items[i]))}" for i in unresolved[:5])
+        return Decision("escalate", why, escalation="contradiction", **base)
     blocked = [f"{i['id']}:{eff[i['id']]}" for i in pending]
     return Decision("escalate", "no ready item, no live wait: " + ", ".join(blocked), escalation="scope-cost", **base)
 
@@ -356,7 +359,9 @@ def digest(rec: dict) -> list[str]:
     items = rec["items"]
     crit = [c["id"] for c in rec["acceptance"] if c["state"] == "open"]
     done = {i["id"] for i in items if i["state"] == "done"}
-    ready = [i["id"] for i in items if i["state"] == "ready" and all(d in done for d in i["after"])]
+    ready = [
+        i["id"] for i in items if i["state"] == "ready" and all(d in done for d in i["after"]) and not goal.unmet(i)
+    ]
     lines = [
         f"goal {rec['id']}: {rec['order'].splitlines()[0][:100] if rec['order'] else ''}",
         *(
@@ -668,6 +673,9 @@ def _merge_plan(rec: dict, new: dict) -> list[str]:
                 old = {step["wait"], item.get("wait")}  # a changed wait is a new wait: the old one goes
                 rec["waits"] = [w for w in rec["waits"] if w["key"] not in old]
                 item["wait"] = step["wait"]
+        elif step.get("wait") and item.get("state") == "waiting" and item.get("wait") != step["wait"]:
+            rec["waits"] = [w for w in rec["waits"] if w["key"] != item.get("wait")]  # a kind an older parser read
+            item["wait"] = step["wait"]
         item.update(plan_state=step["plan_state"], plan_wait=step["plan_wait"])
         if step.get("covers"):
             item["covers"] = step["covers"]
@@ -1052,7 +1060,11 @@ def _startable(rec: dict, agent: HostAgent | None = None, now: float = 0.0) -> l
             return True
         return now - agent.silent > float(mark.get("at") or 0)  # its transcript moved after the settlement
 
-    return [i for i in rec["items"] if i["state"] == "ready" and set(i.get("after", [])) <= done and fresh(i)]
+    return [
+        i
+        for i in rec["items"]
+        if i["state"] == "ready" and set(i.get("after", [])) <= done and not goal.unmet(i) and fresh(i)
+    ]
 
 
 def _placed_elsewhere(siblings: list[dict], agent: HostAgent) -> bool:
@@ -1292,12 +1304,12 @@ def _drift_reason(rec: dict) -> str:
             f"then run `{sync}`."
         )
     elif why == "dependency":  # an edge nothing resolves: fix the plan file (or the specification) that names it
-        waits = [
-            f'step "{i.get("title", i["id"])}" waits on "{d}"' for i in rec["items"] for d in i.get("unmet_after", [])
-        ]
+        waits = [f'step "{i.get("title", i["id"])}" waits on "{d}"' for i in rec["items"] for d in goal.unmet(i)]
         body = (
-            f"Fix this in the plan file {plan} (or the specification): {'; '.join(waits[:3])}. Correct or remove that "
-            "name in the step's `<!-- igx-after: ... -->` line. The next Stop re-reads the plan."
+            f"Fix this in the plan file {plan} or the specification {path}: {'; '.join(waits[:3])}. Correct or "
+            "remove that name in the step's `<!-- igx-after: ... -->` line, or state it in the specification's "
+            "`Depends` grammar (task id, range, stage token, `before <ID>`, `soft:`). The step is not dispatched "
+            "before. The next Stop re-reads both."
         )
     elif why == "path":
         body = (
