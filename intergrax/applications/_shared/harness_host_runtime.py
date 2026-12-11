@@ -630,6 +630,9 @@ def build_harness_host_runtime(
         manifest=resolved_manifest,
         agent_registry=resolved_registry,
         tenant_id=resolved_tenant_id,
+        rostered_agent_ids=(
+            frozenset(registry_evidence.registered_agent_ids) if registry_evidence is not None else None
+        ),
         idempotency_store=reliability_wiring.idempotency_store,
         meaningful_side_effect_authorization=resolved_meaningful_side_effect_authorization,
         tool_life_execution_recovery=tool_life_bootstrap.wiring,

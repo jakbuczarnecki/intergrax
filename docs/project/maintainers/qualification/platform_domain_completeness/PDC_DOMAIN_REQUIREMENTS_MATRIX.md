@@ -2,7 +2,7 @@
 
 **Generated** by `scripts/qualification/pdc_x_requirements.py` from its `ROWS` source; do not edit by hand. Machine-readable twin: [`PDC_DOMAIN_REQUIREMENTS_MATRIX.json`](./PDC_DOMAIN_REQUIREMENTS_MATRIX.json) (all 24 fields). Audit head `1ebd2ab4c2e6b7b03c858f0ede172466cac1f089`. **No row is certified:** `CERTIFICATION_STATUS` = `NOT_CERTIFIED` until PDC-P7.
 
-**Rows:** 172.
+**Rows:** 172. **Counted requirements:** 170; rows marked superseded repeat an obligation of another ID and are not counted in the totals.
 
 ## Totals by domain and class
 
@@ -13,9 +13,9 @@
 | PDC-D3 | 4 | 2 | 0 | 12 | 1 | 0 | 1 | 3 | 1 |
 | PDC-D4 | 4 | 1 | 0 | 4 | 3 | 2 | 4 | 2 | 0 |
 | PDC-D5 | 0 | 0 | 0 | 1 | 0 | 2 | 9 | 6 | 0 |
-| PDC-D6 | 7 | 1 | 1 | 7 | 0 | 3 | 4 | 4 | 1 |
+| PDC-D6 | 7 | 1 | 1 | 7 | 0 | 3 | 4 | 3 | 1 |
 | PDC-D7 | 3 | 7 | 0 | 3 | 0 | 4 | 4 | 1 | 1 |
-| PDC-D8 | 3 | 0 | 0 | 1 | 0 | 0 | 9 | 5 | 1 |
+| PDC-D8 | 2 | 0 | 0 | 1 | 0 | 0 | 9 | 5 | 1 |
 
 ## Requirements
 
@@ -133,7 +133,7 @@
 | PDC-D6-R011 | Filesystem and process isolation | PRESENT | CURRENT_HEAD_REQUALIFICATION | — | PDC-P7-D6 replay | FRZ-SEC-05 | NO |
 | PDC-D6-R012 | Network egress controls | PRESENT | CURRENT_HEAD_REQUALIFICATION | — | PDC-P7-D6 replay | FRZ-SEC-05 | NO |
 | PDC-D6-R013 | Tool-input injection guard assert_tool_input_safe has zero consumers | PARTIAL | INTEGRATION_CORRECTION | — | PDC-P5-D6 (ADR-PDC-06) | FRZ-OWN-05,FRZ-SEC-08 | YES |
-| PDC-D6-R014 | Retrieval-poisoning defense must fail closed when the profile is absent (SEC-BND-04) | PARTIAL | INTEGRATION_CORRECTION | — | PDC-P5-D6 (ADR-PDC-06) | FRZ-SEC-08,FRZ-CFG-02 | YES |
+| PDC-D6-R014 | Retrieval-poisoning defense must fail closed when the profile is absent (SEC-BND-04) | PARTIAL | INTEGRATION_CORRECTION — SUPERSEDED by PDC-D2-R008 (not counted) | — | PDC-P5-D6 (ADR-PDC-06) | FRZ-SEC-08,FRZ-CFG-02 | YES |
 | PDC-D6-R015 | Data exfiltration / propagation across provider boundaries | PARTIAL | ADVERSARIAL_COVERAGE_REQUIRED | — | PDC-P5-D6 | FRZ-SEC-08 | YES |
 | PDC-D6-R016 | Plugin entry-point admission is structural only (no signature/provenance); agent packages are attested | PARTIAL | IMPLEMENTATION_COMPLETION | — | PDC-P5-D6 (ADR-PDC-06; OD-PDC-SCOPE-07 A: implement) | FRZ-SEC-06,FRZ-PLG-05 | YES |
 | PDC-D6-R017 | MCP exposure security | PRESENT | BLOCKED_EXACT_REASON | — | await MCP-SERVER-X P8 certification | FRZ-SEC-04,FRZ-TEN-11 | YES |
@@ -188,7 +188,7 @@
 | PDC-D8-R016 | Auditability of artifact operations | PARTIAL | INTEGRATION_CORRECTION | — | PDC-P5-D8 | FRZ-OBS-06,FRZ-AUD-05 | YES |
 | PDC-D8-R017 | Identical contracts in contracts/task_artifacts.py and applications/contracts/application_artifacts.py (copy has 0 production importers) | PRESENT | INTEGRATION_CORRECTION | — | PDC-P5-D8 (COMPAT-X R5 shim policy) | FRZ-OWN-02,FRZ-OWN-05,FRZ-CMP-08 | YES |
 | PDC-D8-R018 | Three types named ArtifactRef (pydantic ArtifactRef vs TraceArtifactRef aliases) | PRESENT | INTEGRATION_CORRECTION | — | PDC-P5-D8 | FRZ-TYP-01,FRZ-OWN-02 | YES |
-| PDC-D8-R019 | Compaction never deletes evidence artifacts (same invariant as PDC-D2-R018) | PRESENT | ADVERSARIAL_COVERAGE_REQUIRED | — | PDC-P6 (XD-09) | FRZ-AUD-05 | YES |
+| PDC-D8-R019 | Compaction never deletes evidence artifacts (same invariant as PDC-D2-R018) | PRESENT | ADVERSARIAL_COVERAGE_REQUIRED — SUPERSEDED by PDC-D2-R018 (not counted) | — | PDC-P6 (XD-09) | FRZ-AUD-05 | YES |
 | PDC-D1-R022 | plug_03 external chunker entry-point flow fails at HEAD (test_plug_03_full_qualification_evidence_batch) | PARTIAL | INTEGRATION_CORRECTION | — | PDC-P5-REG (root cause: stale gate vs regression) | FRZ-PLG-02,FRZ-REG-02 | YES |
 | PDC-D3-R024 | EBH-5 replaceability gates red at HEAD: proof matrix/registry drift (48 vs 56 qualified concerns; RPL-F N/A vs PASS) | PARTIAL | INTEGRATION_CORRECTION | EBH-5 (0 files (llm_adapters) @ 1ebd2ab4c2e6) | PDC-P5-REG (root cause: stale matrix vs regression) | FRZ-RPL-01,FRZ-REG-05 | YES |
 | PDC-D4-R020 | GR-12 product host composition fails under STRICT agent contract authority (revision-bound authority required) | PARTIAL | INTEGRATION_CORRECTION | — | PDC-P5-REG (root cause: stale gate vs regression) | FRZ-OWN-03,FRZ-REG-02 | YES |

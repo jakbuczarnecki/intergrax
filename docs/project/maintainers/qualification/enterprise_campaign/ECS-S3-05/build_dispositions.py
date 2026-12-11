@@ -81,7 +81,7 @@ VAUD_CORRECTED = {
     ),
     "EQOA-A1-004": (
         [ROADMAP],
-        "history and evidence markers carry no [x]; status cell grammar stated; DUP-X self-dependency removed; malformed rows repaired",
+        "history and evidence markers carry no [x]; status cell grammar stated; DUP-X self-dependency removed; malformed rows repaired; NEXT/CURRENT wording on closed rows marked historical",
     ),
     "EQOA-A1-005": ([ROADMAP], "ECAP expanded next to the identifier taxonomy"),
     "EQOA-A1-013": ([ROADMAP], "superseded PROD-Q ledger entries marked historical"),
@@ -172,8 +172,12 @@ VAUD_REMEDIATED = {
         ),
     ),
     "EQOA-A7-016": (
-        ["scripts/qualification/pdc_x_requirements.py", MQ + "platform_domain_completeness/PDC_GAP_REGISTER.md"],
-        "shared obligations D6-R014 and D8-R019 listed as aliases and counted once; D6-R022 stays D6-owned",
+        [
+            "scripts/qualification/pdc_x_requirements.py",
+            MQ + "platform_domain_completeness/PDC_GAP_REGISTER.md",
+            MQ + "platform_domain_completeness/PDC_DOMAIN_REQUIREMENTS_MATRIX.md",
+        ],
+        "shared obligations D6-R014 and D8-R019 marked superseded in the matrix and gap register and counted once; D6-R022 stays D6-owned",
         None,
     ),
     "EQOA-A7-022": (

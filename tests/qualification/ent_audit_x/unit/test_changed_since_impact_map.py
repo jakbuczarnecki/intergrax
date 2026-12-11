@@ -182,3 +182,17 @@ def test_kr31_modules_select_the_full_manifest() -> None:
     for path in _KR31_MODULES:
         assert (REPO_ROOT / path).is_file(), path
         assert check_ids_for_changed_path(path, prefixes) == manifest_ids, path
+
+
+_PROBLEM_LIFECYCLE_MODULES = (
+    "intergrax/runtime/diagnostics/document_store_problem_persistence.py",
+    "intergrax/runtime/diagnostics/problem_lifecycle.py",
+)
+
+
+def test_problem_lifecycle_modules_select_the_full_manifest() -> None:
+    prefixes = load_default_impact_map()
+    manifest_ids = frozenset(check.check_id for check in load_default_manifest())
+    for path in _PROBLEM_LIFECYCLE_MODULES:
+        assert (REPO_ROOT / path).is_file(), path
+        assert check_ids_for_changed_path(path, prefixes) == manifest_ids, path

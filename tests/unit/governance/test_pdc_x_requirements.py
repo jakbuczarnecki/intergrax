@@ -114,3 +114,15 @@ def test_validate_rejects_unauthorized_deferral_and_blocking_on_decided_od(
     errors = req.validate({**payload, "rows": rows})
     assert any(e.startswith("DEFERRED_WITHOUT_APPROVED_OD:") for e in errors)
     assert any(e.startswith("BLOCKED_ON_DECIDED_OD:") for e in errors)
+
+
+def test_shared_obligations_are_marked_superseded_and_counted_once(req: ModuleType, payload: dict[str, object]) -> None:
+    by_id = {r["REQUIREMENT_ID"]: r for r in payload["rows"]}
+    aliases = req.SHARED_OBLIGATIONS
+    assert set(aliases) | set(aliases.values()) <= set(by_id)
+    assert payload["counted_requirement_count"] == payload["row_count"] - len(aliases)
+    assert sum(sum(c.values()) for c in payload["totals_by_domain"].values()) == payload["counted_requirement_count"]
+    markdown = req.render_md(payload)
+    for alias, owner in aliases.items():
+        assert by_id[alias]["FINAL_DISPOSITION"].startswith(f"SUPERSEDED — counted under {owner};")
+        assert f"SUPERSEDED by {owner} (not counted)" in markdown
