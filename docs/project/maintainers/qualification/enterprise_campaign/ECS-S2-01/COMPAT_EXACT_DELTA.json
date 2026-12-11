@@ -2,15 +2,15 @@
   "task": "ECS-S2-01",
   "requirement": "R10",
   "specification": "docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md",
-  "measured_at_sha": "38e947003",
+  "measured_at_sha": "889c64e6e",
   "historical_pin": "0612c2a7a263b22a6b72ed5476e0bf0a52cdfea0",
   "basis_record": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_03_4dc76c0e/COMPAT_EXACT_DELTA.json",
   "counts": {
     "historical_candidates": 474,
-    "current_candidates": 510,
-    "added_vs_historical_pin": 39,
+    "current_candidates": 512,
+    "added_vs_historical_pin": 41,
     "removed_vs_historical_pin": 3,
-    "added_vs_basis_accepted": 10,
+    "added_vs_basis_accepted": 12,
     "removed_vs_basis_accepted": 2
   },
   "r10_membership": {
@@ -23,7 +23,13 @@
       "intergrax/contracts/host_profile_slices.py"
     ],
     "cause": "Added: source.contains:adapter heuristic hits, class TRANSLATION_ONLY, no parallel authority. Removed: the module no longer matches the candidate heuristic. Per-path provenance is in the diagnostics of the basis record.",
-    "recorded_in_accepted_fixture_by": "179e25822"
+    "recorded_in_accepted_fixture_by": "179e25822",
+    "origin_commits": {
+      "intergrax/applications/_shared/host_orchestration_backend_spec_builder.py": "c6f97c22b",
+      "intergrax/applications/_shared/host_orchestration_environment_resolution.py": "502b1a36b",
+      "intergrax/contracts/host_orchestration_environment.py": "502b1a36b",
+      "intergrax/contracts/host_profile_slices.py": "3306d7c1e"
+    }
   },
   "later_membership": [
     {
@@ -32,12 +38,16 @@
       "added": [
         {
           "path": "intergrax/runtime/events/tool_event_summary.py",
-          "evidence_kinds": ["source.contains:adapter"],
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
           "introduced_by": "c14e15f49"
         },
         {
           "path": "intergrax/runtime/events/transport_read.py",
-          "evidence_kinds": ["source.contains:adapter"],
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
           "introduced_by": "c14e15f49"
         }
       ],
@@ -56,43 +66,268 @@
       "added": [
         {
           "path": "intergrax/applications/_shared/hosted_asgi_serving.py",
-          "evidence_kinds": ["source.contains:adapter"],
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
           "introduced_by": "c6c428a15"
         },
         {
           "path": "intergrax/applications/_shared/queue_active_work.py",
-          "evidence_kinds": ["source.contains:adapter"],
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
           "introduced_by": "30426dae7"
         },
         {
           "path": "intergrax/runtime/adaptive/agent_design_search/promotion_approvals.py",
-          "evidence_kinds": ["source.contains:adapter"],
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
           "introduced_by": "dc9bb5d4b"
         },
         {
           "path": "intergrax/runtime/adaptive/agent_design_search/promotion_owner_adapters.py",
-          "evidence_kinds": ["path.marker:_adapter", "source.contains:adapter"],
+          "evidence_kinds": [
+            "path.marker:_adapter",
+            "source.contains:adapter"
+          ],
           "introduced_by": "dc9bb5d4b"
         },
         {
           "path": "intergrax/runtime/adaptive/agent_design_search/sqlite_experience_store.py",
-          "evidence_kinds": ["source.contains:adapter"],
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
           "introduced_by": "c62302aa0"
         }
       ],
       "removed": [],
       "cause": "New product modules that match the candidate heuristic, class TRANSLATION_ONLY, no parallel authority; not compatibility shims."
+    },
+    {
+      "repin": "AFS-W3G-09",
+      "repin_commit": "b7b6dce70",
+      "added": [
+        {
+          "path": "intergrax/applications/harness/app.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "b7b6dce70"
+        },
+        {
+          "path": "intergrax/applications/harness/yaml_loader.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "b7b6dce70"
+        }
+      ],
+      "removed": [],
+      "cause": "Modules moved under intergrax/applications; heuristic hits, class TRANSLATION_ONLY, not compatibility shims."
     }
   ],
   "classifier_source": {
     "baseline_revision": "c44eadcab",
-    "identical_at_measured_revision": true,
+    "identical_at_measured_revision": false,
     "git_blobs": {
       "tests/qualification/compat_x/_compat_x_ast_signals.py": "2047e4f7907f5590f97817ca03db89e90c204e20",
       "tests/qualification/compat_x/_compat_x_classifiers.py": "f50480340abe48a21f945bc2d4d34026b28c034c",
       "tests/qualification/compat_x/_compat_x_closed_world.py": "8c2464c91cabb15c0c8e688e3f957037911db3c2",
       "tests/qualification/compat_x/_compat_x_discovery.py": "8d3c5e934466098d102ba40bedbab4839896dde3",
       "tests/qualification/compat_x/_compat_x_shim_authority.py": "275c735fa424d85994d0c5747c7f037205845564"
+    },
+    "differences_at_measured_revision": {
+      "tests/qualification/compat_x/_compat_x_closed_world.py": {
+        "baseline_blob": "8c2464c91cabb15c0c8e688e3f957037911db3c2",
+        "measured_blob": "2165a102de9a61b9f0084c7ec0157186a0b311d5",
+        "changed_by": "b7b6dce70"
+      }
     }
+  },
+  "inventory_repin": {
+    "repin": "ECS-S2-01",
+    "operator_decision": "2026-12-11",
+    "previous_repin": {
+      "repin": "AFS-W3G-09",
+      "measured_at_sha": "06db0425a",
+      "commit": "b7b6dce70"
+    },
+    "measured_at_sha": "1de775f89",
+    "previous": {
+      "raw_candidates": 7582,
+      "remainder_raw_candidates": 7581,
+      "remainder_fingerprint_sha256": "7ccc102a44706430a22cf6a0610f73135fc59669fd67020b100d2e0f4573efe9",
+      "semantic_surfaces": 2083,
+      "legacy_projected_semantic_surfaces": 1986,
+      "exclusions": 5499
+    },
+    "repinned": {
+      "raw_candidates": 7583,
+      "remainder_raw_candidates": 7582,
+      "remainder_fingerprint_sha256": "0254fbb90c807b1fd2c7268b84f64ce83f82e151a1f5039cfb97f407820ca75f",
+      "semantic_surfaces": 2084,
+      "legacy_projected_semantic_surfaces": 1987,
+      "exclusions": 5499
+    },
+    "compat_shim_members": {
+      "added": [],
+      "removed": []
+    },
+    "added_candidates": [
+      {
+        "id": "class.intergrax.runtime.diagnostics.document_store_problem_persistence.py::_ListIndexUpdatePlan.record_version",
+        "kind": "class.field.version",
+        "origin_commit": "aaf3bdb0c"
+      }
+    ],
+    "removed_candidates": [],
+    "added_surfaces": [
+      {
+        "id": "semantic.class.field:intergrax/runtime/diagnostics/document_store_problem_persistence.py:_ListIndexUpdatePlan:record_version",
+        "origin_commit": "aaf3bdb0c"
+      }
+    ],
+    "removed_surfaces": [],
+    "exclusion_line_moves": [
+      {
+        "path": "intergrax/applications/_shared/venv_bundle_runtime_agent_factory_resolver.py",
+        "origin_commits": [
+          "f7d6a142f"
+        ],
+        "removed_ids": [
+          "exclusion.wire.intergrax.applications._shared.venv_bundle_runtime_agent_factory_resolver.py::module_level.model_validate:582:1"
+        ],
+        "added_ids": [
+          "exclusion.wire.intergrax.applications._shared.venv_bundle_runtime_agent_factory_resolver.py::module_level.model_validate:564:1"
+        ]
+      },
+      {
+        "path": "intergrax/contracts/governed_execution_result.py",
+        "origin_commits": [
+          "38d4cbb0f",
+          "9ad60aada"
+        ],
+        "removed_ids": [
+          "exclusion.wire.intergrax.contracts.governed_execution_result.py::module_level.model_validate:348:1",
+          "exclusion.wire.intergrax.contracts.governed_execution_result.py::module_level.model_validate:350:2"
+        ],
+        "added_ids": [
+          "exclusion.wire.intergrax.contracts.governed_execution_result.py::module_level.model_validate:345:1",
+          "exclusion.wire.intergrax.contracts.governed_execution_result.py::module_level.model_validate:347:2"
+        ]
+      },
+      {
+        "path": "intergrax/runtime/governance/post_run_governance_binding.py",
+        "origin_commits": [
+          "e0611b3a5",
+          "67c506525"
+        ],
+        "removed_ids": [
+          "exclusion.wire.intergrax.runtime.governance.post_run_governance_binding.py::module_level.model_dump:253:2",
+          "exclusion.wire.intergrax.runtime.governance.post_run_governance_binding.py::module_level.model_validate:252:1"
+        ],
+        "added_ids": [
+          "exclusion.wire.intergrax.runtime.governance.post_run_governance_binding.py::module_level.model_dump:280:2",
+          "exclusion.wire.intergrax.runtime.governance.post_run_governance_binding.py::module_level.model_validate:279:1"
+        ]
+      },
+      {
+        "path": "intergrax/runtime/long_running/postgresql_task_checkpoint_store.py",
+        "origin_commits": [
+          "d29c8335c"
+        ],
+        "removed_ids": [
+          "exclusion.wire.intergrax.runtime.long_running.postgresql_task_checkpoint_store.py::module_level.model_dump:228:2",
+          "exclusion.wire.intergrax.runtime.long_running.postgresql_task_checkpoint_store.py::module_level.model_dump:333:3",
+          "exclusion.wire.intergrax.runtime.long_running.postgresql_task_checkpoint_store.py::module_level.model_validate:839:1"
+        ],
+        "added_ids": [
+          "exclusion.wire.intergrax.runtime.long_running.postgresql_task_checkpoint_store.py::module_level.model_dump:234:2",
+          "exclusion.wire.intergrax.runtime.long_running.postgresql_task_checkpoint_store.py::module_level.model_dump:339:3",
+          "exclusion.wire.intergrax.runtime.long_running.postgresql_task_checkpoint_store.py::module_level.model_validate:890:1"
+        ]
+      },
+      {
+        "path": "intergrax/runtime/long_running/scheduler.py",
+        "origin_commits": [
+          "d29c8335c"
+        ],
+        "removed_ids": [
+          "exclusion.wire.intergrax.runtime.long_running.scheduler.py::module_level.model_validate:427:1"
+        ],
+        "added_ids": [
+          "exclusion.wire.intergrax.runtime.long_running.scheduler.py::module_level.model_validate:434:1"
+        ]
+      },
+      {
+        "path": "intergrax/runtime/long_running/store.py",
+        "origin_commits": [
+          "d29c8335c"
+        ],
+        "removed_ids": [
+          "exclusion.wire.intergrax.runtime.long_running.store.py::module_level.model_validate:919:1"
+        ],
+        "added_ids": [
+          "exclusion.wire.intergrax.runtime.long_running.store.py::module_level.model_validate:975:1"
+        ]
+      },
+      {
+        "path": "intergrax/runtime/nexus/tools/tool_loop.py",
+        "origin_commits": [
+          "92ea4013c"
+        ],
+        "removed_ids": [
+          "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump:295:3",
+          "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump:309:1",
+          "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump_json:287:2"
+        ],
+        "added_ids": [
+          "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump:294:3",
+          "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump:308:1",
+          "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump_json:286:2"
+        ]
+      },
+      {
+        "path": "intergrax/runtime/nexus/tools/tool_planning_service.py",
+        "origin_commits": [
+          "92ea4013c"
+        ],
+        "removed_ids": [
+          "exclusion.wire.intergrax.runtime.nexus.tools.tool_planning_service.py::module_level.model_validate:299:1",
+          "exclusion.wire.intergrax.runtime.nexus.tools.tool_planning_service.py::module_level.model_validate:431:2"
+        ],
+        "added_ids": [
+          "exclusion.wire.intergrax.runtime.nexus.tools.tool_planning_service.py::module_level.model_validate:300:1",
+          "exclusion.wire.intergrax.runtime.nexus.tools.tool_planning_service.py::module_level.model_validate:432:2"
+        ]
+      },
+      {
+        "path": "intergrax/runtime/nexus/tools/invoker.py",
+        "origin_commits": [
+          "f3ae49ef4"
+        ],
+        "removed_ids": [
+          "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1187:2",
+          "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2232:1"
+        ],
+        "added_ids": [
+          "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1213:2",
+          "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2312:1"
+        ]
+      },
+      {
+        "path": "intergrax/skills/execution_binding.py",
+        "origin_commits": [
+          "3bf1fa0af"
+        ],
+        "removed_ids": [
+          "exclusion.wire.intergrax.skills.execution_binding.py::module_level.model_dump_json:133:1"
+        ],
+        "added_ids": [
+          "exclusion.wire.intergrax.skills.execution_binding.py::module_level.model_dump_json:134:1"
+        ]
+      }
+    ]
   }
 }
