@@ -388,6 +388,9 @@ WAVE_DIFF_FULL_IMPACT_PREFIXES: tuple[str, ...] = (
     "intergrax/speech_adapters/providers/elevenlabs_speech.py",
     "intergrax/utils/egress_http_clients.py",
     "intergrax/websearch/fetcher/http_fetcher.py",
+    # ECS-S1-16 (AFS-W3-22 HARDEN-2C wave diff): durable Problem lifecycle modules - exact files only, FULL impact.
+    "intergrax/runtime/diagnostics/document_store_problem_persistence.py",
+    "intergrax/runtime/diagnostics/problem_lifecycle.py",
 )
 
 
