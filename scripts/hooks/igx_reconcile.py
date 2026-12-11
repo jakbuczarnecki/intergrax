@@ -141,10 +141,17 @@ PROBED = ("pr-merged", "checks", "task", "operator")  # an ``item`` wait needs t
 LOST_RESULT = ("without a hand-back", "dead-wait", "satisfied-wait", "dead-producer", "ineffective-retry")
 
 
+def operator_held(rec: dict, item: str, wait: str = "") -> bool:
+    """The item has a live Operator wait other than ``wait`` (the one just resolved): no result of it is accepted."""
+    live = (w for w in rec["waits"] if w.get("item") == item and w.get("key") != wait and w.get("state") == "live")
+    return any(w["kind"] == "operator" for w in live)
+
+
 def merged_result(rec: dict, it: dict, probes: Probes, wait: str = "") -> str:
     """The PR an item records as its delivery (``pr`` at ``head``, set by the orchestrator) is merged although the
     item failed or is blocked only for a lost hand-back, a dead wait or producer, or retries: that result exists, so
-    it is offered for acceptance (``delivered``), never implemented again and never closed by the merge alone.
+    it is offered for acceptance (``delivered``), not implemented again and never closed by the merge alone (a
+    rejected wait, a PR closed or replaced, still requeues: the decision it waited for went the other way).
     Returns ``"PR <n>"`` or ``""``; a BLOCKED hand-back, a held step or another live Operator wait of the item (not
     ``wait``, the one just resolved) is kept."""
     pr, head = str(it.get("pr") or ""), str(it.get("head") or "")
@@ -152,8 +159,7 @@ def merged_result(rec: dict, it: dict, probes: Probes, wait: str = "") -> str:
         return ""
     if not any(w in str(it.get("reason") or "") for w in LOST_RESULT) or "handed back BLOCKED" in str(it["reason"]):
         return ""
-    live = (w for w in rec["waits"] if w.get("item") == it["id"] and w.get("key") != wait and w.get("state") == "live")
-    if any(w["kind"] == "operator" for w in live):
+    if operator_held(rec, it["id"], wait):
         return ""
     ref = f"pr:{pr}@{head}" if re.fullmatch(r"[0-9a-f]{7,40}", head) else f"pr:{pr}"
     return f"PR {pr}" if probes.ref_state("pr-merged", ref) == "satisfied" else ""
@@ -198,7 +204,7 @@ def apply_actions(rec: dict, actions: list[dict], gdir: Path | None = None) -> l
         item["state"], item["attempts"] = act["state"], act.get("attempts", item.get("attempts", 0))
         item["last_digest"] = item.get("input")
         why = str(act.get("why") or "")
-        if why in ("dead-producer", "dead-wait", "input-changed") or why.startswith("result-kept"):
+        if why in ("dead-producer", "dead-wait", "rejected-wait", "input-changed") or why.startswith("result-kept"):
             item["reason"] = why  # kept on the item (a requeue)
         elif why == "ineffective-retry":
             item["reason"] = f"{why}: {item.get('reason') or 'failed twice on an unchanged input'}"
@@ -285,7 +291,8 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
                 live.append(it["id"])
         elif s == "waiting":
             st = wait_state(it.get("wait"))
-            if st in ("satisfied", "dead") and handed_back(it):  # its result exists (a lost wait): never redone
+            held = operator_held(rec, it["id"], it.get("wait") or "")
+            if st in ("satisfied", "dead") and handed_back(it) and not held:  # a lost wait: its result is kept
                 actions.append({"item": it["id"], "state": "delivered", "attempts": it.get("attempts", 0),
                                 "why": f"result-kept: wait {st}", "release": False})  # fmt: skip
                 accept.append(it["id"])  # accepted in this same decision, not one stop later
@@ -567,7 +574,7 @@ def ref_verdict(kind: str, ref: str, pr: dict | None, runs: list | None) -> str:
         if kind == "checks":
             return "dead" if moved else _ci(list(pr.get("statusCheckRollup") or []))
         if state == "MERGED":
-            return "dead" if moved and kind == "pr-merged" else "satisfied"
+            return "dead" if moved and kind in ("pr-merged", "operator") else "satisfied"  # a decision on one head
         return "dead" if state == "CLOSED" else "live"
     if ref.startswith("sha:") and kind == "checks" and runs is not None:
         return _ci(runs)

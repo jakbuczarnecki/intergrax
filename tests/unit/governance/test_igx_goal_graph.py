@@ -147,7 +147,8 @@ def test_an_unresolved_dependency_is_never_dispatched_and_escalates_as_a_contrad
 @pytest.mark.parametrize(
     ("text", "ref"),
     [
-        ("operator PR 1603", "pr:1603"),
+        ("operator PR 1603", ""),  # a decision: only an exact "PR <n> @ <sha>" is probed
+        ("PR 1603 merged", "pr:1603"),
         ("pr-merged #1540@ABCDEF1", "pr:1540@abcdef1"),
         ("checks " + "a" * 40, "sha:" + "a" * 40),
         ("decision table refresh", ""),

@@ -26,7 +26,7 @@ def _run(conclusion: str = "", status: str = "COMPLETED") -> dict:
     ("kind", "ref", "pr", "runs", "want"),
     [
         ("operator", f"pr:1594@{PIN}", _pr("MERGED"), None, "satisfied"),  # the Operator merged it
-        ("operator", f"pr:1594@{PIN}", _pr("MERGED", OTHER), None, "satisfied"),  # merged after a new push
+        ("operator", f"pr:1594@{PIN}", _pr("MERGED", OTHER), None, "dead"),  # another head: not the one decided
         ("operator", f"pr:1594@{PIN}", _pr("OPEN"), None, "live"),
         ("operator", f"pr:1594@{PIN}", _pr("CLOSED"), None, "dead"),  # the caller keeps an Operator wait live
         ("pr-merged", "pr:1497", _pr("MERGED"), None, "satisfied"),  # merged by the orchestrator
@@ -170,3 +170,18 @@ def test_a_rejected_wait_on_a_handed_back_result_requeues_it_instead_of_acceptin
 def test_an_item_wait_is_not_satisfied_by_a_merge_its_text_names() -> None:
     d = rc.reconcile(_rec("item", "other/X (PR 1650)"), _probes({"pr:1650": "satisfied"}))
     assert d.actions == []
+
+
+def test_a_handed_back_result_is_not_accepted_while_the_item_still_waits_for_the_operator() -> None:
+    back = {"agent": "a1", "at": NOW}
+    rec = _rec("pr-merged", "1700", handed_back=back, settled_by=back, attempts=1)
+    goal.set_wait(rec, "operator", "security sign-off", item="a", release=False)
+    d = rc.reconcile(rec, _probes({"pr:1700": "satisfied"}))
+    assert "a" not in d.accept and all(a["state"] != "delivered" for a in d.actions)
+
+
+def test_a_rejected_wait_reason_is_kept_on_the_item() -> None:
+    rec = _rec("pr-merged", "1700", attempts=1)
+    d = rc.reconcile(rec, _probes({"pr:1700": "dead"}))
+    rc.apply_actions(rec, d.actions)
+    assert (rec["items"][0]["state"], rec["items"][0]["reason"]) == ("ready", "rejected-wait")
