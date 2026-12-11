@@ -1029,6 +1029,21 @@ def test_description_naming_two_items_picks_the_ordered_one(sb: Sandbox, desc: s
     assert _report(obs)["current"]["executors_observed"] == 1  # A-2, not the finished A-1
 
 
+def test_recorded_state_change_of_a_working_executor_is_reported(sb: Sandbox) -> None:
+    obs, executor = _campaign_sandbox(sb)
+    _write_json(sb.goals / "g1.json", _campaign("done", stopped=False))
+    _implementer(sb, executor.parent, "aaa111", "t1", "A-2 closure")
+    obs._tx_cache = None
+    obs.tick()
+    assert _report(obs)["current"]["executors_recorded_running"] == 0
+    record = _campaign("done", stopped=False)
+    record["items"][1]["state"] = "running"
+    _write_json(sb.goals / "g1.json", record)
+    obs.tick()
+    current = _report(obs)["current"]
+    assert current["executors_recorded_running"] == 1 and current["executors_observed"] == 1
+
+
 def test_reconciled_backlog_is_not_new_delivery(sb: Sandbox) -> None:
     obs, _ = _campaign_sandbox(sb)
     _merged(obs, "77", float(obs.exp.meta["created_t"]) - 600)

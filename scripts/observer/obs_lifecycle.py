@@ -192,7 +192,8 @@ def _observe_goal(ctx: Any, gid: str, g: dict, snap: dict, written: dict, floor:
     else:
         phase = UNCONFIRMED  # open campaign, but nobody and nothing it waits for is evidenced
 
-    row = [phase, confirmed, unconfirmed, snap.get("capacity")]
+    recorded = sum("recorded" not in e for e in executors)
+    row = [phase, confirmed, unconfirmed, snap.get("capacity"), recorded]
     if lc["last"] == row:
         return
     lc["last"] = row
