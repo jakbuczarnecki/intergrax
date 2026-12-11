@@ -1,5 +1,7 @@
 # DUP-X — Operator Decision Register
 
+**EDER label:** `SNAPSHOT_AS_OF_646e63953ae1a7eb28a229322590c9cdcbb96625`
+
 > **Currency note (EQO-W4 reconciliation, as of 2026-11-26 @ `646e63953`, `EDER-F-0062` / `EDER-F-0211`):** The rows below are preserved verbatim as historical decision records. `OD-DUPX-02` and `OD-DUPX-08` were `APPROVED — 2026-10-29`; the section heading `## Wave-open phrases (not yet recorded)` below is retained as historical pre-closure template text (see `## Engineering record` and the operator authorization line at EOF). `OD-DUPX-01` (`OPEN — NOT TRIGGERED`) and `OD-DUPX-03..07` (`TRACKED`) remain historical records without new operator waivers. This note adds no new waiver, PASS, or closure claim.
 
 | ID | Decision | Status | Blocks |
