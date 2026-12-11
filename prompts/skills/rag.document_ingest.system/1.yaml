@@ -1,0 +1,19 @@
+id: rag.document_ingest.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill rag.document_ingest: Document parse and ingest pipeline with collection status probe.
+        Tools of this skill: document.parse, rag.ingest_document, rag.describe_collection. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - rag
+  description: "Pinned instruction of skill rag.document_ingest"

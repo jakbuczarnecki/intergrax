@@ -1,0 +1,19 @@
+id: legal.obligation_tracker.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill legal.obligation_tracker: Track contractual obligations in task memory and workspace.
+        Tools of this skill: memory.write, memory.read, workspace.write_file. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - legal
+  description: "Pinned instruction of skill legal.obligation_tracker"

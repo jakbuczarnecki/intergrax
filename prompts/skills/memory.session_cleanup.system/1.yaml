@@ -1,0 +1,19 @@
+id: memory.session_cleanup.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill memory.session_cleanup: Session memory hygiene: list keys, delete stale records, read before purge.
+        Tools of this skill: memory.list_keys, memory.delete_key, memory.read. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - memory
+  description: "Pinned instruction of skill memory.session_cleanup"

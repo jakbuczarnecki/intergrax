@@ -1,0 +1,19 @@
+id: health.full_stack_probe.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill health.full_stack_probe: Full-stack health probe: graph store, message bus, object storage, search provider.
+        Tools of this skill: health.check_graph_store, health.check_message_bus, health.check_object_storage, health.check_search_provider. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - health
+  description: "Pinned instruction of skill health.full_stack_probe"

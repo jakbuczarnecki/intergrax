@@ -1,0 +1,19 @@
+id: cost.chargeback_report.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill cost.chargeback_report: Chargeback report from run budget, billing usage, and workspace export.
+        Tools of this skill: cost.get_run_budget, billing.list_usage, workspace.write_file. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - cost
+  description: "Pinned instruction of skill cost.chargeback_report"

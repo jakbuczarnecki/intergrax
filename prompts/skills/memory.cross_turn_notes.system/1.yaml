@@ -1,0 +1,19 @@
+id: memory.cross_turn_notes.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill memory.cross_turn_notes: Cross-turn note taking with list/read/write task memory.
+        Tools of this skill: memory.write, memory.list_keys, memory.read. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - memory
+  description: "Pinned instruction of skill memory.cross_turn_notes"

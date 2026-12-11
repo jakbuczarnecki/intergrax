@@ -1,0 +1,19 @@
+id: interaction.session_handler.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill interaction.session_handler: User session handling: list sessions, read history, and post replies.
+        Tools of this skill: interaction.list_sessions, interaction.get_session_history, interaction.post_reply. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - interaction
+  description: "Pinned instruction of skill interaction.session_handler"

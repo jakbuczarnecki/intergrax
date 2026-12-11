@@ -1,0 +1,19 @@
+id: research.source_validator.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill research.source_validator: Validate sources against index and parse previews.
+        Tools of this skill: websearch.query, rag.retrieve, document.parse_preview. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - research
+  description: "Pinned instruction of skill research.source_validator"

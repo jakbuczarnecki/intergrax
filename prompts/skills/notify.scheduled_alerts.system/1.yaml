@@ -1,0 +1,19 @@
+id: notify.scheduled_alerts.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill notify.scheduled_alerts: Deferred notification scheduling with list, cancel, and immediate send fallback.
+        Tools of this skill: notify.schedule, notify.list_scheduled, notify.cancel_scheduled, notify.send. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - notify
+  description: "Pinned instruction of skill notify.scheduled_alerts"

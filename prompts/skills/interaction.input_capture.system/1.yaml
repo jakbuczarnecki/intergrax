@@ -1,0 +1,19 @@
+id: interaction.input_capture.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill interaction.input_capture: Capture last user input, post reply, and persist to task memory.
+        Tools of this skill: interaction.get_last_input, interaction.post_reply, memory.write. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - interaction
+  description: "Pinned instruction of skill interaction.input_capture"

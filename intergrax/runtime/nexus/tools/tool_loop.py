@@ -598,6 +598,7 @@ async def run_bounded_tool_loop_async(
     """Async bounded tool loop — canonical multi-round ReAct routes tool feedback through CE."""
     max_iters = max(1, int(max_iterations))
     from intergrax.runtime.nexus.context.iterative_bounded_tool_loop_policy import (
+        ContextEngineRequiredForIterativeToolLoopError,
         require_context_engine_for_iterative_bounded_tool_loop,
     )
 
@@ -623,6 +624,25 @@ async def run_bounded_tool_loop_async(
             allowed_tool_ids=allowed_tool_ids,
             max_iterations=max_iters,
             prior_model_visible_references=prior_model_visible_references,
+        )
+    if state.skill_prompt_instructions:
+        # Pinned skill instructions are composed by Context Engineering, also for one planner round.
+        engine = state.context.config.context_engine
+        if engine is None:
+            raise ContextEngineRequiredForIterativeToolLoopError(
+                "context_engine is required to compose pinned skill prompt instructions"
+            )
+        from intergrax.runtime.nexus.context.iterative_tool_context_assembly import (
+            assemble_iterative_tool_planner_messages,
+        )
+
+        planner_input = list(
+            await assemble_iterative_tool_planner_messages(
+                state,
+                engine,
+                _coerce_messages(planner_input),
+                include_tool_outputs=False,
+            )
         )
     return run_bounded_tool_loop(
         state=state,

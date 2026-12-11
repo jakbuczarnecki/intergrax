@@ -1,0 +1,19 @@
+id: ops.postmortem_writer.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill ops.postmortem_writer: Postmortem drafting from harness run metadata and logs.
+        Tools of this skill: harness.get_run, logs.search, workspace.write_file. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - ops
+  description: "Pinned instruction of skill ops.postmortem_writer"

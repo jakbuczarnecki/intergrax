@@ -1,0 +1,19 @@
+id: memory.fact_extractor.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill memory.fact_extractor: Extract durable facts into LTM with context summarization.
+        Tools of this skill: ltm.write_fact, memory.read, context.summarize. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - memory
+  description: "Pinned instruction of skill memory.fact_extractor"

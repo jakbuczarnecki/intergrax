@@ -1,0 +1,19 @@
+id: message_bus.task_admin.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill message_bus.task_admin: Message bus task administration: list, cancel, and purge completed tasks.
+        Tools of this skill: message_bus.list_tasks, message_bus.cancel, message_bus.purge_completed. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - message_bus
+  description: "Pinned instruction of skill message_bus.task_admin"

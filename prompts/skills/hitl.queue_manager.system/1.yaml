@@ -1,0 +1,19 @@
+id: hitl.queue_manager.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill hitl.queue_manager: HITL queue operations: list task decisions, summarize queue depth, and list pending items.
+        Tools of this skill: hitl.list_for_task, hitl.summarize_queue, hitl.list_pending. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - hitl
+  description: "Pinned instruction of skill hitl.queue_manager"

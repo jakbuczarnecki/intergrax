@@ -1,0 +1,19 @@
+id: platform.deploy_inspector.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill platform.deploy_inspector: Deploy inspection: workflow runs, check suites, and logs.
+        Tools of this skill: platform.list_workflow_runs, platform.list_check_suites, logs.search. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - platform
+  description: "Pinned instruction of skill platform.deploy_inspector"

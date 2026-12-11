@@ -1,0 +1,19 @@
+id: gitlab.issue_creator.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill gitlab.issue_creator: GitLab issue creation with dedup search and stakeholder notification.
+        Tools of this skill: gitlab.create_issue, issues.search, notify.send. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - gitlab
+  description: "Pinned instruction of skill gitlab.issue_creator"

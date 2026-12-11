@@ -1,0 +1,19 @@
+id: catalog.tool_introspect.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill catalog.tool_introspect: Tool catalog introspection: list tools, describe contracts, resolve skills.
+        Tools of this skill: catalog.list_tools, catalog.describe_tool, skill.resolve. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - catalog
+  description: "Pinned instruction of skill catalog.tool_introspect"

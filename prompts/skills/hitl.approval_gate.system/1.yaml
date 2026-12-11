@@ -1,0 +1,19 @@
+id: hitl.approval_gate.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill hitl.approval_gate: Human-in-the-loop approval: list pending decisions, submit responses, notify stakeholders.
+        Tools of this skill: hitl.list_pending, hitl.submit_response, hitl.get_decision, notify.send. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - hitl
+  description: "Pinned instruction of skill hitl.approval_gate"

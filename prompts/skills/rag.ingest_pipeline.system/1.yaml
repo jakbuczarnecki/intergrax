@@ -1,0 +1,19 @@
+id: rag.ingest_pipeline.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill rag.ingest_pipeline: End-to-end ingest: parse, ingest, and index readiness check.
+        Tools of this skill: document.parse, rag.ingest_document, rag.check_index_status. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - rag
+  description: "Pinned instruction of skill rag.ingest_pipeline"

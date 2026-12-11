@@ -101,7 +101,7 @@ def _legal_environment(settings: LegalBackendSettings, *, host_posture: bool) ->
     """The shipped Legal environment; ``host_posture=False`` relaxes only the mode used by the host runtime."""
     env = resolve_reference_production_strict_host_environment(build_legal_environment_profile(settings))
     integrations = env.integration_profile.model_copy(update={"notification_channel": LOG})
-    skills = SkillProfile(enabled_bundles=["legal"], enabled=["legal.contract_review"])
+    skills = SkillProfile(enabled=["legal.contract_review"])
     env = env.model_copy(update={"integration_profile": integrations, "skill_profile": skills})
     if host_posture:
         return env

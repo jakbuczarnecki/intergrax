@@ -1,0 +1,19 @@
+id: modality.image_analyst.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill modality.image_analyst: Image analysis with detect, OCR, and ingest path.
+        Tools of this skill: vision.detect, vision.ocr_regions, rag.ingest_document. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - modality
+  description: "Pinned instruction of skill modality.image_analyst"
