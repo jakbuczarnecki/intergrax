@@ -853,6 +853,121 @@
       "class_basis": "still red in source: test defect. `settings_loader.py:112` loads `MCP_MOUNT_PATH` in `_resolve_mcp_mount_path_env`, which `_load_platform_env` calls at :173; the test (test_scaffold_application_configuration.py:120-123) scans only from `def _load_platform_env` onward, so the helper's load is missed and `MCP_MOUNT_PATH` shows as an extra spec suffix (assertion at :126)",
       "afs_task": "AFS-W3-22",
       "negative_test_id": "tests/unit/scaffold/test_scaffold_application_configuration.py::test_shared_setting_specs_match_settings_base_source"
+    },
+    {
+      "id": "KR-34",
+      "name": "Diagnostic probes nt12a/nt12b call a `consume_routing_evaluation` signature that no longer exists",
+      "disposition": "FIX",
+      "source": "AFS-W2-08 follow-up run at a31d38eee",
+      "evidence": "Both probes fail with `TypeError: consume_routing_evaluation() missing 1 required positional argument: 'adapter'`: stale probe code (the record is per adapter and tenant since 5c15b55cd), not an observation of shared routing state. The behaviour itself is covered green by NT-WB-02, NT-WB-27 and NT-WB-28 in `tests/unit/applications/test_wb_llm_resolver_canonical.py`.",
+      "owner_node": "AFS-W3-18",
+      "how_to_prove_env": "not ENV",
+      "env_proof": "n/a",
+      "nodes": [
+        "scripts/qualification/campaign_b_w2_alpha/probes/pp_ten.py::test_nt12a_tier1_routing_record_not_shared",
+        "scripts/qualification/campaign_b_w2_alpha/probes/pp_ten.py::test_nt12b_tier3_routing_record_not_shared"
+      ],
+      "nodes_enumerated": true,
+      "note": "The probes run from a scratch overlay in a worktree under `_wt/`, outside the CI test tree.",
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "scripts/qualification/campaign_b_w2_alpha/probes/pp_ten.py"
+      ],
+      "negative_test_id": "NT-KR-34-01",
+      "red_class": "FIX-OPEN",
+      "class_basis": "stale probe artefact, red at a31d38eee; not changed yet",
+      "afs_task": "AFS-W3-22"
+    },
+    {
+      "id": "KR-35",
+      "name": "Diagnostic probe nt13a: configured Tier-3 profile values are not carried by the projection",
+      "disposition": "FIX",
+      "source": "AFS-W2-08 follow-up run at a31d38eee",
+      "evidence": "The probe fails: all 7 configured values are absent from the projection. Each is declared in a `not_projected` map with a consumer module (`intergrax/applications/_shared/runtime_boundary_adapters.py`); nt13b (enforced elsewhere) passes and `tests/unit/contracts/test_wb_profile_projection.py` passes (4). The row criterion (carried by the projection or refused, Q-WB-03) is open.",
+      "owner_node": "AFS-W3-18",
+      "how_to_prove_env": "not ENV",
+      "env_proof": "n/a",
+      "nodes": [
+        "scripts/qualification/campaign_b_w2_alpha/probes/pp_ten.py::test_nt13a_profile_projection_no_silent_drop"
+      ],
+      "nodes_enumerated": true,
+      "note": "Not a silent drop as observed; the owner decides whether the declared non-projection satisfies the criterion or the probe is stale.",
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "intergrax/applications/_shared/runtime_boundary_adapters.py",
+        "scripts/qualification/campaign_b_w2_alpha/probes/pp_ten.py"
+      ],
+      "negative_test_id": "NT-KR-35-01",
+      "red_class": "FIX-OPEN",
+      "class_basis": "red at a31d38eee; criterion Q-WB-03 undecided",
+      "afs_task": "AFS-W3-22"
+    },
+    {
+      "id": "KR-36",
+      "name": "Diagnostic probe nt15c: a debug-app caller found by static scan wires strict mode without auth",
+      "disposition": "FIX",
+      "source": "AFS-W2-08 follow-up run at a31d38eee",
+      "evidence": "The probe fails with offender `intergrax/applications/_shared/harness_host_auxiliary_wiring.py` (strict=True, auth=False). Static heuristic over one module: the only product caller of that wrapper found is `intergrax/scaffold/new_application.py`, which the probe observation reports with auth=True. No unauthenticated request was observed.",
+      "owner_node": "AFS-W3-18",
+      "how_to_prove_env": "not ENV",
+      "env_proof": "n/a",
+      "nodes": [
+        "scripts/qualification/campaign_b_w2_alpha/probes/pp_ten.py::test_nt15c_debug_app_callers_static_enumeration"
+      ],
+      "nodes_enumerated": true,
+      "note": "Possible false positive of the static scan; the owner confirms by test or corrects the probe.",
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "intergrax/applications/_shared/harness_host_auxiliary_wiring.py",
+        "scripts/qualification/campaign_b_w2_alpha/probes/pp_ten.py"
+      ],
+      "negative_test_id": "NT-KR-36-01",
+      "red_class": "FIX-OPEN",
+      "class_basis": "red at a31d38eee; static observation not yet confirmed by a behaviour test",
+      "afs_task": "AFS-W3-22"
+    },
+    {
+      "id": "KR-37",
+      "name": "Diagnostic probe nt15e: the provider-invocation (ERL) record, store API and schema carry no tenant identity",
+      "disposition": "FIX",
+      "source": "AFS-W2-08 follow-up run at a31d38eee",
+      "evidence": "The probe fails: the provider-invocation record, the store API and the SQLite schema have no tenant identity. Observed by static reference scan; no cross-tenant read was exercised.",
+      "owner_node": "AFS-W3-18",
+      "how_to_prove_env": "not ENV",
+      "env_proof": "n/a",
+      "nodes": [
+        "scripts/qualification/campaign_b_w2_alpha/probes/pp_ten.py::test_nt15e_erl_ahi_tenant_reference_scan"
+      ],
+      "nodes_enumerated": true,
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "scripts/qualification/campaign_b_w2_alpha/probes/pp_ten.py"
+      ],
+      "negative_test_id": "NT-KR-37-01",
+      "red_class": "FIX-OPEN",
+      "class_basis": "red at a31d38eee; no fix landed",
+      "afs_task": "AFS-W3-22"
+    },
+    {
+      "id": "KR-38",
+      "name": "PT-V05 qualification wave stops at preflight: ENT-A acceptance collects 69, the launcher expects 63",
+      "disposition": "FIX",
+      "source": "AFS-W2-08 PT-V05 run at e5c49370a",
+      "evidence": "`run_qual_wave --profile pre-qual` exit 1 with `ENT-A acceptance collect 69 != 63` before any stage. 69 files match `test_ent_a_ent_a_*.py`, one test each; six of them were added by `e0cb419a9` while `_ENT_A_SEMANTIC_COUNT` in `scripts/enterprise_audit/qual_wave_lib.py` stayed 63 (static reading). Script failure, no pytest node.",
+      "owner_node": "AFS-W3-22",
+      "how_to_prove_env": "not ENV",
+      "env_proof": "n/a",
+      "nodes": null,
+      "nodes_enumerated": false,
+      "note": "No wave stage ran, so reds behind this preflight are unmeasured.",
+      "nodes_kind": "none",
+      "file_scope": [
+        "scripts/enterprise_audit/qual_wave_lib.py"
+      ],
+      "negative_test_id": "NT-KR-38-01",
+      "red_class": "FIX-OPEN",
+      "class_basis": "red at e5c49370a; no fix landed",
+      "afs_task": "AFS-W3-22"
     }
   ],
   "status_values": {
@@ -877,7 +992,7 @@
     "classified_at_sha": "4c9470ddc",
     "unclassified": 0,
     "counts": {
-      "FIX-OPEN": 6,
+      "FIX-OPEN": 11,
       "FIXED": 16,
       "NARROWED": 1,
       "PENDING-ENV": 6,
