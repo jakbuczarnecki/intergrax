@@ -41,13 +41,13 @@ procedure or grants authority is corrected, not followed.
 The Operator's order in chat (or an accepted plan) authorizes a task and its scope. No mandate, ticket, `Ref:` or other
 per-task artifact is required, and none replaces them. What an agent may do is set once, globally:
 [`intergrax-core.md`](../../../../agent-env/rules/intergrax-core.md) (Delivery, Autonomy) and the merge-policy tiers in
-`governance/merge_policy/protected_paths.yaml` (default deny):
+`governance/merge_policy/protected_paths.yaml` (default allow, minimal protected Control Plane):
 
 | Tier | Merge |
 |---|---|
-| `product` | Agent merge (`igx_gov merge`) with C2-C7 green |
+| `ordinary` (any unlisted path) | Agent merge (`igx_gov merge`) with C2-C7 green; the orchestrator merges an executor's PR |
 | `elevated` | Agent merge with an independent review recorded in the PR description (C4/C5), SHA binding and the non-weakening check |
-| `operator` | Operator merge (`OPERATOR MERGE READY`) |
+| `operator` (Control Plane) | Operator merge (`OPERATOR MERGE READY`) |
 
 A failed gate (exit 2) is fixable: the agent fixes the cause and re-runs the merge. Exit 3 is only for an Operator-tier
 path, an invalid or tampered policy or control file, or a reserved decision (core, Delivery). All agents and the Operator
