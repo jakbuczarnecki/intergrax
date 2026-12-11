@@ -5,12 +5,16 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import Enum
 
 from intergrax.contracts.application_graph_topology import HostGraphTopologySource
 from intergrax.contracts.delegation_budget_policy import DelegationBudgetPolicy
 from intergrax.contracts.host_orchestration_environment import HostOrchestrationPlanningSpec
-from intergrax.contracts.orchestration_enums import MergeStrategy, MultiAgentOrder
+from intergrax.contracts.orchestration_enums import (
+    MergeStrategy,
+    MultiAgentOrder,
+    NexusClassifierKind,
+    NexusPlannerKind,
+)
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.runtime.execution.application_graph_spec_to_plan import (
     application_graph_spec_to_nexus_plan,
@@ -32,17 +36,6 @@ from intergrax.runtime.task.task import Task
 
 class OrchestrationWiringError(ValueError):
     """Raised when orchestration profile kinds cannot be resolved."""
-
-
-class NexusPlannerKind(str, Enum):  # noqa: UP042
-    DEFAULT = "default"
-    ENGINE = "engine"
-
-
-class NexusClassifierKind(str, Enum):  # noqa: UP042
-    DEFAULT = "default"
-    RULES = "rules"
-    LLM = "llm"
 
 
 @dataclass(frozen=True)
