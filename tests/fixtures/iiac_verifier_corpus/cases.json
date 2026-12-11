@@ -632,6 +632,73 @@
       "absent_codes": []
     },
     {
+      "id": "d-neg-parenthesised-tmp-reference",
+      "verifier": "delegation",
+      "polarity": "negative",
+      "weakness": "A parenthesised .tmp/ reference is reported as no reference at all (T-IGX-022-A), hiding the real defect.",
+      "approval_line": "Approved: operator-delegate @ 2026-11-16T10:00:00+01:00 (Delegation: .tmp/session/x/DELEG.md@sha256:5264bca3; decision OD-X)",
+      "after_lines": [],
+      "extra_lines": "Implementer session: impl-session-9",
+      "args": [],
+      "expect_exit": 1,
+      "expect_codes": [
+        "DELEGATION_UNTRACKED_PATH"
+      ],
+      "absent_codes": [
+        "DELEGATION_MISSING"
+      ]
+    },
+    {
+      "id": "d-neg-parenthesised-tmp-reference-before-later-lines",
+      "verifier": "delegation",
+      "polarity": "negative",
+      "weakness": "A parenthesised reference followed by a later Delegation line is reported as not adjacent (T-IGX-023-A).",
+      "approval_line": "Approved: operator-delegate @ 2026-11-16T10:00:00+01:00 (Delegation: .tmp/session/x/DELEG.md@sha256:5264bca3)",
+      "after_lines": [
+        "",
+        "Delegation: .tmp/session/x/DELEG.md@sha256:5264bca3"
+      ],
+      "extra_lines": "Implementer session: impl-session-9",
+      "args": [],
+      "expect_exit": 1,
+      "expect_codes": [
+        "DELEGATION_UNTRACKED_PATH"
+      ],
+      "absent_codes": [
+        "DELEGATION_NOT_ADJACENT"
+      ]
+    },
+    {
+      "id": "d-neg-parenthesised-reference-not-accepted",
+      "verifier": "delegation",
+      "polarity": "negative",
+      "weakness": "A parenthesised reference is not one of the two documented forms and must never count as a delegation.",
+      "approval_line": "Approved: operator-delegate signer-one @ 2026-11-16T10:00:00+01:00 (Delegation: delegations/DELEG-GOOD.md@@@C_DELEG@@)",
+      "after_lines": [],
+      "extra_lines": "Implementer session: impl-session-9",
+      "args": [],
+      "expect_exit": 1,
+      "expect_codes": [
+        "DELEGATION_FORM_UNSUPPORTED"
+      ],
+      "absent_codes": []
+    },
+    {
+      "id": "d-neg-personal-with-parenthesised-delegation",
+      "verifier": "delegation",
+      "polarity": "negative",
+      "weakness": "A personal operator line hides its delegation pointer in parentheses and passes unnoticed.",
+      "approval_line": "Approved: operator @ 2026-11-16T10:00:00+01:00 (Delegation: delegations/DELEG-GOOD.md@@@C_DELEG@@)",
+      "after_lines": [],
+      "extra_lines": "Implementer session: impl-session-9",
+      "args": [],
+      "expect_exit": 1,
+      "expect_codes": [
+        "PERSONAL_WITH_DELEGATION"
+      ],
+      "absent_codes": []
+    },
+    {
       "id": "d-neg-timestamp-no-offset",
       "verifier": "delegation",
       "polarity": "negative",
