@@ -12,6 +12,7 @@
       "any": 138,
       "object": 357
     },
+    "refresh_ref": "AFS-W3-16: ceilings lowered to the measured counts",
     "typ05_reduction_target": {
       "ceiling": {
         "string_keyed_dispatch_tables": 24
@@ -89,7 +90,7 @@
     "intergrax/contracts/autonomous_work/scoped_adaptive_integration_execution.py": "3080459115e4035a138ef7734229470efc18959387377cc99d76cbac01a626fd",
     "intergrax/contracts/autonomous_work/wake_up.py": "b151b1a891ae840642743877da5d2d0bfe314837b28910626c491bae2dc949ad",
     "intergrax/contracts/autonomous_work/worker.py": "3bdf555d2545566c81525fd9475cd068a60c04c719fced76b3c561cc7007bd03",
-    "intergrax/contracts/autonomous_work/worker_budget_accounting.py": "59efce969d2bd5d559bf65a311f8fe7cf70d386a1e57dffff008d0361b08975f",
+    "intergrax/contracts/autonomous_work/worker_budget_accounting.py": "d6a8f68a5be11234bd22921371513777fc6ca10044da7d253b9824ed0982528f",
     "intergrax/contracts/autonomous_work/worker_capability_fulfillment.py": "20276495408220a8612fc04e8964817c5d7718957e2753dcf9636184dc3de8f1",
     "intergrax/contracts/autonomous_work/worker_capability_recovery.py": "886e8678ab299da47af4c553d81d35e13a402e8f249856c3c5ae77375795ed85",
     "intergrax/contracts/autonomous_work/worker_configured_capability_execution.py": "d3d493f41c656a2f6fdb7cf874fac0a8b5d614cd8fc0e3141c46d931e621deb1",
@@ -98,6 +99,7 @@
     "intergrax/contracts/autonomous_work/worker_host_available_capability_execution.py": "79faf1de215e571e7419857e79cf4a39104a1ab7613eda8cec717a8cb6acf159",
     "intergrax/contracts/autonomous_work/worker_qualified_capability_resume.py": "b4ee331b04429391e6da9bceff76d708f6656dd1f390cd9b57265406f7555356",
     "intergrax/contracts/autonomy_level.py": "f563f1998eb4600cf49035296e38a71d83077792d94a408660fb37740b8db3ab",
+    "intergrax/contracts/background_egress_guard.py": "ec5d52c28f2b8da16f431da3295aa39379dbde20cc57c194269b367a1660aa8a",
     "intergrax/contracts/bitemporal_knowledge.py": "98b6af31e2aca317f1b42fc1d477ba0416da2d35aa6c52cb52e4fecb8cdb7f0e",
     "intergrax/contracts/budget_reaction_hook.py": "1487b19db25990cc7e77553b3cb29d5dde9d074b9a10ca244f0c23fada48d36f",
     "intergrax/contracts/budget_usage_totals.py": "866b539bd2c9c4baf634339463a073a4b7a38a049239bea923f9f2007e1514f5",
@@ -230,7 +232,7 @@
     "intergrax/contracts/decision_execution_correlation.py": "2cf19bc085171da21d7e7c332674e2bb3e5a5b1f4d6c2d8d50c2eae10189e62c",
     "intergrax/contracts/decision_exposure_selection.py": "b3e5a730b0ad1a4e3ff98cea633f87e5c144ccefde674aa6a3f35f7cef91dbc8",
     "intergrax/contracts/decision_finalization.py": "362c7849060a62fc1c5b39f00c4974ec68100bd3682aa179fc7c85bdbdfa62c4",
-    "intergrax/contracts/decision_flow_gate.py": "47b01821145c0b7cd0690a8a2659c9492e74e57f73a51d502383da033b57f191",
+    "intergrax/contracts/decision_flow_gate.py": "16e01271cef7e9ba6e8496540550adae7c59848f7a7dfc1317cd119bef7a97ef",
     "intergrax/contracts/decision_governance_material.py": "d775c625c8de666cf5d3c8cf37719a645d24b71450c5cfcc3466366428026368",
     "intergrax/contracts/decision_human_review.py": "74f08b2e8527ad9aa336c89daf26d65418e279043facdfe3773a5adb6b93f81c",
     "intergrax/contracts/decision_identity.py": "b8e654bc5362656712c6a03c617956786b269d0c8210e8354e8ce913cd6c407c",
@@ -238,7 +240,7 @@
     "intergrax/contracts/decision_participants.py": "7dec638e9a32d457570511abc41c25b454d68549970d6ecf489c44538531744f",
     "intergrax/contracts/decision_proposal_ref_wire.py": "84ef6a7cf14e7029d802abdeb3a018a5050ea02c5d35193e62c7d3f04a16ef13",
     "intergrax/contracts/decision_record.py": "8fea2c6b2aef7ef6c6d1f62cd7f3ebc1578802b451567569491b8f61daae6df0",
-    "intergrax/contracts/decision_requirement_policy.py": "bf766484733837cf33735e3de117d942d02b6c2ef442a1d4f9792751935765d9",
+    "intergrax/contracts/decision_requirement_policy.py": "e29b554c6442dc08a03e655584a282ded5c6f702c6b6b682bc9d34bf05508a4f",
     "intergrax/contracts/decision_resolution.py": "76a38e8f70d434f0ed03e46369c1f111a0d0bd54c88aec0cb53bf91191a47d43",
     "intergrax/contracts/decision_revision.py": "63a1a43221578c4fd0087f7f1ff8a101dd0e5f47138c98e888254580319f5ca7",
     "intergrax/contracts/decision_strategy.py": "cab181adb820341a6caacc172439be7a7d28aba7e6c58fde06f8807508273b66",
@@ -321,7 +323,7 @@
     "intergrax/contracts/enterprise_reliability/resolution_decision.py": "64b6494c59ee4884bbf41891c1d739cb2edbb8d1f4cb85639535c43599eeb153",
     "intergrax/contracts/enterprise_reliability/resolution_execution.py": "1824024cf9350a11f0072ce0dded1d447c11fdf135723876583fd0473e3af284",
     "intergrax/contracts/evaluated_policy_decision.py": "53499ca0a00ca58c9250f69f201507f32950fc7c9fa09b294bbfd83d5ac892cc",
-    "intergrax/contracts/evaluation_contracts.py": "a5189cffc25d6187d3a6b348fa57f7937285322c08dfed02c7e58134f39294ca",
+    "intergrax/contracts/evaluation_contracts.py": "6ca9b67b3b114c8d377acafbd4f6ee97e48dc1ae8fc9e46ca796f1a962624d88",
     "intergrax/contracts/evaluator_loop.py": "c2dec894f4834bbfef4b559f0aa398bf276b0f9c7ce8c563212ad75dfbab31d4",
     "intergrax/contracts/event_delivery.py": "06edc3a1750da779e6ce6ba8f19f2e2c30a1ac7c5130531d5a8a5723380a522e",
     "intergrax/contracts/event_severity.py": "1f2472a0dcc0d5c8c904a4949a7f903649a5ebd70929969498f2bff86bdaf605",
@@ -329,6 +331,7 @@
     "intergrax/contracts/evidence_artifact_reference.py": "26dfa61aa465b86dce24909f941b3e982fd7d2f534dc10907e4c4544c53eb424",
     "intergrax/contracts/evidence_claims.py": "9f4b355bddc02439e7f0d8cf76fa5e64e89bbeb87fdfd52e0a322b3f74721e3e",
     "intergrax/contracts/evidence_verification.py": "59c95432b07f0ecef17a80239882ad83602504b42e77e6b24eaad930ebf043c4",
+    "intergrax/contracts/executed_step_collector.py": "208d53f5f58132de548123348428efc2c55b2e13dcd86d592044b87166e84d9d",
     "intergrax/contracts/execution/bound_capability_execution_dispatch.py": "47504a0e326959bf622e057903156bcec5cc0b1bc520c71bffe05f99f1edee4d",
     "intergrax/contracts/execution/crash_injection.py": "5b4865415c49fa0ba2062d0e9e63448ad74afc8e99f822dabaf0d5aa15fa31d6",
     "intergrax/contracts/execution/execution_bound_capability_execution_dispatch.py": "7273d5322bcccb5edeb49a3fed673a611a5407f398ac19797b24cbde1f5004a0",
@@ -401,7 +404,7 @@
     "intergrax/contracts/execution_reliability/persistence_failure_semantics.py": "25ba2c2a4faf98b59f64a9e9ae6d57d042a90f106392109109d38f2b561f9d17",
     "intergrax/contracts/execution_reliability/shutdown_contract.py": "65644dd571748c6159982fae9eedb4362438768bfea68f3c6355c59fbcd5639a",
     "intergrax/contracts/execution_request.py": "44a5f180628cba6f621cbf4681ce52f352f14a2c2a8aaca2bf335f78cfa9b076",
-    "intergrax/contracts/execution_retry.py": "ad89e125bf941c3a1754d9ed80063850944ac512fc2c8e76c641333d2bf8b5c5",
+    "intergrax/contracts/execution_retry.py": "c3da294f27950afc1ab780a5d19402d166fd3500465d41972032aa98e701efb9",
     "intergrax/contracts/execution_scope_identity.py": "2c3bfcc7ccc9b144526ab44237482e62685a2bff741f791513a1eb6c9c5588ea",
     "intergrax/contracts/execution_terminal.py": "ada8980e866edb62fb4e5e9688dd52c1a4fba5e54c1cd9f998bf892aa245ec7e",
     "intergrax/contracts/external_operation_cancellation.py": "98ddfc5fd34b72b287366ada74b294b04976032f1c073043a28fc42722ba1462",
@@ -435,13 +438,13 @@
     "intergrax/contracts/functional_evidence_bounds.py": "35054070c1c980ad0438244653dbcf0cbcef155e1f873218223fe008239d17ef",
     "intergrax/contracts/functional_validation_evidence.py": "10952dcead78c1be3bbba25d71aaeae0d051d7447614c2a50f602e104c183de1",
     "intergrax/contracts/governance/__init__.py": "555a1abdc086d690a7f81c564b4814236f685fe0860f24cdecd5021de81f2a58",
-    "intergrax/contracts/governance/history_continuity.py": "047c683a7ffccf77124be83cdc2c808a23274951a927a9c344a62787c514c705",
+    "intergrax/contracts/governance/history_continuity.py": "35f4720ead0215522cee39600b1ebebc3eee827b532a7b77e19fc14f2398ca06",
     "intergrax/contracts/governance_audit_read.py": "96f73cd12dcb96baf10cac0ea555d21c76e3ceca5154b80b80ddbd63c1139820",
     "intergrax/contracts/governed_continuation.py": "15c7f610bdea48cb97ab4555471340bfea009ee06a023f37bd509fd6b5f1dfb5",
     "intergrax/contracts/governed_continuation_correlation.py": "2a39e5ae53da714333308d2db0830d719952ed268960fc7a4bc869709379e624",
     "intergrax/contracts/governed_continuation_grant.py": "89a034721b234877050cb4e1878338520f362ce444f4f7d9e49b5aac1c68718e",
     "intergrax/contracts/governed_execution_governance_evidence.py": "7839b9326b3e915e2a01020f3f99ca1b1130016c58fef33876c5cb80945ed369",
-    "intergrax/contracts/governed_execution_result.py": "bbc761e321fcebe0d4ce29138c6a5c38e34e2a77a1af2ae231b4759c01e9ee68",
+    "intergrax/contracts/governed_execution_result.py": "976235e1fb23054493e5004b5f520a9019097f1dd24aefc7dc173a2215fc82e4",
     "intergrax/contracts/governed_external_work_create_follow_on.py": "df102b573c15442a6b4a1e1168b792065fc9a33af3e44ebe112fb181a68da4c3",
     "intergrax/contracts/governed_external_work_host_store_bundle.py": "2dafd9955e18e5ee40a876bcbae59e65b144eb299d583e06fcfb35c05cb64944",
     "intergrax/contracts/governed_external_work_host_store_lifecycle.py": "3ccf2b62371e8f34a900ff73bbcb4a28f018a30ca331e03aacb20fb43f064e8a",
@@ -450,7 +453,7 @@
     "intergrax/contracts/guardrail_verification.py": "83add87b67f17065969203cd0a06055fd04eb4eaa2c2c9b68896e186ee3e7e12",
     "intergrax/contracts/historical_reconstruction.py": "d9bc592bcc3a6f5d781e19e18d9e39923f2febedec498db2699403e5a087b04f",
     "intergrax/contracts/host_observability_stores.py": "b215bcf532c1f8dedf26684fde50b45f4ab4bd92876d36f34d607c0ad204d591",
-    "intergrax/contracts/host_orchestration_application_wiring_target.py": "21ce12e07aea3bfefe54065740120b3833c9f3be871175bee596b7a816e268fd",
+    "intergrax/contracts/host_orchestration_application_wiring_target.py": "f65573c8ca1bd6dca21440aac44cfcf27c32b45f85c8d3e059961c8dd4988d2e",
     "intergrax/contracts/host_orchestration_environment.py": "841811ca4f85e272a05f95f6cdb31edac12fece6f9f943138ad23cb04af11822",
     "intergrax/contracts/host_orchestration_run_retry.py": "be2c93a6905962860f91941b1fea0d258b31cc8646b887f479459abede2207d4",
     "intergrax/contracts/host_orchestration_wiring_capabilities.py": "f820814c58f58de6f8d72dee8dc27bd1597f7a1ca044956675f17d9456335d08",
@@ -468,12 +471,13 @@
     "intergrax/contracts/lease_claim.py": "dc2c281caa1d4ebb54da513cde1b0ad7d80d190cdabdc4c071708baf78c5d8dd",
     "intergrax/contracts/lifecycle_handoff/__init__.py": "3c6687aad5bb1311e1b626ee977e321591e9b9137de5ac5bb5eb6436df8b6126",
     "intergrax/contracts/lifecycle_handoff/ack.py": "f3a5fd52b83e10a8fb0abc59a081e264fb960d0ea04e82d66e860a0f97871044",
+    "intergrax/contracts/lifecycle_handoff/consumer_target.py": "17c23501696cdaa16ba6f24732bcb64fc728e57552fa42ac24c320a89922db4d",
     "intergrax/contracts/marketplace/__init__.py": "98fc6ca6493b3fa582f9f2d32cbd93fa8ae2de9d017188d99fda7a9be3fe482c",
     "intergrax/contracts/marketplace/acquisition.py": "4e7db8e23a6a8a95d609a7a0b020303bc82e6c2c4fa95ba23665c15c2fa0af0e",
     "intergrax/contracts/marketplace/commercial.py": "ac929d695e0a33ffa4a573ea89be8c3df0777605514b996ea15f369ac0097932",
     "intergrax/contracts/marketplace/diagnostics.py": "7eeb6d6a4ebfa264a52be3b3a20398b20072782c613508627795815f6ae8341f",
     "intergrax/contracts/marketplace/gap_acquisition.py": "ad12159df6fbdfb1737923467c73fd94cac8946efeb7edf102ba44d3ab225b9f",
-    "intergrax/contracts/marketplace/handoff_traceability.py": "24343ec8f0311eae25b8a0b093065bcbcd90f04a34c16ea89dc0f923fbb4b6c2",
+    "intergrax/contracts/marketplace/handoff_traceability.py": "b561f4989684b8e04ccbe60ae0f03aa4e31ba25cbaa6351a806d15f328ec28cd",
     "intergrax/contracts/marketplace/lifecycle_handoff_handler.py": "c6647db5860ce1e2c46efe5a8e6d3f1f26da9727c11f409e2fd0fbf82ebcb4a2",
     "intergrax/contracts/marketplace/lifecycle_handoff_intent.py": "0d465ff9dcf302533e16057db471f513586d1c3d7e45e376bca0907802ce88b5",
     "intergrax/contracts/marketplace/lifecycle_handoff_outcome.py": "35975e5e4b43a1578979d52f5434e0b55784e9af39e6cc9df2a28ebb25ffa12e",
@@ -493,6 +497,7 @@
     "intergrax/contracts/memory_runtime_read.py": "bcb67ed5add317af472b4ada39a0b79a4b4e6af7ae7b7319a48cdaa2df79ccc9",
     "intergrax/contracts/memory_scope.py": "bf06c69d4b1ded603b1d29371c8f3a1bf6e328162ece5488339247b91890bc1e",
     "intergrax/contracts/memory_write_policy.py": "577a4aa010b69f3641a215acafe7df70a885a43fffd0e7aeeb4388a34bf98d1b",
+    "intergrax/contracts/middleware_hook_action.py": "b67ea56ee7e2e693a7c7da0fe4c087759053c3b001ed46fa3c1c9caff9ec5c08",
     "intergrax/contracts/middleware_hook_point.py": "33aafb24345fda9dd8b6f32b44dcacf72883fe3c0a23877432ebd37016f3b1af",
     "intergrax/contracts/middleware_hook_semantics.py": "dc5aa313e5e5ebb95baf3cce222ead7642d56893d491c39e37e3f0e37ec8577f",
     "intergrax/contracts/migrations/__init__.py": "d3eaff10ef6d61c3c689dec631e51d1f46094bcd04fa3cf73bed39dbe63b29b2",
@@ -547,7 +552,7 @@
     "intergrax/contracts/predictive/types.py": "2ae5c755941876a2ab3434a4ece0d50e0f0440bd54a0f875448ff9d9fec63e60",
     "intergrax/contracts/predictive_analyzer.py": "9a8d41f7996e2acf6430554e47cd0bef4839cdba7feca02684a1be2aeb4ddb10",
     "intergrax/contracts/predictive_analyzer_descriptor.py": "8f56b57a132d4a41f9218487197a43f7cf3c9b0e2dd80e53e0a2cca028895767",
-    "intergrax/contracts/predictive_analyzer_quality.py": "c330d6bd059074d8f4cda73e54e704099b38ec18b0006f1485930ce93472c917",
+    "intergrax/contracts/predictive_analyzer_quality.py": "026544659772329ed75247fbffea9db0f77cbfbcaa7ac34f248e41dee72a1581",
     "intergrax/contracts/predictive_context.py": "2eba87205372b9b4539a98475f41294242f0b16f8b98dc4852ef2c0ab862ae5f",
     "intergrax/contracts/predictive_feature_extractor.py": "965691ab5111621bcecb1e5af330528d662b10503a5c20bbd93953ac364fa510",
     "intergrax/contracts/predictive_feature_set.py": "b02163e69c6c40386c7709ca152789a52400009d14297c508f2068dfe1f0a4aa",
@@ -564,7 +569,7 @@
     "intergrax/contracts/preventive/actions/outcome.py": "d5b006e1be7a28fd3088625007218a41a6f49fe5be85b900dec645593a100af2",
     "intergrax/contracts/preventive/actions/proposal.py": "d61fc7b25c6af525d24887ab9d321fcc48c8459d3a5e967f0d2eeebe7acb127c",
     "intergrax/contracts/preventive/actions/provider.py": "64b1945073ca54e916eea3579608902cde331e820d8e7bcb3817f48a6e5d45af",
-    "intergrax/contracts/preventive/actions/safety.py": "913e8cbedc7234fa0a432a4678b97d8c68cea8bf111365c13a318ebe238a458f",
+    "intergrax/contracts/preventive/actions/safety.py": "58101fa6c20492e5390ab0cf6c069f846c3c772a0abe67e4126a685ed91c0b54",
     "intergrax/contracts/preventive/analyzer_descriptor.py": "e7b58a7cfa37fabd6afdd2c76074652734789c5bec67a0d35ef0547aed0586cb",
     "intergrax/contracts/preventive/audit.py": "058d13f9e05c99a644ff5bb7db51fca7fcbedf0921a7bd614d243c288c631e9e",
     "intergrax/contracts/preventive/category.py": "61d354d2b2dd9179ae8088a569755026d3a3940387dbf209d48904585beccf77",
@@ -607,7 +612,7 @@
     "intergrax/contracts/runtime_event_history.py": "ae4e1eea18c596dddd398635a7774cd0898fe8af0f1aa88f6f40bc5bf538b136",
     "intergrax/contracts/runtime_event_metric.py": "c6f5feef2a9038bb80d2d49863c1417671698903898925843fc2045d1cc82333",
     "intergrax/contracts/runtime_event_recording.py": "3772effb16b2853a2750762a6354a4629c9d26a9811882f6ef15a89198691b08",
-    "intergrax/contracts/runtime_event_type.py": "a16a23a03d9bc58af2c722ab9a22bbe48fc3d26b8b15d3946bb4cef9927b6b99",
+    "intergrax/contracts/runtime_event_type.py": "5dbae480c4b0f339c4a182966cfd19053e23f612906362de0dfa9bc1b73f428c",
     "intergrax/contracts/runtime_execution_admission.py": "7e0139e51e7a927f1af4e761b6dec9d45459f7b1d0399d268e9594dea33d98d2",
     "intergrax/contracts/runtime_execution_context.py": "c65834fb9bf6533b47d75b09b57e0e4bb4adcacc37756168d6a392479b19bd05",
     "intergrax/contracts/runtime_execution_policy_admission.py": "2ce50344702fd86f3627047fe1b07c5c9914aa88e3f8605437938bac07da78f2",
@@ -725,7 +730,7 @@
     "intergrax/contracts/self_healing/quality_evaluation/statistics.py": "cbad00f4f4151cc19618599ab9ebe44f26adc38fddc45a203a1e0ee2cb8f7bc3",
     "intergrax/contracts/self_healing/registry.py": "3059d858f66d10f6d82130ade76df8f52f147b97ee52e5db91c81cec447c5447",
     "intergrax/contracts/self_healing/result.py": "73e16f8fde2351fe051a225b10744d6353a9652111007f63ad5d7464ddd89cc5",
-    "intergrax/contracts/self_healing/safety.py": "c62384451256ba7e598eda7a68d672fda1c2a5553fd09eae389c86ff7436f9a3",
+    "intergrax/contracts/self_healing/safety.py": "4da71a71c30f36286833495091ef3f1c681cbf1d75e2aabc8677d8c25eb135c3",
     "intergrax/contracts/self_healing/selection/__init__.py": "ead9d0d1d72774f95a1d4ba184f98df082e0104cf52cf826a52e1993defe0105",
     "intergrax/contracts/self_healing/selection/performance.py": "90473884761db837a96aad6d0210fe0e2c44849369219c0a1bcc983aa0f1ee89",
     "intergrax/contracts/self_healing/selection/selector.py": "e924ab2f5c132781203ced0891c9902d193d7c90ee72639d9b4e059c7779da43",
@@ -760,14 +765,14 @@
     "intergrax/contracts/single_model_strategy.py": "773746c7924556d21f31d2b9986a7572fa010b5ca7189c99e3f5adaba47430be",
     "intergrax/contracts/skills/__init__.py": "c8177acfe2173fc2cfb7721f3fbc0efdf10679bd34118a672bdf842740ed4c86",
     "intergrax/contracts/skills/marketplace_lifecycle_handoff.py": "5ae79171faa527719fbf7ecdf6f2a8a0702752642e03b0048ae94dcd0af50701",
-    "intergrax/contracts/spine_event_metadata.py": "857e0ff7bf8df912a52827e3d1b5b6f4a58bd5b2d12e4cdcd5dae714aa16af91",
+    "intergrax/contracts/spine_event_metadata.py": "3721a29a91376c81e1b1c79b4aacbb01946009f42e6fdc199de6e073eccb0526",
     "intergrax/contracts/statistical_forecast_analyzer.py": "a524fa5496dcd59f5725ab2ec43ca72564dedcb5731bb93d9cc227fce3f52654",
     "intergrax/contracts/step_execution.py": "fde366775a940ba665a336feb0dbf82e3e2c18df99b99fb2c882641d419b01c6",
     "intergrax/contracts/step_llm_router_port.py": "1e1433ef6c540b687ca87c9b67b1f956e0e9b121ca4d57e7e58c03519f80dff5",
     "intergrax/contracts/structured_inference_pre_model_gate.py": "9b732886862518de0454c84cd7c9ab810aca7f8d7337cb2fed5cdd8624c7a9ce",
     "intergrax/contracts/structured_json_value.py": "ec92135418cda3ed3a34d5f21d6e13b2ee406dd0c52eeeb09224b32270ddad85",
     "intergrax/contracts/subtask_contract.py": "d77eb19f247fbb1934460fca1d8627cf4968d7f287691c1efcf6c4621ec0259f",
-    "intergrax/contracts/task_artifacts.py": "f51642cb3de79d13ae6f915278f27ccffe10b319e0457d545e6b1bffc999f7e5",
+    "intergrax/contracts/task_artifacts.py": "a045e178ef6a5fca44cc1c492d65fe6427a6f4ab9e40c214e2cd8316b4bd9f50",
     "intergrax/contracts/task_envelope.py": "7c0d060cf6010bc297865c6d2ec6e6eb4a5685fc0ebc79429e996128bbbe2f86",
     "intergrax/contracts/task_envelope_stream.py": "cfcc6c30a64f86cf64d9fd84f3095674b26be739be10631b02e262d748c36732",
     "intergrax/contracts/task_environment_state.py": "1f6b53b6945ce1a1f5649bce53bbdd821e77b526cc1e17f5c144dca957b733f2",
@@ -784,7 +789,7 @@
     "intergrax/contracts/tools/known_capability_realization.py": "4762f781020f42980d0e2d6a379a5723ead07f9a2026f0f865bac5700263b04e",
     "intergrax/contracts/tools/marketplace_handoff_reference.py": "3b2214147c33aef56b4471923ab15dec06099e95502925d211136939bcbff2a3",
     "intergrax/contracts/tools/marketplace_lifecycle_handoff.py": "5f2c15d6fe55ea9d5ddc6681ef682cbe24fadd45cf4dad966442e9fff4d4ea34",
-    "intergrax/contracts/tools/marketplace_qualified_capability.py": "2649467cb11e38cae8f8093f8c995ed0fe63cb77a2fa901fe680eb383e35e5bc",
+    "intergrax/contracts/tools/marketplace_qualified_capability.py": "b0bab20b31af63451d283c364a71ae763fba498f6a2d24a39a444871162c7f0a",
     "intergrax/contracts/tools/marketplace_qualified_tool_stage_context.py": "d32077dd32dd80019a3098e39c253d3cdaf5e3e0c35fe85aff3c3182accfba43",
     "intergrax/contracts/tools/marketplace_tool_execution_intent.py": "ec7130d04dc3650aacce931e512b76cb368ebaedd2b89f0d2f4cd417d4b1d1cc",
     "intergrax/contracts/tools/qualified_capability_execution_intent_preparation.py": "1f338eb0eee866c564e64e77f11e305e45ed786227240de660ed3248e7515bfd",
@@ -812,13 +817,13 @@
   },
   "metrics": {
     "any": 138,
-    "files_scanned": 788,
-    "getattr": 13,
+    "files_scanned": 792,
+    "getattr": 0,
     "hasattr": 3,
-    "object": 358,
+    "object": 352,
     "setattr": 0
   },
-  "recorded_at_head": "938d71c6699650856ff75f0e1e940e2ec4b38a63",
+  "recorded_at_head": "b411ad09a228a6966fb89d0d0b13a91663caf322",
   "schema_version": "typ_ratchet_baseline.v1",
   "typ05": {
     "files": {
@@ -1279,6 +1284,12 @@
         "string_keyed_dispatch_tables": 0
       },
       "intergrax/contracts/autonomy_level.py": {
+        "dispatch_hint_tokens": 0,
+        "getattr_string_key": 0,
+        "string_key_subscripts": 0,
+        "string_keyed_dispatch_tables": 0
+      },
+      "intergrax/contracts/background_egress_guard.py": {
         "dispatch_hint_tokens": 0,
         "getattr_string_key": 0,
         "string_key_subscripts": 0,
@@ -2624,7 +2635,7 @@
       },
       "intergrax/contracts/evaluation_contracts.py": {
         "dispatch_hint_tokens": 0,
-        "getattr_string_key": 2,
+        "getattr_string_key": 0,
         "string_key_subscripts": 2,
         "string_keyed_dispatch_tables": 1
       },
@@ -2665,6 +2676,12 @@
         "string_keyed_dispatch_tables": 0
       },
       "intergrax/contracts/evidence_verification.py": {
+        "dispatch_hint_tokens": 0,
+        "getattr_string_key": 0,
+        "string_key_subscripts": 0,
+        "string_keyed_dispatch_tables": 0
+      },
+      "intergrax/contracts/executed_step_collector.py": {
         "dispatch_hint_tokens": 0,
         "getattr_string_key": 0,
         "string_key_subscripts": 0,
@@ -3308,7 +3325,7 @@
       },
       "intergrax/contracts/governance/history_continuity.py": {
         "dispatch_hint_tokens": 0,
-        "getattr_string_key": 10,
+        "getattr_string_key": 0,
         "string_key_subscripts": 0,
         "string_keyed_dispatch_tables": 0
       },
@@ -3346,7 +3363,7 @@
         "dispatch_hint_tokens": 0,
         "getattr_string_key": 0,
         "string_key_subscripts": 2,
-        "string_keyed_dispatch_tables": 1
+        "string_keyed_dispatch_tables": 0
       },
       "intergrax/contracts/governed_external_work_create_follow_on.py": {
         "dispatch_hint_tokens": 0,
@@ -3504,6 +3521,12 @@
         "string_key_subscripts": 0,
         "string_keyed_dispatch_tables": 0
       },
+      "intergrax/contracts/lifecycle_handoff/consumer_target.py": {
+        "dispatch_hint_tokens": 0,
+        "getattr_string_key": 0,
+        "string_key_subscripts": 0,
+        "string_keyed_dispatch_tables": 0
+      },
       "intergrax/contracts/marketplace/__init__.py": {
         "dispatch_hint_tokens": 0,
         "getattr_string_key": 0,
@@ -3649,6 +3672,12 @@
         "string_keyed_dispatch_tables": 0
       },
       "intergrax/contracts/memory_write_policy.py": {
+        "dispatch_hint_tokens": 0,
+        "getattr_string_key": 0,
+        "string_key_subscripts": 0,
+        "string_keyed_dispatch_tables": 0
+      },
+      "intergrax/contracts/middleware_hook_action.py": {
         "dispatch_hint_tokens": 0,
         "getattr_string_key": 0,
         "string_key_subscripts": 0,
@@ -5553,9 +5582,9 @@
     },
     "totals": {
       "dispatch_hint_tokens": 178,
-      "getattr_string_key": 12,
+      "getattr_string_key": 0,
       "string_key_subscripts": 364,
-      "string_keyed_dispatch_tables": 24
+      "string_keyed_dispatch_tables": 23
     }
   }
 }
