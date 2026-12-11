@@ -30,7 +30,6 @@ from testing_support.checkpoint import child_env
 _CLI = Path(__file__).resolve().parent / "run_enterprise_audit.py"
 
 _SEMANTIC_CHECK_COUNT = 91
-_ENT_A_SEMANTIC_COUNT = 63
 _ENT_A_ACCEPTANCE_GLOB = "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_*.py"
 _TEN_ACCEPTANCE_GLOB = "tests/qualification/ent_audit_x/acceptance/test_ent_a_ten_*.py"
 _VBN_ACCEPTANCE_GLOB = "tests/qualification/ent_audit_x/acceptance/test_ent_a_vbn_*.py"
@@ -330,6 +329,11 @@ def _glob_paths(root: Path, pattern: str) -> list[str]:
     return sorted(str(p.relative_to(root)).replace("\\", "/") for p in root.glob(rel))
 
 
+def ent_a_semantic_count() -> int:
+    """ENT-A checks in the manifest; each has exactly one acceptance wrapper test."""
+    return sum(1 for check in load_default_manifest() if check.check_id.startswith("ENT-A-"))
+
+
 def run_qualification_wave(
     root: Path,
     *,
@@ -370,8 +374,9 @@ def run_qualification_wave(
             paths=acceptance_paths,
             env=semantic_env,
         )
-        if acceptance_expected != _ENT_A_SEMANTIC_COUNT:
-            report.error = f"ENT-A acceptance collect {acceptance_expected} != {_ENT_A_SEMANTIC_COUNT}"
+        ent_a_expected = ent_a_semantic_count()
+        if acceptance_expected != ent_a_expected:
+            report.error = f"ENT-A acceptance collect {acceptance_expected} != {ent_a_expected}"
             return report
         matrix_expected = _SEMANTIC_CHECK_COUNT
     except RuntimeError as exc:
