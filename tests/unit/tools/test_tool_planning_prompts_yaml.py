@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.prompts.registry.yaml_registry import YamlPromptRegistry
 from intergrax.runtime.nexus.tools.atomic_planner_round import (
     ATOMIC_PLANNER_ROUND_SCHEMA_FIELD_NAMES,
@@ -15,7 +14,6 @@ from intergrax.runtime.nexus.tools.investigation_proof import (
     format_investigation_follow_up_context,
 )
 from intergrax.runtime.nexus.tools.tool_planning_prompts import (
-    GENERIC_INVESTIGATION_POLICY_PROMPT_ID,
     composed_investigation_policy_prompt,
     investigation_policy_prompt,
     planner_prompt,
@@ -42,10 +40,13 @@ def test_tools_agent_yaml_registry_contains_all_prompts() -> None:
 
 def test_tool_planning_system_prompt_exact_contract() -> None:
     text = system_prompt()
-    assert text.rstrip() == (
-        "You are a capable assistant. Use tools when helpful. "
-        "If you call a tool, do not fabricate results—wait for tool outputs."
-    ).rstrip()
+    assert (
+        text.rstrip()
+        == (
+            "You are a capable assistant. Use tools when helpful. "
+            "If you call a tool, do not fabricate results—wait for tool outputs."
+        ).rstrip()
+    )
 
 
 def test_tool_planning_planner_prompt_exact_contract() -> None:
@@ -119,10 +120,7 @@ def test_atomic_planner_prompt_schema_field_parity() -> None:
 
 def test_certified_planner_context_uses_purpose_not_public_purpose() -> None:
     generic = investigation_policy_prompt()
-    follow_up = format_investigation_follow_up_context(
-        round_index=2,
-        available_evidence_references=("evidence.a",),
-    )
+    follow_up = format_investigation_follow_up_context(round_index=2)
     assert "Use the exact field name `purpose`" in generic
     assert "Do not use `public_purpose`" in generic
     assert "and purpose" in follow_up

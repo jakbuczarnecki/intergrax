@@ -12,6 +12,11 @@ pytestmark = pytest.mark.integration
 
 def test_docx_ingestion():
 
+    pytest.importorskip(
+        "langchain_community",
+        reason="requires the 'rag-langchain-loaders' extra (langchain-community)",
+    )
+
     DATASET = Path("tests/fixtures/documents/docx")
 
     loader = create_default_documents_loader()

@@ -2,7 +2,7 @@
 
 Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (item AFS-W2-08).
 
-**Status: PARTIAL. AFS-W2-08 is NOT complete. No acceptance is claimed.** Several required runs are NOT-RUN (section 3). PT-V02 was completed by the follow-up (section 3a). PT-V03 (WP-5 set only partly run), PT-V04, PT-V05, PT-V06, PT-B01 and PT-B02 are incomplete. The B1/B2 manifest classifies itself as `PARTIAL_DIAGNOSTIC` (canonical case sets are larger than the manifest rows).
+**Status: PARTIAL. AFS-W2-08 is NOT complete. No acceptance is claimed.** Several required runs are NOT-RUN (section 3). PT-V02 was completed by the follow-up (section 3a). PT-V03 (`harness_01` and `ebh_5` not run as whole directories), PT-V04, PT-V05, PT-B01 and PT-B02 are incomplete, and the checkpoint verification of specification section 1.8 has not been run. PT-V06 is withdrawn by the specification (section 3a). The B1/B2 manifest classifies itself as `PARTIAL_DIAGNOSTIC` (canonical case sets are larger than the manifest rows).
 
 - **Execution SHA:** `5eb10df00618bea26e2d68900f7263032d2aca4b` (`origin/development`), clean worktree, recorded 2026-12-10. Diagnostic, non-certifying (C-RUN).
 - **Venv:** fresh `uv` default sync. Runs written with `--extra mcp` add the `mcp` extra to the local venv only.
@@ -131,7 +131,7 @@ Base: `origin/development` `a31d38eee8d326e17106a0204c8d6a50323ac985`. Recorded 
 
 **nt19 (R24).** Green: the bounded-retry defect is fixed (`e0707da88`, AFS-W3-04). Not registered.
 
-**R04 reds (correction of section 2).** The five nodes are registered as KR-34 to KR-37 (all FIX-OPEN, `AFS-W3-22`; fixing area AFS-W3-18; IDs start at 34 because open PR #1421 takes KR-29 to KR-33). Section 2 called all five "probe-confirmed defects"; that was too strong:
+**R04 reds (correction of section 2).** The five nodes are registered as KR-34 to KR-37 (all FIX-OPEN, `AFS-W3-22`; fixing area AFS-W3-18; KR-29 to KR-33 were registered by PR #1421, merged as `a4a78af51`). Section 2 called all five "probe-confirmed defects"; that was too strong:
 
 - nt12a and nt12b (KR-34): stale probe code (`TypeError`, missing `adapter` argument), not an observation of shared state. `uv run pytest tests/unit/applications/test_wb_llm_resolver_canonical.py::test_nt_wb_02_routing_record_is_per_adapter tests/unit/applications/test_wb_llm_resolver_canonical.py::test_nt_wb_27_shared_adapter_record_is_tenant_scoped tests/unit/applications/test_wb_llm_resolver_canonical.py::test_nt_wb_28_foreign_tenant_consume_returns_nothing -q --tb=short` passed (3).
 - nt13a (KR-35): the dropped values are declared non-projections with consumer modules; `uv run pytest tests/unit/contracts/test_wb_profile_projection.py -q --tb=short` passed (4). The criterion (Q-WB-03) is open.
@@ -142,9 +142,9 @@ Base: `origin/development` `a31d38eee8d326e17106a0204c8d6a50323ac985`. Recorded 
 
 - PT-V02 C-3: `C-3` is audit condition F-11 (`iiac_evidence/TOOL-LIFE-X/audit/AUD-TOOLLIFE2/FINDINGS.json`); its regression module is `test_tool_life_x_c0_no_boundary_submit_failure_terminal.py`. Run and green above. **PT-V02 is complete.**
 - PT-V05: the tracked orchestrator `scripts/enterprise_audit/run_qual_wave.py` has stages for the AR-11 unit and integration sets, the 63 ENT-A semantic wrappers (`semantic_acceptance`) and the gate matrix (`semantic_matrix`). Command: `uv run python -m scripts.enterprise_audit.run_qual_wave --profile pre-qual --log-dir .tmp/proof/afs-w2-08/qual-wave` (clean tree). Only `--dry-run` was executed (exit 0). Binding this command to the AR-13 "measured semantic-wrapper run" is this record's reading of the tracked names, not a published definition.
-- PT-V03 "etc.": still undefined. No tracked file enumerates the WP-5 set beyond `harness_01` and `ebh_5`; adding members would change the requirement.
+- PT-V03: the specification (point corrections 2026-12-11, items D1, D2, D3 and D6) now names the complete sets `tests/qualification/harness_01` and `tests/qualification/ebh_5`, each run as a whole directory; the legacy "etc." adds no run. This supersedes the "etc." row of section 3.
 
-**PT-V06 (correction of section 3).** The validator and its unit test are absent because `cd6ee42f7` (#1345) retired mandates and per-task tickets; the `ticket-governance` workflow was removed by `9b89cf414` (#1346). The command exists only before that commit. The replay above is **not** a faithful reproduction of the earlier results: the validator checks mandates against the current trusted ref, which no longer holds them, so many tickets fail for that reason. The failures concern a retired mechanism, not the live tree; no W3 task is assigned. Dropping or redefining PT-V06, or classifying these failures as OUT, changes the specification or the AFS-W2-05 classes and is an Operator decision (not done here).
+**PT-V06 (withdrawn).** The same specification correction withdraws PT-V06 because #1345 retired its subject: it is not run and does not count as PASS evidence. This supersedes the PT-V06 row of section 3. The replay in the table above is kept as history only; it is not PASS evidence, and it was not a faithful reproduction of the earlier results (the validator checks mandates against the current trusted ref, which no longer holds them). It opens no W3 task and no register row.
 
 **Remaining Operator heavy-mode runs** (`IGX_OPERATOR_HEAVY_TESTS=1`, Operator-set):
 
@@ -158,7 +158,9 @@ Base: `origin/development` `a31d38eee8d326e17106a0204c8d6a50323ac985`. Recorded 
 | PT-B02 S03 | `uv run python -m pytest tests/qualification/harness_01 -q --maxfail=3 --tb=line` |
 | PT-V05 | `uv run python -m scripts.enterprise_audit.run_qual_wave --profile pre-qual --log-dir .tmp/proof/afs-w2-08/qual-wave` |
 
-Also open, not heavy runs: PT-V04 completion waits for the KR-09 and KR-10 fixes and a repeat run; PT-V03 "etc." and PT-V06 wait for the specification decisions above.
+Also open, not heavy runs: PT-V04 completion waits for the KR-09 and KR-10 fixes and a repeat run; Checkpoint verification (specification section 1.8: the governance test set and the full quality gate, green in a run whose tested tree equals the tree of the diagnostic SHA) is also required for AFS-W2-08. It has not been run, and the specification publishes no command for it.
+
+**Merge with `origin/development` (2026-12-11, includes `a4a78af51`).** The register now holds 37 rows: FIX 27, ENV 10; FIX-OPEN 10, FIXED 16, NARROWED 1, PENDING-ENV 6, PROVEN-ENV 4. The runs above were not repeated after the merge.
 
 ## 4. Gate
 
