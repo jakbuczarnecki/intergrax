@@ -173,3 +173,67 @@ def test_ecs_s2_01_replay_a_result_handed_back_past_the_attempt_limit_waits_for_
     assert (it["state"], it["attempts"]) == ("delivered", 8)  # history kept, no new implementation
     assert "ECS-S2-01" in reason and "accept" in reason  # DONE only when the orchestrator verifies and accepts it
     assert _item(env, "a", "ECS-S2-01-next")["state"] == "ready"  # its dependent is not released by the merge
+
+
+def _blocked(root: Path, reason: str, **extra: object) -> None:
+    """ECS-S2-01 as recorded: blocked after a run that ended without a hand-back, its delivery PR recorded."""
+    rec = goal.new_record("a", "order of a", CLI, [], time.time())
+    goal.set_item(rec, "S2-01", title="S2-01")
+    goal.set_item(rec, "S2-01-next", title="next", after=["S2-01"])
+    rec["items"][0].update(state="blocked", attempts=9, reason=reason, pr="1585", head=SHA, unchanged_retries=1)
+    goal.set_wakeup(rec, "job-1", time.time(), 900)
+    rec["waits"] = list(extra.get("waits", []))  # type: ignore[call-overload]
+    goal.save(_gdir(root), rec)
+
+
+LOST = "ineffective-retry: executor a0ad716517514ccfb ended without a hand-back"
+
+
+def test_a_blocked_item_whose_recorded_pr_is_merged_is_offered_for_acceptance_not_redone(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    gh = GitHub(monkeypatch)
+    gh.prs = {"1585": {"state": "MERGED", "headRefOid": SHA}}
+    _blocked(env, LOST)
+    reason = _stop(env, monkeypatch, capsys)
+    it = _item(env, "a", "S2-01")
+    assert it["state"] == "delivered" and it["attempts"] == 9 and it["unchanged_retries"] == 1  # history kept
+    assert it["reason"] == f"result-kept: PR 1585 merged; was: {LOST}" and "S2-01" in reason
+    assert _item(env, "a", "S2-01-next")["state"] == "ready" and "S2-01-next" not in reason  # not done by the merge
+
+
+@pytest.mark.parametrize(
+    ("why", "pr", "waits"),
+    [
+        (LOST, {"state": "MERGED", "headRefOid": NEW}, []),  # merged at another head: not this revision's result
+        (LOST, {"state": "OPEN", "headRefOid": SHA}, []),
+        (LOST, None, []),  # no network
+        ("executor x handed back BLOCKED", {"state": "MERGED", "headRefOid": SHA}, []),
+        (
+            LOST,
+            {"state": "MERGED", "headRefOid": SHA},
+            [{"key": "operator D-2", "kind": "operator", "arg": "D-2", "state": "live", "item": "S2-01"}],
+        ),  # fmt: skip
+    ],
+    ids=["other-head", "open", "offline", "blocked-hand-back", "operator-decision"],
+)
+def test_a_blocked_item_stays_blocked_without_a_merged_result_of_its_own(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], why: str, pr: dict, waits: list
+) -> None:
+    gh = GitHub(monkeypatch)
+    gh.prs = {"1585": pr} if pr else None
+    _blocked(env, why, waits=waits)
+    _stop(env, monkeypatch, capsys)
+    assert _item(env, "a", "S2-01")["state"] == "blocked" and _item(env, "a", "S2-01")["reason"] == why
+
+
+def test_a_merge_of_the_items_own_pr_hands_it_to_acceptance_once_not_to_another_executor(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    gh = GitHub(monkeypatch)
+    _old_goal(env, "a", "W2-05", "operator", f"PR 1594 @ {SHA}", pr="1594", head=SHA, attempts=5)
+    gh.prs = {"1594": {"state": "MERGED", "headRefOid": SHA}}  # merged by the Operator
+    reason = _stop(env, monkeypatch, capsys)
+    it = _item(env, "a", "W2-05")
+    assert (it["state"], it["attempts"], it["reason"]) == ("delivered", 5, "result-kept: PR 1594 merged")
+    assert "W2-05" in reason and _item(env, "a", "W2-05-next")["state"] == "ready"

@@ -131,6 +131,27 @@ def handed_back(it: dict) -> bool:
     return bool(back.get("agent")) and back.get("agent") == (it.get("settled_by") or {}).get("agent")
 
 
+LOST_RESULT = ("without a hand-back", "dead-wait", "satisfied-wait", "dead-producer", "ineffective-retry")
+
+
+def merged_result(rec: dict, it: dict, probes: Probes, wait: str = "") -> str:
+    """The PR an item records as its delivery (``pr`` at ``head``, set by the orchestrator) is merged although the
+    item failed or is blocked only for a lost hand-back, a dead wait or producer, or retries: that result exists, so
+    it is offered for acceptance (``delivered``), never implemented again and never closed by the merge alone.
+    Returns ``"PR <n>"`` or ``""``; a BLOCKED hand-back, a held step or another live Operator wait of the item (not
+    ``wait``, the one just resolved) is kept."""
+    pr, head = str(it.get("pr") or ""), str(it.get("head") or "")
+    if not pr.isdigit() or it.get("producer") or it.get("held"):
+        return ""
+    if not any(w in str(it.get("reason") or "") for w in LOST_RESULT) or "handed back BLOCKED" in str(it["reason"]):
+        return ""
+    live = (w for w in rec["waits"] if w.get("item") == it["id"] and w.get("key") != wait and w.get("state") == "live")
+    if any(w["kind"] == "operator" for w in live):
+        return ""
+    ref = f"pr:{pr}@{head}" if re.fullmatch(r"[0-9a-f]{7,40}", head) else f"pr:{pr}"
+    return f"PR {pr}" if probes.ref_state("pr-merged", ref) == "satisfied" else ""
+
+
 def recover_hand_back(it: dict, agent: str, word: str, now: float) -> bool:
     """A ``DONE`` of the executor that was last settled on ``it`` as failed (no hand-back seen: its turn ended on a
     wait, its notification was lost, the session restarted) makes the item ``delivered``: the orchestrator verifies
@@ -258,6 +279,10 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
                 actions.append({"item": it["id"], "state": "delivered", "attempts": it.get("attempts", 0),
                                 "why": f"result-kept: wait {st}", "release": False})  # fmt: skip
                 accept.append(it["id"])  # accepted in this same decision, not one stop later
+            elif pr := merged_result(rec, {**it, "reason": f"{st}-wait"}, probes, it.get("wait") or ""):
+                actions.append({"item": it["id"], "state": "delivered", "attempts": it.get("attempts", 0),
+                                "why": f"result-kept: {pr} merged", "release": False})  # fmt: skip
+                accept.append(it["id"])  # its own PR merged (by anyone): accepted once, never dispatched again
             elif st == "satisfied":
                 actions.append(
                     {"item": it["id"], "state": "ready", "attempts": it.get("attempts", 0), "why": "wait-satisfied"}
@@ -270,6 +295,10 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
                 live.append(waits[it["wait"]]["key"])
         elif s == "delivered":
             accept.append(it["id"])  # the executor handed back: orchestrator work, never done by itself
+        elif s in ("failed", "blocked") and (pr := merged_result(rec, it, probes)):
+            actions.append({"item": it["id"], "state": "delivered", "attempts": it.get("attempts", 0),
+                            "why": f"result-kept: {pr} merged; was: {it['reason']}", "release": False})  # fmt: skip
+            accept.append(it["id"])  # verified and accepted by the orchestrator; attempts and history stay
         elif s in ("failed", "blocked") and not it.get("held") and it.get("input") != it.get("last_digest"):
             act = _requeue(it, "input-changed", release=False)  # retried when its input changed
             act["unchanged_retries"] = 0
