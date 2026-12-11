@@ -161,6 +161,13 @@ torch = { index = "pytorch-cpu" }
 [project.scripts]
 intergrax = "intergrax.cli.main:main"
 
+# First-party bindings of Tier-0 ports to Tier-3 implementations (intergrax/core/plugins/first_party.py).
+[project.entry-points."intergrax.cli.platform_commands"]
+applications = "intergrax.applications.cli.command_set:APPLICATION_CLI_COMMANDS"
+
+[project.entry-points."intergrax.scaffold.package_writer"]
+applications = "intergrax.applications.scaffold_support.package_emit:write_scaffold_package_json"
+
 [project.entry-points."intergrax.context"]
 builtin = "intergrax.context.providers.builtin:BuiltinContextPlugin"
 

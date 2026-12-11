@@ -5,10 +5,11 @@ from __future__ import annotations
 import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
-
-from intergrax.applications._shared.harness_auth import (
-    HarnessAuthState,
+from intergrax.applications._shared.identity_wiring import wire_application_identity
+from intergrax.applications.contracts.environment_profile import IdentityProfile
+from intergrax.http_auth.harness_auth import (
     HarnessApiKeyMiddleware,
+    HarnessAuthState,
     apply_harness_auth_middleware,
     is_harness_api_key_valid,
     require_agent_platform_admin_auth,
@@ -16,8 +17,6 @@ from intergrax.applications._shared.harness_auth import (
     require_harness_auth,
     resolve_harness_api_key,
 )
-from intergrax.applications._shared.identity_wiring import wire_application_identity
-from intergrax.applications.contracts.environment_profile import IdentityProfile
 from intergrax.integrations.contracts.identity_provider import (
     AGENT_PLATFORM_ADMIN_ROLE,
     AGENT_PLATFORM_ADMIN_SCOPE,
@@ -233,10 +232,7 @@ def test_sec_bnd_02_ordinary_idp_user_is_not_admin(
 
     client = TestClient(app)
     assert client.get("/admin").status_code == 401
-    assert (
-        client.get("/admin", headers={"Authorization": "Bearer ordinary-token"}).status_code
-        == 403
-    )
+    assert client.get("/admin", headers={"Authorization": "Bearer ordinary-token"}).status_code == 403
 
 
 def test_sec_bnd_02_explicit_admin_role_passes(
@@ -278,10 +274,7 @@ def test_sec_bnd_02_explicit_admin_scope_passes(
         return {"ok": "yes"}
 
     client = TestClient(app)
-    assert (
-        client.get("/admin", headers={"Authorization": "Bearer scope-admin-token"}).status_code
-        == 200
-    )
+    assert client.get("/admin", headers={"Authorization": "Bearer scope-admin-token"}).status_code == 200
 
 
 def test_sec_bnd_02_invalid_token_still_rejected(
@@ -318,14 +311,8 @@ def test_sec_r1_idp_only_dependency_fail_closed(
 
     client = TestClient(app)
     assert client.get("/protected").status_code == 401
-    assert (
-        client.get("/protected", headers={"Authorization": "Bearer wrong-token"}).status_code
-        == 401
-    )
-    assert (
-        client.get("/protected", headers={"Authorization": "Bearer valid-idp-token"}).status_code
-        == 200
-    )
+    assert client.get("/protected", headers={"Authorization": "Bearer wrong-token"}).status_code == 401
+    assert client.get("/protected", headers={"Authorization": "Bearer valid-idp-token"}).status_code == 200
 
 
 def test_sec_r1_idp_only_middleware_fail_closed(
@@ -342,14 +329,8 @@ def test_sec_r1_idp_only_middleware_fail_closed(
 
     client = TestClient(app)
     assert client.get("/protected").status_code == 401
-    assert (
-        client.get("/protected", headers={"Authorization": "Bearer wrong-token"}).status_code
-        == 401
-    )
-    assert (
-        client.get("/protected", headers={"Authorization": "Bearer valid-idp-token"}).status_code
-        == 200
-    )
+    assert client.get("/protected", headers={"Authorization": "Bearer wrong-token"}).status_code == 401
+    assert client.get("/protected", headers={"Authorization": "Bearer valid-idp-token"}).status_code == 200
 
 
 def test_sec_r1_api_key_only_require_harness_auth(
@@ -386,15 +367,9 @@ def test_sec_r1_api_key_plus_idp_or_semantics(
 
     client = TestClient(app)
     assert client.get("/protected").status_code == 401
-    assert (
-        client.get("/protected", headers={"Authorization": "Bearer wrong-token"}).status_code
-        == 401
-    )
+    assert client.get("/protected", headers={"Authorization": "Bearer wrong-token"}).status_code == 401
     assert client.get("/protected", headers={"X-Api-Key": "lab-key"}).status_code == 200
-    assert (
-        client.get("/protected", headers={"Authorization": "Bearer valid-idp-token"}).status_code
-        == 200
-    )
+    assert client.get("/protected", headers={"Authorization": "Bearer valid-idp-token"}).status_code == 200
 
 
 def test_sec_r1_explicit_local_dev_bypass(

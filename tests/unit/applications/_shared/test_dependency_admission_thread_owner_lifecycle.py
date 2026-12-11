@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 from intergrax.applications._shared import declarative_tool_wiring
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
-from intergrax.harness import lab_fastapi
+from intergrax.applications.harness import lab_fastapi
 from intergrax.runtime.execution import execution_bound_catalog_tool_composition
 from testing_support.dependency_concurrency_admission_config import (
     tool_dependency_concurrency_admission_configuration,

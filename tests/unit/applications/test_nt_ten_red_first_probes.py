@@ -11,8 +11,8 @@ import pytest
 from fastapi import FastAPI
 from fastmcp.exceptions import ToolError
 from fastmcp.server.context import RequestContext, request_ctx
-from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.applications._shared.mcp_harness_principal import resolve_mcp_run_agent_identity
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from starlette.requests import Request
 
 pytestmark = pytest.mark.unit

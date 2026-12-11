@@ -26,7 +26,7 @@ Factories / product functions used (paths relative to the worktree, lines at B):
          applications/lab_application/host/factory.py:164, applications/attestation_demo/host/factory.py:97,
          applications/intergrax_assistant_application/host/factory.py:105, applications/poc_template_application/host/factory.py:94,
          intergrax/applications/_shared/harness_host_auxiliary_wiring.py:119 create_harness_host_debug_app, intergrax/lab/organization_worker.py:124);
-         intergrax/applications/_shared/harness_auth.py:107,296,319 require_harness_api_key / HarnessApiKeyMiddleware /
+         intergrax/http_auth/harness_auth.py:107,296,319 require_harness_api_key / HarnessApiKeyMiddleware /
          apply_harness_auth_middleware (the functions hosts use to guard the app)
   E5     intergrax/runtime/enterprise_reliability/{admission_boundary,sqlite_provider_invocation_store}.py,
          intergrax/contracts/{provider_invocation,provider_invocation_store}.py,
@@ -734,7 +734,7 @@ def test_nt15b_debug_app_experiment_registry_tenant(tmp_path: Path) -> None:
     routes unmounted). The middleware must still keep anonymous callers out (checked, reported).
     """
     try:
-        from intergrax.applications._shared.harness_auth import HarnessAuthState, apply_harness_auth_middleware
+        from intergrax.http_auth.harness_auth import HarnessAuthState, apply_harness_auth_middleware
     except Exception as exc:  # noqa: BLE001
         _skip(f"harness auth not importable: {type(exc).__name__}: {exc}")
     app = _debug_app(tmp_path)
@@ -825,7 +825,7 @@ def test_nt15d_debug_router_guard_honours_identity_idp(tmp_path: Path) -> None:
     identity provider and no static key. Read-only GET; nothing is written.
     """
     try:
-        from intergrax.applications._shared.harness_auth import HarnessAuthState
+        from intergrax.http_auth.harness_auth import HarnessAuthState
     except Exception as exc:  # noqa: BLE001
         _skip(f"harness auth not importable: {type(exc).__name__}: {exc}")
     app = _debug_app(tmp_path)

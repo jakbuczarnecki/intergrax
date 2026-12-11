@@ -30,6 +30,7 @@ from intergrax.applications._shared.registry_projection_authority_resolver impor
 )
 from intergrax.applications._shared.registry_projection_descriptor import (
     RuntimeRegistryProjectionDescriptorStore,
+    build_sqlite_registry_projection_descriptor_store,
 )
 from intergrax.applications._shared.registry_projection_rehydrator import (
     RegistryProjectionRehydrationResult,
@@ -106,7 +107,7 @@ def build_durable_production_agent_platform_runtime(
         materialization_store=materialization_store,
         artifact_metadata_store=distribution_bundle.artifact_metadata_store,
     )
-    descriptor_store = distribution_bundle.projection_descriptor_store
+    descriptor_store = build_sqlite_registry_projection_descriptor_store(distribution_bundle.database)
     rehydrator = RuntimeRegistryProjectionRehydrator(
         serving_store=distribution_bundle.serving_store,
         descriptor_store=descriptor_store,

@@ -10,17 +10,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
-from governed_contractor_application.host.factory import create_governed_contractor_backend_app
-from governed_contractor_application.host.environment_profile import (
-    build_governed_contractor_environment_profile,
-)
-from governed_contractor_application.host.settings import GovernedContractorBackendSettings
-from governed_contractor_application.manifest import build_governed_contractor_manifest
-from governed_contractor_application.tests.governed_contractor_ac3_projection import (
-    build_governed_contractor_test_registry_projection,
-)
-from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.applications._shared.harness_control_plane_governance_wiring import (
     build_harness_control_plane_governance,
     resolve_harness_task_control_mutation_boundary,
@@ -29,9 +18,6 @@ from intergrax.applications._shared.harness_control_plane_policy_wiring import (
     build_harness_host_control_plane_policy_bundle,
 )
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
-from tests.unit.applications.harness_canonical_task_routes_test_support import (
-    mount_canonical_harness_task_routes_for_tests,
-)
 from intergrax.applications._shared.task_control import (
     _execute_autonomy_change,
     governed_cancel_active_task,
@@ -47,26 +33,19 @@ from intergrax.applications._shared.task_control_governance import (
 from intergrax.applications._shared.task_control_wiring import wire_harness_task_control
 from intergrax.applications.contracts.application_host import ApplicationProfile
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
-from intergrax.applications._shared.harness_host_composition import (
-    bootstrap_harness_host_application_plugins,
-    bootstrap_harness_host_platform,
-    resolve_harness_host_event_bus,
-    resolve_harness_host_lifecycle_hook_coordinator,
-    resolve_harness_host_middleware_pipeline,
-    resolve_harness_host_runtime_event_persistence,
-)
 from intergrax.contracts.agent_decision import HumanRequest
 from intergrax.contracts.agent_run import RequestIdentity
-from intergrax.contracts.human_approver import local_development_approver_evidence
 from intergrax.contracts.agent_run_enums import PrincipalType
 from intergrax.contracts.autonomy_level import AutonomyLevel
 from intergrax.contracts.control_plane_mutation import ControlPlaneMutationRequest
 from intergrax.contracts.execution_identity import mint_attempt_id, mint_execution_id, mint_run_id, mint_task_id
+from intergrax.contracts.human_approver import local_development_approver_evidence
 from intergrax.contracts.runtime_policy import EnforcementLevel, PolicyAction, PolicyDecision
 from intergrax.contracts.runtime_policy_bundle import (
     PolicyBundleRule,
     build_immutable_runtime_policy_bundle,
 )
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.integrations.contracts.identity_provider import IdentityUser
 from intergrax.runtime.cancellation.coordinator import CancellationCoordinator
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
@@ -75,17 +54,30 @@ from intergrax.runtime.governance.control_plane_mutation_authorization import (
 from intergrax.runtime.governance.control_plane_mutation_policy import (
     BundleBackedControlPlaneMutationEvaluator,
 )
-from intergrax.runtime.long_running.models import TaskCheckpoint
 from intergrax.runtime.long_running.execution_tree_checkpoint import minimal_runtime_checkpoint
-from intergrax.runtime.long_running.runtime_checkpoint import RuntimeCheckpoint
+from intergrax.runtime.long_running.models import TaskCheckpoint
 from intergrax.runtime.policy.runtime_policy_bundle_evaluator import RuntimePolicyBundleEvaluator
 from intergrax.runtime.task.active_task_registry import ActiveTaskRegistry
+from intergrax.runtime.task.task import Task, TaskContext, TaskResult, TaskState
+from intergrax.runtime.task.task_contract import TaskPauseRecord
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )
-from intergrax.runtime.task.task import Task, TaskContext, TaskResult, TaskState
-from intergrax.runtime.task.task_contract import TaskPauseRecord
 from intergrax.runtime.task.unified_task_runner import UnifiedTaskRunner
+from tests.unit.applications.harness_canonical_task_routes_test_support import (
+    mount_canonical_harness_task_routes_for_tests,
+)
+
+from governed_contractor_application.host.environment_profile import (
+    build_governed_contractor_environment_profile,
+)
+from governed_contractor_application.host.factory import create_governed_contractor_backend_app
+from governed_contractor_application.host.settings import GovernedContractorBackendSettings
+from governed_contractor_application.manifest import build_governed_contractor_manifest
+from governed_contractor_application.tests.governed_contractor_ac3_projection import (
+    build_governed_contractor_test_registry_projection,
+)
+
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _TENANT = "tenant-bypass-closure"
@@ -495,7 +487,6 @@ async def test_taskcpm_b7_supported_resume_route_reaches_runner_only_through_gov
 async def test_taskcpm_b8_debug_hitl_resume_service_is_debug_lab_only() -> None:
     from intergrax.debug.hitl_service import DebugHitlResumeService
     from intergrax.runtime.human.models import HumanResponseVerdict
-    from intergrax.runtime.registry.agent_registry import AgentRegistry
 
     checkpoint = _checkpoint()
     host_execution = MagicMock()

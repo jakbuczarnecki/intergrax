@@ -6,8 +6,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, status
-from intergrax.applications._shared.harness_auth import require_harness_api_key
 from intergrax.applications._shared.run_route_identity import resolve_verified_run_tenant
+from intergrax.http_auth.harness_auth import require_harness_api_key
 from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead

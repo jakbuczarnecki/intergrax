@@ -9,16 +9,16 @@ from dataclasses import replace
 
 from fastapi import FastAPI
 
-from intergrax.applications._shared.harness_auth import (
-    HarnessAuthState,
-    apply_harness_auth_middleware,
-    resolve_harness_api_key,
-    resolve_harness_auth_state_from_app,
-)
 from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     IdentityProfile,
+)
+from intergrax.http_auth.harness_auth import (
+    HarnessAuthState,
+    apply_harness_auth_middleware,
+    resolve_harness_api_key,
+    resolve_harness_auth_state_from_app,
 )
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.contracts.identity_provider import IdentityProviderBackend

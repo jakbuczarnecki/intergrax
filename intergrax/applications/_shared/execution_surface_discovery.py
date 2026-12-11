@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
-from intergrax.applications._shared.application_runtime_graph import list_application_projects
+from intergrax.application_runtime_graph import list_application_projects
 from intergrax.applications.contracts.application_host import ApplicationProfile
 
 

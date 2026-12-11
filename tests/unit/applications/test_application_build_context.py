@@ -10,16 +10,15 @@ import textwrap
 from pathlib import Path
 
 import pytest
-
+from intergrax.application_runtime_graph import (
+    agent_distribution_name,
+    list_application_projects,
+    load_application_runtime_graph,
+)
 from intergrax.applications._shared.application_build_context import (
     ApplicationPythonSyntaxError,
     materialize_application_build_context,
     validate_canonical_application_python_syntax,
-)
-from intergrax.applications._shared.application_runtime_graph import (
-    agent_distribution_name,
-    list_application_projects,
-    load_application_runtime_graph,
 )
 
 REPO = Path(__file__).resolve().parents[3]
@@ -135,9 +134,7 @@ def test_materialized_runtime_context_python_compiles(app: str, tmp_path: Path) 
 
 @pytest.mark.gate
 @pytest.mark.parametrize("app", ["local_workspace_application", "lab_application"])
-def test_materialized_context_contains_only_selected_graph(
-    app: str, tmp_path: Path
-) -> None:
+def test_materialized_context_contains_only_selected_graph(app: str, tmp_path: Path) -> None:
     out = tmp_path / "ctx"
     manifest = materialize_application_build_context(
         repo_root=REPO,
@@ -156,16 +153,10 @@ def test_materialized_context_contains_only_selected_graph(
     assert not (out / ".venv").exists()
     assert not (out / "applications" / app / ".env").exists()
 
-    present_apps = [
-        p.name
-        for p in (out / "applications").iterdir()
-        if p.is_dir()
-    ]
+    present_apps = [p.name for p in (out / "applications").iterdir() if p.is_dir()]
     assert present_apps == [app]
 
-    present_agents = sorted(
-        p.name for p in (out / "agents").iterdir() if p.is_dir()
-    )
+    present_agents = sorted(p.name for p in (out / "agents").iterdir() if p.is_dir())
     assert present_agents == sorted(graph.all_agent_dirs)
 
     all_apps = set(list_application_projects(REPO))
@@ -174,11 +165,7 @@ def test_materialized_context_contains_only_selected_graph(
         assert not (out / "applications" / other).exists()
 
     # Unreachable agents absent
-    all_agents = {
-        p.name
-        for p in (REPO / "agents").iterdir()
-        if p.is_dir() and (p / "pyproject.toml").is_file()
-    }
+    all_agents = {p.name for p in (REPO / "agents").iterdir() if p.is_dir() and (p / "pyproject.toml").is_file()}
     for undeclared in sorted(all_agents - set(graph.all_agent_dirs)):
         assert not (out / "agents" / undeclared).exists()
 
@@ -186,9 +173,7 @@ def test_materialized_context_contains_only_selected_graph(
     assert stored["application"] == app
     assert stored["schema_version"] == 2
     assert stored["direct_agent_packages"] == list(graph.direct_agent_distributions)
-    assert stored["transitive_agent_packages"] == list(
-        graph.transitive_agent_distributions
-    )
+    assert stored["transitive_agent_packages"] == list(graph.transitive_agent_distributions)
     assert stored["all_agent_packages"] == list(graph.all_agent_distributions)
     assert "direct_third_party_distributions" in stored
     assert "third_party_distributions" not in stored
@@ -263,9 +248,7 @@ def test_transitive_agents_materialized_and_unreachable_excluded(tmp_path: Path)
 
 
 @pytest.mark.gate
-def test_unexpected_agent_directory_fails_closed(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_unexpected_agent_directory_fails_closed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from intergrax.applications._shared import application_build_context as mod
 
     repo = tmp_path / "repo"
@@ -309,9 +292,7 @@ def test_invalid_materialized_runtime_context_syntax_fail_closed(
         return result
 
     monkeypatch.setattr(mod, "_copy_filtered_tree", sneaky_copy)
-    with pytest.raises(
-        ApplicationPythonSyntaxError, match="DOCKER_RUNTIME_CONTEXT_SYNTAX_FAILED"
-    ):
+    with pytest.raises(ApplicationPythonSyntaxError, match="DOCKER_RUNTIME_CONTEXT_SYNTAX_FAILED"):
         materialize_application_build_context(
             repo_root=repo,
             application="example_application",

@@ -34,7 +34,6 @@ from intergrax.agent_distribution.runtime_revision import (
 from intergrax.applications._shared.agent_platform_admin_routes import (
     mount_agent_platform_admin_routes,
 )
-from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.agent_run_enums import PrincipalType
 from intergrax.contracts.control_plane_mutation import (
@@ -42,6 +41,7 @@ from intergrax.contracts.control_plane_mutation import (
     control_plane_mutation_request_digest,
 )
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
 )

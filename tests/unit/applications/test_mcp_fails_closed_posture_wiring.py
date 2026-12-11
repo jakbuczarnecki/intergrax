@@ -8,7 +8,6 @@ from unittest.mock import AsyncMock
 import pytest
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
-from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.applications._shared.identity_wiring import resolve_mcp_composition_harness_auth
 from intergrax.applications._shared.mcp_application_server import compose_application_mcp_server
 from intergrax.applications._shared.mcp_harness_principal import McpIdentityCompositionError
@@ -24,6 +23,7 @@ from intergrax.applications.contracts.application_host import ApplicationProfile
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.environment_profile.sub_profiles import IdentityProfile
 from intergrax.applications.contracts.execution_mode import ExecutionMode
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 

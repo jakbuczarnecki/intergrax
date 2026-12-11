@@ -10,10 +10,6 @@ from collections.abc import Callable
 
 from fastapi import HTTPException, Request, status
 
-from intergrax.applications._shared.harness_auth import (
-    resolve_harness_auth_state_from_app,
-    resolve_harness_authenticated_principal,
-)
 from intergrax.applications._shared.task_control_wiring import TaskEnricher
 from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 from intergrax.applications.contracts.application_host import ApplicationProfile
@@ -22,6 +18,10 @@ from intergrax.core.security.security_configuration import (
     INBOUND_VERIFIER_NONE_FORBIDDEN,
     LAB_OPT_IN_FORBIDDEN_IN_PRODUCT,
     SecurityConfigurationError,
+)
+from intergrax.http_auth.harness_auth import (
+    resolve_harness_auth_state_from_app,
+    resolve_harness_authenticated_principal,
 )
 from intergrax.integrations.contracts.base import LabSelectorOptIn
 from intergrax.runtime.interactions.factory import (

@@ -15,9 +15,9 @@ from intergrax.applications.contracts.environment_profile import ApplicationEnvi
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.applications.contracts.graph_builder import AgentGraph
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
+from intergrax.applications.harness.yaml_loader import merge_manifest_with_files
 from intergrax.contracts.decision_requirement_policy import DecisionRequirementPolicy
 from intergrax.harness.application_host import ApplicationHost
-from intergrax.harness.yaml_loader import merge_manifest_with_files
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.llm_adapters.registry.profile import LLMProfile
 from intergrax.runtime.registry.agent_registry import AgentRegistry
@@ -195,7 +195,7 @@ class HarnessApplication:
     ) -> FastAPI:
         """Build a lab-style FastAPI app with run + agents routes."""
         runtime = self.build_runtime(settings=settings)
-        from intergrax.harness.lab_fastapi import create_lab_fastapi_from_runtime
+        from intergrax.applications.harness.lab_fastapi import create_lab_fastapi_from_runtime
 
         return create_lab_fastapi_from_runtime(
             runtime,

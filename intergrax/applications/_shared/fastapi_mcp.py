@@ -34,7 +34,7 @@ from intergrax.contracts.root_execution_transport_detachment_supervision import 
 
 if TYPE_CHECKING:
     from intergrax.applications._shared.harness_host_runtime import HarnessHostRuntime
-from intergrax.applications._shared.harness_auth import (
+from intergrax.http_auth.harness_auth import (
     apply_harness_auth_middleware,
     resolve_harness_auth_state_from_app,
 )

@@ -5,17 +5,17 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, status
-from intergrax.applications._shared.harness_auth import (
+from intergrax.contracts.agent_run import RequestIdentity
+from intergrax.http_auth.harness_auth import (
     HarnessAuthenticatedPrincipal,
     require_harness_auth,
     require_harness_authenticated_principal,
     resolve_harness_authenticated_principal,
 )
-from intergrax.applications._shared.harness_principal import (
+from intergrax.http_auth.harness_principal import (
     harness_principal_to_request_identity,
     reject_identity_assertion_conflicts,
 )
-from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.task.task import Task, TaskContext
 

@@ -10,8 +10,6 @@ import sys
 from pathlib import Path
 from textwrap import dedent
 
-from intergrax.applications._shared.build_deploy_doc import render_build_deploy_doc
-from intergrax.applications._shared.docker_templates import write_application_docker
 from intergrax.scaffold.adr_templates import write_application_adr_scaffold
 from intergrax.scaffold.agent_catalog import ScaffoldAgentSpec, resolve_agent_specs
 from intergrax.scaffold.application_configuration_doc import (
@@ -38,11 +36,13 @@ from intergrax.scaffold.application_pyproject import (
     platform_extras_for_profile,
     render_application_pyproject,
 )
+from intergrax.scaffold.build_deploy_doc import render_build_deploy_doc
 from intergrax.scaffold.doc_templates import (
     render_application_architecture_doc,
     render_application_implementation_plan,
 )
-from intergrax.scaffold.package_emit import write_scaffold_package_json
+from intergrax.scaffold.docker_templates import write_application_docker
+from intergrax.scaffold.package_writer import resolve_scaffold_package_writer
 from intergrax.scaffold.signal_templates import write_application_signal_scaffold
 from intergrax.scaffold.tracing_templates import write_application_tracing_scaffold
 
@@ -630,7 +630,7 @@ def _factory_minimal_py(names: ScaffoldApplicationNames) -> str:
 
         from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
         from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
-        from intergrax.harness.lab_fastapi import create_lab_fastapi_from_runtime
+        from intergrax.applications.harness.lab_fastapi import create_lab_fastapi_from_runtime
         from intergrax.runtime.registry.agent_registry import AgentRegistry
         from {pkg}.host.agent_builders import {names.builders_const}
         from {pkg}.host.settings import {pascal}ApplicationSettings
@@ -1011,7 +1011,7 @@ def _create_lab_application(
         short=names.short,
         force=force,
     )
-    write_scaffold_package_json(target, names, specs, profile, force=force)
+    resolve_scaffold_package_writer()(target, names, specs, profile, force=force)
 
 
 def _create_product_application(
@@ -1207,7 +1207,7 @@ def _create_product_application(
         short=names.short,
         force=force,
     )
-    write_scaffold_package_json(target, names, specs, profile, force=force)
+    resolve_scaffold_package_writer()(target, names, specs, profile, force=force)
 
 
 def create_application(

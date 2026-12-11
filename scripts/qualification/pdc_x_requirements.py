@@ -1461,7 +1461,7 @@ ROWS: Final[tuple[Row, ...]] = (
     Row(
         "PDC-D6-R002",
         "Authentication (architecture scope)",
-        "intergrax/applications/_shared/harness_principal.py",
+        "intergrax/http_auth/harness_principal.py",
         "HarnessAuthenticatedPrincipal",
         "PRESENT",
         "CURRENT_HEAD_REQUALIFICATION",
@@ -1756,7 +1756,7 @@ ROWS: Final[tuple[Row, ...]] = (
     Row(
         "PDC-D6-R026",
         "Production auth-bypass live proof",
-        "intergrax/applications/_shared/harness_principal.py",
+        "intergrax/http_auth/harness_principal.py",
         "live auth",
         "PRESENT",
         "N/A_WITH_EVIDENCE",

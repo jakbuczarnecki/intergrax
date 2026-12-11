@@ -14,7 +14,6 @@ from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from fastmcp.server.context import RequestContext, request_ctx
 from intergrax.applications._shared.fastapi_mcp import couple_fastapi_with_mcp
-from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.applications._shared.mcp_harness_principal import resolve_mcp_run_agent_identity
 from intergrax.applications._shared.mcp_identity_mode import (
     McpIdentityMode,
@@ -22,6 +21,7 @@ from intergrax.applications._shared.mcp_identity_mode import (
     is_loopback_client,
 )
 from intergrax.applications._shared.mcp_nexus_server import build_nexus_mcp_server
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.utils.attribute_access import optional as optional_attr

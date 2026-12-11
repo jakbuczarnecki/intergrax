@@ -3,7 +3,6 @@
 """``intergrax envs`` — Tier-3 environment registry CLI (APP-OPS-4)."""
 
 from __future__ import annotations
-from intergrax.utils import attribute_access
 
 import argparse
 import json
@@ -15,10 +14,12 @@ from intergrax.applications._shared.registry_ops_wiring import (
     get_environment,
     list_environments,
 )
+from intergrax.utils import attribute_access
 
 
 def register_parser(sub: argparse._SubParsersAction) -> None:
     parser = sub.add_parser("envs", help="Tier-3 environment registry")
+    parser.set_defaults(cli_run=run_envs)
     parser.add_argument("--root", type=Path, default=Path.cwd())
     envs_sub = parser.add_subparsers(dest="envs_command", required=True)
     list_parser = envs_sub.add_parser("list", help="List registered environments")

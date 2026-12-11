@@ -10,11 +10,11 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.debug.app import create_debug_app
 from intergrax.debug.router import create_debug_router
 from intergrax.experiments.models import ExperimentDecision, RegisterExperimentRequest
 from intergrax.experiments.persistence_contract import ExperimentPersistence
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.integrations.contracts.identity_provider import IdentityUser
 from intergrax.runtime.nexus.tracing.in_memory_trace_store import InMemoryRunTraceStore
 from intergrax.runtime.nexus.tracing.persistence_models import RunMetadata, RunStats

@@ -10,9 +10,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from intergrax.applications._shared import harness_task_routes
-from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.applications._shared.task_control_wiring import wire_harness_task_control
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.http_auth.harness_auth import HarnessAuthState
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 

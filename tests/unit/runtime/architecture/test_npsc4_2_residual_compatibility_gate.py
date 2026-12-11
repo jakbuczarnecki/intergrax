@@ -50,7 +50,7 @@ _ALLOWED_RAW_NEXUS_IMPORTERS = frozenset(
         "intergrax/applications/_shared/security_assembly_resolver.py",
         "intergrax/applications/_shared/scenario_runtime_baseline.py",
         "intergrax/debug/app.py",
-        "intergrax/harness/lab_fastapi.py",
+        "intergrax/applications/harness/lab_fastapi.py",
         "scripts/maintenance/check_harness_security_wiring.py",
     }
 )

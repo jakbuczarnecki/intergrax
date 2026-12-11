@@ -8,15 +8,16 @@ import json
 from pathlib import Path
 
 import pytest
-
 from intergrax.agent_distribution.runtime_revision import MaterializationTopology
+from intergrax.agent_distribution.sqlite_stores import build_sqlite_agent_distribution_store_bundle
 from intergrax.applications._shared.registry_projection_descriptor import (
     PROJECTION_DESCRIPTOR_CONTRACT_VERSION,
+    SCHEMA_RUNTIME_REGISTRY_PROJECTION_DESCRIPTOR_V1,
     BuildContextDescriptorSnapshot,
     EnvironmentIdentitySnapshot,
     InMemoryRuntimeRegistryProjectionDescriptorStore,
     RuntimeRegistryProjectionDescriptor,
-    SCHEMA_RUNTIME_REGISTRY_PROJECTION_DESCRIPTOR_V1,
+    build_sqlite_registry_projection_descriptor_store,
 )
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
@@ -24,7 +25,6 @@ from intergrax.applications.contracts.manifest import ApplicationManifest
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.skills.registry.profile import SkillProfile
 from intergrax.tools.registry.profile import ToolProfile
-from intergrax.agent_distribution.sqlite_stores import build_sqlite_agent_distribution_store_bundle
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -96,9 +96,10 @@ def test_descriptor_typed_round_trip_in_memory() -> None:
 def test_descriptor_typed_round_trip_sqlite(tmp_path: Path) -> None:
     descriptor = _descriptor()
     bundle = build_sqlite_agent_distribution_store_bundle(tmp_path / "descriptor.db")
-    bundle.projection_descriptor_store.put(descriptor)
+    build_sqlite_registry_projection_descriptor_store(bundle.database).put(descriptor)
     reopened = build_sqlite_agent_distribution_store_bundle(tmp_path / "descriptor.db")
-    loaded = reopened.projection_descriptor_store.get_for_revision(_APP, _ENV, _REVISION)
+    reopened_store = build_sqlite_registry_projection_descriptor_store(reopened.database)
+    loaded = reopened_store.get_for_revision(_APP, _ENV, _REVISION)
     assert loaded == descriptor
 
 
@@ -132,7 +133,7 @@ def test_descriptor_sqlite_schema_version_mismatch_rejected(tmp_path: Path) -> N
         )
         conn.commit()
     with pytest.raises(ValueError, match="unsupported schema version"):
-        bundle.projection_descriptor_store.get_for_revision(_APP, _ENV, _REVISION)
+        build_sqlite_registry_projection_descriptor_store(bundle.database).get_for_revision(_APP, _ENV, _REVISION)
 
 
 def test_descriptor_sqlite_contract_version_mismatch_rejected(tmp_path: Path) -> None:
@@ -154,7 +155,7 @@ def test_descriptor_sqlite_contract_version_mismatch_rejected(tmp_path: Path) ->
         )
         conn.commit()
     with pytest.raises(ValueError, match="unsupported descriptor contract"):
-        bundle.projection_descriptor_store.get_for_revision(_APP, _ENV, _REVISION)
+        build_sqlite_registry_projection_descriptor_store(bundle.database).get_for_revision(_APP, _ENV, _REVISION)
 
 
 def test_descriptor_snapshot_models_are_frozen() -> None:

@@ -5,13 +5,13 @@
 from __future__ import annotations
 
 from fastmcp import FastMCP
-from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.applications._shared.mcp_application_server import (
     McpIdentityMode,
     compose_application_mcp_server,
     execute_mcp_agent_task_with_resolved_identity,
     research_pipeline_binding,
 )
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 

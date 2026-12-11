@@ -14,11 +14,11 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from intergrax.applications._shared import identity_wiring, interaction_wiring
 from intergrax.applications._shared.async_task_dispatch import InMemoryAsyncTaskIndex
-from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.applications._shared.harness_task_routes import mount_canonical_harness_task_routes
 from intergrax.applications._shared.sqlite_async_task_index import SqliteAsyncTaskIndex
 from intergrax.applications._shared.task_control_wiring import wire_harness_task_control
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.integrations.contracts.identity_provider import IdentityUser
 from intergrax.runtime.interactions.router import create_interaction_intake_router
 from intergrax.runtime.interactions.verification.contract import NullInboundRequestVerifier

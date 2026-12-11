@@ -18,7 +18,6 @@ import pytest
 import uvicorn
 from fastapi import FastAPI
 from intergrax.applications._shared.fastapi_mcp import couple_fastapi_with_mcp
-from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.applications._shared.harness_control_plane_policy_wiring import (
     build_harness_control_plane_mutation_boundary,
 )
@@ -36,6 +35,7 @@ from intergrax.contracts.execution_bound_catalog_tool_invocation import (
     ExecutionBoundCatalogToolInvokeRequest,
 )
 from intergrax.contracts.tool_execution_outcome import ToolExecutionResult
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.runtime.cancellation.coordinator import CancellationCoordinator
 from intergrax.runtime.execution.host_task import TaskBoundAgenticDelegate
 from intergrax.runtime.execution.root_execution_child_work_ingress import (

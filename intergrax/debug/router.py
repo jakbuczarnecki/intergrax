@@ -33,14 +33,6 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 
-from intergrax.applications._shared.harness_auth import (
-    _harness_auth_state_from_request,
-    _local_dev_auth_bypass_allowed,
-    require_harness_api_key,
-    resolve_harness_authenticated_principal,
-    resolve_harness_authenticated_principal_for_state,
-)
-from intergrax.applications._shared.harness_principal import harness_principal_to_approver_evidence
 from intergrax.contracts.run_trace_store import RunTraceReader
 from intergrax.debug.formatters import build_trace_payload
 from intergrax.debug.hitl_service import DebugHitlResumeService
@@ -81,6 +73,14 @@ from intergrax.experiments.models import (
 )
 from intergrax.experiments.persistence_contract import ExperimentPersistence
 from intergrax.experiments.store import resolve_experiments_db_path
+from intergrax.http_auth.harness_auth import (
+    _harness_auth_state_from_request,
+    _local_dev_auth_bypass_allowed,
+    require_harness_api_key,
+    resolve_harness_authenticated_principal,
+    resolve_harness_authenticated_principal_for_state,
+)
+from intergrax.http_auth.harness_principal import harness_principal_to_approver_evidence
 from intergrax.runtime.events.persistence_contract import RuntimeEventPersistence
 from intergrax.runtime.events.transport_read import RuntimeEventView, read_task_runtime_event_views
 from intergrax.runtime.human.models import HumanResponseVerdict

@@ -8,7 +8,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
 from intergrax.agent_distribution.binding import ApplicationAgentBinding
 from intergrax.agent_distribution.identity import AgentPackageIdentity
 from intergrax.agent_distribution.installation import (
@@ -24,7 +23,6 @@ from intergrax.agent_distribution.sqlite_stores import (
     SCHEMA_AGENT_DISTRIBUTION_SQLITE_V1,
     build_sqlite_agent_distribution_store_bundle,
 )
-from intergrax.agent_distribution.stores import ApplicationEnvironmentServingRecord
 from intergrax.agent_distribution.trust import (
     AgentInstallationTrustRecord,
     AgentQualificationEvidenceKind,
@@ -33,10 +31,11 @@ from intergrax.agent_distribution.trust import (
 from intergrax.applications._shared.registry_projection_descriptor import (
     BuildContextDescriptorSnapshot,
     RuntimeRegistryProjectionDescriptor,
+    build_sqlite_registry_projection_descriptor_store,
 )
 from intergrax.applications.contracts.manifest import ApplicationManifest
-from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.core.qualification import QualificationStatus
+from intergrax.integrations.registry.profile import IntegrationProfile
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -146,7 +145,7 @@ def test_sqlite_revision_serving_and_descriptor_reopen(tmp_path: Path) -> None:
         manifest=manifest,
         build_context_snapshot=BuildContextDescriptorSnapshot(),
     )
-    bundle.projection_descriptor_store.put(descriptor)
+    build_sqlite_registry_projection_descriptor_store(bundle.database).put(descriptor)
     reopened = _bundle(tmp_path)
     loaded_revision = reopened.revision_store.get_revision(_REVISION)
     assert loaded_revision is not None
@@ -154,7 +153,7 @@ def test_sqlite_revision_serving_and_descriptor_reopen(tmp_path: Path) -> None:
     loaded_serving = reopened.serving_store.get_serving_record(_APP, _ENV)
     assert loaded_serving is not None
     assert loaded_serving.traffic_serving_revision_id == _REVISION
-    loaded_descriptor = reopened.projection_descriptor_store.get_for_revision(
+    loaded_descriptor = build_sqlite_registry_projection_descriptor_store(reopened.database).get_for_revision(
         _APP,
         _ENV,
         _REVISION,
@@ -179,14 +178,12 @@ def test_sqlite_descriptor_schema_version_rejection(tmp_path: Path) -> None:
         )
         conn.commit()
     with pytest.raises(ValueError, match="unsupported schema version"):
-        bundle.projection_descriptor_store.get_for_revision(_APP, _ENV, _REVISION)
+        build_sqlite_registry_projection_descriptor_store(bundle.database).get_for_revision(_APP, _ENV, _REVISION)
 
 
 def test_sqlite_meta_schema_version_recorded(tmp_path: Path) -> None:
     bundle = _bundle(tmp_path)
     with bundle.database._connect() as conn:  # noqa: SLF001
-        row = conn.execute(
-            "SELECT value FROM agent_distribution_meta WHERE key = 'schema_version'"
-        ).fetchone()
+        row = conn.execute("SELECT value FROM agent_distribution_meta WHERE key = 'schema_version'").fetchone()
     assert row is not None
     assert row["value"] == SCHEMA_AGENT_DISTRIBUTION_SQLITE_V1

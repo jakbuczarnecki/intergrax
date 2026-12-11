@@ -9,12 +9,12 @@ from intergrax.applications._shared.package_wiring import collect_application_de
 from intergrax.applications._shared.roster_agent_contract_authority import (
     StrictAgentContractAuthorityError,
 )
-from intergrax.scaffold.agent_catalog import ScaffoldAgentSpec
-from intergrax.scaffold.application_names import ScaffoldApplicationNames
-from intergrax.scaffold.package_emit import (
+from intergrax.applications.scaffold_support.package_emit import (
     build_scaffold_manifest_and_env,
     scaffold_authoring_contract_authority,
 )
+from intergrax.scaffold.agent_catalog import ScaffoldAgentSpec
+from intergrax.scaffold.application_names import ScaffoldApplicationNames
 
 _ECHO = ScaffoldAgentSpec("echo", "echo.echo_agent", "EchoAgent", "echo", ("echo.basic",))
 

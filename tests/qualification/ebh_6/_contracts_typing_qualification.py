@@ -112,7 +112,7 @@ APPLICATION_SERVICES_TYPING_DEBT: Final[tuple[ApplicationServicesTypingDebtEntry
     ),
     ApplicationServicesTypingDebtEntry(
         finding_id="EBH6-DEBT-APP-TYP-08",
-        source_path="intergrax/applications/_shared/harness_auth.py",
+        source_path="intergrax/http_auth/harness_auth.py",
         line=137,
         rule_id="generic_object_public_seam",
         symbol="resolve_harness_auth_state_from_app",

@@ -10,7 +10,6 @@ from typing import Any
 
 from fastmcp import FastMCP
 
-from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.applications._shared.mcp_catalog_invocation_bridge import (
     McpCatalogInvocationComposition,
     execute_mcp_catalog_tool_invocation,
@@ -25,6 +24,7 @@ from intergrax.applications._shared.mcp_harness_principal import (
 )
 from intergrax.applications._shared.mcp_identity_mode import McpIdentityMode
 from intergrax.applications._shared.mcp_wire_errors import bound_mcp_result_or_raise, sanitized_tool_errors
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.tools.exporters.mcp import to_mcp_tools
 from intergrax.tools.registry.runtime import ToolRegistry
 

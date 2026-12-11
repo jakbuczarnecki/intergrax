@@ -3,7 +3,6 @@
 """``intergrax apps`` — Tier-3 application registry CLI (APP-OPS-4)."""
 
 from __future__ import annotations
-from intergrax.utils import attribute_access
 
 import argparse
 import json
@@ -16,10 +15,12 @@ from intergrax.applications._shared.registry_ops_wiring import (
     list_applications,
     sync_platform_registries,
 )
+from intergrax.utils import attribute_access
 
 
 def register_parser(sub: argparse._SubParsersAction) -> None:
     parser = sub.add_parser("apps", help="Tier-3 application registry")
+    parser.set_defaults(cli_run=run_apps)
     parser.add_argument("--root", type=Path, default=Path.cwd())
     apps_sub = parser.add_subparsers(dest="apps_command", required=True)
     apps_sub.add_parser("list", help="List registered applications")

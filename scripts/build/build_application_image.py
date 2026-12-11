@@ -20,13 +20,13 @@ import sys
 import tempfile
 from pathlib import Path
 
+from intergrax.application_runtime_graph import (
+    list_application_projects,
+    load_application_runtime_graph,
+)
 from intergrax.applications._shared.application_build_context import (
     materialize_application_build_context,
     render_runtime_graph_manifest,
-)
-from intergrax.applications._shared.application_runtime_graph import (
-    list_application_projects,
-    load_application_runtime_graph,
 )
 
 
@@ -74,8 +74,7 @@ def _docker_build(context: Path, *, tag: str) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=(
-            "Build an isolated Tier-3 application image from its declared "
-            "runtime graph (minimal materialized context)."
+            "Build an isolated Tier-3 application image from its declared runtime graph (minimal materialized context)."
         )
     )
     parser.add_argument(
@@ -124,8 +123,7 @@ def main(argv: list[str] | None = None) -> int:
     known = list_application_projects(repo_root)
     if application not in known:
         print(
-            f"RUNTIME_GRAPH_UNRESOLVED: unknown application {application!r}; "
-            f"known={known}",
+            f"RUNTIME_GRAPH_UNRESOLVED: unknown application {application!r}; known={known}",
             file=sys.stderr,
         )
         return 2
@@ -176,9 +174,7 @@ def main(argv: list[str] | None = None) -> int:
             env_prefix=env_prefix,
             health_path=args.health_path,
         )
-        committed = (
-            repo_root / "applications" / application / "docker" / "Dockerfile"
-        )
+        committed = repo_root / "applications" / application / "docker" / "Dockerfile"
         if committed.is_file():
             df_text = committed.read_text(encoding="utf-8")
             lines = df_text.splitlines()

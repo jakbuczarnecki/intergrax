@@ -27,8 +27,8 @@ _DIRECT_SERVING_SITES: dict[str, int] = {
     "applications/lab_application/host/main.py": 1,
     "applications/poc_template_application/host/main.py": 1,
     "intergrax/cli/run.py": 1,
-    "intergrax/harness/app.py": 1,
-    "intergrax/scaffold/external_project/app.py": 1,
+    "intergrax/applications/harness/app.py": 1,
+    "intergrax/applications/harness/external_project/app.py": 1,
 }
 # Production serving command -> (hosted facade it calls, module that hands over to the runner).
 _PRODUCTION_SERVING_COMMANDS: dict[str, tuple[str, str]] = {

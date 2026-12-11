@@ -12,9 +12,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from intergrax.applications._shared import interaction_wiring
-from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.applications._shared.harness_task_routes import mount_canonical_harness_task_routes
 from intergrax.applications._shared.sqlite_async_task_index import SqliteAsyncTaskIndex
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
 from intergrax.utils.attribute_access import optional
 from tests.unit.scaffold.test_npsc2_canonical_scaffold_execution import _prepare_package

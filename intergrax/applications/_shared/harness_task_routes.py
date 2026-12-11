@@ -15,16 +15,6 @@ from intergrax.applications._shared.async_task_dispatch import (
     run_async_task_executor,
 )
 from intergrax.applications._shared.async_task_index_protocol import AsyncTaskIndexProtocol
-from intergrax.applications._shared.harness_auth import (
-    require_harness_api_key,
-    require_harness_authenticated_principal,
-    resolve_harness_authenticated_principal,
-)
-from intergrax.applications._shared.harness_principal import (
-    harness_principal_to_approver_evidence,
-    harness_principal_to_request_identity,
-    reject_identity_assertion_conflicts,
-)
 from intergrax.applications._shared.task_control import (
     HitlResumeValidationError,
     TaskControlValidationError,
@@ -37,6 +27,16 @@ from intergrax.applications._shared.task_control_governance import (
 )
 from intergrax.contracts.autonomy_level import AutonomyLevel
 from intergrax.contracts.execution_identity import mint_task_id
+from intergrax.http_auth.harness_auth import (
+    require_harness_api_key,
+    require_harness_authenticated_principal,
+    resolve_harness_authenticated_principal,
+)
+from intergrax.http_auth.harness_principal import (
+    harness_principal_to_approver_evidence,
+    harness_principal_to_request_identity,
+    reject_identity_assertion_conflicts,
+)
 from intergrax.runtime.execution.execution_terminal.service import ExecutionTerminalService
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.governance.control_plane_mutation_authorization import (

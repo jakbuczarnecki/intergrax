@@ -8,7 +8,7 @@ import argparse
 import sys
 from collections.abc import Sequence
 
-from intergrax.cli.command_set import CliCommandSet
+from intergrax.cli.command_set import CliCommandSet, resolve_platform_command_set
 from intergrax.scaffold.cli import main as scaffold_main
 from intergrax.scaffold.cli import register_scaffold_commands
 
@@ -20,24 +20,20 @@ def build_parser(*, extra_command_sets: Sequence[CliCommandSet] = ()) -> argpars
     )
     sub = parser.add_subparsers(dest="command", required=True)
     register_scaffold_commands(sub)
-    from intergrax.cli.apps import register_parser as register_apps
     from intergrax.cli.certify import register_parser as register_certify
     from intergrax.cli.doctor import register_parser as register_doctor
-    from intergrax.cli.envs import register_parser as register_envs
     from intergrax.cli.evidence import register_parser as register_evidence
     from intergrax.cli.external_work import register_parser as register_external_work
-    from intergrax.cli.init_project import register_parser as register_init
     from intergrax.cli.integrations_pick import register_parser as register_pick
     from intergrax.cli.mvp_evolution import register_parser as register_mvp
     from intergrax.cli.run import register_parser as register_run
     from intergrax.cli.trace import register_parser as register_trace
 
+    platform_commands = resolve_platform_command_set()
     register_run(sub)
-    register_doctor(sub)
-    register_apps(sub)
-    register_envs(sub)
+    register_doctor(sub, platform_commands=platform_commands)
+    platform_commands.register_parsers(sub)
     register_pick(sub)
-    register_init(sub)
     register_certify(sub)
     register_trace(sub)
     register_evidence(sub)
@@ -78,22 +74,10 @@ def main(
         from intergrax.cli.doctor import run_doctor
 
         return run_doctor(args)
-    if args.command == "apps":
-        from intergrax.cli.apps import run_apps
-
-        return run_apps(args)
-    if args.command == "envs":
-        from intergrax.cli.envs import run_envs
-
-        return run_envs(args)
     if args.command == "integrations-pick":
         from intergrax.cli.integrations_pick import run_pick
 
         return run_pick(args)
-    if args.command == "init":
-        from intergrax.cli.init_project import run_init
-
-        return run_init(args)
     if args.command == "mvp":
         from intergrax.cli.mvp_evolution import run_mvp_command
 

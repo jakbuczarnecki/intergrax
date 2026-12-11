@@ -7,11 +7,10 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-
-from intergrax.applications._shared.harness_auth import is_harness_identity_token_valid
 from intergrax.applications._shared.identity_wiring import resolve_identity_provider_backend
 from intergrax.applications._shared.integration_tool_wiring import wire_integration_tool_context
 from intergrax.applications._shared.sandbox_host_wiring import resolve_hosted_sandbox_session
+from intergrax.http_auth.harness_auth import is_harness_identity_token_valid
 from intergrax.integrations._shared.speech_integration_bridge import IntegrationSpeechAdapter
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.contracts.identity_provider import IdentityUser
@@ -21,11 +20,11 @@ from intergrax.integrations.registry.presets import harness_security_stack
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.runtime.sandbox.hosted_session import HostedSandboxSession
 from intergrax.speech_adapters.contracts.io import SpeechSynthesizeInput
-from intergrax.tools.providers.security.service import SECURITY_SCAN_TOOL_ID, security_scan
 from intergrax.tools.providers.security.contracts import SecurityScanInput
+from intergrax.tools.providers.security.service import SECURITY_SCAN_TOOL_ID, security_scan
 from intergrax.tools.providers.speech.backends import SPEECH_BACKEND_EXTRA_KEY
-from intergrax.tools.providers.workflow.service import WORKFLOW_TRIGGER_TOOL_ID, workflow_trigger
 from intergrax.tools.providers.workflow.contracts import WorkflowTriggerInput
+from intergrax.tools.providers.workflow.service import WORKFLOW_TRIGGER_TOOL_ID, workflow_trigger
 from intergrax.tools.registry.bootstrap import register_default_tools, reset_default_tools_bootstrap
 from intergrax.tools.registry.catalog import clear_tool_catalog, list_catalog_tool_ids
 from intergrax.tools.registry.wiring import ToolWiringContext
@@ -128,7 +127,9 @@ def test_security_scan_tool_uses_scanner_backend() -> None:
 
 
 def test_workflow_trigger_tool_uses_orchestrator_backend() -> None:
-    from intergrax.integrations.providers.workflow_orchestrator.prefect.bundle import create_prefect_workflow_orchestrator
+    from intergrax.integrations.providers.workflow_orchestrator.prefect.bundle import (
+        create_prefect_workflow_orchestrator,
+    )
 
     ctx = ToolWiringContext(workflow_orchestrator=create_prefect_workflow_orchestrator(client=_FakeWorkflow()))
     result = workflow_trigger(ctx, WorkflowTriggerInput(workflow_id="eval-refresh"))
