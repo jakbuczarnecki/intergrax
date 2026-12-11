@@ -1,0 +1,128 @@
+{
+  "findings_total": 186,
+  "findings_unique": 186,
+  "w4_routed": 174,
+  "w4_routed_with_disposition": 173,
+  "w4_routed_without_disposition": [
+    "EQOA-A6-005"
+  ],
+  "listed_for_s5": 12,
+  "listed_for_s5_by_task": {
+    "ECS-S5-03": 2,
+    "ECS-S5-34": 2,
+    "ECS-S5-35": 1,
+    "ECS-S5-36": 1,
+    "ECS-S5-37": 1,
+    "ECS-S5-40": 5
+  },
+  "by_owning_task": {
+    "ECS-S3-01": 1,
+    "ECS-S3-02": 1,
+    "ECS-S3-03": 1,
+    "ECS-S3-04": 1,
+    "ECS-S3-05": 91,
+    "ECS-S3-06": 69,
+    "ECS-S3-07": 5,
+    "ECS-S3-08": 5,
+    "ECS-S5-03": 2,
+    "ECS-S5-34": 2,
+    "ECS-S5-35": 1,
+    "ECS-S5-36": 1,
+    "ECS-S5-37": 1,
+    "ECS-S5-40": 5
+  },
+  "by_disposition": {
+    "BLOCKED": 15,
+    "CLOSED_WITH_EVIDENCE": 2,
+    "CORRECTED_NOW": 1,
+    "DEFECT_RECORD_D_S3_07_A": 1,
+    "DEFECT_RECORD_D_S3_07_B": 2,
+    "DELIVERED_EARLIER": 75,
+    "DELIVERED_FIX": 1,
+    "EXACT_BLOCKER": 39,
+    "JUSTIFIED_NO_ACTION": 5,
+    "LISTED_FOR_OWNING_S5_TASK": 12,
+    "None": 1,
+    "REQUALIFICATION_RUN_PASS": 1,
+    "SETTLING_OWNER_DECISION": 31
+  },
+  "earlier_dispositions": 34,
+  "earlier_dispositions_by_current_disposition": {
+    "DELIVERED_EARLIER": 34
+  },
+  "obligation_patches": 77,
+  "obligation_patch_files_with_later_delta": 1,
+  "corrections_missing_authorization": 57,
+  "corrections_by_current_disposition": {
+    "BLOCKED": 11,
+    "CLOSED_WITH_EVIDENCE": 2,
+    "CORRECTED_NOW": 1,
+    "DELIVERED_EARLIER": 41,
+    "DELIVERED_FIX": 1,
+    "None": 1
+  },
+  "impact": {
+    "BLOCKS_ARCH_FREEZE": 8,
+    "CONDITIONS_ARCH_FREEZE": 91,
+    "IMPACT_UNKNOWN": 15,
+    "NON_BLOCKING_WITH_EVIDENCE": 72
+  },
+  "blocks_findings": [
+    "EQOA-A1-017",
+    "EQOA-A2-001",
+    "EQOA-A2-002",
+    "EQOA-A2-017",
+    "EQOA-A3-021",
+    "EQOA-A4-003",
+    "EQOA-A7-005",
+    "EQOA-A7-029"
+  ],
+  "blockers_total": 55,
+  "blockers_by_task": {
+    "ECS-S3-03": 1,
+    "ECS-S3-05": 15,
+    "ECS-S3-06": 38,
+    "ECS-S3-07": 1
+  },
+  "independent_verdicts": {
+    "CONFIRMED": 4,
+    "CONFIRMED_SCOPED": 6
+  },
+  "w4_routed_without_independent_verdict": 164,
+  "w4_routed_without_independent_verdict_by_task": {
+    "ECS-S3-01": 1,
+    "ECS-S3-02": 1,
+    "ECS-S3-03": 1,
+    "ECS-S3-04": 1,
+    "ECS-S3-05": 91,
+    "ECS-S3-06": 69
+  },
+  "decided_consequences_without_named_ecs_task": [
+    "EQOA-A0-006",
+    "EQOA-A2-037",
+    "EQOA-A2-038",
+    "EQOA-A3-008",
+    "EQOA-A3-010",
+    "EQOA-A3-016",
+    "EQOA-A3-022",
+    "EQOA-A3-025",
+    "EQOA-A4-009",
+    "EQOA-A4-012",
+    "EQOA-A4-013",
+    "EQOA-A4-016",
+    "EQOA-A4-017",
+    "EQOA-A4-019",
+    "EQOA-A4-024",
+    "EQOA-A4-030",
+    "EQOA-A4-032",
+    "EQOA-A4-035",
+    "EQOA-A4-036",
+    "EQOA-A6-002",
+    "EQOA-A6-006",
+    "EQOA-A7-019",
+    "EQOA-A8-003",
+    "EQOA-A8-004",
+    "EQOA-A8-013",
+    "EQOA-A8-021"
+  ]
+}
