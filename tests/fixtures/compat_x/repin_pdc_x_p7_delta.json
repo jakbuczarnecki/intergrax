@@ -2594,7 +2594,7 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.architecture.golden_dataset_admission.py::module_level.model_validate_json:55:1",
+      "id": "exclusion.wire.intergrax.runtime.architecture.golden_dataset_admission.py::module_level.model_validate_json:59:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
