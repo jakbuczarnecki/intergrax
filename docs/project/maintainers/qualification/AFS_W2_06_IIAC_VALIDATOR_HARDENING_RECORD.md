@@ -35,12 +35,15 @@ Run on the candidate SHA with the change of this task in the working tree.
 
 ## Operator decisions of 2026-12-11
 
-Relayed by the orchestrator. The matching criterion text of AFS-W2-06 and the list of the 28 findings (`AFS_W2_06_HISTORICAL_DELEGATION_RESIDUE.md`) are in pull request #1555, not merged when this was written; until it merges, the specification on `development` still requires exit 0.
+Relayed by the orchestrator. The criterion text of AFS-W2-06 now carries them (#1555, merged): the delegation verifier may exit non-zero only for the 28 findings listed in `AFS_W2_06_HISTORICAL_DELEGATION_RESIDUE.md`, the independent validator review (PT-E04 included) belongs to this task, and AUD-ENF-2 does not.
 
 - D2: the 28 historical findings are named historical residue, not valid delegation evidence. No ticket is edited, no validator is weakened, the real verification result is kept, no other finding is allowed and active artefacts stay fully strict.
 - D3: the independent validator review, PT-E04 included, belongs to AFS-W2-06; AUD-ENF-2 stays with AFS-W4-01.
 
-Run on this branch level with `development` at `e299006f2`: exit 1, 28 errors, 240 warnings, one error on each of the 28 listed tickets and none elsewhere.
+Run at `90a91d5b8aff0b1529187580295e84f3f4d30f17` (this branch level with `development` at `0da387fa9`):
+
+- The delegation verifier: exit 1, 28 errors, 240 warnings; the tickets with an error are exactly the 28 listed, one each.
+- The other eight validators of the table above: exit 0, same bound manifest.
 
 ## Residuals checked
 
@@ -48,7 +51,7 @@ Run on this branch level with `development` at `e299006f2`: exit 1, 28 errors, 2
 |---|---|---|
 | R1 | Direct callers of `verify_iiac_audit_manifest.py` skip strict bindings (Q-E05-12) | Code caller fixed by this task: the only one, the ENT-AUDIT-X closure preflight, now also applies the gate's manifest state check and companions to a manifest carrying `manifest_schema_version`, so a draft v2 manifest is rejected (red first; the draft gap was found by the independent review of `e6c8b2d4`). A manifest without that marker (v1) is read as before, without the strict bindings. The script itself is unchanged (protected IIAC path). Procedure documents that tell a person to run the script alone remain: `IIAC_SESSION_B_INDEPENDENT_GOVERNANCE_AUDITOR_INSTRUCTIONS.md` step 2 (protected, `iiac_*`). The protocol already states that a v2 final manifest also needs the gate. |
 | R2 | AUD-ENF-2 audit not evidenced | Still true: no AUD-ENF-2 report for PT-E04 or PT-E05 is recorded in the repository. See "AUD-ENF-2" below. Not run here and not claimed. |
-| R3 | Delegation verifier fails on historical tickets | All 28 errors are ticket data defects, none a false positive (classification below). PT-E04 (#623) disclosed them at merge. The verifier is not wired into a gate as a corpus check; the activation gate resolves only the delegation of the record it evaluates. |
+| R3 | Delegation verifier fails on historical tickets | All 28 errors are ticket data defects, none a false positive (classification below). They are the named historical residue (D2), not valid delegation evidence. The verifier is not wired into a gate as a corpus check, so the comparison with the list is manual. |
 | R4 | FIND-AF2-08 validator hard-codes | The validator part landed (#628): counters are computed and `--sync-wbs` / `--sync-matrix` are refused. The remaining constants (225 rows, 26 families) are the invariants AFS-W2-01 requires. The register row still reads OPEN; its status belongs to AFS-W2-01. |
 | R5 | Traceability validator review findings 2-5 | Fixed (#1025); `T-IGX-193-A` records `Review: PASS @ a9c90aaffa4e6f1449cc757e0c33e5622d150811`; the validator is unchanged since. |
 
@@ -63,7 +66,7 @@ The verifier was changed after the candidate run: a parenthesised `(Delegation: 
 | 035-E, 075-A, 076-A | 3 | Free text instead of a path | No. |
 | 034-B | 1 | Path absent at the cited commit | No. The file added later is a presence reconciliation, not a delegation record, and does not name the label. |
 | 036-Y, 036-Z, 041-M, 041-N, 041-O, 050-A2 | 6 | The cited record does not name the ticket | No. No other record delegates these tickets. |
-| 030-A | 1 | `.tmp/` path without commit pin | Reference yes, passing result no (see proposal). |
+| 030-A | 1 | `.tmp/` path without commit pin | Reference yes, passing result no (see "Ticket corrections"). |
 | 071-A, 072-A | 2 | Cited commit is not an ancestor of HEAD | Yes: an ancestor commit holds the identical blob. |
 
 Outside the 28: some of these tickets carry further `Approved OD-...:` lines that the verifier does not read.
@@ -76,16 +79,33 @@ None is applied (D2). For the history: `071-A` and `072-A` have an ancestor comm
 
 Requirement: an independent audit of PT-E04 (`T-IGX-044-E`) and PT-E05 (`T-IGX-044-F`, material) at the exact head SHA, by a session that neither implemented, reviewed nor certifies. WP-12 assigns it to the IIAC re-audit session (node PT-Q02), which the delivery specification carries as AFS-W4-01: verdict per row, findings with severity, verdict recorded in the audit register, exactly `PASS`. The plans `PLAN_T-IGX-044-E.md` section 8 and `PLAN_T-IGX-044-F.md` section 9 list suggested mutation checks (each seeded removal of a gate must make a named test fail).
 
-Missing: the audit session, its report and register entry, and an independent review record for PT-E04.
+Missing: the audit session, its report and register entry. It is due at AFS-W4-01.
 
 ### Suspected cycle
 
-The delivery specification has no cycle. It never made AUD-ENF-2 a condition of AFS-W2-06, and it orders the tasks one way: AFS-W2-06 "**Depends:** none; complete before AFS-W4-01."; AFS-G2-01 "**Depends:** W3, W3G, AFS-W2-04, AFS-W2-06, ..."; AFS-G2-02 "**Depends:** AFS-G2-01."; AFS-W4-01 "**Depends:** AFS-G2-02; AFS-W2-02 (D08), AFS-W2-06.". A cycle would appear only if the AUD-ENF-2 report, which the WP-12 reference plan assigns to PT-Q02 (AFS-W4-01), were required by AFS-W2-06. D3 excludes that.
+None. The specification orders AFS-W2-06 before AFS-G2-01, AFS-G2-02 and AFS-W4-01, and states that AUD-ENF-2 is not a condition of AFS-W2-06.
+
+## Independent validator review
+
+Reviewer: sub-agent `a25c306818c1c52e2` (reviewer, read-only). Head: `9c8166c3e8381a1aafd907627dcc8a22505d89c9`. Verdict: **PASS**; #1549 loosens nothing. The result was relayed by the orchestrator and transcribed here by the implementer, who did not see the reviewer's output; the findings were not re-checked here.
+
+| No | Severity | Earlier gap, none blocking |
+|---|---|---|
+| 1 | Medium | `iiac_common.py` lines 169-183: the auditor write-surface diff lacks `--no-renames`, `-z` and `core.quotePath=false`. |
+| 2 | Low | Receipt paths are not normalised before duplicate detection. |
+| 3 | Low | A countersigned handoff commit need not be an ancestor. |
+| 4 | Low | The corpus check applies the legacy artifact profile to v2 final manifests. |
+| 5 | Low | A malformed `operator-delegate` line is skipped silently. |
+| 6 | Info | This record predated the residue wording and said no PT-E04 review existed. Corrected here. |
+
+Not verified by the reviewer: runtime exit codes, test results and allowlist digests. It is not a G6 review. Findings 1-5 are not changed by this task (no validator code change was ordered) and have no owner task recorded here.
 
 ## Acceptance criteria
 
 | Criterion | Result |
 |---|---|
-| Validators exit 0 at the candidate SHA | PASS for the IIAC manifest corpus, bound manifest, activation gate, G0 inventory and traceability validator; the delegation verifier exits 1 with exactly the 28 historical findings (R3), which D2 names as residue; that criterion text is pending in #1555 |
-| Negative tests fail as designed; `_CLOSURE` lint clean | PASS for the targeted files above (one symlink case skipped on this host); `_CLOSURE` lint exit 0 |
-| Independent review PASS | Referenced, not re-run: `T-IGX-044-F` (PT-E05) and `T-IGX-193-A` (traceability validator). No separate review record exists for PT-E04; under D3 the independent validator review including PT-E04 is still outstanding for this task. The AUD-ENF-2 report (R2) is due at AFS-W4-01. The change of this task needs its own independent review at its head SHA. |
+| Validators exit 0 at the candidate SHA; the delegation verifier reports exactly the named residue | Met at `90a91d5b8` (see above) |
+| Negative tests fail as designed; `_CLOSURE` lint clean | Met for the targeted files above (run at the SHAs stated there; one symlink case skipped on this host, so not proven); `_CLOSURE` lint exit 0 |
+| Independent review PASS (PT-E04 included) | Verdict PASS recorded above, with its limits. Not met as a C-AUD / V-AUD artefact: no signed report with per-item verdict and independence statement, and no audit register entry |
+
+Outside these criteria: this pull request still needs the head-bound merge review of the guard.
