@@ -4,7 +4,9 @@
 
 from __future__ import annotations
 
+import ast
 import json
+import re
 import threading
 import time
 import uuid
@@ -472,3 +474,85 @@ def test_wl05_manifest_binds_one_topology(monkeypatch: pytest.MonkeyPatch, tmp_p
     )
     assert path.is_relative_to(tmp_path)
     assert load_and_validate_manifest_file(path) == ()
+
+
+_MANIFEST_WRITE = re.compile(r"write_\w*manifest")
+# Both derive the record disposition from the checked values (FAIL on any violation) before writing.
+_DISPOSITION_DERIVED = {
+    ("wl_05_persistence_heavy.py", "test_wl05_persistence_heavy_baseline"): "EvidenceDisposition.FAIL",
+    ("wl_07_soak_mixed_load.py", "test_p6_wl07_mixed_soak_stability"): "disposition_for(",
+    # writes a synthetic manifest to tmp_path and validates the written file itself
+    (
+        "test_dist_scale_x_l2_evidence_contract_gates.py",
+        "test_l2_manifest_roundtrip_under_tmp_proof_layout",
+    ): "load_and_validate_manifest_file(path)",
+}
+
+
+def _is_check(node: ast.AST) -> bool:
+    """An assert, a raise, pytest.fail or a call to an assert_* helper."""
+    if isinstance(node, ast.Assert | ast.Raise):
+        return True
+    if isinstance(node, ast.Call):
+        name = node.func.id if isinstance(node.func, ast.Name) else getattr(node.func, "attr", "")
+        return name == "fail" or name.lstrip("_").startswith("assert")
+    return False
+
+
+def _assertions_after_manifest_write(path: Path) -> list[tuple[str, int, int]]:
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    found: list[tuple[str, int, int]] = []
+    for function in ast.walk(tree):
+        if not isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef):
+            continue
+        nodes = [n for n in ast.walk(function) if hasattr(n, "lineno")]
+        writes = [
+            n.lineno
+            for n in nodes
+            if isinstance(n, ast.Call)
+            and _MANIFEST_WRITE.fullmatch(n.func.id if isinstance(n.func, ast.Name) else getattr(n.func, "attr", ""))
+        ]
+        if not writes:
+            continue
+        first_write = min(writes)
+        for node in nodes:
+            if node.lineno <= first_write or not _is_check(node):
+                continue
+            if isinstance(node, ast.Assert) and re.search(
+                r"\.(exists|is_file)\(\)|manifest_path", ast.unparse(node.test)
+            ):
+                continue  # checks the written file, not the run
+            found.append((function.name, first_write, node.lineno))
+    return found
+
+
+def test_no_manifest_is_written_before_the_assertions_it_states() -> None:
+    root = Path(__file__).resolve().parent
+    offenders: list[str] = []
+    for path in sorted(root.glob("*.py")):
+        if path.name == Path(__file__).name:
+            continue
+        for function, write_line, assert_line in _assertions_after_manifest_write(path):
+            marker = _DISPOSITION_DERIVED.get((path.name, function))
+            if marker and marker in path.read_text(encoding="utf-8"):
+                continue
+            offenders.append(f"{path.name}:{function} writes at {write_line}, asserts at {assert_line}")
+    assert offenders == []
+
+
+def test_manifest_gate_detects_a_write_before_an_assert(tmp_path: Path) -> None:
+    sample = tmp_path / "sample.py"
+    sample.write_text(
+        "def test_bad():\n    write_p3_manifest()\n    assert ok\n\n"
+        "def test_good():\n    assert ok\n    write_p3_manifest()\n",
+        encoding="utf-8",
+    )
+    assert [name for name, _, _ in _assertions_after_manifest_write(sample)] == ["test_bad"]
+
+
+def test_p5_j_history_check_is_not_run_when_history_is_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+    from tests.qualification.dist_scale_x import p5_j_evidence_contract as contract
+
+    monkeypatch.setattr(contract, "history_available", lambda sha: False)
+    with pytest.raises(pytest.skip.Exception, match="NOT RUN"):
+        contract.test_p5_j_reuse_contract_registered("J-01_competing_writers")
