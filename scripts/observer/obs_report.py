@@ -834,7 +834,7 @@ def current_section(view: View, goal: str, segs: list[dict]) -> dict:
         "items": row.get("items"),
         "accepted": row.get("accepted"),
         "phase": last.get("phase") or "unavailable",
-        "executors_recorded_running": len(executors),
+        "executors_recorded_running": sum(1 for e in executors if "recorded" not in e),
         "executors_observed": sum(1 for e in executors if e["status"] == "confirmed"),
         "executors_unconfirmed": [e for e in executors if e["status"] != "confirmed"],
     }
@@ -1051,8 +1051,8 @@ def _campaign_lines(gm: dict) -> list[str]:
         state = "phase n/a; executors n/a (no executor activity data in this experiment)"
     else:
         state = (
-            f"phase {cur['phase']}; executors observed {cur['executors_observed']} of "
-            f"{cur['executors_recorded_running']} recorded ({len(cur['executors_unconfirmed'])} unconfirmed)"
+            f"phase {cur['phase']}; executors observed {cur['executors_observed']}; "
+            f"recorded running {cur['executors_recorded_running']} ({len(cur['executors_unconfirmed'])} unconfirmed)"
         )
     return [
         f"- BASELINE: stopped={base.get('stopped')}, {items}; accepted {'n/a' if accepted is None else accepted}; "

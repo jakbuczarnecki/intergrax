@@ -226,7 +226,8 @@ class Observer:
                 for lc in (self.state.get("lifecycle") or {}).values():
                     lc["last"] = None
             since = float(self.exp.meta.get("created_t") or 0)
-            self._safe(ctx, "lifecycle", obs_lifecycle.observe, ctx, self._tx_cache or [], since)
+            history = [] if "spawn_items" in ctx.state else self.exp.events()
+            self._safe(ctx, "lifecycle", obs_lifecycle.observe, ctx, self._tx_cache or [], since, history)
         # 5. worktree ledger
         self._safe(ctx, "ledger", src.collect_worktree_ledger, ctx, self.env.ledger, from_end=False)
         # 6. GitHub (rate-limited, read-only)
