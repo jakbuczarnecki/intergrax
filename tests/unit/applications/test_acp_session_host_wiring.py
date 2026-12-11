@@ -19,6 +19,7 @@ from intergrax.applications._shared.harness_host_composition import (
     HarnessHostPluginRegistrationSurface,
 )
 from intergrax.applications._shared.harness_host_runtime import HarnessHostRuntime
+from intergrax.applications._shared.package_wiring import package_gate_memory_admission_evidence
 from intergrax.applications._shared.runtime_boundary_adapters import (
     application_profile_to_runtime_profile,
 )
@@ -39,9 +40,13 @@ from intergrax.contracts.execution_identity import (
     reset_active_execution_identity,
 )
 from intergrax.contracts.execution_terminal import ExecutionTerminalPersistenceProvider
+from intergrax.contracts.sandbox_profile import SandboxProfile
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.contracts.shipped_manifests import INMEMORY
+from intergrax.memory.contracts.provider_admission_evidence import (
+    MemoryProviderAdmissionEvidenceContext,
+)
 from intergrax.runtime.execution.active_execution_budget import (
     bind_root_execution_budget,
     reset_active_execution_budget,
@@ -236,14 +241,26 @@ def _register_tenant_probe_tool(runtime: HarnessHostRuntime, probe: _ExecutionPr
     registry.register(contract, _ProbeHandler(probe))
 
 
+@pytest.fixture
+def memory_evidence() -> MemoryProviderAdmissionEvidenceContext:
+    """Live restart-reopen proofs for built-in SQLite memory; STRICT admission requires them.
+
+    Synchronous on purpose: the qualification owns its own event loop.
+    """
+    return package_gate_memory_admission_evidence()
+
+
 def _strict_harness_with_probe(
     app_id: str,
     *,
     tenant_id: str,
     tmp_path: Path,
+    memory_evidence: MemoryProviderAdmissionEvidenceContext,
 ) -> tuple[HarnessHostRuntime, _ExecutionProbe]:
     manifest = _echo_manifest(app_id)
-    strict_environment = _strict_lab_environment(f"{app_id}.lab")
+    strict_environment = _strict_lab_environment(f"{app_id}.lab").model_copy(
+        update={"sandbox": SandboxProfile(root=tmp_path / "sandbox", enable_exec_tool=True)},
+    )
     registry_projection = build_test_registry_projection(
         manifest,
         strict_environment,
@@ -271,6 +288,7 @@ def _strict_harness_with_probe(
         disable_human_decision_persistence=True,
         llm_adapter=FakeLLMAdapter(),
         execution_continuation_state_store=durable_execution_continuation_state_store_for_tests(),
+        memory_admission_evidence=memory_evidence,
     )
     probe = _ExecutionProbe()
     _register_tenant_probe_tool(runtime, probe)
@@ -356,11 +374,13 @@ def test_build_acp_session_host_from_harness_attaches_decision_gate() -> None:
 @pytest.mark.asyncio
 async def test_build_acp_session_host_from_harness_strict_tenant_governance_allows_matching_tenant(
     tmp_path: Path,
+    memory_evidence: MemoryProviderAdmissionEvidenceContext,
 ) -> None:
     runtime, probe = _strict_harness_with_probe(
         "acp_strict_tenant_preserve",
         tenant_id=_TENANT,
         tmp_path=tmp_path,
+        memory_evidence=memory_evidence,
     )
     assert runtime.tenant_id == _TENANT
 
@@ -408,11 +428,13 @@ async def test_build_acp_session_host_from_harness_strict_tenant_governance_allo
 @pytest.mark.asyncio
 async def test_build_acp_session_host_from_harness_strict_tenant_governance_denies_wrong_tenant(
     tmp_path: Path,
+    memory_evidence: MemoryProviderAdmissionEvidenceContext,
 ) -> None:
     runtime, probe = _strict_harness_with_probe(
         "acp_strict_tenant_isolate",
         tenant_id=_TENANT,
         tmp_path=tmp_path,
+        memory_evidence=memory_evidence,
     )
     host_ctx = build_acp_session_host_from_harness(runtime)
     invoker = host_ctx.declarative_tool_invoker

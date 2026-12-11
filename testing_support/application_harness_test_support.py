@@ -33,6 +33,9 @@ from intergrax.contracts.execution_continuation_state_store import (
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.integrations.contracts.document_store import DocumentStore
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
+from intergrax.memory.contracts.provider_admission_evidence import (
+    MemoryProviderAdmissionEvidenceContext,
+)
 from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
@@ -82,6 +85,7 @@ def build_harness_host_runtime_for_tests(
     disable_human_decision_persistence: bool = False,
     llm_adapter: LLMAdapter | None = None,
     execution_continuation_state_store: ExecutionContinuationStateStore | None = None,
+    memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None,
 ) -> HarnessHostRuntime:
     """``build_harness_host_runtime`` with explicit governance tenant identity."""
     return build_harness_host_runtime(
@@ -115,4 +119,5 @@ def build_harness_host_runtime_for_tests(
         disable_human_decision_persistence=disable_human_decision_persistence,
         llm_adapter=llm_adapter,
         execution_continuation_state_store=execution_continuation_state_store,
+        memory_admission_evidence=memory_admission_evidence,
     )
