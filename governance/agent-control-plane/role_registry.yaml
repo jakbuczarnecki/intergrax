@@ -3,7 +3,7 @@
 # Commit SSOT: may_commit on the role. may_merge guarded = merge into development only via `igx_gov merge` when its
 # checks pass; paths outside the agent-mergeable tiers of governance/merge_policy/protected_paths.yaml stay
 # Operator-merged (exit 3). A subagent commits only when maps_to has may_commit true and ends with DONE; its parent
-# merges (the bash guard binds `igx_gov merge` to the top-level session).
+# merges (the bash guard binds `igx_gov merge` to the top-level session; see subagent_may_merge and merge_scope).
 # max_parallel is an upper bound per orchestrator. generalPurpose, best-of-n-runner, ci-investigator, bugbot and
 # security-review are Cursor-only limits (Claude Code denies general-purpose); Claude Code runs igx-implementer
 # (max_parallel 6) and the native Explore/Plan agents.
@@ -37,6 +37,7 @@ roles:
       - igx-autonomy
     may_commit: true
     may_merge: guarded
+    merge_scope: own_ordinary_change
     merge_route: igx_gov merge
 
   tester:
@@ -52,6 +53,7 @@ roles:
     may_commit: false
     commit_scope: review_record_only
     may_merge: guarded
+    merge_scope: not_own_implementation
     merge_route: igx_gov merge
     review_route: igx_gov review-record
 
@@ -70,6 +72,9 @@ roles:
     may_commit: true
     commit_scope: own_worktree_integration_branch
     remote_scope: cursor_scoped_pr_only
+
+# A merge right applies to a top-level session only; no mapped sub-agent merges.
+subagent_may_merge: false
 
 subagent_role_map:
   explore:
