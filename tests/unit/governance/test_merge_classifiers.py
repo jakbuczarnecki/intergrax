@@ -446,3 +446,198 @@ def test_register_pairing_comes_from_the_registers_own_status_values() -> None:
     assert verdict("known_red", old_text, new_text) is None  # the pairing follows the register
     broken = {**json.loads(old), "status_values": {"FIXED": 3, "NARROWED": "n", "PROVEN-ENV": "p"}}
     assert verdict("known_red", json.dumps(broken), edit_row(json.dumps(broken), "KR-02", status="FIXED")) is not None
+
+
+# R1: the fields the known-red content gate couples to a status transition move with that transition, and only so.
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+
+
+def coupled(**row: object) -> str:
+    base = {"id": "KR-05", "disposition": "ENV", "red_class": "PENDING-ENV", "env_proof": "PENDING",
+            "pending_reason": "no proving run yet", "class_basis": "ENV by cause", "nodes": ["c::1"],
+            "measured_red_count": 1, "afs_task": "AFS-W3-22"}  # fmt: skip
+    return register([{**base, **row}])
+
+
+def test_pending_env_to_proven_env_with_its_coupled_fields_is_elevated() -> None:
+    old = coupled()
+    new = edit_row(old, "KR-05", status="PROVEN-ENV", red_class="PROVEN-ENV", env_proof="PROVEN_HERE",
+                   pending_reason=None, class_basis="proving run at abc", measured_red_count=0,
+                   evidence_delta="run @ abc: green")  # fmt: skip
+    assert verdict("known_red", old, new) is None
+
+
+def test_fix_open_to_fixed_with_its_coupled_fields_is_elevated() -> None:
+    old = coupled(disposition="FIX", red_class="FIX-OPEN", env_proof="n/a", pending_reason=None)
+    new = edit_row(old, "KR-05", status="FIXED", red_class="FIXED", class_basis="fixed by PR 1", measured_red_count=0,
+                   evidence_delta="green @ abc")  # fmt: skip
+    assert verdict("known_red", old, new) is None
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [
+        ({"red_class": "PROVEN-ENV"}, "without a raised status"),  # (c) a reclassification without a transition
+        ({"class_basis": "rewritten"}, "without a raised status"),
+        ({"pending_reason": None}, "without a raised status"),
+        ({"env_proof": "PROVEN_HERE"}, "without a raised status"),  # (e) a proof claimed without evidence
+        ({"measured_red_count": 3}, "rose"),  # (d) a count that rises
+        ({"measured_red_count": True}, "not a non-negative count"),
+        ({"afs_task": "AFS-W4-02"}, "'afs_task' changed"),  # (f) a re-owned row
+        ({"status": "PROVEN-ENV", "evidence_delta": "x", "red_class": "OUT", "env_proof": "PROVEN_HERE"}, "follow"),
+        ({"status": "PROVEN-ENV", "evidence_delta": "x", "env_proof": "QUOTED"}, "env_proof"),
+        (
+            {
+                "status": "PROVEN-ENV",
+                "evidence_delta": "x",
+                "env_proof": "PROVEN_HERE",
+                "measured_red_count": 1,
+                "class_basis": "y",
+            },
+            None,
+        ),  # fmt: skip  # unchanged count: accepted here, the content gate refuses it
+        (
+            {"status": "PROVEN-ENV", "evidence_delta": "x", "env_proof": "PROVEN_HERE", "class_basis": "waived"},
+            "naming no decision",
+        ),  # fmt: skip
+        (
+            {
+                "status": "PROVEN-ENV",
+                "evidence_delta": "x",
+                "env_proof": "PROVEN_HERE",
+                "class_basis": "the Operator decision tolerates it",
+            },
+            "naming no decision",
+        ),  # fmt: skip
+        (
+            {
+                "status": "PROVEN-ENV",
+                "evidence_delta": "x",
+                "env_proof": "PROVEN_HERE",
+                "measured_red_count": 0,
+                "pending_reason": "still pending",
+            },
+            "removed",
+        ),  # fmt: skip
+        ({"status": "FIXED", "evidence_delta": "x", "red_class": "FIXED"}, "needs disposition FIX"),
+    ],
+)
+def test_a_coupled_field_moves_only_with_its_transition(change: dict, reason: str | None) -> None:
+    old = coupled()
+    found = verdict("known_red", old, edit_row(old, "KR-05", **change))
+    if reason is None:
+        assert found is None
+    else:
+        assert found is not None and reason in found, found
+
+
+def test_a_closing_status_needs_a_zero_measured_count() -> None:
+    old = coupled(disposition="FIX", red_class="NARROWED", status="NARROWED", evidence_delta="n", env_proof="n/a",
+                  measured_red_count=2)  # fmt: skip
+    new = edit_row(old, "KR-05", status="FIXED", red_class="FIXED", measured_red_count=1, evidence_delta="g")
+    assert "closes the row" in (verdict("known_red", old, new) or "")
+    assert verdict("known_red", old, edit_row(new, "KR-05", measured_red_count=0)) is None
+
+
+def _content_gate():  # noqa: ANN202
+    path = ROOT / "tests" / "unit" / "docs" / "test_known_red_classification.py"
+    spec = importlib.util.spec_from_file_location("known_red_content_gate", path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _close(row: dict, gate) -> dict:  # noqa: ANN001
+    """The closing transition the content gate defines for this row's disposition, with its evidence."""
+    target = "FIXED" if row.get("disposition") == "FIX" else "PROVEN-ENV"
+    new = {**row, "status": target, "red_class": target, "evidence_delta": "run @ 0123abc: the registered nodes pass",
+           "class_basis": "proving run at 0123abc"}  # fmt: skip
+    new.pop("pending_reason", None)
+    if "measured_red_count" in row:
+        new["measured_red_count"] = 0
+    if target == "PROVEN-ENV":
+        new["env_proof"] = "PROVEN_HERE"
+    assert gate.classification_errors([new]) == [], gate.classification_errors([new])
+    return new
+
+
+def test_contract_every_closure_the_content_gate_accepts_is_elevated_in_the_guard() -> None:
+    """(g) Binds the content gate to the guard: a correct closure of any open row of the real register is never
+    Operator tier, so a schema change of one side without the other fails here, not at merge time."""
+    gate = _content_gate()
+    data = json.loads((ROOT / RED).read_text(encoding="utf-8"))
+    open_rows = [r for r in data["rows"] if r.get("red_class") in gate.FIX_TASK_CLASSES]
+    assert open_rows, "the register has no open row to replay"
+    for row in open_rows:
+        if row.get("disposition") not in ("FIX", "ENV"):
+            continue
+        after = {**data, "rows": [_close(r, gate) if r is row else r for r in data["rows"]]}
+        counts: dict[str, int] = {}
+        for r in after["rows"]:
+            counts[r["red_class"]] = counts.get(r["red_class"], 0) + 1
+        after["afs_classification"] = {**data["afs_classification"], "counts": counts}
+        assert verdict("known_red", json.dumps(data), json.dumps(after)) is None, row["id"]
+
+
+def test_contract_what_the_content_gate_refuses_never_passes_as_a_closure() -> None:
+    """The other direction: a closure the gate refuses (OUT without a decision) is not elevated either."""
+    gate = _content_gate()
+    old = coupled()
+    new = edit_row(old, "KR-05", status="PROVEN-ENV", red_class="OUT", env_proof="PROVEN_HERE", evidence_delta="x")
+    assert gate.classification_errors([json.loads(new)["rows"][0]])
+    assert verdict("known_red", old, new) is not None
+
+
+def test_replay_pr_1594_confirmed_fixes_and_env_proofs_are_elevated() -> None:
+    """(h) EXP-04: PR #1594 confirmed fixes and ENV proofs; the guard sent it to the Operator ('class_basis')."""
+    data = json.loads((FIXTURES / "pr1594_known_red_replay.json").read_text(encoding="utf-8"))
+    assert verdict("known_red", json.dumps(data["before"]), json.dumps(data["after"])) is None
+
+
+def test_replay_pr_1594_with_one_lowered_row_stays_operator() -> None:
+    data = json.loads((FIXTURES / "pr1594_known_red_replay.json").read_text(encoding="utf-8"))
+    after = data["after"]
+    row = next(r for r in after["rows"] if r["id"] == "KR-22")
+    row["afs_task"] = "AFS-W4-02"
+    assert verdict("known_red", json.dumps(data["before"]), json.dumps(after)) is not None
+
+
+# R2: one evidence label line in an unlabelled decision register is technical metadata.
+DECISIONS = "# R register\n\n| ID | Decision | Status | Notes |\n|---|---|---|---|\n| D-1 | keep X | DECIDED | n |\n"
+LIVE = "**EDER label:** `LIVE`"
+SNAP = "**EDER label:** `SNAPSHOT_AS_OF_" + "a" * 40 + "`"
+
+
+def with_label(text: str, *lines: str) -> str:
+    head, rest = text.split("\n\n", 1)
+    return head + "\n\n" + "".join(f"{line}\n\n" for line in lines) + rest
+
+
+@pytest.mark.parametrize("label", [LIVE, SNAP])
+def test_an_evidence_label_added_to_an_unlabelled_register_is_elevated(label: str) -> None:
+    assert verdict("decisions", DECISIONS, with_label(DECISIONS, label)) is None
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        (with_label(DECISIONS, LIVE), with_label(DECISIONS, SNAP)),  # a changed label
+        (with_label(DECISIONS, LIVE), DECISIONS),  # a removed label
+        (with_label(DECISIONS, LIVE), with_label(DECISIONS, LIVE, SNAP)),  # a second label
+        (DECISIONS, with_label(DECISIONS, LIVE, SNAP)),  # two labels at once
+        (DECISIONS, with_label(DECISIONS, LIVE, "Status: DECIDED")),  # a label carrying a decision line
+        (DECISIONS, with_label(DECISIONS, "**EDER label:** `DECIDED`")),
+        (DECISIONS, with_label(DECISIONS, "**EDER label:** `SNAPSHOT_AS_OF_abc`")),  # not an exact commit
+        (DECISIONS, with_label(DECISIONS, LIVE + " (accepted)")),
+    ],
+)
+def test_anything_beyond_one_new_label_stays_operator(old: str, new: str) -> None:
+    assert verdict("decisions", old, new) is not None
+
+
+def test_replay_pr_1603_evidence_labels_are_elevated() -> None:
+    """EXP-04: PR #1603 added only EDER label lines; the guard sent it to the Operator ('text was added')."""
+    data = json.loads((FIXTURES / "pr1603_decision_register_replay.json").read_text(encoding="utf-8"))
+    for name, pair in data["registers"].items():
+        assert verdict("decisions", pair["before"], pair["after"]) is None, name
