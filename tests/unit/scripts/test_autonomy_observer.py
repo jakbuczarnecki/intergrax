@@ -992,6 +992,43 @@ def test_executor_recorded_by_type_is_observed_through_its_spawn(sb: Sandbox) ->
     assert current["executors_recorded_running"] == 2 and current["executors_unconfirmed"] == []
 
 
+def _implementer(sb: Sandbox, folder: Path, agent: str, tool_use: str, desc: str) -> None:
+    sb.append_tx(_assistant(f"m-{agent}", agent, "working"), path=folder / f"agent-{agent}.jsonl")
+    meta = {"agentType": "igx-implementer", "description": desc, "toolUseId": tool_use}
+    _write_json(folder / f"agent-{agent}.meta.json", meta)
+    _touch(folder / f"agent-{agent}.jsonl", active=True)
+
+
+@pytest.mark.parametrize("older_state", [False, True])
+def test_executor_item_comes_from_the_spawn_call(sb: Sandbox, older_state: bool) -> None:
+    obs, executor = _campaign_sandbox(sb)
+    record = _campaign(stopped=False)
+    record["items"][0].update(id="AFS-W1-01", executor="igx-implementer")  # a real id: only these are recognised
+    _write_json(sb.goals / "g1.json", record)
+    call = {"id": "t9", "name": "Agent", "input": {"description": "Fix defects", "prompt": "Item AFS-W1-01."}}
+    sb.append_tx(_assistant("m-call", "call", tool=call))
+    obs.tick()
+    if older_state:  # an observer of the previous version kept no map: only its event log has the call
+        del obs.state["spawn_items"]
+    _implementer(sb, executor.parent, "aaa111", "t9", "Fix defects")
+    obs._tx_cache = None
+    obs.tick()
+    current = _report(obs)["current"]
+    assert current["phase"] == "executing" and current["executors_observed"] == 1
+    assert current["executors_unconfirmed"] == []
+
+
+@pytest.mark.parametrize(("desc", "spawned"), [("A-2: regression after A-1", {}), ("Redo A-1 for A-2", {"t1": "A-2"})])
+def test_description_naming_two_items_picks_the_ordered_one(sb: Sandbox, desc: str, spawned: dict) -> None:
+    obs, executor = _campaign_sandbox(sb)
+    _write_json(sb.goals / "g1.json", _campaign("done", stopped=False))
+    _implementer(sb, executor.parent, "aaa111", "t1", desc)
+    obs.state["spawn_items"] = spawned
+    obs._tx_cache = None
+    obs.tick()
+    assert _report(obs)["current"]["executors_observed"] == 1  # A-2, not the finished A-1
+
+
 def test_reconciled_backlog_is_not_new_delivery(sb: Sandbox) -> None:
     obs, _ = _campaign_sandbox(sb)
     _merged(obs, "77", float(obs.exp.meta["created_t"]) - 600)

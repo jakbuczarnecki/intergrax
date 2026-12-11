@@ -81,16 +81,19 @@ def _spawned(ctx: Any, snap: dict) -> dict[str, str]:
     for key, s in (ctx.state.get("sessions") or {}).items():
         if not owner or s.get("parent") != owner or s.get("agent_type") != EXECUTOR_AGENT:
             continue
-        text = f"{s.get('desc') or ''} "
-        named = [i for i in items if re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", text)]
-        item = named[0] if named else spawns.get(str(s.get("tool_use"))) or s.get("item")
-        # "ECS-S5-34-SKILL" is often ordered as "ECS-S5-34, SKILL part": the description carries the suffix
-        part = [
-            i
-            for i in items
-            if i.startswith(f"{item}-") and re.search(rf"\b{re.escape(i[len(str(item)) + 1 :])}\b", text)
-        ]
-        item = part[0] if part else item
+        text = str(s.get("desc") or "")
+        spawned = str(spawns.get(str(s.get("tool_use"))) or s.get("item") or "")
+        mentions = {i: re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", text) for i in items}
+        named = sorted((m.start(), i) for i, m in mentions.items() if m)
+        if named:  # the spawn call decides between several; otherwise the description's first mention
+            item = spawned if any(i == spawned for _, i in named) else named[0][1]
+        else:  # "ECS-S5-34-SKILL" is often ordered as "ECS-S5-34, SKILL part": the description has the suffix
+            part = [
+                i
+                for i in items
+                if i.startswith(f"{spawned}-") and re.search(rf"\b{re.escape(i[len(spawned) + 1 :])}\b", text)
+            ]
+            item = part[0] if part else spawned
         if item in items:
             out[key] = item
     return out
@@ -99,10 +102,10 @@ def _spawned(ctx: Any, snap: dict) -> dict[str, str]:
 def observe(ctx: Any, files: list, since: float, history: Iterable[dict] = ()) -> None:
     """Emit ``lifecycle-state`` for every monitored goal whose derived state changed since the last pass."""
     state = ctx.state
+    spawn_items(ctx, history)
     goals = state.get("goals") or {}
     if not goals:
         return
-    spawn_items(ctx, history)
     wanted: set[str] = set()
     for g in goals.values():
         snap = g.get("snap") or {}
