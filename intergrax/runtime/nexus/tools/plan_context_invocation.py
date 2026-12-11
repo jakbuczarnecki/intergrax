@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import replace
+from functools import partial
 
 from intergrax.llm.messages import ChatMessage
 from intergrax.runtime.nexus.artifacts.spill import ToolOutputSpiller
@@ -357,6 +358,14 @@ async def run_websearch_context(state: RuntimeState) -> None:
     merge_provider_metadata_into_request(state)
 
 
+def _accept_skill_prompt_instructions(state: RuntimeState, instructions: tuple[str, ...]) -> None:
+    """Hand pinned skill instructions to Context Engine composition; fail closed without it."""
+    if instructions and state.context.config.context_engine is None:
+        raise RuntimeError("context_engine is required to compose pinned skill prompt instructions")
+    state.skill_prompt_instructions = instructions
+    merge_provider_metadata_into_request(state)
+
+
 async def run_tools_context(state: RuntimeState) -> None:
     state.used_tools = False
     state.tool_traces = []
@@ -407,6 +416,7 @@ async def run_tools_context(state: RuntimeState) -> None:
                 embedding_manager=state.context.config.embedding_manager,
                 hierarchical_llm_category_pass=state.context.config.tool_selection_hierarchical_llm_pass,
                 llm_adapter=state.context.config.llm_adapter,
+                skill_prompt_instruction_sink=partial(_accept_skill_prompt_instructions, state),
             )
             selection_strategy = resolve_selection_strategy(
                 tool_selection_mode,

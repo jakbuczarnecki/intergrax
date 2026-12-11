@@ -176,3 +176,9 @@ Independent audit of Batch D commit on GitHub → authorized **SKILL-X Batch E**
 ---
 
 *Cursor qualification report — not a substitute for independent GitHub SHA audit.*
+
+---
+
+## Appended note (ECS-S5-34 review finding R4)
+
+The pytest logs cited above under `.tmp/` were session artefacts and are not in the repository. The only retained SKILL-X log is the [`AUD-SKILLX` replay](iiac_evidence/SKILL-X/audit/AUD-SKILLX/logs/pytest-552e.log). The recorded results above are unchanged.
