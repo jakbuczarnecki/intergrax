@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from intergrax.contracts.delegated_invocation_correlation import (
     DelegatedInvocationCorrelationRecord,
+    require_correlation_tenant_id,
 )
 from intergrax.contracts.execution_identity import (
     ExecutionId,
@@ -25,12 +26,8 @@ from intergrax.contracts.execution_identity import (
     validate_run_id,
 )
 
-SCHEMA_DELEGATED_INVOCATION_CORRELATION_QUERY_V1: Final = (
-    "delegated_invocation_correlation_query.v1"
-)
-SCHEMA_DELEGATED_EXECUTION_CORRELATION_VIEW_V1: Final = (
-    "delegated_execution_correlation_view.v1"
-)
+SCHEMA_DELEGATED_INVOCATION_CORRELATION_QUERY_V1: Final = "delegated_invocation_correlation_query.v1"
+SCHEMA_DELEGATED_EXECUTION_CORRELATION_VIEW_V1: Final = "delegated_execution_correlation_view.v1"
 
 DEFAULT_DELEGATED_CORRELATION_QUERY_PAGE_SIZE: Final = 100
 MAX_DELEGATED_CORRELATION_QUERY_PAGE_SIZE: Final = 500
@@ -45,12 +42,9 @@ def delegated_correlation_backend_scan_limit(page_size: int) -> int:
         raise ValueError("page_size out of bounds")
     return page_size
 
-DELEGATED_EXECUTION_QUERY_INVALID_CURSOR_MESSAGE: Final = (
-    "delegated execution query cursor is invalid"
-)
-DELEGATED_EXECUTION_QUERY_VALIDATION_FAILURE_MESSAGE: Final = (
-    "delegated execution query failed validation"
-)
+
+DELEGATED_EXECUTION_QUERY_INVALID_CURSOR_MESSAGE: Final = "delegated execution query cursor is invalid"
+DELEGATED_EXECUTION_QUERY_VALIDATION_FAILURE_MESSAGE: Final = "delegated execution query failed validation"
 
 _NON_EMPTY = Field(min_length=1)
 
@@ -75,6 +69,7 @@ class DelegatedInvocationCorrelationQuery(BaseModel):
     schema_version: Literal["delegated_invocation_correlation_query.v1"] = (
         SCHEMA_DELEGATED_INVOCATION_CORRELATION_QUERY_V1
     )
+    tenant_id: str
     page_size: int = DEFAULT_DELEGATED_CORRELATION_QUERY_PAGE_SIZE
     cursor: str | None = None
     parent_execution_id: ExecutionId | None = None
@@ -82,6 +77,11 @@ class DelegatedInvocationCorrelationQuery(BaseModel):
     run_id: RunId | None = None
     persisted_from: datetime | None = None
     persisted_to: datetime | None = None
+
+    @field_validator("tenant_id")
+    @classmethod
+    def _validate_tenant_id(cls, value: str) -> str:
+        return require_correlation_tenant_id(value)
 
     @field_validator("page_size")
     @classmethod
@@ -139,9 +139,7 @@ class DelegatedExecutionCorrelationView(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["delegated_execution_correlation_view.v1"] = (
-        SCHEMA_DELEGATED_EXECUTION_CORRELATION_VIEW_V1
-    )
+    schema_version: Literal["delegated_execution_correlation_view.v1"] = SCHEMA_DELEGATED_EXECUTION_CORRELATION_VIEW_V1
     execution_id: ExecutionId
     parent_execution_id: ExecutionId
     run_id: RunId
@@ -205,8 +203,7 @@ class DelegatedExecutionQueryPort(Protocol):
     def query_delegated_executions(
         self,
         query: DelegatedInvocationCorrelationQuery,
-    ) -> DelegatedExecutionQueryPage:
-        ...
+    ) -> DelegatedExecutionQueryPage: ...
 
 
 def correlation_view_from_record(

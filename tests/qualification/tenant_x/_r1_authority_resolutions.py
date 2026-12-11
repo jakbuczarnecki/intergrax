@@ -30,10 +30,14 @@ from tests.qualification.tenant_x._types import (
     TenantSurfaceRecord,
 )
 
+# AFS-W3-18 removed the local-dev literal rewrite in the admin routes (FRZ-TEN-10); retired ids kept for audit.
 # Part A (T-IGX-051-A) removed harness literal mint from environment_wiring; retired id kept for audit trail.
 R1_RETIRED_P0_AUTHORITY_MECHANISM_IDS: Final[tuple[str, ...]] = (
     "EXECUTION|ROOT_TENANT_SELECTION|domain:runtime_request_execution|"
     "intergrax/applications/_shared/environment_wiring.py::literal_rewrite::wire_application_environment",
+    "EXECUTION|ROOT_TENANT_SELECTION|domain:runtime_request_execution|"
+    "intergrax/applications/_shared/agent_platform_admin_routes.py::"
+    "literal_rewrite::resolve_agent_platform_admin_request_identity",
 )
 
 R1_FROZEN_P0_AUTHORITY_MECHANISM_IDS: Final[tuple[str, ...]] = (
@@ -50,9 +54,6 @@ R1_FROZEN_P0_AUTHORITY_MECHANISM_IDS: Final[tuple[str, ...]] = (
     "applications/lab_application/host/tool_wiring.py::literal_rewrite::wire_lab_tools",
     "APPLICATION_BOUNDARY|TENANT_SCOPE_REWRITE|domain:external_operations|"
     "applications/local_workspace_application/serving/workspace_routes.py::scope_widening",
-    "EXECUTION|ROOT_TENANT_SELECTION|domain:runtime_request_execution|"
-    "intergrax/applications/_shared/agent_platform_admin_routes.py::"
-    "literal_rewrite::resolve_agent_platform_admin_request_identity",
     "EXECUTION|ROOT_TENANT_SELECTION|domain:runtime_request_execution|"
     "intergrax/applications/_shared/environment_wiring.py::mint_positive::wire_application_environment",
     "EXECUTION|ROOT_TENANT_SELECTION|domain:runtime_request_execution|"

@@ -45,6 +45,7 @@ class _FakeIdentityProvider:
             raise ValueError("invalid token")
         return IdentityUser(
             user_id=self._user_id,
+            tenant_id="tenant-auth",
             roles=self._roles,
             scopes=self._scopes,
         )
@@ -68,6 +69,7 @@ def _api_key_only_auth_state(*, api_key: str = "lab-key") -> HarnessAuthState:
     return HarnessAuthState(
         require_api_key=True,
         resolved_api_key=api_key,
+        api_key_principal_tenant_id="tenant-auth",
     )
 
 
@@ -359,6 +361,7 @@ def test_sec_r1_api_key_plus_idp_or_semantics(
         identity_provider=_FakeIdentityProvider(valid_token="valid-idp-token"),
         require_api_key=True,
         resolved_api_key="lab-key",
+        api_key_principal_tenant_id="tenant-auth",
     )
 
     @app.get("/protected", dependencies=[Depends(require_harness_auth)])

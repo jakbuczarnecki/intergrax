@@ -615,7 +615,7 @@ def test_ads22_http_principal_reaches_mutation_request() -> None:
     evaluator = _RecordingEvaluator()
     stack = _stack_with_evaluator(evaluator)
     stack.service._environment_tenant_resolver = (  # type: ignore[attr-defined]
-        StaticApplicationEnvironmentTenantResolver("default")
+        StaticApplicationEnvironmentTenantResolver("local-dev")
     )
     app = FastAPI()
     app.state.harness_auth = HarnessAuthState(require_api_key=False)
@@ -651,7 +651,7 @@ def test_ads22_http_principal_reaches_mutation_request() -> None:
     )
     assert response.status_code == 200
     assert len(evaluator.calls) == 1
-    assert evaluator.calls[0].principal.tenant_id == "default"
+    assert evaluator.calls[0].principal.tenant_id == "local-dev"
     assert evaluator.calls[0].principal.user_id == "local-dev-admin"
     assert evaluator.calls[0].mutation_id == "mut-ads22"
 

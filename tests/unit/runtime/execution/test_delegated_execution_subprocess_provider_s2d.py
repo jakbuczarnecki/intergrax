@@ -465,14 +465,16 @@ async def test_s2d_t19_status_real_provider(
     )
     assert outcome.invocation_binding is not None
     correlation = DelegatedInvocationCorrelationService(store)
-    binding = correlation.load_binding_by_execution_id(outcome.invocation_binding.execution_id)
+    binding = correlation.load_binding_by_execution_id(
+        outcome.invocation_binding.execution_id, tenant_id="tenant-delegated"
+    )
     status_service = DelegatedExecutionStatusReadService(
         correlation,
         MappingDelegatedExecutionProviderResolver(
             {subprocess_provider.provider_id: subprocess_provider},
         ),
     )
-    outcome = await status_service.read_status_by_execution_id(binding.execution_id)
+    outcome = await status_service.read_status_by_execution_id(binding.execution_id, tenant_id="tenant-delegated")
     assert outcome.category is DelegatedExecutionStatusOutcomeCategory.AVAILABLE
 
 
@@ -486,7 +488,9 @@ async def test_s2d_t21_control_real_provider(
     )
     correlation = DelegatedInvocationCorrelationService(store)
     assert outcome.invocation_binding is not None
-    binding = correlation.load_binding_by_execution_id(outcome.invocation_binding.execution_id)
+    binding = correlation.load_binding_by_execution_id(
+        outcome.invocation_binding.execution_id, tenant_id="tenant-delegated"
+    )
     control = DelegatedExecutionControlService(subprocess_provider)
     request = DelegatedExecutionControlRequest(
         invocation_binding=binding,
@@ -503,7 +507,9 @@ async def test_s2d_t22_unsupported_control(
     outcome, store = await _run_delegated(subprocess_provider, payload=SubprocessEchoPayload(value="x"))
     correlation = DelegatedInvocationCorrelationService(store)
     assert outcome.invocation_binding is not None
-    binding = correlation.load_binding_by_execution_id(outcome.invocation_binding.execution_id)
+    binding = correlation.load_binding_by_execution_id(
+        outcome.invocation_binding.execution_id, tenant_id="tenant-delegated"
+    )
     control = DelegatedExecutionControlService(subprocess_provider)
     request = DelegatedExecutionControlRequest(
         invocation_binding=binding,
@@ -523,14 +529,16 @@ async def test_s2d_t24_real_reattachment(
     )
     correlation = DelegatedInvocationCorrelationService(store)
     assert outcome.invocation_binding is not None
-    binding = correlation.load_binding_by_execution_id(outcome.invocation_binding.execution_id)
+    binding = correlation.load_binding_by_execution_id(
+        outcome.invocation_binding.execution_id, tenant_id="tenant-delegated"
+    )
     continuation = DelegatedExecutionContinuationService(
         correlation,
         MappingDelegatedExecutionProviderResolver(
             {subprocess_provider.provider_id: subprocess_provider},
         ),
     )
-    outcome = await continuation.reattach_by_execution_id(binding.execution_id)
+    outcome = await continuation.reattach_by_execution_id(binding.execution_id, tenant_id="tenant-delegated")
     assert outcome.category in {
         DelegatedExecutionContinuationOutcomeCategory.REATTACHED,
         DelegatedExecutionContinuationOutcomeCategory.ALREADY_ATTACHED,
@@ -604,7 +612,7 @@ async def test_c1_t5_required_durable_correlation_persisted(
     assert outcome.invocation_binding is not None
     execution_id = outcome.invocation_binding.execution_id
     fresh = DelegatedInvocationCorrelationService(store)
-    binding = fresh.load_binding_by_execution_id(execution_id)
+    binding = fresh.load_binding_by_execution_id(execution_id, tenant_id="tenant-delegated")
     assert binding.execution_id == execution_id
 
 
@@ -619,7 +627,7 @@ async def test_c1_t6_fresh_status_after_platform_state_loss(
     assert outcome.invocation_binding is not None
     execution_id = outcome.invocation_binding.execution_id
     status = _fresh_status_service(store, subprocess_provider)
-    read = await status.read_status_by_execution_id(execution_id)
+    read = await status.read_status_by_execution_id(execution_id, tenant_id="tenant-delegated")
     assert read.category is DelegatedExecutionStatusOutcomeCategory.AVAILABLE
 
 
@@ -635,7 +643,7 @@ async def test_c1_t7_fresh_reattach_after_platform_state_loss(
     execution_id = outcome.invocation_binding.execution_id
     before = await subprocess_provider.worker_execute_count()
     continuation = _fresh_continuation_service(store, subprocess_provider)
-    reattach = await continuation.reattach_by_execution_id(execution_id)
+    reattach = await continuation.reattach_by_execution_id(execution_id, tenant_id="tenant-delegated")
     assert reattach.category in {
         DelegatedExecutionContinuationOutcomeCategory.REATTACHED,
         DelegatedExecutionContinuationOutcomeCategory.ALREADY_ATTACHED,
@@ -655,9 +663,9 @@ async def test_c1_t8_t9_reattach_preserves_binding_and_execution_id(
     original = outcome.invocation_binding
     execution_id = original.execution_id
     continuation = _fresh_continuation_service(store, subprocess_provider)
-    await continuation.reattach_by_execution_id(execution_id)
+    await continuation.reattach_by_execution_id(execution_id, tenant_id="tenant-delegated")
     fresh = DelegatedInvocationCorrelationService(store)
-    loaded = fresh.load_binding_by_execution_id(execution_id)
+    loaded = fresh.load_binding_by_execution_id(execution_id, tenant_id="tenant-delegated")
     assert loaded == original
 
 
@@ -680,7 +688,7 @@ async def test_c1_t10_worker_crash_normalized_transport_failure() -> None:
             DelegatedInvocationCorrelationService(store),
             _fresh_resolver(failing),
         )
-        read = await status.read_status_by_execution_id(execution_id)
+        read = await status.read_status_by_execution_id(execution_id, tenant_id="tenant-delegated")
         assert read.category is DelegatedExecutionStatusOutcomeCategory.TRANSPORT_FAILURE
         assert read.failure_code == "TRANSPORT_FAILURE"
         assert "ConnectionRefusedError" not in str(read.failure_message)
@@ -703,7 +711,7 @@ async def test_c1_t11_operation_not_found_on_stale_worker_state() -> None:
         revived = create_subprocess_delegated_execution_provider(config=_config())
         try:
             continuation = _fresh_continuation_service(store, revived)
-            reattach = await continuation.reattach_by_execution_id(execution_id)
+            reattach = await continuation.reattach_by_execution_id(execution_id, tenant_id="tenant-delegated")
             assert reattach.category is DelegatedExecutionContinuationOutcomeCategory.PROVIDER_OPERATION_NOT_FOUND
             assert reattach.failure_code == "PROVIDER_OPERATION_NOT_FOUND"
         finally:
@@ -734,7 +742,7 @@ async def test_c1_t12_spoofed_provider_id_fail_closed(
         DelegatedInvocationCorrelationService(store),
         MappingDelegatedExecutionProviderResolver({bound_id: _SpoofIdAdapter()}),  # type: ignore[arg-type]
     )
-    read = await status.read_status_by_execution_id(execution_id)
+    read = await status.read_status_by_execution_id(execution_id, tenant_id="tenant-delegated")
     assert read.category is DelegatedExecutionStatusOutcomeCategory.PROVIDER_BINDING_MISMATCH
 
 
@@ -766,7 +774,9 @@ async def test_c1_t16_status_spoof_fail_closed(
     )
     assert outcome.invocation_binding is not None
     status = _fresh_status_service(store, subprocess_provider)
-    read = await status.read_status_by_execution_id(outcome.invocation_binding.execution_id)
+    read = await status.read_status_by_execution_id(
+        outcome.invocation_binding.execution_id, tenant_id="tenant-delegated"
+    )
     assert read.category is DelegatedExecutionStatusOutcomeCategory.STATUS_OUTCOME_CONTRACT_MISMATCH
 
 
@@ -781,7 +791,7 @@ async def test_c1_t17_reattach_same_operation_no_new_execute(
     assert outcome.invocation_binding is not None
     before = await subprocess_provider.worker_execute_count()
     continuation = _fresh_continuation_service(store, subprocess_provider)
-    await continuation.reattach_by_execution_id(outcome.invocation_binding.execution_id)
+    await continuation.reattach_by_execution_id(outcome.invocation_binding.execution_id, tenant_id="tenant-delegated")
     assert await subprocess_provider.worker_execute_count() == before
 
 
@@ -837,7 +847,9 @@ async def test_c1_t19_custom_resolver_fresh_status(
 
     correlation = DelegatedInvocationCorrelationService(store)
     status = DelegatedExecutionStatusReadService(correlation, _Resolver())
-    read = await status.read_status_by_execution_id(outcome.invocation_binding.execution_id)
+    read = await status.read_status_by_execution_id(
+        outcome.invocation_binding.execution_id, tenant_id="tenant-delegated"
+    )
     assert read.category is DelegatedExecutionStatusOutcomeCategory.AVAILABLE
 
 
@@ -878,6 +890,7 @@ async def test_c1_t26_fresh_durable_control(
     result = await control.apply_control_by_execution_id(
         outcome.invocation_binding.execution_id,
         DelegatedExecutionControlOperation.CANCEL,
+        tenant_id="tenant-delegated",
     )
     assert result.category is DelegatedExecutionDurableControlOutcomeCategory.RESOLVED_CONTROL
 
@@ -917,7 +930,9 @@ async def test_c2_t1_status_explicit_provider_error_via_service(
     )
     assert outcome.invocation_binding is not None
     status = _fresh_status_service(store, subprocess_provider)
-    read = await status.read_status_by_execution_id(outcome.invocation_binding.execution_id)
+    read = await status.read_status_by_execution_id(
+        outcome.invocation_binding.execution_id, tenant_id="tenant-delegated"
+    )
     assert read.category is DelegatedExecutionStatusOutcomeCategory.PROVIDER_FAILURE
 
 
@@ -939,7 +954,7 @@ async def test_c2_t2_status_transport_failure_via_service(
         DelegatedInvocationCorrelationService(store),
         _fresh_resolver(failing),
     )
-    read = await status.read_status_by_execution_id(execution_id)
+    read = await status.read_status_by_execution_id(execution_id, tenant_id="tenant-delegated")
     assert read.category is DelegatedExecutionStatusOutcomeCategory.TRANSPORT_FAILURE
 
 
@@ -958,6 +973,7 @@ async def test_c2_t3_reattach_explicit_provider_error_via_service(
     continuation = _fresh_continuation_service(store, subprocess_provider)
     reattach = await continuation.reattach_by_execution_id(
         outcome.invocation_binding.execution_id,
+        tenant_id="tenant-delegated",
     )
     assert reattach.category is DelegatedExecutionContinuationOutcomeCategory.PROVIDER_FAILURE
 
@@ -976,6 +992,7 @@ async def test_c2_t4_reattach_not_found_via_service(
         continuation = _fresh_continuation_service(store, provider)
         reattach = await continuation.reattach_by_execution_id(
             outcome.invocation_binding.execution_id,
+            tenant_id="tenant-delegated",
         )
         assert reattach.category is DelegatedExecutionContinuationOutcomeCategory.PROVIDER_OPERATION_NOT_FOUND
     finally:
@@ -1000,7 +1017,7 @@ async def test_c2_t5_reattach_transport_failure_via_service(
         DelegatedInvocationCorrelationService(store),
         _fresh_resolver(failing),
     )
-    reattach = await continuation.reattach_by_execution_id(execution_id)
+    reattach = await continuation.reattach_by_execution_id(execution_id, tenant_id="tenant-delegated")
     assert reattach.category is DelegatedExecutionContinuationOutcomeCategory.TRANSPORT_FAILURE
 
 
@@ -1023,7 +1040,9 @@ async def test_c2_t6_t8_status_missing_correlation_mismatch(
     )
     assert outcome.invocation_binding is not None
     status = _fresh_status_service(store, subprocess_provider)
-    read = await status.read_status_by_execution_id(outcome.invocation_binding.execution_id)
+    read = await status.read_status_by_execution_id(
+        outcome.invocation_binding.execution_id, tenant_id="tenant-delegated"
+    )
     assert read.category is DelegatedExecutionStatusOutcomeCategory.STATUS_OUTCOME_CONTRACT_MISMATCH
 
 
@@ -1046,7 +1065,9 @@ async def test_c2_t9_t11_status_spoof_fail_closed(
     )
     assert outcome.invocation_binding is not None
     status = _fresh_status_service(store, subprocess_provider)
-    read = await status.read_status_by_execution_id(outcome.invocation_binding.execution_id)
+    read = await status.read_status_by_execution_id(
+        outcome.invocation_binding.execution_id, tenant_id="tenant-delegated"
+    )
     assert read.category is DelegatedExecutionStatusOutcomeCategory.STATUS_OUTCOME_CONTRACT_MISMATCH
 
 
@@ -1071,6 +1092,7 @@ async def test_c2_t12_t14_reattach_missing_correlation_mismatch(
     continuation = _fresh_continuation_service(store, subprocess_provider)
     reattach = await continuation.reattach_by_execution_id(
         outcome.invocation_binding.execution_id,
+        tenant_id="tenant-delegated",
     )
     assert reattach.category is DelegatedExecutionContinuationOutcomeCategory.CONTINUATION_OUTCOME_CONTRACT_MISMATCH
 
@@ -1096,6 +1118,7 @@ async def test_c2_t15_t17_reattach_spoof_fail_closed(
     continuation = _fresh_continuation_service(store, subprocess_provider)
     reattach = await continuation.reattach_by_execution_id(
         outcome.invocation_binding.execution_id,
+        tenant_id="tenant-delegated",
     )
     assert reattach.category is DelegatedExecutionContinuationOutcomeCategory.CONTINUATION_OUTCOME_CONTRACT_MISMATCH
 
@@ -1123,7 +1146,9 @@ async def test_c2_t18_status_error_message_sanitized(
     )
     assert outcome.invocation_binding is not None
     status = _fresh_status_service(store, subprocess_provider)
-    read = await status.read_status_by_execution_id(outcome.invocation_binding.execution_id)
+    read = await status.read_status_by_execution_id(
+        outcome.invocation_binding.execution_id, tenant_id="tenant-delegated"
+    )
     assert read.failure_message is not None
     assert "status read rejected" not in read.failure_message
     assert "worker" not in read.failure_message.lower()
@@ -1144,6 +1169,7 @@ async def test_c2_t19_reattach_error_message_sanitized(
     continuation = _fresh_continuation_service(store, subprocess_provider)
     reattach = await continuation.reattach_by_execution_id(
         outcome.invocation_binding.execution_id,
+        tenant_id="tenant-delegated",
     )
     assert reattach.failure_message is not None
     assert "reattach rejected" not in reattach.failure_message

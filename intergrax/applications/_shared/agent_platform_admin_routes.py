@@ -68,6 +68,9 @@ from intergrax.integrations.contracts.identity_provider import (
     identity_user_has_agent_platform_admin_authority,
 )
 
+# Explicit local-dev tenant, reachable only through the opt-in local-dev auth bypass (no credentials configured).
+LOCAL_DEV_ADMIN_TENANT_ID = "local-dev"
+
 _CONFLICT_ERRORS = (
     BindingRevisionConflict,
     BindingLifecycleError,
@@ -177,7 +180,7 @@ def resolve_agent_platform_admin_request_identity(
     state = _harness_auth_state_from_request(request)
     if _local_dev_auth_bypass_allowed(state):
         return RequestIdentity(
-            tenant_id="default",
+            tenant_id=LOCAL_DEV_ADMIN_TENANT_ID,
             user_id="local-dev-admin",
             principal_type=PrincipalType.USER,
             auth_subject="local-dev-admin",

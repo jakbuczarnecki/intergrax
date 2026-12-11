@@ -220,8 +220,8 @@ def test_policy_learning_apply_requires_approval() -> None:
             version_id=shadow.candidate_profile_version_id,
             expected_active_version_id=None,
         )
-    approval_store.record_approval(package.proposal_id, approver_id="owner:ops")
-    require_policy_learning_approval(package, approval_store=approval_store)
+    approval_store.record_approval(package.proposal_id, tenant_id="tenant_a", approver_id="owner:ops")
+    require_policy_learning_approval(package, tenant_id="tenant_a", approval_store=approval_store)
     result = executor.apply(
         package,
         tenant_id="tenant_a",

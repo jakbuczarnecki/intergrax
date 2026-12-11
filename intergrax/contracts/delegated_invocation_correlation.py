@@ -28,9 +28,7 @@ class DelegatedInvocationCorrelationError(RuntimeError):
     """Base error for delegated invocation correlation persistence."""
 
 
-DELEGATED_INVOCATION_CORRELATION_NOT_FOUND_MESSAGE: Final = (
-    "delegated invocation correlation was not found"
-)
+DELEGATED_INVOCATION_CORRELATION_NOT_FOUND_MESSAGE: Final = "delegated invocation correlation was not found"
 DELEGATED_INVOCATION_CORRELATION_INTEGRITY_FAILURE_MESSAGE: Final = (
     "delegated invocation correlation failed integrity validation"
 )
@@ -72,9 +70,7 @@ class DelegatedInvocationCorrelationDurabilityPolicy(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    mode: DelegatedInvocationCorrelationDurabilityMode = (
-        DelegatedInvocationCorrelationDurabilityMode.DISABLED
-    )
+    mode: DelegatedInvocationCorrelationDurabilityMode = DelegatedInvocationCorrelationDurabilityMode.DISABLED
 
 
 class DelegatedInvocationCorrelationRecord(BaseModel):
@@ -82,9 +78,7 @@ class DelegatedInvocationCorrelationRecord(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["delegated_invocation_correlation.v1"] = (
-        SCHEMA_DELEGATED_INVOCATION_CORRELATION_V1
-    )
+    schema_version: Literal["delegated_invocation_correlation.v1"] = SCHEMA_DELEGATED_INVOCATION_CORRELATION_V1
     binding: DelegatedExecutionInvocationBinding
     persisted_at: datetime
 
@@ -94,6 +88,27 @@ class DelegatedInvocationCorrelationRecord(BaseModel):
         if value.tzinfo is None:
             raise ValueError("persisted_at must be timezone-aware")
         return value
+
+
+def require_correlation_tenant_id(tenant_id: object) -> str:
+    """Normalize the tenant of a scoped correlation read; blank or non-string fails closed (FRZ-TEN-10)."""
+    if not isinstance(tenant_id, str) or not tenant_id.strip():
+        raise ValueError("tenant_id is required for delegated invocation correlation reads")
+    return tenant_id.strip()
+
+
+def correlation_record_tenant_id(record: DelegatedInvocationCorrelationRecord) -> str:
+    return record.binding.provider_invocation.tenant_id
+
+
+def correlation_record_in_tenant(
+    record: DelegatedInvocationCorrelationRecord | None,
+    tenant_id: str,
+) -> DelegatedInvocationCorrelationRecord | None:
+    """Return ``record`` only when it belongs to ``tenant_id``."""
+    if record is None or correlation_record_tenant_id(record) != tenant_id:
+        return None
+    return record
 
 
 def correlation_records_equivalent(
@@ -125,14 +140,26 @@ class DelegatedInvocationCorrelationStore(ABC):
     def get_by_execution_id(
         self,
         execution_id: ExecutionId,
+        *,
+        tenant_id: str,
     ) -> DelegatedInvocationCorrelationRecord | None:
-        """Load correlation for a canonical child execution or ``None``."""
+        """
+        Load correlation for a canonical child execution within ``tenant_id`` or ``None``.
+
+        A record that belongs to another tenant is reported exactly like a missing one.
+        """
+
+    def _require_tenant_id(self, tenant_id: str) -> str:
+        return require_correlation_tenant_id(tenant_id)
 
     def _validate_execution_id(self, execution_id: ExecutionId) -> ExecutionId:
         return validate_execution_id(execution_id)
 
 
 __all__ = [
+    "correlation_record_in_tenant",
+    "correlation_record_tenant_id",
+    "require_correlation_tenant_id",
     "DELEGATED_INVOCATION_CORRELATION_INTEGRITY_FAILURE_MESSAGE",
     "DELEGATED_INVOCATION_CORRELATION_NOT_FOUND_MESSAGE",
     "DELEGATED_INVOCATION_CORRELATION_PERSISTENCE_UNAVAILABLE_MESSAGE",

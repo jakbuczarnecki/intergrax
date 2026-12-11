@@ -38,6 +38,7 @@ from intergrax.contracts.delegated_invocation_correlation import (
     DelegatedInvocationCorrelationDurabilityMode,
     DelegatedInvocationCorrelationDurabilityPolicy,
     DelegatedInvocationCorrelationIntegrityError,
+    DelegatedInvocationCorrelationNotFoundError,
     DelegatedInvocationCorrelationPersistenceError,
     DelegatedInvocationCorrelationRecord,
     DelegatedInvocationCorrelationStore,
@@ -229,8 +230,10 @@ class CountingCorrelationStore(DelegatedInvocationCorrelationStore):
     def get_by_execution_id(
         self,
         execution_id,
+        *,
+        tenant_id: str,
     ) -> DelegatedInvocationCorrelationRecord | None:
-        return self._inner.get_by_execution_id(execution_id)
+        return self._inner.get_by_execution_id(execution_id, tenant_id=tenant_id)
 
 
 class FailingCorrelationStore(DelegatedInvocationCorrelationStore):
@@ -241,7 +244,7 @@ class FailingCorrelationStore(DelegatedInvocationCorrelationStore):
     def persist(self, record: DelegatedInvocationCorrelationRecord) -> None:
         raise DelegatedInvocationCorrelationPersistenceError("injected persistence failure")
 
-    def get_by_execution_id(self, execution_id):
+    def get_by_execution_id(self, execution_id, *, tenant_id: str):
         return None
 
 
@@ -256,7 +259,7 @@ class _RaisingCorrelationStore(DelegatedInvocationCorrelationStore):
     def persist(self, record: DelegatedInvocationCorrelationRecord) -> None:
         raise self._exc
 
-    def get_by_execution_id(self, execution_id):
+    def get_by_execution_id(self, execution_id, *, tenant_id: str):
         return None
 
 
@@ -273,7 +276,7 @@ class PluginCorrelationStore(DelegatedInvocationCorrelationStore):
     def persist(self, record: DelegatedInvocationCorrelationRecord) -> None:
         self._records[str(record.binding.execution_id)] = record
 
-    def get_by_execution_id(self, execution_id):
+    def get_by_execution_id(self, execution_id, *, tenant_id: str):
         return self._records.get(str(execution_id))
 
 
@@ -363,6 +366,7 @@ async def test_s2c_t1_persist_platform_issued_binding() -> None:
     child_id = outcome.invocation_binding.execution_id
     loaded = DelegatedInvocationCorrelationService(backend).load_binding_by_execution_id(
         child_id,
+        tenant_id="tenant-delegated",
     )
     assert loaded == outcome.invocation_binding
 
@@ -380,6 +384,7 @@ async def test_s2c_t2_lookup_by_execution_id() -> None:
     assert outcome.result is not None
     binding = DelegatedInvocationCorrelationService(backend).load_binding_by_execution_id(
         outcome.result.child_execution_id,
+        tenant_id="tenant-delegated",
     )
     assert binding.provider_invocation.invocation_id == "inv-correlation-1"
 
@@ -390,7 +395,7 @@ def test_s2c_t3_idempotent_same_write() -> None:
     binding = _sample_binding()
     service.persist_binding(binding)
     service.persist_binding(binding)
-    assert store.get_by_execution_id(binding.execution_id) is not None
+    assert store.get_by_execution_id(binding.execution_id, tenant_id="tenant-delegated") is not None
 
 
 def test_s2c_t4_conflicting_write() -> None:
@@ -409,8 +414,27 @@ def test_s2c_t4_conflicting_write() -> None:
         service.persist_binding(other)
 
 
-@pytest.mark.skip(reason="delegated correlation is execution-scoped; no tenant dimension in S2A")
-def test_s2c_t5_wrong_tenant() -> None: ...
+def test_s2c_t5_wrong_tenant_reads_as_not_found() -> None:
+    """AFS-W3-18 / FRZ-TEN-10: a correlation of tenant A is invisible to tenant B (store and lookup)."""
+    store = InMemoryDelegatedInvocationCorrelationStore()
+    service = DelegatedInvocationCorrelationService(store)
+    binding = _sample_binding()
+    service.persist_binding(binding)
+
+    assert store.get_by_execution_id(binding.execution_id, tenant_id="tenant-delegated") is not None
+    assert store.get_by_execution_id(binding.execution_id, tenant_id="tenant-other") is None
+    with pytest.raises(DelegatedInvocationCorrelationNotFoundError):
+        service.load_binding_by_execution_id(binding.execution_id, tenant_id="tenant-other")
+
+
+@pytest.mark.parametrize("tenant", ["", "   "])
+def test_s2c_t5_blank_tenant_read_is_refused(tenant: str) -> None:
+    store = InMemoryDelegatedInvocationCorrelationStore()
+    binding = _sample_binding()
+    DelegatedInvocationCorrelationService(store).persist_binding(binding)
+
+    with pytest.raises(ValueError, match="tenant_id"):
+        store.get_by_execution_id(binding.execution_id, tenant_id=tenant)
 
 
 def test_s2c_t6_storage_corruption() -> None:
@@ -432,6 +456,7 @@ async def test_s2c_t7_restart_like_lookup() -> None:
     service_b = DelegatedInvocationCorrelationService(shared)
     recovered = service_b.load_binding_by_execution_id(
         outcome.invocation_binding.execution_id,
+        tenant_id="tenant-delegated",
     )
     assert recovered == outcome.invocation_binding
 
@@ -447,7 +472,7 @@ def test_s2c_t9_plugin_store() -> None:
     service = DelegatedInvocationCorrelationService(store)
     binding = _sample_binding()
     service.persist_binding(binding)
-    assert service.load_binding_by_execution_id(binding.execution_id) == binding
+    assert service.load_binding_by_execution_id(binding.execution_id, tenant_id="tenant-delegated") == binding
 
 
 def test_s2c_t10_no_concrete_vendor_import() -> None:
@@ -658,7 +683,9 @@ async def test_c1_t10_non_durable_test_mode_uses_in_memory() -> None:
     )
     outcome = await _run_under_root(service)
     assert outcome.invocation_binding is not None
-    assert backend.get_by_execution_id(outcome.invocation_binding.execution_id) is not None
+    assert (
+        backend.get_by_execution_id(outcome.invocation_binding.execution_id, tenant_id="tenant-delegated") is not None
+    )
 
 
 def test_c1_t11_wire_helper_without_durable_backend_fails() -> None:

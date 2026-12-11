@@ -840,6 +840,7 @@ async def test_s2c2_c1_t6_durable_control_not_found() -> None:
     outcome = await durable.apply_control_by_execution_id(
         mint_execution_id(),
         DelegatedExecutionControlOperation.CANCEL,
+        tenant_id="tenant-delegated",
     )
     assert outcome.category is DelegatedExecutionDurableControlOutcomeCategory.CORRELATION_NOT_FOUND
     assert outcome.failure_message == DELEGATED_INVOCATION_CORRELATION_NOT_FOUND_MESSAGE
@@ -851,7 +852,7 @@ async def test_s2c2_c1_t7_durable_control_integrity_failure() -> None:
     provider = FakeControlProvider()
 
     class BrokenLookup:
-        def load_binding_by_execution_id(self, execution_id: object):
+        def load_binding_by_execution_id(self, execution_id: object, *, tenant_id: str):
             raise DelegatedInvocationCorrelationIntegrityError("corrupt")
 
     durable = DelegatedExecutionDurableControlService(
@@ -861,6 +862,7 @@ async def test_s2c2_c1_t7_durable_control_integrity_failure() -> None:
     outcome = await durable.apply_control_by_execution_id(
         mint_execution_id(),
         DelegatedExecutionControlOperation.CANCEL,
+        tenant_id="tenant-delegated",
     )
     assert outcome.category is DelegatedExecutionDurableControlOutcomeCategory.CORRELATION_INTEGRITY_FAILURE
     assert outcome.failure_message == DELEGATED_INVOCATION_CORRELATION_INTEGRITY_FAILURE_MESSAGE
@@ -872,7 +874,7 @@ async def test_s2c2_c1_t8_durable_control_persistence_failure() -> None:
     provider = FakeControlProvider()
 
     class BrokenLookup:
-        def load_binding_by_execution_id(self, execution_id: object):
+        def load_binding_by_execution_id(self, execution_id: object, *, tenant_id: str):
             raise DelegatedInvocationCorrelationPersistenceError("down")
 
     durable = DelegatedExecutionDurableControlService(
@@ -882,6 +884,7 @@ async def test_s2c2_c1_t8_durable_control_persistence_failure() -> None:
     outcome = await durable.apply_control_by_execution_id(
         mint_execution_id(),
         DelegatedExecutionControlOperation.CANCEL,
+        tenant_id="tenant-delegated",
     )
     assert outcome.category is DelegatedExecutionDurableControlOutcomeCategory.CORRELATION_PERSISTENCE_UNAVAILABLE
     assert provider._cancel_calls == []
@@ -893,7 +896,7 @@ async def test_s2c2_c1_t11_resolver_not_called_on_lookup_failure() -> None:
     resolver = _TrackingResolver(provider)
 
     class BrokenLookup:
-        def load_binding_by_execution_id(self, execution_id: object):
+        def load_binding_by_execution_id(self, execution_id: object, *, tenant_id: str):
             raise DelegatedInvocationCorrelationNotFoundError(
                 DELEGATED_INVOCATION_CORRELATION_NOT_FOUND_MESSAGE,
             )
@@ -902,6 +905,7 @@ async def test_s2c2_c1_t11_resolver_not_called_on_lookup_failure() -> None:
     await durable.apply_control_by_execution_id(
         mint_execution_id(),
         DelegatedExecutionControlOperation.CANCEL,
+        tenant_id="tenant-delegated",
     )
     assert resolver.resolve_calls == 0
     assert provider._cancel_calls == []
@@ -915,6 +919,7 @@ async def test_s2c2_c1_t13_real_durable_control_success() -> None:
     outcome = await durable.apply_control_by_execution_id(
         binding.execution_id,
         DelegatedExecutionControlOperation.CANCEL,
+        tenant_id="tenant-delegated",
     )
     assert outcome.category is DelegatedExecutionDurableControlOutcomeCategory.RESOLVED_CONTROL
     assert outcome.control_outcome is not None
@@ -933,6 +938,7 @@ async def test_s2c2_c1_t14_provider_unavailable_with_real_binding() -> None:
     outcome = await durable.apply_control_by_execution_id(
         binding.execution_id,
         DelegatedExecutionControlOperation.CANCEL,
+        tenant_id="tenant-delegated",
     )
     assert outcome.category is DelegatedExecutionDurableControlOutcomeCategory.RESOLVED_CONTROL
     assert outcome.control_outcome is not None
@@ -953,6 +959,7 @@ async def test_s2c2_c1_t15_provider_id_mismatch_fail_closed() -> None:
     outcome = await durable.apply_control_by_execution_id(
         binding.execution_id,
         DelegatedExecutionControlOperation.CANCEL,
+        tenant_id="tenant-delegated",
     )
     assert (
         outcome.control_outcome is not None

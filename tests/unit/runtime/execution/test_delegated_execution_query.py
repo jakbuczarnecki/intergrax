@@ -47,6 +47,7 @@ from intergrax.contracts.delegated_execution_status import (
 from intergrax.contracts.delegated_invocation_correlation import (
     DELEGATED_INVOCATION_CORRELATION_PERSISTENCE_UNAVAILABLE_MESSAGE,
     DelegatedInvocationCorrelationIntegrityError,
+    DelegatedInvocationCorrelationNotFoundError,
     DelegatedInvocationCorrelationPersistenceError,
     DelegatedInvocationCorrelationRecord,
 )
@@ -220,7 +221,7 @@ def test_s2c3_t1_list_first_page() -> None:
     correlation, query_service = _query_stack()
     _persist_many(correlation, 5)
     page = query_service.query_delegated_executions(
-        DelegatedInvocationCorrelationQuery(page_size=2),
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", page_size=2),
     )
     assert len(page.items) == 2
     assert page.has_more is True
@@ -233,10 +234,10 @@ def test_s2c3_t2_second_page_no_duplicates() -> None:
     correlation, query_service = _query_stack()
     bindings = _persist_many(correlation, 5)
     first = query_service.query_delegated_executions(
-        DelegatedInvocationCorrelationQuery(page_size=2),
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", page_size=2),
     )
     second = query_service.query_delegated_executions(
-        DelegatedInvocationCorrelationQuery(page_size=2, cursor=first.next_cursor),
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", page_size=2, cursor=first.next_cursor),
     )
     first_ids = {str(item.execution_id) for item in first.items}
     second_ids = {str(item.execution_id) for item in second.items}
@@ -248,7 +249,11 @@ def test_s2c3_t2_second_page_no_duplicates() -> None:
 
 def test_s2c3_t3_empty_result() -> None:
     _, query_service = _query_stack()
-    page = query_service.query_delegated_executions(DelegatedInvocationCorrelationQuery())
+    page = query_service.query_delegated_executions(
+        DelegatedInvocationCorrelationQuery(
+            tenant_id="tenant-delegated",
+        )
+    )
     assert page.items == ()
     assert page.next_cursor is None
     assert page.has_more is False
@@ -257,13 +262,14 @@ def test_s2c3_t3_empty_result() -> None:
 def test_s2c3_t4_page_limit_max_validation() -> None:
     with pytest.raises(ValidationError):
         DelegatedInvocationCorrelationQuery(
+            tenant_id="tenant-delegated",
             page_size=MAX_DELEGATED_CORRELATION_QUERY_PAGE_SIZE + 1,
         )
 
 
 def test_s2c3_t5_page_limit_zero_validation() -> None:
     with pytest.raises(ValidationError):
-        DelegatedInvocationCorrelationQuery(page_size=0)
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", page_size=0)
 
 
 def test_s2c3_t6_filter_parent_execution() -> None:
@@ -273,7 +279,7 @@ def test_s2c3_t6_filter_parent_execution() -> None:
     _persist_many(correlation, 2, parent=parent)
     _persist_many(correlation, 3, parent=other_parent)
     page = query_service.query_delegated_executions(
-        DelegatedInvocationCorrelationQuery(parent_execution_id=parent, page_size=10),
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", parent_execution_id=parent, page_size=10),
     )
     assert len(page.items) == 2
     assert all(item.parent_execution_id == parent for item in page.items)
@@ -284,7 +290,7 @@ def test_s2c3_t7_filter_provider() -> None:
     _persist_many(correlation, 2, provider_id="alpha")
     _persist_many(correlation, 3, provider_id="beta")
     page = query_service.query_delegated_executions(
-        DelegatedInvocationCorrelationQuery(provider_id="alpha", page_size=10),
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", provider_id="alpha", page_size=10),
     )
     assert len(page.items) == 2
     assert all(item.provider_id == "alpha" for item in page.items)
@@ -296,6 +302,7 @@ def test_s2c3_t8_filter_time_window() -> None:
     _persist_many(correlation, 1, base_time=_T0 + timedelta(hours=2))
     page = query_service.query_delegated_executions(
         DelegatedInvocationCorrelationQuery(
+            tenant_id="tenant-delegated",
             persisted_from=_T0 + timedelta(hours=1),
             persisted_to=_T0 + timedelta(hours=3),
             page_size=10,
@@ -312,6 +319,7 @@ def test_s2c3_t9_combined_filters_and() -> None:
     _persist_many(correlation, 2, parent=parent, provider_id="drop")
     page = query_service.query_delegated_executions(
         DelegatedInvocationCorrelationQuery(
+            tenant_id="tenant-delegated",
             parent_execution_id=parent,
             provider_id="keep",
             page_size=10,
@@ -329,7 +337,7 @@ def test_s2c3_t10_deterministic_order_equal_persisted_at() -> None:
         correlation.persist_binding(binding, persisted_at=same_time)
         bindings.append(binding)
     page = query_service.query_delegated_executions(
-        DelegatedInvocationCorrelationQuery(page_size=10),
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", page_size=10),
     )
     ids = [str(item.execution_id) for item in page.items]
     assert ids == sorted(ids, reverse=True)
@@ -339,7 +347,7 @@ def test_s2c3_t11_cursor_opaque() -> None:
     correlation, query_service = _query_stack()
     _persist_many(correlation, 4)
     first = query_service.query_delegated_executions(
-        DelegatedInvocationCorrelationQuery(page_size=2),
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", page_size=2),
     )
     assert first.next_cursor is not None
     raw = base64.urlsafe_b64decode(first.next_cursor + "==")
@@ -350,7 +358,7 @@ def test_s2c3_t12_cursor_invalid() -> None:
     _, query_service = _query_stack()
     with pytest.raises(DelegatedExecutionQueryInvalidCursorError) as exc:
         query_service.query_delegated_executions(
-            DelegatedInvocationCorrelationQuery(cursor="not-a-valid-cursor"),
+            DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", cursor="not-a-valid-cursor"),
         )
     assert str(exc.value) == DELEGATED_EXECUTION_QUERY_INVALID_CURSOR_MESSAGE
 
@@ -379,7 +387,9 @@ def test_s2c3_t13_corrupted_record_fail_closed() -> None:
     )
     service = DelegatedExecutionQueryService(query_store)
     with pytest.raises(DelegatedInvocationCorrelationIntegrityError):
-        service.query_delegated_executions(DelegatedInvocationCorrelationQuery(page_size=10))
+        service.query_delegated_executions(
+            DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", page_size=10)
+        )
 
 
 def test_s2c3_t14_storage_unavailable() -> None:
@@ -396,7 +406,11 @@ def test_s2c3_t14_storage_unavailable() -> None:
 
     service = DelegatedExecutionQueryService(BrokenStore())
     with pytest.raises(DelegatedInvocationCorrelationPersistenceError) as exc:
-        service.query_delegated_executions(DelegatedInvocationCorrelationQuery())
+        service.query_delegated_executions(
+            DelegatedInvocationCorrelationQuery(
+                tenant_id="tenant-delegated",
+            )
+        )
     assert str(exc.value) == DELEGATED_INVOCATION_CORRELATION_PERSISTENCE_UNAVAILABLE_MESSAGE
     assert "mongo" not in str(exc.value)
 
@@ -421,7 +435,11 @@ async def test_s2c3_t15_no_provider_calls() -> None:
 
     correlation, query_service = _query_stack()
     _persist_many(correlation, 1)
-    _ = query_service.query_delegated_executions(DelegatedInvocationCorrelationQuery())
+    _ = query_service.query_delegated_executions(
+        DelegatedInvocationCorrelationQuery(
+            tenant_id="tenant-delegated",
+        )
+    )
     _ = ExplodingProvider()
 
 
@@ -430,9 +448,9 @@ def test_s2c3_t16_no_correlation_writes() -> None:
     correlation = DelegatedInvocationCorrelationService(write_store)
     bindings = _persist_many(correlation, 2)
     service = DelegatedExecutionQueryService(query_store)
-    service.query_delegated_executions(DelegatedInvocationCorrelationQuery(page_size=10))
+    service.query_delegated_executions(DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", page_size=10))
     for binding in bindings:
-        assert correlation.load_binding_by_execution_id(binding.execution_id) == binding
+        assert correlation.load_binding_by_execution_id(binding.execution_id, tenant_id="tenant-delegated") == binding
 
 
 def test_s2c3_t17_query_store_pluginability() -> None:
@@ -448,7 +466,9 @@ def test_s2c3_t17_query_store_pluginability() -> None:
             return DelegatedInvocationCorrelationQueryStorePage(records=(), has_more=False)
 
     page = DelegatedExecutionQueryService(StaticQueryStore()).query_delegated_executions(
-        DelegatedInvocationCorrelationQuery(),
+        DelegatedInvocationCorrelationQuery(
+            tenant_id="tenant-delegated",
+        ),
     )
     assert page.items == ()
 
@@ -483,7 +503,7 @@ def test_s2c3_t22_s2c1_regression_exact_lookup() -> None:
     correlation = DelegatedInvocationCorrelationService(store)
     binding = _binding()
     correlation.persist_binding(binding, persisted_at=_T0)
-    loaded = correlation.load_binding_by_execution_id(binding.execution_id)
+    loaded = correlation.load_binding_by_execution_id(binding.execution_id, tenant_id="tenant-delegated")
     assert loaded == binding
 
 
@@ -539,7 +559,7 @@ async def test_s2c3_t23_s2c2_regression_status_lookup() -> None:
         ),
         clock=lambda: _T0,
     )
-    outcome = await status.read_status_by_execution_id(binding.execution_id)
+    outcome = await status.read_status_by_execution_id(binding.execution_id, tenant_id="tenant-delegated")
     assert outcome.category is DelegatedExecutionStatusOutcomeCategory.AVAILABLE
 
 
@@ -554,14 +574,14 @@ def test_s2c3_t24_restart_like_durable_query() -> None:
     binding = _binding()
     correlation.persist_binding(binding, persisted_at=_T0)
     page_a = DelegatedExecutionQueryService(query_a).query_delegated_executions(
-        DelegatedInvocationCorrelationQuery(page_size=10),
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", page_size=10),
     )
     query_b = DocumentStoreDelegatedInvocationCorrelationQueryStore(
         doc,
         cursor_secret=_CURSOR_SECRET,
     )
     page_b = DelegatedExecutionQueryService(query_b).query_delegated_executions(
-        DelegatedInvocationCorrelationQuery(page_size=10),
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", page_size=10),
     )
     assert len(page_a.items) == 1
     assert page_a.items[0].execution_id == binding.execution_id
@@ -575,13 +595,16 @@ def test_s2c3_t26_query_view_has_no_physical_status() -> None:
 def test_s2c3_time_window_validation() -> None:
     with pytest.raises(ValidationError):
         DelegatedInvocationCorrelationQuery(
+            tenant_id="tenant-delegated",
             persisted_from=_T0 + timedelta(hours=2),
             persisted_to=_T0,
         )
 
 
 def test_s2c3_default_page_size_matches_canonical() -> None:
-    query = DelegatedInvocationCorrelationQuery()
+    query = DelegatedInvocationCorrelationQuery(
+        tenant_id="tenant-delegated",
+    )
     assert query.page_size == DEFAULT_DELEGATED_CORRELATION_QUERY_PAGE_SIZE
 
 
@@ -704,7 +727,7 @@ def test_c1_t1_rare_filter_bounded_backend_scan() -> None:
     )
     service = DelegatedExecutionQueryService(query_store)
     page = service.query_delegated_executions(
-        DelegatedInvocationCorrelationQuery(provider_id="needle", page_size=100),
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", provider_id="needle", page_size=100),
     )
     assert len(page.items) == 1
     assert doc.query_call_count == 1
@@ -736,7 +759,7 @@ def test_c1_t2_short_page_when_scan_budget_exhausted() -> None:
     )
     service = DelegatedExecutionQueryService(query_store)
     page = service.query_delegated_executions(
-        DelegatedInvocationCorrelationQuery(provider_id="keep", page_size=100),
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", provider_id="keep", page_size=100),
     )
     assert len(page.items) == 13
     assert page.has_more is True
@@ -752,11 +775,11 @@ def test_c1_t3_next_page_resumes_backend_cursor() -> None:
     )
     service = DelegatedExecutionQueryService(query_store)
     first = service.query_delegated_executions(
-        DelegatedInvocationCorrelationQuery(page_size=100),
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", page_size=100),
     )
     assert first.has_more is True
     service.query_delegated_executions(
-        DelegatedInvocationCorrelationQuery(page_size=100, cursor=first.next_cursor),
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", page_size=100, cursor=first.next_cursor),
     )
     assert doc.query_call_count == 2
     assert doc.query_cursors_used[1] is not None
@@ -772,10 +795,10 @@ def test_c1_t4_no_rescan_of_previous_backend_pages() -> None:
     )
     service = DelegatedExecutionQueryService(query_store)
     first = service.query_delegated_executions(
-        DelegatedInvocationCorrelationQuery(page_size=100),
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", page_size=100),
     )
     service.query_delegated_executions(
-        DelegatedInvocationCorrelationQuery(page_size=100, cursor=first.next_cursor),
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", page_size=100, cursor=first.next_cursor),
     )
     assert doc.query_cursors_used[0] is None
     assert doc.query_cursors_used[1] is not None
@@ -786,11 +809,12 @@ def test_c1_t7_cursor_query_binding_rejects_filter_change() -> None:
     correlation, query_service = _query_stack()
     _persist_many(correlation, 4)
     first = query_service.query_delegated_executions(
-        DelegatedInvocationCorrelationQuery(page_size=2),
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", page_size=2),
     )
     with pytest.raises(DelegatedExecutionQueryInvalidCursorError):
         query_service.query_delegated_executions(
             DelegatedInvocationCorrelationQuery(
+                tenant_id="tenant-delegated",
                 page_size=2,
                 cursor=first.next_cursor,
                 provider_id="other",
@@ -802,12 +826,12 @@ def test_c1_t8_cursor_tampering_rejected() -> None:
     correlation, query_service = _query_stack()
     _persist_many(correlation, 3)
     first = query_service.query_delegated_executions(
-        DelegatedInvocationCorrelationQuery(page_size=1),
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", page_size=1),
     )
     tampered = f"{first.next_cursor}invalid"
     with pytest.raises(DelegatedExecutionQueryInvalidCursorError):
         query_service.query_delegated_executions(
-            DelegatedInvocationCorrelationQuery(page_size=1, cursor=tampered),
+            DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", page_size=1, cursor=tampered),
         )
 
 
@@ -820,10 +844,10 @@ def test_c1_t9_cursor_backend_continuation_roundtrip() -> None:
     )
     service = DelegatedExecutionQueryService(query_store)
     first = service.query_delegated_executions(
-        DelegatedInvocationCorrelationQuery(page_size=50),
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", page_size=50),
     )
     second = service.query_delegated_executions(
-        DelegatedInvocationCorrelationQuery(page_size=50, cursor=first.next_cursor),
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", page_size=50, cursor=first.next_cursor),
     )
     first_ids = {str(item.execution_id) for item in first.items}
     second_ids = {str(item.execution_id) for item in second.items}
@@ -836,7 +860,7 @@ def test_c1_t11_legacy_record_exact_lookup() -> None:
     correlation = DelegatedInvocationCorrelationService(write)
     binding = _binding()
     correlation.persist_binding(binding, persisted_at=_T0)
-    loaded = correlation.load_binding_by_execution_id(binding.execution_id)
+    loaded = correlation.load_binding_by_execution_id(binding.execution_id, tenant_id="tenant-delegated")
     assert loaded == binding
 
 
@@ -860,6 +884,7 @@ def test_c1_t12_legacy_record_query_discoverability() -> None:
     )
     page = DelegatedExecutionQueryService(query_store).query_delegated_executions(
         DelegatedInvocationCorrelationQuery(
+            tenant_id="tenant-delegated",
             parent_execution_id=binding.parent_execution_id,
             page_size=10,
         ),
@@ -892,7 +917,7 @@ def test_c1_t14_mixed_legacy_and_indexed_dataset() -> None:
         cursor_secret=_CURSOR_SECRET,
     )
     page = DelegatedExecutionQueryService(query_store).query_delegated_executions(
-        DelegatedInvocationCorrelationQuery(page_size=10),
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", page_size=10),
     )
     assert len(page.items) == 2
 
@@ -910,7 +935,7 @@ def test_c1_t15_run_id_filter_bounded() -> None:
         cursor_secret=_CURSOR_SECRET,
     )
     page = DelegatedExecutionQueryService(query_store).query_delegated_executions(
-        DelegatedInvocationCorrelationQuery(run_id=target_run, page_size=30),
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", run_id=target_run, page_size=30),
     )
     assert len(page.items) == 1
     assert doc.query_call_count == 1
@@ -1248,3 +1273,56 @@ def test_c2_t24_max_one_backend_page_per_call() -> None:
         request=DelegatedCorrelationQueryIndexBackfillRequest(scan_limit=100),
     )
     assert doc.query_call_count == 1
+
+
+def _binding_of_tenant(tenant_id: str) -> DelegatedExecutionInvocationBinding:
+    binding = _binding(invocation_id=f"inv-{tenant_id}")
+    return binding.model_copy(
+        update={"provider_invocation": binding.provider_invocation.model_copy(update={"tenant_id": tenant_id})},
+    )
+
+
+def test_afs_w3_18_query_never_returns_another_tenants_correlation() -> None:
+    """AFS-W3-18 / FRZ-TEN-10: list reads are tenant-scoped (in-memory adapter)."""
+    correlation, query_service = _query_stack()
+    own = _binding_of_tenant("tenant-delegated")
+    foreign = _binding_of_tenant("tenant-other")
+    correlation.persist_binding(own, persisted_at=_T0)
+    correlation.persist_binding(foreign, persisted_at=_T0)
+
+    own_page = query_service.query_delegated_executions(
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated")
+    )
+    other_page = query_service.query_delegated_executions(DelegatedInvocationCorrelationQuery(tenant_id="tenant-other"))
+    empty_page = query_service.query_delegated_executions(DelegatedInvocationCorrelationQuery(tenant_id="tenant-none"))
+
+    assert [str(item.execution_id) for item in own_page.items] == [str(own.execution_id)]
+    assert [str(item.execution_id) for item in other_page.items] == [str(foreign.execution_id)]
+    assert empty_page.items == ()
+
+
+def test_afs_w3_18_query_requires_a_tenant() -> None:
+    with pytest.raises(ValueError):
+        DelegatedInvocationCorrelationQuery.model_validate({})
+    with pytest.raises(ValueError):
+        DelegatedInvocationCorrelationQuery(tenant_id="   ")
+
+
+def test_afs_w3_18_document_store_reads_are_tenant_scoped() -> None:
+    doc = InMemoryDocumentStore(cursor_secret=_CURSOR_SECRET)
+    write = DocumentStoreDelegatedInvocationCorrelationStore(doc)
+    query_store = DocumentStoreDelegatedInvocationCorrelationQueryStore(doc, cursor_secret=_CURSOR_SECRET)
+    correlation = DelegatedInvocationCorrelationService(write)
+    own = _binding_of_tenant("tenant-delegated")
+    foreign = _binding_of_tenant("tenant-other")
+    correlation.persist_binding(own, persisted_at=_T0)
+    correlation.persist_binding(foreign, persisted_at=_T0)
+
+    assert write.get_by_execution_id(own.execution_id, tenant_id="tenant-delegated") is not None
+    assert write.get_by_execution_id(own.execution_id, tenant_id="tenant-other") is None
+    with pytest.raises(DelegatedInvocationCorrelationNotFoundError):
+        correlation.load_binding_by_execution_id(foreign.execution_id, tenant_id="tenant-delegated")
+    page = DelegatedExecutionQueryService(query_store).query_delegated_executions(
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-other"),
+    )
+    assert [str(item.execution_id) for item in page.items] == [str(foreign.execution_id)]

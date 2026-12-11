@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 from intergrax.agents.authoring.runtime_tool_helpers import (
     exec_ctx_from_step,
     request_metadata,
@@ -148,6 +150,14 @@ def _failure_result(
     return _result_to_output(result)
 
 
+def job_tenant_id(metadata: Mapping[str, object]) -> str | None:
+    """Tenant of the qualifier job from request metadata; ``None`` when absent (FRZ-TEN-10: no default tenant)."""
+    raw = metadata.get("tenant_id")
+    if isinstance(raw, str) and raw.strip():
+        return raw.strip()
+    return None
+
+
 async def run_model_routing_job(
     step_ctx: AgentStepContext,
     *,
@@ -181,8 +191,13 @@ async def run_model_routing_job(
             request=request,
         )
 
-    tenant_raw = metadata.get("tenant_id")
-    tenant_id = str(tenant_raw).strip() if isinstance(tenant_raw, str) and str(tenant_raw).strip() else "default"
+    tenant_id = job_tenant_id(metadata)
+    if tenant_id is None:
+        return _failure_result(
+            run_id=step_ctx.run_id,
+            reason="tenant_id_required",
+            request=request,
+        )
     routing_context = request.routing_context(tenant_id)
 
     allowed_profiles = routing_profile.allowed_profiles or (routing_profile.default_profile,)

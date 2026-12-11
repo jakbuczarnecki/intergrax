@@ -12,9 +12,9 @@ from collections.abc import Mapping
 from pydantic import ValidationError
 
 from intergrax.contracts.delegated_correlation_query_index_backfill import (
+    MAX_DELEGATED_CORRELATION_BACKEND_PAGES_PER_BACKFILL_CALL,
     DelegatedCorrelationQueryIndexBackfillPage,
     DelegatedCorrelationQueryIndexBackfillRequest,
-    MAX_DELEGATED_CORRELATION_BACKEND_PAGES_PER_BACKFILL_CALL,
 )
 from intergrax.contracts.delegated_execution_query import (
     delegated_correlation_backend_scan_limit,
@@ -28,7 +28,10 @@ from intergrax.contracts.delegated_invocation_correlation import (
     DelegatedInvocationCorrelationPersistenceError,
     DelegatedInvocationCorrelationRecord,
     DelegatedInvocationCorrelationStore,
+    correlation_record_in_tenant,
+    correlation_record_tenant_id,
     correlation_records_equivalent,
+    require_correlation_tenant_id,
 )
 from intergrax.contracts.execution_identity import ExecutionId, validate_execution_id
 from intergrax.integrations.contracts.document_store import (
@@ -139,9 +142,14 @@ class InMemoryDelegatedInvocationCorrelationStore(DelegatedInvocationCorrelation
     def get_by_execution_id(
         self,
         execution_id: ExecutionId,
+        *,
+        tenant_id: str,
     ) -> DelegatedInvocationCorrelationRecord | None:
         key = str(validate_execution_id(execution_id))
-        return self._backend.get_record(key)
+        return correlation_record_in_tenant(
+            self._backend.get_record(key),
+            require_correlation_tenant_id(tenant_id),
+        )
 
 
 class DocumentStoreDelegatedInvocationCorrelationStore(
@@ -179,7 +187,10 @@ class DocumentStoreDelegatedInvocationCorrelationStore(
             },
         )
         if not self._document_store.put_if_absent(document):
-            stored = self.get_by_execution_id(record.binding.execution_id)
+            stored = self.get_by_execution_id(
+                record.binding.execution_id,
+                tenant_id=correlation_record_tenant_id(record),
+            )
             if stored is not None and correlation_records_equivalent(stored, record):
                 return
             raise DelegatedInvocationCorrelationConflictError(
@@ -189,12 +200,15 @@ class DocumentStoreDelegatedInvocationCorrelationStore(
     def get_by_execution_id(
         self,
         execution_id: ExecutionId,
+        *,
+        tenant_id: str,
     ) -> DelegatedInvocationCorrelationRecord | None:
+        scoped_tenant = require_correlation_tenant_id(tenant_id)
         row_key = str(validate_execution_id(execution_id))
         document = self._document_store.get(_DOCUMENT_PARTITION, row_key)
         if document is None:
             return None
-        return _document_to_correlation(document)
+        return correlation_record_in_tenant(_document_to_correlation(document), scoped_tenant)
 
 
 def _document_to_correlation(
@@ -233,8 +247,7 @@ def backfill_correlation_document_query_index(
         )
     elif scan_limit is not None or cursor is not None:
         raise TypeError(
-            "pass either request=DelegatedCorrelationQueryIndexBackfillRequest "
-            "or scan_limit/cursor, not both",
+            "pass either request=DelegatedCorrelationQueryIndexBackfillRequest or scan_limit/cursor, not both",
         )
     _ = MAX_DELEGATED_CORRELATION_BACKEND_PAGES_PER_BACKFILL_CALL
     scan_limit = request.scan_limit

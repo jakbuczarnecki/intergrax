@@ -119,12 +119,12 @@ def test_tx_p0_r3_head_q04_unknown_family_clustered_not_zeroed() -> None:
 def test_tx_p0_r3r1_head_q01_positive_surfaces_group_into_mechanisms() -> None:
     report = carrier_semantics_report()
     review = report.authority_review
-    assert len(review.actual_mint_rewrite_surfaces) == 37
+    assert len(review.actual_mint_rewrite_surfaces) == 35
     assert len(review.authority_mechanisms) < len(review.actual_mint_rewrite_surfaces)
     summary = summarize_authority_mechanism_review(review)
-    assert summary["positive_mint_rewrite_surfaces"] == 37
+    assert summary["positive_mint_rewrite_surfaces"] == 35
     assert summary["authority_mechanisms_total"] == len(review.authority_mechanisms)
-    assert summary["authority_mechanisms_total"] == 22
+    assert summary["authority_mechanisms_total"] == 21
     assert review.scope_domain_fallback + review.scope_unknown == len(review.authority_mechanisms)
     assert review.duplicate_confirmed == 0
     assert review.duplicate_proven_no_duplicate == 0
