@@ -113,6 +113,31 @@ def record_refusal(rec: dict, decision: Decision, now: float) -> None:
     }
 
 
+def handed_back(it: dict) -> bool:
+    """The item's last executor handed back DONE: its result exists until another executor runs it."""
+    back = it.get("handed_back") or {}
+    return bool(back.get("agent")) and back.get("agent") == (it.get("settled_by") or {}).get("agent")
+
+
+def recover_hand_back(it: dict, agent: str, word: str, now: float) -> bool:
+    """A ``DONE`` of the executor that was last settled on ``it`` as failed (no hand-back seen: its turn ended on a
+    wait, its notification was lost, the session restarted) makes the item ``delivered``: the orchestrator verifies
+    and accepts it as any other. Attempts, retry counter and the earlier reason stay; an item another executor runs
+    or that is already delivered or done is never touched."""
+    if word != "DONE" or it["state"] not in ("failed", "blocked", "ready") or it.get("producer"):
+        return False
+    if (it.get("settled_by") or {}).get("agent") != agent or handed_back(it):
+        return False
+    if it["state"] == "blocked" and "without a hand-back" not in str(it.get("reason") or ""):
+        return False  # blocked for another cause (BLOCKED hand-back, dependency, Operator): not a lost result
+    was = it.get("reason") or it["state"]
+    it.pop("recover", None)
+    it["state"] = "delivered"
+    it["handed_back"] = {"agent": agent, "at": now}
+    it["reason"] = f"late hand-back of executor {agent} recovered; was: {was}"
+    return True
+
+
 def _requeue(it: dict, why: str, release: bool = True) -> dict:
     n = it.get("attempts", 0) + 1
     return {
@@ -133,7 +158,7 @@ def apply_actions(rec: dict, actions: list[dict], gdir: Path | None = None) -> l
         item["state"], item["attempts"] = act["state"], act.get("attempts", item.get("attempts", 0))
         item["last_digest"] = item.get("input")
         why = str(act.get("why") or "")
-        if why in ("dead-producer", "dead-wait", "input-changed"):
+        if why in ("dead-producer", "dead-wait", "input-changed") or why.startswith("result-kept"):
             item["reason"] = why  # kept on the item (a requeue)
         elif why == "ineffective-retry":
             item["reason"] = f"{why}: {item.get('reason') or 'failed twice on an unchanged input'}"
@@ -214,7 +239,10 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
                 live.append(it["id"])
         elif s == "waiting":
             st = wait_state(it.get("wait"))
-            if st == "satisfied":
+            if st in ("satisfied", "dead") and handed_back(it):  # its result exists: accepted, never redone
+                actions.append({"item": it["id"], "state": "delivered", "attempts": it.get("attempts", 0),
+                                "why": f"result-kept: wait {st}", "release": False})  # fmt: skip
+            elif st == "satisfied":
                 actions.append(
                     {"item": it["id"], "state": "ready", "attempts": it.get("attempts", 0), "why": "wait-satisfied"}
                 )
@@ -231,7 +259,7 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
             act["unchanged_retries"] = 0
             actions.append(act)
         elif s == "failed" and it.get("unchanged_retries", 0) < 1:
-            n = it.get("attempts", 0) + 1  # unchanged input: ONE more attempt
+            n = it.get("attempts", 0)  # unchanged input: ONE more attempt (the failed run was counted when settled)
             actions.append(
                 {
                     "item": it["id"],
@@ -838,7 +866,10 @@ TASK_BEAT = 300.0  # a bounded command (``igx_bounded``) whose record moved with
 _ENDED = ("stoppedByUser", "worktreeCleanlyRemoved")  # end markers of host records without ``finished``
 _REF = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)+")
 _ITEM_LINE = re.compile(r"^\s*Items?:\s*(.+)$", re.MULTILINE)
-_HAND_BACK = re.compile(r"^\s*(DONE|BLOCKED):", re.MULTILINE)  # a hand-back line of the executor's final message
+_HAND_BACK = re.compile(r"^\s*(DONE|BLOCKED|WAITING):", re.MULTILINE)  # the final verdict line
+# a host background command of the executor: started (tool result) and ended (its task notification)
+_BG_STARTED = re.compile(r"(?:running in background with ID: |moved to the background \(ID: )([A-Za-z0-9]+)")
+_BG_ENDED = re.compile(r"<task-notification>(?:\\n|\s)*<task-id>([A-Za-z0-9]+)</task-id>")
 
 
 @dataclass
@@ -851,7 +882,7 @@ class HostAgent:
     silent: float = 0.0  # seconds since the record or its transcript last moved
     stale: bool = False  # unfinished, silent for longer than ``AGENT_IDLE`` and no command of its own works: dead
     worktree: str = ""  # where it works: what it left is recovered from there
-    busy: bool = False  # a bounded command it started in its worktree still works (a long test is no deadlock)
+    busy: bool = False  # a command it started still works: a bounded one in its worktree or a host background one
 
 
 @dataclass
@@ -905,6 +936,13 @@ def _command_works(tree: str, now: float) -> bool:
     return False
 
 
+def _background_pending(path: Path | None) -> bool:
+    """A host background command the executor started whose task notification has not arrived yet: the host
+    resumes the executor with that notification, so its turn ended on a wait, not on a lost result."""
+    text = b"\n".join(_tail(path)).decode("utf-8", errors="replace")
+    return bool(set(_BG_STARTED.findall(text)) - set(_BG_ENDED.findall(text)))
+
+
 def host_view(session: str, now: float | None = None) -> HostView:
     """Sub-agents of ``session`` as the host records them; an empty, unobservable view on any failure."""
     now = time.time() if now is None else now
@@ -926,7 +964,9 @@ def host_view(session: str, now: float | None = None) -> HostView:
             ended = data.get("finished") is True or any(data.get(k) for k in _ENDED)
             silent = max(0.0, now - max(_mtime(meta), _mtime(transcript)))
             tree = str(data.get("worktreePath") or "")
-            busy = not any(data.get(k) for k in _ENDED) and _command_works(tree, now)
+            busy = not any(data.get(k) for k in _ENDED) and (
+                _command_works(tree, now) or (silent <= AGENT_IDLE and _background_pending(transcript))
+            )
             view.agents[aid] = HostAgent(
                 aid,
                 str(data.get("agentType") or ""),
@@ -1001,7 +1041,7 @@ def _tail(path: Path | None) -> list[bytes]:
 
 
 def _tail_verdict(path: Path | None) -> str:
-    """``DONE`` / ``BLOCKED`` of a finished executor's final message (a hand-back line), else ``""``.
+    """``DONE`` / ``BLOCKED`` / ``WAITING`` of a finished executor's final message (its verdict line), else ``""``.
 
     The latest hand-back tool call counts, else the last assistant text: a verdict word in the prompt or in tool
     output is no hand-back.
@@ -1094,6 +1134,8 @@ def observe(
         it["settled_by"] = {"agent": str((it.pop("producer", None) or {}).get("agent") or ""), "at": now}
         it["state"] = state
         it.pop("recover", None)
+        if state == "delivered":
+            it["handed_back"] = dict(it["settled_by"])
         if state == "ready":
             it["reason"] = why  # kept on the item: the log alone never explains a requeue or a block
             it["attempts"] = it.get("attempts", 0) + 1
@@ -1128,9 +1170,12 @@ def observe(
         if agent is not None:
             bound.add(agent.id)
             verdict = _tail_verdict(agent.path) if agent.finished else ""
-            if agent.finished and (verdict or not agent.busy):  # SubagentStop never settled it
+            waits = verdict == "WAITING" or (not verdict and agent.busy)  # resumed by the event it waits for
+            if agent.finished and not waits:  # SubagentStop never settled it
                 state = {"DONE": "delivered", "BLOCKED": "blocked"}.get(verdict, "ready")  # no hand-back: retried
                 settle(it, state, "executor finished, notification lost", agent)
+            elif agent.finished and not agent.busy and agent.silent > AGENT_IDLE:  # it waited, never resumed
+                settle(it, "ready", f"executor waited without a resume for {int(agent.silent)} s", agent)
             elif agent.stale:
                 settle(it, "ready", f"executor silent for {int(agent.silent)} s", agent)
             else:  # it works, or its turn ended above a command of its own that still works
@@ -1148,6 +1193,12 @@ def observe(
                 prod["deadline"] = max(float(prod.get("deadline") or 0), now + AGENT_TTL)
             else:
                 settle(it, "ready", "executor never started or vanished")
+    for it in rec["items"]:
+        mark = it.get("settled_by") or {}
+        agent = view.agents.get(str(mark.get("agent") or ""))
+        if agent is not None and agent.finished and now - agent.silent > float(mark.get("at") or now):
+            if recover_hand_back(it, agent.id, _tail_verdict(agent.path), now):
+                changes.append({"item": it["id"], "state": "delivered", "why": f"late hand-back of {agent.id}"})
     for agent in view.active():
         if agent.type not in EXECUTOR_TYPES:  # a reader (Explore, Plan) never owns an item
             continue
@@ -1725,13 +1776,30 @@ def settle_agent(payload: dict) -> list[str]:
         unregistered = [  # an executor the orchestrator never registered and no Stop observed: its prompt names it
             (rec, i) for rec in owned for i in (_match(_startable(rec, host, now), host) if executor else [])
         ]
-        works = not word and host is not None and host.busy  # its turn ended, the command it waits for still works
-        for rec, item in [] if works else named or pending[:1] or unregistered:
+        # its turn ended on a wait (``WAITING:``, or a command of its own still works): the event resumes it
+        works = word == "WAITING" or (not word and host is not None and host.busy)
+        targets = [] if works else named or pending[:1] or unregistered
+        # a hand-back after its executor was settled: the result is kept when its own transcript records it
+        late = _tail_verdict(host.path) if host is not None and not targets else ""
+        if late == "DONE":
+            for rec in owned:
+                for item in rec["items"]:
+                    since = float((item.get("settled_by") or {}).get("at") or now)
+                    if now - host.silent > since and recover_hand_back(item, agent, late, now):
+                        settled.append(f"{rec['id']}/{item['id']}")
+                        _live_log(root, {"time": now, "session": session, "goal": rec["id"], "item": item["id"],
+                                         "agent": agent, "settled": "delivered", "late": True})  # fmt: skip
+        for rec, item in targets:
+            again = item["state"] != "running" and (item.get("settled_by") or {}).get("agent") == agent
+            was = (item.get("reason") or item["state"]) if again else ""  # its own requeued item: resumed
             item.pop("producer", None)
             item.pop("recover", None)
             item["settled_by"] = {"agent": agent, "at": now}
             if word == "DONE":
                 item["state"] = "delivered"
+                item["handed_back"] = {"agent": agent, "at": now}
+                if was:
+                    item["reason"] = f"late hand-back of executor {agent} recovered; was: {was}"
             elif word == "BLOCKED":
                 item["state"], item["reason"] = "blocked", f"executor {agent} handed back BLOCKED"
             else:

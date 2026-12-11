@@ -86,6 +86,23 @@ def test_ineffective_dead_producer_retries_lead_to_blocked() -> None:
     assert d.actions[0]["state"] == "blocked" and d.outcome == "escalate"
 
 
+def test_a_wait_on_a_handed_back_result_keeps_it_delivered_and_never_requeues_it() -> None:
+    """An Operator merge, a merge by the orchestrator or a dead helper task: the result stays for acceptance."""
+    w = [{"key": "pr-merged 1623", "kind": "pr-merged", "arg": "1623", "state": "live"}]
+    rec = _rec({"item_id": "a", "state": "waiting", "wait": "pr-merged 1623"}, waits=w)
+    rec["items"][0].update(attempts=7, settled_by={"agent": "x1", "at": NOW}, handed_back={"agent": "x1", "at": NOW})
+    for state in ("satisfied", "dead"):
+        d = rc.reconcile(rec, _probes(wait=lambda k, a, s=state: s))
+        act = d.actions[0]
+        assert (act["state"], act["attempts"], act["why"]) == ("delivered", 7, f"result-kept: wait {state}")
+    rc.apply_actions(rec, d.actions)
+    assert (rec["items"][0]["state"], rec["items"][0]["reason"]) == ("delivered", "result-kept: wait dead")
+    other = _rec({"item_id": "a", "state": "waiting", "wait": "pr-merged 1623"}, waits=w)
+    other["items"][0].update(settled_by={"agent": "x2", "at": NOW}, handed_back={"agent": "x1", "at": NOW})
+    dead = rc.reconcile(other, _probes(wait=lambda k, a: "dead"))
+    assert dead.actions[0]["why"] == "dead-wait"  # a later executor ended without a result: a real attempt
+
+
 def test_waiting_satisfied_reopens_item_live_waits_and_dead_wait_requeues() -> None:
     w = [{"key": "pr-merged 7", "kind": "pr-merged", "arg": "7", "state": "live"}]
     rec = _rec({"item_id": "a", "state": "waiting", "wait": "pr-merged 7"}, waits=w)

@@ -229,7 +229,7 @@ def test_subagent_that_handed_nothing_back_is_retried_once_and_then_blocked(
     _delegated(root)
     _subagent_stop(root, monkeypatch, "")  # died without a hand-back
     item = _rec(root)["items"][0]
-    assert (item["state"], item["attempts"]) == ("ready", 2) and "g/a" not in _table(root)  # re-queued at the event
+    assert (item["state"], item["attempts"]) == ("ready", 1) and "g/a" not in _table(root)  # one run, one attempt
     out = _stop(root, monkeypatch, capsys)  # one retry for an unchanged input, then the usual bound
     assert out["decision"] == "block"
     assert _rec(root)["items"][0]["state"] == "ready"
