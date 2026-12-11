@@ -5,6 +5,9 @@
 from __future__ import annotations
 
 import importlib.util
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -144,6 +147,35 @@ def test_integration_vendor_gate_red_on_seeded_violation(tmp_path: Path, monkeyp
     assert gate.main() == 1
     violations = gate._scan_scope("integrations")
     assert len(violations) == 1 and "bundle.py" in violations[0]
+
+
+def _run_gate_copy(root: Path, script: str, source: str) -> subprocess.CompletedProcess[str]:
+    """Run a copy of the gate script against a synthetic tree holding one agent module."""
+    target = root / "scripts" / "maintenance" / f"{script}.py"
+    target.parent.mkdir(parents=True)
+    shutil.copy(_ROOT / "scripts" / "maintenance" / target.name, target)
+    agent = root / "agents" / "seed.py"
+    agent.parent.mkdir()
+    agent.write_text(source, encoding="utf-8")
+    return subprocess.run([sys.executable, str(target)], capture_output=True, text=True, check=False)
+
+
+# The vendor gate has its own seeded case above.
+_SEEDED_VIOLATIONS = {
+    "check_intergrax_no_applications_imports": "from applications.demo import x\n",
+    "check_agents_no_tier3_imports": "from intergrax.applications import x\n",
+    "check_agents_vendor_imports": "import openai\n",
+    "check_agent_registry_bypass": "from intergrax.tools import x\n",
+}
+
+
+@pytest.mark.parametrize("script", sorted(_SEEDED_VIOLATIONS))
+def test_boundary_gate_red_only_on_seeded_violation(script: str, tmp_path: Path) -> None:
+    clean = _run_gate_copy(tmp_path / "clean", script, "import os\n")
+    assert clean.returncode == 0, clean.stdout + clean.stderr
+    seeded = _run_gate_copy(tmp_path / "seeded", script, _SEEDED_VIOLATIONS[script])
+    assert seeded.returncode == 1, seeded.stdout + seeded.stderr
+    assert "seed.py" in seeded.stdout
 
 
 @pytest.mark.parametrize("mutation", sorted(_MUTATIONS))
