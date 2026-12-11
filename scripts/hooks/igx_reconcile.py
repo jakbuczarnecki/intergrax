@@ -141,10 +141,11 @@ PROBED = ("pr-merged", "checks", "task", "operator")  # an ``item`` wait needs t
 LOST_RESULT = ("without a hand-back", "dead-wait", "satisfied-wait", "dead-producer", "ineffective-retry")
 
 
-def operator_held(rec: dict, item: str, wait: str = "") -> bool:
-    """The item has a live Operator wait other than ``wait`` (the one just resolved): no result of it is accepted."""
+def operator_held(rec: dict, item: str, wait: str = "") -> str:
+    """The key of a live Operator wait of the item other than ``wait`` (the one just resolved), or ``""``: while it
+    holds, no result of the item is accepted and the item is not dispatched again."""
     live = (w for w in rec["waits"] if w.get("item") == item and w.get("key") != wait and w.get("state") == "live")
-    return any(w["kind"] == "operator" for w in live)
+    return next((str(w["key"]) for w in live if w["kind"] == "operator"), "")
 
 
 def merged_result(rec: dict, it: dict, probes: Probes, wait: str = "") -> str:
@@ -292,7 +293,9 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
         elif s == "waiting":
             st = wait_state(it.get("wait"))
             held = operator_held(rec, it["id"], it.get("wait") or "")
-            if st in ("satisfied", "dead") and handed_back(it) and not held:  # a lost wait: its result is kept
+            if held and st in ("satisfied", "dead", "rejected"):  # still the Operator's: neither accepted nor redone
+                operator.append(held)
+            elif st in ("satisfied", "dead") and handed_back(it):  # a lost wait: its result is kept
                 actions.append({"item": it["id"], "state": "delivered", "attempts": it.get("attempts", 0),
                                 "why": f"result-kept: wait {st}", "release": False})  # fmt: skip
                 accept.append(it["id"])  # accepted in this same decision, not one stop later

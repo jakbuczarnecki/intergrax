@@ -172,12 +172,15 @@ def test_an_item_wait_is_not_satisfied_by_a_merge_its_text_names() -> None:
     assert d.actions == []
 
 
-def test_a_handed_back_result_is_not_accepted_while_the_item_still_waits_for_the_operator() -> None:
+def test_an_item_still_held_by_the_operator_is_neither_accepted_nor_dispatched_when_its_wait_ends() -> None:
     back = {"agent": "a1", "at": NOW}
     rec = _rec("pr-merged", "1700", handed_back=back, settled_by=back, attempts=1)
     goal.set_wait(rec, "operator", "security sign-off", item="a", release=False)
-    d = rc.reconcile(rec, _probes({"pr:1700": "satisfied"}))
-    assert "a" not in d.accept and all(a["state"] != "delivered" for a in d.actions)
+    for state in ("satisfied", "dead"):
+        d = rc.reconcile(rec, _probes({"pr:1700": state}))
+        assert (d.actions, d.accept, d.outcome, d.escalation) == ([], [], "escalate", "scope-cost")
+    rec["items"][0].pop("handed_back")  # never handed back: held all the same, not dispatched
+    assert rc.reconcile(rec, _probes({"pr:1700": "satisfied"})).actions == []
 
 
 def test_a_rejected_wait_reason_is_kept_on_the_item() -> None:
