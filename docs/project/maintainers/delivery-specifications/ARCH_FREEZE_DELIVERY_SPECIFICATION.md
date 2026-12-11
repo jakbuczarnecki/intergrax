@@ -298,14 +298,14 @@ Parallelism: only the **Depends** fields and the stage entry criteria order task
 #### AFS-W2-10 Human-only required settings (S01–S03)
 - **Legacy refs:** PT-S01, PT-S02, PT-S03 (optional PT-S07, X-5).
 - **Goal:** repository settings required before G2 are in place.
-- **Scope:** settings S01–S03 as specified in MEP-AF2 section N; performed by the repository owner.
+- **Scope:** settings S01–S03 as corrected by AF-SPEC-C3; a settings change is performed by the repository owner. The historical enforcement-trial ruleset and the staged GitHub-required checks on `development` are not performed, and none is added. The settings required before G2 are: ruleset 'Protect development' active with no bypass actor, deletion and non-fast-forward rules and no required status check; ruleset 'Protect main' active with no bypass actor, deletion, non-fast-forward and pull-request rules; 'Protect main' requiring `ci-smoke`, `governance-fast` and `governance-policy-pin`. Adding `boundary-gates` to 'Protect main' belongs to AFS-W4E-03.
 - **Requirements:** each setting present and observable through the repository settings API.
 - **Contracts:** C-DEC (settings are reserved to the repository owner).
 - **Depends:** none; before AFS-G2-01.
 - **Results:** settings snapshots.
 - **Acceptance:** snapshot shows each setting active.
 - **Evidence:** settings snapshot with timestamp.
-- **Sources:** FRZ-AUD family; AUD-10; N10.
+- **Sources:** FRZ-AUD family; AUD-10; N10; AF-SPEC-C3.
 
 #### AFS-W2-11 Enforcement probes ENF1 and ENF12
 - **Legacy refs:** PT-AUD-ENF1, PT-AUD-ENF12.
@@ -838,7 +838,7 @@ Landing order (hard dependencies): 043-B → 043-C → {043-N, 043-F, 051-C}; 04
 #### AFS-W4E-04 Enforcement-activation audit (ENFA)
 - **Legacy refs:** PT-AUD-ENFA, T-B6-FRZ-AUD (AUD-10 part).
 - **Goal:** independent audit of enforcement stages 3 and 5 (S04, S06; S05 WITHDRAWN) and boundary checks.
-- **Scope:** S03, S04, S06 (S05 WITHDRAWN; S07 only if enabled), ENF12; the absence of any gate that requires a ticket reference.
+- **Scope:** the AFS-W2-10 settings (S01–S03), S04, S06 (S05 WITHDRAWN; S07 only if enabled), ENF12; the absence of any gate that requires a ticket reference.
 - **Contracts:** C-AUD.
 - **Depends:** AFS-W2-10, AFS-W2-11, AFS-W4E-01, AFS-W4E-03.
 - **Results:** audit report stating, per branch and per required check, whether it is under programmatic enforcement, GitHub enforcement or both.
