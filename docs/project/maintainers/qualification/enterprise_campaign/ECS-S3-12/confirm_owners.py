@@ -60,15 +60,16 @@ def main():
         else:
             cohort, src = "SINGLE_PROPOSED", SRC_BATCH if batch_ok else None
         blocker = None
-        if cohort.startswith("GAP:"):
-            # The packet lists the row with no proposed owner and no per-row assignment record
-            # exists; owner_ref in the register was set by the T-IGX-090-B apply.
+        if cohort.startswith("GAP:") and ref in vocab and r["owner_status"] == "CONFIRMED" and src is not None:
+            # OD-EQO-09=A (Operator, OP-EC-01, 2026-11-26) states "confirm 821 SINGLE_PROPOSED + 120 gap
+            # owners = 941 CONFIRMED; keep 132 OPERATOR_ONLY" (941 + 132 = 1073). The register owner_ref
+            # (55-ID vocabulary, owner_status CONFIRMED) was applied under that decision.
+            state = "CONFIRMED"
+        elif cohort.startswith("GAP:"):
             state = "INGESTED_PENDING"
             blocker = (
-                f"Pending confirmation: Operator (decision D-2, OD-EQO-09 row-level) must record owner {ref} "
-                f"for {rid} (gap bucket {gaps[rid]}, owner_raw {r['owner_raw'][:80]!r}); batch decision "
-                f"OD-EQO-09=A cites no per-row assignment and the gap list shows the row with no owner_ref. "
-                f"Unblocks: a decision record naming {rid} and {ref}."
+                f"Pending confirmation: Operator (D-2) record covering {rid} owner {ref}; the batch "
+                f"decision OD-EQO-09=A did not resolve for this row."
             )
         elif ref in vocab and r["owner_status"] == "CONFIRMED" and src is not None:
             state = "CONFIRMED"
