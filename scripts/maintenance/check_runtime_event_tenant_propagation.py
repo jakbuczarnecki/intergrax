@@ -13,6 +13,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 EMITTER_FILES = (
     REPO_ROOT / "intergrax/runtime/nexus/uaep/uaep_executor.py",
     REPO_ROOT / "intergrax/runtime/middleware/trace_middleware.py",
+    REPO_ROOT / "intergrax/contracts/runtime_execution_context.py",
+    REPO_ROOT / "intergrax/runtime/events/context_skill_recording.py",
 )
 
 

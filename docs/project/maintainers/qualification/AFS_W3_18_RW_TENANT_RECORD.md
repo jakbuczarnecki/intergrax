@@ -57,6 +57,18 @@ The mixed NT-TEN-07 probe `test_nt_ten_07_mcp_client_asserted_tenant_identity_mu
 - Independent review: `governance/tickets/T-IGX-078-D.md` records `Review: PASS @ 6897ec8a1e55ffdbe6f24ca76dfff03694c722c8` (reviewer session cli_7225a3da-68e8-4b7a-a752-45e5f74d0687, #1333). Predecessor T-IGX-051-A is landed (above).
 - Per-row RED/GREEN: the seeded-emitter negative node is the RED case of the gate; its GREEN is the run above. The event tenant carrier `RuntimeEventView` is classified in the TENANT-X gate by this change.
 
+## AFS-W3-19 re-verification on the integrated branch (development 13923c024)
+
+The emitter gate listed only two files, while 25 other source files build `RuntimeEvent`. Scanning them found 7 constructions without `tenant_id`: 1 in `RuntimeExecutionContext` (tool request and outcome events) and 6 in `context_skill_recording.py` (skill and context assembly events). Both are now stamped (request identity tenant; the active recorder tenant, or the assembly metadata tenant for the trim event) and both files are in `EMITTER_FILES`, so the gate covers them.
+
+| Row | Test | Result at 13923c024 | Result with the change |
+|---|---|---|---|
+| FRZ-TEN-02 | `tests/unit/runtime/events/test_afs_w3_19_boundary_event_tenant.py` (tool boundary events, skill boundary event) | 2 failed, 1 passed (tenant `None`) | 3 passed |
+| FRZ-TEN-02 | `test_t01_runtime_event_tenant_propagation_emitters.py`, `test_check_runtime_event_tenant_propagation.py` | passed | passed (gate now covers the two files) |
+| FRZ-TEN-07 | `test_event_id_persistence_semantics.py`, `test_afs_w3_18_principal_tenant_behaviour.py` | passed | passed |
+
+Run: the targeted files above plus `test_context_skill_recording.py`, `test_invoke_tool_runtime_events.py`, `test_step_kernel.py`, `test_trace_1b_identity.py` and the `ue_9b` gates: 162 passed. Residual: an event built with no request identity and no active recorder tenant stays `tenant_id=None` (not defaulted).
+
 ## Residuals
 
 - The ticket lifecycle state line of T-IGX-078-D still reads `plan_approved`; this record does not edit it.

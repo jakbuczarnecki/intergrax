@@ -4,7 +4,8 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Mapping, Optional, Sequence
+from collections.abc import Mapping, Sequence
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from intergrax.contracts.context_budget import ContextTrimResult
@@ -25,7 +26,6 @@ from intergrax.contracts.runtime_event_recording import RuntimeEventRecorderPort
 from intergrax.runtime.events.payload_registry import runtime_event_with_payload
 from intergrax.runtime.events.payloads import (
     ContextAssemblyPayloadV2,
-    ContextAssemblyPayloadV3,
     ContextAssemblyPayloadV4,
     ContextCandidatePayloadV1,
     SkillResolvedPayloadV1,
@@ -36,6 +36,19 @@ from intergrax.skills.resolver import ResolvedSkillPack
 
 if TYPE_CHECKING:
     from intergrax.context.contracts import AssembledContext
+
+
+def _active_tenant() -> str | None:
+    from intergrax.runtime.events.active_runtime_event_recorder import (
+        peek_active_runtime_event_tenant_id,
+    )
+
+    return peek_active_runtime_event_tenant_id() or None
+
+
+def _metadata_tenant(metadata: Mapping[str, Any]) -> str | None:
+    value = metadata.get("tenant_id")
+    return value if isinstance(value, str) and value.strip() else None
 
 
 def _canonical_event_identity(
@@ -75,6 +88,7 @@ def record_skill_resolved(
     bus.record(
         runtime_event_with_payload(
             RuntimeEvent(
+                tenant_id=_active_tenant(),
                 task_id=resolved_task_id,
                 run_id=resolved_run_id,
                 attempt_id=attempt_id,
@@ -106,6 +120,7 @@ def record_skill_import_failed(
     )
     bus.record(
         RuntimeEvent(
+            tenant_id=_active_tenant(),
             task_id=resolved_task_id,
             run_id=resolved_run_id,
             attempt_id=attempt_id,
@@ -124,7 +139,7 @@ def record_context_candidate_collected(
     task_id: str,
     run_id: str,
     node_id: str = "",
-    agent_id: Optional[str] = None,
+    agent_id: str | None = None,
     provider_id: str,
     fragment_count: int,
     engine_id: str = "",
@@ -144,6 +159,7 @@ def record_context_candidate_collected(
     bus.record(
         runtime_event_with_payload(
             RuntimeEvent(
+                tenant_id=_active_tenant(),
                 task_id=resolved_task_id,
                 run_id=resolved_run_id,
                 attempt_id=attempt_id,
@@ -171,7 +187,7 @@ def record_context_candidate_dropped(
     task_id: str,
     run_id: str,
     node_id: str = "",
-    agent_id: Optional[str] = None,
+    agent_id: str | None = None,
     provider_id: str,
     drop_reason: str,
     engine_id: str = "",
@@ -192,6 +208,7 @@ def record_context_candidate_dropped(
     bus.record(
         runtime_event_with_payload(
             RuntimeEvent(
+                tenant_id=_active_tenant(),
                 task_id=resolved_task_id,
                 run_id=resolved_run_id,
                 attempt_id=attempt_id,
@@ -219,7 +236,7 @@ def record_context_validation_failed(
     task_id: str,
     run_id: str,
     node_id: str = "",
-    agent_id: Optional[str] = None,
+    agent_id: str | None = None,
     errors: Sequence[str],
     stage: str = "context_assembly",
     engine_id: str = "",
@@ -238,6 +255,7 @@ def record_context_validation_failed(
     bus.record(
         runtime_event_with_payload(
             RuntimeEvent(
+                tenant_id=_active_tenant(),
                 task_id=resolved_task_id,
                 run_id=resolved_run_id,
                 attempt_id=attempt_id,
@@ -264,7 +282,7 @@ def record_context_assembly(
     task_id: str,
     run_id: str,
     node_id: str,
-    agent_id: Optional[str],
+    agent_id: str | None,
     trim: ContextTrimResult,
     metadata: Mapping[str, Any],
     engine_id: str = "",
@@ -296,9 +314,7 @@ def record_context_assembly(
         )
         assembly_payload = ContextAssemblyPayloadV4(
             node_id=node_id,
-            summary_tier=str(metadata.get("summary_tier"))
-            if metadata.get("summary_tier") is not None
-            else None,
+            summary_tier=str(metadata.get("summary_tier")) if metadata.get("summary_tier") is not None else None,
             context_original_chars=trim.original_chars,
             context_final_chars=trim.final_chars,
             trimmed=False,
@@ -316,17 +332,17 @@ def record_context_assembly(
             promote["model_input_messages_hash"] = model_hash_str
         promote["context_decision_evidence_fingerprint"] = decision_fingerprint
         assembled_event = RuntimeEvent(
-                    tenant_id=metadata.get("tenant_id") if isinstance(metadata.get("tenant_id"), str) else None,
-                    task_id=resolved_task_id,
-                    run_id=resolved_run_id,
-                    attempt_id=attempt_id,
-                    execution_id=execution_id,
-                    node_id=node_id,
-                    agent_id=agent_id,
-                    event_type=RuntimeEventType.CONTEXT_ASSEMBLED,
-                    phase=ExecutionPhase.CONTEXT_BUILDING,
-                    correlation_id=task_id,
-                )
+            tenant_id=metadata.get("tenant_id") if isinstance(metadata.get("tenant_id"), str) else None,
+            task_id=resolved_task_id,
+            run_id=resolved_run_id,
+            attempt_id=attempt_id,
+            execution_id=execution_id,
+            node_id=node_id,
+            agent_id=agent_id,
+            event_type=RuntimeEventType.CONTEXT_ASSEMBLED,
+            phase=ExecutionPhase.CONTEXT_BUILDING,
+            correlation_id=task_id,
+        )
         recorded = runtime_event_with_payload(
             assembled_event,
             assembly_payload,
@@ -342,6 +358,7 @@ def record_context_assembly(
         bus.record(
             runtime_event_with_payload(
                 RuntimeEvent(
+                    tenant_id=_metadata_tenant(metadata) or _active_tenant(),
                     task_id=resolved_task_id,
                     run_id=resolved_run_id,
                     attempt_id=attempt_id,
@@ -393,11 +410,11 @@ def record_context_assembled_from_engine(
         compute_context_decision_evidence_fingerprint,
     )
     from intergrax.llm.messages import compute_model_facing_messages_hash
-    from intergrax.runtime.llm.model_call_attribution import (
-        bind_pending_context_assembly_event_id,
-    )
     from intergrax.runtime.events.active_runtime_event_recorder import (
         peek_active_runtime_event_tenant_id,
+    )
+    from intergrax.runtime.llm.model_call_attribution import (
+        bind_pending_context_assembly_event_id,
     )
 
     resolved_tenant = peek_active_runtime_event_tenant_id() or None
