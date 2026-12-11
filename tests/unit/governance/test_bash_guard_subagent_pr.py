@@ -251,4 +251,5 @@ def test_implementer_role_text_matches_hook(tmp_path: Path) -> None:
 
 def test_role_registry_lists_only_parent_merge_route() -> None:
     registry = (ROOT / "governance" / "agent-control-plane" / "role_registry.yaml").read_text(encoding="utf-8")
-    assert "the bash guard binds `igx_gov merge` to the top-level session" in registry
+    flat = " ".join(line.removeprefix("#").strip() for line in registry.splitlines() if line.startswith("#"))
+    assert "bash guard binds `igx_gov merge` to the top-level session" in flat

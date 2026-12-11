@@ -70,7 +70,9 @@ CLAUDE_SURFACE_PINS = {
     # EXEC-CONTRACT-SIMPLIFY (intentional): simplified execution contract.
     # Mandate retirement (intentional): one global execution policy, 5b652e74 -> b7e4dc3b.
     # Sub-agent merge denial (intentional): subagent_may_merge and merge_scope in the registry, b7e4dc3b -> 4cad2236.
-    "governance/agent-control-plane": "4cad2236005a335790ccd327606f122794fb73c0",
+    # Default-allow publication policy (intentional): the registry header names the Control Plane and the
+    # orchestrator merging its executor's PR, 4cad2236 -> c7a2c8fc.
+    "governance/agent-control-plane": "c7a2c8fcbbe05d31dd60b65bc3e4184d2100214f",
     # T-IGX-123-A (intentional): role_registry.yaml header comment re-pinned, e8d5614f -> 4284054a.
     # T-IGX-145-A (intentional): role_registry.yaml pin updated for may_merge, 4284054a -> 6a509b97.
     # T-IGX-152-A (intentional): role_registry.yaml re-pinned via --write-pin, 6a509b97 -> 7e06094b.
@@ -143,7 +145,10 @@ CLAUDE_SURFACE_PINS = {
     # Executor liveness (intentional): reconcile requeues an executor without progress and names its worktree, a
     # `DONE:` hand-back is `delivered`, `igx_bounded --stall`, one wake-up while a notice can be lost,
     # daf87da4 -> 00cde52c.
-    "agent-env/skills/igx-autonomy": "00cde52c045106b98ea5185e27f0c57bc6d7deab",
+    # Default-allow publication policy (intentional): one publication contract, the orchestrator merges an ordinary
+    # sub-agent PR and an elevated one after its review, the Control Plane stays with the Operator,
+    # 00cde52c -> ebc56fa4.
+    "agent-env/skills/igx-autonomy": "ebc56fa479a4c064662119551e19811c90301885",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.

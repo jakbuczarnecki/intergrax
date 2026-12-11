@@ -299,27 +299,33 @@ flowchart TD
   VM -->|"ok"| OK["exit 0"]
 ```
 
-**Path tiers** (`governance/merge_policy/protected_paths.yaml`, matching is case-folded; entries ending `/` are prefixes,
-others use `fnmatch`):
+**Path tiers** (`governance/merge_policy/protected_paths.yaml`, schema v2, default allow; matching is case-folded;
+entries ending `/` are prefixes, others use `fnmatch`; every entry carries a `why`):
 
 | Tier | Meaning | Examples |
 |---|---|---|
-| `product` (`agent_mergeable`) | An agent may merge | `intergrax/`, `agents/`, `applications/`, `tests/`, `docs/`, File Exchange SPEC/REPORT files |
-| `elevated` (`mandate_mergeable`, historical key name) | An agent may merge with C2-C7 green, an independent review in the PR description and a passing non-weakening check | `scripts/qualification/`, `tests/unit/governance/`, three narrow workflow files |
-| `operator` | Always an Operator merge | everything else (default deny), `never_agent_mergeable` (for example `docs/project/technical/devos/`, `governance/POLICY-HIERARCHY.md`, the IIAC protocol, conftest files), `protected_paths` (hooks, `agent-env/rules`, agents, control plane, merge policy, `.github/`, guard scripts) |
+| `ordinary` | Any path no entry matches: an agent merges it with C2-C7 green | `intergrax/`, `agents/`, `applications/`, `tests/`, `docs/`, `scripts/`, `configs/`, a new top-level directory |
+| `elevated` | An agent merges it with C2-C7 green, an independent review in the PR description and a passing non-weakening check | runtime governance, policy and security, `testing_support/`, `conftest.py`, `tests/unit/governance/`, CI gate scripts, `pyproject.toml`, `uv.lock`, registers |
+| `operator` | The Control Plane: always an Operator merge | the merge policy, role registry and trust pins, `igx_gov`, the guard, hooks, agent launch and isolation settings (`.claude/`, `.codex/`, `.cursor/`, `.agents/` hooks and agents), core rules and the autonomy skills, `.github/workflows/`, Delivery Specifications, Operator decision records, register exclusion and rating schemas |
 
-Precedence: an explicit file entry in `protected_paths`, then an explicit file entry in `mandate_mergeable`, then other
-`protected_paths` entries, then `mandate_mergeable`, then `never_agent_mergeable`, then `agent_mergeable`, then default deny.
-A `mandate_mergeable` entry that matches an authority path (control plane, merge policy, hooks, guard scripts,
-`agent-env/`, `.claude/`, `.cursor/`, the policy pin) makes the policy invalid (exit 3). `unit-tests.yml` is deliberately
-absent from the elevated list.
+The most specific entry decides (most literal characters; a tie goes to the higher tier). An elevated entry with `check:`
+(build inputs and registers) is elevated only for a change its classifier recognizes: dependencies, version and
+description in `pyproject.toml`; known package hosts in `uv.lock`; a new FIX row, a raised status with evidence or fewer
+failing nodes in the known-red register; new, triaged or fixed debt rows without an accepted, deferred or withdrawn value
+and without a lowered severity; the execution status of a decision already made in a decision register; moved line
+numbers in the B1 dispositions. Anything else there is Operator tier. Structural reservations live in the guard code,
+not in the list: the guard's own import closure, a new root-level importable file or top-level package that would shadow
+an import, `__pycache__` and loadable binaries, interpreter configuration (`uv.toml`, `.python-version`,
+`sitecustomize.py`), and secret files (`.env*` except `.env.example`, private keys). `load_policy` refuses a policy that
+drops a Control Plane floor path out of the operator tier, a duplicate entry or a `*name*` pattern.
 
 **Non-weakening check** (elevated paths only; a failure is exit 2): per path against the merge base, it fails on deleted or
-renamed-away files, new Python files with skip or xfail, removed or changed workflow triggers, jobs and steps (new ones are
+renamed-away tests, gates and records (elevated product code may be deleted), new Python files with skip or xfail, removed or changed workflow triggers, jobs and steps (new ones are
 free), removed `test_*` definitions in `tests/unit/governance/`, and more skip or xfail markers than before.
 
 **Self-check.** The guard compares the working copy with `origin/development` for `agent_merge.py`, `session_identity.py`,
-the bash guard and hook library, the merge policy, the role registry and the package `__init__` files. Any difference exits
+the bash guard and hook library, the merge policy, the role registry, the package `__init__` files and
+`testing_support/checkpoint.py` (the guard's whole import closure). Any difference exits
 3. `review_record`, `review_run` and the bash guard run the same check.
 
 **Merge method and verification.** The default is `--squash`. After the merge, the guard re-fetches, reads the merge

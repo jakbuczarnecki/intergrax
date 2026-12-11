@@ -55,7 +55,7 @@ def dump(data: dict) -> str:
 
 def verdict(new: dict | str, old: dict | str | None = None) -> str | None:
     before = dump(base_register()) if old is None else (old if isinstance(old, str) else dump(old))
-    return am.classify_change("register", before, new if isinstance(new, str) else dump(new))
+    return am.classify_change("known_red", before, new if isinstance(new, str) else dump(new))
 
 
 def mutated(fn: Callable[[dict], None]) -> dict:
@@ -296,7 +296,8 @@ def test_bool_int_float_confusion_is_refused() -> None:
 
 
 def test_added_row_is_refused() -> None:
-    assert verdict(mutated(lambda d: d["rows"].append({"id": "A-09", "disposition": "FIX"}))) is not None
+    # By design a new FIX row only adds a red to fix (elevated); a new ENV row would excuse a failure: Operator tier.
+    assert verdict(mutated(lambda d: d["rows"].append({"id": "A-09", "disposition": "FIX"}))) is None
     assert verdict(mutated(lambda d: d["rows"].append({"id": "A-09", "disposition": "ENV"}))) is not None
 
 
@@ -336,34 +337,36 @@ def test_a_real_world_shaped_extension_with_nested_and_decision_text_stays_opera
 # --- refresh and result keep their strict behaviour -------------------------------------------------------------------
 
 
-def test_refresh_and_result_still_refuse_any_unknown_or_removed_key() -> None:
+def test_the_refresh_and_result_classifiers_are_gone_and_never_recognize_a_change() -> None:
     old = json.dumps({"generated_at": "t1", "tickets": [{"id": "T1"}]})
-    assert am.classify_change("refresh", old, json.dumps({"generated_at": "t2", "tickets": [{"id": "T1"}]})) is None
-    for kind in ("refresh", "result"):
-        for new in (
-            {"generated_at": "t1", "tickets": [{"id": "T1"}], "extra": 1},
-            {"tickets": [{"id": "T1"}]},
-            {"generated_at": "t1", "tickets": [{"id": "T1"}], "note": "n"},
-        ):
-            assert am.classify_change(kind, old, json.dumps(new)) is not None
+    new = json.dumps({"generated_at": "t2", "tickets": [{"id": "T1"}]})
+    for kind in ("refresh", "result", "register", "new_file"):
+        assert am.classify_change(kind, old, new) == "no classifier"
+    for kind in ("known_red", "debt", "decisions", "drift"):
+        assert am.classify_change(kind, None, new) == "the file is added or deleted"
+        assert am.classify_change(kind, old, None) == "the file is added or deleted"
 
 
-# --- tiers of fixtures and tickets are unchanged (Operator) ---------------------------------------------------------
+# --- tiers of fixtures and tickets (default allow: global fixtures elevated, tickets ordinary) ----------------------
 
 
 @pytest.mark.parametrize(
-    "path",
+    ("path", "tier"),
     [
-        "conftest.py",
-        "tests/conftest.py",
-        "tests/unit/conftest.py",
-        "governance/tickets/T-X-1.md",
-        "governance/tickets/plans/PLAN_T-X-1.md",
+        ("conftest.py", "operator"),  # a new root importable file is a structural reservation
+        ("tests/conftest.py", "elevated"),
+        ("tests/unit/conftest.py", "elevated"),
+        ("governance/tickets/T-X-1.md", "ordinary"),
+        ("governance/tickets/plans/PLAN_T-X-1.md", "ordinary"),
     ],
 )
-def test_global_fixtures_and_tickets_stay_operator(path: str) -> None:
-    assert am.path_tier(path, policy()) == "operator"
-    assert am.classifier_kind(path) is None
+def test_global_fixtures_and_tickets_have_their_v2_tier(path: str, tier: str) -> None:
+    assert am.path_tier(path, policy()) == tier
+
+
+def test_a_ticket_beside_a_control_plane_path_still_forces_operator() -> None:
+    top, flagged = raised(["governance/tickets/T-X-1.md", "scripts/hooks/x.py"], Tree({}, {}))
+    assert top == "operator" and flagged == {"scripts/hooks/x.py": "operator"}
 
 
 # --- file lists of recent changes: final tiers ------------------------------------------------------------------------
@@ -424,7 +427,7 @@ class Tree:
 
 def raised(files: list[str], tree: Tree) -> tuple[str, dict[str, str]]:
     tiers, _, top = am.tier_report(tree, files, policy=policy(), head=tree.HEAD)
-    return top, {p: t for p, t in tiers.items() if t != "product"}
+    return top, {p: t for p, t in tiers.items() if t != "ordinary"}
 
 
 def test_register_extension_change_is_elevated_and_a_nested_one_is_operator() -> None:
@@ -435,19 +438,21 @@ def test_register_extension_change_is_elevated_and_a_nested_one_is_operator() ->
     assert raised(REGISTER_CHANGE, Tree({REGISTER: old}, {REGISTER: nested})) == ("operator", {REGISTER: "operator"})
 
 
-def test_ticket_and_fixture_changes_are_operator_by_path() -> None:
-    for files, path in (
-        (TICKET_EVIDENCE_CHANGE, "governance/tickets/T-X-1.md"),
-        (TICKET_SECTION_CHANGE, "governance/tickets/T-X-2.md"),
-        (FIXTURE_CHANGE, "conftest.py"),
-    ):
-        top, flagged = raised(files, Tree({}, {}))
-        assert top == "operator" and flagged[path] == "operator"
+def test_ticket_evidence_and_fixture_changes_are_ordinary_except_the_root_conftest() -> None:
+    for files in (TICKET_EVIDENCE_CHANGE, TICKET_SECTION_CHANGE):
+        assert raised(files, Tree({}, {})) == ("ordinary", {})
+    top, flagged = raised(FIXTURE_CHANGE, Tree({}, {}))
+    assert top == "operator" and flagged == {"conftest.py": "operator"}
 
 
-def test_the_policy_is_unchanged_in_the_tiers_of_these_paths() -> None:
-    assert am.path_tier("intergrax/applications/_shared/security_assembly_resolver.py", policy()) == "elevated"
-    assert am.path_tier("tests/unit/docs/test_known_red_classification.py", policy()) == "product"
+def test_a_control_plane_path_among_fixtures_decides_the_tier() -> None:
+    top, flagged = raised([*TICKET_EVIDENCE_CHANGE, "scripts/hooks/x.py"], Tree({}, {}))
+    assert top == "operator" and flagged == {"scripts/hooks/x.py": "operator"}
+
+
+def test_the_policy_tiers_of_these_paths() -> None:
+    assert am.path_tier("intergrax/applications/_shared/security_assembly_resolver.py", policy()) == "ordinary"
+    assert am.path_tier("tests/unit/docs/test_known_red_classification.py", policy()) == "ordinary"
 
 
 # --- the read-only tier command -------------------------------------------------------------------------------------
@@ -457,7 +462,7 @@ def test_tier_command_marks_content_dependent_paths_and_the_raising_ones() -> No
     lines: list[str] = []
     code = am.tier_main(["--paths", "docs/a.md", "scripts/hooks/x.py", REGISTER], run=Tree({}, {}), out=lines.append)
     assert code == 0
-    assert "operator  scripts/hooks/x.py" in lines and "product   docs/a.md" in lines
+    assert "operator  scripts/hooks/x.py" in lines and "ordinary  docs/a.md" in lines
     assert f"elevated  {REGISTER}  (content-dependent: an unrecognised change is Operator tier)" in lines
     assert lines[-2] == "overall: operator; raised by: scripts/hooks/x.py"
     assert lines[-1] == "report only: the guard decides at merge"
@@ -486,7 +491,7 @@ def test_tier_command_diff_runs_the_content_classifier_on_the_real_content() -> 
 def test_tier_command_only_reads_and_documents_the_fetch() -> None:
     tree = Tree({}, {})
     am.tier_main(["--paths", "docs/a.md"], run=tree, out=lambda _: None)
-    assert {c[1] for c in tree.calls} <= {"fetch", "show"}
+    assert {c[1] for c in tree.calls} <= {"fetch", "show", "ls-tree"}
     assert "fetches origin/development" in (am.tier_main.__doc__ or "")
     assert "reads the local\n    HEAD" in (am.tier_main.__doc__ or "")
 
@@ -495,7 +500,7 @@ def test_tier_command_only_reads_and_documents_the_fetch() -> None:
 
 NS = "igx-operator-merge"
 SLUG = "o/r"
-OPERATOR_FILE = "tests/conftest.py"  # a never-agent-mergeable path: Operator tier, authorizable
+OPERATOR_FILE = "AGENTS.md"  # a Control Plane path outside the locked machinery: Operator tier, authorizable
 SSH_KEYGEN = am.system_tool("ssh-keygen")
 if SSH_KEYGEN is None and os.environ.get("CI"):
     raise RuntimeError("the system ssh-keygen is missing: CI must not skip the authorization tests")
@@ -559,7 +564,7 @@ class AuthRunner(g.FakeRunner):
 
     top: str | None = (
         "coordination\ndocs\ngovernance\nintergrax\nscripts\ntesting_support\ntests\nREADME.md\n"
-        ".githooks\n.claude\n.cursor\n.codex\n.agents\n"
+        ".githooks\n.claude\n.cursor\n.codex\n.agents\nAGENTS.md\nCLAUDE.md\n"
     )
 
     def __call__(self, cmd: Sequence[str]) -> tuple[int, str, str]:
@@ -856,10 +861,12 @@ def test_a_missing_system_tool_is_a_refusal_never_a_path_fallback(monkeypatch: p
 
 
 @needs_ssh
-def test_an_authorized_file_exchange_pr_still_needs_the_review(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_an_authorized_pr_beside_a_coordination_file_still_needs_the_review(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     key = make_key(tmp_path, "k")
     write_record(tmp_path / "auth", key)
-    pr = g.make_pr(files=[{"path": "coordination/x_secret/SPEC.md"}], body="No review.")
+    pr = g.make_pr(files=[{"path": "coordination/x/SPEC.md"}, {"path": OPERATOR_FILE}], body="No review.")
     code, runner, _ = guarded(tmp_path / "auth", monkeypatch, auth_policy(key), pr)
     assert code == am.EXIT_FAIL and "C4:" in runner.err and not merged(runner)
 
@@ -1071,10 +1078,12 @@ def test_authorize_refuses_without_a_listed_signer_and_for_the_machinery(tmp_pat
 @needs_ssh
 def test_authorize_prints_no_control_characters_of_a_path(tmp_path: Path) -> None:
     key = make_key(tmp_path, "k")
-    pr = operator_pr(files=[{"path": OPERATOR_FILE}, {"path": "tests/\x1b[2Jqualification_conftest.py"}])
+    pr = operator_pr(
+        files=[{"path": OPERATOR_FILE}, {"path": "docs/project/maintainers/delivery-specifications/\x1b[2Jx.md"}]
+    )
     code, shown, err = authorize(tmp_path, key, [f"42@{g.HEAD}"], pr=pr)
     assert code == 0, err
-    assert any("tests/[2Jqualification_conftest.py" in line for line in shown)  # the path is printed, cleaned
+    assert any("delivery-specifications/[2Jx.md" in line for line in shown)  # the path is printed, cleaned
     assert not any("\x1b" in line for line in shown)
 
 
@@ -1228,7 +1237,7 @@ def test_tier_command_needs_input_and_fails_closed_on_a_tool_error(capsys: pytes
     assert "tier" in capsys.readouterr().err
 
 
-# --- testing_support/ stays Operator tier as a whole ----------------------------------------------------------------
+# --- testing_support/ is Elevated as a whole (importable guard files: Operator) ---
 
 
 @pytest.mark.parametrize(
@@ -1246,5 +1255,6 @@ def test_tier_command_needs_input_and_fails_closed_on_a_tool_error(capsys: pytes
         "Testing_Support/Change_Safety/Nested/B.py",
     ],
 )
-def test_every_testing_support_path_is_operator_tier(path: str) -> None:
-    assert am.path_tier(path, am.load_policy(POLICY)) == "operator"
+def test_every_testing_support_path_is_at_least_elevated(path: str) -> None:
+    structural = path in ("testing_support/__init__.py", "testing_support/checkpoint.py")
+    assert am.path_tier(path, am.load_policy(POLICY)) == ("operator" if structural else "elevated")

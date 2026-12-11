@@ -15,6 +15,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+import yaml
 from scripts.governance import agent_merge as am
 from scripts.governance.igx_gov import cli
 
@@ -270,45 +271,46 @@ def test_ordinary_pr_red_required_check_fails_without_waiting() -> None:
 @pytest.mark.parametrize(
     ("path", "tier"),
     [
-        ("intergrax/runtime/nexus/engine.py", "product"),
-        ("platform_proofs/scenarios/demo/run.py", "product"),
-        ("docs/project/architecture/security.md", "product"),
-        ("intergrax/agents/authoring/builder.py", "product"),
-        ("intergrax/core/security/guard.py", "operator"),
-        ("intergrax/integrations/providers/secrets_store/vault.py", "operator"),
-        ("intergrax/integrations/credentials/store.py", "operator"),
-        ("intergrax/fastapi_core/auth/jwt.py", "operator"),
-        ("intergrax/runtime/policy/gate.py", "operator"),
-        ("intergrax/runtime/sandbox/host.py", "operator"),
-        ("tests/unit/security/test_guard.py", "elevated"),
-        ("applications/demo/deploy/compose.yaml", "operator"),
-        # Risk words outside the enforcement packages: elevated, never product.
-        ("applications/demo/serving/tenant_authority.py", "elevated"),
-        ("tests/unit/runtime/execution/authority_generations_support.py", "elevated"),
-        ("intergrax/runtime/nexus/tools/sandbox_tool.py", "elevated"),
-        ("agents/demo/authorization_view.py", "elevated"),
-        ("platform_proofs/scenarios/delegated_authority/run.py", "elevated"),
-        ("Applications/Demo/Tenant_Authority.py", "elevated"),
-        ("docs/project/architecture/authority.md", "product"),
-        # Enforcement packages and stronger name matches win over the elevated name match.
-        ("intergrax/runtime/governance/root_execution_authority_admission.py", "operator"),
-        ("intergrax/runtime/policy/authorization.py", "operator"),
-        ("intergrax/runtime/execution/authority/grant.py", "operator"),
-        ("intergrax/runtime/security/audit.py", "operator"),
-        ("intergrax/core/security/raw_secret_gate.py", "operator"),
-        ("tests/unit/runtime/authority_secret_support.py", "operator"),
-        ("applications/demo/deploy/authority.env.example", "operator"),
-        ("tests/unit/governance/conftest.py", "operator"),
-        # Outside the product roots nothing changes: default deny and the protected entries.
-        ("scripts/maintenance/check_authority.py", "operator"),
-        ("testing_support/authority_fixtures.py", "operator"),
-        ("testing_support/pytest_temp_plugin.py", "operator"),
-        ("agent-env/plans/authority.md", "operator"),
+        ("intergrax/runtime/nexus/engine.py", "ordinary"),
+        ("platform_proofs/scenarios/demo/run.py", "ordinary"),
+        ("docs/project/architecture/security.md", "ordinary"),
+        ("intergrax/agents/authoring/builder.py", "ordinary"),
+        # The enforcement packages are listed by path: elevated (independent review), no longer Operator tier.
+        ("intergrax/core/security/guard.py", "elevated"),
+        ("intergrax/fastapi_core/auth/jwt.py", "elevated"),
+        ("intergrax/runtime/policy/gate.py", "elevated"),
+        ("intergrax/runtime/sandbox/host.py", "elevated"),
+        # Default allow: a risk word in a name is no rule, only the listed paths are.
+        ("intergrax/integrations/providers/secrets_store/vault.py", "ordinary"),
+        ("intergrax/integrations/credentials/store.py", "ordinary"),
+        ("tests/unit/security/test_guard.py", "ordinary"),
+        ("applications/demo/deploy/compose.yaml", "elevated"),
+        ("applications/demo/serving/tenant_authority.py", "ordinary"),
+        ("tests/unit/runtime/execution/authority_generations_support.py", "ordinary"),
+        ("intergrax/runtime/nexus/tools/sandbox_tool.py", "ordinary"),
+        ("agents/demo/authorization_view.py", "ordinary"),
+        ("platform_proofs/scenarios/delegated_authority/run.py", "ordinary"),
+        ("Applications/Demo/Tenant_Authority.py", "ordinary"),
+        ("docs/project/architecture/authority.md", "ordinary"),
+        # Enforcement packages keep their listed tier whatever the name says.
+        ("intergrax/runtime/governance/root_execution_authority_admission.py", "elevated"),
+        ("intergrax/runtime/policy/authorization.py", "elevated"),
+        ("intergrax/runtime/execution/authority/grant.py", "elevated"),
+        ("intergrax/runtime/security/audit.py", "elevated"),
+        ("intergrax/core/security/raw_secret_gate.py", "elevated"),
+        ("tests/unit/runtime/authority_secret_support.py", "ordinary"),
+        ("applications/demo/deploy/authority.env.example", "elevated"),
+        ("tests/unit/governance/conftest.py", "elevated"),
+        # Outside the product roots: the listed entries decide, the rest is ordinary.
+        ("scripts/maintenance/check_authority.py", "ordinary"),
+        ("testing_support/authority_fixtures.py", "elevated"),
+        ("testing_support/pytest_temp_plugin.py", "elevated"),
+        ("agent-env/plans/authority.md", "elevated"),
         (".claude/agents/authority.md", "operator"),
         ("governance/merge_policy/authority.yaml", "operator"),
     ],
 )
-def test_repository_policy_keeps_security_paths_operator_merged(path: str, tier: str) -> None:
+def test_repository_policy_tiers_security_paths_by_listed_entry(path: str, tier: str) -> None:
     repo_policy = am.load_policy((am.REPO / am.POLICY_REL).read_text(encoding="utf-8"))
     assert am.path_tier(path, repo_policy) == tier
 
@@ -316,42 +318,49 @@ def test_repository_policy_keeps_security_paths_operator_merged(path: str, tier:
 @pytest.mark.parametrize(
     ("path", "tier"),
     [
-        ("tests/unit/runtime/policy/test_g5c2b2b_governed_side_effect_reauthorization.py", "product"),
-        ("tests/unit/runtime/test_sandbox_limits.py", "product"),
-        ("tests/integration/runtime/test_permission_flow.py", "product"),
-        ("tests/unit/api/auth/test_login.py", "product"),
-        ("tests/e2e/test_secret_redaction.py", "product"),
-        # Not a test module: data, support code and local configuration keep the name protection.
-        ("tests/unit/runtime/security_helpers.py", "elevated"),
-        ("tests/unit/runtime/credentials.json", "operator"),
-        ("tests/unit/runtime/test_x/secret_key.py", "operator"),
-        ("tests/unit/runtime/test_security.env", "operator"),
-        ("tests/support/test_authorization.py", "elevated"),
-        # Guard, security and qualification suites and global test infrastructure.
-        ("tests/unit/security/test_guard.py", "elevated"),
-        ("tests/unit/scripts/test_permission_guard.py", "operator"),
-        ("tests/unit/qualification/test_authority.py", "elevated"),
-        ("tests/qualification/pdc_x/test_security_gate.py", "elevated"),
-        ("tests/integration/runtime/test_qualification_authorization.py", "elevated"),
+        ("tests/unit/runtime/policy/test_g5c2b2b_governed_side_effect_reauthorization.py", "ordinary"),
+        ("tests/unit/runtime/test_sandbox_limits.py", "ordinary"),
+        ("tests/integration/runtime/test_permission_flow.py", "ordinary"),
+        ("tests/unit/api/auth/test_login.py", "ordinary"),
+        ("tests/e2e/test_secret_redaction.py", "ordinary"),
+        # Name protection is gone: data, support code and suites with risk words are ordinary.
+        ("tests/unit/runtime/security_helpers.py", "ordinary"),
+        ("tests/unit/runtime/credentials.json", "ordinary"),
+        ("tests/unit/runtime/test_x/secret_key.py", "ordinary"),
+        ("tests/unit/runtime/test_security.env", "ordinary"),
+        ("tests/support/test_authorization.py", "ordinary"),
+        ("tests/unit/security/test_guard.py", "ordinary"),
+        ("tests/unit/scripts/test_permission_guard.py", "ordinary"),
+        ("tests/unit/qualification/test_authority.py", "ordinary"),
+        ("tests/qualification/pdc_x/test_security_gate.py", "ordinary"),
+        ("tests/integration/runtime/test_qualification_authorization.py", "ordinary"),
+        # The governance suites and global test infrastructure are listed: elevated.
         ("tests/unit/governance/test_bash_guard.py", "elevated"),
-        ("tests/unit/conftest.py", "operator"),
-        # Real security code is unchanged.
-        ("intergrax/runtime/policy/test_authorization.py", "operator"),
-        ("applications/demo/tests/test_authorization.py", "elevated"),
+        ("tests/unit/conftest.py", "elevated"),
+        ("tests/conftest.py", "elevated"),
+        # Real security code is listed by its package.
+        ("intergrax/runtime/policy/test_authorization.py", "elevated"),
+        ("applications/demo/tests/test_authorization.py", "ordinary"),
     ],
 )
-def test_product_test_names_do_not_make_them_security_surfaces(path: str, tier: str) -> None:
+def test_test_names_do_not_make_them_security_surfaces(path: str, tier: str) -> None:
     repo_policy = am.load_policy((am.REPO / am.POLICY_REL).read_text(encoding="utf-8"))
     assert am.path_tier(path, repo_policy) == tier
 
 
-def test_name_exemption_must_reference_a_never_glob() -> None:
+def test_a_v1_exemption_or_name_rule_is_refused_by_the_v2_loader() -> None:
     text = (am.REPO / am.POLICY_REL).read_text(encoding="utf-8")
-    header = "  exempt_name_patterns:"
-    assert header in text
-    broken = text.replace(header, header + chr(10) + '    - "tests/unit/governance/"')
-    with pytest.raises(ValueError, match="exempt_name_patterns"):
-        am.load_policy(broken)
+    assert "exempt_name_patterns" not in text
+    v1 = text.replace("intergrax.agent_merge_policy.v2", "intergrax.agent_merge_policy.v1")
+    with pytest.raises(ValueError, match="schema mismatch"):
+        am.load_policy(v1)
+    named = text.replace("elevated:\n", "elevated:\n  - {path: '*security*', why: test}\n", 1)
+    with pytest.raises(ValueError, match="name-word pattern"):
+        am.load_policy(named)
+    for pattern in ("[!d]*secret*", "intergrax/*auth*/", "docs/?token?", "*/*credential*.py*"):
+        hidden = text.replace("elevated:\n", f"elevated:\n  - {{path: '{pattern}', why: test}}\n", 1)
+        with pytest.raises(ValueError, match="name-word pattern"):
+            am.load_policy(hidden)
 
 
 def test_c2_head_must_equal_pushed_sha() -> None:
@@ -453,7 +462,7 @@ def test_c6_not_mergeable_blocks(over: dict) -> None:
         "governance/agent-control-plane/role_registry.yaml",
         "governance/TRUSTED_POLICY_PIN.yaml",
         "governance/merge_policy/protected_paths.yaml",
-        "tests/unit/governance/test_claude_surface_unchanged.py",
+        ".codex/hooks.json",
         ".github/workflows/unit-tests.yml",
         "scripts/governance/agent_merge.py",
     ],
@@ -461,7 +470,7 @@ def test_c6_not_mergeable_blocks(over: dict) -> None:
 def test_c8_protected_path_requires_human_merge(path: str) -> None:
     runner = FakeRunner(make_pr(files=[{"path": "docs/a.md"}, {"path": path}]))
     assert run(runner) == am.EXIT_HUMAN
-    assert "[FAIL] C8: paths outside agent_mergeable" in runner.err
+    assert "[FAIL] C8: Control Plane paths touched" in runner.err
     assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
 
 
@@ -564,7 +573,9 @@ def test_last_review_line_must_be_a_pass() -> None:
 
 
 def test_a_weakening_change_on_an_elevated_path_is_exit_2(monkeypatch: pytest.MonkeyPatch) -> None:
-    def weak(_run: object, _head: str, _files: object, _policy: object, verdict: am.Verdict) -> None:
+    def weak(
+        _run: object, _head: str, _files: object, _policy: object, verdict: am.Verdict, _tiers: object = None
+    ) -> None:
         verdict.fail("C8: weakening")
 
     monkeypatch.setattr(am, "check_non_weakening", weak)
@@ -641,7 +652,7 @@ def test_c8_sees_protected_path_beyond_the_100_file_cap() -> None:
     diff = "".join(f"{f['path']}\n" for f in listed) + f"{hidden}\n"
     runner = FakeRunner(make_pr(files=listed, changedFiles=101), base_diff=diff)
     assert run(runner) == am.EXIT_HUMAN
-    assert "[FAIL] C8: paths outside agent_mergeable" in runner.err
+    assert "[FAIL] C8: Control Plane paths touched" in runner.err
     assert ["git", "diff", "--name-only", "--no-renames", f"{am.BASE_REF}...{HEAD}"] in runner.calls
     assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
 
@@ -671,10 +682,10 @@ def test_c8_fails_closed_when_changed_file_count_is_not_covered() -> None:
 )
 def test_c8_protected_paths_match_case_insensitively(path: str) -> None:
     """F-2: on a Windows checkout a case variant overwrites the protected file."""
-    assert am.is_protected(path, am.load_policy(POLICY).protected)
+    assert am.path_tier(path, am.load_policy(POLICY)) == "operator"
     runner = FakeRunner(make_pr(files=[{"path": path}]))
     assert run(runner) == am.EXIT_HUMAN
-    assert "[FAIL] C8: paths outside agent_mergeable" in runner.err
+    assert "[FAIL] C8: Control Plane paths touched" in runner.err
 
 
 def test_p174_head_behind_fetched_base_merges() -> None:
@@ -858,59 +869,76 @@ def test_at_a05_allowlisted_pr_merges_and_post_merge_check_passes() -> None:
     "path",
     [
         f"{Q}/IIAC_POLICY_ACTIVATION_RECORD.json",
-        f"{Q}/iiac_evidence/x.json",
         f"{Q}/INTEGRAX_INTERNAL_INDEPENDENT_AGENT_CERTIFICATION_PROTOCOL.md",
-        f"{Q}/ARCH_FREEZE_SHA_LADDER.md",
-        f"{Q}/arch_freeze_program/held_path_freeze.v1.json",
-        f"{Q}/arch_freeze_program/SOURCES.sha256",
-        f"{Q}/arch_freeze_program/rw_plan.v1.json",
-        f"{Q}/arch_freeze_program/known_red_register.v1.json",
-        f"{Q}/arch_freeze_program/manifests/layer_manifest.draft.json",
         f"{Q}/enterprise_debt_register/exclusions.jsonl",
-        f"{Q}/ent_audit_x/od_ent_02_compensating.v1.json",
         "AGENTS.md",
         "CLAUDE.md",
-        ".cursor/rules/x",
         ".githooks/x",
-        "scripts/ci/x",
-        "setup.cfg",
-        "scripts/governance/ticket_approval.py",
         "governance/POLICY-HIERARCHY.md",
-        f"{Q}/DELEGATION_RECORD_T-IGX-120-A.md",
-        f"{Q}/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md",
-        f"{Q}/arch_freeze_program/AF_EXECUTION_AUTHORIZATION_RECORD.md",
         "docs/project/maintainers/operator_decisions/DELEGATION-T-IGX-071-A-INT.md",
-        "tests/conftest.py",
-        "tests/unit/conftest.py",
-        "docs/project/technical/devos/PARALLEL-EXECUTION.md",
-        "docs/project/technical/devos/INDEPENDENT-REVIEW-HANDOFF.md",
-        "docs/project/technical/devos/README.md",
-        "docs/project/technical/guides/AGENT_INSTRUCTIONS.md",
-        "docs/project/maintainers/bootstrap/hep_step.txt",
     ],
 )
-def test_at_a07_never_agent_mergeable_classes_exit_3(path: str) -> None:
-    assert not am.is_agent_mergeable(path, am.load_policy(POLICY))
+def test_at_a07_control_plane_classes_exit_3(path: str) -> None:
+    assert am.path_tier(path, am.load_policy(POLICY)) == "operator"
     runner = FakeRunner(make_pr(files=[{"path": "docs/a.md"}, {"path": path}]))
     assert run(runner) == am.EXIT_HUMAN
-    assert "[FAIL] C8: paths outside agent_mergeable" in runner.err
+    assert "[FAIL] C8: Control Plane paths touched" in runner.err
     assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
 
 
-@pytest.mark.parametrize("path", ["Agents.md", "docs/a.md\nAGENTS.md", "SECURITY.md"])
-def test_at_a08_case_variant_delete_or_unlisted_root_path_exit_3(path: str) -> None:
-    """A deleted file is listed by gh and by the base diff like any change; root files are default-deny."""
+@pytest.mark.parametrize(
+    ("path", "tier"),
+    [
+        # Operator tier in the v1 policy; by design in the v2 policy they are elevated (reviewed) or ordinary.
+        (f"{Q}/iiac_evidence/x.json", "ordinary"),
+        (f"{Q}/ARCH_FREEZE_SHA_LADDER.md", "ordinary"),
+        (f"{Q}/arch_freeze_program/held_path_freeze.v1.json", "ordinary"),
+        (f"{Q}/arch_freeze_program/SOURCES.sha256", "ordinary"),
+        (f"{Q}/arch_freeze_program/rw_plan.v1.json", "ordinary"),
+        (f"{Q}/arch_freeze_program/manifests/layer_manifest.draft.json", "ordinary"),
+        (f"{Q}/ent_audit_x/od_ent_02_compensating.v1.json", "ordinary"),
+        (f"{Q}/DELEGATION_RECORD_T-IGX-120-A.md", "ordinary"),
+        (f"{Q}/arch_freeze_program/AF_EXECUTION_AUTHORIZATION_RECORD.md", "ordinary"),
+        ("setup.cfg", "ordinary"),
+        ("scripts/governance/ticket_approval.py", "ordinary"),
+        ("docs/project/technical/devos/PARALLEL-EXECUTION.md", "ordinary"),
+        ("docs/project/technical/devos/INDEPENDENT-REVIEW-HANDOFF.md", "ordinary"),
+        ("docs/project/technical/devos/README.md", "ordinary"),
+        ("docs/project/technical/guides/AGENT_INSTRUCTIONS.md", "ordinary"),
+        ("docs/project/maintainers/bootstrap/hep_step.txt", "ordinary"),
+        (f"{Q}/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md", "elevated"),
+        (".cursor/rules/x", "elevated"),
+        ("scripts/ci/x", "elevated"),
+        ("tests/conftest.py", "elevated"),
+        ("tests/unit/conftest.py", "elevated"),
+    ],
+)
+def test_at_a07_former_operator_classes_are_ordinary_or_elevated_and_not_exit_3(path: str, tier: str) -> None:
+    assert am.path_tier(path, am.load_policy(POLICY)) == tier
+    runner = FakeRunner(make_pr(files=[{"path": "docs/a.md"}, {"path": path}]))
+    code = run(runner)
+    assert "Control Plane paths touched" not in runner.err
+    if tier == "ordinary":
+        assert code == am.EXIT_OK and any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
+    else:
+        assert code == am.EXIT_FAIL and not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)  # needs a review
+
+
+@pytest.mark.parametrize("path", ["Agents.md", "docs/a.md\nAGENTS.md", "yaml.py", "NEWTOP/__init__.py"])
+def test_at_a08_case_variant_delete_or_new_importable_root_path_exit_3(path: str) -> None:
+    """A deleted file is listed by gh and by the base diff like any change; a new root importable file or top-level
+    package is structurally reserved, an unlisted root document is ordinary."""
     paths = path.split("\n")
     runner = FakeRunner(make_pr(files=[{"path": p} for p in paths]), base_diff="".join(f"{p}\n" for p in paths))
     assert run(runner) == am.EXIT_HUMAN
-    assert "[FAIL] C8: paths outside agent_mergeable" in runner.err
+    assert "[FAIL] C8: Control Plane paths touched" in runner.err
 
 
 def test_at_a08_rename_into_protected_path_exit_3() -> None:
     diff = "docs/a.md\nscripts/hooks/new.py\n"  # --no-renames lists both sides of a rename
     runner = FakeRunner(make_pr(files=[{"path": "scripts/hooks/new.py"}]), base_diff=diff)
     assert run(runner) == am.EXIT_HUMAN
-    assert "[FAIL] C8: paths outside agent_mergeable" in runner.err
+    assert "[FAIL] C8: Control Plane paths touched" in runner.err
 
 
 def test_at_a11_junit_of_another_sha_refused() -> None:
@@ -998,7 +1026,7 @@ def test_at_a13_expected_red_entry_only_in_the_pr_refused() -> None:
     pr["files"] = [{"path": "docs/a.md"}, {"path": am.POLICY_REL}]
     edits = FakeRunner(pr, junit=junit_xml(NODE), head_policy=policy_with_red(NODE))
     assert run(edits, policy=fast_required(), today=TODAY) == am.EXIT_HUMAN
-    assert "[FAIL] C8: paths outside agent_mergeable" in edits.err
+    assert "[FAIL] C8: Control Plane paths touched" in edits.err
     assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls + edits.calls)
 
 
@@ -1251,60 +1279,92 @@ def pol() -> am.Policy:
 @pytest.mark.parametrize(
     ("path", "tier"),
     [
-        ("intergrax/x.py", "product"),
-        ("docs/a.md", "product"),
+        ("intergrax/x.py", "ordinary"),
+        ("docs/a.md", "ordinary"),
         (WF, "elevated"),
         (".github/workflows/rag-guard.yml", "elevated"),
         (".github/workflows/llm-adapters-guard.yml", "elevated"),
         ("scripts/qualification/ecap_section_2c_gate.py", "elevated"),
         (GOV_TEST, "elevated"),
-        ("tests/unit/governance/test_agent_merge_guard.py", "operator"),  # explicit protected file wins
-        ("tests/unit/governance/test_claude_surface_unchanged.py", "operator"),
+        (
+            "tests/unit/governance/test_agent_merge_guard.py",
+            "elevated",
+        ),  # the guard's own suite: reviewed, not reserved
+        ("tests/unit/governance/test_claude_surface_unchanged.py", "elevated"),
         (".github/workflows/unit-tests.yml", "operator"),  # runs the governance gates
         (".github/workflows/ticket-governance.yml", "operator"),
-        (".github/CODEOWNERS", "operator"),
+        (".github/CODEOWNERS", "ordinary"),
         ("scripts/governance/agent_merge.py", "operator"),
         ("scripts/hooks/igx_stop_guard.py", "operator"),
-        ("governance/mandates/M-002.yaml", "operator"),
-        ("scripts/other.py", "operator"),
-        ("tests/unit/governance/conftest.py", "operator"),  # never glob beats the elevated directory
-        ("tests/unit/governance/sub/conftest.py", "operator"),
+        ("governance/mandates/M-002.yaml", "ordinary"),
+        ("scripts/other.py", "ordinary"),
+        ("tests/unit/governance/conftest.py", "elevated"),
+        ("tests/unit/governance/sub/conftest.py", "elevated"),
     ],
 )
 def test_path_tier_precedence(path: str, tier: str) -> None:
     assert am.path_tier(path, pol()) == tier
-    assert am.is_agent_mergeable(path, pol()) == (tier == "product")
+
+
+def _policy_without(entry: str) -> str:
+    data = yaml.safe_load(POLICY)
+    data["operator_reserved"] = [e for e in data["operator_reserved"] if e["path"] != entry]
+    return yaml.safe_dump(data, sort_keys=False)
+
+
+def _policy_with_elevated(entry: str) -> str:
+    data = yaml.safe_load(POLICY)
+    data["elevated"].insert(0, {"path": entry, "why": "test"})
+    return yaml.safe_dump(data, sort_keys=False)
+
+
+@pytest.mark.parametrize(
+    "entry",
+    ["scripts/hooks/", "governance/merge_policy/", "governance/agent-control-plane/", "AGENTS.md", "CLAUDE.md"],
+)
+def test_dropping_a_control_plane_reservation_invalidates_the_policy(entry: str) -> None:
+    bad = _policy_without(entry)
+    with pytest.raises(ValueError, match="leaves Control Plane paths outside the Operator tier"):
+        am.load_policy(bad)
 
 
 @pytest.mark.parametrize(
     "entry",
     [
-        "scripts/hooks/",
-        "agent-env/",
-        "governance/merge_policy/",
-        "scripts/governance/igx_gov/x.py",
-        ".claude/",
-        "scripts/",
+        "scripts/hooks/igx_goal.py",
+        "governance/merge_policy/protected_paths.yaml",
+        "governance/agent-control-plane/role_registry.yaml",
+        ".githooks/pre-push",
     ],
 )
-def test_mandate_mergeable_entry_on_an_authority_path_invalidates_the_policy(entry: str) -> None:
-    bad = POLICY.replace("elevated:\n", f"elevated:\n  - {entry}\n", 1)
-    assert bad != POLICY
-    with pytest.raises(ValueError, match="authority path"):
-        am.load_policy(bad)
+def test_an_elevated_entry_on_a_control_plane_path_invalidates_the_policy(entry: str) -> None:
+    with pytest.raises(ValueError, match="leaves Control Plane paths outside the Operator tier"):
+        am.load_policy(_policy_with_elevated(entry))
+
+
+def test_a_duplicate_path_in_the_policy_is_refused() -> None:
+    with pytest.raises(ValueError, match="names a path twice"):
+        am.load_policy(_policy_with_elevated("AGENTS.md"))
+
+
+def test_a_policy_without_operator_reservations_is_refused() -> None:
+    data = yaml.safe_load(POLICY)
+    data["operator_reserved"] = []
+    with pytest.raises(ValueError, match="non-empty list"):
+        am.load_policy(yaml.safe_dump(data, sort_keys=False))
 
 
 def test_operator_paths_only_report_operator_merge_ready_and_never_merge(capsys: pytest.CaptureFixture[str]) -> None:
-    runner = FakeRunner(make_pr(files=[{"path": "docs/a.md"}, {"path": "scripts/x.py"}]))
+    runner = FakeRunner(make_pr(files=[{"path": "docs/a.md"}, {"path": "scripts/hooks/x.py"}]))
     assert run(runner) == am.EXIT_HUMAN
     out = capsys.readouterr().out
-    assert f"OPERATOR MERGE READY: PR #42 @ {HEAD}" in out and "scripts/x.py" in out
+    assert f"OPERATOR MERGE READY: PR #42 @ {HEAD}" in out and "scripts/hooks/x.py" in out
     assert "[OPERATOR_MERGE_READY] PR 42" in runner.err and "HUMAN_MERGE_REQUIRED" not in runner.err
     assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
 
 
 def test_ordinary_pr_on_operator_paths_is_operator_merge_ready(capsys: pytest.CaptureFixture[str]) -> None:
-    runner = FakeRunner(make_pr(body="Fix a bug", files=[{"path": "scripts/x.py"}]), ticket="")
+    runner = FakeRunner(make_pr(body="Fix a bug", files=[{"path": "scripts/hooks/x.py"}]), ticket="")
     assert run(runner) == am.EXIT_HUMAN
     assert f"OPERATOR MERGE READY: PR #42 @ {HEAD}" in capsys.readouterr().out
     assert "[OPERATOR_MERGE_READY]" in runner.err and not merged(runner)
@@ -1313,15 +1373,20 @@ def test_ordinary_pr_on_operator_paths_is_operator_merge_ready(capsys: pytest.Ca
 def test_ticketless_operator_pr_with_elevated_tests_is_ready_and_never_merged(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    files = [{"path": "scripts/x.py"}, {"path": "tests/unit/governance/test_x.py"}]
+    files = [{"path": "scripts/hooks/x.py"}, {"path": "tests/unit/governance/test_x.py"}]
     runner = FakeRunner(make_pr(body="Fix a guard defect", files=files), ticket="")
     assert run(runner) == am.EXIT_HUMAN
     assert f"OPERATOR MERGE READY: PR #42 @ {HEAD}" in capsys.readouterr().out
     assert not merged(runner)
 
 
+def test_a_scripts_path_outside_the_control_plane_is_ordinary_and_merges() -> None:
+    runner = FakeRunner(make_pr(files=[{"path": "docs/a.md"}, {"path": "scripts/x.py"}]))
+    assert run(runner) == am.EXIT_OK and merged(runner)
+
+
 def test_operator_paths_with_another_failure_are_not_ready(capsys: pytest.CaptureFixture[str]) -> None:
-    pr = make_pr(files=[{"path": "docs/a.md"}, {"path": "scripts/x.py"}], statusCheckRollup=[])
+    pr = make_pr(files=[{"path": "docs/a.md"}, {"path": "scripts/hooks/x.py"}], statusCheckRollup=[])
     runner = FakeRunner(pr)
     assert run(runner) == am.EXIT_HUMAN
     assert "OPERATOR MERGE READY" not in capsys.readouterr().out
@@ -1435,11 +1500,16 @@ TEST_BASE = "import pytest\n\n\ndef test_a():\n    assert 1\n\n\ndef test_b():\n
         (GOV_TEST, TEST_BASE, TEST_BASE.replace("def test_b", "def helper_b"), True),  # test removed/renamed
         (GOV_TEST, TEST_BASE, TEST_BASE.replace("def test_b", "@pytest.mark.skip\ndef test_b"), True),
         (GOV_TEST, TEST_BASE, TEST_BASE + "\n\ndef test_d():\n    pytest.skip('x')\n", True),
-        ("tests/support/test_authority.py", TEST_BASE, TEST_BASE.replace("assert 1", "assert 2"), False),
-        ("tests/support/test_authority.py", TEST_BASE, TEST_BASE.replace("    assert 1\n", "    pass\n", 1), True),
-        ("tests/support/test_authority.py", TEST_BASE, TEST_BASE.replace("def test_b", "def helper_b"), True),
-        ("tests/support/test_authority.py", TEST_BASE, None, True),  # renamed away from the risk name
-        ("applications/demo/tenant_authority.py", "x = 1\n", None, True),
+        ("tests/unit/governance/test_authority.py", TEST_BASE, TEST_BASE.replace("assert 1", "assert 2"), False),
+        (
+            "tests/unit/governance/test_authority.py",
+            TEST_BASE,
+            TEST_BASE.replace("    assert 1\n", "    pass\n", 1),
+            True,
+        ),
+        ("tests/unit/governance/test_authority.py", TEST_BASE, TEST_BASE.replace("def test_b", "def helper_b"), True),
+        ("tests/unit/governance/test_authority.py", TEST_BASE, None, True),  # renamed away from the risk name
+        (WF.replace("boundary-gates", "rag-guard"), WF_BASE, None, True),
         ("scripts/qualification/g.py", "x = 1\n", "x = 2\n", False),
         ("scripts/qualification/g.py", "x = 1\n", None, True),
     ],
@@ -1581,18 +1651,24 @@ def test_p3_cli_wait_minutes_defaults_to_five(monkeypatch: pytest.MonkeyPatch) -
 @pytest.mark.parametrize(
     ("path", "tier"),
     [
-        ("README.md", "elevated"),
-        ("testing_support/builders.py", "operator"),
+        ("README.md", "ordinary"),
+        ("testing_support/builders.py", "elevated"),
         ("pyproject.toml", "elevated"),
         ("uv.lock", "elevated"),
-        ("testing_support/conftest.py", "operator"),
-        ("scripts/pyproject.toml", "operator"),
-        ("scripts/uv.lock", "operator"),
-        ("scripts/README.md", "operator"),
+        ("testing_support/conftest.py", "elevated"),
+        ("scripts/pyproject.toml", "ordinary"),
+        ("scripts/uv.lock", "ordinary"),
+        ("scripts/README.md", "ordinary"),
     ],
 )
-def test_p5_root_surfaces_are_mandate_mergeable(path: str, tier: str) -> None:
+def test_p5_root_surfaces_have_their_v2_tier(path: str, tier: str) -> None:
     assert am.path_tier(path, am.load_policy(POLICY)) == tier
+
+
+def _classified(kind: str, before: str, after: str | None) -> list[str]:
+    """Non-weakening classifier of an elevated ``check:`` entry; a reason means the change goes to the Operator."""
+    reason = am.classify_change(kind, before, after)
+    return [reason] if reason else []
 
 
 PYPROJECT = '[project]\nname = "x"\n[tool.ruff]\nline-length = 100\n'
@@ -1610,8 +1686,8 @@ P5_FILES = ["README.md", "pyproject.toml", "uv.lock"]
         (None, True),
     ],
 )
-def test_p5_pyproject_tool_table_change_is_a_weakening(tmp_path: Path, after: str | None, bad: bool) -> None:
-    errors = _weak(tmp_path, "pyproject.toml", PYPROJECT, after)
+def test_p5_pyproject_tool_table_change_is_not_recognized(after: str | None, bad: bool) -> None:
+    errors = _classified("pyproject", PYPROJECT, after)
     assert bool(errors) == bad, errors
 
 
@@ -1639,8 +1715,8 @@ FULL_PYPROJECT = (
         (FULL_PYPROJECT.replace('["c"]', '["c @ file:///tmp/c"]'), True),
     ],
 )
-def test_p5_pyproject_changes_outside_the_allowlist_are_a_weakening(tmp_path: Path, after: str, bad: bool) -> None:
-    errors = _weak(tmp_path, "pyproject.toml", FULL_PYPROJECT, after)
+def test_p5_pyproject_changes_outside_the_allowlist_are_not_recognized(after: str, bad: bool) -> None:
+    errors = _classified("pyproject", FULL_PYPROJECT, after)
     assert bool(errors) == bad, errors
 
 
@@ -1660,8 +1736,8 @@ LOCK = (
         ("[[package\n", True),
     ],
 )
-def test_p5_uv_lock_new_source_is_a_weakening(tmp_path: Path, after: str, bad: bool) -> None:
-    errors = _weak(tmp_path, "uv.lock", LOCK, after)
+def test_p5_uv_lock_new_source_is_not_recognized(after: str, bad: bool) -> None:
+    errors = _classified("lock", LOCK, after)
     assert bool(errors) == bad, errors
 
 
@@ -1682,14 +1758,14 @@ LOCK_WHEELS = LOCK + (
         ('url = "https://files.pythonhosted.org/a-1.whl"', "url = 1", True),
     ],
 )
-def test_p5_uv_lock_new_download_host_is_a_weakening(tmp_path: Path, old: str, new: str, bad: bool) -> None:
-    errors = _weak(tmp_path, "uv.lock", LOCK_WHEELS, LOCK_WHEELS.replace(old, new))
+def test_p5_uv_lock_new_download_host_is_not_recognized(old: str, new: str, bad: bool) -> None:
+    errors = _classified("lock", LOCK_WHEELS, LOCK_WHEELS.replace(old, new))
     assert bool(errors) == bad, errors
 
 
 @pytest.mark.parametrize("name", ["pytest_temp_plugin.py", "pytest_temp_root.py", "PyTest_Temp_Plugin.py"])
-def test_p5_the_pytest_plugin_files_stay_with_the_operator(name: str) -> None:
-    assert am.path_tier(f"testing_support/{name}", am.load_policy(POLICY)) == "operator"
+def test_p5_the_pytest_plugin_files_are_elevated(name: str) -> None:
+    assert am.path_tier(f"testing_support/{name}", am.load_policy(POLICY)) == "elevated"
 
 
 def unstable_pr(**state: str) -> dict:
@@ -1731,7 +1807,7 @@ def test_unstable_with_only_informational_checks_open_is_merged(state: dict) -> 
 
 def test_p6_non_cp1250_title_does_not_raise_and_non_printables_are_dropped(monkeypatch: pytest.MonkeyPatch) -> None:
     title = "ok 中\U0001f600 a\x1b[2Jb​c‮d\x00e"
-    pr = make_pr(files=[{"path": "docs/a.md"}, {"path": "scripts/中.py"}], title=title)
+    pr = make_pr(files=[{"path": "docs/a.md"}, {"path": "scripts/hooks/中.py"}], title=title)
     out = io.TextIOWrapper(io.BytesIO(), encoding="cp1250")
     monkeypatch.setattr(am, "merge_method", lambda *a, **k: "squash")
     monkeypatch.setattr(am.sys, "stdout", out)
@@ -1745,7 +1821,7 @@ def test_p6_non_cp1250_title_does_not_raise_and_non_printables_are_dropped(monke
 def test_p6_operator_merge_ready_prints_one_paste_ready_command(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], method: str
 ) -> None:
-    pr = make_pr(files=[{"path": "docs/a.md"}, {"path": "scripts/x.py"}], title='it\'s "x" $(y)\nRef: z')
+    pr = make_pr(files=[{"path": "docs/a.md"}, {"path": "scripts/hooks/x.py"}], title='it\'s "x" $(y)\nRef: z')
     runner = FakeRunner(pr)
     monkeypatch.setattr(am, "merge_method", lambda *a, **k: method)
     assert run(runner) == am.EXIT_HUMAN
@@ -1844,20 +1920,20 @@ def test_wait_minutes_rejects_values_outside_the_bounds(value: str) -> None:
 @pytest.mark.parametrize(
     ("path", "tier"),
     [
-        # Templates, and application or component fixtures: ordinary product changes.
-        (".env.example", "operator"),  # root: not agent_mergeable
-        ("applications/demo/.env.example", "product"),
-        ("applications/demo/config/postgres.env.example", "product"),
-        ("applications/demo/tests/conftest.py", "product"),
-        ("agents/demo/tests/conftest.py", "product"),
-        ("platform_proofs/scenarios/demo/tests/conftest.py", "product"),
-        ("tests/unit/runtime/nexus/conftest.py", "product"),
-        ("tests/integration/runtime/conftest.py", "product"),
+        # Templates, and application or component fixtures: ordinary, reviewed conftests are elevated.
+        (".env.example", "ordinary"),  # unlisted: ordinary
+        ("applications/demo/.env.example", "ordinary"),
+        ("applications/demo/config/postgres.env.example", "ordinary"),
+        ("applications/demo/tests/conftest.py", "elevated"),
+        ("agents/demo/tests/conftest.py", "elevated"),
+        ("platform_proofs/scenarios/demo/tests/conftest.py", "elevated"),
+        ("tests/unit/runtime/nexus/conftest.py", "elevated"),
+        ("tests/integration/runtime/conftest.py", "elevated"),
         # Real environment files and production configuration.
         ("applications/demo/.env", "operator"),
         ("applications/demo/.ENV", "operator"),
-        ("applications/demo/prod.env", "operator"),
-        ("applications/demo/.envrc", "operator"),
+        ("applications/demo/prod.env", "ordinary"),
+        ("applications/demo/.envrc", "ordinary"),
         ("applications/demo/.env.local", "operator"),
         ("applications/demo/.env.production", "operator"),
         ("applications/demo/.env.e2e", "operator"),
@@ -1865,20 +1941,20 @@ def test_wait_minutes_rejects_values_outside_the_bounds(value: str) -> None:
         ("applications/demo/.env.examples", "operator"),
         ("applications/demo/.env.example.local", "operator"),
         ("applications/demo/.env.local.env.example.bak", "operator"),
-        ("applications/demo/deploy/prod.env.example", "operator"),
-        ("applications/demo/secrets/.env.example", "operator"),
+        ("applications/demo/deploy/prod.env.example", "elevated"),
+        ("applications/demo/secrets/.env.example", "ordinary"),
         # Global, suite-wide, qualification and governance fixtures.
         ("conftest.py", "operator"),
-        ("tests/conftest.py", "operator"),
-        ("tests/unit/conftest.py", "operator"),
-        ("tests/integration/conftest.py", "operator"),
-        ("tests/qualification/conftest.py", "operator"),
-        ("tests/qualification/pdc_x/d3/conftest.py", "operator"),
-        ("tests/unit/qualification/conftest.py", "operator"),
-        ("tests/unit/testing_support/execution_qualification/conftest.py", "operator"),
-        ("tests/unit/governance/conftest.py", "operator"),
-        ("scripts/qualification/conftest.py", "operator"),
-        ("testing_support/conftest.py", "operator"),
+        ("tests/conftest.py", "elevated"),
+        ("tests/unit/conftest.py", "elevated"),
+        ("tests/integration/conftest.py", "elevated"),
+        ("tests/qualification/conftest.py", "elevated"),
+        ("tests/qualification/pdc_x/d3/conftest.py", "elevated"),
+        ("tests/unit/qualification/conftest.py", "elevated"),
+        ("tests/unit/testing_support/execution_qualification/conftest.py", "elevated"),
+        ("tests/unit/governance/conftest.py", "elevated"),
+        ("scripts/qualification/conftest.py", "elevated"),
+        ("testing_support/conftest.py", "elevated"),
     ],
 )
 def test_repository_policy_separates_templates_and_local_fixtures(path: str, tier: str) -> None:

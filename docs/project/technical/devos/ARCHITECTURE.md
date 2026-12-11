@@ -41,7 +41,7 @@ the text says so.
 | Concern | Procedure: sessions, roles, delegation, review, verification, publication | Substance: business and functional goals, scope, requirements, acceptance |
 | Typical artifacts | Rules and skills (`agent-env/`), adapters (`.claude/`, `.cursor/`, `.codex/`), hooks (`scripts/hooks/`), `igx_gov`, merge guard and merge policy, role registry, git hooks, CI workflows, rulesets, tests of these | Roadmaps, product architecture, requirements, plans, File Exchange SPEC/REPORT, ADRs, acceptance and qualification results |
 | Enforcement | Technical (exit-code gates, hooks, CI) and procedural (rules, skills) | None of its own; layer A gates enforce the safety requirements it states |
-| Changed by | Operator-merged PRs for governance surfaces (default deny) | Agents under the global policy |
+| Changed by | Operator-merged PRs for the Control Plane (default allow elsewhere) | Agents under the global policy |
 | Detail | [AGENT-OPERATING-LAYER.md](./AGENT-OPERATING-LAYER.md) | [DELIVERY-LAYER.md](./DELIVERY-LAYER.md) |
 
 **Boundary rule.** Layer B may narrow the substantive scope of a task and may state real safety requirements that layer A
@@ -51,7 +51,7 @@ outranks layer A on orchestration. Choosing an execution methodology (for exampl
 layer A plus Operator authorization, never from layer B text alone.
 
 **Authorization.** There is no mandate, ticket or per-task approval artifact. The Operator's order in chat (or an accepted
-plan) authorizes a task and its scope; one global policy (core rules, merge-policy tiers, default deny) says what agents
+plan) authorizes a task and its scope; one global policy (core rules, merge-policy tiers, default allow) says what agents
 may do. Elevated changes need an independent review recorded in the PR description; Operator-tier paths stay Operator-merged.
 
 ```mermaid
@@ -184,7 +184,7 @@ Steps in words:
 
 | Mechanism | Why it exists |
 |---|---|
-| Default deny by path (`protected_paths.yaml`) | Agents merge only paths on an explicit allow list (`agent_mergeable`). Governance surfaces (hooks, rules, merge controls, workflows, devos docs) stay Operator-merged, so an agent cannot weaken the controls that bind it. |
+| Minimal protected Control Plane (`protected_paths.yaml`) | Default allow: agents merge every path the policy does not list. Only what defines or enforces agent permissions, publication, launch and isolation, execution hooks, Goal Records, leases and trusted runtime configuration stays Operator-merged, so an agent cannot widen its own permissions, also not through a runtime dependency of the guard. Sensitive product areas are elevated: an independent review, not the Operator. |
 | Independent review before merge | A review PASS from another session, never an implementer, is required at the head SHA. The reviewer only appends the review lines to the PR description through `igx_gov review-record`. |
 | Merge only through `igx_gov merge` | One tool evaluates C2-C8, pins the merge to the reviewed head with `--match-head-commit`, and verifies the result. `gh pr merge`, pushes to `development` and `gh api` writes stay denied for agents. |
 | Policy read from `origin/development` | The policy and the guard files are taken from the fetched base, never from the PR head or working tree, so a PR cannot change the rules that judge it. A self-check refuses when merge controls differ from `origin/development`. |

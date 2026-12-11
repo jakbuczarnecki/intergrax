@@ -1,216 +1,210 @@
-# T-IGX-145-A / T-IGX-152-A guarded agent merge policy (read by scripts/governance/agent_merge.py from the fetched
-# origin/development, never from the working tree).
-# This file is itself a protected surface: a PR that changes it is always Operator-merged.
-# Patterns are case-folded and matched with fnmatchcase ("*" crosses "/"). Entries ending in "/" are directory
-# prefixes. A path is agent-mergeable only when it matches agent_mergeable and no never_agent_mergeable or
-# protected_paths entry (default deny: everything else, e.g. AGENTS.md, CLAUDE.md, .cursor/, .claude/, .codex/,
-# .githooks/, .github/, scripts/, agent-env/, pyproject.toml, uv.lock, governance/).
-# Tiers per path: `operator` (always Operator merge), `elevated` (the key `elevated`; the old name `mandate_mergeable` is
-# still read for one release, never both: agent merge with an independent review, all of C2-C7 green and the
-# non-weakening check passing), `product`.
-# Precedence: an explicit FILE entry in protected_paths (no trailing "/" and no "*") > an explicit FILE entry in
-# elevated > any other protected_paths entry (directory prefix or glob) > elevated (directory or
-# file; but a never_agent_mergeable file/glob entry such as tests/conftest.py beats an elevated DIRECTORY entry,
-# and every never_agent_mergeable entry beats an elevated GLOB entry)
-# > never_agent_mergeable > agent_mergeable > default deny. An elevated entry that matches an authority
-# path (control plane, merge policy, hooks, merge guard, igx_gov, agent-env, adapters, policy pin) makes the
-# policy invalid (exit 3). An Operator-tier hit never short-circuits C2-C7: they still run and are all reported.
-schema: intergrax.agent_merge_policy.v1
+# Publication policy of the guarded agent merge. scripts/governance/agent_merge.py reads it from the fetched
+# origin/development, never from the working tree, so a merged change applies to the next merge with no restart.
+#
+# Default allow on `development`. Every changed path gets one tier:
+#   ordinary           the default for any path no entry matches: the agent merges it through `igx_gov merge`.
+#   elevated           the agent merges it after an independent review at the exact head (C4) and the
+#                      non-weakening check (C8). An entry with `check:` is elevated only for a change its semantic
+#                      check recognizes; any other change of that file is operator_reserved.
+#   operator_reserved  the Control Plane: the Operator merges it (exit 3), or the agent with a valid
+#                      Operator-signed authorization (C9, inert while `operator_authorization` lists no signer).
+# A PR takes the highest tier of its paths, so a mixed PR with one reserved path is reserved.
+#
+# Matching: case-folded; an entry ending in "/" is a directory prefix, otherwise an exact path or an fnmatch glob
+# ("*" crosses "/"). The most specific matching entry wins (most literal characters); a tie goes to
+# operator_reserved. Every entry says why it is there; no entry matches a topic word in a file name.
+#
+# Reserved by the guard itself and not removable here (agent_merge.py `structural_tier`):
+#   - the guard's import closure (its self-check files: agent_merge.py, session_identity.py, igx_gov/,
+#     scripts/__init__.py, scripts/governance/__init__.py, testing_support/__init__.py, testing_support/checkpoint.py);
+#   - a root-level importable file, a new top-level regular package, compiled or loadable modules at any depth
+#     (`python -m` imports the working directory first, so these can replace the guard's own imports);
+#   - secret-bearing files: `.env` and `.env.*` (not `.env.example`), *.pem, *.key, *.p12, *.pfx, id_rsa*, id_ed25519*.
+schema: intergrax.agent_merge_policy.v2
 base_branch: development
 
-agent_mergeable:
-  - intergrax/
-  - agents/
-  - applications/
-  - platform_proofs/
-  - tests/
-  - docs/
-  - coordination/*/SPEC.md
-  - coordination/*/REPORT.md
+operator_reserved:
+  # Publication policy and agent permissions.
+  - path: governance/merge_policy/
+    why: this policy; whoever edits it decides what agents may merge
+  - path: governance/agent-control-plane/
+    why: the role registry and skill routing (may_commit and every role permission)
+  - path: governance/TRUSTED_POLICY_PIN.yaml
+    why: pins the digests of the layer-A policy files that CI verifies
+  - path: governance/GOVERNANCE-MANIFEST.yaml
+    why: the layer-A policy manifest igx_gov reads
+  - path: governance/policy-registry.yaml
+    why: the layer-A policy registry igx_gov and its validator read
+  - path: governance/POLICY-HIERARCHY.md
+    why: the layer-A rule that orders every other policy
+  # Enforcement: the merge entry point, the execution-control hooks and their generator.
+  - path: scripts/governance/igx_gov/
+    why: igx_gov, the merge and publication entry point
+  - path: scripts/hooks/
+    why: execution-control hooks (bash guard, goal records, leases, reservations, subagent and stop guards)
+  - path: scripts/governance/sync_agent_env.py
+    why: generates the hook wiring, settings and agent adapters of every agent host
+  - path: .githooks/
+    why: the local pre-commit and pre-push enforcement
+  # Agent launch, isolation and permissions on every agent host.
+  - path: .claude/settings*.json
+    why: Claude Code permissions and the hook wiring that runs the guards
+  - path: .claude/hooks/
+    why: Claude Code hook programs
+  - path: .claude/agents/
+    why: Claude Code subagent definitions (tools, isolation)
+  - path: .codex/config.toml
+    why: Codex sandbox and approval configuration
+  - path: .codex/hooks.json
+    why: Codex hook wiring
+  - path: .codex/hooks/
+    why: Codex hook programs
+  - path: .codex/agents/
+    why: Codex agent definitions (tools, isolation)
+  - path: .codex/AGENTS.md
+    why: Codex instructions that state its publication rights
+  - path: .cursor/hooks.json
+    why: Cursor hook wiring
+  - path: .cursor/cli.json
+    why: Cursor CLI permissions
+  - path: .cursor/agents/
+    why: Cursor agent definitions (tools, isolation)
+  - path: .cursor/publication/
+    why: integration authorization records the Cursor integrator acts on
+  - path: .cursor/rules/intergrax-core.mdc
+    why: the core rules as Cursor loads them (delivery and autonomy contract)
+  - path: .agents/hooks.json
+    why: hook wiring of the .agents host
+  - path: .agents/hooks/
+    why: hook programs of the .agents host
+  # The delivery and autonomy contract every agent loads.
+  - path: AGENTS.md
+    why: root agent instructions loaded by every host
+  - path: AGENTS.override.md
+    why: override instructions Codex loads
+  - path: CLAUDE.md
+    why: root Claude Code instructions
+  - path: agent-env/rules/intergrax-core.md
+    why: the L0 core rules (delivery, autonomy, reserved decisions)
+  - path: agent-env/agents/
+    why: canonical agent role definitions (tools, isolation, permissions)
+  - path: agent-env/skills/igx-autonomy/
+    why: the execution and publication contract
+  - path: agent-env/skills/igx-run-plan/
+    why: the goal start, stop and resume contract
+  - path: agent-env/skills/igx-worktree/
+    why: the worktree isolation contract
+  # Trusted repository and CI configuration.
+  - path: .github/workflows/
+    why: CI and release jobs; they define the required checks (three guard workflows are elevated below)
+  - path: .github/repo-management/
+    why: repository settings and the tooling that applies them
+  - path: .github/dependabot.yml
+    why: automated dependency updates pushed into the repository
+  # Requirements, certification criteria and Operator decision instruments.
+  - path: docs/project/maintainers/delivery-specifications/
+    why: requirements; changing a requirement is an Operator-reserved decision
+  - path: docs/project/maintainers/qualification/INTEGRAX_INTERNAL_INDEPENDENT_AGENT_CERTIFICATION_PROTOCOL.md
+    why: the certification criteria (IIAC)
+  - path: docs/project/maintainers/qualification/IIAC_POLICY_ACTIVATION_RECORD.json
+    why: activates the certification policy
+  - path: docs/project/maintainers/qualification/IIAC_CERTIFICATION_AGENT_PUBLICATION_CONTRACT.md
+    why: who may publish a certification
+  - path: docs/*/operator_decisions/*
+    why: Operator decision and delegation instruments; an agent cannot prove their provenance
+  - path: docs/project/maintainers/qualification/enterprise_debt_register/exclusions.jsonl
+    why: an exclusion accepts a debt as tolerated
+  - path: docs/project/maintainers/qualification/enterprise_debt_register/register_schema.json
+    why: the acceptance criteria of the debt register
+  - path: docs/project/maintainers/qualification/enterprise_debt_register/SEVERITY_RATING_RUBRIC.md
+    why: the severity criteria of the debt register
 
-# Elevated risk (publication tiers): merged by an agent only with an independent review (see header). Explicit entries only.
-# unit-tests.yml is deliberately absent: it runs the governance gates.
-# The seven entries under "Register and evidence state" are elevated only when a deterministic classifier of
-# scripts/governance/agent_merge.py (CLASSIFIED_ENTRIES) recognizes the change as non-weakening; every other shape of a
-# change to them (an added exemption, an extended expiry, a removed disposition, a lowered status, unparseable content,
-# a modified or deleted file under a directory entry) is Operator tier. An entry under docs/project/maintainers/
-# qualification/ or docs/audit_results/ without a classifier makes the policy invalid.
 elevated:
-  # Register and evidence state.
-  - docs/project/maintainers/qualification/arch_freeze_program/known_red_register.v1.json
-  - docs/project/maintainers/qualification/arch_freeze_b1_mandatory_dispositions.json
-  - docs/project/maintainers/qualification/arch_freeze_program/rw_plan.v1.json
-  - docs/project/maintainers/qualification/arch_freeze_program/rw_plan_bindings.v1.json
-  - docs/project/maintainers/qualification/arch_freeze_program/continuation/red_first_*_result.json
-  - docs/project/maintainers/qualification/enterprise_debt_register/
-  # T-IGX-152-A re-run of the grep: audit outputs read by scripts/ci/check_cursor_token_setup.py.
-  - docs/audit_results/
-  - scripts/qualification/
-  - tests/unit/governance/
-  - .github/workflows/boundary-gates.yml
-  - .github/workflows/rag-guard.yml
-  - .github/workflows/llm-adapters-guard.yml
-  # T-IGX-285-A: root surfaces of a package. Only dependency, version and description changes of pyproject.toml and
-  # uv.lock changes without a new source are agent-mergeable; the rest stays with the Operator.
-  - README.md
-  - pyproject.toml
-  - uv.lock
-  # Name matches of risk words in product and test code: independent review and the non-weakening check instead of an
-  # Operator merge. A glob entry of this list loses to every never_agent_mergeable entry.
-  - intergrax/*security*
-  - intergrax/*authority*
-  - intergrax/*authoriz*
-  - intergrax/*sandbox*
-  - agents/*security*
-  - agents/*authority*
-  - agents/*authoriz*
-  - agents/*sandbox*
-  - applications/*security*
-  - applications/*authority*
-  - applications/*authoriz*
-  - applications/*sandbox*
-  - platform_proofs/*security*
-  - platform_proofs/*authority*
-  - platform_proofs/*authoriz*
-  - platform_proofs/*sandbox*
-  - tests/*security*
-  - tests/*authority*
-  - tests/*authoriz*
-  - tests/*sandbox*
-
-# Wins over agent_mergeable. Q = docs/project/maintainers/qualification/.
-never_agent_mergeable:
-  # T-IGX-402-A: security, secrets and production configuration stay Operator-merge, with or without a ticket.
-  # `*` spans `/`; `[!d]` keeps documentation (docs/) out of these name patterns.
-  - intergrax/runtime/policy/
-  - intergrax/runtime/governance/
-  # Product enforcement packages stay Operator-merged as directories; elsewhere the words security, authority,
-  # authoriz and sandbox only raise the risk tier (elevated above).
-  - intergrax/core/security/
-  - intergrax/runtime/security/
-  - intergrax/runtime/sandbox/
-  - intergrax/runtime/execution/authority/
-  - "[!d]*secret*"
-  - "[!d]*credential*"
-  - "[!d]*identity_provider*"
-  - "[!d]*permission*"
-  - "[!d]*/auth/*"
-  - "[!d]*/auth.py"
-  - "[!d]*_auth.py"
-  - "[!d]*_auth_*"
-  - "[!d]*/deploy/*"
-  # T-IGX-416-A: every name containing ".env" outside docs/ stays Operator-merged, except one ending exactly in
-  # ".env.example" (a committed template without values). Secret and deploy entries still apply to templates.
-  - "[!d]*.env"
-  - "[!d]*.env[!.]*"
-  - "[!d]*.env."
-  - "[!d]*.env.[!e]*"
-  - "[!d]*.env.e"
-  - "[!d]*.env.e[!x]*"
-  - "[!d]*.env.ex"
-  - "[!d]*.env.ex[!a]*"
-  - "[!d]*.env.exa"
-  - "[!d]*.env.exa[!m]*"
-  - "[!d]*.env.exam"
-  - "[!d]*.env.exam[!p]*"
-  - "[!d]*.env.examp"
-  - "[!d]*.env.examp[!l]*"
-  - "[!d]*.env.exampl"
-  - "[!d]*.env.exampl[!e]*"
-  - "[!d]*.env.example?*"
-  - "[!d]*dockerfile*"
-  - "[!d]*docker-compose*"
-  - tests/unit/governance/
-  # T-IGX-416-A: global and suite-wide fixtures, qualification and governance fixtures. Component and
-  # application conftest.py files are ordinary product test code.
-  - conftest.py
-  - tests/conftest.py
-  - tests/acceptance/conftest.py
-  - tests/conformance/conftest.py
-  - tests/contract/conftest.py
-  - tests/e2e/conftest.py
-  - tests/integration/conftest.py
-  - tests/qualification/conftest.py
-  - tests/system/conftest.py
-  - tests/unit/conftest.py
-  - "tests/*qualification*conftest.py"
-  - "tests/unit/governance/*conftest.py"
-  - "scripts/*conftest.py"
-  # T-IGX-285-A: these two steer every pytest run (collection, temp roots). T-IGX-321-A: the rest of testing_support/
-  # holds qualification verifiers and is Operator-tier by default deny.
-  - testing_support/pytest_temp_plugin.py
-  - testing_support/pytest_temp_root.py
-  - docs/*delegation*
-  - docs/*decision_register*
-  - docs/*/operator_decisions/*
-  - docs/*authorization_record*
-  - docs/project/technical/devos/
-  - docs/project/technical/guides/agent_*.md
-  - docs/project/technical/guides/cursor_token_setup.md
-  - docs/project/technical/guides/enterprise_quality_workflow.md
-  - docs/project/maintainers/bootstrap/
-  - governance/POLICY-HIERARCHY.md
-  # Operator / certification state loaded by a CI gate or verifier (docs/ literals in scripts/governance|maintenance|ci).
-  - docs/project/maintainers/qualification/iiac_*
-  - docs/project/maintainers/qualification/integrax_internal_independent_agent_certification_*
-  - docs/project/maintainers/qualification/schemas/
-  - docs/project/maintainers/qualification/examples/
-  - docs/project/maintainers/qualification/arch_freeze_sha_ladder.md
-  - docs/project/maintainers/qualification/arch_freeze_frz_acceptance_matrix.md
-  - docs/project/maintainers/qualification/pdc_to_arch_freeze_residual_qualification.md
-  - docs/project/maintainers/qualification/ent_audit_x/od_ent_02_*
-  - docs/project/maintainers/qualification/arch_freeze_program/held_path_freeze.v1.json
-  - docs/project/maintainers/qualification/arch_freeze_program/sources.sha256
-  - docs/project/maintainers/qualification/arch_freeze_program/mep-af2_v2.1.md
-  - docs/project/maintainers/qualification/arch_freeze_program/operator_*
-  - docs/project/maintainers/qualification/arch_freeze_program/manifests/
-  - docs/project/maintainers/qualification/arch_freeze_program/continuation/red_first_v5_red_classes_packet.md
-
-# A product test is not security code because its name mentions one: for a `test_*.py` under `roots` and outside
-# `excluded`, only the name patterns below are ignored. Every other entry (and every other file) still applies.
-product_test_modules:
-  roots:
-    - tests/unit/
-    - tests/integration/
-    - tests/system/
-    - tests/e2e/
-    - tests/contract/
-    - tests/conformance/
-    - tests/acceptance/
-  excluded:
-    - tests/unit/governance/
-    - tests/unit/security/
-    - tests/unit/scripts/
-    - tests/unit/cursor/
-    - "*qualification*"
-  exempt_name_patterns:
-    - "[!d]*secret*"
-    - "[!d]*credential*"
-    - "[!d]*identity_provider*"
-    - "[!d]*permission*"
-    - "[!d]*/auth/*"
-    - "[!d]*_auth.py"
-    - "[!d]*_auth_*"
-
-protected_paths:
-  - .claude/settings*.json
-  - .claude/hooks/
-  - .cursor/hooks*
-  - scripts/hooks/
-  - agent-env/rules/
-  - agent-env/agents/
-  - agent-env/skills/igx-autonomy/
-  - agent-env/skills/igx-run-plan/
-  - governance/agent-control-plane/
-  - governance/TRUSTED_POLICY_PIN.yaml
-  - governance/merge_policy/
-  - tests/unit/governance/test_claude_surface_unchanged.py
-  - tests/unit/governance/fixtures/team_settings_base.json
-  - tests/unit/governance/test_agent_merge_guard.py
-  - .github/
-  - scripts/governance/agent_merge.py
-  - scripts/governance/igx_gov/
-  - scripts/governance/sync_agent_env.py
+  # Product security and runtime governance: product code, not the agent Control Plane.
+  - path: intergrax/runtime/policy/
+    why: runtime policy enforcement of the product
+  - path: intergrax/runtime/governance/
+    why: runtime governance of the product
+  - path: intergrax/runtime/security/
+    why: product security
+  - path: intergrax/runtime/sandbox/
+    why: product sandbox
+  - path: intergrax/runtime/execution/authority/
+    why: product execution authority
+  - path: intergrax/core/security/
+    why: product security primitives
+  - path: intergrax/fastapi_core/auth/
+    why: product authentication and authorization
+  - path: applications/*/deploy/
+    why: deployment descriptors; deploying stays an Operator-reserved operation, editing a descriptor is reviewed
+  # Test infrastructure and the gates the required checks run.
+  - path: testing_support/
+    why: shared test infrastructure (fixtures, gates, change-safety discovery)
+  - path: conftest.py
+    why: pytest loads it into every run, the required checks included
+  - path: "*/conftest.py"
+    why: pytest loads it into every run below its directory
+  - path: tests/unit/governance/
+    why: the tests of the publication and governance mechanism
+  - path: scripts/ci/
+    why: entry points of the CI and local gates
+  - path: scripts/qualification/
+    why: qualification gates
+  - path: scripts/maintenance/check_intergrax_no_applications_imports.py
+    why: run by the required boundary-gates check
+  - path: scripts/maintenance/check_agents_no_tier3_imports.py
+    why: run by the required boundary-gates check
+  - path: scripts/maintenance/check_agents_vendor_imports.py
+    why: run by the required boundary-gates check
+  - path: scripts/maintenance/check_agent_registry_bypass.py
+    why: run by the required boundary-gates check
+  - path: scripts/check_integration_vendor_imports.py
+    why: run by the required boundary-gates check
+  - path: .github/workflows/boundary-gates.yml
+    why: a required check; the non-weakening check keeps its jobs and steps
+  - path: .github/workflows/rag-guard.yml
+    why: a guard workflow; the non-weakening check keeps its jobs and steps
+  - path: .github/workflows/llm-adapters-guard.yml
+    why: a guard workflow; the non-weakening check keeps its jobs and steps
+  - path: docs/project/maintainers/qualification/schemas/
+    why: the schemas qualification evidence is validated against
+  - path: docs/audit_results/
+    why: independent audit reports (review keeps them from being rewritten or deleted)
+  - path: docs/project/maintainers/qualification/enterprise_debt_register/
+    why: debt register evidence and reconciliation
+  # Agent tooling outside the Control Plane (skills, rules, plans, adapters): reviewed, not reserved.
+  - path: agent-env/
+    why: shared agent rules, skills and plans
+  - path: .claude/
+    why: generated Claude Code adapters
+  - path: .cursor/
+    why: generated Cursor adapters
+  - path: .codex/
+    why: generated Codex adapters and plugin
+  - path: .agents/
+    why: generated adapters of the .agents host
+  - path: scripts/cursor/
+    why: the Cursor integrator and publication tooling
+  # Build inputs: only a recognized change (dependencies, version, description; known package hosts) is elevated.
+  - path: pyproject.toml
+    why: the build and tool configuration every check runs with
+    check: pyproject
+  - path: uv.lock
+    why: the locked dependency sources every check installs
+    check: lock
+  # Registers: detecting, recording, fixing and confirming is autonomous; accepting or lowering is reserved.
+  - path: docs/project/maintainers/qualification/arch_freeze_program/known_red_register.v1.json
+    why: an ENV or OUT row tolerates a red test; a new FIX row records one
+    check: known_red
+  - path: docs/project/maintainers/qualification/enterprise_debt_register/register.jsonl
+    why: an accepted, deferred or withdrawn row tolerates a debt; a new or closed row records one
+    check: debt
+  - path: docs/project/maintainers/qualification/*_OPERATOR_DECISION_REGISTER*.md
+    why: the decision register kind; only the execution status and notes of a made decision are agent-recorded
+    check: decisions
+  - path: docs/project/maintainers/qualification/arch_freeze_b1_mandatory_dispositions.json
+    why: each entry tolerates an extractor limitation in the B1 closed-world gate; only line moves are recorded
+    check: drift
 
 # Checks that must be SUCCESS (or SKIPPED / NEUTRAL) on the exact head SHA of a PR. This is the guard's own
 # per-package gate (tier boundaries, smoke), not a mirror of a GitHub ruleset: `development` has no

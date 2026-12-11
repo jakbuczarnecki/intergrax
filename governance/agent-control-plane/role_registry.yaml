@@ -1,9 +1,10 @@
 # InterGRAX agent role registry (Delivery DevOS control plane): rights and limits only.
 # Procedure lives in agent-env/rules/intergrax-core.md and agent-env/skills/igx-autonomy/SKILL.md.
 # Commit SSOT: may_commit on the role. may_merge guarded = merge into development only via `igx_gov merge` when its
-# checks pass; paths outside the agent-mergeable tiers of governance/merge_policy/protected_paths.yaml stay
-# Operator-merged (exit 3). A subagent commits only when maps_to has may_commit true and ends with DONE; its parent
-# merges (the bash guard binds `igx_gov merge` to the top-level session; see subagent_may_merge and merge_scope).
+# checks pass; only the Control Plane paths (operator tier) of governance/merge_policy/protected_paths.yaml stay
+# Operator-merged (exit 3); every other path is ordinary or elevated. A subagent commits only when maps_to has
+# may_commit true and ends with DONE; the executor publishes the PR and its parent (the orchestrator) merges it (the
+# bash guard binds `igx_gov merge` to the top-level session; see subagent_may_merge and merge_scope).
 # max_parallel is an upper bound per orchestrator. generalPurpose, best-of-n-runner, ci-investigator, bugbot and
 # security-review are Cursor-only limits (Claude Code denies general-purpose); Claude Code runs igx-implementer
 # (max_parallel 6) and the native Explore/Plan agents.
