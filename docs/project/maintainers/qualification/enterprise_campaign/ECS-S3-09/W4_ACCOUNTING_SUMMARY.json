@@ -2,10 +2,8 @@
   "findings_total": 186,
   "findings_unique": 186,
   "w4_routed": 174,
-  "w4_routed_with_disposition": 173,
-  "w4_routed_without_disposition": [
-    "EQOA-A6-005"
-  ],
+  "w4_routed_with_disposition": 174,
+  "w4_routed_without_disposition": [],
   "listed_for_s5": 12,
   "listed_for_s5_by_task": {
     "ECS-S5-03": 2,
@@ -38,11 +36,10 @@
     "DEFECT_RECORD_D_S3_07_A": 1,
     "DEFECT_RECORD_D_S3_07_B": 2,
     "DELIVERED_EARLIER": 75,
-    "DELIVERED_FIX": 1,
+    "DELIVERED_FIX": 2,
     "EXACT_BLOCKER": 39,
     "JUSTIFIED_NO_ACTION": 5,
     "LISTED_FOR_OWNING_S5_TASK": 12,
-    "None": 1,
     "REQUALIFICATION_RUN_PASS": 1,
     "SETTLING_OWNER_DECISION": 31
   },
@@ -58,8 +55,7 @@
     "CLOSED_WITH_EVIDENCE": 2,
     "CORRECTED_NOW": 1,
     "DELIVERED_EARLIER": 41,
-    "DELIVERED_FIX": 1,
-    "None": 1
+    "DELIVERED_FIX": 2
   },
   "impact": {
     "BLOCKS_ARCH_FREEZE": 8,
@@ -77,9 +73,8 @@
     "EQOA-A7-005",
     "EQOA-A7-029"
   ],
-  "blockers_total": 55,
+  "blockers_total": 54,
   "blockers_by_task": {
-    "ECS-S3-03": 1,
     "ECS-S3-05": 15,
     "ECS-S3-06": 38,
     "ECS-S3-07": 1

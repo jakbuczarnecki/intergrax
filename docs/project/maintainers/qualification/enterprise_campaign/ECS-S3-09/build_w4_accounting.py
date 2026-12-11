@@ -25,7 +25,7 @@ FINDINGS = f"{EQO}/campaign_a/findings/FINDINGS.jsonl"
 OBLIGATIONS = f"{EQO}/eqo_closure/runs/ec_acceleration_03_4dc76c0e/W4_AUTHORIZED_DOC_BATCH_REUSE.json"
 S3_01 = f"{CAMPAIGN}/ECS-S3-01/EVIDENCE.md"
 S3_02 = f"{CAMPAIGN}/ECS-S3-02/EVIDENCE.md"
-S3_03 = f"{CAMPAIGN}/ECS-S3-03/D5_PIN_DECISION_REQUEST.md"
+S3_03 = f"{CAMPAIGN}/ECS-S3-03/ECS-S3-03_EVIDENCE.md"
 S3_04 = f"{CAMPAIGN}/ECS-S3-04/ECS-S3-04_EVIDENCE.md"
 S3_05 = f"{CAMPAIGN}/ECS-S3-05/ECS_S3_05_DISPOSITIONS.jsonl"
 S3_06 = f"{CAMPAIGN}/ECS-S3-06/ECS_S3_06_DECISIONS.jsonl"
@@ -41,6 +41,7 @@ S5_TASKS = ("ECS-S5-03", "ECS-S5-34", "ECS-S5-35", "ECS-S5-36", "ECS-S5-37", "EC
 MARKDOWN_DISPOSITIONS = {
     "EQOA-A3-018": ("CLOSED_WITH_EVIDENCE", S3_01, "**CLOSED_WITH_EVIDENCE at the base revision of this PR**"),
     "EQOA-A4-018": ("DELIVERED_FIX", S3_02, "## EQOA-A4-018 disposition\n\nDelivered fix:"),
+    "EQOA-A6-005": ("DELIVERED_FIX", S3_03, "## A6-005 disposition\n\nDELIVERED_FIX:"),
     "EQOA-A6-008": ("CLOSED_WITH_EVIDENCE", S3_04, "## A6-008 disposition\n\nCLOSED_WITH_EVIDENCE"),
     "EQOA-A2-035": ("REQUALIFICATION_RUN_PASS", S3_07, "**EQOA-A2-035: requalification run PASS**"),
     "EQOA-A0-008": ("DEFECT_RECORD_D_S3_07_A", S3_07, "**EQOA-A0-008: DEFECT D-S3-07-A.**"),
@@ -153,8 +154,8 @@ def build_rows():
                 }
         else:
             row["blocker"] = {
-                "text": f"Missing input: no committed ECS-S3-03 record carries a disposition for {finding}; {S3_03} holds the pin on D-5 and does not name the finding.",
-                "owner": "ECS-S3-03",
+                "text": f"Missing input: no committed {task} record carries a disposition for {finding}.",
+                "owner": task,
             }
         rows.append(row)
     return rows
@@ -257,7 +258,7 @@ def render(rows, summary):
         "",
         "## Open items against the item acceptance",
         "",
-        f"1. Missing disposition: {', '.join(summary['w4_routed_without_disposition']) or 'none'} (owner ECS-S3-03).",
+        f"1. Missing disposition: {', '.join(summary['w4_routed_without_disposition']) or 'none'}.",
         f"2. Independent verification: {summary['w4_routed_without_independent_verdict']} W4-routed dispositions have no committed independent verdict ({summary['w4_routed_without_independent_verdict_by_task']}).",
         f"3. Consequence routing: {len(summary['decided_consequences_without_named_ecs_task'])} recorded owner decisions name no ECS task for execution: {', '.join(summary['decided_consequences_without_named_ecs_task'])}. This record routes nothing; the task cut belongs to the orchestrator.",
         f"4. Exact blockers: {summary['blockers_total']} (below).",
