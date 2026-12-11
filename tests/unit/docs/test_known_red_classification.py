@@ -16,7 +16,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate]
 REPO = Path(__file__).resolve().parents[3]
 PROGRAM = REPO / "docs" / "project" / "maintainers" / "qualification" / "arch_freeze_program"
 
-RED_CLASSES = {"FIXED", "PROVEN-ENV", "PENDING-ENV", "NARROWED", "FIX-OPEN", "OUT"}
+RED_CLASSES = {"FIXED", "PROVEN-ENV", "PENDING-ENV", "NARROWED", "FIX-OPEN", "EXPECTED-RED-UNTIL", "OUT"}
 CLOSED_CLASSES = {"FIXED", "PROVEN-ENV", "OUT"}
 FIX_TASK_CLASSES = RED_CLASSES - CLOSED_CLASSES  # NARROWED, FIX-OPEN, PENDING-ENV
 FORBIDDEN_BASIS = (
@@ -27,6 +27,7 @@ FORBIDDEN_BASIS = (
 )
 FIX_TASK = "AFS-W3-22"
 _TASK = re.compile(r"^AFS-W3-\d+$")
+_UNTIL_TASK = re.compile(r"^AFS-(W[4-8]|G[2-9])-\d+$")  # strictly after the W3 exit
 _MD_CLASS_ROW = re.compile(r"^\|\s*(KR-\d+)\s*\|\s*([A-Z-]+)\s*\|\s*([^|]*?)\s*\|")
 
 
@@ -78,6 +79,16 @@ def classification_errors(rows: list[dict]) -> list[str]:
         for phrase in FORBIDDEN_BASIS:
             if phrase in basis:
                 errors.append(f"{rid}: class_basis contains refuted claim {phrase!r}")
+        if red_class == "EXPECTED-RED-UNTIL":
+            until = row.get("until_task")
+            if not isinstance(until, str) or not _UNTIL_TASK.match(until):
+                errors.append(f"{rid}: EXPECTED-RED-UNTIL needs until_task outside W3 (until_task={until!r})")
+            if row.get("nodes_enumerated") is not True or not row.get("nodes"):
+                errors.append(f"{rid}: EXPECTED-RED-UNTIL needs the exact enumerated nodes")
+            if row.get("status") == "FIXED":
+                errors.append(f"{rid}: FIXED is class FIXED, not EXPECTED-RED-UNTIL")
+        elif row.get("until_task"):
+            errors.append(f"{rid}: until_task is only for EXPECTED-RED-UNTIL")
         if red_class == "OUT" and not str(row.get("operator_decision", "")).strip():
             errors.append(f"{rid}: OUT needs a cited operator_decision (a proposal is out_proposal, not OUT)")
     return errors
@@ -99,7 +110,7 @@ def test_red_class_agrees_with_disposition() -> None:
     for row in _load()["rows"]:
         if row["red_class"] in {"PROVEN-ENV", "PENDING-ENV"}:
             assert row["disposition"] == "ENV", row["id"]
-        if row["red_class"] in {"FIXED", "NARROWED", "FIX-OPEN"}:
+        if row["red_class"] in {"FIXED", "NARROWED", "FIX-OPEN", "EXPECTED-RED-UNTIL"}:
             assert row["disposition"] == "FIX", row["id"]
 
 
@@ -189,6 +200,14 @@ def test_markdown_totals_line_equals_counts_derived_from_rows() -> None:
     assert match, line
     stated = {name: int(n) for name, n in re.findall(r"([A-Z-]+) (\d+)", match.group(1))}
     assert stated == _derived_counts()
+
+
+def test_expected_red_until_rows_are_exact_and_owned_after_the_w3_exit() -> None:
+    rows = [r for r in _load()["rows"] if r["red_class"] == "EXPECTED-RED-UNTIL"]
+    assert [r["id"] for r in rows] == ["KR-08"]
+    assert rows[0]["until_task"] == "AFS-W4-02" and rows[0]["afs_task"] == FIX_TASK
+    seeded = [dict(rows[0], until_task="AFS-W3-22"), dict(rows[0], nodes_enumerated=False)]
+    assert len(classification_errors(seeded)) == 2
 
 
 def test_markdown_states_that_pending_env_and_fix_open_extend_the_spec_classes() -> None:

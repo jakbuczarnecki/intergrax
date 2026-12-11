@@ -554,6 +554,7 @@ def _close(row: dict, gate) -> dict:  # noqa: ANN001
     new = {**row, "status": target, "red_class": target, "evidence_delta": "run @ 0123abc: the registered nodes pass",
            "class_basis": "proving run at 0123abc"}  # fmt: skip
     new.pop("pending_reason", None)
+    new.pop("until_task", None)  # a closed row is no longer expected red until a task
     if "measured_red_count" in row:
         new["measured_red_count"] = 0
     if target == "PROVEN-ENV":
