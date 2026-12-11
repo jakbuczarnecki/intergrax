@@ -62,7 +62,7 @@ IMPLEMENTATION ORDER
 | `HarnessKernel.execute_step` | ACP session step boundary | ACP agents via `on_next_step` bridge | Yes (ACP path) | ACP-specific; not universal entry | **KEEP** | Low if scoped to ACP |
 | Application HTTP `/v1/*/run` routes | Product-shaped task submission | Tier-3 apps | Yes | Project `Task`/`TaskResult` → neutral execution request | **TRANSFORM** | Medium - product result leakage (SHM-FIX-C) |
 | `WorkerRuntime` + `execute_logical_task` | Background task dispatch | Queue workers | Yes | Re-enter boundary with transport envelope | **KEEP_AND_REWIRE** | High - identity drift on redelivery |
-| `ExecutionMode` (`STRICT`/`BALANCED`) on harness env | Host posture, not strategy | `harness/app.py`, wiring | Yes (governance posture) | **Not** strategy resolution signal | **KEEP** | Low - do not conflate with strategy |
+| `ExecutionMode` (`STRICT`/`BALANCED`) on harness env | Host posture, not strategy | `applications/harness/app.py`, wiring | Yes (governance posture) | **Not** strategy resolution signal | **KEEP** | Low - do not conflate with strategy |
 
 **Evidence:** `intergrax/runtime/task/unified_task_runner.py`, `intergrax/runtime/nexus/nexus_loop.py:382`, `intergrax/runtime/nexus/agents/agent_engine.py:220`, `intergrax/runtime/kernel/step_kernel.py`, `intergrax/background_tasks/worker_runtime.py`, `intergrax/applications/_shared/harness_task_routes.py`, `tests/integration/applications/test_unified_execution_entry_j1.py`.
 
