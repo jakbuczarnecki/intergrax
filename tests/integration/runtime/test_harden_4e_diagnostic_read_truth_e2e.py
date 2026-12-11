@@ -7,7 +7,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from intergrax.applications._shared.diagnostic_read_wiring import (
     resolve_host_diagnostic_read_dependencies,
 )
@@ -18,15 +17,18 @@ from intergrax.runtime.diagnostics.diagnostic_read_models import (
     DiagnosticOccurrenceReadStatus,
     DiagnosticReadUnavailableReason,
 )
-from intergrax.runtime.observability.reconstruction import ExecutionReconstructor
 from intergrax.runtime.diagnostics.lifecycle_analysis import LifecycleAnomalyAnalyzer
 from intergrax.runtime.observability.operator_wiring import ObservabilityExportOperatorConfig
+from intergrax.runtime.observability.reconstruction import ExecutionReconstructor
 from tests.integration.runtime.diag_final_otel_support import (
+    STRICT_DIAG_FINAL_TENANT,
     assert_problem_truth,
     assert_runtime_event_truth,
     build_diag_final_product_host,
     build_read_service,
     execute_host_run,
+    execute_strict_host_run,
+    strict_diag_final_product_host,
 )
 
 pytestmark = [pytest.mark.integration, pytest.mark.gate]
@@ -77,81 +79,74 @@ def _expected_assessment_for_occurrence(
 
 
 def test_harden_4e_reconstructs_problem_from_canonical_runtime_evidence(
+    monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
-    _stub_host_llm: None,
 ) -> None:
     document_store = InMemoryDocumentStore()
     storage_root = tmp_path / "storage"
     storage_root.mkdir(parents=True, exist_ok=True)
-    export_config = ObservabilityExportOperatorConfig(enabled=False)
 
-    composition = build_diag_final_product_host(
+    with strict_diag_final_product_host(
+        monkeypatch=monkeypatch,
         tmp_path=storage_root,
         document_store=document_store,
-        observability_export=export_config,
-        tenant_id=_TENANT,
-        inject_violation=True,
-    )
-    assert composition.runtime.diagnostic_wiring.attached is True
-    read_service = build_read_service(composition)
+    ) as composition:
+        assert composition.runtime.diagnostic_wiring.attached is True
+        read_service = build_read_service(composition)
 
-    run = execute_host_run(
-        composition,
-        tenant_id=_TENANT,
-        message="harden-4e reconstruction proof",
-    )
-    run_id = str(run["run_id"])
-    task_id = str(run["task_id"])
-    terminal = assert_runtime_event_truth(
-        composition,
-        tenant_id=_TENANT,
-        run_id=run_id,
-        task_id=task_id,
-    )
-    attempt_id = str(terminal.attempt_id)
-    execution_id = str(terminal.execution_id)
+        run = execute_strict_host_run(composition, message="harden-4e reconstruction proof")
+        run_id = str(run["run_id"])
+        task_id = str(run["task_id"])
+        terminal = assert_runtime_event_truth(
+            composition,
+            tenant_id=STRICT_DIAG_FINAL_TENANT,
+            run_id=run_id,
+            task_id=task_id,
+        )
+        attempt_id = str(terminal.attempt_id)
+        execution_id = str(terminal.execution_id)
 
-    runtime_store = composition.runtime.observability.runtime_event_store
-    assert runtime_store is not None
-    assert runtime_store.list_for_run(run_id, tenant_id=_TENANT)
+        runtime_store = composition.runtime.observability.runtime_event_store
+        assert runtime_store is not None
+        assert runtime_store.list_for_run(run_id, tenant_id=STRICT_DIAG_FINAL_TENANT)
 
-    problem_id = assert_problem_truth(
-        composition,
-        tenant_id=_TENANT,
-        run_id=run_id,
-    )
+        problem_id = assert_problem_truth(
+            composition,
+            tenant_id=STRICT_DIAG_FINAL_TENANT,
+            run_id=run_id,
+        )
 
-    detail = read_service.get_problem(tenant_id=_TENANT, problem_id=problem_id)
-    assert detail is not None
-    assert str(detail.problem_id) == problem_id
+        detail = read_service.get_problem(tenant_id=STRICT_DIAG_FINAL_TENANT, problem_id=problem_id)
+        assert detail is not None
+        assert str(detail.problem_id) == problem_id
 
-    matching_occurrences = [
-        occurrence
-        for occurrence in detail.occurrences
-        if occurrence.subject_ref.execution() is not None
-        and str(occurrence.subject_ref.execution().run_id) == run_id
-    ]
-    assert matching_occurrences, f"expected occurrence for run_id={run_id!r}"
+        matching_occurrences = [
+            occurrence
+            for occurrence in detail.occurrences
+            if occurrence.subject_ref.execution() is not None
+            and str(occurrence.subject_ref.execution().run_id) == run_id
+        ]
+        assert matching_occurrences, f"expected occurrence for run_id={run_id!r}"
 
-    expected = _expected_assessment_for_occurrence(
-        composition,
-        tenant_id=_TENANT,
-        task_id=task_id,
-        run_id=run_id,
-    )
-    for occurrence in matching_occurrences:
-        execution = occurrence.subject_ref.execution()
-        assert execution is not None
-        assert str(execution.run_id) == run_id
-        assert str(execution.task_id) == task_id
-        assert occurrence.read_status is DiagnosticOccurrenceReadStatus.AVAILABLE
-        assert occurrence.unavailable_reason is None
-        assert occurrence.assessment is not None
-        assert occurrence.assessment == expected
-        assert occurrence.assessment.has_findings
+        expected = _expected_assessment_for_occurrence(
+            composition,
+            tenant_id=STRICT_DIAG_FINAL_TENANT,
+            task_id=task_id,
+            run_id=run_id,
+        )
+        for occurrence in matching_occurrences:
+            execution = occurrence.subject_ref.execution()
+            assert execution is not None
+            assert str(execution.run_id) == run_id
+            assert str(execution.task_id) == task_id
+            assert occurrence.read_status is DiagnosticOccurrenceReadStatus.AVAILABLE
+            assert occurrence.unavailable_reason is None
+            assert occurrence.assessment is not None
+            assert occurrence.assessment == expected
+            assert occurrence.assessment.has_findings
 
-    assert attempt_id
-    assert execution_id
+        assert attempt_id
+        assert execution_id
 
 
 def test_harden_4e_missing_execution_evidence_returns_unavailable_not_fabricated_diagnosis(
@@ -222,8 +217,7 @@ def test_harden_4e_missing_execution_evidence_returns_unavailable_not_fabricated
     matching_occurrences = [
         occurrence
         for occurrence in detail.occurrences
-        if occurrence.subject_ref.execution() is not None
-        and str(occurrence.subject_ref.execution().run_id) == run_id
+        if occurrence.subject_ref.execution() is not None and str(occurrence.subject_ref.execution().run_id) == run_id
     ]
     assert matching_occurrences, f"expected persisted occurrence for run_id={run_id!r}"
 
@@ -233,7 +227,5 @@ def test_harden_4e_missing_execution_evidence_returns_unavailable_not_fabricated
         assert str(execution.run_id) == run_id
         assert str(execution.task_id) == task_id
         assert occurrence.read_status is DiagnosticOccurrenceReadStatus.UNAVAILABLE
-        assert occurrence.unavailable_reason is (
-            DiagnosticReadUnavailableReason.EXECUTION_EVIDENCE_UNAVAILABLE
-        )
+        assert occurrence.unavailable_reason is (DiagnosticReadUnavailableReason.EXECUTION_EVIDENCE_UNAVAILABLE)
         assert occurrence.assessment is None
