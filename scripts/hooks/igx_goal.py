@@ -480,6 +480,14 @@ def set_item(rec: dict, item_id: str, **fields: object) -> dict:
     if cur is None:
         cur = {"id": item_id, "after": [], "scope": [], "state": "ready", "attempts": 0}
         items.append(cur)
+    agent = (cur.get("producer") or {}).get("agent")
+    ran = agent or (cur.get("settled_by") or {}).get("agent") or cur.get("recover")
+    if state == "delivered" and ran and cur["state"] != "delivered":
+        raise Refused(f"item {item_id} was run by an executor: only its hand-back makes it delivered")
+    if state == "done" and ran and cur["state"] not in ("delivered", "done"):
+        raise Refused(
+            f"item {item_id} was run by an executor and is {cur['state']}: only a delivered item is accepted as done"
+        )
     cur.update({k: v for k, v in fields.items() if v is not None})
     if err := check_deps(items):
         raise GoalError(err)
@@ -1012,6 +1020,8 @@ def reclaim_held(
     The CALLER HOLDS the lock. ``own`` is the in-memory record of the goal being judged (its unsaved state counts).
     A reservation held by a session that no longer owns its goal (takeover) is kept only while its producer
     lives, and then belongs to the new owner: one holder per reservation, never a second allocation.
+    A reservation of ANOTHER goal whose owner is alive is dropped only on a hard fact (dead pid, ended item, missing
+    goal), never because a deadline passed: only its own session observes its executors.
     """
     table = _alloc(gdir)
     cache: dict[str, dict | None] = {}
@@ -1030,6 +1040,9 @@ def reclaim_held(
                     cache[gid] = None
             rec = cache[gid]
         why = reservation_stale(r, rec, now, alive)
+        soft = why in ("expired", "dead-producer") and not int(r.get("pid") or 0)
+        if soft and rec is not None and rec is not own and lease_alive(rec, now, alive):
+            why = ""  # a deadline alone: the live owner of that goal settles its own executors, nobody else does
         if why:
             dropped.append({"id": r["id"], "why": why})
             continue

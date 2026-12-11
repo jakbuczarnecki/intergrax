@@ -65,6 +65,13 @@ def _goal(root: Path, gid: str, *items: dict, owner: str = CLI) -> None:
     goal.save(_gdir(root), rec)
 
 
+def _wake(root: Path, gid: str = "g") -> None:
+    """The goal's one scheduled wake-up is registered: what notices an executor that stops working."""
+    rec = goal.load(_gdir(root), gid)
+    goal.set_wakeup(rec, "job-1", time.time(), 900)
+    goal.save(_gdir(root), rec)
+
+
 def _items(n: int, start: int = 1, **kw: object) -> list[dict]:
     ks = range(start, start + n)
     return [{"item_id": f"T-{k:02d}", "title": f"task {k}", "scope": [f"area/{k}"], **kw} for k in ks]
@@ -147,6 +154,7 @@ def test_six_executors_five_finish_one_runs_and_the_five_free_slots_are_refilled
     env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _goal(env, "g", *_items(11))
+    _wake(env)
     out = _stop(env, monkeypatch, capsys)
     assert "Dispatch now (6 ready, 6 free executor slot(s))" in out["reason"]  # every free slot, not one item
     assert all(f"T-{k:02d}" in out["reason"] for k in range(1, 7)) and "T-07" not in out["reason"]
@@ -295,6 +303,7 @@ def test_a_dead_executor_without_an_end_marker_frees_its_item_and_its_slot(
     env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _goal(env, "g", *_items(7))
+    _wake(env)  # the turn that notices the dead executor: a dead executor notifies nobody
     for k in range(1, 7):
         _agent(f"a{k}", [f"T-{k:02d}"])
     assert _stop(env, monkeypatch, capsys) == {}  # six live executors: no free slot
@@ -623,15 +632,19 @@ def test_operator_stop_is_supreme_and_never_cleared_by_the_hooks(
     assert _rec(env)["stopped"] is True  # only `igx_goal resume` clears it
 
 
-def test_no_ready_work_means_no_refusal_no_wakeup_and_no_token_burn(
+def test_no_ready_work_means_one_wakeup_request_then_no_refusal_and_no_token_burn(
     env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _goal(env, "g", *_items(2))
     _agent("a1", ["T-01"])
     _agent("a2", ["T-02"])
-    assert [_stop(env, monkeypatch, capsys) for _ in range(3)] == [{}, {}, {}]  # executors run: they will notify
+    out = _stop(env, monkeypatch, capsys)  # executors run: a lost notice or a deadlock would strand the goal
+    assert "has no wake-up" in out["reason"] and "T-01 on executor (sub-agent a1)" in out["reason"]
+    assert _stop(env, monkeypatch, capsys) == {}  # asked once, never again for the unchanged state
+    _wake(env)
+    assert [_stop(env, monkeypatch, capsys) for _ in range(3)] == [{}, {}, {}]  # nothing to start, nothing asked
     rec = _rec(env)
-    assert rec["lease"].get("wakeup") is None and rec.get("refusal") is None and rec.get("recovery") is None
+    assert rec["refusal"]["count"] == 1 and rec.get("recovery") is None
 
 
 # --- compaction and resume, parallel roadmaps ---------------------------------------------------------------------

@@ -188,6 +188,9 @@ def _delegated(root: Path) -> None:
         {"item_id": "b", "title": "next step", "after": ["a"], "scope": ["y"]},
     )  # fmt: skip
     _reserve(root, "g", "a", ["x"])
+    rec = _rec(root)  # the goal's wake-up is registered: a running sub-agent is otherwise asked for once
+    goal.set_wakeup(rec, "job-1", time.time(), 900)
+    goal.save(_gdir(root), rec)
 
 
 def test_step_delegated_to_a_running_subagent_is_not_requeued_nor_refused(
