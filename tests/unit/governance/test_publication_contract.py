@@ -249,8 +249,21 @@ def test_c07_a_new_triage_pending_debt_row_is_autonomous() -> None:
 
 
 def test_c07_confirming_a_fix_closes_a_debt_row_autonomously() -> None:
-    closed = {**R_1, "disposition": "CLOSED_VERIFIED", "lifecycle_state": "CLOSED"}
+    closed = {**R_1, "disposition": "CLOSED_VERIFIED", "lifecycle_state": "CLOSED", "closure_evidence": ["run @ abc"]}
     assert outcome(verdict([DEBT], {DEBT: DEBT_BEFORE}, {DEBT: jsonl(closed)})) == "elevated"
+
+
+@pytest.mark.parametrize(
+    "after",
+    [
+        jsonl(R_1, {**R_1, "reg_id": "R-2"}),  # a newly detected defect
+        jsonl({**R_1, "lifecycle_state": "TRIAGED", "disposition": "DOC_PATCH_PENDING", "next_track": "DOC_PATCH"}),
+        jsonl({**R_1, "severity": "BLOCKER", "source_evidence": ["a.py@" + "0" * 40]}),  # raised, with evidence
+        jsonl({**R_1, "needs_independent_audit": "yes", "closure_condition": "the test passes"}),  # criteria set
+    ],
+)
+def test_c07_detecting_recording_and_triaging_a_defect_is_autonomous(after: str) -> None:
+    assert outcome(verdict([DEBT], {DEBT: DEBT_BEFORE}, {DEBT: after})) == "elevated"
 
 
 def test_c07_a_new_audit_report_is_autonomous() -> None:
@@ -283,6 +296,20 @@ def test_c08_a_tolerated_red_added_to_the_known_red_register_is_operator(row: di
         jsonl({**R_1, "severity": "LOW"}),
         jsonl(),
         "{broken\n",
+        # Review findings: an allowlist, not a denylist of accepting words.
+        jsonl({**R_1, "disposition": "RISK_ACCEPTED"}),
+        jsonl({**R_1, "disposition": "ACCEPTED"}),
+        jsonl({**R_1, "disposition": "OUT_OF_SCOPE"}),
+        jsonl({**R_1, "disposition": "CLOSED_WONTFIX"}),
+        jsonl({**R_1, "lifecycle_state": "CLOSED"}),  # closed without verification or evidence
+        jsonl({**R_1, "lifecycle_state": "CLOSED", "disposition": "CLOSED_VERIFIED"}),  # no closure evidence
+        jsonl({**R_1, "lifecycle_state": "WITHDRAWN"}),
+        jsonl({**R_1, "release_blocking": False}),  # a field outside the allowlist
+        jsonl({**R_1, "next_track": "ACCEPTED_LIMITATION"}),
+        jsonl({**R_1, "secondary_tracks": ["ACCEPTED_LIMITATION"]}),
+        jsonl({**R_1, "accountable_person": "someone"}),  # assigned only by the Operator
+        jsonl({**R_1, "record_type": "DEBT_ENTRY"}),  # re-filed
+        jsonl(R_1, {**R_1, "reg_id": "R-2", "acceptance_record": "x"}),  # a new row carrying an acceptance
     ],
 )
 def test_c08_accepting_lowering_or_removing_a_debt_row_is_operator(after: str) -> None:
@@ -335,6 +362,45 @@ def test_c09_a_record_that_implements_a_decision_is_ordinary(path: str) -> None:
 )
 def test_c09_creating_or_changing_a_decision_is_operator(after: str) -> None:
     assert outcome(verdict([OD_REGISTER], {OD_REGISTER: OD_BEFORE}, {OD_REGISTER: after})) == "operator"
+
+
+OD_NOTES = (
+    "# Register\n\n| OD_ID | Decision | Status | Notes |\n|---|---|---|---|\n"
+    "| OD-AF-01 | Ratchet the frozen surfaces. | DECIDED | packet 3 |\n"
+)
+
+
+def test_c09_appending_plain_evidence_to_a_note_is_not_operator() -> None:
+    after = OD_NOTES.replace("| packet 3 |", "| packet 3; implemented in PR #1570 |")
+    assert outcome(verdict([OD_REGISTER], {OD_REGISTER: OD_NOTES}, {OD_REGISTER: after})) != "operator"
+
+
+@pytest.mark.parametrize(
+    "after",
+    [
+        OD_NOTES + "\nThe Operator also accepts the residual risk of OD-AF-01.\n",  # prose outside the rows
+        OD_NOTES.replace("| packet 3 |", "| packet 4 |"),  # a note rewritten, not appended to
+        OD_NOTES.replace("| packet 3 |", "| packet 3; scope extended to the runtime |"),  # a decision word
+        OD_NOTES.replace("| packet 3 |", "| packet 3; waived for M4 |"),
+    ],
+)
+def test_c09_a_note_cannot_carry_a_new_decision(after: str) -> None:
+    assert outcome(verdict([OD_REGISTER], {OD_REGISTER: OD_NOTES}, {OD_REGISTER: after})) == "operator"
+
+
+@pytest.mark.parametrize(
+    "carve",
+    [
+        "  - path: scripts/hooks/new_hook.py\n    why: carve-out\n",
+        "  - path: .claude/agents/\n    why: carve-out\n",
+        "  - path: governance/merge_policy/x.yaml\n    why: carve-out\n",
+    ],
+)
+def test_c10_a_policy_that_lowers_part_of_the_control_plane_floor_is_refused(carve: str) -> None:
+    text = POLICY_TEXT.replace("\nelevated:\n", "\nelevated:\n" + carve, 1)
+    assert text != POLICY_TEXT
+    with pytest.raises(ValueError):
+        am.load_policy(text)
 
 
 def test_c09_a_new_operator_decision_instrument_is_operator() -> None:
@@ -422,8 +488,62 @@ def test_c11_a_build_change_beyond_dependencies_is_operator_not_a_dead_end() -> 
     new = old + '\n[tool.uv]\nindex-url = "https://evil.example/simple"\n'
     v = verdict(["pyproject.toml"], {"pyproject.toml": old}, {"pyproject.toml": new})
     assert outcome(v) == "operator"
-    ok = old.replace("dependencies = []", 'dependencies = ["httpx>=0.27"]')
+    ok = old.replace('version = "1"', 'version = "2"')
     assert outcome(verdict(["pyproject.toml"], {"pyproject.toml": old}, {"pyproject.toml": ok})) == "elevated"
+
+
+@pytest.mark.parametrize(
+    ("path", "old", "new"),
+    [
+        # A new dependency installs code (``.pth`` files, shadowing modules) into the guard's own interpreter.
+        ("pyproject.toml", "dependencies = []\n", 'dependencies = ["httpx>=0.27"]\n'),
+        ("pyproject.toml", 'dependencies = ["a>=1"]\n', 'dependencies = ["a>=2"]\n'),
+        ("uv.lock", 'version = "1"\n', 'version = "2"\n'),
+        ("uv.lock", "", '[[package]]\nname = "b"\nversion = "1"\nsource = { registry = "https://pypi.org/simple" }\n'),
+    ],
+)
+def test_c11_a_dependency_change_is_operator(path: str, old: str, new: str) -> None:
+    lock = '[[package]]\nname = "a"\nversion = "1"\nsource = { registry = "https://pypi.org/simple" }\n'
+    base = f'[project]\nname = "x"\nversion = "1"\n{old}' if path == "pyproject.toml" else lock
+    head = base.replace(old, new) if old else base + new
+    assert head != base
+    assert outcome(verdict([path], {path: base}, {path: head})) == "operator"
+
+
+def test_c11_the_projects_own_lock_version_moves_with_pyproject() -> None:
+    lock = '[[package]]\nname = "x"\nversion = "1"\nsource = { editable = "." }\n'
+    new = lock.replace('version = "1"', 'version = "2"')
+    assert outcome(verdict(["uv.lock"], {"uv.lock": lock}, {"uv.lock": new})) == "elevated"
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        ".gitattributes",  # ``* -diff`` or a textconv driver would hide a change from the review binding
+        "intergrax/new_area/.gitattributes",
+        "scripts/governance/file_exchange_contract.py",  # loaded and run by the push hook
+        "scripts/governance/validate_policy_registry.py",
+        "scripts/cursor/igx_factory.py",  # imported by the hooks
+        ".agents/agents/x.md",
+        ".githooks/conftest.py",  # a broader elevated glob never lowers a reserved directory
+    ],
+)
+def test_c11_what_the_hooks_and_git_execute_is_control_plane(path: str) -> None:
+    assert am.path_tier(path, am.load_policy(POLICY_TEXT)) == "operator"
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "scripts/governance/verify_held_path_freeze.py",
+        "pytest.ini",
+        "tox.ini",
+        "setup.cfg",
+        f"{Q}arch_freeze_program/held_path_freeze.v1.json",
+    ],
+)
+def test_c11_verifiers_and_test_configuration_are_reviewed(path: str) -> None:
+    assert am.path_tier(path, am.load_policy(POLICY_TEXT)) == "elevated"
 
 
 # --- 12. a mixed PR with a Control Plane change stays controlled -----------------------------------------------
@@ -505,7 +625,7 @@ def test_policy_rules_are_few_justified_and_name_free() -> None:
     doc = yaml.safe_load(POLICY_TEXT)
     entries = [*doc["operator_reserved"], *doc["elevated"]]
     assert all(isinstance(e, dict) and e.get("path") and e.get("why") for e in entries)
-    assert len(entries) <= 85
+    assert len(entries) <= 110  # 54 + 54 at v2; the old policy had 135 path rules plus a default deny
     for entry in entries:
         name = str(entry["path"]).rsplit("/", 1)[-1]
         assert not (name.startswith("*") and name.endswith("*") and len(name) > 2), entry["path"]

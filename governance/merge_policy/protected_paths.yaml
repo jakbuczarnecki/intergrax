@@ -46,6 +46,24 @@ operator_reserved:
     why: generates the hook wiring, settings and agent adapters of every agent host
   - path: .githooks/
     why: the local pre-commit and pre-push enforcement
+  - path: scripts/governance/file_exchange_contract.py
+    why: loaded and executed by the push hook (scripts/hooks/cursor_development_push.py)
+  - path: scripts/governance/file_exchange_publication_admission.py
+    why: loaded and executed by the push hook (scripts/hooks/cursor_development_push.py)
+  - path: scripts/governance/check_file_exchange.py
+    why: run by the push hook as its range check
+  - path: scripts/governance/validate_policy_registry.py
+    why: run by the push hook as its policy gate
+  - path: scripts/cursor/igx_factory.py
+    why: imported by the worktree and session hooks
+  - path: scripts/cursor/igx_worktree_layout.py
+    why: imported by the worktree and session hooks (worktree isolation layout)
+  - path: scripts/cursor/igx_test_lock.py
+    why: imported by igx_factory, so executed by the hooks
+  - path: .gitattributes
+    why: git attributes (diff, textconv, filter, eol) change what the review binding and every checkout see
+  - path: "*/.gitattributes"
+    why: git attributes below a directory, with the same reach as the root file
   # Agent launch, isolation and permissions on every agent host.
   - path: .claude/settings*.json
     why: Claude Code permissions and the hook wiring that runs the guards
@@ -77,6 +95,8 @@ operator_reserved:
     why: hook wiring of the .agents host
   - path: .agents/hooks/
     why: hook programs of the .agents host
+  - path: .agents/agents/
+    why: subagent definitions (tools, permissions) of the .agents host
   # The delivery and autonomy contract every agent loads.
   - path: AGENTS.md
     why: root agent instructions loaded by every host
@@ -146,8 +166,24 @@ elevated:
     why: pytest loads it into every run below its directory
   - path: tests/unit/governance/
     why: the tests of the publication and governance mechanism
+  - path: pytest.ini
+    why: pytest configuration; it takes precedence over pyproject.toml in every run, the required checks included
+  - path: .pytest.ini
+    why: pytest configuration with the highest precedence
+  - path: tox.ini
+    why: pytest reads its [pytest] section when no pytest.ini exists
+  - path: setup.cfg
+    why: pytest and tool configuration read from the repository root
   - path: scripts/ci/
     why: entry points of the CI and local gates
+  - path: scripts/governance/
+    why: verifiers that igx_gov, CI jobs and the gates run (policy pin, held paths, IIAC, control plane, file exchange)
+  - path: docs/project/maintainers/qualification/arch_freeze_program/held_path_freeze.v1.json
+    why: the held-path freeze that CI enforces
+  - path: docs/project/maintainers/qualification/arch_freeze_program/rw_plan.v1.json
+    why: the ARCH-FREEZE replay plan its phase checks verify against
+  - path: docs/project/maintainers/qualification/arch_freeze_program/rw_plan_bindings.v1.json
+    why: the bindings of the ARCH-FREEZE replay plan
   - path: scripts/qualification/
     why: qualification gates
   - path: scripts/maintenance/check_intergrax_no_applications_imports.py
@@ -185,12 +221,12 @@ elevated:
     why: generated adapters of the .agents host
   - path: scripts/cursor/
     why: the Cursor integrator and publication tooling
-  # Build inputs: only a recognized change (dependencies, version, description; known package hosts) is elevated.
+  # Build inputs: only the project's own version and description are elevated; a dependency change is reserved.
   - path: pyproject.toml
-    why: the build and tool configuration every check runs with
+    why: build, dependency and tool configuration of every check and the guard; a dependency change is reserved
     check: pyproject
   - path: uv.lock
-    why: the locked dependency sources every check installs
+    why: the locked packages every check and the guard install; any installed package change is reserved
     check: lock
   # Registers: detecting, recording, fixing and confirming is autonomous; accepting or lowering is reserved.
   - path: docs/project/maintainers/qualification/arch_freeze_program/known_red_register.v1.json
@@ -199,8 +235,35 @@ elevated:
   - path: docs/project/maintainers/qualification/enterprise_debt_register/register.jsonl
     why: an accepted, deferred or withdrawn row tolerates a debt; a new or closed row records one
     check: debt
-  - path: docs/project/maintainers/qualification/*_OPERATOR_DECISION_REGISTER*.md
-    why: the decision register kind; only the execution status and notes of a made decision are agent-recorded
+  - path: docs/project/maintainers/qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md
+    why: an Operator decision register; only the execution status and notes of a made decision are agent-recorded
+    check: decisions
+  - path: docs/project/maintainers/qualification/DUP_X_OPERATOR_DECISION_REGISTER.md
+    why: an Operator decision register; only the execution status and notes of a made decision are agent-recorded
+    check: decisions
+  - path: docs/project/maintainers/qualification/EBH_5_OPERATOR_DECISION_REGISTER.md
+    why: an Operator decision register; only the execution status and notes of a made decision are agent-recorded
+    check: decisions
+  - path: docs/project/maintainers/qualification/EBH_6_OPERATOR_DECISION_REGISTER.md
+    why: an Operator decision register; only the execution status and notes of a made decision are agent-recorded
+    check: decisions
+  - path: docs/project/maintainers/qualification/EBH_7_OPERATOR_DECISION_REGISTER.md
+    why: an Operator decision register; only the execution status and notes of a made decision are agent-recorded
+    check: decisions
+  - path: docs/project/maintainers/qualification/ROADMAP_REPLAY_X_OPERATOR_DECISION_REGISTER.md
+    why: an Operator decision register; only the execution status and notes of a made decision are agent-recorded
+    check: decisions
+  - path: docs/project/maintainers/qualification/SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md
+    why: an Operator decision register; only the execution status and notes of a made decision are agent-recorded
+    check: decisions
+  - path: docs/project/maintainers/qualification/evol_x/EVOL_X_OPERATOR_DECISION_REGISTER_W1.md
+    why: an Operator decision register; only the execution status and notes of a made decision are agent-recorded
+    check: decisions
+  - path: docs/project/maintainers/qualification/scenario_factory_x/r2/SFX_R2_OPERATOR_DECISION_REGISTER.md
+    why: an Operator decision register; only the execution status and notes of a made decision are agent-recorded
+    check: decisions
+  - path: docs/project/maintainers/qualification/sef/ASF_SEF_OPERATOR_DECISION_REGISTER.md
+    why: an Operator decision register; only the execution status and notes of a made decision are agent-recorded
     check: decisions
   - path: docs/project/maintainers/qualification/arch_freeze_b1_mandatory_dispositions.json
     why: each entry tolerates an extractor limitation in the B1 closed-world gate; only line moves are recorded

@@ -892,15 +892,15 @@ def test_at_a07_control_plane_classes_exit_3(path: str) -> None:
         # Operator tier in the v1 policy; by design in the v2 policy they are elevated (reviewed) or ordinary.
         (f"{Q}/iiac_evidence/x.json", "ordinary"),
         (f"{Q}/ARCH_FREEZE_SHA_LADDER.md", "ordinary"),
-        (f"{Q}/arch_freeze_program/held_path_freeze.v1.json", "ordinary"),
+        (f"{Q}/arch_freeze_program/held_path_freeze.v1.json", "elevated"),  # enforced by CI
         (f"{Q}/arch_freeze_program/SOURCES.sha256", "ordinary"),
-        (f"{Q}/arch_freeze_program/rw_plan.v1.json", "ordinary"),
+        (f"{Q}/arch_freeze_program/rw_plan.v1.json", "elevated"),  # verified by the phase checks
         (f"{Q}/arch_freeze_program/manifests/layer_manifest.draft.json", "ordinary"),
         (f"{Q}/ent_audit_x/od_ent_02_compensating.v1.json", "ordinary"),
         (f"{Q}/DELEGATION_RECORD_T-IGX-120-A.md", "ordinary"),
         (f"{Q}/arch_freeze_program/AF_EXECUTION_AUTHORIZATION_RECORD.md", "ordinary"),
-        ("setup.cfg", "ordinary"),
-        ("scripts/governance/ticket_approval.py", "ordinary"),
+        ("setup.cfg", "elevated"),  # pytest configuration
+        ("scripts/governance/ticket_approval.py", "elevated"),  # scripts/governance/ verifiers are reviewed
         ("docs/project/technical/devos/PARALLEL-EXECUTION.md", "ordinary"),
         ("docs/project/technical/devos/INDEPENDENT-REVIEW-HANDOFF.md", "ordinary"),
         ("docs/project/technical/devos/README.md", "ordinary"),
@@ -1703,7 +1703,7 @@ FULL_PYPROJECT = (
         (FULL_PYPROJECT.replace('version = "1"', 'version = "2"').replace('"d"', '"new @ text"'), False),
         (
             FULL_PYPROJECT.replace('["a>=1"]', '["a>=2", "z"]').replace('["b"]', "[]").replace('["c"]', '["c", "y"]'),
-            False,
+            True,  # a dependency change installs code into the guard's own interpreter
         ),
         (FULL_PYPROJECT.replace('name = "x"', 'name = "y"'), True),
         (FULL_PYPROJECT + '[project.entry-points.pytest11]\np = "m"\n', True),
@@ -1729,7 +1729,8 @@ LOCK = (
 @pytest.mark.parametrize(
     ("after", "bad"),
     [
-        (LOCK + '[[package]]\nname = "b"\nversion = "1"\nsource = { registry = "https://pypi.org/simple" }\n', False),
+        (LOCK + '[[package]]\nname = "b"\nversion = "1"\nsource = { registry = "https://pypi.org/simple" }\n', True),
+        (LOCK.replace('version = "1"\nsource = { editable', 'version = "2"\nsource = { editable'), False),
         (LOCK.replace("https://pypi.org/simple", "https://example.invalid/simple"), True),
         (LOCK + '[[package]]\nname = "b"\nsource = { git = "https://example.invalid/b" }\n', True),
         (LOCK + '[[package]]\nname = "b"\ndependencies = [{ name = "c", source = { url = "u" } }]\n', True),
@@ -1750,7 +1751,7 @@ LOCK_WHEELS = LOCK + (
 @pytest.mark.parametrize(
     ("old", "new", "bad"),
     [
-        ("a-1.whl", "a-2.whl", False),
+        ("a-1.whl", "a-2.whl", True),  # another artifact of an installed package
         ("https://files.pythonhosted.org/a-1.whl", "https://example.invalid/a-1.whl", True),
         ("https://files.pythonhosted.org/a-1.tar.gz", "https://example.invalid/a-1.tar.gz", True),
         ("https://files.pythonhosted.org/a-1.whl", "http://files.pythonhosted.org/a-1.whl", True),

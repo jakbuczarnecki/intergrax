@@ -29,10 +29,16 @@ RESULT = f"{AF}continuation/RED_FIRST_V5_RESULT.json"
 DEBT = f"{Q}enterprise_debt_register/exclusions.jsonl"
 AUDIT = "docs/audit_results/2026-12-10/finding.md"
 CHECKED = [RED, DISP, f"{Q}enterprise_debt_register/register.jsonl"]
-ELEVATED_PATHS = [*CHECKED, f"{Q}enterprise_debt_register/new.jsonl", f"{Q}schemas/x.json", AUDIT]
-ORDINARY_PATHS = [
-    RW,
+ELEVATED_PATHS = [
+    *CHECKED,
+    f"{Q}enterprise_debt_register/new.jsonl",
+    f"{Q}schemas/x.json",
+    AUDIT,
+    RW,  # verified by the ARCH-FREEZE phase checks
     BIND,
+    f"{AF}held_path_freeze.v1.json",  # enforced by CI
+]
+ORDINARY_PATHS = [
     RESULT,
     f"{Q}iiac_evidence/x.json",
     f"{Q}examples/x.json",
@@ -40,7 +46,6 @@ ORDINARY_PATHS = [
     f"{Q}ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md",
     f"{Q}PDC_TO_ARCH_FREEZE_RESIDUAL_QUALIFICATION.md",
     f"{Q}ent_audit_x/od_ent_02_compensating.v1.json",
-    f"{AF}held_path_freeze.v1.json",
     f"{AF}SOURCES.sha256",
     f"{AF}mep-af2_v2.1.md",
     f"{AF}operator_x.md",
@@ -283,9 +288,9 @@ def test_the_removed_classifier_kinds_recognize_nothing(kind: str) -> None:
     assert verdict(kind, old, None) is not None
 
 
-@pytest.mark.parametrize("path", [RW, BIND, RESULT])
-def test_a_former_refresh_or_result_file_is_ordinary_and_never_hides_a_control_plane_path(path: str) -> None:
-    assert am.path_tier(path, policy()) == "ordinary"
+@pytest.mark.parametrize(("path", "tier"), [(RW, "elevated"), (BIND, "elevated"), (RESULT, "ordinary")])
+def test_a_former_refresh_or_result_file_is_ordinary_and_never_hides_a_control_plane_path(path: str, tier: str) -> None:
+    assert am.path_tier(path, policy()) == tier
     pr = G.elevated_pr(files=[{"path": path}, {"path": "scripts/hooks/x.py"}])
     v = am.evaluate(TreeRunner(pr, {}, {}), policy(), pr, expect_sha=G.HEAD, session=G.MERGER)
     assert v.operator_paths == ["scripts/hooks/x.py"] and v.tier == "operator" and v.code == am.EXIT_HUMAN

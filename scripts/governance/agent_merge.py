@@ -75,7 +75,6 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path, PurePosixPath
 from typing import Any
-from urllib.parse import urlsplit
 
 import yaml
 
@@ -211,7 +210,15 @@ TIER_RANK = {"ordinary": 0, "elevated": 1, "operator": 2}
 # Change classifiers an elevated entry may name with ``check:``; an unrecognized change of it is Operator tier.
 CHECK_KINDS = ("pyproject", "lock", "known_red", "debt", "decisions", "drift")
 # Control Plane floor: a policy under which one of these does not resolve to the Operator tier is invalid, so no
-# policy edit can quietly hand the permission, publication or hook machinery to agents.
+# policy edit can quietly hand the permission, publication or hook machinery to agents. Every path below a floor
+# directory must be Operator tier: no entry under it may carve out a lower tier.
+CONTROL_PLANE_FLOOR_DIRS = (
+    "governance/merge_policy/", "governance/agent-control-plane/", "scripts/governance/igx_gov/", "scripts/hooks/",
+    ".githooks/", ".claude/hooks/", ".claude/agents/", ".codex/hooks/", ".codex/agents/", ".cursor/agents/",
+    ".agents/hooks/", ".agents/agents/", "agent-env/agents/", "agent-env/skills/igx-autonomy/",
+    "agent-env/skills/igx-run-plan/", "agent-env/skills/igx-worktree/",
+    "docs/project/maintainers/delivery-specifications/",
+)  # fmt: skip
 CONTROL_PLANE_FLOOR = (
     "governance/merge_policy/protected_paths.yaml", "governance/agent-control-plane/role_registry.yaml",
     "governance/TRUSTED_POLICY_PIN.yaml", "scripts/governance/igx_gov/merge.py", "scripts/hooks/igx_goal.py",
@@ -355,7 +362,12 @@ def load_policy(text: str) -> Policy:
         expected_red=tuple(expected),
         informational_checks=informational,
     )
-    if open_floor := [p for p in CONTROL_PLANE_FLOOR if policy_tier(p, policy) != "operator"]:
+    open_floor = [p for p in CONTROL_PLANE_FLOOR if policy_tier(p, policy) != "operator"]
+    open_floor += [f"{d}x" for d in CONTROL_PLANE_FLOOR_DIRS if policy_tier(f"{d}x", policy) != "operator"]
+    open_floor += [
+        e.path for e in entries if e.tier != "operator" and e.path.casefold().startswith(CONTROL_PLANE_FLOOR_DIRS)
+    ]
+    if open_floor:
         raise ValueError(f"merge policy leaves Control Plane paths outside the Operator tier: {open_floor}")
     return policy
 
@@ -405,14 +417,22 @@ def _specificity(pattern: str) -> int:
 
 
 def policy_entry(path: str, policy: Policy) -> PolicyEntry | None:
-    """The most specific matching rule (most literal characters); on a tie the Operator tier wins."""
+    """The most specific matching rule (most literal characters); on a tie the Operator tier wins. A lower-tier rule
+    overrides a matching Operator rule only when it is written below it (``.github/workflows/x.yml`` under
+    ``.github/workflows/``); a broader glob such as ``*/conftest.py`` never lowers a reserved directory."""
     best: tuple[tuple[int, int], PolicyEntry] | None = None
+    reserved: list[PolicyEntry] = []
     for entry in policy.entries:
         if is_protected(path, [entry.path]):
+            reserved += [entry] if entry.tier == "operator" else []
             key = (_specificity(entry.path), TIER_RANK[entry.tier])
             if best is None or key > best[0]:
                 best = (key, entry)
-    return best[1] if best else None
+    if best is None or best[1].tier == "operator":
+        return best[1] if best else None
+    below = best[1].path.casefold()
+    outside = [e for e in reserved if not below.startswith(e.path.casefold())]
+    return max(outside, key=lambda e: _specificity(e.path)) if outside else best[1]
 
 
 def policy_tier(path: str, policy: Policy) -> str:
@@ -700,6 +720,9 @@ TEST_DEF_RE = re.compile(r"^\s*(?:async\s+)?def\s+(test_\w+)", re.MULTILINE)
 ASSERT_RE = re.compile(r"^\s*assert\b|pytest\.raises\(|\.assert_\w+\(", re.MULTILINE)
 
 
+RAW_DIFF = ("--text", "--no-textconv", "--no-ext-diff")
+
+
 def patch_id(diff_text: str) -> str:
     """Whitespace-sensitive patch id: the +/- lines of a ``-U0`` diff, without index and hunk-position lines."""
     keep = [ln for ln in diff_text.splitlines() if ln[:1] in "+-" or ln.startswith("diff --git")]
@@ -713,7 +736,10 @@ def change_signature(run: Runner, old: str, new: str, exclude: Sequence[str] = (
     names = _call(run, "git", "diff", "--name-only", "--no-renames", old, new).splitlines()
     out: dict[str, str] = {}
     for name in sorted(n for n in names if n and n.casefold() not in skip):
-        out[name] = patch_id(_call(run, "git", "diff", "-U0", "--no-renames", old, new, "--", name))
+        # Raw text of every file: a ``-diff``, ``binary`` or textconv attribute (``.gitattributes``) or an external
+        # diff driver must not hide a change from the review binding.
+        diff = _call(run, "git", "diff", *RAW_DIFF, "-U0", "--no-renames", old, new, "--", name)
+        out[name] = patch_id(diff)
     return out
 
 
@@ -793,60 +819,51 @@ def _workflow_weakened(base: str, head: str) -> list[str]:
     return problems
 
 
-PYPROJECT_FREE_KEYS = ("dependencies", "optional-dependencies", "version", "description")
-
-
-def _strings(value: Any) -> set[str]:
-    if isinstance(value, str):
-        return {value}
-    items = value.values() if isinstance(value, dict) else value if isinstance(value, list) else []
-    return set().union(*(_strings(item) for item in items))
-
-
-def _split_pyproject(text: str) -> tuple[str, set[str]]:
-    """(everything outside the free keys, the requirement strings inside them)."""
-    doc = tomllib.loads(text)
-    project = dict(doc.get("project", {}))
-    free = {key: project.pop(key, None) for key in PYPROJECT_FREE_KEYS}
-    groups = doc.pop("dependency-groups", None)
-    requirements = _strings([free["dependencies"], free["optional-dependencies"], groups])
-    return _canon({**doc, "project": project}), requirements
+# A dependency change installs code that runs inside every check and the guard itself (``.pth`` files, import
+# shadowing), so it is the Operator's: only the project's own version and description are agent-edited.
+PYPROJECT_FREE_KEYS = ("version", "description")
 
 
 def _pyproject_weakened(base: str | None, head: str | None) -> bool:
-    """Fail closed (T-IGX-285-A): only dependency lists, version and description may change, without a direct URL."""
+    """Fail closed: only the project version and description may change; dependencies, build and tool tables not."""
     if base is None or head is None:
         return True
     try:
-        (old, old_reqs), (new, new_reqs) = _split_pyproject(base), _split_pyproject(head)
+        old, new = tomllib.loads(base), tomllib.loads(head)
     except (AttributeError, TypeError, ValueError):  # TOMLDecodeError is a ValueError
         return True
-    return old != new or any("@" in requirement for requirement in new_reqs - old_reqs)
+
+    def rest(doc: dict[str, Any]) -> str:
+        project = {k: v for k, v in dict(doc.get("project", {})).items() if k not in PYPROJECT_FREE_KEYS}
+        return _canon({**doc, "project": project})
+
+    return rest(old) != rest(new)
 
 
-def _lock_values(value: Any, key: str) -> list[Any]:
-    """Every value stored under ``key`` in a parsed uv.lock, at any depth."""
-    if isinstance(value, dict):
-        own = [value[key]] if key in value else []
-        return own + [found for item in value.values() for found in _lock_values(item, key)]
-    return [found for item in value for found in _lock_values(item, key)] if isinstance(value, list) else []
+LOCAL_LOCK_SOURCES = ("editable", "virtual", "directory")
 
 
-def _lock_origins(text: str) -> set[tuple[str, str, str]]:
-    """The ``source`` values and the scheme and host of every ``url`` (sdist, wheels) of a uv.lock."""
+def _lock_installed(text: str) -> str:
+    """Everything of a uv.lock except the project's own (editable, virtual, directory) package versions."""
     doc = tomllib.loads(text)
-    urls = [urlsplit(url) for url in _lock_values(doc, "url")]
-    return {("source", _canon(v), "") for v in _lock_values(doc, "source")} | {
-        ("url", u.scheme, u.netloc.casefold()) for u in urls
-    }
+    packages = doc.get("package", [])
+    if not isinstance(packages, list) or not all(isinstance(p, dict) for p in packages):
+        raise ValueError("uv.lock packages are not a list of tables")
+    kept = []
+    for package in packages:
+        source = package.get("source")
+        local = isinstance(source, dict) and len(source) == 1 and next(iter(source)) in LOCAL_LOCK_SOURCES
+        kept.append({k: v for k, v in package.items() if not (local and k == "version")})
+    return _canon({**doc, "package": kept})
 
 
 def _lock_weakened(base: str | None, head: str | None) -> bool:
-    """A source or download host that the base lock does not use anywhere, or an unreadable lock."""
+    """Any change of an installed package (added, removed, version, source, artifact, hash) or of the lock settings;
+    only the version of the project's own local package may move with ``pyproject.toml``."""
     if base is None or head is None:
         return True
     try:
-        return bool(_lock_origins(head) - _lock_origins(base))
+        return _lock_installed(base) != _lock_installed(head)
     except (AttributeError, TypeError, ValueError):
         return True
 
@@ -872,20 +889,54 @@ NEW_RED_KEYS = frozenset({
     "id", "name", "disposition", "red_class", "source", "owner_node", "env_proof", "nodes",
     "nodes_enumerated", "nodes_kind", "note", "class_basis", "evidence", "file_scope", "negative_test_id", "afs_task",
 })  # fmt: skip
-# Debt register values that accept, defer or withdraw a defect: an Operator act, never set by an agent.
-DEBT_ACCEPTING = frozenset({
-    "EXCEPTION", "EXCEPTION_ACCEPTED", "ACCEPTED_AS_STATED_RECORD_REQUIRED", "DEFERRED_AS_STATED",
-    "DEFERRED_AS_STATED_IMPACT_CLASS_REQUIRED", "WITHDRAWN_VERIFIED", "WITHDRAWN", "SUPERSEDED",
+# Debt register (fail closed, allowlist): an agent detects, records, fixes and confirms a defect; accepting, deferring,
+# withdrawing, superseding or excepting one, lowering a rating or criterion and naming who is accountable are Operator
+# acts. A field outside these sets is not agent-recorded: setting or changing it is Operator tier.
+DEBT_RECORD_KEYS = frozenset({
+    "title", "owner_ref", "co_owner_refs", "owner_raw", "owner_status", "owner_stage_status", "severity_source",
+    "triage_priority", "triage_blockers", "source_evidence", "source_evidence_narrative", "baseline_sha",
+    "snapshot_shas", "current_head_sha", "current_head_status", "current_head_evidence", "frz_impact_basis", "frz_refs",
+    "linked_finding_ids", "linked_reg_ids", "canonical_refs", "stale_flag", "needs_independent_audit_reason",
+    "independent_audit_ref", "closure_evidence", "closed_at_sha", "closed_by", "reviewed_by",
 })  # fmt: skip
-DEBT_DECIDING_KEYS = ("disposition", "lifecycle_state", "record_type")
-SEVERITY_RANK = {"INFO": 0, "LOW": 1, "MEDIUM": 2, "HIGH": 3, "BLOCKER": 4}
+# Set when a row is created, never changed: changing them re-files the defect.
+DEBT_FIXED_KEYS = frozenset({"reg_id", "record_type", "register_class", "origin"})
+# The values an agent may set; any other value (ACCEPTED_*, DEFERRED_*, EXCEPTION*, SUPERSEDED, WITHDRAWN*,
+# ACCEPTED_LIMITATION, an unknown word) is an Operator act.
+DEBT_STATES = {
+    "record_type": frozenset({"FINDING", "DEBT_ENTRY"}),
+    "register_class": frozenset({
+        "DEFECT", "ARCH_RISK", "GOVERNANCE_DEBT", "EVIDENCE_GAP", "CERT_DRIFT", "UNVERIFIED", "EXCEPTION_CANDIDATE",
+        "DEBT", "DECISION_PENDING", "KNOWN_RED_TEST", "NA_DECISION", "SKIP_CATEGORY",
+    }),
+    "disposition": frozenset({
+        "TRIAGE_PENDING", "CURRENCY_UNVERIFIED", "STALE_SNAPSHOT_REVERIFY", "DOC_PATCH_PENDING", "DECISION_PENDING",
+        "VERIFICATION_PENDING", "FIX_PENDING_AFTER_PDC", "REQUALIFY_PENDING", "CLOSED_VERIFIED",
+    }),
+    "lifecycle_state": frozenset({"INGESTED", "TRIAGED", "PLANNED", "IN_PROGRESS", "VERIFYING", "REOPENED", "CLOSED"}),
+    "next_track": frozenset({"CODE_FIX", "DOC_PATCH", "DECISION", "VERIFY_TEST", "REQUALIFY", "UNCLASSIFIED"}),
+}  # fmt: skip
+DEBT_TRACKS = DEBT_STATES["next_track"] - {"UNCLASSIFIED"}
+# Ratings: set from unrated or raised, never lowered (the unrated value is the dict's None entry).
+DEBT_RANKS: dict[str, dict[str | None, int]] = {
+    "severity": {"INFO": 0, "LOW": 1, "MEDIUM": 2, "HIGH": 3, "BLOCKER": 4, "UNRATED": -1, None: -1},
+    "frz_arch_freeze_impact": {"NONE": 0, "CONDITIONS": 1, "BLOCKS": 2, "UNKNOWN": -1, None: -1},
+    "needs_independent_audit": {"no": 0, "yes": 1, "tbd": -1, None: -1},
+}
+# Criteria: written where empty, never rewritten.
+DEBT_CRITERIA_KEYS = ("closure_condition", "closure_condition_basis", "reopen_condition", "reopen_condition_basis")
 # Decision registers: a decision already made may be recorded as executed; nothing else about it changes.
 _DECIDED_RE = re.compile(r"\b(?:DECIDED|ACCEPTED|APPROVED|AUTHORI[SZ]ED|SIGNED)\b")
 _EXECUTED_RE = re.compile(r"\b(?:EXECUTED|IMPLEMENTED|DELIVERED|CLOSED|DONE)\b")
 _UNDECIDED_RE = re.compile(
     r"\b(?:NOT|OPEN|PENDING|PROPOSED|REJECTED|REVOKED|WITHDRAWN|SUPERSEDED|DRAFT|DEFERRED|CONDITIONAL)\b"
 )
-_DECISION_WORD_RE = re.compile(r"decid|decision|accept|approv|authori[sz]|signed|waiv|exempt", re.I)
+# Words of a decision, an acceptance or an exception: a recorded note never carries one.
+_DECISION_WORD_RE = re.compile(
+    r"decid|decision|accept|approv|authori[sz]|sign|waiv|exempt|except|grant|permit|allow|consent|ratif|endors"
+    r"|sanction|agree|toleran|defer|risk|scope|overrid|operator|lower|relax|downgrad|withdr|supersed",
+    re.I,
+)
 _FREE_COLUMN_RE = re.compile(r"note|block|evidence|enable")
 _MD_SEPARATOR_RE = re.compile(r"^\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?$")
 _MD_LINK_RE = re.compile(r"\[([^\]]*)\]\([^)]*\)")
@@ -1110,24 +1161,49 @@ def _jsonl_rows(text: str) -> dict[str, dict[str, Any]]:
     return rows
 
 
+def _debt_field(rid: str, key: str, was: Any, value: Any, new_row: bool) -> str | None:
+    """Why setting ``key`` from ``was`` to ``value`` is not agent-recorded, or None."""
+    if key in DEBT_RECORD_KEYS or was == value:
+        return None
+    if key in DEBT_FIXED_KEYS and not new_row:
+        return f"row {rid}: {key} is fixed when the row is created"
+    if key in DEBT_STATES and value not in DEBT_STATES[key]:
+        return f"row {rid}: {key} {value!r} is not an agent-set value (accepting, deferring or withdrawing)"
+    if key == "secondary_tracks":
+        ok = isinstance(value, list) and all(isinstance(v, str) and v in DEBT_TRACKS for v in value)
+        return None if ok else f"row {rid}: secondary_tracks {value!r} is not an agent-set track"
+    if key in DEBT_RANKS:
+        rank = DEBT_RANKS[key]
+        known = all(isinstance(v, (str, type(None))) and v in rank for v in (was, value))
+        if not known:
+            return f"row {rid}: {key} {value!r} is not a recognized value"
+        return f"row {rid}: {key} lowered from {was} to {value}" if rank[value] < rank[was] else None
+    if key in DEBT_CRITERIA_KEYS:
+        return None if was in (None, "") else f"row {rid}: {key} was rewritten (a changed criterion is the Operator's)"
+    if key in DEBT_STATES or key in DEBT_FIXED_KEYS:
+        return None
+    return f"row {rid}: {key} is not an agent-recorded field"
+
+
 def _classify_debt(old: str, new: str) -> str | None:
-    """The debt register: rows may be added (a detected defect) and edited (triage, fix, verification), never removed;
-    no row newly gets an accepting, deferring or withdrawing value, and a rated severity is never lowered."""
+    """The debt register: rows may be added (a detected defect) and edited (triage, fix, verification), never removed.
+    Every changed field is on the allowlist above with an agent-set value; a closed row is verified, with evidence."""
     before, after = _jsonl_rows(old), _jsonl_rows(new)
     if gone := sorted(set(before) - set(after)):
         return f"a row was removed: {gone[:4]}"
     for rid, row in after.items():
-        was = before.get(rid, {})
-        for key in DEBT_DECIDING_KEYS:
-            value = row.get(key)
-            if value != was.get(key) and value in DEBT_ACCEPTING:
-                return f"row {rid}: {key} {value} accepts, defers or withdraws a defect"
-        if rid in before and was.get("severity") != row.get("severity"):
-            a, b = was.get("severity"), row.get("severity")
-            if a in SEVERITY_RANK and (b not in SEVERITY_RANK or SEVERITY_RANK[b] < SEVERITY_RANK[a]):
-                return f"row {rid}: severity lowered from {a} to {b}"
-            if a not in SEVERITY_RANK and a not in (None, "UNRATED"):
-                return f"row {rid}: severity {a!r} is not a recognized value"
+        was = before.get(rid)
+        prior = was or {}
+        for key in sorted(set(row) | set(prior)):
+            if reason := _debt_field(rid, key, prior.get(key), row.get(key), was is None):
+                return reason
+        state, disposition = row.get("lifecycle_state"), row.get("disposition")
+        newly_closed = state == "CLOSED" and prior.get("lifecycle_state") != "CLOSED"
+        if newly_closed or (disposition == "CLOSED_VERIFIED" and prior.get("disposition") != "CLOSED_VERIFIED"):
+            if state != "CLOSED" or disposition != "CLOSED_VERIFIED" or not row.get("closure_evidence"):
+                return f"row {rid}: a closed row is CLOSED_VERIFIED with closure evidence"
+            if row.get("needs_independent_audit") == "yes" and not row.get("independent_audit_ref"):
+                return f"row {rid}: a row that needs an independent audit closes only with its audit reference"
     return None
 
 
@@ -1181,8 +1257,9 @@ def _executed_status(old: str, new: str) -> bool:
 
 def _classify_decisions(old: str, new: str) -> str | None:
     """An Operator decision register: every decision row stays, with every column unchanged except notes, blocks,
-    enables and evidence (without a new decided word) and a decided status recorded as executed. A new, removed or
-    reworded decision, an opened, reopened or newly decided status, or changed text outside the tables is refused."""
+    enables and evidence (appended to, without the words of a decision) and a decided status recorded as executed. A
+    new, removed or reworded decision, an opened, reopened or newly decided status, or text outside the tables added,
+    changed or removed (blank lines aside) is refused."""
     before, prose_before = _md_register(old)
     after, prose_after = _md_register(new)
     if set(before) != set(after) or any(len(before[k]) != len(after[k]) for k in before):
@@ -1194,8 +1271,8 @@ def _classify_decisions(old: str, new: str) -> str | None:
         if added.get(line, 0) == 0:
             return "text outside the decision rows was changed or removed"
         added[line] -= 1
-    if any(n and _DECISION_WORD_RE.search(line) for line, n in added.items()):
-        return "added text outside the decision rows names a decision"
+    if any(n and line.strip() for line, n in added.items()):
+        return "text was added outside the decision rows"
     for key, pairs in before.items():
         for (head0, cells0), (head1, cells1) in zip(pairs, after[key], strict=True):
             if head0 != head1 or len(cells0) != len(cells1):
@@ -1205,8 +1282,8 @@ def _classify_decisions(old: str, new: str) -> str | None:
                 if a == b:
                     continue
                 if _FREE_COLUMN_RE.search(column) and index:
-                    if len(_DECIDED_RE.findall(_md_plain(b))) > len(_DECIDED_RE.findall(_md_plain(a))):
-                        return f"{key}: {column!r} gained a decided word"
+                    if not b.startswith(a) or _DECISION_WORD_RE.search(b[len(a) :]):
+                        return f"{key}: {column!r} may only be appended to, without the words of a decision"
                     continue
                 if "status" in column and _executed_status(a, b):
                     continue
@@ -1240,9 +1317,10 @@ def classify_change(kind: str, old: str | None, new: str | None) -> str | None:
     try:
         if kind == "pyproject":
             weak = _pyproject_weakened(old, new)
-            return "a change beyond dependencies, version and description, or unreadable" if weak else None
+            return "a change beyond the project version and description, or unreadable" if weak else None
         if kind == "lock":
-            return "a new package source or host, a deletion, or unreadable" if _lock_weakened(old, new) else None
+            weak = _lock_weakened(old, new)
+            return "an installed package or lock setting changed, a deletion, or unreadable" if weak else None
         if old is None or new is None:
             return "the file is added or deleted"
         classifiers = {
