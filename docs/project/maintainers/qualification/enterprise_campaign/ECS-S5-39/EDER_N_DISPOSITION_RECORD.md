@@ -1,7 +1,7 @@
 # ECS-S5-39 - disposition record for EDER-N-0001 and EDER-N-0002
 
 Revision (read and changed from): `f717a5ad7` (`development`) for EDER-N-0001; `889c64e6ea9b6c3e6b9b2d19acd5a49d94caadc7` for the EDER-N-0002 fix. Contract C-DSP, verification V-DSP.
-Register: `docs/project/maintainers/qualification/enterprise_debt_register/register.jsonl` (rows 1070 and 1071). Both rows now read `disposition` VERIFICATION_PENDING and `next_track` VERIFY_TEST. No row is closed: `lifecycle_state` stays INGESTED (impact UNKNOWN and audit need undecided block triage), and closure conditions, severity, impact and owners are unchanged (`ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md`, section "Evidence-debt rows (C05)"). In `reconciliation.json` the `triage` counters for disposition, next track and lifecycle are recomputed from the register; this also takes in the four earlier closures that those counters did not show.
+Register: `docs/project/maintainers/qualification/enterprise_debt_register/register.jsonl` (rows 1070 and 1071). Both rows now read `disposition` VERIFICATION_PENDING, with the evidence in `current_head_evidence`. No row is closed: `lifecycle_state` stays INGESTED (impact UNKNOWN and audit need undecided block triage), and closure conditions, next track, severity, impact and owners are unchanged (`ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md`, section "Evidence-debt rows (C05)"). In `reconciliation.json` the `triage` counters for disposition and lifecycle are recomputed from the register; this also takes in the four earlier closures that those counters did not show.
 
 Decisions of 2026-12-11 (chat): EDER-N-0001 by the Operator; EDER-N-0002 by the orchestrator (technical choice). Acceptance criteria unchanged.
 
@@ -51,5 +51,6 @@ git grep -nE "class Nexus(Planner|Classifier)Kind" -- intergrax   # contracts/or
 - Not independent: this record states no verdict on correctness. ECS-S3-15 owns the register-wide disposition and may take this record as input.
 - The background ingest worker is not wrapped: it builds task metadata from a fixed key set that has no `allowed_source_ids`, so a job payload cannot assert a scope.
 - `model_runtime_proof/runtime.py` is a proof-only composition with its own executor and is not covered.
+- `tests/unit/qualification/test_ec_register_triage.py::test_committed_register_is_fully_gated` fails on `development` and here: three rows closed earlier (EDER-F-0134, F-0158, F-0159) have no triage blockers and are not TRIAGED. Not changed by this work.
 - The key lives in the process: a scoped task cannot be executed again after a restart (it is refused).
 - Enforcement is at the host execution boundary, not inside the step; another host composing LocalSearch has to apply its own authority. The binder gate does not see dynamic access (`getattr` by string).
