@@ -187,6 +187,13 @@ class ToolPlanningService:
         """Wire live routing snapshot refresh before planner LLM calls (M-LLM-X.13.4)."""
         self._routing_runtime_config = config
 
+    def _session_context_message(self, context: str) -> ChatMessage:
+        """Caller-supplied context is untrusted: a user context block, never a system message."""
+        return ChatMessage(
+            role="user",
+            content=f"[context:session:tool_planning] {self.cfg.system_context_template.format(context=context)}",
+        )
+
     def plan_tools(
         self,
         input_data: str | list[ChatMessage],
@@ -199,10 +206,7 @@ class ToolPlanningService:
         if isinstance(input_data, list):
             base_messages: list[ChatMessage] = list(input_data)
             if context:
-                ctx_msg = ChatMessage(
-                    role="system",
-                    content=self.cfg.system_context_template.format(context=context),
-                )
+                ctx_msg = self._session_context_message(context)
                 if base_messages and base_messages[-1].role == "user":
                     messages = base_messages[:-1] + [ctx_msg, base_messages[-1]]
                 else:
@@ -215,12 +219,9 @@ class ToolPlanningService:
             if not user_input:
                 raise ValueError("ToolPlanningService.plan_tools requires non-empty input_data.")
 
-            sys = ChatMessage(
-                role="system",
-                content=self.cfg.system_instructions
-                + (f"\n\n{self.cfg.system_context_template.format(context=context)}" if context else ""),
-            )
-            messages = [sys, ChatMessage(role="user", content=user_input)]
+            sys = ChatMessage(role="system", content=self.cfg.system_instructions)
+            context_messages = [self._session_context_message(context)] if context else []
+            messages = [sys, *context_messages, ChatMessage(role="user", content=user_input)]
 
         calls: list[PlannedToolCall] = []
 
