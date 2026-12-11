@@ -150,26 +150,27 @@ def _references_harness_host_runtime_entry(tree: ast.AST) -> bool:
 
 
 def discover_harness_execution_surfaces(repo_root: Path) -> tuple[DiscoveredExecutionSurface, ...]:
-    harness_root = repo_root / "intergrax" / "harness"
-    if not harness_root.is_dir():
-        return ()
     surfaces: list[DiscoveredExecutionSurface] = []
-    for path in sorted(harness_root.glob("*.py")):
-        if path.name.startswith("_"):
+    for package in ("intergrax.harness", "intergrax.applications.harness"):
+        harness_root = repo_root.joinpath(*package.split("."))
+        if not harness_root.is_dir():
             continue
-        tree = _read_python_ast(path)
-        if tree is None or not _references_harness_host_runtime_entry(tree):
-            continue
-        module = f"intergrax.harness.{path.stem}"
-        surfaces.append(
-            DiscoveredExecutionSurface(
-                surface_id=f"harness:{module}",
-                kind=DiscoveredExecutionSurfaceKind.HARNESS_CLI,
-                owner_application_id=None,
-                process_role="harness_cli",
-                entry_paths=(path.resolve(),),
+        for path in sorted(harness_root.glob("*.py")):
+            if path.name.startswith("_"):
+                continue
+            tree = _read_python_ast(path)
+            if tree is None or not _references_harness_host_runtime_entry(tree):
+                continue
+            module = f"{package}.{path.stem}"
+            surfaces.append(
+                DiscoveredExecutionSurface(
+                    surface_id=f"harness:{module}",
+                    kind=DiscoveredExecutionSurfaceKind.HARNESS_CLI,
+                    owner_application_id=None,
+                    process_role="harness_cli",
+                    entry_paths=(path.resolve(),),
+                )
             )
-        )
     return tuple(surfaces)
 
 

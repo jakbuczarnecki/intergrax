@@ -16,6 +16,7 @@ _PRODUCTION_SCAN_ROOTS: Final[tuple[Path, ...]] = (
     _REPO_ROOT / "intergrax/runtime",
     _REPO_ROOT / "intergrax/applications/_shared",
     _REPO_ROOT / "intergrax/harness",
+    _REPO_ROOT / "intergrax/applications/harness",
 )
 
 

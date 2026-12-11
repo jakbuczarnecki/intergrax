@@ -9,13 +9,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-
 from intergrax.applications._shared.application_security_wiring import TenantSecurityMiddleware
+from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.contracts.middleware_hook_semantics import (
     MiddlewareExecutionSubjectFacet,
     ToolCallHookPayload,
 )
-from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.hooks.hook_context import HookAction, HookContext
 from intergrax.runtime.hooks.hook_point import HookPoint
@@ -37,6 +36,7 @@ _PRODUCTION_SCAN_ROOTS = (
     _REPO_ROOT / "intergrax/runtime",
     _REPO_ROOT / "intergrax/applications/_shared",
     _REPO_ROOT / "intergrax/harness",
+    _REPO_ROOT / "intergrax/applications/harness",
 )
 
 
@@ -206,8 +206,8 @@ async def test_r3_r2_defense_plugin_tenant_fail_closed_before_inspect() -> None:
 
 @pytest.mark.asyncio
 async def test_r3_r2_defense_plugin_emits_block_on_missing_request_tenant() -> None:
-    from testing_support.builder import canonical_execution_identity_scope
     from intergrax.runtime.security.security_events import KIND_DEFENSE_BLOCKED
+    from testing_support.builder import canonical_execution_identity_scope
 
     bus = RuntimeEventBus()
     from intergrax.runtime.security.security_observability import wire_security_spine_subscriber
@@ -273,10 +273,7 @@ def _discover_structural_middleware_shapes() -> frozenset[tuple[str, str]]:
                             has_shape = True
                 has_priority = any(
                     isinstance(item, ast.Assign)
-                    and any(
-                        isinstance(target, ast.Name) and target.id == "priority"
-                        for target in item.targets
-                    )
+                    and any(isinstance(target, ast.Name) and target.id == "priority" for target in item.targets)
                     for item in node.body
                 )
                 if not (has_shape and has_priority):
