@@ -1275,8 +1275,8 @@ def test_c2_t24_max_one_backend_page_per_call() -> None:
     assert doc.query_call_count == 1
 
 
-def _binding_of_tenant(tenant_id: str) -> DelegatedExecutionInvocationBinding:
-    binding = _binding(invocation_id=f"inv-{tenant_id}")
+def _binding_of_tenant(tenant_id: str, *, suffix: str = "") -> DelegatedExecutionInvocationBinding:
+    binding = _binding(invocation_id=f"inv-{tenant_id}{suffix}")
     return binding.model_copy(
         update={"provider_invocation": binding.provider_invocation.model_copy(update={"tenant_id": tenant_id})},
     )
@@ -1326,3 +1326,24 @@ def test_afs_w3_18_document_store_reads_are_tenant_scoped() -> None:
         DelegatedInvocationCorrelationQuery(tenant_id="tenant-other"),
     )
     assert [str(item.execution_id) for item in page.items] == [str(foreign.execution_id)]
+
+
+def test_afs_w3_18_cursor_is_bound_to_its_tenant() -> None:
+    """A cursor issued for one tenant is rejected for a query of another tenant (FRZ-TEN-10)."""
+    correlation, query_service = _query_stack()
+    _persist_many(correlation, 3)
+    for index in range(3):
+        correlation.persist_binding(_binding_of_tenant("tenant-other", suffix=f"-{index}"), persisted_at=_T0)
+    first = query_service.query_delegated_executions(
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", page_size=1),
+    )
+    assert first.next_cursor is not None
+
+    with pytest.raises(DelegatedExecutionQueryInvalidCursorError):
+        query_service.query_delegated_executions(
+            DelegatedInvocationCorrelationQuery(tenant_id="tenant-other", page_size=1, cursor=first.next_cursor),
+        )
+    same_tenant = query_service.query_delegated_executions(
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", page_size=1, cursor=first.next_cursor),
+    )
+    assert len(same_tenant.items) == 1
