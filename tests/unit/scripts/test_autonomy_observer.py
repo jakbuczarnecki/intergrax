@@ -1044,6 +1044,19 @@ def test_recorded_state_change_of_a_working_executor_is_reported(sb: Sandbox) ->
     assert current["executors_recorded_running"] == 1 and current["executors_observed"] == 1
 
 
+@pytest.mark.parametrize("base_state", ["running", "done"])
+def test_suffixed_item_wins_over_its_named_base(sb: Sandbox, base_state: str) -> None:
+    obs, executor = _campaign_sandbox(sb)
+    record = _campaign(base_state, stopped=False)
+    record["items"].append({"id": "A-1-SKILL", "state": "running", "criteria": [], "after": []})
+    _write_json(sb.goals / "g1.json", record)
+    _implementer(sb, executor.parent, "aaa111", "t1", "A-1, SKILL part")
+    obs._tx_cache = None
+    obs.tick()
+    unconfirmed = [e["item"] for e in _report(obs)["current"]["executors_unconfirmed"]]
+    assert _report(obs)["current"]["executors_observed"] == 1 and "A-1-SKILL" not in unconfirmed
+
+
 def test_reconciled_backlog_is_not_new_delivery(sb: Sandbox) -> None:
     obs, _ = _campaign_sandbox(sb)
     _merged(obs, "77", float(obs.exp.meta["created_t"]) - 600)

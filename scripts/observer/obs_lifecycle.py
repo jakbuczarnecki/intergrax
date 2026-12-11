@@ -85,15 +85,15 @@ def _spawned(ctx: Any, snap: dict) -> dict[str, str]:
         spawned = str(spawns.get(str(s.get("tool_use"))) or s.get("item") or "")
         mentions = {i: re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", text) for i in items}
         named = sorted((m.start(), i) for i, m in mentions.items() if m)
-        if named:  # the spawn call decides between several; otherwise the description's first mention
-            item = spawned if any(i == spawned for _, i in named) else named[0][1]
-        else:  # "ECS-S5-34-SKILL" is often ordered as "ECS-S5-34, SKILL part": the description has the suffix
-            part = [
-                i
-                for i in items
-                if i.startswith(f"{spawned}-") and re.search(rf"\b{re.escape(i[len(spawned) + 1 :])}\b", text)
-            ]
-            item = part[0] if part else spawned
+        item = spawned
+        if named and all(i != spawned for _, i in named):  # else the spawn call decides between several
+            item = named[0][1]
+        # "ECS-S5-34-SKILL" is often ordered as "ECS-S5-34, SKILL part": the description has the suffix
+        for sibling in items:
+            suffix = sibling[len(item) + 1 :] if sibling.startswith(f"{item}-") else ""
+            if suffix and re.search(rf"\b{re.escape(suffix)}\b", text):
+                item = sibling
+                break
         if item in items:
             out[key] = item
     return out
