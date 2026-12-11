@@ -49,5 +49,8 @@ Impact classes: UNKNOWN 489, CONDITIONS 325, NONE 147, BLOCKS 112 (an UNKNOWN ro
 4. EDER-X-0044 (`NA_DECISION`, INGESTED): decide it so that it reaches a decided lifecycle state with evidence.
 5. How PARTIAL is expressed and inventoried (schema field or source list), per EDER-F-0182.
 
+Per-row proposed dispositions and recommended resolutions (proposal only, nothing decided):
+`arch_freeze_program/eder_triage/EDER_TRIAGE_REPORT.md` and `EDER_TRIAGE_OPERATOR_LIST.md`.
+
 Register edits are elevated (`governance/merge_policy/protected_paths.yaml`, directory `enterprise_debt_register/`); none were made here.
 `scripts/qualification/` and `tests/unit/governance/` are elevated paths; no Operator-tier path is touched.
