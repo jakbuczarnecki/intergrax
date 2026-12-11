@@ -93,6 +93,7 @@ operator_reserved:
     why: the core rules as Cursor loads them (delivery and autonomy contract)
   - path: .cursor/rules/igx-cursor-direct-execution.mdc
     why: the Cursor execution lifecycle (publication, subagents, approvals) as Cursor loads it
+  # ``.*/`` is any hidden top-level directory: every agent host loads its skill adapters from one.
   - path: ".*/skills/igx-autonomy/"
     why: the host adapter of the autonomy contract is what the host loads; its frontmatter can grant tools
   - path: ".*/skills/igx-run-plan/"
@@ -105,6 +106,21 @@ operator_reserved:
     why: MCP servers a host starts when launched below this directory
   - path: "*/.claude/"
     why: Claude Code project settings, hooks and agents when launched below this directory
+  - path: .cursor/mcp.json
+    why: MCP servers Cursor starts with the session, code and tools outside the reviewed hooks
+  - path: "*/.cursor/mcp.json"
+    why: MCP servers Cursor starts when launched below this directory
+  - path: .cursor/environment.json
+    why: the install and start commands Cursor background agents run
+  # What git runs: the hooks exec these, and igx_gov prepush and the guard's own git push run them.
+  - path: scripts/ci/run_push_gate.py
+    why: the pre-push gate .githooks/pre-push execs and igx_gov prepush runs; its exit code decides the push
+  - path: scripts/ci/run_pre_commit_gate.py
+    why: the pre-commit gate .githooks/pre-commit execs
+  - path: scripts/ci/push_gate_config.py
+    why: imported by both gates; decides which checks they run or skip
+  - path: scripts/ci/git_changed_paths.py
+    why: imported by the pre-commit gate and igx_gov; decides which paths the gates see
   - path: .agents/hooks.json
     why: hook wiring of the .agents host
   - path: .agents/hooks/
@@ -210,6 +226,14 @@ elevated:
     why: qualification gates
   - path: scripts/maintenance/
     why: checks the required boundary-gates and ci-smoke jobs run (tier boundaries, vendors, environment conformance)
+  - path: scripts/gates/
+    why: gates CI jobs run; any red check blocks the merge (C3), so a weakened gate would pass the change that weakens it
+  - path: scripts/release/
+    why: closeout and evidence gates CI jobs run
+  - path: scripts/docs/check_docs_domain_pairs.py
+    why: the documentation gate a CI job runs
+  - path: scripts/enterprise_audit/run_enterprise_audit.py
+    why: the audit a CI job runs
   - path: .github/workflows/boundary-gates.yml
     why: a required check; the non-weakening check keeps its jobs and steps
   - path: .github/workflows/rag-guard.yml
@@ -231,6 +255,10 @@ elevated:
     why: generated Cursor adapters
   - path: .codex/
     why: generated Codex adapters and plugin
+  - path: "*/.cursor/"
+    why: Cursor rules and adapters loaded when launched below this directory
+  - path: "*/.codex/"
+    why: Codex configuration and adapters loaded when launched below this directory
   - path: .agents/
     why: generated adapters of the .agents host
   - path: scripts/cursor/

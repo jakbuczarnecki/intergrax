@@ -60,6 +60,7 @@ import argparse
 import ctypes
 import fnmatch
 import hashlib
+import importlib.metadata
 import json
 import math
 import os
@@ -229,7 +230,11 @@ CONTROL_PLANE_FLOOR = (
     "scripts/governance/check_file_exchange.py", "scripts/governance/validate_policy_registry.py",
     "scripts/cursor/igx_factory.py", "scripts/cursor/igx_worktree_layout.py", "scripts/cursor/igx_test_lock.py",
     ".gitattributes", ".mcp.json", ".claude/skills/igx-autonomy/SKILL.md", ".agents/skills/igx-autonomy/SKILL.md",
-    ".cursor/skills/igx-autonomy/SKILL.md",
+    ".cursor/skills/igx-autonomy/SKILL.md", ".claude/skills/igx-run-plan/SKILL.md",
+    ".claude/skills/igx-worktree/SKILL.md", ".cursor/rules/igx-cursor-direct-execution.mdc", ".cursor/mcp.json",
+    ".cursor/environment.json",
+    "scripts/ci/run_push_gate.py", "scripts/ci/run_pre_commit_gate.py", "scripts/ci/push_gate_config.py",
+    "scripts/ci/git_changed_paths.py", "intergrax/AGENTS.md", "intergrax/CLAUDE.md", "intergrax/.claude/settings.json",
 )  # fmt: skip
 
 AUTH_SCHEMA = "intergrax.operator_merge_authorization.v1"
@@ -454,20 +459,44 @@ SECRET_PREFIXES = ("id_rsa", "id_ed25519", "id_ecdsa", "id_dsa")
 _SELF_CHECK_SHADOWS = tuple(
     f[: -len(".py")].casefold() + "/" for f in SELF_CHECK_FILES if f.endswith(".py") and not f.endswith("__init__.py")
 )
-# Directories whose modules the hooks run as scripts (``scripts/hooks/cursor_development_push.py``) or put first on
-# ``sys.path`` (``scripts/hooks/igx_factory_stop.py``): a module there named like a standard-library module shadows it
-# inside an execution-control hook.
-HOOK_SCRIPT_DIRS = ("scripts/governance/", "scripts/cursor/")
-_STDLIB_NAMES = frozenset(n.casefold() for n in sys.stdlib_module_names)
+# Directories whose modules the hooks and git run as scripts (``scripts/hooks/cursor_development_push.py``,
+# ``.githooks/pre-push``) or put first on ``sys.path`` (``scripts/hooks/igx_factory_stop.py``). A script's own directory
+# comes first on ``sys.path``, so a module there named like anything those scripts import (the standard library, an
+# installed package, a repository package) shadows it inside an execution-control hook, and a new regular package
+# shadows a sibling module of the same name (a package beats a module in one directory).
+HOOK_SCRIPT_DIRS = ("scripts/governance/", "scripts/cursor/", "scripts/ci/")
+REPO_PACKAGES = frozenset({"scripts", "testing_support", "intergrax", "agents", "applications", "tests"})
 
 
-def _shadows_stdlib(norm: str) -> bool:
+def _installed_top_level() -> frozenset[str]:
+    try:
+        return frozenset(n.casefold() for n in importlib.metadata.packages_distributions())
+    except Exception:  # noqa: BLE001 - unreadable metadata: the standard library and repository names still apply
+        return frozenset()
+
+
+_IMPORTABLE_NAMES = frozenset(n.casefold() for n in sys.stdlib_module_names) | _installed_top_level() | REPO_PACKAGES
+
+
+def _stem(name: str) -> str:
+    return name.split(".", 1)[0]
+
+
+def _shadows_import(norm: str, top: frozenset[str] | None) -> str | None:
     for root in HOOK_SCRIPT_DIRS:
-        if norm.startswith(root):
-            first = norm[len(root) :].split("/", 1)[0]
-            stem = first.split(".", 1)[0] if "." in first else first
-            return stem in _STDLIB_NAMES
-    return False
+        if not norm.startswith(root):
+            continue
+        rest = norm[len(root) :].split("/")
+        if len(rest) == 1 and not rest[0].endswith(SHADOW_SUFFIXES):
+            return None  # data, docs and shell files are not importable
+        first = _stem(rest[0])
+        repo = {_stem(n) for n in top if "/" not in n} if top is not None else set()
+        if first in _IMPORTABLE_NAMES or first in repo:
+            return "a module here shadows what a hook imports (standard library, installed or repository package)"
+        if len(rest) == 2 and rest[1].startswith("__init__.") and (top is None or f"{root}{rest[0]}.py" in top):
+            return "a package here shadows a sibling module that a hook imports"
+        return None
+    return None
 
 
 def structural_reason(path: str, top: frozenset[str] | None = None) -> str | None:
@@ -482,8 +511,8 @@ def structural_reason(path: str, top: frozenset[str] | None = None) -> str | Non
         return "part of the guard's own import closure (self-check)"
     if norm.startswith(_SELF_CHECK_SHADOWS):
         return "a package here shadows a module of the guard's import closure"
-    if _shadows_stdlib(norm):
-        return "a module here shadows a standard-library module inside a hook"
+    if shadow := _shadows_import(norm, top):
+        return shadow
     if "__pycache__" in parts or name.endswith(LOADABLE_SUFFIXES):
         return "a compiled or loadable module runs without source review"
     if len(parts) == 1 and name in ROOT_RUNTIME_FILES:
@@ -511,12 +540,16 @@ def path_tier(path: str, policy: Policy, top: frozenset[str] | None = None) -> s
 
 
 def base_top_level(run: Runner) -> frozenset[str] | None:
-    """Case-folded top-level names of the fetched base tree, or None when unreadable or empty (fail closed)."""
+    """Case-folded top-level names of the fetched base tree, plus the paths directly inside ``HOOK_SCRIPT_DIRS``, or
+    None when either listing is unreadable or the root is empty (fail closed)."""
     try:
         names = frozenset(n.casefold() for n in _call(run, "git", "ls-tree", "--name-only", BASE_REF).split("\n") if n)
+        listed = _call(run, "git", "ls-tree", "--name-only", BASE_REF, *HOOK_SCRIPT_DIRS) if names else ""
     except (ToolError, OSError, subprocess.TimeoutExpired):
         return None
-    return names or None
+    if not names:
+        return None
+    return names | frozenset(n.casefold() for n in listed.split("\n") if "/" in n)
 
 
 def is_file_exchange(files: Sequence[str], policy: Policy) -> bool:
@@ -919,6 +952,8 @@ DEBT_RECORD_KEYS = frozenset({
     "linked_finding_ids", "linked_reg_ids", "canonical_refs", "stale_flag", "needs_independent_audit_reason",
     "independent_audit_ref", "closure_evidence", "closed_at_sha", "closed_by", "reviewed_by",
 })  # fmt: skip
+# The ownership of a row the Operator owns (owner_ref OPERATOR) stays with the Operator.
+DEBT_OWNER_KEYS = frozenset({"owner_ref", "co_owner_refs", "owner_raw", "owner_status", "owner_stage_status"})
 # Set when a row is created, never changed: changing them re-files the defect.
 DEBT_FIXED_KEYS = frozenset({"reg_id", "record_type", "register_class", "origin"})
 # The values an agent may set; any other value (ACCEPTED_*, DEFERRED_*, EXCEPTION*, SUPERSEDED, WITHDRAWN*,
@@ -1182,12 +1217,12 @@ def _jsonl_rows(text: str) -> dict[str, dict[str, Any]]:
     return rows
 
 
-def _debt_field(rid: str, key: str, was: Any, value: Any, new_row: bool) -> str | None:
+def _debt_field(rid: str, key: str, was: Any, value: Any, new_row: bool, operator_row: bool = False) -> str | None:
     """Why setting ``key`` from ``was`` to ``value`` is not agent-recorded, or None."""
     if was == value:
         return None
-    if key == "owner_ref" and was == "OPERATOR":
-        return f"row {rid}: an Operator-owned row is reassigned only by the Operator"
+    if operator_row and key in DEBT_OWNER_KEYS:
+        return f"row {rid}: {key} of an Operator-owned row is changed only by the Operator"
     if key in DEBT_RECORD_KEYS:
         return None
     if key in DEBT_FIXED_KEYS and not new_row:
@@ -1220,7 +1255,8 @@ def _classify_debt(old: str, new: str) -> str | None:
         was = before.get(rid)
         prior = was or {}
         for key in sorted(set(row) | set(prior)):
-            if reason := _debt_field(rid, key, prior.get(key), row.get(key), was is None):
+            operator_row = prior.get("owner_ref") == "OPERATOR"
+            if reason := _debt_field(rid, key, prior.get(key), row.get(key), was is None, operator_row):
                 return reason
         state, disposition = row.get("lifecycle_state"), row.get("disposition")
         newly_closed = state == "CLOSED" and prior.get("lifecycle_state") != "CLOSED"

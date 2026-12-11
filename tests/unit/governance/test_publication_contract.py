@@ -315,6 +315,9 @@ def test_c08_a_tolerated_red_added_to_the_known_red_register_is_operator(row: di
         jsonl({**R_1, "triage_priority": "P3"}),  # lowered from P1
         jsonl({**R_1, "triage_priority": None}),
         jsonl({**R_1, "owner_ref": "agent"}),  # taken away from the Operator
+        jsonl({**R_1, "owner_ref": "OPERATOR", "owner_status": "UNCONFIRMED"}),  # the Operator row's ownership
+        jsonl({**R_1, "owner_ref": "OPERATOR", "co_owner_refs": ["agent"]}),
+        jsonl({**R_1, "owner_ref": "OPERATOR", "owner_raw": "agent"}),
         jsonl({**R_1, "lifecycle_state": ["CLOSED"]}),  # a malformed value fails closed, not with a crash
         jsonl({**R_1, "severity": {"x": 1}}),
     ],
@@ -572,6 +575,17 @@ def test_c11_verifiers_and_test_configuration_are_reviewed(path: str) -> None:
         "scripts/governance/json.py",  # a hook runs scripts/governance/ as scripts: it would shadow json
         "scripts/cursor/subprocess.py",
         "scripts/cursor/os/__init__.py",
+        "scripts/governance/yaml.py",  # an installed package validate_policy_registry.py imports in the push hook
+        "scripts/governance/scripts/__init__.py",  # a repository package check_file_exchange.py imports
+        "scripts/ci/pytest.py",
+        "scripts/ci/push_gate_config/__init__.py",  # a package beats the sibling module the gates import
+        "scripts/ci/run_push_gate.py",  # .githooks/pre-push execs it; igx_gov prepush runs it
+        "scripts/ci/run_pre_commit_gate.py",
+        "scripts/ci/push_gate_config.py",
+        "scripts/ci/git_changed_paths.py",
+        ".cursor/mcp.json",
+        ".cursor/environment.json",
+        "applications/x/.cursor/mcp.json",
         ".claude/skills/igx-autonomy/SKILL.md",  # the adapter the host loads, not only its canonical source
         ".agents/skills/igx-run-plan/SKILL.md",
         ".cursor/skills/igx-worktree/SKILL.md",
@@ -588,7 +602,20 @@ def test_c11_what_a_host_or_hook_loads_in_place_of_the_control_plane_is_control_
     assert am.path_tier(path, am.load_policy(POLICY_TEXT)) == "operator"
 
 
-@pytest.mark.parametrize("path", ["scripts/governance/json_report.py", "scripts/cursor/publication_x.py"])
+@pytest.mark.parametrize(
+    "path",
+    [
+        "scripts/governance/json_report.py",
+        "scripts/cursor/publication_x.py",
+        "scripts/ci/diff_scoped_gates.py",  # a check the gates run: reviewed
+        "scripts/ci/test.bat",  # not importable
+        "scripts/gates/check_application_production_gates.py",  # run by a CI job
+        "scripts/release/phase_v_closeout_gate.py",
+        "scripts/docs/check_docs_domain_pairs.py",
+        "applications/x/.cursor/rules/r.mdc",
+        "applications/x/.codex/config.toml",
+    ],
+)
 def test_c11_a_hook_directory_module_with_its_own_name_is_reviewed(path: str) -> None:
     assert am.path_tier(path, am.load_policy(POLICY_TEXT)) == "elevated"
 
@@ -635,7 +662,20 @@ def test_c11_a_workspace_member_version_bump_is_reviewed_not_reserved() -> None:
 
 @pytest.mark.parametrize(
     "path",
-    ["scripts/governance/file_exchange_contract.py", "scripts/cursor/igx_factory.py", ".gitattributes", ".mcp.json"],
+    [
+        "scripts/governance/file_exchange_contract.py",
+        "scripts/cursor/igx_factory.py",
+        ".gitattributes",
+        ".mcp.json",
+        ".cursor/mcp.json",
+        ".cursor/environment.json",
+        ".cursor/rules/igx-cursor-direct-execution.mdc",
+        ".*/skills/igx-run-plan/",
+        "*/AGENTS.md",
+        "*/.claude/",
+        "scripts/ci/run_push_gate.py",
+        "scripts/ci/git_changed_paths.py",
+    ],
 )
 def test_c10_the_floor_keeps_reserved_files_inside_reviewed_directories(path: str) -> None:
     doc = yaml.safe_load(POLICY_TEXT)
@@ -723,7 +763,7 @@ def test_policy_rules_are_few_justified_and_name_free() -> None:
     doc = yaml.safe_load(POLICY_TEXT)
     entries = [*doc["operator_reserved"], *doc["elevated"]]
     assert all(isinstance(e, dict) and e.get("path") and e.get("why") for e in entries)
-    assert len(entries) <= 120  # 64 + 51 at v2; the old policy had 135 path rules plus a default deny
+    assert len(entries) <= 135  # 71 + 57 at v2; the old policy had 135 path rules plus a default deny
     for entry in entries:
         name = str(entry["path"]).rsplit("/", 1)[-1]
         assert not (name.startswith("*") and name.endswith("*") and len(name) > 2), entry["path"]
@@ -731,3 +771,10 @@ def test_policy_rules_are_few_justified_and_name_free() -> None:
 
 def test_an_unmatched_path_is_ordinary_by_default() -> None:
     assert am.path_tier("never_seen_before/anything.txt", am.load_policy(POLICY_TEXT)) == "ordinary"
+
+
+def test_c11_a_new_hook_package_is_reserved_only_when_it_shadows_a_sibling_module() -> None:
+    top = frozenset({"scripts", "intergrax", "scripts/ci/push_gate_config.py"})
+    assert am.structural_reason("scripts/ci/push_gate_config/__init__.py", top) is not None
+    assert am.structural_reason("scripts/ci/new_checks/__init__.py", top) is None
+    assert am.structural_reason("scripts/ci/new_checks/__init__.py", None) is not None  # unknown base: fail closed
