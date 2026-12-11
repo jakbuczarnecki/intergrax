@@ -9,11 +9,11 @@ The item acceptance is NOT met while the open items below remain.
 ## Counts (computed)
 
 - R13 findings: 186 rows, 186 unique.
-- W4-routed (ECS-S3-01..08): 174, with a committed disposition: 173; without: EQOA-A6-005.
+- W4-routed (ECS-S3-01..08): 174, with a committed disposition: 174; without: none.
 - Listed for their owning S5 task (dispositions verified in ECS-S5-44): 12.
 - Earlier dispositions (ALREADY_CORRECTED_*): 34, current disposition {'DELIVERED_EARLIER': 34}.
 - Obligation patches (EDER obligation rows, not findings): 77; files carrying a later owner delta as recorded in the source: 1.
-- MISSING_OWNER_AUTHORIZATION corrections: 57: {'BLOCKED': 11, 'CLOSED_WITH_EVIDENCE': 2, 'CORRECTED_NOW': 1, 'DELIVERED_EARLIER': 41, 'DELIVERED_FIX': 1, 'None': 1}.
+- MISSING_OWNER_AUTHORIZATION corrections: 57: {'BLOCKED': 11, 'CLOSED_WITH_EVIDENCE': 2, 'CORRECTED_NOW': 1, 'DELIVERED_EARLIER': 41, 'DELIVERED_FIX': 2}.
 - Independent verdicts committed: {'CONFIRMED': 4, 'CONFIRMED_SCOPED': 6}.
 
 ## By disposition
@@ -26,11 +26,10 @@ The item acceptance is NOT met while the open items below remain.
 | DEFECT_RECORD_D_S3_07_A | 1 |
 | DEFECT_RECORD_D_S3_07_B | 2 |
 | DELIVERED_EARLIER | 75 |
-| DELIVERED_FIX | 1 |
+| DELIVERED_FIX | 2 |
 | EXACT_BLOCKER | 39 |
 | JUSTIFIED_NO_ACTION | 5 |
 | LISTED_FOR_OWNING_S5_TASK | 12 |
-| None | 1 |
 | REQUALIFICATION_RUN_PASS | 1 |
 | SETTLING_OWNER_DECISION | 31 |
 
@@ -68,10 +67,10 @@ Impact per finding is copied from the master finding matrix. BLOCKS_ARCH_FREEZE 
 
 ## Open items against the item acceptance
 
-1. Missing disposition: EQOA-A6-005 (owner ECS-S3-03).
+1. Missing disposition: none.
 2. Independent verification: 164 W4-routed dispositions have no committed independent verdict ({'ECS-S3-01': 1, 'ECS-S3-02': 1, 'ECS-S3-03': 1, 'ECS-S3-04': 1, 'ECS-S3-05': 91, 'ECS-S3-06': 69}).
 3. Consequence routing: 26 recorded owner decisions name no ECS task for execution: EQOA-A0-006, EQOA-A2-037, EQOA-A2-038, EQOA-A3-008, EQOA-A3-010, EQOA-A3-016, EQOA-A3-022, EQOA-A3-025, EQOA-A4-009, EQOA-A4-012, EQOA-A4-013, EQOA-A4-016, EQOA-A4-017, EQOA-A4-019, EQOA-A4-024, EQOA-A4-030, EQOA-A4-032, EQOA-A4-035, EQOA-A4-036, EQOA-A6-002, EQOA-A6-006, EQOA-A7-019, EQOA-A8-003, EQOA-A8-004, EQOA-A8-013, EQOA-A8-021. This record routes nothing; the task cut belongs to the orchestrator.
-4. Exact blockers: 55 (below).
+4. Exact blockers: 54 (below).
 
 ## Exact blockers
 
@@ -110,7 +109,6 @@ Impact per finding is copied from the master finding matrix. BLOCKS_ARCH_FREEZE 
 | EQOA-A5-008 | ECS-S3-05 | Owner program (scripts ticket) / Operator scope decision | Boundary-gate extension (scripts/check_no_upward_application_imports.py to all of intergrax/) is a scripts change plus the independent audit noted in T-IGX-033-A; the import itself is already removed. |
 | EQOA-A5-009 | ECS-S3-06 | DIST-SCALE-X owner / Operator (D-2) | Missing input: recorded decision of DIST-SCALE-X owner / Operator (D-2) on: Mark envelopes pre-D7 in the freeze packet or re-run the P5/P6 batch. Owner: DIST-SCALE-X owner / Operator (D-2). Revision: a3ca484201a870039925a07d756c21c3fc34400a (no settling record found for EQOA-A5-009). Unblocks: decision record per C-DEC, then disposition by ECS-S3-09. |
 | EQOA-A6-001 | ECS-S3-06 | ENT-AUDIT-X owner | Missing input: recorded decision of ENT-AUDIT-X owner on: Settled in effect by the linked A6-002/A6-006 decisions (OD-REM-07); owner confirms and closes. Owner: ENT-AUDIT-X owner. Revision: a3ca484201a870039925a07d756c21c3fc34400a (no settling record found for EQOA-A6-001). Unblocks: decision record per C-DEC, then disposition by ECS-S3-09. |
-| EQOA-A6-005 | ECS-S3-03 | ECS-S3-03 | Missing input: no committed ECS-S3-03 record carries a disposition for EQOA-A6-005; docs/project/maintainers/qualification/enterprise_campaign/ECS-S3-03/D5_PIN_DECISION_REQUEST.md holds the pin on D-5 and does not name the finding. |
 | EQOA-A7-002 | ECS-S3-05 | ARCH-FREEZE and Observability owner programs | Closed-world gap register, diagnostic ledger and debt register rows (for example FIND-FORMAL-B6, FIND-ACCEPTED-BASELINE) need status re-verification by the domain owners; domain docs decide the status. |
 | EQOA-A7-008 | ECS-S3-06 | Operator / EBH-7 owner | Missing input: recorded decision of Operator / EBH-7 owner on: Closure criterion and owner decision per open EBH-7 gap, or accepted limitation. Owner: Operator / EBH-7 owner. Revision: a3ca484201a870039925a07d756c21c3fc34400a (no settling record found for EQOA-A7-008). Unblocks: decision record per C-DEC, then disposition by ECS-S3-09. |
 | EQOA-A7-010 | ECS-S3-06 | EBH-7 / DUP-X owners | Missing input: recorded decision of EBH-7 / DUP-X owners on: Receiving owner/record per deferred EBH-7 obligation. Owner: EBH-7 / DUP-X owners. Revision: a3ca484201a870039925a07d756c21c3fc34400a (no settling record found for EQOA-A7-010). Unblocks: decision record per C-DEC, then disposition by ECS-S3-09. |
