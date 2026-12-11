@@ -48,7 +48,6 @@ from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.runtime.nexus.tools.mse_governed_continuation_hitl_bridge import (
     raise_mse_governed_continuation_hitl_pause,
 )
-from intergrax.runtime.nexus.tools.tool_invocation_aggregate import ToolInvocationAggregate
 from intergrax.runtime.nexus.tools.tool_invocation_pattern import (
     ToolInvocationPattern,
     ToolInvocationResult,
@@ -635,27 +634,4 @@ async def run_bounded_tool_loop_async(
         invocation_mode=invocation_mode,
         pattern=pattern,
         prior_model_visible_references=prior_model_visible_references,
-    )
-
-
-def inject_tool_traces_system_context(
-    state: RuntimeState,
-    traces: Sequence[ToolCallTrace],
-    *,
-    runtime_context_prompt: str,
-    aggregate: ToolInvocationAggregate | None = None,
-) -> None:
-    if aggregate is not None:
-        tools_context_for_llm = aggregate.combined_context
-    elif traces:
-        tools_context_for_llm = ToolInvocationAggregate.from_traces(traces).combined_context
-    else:
-        return
-    if not tools_context_for_llm:
-        return
-    insert_at = len(state.messages_for_llm) - 1
-    runtime_prompt = runtime_context_prompt.format(context=tools_context_for_llm)
-    state.messages_for_llm.insert(
-        insert_at,
-        ChatMessage(role="system", content=runtime_prompt),
     )
