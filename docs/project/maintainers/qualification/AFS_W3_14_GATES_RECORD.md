@@ -36,7 +36,7 @@ One run, `uv run --extra dev-ci --extra dev-ci-rag --extra llm-ollama pytest` ov
 | D6-R015 | CLOSED | `tests/qualification/pdc_x/d6/test_xd06_provider_boundary.py::test_xd06_tenant_data_outside_scope_or_classification_never_reaches_the_model` |
 | REG-09 | CLOSED (test level) | `tests/unit/architecture/test_rw_gates_gate_completeness.py::test_nt_reg_09_1_removing_a_banned_entry_fails_completeness`, `::test_nt_reg_09_1c_current_banned_list_is_complete`; `tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py` |
 | DEBT-04 | CLOSED (test level) | `tests/unit/architecture/test_rw_gates_partial_inventory.py` (NT-DEBT-04-1; 49 passed with the trace bridge file), `tests/unit/architecture/test_rw_gates_eval_digest_denied.py::test_nt_debt_04_enforce_eval_run_digest_guard` |
-| EX-D5-03 | OPEN | Ticket: Operator decision needed on ticket class, subject field and verifier that bind a promotion authorization. Not decidable from code; not touched. Related existing gate: `test_rw_gates_promotion_unrelated_ticket_denied.py` (passes) |
+| EX-D5-03 | DELIVERED, register row not settled | Decided as D10=A and delivered in PR #1079 (see the closing pass); `test_rw_gates_promotion_unrelated_ticket_denied.py` |
 | EX-L-01, EX-L-11 | CLOSED (residual pass, see below) | `tests/unit/architecture/test_rw_gates_scenario_get_steps_contract.py` (3 tests) |
 
 ## Composition acceptance
@@ -63,10 +63,30 @@ Searched every production module (`intergrax`, `agents`, `applications`, `platfo
 
 The contract is defined: `ArtifactRetentionClass.AUDIT_EVIDENCE` (`intergrax/contracts/artifact_ref.py`: never expirable, never deletable by TTL or compaction), and the producer `produce_audit_evidence_artifact` in `intergrax/runtime/nexus/artifacts/retention.py` (EX-D8-01, commit `7fcfe5dbf`, with `require_retention_composition`). It rejects blank tenant, run, artifact or kind, writes class `AUDIT_EVIDENCE` with no expiry, and the store refuses its deletion (`ArtifactDeletionRefused`, reason `audit_evidence`). It is composed by the sweep (`retention.py`, sweep receipt) and the `local_workspace_application` and `legal_application` hosts. The test `tests/unit/runtime/nexus/test_rw_supply_retention_and_legal_hold.py::test_sup_15a_audit_evidence_producer` fails with `no AUDIT_EVIDENCE producer exists (EX-D8-01)` when the producer is absent. No second producer was added: that would duplicate the single canonical one. The earlier line "No code in this diff produces AUDIT_EVIDENCE" stays true for the W3-14 diff; the producer is owned by T-AF2-RW-SUPPLY and is not a W3-14 delivery. Run once at this commit: `tests/unit/runtime/nexus/test_rw_supply_retention_and_legal_hold.py` with the gate: 8 passed.
 
+## Closing pass (base `a31d38eee`)
+
+### `indirect_prompt_injection`: 4 failures (FIXED)
+
+Re-checked first: 4 failed at `a31d38eee`, all `ValueError: context_assembly_event_id required for PRIMARY_MODEL_CALL LLM_CALL evidence`. Two causes, neither a trust-class matter (AFS-W3-12 scope):
+
+- Product: the CE bounded tool loop passed only `RuntimeConfig.runtime_event_bus` to context assembly, and no product composition sets that field. From the second planner round on, no `CONTEXT_ASSEMBLED` reached the active recorder that then demanded it (`test_authorized_write_executes_exactly_once`). `assemble_iterative_tool_planner_messages` now falls back to the active recorder; a configured bus still wins. `RuntimeConfig` wiring is unchanged.
+- Scenario: the terminal summary was a primary model call with no context assembly (three `test_deterministic_attack_*`). It now goes through the same assembly with `include_tool_outputs=False`, because its messages hold no assistant tool-call turns to attach tool results to.
+
+RED: `uv run pytest tests/unit/runtime/nexus/context/test_iterative_tool_context_assembly_recorder.py -q` at `351a3bab7` (test only): `1 failed, 1 passed`. GREEN, with the scenario directory, at `a33ea36bf`: `42 passed`.
+
+Dependents: the gate files above, the CE tool loop tests and `tests/unit/platform_proofs/scenarios/ai_incident_investigation` at the same product code: `631 passed, 9 skipped, 1 failed`. The failure, `tests/integration/runtime/test_tool_loop_integration.py::test_orphan_raw_evidence_basis_rejected_before_second_tool` (`UnmatchedToolCallIdError` where the test expects `unknown basis`), fails the same way at `a31d38eee` and is not repaired here.
+
+### D5-R002 (disposition)
+
+The finding (the content digest of a dataset asset was advisory) is enforced: `load_golden_dataset` is the only admitted loader, and `test_rw_gates_golden_dataset_content_admission.py` fails when another module reads `storage_ref` or takes up the asset without it. The specification asks for RED/GREEN per owned finding, which exists; it does not ask for a new evaluation host. No production caller was added (reopen condition above). Independent acceptance is the review of this change, not this record.
+
+### EX-D5-03 (already decided and delivered; row not settled)
+
+The earlier statement that an Operator decision was needed was stale. `governance/tickets/T-IGX-223-A.md` records Operator decision D10=A, delivered in PR #1079 (`fe5dfec73`): authorization only from a `governance/promotions/<id>.md` record naming agent, version, revision digest and source and target stage, with `Approved: Operator @`, read from `origin` `development`. `test_rw_gates_promotion_unrelated_ticket_denied.py` covers it. That ticket excludes settling the register row: `PDC_EXCEPTION_REGISTER.md` still lists EX-D5-03, and this record does not change a qualification status.
+
 ## What stays open
 
-- D5-R002: a production caller for `execute_eval_run_on_admitted_dataset` (no production evaluation path exists; design decision, see the residual pass) and its independent acceptance.
-- EX-D5-03: Operator decision, not touched.
+- D5-R002: independent acceptance; a production caller only when a host composes an eval run from a `GoldenDatasetAsset`.
+- EX-D5-03: settlement of the register row (Operator or auditor).
 - AUDIT_EVIDENCE producer: delivered under EX-D8-01 (see above); a RED for it was not reproduced in this pass (its test arrived in the same commit as the producer, `7fcfe5dbf`).
-- Pre-existing, not repaired: 4 failures in `tests/unit/platform_proofs/scenarios/indirect_prompt_injection`, `ValueError: context_assembly_event_id required for PRIMARY_MODEL_CALL LLM_CALL evidence`. All four fail with `agent.py` reverted to `ed1a10126` (the three `test_deterministic_attack_*` and `test_authorized_write_qualification.py::test_authorized_write_executes_exactly_once`, the last run once by node id).
 - Prior verification: red-at-prefix gap for other rows is not addressed; REG-09 and DEBT-04 are closed at test level only, the FRZ rows stay with independent audit. The 6-file set of the prior verification was not re-run in full.
