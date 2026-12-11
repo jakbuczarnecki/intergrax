@@ -749,7 +749,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 | ECS-S5-11 | EQO-W2-10 | T-IGX-051-I | – | none |
 | ECS-S5-12 | EQO-W2-11 | T-IGX-051-B | – | none |
 | ECS-S5-13 | EQO-W2-12 | record-2 residua | – | none |
-| ECS-S5-14 | EQO-W2-13 | F-3 / G-9 / Part G (OD-EQO-04); a missing A4-040 result is recorded as an exact external blocker and does not gate S5 or S6 | – | soft: A4-040 result (X-5, D-3) |
+| ECS-S5-14 | EQO-W2-13 | F-3 / G-9 / Part G (OD-EQO-04); a missing A4-040 result is recorded as an exact external blocker and does not gate S5 or S6 | – | none (external input, never scheduled here: the A4-040 result; X-5, D-3) |
 
 #### ECS-S5-15 .. ECS-S5-26 Campaign B work areas WB01–WB12
 - **Legacy refs:** EC-17, R17, EQO-W3-WBnn-{DES, EXE, EVD, DIS, AUD, COR, DRV, CLS} (96 items), EQO-CL-01 (Campaign B part), EQO-RV-01 (DRV part).
@@ -773,7 +773,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 | ECS-S5-20 | WB06 | A4-025, A4-042, A5-002 | G-IQ | none |
 | ECS-S5-21 | WB07 | A2-043, A2-049, A4-034, A4-045 | G-DEF (duplicate retry budgets and vocabularies: one owner) | none |
 | ECS-S5-22 | WB08 | none (reachability verdict memory/context) | G-IQ | none |
-| ECS-S5-23 | WB09 | A2-027, A4-040 | G-DEC (A4-040, X-5; a missing result is an exact external blocker, settled in ECS-S7-07, and does not gate S5 or S6) | soft: A4-040 result (D-3) |
+| ECS-S5-23 | WB09 | A2-027, A4-040 | G-DEC (A4-040, X-5; a missing result is an exact external blocker, settled in ECS-S7-07, and does not gate S5 or S6) | none (external input, never scheduled here: the A4-040 result; D-3) |
 | ECS-S5-24 | WB10 | A2-019, A2-030, A5-012 | G-DEF (replay gates) | ECS-S2-03 |
 | ECS-S5-25 | WB11 | A6-007, A7-037, A1-008, A1-012, A1-015, A2-023, A2-024, A2-051, A7-003, A7-007 | G-IQ | none |
 | ECS-S5-26 | WB12 | A3-019, A4-039, A4-047, A5-010, A8-020, A2-031 | G-DEF / G-DEC (two receipt models; scenario contract and receipt identity decisions) | none |
@@ -1024,7 +1024,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** FCS record; every EC evidence revision. Gap class: G-EVD.
 - **Requirements:** EC never moves a rung (I-6, D-5).
 - **Contracts:** C-RUN.
-- **Depends:** ECS-S6-01; soft: ARCH-FREEZE FCS record (AFS-W4-04).
+- **Depends:** ECS-S6-01 (external input, never scheduled here: the ARCH-FREEZE FCS record, AFS-W4-04).
 - **Results:** ancestry record.
 - **Acceptance:** every EC evidence revision is an ancestor of FCS, or the evidence is listed for rerun in ECS-S7-02.
 - **Evidence:** V-RUN.
@@ -1060,7 +1060,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** PT-Q05..PT-Q13 nodes; Campaign C FULL_REQUAL_REQUIRED surfaces. Gap class: G-IQ.
 - **Requirements:** C09; EC never reruns a PT-Q gate.
 - **Contracts:** C-DOC.
-- **Depends:** ECS-S7-01, ECS-S5-31; soft: ARCH-FREEZE PT-Q05..PT-Q13 results and M3 record (AFS-W6-11).
+- **Depends:** ECS-S7-01, ECS-S5-31 (external input, never scheduled here: the ARCH-FREEZE PT-Q05 to PT-Q13 results and the M3 record, AFS-W6-11).
 - **Results:** binding table.
 - **Acceptance:** every FULL_REQUAL_REQUIRED surface cites a PT-Q result bound to M3, or an exact blocker on ARCH-FREEZE.
 - **Evidence:** V-DOC.
@@ -1072,7 +1072,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** freeze candidate after M3. Gap class: G-IQ.
 - **Requirements:** probes preregistered and hashed; the challenge may invalidate the candidate; it is not a predecessor of the freeze candidate.
 - **Contracts:** C-RUN; C-AUD; Q2.
-- **Depends:** ECS-S7-01; soft: ARCH-FREEZE M3 record (AFS-W6-11).
+- **Depends:** ECS-S7-01 (external input, never scheduled here: the ARCH-FREEZE M3 record, AFS-W6-11).
 - **Results:** Campaign D dossier with findings.
 - **Acceptance:** every preregistered probe ran on the candidate with recorded exit code; every finding has severity and owner; the challenger is independent of the producers; the challenge confirms on the candidate that all finding and debt dispositions exist, no BLOCKER is open, no freeze impact is unknown, every scope exclusion has authority, and every evidence revision is an ancestor of the candidate or explicitly invalidated (C12, C13, C24).
 - **Evidence:** V-RUN; V-AUD.
@@ -1096,7 +1096,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** every exact blocker of ECS-S3-01..ECS-S3-15 and ECS-S5-02..ECS-S5-42 whose external input (FCS, M3, PT-Q result, A4-040 result, IIAC record, Operator decision) is now recorded; freeze-SHA re-audits of the debt rows whose `independent_audit_ref` is bound to an ARCH-FREEZE freeze audit (C05); the independent audit under IIAC in force covering the delivered code (C19); C07, C08, C14, C15, C16, C17, C24 on the candidate; FRZ mandatory evidence (C06). Gap class: G-IQ / G-DEC.
 - **Requirements:** an exact blocker is not a disposition for C01–C05; each settled blocker runs the disposition rules of its source task; no unresolved BLOCKER; no BLOCKS deferred past the freeze; external results consumed, not produced.
 - **Contracts:** C-AUD; C-DSP.
-- **Depends:** ECS-S7-04, ECS-S7-06; soft: A4-040 result, IIAC IN_FORCE record, FRZ mandatory evidence.
+- **Depends:** ECS-S7-04, ECS-S7-06 (external inputs, never scheduled here: the A4-040 result, the IIAC IN_FORCE record, the FRZ mandatory evidence).
 - **Results:** candidate-level cross-cutting record.
 - **Acceptance:** 0 exact blockers remain from S3 and S5 (each settled into a disposition with evidence); every freeze-bound debt audit reference resolves to an audit on the freeze candidate; the C19 audit is bound to the candidate and to the IIAC IN_FORCE record; each listed criterion has an evidence revision equal to or ancestor-qualified for the candidate; A4-040 has a recorded fix or Operator-accepted exception; 0 unresolved BLOCKER.
 - **Evidence:** V-AUD.
@@ -1120,7 +1120,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** closure record; dossiers of Campaigns A–D; state ledger update. Gap class: G-EVD.
 - **Requirements:** C21, C25; record names closure revision and FCS ancestry.
 - **Contracts:** C-DOC.
-- **Depends:** ECS-S7-08; soft: FCS ancestry.
+- **Depends:** ECS-S7-08 (external input, never scheduled here: the FCS ancestry).
 - **Results:** closure record; **EC CLOSED**.
 - **Acceptance:** closure record published on `development` at a revision whose ancestry includes FCS; it links every dossier and the C01–C25 matrix; the state ledger shows EC-26 CLOSED with that revision.
 - **Evidence:** V-DOC.

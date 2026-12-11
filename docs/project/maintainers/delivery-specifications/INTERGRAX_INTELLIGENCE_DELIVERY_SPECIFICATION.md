@@ -310,7 +310,7 @@ Stage exit qualification: every stage exit is a qualification checkpoint (full w
 - **Scope:** Fix the record location before ARCH-FREEZE closure (U-10); keep separate S1 (accepted definition of Foundation acceptance), formal adoption by II-W0-06, S2 (satisfaction against exact evidence) and S3 (gate use) so that no step waits on itself (U-01); independent verification of the evidence. Excluded: changing ARCH-FREEZE criteria or its closure.
 - **Requirements:** X-11 wave minimum Foundation prerequisites; X-12 finite Foundation acceptance binding; X-19 Operator gate authority; DEC-12.
 - **Contracts:** C-DEC; Operator with the ARCH-FREEZE and Enterprise Campaign owners; B-7, B-11.
-- **Depends:** IIS-W0-06; soft: ARCH-FREEZE formally closed (external program); record location fixed (U-10).
+- **Depends:** IIS-W0-06 (external inputs, never scheduled here: ARCH-FREEZE formally closed, an external program; the record location fixed, U-10).
 - **Results:** FOUNDATION-ACCEPTED decision record with location, date of writing, binding SHA and per-criterion evidence links; independent verification note.
 - **Acceptance:** Record exists at the fixed location; every MP 4.1 binding criterion has an evidence link at an exact SHA; independent verification attached; S1/adoption/S2/S3 recorded as distinct steps; no criterion accepted from a plan or proposal.
 - **Evidence:** V-DEC; V-AUD (independent evidence verification).
@@ -322,7 +322,7 @@ Stage exit qualification: every stage exit is a qualification checkpoint (full w
 - **Scope:** Gate dossier prepared by the gate evidence owner; Operator decision; recording the post-freeze baseline SHA for W1. Excluded: any executable W1 work before the record (only the read-only II-W1-01 candidate may precede it, X-21).
 - **Requirements:** GATE-II-ENTRY definition (acceptance criteria 7); X-19; DEC-01.
 - **Contracts:** C-DEC; Operator is the sole opening authority (DEC-01).
-- **Depends:** IIS-W0-01..IIS-W0-07; soft: AUTH-W1 external authorization.
+- **Depends:** IIS-W0-01..IIS-W0-07 (external input, never scheduled here: the AUTH-W1 external authorization).
 - **Results:** GATE-II-ENTRY decision record with baseline SHA and authorized W1 scope.
 - **Acceptance:** Gate record signed by the Operator; references FOUNDATION-ACCEPTED, EXIT-W0 (IIS-W0-01..06 accepted) and the W1 baseline SHA; no self-referencing prerequisite.
 - **Evidence:** V-DEC.

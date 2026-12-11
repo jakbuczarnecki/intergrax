@@ -685,7 +685,7 @@ Landing order (hard dependencies): 043-B → 043-C → {043-N, 043-F, 051-C}; 04
 - **Goal:** a standalone ECAP executable evaluates ECAP section 2.C and returns exit 0 only for PASS (BLOCKER = 0, unclassified = 0, expired debt = 0).
 - **Scope:** script and tests; consumes the ECAP section 2.C contract and the draft revision.
 - **Requirements:** N6 (executable part); DP-54.
-- **Depends:** draft ECAP revision (input of AFS-W5-09).
+- **Depends:** none (input, not a task: the draft ECAP revision, which AFS-W5-09 later revises).
 - **Results:** ECAP executable.
 - **Acceptance:** FREEZE-mode run exits 0 on a conforming fixture, non-zero on seeded BLOCKER, unclassified and expired-debt fixtures.
 - **Sources:** DP-54; N6.
