@@ -63,6 +63,11 @@ def is_intervention(ev: dict) -> bool:
     return ev.get("operator") == "confirmed" and ev.get("phase") == "intervention"
 
 
+# A manual mark this close to an automatically recorded intervention of the same goal (or a mark of the same
+# kind) is the same act recorded twice: it is kept in the timeline with phase "duplicate" and not counted.
+MARK_DEDUP_WINDOW_S = 600.0
+
+
 # =========================================================================== goal attribution
 
 
@@ -83,6 +88,42 @@ class View:
         for gid, g in (self.state.get("goals") or {}).items():
             items = (g.get("snap") or {}).get("items") or {}
             self.item_pr[gid] = {iid: it["pr"] for iid, it in items.items() if it.get("pr")}
+        self.events = self._dedup_marks(self.events)
+
+    def _dedup_marks(self, events: list[dict]) -> list[dict]:
+        """Mark manual interventions that repeat an automatically recorded one (or an earlier mark)."""
+        auto = [e for e in events if is_intervention(e) and e.get("source") != "manual-mark"]
+        kept: list[dict] = []
+        out: list[dict] = []
+        for ev in events:
+            if ev.get("source") != "manual-mark" or not is_intervention(ev) or (ev.get("data") or {}).get("distinct"):
+                out.append(ev)
+                continue
+            dup = next((c for c in auto if self._same_act(ev, c, same_kind=False)), None) or next(
+                (c for c in kept if self._same_act(ev, c, same_kind=True)), None
+            )
+            if dup is None:
+                kept.append(ev)
+                out.append(ev)
+            else:
+                out.append({**ev, "phase": "duplicate", "dup_of": dup["id"]})
+        return out
+
+    def _same_act(self, mark: dict, other: dict, *, same_kind: bool) -> bool:
+        if abs(float(other.get("t") or 0) - float(mark.get("t") or 0)) > MARK_DEDUP_WINDOW_S:
+            return False
+        if same_kind and other["type"] != mark["type"]:
+            return False
+        for key in ("pr", "item", "session"):
+            if mark.get(key) and other.get(key) and mark[key] != other[key]:
+                return False
+        if same_kind and (mark.get("item") or "") != (other.get("item") or ""):
+            return False
+        if mark.get("pr") and mark.get("pr") == other.get("pr"):
+            return True
+        if mark.get("session") and mark.get("session") == other.get("session"):
+            return True
+        return bool(set(self.goals_of(mark)) & set(self.goals_of(other)))
 
     def goals(self) -> list[str]:
         return list(self.meta.get("goals") or sorted(self.state.get("goals") or {}))
@@ -340,6 +381,7 @@ def goal_metrics(view: View, goal: str) -> dict:
         "operator-confirmed interventions (messages, commands, permission decisions, manual marks)",
         by_type=dict(Counter(e["type"] for e in inter)),
         suspected=len(suspected),
+        duplicate_marks=sum(1 for e in evs if e.get("phase") == "duplicate"),
         missing="" if linked else "no session is linked to this goal: only manual marks are counted",
     )
     # --- Autonomous Runtime: window time not spent waiting for the operator
@@ -767,7 +809,8 @@ def render_markdown(rep: dict) -> str:
     oh = rep.get("observer_overhead") or {}
     if oh:
         L += [
-            f"Observer overhead: CPU {oh.get('cpu_s')} s, RSS {oh.get('rss_mb')} MB, ticks {oh.get('ticks')}, "
+            f"Observer overhead (process that wrote the last snapshot): CPU {oh.get('cpu_s')} s, "
+            f"RSS {oh.get('rss_mb')} MB, ticks {oh.get('ticks')}, "
             f"mean tick {oh.get('mean_tick_s')} s, max tick {oh.get('max_tick_s')} s, bytes read "
             f"{oh.get('bytes_read')}, data {rep.get('data_bytes')} B.",
             "",
@@ -865,6 +908,69 @@ def render_markdown(rep: dict) -> str:
     return "\n".join(L) + "\n"
 
 
+def _val(m: dict | None) -> str:
+    m = m or {}
+    v = m.get("value")
+    if m.get("basis") == "unavailable":
+        return "n/a (unavailable)"
+    if isinstance(v, dict):
+        v = v.get("median_s") if "median_s" in v else ", ".join(f"{a}={b}" for a, b in v.items())
+    return f"{_fmt(v)} ({m.get('basis', 'n/a')})"
+
+
+def render_summary(rep: dict, full_report: str = "") -> str:
+    """Compact digest of a report (a few lines per goal) for a chat answer; the full report stays on disk."""
+    oh = rep.get("observer_overhead") or {}
+    L = [
+        f"# Observer summary: {rep['experiment']}",
+        "",
+        f"Mode {rep['mode']}, running {rep['running']}, generated {rep['generated']}, events {rep['events']}, "
+        f"observer CPU {oh.get('cpu_s', 'n/a')} s, RSS {oh.get('rss_mb', 'n/a')} MB (process that wrote the "
+        "last snapshot).",
+    ]
+    for g, gm in rep["goals"].items():
+        m = gm["metrics"]
+        prog = (gm["progress"] or [{}])[-1]
+        items = ", ".join(f"{k}={v}" for k, v in sorted((prog.get("items") or {}).items())) or "n/a"
+        hic, esc, tok = m.get("hic") or {}, m.get("escalation_rate") or {}, m.get("tokens") or {}
+        util, idle, run = (
+            m.get("executor_utilization") or {},
+            m.get("idle_with_ready_work") or {},
+            m.get("autonomous_runtime") or {},
+        )
+        waits = gm.get("waits") or {}
+        roles = ", ".join(f"{r}={c.get('weighted')}" for r, c in (tok.get("by_role") or {}).items()) or "none"
+        weak = sorted(k for k, v in m.items() if isinstance(v, dict) and v.get("basis") in ("unavailable", "partial"))
+        L += [
+            "",
+            f"## {g} ({gm['window']['hours']} h, {gm['events']} events)",
+            f"- progress: {prog.get('total', 'n/a')} items ({items}); accepted {prog.get('accepted', 'n/a')}; "
+            f"throughput {_val(m.get('sustained_throughput'))} items/h",
+            f"- executors: utilization {_val(util)}, max active {util.get('max_active', 'n/a')}, idle with "
+            f"ready work {_fmt(idle.get('value'))} s",
+            f"- escalations: {esc.get('escalations', 'n/a')} {json.dumps(esc.get('by_type') or {})}; rate "
+            f"{_val(esc)}; unnecessary {_val(m.get('unnecessary_escalation_rate'))}",
+            f"- operator interventions: HIC {_val(hic)} {json.dumps(hic.get('by_type') or {})}; duplicate marks "
+            f"{hic.get('duplicate_marks', 0)}; TTFI {_val(m.get('ttfi'))} s; dependency "
+            f"{_val(m.get('human_intervention_dependency'))}",
+            f"- blockages: {len(gm['blockages'])}, amplification {_val(m.get('blockage_amplification'))}; waiting "
+            f"for operator {_fmt(run.get('waiting_for_operator_s'))} s; open waits "
+            f"{json.dumps(waits.get('open') or {})}",
+        ]
+        L += [f"  - {b['ts']} {b['item']} ({b['kind']}): {(b['reason'] or '-')[:100]}" for b in gm["blockages"][-3:]]
+        L += [
+            f"- recovery: autonomous {_val(m.get('autonomous_recovery_rate'))}, latency "
+            f"{_val(m.get('recovery_latency'))} s, autonomous runtime {_val(run)} s",
+            f"- tokens: weighted {tok.get('weighted_total', 'n/a')} ({roles}), per delivered item "
+            f"{_fmt(tok.get('weighted_per_delivered_item'))}, compactions {tok.get('compactions', 0)}",
+            f"- reliability: metrics without full basis: {', '.join(weak) or 'none'}",
+        ]
+    L += ["", f"{len(rep['limits'])} telemetry limits apply (see the full report)."]
+    if full_report:
+        L.append(f"Full report: {full_report}")
+    return "\n".join(L) + "\n"
+
+
 def render_comparison(reps: list[dict]) -> str:
     keys = [
         "ttfi",
@@ -892,6 +998,8 @@ def render_comparison(reps: list[dict]) -> str:
             for k in keys:
                 m = gm["metrics"].get(k) or {}
                 v = m.get("value")
+                if m.get("basis") == "unavailable":
+                    v = None
                 vals.append(_fmt(v) if not isinstance(v, dict) else _fmt(v.get("median_s")))
             L.append(f"| {r['experiment']} ({r['mode']}) | {g} | " + " | ".join(vals) + " |")
     return "\n".join(L) + "\n"

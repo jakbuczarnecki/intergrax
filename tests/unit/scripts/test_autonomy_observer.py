@@ -14,7 +14,7 @@ import pytest
 from scripts.observer import autonomy_observer as cli
 from scripts.observer import obs_report
 from scripts.observer import obs_sources as src
-from scripts.observer.obs_store import Experiment, complete_lines, read_json, redact
+from scripts.observer.obs_store import Experiment, complete_lines, read_json, redact, single_instance
 
 PREFIX = "D--repo"
 SESSION = "11111111-2222-3333-4444-555555555555"
@@ -713,3 +713,163 @@ def test_operator_wait_closes_on_goal_recovery(sb: Sandbox) -> None:
     )
     rt = obs_report.build(exp)["goals"]["g1"]["metrics"]["autonomous_runtime"]
     assert rt["waiting_for_operator_s"] == 100.0
+
+
+# --------------------------------------------------------------------------- operator interface (igx-observer skill)
+
+
+def _json_out(capsys: pytest.CaptureFixture[str]) -> dict:
+    return json.loads(capsys.readouterr().out)
+
+
+def test_start_without_goals_monitors_every_open_goal(sb: Sandbox) -> None:
+    _write_json(sb.goals / "g1.json", _goal(_items(), stopped=True))
+    _write_json(sb.goals / "g2.json", {**_goal(_items()), "id": "g2"})
+    _write_json(sb.goals / "old.json", {**_goal(_items()), "id": "old", "status": "done"})
+    _write_json(sb.goals / "alloc.json", {"reservations": {}, "seq": 1})
+    found = cli.detect_goals(sb.goals)
+    assert [g["goal"] for g in found] == ["g1", "g2"]
+    assert found[0]["stopped"] is True
+    exp = cli.cmd_init(sb.args(goal=None, exp=None), mode="live")
+    assert exp.root.name.startswith("live-")
+    assert exp.meta["goals"] == ["g1", "g2"]
+    for p in sb.goals.glob("*.json"):
+        p.unlink()
+    with pytest.raises(SystemExit, match="no open goal"):
+        cli.cmd_init(sb.args(goal=None, exp="e2"), mode="live")
+    assert not (sb.data / "e2").exists()  # a refused start leaves nothing behind
+    assert cli.cmd_init(sb.args(goal=["x"], exp="e2"), mode="live").meta["goals"] == ["x"]
+
+
+def test_start_and_resume_refuse_a_second_running_observer(sb: Sandbox) -> None:
+    exp = cli.cmd_init(sb.args(), mode="live")
+    exp.pid_path.write_text(str(os.getpid()), encoding="utf-8")
+    assert cli.running_observers(sb.data) == []  # a live pid without the experiment lock is a stale pid file
+    with single_instance(exp.lock_path):  # a live process holds the experiment
+        assert cli.running_observers(sb.data) == [{"experiment": "e1", "pid": os.getpid()}]
+        with pytest.raises(SystemExit, match="already running"):
+            cli.cmd_start(sb.args(exp="e2", foreground=True))
+        with pytest.raises(SystemExit, match="already running"):
+            cli.cmd_resume(sb.args(goal=None, interval=None))
+        with single_instance(sb.data / "start.lock"):  # a start in progress elsewhere
+            with pytest.raises(SystemExit, match="in progress"):
+                cli.cmd_start(sb.args(exp="e3", foreground=True))
+    with pytest.raises(SystemExit, match="already exists"):
+        cli.cmd_init(sb.args(), mode="live")  # an existing experiment is never overwritten
+    assert not (sb.data / "e2").exists() and not (sb.data / "e3").exists()
+
+
+def test_resume_restores_sources_goals_and_keeps_data(sb: Sandbox, monkeypatch: pytest.MonkeyPatch) -> None:
+    _write_json(sb.goals / "g1.json", _goal(_items()))
+    exp = cli.cmd_init(sb.args(interval=7.0), mode="live")
+    env = cli.Env(sb.args())
+    assert cli.run_loop(exp, env, ["g1"], 0.01, max_ticks=2) == 0
+    before = [e["id"] for e in exp.events()]
+    assert exp.meta.get("stopped_at")
+    seen: dict = {}
+    monkeypatch.setattr(cli, "spawn_daemon", lambda e, a, g: seen.update(exp=e.root.name, args=a, goals=g) or 0)
+    bare = argparse.Namespace(**{k: None for k in vars(sb.args())}, allow_concurrent=False)
+    bare.data_dir = str(sb.data)
+    (sb.data / "CURRENT").write_text("e1", encoding="utf-8")
+    assert cli.cmd_resume(bare) == 0
+    assert seen["goals"] == ["g1"] and seen["args"].interval == 7.0
+    assert seen["args"].goals_dir == str(sb.goals) and seen["args"].no_github is True
+    assert (sb.data / "CURRENT").read_text(encoding="utf-8") == "e1"
+    assert cli.run_loop(exp, env, ["g1"], 0.01, max_ticks=1) == 0  # the resumed daemon
+    after = [e["id"] for e in exp.events()]
+    assert after[: len(before)] == before and len(after) > len(before)
+    assert len(exp.meta["resumed_at"]) == 1
+
+
+def test_manual_mark_is_not_counted_twice(sb: Sandbox, capsys: pytest.CaptureFixture[str]) -> None:
+    exp = cli.cmd_init(sb.args(goal=["g1", "g2"]), mode="historical")
+    now = time.time()
+    auto = src.make_event(
+        "e1", key="m", type="operator-message", source="transcript", ts=now - 60, goal="g1",
+        operator="confirmed", phase="intervention",
+    )  # fmt: skip
+    exp.append_events([auto])
+    common = ["--data-dir", str(sb.data), "--exp", "e1"]
+    assert cli.main(["mark", *common, "--kind", "merge", "--goal", "g1", "--pr", "#1600"]) == 0
+    first = _json_out(capsys)
+    assert first["duplicate_of"] == auto["id"] and first["counted"] is False
+    assert cli.main(["mark", *common, "--kind", "merge", "--goal", "g2", "--pr", "1600"]) == 0
+    g2 = _json_out(capsys)
+    assert g2["counted"] is True and g2["goals"] == ["g2"]
+    assert cli.main(["mark", *common, "--kind", "merge", "--goal", "g2", "--pr", "1600"]) == 0
+    assert _json_out(capsys)["duplicate_of"] == g2["marked"]  # the same mark twice
+    assert cli.main(["mark", *common, "--kind", "approval", "--goal", "g1", "--distinct"]) == 0
+    assert _json_out(capsys)["counted"] is True
+    assert cli.main(["mark", *common, "--kind", "answer"]) == 0
+    assert "warning" in _json_out(capsys)  # two goals monitored, none named
+    rep = obs_report.build(exp)["goals"]
+    assert rep["g1"]["metrics"]["hic"]["value"] == 2  # transcript message + distinct approval
+    assert rep["g1"]["metrics"]["hic"]["duplicate_marks"] == 1
+    assert rep["g2"]["metrics"]["hic"]["value"] == 1
+    assert exp.manual_path.read_text(encoding="utf-8").count('"pr": "1600"') == 3  # nothing is deleted
+
+
+def test_mark_defaults_to_the_only_monitored_goal(sb: Sandbox, capsys: pytest.CaptureFixture[str]) -> None:
+    cli.cmd_init(sb.args(), mode="live")
+    assert cli.main(["mark", "--data-dir", str(sb.data), "--exp", "e1", "--kind", "intervention"]) == 0
+    out = _json_out(capsys)
+    assert out["goals"] == ["g1"] and out["counted"] is True
+    common = ["--data-dir", str(sb.data), "--exp", "e1"]
+    assert cli.main(["mark", *common, "--kind", "merge", "--pr", "#4242", "--distinct"]) == 0
+    out = _json_out(capsys)  # a PR that is no goal item still counts in the only monitored goal
+    assert out["goals"] == ["g1"] and out["counted"] is True
+
+
+def test_spawn_verification_ignores_a_stale_pid_file(sb: Sandbox, capsys: pytest.CaptureFixture[str]) -> None:
+    exp = cli.cmd_init(sb.args(), mode="live")
+    exp.pid_path.write_text(str(os.getpid()), encoding="utf-8")  # a reused pid, no experiment lock
+
+    class Failed:
+        pid = 1
+
+        def poll(self) -> int:
+            return 3
+
+    assert cli._await_daemon(exp, 0.5, Failed()) == 0  # type: ignore[arg-type]
+    with single_instance(exp.lock_path):  # the experiment is really observed: no second daemon
+        assert cli.spawn_daemon(exp, sb.args(interval=1.0), ["g1"]) == 1
+    assert _json_out(capsys)["error"] == "this experiment is already observed"
+
+
+def test_status_list_and_summary(sb: Sandbox, capsys: pytest.CaptureFixture[str]) -> None:
+    _write_json(sb.goals / "g1.json", _goal(_items(), stopped=True))
+    obs = sb.observer()
+    obs.tick()
+    obs.snapshot([])
+    obs.exp.save_state(obs.state)
+    (sb.data / "CURRENT").write_text("e1", encoding="utf-8")
+    common = ["--data-dir", str(sb.data)]
+    assert cli.main(["status", *common]) == 0
+    st = _json_out(capsys)
+    assert st["experiment"] == "e1" and st["running"] is False and st["duration_s"] >= 0
+    assert st["goals"]["g1"]["stopped"] is True and st["goals"]["g1"]["total"] == 3
+    assert st["last_pass_age_s"] is not None and st["last_snapshot_age_s"] is not None
+    assert st["collector_problems"] == []
+    assert cli.main(["list", *common]) == 0
+    rows = _json_out(capsys)["experiments"]
+    assert rows == [{**rows[0], "experiment": "e1", "current": True, "running": False}]
+    assert cli.main(["report", *common, "--summary"]) == 0
+    summary = capsys.readouterr().out
+    for part in ("## g1", "progress:", "executors:", "escalations:", "operator interventions:", "blockages:",
+                 "recovery:", "tokens:", "reliability:", "Full report:"):  # fmt: skip
+        assert part in summary
+    assert len(summary) < 4000
+    assert (obs.exp.root / "reports" / "latest-summary.md").is_file()
+
+
+def test_stop_finalizes_with_report_and_bundle(sb: Sandbox, capsys: pytest.CaptureFixture[str]) -> None:
+    _write_json(sb.goals / "g1.json", _goal(_items()))
+    exp = cli.cmd_init(sb.args(), mode="live")
+    assert cli.run_loop(exp, cli.Env(sb.args()), ["g1"], 0.01, max_ticks=1) == 0
+    before = sb.source_hashes()
+    assert cli.main(["stop", "--data-dir", str(sb.data), "--exp", "e1", "--wait", "0"]) == 0
+    out = _json_out(capsys)
+    assert out["stopped"] is True and out["was_running"] is False
+    assert Path(out["report"]).is_file() and Path(out["summary"]).is_file()
+    assert Path(out["bundle"]).is_file() and out["bundle_files"] > 3
+    assert sb.source_hashes() == before

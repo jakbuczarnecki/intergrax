@@ -1,13 +1,15 @@
 """AUTONOMY OBSERVER - command line and daemon loop.
 
-Usage (from the repository root; see scripts/observer/README.md):
+Usage (from the repository root; see scripts/observer/README.md; agents use the igx-observer skill):
 
-    uv run python -m scripts.observer.autonomy_observer start --exp af-ec-01 \
-        --goal arch-freeze --goal enterprise-campaign
+    uv run python -m scripts.observer.autonomy_observer start            # every open goal, generated name
+    uv run python -m scripts.observer.autonomy_observer start --exp exp-03 --goal <goal-id>
     uv run python -m scripts.observer.autonomy_observer status
-    uv run python -m scripts.observer.autonomy_observer mark --kind intervention --goal enterprise-campaign --note "..."
-    uv run python -m scripts.observer.autonomy_observer report
-    uv run python -m scripts.observer.autonomy_observer stop
+    uv run python -m scripts.observer.autonomy_observer mark --kind merge --pr 1600 --goal <goal-id>
+    uv run python -m scripts.observer.autonomy_observer report --summary
+    uv run python -m scripts.observer.autonomy_observer stop             # + final report and evidence zip
+    uv run python -m scripts.observer.autonomy_observer resume
+    uv run python -m scripts.observer.autonomy_observer list
 
 The observer is a deterministic, LLM-free, read-only process: it never runs a mutating git/gh command and
 never writes into Goal Records, hooks, agent configuration or the repository tree.
@@ -40,7 +42,10 @@ from scripts.observer.obs_store import (
     utc_iso,
 )
 
-DEFAULT_GOALS = ["arch-freeze", "enterprise-campaign"]
+# Goal Record states that end a goal; every other record is a goal the observer can monitor (stopped included).
+FINISHED_GOAL_STATES = ("done", "closed", "cancelled", "abandoned")
+START_TIMEOUT_S = 30.0
+DEFAULT_INTERVAL_S = 15.0
 
 
 # =========================================================================== environment discovery
@@ -228,6 +233,8 @@ class Observer:
         stats["events"] += written
         if procs is not None:
             self.state["live_sessions"] = procs
+        self.state["tick_at"] = round(now, 3)
+        self.state["last_problems"] = sorted(set(ctx.problems))
         if now - float(self.state.get("snap_at", 0)) >= self.snapshot_interval:
             self.snapshot(ctx.problems)
             self.state["snap_at"] = now
@@ -290,8 +297,70 @@ class Observer:
 # =========================================================================== commands
 
 
+def detect_goals(goals_dir: Path) -> list[dict]:
+    """Goal Records that are not finished (stopped goals included), read-only."""
+    found = []
+    for path in sorted(goals_dir.glob("*.json")):
+        if path.stem == "alloc":
+            continue
+        try:
+            rec = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(rec, dict) or "items" not in rec:
+            continue
+        status = str(rec.get("status") or "")
+        if status in FINISHED_GOAL_STATES:
+            continue
+        found.append({"goal": path.stem, "status": status, "stopped": bool(rec.get("stopped"))})
+    return found
+
+
 def _goals(args: argparse.Namespace) -> list[str]:
-    return args.goal or DEFAULT_GOALS
+    if args.goal:
+        return list(args.goal)
+    if getattr(args, "detected_goals", None) is None:
+        args.detected_goals = [g["goal"] for g in detect_goals(Env(args).goals_dir)]
+    if not args.detected_goals:
+        raise SystemExit("no open goal found in the Goal Records; name the goals with --goal")
+    return list(args.detected_goals)
+
+
+_SOURCE_FLAGS = ("goals_dir", "git_common_dir", "projects_dir", "repo_prefix", "reconcile_log", "desktop_profile")
+
+
+def observer_alive(exp_dir: Path, pid: int) -> bool:
+    """A live pid that also holds the experiment's OS lock (a reused pid of a stale pid file does not)."""
+    if not src._pid_alive(pid):
+        return False
+    with single_instance(exp_dir / "observer.lock") as free:
+        return not free
+
+
+def running_observers(root: Path) -> list[dict]:
+    """Experiments under ``root`` whose daemon process is alive (pid file + live process holding the lock)."""
+    out: list[dict] = []
+    if not root.is_dir():
+        return out
+    for d in sorted(root.iterdir()):
+        pid_file = d / "observer.pid"
+        if not pid_file.is_file():
+            continue
+        try:
+            pid = int(pid_file.read_text(encoding="utf-8").strip())
+        except (OSError, ValueError):
+            continue
+        if observer_alive(d, pid):
+            out.append({"experiment": d.name, "pid": pid})
+    return out
+
+
+def _refuse_if_running(root: Path, args: argparse.Namespace) -> None:
+    live = running_observers(root)
+    if live and not getattr(args, "allow_concurrent", False):
+        raise SystemExit(
+            json.dumps({"error": "an observer is already running", "running": live, "hint": "stop or resume it"})
+        )
 
 
 def cmd_init(args: argparse.Namespace, *, mode: str) -> Experiment:
@@ -299,7 +368,8 @@ def cmd_init(args: argparse.Namespace, *, mode: str) -> Experiment:
     name = args.exp or f"{mode}-{time.strftime('%Y%m%d-%H%M%S')}"
     exp = Experiment(root / name)
     if exp.exists():
-        raise SystemExit(f"experiment {name} already exists (use 'run --exp {name}' to resume it)")
+        raise SystemExit(f"experiment {name} already exists (use 'resume --exp {name}' to continue it)")
+    goals = _goals(args)
     exp.root.mkdir(parents=True, exist_ok=False)
     env = Env(args)
     atomic_write_json(
@@ -307,7 +377,7 @@ def cmd_init(args: argparse.Namespace, *, mode: str) -> Experiment:
         {
             "id": name,
             "mode": mode,
-            "goals": _goals(args),
+            "goals": goals,
             "created": utc_iso(),
             "created_t": time.time(),
             "schema": SCHEMA,
@@ -317,12 +387,27 @@ def cmd_init(args: argparse.Namespace, *, mode: str) -> Experiment:
             "repo_prefixes": env.prefixes,
             "github": env.github,
             "since": getattr(args, "since", None) or "",
+            "interval": getattr(args, "interval", None),
+            "sources": {f: getattr(args, f, None) for f in (*_SOURCE_FLAGS, "no_github")},
         },
     )
     return exp
 
 
 def cmd_start(args: argparse.Namespace) -> int:
+    root = data_root(args)
+    root.mkdir(parents=True, exist_ok=True)
+    # held from the running-observer check until the daemon is verified, so two starts cannot both pass it
+    with single_instance(root / "start.lock") as ok:
+        if not ok and not getattr(args, "allow_concurrent", False):
+            raise SystemExit(json.dumps({"error": "another observer start is in progress"}))
+        return _start(args, root)
+
+
+def _start(args: argparse.Namespace, root: Path) -> int:
+    _refuse_if_running(root, args)
+    if args.interval is None:
+        args.interval = DEFAULT_INTERVAL_S
     exp = cmd_init(args, mode="live")
     env = Env(args)
     obs = Observer(exp, env, _goals(args))
@@ -344,10 +429,32 @@ def cmd_start(args: argparse.Namespace) -> int:
     (exp.root.parent / "CURRENT").write_text(exp.root.name, encoding="utf-8")
     if args.foreground:
         return run_loop(exp, env, _goals(args), args.interval)
-    return spawn_daemon(exp, args)
+    return spawn_daemon(exp, args, _goals(args))
 
 
-def spawn_daemon(exp: Experiment, args: argparse.Namespace) -> int:
+def _await_daemon(exp: Experiment, timeout: float, proc: subprocess.Popen | None = None) -> int:
+    """pid the new daemon wrote to its (fresh) pid file while the spawned process still runs, else 0."""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if proc is not None and proc.poll() is not None:
+            return 0
+        with contextlib.suppress(OSError, ValueError):
+            pid = int(exp.pid_path.read_text(encoding="utf-8").strip())
+            if src._pid_alive(pid):
+                return pid
+        time.sleep(0.25)
+    return 0
+
+
+def spawn_daemon(exp: Experiment, args: argparse.Namespace, goals: list[str]) -> int:
+    if exp.pid_path.is_file():
+        with contextlib.suppress(OSError, ValueError):
+            old = int(exp.pid_path.read_text(encoding="utf-8").strip())
+            if observer_alive(exp.root, old):
+                print(json.dumps({"error": "this experiment is already observed", "pid": old}))
+                return 1
+        with contextlib.suppress(OSError):
+            exp.pid_path.unlink()
     cmd = [
         sys.executable,
         "-m",
@@ -360,15 +467,12 @@ def spawn_daemon(exp: Experiment, args: argparse.Namespace) -> int:
         "--interval",
         str(args.interval),
     ]
-    for g in _goals(args):
+    for g in goals:
         cmd += ["--goal", g]
-    for flag in ("goals_dir", "git_common_dir"):
-        if getattr(args, flag, None):
-            cmd += [f"--{flag.replace('_', '-')}", str(getattr(args, flag))]
-    for p in getattr(args, "projects_dir", None) or []:
-        cmd += ["--projects-dir", p]
-    for p in getattr(args, "reconcile_log", None) or []:
-        cmd += ["--reconcile-log", p]
+    for flag in _SOURCE_FLAGS:
+        val = getattr(args, flag, None)
+        for v in val if isinstance(val, list) else [val] if val else []:
+            cmd += [f"--{flag.replace('_', '-')}", str(v)]
     if getattr(args, "no_github", False):
         cmd.append("--no-github")
     log = (exp.root / "observer.log").open("ab")
@@ -381,8 +485,44 @@ def spawn_daemon(exp: Experiment, args: argparse.Namespace) -> int:
             proc = subprocess.Popen(cmd, creationflags=detached | group, **kw)
     else:
         proc = subprocess.Popen(cmd, start_new_session=True, **kw)
-    print(json.dumps({"experiment": exp.root.name, "pid": proc.pid, "dir": str(exp.root)}))
-    return 0
+    pid = _await_daemon(exp, float(getattr(args, "start_timeout", None) or START_TIMEOUT_S), proc)
+    out: dict[str, Any] = {
+        "experiment": exp.root.name,
+        "verified": bool(pid),
+        "pid": pid or proc.pid,
+        "goals": goals,
+        "interval_s": args.interval,
+        "dir": str(exp.root),
+    }
+    if not pid:
+        log = exp.root / "observer.log"
+        out["log_tail"] = log.read_text(encoding="utf-8", errors="replace")[-800:] if log.is_file() else ""
+    print(json.dumps(out, indent=1))
+    return 0 if pid else 1
+
+
+def cmd_resume(args: argparse.Namespace) -> int:
+    """Restart the daemon of an existing LIVE experiment; every file is appended to, nothing is reset."""
+    exp = current_experiment(args)
+    if exp.meta.get("mode") != "live":
+        raise SystemExit(f"experiment {exp.root.name} is {exp.meta.get('mode')}, only LIVE experiments resume")
+    with single_instance(exp.root.parent / "start.lock") as ok:
+        if not ok and not getattr(args, "allow_concurrent", False):
+            raise SystemExit(json.dumps({"error": "another observer start is in progress"}))
+        return _resume(exp, args)
+
+
+def _resume(exp: Experiment, args: argparse.Namespace) -> int:
+    _refuse_if_running(exp.root.parent, args)
+    saved = exp.meta.get("sources") or {}
+    for flag in (*_SOURCE_FLAGS, "no_github"):
+        if not getattr(args, flag, None) and saved.get(flag):
+            setattr(args, flag, saved[flag])
+    if args.interval is None:
+        args.interval = float(exp.meta.get("interval") or DEFAULT_INTERVAL_S)
+    goals = list(args.goal or exp.meta.get("goals") or [])
+    (exp.root.parent / "CURRENT").write_text(exp.root.name, encoding="utf-8")
+    return spawn_daemon(exp, args, goals)
 
 
 def run_loop(exp: Experiment, env: Env, goals: list[str], interval: float, max_ticks: int = 0) -> int:
@@ -393,6 +533,10 @@ def run_loop(exp: Experiment, env: Env, goals: list[str], interval: float, max_t
         with contextlib.suppress(OSError):
             exp.stop_path.unlink()
         exp.pid_path.write_text(str(os.getpid()), encoding="utf-8")
+        meta = exp.meta
+        if meta.pop("stopped_at", None):
+            meta.setdefault("resumed_at", []).append(utc_iso())
+            atomic_write_json(exp.meta_path, meta)
         _lower_priority()
         obs = Observer(exp, env, goals)
         if not obs.state.get("baselined"):
@@ -467,50 +611,118 @@ def _lower_priority() -> None:
 
 def cmd_run(args: argparse.Namespace) -> int:
     exp = current_experiment(args)
-    goals = args.goal or exp.meta.get("goals") or DEFAULT_GOALS
-    return run_loop(exp, Env(args), goals, args.interval, args.max_ticks)
+    goals = args.goal or exp.meta.get("goals") or _goals(args)
+    interval = args.interval if args.interval is not None else float(exp.meta.get("interval") or DEFAULT_INTERVAL_S)
+    return run_loop(exp, Env(args), goals, interval, args.max_ticks)
 
 
 def cmd_stop(args: argparse.Namespace) -> int:
+    """Stop the daemon (never a monitored goal), confirm it ended, then write the final report and bundle."""
     exp = current_experiment(args)
+    pid, was_running = _pid_state(exp)
     exp.stop_path.write_text(utc_iso(), encoding="utf-8")
-    pid = exp.pid_path.read_text(encoding="utf-8").strip() if exp.pid_path.is_file() else ""
     deadline = time.time() + args.wait
-    while exp.pid_path.exists() and time.time() < deadline:
+    while was_running and exp.pid_path.exists() and time.time() < deadline:
         time.sleep(0.5)
-    if exp.pid_path.exists():
+    if _pid_state(exp)[1]:
         print(json.dumps({"stopped": False, "pid": pid, "hint": "still running; re-run stop or end the pid"}))
         return 1
-    print(json.dumps({"stopped": True, "experiment": exp.root.name, "pid": pid}))
+    out: dict[str, Any] = {"stopped": True, "experiment": exp.root.name, "pid": pid, "was_running": was_running}
+    if not getattr(args, "no_finalize", False):
+        _rep, paths = write_report(exp)
+        bundle, files = write_bundle(exp, getattr(args, "out", None))
+        out.update({"report": paths["md"], "summary": paths["summary"], "bundle": str(bundle), "bundle_files": files})
+    print(json.dumps(out, indent=1))
     return 0
 
 
+def _last_snapshot(exp: Experiment) -> dict | None:
+    lines = exp.snapshots_path.read_text(encoding="utf-8").splitlines() if exp.snapshots_path.is_file() else []
+    for line in reversed(lines):
+        with contextlib.suppress(ValueError):
+            return json.loads(line)
+    return None
+
+
+def _pid_state(exp: Experiment) -> tuple[str, bool]:
+    pid = exp.pid_path.read_text(encoding="utf-8").strip() if exp.pid_path.is_file() else ""
+    return pid, bool(pid) and pid.isdigit() and observer_alive(exp.root, int(pid))
+
+
+def _age(t: Any, now: float) -> float | None:
+    return round(now - float(t), 1) if t else None
+
+
 def cmd_status(args: argparse.Namespace) -> int:
+    from scripts.observer.obs_store import parse_iso  # noqa: PLC0415
+
     exp = current_experiment(args)
     st = exp.load_state()
-    pid = exp.pid_path.read_text(encoding="utf-8").strip() if exp.pid_path.is_file() else ""
-    alive = bool(pid) and src._pid_alive(int(pid))
-    last = None
-    for line in reversed(
-        exp.snapshots_path.read_text(encoding="utf-8").splitlines() if exp.snapshots_path.is_file() else []
-    ):
-        with contextlib.suppress(ValueError):
-            last = json.loads(line)
-            break
+    pid, alive = _pid_state(exp)
+    last = _last_snapshot(exp) or {}
+    now = time.time()
+    meta = exp.meta
+    end = now if alive else (parse_iso(meta.get("stopped_at") or "") or now)
+    created = float(meta.get("created_t") or now)
+    keep = ("items", "total", "status", "stopped")
+    snap_goals = last.get("goals") or {}
+    goals = {g: {k: v for k, v in snap_goals.get(g, {}).items() if k in keep} for g in meta.get("goals") or []}
+    stats = st.get("stats") or {}
     print(
         json.dumps(
             {
                 "experiment": exp.root.name,
-                "mode": exp.meta.get("mode"),
+                "mode": meta.get("mode"),
                 "pid": pid,
                 "running": alive,
+                "created": meta.get("created"),
+                "stopped_at": meta.get("stopped_at"),
+                "resumed_at": meta.get("resumed_at") or [],
+                "duration_s": round(end - created, 1),
+                "interval_s": meta.get("interval"),
+                "goals": goals,
                 "ticks": st.get("tick"),
-                "stats": st.get("stats"),
-                "last_snapshot": last,
+                "events": stats.get("events"),
+                "last_pass_age_s": _age(st.get("tick_at"), now),
+                "last_snapshot_age_s": _age(last.get("t"), now),
+                "collector_problems": st.get("last_problems") or [],
+                "observer": last.get("observer"),
             },
             indent=1,
         )
     )
+    return 0
+
+
+def cmd_list(args: argparse.Namespace) -> int:
+    root = data_root(args)
+    cur = (root / "CURRENT").read_text(encoding="utf-8").strip() if (root / "CURRENT").is_file() else ""
+    rows = []
+    for d in sorted(root.iterdir()) if root.is_dir() else []:
+        exp = Experiment(d)
+        if not exp.exists():
+            continue
+        meta = exp.meta
+        _pid, alive = _pid_state(exp)
+        rows.append(
+            {
+                "experiment": d.name,
+                "current": d.name == cur,
+                "mode": meta.get("mode"),
+                "running": alive,
+                "created": meta.get("created"),
+                "stopped_at": meta.get("stopped_at"),
+                "goals": meta.get("goals"),
+                "events_bytes": exp.events_path.stat().st_size if exp.events_path.is_file() else 0,
+            }
+        )
+    print(json.dumps({"root": str(root), "experiments": rows}, indent=1))
+    return 0
+
+
+def cmd_goals(args: argparse.Namespace) -> int:
+    """Goals a start without --goal would monitor (read-only view of the Goal Records)."""
+    print(json.dumps({"goals": detect_goals(Env(args).goals_dir)}, indent=1))
     return 0
 
 
@@ -522,6 +734,11 @@ def cmd_mark(args: argparse.Namespace) -> int:
         from scripts.observer.obs_store import parse_iso  # noqa: PLC0415
 
         ts = parse_iso(args.at) or ts
+    pr = (args.pr or "").lstrip("#").strip()
+    goal = args.goal or ""
+    monitored = exp.meta.get("goals") or []
+    if not goal and len(monitored) == 1:
+        goal = monitored[0]
     kind = {
         "intervention": "operator-intervention",
         "resume": "operator-resume",
@@ -537,17 +754,34 @@ def cmd_mark(args: argparse.Namespace) -> int:
         type=kind,
         source="manual-mark",
         ts=ts,
-        goal=args.goal or "",
+        goal=goal,
         session=args.session or "",
         item=args.item or "",
-        pr=args.pr or "",
+        pr=pr,
         reason=args.note or "",
         operator="confirmed",
         phase="" if args.kind == "note" else "intervention",
         confidence="fact",
+        data={"distinct": True} if args.distinct else None,
     )
     exp.append_manual(ev)
-    print(json.dumps({"marked": ev["id"], "type": kind, "ts": ev["ts"]}))
+    from scripts.observer import obs_report  # noqa: PLC0415
+
+    view = obs_report.View(exp)
+    seen = next((e for e in view.events if e.get("id") == ev["id"]), ev)
+    goals = view.goals_of(seen)
+    out: dict[str, Any] = {
+        "marked": ev["id"],
+        "type": kind,
+        "ts": ev["ts"],
+        "goals": goals,
+        "counted": obs_report.is_intervention(seen) and bool(goals),
+    }
+    if seen.get("dup_of"):
+        out["duplicate_of"] = seen["dup_of"]
+    if not goals:
+        out["warning"] = "no goal resolved (give --goal, --session or a PR of a goal item); counted in no goal"
+    print(json.dumps(out))
     return 0
 
 
@@ -598,19 +832,36 @@ def cmd_historical(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_report(args: argparse.Namespace) -> int:
+def write_report(exp: Experiment, goals: list[str] | None = None) -> tuple[dict, dict[str, str]]:
+    """Build the report and write JSON, markdown and the compact summary under <exp>/reports/."""
     from scripts.observer import obs_report  # noqa: PLC0415
 
-    exp = current_experiment(args)
-    rep = obs_report.build(exp, goals=args.goal or None)
+    rep = obs_report.build(exp, goals=goals or None)
     out_dir = exp.root / "reports"
     out_dir.mkdir(exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    (out_dir / f"report-{stamp}.json").write_text(json.dumps(rep, indent=1, sort_keys=True), encoding="utf-8")
+    paths = {
+        "json": out_dir / f"report-{stamp}.json",
+        "md": out_dir / f"report-{stamp}.md",
+        "summary": out_dir / f"summary-{stamp}.md",
+    }
+    paths["json"].write_text(json.dumps(rep, indent=1, sort_keys=True), encoding="utf-8")
     md = obs_report.render_markdown(rep)
-    (out_dir / f"report-{stamp}.md").write_text(md, encoding="utf-8")
+    paths["md"].write_text(md, encoding="utf-8")
     (out_dir / "latest.md").write_text(md, encoding="utf-8")
-    print(json.dumps(rep, indent=1) if args.json else md)
+    summary = obs_report.render_summary(rep, str(paths["md"]))
+    paths["summary"].write_text(summary, encoding="utf-8")
+    (out_dir / "latest-summary.md").write_text(summary, encoding="utf-8")
+    return rep, {k: str(v) for k, v in paths.items()}
+
+
+def cmd_report(args: argparse.Namespace) -> int:
+    exp = current_experiment(args)
+    rep, paths = write_report(exp, args.goal)
+    if args.json:
+        print(json.dumps(rep, indent=1))
+    else:
+        print(Path(paths["summary" if args.summary else "md"]).read_text(encoding="utf-8"))
     return 0
 
 
@@ -638,13 +889,19 @@ def cmd_timeline(args: argparse.Namespace) -> int:
 
 def cmd_export(args: argparse.Namespace) -> int:
     """Evidence bundle for a later audit: the experiment directory, a fresh report and a manifest."""
+    exp = current_experiment(args)
+    write_report(exp)
+    out, files = write_bundle(exp, args.out)
+    print(json.dumps({"bundle": str(out), "files": files}))
+    return 0
+
+
+def write_bundle(exp: Experiment, out_path: str | None = None) -> tuple[Path, int]:
     import hashlib  # noqa: PLC0415
 
-    cmd_report(argparse.Namespace(**{**vars(args), "json": False, "goal": None}))
-    exp = current_experiment(args)
     out = (
-        Path(args.out)
-        if args.out
+        Path(out_path)
+        if out_path
         else exp.root.parent / f"{exp.root.name}-evidence-{time.strftime('%Y%m%d-%H%M%S')}.zip"
     )
     manifest = {}
@@ -655,8 +912,7 @@ def cmd_export(args: argparse.Namespace) -> int:
                 manifest[str(p.relative_to(exp.root))] = hashlib.sha256(data).hexdigest()
                 z.writestr(str(p.relative_to(exp.root)), data)
         z.writestr("MANIFEST.json", json.dumps(manifest, indent=1, sort_keys=True))
-    print(json.dumps({"bundle": str(out), "files": len(manifest)}))
-    return 0
+    return out, len(manifest)
 
 
 # =========================================================================== parser
@@ -669,9 +925,7 @@ def build_parser() -> argparse.ArgumentParser:
     def common(p: argparse.ArgumentParser, *, sources: bool = False) -> None:
         p.add_argument("--exp", help="experiment name (default: the CURRENT pointer)")
         p.add_argument("--data-dir", help="experiments root (default <main checkout>/.tmp/observer)")
-        p.add_argument(
-            "--goal", action="append", help="goal id (repeatable; default arch-freeze + enterprise-campaign)"
-        )
+        p.add_argument("--goal", action="append", help="goal id (repeatable; default: every open Goal Record)")
         if sources:
             p.add_argument("--goals-dir")
             p.add_argument("--git-common-dir")
@@ -680,12 +934,25 @@ def build_parser() -> argparse.ArgumentParser:
             p.add_argument("--reconcile-log", action="append")
             p.add_argument("--desktop-profile", action="append")
             p.add_argument("--no-github", action="store_true")
-            p.add_argument("--interval", type=float, default=15.0, help="seconds between passes")
+            p.add_argument("--interval", type=float, default=None, help="seconds between passes (default 15)")
 
     p = sub.add_parser("start", help="create a LIVE experiment with a baseline and start the daemon")
     common(p, sources=True)
     p.add_argument("--foreground", action="store_true")
+    p.add_argument("--allow-concurrent", action="store_true", help="start even if another observer runs")
+    p.add_argument("--start-timeout", type=float, default=START_TIMEOUT_S)
     p.set_defaults(fn=cmd_start)
+    p = sub.add_parser("resume", help="restart the daemon of an existing LIVE experiment (data is kept)")
+    common(p, sources=True)
+    p.add_argument("--allow-concurrent", action="store_true")
+    p.add_argument("--start-timeout", type=float, default=START_TIMEOUT_S)
+    p.set_defaults(fn=cmd_resume)
+    p = sub.add_parser("list", help="experiments, which one is CURRENT and which daemon runs")
+    common(p)
+    p.set_defaults(fn=cmd_list)
+    p = sub.add_parser("goals", help="goals a start without --goal would monitor")
+    common(p, sources=True)
+    p.set_defaults(fn=cmd_goals)
     p = sub.add_parser("run", help="run (or resume after a restart) the loop of an existing experiment")
     common(p, sources=True)
     p.add_argument("--max-ticks", type=int, default=0)
@@ -694,9 +961,11 @@ def build_parser() -> argparse.ArgumentParser:
     common(p, sources=True)
     p.add_argument("--since", help="ISO time; transcripts older than this are skipped")
     p.set_defaults(fn=cmd_historical)
-    p = sub.add_parser("stop")
+    p = sub.add_parser("stop", help="stop the daemon, then write the final report and the evidence bundle")
     common(p)
     p.add_argument("--wait", type=float, default=60.0)
+    p.add_argument("--no-finalize", action="store_true", help="only stop; no final report or bundle")
+    p.add_argument("--out", help="bundle path (default <data-dir>/<exp>-evidence-<stamp>.zip)")
     p.set_defaults(fn=cmd_stop)
     p = sub.add_parser("status")
     common(p)
@@ -711,6 +980,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--pr")
     p.add_argument("--at", help="ISO time of the intervention (default now)")
     p.add_argument("--note", default="")
+    p.add_argument(
+        "--distinct", action="store_true", help="a separate act: never merged with a nearby recorded intervention"
+    )
     p.set_defaults(fn=cmd_mark, goal=None)
     p = sub.add_parser("classify", help="record an independent audit verdict for one event id")
     common(p)
@@ -722,6 +994,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("report")
     common(p)
     p.add_argument("--json", action="store_true")
+    p.add_argument("--summary", action="store_true", help="print the compact summary instead of the full report")
     p.set_defaults(fn=cmd_report)
     p = sub.add_parser("compare", help="comparison report of every experiment")
     common(p)
