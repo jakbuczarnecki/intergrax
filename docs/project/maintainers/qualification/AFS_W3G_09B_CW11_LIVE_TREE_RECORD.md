@@ -39,3 +39,20 @@ Checked after review of PR #1432. Result: no. It is declared Tier-3, so the 44 f
 - Gap register row FIND-AF2-01: "12 runtime to `intergrax.applications` imports ... PT-WA; PT-G01; PT-S06 ... OPEN."
 
 The `agents` case differs: `intergrax/agents/` has no Tier-2 declaration and the rule table puts it in Tier-0, so the target-name match was a defect. For `applications` the rule table and README agree on Tier-3, so the match is correct. No facade-removal row was found; the placement decision (relocate the 44 importing Tier-0 modules, or move the shared pieces down) remains open under FIND-AF2-01, PT-WA. `check_intergrax_no_applications_imports.py` exits 0 on the live tree (`.tmp/session/w3g-09b/noapp.log`); it covers the `intergrax/runtime` scope of the original finding, not `cli`, `harness`, `scaffold`, `debug` and `agent_distribution`.
+
+## Placement decision and correction of the 44 (AFS-W3G-09 follow-up)
+
+No record reserves the placement decision to the Operator; the correction follows DP-13 (`docs/project/architecture/PLATFORM_FOUNDATION.md`): neutral Tier-0 contracts, Tier-3 builds, no allowlist.
+
+| Source | Count | Correction |
+|---|---|---|
+| `intergrax/debug` | 2 | HTTP authentication primitives moved down to `intergrax/http_auth/`. |
+| `intergrax/scaffold` | 6 | Neutral helpers moved down (`intergrax/application_runtime_graph.py`, `intergrax/scaffold/{build_deploy_doc,docker_templates}.py`). |
+| `intergrax/scaffold` | 9 | `package.json` emission moved to `intergrax/applications/scaffold_support/`, bound to the Tier-0 port `intergrax/scaffold/package_writer.py`. |
+| `intergrax/cli` | 10 | `apps`, `envs`, `init`, `doctor diff-app`, `doctor health-app` moved to `intergrax/applications/cli/`, bound to the Tier-0 port `intergrax/cli/command_set.py`. |
+| `intergrax/harness` | 16 | `HarnessApplication`, `lab_fastapi`, YAML loader and the external project template moved to `intergrax/applications/harness/`; `intergrax.harness` keeps `ApplicationHost`. |
+| `intergrax/agent_distribution` | 1 | The SQLite descriptor store takes the record decoder from Tier-3; the store bundle no longer holds it. |
+
+The two ports are bound by `pyproject.toml` entry points and resolved by `intergrax/core/plugins/first_party.py`, which accepts only the platform distribution and fails closed. The gate rule is unchanged. `tests/unit/architecture/test_bnd03_tier0_upward_edges_gate.py` also rejects `intergrax.applications` imports from the rest of `intergrax/`, including function-local ones.
+
+Result: `uv run python scripts/maintenance/check_closed_world_tier_gate.py` reports OK (44 findings before, 0 after). Still open: wiring of the tier gate and of `check_seam_ledger.py` into the workflows (`.github/` is Operator-tier, Operator merge needed). FIND-AF2-01 status is unchanged; it closes only by independent acceptance.
