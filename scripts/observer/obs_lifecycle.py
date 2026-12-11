@@ -20,7 +20,7 @@ RECOVERY = "recovery"
 EXECUTING = "executing"
 WAITING = "waiting"  # resources or events
 WAITING_OPERATOR = "waiting-operator"
-UNCONFIRMED = "unconfirmed"  # recorded as running, nothing observed
+UNCONFIRMED = "unconfirmed"  # recorded as running (campaign or executor), nothing observed
 STOPPED = "stopped"
 FINISHED = "finished"
 
@@ -30,7 +30,7 @@ FINISHED_STATUSES = ("done", "closed", "cancelled", "abandoned")
 DEAD_REASONS = ("dead-producer", "executor vanished", "dead-executor")
 
 
-def last_writes(state: dict, files: Iterable[tuple[Path, str, str | None]], keys: set[str]) -> dict[str, float]:
+def last_writes(files: Iterable[tuple[Path, str, str | None]], keys: set[str]) -> dict[str, float]:
     """Newest transcript write per wanted session / agent id."""
     out: dict[str, float] = {}
     for path, key, _parent in files:
@@ -42,6 +42,13 @@ def last_writes(state: dict, files: Iterable[tuple[Path, str, str | None]], keys
             continue
         out[key] = max(mtime, out.get(key, 0.0))
     return out
+
+
+def running_at(snap: dict, running: Iterable, done: Iterable) -> bool:
+    """Was the campaign already under way in this record: open, not stopped, with running or finished work."""
+    if snap.get("stopped") or str(snap.get("status") or "") in FINISHED_STATUSES:
+        return False
+    return bool(running) or bool(done)
 
 
 def _transcript_key(state: dict, executor: str) -> str:
@@ -63,7 +70,7 @@ def observe(ctx: Any, files: list, since: float) -> None:
         for it in (snap.get("items") or {}).values():
             if it.get("state") == "running" and it.get("executor"):
                 wanted.add(_transcript_key(state, str(it["executor"])))
-    written = last_writes(state, files, wanted - {""})
+    written = last_writes(files, wanted - {""})
     now = ctx.now()
     floor = max(now - ACTIVITY_WINDOW_S, since)  # activity before the experiment is never evidence
     for gid, g in goals.items():
@@ -84,13 +91,15 @@ def _observe_goal(ctx: Any, gid: str, g: dict, snap: dict, written: dict, floor:
     unconfirmed = len(executors) - confirmed
     orchestrator = written.get(_transcript_key(state, str(snap.get("owner") or "")), 0.0) >= floor
 
+    done = [iid for iid, it in (snap.get("items") or {}).items() if it.get("state") == "done"]
     lc = state.setdefault("lifecycle", {}).get(gid)
     if lc is None:
         lc = state["lifecycle"][gid] = {
             "base_sig": g.get("sig"),
             "base_stopped": bool(snap.get("stopped")),
             "base_running": sorted(iid for iid, _ in running),
-            "started": False,
+            "base_live": running_at(snap, running, done),  # joined mid-campaign: never "awaiting-start"
+            "started": running_at(snap, running, done),
             "autonomous": False,
             "last": None,
         }
@@ -98,7 +107,7 @@ def _observe_goal(ctx: Any, gid: str, g: dict, snap: dict, written: dict, floor:
     stopped = bool(snap.get("stopped"))
     if not stopped and (lc["base_stopped"] or confirmed or orchestrator or g.get("sig") != lc["base_sig"]):
         lc["started"] = True
-    if confirmed and not stopped:
+    if not stopped and (confirmed or (lc.get("base_live") and orchestrator)):
         lc["autonomous"] = True
     operator_wait = any(
         w.get("state") == "live" and w.get("kind") == "operator" for w in (snap.get("waits") or {}).values()
@@ -115,6 +124,8 @@ def _observe_goal(ctx: Any, gid: str, g: dict, snap: dict, written: dict, floor:
         phase = EXECUTING
     elif operator_wait and not running:
         phase = WAITING_OPERATOR
+    elif not lc["autonomous"] and lc.get("base_live"):
+        phase = RECOVERY if dead else UNCONFIRMED
     elif not lc["autonomous"]:
         phase = RECOVERY if lc["base_running"] else INITIALIZATION
     elif unconfirmed:
@@ -142,7 +153,11 @@ def _observe_goal(ctx: Any, gid: str, g: dict, snap: dict, written: dict, floor:
 
 
 def segments(events: list[dict], goal: str, end: float) -> list[dict]:
-    """Lifecycle segments of one goal. Time while no observer ran belongs to no segment."""
+    """Lifecycle segments of one goal. Time while no observer ran belongs to no segment.
+
+    An observer that crashed, rebooted or slept leaves no ``observer-stop``: the ``observer-start`` /
+    ``observer-gap`` that follows carries ``last_pass``, the last time anything was actually observed.
+    """
     out: list[dict] = []
     open_row: dict | None = None
     for e in events:
@@ -152,6 +167,10 @@ def segments(events: list[dict], goal: str, end: float) -> list[dict]:
             open_row = {"start": e["t"], **(e.get("after") or {}), "executors": (e.get("data") or {}).get("executors")}
         elif e["type"] == "observer-stop" and open_row:
             out.append({**open_row, "end": e["t"]})
+            open_row = None
+        elif e["type"] in ("observer-start", "observer-gap") and open_row:
+            seen = float((e.get("data") or {}).get("last_pass") or open_row["start"])
+            out.append({**open_row, "end": min(e["t"], max(open_row["start"], seen))})
             open_row = None
     if open_row:
         out.append({**open_row, "end": max(open_row["start"], end)})

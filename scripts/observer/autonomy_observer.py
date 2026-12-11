@@ -214,6 +214,17 @@ class Observer:
                     continue
             self._safe(ctx, "transcript", src.collect_transcript, ctx, path, key, parent, from_end=False)
         if not self.historical:
+            last = float(self.state.get("tick_at") or 0)
+            if last and time.time() - last > obs_lifecycle.ACTIVITY_WINDOW_S:  # the machine slept or stalled
+                ctx.ev(
+                    key=f"observer-gap|{last:.3f}",
+                    type="observer-gap",
+                    source="observer",
+                    ts=time.time(),
+                    data={"last_pass": last},
+                )
+                for lc in (self.state.get("lifecycle") or {}).values():
+                    lc["last"] = None
             since = float(self.exp.meta.get("created_t") or 0)
             self._safe(ctx, "lifecycle", obs_lifecycle.observe, ctx, self._tx_cache or [], since)
         # 5. worktree ledger
@@ -545,6 +556,7 @@ def run_loop(exp: Experiment, env: Env, goals: list[str], interval: float, max_t
             atomic_write_json(exp.meta_path, meta)
         _lower_priority()
         obs = Observer(exp, env, goals)
+        last_pass = obs.state.get("tick_at")  # of the previous process, read before this one ticks
         for lc in (obs.state.get("lifecycle") or {}).values():
             lc["last"] = None  # a restarted observer states the current phase again: the gap is not counted
         if not obs.state.get("baselined"):
@@ -557,7 +569,7 @@ def run_loop(exp: Experiment, env: Env, goals: list[str], interval: float, max_t
                     type="observer-start",
                     source="observer",
                     ts=time.time(),
-                    data={"pid": os.getpid(), "resumed_tick": obs.tick_no},
+                    data={"pid": os.getpid(), "resumed_tick": obs.tick_no, "last_pass": last_pass},
                 )
             ]
         )

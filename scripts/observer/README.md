@@ -63,6 +63,10 @@ Operator input: `initial-order`, `initial-resume` (before autonomous work of a c
 the baseline), `informational` (a question), `required`. Only `required` counts in HIC and dependency; all stay
 on the timeline.
 
+A goal that was open, not stopped and had running or finished work at the baseline is already under way: it is
+never `awaiting-start` and operator input to it is not initial. A crash, reboot or sleep of the observer is not
+campaign time: the open phase ends at the last observed pass.
+
 Finished items: `done_before_experiment`; `recovered` (published before the window, or only reconciled);
 `new_work` (observed start and an in-window merged PR); `undetermined` (origin not provable).
 
@@ -88,7 +92,7 @@ Event types: goal/item (`goal-baseline`, `item-state-change`, `item-added`, `ite
 `operator-*` from `mark`), publication (`publish-attempt`, `publish-result`, `direct-merge-attempt`, `pr-*`),
 reconciliation (`recovery-signal`, `hook-refusal`, `stop-hook-directive`, `compaction`, `goal-command`,
 `goal-command-refused`), sessions (`session-observed`, `session-linked`, `session-process-start|end`,
-`desktop-session-created`, `peer-message`, `app-notice`), observer (`experiment-start`, `observer-start|stop`, `lifecycle-state`).
+`desktop-session-created`, `peer-message`, `app-notice`), observer (`experiment-start`, `observer-start|stop|gap`, `lifecycle-state`).
 
 ## Metrics (per goal; `basis` = fact | inferred | unavailable — never a silent zero)
 

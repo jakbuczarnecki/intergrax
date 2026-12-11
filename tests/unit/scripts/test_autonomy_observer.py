@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 from scripts.observer import autonomy_observer as cli
-from scripts.observer import obs_report
+from scripts.observer import obs_lifecycle, obs_report
 from scripts.observer import obs_sources as src
 from scripts.observer.obs_store import Experiment, complete_lines, read_json, redact, single_instance
 
@@ -1041,6 +1041,55 @@ def test_two_campaigns_have_independent_work_starts(sb: Sandbox) -> None:
     rep = obs_report.build(exp)["goals"]
     starts = [rep[g]["metrics"]["autonomous_runtime"]["active_work_start"] for g in ("g1", "g2")]
     assert all(starts) and starts[0] < starts[1]
+
+
+def test_campaign_already_running_at_baseline_is_not_a_fresh_start(sb: Sandbox) -> None:
+    _write_json(sb.goals / "g1.json", _campaign(stopped=False))
+    _touch(sb.transcript, active=False)
+    obs = sb.observer()
+    obs.baseline()
+    obs.tick()
+    assert _report(obs)["current"]["phase"] == "unconfirmed"
+    obs.exp.append_events(
+        [
+            src.make_event(
+                "e1",
+                key="c",
+                type="operator-message",
+                source="s",
+                ts=time.time(),
+                goal="g1",
+                reason="continue",
+                operator="confirmed",
+                phase="intervention",
+            )
+        ]
+    )
+    m = _report(obs)["metrics"]
+    assert m["hic"]["by_category"] == {"required": 1} and m["autonomous_runtime"]["value"] == 0
+
+
+@pytest.mark.parametrize("marker", ["observer-start", "observer-gap"])
+def test_observer_downtime_without_a_stop_is_not_campaign_time(marker: str) -> None:
+    def ev(typ: str, t: float, **kw: object) -> dict:
+        return {"type": typ, "t": t, "goal": "g1", **kw}
+
+    events = [
+        ev("lifecycle-state", 100.0, after={"phase": "executing"}),
+        ev(marker, 10_000.0, data={"last_pass": 160.0}),
+        ev("lifecycle-state", 10_001.0, after={"phase": "waiting"}),
+    ]
+    spent = obs_lifecycle.phase_seconds(obs_lifecycle.segments(events, "g1", 10_011.0))
+    assert spent["executing"] == 60.0 and spent["waiting"] == 10.0
+
+
+def test_restart_records_the_last_observed_pass(sb: Sandbox) -> None:
+    _write_json(sb.goals / "g1.json", _campaign())
+    exp = cli.cmd_init(sb.args(), mode="live")
+    for _ in range(2):
+        assert cli.run_loop(exp, cli.Env(sb.args()), ["g1"], 0.01, max_ticks=1) == 0
+    starts = [json.loads(x) for x in exp.events_path.read_text(encoding="utf-8").splitlines() if "observer-start" in x]
+    assert starts[-1]["data"]["last_pass"]
 
 
 def test_reset_keeps_old_data_and_never_touches_goals(sb: Sandbox, capsys: pytest.CaptureFixture[str]) -> None:

@@ -205,7 +205,6 @@ def _compact_goal(rec: dict) -> dict:
             }
     sched = rec.get("schedule") or {}
     lease = rec.get("lease") or {}
-    sched = rec.get("schedule") or {}
     return {
         "status": rec.get("status"),
         "stopped": bool(rec.get("stopped")),

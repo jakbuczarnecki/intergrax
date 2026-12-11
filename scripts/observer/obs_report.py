@@ -379,7 +379,10 @@ def goal_metrics(view: View, goal: str) -> dict:
     acted_at = next((e["t"] for e in evs if e["type"] in AUTONOMOUS_START_TYPES), None)
     auto0 = min((t for t in (seen_at, acted_at) if t is not None), default=None)
     # historical data has no lifecycle: only an order followed by autonomous work is known to have launched it
-    fresh_start = bool(segs) and segs[0]["phase"] != obs_lifecycle.EXECUTING if live else auto0 is not None
+    if live:  # from the baseline record, never from whether the first pass happened to see activity
+        fresh_start = not obs_lifecycle.running_at(base, base.get("running") or {}, base.get("done") or [])
+    else:
+        fresh_start = auto0 is not None
     category = obs_lifecycle.classify_interventions(inter, auto0, fresh_start)
     all_inter, inter = inter, [e for e in inter if category[e["id"]] == obs_lifecycle.REQUIRED]
     # initialization and questions stay on the timeline but do not make an incident operator-resolved
@@ -598,7 +601,8 @@ def goal_metrics(view: View, goal: str) -> dict:
         round(nd / hours, 3) if hours else None,
         "items/h",
         delivery_basis,
-        "delivered items / window hours (done transitions; PR merges of goal items when no transition was observed)",
+        "delivered items per hour: LIVE new work per autonomous hour; HISTORICAL done items (or merged goal PRs) "
+        "per window hour",
         delivered=nd,
         window_h=round(dur / 3600, 2),
         rate_hours=round(hours, 2),
