@@ -136,7 +136,7 @@ uv run python -m scripts.observer.autonomy_observer export
 uv run python -m scripts.observer.autonomy_observer stop
 # restart the CURRENT experiment after a stop or reboot: same goals, sources and interval, data appended
 uv run python -m scripts.observer.autonomy_observer resume
-# historical analysis in its own experiment
+# historical analysis in its own experiment (without --goal: every Goal Record, finished ones included)
 uv run python -m scripts.observer.autonomy_observer historical --exp history-1 --since 2026-12-01T00:00:00Z
 ```
 

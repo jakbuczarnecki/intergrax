@@ -37,6 +37,7 @@ from scripts.observer.obs_store import (
     default_data_root,
     digest,
     make_event,
+    read_json,
     redact,
     single_instance,
     utc_iso,
@@ -297,32 +298,31 @@ class Observer:
 # =========================================================================== commands
 
 
-def detect_goals(goals_dir: Path) -> list[dict]:
-    """Goal Records that are not finished (stopped goals included), read-only."""
+def detect_goals(goals_dir: Path, *, include_finished: bool = False) -> list[dict]:
+    """Goal Records that are not finished (stopped goals included), read-only with shared-delete opens."""
     found = []
     for path in sorted(goals_dir.glob("*.json")):
         if path.stem == "alloc":
             continue
-        try:
-            rec = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
+        rec = read_json(path)
         if not isinstance(rec, dict) or "items" not in rec:
             continue
         status = str(rec.get("status") or "")
-        if status in FINISHED_GOAL_STATES:
+        if status in FINISHED_GOAL_STATES and not include_finished:
             continue
         found.append({"goal": path.stem, "status": status, "stopped": bool(rec.get("stopped"))})
     return found
 
 
-def _goals(args: argparse.Namespace) -> list[str]:
+def _goals(args: argparse.Namespace, *, include_finished: bool = False) -> list[str]:
+    """Named goals, else the open Goal Records (``include_finished``: every Goal Record, for history)."""
     if args.goal:
         return list(args.goal)
     if getattr(args, "detected_goals", None) is None:
-        args.detected_goals = [g["goal"] for g in detect_goals(Env(args).goals_dir)]
+        found = detect_goals(Env(args).goals_dir, include_finished=include_finished)
+        args.detected_goals = [g["goal"] for g in found]
     if not args.detected_goals:
-        raise SystemExit("no open goal found in the Goal Records; name the goals with --goal")
+        raise SystemExit("no goal found in the Goal Records; name the goals with --goal")
     return list(args.detected_goals)
 
 
@@ -369,7 +369,7 @@ def cmd_init(args: argparse.Namespace, *, mode: str) -> Experiment:
     exp = Experiment(root / name)
     if exp.exists():
         raise SystemExit(f"experiment {name} already exists (use 'resume --exp {name}' to continue it)")
-    goals = _goals(args)
+    goals = _goals(args, include_finished=mode == "historical")
     exp.root.mkdir(parents=True, exist_ok=False)
     env = Env(args)
     atomic_write_json(
