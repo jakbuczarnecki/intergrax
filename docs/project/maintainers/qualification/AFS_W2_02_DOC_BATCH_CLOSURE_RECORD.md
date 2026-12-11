@@ -37,6 +37,7 @@ Findings: A2-026, A7-026. Ticket `T-IGX-046-A`; merge #618 `010ccbab9` (content 
 
 - Published: 29 of the 33 locally held audit artefacts, byte-for-byte, under `docs/project/maintainers/qualification/iiac_evidence/` with `EQO-A-PT-D03/EVIDENCE_MANIFEST.md` (path, sha256, size, origin, scan result, custody statement). Presence check at head: all added lines present in every published file and in the manifest.
 - Held back, not published: four local files with a scan hit (one `pytest-p0.log` line with a profile path, three lines in the delegation and SIGN-1 decision files with an account handle). The manifest records path, line, kind, sha256 and size, so release later keeps the same digest.
+- Presence check of 2026-12-11: no `.tmp/session/cert-campaign` directory was found in the main checkout or in any worktree beside it, so the held-back files could not be located. Closing D03 as written needs copies whose sha256 equals the manifest values, or an Operator decision that D03 closes with the 29 published files.
 - Open, and D03 is therefore NOT complete: release of the four held-back files. It needs an Operator release decision and the files exist only on the Operator machine, so it cannot be made here. Finding A2-026 keeps its `EXACT_BLOCKER` trace status for the same reason. The AFS-W5-03 dependency on D03 is not satisfied until that decision is taken.
 - A7-026: `ALREADY_CORRECTED_PRIOR_OWNER_EVIDENCE` in `ENTERPRISE_CAMPAIGN_REQUIREMENT_TRACE.md`.
 
@@ -125,7 +126,7 @@ Applied (12 registers):
 
 The files carry the full 40-character SHA. This batch covers the registers of the D05 hunk list; labels for other registers are not part of it.
 
-Not applied (Operator item): the same header line in four decision registers. `protected_paths.yaml` gives them `check: decisions`, and text added outside the decision rows is Operator tier. The lines to add under each title:
+Not applied on `development` (Operator item, prepared as PR #1603, which only the Operator can approve): the same header line in four decision registers. `protected_paths.yaml` gives them `check: decisions`, and text added outside the decision rows is Operator tier. The lines to add under each title:
 
 | Register | Line |
 |---|---|
@@ -202,11 +203,25 @@ The six FRZ-DOC criteria are accountable to ARCH-FREEZE B3 (T-B3-DOC) and mapped
 | Batch | Operator item | Why it is the Operator's |
 |---|---|---|
 | D03 | Decide the release of the four held-back audit files and supply them | A release decision; the files exist only on the Operator machine |
-| D05 | Merge the `EDER label` header lines into the four decision registers (D05 section) | Operator tier: `check: decisions` refuses added text outside the rows |
+| D05 | Merge PR #1603: the `EDER label` header lines of the four decision registers (D05 section) | Operator tier: `check: decisions` refuses added text outside the rows |
 | D06 | Set the retention period of the platform proof store (DB-E-H04) | Retention period is an Operator decision; until then no automatic deletion |
 | E03 (not a documentation item) | Merge the DP-66 `.github/workflows/` automation when it is prepared | `.github/workflows/` is Operator tier (`protected_paths.yaml`) |
 
 D01, D04, D07, D08, D12, E00 and E01 have no open item.
+
+## Later drift closed (2026-12-11)
+
+Later code changes, among them AFS-W3G-09 (`b7b6dce70`, #1543), left statements behind that no longer matched the code. The architecture residual guard failed on `development` `f717a5ad7` (two cited `.py` paths that no longer exist), so the link check of the acceptance criteria did not pass.
+
+| File | Correction |
+|---|---|
+| `architecture/APPLICATION_HOSTING.md` | direct-serving present state (DP-19): call sites, bind defaults, hosted-runner callers, the existing gate |
+| `architecture/satellites/TIER3_APPLICATION_ENVIRONMENT_extended_depth.md`, `architecture/UNIFIED_EXECUTION_IMPLEMENTATION_MAP.md` | moved path of the harness application module |
+| `architecture/INTEGRATIONS.md` | provider composition roots (DP-18): the closed list and the seam ledger now exist |
+| `architecture/LLM_ADAPTERS.md`, `technical/guides/SYSTEM_INVARIANTS.md` | the Tier-3 LLM resolver delegates to the Tier-1 resolver (DP-16) |
+| `architecture/PLATFORM_FOUNDATION.md`, `technical/guides/SYSTEM_INVARIANTS.md` | no `intergrax/runtime` module imports `intergrax.applications` (DP-13) |
+
+These rewordings replace the D12 lines named in the D12 section.
 
 ## Checks run on this branch
 
