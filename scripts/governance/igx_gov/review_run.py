@@ -55,10 +55,17 @@ def resolve_claude() -> str:
     raise am.ToolError(f"claude resolves to a script shim ({found}); native claude.exe not found next to it")
 
 
+def child_env() -> dict[str, str]:
+    """The environment of a helper claude session: the parent's, without the parent's session ids. The child's hooks
+    would otherwise pair their own id with the parent's host id and judge the parent's goals."""
+    return {k: v for k, v in os.environ.items() if k not in ("CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_HOST_SESSION_ID")}
+
+
 def default_claude(argv: Sequence[str], cwd: Path) -> tuple[int, str, str]:
     done = subprocess.run(  # noqa: S603
         [resolve_claude(), *list(argv)[1:]],
         cwd=cwd,
+        env=child_env(),
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -94,7 +101,7 @@ def bounded_busy(name: str) -> bool:
 def bounded_command(name: str, limit_s: float, argv: Sequence[str], tasks: Path, claude_path: str) -> list[str]:
     return [
         sys.executable, str(BOUNDED), "run", "--name", name, "--limit", str(limit_s), "--dir", str(tasks),
-        "--rerun", "--", claude_path, *list(argv)[1:],
+        "--rerun", "--drop-session-env", "--", claude_path, *list(argv)[1:],
     ]  # fmt: skip
 
 

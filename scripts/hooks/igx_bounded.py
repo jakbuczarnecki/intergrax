@@ -38,6 +38,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 TASK_DIR = Path(".tmp") / "session" / "tasks"
+SESSION_ENV = ("CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_HOST_SESSION_ID")  # what --drop-session-env removes
 SUFFIX = ".task.json"
 EXIT_TIMEOUT = 124
 EXIT_NOT_STARTED = 125
@@ -296,6 +297,7 @@ def run(
     goal: str | None = None,
     epoch: int | None = None,
     stall: float = DEFAULT_STALL_S,
+    drop_session_env: bool = False,
 ) -> int:
     if not _NAME.match(name) or not 0 < limit <= MAX_LIMIT_S or not command:
         sys.stderr.write(
@@ -330,7 +332,7 @@ def run(
             lock.unlink(missing_ok=True)
 
     try:
-        return _run_locked(name, limit, command, directory, rerun, release, goal, epoch, stall)
+        return _run_locked(name, limit, command, directory, rerun, release, goal, epoch, stall, drop_session_env)
     finally:
         release()
 
@@ -345,6 +347,7 @@ def _run_locked(
     goal: str | None = None,
     epoch: int | None = None,
     stall: float = DEFAULT_STALL_S,
+    drop_session_env: bool = False,
 ) -> int:
     path = directory / f"{name}{SUFFIX}"
     previous = reconcile(path) if path.is_file() else None
@@ -393,6 +396,7 @@ def _run_locked(
                 stderr=subprocess.STDOUT,
                 stdin=subprocess.DEVNULL,
                 start_new_session=not _WINDOWS,
+                env={k: v for k, v in os.environ.items() if k not in SESSION_ENV} if drop_session_env else None,
             )
         except OSError as exc:
             record.update(state="error", exit_code=EXIT_NOT_STARTED, ended=_now(), note=f"not started: {exc}")
@@ -526,6 +530,7 @@ def main(argv: list[str]) -> int:
     run_parser.add_argument("--rerun", action="store_true")
     run_parser.add_argument("--goal")
     run_parser.add_argument("--epoch", type=int)
+    run_parser.add_argument("--drop-session-env", action="store_true")  # a child session must not inherit our ids
     run_parser.add_argument("command", nargs=argparse.REMAINDER)
     status_parser = sub.add_parser("status")
     status_parser.add_argument("--dir")
@@ -540,7 +545,10 @@ def main(argv: list[str]) -> int:
             sys.stderr.write("igx_bounded: put `--` before the command: run --name <n> --limit <s> -- <command>\n")
             return 2
         command = args.command[1:]
-        return run(args.name, args.limit, command, directory, args.rerun, args.goal, args.epoch, max(0.0, args.stall))
+        stall = max(0.0, args.stall)
+        return run(
+            args.name, args.limit, command, directory, args.rerun, args.goal, args.epoch, stall, args.drop_session_env
+        )
     if args.action == "status":
         return status(directory, args.json)
     return cancel(args.name, directory)
