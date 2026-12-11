@@ -17,17 +17,27 @@ class _NtPlg02ExternalStructuralPlugin:
     marker = "nt-plg-02-external"
 
 
+def _nt_plg_01_missing_markers(text: str) -> list[str]:
+    markers = ("TenantScopedOnlineEvaluationRegistry", "tenant_id: str | None = None")
+    return [marker for marker in markers if marker not in text]
+
+
 def test_nt_plg_01_evaluation_wiring_exposes_tenant_scoped_registry_contract() -> None:
     """NT-PLG-01 / FRZ-PLG-01: extensible mechanisms expose platform contracts."""
     text = (_REPO / "intergrax/applications/_shared/evaluation_wiring.py").read_text(encoding="utf-8")
-    assert "TenantScopedOnlineEvaluationRegistry" in text, (
-        "NT-PLG-01 extensible mechanisms expose platform contracts: "
-        "evaluation wiring must bind TenantScopedOnlineEvaluationRegistry for tenant-scoped hosts"
+    missing = _nt_plg_01_missing_markers(text)
+    assert missing == [], (
+        "NT-PLG-01 extensible mechanisms expose platform contracts: evaluation wiring must bind "
+        "TenantScopedOnlineEvaluationRegistry and accept tenant_id; missing: " + ", ".join(missing)
     )
-    assert "tenant_id: str | None = None" in text, (
-        "NT-PLG-01 extensible mechanisms expose platform contracts: "
-        "wire_application_evaluation must accept tenant_id for registry scoping"
-    )
+
+
+def test_nt_plg_01_probe_reports_a_seeded_untenanted_wiring() -> None:
+    seeded = "def wire_application_evaluation(registry: OnlineEvaluationRegistry) -> None: ...\n"
+    assert _nt_plg_01_missing_markers(seeded) == [
+        "TenantScopedOnlineEvaluationRegistry",
+        "tenant_id: str | None = None",
+    ]
 
 
 def test_nt_plg_02_external_structural_plugin_registers_without_core_patch() -> None:
