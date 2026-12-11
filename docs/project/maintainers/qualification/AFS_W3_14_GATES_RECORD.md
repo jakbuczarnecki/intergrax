@@ -36,7 +36,7 @@ One run, `uv run --extra dev-ci --extra dev-ci-rag --extra llm-ollama pytest` ov
 | D6-R015 | CLOSED | `tests/qualification/pdc_x/d6/test_xd06_provider_boundary.py::test_xd06_tenant_data_outside_scope_or_classification_never_reaches_the_model` |
 | REG-09 | CLOSED (test level) | `tests/unit/architecture/test_rw_gates_gate_completeness.py::test_nt_reg_09_1_removing_a_banned_entry_fails_completeness`, `::test_nt_reg_09_1c_current_banned_list_is_complete`; `tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py` |
 | DEBT-04 | CLOSED (test level) | `tests/unit/architecture/test_rw_gates_partial_inventory.py` (NT-DEBT-04-1; 49 passed with the trace bridge file), `tests/unit/architecture/test_rw_gates_eval_digest_denied.py::test_nt_debt_04_enforce_eval_run_digest_guard` |
-| EX-D5-03 | DELIVERED, register row not settled | Decided as D10=A and delivered in PR #1079 (see the closing pass); `test_rw_gates_promotion_unrelated_ticket_denied.py` |
+| EX-D5-03 | DELIVERED, register row settled (2026-12-11, Operator decision D4) | Decided as D10=A and delivered in PR #1079 (see the closing pass); `test_rw_gates_promotion_unrelated_ticket_denied.py` |
 | EX-L-01, EX-L-11 | CLOSED (residual pass, see below) | `tests/unit/architecture/test_rw_gates_scenario_get_steps_contract.py` (3 tests) |
 
 ## Composition acceptance
@@ -80,13 +80,12 @@ Dependents: the gate files above, the CE tool loop tests and `tests/unit/platfor
 
 The finding (the content digest of a dataset asset was advisory) is enforced: `load_golden_dataset` is the only admitted loader, and `test_rw_gates_golden_dataset_content_admission.py` fails when another module reads `storage_ref` or takes up the asset without it. The specification asks for RED/GREEN per owned finding, which exists; it does not ask for a new evaluation host. No production caller was added (reopen condition above). Independent acceptance is the review of this change, not this record.
 
-### EX-D5-03 (already decided and delivered; row not settled)
+### EX-D5-03 (decided, delivered; row settled 2026-12-11)
 
-The earlier statement that an Operator decision was needed was stale. `governance/tickets/T-IGX-223-A.md` records Operator decision D10=A, delivered in PR #1079 (`fe5dfec73`): authorization only from a `governance/promotions/<id>.md` record naming agent, version, revision digest and source and target stage, with `Approved: Operator @`, read from `origin` `development`. `test_rw_gates_promotion_unrelated_ticket_denied.py` covers it. That ticket excludes settling the register row: `PDC_EXCEPTION_REGISTER.md` still lists EX-D5-03, and this record does not change a qualification status.
+The earlier statement that an Operator decision was needed was stale. `governance/tickets/T-IGX-223-A.md` records Operator decision D10=A, delivered in PR #1079 (`fe5dfec73`): authorization only from a `governance/promotions/<id>.md` record naming agent, version, revision digest and source and target stage, with `Approved: Operator @`, read from `origin` `development`. `test_rw_gates_promotion_unrelated_ticket_denied.py` covers it. That ticket excluded settling the register row. On 2026-12-11 Operator decision D4 (ACCEPT) ordered the settlement on the basis of D10=A and its implementation evidence; the EX-D5-03 row of `PDC_EXCEPTION_REGISTER.md` records it. No PDC row rating changes, and Table A of `PDC_TO_ARCH_FREEZE_RESIDUAL_QUALIFICATION.md` keeps `FINAL_ACCEPTANCE: OPEN` for the W7 audit.
 
 ## What stays open
 
 - D5-R002: independent acceptance; a production caller only when a host composes an eval run from a `GoldenDatasetAsset`.
-- EX-D5-03: settlement of the register row (Operator or auditor).
 - AUDIT_EVIDENCE producer: delivered under EX-D8-01 (see above); a RED for it was not reproduced in this pass (its test arrived in the same commit as the producer, `7fcfe5dbf`).
 - Prior verification: red-at-prefix gap for other rows is not addressed; REG-09 and DEBT-04 are closed at test level only, the FRZ rows stay with independent audit. The 6-file set of the prior verification was not re-run in full.
