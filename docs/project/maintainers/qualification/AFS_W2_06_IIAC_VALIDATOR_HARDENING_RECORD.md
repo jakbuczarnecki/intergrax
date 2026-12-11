@@ -54,16 +54,36 @@ The verifier was changed after the candidate run: a parenthesised `(Delegation: 
 | 035-E, 075-A, 076-A | 3 | Free text instead of a path | No. |
 | 034-B | 1 | Path absent at the cited commit | No. The file added later is a presence reconciliation, not a delegation record, and does not name the label. |
 | 036-Y, 036-Z, 041-M, 041-N, 041-O, 050-A2 | 6 | The cited record does not name the ticket | No. No other record delegates these tickets. |
-| 030-A | 1 | `.tmp/` path without commit pin | Yes: the tracked record in `historical_certification_campaign/delegations/` names the ticket. That record is a language revision of the signed text. |
+| 030-A | 1 | `.tmp/` path without commit pin | Reference yes, passing result no (see proposal). |
 | 071-A, 072-A | 2 | Cited commit is not an ancestor of HEAD | Yes: an ancestor commit holds the identical blob. |
 
-The three derivable corrections are proposed in a separate Operator-tier pull request. The other 25 need an Operator decision. Outside the 28: some of these tickets carry further `Approved OD-...:` lines that the verifier does not read.
+Outside the 28: some of these tickets carry further `Approved OD-...:` lines that the verifier does not read.
+
+### Proposed corrections (not applied)
+
+By Operator order historical tickets are not rewritten and no validator is relaxed. For a later decision only:
+
+| Ticket line | Proposed value | Checked effect |
+|---|---|---|
+| `T-IGX-071-A.md` `Delegation:` | same path `@c46ef60637be1b356b93c6ea0cae986e4faf22ce` | error cleared, warnings only |
+| `T-IGX-072-A.md` `Delegation:` | same path `@a6cd65b7843e018c9af471dae5bb145c4ad3c785` | error cleared, warnings only |
+| `T-IGX-030-A.md` inline `Delegation:` | `docs/project/maintainers/qualification/historical_certification_campaign/delegations/DELEG-HIST-030A-2026-11-08.md@2a7aec93d4e1dfe049a7805f037866d5db2f4779` | still fails with `DELEGATION_SCOPE_MISMATCH` |
+
+For 030-A the record names the ticket only by its file name `T-IGX-030-A.md`, which the token rule does not read as the ticket id. The verifier is left unchanged. That record is also a language revision of the text first signed and prescribes the `.tmp/` form of the line.
+
+Consequence: the requirement "validators exit 0 on the real corpus" is not met for the delegation verifier and cannot be met from repository data without an Operator decision.
 
 ## AUD-ENF-2
 
 Requirement: an independent audit of PT-E04 (`T-IGX-044-E`) and PT-E05 (`T-IGX-044-F`, material) at the exact head SHA, by a session that neither implemented, reviewed nor certifies. WP-12 assigns it to the IIAC re-audit session (node PT-Q02), which the delivery specification carries as AFS-W4-01: verdict per row, findings with severity, verdict recorded in the audit register, exactly `PASS`. The plans `PLAN_T-IGX-044-E.md` section 8 and `PLAN_T-IGX-044-F.md` section 9 list suggested mutation checks (each seeded removal of a gate must make a named test fail).
 
-Missing: the audit session, its report and register entry, and an independent review record for PT-E04. AFS-W4-01 depends on AFS-W2-06, so an AUD-ENF-2 audit run as PT-Q02 cannot also be a precondition of AFS-W2-06; the review of this task at its head SHA is a separate act and does not replace it.
+Missing: the audit session, its report and register entry, and an independent review record for PT-E04.
+
+### Suspected cycle
+
+The delivery specification has no cycle. It never names AUD-ENF-2, and it orders the tasks one way: AFS-W2-06 "**Depends:** none; complete before AFS-W4-01."; AFS-G2-01 "**Depends:** W3, W3G, AFS-W2-04, AFS-W2-06, ..."; AFS-G2-02 "**Depends:** AFS-G2-01."; AFS-W4-01 "**Depends:** AFS-G2-02; AFS-W2-02 (D08), AFS-W2-06.". A cycle appears only if the AUD-ENF-2 report, which the WP-12 reference plan assigns to PT-Q02 (AFS-W4-01), is made a condition of AFS-W2-06.
+
+Smallest resolution: do not make it one. AFS-W2-06 keeps its own criterion "independent review PASS", met by an independent review of the validators, PT-E04 included, at the candidate SHA. AUD-ENF-2 stays due at AFS-W4-01, whose scope (`a73d15ab3..G2`, all IIAC changes) contains PT-E04 and PT-E05. No criterion changes.
 
 ## Acceptance criteria
 
