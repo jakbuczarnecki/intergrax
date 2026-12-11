@@ -479,7 +479,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Legacy refs:** EC-08, R11, EC-P-10, NEW-REPLAY.
 - **Goal:** every production path in the replay delta is settled on owner provenance and valid witnesses.
 - **Scope:** 26 paths of `REPLAY_UNSCOPED_PATHS.jsonl` and `REPLAY_SUMMARY.json` (`eqo_closure/runs/ec_acceleration_03_4dc76c0e/`), including VBN; historical invalidation gates `test_replay_x_closure_counters_computed` and `test_replay_x_b6_r2_reconciliation_zero` (`tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py`); mechanical gates; five LKW residuals (`ec03_residual_scoped_paths()` in `tests/qualification/roadmap_replay_x/_ec03_prod_delta.py`). Gap class: G-DEF (gates red at baseline) / G-EVD.
-- **Requirements:** R11 binding text; counters recomputed; no path with failing or missing witnesses; negative controls stale, cross-path and unauthorized; DUP-X pin kept.
+- **Requirements:** R11 binding text; counters recomputed; no path with failing or missing witnesses; negative controls stale, cross-path and unauthorized; DUP-X acceptance pin kept. The unscoped-delta gates may count from a recorded re-pin base instead; the window between the last replayed head and that base is then inventoried path by path with origin commits, records no replay PASS, and is requalified by ECS-S5-36 and the change-impact classes.
 - **Contracts:** C-GATE; C-PROD for corrections; I-3.
 - **Depends:** ECS-S1-13, ECS-S2-01.
 - **Results:** per-path delta table with owner and witness; gate results; LKW justification.
