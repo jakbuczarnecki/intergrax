@@ -243,6 +243,7 @@ def create_governed_contractor_backend_app(
         )
     package_contract_authority = None
     post_run_governance = None
+    post_run_trace_store = None
     if (
         strict_topology_reliability
         and resolved_host_runtime.external_work_integration is not None
@@ -310,7 +311,7 @@ def create_governed_contractor_backend_app(
                 "ServingRuntimeHandoff.registry_projection_input_bundle",
             )
         try:
-            post_run_governance, trace_db_path = compose_strict_post_run_governance_from_settings(
+            post_run_governance, post_run_trace_store, trace_db_path = compose_strict_post_run_governance_from_settings(
                 settings,
                 tenant_id=execution_tenant_for_external_work,
                 trace_db_path=trace_db_path,
@@ -376,6 +377,7 @@ def create_governed_contractor_backend_app(
         settings=settings,
         tenant_id=resolved_tenant_id,
         trace_db_path=trace_db_path,
+        trace_store=post_run_trace_store,
         runtime_events_db_path=runtime_events_db_path,
         checkpoints_db_path=checkpoints_db_path,
         registry_projection=registry_projection,

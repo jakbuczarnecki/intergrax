@@ -7,15 +7,25 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import threading
 import time
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Protocol
 
 import pytest
+from applications.governed_contractor_application.tests.host.strict_serving_test_environment import (
+    close_strict_serving_session,
+    install_strict_serving_test_environment,
+    strict_serving_settings,
+)
+from applications.governed_contractor_application.tests.host.test_gr6_wire_production_decision_governance import (
+    _test_policy_bundle,
+)
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from intergrax.applications._shared.diagnostic_read_wiring import (
@@ -46,11 +56,19 @@ from testing_support.runtime.diagnostics.problem_persistence_test_support import
     query_all_occurrences_for_problem,
 )
 from tests.integration.runtime.diag_final_otel_support import attach_retry_violation_injector
+from tests.qualification.prod_q._prod_q_strict_http_caller_auth import strict_http_auth_headers
+from tests.qualification.prod_q._prod_q_strict_http_invocation_identity_support import (
+    run_request_json,
+)
+from tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher import (
+    _GCA_ENV,
+    _gca_environment,
+    _host_runtime_for_startup,
+    _open_with_activation,
+)
 
-from governed_contractor_application.host.factory import create_governed_contractor_backend_app
-from governed_contractor_application.host.settings import GovernedContractorBackendSettings
-from governed_contractor_application.tests.governed_contractor_ac3_projection import (
-    build_governed_contractor_test_registry_projection,
+from governed_contractor_application.host.strict_production_serving import (
+    create_governed_contractor_strict_production_asgi_app,
 )
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -67,6 +85,8 @@ _REACHABILITY_TIMEOUT_SECONDS = 30.0
 _REACHABILITY_POLL_SECONDS = 0.5
 _MONGO_SELECTION_TIMEOUT_MS = 2000
 _ROUTE_PREFIX = "/v1/governed_contractor"
+# STRICT serving binds execution to one authoritative tenant: the activated environment.
+HARDEN_4F_TENANT = _GCA_ENV
 
 _stopped_container_id: str | None = None
 
@@ -426,33 +446,88 @@ def create_proof_document_store() -> PartitionAtomicDocumentStore:
     return assert_partition_atomic_document_store(store)
 
 
-def build_harden_4f_mongo_product_host(
+@dataclass(frozen=True, slots=True)
+class LocalOtlpReceiver:
+    """Loopback OTLP/HTTP log receiver: the real transport exports to it over the wire."""
+
+    endpoint: str
+    bodies: list[bytes]
+
+
+@contextmanager
+def local_otlp_http_receiver() -> Iterator[LocalOtlpReceiver]:
+    bodies: list[bytes] = []
+
+    class _Handler(BaseHTTPRequestHandler):
+        def do_POST(self) -> None:
+            bodies.append(self.rfile.read(int(self.headers.get("Content-Length", "0"))))
+            self.send_response(200)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def log_message(self, format: str, *args: object) -> None:
+            return None
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield LocalOtlpReceiver(
+            endpoint=f"http://127.0.0.1:{server.server_address[1]}/v1/logs",
+            bodies=bodies,
+        )
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=10)
+
+
+@contextmanager
+def harden_4f_mongo_product_host(
     *,
+    monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
-    document_store: ConditionalDocumentStore,
-    tenant_id: str,
+    document_store: PartitionAtomicDocumentStore,
+    otlp_endpoint: str,
     inject_violation: bool = True,
-) -> Harden4FMongoHostComposition:
-    collection_name = os.environ.get("INTERGRAX_MONGODB_COLLECTION", "")
-    app = create_governed_contractor_backend_app(
-        registry_projection=build_governed_contractor_test_registry_projection(),
-        settings=GovernedContractorBackendSettings.from_env(),
-        trace_db_path=tmp_path / "trace.db",
-        runtime_events_db_path=tmp_path / "runtime_events.db",
-        checkpoints_db_path=tmp_path / "checkpoints.db",
-        document_store=document_store,
-        observability_export=None,
+) -> Iterator[Harden4FMongoHostComposition]:
+    """Sanctioned STRICT GCA serving session whose platform DocumentStore is MongoDB.
+
+    External work and collaborative work providers are the strict qualification fakes.
+    """
+    install_strict_serving_test_environment(monkeypatch, tmp_path, otlp_endpoint=otlp_endpoint)
+    session = _open_with_activation(
+        tmp_path,
+        environment=_gca_environment(),
+        platform_document_store=document_store,
     )
-    runtime = app.state.harness_runtime
-    if inject_violation:
-        attach_retry_violation_injector(runtime, tenant_id=tenant_id)
-    return Harden4FMongoHostComposition(
-        app=app,
-        client=TestClient(app),
-        runtime=runtime,
-        document_store=document_store,
-        collection_name=collection_name,
-    )
+    try:
+        settings = strict_serving_settings(
+            tmp_path,
+            execution_tenant_id=HARDEN_4F_TENANT,
+            runtime_policy_bundle=_test_policy_bundle(),
+        )
+        app = create_governed_contractor_strict_production_asgi_app(
+            session,
+            settings=settings,
+            host_runtime=_host_runtime_for_startup(settings, execution_tenant_id=HARDEN_4F_TENANT),
+        )
+        runtime = app.state.harness_runtime
+        try:
+            if inject_violation:
+                attach_retry_violation_injector(runtime, tenant_id=HARDEN_4F_TENANT)
+            with TestClient(app) as client:
+                yield Harden4FMongoHostComposition(
+                    app=app,
+                    client=client,
+                    runtime=runtime,
+                    document_store=document_store,
+                    collection_name=os.environ.get("INTERGRAX_MONGODB_COLLECTION", ""),
+                )
+        finally:
+            runtime.close()
+    finally:
+        close_strict_serving_session(session)
 
 
 def build_read_service(composition: Harden4FMongoHostComposition):
@@ -468,12 +543,8 @@ def execute_mongo_host_run(
 ) -> dict[str, object]:
     response = composition.client.post(
         f"{_ROUTE_PREFIX}/run",
-        json={
-            "tenant_id": tenant_id,
-            "user_id": "harden-4f-proof",
-            "message": message,
-            "capability": "external_contractor.adapt",
-        },
+        json=run_request_json(tenant_id, message=message, idempotency_key=uuid.uuid4().hex),
+        headers=strict_http_auth_headers(),
     )
     assert response.status_code == 200, response.text
     payload = response.json()

@@ -37,6 +37,7 @@ from intergrax.runtime.governance.post_run_governance_bridge import (
     invoke_post_run_governance,
 )
 from intergrax.runtime.governance.production_governance_composition import (
+    BundleBoundGovernanceService,
     ProductionGovernanceInputs,
     compose_production_governance_service,
 )
@@ -146,6 +147,18 @@ class PostRunGovernanceBinding:
                 f"rules need LLM or tool calls, which are not persisted: {', '.join(unsupported)}"
             )
 
+    def _bundle_provenance(self) -> dict[str, str]:
+        """Identity of the bundle the authority is bound to; the tenant is the record's store key."""
+        service = self.governance_service
+        if not isinstance(service, BundleBoundGovernanceService):
+            return {}
+        bundle = service.policy_bundle
+        return {
+            "policy_bundle_id": bundle.bundle_id,
+            "policy_bundle_version": bundle.version,
+            "policy_bundle_digest": bundle.canonical_digest,
+        }
+
     def follow_on_refusal(self, task: Task, *, run_id: str) -> PostRunFollowOnRefusal | None:
         """Refuse a quote acceptance that could not be judged after execution.
 
@@ -200,7 +213,7 @@ class PostRunGovernanceBinding:
                     status=status,
                     final_answer=final_answer,
                     # Durable per-run evidence; empty means no threshold was configured.
-                    metadata={"configured_thresholds": list(thresholds)},
+                    metadata={"configured_thresholds": list(thresholds), **self._bundle_provenance()},
                 ),
             )
             stage = "evaluation"

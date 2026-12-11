@@ -1,8 +1,8 @@
 # © Artur Czarnecki. All rights reserved.
-"""Package B1: the seven entries moved from the Operator tier to the elevated tier, each behind one classifier.
+"""Content classifiers of the v2 (default-allow) policy: the elevated ``check:`` entries each sit behind one classifier.
 
-Both directions per moved path: a recognized non-weakening change is elevated; a weakening, unparseable or unknown
-shape stays Operator tier. Everything the plan leaves at the Operator tier is still there.
+Both directions per checked path: a recognized non-weakening change is elevated; a weakening, unparseable or unknown
+shape is Operator tier. The Control Plane paths stay Operator tier, everything unlisted is ordinary.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
+import yaml
 from scripts.governance import agent_merge as am
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -27,19 +28,24 @@ BIND = f"{AF}rw_plan_bindings.v1.json"
 RESULT = f"{AF}continuation/RED_FIRST_V5_RESULT.json"
 DEBT = f"{Q}enterprise_debt_register/exclusions.jsonl"
 AUDIT = "docs/audit_results/2026-12-10/finding.md"
-MOVED = [RED, DISP, RW, BIND, RESULT, f"{Q}enterprise_debt_register/new.jsonl", AUDIT]
-
-STAYS_OPERATOR = [
-    f"{Q}IIAC_POLICY_ACTIVATION_RECORD.json",
-    f"{Q}iiac_evidence/x.json",
-    f"{Q}INTEGRAX_INTERNAL_INDEPENDENT_AGENT_CERTIFICATION_PROTOCOL.md",
+CHECKED = [RED, DISP, f"{Q}enterprise_debt_register/register.jsonl"]
+ELEVATED_PATHS = [
+    *CHECKED,
+    f"{Q}enterprise_debt_register/new.jsonl",
     f"{Q}schemas/x.json",
+    AUDIT,
+    RW,  # verified by the ARCH-FREEZE phase checks
+    BIND,
+    f"{AF}held_path_freeze.v1.json",  # enforced by CI
+]
+ORDINARY_PATHS = [
+    RESULT,
+    f"{Q}iiac_evidence/x.json",
     f"{Q}examples/x.json",
     f"{Q}ARCH_FREEZE_SHA_LADDER.md",
     f"{Q}ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md",
     f"{Q}PDC_TO_ARCH_FREEZE_RESIDUAL_QUALIFICATION.md",
     f"{Q}ent_audit_x/od_ent_02_compensating.v1.json",
-    f"{AF}held_path_freeze.v1.json",
     f"{AF}SOURCES.sha256",
     f"{AF}mep-af2_v2.1.md",
     f"{AF}operator_x.md",
@@ -48,207 +54,100 @@ STAYS_OPERATOR = [
     "docs/project/technical/devos/README.md",
     "docs/project/technical/guides/AGENT_INSTRUCTIONS.md",
     "docs/project/maintainers/bootstrap/x.txt",
-    "governance/POLICY-HIERARCHY.md",
     "scripts/anything.py",
-    "governance/merge_policy/protected_paths.yaml",
-    "tests/conftest.py",
 ]
-
-
-# Snapshot of governance/merge_policy/protected_paths.yaml on development (before package B).
-DEV_NEVER = (
-    "intergrax/runtime/policy/",
-    "intergrax/runtime/governance/",
-    "intergrax/core/security/",
-    "intergrax/runtime/security/",
-    "intergrax/runtime/sandbox/",
-    "intergrax/runtime/execution/authority/",
-    "[!d]*secret*",
-    "[!d]*credential*",
-    "[!d]*identity_provider*",
-    "[!d]*permission*",
-    "[!d]*/auth/*",
-    "[!d]*/auth.py",
-    "[!d]*_auth.py",
-    "[!d]*_auth_*",
-    "[!d]*/deploy/*",
-    "[!d]*.env",
-    "[!d]*.env[!.]*",
-    "[!d]*.env.",
-    "[!d]*.env.[!e]*",
-    "[!d]*.env.e",
-    "[!d]*.env.e[!x]*",
-    "[!d]*.env.ex",
-    "[!d]*.env.ex[!a]*",
-    "[!d]*.env.exa",
-    "[!d]*.env.exa[!m]*",
-    "[!d]*.env.exam",
-    "[!d]*.env.exam[!p]*",
-    "[!d]*.env.examp",
-    "[!d]*.env.examp[!l]*",
-    "[!d]*.env.exampl",
-    "[!d]*.env.exampl[!e]*",
-    "[!d]*.env.example?*",
-    "[!d]*dockerfile*",
-    "[!d]*docker-compose*",
-    "tests/unit/governance/",
-    "conftest.py",
-    "tests/conftest.py",
-    "tests/acceptance/conftest.py",
-    "tests/conformance/conftest.py",
-    "tests/contract/conftest.py",
-    "tests/e2e/conftest.py",
-    "tests/integration/conftest.py",
-    "tests/qualification/conftest.py",
-    "tests/system/conftest.py",
-    "tests/unit/conftest.py",
-    "tests/*qualification*conftest.py",
-    "tests/unit/governance/*conftest.py",
-    "scripts/*conftest.py",
-    "testing_support/pytest_temp_plugin.py",
-    "testing_support/pytest_temp_root.py",
-    "docs/*delegation*",
-    "docs/*decision_register*",
-    "docs/*/operator_decisions/*",
-    "docs/*authorization_record*",
-    "docs/project/technical/devos/",
-    "docs/project/technical/guides/agent_*.md",
-    "docs/project/technical/guides/cursor_token_setup.md",
-    "docs/project/technical/guides/enterprise_quality_workflow.md",
-    "docs/project/maintainers/bootstrap/",
+OPERATOR_PATHS = [
+    f"{Q}IIAC_POLICY_ACTIVATION_RECORD.json",
+    f"{Q}INTEGRAX_INTERNAL_INDEPENDENT_AGENT_CERTIFICATION_PROTOCOL.md",
+    DEBT,
     "governance/POLICY-HIERARCHY.md",
-    "docs/project/maintainers/qualification/iiac_*",
-    "docs/project/maintainers/qualification/integrax_internal_independent_agent_certification_*",
-    "docs/project/maintainers/qualification/schemas/",
-    "docs/project/maintainers/qualification/examples/",
-    "docs/project/maintainers/qualification/arch_freeze_sha_ladder.md",
-    "docs/project/maintainers/qualification/arch_freeze_frz_acceptance_matrix.md",
-    "docs/project/maintainers/qualification/arch_freeze_b1_mandatory_dispositions.json",
-    "docs/project/maintainers/qualification/pdc_to_arch_freeze_residual_qualification.md",
-    "docs/project/maintainers/qualification/enterprise_debt_register/",
-    "docs/project/maintainers/qualification/ent_audit_x/od_ent_02_*",
-    "docs/project/maintainers/qualification/arch_freeze_program/held_path_freeze.v1.json",
-    "docs/project/maintainers/qualification/arch_freeze_program/rw_plan.v1.json",
-    "docs/project/maintainers/qualification/arch_freeze_program/rw_plan_bindings.v1.json",
-    "docs/project/maintainers/qualification/arch_freeze_program/known_red_register.v1.json",
-    "docs/project/maintainers/qualification/arch_freeze_program/sources.sha256",
-    "docs/project/maintainers/qualification/arch_freeze_program/mep-af2_v2.1.md",
-    "docs/project/maintainers/qualification/arch_freeze_program/operator_*",
-    "docs/project/maintainers/qualification/arch_freeze_program/manifests/",
-    "docs/project/maintainers/qualification/arch_freeze_program/continuation/red_first_*_result.json",
-    "docs/project/maintainers/qualification/arch_freeze_program/continuation/red_first_v5_red_classes_packet.md",
-    "docs/audit_results/",
-)
-DEV_PROTECTED = (
-    ".claude/settings*.json",
-    ".claude/hooks/",
-    ".cursor/hooks*",
-    "scripts/hooks/",
-    "agent-env/rules/",
-    "agent-env/agents/",
-    "agent-env/skills/igx-autonomy/",
-    "agent-env/skills/igx-run-plan/",
-    "governance/agent-control-plane/",
-    "governance/TRUSTED_POLICY_PIN.yaml",
-    "governance/merge_policy/",
-    "tests/unit/governance/test_claude_surface_unchanged.py",
-    "tests/unit/governance/fixtures/team_settings_base.json",
-    "tests/unit/governance/test_agent_merge_guard.py",
-    ".github/",
-    "scripts/governance/agent_merge.py",
-    "scripts/governance/igx_gov/",
-    "scripts/governance/sync_agent_env.py",
-)
-DEV_MERGEABLE = (
-    "intergrax/",
-    "agents/",
-    "applications/",
-    "platform_proofs/",
-    "tests/",
-    "docs/",
-    "coordination/*/SPEC.md",
-    "coordination/*/REPORT.md",
-)
-DEV_ELEVATED = (
-    "scripts/qualification/",
-    "tests/unit/governance/",
-    ".github/workflows/boundary-gates.yml",
-    ".github/workflows/rag-guard.yml",
-    ".github/workflows/llm-adapters-guard.yml",
-    "README.md",
-    "pyproject.toml",
-    "uv.lock",
-    "intergrax/*security*",
-    "intergrax/*authority*",
-    "intergrax/*authoriz*",
-    "intergrax/*sandbox*",
-    "agents/*security*",
-    "agents/*authority*",
-    "agents/*authoriz*",
-    "agents/*sandbox*",
-    "applications/*security*",
-    "applications/*authority*",
-    "applications/*authoriz*",
-    "applications/*sandbox*",
-    "platform_proofs/*security*",
-    "platform_proofs/*authority*",
-    "platform_proofs/*authoriz*",
-    "platform_proofs/*sandbox*",
-    "tests/*security*",
-    "tests/*authority*",
-    "tests/*authoriz*",
-    "tests/*sandbox*",
-)
+    "governance/merge_policy/protected_paths.yaml",
+]
 
 
 def policy() -> am.Policy:
     return am.load_policy(POLICY)
 
 
-@pytest.mark.parametrize("path", MOVED)
-def test_moved_paths_are_elevated_not_operator(path: str) -> None:
+@pytest.mark.parametrize("path", ELEVATED_PATHS)
+def test_elevated_paths_stay_elevated(path: str) -> None:
     assert am.path_tier(path, policy()) == "elevated"
-    assert not am.is_agent_mergeable(path, policy())
 
 
-@pytest.mark.parametrize("path", STAYS_OPERATOR)
-def test_everything_else_named_in_the_plan_stays_operator(path: str) -> None:
+@pytest.mark.parametrize("path", ORDINARY_PATHS)
+def test_paths_without_an_entry_are_ordinary(path: str) -> None:
+    assert am.path_tier(path, policy()) == "ordinary"
+
+
+@pytest.mark.parametrize("path", OPERATOR_PATHS)
+def test_control_plane_paths_stay_operator(path: str) -> None:
     assert am.path_tier(path, policy()) == "operator"
 
 
-MOVED_ENTRIES = {
-    f"{Q}arch_freeze_b1_mandatory_dispositions.json",
-    f"{Q}enterprise_debt_register/",
-    f"{AF}rw_plan.v1.json",
-    f"{AF}rw_plan_bindings.v1.json",
-    f"{AF}known_red_register.v1.json",
-    f"{AF}continuation/red_first_*_result.json",
-    "docs/audit_results/",
+CHECK_KINDS_BY_PATH = {
+    RED: "known_red",
+    DISP: "drift",
+    f"{Q}enterprise_debt_register/register.jsonl": "debt",
+    "pyproject.toml": "pyproject",
+    "uv.lock": "lock",
 }
 
 
-def test_deny_list_is_unchanged_apart_from_the_moved_entries() -> None:
-    """Compared with a literal snapshot of the development policy: dropping any other entry fails here."""
-    head = policy()
-    assert MOVED_ENTRIES <= set(DEV_NEVER) and not MOVED_ENTRIES & set(head.never)
-    assert [e for e in DEV_NEVER if e not in MOVED_ENTRIES] == list(head.never)
-    assert "tests/unit/governance/" in head.never
-    assert list(DEV_PROTECTED) == list(head.protected)
-    assert list(DEV_MERGEABLE) == list(head.mergeable)
-    assert set(head.elevated[:7]) == MOVED_ENTRIES and list(head.elevated[7:]) == list(DEV_ELEVATED)
+def test_the_content_dependent_entries_name_their_classifier() -> None:
+    data = yaml.safe_load(POLICY)
+    checks = {e["path"]: e["check"] for e in data["elevated"] if "check" in e}
+    for path, kind in CHECK_KINDS_BY_PATH.items():
+        assert checks.get(path) == kind, path
+    assert {*checks.values()} <= set(am.CHECK_KINDS)
+    assert not [e for e in data["operator_reserved"] if "check" in e]
 
 
-def test_old_key_name_is_read_and_both_names_are_refused() -> None:
-    old = am.load_policy(POLICY.replace("elevated:\n", "mandate_mergeable:\n", 1))
-    assert old.elevated == policy().elevated
-    with pytest.raises(ValueError, match="both"):
-        am.load_policy(POLICY + "mandate_mergeable:\n  - README.md\n")
+def test_the_policy_keeps_its_operator_reservations() -> None:
+    reserved = set(policy().reserved)
+    for path in (
+        "governance/merge_policy/",
+        "governance/agent-control-plane/",
+        "scripts/hooks/",
+        "scripts/governance/igx_gov/",
+        ".github/workflows/",
+        "AGENTS.md",
+        "CLAUDE.md",
+        "agent-env/rules/intergrax-core.md",
+    ):
+        assert path in reserved, path
+    assert "tests/unit/governance/" in policy().elevated
+    for gone in ("never", "protected", "mergeable"):
+        assert not hasattr(policy(), gone), gone
 
 
-@pytest.mark.parametrize("entry", [f"{Q}schemas/", f"{Q}iiac_x.json", "docs/audit_results/x/", f"{Q}other.json"])
-def test_an_elevated_entry_without_a_classifier_makes_the_policy_invalid(entry: str) -> None:
-    with pytest.raises(ValueError, match="no change classifier"):
-        am.load_policy(POLICY.replace("elevated:\n", f"elevated:\n  - {entry}\n", 1))
+def test_a_v1_policy_is_refused() -> None:
+    data = yaml.safe_load(POLICY)
+    data["schema"] = "intergrax.agent_merge_policy.v1"
+    data["never_agent_mergeable"] = ["x/"]
+    with pytest.raises(ValueError, match="schema mismatch"):
+        am.load_policy(yaml.safe_dump(data))
+
+
+@pytest.mark.parametrize("check", ["register", "refresh", "result", "new_file", "nonsense"])
+def test_an_unknown_check_makes_the_policy_invalid(check: str) -> None:
+    text = POLICY.replace("elevated:\n", f"elevated:\n  - {{path: x/unknown.json, why: t, check: {check}}}\n", 1)
+    with pytest.raises(ValueError, match="unknown or misplaced check"):
+        am.load_policy(text)
+
+
+def test_a_check_on_an_operator_entry_makes_the_policy_invalid() -> None:
+    text = POLICY.replace(
+        "operator_reserved:\n", "operator_reserved:\n  - {path: x/y.json, why: t, check: known_red}\n", 1
+    )
+    with pytest.raises(ValueError, match="unknown or misplaced check"):
+        am.load_policy(text)
+
+
+@pytest.mark.parametrize("pattern", ["*security*", "*secret*", "docs/*delegation*", "tests/*qualification*"])
+def test_a_name_word_pattern_is_refused(pattern: str) -> None:
+    text = POLICY.replace("elevated:\n", f"elevated:\n  - {{path: '{pattern}', why: t}}\n", 1)
+    with pytest.raises(ValueError, match="name-word pattern"):
+        am.load_policy(text)
 
 
 # --- classifiers -------------------------------------------------------------------------------------------------
@@ -296,28 +195,28 @@ def verdict(kind: str, old: str | None, new: str | None) -> str | None:
 
 def test_register_recognizes_a_correction_and_a_tightening() -> None:
     old = register()
-    assert verdict("register", old, old) is None
-    assert verdict("register", old, edit_row(old, "KR-01", status="PROVEN-ENV", evidence_delta="run @ abc")) is None
-    assert verdict("register", old, edit_row(old, "KR-02", status="FIXED")) is None  # NARROWED -> FIXED on a FIX row
-    assert verdict("register", old, edit_row(old, "KR-01", nodes=["a::1"])) is None  # one failing node fewer
-    assert verdict("register", old, edit_row(old, "KR-01", note="clarified")) is None
+    assert verdict("known_red", old, old) is None
+    assert verdict("known_red", old, edit_row(old, "KR-01", status="PROVEN-ENV", evidence_delta="run @ abc")) is None
+    assert verdict("known_red", old, edit_row(old, "KR-02", status="FIXED")) is None  # NARROWED -> FIXED on a FIX row
+    assert verdict("known_red", old, edit_row(old, "KR-01", nodes=["a::1"])) is None  # one failing node fewer
+    assert verdict("known_red", old, edit_row(old, "KR-01", note="clarified")) is None
 
 
 @pytest.mark.parametrize("proof", ["PENDING", "QUOTED", "n/a", "", None, "proven_here", "UNKNOWN_X"])
 def test_proven_env_needs_the_registers_own_env_proof(proof: str | None) -> None:
     old = edit_row(register(), "KR-01", env_proof=proof)
     new = edit_row(old, "KR-01", status="PROVEN-ENV", evidence_delta="run @ abc")
-    assert verdict("register", old, new) is not None
-    assert "env_proof" in (verdict("register", old, new) or "")
+    assert verdict("known_red", old, new) is not None
+    assert "env_proof" in (verdict("known_red", old, new) or "")
 
 
 def test_proven_env_follows_the_requirement_written_in_the_register() -> None:
     values = {"PROVEN-ENV": "disposition stays ENV; env_proof is CITED_RUN", "FIXED": "disposition stays FIX; g"}
     old = edit_row(register(status_values=values), "KR-01", env_proof="PROVEN_HERE")
     new = edit_row(old, "KR-01", status="PROVEN-ENV", evidence_delta="x")
-    assert verdict("register", old, new) is not None
+    assert verdict("known_red", old, new) is not None
     old = edit_row(old, "KR-01", env_proof="CITED_RUN")
-    assert verdict("register", old, edit_row(old, "KR-01", status="PROVEN-ENV", evidence_delta="x")) is None
+    assert verdict("known_red", old, edit_row(old, "KR-01", status="PROVEN-ENV", evidence_delta="x")) is None
 
 
 @pytest.mark.parametrize(
@@ -348,16 +247,16 @@ def test_proven_env_follows_the_requirement_written_in_the_register() -> None:
 )
 def test_register_weakening_or_unknown_shapes_are_not_recognized(mutate) -> None:  # noqa: ANN001
     old = register()
-    assert verdict("register", old, mutate(old)) is not None
+    assert verdict("known_red", old, mutate(old)) is not None
 
 
 def test_register_status_cannot_be_lowered() -> None:
     old = edit_row(register(), "KR-02", status="FIXED")
-    assert verdict("register", old, edit_row(old, "KR-02", status="NARROWED")) == "row KR-02: status lowered"
+    assert verdict("known_red", old, edit_row(old, "KR-02", status="NARROWED")) == "row KR-02: status lowered"
 
 
 def test_register_unparseable_old_side_is_not_recognized() -> None:
-    assert verdict("register", "{broken", register()) is not None
+    assert verdict("known_red", "{broken", register()) is not None
 
 
 def test_drift_recognizes_only_moved_line_numbers() -> None:
@@ -378,50 +277,26 @@ def test_drift_recognizes_only_moved_line_numbers() -> None:
         assert verdict("drift", old, new) is not None
 
 
-def test_refresh_recognizes_only_pin_and_timestamp_values() -> None:
-    old = json.dumps({"generated_at": "t1", "read_pin": "a", "tickets": [{"id": "T1", "lane": 2}], "lane_cap": 5})
-    assert (
-        verdict(
-            "refresh",
-            old,
-            json.dumps({"generated_at": "t2", "read_pin": "b", "tickets": [{"id": "T1", "lane": 2}], "lane_cap": 5}),
-        )
-        is None
-    )
-    for new in (
-        json.dumps({"generated_at": "t1", "read_pin": "a", "tickets": [{"id": "T1", "lane": 3}], "lane_cap": 5}),
-        json.dumps({"generated_at": "t1", "read_pin": "a", "tickets": [], "lane_cap": 5}),
-        json.dumps(
-            {"generated_at": "t1", "read_pin": "a", "tickets": [{"id": "T1", "lane": 2}], "lane_cap": 5, "n": 1}
-        ),
-        json.dumps({"generated_at": ["t1"], "read_pin": "a", "tickets": [{"id": "T1", "lane": 2}], "lane_cap": 5}),
-        "[1]",
-        "",
-    ):
-        assert verdict("refresh", old, new) is not None
+@pytest.mark.parametrize("kind", ["refresh", "result", "new_file", "register"])
+def test_the_removed_classifier_kinds_recognize_nothing(kind: str) -> None:
+    """Refresh, result, new-file and register were removed by design: the files are ordinary now, and a policy cannot
+    name them (``load_policy`` refuses the check); a stale kind never turns a change into a non-weakening one."""
+    old = json.dumps({"generated_at": "t1", "tickets": [{"id": "T1"}]})
+    new = json.dumps({"generated_at": "t2", "tickets": [{"id": "T1"}]})
+    assert verdict(kind, old, new) == "no classifier"
+    assert verdict(kind, None, new) is not None
+    assert verdict(kind, old, None) is not None
 
 
-def test_result_is_a_new_valid_file_or_a_provenance_refresh() -> None:
-    old = json.dumps(
-        {"schema": "s", "integration_head": "a", "generated_at": "t", "results": [{"id": 1, "pass": True}]}
-    )
-    assert verdict("result", None, old) is None
-    assert verdict("result", None, json.dumps({"no": "schema"})) is not None
-    assert verdict("result", None, "{") is not None
-    assert verdict("result", old, old.replace('"a"', '"b"')) is None
-    assert verdict("result", old, old.replace("true", "false")) is not None
-    assert verdict("result", old, None) is not None
+@pytest.mark.parametrize(("path", "tier"), [(RW, "elevated"), (BIND, "elevated"), (RESULT, "ordinary")])
+def test_a_former_refresh_or_result_file_is_ordinary_and_never_hides_a_control_plane_path(path: str, tier: str) -> None:
+    assert am.path_tier(path, policy()) == tier
+    pr = G.elevated_pr(files=[{"path": path}, {"path": "scripts/hooks/x.py"}])
+    v = am.evaluate(TreeRunner(pr, {}, {}), policy(), pr, expect_sha=G.HEAD, session=G.MERGER)
+    assert v.operator_paths == ["scripts/hooks/x.py"] and v.tier == "operator" and v.code == am.EXIT_HUMAN
 
 
-def test_directory_entries_recognize_only_a_new_file() -> None:
-    assert verdict("new_file", None, "text") is None
-    assert verdict("new_file", None, "") is None
-    assert verdict("new_file", "old", "new") is not None
-    assert verdict("new_file", "old", None) is not None
-    assert verdict("new_file", None, None) is not None
-
-
-@pytest.mark.parametrize("kind", ["register", "drift", "refresh"])
+@pytest.mark.parametrize("kind", ["known_red", "drift", "debt", "decisions"])
 def test_file_entries_do_not_accept_an_added_or_deleted_file(kind: str) -> None:
     assert verdict(kind, None, "{}") is not None
     assert verdict(kind, "{}", None) is not None
@@ -493,31 +368,35 @@ def test_a_deleted_or_unreadable_file_is_operator() -> None:
     assert decide(RED, register(), "{broken").operator_paths == [RED]
 
 
-def test_a_new_file_under_a_directory_entry_is_elevated_a_modified_one_is_operator() -> None:
-    assert decide(DEBT, None, "{}").operator_paths == []
-    assert decide(AUDIT, None, "# new").tier == "elevated"
-    assert decide(DEBT, "{}", "{} ").operator_paths == [DEBT]
-    assert decide(AUDIT, "# a", None).operator_paths == [AUDIT]
+DEBT_REGISTER = f"{Q}enterprise_debt_register/register.jsonl"
 
 
-def test_a_failed_tree_read_never_looks_like_a_new_file() -> None:
+def test_a_new_file_under_a_plain_elevated_entry_is_elevated_a_checked_file_added_or_deleted_is_operator() -> None:
+    assert decide(AUDIT, None, "# new").tier == "elevated" and decide(AUDIT, None, "# new").operator_paths == []
+    assert decide(DEBT_REGISTER, None, "{}").operator_paths == [DEBT_REGISTER]  # a checked file: added
+    assert decide(DEBT_REGISTER, "{}", None).operator_paths == [DEBT_REGISTER]  # a checked file: deleted
+    assert decide(DEBT, "{}", "{} ").operator_paths == [DEBT]  # a reserved file: any change
+
+
+def test_a_failed_base_read_of_a_checked_file_is_never_a_recognized_change() -> None:
     class Broken(TreeRunner):
         def __call__(self, cmd: Sequence[str]) -> tuple[int, str, str]:
-            if list(cmd)[:2] == ["git", "ls-tree"] and "--" in list(cmd) and list(cmd)[3] == "base":
+            if list(cmd)[:2] == ["git", "show"] and str(cmd[2]).startswith("base:"):
                 return 128, "", "boom"
             return super().__call__(cmd)
 
-    pr = G.elevated_pr(files=[{"path": AUDIT}])
-    v = am.evaluate(Broken(pr, {}, {AUDIT: "x"}), policy(), pr, expect_sha=G.HEAD, session=G.MERGER)
-    assert v.operator_paths == [AUDIT]
+    pr = G.elevated_pr(files=[{"path": RED}])
+    old = register()
+    v = am.evaluate(Broken(pr, {RED: old}, {RED: old}), policy(), pr, expect_sha=G.HEAD, session=G.MERGER)
+    assert v.operator_paths == [RED] and v.code == am.EXIT_HUMAN
 
 
 def test_a_moved_path_beside_an_operator_path_keeps_the_operator_decision() -> None:
-    pr = G.elevated_pr(files=[{"path": RED}, {"path": "scripts/x.py"}])
+    pr = G.elevated_pr(files=[{"path": RED}, {"path": "scripts/hooks/x.py"}])
     old = register()
     runner = TreeRunner(pr, {RED: old}, {RED: old})
     v = am.evaluate(runner, policy(), pr, expect_sha=G.HEAD, session=G.MERGER)
-    assert v.operator_paths == ["scripts/x.py"] and v.tier == "operator"
+    assert v.operator_paths == ["scripts/hooks/x.py"] and v.tier == "operator"
 
 
 def test_expect_tier_binds_the_merge(capsys: pytest.CaptureFixture[str]) -> None:
@@ -544,19 +423,19 @@ def test_expect_tier_binds_the_merge(capsys: pytest.CaptureFixture[str]) -> None
             dry_run=True,
             run=runner,
             policy_text=POLICY,
-            expect_tier="product",
+            expect_tier="ordinary",
         )
         == am.EXIT_OK
     )
-    assert "tier product" in capsys.readouterr().out
+    assert "tier ordinary" in capsys.readouterr().out
 
 
 def test_register_terminal_statuses_do_not_swap() -> None:
     fixed = edit_row(register(), "KR-02", status="FIXED")
-    assert verdict("register", fixed, edit_row(fixed, "KR-02", status="PROVEN-ENV", evidence_delta="x")) is not None
+    assert verdict("known_red", fixed, edit_row(fixed, "KR-02", status="PROVEN-ENV", evidence_delta="x")) is not None
     proven = edit_row(edit_row(register(), "KR-01", status="PROVEN-ENV"), "KR-01", evidence_delta="x")
-    assert verdict("register", proven, edit_row(proven, "KR-01", status="FIXED")) is not None
-    assert verdict("register", fixed, edit_row(fixed, "KR-02", evidence_delta="newer run")) is None  # same status kept
+    assert verdict("known_red", proven, edit_row(proven, "KR-01", status="FIXED")) is not None
+    assert verdict("known_red", fixed, edit_row(fixed, "KR-02", evidence_delta="newer run")) is None  # same status kept
 
 
 def test_register_pairing_comes_from_the_registers_own_status_values() -> None:
@@ -564,6 +443,6 @@ def test_register_pairing_comes_from_the_registers_own_status_values() -> None:
     flipped = json.loads(old)
     flipped["status_values"]["FIXED"] = "disposition stays ENV; reversed on purpose"
     old_text, new_text = json.dumps(flipped), edit_row(json.dumps(flipped), "KR-01", status="FIXED", evidence_delta="x")
-    assert verdict("register", old_text, new_text) is None  # the pairing follows the register
+    assert verdict("known_red", old_text, new_text) is None  # the pairing follows the register
     broken = {**json.loads(old), "status_values": {"FIXED": 3, "NARROWED": "n", "PROVEN-ENV": "p"}}
-    assert verdict("register", json.dumps(broken), edit_row(json.dumps(broken), "KR-02", status="FIXED")) is not None
+    assert verdict("known_red", json.dumps(broken), edit_row(json.dumps(broken), "KR-02", status="FIXED")) is not None

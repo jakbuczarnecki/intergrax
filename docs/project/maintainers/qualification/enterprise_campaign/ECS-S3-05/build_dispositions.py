@@ -30,7 +30,19 @@ CORRECTED_NOW = {
 
 # Delivered earlier, verified on current development by reading the owner document (not only by the earlier record).
 VERIFIED_PATHS = {
-    "EQOA-A2-014": ["docs/project/maintainers/qualification/ARCH_FREEZE_INDEPENDENT_AUDIT_AND_CLOSURE_MATRIX.md"],
+    "EQOA-A2-026": [
+        "docs/project/maintainers/qualification/CERT_CAMPAIGN_DELEGATED_DECISIONS_2026-11-07.md",
+        "docs/project/maintainers/qualification/iiac_evidence/QUAL-X/audit/AUD-QUALX/AUDIT_REPORT.md",
+        "docs/project/maintainers/qualification/iiac_evidence/SKILL-X/audit/AUD-SKILLX/AUDIT_REPORT.md",
+        "docs/project/maintainers/qualification/iiac_evidence/TOOL-LIFE-X/audit/AUD-TOOLLIFE/AUDIT_REPORT.md",
+    ],
+    "EQOA-A2-032": ["docs/project/maintainers/qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md"],
+    "EQOA-A7-002": [
+        "docs/project/maintainers/qualification/ARCH_FREEZE_CLOSED_WORLD_GAP_REGISTER.md",
+        "docs/project/maintainers/qualification/DIAGNOSTIC_GAP_LEDGER.md",
+        "docs/project/architecture/DIAGNOSTICS.md",
+    ],
+    "EQOA-A8-019": ["scripts/docs/check_docs_domain_pairs.py"],
     "EQOA-A3-003": ["docs/project/maintainers/qualification/platform_domain_completeness/PDC_INDEX.md"],
     "EQOA-A4-038": [
         "docs/project/capabilities/architecture/EVOL_X_CHANGE_SAFETY.md",
@@ -54,31 +66,137 @@ VERIFIED_PATHS = {
         "docs/project/maintainers/qualification/PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md",
     ],
     "EQOA-A8-009": ["docs/project/architecture/AUTONOMOUS_WORK.md"],
-    "EQOA-A8-018": [
-        "docs/project/capabilities/architecture/EVOL_X_CHANGE_SAFETY.md",
-        "docs/project/capabilities/architecture/MCP_SERVER.md",
-        "docs/project/capabilities/plan/MCP_SERVER.md",
-        "docs/project/maintainers/qualification/platform_domain_completeness/PDC_OWNERSHIP_MATRIX.md",
-    ],
 }
 
+M = "docs/project/maintainers/"
+MQ = M + "qualification/"
+ROADMAP = M + "plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md"
+CHECKLIST = MQ + "PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md"
+
+# Corrections of rows the independent verification (V-AUD) rejected: the persisting condition was removed in the owner document.
+VAUD_CORRECTED = {
+    "EQOA-A1-002": (
+        [ROADMAP],
+        "one PROD-Q parent status expression per DP-41: OPEN for the live-integration slice; the 2026-11-02 scoped closure is kept as dated history",
+    ),
+    "EQOA-A1-004": (
+        [ROADMAP],
+        "history and evidence markers carry no [x]; status cell grammar stated; DUP-X self-dependency removed; malformed rows repaired",
+    ),
+    "EQOA-A1-005": ([ROADMAP], "ECAP expanded next to the identifier taxonomy"),
+    "EQOA-A1-013": ([ROADMAP], "superseded PROD-Q ledger entries marked historical"),
+    "EQOA-A1-023": (
+        [
+            MQ + "AW_7C_A2_SCOPED_ADAPTIVE_INTEGRATION_QUALIFICATION.md",
+            M + "architecture/AW_7C_SCOPED_ADAPTIVE_INTEGRATION_EXECUTION.md",
+        ],
+        "stale CURRENT / READY FOR AUDIT lines marked superseded by the AW-7C roadmap row",
+    ),
+    "EQOA-A2-011": (
+        [ROADMAP],
+        "ledger pins at documentation-only commits labelled DOCS TREE PIN; rejection entry labelled",
+    ),
+    "EQOA-A2-014": ([ROADMAP], "wave-1 ledger status states the recorded scoped independent acceptance"),
+    "EQOA-A2-018": ([ROADMAP], "SCENARIO-FACTORY-X implementation status states the pre-freeze documentation closeout"),
+    "EQOA-A2-039": ([ROADMAP], "activation pin and MCP residual and process-deviation lists corrected"),
+    "EQOA-A3-006": ([CHECKLIST], "traceability annex gives SHA and record for PASS rows without one; no row changed"),
+    "EQOA-A3-029": ([CHECKLIST], "traceability annex gives SHA and record for PASS rows without one; no row changed"),
+    "EQOA-A8-018": (
+        ["docs/project/capabilities/plan/SCENARIO_FACTORY.md"],
+        "plan hub reflects the published pre-freeze phases and Proposed ADR-SFX-001..006",
+    ),
+}
+
+# V-AUD rejects among the 34 earlier DELIVERED_EARLIER rows: disposition kept (spec ECS-S3-09), remedy added here.
+# (paths, note, residual blocker or None)
+OPERATOR = "Operator"
+VAUD_REMEDIATED = {
+    "EQOA-A2-007": (
+        [
+            MQ + "GOV_X1_GOVERNANCE_AUTHORITY_BOUNDARY_RECERTIFICATION.md",
+            MQ + "AW_7C_A2_SCOPED_ADAPTIVE_INTEGRATION_QUALIFICATION.md",
+            MQ + "EBH_4_COMMUNICATION_COMPOSITION_BYPASS_CERTIFICATION.md",
+            M + "architecture/INT_CONFIG_REAL_X_EXISTING_CAPABILITY_CONFIGURATION_REALIZATION.md",
+            M + "architecture/S24_GAP_04_EXTERNAL_CONTRACT_SEMANTIC_COMPATIBILITY.md",
+        ],
+        "five records marked superseded by their roadmap status row",
+        None,
+    ),
+    "EQOA-A2-033": (
+        [],
+        "NOT delivered and NOT closed: the EBH-5/6/7 register rows still take no disposition (registers are "
+        "Operator-tier). The DELIVERED_EARLIER class is the earlier record, kept only because ECS-S3-09 requires "
+        "the 34 earlier dispositions unchanged; the blocker is the current state",
+        (
+            "Disposition of the open, recommended and tracked rows of the EBH-5, EBH-6 and EBH-7 decision registers (OD-EBH5-03/05/06, OD-EBH6-ADR-*, OD-EBH7-SCOPE-RESIDUAL).",
+            OPERATOR,
+        ),
+    ),
+    "EQOA-A2-036": (
+        [ROADMAP, MQ + "ent_audit_x/ENT_AUDIT_X_SHA_LADDER.md", MQ + "ent_audit_x/ENT_AUDIT_X_IIAC_CLOSURE_MATRIX.md"],
+        "current TES/W3/W4 pins stated, B6 labelled historical, delegation record pinned by commit",
+        ("Re-affirmation covering the W5 signing session ent-sign-w5-od-08-2026-11-11 (DP-07).", OPERATOR),
+    ),
+    "EQOA-A2-044": (
+        [
+            ROADMAP,
+            MQ + "ENTERPRISE_EXECUTION_SCALE_RESILIENCE_W4_PARENT_RECERTIFICATION.md",
+            MQ + "ENTERPRISE_EXECUTION_SCALE_RESILIENCE_W5_PARENT_RECERTIFICATION.md",
+            MQ + "ENTERPRISE_RUNTIME_INTELLIGENCE_W6_PARENT_RECERTIFICATION.md",
+        ],
+        "W4/W5/W6 records state that run logs or results are not retained and counts are not independently verifiable",
+        (
+            "Accept the W4/W5/W6 results as unevidenced, or order a replay with retained logs (C1).",
+            "Operator / HARNESS owner",
+        ),
+    ),
+    "EQOA-A2-046": (
+        [
+            MQ + "HARNESS_W7_HOST_01_CURRENT_HEAD_RECERTIFICATION.md",
+            MQ + "HARNESS_W8_BG_01_CURRENT_HEAD_RECERTIFICATION.md",
+            MQ + "HARNESS_RESIDUAL_SCHED_01_CURRENT_HEAD_RECERTIFICATION.md",
+            MQ + "HARNESS_FINAL_CURRENT_HEAD_CERTIFICATION.md",
+        ],
+        "GR6 strict-host and npsc42 nodes pass at 3b074fe19 (run record ECS_S3_05_RESIDUAL_NODES_RUN.md); the seven unrecorded W7 failures are stated as unclassified",
+        (
+            "Artefact or audit for HARNESS-W7/W8 and SCHED-01 (DP-09); the seven W7 run #4 failures have no recorded node IDs.",
+            "HARNESS owner / Operator",
+        ),
+    ),
+    "EQOA-A3-017": (
+        [MQ + "HARNESS_FINAL_CURRENT_HEAD_CERTIFICATION.md"],
+        "CE-02 assignment (ADR-PDC-02, DP-38) and FRZ-HRN SHAs and test selections recorded; row U stated as open residual",
+        (
+            "Closure of row U runtime-control transport parity; no CTRL-X record or parity test exists.",
+            "PDC-X (FRZ-HRN-08)",
+        ),
+    ),
+    "EQOA-A7-016": (
+        ["scripts/qualification/pdc_x_requirements.py", MQ + "platform_domain_completeness/PDC_GAP_REGISTER.md"],
+        "shared obligations D6-R014 and D8-R019 listed as aliases and counted once; D6-R022 stays D6-owned",
+        None,
+    ),
+    "EQOA-A7-022": (
+        [MQ + "mcp_server_x/MCP_SERVER_X_GAP_REGISTER.md"],
+        "closing task, SHA and state recorded for all 18 requirements",
+        None,
+    ),
+    "EQOA-A8-007": (
+        ["docs/project/architecture/PLATFORM_FOUNDATION.md"],
+        "Platform Foundation failure, recovery and lifecycle pointer added",
+        None,
+    ),
+}
+CORRECTED_NOW.update(VAUD_CORRECTED)
 OWNER_PROGRAM = "owner program"
 BLOCKED = {
     "EQOA-A2-015": (
         "Independent audit record for ENTERPRISE-FREEZE-CONTROL-01 is not in the repository; relabelling the roadmap row as operator-accepted or citing an audit record is an acceptance-status decision.",
         "ARCH-FREEZE owner program / Operator (reserved: qualification status)",
     ),
-    "EQOA-A2-026": (
-        "AUD-QUALX, AUD-SKILLX, AUD-TOOLLIFE dossiers and the master delegation record exist only as gitignored session files; publishing them needs Operator artifact release or an OD (no fabrication).",
-        "Operator (artifact release) / QUAL-X, SKILL-X, TOOL-LIFE-X owner programs",
-    ),
     "EQOA-A2-029": (
         "Auditor identity/session and independence basis for E01-PRE-01, E02-AUD-01 and B6 can only be recorded by the Operator or by a re-acceptance via an IIAC or delegated session.",
         "Operator / EBH-6 owner program",
-    ),
-    "EQOA-A2-032": (
-        "Marking ARCH_FREEZE_OPERATOR_DECISION_REGISTER ODs superseded by IIAC/PDC-X closures (or opening the missing ODs) changes decision statuses; each row needs the register owner's ruling.",
-        "ARCH-FREEZE owner program (Operator, decision register)",
     ),
     "EQOA-A3-001": (
         "Status column still holds historical 'PASS - SCOPED' on FRZ-EVOL-01/06/08/09/10 and others; moving the qualifier to a separate column changes qualification statuses of the freeze checklist (the allowed-status dictionary extension was withdrawn).",
@@ -100,10 +218,6 @@ BLOCKED = {
         "Boundary-gate extension (scripts/check_no_upward_application_imports.py to all of intergrax/) is a scripts change plus the independent audit noted in T-IGX-033-A; the import itself is already removed.",
         "Owner program (scripts ticket) / Operator scope decision",
     ),
-    "EQOA-A7-002": (
-        "Closed-world gap register, diagnostic ledger and debt register rows (for example FIND-FORMAL-B6, FIND-ACCEPTED-BASELINE) need status re-verification by the domain owners; domain docs decide the status.",
-        "ARCH-FREEZE and Observability owner programs",
-    ),
     "EQOA-A7-020": (
         "The two TRACE-X lineage rows remain READY FOR AUDIT with publication pending (SIGN-6, unpublished); superseding them or excluding them from the OPEN count is the roadmap owner's decision after signed publication.",
         "TRACE-X / roadmap owner (Operator signature SIGN-6)",
@@ -119,10 +233,6 @@ BLOCKED = {
     "EQOA-A7-035": (
         "Snapshot registers are regenerated or retired at the freeze SHA, which has not been reached.",
         "Operator (register owners) / ARCH-FREEZE owner program",
-    ),
-    "EQOA-A8-019": (
-        "Extending scripts/docs/check_docs_domain_pairs.py to all capability architecture files is a scripts change (README index half already complete via e1d67757f) or an Operator decision accepting the README exemption table.",
-        "Owner program (scripts ticket) / Operator",
     ),
 }
 
@@ -222,6 +332,14 @@ def main():
                 evidence=ev,
                 note=how + ((" ; commits " + ",".join(commits)) if commits else ""),
             )
+            if fid in VAUD_REMEDIATED:
+                paths, note, residual = VAUD_REMEDIATED[fid]
+                row["evidence"] = [e for e in ev if e["path"] not in paths] + [
+                    {"path": q, "revision": "this change"} for q in paths
+                ]
+                row["note"] += " ; after V-AUD: " + note
+                if residual:
+                    row["blocker"] = {"needed_decision": residual[0], "deciding_authority": residual[1]}
         rows.append(row)
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         for r in rows:

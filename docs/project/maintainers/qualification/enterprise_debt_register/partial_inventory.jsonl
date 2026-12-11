@@ -1,0 +1,6 @@
+{"reg_id": "EDER-D-0023", "partial": true, "basis": "docs/project/maintainers/qualification/DIAGNOSTIC_GAP_LEDGER.md@77c245cdd2fb17e4a60e4759312aaa21ac4849e5: DG-001 Status is PARTIALLY ADDRESSED; qualification result states Partial (DG-001 overall)"}
+{"reg_id": "EDER-D-0024", "partial": true, "basis": "docs/project/maintainers/qualification/DIAGNOSTIC_GAP_LEDGER.md@77c245cdd2fb17e4a60e4759312aaa21ac4849e5: DG-001 Status is PARTIALLY ADDRESSED / ROOT CAUSE LOCALIZED"}
+{"reg_id": "EDER-F-0091", "partial": false, "basis": "closed in register.jsonl; closure_evidence and independent_audit_ref under ECS-S5-19"}
+{"reg_id": "EDER-F-0134", "partial": false, "basis": "closed in register.jsonl; closure_evidence and independent_audit_ref under ECS-S5-20"}
+{"reg_id": "EDER-F-0158", "partial": false, "basis": "closed in register.jsonl; closure_evidence and independent_audit_ref under ECS-S5-20"}
+{"reg_id": "EDER-F-0159", "partial": false, "basis": "closed in register.jsonl; closure_evidence and independent_audit_ref under ECS-S5-15"}

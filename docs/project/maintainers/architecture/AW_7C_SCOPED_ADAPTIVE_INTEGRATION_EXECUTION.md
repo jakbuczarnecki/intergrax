@@ -1,5 +1,7 @@
 # AW-7C-P1-ARCH — Scoped Adaptive Integration Execution Architecture Lock
 
+> **Status owner note (ECS-S3-05, EQOA-A1-023):** the stage status is owned by the `AW-7C` row of the [completion roadmap](../plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md): `[x] CLOSED` @ `2fab207f3e850f1b339523587a19906ea1e9b292`, production mechanism baseline `f8a0af31fa3c9c5320c7dec0df6de8f9f8caf95d`. Status lines below that read `CURRENT`, `READY FOR AUDIT`, `BLOCKED` or similar are the historical state at submission and are superseded. This note repeats no independence claim and changes no status.
+
 ## 1. Status and scope
 
 | Field | Value |

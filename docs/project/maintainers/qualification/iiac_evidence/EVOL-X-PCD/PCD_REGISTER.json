@@ -3,29 +3,6 @@
   "stage_id": "EVOL-X",
   "entries": [
     {
-      "delta_id": "PCD-01",
-      "covered_paths": [
-        "testing_support/change_safety/discovery/closed_world.py",
-        "testing_support/change_safety/discovery/closed_world_gates.py",
-        "tests/qualification/evol_x/data/exclusion_register_cw12_baseline.v1.json"
-      ],
-      "base_key": "audited_implementation_sha",
-      "delta_audited_sha": "ae71b803f41bec84353cf9e8a2b776b3cfdb7224",
-      "audit_publication_sha": "d4dbda763c3577a4f414fe733e82e393a44895d6",
-      "evidence_index_path": "docs/project/maintainers/qualification/iiac_evidence/EVOL-X-PCD/PCD-01/EVIDENCE_INDEX.json",
-      "evidence_index_digest": "4415d868d8a80514a47824802b8bbd6f3b56d80683f9c6fa8c6b6aedd54cb834",
-      "manifest_path": "docs/project/maintainers/qualification/iiac_evidence/EVOL-X-PCD/PCD-01/iiac_audit_session_manifest.EVOL-X.pcd_01.json",
-      "manifest_digest": "0f3e3176a8c8e3e79e8ab1aa6fc81499ee653c0635043ce51e7f73deb8477bf0",
-      "certifier_disposition": {
-        "disposition": "ACCEPTED",
-        "certifier_agent_id": "certification-governance-agent",
-        "certifier_session_id": "subagent:certification-governance-agent:PCD-01",
-        "policy_version": "IIAC-2026-11-05.1",
-        "audit_report_digest": "44a9f1879086df3f741a471b3b87c95a9ce1a7e57b8a06fb03f8a4b39689dca3",
-        "findings_digest": "8525a81760f24d178075a49ad23e66379cbd690a6cbf26b26f9f1995baccb15a"
-      }
-    },
-    {
       "delta_id": "PCD-02",
       "covered_paths": [
         "testing_support/change_safety/evidence/p03.py",
@@ -72,6 +49,29 @@
         "policy_version": "IIAC-2026-11-05.1",
         "audit_report_digest": "8ea89fe90bbf567cf3ac46471b56b0b563048c557221ce6f72f9152b41e00176",
         "findings_digest": "b63f349812c33291c072bfed8e1823934daeb463620ea093de618ccc7ecac560"
+      }
+    },
+    {
+      "delta_id": "PCD-04",
+      "covered_paths": [
+        "testing_support/change_safety/discovery/closed_world.py",
+        "testing_support/change_safety/discovery/closed_world_gates.py",
+        "tests/qualification/evol_x/data/exclusion_register_cw12_baseline.v1.json"
+      ],
+      "base_key": "audited_implementation_sha",
+      "delta_audited_sha": "baeb1ba7c0fbb9a79b98c679d60cffb268a0b18d",
+      "audit_publication_sha": "42cd2814d476fe89952675119c02b85f28e518f2",
+      "evidence_index_path": "docs/project/maintainers/qualification/iiac_evidence/EVOL-X-PCD/PCD-04/EVIDENCE_INDEX.json",
+      "evidence_index_digest": "d78f40f9b9f7b4d5e063f8333d91c6d2c7ae7acd2ecd98af1918f131001d2c80",
+      "manifest_path": "docs/project/maintainers/qualification/iiac_evidence/EVOL-X-PCD/PCD-04/iiac_audit_session_manifest.EVOL-X.pcd_04.json",
+      "manifest_digest": "b053766c188ab9c48fbae7e812c79e4a89d20b9918886f5d0ce9034f4efbb37e",
+      "certifier_disposition": {
+        "disposition": "ACCEPTED",
+        "certifier_agent_id": "certification-governance-agent",
+        "certifier_session_id": "subagent:certification-governance-agent:PCD-04",
+        "policy_version": "IIAC-2026-11-05.1",
+        "audit_report_digest": "413e8d47c52f9d665b78b76ddf670b915037afc6aeabcece02c5de3446f723da",
+        "findings_digest": "524c2944af2e9e27227673d7e1c8702815363bcd132802c4d1ec7ab1c508d7a7"
       }
     }
   ]

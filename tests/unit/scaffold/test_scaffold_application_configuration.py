@@ -7,7 +7,6 @@ import re
 from pathlib import Path
 
 import pytest
-
 from intergrax.scaffold.application_configuration_doc import (
     PLATFORM_CONFIGURATION_RELATIVE,
     render_application_configuration_doc,
@@ -21,9 +20,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.agent_os, pytest.mark.gate]
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _SETTING_HEADING = re.compile(r"^### ([A-Z][A-Z0-9_]*)$", re.MULTILINE)
 _ENV_ASSIGNMENT = re.compile(r"^(?:#\s*)?([A-Z][A-Z0-9_]*)=", re.MULTILINE)
-_PLATFORM_ENV_CALL = re.compile(
-    r'env\.(?:optional_str|str|int|bool|raw)\(\s*"([A-Z0-9_]+)"'
-)
+_PLATFORM_ENV_CALL = re.compile(r'env\.(?:optional_str|str|int|bool|raw)\(\s*"([A-Z0-9_]+)"')
 _FOREIGN_MARKERS = (
     "POC_TEMPLATE_",
     "LEGAL_",
@@ -86,9 +83,7 @@ def _assert_configuration_contract(
     expected_platform = (
         _REPO_ROOT / "docs" / "project" / "technical" / "guides" / "PLATFORM_CONFIGURATION.md"
     ).resolve()
-    layout_resolved = (
-        _REPO_ROOT / "applications" / names.pkg / "docs" / PLATFORM_CONFIGURATION_RELATIVE
-    ).resolve()
+    layout_resolved = (_REPO_ROOT / "applications" / names.pkg / "docs" / PLATFORM_CONFIGURATION_RELATIVE).resolve()
     assert layout_resolved == expected_platform
     assert expected_platform.is_file()
     assert resolved.name == "PLATFORM_CONFIGURATION.md"
@@ -110,16 +105,11 @@ def _assert_configuration_contract(
 
 
 def test_shared_setting_specs_match_settings_base_source() -> None:
-    src = (
-        _REPO_ROOT
-        / "intergrax"
-        / "applications"
-        / "_shared"
-        / "settings_loader.py"
-    ).read_text(encoding="utf-8")
-    platform_fn = src.split("def _load_platform_env", 1)[1].split(
-        "def load_application_settings_from_env", 1
-    )[0]
+    src = (_REPO_ROOT / "intergrax" / "applications" / "_shared" / "settings_loader.py").read_text(encoding="utf-8")
+    # The platform loader and the helpers it delegates single settings to.
+    platform_fn = src.split("def _resolve_mcp_mount_path_env", 1)[1].split("def load_application_settings_from_env", 1)[
+        0
+    ]
     loaded = _PLATFORM_ENV_CALL.findall(platform_fn)
     spec_suffixes = [spec.env_suffix for spec in application_setting_specs("lab")]
     assert spec_suffixes == list(dict.fromkeys(spec_suffixes))
@@ -190,9 +180,7 @@ def test_configuration_renderer_uses_caller_names_not_placeholders() -> None:
 
 def test_configuration_guidance_points_to_setting_specs_not_manual_duplication() -> None:
     lab_names = ScaffoldApplicationNames.resolve("alpha_probe", route_prefix="/v1/alpha", port=8111)
-    product_names = ScaffoldApplicationNames.resolve(
-        "alpha_product", route_prefix="/v1/alpha_product", port=8002
-    )
+    product_names = ScaffoldApplicationNames.resolve("alpha_product", route_prefix="/v1/alpha_product", port=8002)
     lab_doc = render_application_configuration_doc(names=lab_names, profile="lab")
     product_doc = render_application_configuration_doc(names=product_names, profile="product")
     for doc, settings_class in (

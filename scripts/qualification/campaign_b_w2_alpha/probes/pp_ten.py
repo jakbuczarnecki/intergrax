@@ -241,20 +241,32 @@ def _routing_profiles() -> tuple[Any, Any]:
     return SimpleNamespace(default=default, a=profile_a, b=profile_b), routing
 
 
+class _SharedAdapter:
+    """One adapter object used by both tenants: the worst case for record isolation."""
+
+
 def _interleaved_routing(module: Any, env: Any) -> dict[str, Any]:
     """Tenant A evaluates, tenant B evaluates, then A consumes, then B consumes (events, no sleeps)."""
     from intergrax.llm_adapters.routing import RoutingContext
+    from intergrax.runtime.wiring.llm_resolver import record_routing_evaluation
 
-    module.consume_routing_evaluation()  # clear leftovers from other imports
+    adapter = _SharedAdapter()
     a_evaluated, b_evaluated, a_consumed = threading.Event(), threading.Event(), threading.Event()
     out: dict[str, Any] = {"errors": []}
 
+    def evaluate(tenant_id: str) -> None:
+        module.evaluate_llm_routing(
+            env,
+            routing_context=RoutingContext(tenant_id=tenant_id),
+            on_evaluated=lambda item: record_routing_evaluation(adapter, item, tenant_id=tenant_id),
+        )
+
     def worker_a() -> None:
         try:
-            module.evaluate_llm_routing(env, routing_context=RoutingContext(tenant_id=_TENANT_A))
+            evaluate(_TENANT_A)
             a_evaluated.set()
             b_evaluated.wait(2.0)
-            out["a"] = module.consume_routing_evaluation()
+            out["a"] = module.consume_routing_evaluation(adapter, tenant_id=_TENANT_A)
         except BaseException as exc:  # noqa: BLE001
             out["errors"].append(f"a:{type(exc).__name__}:{exc}")
         finally:
@@ -264,10 +276,10 @@ def _interleaved_routing(module: Any, env: Any) -> dict[str, Any]:
     def worker_b() -> None:
         try:
             a_evaluated.wait(2.0)
-            module.evaluate_llm_routing(env, routing_context=RoutingContext(tenant_id=_TENANT_B))
+            evaluate(_TENANT_B)
             b_evaluated.set()
             a_consumed.wait(2.0)
-            out["b"] = module.consume_routing_evaluation()
+            out["b"] = module.consume_routing_evaluation(adapter, tenant_id=_TENANT_B)
         except BaseException as exc:  # noqa: BLE001
             out["errors"].append(f"b:{type(exc).__name__}:{exc}")
         finally:
@@ -295,6 +307,7 @@ def _judge_routing(label: str, out: dict[str, Any], extra: str = "") -> None:
     )
     assert got_a in (None, "model-a"), f"tenant A consumed the routing record of another tenant ({got_a})"
     assert got_b in (None, "model-b"), f"tenant B consumed the routing record of another tenant ({got_b})"
+    assert (got_a, got_b) == ("model-a", "model-b"), "a tenant lost its own routing record"
 
 
 def test_nt12a_tier1_routing_record_not_shared() -> None:
@@ -786,7 +799,8 @@ def test_nt15c_debug_app_callers_static_enumeration() -> None:
     strict_re = re.compile(r"ExecutionMode\.STRICT|production_mode|requires_harness_api_key|\bSTRICT\b")
     guard_re = re.compile(
         r"HarnessAuthState|harness_auth|require_harness_auth|resolve_harness_api_key|apply_harness_auth_middleware"
-        r"|wire_application_identity|INTERGRAX_HARNESS_API_KEY|require_agent_platform_admin_auth"
+        r"|wire_application_identity|bind_fail_closed_harness_identity"
+        r"|INTERGRAX_HARNESS_API_KEY|require_agent_platform_admin_auth"
     )
     rows: list[dict[str, Any]] = []
     for base in ("intergrax", "applications", "agents"):

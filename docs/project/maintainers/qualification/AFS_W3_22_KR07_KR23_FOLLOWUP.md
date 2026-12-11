@@ -45,6 +45,16 @@ The experimental edits for gaps 1 and 2 were reverted: they cannot turn 4F green
 
 KR-07: keep `red_class` FIX-OPEN. Add to `evidence_delta`: 1C and 2C pass against an in-memory stand-in at `8794fa531`; 4F is red at composition (the three gaps above). Closing needs the 4F composition decision and then a green dispatch of the job.
 
+## D5: strict composition over MongoDB (accepted)
+
+The Operator accepted the recommended option. The strict serving session now takes a caller-owned platform `DocumentStore` (`platform_document_store`), which must be conditional and partition-atomic; the lab compatibility authority is not used. HARDEN-4F composes the product STRICT host through that session, with the revision-bound authority, the durable continuation store and the real OTLP transport exporting over HTTP to a loopback receiver. External work and collaborative work providers are the strict qualification fakes.
+
+One 4F assertion followed a stale event shape: `error_type` is read from `payload["data"]` of `platform.diagnostic.subsystem_failure.v1`.
+
+The MongoDB proof is the dispatched run of `durable-diagnostics-external-proof`; its run id and result are recorded in the pull request. This document does not claim it.
+
+The three composition gaps above describe the state before this change. `test_harden_4c_clean_diagnostic_host_e2e.py` is not changed by it.
+
 ## KR-23: environment only
 
 Files: `tests/unit/applications/test_mcp_surface_opt_in.py`, `test_mcp_surface_opt_in_runtime.py`, `test_mcp_catalog_e2e_hung_server_qualification.py`.

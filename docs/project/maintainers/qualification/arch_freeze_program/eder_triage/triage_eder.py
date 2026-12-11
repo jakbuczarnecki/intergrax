@@ -528,6 +528,8 @@ def triage(rows: list[Row]) -> list[Row]:
         rid, finding = r["reg_id"], r["origin"]["id"]
         deferred = r["disposition"].startswith("DEFERRED") or r.get("snapshot_currency") == "DEFERRED"
         verdict: Row | None = ROW_RULES.get(rid)
+        if r["lifecycle_state"] == "CLOSED":
+            verdict = out("G00-CLOSED", "CLOSED", "", "Closed in the register.", r["closure_evidence"])
         if verdict is None and deferred:
             verdict = deferred_rule(r)
         if verdict is None and finding in s5:
@@ -558,6 +560,7 @@ def triage(rows: list[Row]) -> list[Row]:
 
 
 GROUP_RULES = {
+    "G00-CLOSED": "lifecycle_state CLOSED; nothing is proposed.",
     "G01-ROW": "Row-specific rule written in ROW_RULES, from the cited decision or source record.",
     "G02-DEFERRED": "disposition DEFERRED_* or snapshot_currency DEFERRED.",
     "G03-S5-NA": "ECS-S5 final disposition is refuted or evidenced no defect.",
@@ -605,6 +608,7 @@ def render_report(rows: list[Row], verdicts: list[Row]) -> str:
         if "PARTIAL" in " ".join([r["title"], *map(str, r.get("source_evidence_narrative") or [])])
     ]
     debt_refs = [r["reg_id"] for r in rows if any("DEBT" in str(x) for x in r.get("frz_refs") or [])]
+    assessed = len(read_jsonl(REGISTER.parent / "partial_inventory.jsonl"))
     digest = hashlib.sha256(REGISTER.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
     lines = [
         "# EDER triage proposal (AFS-W2-03 preparation)",
@@ -632,7 +636,7 @@ def render_report(rows: list[Row], verdicts: list[Row]) -> str:
         f"confirmation of an existing record, {flags.get('none', 0)} need none now. List: "
         "`EDER_TRIAGE_OPERATOR_LIST.md`; per row: `EDER_TRIAGE_PROPOSAL.jsonl`.",
         "",
-        "## Groups (rules apply in order G01 to G09, first match wins)",
+        "## Groups (rules apply in order G00 to G09, first match wins)",
         "",
         "| Group | Rows | Proposed | Rule | Example evidence |",
         "| --- | ---: | --- | --- | --- |",
@@ -645,18 +649,15 @@ def render_report(rows: list[Row], verdicts: list[Row]) -> str:
     lines += [
         f"| **Total** | **{len(verdicts)}** | | | |",
         "",
-        "## PARTIAL expression (Operator decision)",
+        "## PARTIAL expression",
         "",
-        f"No register field expresses PARTIAL (EDER-F-0182). {len(partial)} rows mention the word PARTIAL in "
-        f"their title or source narrative: {', '.join(partial) or 'none'}. A text match is not an inventory.",
+        "No register field expresses PARTIAL (EDER-F-0182). `enterprise_debt_register/partial_inventory.jsonl` is the "
+        f"source read by `eder_freeze_counters.py`: {assessed} of {len(rows)} rows assessed. A row is PARTIAL when its "
+        "source states that only part of the obligation is delivered (the Operator may overrule this meaning). The "
+        "counter reaches `ESTABLISHED_ZERO` only when every row is listed and none is PARTIAL.",
         "",
-        "Options: (a) a new schema field on every row; (b) a SHA-pinned inventory file listing `reg_id` and "
-        "PARTIAL yes/no, read by `eder_freeze_counters.py`; (c) derive from the source registers on each run.",
-        "",
-        "Recommended: **(b)**. Meaning: a row is PARTIAL when its source states that only part of the "
-        "obligation is delivered. No schema change, one reviewable file, the counter reaches "
-        "`ESTABLISHED_ZERO` only when every row is listed and none is PARTIAL. Consequence: a counter code "
-        "change and one elevated change; cost: a per-row source read.",
+        f"{len(partial)} rows mention the word PARTIAL in their title or source narrative: "
+        f"{', '.join(partial) or 'none'}. A text match is not an inventory.",
         "",
         "## Task references",
         "",
@@ -690,7 +691,7 @@ def render_operator_list(rows: list[Row], verdicts: list[Row]) -> str:
         "Cost of deciding nothing: the EDER freeze condition (PARTIAL = 0, DEFERRED = 0, every row disposed) "
         "cannot be met and AFS-W6-11 stays blocked.",
         "",
-        "Suggested order: (1) PARTIAL expression (see `EDER_TRIAGE_REPORT.md`); (2) G02 deferred; "
+        "Suggested order: (1) PARTIAL meaning (see `EDER_TRIAGE_REPORT.md`); (2) G02 deferred; "
         "(3) G08 collective batch; (4) G05 G1/G2 packages; (5) single rows.",
         "",
     ]

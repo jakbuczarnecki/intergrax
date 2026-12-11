@@ -9,5 +9,5 @@ algorithm: sha256-git-head-blob
 pins:
   governance/GOVERNANCE-MANIFEST.yaml: 6353eda87999f4ee3f9474e1a7c21dedcc072cc4faf8c7d10bf7c192cd75f5cb
   governance/policy-registry.yaml: 6e25efb5c07b0c89cc73007658274f8366a3a19b7d5d4be2b91946b8fe98a89b
-  governance/agent-control-plane/role_registry.yaml: 6c391dbaee03d8893df240f269383cf7905cc234a11b65f3a568b0641b4400d3
+  governance/agent-control-plane/role_registry.yaml: e1720425e891d2d5eb85e24a6d31672f7acd595c3ece915548ff67e30e2cb990
   governance/agent-control-plane/skill_routing_registry.yaml: 9814b9251091f16a287f186f751d077701e96c726ca0a19d582b17d996d6a837

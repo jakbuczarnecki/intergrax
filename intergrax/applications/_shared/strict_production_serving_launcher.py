@@ -75,6 +75,7 @@ from intergrax.contracts.governed_external_work_host_store_lifecycle import (
     OwnedGovernedExternalWorkHostStoreBundle,
 )
 from intergrax.contracts.provider_invocation_store import ProviderInvocationStore
+from intergrax.integrations.contracts.document_store import DocumentStore
 from intergrax.runtime.execution.continuation.durable_serialized_seal_store import (
     SerializedSealExecutionContinuationStateStore,
 )
@@ -430,6 +431,7 @@ def open_strict_production_serving_session(
     | None = None,
     owned_governed_external_work_host_store_bundle: (OwnedGovernedExternalWorkHostStoreBundle | None) = None,
     serving_package_trust: StrictServingPackageTrust | None = None,
+    platform_document_store: DocumentStore | None = None,
 ) -> StrictProductionServingSession:
     """
     Open one strict production serving session: lifecycle, reconciliation, handoff binding.
@@ -444,6 +446,9 @@ def open_strict_production_serving_session(
     The ACTIVE revision is re-checked for trust and revocation before its serving unit is
     reconciled, by the composed admin service or else over ``serving_package_trust``; with neither
     the session is refused. The check runs at open only, not per request.
+
+    ``platform_document_store`` binds a caller-owned provider store (conditional and
+    partition-atomic) as the host platform DocumentStore; the caller closes it after the session.
     """
     if application_composition is not None and serving_package_trust is not None:
         raise StrictProductionServingLauncherError(
@@ -484,6 +489,7 @@ def open_strict_production_serving_session(
                 owned_governed_external_work_host_store_bundle=(owned_governed_external_work_host_store_bundle),
                 serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
                 serving_revision_admission_builder=_serving_revision_admission_builder(serving_package_trust),
+                platform_document_store=platform_document_store,
             )
         except ProductionServingReconciliationError as reconcile_exc:
             raise StrictProductionServingLauncherError(str(reconcile_exc)) from reconcile_exc

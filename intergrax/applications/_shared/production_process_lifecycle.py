@@ -59,6 +59,7 @@ from intergrax.contracts.governed_external_work_host_store_lifecycle import (
     OwnedGovernedExternalWorkHostStoreBundle,
 )
 from intergrax.contracts.provider_invocation_store import ProviderInvocationStore
+from intergrax.integrations.contracts.document_store import DocumentStore
 from intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store import (
     SQLiteProviderInvocationStore,
     open_provider_invocation_store_at,
@@ -332,6 +333,7 @@ def open_production_process_lifecycle(
         Callable[[RuntimeRevision], None],
     ]
     | None = None,
+    platform_document_store: DocumentStore | None = None,
 ) -> ProductionProcessLifecycle:
     """
     Open one sanctioned production process lifecycle for supported A1 co-located deployment.
@@ -377,6 +379,7 @@ def open_production_process_lifecycle(
     try:
         durable_runtime = build_durable_production_agent_platform_runtime(
             agent_distribution_db,
+            platform_document_store=platform_document_store,
         )
         agent_platform_runtime = durable_runtime.agent_platform_runtime
         # Composed before any ``composition_builder`` runs: ``application_composition`` is the

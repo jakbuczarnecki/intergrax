@@ -1,5 +1,7 @@
 # EBH-6 — CORE Hardcoding Findings Register
 
+**EDER label:** `SNAPSHOT_AS_OF_8cf61e971a752428ea7eff04e36f1345af123319`
+
 > **Currency note:** historical implementer register; `CANDIDATE-RESOLVED` is the state at the pinned SHAs. The roadmap row for EBH-6 decides current stage status.
 
 | Field | Value |
