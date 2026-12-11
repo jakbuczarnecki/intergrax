@@ -19,11 +19,11 @@ from intergrax.contracts.provider_invocation import (
     ProviderInvocationOutcome,
     ProviderInvocationStatus,
 )
-from intergrax.contracts.provider_invocation_store import ProviderInvocationStore
-from intergrax.runtime.attestation.canonical_json import stable_payload_hash
 from intergrax.contracts.provider_invocation_store import (
     ProviderInvocationIntentWriteResult,
+    ProviderInvocationStore,
 )
+from intergrax.runtime.attestation.canonical_json import stable_payload_hash
 from intergrax.runtime.enterprise_reliability.provider_invocation_lifecycle import (
     admit_provider_invocation_intent,
     build_classified_provider_invocation_outcome,
@@ -75,8 +75,12 @@ class ProviderInvocationOrchestrationConsequentialEffectReliabilityBoundary(
 
     store: ProviderInvocationStore
     clock: Callable[[], datetime]
-    tenant_id: str = "platform"
+    tenant_id: str
     provider_id: str = _ORCHESTRATION_SLOT_PROVIDER_ID
+
+    def __post_init__(self) -> None:
+        if not self.tenant_id or not self.tenant_id.strip():
+            raise ValueError("tenant_id is required for orchestration effect reliability")
 
     def _mint_invocation(
         self,
@@ -103,6 +107,7 @@ class ProviderInvocationOrchestrationConsequentialEffectReliabilityBoundary(
         )
         return ProviderInvocation(
             invocation_id=invocation_id,
+            tenant_id=self.tenant_id,
             provider_id=self.provider_id,
             operation=f"topology_slot:{slot_id}",
             task_id=operation_id,
@@ -126,7 +131,10 @@ class ProviderInvocationOrchestrationConsequentialEffectReliabilityBoundary(
             operation_id=operation_id,
             idempotency_key=idempotency_key,
         )
-        prior_outcome = self.store.get_outcome(invocation.invocation_id)
+        prior_outcome = self.store.get_outcome(
+            invocation.invocation_id,
+            tenant_id=self.tenant_id,
+        )
         if prior_outcome is not None:
             self._raise_for_persisted_outcome(prior_outcome)
 
@@ -202,6 +210,7 @@ class ProviderInvocationOrchestrationConsequentialEffectReliabilityBoundary(
     ) -> None:
         outcome = build_classified_provider_invocation_outcome(
             invocation_id=invocation.invocation_id,
+            tenant_id=invocation.tenant_id,
             status=status,
             completed_at=self.clock(),
             operation_id=operation_id,

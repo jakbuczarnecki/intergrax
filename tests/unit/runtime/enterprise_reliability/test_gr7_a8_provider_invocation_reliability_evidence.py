@@ -8,7 +8,6 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 import pytest
-
 from intergrax.contracts.enterprise_reliability.effect_contract import (
     ExternalEffectCapabilitySupport,
     ExternalEffectCategory,
@@ -44,6 +43,9 @@ from intergrax.runtime.enterprise_reliability.provider_invocation_recovery impor
     decide_provider_invocation_recovery,
     execute_provider_invocation_recovery,
 )
+from intergrax.runtime.enterprise_reliability.provider_invocation_recovery_execution_validation import (
+    ProviderInvocationRecoveryExecutionBlockReason,
+)
 from intergrax.runtime.enterprise_reliability.provider_invocation_reliability_evidence import (
     emit_provider_invocation_reliability_fact,
     project_crash_ambiguity,
@@ -51,9 +53,6 @@ from intergrax.runtime.enterprise_reliability.provider_invocation_reliability_ev
     project_outcome_persisted,
     project_recovery_execution,
     project_repeat_attempt_linked,
-)
-from intergrax.runtime.enterprise_reliability.provider_invocation_recovery_execution_validation import (
-    ProviderInvocationRecoveryExecutionBlockReason,
 )
 
 pytestmark = pytest.mark.unit
@@ -84,6 +83,7 @@ class _FailingObserver:
 def _inv(**kwargs: object) -> ProviderInvocation:
     base = {
         "invocation_id": "inv-original",
+        "tenant_id": _TENANT,
         "provider_id": "prov-generic",
         "operation": "generic.effect.apply",
         "task_id": "task-1",
@@ -99,6 +99,7 @@ def _inv(**kwargs: object) -> ProviderInvocation:
 def _outcome(**kwargs: object) -> ProviderInvocationOutcome:
     base = {
         "invocation_id": "inv-original",
+        "tenant_id": _TENANT,
         "status": ProviderInvocationStatus.FAILED,
         "completed_at": _T0,
     }
@@ -172,13 +173,8 @@ def test_crash_ambiguity_distinct_from_unknown_outcome() -> None:
         ),
         observer,
     )
-    assert observer.facts[0].phase is (
-        ProviderInvocationReliabilityTracePhase.CRASH_AMBIGUITY_ADMITTED
-    )
-    assert (
-        observer.facts[0].dispatch_state
-        is ProviderInvocationRecoveryDispatchState.CRASH_AMBIGUITY
-    )
+    assert observer.facts[0].phase is (ProviderInvocationReliabilityTracePhase.CRASH_AMBIGUITY_ADMITTED)
+    assert observer.facts[0].dispatch_state is ProviderInvocationRecoveryDispatchState.CRASH_AMBIGUITY
 
 
 def test_recovery_decision_trace_includes_repeat_eligibility() -> None:
@@ -200,14 +196,10 @@ def test_recovery_decision_trace_includes_repeat_eligibility() -> None:
     assert ProviderInvocationReliabilityTracePhase.REPEAT_ELIGIBILITY_EVALUATED in kinds
     assert ProviderInvocationReliabilityTracePhase.RECOVERY_DECIDED in kinds
     eligibility_fact = next(
-        f
-        for f in observer.facts
-        if f.phase is ProviderInvocationReliabilityTracePhase.REPEAT_ELIGIBILITY_EVALUATED
+        f for f in observer.facts if f.phase is ProviderInvocationReliabilityTracePhase.REPEAT_ELIGIBILITY_EVALUATED
     )
     assert eligibility_fact.repeat_policy_id == "repeat-policy-test"
-    assert eligibility_fact.repeat_eligibility_verdict is (
-        ExternalEffectRepeatEligibilityVerdict.ELIGIBLE
-    )
+    assert eligibility_fact.repeat_eligibility_verdict is (ExternalEffectRepeatEligibilityVerdict.ELIGIBLE)
 
 
 def test_recovery_execution_blocked_trace_zero_mutations() -> None:

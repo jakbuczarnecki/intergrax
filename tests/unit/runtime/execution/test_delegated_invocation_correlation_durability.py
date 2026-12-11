@@ -6,11 +6,14 @@ from __future__ import annotations
 
 import ast
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
+from intergrax.applications._shared.delegated_invocation_correlation_wiring import (
+    resolve_delegated_invocation_correlation_for_host,
+)
+from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.contracts.delegated_execution_invocation_binding import (
     DelegatedExecutionInvocationBinding,
     mint_delegated_execution_invocation_binding,
@@ -28,10 +31,6 @@ from intergrax.contracts.delegated_execution_provider import (
     delegated_success_outcome,
     digest_delegated_execution_payload,
     digest_delegated_execution_request,
-)
-from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
-from intergrax.applications._shared.delegated_invocation_correlation_wiring import (
-    resolve_delegated_invocation_correlation_for_host,
 )
 from intergrax.contracts.delegated_invocation_correlation import (
     DelegatedInvocationCorrelationCompositionError,
@@ -76,19 +75,12 @@ from intergrax.runtime.nexus.budget.budget_models import RunBudget
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_SERVICE_MODULE = (
-    _REPO_ROOT / "intergrax" / "runtime" / "execution" / "delegated_execution" / "service.py"
-)
+_SERVICE_MODULE = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "delegated_execution" / "service.py"
 _CORRELATION_SERVICE_MODULE = (
-    _REPO_ROOT
-    / "intergrax"
-    / "runtime"
-    / "execution"
-    / "delegated_execution"
-    / "correlation_service.py"
+    _REPO_ROOT / "intergrax" / "runtime" / "execution" / "delegated_execution" / "correlation_service.py"
 )
 _PROVIDER_CONTRACT = _REPO_ROOT / "intergrax" / "contracts" / "delegated_execution_provider.py"
-_T0 = datetime(2026, 9, 7, 8, 0, 0, tzinfo=timezone.utc)
+_T0 = datetime(2026, 9, 7, 8, 0, 0, tzinfo=UTC)
 _UNLIMITED_LEDGER = create_execution_budget_ledger(RunBudget())
 
 _POLICY_DISABLED = DelegatedInvocationCorrelationDurabilityPolicy(
@@ -169,6 +161,7 @@ class _RecordingProvider:
             ),
             provider_invocation=ProviderInvocation.model_validate(
                 {
+                    "tenant_id": "tenant-delegated",
                     "invocation_id": "inv-correlation-1",
                     "provider_id": self._provider_id,
                     "operation": request.operation.operation,
@@ -182,6 +175,7 @@ class _RecordingProvider:
             ),
             provider_outcome=ProviderInvocationOutcome.model_validate(
                 {
+                    "tenant_id": "tenant-delegated",
                     "invocation_id": "inv-correlation-1",
                     "status": ProviderInvocationStatus.SUCCEEDED,
                     "completed_at": "2026-09-07T08:00:01+00:00",
@@ -294,6 +288,7 @@ async def _run_under_root(
             outcome = await service.execute_delegated(
                 payload=request,
                 operation=_operation(),
+                tenant_id="tenant-delegated",
             )
             captured.append(outcome)
             if outcome.category is not DelegatedExecutionOutcomeCategory.SUCCESS:
@@ -326,6 +321,7 @@ def _sample_binding(execution_id: str | None = None) -> DelegatedExecutionInvoca
         budget=DelegatedExecutionBudgetProjection(
             allocation_mode=DelegatedExecutionBudgetMode.SHARED,
         ),
+        tenant_id="tenant-delegated",
     )
     request_digest = digest_delegated_execution_request(
         context=context,
@@ -334,6 +330,7 @@ def _sample_binding(execution_id: str | None = None) -> DelegatedExecutionInvoca
     )
     invocation = ProviderInvocation.model_validate(
         {
+            "tenant_id": "tenant-delegated",
             "invocation_id": "inv-sample",
             "provider_id": "recording_fake",
             "operation": operation.operation,
@@ -413,8 +410,7 @@ def test_s2c_t4_conflicting_write() -> None:
 
 
 @pytest.mark.skip(reason="delegated correlation is execution-scoped; no tenant dimension in S2A")
-def test_s2c_t5_wrong_tenant() -> None:
-    ...
+def test_s2c_t5_wrong_tenant() -> None: ...
 
 
 def test_s2c_t6_storage_corruption() -> None:
@@ -527,7 +523,7 @@ async def test_s2c_t17_persistence_failure_after_successful_binding() -> None:
 
 def test_s2c_optional_store_skips_persistence() -> None:
     store = CountingCorrelationStore()
-    service = delegated_execution_service(
+    delegated_execution_service(
         _RecordingProvider(),
         ledger=_UNLIMITED_LEDGER,
         correlation_durability_policy=_POLICY_DISABLED,

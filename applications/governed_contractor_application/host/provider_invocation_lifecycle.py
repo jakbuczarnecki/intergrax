@@ -9,15 +9,6 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import TypeVar
 
-from intergrax.runtime.enterprise_reliability.provider_invocation_reliability_dispatch_context import (
-    ProviderInvocationReliabilityDispatchContext,
-)
-
-from external_contractor_adapter.external_effect_outcome_projection import (
-    ExternalWorkSideEffectObservation,
-    project_external_work_side_effect_to_effect_outcome,
-)
-from external_contractor_adapter.schemas.adapt_result import ExternalWorkAdapterResult
 from intergrax.contracts.enterprise_reliability.outcome import ExternalEffectOutcome
 from intergrax.contracts.provider_invocation import (
     ProviderInvocation,
@@ -34,15 +25,24 @@ from intergrax.contracts.provider_invocation_store import (
     provider_invocation_outcomes_equivalent,
     provider_invocations_equivalent,
 )
+from intergrax.runtime.attestation.canonical_json import stable_payload_hash
 from intergrax.runtime.enterprise_reliability.provider_invocation_lifecycle import (
     admit_provider_invocation_intent,
 )
-from intergrax.runtime.attestation.canonical_json import stable_payload_hash
+from intergrax.runtime.enterprise_reliability.provider_invocation_reliability_dispatch_context import (
+    ProviderInvocationReliabilityDispatchContext,
+)
 from intergrax.runtime.enterprise_reliability.provider_invocation_reliability_early_lifecycle import (
     emit_dispatch_attempted,
     emit_intent_persisted,
     emit_intent_persistence_failed,
 )
+
+from external_contractor_adapter.external_effect_outcome_projection import (
+    ExternalWorkSideEffectObservation,
+    project_external_work_side_effect_to_effect_outcome,
+)
+from external_contractor_adapter.schemas.adapt_result import ExternalWorkAdapterResult
 
 T = TypeVar("T")
 
@@ -59,7 +59,10 @@ def persist_provider_invocation_intent(
 ) -> None:
     """Write-before-effect: raises on conflict or infrastructure failure."""
     try:
-        existing = store.get_invocation(invocation.invocation_id)
+        existing = store.get_invocation(
+            invocation.invocation_id,
+            tenant_id=invocation.tenant_id,
+        )
         if existing is not None:
             if provider_invocations_equivalent(existing, invocation):
                 return
@@ -79,7 +82,7 @@ def persist_provider_invocation_outcome(
 ) -> None:
     """Post-dispatch outcome durability — never retries provider."""
     try:
-        existing = store.get_outcome(outcome.invocation_id)
+        existing = store.get_outcome(outcome.invocation_id, tenant_id=outcome.tenant_id)
         if existing is not None:
             if provider_invocation_outcomes_equivalent(existing, outcome):
                 return
@@ -114,6 +117,7 @@ def classify_provider_invocation_status(
 def build_provider_invocation_outcome(
     *,
     invocation_id: str,
+    tenant_id: str,
     status: ProviderInvocationStatus,
     completed_at: datetime,
     adapter_result: ExternalWorkAdapterResult,
@@ -122,28 +126,19 @@ def build_provider_invocation_outcome(
 ) -> ProviderInvocationOutcome:
     return ProviderInvocationOutcome(
         invocation_id=invocation_id,
+        tenant_id=tenant_id,
         status=status,
         completed_at=completed_at,
         response_digest=stable_payload_hash(
             {
                 "execution_id": execution_id,
                 "action": action,
-                "status": (
-                    adapter_result.status.value
-                    if adapter_result.status is not None
-                    else "unknown"
-                ),
+                "status": (adapter_result.status.value if adapter_result.status is not None else "unknown"),
                 "invocation_status": status.value,
             }
         ),
-        external_status=(
-            adapter_result.status.value if adapter_result.status is not None else None
-        ),
-        error_code=(
-            adapter_result.error_code.value
-            if adapter_result.error_code is not None
-            else None
-        ),
+        external_status=(adapter_result.status.value if adapter_result.status is not None else None),
+        error_code=(adapter_result.error_code.value if adapter_result.error_code is not None else None),
     )
 
 

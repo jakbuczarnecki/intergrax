@@ -4,13 +4,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from decimal import Decimal
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Final
 
 import pytest
-
 from applications.governed_contractor_application.host.external_work_enterprise_reliability_bridge import (
     GovernedExternalWorkEnterpriseReliabilityBridge,
 )
@@ -21,30 +19,19 @@ from applications.governed_contractor_application.tests.host.gr6_collaborative_w
     gr6_seeded_collaborative_work_repositories,
 )
 from applications.governed_contractor_application.tests.host.test_gr7_a2_external_work_erl_bridge import (
-    RecordingAdmissionPort,
     _PRINCIPAL,
     _TENANT,
     _WORKSPACE,
+    RecordingAdmissionPort,
     _create_meta,
     _policy_bundle,
-)
-from external_contractor_adapter.tests.fakes.deterministic_external_work import (
-    DeterministicExternalWorkFake,
-)
-from governed_contractor_application.host.lifecycle_states import GovernedExternalWorkHostState
-from governed_contractor_application.host.stores import (
-    InMemoryContinuationStateStore,
-    InMemoryGovernedExecutionStore,
-    InMemoryPolicyBundleArtifactStore,
-    InMemoryProofReceiptStore,
-)
-from intergrax.contracts.governed_external_work_provider_invocation_identity import (
-    derive_governed_external_work_create_provider_invocation_id,
 )
 from intergrax.contracts.external_work_provider_capabilities import (
     quote_first_partner_capability_fixture,
 )
-from external_contractor_adapter.side_effect_actions import ACTION_CREATE_EXTERNAL_WORK
+from intergrax.contracts.governed_external_work_provider_invocation_identity import (
+    derive_governed_external_work_create_provider_invocation_id,
+)
 from intergrax.contracts.provider_invocation import ProviderInvocation
 from intergrax.contracts.provider_invocation_store import (
     ProviderInvocationIntentWriteResult,
@@ -59,15 +46,28 @@ from tests.unit.runtime.governance.gr3_test_support import (
     default_gr3_identity_bundle,
 )
 
+from external_contractor_adapter.side_effect_actions import ACTION_CREATE_EXTERNAL_WORK
+from external_contractor_adapter.tests.fakes.deterministic_external_work import (
+    DeterministicExternalWorkFake,
+)
+from governed_contractor_application.host.lifecycle_states import GovernedExternalWorkHostState
+from governed_contractor_application.host.stores import (
+    InMemoryContinuationStateStore,
+    InMemoryGovernedExecutionStore,
+    InMemoryPolicyBundleArtifactStore,
+    InMemoryProofReceiptStore,
+)
+
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
-_T0: Final = datetime(2026, 10, 18, 8, 0, 0, tzinfo=timezone.utc)
+_T0: Final = datetime(2026, 10, 18, 8, 0, 0, tzinfo=UTC)
 _PROVIDER: Final = "gec3_deterministic_fake"
 _CREATE_IDEMP: Final = "idem-impl01-create"
 _OTHER_IDEMP: Final = "idem-impl01-other-create"
 
 # NOT PROVEN — pytest=0 until operator authorization (one foreground process, -p no:xdist):
-# uv run pytest -p no:xdist tests/unit/applications/governed_contractor/test_prod_q_r1_r7_q_impl_01_stable_create_invocation_identity.py -q
+# uv run pytest -p no:xdist -q \
+#     tests/unit/applications/governed_contractor/test_prod_q_r1_r7_q_impl_01_stable_create_invocation_identity.py
 
 
 def _build_runtime(
@@ -177,9 +177,9 @@ def test_impl01_same_create_retry_no_second_provider_dispatch(tmp_path: Path) ->
     )
     assert fake.create_calls == 1
     inv_id = first.governed_result.provider_invocation.invocation_id
-    intent_after_first = pis.get_invocation(inv_id)
+    intent_after_first = pis.get_invocation(inv_id, tenant_id=_TENANT)
     assert intent_after_first is not None
-    outcome_after_first = pis.get_outcome(inv_id)
+    outcome_after_first = pis.get_outcome(inv_id, tenant_id=_TENANT)
 
     execution_store._states.clear()
     execution_store._results.clear()
@@ -195,12 +195,9 @@ def test_impl01_same_create_retry_no_second_provider_dispatch(tmp_path: Path) ->
     assert fake.create_calls == 1
     assert second.governed_result is None
     assert second.state is GovernedExternalWorkHostState.EXECUTION_OUTCOME_UNKNOWN
-    assert pis.get_invocation(inv_id) == intent_after_first
-    assert (
-        pis.insert_invocation_if_absent(intent_after_first)
-        is ProviderInvocationIntentWriteResult.EQUIVALENT_NOOP
-    )
-    assert pis.get_outcome(inv_id) == outcome_after_first
+    assert pis.get_invocation(inv_id, tenant_id=_TENANT) == intent_after_first
+    assert pis.insert_invocation_if_absent(intent_after_first) is ProviderInvocationIntentWriteResult.EQUIVALENT_NOOP
+    assert pis.get_outcome(inv_id, tenant_id=_TENANT) == outcome_after_first
 
 
 def test_impl01_sqlite_pis_restart_same_create_no_second_dispatch(tmp_path: Path) -> None:
@@ -230,7 +227,7 @@ def test_impl01_sqlite_pis_restart_same_create_no_second_dispatch(tmp_path: Path
     )
     assert fake.create_calls == 1
     assert second.state is GovernedExternalWorkHostState.EXECUTION_OUTCOME_UNKNOWN
-    assert pis_b.get_invocation(inv_id) is not None
+    assert pis_b.get_invocation(inv_id, tenant_id=_TENANT) is not None
 
 
 def test_impl01_different_execution_id_admits_second_create(tmp_path: Path) -> None:
@@ -280,6 +277,7 @@ def test_impl01_legacy_random_invocation_id_preserved_when_ger_survives(tmp_path
         idempotency_key=_CREATE_IDEMP,
         request_digest="sha256:" + ("aa" * 32),
         started_at=_T0,
+        tenant_id=_TENANT,
     )
     pis.insert_invocation_if_absent(legacy_inv)
 
@@ -298,7 +296,7 @@ def test_impl01_legacy_random_invocation_id_preserved_when_ger_survives(tmp_path
         principal_id=_PRINCIPAL,
         idempotency_key=_CREATE_IDEMP,
         provider_invocation=legacy_inv,
-        provider_outcome=_outcome(invocation_id=legacy_id),
+        provider_outcome=_outcome(invocation_id=legacy_id, tenant_id=_TENANT),
         proof=_proof(
             task_id=str(task_id),
             run_id=str(run_id),

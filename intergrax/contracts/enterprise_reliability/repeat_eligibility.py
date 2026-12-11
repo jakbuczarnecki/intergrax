@@ -148,6 +148,13 @@ def evaluate_external_effect_repeat_eligibility(
             detail="provider outcome not durably recorded",
         )
 
+    if outcome.tenant_id != invocation.tenant_id:
+        return _deny(
+            invocation,
+            ExternalEffectRepeatEligibilityReason.DENIED_INVALID_STATE,
+            detail="outcome tenant_id mismatch",
+        )
+
     if outcome.invocation_id != invocation.invocation_id:
         return _deny(
             invocation,

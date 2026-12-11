@@ -137,6 +137,7 @@ def _intent(invocation_id: str, operation: str = "create_work") -> ProviderInvoc
         run_id=mint_run_id(),
         request_digest="sha256:" + "0" * 64,
         started_at=_T0,
+        tenant_id="tenant-a",
     )
 
 
@@ -200,6 +201,7 @@ def test_nt_prd_08_2_pis_only_create_fails_provenance_inventory(
             invocation_id="inv-legacy-no-outcome",
             status=ProviderInvocationStatus.SUCCEEDED,
             completed_at=_T0,
+            tenant_id="tenant-a",
         )
     )
     pis.put_invocation(_intent("inv-legacy-unknown"))

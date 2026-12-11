@@ -21,6 +21,7 @@ from intergrax.runtime.execution_evidence.attestor import build_deterministic_te
 from intergrax.utils.attribute_access import optional
 from tests.unit.applications.governed_contractor.test_prod_q_r1_r7_q_impl_01_dual_sqlite_restart_qualification_q2 import (  # noqa: E501
     _T0,
+    _TENANT,
     _close_pair,
     _create,
     _expected_invocation_id,
@@ -107,7 +108,7 @@ def _verify_reopen(seed: _Seed) -> dict[str, Any]:
         assert isinstance(ger, GovernedExecutionResultV2)
         assert follow_on is not None
         assert follow_on.create_provider_invocation_id == seed.invocation_id
-        assert pis.get_outcome(seed.invocation_id) is not None
+        assert pis.get_outcome(seed.invocation_id, tenant_id=_TENANT) is not None
         second = _create(runtime, seed.identity)
         return {
             "status": "ok",
@@ -403,8 +404,8 @@ def _cmd_dur_proc_02_verify_incomplete(work_dir: Path) -> int:
     fake = DeterministicExternalWorkFake()
     gca, pis, runtime = _reopen(seed, fake)
     try:
-        assert pis.get_invocation(seed.invocation_id) is not None
-        assert pis.get_outcome(seed.invocation_id) is None
+        assert pis.get_invocation(seed.invocation_id, tenant_id=_TENANT) is not None
+        assert pis.get_outcome(seed.invocation_id, tenant_id=_TENANT) is None
         second = _create(runtime, seed.identity)
         outcome = {
             "phase": "dur-proc-02-verify-incomplete",

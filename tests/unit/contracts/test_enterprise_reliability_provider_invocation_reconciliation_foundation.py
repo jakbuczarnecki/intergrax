@@ -8,7 +8,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.enterprise_reliability.effect_contract import (
     ExternalEffectCapabilitySupport,
     ExternalEffectCategory,
@@ -35,6 +34,7 @@ _T0 = datetime(2026, 9, 17, 8, 0, 0, tzinfo=UTC)
 
 def _inv(**kwargs: object) -> ProviderInvocation:
     base = {
+        "tenant_id": "tenant-a",
         "invocation_id": "inv-1",
         "provider_id": "prov-a",
         "operation": "external_work.accept_quote",
@@ -52,6 +52,7 @@ def _inv(**kwargs: object) -> ProviderInvocation:
 
 def _outcome(**kwargs: object) -> ProviderInvocationOutcome:
     base = {
+        "tenant_id": "tenant-a",
         "invocation_id": "inv-1",
         "status": ProviderInvocationStatus.UNKNOWN,
         "completed_at": _T0,
@@ -126,6 +127,15 @@ def test_mismatch_invocation_id_not_executed() -> None:
     )
     assert isinstance(prepared, ProviderInvocationReconciliationResult)
     assert prepared.verdict is ProviderInvocationReconciliationVerdict.NOT_EXECUTED
+
+
+def test_outcome_of_another_tenant_not_executed() -> None:
+    prepared = prepare_provider_invocation_reconciliation(
+        _request(outcome=_outcome(tenant_id="tenant-b")),
+    )
+    assert isinstance(prepared, ProviderInvocationReconciliationResult)
+    assert prepared.verdict is ProviderInvocationReconciliationVerdict.NOT_EXECUTED
+    assert prepared.reason is ProviderInvocationReconciliationReason.DENIED_INVALID_STATE
 
 
 def test_operation_mismatch_not_executed() -> None:

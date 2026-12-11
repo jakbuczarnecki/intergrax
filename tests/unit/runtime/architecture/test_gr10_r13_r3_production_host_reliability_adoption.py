@@ -6,25 +6,11 @@ from __future__ import annotations
 
 import ast
 from dataclasses import dataclass, field, replace
-from datetime import UTC, datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
 from applications.governed_contractor_application.host.stores import InMemoryProviderInvocationStore
-from governed_contractor_application.host.agent_builders import (
-    build_governed_contractor_agent_builders,
-)
-from governed_contractor_application.host.governed_contractor_host_runtime_composition import (
-    GovernedContractorHostRuntimeComposition,
-    compose_governed_contractor_host_runtime,
-)
-from governed_contractor_application.host.environment_profile import (
-    build_governed_contractor_environment_profile,
-)
-from governed_contractor_application.host.factory import create_governed_contractor_backend_app
-from governed_contractor_application.host.settings import GovernedContractorBackendSettings
-from governed_contractor_application.manifest import build_governed_contractor_manifest
 from intergrax.applications._shared.harness_host_composition import (
     resolve_harness_host_orchestration_topology_submission_port,
 )
@@ -70,6 +56,11 @@ from intergrax.runtime.execution.active_execution_budget import (
 )
 from intergrax.runtime.execution.boundary import ExecutionBoundary, ExecutionIdentityBinding
 from intergrax.runtime.execution.budget.ledger import create_execution_budget_ledger
+from intergrax.runtime.execution.continuation.persistence import (
+    ExecutionContinuationDurableBacking,
+    execution_continuation_state_store_from_durable_export,
+    export_durable_continuation_state,
+)
 from intergrax.runtime.execution.orchestration_topology_submission import (
     build_orchestration_topology_host_task,
 )
@@ -86,17 +77,24 @@ from intergrax.runtime.governance.orchestration_consequential_effect_reliability
     OrchestrationConsequentialEffectUncertaintyError,
     orchestration_slot_invocation_id,
 )
-from intergrax.runtime.execution.continuation.persistence import (
-    ExecutionContinuationDurableBacking,
-    export_durable_continuation_state,
-    execution_continuation_state_store_from_durable_export,
-)
-from intergrax.runtime.nexus.nexus_loop import NexusLoop
-from intergrax.runtime.registry.agent_registry import AgentRegistry
-from tests.unit.applications.ac3_projection_helpers import build_test_registry_projection
 from testing_support.orchestration.orchestration_consequential_effect_reliability_doubles import (
     DurableTestProviderInvocationStore,
 )
+from tests.unit.applications.ac3_projection_helpers import build_test_registry_projection
+
+from governed_contractor_application.host.agent_builders import (
+    build_governed_contractor_agent_builders,
+)
+from governed_contractor_application.host.environment_profile import (
+    build_governed_contractor_environment_profile,
+)
+from governed_contractor_application.host.factory import create_governed_contractor_backend_app
+from governed_contractor_application.host.governed_contractor_host_runtime_composition import (
+    GovernedContractorHostRuntimeComposition,
+    compose_governed_contractor_host_runtime,
+)
+from governed_contractor_application.host.settings import GovernedContractorBackendSettings
+from governed_contractor_application.manifest import build_governed_contractor_manifest
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -124,14 +122,8 @@ def _stub_host_llm(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_FACTORY = (
-    _REPO_ROOT
-    / "applications"
-    / "governed_contractor_application"
-    / "host"
-    / "factory.py"
-)
-_T0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
+_FACTORY = _REPO_ROOT / "applications" / "governed_contractor_application" / "host" / "factory.py"
+_T0 = datetime(2026, 1, 1, tzinfo=UTC)
 _SLOT_IDEMPOTENCY_KEY = "orchestration.graph_slot:slot:slot-a"
 _TOPOLOGY_CANONICAL_OPERATION_ID = _SLOT_IDEMPOTENCY_KEY
 _TENANT_MANIFEST = "governed_contractor"
@@ -189,14 +181,30 @@ class ReconstructableDurableProviderInvocationStore:
             return
         self._backing.invocations[invocation.invocation_id] = invocation
 
-    def get_invocation(self, invocation_id: str) -> ProviderInvocation | None:
-        return self._backing.invocations.get(invocation_id)
+    def get_invocation(
+        self,
+        invocation_id: str,
+        *,
+        tenant_id: str,
+    ) -> ProviderInvocation | None:
+        record = self._backing.invocations.get(invocation_id)
+        if record is None or record.tenant_id != tenant_id:
+            return None
+        return record
 
     def put_outcome(self, outcome: ProviderInvocationOutcome) -> None:
         self._backing.outcomes[outcome.invocation_id] = outcome
 
-    def get_outcome(self, invocation_id: str) -> ProviderInvocationOutcome | None:
-        return self._backing.outcomes.get(invocation_id)
+    def get_outcome(
+        self,
+        invocation_id: str,
+        *,
+        tenant_id: str,
+    ) -> ProviderInvocationOutcome | None:
+        record = self._backing.outcomes.get(invocation_id)
+        if record is None or record.tenant_id != tenant_id:
+            return None
+        return record
 
 
 def _seed_active_registry_projection(
@@ -225,13 +233,6 @@ def _topology_collaborative_work_repositories(
     workspace_id: str,
     principal_id: str,
 ) -> object:
-    from governed_contractor_application.host.collaborative_work_local_fixture import (
-        build_in_memory_collaborative_work_repositories,
-    )
-    from external_contractor_adapter.side_effect_actions import (
-        ACTION_ACCEPT_QUOTE,
-        ACTION_CREATE_EXTERNAL_WORK,
-    )
     from intergrax.collaborative_work.repository import (
         CreateCollaborativeOperationPolicyProfileCommand,
         CreateCollaborativePolicyRuleCommand,
@@ -248,7 +249,14 @@ def _topology_collaborative_work_repositories(
         PolicyLayerApplicability,
         WorkspaceMembershipRole,
     )
-    from intergrax.contracts.runtime_policy import PolicyAction
+
+    from external_contractor_adapter.side_effect_actions import (
+        ACTION_ACCEPT_QUOTE,
+        ACTION_CREATE_EXTERNAL_WORK,
+    )
+    from governed_contractor_application.host.collaborative_work_local_fixture import (
+        build_in_memory_collaborative_work_repositories,
+    )
 
     external_scope = "external_work.mutate"
     topology_scope = "orchestration/topology/slot/slot-a"
@@ -290,11 +298,7 @@ def _topology_collaborative_work_repositories(
         ACTION_ACCEPT_QUOTE,
         "orchestration.graph_slot:slot:slot-a",
     ):
-        scope = (
-            topology_scope
-            if operation_id == "orchestration.graph_slot:slot:slot-a"
-            else external_scope
-        )
+        scope = topology_scope if operation_id == "orchestration.graph_slot:slot:slot-a" else external_scope
         repositories.operation_profile.create(
             CreateCollaborativeOperationPolicyProfileCommand(
                 tenant_id=tenant_id,
@@ -342,10 +346,11 @@ def _default_production_host_fixture() -> tuple[
     GovernedContractorBackendSettings,
     GovernedContractorHostRuntimeComposition,
 ]:
+    from tests.unit.runtime.governance.gr3_test_support import StaticActiveTaskScope
+
     from external_contractor_adapter.tests.fakes.deterministic_external_work import (
         DeterministicExternalWorkFake,
     )
-    from tests.unit.runtime.governance.gr3_test_support import StaticActiveTaskScope
 
     fake = DeterministicExternalWorkFake()
     cw = _topology_collaborative_work_repositories(
@@ -549,9 +554,7 @@ def test_static_gate_factory_wires_governed_topology_builder_and_store() -> None
     assert "provider_invocation_store" in source
     assert "InMemoryProviderInvocationStore" not in source
     assert any(
-        isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Name)
-        and node.func.id == "build_harness_host_runtime"
+        isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "build_harness_host_runtime"
         for node in ast.walk(tree)
     )
 
@@ -679,9 +682,7 @@ async def test_real_host_success_e2e_via_runtime_port(_identity_ctx, tmp_path: P
                 governed.reset(token)
 
     result = await _run_submission(_Delegate(), mint_execution_id())
-    assert result.outcomes[0].status is OrchestrationSlotStatus.SUCCESS, (
-        result.outcomes[0].failure
-    )
+    assert result.outcomes[0].status is OrchestrationSlotStatus.SUCCESS, result.outcomes[0].failure
     assert inner.calls == 1
     invocation_id = orchestration_slot_invocation_id(
         tenant_id=runtime.tenant_id,
@@ -689,7 +690,7 @@ async def test_real_host_success_e2e_via_runtime_port(_identity_ctx, tmp_path: P
         slot_id="slot-a",
         idempotency_key=_SLOT_IDEMPOTENCY_KEY,
     )
-    outcome = store.get_outcome(invocation_id)
+    outcome = store.get_outcome(invocation_id, tenant_id=runtime.tenant_id)
     assert outcome is not None
     assert outcome.status is ProviderInvocationStatus.SUCCEEDED
 
@@ -744,7 +745,7 @@ async def test_real_host_unknown_e2e_via_runtime_port(_identity_ctx, tmp_path: P
         slot_id="slot-a",
         idempotency_key=_SLOT_IDEMPOTENCY_KEY,
     )
-    assert store.get_outcome(invocation_id).status is ProviderInvocationStatus.UNKNOWN  # type: ignore[union-attr]
+    assert store.get_outcome(invocation_id, tenant_id=runtime.tenant_id).status is ProviderInvocationStatus.UNKNOWN  # type: ignore[union-attr]
 
     with pytest.raises(OrchestrationConsequentialEffectUncertaintyError):
         await _run_submission(_Delegate(), mint_execution_id())
@@ -798,7 +799,7 @@ async def test_real_host_definitive_failure_e2e_via_runtime_port(
         slot_id="slot-a",
         idempotency_key=_SLOT_IDEMPOTENCY_KEY,
     )
-    assert store.get_outcome(invocation_id).status is ProviderInvocationStatus.FAILED  # type: ignore[union-attr]
+    assert store.get_outcome(invocation_id, tenant_id=runtime.tenant_id).status is ProviderInvocationStatus.FAILED  # type: ignore[union-attr]
 
 
 @pytest.mark.asyncio
@@ -861,7 +862,7 @@ async def test_restart_visibility_via_shared_backing_and_rebuilt_host(
     runtime_b = app_b.state.harness_runtime
     assert runtime_b.orchestration_topology is not None
     assert runtime_b.orchestration_topology.provider_invocation_store is store_b
-    assert store_b.get_outcome(invocation_id) is not None
+    assert store_b.get_outcome(invocation_id, tenant_id=runtime_b.tenant_id) is not None
 
 
 def test_lab_factory_without_process_composition_does_not_require_store() -> None:

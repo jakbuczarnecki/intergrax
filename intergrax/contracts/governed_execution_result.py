@@ -161,6 +161,8 @@ class GovernedExecutionResult(BaseModel):
             raise ValueError("task_id_inconsistent")
         if inv.run_id != self.run_id or proof.run_id != self.run_id:
             raise ValueError("run_id_inconsistent")
+        if out.tenant_id != inv.tenant_id or (self.tenant_id is not None and inv.tenant_id != self.tenant_id):
+            raise ValueError("tenant_id_inconsistent")
         if proof.principal_id != self.principal_id:
             raise ValueError("principal_id_inconsistent")
         if proof.provider_id != inv.provider_id:
@@ -275,6 +277,8 @@ class GovernedExecutionResultV2(BaseModel):
             raise ValueError("task_id_inconsistent")
         if inv.run_id != run_s or proof.run_id != run_s:
             raise ValueError("run_id_inconsistent")
+        if inv.tenant_id != self.tenant_id or out.tenant_id != self.tenant_id:
+            raise ValueError("tenant_id_inconsistent")
         if proof.principal_id != self.principal_id:
             raise ValueError("principal_id_inconsistent")
         if proof.provider_id != inv.provider_id:

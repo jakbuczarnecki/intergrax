@@ -7,12 +7,16 @@ from __future__ import annotations
 import ast
 import base64
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from pydantic import ValidationError
-
+from intergrax.contracts.delegated_correlation_query_index_backfill import (
+    MAX_DELEGATED_CORRELATION_BACKEND_PAGES_PER_BACKFILL_CALL,
+    DelegatedCorrelationQueryIndexBackfillPage,
+    DelegatedCorrelationQueryIndexBackfillPort,
+    DelegatedCorrelationQueryIndexBackfillRequest,
+)
 from intergrax.contracts.delegated_execution_invocation_binding import (
     DelegatedExecutionInvocationBinding,
     mint_delegated_execution_invocation_binding,
@@ -27,18 +31,20 @@ from intergrax.contracts.delegated_execution_provider import (
     digest_delegated_execution_request,
 )
 from intergrax.contracts.delegated_execution_query import (
-    DELEGATED_EXECUTION_QUERY_INVALID_CURSOR_MESSAGE,
-    DELEGATED_EXECUTION_QUERY_VALIDATION_FAILURE_MESSAGE,
     DEFAULT_DELEGATED_CORRELATION_QUERY_PAGE_SIZE,
+    DELEGATED_EXECUTION_QUERY_INVALID_CURSOR_MESSAGE,
     MAX_DELEGATED_CORRELATION_QUERY_PAGE_SIZE,
     DelegatedExecutionCorrelationView,
     DelegatedExecutionQueryInvalidCursorError,
-    DelegatedExecutionQueryValidationError,
     DelegatedInvocationCorrelationQuery,
     DelegatedInvocationCorrelationQueryStore,
+    DelegatedInvocationCorrelationQueryStorePage,
+    delegated_correlation_backend_scan_limit,
+)
+from intergrax.contracts.delegated_execution_status import (
+    DelegatedExecutionStatusProvider,
 )
 from intergrax.contracts.delegated_invocation_correlation import (
-    DELEGATED_INVOCATION_CORRELATION_INTEGRITY_FAILURE_MESSAGE,
     DELEGATED_INVOCATION_CORRELATION_PERSISTENCE_UNAVAILABLE_MESSAGE,
     DelegatedInvocationCorrelationIntegrityError,
     DelegatedInvocationCorrelationPersistenceError,
@@ -58,9 +64,11 @@ from intergrax.integrations.contracts.document_store import (
     DocumentRecord,
 )
 from intergrax.runtime.execution.delegated_execution.correlation_persistence import (
+    _DOCUMENT_PARTITION,
     DocumentStoreDelegatedInvocationCorrelationStore,
     InMemoryDelegatedInvocationCorrelationStore,
-    _DOCUMENT_PARTITION,
+    backfill_correlation_document_query_index,
+    encode_correlation_record,
 )
 from intergrax.runtime.execution.delegated_execution.correlation_query_cursor import (
     DelegatedCorrelationQueryCursorCodec,
@@ -68,20 +76,6 @@ from intergrax.runtime.execution.delegated_execution.correlation_query_cursor im
 from intergrax.runtime.execution.delegated_execution.correlation_query_persistence import (
     DocumentStoreDelegatedInvocationCorrelationQueryStore,
     paired_in_memory_correlation_stores,
-)
-from intergrax.contracts.delegated_execution_query import (
-    DelegatedInvocationCorrelationQueryStorePage,
-    delegated_correlation_backend_scan_limit,
-)
-from intergrax.contracts.delegated_correlation_query_index_backfill import (
-    DelegatedCorrelationQueryIndexBackfillPage,
-    DelegatedCorrelationQueryIndexBackfillPort,
-    DelegatedCorrelationQueryIndexBackfillRequest,
-    MAX_DELEGATED_CORRELATION_BACKEND_PAGES_PER_BACKFILL_CALL,
-)
-from intergrax.runtime.execution.delegated_execution.correlation_persistence import (
-    backfill_correlation_document_query_index,
-    encode_correlation_record,
 )
 from intergrax.runtime.execution.delegated_execution.correlation_service import (
     DelegatedInvocationCorrelationService,
@@ -92,37 +86,18 @@ from intergrax.runtime.execution.delegated_execution.query_service import (
 from intergrax.runtime.execution.delegated_execution.status_service import (
     DelegatedExecutionStatusReadService,
 )
-from intergrax.contracts.delegated_execution_status import (
-    DelegatedExecutionStatusProvider,
-)
+from pydantic import ValidationError
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_QUERY_SERVICE_MODULE = (
-    _REPO_ROOT
-    / "intergrax"
-    / "runtime"
-    / "execution"
-    / "delegated_execution"
-    / "query_service.py"
-)
+_QUERY_SERVICE_MODULE = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "delegated_execution" / "query_service.py"
 _QUERY_CONTRACT = _REPO_ROOT / "intergrax" / "contracts" / "delegated_execution_query.py"
-_BACKFILL_CONTRACT = (
-    _REPO_ROOT
-    / "intergrax"
-    / "contracts"
-    / "delegated_correlation_query_index_backfill.py"
-)
+_BACKFILL_CONTRACT = _REPO_ROOT / "intergrax" / "contracts" / "delegated_correlation_query_index_backfill.py"
 _CORRELATION_PERSISTENCE_MODULE = (
-    _REPO_ROOT
-    / "intergrax"
-    / "runtime"
-    / "execution"
-    / "delegated_execution"
-    / "correlation_persistence.py"
+    _REPO_ROOT / "intergrax" / "runtime" / "execution" / "delegated_execution" / "correlation_persistence.py"
 )
-_T0 = datetime(2026, 9, 7, 8, 0, 0, tzinfo=timezone.utc)
+_T0 = datetime(2026, 9, 7, 8, 0, 0, tzinfo=UTC)
 _PAYLOAD_DIGEST = "sha256:" + ("ab" * 32)
 _CURSOR_SECRET = b"c" * 32
 
@@ -157,6 +132,7 @@ def _context(
         budget=DelegatedExecutionBudgetProjection(
             allocation_mode=DelegatedExecutionBudgetMode.SHARED,
         ),
+        tenant_id="tenant-delegated",
     )
 
 
@@ -173,6 +149,7 @@ def _invocation(
     )
     return ProviderInvocation.model_validate(
         {
+            "tenant_id": "tenant-delegated",
             "invocation_id": invocation_id,
             "provider_id": provider_id,
             "operation": _operation().operation,
@@ -455,9 +432,7 @@ def test_s2c3_t16_no_correlation_writes() -> None:
     service = DelegatedExecutionQueryService(query_store)
     service.query_delegated_executions(DelegatedInvocationCorrelationQuery(page_size=10))
     for binding in bindings:
-        assert (
-            correlation.load_binding_by_execution_id(binding.execution_id) == binding
-        )
+        assert correlation.load_binding_by_execution_id(binding.execution_id) == binding
 
 
 def test_s2c3_t17_query_store_pluginability() -> None:
@@ -517,7 +492,6 @@ async def test_s2c3_t23_s2c2_regression_status_lookup() -> None:
     from intergrax.contracts.delegated_execution_status import (
         DelegatedExecutionProviderPhysicalStatus,
         DelegatedExecutionStatusOutcomeCategory,
-        DelegatedExecutionStatusProvider,
     )
     from intergrax.runtime.execution.delegated_execution.provider_resolver import (
         MappingDelegatedExecutionProviderResolver,
@@ -781,7 +755,7 @@ def test_c1_t3_next_page_resumes_backend_cursor() -> None:
         DelegatedInvocationCorrelationQuery(page_size=100),
     )
     assert first.has_more is True
-    second = service.query_delegated_executions(
+    service.query_delegated_executions(
         DelegatedInvocationCorrelationQuery(page_size=100, cursor=first.next_cursor),
     )
     assert doc.query_call_count == 2
@@ -800,7 +774,7 @@ def test_c1_t4_no_rescan_of_previous_backend_pages() -> None:
     first = service.query_delegated_executions(
         DelegatedInvocationCorrelationQuery(page_size=100),
     )
-    second = service.query_delegated_executions(
+    service.query_delegated_executions(
         DelegatedInvocationCorrelationQuery(page_size=100, cursor=first.next_cursor),
     )
     assert doc.query_cursors_used[0] is None

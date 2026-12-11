@@ -8,11 +8,10 @@ import ast
 from pathlib import Path
 
 import pytest
-
 from intergrax.applications._shared.harness_host_composition import (
     resolve_harness_host_orchestration_topology_submission_port,
 )
-from intergrax.contracts.execution_identity import mint_execution_id, mint_task_id
+from intergrax.contracts.execution_identity import mint_execution_id
 from intergrax.contracts.orchestration_topology import (
     OrchestrationSchedulingPolicy,
     OrchestrationSlotId,
@@ -35,25 +34,22 @@ from intergrax.runtime.governance.orchestration_consequential_effect_reliability
 from testing_support.orchestration.orchestration_consequential_effect_reliability_doubles import (
     DurableTestProviderInvocationStore,
 )
-
 from tests.unit.runtime.architecture.test_gr10_r13_r3_production_host_reliability_adoption import (
-    _MutatingSlotExecutor,
-    _MutatingWork,
-    _SharedProviderInvocationBacking,
     _SLOT_IDEMPOTENCY_KEY,
     _TENANT_MANIFEST,
+    ReconstructableDurableProviderInvocationStore,
+    _MutatingSlotExecutor,
+    _MutatingWork,
     _run_submission,
+    _SharedProviderInvocationBacking,
     _strict_host_app,
     _topology,
     production_host_task_id,
-    ReconstructableDurableProviderInvocationStore,
 )
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
-pytest_plugins = (
-    "tests.unit.runtime.architecture.test_gr10_r13_r3_production_host_reliability_adoption",
-)
+pytest_plugins = ("tests.unit.runtime.architecture.test_gr10_r13_r3_production_host_reliability_adoption",)
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _R4_FILE = Path(__file__)
@@ -111,15 +107,13 @@ def test_canonical_production_mse_gate_allows_topology_slot(_identity_ctx) -> No
     from intergrax.runtime.execution.orchestration_topology_slot_mse_enforcement import (
         default_topology_slot_enforcement_request,
     )
-    from governed_contractor_application.host.production_external_work_composition import (
-        resolve_production_runtime_policy_bundle_evaluator,
-    )
     from tests.unit.runtime.architecture.test_gr10_r13_r3_production_host_reliability_adoption import (
+        _default_host_runtime,
         _default_settings,
     )
 
-    from tests.unit.runtime.architecture.test_gr10_r13_r3_production_host_reliability_adoption import (
-        _default_host_runtime,
+    from governed_contractor_application.host.production_external_work_composition import (
+        resolve_production_runtime_policy_bundle_evaluator,
     )
 
     settings = _default_settings()
@@ -183,14 +177,12 @@ async def test_resolved_production_port_success_with_canonical_mse_allow(
     assert isinstance(port, CanonicalOrchestrationTopologySubmissionPort)
     inner = _MutatingSlotExecutor()
     result = await _submit_via_resolved_port(runtime, inner=inner)
-    assert result.outcomes[0].status is OrchestrationSlotStatus.SUCCESS, (
-        result.outcomes[0].failure
-    )
+    assert result.outcomes[0].status is OrchestrationSlotStatus.SUCCESS, result.outcomes[0].failure
     assert inner.calls == 1
-    outcome = store.get_outcome(_invocation_id(runtime))
+    outcome = store.get_outcome(_invocation_id(runtime), tenant_id=runtime.tenant_id)
     assert outcome is not None
     assert outcome.status is ProviderInvocationStatus.SUCCEEDED
-    invocation = store.get_invocation(_invocation_id(runtime))
+    invocation = store.get_invocation(_invocation_id(runtime), tenant_id=runtime.tenant_id)
     assert invocation is not None
     assert runtime.tenant_id == _TENANT_MANIFEST
     assert invocation.idempotency_key == _SLOT_IDEMPOTENCY_KEY
@@ -233,7 +225,10 @@ async def test_resolved_production_port_unknown_no_replay(
     with pytest.raises(OrchestrationConsequentialEffectUncertaintyError):
         await _submit_via_resolved_port(runtime, inner=inner)
     assert inner.calls == 1
-    assert store.get_outcome(_invocation_id(runtime)).status is ProviderInvocationStatus.UNKNOWN  # type: ignore[union-attr]
+    assert (
+        store.get_outcome(_invocation_id(runtime), tenant_id=runtime.tenant_id).status
+        is ProviderInvocationStatus.UNKNOWN
+    )  # type: ignore[union-attr]
     with pytest.raises(OrchestrationConsequentialEffectUncertaintyError):
         await _submit_via_resolved_port(runtime, inner=inner)
     assert inner.calls == 1
@@ -259,7 +254,10 @@ async def test_resolved_production_port_definitive_failure(
 
     with pytest.raises(OrchestrationConsequentialEffectDefinitiveFailureError):
         await _submit_via_resolved_port(runtime, inner=_DefinitiveFailureExecutor())
-    assert store.get_outcome(_invocation_id(runtime)).status is ProviderInvocationStatus.FAILED  # type: ignore[union-attr]
+    assert (
+        store.get_outcome(_invocation_id(runtime), tenant_id=runtime.tenant_id).status
+        is ProviderInvocationStatus.FAILED
+    )  # type: ignore[union-attr]
 
 
 @pytest.mark.asyncio
@@ -283,7 +281,7 @@ async def test_resolved_production_port_mse_deny_blocks_reliability(
     result = await _submit_via_resolved_port(runtime, inner=inner)
     assert result.outcomes[0].status is OrchestrationSlotStatus.FAILURE
     assert inner.calls == 0
-    assert store.get_invocation(_invocation_id(runtime)) is None
+    assert store.get_invocation(_invocation_id(runtime), tenant_id=runtime.tenant_id) is None
 
 
 @pytest.mark.asyncio
@@ -330,7 +328,7 @@ async def test_restart_uses_resolved_production_port_with_real_allow(
     store_b = ReconstructableDurableProviderInvocationStore(backing)
     runtime_b = _strict_host_app(store_b, tmp_path / "host-b").state.harness_runtime
     assert runtime_b.orchestration_topology.provider_invocation_store is store_b
-    assert store_b.get_outcome(invocation_id) is not None
+    assert store_b.get_outcome(invocation_id, tenant_id=runtime_b.tenant_id) is not None
 
 
 @pytest.mark.asyncio
@@ -339,8 +337,8 @@ async def test_unknown_gr7_repeat_eligibility_via_resolved_port(
     tmp_path: Path,
 ) -> None:
     from intergrax.contracts.enterprise_reliability.effect_contract import (
-        ExternalEffectCategory,
         ExternalEffectCapabilitySupport,
+        ExternalEffectCategory,
         ExternalEffectContract,
         ExternalEffectSafetyCapabilities,
     )
@@ -366,8 +364,8 @@ async def test_unknown_gr7_repeat_eligibility_via_resolved_port(
 
     with pytest.raises(OrchestrationConsequentialEffectUncertaintyError):
         await _submit_via_resolved_port(runtime, inner=_FailingExecutor())
-    invocation = store.get_invocation(_invocation_id(runtime))
-    outcome = store.get_outcome(_invocation_id(runtime))
+    invocation = store.get_invocation(_invocation_id(runtime), tenant_id=runtime.tenant_id)
+    outcome = store.get_outcome(_invocation_id(runtime), tenant_id=runtime.tenant_id)
     assert invocation is not None and outcome is not None
     contract = ExternalEffectContract(
         contract_id="c-orch-r4",

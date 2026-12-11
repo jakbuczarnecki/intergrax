@@ -662,6 +662,7 @@ def fixed_provider_invocation(task_id: str, run_id: str, invocation_id: str) -> 
         run_id=run_id,
         request_digest="sha256:" + ("bb" * 32),
         started_at=_QUAL_T0,
+        tenant_id=_QUAL_TENANT,
     )
 
 

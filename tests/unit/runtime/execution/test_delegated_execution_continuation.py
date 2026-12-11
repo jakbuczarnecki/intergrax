@@ -7,18 +7,10 @@ from __future__ import annotations
 import ast
 import inspect
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
-from intergrax.contracts.delegated_execution_control import (
-    DelegatedExecutionCancelProvider,
-    DelegatedExecutionControlOperation,
-    DelegatedExecutionControlOutcomeCategory,
-    DelegatedExecutionControlRequest,
-    delegated_control_outcome,
-)
 from intergrax.contracts.delegated_execution_continuation import (
     DelegatedExecutionContinuationOutcomeCategory,
     DelegatedExecutionContinuationOutcomeUnknownError,
@@ -26,6 +18,13 @@ from intergrax.contracts.delegated_execution_continuation import (
     DelegatedExecutionProviderReattachmentObservation,
     DelegatedExecutionReattachmentKind,
     DelegatedExecutionReattachmentProvider,
+)
+from intergrax.contracts.delegated_execution_control import (
+    DelegatedExecutionCancelProvider,
+    DelegatedExecutionControlOperation,
+    DelegatedExecutionControlOutcomeCategory,
+    DelegatedExecutionControlRequest,
+    delegated_control_outcome,
 )
 from intergrax.contracts.delegated_execution_invocation_binding import (
     DelegatedExecutionInvocationBinding,
@@ -54,10 +53,7 @@ from intergrax.contracts.delegated_execution_status import (
     DelegatedExecutionStatusRequest,
 )
 from intergrax.contracts.delegated_invocation_correlation import (
-    DELEGATED_INVOCATION_CORRELATION_INTEGRITY_FAILURE_MESSAGE,
-    DELEGATED_INVOCATION_CORRELATION_NOT_FOUND_MESSAGE,
     DelegatedInvocationCorrelationIntegrityError,
-    DelegatedInvocationCorrelationNotFoundError,
     DelegatedInvocationCorrelationPersistenceError,
 )
 from intergrax.contracts.delegation_authority import ParentExecutionAuthority
@@ -90,18 +86,11 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _CONTINUATION_SERVICE_MODULE = (
-    _REPO_ROOT
-    / "intergrax"
-    / "runtime"
-    / "execution"
-    / "delegated_execution"
-    / "continuation_service.py"
+    _REPO_ROOT / "intergrax" / "runtime" / "execution" / "delegated_execution" / "continuation_service.py"
 )
-_CONTINUATION_CONTRACT = (
-    _REPO_ROOT / "intergrax" / "contracts" / "delegated_execution_continuation.py"
-)
-_T0 = datetime(2026, 9, 7, 8, 0, 0, tzinfo=timezone.utc)
-_T1 = datetime(2026, 9, 7, 8, 0, 5, tzinfo=timezone.utc)
+_CONTINUATION_CONTRACT = _REPO_ROOT / "intergrax" / "contracts" / "delegated_execution_continuation.py"
+_T0 = datetime(2026, 9, 7, 8, 0, 0, tzinfo=UTC)
+_T1 = datetime(2026, 9, 7, 8, 0, 5, tzinfo=UTC)
 _PAYLOAD_DIGEST = "sha256:" + ("ef" * 32)
 
 
@@ -131,6 +120,7 @@ def _context() -> DelegatedExecutionContext:
         budget=DelegatedExecutionBudgetProjection(
             allocation_mode=DelegatedExecutionBudgetMode.SHARED,
         ),
+        tenant_id="tenant-delegated",
     )
 
 
@@ -148,6 +138,7 @@ def _invocation(
     )
     return ProviderInvocation.model_validate(
         {
+            "tenant_id": "tenant-delegated",
             "invocation_id": invocation_id,
             "provider_id": provider_id,
             "operation": op.operation,
@@ -392,10 +383,7 @@ async def test_s2c4_t6_correlation_integrity_no_provider() -> None:
         clock=lambda: _T1,
     )
     outcome = await service.reattach_by_execution_id(mint_execution_id())
-    assert (
-        outcome.category
-        is DelegatedExecutionContinuationOutcomeCategory.CORRELATION_INTEGRITY_FAILURE
-    )
+    assert outcome.category is DelegatedExecutionContinuationOutcomeCategory.CORRELATION_INTEGRITY_FAILURE
     assert len(provider.reattach_calls) == 0
 
 
@@ -412,10 +400,7 @@ async def test_s2c4_t7_correlation_persistence_no_provider() -> None:
         clock=lambda: _T1,
     )
     outcome = await service.reattach_by_execution_id(mint_execution_id())
-    assert (
-        outcome.category
-        is DelegatedExecutionContinuationOutcomeCategory.CORRELATION_PERSISTENCE_UNAVAILABLE
-    )
+    assert outcome.category is DelegatedExecutionContinuationOutcomeCategory.CORRELATION_PERSISTENCE_UNAVAILABLE
     assert len(provider.reattach_calls) == 0
 
 
@@ -448,10 +433,7 @@ async def test_s2c4_t9_provider_id_mismatch() -> None:
         clock=lambda: _T1,
     )
     outcome = await service.reattach_by_execution_id(binding.execution_id)
-    assert (
-        outcome.category
-        is DelegatedExecutionContinuationOutcomeCategory.PROVIDER_BINDING_MISMATCH
-    )
+    assert outcome.category is DelegatedExecutionContinuationOutcomeCategory.PROVIDER_BINDING_MISMATCH
 
 
 @pytest.mark.asyncio
@@ -502,10 +484,7 @@ async def test_s2c4_t11_capability_without_contract() -> None:
         clock=lambda: _T1,
     )
     outcome = await service.reattach_by_execution_id(binding.execution_id)
-    assert (
-        outcome.category
-        is DelegatedExecutionContinuationOutcomeCategory.CONTINUATION_CONTRACT_MISSING
-    )
+    assert outcome.category is DelegatedExecutionContinuationOutcomeCategory.CONTINUATION_CONTRACT_MISSING
 
 
 @pytest.mark.asyncio
@@ -520,10 +499,7 @@ async def test_s2c4_t12_t15_spoof_fail_closed(spoof_field: str) -> None:
     outcome = await _continuation_service(correlation, provider).reattach_by_execution_id(
         binding.execution_id,
     )
-    assert (
-        outcome.category
-        is DelegatedExecutionContinuationOutcomeCategory.CONTINUATION_OUTCOME_CONTRACT_MISMATCH
-    )
+    assert outcome.category is DelegatedExecutionContinuationOutcomeCategory.CONTINUATION_OUTCOME_CONTRACT_MISMATCH
 
 
 @pytest.mark.asyncio
@@ -536,10 +512,7 @@ async def test_s2c4_t16_provider_operation_not_found() -> None:
     outcome = await _continuation_service(correlation, provider).reattach_by_execution_id(
         binding.execution_id,
     )
-    assert (
-        outcome.category
-        is DelegatedExecutionContinuationOutcomeCategory.PROVIDER_OPERATION_NOT_FOUND
-    )
+    assert outcome.category is DelegatedExecutionContinuationOutcomeCategory.PROVIDER_OPERATION_NOT_FOUND
 
 
 @pytest.mark.asyncio
@@ -590,10 +563,7 @@ async def test_s2c4_t20_unknown_outcome() -> None:
     outcome = await _continuation_service(correlation, provider).reattach_by_execution_id(
         binding.execution_id,
     )
-    assert (
-        outcome.category
-        is DelegatedExecutionContinuationOutcomeCategory.CONTINUATION_OUTCOME_UNKNOWN
-    )
+    assert outcome.category is DelegatedExecutionContinuationOutcomeCategory.CONTINUATION_OUTCOME_UNKNOWN
 
 
 @pytest.mark.asyncio

@@ -6,12 +6,10 @@ from __future__ import annotations
 
 import ast
 from dataclasses import dataclass, replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from pydantic import ValidationError
-
 from intergrax.contracts.delegated_execution_control import (
     DelegatedExecutionCancelProvider,
     DelegatedExecutionControlOperation,
@@ -21,7 +19,6 @@ from intergrax.contracts.delegated_execution_control import (
 )
 from intergrax.contracts.delegated_execution_invocation_binding import (
     DelegatedExecutionInvocationBinding,
-    assert_provider_outcome_has_no_invocation_binding,
     enrich_delegated_outcome_with_platform_invocation_binding,
     mint_delegated_execution_invocation_binding,
 )
@@ -30,13 +27,12 @@ from intergrax.contracts.delegated_execution_provider import (
     DelegatedExecutionBudgetProjection,
     DelegatedExecutionCapabilities,
     DelegatedExecutionContext,
+    DelegatedExecutionContractError,
     DelegatedExecutionOperationMetadata,
     DelegatedExecutionOutcome,
     DelegatedExecutionOutcomeCategory,
     DelegatedExecutionProvider,
     DelegatedExecutionRequest,
-    assert_provider_native_ids_distinct_from_execution,
-    DelegatedExecutionContractError,
     delegated_failure_outcome,
     delegated_success_outcome,
     digest_delegated_execution_payload,
@@ -66,15 +62,14 @@ from intergrax.runtime.execution.delegated_execution.service import (
     delegated_execution_service,
 )
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
+from pydantic import ValidationError
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_SERVICE_MODULE = (
-    _REPO_ROOT / "intergrax" / "runtime" / "execution" / "delegated_execution" / "service.py"
-)
+_SERVICE_MODULE = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "delegated_execution" / "service.py"
 _PROVIDER_CONTRACT = _REPO_ROOT / "intergrax" / "contracts" / "delegated_execution_provider.py"
-_T0 = datetime(2026, 9, 7, 8, 0, 0, tzinfo=timezone.utc)
+_T0 = datetime(2026, 9, 7, 8, 0, 0, tzinfo=UTC)
 _UNLIMITED_LEDGER = create_execution_budget_ledger(RunBudget())
 
 
@@ -156,6 +151,7 @@ class FakeS2AProvider(DelegatedExecutionProvider[EchoPayload, EchoResult]):
         invocation = _invocation_for_request(provider_id=self._provider_id, request=request)
         provider_outcome = ProviderInvocationOutcome.model_validate(
             {
+                "tenant_id": "tenant-delegated",
                 "invocation_id": invocation.invocation_id,
                 "status": ProviderInvocationStatus.SUCCEEDED,
                 "completed_at": _T0.isoformat(),
@@ -211,6 +207,7 @@ async def _run_s2a(
             outcome = await service.execute_delegated(
                 payload=request,
                 operation=_operation(),
+                tenant_id="tenant-delegated",
             )
             captured.append(outcome)
             if require_success:
@@ -318,6 +315,7 @@ def _context_for_child(*, run_id: object | None = None) -> DelegatedExecutionCon
         budget=DelegatedExecutionBudgetProjection(
             allocation_mode=DelegatedExecutionBudgetMode.SHARED,
         ),
+        tenant_id="tenant-delegated",
     )
 
 
@@ -354,6 +352,7 @@ def test_c2_t8_changing_execution_id_invalidates_binding() -> None:
         attempt_id=ctx.attempt_id,
         authority=ctx.authority,
         budget=ctx.budget,
+        tenant_id="tenant-delegated",
     )
     with pytest.raises(ValidationError):
         mint_delegated_execution_invocation_binding(
@@ -410,10 +409,7 @@ async def test_c2_t12_control_consumes_s2a_binding() -> None:
     control_outcome = await control.apply_control(request)
     assert control_outcome.category is DelegatedExecutionControlOutcomeCategory.ACCEPTED
     assert len(provider.cancel_requests) == 1
-    assert (
-        provider.cancel_requests[0].invocation_binding.execution_id
-        == binding.execution_id
-    )
+    assert provider.cancel_requests[0].invocation_binding.execution_id == binding.execution_id
 
 
 @pytest.mark.asyncio
@@ -446,12 +442,7 @@ async def test_c2_t13_spoofed_provider_outcome_fail_closed() -> None:
 
 def test_c2_t14_capability_gating_unchanged() -> None:
     source = (
-        _REPO_ROOT
-        / "intergrax"
-        / "runtime"
-        / "execution"
-        / "delegated_execution"
-        / "control_service.py"
+        _REPO_ROOT / "intergrax" / "runtime" / "execution" / "delegated_execution" / "control_service.py"
     ).read_text(encoding="utf-8")
     assert "supports_cancel" in source
     assert "CONTROL_UNSUPPORTED" in source
@@ -627,14 +618,7 @@ async def test_c3_t11_local_provider_unchanged() -> None:
 
 
 def test_c3_t12_c1_control_anti_spoofing_regression_in_control_suite() -> None:
-    control_tests = (
-        _REPO_ROOT
-        / "tests"
-        / "unit"
-        / "runtime"
-        / "execution"
-        / "test_delegated_execution_control.py"
-    )
+    control_tests = _REPO_ROOT / "tests" / "unit" / "runtime" / "execution" / "test_delegated_execution_control.py"
     source = control_tests.read_text(encoding="utf-8")
     assert "CONTROL_OUTCOME_CONTRACT_MISMATCH" in source
 
@@ -667,6 +651,7 @@ def test_c3_enrichment_helper_rejects_provider_supplied_binding() -> None:
         provider_invocation=inv,
         provider_outcome=ProviderInvocationOutcome.model_validate(
             {
+                "tenant_id": "tenant-delegated",
                 "invocation_id": inv.invocation_id,
                 "status": ProviderInvocationStatus.SUCCEEDED,
                 "completed_at": _T0.isoformat(),
@@ -713,6 +698,7 @@ async def test_c4_t1_injected_binding_spoofed_invocation_and_outcome() -> None:
             spoofed_inv = _invocation_for_context(other_ctx, _operation())
             spoofed_outcome = ProviderInvocationOutcome.model_validate(
                 {
+                    "tenant_id": "tenant-delegated",
                     "invocation_id": "spoof-inv",
                     "status": ProviderInvocationStatus.SUCCEEDED,
                     "completed_at": _T0.isoformat(),
@@ -871,3 +857,27 @@ def test_c4_service_uses_sanitized_contract_mismatch_helper() -> None:
 @pytest.mark.asyncio
 async def test_c4_e2e_root_child_s2a_malicious_provider_sanitized() -> None:
     await test_c4_t1_injected_binding_spoofed_invocation_and_outcome()
+
+
+@pytest.mark.asyncio
+async def test_delegated_execution_requires_explicit_tenant() -> None:
+    service = delegated_execution_service(FakeS2AProvider(), ledger=_UNLIMITED_LEDGER)
+    with pytest.raises(ValueError, match="tenant_id"):
+        await service.execute_delegated(
+            payload=EchoPayload(value="x"),
+            operation=_operation(),
+            tenant_id="  ",
+        )
+
+
+def test_binding_rejects_invocation_of_another_tenant() -> None:
+    ctx = _context_for_child()
+    op = _operation()
+    foreign = _invocation_for_context(ctx, op).model_copy(update={"tenant_id": "tenant-other"})
+    with pytest.raises((ValidationError, DelegatedExecutionContractError, ValueError), match="tenant"):
+        mint_delegated_execution_invocation_binding(
+            context=ctx,
+            operation=op,
+            payload_digest=digest_delegated_execution_payload(EchoPayload(value="x")),
+            provider_invocation=foreign,
+        )
