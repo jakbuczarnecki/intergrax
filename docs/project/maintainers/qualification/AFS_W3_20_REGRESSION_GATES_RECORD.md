@@ -21,6 +21,16 @@ no FRZ row and changes no qualification status.
   `intergrax/core/plugins/discovery.py` reads installed entry points.
 - Seeded red case for the NT-PLG-01 probe (`tests/unit/applications/test_nt_plg_red_first_probes.py`).
 
+- FRZ-CTR-03 gate: `tests/unit/architecture/test_rw_ctr03_pseudo_contract_dicts.py`, with seeded violations. A
+  pseudo-contract dict is a `dict`, `Dict`, `Mapping` or `MutableMapping` that is bare or `[str, Any|object]`, in a
+  parameter, return, annotated attribute or type alias under `intergrax/contracts`. The existing 140 sites in 56
+  modules are pinned per module and are not accepted contracts; the pin moves only with the count.
+- FRZ-OWN-04 (PDC-D1-R004): seeded second `AgentRegistry` and seeded shadow registry cases in
+  `tests/qualification/pdc_x/d1/test_d1_adversarial_lifecycle.py`.
+- Map bindings for FRZ-PLG-01 (`test_r005_duplicate_and_non_contract_registration_rejected`) and FRZ-PLG-02
+  (`test_external_chunker_entry_point_uses_normal_splitter_and_profile`, a positive witness with mutation evidence in
+  `AFS_W3_07_RED_GREEN_RECORD.md`).
+
 Each map entry states its scope. A mapped gate covers that scope only, not the whole row.
 
 ## Residuals
@@ -40,3 +50,6 @@ Each map entry states its scope. A mapped gate covers that scope only, not the w
 Targeted files only (the two new modules, the changed probe, the existing PT-G02 inventory gate and the mapped gate
 modules), 14 files in one run with `--extra dev-ci`: 131 passed on 2026-12-11. Independent audit and any row
 promotion are not part of this block.
+
+Follow-up on 2026-12-11: only the added or changed gate files were run (the CTR-03 gate, the D1 adversarial module and
+the gate map).
