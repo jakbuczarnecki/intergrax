@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 from scripts.observer import autonomy_observer as cli
-from scripts.observer import obs_report
+from scripts.observer import obs_lifecycle, obs_report
 from scripts.observer import obs_sources as src
 from scripts.observer.obs_store import Experiment, complete_lines, read_json, redact, single_instance
 
@@ -627,7 +627,8 @@ def test_ttfi_ignores_the_launching_order(sb: Sandbox) -> None:
     m = obs_report.build(obs.exp)["goals"]["g1"]["metrics"]
     assert m["ttfi"]["value"] == 300.0
     assert m["ttfi"]["interventions_before_autonomy"] == 1
-    assert m["hic"]["value"] == 2
+    assert m["hic"]["value"] == 1
+    assert m["hic"]["by_category"] == {"initial-order": 1, "required": 1}
 
 
 # --------------------------------------------------------------------------- review follow-ups
@@ -890,3 +891,249 @@ def test_stop_finalizes_with_report_and_bundle(sb: Sandbox, capsys: pytest.Captu
     assert Path(out["report"]).is_file() and Path(out["summary"]).is_file()
     assert Path(out["bundle"]).is_file() and out["bundle_files"] > 3
     assert sb.source_hashes() == before
+
+
+# --------------------------------------------------------------------------- campaign measurement correctness
+
+EXECUTOR = "a1111111111111111"
+
+
+def _campaign(item_state: str = "running", *, stopped: bool = True, pr: str = "77", **kw: object) -> dict:
+    items = [
+        {"id": "A-1", "state": item_state, "criteria": [], "after": [], "pr": pr, "executor": EXECUTOR},
+        {"id": "A-2", "state": "ready", "criteria": [], "after": []},
+        {"id": "A-3", "state": "blocked", "criteria": [], "after": [], "reason": "inherited"},
+    ]
+    return _goal(items, stopped=stopped, active=["A-1"], **kw)  # type: ignore[arg-type]
+
+
+def _touch(path: Path, *, active: bool) -> None:
+    stamp = time.time() + 1 if active else time.time() - 3600
+    os.utime(path, (stamp, stamp))
+
+
+def _campaign_sandbox(sb: Sandbox) -> tuple[cli.Observer, Path]:
+    """A stopped campaign with a stale ``running`` item, an old schedule and an idle executor transcript."""
+    _write_json(sb.goals / "g1.json", _campaign())
+    sub = sb.txdir / SESSION / "subagents"
+    sub.mkdir(parents=True)
+    executor = sub / f"agent-{EXECUTOR}.jsonl"
+    executor.write_text("", encoding="utf-8")
+    _touch(executor, active=False)
+    _touch(sb.transcript, active=False)
+    obs = sb.observer()
+    obs.baseline()
+    obs.tick()
+    return obs, executor
+
+
+def _report(obs: cli.Observer, goal: str = "g1") -> dict:
+    return obs_report.build(obs.exp)["goals"][goal]
+
+
+def _merged(obs: cli.Observer, pr: str, ts: float) -> None:
+    obs.exp.append_events([src.make_event("e1", key=f"m{pr}", type="pr-merged", source="github", ts=ts, pr=pr)])
+
+
+def test_stopped_campaign_with_stale_running_and_old_schedule_measures_nothing(sb: Sandbox) -> None:
+    obs, _ = _campaign_sandbox(sb)
+    obs.tick()
+    rep = _report(obs)
+    m = rep["metrics"]
+    assert rep["current"]["phase"] == "awaiting-start" and rep["current"]["executors_observed"] == 0
+    assert rep["current"]["executors_unconfirmed"][0]["executor"] == EXECUTOR
+    assert m["executor_utilization"]["value"] is None and m["executor_utilization"]["basis"] == "unavailable"
+    assert m["autonomous_runtime"]["value"] == 0 and m["autonomous_runtime"]["active_work_start"] is None
+    assert rep["slots"] == [] and m["hic"]["value"] == 0
+    assert rep["baseline"]["stale_schedule"]["active"] == ["A-1"]
+    assert rep["baseline"]["blocked"] == ["A-3"] and rep["delta"]["blockages_new"] == []
+    full = obs_report.build(obs.exp)
+    assert "BASELINE" in obs_report.render_markdown(full) and "new 0, inherited 1" in obs_report.render_summary(full)
+
+
+def test_resume_is_recovery_until_an_executor_is_observed(sb: Sandbox) -> None:
+    obs, executor = _campaign_sandbox(sb)
+    _write_json(sb.goals / "g1.json", _campaign(stopped=False))
+    obs.tick()
+    assert _report(obs)["current"]["phase"] == "recovery"
+    _touch(executor, active=True)
+    obs.tick()
+    rep = _report(obs)
+    assert rep["current"]["phase"] == "executing" and rep["current"]["executors_observed"] == 1
+    assert rep["metrics"]["autonomous_runtime"]["active_work_start"]
+    assert rep["metrics"]["autonomous_runtime"]["recovery_s"] >= 0
+    _write_json(sb.goals / "g1.json", _campaign(stopped=True))
+    obs.tick()
+    assert _report(obs)["current"]["phase"] == "stopped"
+
+
+def test_reconciled_backlog_is_not_new_delivery(sb: Sandbox) -> None:
+    obs, _ = _campaign_sandbox(sb)
+    _merged(obs, "77", float(obs.exp.meta["created_t"]) - 600)
+    _write_json(sb.goals / "g1.json", _campaign("done", stopped=False))
+    obs.tick()
+    rep = _report(obs)
+    work = rep["delta"]["work"]
+    assert work["accepted_during_experiment"] == ["A-1"] and work["recovered"] == ["A-1"]
+    assert work["new_work"] == [] and rep["metrics"]["sustained_throughput"]["delivered"] == 0
+
+
+def test_new_work_needs_observed_start_and_in_window_merge(sb: Sandbox) -> None:
+    _write_json(sb.goals / "g1.json", _campaign("ready", stopped=False, pr="88"))
+    obs = sb.observer()
+    obs.tick()
+    _write_json(sb.goals / "g1.json", _campaign("running", stopped=False, pr="88"))
+    obs.tick()
+    _merged(obs, "88", time.time())
+    _write_json(sb.goals / "g1.json", _campaign("done", stopped=False, pr="88"))
+    obs.tick()
+    rep = _report(obs)
+    assert rep["delta"]["work"]["new_work"] == ["A-1"]
+    assert rep["metrics"]["sustained_throughput"]["delivered"] == 1
+
+
+def test_replayed_historical_tokens_are_excluded(sb: Sandbox) -> None:
+    obs, _ = _campaign_sandbox(sb)
+    old = _assistant("old", "u-old", "x")
+    old["timestamp"] = "2020-01-01T00:00:00Z"
+    sb.append_tx(old)
+    obs.tick()
+    tok = _report(obs)["metrics"]["tokens"]
+    assert tok["weighted_total"] == 0 and tok["excluded_before_window"] == 1
+
+
+def test_initial_order_is_not_a_forced_intervention_but_a_later_one_is(sb: Sandbox) -> None:
+    obs, _ = _campaign_sandbox(sb)
+    t0 = float(obs.exp.meta["created_t"])
+
+    def ev(key: str, typ: str, dt: float, **kw: object) -> dict:
+        kw.setdefault("operator", "confirmed" if typ.startswith("operator") else "none")
+        kw.setdefault("phase", "intervention" if typ.startswith("operator") else "")
+        return src.make_event("e1", key=key, type=typ, source="s", ts=t0 + dt, goal="g1", **kw)  # type: ignore[arg-type]
+
+    obs.exp.append_events(
+        [
+            ev("o", "operator-message", 1, reason="run the campaign"),
+            ev("r", "operator-resume", 2),
+            ev("q", "operator-message", 3, reason="how far are you?"),
+            ev("s", "executor-spawned", 4),
+            ev("x", "escalation", 5, phase="escalated"),
+            ev("f", "operator-message", 6, reason="use the other branch"),
+        ]
+    )
+    m = _report(obs)["metrics"]
+    assert m["hic"]["by_category"] == {"initial-order": 1, "initial-resume": 1, "informational": 1, "required": 1}
+    assert m["hic"]["value"] == 1 and m["escalation_rate"]["escalations"] == 1
+
+
+def test_two_campaigns_have_independent_work_starts(sb: Sandbox) -> None:
+    for gid in ("g1", "g2"):
+        _write_json(sb.goals / f"{gid}.json", _campaign())
+    args = sb.args(goal=["g1", "g2"])
+    exp = cli.cmd_init(args, mode="live")
+    obs = cli.Observer(exp, cli.Env(args), ["g1", "g2"], gh_interval=1e9)
+    obs.tick()
+    _write_json(sb.goals / "g1.json", _campaign(stopped=False))
+    obs.tick()
+    time.sleep(1.1)
+    _write_json(sb.goals / "g2.json", _campaign(stopped=False))
+    obs.tick()
+    rep = obs_report.build(exp)["goals"]
+    starts = [rep[g]["metrics"]["autonomous_runtime"]["active_work_start"] for g in ("g1", "g2")]
+    assert all(starts) and starts[0] < starts[1]
+
+
+def test_campaign_already_running_at_baseline_is_not_a_fresh_start(sb: Sandbox) -> None:
+    _write_json(sb.goals / "g1.json", _campaign(stopped=False))
+    _touch(sb.transcript, active=False)
+    obs = sb.observer()
+    obs.baseline()
+    obs.tick()
+    assert _report(obs)["current"]["phase"] == "unconfirmed"
+    obs.exp.append_events(
+        [
+            src.make_event(
+                "e1",
+                key="c",
+                type="operator-message",
+                source="s",
+                ts=time.time(),
+                goal="g1",
+                reason="continue",
+                operator="confirmed",
+                phase="intervention",
+            )
+        ]
+    )
+    m = _report(obs)["metrics"]
+    assert m["hic"]["by_category"] == {"required": 1} and m["autonomous_runtime"]["value"] == 0
+
+
+@pytest.mark.parametrize("marker", ["observer-start", "observer-gap"])
+def test_observer_downtime_without_a_stop_is_not_campaign_time(marker: str) -> None:
+    def ev(typ: str, t: float, **kw: object) -> dict:
+        return {"type": typ, "t": t, "goal": "g1", **kw}
+
+    events = [
+        ev("lifecycle-state", 100.0, after={"phase": "executing"}),
+        ev(marker, 10_000.0, data={"last_pass": 160.0}),
+        ev("lifecycle-state", 10_001.0, after={"phase": "waiting"}),
+    ]
+    spent = obs_lifecycle.phase_seconds(obs_lifecycle.segments(events, "g1", 10_011.0))
+    assert spent["executing"] == 60.0 and spent["waiting"] == 10.0
+
+
+def test_gap_marker_wins_a_timestamp_tie_with_the_new_state() -> None:
+    def ev(typ: str, t: float, **kw: object) -> dict:
+        return {"type": typ, "t": t, "goal": "g1", **kw}
+
+    events = [
+        ev("lifecycle-state", 100.0, after={"phase": "executing"}),
+        ev("lifecycle-state", 10_000.0, after={"phase": "waiting"}),
+        ev("observer-gap", 10_000.0, data={"last_pass": 160.0}),
+    ]
+    spent = obs_lifecycle.phase_seconds(obs_lifecycle.segments(events, "g1", 10_010.0))
+    assert spent["executing"] == 60.0 and spent["waiting"] == 10.0
+
+
+def test_open_campaign_with_no_evidence_is_not_autonomous_time(sb: Sandbox) -> None:
+    obs, executor = _campaign_sandbox(sb)
+    _write_json(sb.goals / "g1.json", _campaign(stopped=False))
+    _touch(executor, active=True)
+    obs.tick()
+    assert _report(obs)["current"]["phase"] == "executing"
+    _touch(executor, active=False)
+    _write_json(sb.goals / "g1.json", _campaign("done", stopped=False))
+    _touch(sb.transcript, active=False)
+    obs.tick()
+    assert _report(obs)["current"]["phase"] == "unconfirmed"
+
+
+def test_restart_records_the_last_observed_pass(sb: Sandbox) -> None:
+    _write_json(sb.goals / "g1.json", _campaign())
+    exp = cli.cmd_init(sb.args(), mode="live")
+    for _ in range(2):
+        assert cli.run_loop(exp, cli.Env(sb.args()), ["g1"], 0.01, max_ticks=1) == 0
+    starts = [json.loads(x) for x in exp.events_path.read_text(encoding="utf-8").splitlines() if "observer-start" in x]
+    assert starts[-1]["data"]["last_pass"]
+
+
+def test_reset_keeps_old_data_and_never_touches_goals(sb: Sandbox, capsys: pytest.CaptureFixture[str]) -> None:
+    _write_json(sb.goals / "g1.json", _campaign())
+    exp = cli.cmd_init(sb.args(exp="EXP-03"), mode="live")
+    assert cli.run_loop(exp, cli.Env(sb.args()), ["g1"], 0.01, max_ticks=1) == 0
+    (sb.data / "CURRENT").write_text("EXP-03", encoding="utf-8")
+    old_events = exp.events_path.read_bytes()
+    before = sb.source_hashes()
+    new = sb.data / "EXP-04"
+    try:
+        assert cli.main(["reset", "--data-dir", str(sb.data), "--no-github", "--interval", "0.2"]) == 0
+        out = _json_out(capsys)
+        assert out["reset"] is True and out["new"]["experiment"] == "EXP-04" and out["new"]["verified"] is True
+        assert Path(out["previous"]["report"]).is_file()
+        assert exp.events_path.read_bytes().startswith(old_events)
+        assert (sb.data / "CURRENT").read_text(encoding="utf-8") == "EXP-04"
+        assert sb.source_hashes() == before
+    finally:
+        if new.is_dir():
+            cli.main(["stop", "--data-dir", str(sb.data), "--exp", "EXP-04", "--no-finalize", "--wait", "30"])

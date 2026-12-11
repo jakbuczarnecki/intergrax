@@ -27,6 +27,7 @@ calls it or depends on it.
   `state.json`, so a restart resumes where it stopped and event ids are deterministic (no double counting).
 - `obs_report.py`: metrics, incidents, comparisons, timelines. Pure functions of the stored data; reports can be
   generated while the daemon runs.
+- `obs_lifecycle.py`: campaign phases, observed executor activity, operator-input categories, work provenance.
 - `autonomy_observer.py`: CLI and daemon (detached, below-normal priority, stop file or signal).
 
 Data lives outside versioned code, by default in `<main checkout>/.tmp/observer/<experiment>/` (`.tmp/` is
@@ -43,6 +44,31 @@ gitignored). `CURRENT` points at the active LIVE experiment, `CURRENT_HISTORICAL
 New sessions, sub-sessions, compactions, owner (lease) changes and new worktrees are discovered on every pass.
 A session is bound to a goal only by evidence: lease owner/sessions, reconcile log, `[goal <id>]` stop-hook
 feedback, a goal command, or its parent session.
+
+## Experiment isolation and campaign lifecycle
+
+Start (or `reset`) before a campaign is launched; no reconciliation or Goal Record change is needed first.
+
+- **BASELINE** (`goal-baseline`, plus any schedule written earlier) is reported and never counted.
+- **CURRENT STATE**: phase and executors from the latest pass.
+- **EXPERIMENT DELTA**: only events and token rows timestamped inside the window.
+
+Each pass emits `lifecycle-state` when a goal's derived state changes: `awaiting-start`, `initialization`,
+`recovery`, `executing`, `waiting` (resources/events), `waiting-operator`, `unconfirmed` (recorded running,
+nothing observed), `stopped`, `finished`. A Goal Record says what is *recorded*; an executor is *observed* only
+while its transcript was written within the last 5 minutes (and inside the experiment). Each goal has its own
+`active_work_start`; observer uptime is not campaign time.
+
+Operator input: `initial-order`, `initial-resume` (before autonomous work of a campaign that was not running at
+the baseline), `informational` (a question), `required`. Only `required` counts in HIC and dependency; all stay
+on the timeline.
+
+A goal that was open, not stopped and had running or finished work at the baseline is already under way: it is
+never `awaiting-start` and operator input to it is not initial. A crash, reboot or sleep of the observer is not
+campaign time: the open phase ends at the last observed pass.
+
+Finished items: `done_before_experiment`; `recovered` (published before the window, or only reconciled);
+`new_work` (observed start and an in-window merged PR); `undetermined` (origin not provable).
 
 ## Event format
 
@@ -66,20 +92,20 @@ Event types: goal/item (`goal-baseline`, `item-state-change`, `item-added`, `ite
 `operator-*` from `mark`), publication (`publish-attempt`, `publish-result`, `direct-merge-attempt`, `pr-*`),
 reconciliation (`recovery-signal`, `hook-refusal`, `stop-hook-directive`, `compaction`, `goal-command`,
 `goal-command-refused`), sessions (`session-observed`, `session-linked`, `session-process-start|end`,
-`desktop-session-created`, `peer-message`, `app-notice`), observer (`experiment-start`, `observer-start|stop`).
+`desktop-session-created`, `peer-message`, `app-notice`), observer (`experiment-start`, `observer-start|stop|gap`, `lifecycle-state`).
 
 ## Metrics (per goal; `basis` = fact | inferred | unavailable — never a silent zero)
 
 | Metric | Unit | Computation |
 |---|---|---|
 | ttfi (Time To First Intervention) | s | first operator-confirmed intervention after the first autonomous act (dispatch, schedule, item change, reservation) minus that act; the launching order is excluded |
-| hic (Human Intervention Count) | count | operator-confirmed interventions in the window, by type; `suspected` reported apart |
-| autonomous_runtime | s | window minus time between an escalation and the next intervention; plus longest stretch without intervention |
+| hic (Human Intervention Count) | count | `required` operator interventions in the window, by type and category; `suspected` reported apart |
+| autonomous_runtime | s | LIVE: time in `executing` + `waiting`; with initialization, recovery and operator-wait time apart. HISTORICAL: window minus time between an escalation and the next intervention |
 | escalation_rate | escalations / delivered item | escalation-type events / deliveries (also per hour) |
 | unnecessary_escalation_rate | ratio | escalations classified `unnecessary` / classified (only from `classify` verdicts; else unavailable) |
 | autonomous_recovery_rate | ratio | incidents closed without an intervention / closed incidents |
 | recovery_latency | s | blocked/detected → recovered per incident: n, median, p90, max, mean |
-| executor_utilization | ratio | time-weighted active / (active + free slots) over `schedule` records (gaps capped at 1 h) |
+| executor_utilization | ratio | LIVE: observed executors / capacity, only while the campaign runs and every recorded executor is observed; otherwise unavailable. HISTORICAL: from `schedule` records (estimate) |
 | idle_with_ready_work | s | time with no active executor while a free slot and a ready item exist |
 | blockage_amplification | items per root | `blocked_by_total / len(blocked_roots)`, last value and max |
 | sustained_throughput | items/h | deliveries / window hours, hourly series, items added/removed (denominator changes) |
@@ -134,6 +160,8 @@ uv run python -m scripts.observer.autonomy_observer timeline --goal <goal-id>
 uv run python -m scripts.observer.autonomy_observer export
 # stop the daemon (never a goal), confirm it ended, write the final report and the evidence zip
 uv run python -m scripts.observer.autonomy_observer stop
+# end the CURRENT experiment (data kept, report written) and start a new, uniquely named one; goals untouched
+uv run python -m scripts.observer.autonomy_observer reset [--name EXP-04]
 # restart the CURRENT experiment after a stop or reboot: same goals, sources and interval, data appended
 uv run python -m scripts.observer.autonomy_observer resume
 # historical analysis in its own experiment (without --goal: every Goal Record, finished ones included)
