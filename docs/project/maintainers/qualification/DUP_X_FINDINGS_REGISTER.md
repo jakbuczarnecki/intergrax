@@ -1,5 +1,7 @@
 # DUP-X — Enterprise Findings Register
 
+**EDER label:** `SNAPSHOT_AS_OF_2325460ff7f1f0290f95dae03145e30e20e0d991`
+
 | Field | Value |
 | --- | --- |
 | **AUDITED_HEAD** | `8245b7471379414dc24385d1e770ccb56a7b0e2d` |
