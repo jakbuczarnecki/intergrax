@@ -1234,7 +1234,13 @@ def publication_reason(
         )
 
     if agent_id and _depth == 0 and _subagent_mentions_denied(command):
-        return _SUBAGENT_DENY + " Only igx_gov " + "/".join(SUBAGENT_IGX_GOV_SUBCOMMANDS) + " run."
+        return (
+            _SUBAGENT_DENY
+            + " Only igx_gov "
+            + "/".join(SUBAGENT_IGX_GOV_SUBCOMMANDS)
+            + " run. A PR description naming these commands must be written to a file with the file tool and"
+            " passed as gh pr create --body-file <file> / gh pr edit --body-file <file>."
+        )
     original = command
     reason = _env_config_reason(original) or _operator_env_reason(original, posix=posix)
     if reason:
