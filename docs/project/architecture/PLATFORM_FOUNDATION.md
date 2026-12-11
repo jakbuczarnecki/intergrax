@@ -116,6 +116,10 @@ Platform Foundation evidence is **gate- and audit-oriented**:
 
 Gate green does **not** substitute for closed tier-enforcement qualification or customer production evidence.
 
+## Failure, recovery and lifecycle ownership
+
+Platform Foundation is a rules domain: it owns tier layering and dependency direction, not a runtime lifecycle. Retry, failure classification, recovery and HITL semantics are owned by [`RELIABILITY_FAILURE_AND_HITL.md`](RELIABILITY_FAILURE_AND_HITL.md) (failure model, retry, HITL) and [`ENTERPRISE_RELIABILITY_LAYER.md`](ENTERPRISE_RELIABILITY_LAYER.md) (post-admission uncertainty); the freeze criteria are the FRZ-REC and FRZ-REL families in the freeze checklist.
+
 ## Go deeper
 
 | Depth | Route |

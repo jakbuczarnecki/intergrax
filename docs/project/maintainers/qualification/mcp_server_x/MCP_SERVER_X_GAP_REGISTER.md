@@ -84,3 +84,28 @@ The P1-era requirement rows above are retained verbatim; the table below reconci
 | `REQ-MCP-O-02` | `EDER-D-0109` | **Partially implemented + open residuals (`R-P7-03`, `R-P7-04`):** concurrent session cap implemented in `mcp_engine_concurrency.py`; custom-tool result bound (`R-P7-03`) and server-side deadline cancellation (`R-P7-04`) remain documented residuals. | `MCP_SERVER_X_P7_QUALIFICATION_PACKAGE.md` (`R-P7-03`/`R-P7-04`) |
 | `REQ-MCP-OBS-01` | `EDER-D-0110` | **Open scoped residual (`R-P7-01`):** dedicated single MCP invocation trace ID deferred with no product change in P7 per operator decision DR-1. | `MCP_SERVER_X_P7_QUALIFICATION_PACKAGE.md` (`R-P7-01` / DR-1) |
 | `OPEN-BP-01` (branch ruleset) | Cross-stage | **Explicitly OPEN / Operator-Deferred:** `development` branch has no required status checks enforced (`main` is protected); accepted limitation per `OD-MCP-P8-RESIDUAL-01.md`. | Operator (`OPEN-BP-01`) |
+
+## Per-requirement closing record (ECS-S3-05, EQOA-A7-022)
+
+Implementation or qualification commit per requirement, from the [SHA ladder](MCP_SERVER_X_SHA_LADDER.md) and the residuals above. A dash means no closing change exists; nothing here adds a PASS.
+
+| REQ-ID | Closing task | SHA | State |
+| --- | --- | --- | --- |
+| REQ-MCP-P-01 | MCP-P3-02 | `bee38a76b415cd4ca701fcc592e41b1f56e37f59` | scoped |
+| REQ-MCP-P-02 | none (DEFERRED) | — | deferred, no delivery claimed |
+| REQ-MCP-P-03 | none (OD-MCP-03) | — | unsupported by design |
+| REQ-MCP-P-04 | MCP-P7-03 | `abbe1525450da77da6801b080619a600c20cd497` | scoped; client deadline does not stop server work (R-P7-04) |
+| REQ-MCP-P-05 | MCP-P2-05 | `e21453caf1bba45f94e21781f4872fb1ac58f806` | delivered; R-P7-05 open |
+| REQ-MCP-S-01 | MCP-P2-01 | `e21453caf1bba45f94e21781f4872fb1ac58f806` | delivered |
+| REQ-MCP-S-02 | MCP-P2-03 | `e21453caf1bba45f94e21781f4872fb1ac58f806` | delivered |
+| REQ-MCP-S-03 | MCP-P2-04 | `e21453caf1bba45f94e21781f4872fb1ac58f806` | scoped; R-P7-06 and R-P8-01 open |
+| REQ-MCP-C-01 | MCP-P4-03 | `a21a6629a6f8aa25519d4e25ac0004b38426669b` | delivered |
+| REQ-MCP-SEC-01 | maintain (P5 qualification) | `c5989282937f5e592748cb606b2272d04837c601` | R-P8-01 open scoped residual |
+| REQ-MCP-SEC-02 | maintain (P5 qualification) | `c5989282937f5e592748cb606b2272d04837c601` | maintained |
+| REQ-MCP-X-01 | none (requalify on signature change) | — | existing path, no closing change |
+| REQ-MCP-X-02 | none (EVOL-gated requalification) | — | existing path, no closing change |
+| REQ-MCP-X-03 | none (no engine retry) | — | owner unchanged |
+| REQ-MCP-O-01 | none (DEFERRED) | — | deferred, no delivery claimed |
+| REQ-MCP-O-02 | MCP-P3-06 | `bee38a76b415cd4ca701fcc592e41b1f56e37f59` | partial; R-P7-03 and R-P7-04 open |
+| REQ-MCP-OBS-01 | MCP-P5-07 | `8b153422ec1e526c588b7144e934d268055a6df8` | R-P7-01 open scoped residual |
+| REQ-MCP-DX-01 | MCP-P6-01 | `5ff8606b089828b334ebac133518ba47c9f6f7ce` | closed in P6 (scoped) |
