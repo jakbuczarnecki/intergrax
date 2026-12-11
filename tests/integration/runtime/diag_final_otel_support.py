@@ -9,13 +9,23 @@ import os
 import shutil
 import subprocess
 import time
+import uuid
 from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
 import pytest
+from applications.governed_contractor_application.tests.host.strict_serving_test_environment import (
+    close_strict_serving_session,
+    install_strict_serving_test_environment,
+    strict_serving_settings,
+)
+from applications.governed_contractor_application.tests.host.test_gr6_wire_production_decision_governance import (
+    _test_policy_bundle,
+)
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from intergrax.applications._shared.diagnostic_read_wiring import (
@@ -57,9 +67,22 @@ from intergrax.runtime.observability.operator_wiring import (
     build_observability_export_runtime_plugin,
 )
 from intergrax.runtime.observability.persistence_conformance import sample_runtime_event
+from tests.qualification.prod_q._prod_q_strict_http_caller_auth import strict_http_auth_headers
+from tests.qualification.prod_q._prod_q_strict_http_invocation_identity_support import (
+    run_request_json,
+)
+from tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher import (
+    _GCA_ENV,
+    _gca_environment,
+    _host_runtime_for_startup,
+    _open_with_activation,
+)
 
 from governed_contractor_application.host.factory import create_governed_contractor_backend_app
 from governed_contractor_application.host.settings import GovernedContractorBackendSettings
+from governed_contractor_application.host.strict_production_serving import (
+    create_governed_contractor_strict_production_asgi_app,
+)
 from governed_contractor_application.tests.governed_contractor_ac3_projection import (
     build_governed_contractor_test_registry_projection,
 )
@@ -70,6 +93,8 @@ _COLLECTOR_OUTPUT_DIR = _FIXTURES_DIR / "collector-output"
 _COLLECTOR_OUTPUT_FILE = _COLLECTOR_OUTPUT_DIR / "diag-final-received.jsonl"
 _DEFAULT_OTLP_ENDPOINT = "http://127.0.0.1:14318/v1/logs"
 _ROUTE_PREFIX = "/v1/governed_contractor"
+# STRICT serving binds execution to one authoritative tenant: the activated environment.
+STRICT_DIAG_FINAL_TENANT = _GCA_ENV
 _FORBIDDEN_PRIVACY_SUBSTRINGS = (
     "secret prompt",
     "raw body",
@@ -173,11 +198,22 @@ def _collector_container_id() -> str:
     return completed.stdout.strip().splitlines()[0]
 
 
-def start_collector_stack(tmp_path: Path) -> DiagFinalCollectorStack:
+def prepare_collector_output() -> Path:
+    """Fresh output file that the collector's non-root container user can write.
+
+    The bind mount keeps host ownership, so on Linux the directory and file need
+    world write access; the proof output holds only the synthetic proof records.
+    """
     _COLLECTOR_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    output_host_path = _COLLECTOR_OUTPUT_FILE
-    if output_host_path.exists():
-        output_host_path.unlink()
+    _COLLECTOR_OUTPUT_DIR.chmod(0o777)
+    _COLLECTOR_OUTPUT_FILE.unlink(missing_ok=True)
+    _COLLECTOR_OUTPUT_FILE.touch()
+    _COLLECTOR_OUTPUT_FILE.chmod(0o666)
+    return _COLLECTOR_OUTPUT_FILE
+
+
+def start_collector_stack(tmp_path: Path) -> DiagFinalCollectorStack:
+    output_host_path = prepare_collector_output()
 
     up = _run_compose("up", "-d", timeout=180)
     if up.returncode != 0:
@@ -198,8 +234,6 @@ def start_collector_stack(tmp_path: Path) -> DiagFinalCollectorStack:
         )
 
     _collector_container_id()
-    if not output_host_path.exists():
-        output_host_path.write_text("", encoding="utf-8")
 
     return DiagFinalCollectorStack(
         endpoint=_DEFAULT_OTLP_ENDPOINT,
@@ -557,6 +591,80 @@ def build_diag_final_product_host(
         health_registry=health_registry,
         exporter_id=exporter_id,
     )
+
+
+@contextmanager
+def strict_diag_final_product_host(
+    *,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    document_store: InMemoryDocumentStore,
+    inject_violation: bool = True,
+) -> Iterator[DiagFinalHostComposition]:
+    """Sanctioned STRICT GCA serving session over ``document_store``.
+
+    OTLP uses the strict test recording transport (no network export); the only
+    tenant is the activated environment, ``STRICT_DIAG_FINAL_TENANT``.
+    """
+    install_strict_serving_test_environment(monkeypatch, tmp_path)
+    session = _open_with_activation(
+        tmp_path,
+        environment=_gca_environment(),
+        platform_document_store=document_store,
+    )
+    try:
+        settings = strict_serving_settings(
+            tmp_path,
+            execution_tenant_id=STRICT_DIAG_FINAL_TENANT,
+            runtime_policy_bundle=_test_policy_bundle(),
+        )
+        app = create_governed_contractor_strict_production_asgi_app(
+            session,
+            settings=settings,
+            host_runtime=_host_runtime_for_startup(
+                settings,
+                execution_tenant_id=STRICT_DIAG_FINAL_TENANT,
+            ),
+        )
+        runtime = app.state.harness_runtime
+        try:
+            if inject_violation:
+                attach_retry_violation_injector(runtime, tenant_id=STRICT_DIAG_FINAL_TENANT)
+            with TestClient(app) as client:
+                yield DiagFinalHostComposition(
+                    app=app,
+                    client=client,
+                    runtime=runtime,
+                    document_store=document_store,
+                    observability_export=ObservabilityExportOperatorConfig(enabled=False),
+                    health_registry=ObservabilityExporterHealthRegistry(),
+                    exporter_id="otlp",
+                )
+        finally:
+            runtime.close()
+    finally:
+        close_strict_serving_session(session)
+
+
+def execute_strict_host_run(
+    composition: DiagFinalHostComposition,
+    *,
+    message: str,
+) -> dict[str, object]:
+    response = composition.client.post(
+        f"{_ROUTE_PREFIX}/run",
+        json=run_request_json(
+            STRICT_DIAG_FINAL_TENANT,
+            message=message,
+            idempotency_key=uuid.uuid4().hex,
+        ),
+        headers=strict_http_auth_headers(),
+    )
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload.get("state") == "completed", payload
+    assert payload.get("run_id")
+    return payload
 
 
 def wait_for_exporter_health_snapshot(
