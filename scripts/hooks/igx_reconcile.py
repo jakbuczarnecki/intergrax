@@ -54,6 +54,10 @@ class Probes:
     refresh_remote: Callable[[], bool] = lambda: False  # noqa: E731 - refresh origin/development once; True if it ran
     slots: int | None = None  # free executor slots of the owning session (None: unbounded)
     held: Callable[[str], bool] = lambda rid: True  # noqa: E731 - reservation ``goal/item`` still in the table
+    # the state of what a wait names (``pr:<n>[@sha]``, ``sha:<sha>``): satisfied | live | dead; live when unknown
+    ref_state: Callable[[str, str], str] = lambda kind, ref: "live"  # noqa: E731
+    # before an escalation: drop cached wait answers once; True when the frontier must be read again
+    refresh_waits: Callable[[], bool] = lambda: False  # noqa: E731
 
 
 @dataclass
@@ -113,6 +117,74 @@ def record_refusal(rec: dict, decision: Decision, now: float) -> None:
     }
 
 
+OPERATOR_MERGE = re.compile(r"PR\s*#?(\d+)\s*@\s*([0-9a-f]{7,40})", re.IGNORECASE)  # "operator PR <n> @ <sha>"
+
+
+def wait_target(w: dict) -> str:
+    """What a wait names for the probes: its recorded ``ref``, else the one its text or argument names (waits
+    recorded before refs existed), ``pr:<n>`` for ``pr-merged <n>``; ``""``: nothing to verify."""
+    arg = str(w.get("arg") or "")
+    if w.get("kind") == "operator":  # a decision: only its recorded ref, or a merge of exactly the head it names
+        m = OPERATOR_MERGE.fullmatch(arg.strip())
+        return str(w.get("ref") or "") or (f"pr:{m.group(1)}@{m.group(2)}" if m else "")
+    ref = str(w.get("ref") or "") or goal.wait_ref(f"{w.get('text') or ''} {arg}")
+    return ref or (f"pr:{arg}" if w.get("kind") == "pr-merged" and arg.isdigit() else "")
+
+
+def handed_back(it: dict) -> bool:
+    """The item's last executor handed back DONE: its result exists until another executor runs it."""
+    back = it.get("handed_back") or {}
+    return bool(back.get("agent")) and back.get("agent") == (it.get("settled_by") or {}).get("agent")
+
+
+PROBED = ("pr-merged", "checks", "task", "operator")  # an ``item`` wait needs that item done, never a merge
+LOST_RESULT = ("without a hand-back", "dead-wait", "satisfied-wait", "dead-producer", "ineffective-retry")
+
+
+def operator_held(rec: dict, item: str, wait: str = "") -> str:
+    """The key of a live Operator wait of the item other than ``wait`` (the one just resolved), or ``""``: while it
+    holds, no result of the item is accepted and the item is not dispatched again."""
+    live = (w for w in rec["waits"] if w.get("item") == item and w.get("key") != wait and w.get("state") == "live")
+    return next((str(w["key"]) for w in live if w["kind"] == "operator"), "")
+
+
+def merged_result(rec: dict, it: dict, probes: Probes, wait: str = "") -> str:
+    """The PR an item records as its delivery (``pr`` at ``head``, set by the orchestrator) is merged although the
+    item failed or is blocked only for a lost hand-back, a dead wait or producer, or retries: that result exists, so
+    it is offered for acceptance (``delivered``), not implemented again and never closed by the merge alone (a
+    rejected wait, a PR closed or replaced, still requeues: the decision it waited for went the other way).
+    Returns ``"PR <n>"`` or ``""``; a BLOCKED hand-back, a held step or another live Operator wait of the item (not
+    ``wait``, the one just resolved) is kept."""
+    pr, head = str(it.get("pr") or ""), str(it.get("head") or "")
+    if not pr.isdigit() or it.get("producer") or it.get("held"):
+        return ""
+    if not any(w in str(it.get("reason") or "") for w in LOST_RESULT) or "handed back BLOCKED" in str(it["reason"]):
+        return ""
+    if operator_held(rec, it["id"], wait):
+        return ""
+    ref = f"pr:{pr}@{head}" if re.fullmatch(r"[0-9a-f]{7,40}", head) else f"pr:{pr}"
+    return f"PR {pr}" if probes.ref_state("pr-merged", ref) == "satisfied" else ""
+
+
+def recover_hand_back(it: dict, agent: str, word: str, now: float) -> bool:
+    """A ``DONE`` of the executor that was last settled on ``it`` as failed (no hand-back seen: its turn ended on a
+    wait, its notification was lost, the session restarted) makes the item ``delivered``: the orchestrator verifies
+    and accepts it as any other. Attempts, retry counter and the earlier reason stay; an item another executor runs
+    or that is already delivered or done is never touched."""
+    if word != "DONE" or it["state"] not in ("failed", "blocked", "ready") or it.get("producer"):
+        return False
+    if (it.get("settled_by") or {}).get("agent") != agent or handed_back(it):
+        return False
+    if it["state"] == "blocked" and "without a hand-back" not in str(it.get("reason") or ""):
+        return False  # blocked for another cause (BLOCKED hand-back, dependency, Operator): not a lost result
+    was = it.get("reason") or it["state"]
+    it.pop("recover", None)
+    it["state"] = "delivered"
+    it["handed_back"] = {"agent": agent, "at": now}
+    it["reason"] = f"late hand-back of executor {agent} recovered; was: {was}"
+    return True
+
+
 def _requeue(it: dict, why: str, release: bool = True) -> dict:
     n = it.get("attempts", 0) + 1
     return {
@@ -133,7 +205,7 @@ def apply_actions(rec: dict, actions: list[dict], gdir: Path | None = None) -> l
         item["state"], item["attempts"] = act["state"], act.get("attempts", item.get("attempts", 0))
         item["last_digest"] = item.get("input")
         why = str(act.get("why") or "")
-        if why in ("dead-producer", "dead-wait", "input-changed"):
+        if why in ("dead-producer", "dead-wait", "rejected-wait", "input-changed") or why.startswith("result-kept"):
             item["reason"] = why  # kept on the item (a requeue)
         elif why == "ineffective-retry":
             item["reason"] = f"{why}: {item.get('reason') or 'failed twice on an unchanged input'}"
@@ -198,6 +270,12 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
             state = "live" if probes.held(w["arg"]) else "satisfied"
         else:
             state = "live" if w["kind"] == "operator" else probes.wait(w["kind"], w["arg"])
+            if state == "live" and (ref := wait_target(w)):  # a merge (by anyone), a CI result, a changed head
+                seen = probes.ref_state(w["kind"], ref)
+                if seen == "satisfied" and w["kind"] in PROBED:
+                    state = "satisfied"
+                elif seen == "dead" and w["kind"] in ("pr-merged", "checks"):
+                    return "rejected"  # closed unmerged, another head merged, CI red: the result is decided again
         prod = w.get("producer")
         if state == "live" and prod and not (probes.pid_alive(int(prod["pid"])) and probes.now <= prod["deadline"]):
             return "dead"
@@ -214,24 +292,39 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
                 live.append(it["id"])
         elif s == "waiting":
             st = wait_state(it.get("wait"))
-            if st == "satisfied":
+            held = operator_held(rec, it["id"], it.get("wait") or "")
+            if held and st in ("satisfied", "dead", "rejected"):  # still the Operator's: neither accepted nor redone
+                operator.append(held)
+            elif st in ("satisfied", "dead") and handed_back(it):  # a lost wait: its result is kept
+                actions.append({"item": it["id"], "state": "delivered", "attempts": it.get("attempts", 0),
+                                "why": f"result-kept: wait {st}", "release": False})  # fmt: skip
+                accept.append(it["id"])  # accepted in this same decision, not one stop later
+            elif pr := merged_result(rec, {**it, "reason": f"{st}-wait"}, probes, it.get("wait") or ""):
+                actions.append({"item": it["id"], "state": "delivered", "attempts": it.get("attempts", 0),
+                                "why": f"result-kept: {pr} merged", "release": False})  # fmt: skip
+                accept.append(it["id"])  # its own PR merged (by anyone): accepted once, never dispatched again
+            elif st == "satisfied":
                 actions.append(
                     {"item": it["id"], "state": "ready", "attempts": it.get("attempts", 0), "why": "wait-satisfied"}
                 )
-            elif st == "dead":
-                actions.append(_requeue(it, "dead-wait"))
+            elif st in ("dead", "rejected"):
+                actions.append(_requeue(it, "dead-wait" if st == "dead" else "rejected-wait"))
             elif waits[it["wait"]]["kind"] == "operator":
                 operator.append(waits[it["wait"]]["key"])
             else:
                 live.append(waits[it["wait"]]["key"])
         elif s == "delivered":
             accept.append(it["id"])  # the executor handed back: orchestrator work, never done by itself
+        elif s in ("failed", "blocked") and (pr := merged_result(rec, it, probes)):
+            actions.append({"item": it["id"], "state": "delivered", "attempts": it.get("attempts", 0),
+                            "why": f"result-kept: {pr} merged; was: {it['reason']}", "release": False})  # fmt: skip
+            accept.append(it["id"])  # verified and accepted by the orchestrator; attempts and history stay
         elif s in ("failed", "blocked") and not it.get("held") and it.get("input") != it.get("last_digest"):
             act = _requeue(it, "input-changed", release=False)  # retried when its input changed
             act["unchanged_retries"] = 0
             actions.append(act)
         elif s == "failed" and it.get("unchanged_retries", 0) < 1:
-            n = it.get("attempts", 0) + 1  # unchanged input: ONE more attempt
+            n = it.get("attempts", 0)  # unchanged input: ONE more attempt (the failed run was counted when settled)
             actions.append(
                 {
                     "item": it["id"],
@@ -263,7 +356,7 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
     for it in rec["items"]:
         if eff[it["id"]] != "ready":
             continue
-        if any(eff[d] != "done" for d in it["after"]):
+        if any(eff[d] != "done" for d in it["after"]) or goal.unmet(it):  # an unresolved name is a dependency too
             dep_blocked.append(it["id"])
             continue
         if any(goal.scopes_overlap(it["scope"], o["scope"]) for o in [*running, *chosen]):
@@ -331,6 +424,8 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
     if live:
         return Decision("wait", "live waits", waits=live, wake=not has_wake, **base)
     if operator:
+        if probes.refresh_waits():  # an Operator merge may have answered it since the cached probe
+            return reconcile(rec, probes, stop_hook_active)
         return Decision("escalate", "Operator decision", waits=operator, escalation="scope-cost", **base)
     covered = {c for i in rec["items"] for c in i.get("criteria", [])}
     derive = [c["id"] for c in rec["acceptance"] if c["state"] == "open" and c["id"] not in covered]
@@ -347,6 +442,11 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
             key=key,
             **base,
         )
+    if unresolved := [i["id"] for i in pending if goal.unmet(i)]:  # a name nothing resolves: fix the plan or spec
+        why = "unresolved dependency: " + ", ".join(f"{i}<-{'|'.join(goal.unmet(items[i]))}" for i in unresolved[:5])
+        return Decision("escalate", why, escalation="contradiction", **base)
+    if probes.refresh_waits():  # never escalate "no work" on a stale frontier
+        return reconcile(rec, probes, stop_hook_active)
     blocked = [f"{i['id']}:{eff[i['id']]}" for i in pending]
     return Decision("escalate", "no ready item, no live wait: " + ", ".join(blocked), escalation="scope-cost", **base)
 
@@ -356,7 +456,9 @@ def digest(rec: dict) -> list[str]:
     items = rec["items"]
     crit = [c["id"] for c in rec["acceptance"] if c["state"] == "open"]
     done = {i["id"] for i in items if i["state"] == "done"}
-    ready = [i["id"] for i in items if i["state"] == "ready" and all(d in done for d in i["after"])]
+    ready = [
+        i["id"] for i in items if i["state"] == "ready" and all(d in done for d in i["after"]) and not goal.unmet(i)
+    ]
     lines = [
         f"goal {rec['id']}: {rec['order'].splitlines()[0][:100] if rec['order'] else ''}",
         *(
@@ -410,6 +512,78 @@ def schedule_line(sched: dict) -> str:
 
 FETCH_PAUSE = 300.0  # the remote-tracking ref is refreshed at most this often (never on every Stop)
 FETCH_TIMEOUT = 20
+PROBE_PAUSE = 120.0  # a PR or commit is asked about at most this often; an unanswered question too
+PROBE_TIMEOUT = 15
+_CI_BAD = {"FAILURE", "ERROR", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE", "STALE"}
+_CI_GOOD = {"SUCCESS", "NEUTRAL", "SKIPPED"}
+
+
+def _gh_json(args: list[str], cwd: Path) -> object | None:
+    """One bounded ``gh`` call; ``None`` when it cannot answer (offline, no ``gh``, no access, bad output)."""
+    try:
+        done = subprocess.run(  # noqa: S603
+            ["gh", *args], cwd=cwd, capture_output=True, check=False, timeout=PROBE_TIMEOUT,  # noqa: S607
+        )  # fmt: skip
+        return json.loads(done.stdout) if done.returncode == 0 else None
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+
+
+def _ci(runs: list) -> str:
+    """CI state of check runs and status contexts: dead on a failure, satisfied when all passed, else live."""
+    states = [str(r.get("conclusion") or r.get("state") or "").upper() for r in runs if isinstance(r, dict)]
+    pending = any(str(r.get("status") or "").upper() not in ("", "COMPLETED") for r in runs if isinstance(r, dict))
+    if any(s in _CI_BAD for s in states):
+        return "dead"
+    return "satisfied" if states and not pending and all(s in _CI_GOOD for s in states) else "live"
+
+
+CI_WORKFLOW = "unit-tests.yml"  # the regression gate: its workflow_dispatch profiles are the heavy-run channel
+CI_REF = re.compile(r"ci:([a-z0-9_]+)@([0-9a-f]{40})")
+
+
+def ci_title(profile: str, sha: str) -> str:
+    """The run name a dispatched regression gate run carries (``run-name`` in the workflow): profile and exact SHA."""
+    return f"ci {profile} @ {sha}"
+
+
+def ci_run_of(ref: str, runs: list) -> dict | None:
+    """The newest dispatched run of ``ci:<profile>@<sha>`` that ran on that SHA. ``diagnostics_full`` checks out the
+    SHA it names (and fails on a mismatch) with the reviewed workflow of ``development``; every other profile tests
+    the head it ran on, which must be the SHA."""
+    m = CI_REF.fullmatch(ref)
+    if not m:
+        return None
+    profile, sha = m.groups()
+    own = [
+        r for r in runs
+        if isinstance(r, dict) and r.get("displayTitle") == ci_title(profile, sha)
+        and (r.get("headBranch") == "development" if profile == "diagnostics_full" else r.get("headSha") == sha)
+    ]  # fmt: skip
+    return max(own, key=lambda r: int(r.get("databaseId") or 0), default=None)
+
+
+def ref_verdict(kind: str, ref: str, pr: dict | None, runs: list | None) -> str:
+    """Pure: the state of a wait of ``kind`` on ``ref`` from what GitHub answered (``None``: no answer -> live).
+
+    A merged PR satisfies any wait on it, whoever merged it (the orchestrator or the Operator); a merge of another
+    head than the one a ``pr-merged`` wait pinned, or a PR closed unmerged, kills that wait (the item is decided
+    again, never closed by the merge); ``checks`` follow CI of the pinned head (a pushed new head kills them)."""
+    m = re.fullmatch(r"pr:(\d+)(?:@([0-9a-f]{7,40}))?", ref)
+    if m and pr is not None:
+        head, pin = str(pr.get("headRefOid") or ""), m.group(2) or ""
+        moved = bool(pin) and not head.startswith(pin)
+        state = str(pr.get("state") or "").upper()
+        if kind == "checks":
+            return "dead" if moved else _ci(list(pr.get("statusCheckRollup") or []))
+        if state == "MERGED":
+            return "dead" if moved and kind in ("pr-merged", "operator") else "satisfied"  # a decision on one head
+        return "dead" if state == "CLOSED" else "live"
+    if ref.startswith("sha:") and kind == "checks" and runs is not None:
+        return _ci(runs)
+    if ref.startswith("ci:") and runs is not None and (run := ci_run_of(ref, runs)):  # a heavy run (R3)
+        return _ci([run])
+    return "live"
 
 
 def _dev_ref(git_dir: Path) -> str:
@@ -496,8 +670,66 @@ def local_probes(gdir: Path, now: float | None = None, free: tuple[int, int] | N
     def held(rid: str) -> bool:
         return any(r["id"] == rid for r in goal._alloc(gdir)["reservations"])  # noqa: SLF001
 
+    cache_file = gdir / ".probe-cache"  # not ``*.json``: never read as a goal record
+    fresh: list[bool] = []  # set once the cached answers were dropped for this decision
+    asked: set[str] = set()  # refs asked during this decision (a cache hit counts)
+
+    def ask(ref: str) -> tuple[dict | None, list | None]:
+        """What GitHub says about ``ref``, at most once per ``PROBE_PAUSE`` across hooks (an answer is cached)."""
+        try:
+            cache = json.loads(cache_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            cache = {}
+        hit = cache.get(ref) if isinstance(cache, dict) else None
+        asked.add(ref)
+        if isinstance(hit, dict) and when - float(hit.get("at") or 0) < PROBE_PAUSE and not fresh:
+            return hit.get("pr"), hit.get("runs")
+        cwd = gdir.parent.parent if gdir.parent.name == ".git" else Path.cwd()
+        pr: object | None = None
+        runs: object | None = None
+        if ref.startswith("pr:"):
+            number = ref[3:].split("@", 1)[0]
+            pr = _gh_json(["pr", "view", number, "--json", "state,headRefOid,mergedAt,statusCheckRollup"], cwd)
+        elif ref.startswith("sha:"):
+            api = f"repos/{{owner}}/{{repo}}/commits/{ref[4:]}/check-runs"
+            answer = _gh_json(["api", api], cwd)
+            runs = answer.get("check_runs") if isinstance(answer, dict) else None
+        elif CI_REF.fullmatch(ref):
+            fields = "databaseId,displayTitle,headSha,headBranch,status,conclusion,url"
+            runs = _gh_json(
+                ["run", "list", "--workflow", CI_WORKFLOW, "--event", "workflow_dispatch", "--json", fields,
+                 "--limit", "100"],
+                cwd,
+            )  # fmt: skip
+        pr = pr if isinstance(pr, dict) else None
+        runs = runs if isinstance(runs, list) else None
+        cache = cache if isinstance(cache, dict) else {}
+        cache = {k: v for k, v in cache.items() if isinstance(v, dict) and when - float(v.get("at") or 0) < 86400}
+        cache[ref] = {"at": when, "pr": pr, "runs": runs}
+        with contextlib.suppress(OSError):
+            cache_file.write_text(json.dumps(cache), encoding="utf-8")
+        return pr, runs
+
+    def ref_state(kind: str, ref: str) -> str:
+        pr, runs = ask(ref)
+        return ref_verdict(kind, ref, pr, runs)
+
+    def refresh_waits() -> bool:
+        """Once per decision, and only when a wait was probed: its next answer bypasses the cache."""
+        if fresh or not asked:
+            return False
+        fresh.append(True)
+        return True
+
     return Probes(
-        now=when, wait=wait, reservable=reservable, evidence_valid=evidence, refresh_remote=refresh, held=held
+        now=when,
+        wait=wait,
+        reservable=reservable,
+        evidence_valid=evidence,
+        refresh_remote=refresh,
+        held=held,
+        ref_state=ref_state,
+        refresh_waits=refresh_waits,
     )
 
 
@@ -668,6 +900,9 @@ def _merge_plan(rec: dict, new: dict) -> list[str]:
                 old = {step["wait"], item.get("wait")}  # a changed wait is a new wait: the old one goes
                 rec["waits"] = [w for w in rec["waits"] if w["key"] not in old]
                 item["wait"] = step["wait"]
+        elif step.get("wait") and item.get("state") == "waiting" and item.get("wait") != step["wait"]:
+            rec["waits"] = [w for w in rec["waits"] if w["key"] != item.get("wait")]  # a kind an older parser read
+            item["wait"] = step["wait"]
         item.update(plan_state=step["plan_state"], plan_wait=step["plan_wait"])
         if step.get("covers"):
             item["covers"] = step["covers"]
@@ -830,7 +1065,10 @@ TASK_BEAT = 300.0  # a bounded command (``igx_bounded``) whose record moved with
 _ENDED = ("stoppedByUser", "worktreeCleanlyRemoved")  # end markers of host records without ``finished``
 _REF = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)+")
 _ITEM_LINE = re.compile(r"^\s*Items?:\s*(.+)$", re.MULTILINE)
-_HAND_BACK = re.compile(r"^\s*(DONE|BLOCKED):", re.MULTILINE)  # a hand-back line of the executor's final message
+_HAND_BACK = re.compile(r"^\s*(DONE|BLOCKED|WAITING):", re.MULTILINE)  # the final verdict line
+# a host background command of the executor: started (tool result) and ended (its task notification)
+_BG_STARTED = re.compile(r"(?:running in background with ID: |moved to the background \(ID: )([A-Za-z0-9]+)")
+_BG_ENDED = re.compile(r"<task-notification>(?:\\n|\s)*<task-id>([A-Za-z0-9]+)</task-id>")
 
 
 @dataclass
@@ -843,7 +1081,7 @@ class HostAgent:
     silent: float = 0.0  # seconds since the record or its transcript last moved
     stale: bool = False  # unfinished, silent for longer than ``AGENT_IDLE`` and no command of its own works: dead
     worktree: str = ""  # where it works: what it left is recovered from there
-    busy: bool = False  # a bounded command it started in its worktree still works (a long test is no deadlock)
+    busy: bool = False  # a command it started still works: a bounded one in its worktree or a host background one
 
 
 @dataclass
@@ -897,6 +1135,13 @@ def _command_works(tree: str, now: float) -> bool:
     return False
 
 
+def _background_pending(path: Path | None) -> bool:
+    """A host background command the executor started whose task notification has not arrived yet: the host
+    resumes the executor with that notification, so its turn ended on a wait, not on a lost result."""
+    text = b"\n".join(_tail(path)).decode("utf-8", errors="replace")
+    return bool(set(_BG_STARTED.findall(text)) - set(_BG_ENDED.findall(text)))
+
+
 def host_view(session: str, now: float | None = None) -> HostView:
     """Sub-agents of ``session`` as the host records them; an empty, unobservable view on any failure."""
     now = time.time() if now is None else now
@@ -918,7 +1163,9 @@ def host_view(session: str, now: float | None = None) -> HostView:
             ended = data.get("finished") is True or any(data.get(k) for k in _ENDED)
             silent = max(0.0, now - max(_mtime(meta), _mtime(transcript)))
             tree = str(data.get("worktreePath") or "")
-            busy = not any(data.get(k) for k in _ENDED) and _command_works(tree, now)
+            busy = not any(data.get(k) for k in _ENDED) and (
+                _command_works(tree, now) or (silent <= AGENT_IDLE and _background_pending(transcript))
+            )
             view.agents[aid] = HostAgent(
                 aid,
                 str(data.get("agentType") or ""),
@@ -993,7 +1240,7 @@ def _tail(path: Path | None) -> list[bytes]:
 
 
 def _tail_verdict(path: Path | None) -> str:
-    """``DONE`` / ``BLOCKED`` of a finished executor's final message (a hand-back line), else ``""``.
+    """``DONE`` / ``BLOCKED`` / ``WAITING`` of a finished executor's final message (its verdict line), else ``""``.
 
     The latest hand-back tool call counts, else the last assistant text: a verdict word in the prompt or in tool
     output is no hand-back.
@@ -1052,7 +1299,11 @@ def _startable(rec: dict, agent: HostAgent | None = None, now: float = 0.0) -> l
             return True
         return now - agent.silent > float(mark.get("at") or 0)  # its transcript moved after the settlement
 
-    return [i for i in rec["items"] if i["state"] == "ready" and set(i.get("after", [])) <= done and fresh(i)]
+    return [
+        i
+        for i in rec["items"]
+        if i["state"] == "ready" and set(i.get("after", [])) <= done and not goal.unmet(i) and fresh(i)
+    ]
 
 
 def _placed_elsewhere(siblings: list[dict], agent: HostAgent) -> bool:
@@ -1082,6 +1333,8 @@ def observe(
         it["settled_by"] = {"agent": str((it.pop("producer", None) or {}).get("agent") or ""), "at": now}
         it["state"] = state
         it.pop("recover", None)
+        if state == "delivered":
+            it["handed_back"] = dict(it["settled_by"])
         if state == "ready":
             it["reason"] = why  # kept on the item: the log alone never explains a requeue or a block
             it["attempts"] = it.get("attempts", 0) + 1
@@ -1116,9 +1369,12 @@ def observe(
         if agent is not None:
             bound.add(agent.id)
             verdict = _tail_verdict(agent.path) if agent.finished else ""
-            if agent.finished and (verdict or not agent.busy):  # SubagentStop never settled it
+            waits = verdict == "WAITING" or (not verdict and agent.busy)  # resumed by the event it waits for
+            if agent.finished and not waits:  # SubagentStop never settled it
                 state = {"DONE": "delivered", "BLOCKED": "blocked"}.get(verdict, "ready")  # no hand-back: retried
                 settle(it, state, "executor finished, notification lost", agent)
+            elif agent.finished and not agent.busy and agent.silent > AGENT_IDLE:  # it waited, never resumed
+                settle(it, "ready", f"executor waited without a resume for {int(agent.silent)} s", agent)
             elif agent.stale:
                 settle(it, "ready", f"executor silent for {int(agent.silent)} s", agent)
             else:  # it works, or its turn ended above a command of its own that still works
@@ -1136,6 +1392,12 @@ def observe(
                 prod["deadline"] = max(float(prod.get("deadline") or 0), now + AGENT_TTL)
             else:
                 settle(it, "ready", "executor never started or vanished")
+    for it in rec["items"]:
+        mark = it.get("settled_by") or {}
+        agent = view.agents.get(str(mark.get("agent") or ""))
+        if agent is not None and agent.finished and now - agent.silent > float(mark.get("at") or now):
+            if recover_hand_back(it, agent.id, _tail_verdict(agent.path), now):
+                changes.append({"item": it["id"], "state": "delivered", "why": f"late hand-back of {agent.id}"})
     for agent in view.active():
         if agent.type not in EXECUTOR_TYPES:  # a reader (Explore, Plan) never owns an item
             continue
@@ -1292,12 +1554,12 @@ def _drift_reason(rec: dict) -> str:
             f"then run `{sync}`."
         )
     elif why == "dependency":  # an edge nothing resolves: fix the plan file (or the specification) that names it
-        waits = [
-            f'step "{i.get("title", i["id"])}" waits on "{d}"' for i in rec["items"] for d in i.get("unmet_after", [])
-        ]
+        waits = [f'step "{i.get("title", i["id"])}" waits on "{d}"' for i in rec["items"] for d in goal.unmet(i)]
         body = (
-            f"Fix this in the plan file {plan} (or the specification): {'; '.join(waits[:3])}. Correct or remove that "
-            "name in the step's `<!-- igx-after: ... -->` line. The next Stop re-reads the plan."
+            f"Fix this in the plan file {plan} or the specification {path}: {'; '.join(waits[:3])}. Correct or "
+            "remove that name in the step's `<!-- igx-after: ... -->` line, or state it in the specification's "
+            "`Depends` grammar (task id, range, stage token, `before <ID>`, `soft:`). The step is not dispatched "
+            "before. The next Stop re-reads both."
         )
     elif why == "path":
         body = (
@@ -1713,13 +1975,30 @@ def settle_agent(payload: dict) -> list[str]:
         unregistered = [  # an executor the orchestrator never registered and no Stop observed: its prompt names it
             (rec, i) for rec in owned for i in (_match(_startable(rec, host, now), host) if executor else [])
         ]
-        works = not word and host is not None and host.busy  # its turn ended, the command it waits for still works
-        for rec, item in [] if works else named or pending[:1] or unregistered:
+        # its turn ended on a wait (``WAITING:``, or a command of its own still works): the event resumes it
+        works = word == "WAITING" or (not word and host is not None and host.busy)
+        targets = [] if works else named or pending[:1] or unregistered
+        # a hand-back after its executor was settled: the result is kept when its own transcript records it
+        late = _tail_verdict(host.path) if host is not None and not targets else ""
+        if late == "DONE":
+            for rec in owned:
+                for item in rec["items"]:
+                    since = float((item.get("settled_by") or {}).get("at") or now)
+                    if now - host.silent > since and recover_hand_back(item, agent, late, now):
+                        settled.append(f"{rec['id']}/{item['id']}")
+                        _live_log(root, {"time": now, "session": session, "goal": rec["id"], "item": item["id"],
+                                         "agent": agent, "settled": "delivered", "late": True})  # fmt: skip
+        for rec, item in targets:
+            again = item["state"] != "running" and (item.get("settled_by") or {}).get("agent") == agent
+            was = (item.get("reason") or item["state"]) if again else ""  # its own requeued item: resumed
             item.pop("producer", None)
             item.pop("recover", None)
             item["settled_by"] = {"agent": agent, "at": now}
             if word == "DONE":
                 item["state"] = "delivered"
+                item["handed_back"] = {"agent": agent, "at": now}
+                if was:
+                    item["reason"] = f"late hand-back of executor {agent} recovered; was: {was}"
             elif word == "BLOCKED":
                 item["state"], item["reason"] = "blocked", f"executor {agent} handed back BLOCKED"
             else:

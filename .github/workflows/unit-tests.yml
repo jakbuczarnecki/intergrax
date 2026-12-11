@@ -15,6 +15,12 @@
 # Local full suite: uv sync --extra dev --extra dev-unit-cert
 
 name: Regression gate
+# A dispatched run is named after its profile and exact SHA (`igx_gov ci-run`, goal wait `ci:<profile>@<sha>`);
+# other events keep the default name (a blank run-name).
+run-name: >-
+  ${{ github.event_name == 'workflow_dispatch'
+      && format('ci {0} @ {1}', inputs.profile, inputs.qualification_sha || github.sha)
+      || ' ' }}
 
 on:
   push:

@@ -294,8 +294,14 @@ def test_the_operator_stop_is_sticky_through_the_hook_and_a_stale_owner_cannot_c
     ("text", "kind"),
     [
         ("operator", "operator"),
-        ("a decision by the Operator", "operator"),
-        ("merge by Operator", "operator"),
+        ("operator PR 1603", "operator"),
+        ("Operator: OD-AF-17", "operator"),
+        ("a decision by the Operator", "task"),  # R7: never Operator-tier from free-text words
+        ("decision table refresh", "task"),
+        ("approval of the reviewer", "task"),
+        ("merge by Operator", "pr-merged"),
+        ("pr-merged 1603", "pr-merged"),
+        ("task reviewer", "task"),
         ("CI", "checks"),
         ("checks on the head", "checks"),
         ("PR merged", "pr-merged"),

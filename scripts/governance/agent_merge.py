@@ -939,6 +939,13 @@ STATUS_RANK = {"NARROWED": 1, "PROVEN-ENV": 2, "FIXED": 2}
 _STATUS_DISPOSITION = re.compile(r"\bdisposition stays ([A-Z]+)\b")
 _STATUS_ENV_PROOF = re.compile(r"\benv_proof is ([A-Z_]+)\b")
 _MISSING = object()
+# Fields of an existing known-red row that the register's own content gate couples to a status transition: they may
+# change only together with a raised status (with its evidence), and only in the direction that transition implies.
+# Without a raised status, or in another direction, a change of them stays Operator tier (a reclassification, a
+# tolerance or a lowered criterion); the one exception is ``measured_red_count`` falling, which only narrows a red.
+# The table lives here, not in the register, so the register cannot widen it.
+REGISTER_COUPLED_KEYS = frozenset({"red_class", "env_proof", "pending_reason", "class_basis", "measured_red_count"})
+REGISTER_CLOSED_STATUSES = frozenset({"FIXED", "PROVEN-ENV"})
 # Fields a newly detected red may carry: what it is and where, never a status, proof, tolerance or exclusion.
 NEW_RED_KEYS = frozenset({
     "id", "name", "disposition", "red_class", "source", "owner_node", "env_proof", "nodes",
@@ -998,6 +1005,10 @@ _DECISION_WORD_RE = re.compile(
 _FREE_COLUMN_RE = re.compile(r"note|block|evidence|enable")
 _MD_SEPARATOR_RE = re.compile(r"^\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?$")
 _MD_LINK_RE = re.compile(r"\[([^\]]*)\]\([^)]*\)")
+# The one metadata line a decision register may gain outside its tables: its evidence label (whether the register is
+# live or a snapshot at an exact commit). It names no decision, so recording it is technical; a label once written is
+# frozen (changing or removing it is Operator tier), and a second label or any other added line stays Operator tier.
+_REGISTER_LABEL_RE = re.compile(r"\*\*EDER label:\*\* `(?:LIVE|SNAPSHOT_AS_OF_[0-9a-f]{40})`")
 
 
 def _no_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -1118,6 +1129,50 @@ def _class_counts_problem(old: Any, new: Any, rows: list[dict[str, Any]]) -> str
     return None
 
 
+def _raised_status(was: dict[str, Any], row: dict[str, Any]) -> str | None:
+    """The status this change raises the row to (a recognized status of a higher rank than before), else None."""
+    a, b = was.get("status"), row.get("status")
+    if a == b or not isinstance(b, str) or b not in STATUS_RANK:
+        return None
+    if a is not None and (not isinstance(a, str) or a not in STATUS_RANK):
+        return None
+    return b if (STATUS_RANK[a] if isinstance(a, str) else 0) < STATUS_RANK[b] else None
+
+
+def _coupled_problem(rid: str, key: str, a: Any, b: Any, raised: str | None, proof: str) -> str | None:
+    """None when changing a coupled field from ``a`` to ``b`` is the change its status transition to ``raised``
+    implies (REGISTER_COUPLED_KEYS); else the reason it stays Operator tier."""
+    where = f"row {rid}: {key!r}"
+    if key == "measured_red_count":
+
+        def count(v: Any) -> bool:
+            return isinstance(v, int) and not isinstance(v, bool) and v >= 0
+
+        if not count(b):
+            return f"{where} is not a non-negative count"
+        if a is _MISSING:
+            return None if raised in REGISTER_CLOSED_STATUSES and b == 0 else f"{where} added without a closing status"
+        if not count(a) or b > a:
+            return f"{where} rose (a measured red count only falls)"
+        if raised in REGISTER_CLOSED_STATUSES and b != 0:
+            return f"{where} is {b}, but status {raised} closes the row"
+        return None
+    if raised is None:
+        return f"{where} changed without a raised status"
+    if key == "red_class":
+        return None if b == raised else f"{where} must follow the raised status {raised}, not {b!r}"
+    if key == "env_proof":
+        ok = raised == "PROVEN-ENV" and b == proof
+        return None if ok else f"{where} may only become {proof} with status PROVEN-ENV"
+    if key == "pending_reason":
+        ok = raised in REGISTER_CLOSED_STATUSES and b in (_MISSING, None)
+        return None if ok else f"{where} may only be removed when the row closes"
+    if key == "class_basis":
+        ok = isinstance(b, str) and b.strip() and not RISK_VALUE_RE.search(b)
+        return None if ok else f"{where} must be a text naming no decision, waiver or exclusion"
+    return f"{where} changed"
+
+
 def _classify_register(old: str | None, new: str | None) -> str | None:
     """The known-red register: a new FIX row (a detected defect), a status raised with its evidence, evidence and note
     text, fewer failing nodes, ``meta_`` annotations and the derived class counts. Everything else (a removed or
@@ -1157,9 +1212,17 @@ def _classify_register(old: str | None, new: str | None) -> str | None:
         if rid not in old_rows:
             continue
         was = old_rows[rid]
+        raised = _raised_status(was, row)
+        meaning = allowed.get(raised) if raised and isinstance(allowed, dict) else None
+        needed = _STATUS_ENV_PROOF.search(meaning) if isinstance(meaning, str) else None
+        proof = needed.group(1) if needed else "PROVEN_HERE"
         for key in sorted(set(was) | set(row)):
             a, b = was.get(key, _MISSING), row.get(key, _MISSING)
             if a is not _MISSING and b is not _MISSING and _strict_equal(a, b):
+                continue
+            if key in REGISTER_COUPLED_KEYS:
+                if (found := _coupled_problem(rid, key, a, b, raised, proof)) is not None:
+                    return found
                 continue
             if a is _MISSING and key not in ("status", "evidence_delta", "note", "nodes"):
                 if (found := _added_problem(key, b, f"row {rid}.{key}", classes, list(was))) is not None:
@@ -1322,7 +1385,7 @@ def _classify_decisions(old: str, new: str) -> str | None:
     """An Operator decision register: every decision row stays, with every column unchanged except notes, blocks,
     enables and evidence (appended to, without the words of a decision) and a decided status recorded as executed. A
     new, removed or reworded decision, an opened, reopened or newly decided status, or text outside the tables added,
-    changed or removed (blank lines aside) is refused."""
+    changed or removed (blank lines aside, and one evidence label line added to an unlabelled register) is refused."""
     before, prose_before = _md_register(old)
     after, prose_after = _md_register(new)
     if set(before) != set(after) or any(len(before[k]) != len(after[k]) for k in before):
@@ -1334,7 +1397,9 @@ def _classify_decisions(old: str, new: str) -> str | None:
         if added.get(line, 0) == 0:
             return "text outside the decision rows was changed or removed"
         added[line] -= 1
-    if any(n and line.strip() for line, n in added.items()):
+    extra = [line.strip() for line, n in added.items() for _ in range(n) if line.strip()]
+    labelled = any(_REGISTER_LABEL_RE.fullmatch(line.strip()) for line in prose_before)
+    if extra and (labelled or len(extra) > 1 or not _REGISTER_LABEL_RE.fullmatch(extra[0])):
         return "text was added outside the decision rows"
     for key, pairs in before.items():
         for (head0, cells0), (head1, cells1) in zip(pairs, after[key], strict=True):

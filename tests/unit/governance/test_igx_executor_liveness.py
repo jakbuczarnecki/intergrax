@@ -573,3 +573,111 @@ def test_an_executor_requeued_on_its_deadline_alone_is_continued_not_redone(env:
     rc.apply_actions(rec, decision.actions)
     item = rec["items"][0]
     assert (item["state"], item["recover"]["agent"]) == ("ready", "a1")
+
+
+# --- 10. evidence-driven recovery (R9): a wait, a lost hand-back and a real ineffective attempt are told apart ------
+
+
+def _bg(aid: str, task: str) -> None:
+    """The host moved a command of the executor to the background: its task notification resumes the executor."""
+    started = f"Command running in background with ID: {task}. Output is being written to: out/{task}.output"
+    line = {"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "content": started}]}}
+    with (_sub() / f"agent-{aid}.jsonl").open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(line) + "\n")
+
+
+def _bg_done(aid: str, task: str) -> None:
+    note = f"<task-notification>\n<task-id>{task}</task-id>\n<status>completed</status>\n</task-notification>"
+    with (_sub() / f"agent-{aid}.jsonl").open("a", encoding="utf-8") as handle:
+        handle.write(_line("user", note))
+
+
+def _bound(env: Path, tmp_path: Path, attempts: int = 0) -> None:
+    _goal(env, "g", *_items(1))
+    if attempts:
+        rec = _rec(env)
+        rec["items"][0]["attempts"] = attempts
+        goal.save(_gdir(env), rec)
+    _agent("a1", "T-01", tmp_path / "wt1")
+    rc.settle_agent({"session_id": CLI, "agent_id": "zz", "cwd": str(env)})  # any event: the executor is bound
+    assert _state(env)["T-01"] == "running"
+
+
+def test_10_a_turn_that_ends_on_waiting_settles_nothing_and_its_later_done_is_delivered(
+    env: Path, tmp_path: Path
+) -> None:
+    _bound(env, tmp_path)
+    assert _subagent_stop(env, "a1", "the suite runs in the background\nWAITING: b0hi9haih") == []
+    item = _item(env, "T-01")
+    assert (item["state"], item.get("attempts", 0), item["producer"]["agent"]) == ("running", 0, "a1")
+    _finish("a1", "DONE: all acceptance rows met", resumed=True)
+    assert _subagent_stop(env, "a1") == ["g/T-01"]
+    item = _item(env, "T-01")
+    assert (item["state"], item.get("attempts", 0), item["handed_back"]["agent"]) == ("delivered", 0, "a1")
+
+
+def test_10_a_host_background_command_keeps_the_executor_waiting_until_its_notification(
+    env: Path, tmp_path: Path
+) -> None:
+    _bound(env, tmp_path)
+    _bg("a1", "bx1")
+    assert _subagent_stop(env, "a1", "started the suite, it reports when done") == []  # no verdict word at all
+    assert _state(env)["T-01"] == "running"
+    _bg_done("a1", "bx1")  # the notification resumed it; this turn ends without a hand-back: a real ineffective try
+    assert _subagent_stop(env, "a1", "looked at the output") == ["g/T-01"]
+    item = _item(env, "T-01")
+    assert (item["state"], item["attempts"]) == ("ready", 1)  # one ended run is one attempt, retried once
+
+
+def test_10_a_lost_hand_back_past_the_attempt_limit_is_delivered_without_resetting_its_history(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    _bound(env, tmp_path, attempts=rc.MAX_ATTEMPTS + 5)  # ECS-S2-01: eight attempts, blocked as ineffective
+    _finish("a1", tail=None)  # its wait loop was refused, its turn ended on a plain status line
+    assert _subagent_stop(env, "a1", "the suite still runs") == ["g/T-01"]
+    _stop(env, monkeypatch, capsys)
+    before = _item(env, "T-01")
+    assert before["state"] == "ready" and before["attempts"] == rc.MAX_ATTEMPTS + 6  # retried, not redone
+    _finish("a1", "DONE: all acceptance rows met at abc123", resumed=True)  # it resumed and handed back
+    assert _subagent_stop(env, "a1") == ["g/T-01"]
+    item = _item(env, "T-01")
+    assert (item["state"], item["attempts"]) == ("delivered", rc.MAX_ATTEMPTS + 6)  # attempts are never reset
+    assert item.get("unchanged_retries") == before.get("unchanged_retries")
+    assert item["reason"].startswith("late hand-back of executor a1 recovered; was: ")
+    assert before["reason"] in item["reason"]  # the earlier cause stays on the item
+    reason = _stop(env, monkeypatch, capsys)
+    assert "verify and accept" in reason and "T-01" in reason and _state(env)["T-01"] == "delivered"
+    assert "Dispatch now" not in reason  # no further implementation of a result that exists
+    _accept(env, "T-01")  # only the orchestrator's acceptance makes it done
+    assert _state(env)["T-01"] == "done"
+
+
+def test_10_a_late_hand_back_whose_notification_is_lost_is_recovered_after_a_restart(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    _bound(env, tmp_path, attempts=rc.MAX_ATTEMPTS - 1)
+    _finish("a1", tail=None)
+    assert _subagent_stop(env, "a1", "status: tests running") == ["g/T-01"]
+    _stop(env, monkeypatch, capsys)
+    assert _item(env, "T-01")["state"] == "ready"
+    _finish("a1", "DONE: PR #7", resumed=True)  # no SubagentStop arrives: the orchestrator restarted
+    later = time.time() + 1
+    os.utime(_sub() / "agent-a1.jsonl", (later, later))
+    _stop(env, monkeypatch, capsys)  # the next Stop of the owner observes the host record
+    item = _item(env, "T-01")
+    assert (item["state"], item["attempts"]) == ("delivered", rc.MAX_ATTEMPTS)
+    assert _subagent_stop(env, "a1") == [] and _state(env)["T-01"] == "delivered"  # recovered once
+
+
+def test_10_a_blocked_hand_back_or_a_run_by_another_executor_is_never_taken_over_by_a_late_done(
+    env: Path, tmp_path: Path
+) -> None:
+    _bound(env, tmp_path)
+    assert _subagent_stop(env, "a1", "BLOCKED: needs the Operator's decision") == ["g/T-01"]
+    _finish("a1", "DONE: did it anyway", resumed=True)
+    assert _subagent_stop(env, "a1") == [] and _state(env)["T-01"] == "blocked"
+    rec = _rec(env)
+    rec["items"][0].update(state="failed", reason="executor a1 ended without a hand-back")
+    rec["items"][0]["producer"] = {"agent": "a2", "session": CLI}  # requeued and run by a second executor
+    goal.save(_gdir(env), rec)
+    assert _subagent_stop(env, "a1") == [] and "producer" in _item(env, "T-01")

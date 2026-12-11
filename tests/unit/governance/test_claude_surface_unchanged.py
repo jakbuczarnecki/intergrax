@@ -149,7 +149,9 @@ CLAUDE_SURFACE_PINS = {
     # Default-allow publication policy (intentional): one publication contract, the orchestrator merges an ordinary
     # sub-agent PR and an elevated one after its review, the Control Plane stays with the Operator,
     # 00cde52c -> ebc56fa4.
-    "agent-env/skills/igx-autonomy": "ebc56fa479a4c064662119551e19811c90301885",
+    # Engine remediation R3 (intentional): the heavy-run CI channel `igx_gov ci-run` and its `checks
+    # ci:<profile>@<sha>` wait named next to the Operator-only broad-run rule (unchanged), ebc56fa4 -> 3cbbf952.
+    "agent-env/skills/igx-autonomy": "3cbbf95256a4aa33b404dcac494f51e5e13524a4",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.

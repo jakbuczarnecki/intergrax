@@ -118,7 +118,7 @@ def _settle_payload(agent: str, message: str, session: str = "s1") -> dict:
     [
         ("report\nDONE: merged", "delivered", 0),  # DONE is a hand-back, not acceptance
         ("BLOCKED: needs a decision", "blocked", 0),
-        ("I ran out of turns", "ready", 2),  # failed, then re-queued at once by the post-event reconcile
+        ("I ran out of turns", "ready", 1),  # failed (one attempt), re-queued at once by the post-event reconcile
     ],
 )
 def test_subagent_stop_settles_the_item_and_releases_its_reservation(

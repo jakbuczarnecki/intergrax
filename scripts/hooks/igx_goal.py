@@ -631,18 +631,55 @@ def _expand(first: str, last: str) -> list[str]:
     return [f"{lo.group(1)}{n:0{len(lo.group(2))}d}" for n in range(int(lo.group(2)), int(hi.group(2)) + 1)]
 
 
-def _dep_ids(text: str) -> tuple[list[str], list[str]]:
-    """Task ids a Depends value names (ranges expanded, the ``soft:`` part excluded) and the ranges it cannot read."""
-    found: list[str] = []
-    bad: list[str] = []
-    for seg in re.split(r"[;,]", re.split(r"\bsoft:", text)[0]):
-        if m := _RANGE.match(seg.strip()):
-            ids = _expand(m.group(1), m.group(2))
-            found += ids
-            bad += [] if ids else [m.group(0)]
-        elif m := _TASK_ID.match(seg.strip()):
-            found.append(m.group(0))
-    return found, bad
+_PAREN = re.compile(r"\([^()]*\)")
+_BEFORE = re.compile(rf"\b(?:complete\s+)?before\s+({_TID}|[A-Z][A-Z0-9]*)\b")
+_STAGE_TOKEN = re.compile(r"([A-Z][A-Z0-9]*)(?:\s+complete)?")
+_OWN_WORK = re.compile(r"\bpart of this task\b", re.IGNORECASE)
+
+
+def stage_of(tid: str) -> str:
+    """Stage of a task id: the parts between the family and the number (``AFS-W3G-06`` -> ``W3G``); ``""`` if none."""
+    parts = tid.split("-")
+    return "-".join(parts[1:-1]) if len(parts) > 2 else ""
+
+
+def _dep_ids(text: str, family: set[str] | frozenset[str] = frozenset()) -> dict[str, list[str]]:
+    """Raw dependency tokens of a Depends value, nothing dropped (``spec_tasks`` resolves them against the tasks).
+
+    ``after``: task ids, expanded ranges and stage tokens (``W3``, ``W5 complete``); ``before``: what ``before <X>``
+    names (a reverse edge); ``soft``: the same after ``soft:`` (ordering only, never blocking); ``bad``: every segment
+    the grammar cannot read. Parenthesised text is a qualifier; ``none`` and a segment marked ``part of this task``
+    (work inside the task itself) name nothing. A segment naming a task id of ``family`` may carry prose and ids of
+    other families as qualifiers around it; a segment naming only other families' ids is unreadable."""
+    hard, _, soft_text = text.partition("soft:")
+    out: dict[str, list[str]] = {"after": [], "before": [], "soft": [], "bad": []}
+    for part, key in ((hard, "after"), (soft_text, "soft")):
+        own = _PAREN.sub(lambda m: " part of this task " if _OWN_WORK.search(m.group(0)) else " ", part)
+        for raw in re.split(r"[;,]", own):
+            seg = " ".join(raw.split()).rstrip(".")
+            if not seg or _OWN_WORK.search(seg) or seg.lower() == "none":
+                continue
+            for b in _BEFORE.finditer(seg):
+                out["before"].append(b.group(1))
+            seg = _BEFORE.sub(" ", seg).strip(" .")
+            if not seg or seg.lower() == "none":
+                continue
+            found: list[str] = []
+            ranges = list(_RANGE.finditer(seg))
+            for m in ranges:
+                ids = _expand(m.group(1), m.group(2))
+                found += ids or []
+                out["bad"] += [] if ids else [m.group(0)]
+            seg_left = _RANGE.sub(" ", seg)
+            found += [m.group(0) for m in _TASK_ID.finditer(seg_left)]
+            found = [d for d in found if not family or d.split("-")[0] in family]  # other families: qualifiers
+            if found:
+                out[key] += found
+            elif _STAGE_TOKEN.fullmatch(seg):
+                out[key].append(_STAGE_TOKEN.fullmatch(seg).group(1))  # a stage token, resolved against the tasks
+            elif not ranges:  # an unreadable range is already reported as itself
+                out["bad"].append(seg)
+    return out
 
 
 def spec_tasks(text: str) -> list[dict]:
@@ -651,12 +688,14 @@ def spec_tasks(text: str) -> list[dict]:
     - Heading ``#### <ID> <title>``; ``#### <ID> .. <ID> <title>`` (``..`` or ``…``) is one parametric task standing for
       every id of the numeric-suffix range, the task fields shared by all. A table under it, one row per id (first cell
       the id, last cell its instance prerequisites), adds the row's dependencies to that id.
-    - Fields ``- **Depends:**``, ``- **Acceptance:**``, ``- **Status:**`` (one line each). Depends ids may be ranges
-      (``A-03..A-05``, ``A-03..05``); text after ``soft:`` and prose are not dependencies.
+    - Fields ``- **Depends:**``, ``- **Acceptance:**``, ``- **Status:**`` (one line each). Depends names ids, ranges
+      (``A-03..A-05``, ``A-03..05``) and stage tokens (``W3``: every active task of that stage); ``before <X>`` makes
+      X depend on the task; ids after ``soft:`` are ``soft`` (ordering only). Grammar: ``_dep_ids``.
     - A task is withdrawn when its heading ends in ``WITHDRAWN`` or its Status starts with it: it is returned (visible)
       with ``withdrawn`` set, is never a dependency and is no scope.
     - Acceptance is only what the field says (empty when unreadable, never the title). A dependency on an id of the
-      specification's own family that is unknown, withdrawn or an unreadable range is listed in ``unreadable``.
+      specification's own family that is unknown, withdrawn, an unknown stage or a segment the grammar cannot read
+      is listed in ``unreadable``: reported, never dropped.
     """
     blocks: list[dict] = []
     for line in text.splitlines():
@@ -681,21 +720,41 @@ def spec_tasks(text: str) -> list[dict]:
     found = [b for b in blocks if b]
     active = {i for b in found if not b["withdrawn"] for i in b["ids"]}
     family = {i.split("-")[0] for b in found for i in b["ids"]}
+    stages: dict[str, list[str]] = {}
+    for b in found:
+        for i in b["ids"]:
+            if i in active and stage_of(i):
+                stages.setdefault(stage_of(i), []).append(i)
+
+    def resolve(tokens: list[str], tid: str) -> tuple[list[str], list[str]]:
+        good: list[str] = []
+        bad: list[str] = []
+        for d in tokens:
+            if d in active:
+                good.append(d)
+            elif "-" not in d and d in stages:
+                good += stages[d]  # a stage token: every active task of the stage
+            else:
+                bad.append(d)  # unknown, withdrawn, another family or an unknown stage: reported
+        return [d for d in dict.fromkeys(good) if d != tid], [*dict.fromkeys(bad)]
+
     tasks: list[dict] = []
     for b in found:
-        deps, bad = _dep_ids(b["depends"])
+        deps = _dep_ids(b["depends"], family)
         for tid in b["ids"]:
-            extra, extra_bad = _dep_ids(b["rows"].get(tid, ""))
-            wanted = [d for d in dict.fromkeys([*deps, *extra]) if d != tid]
+            extra = _dep_ids(b["rows"].get(tid, ""), family)
+            after, bad_after = resolve([*deps["after"], *extra["after"]], tid)
+            before, bad_before = resolve([*deps["before"], *extra["before"]], tid)
+            soft, bad_soft = resolve([*deps["soft"], *extra["soft"]], tid)
             task = {"id": tid, "title": b["title"], "acceptance": b["acceptance"], "withdrawn": b["withdrawn"]}
-            task["after"] = [d for d in wanted if d in active]
-            task["unreadable"] = [
-                *b["bad"],
-                *bad,
-                *extra_bad,
-                *(d for d in wanted if d not in active and d.split("-")[0] in family),
-            ]
+            task |= {"after": after, "before": before, "soft": [d for d in soft if d not in after]}
+            task["unreadable"] = [*b["bad"], *deps["bad"], *extra["bad"], *bad_after, *bad_before, *bad_soft]
             tasks.append(task)
+    by_id = {t["id"]: t for t in tasks if not t["withdrawn"]}
+    for t in tasks:  # ``before X``: the reverse edge, X depends on the task
+        for x in t["before"] if not t["withdrawn"] else []:
+            if x in by_id and t["id"] not in by_id[x]["after"]:
+                by_id[x]["after"].append(t["id"])
     return tasks
 
 
@@ -740,15 +799,56 @@ def spec_scope(rec: dict, path: str, root: Path) -> int:
         }
         crit = [cid] if t["acceptance"] else []
         rec["items"].append(item | {"spec_task": t["id"], "spec": path, "criteria": crit})  # fmt: skip
-    for t in added:  # dependencies last, so every id exists; an edge that would close a cycle is left out
-        item = next(i for i in rec["items"] if i["id"] == t["id"])
-        if t["unreadable"]:
-            item["unmet_after"] = t["unreadable"]  # reported, never dropped: blocks closing until the spec is fixed
-        for dep in t["after"]:
-            item["after"].append(dep)
-            if check_deps(rec["items"]):
-                item["after"].pop()
+    apply_spec_graph(rec, path, tasks)  # dependencies last, so every id exists
     return len(added)
+
+
+def unmet(item: dict) -> list[str]:
+    """Dependencies of an item nothing resolves (plan names, specification tokens, cycle edges): never dispatched."""
+    return [*item.get("unmet_after", []), *item.get("spec_unmet", [])]
+
+
+def apply_spec_graph(rec: dict, path: str, tasks: list[dict]) -> None:
+    """Bring the edges of every item of ``path`` up to the specification's graph; edges are only ever added.
+
+    Also the migration of a record written by an older parser: a missing edge (a stage token, ``before``) is added to
+    an item in any state. What cannot be added is kept in ``spec_unmet`` with its reason (an unreadable token, an
+    edge that would close a cycle), so the item is not dispatched and the goal does not close; ``soft_after`` records
+    the soft order. ``spec_unmet`` is derived: recomputed here, never carried."""
+    by_id = {i["id"]: i for i in rec["items"] if i.get("spec") == path or i["id"] == scope_id(path)}
+    known = {i["id"] for i in rec["items"]}
+    for t in tasks:
+        item = by_id.get(t["id"])
+        if item is None:
+            continue
+        bad = list(t.get("unreadable", []))
+        for dep in t.get("after", []):
+            if dep not in known:
+                bad.append(dep)  # a task the record lacks (withdrawn here, never imported): reported
+            elif dep not in item["after"]:
+                item["after"].append(dep)
+                if check_deps(rec["items"]):
+                    item["after"].pop()
+                    bad.append(f"cycle:{dep}")
+        if soft := [d for d in t.get("soft", []) if d in known]:
+            item["soft_after"] = soft
+        if bad:
+            item["spec_unmet"] = [*dict.fromkeys(bad)]
+        else:
+            item.pop("spec_unmet", None)
+
+
+def sync_spec_graph(rec: dict, root: Path) -> None:
+    """``apply_spec_graph`` for every pinned specification whose file still matches its pin (a changed revision is
+    taken over only by ``spec-sync``)."""
+    for pin in spec_pins(rec):
+        try:
+            data = root.joinpath(pin["path"]).read_bytes()
+        except OSError:
+            continue
+        if hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest() == pin["blob"]:  # noqa: S324
+            found = spec_tasks(data.decode("utf-8", errors="replace"))
+            apply_spec_graph(rec, pin["path"], [t for t in found if not t["withdrawn"]])
 
 
 def spec_covers(title: str, rec: dict) -> list[str]:
@@ -776,6 +876,7 @@ def check_spec_drift(rec: dict, root: Path) -> dict | None:
     (an item waits on a name nothing resolves). It blocks closing; the cause, not a flag, is what recovers it.
     """
     drift = None
+    sync_spec_graph(rec, root)  # a record from an older parser gains its missing edges (monotone)
     for pin in spec_pins(rec):
         try:
             data = root.joinpath(pin["path"]).read_bytes()
@@ -788,8 +889,8 @@ def check_spec_drift(rec: dict, root: Path) -> dict | None:
     pinned = {p["path"] for p in spec_pins(rec)}
     if not drift and (loose := [p for p in plan_named(rec, root) if p not in pinned]):
         drift = {"why": "path", "path": loose[0]}
-    if unmet := [i["id"] for i in rec["items"] if i.get("unmet_after")]:
-        drift = drift or {"why": "dependency", "path": min(pinned, default=""), "items": unmet}
+    if unmet_ids := [i["id"] for i in rec["items"] if unmet(i)]:
+        drift = drift or {"why": "dependency", "path": min(pinned, default=""), "items": unmet_ids}
     if blank := [i for i in rec["items"] if i.get("spec_task") and not i.get("criteria")]:  # no readable acceptance
         drift = drift or {"why": "defect", "path": blank[0]["spec"], "items": [i["id"] for i in blank]}
     if drift:
@@ -847,15 +948,7 @@ def sync_spec(rec: dict, root: Path, now: float, adopt: str = "") -> dict:
                         item["state"] = "ready" if item["state"] in ("done", "delivered") else item["state"]
                 changed.append(t["id"])
             pin.update(commit=fresh["commit"], blob=fresh["blob"])
-        spec_scope(rec, path, root)
-        by_id = {i["id"]: i for i in rec["items"]}
-        for t in tasks:  # a dependency newly added to an existing task (an edge closing a cycle is left out)
-            item = by_id.get(t["id"])
-            for dep in t["after"] if item else []:
-                if dep in by_id and dep not in item["after"]:
-                    item["after"].append(dep)
-                    if check_deps(rec["items"]):
-                        item["after"].pop()
+        spec_scope(rec, path, root)  # new tasks, and the graph of every task (``apply_spec_graph``)
     check_spec_drift(rec, root)
     return {"reopened": changed, "unreadable": unreadable}
 
@@ -1224,16 +1317,46 @@ def step_key(title: str, mark: str, known: Iterable[str] = ()) -> tuple[str, str
     return full, wait
 
 
+_WAIT_PREFIX = re.compile(r"^\s*(task|pr-merged|checks|operator)\b", re.IGNORECASE)
+_PR_REF = re.compile(r"(?:\bPR\s*#?|#)(\d+)(?:\s*@\s*([0-9a-f]{7,40})\b)?", re.IGNORECASE)
+_SHA_REF = re.compile(r"\b[0-9a-f]{40}\b")
+_CI_REF = re.compile(r"\bci:[a-z0-9_]+@[0-9a-f]{40}\b")
+
+
 def wait_kind(text: str) -> str:
-    """Wait kind of the text after ``waiting:``: Operator/decision, CI/checks, PR merged, otherwise a task."""
+    """Wait kind of the text after ``waiting:``.
+
+    An explicit kind is the first word (``operator <decision>``, ``pr-merged <n>``, ``checks <sha>``, ``task <name>``).
+    ``operator`` comes ONLY from that word: "decision" or "approval" elsewhere in the text never makes an Operator
+    wait (``decision table refresh`` is a task). Otherwise CI/checks and a PR merge are recognised; any other text is
+    a task."""
+    if m := _WAIT_PREFIX.match(text):
+        return m.group(1).lower()
     low = text.lower()
-    if re.search(r"\b(operator|decision|approval)\b", low):
-        return "operator"
     if re.search(r"\b(ci|checks?)\b", low):
         return "checks"
     if re.search(r"\bmerged?\b", low):
         return "pr-merged"
     return "task"
+
+
+_NAMES_OPERATOR = re.compile(r"\boperator'?s?\b", re.IGNORECASE)
+
+
+def wait_ref(text: str) -> str:
+    """What a wait names, for the probes: ``pr:<n>`` or ``pr:<n>@<sha>`` (``PR 1603``, ``#1603@abc1234``),
+    ``sha:<sha>`` (a full commit id), ``ci:<profile>@<sha>`` (a dispatched heavy CI run), else ``""`` (nothing a
+    probe can verify: the wait stays live). Text that names the Operator gets none: a decision is never answered by
+    a merge or a CI result it mentions (an ``operator PR <n> @ <sha>`` wait is matched on its exact head instead)."""
+    if _NAMES_OPERATOR.search(text):
+        return ""
+    if m := _CI_REF.search(text):
+        return m.group(0)
+    if m := _PR_REF.search(text):
+        return f"pr:{m.group(1)}" + (f"@{m.group(2).lower()}" if m.group(2) else "")
+    if m := _SHA_REF.search(text):
+        return f"sha:{m.group(0)}"
+    return ""
 
 
 _SPECLINE = re.compile(r"^\s*Specification(-Revision)?:\s*`?([^`\s]+)`?\s*$")
@@ -1329,7 +1452,8 @@ def import_plan(goal: str, plan: Path, session: str, root: Path, now: float, kno
         if wait:
             kind = wait_kind(wait_text)
             item["state"], item["wait"] = "waiting", f"{kind} {item['id']}"
-            set_wait(rec, kind, item["id"], item=item["id"], text=item["plan_wait"], release=False)
+            ref = wait_ref(wait_text) or None  # what the probes verify (R4); absent: nothing to verify
+            set_wait(rec, kind, item["id"], item=item["id"], text=item["plan_wait"], ref=ref, release=False)
         item["plan_state"] = item["state"]
         if covers := spec_covers(title, rec):
             item["covers"] = covers
