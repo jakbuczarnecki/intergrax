@@ -1,5 +1,4 @@
-# SPDX-FileCopyrightText: Intergrax contributors
-# SPDX-License-Identifier: Apache-2.0
+# © Artur Czarnecki. All rights reserved.
 
 """SQLite binding of the runtime registry projection descriptor store."""
 
