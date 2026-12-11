@@ -10,6 +10,12 @@ B6_IMPLEMENTATION_SHA = "b7bf014ee03e32cd3510aa3a509eed6a25e750e2"
 B6_LADDER_PUBLICATION_SHA = "5f54ba76d68e9065256ac4597bc8e8d9e012b6d2"
 HISTORICAL_L2_TEST_EXECUTION_SHA = "22fbc0e837e819fe2a068295df5f527612dcf307"
 DUP_X_ACCEPTANCE_SHA = "a7d83925b375b5f08eb0f175ced2c17fa026bba9"
+# ECS-S2-03 re-pin. DUP_X_ACCEPTANCE_SHA stays the acceptance basis of the scoped dispositions. The
+# "no unscoped production delta" gate counts from REPLAY_X_REPIN_BASE_SHA instead. The window between the
+# last recorded replay head and the re-pin base was NOT replayed; it is inventoried in
+# docs/project/maintainers/qualification/enterprise_campaign/ECS-S2-03/REPLAY_REPIN_WINDOW.json.
+REPLAY_X_LAST_REPLAYED_HEAD_SHA = "4dc76c0eaf2375e617c9e5a3c3bb0c9a50556b15"
+REPLAY_X_REPIN_BASE_SHA = "13923c024dcd4a1134cb003870c41fc598cb9dd8"
 
 FRZ_ROW_COUNT = 225
 FRZ_PASS_COUNT = 95
