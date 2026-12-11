@@ -73,7 +73,7 @@ class _FakeSandboxHost:
 class _FakeIdentity:
     def verify_token(self, token: str) -> IdentityUser:
         if token == "valid-token":
-            return IdentityUser(user_id="user-1", email="user@example.com")
+            return IdentityUser(user_id="user-1", email="user@example.com", tenant_id="tenant-p6")
         raise ValueError("invalid token")
 
     def userinfo(self, token: str) -> IdentityUser:

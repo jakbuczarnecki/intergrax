@@ -98,4 +98,4 @@ def test_enabled_adaptive_wiring_rejects_blank_tenant(tenant_id: str, tmp_path) 
 
 
 def test_unattributed_routing_context_does_not_claim_default_tenant() -> None:
-    assert build_routing_context_from_runtime().tenant_id == ""
+    assert build_routing_context_from_runtime().tenant_id is None

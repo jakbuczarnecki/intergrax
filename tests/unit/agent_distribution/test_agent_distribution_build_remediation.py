@@ -525,7 +525,7 @@ def test_adb19_http_principal_reaches_mutation_request() -> None:
     evaluator = _RecordingEvaluator()
     stack = _prepare_build_evaluator_stack(evaluator)
     stack.service._environment_tenant_resolver = (  # type: ignore[attr-defined]
-        StaticApplicationEnvironmentTenantResolver("default")
+        StaticApplicationEnvironmentTenantResolver("local-dev")
     )
     app = FastAPI()
     app.state.harness_auth = HarnessAuthState(require_api_key=False)
@@ -539,7 +539,7 @@ def test_adb19_http_principal_reaches_mutation_request() -> None:
     assert response.status_code == 200
     build_calls = _build_mutation_calls(evaluator)
     assert len(build_calls) == 1
-    assert build_calls[0].principal.tenant_id == "default"
+    assert build_calls[0].principal.tenant_id == "local-dev"
     assert build_calls[0].principal.user_id == "local-dev-admin"
     assert build_calls[0].mutation_id == "mut-adb19"
 

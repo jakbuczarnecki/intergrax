@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+import os
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -48,7 +50,7 @@ class _FakeIdentityProvider:
     def verify_token(self, token: str) -> IdentityUser:
         if token != self._valid_token:
             raise ValueError("invalid token")
-        return IdentityUser(user_id="admin-user", roles=self._roles)
+        return IdentityUser(user_id="admin-user", tenant_id="local-dev", roles=self._roles)
 
     def userinfo(self, token: str) -> IdentityUser:
         return self.verify_token(token)
@@ -64,11 +66,17 @@ def _client(
 ) -> tuple[TestClient, object]:
     stack = build_admin_stack(with_catalog=with_catalog)
     stack.service._environment_tenant_resolver = (  # type: ignore[attr-defined]
-        StaticApplicationEnvironmentTenantResolver("default")
+        StaticApplicationEnvironmentTenantResolver("local-dev")
     )
     app = FastAPI()
     if dev_auth:
         app.state.harness_auth = HarnessAuthState(require_api_key=False)
+    else:
+        app.state.harness_auth = HarnessAuthState(
+            require_api_key=True,
+            resolved_api_key=(os.getenv("INTERGRAX_HARNESS_API_KEY") or "").strip() or None,
+            api_key_principal_tenant_id="local-dev",
+        )
     mount_agent_platform_admin_routes(app, admin_service=stack.service)
     return TestClient(app), stack
 

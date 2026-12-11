@@ -78,7 +78,7 @@ def build_routing_context_from_runtime(
     meta = dict(metadata or {})
     resolved_task_class = task_class or _meta_str(meta, "task_class", "capability")
     resolved_agent_id = agent_id or _meta_str(meta, "agent_id")
-    resolved_tenant = tenant_id or _meta_str(meta, "tenant_id") or ""
+    resolved_tenant = tenant_id or _meta_str(meta, "tenant_id") or None
     resolved_step = step_index
     if resolved_step is None:
         raw_step = meta.get("step_index")

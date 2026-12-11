@@ -39,7 +39,7 @@ def create_interaction_intake_router(
         headers = {key: value for key, value in request.headers.items()}
         content_type = request.headers.get("content-type", "")
         if service.tenant_authority is None:
-            tenant_id = "default" if tenant is None else tenant
+            tenant_id = tenant or ""
         else:
             tenant_id = service.tenant_authority(request)
             if tenant is not None and tenant != tenant_id:

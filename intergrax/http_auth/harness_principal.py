@@ -47,14 +47,9 @@ class HarnessAuthenticatedPrincipal:
 
 def identity_user_to_harness_principal(
     user: IdentityUser,
-    *,
-    tenant_required: bool = False,
 ) -> HarnessAuthenticatedPrincipal:
     try:
-        identity = identity_user_to_request_identity(
-            user,
-            tenant_required=tenant_required,
-        )
+        identity = identity_user_to_request_identity(user)
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -73,13 +68,11 @@ def api_key_service_harness_principal(
     *,
     tenant_id: str | None,
     service_id: str,
-    tenant_required: bool = False,
 ) -> HarnessAuthenticatedPrincipal:
     try:
         identity = api_key_service_request_identity(
             tenant_id=tenant_id,
             service_id=service_id,
-            tenant_required=tenant_required,
         )
     except ValueError as exc:
         raise HTTPException(

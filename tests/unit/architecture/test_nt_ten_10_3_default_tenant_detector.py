@@ -54,39 +54,12 @@ _SEED_KINDS = {
     "get_default",
 }
 
-# Residual live hits, keyed by path (not line): path -> reason. The allowlist must not grow (see the size test).
-# Each entry is not a request-serving schema default: the three serving schemas and the LKW route were fixed
-# by T-IGX-051-A (#1017, #1191).
-_ALLOWLIST: dict[tuple[str, str], tuple[int, str]] = {
-    ("intergrax/applications/_shared/agent_platform_admin_routes.py", "keyword_default"): (
-        1,
-        "explicit local-dev admin bypass, only reachable when _local_dev_auth_bypass_allowed() is true",
-    ),
-    ("intergrax/contracts/request_identity_spine.py", "argument_default"): (
-        2,
-        "argument default used only when tenant_required is False; strict callers pass tenant_required=True",
-    ),
-    ("intergrax/llm_adapters/contracts/routing_profile.py", "field_default"): (
-        1,
-        "LLM routing context field, not a serving or storage isolation input; open for a later item",
-    ),
-    ("intergrax/multimedia/video_smart_loader.py", "argument_default"): (
-        1,
-        "local video loader metadata label; not wired to any tenant boundary; open for a later item",
-    ),
-    ("intergrax/runtime/interactions/router.py", "conditional_fallback"): (
-        1,
-        "unbound intake route: the tenant may come from the verified payload (Teams team_id, slash command); "
-        "rejecting a missing query tenant here breaks that flow, so a fail-closed fix needs adapter changes; "
-        "bound hosts use tenant_authority",
-    ),
-    ("agents/model_routing_qualifier/steps/model_routing_job.py", "conditional_fallback"): (
-        1,
-        "qualifier job metadata fallback for the routing context; open for a later item",
-    ),
-}
-_ALLOWLIST_MAX_ENTRIES = 6
-_ALLOWLIST_MAX_FINDINGS = 7
+# FRZ-TEN-10: no residual live default tenant remains. The allowlist is empty and must stay empty; the six former
+# residual sites (admin local-dev bypass, identity spine, routing context, video loader, interaction intake router,
+# routing qualifier job) were fixed by AFS-W3-18.
+_ALLOWLIST: dict[tuple[str, str], tuple[int, str]] = {}
+_ALLOWLIST_MAX_ENTRIES = 0
+_ALLOWLIST_MAX_FINDINGS = 0
 
 
 def test_seed_fixture_contains_every_pattern_and_is_flagged() -> None:

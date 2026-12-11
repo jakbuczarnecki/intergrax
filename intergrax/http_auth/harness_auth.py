@@ -231,7 +231,6 @@ def resolve_harness_authenticated_principal_for_state(
         return api_key_service_harness_principal(
             tenant_id=state.api_key_principal_tenant_id if state is not None else None,
             service_id=(state.api_key_principal_service_id if state is not None else "harness-api-key"),
-            tenant_required=state.tenant_required if state is not None else False,
         )
     identity_provider = state.identity_provider if state is not None else None
     if identity_provider is not None:
@@ -240,10 +239,7 @@ def resolve_harness_authenticated_principal_for_state(
             identity_provider=identity_provider,
         )
         if user is not None:
-            return identity_user_to_harness_principal(
-                user,
-                tenant_required=state.tenant_required if state is not None else False,
-            )
+            return identity_user_to_harness_principal(user)
     if _local_dev_auth_bypass_allowed(state):
         return None
     if expected is None and identity_provider is None:
