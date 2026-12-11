@@ -155,7 +155,7 @@ def test_delegation_keeps_every_other_condition(tmp_path: Path, home: Path, caps
 
 def test_operator_paths_end_in_operator_merge_ready_from_any_session(tmp_path: Path, home: Path) -> None:
     # An Operator path needs no review: any session ends in OPERATOR_MERGE_READY (exit 3), never a merge.
-    runner = GitHub(tmp_path, pr={"files": [{"path": "scripts/x.py"}]})
+    runner = GitHub(tmp_path, pr={"files": [{"path": "scripts/hooks/x.py"}]})
     assert run(runner, session=IMPL) == am.EXIT_HUMAN
     assert "OPERATOR_MERGE_READY" in runner.err
     assert not runner.merges()

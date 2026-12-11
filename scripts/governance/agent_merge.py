@@ -23,14 +23,17 @@ Every condition below must hold, otherwise nothing is merged:
   push CI checks the merged result;
 - C7 ``--squash`` by default, ``--merge`` when the PR description carries the line ``History: preserve``; never
   ``--admin`` or ``--auto``;
-- C8 default deny: every changed path (old and new side of a rename, case-folded) must match ``agent_mergeable`` and
-  no ``never_agent_mergeable`` / ``protected_paths`` entry, else exit 3 (Operator merge). The changed paths are the
-  union of ``gh pr view`` files (capped at 100) and ``git diff --name-only origin/development...<head>``; an
-  unresolvable head, an incomplete list or an unreadable or invalid policy is exit 3.
+- C8 default allow with a minimal protected Control Plane: every changed path (old and new side of a rename,
+  case-folded) gets a tier (``path_tier``); a Control Plane path (``operator_reserved`` in the policy or a structural
+  reservation in code: the guard's own import closure, interpreter start-up and import-shadowing files, compiled
+  modules, secret-bearing files) is exit 3 (Operator merge) unless a valid C9 authorization covers it. The changed
+  paths are the union of ``gh pr view`` files (capped at 100) and ``git diff --name-only origin/development...<head>``;
+  an unresolvable head, an incomplete list or an unreadable or invalid policy is exit 3.
 
-Publication tiers (``elevated`` in the policy, old name ``mandate_mergeable`` still read): a path is ``product``,
-``elevated`` or
-``operator``. A product-only PR needs C2, C3, C6 and C8. An elevated path adds C4, C5 and ``check_non_weakening``.
+Publication tiers: a path is ``ordinary`` (the default: every path no entry names), ``elevated`` or ``operator``.
+The most specific policy entry decides. An ordinary-only PR needs C2, C3, C6 and C8. An elevated path adds C4, C5
+and ``check_non_weakening``; an elevated entry with ``check:`` (build inputs, registers) is elevated only for a change
+its classifier recognizes, any other change of it is Operator tier.
 C8 never short-circuits: when only operator-tier paths fail, the tool prints ``OPERATOR MERGE READY`` and exits 3.
 
 Before evaluating, a self-check compares the working-copy blobs of the merge-control files with ``origin/development``
@@ -57,6 +60,7 @@ import argparse
 import ctypes
 import fnmatch
 import hashlib
+import importlib.metadata
 import json
 import math
 import os
@@ -72,7 +76,6 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path, PurePosixPath
 from typing import Any
-from urllib.parse import urlsplit
 
 import yaml
 
@@ -100,6 +103,9 @@ SELF_CHECK_FILES = (
     "governance/agent-control-plane/role_registry.yaml",
     "scripts/__init__.py",
     "scripts/governance/__init__.py",
+    # Imported by the hooks the guard loads (computed import closure); a change would run inside the guard.
+    "testing_support/__init__.py",
+    "testing_support/checkpoint.py",
 )
 SELF_CHECK_DIR = "scripts/governance/igx_gov"
 EXPECTED_RED_CHECK = "Regression gate / governance-fast"
@@ -170,32 +176,68 @@ def _call(run: Runner, *cmd: str) -> str:
 
 
 @dataclass(frozen=True)
+class PolicyEntry:
+    """One path rule of the policy: ``operator`` (``operator_reserved``) or ``elevated``, with its justification."""
+
+    path: str
+    tier: str
+    why: str
+    check: str = ""
+
+
+@dataclass(frozen=True)
 class Policy:
     base_branch: str
-    protected: tuple[str, ...]
+    entries: tuple[PolicyEntry, ...]
     required_checks: tuple[str, ...]
     fx_prefix: str
     fx_required_checks: tuple[str, ...]
-    mergeable: tuple[str, ...] = ()
-    never: tuple[str, ...] = ()
     expected_red: tuple[dict[str, Any], ...] = ()
     informational_checks: tuple[str, ...] = ()
-    elevated: tuple[str, ...] = ()
-    test_roots: tuple[str, ...] = ()
-    test_excluded: tuple[str, ...] = ()
-    test_exempt: tuple[str, ...] = ()
     auth_namespace: str = ""
     auth_max_age_hours: int = 72
     auth_signers: tuple[str, ...] = ()
 
+    @property
+    def reserved(self) -> tuple[str, ...]:
+        return tuple(e.path for e in self.entries if e.tier == "operator")
 
-# Authority paths: never elevated (an ``elevated`` entry matching one makes the policy invalid).
-AUTHORITY_PATHS = (
-    "governance/agent-control-plane/", "governance/merge_policy/", "scripts/hooks/",
-    "scripts/governance/agent_merge.py", "scripts/governance/igx_gov/", "scripts/governance/session_identity.py",
-    "scripts/governance/sync_agent_env.py", "agent-env/", ".claude/", ".cursor/", "governance/TRUSTED_POLICY_PIN.yaml",
+    @property
+    def elevated(self) -> tuple[str, ...]:
+        return tuple(e.path for e in self.entries if e.tier == "elevated")
+
+
+TIER_RANK = {"ordinary": 0, "elevated": 1, "operator": 2}
+# Change classifiers an elevated entry may name with ``check:``; an unrecognized change of it is Operator tier.
+CHECK_KINDS = ("pyproject", "lock", "known_red", "debt", "decisions", "drift")
+# Control Plane floor: a policy under which one of these does not resolve to the Operator tier is invalid, so no
+# policy edit can quietly hand the permission, publication or hook machinery to agents. Every path below a floor
+# directory must be Operator tier: no entry under it may carve out a lower tier.
+CONTROL_PLANE_FLOOR_DIRS = (
+    "governance/merge_policy/", "governance/agent-control-plane/", "scripts/governance/igx_gov/", "scripts/hooks/",
+    ".githooks/", ".claude/hooks/", ".claude/agents/", ".codex/hooks/", ".codex/agents/", ".cursor/agents/",
+    ".agents/hooks/", ".agents/agents/", "agent-env/agents/", "agent-env/skills/igx-autonomy/",
+    "agent-env/skills/igx-run-plan/", "agent-env/skills/igx-worktree/",
+    "docs/project/maintainers/delivery-specifications/",
 )  # fmt: skip
-
+CONTROL_PLANE_FLOOR = (
+    "governance/merge_policy/protected_paths.yaml", "governance/agent-control-plane/role_registry.yaml",
+    "governance/TRUSTED_POLICY_PIN.yaml", "scripts/governance/igx_gov/merge.py", "scripts/hooks/igx_goal.py",
+    "scripts/governance/sync_agent_env.py", ".githooks/pre-push", ".github/workflows/unit-tests.yml",
+    ".claude/settings.json", ".claude/hooks/guard.py", ".codex/hooks.json", ".cursor/hooks.json", ".agents/hooks.json",
+    "AGENTS.md", "CLAUDE.md", "agent-env/rules/intergrax-core.md", "agent-env/skills/igx-autonomy/SKILL.md",
+    "scripts/governance/file_exchange_contract.py", "scripts/governance/file_exchange_publication_admission.py",
+    "scripts/governance/check_file_exchange.py", "scripts/governance/validate_policy_registry.py",
+    "scripts/cursor/igx_factory.py", "scripts/cursor/igx_worktree_layout.py", "scripts/cursor/igx_test_lock.py",
+    ".gitattributes", ".mcp.json", ".claude/skills/igx-autonomy/SKILL.md", ".agents/skills/igx-autonomy/SKILL.md",
+    ".cursor/skills/igx-autonomy/SKILL.md", ".claude/skills/igx-run-plan/SKILL.md",
+    ".claude/skills/igx-worktree/SKILL.md", ".cursor/rules/igx-cursor-direct-execution.mdc", ".cursor/mcp.json",
+    ".cursor/environment.json",
+    "scripts/ci/run_push_gate.py", "scripts/ci/run_pre_commit_gate.py", "scripts/ci/push_gate_config.py",
+    "scripts/ci/git_changed_paths.py", "intergrax/AGENTS.md", "intergrax/CLAUDE.md", "intergrax/.claude/settings.json",
+    "intergrax/.mcp.json", "intergrax/.cursor/mcp.json", "intergrax/.gitattributes", "intergrax/.codex/config.toml",
+    "intergrax/.cursor/hooks.json",
+)  # fmt: skip
 
 AUTH_SCHEMA = "intergrax.operator_merge_authorization.v1"
 AUTH_PRINCIPAL = "igx-operator"
@@ -271,17 +313,43 @@ def _load_authorization(raw: Any) -> tuple[str, int, tuple[str, ...]]:
     return (namespace if keys else ""), age, tuple(keys)
 
 
+# A path segment that matches a word anywhere in a name (``*secret*``, ``[!d]*auth?``): such a rule tiers a file by
+# what it is called, not by what it defines or enforces, so the policy refuses it.
+NAME_WORD_RE = re.compile(r"(?:\*|\?|\[[^\]]*\])+.*[A-Za-z0-9].*(?:\*|\?|\[[^\]]*\])")
+
+
+def _policy_entries(raw: Any, tier: str, key: str) -> list[PolicyEntry]:
+    """Typed path rules: ``path`` and ``why`` texts, ``check`` (elevated only) one of ``CHECK_KINDS``."""
+    if not isinstance(raw, list) or not raw:
+        raise ValueError(f"merge policy {key} must be a non-empty list")
+    out = []
+    for item in raw:
+        if not isinstance(item, dict) or set(item) - {"path", "why", "check"}:
+            raise ValueError(f"merge policy {key} entries are mappings of path, why and an optional check")
+        path, why, check = item.get("path"), item.get("why"), item.get("check", "")
+        if not (isinstance(path, str) and path.strip() and isinstance(why, str) and why.strip()):
+            raise ValueError(f"merge policy {key} entry needs a path and a why: {item!r}")
+        if check and (tier != "elevated" or check not in CHECK_KINDS):
+            raise ValueError(f"merge policy {key} entry {path!r} has an unknown or misplaced check {check!r}")
+        if any(NAME_WORD_RE.fullmatch(segment) for segment in path.split("/")):
+            raise ValueError(f"merge policy {key} entry {path!r} is a name-word pattern, not a path rule")
+        out.append(PolicyEntry(path, tier, why.strip(), str(check)))
+    return out
+
+
 def load_policy(text: str) -> Policy:
     data = yaml.safe_load(text) or {}
-    if data.get("schema") != "intergrax.agent_merge_policy.v1":
+    if not isinstance(data, dict) or data.get("schema") != "intergrax.agent_merge_policy.v2":
         raise ValueError("merge policy schema mismatch")
     fx = data.get("file_exchange") or {}
-    protected = tuple(str(p) for p in data.get("protected_paths") or ())
     required = tuple(str(c) for c in data.get("required_checks") or ())
-    mergeable = tuple(str(p) for p in data.get("agent_mergeable") or ())
-    never = tuple(str(p) for p in data.get("never_agent_mergeable") or ())
-    if not protected or not required or not mergeable:
-        raise ValueError("merge policy needs protected_paths, required_checks and agent_mergeable")
+    if not required:
+        raise ValueError("merge policy needs required_checks")
+    entries = _policy_entries(data.get("operator_reserved"), "operator", "operator_reserved")
+    entries += _policy_entries(data.get("elevated"), "elevated", "elevated")
+    folded = [e.path.casefold() for e in entries]
+    if dupes := sorted({p for p in folded if folded.count(p) > 1}):
+        raise ValueError(f"merge policy names a path twice: {dupes}")
     expected = data.get("expected_red") or []
     if not isinstance(expected, list) or not all(isinstance(e, dict) for e in expected):
         raise ValueError("merge policy expected_red must be a list of mappings")
@@ -293,39 +361,27 @@ def load_policy(text: str) -> Policy:
     informational = tuple(info_raw)
     if overlap := sorted(set(informational) & set(required)):
         raise ValueError(f"merge policy informational_checks overlap required_checks: {overlap}")
-    if "elevated" in data and "mandate_mergeable" in data:
-        raise ValueError("merge policy has both elevated and its old name mandate_mergeable")
-    elevated = tuple(str(p) for p in (data.get("elevated") or data.get("mandate_mergeable") or ()))
-    for entry in elevated:
-        low = entry.casefold()
-        for auth in AUTHORITY_PATHS:
-            if is_protected(entry, [auth]) or (low.endswith("/") and auth.casefold().startswith(low)):
-                raise ValueError(f"merge policy elevated entry {entry!r} matches authority path {auth!r}")
-        if low.startswith(CLASSIFIED_PREFIXES) and entry not in CLASSIFIED_ENTRIES:
-            raise ValueError(f"merge policy elevated entry {entry!r} has no change classifier")
-    tests = data.get("product_test_modules") or {}
-    test_exempt = tuple(str(p) for p in tests.get("exempt_name_patterns") or ())
-    if unknown := [p for p in test_exempt if p not in never or "*" not in p]:
-        raise ValueError(f"merge policy exempt_name_patterns must be never_agent_mergeable globs: {unknown}")
     namespace, max_age, signers = _load_authorization(data.get("operator_authorization"))
-    return Policy(
+    policy = Policy(
         auth_namespace=namespace,
         auth_max_age_hours=max_age,
         auth_signers=signers,
         base_branch=str(data.get("base_branch") or "development"),
-        protected=protected,
+        entries=tuple(entries),
         required_checks=required,
         fx_prefix=str(fx.get("path_prefix") or "coordination/"),
         fx_required_checks=tuple(str(c) for c in fx.get("required_checks") or ()),
-        mergeable=mergeable,
-        never=never,
         expected_red=tuple(expected),
         informational_checks=informational,
-        elevated=elevated,
-        test_roots=tuple(str(p) for p in tests.get("roots") or ()),
-        test_excluded=tuple(str(p) for p in tests.get("excluded") or ()),
-        test_exempt=test_exempt,
     )
+    open_floor = [p for p in CONTROL_PLANE_FLOOR if policy_tier(p, policy) != "operator"]
+    open_floor += [f"{d}x" for d in CONTROL_PLANE_FLOOR_DIRS if policy_tier(f"{d}x", policy) != "operator"]
+    open_floor += [
+        e.path for e in entries if e.tier != "operator" and e.path.casefold().startswith(CONTROL_PLANE_FLOOR_DIRS)
+    ]
+    if open_floor:
+        raise ValueError(f"merge policy leaves Control Plane paths outside the Operator tier: {open_floor}")
+    return policy
 
 
 def validate_expected_red(entry: dict[str, Any]) -> None:
@@ -357,49 +413,145 @@ def is_protected(path: str, patterns: Sequence[str]) -> bool:
     for raw in patterns:
         pattern = raw.casefold()
         if pattern.endswith("/"):
-            if path.startswith(pattern):
+            # A directory rule; with a wildcard (``applications/*/deploy/``) everything below a matching directory.
+            if path.startswith(pattern) or (
+                any(c in pattern for c in "*?[") and fnmatch.fnmatchcase(path, pattern + "*")
+            ):
                 return True
         elif path == pattern or fnmatch.fnmatchcase(path, pattern):
             return True
     return False
 
 
-def _explicit(patterns: Sequence[str]) -> list[str]:
-    """File entries: no directory prefix and no glob."""
-    return [p for p in patterns if not p.endswith("/") and "*" not in p and "?" not in p]
+def _specificity(pattern: str) -> int:
+    """Literal characters of a rule: the most specific matching rule decides a path's tier."""
+    return sum(1 for c in pattern if c not in "*?[]")
 
 
-def _is_product_test_module(path: str, policy: Policy) -> bool:
-    """A ``test_*.py`` under a product test root and outside the excluded gate and guard suites."""
-    name = path.replace("\\", "/").casefold().rsplit("/", 1)[-1]
-    if not (name.startswith("test_") and name.endswith(".py")):
-        return False
-    return is_protected(path, policy.test_roots) and not is_protected(path, policy.test_excluded)
+def policy_entry(path: str, policy: Policy) -> PolicyEntry | None:
+    """The most specific matching rule (most literal characters); on a tie the Operator tier wins. A lower-tier rule
+    overrides a matching Operator rule only when it is written below it (``.github/workflows/x.yml`` under
+    ``.github/workflows/``); a broader glob such as ``*/conftest.py`` never lowers a reserved directory."""
+    best: tuple[tuple[int, int], PolicyEntry] | None = None
+    reserved: list[PolicyEntry] = []
+    for entry in policy.entries:
+        if is_protected(path, [entry.path]):
+            reserved += [entry] if entry.tier == "operator" else []
+            key = (_specificity(entry.path), TIER_RANK[entry.tier])
+            if best is None or key > best[0]:
+                best = (key, entry)
+    if best is None or best[1].tier == "operator":
+        return best[1] if best else None
+    below = best[1].path.casefold()
+    outside = [e for e in reserved if not below.startswith(e.path.casefold())]
+    return max(outside, key=lambda e: _specificity(e.path)) if outside else best[1]
 
 
-def path_tier(path: str, policy: Policy) -> str:
-    """``product`` | ``elevated`` | ``operator``; precedence documented in the policy header."""
-    if is_protected(path, policy.protected):
-        if is_protected(path, _explicit(policy.protected)):
-            return "operator"
-        return "elevated" if is_protected(path, _explicit(policy.elevated)) else "operator"
-    test_module = _is_product_test_module(path, policy)
-    never = [n for n in policy.never if not (test_module and n in policy.test_exempt)]
-    # A glob entry of mandate_mergeable is a name match; a product test module is not risky by its name alone.
-    listed = is_protected(path, [e for e in policy.elevated if "*" not in e])
-    if listed or (not test_module and is_protected(path, policy.elevated)):
-        # A never entry that is a file or glob (e.g. conftest.py) beats a directory entry of mandate_mergeable.
-        # A glob entry of mandate_mergeable loses to every never entry, directories included.
-        never = [n for n in never if not (listed and n.endswith("/"))]
-        return "operator" if is_protected(path, never) else "elevated"
-    if is_protected(path, never):
+def policy_tier(path: str, policy: Policy) -> str:
+    """The tier the policy rules give a path; a path no rule names is ``ordinary`` (default allow)."""
+    entry = policy_entry(path, policy)
+    return entry.tier if entry else "ordinary"
+
+
+# Interpreter and environment start-up files: ``uv run`` and ``python`` read them before the guard runs.
+ROOT_RUNTIME_FILES = ("uv.toml", ".python-version", "pyvenv.cfg", "sitecustomize.py", "usercustomize.py")
+SECRET_SUFFIXES = (".pem", ".key", ".p12", ".pfx")
+SECRET_PREFIXES = ("id_rsa", "id_ed25519", "id_ecdsa", "id_dsa")
+# A package directory beats a module file of the same name: ``<module>/`` next to a guard module shadows it.
+_SELF_CHECK_SHADOWS = tuple(
+    f[: -len(".py")].casefold() + "/" for f in SELF_CHECK_FILES if f.endswith(".py") and not f.endswith("__init__.py")
+)
+# Directories whose modules the hooks and git run as scripts (``scripts/hooks/cursor_development_push.py``,
+# ``.githooks/pre-push``) or put first on ``sys.path`` (``scripts/hooks/igx_factory_stop.py``). A script's own directory
+# comes first on ``sys.path``, so a module there named like anything those scripts import (the standard library, an
+# installed package, a repository package) shadows it inside an execution-control hook, and a new regular package
+# shadows a sibling module of the same name (a package beats a module in one directory).
+HOOK_SCRIPT_DIRS = ("scripts/governance/", "scripts/cursor/", "scripts/ci/")
+REPO_PACKAGES = frozenset({"scripts", "testing_support", "intergrax", "agents", "applications", "tests"})
+
+
+def _installed_top_level() -> frozenset[str]:
+    try:
+        return frozenset(n.casefold() for n in importlib.metadata.packages_distributions())
+    except Exception:  # noqa: BLE001 - unreadable metadata: the standard library and repository names still apply
+        return frozenset()
+
+
+_IMPORTABLE_NAMES = frozenset(n.casefold() for n in sys.stdlib_module_names) | _installed_top_level() | REPO_PACKAGES
+
+
+def _stem(name: str) -> str:
+    return name.split(".", 1)[0]
+
+
+def _shadows_import(norm: str, top: frozenset[str] | None) -> str | None:
+    for root in HOOK_SCRIPT_DIRS:
+        if not norm.startswith(root):
+            continue
+        rest = norm[len(root) :].split("/")
+        if len(rest) == 1 and not rest[0].endswith(SHADOW_SUFFIXES):
+            return None  # data, docs and shell files are not importable
+        first = _stem(rest[0])
+        repo = {_stem(n) for n in top if "/" not in n} if top is not None else set()
+        if first in _IMPORTABLE_NAMES or first in repo:
+            return "a module here shadows what a hook imports (standard library, installed or repository package)"
+        if len(rest) == 2 and rest[1].startswith("__init__.") and (top is None or f"{root}{rest[0]}.py" in top):
+            return "a package here shadows a sibling module that a hook imports"
+        return None
+    return None
+
+
+def structural_reason(path: str, top: frozenset[str] | None = None) -> str | None:
+    """Why a path is Control Plane by what it is, whatever the policy says, or None.
+
+    ``top`` holds the case-folded top-level names of the base tree; None (unknown) treats every root-level
+    importable file and every top-level ``__init__`` as new, which fails closed."""
+    norm = path.replace("\\", "/").casefold()
+    parts = norm.split("/")
+    name = parts[-1]
+    if is_protected(norm, SELF_CHECK_FILES) or norm.startswith(SELF_CHECK_DIR.casefold() + "/"):
+        return "part of the guard's own import closure (self-check)"
+    if norm.startswith(_SELF_CHECK_SHADOWS):
+        return "a package here shadows a module of the guard's import closure"
+    if shadow := _shadows_import(norm, top):
+        return shadow
+    if "__pycache__" in parts or name.endswith(LOADABLE_SUFFIXES):
+        return "a compiled or loadable module runs without source review"
+    if len(parts) == 1 and name in ROOT_RUNTIME_FILES:
+        return "an interpreter or environment start-up file of the guard"
+    if len(parts) == 1 and name.endswith(SHADOW_SUFFIXES) and (top is None or name not in top):
+        return "a new root-level importable file shadows what the guard imports"
+    if len(parts) == 2 and name.startswith("__init__.") and (top is None or parts[0] not in top):
+        return "a new top-level package shadows what the guard imports"
+    if (
+        name == ".env"
+        or (name.startswith(".env.") and name != ".env.example")
+        or name.endswith(SECRET_SUFFIXES)
+        or name.startswith(SECRET_PREFIXES)
+    ):
+        return "a secret-bearing file"
+    return None
+
+
+def path_tier(path: str, policy: Policy, top: frozenset[str] | None = None) -> str:
+    """``ordinary`` | ``elevated`` | ``operator``: a structural reservation, else the most specific policy rule, else
+    ``ordinary``. An elevated rule with ``check:`` is elevated only for a change its classifier recognizes."""
+    if structural_reason(path, top) is not None:
         return "operator"
-    return "product" if is_protected(path, policy.mergeable) else "operator"
+    return policy_tier(path, policy)
 
 
-def is_agent_mergeable(path: str, policy: Policy) -> bool:
-    """Default deny: only the ``product`` tier is agent-mergeable without a mandate."""
-    return path_tier(path, policy) == "product"
+def base_top_level(run: Runner) -> frozenset[str] | None:
+    """Case-folded top-level names of the fetched base tree, plus the paths directly inside ``HOOK_SCRIPT_DIRS``, or
+    None when either listing is unreadable or the root is empty (fail closed)."""
+    try:
+        names = frozenset(n.casefold() for n in _call(run, "git", "ls-tree", "--name-only", BASE_REF).split("\n") if n)
+        listed = _call(run, "git", "ls-tree", "--name-only", BASE_REF, *HOOK_SCRIPT_DIRS) if names else ""
+    except (ToolError, OSError, subprocess.TimeoutExpired):
+        return None
+    if not names:
+        return None
+    return names | frozenset(n.casefold() for n in listed.split("\n") if "/" in n)
 
 
 def is_file_exchange(files: Sequence[str], policy: Policy) -> bool:
@@ -602,7 +754,7 @@ class Verdict:
         if self.kind == "file_exchange":
             return "file_exchange"
         values = set(self.tiers.values())
-        return next((t for t in ("operator", "elevated", "product") if t in values), "product")
+        return next((t for t in ("operator", "elevated", "ordinary") if t in values), "ordinary")
 
     @property
     def operator_ready(self) -> bool:
@@ -624,6 +776,9 @@ TEST_DEF_RE = re.compile(r"^\s*(?:async\s+)?def\s+(test_\w+)", re.MULTILINE)
 ASSERT_RE = re.compile(r"^\s*assert\b|pytest\.raises\(|\.assert_\w+\(", re.MULTILINE)
 
 
+RAW_DIFF = ("--text", "--no-textconv", "--no-ext-diff")
+
+
 def patch_id(diff_text: str) -> str:
     """Whitespace-sensitive patch id: the +/- lines of a ``-U0`` diff, without index and hunk-position lines."""
     keep = [ln for ln in diff_text.splitlines() if ln[:1] in "+-" or ln.startswith("diff --git")]
@@ -637,7 +792,10 @@ def change_signature(run: Runner, old: str, new: str, exclude: Sequence[str] = (
     names = _call(run, "git", "diff", "--name-only", "--no-renames", old, new).splitlines()
     out: dict[str, str] = {}
     for name in sorted(n for n in names if n and n.casefold() not in skip):
-        out[name] = patch_id(_call(run, "git", "diff", "-U0", "--no-renames", old, new, "--", name))
+        # Raw text of every file: a ``-diff``, ``binary`` or textconv attribute (``.gitattributes``) or an external
+        # diff driver must not hide a change from the review binding.
+        diff = _call(run, "git", "diff", *RAW_DIFF, "-U0", "--no-renames", old, new, "--", name)
+        out[name] = patch_id(diff)
     return out
 
 
@@ -717,80 +875,58 @@ def _workflow_weakened(base: str, head: str) -> list[str]:
     return problems
 
 
-PYPROJECT_FREE_KEYS = ("dependencies", "optional-dependencies", "version", "description")
-
-
-def _strings(value: Any) -> set[str]:
-    if isinstance(value, str):
-        return {value}
-    items = value.values() if isinstance(value, dict) else value if isinstance(value, list) else []
-    return set().union(*(_strings(item) for item in items))
-
-
-def _split_pyproject(text: str) -> tuple[str, set[str]]:
-    """(everything outside the free keys, the requirement strings inside them)."""
-    doc = tomllib.loads(text)
-    project = dict(doc.get("project", {}))
-    free = {key: project.pop(key, None) for key in PYPROJECT_FREE_KEYS}
-    groups = doc.pop("dependency-groups", None)
-    requirements = _strings([free["dependencies"], free["optional-dependencies"], groups])
-    return _canon({**doc, "project": project}), requirements
+# A dependency change installs code that runs inside every check and the guard itself (``.pth`` files, import
+# shadowing), so it is the Operator's: only the project's own version and description are agent-edited.
+PYPROJECT_FREE_KEYS = ("version", "description")
 
 
 def _pyproject_weakened(base: str | None, head: str | None) -> bool:
-    """Fail closed (T-IGX-285-A): only dependency lists, version and description may change, without a direct URL."""
+    """Fail closed: only the project version and description may change; dependencies, build and tool tables not."""
     if base is None or head is None:
         return True
+
+    def rest(doc: dict[str, Any]) -> str:
+        project = {k: v for k, v in dict(doc.get("project", {})).items() if k not in PYPROJECT_FREE_KEYS}
+        return _canon({**doc, "project": project})
+
     try:
-        (old, old_reqs), (new, new_reqs) = _split_pyproject(base), _split_pyproject(head)
-    except (AttributeError, TypeError, ValueError):  # TOMLDecodeError is a ValueError
+        return rest(tomllib.loads(base)) != rest(tomllib.loads(head))
+    except (AttributeError, TypeError, ValueError):  # TOMLDecodeError is a ValueError; ``project`` not a table
         return True
-    return old != new or any("@" in requirement for requirement in new_reqs - old_reqs)
 
 
-def _lock_values(value: Any, key: str) -> list[Any]:
-    """Every value stored under ``key`` in a parsed uv.lock, at any depth."""
-    if isinstance(value, dict):
-        own = [value[key]] if key in value else []
-        return own + [found for item in value.values() for found in _lock_values(item, key)]
-    return [found for item in value for found in _lock_values(item, key)] if isinstance(value, list) else []
+LOCAL_LOCK_SOURCES = ("editable", "virtual", "directory")
 
 
-def _lock_origins(text: str) -> set[tuple[str, str, str]]:
-    """The ``source`` values and the scheme and host of every ``url`` (sdist, wheels) of a uv.lock."""
+def _lock_installed(text: str) -> str:
+    """Everything of a uv.lock except the project's own (editable, virtual, directory) package versions."""
     doc = tomllib.loads(text)
-    urls = [urlsplit(url) for url in _lock_values(doc, "url")]
-    return {("source", _canon(v), "") for v in _lock_values(doc, "source")} | {
-        ("url", u.scheme, u.netloc.casefold()) for u in urls
-    }
+    packages = doc.get("package", [])
+    if not isinstance(packages, list) or not all(isinstance(p, dict) for p in packages):
+        raise ValueError("uv.lock packages are not a list of tables")
+    kept = []
+    for package in packages:
+        source = package.get("source")
+        local = isinstance(source, dict) and len(source) == 1 and next(iter(source)) in LOCAL_LOCK_SOURCES
+        kept.append({k: v for k, v in package.items() if not (local and k == "version")})
+    return _canon({**doc, "package": kept})
 
 
 def _lock_weakened(base: str | None, head: str | None) -> bool:
-    """A source or download host that the base lock does not use anywhere, or an unreadable lock."""
+    """Any change of an installed package (added, removed, version, source, artifact, hash) or of the lock settings;
+    only the version of the project's own local package may move with ``pyproject.toml``."""
     if base is None or head is None:
         return True
     try:
-        return bool(_lock_origins(head) - _lock_origins(base))
+        return _lock_installed(base) != _lock_installed(head)
     except (AttributeError, TypeError, ValueError):
         return True
 
 
-# Change classifiers of the entries that moved from the Operator tier to the elevated tier (rebuild plan 10.6).
-# A change is elevated only when its classifier positively recognizes it as non-weakening: an added exemption, an
-# extended expiry, a removed disposition, a lowered status, unparseable content and unknown shapes stay Operator tier.
-_QUAL = "docs/project/maintainers/qualification/"
-CLASSIFIED_PREFIXES = (_QUAL, "docs/audit_results/")
-CLASSIFIED_ENTRIES: dict[str, str] = {
-    f"{_QUAL}arch_freeze_program/known_red_register.v1.json": "register",
-    f"{_QUAL}arch_freeze_b1_mandatory_dispositions.json": "drift",
-    f"{_QUAL}arch_freeze_program/rw_plan.v1.json": "refresh",
-    f"{_QUAL}arch_freeze_program/rw_plan_bindings.v1.json": "refresh",
-    f"{_QUAL}arch_freeze_program/continuation/red_first_*_result.json": "result",
-    f"{_QUAL}enterprise_debt_register/": "new_file",
-    "docs/audit_results/": "new_file",
-}
-# Register extension allowlist: an added key must be named ``meta_<name>`` (a non-normative annotation) and the name
-# must carry no decision, state, exemption, expiry, skip or Operator word.
+# Change classifiers of the elevated entries with ``check:`` (build inputs and registers). Such a change is elevated
+# only when its classifier positively recognizes it: recording, fixing and confirming a defect, or recording the
+# execution of a decision already made. Accepting, deferring or withdrawing a defect, an exclusion, a lowered severity
+# or status, a new or changed decision, unparseable content and unknown shapes stay Operator tier.
 ADDED_KEY_RE = re.compile(r"meta_[a-z0-9_]+")
 RISK_KEY_RE = re.compile(
     r"operator|exempt|waiv|expir|overrid|approv|decision|suppress|ignor|skip|deselect|allow|status|state|disposition"
@@ -799,20 +935,69 @@ RISK_KEY_RE = re.compile(
 )
 # A string that talks about a decision or an exclusion is not an agent-set note.
 RISK_VALUE_RE = re.compile(r"operator|decision|waiv|exempt|approv|authoriz|out.of.scope", re.I)
-REFRESH_KEYS = frozenset({"generated_at", "execution_sha", "read_pin", "bindings_sha256", "integration_head"})
-RESULT_KEYS = REFRESH_KEYS | {"branch", "worktree"}
 STATUS_RANK = {"NARROWED": 1, "PROVEN-ENV": 2, "FIXED": 2}
 _STATUS_DISPOSITION = re.compile(r"\bdisposition stays ([A-Z]+)\b")
 _STATUS_ENV_PROOF = re.compile(r"\benv_proof is ([A-Z_]+)\b")
 _MISSING = object()
-
-
-def classifier_kind(path: str) -> str | None:
-    """The classifier of the moved entry that matches ``path``, or None for any other path."""
-    for entry, kind in CLASSIFIED_ENTRIES.items():
-        if is_protected(path, [entry]):
-            return kind
-    return None
+# Fields a newly detected red may carry: what it is and where, never a status, proof, tolerance or exclusion.
+NEW_RED_KEYS = frozenset({
+    "id", "name", "disposition", "red_class", "source", "owner_node", "env_proof", "nodes",
+    "nodes_enumerated", "nodes_kind", "note", "class_basis", "evidence", "file_scope", "negative_test_id", "afs_task",
+})  # fmt: skip
+# Debt register (fail closed, allowlist): an agent detects, records, fixes and confirms a defect; accepting, deferring,
+# withdrawing, superseding or excepting one, lowering a rating or criterion and naming who is accountable are Operator
+# acts. A field outside these sets is not agent-recorded: setting or changing it is Operator tier.
+DEBT_RECORD_KEYS = frozenset({
+    "title", "owner_ref", "co_owner_refs", "owner_raw", "owner_status", "owner_stage_status", "severity_source",
+    "triage_blockers", "source_evidence", "source_evidence_narrative", "baseline_sha",
+    "snapshot_shas", "current_head_sha", "current_head_status", "current_head_evidence", "frz_impact_basis", "frz_refs",
+    "linked_finding_ids", "linked_reg_ids", "canonical_refs", "stale_flag", "needs_independent_audit_reason",
+    "independent_audit_ref", "closure_evidence", "closed_at_sha", "closed_by", "reviewed_by",
+})  # fmt: skip
+# The ownership of a row the Operator owns (owner_ref OPERATOR) stays with the Operator.
+DEBT_OWNER_KEYS = frozenset({"owner_ref", "co_owner_refs", "owner_raw", "owner_status", "owner_stage_status"})
+# Set when a row is created, never changed: changing them re-files the defect.
+DEBT_FIXED_KEYS = frozenset({"reg_id", "record_type", "register_class", "origin"})
+# The values an agent may set; any other value (ACCEPTED_*, DEFERRED_*, EXCEPTION*, SUPERSEDED, WITHDRAWN*,
+# ACCEPTED_LIMITATION, an unknown word) is an Operator act.
+DEBT_STATES = {
+    "record_type": frozenset({"FINDING", "DEBT_ENTRY"}),
+    "register_class": frozenset({
+        "DEFECT", "ARCH_RISK", "GOVERNANCE_DEBT", "EVIDENCE_GAP", "CERT_DRIFT", "UNVERIFIED", "EXCEPTION_CANDIDATE",
+        "DEBT", "DECISION_PENDING", "KNOWN_RED_TEST", "NA_DECISION", "SKIP_CATEGORY",
+    }),
+    "disposition": frozenset({
+        "TRIAGE_PENDING", "CURRENCY_UNVERIFIED", "STALE_SNAPSHOT_REVERIFY", "DOC_PATCH_PENDING", "DECISION_PENDING",
+        "VERIFICATION_PENDING", "FIX_PENDING_AFTER_PDC", "REQUALIFY_PENDING", "CLOSED_VERIFIED",
+    }),
+    "lifecycle_state": frozenset({"INGESTED", "TRIAGED", "PLANNED", "IN_PROGRESS", "VERIFYING", "REOPENED", "CLOSED"}),
+    "next_track": frozenset({"CODE_FIX", "DOC_PATCH", "DECISION", "VERIFY_TEST", "REQUALIFY", "UNCLASSIFIED"}),
+}  # fmt: skip
+DEBT_TRACKS = DEBT_STATES["next_track"] - {"UNCLASSIFIED"}
+# Ratings: set from unrated or raised, never lowered (the unrated value is the dict's None entry).
+DEBT_RANKS: dict[str, dict[str | None, int]] = {
+    "severity": {"INFO": 0, "LOW": 1, "MEDIUM": 2, "HIGH": 3, "BLOCKER": 4, "UNRATED": -1, None: -1},
+    "frz_arch_freeze_impact": {"NONE": 0, "CONDITIONS": 1, "BLOCKS": 2, "UNKNOWN": -1, None: -1},
+    "needs_independent_audit": {"no": 0, "yes": 1, "tbd": -1, None: -1},
+    "triage_priority": {"P4": 1, "P3": 2, "P2": 3, "P1": 4, None: -1},
+}
+# Criteria: written where empty, never rewritten.
+DEBT_CRITERIA_KEYS = ("closure_condition", "closure_condition_basis", "reopen_condition", "reopen_condition_basis")
+# Decision registers: a decision already made may be recorded as executed; nothing else about it changes.
+_DECIDED_RE = re.compile(r"\b(?:DECIDED|ACCEPTED|APPROVED|AUTHORI[SZ]ED|SIGNED)\b")
+_EXECUTED_RE = re.compile(r"\b(?:EXECUTED|IMPLEMENTED|DELIVERED|CLOSED|DONE)\b")
+_UNDECIDED_RE = re.compile(
+    r"\b(?:NOT|OPEN|PENDING|PROPOSED|REJECTED|REVOKED|WITHDRAWN|SUPERSEDED|DRAFT|DEFERRED|CONDITIONAL)\b"
+)
+# Words of a decision, an acceptance or an exception: a recorded note never carries one.
+_DECISION_WORD_RE = re.compile(
+    r"decid|decision|accept|approv|authori[sz]|sign|waiv|exempt|except|grant|permit|allow|consent|ratif|endors"
+    r"|sanction|agree|toleran|defer|risk|scope|overrid|operator|lower|relax|downgrad|withdr|supersed",
+    re.I,
+)
+_FREE_COLUMN_RE = re.compile(r"note|block|evidence|enable")
+_MD_SEPARATOR_RE = re.compile(r"^\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?$")
+_MD_LINK_RE = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 
 
 def _no_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -892,38 +1077,56 @@ def _class_patterns(rows: list[dict[str, Any]], top: dict[str, Any]) -> tuple[re
     return tuple(re.compile(rf"(?<![A-Z0-9]){re.escape(w)}(?![A-Z0-9])") for w in sorted(words) if len(w) >= 2)
 
 
-def _same_except(old: Any, new: Any, keys: frozenset[str], where: str = "$") -> str | None:
-    """None when the values are equal apart from scalar values under ``keys``; else the first difference."""
-    if isinstance(old, dict) and isinstance(new, dict):
-        if set(old) != set(new):
-            return f"{where}: keys differ"
-        for key in old:
-            scalar = isinstance(old[key], str | int) and isinstance(new[key], str | int)
-            if key in keys and scalar and not isinstance(old[key], bool) and not isinstance(new[key], bool):
-                continue
-            if (found := _same_except(old[key], new[key], keys, f"{where}.{key}")) is not None:
-                return found
-        return None
-    if isinstance(old, list) and isinstance(new, list):
-        if len(old) != len(new):
-            return f"{where}: list length differs"
-        for index, (a, b) in enumerate(zip(old, new, strict=True)):
-            if (found := _same_except(a, b, keys, f"{where}[{index}]")) is not None:
-                return found
-        return None
-    return None if type(old) is type(new) and old == new else f"{where}: value differs"
+def _new_red_problem(rid: str, row: dict[str, Any]) -> str | None:
+    """None when an added row registers a newly detected defect to fix (disposition FIX, class FIX-OPEN, no status,
+    proof, tolerance or exclusion field); else the reason it stays Operator tier."""
+    if extra := sorted(set(row) - NEW_RED_KEYS):
+        return f"new row {rid}: {extra} go beyond recording a new defect"
+    if row.get("disposition") != "FIX":
+        return f"new row {rid}: a new red is a FIX; ENV, OUT or any tolerance needs the Operator"
+    if row.get("red_class", "FIX-OPEN") != "FIX-OPEN" or row.get("env_proof", "n/a") != "n/a":
+        return f"new row {rid}: a new red is FIX-OPEN with env_proof n/a"
+    nodes = row.get("nodes", [])
+    if not (isinstance(nodes, list) and all(isinstance(n, str) for n in nodes)):
+        return f"new row {rid}: nodes are not a list of strings"
+    for key, value in row.items():
+        for item in value if isinstance(value, list) else [value]:
+            if isinstance(item, dict | list):
+                return f"new row {rid}.{key}: nested values are not recognized"
+            if key != "id" and isinstance(item, str) and RISK_VALUE_RE.search(item):
+                return f"new row {rid}.{key}: a new red names a decision, waiver or exclusion"
+    return None
+
+
+def _class_counts_problem(old: Any, new: Any, rows: list[dict[str, Any]]) -> str | None:
+    """``afs_classification`` may change only in ``counts`` (equal to the counts derived from the rows) and
+    ``classified_at_sha``."""
+    if not (isinstance(old, dict) and isinstance(new, dict)) or set(old) != set(new):
+        return "afs_classification changed shape"
+    for key in old:
+        if key not in ("counts", "classified_at_sha") and not _strict_equal(old[key], new[key]):
+            return f"afs_classification.{key} changed"
+    if not isinstance(new.get("classified_at_sha"), str):
+        return "afs_classification.classified_at_sha is not text"
+    derived: dict[str, int] = {}
+    for row in rows:
+        if not isinstance(row.get("red_class"), str):
+            return f"row {row.get('id')}: red_class is not text"
+        derived[row["red_class"]] = derived.get(row["red_class"], 0) + 1
+    if new.get("counts") != derived:
+        return "afs_classification.counts differ from the counts derived from the rows"
+    return None
 
 
 def _classify_register(old: str | None, new: str | None) -> str | None:
-    """A pure annotation extension (added ``meta_`` top-level keys holding numbers, added ``meta_`` row fields holding
-    numbers or texts) on top of the transitions accepted before: a status raised with its evidence, evidence and note
-    text, fewer failing nodes. Everything else (a removed or changed key, row or field, an added row, any other
-    addition, duplicate JSON keys, bool/int confusion) is refused. A value added here is frozen: a later change or
-    removal of it is Operator tier."""
+    """The known-red register: a new FIX row (a detected defect), a status raised with its evidence, evidence and note
+    text, fewer failing nodes, ``meta_`` annotations and the derived class counts. Everything else (a removed or
+    changed key, row or field, a tolerated or excluded new row, any other addition, duplicate JSON keys, bool/int
+    confusion) is refused. A value added here is frozen: a later change or removal of it is Operator tier."""
     before, after = _json_object(old, strict=True), _json_object(new, strict=True)
     if set(before) - set(after):
         return "a top-level key was removed"
-    rows = [before.get("rows"), after.get("rows")]
+    rows: list[Any] = [before.get("rows"), after.get("rows")]
     if not all(
         isinstance(r, list) and all(isinstance(x, dict) and isinstance(x.get("id"), str) for x in r) for r in rows
     ):
@@ -932,18 +1135,27 @@ def _classify_register(old: str | None, new: str | None) -> str | None:
     new_rows = {r["id"].strip(): r for r in rows[1]}
     if len(old_rows) != len(rows[0]) or len(new_rows) != len(rows[1]):
         return "an id is not unique (after stripping whitespace)"
-    if set(new_rows) != set(old_rows):
-        return "a row was added or removed: a new row registers a new tolerated red"
+    if gone := sorted(set(old_rows) - set(new_rows)):
+        return f"a row was removed: {gone[:4]}"
+    for rid in sorted(set(new_rows) - set(old_rows)):
+        if (found := _new_red_problem(rid, new_rows[rid])) is not None:
+            return found
     classes = _class_patterns(rows[0], before)
     for key in sorted(set(after) - set(before)):
         found = _added_problem(key, after[key], f"$.{key}", classes, list(before), numbers_only=True)
         if found is not None:
             return found
     for key in before:
-        if key != "rows" and not _strict_equal(before[key], after[key]):
+        if key == "rows" or _strict_equal(before[key], after[key]):
+            continue
+        if key != "afs_classification":
             return f"top-level {key!r} changed"
+        if (found := _class_counts_problem(before[key], after[key], rows[1])) is not None:
+            return found
     allowed = after.get("status_values")
     for rid, row in new_rows.items():
+        if rid not in old_rows:
+            continue
         was = old_rows[rid]
         for key in sorted(set(was) | set(row)):
             a, b = was.get(key, _MISSING), row.get(key, _MISSING)
@@ -989,7 +1201,160 @@ def _classify_register(old: str | None, new: str | None) -> str | None:
     return None
 
 
-def _classify_drift(old: str | None, new: str | None) -> str | None:
+def _jsonl_rows(text: str) -> dict[str, dict[str, Any]]:
+    rows: dict[str, dict[str, Any]] = {}
+    for number, line in enumerate(text.splitlines(), 1):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line, object_pairs_hook=_no_duplicate_keys)
+        except (ValueError, RecursionError) as exc:
+            raise ValueError(f"line {number} is not parseable JSON") from exc
+        if not isinstance(row, dict) or not isinstance(row.get("reg_id"), str) or not row["reg_id"].strip():
+            raise ValueError(f"line {number} is not a row with a reg_id")
+        rid = row["reg_id"].strip()
+        if rid in rows:
+            raise ValueError(f"reg_id {rid} is not unique")
+        rows[rid] = row
+    return rows
+
+
+def _debt_field(rid: str, key: str, was: Any, value: Any, new_row: bool, operator_row: bool = False) -> str | None:
+    """Why setting ``key`` from ``was`` to ``value`` is not agent-recorded, or None."""
+    if was == value:
+        return None
+    if operator_row and key in DEBT_OWNER_KEYS:
+        return f"row {rid}: {key} of an Operator-owned row is changed only by the Operator"
+    if key in DEBT_RECORD_KEYS:
+        return None
+    if key in DEBT_FIXED_KEYS and not new_row:
+        return f"row {rid}: {key} is fixed when the row is created"
+    if key in DEBT_STATES and value not in DEBT_STATES[key]:
+        return f"row {rid}: {key} {value!r} is not an agent-set value (accepting, deferring or withdrawing)"
+    if key == "secondary_tracks":
+        ok = isinstance(value, list) and all(isinstance(v, str) and v in DEBT_TRACKS for v in value)
+        return None if ok else f"row {rid}: secondary_tracks {value!r} is not an agent-set track"
+    if key in DEBT_RANKS:
+        rank = DEBT_RANKS[key]
+        known = all(isinstance(v, (str, type(None))) and v in rank for v in (was, value))
+        if not known:
+            return f"row {rid}: {key} {value!r} is not a recognized value"
+        return f"row {rid}: {key} lowered from {was} to {value}" if rank[value] < rank[was] else None
+    if key in DEBT_CRITERIA_KEYS:
+        return None if was in (None, "") else f"row {rid}: {key} was rewritten (a changed criterion is the Operator's)"
+    if key in DEBT_STATES or key in DEBT_FIXED_KEYS:
+        return None
+    return f"row {rid}: {key} is not an agent-recorded field"
+
+
+def _classify_debt(old: str, new: str) -> str | None:
+    """The debt register: rows may be added (a detected defect) and edited (triage, fix, verification), never removed.
+    Every changed field is on the allowlist above with an agent-set value; a closed row is verified, with evidence."""
+    before, after = _jsonl_rows(old), _jsonl_rows(new)
+    if gone := sorted(set(before) - set(after)):
+        return f"a row was removed: {gone[:4]}"
+    for rid, row in after.items():
+        was = before.get(rid)
+        prior = was or {}
+        for key in sorted(set(row) | set(prior)):
+            operator_row = prior.get("owner_ref") == "OPERATOR"
+            if reason := _debt_field(rid, key, prior.get(key), row.get(key), was is None, operator_row):
+                return reason
+        state, disposition = row.get("lifecycle_state"), row.get("disposition")
+        newly_closed = state == "CLOSED" and prior.get("lifecycle_state") != "CLOSED"
+        if newly_closed or (disposition == "CLOSED_VERIFIED" and prior.get("disposition") != "CLOSED_VERIFIED"):
+            if state != "CLOSED" or disposition != "CLOSED_VERIFIED" or not row.get("closure_evidence"):
+                return f"row {rid}: a closed row is CLOSED_VERIFIED with closure evidence"
+            if row.get("needs_independent_audit") == "yes" and not row.get("independent_audit_ref"):
+                return f"row {rid}: a row that needs an independent audit closes only with its audit reference"
+    return None
+
+
+def _md_cells(line: str) -> tuple[str, ...]:
+    body = line.strip()
+    body = body[1:] if body.startswith("|") else body
+    body = body[:-1] if body.endswith("|") else body
+    return tuple(cell.strip() for cell in body.split("|"))
+
+
+def _md_plain(cell: str) -> str:
+    return re.sub(r"[*`_]", "", _MD_LINK_RE.sub(r"\1", cell)).strip().upper()
+
+
+def _md_register(text: str) -> tuple[dict[str, list[tuple[tuple[str, ...], tuple[str, ...]]]], list[str]]:
+    """(table rows by first-column ID: [(header, cells)], every other line: prose, table headers, separators)."""
+    rows: dict[str, list[tuple[tuple[str, ...], tuple[str, ...]]]] = {}
+    other: list[str] = []
+    lines = text.splitlines()
+    header: tuple[str, ...] | None = None
+    for index, line in enumerate(lines):
+        stripped = line.strip()
+        if not stripped.startswith("|"):
+            header = None
+            other.append(line)
+            continue
+        following = lines[index + 1].strip() if index + 1 < len(lines) else ""
+        if _MD_SEPARATOR_RE.match(stripped) or header is None or _MD_SEPARATOR_RE.match(following):
+            if not _MD_SEPARATOR_RE.match(stripped):
+                header = tuple(c.casefold() for c in _md_cells(stripped))
+            other.append(line)
+            continue
+        cells = _md_cells(stripped)
+        rows.setdefault(_md_plain(cells[0]) or f"LINE {stripped}", []).append((header, cells))
+    return rows, other
+
+
+def _executed_status(old: str, new: str) -> bool:
+    """A decided status recorded as executed: appended to, or replacing a bare decided word."""
+    before, after = _md_plain(old), _md_plain(new)
+    if not _DECIDED_RE.search(before) or _UNDECIDED_RE.search(before):
+        return False
+    if after.startswith(before):
+        added = after[len(before) :]
+    elif _DECIDED_RE.fullmatch(before):
+        added = after
+    else:
+        return False
+    return bool(_EXECUTED_RE.search(added)) and not _UNDECIDED_RE.search(added) and not _DECIDED_RE.search(added)
+
+
+def _classify_decisions(old: str, new: str) -> str | None:
+    """An Operator decision register: every decision row stays, with every column unchanged except notes, blocks,
+    enables and evidence (appended to, without the words of a decision) and a decided status recorded as executed. A
+    new, removed or reworded decision, an opened, reopened or newly decided status, or text outside the tables added,
+    changed or removed (blank lines aside) is refused."""
+    before, prose_before = _md_register(old)
+    after, prose_after = _md_register(new)
+    if set(before) != set(after) or any(len(before[k]) != len(after[k]) for k in before):
+        return "a decision row was added or removed: a new decision is the Operator's"
+    added: dict[str, int] = {}
+    for line in prose_after:
+        added[line] = added.get(line, 0) + 1
+    for line in prose_before:
+        if added.get(line, 0) == 0:
+            return "text outside the decision rows was changed or removed"
+        added[line] -= 1
+    if any(n and line.strip() for line, n in added.items()):
+        return "text was added outside the decision rows"
+    for key, pairs in before.items():
+        for (head0, cells0), (head1, cells1) in zip(pairs, after[key], strict=True):
+            if head0 != head1 or len(cells0) != len(cells1):
+                return f"{key}: the table shape changed"
+            for index, (a, b) in enumerate(zip(cells0, cells1, strict=True)):
+                column = head0[index] if index < len(head0) else ""
+                if a == b:
+                    continue
+                if _FREE_COLUMN_RE.search(column) and index:
+                    if not b.startswith(a) or _DECISION_WORD_RE.search(b[len(a) :]):
+                        return f"{key}: {column!r} may only be appended to, without the words of a decision"
+                    continue
+                if "status" in column and _executed_status(a, b):
+                    continue
+                return f"{key}: column {column or index!r} changed"
+    return None
+
+
+def _classify_drift(old: str, new: str) -> str | None:
     """Only line numbers move: every (location prefix, disposition) pair keeps its count."""
     before, after = _json_object(old), _json_object(new)
     if not all(isinstance(k, str) and isinstance(v, str) for d in (before, after) for k, v in d.items()):
@@ -1010,34 +1375,26 @@ def _classify_drift(old: str | None, new: str | None) -> str | None:
     return None if left == right else "an entry or disposition was added, removed or changed"
 
 
-def _classify_refresh(old: str | None, new: str | None) -> str | None:
-    return _same_except(_json_object(old), _json_object(new), REFRESH_KEYS)
-
-
-def _classify_result(old: str | None, new: str | None) -> str | None:
-    if old is None:
-        return None if isinstance(_json_object(new).get("schema"), str) else "a new result has no schema"
-    return _same_except(_json_object(old), _json_object(new), RESULT_KEYS)
-
-
 def classify_change(kind: str, old: str | None, new: str | None) -> str | None:
     """None when the change is a recognized non-weakening shape, else the reason it stays Operator tier."""
     try:
-        if kind == "new_file":
-            return None if old is None and new is not None else "only a new file is recognized"
-        if kind == "result" and old is None and new is not None:
-            return _classify_result(old, new)
+        if kind == "pyproject":
+            weak = _pyproject_weakened(old, new)
+            return "a change beyond the project version and description, or unreadable" if weak else None
+        if kind == "lock":
+            weak = _lock_weakened(old, new)
+            return "an installed package or lock setting changed, a deletion, or unreadable" if weak else None
         if old is None or new is None:
             return "the file is added or deleted"
         classifiers = {
-            "register": _classify_register,
+            "known_red": _classify_register,
+            "debt": _classify_debt,
+            "decisions": _classify_decisions,
             "drift": _classify_drift,
-            "refresh": _classify_refresh,
-            "result": _classify_result,
         }
         return classifiers[kind](old, new) if kind in classifiers else "no classifier"
-    except (ValueError, RecursionError) as exc:
-        return str(exc)
+    except (ValueError, RecursionError, TypeError, AttributeError, KeyError) as exc:  # malformed: Operator, not a crash
+        return str(exc) or type(exc).__name__
 
 
 def _exists(run: Runner, rev: str, path: str) -> bool | None:
@@ -1045,10 +1402,16 @@ def _exists(run: Runner, rev: str, path: str) -> bool | None:
     return bool(out.strip()) if code == 0 else None
 
 
-def demoted_paths(run: Runner, head: str, files: Sequence[str], tiers: dict[str, str]) -> dict[str, str]:
-    """Elevated paths of a moved entry whose change no classifier recognizes: path -> reason (Operator tier)."""
+def unrecognized_changes(
+    run: Runner, head: str, files: Sequence[str], tiers: dict[str, str], policy: Policy
+) -> dict[str, str]:
+    """Elevated paths of a ``check:`` entry whose change its classifier does not recognize: path -> reason."""
     out: dict[str, str] = {}
-    todo = [(f, k) for f in files if tiers.get(f) == "elevated" and (k := classifier_kind(f))]
+    todo = [
+        (f, entry.check)
+        for f in files
+        if tiers.get(f) == "elevated" and (entry := policy_entry(f, policy)) is not None and entry.check
+    ]
     if not todo:
         return out
     mb = _call(run, "git", "merge-base", BASE_REF, head).strip()
@@ -1065,31 +1428,42 @@ def demoted_paths(run: Runner, head: str, files: Sequence[str], tiers: dict[str,
     return out
 
 
-def check_non_weakening(run: Runner, head: str, files: Sequence[str], policy: Policy, verdict: Verdict) -> None:
-    """C8 for the elevated tier: no deletion, weakened workflow job or step, removed or newly skipped test, or a
-    test module with fewer assertions."""
+# Elevated product code may be deleted or moved after review; a deleted test, gate, workflow or record weakens.
+DELETABLE_ELEVATED = ("intergrax/", "agents/", "applications/")
+
+
+def check_non_weakening(
+    run: Runner,
+    head: str,
+    files: Sequence[str],
+    policy: Policy,
+    verdict: Verdict,
+    tiers: dict[str, str] | None = None,
+) -> None:
+    """C8 for the elevated tier: no deleted test, gate or record, weakened workflow job or step, removed or newly
+    skipped test, or a test module with fewer assertions. ``check:`` entries were decided by their classifier."""
     mb = _call(run, "git", "merge-base", BASE_REF, head).strip()
+    tiers = tiers if tiers is not None else {f: path_tier(f, policy) for f in files}
     problems: list[str] = []
-    for path in (f for f in files if path_tier(f, policy) == "elevated"):
+    for path in (f for f in files if tiers.get(f) == "elevated"):
+        entry = policy_entry(path, policy)
+        if entry is not None and entry.check:
+            continue
         old, new = _blob(run, mb, path), _blob(run, head, path)
         low = path.casefold()
-        if low == "pyproject.toml":
-            if _pyproject_weakened(old, new):
-                problems.append(f"{path}: change beyond dependencies, version and description, or unreadable")
-            continue
-        if low == "uv.lock":
-            if _lock_weakened(old, new):
-                problems.append(f"{path}: new package source, deleted or unreadable")
-            continue
+        test_module = (low.startswith("tests/") or "/tests/" in low) and low.endswith(".py")
         if old is None:
             if new is not None and path.endswith(".py") and SKIP_RE.search(new):
                 problems.append(f"{path}: new file adds skip/xfail")
             continue
         if new is None:
-            problems.append(f"{path}: deleted or renamed away")
-        elif path.startswith(".github/workflows/"):
+            name = low.rsplit("/", 1)[-1]
+            guarded = test_module or name.startswith("test_") or name == "conftest.py"
+            if guarded or not low.startswith(DELETABLE_ELEVATED):
+                problems.append(f"{path}: deleted or renamed away")
+        elif low.startswith(".github/workflows/"):
             problems += [f"{path}: {p}" for p in _workflow_weakened(old, new)]
-        elif (low.startswith("tests/") or "/tests/" in low) and low.endswith(".py"):
+        elif test_module:
             if len(ASSERT_RE.findall(new)) < len(ASSERT_RE.findall(old)):
                 problems.append(f"{path}: fewer assertions")
             lost = sorted(set(TEST_DEF_RE.findall(old)) - set(TEST_DEF_RE.findall(new)))
@@ -1511,10 +1885,12 @@ def evaluate(
     head = verdict.head or ""
     files = changed_paths(run, pr, head)
 
-    # C8 default deny by tier: operator-tier paths are collected, never short-circuit the other checks.
-    tiers = {p: path_tier(p, policy) for p in files}
-    # Moved entries are elevated only for a change their classifier recognizes; anything else is Operator tier.
-    demoted = demoted_paths(run, head, files, tiers)
+    # C8 default allow: unlisted paths are ordinary; Control Plane paths are collected, never short-circuit the
+    # other checks.
+    top = base_top_level(run)
+    tiers = {p: path_tier(p, policy, top) for p in files}
+    # A ``check:`` entry is elevated only for a change its classifier recognizes; anything else is Operator tier.
+    demoted = unrecognized_changes(run, head, files, tiers, policy)
     tiers.update(dict.fromkeys(demoted, "operator"))
     hits = [p for p, t in tiers.items() if t == "operator"]
     elevated = [p for p, t in tiers.items() if t == "elevated"]
@@ -1522,7 +1898,7 @@ def evaluate(
     authorized = False
     if hits:
         verdict.operator_paths = hits
-        verdict.operator_error = f"C8: paths outside agent_mergeable touched, Operator merge required: {hits[:8]}"
+        verdict.operator_error = f"C8: Control Plane paths touched, Operator merge required: {hits[:8]}"
         if demoted:
             verdict.operator_error += f"; change not recognized as non-weakening: {dict(list(demoted.items())[:4])}"
         # C9: an Operator-signed authorization bound to this PR and head lets the agent execute the merge; the
@@ -1607,7 +1983,7 @@ def evaluate(
     verdict.kind = "operator_authorized" if authorized else "elevated"
     body = str(pr.get("body") or "").replace("\r\n", "\n")
     check_review(run, head, body, session, verdict, int(pr.get("number") or 0))
-    check_non_weakening(run, head, files, policy, verdict)
+    check_non_weakening(run, head, files, policy, verdict, tiers)
     return verdict
 
 
@@ -1925,9 +2301,6 @@ def release_merged_worktree(branch: str) -> None:
         pass
 
 
-TIER_RANK = {"product": 0, "elevated": 1, "operator": 2}
-
-
 def tier_report(
     run: Runner, paths: Sequence[str], *, policy: Policy, head: str | None = None
 ) -> tuple[dict[str, str], dict[str, str], str]:
@@ -1935,13 +2308,13 @@ def tier_report(
 
     With ``head`` the content classifiers also run on the change merge-base..head, exactly as the guard does."""
     files = sorted({p.replace("\\", "/") for p in paths if p})
-    tiers = {p: path_tier(p, policy) for p in files}
+    tiers = {p: path_tier(p, policy, base_top_level(run)) for p in files}
     reasons: dict[str, str] = {}
     if head:
-        demoted = demoted_paths(run, head, files, tiers)
+        demoted = unrecognized_changes(run, head, files, tiers, policy)
         tiers.update(dict.fromkeys(demoted, "operator"))
         reasons.update({p: f"change not recognized as non-weakening: {why}" for p, why in demoted.items()})
-    overall = max(tiers.values(), key=TIER_RANK.__getitem__, default="product")
+    overall = max(tiers.values(), key=TIER_RANK.__getitem__, default="ordinary")
     return tiers, reasons, overall
 
 
@@ -1976,14 +2349,14 @@ def tier_main(argv: list[str] | None = None, run: Runner = default_runner, out: 
         note = ""
         if path in reasons:
             note = f"  ({reasons[path]})"
-        elif tier == "elevated" and classifier_kind(path):
+        elif tier == "elevated" and (entry := policy_entry(path, policy)) is not None and entry.check:
             note = (
                 "  (content recognized as non-weakening)"
                 if head
                 else "  (content-dependent: an unrecognised change is Operator tier)"
             )
         out(f"{tier:9} {path}" + note)
-    raising = [p for p, t in tiers.items() if t == overall and overall != "product"]
+    raising = [p for p, t in tiers.items() if t == overall and overall != "ordinary"]
     out(f"overall: {overall}" + (f"; raised by: {', '.join(raising[:12])}" if raising else ""))
     out("report only: the guard decides at merge")
     return 0
@@ -2135,7 +2508,7 @@ def main(argv: list[str] | None = None, *, action: str = "merge") -> int:
     parser.add_argument("--dry-run", action="store_true", help="check only, change nothing on GitHub")
     parser.add_argument(
         "--expect-tier",
-        choices=("product", "elevated"),
+        choices=("ordinary", "elevated"),
         help="bind the merge to the tier of the change (the highest tier of every changed path); a mismatch refuses",
     )
     parser.add_argument(

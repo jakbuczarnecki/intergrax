@@ -1,0 +1,70 @@
+EVOL-X post-closure delta PCD-04 - test matrix
+Auditor session: subagent:independent-quality-auditor:PCD-04
+Audited SHA X: baeb1ba7c0fbb9a79b98c679d60cffb268a0b18d (git rev-parse FETCH_HEAD = origin/development = HEAD at the start,
+git status --porcelain empty; worktree .claude/worktrees/agent-adedd7730d3092e35, branch afs-w2-05-pcd04-audit)
+Platform: Windows 11 (10.0.26300), CPython 3.12.11 (uv-managed), pytest 8.4.2. One pytest process, no xdist.
+Base B (audited_implementation_sha of the closed EVOL-X manifest): 3c4a641b3e48a13f437e830a0562e2a80b03aabb
+PCD-01 audited SHA P: ae71b803f41bec84353cf9e8a2b776b3cfdb7224 (ancestor of X: git merge-base --is-ancestor exit 0)
+Raw logs and probe scripts: .tmp/session/pcd04/ (not committed).
+
+D1  git diff P X -- closed_world.py closed_world_gates.py exclusion_register_cw12_baseline.v1.json
+    Result: only closed_world.py differs (3 insertions, 1 deletion), all inside forbidden_tier_import_rule:
+    "if top == \"agents\" or target_dotted.startswith(\"intergrax.agents\"):" became "if top == \"agents\":" plus a
+    two-line comment. git log P..X over the three paths: one commit, 5667643568726b9f9db20d2bb6f3b1b202d839a6 (PR 1432).
+D2  git ls-tree at X / at P (blob ids):
+      closed_world.py                          5a6b48ae114e6d4afa03a042ad5918eb198b7f34 / fea1b9b3bd52654b86c56be303a3dcde7e6865db
+      closed_world_gates.py                    934b38433828476e2b0d2ecf64dd9c5616154904 / same
+      exclusion_register_cw12_baseline.v1.json e7e15ee280c2c0d8492fa8cb3b9853900ed99aa8 / same
+D3  git diff --ignore-cr-at-eol --numstat B X over the three paths: 194/1, 49/0, 5/0. The one deletion in
+    closed_world.py is the functools import line; no pre-existing function body changed.
+D4  git diff --no-renames --name-status B X over the audited_implementation_sha prefixes of EVOL_X_AUDITED_SCOPE:
+    12 files = 3 of PCD-04 scope, 3 of PCD-02, 6 of PCD-03.
+    git diff 47952a9ef X -- <PCD-02 paths>: empty.
+    git diff ba89d3ece X -- <audited_implementation_sha prefixes>: closed_world.py only.
+D5  CW-12 check: baseline ids [X-01..X-05] == ACCEPTED ids of exclusion_register.v1.json at B: True; the register at X is
+    byte-identical to the one at B: True.
+
+T1  uv run pytest tests/unit/architecture/test_closed_world_tier_gate.py
+      tests/qualification/evol_x/gates/test_evol_x_closed_world_gates.py
+      tests/qualification/evol_x/gates/test_evol_x_closed_world_smoke.py -v --tb=short --durations=5
+    Result: 33 passed in 170.62s, exit 0. 0 failed, 0 skipped, 0 errors.
+T2  uv run python scripts/maintenance/check_closed_world_tier_gate.py
+    Result: exit 1, "closed-world tier gate: FAIL / CW-11: findings=44". Expected: probe P3 shows all 44 are
+    applications-import.
+T3  uv run python -m scripts.qualification.evol_x_closure_publication_preflight (at X, before this evidence)
+    Result: exit 1. Gate A: "A-11 stale audit: audited scope changed after audited_implementation_sha:
+    testing_support/change_safety/discovery/closed_world.py" (the only Gate A error); Gate B: B-00 only.
+
+P1  Rule table: forbidden_tier_import_rule of P (loaded from git show) versus X over source tiers
+    {empty, tooling, tier0, tier1, tier2, tier3} and 12 targets. Rows that differ: tier0 and tier1 with intergrax.agents,
+    intergrax.agents.x, intergrax.agents_extra (old: agents-import, new: none). No other row differs.
+P2  Inventory-level fixture below .tmp/session/pcd04/fixture (removed after the run), roots intergrax/ and agents/,
+    build_closed_world_inventory + build_tier_enforcement_report of X (and of P for comparison).
+    Probe module                              Statement                                          Result at X
+      intergrax/p01_import_dotted             import agents.probe_agent.impl                     FORBIDDEN_TIER_IMPORT
+      intergrax/p02_from_module               from agents.probe_agent.impl import X              FORBIDDEN_TIER_IMPORT
+      intergrax/p03_from_package              from agents import probe_agent                     FORBIDDEN_TIER_IMPORT
+      intergrax/p04_import_top                import agents                                      FORBIDDEN_TIER_IMPORT
+      intergrax/runtime/p05_tier1             from agents.probe_agent import impl                FORBIDDEN_TIER_IMPORT
+      intergrax/agents/p06_inside             import agents.probe_agent.impl                     FORBIDDEN_TIER_IMPORT
+      intergrax/p07_function_local            function-local from agents.probe_agent import impl FORBIDDEN_TIER_IMPORT
+      intergrax/p08_type_checking             TYPE_CHECKING from agents.probe_agent import impl  FORBIDDEN_TIER_IMPORT
+      intergrax/p09_missing_agent_module      import agents.does_not_exist.impl                  FORBIDDEN_TIER_IMPORT
+      intergrax/d01_dynamic                   importlib.import_module("agents.probe_agent.impl") FORBIDDEN_TIER_IMPORT
+      intergrax/n01_intergrax_agents          from intergrax.agents import peer                  no finding
+      intergrax/runtime/n02_intergrax_agents  import intergrax.agents.peer                       no finding
+      intergrax/agents/n03_relative           from . import peer                                 no finding
+    Every detail line of the p and d rows names rule tier-boundary:agents-import. The rule of P reported the n rows too.
+P3  Live tree at X (8812 modules, use_cache=False): findings with the rule of P 228, with X 44, added 0, removed 184.
+    All 44 are FORBIDDEN_TIER_IMPORT applications-import. All 184 removed are agents-import with target
+    intergrax.agents[.*]; source tiers: tier0 131, tier1 53. CW-12 passes.
+    IMPORTS edges from intergrax modules to top-level agents: 0. Modules sharing the intergrax.agents prefix outside the
+    package: none.
+P4  git grep for top-level "agents" import statements and literal import_module("agents...") below intergrax/: no hit.
+P5  git grep for callers of forbidden_tier_import_rule, build_tier_enforcement_report, run_tier_closed_world_gates,
+    run_cw11 in *.py, *.yml, *.yaml, *.toml: the module itself, closed_world_gates.py, the maintenance checker and
+    tests/unit/architecture/test_closed_world_tier_gate.py. run_closed_world_gates (CW-01..CW-10) does not call them.
+
+NOT RUN: the full tests/qualification/evol_x suite (the delta since P touches no inventory construction, metric or
+verdict code of run_closed_world_gates); the A-11 lane unit tests (lane code not in scope);
+tests/unit/governance/test_evol_x_real_repo_fresh_clone.py (stays red until a register entry exists).
