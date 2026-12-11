@@ -12,9 +12,11 @@ from tests.qualification.ebh_6._findings_register import count_prohibited_unreso
 from tests.qualification.roadmap_replay_x._prod_delta_disposition import (
     REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS,
 )
+from tests.qualification.roadmap_replay_x._replay_constants import REPLAY_X_REPIN_BASE_SHA
 
 _REPO = Path(__file__).resolve().parents[3]
-_DUP_X_PIN = "a7d83925b375b5f08eb0f175ced2c17fa026bba9"
+# ECS-S2-03: counts from the re-pin base; the replay window before it is inventoried, not replayed.
+_REPIN_BASE = REPLAY_X_REPIN_BASE_SHA
 
 REPLAY_VBN_ARTIFACT_REL_PATHS: tuple[str, ...] = (
     "docs/project/maintainers/qualification/ROADMAP_REPLAY_X_VENDOR_BACKEND_DEPENDENCY_INVENTORY.md",
@@ -29,7 +31,7 @@ REPLAY_VBN_ARTIFACT_REL_PATHS: tuple[str, ...] = (
 
 def _production_effective_vendor_delta_paths(repo: Path) -> tuple[str, ...]:
     names = subprocess.check_output(
-        ["git", "diff", "--name-only", f"{_DUP_X_PIN}..HEAD", "--", "intergrax", "agents", "applications"],
+        ["git", "diff", "--name-only", f"{_REPIN_BASE}..HEAD", "--", "intergrax", "agents", "applications"],
         cwd=repo,
         text=True,
     ).splitlines()

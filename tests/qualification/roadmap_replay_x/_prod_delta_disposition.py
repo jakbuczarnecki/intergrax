@@ -20,6 +20,7 @@ from tests.qualification.roadmap_replay_x._pre_ent_l3_prod_delta import (
     PRE_ENT_L3_PROD_DELTA_BATCHES,
     PRE_ENT_REPLAY_L3_QUALIFICATION_HEAD,
 )
+from tests.qualification.roadmap_replay_x._replay_constants import REPLAY_X_REPIN_BASE_SHA
 from tests.qualification.roadmap_replay_x._scoped_regression_evidence import (
     REPLAY_X_SCOPED_REGRESSION_EVIDENCE,
     scoped_regression_evidence_violations,
@@ -41,6 +42,9 @@ _ALLOWED_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
     }
 )
 _DUP_X_PIN = "a7d83925b375b5f08eb0f175ced2c17fa026bba9"
+# ECS-S2-03: the unscoped-delta gate counts from the re-pin base (see _replay_constants.py); the scoped rows
+# above keep being checked against the DUP-X acceptance pin.
+_REPIN_BASE: Final[str] = REPLAY_X_REPIN_BASE_SHA
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,9 +121,9 @@ REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS: Final[frozenset[str]] = frozenset(
 )
 
 
-def _prod_diff_paths(repo: Path, *roots: str) -> frozenset[str]:
+def _prod_diff_paths(repo: Path, *roots: str, base: str | None = None) -> frozenset[str]:
     names = subprocess.check_output(
-        ["git", "diff", "--name-only", f"{_DUP_X_PIN}..HEAD", "--", *roots],
+        ["git", "diff", "--name-only", f"{base or _DUP_X_PIN}..HEAD", "--", *roots],
         cwd=repo,
         text=True,
     ).splitlines()
@@ -165,7 +169,7 @@ def scoped_prod_delta_disposition_violations(repo: Path) -> tuple[str, ...]:
 def historical_evidence_invalidation_violations(repo: Path) -> tuple[str, ...]:
     violations = list(scoped_prod_delta_disposition_violations(repo))
     for root in ("intergrax", "agents", "applications"):
-        tier_diff = _prod_diff_paths(repo, root)
+        tier_diff = _prod_diff_paths(repo, root, base=_REPIN_BASE)
         unscoped = [p for p in tier_diff if p not in REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS]
         if unscoped:
             violations.append(f"unscoped_prod_delta:{root}:{unscoped[0]}")

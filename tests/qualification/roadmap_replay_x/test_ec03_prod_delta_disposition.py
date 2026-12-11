@@ -146,6 +146,7 @@ def test_ec03_residual_accounting_not_exempt_from_historical_invalidation_gate(
 ) -> None:
     repo, pin = _synthetic_delta_repo(tmp_path, residual_path)
     monkeypatch.setattr(disp, "_DUP_X_PIN", pin)
+    monkeypatch.setattr(disp, "_REPIN_BASE", pin)
     # No accepted rows to re-check in the synthetic repo; the scoped path set stays the real one.
     monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA", ())
     monkeypatch.setattr(disp, "scoped_regression_evidence_violations", lambda *_args: ())
