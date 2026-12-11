@@ -25,6 +25,7 @@ from intergrax.runtime.agent_governance.authorization_boundary import (
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
+from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.wiring.agent_runtime_governance_factory import (
     build_agent_runtime_governance_boundary,
 )
@@ -154,6 +155,42 @@ def test_missing_registry_agent_fails_closed() -> None:
     orphan = AgentBinding.mount(EchoAgent, contract_id="missing", capabilities=["echo.basic"])
     with pytest.raises(AgentRuntimeGovernanceMaterializationError, match="not registered"):
         validated_capabilities_for_binding(orphan, registry)
+
+
+def _two_agent_manifest_with_one_registered() -> tuple[ApplicationManifest, AgentRegistry]:
+    rostered = AgentBinding.mount(EchoAgent, contract_id="echo", capabilities=["echo.basic"])
+    off_roster = AgentBinding.mount(EchoAgent, contract_id="off-roster", capabilities=["echo.basic"])
+    return _echo_manifest(rostered, off_roster), _registry_for_manifest(_echo_manifest(rostered))
+
+
+def test_off_roster_manifest_agent_receives_no_grant() -> None:
+    manifest, registry = _two_agent_manifest_with_one_registered()
+    grants = capability_grants_from_application_manifest(
+        manifest,
+        tenant_id="tenant-a",
+        agent_registry=registry,
+        rostered_agent_ids=frozenset({"echo"}),
+    )
+    assert [grant.agent_id for grant in grants] == ["echo"]
+
+
+@pytest.mark.parametrize(
+    ("rostered_agent_ids", "message"),
+    [
+        (None, "not registered"),
+        (frozenset({"echo", "off-roster"}), "not registered"),
+        (frozenset(), "no enabled agents"),
+    ],
+)
+def test_roster_narrowing_stays_fail_closed(rostered_agent_ids: frozenset[str] | None, message: str) -> None:
+    manifest, registry = _two_agent_manifest_with_one_registered()
+    with pytest.raises(AgentRuntimeGovernanceMaterializationError, match=message):
+        capability_grants_from_application_manifest(
+            manifest,
+            tenant_id="tenant-a",
+            agent_registry=registry,
+            rostered_agent_ids=rostered_agent_ids,
+        )
 
 
 def test_missing_tenant_id_fails_closed() -> None:

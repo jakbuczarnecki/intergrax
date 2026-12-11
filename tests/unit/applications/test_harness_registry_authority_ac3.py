@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 import pytest
 from intergrax.agent_distribution.roster import EffectiveRosterEntry
+from intergrax.applications._shared.acp_session_host_wiring import build_acp_session_host_from_harness
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
 from intergrax.applications._shared.harness_registry_authority import (
     HarnessHostRegistryAuthorityError,
@@ -31,18 +32,21 @@ from intergrax.applications._shared.roster_agent_contract_authority import (
     ManifestAgentContractAuthority,
     materialize_manifest_contract_authority_lab_compat,
 )
+from intergrax.applications._shared.sandbox_wiring import ENV_SANDBOX_ROOT
 from intergrax.applications._shared.wiring import build_manifest_development_registry
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
 from intergrax.distributed.providers.sqlite_kv_store import SqliteDistributedKVStore
-from intergrax.integrations.contracts.integration_profile import IntegrationProfile
 from intergrax.integrations.registry.reference_document_store import create_reference_in_memory_document_store
 from intergrax.runtime.governance.decision_requirement_policy import (
     PermissiveDecisionRequirementPolicy,
 )
 from intergrax.runtime.registry.agent_registry import AgentRegistry
+from testing_support.dependency_concurrency_admission_config import (
+    tool_dependency_concurrency_admission_configuration,
+)
 from tests.unit.applications.task_control_product_host_test_support import (
     durable_execution_continuation_state_store_for_tests,
     in_memory_collaborative_work_repositories_for_tests,
@@ -83,12 +87,15 @@ def _strict_environment(*, profile_id: str = _ENV) -> ApplicationEnvironmentProf
     env = resolve_reference_production_strict_host_environment(
         ApplicationEnvironmentProfile.product_defaults(profile_id=profile_id),
     )
-    # Registry authority proofs bind a roster subset and no external service. Integration and sandbox
-    # tools stay off: their capability grants require every manifest agent to be registered.
+    # Registry authority proofs bind no external service backend.
     return env.model_copy(
         update={
-            "integration_profile": IntegrationProfile(),
-            "sandbox": None,
+            # A STRICT host with catalog tools requires explicit dependency concurrency admission.
+            "reliability_profile": env.reliability_profile.model_copy(
+                update={
+                    "dependency_concurrency_admission": tool_dependency_concurrency_admission_configuration("ac3-tool"),
+                },
+            ),
             # Strict wiring refuses OTLP export without an endpoint (WP2-OBS); no backend is bound, so OTel is off.
             "observability_profile": env.observability_profile.model_copy(
                 update={"otel_enabled": False, "otlp_export_endpoint": PACKAGE_GATE_OTLP_QUALIFICATION_ENDPOINT},
@@ -98,8 +105,10 @@ def _strict_environment(*, profile_id: str = _ENV) -> ApplicationEnvironmentProf
 
 
 @pytest.fixture
-def strict_host(tmp_path: Path) -> StrictHostKwargs:
+def strict_host(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> StrictHostKwargs:
     """Infrastructure a STRICT host requires before registry authority is reached."""
+    # The reference strict environment binds sandbox tools, which need an explicit guarded root.
+    monkeypatch.setenv(ENV_SANDBOX_ROOT, str(tmp_path / "sandbox"))
 
     def _kwargs(manifest: ApplicationManifest) -> dict[str, Any]:
         return {
@@ -178,6 +187,10 @@ def test_manifest_extra_agent_absent_from_revision_bound_nexus_registry(strict_h
     assert "indexer" in {binding.contract_id for binding in manifest.enabled_agents()}
     assert "indexer" not in runtime.registry.list_agent_ids()
     assert "synthesizer" not in runtime.registry.list_agent_ids()
+    assert runtime._owned_declarative_tool_invoker is not None
+    # The ACP session path materializes grants for the same revision-bound agent set.
+    session_host = build_acp_session_host_from_harness(runtime)
+    assert session_host.declarative_tool_invoker is not None
 
 
 def test_revision_bound_without_projection_fails_closed(strict_host: StrictHostKwargs) -> None:

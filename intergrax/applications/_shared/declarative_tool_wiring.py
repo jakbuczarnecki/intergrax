@@ -104,6 +104,7 @@ def build_declarative_invoker_for_application_host(
     manifest: ApplicationManifest,
     agent_registry: AgentRegistryRead,
     tenant_id: str,
+    rostered_agent_ids: frozenset[str] | None = None,
     idempotency_store: IdempotencyStore | None = None,
     canonical_inner_execution_guard: CanonicalInnerExecutionGuardPort | None = None,
     meaningful_side_effect_authorization: MeaningfulSideEffectAuthorizationPort | None = None,
@@ -119,6 +120,7 @@ def build_declarative_invoker_for_application_host(
             manifest,
             tenant_id=tenant_id,
             agent_registry=agent_registry,
+            rostered_agent_ids=rostered_agent_ids,
         )
         governance = build_agent_runtime_governance_boundary(capability_grants=grants)
     admission_configuration = resolve_dependency_concurrency_admission_configuration(
