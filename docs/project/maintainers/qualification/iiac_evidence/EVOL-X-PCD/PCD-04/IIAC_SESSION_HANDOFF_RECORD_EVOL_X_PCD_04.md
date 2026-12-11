@@ -22,4 +22,10 @@ the Operator, adds both BEFORE publication. Until then the A-11 lane fails close
 
 ## Operator signature line
 
-(left empty by the auditor; to be completed by the Operator or a session commissioned by the Operator)
+Approved handoff: operator @ 2026-12-11T08:49:37Z
+
+Recorded by a delegated session (a sub-agent of the orchestrating session) on the Operator's chat authorization of
+2026-12-11. Question put to the Operator (translated from Polish): "Do you authorize a separate executor session to add
+the Operator approval line to the PCD-04 handoff for the audit in PR 1561?" Answer (translated): "Yes, I authorize".
+The time above is the time of that answer. The authorization covers this line only: the attestation boxes above were
+not ticked by this session and remain open.
