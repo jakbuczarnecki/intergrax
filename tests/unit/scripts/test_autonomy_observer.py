@@ -735,8 +735,10 @@ def test_start_without_goals_monitors_every_open_goal(sb: Sandbox) -> None:
     assert exp.meta["goals"] == ["g1", "g2"]
     for p in sb.goals.glob("*.json"):
         p.unlink()
-    with pytest.raises(SystemExit):
+    with pytest.raises(SystemExit, match="no open goal"):
         cli.cmd_init(sb.args(goal=None, exp="e2"), mode="live")
+    assert not (sb.data / "e2").exists()  # a refused start leaves nothing behind
+    assert cli.cmd_init(sb.args(goal=["x"], exp="e2"), mode="live").meta["goals"] == ["x"]
 
 
 def test_start_and_resume_refuse_a_second_running_observer(sb: Sandbox) -> None:
@@ -812,6 +814,26 @@ def test_mark_defaults_to_the_only_monitored_goal(sb: Sandbox, capsys: pytest.Ca
     assert cli.main(["mark", "--data-dir", str(sb.data), "--exp", "e1", "--kind", "intervention"]) == 0
     out = _json_out(capsys)
     assert out["goals"] == ["g1"] and out["counted"] is True
+    common = ["--data-dir", str(sb.data), "--exp", "e1"]
+    assert cli.main(["mark", *common, "--kind", "merge", "--pr", "#4242", "--distinct"]) == 0
+    out = _json_out(capsys)  # a PR that is no goal item still counts in the only monitored goal
+    assert out["goals"] == ["g1"] and out["counted"] is True
+
+
+def test_spawn_verification_ignores_a_stale_pid_file(sb: Sandbox, capsys: pytest.CaptureFixture[str]) -> None:
+    exp = cli.cmd_init(sb.args(), mode="live")
+    exp.pid_path.write_text(str(os.getpid()), encoding="utf-8")  # a reused pid, no experiment lock
+
+    class Failed:
+        pid = 1
+
+        def poll(self) -> int:
+            return 3
+
+    assert cli._await_daemon(exp, 0.5, Failed()) == 0  # type: ignore[arg-type]
+    with single_instance(exp.lock_path):  # the experiment is really observed: no second daemon
+        assert cli.spawn_daemon(exp, sb.args(interval=1.0), ["g1"]) == 1
+    assert _json_out(capsys)["error"] == "this experiment is already observed"
 
 
 def test_status_list_and_summary(sb: Sandbox, capsys: pytest.CaptureFixture[str]) -> None:

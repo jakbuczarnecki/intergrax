@@ -150,3 +150,5 @@ the same session or a shared goal (an earlier mark must also have the same kind 
 `duplicate_marks`. Use `mark --distinct` for a separate act inside that window. The rule prefers an undercount
 to a double count. Against an intervention recorded from a transcript the kind is not compared (a chat
 message and a merge a few minutes later on the same goal count once unless the merge is marked `--distinct`).
+One automatic event within the window can absorb several manual marks that share its PR, session or goal;
+mark such acts with `--distinct`.

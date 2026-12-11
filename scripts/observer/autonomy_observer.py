@@ -369,6 +369,7 @@ def cmd_init(args: argparse.Namespace, *, mode: str) -> Experiment:
     exp = Experiment(root / name)
     if exp.exists():
         raise SystemExit(f"experiment {name} already exists (use 'resume --exp {name}' to continue it)")
+    goals = _goals(args)
     exp.root.mkdir(parents=True, exist_ok=False)
     env = Env(args)
     atomic_write_json(
@@ -376,7 +377,7 @@ def cmd_init(args: argparse.Namespace, *, mode: str) -> Experiment:
         {
             "id": name,
             "mode": mode,
-            "goals": _goals(args),
+            "goals": goals,
             "created": utc_iso(),
             "created_t": time.time(),
             "schema": SCHEMA,
@@ -431,10 +432,12 @@ def _start(args: argparse.Namespace, root: Path) -> int:
     return spawn_daemon(exp, args, _goals(args))
 
 
-def _await_daemon(exp: Experiment, timeout: float) -> int:
-    """pid of the daemon once its pid file names a live process, else 0."""
+def _await_daemon(exp: Experiment, timeout: float, proc: subprocess.Popen | None = None) -> int:
+    """pid the new daemon wrote to its (fresh) pid file while the spawned process still runs, else 0."""
     deadline = time.time() + timeout
     while time.time() < deadline:
+        if proc is not None and proc.poll() is not None:
+            return 0
         with contextlib.suppress(OSError, ValueError):
             pid = int(exp.pid_path.read_text(encoding="utf-8").strip())
             if src._pid_alive(pid):
@@ -444,6 +447,14 @@ def _await_daemon(exp: Experiment, timeout: float) -> int:
 
 
 def spawn_daemon(exp: Experiment, args: argparse.Namespace, goals: list[str]) -> int:
+    if exp.pid_path.is_file():
+        with contextlib.suppress(OSError, ValueError):
+            old = int(exp.pid_path.read_text(encoding="utf-8").strip())
+            if observer_alive(exp.root, old):
+                print(json.dumps({"error": "this experiment is already observed", "pid": old}))
+                return 1
+        with contextlib.suppress(OSError):
+            exp.pid_path.unlink()
     cmd = [
         sys.executable,
         "-m",
@@ -474,7 +485,7 @@ def spawn_daemon(exp: Experiment, args: argparse.Namespace, goals: list[str]) ->
             proc = subprocess.Popen(cmd, creationflags=detached | group, **kw)
     else:
         proc = subprocess.Popen(cmd, start_new_session=True, **kw)
-    pid = _await_daemon(exp, float(getattr(args, "start_timeout", None) or START_TIMEOUT_S))
+    pid = _await_daemon(exp, float(getattr(args, "start_timeout", None) or START_TIMEOUT_S), proc)
     out: dict[str, Any] = {
         "experiment": exp.root.name,
         "verified": bool(pid),
@@ -726,7 +737,7 @@ def cmd_mark(args: argparse.Namespace) -> int:
     pr = (args.pr or "").lstrip("#").strip()
     goal = args.goal or ""
     monitored = exp.meta.get("goals") or []
-    if not (goal or args.session or pr) and len(monitored) == 1:
+    if not goal and len(monitored) == 1:
         goal = monitored[0]
     kind = {
         "intervention": "operator-intervention",
