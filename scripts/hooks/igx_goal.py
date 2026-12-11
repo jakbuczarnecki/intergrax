@@ -1340,10 +1340,16 @@ def wait_kind(text: str) -> str:
     return "task"
 
 
+_NAMES_OPERATOR = re.compile(r"\boperator'?s?\b", re.IGNORECASE)
+
+
 def wait_ref(text: str) -> str:
     """What a wait names, for the probes: ``pr:<n>`` or ``pr:<n>@<sha>`` (``PR 1603``, ``#1603@abc1234``),
     ``sha:<sha>`` (a full commit id), ``ci:<profile>@<sha>`` (a dispatched heavy CI run), else ``""`` (nothing a
-    probe can verify: the wait stays live)."""
+    probe can verify: the wait stays live). Text that names the Operator gets none: a decision is never answered by
+    a merge or a CI result it mentions (an ``operator PR <n> @ <sha>`` wait is matched on its exact head instead)."""
+    if _NAMES_OPERATOR.search(text):
+        return ""
     if m := _CI_REF.search(text):
         return m.group(0)
     if m := _PR_REF.search(text):

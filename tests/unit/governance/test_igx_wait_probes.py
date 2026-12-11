@@ -142,3 +142,31 @@ def test_an_unanswered_probe_is_live_and_is_not_repeated_on_every_hook(
     for k in range(3):
         assert rc.local_probes(gdir, NOW + k).ref_state("checks", f"sha:{PIN}") == "live"
     assert len(calls) == 1
+
+
+@pytest.mark.parametrize(
+    "arg", ["D-07 waiver (context in #1585)", f"approve after ci:enterprise@{PIN}", "PR 1585 sign-off after review"]
+)
+def test_an_operator_decision_is_never_answered_by_a_merge_or_ci_result_its_text_mentions(arg: str) -> None:
+    rec = _rec("operator", arg)
+    assert rc.wait_target(rec["waits"][0]) == ""
+    d = rc.reconcile(rec, _probes({"pr:1585": "satisfied", f"ci:enterprise@{PIN}": "satisfied"}))
+    assert (d.outcome, d.escalation, d.actions) == ("escalate", "scope-cost", [])
+
+
+def test_free_text_naming_the_operator_gets_no_probe_ref() -> None:
+    assert goal.wait_ref("security approval by the Operator, PR 1700 checks") == ""
+    assert goal.wait_ref("PR 1700 checks") == "pr:1700"
+
+
+def test_a_rejected_wait_on_a_handed_back_result_requeues_it_instead_of_accepting_it() -> None:
+    back = {"agent": "a1", "at": NOW}
+    rec = _rec("pr-merged", "1700", handed_back=back, settled_by=back, attempts=1)
+    d = rc.reconcile(rec, _probes({"pr:1700": "dead"}))  # closed unmerged, or another head merged
+    assert [(a["item"], a["state"], a["attempts"], a["why"]) for a in d.actions] == [("a", "ready", 2, "rejected-wait")]
+    assert "a" not in d.accept
+
+
+def test_an_item_wait_is_not_satisfied_by_a_merge_its_text_names() -> None:
+    d = rc.reconcile(_rec("item", "other/X (PR 1650)"), _probes({"pr:1650": "satisfied"}))
+    assert d.actions == []

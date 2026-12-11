@@ -61,7 +61,7 @@ def _remote_head(ref: str, cwd: Path) -> str | None:
 
 
 def _runs(cwd: Path) -> list[dict] | None:
-    fields = "databaseId,displayTitle,headSha,status,conclusion,url"
+    fields = "databaseId,displayTitle,headSha,headBranch,status,conclusion,url"
     done = _gh(
         ["run", "list", "--workflow", rc.CI_WORKFLOW, "--event", "workflow_dispatch", "--json", fields,
          "--limit", "100"],
@@ -80,6 +80,8 @@ def plan(profile: str, sha: str, ref: str, head: str | None, runs: list[dict], a
         return "refuse", f"profile {profile!r} is not a heavy CI profile ({', '.join(HEAVY)})"
     if not _SHA.fullmatch(sha):
         return "refuse", "--sha must be a full 40-hex commit id"
+    if profile == "diagnostics_full" and ref != "development":
+        return "refuse", "diagnostics_full runs only from development (the reviewed workflow tests the SHA)"
     if profile != "diagnostics_full" and head != sha:  # the run tests the head of --ref: it must be this SHA
         return "refuse", f"origin/{ref} is at {head or 'nothing'}, not {sha}: push it first, or name its branch"
     ref_id = f"ci:{profile}@{sha}"

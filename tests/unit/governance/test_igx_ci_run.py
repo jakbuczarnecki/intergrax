@@ -12,9 +12,12 @@ SHA = "7de2d2c153f3962c65bf84b9f153bcbb86d208f9"
 OLD = "a720d60a4881caf1fb0fa0ec039a3597bded6f59"
 
 
-def _run(n: int, profile: str, sha: str, status: str = "completed", conclusion: str = "", head: str = "") -> dict:
+def _run(
+    n: int, profile: str, sha: str, status: str = "completed", conclusion: str = "", head: str = "", branch: str = ""
+) -> dict:
     return {
         "databaseId": n, "displayTitle": rc.ci_title(profile, sha), "headSha": head or sha,
+        "headBranch": branch or "development",
         "status": status, "conclusion": conclusion, "url": f"https://ci/{n}",
     }  # fmt: skip
 
@@ -70,6 +73,13 @@ def test_the_wait_on_a_heavy_run_follows_that_run(runs: list | None, want: str) 
 def test_a_diagnostics_run_is_matched_by_the_sha_it_qualified() -> None:
     run = _run(4, "diagnostics_full", SHA, conclusion="success", head=OLD)  # started from development's head
     assert rc.ref_verdict("checks", f"ci:diagnostics_full@{SHA}", None, [run]) == "satisfied"
+
+
+def test_diagnostics_evidence_comes_only_from_the_reviewed_workflow_on_development() -> None:
+    run = _run(5, "diagnostics_full", SHA, conclusion="success", head=OLD, branch="fix/weakened-workflow")
+    assert rc.ref_verdict("checks", f"ci:diagnostics_full@{SHA}", None, [run]) == "live"
+    assert ci_run.plan("diagnostics_full", SHA, "fix/x", None, [], again=False)[0] == "refuse"
+    assert ci_run.plan("diagnostics_full", SHA, "development", None, [], again=False)[0] == "dispatch"
 
 
 def test_the_wait_text_names_the_run() -> None:

@@ -117,11 +117,17 @@ def record_refusal(rec: dict, decision: Decision, now: float) -> None:
     }
 
 
+OPERATOR_MERGE = re.compile(r"PR\s*#?(\d+)\s*@\s*([0-9a-f]{7,40})", re.IGNORECASE)  # "operator PR <n> @ <sha>"
+
+
 def wait_target(w: dict) -> str:
     """What a wait names for the probes: its recorded ``ref``, else the one its text or argument names (waits
     recorded before refs existed), ``pr:<n>`` for ``pr-merged <n>``; ``""``: nothing to verify."""
-    ref = str(w.get("ref") or "") or goal.wait_ref(f"{w.get('text') or ''} {w.get('arg') or ''}")
     arg = str(w.get("arg") or "")
+    if w.get("kind") == "operator":  # a decision: only its recorded ref, or a merge of exactly the head it names
+        m = OPERATOR_MERGE.fullmatch(arg.strip())
+        return str(w.get("ref") or "") or (f"pr:{m.group(1)}@{m.group(2)}" if m else "")
+    ref = str(w.get("ref") or "") or goal.wait_ref(f"{w.get('text') or ''} {arg}")
     return ref or (f"pr:{arg}" if w.get("kind") == "pr-merged" and arg.isdigit() else "")
 
 
@@ -131,6 +137,7 @@ def handed_back(it: dict) -> bool:
     return bool(back.get("agent")) and back.get("agent") == (it.get("settled_by") or {}).get("agent")
 
 
+PROBED = ("pr-merged", "checks", "task", "operator")  # an ``item`` wait needs that item done, never a merge
 LOST_RESULT = ("without a hand-back", "dead-wait", "satisfied-wait", "dead-producer", "ineffective-retry")
 
 
@@ -258,7 +265,10 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
             state = "live" if w["kind"] == "operator" else probes.wait(w["kind"], w["arg"])
             if state == "live" and (ref := wait_target(w)):  # a merge (by anyone), a CI result, a changed head
                 seen = probes.ref_state(w["kind"], ref)
-                state = seen if seen == "satisfied" or w["kind"] in ("pr-merged", "checks") else "live"
+                if seen == "satisfied" and w["kind"] in PROBED:
+                    state = "satisfied"
+                elif seen == "dead" and w["kind"] in ("pr-merged", "checks"):
+                    return "rejected"  # closed unmerged, another head merged, CI red: the result is decided again
         prod = w.get("producer")
         if state == "live" and prod and not (probes.pid_alive(int(prod["pid"])) and probes.now <= prod["deadline"]):
             return "dead"
@@ -275,7 +285,7 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
                 live.append(it["id"])
         elif s == "waiting":
             st = wait_state(it.get("wait"))
-            if st in ("satisfied", "dead") and handed_back(it):  # its result exists: accepted, never redone
+            if st in ("satisfied", "dead") and handed_back(it):  # its result exists (a lost wait): never redone
                 actions.append({"item": it["id"], "state": "delivered", "attempts": it.get("attempts", 0),
                                 "why": f"result-kept: wait {st}", "release": False})  # fmt: skip
                 accept.append(it["id"])  # accepted in this same decision, not one stop later
@@ -287,8 +297,8 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
                 actions.append(
                     {"item": it["id"], "state": "ready", "attempts": it.get("attempts", 0), "why": "wait-satisfied"}
                 )
-            elif st == "dead":
-                actions.append(_requeue(it, "dead-wait"))
+            elif st in ("dead", "rejected"):
+                actions.append(_requeue(it, "dead-wait" if st == "dead" else "rejected-wait"))
             elif waits[it["wait"]]["kind"] == "operator":
                 operator.append(waits[it["wait"]]["key"])
             else:
@@ -529,7 +539,8 @@ def ci_title(profile: str, sha: str) -> str:
 
 def ci_run_of(ref: str, runs: list) -> dict | None:
     """The newest dispatched run of ``ci:<profile>@<sha>`` that ran on that SHA. ``diagnostics_full`` checks out the
-    SHA it names (and fails on a mismatch); every other profile tests the head it ran on, which must be the SHA."""
+    SHA it names (and fails on a mismatch) with the reviewed workflow of ``development``; every other profile tests
+    the head it ran on, which must be the SHA."""
     m = CI_REF.fullmatch(ref)
     if not m:
         return None
@@ -537,7 +548,7 @@ def ci_run_of(ref: str, runs: list) -> dict | None:
     own = [
         r for r in runs
         if isinstance(r, dict) and r.get("displayTitle") == ci_title(profile, sha)
-        and (profile == "diagnostics_full" or r.get("headSha") == sha)
+        and (r.get("headBranch") == "development" if profile == "diagnostics_full" else r.get("headSha") == sha)
     ]  # fmt: skip
     return max(own, key=lambda r: int(r.get("databaseId") or 0), default=None)
 
@@ -674,7 +685,7 @@ def local_probes(gdir: Path, now: float | None = None, free: tuple[int, int] | N
             answer = _gh_json(["api", api], cwd)
             runs = answer.get("check_runs") if isinstance(answer, dict) else None
         elif CI_REF.fullmatch(ref):
-            fields = "databaseId,displayTitle,headSha,status,conclusion,url"
+            fields = "databaseId,displayTitle,headSha,headBranch,status,conclusion,url"
             runs = _gh_json(
                 ["run", "list", "--workflow", CI_WORKFLOW, "--event", "workflow_dispatch", "--json", fields,
                  "--limit", "100"],
