@@ -669,7 +669,7 @@ def goal_metrics(view: View, goal: str) -> dict:
         "compactions": sum(1 for e in evs if e["type"] == "compaction"),
         "hook_refusals": sum(1 for e in evs if e["type"] in ("hook-refusal", "permission-denied")),
     }
-    m["tokens"] = token_metrics(view, goal, nd, start)
+    m["tokens"] = token_metrics(view, goal, nd, start if live else 0.0)  # HISTORICAL has no window cutoff
     return {
         "goal": goal,
         "window": {"start": utc_iso(start), "end": utc_iso(end), "hours": round(dur / 3600, 2)},

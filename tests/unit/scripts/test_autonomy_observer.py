@@ -1083,6 +1083,32 @@ def test_observer_downtime_without_a_stop_is_not_campaign_time(marker: str) -> N
     assert spent["executing"] == 60.0 and spent["waiting"] == 10.0
 
 
+def test_gap_marker_wins_a_timestamp_tie_with_the_new_state() -> None:
+    def ev(typ: str, t: float, **kw: object) -> dict:
+        return {"type": typ, "t": t, "goal": "g1", **kw}
+
+    events = [
+        ev("lifecycle-state", 100.0, after={"phase": "executing"}),
+        ev("lifecycle-state", 10_000.0, after={"phase": "waiting"}),
+        ev("observer-gap", 10_000.0, data={"last_pass": 160.0}),
+    ]
+    spent = obs_lifecycle.phase_seconds(obs_lifecycle.segments(events, "g1", 10_010.0))
+    assert spent["executing"] == 60.0 and spent["waiting"] == 10.0
+
+
+def test_open_campaign_with_no_evidence_is_not_autonomous_time(sb: Sandbox) -> None:
+    obs, executor = _campaign_sandbox(sb)
+    _write_json(sb.goals / "g1.json", _campaign(stopped=False))
+    _touch(executor, active=True)
+    obs.tick()
+    assert _report(obs)["current"]["phase"] == "executing"
+    _touch(executor, active=False)
+    _write_json(sb.goals / "g1.json", _campaign("done", stopped=False))
+    _touch(sb.transcript, active=False)
+    obs.tick()
+    assert _report(obs)["current"]["phase"] == "unconfirmed"
+
+
 def test_restart_records_the_last_observed_pass(sb: Sandbox) -> None:
     _write_json(sb.goals / "g1.json", _campaign())
     exp = cli.cmd_init(sb.args(), mode="live")

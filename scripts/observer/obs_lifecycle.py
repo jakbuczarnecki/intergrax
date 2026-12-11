@@ -20,7 +20,7 @@ RECOVERY = "recovery"
 EXECUTING = "executing"
 WAITING = "waiting"  # resources or events
 WAITING_OPERATOR = "waiting-operator"
-UNCONFIRMED = "unconfirmed"  # recorded as running (campaign or executor), nothing observed
+UNCONFIRMED = "unconfirmed"  # recorded as open or running, nothing observed and no live wait
 STOPPED = "stopped"
 FINISHED = "finished"
 
@@ -112,6 +112,7 @@ def _observe_goal(ctx: Any, gid: str, g: dict, snap: dict, written: dict, floor:
     operator_wait = any(
         w.get("state") == "live" and w.get("kind") == "operator" for w in (snap.get("waits") or {}).values()
     )
+    live_wait = any(w.get("state") == "live" for w in (snap.get("waits") or {}).values())
     dead = any(str(it.get("reason") or "").startswith(DEAD_REASONS) for _, it in running)
 
     if status in FINISHED_STATUSES:
@@ -130,8 +131,10 @@ def _observe_goal(ctx: Any, gid: str, g: dict, snap: dict, written: dict, floor:
         phase = RECOVERY if lc["base_running"] else INITIALIZATION
     elif unconfirmed:
         phase = RECOVERY if dead else UNCONFIRMED
-    else:
+    elif orchestrator or live_wait:
         phase = WAITING
+    else:
+        phase = UNCONFIRMED  # open campaign, but nobody and nothing it waits for is evidenced
 
     row = [phase, confirmed, unconfirmed, snap.get("capacity")]
     if lc["last"] == row:
@@ -160,7 +163,9 @@ def segments(events: list[dict], goal: str, end: float) -> list[dict]:
     """
     out: list[dict] = []
     open_row: dict | None = None
-    for e in events:
+    # a downtime marker and the state of the same pass can share one clock tick: the marker always comes first
+    rank = {"observer-start": 0, "observer-gap": 0, "lifecycle-state": 1}
+    for e in sorted(events, key=lambda e: (e["t"], rank.get(e["type"], 2))):
         if e["type"] == "lifecycle-state" and e.get("goal") == goal:
             if open_row:
                 out.append({**open_row, "end": e["t"]})
@@ -193,7 +198,7 @@ def utilization(segs: list[dict]) -> dict:
         if s["phase"] in (AWAITING, STOPPED, FINISHED):
             continue
         cap = s.get("capacity")
-        if s.get("unconfirmed") or not cap:
+        if s["phase"] == UNCONFIRMED or s.get("unconfirmed") or not cap:
             unknown += dt
             continue
         peak = max(peak, s.get("confirmed") or 0)
