@@ -56,7 +56,8 @@ Start (or `reset`) before a campaign is launched; no reconciliation or Goal Reco
 Each pass emits `lifecycle-state` when a goal's derived state changes: `awaiting-start`, `initialization`,
 `recovery`, `executing`, `waiting` (resources/events), `waiting-operator`, `unconfirmed` (recorded running,
 nothing observed), `stopped`, `finished`. A Goal Record says what is *recorded*; an executor is *observed* only
-while its transcript was written within the last 5 minutes (and inside the experiment). Each goal has its own
+while its transcript was written within the last 5 minutes (and inside the experiment). The transcript is found
+by the recorded executor id or by the orchestrator's `igx-implementer` spawn call naming the item. Each goal has its own
 `active_work_start`; observer uptime is not campaign time.
 
 Operator input: `initial-order`, `initial-resume` (before autonomous work of a campaign that was not running at

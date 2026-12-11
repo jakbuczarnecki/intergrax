@@ -7,12 +7,14 @@ whenever the derived state changes, and the report integrates those segments.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
 # an executor counts as observed while its transcript was written at most this long ago
 ACTIVITY_WINDOW_S = 300.0
+EXECUTOR_AGENT = "igx-implementer"
 
 AWAITING = "awaiting-start"
 INITIALIZATION = "initialization"
@@ -57,12 +59,50 @@ def _transcript_key(state: dict, executor: str) -> str:
     return str((row or {}).get("cli") or executor)
 
 
-def observe(ctx: Any, files: list, since: float) -> None:
+def spawn_items(ctx: Any, history: Iterable[dict] = ()) -> dict[str, str]:
+    """``tool_use -> item`` of every executor spawn; ``history`` seeds the state of an older observer."""
+    spawns = ctx.state.setdefault("spawn_items", {})
+    for e in (*history, *ctx.events):
+        if e["type"] == "executor-spawned" and e.get("item"):
+            spawns[str((e.get("data") or {}).get("tool_use"))] = e["item"]
+    return spawns
+
+
+def _spawned(ctx: Any, snap: dict) -> dict[str, str]:
+    """``agent id -> item`` of the implementer sub-agents of this goal's orchestrator.
+
+    A record may hold an agent type or a previous attempt as ``executor``; the spawn call is what ties a
+    transcript to an item.
+    """
+    items = snap.get("items") or {}
+    owner = _transcript_key(ctx.state, str(snap.get("owner") or ""))
+    spawns = ctx.state.get("spawn_items") or {}
+    out: dict[str, str] = {}
+    for key, s in (ctx.state.get("sessions") or {}).items():
+        if not owner or s.get("parent") != owner or s.get("agent_type") != EXECUTOR_AGENT:
+            continue
+        text = f"{s.get('desc') or ''} "
+        named = [i for i in items if re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", text)]
+        item = named[0] if named else spawns.get(str(s.get("tool_use"))) or s.get("item")
+        # "ECS-S5-34-SKILL" is often ordered as "ECS-S5-34, SKILL part": the description carries the suffix
+        part = [
+            i
+            for i in items
+            if i.startswith(f"{item}-") and re.search(rf"\b{re.escape(i[len(str(item)) + 1 :])}\b", text)
+        ]
+        item = part[0] if part else item
+        if item in items:
+            out[key] = item
+    return out
+
+
+def observe(ctx: Any, files: list, since: float, history: Iterable[dict] = ()) -> None:
     """Emit ``lifecycle-state`` for every monitored goal whose derived state changed since the last pass."""
     state = ctx.state
     goals = state.get("goals") or {}
     if not goals:
         return
+    spawn_items(ctx, history)
     wanted: set[str] = set()
     for g in goals.values():
         snap = g.get("snap") or {}
@@ -70,6 +110,7 @@ def observe(ctx: Any, files: list, since: float) -> None:
         for it in (snap.get("items") or {}).values():
             if it.get("state") == "running" and it.get("executor"):
                 wanted.add(_transcript_key(state, str(it["executor"])))
+        wanted.update(_spawned(ctx, snap))
     written = last_writes(files, wanted - {""})
     now = ctx.now()
     floor = max(now - ACTIVITY_WINDOW_S, since)  # activity before the experiment is never evidence
@@ -82,11 +123,23 @@ def observe(ctx: Any, files: list, since: float) -> None:
 def _observe_goal(ctx: Any, gid: str, g: dict, snap: dict, written: dict, floor: float, now: float) -> None:
     state = ctx.state
     running = [(iid, it) for iid, it in (snap.get("items") or {}).items() if it.get("state") == "running"]
+    active: dict[str, str] = {}  # item -> newest written implementer transcript
+    for key, iid in sorted(_spawned(ctx, snap).items(), key=lambda kv: written.get(kv[0], 0.0)):
+        if written.get(key, 0.0) >= floor:
+            active[iid] = key
+    items = snap.get("items") or {}
     executors = []
     for iid, it in running:
         ex = str(it.get("executor") or "")
-        seen = bool(ex) and written.get(_transcript_key(state, ex), 0.0) >= floor
+        if iid in active:
+            ex, seen = active[iid], True
+        else:
+            seen = bool(ex) and written.get(_transcript_key(state, ex), 0.0) >= floor
         executors.append({"item": iid, "executor": ex, "status": "confirmed" if seen else "unconfirmed"})
+    for iid, key in sorted(active.items()):  # working, although the record does not say "running" (yet)
+        state_of = str((items.get(iid) or {}).get("state") or "")
+        if state_of not in ("running", "done"):
+            executors.append({"item": iid, "executor": key, "status": "confirmed", "recorded": state_of})
     confirmed = sum(1 for e in executors if e["status"] == "confirmed")
     unconfirmed = len(executors) - confirmed
     orchestrator = written.get(_transcript_key(state, str(snap.get("owner") or "")), 0.0) >= floor

@@ -967,6 +967,31 @@ def test_resume_is_recovery_until_an_executor_is_observed(sb: Sandbox) -> None:
     assert _report(obs)["current"]["phase"] == "stopped"
 
 
+def test_executor_recorded_by_type_is_observed_through_its_spawn(sb: Sandbox) -> None:
+    obs, executor = _campaign_sandbox(sb)
+    record = _campaign(stopped=False)
+    record["items"][0]["executor"] = "igx-implementer"
+    record["items"].append({"id": "A-1-SKILL", "state": "running", "criteria": [], "after": []})
+    _write_json(sb.goals / "g1.json", record)
+    sub = executor.parent
+    for agent, tool_use, desc in (
+        ("aaa111", "t1", "Fix review defects"),
+        ("bbb222", "t2", "A-2 closure"),
+        ("ccc333", "t3", "Fix SKILL-X defects"),
+    ):
+        sb.append_tx(_assistant(f"m-{agent}", agent, "working"), path=sub / f"agent-{agent}.jsonl")
+        meta = {"agentType": "igx-implementer", "description": desc, "toolUseId": tool_use}
+        _write_json(sub / f"agent-{agent}.meta.json", meta)
+        _touch(sub / f"agent-{agent}.jsonl", active=True)
+    obs._tx_cache = None  # new transcripts are discovered every few passes
+    obs.state["spawn_items"] = {"t1": "A-1", "t3": "A-1"}  # the description does not name the item; the spawn call did
+    obs.tick()
+    current = _report(obs)["current"]
+    assert current["phase"] == "executing"
+    assert current["executors_observed"] == 3  # A-2 is worked on although the record still says "ready"
+    assert current["executors_recorded_running"] == 2 and current["executors_unconfirmed"] == []
+
+
 def test_reconciled_backlog_is_not_new_delivery(sb: Sandbox) -> None:
     obs, _ = _campaign_sandbox(sb)
     _merged(obs, "77", float(obs.exp.meta["created_t"]) - 600)
