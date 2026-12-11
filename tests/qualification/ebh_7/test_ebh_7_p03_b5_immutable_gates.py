@@ -7,8 +7,11 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+from contextlib import nullcontext
 from pathlib import Path
 
+import pytest
+from scripts.qualification import verify_ebh7_p03_immutable_evidence as identity_verifier
 from scripts.qualification.verify_ebh7_p03_immutable_evidence import (
     _DIGESTS_REL,
     _git_show,
@@ -37,6 +40,37 @@ def test_b5_path_allowlist_admits_only_the_exact_ent_audit_baseline() -> None:
     assert _path_allowed(f"{folder}/ENTERPRISE_AUDIT_BASELINE.json")
     assert not _path_allowed(f"{folder}/CANDIDATE_ENTERPRISE_AUDIT_BASELINE.json")
     assert not _path_allowed(f"{folder}/conftest.py")
+
+
+@pytest.mark.parametrize(
+    ("changed", "accepted"),
+    [
+        ("tests/qualification/ent_audit_x/ENTERPRISE_AUDIT_BASELINE.json", True),
+        ("tests/qualification/ent_audit_x/CANDIDATE_ENTERPRISE_AUDIT_BASELINE.json", False),
+        ("tests/qualification/ent_audit_x/ENTERPRISE_AUDIT_BASELINE.json.bak", False),
+        ("tests/qualification/ent_audit_x/baseline.py", False),
+    ],
+)
+def test_b5_post_pin_identity_accepts_only_the_allowlisted_baseline_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, changed: str, accepted: bool
+) -> None:
+    def git(*args: str) -> str:
+        identity = ("-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false")
+        return subprocess.check_output(["git", *identity, *args], cwd=tmp_path, text=True).strip()
+
+    git("init", "-q")
+    git("commit", "-q", "--allow-empty", "-m", "pin")
+    pin = git("rev-parse", "HEAD")
+    target = tmp_path / changed
+    target.parent.mkdir(parents=True)
+    target.write_text("{}\n", encoding="utf-8")
+    git("add", "--", changed)
+    git("commit", "-q", "-m", "post-pin")
+    monkeypatch.setattr(identity_verifier, "_REPO", tmp_path)
+
+    expected = nullcontext() if accepted else pytest.raises(AssertionError, match="identity violated")
+    with expected:
+        verify_executable_tree_identity(pin, git("rev-parse", "HEAD"))
 
 
 def test_b5_immutable_digests_git_objects_at_replay_head() -> None:

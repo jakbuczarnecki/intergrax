@@ -163,7 +163,7 @@ Tightening the looser ceilings is the baseline refresh of AFS-W3-17.
 | Requirement: typing baseline emitted and consumed | MET (section 5) |
 | Acceptance: `strict-certify` exit 0 at the candidate SHA | MET at `8794fa531` (section 1); final run in AFS-G2-01 |
 | Acceptance: typing baseline present and referenced by AFS-W3-16/17 | MET |
-| Result: closed-world register with 0 open in scope | NOT MET as register status: assigned rows stay OPEN until their owner task and independent acceptance; 44 CW-11 findings are open |
+| Result: closed-world register with 0 gaps without an assigned owner task (wording of 2026-12-11, decision package item D1) | MET (sections 2 and 3). Assigned rows stay OPEN until their owner task and independent acceptance; the 44 CW-11 findings are assigned to AFS-W3-01 |
 
 ## 7. Repository settings after AF-SPEC-C3
 
