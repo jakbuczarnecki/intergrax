@@ -30,7 +30,7 @@ EQOA-A2-015, A2-029, A3-001, A3-002, A4-005, A5-005, A5-008, A7-020, A7-033, A7-
 - Corrected in the owner document (12): EQOA-A1-002, A1-004, A1-005, A1-013, A1-023, A2-011, A2-014, A2-018, A2-039, A3-006, A3-029, A8-018.
 - Blocker removed as false, delivery verified (4): EQOA-A2-026, A2-032, A7-002, A8-019.
 - Earlier disposition kept, remedy added (4): EQOA-A2-007, A7-016, A7-022, A8-007.
-- Earlier disposition kept with an exact residual blocker, so not closed under spec 1.8 (5): EQOA-A2-033 (Operator, EBH decision registers), A2-036 (Operator, DP-07), A2-044 (Operator / HARNESS owner), A2-046 (HARNESS owner / Operator, DP-09), A3-017 (PDC-X, row U parity).
+- Earlier disposition kept with an exact residual blocker, so not closed under spec 1.8 (5): EQOA-A2-033 (Operator, EBH decision registers; nothing delivered, class kept only because ECS-S3-09 keeps the 34 earlier dispositions), A2-036 (Operator, DP-07), A2-044 (Operator / HARNESS owner), A2-046 (HARNESS owner / Operator, DP-09), A3-017 (PDC-X, row U parity).
 
 ## Not touched
 

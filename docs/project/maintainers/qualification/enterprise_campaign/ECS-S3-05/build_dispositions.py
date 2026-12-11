@@ -75,7 +75,10 @@ CHECKLIST = MQ + "PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md"
 
 # Corrections of rows the independent verification (V-AUD) rejected: the persisting condition was removed in the owner document.
 VAUD_CORRECTED = {
-    "EQOA-A1-002": ([ROADMAP], "one PROD-Q status expression: closed by Operator, scoped, live-integration slice open"),
+    "EQOA-A1-002": (
+        [ROADMAP],
+        "one PROD-Q parent status expression per DP-41: OPEN for the live-integration slice; the 2026-11-02 scoped closure is kept as dated history",
+    ),
     "EQOA-A1-004": (
         [ROADMAP],
         "history and evidence markers carry no [x]; status cell grammar stated; DUP-X self-dependency removed; malformed rows repaired",
@@ -121,7 +124,9 @@ VAUD_REMEDIATED = {
     ),
     "EQOA-A2-033": (
         [],
-        "not delivered: the EBH-5/6/7 register rows still take no disposition; the registers are Operator-tier",
+        "NOT delivered and NOT closed: the EBH-5/6/7 register rows still take no disposition (registers are "
+        "Operator-tier). The DELIVERED_EARLIER class is the earlier record, kept only because ECS-S3-09 requires "
+        "the 34 earlier dispositions unchanged; the blocker is the current state",
         (
             "Disposition of the open, recommended and tracked rows of the EBH-5, EBH-6 and EBH-7 decision registers (OD-EBH5-03/05/06, OD-EBH6-ADR-*, OD-EBH7-SCOPE-RESIDUAL).",
             OPERATOR,

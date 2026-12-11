@@ -192,7 +192,7 @@
 
 Recorded under two requirement IDs with one test; listed and counted only under the owner ID.
 
-| Alias ID | Counted under |
-| --- | --- |
-| PDC-D6-R014 | PDC-D2-R008 |
-| PDC-D8-R019 | PDC-D2-R018 |
+| Alias ID | Counted under | Alias depends on |
+| --- | --- | --- |
+| PDC-D6-R014 | PDC-D2-R008 | ADR-PDC-06 |
+| PDC-D8-R019 | PDC-D2-R018 | PDC-D2-R018 |

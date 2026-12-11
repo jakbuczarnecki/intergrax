@@ -227,7 +227,7 @@ VERIFIED_DECIDED = {
     "EQOA-A2-020": (("OD-REM-01", "DP-04", "DP-05"), _BASIS + " (TRACE-X, CERT, P6)" + _TO_ROUTE, False),
     "EQOA-A2-022": (
         ("DP-41",),
-        "roadmap carries the PROD-Q parent OPEN for the live slice with the P0/P2/P3 scoped acceptance and rows PROD-Q-P1/R1",
+        "roadmap states the PROD-Q parent OPEN for the live slice (section 2.0.3, section 3 row, ledger) with the P0/P2/P3 scoped acceptance, and carries section 3 rows PROD-Q-P1/R1",
         True,
     ),
     "EQOA-A2-034": (

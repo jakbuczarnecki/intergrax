@@ -2591,6 +2591,7 @@ SHARED_OBLIGATIONS = {"PDC-D6-R014": "PDC-D2-R008", "PDC-D8-R019": "PDC-D2-R018"
 def render_gaps(payload: dict[str, object]) -> str:
     rows = payload["rows"]
     assert isinstance(rows, list)
+    by_id = {r["REQUIREMENT_ID"]: r for r in rows}
     lanes: dict[str, list[dict[str, str]]] = {}
     for r in rows:
         if r["GAP_CLASS"] not in GAP_CLASSES or r["REQUIREMENT_ID"] in SHARED_OBLIGATIONS:
@@ -2627,9 +2628,12 @@ def render_gaps(payload: dict[str, object]) -> str:
         "",
         "Recorded under two requirement IDs with one test; listed and counted only under the owner ID.",
         "",
-        "| Alias ID | Counted under |",
-        "| --- | --- |",
-        *(f"| {alias} | {owner} |" for alias, owner in sorted(SHARED_OBLIGATIONS.items())),
+        "| Alias ID | Counted under | Alias depends on |",
+        "| --- | --- | --- |",
+        *(
+            f"| {alias} | {owner} | {by_id[alias]['DEPENDENCIES']} |"
+            for alias, owner in sorted(SHARED_OBLIGATIONS.items())
+        ),
     ]
     return "\n".join(out) + "\n"
 
