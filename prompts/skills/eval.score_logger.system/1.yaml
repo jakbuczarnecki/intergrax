@@ -1,0 +1,19 @@
+id: eval.score_logger.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill eval.score_logger: Evaluation harness: log scores to Braintrust and correlate with trace queries.
+        Tools of this skill: braintrust.log_eval, observability.query_traces. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - eval
+  description: "Pinned instruction of skill eval.score_logger"

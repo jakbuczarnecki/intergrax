@@ -1,0 +1,19 @@
+id: vector_store.admin.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill vector_store.admin: Vector store administration: list collections, count vectors, and health probes.
+        Tools of this skill: vector_store.list_collections, vector_store.count, vector_store.health. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - vector_store
+  description: "Pinned instruction of skill vector_store.admin"

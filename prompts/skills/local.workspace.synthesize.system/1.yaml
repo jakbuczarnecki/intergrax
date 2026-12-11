@@ -1,0 +1,19 @@
+id: local.workspace.synthesize.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill local.workspace.synthesize: Synthesize reports and drafts from evidence; write only to shadow workspace.
+        Tools of this skill: workspace.write_file. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - local
+  description: "Pinned instruction of skill local.workspace.synthesize"

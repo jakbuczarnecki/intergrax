@@ -1,0 +1,19 @@
+id: ops.trace_debug.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill ops.trace_debug: Harness trace and log debugging for agent run investigation.
+        Tools of this skill: observability.query_traces, logs.search, errors.capture. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - ops
+  description: "Pinned instruction of skill ops.trace_debug"

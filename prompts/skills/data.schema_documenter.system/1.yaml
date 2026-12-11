@@ -1,0 +1,19 @@
+id: data.schema_documenter.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill data.schema_documenter: Schema documentation for SQL and records stores.
+        Tools of this skill: database.describe_schema, records.describe_collection, workspace.write_file. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - data
+  description: "Pinned instruction of skill data.schema_documenter"

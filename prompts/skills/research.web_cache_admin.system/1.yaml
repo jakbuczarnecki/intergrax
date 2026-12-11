@@ -1,0 +1,19 @@
+id: research.web_cache_admin.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill research.web_cache_admin: Web search cache admin: invalidate cache, query, and batch fetch.
+        Tools of this skill: websearch.invalidate_cache, websearch.query, websearch.fetch_batch. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - research
+  description: "Pinned instruction of skill research.web_cache_admin"

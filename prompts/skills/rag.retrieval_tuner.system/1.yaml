@@ -1,0 +1,19 @@
+id: rag.retrieval_tuner.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill rag.retrieval_tuner: Retrieval tuning: preview candidates, rerank results, and execute retrieval.
+        Tools of this skill: rag.preview_retrieval, rag.rerank, rag.retrieve. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - rag
+  description: "Pinned instruction of skill rag.retrieval_tuner"

@@ -1,0 +1,19 @@
+id: platform.concierge.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill platform.concierge: Intergrax assistant hub: retrieval, web evidence, session memory, and skill introspection.
+        Tools of this skill: rag.retrieve, websearch.query, memory.read, skill.resolve. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - platform
+  description: "Pinned instruction of skill platform.concierge"

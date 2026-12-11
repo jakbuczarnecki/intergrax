@@ -1,0 +1,19 @@
+id: research.web_evidence.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill research.web_evidence: Web-grounded evidence: search, single URL read, and batch fetch.
+        Tools of this skill: websearch.query, websearch.read_url, websearch.fetch_batch. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - research
+  description: "Pinned instruction of skill research.web_evidence"

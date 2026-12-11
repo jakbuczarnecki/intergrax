@@ -1,0 +1,19 @@
+id: modality.speech_io.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill modality.speech_io: Speech modality: transcribe audio input and synthesize spoken responses.
+        Tools of this skill: speech.transcribe, speech.synthesize. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - modality
+  description: "Pinned instruction of skill modality.speech_io"

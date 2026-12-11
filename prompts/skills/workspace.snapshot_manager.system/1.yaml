@@ -1,0 +1,19 @@
+id: workspace.snapshot_manager.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill workspace.snapshot_manager: Workspace lifecycle: snapshot state, list files, and delete stale artifacts.
+        Tools of this skill: workspace.snapshot, workspace.list_files, workspace.delete_file. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - workspace
+  description: "Pinned instruction of skill workspace.snapshot_manager"

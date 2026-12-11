@@ -1,0 +1,19 @@
+id: cloud_platform.resolver.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill cloud_platform.resolver: Cloud platform resolution: health probe, endpoint resolve, and integration check.
+        Tools of this skill: cloud_platform.health, cloud_platform.resolve, health.check_integration. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - cloud_platform
+  description: "Pinned instruction of skill cloud_platform.resolver"

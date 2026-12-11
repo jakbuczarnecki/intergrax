@@ -1,0 +1,19 @@
+id: dev.issue_updater.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill dev.issue_updater: Update existing tracker issues: fetch, comment, and transition state.
+        Tools of this skill: issues.update_issue, issues.add_comment, issues.get_issue. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - dev
+  description: "Pinned instruction of skill dev.issue_updater"

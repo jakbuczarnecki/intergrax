@@ -1,0 +1,19 @@
+id: knowledge.wiki_navigator.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill knowledge.wiki_navigator: Internal wiki navigation: knowledge search, page fetch, and Confluence search.
+        Tools of this skill: knowledge.search, knowledge.get_page, confluence.search. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - knowledge
+  description: "Pinned instruction of skill knowledge.wiki_navigator"

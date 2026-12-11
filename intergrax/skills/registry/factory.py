@@ -28,7 +28,11 @@ def build_registry_from_profile(
 
 
 def enabled_skill_ids_for_profile(profile: SkillProfile) -> list[str]:
-    """Enabled skill ids — union of ``enabled`` and ``enabled_bundles`` (not catalog registration)."""
+    """Enabled skill ids: union of ``enabled`` and the skills of every ``enabled_bundles`` bundle.
+
+    A bundle in ``enabled_bundles`` enables all of its skills. To select single skills of a
+    bundle, list only those in ``enabled`` (naming a skill registers its bundle).
+    """
     ids: set[str] = set(profile.enabled)
     for entry in iter_bundles():
         if entry.bundle_id.strip().lower() in profile.enabled_bundles:

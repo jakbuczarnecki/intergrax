@@ -1,0 +1,19 @@
+id: legal.redline_draft.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill legal.redline_draft: Contract redline drafting with retrieval and workspace IO.
+        Tools of this skill: rag.retrieve, workspace.read_file, workspace.write_file. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - legal
+  description: "Pinned instruction of skill legal.redline_draft"

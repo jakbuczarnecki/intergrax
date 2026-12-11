@@ -1,0 +1,19 @@
+id: harness.reliability_smoke.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill harness.reliability_smoke: Reliability exercises: idempotent-friendly read paths and observability query.
+        Tools of this skill: observability.query_traces, rag.retrieve, security.scan, workflow.trigger. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - harness
+  description: "Pinned instruction of skill harness.reliability_smoke"

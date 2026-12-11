@@ -1,0 +1,19 @@
+id: metrics.run_observer.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill metrics.run_observer: Runtime metrics observer: instant/range queries correlated with trace lookup.
+        Tools of this skill: metrics.query_instant, metrics.query_range, observability.query_traces. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - metrics
+  description: "Pinned instruction of skill metrics.run_observer"

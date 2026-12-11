@@ -1,0 +1,19 @@
+id: hitl.escalation_router.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill hitl.escalation_router: Escalate HITL queue depth to PagerDuty and notify.
+        Tools of this skill: hitl.summarize_queue, pagerduty.trigger_incident, notify.send. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - hitl
+  description: "Pinned instruction of skill hitl.escalation_router"

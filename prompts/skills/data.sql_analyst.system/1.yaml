@@ -1,0 +1,19 @@
+id: data.sql_analyst.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill data.sql_analyst: Structured data Q&A: schema discovery, SQL query, and workspace result export.
+        Tools of this skill: database.query, database.describe_schema, workspace.write_file. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - data
+  description: "Pinned instruction of skill data.sql_analyst"

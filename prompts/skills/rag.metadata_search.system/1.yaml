@@ -1,0 +1,19 @@
+id: rag.metadata_search.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill rag.metadata_search: Metadata-filtered document discovery without destructive ops.
+        Tools of this skill: rag.search_by_metadata, rag.list_documents, rag.describe_collection. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - rag
+  description: "Pinned instruction of skill rag.metadata_search"

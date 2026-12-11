@@ -1,0 +1,19 @@
+id: collaboration.calendar.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill collaboration.calendar: Calendar scheduling: list events, create meetings, and resolve user profiles.
+        Tools of this skill: collaboration.list_calendar, collaboration.create_event, collaboration.get_user. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - collaboration
+  description: "Pinned instruction of skill collaboration.calendar"
