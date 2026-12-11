@@ -28,6 +28,11 @@
     "GAP_CLASS"
   ],
   "row_count": 172,
+  "counted_requirement_count": 170,
+  "shared_obligations": {
+    "PDC-D6-R014": "PDC-D2-R008",
+    "PDC-D8-R019": "PDC-D2-R018"
+  },
   "totals_by_domain": {
     "PDC-D1": {
       "ADVERSARIAL_COVERAGE_REQUIRED": 6,
@@ -76,7 +81,7 @@
       "CURRENT_HEAD_REQUALIFICATION": 7,
       "DOCUMENTATION_RECONCILIATION": 3,
       "IMPLEMENTATION_COMPLETION": 4,
-      "INTEGRATION_CORRECTION": 4,
+      "INTEGRATION_CORRECTION": 3,
       "N/A_WITH_EVIDENCE": 1
     },
     "PDC-D7": {
@@ -89,7 +94,7 @@
       "N/A_WITH_EVIDENCE": 1
     },
     "PDC-D8": {
-      "ADVERSARIAL_COVERAGE_REQUIRED": 3,
+      "ADVERSARIAL_COVERAGE_REQUIRED": 2,
       "CURRENT_HEAD_REQUALIFICATION": 1,
       "IMPLEMENTATION_COMPLETION": 9,
       "INTEGRATION_CORRECTION": 5,
@@ -3032,7 +3037,7 @@
       "AUDITED_SHA": "—",
       "EVIDENCE_PATH": ".tmp/proof/pdc-x-p2/replay.{log,xml}: tenant_x 194p/0f/0s; governance 395p/8f/0s; prod_q 445p/0f/2s",
       "ARCH_FREEZE_BLOCKER": "YES",
-      "FINAL_DISPOSITION": "OPEN — closure via PDC-P5-D6 (ADR-PDC-06)",
+      "FINAL_DISPOSITION": "SUPERSEDED — counted under PDC-D2-R008; OPEN — closure via PDC-P5-D6 (ADR-PDC-06)",
       "GAP_CLASS": "INTEGRATION_CORRECTION"
     },
     {
@@ -4462,7 +4467,7 @@
       "AUDITED_SHA": "—",
       "EVIDENCE_PATH": "no qualification suite exists (PDC_CLOSED_WORLD_INVENTORY.md)",
       "ARCH_FREEZE_BLOCKER": "YES",
-      "FINAL_DISPOSITION": "OPEN — closure via PDC-P6 (XD-09)",
+      "FINAL_DISPOSITION": "SUPERSEDED — counted under PDC-D2-R018; OPEN — closure via PDC-P6 (XD-09)",
       "GAP_CLASS": "ADVERSARIAL_COVERAGE_REQUIRED"
     },
     {
