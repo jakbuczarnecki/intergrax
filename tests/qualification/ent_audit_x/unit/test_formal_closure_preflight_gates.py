@@ -356,3 +356,21 @@ def test_default_manifest_verifier_rejects_an_incomplete_manifest(tmp_path: Path
     tree = make_tree(tmp_path)
     errors = pre._default_manifest_verifier(tree, tree / pre._MANIFEST)
     assert errors, "the repository manifest verifier must reject a manifest that lacks required fields"
+
+
+@pytest.mark.parametrize("state", ["draft", "final"])
+def test_default_manifest_verifier_applies_strict_artifact_checks_to_a_v2_manifest(tmp_path: Path, state: str) -> None:
+    """A direct caller of the audit manifest script does not get the PT-E04 bindings; a v2 manifest must."""
+    tree = make_tree(tmp_path)
+    path = tree / pre._MANIFEST
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    manifest.update(manifest_schema_version="v2", manifest_state=state)
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    errors = pre._default_manifest_verifier(tree, path)
+    assert any("companion verify_iiac_manifest_artifacts.py failed" in e for e in errors), errors
+
+
+def test_default_manifest_verifier_leaves_a_v1_manifest_to_the_manifest_script(tmp_path: Path) -> None:
+    tree = make_tree(tmp_path)
+    errors = pre._default_manifest_verifier(tree, tree / pre._MANIFEST)
+    assert not any("companion" in e for e in errors), errors

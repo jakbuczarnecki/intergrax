@@ -20,6 +20,8 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
+from scripts.governance.iiac_activation_gate import _companion_errors
+
 _REPO = Path(__file__).resolve().parents[2]
 
 HEADLINE = "ENT-AUDIT-X — CLOSED — INDEPENDENTLY AUDITED (INTERNAL AGENT CERTIFICATION) — PUBLISHED"
@@ -124,17 +126,29 @@ def _repo_file(repo: Path, rel: object) -> Path | None:
     return target if target.is_file() and base in target.parents else None
 
 
+def _strict_v2_errors(repo: Path, manifest_path: Path) -> list[str]:
+    """The manifest script skips the strict bindings of a v2 manifest; a direct caller gets them from the gate."""
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return []  # reported by the manifest script
+    if not (isinstance(manifest, dict) and "manifest_schema_version" in manifest):
+        return []
+    return _companion_errors(repo, manifest_path)
+
+
 def _default_manifest_verifier(repo: Path, manifest_path: Path) -> list[str]:
-    """Run the repository's own manifest verifier (schema, session rules, N-04 ancestry)."""
+    """Run the repository's own manifest verifier (schema, session rules, N-04 ancestry; v2: gate companions)."""
     done = subprocess.run(
         [sys.executable, "-m", "scripts.governance.verify_iiac_audit_manifest", str(manifest_path),
          "--require-handoff-template", "--repo", str(repo)],
         cwd=_REPO, capture_output=True, text=True, check=False,
     )  # fmt: skip
-    if done.returncode == 0:
-        return []
-    detail = [line.strip() for line in done.stderr.splitlines() if line.strip().startswith("-")]
-    return detail or [f"verify_iiac_audit_manifest exited {done.returncode}"]
+    errors: list[str] = []
+    if done.returncode != 0:
+        detail = [line.strip() for line in done.stderr.splitlines() if line.strip().startswith("-")]
+        errors = detail or [f"verify_iiac_audit_manifest exited {done.returncode}"]
+    return errors + _strict_v2_errors(repo, manifest_path)
 
 
 def _check_manifest_bindings(repo: Path, manifest: dict, ancestor: Callable[[str], bool], errors: list[str]) -> None:
