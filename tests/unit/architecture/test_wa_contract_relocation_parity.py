@@ -11,11 +11,16 @@ import hashlib
 import json
 
 import pytest
+from intergrax.applications._shared import orchestration_wiring as tier3_wiring
 from intergrax.applications.contracts import graph_spec as tier3_graph_spec
 from intergrax.applications.contracts.graph_spec import ApplicationGraphSpec
 from intergrax.contracts import application_graph_topology as neutral_topology
+from intergrax.contracts import orchestration_enums as neutral_enums
 from intergrax.contracts import rag_retrieval_source_scope as neutral_scope
 from intergrax.contracts import workspace_tool_ids as neutral_ids
+from intergrax.runtime.execution import (
+    host_orchestration_planner_classifier_wiring as runtime_wiring,
+)
 from intergrax.tools.providers.rag import source_scope_transport as legacy_scope
 from intergrax.tools.providers.workspace import tool_ids as legacy_ids
 
@@ -80,6 +85,15 @@ def test_wa_15_source_scope_single_definition_and_rejections() -> None:
         {"allowed_source_ids": ["a", " b "]},
     )
     assert metadata.allowed_source_ids == ("a", "b")
+
+
+def test_nexus_kind_enums_single_definition() -> None:
+    """ECS-S5-39 (EDER-N-0002): both tiers import the Nexus kind enums from the neutral contract."""
+    for wiring in (tier3_wiring, runtime_wiring):
+        assert wiring.NexusPlannerKind is neutral_enums.NexusPlannerKind
+        assert wiring.NexusClassifierKind is neutral_enums.NexusClassifierKind
+    assert [kind.value for kind in neutral_enums.NexusPlannerKind] == ["default", "engine"]
+    assert [kind.value for kind in neutral_enums.NexusClassifierKind] == ["default", "rules", "llm"]
 
 
 def test_wa_16_workspace_tool_ids_single_definition() -> None:
