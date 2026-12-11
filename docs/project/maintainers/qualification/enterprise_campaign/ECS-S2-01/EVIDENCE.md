@@ -55,12 +55,13 @@ Each file was named on the `uv run pytest` command line (a directory run is refu
 
 ## Classifier
 
-Four of the five classifier sources listed in the record have the same git blob identity at the specification
-baseline `c44eadcab` and at the measured revision. `_compat_x_closed_world.py` differs: AFS-W3G-09 (`b7b6dce70`,
-merged on `development` before this re-pin) added the relocated application modules to the discovery roots, switched
-the file walk to `python_files`, removed one unused local and reformatted three expressions. This package does not
-change the file. The acceptance clause "classifier source is byte-identical to the baseline" is therefore **not met**
-on the measured revision.
+The acceptance clause (amended by PR #1595, merged as `a93c9bf74`) requires four byte-identical classifier sources and
+`_compat_x_closed_world.py` differing only by AFS-W3G-09 (`b7b6dce70`). Checked at `a93c9bf74` against the baseline
+`c44eadcab` by git blob identity: `_compat_x_ast_signals.py`, `_compat_x_classifiers.py`, `_compat_x_discovery.py` and
+`_compat_x_shim_authority.py` are identical. `_compat_x_closed_world.py` differs (12 added, 10 removed lines): the
+relocated application modules join the discovery roots, the file walk uses `python_files`, one unused local is removed
+and three expressions are reformatted. `git log c44eadcab..HEAD` for the file lists only `b7b6dce70`. This package
+changes no classifier source. The clause is **met**.
 
 ## Negative controls
 
@@ -72,7 +73,7 @@ the unseeded tree.
 
 | Criterion | State |
 |---|---|
-| Recorded delta equals the reviewed member list | Met (+12/-2; wording amendment pending in PR #1595) |
-| Classifier source byte-identical to the baseline | Not met (`_compat_x_closed_world.py`, `b7b6dce70`); wording proposed in PR #1595 |
+| Recorded delta equals the reviewed member list | Met (+12/-2; wording amended by PR #1595) |
+| Classifier source byte-identical to the baseline | Met under the amended clause (four sources identical; `_compat_x_closed_world.py` differs only by `b7b6dce70`) |
 | Each negative control fails the gate | Met |
-| COMPAT-X gates exit 0 | Met on the five affected files (122 passed); the other 15 files passed on the earlier head |
+| COMPAT-X gates exit 0 | Met on the five affected files (122 passed); the other 15 files passed on the earlier head. Re-run at `a93c9bf74`: the negative-control and repin-delta files pass |
