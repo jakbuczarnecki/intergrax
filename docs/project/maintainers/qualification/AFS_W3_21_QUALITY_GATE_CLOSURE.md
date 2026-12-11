@@ -8,10 +8,11 @@ Implementer session: local_cd8f723d-9d17-48a4-8eeb-2c20609a1097
 
 - Base: `development` at `7e9e036cc` (worktree `agent-a18edc5728006e620`). Every status below was re-derived from the code and tests at this commit, not copied from a ticket's older settlement. Ticket text is quoted only to name the scope and acceptance items.
 - Statuses: **MET** (item holds at this commit, evidence cited), **NOT MET** (item does not hold), **RESIDUAL** (item or its evidence is partly open; each residual gets a class, **FIX** = product or test defect needing a code change or **ENV** = environment/tooling condition, or else a stated disposition: audit item, process item, by-design, or Operator decision; every residual names an owning AFS task or decision owner).
+- Re-check on the merged head: the results first measured at `7e9e036cc` were re-run at `9741004d7` (merged `development` `0267b582f`), see section 0.2. Where the two differ, the re-check is the current status.
 - Tests: targeted files only, one `uv run pytest` process per ticket, no xdist, no broad run. Logs are LOCAL_ONLY under `.tmp/session/w3-21/` (not committed). The worktree venv was created by `uv run` without extras: the `redis` package is absent (see 1.3 and 6.1).
 - No independent verification, closure, PASS or FRZ promotion is claimed here. This file is the closure record; the independent review happens through the pull request review (C-AUD).
 - Not edited by this item (by order): `governance/tickets/*`, `scripts/`, `.github/`. The known-red register was left out of the first delivery; on review it is now changed here (stacked on PR #1414), rows KR-29..KR-33, see section 8.
-- Out-of-band state: PR #1415 (AFS-W3-09, open, waits for the Operator) records red-first evidence for the FC-4 guard only; its restart criterion is open. It is reflected in section 1, not redone.
+- Out-of-band state: PR #1415 (AFS-W3-09, merged as `92884ad0a`; evidence in `AFS_W3_09_FC4_RED_FIRST_EVIDENCE.md`) records red-first evidence for the FC-4 guard only; its restart criterion is open. It is reflected in section 1, not redone.
 
 ## 0.1 Verdict summary
 
@@ -19,12 +20,30 @@ Implementer session: local_cd8f723d-9d17-48a4-8eeb-2c20609a1097
 |---|---|---|
 | T-IGX-043-D | RESIDUAL (implementation MET; two evidence items open) | R-D1 restart red-first (Operator disposition), R-D2 OPEN-ATT-1 (Operator), R-D3 ENV redis x5 |
 | T-IGX-043-E | MET for part 1 (capacity gate); part 2 held outside this ticket | E7 mutation check (audit-only) and E8 RW plan landing; neither is a defect |
-| T-IGX-043-I | RESIDUAL | R-I1 FIX: 9 PDC-touched modules unmapped (3 red nodes, KR-31); R-I4 I10 static check not re-run (audit item, AFS-W4-01) |
+| T-IGX-043-I | MET (403 passed, 0 failed at `9741004d7`); audit AUD-ENF-3 and the static check are separate obligations | R-I2 audit item, R-I3 re-pin process step, R-I4 I10 static check not re-run (audit item, AFS-W4-01); R-I1 resolved by #1433 |
 | T-IGX-044-F | MET (171 passed, 1 skipped, 0 failed); audit AUD-ENF-2 is a separate obligation | R-F1 audit item, R-F3 ENV skip (symlinks), R-F5 F10 ruff not re-run (audit item, AFS-W4-01), R-F6 F11 red-first step 0 not replayed (process, AFS-W4-02) |
 | T-IGX-046-D | MET (documentation scope); one adjacent stale-doc residual outside the write set | R-046-1 FIX (separate doc owner) |
 | T-IGX-051-I | RESIDUAL (V2 is mandatory and red: 5 ENV-class nodes, register KR-30; V4 final census MET by static read at `7e9e036cc`, step-0 census not replayed; A4-007 not closed by design) | R-051-1 ENV, R-051-2 FIX, R-051-3 FIX |
 
-Also: the "8 Embedding-config failures": 2 Embedding-related nodes reproduce at this commit (both FIX, KR-32); the count 8 comes from the roadmap plan and is reconciled with #1120 in section 7.1: all 8 were fixed by #1120 (6 sourced by node id, 2 inferred) and are green here; the 2 KR-32 reds are additional nodes, not among the 8. One unrelated scaffold test red (KR-33, FIX, a test defect) surfaced in the same run. Every red measured in this record is a row in the known-red register (KR-29..KR-33, class and AFS-W3-22 mapping); 0 unclassified.
+Also: the "8 Embedding-config failures": 2 Embedding-related nodes reproduce at this commit (both FIX, KR-32); the count 8 comes from the roadmap plan and is reconciled with #1120 in section 7.1: all 8 were fixed by #1120 (6 sourced by node id, 2 inferred) and are green here; the 2 KR-32 reds are additional nodes, not among the 8. One unrelated scaffold test red (KR-33, FIX, a test defect) surfaced in the same run. Every red measured in this record is a row in the known-red register (KR-29..KR-33, class and AFS-W3-22 mapping; KR-31 is now FIXED); 0 unclassified.
+
+## 0.2 Re-check on the merged head
+
+Run at `9741004d7`, which contains `development` `0267b582f`. Targeted files only.
+
+| Item | Measured at `9741004d7` | Against `7e9e036cc` |
+|---|---|---|
+| 043-D, 13 files (section 1.1) | 180 passed, 5 failed (`redis` missing) | unchanged (KR-29) |
+| 043-E, capacity script and regression node | exit 0; 1 passed | unchanged |
+| 043-I, selection of section 3.1 | 403 passed, 0 failed | **changed**: the 3 red nodes are green (#1433, KR-31 FIXED) |
+| 044-F, five files (section 4.1) | 171 passed, 1 skipped (symlink unavailable on this host), 0 failed, 1207.72 s | unchanged |
+| 046-D, docs pair gate | exit 0; the `INTERGRAX_RAG_GRAPH_STORE` lines of R-046-1 are still present | unchanged |
+| 051-I V1, V2, V3, ruff | 21 passed; 279 passed, 5 failed (`qdrant-client` missing); exit 0; passed | unchanged (KR-30) |
+| 051-I V4 final census (`git grep`) | the call sites cited in S11 are unchanged; no new call line of the census names since `7e9e036cc` | unchanged |
+| Embedding-config, five files of Run 3 (section 7.1) | 52 passed | unchanged |
+| KR-32 (2 nodes), KR-33 (1 node) | 3 failed | unchanged |
+
+The other candidate files of Run 2 (section 7.1) carried no status and were not re-run.
 
 ## 1. T-IGX-043-D: skill execution pin durability and KV durability attestation (EQOA-A4-002)
 
@@ -47,7 +66,7 @@ Ticket lifecycle `quality_gate`; product set landed on `development` (six files)
 | D7 | Attestation procedure documented | MET | `docs/project/architecture/SKILLS.md:404-415`; `check_docs_domain_pairs.py` exit 0 (23 domain pairs, 8 feature pairs) |
 | D8 | Static: ruff check on the six product files | MET | `uv run ruff check` on the six files: "All checks passed!" (ruff format and pyright not re-run here) |
 | D9 | Regression nodes (25 unchanged, six migrated) green | RESIDUAL (ENV) | SKILL-X files, me15 and PROD-Q admission pass in this run (the seven nodes the ticket listed as red at settlement now pass). Two of the 25 listed nodes (`test_create_redis_key_value_cache_uses_injected_client`, `test_create_redis_integration_bundle_shares_one_client`) cannot show green in this worktree venv (R-D3) |
-| D10 | Red-first: guard and new tests red at the pre-change commit, green after | RESIDUAL | PR #1415 (open, Operator-pending): HEAD FC-4 test files replayed against pre-fix product `fe1405db4`; guard refusal tests fail pre-fix for the real reason and pass at `4c9470ddc` (36 passed). That is red-first evidence **for the guard only**. The restart criterion ("restart tests RED before, GREEN after") is **NOT MET as worded** and not demonstrable: the Sqlite cross-process restart test passes pre-fix too. Needs an Operator disposition (change or defer). The Campaign A baseline `258bbf6a` was not replayed. Not redone here |
+| D10 | Red-first: guard and new tests red at the pre-change commit, green after | RESIDUAL | PR #1415 (merged, `92884ad0a`): HEAD FC-4 test files replayed against pre-fix product `fe1405db4`; guard refusal tests fail pre-fix for the real reason and pass at `4c9470ddc` (36 passed). That is red-first evidence **for the guard only**. The restart criterion ("restart tests RED before, GREEN after") is **NOT MET as worded** and not demonstrable: the Sqlite cross-process restart test passes pre-fix too. Needs an Operator disposition (change or defer). The Campaign A baseline `258bbf6a` was not replayed. Not redone here |
 | D11 | Wave-level checks (EBH-7 F10 probe, COMPAT-X inventory, ROADMAP-REPLAY-X, RB-2 re-pin, live Redis) | RESIDUAL | Not run; out of the ticket's scope by design; no live Redis evidence exists |
 | D12 | Who may attest Redis durability (OPEN-ATT-1) | RESIDUAL | Reserved Operator decision; no role named in `SKILLS.md`; stays open |
 | D13 | pyright on the six product files | RESIDUAL (FIX) | Ticket records 24 findings at qualification (12 in `bundle.py` `**config_overrides: object` forwarding; 1 protocol return; 11 test doubles). Not re-run here, so no current count is claimed |
@@ -56,7 +75,7 @@ Ticket lifecycle `quality_gate`; product set landed on `development` (six files)
 
 | ID | Residual | Class | Owning AFS task |
 |---|---|---|---|
-| R-D1 | Restart red-first criterion not demonstrable as worded (D10) | FIX (criterion/evidence; no product defect found) | AFS-W3-09 (PR #1415; Operator disposition) |
+| R-D1 | Restart red-first criterion not demonstrable as worded (D10) | FIX (criterion/evidence; no product defect found) | AFS-W3-09 (evidence merged by PR #1415; restart criterion needs an Operator disposition) |
 | R-D2 | OPEN-ATT-1 Redis attestation authority | Operator decision (reserved; not FIX/ENV) | AFS-W3-09 |
 | R-D3 | `redis` not installed in the `uv run` worktree environment: 5 nodes in `tests/unit/integrations/providers/key_value_cache/test_redis.py` fail with `ModuleNotFoundError` | **ENV** (package is in the `dev` and `dev-ci` extras, `pyproject.toml:289,310`) | register row KR-29 (PENDING-ENV, AFS-W3-22); no code change |
 | R-D4 | pyright findings in the six product files and tests | FIX | AFS-W3-17 (RW-TYP) |
@@ -90,11 +109,13 @@ No FIX or ENV residual: E7 is an audit item and E8 a process item (plan landing)
 
 ## 3. T-IGX-043-I: ENT-AUDIT-X engine fixes (CHANGED-SINCE default-deny, FRZ family attribution, FAST disclosure)
 
-Ticket lifecycle `quality_gate`. Verdict: **RESIDUAL**. Parts A-D (the five Campaign A defects) are MET; one product-coverage defect (nine unmapped PDC-touched modules) is open and red.
+Ticket lifecycle `quality_gate`. Verdict: **MET** for implementation and its pinned test contract; the independent audit AUD-ENF-3 and the static check are open residuals with an owner (section 3.4). Parts A-D (the five Campaign A defects) are MET. The product-coverage defect found at `7e9e036cc` (nine unmapped PDC-touched modules) is resolved by AFS-W3-08 (PR #1433, merge `5eb10df00`).
 
 ### 3.1 Targeted run
 
 `uv run pytest tests/qualification/ent_audit_x/unit tests/qualification/pdc_x/xd/test_xd_12_evol_ent_audit.py tests/qualification/pdc_x/p6_impact tests/qualification/pdc_x/p8_repair/test_r4_impact_map_classification.py` (the scope listed in the ticket's M-002 completion): **393 passed, 3 failed** (396), exit 1, 145 s. Log `.tmp/session/w3-21/i.log`. The four WD files (`test_wd_changed_since_default_deny.py`, `test_wd_evol_x_tree_mapping.py`, `test_wd_frz_family_attribution.py`, `test_wd_fast_promotion_disclosure.py`) are inside `ent_audit_x/unit` and had no failure. The Tier-1 98-node list is a historical selection, not execution evidence; no 98/98 claim is made.
+
+Re-run of the same selection at `9741004d7`: **403 passed, 0 failed**, exit 0 (log `.tmp/session/w3-21-r/i.log`, LOCAL_ONLY).
 
 ### 3.2 Scope and acceptance items
 
@@ -105,15 +126,15 @@ Ticket lifecycle `quality_gate`. Verdict: **RESIDUAL**. Parts A-D (the five Camp
 | I3 | EQOA-A6-005 and A6-004: explicit FRZ family attribution, certifying run refused when missing, `stage_gate_only` block for six families | MET | `test_wd_frz_family_attribution.py`, `test_frz_coverage_matrix_complete.py`, `test_frz_aud_03_unmapped_neg.py` pass |
 | I4 | EQOA-A6-008: promoted FAST status disclosed | MET | `test_wd_fast_promotion_disclosure.py`, `test_non_certifying_fast_modes.py`, `test_fast_floor.py` pass |
 | I5 | Manifest, baseline and IIAC validators untouched; no baseline promoted | MET (ticket scope and record) | `test_manifest_digest.py`, `test_baseline_manifest_digest_promotion.py` pass. The manifest has 91 checks after sibling ticket T-IGX-043-M (the ticket text still says 85) |
-| I6 | Pinned PDC wave-diff nodes green | **NOT MET** | Three red nodes (3.3) |
+| I6 | Pinned PDC wave-diff nodes green | MET | 403 passed at `9741004d7`; red at `7e9e036cc` (3.3) |
 | I7 | `test_run_qual_wave.py::test_acceptance_tests_not_collected_as_ent_l2` (earlier subprocess-PATH environment residual) | MET | passed in this run |
 | I8 | Two legacy 85-check manifest guards | MET (resolved) | Corrected to 91 under T-IGX-043-M; no failure in this run |
 | I9 | Tier-2 (47 nodes) and independent audit AUD-ENF-3 | RESIDUAL (audit-only) | Defined by the ticket as exact-wave-SHA work; not run. Owner AFS-W4-01 |
 | I10 | Static (ruff/pyright 0) | RESIDUAL, disposition: evidence gap (audit item, not a defect; no FIX/ENV class applies because no failing check was measured) | Recorded in ticket checkpoints only; no claim made here. Closed by running ruff and pyright on the 043-I write set at the exact wave SHA. Owner AFS-W4-01 (PT-Q02), row R-I4 |
 
-### 3.3 The three red nodes (043-I residual)
+### 3.3 The three nodes that were red at `7e9e036cc` (resolved)
 
-All three fail with `AssertionError: 9 PDC-touched product modules map to no check`:
+All three failed with `AssertionError: 9 PDC-touched product modules map to no check`:
 
 - `tests/qualification/pdc_x/xd/test_xd_12_evol_ent_audit.py::test_xd12_every_pdc_touched_product_module_maps_to_a_domain_check`
 - `tests/qualification/pdc_x/p6_impact/test_p6_impact_map_coverage.py::test_every_pdc_touched_product_module_maps_to_at_least_one_check`
@@ -131,18 +152,18 @@ The nine unmapped modules (read with `-vvv` from the XD-12 node):
 8. `intergrax/utils/egress_http_clients.py`
 9. `intergrax/websearch/fetcher/http_fetcher.py`
 
-This is the defect family already fixed before (commit `cde2d5445`, "map 11 later PDC wave-diff modules so XD-12 passes"): modules added to the PDC wave diff after the last mapping. It is a missing mapping entry, not an environment condition.
+This is the defect family already fixed before (commit `cde2d5445`, "map 11 later PDC wave-diff modules so XD-12 passes"): modules added to the PDC wave diff after the last mapping. It was a missing mapping entry, not an environment condition. All nine modules are mapped since `5eb10df00` and the three nodes are green.
 
 ### 3.4 Residual classification
 
 | ID | Residual | Class | Owning AFS task |
 |---|---|---|---|
-| R-I1 | Nine unmapped PDC-touched modules; 3 red nodes (I6) | **FIX** (exact-file FULL entries plus regenerated impact map, as in `cde2d5445`) | AFS-W3-08 (043-N, 043-M wave diff); register row KR-31 maps to AFS-W3-22 |
+| R-I1 | Nine unmapped PDC-touched modules; 3 red nodes at `7e9e036cc` (I6) | resolved (was FIX): PR #1433 | AFS-W3-08 done; register row KR-31 FIXED |
 | R-I2 | Tier-2 selection and AUD-ENF-3 not run | audit item | AFS-W4-01 |
-| R-I3 | Any such fix touches ACT-N11-sensitive paths (IIAC re-pin) | process | AFS-W4-02 (RB-2) |
+| R-I3 | The mapping change touches ACT-N11-sensitive paths (IIAC re-pin) | process | AFS-W4-02 (RB-2) |
 | R-I4 | I10: ruff and pyright on the 043-I write set not re-run here | audit item (evidence gap, no failing check measured) | AFS-W4-01 (PT-Q02) |
 
-043-I is **not** closeable at this commit. No unclassified red remains for this ticket.
+No red node and no unclassified red remains for this ticket; the audit items stay open with their owners.
 
 ## 4. T-IGX-044-F: IIAC validator hardening (PT-E05)
 
@@ -287,7 +308,7 @@ KR-27 (ollama slug, integration catalog registration) has two proxy files, both 
 
 ## 8. Known-red register rows added
 
-KR-29..KR-33 were measured in the worktree at `7e9e036cc` (not at the register's `classified_at_sha` `4c9470ddc`); their `evidence_delta` states that SHA.
+KR-29..KR-33 were measured in the worktree at `7e9e036cc` (not at the register's `classified_at_sha` `4c9470ddc`); their `evidence_delta` states that SHA and the re-run at `9741004d7`.
 
 This record adds KR-29..KR-33 to `known_red_register.v1.json` and `KNOWN_RED_REGISTER.md` (schema of PR #1414, which this branch is stacked on; `tests/unit/docs/test_known_red_classification.py` passes, row count in its first test updated 28 to 33). All non-closed rows map to AFS-W3-22 (AFS-W2-05 acceptance, spec line 246).
 
@@ -295,7 +316,7 @@ This record adds KR-29..KR-33 to `known_red_register.v1.json` and `KNOWN_RED_REG
 |---|---|---|---|---|
 | KR-29 | PENDING-ENV | 5 (`key_value_cache/test_redis.py`) | `redis` not installed (T-IGX-043-D, section 1) | AFS-W3-22 |
 | KR-30 | PENDING-ENV | 5 (4 deploy-gate + `test_strict_product_package_closure_passes`) | `qdrant-client` not installed (T-IGX-051-I, section 6) | AFS-W3-22 |
-| KR-31 | FIX-OPEN | 3 | 9 PDC-touched modules unmapped (T-IGX-043-I, section 3.3) | AFS-W3-22; the implementing task is AFS-W3-08 |
+| KR-31 | FIXED | 3 | 9 PDC-touched modules were unmapped (T-IGX-043-I, section 3.3) | AFS-W3-08, done (PR #1433) |
 | KR-32 | FIX-OPEN | 2 | VPI bootstrap registers only `hf`: `ollama` and `openai` slugs unknown (section 7.1) | AFS-W3-22 |
 | KR-33 | FIX-OPEN | 1 | test defect: the source scan misses the `_resolve_mcp_mount_path_env` helper (section 7.1; not an embedding failure) | AFS-W3-22 |
 

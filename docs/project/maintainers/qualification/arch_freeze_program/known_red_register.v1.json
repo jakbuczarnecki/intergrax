@@ -741,7 +741,7 @@
       "file_scope": [
         "tests/unit/integrations/providers/key_value_cache/test_redis.py"
       ],
-      "evidence_delta": "Run in worktree at 7e9e036cc (13 files, 180 passed, 5 failed); see closure record section 1.",
+      "evidence_delta": "Run in worktree at 7e9e036cc (13 files, 180 passed, 5 failed); see closure record section 1. Re-run at 9741004d7: 13 files, 180 passed, 5 failed, same redis ModuleNotFoundError.",
       "red_class": "PENDING-ENV",
       "class_basis": "ENV by cause (ModuleNotFoundError: redis in the worktree venv); no proving run with the extra installed",
       "pending_reason": "Cause visible in the log (missing optional package in the worktree venv), no run with the extra installed. Owner of proving or reclassifying: AFS-W3-22.",
@@ -769,7 +769,7 @@
         "tests/unit/applications/test_capability_graph_deploy_gate.py",
         "tests/unit/applications/test_package_wiring.py"
       ],
-      "evidence_delta": "Run in worktree at 7e9e036cc (V2: 26 files, 279 passed, 5 failed); see closure record section 6. V2 is mandatory for 051-I, so 051-I stays RESIDUAL until this is shown green in a synced environment.",
+      "evidence_delta": "Run in worktree at 7e9e036cc (V2: 26 files, 279 passed, 5 failed); see closure record section 6. V2 is mandatory for 051-I, so 051-I stays RESIDUAL until this is shown green in a synced environment. Re-run at 9741004d7: 26 files, 279 passed, 5 failed, same missing qdrant-client.",
       "red_class": "PENDING-ENV",
       "class_basis": "ENV by cause (qdrant-client missing in the worktree venv); no proving run with the extra installed",
       "pending_reason": "Cause visible in the log (missing optional package in the worktree venv), no run with the extra installed. Owner of proving or reclassifying: AFS-W3-22.",
@@ -798,9 +798,11 @@
         "intergrax/platform/enterprise_audit/impact_map.py",
         "intergrax/platform/enterprise_audit/data/changed_since_impact_map.v1.json"
       ],
-      "evidence_delta": "Run in worktree at 7e9e036cc (393 passed, 3 failed); see closure record section 3.",
-      "red_class": "FIX-OPEN",
-      "class_basis": "still red in source at 7e9e036cc: 9 product modules (intergrax/cli/mvp_evolution.py, intergrax/proof_data/transport/http.py, intergrax/runtime/decision_flow.py, intergrax/runtime/decision_flow_host.py, intergrax/runtime/external_operations/operation_termination.py, intergrax/runtime/token_optimization/proofs/vllm_prefix_cache_live.py, intergrax/speech_adapters/providers/elevenlabs_speech.py, intergrax/utils/egress_http_clients.py, intergrax/websearch/fetcher/http_fetcher.py) are unmapped",
+      "evidence_delta": "Fixed by AFS-W3-08, PR #1433 (merge 5eb10df00). RED at 7e9e036cc (393 passed, 3 failed). Re-run at 9741004d7 (merged development 0267b582f): the ent_audit_x unit, xd-12, p6_impact and r4 impact-map selection of closure record section 3.1 gave 403 passed, 0 failed; the three nodes are green.",
+      "red_class": "FIXED",
+      "status": "FIXED",
+      "measured_red_count": 0,
+      "class_basis": "the nine PDC-touched product modules are mapped (PR #1433, 5eb10df00) and the three registered nodes are green at 9741004d7",
       "afs_task": "AFS-W3-22",
       "negative_test_id": "tests/qualification/pdc_x/xd/test_xd_12_evol_ent_audit.py::test_xd12_every_pdc_touched_product_module_maps_to_a_domain_check"
     },
@@ -823,7 +825,7 @@
         "platform_proofs/scenarios/verified_product_identification/integrations/embedding/bootstrap.py",
         "tests/unit/platform_proofs/scenarios/verified_product_identification/test_embedding_configuration.py"
       ],
-      "evidence_delta": "Targeted run at 7e9e036cc (3 failed, 254 passed, 2 skipped over the embedding candidate files); see closure record section 7.1. The `ollama` node was re-run alone (log .tmp/session/w3-21/vs.log): same error with slug `ollama`. See note for KR-27.",
+      "evidence_delta": "Targeted run at 7e9e036cc (3 failed, 254 passed, 2 skipped over the embedding candidate files); see closure record section 7.1. The `ollama` node was re-run alone (log .tmp/session/w3-21/vs.log): same error with slug `ollama`. See note for KR-27. Re-run at 9741004d7: both nodes still fail with the unknown embedding provider slug.",
       "red_class": "FIX-OPEN",
       "class_basis": "still red in source: platform_proofs/scenarios/verified_product_identification/integrations/embedding/bootstrap.py:9-21 registers only `hf`; the two tests configure `ollama` (test_embedding_configuration.py:41) and `openai`. Re-run of the ollama node: `ValidationError: unknown embedding provider slug 'ollama'; slug is not registered in the Integrations catalog`",
       "afs_task": "AFS-W3-22",
@@ -846,7 +848,7 @@
       "file_scope": [
         "tests/unit/scaffold/test_scaffold_application_configuration.py"
       ],
-      "evidence_delta": "Targeted run at 7e9e036cc; see closure record section 7.1.",
+      "evidence_delta": "Targeted run at 7e9e036cc; see closure record section 7.1. Re-run at 9741004d7: the node still fails.",
       "red_class": "FIX-OPEN",
       "class_basis": "still red in source: test defect. `settings_loader.py:112` loads `MCP_MOUNT_PATH` in `_resolve_mcp_mount_path_env`, which `_load_platform_env` calls at :173; the test (test_scaffold_application_configuration.py:120-123) scans only from `def _load_platform_env` onward, so the helper's load is missed and `MCP_MOUNT_PATH` shows as an extra spec suffix (assertion at :126)",
       "afs_task": "AFS-W3-22",
@@ -875,8 +877,8 @@
     "classified_at_sha": "4c9470ddc",
     "unclassified": 0,
     "counts": {
-      "FIX-OPEN": 7,
-      "FIXED": 15,
+      "FIX-OPEN": 6,
+      "FIXED": 16,
       "NARROWED": 1,
       "PENDING-ENV": 6,
       "PROVEN-ENV": 4
