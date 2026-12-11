@@ -213,6 +213,7 @@ def render(rows, summary):
         lines = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
         return lines + ["| " + " | ".join(cell(c) for c in line) + " |" for line in body]
 
+    unclosed = [r["finding_id"] for r in rows if r["disposition"] == "DELIVERED_EARLIER" and r["blocker"]]
     out = [
         "# ECS-S3-09 W4 accounting closure: producer record",
         "",
@@ -235,6 +236,8 @@ def render(rows, summary):
         "## By disposition",
         "",
         *table(("Disposition", "Findings"), summary["by_disposition"].items()),
+        "",
+        f"The DELIVERED_EARLIER count includes {len(unclosed)} rows that still carry an exact blocker, so they are not closed under spec 1.8: {', '.join(unclosed)}.",
         "",
         "## BLOCKS impacts (none removed)",
         "",

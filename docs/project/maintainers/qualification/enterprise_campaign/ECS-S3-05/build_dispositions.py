@@ -157,7 +157,7 @@ VAUD_REMEDIATED = {
             MQ + "HARNESS_RESIDUAL_SCHED_01_CURRENT_HEAD_RECERTIFICATION.md",
             MQ + "HARNESS_FINAL_CURRENT_HEAD_CERTIFICATION.md",
         ],
-        "GR6 strict-host and npsc42 nodes pass at ce8cf6064; the seven unrecorded W7 failures are stated as unclassified",
+        "GR6 strict-host and npsc42 nodes pass at 3b074fe19 (run record ECS_S3_05_RESIDUAL_NODES_RUN.md); the seven unrecorded W7 failures are stated as unclassified",
         (
             "Artefact or audit for HARNESS-W7/W8 and SCHED-01 (DP-09); the seven W7 run #4 failures have no recorded node IDs.",
             "HARNESS owner / Operator",

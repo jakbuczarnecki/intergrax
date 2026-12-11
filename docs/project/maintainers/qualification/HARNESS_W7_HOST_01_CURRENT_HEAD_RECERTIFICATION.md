@@ -138,8 +138,8 @@ Evidence-aligned IDs: FRZ-BND-01..06, FRZ-CTR-01..06, FRZ-EXE-01/02/03/07, FRZ-G
 | `test_npsc4_1_execution_boundary_hardening_gate.py` UTR assertion drift | **resolved in HARNESS-W7-R1** | see §HARNESS-W7-R1 reconciliation below |
 | Local venv incomplete vs lockfile | ENVIRONMENT/TEST ISSUE | `uv sync` access denied on psycopg DLL |
 | Run #4 tenant / identity smoke, 7 failures | **UNCLASSIFIED — EVIDENCE GAP** | node IDs and command were not recorded, so no failure can be classified (ECS-S3-05, EQOA-A2-046) |
-| `test_strict_host_composition_wires_agent_boundary_and_integration` (§HARNESS-W7-R2 run #3) | resolved at `ce8cf6064` | the node passes at that head |
-| `test_npsc42_orchestration_backend_access_confined_to_allowlist` (HARNESS-W8, SCHED-01) | resolved at `ce8cf6064` | the node passes at that head |
+| `test_strict_host_composition_wires_agent_boundary_and_integration` (§HARNESS-W7-R2 run #3) | passes at `3b074fe19` | the node passes at that head ([run record](enterprise_campaign/ECS-S3-05/ECS_S3_05_RESIDUAL_NODES_RUN.md)) |
+| `test_npsc42_orchestration_backend_access_confined_to_allowlist` (HARNESS-W8, SCHED-01) | passes at `3b074fe19` | the node passes at that head ([run record](enterprise_campaign/ECS-S3-05/ECS_S3_05_RESIDUAL_NODES_RUN.md)) |
 
 **IN-SCOPE BLOCKER = 0** (as recorded at submission) · the 7 failures of run #4 are **unclassified**; DP-09 requires an artefact or an audit for HARNESS-W7.
 

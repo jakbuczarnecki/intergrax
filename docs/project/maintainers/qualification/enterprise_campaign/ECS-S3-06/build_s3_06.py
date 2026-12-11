@@ -250,7 +250,7 @@ VERIFIED_DECIDED = {
         False,
     ),
     "EQOA-A2-050": (
-        ("DP-04", "DP-09"),
+        ("DP-04",),
         "CONFIG-X, COMPAT-X, TENANT-X without an audit artefact: qualified CLOSED, no independence implied" + _TO_ROUTE,
         False,
     ),

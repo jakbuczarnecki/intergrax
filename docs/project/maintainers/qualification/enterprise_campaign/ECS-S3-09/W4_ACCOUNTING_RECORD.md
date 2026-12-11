@@ -33,6 +33,8 @@ The item acceptance is NOT met while the open items below remain.
 | REQUALIFICATION_RUN_PASS | 1 |
 | SETTLING_OWNER_DECISION | 45 |
 
+The DELIVERED_EARLIER count includes 5 rows that still carry an exact blocker, so they are not closed under spec 1.8: EQOA-A2-033, EQOA-A2-036, EQOA-A2-044, EQOA-A2-046, EQOA-A3-017.
+
 ## BLOCKS impacts (none removed)
 
 Impact per finding is copied from the master finding matrix. BLOCKS_ARCH_FREEZE in this scope: 8; the same set carries BLOCKS in the Campaign A findings (tested).
