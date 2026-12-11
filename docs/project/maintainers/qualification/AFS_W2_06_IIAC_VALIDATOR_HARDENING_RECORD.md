@@ -87,6 +87,8 @@ None. The specification orders AFS-W2-06 before AFS-G2-01, AFS-G2-02 and AFS-W4-
 
 ## Independent validator review
 
+### First result (relayed)
+
 Reviewer: sub-agent `a25c306818c1c52e2` (reviewer, read-only). Head: `9c8166c3e8381a1aafd907627dcc8a22505d89c9`. Verdict: **PASS**; #1549 loosens nothing. The result was relayed by the orchestrator and transcribed here by the implementer, who did not see the reviewer's output; the findings were not re-checked here.
 
 | No | Severity | Earlier gap, none blocking |
@@ -100,12 +102,26 @@ Reviewer: sub-agent `a25c306818c1c52e2` (reviewer, read-only). Head: `9c8166c3e8
 
 Not verified by the reviewer: runtime exit codes, test results and allowlist digests. It is not a G6 review. Findings 1-5 are not changed by this task (no validator code change was ordered) and have no owner task recorded here.
 
+### Signed report (C-AUD)
+
+Report, committed verbatim: [`AFS_W2_06_INDEPENDENT_VALIDATOR_AUDIT_REPORT.md`](AFS_W2_06_INDEPENDENT_VALIDATOR_AUDIT_REPORT.md). Same reviewer, audited SHA `cc84bb6371a5a0179b82a474160f4652601fc2a7`, verdict **PASS** with per-item verdicts, findings with severity and an independence statement. It is a static review; its own "Not verified" and "Advisory limits" sections apply. Commits after the audited SHA that add the report and this section change documentation only.
+
+It keeps findings 1-5, closes finding 6 and adds:
+
+| No | Severity | Finding |
+|---|---|---|
+| 7 | Low | `scripts/qualification/evol_x_closure_publication_preflight.py` lines 1147 and 2268 call the gate companions without `_manifest_state_errors`, so a v2 manifest left in `draft` skips the countersignature, host receipt and session corpus checks and is not rejected for being a draft by this preflight. |
+
+Findings 1-5 and 7 are not changed by this task and have no owner task recorded. The report states that finding 1 should get an owner before AFS-W4-01.
+
+**Audit register: none exists for this programme.** C-AUD requires the verdict "recorded in the audit register", but the specification names no file for it (section 1.4 lists none), as `AFS_W2_11_INDEPENDENT_AUDIT_RECORD.md` already states. The registers in the repository belong to other campaigns (for example `historical_certification_campaign/HISTORICAL_INDEPENDENT_AUDIT_REGISTER.md`). No entry was added and no new register was created. The report and this record are where the verdict is held.
+
 ## Acceptance criteria
 
 | Criterion | Result |
 |---|---|
 | Validators exit 0 at the candidate SHA; the delegation verifier reports exactly the named residue | Met at `90a91d5b8` (see above) |
 | Negative tests fail as designed; `_CLOSURE` lint clean | Met for the targeted files above (run at the SHAs stated there; one symlink case skipped on this host, so not proven); `_CLOSURE` lint exit 0 |
-| Independent review PASS (PT-E04 included) | Verdict PASS recorded above, with its limits. Not met as a C-AUD / V-AUD artefact: no signed report with per-item verdict and independence statement, and no audit register entry |
+| Independent review PASS (PT-E04 included) | PASS: signed report [`AFS_W2_06_INDEPENDENT_VALIDATOR_AUDIT_REPORT.md`](AFS_W2_06_INDEPENDENT_VALIDATOR_AUDIT_REPORT.md) for `cc84bb637`, static review. Still unmet from C-AUD: the verdict is not recorded in an audit register, because none exists for this programme |
 
 Outside these criteria: this pull request still needs the head-bound merge review of the guard.
