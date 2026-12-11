@@ -6,9 +6,9 @@ Specification: `docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMP
 
 | Disposition | Findings |
 |---|---|
-| Delivered earlier (owner document verified on current development, earlier dispositions kept) | 75 |
-| Corrected now | 1 (EQOA-A1-020) |
-| Blocked, exact decision and deciding authority named | 15 |
+| Delivered earlier (owner document verified on current development, earlier dispositions kept) | 67 |
+| Corrected now | 13 (EQOA-A1-020 and 12 rows rejected by V-AUD) |
+| Blocked, exact decision and deciding authority named | 11 |
 | **Owned by ECS-S3-05 (spec A.5)** | **91** |
 | Owned elsewhere (ECS-S3-01..04: EQOA-A3-018, A4-018, A6-005, A6-008) | 4 |
 | Rows in `ECS_S3_05_DISPOSITIONS.jsonl` | 95 (91 + 4), none missing, none double |
@@ -21,9 +21,16 @@ Counts are computed by `count_dispositions.py` (exit 0 = reconciled with the A.5
 - Corrected now: `PDC_INDEX.md` header `Roadmap status` still read `PLANNED / MANDATORY / CURRENT`; it now quotes the roadmap row (CLOSED, IIAC SCOPED, `OD-PDC-X-CLOSE`). No status was newly decided, no FRZ row promoted, no exception or BLOCKS change.
 - Blocked: corrections that would decide a qualification status, publish an audit record that does not exist, assign owners or severities, regenerate at the freeze SHA, or change `scripts/`. Each names the needed decision and the deciding authority (owner program, Operator, or D-2 for the checklist status vocabulary).
 
-## Blocked (15)
+## Blocked (11)
 
-EQOA-A2-015, A2-026, A2-029, A2-032, A3-001, A3-002, A4-005, A5-005, A5-008, A7-002, A7-020, A7-033, A7-034, A7-035, A8-019 (details in the JSONL `blocker` field).
+EQOA-A2-015, A2-029, A3-001, A3-002, A4-005, A5-005, A5-008, A7-020, A7-033, A7-034, A7-035 (details in the JSONL `blocker` field).
+
+## After the independent verification (V-AUD, 25 rejected rows)
+
+- Corrected in the owner document (12): EQOA-A1-002, A1-004, A1-005, A1-013, A1-023, A2-011, A2-014, A2-018, A2-039, A3-006, A3-029, A8-018.
+- Blocker removed as false, delivery verified (4): EQOA-A2-026, A2-032, A7-002, A8-019.
+- Earlier disposition kept, remedy added (4): EQOA-A2-007, A7-016, A7-022, A8-007.
+- Earlier disposition kept with an exact residual blocker, so not closed under spec 1.8 (5): EQOA-A2-033 (Operator, EBH decision registers), A2-036 (Operator, DP-07), A2-044 (Operator / HARNESS owner), A2-046 (HARNESS owner / Operator, DP-09), A3-017 (PDC-X, row U parity).
 
 ## Not touched
 

@@ -1,5 +1,7 @@
 # INT-CONFIG-REAL-X-P0 — Existing Capability Configuration Realization Architecture Lock
 
+> **Status owner note (ECS-S3-05, EQOA-A2-007):** the stage status is owned by the `INT-CONFIG-REAL-X` row of the [completion roadmap](../plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md): `[x] CLOSED` (parent reconciliation). Status lines below that read `CURRENT`, `READY FOR AUDIT`, `BLOCKED` or similar are the historical state at submission and are superseded. This note repeats no independence claim and changes no status.
+
 ## 1. Status and scope
 
 | Field | Value |

@@ -579,6 +579,13 @@ Supporting stage linkage (local `TEN` evidence where applicable): `HARNESS-*`, `
 
 ---
 
+## PASS row traceability annex (ECS-S3-05, EQOA-A3-006 / EQOA-A3-029)
+
+SHA and record pointers for PASS rows whose own cells carry none. The annex changes no row status or wording.
+
+- `FRZ-EVOL-01` .. `FRZ-EVOL-10`: TES `3c4a641b3e48a13f437e830a0562e2a80b03aabb`, evidence publication `bbf3e33bc62a05fd205e07f3d2e35a6d1d689ca1`, verdict `PASS_SCOPED` (`AUTOMATION_FIRST_SCOPED`), record [EVOL-X independent audit pass record](evol_x/EVOL_X_IIAC_INDEPENDENT_AUDIT_PASS_RECORD.md).
+- `FRZ-HRN-03`: code baseline `3f799c13e27bf06c27eda661219c23fbd0db8e9e`, qualification evidence `6c084678fdd63617b2c5c051a3355315a938538c`, record [HARNESS-FINAL certification](HARNESS_FINAL_CURRENT_HEAD_CERTIFICATION.md) §6.
+
 ## Update protocol
 
 ### Before task

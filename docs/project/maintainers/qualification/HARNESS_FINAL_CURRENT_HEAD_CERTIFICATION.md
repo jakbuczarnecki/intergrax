@@ -306,3 +306,11 @@ Note (EQO-A remediation, as of 2026-11-17): gap statement only. The record text 
 - Whether L76 and L200 conflict with L83 or with the FRZ-HRN-08 row (L193, "No PARTIAL/GAP/TARGET in frozen-scope A–Z") is the subject of the related finding and is not decided here.
 - Related finding: EQOA-A3-017 (EQO-A Campaign A dossier, PR #589), register row `EDER-F-0097` in `docs/project/maintainers/qualification/enterprise_debt_register/register.jsonl` (as the register reads at the head named above: owner_ref `HARNESS`, co_owner_refs `ARCH-FREEZE`, owner_status `SHARED_UNRESOLVED`; the owner vocabulary is confirmed, the row-level owner is not, and no person is assigned).
 - This note does not establish that the parity item is closed or open, who owns the CE-02 initiative, or at which SHA or by which tests FRZ-HRN-03..08 are evidenced. It adds no closure, PASS, FRZ or independence claim.
+
+**Residual classification (ECS-S3-05, EQOA-A2-046):** `test_npsc42_orchestration_backend_access_confined_to_allowlist` passes at `ce8cf6064` (the failure recorded by HARNESS-W8 and SCHED-01 does not reproduce there). The 7 failures of HARNESS-W7 run #4 stay unclassified because their node IDs were not recorded ([HARNESS-W7 record](HARNESS_W7_HOST_01_CURRENT_HEAD_RECERTIFICATION.md)); DP-09 requires an artefact or an audit for HARNESS-W7, HARNESS-W8 and SCHED-01. No status changes.
+
+## Row U, CE-02 and FRZ-HRN traceability (ECS-S3-05, EQOA-A3-017)
+
+- CE-02 compaction is assigned: [ADR-PDC-02](../architecture/ADR_PDC_02_CONTEXT_TRIM_FIDELITY_AND_MEMORY_RETENTION.md) (Accepted) closes it by requalifying `tests/qualification/ce_02` at the PDC audit SHA, and DP-38 assigns FRZ-HRN-08 to PDC-X. This is an assignment, not a closure claim.
+- FRZ-HRN-03..08 code baseline `3f799c13e27bf06c27eda661219c23fbd0db8e9e`, qualification evidence `6c084678fdd63617b2c5c051a3355315a938538c`. The tests run for these rows are the §13 selections (`tests/qualification/harness_01`, `harness_02`, `ce_01`, `sched_01`, `bg_01`, `session_01`, `plug_03`, `plug_04`, `host_01`); no per-row node ID mapping was recorded.
+- Row U transport parity: **open residual**. The CTRL-X record holds no transport or runtime-control parity item, and no cancel/pause transport parity test is recorded (`tests/qualification/host_01` covers HTTP/MCP task semantics only). Owner: PDC-X under FRZ-HRN-08.

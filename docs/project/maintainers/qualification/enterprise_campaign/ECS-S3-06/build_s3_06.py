@@ -54,13 +54,72 @@ OD = {
         "register row DP-54",
     ),
 }
+# Decisions the independent verification (V-AUD, PR 1576) showed already settle rows recorded here as pending.
+OD.update(
+    {
+        "OD-REM-01": (
+            "Honest labels + independent re-audit of TOOL-LIFE-X; other stages relabelled; historical certifications without preserved evidence must not be presented as independently verified (condition C1)",
+            "wave 1",
+        ),
+        "DP-04": (
+            "qualified CLOSED (LBL-L / LBL-C) for stages without an audit artefact, no independence implied",
+            "decision session 1",
+        ),
+        "DP-05": ("strike unevidenced independence claims, no implied re-audit", "decision session 1"),
+        "DP-07": (
+            "publish the delegation master record and have the Operator re-affirm it in a tracked signature",
+            "decision session 1",
+        ),
+        "DP-09": (
+            "ROADMAP-REPLAY-X class-A L2 evidence as basis for HARNESS-W4, INT-CONFIG-REAL-X, AW-7C, EBH-3, EBH-4; artefact or audit for HARNESS-W7/W8, SCHED-01, GOV-X1",
+            "decision session 1",
+        ),
+        "DP-12": (
+            "stage audits at the wave audited SHA (FCS), enterprise audit and T-B7 revals at M3",
+            "decision session 1",
+        ),
+        "DP-41": (
+            "PROD-Q parent OPEN for the live slice, P0/P2/P3 as OPERATOR ACCEPTED (SCOPED, not independently audited), rows PROD-Q-P1/R1 added",
+            "decision session 4",
+        ),
+        "DP-42": (
+            "L499 is satisfied and clarified without lowering the bar (W-A + W-B), DIST-SCALE-X stays BLOCKS until independent evidence exists",
+            "decision session 4",
+        ),
+        "DP-44": (
+            "SKILL-X: publish AUD-SKILLX byte-preserving with digest and custody statement and settle G-SKILL as a scoped limitation",
+            "decision session 4",
+        ),
+        "DP-45": (
+            "MCP-SERVER-X conditions C5/C8 accepted with recorded scope, R-P7-04/06 carried as limitations, R-P8-01 only after re-verification at the freeze SHA",
+            "decision session 4",
+        ),
+        "DP-49": (
+            "one continuity statement per owner stage and one owner row per carry-forward chain (PDC-X D7 drain-seam R014 first, chains ending at T-B7-PROMOTE-DEBT are conditions of that ticket)",
+            "decision session 5",
+        ),
+        "DP-62": ("C10/C15 freeze kept, DIST-SCALE-X envelopes relabelled pre-D7", "decision session 6"),
+        "DP-64": (
+            "Stage 1 ruleset: LIVE (ENT floor) label, no bypass actors, pull_request rule added at S5 after trial N3 (each ruleset change still needs its own authorisation)",
+            "decision session 6",
+        ),
+        "AF-SPEC-C3": (
+            "No GitHub settings change by agents and no GitHub-required checks on development; GitHub enforcement for N10 and FRZ-AUD-10 LIVE applies to main ('Protect main', no bypass actor), the repository owner adds boundary-gates",
+            "register row AF-SPEC-C3",
+        ),
+    }
+)
 OD_PATH = {
     "OD-REM-": Q + "eqo_a_remediation/OPERATOR_DECISIONS_EQOA_REMEDIATION.md",
+    "DP-": Q + "eqo_a_remediation/OPERATOR_DECISIONS_EQOA_REMEDIATION.md",
     "DP-54": Q + "ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md",
+    "AF-SPEC-C3": Q + "ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md",
 }
 OD_REV = {
     "OD-REM-": "0685852d44a64f8c2f523136515df25cb63bd0ca",
+    "DP-": "0685852d44a64f8c2f523136515df25cb63bd0ca",
     "DP-54": "dbf551e5c3b59e3e59df58492442a30dc16356b0",
+    "AF-SPEC-C3": "1db76bd80f47aba13e9c9380e7f3e78aa6a9e25a",
 }
 # finding suffix -> decision id; only findings named by ID (or by the explicit range A0-001..006) count as decided
 DECIDED = {}
@@ -93,68 +152,11 @@ OPD2B = "G2-OPERATOR-D2-LIMITATION-OWNER"
 AFO = "G3-ARCH-FREEZE-OWNER"
 DOM = "G4-DOMAIN-OWNER"
 PENDING = {
-    "EQOA-A1-018": (
-        OPD2A,
-        "Operator / DIST-SCALE-X stage owner",
-        "Independent audit outcome or explicit Operator waiver for DIST-SCALE-X; align SCENARIO-GATE wording",
-    ),
-    "EQOA-A2-008": (
-        OPD2A,
-        "Operator",
-        "Audit basis per stage for the batch (supply reports/digests or ratify as Operator-only historical acceptance)",
-    ),
-    "EQOA-A2-020": (
-        OPD2A,
-        "Operator (ARCH-FREEZE owner supplies records)",
-        "TRACE-X, CERT and P6 acceptance: cite audit records or record as operator-only/delegated",
-    ),
-    "EQOA-A2-034": (OPD2A, "Operator", "Ruling on MCP-SERVER-X conditions C5 and C8 (accept or void)"),
-    "EQOA-A2-040": (OPD2A, "Operator", "Settle G-SKILL; archive or restate PRE-ENT W6 cross-audit log as E1"),
-    "EQOA-A2-041": (
-        OPD2A,
-        "Operator (roadmap owner cites artifacts)",
-        "Audit basis of 11 historical closures: cite artifacts or record scoped acceptance",
-    ),
-    "EQOA-A2-048": (
-        OPD2A,
-        "Operator (parent decides)",
-        "Whether a historical-acceptance basis statement is needed for ARCH-FREEZE entry",
-    ),
-    "EQOA-A2-050": (
-        OPD2A,
-        "Operator (ratification) / owner supplies records",
-        "Independent acceptance of CONFIG-X, COMPAT-X, TENANT-X: attach audit records or ratify the historical acceptance",
-    ),
     "EQOA-A7-017": (OPD2A, "Operator", "Confirm or re-sign the seven HIST open-decision answers; mark superseded rows"),
-    "EQOA-A7-025": (
-        OPD2A,
-        "Operator",
-        "Re-affirm delegated QUAL-X/SKILL-X/route/SSOT decisions in a repo-tracked signature or publish the delegation record",
-    ),
-    "EQOA-A4-043": (
-        OPD2A,
-        "Operator",
-        "Whether LKW proof receipts may be cited as certification evidence before provenance fields exist",
-    ),
-    "EQOA-A2-022": (
-        OPD2A,
-        "Operator / ARCH-FREEZE owner",
-        "Which wording governs PROD-Q closure (amend roadmap 2.0.3 and L499 or revert the checkbox)",
-    ),
     "EQOA-A1-011": (
         OPD2B,
         "Operator (D-2 accepted limitation) / ARCH-FREEZE owner stage",
         "Owner stage and closing evidence path for the live Redis idempotency-ledger matrix, or scoped Operator acceptance",
-    ),
-    "EQOA-A3-007": (
-        OPD2B,
-        "Operator (D-5 / D-2) with ARCH-FREEZE",
-        "At freeze: must OPEN-BP-01 be live or may it remain compensating",
-    ),
-    "EQOA-A5-009": (
-        OPD2B,
-        "DIST-SCALE-X owner / Operator (D-2)",
-        "Mark envelopes pre-D7 in the freeze packet or re-run the P5/P6 batch",
     ),
     "EQOA-A7-008": (
         OPD2B,
@@ -187,73 +189,140 @@ PENDING = {
         "Operator",
         "Approve or reject OD-EBH5-05; owner and exit condition for F02-14; confirm no open Class C items",
     ),
-    "EQOA-A7-036": (
-        OPD2B,
-        "Roadmap owner / PDC-X",
-        "Confirm each long carry-forward chain ends at an owning stage (PDC-X D7 drain-seam chain R014)",
-    ),
     "EQOA-A8-012": (
         OPD2B,
         "PROOF_RECEIPTS owner",
         "Tenant/retention/failure ownership for the proof store, or out-of-tenant-scope declaration",
     ),
     "EQOA-A8-014": (OPD2B, "A4 owner / Operator", "Add concerns or document satellite domains"),
-    "EQOA-A8-017": (
-        OPD2B,
-        "PDC-X D8 owner",
-        "Track ARTIFACT_LIFECYCLE reopen conditions in PDC-X; refresh status line",
-    ),
-    "EQOA-A8-022": (
-        OPD2B,
-        "MCP-SERVER-X owner / PROD-Q",
-        "Carry R-P8-01 and R-P7-04/06 into the ARCH-FREEZE handoff as explicit conditions",
-    ),
-    "EQOA-A2-004": (
-        AFO,
-        "HIST campaign / TOOL-LIFE-X owner",
-        "Publish, abandon or supersede HELD fix 030-C and test reconciliations; record in the HIST registry",
-    ),
-    "EQOA-A2-042": (
-        AFO,
-        "ARCH-FREEZE (HARNESS program)",
-        "HARNESS-W4: supply the acceptance artifact or align record and roadmap to one status",
-    ),
     "EQOA-A3-014": (
         AFO,
         "COMPAT-X / STATE-X / PDC-X D8 owners",
         "Independent review of re-pinned closed-world counters and classifications at ARCH-FREEZE",
     ),
-    "EQOA-A3-026": (
-        AFO,
-        "ARCH-FREEZE B7 (T-B7-PROMOTE-BND)",
-        "Downgrade FRZ-BND-05 to QUALIFICATION_GAP or add a composition-ownership gate",
-    ),
-    "EQOA-A5-001": (
-        AFO,
-        "Integrations owner / ARCH-FREEZE",
-        "Narrow the EBH-3 claim to the platform tree or extend the gate scan root",
-    ),
     "EQOA-A5-006": (AFO, "ARCH-FREEZE", "Per-stage gate-files and enforcement-files list in closure rows"),
-    "EQOA-A8-002": (
-        AFO,
-        "ARCH-FREEZE",
-        "Mark domain-hub certification statements historical or scoped, naming the closing stage",
-    ),
-    "EQOA-A4-046": (AFO, "ARCH-FREEZE", "Canonical architecture owner doc for vendor/backend replaceability"),
     "EQOA-A4-011": (
         DOM,
         "Platform Foundation domain owner / ARCH-FREEZE",
         "Close TL-FIX-A with an executable classifier or state in the owner doc what EBH-3/4 certified; one layer-boundary owner",
     ),
-    "EQOA-A4-002": (
-        DOM,
-        "SKILL-X / durability owner",
-        "Derive is_durable from backing-store capability and add a negative test",
-    ),
     "EQOA-A6-001": (
         DOM,
         "ENT-AUDIT-X owner",
         "Settled in effect by the linked A6-002/A6-006 decisions (OD-REM-07); owner confirms and closes",
+    ),
+}
+
+_TO_ROUTE = "; no ECS task is named for it in Appendix A.5: ECS-S3-09 to route"
+_BASIS = "label the affected closures honestly (no independence claim) in the owner documents and registers"
+# V-AUD rejected rows: finding -> (decisions, consequence, consequence already executed)
+VERIFIED_DECIDED = {
+    "EQOA-A1-018": (
+        ("DP-42", "DP-12"),
+        "no waiver: DIST-SCALE-X stays BLOCKS until independent evidence exists (stage audit at the wave audited SHA)"
+        + _TO_ROUTE,
+        False,
+    ),
+    "EQOA-A2-008": (("OD-REM-01", "DP-04", "DP-05"), _BASIS + _TO_ROUTE, False),
+    "EQOA-A2-020": (("OD-REM-01", "DP-04", "DP-05"), _BASIS + " (TRACE-X, CERT, P6)" + _TO_ROUTE, False),
+    "EQOA-A2-022": (
+        ("DP-41",),
+        "roadmap carries the PROD-Q parent OPEN for the live slice with the P0/P2/P3 scoped acceptance and rows PROD-Q-P1/R1",
+        True,
+    ),
+    "EQOA-A2-034": (
+        ("DP-45",),
+        "C5/C8 accepted with the recorded scope; R-P7-04/06 carried as limitations; R-P8-01 waits for re-verification at the freeze SHA"
+        + _TO_ROUTE,
+        False,
+    ),
+    "EQOA-A2-040": (
+        ("DP-44",),
+        "G-SKILL is a scoped limitation and the W6 log is published; scope wording and report rows stay open"
+        + _TO_ROUTE,
+        False,
+    ),
+    "EQOA-A2-041": (("OD-REM-01", "DP-04", "DP-05"), _BASIS + " (11 historical closures)" + _TO_ROUTE, False),
+    "EQOA-A2-042": (("DP-09",), "HARNESS-W4 basis is the ROADMAP-REPLAY-X class-A L2 evidence" + _TO_ROUTE, False),
+    "EQOA-A2-048": (
+        ("DP-04", "DP-05"),
+        "basis statement: qualified CLOSED, no independence implied" + _TO_ROUTE,
+        False,
+    ),
+    "EQOA-A2-050": (
+        ("DP-04", "DP-09"),
+        "CONFIG-X, COMPAT-X, TENANT-X without an audit artefact: qualified CLOSED, no independence implied" + _TO_ROUTE,
+        False,
+    ),
+    "EQOA-A3-007": (
+        ("DP-64", "AF-SPEC-C3"),
+        "live enforcement target is main; the boundary-gates addition and both trials are repository-owner actions, nothing is LIVE before them"
+        + _TO_ROUTE,
+        False,
+    ),
+    "EQOA-A5-009": (("DP-62",), "DIST-SCALE-X envelopes are relabelled pre-D7" + _TO_ROUTE, False),
+    "EQOA-A7-025": (
+        ("DP-07",),
+        "publish the delegation master record and obtain the Operator re-affirmation in a tracked signature"
+        + _TO_ROUTE,
+        False,
+    ),
+    "EQOA-A7-036": (
+        ("DP-49",),
+        "one owner row per carry-forward chain, PDC-X D7 drain-seam R014 first" + _TO_ROUTE,
+        False,
+    ),
+}
+# V-AUD rejected rows whose finding is already answered on development: finding -> (evidence, residual)
+VERIFIED_DELIVERED = {
+    "EQOA-A2-004": (
+        [
+            "commit 30f67c94a (fix 030-C; same patch-id as the HELD 29c387879) and a5ff540d8 (red-first test) are on development",
+            "docs/project/maintainers/qualification/historical_certification_campaign/HISTORICAL_STAGE_SHA_AND_EVIDENCE_REGISTRY.md (publication note added by this change)",
+        ],
+        "none",
+    ),
+    "EQOA-A3-026": (
+        ["tests/unit/architecture/test_rw_gates_construction_ownership.py (T-IGX-211-A)"],
+        "the gate covers RuntimeContext and NexusLoop construction only; FRZ-BND-05 stays OPEN",
+    ),
+    "EQOA-A4-002": (
+        ["T-IGX-043-D (PR 1415)", "tests/unit/skills/test_skill_execution_pinning_durability_guard.py"],
+        "AFS_W3_21 keeps the red-first restart criterion (OPEN-ATT-1)",
+    ),
+    "EQOA-A4-043": (
+        [
+            "docs/project/architecture/PROOF_RECEIPTS.md (receipts are historical evidence until LKW-PROOF-01..03)",
+            "decision DP-05",
+        ],
+        "LKW-PROOF-01..03 are planned, not implemented",
+    ),
+    "EQOA-A4-046": (
+        ["docs/project/technical/DOCUMENTATION_MAP.md (vendor / backend neutrality owner chain row)"],
+        "none",
+    ),
+    "EQOA-A5-001": (
+        [
+            "tests/unit/architecture/test_g01_ebh3_scan_roots.py",
+            "tests/unit/architecture/test_ebh_3_dependency_ownership_gate.py",
+        ],
+        "none",
+    ),
+    "EQOA-A8-002": (
+        [
+            "EQO-A scope-label notes in docs/project/architecture/{MEMORY,OBSERVABILITY,RAG,UNIFIED_EXECUTION_RUNTIME}.md"
+        ],
+        "none",
+    ),
+    "EQOA-A8-017": (
+        ["docs/project/capabilities/architecture/ARTIFACT_LIFECYCLE.md (reopen-condition table and DP-57 status note)"],
+        "the exceptions stay open as PDC-D8 reopen conditions",
+    ),
+    "EQOA-A8-022": (
+        [
+            "docs/project/maintainers/qualification/mcp_server_x/MCP_SERVER_X_ARCH_FREEZE_HANDOFF.md (R-P8-01, R-P7-04/06, DP-45)"
+        ],
+        "production auth-bypass proof stays with PROD-Q",
     ),
 }
 
@@ -331,13 +400,12 @@ def main():
     matrix_ids = {r["original_id"] for r in load(MATRIX)}
     if not set(ids) <= matrix_ids:
         errors.append("ids absent from matrix")
-    if set(DECIDED) & set(PENDING):
-        errors.append("decided and pending overlap")
-    if set(DECIDED) | set(PENDING) != set(ids):
-        errors.append(
-            "unclassified: %s; unknown: %s"
-            % (sorted(set(ids) - set(DECIDED) - set(PENDING)), sorted((set(DECIDED) | set(PENDING)) - set(ids)))
-        )
+    tables = (DECIDED, VERIFIED_DECIDED, VERIFIED_DELIVERED, PENDING)
+    classified = set().union(*tables)
+    if sum(map(len, tables)) != len(classified):
+        errors.append("a finding is classified twice")
+    if classified != set(ids):
+        errors.append("unclassified: %s; unknown: %s" % (sorted(set(ids) - classified), sorted(classified - set(ids))))
     if errors:
         sys.exit("COUNT FAILURE: " + "; ".join(errors))
 
@@ -354,7 +422,45 @@ def main():
             "source_status": r["status"],
             "base_revision": BASE_REV,
         }
-        if fid in DECIDED:
+        if fid in VERIFIED_DELIVERED:
+            evidence, residual = VERIFIED_DELIVERED[fid]
+            row.update(
+                {
+                    "decision_status": "ALREADY_DELIVERED",
+                    "deciding_authority": "none: no decision is needed, repository evidence answers the finding",
+                    "group": "DELIVERED",
+                    "decision_refs": [],
+                    "decision_package": {"finding": r["title"], "evidence": evidence, "residual": residual},
+                    "resulting_disposition": "DELIVERED_EARLIER",
+                    "exact_blocker": None,
+                    "consequence_execution": "EXECUTED: " + "; ".join(evidence) + ". Residual: " + residual + ".",
+                }
+            )
+        elif fid in VERIFIED_DECIDED:
+            decisions, consequence, executed = VERIFIED_DECIDED[fid]
+            refs = []
+            for d in decisions:
+                key = d if d in OD_PATH else ("OD-REM-" if d.startswith("OD-REM-") else "DP-")
+                refs.append({"decision": d, "path": OD_PATH[key], "revision": OD_REV[key], "accepted": OD[d][0]})
+            row.update(
+                {
+                    "decision_status": "DECIDED_RECORDED",
+                    "deciding_authority": "Operator (decision recorded as the orchestrator's transcription of the Operator's chat decision; unsigned; the record states the Operator may correct it)",
+                    "group": "DECIDED",
+                    "decision_refs": refs,
+                    "decision_package": {
+                        "finding": r["title"],
+                        "options": ["the option accepted in the recorded decision (see decision_refs.accepted)"],
+                        "recommendation": "accepted as recommended by the Operator per the cited record",
+                        "consequence": consequence,
+                        "coverage": "the record does not cite this finding ID; applied by subject, as the independent verification (V-AUD) read it",
+                    },
+                    "resulting_disposition": "SETTLING_OWNER_DECISION",
+                    "exact_blocker": None,
+                    "consequence_execution": ("EXECUTED: " if executed else "NOT_YET_EXECUTED: ") + consequence,
+                }
+            )
+        elif fid in DECIDED:
             did = DECIDED[fid]
             if fid == "EQOA-A0-006":
                 did_list = ["OD-REM-04", "DP-54"]
@@ -439,14 +545,23 @@ def main():
         "- Already decided (recorded settling decision found): %d. Disposition SETTLING_OWNER_DECISION."
         % st["DECIDED_RECORDED"]
     )
+    L.append(
+        "- Already delivered on development (no decision needed): %d. Disposition DELIVERED_EARLIER: %s."
+        % (
+            st["ALREADY_DELIVERED"],
+            ", ".join(x["finding_id"].replace("EQOA-", "") for x in back if x["group"] == "DELIVERED"),
+        )
+    )
     L.append("- Pending a decision by its authority (exact blocker recorded): %d." % st["PENDING_DECISION"])
     L.append(
-        "- Pending by group: " + "; ".join("%s = %d" % (k, v) for k, v in sorted(grp.items()) if k != "DECIDED") + "."
+        "- Pending by group: "
+        + "; ".join("%s = %d" % (k, v) for k, v in sorted(grp.items()) if k not in ("DECIDED", "DELIVERED"))
+        + "."
     )
     L.append(
         "- Decided by record: "
         + ", ".join("%s = %d" % (k, v) for k, v in sorted(dd.items()))
-        + " (A0-006 also under DP-54)."
+        + " (first reference of each row; A0-006 also under DP-54)."
     )
     L.append("- Severity of all 69: " + ", ".join("%s = %d" % (k, v) for k, v in sorted(sev.items())) + ".\n")
     L.append("## Caveats on the decided rows\n")
@@ -455,7 +570,8 @@ def main():
         % Q
     )
     L.append(
-        "- Only findings named by ID (or the stated range A0-001..006) count as decided. The wildcard `A7-*` of OD-REM-04 and the topic of OD-REM-01 (independent-audit claims) do not name these findings, so they were not counted as settling."
+        "- %d decided rows rest on records that cite the finding ID (or the stated range A0-001..006). %d rows rejected by the independent verification (PR 1576) rest on records that settle the subject without citing the ID; each carries `decision_package.coverage` saying so. A decision settles direction only: where `consequence_execution` is NOT_YET_EXECUTED the work is still open, and no freeze impact is lowered by this record."
+        % (len(DECIDED), len(VERIFIED_DECIDED))
     )
     L.append(
         "- A0-006 is also covered by DP-54 (`ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md`, rev `dbf551e5c`): executable required, still unbuilt.\n"

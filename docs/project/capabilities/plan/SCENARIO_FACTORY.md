@@ -13,20 +13,20 @@ Do not duplicate the WBS here — edit the dossier files only.
 ## Current state
 
 - **Stage:** `SCENARIO-FACTORY-X` — `PLANNED / MANDATORY / POST-ARCH-FREEZE PRIORITY`; production delta = 0.
-- **Pre-freeze campaign SFX-P0..P4 open** (OD-SFX-15), running in parallel with MCP-SERVER-X, PDC-X and ARCH-FREEZE. Target: `PRE_IMPLEMENTATION_READY`.
+- **Pre-freeze campaign SFX-P0..P4:** documentation closeout recorded as `SFX_PRE_FREEZE_DOCS_CLOSED` (PR #507, merge `7d1d89415eb234531b6f6592160c1bcbd236b859`); per-phase state and open items are owned by [`SFX_INDEX.md`](../../maintainers/qualification/scenario_factory_x/SFX_INDEX.md).
 - **STOP before SFX-P5.** W3+ needs `ARCH-FREEZE` = CLOSED, `GATE-SFX-ENTRY` and per-wave ticket approvals.
 - Tickets T-IGX-037-A..E are `plan_approved` (delegate, [`DELEGATION-SFX-PRE-FREEZE`](../../maintainers/qualification/scenario_factory_x/operator_decisions/DELEGATION-SFX-PRE-FREEZE.md)).
-- ADR-SFX-001..006: not yet published (planned as Proposed in T-IGX-037-C).
+- ADR-SFX-001..006: published as `Proposed` (PR #486, merge `9a1dee280`).
 
 ## Waves
 
 | Wave | Phases / units | Scope | Gate to start | Ticket | Status |
 |---|---|---|---|---|---|
-| W0 | SFX-P0-01..03 | Roadmap registration A1–A10, SSOT plan, capability pair, dossier skeleton, OD records | — | [T-IGX-037-A](../../../../governance/tickets/T-IGX-037-A.md) | In progress |
-| W1 | SFX-P1-01..03 | Competitive evidence matrix, IDE/MCP facts, capability inventory re-pin | W0 | [T-IGX-037-B](../../../../governance/tickets/T-IGX-037-B.md) | Planned (plan_approved) |
-| W1 | SFX-P2-01..02 | ADR-SFX-001..006 Proposed, contract schema drafts, canonicalization and metrics specs, gap analysis | P1 | [T-IGX-037-C](../../../../governance/tickets/T-IGX-037-C.md) | Planned (plan_approved) |
-| W2 | SFX-P3-01..02 | UX design, prototype Artifact, usability protocol + round 0, GEN set seal | P2-01 / P2-02 | [T-IGX-037-D](../../../../governance/tickets/T-IGX-037-D.md) | Planned (plan_approved) |
-| W2 | SFX-P4-A01..A02 | Proposal-only IDE toolkit v0 in `agent-env/` + regenerated adapters | P2-02 | [T-IGX-037-E](../../../../governance/tickets/T-IGX-037-E.md) | Planned (plan_approved) |
+| W0 | SFX-P0-01..03 | Roadmap registration A1–A10, SSOT plan, capability pair, dossier skeleton, OD records | — | [T-IGX-037-A](../../../../governance/tickets/T-IGX-037-A.md) | Published (PR #482, `0140bc6b5`) |
+| W1 | SFX-P1-01..03 | Competitive evidence matrix, IDE/MCP facts, capability inventory re-pin | W0 | [T-IGX-037-B](../../../../governance/tickets/T-IGX-037-B.md) | Published (PR #486, `9a1dee280`) |
+| W1 | SFX-P2-01..02 | ADR-SFX-001..006 Proposed, contract schema drafts, canonicalization and metrics specs, gap analysis | P1 | [T-IGX-037-C](../../../../governance/tickets/T-IGX-037-C.md) | Published (PR #486, `9a1dee280`) |
+| W2 | SFX-P3-01..02 | UX design, prototype Artifact, usability protocol + round 0, GEN set seal | P2-01 / P2-02 | [T-IGX-037-D](../../../../governance/tickets/T-IGX-037-D.md) | Published (PR #487, `c323dbd41`) |
+| W2 | SFX-P4-A01..A02 | Proposal-only IDE toolkit v0 in `agent-env/` + regenerated adapters | P2-02 | [T-IGX-037-E](../../../../governance/tickets/T-IGX-037-E.md) | Published (PR #487, #493, #496, #498); Operator walkthrough open |
 | W3 | SFX-P4-B01..B02, SFX-P5-01..07 | Agent generation in `sync_agent_env.py`, role_registry entries; Tier-2 package, contracts, canonicalizer, persistence adapters, Tier-3 host, service + CLI v0 | GATE-SFX-ENTRY | TBD (post-freeze) | Blocked |
 | W4 | SFX-P6-01..03, P7-01..04, P8-01..03 | Discovery, specification, session resume; resolver, blueprint/profile, integration setup, diff; engineering handoff (scaffold, jobs, agentic) | W3 (P8-03 also GATE-SEF-CONSUME) | TBD (post-freeze) | Blocked |
 | W5 | SFX-P9-01..05, P10-01..08 | Test planner, self-escalation / supply-chain / isolation / adversarial gates; Studio API, MCP, parity suite, web, SPA hosting, IDE toolkit v1 | W4 (P10-04 also OD-SFX-05) | TBD (post-freeze) | Blocked |
