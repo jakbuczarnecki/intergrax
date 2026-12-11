@@ -31,11 +31,22 @@ _T_IGX_236_A_ADDED: frozenset[str] = frozenset(
 )
 _T_IGX_236_A_REMOVED: frozenset[str] = frozenset({"intergrax/runtime/events/trace_bridge.py"})
 
+# Membership added by the AFS-W3-22 KR-15 re-pin (2c3c6b23f): five heuristic hits, not compatibility shims.
+_AFS_W3_22_KR15_ADDED: frozenset[str] = frozenset(
+    {
+        "intergrax/applications/_shared/hosted_asgi_serving.py",
+        "intergrax/applications/_shared/queue_active_work.py",
+        "intergrax/runtime/adaptive/agent_design_search/promotion_approvals.py",
+        "intergrax/runtime/adaptive/agent_design_search/promotion_owner_adapters.py",
+        "intergrax/runtime/adaptive/agent_design_search/sqlite_experience_store.py",
+    }
+)
+
 
 def test_ec04_fixture_matches_ec03_exact_accepted_membership() -> None:
     accepted = load_replay_x_accepted_shim_delta()
     expected_add, expected_remove = _ec03_accepted_sets()
-    assert frozenset(accepted.added_paths) == expected_add | _T_IGX_236_A_ADDED
+    assert frozenset(accepted.added_paths) == expected_add | _T_IGX_236_A_ADDED | _AFS_W3_22_KR15_ADDED
     assert frozenset(accepted.removed_paths) == expected_remove | _T_IGX_236_A_REMOVED
 
 

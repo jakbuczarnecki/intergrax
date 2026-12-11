@@ -84,6 +84,18 @@ def cmd_merge(args: argparse.Namespace) -> int:
     return agent_merge.main(args.merge_argv, action=args.command)
 
 
+def cmd_tier(args: argparse.Namespace) -> int:
+    from scripts.governance import agent_merge
+
+    return agent_merge.tier_main(args.merge_argv)
+
+
+def cmd_authorize(args: argparse.Namespace) -> int:
+    from scripts.governance import agent_merge
+
+    return agent_merge.authorize_main(args.merge_argv)
+
+
 def cmd_review_record(args: argparse.Namespace) -> int:
     from scripts.governance.igx_gov import review_record
 
@@ -156,6 +168,16 @@ def main(argv: list[str] | None = None) -> int:
     ):
         sub.add_parser(name, help=text, add_help=False).set_defaults(func=cmd_merge)
     sub.add_parser(
+        "tier",
+        help="Read-only: the merge tier of --paths a b c or of --diff (HEAD against origin/development)",
+        add_help=False,
+    ).set_defaults(func=cmd_tier)
+    sub.add_parser(
+        "authorize",
+        help="Operator only: sign a merge authorization for <pr>@<full 40-hex SHA> (run in your own terminal)",
+        add_help=False,
+    ).set_defaults(func=cmd_authorize)
+    sub.add_parser(
         "review-record",
         help="Reviewer: record 'Review: PASS @ <sha>' in the PR ticket and push it (T-IGX-178-A)",
         add_help=False,
@@ -178,7 +200,17 @@ def main(argv: list[str] | None = None) -> int:
     ).set_defaults(func=cmd_worktrees)
 
     args, rest = parser.parse_known_args(argv)
-    if args.command in {"merge", "pr-ready", "review-record", "review-run", "publish-run", "worktrees", "tests"}:
+    if args.command in {
+        "merge",
+        "pr-ready",
+        "review-record",
+        "review-run",
+        "publish-run",
+        "worktrees",
+        "tests",
+        "tier",
+        "authorize",
+    }:
         args.merge_argv = rest
     elif rest:
         parser.error(f"unrecognized arguments: {' '.join(rest)}")

@@ -195,9 +195,9 @@
         "tests/integration/applications/architecture/test_harden_1c_durable_problem_restart_proof.py"
       ],
       "negative_test_id": "NT-KR-07-01",
-      "evidence_delta": "Run of 2026-12-10 @ 26264b1e28e7feb156bf805a1e567073a6fe457b (.tmp/proof/afs-t1/run1/pytest.log): tests/unit/tools/test_document_store_surface_wiring.py passed (the registered ConditionalDocumentStore defect, fixed by 162d58ab4, does not reproduce in it). NOT marked FIXED: the registered job durable-diagnostics-external-proof was not shown green. It needs a MongoDB replica set (not run here), and its last dispatch seen (run 48397354105, head e3d7389e8 of PR #1376) failed in 'Diagnostic concurrency external proof' (2 failed, 1 passed): ObservingProblemPersistence.create/update() got an unexpected keyword argument 'indexed_subject_refs'.",
+      "evidence_delta": "Run of 2026-12-10 @ 26264b1e28e7feb156bf805a1e567073a6fe457b (.tmp/proof/afs-t1/run1/pytest.log): tests/unit/tools/test_document_store_surface_wiring.py passed (the registered ConditionalDocumentStore defect, fixed by 162d58ab4, does not reproduce in it). NOT marked FIXED: the registered job durable-diagnostics-external-proof was not shown green. It needs a MongoDB replica set (not run here), and its last dispatch seen (run 48397354105, head e3d7389e8 of PR #1376) failed in 'Diagnostic concurrency external proof' (2 failed, 1 passed): ObservingProblemPersistence.create/update() got an unexpected keyword argument 'indexed_subject_refs'. AFS-W3-22: #1419 (c44eadcab) added indexed_subject_refs to the HARDEN-2A worker wrapper (the TypeError source); the job durable-diagnostics-external-proof needs a MongoDB replica set and no green run exists, so the row stays FIX-OPEN until a green dispatch is cited.",
       "red_class": "FIX-OPEN",
-      "class_basis": "still red in source: HARDEN-2A worker ObservingProblemPersistence.create(self, record) and update(self, record, *, expected_version) (tests/integration/applications/architecture/harden_2a_concurrency_proof_worker.py:173,180) do not accept indexed_subject_refs, which intergrax/runtime/diagnostics/problem_lifecycle.py:456-459 and 498-502 pass (TypeError); last dispatch run 48397354105 failed (2 failed, 1 passed); no green run of the job exists; mapped to the W3 fix task",
+      "class_basis": "source fixed, job unproven: HARDEN-2A worker ObservingProblemPersistence.create/update now accept indexed_subject_refs (tests/integration/applications/architecture/harden_2a_concurrency_proof_worker.py:173-199, #1419 c44eadcab); the job durable-diagnostics-external-proof needs a MongoDB replica set, its last dispatch seen (run 48397354105, before #1419) failed (2 failed, 1 passed) and no green run exists; mapped to the W3 fix task",
       "afs_task": "AFS-W3-22",
       "measured_red_count": 2
     },
@@ -236,7 +236,8 @@
       "negative_test_id": "NT-KR-08-01",
       "red_class": "FIX-OPEN",
       "class_basis": "expected red only on a PR that changes a product path (ACT-N11, train-only); not a baseline red; mapped to the W3 fix task",
-      "afs_task": "AFS-W3-22"
+      "afs_task": "AFS-W3-22",
+      "evidence_delta": "AFS-W3-22 at c44eadcab: the 15 registered nodes are green (test_evol_x_real_repo_fresh_clone.py 15 passed with --basetemp=D:/t; test_iiac_activation_gate.py and test_iiac_negative_guards.py passed). The red appears only on a PR that changes a product path (ACT-N11), so a green run on development is not proof of a fix; the row stays FIX-OPEN until the rebind (RB-2 / OD-AF-12, Operator decision) lands or a rebind commit with RED and GREEN evidence is cited."
     },
     {
       "id": "KR-09",
@@ -345,19 +346,22 @@
       "owner_node": "T-AF2-RW-GATES",
       "how_to_prove_env": "not ENV",
       "env_proof": "n/a",
-      "nodes": null,
-      "nodes_enumerated": false,
-      "note": "Node ids are not enumerated in the sources read.",
-      "nodes_kind": "none",
+      "nodes": [
+        "docs/project/maintainers/qualification/AFS_W3_22_KR13_NODES.md"
+      ],
+      "nodes_enumerated": true,
+      "note": "The 77 node ids are enumerated in AFS_W3_22_KR13_NODES.md (run at d39a520dd); nodes_kind evidence_file.",
+      "nodes_kind": "evidence_file",
       "file_scope": [
-        "tests/qualification/platform_domain_completeness/"
+        "tests/unit/platform_proofs/scenarios/ai_incident_investigation/"
       ],
       "negative_test_id": "NT-KR-13-01",
-      "evidence_delta": "#1374 merged on development (ae162f9bf): the incident scenario tests are green; the registered file_scope tests/qualification/platform_domain_completeness/ does not exist. Class unchanged (not re-run in R4b). Re-measured at 4c9470ddc (AFS-W2-05): tests/unit/platform_proofs/scenarios/ai_incident_investigation = 285 passed, 9 skipped, 0 failed.",
-      "red_class": "FIX-OPEN",
-      "class_basis": "incident scenario directory re-measured at 4c9470ddc: tests/unit/platform_proofs/scenarios/ai_incident_investigation gave 285 passed, 9 skipped (P0-B skips), 0 failed, and #1374 (ae162f9bf) merged; but the 77 registered reds were never enumerated and the registered file_scope path does not exist, so closure to FIXED needs the nodes enumerated; mapped to the W3 fix task to confirm and mark FIXED",
+      "evidence_delta": "AFS-W3-22 enumeration (docs/project/maintainers/qualification/AFS_W3_22_KR13_NODES.md): at d39a520dd the incident directory has exactly 77 red nodes (the registered count). At the pre-fix prefix f310354df (parent of #1354) 75 of them are RED; at 8b6531c79 all 75 are GREEN (75 passed). The other 2 (test_architecture_scaffold_gate.py::test_platform_execution_persists_terminal_runtime_event and ::test_tenant_invariant_standalone) are red at d39a520dd and green at f310354df and at 8b6531c79 (3 passed with the baseline node). Fixing commits for the 75: 79279df90 (#1354), ae162f9bf (#1374). Earlier: 285 passed, 9 skipped, 0 failed for the whole directory at c44eadcab.",
+      "red_class": "FIXED",
+      "class_basis": "all 77 registered reds enumerated at d39a520dd; 75 RED at the pre-fix prefix f310354df and GREEN at 8b6531c79; the other 2 were fixed before f310354df and are GREEN at 8b6531c79; the incident directory has 0 failed at c44eadcab",
       "afs_task": "AFS-W3-22",
-      "measured_red_count": 0
+      "measured_red_count": 0,
+      "status": "FIXED"
     },
     {
       "id": "KR-14",
@@ -385,7 +389,7 @@
     },
     {
       "id": "KR-15",
-      "name": "Order-dependent reds in combined runs (G-24): 14 COMPAT-X, `audit_ideal_13_1`, `test_harness_evaluation_wiring`",
+      "name": "Order-dependent reds in combined runs (G-24): COMPAT-X inventory and repin gates (`audit_ideal_13_1` and `test_harness_evaluation_wiring` are green)",
       "disposition": "FIX",
       "source": "PDC handoff s5.7; PDC debt register A-13, W-04",
       "evidence": "Re-run at `26dcea239` (T-IGX-191-A, still open): 24 failed, 450 passed; every red is under `tests/qualification/compat_x/` (current-head inventory drift, unclassified candidates, new shim paths); `audit_ideal` and `test_harness_evaluation_wiring` pass in the combined run. A repair lands before G2; `T-B7-CMP-REVAL` only requalifies. Originally: All pass when run alone; a test mutates a global registry (polluter unidentified). Reproduced by the P8 auditor (debt register A-13).",
@@ -400,9 +404,12 @@
         "tests/qualification/compat_x/"
       ],
       "negative_test_id": "NT-KR-15-01",
-      "red_class": "FIX-OPEN",
-      "class_basis": "order-dependent compat_x reds (G-24), 24 failed at 26dcea239; no later fix recorded; mapped to the W3 fix task (CMP-REVAL AFS-W7-07 only requalifies)",
-      "afs_task": "AFS-W3-22"
+      "red_class": "FIXED",
+      "class_basis": "repin delivered by #1436 (RED before, GREEN after at 52405886b: 368 passed); at 8b6531c79 one node was red from a later line shift (#1485), repinned here and green (repin_delta file 25 passed); audit_ideal_13_1 and test_harness_evaluation_wiring green; mapped to the W3 fix task",
+      "afs_task": "AFS-W3-22",
+      "status": "FIXED",
+      "measured_red_count": 0,
+      "evidence_delta": "The repin and the get_steps() deprecation path are on development via #1436 (2b94ab4a2); the 17 nodes measured red at c44eadcab (343 passed, 17 failed) were RED before and GREEN after at the #1436 head 52405886b (20 compat_x files plus tests/unit/contracts/test_eval_scenario_steps_deprecation.py and tests/unit/architecture/test_rw_gates_eval_digest_denied.py: 368 passed, 0 failed). AFS-W3-22 re-run at 8b6531c79 (development after #1495), same command, once, from a copy of that tree (--basetemp=D:/t/h): 367 passed, 1 failed (1729 s). The one red, test_compat_x_pdc_x_p7_repin_delta.py::test_every_added_surface_and_exclusion_is_present_and_every_removed_one_is_gone, is a line shift introduced after #1436 by #1485 (2bd347fa0, intergrax/runtime/architecture/golden_dataset_admission.py: model_validate_json moved from line 55 to 59); this change repins that one id in tests/fixtures/compat_x/repin_pdc_x_p7_delta.json (exclusion.wire...golden_dataset_admission.py::module_level.model_validate_json:55:1 -> :59:1). After the repin, test_compat_x_pdc_x_p7_repin_delta.py alone: 25 passed; the other 19 compat_x files, the deprecation test and test_rw_gates_eval_digest_denied.py were green in the 8b6531c79 run. The full 22-file set was not re-run after the one-line repin. audit_ideal_13_1 (72 passed) and test_harness_evaluation_wiring (12 passed) are green and are no longer part of the row. The repin stays drift-sensitive: a later product change that shifts a pinned line reds it again."
     },
     {
       "id": "KR-16",
@@ -511,18 +518,19 @@
       "env_proof": "n/a",
       "nodes": null,
       "nodes_enumerated": false,
-      "note": "Exact test ids are not given.",
+      "note": "The runtime_state_event_bus case resolves to tests/unit/runtime/nexus/engine/test_runtime_state_event_bus.py::test_runtime_state_trace_event_records_on_event_bus.",
       "nodes_kind": "none",
       "file_scope": [
         "tests/qualification/trace_x/",
         "applications/local_workspace_application/"
       ],
       "negative_test_id": "NT-KR-20-01",
-      "evidence_delta": "NOT FIXED. Batch verification .tmp/proof/af-r4b/run3 (pytest.log, junit.xml) @ ae162f9bff8b0a53019d69885e6e16033f4c5a40 (development after #1365, #1366, #1369, #1374): tests/qualification/trace_x has 3 failing nodes (test_txp4r5_q04_production_composition_registry_parity, test_txp4r5_q05_production_composition_negative_sensitivity, test_txp4r6_q02_production_composition_parity_unchanged): an unregistered composition site intergrax/runtime/nexus/execution/graph_executor.py:379 (strategy_execution_router_instantiation) after the registry anchors fixed in #1365; test_audit_ideal_depth_gate.py is green. file_scope corrected: applications/local_workspace_application/ (top-level tier-3 path).",
-      "red_class": "FIX-OPEN",
-      "class_basis": "3 failing nodes re-measured at ae162f9bf in tests/qualification/trace_x (test_txp4r5_q04, test_txp4r5_q05, test_txp4r6_q02): unregistered composition site intergrax/runtime/nexus/execution/graph_executor.py:379; NOT FIXED per evidence_delta; mapped to the W3 fix task",
+      "evidence_delta": "Re-run at 8b6531c79 (development after #1495): tests/qualification/trace_x/test_trace_x_p4_r5_closed_world.py, test_trace_x_p4_r6_closed_world.py, tests/unit/runtime/architecture/test_audit_ideal_depth_gate.py::test_audit_ideal_28_3_lkw_hybrid_daemon and tests/qualification/pdc_x/d4/test_d4_no_product_vocabulary.py: 33 passed, 0 failed (the three nodes red at ae162f9bf, txp4r5_q04, txp4r5_q05, txp4r6_q02, are green; the earlier run at 2b9dd4c47 also gave 33 passed). The runtime_state_event_bus case is tests/unit/runtime/nexus/engine/test_runtime_state_event_bus.py::test_runtime_state_trace_event_records_on_event_bus: 1 passed at 8b6531c79.",
+      "red_class": "FIXED",
+      "class_basis": "all parts re-run at 8b6531c79: the four trace_x / lkw_hybrid_daemon / d4 selections 33 passed, 0 failed, and the runtime_state_event_bus case (tests/unit/runtime/nexus/engine/test_runtime_state_event_bus.py) 1 passed; mapped to the W3 fix task",
       "afs_task": "AFS-W3-22",
-      "measured_red_count": 3
+      "measured_red_count": 0,
+      "status": "FIXED"
     },
     {
       "id": "KR-21",
@@ -588,7 +596,7 @@
       "class_basis": "re-run at 4c9470ddc: 15 passed, 1 skipped, 1 failed of the three files (registered: 11 red); the remaining red is an unsynced optional extra",
       "afs_task": "AFS-W3-22",
       "status": "NARROWED",
-      "evidence_delta": "Run at 4c9470ddc: `pytest` on the three file_scope files = 1 failed, 15 passed, 1 skipped. The failure `test_mcp_enabled_factory_mounts_mcp_route_when_available` raises MCPDependencyError (fastmcp not installed in this worktree, extra `mcp` not synced); not proven ENV, mapped to AFS-W3-22.",
+      "evidence_delta": "Run at c44eadcab: pytest on the three file_scope files = 15 passed, 1 skipped, 1 failed. The failure test_mcp_surface_opt_in_runtime.py::test_mcp_enabled_factory_mounts_mcp_route_when_available raises MCPDependencyError (extra `mcp` / FastMCP not synced); with `uv run --extra mcp` the same node passed (1 passed). The registered 11 reds are no longer reproduced. Not PROVEN-ENV: that needs disposition ENV and env_proof PROVEN_HERE (material per AF_ROUTINE_TASKS_ADDENDUM.md).",
       "registered_red_count": 11,
       "measured_red_count": 1
     },
@@ -856,7 +864,7 @@
     "PROVEN-ENV": "environment cause proven by a run (env_proof PROVEN_HERE) with a cited path; may stay red at M3",
     "PENDING-ENV": "ENV by cause but no proof reference yet; pending_reason states what is missing; not allowed to stay red at M3 until proven; owned by AFS-W3-22 (prove or reclassify)",
     "NARROWED": "re-measured smaller (0 < measured_red_count < registered_red_count) but not green; status NARROWED; mapped to a W3 fix task",
-    "FIX-OPEN": "FIX row whose fix is not landed, or not yet confirmed against the registered set (KR-13: scenario directory green but the registered reds were never enumerated); mapped to a W3 fix task",
+    "FIX-OPEN": "FIX row whose fix is not landed, or not yet confirmed against the registered set (for example KR-07: source fixed, external job not yet shown green); mapped to a W3 fix task",
     "OUT": "excluded by a cited Operator decision (operator_decision); never set by an agent, a candidate is recorded as out_proposal"
   },
   "afs_fix_task": "AFS-W3-22",
@@ -867,8 +875,8 @@
     "classified_at_sha": "4c9470ddc",
     "unclassified": 0,
     "counts": {
-      "FIX-OPEN": 10,
-      "FIXED": 12,
+      "FIX-OPEN": 7,
+      "FIXED": 15,
       "NARROWED": 1,
       "PENDING-ENV": 6,
       "PROVEN-ENV": 4

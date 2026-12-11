@@ -339,7 +339,9 @@ def test_proven_env_follows_the_requirement_written_in_the_register() -> None:
             {**json.loads(t), "rows": [*json.loads(t)["rows"], {"id": "KR-03", "disposition": "ENV"}]}
         ),
         lambda t: json.dumps({**json.loads(t), "status_values": {"FIXED": "x"}}),  # a changed top-level value
-        lambda t: json.dumps({**json.loads(t), "extra": 1}),  # a new top-level key
+        lambda t: json.dumps({**json.loads(t), "extra": 1}),  # a new top-level key that is not a meta_ annotation
+        lambda t: json.dumps({**json.loads(t), "extra": {"a": 1}}),  # a nested new top-level value
+        lambda t: json.dumps({**json.loads(t), "exemptions": 1}),  # a new top-level key that names an exemption
         lambda t: "{not json",
         lambda t: "[]",
     ],

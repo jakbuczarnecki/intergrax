@@ -54,10 +54,12 @@ decision; 125 tool failure.
 from __future__ import annotations
 
 import argparse
+import ctypes
 import fnmatch
 import hashlib
 import json
 import math
+import os
 import re
 import subprocess
 import sys
@@ -67,7 +69,7 @@ import tomllib
 import xml.etree.ElementTree as ET  # noqa: S405 - JUnit from our own CI artifact
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path, PurePosixPath
 from typing import Any
 from urllib.parse import urlsplit
@@ -182,6 +184,9 @@ class Policy:
     test_roots: tuple[str, ...] = ()
     test_excluded: tuple[str, ...] = ()
     test_exempt: tuple[str, ...] = ()
+    auth_namespace: str = ""
+    auth_max_age_hours: int = 72
+    auth_signers: tuple[str, ...] = ()
 
 
 # Authority paths: never elevated (an ``elevated`` entry matching one makes the policy invalid).
@@ -190,6 +195,80 @@ AUTHORITY_PATHS = (
     "scripts/governance/agent_merge.py", "scripts/governance/igx_gov/", "scripts/governance/session_identity.py",
     "scripts/governance/sync_agent_env.py", "agent-env/", ".claude/", ".cursor/", "governance/TRUSTED_POLICY_PIN.yaml",
 )  # fmt: skip
+
+
+AUTH_SCHEMA = "intergrax.operator_merge_authorization.v1"
+AUTH_PRINCIPAL = "igx-operator"
+AUTH_NAMESPACE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+AUTH_SIGNER_RE = re.compile(
+    r"(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp(?:256|384|521)|sk-ssh-ed25519@openssh\.com) ([A-Za-z0-9+/]+=*)"
+)
+AUTH_REPO_RE = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
+AUTH_PR_RE = re.compile(r"pr: ([0-9]+) @ ([0-9a-f]{40})")
+AUTH_ISSUED_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
+# Code that runs in the enforcement flow is never authorized, only hand-merged by the Operator: the guard and the hooks
+# execute code from ``scripts/`` and ``testing_support/``, git executes ``.githooks/`` (``core.hooksPath``) during the
+# guard's own commands, and agent hosts execute what their configuration directories declare (hooks, commands, MCP).
+NON_AUTHORIZABLE = (
+    "scripts/", "governance/merge_policy/", "governance/agent-control-plane/role_registry.yaml",
+    ".claude/", ".cursor/", ".codex/", ".agents/", ".githooks/",
+    "testing_support/", "pyproject.toml", "uv.lock", "uv.toml",
+)  # fmt: skip
+# Importable suffixes: a root-level file with one of them shadows what the guard imports.
+SHADOW_SUFFIXES = (".py", ".pyc", ".pyw", ".pyd", ".pth", ".so", ".dll")
+# Compiled or loadable suffixes, locked at any depth.
+LOADABLE_SUFFIXES = (".pyc", ".pyw", ".pyd", ".pth", ".so", ".dll")
+
+
+def non_authorizable(run: Runner, paths: Sequence[str]) -> list[str]:
+    """Paths no Operator authorization may cover: the listed machinery and environment files, every root-level file
+    with an importable suffix, and every path whose first segment is not a top-level entry of the base tree (a new
+    root file or directory could shadow what the guard imports), and, at any depth, every ``__pycache__`` path and
+    every path with a compiled or loadable suffix. Fails closed when the base listing is unreadable or empty."""
+    rest = [p for p in paths if not is_protected(p, NON_AUTHORIZABLE)]
+    top: set[str] = set()
+    if rest:
+        try:
+            top = {n.casefold() for n in _call(run, "git", "ls-tree", "--name-only", BASE_REF).splitlines() if n}
+        except (ToolError, OSError, subprocess.TimeoutExpired):
+            top = set()
+    locked = []
+    for p in paths:
+        if p not in rest:
+            locked.append(p)
+            continue
+        norm = p.replace("\\", "/")
+        if "__pycache__" in norm.casefold().split("/") or norm.casefold().endswith(LOADABLE_SUFFIXES):
+            locked.append(p)
+            continue
+        first = norm.split("/", 1)[0].casefold()
+        if first not in top or ("/" not in norm and first.endswith(SHADOW_SUFFIXES)):
+            locked.append(p)
+    return locked
+
+
+def _load_authorization(raw: Any) -> tuple[str, int, tuple[str, ...]]:
+    """``operator_authorization`` of the policy: (namespace, max age in hours, signer keys); no signers: inert."""
+    if raw is None:
+        return "", 72, ()
+    if not isinstance(raw, dict) or set(raw) - {"namespace", "max_age_hours", "signers"}:
+        raise ValueError("merge policy operator_authorization must be a mapping of namespace, max_age_hours, signers")
+    signers = raw.get("signers") or []
+    if not isinstance(signers, list) or not all(isinstance(s, str) for s in signers):
+        raise ValueError("merge policy operator_authorization.signers must be a list of public keys")
+    keys = []
+    for signer in signers:
+        found = AUTH_SIGNER_RE.fullmatch(" ".join(signer.split()[:2])) if len(signer.split()) >= 2 else None
+        if not found:
+            raise ValueError("merge policy operator_authorization.signers has an entry that is not a public key")
+        keys.append(f"{found.group(1)} {found.group(2)}")
+    namespace = raw.get("namespace", "")
+    age = raw.get("max_age_hours", 72)
+    if keys and not (isinstance(namespace, str) and AUTH_NAMESPACE_RE.fullmatch(namespace)):
+        raise ValueError("merge policy operator_authorization.namespace is missing or invalid")
+    if isinstance(age, bool) or not isinstance(age, int) or not 1 <= age <= 720:
+        raise ValueError("merge policy operator_authorization.max_age_hours must be 1..720")
+    return (namespace if keys else ""), age, tuple(keys)
 
 
 def load_policy(text: str) -> Policy:
@@ -228,7 +307,11 @@ def load_policy(text: str) -> Policy:
     test_exempt = tuple(str(p) for p in tests.get("exempt_name_patterns") or ())
     if unknown := [p for p in test_exempt if p not in never or "*" not in p]:
         raise ValueError(f"merge policy exempt_name_patterns must be never_agent_mergeable globs: {unknown}")
+    namespace, max_age, signers = _load_authorization(data.get("operator_authorization"))
     return Policy(
+        auth_namespace=namespace,
+        auth_max_age_hours=max_age,
+        auth_signers=signers,
         base_branch=str(data.get("base_branch") or "development"),
         protected=protected,
         required_checks=required,
@@ -511,6 +594,7 @@ class Verdict:
     required_checks: tuple[str, ...] = ()
     informational_checks: tuple[str, ...] = ()
     tiers: dict[str, str] = field(default_factory=dict)
+    authorize_hint: str = ""
 
     @property
     def tier(self) -> str:
@@ -705,6 +789,16 @@ CLASSIFIED_ENTRIES: dict[str, str] = {
     f"{_QUAL}enterprise_debt_register/": "new_file",
     "docs/audit_results/": "new_file",
 }
+# Register extension allowlist: an added key must be named ``meta_<name>`` (a non-normative annotation) and the name
+# must carry no decision, state, exemption, expiry, skip or Operator word.
+ADDED_KEY_RE = re.compile(r"meta_[a-z0-9_]+")
+RISK_KEY_RE = re.compile(
+    r"operator|exempt|waiv|expir|overrid|approv|decision|suppress|ignor|skip|deselect|allow|status|state|disposition"
+    r"|resolved|exclud|quarantin|tolerat|accept|authoriz|mandat|delegat|valid|deadline|until|effective|fix"
+    r"|(?<![a-z0-9])out(?![a-z0-9])|verdict|gate|rule|criteri|threshold|limit|budget|enforc|block|requir|proof",
+)
+# A string that talks about a decision or an exclusion is not an agent-set note.
+RISK_VALUE_RE = re.compile(r"operator|decision|waiv|exempt|approv|authoriz|out.of.scope", re.I)
 REFRESH_KEYS = frozenset({"generated_at", "execution_sha", "read_pin", "bindings_sha256", "integration_head"})
 RESULT_KEYS = REFRESH_KEYS | {"branch", "worktree"}
 STATUS_RANK = {"NARROWED": 1, "PROVEN-ENV": 2, "FIXED": 2}
@@ -721,16 +815,81 @@ def classifier_kind(path: str) -> str | None:
     return None
 
 
-def _json_object(text: str | None) -> dict[str, Any]:
+def _no_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    names = [name for name, _ in pairs]
+    if len(set(names)) != len(names):
+        raise ValueError("duplicate JSON key")
+    return dict(pairs)
+
+
+def _json_object(text: str | None, *, strict: bool = False) -> dict[str, Any]:
     if text is None:
         raise ValueError("file is missing")
     try:
-        data = json.loads(text)
+        data = json.loads(text, object_pairs_hook=_no_duplicate_keys) if strict else json.loads(text)
     except (ValueError, RecursionError) as exc:
+        if str(exc) == "duplicate JSON key":
+            raise
         raise ValueError(f"not parseable JSON ({type(exc).__name__})") from exc
     if not isinstance(data, dict):
         raise ValueError("top level is not a JSON object")
     return data
+
+
+def _strict_equal(a: Any, b: Any) -> bool:
+    """Equality that keeps bool, int and float apart (``True == 1`` is not equal here), recursively."""
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(_strict_equal(a[k], b[k]) for k in a)
+    if isinstance(a, list):
+        return len(a) == len(b) and all(_strict_equal(x, y) for x, y in zip(a, b, strict=True))
+    return bool(a == b)
+
+
+def _added_problem(
+    key: str,
+    value: Any,
+    where: str,
+    classes: tuple[re.Pattern[str], ...],
+    existing: Sequence[str] = (),
+    *,
+    numbers_only: bool = False,
+) -> str | None:
+    """None when an added key with its value is an annotation (``meta_<name>`` without a risk word that neither equals
+    nor contains an existing key of its object; a number, a text or a list of them, only numbers at the top level; a
+    text names no decision and no class of ``classes``); else the reason."""
+    if not ADDED_KEY_RE.fullmatch(key) or RISK_KEY_RE.search(key[5:]):
+        return f"{where}: an added key must be meta_<name> without a decision, state, exemption or skip word"
+    if any(len(name) >= 3 and name.casefold() in key[5:] for name in existing):
+        return f"{where}: an added key must not repeat the name of an existing key"
+    for item in value if isinstance(value, list) else [value]:
+        if isinstance(item, bool) or not isinstance(item, str | int | float):
+            return f"{where}: an added value must be a number, a text or a list of them"
+        if numbers_only and isinstance(item, str):
+            return f"{where}: an added top-level value must be a number or a list of numbers"
+        if isinstance(item, float) and not math.isfinite(item):
+            return f"{where}: an added number is not finite"
+        if isinstance(item, str) and (
+            RISK_VALUE_RE.search(item) or any(c.search(item.strip().upper()) for c in classes)
+        ):
+            return f"{where}: an added text names a decision or a class"
+    return None
+
+
+def _class_patterns(rows: list[dict[str, Any]], top: dict[str, Any]) -> tuple[re.Pattern[str], ...]:
+    """The words of the register's own vocabulary that no annotation may contain: OUT, the dispositions of the rows,
+    the status names, and the keys and texts of the top-level vocabulary (``status_values``-like objects, lists)."""
+    words = {"OUT", *STATUS_RANK}
+    words |= {r["disposition"].strip().upper() for r in rows if isinstance(r.get("disposition"), str)}
+    for key, value in top.items():
+        if key == "rows":
+            continue
+        if isinstance(value, dict):
+            words |= {str(k).strip().upper() for k in value}
+        elif isinstance(value, list):
+            words |= {v.strip().upper() for v in value if isinstance(v, str)}
+    return tuple(re.compile(rf"(?<![A-Z0-9]){re.escape(w)}(?![A-Z0-9])") for w in sorted(words) if len(w) >= 2)
 
 
 def _same_except(old: Any, new: Any, keys: frozenset[str], where: str = "$") -> str | None:
@@ -756,27 +915,43 @@ def _same_except(old: Any, new: Any, keys: frozenset[str], where: str = "$") -> 
 
 
 def _classify_register(old: str | None, new: str | None) -> str | None:
-    before, after = _json_object(old), _json_object(new)
-    if set(before) != set(after):
-        return "top-level keys differ"
-    for key in before:
-        if key != "rows" and before[key] != after[key]:
-            return f"top-level {key!r} changed"
+    """A pure annotation extension (added ``meta_`` top-level keys holding numbers, added ``meta_`` row fields holding
+    numbers or texts) on top of the transitions accepted before: a status raised with its evidence, evidence and note
+    text, fewer failing nodes. Everything else (a removed or changed key, row or field, an added row, any other
+    addition, duplicate JSON keys, bool/int confusion) is refused. A value added here is frozen: a later change or
+    removal of it is Operator tier."""
+    before, after = _json_object(old, strict=True), _json_object(new, strict=True)
+    if set(before) - set(after):
+        return "a top-level key was removed"
     rows = [before.get("rows"), after.get("rows")]
     if not all(
         isinstance(r, list) and all(isinstance(x, dict) and isinstance(x.get("id"), str) for x in r) for r in rows
     ):
         return "rows are not a list of rows with a string id"
-    old_rows = {r["id"]: r for r in rows[0]}
-    new_rows = {r["id"]: r for r in rows[1]}
-    if len(old_rows) != len(rows[0]) or len(new_rows) != len(rows[1]) or set(old_rows) != set(new_rows):
-        return "a row was added or removed, or an id is not unique"
+    old_rows = {r["id"].strip(): r for r in rows[0]}
+    new_rows = {r["id"].strip(): r for r in rows[1]}
+    if len(old_rows) != len(rows[0]) or len(new_rows) != len(rows[1]):
+        return "an id is not unique (after stripping whitespace)"
+    if set(new_rows) != set(old_rows):
+        return "a row was added or removed: a new row registers a new tolerated red"
+    classes = _class_patterns(rows[0], before)
+    for key in sorted(set(after) - set(before)):
+        found = _added_problem(key, after[key], f"$.{key}", classes, list(before), numbers_only=True)
+        if found is not None:
+            return found
+    for key in before:
+        if key != "rows" and not _strict_equal(before[key], after[key]):
+            return f"top-level {key!r} changed"
     allowed = after.get("status_values")
     for rid, row in new_rows.items():
         was = old_rows[rid]
         for key in sorted(set(was) | set(row)):
             a, b = was.get(key, _MISSING), row.get(key, _MISSING)
-            if a == b:
+            if a is not _MISSING and b is not _MISSING and _strict_equal(a, b):
+                continue
+            if a is _MISSING and key not in ("status", "evidence_delta", "note", "nodes"):
+                if (found := _added_problem(key, b, f"row {rid}.{key}", classes, list(was))) is not None:
+                    return found
                 continue
             if key == "status":
                 if not (isinstance(b, str) and b in STATUS_RANK and isinstance(allowed, dict) and b in allowed):
@@ -872,11 +1047,11 @@ def _exists(run: Runner, rev: str, path: str) -> bool | None:
 
 def demoted_paths(run: Runner, head: str, files: Sequence[str], tiers: dict[str, str]) -> dict[str, str]:
     """Elevated paths of a moved entry whose change no classifier recognizes: path -> reason (Operator tier)."""
+    out: dict[str, str] = {}
     todo = [(f, k) for f in files if tiers.get(f) == "elevated" and (k := classifier_kind(f))]
     if not todo:
-        return {}
+        return out
     mb = _call(run, "git", "merge-base", BASE_REF, head).strip()
-    out: dict[str, str] = {}
     for path, kind in todo:
         old, new = _blob(run, mb, path), _blob(run, head, path)
         if old is None or new is None:
@@ -1187,6 +1362,139 @@ def check_review(run: Runner, head: str, body: str, session: str, verdict: Verdi
         verdict.fail(f"C4: change after the reviewed sha {reviewed[:12]}; re-review required")
 
 
+AUTHORIZATION_DIR = "authorization"
+
+
+def authorization_root(repo: Path = REPO) -> Path:
+    """Where the signed Operator authorizations live: under the review proof root of the main checkout."""
+    return review_proof_root(repo) / AUTHORIZATION_DIR
+
+
+def parse_authorization(text: str) -> tuple[str, str, datetime, list[tuple[int, str]]]:
+    """(repo, base, issued, [(pr, head)]) of an authorization record; any other shape is a ValueError."""
+    lines = text.split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    if len(lines) < 5 or lines[0] != AUTH_SCHEMA:
+        raise ValueError("not an authorization record")
+    values = []
+    for line, name in zip(lines[1:4], ("repo", "base", "issued"), strict=True):
+        if not line.startswith(f"{name}: "):
+            raise ValueError(f"missing {name} line")
+        values.append(line[len(name) + 2 :])
+    repo, base, issued = values
+    if not AUTH_REPO_RE.fullmatch(repo) or not AUTH_ISSUED_RE.fullmatch(issued):
+        raise ValueError("repo or issued line is malformed")
+    prs = []
+    for line in lines[4:]:
+        found = AUTH_PR_RE.fullmatch(line)
+        if not found:
+            raise ValueError("a line is not 'pr: <n> @ <40-hex head>'")
+        prs.append((int(found.group(1)), found.group(2)))
+    return repo, base, datetime.strptime(issued, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC), prs
+
+
+def render_authorization(repo: str, base: str, issued: datetime, prs: Sequence[tuple[int, str]]) -> str:
+    stamp = issued.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return "".join(f"{line}\n" for line in (AUTH_SCHEMA, f"repo: {repo}", f"base: {base}", f"issued: {stamp}",
+                                            *(f"pr: {n} @ {sha}" for n, sha in prs)))  # fmt: skip
+
+
+def system_tool(name: str) -> str | None:
+    """Absolute path of an OpenSSH tool in the fixed system location, never found through PATH or the cwd."""
+    if os.name == "nt":
+        buffer = ctypes.create_unicode_buffer(260)
+        if not ctypes.windll.kernel32.GetSystemDirectoryW(buffer, 260):  # type: ignore[attr-defined]
+            return None
+        path = Path(buffer.value) / "OpenSSH" / f"{name}.exe"
+    else:
+        path = Path("/usr/bin") / name
+    return str(path) if path.is_file() else None
+
+
+def run_ssh(
+    tool: str, args: Sequence[str], *, stdin: bytes | None = None, interactive: bool = False
+) -> tuple[int, bytes]:
+    """Run a system OpenSSH tool by its resolved path, outside the repository; ``OSError`` when it is not usable."""
+    exe = system_tool(tool)
+    if exe is None:
+        raise OSError(f"{tool} not found in the system location")
+    done = subprocess.run(  # noqa: S603
+        [exe, *args],
+        input=stdin,
+        stdout=subprocess.PIPE,
+        stderr=None if interactive else subprocess.PIPE,  # interactive: the passphrase prompt uses the console
+        timeout=None if interactive else 30,
+        cwd=tempfile.gettempdir(),
+        check=False,
+    )
+    return done.returncode, done.stdout or b""
+
+
+def _ssh_verify(message: bytes, signature: Path, signers: Sequence[str], namespace: str) -> str | None:
+    """None when ``ssh-keygen -Y verify`` accepts the signature of ``message`` by one of the listed keys."""
+    with tempfile.TemporaryDirectory() as tmp:
+        allowed = Path(tmp) / "allowed_signers"
+        text = "".join(f'{AUTH_PRINCIPAL} namespaces="{namespace}" {key}\n' for key in signers)
+        allowed.write_text(text, encoding="utf-8")
+        args = ["-Y", "verify", "-f", str(allowed), "-I", AUTH_PRINCIPAL, "-n", namespace, "-s", str(signature)]
+        try:
+            code, _ = run_ssh("ssh-keygen", args, stdin=message)
+            unchanged = allowed.read_text(encoding="utf-8") == text
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return f"ssh-keygen is not usable ({type(exc).__name__})"
+    if not unchanged:
+        return "the allowed-signers file changed during verification"
+    return None if code == 0 else "the signature is not by a listed signer or the record was altered"
+
+
+def authorization_problem(path: Path, policy: Policy, number: int, head: str, slug: str, now: datetime) -> str | None:
+    """None when the record at ``path`` is validly signed, for this repo, base, PR and head, and fresh; else why not."""
+    signature = path.with_name(path.name + ".sig")
+    if not signature.is_file():
+        return "unsigned: no .auth.sig next to the record"
+    try:
+        raw = path.read_bytes()
+        repo, base, issued, prs = parse_authorization(raw.decode("utf-8"))
+    except (OSError, ValueError) as exc:
+        return f"unreadable record: {exc}"
+    if problem := _ssh_verify(raw, signature, policy.auth_signers, policy.auth_namespace):
+        return problem
+    if repo != slug or base != policy.base_branch:
+        return f"the record is for {repo}:{base}, not {slug}:{policy.base_branch}"
+    if (number, head) not in prs:
+        return "the record does not name this PR at this head"
+    if issued > now:
+        return "the record is dated in the future"
+    if now - issued > timedelta(hours=policy.auth_max_age_hours):
+        return f"the record is older than {policy.auth_max_age_hours} hours"
+    return None
+
+
+def authorization_status(
+    run: Runner, policy: Policy, number: int, head: str, root: Path, now: datetime
+) -> tuple[str, str]:
+    """``("valid", "")``, ``("absent", "")`` (no record names this PR at this head) or ``("invalid", reason)``."""
+    needle = f"pr: {number} @ {head}"
+    found: list[Path] = []
+    for path in sorted(root.glob("*.auth")) if root.is_dir() else []:
+        try:
+            if needle in path.read_text(encoding="utf-8").split("\n"):
+                found.append(path)
+        except (OSError, ValueError):
+            continue
+    if not found:
+        return "absent", ""
+    slug = _call(run, "gh", "repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner").strip()
+    reasons = []
+    for path in found:
+        why = authorization_problem(path, policy, number, head, slug, now)
+        if why is None:
+            return "valid", ""
+        reasons.append(f"{path.name}: {why}")
+    return "invalid", reasons[-1]
+
+
 def evaluate(
     run: Runner,
     policy: Policy,
@@ -1196,6 +1504,8 @@ def evaluate(
     session: str,
     allow_draft: bool = False,
     today: date | None = None,
+    auth_root: Path | None = None,
+    now: datetime | None = None,
 ) -> Verdict:
     verdict = Verdict(head=str(pr.get("headRefOid") or ""))
     head = verdict.head or ""
@@ -1209,12 +1519,33 @@ def evaluate(
     hits = [p for p, t in tiers.items() if t == "operator"]
     elevated = [p for p, t in tiers.items() if t == "elevated"]
     verdict.tiers = tiers
+    authorized = False
     if hits:
         verdict.operator_paths = hits
         verdict.operator_error = f"C8: paths outside agent_mergeable touched, Operator merge required: {hits[:8]}"
         if demoted:
             verdict.operator_error += f"; change not recognized as non-weakening: {dict(list(demoted.items())[:4])}"
-        verdict.fail(verdict.operator_error, EXIT_HUMAN)
+        # C9: an Operator-signed authorization bound to this PR and head lets the agent execute the merge; the
+        # machinery that verifies it is never authorizable, and a policy without signers keeps the feature inert.
+        state = ("inert", "")
+        if policy.auth_signers and not non_authorizable(run, files):
+            state = authorization_status(
+                run,
+                policy,
+                int(pr.get("number") or 0),
+                head,
+                auth_root if auth_root is not None else authorization_root(),
+                now or datetime.now(UTC),
+            )
+        authorized = state[0] == "valid"
+        if not authorized:
+            verdict.fail(verdict.operator_error, EXIT_HUMAN)
+            if state[0] == "absent":
+                verdict.authorize_hint = (
+                    f"AUTHORIZE: uv run python -m scripts.governance.igx_gov authorize {pr.get('number')}@{head}"
+                )
+            elif state[0] == "invalid":
+                verdict.fail(f"C9: {state[1]}", EXIT_HUMAN)
 
     if CLI_SESSION_RE.match(session):
         if error := headless_publisher_error(session, int(pr.get("number") or 0), expect_sha):
@@ -1255,6 +1586,10 @@ def evaluate(
         verdict.kind = "file_exchange"
         for err in check_rollup(rollup, required):
             verdict.fail(err)
+        if authorized:  # an authorized path never skips the independent review
+            verdict.kind = "operator_authorized"
+            body = str(pr.get("body") or "").replace("\r\n", "\n")
+            check_review(run, head, body, session, verdict, int(pr.get("number") or 0))
         if not SESSION_RE.match(session):
             return verdict
         check_file_exchange_role(run, head, files[0], pr, session, verdict)
@@ -1265,10 +1600,11 @@ def evaluate(
 
     for err in check_rollup(rollup, required, red_ok, informational):
         verdict.fail(err)
-    # With an operator path the PR already exits 3 and only the Operator merges it: no review is demanded for it.
-    if hits or not elevated or any(e.startswith("C2") for e in verdict.errors):
+    # With an unauthorized operator path the PR already exits 3 and only the Operator merges it: no review is
+    # demanded for it. An authorized one gets every other check, the independent review included.
+    if (hits and not authorized) or not (elevated or authorized) or any(e.startswith("C2") for e in verdict.errors):
         return verdict
-    verdict.kind = "elevated"
+    verdict.kind = "operator_authorized" if authorized else "elevated"
     body = str(pr.get("body") or "").replace("\r\n", "\n")
     check_review(run, head, body, session, verdict, int(pr.get("number") or 0))
     check_non_weakening(run, head, files, policy, verdict)
@@ -1515,6 +1851,8 @@ def run_guard(
             f"Operator-reserved paths: {verdict.operator_paths[:8]}"
         )
         _print_safe(operator_command(pr, verdict, method))
+        if verdict.authorize_hint:
+            _print_safe(verdict.authorize_hint)
     if verdict.publisher_refused:
         print(
             f"[BLOCK_PUBLICATION] PR {number}: this session may not publish it; this is not an Operator merge. "
@@ -1585,6 +1923,194 @@ def release_merged_worktree(branch: str) -> None:
         )  # fmt: skip
     except (OSError, subprocess.TimeoutExpired):
         pass
+
+
+TIER_RANK = {"product": 0, "elevated": 1, "operator": 2}
+
+
+def tier_report(
+    run: Runner, paths: Sequence[str], *, policy: Policy, head: str | None = None
+) -> tuple[dict[str, str], dict[str, str], str]:
+    """Read-only: (tier per path, reasons for the paths a classifier or the policy raises, overall tier).
+
+    With ``head`` the content classifiers also run on the change merge-base..head, exactly as the guard does."""
+    files = sorted({p.replace("\\", "/") for p in paths if p})
+    tiers = {p: path_tier(p, policy) for p in files}
+    reasons: dict[str, str] = {}
+    if head:
+        demoted = demoted_paths(run, head, files, tiers)
+        tiers.update(dict.fromkeys(demoted, "operator"))
+        reasons.update({p: f"change not recognized as non-weakening: {why}" for p, why in demoted.items()})
+    overall = max(tiers.values(), key=TIER_RANK.__getitem__, default="product")
+    return tiers, reasons, overall
+
+
+def tier_main(argv: list[str] | None = None, run: Runner = default_runner, out: Callable[[str], Any] = print) -> int:
+    """``igx_gov tier``: which tier a set of paths (or the committed diff against origin/development) would get.
+    Like the guard it fetches origin/development and reads the policy from it, never from the working tree. It
+    reports only: nothing is written, no state is kept, and the guard decides on its own. ``--diff`` reads the local
+    HEAD, so the file list of a pull request may be wider."""
+    parser = argparse.ArgumentParser(prog="igx_gov tier", description=tier_main.__doc__)
+    parser.add_argument("--paths", nargs="+", default=[], metavar="PATH", help="repository-relative paths")
+    parser.add_argument(
+        "--diff", action="store_true", help=f"the committed change of HEAD against origin/{BASE_BRANCH}"
+    )
+    args = parser.parse_args(argv)
+    if not args.paths and not args.diff:
+        parser.error("give --paths or --diff")
+    try:
+        _call(run, "git", "fetch", "--quiet", "origin", f"+refs/heads/{BASE_BRANCH}:{BASE_REF}")
+        policy = load_policy(_show(run, BASE_REF, POLICY_REL))
+        paths = list(args.paths)
+        head = None
+        if args.diff:
+            head = _call(run, "git", "rev-parse", "--verify", "HEAD").strip()
+            paths += _call(run, "git", "diff", "--name-only", "--no-renames", f"{BASE_REF}...{head}").splitlines()
+            if _call(run, "git", "status", "--porcelain").strip():
+                out("[NOTE] uncommitted changes are not part of --diff")
+        tiers, reasons, overall = tier_report(run, paths, policy=policy, head=head)
+    except (ToolError, ValueError, yaml.YAMLError) as exc:
+        print(f"[FAIL] tier: {exc}", file=sys.stderr)
+        return EXIT_TOOL
+    for path, tier in tiers.items():
+        note = ""
+        if path in reasons:
+            note = f"  ({reasons[path]})"
+        elif tier == "elevated" and classifier_kind(path):
+            note = (
+                "  (content recognized as non-weakening)"
+                if head
+                else "  (content-dependent: an unrecognised change is Operator tier)"
+            )
+        out(f"{tier:9} {path}" + note)
+    raising = [p for p, t in tiers.items() if t == overall and overall != "product"]
+    out(f"overall: {overall}" + (f"; raised by: {', '.join(raising[:12])}" if raising else ""))
+    out("report only: the guard decides at merge")
+    return 0
+
+
+DEFAULT_OPERATOR_KEY = "~/.ssh/igx_operator_merge"
+SPEC_RE = re.compile(r"([0-9]+)@([0-9a-f]{40})")
+
+
+def _clean(text: str) -> str:
+    """Text for the Operator's screen: whitespace collapsed, no control or unprintable characters."""
+    return "".join(c for c in " ".join(text.split()) if c.isprintable())
+
+
+def authorize_main(
+    argv: list[str] | None = None,
+    run: Runner = default_runner,
+    out: Callable[[str], Any] = print,
+    *,
+    env: Any = None,
+    root: Path | None = None,
+    now: datetime | None = None,
+    ssh: Callable[..., tuple[int, bytes]] = run_ssh,
+) -> int:
+    """``igx_gov authorize <pr>@<40-hex head> ...``: the Operator signs a merge authorization for the exact heads.
+
+    Run it in your own terminal. It checks each head against the current head of its pull request, shows the title,
+    the Operator-tier paths and the exact payload, then signs it with ``ssh-keygen -Y sign`` using ``--key`` or
+    ``IGX_OPERATOR_KEY`` or ``~/.ssh/igx_operator_merge``. The key needs a passphrase, which ssh-keygen asks for
+    itself, and must never be loaded into an ssh-agent; no key material or passphrase is read, printed or logged."""
+    parser = argparse.ArgumentParser(prog="igx_gov authorize", description=authorize_main.__doc__)
+    parser.add_argument("specs", nargs="+", metavar="PR@SHA", help="pull request number and its full 40-hex head SHA")
+    parser.add_argument(
+        "--key", default=None, help=f"private key (env IGX_OPERATOR_KEY, default {DEFAULT_OPERATOR_KEY})"
+    )
+    args = parser.parse_args(argv)
+    env = os.environ if env is None else env
+    specs = [SPEC_RE.fullmatch(s) for s in args.specs]
+    if not all(specs):
+        print("[REFUSED] each argument must be <pr>@<40-hex head SHA>", file=sys.stderr)
+        return EXIT_FAIL
+    key = Path(args.key or env.get("IGX_OPERATOR_KEY") or DEFAULT_OPERATOR_KEY).expanduser().resolve()
+    try:
+        _call(run, "git", "fetch", "--quiet", "origin", f"+refs/heads/{BASE_BRANCH}:{BASE_REF}")
+        policy = load_policy(_show(run, BASE_REF, POLICY_REL))
+        if not policy.auth_signers:
+            print("[REFUSED] the policy lists no operator_authorization signer", file=sys.stderr)
+            return EXIT_FAIL
+        if not key.is_file():
+            print(f"[REFUSED] no key file at {key}", file=sys.stderr)
+            return EXIT_FAIL
+        if ssh("ssh-keygen", ["-y", "-P", "", "-f", str(key)])[0] == 0:
+            print("[REFUSED] the key has no passphrase; create one with a passphrase", file=sys.stderr)
+            return EXIT_FAIL
+        try:
+            loaded = ssh("ssh-add", ["-L"])[1].decode("utf-8", "replace")
+        except OSError:
+            loaded = ""  # no usable agent client: nothing is loaded
+        offered = {" ".join(line.split()[:2]) for line in loaded.splitlines()}
+        if offered.intersection(policy.auth_signers):
+            print("[REFUSED] a signer key is loaded in an ssh-agent; never ssh-add this key", file=sys.stderr)
+            return EXIT_FAIL
+        slug = _call(run, "gh", "repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner").strip()
+        prs: list[tuple[int, str]] = []
+        for spec in (s for s in specs if s):
+            number, wanted = int(spec.group(1)), spec.group(2)
+            pr = json.loads(_call(run, "gh", "pr", "view", str(number), "--json", PR_FIELDS))
+            head = str(pr.get("headRefOid") or "")
+            if head != wanted:
+                print(f"[REFUSED] PR {number}: head is {head[:12]}, not {wanted[:12]}", file=sys.stderr)
+                return EXIT_FAIL
+            if pr.get("baseRefName") != policy.base_branch:
+                print(f"[REFUSED] PR {number}: base is not {policy.base_branch}", file=sys.stderr)
+                return EXIT_FAIL
+            _call(run, "git", "fetch", "--quiet", "origin", f"refs/heads/{pr.get('headRefName')}")
+            files = changed_paths(run, pr, head)
+            tiers, reasons, _ = tier_report(run, files, policy=policy, head=head)
+            if locked := non_authorizable(run, files):
+                print(
+                    f"[REFUSED] PR {number}: {locked[:6]} is never covered by an authorization (merge machinery, "
+                    "agent or git configuration, new top-level entry or loadable file); the Operator merges it by hand",
+                    file=sys.stderr,
+                )
+                return EXIT_FAIL
+            out(f"PR #{number} @ {head}: {_clean(str(pr.get('title') or ''))}")
+            for path in (p for p, t in tiers.items() if t == "operator"):
+                out(f"  operator  {_clean(path)}" + (f"  ({_clean(reasons[path])})" if path in reasons else ""))
+            prs.append((number, head))
+    except (OSError, subprocess.TimeoutExpired, ToolError, ValueError, yaml.YAMLError, json.JSONDecodeError) as exc:
+        print(f"[FAIL] authorize: {exc}", file=sys.stderr)
+        return EXIT_TOOL
+    issued = (now or datetime.now(UTC)).replace(microsecond=0)
+    payload = render_authorization(slug, policy.base_branch, issued, prs)
+    out("payload to be signed:")
+    out(payload.rstrip("\n"))
+    folder = root if root is not None else authorization_root()
+    folder.mkdir(parents=True, exist_ok=True)
+    record = folder / f"{issued.strftime('%Y%m%dT%H%M%SZ')}.auth"
+    if record.exists():
+        print(f"[REFUSED] {record.name} exists; wait a second and run again", file=sys.stderr)
+        return EXIT_FAIL
+    signature = record.with_name(record.name + ".sig")
+    try:
+        sig_bytes = sign_payload(ssh, key, policy, payload.encode("utf-8"))
+    except (OSError, subprocess.TimeoutExpired, ValueError) as exc:
+        print(f"[FAIL] authorize: {exc}; nothing was recorded", file=sys.stderr)
+        return EXIT_FAIL
+    record.write_bytes(payload.encode("utf-8"))
+    signature.write_bytes(sig_bytes)
+    out(f"signed: {record}")
+    return 0
+
+
+def sign_payload(ssh: Callable[..., tuple[int, bytes]], key: Path, policy: Policy, payload: bytes) -> bytes:
+    """The signature of ``payload``, which is signed from memory (stdin) never from a file an agent could rewrite,
+    and verified against those same bytes before anything is written. ``ValueError`` when it cannot be trusted."""
+    code, signature = ssh(
+        "ssh-keygen", ["-Y", "sign", "-n", policy.auth_namespace, "-f", str(key)], stdin=payload, interactive=True
+    )
+    if code != 0 or not signature:
+        raise ValueError("signing failed")
+    with tempfile.TemporaryDirectory() as tmp:
+        sig_file = Path(tmp) / "payload.sig"
+        sig_file.write_bytes(signature)
+        if problem := _ssh_verify(payload, sig_file, policy.auth_signers, policy.auth_namespace):
+            raise ValueError(f"the new signature does not verify: {problem}")
+    return signature
 
 
 MAX_WAIT_MINUTES = 30

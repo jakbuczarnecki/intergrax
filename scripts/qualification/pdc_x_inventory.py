@@ -300,6 +300,7 @@ QUALIFICATION_FOUNDATION: Final[frozenset[str]] = frozenset(
         "ebh_5",
         "ebh_6",
         "ebh_7",
+        "enterprise_campaign",
         "ent_audit_x",
         "evol_x",
         "existing_capability_configuration",

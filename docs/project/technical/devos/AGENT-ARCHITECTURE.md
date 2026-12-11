@@ -17,9 +17,9 @@ Generated matrix: [`MATRIX.md`](../../../../governance/agent-control-plane/MATRI
 |------|--------------|-------------|-------|
 | orchestrator | no | guarded | Routes intent, spawns subagents; merges only via `igx_gov merge` |
 | architect-planner | no | - | Package scope, write set |
-| implementer | yes | - | Own branch, scope-bound |
+| implementer | yes | guarded (own ordinary change, top-level session only) | Own branch, scope-bound; a sub-agent never merges |
 | tester | no | - | Verification checkpoint |
-| reviewer | no (`review_record_only`) | guarded | Writes only via `igx_gov review-record`; not G6 |
+| reviewer | no (`review_record_only`) | guarded (not own implementation) | Writes only via `igx_gov review-record`; not G6 |
 | independent-quality-auditor | no | - | Separate session; `declares_g6_pass: false` |
 | integrator | yes (own integration branch) | - | Cursor runtime only |
 

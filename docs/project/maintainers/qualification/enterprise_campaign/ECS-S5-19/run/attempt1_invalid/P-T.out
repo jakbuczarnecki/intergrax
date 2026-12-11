@@ -1,0 +1,12 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- D:\Projekty\intergrax\.claude\worktrees\agent-ac4db4da447a5eaa9\.venv\Scripts\python.exe
+rootdir: D:\Projekty\intergrax\.claude\worktrees\agent-ac4db4da447a5eaa9
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 92 items
+
+============================ no tests ran in 2.48s ============================
+ERROR: Unknown config option: cache_dir
+
+

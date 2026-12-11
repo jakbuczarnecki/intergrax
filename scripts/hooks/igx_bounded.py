@@ -4,6 +4,9 @@ This is a command wrapper, not a scheduler: the host (``run_in_background: true`
 completion notification. The wrapper adds what a bare command lacks:
 
 * a time limit: at the limit the whole process tree is ended and the state is ``timeout`` (exit 124);
+* a progress check: a tree that uses no processor time and writes no output for ``--stall`` seconds (default 1200,
+  ``0`` = off) is ended the same way with a ``stalled`` note; a command that works is never ended before its limit,
+  and while it works the record carries ``progress_at``;
 * an end state on disk, ``<dir>/<name>.task.json``: ``success`` | ``error`` | ``timeout`` | ``cancelled``;
   a record left ``running`` by a wrapper that no longer lives is reported (and rewritten) as ``cancelled``;
 * no duplicates: ``run`` refuses a name that is still running (exit 3) and a name that already has a result
@@ -13,8 +16,8 @@ completion notification. The wrapper adds what a bare command lacks:
 
 Usage::
 
-    python scripts/hooks/igx_bounded.py run --name <task> --limit <seconds> [--dir <dir>] [--rerun]
-        [--goal <id> --epoch <n>] -- <command...>
+    python scripts/hooks/igx_bounded.py run --name <task> --limit <seconds> [--stall <seconds>] [--dir <dir>]
+        [--rerun] [--goal <id> --epoch <n>] -- <command...>
     python scripts/hooks/igx_bounded.py status [--dir <dir>] [--json]   (json: pid and alive per task)
     python scripts/hooks/igx_bounded.py cancel --name <task> [--dir <dir>]
 
@@ -41,6 +44,10 @@ EXIT_NOT_STARTED = 125
 EXIT_RUNNING = 3
 EXIT_HAS_RESULT = 4
 MAX_LIMIT_S = 86400
+DEFAULT_STALL_S = 1200.0  # no processor time and no output for this long: the command waits for nothing that comes
+SAMPLE_S = 30.0
+BEAT_S = 60.0
+IDLE_CPU_S = 0.05  # processor seconds that count as work: a polling wait accumulates them, a dead wait never does
 FINAL = ("success", "error", "timeout", "cancelled")
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
 _WINDOWS = os.name == "nt"
@@ -169,6 +176,67 @@ def _job_for(process: subprocess.Popen) -> object | None:
     return job
 
 
+def _cpu_seconds(job: object | None, process: subprocess.Popen) -> float | None:
+    """Processor time the whole command tree has used so far; ``None`` when this host cannot tell."""
+    if _WINDOWS:
+        if not job:
+            return None
+        import ctypes
+        from ctypes import wintypes
+
+        info = (ctypes.c_int64 * 6)()  # JOBOBJECT_BASIC_ACCOUNTING_INFORMATION: user and kernel time come first
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        if not kernel.QueryInformationJobObject(wintypes.HANDLE(job), 1, ctypes.byref(info), ctypes.sizeof(info), None):
+            return None
+        return (info[0] + info[1]) / 1e7
+    total, found = 0.0, False
+    for stat in Path("/proc").glob("[0-9]*/stat"):
+        try:
+            fields = stat.read_text(encoding="utf-8", errors="replace").rsplit(")", 1)[1].split()
+        except (OSError, IndexError):
+            continue
+        if len(fields) > 13 and fields[3] == str(process.pid):  # the session the command was started in
+            total, found = total + int(fields[11]) + int(fields[12]), True
+    return total / os.sysconf("SC_CLK_TCK") if found else None
+
+
+def _wait(
+    process: subprocess.Popen,
+    limit: float,
+    stall: float,
+    sample: Callable[[], tuple[float, int] | None],
+    beat: Callable[[], None],
+    clock: Callable[[], float] = time.monotonic,
+    interval: float = SAMPLE_S,
+) -> tuple[int | None, str]:
+    """Wait for the command: ``(exit code, "")``, or ``(None, "limit" | "stalled")`` when it must be ended.
+
+    The limit bounds a command that works; it says nothing about one that stopped. Progress is what the tree itself
+    shows: processor time used, or output written. A command that shows neither for ``stall`` seconds is not a long
+    test, it is waiting for something that will not come. Any work, however long or slow (a wait that polls counts),
+    keeps it running until the limit;
+    where the host gives no processor figure nothing is ever judged stalled.
+    """
+    began = last = clock()
+    seen = sample()
+    while True:
+        left = limit - (clock() - began)
+        if left <= 0:
+            return None, "limit"
+        try:
+            return process.wait(timeout=min(interval, left)), ""
+        except subprocess.TimeoutExpired:
+            pass
+        now, current = clock(), sample()
+        if current is None or seen is None:
+            seen, last = current, now
+        elif current[1] != seen[1] or current[0] - seen[0] >= IDLE_CPU_S:
+            seen, last = current, now
+            beat()
+        elif stall and now - last >= stall:
+            return None, "stalled"
+
+
 def _same_process(pid: int, known: object) -> bool:
     """Whether ``pid`` is live and started when the record says: never act on a pid the system gave to another."""
     started = _started_at(pid)
@@ -227,6 +295,7 @@ def run(
     rerun: bool,
     goal: str | None = None,
     epoch: int | None = None,
+    stall: float = DEFAULT_STALL_S,
 ) -> int:
     if not _NAME.match(name) or not 0 < limit <= MAX_LIMIT_S or not command:
         sys.stderr.write(
@@ -261,7 +330,7 @@ def run(
             lock.unlink(missing_ok=True)
 
     try:
-        return _run_locked(name, limit, command, directory, rerun, release, goal, epoch)
+        return _run_locked(name, limit, command, directory, rerun, release, goal, epoch, stall)
     finally:
         release()
 
@@ -275,6 +344,7 @@ def _run_locked(
     release: Callable[[], None],
     goal: str | None = None,
     epoch: int | None = None,
+    stall: float = DEFAULT_STALL_S,
 ) -> int:
     path = directory / f"{name}{SUFFIX}"
     previous = reconcile(path) if path.is_file() else None
@@ -308,6 +378,7 @@ def _run_locked(
         "started": _now(),
         "ended": None,
         "log": str(directory / f"{name}.log"),
+        "session": os.environ.get("CLAUDE_CODE_SESSION_ID", "").strip(),  # whose background work it is
     }
     if goal is not None:  # the owner of this task: a later module can tell whose producer it is
         record.update(goal=goal, epoch=epoch)
@@ -334,12 +405,31 @@ def _run_locked(
             _stop(process)
         else:
             _write(path, record)
+        log_path = directory / f"{name}.log"
+
+        def sample() -> tuple[float, int] | None:
+            cpu = _cpu_seconds(job, process)
+            try:
+                return None if cpu is None else (cpu, log_path.stat().st_size)
+            except OSError:
+                return None
+
+        def beat() -> None:  # the record's own age is the sign of life any reader may use; `cancel` keeps the last word
+            if time.time() - beaten[0] >= BEAT_S and (_read(path) or {}).get("state") == "running":
+                beaten[0] = time.time()
+                record["progress_at"] = _now()
+                _write(path, record)
+
+        beaten = [time.time()]
         try:
-            code = process.wait(timeout=limit)
-            state = "success" if code == 0 else "error"
-        except subprocess.TimeoutExpired:
-            _stop(process)
-            code, state = EXIT_TIMEOUT, "timeout"
+            code, why = _wait(process, limit, stall, sample, beat, interval=SAMPLE_S)
+            if code is None:
+                _stop(process)
+                code, state = EXIT_TIMEOUT, "timeout"
+                if why == "stalled":
+                    record["note"] = f"stalled: no processor time and no output for {int(stall)} s"
+            else:
+                state = "success" if code == 0 else "error"
         except KeyboardInterrupt:
             _stop(process)
             code, state = 130, "cancelled"
@@ -431,6 +521,7 @@ def main(argv: list[str]) -> int:
     run_parser = sub.add_parser("run", allow_abbrev=False)
     run_parser.add_argument("--name", required=True)
     run_parser.add_argument("--limit", required=True, type=float)
+    run_parser.add_argument("--stall", type=float, default=DEFAULT_STALL_S)  # 0: never end it before the limit
     run_parser.add_argument("--dir")
     run_parser.add_argument("--rerun", action="store_true")
     run_parser.add_argument("--goal")
@@ -449,7 +540,7 @@ def main(argv: list[str]) -> int:
             sys.stderr.write("igx_bounded: put `--` before the command: run --name <n> --limit <s> -- <command>\n")
             return 2
         command = args.command[1:]
-        return run(args.name, args.limit, command, directory, args.rerun, args.goal, args.epoch)
+        return run(args.name, args.limit, command, directory, args.rerun, args.goal, args.epoch, max(0.0, args.stall))
     if args.action == "status":
         return status(directory, args.json)
     return cancel(args.name, directory)

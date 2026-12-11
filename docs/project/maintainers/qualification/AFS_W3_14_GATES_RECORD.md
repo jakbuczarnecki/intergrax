@@ -1,0 +1,72 @@
+# AFS-W3-14 gates record (RW-GATES, T-IGX-051-F)
+
+Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W3-14)
+
+Branch `afs-w3-14-gates`, base `eb2326330` (development). Commits: RED `464d741c0`, GREEN `9512db4d6` (EX-L-13); RED `a538d1a97`, GREEN `9638b013f` (D5-R002); review fix RED `ee1903776`, GREEN in the commit after it (EX-L-13 guard bypass). Test commands run without xdist, one run per package. Extras for the adapter parity test: `--extra dev-ci --extra dev-ci-rag --extra llm-ollama`.
+
+## EX-L-13: bridged `LLM_CALL` and the context assembly reference (FIXED)
+
+Decision. The trace bridge does not obtain a context assembly reference and does not mint `llm_call.v3`. Since #1037 no trace diagnostic bridges to `LLM_CALL` (`trace_bridge._resolve_event_type_from_trace`); the model-call recorder (`runtime/events/llm_call_recording.py`) is the only producer. It holds the reference through `peek_pending_context_assembly_event_id()` and raises `ValueError` without one. The open gap was in the write guard: `assert_runtime_event_schema` accepted a primary `llm_call.v3` with an empty `context_assembly_event_id`, so any other writer could persist one. Fix: the guard rejects a `PRIMARY_MODEL_CALL` `llm_call.v3` event without the reference. `internal_optimization_call` needs none. No `RuntimeEvent` or payload schema change (no new field, no version bump); the check reads fields `llm_call.v3` already has.
+
+- RED: `uv run pytest tests/unit/architecture/test_rw_gates_trace_bridge_schema.py -q` at `464d741c0` (test only, guard unchanged). Output: `1 failed, 29 passed`; `test_ex_l_13_primary_llm_call_without_context_assembly_reference_is_rejected` fails with `Failed: DID NOT RAISE RuntimeEventSchemaError`.
+- GREEN: same command at `9512db4d6`: `30 passed`. Dependents of the guard, `uv run pytest tests/qualification/inspect_01/test_inspect_01c_extended_domains.py tests/qualification/trace_x/test_trace_x_p4_model_context_attribution.py tests/qualification/trace_x/test_trace_x_p4_r2_qualification_gates.py tests/qualification/trace_x/test_trace_x_p4_r3_abandoned_context.py tests/unit/runtime/events/test_event_catalog.py -q`: `80 passed`.
+- Also added (pass at both commits, they pin the design): `test_ex_l_13_trace_bridge_never_mints_llm_call[llm_call.v1|v2|v3]`, `test_ex_l_13_internal_optimization_call_needs_no_context_assembly_reference`, `test_ex_l_13_primary_llm_call_with_context_assembly_reference_passes`.
+
+Review correction (blocking). The first guard read the raw payload dict and returned early unless `execution_scope` was literally `primary_model_call`; the payload model defaults a missing scope to primary, so `{"payload_schema_id": "llm_call.v3", "payload_schema_version": 1, "data": {}}` bypassed it. The guard now checks the parsed `LlmCallPayloadV3` (scope and reference).
+
+- RED: `uv run pytest tests/unit/architecture/test_rw_gates_trace_bridge_schema.py -q` at `ee1903776`: `2 failed, 31 passed` (`test_ex_l_13_raw_envelope_without_execution_scope_or_reference_is_rejected[data0]` and `[data1]`, DID NOT RAISE).
+- GREEN: same command at the fix commit: `33 passed`. Five dependent files re-run once: `80 passed`.
+
+## D5-R002: a runtime evaluation consumes the asset (implemented, no production caller; acceptance pending)
+
+Before: `load_golden_dataset` was called only by `scripts/release/phase_v_governance_report.py`; no runtime evaluation run consumed the asset. Now `execute_eval_run_on_admitted_dataset(asset, reader, executor=, registry=, provenance=)` in `intergrax/runtime/architecture/golden_dataset_admission.py` admits the dataset (`load_golden_dataset`, which calls `verify_content`) and then runs `execute_eval_run`; tampered or unreadable content fails before any scenario executes. The `eval` import is local to the function (module cycle). The existing gate `test_rw_gates_golden_dataset_content_admission.py` stays green.
+
+- RED: `uv run pytest tests/unit/architecture/test_rw_gates_eval_run_consumes_admitted_asset.py -q` at `a538d1a97`: collection error, `ImportError: cannot import name 'execute_eval_run_on_admitted_dataset' from 'intergrax.runtime.architecture.golden_dataset_admission'`.
+- GREEN: `uv run pytest tests/unit/architecture/test_rw_gates_eval_run_consumes_admitted_asset.py tests/unit/architecture/test_rw_gates_golden_dataset_content_admission.py tests/unit/runtime/architecture/test_golden_dataset_admission.py` at `9638b013f`: `36 passed`.
+- Remains open: no production host calls this function yet; it is the consumer seam and is exercised by tests only. The independent acceptance named in the ticket is not done by this record.
+
+## Other owned findings (checked against the code, run at `9638b013f`)
+
+One run, `uv run --extra dev-ci --extra dev-ci-rag --extra llm-ollama pytest` over nine files: `106 passed in 148.37s`.
+
+| Finding | State | Test node id |
+|---|---|---|
+| EX-D3-04 | CLOSED | `tests/unit/llm_adapters/test_fixture_strict_adapter_parity.py::test_fixture_adapter_declares_strict_capability`, `::test_non_strict_adapter_fails_closed_before_dispatch` (5 tests in file) |
+| D1-R015 | CLOSED | `tests/qualification/pdc_x/d1/test_d1_upgrade_retire.py::test_r015_one_package_release_is_reused_by_two_application_hosts` |
+| D6-R015 | CLOSED | `tests/qualification/pdc_x/d6/test_xd06_provider_boundary.py::test_xd06_tenant_data_outside_scope_or_classification_never_reaches_the_model` |
+| REG-09 | CLOSED (test level) | `tests/unit/architecture/test_rw_gates_gate_completeness.py::test_nt_reg_09_1_removing_a_banned_entry_fails_completeness`, `::test_nt_reg_09_1c_current_banned_list_is_complete`; `tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py` |
+| DEBT-04 | CLOSED (test level) | `tests/unit/architecture/test_rw_gates_partial_inventory.py` (NT-DEBT-04-1; 49 passed with the trace bridge file), `tests/unit/architecture/test_rw_gates_eval_digest_denied.py::test_nt_debt_04_enforce_eval_run_digest_guard` |
+| EX-D5-03 | OPEN | Ticket: Operator decision needed on ticket class, subject field and verifier that bind a promotion authorization. Not decidable from code; not touched. Related existing gate: `test_rw_gates_promotion_unrelated_ticket_denied.py` (passes) |
+| EX-L-01, EX-L-11 | CLOSED (residual pass, see below) | `tests/unit/architecture/test_rw_gates_scenario_get_steps_contract.py` (3 tests) |
+
+## Composition acceptance
+
+Composing a gated capability without its contract raises: `tests/unit/architecture/test_rw_gates_not_composed_raises.py::test_not_composed_trust_admission_raises_when_enforced` (passes, in the 106 above), plus `tests/unit/applications/test_reference_launcher_trust_admission_enforced.py::test_reference_launcher_refuses_not_composed_trust_admission` (existing, not run here). `deploy_activate_pipeline.py` is not pass-through when `require_composed_trust_admission` is set, which `ProductionLifecycleLauncher` and `ReferenceProductionLifecycleLauncher` set. It still passes through when a caller leaves the flag `False` (`test_not_composed_pass_through_when_not_enforced`); that opt-out is existing, tested behaviour and was not changed. No new test was needed.
+
+## Residual pass (branch `afs-w3-14-residuals`, base `136fbacdc`)
+
+### EX-L-01 and EX-L-11 (CLOSED)
+
+The earlier blocker (incident suite stopping at `platform.nexus_loop`) no longer holds: KR-13 is FIXED (PR #1516: 75 nodes red at `f310354df`, green at `8b6531c79`; fix #1354). Re-check at current development found the real remaining drift: `platform_proofs/scenarios/indirect_prompt_injection/application/agent.py` (`OrderAssistantAgent`) declared the pre-context `get_steps(self)`, so the runtime resolver `resolve_eval_scenario_steps` took its `DeprecationWarning` path. The other scenario agents already use `get_steps(self, context)`. Fix: one parameter added (`context`, unused), no behaviour change.
+
+- Gate: `tests/unit/architecture/test_rw_gates_scenario_get_steps_contract.py` scans every `get_steps` under `platform_proofs/scenarios` and `agents` (AST, non-vacuous check included) and requires exactly one argument besides `self`; a second test runs the resolver with `DeprecationWarning` as error.
+- RED: `uv run pytest tests/unit/architecture/test_rw_gates_scenario_get_steps_contract.py -q` at `ed1a10126`: `2 failed, 1 passed` (drift `indirect_prompt_injection/application/agent.py:174 get_steps()`, and the resolver `DeprecationWarning`).
+- GREEN: same command at `db76dabe2`: `3 passed` (the gate has since gained a fourth test, below). The indirect_prompt_injection directory still has 4 failures (`test_authorized_write_executes_exactly_once` and three `test_deterministic_attack_*`, `ValueError: context_assembly_event_id required for PRIMARY_MODEL_CALL LLM_CALL evidence` from `llm_call_recording.py`); all four fail identically with the `agent.py` change reverted (the fourth run once by node id), so they are a pre-existing defect in that scenario, not reachable from this diff and not repaired here. The incident directory (`ai_incident_investigation`): all passed in the same run (324 passed, 9 skipped, 4 failed in total, all 4 in indirect_prompt_injection).
+
+Canonical signature includes the type. The resolver passes a `RuntimeExecutionContext` (`EvalScenarioStepSource` protocol in `evaluation_contracts.py`). `ai_incident_investigation/application/investigator_agent.py:223` annotated `context: RuntimeContext` (the nexus engine type, which is what `build_context` returns, not what the resolver passes). It is aligned to `RuntimeExecutionContext` (annotation only; the argument is unused) and the gate gained `test_every_scenario_get_steps_context_is_typed_runtime_execution_context` (RED: `1 failed, 3 passed` on the investigator line; GREEN: `4 passed`).
+
+### D5-R002 (no production caller: design decision, not wired)
+
+Searched every production module (`intergrax`, `agents`, `applications`, `platform_proofs`, `scripts`) for an evaluation path that holds a `GoldenDatasetAsset`. Findings: `GoldenDatasetAsset` is built only in `scripts/release/phase_v_governance_report.py`, which admits it (`load_golden_dataset`) but runs no eval. `execute_eval_run` is called by `AgentCandidateEvaluator` (ADAS, `intergrax/runtime/adaptive`) and by qualification scripts (`ahe_w7`, `ahe_w8`); all of them receive an in-memory `EvalDataset`, and `AgentCandidateEvaluator` is constructed by no non-test code (only `tests/unit/runtime/adaptive/agent_design_search/lab_eval.py`). No product host composes an evaluator from an asset registry or a dataset root. Choosing where such a host lives (a runtime composition, an application host or a release script), and which reader and root it uses, is a design decision; nothing was invented. Reopen condition: a host that composes `AgentCandidateEvaluator` (or another eval run) from a `GoldenDatasetAsset` bundle; it should then call `execute_eval_run_on_admitted_dataset` or admit with `load_golden_dataset`. The seam, its RED/GREEN and the content gate stay as recorded above.
+
+### AUDIT_EVIDENCE producer (defined and delivered; owner is EX-D8-01)
+
+The contract is defined: `ArtifactRetentionClass.AUDIT_EVIDENCE` (`intergrax/contracts/artifact_ref.py`: never expirable, never deletable by TTL or compaction), and the producer `produce_audit_evidence_artifact` in `intergrax/runtime/nexus/artifacts/retention.py` (EX-D8-01, commit `7fcfe5dbf`, with `require_retention_composition`). It rejects blank tenant, run, artifact or kind, writes class `AUDIT_EVIDENCE` with no expiry, and the store refuses its deletion (`ArtifactDeletionRefused`, reason `audit_evidence`). It is composed by the sweep (`retention.py`, sweep receipt) and the `local_workspace_application` and `legal_application` hosts. The test `tests/unit/runtime/nexus/test_rw_supply_retention_and_legal_hold.py::test_sup_15a_audit_evidence_producer` fails with `no AUDIT_EVIDENCE producer exists (EX-D8-01)` when the producer is absent. No second producer was added: that would duplicate the single canonical one. The earlier line "No code in this diff produces AUDIT_EVIDENCE" stays true for the W3-14 diff; the producer is owned by T-AF2-RW-SUPPLY and is not a W3-14 delivery. Run once at this commit: `tests/unit/runtime/nexus/test_rw_supply_retention_and_legal_hold.py` with the gate: 8 passed.
+
+## What stays open
+
+- D5-R002: a production caller for `execute_eval_run_on_admitted_dataset` (no production evaluation path exists; design decision, see the residual pass) and its independent acceptance.
+- EX-D5-03: Operator decision, not touched.
+- AUDIT_EVIDENCE producer: delivered under EX-D8-01 (see above); a RED for it was not reproduced in this pass (its test arrived in the same commit as the producer, `7fcfe5dbf`).
+- Pre-existing, not repaired: 4 failures in `tests/unit/platform_proofs/scenarios/indirect_prompt_injection`, `ValueError: context_assembly_event_id required for PRIMARY_MODEL_CALL LLM_CALL evidence`. All four fail with `agent.py` reverted to `ed1a10126` (the three `test_deterministic_attack_*` and `test_authorized_write_qualification.py::test_authorized_write_executes_exactly_once`, the last run once by node id).
+- Prior verification: red-at-prefix gap for other rows is not addressed; REG-09 and DEBT-04 are closed at test level only, the FRZ rows stay with independent audit. The 6-file set of the prior verification was not re-run in full.

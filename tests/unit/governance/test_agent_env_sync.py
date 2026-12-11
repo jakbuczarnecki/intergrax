@@ -259,7 +259,7 @@ def test_ordinary_change_path_is_consistent_across_sources() -> None:
 
     core = (ROOT / "agent-env" / "rules" / "intergrax-core.md").read_text(encoding="utf-8")
     assert "## Delivery (canonical; other sources point here)" in core
-    assert "No further authorization artifact exists or is needed." in core and "`igx_gov merge`" in core
+    assert "No ticket or further authorization artifact exists or is needed" in core and "`igx_gov merge`" in core
     assert "Elevated change (guard class `elevated`" in core
     registry = yaml.safe_load((ROOT / "governance/agent-control-plane/role_registry.yaml").read_text(encoding="utf-8"))
     implementer = registry["roles"]["implementer"]
@@ -281,3 +281,23 @@ def test_ordinary_change_path_is_consistent_across_sources() -> None:
             text = path.read_text(encoding="utf-8", errors="replace")
             for phrase in stale:
                 assert phrase not in text, f"{path.relative_to(ROOT)} restores Ticket First: {phrase!r}"
+
+
+# The merge right belongs to a top-level session only: registry, implementer instructions and bash guard agree,
+# while review (no shell) and certification (auditor) stay separate from merging.
+def test_subagent_merge_denial_is_consistent_across_sources() -> None:
+    import yaml
+
+    registry = yaml.safe_load((ROOT / "governance/agent-control-plane/role_registry.yaml").read_text(encoding="utf-8"))
+    assert registry["subagent_may_merge"] is False
+    assert registry["roles"]["implementer"]["merge_scope"] == "own_ordinary_change"
+    assert registry["roles"]["reviewer"]["merge_scope"] == "not_own_implementation"
+    assert "may_merge" not in registry["roles"]["independent-quality-auditor"]
+    assert registry["roles"]["independent-quality-auditor"]["declares_g6_pass"] is False
+    implementer = (ROOT / "agent-env/agents/igx-implementer.md").read_text(encoding="utf-8")
+    assert "a sub-agent never merges" in implementer
+    guard = (ROOT / "scripts/hooks/igx_bash_guard.py").read_text(encoding="utf-8")
+    assert "a sub-agent never merges (agent_id is set)" in guard
+    reviewer = (ROOT / "agent-env/agents/igx-reviewer.md").read_text(encoding="utf-8").split("---", 2)[1]
+    tools = re.search(r"^tools:\s*(.+)$", reviewer, re.MULTILINE)
+    assert tools and "Bash" not in tools.group(1)

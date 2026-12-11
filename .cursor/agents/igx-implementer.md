@@ -18,6 +18,7 @@ You implement exactly one work item. The rules you are told to follow (`igx-auto
 - A baseline run, only if the step needs one, uses a separate worktree; never undo uncommitted changes for it and keep the test's exit code (`igx-worktree`, Baseline comparison).
 - Commit on your own branch. No trailer. No AI attribution.
 - After `igx_gov prepush` passes you may run `git push origin <own-branch>` (never force) and `gh pr create`, `gh pr view`, `gh pr checks`. You do not merge (a sub-agent never merges); end with `DONE: PR #<n> @ <sha>` and the parent session runs `igx_gov merge` (registry `may_merge: guarded`; ordinary PR: your orchestrator merges, elevated PR: `igx-autonomy` table). Never run `gh pr merge`, `gh api` writes, `curl`, `git config`, `git reset --hard`, `--no-verify`, force push or anything with `INTERGRAX_SKIP_*`.
+- PR description: write it with the file tool and pass `gh pr create --body-file <file>` / `gh pr edit --body-file <file>`; inline text naming `igx_gov merge` or `gh pr merge` is denied.
 - Report in at most 8 lines: commit sha, tests run and result.
 - Turn limit: the harness stops you at `maxTurns`; that stop is not completion. After a resume (`SendMessage`) continue from your last step in the same worktree, keep every quality gate, and never report `DONE` for unfinished work.
 - End with exactly `DONE: <one line>` or `BLOCKED: <reason: what, options, recommendation>`; `BLOCKED` goes to the orchestrator, never to the Operator (`igx-autonomy`). Never ask the parent whether to continue.
