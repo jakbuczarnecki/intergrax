@@ -480,6 +480,7 @@ def test_fix_open_to_fixed_with_its_coupled_fields_is_elevated() -> None:
         ({"red_class": "PROVEN-ENV"}, "without a raised status"),  # (c) a reclassification without a transition
         ({"class_basis": "rewritten"}, "without a raised status"),
         ({"pending_reason": None}, "without a raised status"),
+        ({"until_task": "AFS-W9-01"}, "without a raised status"),  # until_task moves only with a closure
         ({"env_proof": "PROVEN_HERE"}, "without a raised status"),  # (e) a proof claimed without evidence
         ({"measured_red_count": 3}, "rose"),  # (d) a count that rises
         ({"measured_red_count": True}, "not a non-negative count"),
@@ -519,6 +520,16 @@ def test_fix_open_to_fixed_with_its_coupled_fields_is_elevated() -> None:
             },
             "removed",
         ),  # fmt: skip
+        (
+            {
+                "status": "PROVEN-ENV",
+                "evidence_delta": "x",
+                "env_proof": "PROVEN_HERE",
+                "measured_red_count": 0,
+                "until_task": "AFS-W9-01",
+            },
+            "removed",
+        ),  # fmt: skip  # a closing row may not keep or set until_task
         ({"status": "FIXED", "evidence_delta": "x", "red_class": "FIXED"}, "needs disposition FIX"),
     ],
 )
@@ -529,6 +540,16 @@ def test_a_coupled_field_moves_only_with_its_transition(change: dict, reason: st
         assert found is None
     else:
         assert found is not None and reason in found, found
+
+
+def test_until_task_is_dropped_only_together_with_a_closure() -> None:
+    old = coupled(until_task="AFS-W9-01")
+    closed = edit_row(old, "KR-05", status="PROVEN-ENV", red_class="PROVEN-ENV", env_proof="PROVEN_HERE",
+                      pending_reason=None, until_task=None, class_basis="proving run at abc",
+                      measured_red_count=0, evidence_delta="run @ abc: green")  # fmt: skip
+    assert verdict("known_red", old, closed) is None
+    alone = verdict("known_red", old, edit_row(old, "KR-05", until_task=None))
+    assert alone is not None and "'until_task' changed without a raised status" in alone, alone
 
 
 def test_a_closing_status_needs_a_zero_measured_count() -> None:

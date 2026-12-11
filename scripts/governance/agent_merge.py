@@ -944,7 +944,9 @@ _MISSING = object()
 # Without a raised status, or in another direction, a change of them stays Operator tier (a reclassification, a
 # tolerance or a lowered criterion); the one exception is ``measured_red_count`` falling, which only narrows a red.
 # The table lives here, not in the register, so the register cannot widen it.
-REGISTER_COUPLED_KEYS = frozenset({"red_class", "env_proof", "pending_reason", "class_basis", "measured_red_count"})
+REGISTER_COUPLED_KEYS = frozenset(
+    {"red_class", "env_proof", "pending_reason", "until_task", "class_basis", "measured_red_count"}
+)
 REGISTER_CLOSED_STATUSES = frozenset({"FIXED", "PROVEN-ENV"})
 # Fields a newly detected red may carry: what it is and where, never a status, proof, tolerance or exclusion.
 NEW_RED_KEYS = frozenset({
@@ -1164,7 +1166,7 @@ def _coupled_problem(rid: str, key: str, a: Any, b: Any, raised: str | None, pro
     if key == "env_proof":
         ok = raised == "PROVEN-ENV" and b == proof
         return None if ok else f"{where} may only become {proof} with status PROVEN-ENV"
-    if key == "pending_reason":
+    if key in ("pending_reason", "until_task"):
         ok = raised in REGISTER_CLOSED_STATUSES and b in (_MISSING, None)
         return None if ok else f"{where} may only be removed when the row closes"
     if key == "class_basis":
