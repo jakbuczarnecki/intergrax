@@ -1,0 +1,30 @@
+{
+  "schema_version": "iiac_evidence_index.v1",
+  "stage_id": "EVOL-X",
+  "files": {
+    "audit_scope.json": {
+      "sha256": "674de2bf45d789225fed1d4a43ced0c3e4af4f8273afbfa722e713c3809d358e",
+      "bytes": 1148
+    },
+    "findings.json": {
+      "sha256": "524c2944af2e9e27227673d7e1c8702815363bcd132802c4d1ec7ab1c508d7a7",
+      "bytes": 6154
+    },
+    "iiac_audit_session_manifest.EVOL-X.pcd_04.json": {
+      "sha256": "b053766c188ab9c48fbae7e812c79e4a89d20b9918886f5d0ce9034f4efbb37e",
+      "bytes": 3368
+    },
+    "IIAC_SESSION_HANDOFF_RECORD_EVOL_X_PCD_04.md": {
+      "sha256": "4055bee073bc8bccf5b37f7139b7dc3a0b708b5fe8a18d6ecea0eceacb85b8fa",
+      "bytes": 1304
+    },
+    "PCD_04_AUDIT_DOSSIER.md": {
+      "sha256": "413e8d47c52f9d665b78b76ddf670b915037afc6aeabcece02c5de3446f723da",
+      "bytes": 4472
+    },
+    "test_matrix.txt": {
+      "sha256": "d30c4b942f0e97d8635bd65bfee07324bc8f50fdf2818e0a44f6aeb19f42590d",
+      "bytes": 6558
+    }
+  }
+}
