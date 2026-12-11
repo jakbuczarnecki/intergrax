@@ -143,7 +143,7 @@ SEEDS: Mapping[str, Seed] = {
         f"agents/{_MARK}_seed.py", "import intergrax.tools\n", f"agents/{_MARK}_seed.py"
     ),
     "boundary-gates/check_integration_vendor_imports": _new(
-        f"intergrax/{_MARK}_seed.py", "import redis\n", f"{_MARK}_seed.py"
+        f"intergrax/rag/{_MARK}_seed.py", "import redis\n", f"{_MARK}_seed.py"
     ),
     "boundary-gates/test_g01_seam_ledger_closed_world": _new(
         f"intergrax/{_MARK}_package/leaky.py",
@@ -215,11 +215,12 @@ SEEDS: Mapping[str, Seed] = {
     ),
     "governance-policy-pin/verify_trusted_policy_pin": _edit(
         "pin mismatch",
-        # The gate hashes the blob at HEAD, so the drift is seeded on the pin side.
+        # The gate hashes the blob at HEAD, so the drift is seeded on the pin side. The digest has
+        # letters only: YAML reads an all-digit value as a number, which is a different error.
         Edit(
             "governance/TRUSTED_POLICY_PIN.yaml",
             r"(governance/policy-registry\.yaml: )[0-9a-f]+",
-            r"\g<1>" + "0" * 64,
+            r"\g<1>" + "f" * 64,
         ),
     ),
 }
