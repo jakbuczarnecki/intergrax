@@ -12,7 +12,7 @@ import time
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -42,6 +42,7 @@ from intergrax.applications._shared.production_platform_persistence import (
 )
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+from intergrax.integrations.providers.relational_store.sqlite.paths import ENV_RUNTIME_EVENTS_DB
 from intergrax.runtime.diagnostics.problem_lifecycle import (
     Problem,
     ProblemId,
@@ -78,6 +79,7 @@ from tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_pro
     _open_with_activation,
 )
 
+from governed_contractor_application.host import environment_profile, factory, main, wiring
 from governed_contractor_application.host.factory import create_governed_contractor_backend_app
 from governed_contractor_application.host.settings import GovernedContractorBackendSettings
 from governed_contractor_application.host.strict_production_serving import (
@@ -600,22 +602,66 @@ def strict_diag_final_product_host(
     tmp_path: Path,
     document_store: InMemoryDocumentStore,
     inject_violation: bool = True,
+    tenant_id: str = STRICT_DIAG_FINAL_TENANT,
 ) -> Iterator[DiagFinalHostComposition]:
     """Sanctioned STRICT GCA serving session over ``document_store``.
 
-    OTLP uses the strict test recording transport (no network export); the only
-    tenant is the activated environment, ``STRICT_DIAG_FINAL_TENANT``.
+    OTLP uses the strict test recording transport (no network export). A session
+    binds exactly one tenant, the activated environment ``tenant_id``; a proof over
+    several tenants opens one session per tenant over the same ``document_store``,
+    each with its own ``tmp_path``.
     """
+    with monkeypatch.context() as environment_patch:
+        # The strict host keeps RuntimeEvents under one default path; each
+        # session needs its own event store.
+        environment_patch.setenv(ENV_RUNTIME_EVENTS_DB, str(tmp_path / "runtime_events.db"))
+        if tenant_id != STRICT_DIAG_FINAL_TENANT:
+            _deploy_gca_into_environment(environment_patch, tenant_id)
+        with _strict_diag_final_session(
+            monkeypatch=environment_patch,
+            tmp_path=tmp_path,
+            document_store=document_store,
+            inject_violation=inject_violation,
+            tenant_id=tenant_id,
+        ) as composition:
+            yield composition
+
+
+def _deploy_gca_into_environment(monkeypatch: pytest.MonkeyPatch, environment_id: str) -> None:
+    """Give the GCA product environment profile another environment id.
+
+    The product ships one environment id and STRICT serving uses it as the
+    execution tenant, so a second tenant is a second deployment of the same
+    product profile under its own environment id. Nothing else of the profile changes.
+    """
+    build_profile = environment_profile.build_governed_contractor_environment_profile
+
+    def _build(settings: GovernedContractorBackendSettings):
+        return build_profile(settings).model_copy(update={"profile_id": environment_id})
+
+    for module in (environment_profile, factory, main, wiring):
+        monkeypatch.setattr(module, "build_governed_contractor_environment_profile", _build)
+
+
+@contextmanager
+def _strict_diag_final_session(
+    *,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    document_store: InMemoryDocumentStore,
+    inject_violation: bool,
+    tenant_id: str,
+) -> Iterator[DiagFinalHostComposition]:
     install_strict_serving_test_environment(monkeypatch, tmp_path)
     session = _open_with_activation(
         tmp_path,
-        environment=_gca_environment(),
+        environment=replace(_gca_environment(), application_environment_id=tenant_id),
         platform_document_store=document_store,
     )
     try:
         settings = strict_serving_settings(
             tmp_path,
-            execution_tenant_id=STRICT_DIAG_FINAL_TENANT,
+            execution_tenant_id=tenant_id,
             runtime_policy_bundle=_test_policy_bundle(),
         )
         app = create_governed_contractor_strict_production_asgi_app(
@@ -623,13 +669,13 @@ def strict_diag_final_product_host(
             settings=settings,
             host_runtime=_host_runtime_for_startup(
                 settings,
-                execution_tenant_id=STRICT_DIAG_FINAL_TENANT,
+                execution_tenant_id=tenant_id,
             ),
         )
         runtime = app.state.harness_runtime
         try:
             if inject_violation:
-                attach_retry_violation_injector(runtime, tenant_id=STRICT_DIAG_FINAL_TENANT)
+                attach_retry_violation_injector(runtime, tenant_id=tenant_id)
             with TestClient(app) as client:
                 yield DiagFinalHostComposition(
                     app=app,
@@ -650,11 +696,12 @@ def execute_strict_host_run(
     composition: DiagFinalHostComposition,
     *,
     message: str,
+    tenant_id: str = STRICT_DIAG_FINAL_TENANT,
 ) -> dict[str, object]:
     response = composition.client.post(
         f"{_ROUTE_PREFIX}/run",
         json=run_request_json(
-            STRICT_DIAG_FINAL_TENANT,
+            tenant_id,
             message=message,
             idempotency_key=uuid.uuid4().hex,
         ),
