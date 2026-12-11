@@ -18,6 +18,9 @@ from intergrax.context.source_inputs import ContextProviderSourceInputs
 from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
 from intergrax.contracts.model_visible_evidence import ModelVisibleEvidenceReference
 from intergrax.llm.messages import ChatMessage
+from intergrax.runtime.events.active_runtime_event_recorder import (
+    peek_active_runtime_event_recorder,
+)
 from intergrax.runtime.nexus.budget.budget_ticks import (
     enforce_wall_time_budget,
     record_planner_iteration_and_enforce,
@@ -63,8 +66,13 @@ async def assemble_iterative_tool_planner_messages(
     state: RuntimeState,
     engine: ContextEngine,
     messages: list[ChatMessage],
+    *,
+    include_tool_outputs: bool = True,
 ) -> tuple[ChatMessage, ...]:
-    """Run canonical CE assembly for the next bounded ReAct planner round."""
+    """Run canonical CE assembly for the next bounded ReAct planner round.
+
+    ``include_tool_outputs=False`` is for a call whose ``messages`` hold no assistant tool-call turns.
+    """
     assembly_request = ContextAssemblyRequest(
         trace_id=state.run_id,
         run_id=state.run_id,
@@ -83,11 +91,13 @@ async def assemble_iterative_tool_planner_messages(
     runtime = build_context_assembly_runtime_dependencies(
         runtime_config=runtime_config,
         messages=list(messages),
-        event_bus=runtime_config.runtime_event_bus,
+        # A primary LLM_CALL is recorded on the active recorder and requires CONTEXT_ASSEMBLED there.
+        event_bus=runtime_config.runtime_event_bus or peek_active_runtime_event_recorder(),
         node_id=str(state.request.metadata.get("graph_node_id") or state.request.agent_id),
         agent_id=state.request.agent_id,
     )
-    sources = ContextProviderSourceInputs(tools=tuple(state.iterative_tool_output_blocks))
+    tool_blocks = tuple(state.iterative_tool_output_blocks) if include_tool_outputs else ()
+    sources = ContextProviderSourceInputs(tools=tool_blocks)
     provider_ctx = ContextProviderContext(
         engine_id=engine.engine_id,
         sources=sources,
