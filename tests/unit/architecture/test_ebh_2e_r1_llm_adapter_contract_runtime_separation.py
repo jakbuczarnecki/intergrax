@@ -24,6 +24,7 @@ from intergrax.llm_adapters.llm_provider_registry import LLMAdapterRegistry
 from intergrax.llm_adapters.registry.registration_contract import LLMAdapterFactory
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.utils.attribute_access import optional
+from testing_support.relocated_application_modules import python_files, relocated_application_module_paths
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -47,6 +48,7 @@ _FORBIDDEN_CONTRACT_SUBSTRINGS = (
 _PLATFORM_CONSUMER_ROOTS = (
     _REPO_ROOT / "intergrax/runtime",
     _REPO_ROOT / "intergrax/applications",
+    *relocated_application_module_paths(_REPO_ROOT),
     _REPO_ROOT / "intergrax/agents",
     _REPO_ROOT / "agents",
     _REPO_ROOT / "intergrax/rag",
@@ -274,7 +276,7 @@ def test_ebh_2e_r1_platform_consumers_do_not_import_framework_base() -> None:
     for root in _PLATFORM_CONSUMER_ROOTS:
         if not root.exists():
             continue
-        for path in root.rglob("*.py"):
+        for path in python_files(root):
             if not path.is_file():
                 continue
             if _is_under(path, _REPO_ROOT / "intergrax/llm_adapters"):

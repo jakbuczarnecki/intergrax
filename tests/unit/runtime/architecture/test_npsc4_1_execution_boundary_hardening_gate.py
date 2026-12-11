@@ -8,6 +8,7 @@ import ast
 from pathlib import Path
 
 import pytest
+from testing_support.relocated_application_modules import python_files, relocated_application_module_paths
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -83,6 +84,7 @@ _UNIFIED_TASK_RUNNER_HARNESS_ALLOWLIST_ROOTS = (
 _FORBIDDEN_INTAKE_SCAN_ROOTS = (
     _APPLICATIONS_ROOT,
     _SHARED_APPLICATIONS_ROOT,
+    *relocated_application_module_paths(_REPO_ROOT),
     _INTERACTIONS_ROOT,
     _NEXUS_ROOT,
     _SCHEDULER_ROOT,
@@ -132,7 +134,7 @@ def _call_name(func: ast.AST) -> str | None:
 
 def _iter_python_files(root: Path) -> list[Path]:
     paths: list[Path] = []
-    for path in root.rglob("*.py"):
+    for path in python_files(root):
         if _path_excluded(path):
             continue
         paths.append(path)

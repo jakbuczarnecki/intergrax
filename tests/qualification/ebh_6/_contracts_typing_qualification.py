@@ -14,6 +14,14 @@ from tests.qualification.ebh_6._closed_world_discovery import discover_contracts
 
 _REPO_ROOT: Final[Path] = Path(__file__).resolve().parents[3]
 _SHARED_PREFIX: Final[str] = "intergrax.applications._shared"
+# Application wiring dependencies that live in Tier-0 packages (moved out of _shared by AFS-W3G-09).
+_SCANNED_PREFIXES: Final[tuple[str, ...]] = (
+    _SHARED_PREFIX,
+    "intergrax.application_runtime_graph",
+    "intergrax.http_auth",
+    "intergrax.scaffold.build_deploy_doc",
+    "intergrax.scaffold.docker_templates",
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,7 +169,7 @@ def _shared_imports_in_file(path: Path) -> frozenset[str]:
     except (OSError, UnicodeDecodeError, SyntaxError):
         return frozenset()
     for node in ast.walk(tree):
-        if isinstance(node, ast.ImportFrom) and node.module and node.module.startswith(_SHARED_PREFIX):
+        if isinstance(node, ast.ImportFrom) and node.module and node.module.startswith(_SCANNED_PREFIXES):
             modules.add(node.module)
     return frozenset(modules)
 

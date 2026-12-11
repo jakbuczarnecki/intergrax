@@ -23,6 +23,7 @@ from intergrax.runtime.security.defense_plugin import (
     SecurityFailMode,
     SecurityInspectionResult,
 )
+from testing_support.relocated_application_modules import python_files, relocated_application_module_paths
 from tests.qualification.control_planes.ctrl_x.middleware_inventory import (
     discover_production_runtime_middleware_classes,
     inventory_index,
@@ -35,6 +36,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[4]
 _PRODUCTION_SCAN_ROOTS = (
     _REPO_ROOT / "intergrax/runtime",
     _REPO_ROOT / "intergrax/applications/_shared",
+    *relocated_application_module_paths(_REPO_ROOT),
     _REPO_ROOT / "intergrax/harness",
     _REPO_ROOT / "intergrax/applications/harness",
 )
@@ -252,9 +254,9 @@ async def test_r3_r2_defense_plugin_emits_block_on_missing_request_tenant() -> N
 def _discover_structural_middleware_shapes() -> frozenset[tuple[str, str]]:
     structural: set[tuple[str, str]] = set()
     for root in _PRODUCTION_SCAN_ROOTS:
-        if not root.is_dir():
+        if not root.exists():
             continue
-        for path in root.rglob("*.py"):
+        for path in python_files(root):
             if "tests" in path.parts or path.name.startswith("test_"):
                 continue
             try:

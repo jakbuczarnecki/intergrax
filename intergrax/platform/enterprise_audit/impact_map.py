@@ -28,6 +28,19 @@ PRODUCT_ESCALATION_PREFIXES: tuple[str, ...] = ("intergrax/", "agents/", "applic
 NO_CHECK_REQUIRED_RULES: tuple[str, ...] = ()
 
 
+# ebh_2i contract surface purity + ebh_2a public contract boundary + immutable security audit trail script.
+_APPLICATION_CHECK_IDS: tuple[str, ...] = (
+    "ENT-A-BND-01",
+    "ENT-A-CTR-01",
+    "ENT-A-CTR-02",
+    "ENT-A-CTR-03",
+    "ENT-A-TYP-01",
+    "ENT-A-SEC-01",
+    "ENT-A-SEC-02",
+    "VBN-CONTRACT-LEAKAGE",
+)
+
+
 # PDC product-domain prefix -> existing manifest check ids (B-P6-G, T-IGX-036-V). Longest prefix wins, so a more
 # specific prefix repeats the ids of its parent area. Every id exists in the shipped manifest (91 checks); each
 # rule names the entrypoint that already exercises the area.
@@ -45,20 +58,10 @@ PDC_DOMAIN_IMPACT_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
             "ENT-A-PLG-03",
         ),
     ),
-    # ebh_2i contract surface purity + ebh_2a public contract boundary + immutable security audit trail script.
-    (
-        "intergrax/applications",
-        (
-            "ENT-A-BND-01",
-            "ENT-A-CTR-01",
-            "ENT-A-CTR-02",
-            "ENT-A-CTR-03",
-            "ENT-A-TYP-01",
-            "ENT-A-SEC-01",
-            "ENT-A-SEC-02",
-            "VBN-CONTRACT-LEAKAGE",
-        ),
-    ),
+    ("intergrax/applications", _APPLICATION_CHECK_IDS),
+    # Application composition modules that AFS-W3G-09 moved out of intergrax/applications keep its ids.
+    ("intergrax/application_runtime_graph.py", _APPLICATION_CHECK_IDS),
+    ("intergrax/http_auth", _APPLICATION_CHECK_IDS),
     # state_x durable-state gates (content storage) + ebh_3 dependency ownership gate.
     ("intergrax/collaborative_work", ("ENT-A-OWN-01", "ENT-A-STA-01", "ENT-A-STA-02")),
     # tenant_x r4 context cross-tenant, context view mismatch and context-llm adversarial probes.
@@ -388,6 +391,13 @@ WAVE_DIFF_FULL_IMPACT_PREFIXES: tuple[str, ...] = (
     "intergrax/speech_adapters/providers/elevenlabs_speech.py",
     "intergrax/utils/egress_http_clients.py",
     "intergrax/websearch/fetcher/http_fetcher.py",
+    # AFS-W3G-09: removed paths of the command modules moved to intergrax/applications/cli - exact files only.
+    "intergrax/cli/apps.py",
+    "intergrax/cli/command_set.py",
+    "intergrax/cli/doctor_diff_app.py",
+    "intergrax/cli/doctor_health_app.py",
+    "intergrax/cli/envs.py",
+    "intergrax/cli/init_project.py",
 )
 
 

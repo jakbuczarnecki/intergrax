@@ -8,17 +8,14 @@ import ast
 from pathlib import Path
 
 import pytest
+from testing_support.relocated_application_modules import python_files, relocated_application_module_paths
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _NEXUS_HOST = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "nexus_host_execution.py"
-_SHARED_HOST_WIRING = (
-    _REPO_ROOT / "intergrax" / "applications" / "_shared" / "host_task_execution_wiring.py"
-)
-_HARNESS_HOST_WIRING = (
-    _REPO_ROOT / "intergrax" / "applications" / "_shared" / "harness_host_task_execution_wiring.py"
-)
+_SHARED_HOST_WIRING = _REPO_ROOT / "intergrax" / "applications" / "_shared" / "host_task_execution_wiring.py"
+_HARNESS_HOST_WIRING = _REPO_ROOT / "intergrax" / "applications" / "_shared" / "harness_host_task_execution_wiring.py"
 _RUNTIME_ROOT = _REPO_ROOT / "intergrax" / "runtime"
 _SHARED_APPS_ROOT = _REPO_ROOT / "intergrax" / "applications" / "_shared"
 
@@ -44,9 +41,7 @@ _IMPORT_ALLOWLIST_REL = frozenset(
     },
 )
 
-_NEXUS_WORKER_EXECUTION = (
-    _REPO_ROOT / "intergrax" / "runtime" / "task" / "nexus_worker_execution.py"
-)
+_NEXUS_WORKER_EXECUTION = _REPO_ROOT / "intergrax" / "runtime" / "task" / "nexus_worker_execution.py"
 
 
 def _rel(path: Path) -> str:
@@ -55,7 +50,7 @@ def _rel(path: Path) -> str:
 
 def _iter_py_modules(root: Path) -> list[Path]:
     modules: list[Path] = []
-    for path in root.rglob("*.py"):
+    for path in python_files(root):
         if "__pycache__" in path.parts:
             continue
         modules.append(path)
@@ -123,7 +118,7 @@ def test_nexus_worker_from_registry_requires_explicit_governance_admission() -> 
 
 def test_runtime_and_shared_apps_do_not_import_harness_identity_admission() -> None:
     violations: list[str] = []
-    for root in (_RUNTIME_ROOT, _SHARED_APPS_ROOT):
+    for root in (_RUNTIME_ROOT, _SHARED_APPS_ROOT, *relocated_application_module_paths(_REPO_ROOT)):
         for path in _iter_py_modules(root):
             rel = _rel(path)
             if rel in _IMPORT_ALLOWLIST_REL:

@@ -8,6 +8,7 @@ import ast
 from pathlib import Path
 
 import pytest
+from testing_support.relocated_application_modules import relocated_application_module_paths
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -249,7 +250,7 @@ def test_npsc42_ebh2f_r1_r1_harness_wiring_has_no_weak_revision_admission_object
 @pytest.mark.gate
 def test_npsc42_raw_nexus_imports_remain_composition_owner_allowlist() -> None:
     violations: list[str] = []
-    for path in _python_files(_SHARED_ROOT):
+    for path in (*_python_files(_SHARED_ROOT), *relocated_application_module_paths(_REPO_ROOT)):
         rel = _relative(path)
         if rel in _ALLOWED_RAW_NEXUS_IMPORTERS:
             continue

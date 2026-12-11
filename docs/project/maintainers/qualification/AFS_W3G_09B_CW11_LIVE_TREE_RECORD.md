@@ -71,7 +71,20 @@ They pass on the baseline and failed on the branch before the fix.
 - `tests/unit/test_runtime_graph_semantics.py` (collection error on the old import path)
 - `tests/unit/applications/test_registry_projection_rehydration_architecture_gates.py::test_descriptor_module_has_no_sqlite_imports` (the SQLite store binding moved to `registry_projection_descriptor_sqlite.py`; the gate is unchanged)
 
-No open regression is known.
+### Lost gate coverage found by the review of `c45264e64`
+
+Gates that select files by path or module prefix lost the modules moved out of `intergrax/applications/`. Closed:
+
+- EBH-6 typing gate: discovery now follows `intergrax.http_auth` and the other moved modules. Debt entry `EBH6-DEBT-APP-TYP-08` is kept. The gate reports the same 7 findings as on the baseline; its 2 tests fail on both because of line drift in the debt registry (pre-existing, not changed here).
+- Other path-based gates and inventories, the two maintenance audit scripts and the PDC inventory now also scan the moved modules (`testing_support/relocated_application_modules.py`).
+- PDC changed-since impact map: 10 moved paths mapped to no check (2 failing tests); mapped, and the SSOT JSON regenerated.
+- PDC closed-world inventory was stale after the change (1 test); regenerated.
+
+Runs after the fix: 43 unit gate files, 399 passed and 5 failed (all 5 fail on the baseline); 22 qualification targets, 409 passed, 18 failed, 1 skipped, followed by the PDC inventory file, 11 passed. Of the 18: 2 EBH-6 and 1 COMPAT-X fail on the baseline, 1 is the inventory fixed above, 14 are open (below).
+
+### Open regression: COMPAT-X pinned counters (14 tests)
+
+The modules moved into `intergrax/applications/` (CLI application commands, harness app) and the new `core/plugins/first_party.py` are now inside the COMPAT-X discovery roots: 17 more raw candidates than the pin (7582 against 7565). The failing files are `test_compat_x_event_evolution_r3_r1_gates.py` (7), `test_compat_x_pdc_x_p7_repin_delta.py` (5 of its 6 failures) and the two versioning files (1 each). Not fixed here: it needs a COMPAT-X re-pin with its delta record.
 
 ### (b) Failures that reproduce on the baseline: 57 tests
 

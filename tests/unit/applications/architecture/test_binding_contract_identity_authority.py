@@ -8,9 +8,13 @@ import ast
 from pathlib import Path
 
 import pytest
+from testing_support.relocated_application_modules import python_files, relocated_application_module_paths
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
-PRODUCTION_ROOTS = (REPO_ROOT / "intergrax" / "applications",)
+PRODUCTION_ROOTS = (
+    REPO_ROOT / "intergrax" / "applications",
+    *relocated_application_module_paths(REPO_ROOT),
+)
 CATALOG_MODULE = REPO_ROOT / "intergrax" / "applications" / "_shared" / "capability_graph_catalog.py"
 MANIFEST_MODULE = REPO_ROOT / "intergrax" / "applications" / "contracts" / "manifest.py"
 FORBIDDEN_SYMBOL = "resolve_binding_agent_contract_id"
@@ -22,11 +26,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 def _iter_python_files(root: Path) -> list[Path]:
     skip_parts = frozenset({"__pycache__", "build"})
-    return sorted(
-        path
-        for path in root.rglob("*.py")
-        if path.is_file() and skip_parts.isdisjoint(path.parts)
-    )
+    return sorted(path for path in python_files(root) if path.is_file() and skip_parts.isdisjoint(path.parts))
 
 
 def _import_violations(path: Path) -> list[str]:

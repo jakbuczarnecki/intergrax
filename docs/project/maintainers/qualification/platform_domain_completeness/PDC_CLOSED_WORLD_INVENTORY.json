@@ -33,7 +33,7 @@
       "UNINSPECTED": 17
     },
     "PDC-D4": {
-      "INSPECTED": 8,
+      "INSPECTED": 9,
       "INDEX_ONLY": 0,
       "UNINSPECTED": 5
     },
@@ -1732,6 +1732,12 @@
     {
       "kind": "package",
       "path": "intergrax/hosting",
+      "category": "PDC-D4",
+      "status": "INSPECTED"
+    },
+    {
+      "kind": "package",
+      "path": "intergrax/http_auth",
       "category": "PDC-D4",
       "status": "INSPECTED"
     },

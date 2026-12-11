@@ -7,6 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from testing_support.relocated_application_modules import python_files, relocated_application_module_paths
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -25,7 +26,7 @@ def _scan_paths(roots: tuple[Path, ...]) -> list[Path]:
     for root in roots:
         if not root.exists():
             continue
-        for path in root.rglob("*.py"):
+        for path in python_files(root):
             if "__pycache__" in path.parts:
                 continue
             if "tests" in path.parts:
@@ -56,6 +57,8 @@ def _collect_violations() -> list[str]:
         _APPLICATION_HARNESS_ROOT,
         _SHARED_ROOT,
         _SCAFFOLD_ROOT,
+        _REPO_ROOT / "intergrax" / "applications" / "scaffold_support",
+        *relocated_application_module_paths(_REPO_ROOT),
     )
     violations: list[str] = []
     for path in _scan_paths(roots):

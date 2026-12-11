@@ -8,6 +8,7 @@ import ast
 from pathlib import Path
 
 import pytest
+from testing_support.relocated_application_modules import RELOCATED_APPLICATION_MODULES, python_files
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -28,6 +29,7 @@ _ALLOWED_RELATIVE_PREFIXES = (
 
 _SCAN_ROOTS = (
     "intergrax/applications",
+    *RELOCATED_APPLICATION_MODULES,
     "intergrax/runtime",
     "agents",
     "applications",
@@ -58,7 +60,7 @@ def _production_python_files() -> list[Path]:
         base = root / scan_root
         if not base.exists():
             continue
-        for path in base.rglob("*.py"):
+        for path in python_files(base):
             if any(part in _EXCLUDED_PARTS for part in path.parts):
                 continue
             if _is_allowed_path(path):

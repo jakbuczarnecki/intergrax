@@ -8,7 +8,6 @@ import ast
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
     mint_attempt_id,
@@ -35,21 +34,15 @@ from intergrax.runtime.execution.retry import (
     ExecutionAttemptRetryService,
     classify_execution_failure,
 )
+from testing_support.relocated_application_modules import python_files, relocated_application_module_paths
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _IDENTITY_AUTHORITY_DOC = (
-    _REPO_ROOT
-    / "docs"
-    / "project"
-    / "maintainers"
-    / "architecture"
-    / "EXECUTION_IDENTITY_AUTHORITY_MODEL.md"
+    _REPO_ROOT / "docs" / "project" / "maintainers" / "architecture" / "EXECUTION_IDENTITY_AUTHORITY_MODEL.md"
 )
-_IDENTITY_AUTHORITY_CONTRACT = (
-    _REPO_ROOT / "intergrax" / "contracts" / "execution_identity_authority.py"
-)
+_IDENTITY_AUTHORITY_CONTRACT = _REPO_ROOT / "intergrax" / "contracts" / "execution_identity_authority.py"
 _IDENTITY_AUTHORITY_RUNTIME = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "identity_authority.py"
 _LLM_ADAPTER = _REPO_ROOT / "intergrax" / "llm_adapters" / "contracts" / "llm_adapter.py"
 _LONG_RUNNING_ROOT = _REPO_ROOT / "intergrax" / "runtime" / "long_running"
@@ -87,6 +80,7 @@ _BYPASS_SCAN_ROOTS = (
     _REPO_ROOT / "intergrax" / "integrations",
     _REPO_ROOT / "applications",
     _REPO_ROOT / "intergrax" / "applications",
+    *relocated_application_module_paths(_REPO_ROOT),
 )
 
 _REQUIRED_DOC_SECTIONS = (
@@ -111,10 +105,10 @@ def _call_name(func: ast.AST) -> str | None:
 
 
 def _iter_python_files(root: Path) -> list[Path]:
-    if not root.is_dir():
+    if not root.exists():
         return []
     paths: list[Path] = []
-    for path in root.rglob("*.py"):
+    for path in python_files(root):
         if "__pycache__" in path.parts or "tests" in path.parts:
             continue
         if "docker" in path.parts and "runtime-context" in path.parts:
@@ -182,9 +176,7 @@ def test_ee_a2_identity_single_authority_runtime_modules() -> None:
 
 def test_ee_a2_direct_mint_outside_authority_blocked() -> None:
     violations = _collect_direct_mint_violations()
-    assert violations == [], (
-        "direct execution identity mint outside authority: " + ", ".join(violations)
-    )
+    assert violations == [], "direct execution identity mint outside authority: " + ", ".join(violations)
 
 
 def test_ee_a2_retry_preserves_run_id_and_creates_new_attempt() -> None:

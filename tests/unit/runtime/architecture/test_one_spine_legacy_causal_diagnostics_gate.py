@@ -8,6 +8,7 @@ import ast
 from pathlib import Path
 
 import pytest
+from testing_support.relocated_application_modules import RELOCATED_APPLICATION_MODULES, python_files
 
 pytestmark = pytest.mark.unit
 
@@ -22,9 +23,10 @@ _FORBIDDEN_SYMBOLS = frozenset(
 )
 
 _SCAN_ROOTS = (
-  "intergrax/applications",
-  "intergrax/runtime/observability",
-  "scripts",
+    "intergrax/applications",
+    *RELOCATED_APPLICATION_MODULES,
+    "intergrax/runtime/observability",
+    "scripts",
 )
 
 _EXCLUDED_PARTS = frozenset(
@@ -46,7 +48,7 @@ def _production_python_files() -> list[Path]:
         base = root / scan_root
         if not base.exists():
             continue
-        for path in base.rglob("*.py"):
+        for path in python_files(base):
             if any(part in _EXCLUDED_PARTS for part in path.parts):
                 continue
             files.append(path)
@@ -68,7 +70,8 @@ def _collect_forbidden_symbol_references(path: Path) -> list[str]:
 
 def _collect_trace_scope_causal_chain_violations(path: Path) -> list[str]:
     """Applications must not build synthetic causal diagnostic models from TraceScopeState."""
-    if "intergrax/applications" not in path.as_posix():
+    relative = path.relative_to(_repo_root()).as_posix()
+    if "intergrax/applications" not in path.as_posix() and relative not in RELOCATED_APPLICATION_MODULES:
         return []
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     violations: list[str] = []

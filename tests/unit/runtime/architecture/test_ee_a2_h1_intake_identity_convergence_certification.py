@@ -8,11 +8,19 @@ import ast
 from pathlib import Path
 
 import pytest
-
+from intergrax.contracts.execution_identity import (
+    mint_attempt_id,
+    mint_run_id,
+    mint_task_id,
+)
 from intergrax.contracts.execution_identity_authority import (
     CANONICAL_ATTEMPT_LIFECYCLE_MODULE,
     CANONICAL_IDENTITY_AUTHORITY_MODULE,
     CANONICAL_LIFECYCLE_OWNER_MODULE,
+)
+from intergrax.contracts.execution_retry import (
+    ExecutionFailureKind,
+    ExecutionRetryEligibilityRequest,
 )
 from intergrax.runtime.execution.attempt_lifecycle import (
     AttemptLifecycleService,
@@ -22,30 +30,17 @@ from intergrax.runtime.execution.identity_authority import (
     DefaultExecutionIdentityAuthority,
     default_execution_identity_authority,
 )
-from intergrax.contracts.execution_identity import (
-    mint_attempt_id,
-    mint_run_id,
-    mint_task_id,
-)
-from intergrax.contracts.execution_retry import (
-    ExecutionFailureKind,
-    ExecutionRetryEligibilityRequest,
-)
 from intergrax.runtime.execution.retry import (
     ExecutionAttemptRetryService,
     classify_execution_failure,
 )
+from testing_support.relocated_application_modules import python_files, relocated_application_module_paths
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _INTAKE_DOC = (
-    _REPO_ROOT
-    / "docs"
-    / "project"
-    / "maintainers"
-    / "architecture"
-    / "EXECUTION_IDENTITY_INTAKE_CONVERGENCE_MODEL.md"
+    _REPO_ROOT / "docs" / "project" / "maintainers" / "architecture" / "EXECUTION_IDENTITY_INTAKE_CONVERGENCE_MODEL.md"
 )
 _ACP_RUN = _REPO_ROOT / "intergrax" / "agents" / "authoring" / "acp_run.py"
 _CHILD_RUNNER = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "child.py"
@@ -87,6 +82,7 @@ _BYPASS_SCAN_ROOTS = (
     _REPO_ROOT / "intergrax" / "llm_adapters",
     _REPO_ROOT / "intergrax" / "integrations",
     _REPO_ROOT / "intergrax" / "applications",
+    *relocated_application_module_paths(_REPO_ROOT),
     _REPO_ROOT / "applications",
     _REPO_ROOT / "intergrax" / "contracts",
 )
@@ -109,10 +105,10 @@ def _call_name(func: ast.AST) -> str | None:
 
 
 def _iter_python_files(root: Path) -> list[Path]:
-    if not root.is_dir():
+    if not root.exists():
         return []
     paths: list[Path] = []
-    for path in root.rglob("*.py"):
+    for path in python_files(root):
         if "__pycache__" in path.parts or "tests" in path.parts:
             continue
         if "docker" in path.parts and "runtime-context" in path.parts:
@@ -188,9 +184,7 @@ def test_only_identity_authority_can_mint_execution_id() -> None:
 
 
 def test_only_attempt_service_can_create_retry_attempt() -> None:
-    attempt_module = _REPO_ROOT / Path(
-        CANONICAL_ATTEMPT_LIFECYCLE_MODULE.replace(".", "/") + ".py"
-    )
+    attempt_module = _REPO_ROOT / Path(CANONICAL_ATTEMPT_LIFECYCLE_MODULE.replace(".", "/") + ".py")
     source = attempt_module.read_text(encoding="utf-8")
     assert "mint_retry_attempt_id" in source
 
@@ -222,9 +216,7 @@ def test_background_ingress_does_not_mint_identity() -> None:
         forbidden=_MINT_CALLS,
     )
     allowed = {
-        (_REPO_ROOT / "intergrax/runtime/background_execution/bootstrap.py")
-        .relative_to(_REPO_ROOT)
-        .as_posix(),
+        (_REPO_ROOT / "intergrax/runtime/background_execution/bootstrap.py").relative_to(_REPO_ROOT).as_posix(),
         (_REPO_ROOT / "intergrax/runtime/background_execution/identity_persistence.py")
         .relative_to(_REPO_ROOT)
         .as_posix(),

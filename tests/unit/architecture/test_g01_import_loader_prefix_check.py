@@ -14,11 +14,12 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from testing_support.relocated_application_modules import RELOCATED_APPLICATION_MODULES, python_files
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_SCAN_ROOTS = ("intergrax/applications", "intergrax/agents/readiness")
+_SCAN_ROOTS = ("intergrax/applications", "intergrax/agents/readiness", *RELOCATED_APPLICATION_MODULES)
 _ALLOWLIST_GUARD = "require_import_allowed"
 _SCOREBOARD = "intergrax/agents/readiness/scoreboard.py"
 _SCOREBOARD_GUARD = "_require_inventoried_module"
@@ -71,7 +72,7 @@ def _is_guarded(function: ast.AST, call: ast.Call, relative: str) -> bool:
 def _unguarded(repo_root: Path) -> set[tuple[str, str]]:
     found: set[tuple[str, str]] = set()
     for root in _SCAN_ROOTS:
-        for path in (repo_root / root).rglob("*.py"):
+        for path in python_files(repo_root / root):
             relative = path.relative_to(repo_root).as_posix()
             if "tests" in path.relative_to(repo_root).parts:
                 continue

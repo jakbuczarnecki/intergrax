@@ -8,6 +8,7 @@ import ast
 from pathlib import Path
 
 import pytest
+from testing_support.relocated_application_modules import python_files, relocated_application_module_paths
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -17,6 +18,7 @@ _PRODUCTION_SCAN_ROOTS = (
     _REPO_ROOT / "intergrax" / "context",
     _REPO_ROOT / "intergrax" / "runtime",
     _REPO_ROOT / "intergrax" / "applications",
+    *relocated_application_module_paths(_REPO_ROOT),
     _REPO_ROOT / "intergrax" / "agents",
     _REPO_ROOT / "intergrax" / "memory",
     _REPO_ROOT / "intergrax" / "prompts",
@@ -36,25 +38,15 @@ _BANNED_TOKENS = (
 )
 
 _CANONICAL_OWNERSHIP: dict[str, Path] = {
-    "resolve_ucl_context_plan": (
-        _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "context" / "ucl_orchestration.py"
-    ),
+    "resolve_ucl_context_plan": (_REPO_ROOT / "intergrax" / "runtime" / "nexus" / "context" / "ucl_orchestration.py"),
     "MessageSequenceArtifactExecutor": (
-        _REPO_ROOT
-        / "intergrax"
-        / "runtime"
-        / "token_optimization"
-        / "message_sequence_artifact.py"
+        _REPO_ROOT / "intergrax" / "runtime" / "token_optimization" / "message_sequence_artifact.py"
     ),
     "message_sequence_summarization.v1": (
         _REPO_ROOT / "intergrax" / "runtime" / "wiring" / "context_runtime_bridge.py"
     ),
-    "INTERNAL_OPTIMIZATION_CALL": (
-        _REPO_ROOT / "intergrax" / "runtime" / "context_lifecycle" / "contracts.py"
-    ),
-    "ArtifactCreationReservation": (
-        _REPO_ROOT / "intergrax" / "runtime" / "context_lifecycle" / "contracts.py"
-    ),
+    "INTERNAL_OPTIMIZATION_CALL": (_REPO_ROOT / "intergrax" / "runtime" / "context_lifecycle" / "contracts.py"),
+    "ArtifactCreationReservation": (_REPO_ROOT / "intergrax" / "runtime" / "context_lifecycle" / "contracts.py"),
 }
 
 _SKIP_PATH_MARKERS = (
@@ -67,9 +59,9 @@ _SKIP_PATH_MARKERS = (
 def _iter_production_python_files() -> list[Path]:
     files: list[Path] = []
     for root in _PRODUCTION_SCAN_ROOTS:
-        if not root.is_dir():
+        if not root.exists():
             continue
-        for path in root.rglob("*.py"):
+        for path in python_files(root):
             if not path.is_file():
                 continue
             relative = path.relative_to(_REPO_ROOT).as_posix()
