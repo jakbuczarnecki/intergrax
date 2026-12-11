@@ -36,10 +36,10 @@ The source of truth is a **`ProofReceipt`** document persisted through the provi
 
 ### Scope and operating facts of the platform proof store (EQO-A remediation DB-E-H04, `EQOA-A8-012`)
 
-Facts read from `intergrax/proofs/receipts/` at the head of this change; no ownership is assigned here.
+The tenant-scoping and failure facts and the expiry behaviour are read from `intergrax/proofs/receipts/`. The retention owner comes from an Operator decision, not from the code.
 
 - **Tenant scoping:** none in the model. `ProofReceipt` has no typed tenant field (`extra="forbid"`; the four free-form dict fields `provider_evidence`, `domain_evidence`, `guardrails` and `metadata` could carry a tenant value, but nothing in the model defines or enforces one), and the store scopes every read and write by `application_id` alone (`proof_receipt_partition_key`). Isolation is per proof workload application, not per tenant.
-- **Retention:** `proof_receipt_to_document` sets `ttl_seconds=None`, so the store itself never expires a receipt. No retention owner or retention period is named in code or in this document; that assignment is open and belongs to the Operator or the proof-store owner.
+- **Retention:** `proof_receipt_to_document` sets `ttl_seconds=None`, so the store itself never expires a receipt. The retention owner is the Operator (Operator decision of 2026-12-11). The retention period is undetermined; until it is set, evidence is not deleted automatically.
 - **Failure and recovery:** `ProofReceiptStore` adds no retry, buffering or fallback. A `DocumentStore` error propagates to the caller of `put`, `get`, `query` or `close`; blank `application_id`, `proof_kind` or `run_id` raise `ValueError`. `put` is an upsert on `(application_id, proof_kind, run_id)`, so re-recording the same run replaces the stored receipt. Errors propagate and the store does not retry.
 
 ---

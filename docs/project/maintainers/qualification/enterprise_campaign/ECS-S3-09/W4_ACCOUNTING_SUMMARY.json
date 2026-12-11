@@ -30,18 +30,18 @@
     "ECS-S5-40": 5
   },
   "by_disposition": {
-    "BLOCKED": 15,
+    "BLOCKED": 11,
     "CLOSED_WITH_EVIDENCE": 2,
-    "CORRECTED_NOW": 1,
+    "CORRECTED_NOW": 13,
     "DEFECT_RECORD_D_S3_07_A": 1,
     "DEFECT_RECORD_D_S3_07_B": 2,
-    "DELIVERED_EARLIER": 75,
+    "DELIVERED_EARLIER": 76,
     "DELIVERED_FIX": 2,
-    "EXACT_BLOCKER": 39,
+    "EXACT_BLOCKER": 16,
     "JUSTIFIED_NO_ACTION": 5,
     "LISTED_FOR_OWNING_S5_TASK": 12,
     "REQUALIFICATION_RUN_PASS": 1,
-    "SETTLING_OWNER_DECISION": 31
+    "SETTLING_OWNER_DECISION": 45
   },
   "earlier_dispositions": 34,
   "earlier_dispositions_by_current_disposition": {
@@ -51,10 +51,10 @@
   "obligation_patch_files_with_later_delta": 1,
   "corrections_missing_authorization": 57,
   "corrections_by_current_disposition": {
-    "BLOCKED": 11,
+    "BLOCKED": 9,
     "CLOSED_WITH_EVIDENCE": 2,
-    "CORRECTED_NOW": 1,
-    "DELIVERED_EARLIER": 41,
+    "CORRECTED_NOW": 13,
+    "DELIVERED_EARLIER": 31,
     "DELIVERED_FIX": 2
   },
   "impact": {
@@ -73,10 +73,10 @@
     "EQOA-A7-005",
     "EQOA-A7-029"
   ],
-  "blockers_total": 54,
+  "blockers_total": 32,
   "blockers_by_task": {
-    "ECS-S3-05": 15,
-    "ECS-S3-06": 38,
+    "ECS-S3-05": 16,
+    "ECS-S3-06": 15,
     "ECS-S3-07": 1
   },
   "independent_verdicts": {
@@ -94,8 +94,19 @@
   },
   "decided_consequences_without_named_ecs_task": [
     "EQOA-A0-006",
+    "EQOA-A1-018",
+    "EQOA-A2-008",
+    "EQOA-A2-020",
+    "EQOA-A2-022",
+    "EQOA-A2-034",
     "EQOA-A2-037",
     "EQOA-A2-038",
+    "EQOA-A2-040",
+    "EQOA-A2-041",
+    "EQOA-A2-042",
+    "EQOA-A2-048",
+    "EQOA-A2-050",
+    "EQOA-A3-007",
     "EQOA-A3-008",
     "EQOA-A3-010",
     "EQOA-A3-016",
@@ -112,9 +123,12 @@
     "EQOA-A4-032",
     "EQOA-A4-035",
     "EQOA-A4-036",
+    "EQOA-A5-009",
     "EQOA-A6-002",
     "EQOA-A6-006",
     "EQOA-A7-019",
+    "EQOA-A7-025",
+    "EQOA-A7-036",
     "EQOA-A8-003",
     "EQOA-A8-004",
     "EQOA-A8-013",
