@@ -2,7 +2,7 @@
 
 Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (item AFS-W2-08).
 
-**Status: PARTIAL. AFS-W2-08 is NOT complete. No acceptance is claimed.** Several required runs are NOT-RUN (section 3). PT-V02 (C-3 not run), PT-V03 (WP-5 set only partly run), PT-V04, PT-V05 (AR-13 part), PT-V06, PT-B01 and PT-B02 are incomplete. The B1/B2 manifest classifies itself as `PARTIAL_DIAGNOSTIC` (canonical case sets are larger than the manifest rows).
+**Status: PARTIAL. AFS-W2-08 is NOT complete. No acceptance is claimed.** Several required runs are NOT-RUN (section 3). PT-V02 was completed by the follow-up (section 3a). PT-V03 (WP-5 set only partly run), PT-V04, PT-V05, PT-V06, PT-B01 and PT-B02 are incomplete. The B1/B2 manifest classifies itself as `PARTIAL_DIAGNOSTIC` (canonical case sets are larger than the manifest rows).
 
 - **Execution SHA:** `5eb10df00618bea26e2d68900f7263032d2aca4b` (`origin/development`), clean worktree, recorded 2026-12-10. Diagnostic, non-certifying (C-RUN).
 - **Venv:** fresh `uv` default sync. Runs written with `--extra mcp` add the `mcp` extra to the local venv only.
@@ -19,6 +19,8 @@ This PR delivers AFS-W2-08 partially. It is acceptable when:
 4. AFS-W2-08 and AFS-G2-01 stay open (section 4).
 
 It does not satisfy the AFS-W2-08 acceptance ("all runs recorded; 0 unassigned failures; PT-V04, PT-B01, PT-B02 complete").
+
+Sections 1 to 3 describe the first delivery at `5eb10df00`. Where section 3a (follow-up) differs, section 3a is current.
 
 ## 1. Executed runs
 
@@ -114,6 +116,49 @@ Heavy-test mode is an Operator-set process flag; it was not set here.
 | PT-V06 | none (the 115-ticket approval-validator replay) | NOT-RUN | no ticket-approval validator suite or replay command exists at HEAD (`tests/unit/governance/test_ticket_approval_validator.py` is absent). Earlier recorded results (ledger `ARCH_FREEZE_NODE_LEDGER.md` lines 349 and 361): `verify_ticket_approvals.py --all` exit 1, 492 checked, 114 failed, 55 accepted through legacy exceptions (line 349); at the later pin 499 checked, 117 failed, 53 accepted through `legacy_approval_exceptions.json` (line 361). Not a PASS, and not reproduced here | Spec correction proposal: amend AFS-W2-08 to drop or redefine PT-V06 (Operator decision) |
 
 PT-V05 evidence recorded (executed, section 1): AR-12 impact-map baseline loop = tracked script `scripts/qualification/campaign_b_w2_alpha/scripts/r25_impact12.py`, run as PT-B02 R25 (`uv run python -I .tmp/campaign-b-overlay/scripts/r25_impact12.py .tmp/campaign-b-overlay/r25-out`, exit 0, `exit0=12 nonzero=0`, log `pt-b02/R25.log`); the small ENT-AUDIT/IIAC checks = B1 R13 (37 passed, log `pt-b01/R13.log`). Only the AR-13 part and the AR-11 full set remain NOT-RUN, so PT-V05 stays incomplete.
+
+## 3a. Follow-up at `a31d38eee`
+
+Base: `origin/development` `a31d38eee8d326e17106a0204c8d6a50323ac985`. Recorded 2026-12-11. Logs under `.tmp/proof/afs-w2-08/followup/`. PT-V02 and PT-V04 ran on branch commit `c918da76e`, which adds only the register rows and the gate row count to that base.
+
+| Run | Full command | Exit | Result | Log | SHA-256 |
+| --- | --- | ---: | --- | --- | --- |
+| PT-B01 R04, scratch worktree under `_wt/`, overlay in `.tmp/campaign-b-overlay` | `uv --directory D:/Projekty/_wt/intergrax/w208-probe run --extra llm-langchain-ollama python -m pytest .tmp/campaign-b-overlay/probes/pp_ten.py -q --tb=short -rs` | 1 | 5 failed, 8 passed (nt12a, nt12b, nt13a, nt15c, nt15e) | `R04.log` | `a25215ead33c12088ae234f0c67d35dd49ba35cd1ad79fb282eb4e2a8076942f` |
+| PT-B02 R24, same worktree | `uv --directory D:/Projekty/_wt/intergrax/w208-probe run --extra llm-langchain-ollama python -m pytest .tmp/campaign-b-overlay/probes/pp_nt19.py -q --tb=short -rs` | 0 | 8 passed, 2 skipped (`google.genai` absent) | `R24.log` | `f766354df4b326aa6840a9a864620f060978f2469a08136afba234aa6f34dce7` |
+| PT-V02 C-1, whole C-2 module, C-3 | `uv run --extra mcp pytest tests/unit/runtime/tools/test_tools_side_effect_safety.py tests/unit/applications/test_mcp_catalog_f3_streamable_http_physical_l3.py tests/unit/runtime/nexus/tools/test_tool_life_x_c0_no_boundary_submit_failure_terminal.py -q --tb=short` | 0 | 48 passed | `ptv02.log` | `f825e424689fb9ecc5aa8b95d8ce318dbfa24bea201c1658d60eceafac456747` |
+| PT-V04 runner | `uv run python scripts/qualification/run_pt_v04_s1_baseline.py` | 1 | F10 `STALE` (KR-09); 3 failed, 187 passed (the same 3 KR-10 nodes); traceability exit 0; `complete: false` | `ptv04.log` | `0ad288bcb53fa3595746b58c0c7e676596efa7e78234d0428e3d6374a3e2b1db` |
+| PT-V06 historical replay at `5311e7cce` (`cd6ee42f7~1`, scratch worktree) | `uv --directory D:/Projekty/_wt/intergrax/w208-v06 run python scripts/governance/verify_ticket_approvals.py --all` | 1 | 501 checked, 254 failed, 53 accepted only through legacy exceptions | `ptv06.log` | `3e46714424ae77e50f0c7d49faa600be52bc4e22c2010952ec1d8337b6c3f4f3` |
+
+**nt19 (R24).** Green: the bounded-retry defect is fixed (`e0707da88`, AFS-W3-04). Not registered.
+
+**R04 reds (correction of section 2).** The five nodes are registered as KR-34 to KR-37 (all FIX-OPEN, `AFS-W3-22`; fixing area AFS-W3-18; IDs start at 34 because open PR #1421 takes KR-29 to KR-33). Section 2 called all five "probe-confirmed defects"; that was too strong:
+
+- nt12a and nt12b (KR-34): stale probe code (`TypeError`, missing `adapter` argument), not an observation of shared state. `uv run pytest tests/unit/applications/test_wb_llm_resolver_canonical.py::test_nt_wb_02_routing_record_is_per_adapter tests/unit/applications/test_wb_llm_resolver_canonical.py::test_nt_wb_27_shared_adapter_record_is_tenant_scoped tests/unit/applications/test_wb_llm_resolver_canonical.py::test_nt_wb_28_foreign_tenant_consume_returns_nothing -q --tb=short` passed (3).
+- nt13a (KR-35): the dropped values are declared non-projections with consumer modules; `uv run pytest tests/unit/contracts/test_wb_profile_projection.py -q --tb=short` passed (4). The criterion (Q-WB-03) is open.
+- nt15c (KR-36): static heuristic, possible false positive.
+- nt15e (KR-37): the tenant identity gap in the provider-invocation record is observed statically and is open.
+
+**Command definitions.**
+
+- PT-V02 C-3: `C-3` is audit condition F-11 (`iiac_evidence/TOOL-LIFE-X/audit/AUD-TOOLLIFE2/FINDINGS.json`); its regression module is `test_tool_life_x_c0_no_boundary_submit_failure_terminal.py`. Run and green above. **PT-V02 is complete.**
+- PT-V05: the tracked orchestrator `scripts/enterprise_audit/run_qual_wave.py` has stages for the AR-11 unit and integration sets, the 63 ENT-A semantic wrappers (`semantic_acceptance`) and the gate matrix (`semantic_matrix`). Command: `uv run python -m scripts.enterprise_audit.run_qual_wave --profile pre-qual --log-dir .tmp/proof/afs-w2-08/qual-wave` (clean tree). Only `--dry-run` was executed (exit 0). Binding this command to the AR-13 "measured semantic-wrapper run" is this record's reading of the tracked names, not a published definition.
+- PT-V03 "etc.": still undefined. No tracked file enumerates the WP-5 set beyond `harness_01` and `ebh_5`; adding members would change the requirement.
+
+**PT-V06 (correction of section 3).** The validator and its unit test are absent because `cd6ee42f7` (#1345) retired mandates and per-task tickets; the `ticket-governance` workflow was removed by `9b89cf414` (#1346). The command exists only before that commit. The replay above is **not** a faithful reproduction of the earlier results: the validator checks mandates against the current trusted ref, which no longer holds them, so many tickets fail for that reason. The failures concern a retired mechanism, not the live tree; no W3 task is assigned. Dropping or redefining PT-V06, or classifying these failures as OUT, changes the specification or the AFS-W2-05 classes and is an Operator decision (not done here).
+
+**Remaining Operator heavy-mode runs** (`IGX_OPERATOR_HEAVY_TESTS=1`, Operator-set):
+
+| Run | Command |
+| --- | --- |
+| PT-V03 `harness_01` | `uv run pytest tests/qualification/harness_01` |
+| PT-V03 `ebh_5` | `uv run pytest tests/qualification/ebh_5` |
+| PT-B01 R08 | `uv run python -m pytest tests/qualification/tenant_x -q --tb=line` |
+| PT-B01 R15 | `uv run python -m pytest tests/qualification/dup_x tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py::test_replay_x_closure_counters_computed -q --tb=line` |
+| PT-B01 R16 | `uv run python -m pytest tests/qualification/trace_x -q --tb=line` |
+| PT-B02 S03 | `uv run python -m pytest tests/qualification/harness_01 -q --maxfail=3 --tb=line` |
+| PT-V05 | `uv run python -m scripts.enterprise_audit.run_qual_wave --profile pre-qual --log-dir .tmp/proof/afs-w2-08/qual-wave` |
+
+Also open, not heavy runs: PT-V04 completion waits for the KR-09 and KR-10 fixes and a repeat run; PT-V03 "etc." and PT-V06 wait for the specification decisions above.
 
 ## 4. Gate
 
