@@ -947,6 +947,27 @@
       "red_class": "FIX-OPEN",
       "class_basis": "red at a31d38eee; no fix landed",
       "afs_task": "AFS-W3-22"
+    },
+    {
+      "id": "KR-38",
+      "name": "PT-V05 qualification wave stops at preflight: ENT-A acceptance collects 69, the launcher expects 63",
+      "disposition": "FIX",
+      "source": "AFS-W2-08 PT-V05 run at e5c49370a",
+      "evidence": "`run_qual_wave --profile pre-qual` exit 1 with `ENT-A acceptance collect 69 != 63` before any stage. 69 files match `test_ent_a_ent_a_*.py`, one test each; six of them were added by `e0cb419a9` while `_ENT_A_SEMANTIC_COUNT` in `scripts/enterprise_audit/qual_wave_lib.py` stayed 63 (static reading). Script failure, no pytest node.",
+      "owner_node": "AFS-W3-22",
+      "how_to_prove_env": "not ENV",
+      "env_proof": "n/a",
+      "nodes": null,
+      "nodes_enumerated": false,
+      "note": "No wave stage ran, so reds behind this preflight are unmeasured.",
+      "nodes_kind": "none",
+      "file_scope": [
+        "scripts/enterprise_audit/qual_wave_lib.py"
+      ],
+      "negative_test_id": "NT-KR-38-01",
+      "red_class": "FIX-OPEN",
+      "class_basis": "red at e5c49370a; no fix landed",
+      "afs_task": "AFS-W3-22"
     }
   ],
   "status_values": {
@@ -971,7 +992,7 @@
     "classified_at_sha": "4c9470ddc",
     "unclassified": 0,
     "counts": {
-      "FIX-OPEN": 10,
+      "FIX-OPEN": 11,
       "FIXED": 16,
       "NARROWED": 1,
       "PENDING-ENV": 6,
