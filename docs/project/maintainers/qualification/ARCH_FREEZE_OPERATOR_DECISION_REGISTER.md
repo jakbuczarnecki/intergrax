@@ -1,7 +1,5 @@
 # ARCH-FREEZE operator decision register
 
-**EDER label:** `LIVE`
-
 **Updated:** 2026-12-06: section **ARCH-FREEZE mandate M-002 (OD-AF-M002)** holds only the decision (authorization scope `governance/mandates/M-002.yaml`, Operator merge 2026-12-06), the budget, the superseded rows, the Operator-reserved decisions and the product and qualification requirements; rows E-1, E-2, E-3, E-8(a), E-8(b), E-9, OD-AF-22, EC-S7, EXEC-ENV-W1-D8, OD-AF-02, OD-AF-00a, OD-AF-20, OD-AF-21a, OD-AF-DELEG-050AC, OD-AF-DELEG-050B, OD-AF-DELEG-050L and EC-S1 carry in-place SUPERSEDED markers (historical, not instructions). No agent signature.
 
 **Updated:** 2026-12-05 by ticket [`T-IGX-152-B`](../../../../governance/tickets/T-IGX-152-B.md): section **ARCH-FREEZE execution contract (E-1..E-15)** added (E-12 and E-13 withdrawn); the D-3 orchestrator merge-only override in row **OD-AF-CLOSE-D3** marked **SUPERSEDED**; **AD-AF-DEVTRAIN** stays **DECIDED**. No Operator signature is recorded by this update.

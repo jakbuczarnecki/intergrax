@@ -20,7 +20,7 @@ Phase 1 of AFS-W2-02 (PR #1435, merge `e01fa8458`) separately closed every broke
 | D01 | PT-D01 (DB-F1) | T-IGX-042-A | CLOSED (hunks H01-H22; 18 by #605, H18-H21 by later commits) |
 | D03 | PT-D03 (DB-J) | T-IGX-046-A | NOT COMPLETE: 29 of 33 files published; 4 held-back files wait for an Operator release decision |
 | D04 | PT-D04 (DB-C) | T-IGX-046-E, T-IGX-046-F | CLOSED (16 of 16 hunks: 7 notes plus 9 dated gap and custody notes) |
-| D05 | PT-D05 (DB-D) | T-IGX-042-C | CLOSED (8 applicable hunks, and the `EDER label` lines in 16 registers) |
+| D05 | PT-D05 (DB-D) | T-IGX-042-C | PARTLY CLOSED: 8 applicable hunks and the `EDER label` lines of 12 registers closed; one Operator item keeps it open (the label lines of four Operator decision registers) |
 | D06 | PT-D06 (DB-E) | T-IGX-046-B | PARTLY CLOSED: every documentation hunk is in the tree; one Operator item keeps it open (set the retention period of the platform proof store, DB-E-H04) |
 | D07 | PT-D07 (DB-F2) | T-IGX-042-B | CLOSED (36 of 36 planned hunks; H34 closed by a later commit) |
 | D08 | PT-D08 (DB-H) | T-IGX-046-D | CLOSED (4 of 4 hunks) |
@@ -29,7 +29,7 @@ Phase 1 of AFS-W2-02 (PR #1435, merge `e01fa8458`) separately closed every broke
 | E01 | PT-E01 | T-IGX-044-B | CLOSED |
 | E03 | PT-E03 | T-IGX-182-A | Documentation CLOSED; code and test part landed; three named non-documentation items stay open (see E03) |
 
-AFS-W2-02 acceptance is only partly met: two Operator items remain, the release of the four D03 held-back files and the D06 retention period. D04 is complete. The dependency "D03 and D04 complete before AFS-W5-03" is NOT satisfied until the Operator decides on the release of the four D03 held-back files; nothing in this record changes that.
+AFS-W2-02 acceptance is only partly met: three Operator items keep batches open (D03 release, D05 decision-register label lines, D06 retention period). D04 is complete. The dependency "D03 and D04 complete before AFS-W5-03" is NOT satisfied until the Operator decides on the release of the four D03 held-back files; nothing in this record changes that.
 
 ## D03 (PT-D03, DB-J evidence publication)
 
@@ -107,13 +107,12 @@ Findings: A3-002, A2-004, A2-032, A7-001, A7-006, A7-022, A3-028, A2-021, A2-033
 - H12 (`DUP_X_FINDINGS_REGISTER.md`): consisted only of the `EDER label` line.
 - `EDER label` header lines: applied on 2026-12-11 under the order for this task (the former authorization request AR-24 is not a separate gate; the register data it waited for exists, see `enterprise_debt_register/README.md` sections 7 and 9.5). The value follows each file's own statement about itself: `LIVE` where it declares itself living, operational or is still updated with decisions; otherwise `SNAPSHOT_AS_OF_<sha>` with the commit the file names as its baseline, audited head or note date. A label changes no row and no status; the register owner may revise it.
 
+Applied (12 registers):
+
 | Register | Label | Basis in the file |
 |---|---|---|
 | `ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md` | `SNAPSHOT_AS_OF_a0624e28` | `AUDIT_BASELINE_SHA`, currency note |
 | `ARCH_FREEZE_CLOSED_WORLD_GAP_REGISTER.md` | `SNAPSHOT_AS_OF_3d96691f` | wave-1 `G6 AUDIT HEAD` |
-| `ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md` | `LIVE` | updated with new decisions |
-| `EBH_5_OPERATOR_DECISION_REGISTER.md` | `SNAPSHOT_AS_OF_258bbf6a` | currency note |
-| `EBH_6_OPERATOR_DECISION_REGISTER.md`, `DUP_X_OPERATOR_DECISION_REGISTER.md` | `SNAPSHOT_AS_OF_646e6395` | rows preserved as historical records |
 | `EBH_6_APP_TYP_DEBT_DISPOSITION_REGISTER.md` | `SNAPSHOT_AS_OF_646e6395` | currency note |
 | `EBH_6_CONDITIONAL_REMEDIATION_REGISTER.md`, `EBH_6_EVIDENCE_FRESHNESS_LEDGER.md` | `SNAPSHOT_AS_OF_202239f7` | pinned baseline |
 | `EBH_6_CORE_HARDCODING_FINDINGS_REGISTER.md` | `SNAPSHOT_AS_OF_8cf61e97` | `B2 IMPLEMENTATION_SHA`, historical register |
@@ -125,6 +124,15 @@ Findings: A3-002, A2-004, A2-032, A7-001, A7-006, A7-022, A3-028, A2-021, A2-033
 | `docs/project/technical/guides/ARCHITECTURE_DEBT_REGISTER.md` | `LIVE` | living register |
 
 The files carry the full 40-character SHA. This batch covers the registers of the D05 hunk list; labels for other registers are not part of it.
+
+Not applied (Operator item): the same header line in four decision registers. `protected_paths.yaml` gives them `check: decisions`, and text added outside the decision rows is Operator tier. The lines to add under each title:
+
+| Register | Line |
+|---|---|
+| `ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md` | `**EDER label:** ` followed by `LIVE` |
+| `EBH_5_OPERATOR_DECISION_REGISTER.md` | `**EDER label:** ` followed by `SNAPSHOT_AS_OF_258bbf6abb6fdbb92ef0185d058527fbb1e47f04` |
+| `EBH_6_OPERATOR_DECISION_REGISTER.md` | `**EDER label:** ` followed by `SNAPSHOT_AS_OF_646e63953ae1a7eb28a229322590c9cdcbb96625` |
+| `DUP_X_OPERATOR_DECISION_REGISTER.md` | `**EDER label:** ` followed by `SNAPSHOT_AS_OF_646e63953ae1a7eb28a229322590c9cdcbb96625` |
 
 ## D06 (PT-D06, DB-E PDC-X documents)
 
@@ -194,10 +202,11 @@ The six FRZ-DOC criteria are accountable to ARCH-FREEZE B3 (T-B3-DOC) and mapped
 | Batch | Operator item | Why it is the Operator's |
 |---|---|---|
 | D03 | Decide the release of the four held-back audit files and supply them | A release decision; the files exist only on the Operator machine |
+| D05 | Merge the `EDER label` header lines into the four decision registers (D05 section) | Operator tier: `check: decisions` refuses added text outside the rows |
 | D06 | Set the retention period of the platform proof store (DB-E-H04) | Retention period is an Operator decision; until then no automatic deletion |
 | E03 (not a documentation item) | Merge the DP-66 `.github/workflows/` automation when it is prepared | `.github/workflows/` is Operator tier (`protected_paths.yaml`) |
 
-D01, D04, D05, D07, D08, D12, E00 and E01 have no open item.
+D01, D04, D07, D08, D12, E00 and E01 have no open item.
 
 ## Checks run on this branch
 
