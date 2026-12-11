@@ -3,7 +3,7 @@
 **Document class:** executive delivery specification (Specification-Driven Development).
 **Parent document:** [`ARCH_FREEZE_ROADMAP.md`](../qualification/ARCH_FREEZE_ROADMAP.md) – defines the goal and the scope of the undertaking.
 **Canonical role:** this document is the **only** canonical source of detailed task definitions for ARCH-FREEZE. Any other task list, WBS, DAG or plan is historical or derived; where it disagrees with this document, this document wins.
-**Spec baseline:** `development` at `0d6fad1e8` (2026-12-10). **Revision:** 2026-12-10 compatibility correction against the Execution Environment (decisions AF-SPEC-C1..C7) in the decision register. The document is state-free: it defines *what* must be true, not *what is currently true*. Current status lives in the registers named in section 1.4.
+**Spec baseline:** `development` at `0d6fad1e8` (2026-12-10). **Revision:** 2026-12-10 compatibility correction against the Execution Environment (decisions AF-SPEC-C1..C7) in the decision register; point corrections 2026-12-11 (Operator decision of that date): gap ownership in AFS-W2-04, and AFS-W2-10 / AFS-W4E-04 aligned with AF-SPEC-C3. The document is state-free: it defines *what* must be true, not *what is currently true*. Current status lives in the registers named in section 1.4.
 
 ---
 
@@ -227,7 +227,7 @@ Parallelism: only the **Depends** fields and the stage entry criteria order task
 - **Legacy refs:** T-AF2-CLOSED-WORLD, BND-CLOSURE, T-AF2-TYP-MEASURE, T-B2-BND03-RECONCILE.
 - **Goal:** the closed-world gap register is empty for architecture scope; boundary evidence is reconciled; typing coverage is measured on frozen contract surfaces.
 - **Scope:** closed-world gap register; HIST-F-BND-03B reconciliation (DP-21); typing measurement baseline for TYP-02/04/05 ratchet (OD-AF-11).
-- **Requirements:** every closed-world gap closed or assigned to a W3 task; BND-03 evidence reconciled; typing measurement emitted as machine-readable baseline consumed by the ratchet gate.
+- **Requirements:** every closed-world gap closed or assigned to the proper task of this specification, regardless of stage; BND-03 evidence reconciled; typing measurement emitted as machine-readable baseline consumed by the ratchet gate.
 - **Contracts:** C-GATE for the strict-certify closed-world check; C-DOC.
 - **Depends:** none (final strict-certify run in AFS-G2-01).
 - **Results:** closed-world register (0 open in scope); BND-03 reconciliation record; typing baseline JSON.

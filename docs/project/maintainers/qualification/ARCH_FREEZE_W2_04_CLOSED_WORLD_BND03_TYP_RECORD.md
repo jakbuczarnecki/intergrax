@@ -2,7 +2,7 @@
 
 Specification: [`ARCH_FREEZE_DELIVERY_SPECIFICATION.md`](../delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md), task AFS-W2-04. Candidate SHA: `8794fa53195b06127cbecfc4a6ee9abe9002cc7b` (re-measured 2026-12-11; the first measurement at `1cced0ea3` is in the history of this file). This record promotes no FRZ row; the final strict-certify run stays in AFS-G2-01.
 
-Ownership rule: the specification text (AFS-W2-04 Requirements) still reads "closed or assigned to a W3 task". The orchestrator relayed an Operator decision of 2026-12-11 replacing it with "closed or assigned to the proper task of the canonical Delivery Specification, regardless of stage". That line is **not yet published**: the permission system of the implementing session denied the edit. The assignments below follow the relayed rule and take effect for the acceptance of this task only when the line is published. No closure deadline, G2 criterion or final acceptance criterion changes.
+Ownership rule (AFS-W2-04 Requirements): every closed-world gap is closed or assigned to the proper task of this specification, regardless of stage. This wording is the point correction of 2026-12-11, an Operator decision relayed by the orchestrator (transcription, not Operator-written); it replaced "closed or assigned to a W3 task". No closure deadline, G2 criterion or final acceptance criterion changes.
 
 ## 1. Closed-world strict-certify
 
@@ -158,7 +158,7 @@ Tightening the looser ceilings is the baseline refresh of AFS-W3-17.
 
 | Criterion | State |
 |---|---|
-| Requirement: every closed-world gap closed or assigned to a W3 task (published text) | NOT MET: nine findings are owned by non-W3 tasks (section 3c). Every gap does have a closure or an owner, so it is met once the relayed wording is published |
+| Requirement: every closed-world gap closed or assigned to the proper task | MET (sections 2 and 3) |
 | Requirement: BND-03 evidence reconciled | MET (section 4) |
 | Requirement: typing baseline emitted and consumed | MET (section 5) |
 | Acceptance: `strict-certify` exit 0 at the candidate SHA | MET at `8794fa531` (section 1); final run in AFS-G2-01 |
