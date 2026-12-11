@@ -54,6 +54,10 @@ class Probes:
     refresh_remote: Callable[[], bool] = lambda: False  # noqa: E731 - refresh origin/development once; True if it ran
     slots: int | None = None  # free executor slots of the owning session (None: unbounded)
     held: Callable[[str], bool] = lambda rid: True  # noqa: E731 - reservation ``goal/item`` still in the table
+    # the state of what a wait names (``pr:<n>[@sha]``, ``sha:<sha>``): satisfied | live | dead; live when unknown
+    ref_state: Callable[[str, str], str] = lambda kind, ref: "live"  # noqa: E731
+    # before an escalation: drop cached wait answers once; True when the frontier must be read again
+    refresh_waits: Callable[[], bool] = lambda: False  # noqa: E731
 
 
 @dataclass
@@ -111,6 +115,14 @@ def record_refusal(rec: dict, decision: Decision, now: float) -> None:
         "count": int(prior.get("count") or 0) + 1 if same else 1,
         "at": float(prior.get("at") or now) if same else now,
     }
+
+
+def wait_target(w: dict) -> str:
+    """What a wait names for the probes: its recorded ``ref``, else the one its text or argument names (waits
+    recorded before refs existed), ``pr:<n>`` for ``pr-merged <n>``; ``""``: nothing to verify."""
+    ref = str(w.get("ref") or "") or goal.wait_ref(f"{w.get('text') or ''} {w.get('arg') or ''}")
+    arg = str(w.get("arg") or "")
+    return ref or (f"pr:{arg}" if w.get("kind") == "pr-merged" and arg.isdigit() else "")
 
 
 def handed_back(it: dict) -> bool:
@@ -223,6 +235,9 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
             state = "live" if probes.held(w["arg"]) else "satisfied"
         else:
             state = "live" if w["kind"] == "operator" else probes.wait(w["kind"], w["arg"])
+            if state == "live" and (ref := wait_target(w)):  # a merge (by anyone), a CI result, a changed head
+                seen = probes.ref_state(w["kind"], ref)
+                state = seen if seen == "satisfied" or w["kind"] in ("pr-merged", "checks") else "live"
         prod = w.get("producer")
         if state == "live" and prod and not (probes.pid_alive(int(prod["pid"])) and probes.now <= prod["deadline"]):
             return "dead"
@@ -359,6 +374,8 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
     if live:
         return Decision("wait", "live waits", waits=live, wake=not has_wake, **base)
     if operator:
+        if probes.refresh_waits():  # an Operator merge may have answered it since the cached probe
+            return reconcile(rec, probes, stop_hook_active)
         return Decision("escalate", "Operator decision", waits=operator, escalation="scope-cost", **base)
     covered = {c for i in rec["items"] for c in i.get("criteria", [])}
     derive = [c["id"] for c in rec["acceptance"] if c["state"] == "open" and c["id"] not in covered]
@@ -378,6 +395,8 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
     if unresolved := [i["id"] for i in pending if goal.unmet(i)]:  # a name nothing resolves: fix the plan or spec
         why = "unresolved dependency: " + ", ".join(f"{i}<-{'|'.join(goal.unmet(items[i]))}" for i in unresolved[:5])
         return Decision("escalate", why, escalation="contradiction", **base)
+    if probes.refresh_waits():  # never escalate "no work" on a stale frontier
+        return reconcile(rec, probes, stop_hook_active)
     blocked = [f"{i['id']}:{eff[i['id']]}" for i in pending]
     return Decision("escalate", "no ready item, no live wait: " + ", ".join(blocked), escalation="scope-cost", **base)
 
@@ -443,6 +462,51 @@ def schedule_line(sched: dict) -> str:
 
 FETCH_PAUSE = 300.0  # the remote-tracking ref is refreshed at most this often (never on every Stop)
 FETCH_TIMEOUT = 20
+PROBE_PAUSE = 120.0  # a PR or commit is asked about at most this often; an unanswered question too
+PROBE_TIMEOUT = 15
+_CI_BAD = {"FAILURE", "ERROR", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE", "STALE"}
+_CI_GOOD = {"SUCCESS", "NEUTRAL", "SKIPPED"}
+
+
+def _gh_json(args: list[str], cwd: Path) -> object | None:
+    """One bounded ``gh`` call; ``None`` when it cannot answer (offline, no ``gh``, no access, bad output)."""
+    try:
+        done = subprocess.run(  # noqa: S603
+            ["gh", *args], cwd=cwd, capture_output=True, check=False, timeout=PROBE_TIMEOUT,  # noqa: S607
+        )  # fmt: skip
+        return json.loads(done.stdout) if done.returncode == 0 else None
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+
+
+def _ci(runs: list) -> str:
+    """CI state of check runs and status contexts: dead on a failure, satisfied when all passed, else live."""
+    states = [str(r.get("conclusion") or r.get("state") or "").upper() for r in runs if isinstance(r, dict)]
+    pending = any(str(r.get("status") or "").upper() not in ("", "COMPLETED") for r in runs if isinstance(r, dict))
+    if any(s in _CI_BAD for s in states):
+        return "dead"
+    return "satisfied" if states and not pending and all(s in _CI_GOOD for s in states) else "live"
+
+
+def ref_verdict(kind: str, ref: str, pr: dict | None, runs: list | None) -> str:
+    """Pure: the state of a wait of ``kind`` on ``ref`` from what GitHub answered (``None``: no answer -> live).
+
+    A merged PR satisfies any wait on it, whoever merged it (the orchestrator or the Operator); a merge of another
+    head than the one a ``pr-merged`` wait pinned, or a PR closed unmerged, kills that wait (the item is decided
+    again, never closed by the merge); ``checks`` follow CI of the pinned head (a pushed new head kills them)."""
+    m = re.fullmatch(r"pr:(\d+)(?:@([0-9a-f]{7,40}))?", ref)
+    if m and pr is not None:
+        head, pin = str(pr.get("headRefOid") or ""), m.group(2) or ""
+        moved = bool(pin) and not head.startswith(pin)
+        state = str(pr.get("state") or "").upper()
+        if kind == "checks":
+            return "dead" if moved else _ci(list(pr.get("statusCheckRollup") or []))
+        if state == "MERGED":
+            return "dead" if moved and kind == "pr-merged" else "satisfied"
+        return "dead" if state == "CLOSED" else "live"
+    if ref.startswith("sha:") and kind == "checks" and runs is not None:
+        return _ci(runs)
+    return "live"
 
 
 def _dev_ref(git_dir: Path) -> str:
@@ -529,8 +593,59 @@ def local_probes(gdir: Path, now: float | None = None, free: tuple[int, int] | N
     def held(rid: str) -> bool:
         return any(r["id"] == rid for r in goal._alloc(gdir)["reservations"])  # noqa: SLF001
 
+    cache_file = gdir / ".probe-cache"  # not ``*.json``: never read as a goal record
+    fresh: list[bool] = []  # set once the cached answers were dropped for this decision
+    asked: set[str] = set()  # refs asked during this decision (a cache hit counts)
+
+    def ask(ref: str) -> tuple[dict | None, list | None]:
+        """What GitHub says about ``ref``, at most once per ``PROBE_PAUSE`` across hooks (an answer is cached)."""
+        try:
+            cache = json.loads(cache_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            cache = {}
+        hit = cache.get(ref) if isinstance(cache, dict) else None
+        asked.add(ref)
+        if isinstance(hit, dict) and when - float(hit.get("at") or 0) < PROBE_PAUSE and not fresh:
+            return hit.get("pr"), hit.get("runs")
+        cwd = gdir.parent.parent if gdir.parent.name == ".git" else Path.cwd()
+        pr: object | None = None
+        runs: object | None = None
+        if ref.startswith("pr:"):
+            number = ref[3:].split("@", 1)[0]
+            pr = _gh_json(["pr", "view", number, "--json", "state,headRefOid,mergedAt,statusCheckRollup"], cwd)
+        elif ref.startswith("sha:"):
+            api = f"repos/{{owner}}/{{repo}}/commits/{ref[4:]}/check-runs"
+            answer = _gh_json(["api", api], cwd)
+            runs = answer.get("check_runs") if isinstance(answer, dict) else None
+        pr = pr if isinstance(pr, dict) else None
+        runs = runs if isinstance(runs, list) else None
+        cache = cache if isinstance(cache, dict) else {}
+        cache = {k: v for k, v in cache.items() if isinstance(v, dict) and when - float(v.get("at") or 0) < 86400}
+        cache[ref] = {"at": when, "pr": pr, "runs": runs}
+        with contextlib.suppress(OSError):
+            cache_file.write_text(json.dumps(cache), encoding="utf-8")
+        return pr, runs
+
+    def ref_state(kind: str, ref: str) -> str:
+        pr, runs = ask(ref)
+        return ref_verdict(kind, ref, pr, runs)
+
+    def refresh_waits() -> bool:
+        """Once per decision, and only when a wait was probed: its next answer bypasses the cache."""
+        if fresh or not asked:
+            return False
+        fresh.append(True)
+        return True
+
     return Probes(
-        now=when, wait=wait, reservable=reservable, evidence_valid=evidence, refresh_remote=refresh, held=held
+        now=when,
+        wait=wait,
+        reservable=reservable,
+        evidence_valid=evidence,
+        refresh_remote=refresh,
+        held=held,
+        ref_state=ref_state,
+        refresh_waits=refresh_waits,
     )
 
 
