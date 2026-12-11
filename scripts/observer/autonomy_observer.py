@@ -19,8 +19,10 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import io
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -29,6 +31,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+from scripts.observer import obs_lifecycle
 from scripts.observer import obs_sources as src
 from scripts.observer.obs_store import (
     SCHEMA,
@@ -210,6 +213,9 @@ class Observer:
                 except OSError:
                     continue
             self._safe(ctx, "transcript", src.collect_transcript, ctx, path, key, parent, from_end=False)
+        if not self.historical:
+            since = float(self.exp.meta.get("created_t") or 0)
+            self._safe(ctx, "lifecycle", obs_lifecycle.observe, ctx, self._tx_cache or [], since)
         # 5. worktree ledger
         self._safe(ctx, "ledger", src.collect_worktree_ledger, ctx, self.env.ledger, from_end=False)
         # 6. GitHub (rate-limited, read-only)
@@ -539,6 +545,8 @@ def run_loop(exp: Experiment, env: Env, goals: list[str], interval: float, max_t
             atomic_write_json(exp.meta_path, meta)
         _lower_priority()
         obs = Observer(exp, env, goals)
+        for lc in (obs.state.get("lifecycle") or {}).values():
+            lc["last"] = None  # a restarted observer states the current phase again: the gap is not counted
         if not obs.state.get("baselined"):
             obs.baseline()
         exp.append_events(
@@ -634,6 +642,51 @@ def cmd_stop(args: argparse.Namespace) -> int:
         out.update({"report": paths["md"], "summary": paths["summary"], "bundle": str(bundle), "bundle_files": files})
     print(json.dumps(out, indent=1))
     return 0
+
+
+def _next_name(root: Path, previous: str) -> str:
+    """``EXP-03`` -> ``EXP-04``; otherwise a numbered successor. Never an existing directory."""
+    m = re.fullmatch(r"(.*?)(\d+)", previous)
+    stem, width, n = (m.group(1), len(m.group(2)), int(m.group(2))) if m else (f"{previous}-", 1, 1)
+    while True:
+        n += 1
+        name = f"{stem}{n:0{width}d}"
+        if not (root / name).exists():
+            return name
+
+
+def cmd_reset(args: argparse.Namespace) -> int:
+    """New measurement: end the current experiment (data kept) and start a new one. Goals are never touched."""
+    root = data_root(args)
+    previous = current_experiment(args)
+    name = args.name or _next_name(root, previous.root.name)
+    if (root / name).exists():
+        raise SystemExit(f"experiment {name} already exists; nothing was stopped")
+    others = [o for o in running_observers(root) if o["experiment"] != previous.root.name]
+    if others and not args.allow_concurrent:
+        raise SystemExit(json.dumps({"error": "another observer is running; nothing was stopped", "running": others}))
+    saved = previous.meta.get("sources") or {}
+    for flag in (*_SOURCE_FLAGS, "no_github"):
+        if not getattr(args, flag, None) and saved.get(flag):
+            setattr(args, flag, saved[flag])
+    if args.interval is None:
+        args.interval = previous.meta.get("interval")
+    goals = list(args.goal or previous.meta.get("goals") or [])
+    stop_args = argparse.Namespace(**{**vars(args), "exp": previous.root.name, "no_finalize": False, "out": None})
+    stopped, started = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(stopped):
+        code = cmd_stop(stop_args)
+    ended = json.loads(stopped.getvalue())
+    if code:
+        print(json.dumps({"reset": False, "previous": ended}, indent=1))
+        return code
+    args.exp, args.goal = name, goals or None
+    with contextlib.redirect_stdout(started):
+        code = cmd_start(args)
+    text = started.getvalue().strip()
+    out = {"reset": not code, "previous": ended, "new": json.loads(text) if text else {"experiment": name}}
+    print(json.dumps(out, indent=1))
+    return code
 
 
 def _last_snapshot(exp: Experiment) -> dict | None:
@@ -942,6 +995,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--allow-concurrent", action="store_true", help="start even if another observer runs")
     p.add_argument("--start-timeout", type=float, default=START_TIMEOUT_S)
     p.set_defaults(fn=cmd_start)
+    p = sub.add_parser("reset", help="end the current experiment (data kept) and start a new one; goals untouched")
+    common(p, sources=True)
+    p.add_argument("--name", help="name of the new experiment (default: numbered successor)")
+    p.add_argument("--foreground", action="store_true")
+    p.add_argument("--allow-concurrent", action="store_true")
+    p.add_argument("--start-timeout", type=float, default=START_TIMEOUT_S)
+    p.add_argument("--wait", type=float, default=60.0)
+    p.set_defaults(fn=cmd_reset)
     p = sub.add_parser("resume", help="restart the daemon of an existing LIVE experiment (data is kept)")
     common(p, sources=True)
     p.add_argument("--allow-concurrent", action="store_true")

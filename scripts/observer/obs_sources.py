@@ -203,6 +203,7 @@ def _compact_goal(rec: dict) -> dict:
                 "revision": chk.get("revision") or "",
                 "superseded": bool(c.get("superseded")),
             }
+    sched = rec.get("schedule") or {}
     lease = rec.get("lease") or {}
     sched = rec.get("schedule") or {}
     return {
@@ -214,6 +215,9 @@ def _compact_goal(rec: dict) -> dict:
         "sessions": list(lease.get("sessions") or []),
         "wake": (lease.get("wakeup") or {}).get("id") or "",
         "items": items,
+        "capacity": (len(sched.get("active") or []) + sched["free_slots"])
+        if isinstance(sched.get("free_slots"), int)
+        else None,
         "crit": crit,
         "spec": sorted(f"{s.get('path')}@{s.get('blob')}" for s in rec.get("spec_refs") or [] if isinstance(s, dict)),
         "waits": {
@@ -347,6 +351,15 @@ def collect_goals(ctx: Ctx, goals_dir: Path, wanted: list[str]) -> dict[str, dic
                     "blocked": {
                         k: v["reason"] or v["wait"] for k, v in snap["items"].items() if v["state"] == "blocked"
                     },
+                    "done": sorted(k for k, v in snap["items"].items() if v["state"] == "done"),
+                    "running": {k: v["executor"] for k, v in snap["items"].items() if v["state"] == "running"},
+                    "accepted": sum(
+                        1
+                        for v in snap["items"].values()
+                        if v["state"] == "done"
+                        and v["criteria"]
+                        and all((snap["crit"].get(c) or {}).get("state") == "met" for c in v["criteria"])
+                    ),
                 },
                 ref=ref,
                 data={"order": redact(str(rec.get("order") or ""), 200)},

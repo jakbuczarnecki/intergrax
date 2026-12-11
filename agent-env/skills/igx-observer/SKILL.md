@@ -29,6 +29,7 @@ OBS = uv run python -m scripts.observer.autonomy_observer
 | Operation | Natural examples | Command |
 |-----------|------------------|---------|
 | START | "Uruchom obserwatora", "Rozpocznij pomiar EXP-03", "Monitoruj <goal A> i <goal B>" | `OBS start [--exp <name>] [--goal <id>]...` |
+| RESET | "Rozpocznij pomiar od nowa", "RESET" | `OBS reset [--name <name>]` |
 | STATUS | "Pokaż aktualny pomiar", "Czy obserwator działa?" | `OBS status` |
 | REPORT | "Pokaż raport", "Pokaż przyczyny zatrzymań", "Pokaż wykorzystanie wykonawców", "Pokaż zużycie tokenów" | `OBS report --summary` |
 | TIMELINE | "Pokaż oś czasu <goal>" | `OBS timeline --goal <id> --limit 40` |
@@ -56,6 +57,11 @@ OBS = uv run python -m scripts.observer.autonomy_observer
 - START: run it, then confirm from its JSON `verified: true` (the daemon pid is alive). Return the experiment
   name, goals (mark stopped ones) and interval. `verified: false`: show `log_tail`, do not retry blindly.
   "already running": show the running experiment and offer STATUS or STOP; do not start another.
+- RESET: ends the CURRENT experiment (final report and bundle; its data is kept) and starts a new one with a
+  unique name, same goals and sources, and a fresh baseline. Goal Records and running campaigns are not touched;
+  no reconciliation is needed first. Confirm from `reset: true` and `new.verified: true`; give both names.
+- Measure before launch: START (or RESET) before the campaign is launched or resumed, so initialization and
+  recovery are inside the window.
 - STATUS: return name, running, duration, goals with progress, `last_pass_age_s`, `last_snapshot_age_s`,
   `collector_problems`. A last pass older than three intervals while `running` means a stalled collector.
 - REPORT: run `OBS report --summary`; its digest covers progress, executor utilization, escalations, Operator
@@ -70,6 +76,19 @@ OBS = uv run python -m scripts.observer.autonomy_observer
   data is appended, nothing is reset. Confirm `verified: true`.
 - HISTORY writes its own experiment (not CURRENT): report on it with `OBS report --summary --exp <name>`.
 - COMPARE, TIMELINE, LIST, EXPORT, CLASSIFY: run and return the key lines and paths only.
+
+## Reading a report
+
+Answer in three separate blocks and never mix them:
+
+- **BASELINE** - inherited state (done, blocked, recorded running, the old schedule). Never counted.
+- **CURRENT STATE** - phase, executors **observed** versus only **recorded** as running, unconfirmed ones.
+- **EXPERIMENT DELTA** - work accepted in the window (new work, recovered, undetermined), new blocks, operator
+  input by category (initial order, initial resume, informational, required), escalations, tokens.
+
+Campaign time: initialization, recovery and autonomous time are per goal; observer uptime is none of them.
+Only `required` operator input counts against autonomy. Missing executor evidence is "no data", never 0 or
+"busy".
 
 ## Reliability
 

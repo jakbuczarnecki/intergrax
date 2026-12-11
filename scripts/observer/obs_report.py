@@ -13,6 +13,7 @@ import time
 from collections import Counter, defaultdict
 from typing import Any
 
+from scripts.observer import obs_lifecycle
 from scripts.observer.obs_store import Experiment, iter_jsonl, utc_iso
 
 ESCALATED_TYPES = {
@@ -146,6 +147,11 @@ class View:
 
     def for_goal(self, goal: str) -> list[dict]:
         return [e for e in self.events if goal in self.goals_of(e)]
+
+    def lifecycle_end(self, end: float) -> float:
+        """A phase is known only up to the last observer pass, not to "now" of a dead observer."""
+        seen = self.state.get("tick_at")
+        return min(end, float(seen) + float(self.meta.get("interval") or 15)) if seen else end
 
     def window(self, evs: list[dict]) -> tuple[float, float]:
         start = float(self.meta.get("created_t") or 0) if self.meta.get("mode") == "live" else 0.0
@@ -344,28 +350,42 @@ def goal_metrics(view: View, goal: str) -> dict:
     evs = view.for_goal(goal)
     start, end = view.window(evs)
     dur = max(end - start, 1.0)
-    # only the window counts; the last schedule state before it (LIVE baseline) is carried in at the start
-    before = [e for e in evs if e["t"] < start and e["type"] == "schedule"]
+    live = view.meta.get("mode") == "live"
+    history = evs
+    # only the window counts: a schedule written before it describes the past campaign, not this experiment
+    stale_schedule = next((e for e in reversed(history) if e["t"] < start and e["type"] == "schedule"), None)
     evs = [e for e in evs if e["t"] >= start]
-    carried = [{**before[-1], "t": start}] if before else []
+    segs = obs_lifecycle.segments(view.events, goal, view.lifecycle_end(end)) if live else []
+    base_ev = next((e for e in history if e["type"] == "goal-baseline"), None)
+    base = (base_ev or {}).get("after") or {}
     inter = [e for e in evs if is_intervention(e)]
     suspected = [e for e in evs if e.get("operator") == "suspected"]
     escal = [e for e in evs if e.get("phase") == "escalated" or e["type"] in ESCALATED_TYPES]
-    delivered = [e for e in evs if e["type"] == "item-state-change" and e.get("after") == "done"]
+    done = [e for e in evs if e["type"] == "item-state-change" and e.get("after") == "done"]
+    provenance = obs_lifecycle.delivery_provenance(history, base, view.item_pr.get(goal) or {}, segs, start)
+    # LIVE counts only work whose execution inside the experiment is evidenced
+    delivered = provenance.pop("events") if live else done
     prs = set((view.item_pr.get(goal) or {}).values())
     merged = [e for e in evs if e["type"] == "pr-merged" and e.get("pr") in prs]
-    deliveries = delivered or merged
-    delivery_basis = "fact" if delivered else ("inferred" if merged else "unavailable")
-    series = slot_series(carried + evs, merge=False)
-    incidents = build_incidents(evs)
+    deliveries = delivered if live else (delivered or merged)
+    delivery_basis = "fact" if delivered else ("inferred" if deliveries else "unavailable")
+    series = slot_series(evs, merge=False)
     m: dict[str, Any] = {}
 
     # --- Time To First Intervention / Human Intervention Count
     # the clock starts at the first autonomous act (a dispatch, schedule or item change), so the order that
     # launches the campaign is not counted as its first intervention
-    # an executor already active in the state carried into a LIVE window means autonomy runs from its start
-    running_at_start = bool(carried and (carried[0].get("after") or {}).get("active"))
-    auto0 = start if running_at_start else next((e["t"] for e in evs if e["type"] in AUTONOMOUS_START_TYPES), None)
+    seen_at = next((s["start"] for s in segs if s["phase"] == obs_lifecycle.EXECUTING), None)
+    acted_at = next((e["t"] for e in evs if e["type"] in AUTONOMOUS_START_TYPES), None)
+    auto0 = min((t for t in (seen_at, acted_at) if t is not None), default=None)
+    # historical data has no lifecycle: only an order followed by autonomous work is known to have launched it
+    fresh_start = bool(segs) and segs[0]["phase"] != obs_lifecycle.EXECUTING if live else auto0 is not None
+    category = obs_lifecycle.classify_interventions(inter, auto0, fresh_start)
+    all_inter, inter = inter, [e for e in inter if category[e["id"]] == obs_lifecycle.REQUIRED]
+    # initialization and questions stay on the timeline but do not make an incident operator-resolved
+    incidents = build_incidents(
+        [{**e, "operator": "none"} if category.get(e["id"], "required") != "required" else e for e in evs]
+    )
     later = [e for e in inter if auto0 is not None and e["t"] > auto0]
     first = later[0]["t"] - auto0 if later and auto0 is not None else None
     m["ttfi"] = _m(
@@ -374,7 +394,7 @@ def goal_metrics(view: View, goal: str) -> dict:
         "fact" if first is not None else "unavailable",
         "time from the first autonomous act in the window to the next operator-confirmed intervention",
         autonomy_started=utc_iso(auto0) if auto0 is not None else None,
-        interventions_before_autonomy=len(inter) - len(later),
+        interventions_before_autonomy=len(all_inter) - len(later),
         note="" if first is not None else "no intervention after autonomous work started",
     )
     linked = any(goal in v for v in view.links.values())
@@ -382,8 +402,9 @@ def goal_metrics(view: View, goal: str) -> dict:
         len(inter) if linked or inter else None,
         "count",
         "fact" if linked else ("partial" if inter else "unavailable"),
-        "operator-confirmed interventions (messages, commands, permission decisions, manual marks)",
+        "operator-confirmed interventions needed to continue (initialization and questions excluded)",
         by_type=dict(Counter(e["type"] for e in inter)),
+        by_category=dict(Counter(category.values())),
         suspected=len(suspected),
         duplicate_marks=sum(1 for e in evs if e.get("phase") == "duplicate"),
         missing="" if linked else "no session is linked to this goal: only manual marks are counted",
@@ -414,6 +435,24 @@ def goal_metrics(view: View, goal: str) -> dict:
         waiting_for_operator_s=round(waiting, 1),
         longest_stretch_without_intervention_s=round(max(gaps), 1) if gaps else None,
     )
+    if live:
+        spent = obs_lifecycle.phase_seconds(segs)
+        autonomous = sum(spent[p] for p in obs_lifecycle.AUTONOMOUS_PHASES)
+        started_at = obs_lifecycle.active_start(segs)
+        order = next((e["t"] for e in all_inter if category[e["id"]] == obs_lifecycle.INITIAL_ORDER), None)
+        order_lead = max(0.0, started_at - order) if order is not None and started_at is not None else 0.0
+        m["autonomous_runtime"] = _m(
+            round(autonomous, 1) if segs else None,
+            "s",
+            "inferred" if segs else "unavailable",
+            "time with observed executors, or waiting for resources/events after autonomous work started",
+            window_s=round(dur, 1),
+            active_work_start=utc_iso(order if order_lead else started_at) if started_at is not None else None,
+            initialization_s=round(spent[obs_lifecycle.INITIALIZATION] + order_lead, 1),
+            recovery_s=spent[obs_lifecycle.RECOVERY],
+            waiting_for_operator_s=spent[obs_lifecycle.WAITING_OPERATOR],
+            phases_s=spent,
+        )
     # --- Escalation rate / unnecessary escalation rate
     nd = len(deliveries)
     m["escalation_rate"] = _m(
@@ -533,8 +572,25 @@ def goal_metrics(view: View, goal: str) -> dict:
             ("blockage_amplification", "ratio", "blocked_by_total / roots"),
         ):
             m[k] = _unavailable(u, d, "no schedule record with free_slots in the window")
+    if live:
+        used = obs_lifecycle.utilization(segs)
+        m["executor_utilization"] = _m(
+            used.pop("value"),
+            "ratio",
+            "inferred" if used["observed_s"] else "unavailable",
+            "executors observed writing / capacity, only while the campaign runs and every recorded one is observed",
+            **used,
+        )
+        if "idle_with_ready_work" in m:
+            idle = obs_lifecycle.idle_with_ready(segs, series, end)
+            m["idle_with_ready_work"] = _m(
+                idle, "s", "inferred" if idle is not None else "unavailable", "no executor observed while a ready "
+                "item and a free slot are recorded",
+            )  # fmt: skip
+    elif m["executor_utilization"].get("basis") == "fact":
+        m["executor_utilization"].update(basis="estimate", note="recorded schedule state, not observed activity")
     # --- Sustained throughput (with denominator changes)
-    hours = dur / 3600
+    hours = (m["autonomous_runtime"]["value"] or 0) / 3600 if live else dur / 3600
     adds = sum(1 for e in evs if e["type"] == "item-added")
     rems = sum(1 for e in evs if e["type"] == "item-removed")
     per_h: dict[str, int] = Counter(time.strftime("%Y-%m-%d %H:00", time.gmtime(e["t"])) for e in deliveries)
@@ -544,7 +600,8 @@ def goal_metrics(view: View, goal: str) -> dict:
         delivery_basis,
         "delivered items / window hours (done transitions; PR merges of goal items when no transition was observed)",
         delivered=nd,
-        window_h=round(hours, 2),
+        window_h=round(dur / 3600, 2),
+        rate_hours=round(hours, 2),
         items_added=adds,
         items_removed=rems,
         hourly=dict(sorted(per_h.items())),
@@ -608,14 +665,21 @@ def goal_metrics(view: View, goal: str) -> dict:
         "compactions": sum(1 for e in evs if e["type"] == "compaction"),
         "hook_refusals": sum(1 for e in evs if e["type"] in ("hook-refusal", "permission-denied")),
     }
-    m["tokens"] = token_metrics(view, goal, nd)
+    m["tokens"] = token_metrics(view, goal, nd, start)
     return {
         "goal": goal,
-        "window": {"start": utc_iso(start), "end": utc_iso(end), "hours": round(hours, 2)},
+        "window": {"start": utc_iso(start), "end": utc_iso(end), "hours": round(dur / 3600, 2)},
+        "baseline": baseline_section(base_ev, stale_schedule),
+        "current": current_section(view, goal, segs),
+        "delta": {
+            "work": provenance,
+            "blockages_new": [b for b in blockages(evs) if b["kind"] != "baseline"],
+            "operator": [{"ts": e["ts"], "type": e["type"], "category": category[e["id"]]} for e in all_inter][-100:],
+        },
         "metrics": m,
         "incidents": incidents,
         "interventions": link_interventions(evs),
-        "slots": slot_series(carried + evs)[-200:],
+        "slots": slot_series(evs)[-200:],
         "progress": progress(view, goal, evs),
         "waits": wait_distribution(evs),
         "blockages": blockages(evs),
@@ -632,12 +696,15 @@ def role_of(view: View, session: str) -> str:
     return "reviewer" if "review" in t else "executor"
 
 
-def token_metrics(view: View, goal: str, delivered: int) -> dict:
+def token_metrics(view: View, goal: str, delivered: int, start: float) -> dict:
     sess = {s for s, gs in view.links.items() if goal in gs}
     sess |= {k for k, v in view.sessions.items() if v.get("parent") in sess}
     last: dict[tuple[str, str], dict] = {}
+    excluded = 0
     for r in iter_jsonl(view.exp.tokens_path):
-        if r.get("s") in sess:
+        if r.get("s") in sess and float(r.get("t") or 0) < start:
+            excluded += 1  # a re-discovered transcript replays history: not usage of this experiment
+        elif r.get("s") in sess:
             last[(r["s"], r["m"])] = r  # one row per API message (the last usage wins)
     by_role: dict[str, dict] = defaultdict(lambda: Counter())
     for (s, _), r in last.items():
@@ -666,7 +733,8 @@ def token_metrics(view: View, goal: str, delivered: int) -> dict:
         "sessions": len(sess),
         "weighted_total": round(total_w),
         "weighted_per_delivered_item": round(total_w / delivered) if delivered else None,
-        "compactions": len(comp),
+        "compactions": sum(1 for e in comp if e["t"] >= start),
+        "excluded_before_window": excluded,
         "weights": {"input": W_IN, "cache_read": W_CR, "cache_write": W_CW, "output": W_OUT},
         "basis": "fact" if out else "unavailable",
     }
@@ -733,6 +801,41 @@ def blockages(evs: list[dict]) -> list[dict]:
     return out[-300:]
 
 
+def baseline_section(base_ev: dict | None, stale_schedule: dict | None) -> dict:
+    """The inherited state: reported, never counted."""
+    base = (base_ev or {}).get("after") or {}
+    old = (stale_schedule or {}).get("after") or {}
+    return {
+        "observed": (base_ev or {}).get("ts"),
+        "status": base.get("status"),
+        "stopped": base.get("stopped"),
+        "items": base.get("items"),
+        "total": base.get("total"),
+        "accepted": base.get("accepted"),
+        "blocked": sorted(base.get("blocked") or {}),
+        "recorded_running": base.get("running"),  # None: baseline of an older observer
+        "stale_schedule": {"at": stale_schedule["ts"], "active": old.get("active")} if stale_schedule else None,
+    }
+
+
+def current_section(view: View, goal: str, segs: list[dict]) -> dict:
+    snap = next((s for s in reversed(view.snapshots) if goal in (s.get("goals") or {})), None)
+    row = (snap or {}).get("goals", {}).get(goal) or {}
+    last = segs[-1] if segs else {}
+    executors = last.get("executors") or []
+    return {
+        "as_of": (snap or {}).get("ts"),
+        "stopped": row.get("stopped"),
+        "status": row.get("status"),
+        "items": row.get("items"),
+        "accepted": row.get("accepted"),
+        "phase": last.get("phase") or "unavailable",
+        "executors_recorded_running": len(executors),
+        "executors_observed": sum(1 for e in executors if e["status"] == "confirmed"),
+        "executors_unconfirmed": [e for e in executors if e["status"] != "confirmed"],
+    }
+
+
 # =========================================================================== build / render
 
 
@@ -774,6 +877,11 @@ def build(exp: Experiment, goals: list[str] | None = None) -> dict:
 
 
 TELEMETRY_LIMITS = [
+    "An executor counts as observed only while its transcript is written (5 min window): a long silent tool "
+    "call reads as unconfirmed, and unconfirmed time is excluded from utilization, not counted as idle.",
+    "Lifecycle phases are derived per observer pass (inferred); time with no running observer has no phase.",
+    "A question is recognised only by a trailing question mark; any other operator message counts as input.",
+    "Work finished in the window counts as new only with an observed start and an in-window merged PR.",
     "Goal Records hold only current state; transitions between two observer passes (15 s) collapse into one.",
     "HISTORICAL mode has no Goal Record history: item transitions before the run are unavailable; "
     "deliveries fall back to PR merges of goal items (inferred), slots to reconcile-log schedules.",
@@ -825,6 +933,12 @@ def render_markdown(rep: dict) -> str:
             f"## Goal `{g}`",
             "",
             f"Window {w['start']} .. {w['end']} ({w['hours']} h), {gm['events']} events.",
+            "",
+            "### Baseline, current state, experiment delta",
+            "",
+            *_campaign_lines(gm),
+            "",
+            "### Metrics",
             "",
             "| Metric | Value | Unit | Basis | Detail |",
             "|---|---|---|---|---|",
@@ -922,6 +1036,36 @@ def _val(m: dict | None) -> str:
     return f"{_fmt(v)} ({m.get('basis', 'n/a')})"
 
 
+def _campaign_lines(gm: dict) -> list[str]:
+    """BASELINE / CURRENT STATE / EXPERIMENT DELTA, executors, campaign time and input for one goal."""
+    base, cur, delta = gm["baseline"], gm["current"], gm["delta"]
+    work, run = delta["work"], gm["metrics"].get("autonomous_runtime") or {}
+    items = ", ".join(f"{k}={v}" for k, v in sorted((base.get("items") or {}).items())) or "n/a"
+    accepted = base.get("accepted")
+    recorded = base.get("recorded_running")
+    if cur["phase"] == "unavailable":
+        state = "phase n/a; executors n/a (no executor activity data in this experiment)"
+    else:
+        state = (
+            f"phase {cur['phase']}; executors observed {cur['executors_observed']} of "
+            f"{cur['executors_recorded_running']} recorded ({len(cur['executors_unconfirmed'])} unconfirmed)"
+        )
+    return [
+        f"- BASELINE: stopped={base.get('stopped')}, {items}; accepted {'n/a' if accepted is None else accepted}; "
+        f"inherited blocks {len(base.get('blocked') or [])}; recorded running "
+        f"{'n/a' if recorded is None else len(recorded)}",
+        f"- CURRENT STATE: {state}",
+        f"- EXPERIMENT DELTA: accepted {len(work['accepted_during_experiment'])} (new work "
+        f"{len(work['new_work'])}, recovered {len(work['recovered'])}, undetermined "
+        f"{len(work['undetermined'])}); new blocks {len(delta['blockages_new'])}; done before "
+        f"{_fmt(work['done_before_experiment'])}",
+        f"- campaign time: active since {run.get('active_work_start') or 'not started'}; initialization "
+        f"{_fmt(run.get('initialization_s'))} s, recovery {_fmt(run.get('recovery_s'))} s, autonomous "
+        f"{_fmt(run.get('value'))} s",
+        f"- operator input by category: {json.dumps((gm['metrics'].get('hic') or {}).get('by_category') or {})}",
+    ]
+
+
 def render_summary(rep: dict, full_report: str = "") -> str:
     """Compact digest of a report (a few lines per goal) for a chat answer; the full report stays on disk."""
     oh = rep.get("observer_overhead") or {}
@@ -948,6 +1092,7 @@ def render_summary(rep: dict, full_report: str = "") -> str:
         L += [
             "",
             f"## {g} ({gm['window']['hours']} h, {gm['events']} events)",
+            *_campaign_lines(gm),
             f"- progress: {prog.get('total', 'n/a')} items ({items}); accepted {prog.get('accepted', 'n/a')}; "
             f"throughput {_val(m.get('sustained_throughput'))} items/h",
             f"- executors: utilization {_val(util)}, max active {util.get('max_active', 'n/a')}, idle with "
@@ -957,8 +1102,9 @@ def render_summary(rep: dict, full_report: str = "") -> str:
             f"- operator interventions: HIC {_val(hic)} {json.dumps(hic.get('by_type') or {})}; duplicate marks "
             f"{hic.get('duplicate_marks', 0)}; TTFI {_val(m.get('ttfi'))} s; dependency "
             f"{_val(m.get('human_intervention_dependency'))}",
-            f"- blockages: {len(gm['blockages'])}, amplification {_val(m.get('blockage_amplification'))}; waiting "
-            f"for operator {_fmt(run.get('waiting_for_operator_s'))} s; open waits "
+            f"- blockages: new {len(gm['delta']['blockages_new'])}, inherited "
+            f"{len(gm['baseline'].get('blocked') or [])}; amplification {_val(m.get('blockage_amplification'))}; "
+            f"waiting for operator {_fmt(run.get('waiting_for_operator_s'))} s; open waits "
             f"{json.dumps(waits.get('open') or {})}",
         ]
         L += [f"  - {b['ts']} {b['item']} ({b['kind']}): {(b['reason'] or '-')[:100]}" for b in gm["blockages"][-3:]]
@@ -969,7 +1115,11 @@ def render_summary(rep: dict, full_report: str = "") -> str:
             f"{_fmt(tok.get('weighted_per_delivered_item'))}, compactions {tok.get('compactions', 0)}",
             f"- reliability: metrics without full basis: {', '.join(weak) or 'none'}",
         ]
-    L += ["", f"{len(rep['limits'])} telemetry limits apply (see the full report)."]
+    L += [
+        "",
+        f"{len(rep['limits'])} telemetry limits apply (see the full report). Key: executor activity is inferred "
+        f"from transcript writes within {int(obs_lifecycle.ACTIVITY_WINDOW_S)} s; unobserved is not zero.",
+    ]
     if full_report:
         L.append(f"Full report: {full_report}")
     return "\n".join(L) + "\n"
