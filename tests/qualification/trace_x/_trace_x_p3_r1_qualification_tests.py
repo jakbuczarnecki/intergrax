@@ -6,10 +6,10 @@ from __future__ import annotations
 
 import inspect
 import subprocess
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
-
+from intergrax.contracts.evaluated_policy_decision import EvaluatedPolicyDecision
 from intergrax.contracts.execution_evidence.boundary_event import (
     SCHEMA_GOVERNED_EXECUTION_BOUNDARY_EVENT_V1,
     SCHEMA_GOVERNED_EXECUTION_BOUNDARY_EVENT_V2,
@@ -22,7 +22,6 @@ from intergrax.contracts.execution_evidence.boundary_event import (
     parse_governed_execution_boundary_event_json,
 )
 from intergrax.contracts.execution_evidence.receipt import (
-    SCHEMA_EXECUTION_EVIDENCE_PROOF_RECEIPT_V1,
     SCHEMA_EXECUTION_EVIDENCE_PROOF_RECEIPT_V2,
     ProofReceipt,
     ProofReceiptV2,
@@ -35,10 +34,16 @@ from intergrax.contracts.execution_identity import (
     mint_task_id,
 )
 from intergrax.contracts.governed_execution_result import (
-    GovernedExecutionResultV2,
     SCHEMA_GOVERNED_EXECUTION_RESULT_V2,
+    GovernedExecutionResultV2,
 )
-from intergrax.contracts.runtime_policy import PolicyAction
+from intergrax.contracts.governed_proof import GovernedProofProfile
+from intergrax.contracts.provider_invocation import (
+    ProviderInvocation,
+    ProviderInvocationOutcome,
+    ProviderInvocationStatus,
+)
+from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.runtime.attestation.canonical_json import canonical_json_bytes
 from intergrax.runtime.execution_evidence.attestor import build_deterministic_test_attestor
 from intergrax.runtime.execution_evidence.compose import (
@@ -51,47 +56,34 @@ from intergrax.runtime.execution_evidence.verify import (
     verify_execution_evidence_proof_receipt,
     verify_proof_receipt,
 )
-from tests.qualification.trace_x._trace_x_p0_support import repo_root
 from pydantic import ValidationError
-
-from intergrax.contracts.evaluated_policy_decision import EvaluatedPolicyDecision
-from intergrax.contracts.governed_proof import GovernedProofProfile
-from intergrax.contracts.provider_invocation import (
-    ProviderInvocation,
-    ProviderInvocationOutcome,
-    ProviderInvocationStatus,
-)
-from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
+from tests.qualification.trace_x._trace_x_p0_support import repo_root
 from tests.qualification.trace_x._trace_x_p3_r1_support import (
     CLOSED_WORLD_INVENTORY,
     ENTERPRISE_AUDIT_MATRIX_GATE_IDS,
-    ENTERPRISE_AUDIT_MATRIX_P3_R1,
     ENTERPRISE_AUDIT_MATRIX_ROW_GATES,
     MANDATORY_FRZ_P3_R1_IDS,
     P3_R1_R1_GATE_BY_ID,
     P3_R1_R1_GATE_REGISTRY,
+    P3_R1_R1_Q2_BLK_EVIDENCE_PERSIST_01_RESOLUTION,
     P3_R1_R1_Q_BLK_01_RESOLUTION,
     PASS1_MECHANICAL_NODEIDS,
-    R1GateResult,
     TENANT_ISOLATION_AUDIT_P3_R1_R1,
     TRACE_X_P3_R1_R1_Q1_START_HEAD,
     TRACE_X_P3_R1_R1_Q2_START_HEAD,
     TRACE_X_P3_R1_R1_Q3_START_HEAD,
-    P3_R1_R1_Q2_BLK_EVIDENCE_PERSIST_01_RESOLUTION,
     TRACE_X_P3_R1_R1_START_HEAD,
     TRACE_X_P3_R1_START_HEAD,
     assert_nodeid_targets_test_function,
 )
 
 _REPO = repo_root()
-_T0 = datetime(2026, 7, 20, 18, 0, 0, tzinfo=timezone.utc)
+_T0 = datetime(2026, 7, 20, 18, 0, 0, tzinfo=UTC)
 _DIGEST = "sha256:" + ("ab" * 32)
 
 
 def _git_head() -> str:
-    return subprocess.check_output(
-        ["git", "rev-parse", "HEAD"], cwd=_REPO, text=True
-    ).strip()
+    return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=_REPO, text=True).strip()
 
 
 def _git_is_ancestor(ancestor: str, descendant: str) -> bool:
@@ -179,17 +171,15 @@ def test_txp3r1_q08_no_host_exec_uuid_fallback() -> None:
 
 def test_txp3r1_q10_ger_v2_carries_attempt_id() -> None:
     assert "attempt_id" in GovernedExecutionResultV2.model_fields
-    assert GovernedExecutionResultV2.model_fields["schema_version"].default == (
-        SCHEMA_GOVERNED_EXECUTION_RESULT_V2
-    )
+    assert GovernedExecutionResultV2.model_fields["schema_version"].default == (SCHEMA_GOVERNED_EXECUTION_RESULT_V2)
 
 
 def test_txp3r1_q21_v1_receipt_still_verifiable() -> None:
+    from intergrax.runtime.execution_evidence.compose import compose_execution_boundary_event
     from tests.unit.execution_evidence.test_host_attestation_and_receipt import (
         _allow_decision,
         _proof,
     )
-    from intergrax.runtime.execution_evidence.compose import compose_execution_boundary_event
 
     attestor = build_deterministic_test_attestor(clock=lambda: _T0)
     event = compose_execution_boundary_event(
@@ -437,9 +427,7 @@ def test_txp3r1r1_q01_r1_start_head_ancestry() -> None:
     subprocess.run(["git", "cat-file", "-e", f"{start}^{{commit}}"], cwd=_REPO, check=True)
     assert _git_is_ancestor(start, head)
     if head == start:
-        pending = subprocess.check_output(
-            ["git", "status", "--porcelain"], cwd=_REPO, text=True
-        ).strip()
+        pending = subprocess.check_output(["git", "status", "--porcelain"], cwd=_REPO, text=True).strip()
         assert pending, "R1-R1 corrective delta required when HEAD equals R1 START_HEAD"
 
 
@@ -489,6 +477,7 @@ def _proof_v2(**overrides: object) -> GovernedProofProfile:
 def _invocation_v2(task_id: str, run_id: str, **overrides: object) -> ProviderInvocation:
     base = dict(
         invocation_id="inv-1",
+        tenant_id="ten-a",
         provider_id="prov",
         operation="create_work",
         task_id=task_id,
@@ -526,11 +515,12 @@ def _ger_v2(**overrides: object) -> GovernedExecutionResultV2:
         idempotency_key="i1",
         action="external_work.create",
         evaluated_policy_decision=_policy_decision_v2(),
-        provider_invocation=_invocation_v2(str(task_id), str(run_id)),
+        provider_invocation=_invocation_v2(str(task_id), str(run_id), tenant_id=tenant_id),
         provider_outcome=ProviderInvocationOutcome(
             invocation_id="inv-1",
             status=ProviderInvocationStatus.SUCCEEDED,
             completed_at=_T0,
+            tenant_id=tenant_id,
         ),
         proof=proof,
         execution_started_at=_T0,
@@ -699,10 +689,7 @@ def test_txp3r1r1_q30_frz_trc_06_readiness_evidence() -> None:
     pass1_observed = load_pass1_observed_nodeids() or {
         normalize_pytest_nodeid(nodeid) for nodeid in PASS1_PASSED_NODEIDS
     }
-    passed = {
-        normalize_pytest_nodeid(nodeid)
-        for nodeid in pass1_observed.union(PASS2_PASSED_NODEIDS)
-    }
+    passed = {normalize_pytest_nodeid(nodeid) for nodeid in pass1_observed.union(PASS2_PASSED_NODEIDS)}
     for gate_id in ENTERPRISE_AUDIT_MATRIX_GATE_IDS["FRZ-TRC-06 readiness"]:
         if gate_id == "TXP3R1R1-Q30":
             continue

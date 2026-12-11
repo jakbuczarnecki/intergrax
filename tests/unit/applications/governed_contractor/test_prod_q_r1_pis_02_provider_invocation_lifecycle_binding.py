@@ -105,6 +105,7 @@ def _invocation(invocation_id: str = "inv-pis-02") -> ProviderInvocation:
         run_id="run-pis-02",
         request_digest="sha256:" + ("ab" * 32),
         started_at=_T0,
+        tenant_id="pis02-tenant",
     )
 
 
@@ -359,7 +360,7 @@ def test_pis_02_d_normal_shutdown_closes_invocation_store(
     )
     with TestClient(app):
         store.put_invocation(_invocation())
-        assert store.get_invocation("inv-pis-02") is not None
+        assert store.get_invocation("inv-pis-02", tenant_id="pis02-tenant") is not None
 
     lifecycle.close_process_resources()
     with pytest.raises(ProviderInvocationPersistenceError, match="closed"):
@@ -398,7 +399,7 @@ def test_pis_02_e_restart_reads_committed_intent_from_same_sqlite_db(
         store_b = lifecycle_b.provider_invocation_store
         assert store_b is not None
         assert store_b is not lifecycle_a.composition.provider_invocation_store
-        assert store_b.get_invocation(inv.invocation_id) == inv
+        assert store_b.get_invocation(inv.invocation_id, tenant_id="pis02-tenant") == inv
     finally:
         lifecycle_b.close_process_resources()
 
@@ -674,7 +675,7 @@ def test_pis_02_r1_external_invocation_store_stays_open_after_lifecycle_failure(
             )
 
     external.put_invocation(_invocation("inv-external-survives"))
-    assert external.get_invocation("inv-external-survives") is not None
+    assert external.get_invocation("inv-external-survives", tenant_id="pis02-tenant") is not None
 
 
 def _pis_02_r2_open_kwargs(tmp_path: Path):

@@ -8,17 +8,17 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterator
 
 from pydantic import ValidationError
 
 from intergrax.contracts.provider_invocation import (
-    ProviderInvocation,
-    ProviderInvocationOutcome,
     SCHEMA_PROVIDER_INVOCATION_OUTCOME_V1,
     SCHEMA_PROVIDER_INVOCATION_V1,
+    ProviderInvocation,
+    ProviderInvocationOutcome,
 )
 from intergrax.contracts.provider_invocation_store import (
     ProviderInvocationConflictError,
@@ -33,7 +33,7 @@ from intergrax.runtime.attestation.canonical_json import canonical_json_text
 
 _SCHEMA_META_KEY = "schema_version"
 _UNCERTAIN_WRITE_META_KEY = "durable_write_uncertain"
-_SCHEMA_VERSION = "1"
+_SCHEMA_VERSION = "2"
 
 _REQUIRED_TABLES = frozenset(
     {
@@ -212,6 +212,7 @@ class SQLiteProviderInvocationStore(ProviderInvocationStore):
             """
             CREATE TABLE provider_invocation_intents (
                 invocation_id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL,
                 payload TEXT NOT NULL
             );
             """,
@@ -220,6 +221,7 @@ class SQLiteProviderInvocationStore(ProviderInvocationStore):
             """
             CREATE TABLE provider_invocation_outcomes (
                 invocation_id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL,
                 payload TEXT NOT NULL
             );
             """,
@@ -372,8 +374,12 @@ class SQLiteProviderInvocationStore(ProviderInvocationStore):
                             f"provider invocation conflict:{invocation.invocation_id}",
                         )
                     conn.execute(
-                        "INSERT INTO provider_invocation_intents (invocation_id, payload) VALUES (?, ?)",
-                        (invocation.invocation_id, _encode_invocation(invocation)),
+                        "INSERT INTO provider_invocation_intents (invocation_id, tenant_id, payload) VALUES (?, ?, ?)",
+                        (
+                            invocation.invocation_id,
+                            invocation.tenant_id,
+                            _encode_invocation(invocation),
+                        ),
                     )
                     self._commit_transaction(
                         conn,
@@ -403,12 +409,17 @@ class SQLiteProviderInvocationStore(ProviderInvocationStore):
                 "unexpected provider invocation insert result",
             )
 
-    def get_invocation(self, invocation_id: str) -> ProviderInvocation | None:
+    def get_invocation(
+        self,
+        invocation_id: str,
+        *,
+        tenant_id: str,
+    ) -> ProviderInvocation | None:
         with self._managed_connection() as conn:
             try:
                 row = conn.execute(
-                    "SELECT payload FROM provider_invocation_intents WHERE invocation_id = ?",
-                    (invocation_id,),
+                    "SELECT payload FROM provider_invocation_intents WHERE invocation_id = ? AND tenant_id = ?",
+                    (invocation_id, tenant_id),
                 ).fetchone()
             except sqlite3.Error as exc:
                 raise ProviderInvocationPersistenceError(str(exc)) from exc
@@ -421,6 +432,15 @@ class SQLiteProviderInvocationStore(ProviderInvocationStore):
             with self._managed_connection() as conn:
                 try:
                     conn.execute("BEGIN IMMEDIATE")
+                    intent = conn.execute(
+                        "SELECT tenant_id FROM provider_invocation_intents WHERE invocation_id = ?",
+                        (outcome.invocation_id,),
+                    ).fetchone()
+                    if intent is not None and intent["tenant_id"] != outcome.tenant_id:
+                        self._connection_rollback(conn)
+                        raise ProviderInvocationOutcomeConflictError(
+                            f"provider invocation outcome conflict:{outcome.invocation_id}",
+                        )
                     row = conn.execute(
                         "SELECT payload FROM provider_invocation_outcomes WHERE invocation_id = ?",
                         (outcome.invocation_id,),
@@ -435,8 +455,8 @@ class SQLiteProviderInvocationStore(ProviderInvocationStore):
                             f"provider invocation outcome conflict:{outcome.invocation_id}",
                         )
                     conn.execute(
-                        "INSERT INTO provider_invocation_outcomes (invocation_id, payload) VALUES (?, ?)",
-                        (outcome.invocation_id, _encode_outcome(outcome)),
+                        "INSERT INTO provider_invocation_outcomes (invocation_id, tenant_id, payload) VALUES (?, ?, ?)",
+                        (outcome.invocation_id, outcome.tenant_id, _encode_outcome(outcome)),
                     )
                     self._commit_transaction(
                         conn,
@@ -457,12 +477,17 @@ class SQLiteProviderInvocationStore(ProviderInvocationStore):
             self._flush_uncertain_write_marker_if_needed()
             raise
 
-    def get_outcome(self, invocation_id: str) -> ProviderInvocationOutcome | None:
+    def get_outcome(
+        self,
+        invocation_id: str,
+        *,
+        tenant_id: str,
+    ) -> ProviderInvocationOutcome | None:
         with self._managed_connection() as conn:
             try:
                 row = conn.execute(
-                    "SELECT payload FROM provider_invocation_outcomes WHERE invocation_id = ?",
-                    (invocation_id,),
+                    "SELECT payload FROM provider_invocation_outcomes WHERE invocation_id = ? AND tenant_id = ?",
+                    (invocation_id, tenant_id),
                 ).fetchone()
             except sqlite3.Error as exc:
                 raise ProviderInvocationPersistenceError(str(exc)) from exc

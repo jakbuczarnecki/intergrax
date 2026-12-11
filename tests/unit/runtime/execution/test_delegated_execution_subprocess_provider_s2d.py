@@ -181,6 +181,7 @@ async def _run_delegated(
                     behavior=request.behavior,
                 ),
                 operation=_operation(),
+                tenant_id="tenant-delegated",
             )
             captured.append(outcome)
             if outcome.category is DelegatedExecutionOutcomeCategory.SUCCESS and outcome.result:
@@ -230,6 +231,7 @@ async def _run_delegated_durable(
                     behavior=request.behavior,
                 ),
                 operation=_operation(),
+                tenant_id="tenant-delegated",
             )
             captured.append(outcome)
             if outcome.category is DelegatedExecutionOutcomeCategory.SUCCESS and outcome.result:
@@ -1240,4 +1242,5 @@ def _dummy_context() -> object:
         budget=DelegatedExecutionBudgetProjection(
             allocation_mode=DelegatedExecutionBudgetMode.SHARED,
         ),
+        tenant_id="tenant-delegated",
     )

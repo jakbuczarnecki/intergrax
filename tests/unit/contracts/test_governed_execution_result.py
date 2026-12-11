@@ -4,16 +4,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
-from pydantic import ValidationError
-
-from external_contractor_adapter.side_effect_actions import (
-    ACTION_ACCEPT_QUOTE,
-    ACTION_CANCEL_EXTERNAL_WORK,
-    ACTION_CREATE_EXTERNAL_WORK,
-)
 from intergrax.contracts.evaluated_policy_decision import EvaluatedPolicyDecision
 from intergrax.contracts.execution_identity import (
     mint_attempt_id,
@@ -32,8 +25,15 @@ from intergrax.contracts.provider_invocation import (
     ProviderInvocationStatus,
 )
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
+from pydantic import ValidationError
 
-_T0 = datetime(2026, 7, 21, 10, 0, 0, tzinfo=timezone.utc)
+from external_contractor_adapter.side_effect_actions import (
+    ACTION_ACCEPT_QUOTE,
+    ACTION_CANCEL_EXTERNAL_WORK,
+    ACTION_CREATE_EXTERNAL_WORK,
+)
+
+_T0 = datetime(2026, 7, 21, 10, 0, 0, tzinfo=UTC)
 _DIGEST = "sha256:" + ("ab" * 32)
 
 
@@ -79,6 +79,7 @@ def _proof(**overrides) -> GovernedProofProfile:
 def _invocation(**overrides) -> ProviderInvocation:
     base = dict(
         invocation_id="inv-1",
+        tenant_id="ten1",
         provider_id="prov",
         operation="create_work",
         task_id="t1",
@@ -95,6 +96,7 @@ def _invocation(**overrides) -> ProviderInvocation:
 def _outcome(**overrides) -> ProviderInvocationOutcome:
     base = dict(
         invocation_id="inv-1",
+        tenant_id="ten1",
         status=ProviderInvocationStatus.SUCCEEDED,
         completed_at=_T0,
     )
@@ -125,6 +127,13 @@ def _ger(**overrides) -> GovernedExecutionResult:
 
 def test_consistent_result_ok() -> None:
     assert _ger().execution_id == "exec-1"
+
+
+@pytest.mark.parametrize("record", ["provider_invocation", "provider_outcome"])
+def test_rejects_provider_record_of_another_tenant(record: str) -> None:
+    foreign = _invocation() if record == "provider_invocation" else _outcome()
+    with pytest.raises(ValueError, match="tenant_id_inconsistent"):
+        _ger(**{record: foreign.model_copy(update={"tenant_id": "other"})})
 
 
 def test_external_work_create_action_operation_binding_ok() -> None:
@@ -220,6 +229,7 @@ def test_neutral_contract_accepts_non_external_work_action_identity() -> None:
 def _ger_v2(**overrides) -> GovernedExecutionResultV2:
     task_id = overrides.get("task_id", mint_task_id())
     run_id = overrides.get("run_id", mint_run_id())
+    tenant_id = overrides.get("tenant_id", "ten1")
     proof = overrides.get(
         "proof",
         _proof(
@@ -234,7 +244,7 @@ def _ger_v2(**overrides) -> GovernedExecutionResultV2:
         attempt_id=overrides.get("attempt_id", mint_attempt_id()),
         execution_id=overrides.get("execution_id", mint_execution_id()),
         principal_id="u1",
-        tenant_id="ten1",
+        tenant_id=tenant_id,
         correlation_id="c1",
         idempotency_key="i1",
         action=ACTION_CREATE_EXTERNAL_WORK,
@@ -243,8 +253,9 @@ def _ger_v2(**overrides) -> GovernedExecutionResultV2:
             task_id=str(task_id),
             run_id=str(run_id),
             operation="create_work",
+            tenant_id=tenant_id,
         ),
-        provider_outcome=_outcome(),
+        provider_outcome=_outcome(tenant_id=tenant_id),
         proof=proof,
         execution_started_at=_T0,
         execution_completed_at=_T0,

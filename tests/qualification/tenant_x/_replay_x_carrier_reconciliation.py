@@ -16,7 +16,8 @@ TENANT_X_FINAL_IMMUTABLE_CARRIER_TOTAL: Final[int] = 800
 # Re-pinned T-IGX-051-A Part I @ W3 (PT-WF E4): +2 experiment registry carriers -> 839.
 # Re-pinned T-IGX-051-A amendment E1 (RWD19-01 (a)): +10 ADAS carriers of T-IGX-093-A/D -> 849.
 # Re-pinned AFS-W3-18: +26 carriers (24 ADAS, AsyncTaskHandle, RuntimeEventView) -> 875.
-TENANT_X_REPLAY_HEAD_CARRIER_TOTAL: Final[int] = 875
+# Re-pinned AFS-W3-18 (KR-37): +4 provider-invocation and delegated-execution carriers -> 880.
+TENANT_X_REPLAY_HEAD_CARRIER_TOTAL: Final[int] = 880
 # Net delta of the pin against TENANT-X-FINAL: 19 classified at ROADMAP-REPLAY-X plus the P7 net (+56).
 TENANT_X_REPLAY_CARRIER_DELTA: Final[int] = TENANT_X_REPLAY_HEAD_CARRIER_TOTAL - TENANT_X_FINAL_IMMUTABLE_CARRIER_TOTAL
 
@@ -309,6 +310,28 @@ REPLAY_P7_ADDED_CLASSIFICATION: Final[Mapping[str, tuple[str, str]]] = {
         _S,
         "Optional (None allowed) tenant of a persisted runtime event as the debug API returns it (FRZ-TEN-07).",
     ),
+    "intergrax/contracts/delegated_execution_provider.py::DelegatedExecutionContext" + _SUFFIX: (
+        _S,
+        "Required tenant of the admitted delegated child context; stamped on provider invocation evidence "
+        "(FRZ-TEN-10).",
+    ),
+    "intergrax/contracts/provider_invocation.py::ProviderInvocation" + _SUFFIX: (
+        _S,
+        "Required tenant of a provider invocation record; store reads are scoped to it (FRZ-TEN-10).",
+    ),
+    "intergrax/contracts/provider_invocation.py::ProviderInvocationOutcome" + _SUFFIX: (
+        _S,
+        "Required tenant of a provider outcome; must equal the invocation tenant (FRZ-TEN-10).",
+    ),
+    "intergrax/runtime/execution/delegated_execution/service.py::DelegatedExecutionWorkUnit" + _SUFFIX: (
+        _S,
+        "Required tenant of an admitted delegated work unit; projected into the child context.",
+    ),
+    "intergrax/runtime/governance/orchestration_consequential_effect_reliability_boundary.py::"
+    "ProviderInvocationOrchestrationConsequentialEffectReliabilityBoundary" + _SUFFIX: (
+        _S,
+        "Required tenant of the reliability boundary; stamped on its invocations and outcomes (FRZ-TEN-10).",
+    ),
 }
 
 # Surfaces of the 819-pin that no longer exist: B-D8 (92ee26bf3) removed the tenant field from these
@@ -321,9 +344,9 @@ REPLAY_P7_REMOVED_SURFACE_IDS: Final[frozenset[str]] = frozenset(
     }
 )
 
-# SHA-256 (replay_class_field_ids_sha256) of all 875 class-field surface ids at the AFS-W3-18 re-pin.
+# SHA-256 (replay_class_field_ids_sha256) of all 880 class-field surface ids at the KR-37 re-pin.
 # A swap that keeps the count (one carrier removed, another added) changes it.
-TENANT_X_REPLAY_CLASS_FIELD_IDS_SHA256: Final[str] = "d9e164013bc434d5146048ff9f169a52290027b55a040f5061fd1513b5d45676"
+TENANT_X_REPLAY_CLASS_FIELD_IDS_SHA256: Final[str] = "e5f7bf5a2648bce3da7718cb2481587c9723e3e30fb80fac8efbd3f685ffd560"
 
 
 def replay_class_field_ids_sha256(ids: Iterable[str]) -> str:

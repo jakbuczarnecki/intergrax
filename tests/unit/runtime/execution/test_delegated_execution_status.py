@@ -7,14 +7,14 @@ from __future__ import annotations
 import ast
 import inspect
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.delegated_execution_control import (
     DelegatedExecutionCancelProvider,
     DelegatedExecutionControlOperation,
+    DelegatedExecutionControlOutcome,
     DelegatedExecutionControlOutcomeCategory,
     DelegatedExecutionControlRequest,
     DelegatedExecutionDurableControlOutcomeCategory,
@@ -86,16 +86,11 @@ pytestmark = [
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _STATUS_SERVICE_MODULE = (
-    _REPO_ROOT
-    / "intergrax"
-    / "runtime"
-    / "execution"
-    / "delegated_execution"
-    / "status_service.py"
+    _REPO_ROOT / "intergrax" / "runtime" / "execution" / "delegated_execution" / "status_service.py"
 )
 _STATUS_CONTRACT = _REPO_ROOT / "intergrax" / "contracts" / "delegated_execution_status.py"
-_T0 = datetime(2026, 9, 7, 8, 0, 0, tzinfo=timezone.utc)
-_T1 = datetime(2026, 9, 7, 8, 0, 5, tzinfo=timezone.utc)
+_T0 = datetime(2026, 9, 7, 8, 0, 0, tzinfo=UTC)
+_T1 = datetime(2026, 9, 7, 8, 0, 5, tzinfo=UTC)
 _PAYLOAD_DIGEST = "sha256:" + ("ef" * 32)
 
 
@@ -125,6 +120,7 @@ def _context() -> DelegatedExecutionContext:
         budget=DelegatedExecutionBudgetProjection(
             allocation_mode=DelegatedExecutionBudgetMode.SHARED,
         ),
+        tenant_id="tenant-delegated",
     )
 
 
@@ -142,6 +138,7 @@ def _invocation(
     )
     return ProviderInvocation.model_validate(
         {
+            "tenant_id": "tenant-delegated",
             "invocation_id": invocation_id,
             "provider_id": provider_id,
             "operation": op.operation,
@@ -185,9 +182,7 @@ class FakeStatusProvider(
         self,
         *,
         provider_id: str = "status_fake",
-        physical_status: DelegatedExecutionProviderPhysicalStatus = (
-            DelegatedExecutionProviderPhysicalStatus.RUNNING
-        ),
+        physical_status: DelegatedExecutionProviderPhysicalStatus = (DelegatedExecutionProviderPhysicalStatus.RUNNING),
         status_spoof_field: str | None = None,
         raise_transport: bool = False,
         supports_status: bool = True,
@@ -353,10 +348,7 @@ async def test_s2c2_t5_wrong_provider_resolution_fail_closed() -> None:
         clock=lambda: _T1,
     )
     outcome = await service.read_status_by_execution_id(binding.execution_id)
-    assert (
-        outcome.category
-        is DelegatedExecutionStatusOutcomeCategory.PROVIDER_BINDING_MISMATCH
-    )
+    assert outcome.category is DelegatedExecutionStatusOutcomeCategory.PROVIDER_BINDING_MISMATCH
 
 
 @pytest.mark.asyncio
@@ -385,10 +377,7 @@ async def test_s2c2_t7_spoofed_invocation_id_fail_closed() -> None:
     provider = FakeStatusProvider(status_spoof_field="invocation_id")
     service = _status_service(correlation, provider)
     outcome = await service.read_status_by_execution_id(binding.execution_id)
-    assert (
-        outcome.category
-        is DelegatedExecutionStatusOutcomeCategory.STATUS_OUTCOME_CONTRACT_MISMATCH
-    )
+    assert outcome.category is DelegatedExecutionStatusOutcomeCategory.STATUS_OUTCOME_CONTRACT_MISMATCH
 
 
 @pytest.mark.asyncio
@@ -398,10 +387,7 @@ async def test_s2c2_t8_spoofed_provider_id_fail_closed() -> None:
     provider = FakeStatusProvider(status_spoof_field="provider_id")
     service = _status_service(correlation, provider)
     outcome = await service.read_status_by_execution_id(binding.execution_id)
-    assert (
-        outcome.category
-        is DelegatedExecutionStatusOutcomeCategory.STATUS_OUTCOME_CONTRACT_MISMATCH
-    )
+    assert outcome.category is DelegatedExecutionStatusOutcomeCategory.STATUS_OUTCOME_CONTRACT_MISMATCH
 
 
 @pytest.mark.asyncio
@@ -428,10 +414,7 @@ async def test_s2c2_t10_correlation_integrity_error() -> None:
         clock=lambda: _T1,
     )
     outcome = await service.read_status_by_execution_id(mint_execution_id())
-    assert (
-        outcome.category
-        is DelegatedExecutionStatusOutcomeCategory.CORRELATION_INTEGRITY_FAILURE
-    )
+    assert outcome.category is DelegatedExecutionStatusOutcomeCategory.CORRELATION_INTEGRITY_FAILURE
 
 
 @pytest.mark.asyncio
@@ -510,16 +493,11 @@ async def test_s2c2_t14_durable_control_lookup() -> None:
         binding.execution_id,
         DelegatedExecutionControlOperation.CANCEL,
     )
-    assert (
-        outcome.category
-        is DelegatedExecutionDurableControlOutcomeCategory.RESOLVED_CONTROL
-    )
+    assert outcome.category is DelegatedExecutionDurableControlOutcomeCategory.RESOLVED_CONTROL
     assert outcome.control_outcome is not None
     assert outcome.control_outcome.category is DelegatedExecutionControlOutcomeCategory.ACCEPTED
     assert len(provider.cancel_calls) == 1
-    assert (
-        provider.cancel_calls[0].invocation_binding.execution_id == binding.execution_id
-    )
+    assert provider.cancel_calls[0].invocation_binding.execution_id == binding.execution_id
 
 
 def test_s2c2_t15_control_by_execution_id_signature() -> None:
@@ -633,10 +611,7 @@ async def test_correlation_persistence_unavailable_typed() -> None:
         clock=lambda: _T1,
     )
     outcome = await service.read_status_by_execution_id(mint_execution_id())
-    assert (
-        outcome.category
-        is DelegatedExecutionStatusOutcomeCategory.CORRELATION_PERSISTENCE_UNAVAILABLE
-    )
+    assert outcome.category is DelegatedExecutionStatusOutcomeCategory.CORRELATION_PERSISTENCE_UNAVAILABLE
 
 
 def test_status_contract_frozen_model() -> None:
@@ -645,16 +620,9 @@ def test_status_contract_frozen_model() -> None:
 
 
 _DURABLE_CONTROL_MODULE = (
-    _REPO_ROOT
-    / "intergrax"
-    / "runtime"
-    / "execution"
-    / "delegated_execution"
-    / "durable_control_service.py"
+    _REPO_ROOT / "intergrax" / "runtime" / "execution" / "delegated_execution" / "durable_control_service.py"
 )
-_RESOLVER_CONTRACT = (
-    _REPO_ROOT / "intergrax" / "contracts" / "delegated_execution_provider_resolver.py"
-)
+_RESOLVER_CONTRACT = _REPO_ROOT / "intergrax" / "contracts" / "delegated_execution_provider_resolver.py"
 
 
 def test_c1_t1_correlation_not_found_typed() -> None:
@@ -680,10 +648,7 @@ async def test_c1_t5_status_failure_message_sanitized() -> None:
     )
     outcome = await service.read_status_by_execution_id(mint_execution_id())
     assert "password=secret" not in (outcome.failure_message or "")
-    assert (
-        outcome.failure_message
-        == DELEGATED_INVOCATION_CORRELATION_PERSISTENCE_UNAVAILABLE_MESSAGE
-    )
+    assert outcome.failure_message == DELEGATED_INVOCATION_CORRELATION_PERSISTENCE_UNAVAILABLE_MESSAGE
 
 
 @pytest.mark.asyncio
@@ -709,10 +674,7 @@ async def test_c1_t3_status_integrity_stable_message() -> None:
         clock=lambda: _T1,
     )
     outcome = await service.read_status_by_execution_id(mint_execution_id())
-    assert (
-        outcome.failure_message
-        == DELEGATED_INVOCATION_CORRELATION_INTEGRITY_FAILURE_MESSAGE
-    )
+    assert outcome.failure_message == DELEGATED_INVOCATION_CORRELATION_INTEGRITY_FAILURE_MESSAGE
     assert "binding digest" not in (outcome.failure_message or "")
 
 

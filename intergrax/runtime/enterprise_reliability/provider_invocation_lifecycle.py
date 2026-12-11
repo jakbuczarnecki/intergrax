@@ -44,7 +44,10 @@ def persist_provider_invocation_intent(
 ) -> None:
     """Write-before-effect: raises on conflict or infrastructure failure."""
     try:
-        existing = store.get_invocation(invocation.invocation_id)
+        existing = store.get_invocation(
+            invocation.invocation_id,
+            tenant_id=invocation.tenant_id,
+        )
         if existing is not None:
             if provider_invocations_equivalent(existing, invocation):
                 return
@@ -64,7 +67,7 @@ def persist_provider_invocation_outcome(
 ) -> None:
     """Post-dispatch outcome durability — never retries provider."""
     try:
-        existing = store.get_outcome(outcome.invocation_id)
+        existing = store.get_outcome(outcome.invocation_id, tenant_id=outcome.tenant_id)
         if existing is not None:
             if provider_invocation_outcomes_equivalent(existing, outcome):
                 return
@@ -81,6 +84,7 @@ def persist_provider_invocation_outcome(
 def build_classified_provider_invocation_outcome(
     *,
     invocation_id: str,
+    tenant_id: str,
     status: ProviderInvocationStatus,
     completed_at: datetime,
     operation_id: str,
@@ -89,6 +93,7 @@ def build_classified_provider_invocation_outcome(
 ) -> ProviderInvocationOutcome:
     return ProviderInvocationOutcome(
         invocation_id=invocation_id,
+        tenant_id=tenant_id,
         status=status,
         completed_at=completed_at,
         response_digest=stable_payload_hash(

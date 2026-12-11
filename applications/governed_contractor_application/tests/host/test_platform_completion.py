@@ -576,6 +576,7 @@ def test_strict_attestation_requires_first_class_invocation() -> None:
         run_id=_PC_RUN,
         request_digest=digest,
         started_at=_T0,
+        tenant_id="pc-tenant",
     )
     ger = GovernedExecutionResult(
         execution_id="e",
@@ -589,6 +590,7 @@ def test_strict_attestation_requires_first_class_invocation() -> None:
             invocation_id="invocation:unknown",
             status=ProviderInvocationStatus.SUCCEEDED,
             completed_at=_T0,
+            tenant_id="pc-tenant",
         ),
         proof=proof,
         execution_started_at=_T0,

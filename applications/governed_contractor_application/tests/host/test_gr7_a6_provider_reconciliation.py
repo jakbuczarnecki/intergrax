@@ -157,6 +157,7 @@ def _unknown_outcome(invocation_id: str) -> ProviderInvocationOutcome:
         status=ProviderInvocationStatus.UNKNOWN,
         completed_at=_T0,
         error_code="PROVIDER_OUTCOME_UNCERTAIN",
+        tenant_id=_TENANT,
     )
 
 
@@ -191,6 +192,7 @@ def _accept_invocation(create_inv: ProviderInvocation) -> ProviderInvocation:
         idempotency_key=_ACCEPT_IDEM,
         request_digest="digest-accept",
         started_at=_T0,
+        tenant_id=_TENANT,
     )
 
 
@@ -206,6 +208,7 @@ def _cancel_invocation(create_inv: ProviderInvocation) -> ProviderInvocation:
         idempotency_key="idem-gr7a6-cancel",
         request_digest="digest-cancel",
         started_at=_T0,
+        tenant_id=_TENANT,
     )
 
 
@@ -225,6 +228,7 @@ def test_create_unknown_reconciliation_not_available_no_probe() -> None:
         correlation_id="corr-c",
         request_digest="d",
         started_at=_T0,
+        tenant_id=_TENANT,
     )
     outcome = _unknown_outcome(inv.invocation_id)
     gateway = EnterpriseReliabilityPluginGatewayImpl(InMemoryEnterpriseReliabilityPluginRegistry())
@@ -474,7 +478,7 @@ def test_original_unknown_outcome_preserved_in_store() -> None:
         capabilities=caps,
         tenant_id=_TENANT,
     )
-    assert store.get_outcome(accept_inv.invocation_id).status is ProviderInvocationStatus.UNKNOWN
+    assert store.get_outcome(accept_inv.invocation_id, tenant_id=_TENANT).status is ProviderInvocationStatus.UNKNOWN
 
 
 def test_non_unknown_outcome_skips_probe() -> None:
@@ -489,6 +493,7 @@ def test_non_unknown_outcome_skips_probe() -> None:
             invocation_id=accept_inv.invocation_id,
             status=ProviderInvocationStatus.SUCCEEDED,
             completed_at=_T0,
+            tenant_id=_TENANT,
         ),
         capabilities=caps,
         tenant_id=_TENANT,
@@ -629,6 +634,7 @@ def test_pluginability_custom_probe_without_core_change() -> None:
         correlation_id="corr-custom",
         request_digest="d",
         started_at=_T0,
+        tenant_id=_TENANT,
     )
     registry = InMemoryEnterpriseReliabilityPluginRegistry()
     custom = _CustomProbePlugin()

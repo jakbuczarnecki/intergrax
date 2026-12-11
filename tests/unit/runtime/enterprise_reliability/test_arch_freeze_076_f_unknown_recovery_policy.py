@@ -75,6 +75,7 @@ def _invocation() -> ProviderInvocation:
         run_id="run-af-f",
         request_digest="sha256:" + ("ab" * 32),
         started_at=datetime.now(tz=UTC),
+        tenant_id="test-tenant",
     )
 
 
@@ -100,6 +101,7 @@ def test_default_policy_unknown_does_not_pick_mutating_allowed_first() -> None:
         invocation_id=inv.invocation_id,
         status=ProviderInvocationStatus.UNKNOWN,
         completed_at=datetime.now(tz=UTC),
+        tenant_id="test-tenant",
     )
     request = ProviderInvocationRecoveryPolicyRequest(
         invocation=inv,
