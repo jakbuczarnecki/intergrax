@@ -9,11 +9,13 @@ from __future__ import annotations
 import hashlib
 import json
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
 import pytest
 import scripts.qualification.ent_audit_x_formal_closure_preflight as pre
+from scripts.governance.iiac_common import manifest_countersign_digest
 
 POLICY = "IIAC-2026-11-05.1"
 QUAL = Path("docs/project/maintainers/qualification")
@@ -368,6 +370,106 @@ def test_default_manifest_verifier_applies_strict_artifact_checks_to_a_v2_manife
     path.write_text(json.dumps(manifest), encoding="utf-8")
     errors = pre._default_manifest_verifier(tree, path)
     assert any("companion verify_iiac_manifest_artifacts.py failed" in e for e in errors), errors
+
+
+_V2_ROLES = {
+    "implementer": "local_11111111-aaaa-4aaa-8aaa-111111111111",
+    "auditor": "local_22222222-bbbb-4bbb-8bbb-222222222222",
+    "certifier": "local_33333333-cccc-4ccc-8ccc-333333333333",
+}
+
+
+def _v2_world(root: Path, state: str) -> Path:
+    """A git tree whose v2 manifest satisfies every companion; only ``manifest_state`` differs between cases."""
+    _git(root, "init", "-q")
+    _git(root, "config", "user.name", "t")
+    _git(root, "config", "user.email", "t@example.invalid")
+    _git(root, "config", "core.autocrlf", "false")
+    _w(root, "src/impl.txt", "implementation\n")
+    audited = _commit(root, "audited implementation")
+    for role, session in _V2_ROLES.items():
+        _w(root, f"receipts/{role}.txt", f"host session export\nsession_uuid: {session}\n")
+    receipts = _commit(root, "host receipts")
+    _w(root, "audit/work.txt", "audit execution\n")
+    executed = _commit(root, "audit execution")
+    evidence = {
+        "audit_report": ("audit_report_path", "evidence/report.md"),
+        "audit_scope_manifest": ("audit_scope_path", "evidence/scope.json"),
+        "test_matrix": ("test_matrix_path", "evidence/matrix.txt"),
+        "findings": ("findings_path", "evidence/findings.json"),
+    }
+    for name, (_key, rel) in evidence.items():
+        _w(root, rel, f"{{}} {name}\n")
+    published = _commit(root, "evidence publication")
+    _w(root, "cert/c.txt", "certification\n")
+    certified = _commit(root, "certification publication")
+    manifest: dict[str, Any] = {
+        "manifest_schema_version": "v2",
+        "manifest_state": state,
+        "stage_id": "ENT-AUDIT-X",
+        "certification_profile": "iiac-v1",
+        "policy_version": POLICY,
+        "implementation_session_id": _V2_ROLES["implementer"],
+        "implementation_agent_id": "implementer-agent",
+        "auditor_session_id": _V2_ROLES["auditor"],
+        "auditor_agent_id": "auditor-agent",
+        "certifier_session_id": _V2_ROLES["certifier"],
+        "certifier_agent_id": "certifier-agent",
+        "audited_implementation_sha": audited,
+        "test_execution_sha": audited,
+        "audit_execution_sha": executed,
+        "evidence_publication_sha": published,
+        "certification_publication_sha": certified,
+        "verdict": "PASS",
+        "limitations": ["synthetic fixture - not a certification"],
+        "identity_provenance": {
+            role: {
+                "issuer": "host-session-export",
+                "session_uuid": session,
+                "started_at_utc": "2026-11-17T08:00:00Z",
+                "host_receipt_ref": f"receipts/{role}.txt@{receipts}",
+            }
+            for role, session in _V2_ROLES.items()
+        },
+    }
+    for name, (key, rel) in evidence.items():
+        manifest[key] = rel
+        manifest[f"{name}_digest"] = _digest(root, rel)
+    if state == "final":
+        digest = manifest_countersign_digest(manifest)
+        _w(root, "handoff.md", f"Countersigned: operator @ 2026-11-17T12:00:00+01:00 manifest-digest {digest}\n")
+        manifest["handoff_record_ref"] = f"handoff.md@{_commit(root, 'handoff record')}"
+    _w(root, "manifest.json", json.dumps(manifest))
+    return root / "manifest.json"
+
+
+def test_default_manifest_verifier_accepts_a_valid_final_v2_manifest(tmp_path: Path) -> None:
+    path = _v2_world(tmp_path, "final")
+    assert pre._default_manifest_verifier(tmp_path, path) == []
+
+
+def test_default_manifest_verifier_rejects_a_complete_draft_v2_manifest(tmp_path: Path) -> None:
+    """A draft skips countersignature, host receipt and session corpus checks, so it cannot back a closure."""
+    path = _v2_world(tmp_path, "draft")
+    errors = pre._default_manifest_verifier(tmp_path, path)
+    assert any("ACT-N20" in e and "draft" in e for e in errors), errors
+
+
+def test_preflight_loads_by_file_path_without_the_repository_on_sys_path(tmp_path: Path) -> None:
+    code = (
+        "import pathlib, runpy, sys\n"
+        "repo = pathlib.Path(sys.argv[2])\n"
+        "sys.path = [p for p in sys.path if p and pathlib.Path(p).resolve() != repo]\n"
+        "runpy.run_path(sys.argv[1], run_name='preflight_by_path')\n"
+    )
+    done = subprocess.run(
+        [sys.executable, "-c", code, str(Path(pre.__file__).resolve()), str(pre._REPO)],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
 
 
 def test_default_manifest_verifier_leaves_a_v1_manifest_to_the_manifest_script(tmp_path: Path) -> None:

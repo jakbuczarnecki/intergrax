@@ -20,9 +20,11 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from scripts.governance.iiac_activation_gate import _companion_errors
-
 _REPO = Path(__file__).resolve().parents[2]
+if str(_REPO) not in sys.path:  # the script is run by file path
+    sys.path.insert(0, str(_REPO))
+
+from scripts.governance.iiac_activation_gate import _companion_errors, _manifest_state_errors  # noqa: E402
 
 HEADLINE = "ENT-AUDIT-X — CLOSED — INDEPENDENTLY AUDITED (INTERNAL AGENT CERTIFICATION) — PUBLISHED"
 LEGACY_HEADLINE = "ENT-AUDIT-X — CLOSED — INDEPENDENTLY ACCEPTED — PUBLISHED"
@@ -127,14 +129,17 @@ def _repo_file(repo: Path, rel: object) -> Path | None:
 
 
 def _strict_v2_errors(repo: Path, manifest_path: Path) -> list[str]:
-    """The manifest script skips the strict bindings of a v2 manifest; a direct caller gets them from the gate."""
+    """The manifest script skips the strict bindings of a v2 manifest; a direct caller gets them from the gate.
+
+    A draft v2 manifest also skips countersignature, host receipt and corpus checks, so only a final one is accepted.
+    """
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError):
         return []  # reported by the manifest script
     if not (isinstance(manifest, dict) and "manifest_schema_version" in manifest):
         return []
-    return _companion_errors(repo, manifest_path)
+    return _manifest_state_errors(manifest) + _companion_errors(repo, manifest_path)
 
 
 def _default_manifest_verifier(repo: Path, manifest_path: Path) -> list[str]:
