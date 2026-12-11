@@ -225,6 +225,11 @@ CONTROL_PLANE_FLOOR = (
     "scripts/governance/sync_agent_env.py", ".githooks/pre-push", ".github/workflows/unit-tests.yml",
     ".claude/settings.json", ".claude/hooks/guard.py", ".codex/hooks.json", ".cursor/hooks.json", ".agents/hooks.json",
     "AGENTS.md", "CLAUDE.md", "agent-env/rules/intergrax-core.md", "agent-env/skills/igx-autonomy/SKILL.md",
+    "scripts/governance/file_exchange_contract.py", "scripts/governance/file_exchange_publication_admission.py",
+    "scripts/governance/check_file_exchange.py", "scripts/governance/validate_policy_registry.py",
+    "scripts/cursor/igx_factory.py", "scripts/cursor/igx_worktree_layout.py", "scripts/cursor/igx_test_lock.py",
+    ".gitattributes", ".mcp.json", ".claude/skills/igx-autonomy/SKILL.md", ".agents/skills/igx-autonomy/SKILL.md",
+    ".cursor/skills/igx-autonomy/SKILL.md",
 )  # fmt: skip
 
 AUTH_SCHEMA = "intergrax.operator_merge_authorization.v1"
@@ -449,6 +454,20 @@ SECRET_PREFIXES = ("id_rsa", "id_ed25519", "id_ecdsa", "id_dsa")
 _SELF_CHECK_SHADOWS = tuple(
     f[: -len(".py")].casefold() + "/" for f in SELF_CHECK_FILES if f.endswith(".py") and not f.endswith("__init__.py")
 )
+# Directories whose modules the hooks run as scripts (``scripts/hooks/cursor_development_push.py``) or put first on
+# ``sys.path`` (``scripts/hooks/igx_factory_stop.py``): a module there named like a standard-library module shadows it
+# inside an execution-control hook.
+HOOK_SCRIPT_DIRS = ("scripts/governance/", "scripts/cursor/")
+_STDLIB_NAMES = frozenset(n.casefold() for n in sys.stdlib_module_names)
+
+
+def _shadows_stdlib(norm: str) -> bool:
+    for root in HOOK_SCRIPT_DIRS:
+        if norm.startswith(root):
+            first = norm[len(root) :].split("/", 1)[0]
+            stem = first.split(".", 1)[0] if "." in first else first
+            return stem in _STDLIB_NAMES
+    return False
 
 
 def structural_reason(path: str, top: frozenset[str] | None = None) -> str | None:
@@ -463,6 +482,8 @@ def structural_reason(path: str, top: frozenset[str] | None = None) -> str | Non
         return "part of the guard's own import closure (self-check)"
     if norm.startswith(_SELF_CHECK_SHADOWS):
         return "a package here shadows a module of the guard's import closure"
+    if _shadows_stdlib(norm):
+        return "a module here shadows a standard-library module inside a hook"
     if "__pycache__" in parts or name.endswith(LOADABLE_SUFFIXES):
         return "a compiled or loadable module runs without source review"
     if len(parts) == 1 and name in ROOT_RUNTIME_FILES:
@@ -828,16 +849,15 @@ def _pyproject_weakened(base: str | None, head: str | None) -> bool:
     """Fail closed: only the project version and description may change; dependencies, build and tool tables not."""
     if base is None or head is None:
         return True
-    try:
-        old, new = tomllib.loads(base), tomllib.loads(head)
-    except (AttributeError, TypeError, ValueError):  # TOMLDecodeError is a ValueError
-        return True
 
     def rest(doc: dict[str, Any]) -> str:
         project = {k: v for k, v in dict(doc.get("project", {})).items() if k not in PYPROJECT_FREE_KEYS}
         return _canon({**doc, "project": project})
 
-    return rest(old) != rest(new)
+    try:
+        return rest(tomllib.loads(base)) != rest(tomllib.loads(head))
+    except (AttributeError, TypeError, ValueError):  # TOMLDecodeError is a ValueError; ``project`` not a table
+        return True
 
 
 LOCAL_LOCK_SOURCES = ("editable", "virtual", "directory")
@@ -894,7 +914,7 @@ NEW_RED_KEYS = frozenset({
 # acts. A field outside these sets is not agent-recorded: setting or changing it is Operator tier.
 DEBT_RECORD_KEYS = frozenset({
     "title", "owner_ref", "co_owner_refs", "owner_raw", "owner_status", "owner_stage_status", "severity_source",
-    "triage_priority", "triage_blockers", "source_evidence", "source_evidence_narrative", "baseline_sha",
+    "triage_blockers", "source_evidence", "source_evidence_narrative", "baseline_sha",
     "snapshot_shas", "current_head_sha", "current_head_status", "current_head_evidence", "frz_impact_basis", "frz_refs",
     "linked_finding_ids", "linked_reg_ids", "canonical_refs", "stale_flag", "needs_independent_audit_reason",
     "independent_audit_ref", "closure_evidence", "closed_at_sha", "closed_by", "reviewed_by",
@@ -922,6 +942,7 @@ DEBT_RANKS: dict[str, dict[str | None, int]] = {
     "severity": {"INFO": 0, "LOW": 1, "MEDIUM": 2, "HIGH": 3, "BLOCKER": 4, "UNRATED": -1, None: -1},
     "frz_arch_freeze_impact": {"NONE": 0, "CONDITIONS": 1, "BLOCKS": 2, "UNKNOWN": -1, None: -1},
     "needs_independent_audit": {"no": 0, "yes": 1, "tbd": -1, None: -1},
+    "triage_priority": {"P4": 1, "P3": 2, "P2": 3, "P1": 4, None: -1},
 }
 # Criteria: written where empty, never rewritten.
 DEBT_CRITERIA_KEYS = ("closure_condition", "closure_condition_basis", "reopen_condition", "reopen_condition_basis")
@@ -1163,7 +1184,11 @@ def _jsonl_rows(text: str) -> dict[str, dict[str, Any]]:
 
 def _debt_field(rid: str, key: str, was: Any, value: Any, new_row: bool) -> str | None:
     """Why setting ``key`` from ``was`` to ``value`` is not agent-recorded, or None."""
-    if key in DEBT_RECORD_KEYS or was == value:
+    if was == value:
+        return None
+    if key == "owner_ref" and was == "OPERATOR":
+        return f"row {rid}: an Operator-owned row is reassigned only by the Operator"
+    if key in DEBT_RECORD_KEYS:
         return None
     if key in DEBT_FIXED_KEYS and not new_row:
         return f"row {rid}: {key} is fixed when the row is created"
@@ -1330,8 +1355,8 @@ def classify_change(kind: str, old: str | None, new: str | None) -> str | None:
             "drift": _classify_drift,
         }
         return classifiers[kind](old, new) if kind in classifiers else "no classifier"
-    except (ValueError, RecursionError) as exc:
-        return str(exc)
+    except (ValueError, RecursionError, TypeError, AttributeError, KeyError) as exc:  # malformed: Operator, not a crash
+        return str(exc) or type(exc).__name__
 
 
 def _exists(run: Runner, rev: str, path: str) -> bool | None:

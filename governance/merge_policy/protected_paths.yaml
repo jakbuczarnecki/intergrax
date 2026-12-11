@@ -91,6 +91,20 @@ operator_reserved:
     why: integration authorization records the Cursor integrator acts on
   - path: .cursor/rules/intergrax-core.mdc
     why: the core rules as Cursor loads them (delivery and autonomy contract)
+  - path: .cursor/rules/igx-cursor-direct-execution.mdc
+    why: the Cursor execution lifecycle (publication, subagents, approvals) as Cursor loads it
+  - path: ".*/skills/igx-autonomy/"
+    why: the host adapter of the autonomy contract is what the host loads; its frontmatter can grant tools
+  - path: ".*/skills/igx-run-plan/"
+    why: the host adapter of goal start, stop and resume; its frontmatter can grant tools
+  - path: ".*/skills/igx-worktree/"
+    why: the host adapter of worktree isolation; its frontmatter can grant tools
+  - path: .mcp.json
+    why: MCP servers every host starts with the session, code and tools outside the reviewed hooks
+  - path: "*/.mcp.json"
+    why: MCP servers a host starts when launched below this directory
+  - path: "*/.claude/"
+    why: Claude Code project settings, hooks and agents when launched below this directory
   - path: .agents/hooks.json
     why: hook wiring of the .agents host
   - path: .agents/hooks/
@@ -104,6 +118,12 @@ operator_reserved:
     why: override instructions Codex loads
   - path: CLAUDE.md
     why: root Claude Code instructions
+  - path: "*/AGENTS.md"
+    why: nested agent instructions take precedence over the root file below their directory
+  - path: "*/AGENTS.override.md"
+    why: nested Codex override instructions, with precedence over the root file
+  - path: "*/CLAUDE.md"
+    why: nested Claude Code instructions loaded below their directory
   - path: agent-env/rules/intergrax-core.md
     why: the L0 core rules (delivery, autonomy, reserved decisions)
   - path: agent-env/agents/
@@ -166,14 +186,16 @@ elevated:
     why: pytest loads it into every run below its directory
   - path: tests/unit/governance/
     why: the tests of the publication and governance mechanism
-  - path: pytest.ini
-    why: pytest configuration; it takes precedence over pyproject.toml in every run, the required checks included
-  - path: .pytest.ini
-    why: pytest configuration with the highest precedence
-  - path: tox.ini
-    why: pytest reads its [pytest] section when no pytest.ini exists
-  - path: setup.cfg
-    why: pytest and tool configuration read from the repository root
+  # pytest takes the first configuration file found from the common directory of its arguments upward, so a file
+  # below the root overrides the root configuration for the required checks. ``*`` spans directories.
+  - path: "*pytest.ini"
+    why: pytest.ini or .pytest.ini at any depth; it takes precedence over pyproject.toml
+  - path: "*pytest.toml"
+    why: pytest.toml or .pytest.toml at any depth (pytest 9 configuration)
+  - path: "*tox.ini"
+    why: pytest reads the [pytest] section of tox.ini at any depth
+  - path: "*setup.cfg"
+    why: pytest and tool configuration read from setup.cfg at any depth
   - path: scripts/ci/
     why: entry points of the CI and local gates
   - path: scripts/governance/
@@ -186,16 +208,8 @@ elevated:
     why: the bindings of the ARCH-FREEZE replay plan
   - path: scripts/qualification/
     why: qualification gates
-  - path: scripts/maintenance/check_intergrax_no_applications_imports.py
-    why: run by the required boundary-gates check
-  - path: scripts/maintenance/check_agents_no_tier3_imports.py
-    why: run by the required boundary-gates check
-  - path: scripts/maintenance/check_agents_vendor_imports.py
-    why: run by the required boundary-gates check
-  - path: scripts/maintenance/check_agent_registry_bypass.py
-    why: run by the required boundary-gates check
-  - path: scripts/check_integration_vendor_imports.py
-    why: run by the required boundary-gates check
+  - path: scripts/maintenance/
+    why: checks the required boundary-gates and ci-smoke jobs run (tier boundaries, vendors, environment conformance)
   - path: .github/workflows/boundary-gates.yml
     why: a required check; the non-weakening check keeps its jobs and steps
   - path: .github/workflows/rag-guard.yml
@@ -224,6 +238,9 @@ elevated:
   # Build inputs: only the project's own version and description are elevated; a dependency change is reserved.
   - path: pyproject.toml
     why: build, dependency and tool configuration of every check and the guard; a dependency change is reserved
+    check: pyproject
+  - path: "*/pyproject.toml"
+    why: a workspace member manifest; uv resolves its dependencies, sources and build requirements for every run
     check: pyproject
   - path: uv.lock
     why: the locked packages every check and the guard install; any installed package change is reserved

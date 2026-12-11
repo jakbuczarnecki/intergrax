@@ -302,7 +302,7 @@ def test_ordinary_pr_red_required_check_fails_without_waiting() -> None:
         ("applications/demo/deploy/authority.env.example", "elevated"),
         ("tests/unit/governance/conftest.py", "elevated"),
         # Outside the product roots: the listed entries decide, the rest is ordinary.
-        ("scripts/maintenance/check_authority.py", "ordinary"),
+        ("scripts/maintenance/check_authority.py", "elevated"),  # scripts/maintenance/ holds required-check gates
         ("testing_support/authority_fixtures.py", "elevated"),
         ("testing_support/pytest_temp_plugin.py", "elevated"),
         ("agent-env/plans/authority.md", "elevated"),
@@ -1656,7 +1656,7 @@ def test_p3_cli_wait_minutes_defaults_to_five(monkeypatch: pytest.MonkeyPatch) -
         ("pyproject.toml", "elevated"),
         ("uv.lock", "elevated"),
         ("testing_support/conftest.py", "elevated"),
-        ("scripts/pyproject.toml", "ordinary"),
+        ("scripts/pyproject.toml", "elevated"),  # a member manifest: uv resolves it (checked like the root one)
         ("scripts/uv.lock", "ordinary"),
         ("scripts/README.md", "ordinary"),
     ],

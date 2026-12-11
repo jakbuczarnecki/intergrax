@@ -18,6 +18,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
+import yaml
 from scripts.governance import agent_merge as am
 
 
@@ -310,10 +311,29 @@ def test_c08_a_tolerated_red_added_to_the_known_red_register_is_operator(row: di
         jsonl({**R_1, "accountable_person": "someone"}),  # assigned only by the Operator
         jsonl({**R_1, "record_type": "DEBT_ENTRY"}),  # re-filed
         jsonl(R_1, {**R_1, "reg_id": "R-2", "acceptance_record": "x"}),  # a new row carrying an acceptance
+        # Round-2 review findings.
+        jsonl({**R_1, "triage_priority": "P3"}),  # lowered from P1
+        jsonl({**R_1, "triage_priority": None}),
+        jsonl({**R_1, "owner_ref": "agent"}),  # taken away from the Operator
+        jsonl({**R_1, "lifecycle_state": ["CLOSED"]}),  # a malformed value fails closed, not with a crash
+        jsonl({**R_1, "severity": {"x": 1}}),
     ],
 )
 def test_c08_accepting_lowering_or_removing_a_debt_row_is_operator(after: str) -> None:
-    assert outcome(verdict([DEBT], {DEBT: DEBT_BEFORE}, {DEBT: after})) == "operator"
+    before = jsonl({**R_1, "triage_priority": "P1", "owner_ref": "OPERATOR"})
+    assert outcome(verdict([DEBT], {DEBT: before}, {DEBT: after})) == "operator"
+
+
+@pytest.mark.parametrize(
+    "after",
+    [
+        jsonl({**R_1, "triage_priority": "P1"}),  # raised from P3
+        jsonl({**R_1, "triage_priority": "P3", "owner_ref": "OPERATOR"}),  # handed to the Operator
+    ],
+)
+def test_c07_raising_priority_or_handing_a_row_to_the_operator_is_autonomous(after: str) -> None:
+    before = jsonl({**R_1, "triage_priority": "P3", "owner_ref": "agent"})
+    assert outcome(verdict([DEBT], {DEBT: before}, {DEBT: after})) == "elevated"
 
 
 def test_c08_an_exclusion_is_operator() -> None:
@@ -546,6 +566,84 @@ def test_c11_verifiers_and_test_configuration_are_reviewed(path: str) -> None:
     assert am.path_tier(path, am.load_policy(POLICY_TEXT)) == "elevated"
 
 
+@pytest.mark.parametrize(
+    "path",
+    [
+        "scripts/governance/json.py",  # a hook runs scripts/governance/ as scripts: it would shadow json
+        "scripts/cursor/subprocess.py",
+        "scripts/cursor/os/__init__.py",
+        ".claude/skills/igx-autonomy/SKILL.md",  # the adapter the host loads, not only its canonical source
+        ".agents/skills/igx-run-plan/SKILL.md",
+        ".cursor/skills/igx-worktree/SKILL.md",
+        ".cursor/rules/igx-cursor-direct-execution.mdc",
+        "intergrax/AGENTS.md",  # nested instructions take precedence below their directory
+        "agents/x/AGENTS.override.md",
+        "applications/x/CLAUDE.md",
+        ".mcp.json",
+        "applications/x/.mcp.json",
+        "applications/x/.claude/settings.json",
+    ],
+)
+def test_c11_what_a_host_or_hook_loads_in_place_of_the_control_plane_is_control_plane(path: str) -> None:
+    assert am.path_tier(path, am.load_policy(POLICY_TEXT)) == "operator"
+
+
+@pytest.mark.parametrize("path", ["scripts/governance/json_report.py", "scripts/cursor/publication_x.py"])
+def test_c11_a_hook_directory_module_with_its_own_name_is_reviewed(path: str) -> None:
+    assert am.path_tier(path, am.load_policy(POLICY_TEXT)) == "elevated"
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "tests/pytest.ini",  # pytest takes the nearest configuration upward from its arguments
+        "tests/unit/.pytest.ini",
+        "tests/pytest.toml",
+        "tests/tox.ini",
+        "tests/setup.cfg",
+        "scripts/maintenance/check_environment_conformance.py",  # run by the required ci-smoke check
+        "scripts/maintenance/check_integration_vendor_imports.py",
+    ],
+)
+def test_c04_test_configuration_and_required_check_scripts_at_any_depth_are_reviewed(path: str) -> None:
+    assert am.path_tier(path, am.load_policy(POLICY_TEXT)) == "elevated"
+
+
+MEMBER = "agents/echo/pyproject.toml"
+MEMBER_TEXT = '[project]\nname = "echo"\nversion = "1"\ndependencies = ["intergrax"]\n'
+
+
+@pytest.mark.parametrize(
+    "after",
+    [
+        MEMBER_TEXT.replace('["intergrax"]', '["intergrax", "x"]'),
+        MEMBER_TEXT + '\n[tool.uv.sources]\nx = { git = "https://example.invalid/x" }\n',
+        MEMBER_TEXT + '\n[build-system]\nrequires = ["evil"]\n',
+        MEMBER_TEXT + '\n[project.entry-points.pytest11]\np = "m"\n',
+        MEMBER_TEXT + '\n[tool.pytest.ini_options]\naddopts = "-p evil"\n',
+        'project = "not a table"\n',  # malformed: fails closed, not with a crash
+    ],
+)
+def test_c11_a_workspace_member_dependency_change_is_operator(after: str) -> None:
+    assert outcome(verdict([MEMBER], {MEMBER: MEMBER_TEXT}, {MEMBER: after})) == "operator"
+
+
+def test_c11_a_workspace_member_version_bump_is_reviewed_not_reserved() -> None:
+    after = MEMBER_TEXT.replace('version = "1"', 'version = "2"')
+    assert outcome(verdict([MEMBER], {MEMBER: MEMBER_TEXT}, {MEMBER: after})) == "elevated"
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["scripts/governance/file_exchange_contract.py", "scripts/cursor/igx_factory.py", ".gitattributes", ".mcp.json"],
+)
+def test_c10_the_floor_keeps_reserved_files_inside_reviewed_directories(path: str) -> None:
+    doc = yaml.safe_load(POLICY_TEXT)
+    doc["operator_reserved"] = [e for e in doc["operator_reserved"] if e["path"] != path]
+    with pytest.raises(ValueError):
+        am.load_policy(yaml.safe_dump(doc, sort_keys=False))
+
+
 # --- 12. a mixed PR with a Control Plane change stays controlled -----------------------------------------------
 def test_c12_a_mixed_pr_with_a_control_plane_change_is_operator() -> None:
     files = ["intergrax/new_area/engine.py", "tests/unit/test_x.py", "scripts/hooks/igx_bash_guard.py"]
@@ -625,7 +723,7 @@ def test_policy_rules_are_few_justified_and_name_free() -> None:
     doc = yaml.safe_load(POLICY_TEXT)
     entries = [*doc["operator_reserved"], *doc["elevated"]]
     assert all(isinstance(e, dict) and e.get("path") and e.get("why") for e in entries)
-    assert len(entries) <= 110  # 54 + 54 at v2; the old policy had 135 path rules plus a default deny
+    assert len(entries) <= 120  # 64 + 51 at v2; the old policy had 135 path rules plus a default deny
     for entry in entries:
         name = str(entry["path"]).rsplit("/", 1)[-1]
         assert not (name.startswith("*") and name.endswith("*") and len(name) > 2), entry["path"]
