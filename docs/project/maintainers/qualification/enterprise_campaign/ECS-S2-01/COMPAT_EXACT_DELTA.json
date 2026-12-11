@@ -1,0 +1,98 @@
+{
+  "task": "ECS-S2-01",
+  "requirement": "R10",
+  "specification": "docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md",
+  "measured_at_sha": "38e947003",
+  "historical_pin": "0612c2a7a263b22a6b72ed5476e0bf0a52cdfea0",
+  "basis_record": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_03_4dc76c0e/COMPAT_EXACT_DELTA.json",
+  "counts": {
+    "historical_candidates": 474,
+    "current_candidates": 510,
+    "added_vs_historical_pin": 39,
+    "removed_vs_historical_pin": 3,
+    "added_vs_basis_accepted": 10,
+    "removed_vs_basis_accepted": 2
+  },
+  "r10_membership": {
+    "added": [
+      "intergrax/applications/_shared/host_orchestration_backend_spec_builder.py",
+      "intergrax/applications/_shared/host_orchestration_environment_resolution.py",
+      "intergrax/contracts/host_orchestration_environment.py"
+    ],
+    "removed": [
+      "intergrax/contracts/host_profile_slices.py"
+    ],
+    "cause": "Added: source.contains:adapter heuristic hits, class TRANSLATION_ONLY, no parallel authority. Removed: the module no longer matches the candidate heuristic. Per-path provenance is in the diagnostics of the basis record.",
+    "recorded_in_accepted_fixture_by": "179e25822"
+  },
+  "later_membership": [
+    {
+      "repin": "T-IGX-236-A",
+      "repin_commit": "2d599ce3f",
+      "added": [
+        {
+          "path": "intergrax/runtime/events/tool_event_summary.py",
+          "evidence_kinds": ["source.contains:adapter"],
+          "introduced_by": "c14e15f49"
+        },
+        {
+          "path": "intergrax/runtime/events/transport_read.py",
+          "evidence_kinds": ["source.contains:adapter"],
+          "introduced_by": "c14e15f49"
+        }
+      ],
+      "removed": [
+        {
+          "path": "intergrax/runtime/events/trace_bridge.py",
+          "evidence_kinds": [],
+          "last_changed_by": "010691b82"
+        }
+      ],
+      "cause": "Runtime event transport reads moved into new modules (heuristic hits); trace_bridge.py no longer matches the candidate heuristic."
+    },
+    {
+      "repin": "AFS-W3-22 KR-15",
+      "repin_commit": "2b94ab4a2",
+      "added": [
+        {
+          "path": "intergrax/applications/_shared/hosted_asgi_serving.py",
+          "evidence_kinds": ["source.contains:adapter"],
+          "introduced_by": "c6c428a15"
+        },
+        {
+          "path": "intergrax/applications/_shared/queue_active_work.py",
+          "evidence_kinds": ["source.contains:adapter"],
+          "introduced_by": "30426dae7"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/promotion_approvals.py",
+          "evidence_kinds": ["source.contains:adapter"],
+          "introduced_by": "dc9bb5d4b"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/promotion_owner_adapters.py",
+          "evidence_kinds": ["path.marker:_adapter", "source.contains:adapter"],
+          "introduced_by": "dc9bb5d4b"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/sqlite_experience_store.py",
+          "evidence_kinds": ["source.contains:adapter"],
+          "introduced_by": "c62302aa0"
+        }
+      ],
+      "removed": [],
+      "cause": "New product modules that match the candidate heuristic, class TRANSLATION_ONLY, no parallel authority; not compatibility shims."
+    }
+  ],
+  "classifier_source": {
+    "baseline_revision": "c44eadcab",
+    "identical_at_measured_revision": true,
+    "git_blobs": {
+      "tests/qualification/compat_x/_compat_x_ast_signals.py": "2047e4f7907f5590f97817ca03db89e90c204e20",
+      "tests/qualification/compat_x/_compat_x_classifiers.py": "f50480340abe48a21f945bc2d4d34026b28c034c",
+      "tests/qualification/compat_x/_compat_x_closed_world.py": "8c2464c91cabb15c0c8e688e3f957037911db3c2",
+      "tests/qualification/compat_x/_compat_x_discovery.py": "8d3c5e934466098d102ba40bedbab4839896dde3",
+      "tests/qualification/compat_x/_compat_x_shim_authority.py": "275c735fa424d85994d0c5747c7f037205845564"
+    }
+  }
+}
