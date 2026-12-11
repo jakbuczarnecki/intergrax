@@ -194,6 +194,7 @@ from intergrax.contracts.meaningful_side_effect_policy import (
     MeaningfulSideEffectPolicyEvaluator,
 )
 from intergrax.contracts.provider_invocation_store import ProviderInvocationStore
+from intergrax.contracts.run_trace_store import RunTraceStore
 from intergrax.core.plugins.admission import PluginProvenanceAdmission
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.integrations.contracts.document_store import DocumentStore
@@ -317,6 +318,7 @@ def build_harness_host_runtime(
     settings: Any = None,
     tenant_id: str | None = None,
     trace_db_path: Path | None = None,
+    trace_store: RunTraceStore | None = None,
     runtime_events_db_path: Path | None = None,
     checkpoints_db_path: Path | None = None,
     idempotency_db_path: Path | None = None,
@@ -516,6 +518,7 @@ def build_harness_host_runtime(
         trace_db_path=trace_db_path,
         runtime_events_db_path=runtime_events_db_path,
         integration_profile=effective_environment.integration_profile,
+        trace_store=trace_store,
     )
     if use_in_memory_trace:
         from intergrax.runtime.execution.host_observability_composition import (
@@ -524,6 +527,7 @@ def build_harness_host_runtime(
 
         observability = wire_host_observability(
             trace_db_path=trace_db_path,
+            trace_store=trace_store,
             runtime_events_db_path=runtime_events_db_path,
             integration_profile=effective_environment.integration_profile,
             use_in_memory_trace=True,
