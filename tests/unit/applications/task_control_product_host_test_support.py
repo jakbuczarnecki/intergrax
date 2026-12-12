@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from intergrax.applications._shared.harness_host_runtime import (
     HarnessHostRuntime,
     build_harness_host_runtime,
@@ -77,6 +78,27 @@ def durable_execution_continuation_state_store_for_tests() -> object:
     backing_execution_continuation_state_store(backing)
     export = export_durable_continuation_state(backing)
     return execution_continuation_state_store_from_durable_export(export)
+
+
+def install_lab_compat_agent_contract_authority_for_governed_contractor_factory(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Supply lab-compat contract authority to the product factory's host runtime build.
+
+    The factory resolves authority only from a serving handoff, and a strict serving session
+    rejects the task-control HTTP surface; route-topology proofs do not exercise authority
+    resolution (same substitution as ``build_task_control_product_harness_host_runtime``).
+    """
+
+    def _build_with_authority(manifest: object, env: object, **kwargs: object) -> HarnessHostRuntime:
+        if kwargs.get("agent_contract_authority") is None:
+            kwargs["agent_contract_authority"] = materialize_manifest_contract_authority_lab_compat(manifest)
+        return build_harness_host_runtime(manifest, env, **kwargs)
+
+    monkeypatch.setattr(
+        "governed_contractor_application.host.factory.build_harness_host_runtime",
+        _build_with_authority,
+    )
 
 
 def build_task_control_product_harness_host_runtime(

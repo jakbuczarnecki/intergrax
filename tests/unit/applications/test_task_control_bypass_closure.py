@@ -5,10 +5,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from fastapi import FastAPI
+from fastapi.routing import iter_route_contexts
 from fastapi.testclient import TestClient
 from intergrax.applications._shared.harness_control_plane_governance_wiring import (
     build_harness_control_plane_governance,
@@ -17,7 +19,9 @@ from intergrax.applications._shared.harness_control_plane_governance_wiring impo
 from intergrax.applications._shared.harness_control_plane_policy_wiring import (
     build_harness_host_control_plane_policy_bundle,
 )
-from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
+from intergrax.applications._shared.production_platform_persistence import (
+    build_reference_production_platform_persistence,
+)
 from intergrax.applications._shared.task_control import (
     _execute_autonomy_change,
     governed_cancel_active_task,
@@ -67,13 +71,17 @@ from intergrax.runtime.task.unified_task_runner import UnifiedTaskRunner
 from tests.unit.applications.harness_canonical_task_routes_test_support import (
     mount_canonical_harness_task_routes_for_tests,
 )
-
-from governed_contractor_application.host.environment_profile import (
-    build_governed_contractor_environment_profile,
+from tests.unit.applications.strict_host_loopback_otlp_test_support import (
+    install_loopback_otlp_for_governed_contractor_factory,
 )
+from tests.unit.applications.task_control_product_host_test_support import (
+    build_task_control_product_harness_host_runtime,
+    durable_execution_continuation_state_store_for_tests,
+    install_lab_compat_agent_contract_authority_for_governed_contractor_factory,
+)
+
 from governed_contractor_application.host.factory import create_governed_contractor_backend_app
 from governed_contractor_application.host.settings import GovernedContractorBackendSettings
-from governed_contractor_application.manifest import build_governed_contractor_manifest
 from governed_contractor_application.tests.governed_contractor_ac3_projection import (
     build_governed_contractor_test_registry_projection,
 )
@@ -225,15 +233,8 @@ class _StaticCheckpointStore:
         return None
 
 
-def _product_runtime() -> object:
-    settings = GovernedContractorBackendSettings.from_env()
-    manifest = build_governed_contractor_manifest()
-    env = manifest.environment or build_governed_contractor_environment_profile(settings)
-    return build_harness_host_runtime(
-        manifest,
-        env,
-        registry_projection=build_governed_contractor_test_registry_projection(),
-    )
+def _product_runtime(tmp_path: Path) -> object:
+    return build_task_control_product_harness_host_runtime(tmp_path)
 
 
 @pytest.fixture(autouse=True)
@@ -260,6 +261,7 @@ def _stub_host_llm(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.asyncio
 async def test_taskcpm_b1_supported_cancel_route_reaches_coordinator_only_after_allow(
     _stub_host_llm: None,
+    tmp_path: Path,
 ) -> None:
     task = _task()
     run_id = mint_run_id()
@@ -287,7 +289,7 @@ async def test_taskcpm_b1_supported_cancel_route_reaches_coordinator_only_after_
     assert deny_response.status_code == 403
     assert cancel_request_deny.call_count == 0
 
-    runtime_allow = _product_runtime()
+    runtime_allow = _product_runtime(tmp_path)
     task_allow = _task()
     run_id_allow = mint_run_id()
     await ActiveTaskRegistry.register(task_allow, run_id_allow)
@@ -514,11 +516,12 @@ async def test_taskcpm_b8_debug_hitl_resume_service_is_debug_lab_only() -> None:
 @pytest.mark.asyncio
 async def test_taskcpm_b9_supported_cancel_route_does_not_invoke_taskqueue_cancel(
     _stub_host_llm: None,
+    tmp_path: Path,
 ) -> None:
     task = _task()
     run_id = mint_run_id()
     await ActiveTaskRegistry.register(task, run_id)
-    runtime = _product_runtime()
+    runtime = _product_runtime(tmp_path)
     app = FastAPI()
     app.state.harness_auth = HarnessAuthState(
         identity_provider=_FakeIdentityProvider(),
@@ -549,8 +552,9 @@ async def test_taskcpm_b9_supported_cancel_route_does_not_invoke_taskqueue_cance
 
 def test_taskcpm_b10_product_scaffold_wiring_uses_shared_governed_task_control(
     _stub_host_llm: None,
+    tmp_path: Path,
 ) -> None:
-    runtime = _product_runtime()
+    runtime = _product_runtime(tmp_path)
     app = FastAPI()
     wire_harness_task_control(
         app,
@@ -559,7 +563,7 @@ def test_taskcpm_b10_product_scaffold_wiring_uses_shared_governed_task_control(
         env=runtime.environment,
         runtime=runtime,
     )
-    paths = {route.path for route in app.routes}
+    paths = {context.path for context in iter_route_contexts(app.routes)}
     assert "/v1/tasks/{task_id}/cancel" in paths
     assert "/v1/tasks/{task_id}/autonomy" in paths
     assert "/v1/tasks/{task_id}/resume" in paths
@@ -567,7 +571,16 @@ def test_taskcpm_b10_product_scaffold_wiring_uses_shared_governed_task_control(
 
 def test_taskcpm_b11_product_host_exposes_no_duplicate_raw_task_control_routes(
     _stub_host_llm: None,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
+    install_loopback_otlp_for_governed_contractor_factory(monkeypatch, tmp_path)
+    install_lab_compat_agent_contract_authority_for_governed_contractor_factory(monkeypatch)
+    # Interaction intake is composed even with its routes off and needs an explicit verifier.
+    monkeypatch.setenv("INTERGRAX_INBOUND_VERIFIER", "slack")
+    monkeypatch.setenv("INTERGRAX_SLACK_SIGNING_SECRET", "task-control-synthetic-test-secret")
+    monkeypatch.setenv("INTERGRAX_SLACK_VERIFY_SIGNATURE", "true")
+    platform = build_reference_production_platform_persistence(db_path=tmp_path / "platform-kv.db")
     settings = GovernedContractorBackendSettings(
         include_task_control=True,
         include_mcp=False,
@@ -577,8 +590,12 @@ def test_taskcpm_b11_product_host_exposes_no_duplicate_raw_task_control_routes(
     app = create_governed_contractor_backend_app(
         registry_projection=build_governed_contractor_test_registry_projection(),
         settings=settings,
+        document_store=platform.document_store,
+        key_value_cache=platform.kv_store,
+        execution_continuation_state_store=durable_execution_continuation_state_store_for_tests(),
     )
-    paths = sorted({route.path for route in app.routes if "{task_id}" in route.path})
+    # A list (not a set): a second registration of the same path must be visible.
+    paths = sorted(context.path for context in iter_route_contexts(app.routes) if "{task_id}" in context.path)
     assert paths.count("/v1/tasks/{task_id}/cancel") == 1
     assert paths.count("/v1/tasks/{task_id}/autonomy") == 1
     assert paths.count("/v1/tasks/{task_id}/resume") == 1
