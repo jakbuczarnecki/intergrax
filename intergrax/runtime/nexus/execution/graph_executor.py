@@ -266,7 +266,10 @@ class GraphExecutor:
             production_mode=self._router.production_mode,
         )
         self._context_manager = context_manager or ContextManager(event_bus=event_bus)
-        self._handoff = handoff_coordinator or HandoffCoordinator(registry)
+        self._handoff = handoff_coordinator or HandoffCoordinator(
+            registry,
+            production_mode=self._router.production_mode,
+        )
         self._event_bus = event_bus
         self._middleware = middleware or MiddlewarePipeline()
         self._decision_flow_gate = decision_flow_gate
