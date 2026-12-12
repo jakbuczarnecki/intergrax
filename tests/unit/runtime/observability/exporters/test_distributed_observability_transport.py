@@ -9,7 +9,6 @@ import time
 from unittest.mock import MagicMock
 
 import pytest
-
 from intergrax.applications._shared.harness_host_runtime import (
     build_harness_host_runtime,
 )
@@ -32,12 +31,17 @@ from intergrax.contracts.observability_export import (
     OtlpTransportPort,
 )
 from intergrax.runtime.events.event_bus import RuntimeEventBus
+from intergrax.runtime.events.payload_registry import (
+    register_payload_schema,
+    runtime_event_with_payload,
+)
+from intergrax.runtime.events.payloads.base import RuntimeEventPayload
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.runtime.observability.event_delivery import (
     BoundedEventSink,
     InternalDeliveryMetrics,
-    OtlpEventExportSink,
     ObservabilityExportSinkFactory,
+    OtlpEventExportSink,
     RuntimeEventExportSink,
 )
 from intergrax.runtime.observability.exporters.distributed.collector_transport import (
@@ -51,9 +55,10 @@ from intergrax.runtime.observability.exporters.distributed.errors import (
     DistributedTransportError,
 )
 from intergrax.runtime.observability.exporters.otlp.otlp_transport import OtlpTransport
+from testing_support.runtime_events import runtime_event_test_identity
+
 from lab_application.host.settings import LabApplicationSettings
 from lab_application.manifest import build_lab_manifest
-from testing_support.runtime_events import runtime_event_test_identity
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -61,12 +66,29 @@ _COLLECTOR_ENDPOINT = "http://127.0.0.1:4318/v1/logs"
 _SERVICE_NAME = "intergrax.distributed.qualification"
 
 
+class _QualificationW5fPayload(RuntimeEventPayload):
+    """Typed envelope for the extension event kinds this module publishes."""
+
+    schema_id = "intergrax.test.qualification_w5f.v1"
+
+    def redact(self) -> _QualificationW5fPayload:
+        return self
+
+
+register_payload_schema(_QualificationW5fPayload, extension=True)
+
+
 def _event(kind_suffix: str = "") -> RuntimeEvent:
-    return RuntimeEvent(
-        event_type=RuntimeEventType.TASK_PROGRESS,
-        phase=ExecutionPhase.STEP_EXECUTION,
-        event_kind=f"qualification.w5f{kind_suffix}",
-        **runtime_event_test_identity(),
+    # Extension event kinds carry a registered typed envelope, as production extensions do;
+    # the canonical write boundary (schema guard) rejects a bare custom event_kind.
+    return runtime_event_with_payload(
+        RuntimeEvent(
+            event_type=RuntimeEventType.TASK_PROGRESS,
+            phase=ExecutionPhase.STEP_EXECUTION,
+            event_kind=f"qualification.w5f{kind_suffix}",
+            **runtime_event_test_identity(),
+        ),
+        _QualificationW5fPayload(),
     )
 
 
@@ -96,9 +118,7 @@ def _local_env(profile_id: str) -> ApplicationEnvironmentProfile:
 
 
 def test_factory_selection_local_vs_distributed_transport() -> None:
-    local_wiring = resolve_application_runtime_event_delivery_wiring(
-        _local_env("w5.f.local")
-    )
+    local_wiring = resolve_application_runtime_event_delivery_wiring(_local_env("w5.f.local"))
     distributed_wiring = resolve_application_runtime_event_delivery_wiring(
         _distributed_env("w5.f.distributed"),
     )
@@ -204,9 +224,7 @@ async def test_backpressure_remains_bounded_with_slow_export() -> None:
 
 
 @pytest.mark.asyncio
-async def test_harness_runtime_wires_distributed_transport_without_execution_coupling() -> (
-    None
-):
+async def test_harness_runtime_wires_distributed_transport_without_execution_coupling() -> None:
     settings = LabApplicationSettings.from_env()
     manifest = build_lab_manifest(settings)
     env = _distributed_env("w5.f.harness")

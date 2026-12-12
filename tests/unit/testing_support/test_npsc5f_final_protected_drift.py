@@ -7,10 +7,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from testing_support.npsc5f_final_evidence_plane_drift import (
-    EvidencePlaneDriftClass,
     NPSC5F_FINAL_EVIDENCE_PLANE_BASELINE_SHA,
+    EvidencePlaneDriftClass,
     breaking_evidence_plane_drift,
     classify_evidence_plane_drift_path,
     collect_breaking_evidence_plane_production_drift,
@@ -68,7 +67,7 @@ def test_final_drift_classifier_does_not_flag_whole_runtime_sentinel() -> None:
 
 
 def test_final_baseline_sha_recorded() -> None:
-    assert NPSC5F_FINAL_EVIDENCE_PLANE_BASELINE_SHA == "eba9f6bff1e19c14e9590ff22fb6312e27463450"
+    assert NPSC5F_FINAL_EVIDENCE_PLANE_BASELINE_SHA == "9a33246a30e57f78ebb383b4baf5a08fea2f1cff"
 
 
 def test_final_no_breaking_protected_drift_since_baseline() -> None:

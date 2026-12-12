@@ -23,7 +23,11 @@ R1_IMPLEMENTATION_SHA = "455d3b216f0ad56ea9cdf9db6e0f760b50063a81"
 # ``event_bus.py`` event_count + composition validation; durable commit-before-delivery unchanged.
 # HARDENING_9_NPSC5F V4: OBS-RUNTIME-HISTORY-BOUNDS-R3 (``39265e263``) + platform-owned validation
 # (``82d7989bf`` on ``runtime_event_history_validation.py``); ``history_strategy`` wiring only.
-R1_POST_R2_QUALIFIED_BASELINE_SHA = "33576b80521dda7dfc0e5895c943f91dfebffa94"
+# AFS-W2-08-P19: advanced to ``9a33246a30e57f78ebb383b4baf5a08fea2f1cff``;
+# see ``HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V5.md``:
+# drift commits afcb2cf6d, f9636b61d, 4e9da45db (stricter write boundary; commit-before-delivery and tenant scope
+# unchanged per the record). None of them is part of the durability exception.
+R1_POST_R2_QUALIFIED_BASELINE_SHA = "9a33246a30e57f78ebb383b4baf5a08fea2f1cff"
 
 _R1_PROTECTED_EXACT_PATHS: frozenset[str] = frozenset(
     {
