@@ -9,6 +9,7 @@ import os
 import subprocess
 import sys
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -295,7 +296,7 @@ def test_wl07_interval_that_differs_from_its_lock_can_never_pass(field: str, fra
     result = _fake_run()
     assert profile.profile_violations(result) == ()
     result.duration_seconds = 14400.0
-    setattr(result, field, value)
+    result = replace(result, **{field: value})
     result.rss_samples = result.rss_samples[:2]
     result.handle_samples = result.handle_samples[:2]
     result.queue_depth_samples = result.queue_depth_samples[:2]

@@ -9,7 +9,6 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 
 import pytest
-
 from intergrax.runtime.context_lifecycle import (
     ArtifactCreationCoordinationResult,
     ArtifactCreationCoordinationStatus,
@@ -28,6 +27,7 @@ from tests.unit.runtime.context_lifecycle.test_in_memory_repository import (
     _publish,
     _repository,
 )
+from tests.unit.runtime.context_lifecycle.test_repository_contracts import _ownership_scope
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -67,6 +67,7 @@ def test_same_key_race_exactly_one_acquired(iteration: int) -> None:
         barrier.wait()
         result = repository.try_acquire_creation_reservation(
             key,
+            ownership=_ownership_scope(key),
             owner_operation_id=owner,
             lease_seconds=60,
         )
@@ -102,6 +103,7 @@ def test_same_key_race_winner_publishes_loser_waits(iteration: int) -> None:
         start_barrier.wait()
         result = repository.try_acquire_creation_reservation(
             key,
+            ownership=_ownership_scope(key),
             owner_operation_id=name,
             lease_seconds=60,
         )
@@ -126,12 +128,13 @@ def test_same_key_race_winner_publishes_loser_waits(iteration: int) -> None:
             published.wait(timeout=5.0)
             changed = repository.wait_for_artifact_or_reservation_change(
                 key,
+                ownership=_ownership_scope(key),
                 observed_state_version=result.state_version,
                 timeout_seconds=5.0,
             )
             with lock:
                 wait_outcomes[name] = changed
-                lookups[name] = repository.lookup(key)
+                lookups[name] = repository.lookup(key, ownership=_ownership_scope(key))
 
     with ThreadPoolExecutor(max_workers=2) as executor:
         executor.submit(contender, "owner-a")
@@ -166,6 +169,7 @@ def test_different_keys_both_acquire() -> None:
         barrier.wait()
         result = repository.try_acquire_creation_reservation(
             key,
+            ownership=_ownership_scope(key),
             owner_operation_id=owner,
             lease_seconds=60,
         )
@@ -196,6 +200,7 @@ def test_tenant_isolation_race_both_acquire() -> None:
         barrier.wait()
         result = repository.try_acquire_creation_reservation(
             key,
+            ownership=_ownership_scope(key),
             owner_operation_id="owner-1",
             lease_seconds=60,
         )
@@ -220,6 +225,7 @@ def test_wait_lease_expiry_without_background_thread() -> None:
     key = _lookup_key()
     acquired = repository.try_acquire_creation_reservation(
         key,
+        ownership=_ownership_scope(key),
         owner_operation_id="owner-1",
         lease_seconds=10,
     )
@@ -230,6 +236,7 @@ def test_wait_lease_expiry_without_background_thread() -> None:
         waiter_result.append(
             repository.wait_for_artifact_or_reservation_change(
                 key,
+                ownership=_ownership_scope(key),
                 observed_state_version=observed,
                 timeout_seconds=60.0,
             )
@@ -244,6 +251,7 @@ def test_wait_lease_expiry_without_background_thread() -> None:
     assert waiter_result == [True]
     result = repository.try_acquire_creation_reservation(
         key,
+        ownership=_ownership_scope(key),
         owner_operation_id="owner-2",
         lease_seconds=60,
     )
@@ -257,6 +265,7 @@ def test_unrelated_key_notify_does_not_finish_waiter() -> None:
     key_b = _lookup_key(source_refs=("msg-b",))
     acquire_a = repository.try_acquire_creation_reservation(
         key_a,
+        ownership=_ownership_scope(key_a),
         owner_operation_id="owner-a",
         lease_seconds=60,
     )
@@ -268,6 +277,7 @@ def test_unrelated_key_notify_does_not_finish_waiter() -> None:
     def waiter() -> None:
         waiter_result[0] = repository.wait_for_artifact_or_reservation_change(
             key_a,
+            ownership=_ownership_scope(key_a),
             observed_state_version=observed,
             timeout_seconds=30.0,
         )
@@ -278,6 +288,7 @@ def test_unrelated_key_notify_does_not_finish_waiter() -> None:
     assert repository.wait_entered.wait(timeout=5.0)
     repository.try_acquire_creation_reservation(
         key_b,
+        ownership=_ownership_scope(key_b),
         owner_operation_id="owner-b",
         lease_seconds=60,
     )
@@ -294,6 +305,7 @@ def test_spurious_notify_does_not_finish_waiter() -> None:
     key = _lookup_key()
     acquire = repository.try_acquire_creation_reservation(
         key,
+        ownership=_ownership_scope(key),
         owner_operation_id="owner-1",
         lease_seconds=60,
     )
@@ -305,6 +317,7 @@ def test_spurious_notify_does_not_finish_waiter() -> None:
     def waiter() -> None:
         waiter_result[0] = repository.wait_for_artifact_or_reservation_change(
             key,
+            ownership=_ownership_scope(key),
             observed_state_version=observed,
             timeout_seconds=30.0,
         )
