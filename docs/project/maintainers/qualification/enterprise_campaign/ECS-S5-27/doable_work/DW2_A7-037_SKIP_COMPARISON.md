@@ -12,7 +12,7 @@ Static AST scan (script in the appendix) over the three trees the AUD used: `tes
 
 | Measure | Value |
 |---|---|
-| Static sites found | 168 in 132 files (151 `pytest.skip`, 14 `importorskip`, 3 `skipif`, 0 `xfail`) |
+| Static sites found (measured at `6e0837090cf3301c1fb28e72c70fd3f24b846022`; a newer tree gives different numbers, F4) | 168 in 132 files (151 `pytest.skip`, 14 `importorskip`, 3 `skipif`, 0 `xfail`) |
 | Of these not real sites | 2 (`pytest.skip.Exception` inside `pytest.raises`, `dist_scale_x/test_dist_scale_x_review_defects.py:319,577`) |
 | Sites under `tests/qualification/ebh_7/` (EBH-7) | 4 in 3 files |
 | EBH-7 sites covered by the register | 4 of 4 (W6 `:27`, `:29`, W7 `:25`, W9 `:26`; the register's 9 records cover them as parametrized nodes) |
