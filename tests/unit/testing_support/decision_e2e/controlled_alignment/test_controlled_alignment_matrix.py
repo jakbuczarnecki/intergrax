@@ -4,8 +4,9 @@
 
 from __future__ import annotations
 
-import pytest
+from pathlib import Path
 
+import pytest
 from intergrax.runtime.nexus.tracing.execution.completion_alignment import (
     AlignmentDirection,
     AlignmentStatus,
@@ -22,10 +23,9 @@ from platform_proofs.scenarios.ai_incident_investigation.application.completion_
     decide_completion_alignment_correction,
 )
 from platform_proofs.scenarios.ai_incident_investigation.application.completion_transition import (
+    PreReconciliationRecoveryStatus,
     PreReconciliationValidationError,
 )
-from pathlib import Path
-
 from platform_proofs.scenarios.ai_incident_investigation.application.scenario import (
     OUTCOME_RESOLVED,
     execute_resolved_skeleton,
@@ -48,15 +48,15 @@ from testing_support.decision_e2e.controlled_alignment.runner import (
     run_model_overcommit_controlled_qualification,
 )
 from testing_support.decision_e2e.controlled_alignment.scenario import (
-    ControlledAlignmentScenario,
     MODEL_OVERCOMMIT_SCENARIO,
+    ControlledAlignmentScenario,
 )
 from testing_support.decision_e2e.controlled_alignment.source_freeze import (
     verify_controlled_alignment_source_freeze,
 )
 from testing_support.decision_e2e.controlled_alignment.stimulus_llm import (
-    ForwardMismatchStimulusLLM,
     FULL_EVIDENCE_TOOL_SEQUENCE,
+    ForwardMismatchStimulusLLM,
     ModelOvercommitStimulusLLM,
 )
 from testing_support.decision_e2e.controlled_alignment.stimulus_state import (
@@ -86,10 +86,7 @@ def test_model_overcommit_stimulus_state_projection() -> None:
         )
     )
     assert assessment.status is CompletionAlignmentStatus.MISALIGNED
-    assert (
-        assessment.mismatch_reason
-        is CompletionAlignmentMismatchReason.SUPPORTED_DIAGNOSIS_WITHOUT_SUPPORTED_STATE
-    )
+    assert assessment.mismatch_reason is CompletionAlignmentMismatchReason.SUPPORTED_DIAGNOSIS_WITHOUT_SUPPORTED_STATE
 
 
 def test_matrix_match_no_revision_policy() -> None:
@@ -188,8 +185,12 @@ async def test_matrix_zero_budget_exhausted() -> None:
     bundle = build_fixture_runtime_bundle(
         llm_adapter_override=ModelOvercommitStimulusLLM(persist_misalignment=True),
     )
-    with pytest.raises(RuntimeError, match="incident_terminal_state_not_accepted"):
+    with pytest.raises(PreReconciliationValidationError) as exc_info:
         await execute_resolved_skeleton(bundle.bundle)
+    diagnostic = exc_info.value.diagnostic
+    assert diagnostic.recovery_status is PreReconciliationRecoveryStatus.BUDGET_EXHAUSTED
+    assert diagnostic.revision_budget_remaining == 0
+    assert diagnostic.has_supported_diagnosis is False
 
 
 @pytest.mark.asyncio
