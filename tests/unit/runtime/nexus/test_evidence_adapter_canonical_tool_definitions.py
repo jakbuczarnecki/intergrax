@@ -15,6 +15,9 @@ from intergrax.llm_adapters.contracts.strict_tool_call_validation import (
 from intergrax.runtime.llm.model_call_runtime_evidence_adapter import (
     ModelCallRuntimeEvidenceAdapter,
 )
+from intergrax.runtime.nexus.tools.canonical_tool_dispatch import (
+    materialize_canonical_tool_definitions_for_llm_dispatch,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -68,5 +71,33 @@ def test_duplicate_tool_names_are_rejected_before_dispatch(streaming: bool) -> N
             streaming,
             [_wire_schema("tool.a"), _wire_schema("tool.a")],
         )
+
+    assert inner.received == []
+
+
+def _wire_schema_with_properties(properties: object) -> dict[str, object]:
+    return {"type": "function", "function": {"name": "tool.a", "parameters": {"properties": properties}}}
+
+
+@pytest.mark.parametrize("streaming", [False, True])
+@pytest.mark.parametrize(
+    ("tool", "error"),
+    [
+        (_wire_schema_with_properties({1: {"type": "string"}}), ValueError),
+        (_wire_schema_with_properties({"field": object()}), ValueError),
+        ("not-a-mapping", TypeError),
+    ],
+    ids=["non-string-nested-key", "non-json-value", "non-mapping-tool"],
+)
+def test_malformed_wire_schemas_are_rejected_before_dispatch(
+    streaming: bool, tool: object, error: type[Exception]
+) -> None:
+    inner = _RecordingAdapter()
+
+    with pytest.raises(error, match=r"tools\[0\]"):
+        _call(ModelCallRuntimeEvidenceAdapter(inner), streaming, [tool])
+    # The wrapper rejects exactly what the nexus materializer rejects.
+    with pytest.raises(error, match=r"tools\[0\]"):
+        materialize_canonical_tool_definitions_for_llm_dispatch([tool])
 
     assert inner.received == []

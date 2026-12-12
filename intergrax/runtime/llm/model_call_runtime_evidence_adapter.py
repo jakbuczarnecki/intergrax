@@ -5,9 +5,10 @@
 
 from __future__ import annotations  # noqa: I001
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from typing import Optional  # noqa: F401
 
+from intergrax.contracts.structured_json_value import JsonValue, validate_json_value_structure
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters._shared.strict_tool_enforcement import (
     resolve_canonical_tool_definitions,
@@ -23,6 +24,30 @@ from intergrax.llm_adapters.contracts.strict_tool_arguments import (
 )
 from intergrax.llm_adapters.contracts.structured_result import LLMStructuredResult, TStructured
 from intergrax.runtime.llm.model_call_attribution import model_call_attribution_scope
+
+
+def _canonical_tool_definitions(
+    tools: Sequence[CanonicalFunctionToolDefinition | Mapping[str, object]],
+) -> tuple[CanonicalFunctionToolDefinition, ...]:
+    """Validate raw wire schemas as JSON, then canonicalize them and reject duplicate names.
+
+    Same checks as the nexus tool materializer, which this module must not import.
+    """
+    checked: list[CanonicalFunctionToolDefinition | Mapping[str, JsonValue]] = []
+    for index, tool in enumerate(tools):
+        if isinstance(tool, CanonicalFunctionToolDefinition):
+            checked.append(tool)
+            continue
+        if not isinstance(tool, Mapping):
+            raise TypeError(
+                f"tools[{index}] must be CanonicalFunctionToolDefinition or wire schema mapping, "
+                f"got {type(tool).__name__}"
+            )
+        validated = validate_json_value_structure(tool, field_name=f"tools[{index}]")
+        if not isinstance(validated, dict):
+            raise ValueError(f"tools[{index}] must be a JSON object, got {type(validated).__name__}")
+        checked.append(validated)
+    return resolve_canonical_tool_definitions(coerce_canonical_tool_definitions(checked))
 
 
 class ModelCallRuntimeEvidenceAdapter:
@@ -131,7 +156,7 @@ class ModelCallRuntimeEvidenceAdapter:
         tool_choice: NativeToolChoice | None = None,
         run_id: str | None = None,
     ) -> LLMAdapterResponse:
-        tool_definitions = resolve_canonical_tool_definitions(coerce_canonical_tool_definitions(tools))
+        tool_definitions = _canonical_tool_definitions(tools)
         with model_call_attribution_scope(messages=messages):
             return self._inner.generate_with_tools(
                 messages,
@@ -152,7 +177,7 @@ class ModelCallRuntimeEvidenceAdapter:
         tool_choice: NativeToolChoice | None = None,
         run_id: str | None = None,
     ) -> Iterable[LLMStreamEvent]:
-        tool_definitions = resolve_canonical_tool_definitions(coerce_canonical_tool_definitions(tools))
+        tool_definitions = _canonical_tool_definitions(tools)
         with model_call_attribution_scope(messages=messages):
             yield from self._inner.stream_with_tools(
                 messages,
