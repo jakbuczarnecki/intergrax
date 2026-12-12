@@ -59,15 +59,9 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
     PtT01Row(
         "NT-04b",
         "A4-026",
-        "HELD_OUT",
-        (),
-        "T-IGX-051-J",
-        held_out_reason=(
-            "detector scope (matrix finding A4-026; "
-            "RW-PLAN v21 RWD18-02 names the detector scope of A4-027): fix lives in test support "
-            "tests/qualification/tenant_x/_r1_silent_substitution.py, "
-            "outside PT-T01 scope; needs Operator item Q-T01-01 (fixer ticket or accepted residual)"
-        ),
+        "ACTIVE",
+        ("tests/unit/architecture/test_nt_ten_10_3_default_tenant_detector.py",),
+        "AFS-W3-18",
     ),
     PtT01Row(
         "NT-05",
@@ -95,11 +89,13 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         (),
         "T-IGX-051-J",
         held_out_reason=(
-            "A2-049 stays open: a real new file with a restart/resume marker under a covered prefix (directory or "
-            "stem, e.g. intergrax/runtime/execution/, intergrax/contracts/execution_continuation) is still "
-            "classified A_CANONICAL_RESUME because the inventory comes from discovery itself; the T-IGX-077-C "
-            "skip covers only paths outside discovery; test support outside PT-T01 scope; held pending "
-            "Q-T01-01 (Operator: fixer ticket or accepted residual)"
+            "A2-049 stays open and reproduces at AFS-W2-09: a real new file with a restart/resume marker under a "
+            "covered prefix (e.g. intergrax/runtime/execution/, intergrax/contracts/execution_continuation) is "
+            "classified A_CANONICAL_RESUME because the inventory in "
+            "tests/qualification/trace_x/_trace_x_p6_restart_resume_classification.py is computed by discovery at "
+            "import, so a new file inventories itself; the fix (a committed inventory snapshot) lives in that "
+            "trace_x classification file, which another worker owns and AFS-W2-09 must not edit; "
+            "Q-T01-01 only asks who owns the fixer (it changes no requirement)"
         ),
     ),
     PtT01Row(
@@ -159,15 +155,9 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
     PtT01Row(
         "NT-15e",
         "X-ESC-E5",
-        "HELD_OUT",
-        (),
-        "PT-WF-follow-on",
-        held_out_reason=(
-            "X-ESC-E5 G5-03..06: conditional PT-WF part JG-5b (ERL tenant scope: provider_invocation, "
-            "admission_boundary), recorded as 5b held in RW-PLAN v21 NT-ROW-149; held: JG-5b stays "
-            "conditional under Q-WF-15 (orchestrator decision, RW_PLAN_v21:1191); not decided; "
-            "no follow-on ticket recorded"
-        ),
+        "ACTIVE",
+        ("tests/unit/runtime/enterprise_reliability/test_afs_w3_18_provider_invocation_tenant.py",),
+        "AFS-W3-18",
     ),
     PtT01Row(
         "NT-16",
