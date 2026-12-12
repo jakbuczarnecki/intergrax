@@ -42,6 +42,7 @@ def approve_capacity_mutation(
                     actions=(record.action,),
                     evaluation_status="planned",
                 ),
+                tenant_id=approver.tenant_id,
             )
     return grant
 
@@ -56,7 +57,7 @@ def approve_capacity_plan(
     """Operator approves all pending mutations in a plan — each action scoped separately."""
     approved = queue.approve(plan_id, approver)
     if approved is not None and publish is not None:
-        publish_scale_approved(publish, approved)
+        publish_scale_approved(publish, approved, tenant_id=approver.tenant_id)
     return approved
 
 
@@ -70,7 +71,7 @@ def deny_capacity_mutation(
     """Operator denies one exact pending capacity mutation."""
     denied = queue.deny_mutation(mutation_id, approver) is not None
     if denied and publish is not None:
-        publish_scale_denied(publish, mutation_id)
+        publish_scale_denied(publish, mutation_id, tenant_id=approver.tenant_id)
     return denied
 
 
@@ -84,5 +85,5 @@ def deny_capacity_plan(
     """Operator denies all pending mutations in a plan."""
     denied = queue.deny(plan_id, approver)
     if denied and publish is not None:
-        publish_scale_denied(publish, plan_id)
+        publish_scale_denied(publish, plan_id, tenant_id=approver.tenant_id)
     return denied

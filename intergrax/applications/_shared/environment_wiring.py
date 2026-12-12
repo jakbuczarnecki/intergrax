@@ -113,6 +113,7 @@ from intergrax.applications._shared.skill_wiring import (
 from intergrax.applications._shared.specialized_memory_wiring import (
     SpecializedMemoryCapabilities,
 )
+from intergrax.applications._shared.tenant_quota_wiring import resolve_tenant_quota_wiring
 from intergrax.applications._shared.tool_wiring import (
     ApplicationToolWiring,
     assert_strict_tool_bootstrap_acceptable,
@@ -533,6 +534,12 @@ def wire_application_environment(
         )
     wiring_context = wire_session_storage_tool_binding(wiring_context, memory_wiring.session_storage)
     wiring_context = wire_scheduled_notification_tool_binding(wiring_context)
+    tenant_quota_wiring = resolve_tenant_quota_wiring(
+        env,
+        tenant_ids=() if normalized_tenant_id is None else (normalized_tenant_id,),
+    )
+    if tenant_quota_wiring.plan is not None:
+        wiring_context = replace(wiring_context, cost_quotas=tuple(tenant_quota_wiring.plan.quotas))
     wiring_context = _merge_integration_read_allowlist_roots(wiring_context, resolved_integration)
 
     for injected_session in (wiring_context.sandbox_session, sandbox_session):

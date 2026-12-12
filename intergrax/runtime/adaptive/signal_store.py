@@ -9,11 +9,16 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
 
-from intergrax.runtime.adaptive.contracts import HarnessOutcomeSignal
+from intergrax.runtime.adaptive.contracts import HarnessOutcomeSignal, UtilityWeights
+from intergrax.runtime.adaptive.utility import compute_utility
+
+
+class BusinessOutcomeConflictError(ValueError):
+    """A different business outcome is already recorded for this tenant and run."""
 
 
 class SignalStore(Protocol):
-    """Append-only store for harness outcome signals."""
+    """Append-only store for harness outcome signals (SQLite may fill a missing business outcome once)."""
 
     def append(self, signal: HarnessOutcomeSignal) -> None: ...
 
@@ -144,6 +149,49 @@ class SQLiteSignalStore:
         for row in rows:
             signals.append(HarnessOutcomeSignal.model_validate_json(row["payload_json"]))
         return signals
+
+    def attach_business_outcome(
+        self,
+        *,
+        tenant_id: str,
+        run_id: str,
+        business_outcome: float,
+        weights: UtilityWeights,
+    ) -> list[HarnessOutcomeSignal]:
+        """Fill the late-arriving ``business_outcome`` of one tenant's run and recompute utility.
+
+        Write-once: a recorded value is never replaced, and repeating the same value is a no-op.
+        Returns the run's signals; empty when this tenant has no signal for the run.
+        """
+        with self._connection() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            rows = conn.execute(
+                "SELECT payload_json FROM harness_outcome_signals "
+                "WHERE tenant_id = ? AND json_extract(payload_json, '$.run_id') = ?",
+                (tenant_id, run_id),
+            ).fetchall()
+            signals = [HarnessOutcomeSignal.model_validate_json(row["payload_json"]) for row in rows]
+            if any(item.business_outcome not in (None, business_outcome) for item in signals):
+                raise BusinessOutcomeConflictError("business outcome already recorded for this run")
+            updated: list[HarnessOutcomeSignal] = []
+            for signal in signals:
+                if signal.business_outcome is None:
+                    utility = compute_utility(
+                        quality_score=signal.quality_score,
+                        cost_normalized=signal.cost_normalized,
+                        latency_ms=signal.latency_ms,
+                        hitl_interventions=signal.hitl_interventions,
+                        regression_flags=signal.regression_flags,
+                        business_outcome=business_outcome,
+                        weights=weights,
+                    )
+                    signal = signal.model_copy(update={"business_outcome": business_outcome, "utility": utility})
+                    conn.execute(
+                        "UPDATE harness_outcome_signals SET payload_json = ? WHERE signal_id = ? AND tenant_id = ?",
+                        (signal.model_dump_json(), signal.signal_id, tenant_id),
+                    )
+                updated.append(signal)
+        return updated
 
     def clear(self) -> None:
         with self._connection() as conn:

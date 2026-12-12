@@ -18,7 +18,7 @@ def publish_capacity_signal_collected(
     publish: PublishFn,
     signal: CapacitySignal,
     *,
-    tenant_id: str = "harness",
+    tenant_id: str | None = None,
 ) -> None:
     publish(
         build_platform_signal_event(
@@ -40,7 +40,7 @@ def publish_scale_evaluated(
     publish: PublishFn,
     plan: ScalingActionPlan,
     *,
-    tenant_id: str = "harness",
+    tenant_id: str | None = None,
     run_id: str = "capacity-eval",
 ) -> None:
     publish(
@@ -63,7 +63,7 @@ def publish_scale_applied(
     publish: PublishFn,
     action: ScalingAction,
     *,
-    tenant_id: str = "harness",
+    tenant_id: str | None = None,
     run_id: str = "capacity-apply",
 ) -> None:
     publish(
@@ -82,7 +82,7 @@ def publish_scale_requested(
     publish: PublishFn,
     plan: ScalingActionPlan,
     *,
-    tenant_id: str = "harness",
+    tenant_id: str | None = None,
     run_id: str = "capacity-request",
 ) -> None:
     publish(
@@ -105,7 +105,7 @@ def publish_scale_approved(
     publish: PublishFn,
     plan: ScalingActionPlan,
     *,
-    tenant_id: str = "harness",
+    tenant_id: str | None = None,
     run_id: str = "capacity-approve",
 ) -> None:
     publish(
@@ -124,7 +124,7 @@ def publish_scale_denied(
     publish: PublishFn,
     plan_id: str,
     *,
-    tenant_id: str = "harness",
+    tenant_id: str | None = None,
     run_id: str = "capacity-deny",
 ) -> None:
     publish(
@@ -144,7 +144,7 @@ def publish_scale_failed(
     action: ScalingAction,
     *,
     reason: str,
-    tenant_id: str = "harness",
+    tenant_id: str | None = None,
     run_id: str = "capacity-apply",
 ) -> None:
     publish(

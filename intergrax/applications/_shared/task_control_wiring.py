@@ -17,6 +17,7 @@ from intergrax.agents.persistence.idempotency_store_wiring import (
     make_acp_idempotency_store_task_enricher,
 )
 from intergrax.applications._shared.async_task_index_resolver import resolve_async_task_index
+from intergrax.applications._shared.business_outcome_webhook_route import mount_business_outcome_webhook
 from intergrax.applications._shared.control_plane_composition import (
     product_consequential_task_control_enabled,
     require_control_plane_mutation_boundary,
@@ -111,7 +112,9 @@ def wire_harness_task_control(
     Mount optional harness task HTTP routes and return a task enricher for intake/MCP.
 
     When ``enabled`` is False, only the enricher is returned (reliability defaults still apply).
+    The business outcome webhook follows the adaptive profile, not ``enabled``.
     """
+    mount_business_outcome_webhook(app, env)
     enricher = task_enricher or build_reliability_task_enricher(env, extra=extra_enricher)
     resolved_boundary = mutation_boundary
     if resolved_boundary is None and runtime is not None and runtime.control_plane_governance is not None:

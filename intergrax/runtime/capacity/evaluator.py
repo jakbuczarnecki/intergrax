@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections import deque
 from collections.abc import Sequence
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from intergrax.runtime.capacity.contracts import (
     CapacitySignal,
@@ -26,9 +26,11 @@ class ScalingEvaluator:
         policy: ScalingPolicy,
         *,
         publish: PublishFn | None = None,
+        tenant_id: str | None = None,
     ) -> None:
         self._policy = policy
         self._publish = publish
+        self._tenant_id = tenant_id
         self._last_action_at: dict[str, datetime] = {}
         self._action_timestamps: deque[datetime] = deque()
 
@@ -100,21 +102,21 @@ class ScalingEvaluator:
 
     def _emit_evaluated(self, plan: ScalingActionPlan) -> None:
         if self._publish is not None:
-            publish_scale_evaluated(self._publish, plan)
+            publish_scale_evaluated(self._publish, plan, tenant_id=self._tenant_id)
 
     def _in_cooldown(self, rule: ScalingRule) -> bool:
         last = self._last_action_at.get(rule.rule_id)
         if last is None:
             return False
-        return datetime.now(timezone.utc) - last < timedelta(seconds=rule.cooldown_seconds)
+        return datetime.now(UTC) - last < timedelta(seconds=rule.cooldown_seconds)
 
     def _record_action(self, rule_id: str) -> None:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         self._last_action_at[rule_id] = now
         self._action_timestamps.append(now)
 
     def _actions_in_last_hour(self) -> int:
-        cutoff = datetime.now(timezone.utc) - timedelta(hours=1)
+        cutoff = datetime.now(UTC) - timedelta(hours=1)
         while self._action_timestamps and self._action_timestamps[0] < cutoff:
             self._action_timestamps.popleft()
         return len(self._action_timestamps)

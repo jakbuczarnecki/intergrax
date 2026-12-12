@@ -470,7 +470,7 @@ def test_nt13b_dropped_fields_still_enforced_elsewhere() -> None:
     try:
         config = apply_memory_profile_to_runtime_config(RuntimeConfig(llm_adapter=FakeLLMAdapter()), env.memory_profile)
         env.application_profile = ApplicationProfile.PRODUCT
-        quota = resolve_tenant_quota_wiring(env)
+        quota = resolve_tenant_quota_wiring(env, tenant_ids=("tenant-a",))
     except Exception as exc:  # noqa: BLE001
         _skip(f"cannot exercise bridges: {type(exc).__name__}: {exc}")
     plan_tenants = sorted({optional(q, "tenant_id", None) for q in (quota.plan.quotas if quota.plan else [])} - {None})
