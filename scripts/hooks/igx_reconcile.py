@@ -186,12 +186,12 @@ def result_state(it: dict, probes: Probes) -> str:
     return probes.ref_state("pr-merged", ref)
 
 
-def recover_hand_back(it: dict, agent: str, word: str, now: float) -> bool:
+def recover_hand_back(rec: dict, it: dict, agent: str, word: str, now: float) -> bool:
     """A ``DONE`` of the executor that was last settled on ``it`` as failed (no hand-back seen: its turn ended on a
     wait, its notification was lost, the session restarted) makes the item ``delivered``: the orchestrator verifies
-    and accepts it as any other. Attempts, retry counter and the earlier reason stay; an item another executor runs
-    or that is already delivered or done is never touched."""
-    if word != "DONE" or it["state"] not in ("failed", "blocked", "ready") or it.get("producer"):
+    and accepts it as any other. Attempts, retry counter and the earlier reason stay; an item another executor runs,
+    a held step, one a live Operator wait holds (``recovery_hold``) or one already delivered or done is not touched."""
+    if word != "DONE" or it["state"] not in ("failed", "blocked", "ready") or recovery_hold(rec, it):
         return False
     if (it.get("settled_by") or {}).get("agent") != agent or handed_back(it):
         return False
@@ -271,11 +271,17 @@ def block_holds(rec: dict, it: dict, wait_state: Callable[[str], str]) -> str:
     return f"wait {live[0]}" if live else ""
 
 
+def executor_block(it: dict) -> dict:
+    """The structured block of the item's current ``BLOCKED`` hand-back, else ``{}``: a ``block`` left from an earlier
+    hand-back is history (its counts stay) and never the cause of a block of the retry bound or the orchestrator."""
+    return dict(it.get("block") or {}) if "handed back BLOCKED" in str(it.get("reason") or "") else {}
+
+
 def block_cooling(it: dict, now: float) -> float | None:
-    """Seconds until the cooldown re-diagnosis of a recorded block whose class no probe can clear, ``0`` when due, or
-    ``None``: a substantive block, a fresh one, or one whose cycle spent ``REDIAGNOSE_LIMIT``."""
-    blk = it.get("block") or {}
-    if not isinstance(blk.get("fp"), list) or (blk.get("class") or "substantive") not in COOLED:
+    """Seconds until the cooldown re-diagnosis of the current hand-back block whose class no probe can clear (fresh
+    or recorded), ``0`` when due, or ``None``: none, a substantive one, or one whose cycle spent the limit."""
+    blk = executor_block(it)
+    if "fp" not in blk or (blk.get("class") or "substantive") not in COOLED:
         return None
     if blk.get("rediagnosed", 0) - blk.get("cycle", 0) >= REDIAGNOSE_LIMIT:
         return None
@@ -296,7 +302,7 @@ def revalidate_block(
     with its existing result (PR, branch) named and ``attempts`` and ``rediagnosed`` (its history) kept; it is never
     ``done`` by itself (only a ``DONE`` hand-back and the orchestrator's acceptance close it). A ``decision`` the
     executor states is never an Operator wait: only a registered ``operator`` wait holds the item for the Operator."""
-    blk = dict(it.get("block") or {})
+    blk = executor_block(it)
     if not blk and not legacy_block(rec, it, wait_state):
         return None  # a retry bound or the orchestrator's own block: left to its input or result
     cls = blk.get("class") or "substantive"
@@ -311,6 +317,8 @@ def revalidate_block(
         blk["cycle"] = blk.get("rediagnosed", 0)  # a confirmed change: a new bounded cycle, the history stays
     elif blk and block_cooling(it, now) != 0:
         return None
+    if not blk:  # a legacy block: the counts of an earlier hand-back stay (history, bound)
+        blk = {k: v for k, v in (it.get("block") or {}).items() if k in ("rediagnosed", "cycle")}
     was = str(it.get("reason") or "blocked without a recorded reason")
     blk.update({"class": cls, "fp": fp, "rediagnosed": blk.get("rediagnosed", 0) + 1, "at": now, "was": was[:300]})
     return {**base, "state": "ready", "why": "re-diagnose", "block": blk}
@@ -608,7 +616,7 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
 
 def _block_label(it: dict) -> str:
     """The diagnosis of a blocked item in an escalation: its class, and why nothing re-examines it any more."""
-    blk = it.get("block") or {}
+    blk = executor_block(it)
     if not blk.get("class"):
         return ""
     cls = blk["class"]
@@ -1603,7 +1611,7 @@ def observe(
         mark = it.get("settled_by") or {}
         agent = view.agents.get(str(mark.get("agent") or ""))
         if agent is not None and agent.finished and now - agent.silent > float(mark.get("at") or now):
-            if recover_hand_back(it, agent.id, _tail_verdict(agent.path), now):
+            if recover_hand_back(rec, it, agent.id, _tail_verdict(agent.path), now):
                 changes.append({"item": it["id"], "state": "delivered", "why": f"late hand-back of {agent.id}"})
     for agent in view.active():
         if agent.type not in EXECUTOR_TYPES:  # a reader (Explore, Plan) never owns an item
@@ -2207,7 +2215,7 @@ def settle_agent(payload: dict) -> list[str]:
             for rec in owned:
                 for item in rec["items"]:
                     since = float((item.get("settled_by") or {}).get("at") or now)
-                    if now - host.silent > since and recover_hand_back(item, agent, late, now):
+                    if now - host.silent > since and recover_hand_back(rec, item, agent, late, now):
                         settled.append(f"{rec['id']}/{item['id']}")
                         _live_log(root, {"time": now, "session": session, "goal": rec["id"], "item": item["id"],
                                          "agent": agent, "settled": "delivered", "late": True})  # fmt: skip

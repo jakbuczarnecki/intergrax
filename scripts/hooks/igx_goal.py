@@ -875,7 +875,7 @@ def apply_spec_graph(rec: dict, path: str, tasks: list[dict], prev: list[dict] |
     ``prev``: the tasks of the previously pinned revision (read from git by the pinned blob, no second store). An edge
     the previous revision stated and this one does not is removed (``after``, ``ext_after``); an edge the plan added
     (``plan_after``) or any edge the previous revision did not state is independently authorized and kept. Without
-    ``prev`` nothing is removed: an edge of unknown origin the specification no longer states is returned in
+    ``prev`` nothing is removed. An edge of unknown origin (stated by neither revision nor the plan) is returned in
     ``ambiguous``, never dropped. ``soft_after`` is the specification's soft order only, so it is set exactly.
     Removals come first, then additions with cycle validation (an edge closing a cycle is ``spec_unmet``, the item is
     not dispatched). ``spec_unmet`` is derived: recomputed here, never carried; ``ext_open``/``ext_unmet`` keep only
@@ -903,9 +903,9 @@ def apply_spec_graph(rec: dict, path: str, tasks: list[dict], prev: list[dict] |
                     if key in item and not item[key]:
                         item.pop(key)
             out["removed"] += [f"{t['id']}<-{d}" for d in sorted(gone & set(known)) + sorted(gone_ext)]
-        elif prev is None:
-            stray = [d for d in item["after"] if d not in t.get("after", []) and d not in own]
-            out["ambiguous"] += [f"{t['id']}<-{d}" for d in stray]
+        stated = set(t.get("after", [])) | set((old or {}).get("after", []))
+        stray = [d for d in item["after"] if d not in stated and d not in own]  # unknown origin: reported, kept
+        out["ambiguous"] += [f"{t['id']}<-{d}" for d in stray]
     for t in tasks:
         item = by_id.get(t["id"])
         if item is None:
@@ -1578,7 +1578,8 @@ def import_plan(goal: str, plan: Path, session: str, root: Path, now: float, kno
         raw = wanted[item["id"]]
         named = [resolve(t) for t in raw]
         base = list(item["after"])  # what the specification already gives a spec item
-        good = [d for d in dict.fromkeys(named) if d in ids and d != item["id"] and d not in base]
+        planned = [d for d in dict.fromkeys(named) if d in ids and d != item["id"]]
+        good = [d for d in planned if d not in base]
         lost = [t for t, d in zip(raw, named, strict=True) if d not in ids]  # unresolved: unmet, never discarded
         item["after"] = [*base, *good]
         if check_deps(rec["items"]):  # a cycle: nothing is accepted, nothing is lost
@@ -1586,8 +1587,8 @@ def import_plan(goal: str, plan: Path, session: str, root: Path, now: float, kno
             good = []
         if lost:
             item["unmet_after"] = [*dict.fromkeys(lost)]
-        if good and item.get("spec_task"):
-            item["plan_after"] = good  # what the plan added to a spec item: a re-import merges exactly this
+        if (kept := [d for d in planned if d in item["after"]]) and item.get("spec_task"):
+            item["plan_after"] = kept  # every edge the plan names on a spec item: kept when the spec drops it
     check_spec_drift(rec, root)
     return rec
 

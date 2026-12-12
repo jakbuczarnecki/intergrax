@@ -363,3 +363,38 @@ def test_k11_a_changed_input_without_a_hold_requeues_and_a_lost_result_is_recove
     d = rc.reconcile(rec, _probes(ref_state=lambda k, r: "satisfied"))
     whys = {a["item"]: a["why"] for a in d.actions}
     assert whys["a"] == "input-changed" and whys["b"].startswith("result-kept: PR 7 merged") and d.accept == ["b"]
+
+
+@pytest.mark.parametrize("cls", ["technical", "transient", "decision"])
+def test_k3_a_fresh_unverifiable_block_waits_on_its_cooldown_in_the_stop_that_records_it(cls: str) -> None:
+    rec = _rec([{"id": "a", "state": "blocked"}])
+    _hand_back_blocked(rec, "a", f"{cls}: cause")
+    d = _step(rec, _probes())  # the first stop after the hand-back: never an escalation before the cooldown
+    assert (d.outcome, d.waits, d.wake) == ("wait", ["cooldown"], True)
+
+
+def test_k1_a_block_left_from_an_earlier_hand_back_never_reopens_a_retry_bound_block() -> None:
+    rec = _rec([{"id": "a", "state": "blocked"}])
+    _hand_back_blocked(rec, "a", "technical: runner pool exhausted")
+    _step(rec, _probes())
+    late = rc.Probes(now=NOW + rc.BLOCK_COOLDOWN + 1)
+    assert _step(rec, late).items == ["a"]  # re-diagnosed once
+    it = _item(rec, "a")
+    it["state"], it["reason"], it["attempts"] = "blocked", "ineffective-retry", rc.MAX_ATTEMPTS  # the retry bound
+    for t in (2, 10):
+        d = _step(rec, rc.Probes(now=NOW + t * rc.BLOCK_COOLDOWN))
+        assert (d.outcome, d.items) == ("escalate", []) and d.reason.endswith("a:blocked")
+    assert _item(rec, "a")["block"]["rediagnosed"] == 1  # the history stays
+
+
+@pytest.mark.parametrize("hold", ["operator", "held"])
+def test_k11_a_late_hand_back_is_not_recovered_past_a_hold(hold: str) -> None:
+    waits = [{"key": "operator D-1", "kind": "operator", "arg": "D-1", "item": "a", "state": "live"}]
+    rec = _rec(
+        [{"id": "a", "state": "failed", "reason": "executor x ended without a hand-back", "settled_by": {"agent": "x"},
+          **({"held": True} if hold == "held" else {})}],
+        waits if hold == "operator" else [],
+    )  # fmt: skip
+    assert not rc.recover_hand_back(rec, _item(rec, "a"), "x", "DONE", NOW)
+    rec["waits"], _item(rec, "a")["held"] = [], False
+    assert rc.recover_hand_back(rec, _item(rec, "a"), "x", "DONE", NOW) and _item(rec, "a")["state"] == "delivered"

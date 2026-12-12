@@ -938,3 +938,12 @@ def test_k10_an_edge_of_unknown_origin_is_reported_never_removed(root: Path) -> 
     rec = _import(root)  # no git object for the pinned revision: the previous graph cannot be read
     out = _revise(root, rec, SPEC.replace("AFS-A-01, AFS-A-02 for rows they close", "AFS-A-02"))
     assert _items(rec)["AFS-A-03"]["after"] == ["AFS-A-01", "AFS-A-02"] and out["ambiguous"] == ["AFS-A-03<-AFS-A-01"]
+
+
+def test_k10_an_edge_of_unknown_origin_is_reported_on_an_unchanged_revision_too(root: Path) -> None:
+    _git_spec(root)
+    rec = _import(root)
+    _items(rec)["AFS-A-02"]["after"].append("AFS-A-03")  # stated by no revision and no plan
+    _items(rec)["AFS-A-03"]["after"].remove("AFS-A-02")
+    out = goal.sync_spec(rec, root, NOW)
+    assert out["ambiguous"] == ["AFS-A-02<-AFS-A-03"] and "AFS-A-03" in _items(rec)["AFS-A-02"]["after"]
