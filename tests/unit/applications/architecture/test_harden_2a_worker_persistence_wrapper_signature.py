@@ -29,9 +29,13 @@ def _load_worker():
 
 def test_observing_wrapper_write_signatures_match_protocol() -> None:
     wrapper = _load_worker().ObservingProblemPersistence
-    for name in ("create", "update"):
-        expected = inspect.signature(getattr(ProblemPersistence, name))
-        actual = inspect.signature(getattr(wrapper, name))
+    pairs = {
+        "create": (ProblemPersistence.create, wrapper.create),
+        "update": (ProblemPersistence.update, wrapper.update),
+    }
+    for name, (protocol_method, wrapper_method) in pairs.items():
+        expected = inspect.signature(protocol_method)
+        actual = inspect.signature(wrapper_method)
         assert list(actual.parameters) == list(expected.parameters), name
 
 
