@@ -39,3 +39,25 @@ The three red nodes fail on one path: `applications/local_workspace_application/
 - `a2_019`: 12 files changed under `long_running`, `retry` and `execution_terminal` since `258bbf6ab`; the 5 gate files exist.
 - `a5_012`: 1171 product files changed since `258bbf6ab` (150 added).
 - `a2_030`: the named artefact `exports/ROADMAP_REPLAY_X_B6_R2_FINAL_AUDIT.zip` is absent; the audit records do not state "did not re-run" in the searched wording (the finding text cites DUP-X L25 and EBH-7 L16); `dup_x` has 44 test functions. Tracked logs found: `eqo_closure/runs/pre_g2_targeted_recovery_c94745b1/logs/roadmap_replay_x.log` (3 failed), `iiac_evidence/PDC-X/P7-00/addendum_4/logs/ebh7_dir_run.log` (14 failed, 365 passed) and `ebh7_dir_run_at_0fc8badd8.log` (16 failed, 341 passed). They are red runs at other revisions, not the acceptance logs the finding names. The probe label is `ARTEFACTS_RECOVERABLE` (mechanical: a tracked log exists); the preregistered oracle requires a match of revision and subject, which fails, see DIS.
+
+## Amendment 01 runs (run 2)
+
+Amendment: `AMENDMENT_01_PREREGISTRATION.md`, hash `AMENDMENT_01.sha256` (`9b19061d07247d10a84e467f248bcb294a4eca3fb272761e9d7d62c58ba3da8b`), committed and pushed in `0d71b721202610f9779565282f7564ea844bc8a0` before any run 2 command.
+
+| Item | Value |
+|---|---|
+| Run revision (run 2) | `0d71b721202610f9779565282f7564ea844bc8a0`, clean worktree, branch `ecs-s5-24-wb10` |
+| origin/development at run time | `aa63f458573ff60e36dd1d215a150236331ae95c` (merged into the branch); product and test trees differ from it only by this item's two test-file changes (16 insertions: the P6 classifier row and its negative test) |
+| Free RAM | about 14 GB; one pytest process at a time |
+
+| # | Command (full text in the amendment) | Exit | Result | Output files in `evidence/run2/` |
+|---|---|---|---|---|
+| 4 | `PT24-D`: 7 `dup_x` files by explicit path, one invocation (83 s) | 0 | 44 passed, 0 failed, 0 skipped | `cmd4_dup_x.log` `ea87f4b5db503d7fef6ace44b25e4a9ae6aeb4715d671ffb88e957a4af322758`; `junit_dup_x.xml` `a4fb9b08f7dd9c01abc9d366df0c1c16dd48fb4253e7443f5358446c4010d5a2` |
+| 5 | `PT24-P`: `TRACE_X_P6_PASS1=1`, the 5 modules that hold P6-A..H plus the bundle file (16 s) | 0 | 97 passed, 0 failed, 0 skipped; the session wrote `pass1_observed_nodeids.json` (13091 bytes) | `cmd5_pass1.log` `ebb3739af297bec526937b45b8a2a12e2f462be4f654aff5f639fc93a4e70175`; `junit_pass1.xml` `412d4e654307b7ba807798f7314d1b89bb43e70e52e236a178fc4e8488bebd6f`; `pass1_observed_nodeids.json` `5a6b8070329220cc047bc3cd653cb1616a806fb1cd6c62425b1c70650228da04` |
+| 6 | `PT24-P2`: the bundle file alone, variable unset | 0 | 3 passed, 0 skipped (`test_txp6_adv03` runs against the manifest instead of skipping) | `cmd6_bundle.log` `33353afa4188591ab08beef9f473394415037de5e19b7eca1b678bae0e174fb2`; `junit_bundle.xml` `fec957ed4641c0fc687fdf13ebf419c405bd5a862053974cbee037d2bd20a325` |
+
+The Pass 1 manifest is a gitignored local artifact of the session (`.tmp/session/trace-x-p6/`); a copy is kept in `evidence/run2/` so its digest is checkable.
+
+`TRACE_X_P6_PASS1` is a flag with the single value `1` (`_trace_x_p6_pass1_session.py`); it needs a session that runs the P6-A..H tests together with the bundle file. The repository's own skip message documents that procedure; no value was invented.
+
+Not run: EBH-7 (blocker, see DIS: the package names no test file; the profile is the whole `tests/qualification/ebh_7/` directory, 42 files, through the CI workflow `ebh7_p3_l3`, a broad run) and ROADMAP-REPLAY-X (owner ECS-S5-36, no result claimed).
