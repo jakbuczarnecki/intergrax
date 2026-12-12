@@ -8,7 +8,7 @@ from __future__ import annotations
 import contextlib
 import contextvars
 import threading
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from typing import TYPE_CHECKING
 
 from intergrax.integrations.contracts.base import (
@@ -20,6 +20,7 @@ from intergrax.integrations.contracts.base import (
 )
 
 if TYPE_CHECKING:
+    from intergrax.integrations.contracts.catalog_factory import IntegrationFactory
     from intergrax.integrations.registry.contract_spec import IntegrationContractSpec
 
 from intergrax.contracts.integration_catalog_revision import CatalogRevision
@@ -28,8 +29,8 @@ from intergrax.integrations.registry.catalog_revision import compute_catalog_sta
 _CATALOG: dict[str, IntegrationEntry] = {}
 _CATALOG_GENERATION = 0
 _CATALOG_STATE_LOCK = threading.RLock()
-_REGISTRATION_SINK: contextvars.ContextVar[dict[str, IntegrationEntry] | None] = (
-    contextvars.ContextVar("integration_catalog_registration_sink", default=None)
+_REGISTRATION_SINK: contextvars.ContextVar[dict[str, IntegrationEntry] | None] = contextvars.ContextVar(
+    "integration_catalog_registration_sink", default=None
 )
 
 
@@ -144,11 +145,7 @@ def list_slugs(*, category: str | IntegrationCategory | None = None) -> list[str
     if category is None:
         return sorted(_CATALOG)
     normalized = normalize_category(category)
-    return sorted(
-        entry.slug
-        for entry in _CATALOG.values()
-        if normalized in entry.categories
-    )
+    return sorted(entry.slug for entry in _CATALOG.values() if normalized in entry.categories)
 
 
 def metadata_for_slug(slug: str) -> IntegrationMetadata:
@@ -164,8 +161,13 @@ def augment_integration_contract_specs(
     *,
     categories: tuple[IntegrationCategory, ...] = (),
     contract_specs: Iterable[IntegrationContractSpec],
+    wrap_factory: Callable[[IntegrationFactory], IntegrationFactory] | None = None,
 ) -> IntegrationEntry:
-    """Append provider-owned contract specs and categories to an existing catalog row."""
+    """Append provider-owned contract specs and categories to an existing catalog row.
+
+    ``wrap_factory`` lets the contributing provider dispatch its category through the
+    row factory; the owning row stays the only catalog entry for the slug.
+    """
     from intergrax.integrations.core.manifest import IntegrationManifest
     from intergrax.integrations.registry.contract_spec import (
         validate_contract_spec_identity,
@@ -188,10 +190,7 @@ def augment_integration_contract_specs(
             observed_provider_id=spec.provider_id,
         )
         if spec.category in existing_categories:
-            msg = (
-                f"Integration {normalized_slug!r}: contract spec category "
-                f"{spec.category!r} is already registered"
-            )
+            msg = f"Integration {normalized_slug!r}: contract spec category {spec.category!r} is already registered"
             raise ValueError(msg)
         existing_categories.add(spec.category)
         merged_specs.append(spec)
@@ -209,7 +208,7 @@ def augment_integration_contract_specs(
     updated = IntegrationEntry(
         slug=entry.slug,
         categories=tuple(merged_categories),
-        factory=entry.factory,
+        factory=entry.factory if wrap_factory is None else wrap_factory(entry.factory),
         status=entry.status,
         env_prefix=entry.env_prefix,
         description=entry.description,

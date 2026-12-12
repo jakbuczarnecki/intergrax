@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -32,7 +33,10 @@ from intergrax.agent_distribution.errors import AgentPackageAttestationError, Ag
 from intergrax.agent_distribution.in_memory_stores import InMemoryAgentInstallationStore
 from intergrax.agent_distribution.package_attestation import StaticPublisherVerificationKeyProvider
 from intergrax.agent_distribution.package_trust import AgentPackageTrustCoordinator
-from intergrax.agent_distribution.revision_trust_admission import assert_revision_packages_trust_admissible
+from intergrax.agent_distribution.revision_trust_admission import (
+    assert_revision_packages_trust_admissible,
+    reassert_stored_attestation,
+)
 from intergrax.agent_distribution.trust import (
     AgentDeliverySource,
     AgentInstallationTrustRecord,
@@ -419,6 +423,7 @@ def test_installation_digest_differing_from_roster_is_denied(digest: str, reason
             revocation_state=scenario.revocation(),
             policy=scenario.trust.policy_source(),
             evaluated_at=_NOW,
+            verify_attestation=partial(reassert_stored_attestation, verifier=scenario.trust.attestation_verifier),
         )
 
     assert denied.value.reason_code == reason_code

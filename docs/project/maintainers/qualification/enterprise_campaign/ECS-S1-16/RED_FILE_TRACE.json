@@ -1,0 +1,112 @@
+{
+  "intergrax/contracts/runtime_execution_context.py": {
+    "date": "2026-12-11T19:30:01+01:00",
+    "merge_sha": "6003cb0dbec3ae3a833a929369544db9a565411e",
+    "pr": 1627,
+    "required_results": {
+      "Regression gate / ci-smoke": "SUCCESS",
+      "boundary-gates / boundary-gates": "SUCCESS"
+    },
+    "subject": "AFS-W3-19: tenant propagation on boundary events (FRZ-TEN-02, FRZ-TEN-07) (#1627)",
+    "verdict": "CLEAN"
+  },
+  "intergrax/runtime/adaptive/adaptation_executor.py": {
+    "date": "2026-12-11T19:10:29+01:00",
+    "merge_sha": "f94756388ed8a321b2b4e7001d2f1b182ab006a5",
+    "pr": 1621,
+    "required_results": {
+      "Regression gate / ci-smoke": "SUCCESS",
+      "boundary-gates / boundary-gates": "SUCCESS"
+    },
+    "subject": "AFS-W3-18: default-tenant removal, AHI approval and delegated correlation tenant scope (FRZ-TEN-10) (#1621)",
+    "verdict": "CLEAN"
+  },
+  "intergrax/runtime/adaptive/policy_learning_approval.py": {
+    "date": "2026-12-11T19:10:29+01:00",
+    "merge_sha": "f94756388ed8a321b2b4e7001d2f1b182ab006a5",
+    "pr": 1621,
+    "required_results": {
+      "Regression gate / ci-smoke": "SUCCESS",
+      "boundary-gates / boundary-gates": "SUCCESS"
+    },
+    "subject": "AFS-W3-18: default-tenant removal, AHI approval and delegated correlation tenant scope (FRZ-TEN-10) (#1621)",
+    "verdict": "CLEAN"
+  },
+  "intergrax/runtime/diagnostics/document_store_problem_persistence.py": {
+    "date": "2026-12-11T10:47:22+01:00",
+    "merge_sha": "aaf3bdb0cfd70ec2786a1ba8e55d7549d9c4009f",
+    "pr": 1573,
+    "required_results": {
+      "Regression gate / ci-smoke": "SUCCESS",
+      "boundary-gates / boundary-gates": "SUCCESS"
+    },
+    "subject": "AFS-W3-22: concurrent Problem writers converge (HARDEN-2C); diag-final hosts on strict serving (#1573)",
+    "verdict": "CLEAN"
+  },
+  "intergrax/runtime/diagnostics/problem_lifecycle.py": {
+    "date": "2026-12-11T10:47:22+01:00",
+    "merge_sha": "aaf3bdb0cfd70ec2786a1ba8e55d7549d9c4009f",
+    "pr": 1573,
+    "required_results": {
+      "Regression gate / ci-smoke": "SUCCESS",
+      "boundary-gates / boundary-gates": "SUCCESS"
+    },
+    "subject": "AFS-W3-22: concurrent Problem writers converge (HARDEN-2C); diag-final hosts on strict serving (#1573)",
+    "verdict": "CLEAN"
+  },
+  "intergrax/runtime/enterprise_reliability/provider_invocation_lifecycle.py": {
+    "date": "2026-12-11T18:32:43+01:00",
+    "merge_sha": "9ad60aada58417befde2824351f5e181014dac12",
+    "pr": 1619,
+    "required_results": {
+      "Regression gate / ci-smoke": "SUCCESS",
+      "boundary-gates / boundary-gates": "SUCCESS"
+    },
+    "subject": "AFS-W3-18: tenant isolation in the provider-invocation contract and store (KR-37) (#1619)",
+    "verdict": "CLEAN"
+  },
+  "intergrax/runtime/enterprise_reliability/provider_invocation_recovery_execution_validation.py": {
+    "date": "2026-12-11T18:32:43+01:00",
+    "merge_sha": "9ad60aada58417befde2824351f5e181014dac12",
+    "pr": 1619,
+    "required_results": {
+      "Regression gate / ci-smoke": "SUCCESS",
+      "boundary-gates / boundary-gates": "SUCCESS"
+    },
+    "subject": "AFS-W3-18: tenant isolation in the provider-invocation contract and store (KR-37) (#1619)",
+    "verdict": "CLEAN"
+  },
+  "intergrax/runtime/enterprise_reliability/sqlite_provider_invocation_store.py": {
+    "date": "2026-12-11T18:32:43+01:00",
+    "merge_sha": "9ad60aada58417befde2824351f5e181014dac12",
+    "pr": 1619,
+    "required_results": {
+      "Regression gate / ci-smoke": "SUCCESS",
+      "boundary-gates / boundary-gates": "SUCCESS"
+    },
+    "subject": "AFS-W3-18: tenant isolation in the provider-invocation contract and store (KR-37) (#1619)",
+    "verdict": "CLEAN"
+  },
+  "intergrax/runtime/events/context_skill_recording.py": {
+    "date": "2026-12-11T19:30:01+01:00",
+    "merge_sha": "6003cb0dbec3ae3a833a929369544db9a565411e",
+    "pr": 1627,
+    "required_results": {
+      "Regression gate / ci-smoke": "SUCCESS",
+      "boundary-gates / boundary-gates": "SUCCESS"
+    },
+    "subject": "AFS-W3-19: tenant propagation on boundary events (FRZ-TEN-02, FRZ-TEN-07) (#1627)",
+    "verdict": "CLEAN"
+  },
+  "intergrax/runtime/governance/orchestration_consequential_effect_reliability_boundary.py": {
+    "date": "2026-12-11T18:32:43+01:00",
+    "merge_sha": "9ad60aada58417befde2824351f5e181014dac12",
+    "pr": 1619,
+    "required_results": {
+      "Regression gate / ci-smoke": "SUCCESS",
+      "boundary-gates / boundary-gates": "SUCCESS"
+    },
+    "subject": "AFS-W3-18: tenant isolation in the provider-invocation contract and store (KR-37) (#1619)",
+    "verdict": "CLEAN"
+  }
+}

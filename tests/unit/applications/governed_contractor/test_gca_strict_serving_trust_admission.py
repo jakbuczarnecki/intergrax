@@ -97,6 +97,7 @@ def _operator_trust(
             {
                 "revocation_state": {"revoked_package_digests": list(revoked)},
                 "max_qualification_age_seconds": None,
+                "publisher_keys": [],
             },
         ),
         encoding="utf-8",
@@ -162,8 +163,12 @@ def test_active_revision_is_refused_without_trust_admission(tmp_path: Path) -> N
         None,
         "{}",
         '{"revocation_state": {}}',
-        '{"revocation_state": {"revoked_package_digests": ["nope"]}, "max_qualification_age_seconds": null}',
-        '{"revocation_state": {"revoked_digests": []}, "max_qualification_age_seconds": null}',
+        '{"revocation_state": {"revoked_package_digests": ["nope"]},'
+        ' "max_qualification_age_seconds": null, "publisher_keys": []}',
+        '{"revocation_state": {"revoked_digests": []}, "max_qualification_age_seconds": null, "publisher_keys": []}',
+        '{"revocation_state": {}, "max_qualification_age_seconds": null}',
+        '{"revocation_state": {}, "max_qualification_age_seconds": null,'
+        ' "publisher_keys": [{"publisher_id": "p", "key_id": "k", "public_key_b64": "AAAA"}]}',
     ],
 )
 def test_package_trust_configuration_fails_closed(

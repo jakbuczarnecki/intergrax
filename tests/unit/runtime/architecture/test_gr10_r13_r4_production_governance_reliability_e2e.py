@@ -11,6 +11,7 @@ import pytest
 from intergrax.applications._shared.harness_host_composition import (
     resolve_harness_host_orchestration_topology_submission_port,
 )
+from intergrax.applications._shared.package_wiring import package_gate_memory_admission_evidence
 from intergrax.contracts.execution_identity import mint_execution_id
 from intergrax.contracts.orchestration_topology import (
     OrchestrationSchedulingPolicy,
@@ -55,6 +56,18 @@ _REPO_ROOT = Path(__file__).resolve().parents[4]
 _R4_FILE = Path(__file__)
 
 
+@pytest.fixture(autouse=True)
+def _explicit_sandbox_root(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    # Guarded sandbox composition requires an explicit root (FC-2).
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox"))
+
+
+@pytest.fixture(autouse=True)
+def _memory_admission_evidence_outside_event_loop() -> None:
+    """``_strict_host_app`` qualifies memory with ``asyncio.run``; fill the process cache first."""
+    package_gate_memory_admission_evidence()
+
+
 def _resolved_port(runtime: object):
     port = resolve_harness_host_orchestration_topology_submission_port(runtime)
     assert port is runtime.orchestration_topology.submission_port
@@ -86,7 +99,7 @@ async def _submit_via_resolved_port(
             finally:
                 governed.reset(token)
 
-    return await _run_submission(_Delegate(), mint_execution_id())
+    return await _run_submission(runtime, _Delegate(), mint_execution_id())
 
 
 def _invocation_id(runtime: object) -> str:
@@ -291,7 +304,6 @@ async def test_restart_uses_resolved_production_port_with_real_allow(
     from intergrax.contracts.execution_identity import (
         bind_active_execution_identity,
         mint_attempt_id,
-        mint_execution_id,
         mint_run_id,
         reset_active_execution_identity,
     )

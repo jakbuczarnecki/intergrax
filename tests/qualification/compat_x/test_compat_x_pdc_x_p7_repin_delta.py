@@ -95,6 +95,8 @@ _KNOWN_GROUPS = frozenset(
         "AFS-W3G-09",
         # ECS-S2-01 re-pin
         "G-aaf3bdb0c",
+        # ECS-S2-01 RP2 re-pin
+        "G-b7cc95a8b",
     }
 )
 

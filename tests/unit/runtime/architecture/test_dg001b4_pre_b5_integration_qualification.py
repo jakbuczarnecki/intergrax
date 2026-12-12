@@ -51,9 +51,16 @@ from local_workspace_application.host.background_worker_main import (
     main as worker_main,
 )
 from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
-from local_workspace_application.tests.lkw_test_composition import lkw_strict_host  # noqa: F401
+from local_workspace_application.tests.lkw_test_composition import (
+    lkw_admitting_trust_admission,  # noqa: F401
+    lkw_strict_host,  # noqa: F401
+)
 
-pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.usefixtures("lkw_strict_host")]
+pytestmark = [
+    pytest.mark.unit,
+    pytest.mark.gate,
+    pytest.mark.usefixtures("lkw_strict_host", "lkw_admitting_trust_admission"),
+]
 
 _PROCESS_ROLE = "background_worker"
 
