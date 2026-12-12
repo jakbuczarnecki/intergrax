@@ -30,7 +30,10 @@ from testing_support.npsc5f_r1_protected_drift import git_changed_paths
 # CRITICAL reserved capacity, atomic non-critical admission; qualified re-freeze @ ``1c21eb774…``.
 # HARDENING_9_NPSC5F_EVENT_DELIVERY_QOS_R2_R3: R2 shutdown linearization (``f6b4b542b``),
 # R3 fail-closed pending enqueue drain timeout (``eba9f6bff``); qualified re-freeze @ ``eba9f6bff…``.
-NPSC5F_FINAL_EVIDENCE_PLANE_BASELINE_SHA = "eba9f6bff1e19c14e9590ff22fb6312e27463450"
+# AFS-W2-08-P19: advanced to ``933af5845136e66bea78d75792fa414bea0e0beb``
+# after a per-commit disposition of every drift commit
+# (``HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V5.md``); no guarantee weakened.
+NPSC5F_FINAL_EVIDENCE_PLANE_BASELINE_SHA = "933af5845136e66bea78d75792fa414bea0e0beb"
 
 NPSC_5E_FINAL_SHA = "fabdcfe931dfd3a0b22d35cbf06ac94b2b0176f7"
 NPSC_5F_R1_FINAL_SHA = "455c09f342f995ac0a6fcb03ffef2f4d3e36a447"
@@ -124,18 +127,14 @@ def is_qualified_compatible_qualification_path(path: str) -> bool:
     normalized = _normalize_repo_path(path)
     if not normalized:
         return False
-    return any(
-        normalized.startswith(prefix) for prefix in _QUALIFIED_COMPATIBLE_PREFIXES
-    )
+    return any(normalized.startswith(prefix) for prefix in _QUALIFIED_COMPATIBLE_PREFIXES)
 
 
 def is_explicitly_unrelated_path(path: str) -> bool:
     normalized = _normalize_repo_path(path)
     if not normalized:
         return True
-    return any(
-        normalized.startswith(prefix) for prefix in _EXPLICITLY_UNRELATED_PREFIXES
-    )
+    return any(normalized.startswith(prefix) for prefix in _EXPLICITLY_UNRELATED_PREFIXES)
 
 
 def classify_evidence_plane_drift_path(path: str) -> EvidencePlaneDriftClass:
@@ -155,13 +154,9 @@ def classify_evidence_plane_drift_path(path: str) -> EvidencePlaneDriftClass:
 def classify_evidence_plane_drift(
     changed_paths: Iterable[str],
 ) -> list[ClassifiedEvidencePlaneDrift]:
-    ordered = sorted(
-        {_normalize_repo_path(path) for path in changed_paths if path.strip()}
-    )
+    ordered = sorted({_normalize_repo_path(path) for path in changed_paths if path.strip()})
     return [
-        ClassifiedEvidencePlaneDrift(
-            path=path, classification=classify_evidence_plane_drift_path(path)
-        )
+        ClassifiedEvidencePlaneDrift(path=path, classification=classify_evidence_plane_drift_path(path))
         for path in ordered
     ]
 

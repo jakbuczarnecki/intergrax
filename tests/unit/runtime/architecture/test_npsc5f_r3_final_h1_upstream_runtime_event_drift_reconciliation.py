@@ -6,15 +6,14 @@ from __future__ import annotations
 
 import json
 import subprocess
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
+from intergrax.contracts.event_severity import EventSeverity
 from intergrax.contracts.execution_failure_evidence import ExecutionFailureKind
 from intergrax.contracts.execution_identity import mint_run_id
 from intergrax.contracts.execution_phase import ExecutionPhase
-from intergrax.contracts.event_severity import EventSeverity
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.events.event_catalog import (
     get_catalog_entry,
@@ -45,6 +44,9 @@ from intergrax.runtime.observability.export_boundary import (
 )
 from intergrax.runtime.observability.journal_export import serialize_runtime_event
 from intergrax.runtime.observability.persistence_conformance import sample_runtime_event
+from testing_support.frozen_baseline_provenance import (
+    assert_frozen_baseline_is_ancestor_of_remote,
+)
 from testing_support.npsc5f_r1_protected_drift import (
     R1_POST_R2_QUALIFIED_BASELINE_SHA,
     collect_r1_protected_production_drift,
@@ -65,9 +67,6 @@ from testing_support.npsc5f_r3_h1_upstream_event_drift import (
     collect_post_h1_baseline_event_surface_paths,
     collect_post_r3_event_surface_paths,
 )
-from testing_support.frozen_baseline_provenance import (
-    assert_frozen_baseline_is_ancestor_of_remote,
-)
 from testing_support.npsc5f_r3_protected_drift import (
     R3_IMPLEMENTATION_SHA,
     R3_POST_QUALIFIED_BASELINE_SHA,
@@ -86,7 +85,7 @@ def _execution_failed_event(tenant_id: str = _TENANT) -> RuntimeEvent:
             "event_type": RuntimeEventType.EXECUTION_FAILED,
             "phase": ExecutionPhase.STEP_EXECUTION,
             "severity": EventSeverity.ERROR,
-            "timestamp": datetime(2026, 6, 7, 12, 0, 0, tzinfo=timezone.utc),
+            "timestamp": datetime(2026, 6, 7, 12, 0, 0, tzinfo=UTC),
             "payload": {
                 "schema_id": "execution_failure.v1",
                 "failure_kind": ExecutionFailureKind.DELEGATE_EXCEPTION.value,
@@ -122,32 +121,15 @@ def test_npsc5f_r3_h1_runtime_event_drift_preserves_frozen_identity_contract() -
 
 
 def test_npsc5f_r3_h1_post_r3_event_surface_classification_recorded() -> None:
-    changed = collect_post_r3_event_surface_paths(
-        _REPO_ROOT, to_ref="origin/development"
-    )
+    changed = collect_post_r3_event_surface_paths(_REPO_ROOT, to_ref="origin/development")
     buckets = {path: classify_post_r3_event_surface_change(path) for path in changed}
     assert buckets.get("intergrax/runtime/events/runtime_event.py") == "A"
     assert buckets.get("intergrax/runtime/events/event_catalog.py") == "G"
     assert all(bucket in frozenset("ABCDEFGHIJK") for bucket in buckets.values())
     # Taxonomy buckets remain stable for surfaces that may have left the R3→HEAD drift window.
-    assert (
-        classify_post_r3_event_surface_change(
-            "intergrax/runtime/events/payload_registry.py"
-        )
-        == "H"
-    )
-    assert (
-        classify_post_r3_event_surface_change(
-            "intergrax/runtime/events/payloads/canonical.py"
-        )
-        == "I"
-    )
-    assert (
-        classify_post_r3_event_surface_change(
-            "intergrax/runtime/events/spine_consolidation.py"
-        )
-        == "J"
-    )
+    assert classify_post_r3_event_surface_change("intergrax/runtime/events/payload_registry.py") == "H"
+    assert classify_post_r3_event_surface_change("intergrax/runtime/events/payloads/canonical.py") == "I"
+    assert classify_post_r3_event_surface_change("intergrax/runtime/events/spine_consolidation.py") == "J"
 
 
 def test_npsc5f_r3_h1_r1_mandatory_evidence_and_tenant_invariants() -> None:
@@ -155,17 +137,13 @@ def test_npsc5f_r3_h1_r1_mandatory_evidence_and_tenant_invariants() -> None:
         def append(self, event, *, tenant_id: str):
             raise RuntimeError("sink down")
 
-        def list_positioned_for_run(
-            self, run_id, *, tenant_id: str, limit: int = 1000, through=None, after=None
-        ):
+        def list_positioned_for_run(self, run_id, *, tenant_id: str, limit: int = 1000, through=None, after=None):
             return []
 
         def list_for_task(self, task_id, *, tenant_id: str, limit: int = 1000):
             return []
 
-        def list_positioned_for_task_grouped_by_run(
-            self, task_id, *, tenant_id: str, limit: int = 1000
-        ):
+        def list_positioned_for_task_grouped_by_run(self, task_id, *, tenant_id: str, limit: int = 1000):
             return TaskRuntimeEventRuns(runs=())
 
         def get_by_event_id(self, *, tenant_id: str, event_id):
@@ -205,9 +183,7 @@ def test_npsc5f_r3_h1_r2_journal_semantics_with_execution_failed_event(
     ]
     for event in events:
         store.append(event, tenant_id=_TENANT)
-    page = read_run_journal_page(
-        store, tenant_id=_TENANT, run_id=run_id, page_size=10, cursor=None
-    )
+    page = read_run_journal_page(store, tenant_id=_TENANT, run_id=run_id, page_size=10, cursor=None)
     assert page.is_complete
     complete = load_complete_run_journal(store, tenant_id=_TENANT, run_id=run_id)
     assert len(complete) == 2
@@ -236,10 +212,7 @@ def test_npsc5f_r3_h1_r3_execution_failure_payload_not_export_allowlisted() -> N
 
 def test_npsc5f_r3_h1_sentinel_baselines_after_qualified_drift() -> None:
     assert R3_IMPLEMENTATION_SHA == "aa3b43456a530e1e2f50b81cab486874fe06e3b1"
-    assert (
-        EXECUTION_FAILED_RUNTIME_EVENT_QUALIFIED_SHA
-        == "40cc8c11e0b57ed4cf0d99ed1b9b297820c6eaa8"
-    )
+    assert EXECUTION_FAILED_RUNTIME_EVENT_QUALIFIED_SHA == "40cc8c11e0b57ed4cf0d99ed1b9b297820c6eaa8"
     r1_drift = collect_r1_protected_production_drift(
         _REPO_ROOT,
         from_sha=R1_POST_R2_QUALIFIED_BASELINE_SHA,
@@ -261,9 +234,7 @@ def test_npsc5f_r3_h1_sentinel_baselines_after_qualified_drift() -> None:
     )
 
 
-def test_npsc5f_r3_h1_runtime_event_drift_was_captured_before_baseline_advancement() -> (
-    None
-):
+def test_npsc5f_r3_h1_runtime_event_drift_was_captured_before_baseline_advancement() -> None:
     """Prove the R1 sentinel window would have fired between R2 impl and the qualified enum commit."""
     historical = git_changed_paths(
         _REPO_ROOT,
@@ -294,9 +265,7 @@ def test_npsc5f_r3_h1_r1_sentinel_clean_since_qualified_enum_baseline() -> None:
 
 def test_npsc5f_r3_h1_integrated_head_pin_recorded() -> None:
     """Qualified baseline is immutable provenance; remote HEAD may advance after qualification record."""
-    assert NPSC5F_R3_H1_QUALIFIED_BASELINE_SHA == (
-        "62fdceac2122738751a8a1caeffe16c986dfe47d"
-    )
+    assert NPSC5F_R3_H1_QUALIFIED_BASELINE_SHA == ("933af5845136e66bea78d75792fa414bea0e0beb")
     assert_frozen_baseline_is_ancestor_of_remote(
         repo_root=_REPO_ROOT,
         baseline_sha=NPSC5F_R3_H1_QUALIFIED_BASELINE_SHA,
@@ -313,8 +282,6 @@ def test_npsc5f_r3_h1_integrated_head_pin_recorded() -> None:
         remote_ref=NPSC5F_R3_H1_QUALIFICATION_RECORD_SHA,
     )
     post_baseline_buckets = classify_h1_post_baseline_event_surface_drift(_REPO_ROOT)
-    assert all(
-        bucket in frozenset("ABCDEFGHIJK") for bucket in post_baseline_buckets.values()
-    )
+    assert all(bucket in frozenset("ABCDEFGHIJK") for bucket in post_baseline_buckets.values())
     assert collect_post_h1_baseline_event_surface_paths(_REPO_ROOT) == []
     assert_h1_integrated_qualification_contract(_REPO_ROOT)

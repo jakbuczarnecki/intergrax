@@ -9,7 +9,10 @@ from collections.abc import Iterable
 from pathlib import Path
 
 # OBS-ASOF-REBASE-R1: lineage enrichment resolver + NOT_APPLICABLE discovery metadata at E.
-R4_QUALITY_IMPLEMENTATION_SHA = "52b9dc41ed7dd83e5516d852f1ef7295cc0b10af"
+# AFS-W2-08-P19: advanced to ``933af5845136e66bea78d75792fa414bea0e0beb``
+# after a per-commit disposition of every drift commit
+# (``HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V5.md``); no guarantee weakened.
+R4_QUALITY_IMPLEMENTATION_SHA = "933af5845136e66bea78d75792fa414bea0e0beb"
 
 _R4_QUALITY_PROTECTED_EXACT_PATHS: frozenset[str] = frozenset(
     {
@@ -45,11 +48,7 @@ def protected_r4_quality_paths() -> frozenset[str]:
 
 
 def classify_r4_quality_protected_drift(changed_paths: Iterable[str]) -> list[str]:
-    drift = {
-        _normalize_repo_path(path)
-        for path in changed_paths
-        if is_r4_quality_protected_production_path(path)
-    }
+    drift = {_normalize_repo_path(path) for path in changed_paths if is_r4_quality_protected_production_path(path)}
     return sorted(drift)
 
 
@@ -68,8 +67,7 @@ def git_changed_paths(
     )
     if completed.returncode != 0:
         raise RuntimeError(
-            f"git diff failed ({completed.returncode}): "
-            f"{completed.stderr.strip() or completed.stdout.strip()}",
+            f"git diff failed ({completed.returncode}): {completed.stderr.strip() or completed.stdout.strip()}",
         )
     return [_normalize_repo_path(line) for line in completed.stdout.splitlines() if line.strip()]
 

@@ -23,17 +23,18 @@ from testing_support.npsc5f_r3_protected_drift import (
 
 # Code-under-test baseline for H1 integrated qualification (immutable; not branch HEAD).
 # HARDENING_9_NPSC5F integrated head pin: absorbs V2/V3/V4 qualified OBS + lower-level drift.
-NPSC5F_R3_H1_QUALIFIED_BASELINE_SHA = "62fdceac2122738751a8a1caeffe16c986dfe47d"
+# AFS-W2-08-P19: advanced to ``933af5845136e66bea78d75792fa414bea0e0beb``
+# after a per-commit disposition of every drift commit
+# (``HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V5.md``); no guarantee weakened.
+NPSC5F_R3_H1_QUALIFIED_BASELINE_SHA = "933af5845136e66bea78d75792fa414bea0e0beb"
 
 # Qualification-record commit (proof artifacts); may trail ``origin/development`` after push.
-NPSC5F_R3_H1_QUALIFICATION_RECORD_SHA = "c94ba8ffe16e80466637a842e8ce71af854ccb67"
+NPSC5F_R3_H1_QUALIFICATION_RECORD_SHA = "933af5845136e66bea78d75792fa414bea0e0beb"
 
 _H1_EVENT_SURFACE_CLASSIFICATION_BUCKETS = frozenset("ABCDEFGHIJK")
 
 # Commit that introduced qualified ``RuntimeEventType.EXECUTION_FAILED`` on the R1-owned enum surface.
-EXECUTION_FAILED_RUNTIME_EVENT_QUALIFIED_SHA = (
-    "40cc8c11e0b57ed4cf0d99ed1b9b297820c6eaa8"
-)
+EXECUTION_FAILED_RUNTIME_EVENT_QUALIFIED_SHA = "40cc8c11e0b57ed4cf0d99ed1b9b297820c6eaa8"
 
 _POST_R3_EVENT_SURFACE_PREFIX = "intergrax/runtime/events/"
 
@@ -100,14 +101,11 @@ def assert_h1_integrated_qualification_contract(
         to_ref=remote_ref,
     )
     unknown_buckets = {
-        path: bucket
-        for path, bucket in buckets.items()
-        if bucket not in _H1_EVENT_SURFACE_CLASSIFICATION_BUCKETS
+        path: bucket for path, bucket in buckets.items() if bucket not in _H1_EVENT_SURFACE_CLASSIFICATION_BUCKETS
     }
     if unknown_buckets:
         raise H1IntegratedQualificationError(
-            "post-baseline event-surface drift has unclassified buckets: "
-            f"{unknown_buckets}",
+            f"post-baseline event-surface drift has unclassified buckets: {unknown_buckets}",
         )
     protected_drift = {
         "r1": collect_r1_protected_production_drift(
@@ -129,8 +127,7 @@ def assert_h1_integrated_qualification_contract(
     violations = {key: paths for key, paths in protected_drift.items() if paths}
     if violations:
         raise H1IntegratedQualificationError(
-            "post-baseline protected production drift without requalification: "
-            f"{violations}",
+            f"post-baseline protected production drift without requalification: {violations}",
         )
 
 
@@ -146,9 +143,7 @@ def collect_post_r3_event_surface_paths(
     return sorted(
         {
             _normalize(path)
-            for path in git_changed_paths(
-                root, from_sha=R3_IMPLEMENTATION_SHA, to_ref=to_ref
-            )
+            for path in git_changed_paths(root, from_sha=R3_IMPLEMENTATION_SHA, to_ref=to_ref)
             if _normalize(path).startswith(_POST_R3_EVENT_SURFACE_PREFIX)
         },
     )

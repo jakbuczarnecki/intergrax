@@ -1,0 +1,289 @@
+# HARDENING-9 - NPSC-5F Protected Drift Requalification V5
+
+**Task:** `AFS-W2-08-P19` (delivery specification `ARCH_FREEZE_DELIVERY_SPECIFICATION.md`, tasks AFS-W2-08 / AFS-W3-22)  
+**Trigger:** CI `full` run 49002836103 @ `b0350ca2f`: NPSC-5F P0, R1, R2, R3, R3-H1, R4 and Final sentinels red on production drift.  
+**Old baselines:** R1 `33576b80521d`, R2 `22c4793da4ba`, R3 `48a33db23fa`, R4 quality `52b9dc41ed7d`, Final plane `eba9f6bff1e1`, H1 `62fdceac2122`.  
+**New baseline (all six):** `933af5845136e66bea78d75792fa414bea0e0beb` (tip of `development` at requalification; ancestor of `origin/development`; none of the five commits `b0350ca2f..933af5845` touches a protected or event-surface path).
+
+## Method
+
+1. For each sentinel the drifted protected paths were listed with its own collector (`testing_support/npsc5f_*_drift.py`), then every commit since the old baseline touching those paths (63 distinct commits, tables below).
+2. Each commit diff was read for its effect on the guarantee the sentinel protects: durable evidence commit-before-delivery, tenant scope, journal ordering and completeness, fail-closed governed export, reconstruction quality (no invented evidence, lineage and identity coherence).
+3. The behaviour tests that prove those guarantees at the current head were run (below). No commit broke a guarantee; no product code was changed.
+4. The baselines were advanced with the repository mechanism (constant in `testing_support/`, the hard pin in the sentinel test, the SHA record in the family qualification documents). No protected path list was shrunk and no drift check was loosened.
+
+Verdict key: **T** typing/refactor/import relocation, no behaviour change; **S** strengthens the guarantee (stricter, fail closed, tenant scope); **A** additive (new typed payload, module, optional reader), existing durable path unchanged; **R** added then reverted.
+
+## Guarantees and the evidence that proves them at the current head
+
+| Id | Guarantee | Behaviour tests (all PASS, one run, 474 passed) |
+| --- | --- | --- |
+| E1 | durable commit before delivery, canonical write boundary, fail-closed production persistence | `test_evidence_persistence_boundary`, `test_validating_runtime_event_store`, `test_runtime_event_persistence`, `test_obs_diag_ec1_strong_typing_gates`, `test_obs_diag_ec1_runtime_event_coverage` |
+| E2 | typed envelope, schema guard, version authority, spine and trace bridge | `test_schema_guard`, `test_runtime_event_payload_registry`, `test_runtime_event_payload_policy`, `test_spine_consolidation`, `test_trace_bridge`, `test_event_catalog`, `test_spine_human_payload_codec` |
+| E3 | tenant scope of recorded events | `test_afs_w3_19_boundary_event_tenant`, `test_context_skill_recording`, `test_runtime_event_history_bounds` |
+| E4 | journal ordering and completeness, as-of positions | `test_unified_run_journal`, `test_execution_position_asof`, `test_asof_projection` |
+| E5 | governed, fail-closed export | `test_export_boundary`, `test_export_boundary_contracts`, `test_export_bridge`, `test_journal_export`, `test_otlp_exporter`, `test_otlp_http_transport`, `test_extension_sdk`, `test_observability_emitter`, `test_causal_evidence_export_mapping`, `test_modality_metrics` |
+| E6 | bounded delivery QoS and buffer | `test_obs_delivery_qos_scale`, `test_queue_backed_event_delivery_buffer`, `test_npsc5f_v1_v2_compatibility`, `test_distributed_observability_transport` |
+| E7 | reconstruction quality | `reconstruction/test_execution_reconstruction`, `test_execution_lineage_reconstruction`, `test_obs_asof_rebase_r1_lineage_integrity`, `test_p5_r1_policy_profile_provenance`, `test_policy_enforcement_audit_separation`, `test_trace_x_p5_r2_p4_integration_configuration_provenance` |
+| E8 | planner, queue lifecycle and transport read events | `test_planner_events_plan_failed`, `test_transport_read` |
+
+Command (single run, no xdist): `uv run pytest <the 39 files below> -q` - `474 passed in 93.51s`, exit 0, tree at `933af5845` plus the test fix.
+
+Files:
+
+- `tests/unit/runtime/events/test_evidence_persistence_boundary.py`
+- `tests/unit/runtime/events/test_validating_runtime_event_store.py`
+- `tests/unit/runtime/events/test_runtime_event_persistence.py`
+- `tests/unit/runtime/architecture/test_obs_diag_ec1_strong_typing_gates.py`
+- `tests/unit/runtime/architecture/test_obs_diag_ec1_runtime_event_coverage.py`
+- `tests/unit/runtime/events/test_schema_guard.py`
+- `tests/unit/runtime/events/test_runtime_event_payload_registry.py`
+- `tests/unit/runtime/events/test_runtime_event_payload_policy.py`
+- `tests/unit/runtime/events/test_spine_consolidation.py`
+- `tests/unit/runtime/events/test_trace_bridge.py`
+- `tests/unit/runtime/events/test_event_catalog.py`
+- `tests/unit/runtime/events/test_afs_w3_19_boundary_event_tenant.py`
+- `tests/unit/runtime/events/test_context_skill_recording.py`
+- `tests/unit/runtime/events/test_unified_run_journal.py`
+- `tests/unit/runtime/events/test_execution_position_asof.py`
+- `tests/unit/runtime/events/test_asof_projection.py`
+- `tests/unit/runtime/events/test_planner_events_plan_failed.py`
+- `tests/unit/runtime/events/test_transport_read.py`
+- `tests/unit/runtime/events/test_runtime_event_history_bounds.py`
+- `tests/unit/runtime/events/test_spine_human_payload_codec.py`
+- `tests/unit/runtime/observability/test_export_boundary.py`
+- `tests/unit/runtime/observability/test_export_boundary_contracts.py`
+- `tests/unit/runtime/observability/test_export_bridge.py`
+- `tests/unit/runtime/observability/test_journal_export.py`
+- `tests/unit/runtime/observability/test_otlp_exporter.py`
+- `tests/unit/runtime/observability/test_otlp_http_transport.py`
+- `tests/unit/runtime/observability/test_extension_sdk.py`
+- `tests/unit/runtime/observability/test_observability_emitter.py`
+- `tests/unit/runtime/observability/test_causal_evidence_export_mapping.py`
+- `tests/unit/runtime/observability/test_modality_metrics.py`
+- `tests/unit/runtime/observability/test_obs_delivery_qos_scale.py`
+- `tests/unit/runtime/observability/test_queue_backed_event_delivery_buffer.py`
+- `tests/unit/runtime/observability/test_npsc5f_v1_v2_compatibility.py`
+- `tests/unit/runtime/observability/reconstruction/test_execution_lineage_reconstruction.py`
+- `tests/unit/runtime/observability/reconstruction/test_execution_reconstruction.py`
+- `tests/unit/runtime/observability/reconstruction/test_obs_asof_rebase_r1_lineage_integrity.py`
+- `tests/unit/runtime/observability/reconstruction/test_p5_r1_policy_profile_provenance.py`
+- `tests/unit/runtime/observability/reconstruction/test_policy_enforcement_audit_separation.py`
+- `tests/unit/runtime/observability/reconstruction/test_trace_x_p5_r2_p4_integration_configuration_provenance.py`
+- `tests/unit/runtime/observability/exporters/test_distributed_observability_transport.py`
+
+## Independent defect found in the sweep (fixed at its cause)
+
+`tests/unit/runtime/observability/exporters/test_distributed_observability_transport.py::test_harness_runtime_wires_distributed_transport_without_execution_coupling` published a bare extension `event_kind` (`qualification.w5f.harness`) through a real harness bus. The canonical write boundary (`assert_canonical_production_runtime_event_payload`, adb4ce92c / afcb2cf6d) rejects an extension kind without a registered typed envelope. The guard is correct and unchanged; the test now registers a typed extension payload (`register_payload_schema(..., extension=True)`) and attaches it with `runtime_event_with_payload`, the way production extensions do.
+
+## Per-sentinel drift (file and commits)
+
+### Sentinel `r1` (old baseline `33576b80521dda7dfc0e5895c943f91dfebffa94`): 2 drifted path(s)
+
+| File | Commits since old baseline |
+| --- | --- |
+| `intergrax/runtime/events/event_bus.py` | `f9636b61d` |
+| `intergrax/runtime/events/stores/validating_runtime_event_store.py` | `afcb2cf6d` `4e9da45db` |
+
+### Sentinel `r2` (old baseline `22c4793da4ba751fff6c93f780a7f6848650a5d9`): 2 drifted path(s)
+
+| File | Commits since old baseline |
+| --- | --- |
+| `intergrax/runtime/events/stores/validating_runtime_event_store.py` | `afcb2cf6d` `4e9da45db` |
+| `intergrax/runtime/events/unified_run_journal.py` | `e8064d72e` |
+
+### Sentinel `r3` (old baseline `48a33db23fafab89b5fdb4ff217dfcb113dd6cc5`): 3 drifted path(s)
+
+| File | Commits since old baseline |
+| --- | --- |
+| `intergrax/runtime/observability/export_boundary.py` | `69f5e6fcb` `97a5187b2` |
+| `intergrax/runtime/observability/export_bridge.py` | `e8064d72e` `e4079dfb1` `cc59968df` |
+| `intergrax/runtime/observability/journal_export.py` | `24d97d45e` `e8064d72e` `e4079dfb1` `c2b726947` |
+
+### Sentinel `r4q` (old baseline `52b9dc41ed7dd83e5516d852f1ef7295cc0b10af`): 2 drifted path(s)
+
+| File | Commits since old baseline |
+| --- | --- |
+| `intergrax/runtime/observability/reconstruction/execution_lineage_reconstruction.py` | `20af8b8e6` |
+| `intergrax/runtime/observability/reconstruction/execution_reconstruction.py` | `20af8b8e6` `4c6b7d05e` `65f7e1ef4` `055ed448c` `c5e1a8987` |
+
+### Sentinel `final` (old baseline `eba9f6bff1e19c14e9590ff22fb6312e27463450`): 56 drifted path(s)
+
+| File | Commits since old baseline |
+| --- | --- |
+| `intergrax/contracts/runtime_event.py` | `60a6c3b29` `69f5e6fcb` |
+| `intergrax/runtime/events/active_runtime_event_recorder.py` | `7d782af85` `54936ecf7` |
+| `intergrax/runtime/events/context_skill_recording.py` | `e4079dfb1` `63e18ae92` `7d782af85` `54936ecf7` `6003cb0db` |
+| `intergrax/runtime/events/event_bus.py` | `f9636b61d` |
+| `intergrax/runtime/events/event_catalog.py` | `c5e1a8987` `d8a502174` |
+| `intergrax/runtime/events/evidence_persistence_adapter.py` | `f9636b61d` |
+| `intergrax/runtime/events/llm_call_recording.py` | `7d782af85` `54936ecf7` `bb1b7fa76` |
+| `intergrax/runtime/events/payload_registry.py` | `adb4ce92c` `afcb2cf6d` `0e5262199` |
+| `intergrax/runtime/events/payloads/__init__.py` | `afcb2cf6d` `1974bbd9a` `7d782af85` `54936ecf7` `c5e1a8987` `a9b4b752b` `d8a502174` |
+| `intergrax/runtime/events/payloads/canonical.py` | `afcb2cf6d` `7d782af85` `54936ecf7` `cfb817acb` `1de7e69ea` |
+| `intergrax/runtime/events/payloads/platform_families.py` | `1974bbd9a` `a9b4b752b` `1f7372e18` |
+| `intergrax/runtime/events/payloads/spine_families.py` | `afcb2cf6d` `c5e1a8987` `d8a502174` |
+| `intergrax/runtime/events/planner_events.py` | `e8064d72e` `5501923fe` |
+| `intergrax/runtime/events/queue_lifecycle.py` | `c02f3944c` `10263b94c` `4fad6fe94` |
+| `intergrax/runtime/events/runtime_event_identity.py` | `972b73e55` |
+| `intergrax/runtime/events/runtime_event_payload_policy.py` | `afcb2cf6d` `7d782af85` `54936ecf7` `c5e1a8987` `d8a502174` |
+| `intergrax/runtime/events/schema_guard.py` | `adb4ce92c` `2bd347fa0` |
+| `intergrax/runtime/events/signals.py` | `972b73e55` |
+| `intergrax/runtime/events/spine_consolidation.py` | `972b73e55` `dc8ab5ade` `4c85557f3` `d8a502174` |
+| `intergrax/runtime/events/spine_payload_codec.py` | `afcb2cf6d` `f7e7127a9` `4e9da45db` `7d782af85` `54936ecf7` `c5e1a8987` `d8a502174` |
+| `intergrax/runtime/events/store.py` | `cd0a939ae` `c2b726947` `91d8cd051` `8d4b5b37f` |
+| `intergrax/runtime/events/stores/validating_runtime_event_store.py` | `afcb2cf6d` `4e9da45db` |
+| `intergrax/runtime/events/tool_event_summary.py` | `c14e15f49` |
+| `intergrax/runtime/events/trace_bridge.py` | `afcb2cf6d` `972b73e55` `09be5f6b8` `d25f6f1e0` `a33320ab8` `e8064d72e` `e4079dfb1` `e7a754f68` `737a26965` `dc8ab5ade` `b3c616515` `010691b82` |
+| `intergrax/runtime/events/transport_read.py` | `c14e15f49` |
+| `intergrax/runtime/events/unified_run_journal.py` | `e8064d72e` |
+| `intergrax/runtime/events/validating_evidence_persistence_port.py` | `f9636b61d` `55a7871c9` `4e9da45db` |
+| `intergrax/runtime/observability/causal_evidence_record_codec.py` | `230d9500d` |
+| `intergrax/runtime/observability/document_store_causal_evidence_persistence.py` | `ef8292179` `972b73e55` |
+| `intergrax/runtime/observability/elasticsearch_export_wiring.py` | `972b73e55` `24d97d45e` `209b27779` |
+| `intergrax/runtime/observability/emitter.py` | `972b73e55` `e8064d72e` `e4079dfb1` |
+| `intergrax/runtime/observability/event_delivery/async_export_runner.py` | `24d97d45e` |
+| `intergrax/runtime/observability/event_delivery/bounded_event_sink.py` | `b909c7315` |
+| `intergrax/runtime/observability/event_delivery/otlp_event_export_sink.py` | `5a87046ba` |
+| `intergrax/runtime/observability/event_delivery/queue_backed_event_delivery_buffer.py` | `b909c7315` |
+| `intergrax/runtime/observability/event_delivery/runtime_event_delivery.py` | `c5e1a8987` `d8a502174` |
+| `intergrax/runtime/observability/export_boundary.py` | `69f5e6fcb` `97a5187b2` |
+| `intergrax/runtime/observability/export_bridge.py` | `e8064d72e` `e4079dfb1` `cc59968df` |
+| `intergrax/runtime/observability/export_wiring.py` | `cc59968df` |
+| `intergrax/runtime/observability/extension_sdk.py` | `e8064d72e` |
+| `intergrax/runtime/observability/harness_slos.py` | `d8a502174` |
+| `intergrax/runtime/observability/journal_export.py` | `24d97d45e` `e8064d72e` `e4079dfb1` `c2b726947` |
+| `intergrax/runtime/observability/modality_metrics.py` | `216a9f592` `972b73e55` `e4079dfb1` |
+| `intergrax/runtime/observability/operator_wiring.py` | `972b73e55` |
+| `intergrax/runtime/observability/otlp_exporter.py` | `24d97d45e` |
+| `intergrax/runtime/observability/otlp_http_transport.py` | `24d97d45e` `838ea2e9c` |
+| `intergrax/runtime/observability/otlp_json_payload.py` | `24d97d45e` |
+| `intergrax/runtime/observability/persistence_conformance.py` | `adb4ce92c` |
+| `intergrax/runtime/observability/qualification_runtime_trace.py` | `62b977fa6` `e8064d72e` `e4079dfb1` `4180ccedc` `ff2948256` `cfb817acb` `772cb8b40` `1de7e69ea` |
+| `intergrax/runtime/observability/reconstruction/execution_reconstruction.py` | `4c6b7d05e` `65f7e1ef4` `055ed448c` `c5e1a8987` |
+| `intergrax/runtime/observability/reconstruction/integration_configuration_provenance_projection.py` | `055ed448c` `c5e1a8987` `25df09093` |
+| `intergrax/runtime/observability/reconstruction/policy_provenance_projection.py` | `65f7e1ef4` `a452de39a` |
+| `intergrax/runtime/observability/reconstruction/profile_provenance_projection.py` | `65f7e1ef4` |
+| `intergrax/runtime/observability/runtime_event_export_mapping.py` | `69f5e6fcb` |
+| `intergrax/runtime/observability/runtime_event_export_models.py` | `69f5e6fcb` |
+| `intergrax/runtime/observability/trace_scope.py` | `972b73e55` |
+
+### Sentinel `h1` (old baseline `62fdceac2122738751a8a1caeffe16c986dfe47d`): 26 drifted path(s)
+
+| File | Commits since old baseline |
+| --- | --- |
+| `intergrax/runtime/events/active_runtime_event_recorder.py` | `7d782af85` `54936ecf7` |
+| `intergrax/runtime/events/context_skill_recording.py` | `e4079dfb1` `63e18ae92` `7d782af85` `54936ecf7` `6003cb0db` |
+| `intergrax/runtime/events/event_bus.py` | `f9636b61d` |
+| `intergrax/runtime/events/event_catalog.py` | `c5e1a8987` `d8a502174` |
+| `intergrax/runtime/events/evidence_persistence_adapter.py` | `f9636b61d` |
+| `intergrax/runtime/events/llm_call_recording.py` | `7d782af85` `54936ecf7` `bb1b7fa76` |
+| `intergrax/runtime/events/payload_registry.py` | `adb4ce92c` `afcb2cf6d` `0e5262199` |
+| `intergrax/runtime/events/payloads/__init__.py` | `afcb2cf6d` `1974bbd9a` `7d782af85` `54936ecf7` `c5e1a8987` `a9b4b752b` `d8a502174` |
+| `intergrax/runtime/events/payloads/canonical.py` | `afcb2cf6d` `7d782af85` `54936ecf7` `cfb817acb` `1de7e69ea` |
+| `intergrax/runtime/events/payloads/platform_families.py` | `1974bbd9a` `a9b4b752b` `1f7372e18` |
+| `intergrax/runtime/events/payloads/spine_families.py` | `afcb2cf6d` `c5e1a8987` `d8a502174` |
+| `intergrax/runtime/events/planner_events.py` | `e8064d72e` `5501923fe` |
+| `intergrax/runtime/events/queue_lifecycle.py` | `c02f3944c` `10263b94c` `4fad6fe94` |
+| `intergrax/runtime/events/runtime_event_identity.py` | `972b73e55` |
+| `intergrax/runtime/events/runtime_event_payload_policy.py` | `afcb2cf6d` `7d782af85` `54936ecf7` `c5e1a8987` `d8a502174` |
+| `intergrax/runtime/events/schema_guard.py` | `adb4ce92c` `2bd347fa0` |
+| `intergrax/runtime/events/signals.py` | `972b73e55` |
+| `intergrax/runtime/events/spine_consolidation.py` | `972b73e55` `dc8ab5ade` `4c85557f3` `d8a502174` |
+| `intergrax/runtime/events/spine_payload_codec.py` | `afcb2cf6d` `f7e7127a9` `4e9da45db` `7d782af85` `54936ecf7` `c5e1a8987` `d8a502174` |
+| `intergrax/runtime/events/store.py` | `cd0a939ae` `c2b726947` `91d8cd051` `8d4b5b37f` |
+| `intergrax/runtime/events/stores/validating_runtime_event_store.py` | `afcb2cf6d` `4e9da45db` |
+| `intergrax/runtime/events/tool_event_summary.py` | `c14e15f49` |
+| `intergrax/runtime/events/trace_bridge.py` | `afcb2cf6d` `972b73e55` `09be5f6b8` `d25f6f1e0` `a33320ab8` `e8064d72e` `e4079dfb1` `e7a754f68` `737a26965` `dc8ab5ade` `b3c616515` `010691b82` |
+| `intergrax/runtime/events/transport_read.py` | `c14e15f49` |
+| `intergrax/runtime/events/unified_run_journal.py` | `e8064d72e` |
+| `intergrax/runtime/events/validating_evidence_persistence_port.py` | `f9636b61d` `55a7871c9` `4e9da45db` |
+
+## Per-commit disposition (63 commits, chronological)
+
+Sentinel column: `r1` `r2` `r3` `r4q` `final` `h1` = the sentinel whose protected path the commit touched.
+
+| Commit | Date | Subject | Sentinels | Verdict | Evidence | Disposition |
+| --- | --- | --- | --- | --- | --- | --- |
+| `20af8b8e6` | 2026-09-16 | OBS-CONTRACT-BOUNDARY-1: make execution reconstruction contract-owned | r4q | compatible, typing/refactor only | E7 | reconstruction DTOs moved to contracts; behaviour unchanged |
+| `62b977fa6` | 2026-09-18 | OBS-DIAG-P2A-R2: normalize completion alignment trace ownership | final | compatible, typing/refactor only | E2 | trace ownership normalised in qualification_runtime_trace; no write-path change |
+| `ef8292179` | 2026-09-19 | fix(diagnostics): repair document query cursor contract reference | final | compatible, typing/refactor only | E1 | import of DocumentQueryCursorCodec only |
+| `b909c7315` | 2026-09-19 | refactor(observability): abstract bounded event delivery buffer | final | compatible, additive | E6 | delivery buffer behind a port; capacity must equal policy; unhealthy sink rejects; admission unchanged |
+| `adb4ce92c` | 2026-09-21 | refactor(obs-diag): close strong typing and contract boundaries | final,h1 | compatible, strengthens guarantee | E2 | canonical write boundary requires typed envelope, mismatch fails closed |
+| `afcb2cf6d` | 2026-09-21 | refactor(obs-diag): complete runtime event payload typing | final,h1,r1,r2 | compatible, strengthens guarantee | E1,E2 | validating store prepares canonical payload then schema-checks before inner append |
+| `f9636b61d` | 2026-09-21 | refactor(obs-diag): enforce canonical runtime event write boundary | final,h1,r1 | compatible, strengthens guarantee | E1 | bus history, delivery and handlers use the persisted canonical event; commit before delivery unchanged; tenant resolution unchanged |
+| `55a7871c9` | 2026-09-21 | refactor(obs-diag): close persistence lifecycle and static typing gaps | final,h1 | compatible, strengthens guarantee | E1 | validating port no longer closes a borrowed evidence port (explicit test) |
+| `216a9f592` | 2026-09-21 | fix(architecture): harden W3 typed trace and retrieval contracts | final | compatible, typing/refactor only | E5 | typed trace/retrieval contract hardening in modality_metrics |
+| `972b73e55` | 2026-09-21 | refactor(diagnostics,obs): harden protocol and persistence type boundaries | final,h1 | compatible, typing/refactor only | E2 | protocol and persistence type boundaries; no behaviour change |
+| `f7e7127a9` | 2026-09-21 | feat(runtime): rozszerz legacy spine codec i typed DECISION_EMITTED | final,h1 | compatible, additive | E2 | legacy spine codec extended to typed payloads; unknown input still rejected |
+| `4e9da45db` | 2026-09-21 | test(obs-diag): close EC1 canonical write validation gates | final,h1,r1,r2 | compatible, strengthens guarantee | E1 | codec ValueError mapped to RuntimeEventSchemaError (fail closed, same exception family) |
+| `230d9500d` | 2026-09-21 | refactor(observability): strongly type causal evidence codec | final | compatible, typing/refactor only | E5 | causal evidence codec strong typing |
+| `24d97d45e` | 2026-09-21 | refactor(observability): close runtime weak typing boundaries | final,r3 | compatible, typing/refactor only | E5 | weak typing removed in export modules (dict[str, object], typed OTLP key values) |
+| `09be5f6b8` | 2026-09-21 | fix(hitl): preserve approval identity on spine and resume rotation | final,h1 | compatible, strengthens guarantee | E2 | approval identity preserved on spine and resume rotation |
+| `209b27779` | 2026-09-21 | fix(obs-diag): close final EC1 pyright contract blockers | final | compatible, typing/refactor only | E5 | pyright contract blockers only |
+| `1974bbd9a` | 2026-09-22 | fix(obs-diag): close EC2 final qualification blockers | final,h1 | compatible, additive | E2 | DiagnosticSubsystemFailure payload family registered |
+| `d25f6f1e0` | 2026-09-22 | fix(observability): align step-started trace payload | final,h1 | compatible, strengthens guarantee | E2 | step-started trace payload aligned to typed graph_node envelope |
+| `a33320ab8` | 2026-09-22 | fix(observability): close canonical step payload family | final,h1 | compatible, strengthens guarantee | E2 | step payload family closed under the typed envelope |
+| `cd0a939ae` | 2026-09-25 | refactor(persistence): move sqlite runtime composition out of integrations | final,h1 | compatible, typing/refactor only | E1 | sqlite runtime composition moved out of integrations |
+| `5a87046ba` | 2026-09-26 | feat(harness): type observability transport and recertify W5 | final | compatible, typing/refactor only | E6 | typed OTLP event export sink transport |
+| `e8064d72e` | 2026-09-30 | fix(ebh): eliminate closed-world nexus leakage outside execution engine | final,h1,r2,r3 | compatible, typing/refactor only | E4,E5 | imports of PersistedRun/RunTraceReader moved to contracts; ordering and export logic untouched |
+| `e4079dfb1` | 2026-09-30 | fix(ebh): complete zero-leakage nexus isolation | final,h1,r3 | compatible, typing/refactor only | E5 | nexus isolation: parser trace bridge import relocation |
+| `e7a754f68` | 2026-09-30 | fix(ebh): restore events trace_bridge shim after EE move | final,h1 | compatible, typing/refactor only | E2 | events trace_bridge shim restored after move |
+| `737a26965` | 2026-09-30 | fix(ebh): finalize nexus isolation verification and tenant closure | final,h1 | compatible, strengthens guarantee | E2,E3 | nexus isolation verification and tenant closure in trace_bridge |
+| `4180ccedc` | 2026-10-01 | refactor(ebh): close neutral host wiring contracts | final | compatible, typing/refactor only | E2 | neutral host wiring contract imports |
+| `cc59968df` | 2026-10-01 | refactor(ebh): canonicalize runtime plugin registration contract | final,r3 | compatible, typing/refactor only | E5 | plugin registration contract: event bus typed as HostOrchestrationRuntimeEventPort; same journal export behaviour |
+| `63e18ae92` | 2026-10-02 | fix(context): harden structural runtime dependency contracts | final,h1 | compatible, typing/refactor only | E3 | structural runtime dependency contracts in context_skill_recording |
+| `4c6b7d05e` | 2026-10-05 | test(trace): certify end-to-end execution reconstruction | final,r4q | compatible, additive | E7 | end-to-end reconstruction certified; extra reconstruction fields |
+| `7d782af85` | 2026-10-06 | feat(trace): bind model calls to canonical context evidence | final,h1 | compatible, additive | E2,E3 | model calls bound to canonical context assembly evidence (new payload fields, policy rows) |
+| `54936ecf7` | 2026-10-06 | fix(trace): harden context decision and model call attribution | final,h1 | compatible, strengthens guarantee | E2,E3 | context decision and model-call attribution hardened |
+| `bb1b7fa76` | 2026-10-06 | fix(trace): scope context model relation and close P4 qualification | final,h1 | compatible, strengthens guarantee | E2,E3 | context/model relation scoped (tenant/run) in llm_call_recording |
+| `65f7e1ef4` | 2026-10-07 | TRACE-X-P5-R1: attribute policy and profile provenance in execution reconstruction. | final,r4q | compatible, additive | E7 | policy and profile provenance projection; additive read model |
+| `a452de39a` | 2026-10-07 | TRACE-X-P5-R1-R1: canonical policy read and child profile inheritance. | final | compatible, strengthens guarantee | E7 | policy provenance reads the typed envelope and fails closed on invalid envelope |
+| `055ed448c` | 2026-10-09 | TRACE-X-P5-R2-P4: project integration config provenance into reconstruction. | final,r4q | compatible, additive | E7 | integration configuration provenance projection, optional reader (NOT_CONFIGURED by default) |
+| `c5e1a8987` | 2026-10-09 | feat(trace-x): implement P4-R2 pin recovery staging and requirement spine | final,h1,r4q | compatible, additive | E2,E7 | requirement-spine event type, payload, codec, delivery priority CRITICAL |
+| `25df09093` | 2026-10-10 | fix(trace-x): close P4 integrity matrix blocker 34 with exact evidence | final | compatible, strengthens guarantee | E7 | integrity blocker closed in provenance projection (stricter) |
+| `60a6c3b29` | 2026-10-11 | fix(compat-x): close persisted legacy migration policy | final | compatible, strengthens guarantee | E2 | persisted runtime event deserialisation: explicit version gate, v1 retired, fail closed |
+| `0e5262199` | 2026-10-11 | fix(runtime): fail-closed payload_schema_version on typed envelopes | final,h1 | compatible, strengthens guarantee | E2 | payload_schema_version required, int, must match schema (fail closed) |
+| `69f5e6fcb` | 2026-10-11 | fix(compat-x): enforce single runtime event version authority | final,r3 | compatible, strengthens guarantee | E5 | export envelope takes source_schema_id from the source, single version authority |
+| `a9b4b752b` | 2026-10-17 | Register typed platform.hook violation payload and durable Gate B evidence. | final,h1 | compatible, additive | E2 | typed platform.hook violation payload registered |
+| `c2b726947` | 2026-10-23 | QUAL-X-FINAL: align Nexus persistence injection with EvidencePersistencePort. | final,h1,r3 | compatible, typing/refactor only | E4,E5 | runtime_store parameter typed as EvidencePersistencePort (superset protocol) |
+| `97a5187b2` | 2026-11-13 | fix(pdc): B-P6-R integration repairs, items 8-14 and 16-17 (T-IGX-036-T) | final,r3 | compatible, typing/refactor only | E5 | formatting, UTC alias, import ordering in export_boundary; schema fields unchanged |
+| `91d8cd051` | 2026-11-19 | chore(lint): mechanical ruff fix and format of write-set files (T-IGX-043-A S4a) | final,h1 | compatible, typing/refactor only | E1 | mechanical ruff fix |
+| `8d4b5b37f` | 2026-11-20 | feat(nexus): explicit routing posture, fail-closed persistence and context composition (T- | final,h1 | compatible, strengthens guarantee | E1 | production_mode fails closed without persistence; ambient env var not read |
+| `ff2948256` | 2026-11-22 | Complete RW-GATES RuntimeEvent schema alignment and negative tests. | final | compatible, strengthens guarantee | E2 | RuntimeEvent schema alignment with negative tests |
+| `cfb817acb` | 2026-11-24 | fix(runtime): align evaluator trace bridge with graph_node.v1 | final,h1 | compatible, strengthens guarantee | E2 | evaluator trace bridge aligned with graph_node.v1 |
+| `772cb8b40` | 2026-11-25 | Merge EC-V3 integration branch tip into development. | final | compatible, typing/refactor only | E2 | merge of EC-V3 branch; only qualification_runtime_trace delta |
+| `1de7e69ea` | 2026-11-25 | P0: replay ARCH-FREEZE unpublished paths onto fc-train base. | final,h1 | compatible, typing/refactor only | E2 | replay of unpublished arch-freeze paths onto the base |
+| `c02f3944c` | 2026-12-05 | fix(queueing): move queue lifecycle event semantics into the runtime | final,h1 | net zero (added, reverted) | E8 | queue lifecycle semantics added; withdrawn by 10263b94c |
+| `10263b94c` | 2026-12-05 | revert(arch-freeze): withdraw early FRZ-BND-06 implementation pending approval | final,h1 | net zero (added, reverted) | E8 | revert of c02f3944c |
+| `4fad6fe94` | 2026-12-05 | refactor(queueing): move queue lifecycle event semantics into the runtime events package | final,h1 | compatible, additive | E8 | queue lifecycle event semantics (new module in the events package) |
+| `c14e15f49` | 2026-12-06 | refactor(runtime): move transport reads of runtime events into the runtime events package | final,h1 | compatible, additive | E8 | transport reads of runtime events (new modules, read-only) |
+| `dc8ab5ade` | 2026-12-07 | fix(events): keep unclassified trace diagnostics off the step spine | final,h1 | compatible, strengthens guarantee | E2 | unclassified trace diagnostics no longer masquerade as step starts; new platform.diagnostic.trace kind |
+| `b3c616515` | 2026-12-07 | fix(events): bridge non-model-call LLM diagnostics as diagnostic signals (#1030) | final,h1 | compatible, typing/refactor only | E2 | non-model-call LLM diagnostics bridged as signals (removes special-case) |
+| `4c85557f3` | 2026-12-07 | fix(events): spine budget 59 and scenario runtime build inputs (T-IGX-188-A) (#1026) | final,h1 | compatible, typing/refactor only | E2 | spine budget constant |
+| `010691b82` | 2026-12-07 | fix(events): bridge model-call diagnostics as signals and clear TRACE-X reds (T-IGX-202-A) | final,h1 | compatible, typing/refactor only | E2 | model-call diagnostics bridged as signals |
+| `1f7372e18` | 2026-12-08 | fix: break the hooks/events import cycle and record EC-25 BLOCKS verdicts (M-003) (#1226) | final,h1 | compatible, typing/refactor only | E2 | import cycle broken by moving HookAction to contracts |
+| `d8a502174` | 2026-12-08 | fix: give policy gate audits their own event type (M-002) (#1284) | final,h1 | compatible, additive | E2 | POLICY_ENFORCEMENT_AUDIT own event type and payload; not governance evidence |
+| `838ea2e9c` | 2026-12-09 | C5-fix-B (WIP, stopped): hosted ASGI behaviour tests, worker skill pin resolution, shared  | final | compatible, typing/refactor only | E5 | egress HTTP client seam in otlp_http_transport |
+| `2bd347fa0` | 2026-12-10 | AFS-W3-14: close EX-L-13 and D5-R002, record owned RW-GATES findings (#1485) | final,h1 | compatible, strengthens guarantee | E2 | schema guard rejects primary llm_call.v3 without context assembly reference |
+| `6003cb0db` | 2026-12-11 | AFS-W3-19: tenant propagation on boundary events (FRZ-TEN-02, FRZ-TEN-07) (#1627) | final,h1 | compatible, strengthens guarantee | E3 | boundary events carry tenant_id from the active scope (FRZ-TEN-02/07) |
+| `5501923fe` | 2026-12-12 | AFS-W2-08: retarget 2 stale guards, decouple planner events from execution runtime_state | final,h1 | compatible, strengthens guarantee | E8 | planner events take explicit tenant_id/run_id/metadata instead of RuntimeState |
+
+## Freeze action
+
+| Constant | Old | New |
+| --- | --- | --- |
+| `R1_POST_R2_QUALIFIED_BASELINE_SHA` | `33576b80521d` | `933af5845136` |
+| `R2_POST_QUALIFIED_BASELINE_SHA` | `22c4793da4ba` | `933af5845136` |
+| `R3_POST_QUALIFIED_BASELINE_SHA` | `48a33db23fa` | `933af5845136` |
+| `R4_QUALITY_IMPLEMENTATION_SHA` | `52b9dc41ed7d` | `933af5845136` |
+| `NPSC5F_FINAL_EVIDENCE_PLANE_BASELINE_SHA` | `eba9f6bff1e1` | `933af5845136` |
+| `NPSC5F_R3_H1_QUALIFIED_BASELINE_SHA` | `62fdceac2122` | `933af5845136` |
+| `NPSC5F_R3_H1_QUALIFICATION_RECORD_SHA` | `c94ba8ffe16e` | `933af5845136` (the pinned baseline must be an ancestor of the record; the record cannot trail it) |
+| `R4_POST_QUALIFIED_BASELINE_SHA` | `52b9dc41ed7d` | unchanged (no drift on its protected set) |
+
+Hard pins updated with the constants: `test_npsc5f_final_evidence_plane_qualification`, `test_npsc5f_final_protected_drift`, `test_npsc5f_r3_final_h1_upstream_runtime_event_drift_reconciliation`, `test_npsc5f_r4_final_reconstruction_quality_qualification_and_freeze`, `test_npsc5f_r4_quality_protected_drift`. Document pins: `NPSC_5F_R1_DURABLE_EVIDENCE_RE_SIGNOFF_PERSISTENCE_BOUNDARY.md`, `NPSC_5F_R4_FINAL_RECONSTRUCTION_QUALITY_QUALIFICATION_AND_FREEZE.md`.
+
+## Not covered by this record
+
+`test_ee_final_enterprise_execution_engine_certification.py::test_ee_final_enterprise_no_execution_core_drift_since_revalidation` (pin `REVALIDATION_COMMIT` `1b130296b`, 2026-09-17) is not an NPSC-5F sentinel and is not advanced here: `git diff 1b130296b..HEAD -- intergrax/runtime/execution` lists 154 files from 154 commits (governance identity, deadline and cancellation authority, durable continuation, tenant isolation, provider invocation, and more), not one adapter file. Re-certifying the execution engine over that range is an enterprise certification decision for a human.

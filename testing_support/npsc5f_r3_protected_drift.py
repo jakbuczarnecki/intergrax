@@ -10,7 +10,10 @@ from pathlib import Path
 
 # Re-qualified / re-frozen after Class C v1→v2 (scoped reopen through persistence hardening).
 R3_IMPLEMENTATION_SHA = "aa3b43456a530e1e2f50b81cab486874fe06e3b1"
-R3_POST_QUALIFIED_BASELINE_SHA = "48a33db23fafab89b5fdb4ff217dfcb113dd6cc5"
+# AFS-W2-08-P19: advanced to ``933af5845136e66bea78d75792fa414bea0e0beb``
+# after a per-commit disposition of every drift commit
+# (``HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V5.md``); no guarantee weakened.
+R3_POST_QUALIFIED_BASELINE_SHA = "933af5845136e66bea78d75792fa414bea0e0beb"
 
 _R3_PROTECTED_EXACT_PATHS: frozenset[str] = frozenset(
     {
@@ -50,11 +53,7 @@ def protected_r3_export_paths() -> frozenset[str]:
 
 
 def classify_r3_protected_drift(changed_paths: Iterable[str]) -> list[str]:
-    drift = {
-        _normalize_repo_path(path)
-        for path in changed_paths
-        if is_r3_protected_production_path(path)
-    }
+    drift = {_normalize_repo_path(path) for path in changed_paths if is_r3_protected_production_path(path)}
     return sorted(drift)
 
 
@@ -75,9 +74,7 @@ def git_changed_paths(
         raise RuntimeError(
             f"git diff failed ({proc.returncode}): {proc.stderr.strip() or proc.stdout.strip()}",
         )
-    return [
-        _normalize_repo_path(line) for line in proc.stdout.splitlines() if line.strip()
-    ]
+    return [_normalize_repo_path(line) for line in proc.stdout.splitlines() if line.strip()]
 
 
 def collect_r3_protected_production_drift(
