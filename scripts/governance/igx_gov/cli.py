@@ -43,7 +43,9 @@ def cmd_prepush(args: argparse.Namespace) -> int:
     """The one pre-push gate; ``ticket`` is its alias for one release."""
     from scripts.governance.igx_gov import ticket as ticket_mod
 
-    return ticket_mod.run_ticket(profile=args.profile, skip_smoke=args.skip_smoke)
+    return ticket_mod.run_ticket(
+        profile=args.profile, skip_smoke=args.skip_smoke, no_reuse=getattr(args, "no_reuse", False)
+    )
 
 
 cmd_ticket = cmd_prepush
@@ -148,6 +150,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     prepush_p.add_argument("--profile", default="fast", choices=("fast", "smoke", "enterprise", "full"))
     prepush_p.add_argument("--skip-smoke", action="store_true", help="Do not suggest smoke profile")
+    prepush_p.add_argument(
+        "--no-reuse", action="store_true", help="Run pytest fresh; never reuse recorded passing evidence"
+    )
     prepush_p.set_defaults(func=cmd_prepush)
     bp = sub.add_parser("before-push", help="Alias for prepush or raw push gate")
     bp.add_argument("--push-gate-only", action="store_true")

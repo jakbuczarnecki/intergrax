@@ -386,13 +386,16 @@ def test_self_check_advice_names_the_remedy_without_relaxing_the_check() -> None
 def test_prepush_and_its_ticket_alias_run_the_same_gate(monkeypatch: pytest.MonkeyPatch) -> None:
     from scripts.governance.igx_gov import ticket as ticket_mod
 
-    calls: list[tuple[str, bool]] = []
-    monkeypatch.setattr(
-        ticket_mod, "run_ticket", lambda *, profile, skip_smoke: calls.append((profile, skip_smoke)) or 0
-    )
+    calls: list[tuple[str, bool, bool]] = []
+
+    def run_ticket(*, profile: str, skip_smoke: bool, no_reuse: bool) -> int:
+        calls.append((profile, skip_smoke, no_reuse))
+        return 0
+
+    monkeypatch.setattr(ticket_mod, "run_ticket", run_ticket)
     assert cli.main(["prepush"]) == 0
-    assert cli.main(["ticket", "--profile", "smoke", "--skip-smoke"]) == 0
-    assert calls == [("fast", False), ("smoke", True)]
+    assert cli.main(["ticket", "--profile", "smoke", "--skip-smoke", "--no-reuse"]) == 0
+    assert calls == [("fast", False, False), ("smoke", True, True)]
     assert cli.cmd_ticket is cli.cmd_prepush
 
 
