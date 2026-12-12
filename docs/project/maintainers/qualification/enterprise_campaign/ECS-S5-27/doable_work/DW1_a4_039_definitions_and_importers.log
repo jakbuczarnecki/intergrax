@@ -1,0 +1,38 @@
+DEFS
+('ProofReceipt', 'intergrax/contracts/execution_evidence/receipt.py', 26)
+('ProofReceipt', 'intergrax/proofs/receipts/contracts.py', 30)
+('ProofReceiptStore', 'applications/governed_contractor_application/host/stores.py', 82)
+('ProofReceiptStore', 'intergrax/proofs/receipts/store.py', 19)
+IMPORTS
+('ProofReceipt', 'intergrax.contracts.execution_evidence.receipt') 7
+    ('intergrax/contracts/execution_evidence/__init__.py', 13, None)
+    ('intergrax/runtime/execution_evidence/compose.py', 25, None)
+    ('intergrax/runtime/execution_evidence/verify.py', 20, None)
+    ('applications/governed_contractor_application/tests/host/test_partner_attested_execution_demo.py', 15, None)
+    ('tests/qualification/trace_x/_trace_x_p3_r1_qualification_tests.py', 24, None)
+    ('tests/unit/contracts/test_collaborative_work_artifacts.py', 28, None)
+    ('tests/unit/execution_evidence/test_host_attestation_and_receipt.py', 14, None)
+('ProofReceipt', 'intergrax.proofs.receipts.contracts') 13
+    ('intergrax/core/qualification/persistence.py', 40, None)
+    ('intergrax/core/qualification/validity_persistence.py', 42, None)
+    ('intergrax/proofs/receipts/document_store.py', 11, None)
+    ('intergrax/proofs/receipts/recording.py', 9, None)
+    ('intergrax/proofs/receipts/store.py', 9, None)
+    ('intergrax/proofs/receipts/__init__.py', 6, None)
+    ('applications/local_workspace_application/scripts/run-lkw-background-task-proof.py', 23, None)
+    ('applications/local_workspace_application/scripts/run-lkw-file-watcher-e2e-proof.py', 37, None)
+    ('applications/local_workspace_application/scripts/run-lkw-hosting-proof.py', 27, None)
+    ('applications/local_workspace_application/scripts/run-lkw-managed-workspace-live-proof.py', 29, None)
+    ('applications/local_workspace_application/scripts/run-lkw-os-interaction-proof.py', 36, None)
+    ('tests/unit/proofs/receipts/test_proof_receipts_contract.py', 18, None)
+    ('tests/unit/proofs/receipts/test_proof_receipt_recording.py', 19, None)
+('ProofReceiptStore', 'governed_contractor_application.host.stores') 3
+    ('applications/governed_contractor_application/host/governed_external_work_host_stores.py', 9, None)
+    ('applications/governed_contractor_application/host/orchestrator.py', 129, None)
+    ('applications/governed_contractor_application/host/production_external_work_composition.py', 52, None)
+('ProofReceiptStore', 'intergrax.proofs.receipts.store') 5
+    ('intergrax/proofs/receipts/recording.py', 10, None)
+    ('intergrax/proofs/receipts/__init__.py', 24, None)
+    ('tests/unit/core/qualification/test_provider_qualification_persistence.py', 43, None)
+    ('tests/unit/proofs/receipts/test_proof_receipts_contract.py', 30, None)
+    ('tests/unit/proofs/receipts/test_proof_receipt_recording.py', 27, None)

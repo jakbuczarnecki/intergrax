@@ -351,6 +351,8 @@ Public summary - gates in [§20](#20-agent-lifecycle-governance) and production 
 - certification, promotion, deprecation, retirement semantics,
 - versioning and release posture per agent.
 
+Owner per lifecycle concern (agent identity and version, install / bind / activate / upgrade / revoke / retire): [PDC_OWNERSHIP_MATRIX](../maintainers/qualification/platform_domain_completeness/PDC_OWNERSHIP_MATRIX.md), domain D1 rows (Locked, OD-PDC-ADR-01).
+
 **Not every agent is production-certified.** Runtime rejects or reroutes retired agents in `production_mode`.
 
 ## Platform-ready vs product production-qualified

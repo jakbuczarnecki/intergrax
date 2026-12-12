@@ -12,31 +12,66 @@
 
 | Verdict | Rows | audit `no` | audit `tbd` | audit `yes` |
 |---|---:|---:|---:|---:|
-| FIXED | 49 | 18 | 31 | 0 |
-| PARTIAL | 45 | 13 | 32 | 0 |
-| OPEN-TASK | 53 | 12 | 41 | 0 |
+| FIXED | 40 | 9 | 31 | 0 |
+| PARTIAL | 54 | 22 | 32 | 0 |
+| OPEN-TASK | 56 | 15 | 41 | 0 |
 | OPEN-UNOWNED | 18 | 2 | 16 | 0 |
-| DUPLICATE | 86 | 14 | 72 | 0 |
+| DUPLICATE | 83 | 11 | 72 | 0 |
 | NA | 61 | 2 | 59 | 0 |
 | **Total** | **312** | **61** | **251** | **0** |
 
-Register effect of this change: **0 rows closed, 0 rows edited in `register.jsonl`.** `partial_inventory.jsonl` gains 312 assessed rows (45 `partial: true`). Counts per outcome:
+Register effect of this change: **0 rows closed, 0 rows edited in `register.jsonl`.** `partial_inventory.jsonl` gains 312 assessed rows (54 `partial: true` after the correction of 2026-12-12; 45 when first written). Counts per outcome:
 
 | Outcome | Rows |
 |---|---:|
 | Closed in the register | 0 |
-| FIXED, `no`, evidence re-checked, held back because the row is not triaged yet (section 2) | 18 |
+| FIXED, `no`, evidence re-checked, held back because the row is not triaged yet (section 2; was 18 before the correction of 2026-12-12) | 9 |
 | FIXED, awaiting G6 audit (`yes`) | 0 |
 | FIXED, awaiting the audit-need decision (`tbd`) | 31 |
-| PARTIAL | 45 (remainder without an AFS owner: 3) |
-| OPEN-TASK (owner task named, coverage checked, section 5) | 53 |
+| PARTIAL | 54 (remainder without an AFS owner: 3) |
+| OPEN-TASK (owner task named, coverage checked, section 5) | 56 |
 | OPEN-UNOWNED | 18 (plus 3 PARTIAL remainders) |
-| DUPLICATE (canonical row named) | 86 |
+| DUPLICATE (canonical row named) | 83 |
 | NA (scope notes and intended restrictions) | 61 |
+
+## Correction note of 2026-12-12 (independent reader, PR 1676)
+
+An independent reader checked the 61 closure conditions and the section 2 verdicts against their sources. The verdicts in appendices A to D are the original ones and stay unchanged as evidence. This note replaces them where they were wrong. No row is closed, and no owner, severity, impact or `needs_independent_audit` value changed.
+
+**Why the first conditions were wrong.** "Or the ledger states that none exists" let a debt that is the missing proof be settled by writing down that it is missing. RM:396 already says so for these stages. That alternative is removed from every condition. These rows end only with a tracked record, a requalification at an exact SHA, or an Operator or delegate EXCEPTION_ACCEPTED (DP-03, DP-04).
+
+**Verdict corrections, FIXED to PARTIAL (9 rows; the run or ledger line is real, the proof is incomplete):**
+
+| Row | Reason |
+|---|---|
+| EDER-D-0487 | The run is real (41 passed at b5281543f), but no log or JUnit is cited as preserved and RM:443, RM:2017, RM:2041 do not cite it. Line 14 is only a summary row. |
+| EDER-D-0492, 0496, 0499, 0501 | RM:396 confirms the absence of an audit or acceptance record; it does not cure it. |
+| EDER-D-0500 | Same, and RM:2037 does not name the four predecessors with their evidence basis. |
+| EDER-D-0503 | The logs are in gitignored `.tmp`; the "184/184" figure covers other gate files; RM:2041 does not link HARNESS-FINAL-R2. |
+| EDER-D-0539 | The regression test is sound, but `ECS-S5-37/INDEPENDENT_VERDICT.md:54-59` says no TENANT-X gate asserts TASK-scope behaviour. |
+| EDER-D-0576 | No preserved artefact found for the 32 passed at b7b6dce70; KR-23 still says "Excluded from the regression selection". |
+
+**FIXED rows that stay FIXED:** EDER-D-0480, 0483, 0485 and 0489 were not closable because RM:2012, 2013, 2015 and 2017 still said "independently audited" with no audit record. DP-05 of `OPERATOR_DECISIONS_EQOA_REMEDIATION.md` (strike unevidenced independence claims, no implied re-audit) covers striking that wording. This PR replaces it in those four rows with "qualified, no independence implied (DP-05)" and adds no claim. EDER-D-0484 and 0490 hold only with the corrected condition (the audited code state must be named). EDER-D-0493, 0502 and 0542 hold. FIXED rows with audit `no`: 9 (was 18).
+
+**DUPLICATE verdicts corrected:**
+
+| Row | Was | Is |
+|---|---|---|
+| EDER-D-0557 | DUPLICATE of EDER-D-0203 | OPEN-TASK AFS-W6-03. 0203 is about a missing audit result, not the 269 changed files. |
+| EDER-D-0564 | DUPLICATE of EDER-D-0208 | OPEN-TASK AFS-W6-04. 0208 is the DUP-X bundle; this row is owned by ROADMAP-REPLAY-X. |
+| EDER-D-0574 | DUPLICATE of EDER-D-0254 | OPEN-TASK AFS-W2-03, structural cause AFS-W4E-01. 0254 covers P8-PROC-01 and the GOV findings, not the early merge of PR 480. |
+| EDER-D-0540 | DUPLICATE of EDER-D-0441 | Stays DUPLICATE, but 0441 covers only 819 to 831; the 800 to 819 part is carried by this row's own condition. |
+| EDER-D-0553 | DUPLICATE of EDER-D-0202 | Stays DUPLICATE of EDER-D-0202 and EDER-D-0203 (the DS-4 audit authorised but not run). |
+| EDER-D-0566 | DUPLICATE of EDER-D-0410 | Stays DUPLICATE of EDER-D-0410 and EDER-D-0564 (gitignored artefacts). |
+| EDER-D-0570 | DUPLICATE of EDER-D-0166 | Stays DUPLICATE of EDER-D-0166 and EDER-D-0224 (VBN acceptance). |
+
+**Corrected totals** (312 rows): FIXED 40 (audit `no` 9, `tbd` 31); PARTIAL 54 (`no` 22, `tbd` 32); OPEN-TASK 56 (`no` 15, `tbd` 41); OPEN-UNOWNED 18; DUPLICATE 83 (`no` 11, `tbd` 72); NA 61. Audit `no` total stays 61. `partial_inventory.jsonl` has 54 `partial: true` rows.
+
+**Rows that can end only by an Operator EXCEPTION_ACCEPTED or a requalification:** EDER-D-0477, 0481, 0486, 0488, 0491, 0492, 0494, 0496, 0499, 0500, 0501 (record absent), and EDER-D-0535 and 0562 (accepted limitation).
 
 ## 2. FIXED rows with `needs_independent_audit=no`: evidence holds, closure held back
 
-The order was to close these 18 rows in the PR 1662 form. They are **not closed**, for one reason found in the register itself: every one of them is `INGESTED` with `next_track=UNCLASSIFIED` and `triage_blockers` `TRACK_UNCLASSIFIED` and `CLOSURE_CONDITION_TEMPLATE`, and its `closure_condition` reads "Not closable before triage". The 28 rows PR 1662 closed were all `TRIAGED` with `next_track` `DOC_PATCH` or `VERIFY_TEST`; the B record states that rows needing a prior triage were not closed. Closing here would move a row from `INGESTED` to `CLOSED` and contradict its own closure condition. Rating a track and authoring a closure condition is the register steward's or owner's step (README section 6), not the implementer's. Decision D1 in section 7 asks for exactly that step; once the 18 rows are `TRIAGED`, they close on the evidence below with no further reading.
+The order was to close these 18 rows in the PR 1662 form. They are **not closed**, for one reason found in the register itself: every one of them is `INGESTED` with `next_track=UNCLASSIFIED` and `triage_blockers` `TRACK_UNCLASSIFIED` and `CLOSURE_CONDITION_TEMPLATE`, and its `closure_condition` reads "Not closable before triage". The 28 rows PR 1662 closed were all `TRIAGED` with `next_track` `DOC_PATCH` or `VERIFY_TEST`; the B record states that rows needing a prior triage were not closed. Closing here would move a row from `INGESTED` to `CLOSED` and contradict its own closure condition. Rating a track and authoring a closure condition is the register steward's or owner's step (README section 6), not the implementer's. Decision D1 in section 7 names exactly that step (correction: it is steward work, not an Operator decision); once the 18 rows are `TRIAGED`, they close on the evidence below with no further reading.
 
 Evidence re-checked at `45bf1e64c` (cited file and line exist and say what the verdict claims):
 
@@ -73,7 +108,7 @@ EDER-D-0174, EDER-D-0184, EDER-D-0236, EDER-D-0257, EDER-D-0259, EDER-D-0322, ED
 
 No row in batches 5 to 8 carries `needs_independent_audit=yes`.
 
-## 3. DUPLICATE rows (86)
+## 3. DUPLICATE rows (83 after the correction of 2026-12-12)
 
 A duplicate names the canonical row that carries the obligation. No row is superseded here: `SUPERSEDED` is outside the lifecycle states this change may use (the register triage test contract allows INGESTED, TRIAGED and CLOSED; the same constraint kept 13 supersessions out of the B record). All 86 canonical rows are outside batches 5 to 8; their register state is shown.
 
@@ -170,7 +205,7 @@ No canonical row is CLOSED; every canonical row is itself still open, so a dupli
 
 Special case: EDER-D-0519 duplicates EDER-D-0215, which batch 6 itself records as OPEN-UNOWNED (not in these batches).
 
-## 4. NA rows (61) and PARTIAL rows (45)
+## 4. NA rows (61) and PARTIAL rows (45 as first assessed; 9 more after the correction of 2026-12-12)
 
 ### NA
 
@@ -292,7 +327,7 @@ Scope notes, intended restrictions and historical remarks; the reviewer found no
 
 Remainder with no AFS owner: EDER-D-0473, EDER-D-0344, EDER-D-0364. They are listed again as unowned work in section 6 and decision D4.
 
-## 5. OPEN-TASK rows (53): owner task and coverage check
+## 5. OPEN-TASK rows (53 as first assessed; 56 after the correction of 2026-12-12): owner task and coverage check
 
 Each row names an owning task of the specification. The coverage check reads that task's block in `ARCH_FREEZE_DELIVERY_SPECIFICATION.md` and asks whether the block's goal, scope or requirements reach the row. `yes` = the block text reaches the row; `weak` = the block reaches it only through counters or a family name; `self` = the task is AFS-W2-03. **No row was found uncovered**, so none is reclassified as UNOWNED; the `weak` rows are listed so the owner knows what to carry.
 
@@ -421,14 +456,14 @@ Each line is a recommendation with its consequence. The register, `needs_indepen
 
 | Id | Decision | Rows (count) | Recommendation | Consequence if decided / not decided |
 |---|---|---|---|---|
-| D1 | Order the register steward to triage the FIXED/`no` rows (set `next_track`, author a closure condition, then move to TRIAGED), so that they can be closed on the section 2 evidence | 18: EDER-D-0480, EDER-D-0483, EDER-D-0484, EDER-D-0485, EDER-D-0487, EDER-D-0489, EDER-D-0490, EDER-D-0492, EDER-D-0493, EDER-D-0496, EDER-D-0499, EDER-D-0500, EDER-D-0501, EDER-D-0502, EDER-D-0503, EDER-D-0539, EDER-D-0542, EDER-D-0576 | Yes. Track `DOC_PATCH` for the roadmap rows, `VERIFY_TEST` for EDER-D-0539, EDER-D-0542, EDER-D-0576 | Decided: 18 rows close in the next package, no new reading. Not decided: they stay INGESTED, the EDER freeze counters keep them open |
+| D1 (correction: not an Operator decision; steward work under README sections 5 and 6, carried out in the AFS-W2-03 triage-conditions PR, which sets `next_track` and a row-specific closure condition and moves the 18 rows to TRIAGED) | Order the register steward to triage the FIXED/`no` rows (set `next_track`, author a closure condition, then move to TRIAGED), so that they can be closed on the section 2 evidence | 18: EDER-D-0480, EDER-D-0483, EDER-D-0484, EDER-D-0485, EDER-D-0487, EDER-D-0489, EDER-D-0490, EDER-D-0492, EDER-D-0493, EDER-D-0496, EDER-D-0499, EDER-D-0500, EDER-D-0501, EDER-D-0502, EDER-D-0503, EDER-D-0539, EDER-D-0542, EDER-D-0576 | Yes. Track `DOC_PATCH` for the roadmap rows, `VERIFY_TEST` for EDER-D-0539, EDER-D-0542, EDER-D-0576 | Decided: 18 rows close in the next package, no new reading. Not decided: they stay INGESTED, the EDER freeze counters keep them open |
 | D2 | Decide `needs_independent_audit` for the FIXED/`tbd` rows. Doc-defect rows (statement fixed in a document, no run needed) | 22: EDER-D-0174, EDER-D-0184, EDER-D-0236, EDER-D-0257, EDER-D-0259, EDER-D-0322, EDER-D-0390, EDER-D-0403, EDER-D-0413, EDER-D-0435, EDER-D-0459, EDER-D-0463, EDER-D-0466, EDER-D-0467, EDER-D-0468, EDER-D-0512, EDER-D-0514, EDER-D-0517, EDER-D-0524, EDER-D-0528, EDER-D-0532, EDER-D-0551 | `no`: the claim is a document statement checkable by reading | Decided `no`: they join D1 and can close after triage. Not decided: they stay `tbd`, which blocks TRIAGED |
 | D2b | Same decision for FIXED/`tbd` rows that rest on a recorded run or test | 9: EDER-D-0376, EDER-D-0402, EDER-D-0509, EDER-D-0515, EDER-D-0518, EDER-D-0521, EDER-D-0523, EDER-N-0003, EDER-N-0004 | `yes` where the closing evidence is a run the implementer cannot self-certify; otherwise `no` per row | Decided `yes`: they wait for one G6 audit (D3). Not decided: they stay `tbd` |
 | D3 | Authorize one G6 audit session for the rows whose audit flag D2b sets to `yes` (and none exists with `yes` today in these batches: 0 rows) | 0 now; up to 9 after D2b | Authorize only after D2b; bundle all `yes` rows of the batch in one audit | Authorized: one audit record can close them. Not authorized: they stay open |
 | D4 | Assign an owner (spec task) or record a limitation for the unowned rows, group by group (section 6) | 21: group A 6, B 4, C 3, D 3, E 2, F 3 | A: assign the DP-39 split and the Decision-03/D03-A ruling to one task (they gate FRZ-REL-03 and FRZ-SEC-01 promotion in AFS-W7-17 and AFS-W7-19) and rule. B: order the proofs as tests under AFS-W3-02 (PR 1666 already added candidates) rather than accept a limitation. C: extend AFS-W5-03 to add the three roadmap rows. D: add them to AFS-W6-13. E: record as post-freeze, Operator signature reserved | Decided: no row stays without an owner and the AFS-W7 promotions can end. Not decided: A blocks the promotion of two blocking families |
-| D5 | Widen the register triage test contract (outside this change) to allow `SUPERSEDED` and `WITHDRAWN`, and approve applying them to DUPLICATE and NA rows | DUPLICATE 86 (audit `no`: 14, `tbd`: 72); NA 61 (`no`: 2, `tbd`: 59) | Yes for DUPLICATE rows whose canonical row survives (all 86 do); NA rows as `WITHDRAWN` with the cited note as evidence | Decided: up to 147 rows leave the open count. Not decided: they stay open and the EDER N/A and DEFERRED counters cannot reach zero by this route |
+| D5 | Widen the register triage test contract (outside this change) to allow `SUPERSEDED` and `WITHDRAWN`, and approve applying them to DUPLICATE and NA rows | DUPLICATE 83 (audit `no`: 11, `tbd`: 72); NA 61 (`no`: 2, `tbd`: 59) | Yes for DUPLICATE rows whose canonical row survives (all 83 do); NA rows as `WITHDRAWN` with the cited note as evidence | Decided: up to 147 rows leave the open count. Not decided: they stay open and the EDER N/A and DEFERRED counters cannot reach zero by this route |
 | D6 | Decide `needs_independent_audit` for the remaining `tbd` rows (DUPLICATE 72, NA 59, PARTIAL/OPEN-TASK/OPEN-UNOWNED 89) | 220 | DUPLICATE and NA `no` (a pointer or a scope note); the rest decided when the owner task delivers | Decided: they can be triaged. Not decided: C05 keeps them INGESTED |
-| D7 | Meaning of PARTIAL for the freeze (already item 1 of the generated Operator list) | 45 | Count a row PARTIAL only while its source states a delivered part and an open part; the owner of the open part is then mandatory | Decided: PARTIAL becomes countable to zero. Not decided: the counter stays non-zero and AFS-W6-11 stays blocked |
+| D7 | Meaning of PARTIAL for the freeze (already item 1 of the generated Operator list) | 54 | Count a row PARTIAL only while its source states a delivered part and an open part; the owner of the open part is then mandatory | Decided: PARTIAL becomes countable to zero. Not decided: the counter stays non-zero and AFS-W6-11 stays blocked |
 
 `EDER_TRIAGE_OPERATOR_LIST.md` is generated by `triage_eder.py` from the register and its own rules. It was regenerated, not edited; the grouped list above is the Operator list for these 312 rows.
 
