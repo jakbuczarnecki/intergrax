@@ -57,6 +57,63 @@ def test_nt_rel_10_in_memory_kubernetes_scaler_must_not_substitute_when_cluster_
     assert _backend is not None or os.environ.get("INTERGRAX_KUBERNETES_URL", "").strip()
 
 
+@pytest.mark.parametrize("backend_name", ["KAFKA", "RABBITMQ"])
+def test_nt_rel_09_broker_backend_must_not_build_an_eager_memory_worker(
+    monkeypatch: pytest.MonkeyPatch, backend_name: str
+) -> None:
+    """NT-REL-09 / A4-036 behavioural: Kafka/RabbitMQ must not become an in-process eager worker.
+
+    Prefix-capable: the refusal type is looked up at run time (absent before the fix). The lazily
+    imported Celery modules are faked, so no celery install is needed.
+    """
+    import sys
+    import types
+    from unittest.mock import MagicMock
+
+    from intergrax.applications._shared import production_queue_resolver as resolver
+    from intergrax.applications._shared.queue_worker_wiring import wire_optional_queue_execution
+
+    calls: list[dict] = []
+
+    def _spy(**kwargs):
+        calls.append(kwargs)
+        return object()
+
+    boot = types.ModuleType("intergrax.runtime.task.worker_bootstrap")
+    boot.create_nexus_celery_worker_app = _spy
+    queue_mod = types.ModuleType("intergrax.queueing.providers.celery.celery_task_queue")
+    queue_mod.CeleryTaskQueue = lambda app: MagicMock()
+    monkeypatch.setitem(sys.modules, "intergrax.runtime.task.worker_bootstrap", boot)
+    monkeypatch.setitem(sys.modules, "intergrax.queueing.providers.celery.celery_task_queue", queue_mod)
+
+    refusal_type = getattr(resolver, "UnsupportedQueueBackendError", None)
+    backend = getattr(resolver.ProductionQueueBackend, backend_name)
+
+    def _wire() -> object:
+        return wire_optional_queue_execution(
+            enabled=True,
+            host_execution=MagicMock(),
+            registry=MagicMock(),
+            run_service=MagicMock(),
+            queue_backend=backend,
+            kv_store=MagicMock(),
+            causal_evidence_persistence=MagicMock(),
+            production_mode=False,
+        )
+
+    if refusal_type is not None:
+        with pytest.raises(refusal_type):
+            _wire()
+        assert calls == []
+        return
+    _wire()
+    assert not calls, (
+        f"NT-REL-09 queue/backpressure explicit: {backend_name} was silently rewritten to an "
+        f"in-process worker (broker_url={calls[0].get('broker_url')!r}, "
+        f"task_always_eager={calls[0].get('task_always_eager')!r})"
+    )
+
+
 def test_nt_rel_07_retry_engine_must_not_request_retry_past_declared_max_retries() -> None:
     """NT-REL-07 / FRZ-REL-07: no hidden infinite retry/fallback."""
     from intergrax.contracts.agent_contract_meta import AgentContract
