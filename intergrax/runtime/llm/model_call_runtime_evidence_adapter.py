@@ -17,7 +17,7 @@ from intergrax.llm_adapters.contracts.stream_event import LLMStreamEvent
 from intergrax.llm_adapters.contracts.strict_tool_arguments import CanonicalFunctionToolDefinition
 from intergrax.llm_adapters.contracts.structured_result import LLMStructuredResult, TStructured
 from intergrax.runtime.llm.model_call_attribution import model_call_attribution_scope
-from intergrax.runtime.nexus.tools.canonical_tool_dispatch import (
+from intergrax.runtime.llm.canonical_tool_dispatch import (
     materialize_canonical_tool_definitions_for_llm_dispatch,
 )
 

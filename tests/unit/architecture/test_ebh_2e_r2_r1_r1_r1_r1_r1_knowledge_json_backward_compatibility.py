@@ -9,7 +9,6 @@ import re
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.structured_json_value import (
     validate_json_value_structure,
     validate_structured_json_value,
@@ -21,7 +20,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate]
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _KNOWLEDGE_VALIDATION = _REPO_ROOT / "intergrax/knowledge/contracts/validation.py"
 _STRUCTURED_JSON = _REPO_ROOT / "intergrax/contracts/structured_json_value.py"
-_MATERIALIZER = _REPO_ROOT / "intergrax/runtime/nexus/tools/canonical_tool_dispatch.py"
+_MATERIALIZER = _REPO_ROOT / "intergrax/runtime/llm/canonical_tool_dispatch.py"
 
 
 def _read(path: Path) -> str:
@@ -65,11 +64,7 @@ def test_ebh_2e_r2_r1_r1_r1_r1_r1_dual_proof_tuple_knowledge_fail_platform_pass(
 def test_ebh_2e_r2_r1_r1_r1_r1_r1_knowledge_no_duplicate_structural_json_validator() -> None:
     source = _read(_KNOWLEDGE_VALIDATION)
     tree = ast.parse(source)
-    defined = {
-        node.name
-        for node in tree.body
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-    }
+    defined = {node.name for node in tree.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
     assert "validate_structured_json_value" not in defined
     assert "validate_json_value_structure" not in defined
     assert "if isinstance(value, Enum)" not in source

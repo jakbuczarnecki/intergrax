@@ -11,12 +11,13 @@ worker the handler runs in the worker process; this source then covers only the 
 
 from __future__ import annotations
 
-import threading
 from collections.abc import Callable, Sequence
 
 from intergrax.background_tasks.active_work import ActiveWorkSource, BackgroundActiveWorkController
-from intergrax.fastapi_core.execution.adapters.adapter import ExecutionAdapter
-from intergrax.fastapi_core.execution.models import ExecutionRequest
+from intergrax.fastapi_core.execution.adapters.in_flight_adapter import (
+    InFlightExecutionAdapter,
+    QueueIntakeClosedError,
+)
 from intergrax.utils.attribute_access import optional
 
 __all__ = [
@@ -28,64 +29,6 @@ __all__ = [
 ]
 
 QUEUE_ACTIVE_WORK_SOURCES_STATE_KEY = "queue_active_work_sources"
-
-
-class QueueIntakeClosedError(RuntimeError):
-    """Raised for an execution dispatched after the host closed queue intake for shutdown."""
-
-
-class InFlightExecutionAdapter:
-    """ExecutionAdapter decorator that is also an ``ActiveWorkSource``."""
-
-    def __init__(self, inner: ExecutionAdapter, *, release: Sequence[Callable[[], object]] = ()) -> None:
-        self._inner = inner
-        self._release = tuple(release)
-        self._released = False
-        self._intake_open = True
-        self._in_flight = 0
-        self._idle = threading.Condition()
-
-    @property
-    def inner(self) -> ExecutionAdapter:
-        return self._inner
-
-    async def start_execution(self, request: ExecutionRequest) -> None:
-        with self._idle:
-            if not self._intake_open:
-                raise QueueIntakeClosedError("queue intake is closed for shutdown")
-            self._in_flight += 1
-        try:
-            await self._inner.start_execution(request)
-        finally:
-            with self._idle:
-                self._in_flight -= 1
-                self._idle.notify_all()
-
-    def shutdown(self, wait: bool = True) -> None:
-        self._inner.shutdown(wait)
-        with self._idle:
-            if self._released:
-                return
-            self._released = True
-        # Worker-side clients this attempt opened (ledger, checkpoint store, Celery app) are released
-        # once with the adapter, so a hosted restart does not leak the previous attempt's clients.
-        for release in self._release:
-            try:
-                release()
-            except Exception:  # noqa: BLE001, S110 - shutdown must not raise
-                pass
-
-    def stop_intake(self) -> None:
-        with self._idle:
-            self._intake_open = False
-
-    def in_flight_count(self) -> int:
-        with self._idle:
-            return self._in_flight
-
-    def wait_idle(self, timeout_seconds: float) -> bool:
-        with self._idle:
-            return self._idle.wait_for(lambda: self._in_flight == 0, timeout=timeout_seconds)
 
 
 def active_work_controller_for_sources(

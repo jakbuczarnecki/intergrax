@@ -57,7 +57,7 @@ _DIRECT_CONSUMER_MODULES = (
     _REPO / "intergrax" / "runtime" / "nexus" / "nexus_loop.py",
     _REPO / "intergrax" / "runtime" / "nexus" / "execution" / "graph_executor.py",
     _REPO / "intergrax" / "runtime" / "execution" / "host_task.py",
-    _REPO / "intergrax" / "applications" / "_shared" / "nexus_factory.py",
+    _REPO / "intergrax" / "applications" / "_shared" / "host_orchestration_backend_spec_builder.py",
     _REPO / "intergrax" / "agents" / "authoring" / "acp_run.py",
     _REPO / "intergrax" / "agents" / "persistence" / "compensation_enqueue.py",
     _REPO / "applications" / "local_workspace_application" / "host" / "lkw_task_enricher.py",

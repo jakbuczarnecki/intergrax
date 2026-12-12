@@ -9,26 +9,25 @@ import re
 from pathlib import Path
 
 import pytest
-
 from intergrax.llm_adapters.contracts.strict_tool_arguments import (
-    ToolArgumentConformance,
     StrictWireProjectionKind,
+    ToolArgumentConformance,
 )
 from intergrax.llm_adapters.contracts.strict_tool_call_validation import (
     StrictToolContractValidationError,
 )
+from intergrax.runtime.llm.canonical_tool_dispatch import (
+    materialize_canonical_tool_definitions_for_llm_dispatch,
+)
 from intergrax.runtime.nexus.tools.atomic_planner_round import (
     build_atomic_planner_round_tool_definition,
-)
-from intergrax.runtime.nexus.tools.canonical_tool_dispatch import (
-    materialize_canonical_tool_definitions_for_llm_dispatch,
 )
 from testing_support.atomic_planner_round_transport import poc_business_tool_schemas
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_MATERIALIZER_PATH = _REPO_ROOT / "intergrax/runtime/nexus/tools/canonical_tool_dispatch.py"
+_MATERIALIZER_PATH = _REPO_ROOT / "intergrax/runtime/llm/canonical_tool_dispatch.py"
 
 
 def _materializer_source() -> str:
@@ -161,9 +160,7 @@ def test_ebh_2e_r2_r1_r1_r1_rejects_non_string_nested_key() -> None:
 
 
 def test_ebh_2e_r2_r1_r1_r1_accepts_valid_nested_json() -> None:
-    (definition,) = materialize_canonical_tool_definitions_for_llm_dispatch(
-        [_valid_nested_wire_schema()]
-    )
+    (definition,) = materialize_canonical_tool_definitions_for_llm_dispatch([_valid_nested_wire_schema()])
     assert definition.wire_schema["function"]["name"] == "demo.nested"
 
 
@@ -197,10 +194,7 @@ def test_ebh_2e_r2_r1_r1_r1_preserves_tool_order() -> None:
         }
         for index in range(3)
     ]
-    names = [
-        d.wire_schema["function"]["name"]
-        for d in materialize_canonical_tool_definitions_for_llm_dispatch(tools)
-    ]
+    names = [d.wire_schema["function"]["name"] for d in materialize_canonical_tool_definitions_for_llm_dispatch(tools)]
     assert names == ["tool.0", "tool.1", "tool.2"]
 
 

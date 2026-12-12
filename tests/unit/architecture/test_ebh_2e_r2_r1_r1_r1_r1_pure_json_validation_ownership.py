@@ -18,7 +18,7 @@ from intergrax.contracts.structured_json_value import (
 )
 from intergrax.knowledge.contracts.validation import assert_safe_mapping, validate_json_value
 from intergrax.llm_adapters.contracts.strict_tool_arguments import CanonicalFunctionToolDefinition
-from intergrax.runtime.nexus.tools.canonical_tool_dispatch import (
+from intergrax.runtime.llm.canonical_tool_dispatch import (
     materialize_canonical_tool_definitions_for_llm_dispatch,
 )
 from intergrax.tools.exporters.schema import pydantic_parameters_schema
@@ -29,7 +29,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _STRUCTURED_JSON = _REPO_ROOT / "intergrax/contracts/structured_json_value.py"
-_MATERIALIZER = _REPO_ROOT / "intergrax/runtime/nexus/tools/canonical_tool_dispatch.py"
+_MATERIALIZER = _REPO_ROOT / "intergrax/runtime/llm/canonical_tool_dispatch.py"
 _SERIALIZED_VALUE = _REPO_ROOT / "intergrax/llm_adapters/contracts/serialized_value.py"
 _KNOWLEDGE_VALIDATION = _REPO_ROOT / "intergrax/knowledge/contracts/validation.py"
 

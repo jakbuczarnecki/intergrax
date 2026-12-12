@@ -444,9 +444,8 @@ def _import_scoped_module(
     original_module_path: str,
 ) -> object:
     scoped_name = _scoped_module_name(scope.scope_root, original_module_path)
-    existing = sys.modules.get(scoped_name)
-    if existing is not None:
-        return existing
+    # No lock-free lookup: a module is published in ``sys.modules`` before it executes, so
+    # only the (reentrant) load lock guarantees another thread sees it fully initialized.
     with _ScopeLoadLock:
         existing = sys.modules.get(scoped_name)
         if existing is not None:

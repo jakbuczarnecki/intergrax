@@ -15,15 +15,15 @@ from intergrax.llm_adapters.contracts.native_tool_choice import NativeToolChoice
 from intergrax.llm_adapters.contracts.strict_tool_arguments import (
     assert_strict_tool_argument_conformance_supported,
 )
+from intergrax.runtime.llm.canonical_tool_dispatch import (
+    materialize_canonical_tool_definitions_for_llm_dispatch,
+)
 from intergrax.runtime.nexus.tools.atomic_planner_round import (
     AtomicPlannerRoundError,
     build_atomic_planner_round_tool_definition,
     materialize_atomic_round_to_tool_plan,
     mint_materialized_tool_calls_from_plan,
     resolve_atomic_planner_round_calls,
-)
-from intergrax.runtime.nexus.tools.canonical_tool_dispatch import (
-    materialize_canonical_tool_definitions_for_llm_dispatch,
 )
 from intergrax.runtime.nexus.tools.native_planner_action_context import (
     NATIVE_PLANNER_PROTOCOL_NONE,

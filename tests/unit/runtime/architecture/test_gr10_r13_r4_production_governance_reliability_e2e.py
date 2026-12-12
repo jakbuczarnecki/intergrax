@@ -55,6 +55,12 @@ _REPO_ROOT = Path(__file__).resolve().parents[4]
 _R4_FILE = Path(__file__)
 
 
+@pytest.fixture(autouse=True)
+def _explicit_sandbox_root(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    # Guarded sandbox composition requires an explicit root (FC-2).
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox"))
+
+
 def _resolved_port(runtime: object):
     port = resolve_harness_host_orchestration_topology_submission_port(runtime)
     assert port is runtime.orchestration_topology.submission_port
@@ -86,7 +92,7 @@ async def _submit_via_resolved_port(
             finally:
                 governed.reset(token)
 
-    return await _run_submission(_Delegate(), mint_execution_id())
+    return await _run_submission(runtime, _Delegate(), mint_execution_id())
 
 
 def _invocation_id(runtime: object) -> str:

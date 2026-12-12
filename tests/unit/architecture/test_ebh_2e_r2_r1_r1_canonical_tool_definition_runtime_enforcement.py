@@ -102,8 +102,7 @@ def test_ebh_2e_r2_r1_r1_tool_planning_service_has_no_raw_mapping_dispatch_union
     dispatch_union_offenders = [
         line.strip()
         for line in source.splitlines()
-        if "canonical_tool_definitions" in line
-        and any(marker in line for marker in _FORBIDDEN_DISPATCH_UNION_MARKERS)
+        if "canonical_tool_definitions" in line and any(marker in line for marker in _FORBIDDEN_DISPATCH_UNION_MARKERS)
     ]
     assert not dispatch_union_offenders, "\n".join(dispatch_union_offenders)
 
@@ -130,19 +129,15 @@ def test_ebh_2e_r2_r1_r1_production_llm_tool_dispatch_uses_canonical_materializa
 
 
 def test_ebh_2e_r2_r1_r1_runtime_canonical_materialization_owner_exists() -> None:
-    path = _REPO_ROOT / "intergrax/runtime/nexus/tools/canonical_tool_dispatch.py"
+    path = _REPO_ROOT / "intergrax/runtime/llm/canonical_tool_dispatch.py"
     assert path.is_file()
     tree = _module_ast(path)
-    defined = {
-        node.name
-        for node in tree.body
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-    }
+    defined = {node.name for node in tree.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
     assert "materialize_canonical_tool_definitions_for_llm_dispatch" in defined
 
 
 def test_ebh_2e_r2_r1_r1_materializer_has_no_cast_escape_hatch() -> None:
-    path = _REPO_ROOT / "intergrax/runtime/nexus/tools/canonical_tool_dispatch.py"
+    path = _REPO_ROOT / "intergrax/runtime/llm/canonical_tool_dispatch.py"
     tree = _module_ast(path)
     for node in ast.walk(tree):
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):

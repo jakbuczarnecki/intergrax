@@ -13,13 +13,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate]
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _INTEGRATIONS = _REPO_ROOT / "intergrax" / "integrations"
 _RUNTIME_TOOLS = _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "tools" / "invoker.py"
-_LOCAL_CAPACITY = (
-    _REPO_ROOT
-    / "intergrax"
-    / "runtime"
-    / "execution"
-    / "local_execution_capacity_admission.py"
-)
+_LOCAL_CAPACITY = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "local_execution_capacity_admission.py"
 
 
 def _py_files_under(root: Path) -> list[Path]:
@@ -70,7 +64,7 @@ def test_llm_default_call_config_disables_provider_circuit_and_retry() -> None:
     assert cfg.circuit_breaker_threshold == 0
 
 
-_LLM_ADAPTER = _REPO_ROOT / "intergrax" / "llm_adapters" / "contracts" / "llm_adapter.py"
+_LLM_ADAPTER = _REPO_ROOT / "intergrax" / "llm_adapters" / "base" / "base_llm_adapter.py"
 _LLM_PROVIDERS = _REPO_ROOT / "intergrax" / "llm_adapters" / "providers"
 
 
