@@ -411,6 +411,7 @@ def test_k1_a_legacy_block_whose_wait_dies_again_is_re_diagnosed_within_one_boun
         runs += 1
         _item(rec, "a").update(state="blocked", reason="dead-wait")
     assert runs == rc.REDIAGNOSE_LIMIT and d.outcome == "escalate" and _item(rec, "a")["state"] == "blocked"
+    assert f"a:blocked[dead-wait: {rc.REDIAGNOSE_LIMIT} re-diagnoses without a confirmed change]" in d.reason
     assert _item(rec, "a")["attempts"] == rc.MAX_ATTEMPTS  # never reset
 
 
@@ -418,3 +419,10 @@ def test_k1_a_re_diagnosis_reason_naming_a_hand_back_is_no_current_executor_bloc
     it = {"id": "a", "state": "blocked", "reason": "re-diagnose: executor x handed back BLOCKED",
           "block": {"class": "technical", "fp": [], "at": NOW}}  # fmt: skip
     assert rc.executor_block(it) == {} and rc.block_cooling(it, NOW + rc.BLOCK_COOLDOWN) is None
+
+
+def test_k11_a_live_wait_never_turns_a_retry_bound_block_into_an_endless_wait() -> None:
+    waits = [{"key": "checks abc", "kind": "checks", "arg": "abc", "item": "a", "state": "live"}]
+    rec = _rec([{"id": "a", "state": "blocked", "reason": "ineffective-retry: failed twice"}], waits)
+    d = _step(rec, _probes())
+    assert d.outcome == "escalate" and "a:blocked" in d.reason  # the retry bound reaches the Operator now

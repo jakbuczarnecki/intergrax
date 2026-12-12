@@ -245,6 +245,9 @@ def block_fingerprint(rec: dict, it: dict, wait_state: Callable[[str], str], res
     return sorted(found)
 
 
+LEGACY_REASONS = ("", "dead-wait")  # blocks recorded before structured causes (``legacy_block``)
+
+
 def handed_back_blocked(it: dict) -> bool:
     """The item's current reason is an executor's ``BLOCKED`` hand-back (not a re-diagnosis that names one)."""
     reason = str(it.get("reason") or "")
@@ -259,7 +262,7 @@ def legacy_block(rec: dict, it: dict, wait_state: Callable[[str], str]) -> bool:
     reason = str(it.get("reason") or "")
     if handed_back_blocked(it):
         return True
-    if reason not in ("", "dead-wait") or (reason == "" and not any(w.get("item") == it["id"] for w in rec["waits"])):
+    if reason not in LEGACY_REASONS or (reason == "" and not any(w.get("item") == it["id"] for w in rec["waits"])):
         return False
     return all(wait_state(w["key"]) != "live" for w in _verifiable(rec, it))
 
@@ -483,8 +486,12 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
             actions.append(act)
         elif s == "blocked" and (act := revalidate_block(rec, it, wait_state, probes.now, result_state(it, probes))):
             actions.append(act)  # a block whose cause may have cleared: re-diagnosed, bounded; else it stays
-        elif s == "blocked" and (hold := block_holds(rec, it, wait_state)).startswith("wait "):
-            live.append(hold.removeprefix("wait "))  # its own verifiable wait is live: the probe answers it
+        elif (
+            s == "blocked"
+            and (executor_block(it) or str(it.get("reason") or "") in LEGACY_REASONS)
+            and (hold := block_holds(rec, it, wait_state)).startswith("wait ")
+        ):  # a block the answer of its own live verifiable wait releases: the probe answers it, no escalation
+            live.append(hold.removeprefix("wait "))
         elif s == "failed" and it.get("unchanged_retries", 0) < 1:
             n = it.get("attempts", 0)  # unchanged input: ONE more attempt (the failed run was counted when settled)
             actions.append(
@@ -627,6 +634,13 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
 def _block_label(it: dict) -> str:
     """The diagnosis of a blocked item in an escalation: its class, and why nothing re-examines it any more."""
     blk = executor_block(it)
+    old = it.get("block") or {}
+    if (
+        not blk
+        and str(it.get("reason") or "") in LEGACY_REASONS
+        and old.get("rediagnosed", 0) - old.get("cycle", 0) >= REDIAGNOSE_LIMIT
+    ):
+        return f"[{it.get('reason') or 'blocked'}: {REDIAGNOSE_LIMIT} re-diagnoses without a confirmed change]"
     if not blk.get("class"):
         return ""
     cls = blk["class"]
