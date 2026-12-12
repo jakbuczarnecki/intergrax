@@ -402,21 +402,28 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # tests/unit/runtime does not fit one shard: its token_optimization regression and evaluation-pack
-          # tests are slow, so that directory is its own pair of shards (a: the directory, b: the listed files).
+          # The NPSC-5E/5F final qualification files start nested pytest runs of whole suites, which chain
+          # into each other and take minutes per test, so they run in their own runtime-qual-* shards.
           - shard: runtime
             targets: >-
               tests/unit/runtime
             ignores: >-
-              --ignore=tests/unit/runtime/token_optimization
-          - shard: runtime-token-optimization-a
+              --ignore=tests/unit/runtime/architecture/test_npsc5e_final_recovery_plane_qualification_and_freeze.py --ignore=tests/unit/runtime/architecture/test_npsc5e_r2_checkpoint_durable_resume_hardening.py --ignore=tests/unit/runtime/architecture/test_npsc5e_r2_final_checkpoint_durable_resume_qualification.py --ignore=tests/unit/runtime/architecture/test_npsc5e_r2_h2_q1_frozen_regression_closure.py --ignore=tests/unit/runtime/architecture/test_npsc5e_r3_child_fanout_partial_recovery.py --ignore=tests/unit/runtime/architecture/test_npsc5e_r3_final_child_fanout_partial_recovery_qualification.py --ignore=tests/unit/runtime/architecture/test_npsc5f_r1_final_durable_evidence_commit_tenant_integrity.py --ignore=tests/unit/runtime/architecture/test_npsc5f_r2_final_journal_completeness_ordering.py --ignore=tests/unit/runtime/architecture/test_npsc5f_r3_final_governed_evidence_export.py
+          - shard: runtime-qual-5e
             targets: >-
-              tests/unit/runtime/token_optimization
-            ignores: >-
-              --ignore=tests/unit/runtime/token_optimization/test_pipeline_configuration_evaluation_pack.py --ignore=tests/unit/runtime/token_optimization/test_regression_artifact_review.py --ignore=tests/unit/runtime/token_optimization/test_regression_artifact_review_cli.py --ignore=tests/unit/runtime/token_optimization/test_regression_cli.py --ignore=tests/unit/runtime/token_optimization/test_regression_diagnostics.py --ignore=tests/unit/runtime/token_optimization/test_regression_emission.py
-          - shard: runtime-token-optimization-b
+              tests/unit/runtime/architecture/test_npsc5e_final_recovery_plane_qualification_and_freeze.py tests/unit/runtime/architecture/test_npsc5e_r2_checkpoint_durable_resume_hardening.py tests/unit/runtime/architecture/test_npsc5e_r2_final_checkpoint_durable_resume_qualification.py tests/unit/runtime/architecture/test_npsc5e_r2_h2_q1_frozen_regression_closure.py tests/unit/runtime/architecture/test_npsc5e_r3_child_fanout_partial_recovery.py tests/unit/runtime/architecture/test_npsc5e_r3_final_child_fanout_partial_recovery_qualification.py
+            ignores: ""
+          - shard: runtime-qual-5f-r1
             targets: >-
-              tests/unit/runtime/token_optimization/test_pipeline_configuration_evaluation_pack.py tests/unit/runtime/token_optimization/test_regression_artifact_review.py tests/unit/runtime/token_optimization/test_regression_artifact_review_cli.py tests/unit/runtime/token_optimization/test_regression_cli.py tests/unit/runtime/token_optimization/test_regression_diagnostics.py tests/unit/runtime/token_optimization/test_regression_emission.py
+              tests/unit/runtime/architecture/test_npsc5f_r1_final_durable_evidence_commit_tenant_integrity.py
+            ignores: ""
+          - shard: runtime-qual-5f-r2
+            targets: >-
+              tests/unit/runtime/architecture/test_npsc5f_r2_final_journal_completeness_ordering.py
+            ignores: ""
+          - shard: runtime-qual-5f-r3
+            targets: >-
+              tests/unit/runtime/architecture/test_npsc5f_r3_final_governed_evidence_export.py
             ignores: ""
           - shard: governance-quality
             targets: >-
@@ -479,7 +486,11 @@ jobs:
         run: uv run --frozen python scripts/maintenance/check_environment_conformance.py --profile ci
 
       - name: Full unit regression gate
-        run: uv run --frozen pytest ${{ matrix.targets }} ${{ matrix.ignores }} -m "gate and not no_ci" -n auto -q --tb=line
+        # runtime-qual-*: idle workers steal queued slow tests, and -v names each finished test, so that a
+        # cancelled job still shows which tests were running.
+        run: >-
+          uv run --frozen pytest ${{ matrix.targets }} ${{ matrix.ignores }} -m "gate and not no_ci" -n auto
+          ${{ startsWith(matrix.shard, 'runtime-qual-') && '--dist worksteal -v' || '-q' }} --tb=line --durations=25
 
       - name: Durable diagnostics deterministic gate
         if: matrix.shard == 'rest'
