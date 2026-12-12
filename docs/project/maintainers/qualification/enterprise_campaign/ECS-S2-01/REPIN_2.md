@@ -103,3 +103,10 @@ GREEN at the final tree:
 - compat-x, the same five files, tree with the changed pins, fixture and record: exit 0, 122 passed (72 in the first
   three files, 50 in the other two).
 - Evidence file of the new row: 26 passed, exit 0.
+
+Final run at the merged tree (`2e0a467e4208c45f98ca66ca182c510f718fa586`, real worktree, files named explicitly):
+
+- compat-x, the five files: exit 0, 122 passed (about 26 min).
+- replay-x, the six files: exit 0, 82 passed.
+- Not run: the other 15 compat-x files (they do not read the changed pins, fixture or record; no classifier source
+  changed), the rest of roadmap_replay_x, and any full or tier-wide suite.
