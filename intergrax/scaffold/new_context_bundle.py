@@ -62,9 +62,11 @@ def run_new_context_bundle(args: argparse.Namespace) -> int:
                 ContextFragment,
                 ContextFragmentSource,
                 ContextProviderContext,
+                ContextProviderDescriptor,
             )
             from intergrax.contracts.data_classification import DataClassification
             from intergrax.context.plugin import ContextPlugin
+            from intergrax.context.provider_descriptor import build_provider_descriptor
             from intergrax.context.registry import ContextPluginRegistry
 
 
@@ -76,6 +78,15 @@ def run_new_context_bundle(args: argparse.Namespace) -> int:
                 @property
                 def supported_sources(self) -> frozenset[ContextFragmentSource]:
                     return frozenset({{ContextFragmentSource.CUSTOM}})
+
+                @property
+                def descriptor(self) -> ContextProviderDescriptor:
+                    return build_provider_descriptor(
+                        self.provider_id,
+                        provider_version="0.1.0",
+                        supported_sources=self.supported_sources,
+                        origin="plugin",
+                    )
 
                 async def collect(
                     self,

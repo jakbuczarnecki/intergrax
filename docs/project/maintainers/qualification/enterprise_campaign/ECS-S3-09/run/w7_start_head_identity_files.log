@@ -1,0 +1,20 @@
+..........FFF.......F.FF...FF....................                        [100%]
+================================== FAILURES ===================================
+D:\Projekty\_wt\intergrax\ecs-s3-09-w7run\tests\unit\queueing\worker\test_dispatcher_identity_retry.py:82: TypeError: register_dispatcher_task() missing 2 required keyword-only arguments: 'attempt_lifecycle' and 'execution_terminal'
+D:\Projekty\_wt\intergrax\ecs-s3-09-w7run\tests\unit\runtime\background_execution\test_ue_9a_background_identity_redelivery.py:257: NameError: name 'REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION' is not defined
+D:\Projekty\_wt\intergrax\ecs-s3-09-w7run\tests\unit\runtime\background_execution\test_ue_9a_background_identity_redelivery.py:257: NameError: name 'REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION' is not defined
+D:\Projekty\_wt\intergrax\ecs-s3-09-w7run\tests\unit\runtime\background_execution\test_ue_9a_background_identity_redelivery.py:596: NameError: name 'REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION' is not defined
+D:\Projekty\_wt\intergrax\ecs-s3-09-w7run\tests\unit\runtime\background_execution\test_ue_9a_background_identity_redelivery.py:257: NameError: name 'REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION' is not defined
+D:\Projekty\_wt\intergrax\ecs-s3-09-w7run\tests\unit\runtime\background_execution\test_ue_9a_background_identity_redelivery.py:695: NameError: name 'REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION' is not defined
+D:\Projekty\_wt\intergrax\ecs-s3-09-w7run\intergrax\runtime\long_running\checkpoint_resume_validation.py:623: intergrax.runtime.long_running.checkpoint_resume_validation.CheckpointResumeValidationError: 2 validation errors for Task
+D:\Projekty\_wt\intergrax\ecs-s3-09-w7run\intergrax\runtime\long_running\checkpoint_resume_validation.py:623: intergrax.runtime.long_running.checkpoint_resume_validation.CheckpointResumeValidationError: 2 validation errors for Task
+=========================== short test summary info ===========================
+FAILED tests/unit/queueing/worker/test_dispatcher_identity_retry.py::test_celery_dispatcher_bootstrap_receives_celery_transport_ref
+FAILED tests/unit/runtime/background_execution/test_ue_9a_background_identity_redelivery.py::test_first_execution_mints_run_attempt_and_root_execution
+FAILED tests/unit/runtime/background_execution/test_ue_9a_background_identity_redelivery.py::test_redelivery_preserves_run_task_and_attempt_but_mints_new_execution
+FAILED tests/unit/runtime/background_execution/test_ue_9a_background_identity_redelivery.py::test_inconsistent_payload_run_id_fails_closed
+FAILED tests/unit/runtime/background_execution/test_ue_9a_background_identity_redelivery.py::test_contextvar_identity_does_not_leak_between_attempts
+FAILED tests/unit/runtime/background_execution/test_ue_9a_background_identity_redelivery.py::test_queue_correlation_run_id_is_not_treated_as_canonical_conflict
+FAILED tests/unit/runtime/execution/lineage/test_host_task_resume_lineage_identity.py::test_host_task_resume_uses_single_canonical_root_execution_id
+FAILED tests/unit/runtime/execution/lineage/test_host_task_resume_lineage_identity.py::test_host_task_resume_same_attempt_persists_two_segment_roots
+8 failed, 41 passed in 55.10s

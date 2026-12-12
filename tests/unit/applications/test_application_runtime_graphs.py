@@ -274,7 +274,14 @@ def test_production_fleet_has_no_agent_to_agent_edges() -> None:
     [
         (
             "local_workspace_application",
-            ("local_indexer", "local_search", "local_synthesizer"),
+            (
+                "local_indexer",
+                "local_search",
+                "local_synthesizer",
+                "tool_selection_qualifier",
+                "web_search_qualifier",
+                "model_routing_qualifier",
+            ),
         ),
         (
             "lab_application",

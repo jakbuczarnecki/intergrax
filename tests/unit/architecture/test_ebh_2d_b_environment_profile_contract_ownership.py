@@ -691,8 +691,9 @@ def test_reference_harness_does_not_import_concrete_tool_registry() -> None:
 def test_runtime_config_tool_registry_uses_read_contract() -> None:
     source = _RUNTIME_CONFIG_PATH.read_text(encoding="utf-8")
     assert "ToolRegistryRead" in source
-    assert "tool_registry: Optional[ToolRegistryRead]" in source
+    assert "tool_registry: ToolRegistryRead | None" in source
     assert "tool_registry: Optional[ToolRegistry]" not in source
+    assert "tool_registry: ToolRegistry | None" not in source
 
 
 def test_registry_tool_executor_constructor_uses_read_contract() -> None:

@@ -400,6 +400,12 @@ def test_c6_missing_pause_record_fails_closed() -> None:
         task_state=TaskState.WAITING_FOR_HUMAN,
         progress_message="paused",
         notify_channel="debug",
+        runtime=minimal_runtime_checkpoint(
+            task_id=TASK_ID,
+            run_id=RUN_ID,
+            attempt_id=ATTEMPT_ID,
+            root_execution_id=_ROOT_EXECUTION_ID,
+        ),
     )
     task = Task(tenant_id=TENANT_A, user_id=TASK_OWNER, message="x", task_id=TASK_ID)
     with pytest.raises(HitlResumeValidationError, match="no active pause_record"):
