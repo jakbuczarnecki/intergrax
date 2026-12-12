@@ -40,3 +40,9 @@ Local tree: `.tmp/proof/dist-scale-x/<run_id>/dist_scale_x_evidence_manifest.jso
 ## Evidence docs
 
 [I](DIST_SCALE_X_I_EVIDENCE.md) · [J](DIST_SCALE_X_J_EVIDENCE.md) · [L](DIST_SCALE_X_L_EVIDENCE.md)
+
+## Correction notes 2 (2026-12-12, ECS-S5-34 DIST2)
+
+Added after [INDEPENDENT_REVIEW_DIST_SCALE_X.md](enterprise_campaign/ECS-S5-34/INDEPENDENT_REVIEW_DIST_SCALE_X.md) and [DIST_SCALE_X_NATIVE_POSTGRESQL_PHYSICAL_RUN_RECORD.md](enterprise_campaign/ECS-S5-34/DIST_SCALE_X_NATIVE_POSTGRESQL_PHYSICAL_RUN_RECORD.md). No qualification status is changed and no PASS is granted here; historical text and manifests are not edited; re-review is pending. Disposition of every finding: [DIST_SCALE_X_FINDING_DISPOSITION.md](enterprise_campaign/ECS-S5-34/DIST_SCALE_X_FINDING_DISPOSITION.md).
+
+- (F14) `IMPLEMENTATION_SHA` above reads "@ P7 publication commit" without a hash. The exact commit is `9ac74ca3849013e729dbc8c893f64427ef588f94`, the commit that added this file and the P7 readiness reconciliation (`git log --diff-filter=A` on this file). It equals the `EXECUTION_SHA` of this record. `DIST_SCALE_X_P6_PHYSICAL_PROVENANCE.md` was corrected in place to the same value.

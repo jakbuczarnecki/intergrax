@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import math
 import threading
 import time
 from collections.abc import Callable, Mapping
@@ -32,6 +33,99 @@ _SAMPLER_POLL_S = 0.05
 MIX_PERCENT: dict[str, int] = {"WL-1": 40, "WL-3": 20, "WL-4": 15, "WL-6": 15, "WL-5": 10}
 WL6_FAULT_PERCENT = 5
 GOVERNANCE_NEGATIVES: tuple[str, ...] = ("mse_denial", "cross_tenant_queue_read")
+# Locked cadences and envelope (DIST_SCALE_X_P6_ENVELOPE_RECORD.md): a configured interval above its lock,
+# or an envelope below the locked duration, is a reduced run whatever the environment variables say.
+LOCKED_RSS_EVERY_S = 300.0
+LOCKED_QUEUE_EVERY_S = 60.0
+LOCKED_LATENCY_WINDOW_S = 900.0
+LOCKED_ENVELOPE_SECONDS = 14400
+# A sample may be late by this factor of its interval before the gap counts as a stall (harness tolerance).
+GAP_TOLERANCE_FACTOR = 1.5
+
+ENVELOPE_PROFILE_4H = "original-4h-lock"
+ENVELOPE_PROFILE_1H = "amended-1h-substitute"
+# Exactly two (duration, min envelope) pairs are accepted: the original lock and the recorded Operator amendment
+# (DIST_SCALE_X_WL7_ENVELOPE_AMENDMENT_1H_RECORD.md). Any other pair is NOT_RUN.
+ENVELOPE_PROFILES: dict[tuple[int, int], str] = {
+    (14400, 14400): ENVELOPE_PROFILE_4H,
+    (3600, 3600): ENVELOPE_PROFILE_1H,
+}
+ACCEPTED_ENVELOPE_PAIRS = ", ".join(f"({d}, {m})" for d, m in ENVELOPE_PROFILES)
+
+
+def envelope_profile_for(duration_s: float, min_envelope_s: float) -> str | None:
+    """The accepted envelope profile of a (duration, minimum) pair, or None (the run is then NOT_RUN)."""
+    return ENVELOPE_PROFILES.get((int(duration_s), int(min_envelope_s)))
+
+
+ENVELOPE_PROFILE_SECONDS: dict[str, int] = {name: pair[0] for pair, name in ENVELOPE_PROFILES.items()}
+
+
+@dataclass(frozen=True)
+class EnvelopeSelection:
+    """What the soak entry derives from the environment pair: profile, completeness and the texts it records."""
+
+    duration: int
+    min_envelope: int
+    profile: str | None
+
+    @property
+    def complete(self) -> bool:
+        return self.profile is not None
+
+    @property
+    def profile_text(self) -> str:
+        suffix = "; 14400 s soak NOT PROVEN (scoped 1 h substitute)" if self.profile == ENVELOPE_PROFILE_1H else ""
+        return f"envelope_profile={self.profile or 'none (NOT_RUN)'}{suffix}"
+
+    @property
+    def skip_message(self) -> str:
+        return (
+            f"NOT RUN: (duration, min envelope) = ({self.duration}, {self.min_envelope}) is not an accepted "
+            f"envelope pair; accepted pairs (DIST_SCALE_X_WL7_DURATION_SECONDS, "
+            f"DIST_SCALE_X_WL7_MIN_ENVELOPE_SECONDS): {ACCEPTED_ENVELOPE_PAIRS}"
+        )
+
+
+def select_envelope(duration_s: float, min_envelope_s: float) -> EnvelopeSelection:
+    return EnvelopeSelection(int(duration_s), int(min_envelope_s), envelope_profile_for(duration_s, min_envelope_s))
+
+
+def envelope_complete_for(duration_s: float, min_envelope_s: float) -> bool:
+    """Complete only for one of the two accepted pairs; a lowered or mixed pair never completes a run."""
+    return envelope_profile_for(duration_s, min_envelope_s) is not None
+
+
+def max_gap(times: list[float], duration_s: float) -> float:
+    """Largest spacing between consecutive sample times, including start-to-first and last-to-end."""
+    points = [0.0, *times, duration_s]
+    return max(b - a for a, b in zip(points, points[1:], strict=False))
+
+
+def invalid_cadence_arguments(
+    *, duration_s: float, rss_every_s: float, queue_every_s: float, window_s: float
+) -> list[str]:
+    """Values rejected before a run starts: zero, negative or not finite would loop forever or never sample."""
+    bad: list[str] = []
+    for label, value in (
+        ("duration_s", duration_s),
+        ("rss_every_s", rss_every_s),
+        ("queue_every_s", queue_every_s),
+        ("latency_window_s", window_s),
+    ):
+        if not (isinstance(value, (int, float)) and math.isfinite(value) and value > 0):
+            bad.append(f"{label}={value!r} must be a positive finite number")
+    return bad
+
+
+# Harness evidence floors, added by this harness. They are NOT locked thresholds: no locked duration,
+# mix, interval or profile value is changed by them, they only say when a measurement counts as evidence.
+# A p95 over fewer samples is the maximum or close to it.
+MIN_LATENCY_SAMPLES = 100
+# One p95 window with fewer samples than this has a p95 equal to its maximum.
+MIN_WINDOW_LATENCY_SAMPLES = 20
+# Below this many WL-6 slots a 5% offered fault may legitimately never fire.
+MIN_WL6_SLOTS_FOR_FAULT_CHECK = 100
 
 _CYCLE = 20
 # One 20-slot cycle holds the mix exactly (8/4/3/3/2), spread so no slice runs as a block.
@@ -91,12 +185,23 @@ class Wl07Result:
     negatives_run: set[str] = field(default_factory=set)
     correctness_violations: tuple[CorrectnessInvariantViolation, ...] = ()
     rss_samples: list[float] = field(default_factory=list)
+    rss_times: list[float] = field(default_factory=list)
+    handle_times: list[float] = field(default_factory=list)
+    queue_times: list[float] = field(default_factory=list)
     rss_unmeasured: int = 0
     handle_samples: list[float] = field(default_factory=list)
+    handle_unmeasured: int = 0
+    handle_scope: str = "harness process only"
+    rss_every_s: float = 0.0
+    queue_every_s: float = 0.0
+    latency_window_s: float = 0.0
+    window_sample_counts: tuple[int, ...] = ()
     queue_depth_samples: list[int] = field(default_factory=list)
     window_p95_ms: tuple[float, ...] = ()
     overall_p95_ms: float | None = None
     latency_sample_count: int = 0
+    rss_scope: str = "harness process only"
+    wl6_faults: int | None = None
 
     @property
     def max_queue_depth(self) -> int | None:
@@ -114,6 +219,8 @@ def run_wl07_soak(
     hot_key_burst: int = HOT_KEY_BURST,
     rss: Callable[[], float | None] = rss_bytes,
     handles: Callable[[], int | None] = process_handles,
+    rss_scope: str = "harness process only",
+    wl6_faults: Callable[[], int | None] | None = None,
     rss_every_s: float = 300.0,
     queue_every_s: float = 60.0,
     latency_window_s: float = 900.0,
@@ -126,7 +233,15 @@ def run_wl07_soak(
     A hot-key slot submits ``hot_key_burst`` identical requests released together.
     Executors and ``queue_depth`` must therefore be thread-safe.
     """
-    result = Wl07Result(workers=workers, drivers=drivers)
+    rejected = invalid_cadence_arguments(
+        duration_s=duration_s, rss_every_s=rss_every_s, queue_every_s=queue_every_s, window_s=latency_window_s
+    )
+    if rejected:
+        raise ValueError("invalid WL-7 run arguments: " + "; ".join(rejected))
+    result = Wl07Result(workers=workers, drivers=drivers, rss_scope=rss_scope)
+    result.rss_every_s = rss_every_s
+    result.queue_every_s = queue_every_s
+    result.latency_window_s = latency_window_s
     violations: set[CorrectnessInvariantViolation] = set()
     lock = threading.Lock()
     stop = threading.Event()
@@ -143,9 +258,17 @@ def run_wl07_soak(
             result.rss_unmeasured += 1
         else:
             result.rss_samples.append(value)
+            result.rss_times.append(clock() - started)
         count = handles()
-        if count is not None:
+        if count is None:
+            result.handle_unmeasured += 1
+        else:
             result.handle_samples.append(float(count))
+            result.handle_times.append(clock() - started)
+
+    def _sample_queue() -> None:
+        result.queue_depth_samples.append(queue_depth())
+        result.queue_times.append(clock() - started)
 
     def _run_negatives() -> None:
         for name, holds in negatives.items():
@@ -162,7 +285,7 @@ def run_wl07_soak(
                 _sample_process()
                 next_rss = now + rss_every_s
             if now >= next_queue:
-                result.queue_depth_samples.append(queue_depth())
+                _sample_queue()
                 next_queue = now + queue_every_s
 
     def _submit_hot_key(
@@ -244,7 +367,7 @@ def run_wl07_soak(
             raise
 
     _sample_process()
-    result.queue_depth_samples.append(queue_depth())
+    _sample_queue()
     _run_negatives()
     with (
         ThreadPoolExecutor(max_workers=1) as sampler_pool,
@@ -260,20 +383,37 @@ def run_wl07_soak(
         sampler.result()
 
     _sample_process()
-    result.queue_depth_samples.append(queue_depth())
+    _sample_queue()
     _run_negatives()
     windows.close()
     result.duration_seconds = clock() - started
     result.window_p95_ms = windows.window_p95_ms
     result.overall_p95_ms = windows.overall_p95_ms()
     result.latency_sample_count = windows.sample_count
+    result.wl6_faults = wl6_faults() if wl6_faults is not None else None
+    result.window_sample_counts = windows.window_sample_counts
     result.correctness_violations = tuple(sorted(violations))
     return result
 
 
-def profile_violations(result: Wl07Result) -> tuple[str, ...]:
+def expected_samples(duration_s: float, every_s: float) -> int:
+    """Samples a sampler of period ``every_s`` must have taken (start, end, one per full period)."""
+    if every_s <= 0:
+        return 2
+    return max(2, 1 + int(duration_s // every_s))
+
+
+def profile_violations(
+    result: Wl07Result, *, envelope_complete: bool = False, envelope_profile: str | None = None
+) -> tuple[str, ...]:
     """Every way the run is smaller than the locked profile or its signals are missing."""
     found: list[str] = []
+    required = ENVELOPE_PROFILE_SECONDS.get(envelope_profile or "")
+    if envelope_complete and required is not None and result.duration_seconds < required:
+        found.append(
+            f"envelope claimed complete for profile {envelope_profile} ({required}s) "
+            f"but the measured duration is {result.duration_seconds:.0f}s"
+        )
     if result.workers != WORKERS:
         found.append(f"workers={result.workers}, locked {WORKERS}")
     if result.max_slots_in_flight < 2:
@@ -295,19 +435,83 @@ def profile_violations(result: Wl07Result) -> tuple[str, ...]:
     for name in GOVERNANCE_NEGATIVES:
         if name not in result.negatives_run:
             found.append(f"governance negative {name} not run")
-    if result.rss_unmeasured or len(result.rss_samples) < 2:
-        found.append("rss not measured")
-    if not result.handle_samples:
-        found.append("handles not measured")
-    if not result.queue_depth_samples:
-        found.append("queue depth not sampled")
+    for label, configured, locked in (
+        ("rss/handle", result.rss_every_s, LOCKED_RSS_EVERY_S),
+        ("queue depth", result.queue_every_s, LOCKED_QUEUE_EVERY_S),
+        ("p95 window", result.latency_window_s, LOCKED_LATENCY_WINDOW_S),
+    ):
+        if configured != locked:
+            found.append(f"{label} interval {configured:g}s must equal the locked {locked:g}s")
+    # floors follow the locked cadences, not the configured ones, so a loosened interval cannot lower them
+    rss_floor = expected_samples(result.duration_seconds, LOCKED_RSS_EVERY_S)
+    if result.rss_unmeasured or len(result.rss_samples) < rss_floor:
+        found.append(
+            f"rss not measured: {len(result.rss_samples)} samples, {result.rss_unmeasured} unmeasured, "
+            f"harness floor {rss_floor}"
+        )
+    if result.handle_unmeasured or len(result.handle_samples) < rss_floor:
+        found.append(
+            f"handles not measured: {len(result.handle_samples)} samples, {result.handle_unmeasured} unmeasured, "
+            f"harness floor {rss_floor}"
+        )
+    for label, times, locked in (
+        ("rss", result.rss_times, LOCKED_RSS_EVERY_S),
+        ("handle", result.handle_times, LOCKED_RSS_EVERY_S),
+        ("queue depth", result.queue_times, LOCKED_QUEUE_EVERY_S),
+    ):
+        limit = GAP_TOLERANCE_FACTOR * locked
+        gap = max_gap(times, result.duration_seconds)
+        if gap > limit:
+            found.append(
+                f"{label} samples have a {gap:.0f}s gap (start, between samples or end), "
+                f"tolerance {limit:.0f}s = {GAP_TOLERANCE_FACTOR:g} x the locked {locked:g}s"
+            )
+    queue_floor = expected_samples(result.duration_seconds, LOCKED_QUEUE_EVERY_S)
+    if len(result.queue_depth_samples) < queue_floor:
+        found.append(f"queue depth sampled {len(result.queue_depth_samples)} times, harness floor {queue_floor}")
     if not result.window_p95_ms:
         found.append("p95 latency not sampled")
+    else:
+        if result.latency_sample_count < MIN_LATENCY_SAMPLES:
+            found.append(f"p95 latency from {result.latency_sample_count} samples, harness floor {MIN_LATENCY_SAMPLES}")
+    full_windows = int(result.duration_seconds // LOCKED_LATENCY_WINDOW_S)
+    counts = result.window_sample_counts
+    for index in range(max(full_windows, 1)):
+        count = counts[index] if index < len(counts) else 0  # an empty window is a thin window, never dropped
+        if count < MIN_WINDOW_LATENCY_SAMPLES:
+            found.append(f"p95 window {index} has {count} samples, harness floor {MIN_WINDOW_LATENCY_SAMPLES}")
+    wl6_slots = result.executed.get("WL-6", 0)
+    if result.wl6_faults is None:
+        found.append("WL-6 fault effect not measured")
+    elif wl6_slots >= MIN_WL6_SLOTS_FOR_FAULT_CHECK and result.wl6_faults == 0:
+        found.append(f"WL-6 {WL6_FAULT_PERCENT}% fault offered but no injected fault observed")
+    if envelope_complete and wl6_slots < MIN_WL6_SLOTS_FOR_FAULT_CHECK:
+        found.append(
+            f"WL-6 ran {wl6_slots} slots, harness floor {MIN_WL6_SLOTS_FOR_FAULT_CHECK} for a complete envelope"
+        )
     return tuple(found)
 
 
-def disposition_for(result: Wl07Result, *, envelope_complete: bool) -> EvidenceDisposition:
-    if result.errors or result.correctness_violations or profile_violations(result):
+def blocked_reasons(*, postgresql: bool, rabbitmq: bool, celery: bool) -> tuple[str, ...]:
+    """Backends the locked WL-7 needs and that are absent; any one blocks the run."""
+    missing: list[str] = []
+    if not postgresql:
+        missing.append("PostgreSQL (MB-1/MB-4 queue and WL-5)")
+    if not rabbitmq:
+        missing.append("RabbitMQ broker (WL-6)")
+    if not celery:
+        missing.append("Celery (WL-6 workers)")
+    return tuple(missing)
+
+
+def disposition_for(
+    result: Wl07Result, *, envelope_complete: bool, envelope_profile: str | None = None
+) -> EvidenceDisposition:
+    if (
+        result.errors
+        or result.correctness_violations
+        or profile_violations(result, envelope_complete=envelope_complete, envelope_profile=envelope_profile)
+    ):
         return EvidenceDisposition.FAIL
     if not envelope_complete:
         return EvidenceDisposition.NOT_RUN
@@ -327,11 +531,18 @@ def metrics_for(
     *,
     envelope_complete: bool,
     min_envelope_seconds: int,
+    envelope_profile: str | None = None,
 ) -> DistScaleXMetricsSnapshot:
     complete = disposition_for(result, envelope_complete=envelope_complete) is EvidenceDisposition.PASS
     extra: dict[str, float | int | str] = {
         "soak_complete_envelope": 1.0 if complete else 0.0,
         "min_envelope_seconds": float(min_envelope_seconds),
+        "envelope_profile": envelope_profile or f"none (NOT_RUN: accepted pairs are {ACCEPTED_ENVELOPE_PAIRS})",
+        "four_hour_soak": (
+            "NOT PROVEN: scoped 1 h substitute only, 14400 s not run"
+            if envelope_profile == ENVELOPE_PROFILE_1H
+            else "see envelope_profile"
+        ),
         "op_count": float(sum(result.executed.values())),
         "driver_count": float(result.drivers),
         "max_slots_in_flight": float(result.max_slots_in_flight),
@@ -341,9 +552,15 @@ def metrics_for(
         "latency_sample_count": float(result.latency_sample_count),
         "latency_window_p95_ms": ",".join(f"{value:.2f}" for value in result.window_p95_ms),
         "rss_sample_count": float(len(result.rss_samples)),
-        "rss_scope": "harness process only",
+        "rss_scope": result.rss_scope,
+        "handle_scope": result.handle_scope,
+        "evidence_floors": "harness floors, not locked thresholds: "
+        f"latency>={MIN_LATENCY_SAMPLES}, window>={MIN_WINDOW_LATENCY_SAMPLES}, "
+        f"wl6_slots>={MIN_WL6_SLOTS_FOR_FAULT_CHECK}",
         "queue_depth_sample_count": float(len(result.queue_depth_samples)),
     }
+    if result.wl6_faults is not None:
+        extra["wl6_injected_faults"] = float(result.wl6_faults)
     for key, samples in (("rss", result.rss_samples), ("handle", result.handle_samples)):
         slope = slope_per_sample(samples)
         if slope is not None:

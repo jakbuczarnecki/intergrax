@@ -32,7 +32,9 @@ _EXEMPT = {("agent_resolution.py", "resolve_agent_contract_from_binding")}
 
 def _call_name(node: ast.Call) -> str:
     func = node.func
-    return func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+    if isinstance(func, ast.Attribute):
+        return func.attr
+    return func.id if isinstance(func, ast.Name) else ""
 
 
 def unguarded_import_functions(source: str) -> list[str]:
