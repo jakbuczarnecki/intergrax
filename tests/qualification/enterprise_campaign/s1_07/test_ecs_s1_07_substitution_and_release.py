@@ -64,7 +64,13 @@ def test_single_in_memory_store_among_durable_ones_fails_production_validation(
     owned = open_sqlite_governed_external_work_host_store_bundle_at(tmp_path / "mixed.db")
     try:
         in_memory = build_process_scoped_governed_external_work_host_stores()
-        mixed = replace(owned.bundle, **{substituted: getattr(in_memory, substituted)})
+        replacements = {
+            "execution_store": in_memory.execution_store,
+            "receipt_store": in_memory.receipt_store,
+            "bundle_store": in_memory.bundle_store,
+            "continuation_store": in_memory.continuation_store,
+        }
+        mixed = replace(owned.bundle, **{substituted: replacements[substituted]})
         assert mixed.is_durable is False
         with pytest.raises(ValueError, match="requires durable governed external work host stores"):
             validate_production_governed_external_work_host_store_bundle(mixed)

@@ -2,7 +2,7 @@
 
 Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (item AFS-W2-08).
 
-**Status: PARTIAL. AFS-W2-08 is NOT complete. No acceptance is claimed.** Several required runs are NOT-RUN (section 3). PT-V02 was completed by the follow-up (section 3a). PT-V03 (`harness_01` and `ebh_5` not run as whole directories), PT-V04, PT-V05, PT-B01 and PT-B02 are incomplete, and the checkpoint verification of specification section 1.8 has not been run. PT-V06 is withdrawn by the specification (section 3a). The B1/B2 manifest classifies itself as `PARTIAL_DIAGNOSTIC` (canonical case sets are larger than the manifest rows).
+**Status: PARTIAL. AFS-W2-08 is NOT complete. No acceptance is claimed.** Current run status and the classification of CI run 48979344634 are in section 3e. Several required runs are NOT-RUN (section 3). PT-V02 was completed by the follow-up (section 3a). PT-V03 (`harness_01` and `ebh_5` not run as whole directories), PT-V04, PT-V05, PT-B01 and PT-B02 are incomplete, and the checkpoint verification of specification section 1.8 has not been run. PT-V06 is withdrawn by the specification (section 3a). The B1/B2 manifest classifies itself as `PARTIAL_DIAGNOSTIC` (canonical case sets are larger than the manifest rows).
 
 - **Execution SHA:** `5eb10df00618bea26e2d68900f7263032d2aca4b` (`origin/development`), clean worktree, recorded 2026-12-10. Diagnostic, non-certifying (C-RUN).
 - **Venv:** fresh `uv` default sync. Runs written with `--extra mcp` add the `mcp` extra to the local venv only.
@@ -201,7 +201,7 @@ Base: `development` `c3ee10e61fbf9b793480ba4fb604054ddf478264`. Dispatched on 20
 
 The pytest exit code follows from the junit totals and the log summary line: 0 means every test passed, 1 means tests failed. The CI verdict of each profile run agrees with it: `pt_b01` is `failure`, while `pt_b02` and `pt_v03` are `success`. `--maxfail=3` cut nothing short in S03: it had 0 failures, and the 127 tests run equal the collected count. The GitHub Actions artifacts are kept for 90 days.
 
-For the runs listed here, this section updates the header (line 5).
+For the runs listed here, this section updates the header (line 5). Section 3d classifies the failures of the CI runs at `4cc2afcb9`.
 
 **R16 failures.** All three come from one cause. `applications/local_workspace_application/host/source_scope_authority.py` is unclassified in the restart/resume closed-world parity. The module was added by `057c6c934` (PR #1607, ECS-S5-39).
 
@@ -237,6 +237,101 @@ Under the AFS-W2-05 rule, a red without an ENV or OUT class maps to AFS-W3-22. I
 **Complete at `c3ee10e61`:** PT-V03. Both of its directories ran whole, neither was empty, and nothing failed.
 
 **Passing at `c3ee10e61`:** PT-B01 R08, the `dup_x` part of R15, and PT-B02 S03. These are individual cases, not complete profiles.
+
+## 3d. Failure classification of the CI runs at `4cc2afcb9`
+
+Base: `development` `4cc2afcb9f384ca3ab8a3b541b22d408307167a2`. Recorded 2026-12-12 from `gh run view <id> --json jobs` and the failed-job logs (kept under `.tmp/session/af-w2-08/`, not committed). Register compared: `known_red_register.v1.json` on `development` (42 rows, KR-01 to KR-42). The register is not edited here (PR 1664 is changing it). No CI run was dispatched for this section, and no qualification status changes.
+
+**Runs.** Run 48957395618 (`ci`, profile `full`, `4cc2afcb9`) and run 48957401098 (`ci`, profile `pt_b01`, `4cc2afcb9`) are the new runs. The recorded `pt_b01` run 48949183138 (`c3ee10e61`, section 3c) is repeated here for its failures. The recorded `pt_v03` run 48949749919 and `pt_b02` run 48949188575 (both `c3ee10e61`, section 3c) have no failing job.
+
+| Run id | Profile | SHA | Job | Conclusion | Failing node or script | Cause (one line) | Class | Owner task | Known-red row |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 48957395618 | full | `4cc2afcb9` | `gate-governance-tier` (step "Tier boundary and registry audits") | failure | `scripts/maintenance/check_harness_no_getattr.py` (exit 1) | 50 `getattr`/`setattr` violation lines (48 distinct) in 14 files, among them `scripts/observer/autonomy_observer.py` (24 lines), `testing_support/pytest_admission.py` (8), `scripts/governance/agent_merge.py:2349`, `scripts/hooks/igx_reconcile.py:2180`, `scripts/governance/igx_gov/cli.py:47`, `scripts/observer/obs_sources.py:1453`, `scripts/observer/obs_store.py:146` and 7 qualification or test files | product or tooling code, gate finding (no ENV or OUT proof) | AFS-W3-22 (AFS-W2-05 rule); Operator decision pending for 7 files | no register row |
+| 48957395618 | full | `4cc2afcb9` | `gate-governance-wiring` (step "Harness wiring and observability audits") | failure | `scripts/maintenance/check_harness_observability_wiring.py` (exit 1; `check_harness_capability_graph_wiring.py` before it printed OK) | `SecurityConfigurationError: critical_action_signing: signing secret is not set in 'INTERGRAX_CRITICAL_ACTION_SIGNING_KEY'` raised from `build_harness_host_runtime` | probably ENV (the audit script sets no key); unproven | AFS-W3-22 (prove ENV or fix) | no register row (KR-05 names another secret, `INTERGRAX_DIAGNOSTIC_PROBLEM_LIST_CURSOR_SECRET`) |
+| 48957395618 | full | `4cc2afcb9` | `diag-final-external-proof` (step "HARDEN-3F external canonical OTLP proof") | failure | `tests/integration/runtime/test_diag_final_external_otel_e2e.py::test_diag_final_external_otel_spine_proof` | `ConfigurationError: OTLP export requires non-empty otlp_export_endpoint` | ENV by register (PENDING-ENV), unproven | AFS-W3-22 | KR-06 (same node; its symptom text, collector endpoint not reachable, differs from this cause) |
+| 48957395618 | full | `4cc2afcb9` | `gate-tests` (step "Full unit regression gate": `pytest tests/unit -m "gate and not no_ci" -n auto -q --tb=line`) | cancelled at the 15 min job limit | no node ids: the cancelled step wrote no failure lines or summary | not determinable; progress output only | unclassified | AFS-W3-22 (per-node triage needs a run that finishes) | no register row (KR-01 to KR-03 name other `gate-tests` causes) |
+| 48957395618 | full | `4cc2afcb9` | `durable-diagnostics-external-proof`, `platform-plugin-windows-e2e` | success | none | KR-07 is not reproduced in this job; its row stays FIX-OPEN (the register rule needs more than one green job) | n/a | n/a | KR-07 (unchanged) |
+| 48957401098 | pt_b01 | `4cc2afcb9` | `pt-b01-qualification` (verdict step; `ROADMAPREPLAYX_OUTCOME=failure`, `TRACEX_OUTCOME=failure`) | failure | `tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py::test_replay_x_closure_counters_computed` (R15 node) | `AssertionError: assert 1 == 0` (closure counter) | FIX-OPEN | AFS-W3-22 (owner PT-Q04) | KR-10 |
+| 48957401098 | pt_b01 | `4cc2afcb9` | same job (R16, `tests/qualification/trace_x`) | failure | `tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py::test_txp6_q02_restart_resume_closed_world_parity` | `source_scope_authority.py` (module, PR #1607) has no classification in the restart/resume parity | FIX-OPEN | AFS-W3-22 | KR-41 |
+| 48957401098 | pt_b01 | `4cc2afcb9` | same job (R16) | failure | `...::test_txp6_q08_no_unclear_restart_resume_paths` | same cause | FIX-OPEN | AFS-W3-22 | KR-41 |
+| 48957401098 | pt_b01 | `4cc2afcb9` | same job (R16) | failure | `...::test_txp6_q11_negative_sensitivity_unregistered_restart_path` | same cause | FIX-OPEN | AFS-W3-22 | KR-41 |
+| 48949183138 | pt_b01 | `c3ee10e61` | `pt-b01-qualification` | failure | the same 3 `trace_x` nodes (R16); `roadmap_replay_x` was not part of this run | same cause (section 3c) | FIX-OPEN | AFS-W3-22 | KR-41 |
+| 48949749919 | pt_v03 | `c3ee10e61` | all jobs | success | none | n/a | n/a | n/a | n/a |
+| 48949188575 | pt_b02 | `c3ee10e61` | all jobs | success | none | n/a | n/a | n/a | n/a |
+
+**Counts, mine against the log.**
+
+- `pt_b01` at `4cc2afcb9`: the log reports `1 failed` (`roadmap_replay_x`) and `3 failed, 720 passed, 4 skipped` (`trace_x`); `tenant_x` 213 passed and `dup_x` 44 passed. That is 4 failing nodes, and the table lists 4. The 4 `trace_x` skips are the declared skips of section 3c.
+- `pt_b01` at `c3ee10e61`: 3 failed in the log, 3 in the table.
+- `diag-final-external-proof`: `1 failed, 1 warning` in the log; 1 in the table.
+- `gate-governance-wiring`: 1 script failed (a traceback, no own count). The 10 scripts after `check_harness_observability_wiring.py` in the chain (`check_observability_gates.py` to `check_harness_evaluation_wiring.py`) did not run, because the chain stops at the first failure. Their result is unknown.
+- `gate-governance-tier`: the gate prints 50 violation lines and no total. The table counts the same 50 lines (48 distinct, because two lines list two calls and are printed twice) in 14 files. The chain stopped at `check_harness_no_getattr.py` (11th of 24); the 13 scripts after it (`check_ci_gate_test_purity.py` to `check_legacy_tool_plan_booleans.py`) did not run. Their result is unknown.
+- `gate-tests`: no failure total exists in the log (the job was cancelled). The progress output at 73 percent shows 192 `F` and 41 `E` characters (10996 dots). These are not failing nodes, and no node id was written, so they are not counted in the table. Run 48824296387 of section 3b showed 196 `F` and 41 `E` at about 87 percent, so the two progress counts do not compare.
+
+**Failures without a register row** (a draft of each row is in the PR description, id left open): (1) the `getattr` gate, (2) the `INTERGRAX_CRITICAL_ACTION_SIGNING_KEY` wiring audit, (3) the cancelled `gate-tests` job. The `diag-final` node has a row (KR-06) whose symptom text needs the new cause; that is the register owner's edit.
+
+**PR 1658 (branch `af-w2-08-full-profile`).** Repair proposed in PR 1658, not merged, for these failures: the wiring audit key (`check_harness_observability_wiring.py`), the `diag-final` strict OTLP proof, and the `getattr` call sites in 7 of the 14 files (`registry_projection_absence_gate.py`, `test_dist_scale_x_review_defects.py`, `test_ecs_s0_03_a4007_import_guard.py`, `test_ecs_s1_07_substitution_and_release.py`, `test_ecs_s1_08_durable_replay_stores.py`, `test_harden_2a_worker_persistence_wrapper_signature.py`, `_tenant_default_detector.py`). Nothing in it is shown green: the `diag-final` proof needs a CI run, and no run at a post-repair SHA exists.
+
+**`getattr` gate.** `scripts/maintenance/check_harness_no_getattr.py` stays red on the 7 remaining files (`scripts/governance/agent_merge.py`, `scripts/governance/igx_gov/cli.py`, `scripts/hooks/igx_reconcile.py`, `scripts/observer/autonomy_observer.py`, `scripts/observer/obs_sources.py`, `scripts/observer/obs_store.py`, `testing_support/pytest_admission.py`) even if PR 1658 lands. It awaits an Operator decision (PR 1658 refused an exemption shape as weakening the gate), so `gate-governance-tier` stays red.
+
+**Runs the specification still requires.**
+
+- **Run and green:** PT-V03 (complete at `c3ee10e61`, section 3c). PT-B02: all rows passed, but at three different SHAs.
+- **Run and red:** PT-B01 at `4cc2afcb9` (above); the `full` profile at `4cc2afcb9` (above).
+- **Not run:** PT-V04 at a post-repair SHA (last run in section 3b: red); PT-V05 beyond the `semantic_acceptance` stage (section 3b: 3 failed, now KR-42) and its AR-13 definition; the checkpoint verification of specification section 1.8 as one green run (governance test set and full quality gate at one SHA), because no run at a post-repair SHA exists; PT-B01 R04 and R17 at a current SHA (the register holds KR-35 and KR-37 FIX-OPEN for R04; R17 is F10 `STALE` under KR-09); PT-B01 R07 at a current SHA (it shares a node with KR-41).
+- **No pass is claimed** for any of these. AFS-W2-08 stays open, AFS-G2-01 stays blocked, and no qualification status changes.
+
+## 3e. Run status and classification of run 48979344634 (AFS-W2-08-D1)
+
+Recorded 2026-12-12. Diagnostics only: no code, test or register change, no run dispatched, nothing run locally. Where an earlier section differs, this section is current. **AFS-W2-08 stays open; no green and no acceptance is claimed.**
+
+### Required runs (last result recorded in this file)
+
+| Run | SHA | Exit / conclusion | State |
+| --- | --- | --- | --- |
+| PT-V02 | `a31d38eee` (branch commit `c918da76e`) | 0 (section 3a) | complete at that SHA |
+| PT-V03 | `c3ee10e61` | pytest 0, both directories (CI 48949749919, section 3c) | complete at that SHA |
+| PT-V04 | `f717a5ad7` | 1 (section 3b) | red; not run at a later SHA |
+| PT-V05 | `f717a5ad7` | 1 (section 3b) | red at `semantic_acceptance`; later stages not run; AR-13 part not run |
+| PT-B01 | R08, R15 `dup_x`, R16 and the R15 replay node: `4cc2afcb9` (CI 48957401098). Other rows: sections 1, 3a, 3b | CI `failure`; R17 exit 1; R04 exit 1 | red and incomplete |
+| PT-B02 | rows at `5eb10df00`, `a31d38eee`, `c3ee10e61` | each row's last recorded exit 0 | not run as a whole at one SHA |
+| PT-V06 | n/a | n/a | withdrawn by the specification |
+| Checkpoint, governance test set | `d0f2a205eba21aa52e36baac7816b1afe5bf15bc` (tree `b15c27b72cd255d1365845a01937c4223a04fa3c`) | `governance-fast` of `push` run 48979818670: `failure` | red |
+| Checkpoint, full quality gate | no `development` SHA | **not run** at `d0f2a205e` | no green checkpoint exists |
+
+Governance test set at `d0f2a205e`: 2 failed, 4867 passed, 2 skipped. Failing nodes: `tests/unit/governance/test_ecs_s3_15_disposition.py::test_check_passes_on_pinned_blobs_and_live_register` and `tests/unit/governance/test_ecs_s3_14_exceptions.py::test_tracked_register_has_no_violation_and_outputs_are_current`. Cause not classified; assigned to AFS-W3-22. Artifact `governance-fast-d0f2a205eba21aa52e36baac7816b1afe5bf15bc-48979818670-1`, archive digest `sha256:a39369e487eaab1e3790a733267e247b6a7143211ce42ac283d238b4847406e1` (the JUnit file digest was not computed).
+
+### Full CI run 48979344634 (`ci full`, `workflow_dispatch`, conclusion `failure`)
+
+SHA `d3e29d6d362cc35254c487eb8afd6aeebc1c6934` is the head of branch `af-w2-08-gate-tests-workflow` (PR 1691, open), **not a `development` commit**. No `push` run of `governance-fast` exists for it on `development`, so it is not a checkpoint run under section 1.8.
+
+Source: `gh run view 48979344634 --log-failed`. Successful jobs include `diag-final-external-proof`, `durable-diagnostics-external-proof`, `platform-plugin-windows-e2e` and the `rest` and `runtime-qual-5e` shards. The `gate-tests` job failed only as the aggregate of the shards. Test nodes: 85 (79 failures and 6 errors), equal to the sum of the shard summaries.
+
+No node below has an ENV or OUT proof, so under the AFS-W2-05 rule each maps to AFS-W3-22. "No row" means no matching register row was established here. Paths are under `tests/unit/`.
+
+| Group (job) | Nodes | Count | Cause as observed or reported | Register row | Owner / open repair |
+| --- | --- | ---: | --- | --- | --- |
+| `getattr` gate (`gate-governance-tier`, `gate-governance-wiring`) | script `check_harness_no_getattr.py`, no pytest node | 0 | the only failure found in the log of either job | KR-43 | AFS-W3-22 |
+| NPSC-5F and EE-final drift, nested frozen suites (`runtime-qual-5f-r1`, `-r2`, `-r3`) | `test_npsc5f_r1_final_*` 1, `test_npsc5f_r2_final_*` 3, `test_npsc5f_r3_final_governed_evidence_export` 4 | 8 | protected production drift since the qualified baselines and suites that aggregate it; PR 1701 reports it also on `development`; needs requalification | no row | AFS-W3-22 |
+| Same family (`runtime` shard) | `test_npsc5f_final_evidence_plane_qualification` 4, `_p0_*` 1, `_r1_durable_*resignoff` 1, `_r1_event_spine_*` 2, `_r3_final_h1_*` 2, `_r4_final_historical_*` 1, `_r4_final_reconstruction_quality_*` 2, `test_ee_final_*` 1 | 14 | drift as above; `head_matches_origin_development` compares the branch head with `development`; `persist_before_optional_sink` is reported by PR 1701 as a test-fake defect | no row | AFS-W3-22 (PR 1701 covers only the test-fake node) |
+| Architecture guards (`runtime` shard) | `gr10_r13_r4` 8 (6 errors), `adr3_imp_05` 2, `dg001b4_pre_b5` 6, `npsc42_h1` 1, `npsc4_1` 1, `eec1` 1, `resilience_w2` 2, `ee_a2_h3` 1, `p0_bypass_inventory` 2, `u1_application_scenario_entry` 1, `repository_quality_gate` 1 | 26 | per PR 1690 and PR 1701: boundary violations, stale guards and test fixtures; not re-verified here | no row | AFS-W3-22-R1 (guard reds) |
+| Architecture and EBH (`applications`, `governance-quality`) | `test_npsc1_harness_host_execution_surface` 1, `test_venv_bundle_*` 1, `test_ebh_4_r1_*` 1, `test_ebh_2b_*` 1 | 4 | per PR 1690 and PR 1701 | no row | AFS-W3-22-R1 |
+| MCP serving (`applications`, `integrations`) | `test_mcp_catalog_e2e_hung_server_qualification` 11, `test_tool_life_x_l3_r1_consolidated_qualification` 2, `test_tool_life_x_l3_r2_mcp_host_lifecycle_qualification` 6 | 19 | `ConnectError` or missing result; PR 1691 reports a fixture that prints the port before the server listens | no row | AFS-W2-08 P18 |
+| LLM guardrail engines (`integrations`) | `test_chained_backend` 2, `test_nemo_guardrails` 1 | 3 | `llm_guard` and `nemo_guardrails` engines not available; PR 1691 reports no extra for them in `pyproject.toml` (ENV not proven; a dependency is an Operator decision) | no row | AFS-W3-22 |
+| Other runtime (`runtime` shard) | `test_capacity_events_gate` 3 (`active execution identity required`), `test_dependency_attempt_execution_boundary` 1, `test_obs_dg005_*` 2 (worker failed), `test_tools_side_effect_safety::test_concurrent_governance_allow_executes_once` 1 (`2 == 1`) | 7 | not classified | no row | AFS-W3-22 (not shown to be covered by P18) |
+| Other governance-quality | `test_controlled_alignment_matrix` 3, `test_check_docs_domain_pairs` 1 | 4 | not classified | no row | AFS-W3-22 |
+
+Sum: 8 + 14 + 26 + 4 + 19 + 3 + 7 + 4 = 85.
+
+### Open repair work at the time of recording
+
+None of it is merged, and no full run after it was observed.
+
+| Work | State observed | Covers |
+| --- | --- | --- |
+| AFS-W3-22-R1, guard reds; supersedes PR 1690 and PR 1701 | local branch `afs-w3-22-guard-reds` had no commit over `d0f2a205e`; not pushed. PR 1690 and PR 1701 open | guard and EBH groups |
+| AFS-W2-08 P18 | local branch `afs-w2-08-p18`, commit `66f6904a1` (merged with `development` as `a66b69894`); not pushed | MCP fixtures, gate probes, create race |
+| PR 1691 | open, head `d3e29d6d3`; Operator-tier path `.github/workflows/unit-tests.yml` | gate-tests shards, history, extras, PostgreSQL service |
 
 ## 4. Gate
 

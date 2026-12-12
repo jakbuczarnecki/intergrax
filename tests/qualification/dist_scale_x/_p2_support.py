@@ -9,12 +9,11 @@ import socket
 import subprocess
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
 
 import pytest
-
 from tests.qualification.dist_scale_x.evidence_manifest import (
     DistScaleXEvidenceManifest,
     catalog_integrity_digest,
@@ -22,8 +21,6 @@ from tests.qualification.dist_scale_x.evidence_manifest import (
 )
 from tests.qualification.dist_scale_x.evidence_schema import (
     DistScaleXEvidenceRecord,
-    DistScaleXMetricsSnapshot,
-    EvidenceDisposition,
 )
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -35,9 +32,18 @@ P2_RABBIT_PORT = 5672
 P2_RABBIT_USER = "intergrax"
 P2_RABBIT_PASS = "intergrax"
 
-LOCK_ENV_DEFINITION = (
+_LOCK_ENV_BASE = (
     "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; "
     "DSN postgresql://intergrax:intergrax@localhost:5434/intergrax"
+)
+# A run on another environment (for example native PostgreSQL 17 without Docker) must say so in every record and
+# manifest; the locked label alone would claim the Docker profile. Set to a short free text, no secrets.
+P2_ACTUAL_ENV_LABEL_ENV = "DIST_SCALE_X_ACTUAL_ENV_LABEL"
+_ACTUAL_ENV_LABEL = os.environ.get(P2_ACTUAL_ENV_LABEL_ENV, "").strip()
+LOCK_ENV_DEFINITION = (
+    f"{_LOCK_ENV_BASE}; ACTUAL RUN ENVIRONMENT (out of locked profile): {_ACTUAL_ENV_LABEL}"
+    if _ACTUAL_ENV_LABEL
+    else _LOCK_ENV_BASE
 )
 LOCK_TOPOLOGY_TEMPLATE = (
     "LKW-qual: DocumentStoreTaskWorker OS processes + PostgreSQL DocumentStore + RabbitMQ M; "

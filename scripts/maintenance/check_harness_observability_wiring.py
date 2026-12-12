@@ -76,6 +76,9 @@ def _audit_product_host_auditability() -> int:
     # A product host requires a composition-bound cursor secret; this audit issues no
     # cursor that outlives the process, so an ephemeral one satisfies the contract.
     os.environ.setdefault("INTERGRAX_DIAGNOSTIC_PROBLEM_LIST_CURSOR_SECRET", secrets.token_hex(32))
+    # The strict product composition refuses to start without a critical-action signing secret. The audit
+    # generates a random process-local one (never logged, never written to disk); an operator value wins.
+    os.environ.setdefault("INTERGRAX_CRITICAL_ACTION_SIGNING_KEY", "obs-audit-" + secrets.token_urlsafe(32))
 
     environment = ApplicationEnvironmentProfile.product_defaults(profile_id="obs.auditability.product")
     environment.execution_mode = ExecutionMode.BALANCED

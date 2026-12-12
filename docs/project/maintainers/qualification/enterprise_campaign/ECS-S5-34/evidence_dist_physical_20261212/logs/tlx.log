@@ -1,0 +1,7 @@
+..........F........                                                      [100%]
+================================== FAILURES ===================================
+_____________ test_pg_bounded_query_cancel_during_streamed_fetch ______________
+tests\unit\tools\providers\test_tool_life_x_l3_physical_postgresql_qualification.py:239: in test_pg_bounded_query_cancel_during_streamed_fetch
+    assert cancel_error is not None
+E   assert None is not None
+1 failed, 18 passed in 30.80s

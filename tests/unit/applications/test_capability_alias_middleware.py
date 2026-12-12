@@ -4,10 +4,8 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
-
 import pytest
-
+from intergrax.applications._shared.capability_alias_middleware import CapabilityAliasMiddleware
 from intergrax.applications.contracts.capability_alias import (
     CAPABILITY_ALIAS_REDIRECT_KEY,
     CapabilityAlias,
@@ -15,7 +13,14 @@ from intergrax.applications.contracts.capability_alias import (
 )
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.execution_mode import ExecutionMode
-from intergrax.applications._shared.capability_alias_middleware import CapabilityAliasMiddleware
+from intergrax.contracts.execution_identity import (
+    bind_active_execution_identity,
+    mint_attempt_id,
+    mint_execution_id,
+    mint_run_id,
+    mint_task_id,
+    reset_active_execution_identity,
+)
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.runtime.hooks.hook_context import HookAction
 from intergrax.runtime.hooks.hook_point import HookPoint
@@ -27,6 +32,17 @@ from intergrax.runtime.middleware.pipeline import MiddlewarePipeline
 from intergrax.runtime.task.task import Task, TaskContext
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
+
+
+@pytest.fixture(autouse=True)
+def _active_execution_identity():
+    token = bind_active_execution_identity(
+        run_id=mint_run_id(),
+        attempt_id=mint_attempt_id(),
+        execution_id=mint_execution_id(),
+    )
+    yield
+    reset_active_execution_identity(token)
 
 
 @pytest.mark.asyncio
@@ -47,7 +63,7 @@ async def test_middleware_redirects_capability_on_intake() -> None:
     middleware = CapabilityAliasMiddleware(environment=env)
     ctx = nexus_lifecycle_hook_context(
         Task(
-            task_id="run-1",
+            task_id=mint_task_id(),
             tenant_id="t1",
             user_id="u1",
             message="hello",
@@ -81,7 +97,7 @@ async def test_lifecycle_coordinator_persists_redirect_to_task() -> None:
     pipeline = MiddlewarePipeline(middleware=[CapabilityAliasMiddleware(environment=env)])
     coordinator = NexusLifecycleHookCoordinator(pipeline)
     task = Task(
-        task_id="run-2",
+        task_id=mint_task_id(),
         tenant_id="t1",
         user_id="u1",
         message="hello",

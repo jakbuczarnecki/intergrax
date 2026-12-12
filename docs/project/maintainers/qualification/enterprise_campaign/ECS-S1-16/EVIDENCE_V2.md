@@ -16,6 +16,20 @@
 fails 4 tests, caused by `development` (#1649), not by this branch (F-3 reopened, outside this task's write set). The
 owner table, F-1, F-2, F-4 and F-5/F-6 are delivered below. The independent statement is not written here.
 
+## Merge of `development` on 2026-12-12 (item stays NOT ACCEPTED)
+
+- [INDEPENDENT_VERDICT.md](INDEPENDENT_VERDICT.md) gives **NOT ACCEPTED** (V-1..V-7) on this record. Merging the pull
+  request publishes the record only; it does not accept ECS-S1-16.
+- On 2026-12-12 `origin/development` at `becd3238eea828e198946ea711872d1dd83a77eb` was merged into the branch (branch
+  head before the merge: `5ce645866ea1c38d054106607b1b223c34e9221a`).
+- One conflict, in `_prod_delta_disposition.py`. `development`'s file is taken unchanged: #1693 (ECS-S2-01-RP2) added
+  its own disposition row for `sqlite_provider_invocation_store.py` (`_afs_w2_09_prod_delta.py`), which supersedes
+  this branch's `_ECS_S1_16_ROWS`. This branch no longer changes that file (the CRLF form of V-5 is gone with it). The
+  F-1 text and section 2 below describe the pre-merge tree.
+- The results below are of `60e7d0f6c`, not of the merged tree. Set D was not rerun after the merge, and neither were
+  sets A, B, C and E; no result is claimed for the merged tree. #1693 also re-pinned COMPAT-X, but without a rerun of
+  set D this record does not change F-3 or R19 element 2.
+
 ## 1. Required gate set (F-5)
 
 1. The policy's `required_checks` (`governance/merge_policy/protected_paths.yaml`, identical at every merge of the

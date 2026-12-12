@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -14,6 +15,7 @@ from intergrax.agent_distribution.deployment import RuntimeDeploymentAdapter
 from intergrax.agent_distribution.package_trust import AgentPackageTrustCoordinator
 from intergrax.agent_distribution.revision_trust_admission import (
     assert_revision_packages_trust_admissible,
+    reassert_stored_attestation,
 )
 from intergrax.agent_distribution.runtime_revision import MaterializationTopology, RuntimeRevision
 from intergrax.agent_distribution.sqlite_stores import SqliteAgentDistributionStoreBundle
@@ -404,6 +406,10 @@ def _serving_revision_admission_builder(
                 revocation_state=serving_package_trust.revocation_state_source(),
                 policy=serving_package_trust.policy_source(),
                 evaluated_at=serving_package_trust.evaluation_time_source(),
+                verify_attestation=partial(
+                    reassert_stored_attestation,
+                    verifier=serving_package_trust.attestation_verifier,
+                ),
             )
 
         return _admit

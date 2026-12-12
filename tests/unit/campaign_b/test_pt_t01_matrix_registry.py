@@ -51,14 +51,14 @@ def test_pt_t01_conditional_rows_have_reason_and_mapping() -> None:
 
 def test_pt_t01_disposition_counts() -> None:
     counts = Counter(row.status for row in PT_T01_MATRIX)
-    assert counts["ACTIVE"] == 16
-    assert counts["HELD_OUT"] == 1
+    assert counts["ACTIVE"] == 17
+    assert counts["HELD_OUT"] == 0
     assert counts["CONDITIONAL"] == 1
 
 
 def test_pt_t01_held_out_ids() -> None:
     held = {row.nt_id for row in PT_T01_MATRIX if row.status == "HELD_OUT"}
-    assert held == {"NT-07"}
+    assert held == set()
 
 
 def test_pt_t01_unknown_disposition_rejected() -> None:
