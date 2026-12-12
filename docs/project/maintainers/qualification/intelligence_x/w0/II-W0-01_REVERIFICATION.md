@@ -7,7 +7,7 @@ This record re-verifies the documentary closure of II-W0-01 (OD-II-W0-A-CLOSURE-
 ## 1. Candidate identity
 
 - Baseline: `origin/development` = `b0350ca2f78afe7fef0cf917f027e4444097c254`.
-- Reviewed HEAD: the commands in section 2 ran on the record branch at `43e033d504f63205092da286d90149d9afebeb07`, whose only change over the baseline is this record (parent `b0350ca2f`); the checked tree is therefore the baseline tree.
+- Reviewed HEAD: the commands in section 2 ran on the record branch at `43e033d504f63205092da286d90149d9afebeb07`, whose only change over the baseline is this record (parent `b0350ca2f`); the checked tree is therefore the baseline tree. The PR head `a5ff9a3db22d4fb6a6d85cabbf9b596f53b0cc16` differs from the baseline `b0350ca2f` only by this record (orchestrator check: `git diff --stat b0350ca2f a5ff9a3` shows only this file changed), so the checked tree equals the baseline tree.
 - Accepted document: `docs/project/maintainers/qualification/intelligence_x/w0/II-W0-01_LAYER_TIER_BOUNDARIES.md`.
 - Accepted blob (register): `a16bd1c7718ae2e9ddd2d5becb77dc8d62335dd6`.
 - Current blob at baseline (`git rev-parse HEAD:<path>`): `a16bd1c7718ae2e9ddd2d5becb77dc8d62335dd6`.
@@ -23,10 +23,10 @@ This record re-verifies the documentary closure of II-W0-01 (OD-II-W0-A-CLOSURE-
 | 4 | `uv run python scripts/check_no_upward_application_imports.py` | 0 | `no upward application imports: OK` |
 | 5 | `grep -rnE "^\s*(from\|import) agents(\.\|\s\|$)" intergrax --include=*.py` | 0 (no output) | 0 hits: intergrax/ does not import agents/ |
 | 6 | `grep -rnE "^\s*(from\|import) applications" agents intergrax --include=*.py` | 0 (no output) | 0 hits: no import of applications/ from agents/ or intergrax/ |
-| 7 | `test -f` on the four cited documents; `git rev-parse HEAD:<path>` | 0 | all exist (below) |
+| 7 | `test -f` on all five pinned files; `git rev-parse HEAD:<path>` | 0 | all five exist (below) |
 | 8 | `ls intergrax/intelligence` | 2 | directory absent (no Intelligence monolith) |
 
-Cited documents (all present). The source table of the accepted matrix (lines 15-19) pins five blobs, four of which are cited by documents the matrix rows rely on, the fifth being the Master Plan. Current blob against pinned blob:
+Pinned documents (all five present; step 7 ran `test -f` on each path, the Master Plan included, exit 0 for all). The source table of the accepted matrix (lines 15-19) pins five blobs, four of which are cited by documents the matrix rows rely on, the fifth being the Master Plan. Current blob against pinned blob:
 
 | Document | Pinned (accepted) blob | Current blob | Status |
 |----------|------------------------|--------------|--------|
@@ -50,7 +50,7 @@ No repository link checker for markdown exists under `scripts/`; path existence 
 - Negative oracle:
   - Physical tier insertion: none; no Tier-4 or `intergrax/intelligence/` package (step 8). PASS.
   - Reverse import: none (steps 2-6). PASS.
-  - Second execution root: no change to the accepted architecture sources; a runtime proof of the single Execution root is out of scope of this documentary re-verification and is carried below. PASS (documentary).
+  - Second execution root: `INTEGRAX_INTELLIGENCE.md` and `UNIFIED_EXECUTION_ARCHITECTURE.md` are unchanged; the drifted sources (`UNIFIED_EXECUTION_RUNTIME.md`, `SYSTEM_INVARIANTS.md`, the Master Plan) are still consistent per section 2; a runtime proof of the single Execution root is out of scope of this documentary re-verification and is carried below. PASS (documentary).
 
 ## 4. Carried accepted limitations (all non-blocking, source: `II-W0-A_CLOSURE_MATRIX.md`)
 
