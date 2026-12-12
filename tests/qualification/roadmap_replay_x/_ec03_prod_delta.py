@@ -12,6 +12,18 @@ EC03_LKW_POLICY_WIRING_PATH: Final[str] = (
 )
 # Owner witness settlement (T-IGX-075-D); path-exact — not a general EC03 qualification head.
 EC03_LKW_REPLAY_QUALIFICATION_HEAD: Final[str] = "5d0b6c67bf960283cde669daf9ec878d3466a202"
+# ECS-S2-03: the five former LKW residuals (witness RED at the EC03 replay head) were re-run green at this
+# revision of `development`; path-exact, not a general EC03 qualification head. Not an independent replay.
+EC03_RESIDUAL_SETTLEMENT_HEAD: Final[str] = "4cc2afcb9f384ca3ab8a3b541b22d408307167a2"
+EC03_SETTLED_RESIDUAL_PATHS: Final[frozenset[str]] = frozenset(
+    {
+        "applications/governed_contractor_application/host/environment_profile.py",
+        "applications/governed_contractor_application/tests/host/test_governed_contractor_host_smoke.py",
+        "intergrax/runtime/execution/lab_reference_agent_runtime.py",
+        "intergrax/runtime/nexus/agents/reference_harness_runtime.py",
+        "intergrax/scaffold/canonical_host_templates.py",
+    }
+)
 _EC03_EVIDENCE: Final[str] = (
     "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_03_4dc76c0e/REPLAY_UNSCOPED_PATHS.jsonl"
 )
@@ -22,12 +34,12 @@ type Ec03ProdDeltaBatch = tuple[str, ...]
 EC03_PROD_DELTA_BATCHES: Final[tuple[Ec03ProdDeltaBatch, ...]] = (
     (
         "applications/governed_contractor_application/host/environment_profile.py",
-        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-082-A.md, T-IGX-083-A.md; witness=RED",
+        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-082-A.md, T-IGX-083-A.md; witness=PASS",
         "applications/governed_contractor_application/tests/host/test_governed_contractor_host_smoke.py",
     ),
     (
         "applications/governed_contractor_application/tests/host/test_governed_contractor_host_smoke.py",
-        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-082-A.md, T-IGX-083-A.md, T-IGX-097-B.md; witness=RED",
+        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-082-A.md, T-IGX-083-A.md, T-IGX-097-B.md; witness=PASS",
         "applications/governed_contractor_application/tests/host/test_governed_contractor_host_smoke.py",
     ),
     (
@@ -104,17 +116,17 @@ EC03_PROD_DELTA_BATCHES: Final[tuple[Ec03ProdDeltaBatch, ...]] = (
     ),
     (
         "intergrax/runtime/execution/lab_reference_agent_runtime.py",
-        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-043-A.md; witness=RED",
+        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-043-A.md; witness=PASS",
         "tests/unit/agents/test_reference_harness_strict.py",
     ),
     (
         "intergrax/runtime/nexus/agents/reference_harness_runtime.py",
-        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-076-A.md; witness=RED",
+        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-076-A.md; witness=PASS",
         "tests/unit/agents/test_reference_harness_strict.py",
     ),
     (
         "intergrax/scaffold/canonical_host_templates.py",
-        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-076-A.md; witness=RED",
+        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-076-A.md; witness=PASS",
         "tests/unit/applications/test_scaffold_product_lifecycle.py",
     ),
     (

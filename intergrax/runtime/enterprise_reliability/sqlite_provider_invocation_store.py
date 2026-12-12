@@ -26,6 +26,7 @@ from intergrax.contracts.provider_invocation_store import (
     ProviderInvocationOutcomeConflictError,
     ProviderInvocationPersistenceError,
     ProviderInvocationStore,
+    ProviderInvocationStoreError,
     provider_invocation_outcomes_equivalent,
     provider_invocations_equivalent,
 )
@@ -34,6 +35,11 @@ from intergrax.runtime.attestation.canonical_json import canonical_json_text
 _SCHEMA_META_KEY = "schema_version"
 _UNCERTAIN_WRITE_META_KEY = "durable_write_uncertain"
 _SCHEMA_VERSION = "2"
+_LEGACY_SCHEMA_VERSION = "1"
+# Rows written before tenant identity existed (schema 1) carry this marker. A tenant id is never empty, so no tenant
+# read can match such a row and no tenant can claim or complete its invocation id.
+_LEGACY_TENANT_MARKER = ""
+_TENANT_TABLES = ("provider_invocation_intents", "provider_invocation_outcomes")
 
 _REQUIRED_TABLES = frozenset(
     {
@@ -42,6 +48,12 @@ _REQUIRED_TABLES = frozenset(
         "provider_invocation_outcomes",
     },
 )
+
+
+def _require_tenant(tenant_id: str) -> str:
+    if not isinstance(tenant_id, str) or not tenant_id.strip():
+        raise ProviderInvocationStoreError("tenant_id is required to read provider invocation records")
+    return tenant_id.strip()
 
 
 def _encode_invocation(invocation: ProviderInvocation) -> str:
@@ -251,6 +263,31 @@ class SQLiteProviderInvocationStore(ProviderInvocationStore):
                 "failed to persist durable provider invocation write-uncertainty marker",
             ) from exc
 
+    @staticmethod
+    def _migrate_v1_to_v2(conn: sqlite3.Connection) -> None:
+        """Add tenant columns; legacy rows get the marker and stay invisible to every tenant."""
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            for table in _TENANT_TABLES:
+                columns = {row[1] for row in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+                if "tenant_id" not in columns:
+                    conn.execute(
+                        f"ALTER TABLE {table} ADD COLUMN tenant_id TEXT NOT NULL DEFAULT '{_LEGACY_TENANT_MARKER}'",
+                    )
+            conn.execute(
+                "UPDATE provider_invocation_store_meta SET value = ? WHERE key = ?",
+                (_SCHEMA_VERSION, _SCHEMA_META_KEY),
+            )
+            conn.commit()
+        except sqlite3.Error as exc:
+            try:
+                conn.rollback()
+            except sqlite3.Error:
+                pass
+            raise ProviderInvocationPersistenceError(
+                f"provider invocation store migration failed:{exc}",
+            ) from exc
+
     def _bootstrap_schema(self) -> None:
         with self._managed_connection() as conn:
             if not self._had_existing_content:
@@ -280,6 +317,9 @@ class SQLiteProviderInvocationStore(ProviderInvocationStore):
                 raise ProviderInvocationPersistenceError(
                     "missing provider invocation store schema metadata",
                 )
+            if version == _LEGACY_SCHEMA_VERSION:
+                self._migrate_v1_to_v2(conn)
+                version = _SCHEMA_VERSION
             if version != _SCHEMA_VERSION:
                 raise ProviderInvocationPersistenceError(
                     f"unsupported provider invocation store schema:{version}",
@@ -361,9 +401,14 @@ class SQLiteProviderInvocationStore(ProviderInvocationStore):
                 try:
                     conn.execute("BEGIN IMMEDIATE")
                     row = conn.execute(
-                        "SELECT payload FROM provider_invocation_intents WHERE invocation_id = ?",
+                        "SELECT payload, tenant_id FROM provider_invocation_intents WHERE invocation_id = ?",
                         (invocation.invocation_id,),
                     ).fetchone()
+                    if row is not None and row["tenant_id"] != invocation.tenant_id:
+                        self._connection_rollback(conn)
+                        raise ProviderInvocationConflictError(
+                            f"provider invocation conflict:{invocation.invocation_id}",
+                        )
                     if row is not None:
                         existing = _decode_invocation(row["payload"])
                         if provider_invocations_equivalent(existing, invocation):
@@ -415,6 +460,7 @@ class SQLiteProviderInvocationStore(ProviderInvocationStore):
         *,
         tenant_id: str,
     ) -> ProviderInvocation | None:
+        tenant_id = _require_tenant(tenant_id)
         with self._managed_connection() as conn:
             try:
                 row = conn.execute(
@@ -442,9 +488,14 @@ class SQLiteProviderInvocationStore(ProviderInvocationStore):
                             f"provider invocation outcome conflict:{outcome.invocation_id}",
                         )
                     row = conn.execute(
-                        "SELECT payload FROM provider_invocation_outcomes WHERE invocation_id = ?",
+                        "SELECT payload, tenant_id FROM provider_invocation_outcomes WHERE invocation_id = ?",
                         (outcome.invocation_id,),
                     ).fetchone()
+                    if row is not None and row["tenant_id"] != outcome.tenant_id:
+                        self._connection_rollback(conn)
+                        raise ProviderInvocationOutcomeConflictError(
+                            f"provider invocation outcome conflict:{outcome.invocation_id}",
+                        )
                     if row is not None:
                         existing = _decode_outcome(row["payload"])
                         if provider_invocation_outcomes_equivalent(existing, outcome):
@@ -483,6 +534,7 @@ class SQLiteProviderInvocationStore(ProviderInvocationStore):
         *,
         tenant_id: str,
     ) -> ProviderInvocationOutcome | None:
+        tenant_id = _require_tenant(tenant_id)
         with self._managed_connection() as conn:
             try:
                 row = conn.execute(
