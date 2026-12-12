@@ -34,3 +34,14 @@ Notes: RM:2021 (EBH-2F) is a REJECTION entry and RM:2032 (EBH-2G) is a BLOCKED e
 ## Cross-check by the implementer
 
 Read at `2695eac3a` (plus commit 1 for RM:2019 and RM:2043): RM:2014, 2015, 2017, 2019, 2021, 2031, 2032, 2037, 2043; `EDER_D_0542_GATE_RUN.txt` (command, SHA `e568efca3...`, exit code 0); ECS-S5-16 `V_AUD_INDEPENDENT_VERIFICATION.md` lines 4, 8, 14, 33. All nine verdicts agree. One inexactness found: see the note in `EDER_CLOSURE_RECORD_AFS_W2_03_D.md` (2026-12-12). Direction check for 0502: RM:2043 states the QINF closure "Unblocked HARNESS-W4" and RM:2019 tracks QINF as mandatory after W3; so QINF is the prerequisite and W4 the dependent, as now worded.
+
+## Second read of EDER-D-0489 and EDER-D-0502 (2026-12-12)
+
+- Reader role: `igx-reviewer` agent `a8931ea66c841d809`, read-only, a different agent from the first reader and not the author of the roadmap text. It read exact blobs at `94f571c60dfd562678b12587a7e79d02c145782d` (`development`, includes the two roadmap wording fixes of the previous PR).
+- EDER-D-0489: CLOSE. RM:2019 reads "Final W3/Q2 recertification qualified, no independence implied (DP-05)"; the row claims no independent audit, so the closure condition is met.
+- EDER-D-0502: CLOSE. RM:2043 reads "HARNESS-QINF-01 is a prerequisite of HARNESS-W4; this closure releases that prerequisite only". RM:214, 352, 396, 445, 446, 1018, 1077, 2019 and 2044 do not contradict it.
+- Check result: `scripts/governance/check_enterprise_debt_register.py` run on the register blob of `94f571c60` by the orchestrator: exit 0.
+- Validity: the read holds only while RM:2019 and RM:2043 are unchanged from `94f571c60`; the closing PR verifies that and does not edit the roadmap.
+- Limits (same as the first read): the reader is an agent of the same programme, not organisationally independent, and this is not a G6 audit.
+- Side finding (not part of the verdicts, to be corrected separately): RM:2043 and RM:445 say "Independent exact-SHA audit accepted" for HARNESS-QINF-01 with no linked audit record, while RM:396 says no independence is implied. This read did not resolve it.
+- Register effect: the nine rows are closed in the register by the PR that adds this section (first read for 0480, 0483, 0484, 0485, 0490, 0493, 0542; this second read for 0489 and 0502).
