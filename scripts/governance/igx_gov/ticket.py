@@ -57,20 +57,48 @@ def gate_profile_refusal(profile: str, env: dict[str, str] | os._Environ[str] | 
     )
 
 
-def run_ticket(*, profile: str = "fast", skip_smoke: bool = False) -> int:
+def _evidence_mode(profile: str, no_reuse: bool) -> str | None:
+    """``reuse`` / ``record`` for the smoke profile only (the one prepush pytest run); other profiles are unchanged."""
+    from scripts.governance.igx_gov import prepush_evidence  # noqa: PLC0415
+
+    if profile != "smoke":
+        return None
+    why = prepush_evidence.reuse_refusal(os.environ, no_reuse)
+    if why == "CI always runs fresh":
+        print(f"[INFO] prepush evidence: ran fresh, {why}")
+        return None
+    return "record" if why else "reuse"
+
+
+def run_ticket(*, profile: str = "fast", skip_smoke: bool = False, no_reuse: bool = False) -> int:
     refusal = heavy_profile_refusal(profile)
     if refusal:
         print(f"[ERROR] {refusal}", file=sys.stderr)
         return 2
     previous = os.environ.get(CHECKPOINT_ENV)
+    previous_mode = os.environ.pop("IGX_PREPUSH_EVIDENCE", None)  # never inherited: prepush decides it
     os.environ[CHECKPOINT_ENV] = "prepush"  # the gate's own pytest runs are the agreed checkpoint
+    mode = _evidence_mode(profile, no_reuse)
+    if mode:
+        os.environ["IGX_PREPUSH_EVIDENCE"] = mode
     try:
         return _run_ticket(profile=profile, skip_smoke=skip_smoke)
     finally:
+        os.environ.pop("IGX_PREPUSH_EVIDENCE", None)
+        if previous_mode is not None:
+            os.environ["IGX_PREPUSH_EVIDENCE"] = previous_mode
         if previous is None:
             os.environ.pop(CHECKPOINT_ENV, None)
         else:
             os.environ[CHECKPOINT_ENV] = previous
+
+
+def _pytest_stage(profile: str) -> str:
+    if profile == "fast":
+        return "not part of the fast profile"
+    if profile == "smoke":
+        return "see the [evidence] line above (reused evidence or ran)"
+    return "ran now (no evidence reuse for this profile)"
 
 
 def _run_ticket(*, profile: str, skip_smoke: bool) -> int:
@@ -118,5 +146,6 @@ def _run_ticket(*, profile: str, skip_smoke: bool) -> int:
                 file=sys.stderr,
             )
 
+    print(f"[INFO] prepush stages: non-pytest checks ran now; pytest: {_pytest_stage(profile)}")
     print("[INFO] igx_gov prepush: OK")
     return 0
