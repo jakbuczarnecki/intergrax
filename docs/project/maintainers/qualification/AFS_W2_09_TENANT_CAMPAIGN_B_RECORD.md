@@ -1,7 +1,7 @@
 # AFS-W2-09 Tenant campaign B record (NT-01..NT-16)
 
 Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W2-09). Legacy ref: PT-T01.
-Base: `development` at 6003cb0db (AFS-W3-18 and AFS-W3-19 merged). Registry SSOT: `tests/unit/campaign_b/_pt_t01_matrix.py`.
+Base: `development` at 4cc2afcb9 (AFS-W3-18 and AFS-W3-19 merged). First run at 6003cb0db; this revision re-measures the three HELD_OUT rows. Registry SSOT: `tests/unit/campaign_b/_pt_t01_matrix.py`.
 
 ## Run
 
@@ -15,10 +15,10 @@ One `uv run pytest -q` over the registry and contract files of `tests/unit/campa
 | NT-02 | A4-015 | ACTIVE | PASS |
 | NT-03 | A4-026 | ACTIVE | PASS |
 | NT-04a | A4-027 | ACTIVE | PASS |
-| NT-04b | A4-026 | HELD_OUT | NOT RUN: reserved Operator decision Q-T01-01 |
+| NT-04b | A4-026 | ACTIVE | PASS (`tests/unit/architecture/test_nt_ten_10_3_default_tenant_detector.py`: AST detector over field defaults, keyword, argument and `or` fallbacks across `intergrax`, `agents`, `applications`; seeded negative flags every pattern; live allowlist empty) |
 | NT-05 | A4-037 | ACTIVE | PASS |
 | NT-06 | A4-007 | ACTIVE | PASS |
-| NT-07 | A2-049 | HELD_OUT | NOT RUN: reserved Operator decision Q-T01-01 |
+| NT-07 | A2-049 | HELD_OUT | NOT FIXED: defect reproduces; fix is in the trace_x classification file (see below) |
 | NT-08 | A6-007 | CONDITIONAL (PT-WD owns) | PASS (mapped test) |
 | NT-09 | X-ESC-E2 | ACTIVE | PASS |
 | NT-10 | X-TLX | ACTIVE | PASS |
@@ -27,10 +27,22 @@ One `uv run pytest -q` over the registry and contract files of `tests/unit/campa
 | NT-13 | X-A8-003 | ACTIVE | PASS |
 | NT-14 | X-S2b | ACTIVE | PASS |
 | NT-15 | X-ESC-E4 | ACTIVE | PASS |
-| NT-15e | X-ESC-E5 | HELD_OUT | NOT RUN: conditional PT-WF part JG-5b, Q-WF-15 undecided |
+| NT-15e | X-ESC-E5 | ACTIVE | PASS (`tests/unit/runtime/enterprise_reliability/test_afs_w3_18_provider_invocation_tenant.py`) |
 | NT-16 | A7-031 | ACTIVE | PASS |
 
-14 ACTIVE rows and the mapped NT-08 test pass. The three HELD_OUT rows have no test to run or make pass; their code under test is test support outside this item's scope (`tests/qualification/tenant_x/_r1_silent_substitution.py`, `tests/qualification/trace_x/_trace_x_p6_restart_resume_classification.py`) or an undecided conditional work package. The acceptance "NT-01..NT-16 PASS" is therefore not met for NT-04b, NT-07 and NT-15e; they need an Operator disposition (fixer ticket or accepted residual).
+16 ACTIVE rows and the mapped NT-08 test pass; NT-07 stays HELD_OUT.
+
+### NT-15e (KR-37)
+
+The contract and store tenant fields landed with AFS-W3-18 (#1619). Remaining gap closed here: AFS-W3-18 bumped the SQLite schema to 2 in place and refused any schema-1 file, so legacy data had no migration. The store now migrates schema 1 to 2 (`ALTER TABLE ... ADD COLUMN tenant_id NOT NULL DEFAULT ''`, version row updated in one transaction, the pattern of `intergrax/experiments/store.py`). Legacy rows carry the empty tenant marker: no tenant read matches them, and no tenant can claim or complete a legacy `invocation_id` (conflict error). SQLite reads with a missing or blank `tenant_id` raise `ProviderInvocationStoreError`. RED before the change: 4 failed (migration, legacy claim, blank-tenant reads x2). GREEN after: 41 passed (tenant file and `test_prod_q_r1_pis_01_provider_invocation_store.py`). The AFS-W3-18 negatives (cross-tenant read, claim and complete, restart isolation) pass for sqlite, host memory and the test double.
+
+### NT-04b
+
+The held reason named the TENANT-X R1 regex scan (seven fixed files). The A4-027 detector-scope requirement (FRZ-TEN-10, NT-TEN-10-3) is the AST detector `tests/unit/architecture/_tenant_default_detector.py`, already extended to class-body field defaults, keyword and argument defaults, `get` defaults and `or "default"` fallbacks over the whole product tree. Its seeded fixture flags all 11 patterns and the live tree has no hit. The row is mapped to that gate. The R1 regex scan file was not changed and remains narrower; it is not the A4-027 gate.
+
+### NT-07 and Q-T01-01
+
+Q-T01-01 asks who owns the fixer for the two test-support files (fixer ticket or accepted residual). It changes no requirement. NT-04b needed no fixer (above). NT-07 reproduces: `_INVENTORIED_RESTART_RESUME_PATHS` in `tests/qualification/trace_x/_trace_x_p6_restart_resume_classification.py` is `discover_restart_resume_path_keys()` at import, so a new real file with a marker under `intergrax/runtime/execution/` or `intergrax/contracts/execution_continuation` inventories itself and classifies as A_CANONICAL_RESUME. The fix is a committed inventory snapshot in that file plus an owner-reviewed update path. AFS-W2-09 may not edit trace_x classification files (another worker measures them), so no scenario was added and nothing was relaxed.
 
 ## Tenant-propagation gate emitter
 

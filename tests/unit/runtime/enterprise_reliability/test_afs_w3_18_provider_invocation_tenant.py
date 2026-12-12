@@ -18,6 +18,7 @@ from intergrax.contracts.provider_invocation_store import (
     ProviderInvocationOutcomeConflictError,
     ProviderInvocationPersistenceError,
     ProviderInvocationStore,
+    ProviderInvocationStoreError,
 )
 from intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store import (
     SQLiteProviderInvocationStore,
@@ -125,10 +126,10 @@ def test_sqlite_tenant_isolation_survives_restart(tmp_path: Path) -> None:
     assert reopened.get_invocation("inv-1", tenant_id="tenant-a") is not None
 
 
-def test_sqlite_store_without_tenant_columns_fails_closed(tmp_path: Path) -> None:
+def _legacy_v1_database(path: Path) -> None:
+    """A pre-tenant (schema 1) store holding one intent and one outcome without tenant identity."""
     import sqlite3
 
-    path = tmp_path / "pis.sqlite"
     conn = sqlite3.connect(path)
     conn.executescript(
         "CREATE TABLE provider_invocation_store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);"
@@ -138,6 +139,71 @@ def test_sqlite_store_without_tenant_columns_fails_closed(tmp_path: Path) -> Non
         "(invocation_id TEXT PRIMARY KEY, payload TEXT NOT NULL);"
         "INSERT INTO provider_invocation_store_meta VALUES ('schema_version', '1');",
     )
+    legacy_payload = (
+        '{"schema_version":"provider_invocation.v1","invocation_id":"inv-legacy","provider_id":"provider",'
+        '"operation":"operation","task_id":"task","run_id":"run","request_digest":"digest",'
+        '"started_at":"2026-01-01T00:00:00Z"}'
+    )
+    conn.execute("INSERT INTO provider_invocation_intents VALUES (?, ?)", ("inv-legacy", legacy_payload))
+    conn.execute("INSERT INTO provider_invocation_outcomes VALUES (?, ?)", ("inv-legacy", "{}"))
+    conn.commit()
+    conn.close()
+
+
+def test_legacy_schema_is_migrated_and_legacy_rows_are_never_returned(tmp_path: Path) -> None:
+    import sqlite3
+
+    path = tmp_path / "pis.sqlite"
+    _legacy_v1_database(path)
+
+    store = SQLiteProviderInvocationStore(path)
+
+    for tenant in ("tenant-a", "tenant-b"):
+        assert store.get_invocation("inv-legacy", tenant_id=tenant) is None
+        assert store.get_outcome("inv-legacy", tenant_id=tenant) is None
+    raw = sqlite3.connect(path)
+    version = raw.execute("SELECT value FROM provider_invocation_store_meta WHERE key = 'schema_version'").fetchone()
+    raw.close()
+    assert version == ("2",)
+    store.close()
+    reopened = SQLiteProviderInvocationStore(path)
+    assert reopened.get_invocation("inv-legacy", tenant_id="tenant-a") is None
+
+
+def test_legacy_rows_cannot_be_claimed_or_completed_by_any_tenant(tmp_path: Path) -> None:
+    path = tmp_path / "pis.sqlite"
+    _legacy_v1_database(path)
+    store = SQLiteProviderInvocationStore(path)
+
+    with pytest.raises(ProviderInvocationConflictError):
+        store.insert_invocation_if_absent(
+            ProviderInvocation(**_invocation_fields(invocation_id="inv-legacy")),
+        )
+    with pytest.raises(ProviderInvocationOutcomeConflictError):
+        store.put_outcome(_outcome().model_copy(update={"invocation_id": "inv-legacy"}))
+    store.put_invocation(ProviderInvocation(**_invocation_fields(invocation_id="inv-new")))
+    assert store.get_invocation("inv-new", tenant_id="tenant-a") is not None
+
+
+@pytest.mark.parametrize("tenant_id", ["", "   "])
+def test_sqlite_reads_fail_closed_without_a_tenant(tenant_id: str, tmp_path: Path) -> None:
+    path = tmp_path / "pis.sqlite"
+    _legacy_v1_database(path)
+    store = SQLiteProviderInvocationStore(path)
+
+    with pytest.raises(ProviderInvocationStoreError, match="tenant_id"):
+        store.get_invocation("inv-legacy", tenant_id=tenant_id)
+    with pytest.raises(ProviderInvocationStoreError, match="tenant_id"):
+        store.get_outcome("inv-legacy", tenant_id=tenant_id)
+
+
+def test_sqlite_store_with_an_unknown_schema_version_fails_closed(tmp_path: Path) -> None:
+    import sqlite3
+
+    path = tmp_path / "pis.sqlite"
+    _legacy_v1_database(path)
+    conn = sqlite3.connect(path)
+    conn.execute("UPDATE provider_invocation_store_meta SET value = '99' WHERE key = 'schema_version'")
     conn.commit()
     conn.close()
 
