@@ -1,0 +1,24 @@
+{
+  "accepted_exceptions": 0,
+  "accepted_exceptions_unknown_impact": 0,
+  "candidates_with_resolving_source_record": 83,
+  "exception_candidates_record_required": 334,
+  "exception_candidates_unknown_impact": 102,
+  "holds_dp02_meta_link": 434,
+  "holds_w4_05": 5,
+  "impact_by_class": {
+    "BLOCKS": 112,
+    "CONDITIONS": 325,
+    "NONE": 147,
+    "UNKNOWN": 489
+  },
+  "impact_known": 584,
+  "impact_unknown": 489,
+  "lifecycle": {
+    "CLOSED": 6,
+    "INGESTED": 875,
+    "TRIAGED": 192
+  },
+  "register_changed": false,
+  "rows": 1073
+}
