@@ -201,7 +201,7 @@ Base: `development` `c3ee10e61fbf9b793480ba4fb604054ddf478264`. Dispatched on 20
 
 The pytest exit code follows from the junit totals and the log summary line: 0 means every test passed, 1 means tests failed. The CI verdict of each profile run agrees with it: `pt_b01` is `failure`, while `pt_b02` and `pt_v03` are `success`. `--maxfail=3` cut nothing short in S03: it had 0 failures, and the 127 tests run equal the collected count. The GitHub Actions artifacts are kept for 90 days.
 
-For the runs listed here, this section updates the header (line 5).
+For the runs listed here, this section updates the header (line 5). Section 3d classifies the failures of the CI runs at `4cc2afcb9`.
 
 **R16 failures.** All three come from one cause. `applications/local_workspace_application/host/source_scope_authority.py` is unclassified in the restart/resume closed-world parity. The module was added by `057c6c934` (PR #1607, ECS-S5-39).
 
@@ -237,6 +237,49 @@ Under the AFS-W2-05 rule, a red without an ENV or OUT class maps to AFS-W3-22. I
 **Complete at `c3ee10e61`:** PT-V03. Both of its directories ran whole, neither was empty, and nothing failed.
 
 **Passing at `c3ee10e61`:** PT-B01 R08, the `dup_x` part of R15, and PT-B02 S03. These are individual cases, not complete profiles.
+
+## 3d. Failure classification of the CI runs at `4cc2afcb9`
+
+Base: `development` `4cc2afcb9f384ca3ab8a3b541b22d408307167a2`. Recorded 2026-12-12 from `gh run view <id> --json jobs` and the failed-job logs (kept under `.tmp/session/af-w2-08/`, not committed). Register compared: `known_red_register.v1.json` on `development` (42 rows, KR-01 to KR-42). The register is not edited here (PR 1664 is changing it). No CI run was dispatched for this section, and no qualification status changes.
+
+**Runs.** Run 48957395618 (`ci`, profile `full`, `4cc2afcb9`) and run 48957401098 (`ci`, profile `pt_b01`, `4cc2afcb9`) are the new runs. The recorded `pt_b01` run 48949183138 (`c3ee10e61`, section 3c) is repeated here for its failures. The recorded `pt_v03` run 48949749919 and `pt_b02` run 48949188575 (both `c3ee10e61`, section 3c) have no failing job.
+
+| Run id | Profile | SHA | Job | Conclusion | Failing node or script | Cause (one line) | Class | Owner task | Known-red row |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 48957395618 | full | `4cc2afcb9` | `gate-governance-tier` (step "Tier boundary and registry audits") | failure | `scripts/maintenance/check_harness_no_getattr.py` (exit 1) | 50 `getattr`/`setattr` violation lines (48 distinct) in 14 files, among them `scripts/observer/autonomy_observer.py` (24 lines), `testing_support/pytest_admission.py` (8), `scripts/governance/agent_merge.py:2349`, `scripts/hooks/igx_reconcile.py:2180`, `scripts/governance/igx_gov/cli.py:47`, `scripts/observer/obs_sources.py:1453`, `scripts/observer/obs_store.py:146` and 7 qualification or test files | product or tooling code, gate finding (no ENV or OUT proof) | AFS-W3-22 (AFS-W2-05 rule); Operator decision pending for 7 files | no register row |
+| 48957395618 | full | `4cc2afcb9` | `gate-governance-wiring` (step "Harness wiring and observability audits") | failure | `scripts/maintenance/check_harness_observability_wiring.py` (exit 1; `check_harness_capability_graph_wiring.py` before it printed OK) | `SecurityConfigurationError: critical_action_signing: signing secret is not set in 'INTERGRAX_CRITICAL_ACTION_SIGNING_KEY'` raised from `build_harness_host_runtime` | probably ENV (the audit script sets no key); unproven | AFS-W3-22 (prove ENV or fix) | no register row (KR-05 names another secret, `INTERGRAX_DIAGNOSTIC_PROBLEM_LIST_CURSOR_SECRET`) |
+| 48957395618 | full | `4cc2afcb9` | `diag-final-external-proof` (step "HARDEN-3F external canonical OTLP proof") | failure | `tests/integration/runtime/test_diag_final_external_otel_e2e.py::test_diag_final_external_otel_spine_proof` | `ConfigurationError: OTLP export requires non-empty otlp_export_endpoint` | ENV by register (PENDING-ENV), unproven | AFS-W3-22 | KR-06 (same node; its symptom text, collector endpoint not reachable, differs from this cause) |
+| 48957395618 | full | `4cc2afcb9` | `gate-tests` (step "Full unit regression gate": `pytest tests/unit -m "gate and not no_ci" -n auto -q --tb=line`) | cancelled at the 15 min job limit | no node ids: the cancelled step wrote no failure lines or summary | not determinable; progress output only | unclassified | AFS-W3-22 (per-node triage needs a run that finishes) | no register row (KR-01 to KR-03 name other `gate-tests` causes) |
+| 48957395618 | full | `4cc2afcb9` | `durable-diagnostics-external-proof`, `platform-plugin-windows-e2e` | success | none | KR-07 is not reproduced in this job; its row stays FIX-OPEN (the register rule needs more than one green job) | n/a | n/a | KR-07 (unchanged) |
+| 48957401098 | pt_b01 | `4cc2afcb9` | `pt-b01-qualification` (verdict step; `ROADMAPREPLAYX_OUTCOME=failure`, `TRACEX_OUTCOME=failure`) | failure | `tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py::test_replay_x_closure_counters_computed` (R15 node) | `AssertionError: assert 1 == 0` (closure counter) | FIX-OPEN | AFS-W3-22 (owner PT-Q04) | KR-10 |
+| 48957401098 | pt_b01 | `4cc2afcb9` | same job (R16, `tests/qualification/trace_x`) | failure | `tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py::test_txp6_q02_restart_resume_closed_world_parity` | `source_scope_authority.py` (module, PR #1607) has no classification in the restart/resume parity | FIX-OPEN | AFS-W3-22 | KR-41 |
+| 48957401098 | pt_b01 | `4cc2afcb9` | same job (R16) | failure | `...::test_txp6_q08_no_unclear_restart_resume_paths` | same cause | FIX-OPEN | AFS-W3-22 | KR-41 |
+| 48957401098 | pt_b01 | `4cc2afcb9` | same job (R16) | failure | `...::test_txp6_q11_negative_sensitivity_unregistered_restart_path` | same cause | FIX-OPEN | AFS-W3-22 | KR-41 |
+| 48949183138 | pt_b01 | `c3ee10e61` | `pt-b01-qualification` | failure | the same 3 `trace_x` nodes (R16); `roadmap_replay_x` was not part of this run | same cause (section 3c) | FIX-OPEN | AFS-W3-22 | KR-41 |
+| 48949749919 | pt_v03 | `c3ee10e61` | all jobs | success | none | n/a | n/a | n/a | n/a |
+| 48949188575 | pt_b02 | `c3ee10e61` | all jobs | success | none | n/a | n/a | n/a | n/a |
+
+**Counts, mine against the log.**
+
+- `pt_b01` at `4cc2afcb9`: the log reports `1 failed` (`roadmap_replay_x`) and `3 failed, 720 passed, 4 skipped` (`trace_x`); `tenant_x` 213 passed and `dup_x` 44 passed. That is 4 failing nodes, and the table lists 4. The 4 `trace_x` skips are the declared skips of section 3c.
+- `pt_b01` at `c3ee10e61`: 3 failed in the log, 3 in the table.
+- `diag-final-external-proof`: `1 failed, 1 warning` in the log; 1 in the table.
+- `gate-governance-wiring`: 1 script failed (a traceback, no own count). The 10 scripts after `check_harness_observability_wiring.py` in the chain (`check_observability_gates.py` to `check_harness_evaluation_wiring.py`) did not run, because the chain stops at the first failure. Their result is unknown.
+- `gate-governance-tier`: the gate prints 50 violation lines and no total. The table counts the same 50 lines (48 distinct, because two lines list two calls and are printed twice) in 14 files. The chain stopped at `check_harness_no_getattr.py` (11th of 24); the 13 scripts after it (`check_ci_gate_test_purity.py` to `check_legacy_tool_plan_booleans.py`) did not run. Their result is unknown.
+- `gate-tests`: no failure total exists in the log (the job was cancelled). The progress output at 73 percent shows 192 `F` and 41 `E` characters (10996 dots). These are not failing nodes, and no node id was written, so they are not counted in the table. Run 48824296387 of section 3b showed 196 `F` and 41 `E` at about 87 percent, so the two progress counts do not compare.
+
+**Failures without a register row** (a draft of each row is in the PR description, id left open): (1) the `getattr` gate, (2) the `INTERGRAX_CRITICAL_ACTION_SIGNING_KEY` wiring audit, (3) the cancelled `gate-tests` job. The `diag-final` node has a row (KR-06) whose symptom text needs the new cause; that is the register owner's edit.
+
+**PR 1658 (branch `af-w2-08-full-profile`).** Repair proposed in PR 1658, not merged, for these failures: the wiring audit key (`check_harness_observability_wiring.py`), the `diag-final` strict OTLP proof, and the `getattr` call sites in 7 of the 14 files (`registry_projection_absence_gate.py`, `test_dist_scale_x_review_defects.py`, `test_ecs_s0_03_a4007_import_guard.py`, `test_ecs_s1_07_substitution_and_release.py`, `test_ecs_s1_08_durable_replay_stores.py`, `test_harden_2a_worker_persistence_wrapper_signature.py`, `_tenant_default_detector.py`). Nothing in it is shown green: the `diag-final` proof needs a CI run, and no run at a post-repair SHA exists.
+
+**`getattr` gate.** `scripts/maintenance/check_harness_no_getattr.py` stays red on the 7 remaining files (`scripts/governance/agent_merge.py`, `scripts/governance/igx_gov/cli.py`, `scripts/hooks/igx_reconcile.py`, `scripts/observer/autonomy_observer.py`, `scripts/observer/obs_sources.py`, `scripts/observer/obs_store.py`, `testing_support/pytest_admission.py`) even if PR 1658 lands. It awaits an Operator decision (PR 1658 refused an exemption shape as weakening the gate), so `gate-governance-tier` stays red.
+
+**Runs the specification still requires.**
+
+- **Run and green:** PT-V03 (complete at `c3ee10e61`, section 3c). PT-B02: all rows passed, but at three different SHAs.
+- **Run and red:** PT-B01 at `4cc2afcb9` (above); the `full` profile at `4cc2afcb9` (above).
+- **Not run:** PT-V04 at a post-repair SHA (last run in section 3b: red); PT-V05 beyond the `semantic_acceptance` stage (section 3b: 3 failed, now KR-42) and its AR-13 definition; the checkpoint verification of specification section 1.8 as one green run (governance test set and full quality gate at one SHA), because no run at a post-repair SHA exists; PT-B01 R04 and R17 at a current SHA (the register holds KR-35 and KR-37 FIX-OPEN for R04; R17 is F10 `STALE` under KR-09); PT-B01 R07 at a current SHA (it shares a node with KR-41).
+- **No pass is claimed** for any of these. AFS-W2-08 stays open, AFS-G2-01 stays blocked, and no qualification status changes.
 
 ## 4. Gate
 

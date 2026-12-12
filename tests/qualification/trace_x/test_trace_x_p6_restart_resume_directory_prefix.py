@@ -43,3 +43,14 @@ def test_txp6_filename_family_prefix_requires_inventory_for_canonical_resume() -
             assert classify_restart_resume_path(path) is RestartResumePathClass.A_CANONICAL_RESUME
     assert _READ_CONTRACT in _INVENTORIED
     assert classify_restart_resume_path(_READ_CONTRACT) is RestartResumePathClass.D_SANCTIONED_NON_RESUMABLE
+
+
+def test_txp6_lkw_source_scope_guard_is_classified_file_by_file() -> None:
+    """ECS-S5-24 A2-019: the LKW source scope guard forwards resume arguments; a sibling file stays unclassified."""
+    guard = "applications/local_workspace_application/host/source_scope_authority.py"
+    assert guard in _INVENTORIED
+    assert classify_restart_resume_path(guard) is RestartResumePathClass.A_CANONICAL_RESUME
+    assert (
+        classify_restart_resume_path("applications/local_workspace_application/host/source_scope_other.py")
+        is RestartResumePathClass.G_UNCLEAR
+    )

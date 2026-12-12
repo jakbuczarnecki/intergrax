@@ -403,6 +403,10 @@ Backlog and phase trackers: [plan](../maintainers/plans/REASONING_AND_COGNITION.
 
 **Platform audit:** [`docs/audit_results/AUDIT_PROTOCOL.md`](../../audit_results/AUDIT_PROTOCOL.md).
 
+## Failure, recovery and lifecycle ownership
+
+Reasoning and cognition is not a runtime lifecycle owner. Retry, failure classification, recovery and HITL semantics beyond what this document states are owned by [`RELIABILITY_FAILURE_AND_HITL.md`](RELIABILITY_FAILURE_AND_HITL.md) (failure model, retry, HITL) and [`ENTERPRISE_RELIABILITY_LAYER.md`](ENTERPRISE_RELIABILITY_LAYER.md) (post-admission uncertainty); the freeze criteria are the FRZ-REC and FRZ-REL families in the freeze checklist. Within this domain, planner parse retries and fallback are the "Parse and validation failure" section (`ReasoningProfile.planner_parse_retries`), typed failures are the "Reasoning failure taxonomy" section, and bounded replan is the "Dynamic replan" section. Task state is owned by `TaskLifecycle` (the classifier does not mutate `Task.state`; see [`NEXUS_EXECUTION_FLOW.md`](NEXUS_EXECUTION_FLOW.md)).
+
 ## Go deeper
 
 | Depth | Route |

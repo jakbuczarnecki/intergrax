@@ -191,3 +191,7 @@ Note (EQO-W4 reconciliation, as of 2026-11-26 @ `646e63953`): gap statement only
 - Non-claim: this note does not assert whether the test passes or fails at any commit, nor does it declare closure, PASS, or independent acceptance.
 
 **Residual classification (ECS-S3-05, EQOA-A2-046):** `test_npsc42_orchestration_backend_access_confined_to_allowlist` passes at `3b074fe19` (the failure recorded by HARNESS-W8 and SCHED-01 does not reproduce there; [run record](enterprise_campaign/ECS-S3-05/ECS_S3_05_RESIDUAL_NODES_RUN.md)). The 7 failures of HARNESS-W7 run #4 stay unclassified because their node IDs were not recorded ([HARNESS-W7 record](HARNESS_W7_HOST_01_CURRENT_HEAD_RECERTIFICATION.md)); DP-09 requires an artefact or an audit for HARNESS-W7, HARNESS-W8 and SCHED-01. No status changes.
+
+## Note (2026-12-12): status of this record
+
+This record is unchanged as evidence and still reads READY FOR AUDIT: no independent acceptance record for SCHED-01 exists at pin `433ff5fb97262c4bad84ea2a4173dc3711d7aa08`. The roadmap ledger row (`PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md`, line 2074) records SCOPED EVIDENCE ONLY. The CE-01 record (`HARNESS_RESIDUAL_CE_01_CURRENT_HEAD_RECERTIFICATION.md`, line 16) calls SCHED-01 closed and independently accepted; that wording is stale and is annotated there. The campaign state ledger (EC-21) also notes 6 of 15 referenced files changed since the pin.
