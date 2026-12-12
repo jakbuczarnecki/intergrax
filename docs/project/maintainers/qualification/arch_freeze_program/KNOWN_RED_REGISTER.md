@@ -11,7 +11,7 @@ Ticket `T-IGX-050-J` (`plan_pending`); row KR-28 added by ticket `T-IGX-050-M` (
 - Proposed M3 rule (from the plan's known-red policy): the red set at M3 equals the ENV and OUT rows exactly. FIX and UNKNOWN rows must be gone, or the freeze qualification fails.
 - Baseline for the W0 rows: `AUDIT_BASELINE_2 = 7960ae7f6c82da60ca9acdc0ceebf63810002a42`, dispatch run `43858238803`. Counts are quoted with their source.
 
-Totals: 40 rows. FIX 30, ENV 10, OUT 0, UNKNOWN 0. Red classes (section 2a): FIX-OPEN 8, FIXED 22, PENDING-ENV 3, PROVEN-ENV 7. (P-R0-4 reclassified the former seven UNKNOWN rows; proposed classes, not Operator decisions.)
+Totals: 40 rows. FIX 30, ENV 10, OUT 0, UNKNOWN 0. Red classes (section 2a): EXPECTED-RED-UNTIL 1, FIX-OPEN 7, FIXED 22, PENDING-ENV 3, PROVEN-ENV 7. (P-R0-4 reclassified the former seven UNKNOWN rows; proposed classes, not Operator decisions.)
 
 ## 2. Register
 
@@ -60,7 +60,7 @@ Totals: 40 rows. FIX 30, ENV 10, OUT 0, UNKNOWN 0. Red classes (section 2a): FIX
 
 ## 2a. AFS-W2-05 red classes
 
-Every row carries one `red_class` in the JSON twin (field `red_class`, basis in `class_basis`). Classes: FIXED, PROVEN-ENV, PENDING-ENV (ENV by cause, no proof reference yet, see `pending_reason`), NARROWED and FIX-OPEN (both mapped to `AFS-W3-22`), OUT (only with a cited Operator decision; none set). Rows that look OUT are recorded as `out_proposal` in the JSON, not applied (KR-06, KR-12). PENDING-ENV and FIX-OPEN extend the specification class set (FIXED, PROVEN-ENV, NARROWED, OUT); both are mapped to `AFS-W3-22`, and FIX-OPEN means the fix is not landed or not yet confirmed against the registered set (KR-13). Gate: `tests/unit/docs/test_known_red_classification.py` fails on any unclassified or unmapped row. Classified at `4c9470ddc`.
+Every row carries one `red_class` in the JSON twin (field `red_class`, basis in `class_basis`). Classes: FIXED, PROVEN-ENV, PENDING-ENV (ENV by cause, no proof reference yet, see `pending_reason`), NARROWED and FIX-OPEN (both mapped to `AFS-W3-22`), EXPECTED-RED-UNTIL (exact nodes red by design until `until_task`, a task after AFS-G2-01; these nodes are the expected-red set of AFS-G2-01 and must be FIXED before AFS-W4-04 and AFS-W6-11), OUT (only with a cited Operator decision; none set). Rows that look OUT are recorded as `out_proposal` in the JSON, not applied (KR-06, KR-12). PENDING-ENV and FIX-OPEN extend the specification class set (FIXED, PROVEN-ENV, NARROWED, OUT); both are mapped to `AFS-W3-22`, and FIX-OPEN means the fix is not landed or not yet confirmed against the registered set (KR-13). Gate: `tests/unit/docs/test_known_red_classification.py` fails on any unclassified or unmapped row. Classified at `4c9470ddc`.
 
 | ID | Red class | AFS task | Basis |
 |---|---|---|---|
@@ -71,7 +71,7 @@ Every row carries one `red_class` in the JSON twin (field `red_class`, basis in 
 | KR-05 | PENDING-ENV | AFS-W3-22 | ENV by cause (missing secret, intergrax/applications/_shared/diagnostic_cursor_secret.py:22); no proving run |
 | KR-06 | PENDING-ENV | AFS-W3-22 | ENV candidate (collector container start); cause not isolated, no proving run |
 | KR-07 | FIX-OPEN | AFS-W3-22 | source fixed, job unproven: HARDEN-2A worker ObservingProblemPersistence.create/update now accept indexed_subject_refs (tests/integration/applications/architecture/harden_2a_concurrency_proof_worker.py:173-199, #1419 c44eadcab); the job durable-diagnostics-external-proof needs a MongoDB replica set, its last dispatch seen (run 48397354105, before #1419) failed (2 failed, 1 passed) and no green run exists; mapped to the W3 fix task |
-| KR-08 | FIX-OPEN | AFS-W3-22 | expected red only on a PR that changes a product path (ACT-N11, train-only); not a baseline red; mapped to the W3 fix task |
+| KR-08 | EXPECTED-RED-UNTIL | AFS-W3-22 | expected red only on a PR that changes a product path (ACT-N11, train-only); not a baseline red; red until the RB-2 rebind of AFS-W4-02; classified by AFS-W3-22 |
 | KR-09 | FIX-OPEN | AFS-W3-22 | re-measured at 4c9470ddc: `render_ebh7_f10_normative_matrix.py --check` still prints STALE; mapped to the W3 fix task |
 | KR-10 | FIX-OPEN | AFS-W3-22 | all 5 registered nodes still red at ae162f9bf (5 failing of 5 registered; the earlier S1 count of 1 is superseded, see evidence_delta); mapped to the W3 fix task |
 | KR-11 | FIXED | - | status FIXED with evidence_delta (run and SHA in evidence_delta) |

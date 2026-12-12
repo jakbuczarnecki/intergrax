@@ -239,11 +239,11 @@ Parallelism: only the **Depends** fields and the stage entry criteria order task
 - **Legacy refs:** T-AF2-RED-CLASSES, KR-01..KR-28.
 - **Goal:** every known red is classified and only ENV/OUT classes may survive to M3.
 - **Scope:** known-red register KR-01..KR-28; red-class definitions; classification gate; CMP order-dependent reds (G-24).
-- **Requirements:** each KR entry has class (FIXED, PROVEN-ENV, NARROWED→FIX task, OUT); unclassified = 0; every non-ENV/OUT red has a W3 fixing task (AFS-W3-22).
+- **Requirements:** each KR entry has class (FIXED, PROVEN-ENV, NARROWED→FIX task, OUT, or EXPECTED-RED-UNTIL); unclassified = 0; every non-ENV/OUT red has a W3 fixing task (AFS-W3-22), except a row of class EXPECTED-RED-UNTIL. EXPECTED-RED-UNTIL is reserved for a red that is red by definition until a named later task lands: the row names that task (`until_task`, a task outside W3), enumerates its exact failing nodes, and is owned by that task, not by AFS-W3-22. The class tolerates the red only until `until_task`; it never survives that task and never reaches M3.
 - **Contracts:** C-GATE (classification gate fails on unclassified red); I-8.
 - **Depends:** none.
 - **Results:** classified register; red-class gate.
-- **Acceptance:** register validates; unclassified = 0; every red without ENV/OUT class maps to AFS-W3-22.
+- **Acceptance:** register validates; unclassified = 0; every red without ENV/OUT class maps to AFS-W3-22, except a row of class EXPECTED-RED-UNTIL, which maps to its `until_task` and carries its exact node set (nodes_enumerated = true).
 - **Evidence:** V-GATE; register diff.
 - **Sources:** FRZ-CMP, FRZ-REG families.
 
@@ -336,7 +336,7 @@ Parallelism: only the **Depends** fields and the stage entry criteria order task
 
 **Entry:** spec baseline. AFS-W3-01 precedes AFS-W3-02, which precedes every other W3 task.
 **Stage-wide contracts:** C-PROD; Q3 red-first: the RED test fails for the real reason at the prefix commit and is GREEN after the change; the task's regression scope stays green; where the criterion is a prohibition a negative test exists. **Stage-wide evidence:** V-PROD.
-**Exit:** every W3 task accepted; the 12 OP-B rows settle to RED_AT_PREFIX with complete red-first evidence and the pre-G2 phase check passes 12/12 (AFS-W3-24); no unclassified red; every known red without ENV/OUT class fixed.
+**Exit:** every W3 task accepted; the 12 OP-B rows settle to RED_AT_PREFIX with complete red-first evidence and the pre-G2 phase check passes 12/12 (AFS-W3-24); no unclassified red; every known red without ENV/OUT class fixed, except the rows of class EXPECTED-RED-UNTIL, whose exact node set is the expected-red set of AFS-G2-01 and is owned by its `until_task`.
 
 Landing order (hard dependencies): 043-B → 043-C → {043-N, 043-F, 051-C}; 043-I → 043-M; 043-C → 043-M; 051-N → 051-F → 051-G → 078-C; 051-A after {043-A, 043-B, 043-C, 043-J, 043-N, 051-C, 051-N, 078-C}; 078-D after 051-A; 078-E after 051-F.
 
@@ -600,7 +600,7 @@ Landing order (hard dependencies): 043-B → 043-C → {043-N, 043-F, 051-C}; 04
 - **Contracts:** stage-wide.
 - **Depends:** AFS-W2-05.
 - **Results:** fixed rows; updated register.
-- **Acceptance:** each row FIXED (RED/GREEN) or reclassified with evidence.
+- **Acceptance:** each row FIXED (RED/GREEN) or reclassified with evidence; a row red by definition until a later task (KR-08, ACT-N11, until AFS-W4-02) may instead be classed EXPECTED-RED-UNTIL with that task and its exact node set; no other row may.
 - **Evidence:** stage-wide; register diff.
 - **Sources:** known-red register; FRZ-CMP, FRZ-REG.
 
@@ -731,7 +731,7 @@ Landing order (hard dependencies): 043-B → 043-C → {043-N, 043-F, 051-C}; 04
 - **Legacy refs:** RW_PLAN section 15, CI-HEAD-RUN, EXPECTED-RED-PROBE, S1.6 dispositions.
 - **Goal:** one candidate SHA meets every G2 entry condition.
 - **Scope:** candidate SHA on `development`.
-- **Requirements:** SCOPE predecessors satisfied (AFS-W2-12, PT-V04, PT-B01/B02 via AFS-W2-08); pre-G2 phase check 12/12 (AFS-W3-24); every W3 task landed; every W3G deliverable merged; closed-world `strict-certify` exit 0; PT-G01 gates green; CI head run green except the exact expected-red set (ACT-N11 red until RB-2), defined by the expected-red probe; S1.6 dispositions recorded; absorbed scope landed or dispositioned (AFS-W3-23).
+- **Requirements:** SCOPE predecessors satisfied (AFS-W2-12, PT-V04, PT-B01/B02 via AFS-W2-08); pre-G2 phase check 12/12 (AFS-W3-24); every W3 task landed; every W3G deliverable merged; closed-world `strict-certify` exit 0; PT-G01 gates green; CI head run green except the exact expected-red set (ACT-N11 red until RB-2), defined by the expected-red probe and equal to the union of the node sets of the register rows of class EXPECTED-RED-UNTIL (any other red node fails this condition); S1.6 dispositions recorded; absorbed scope landed or dispositioned (AFS-W3-23).
 - **Contracts:** C-RUN.
 - **Depends:** W3, W3G, AFS-W2-04, AFS-W2-06, AFS-W2-08, AFS-W2-10, AFS-W2-12.
 - **Results:** readiness record listing each condition with evidence.
@@ -777,7 +777,7 @@ Landing order (hard dependencies): 043-B → 043-C → {043-N, 043-F, 051-C}; 04
 - **Contracts:** C-DEC; C-AUD; Q2.
 - **Depends:** AFS-W4-01 PASS.
 - **Results:** IIAC-GOV-1 manifest; RB-2 phase records.
-- **Acceptance:** IIAC IN_FORCE bound to G2; IIAC-GOV-1 PASS; validators exit 0.
+- **Acceptance:** IIAC IN_FORCE bound to G2; IIAC-GOV-1 PASS; validators exit 0; every EXPECTED-RED-UNTIL AFS-W4-02 row of the known-red register (KR-08) is FIXED with its nodes green at the post-rebind SHA.
 - **Evidence:** V-DEC; validator output.
 - **Sources:** N9; OD-AF-12.
 
@@ -794,7 +794,7 @@ Landing order (hard dependencies): 043-B → 043-C → {043-N, 043-F, 051-C}; 04
 #### AFS-W4-04 FCS product-freeze confirmation
 - **Legacy refs:** FCS rung.
 - **Goal:** the product freeze is confirmed by the deciding authority.
-- **Requirements:** IIAC activation validator reports IN_FORCE (exit 0); checkpoint verification (section 1.8) green at the FCS SHA; held paths equal G2.
+- **Requirements:** IIAC activation validator reports IN_FORCE (exit 0); checkpoint verification (section 1.8) green at the FCS SHA; held paths equal G2; the known-red register has no row of class EXPECTED-RED-UNTIL that is not FIXED.
 - **Contracts:** C-DEC; I-3, I-9.
 - **Depends:** AFS-W4-03.
 - **Results:** ladder row FCS.
@@ -1076,7 +1076,7 @@ Landing order (hard dependencies): 043-B → 043-C → {043-N, 043-F, 051-C}; 04
 - **Requirements:** product tree = G2; EDER ready (AFS-W2-03); known-red only ENV/OUT.
 - **Depends:** AFS-W6-04, AFS-W5-01, AFS-W5-03, AFS-W5-04, AFS-W5-06, AFS-W2-02 (D01, D05, D07), AFS-W6-02, AFS-W6-10, AFS-W6-09, AFS-W5-12, AFS-W2-03; soft: AFS-W6-05, AFS-W6-06, AFS-W6-01.
 - **Results:** M3 pin; B6 verdict.
-- **Acceptance:** M3 pinned; product tree equals G2; independent B6 PASS; known-red set contains no FIX row.
+- **Acceptance:** M3 pinned; product tree equals G2; independent B6 PASS; known-red set contains no FIX row and no EXPECTED-RED-UNTIL row.
 - **Evidence:** V-RUN; V-AUD.
 - **Sources:** N1, N2, N3.
 
