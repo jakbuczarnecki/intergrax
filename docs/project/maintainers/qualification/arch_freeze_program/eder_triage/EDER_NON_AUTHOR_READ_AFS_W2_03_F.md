@@ -37,7 +37,7 @@ Read at `2695eac3a` (plus commit 1 for RM:2019 and RM:2043): RM:2014, 2015, 2017
 
 ## Second read of EDER-D-0489 and EDER-D-0502 (2026-12-12)
 
-- Reader role: `igx-reviewer` agent, read-only, a different agent from the first reader and not the author of the roadmap text. It read exact blobs at `94f571c60dfd562678b12587a7e79d02c145782d` (`development`, includes the two roadmap wording fixes of the previous PR).
+- Reader role: `igx-reviewer` agent `a8931ea66c841d809`, read-only, a different agent from the first reader and not the author of the roadmap text. It read exact blobs at `94f571c60dfd562678b12587a7e79d02c145782d` (`development`, includes the two roadmap wording fixes of the previous PR).
 - EDER-D-0489: CLOSE. RM:2019 reads "Final W3/Q2 recertification qualified, no independence implied (DP-05)"; the row claims no independent audit, so the closure condition is met.
 - EDER-D-0502: CLOSE. RM:2043 reads "HARNESS-QINF-01 is a prerequisite of HARNESS-W4; this closure releases that prerequisite only". RM:214, 352, 396, 445, 446, 1018, 1077, 2019 and 2044 do not contradict it.
 - Check result: `scripts/governance/check_enterprise_debt_register.py` run on the register blob of `94f571c60` by the orchestrator: exit 0.
