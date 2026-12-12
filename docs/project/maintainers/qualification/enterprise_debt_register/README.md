@@ -137,6 +137,8 @@ On 2026-11-17 the Operator's chat decision on DP-47, option a (recorded as adden
 - Findings `EQOA-A7-023` and `EQOA-A7-033` (rows without a named owner) are not handled by this change: they need per-row owner assignments that follow the DP-34 classification (DP-48) and, for the 14 `OWNER_MISSING` entries, assignments by the Operator.
 - The sentence in section 4 that the vocabulary file and the owner-naming rows are not part of this change describes the earlier, structure-only change.
 
+> **Note (2026-12-12), added, the text above is not rewritten:** the statement above that the 14 `OWNER_MISSING` entries need assignments by the Operator is superseded by the Operator decision OD-EQO-09=A (2026-11-26), which confirmed the program-level owners (aggregate, 120 gap owners); the register rows of those 14 entries now carry `owner_ref` and `owner_status=CONFIRMED`, as recorded in ECS-S3-12 and judged in [`INDEPENDENT_VERDICT_8.md`](../enterprise_campaign/ECS-S3-09/INDEPENDENT_VERDICT_8.md) (finding V8-3, row A7-033). `accountable_person` stays empty by design (the program-level owner model of DP-47). The decision names the owners by count and cohort, not row by row. No register row is changed by this note.
+
 ## 11. Operator decision EC-14 (2026-12-07)
 
 Operator's words, in Polish, in the chat of the campaign coordinator session `local_1ac2a085-5ad7-4c62-b11b-024c2818fd0c`: "Zatwierdzam D1–D4 zgodnie z rekomendacjami." ("I approve D1-D4 as recommended."). The quote was relayed to the implementing session by that coordinator session; it is a transcription, not an Operator signature.

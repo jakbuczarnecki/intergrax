@@ -51,6 +51,7 @@ class HostOrchestrationPlanningSpec:
     planner_llm_adapter: LLMAdapter | None
     graph_topology_source: HostGraphTopologySource | None
     delegation_budget: DelegationBudgetPolicy | None
+    production_mode: bool
 
 
 @dataclass(frozen=True, slots=True)

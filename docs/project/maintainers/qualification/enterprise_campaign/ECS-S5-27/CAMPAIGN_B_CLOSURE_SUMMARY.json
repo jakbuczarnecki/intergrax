@@ -19,25 +19,37 @@
     "ARCH-FREEZE evidence reconciliation owner": 1,
     "ARCH-FREEZE owner": 3,
     "ARCH-FREEZE program owner": 1,
-    "Architecture owner for scenario contracts": 1,
+    "CONFIG-X owner (register owner per the master matrix); the orchestrator role assigns the owner item": 1,
+    "CONFIG-X owner (register owner per the master matrix); the orchestrator role assigns the package owner for intergrax/globals": 1,
     "DUP-X owner": 2,
     "EBH-6 hardcoding owner": 1,
-    "EBH-7 owner": 2,
+    "EBH-7 owner (register owner per the master matrix: EBH-7 / Operator)": 1,
+    "EBH-7 owner (register owner per the master matrix: EBH-7)": 1,
     "EBH-7 skip-register owner": 1,
     "Execution Engine owner": 1,
     "Execution-evidence owner": 1,
-    "HARNESS-W4 owner": 2,
+    "HARNESS-W4 owner (one sentence); Operator (reserved design decision, PROD-Q)": 1,
+    "HARNESS-W4 owner (register owner per the master matrix: Stage owners (HARNESS, LLM, RAG, Memory))": 1,
     "Integrations owner (EBH-2F)": 1,
-    "Operator": 8,
-    "PDC-X owner (D6)": 1,
+    "Operator": 4,
+    "Operator (parts b and d); ECS-S5-31 (part c)": 1,
+    "Operator (reserved decision via PROD-Q; the TENANT-X owner prepares the per-site input)": 1,
     "PDC-X owner (D8 artifact reference)": 1,
+    "PDC-X owner D6 (register owner 'PDC-X D6 / Operator' per the master matrix); the orchestrator role assigns the record work": 1,
+    "PROD-Q (register owner per the master matrix) supplies the closure-record input; the orchestrator role designates an independent reviewer": 1,
     "PROD-Q domain owners": 1,
-    "PROD-Q stage owner": 2,
+    "PROD-Q stage owner": 1,
     "QUAL-X owner": 1,
+    "RAG / LCI owner; Token Optimization owner (register owners per the master matrix); the orchestrator role assigns the decision": 1,
+    "SCENARIO-FACTORY-X (register owner per the master matrix); the orchestrator role assigns the scenario-contract owner": 1,
     "SKILL-X acceptance owner": 1,
-    "TENANT-X owner": 1,
-    "Tenant platform owner": 1,
-    "Token Optimization owner": 1
+    "TOOL-LIFE-X and SKILL-X owners (register owner 'Operator / TOOL-LIFE-X and SKILL-X owners'); the orchestrator role routes the ordinary parts; Operator only for a go that needs an Operator-mode run": 1,
+    "Tenant platform owner": 1
+  },
+  "decision_classes": {
+    "mixed": 3,
+    "ordinary": 7,
+    "reserved": 9
   },
   "dispositions": {
     "COMPLETED_REQUALIFICATION": 6,
@@ -86,6 +98,172 @@
   },
   "findings": 51,
   "open_rows": [],
+  "operator_decisions": [
+    {
+      "id": "OD-031",
+      "kind": "reserved",
+      "rows": [
+        "EQOA-A4-031"
+      ]
+    },
+    {
+      "id": "D-3",
+      "kind": "reserved",
+      "rows": [
+        "EQOA-A4-040"
+      ]
+    },
+    {
+      "id": "D-2 (a)",
+      "kind": "reserved",
+      "rows": [
+        "EQOA-A1-012"
+      ]
+    },
+    {
+      "id": "D-2 (b)",
+      "kind": "reserved",
+      "rows": [
+        "EQOA-A2-030"
+      ]
+    },
+    {
+      "id": "C01",
+      "kind": "reserved",
+      "rows": [
+        "ECS-S5-19-C01"
+      ]
+    },
+    {
+      "id": "A4-025",
+      "kind": "ordinary",
+      "rows": [
+        "EQOA-A4-025"
+      ]
+    },
+    {
+      "id": "A4-042",
+      "kind": "ordinary",
+      "rows": [
+        "EQOA-A4-042"
+      ]
+    },
+    {
+      "id": "A4-027",
+      "kind": "mixed",
+      "rows": [
+        "EQOA-A4-027"
+      ]
+    },
+    {
+      "id": "A4-047",
+      "kind": "ordinary",
+      "rows": [
+        "EQOA-A4-047"
+      ]
+    },
+    {
+      "id": "A7-013",
+      "kind": "ordinary",
+      "rows": [
+        "EQOA-A7-013"
+      ]
+    },
+    {
+      "id": "A8-020",
+      "kind": "ordinary",
+      "rows": [
+        "EQOA-A8-020"
+      ]
+    },
+    {
+      "id": "WB08",
+      "kind": "ordinary",
+      "rows": [
+        "WB08"
+      ]
+    },
+    {
+      "id": "A5-015",
+      "kind": "reserved",
+      "rows": [
+        "EQOA-A5-015"
+      ]
+    },
+    {
+      "id": "EBH-7",
+      "kind": "reserved",
+      "rows": [
+        "EQOA-A2-030",
+        "EQOA-A7-028",
+        "EQOA-A7-031"
+      ]
+    },
+    {
+      "id": "E4",
+      "kind": "reserved",
+      "rows": [
+        "ECS-S5-13"
+      ]
+    },
+    {
+      "id": "E5",
+      "kind": "reserved",
+      "rows": [
+        "ECS-S5-13"
+      ]
+    },
+    {
+      "id": "A7-030",
+      "kind": "mixed",
+      "rows": [
+        "EQOA-A7-030"
+      ]
+    },
+    {
+      "id": "A2-023",
+      "kind": "ordinary",
+      "rows": [
+        "EQOA-A2-023"
+      ]
+    },
+    {
+      "id": "A7-009 / A2-051 / A4-034 / A4-039",
+      "kind": "mixed",
+      "rows": [
+        "EQOA-A7-009",
+        "EQOA-A2-051",
+        "EQOA-A4-034",
+        "EQOA-A4-039"
+      ]
+    }
+  ],
+  "owner_atoms_unresolved": 0,
+  "refresh": {
+    "base": "b0350ca2f78afe7fef0cf917f027e4444097c254",
+    "rows_with_changed_facts": [
+      "CF-NEXUSLOOP-POSTURE",
+      "ECS-S5-08",
+      "ECS-S5-10",
+      "ECS-S5-13",
+      "ECS-S5-14",
+      "ECS-S5-19",
+      "EQOA-A2-030",
+      "EQOA-A2-049",
+      "EQOA-A4-007",
+      "EQOA-A4-015",
+      "EQOA-A4-025",
+      "EQOA-A4-027",
+      "EQOA-A4-034",
+      "EQOA-A4-042",
+      "EQOA-A4-047",
+      "EQOA-A6-007",
+      "EQOA-A7-013",
+      "EQOA-A7-031",
+      "EQOA-A8-020"
+    ],
+    "states_changed": 0
+  },
   "residual_blockers": [
     "EQOA-A2-047",
     "EQOA-A4-007",
@@ -98,6 +276,15 @@
     "findings": 36,
     "w2_items": 2,
     "work_areas": 12
+  },
+  "settled": {
+    "areas_closed": 0,
+    "areas_not_closed": 12,
+    "areas_total": 12,
+    "findings_closed": 15,
+    "findings_closed_with_residual_blockers": 4,
+    "findings_exact_blocker": 32,
+    "findings_total": 51
   },
   "w2_items": 13,
   "w2_states": {

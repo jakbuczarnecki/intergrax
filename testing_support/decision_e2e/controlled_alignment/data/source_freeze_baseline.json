@@ -1,7 +1,7 @@
 {
   "task_id": "DS-E2E-15J-L1.R4.R4",
-  "repository_head_sha": "63d17b7bfbab4a3c7e788ac959de9206e71b09a6",
-  "semantic_fingerprint": "intergrax/runtime/nexus/execution/graph_executor.py:b27a53f58a83707a863a600e2c4154cbc29bdd63e74377ffe7dd3227cdd112d4|intergrax/runtime/nexus/orchestration/graph_runner.py:4231f1fdb95e877fabe63f8765525d3a1d500d1d4b63d029da8452e4b2d85749|intergrax/runtime/nexus/orchestration/graph_trace_callbacks.py:63d394bafdd5d1208a78c6c477aadc65ea6113a1b1b6787974edce315537d61e|intergrax/runtime/nexus/tracing/execution/completion_alignment.py:fa01c8d2e9e7c123022070a75db1be6c4cb70ece387041b72dc3216765b37bbc|intergrax/runtime/nexus/tracing/execution/evaluator_model_attempt.py:b4b8e4115f5ed7cfb8a457d90bdeb32cf64fe03685926c32feca6c4d3bacc1b7|intergrax/runtime/nexus/tracing/execution/reconciliation_phase.py:24ff57c68fe1bd0371faf82fe593ac9ed32c685248a26c26f6aa6670d26d103a|intergrax/runtime/nexus/tracing/execution/reconciliation_phase.py:24ff57c68fe1bd0371faf82fe593ac9ed32c685248a26c26f6aa6670d26d103a|intergrax/runtime/observability/qualification_runtime_trace.py:0bf6eb32b1deb41fb2992c477d1bf939210fa3d9383acbd8cb5d591c13ee4502|intergrax/runtime/observability/qualification_runtime_trace.py:0bf6eb32b1deb41fb2992c477d1bf939210fa3d9383acbd8cb5d591c13ee4502|intergrax/runtime/observability/qualification_runtime_trace.py:0bf6eb32b1deb41fb2992c477d1bf939210fa3d9383acbd8cb5d591c13ee4502|platform_proofs/scenarios/ai_incident_investigation/application/completion_alignment.py:017aa249644d5f393d2ccda1aa89bed77ad7f48ac65bacfbe08e65aab4c55de9|platform_proofs/scenarios/ai_incident_investigation/application/completion_alignment_correction.py:e6ceb5524aa9dc49dc9ae5f79a172b1ec9bdee888904847086272404c279fe86|platform_proofs/scenarios/ai_incident_investigation/application/completion_alignment_telemetry.py:c7817755efdc96f614eb98f77572a710fbaa42c5e1ca9065ec32aab2922260c4|platform_proofs/scenarios/ai_incident_investigation/application/completion_revision_context.py:1dc7580967e04d0adfc610bb8d4d88295524dfbf26c80af4384fefd240aa6a40|platform_proofs/scenarios/ai_incident_investigation/application/investigator_agent.py:1c433f79fcacc5889f915eeabe8631ae7529610cdea4f10c32587793f5bfb954|platform_proofs/scenarios/ai_incident_investigation/application/scenario.py:063f67d12b062e874ca6d6deb2ffb1979f61f79ec7c26304ff1e8de58d327a5f|platform_proofs/scenarios/ai_incident_investigation/application/scenario.py:063f67d12b062e874ca6d6deb2ffb1979f61f79ec7c26304ff1e8de58d327a5f|testing_support/decision_e2e/completion_alignment_producer_reachability.py:f96657d33e0108722a7ba86f4c5ea1efb9096c7c4a29415ab6102de1185fb2f4|testing_support/decision_e2e/local_ai_incident_qualification.py:c47c12bbdf0df3012ea7fd8c174f1f81f3a18aebb5d3788dcd876be59602efa9|testing_support/decision_e2e/local_qualification_session/behavioral_coverage_evidence.py:e00482f95e8480c7e9f9db9e6038e6ad6246e017095df656fe3702141c3e65af|testing_support/decision_e2e/local_qualification_session/contracts.py:596450700e69e9c79655e55d3ed5c8ebaae6582904a1a79ba590cd2948324eb8|testing_support/decision_e2e/local_qualification_session/finalization.py:5dfb9776edcf3ca6d68c3debc6841a024f9be31d870903dbaeebdb8ed9a2b2cb|testing_support/decision_e2e/local_qualification_session/run_registry.py:0822acfc59bd82735d2e8350af9b32a3f796fe10f523e63b844fd5cdfebb401e|testing_support/decision_e2e/local_qualification_session/session.py:14da5260975bd0536fd2dfefb16dd4aaa1e58a98747e572453a7524debf53ea6|testing_support/decision_e2e/local_qualification_session/trace_readback.py:ccf5369d85ba5e375096613bfa820b1e3c5f41d555e3b27b169fae281aae18eb",
+  "repository_head_sha": "831bbd80b2076afa50e316a558f7ceb42c6b599a",
+  "semantic_fingerprint": "intergrax/runtime/nexus/execution/graph_executor.py:c68ae54b3c4a165453f94606d96c0ebc7c2cbeccb531f5001316b70811fb0f19|intergrax/runtime/nexus/orchestration/graph_runner.py:77ac97fab716fa1844257f3f80e9abd2115a5204f4db5173812b7235e76438f4|intergrax/runtime/nexus/orchestration/graph_trace_callbacks.py:0caa6be87b3ff26ca5b3e2eb42bb364d3ada1f91d2cd8daac92fa4b7448f1dc3|intergrax/runtime/nexus/tracing/execution/completion_alignment.py:c7b0f8cf13bb85e3e32afd97c020025d33118e365c42d5e0043fa45bf13126f1|intergrax/runtime/nexus/tracing/execution/evaluator_model_attempt.py:b4b8e4115f5ed7cfb8a457d90bdeb32cf64fe03685926c32feca6c4d3bacc1b7|intergrax/runtime/nexus/tracing/execution/reconciliation_phase.py:c8fbf27664089115f0f34cb563ba1cb0e25bb45a179b419876dbb754abe7a235|intergrax/runtime/nexus/tracing/execution/reconciliation_phase.py:c8fbf27664089115f0f34cb563ba1cb0e25bb45a179b419876dbb754abe7a235|intergrax/runtime/observability/qualification_runtime_trace.py:e4904d041817abd1ba7d3ff51295f5f3c139c612010ad9695a11d90f49ab3625|intergrax/runtime/observability/qualification_runtime_trace.py:e4904d041817abd1ba7d3ff51295f5f3c139c612010ad9695a11d90f49ab3625|intergrax/runtime/observability/qualification_runtime_trace.py:e4904d041817abd1ba7d3ff51295f5f3c139c612010ad9695a11d90f49ab3625|platform_proofs/scenarios/ai_incident_investigation/application/completion_alignment.py:017aa249644d5f393d2ccda1aa89bed77ad7f48ac65bacfbe08e65aab4c55de9|platform_proofs/scenarios/ai_incident_investigation/application/completion_alignment_correction.py:e6ceb5524aa9dc49dc9ae5f79a172b1ec9bdee888904847086272404c279fe86|platform_proofs/scenarios/ai_incident_investigation/application/completion_alignment_telemetry.py:ac0c363e62430eb5ec447cbe3aa373b1e4d9389a22f7a731b17a2a08f9f8272a|platform_proofs/scenarios/ai_incident_investigation/application/completion_revision_context.py:1dc7580967e04d0adfc610bb8d4d88295524dfbf26c80af4384fefd240aa6a40|platform_proofs/scenarios/ai_incident_investigation/application/investigator_agent.py:747a59c1c90b10723970cdcf586ad40ce786d7b1a10a675ae5a467fa6a6537d9|platform_proofs/scenarios/ai_incident_investigation/application/scenario.py:03be9fe4a27b26a80287c2e3708e79a81a2d9df8a5dc51e95cd8ae06e75335ae|platform_proofs/scenarios/ai_incident_investigation/application/scenario.py:03be9fe4a27b26a80287c2e3708e79a81a2d9df8a5dc51e95cd8ae06e75335ae|testing_support/decision_e2e/completion_alignment_producer_reachability.py:e564adac941ea734f18b937bb8a5ab17b0cec6c0d07746dfb448d33c6ae7283d|testing_support/decision_e2e/local_ai_incident_qualification.py:c47c12bbdf0df3012ea7fd8c174f1f81f3a18aebb5d3788dcd876be59602efa9|testing_support/decision_e2e/local_qualification_session/behavioral_coverage_evidence.py:70e0ad08f495e23906f5898bed39a5d44182e349c3086326dfb62226ce8b0963|testing_support/decision_e2e/local_qualification_session/contracts.py:b505881d67150b67ebac3ea98e51b069ed967ecd1e793c55873ddab419fd13e4|testing_support/decision_e2e/local_qualification_session/finalization.py:5dfb9776edcf3ca6d68c3debc6841a024f9be31d870903dbaeebdb8ed9a2b2cb|testing_support/decision_e2e/local_qualification_session/run_registry.py:0822acfc59bd82735d2e8350af9b32a3f796fe10f523e63b844fd5cdfebb401e|testing_support/decision_e2e/local_qualification_session/session.py:14da5260975bd0536fd2dfefb16dd4aaa1e58a98747e572453a7524debf53ea6|testing_support/decision_e2e/local_qualification_session/trace_readback.py:ccf5369d85ba5e375096613bfa820b1e3c5f41d555e3b27b169fae281aae18eb",
   "blobs": [
     {
       "path": "platform_proofs/scenarios/ai_incident_investigation/application/completion_revision_context.py",
@@ -25,72 +25,72 @@
     },
     {
       "path": "intergrax/runtime/nexus/tracing/execution/reconciliation_phase.py",
-      "content_hash": "24ff57c68fe1bd0371faf82fe593ac9ed32c685248a26c26f6aa6670d26d103a",
+      "content_hash": "c8fbf27664089115f0f34cb563ba1cb0e25bb45a179b419876dbb754abe7a235",
       "semantic_group": "O1"
     },
     {
       "path": "intergrax/runtime/observability/qualification_runtime_trace.py",
-      "content_hash": "0bf6eb32b1deb41fb2992c477d1bf939210fa3d9383acbd8cb5d591c13ee4502",
+      "content_hash": "e4904d041817abd1ba7d3ff51295f5f3c139c612010ad9695a11d90f49ab3625",
       "semantic_group": "O1"
     },
     {
       "path": "intergrax/runtime/nexus/execution/graph_executor.py",
-      "content_hash": "b27a53f58a83707a863a600e2c4154cbc29bdd63e74377ffe7dd3227cdd112d4",
+      "content_hash": "c68ae54b3c4a165453f94606d96c0ebc7c2cbeccb531f5001316b70811fb0f19",
       "semantic_group": "O1"
     },
     {
       "path": "intergrax/runtime/nexus/orchestration/graph_trace_callbacks.py",
-      "content_hash": "63d394bafdd5d1208a78c6c477aadc65ea6113a1b1b6787974edce315537d61e",
+      "content_hash": "0caa6be87b3ff26ca5b3e2eb42bb364d3ada1f91d2cd8daac92fa4b7448f1dc3",
       "semantic_group": "O1"
     },
     {
       "path": "intergrax/runtime/nexus/orchestration/graph_runner.py",
-      "content_hash": "4231f1fdb95e877fabe63f8765525d3a1d500d1d4b63d029da8452e4b2d85749",
+      "content_hash": "77ac97fab716fa1844257f3f80e9abd2115a5204f4db5173812b7235e76438f4",
       "semantic_group": "O1"
     },
     {
       "path": "platform_proofs/scenarios/ai_incident_investigation/application/scenario.py",
-      "content_hash": "063f67d12b062e874ca6d6deb2ffb1979f61f79ec7c26304ff1e8de58d327a5f",
+      "content_hash": "03be9fe4a27b26a80287c2e3708e79a81a2d9df8a5dc51e95cd8ae06e75335ae",
       "semantic_group": "O1"
     },
     {
       "path": "intergrax/runtime/observability/qualification_runtime_trace.py",
-      "content_hash": "0bf6eb32b1deb41fb2992c477d1bf939210fa3d9383acbd8cb5d591c13ee4502",
+      "content_hash": "e4904d041817abd1ba7d3ff51295f5f3c139c612010ad9695a11d90f49ab3625",
       "semantic_group": "O1.R1"
     },
     {
       "path": "intergrax/runtime/nexus/tracing/execution/reconciliation_phase.py",
-      "content_hash": "24ff57c68fe1bd0371faf82fe593ac9ed32c685248a26c26f6aa6670d26d103a",
+      "content_hash": "c8fbf27664089115f0f34cb563ba1cb0e25bb45a179b419876dbb754abe7a235",
       "semantic_group": "O1.R1"
     },
     {
       "path": "intergrax/runtime/nexus/tracing/execution/completion_alignment.py",
-      "content_hash": "fa01c8d2e9e7c123022070a75db1be6c4cb70ece387041b72dc3216765b37bbc",
+      "content_hash": "c7b0f8cf13bb85e3e32afd97c020025d33118e365c42d5e0043fa45bf13126f1",
       "semantic_group": "O2"
     },
     {
       "path": "intergrax/runtime/observability/qualification_runtime_trace.py",
-      "content_hash": "0bf6eb32b1deb41fb2992c477d1bf939210fa3d9383acbd8cb5d591c13ee4502",
+      "content_hash": "e4904d041817abd1ba7d3ff51295f5f3c139c612010ad9695a11d90f49ab3625",
       "semantic_group": "O2"
     },
     {
       "path": "platform_proofs/scenarios/ai_incident_investigation/application/completion_alignment_telemetry.py",
-      "content_hash": "c7817755efdc96f614eb98f77572a710fbaa42c5e1ca9065ec32aab2922260c4",
+      "content_hash": "ac0c363e62430eb5ec447cbe3aa373b1e4d9389a22f7a731b17a2a08f9f8272a",
       "semantic_group": "O2"
     },
     {
       "path": "platform_proofs/scenarios/ai_incident_investigation/application/investigator_agent.py",
-      "content_hash": "1c433f79fcacc5889f915eeabe8631ae7529610cdea4f10c32587793f5bfb954",
+      "content_hash": "747a59c1c90b10723970cdcf586ad40ce786d7b1a10a675ae5a467fa6a6537d9",
       "semantic_group": "O2"
     },
     {
       "path": "platform_proofs/scenarios/ai_incident_investigation/application/scenario.py",
-      "content_hash": "063f67d12b062e874ca6d6deb2ffb1979f61f79ec7c26304ff1e8de58d327a5f",
+      "content_hash": "03be9fe4a27b26a80287c2e3708e79a81a2d9df8a5dc51e95cd8ae06e75335ae",
       "semantic_group": "O2"
     },
     {
       "path": "testing_support/decision_e2e/completion_alignment_producer_reachability.py",
-      "content_hash": "f96657d33e0108722a7ba86f4c5ea1efb9096c7c4a29415ab6102de1185fb2f4",
+      "content_hash": "e564adac941ea734f18b937bb8a5ab17b0cec6c0d07746dfb448d33c6ae7283d",
       "semantic_group": "O2"
     },
     {
@@ -100,7 +100,7 @@
     },
     {
       "path": "testing_support/decision_e2e/local_qualification_session/behavioral_coverage_evidence.py",
-      "content_hash": "e00482f95e8480c7e9f9db9e6038e6ad6246e017095df656fe3702141c3e65af",
+      "content_hash": "70e0ad08f495e23906f5898bed39a5d44182e349c3086326dfb62226ce8b0963",
       "semantic_group": "O2"
     },
     {
@@ -110,7 +110,7 @@
     },
     {
       "path": "testing_support/decision_e2e/local_qualification_session/contracts.py",
-      "content_hash": "596450700e69e9c79655e55d3ed5c8ebaae6582904a1a79ba590cd2948324eb8",
+      "content_hash": "b505881d67150b67ebac3ea98e51b069ed967ecd1e793c55873ddab419fd13e4",
       "semantic_group": "QI1"
     },
     {

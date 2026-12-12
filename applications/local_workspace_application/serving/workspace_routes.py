@@ -738,6 +738,8 @@ def mount_managed_workspace_routes(
             connected_source_recovery_tenant_ids=recovery_tenant_ids,
         )
         app.state.lkw_managed_workspace_sync_runtime = sync_runtime
+        # Hosted shutdown stops this worker's intake and drains its claimed tasks (WL-K1-A-07).
+        app.state.queue_active_work_sources = (sync_runtime.worker,)
 
     if connected_wiring is not None:
         connected_wiring.connected_source_sync_service.attach_continuation(

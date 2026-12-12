@@ -25,6 +25,10 @@ from intergrax.contracts.decision_verification_stage import (
     VerificationStageRegistration,
 )
 from intergrax.contracts.evidence_claims import ClaimResolution, EvidenceClaimSet
+from platform_proofs.scenarios.ai_incident_investigation.application.completion_alignment import (
+    SUPPORTED_DIAGNOSIS_WITHOUT_SUPPORTED_STATE_ERROR,
+    UNRESOLVED_WITH_SUPPORTED_DIAGNOSIS_ERROR,
+)
 from platform_proofs.scenarios.ai_incident_investigation.application.execution_payload import (
     domain_payload_from_execution,
 )
@@ -33,6 +37,7 @@ from platform_proofs.scenarios.ai_incident_investigation.application.incident_re
 )
 from platform_proofs.scenarios.ai_incident_investigation.application.scenario_contract import (
     COMPLETION_SUPPORTED_DIAGNOSIS,
+    COMPLETION_UNRESOLVED,
 )
 from platform_proofs.scenarios.ai_incident_investigation.application.validation import (
     apply_critic_claim_resolutions,
@@ -40,11 +45,16 @@ from platform_proofs.scenarios.ai_incident_investigation.application.validation 
 
 COMPLETION_ALIGNMENT_STAGE_KIND = "scenario.incident.completion_alignment"
 COMPLETION_ALIGNMENT_REQUIREMENT_CODE = "scenario.incident.supported_diagnosis_requires_supported_claim"
-_FINDING_CODE = "scenario.incident.completion_misaligned"
-_FINDING_MESSAGE = (
-    "supported_diagnosis completion without a supported claim: gather comparison, "
-    "attendance and telemetry evidence and revise the diagnosis"
+COMPLETION_ALIGNMENT_UNRESOLVED_REQUIREMENT_CODE = "scenario.incident.unresolved_completion_requires_no_supported_claim"
+COMPLETION_ALIGNMENT_REQUIREMENT_CODES = (
+    COMPLETION_ALIGNMENT_REQUIREMENT_CODE,
+    COMPLETION_ALIGNMENT_UNRESOLVED_REQUIREMENT_CODE,
 )
+_FINDING_CODE = "scenario.incident.completion_misaligned"
+# The graph runner hands each finding message to the revised node as ``critic_feedback``; the investigator
+# builds its typed alignment revision context only from these exact validation error codes.
+_UNRESOLVED_FINDING_MESSAGE = UNRESOLVED_WITH_SUPPORTED_DIAGNOSIS_ERROR
+_FINDING_MESSAGE = SUPPORTED_DIAGNOSIS_WITHOUT_SUPPORTED_STATE_ERROR
 
 
 def _has_supported_claim(payload: dict[str, object]) -> bool:
@@ -79,6 +89,23 @@ class CompletionAlignmentVerificationStage:
                     finding=verification_finding(
                         code=validate_verification_finding_code(_FINDING_CODE),
                         message=_FINDING_MESSAGE,
+                    ),
+                ),
+            )
+        if "claim_set" in payload and mode == COMPLETION_UNRESOLVED and _has_supported_claim(payload):
+            return verification_stage_record(
+                proposal_ref=proposal_ref,
+                stage=stage,
+                outcome=VerificationStageOutcome.CHALLENGED,
+                challenge=verification_challenge(
+                    proposal_ref=proposal_ref,
+                    stage=stage,
+                    requirement_code=validate_verification_requirement_code(
+                        COMPLETION_ALIGNMENT_UNRESOLVED_REQUIREMENT_CODE
+                    ),
+                    finding=verification_finding(
+                        code=validate_verification_finding_code(_FINDING_CODE),
+                        message=_UNRESOLVED_FINDING_MESSAGE,
                     ),
                 ),
             )
