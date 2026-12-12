@@ -9,6 +9,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+from tests.qualification.roadmap_replay_x._afs_w2_08_prod_delta import (
+    AFS_W2_08_PROD_DELTA_BATCHES,
+    AFS_W2_08_QUALIFICATION_HEAD,
+)
 from tests.qualification.roadmap_replay_x._afs_w2_09_prod_delta import (
     AFS_W2_09_PROD_DELTA_BATCHES,
     AFS_W2_09_QUALIFICATION_HEAD,
@@ -52,6 +56,7 @@ _ALLOWED_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         EC03_REPLAY_QUALIFICATION_HEAD,
         EC03_LKW_REPLAY_QUALIFICATION_HEAD,
         EC03_RESIDUAL_SETTLEMENT_HEAD,
+        AFS_W2_08_QUALIFICATION_HEAD,
         AFS_W2_09_QUALIFICATION_HEAD,
         AFS_W3_22_QUALIFICATION_HEAD,
         AFS_W3_22_ROUTING_QUALIFICATION_HEAD,
@@ -126,6 +131,19 @@ for batch in ec03_accepted_prod_delta_batches():
             )
         )
 
+_AFS_W2_08_ROWS: list[ProdDeltaDisposition] = []
+for batch in AFS_W2_08_PROD_DELTA_BATCHES:
+    *batch_paths, disposition, regression_evidence = batch
+    for path in batch_paths:
+        _AFS_W2_08_ROWS.append(
+            ProdDeltaDisposition(
+                path=path,
+                disposition=disposition,
+                regression_evidence=regression_evidence,
+                qualification_head_sha=AFS_W2_08_QUALIFICATION_HEAD,
+            )
+        )
+
 _AFS_W2_09_ROWS: list[ProdDeltaDisposition] = []
 for batch in AFS_W2_09_PROD_DELTA_BATCHES:
     *batch_paths, disposition, regression_evidence = batch
@@ -169,6 +187,7 @@ REPLAY_X_L2_SCOPED_PROD_DELTA: Final[tuple[ProdDeltaDisposition, ...]] = (
     *_PRE_ENT_ROWS,
     *_W06_ROWS,
     *_EC03_ROWS,
+    *_AFS_W2_08_ROWS,
     *_AFS_W2_09_ROWS,
     *_AFS_W3_22_ROWS,
 )

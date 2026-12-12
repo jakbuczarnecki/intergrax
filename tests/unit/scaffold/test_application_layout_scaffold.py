@@ -6,11 +6,10 @@ import tempfile
 from pathlib import Path
 
 import pytest
-
-from intergrax.scaffold.new_application import _create_lab_application
 from intergrax.scaffold.agent_catalog import resolve_agent_specs
-from intergrax.scaffold.application_names import ScaffoldApplicationNames
 from intergrax.scaffold.application_layout import SAMPLE_DOCS_GITIGNORE
+from intergrax.scaffold.application_names import ScaffoldApplicationNames
+from intergrax.scaffold.new_application import _create_lab_application
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -46,7 +45,7 @@ def test_scaffolded_application_docs_layout() -> None:
         assert "docs/ARCHITECTURE.md" in readme
         assert "docs/IMPLEMENTATION_PLAN.md" in readme
         assert "docs/BUILD_AND_DEPLOY.md" in readme
-        assert "docs/project/technical/adr/README.md" in readme
+        assert "docs/adr/README.md" in readme
         assert "`ARCHITECTURE.md`](ARCHITECTURE.md)" not in readme
 
         assert (target / "scripts" / "build-local-docker.sh").is_file()
