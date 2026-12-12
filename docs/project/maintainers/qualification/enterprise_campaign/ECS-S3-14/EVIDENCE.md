@@ -5,7 +5,7 @@ Specification: `docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMP
 ## Reproduce
 
 - `uv run python docs/project/maintainers/qualification/enterprise_campaign/ECS-S3-14/derive_impact_exceptions.py` writes `row_table.jsonl` (per row: impact and the fields used, exception state, decision-record references, lifecycle, holds), `summary.json`, `open_for_ecs_s3_15.json`.
-- `... derive_impact_exceptions.py --check` exits 1 on an accepted exception with unknown impact, an accepted exception without a resolving decision record, or stale outputs. Test with negative controls: `tests/unit/governance/test_ecs_s3_14_exceptions.py`.
+- `... derive_impact_exceptions.py --check` exits 1 on an accepted exception with unknown impact, an accepted exception without a resolving decision record (both checked on the live register), or outputs that differ from the recomputation on the pinned register blob `PIN_BLOB` (the register at `PIN_COMMIT` b0350ca2f; later register edits do not make them stale; the pin moves only by an explicit regeneration). Test with negative controls: `tests/unit/governance/test_ecs_s3_14_exceptions.py`.
 
 ## Result
 
