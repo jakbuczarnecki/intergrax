@@ -105,9 +105,46 @@ def test_negative_template_text_under_relabelled_basis_must_not_be_triaged() -> 
 def test_negative_closed_row_without_evidence_fails() -> None:
     for key in mod.CLOSED_KEEPS:
         _table, before, after = _data()
-        victim = next(r for r in after if r["lifecycle_state"] == "CLOSED")
+        victim = next(
+            r
+            for r in after
+            if r["lifecycle_state"] == "CLOSED"
+            and (key != "independent_audit_ref" or r.get("needs_independent_audit") != "no")
+        )
         victim[key] = ""
         assert any("CLOSED without" in v for v in mod.violations(_rebuild(before, after), before, after)), key
+
+
+def _closed_live_row(after, need):
+    victim = next(r for r in after if r["lifecycle_state"] == "INGESTED")
+    victim["lifecycle_state"] = "CLOSED"
+    victim["needs_independent_audit"] = need
+    for key in mod.CLOSED_KEEPS:
+        victim[key] = "evidence"
+    return victim
+
+
+def test_live_closed_row_with_audit_need_no_needs_no_audit_ref() -> None:
+    """Schema allOf rule 3: independent_audit_ref is required only when needs_independent_audit is yes."""
+    _table, _before, after = _data()
+    victim = _closed_live_row(after, "no")
+    victim["independent_audit_ref"] = None
+    assert mod.live_violations(after, [r["reg_id"] for r in after]) == []
+
+
+def test_negative_live_closed_row_with_audit_need_yes_or_tbd_needs_audit_ref() -> None:
+    for need in ("yes", "tbd"):
+        _table, _before, after = _data()
+        victim = _closed_live_row(after, need)
+        victim["independent_audit_ref"] = None
+        assert any("CLOSED without" in v for v in mod.live_violations(after, [r["reg_id"] for r in after])), need
+
+
+def test_negative_live_closed_row_without_closure_evidence_fails_whatever_the_audit_need() -> None:
+    _table, _before, after = _data()
+    victim = _closed_live_row(after, "no")
+    victim["closure_evidence"] = None
+    assert any("CLOSED without" in v for v in mod.live_violations(after, [r["reg_id"] for r in after]))
 
 
 def test_negative_reason_not_matching_blockers_fails() -> None:

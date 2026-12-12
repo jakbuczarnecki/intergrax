@@ -46,3 +46,20 @@ def test_accepted_with_known_impact_and_record_passes() -> None:
     victim["exception_state"] = "ACCEPTED"
     victim["decision_record_resolved"] = True
     assert mod.violations(table) == []
+
+
+def test_committed_outputs_follow_the_pinned_blob_not_the_live_register() -> None:
+    pinned = mod.pinned_rows(ROOT)
+    live = mod.read_lines(mod.REGISTER, ROOT)
+    assert len(pinned) == len(live) == 1073
+    files = mod.render(ROOT, pinned)[1]
+    out = ROOT / mod.OUT_DIR
+    for name in mod.OUTPUTS:
+        assert (out / name).read_bytes().decode("utf-8").replace("\r\n", "\n") == files[name]
+
+
+def test_negative_live_register_edit_is_caught_by_the_live_invariant_not_by_stale_outputs() -> None:
+    live = [dict(r) for r in mod.read_lines(mod.REGISTER, ROOT)]
+    victim = next(r for r in live if r["frz_arch_freeze_impact"] == "UNKNOWN")
+    victim["lifecycle_state"] = "EXCEPTION_ACCEPTED"
+    assert any("unknown impact" in v for v in mod.violations(mod.render(ROOT, live)[0]))

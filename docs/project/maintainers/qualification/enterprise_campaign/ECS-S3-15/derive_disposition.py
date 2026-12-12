@@ -57,9 +57,17 @@ REASON = {
 }
 # Historical counts that must be identical before and after (they are properties of the ingest, not of state).
 HISTORICAL_KEYS = ("record_type", "register_class")
-# register_schema.json requires closure_evidence, closed_at_sha, closed_by and reviewed_by for CLOSED; the closed rows
-# also carry independent_audit_ref (first verdict, F2).
+# register_schema.json requires closure_evidence, closed_at_sha, closed_by and reviewed_by for CLOSED, and
+# independent_audit_ref only when needs_independent_audit is "yes" (allOf rule 3). The rows closed here carry it
+# (first verdict, F2); a row whose audit need is "no" (decided, e.g. the AFS-W2-03 technical closures, whose record
+# states they carry no independent_audit_ref) is not asked for it. "yes" and "tbd" rows still must carry it.
 CLOSED_KEEPS = ("closure_evidence", "closed_at_sha", "closed_by", "reviewed_by", "independent_audit_ref")
+
+
+def closed_kept(row):
+    """True when a CLOSED row keeps every field its audit need requires."""
+    keys = CLOSED_KEEPS[:-1] if row.get("needs_independent_audit") == "no" else CLOSED_KEEPS
+    return all(row.get(k) for k in keys)
 
 
 def _git(*args):
@@ -116,7 +124,7 @@ def table_rows(after, before_by_id, templates=frozenset()):
                 "blockers_recorded": stored,
                 "blockers_recomputed": gate,
                 "reason": reason,
-                "closed_evidence_kept": all(row.get(k) for k in CLOSED_KEEPS),
+                "closed_evidence_kept": closed_kept(row),
             }
         )
     return table
@@ -161,7 +169,7 @@ def live_violations(rows, original_ids, templates=frozenset()):
     for missing in sorted(set(original_ids) - set(ids)):
         bad.append(f"{missing}: original row missing from the live register")
     for r in rows:
-        if r["lifecycle_state"] == "CLOSED" and not all(r.get(k) for k in CLOSED_KEEPS):
+        if r["lifecycle_state"] == "CLOSED" and not closed_kept(r):
             bad.append(f"{r['reg_id']}: CLOSED without a schema-required field or independent_audit_ref")
         if r["lifecycle_state"] not in GATED:
             continue
