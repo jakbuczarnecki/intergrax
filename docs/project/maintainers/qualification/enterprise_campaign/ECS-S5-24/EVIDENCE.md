@@ -60,7 +60,7 @@ The Pass 1 manifest is a gitignored local artifact of the session (`.tmp/session
 
 `TRACE_X_P6_PASS1` is a flag with the single value `1` (`_trace_x_p6_pass1_session.py`); it needs a session that runs the P6-A..H tests together with the bundle file. The repository's own skip message documents that procedure; no value was invented.
 
-Not run: EBH-7 (blocker, see DIS: the package names no test file; the profile is the whole `tests/qualification/ebh_7/` directory, 42 files, through the CI workflow `ebh7_p3_l3`, a broad run) and ROADMAP-REPLAY-X (owner ECS-S5-36, no result claimed).
+Not run: EBH-7 (blocker, see DIS: the package names no test file; the profile is the whole `tests/qualification/ebh_7/` directory, 42 files, through the CI workflow `ebh7_p3_l3`, a broad run) and ROADMAP-REPLAY-X (not run here; ECS-S5-36 covers A5-007 only, its 82 passed at `7b85af7ae` is cited in DIS with its limits and is not current at this revision; no result claimed).
 
 ## Amendment 02 runs (run 3, merged classifier)
 
