@@ -34,6 +34,7 @@ from intergrax.applications._shared.diagnostic_read_wiring import (
 )
 from intergrax.applications._shared.harness_host_composition import (
     resolve_harness_host_event_bus,
+    resolve_harness_host_plugin_bootstrap_target,
 )
 from intergrax.applications._shared.harness_host_runtime import HarnessHostRuntime
 from intergrax.applications._shared.plugin_bootstrap import bootstrap_application_plugins
@@ -580,7 +581,7 @@ def build_diag_final_product_host(
         if export_plugin is not None:
             bootstrap_application_plugins(
                 [export_plugin],
-                nexus_loop=runtime._internal_composition._orchestration_backend,  # noqa: SLF001
+                orchestration_host=resolve_harness_host_plugin_bootstrap_target(runtime),
             )
     if inject_violation:
         attach_retry_violation_injector(runtime, tenant_id=tenant_id)
@@ -697,7 +698,7 @@ def _strict_diag_final_session(
                 if export_plugin is not None:
                     bootstrap_application_plugins(
                         [export_plugin],
-                        nexus_loop=runtime._internal_composition._orchestration_backend,  # noqa: SLF001
+                        orchestration_host=resolve_harness_host_plugin_bootstrap_target(runtime),
                     )
             with TestClient(app) as client:
                 yield DiagFinalHostComposition(

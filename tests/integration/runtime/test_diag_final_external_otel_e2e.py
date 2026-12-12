@@ -75,13 +75,12 @@ def test_diag_final_external_otel_spine_proof(
     events_db = storage_root / "runtime_events.db"
     export_config = build_observability_export_config(diag_final_collector_stack.endpoint)
 
-    # STRICT serving: one authoritative tenant; the host exports to the real collector through its own
-    # composition (the collector endpoint is the deployment's OTLP endpoint).
+    # STRICT serving: one authoritative tenant; the operator export plugin carries the real collector
+    # endpoint; the host's own OTLP transport stays the test recording transport.
     with strict_diag_final_product_host(
         monkeypatch=monkeypatch,
         tmp_path=storage_root,
         document_store=document_store,
-        otlp_endpoint=diag_final_collector_stack.endpoint,
         observability_export=export_config,
         runtime_events_db=events_db,
         inject_violation=True,
@@ -208,7 +207,6 @@ def test_diag_final_external_otel_spine_proof(
         monkeypatch=monkeypatch,
         tmp_path=restart_root,
         document_store=document_store,
-        otlp_endpoint=diag_final_collector_stack.endpoint,
         observability_export=export_config,
         runtime_events_db=events_db,
         inject_violation=False,
