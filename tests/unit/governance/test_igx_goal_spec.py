@@ -79,8 +79,8 @@ def test_real_specification_is_read_deterministically() -> None:
     assert tasks["AFS-W7-21"]["after"] == [f"AFS-W7-{n:02d}" for n in range(5, 21)]  # a range names every id
     assert tasks["AFS-W7-11"]["after"] == ["AFS-W7-04", "AFS-W2-02", *(f"AFS-W5-0{n}" for n in (3, 4, 5, 6, 8))]
     assert all(t["acceptance"] for t in active)  # never the title instead
-    # nothing silently dropped: the one prose prerequisite the grammar cannot read is reported (a specification fix)
-    assert {i: t["unreadable"] for i, t in tasks.items() if t["unreadable"]} == {"AFS-W3G-06": ["draft ECAP revision"]}
+    # nothing silently dropped: a prerequisite the grammar cannot read would be reported; the specification has none
+    assert {i: t["unreadable"] for i, t in tasks.items() if t["unreadable"]} == {}
     stage = {i for i in tasks if i.startswith(("AFS-W3-", "AFS-W3G-")) and not tasks[i]["withdrawn"]}
     assert stage <= set(tasks["AFS-G2-01"]["after"])  # ``Depends: W3, W3G``: every active task of both stages
     assert "AFS-W3G-03" not in tasks["AFS-G2-01"]["after"]  # a withdrawn task is never a dependency
