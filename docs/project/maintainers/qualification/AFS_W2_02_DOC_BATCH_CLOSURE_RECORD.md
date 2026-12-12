@@ -9,7 +9,7 @@ Scope: documentation only. This record certifies nothing, promotes no FRZ criter
 1. Hunk or statement list per batch: ticket plan named in each section (`governance/tickets/plans/PLAN_T-IGX-*.md`), the finding lists of `arch_freeze_program/WP12_TICKETS_DRAFT.md` and the residual rows of `arch_freeze_program/ARCH_FREEZE_NODE_LEDGER.md`.
 2. Presence check: for every merge named below, each added line of 40 or more characters was searched in the current file. Result per batch: all added lines present, except where a section names a later rewording.
 3. Residuals: closed by a docs fix on this branch, shown closed by a named later commit, or listed as open with the blocking authority.
-4. Protected paths: `governance/merge_policy/protected_paths.yaml` was read. No Operator-tier (Control Plane or requirement) file is edited; what only the Operator can do is listed under "Operator items that keep batches open".
+4. Protected paths: `governance/merge_policy/protected_paths.yaml` was read. No Operator-tier (Control Plane or requirement) file is edited; what only the Operator can do is listed under "Operator items".
 
 Phase 1 of AFS-W2-02 (PR #1435, merge `e01fa8458`) separately closed every broken relative link and every stale cited `.py` path under `docs/project/architecture` and `docs/project/capabilities` and added `tests/unit/docs/test_architecture_residual_guards.py`.
 
@@ -18,10 +18,10 @@ Phase 1 of AFS-W2-02 (PR #1435, merge `e01fa8458`) separately closed every broke
 | Batch | Legacy ref | Ticket | Status |
 |---|---|---|---|
 | D01 | PT-D01 (DB-F1) | T-IGX-042-A | CLOSED (hunks H01-H22; 18 by #605, H18-H21 by later commits) |
-| D03 | PT-D03 (DB-J) | T-IGX-046-A | NOT COMPLETE: 29 of 33 files published; 4 held-back files wait for an Operator release decision |
+| D03 | PT-D03 (DB-J) | T-IGX-046-A | OPEN: 29 of 33 planned files published; 3 files held back by the scan and 1 optional file outside the batch are not in the repository; release is an Operator decision |
 | D04 | PT-D04 (DB-C) | T-IGX-046-E, T-IGX-046-F | CLOSED (16 of 16 hunks: 7 notes plus 9 dated gap and custody notes) |
-| D05 | PT-D05 (DB-D) | T-IGX-042-C | PARTLY CLOSED: 8 applicable hunks and the `EDER label` lines of 12 registers closed; one Operator item keeps it open (the label lines of four Operator decision registers) |
-| D06 | PT-D06 (DB-E) | T-IGX-046-B | PARTLY CLOSED: every documentation hunk is in the tree; one Operator item keeps it open (set the retention period of the platform proof store, DB-E-H04) |
+| D05 | PT-D05 (DB-D) | T-IGX-042-C | CLOSED (8 applicable hunks, `EDER label` lines of 12 registers, and of the four decision registers by #1603 `d24968fc9`) |
+| D06 | PT-D06 (DB-E) | T-IGX-046-B | CLOSED as documentation (11 of 11 hunks; DB-E-H04 states the decided retention owner and the undetermined period). The retention period is an OPEN Operator decision, not a documentation hunk |
 | D07 | PT-D07 (DB-F2) | T-IGX-042-B | CLOSED (36 of 36 planned hunks; H34 closed by a later commit) |
 | D08 | PT-D08 (DB-H) | T-IGX-046-D | CLOSED (4 of 4 hunks) |
 | D12 | PT-D12 | T-IGX-046-C | CLOSED (5 of 5 files) |
@@ -29,16 +29,25 @@ Phase 1 of AFS-W2-02 (PR #1435, merge `e01fa8458`) separately closed every broke
 | E01 | PT-E01 | T-IGX-044-B | CLOSED |
 | E03 | PT-E03 | T-IGX-182-A | Documentation CLOSED; code and test part landed; three named non-documentation items stay open (see E03) |
 
-AFS-W2-02 acceptance is only partly met: three Operator items keep batches open (D03 release, D05 decision-register label lines, D06 retention period). D04 is complete. The dependency "D03 and D04 complete before AFS-W5-03" is NOT satisfied until the Operator decides on the release of the four D03 held-back files; nothing in this record changes that.
+AFS-W2-02 acceptance is met for every batch except D03. D03 stays OPEN (see its section): it needs an Operator release decision, which this record does not make. D04 is complete. The dependency "D03 and D04 complete before AFS-W5-03" is NOT satisfied until the Operator decides on D03; nothing in this record changes that. The D06 retention period is an open Operator decision that does not keep a documentation hunk open.
 
 ## D03 (PT-D03, DB-J evidence publication)
 
 Findings: A2-026, A7-026. Ticket `T-IGX-046-A`; merge #618 `010ccbab9` (content `c1aed64e9`).
 
 - Published: 29 of the 33 locally held audit artefacts, byte-for-byte, under `docs/project/maintainers/qualification/iiac_evidence/` with `EQO-A-PT-D03/EVIDENCE_MANIFEST.md` (path, sha256, size, origin, scan result, custody statement). Presence check at head: all added lines present in every published file and in the manifest.
-- Held back, not published: four local files with a scan hit (one `pytest-p0.log` line with a profile path, three lines in the delegation and SIGN-1 decision files with an account handle). The manifest records path, line, kind, sha256 and size, so release later keeps the same digest.
-- Presence check of 2026-12-11: no `.tmp/session/cert-campaign` directory was found in the main checkout or in any worktree beside it, so the held-back files could not be located. Closing D03 as written needs copies whose sha256 equals the manifest values, or an Operator decision that D03 closes with the 29 published files.
-- Open, and D03 is therefore NOT complete: release of the four held-back files. It needs an Operator release decision and the files exist only on the Operator machine, so it cannot be made here. Finding A2-026 keeps its `EXACT_BLOCKER` trace status for the same reason. The AFS-W5-03 dependency on D03 is not satisfied until that decision is taken.
+- Reconciliation of "4 of 33" (corrected 2026-12-12): the 33 planned files are 29 published, 3 held back by the scan (4 scan hits in 3 files) and 1 optional file that the manifest lists as "Not published (outside this batch)". The earlier wording "4 held back by a scan" counted the 4 hits or the 4 unpublished files; the manifest is authoritative.
+- Search on 2026-12-12 for the names in git history (`git log --all`, `git ls-files`) and in the tree: none of the four files is tracked or was ever committed under these names. Only their sha256 values occur, in `EQO-A-PT-D03/EVIDENCE_MANIFEST.md` and `CERT_CAMPAIGN_DELEGATED_DECISIONS_2026-11-07.md`. `.tmp/session/cert-campaign` does not exist in the main checkout. The files are not recreated and the scan is not bypassed.
+
+| File (local, gitignored path) | sha256 / size | Why it is not published | Needed for | Tracked statements that depend on it |
+|---|---|---|---|---|
+| `.tmp/session/cert-campaign/AUD-QUALXP0/logs/pytest-p0.log` | `9e0a0a7a751f2451d869d8bd8e8c1716a19085c677e5fb77cfafa30be67299e9` / 8599 | line 89: profile user name in a local Windows path | raw log of the QUAL-X-P0 audit; planned `QUAL-X-P0/audit/AUD-QUALXP0/logs/pytest-p0.log` | none found by digest in tracked files other than the manifest |
+| `.tmp/session/cert-campaign/SIGNING/DELEGATION_2026-11-07_MASTER.md` | `5264bca38037664e5cfb03cf847305648c5611ea44ca37427406426c7321bdab` / 2558 | line 5: account handle embedding a surname | the delegation record that every delegated signature of the campaign cites | the `Delegation:` lines and the digest checks in `CERT_CAMPAIGN_DELEGATED_DECISIONS_2026-11-07.md` (lines 7, 44, 77, 106, 152, 174, 202 and later): the digest is pinned there, the content cannot be re-verified without the file |
+| `.tmp/session/cert-campaign/SIGNING/SIGN-1_QUALX/SIGNED_DECISIONS.md` | `5acbb740f953ff34c6fa684db6cdff7ef9ce0edd7c2cc89cff0695e3fa399931` / 11943 | lines 26 and 53: account handle embedding a surname | signed QUAL-X decisions | `CERT_CAMPAIGN_DELEGATED_DECISIONS_2026-11-07.md` line 39 quotes the content byte-for-byte as its source, so the content is already tracked there; the digest can be re-checked only against the original |
+| `.tmp/session/arch-freeze-g6-wave1-audit/G6_WAVE1_INDEPENDENT_AUDIT_REPORT.md` (optional, not a scan case) | `84121b78d13f5177bc2f86257445e5dd52bc211d2e2d991d55b851faee604b4a` / 13189 | not in the PT-D03 findings (A2-015); belongs to the G6 record batch | G6 wave-1 audit record | none found in tracked files other than the manifest |
+
+- Can the D03 hunks close without them? Not by this record. The ticket hunk is "publish all 33 with digests"; 29 are published and verified, and the remaining 3 need either copies matching the digests plus a release decision on the two identifier kinds, or a decision that D03 closes with the 29 files. Both are Operator decisions and neither is recorded as made. The content of the SIGN-1 file is already public in the tracked record cited above, so a release would not add new information there; this is a fact for the decision, not a decision.
+- D03 is therefore OPEN. Finding A2-026 keeps its `EXACT_BLOCKER` trace status. The AFS-W5-03 dependency on D03 is not satisfied.
 - A7-026: `ALREADY_CORRECTED_PRIOR_OWNER_EVIDENCE` in `ENTERPRISE_CAMPAIGN_REQUIREMENT_TRACE.md`.
 
 ## D04 (PT-D04, DB-C stage-record notes)
@@ -126,14 +135,16 @@ Applied (12 registers):
 
 The files carry the full 40-character SHA. This batch covers the registers of the D05 hunk list; labels for other registers are not part of it.
 
-Not applied on `development` (Operator item, prepared as PR #1603, which only the Operator can approve): the same header line in four decision registers. `protected_paths.yaml` gives them `check: decisions`, and text added outside the decision rows is Operator tier. The lines to add under each title:
+Decision registers (closed 2026-12-12): PR #1603, merge `d24968fc9`, added the same header line under the title of the four registers. Verified in the files at line 3 on current `development`:
 
-| Register | Line |
+| Register | Line 3 |
 |---|---|
-| `ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md` | `**EDER label:** ` followed by `LIVE` |
-| `EBH_5_OPERATOR_DECISION_REGISTER.md` | `**EDER label:** ` followed by `SNAPSHOT_AS_OF_258bbf6abb6fdbb92ef0185d058527fbb1e47f04` |
-| `EBH_6_OPERATOR_DECISION_REGISTER.md` | `**EDER label:** ` followed by `SNAPSHOT_AS_OF_646e63953ae1a7eb28a229322590c9cdcbb96625` |
-| `DUP_X_OPERATOR_DECISION_REGISTER.md` | `**EDER label:** ` followed by `SNAPSHOT_AS_OF_646e63953ae1a7eb28a229322590c9cdcbb96625` |
+| `ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md` | `**EDER label:** ` `LIVE` |
+| `EBH_5_OPERATOR_DECISION_REGISTER.md` | `**EDER label:** ` `SNAPSHOT_AS_OF_258bbf6abb6fdbb92ef0185d058527fbb1e47f04` |
+| `EBH_6_OPERATOR_DECISION_REGISTER.md` | `**EDER label:** ` `SNAPSHOT_AS_OF_646e63953ae1a7eb28a229322590c9cdcbb96625` |
+| `DUP_X_OPERATOR_DECISION_REGISTER.md` | `**EDER label:** ` `SNAPSHOT_AS_OF_646e63953ae1a7eb28a229322590c9cdcbb96625` |
+
+D05 has no open item.
 
 ## D06 (PT-D06, DB-E PDC-X documents)
 
@@ -155,7 +166,9 @@ Findings: A7-012, A2-016, A4-039, A8-001, A8-012, A3-003, A7-016 (plus A4-043, A
 
 **Operator decision, 2026-12-11 (decision package item D7, partial acceptance).** English rendering of the Polish text relayed by the orchestrator (this record's author did not see the Operator chat): the Operator accepts responsibility for the retention of evidence; until a retention period is set, evidence is not deleted automatically. Effect: the retention owner is the Operator; the retention period is undetermined; no automatic deletion. This matches the code (`ttl_seconds=None`, no expiry).
 
-Open Operator item (D06, DB-E-H04): set the retention period. Until then D06 stays PARTLY CLOSED.
+Register entry: decision `AF-PKG-D7` in `ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md` (DECIDED for the retention owner, retention period OPEN). `architecture/PROOF_RECEIPTS.md` line 42 states the same and nothing more.
+
+D06 status (closed 2026-12-12): all 11 hunks are in the tree, and DB-E-H04 is a documentation hunk about stating the retention facts truthfully, which it does. The retention period is not decided and no period is stated or implied anywhere. Setting it is an open Operator decision that is not a hunk of this batch; it is listed below so that it is not lost.
 
 ## D07 (PT-D07, DB-F2 decision-dependent domain docs)
 
@@ -198,16 +211,15 @@ Findings: A6-001, A6-006. Landed by `T-IGX-182-A` `f5da6ac62` (red-first cases `
 
 The six FRZ-DOC criteria are accountable to ARCH-FREEZE B3 (T-B3-DOC) and mapped to PT-D01/D05/D07/D12 in `ARCH_FREEZE_REQUIREMENT_TRACE.md`. This record is the batch evidence for FRZ-DOC-01 to FRZ-DOC-06; the trace points to it (section "AFS-W2-02 batch evidence for FRZ-DOC") and so does the FRZ-DOC family heading in Appendix A of `ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md`. The status of every FRZ-DOC row stays OPEN: this record closes batches, not criteria, and the independent PASS at the freeze SHA is still missing.
 
-## Operator items that keep batches open
+## Operator items
 
 | Batch | Operator item | Why it is the Operator's |
 |---|---|---|
-| D03 | Decide the release of the four held-back audit files and supply them | A release decision; the files exist only on the Operator machine |
-| D05 | Merge PR #1603: the `EDER label` header lines of the four decision registers (D05 section) | Operator tier: `check: decisions` refuses added text outside the rows |
-| D06 | Set the retention period of the platform proof store (DB-E-H04) | Retention period is an Operator decision; until then no automatic deletion |
+| D03 | Decide the release of the three scan-held audit files (or that D03 closes with the 29 published) and supply the files if released | A release decision; the files exist only on the Operator machine and were not found |
+| D06 (decision, not a hunk) | Set the retention period of the platform proof store (`AF-PKG-D7`) | Retention period is an Operator decision; until then no automatic deletion |
 | E03 (not a documentation item) | Merge the DP-66 `.github/workflows/` automation when it is prepared | `.github/workflows/` is Operator tier (`protected_paths.yaml`) |
 
-D01, D04, D07, D08, D12, E00 and E01 have no open item.
+D01, D04, D05, D07, D08, D12, E00 and E01 have no open item.
 
 ## Later drift closed (2026-12-11)
 
