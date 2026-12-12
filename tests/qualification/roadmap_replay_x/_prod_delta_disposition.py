@@ -13,6 +13,10 @@ from tests.qualification.roadmap_replay_x._afs_w2_08_p16_prod_delta import (
     AFS_W2_08_P16_PROD_DELTA_BATCHES,
     AFS_W2_08_P16_QUALIFICATION_HEAD,
 )
+from tests.qualification.roadmap_replay_x._afs_w2_08_p17_prod_delta import (
+    AFS_W2_08_P17_PROD_DELTA_BATCHES,
+    AFS_W2_08_P17_QUALIFICATION_HEAD,
+)
 from tests.qualification.roadmap_replay_x._afs_w2_08_prod_delta import (
     AFS_W2_08_PROD_DELTA_BATCHES,
     AFS_W2_08_QUALIFICATION_HEAD,
@@ -63,6 +67,7 @@ _ALLOWED_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         AFS_W2_08_QUALIFICATION_HEAD,
         AFS_W2_09_QUALIFICATION_HEAD,
         AFS_W2_08_P16_QUALIFICATION_HEAD,
+        AFS_W2_08_P17_QUALIFICATION_HEAD,
         AFS_W3_22_QUALIFICATION_HEAD,
         AFS_W3_22_ROUTING_QUALIFICATION_HEAD,
     }
@@ -159,6 +164,16 @@ _AFS_W2_08_P16_ROWS: list[ProdDeltaDisposition] = [
     for path, disposition, regression_evidence in AFS_W2_08_P16_PROD_DELTA_BATCHES
 ]
 
+_AFS_W2_08_P17_ROWS: list[ProdDeltaDisposition] = [
+    ProdDeltaDisposition(
+        path=path,
+        disposition=disposition,
+        regression_evidence=regression_evidence,
+        qualification_head_sha=AFS_W2_08_P17_QUALIFICATION_HEAD,
+    )
+    for path, disposition, regression_evidence in AFS_W2_08_P17_PROD_DELTA_BATCHES
+]
+
 _AFS_W2_09_ROWS: list[ProdDeltaDisposition] = []
 for batch in AFS_W2_09_PROD_DELTA_BATCHES:
     *batch_paths, disposition, regression_evidence = batch
@@ -204,6 +219,7 @@ REPLAY_X_L2_SCOPED_PROD_DELTA: Final[tuple[ProdDeltaDisposition, ...]] = (
     *_EC03_ROWS,
     *_AFS_W2_08_ROWS,
     *_AFS_W2_08_P16_ROWS,
+    *_AFS_W2_08_P17_ROWS,
     *_AFS_W2_09_ROWS,
     *_AFS_W3_22_ROWS,
 )
