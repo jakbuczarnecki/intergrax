@@ -193,7 +193,9 @@ class UAEPExecutor:
         verify_uaep_step_decision: bool = False,
         context_engine: Any = None,
         llm_adapter: Any = None,
+        production_mode: bool = False,
     ) -> None:
+        self._production_mode = production_mode
         resolved_policy = coerce_policy_engine(policy_engine)
         self._policy_engine = resolved_policy
         self._event_bus = event_bus
@@ -238,6 +240,10 @@ class UAEPExecutor:
         except (TypeError, ValueError):
             return None
         return days if days >= 1 else None
+
+    @property
+    def production_mode(self) -> bool:
+        return self._production_mode
 
     @property
     def middleware(self) -> MiddlewarePipeline:
@@ -302,6 +308,7 @@ class UAEPExecutor:
             max_steps=contract.max_steps,
             policy_engine=self._interrupt_handler.policy_engine,
             request=request,
+            production_mode=self._production_mode,
         )
         exec_ctx.metadata[UaepBridgeMetadataKey.KERNEL_SESSION] = kernel_ctx
 
