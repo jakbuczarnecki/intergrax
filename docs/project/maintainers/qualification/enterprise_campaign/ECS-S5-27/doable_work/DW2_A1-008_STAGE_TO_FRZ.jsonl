@@ -1,0 +1,107 @@
+{"checklist_line": 352, "frz_id": "FRZ-BND-04", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4", "stage": "EBH-2F-R1"}
+{"checklist_line": 352, "frz_id": "FRZ-BND-05", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4", "stage": "EBH-2F-R1"}
+{"checklist_line": 352, "frz_id": "FRZ-OWN-03", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3", "stage": "EBH-2F-R1"}
+{"checklist_line": 352, "frz_id": "FRZ-CTR-01", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4", "stage": "EBH-2F-R1"}
+{"checklist_line": 352, "frz_id": "FRZ-CTR-02", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4, **EBH-5**, **EBH-6**", "stage": "EBH-2F-R1"}
+{"checklist_line": 352, "frz_id": "FRZ-CTR-06", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4, **EBH-5**, **EBH-6**", "stage": "EBH-2F-R1"}
+{"checklist_line": 352, "frz_id": "FRZ-TYP-01", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*", "stage": "EBH-2F-R1"}
+{"checklist_line": 352, "frz_id": "FRZ-TYP-03", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*", "stage": "EBH-2F-R1"}
+{"checklist_line": 352, "frz_id": "FRZ-PLG-02", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-5", "stage": "EBH-2F-R1"}
+{"checklist_line": 352, "frz_id": "FRZ-RPL-02", "matrix_status": "OPEN", "old_semantic_owner": "**EBH-5** (primary), **EBH-7**", "stage": "EBH-2F-R1"}
+{"checklist_line": 352, "frz_id": "FRZ-RPL-03", "matrix_status": "OPEN", "old_semantic_owner": "**EBH-5** (primary), **EBH-7**", "stage": "EBH-2F-R1"}
+{"checklist_line": 352, "frz_id": "FRZ-EXE-01", "matrix_status": "PASS", "old_semantic_owner": "HARNESS-*, EBH-4, GOV-X*", "stage": "EBH-2F-R1"}
+{"checklist_line": 352, "frz_id": "FRZ-EXE-03", "matrix_status": "PASS", "old_semantic_owner": "HARNESS-*, EBH-4, GOV-X*", "stage": "EBH-2F-R1"}
+{"checklist_line": 352, "frz_id": "FRZ-REG-02", "matrix_status": "OPEN", "old_semantic_owner": "QUAL-X, **EBH-5** (RPL-G vendor-coupling gates)", "stage": "EBH-2F-R1"}
+{"checklist_line": 352, "frz_id": "FRZ-REG-09", "matrix_status": "OPEN", "old_semantic_owner": "QUAL-X", "stage": "EBH-2F-R1"}
+{"checklist_line": 362, "frz_id": "FRZ-CTR-01", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4", "stage": "EBH-2F-R2"}
+{"checklist_line": 362, "frz_id": "FRZ-CTR-03", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4", "stage": "EBH-2F-R2"}
+{"checklist_line": 362, "frz_id": "FRZ-CTR-04", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4", "stage": "EBH-2F-R2"}
+{"checklist_line": 362, "frz_id": "FRZ-CTR-05", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4", "stage": "EBH-2F-R2"}
+{"checklist_line": 362, "frz_id": "FRZ-CTR-06", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4, **EBH-5**, **EBH-6**", "stage": "EBH-2F-R2"}
+{"checklist_line": 362, "frz_id": "FRZ-TYP-01", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*", "stage": "EBH-2F-R2"}
+{"checklist_line": 362, "frz_id": "FRZ-TYP-02", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*", "stage": "EBH-2F-R2"}
+{"checklist_line": 362, "frz_id": "FRZ-TYP-03", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*", "stage": "EBH-2F-R2"}
+{"checklist_line": 362, "frz_id": "FRZ-TYP-04", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*", "stage": "EBH-2F-R2"}
+{"checklist_line": 362, "frz_id": "FRZ-TYP-05", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*", "stage": "EBH-2F-R2"}
+{"checklist_line": 362, "frz_id": "FRZ-TYP-06", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*", "stage": "EBH-2F-R2"}
+{"checklist_line": 362, "frz_id": "FRZ-OWN-02", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3", "stage": "EBH-2F-R2"}
+{"checklist_line": 362, "frz_id": "FRZ-OWN-05", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3", "stage": "EBH-2F-R2"}
+{"checklist_line": 362, "frz_id": "FRZ-PLG-01", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-5", "stage": "EBH-2F-R2"}
+{"checklist_line": 362, "frz_id": "FRZ-PLG-02", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-5", "stage": "EBH-2F-R2"}
+{"checklist_line": 362, "frz_id": "FRZ-REG-02", "matrix_status": "OPEN", "old_semantic_owner": "QUAL-X, **EBH-5** (RPL-G vendor-coupling gates)", "stage": "EBH-2F-R2"}
+{"checklist_line": 362, "frz_id": "FRZ-REG-09", "matrix_status": "OPEN", "old_semantic_owner": "QUAL-X", "stage": "EBH-2F-R2"}
+{"checklist_line": 364, "frz_id": "FRZ-BND-01", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-BND-02", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-BND-03", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-BND-04", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-BND-05", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-BND-06", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-OWN-01", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-OWN-02", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-OWN-03", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-OWN-04", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-OWN-05", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-CTR-01", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-CTR-02", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4, **EBH-5**, **EBH-6**", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-CTR-03", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-CTR-04", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-CTR-05", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-CTR-06", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4, **EBH-5**, **EBH-6**", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-TYP-01", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-TYP-02", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-TYP-03", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-TYP-04", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-TYP-05", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-TYP-06", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-PLG-01", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-5", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-PLG-02", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-5", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-PLG-03", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-5", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-PLG-04", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-5", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-PLG-05", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-5", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-PLG-06", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-5", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-PLG-07", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-5", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-PLG-08", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-5", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-REG-02", "matrix_status": "OPEN", "old_semantic_owner": "QUAL-X, **EBH-5** (RPL-G vendor-coupling gates)", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-REG-09", "matrix_status": "OPEN", "old_semantic_owner": "QUAL-X", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-RPL-02", "matrix_status": "OPEN", "old_semantic_owner": "**EBH-5** (primary), **EBH-7**", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-RPL-03", "matrix_status": "OPEN", "old_semantic_owner": "**EBH-5** (primary), **EBH-7**", "stage": "EBH-2F"}
+{"checklist_line": 364, "frz_id": "FRZ-RPL-04", "matrix_status": "OPEN", "old_semantic_owner": "**EBH-5** (primary), **EBH-7**", "stage": "EBH-2F"}
+{"checklist_line": 370, "frz_id": "FRZ-BND-04", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4", "stage": "EBH-2G-R2-R2"}
+{"checklist_line": 370, "frz_id": "FRZ-BND-05", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4", "stage": "EBH-2G-R2-R2"}
+{"checklist_line": 370, "frz_id": "FRZ-OWN-01", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3", "stage": "EBH-2G-R2-R2"}
+{"checklist_line": 370, "frz_id": "FRZ-OWN-02", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3", "stage": "EBH-2G-R2-R2"}
+{"checklist_line": 370, "frz_id": "FRZ-OWN-03", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3", "stage": "EBH-2G-R2-R2"}
+{"checklist_line": 370, "frz_id": "FRZ-OWN-04", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3", "stage": "EBH-2G-R2-R2"}
+{"checklist_line": 370, "frz_id": "FRZ-OWN-05", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3", "stage": "EBH-2G-R2-R2"}
+{"checklist_line": 370, "frz_id": "FRZ-CTR-01", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4", "stage": "EBH-2G-R2-R2"}
+{"checklist_line": 370, "frz_id": "FRZ-CTR-02", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4, **EBH-5**, **EBH-6**", "stage": "EBH-2G-R2-R2"}
+{"checklist_line": 370, "frz_id": "FRZ-CTR-04", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4", "stage": "EBH-2G-R2-R2"}
+{"checklist_line": 370, "frz_id": "FRZ-CTR-05", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4", "stage": "EBH-2G-R2-R2"}
+{"checklist_line": 370, "frz_id": "FRZ-CTR-06", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-3, EBH-4, **EBH-5**, **EBH-6**", "stage": "EBH-2G-R2-R2"}
+{"checklist_line": 370, "frz_id": "FRZ-TYP-01", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*", "stage": "EBH-2G-R2-R2"}
+{"checklist_line": 370, "frz_id": "FRZ-TYP-02", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*", "stage": "EBH-2G-R2-R2"}
+{"checklist_line": 370, "frz_id": "FRZ-TYP-03", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*", "stage": "EBH-2G-R2-R2"}
+{"checklist_line": 370, "frz_id": "FRZ-TYP-04", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*", "stage": "EBH-2G-R2-R2"}
+{"checklist_line": 370, "frz_id": "FRZ-TYP-06", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*", "stage": "EBH-2G-R2-R2"}
+{"checklist_line": 370, "frz_id": "FRZ-PLG-01", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-5", "stage": "EBH-2G-R2-R2"}
+{"checklist_line": 370, "frz_id": "FRZ-PLG-03", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-5", "stage": "EBH-2G-R2-R2"}
+{"checklist_line": 370, "frz_id": "FRZ-PLG-04", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-5", "stage": "EBH-2G-R2-R2"}
+{"checklist_line": 370, "frz_id": "FRZ-PLG-05", "matrix_status": "OPEN", "old_semantic_owner": "EBH-2*, EBH-5", "stage": "EBH-2G-R2-R2"}
+{"checklist_line": 370, "frz_id": "FRZ-REG-08", "matrix_status": "OPEN", "old_semantic_owner": "QUAL-X", "stage": "EBH-2G-R2-R2"}
+{"checklist_line": 370, "frz_id": "FRZ-REG-09", "matrix_status": "OPEN", "old_semantic_owner": "QUAL-X", "stage": "EBH-2G-R2-R2"}
+{"checklist_line": 373, "frz_id": "FRZ-GOV-01", "matrix_status": "PASS", "old_semantic_owner": "HARNESS-*, GOV-X*", "stage": "GOV-X1-FINAL"}
+{"checklist_line": 373, "frz_id": "FRZ-GOV-02", "matrix_status": "PASS", "old_semantic_owner": "HARNESS-*, GOV-X*", "stage": "GOV-X1-FINAL"}
+{"checklist_line": 373, "frz_id": "FRZ-GOV-03", "matrix_status": "PASS", "old_semantic_owner": "HARNESS-*, GOV-X*", "stage": "GOV-X1-FINAL"}
+{"checklist_line": 373, "frz_id": "FRZ-GOV-04", "matrix_status": "PASS", "old_semantic_owner": "HARNESS-*, GOV-X*", "stage": "GOV-X1-FINAL"}
+{"checklist_line": 373, "frz_id": "FRZ-GOV-05", "matrix_status": "PASS", "old_semantic_owner": "HARNESS-*, GOV-X*", "stage": "GOV-X1-FINAL"}
+{"checklist_line": 373, "frz_id": "FRZ-GOV-06", "matrix_status": "PASS", "old_semantic_owner": "HARNESS-*, GOV-X*", "stage": "GOV-X1-FINAL"}
+{"checklist_line": 373, "frz_id": "FRZ-GOV-07", "matrix_status": "PASS", "old_semantic_owner": "HARNESS-*, GOV-X*", "stage": "GOV-X1-FINAL"}
+{"checklist_line": 373, "frz_id": "FRZ-GOV-08", "matrix_status": "PASS", "old_semantic_owner": "HARNESS-*, GOV-X*", "stage": "GOV-X1-FINAL"}
+{"checklist_line": 373, "frz_id": "FRZ-GOV-09", "matrix_status": "PASS", "old_semantic_owner": "HARNESS-*, GOV-X*", "stage": "GOV-X1-FINAL"}
+{"checklist_line": 373, "frz_id": "FRZ-GOV-10", "matrix_status": "PASS", "old_semantic_owner": "HARNESS-*, GOV-X*", "stage": "GOV-X1-FINAL"}
+{"checklist_line": 373, "frz_id": "FRZ-EXE-01", "matrix_status": "PASS", "old_semantic_owner": "HARNESS-*, EBH-4, GOV-X*", "stage": "GOV-X1-FINAL"}
+{"checklist_line": 373, "frz_id": "FRZ-EXE-02", "matrix_status": "PASS", "old_semantic_owner": "HARNESS-*, EBH-4, GOV-X*", "stage": "GOV-X1-FINAL"}
+{"checklist_line": 373, "frz_id": "FRZ-EXE-07", "matrix_status": "PASS", "old_semantic_owner": "HARNESS-*, EBH-4, GOV-X*", "stage": "GOV-X1-FINAL"}
+{"checklist_line": 373, "frz_id": "FRZ-TRC-06", "matrix_status": "PASS", "old_semantic_owner": "TRACE-X, GOV-X*", "stage": "GOV-X1-FINAL"}
+{"checklist_line": 373, "frz_id": "FRZ-TRC-07", "matrix_status": "PASS", "old_semantic_owner": "TRACE-X, GOV-X*", "stage": "GOV-X1-FINAL"}
+{"checklist_line": 373, "frz_id": "FRZ-TRC-10", "matrix_status": "PASS", "old_semantic_owner": "TRACE-X, GOV-X*", "stage": "GOV-X1-FINAL"}

@@ -17,6 +17,9 @@ from intergrax.llm_adapters.contracts.stream_event import LLMStreamEvent
 from intergrax.llm_adapters.contracts.strict_tool_arguments import CanonicalFunctionToolDefinition
 from intergrax.llm_adapters.contracts.structured_result import LLMStructuredResult, TStructured
 from intergrax.runtime.llm.model_call_attribution import model_call_attribution_scope
+from intergrax.runtime.nexus.tools.canonical_tool_dispatch import (
+    materialize_canonical_tool_definitions_for_llm_dispatch,
+)
 
 
 class ModelCallRuntimeEvidenceAdapter:
@@ -128,7 +131,7 @@ class ModelCallRuntimeEvidenceAdapter:
         with model_call_attribution_scope(messages=messages):
             return self._inner.generate_with_tools(
                 messages,
-                tools,
+                materialize_canonical_tool_definitions_for_llm_dispatch(tools),
                 temperature=temperature,
                 max_tokens=max_tokens,
                 tool_choice=tool_choice,
@@ -148,7 +151,7 @@ class ModelCallRuntimeEvidenceAdapter:
         with model_call_attribution_scope(messages=messages):
             yield from self._inner.stream_with_tools(
                 messages,
-                tools,
+                materialize_canonical_tool_definitions_for_llm_dispatch(tools),
                 temperature=temperature,
                 max_tokens=max_tokens,
                 tool_choice=tool_choice,
