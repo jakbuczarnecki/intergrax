@@ -600,3 +600,33 @@ def test_ordering_gate_exemption_is_scoped_to_the_function_body(tmp_path: Path) 
         encoding="utf-8",
     )
     assert _ordering_offenders(sample) != []
+
+
+def test_actual_environment_label_is_part_of_the_environment_definition() -> None:
+    """A run outside the locked Docker profile must say so in every record built from the lock label."""
+    import subprocess
+    import sys
+
+    code = (
+        "from tests.qualification.dist_scale_x import _p2_support as p;"
+        "from tests.qualification.dist_scale_x._p6_support import P6_ENV_DEFINITION as e;"
+        "print(p.LOCK_ENV_DEFINITION);print(e)"
+    )
+    repo_root = Path(__file__).resolve().parents[3]
+
+    def _run(label: str | None) -> list[str]:
+        import os
+
+        env = {k: v for k, v in os.environ.items() if k != "DIST_SCALE_X_ACTUAL_ENV_LABEL"}
+        if label is not None:
+            env["DIST_SCALE_X_ACTUAL_ENV_LABEL"] = label
+        out = subprocess.run(
+            [sys.executable, "-c", code], cwd=repo_root, env=env, capture_output=True, text=True, check=True
+        )
+        return out.stdout.strip().splitlines()
+
+    locked = _run(None)
+    assert "out of locked profile" not in locked[0]
+    labelled = _run("native PostgreSQL 17.6 on Windows")
+    assert labelled[0].endswith("out of locked profile): native PostgreSQL 17.6 on Windows")
+    assert labelled[1].startswith(labelled[0])
