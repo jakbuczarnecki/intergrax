@@ -1,18 +1,16 @@
 # © Artur Czarnecki. All rights reserved.
 
 import pytest
+from intergrax.contracts.agent_decision import AgentDecisionType
+from intergrax.contracts.agent_run import AgentRunRequest, RequestIdentity
+from intergrax.contracts.agent_run_enums import AgentRunStatus, CognitivePattern
+from intergrax.contracts.agent_step import AgentStep
+from testing_support.builder import build_runtime_execution_context_for_tests, build_runtime_request_for_tests
 
 from intergrax_assistant.intergrax_assistant_agent import IntergraxAssistantAgent
 from organization_worker.organization_worker_agent import OrganizationWorkerAgent
 from problem_radar.problem_radar_agent import ProblemRadarAgent
 from vendor_discovery.vendor_discovery_agent import VendorDiscoveryAgent
-from intergrax.contracts.agent_decision import AgentDecisionType
-from intergrax.contracts.agent_run import AgentRunRequest, RequestIdentity
-from intergrax.contracts.agent_run_enums import AgentRunStatus, CognitivePattern
-from intergrax.contracts.agent_step import AgentStep
-from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
-from testing_support.builder import build_runtime_execution_context_for_tests, build_runtime_request_for_tests
 
 
 @pytest.mark.unit
@@ -26,7 +24,8 @@ from testing_support.builder import build_runtime_execution_context_for_tests, b
         (VendorDiscoveryAgent, "stub-1"),
     ],
 )
-async def test_remaining_batch_typed_run(factory, fragment) -> None:
+async def test_remaining_batch_typed_run(factory, fragment, bound_governance_identity) -> None:
+    bound_governance_identity(tenant_id="t1", principal_id="u1")
     agent = factory()
     assert agent.get_contract().cognitive_pattern == CognitivePattern.REFLEX
     result = await agent.run(
