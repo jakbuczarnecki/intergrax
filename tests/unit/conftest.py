@@ -124,7 +124,7 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
 import hashlib as _diag_hashlib  # noqa: E402
 
 _DIAG_PARTS = 2
-_DIAG_PART = 0
+_DIAG_PART = 1
 _DIAG_WORKER = False
 
 
