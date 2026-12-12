@@ -72,7 +72,9 @@ def test_w4_and_s5_split_and_earlier_dispositions():
     assert (len(w4), len(rows) - len(w4)) == (174, 12)
     earlier = [r for r in rows if r["accounting_status"].startswith("ALREADY_CORRECTED_")]
     assert len(earlier) == 34
-    assert {r["disposition"] for r in earlier} == {"DELIVERED_EARLIER"}
+    # Rows corrected by W4_CLOSURE_CORRECTIONS.jsonl keep the superseded state; all others are unchanged.
+    assert {r["disposition"] for r in earlier if not r.get("closure_correction")} == {"DELIVERED_EARLIER"}
+    assert {r["superseded"]["disposition"] for r in earlier if r.get("closure_correction")} == {"DELIVERED_EARLIER"}
 
 
 def test_no_blocks_impact_is_removed():
@@ -100,4 +102,58 @@ def test_every_decided_consequence_names_an_existing_spec_task():
             assert route["evidence"], finding
         if route["state"] == "EXACT_BLOCKER":
             assert rows[finding]["blocker"]["owner"], finding
-            assert "Unblocks:" in rows[finding]["blocker"]["text"], finding
+            assert "Unblock route:" in rows[finding]["blocker"]["text"], finding
+
+
+def blocker_rows():
+    return [
+        r
+        for r in committed_rows()
+        if r["disposition"] in build.NOT_A_DISPOSITION
+        or (r["consequence_route"] and r["consequence_route"]["state"] == "EXACT_BLOCKER")
+    ]
+
+
+def test_every_blocker_names_revision_evidence_one_owner_and_a_real_consumer():
+    rows = blocker_rows()
+    assert len(rows) == 44
+    for row in rows:
+        finding, check, blocker = row["finding_id"], row["blocker_check"], row["blocker"]
+        assert check["revision_checked"] in blocker["text"], finding
+        assert check["evidence_file"] in blocker["text"], finding
+        assert (ROOT / check["evidence_file"]).exists(), finding
+        assert blocker["owner"] == check["owner"], finding
+        assert "ECS-S3-09" != check["consumer"] and check["consumer"] in build.CONSUMERS, finding
+        build.validate_check(finding, check)
+
+
+def good_check():
+    return {
+        "revision_checked": "a" * 40,
+        "input_class": "RESERVED_DECISION",
+        "label": "D-2",
+        "required_input": "x",
+        "owner": "Operator",
+        "consulted": [],
+        "unblock_route": "y",
+        "evidence_file": "AGENTS.md",
+        "consumer": "ECS-S7-07",
+        "doable_work_check": "no",
+    }
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"revision_checked": "9c16dd"},
+        {"evidence_file": "docs/no_such_file.md"},
+        {"owner": "Operator / ARCH-FREEZE"},
+        {"owner": "Operator with the EBH-7 owner"},
+        {"consumer": "ECS-S3-09"},
+        {"unblock_route": ""},
+    ],
+)
+def test_a_blocker_check_missing_a_required_part_is_rejected(change):
+    build.validate_check("EQOA-X", good_check())
+    with pytest.raises(ValueError):
+        build.validate_check("EQOA-X", {**good_check(), **change})

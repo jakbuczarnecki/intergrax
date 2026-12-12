@@ -47,8 +47,8 @@ _OLD_ROADMAP_URL = "https://github.com/jakbuczarnecki/intergrax/blob/main/ROADMA
 _LEGAL_HEADER = (
     "<!--\n"
     "© Artur Czarnecki. All rights reserved.\n"
-    "Intergrax is source-available under the Intergrax Evaluation and Collaboration License 1.0.\n"
-    "See LICENSE for permitted evaluation, collaboration, and contribution use.\n"
+    "Intergrax is proprietary, source-visible software. No general use license is granted.\n"
+    "See LICENSE. This notice does not claim ownership of third-party or contributor-owned materials.\n"
     "-->"
 )
 
@@ -191,7 +191,7 @@ def test_first_screen_contract(partners_text: str, collaboration_text: str, faq_
     for text in _READER_DOCS:
         early = _through_at_a_glance(_read(text))
         early_norm = _normalize(early)
-        for phrase in ("source-available", "active r&d", "license"):
+        for phrase in ("proprietary, source-visible", "active r&d", "license"):
             assert phrase in early_norm, f"Missing first-screen phrase {phrase!r}"
 
     for text in (partners_text, faq_text):
@@ -250,11 +250,7 @@ def test_partner_pilot_modes(partners_text: str) -> None:
         assert phrase in norm, f"PARTNERS missing pilot phrase: {phrase}"
 
     label_boundary = (
-        "pilot" in norm
-        and "sandbox" in norm
-        and "proof of concept" in norm
-        and "do not" in norm
-        and "permission status" in norm
+        "pilot" in norm and "sandbox" in norm and "proof of concept" in norm and "do not grant permission" in norm
     )
     assert label_boundary, "PARTNERS must state pilot labels do not determine permission"
 
@@ -347,7 +343,7 @@ def test_engagement_document_ownership(partners_text: str, collaboration_text: s
     composition = _normalize(_read(BUILD_WITH_PATH))
     proofs = _normalize(_read(PROOFS_PATH))
 
-    assert "self-service method" in evaluation
+    assert "this document describes a method for one bounded technical check" in evaluation
     assert "canonical first builder entry point" in builder
     assert "application composition plan" in composition
     assert "public proof dashboard" in proofs

@@ -4,45 +4,27 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
-
+from intergrax.agent_distribution.roster import EffectiveRosterEntry
 from intergrax.applications._shared.harness_host_runtime import (
     HarnessHostRuntime,
     build_harness_host_runtime,
 )
-from intergrax.applications._shared.harness_host_composition import (
-    bootstrap_harness_host_application_plugins,
-    bootstrap_harness_host_platform,
-    resolve_harness_host_event_bus,
-    resolve_harness_host_lifecycle_hook_coordinator,
-    resolve_harness_host_middleware_pipeline,
-    resolve_harness_host_runtime_event_persistence,
-)
+from intergrax.applications._shared.harness_registry_authority import RegistryAssemblyMode
+from intergrax.applications._shared.package_wiring import PACKAGE_GATE_OTLP_QUALIFICATION_ENDPOINT
 from intergrax.applications._shared.production_platform_persistence import (
     build_reference_production_platform_persistence,
     resolve_reference_production_strict_host_environment,
 )
-from intergrax.agent_distribution.roster import EffectiveRosterEntry
-from intergrax.applications._shared.harness_registry_authority import RegistryAssemblyMode
 from intergrax.applications._shared.registry_projection import (
     MaterializedRegistryProjection,
     RegistryProjectionInputBundle,
     build_registry_projection,
 )
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
-from tests.unit.applications.test_registry_projection_ap10 import (
-    ECHO_BUILDERS,
-    _ARTIFACT,
-    _ENV,
-    _ROSTER_A,
-    _entry,
-    _manifest,
-    _revision,
-    _roster,
-    _resolver_from_roster,
-)
 from intergrax.contracts.execution_identity import (
     mint_run_id,
     mint_task_id,
@@ -55,23 +37,52 @@ from intergrax.runtime.execution.request import ExecutionCapability
 from intergrax.runtime.execution.strategy import ExecutionStrategy, StrategyResolver
 from intergrax.runtime.execution.strategy_router import StrategyExecutionRouter
 from intergrax.runtime.execution.task_adapter import TaskExecutionInput
+from intergrax.runtime.governance.decision_requirement_policy import PermissiveDecisionRequirementPolicy
+from intergrax.runtime.observability.exporters.otlp import otlp_transport
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
-from research_application.tests.research_ac3_projection import build_research_test_registry_projection
+from intergrax.runtime.task.task import Task, TaskContext, TaskResult, TaskState
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )
-from intergrax.runtime.task.task import Task, TaskContext, TaskResult, TaskState
+from testing_support.builder import FakeLLMAdapter
+from testing_support.dependency_concurrency_admission_config import (
+    tool_dependency_concurrency_admission_configuration,
+)
+from tests.qualification.ebh_5.test_ebh_5_behavioral_proofs import _Ebh5RecordingOtlpTransport
+from tests.unit.applications.task_control_product_host_test_support import (
+    durable_execution_continuation_state_store_for_tests,
+    in_memory_collaborative_work_repositories_for_tests,
+)
+from tests.unit.applications.test_registry_projection_ap10 import (
+    _ARTIFACT,
+    _ENV,
+    _ROSTER_A,
+    ECHO_BUILDERS,
+    _entry,
+    _manifest,
+    _resolver_from_roster,
+    _revision,
+    _roster,
+)
+
 from research_application.host.settings import ResearchBackendSettings
 from research_application.host.wiring import build_research_environment_profile
-
 from research_application.manifest import RESEARCH_APPLICATION_MANIFEST
-from testing_support.builder import FakeLLMAdapter
+from research_application.tests.research_ac3_projection import build_research_test_registry_projection
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 
 @pytest.fixture(autouse=True)
-def _relax_harness_environment_assertions(monkeypatch: pytest.MonkeyPatch) -> None:
+def _relax_harness_environment_assertions(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    # Guarded sandbox composition requires an explicit root (FC-2).
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox"))
+    # No collector runs here: record exports instead of sending them.
+    recording = _Ebh5RecordingOtlpTransport()
+    monkeypatch.setattr(otlp_transport, "OtlpTransport", lambda _config: recording)
     monkeypatch.setenv(
         "INTERGRAX_DIAGNOSTIC_PROBLEM_LIST_CURSOR_SECRET",
         "unit-test-diagnostic-problem-list-cursor-secret",
@@ -105,6 +116,15 @@ def _relax_harness_environment_assertions(monkeypatch: pytest.MonkeyPatch) -> No
 def _platform_persistence_kwargs() -> dict[str, object]:
     platform = build_reference_production_platform_persistence()
     return {
+        # Product defaults select PostgreSQL collaborative work; no server is part of these proofs.
+        "collaborative_work_repositories": in_memory_collaborative_work_repositories_for_tests(),
+        # Production orchestration requires an explicit decision policy.
+        "orchestration_decision_requirement_policy": PermissiveDecisionRequirementPolicy(),
+        # Strict evaluation assembly requires a tenant-scoped online registry (G-09).
+        "tenant_id": "tenant-1",
+        # Production mode needs a durable human decision store or this acknowledgement; none is exercised.
+        "disable_human_decision_persistence": True,
+        "execution_continuation_state_store": durable_execution_continuation_state_store_for_tests(),
         "key_value_cache": platform.kv_store,
         "document_store": platform.document_store,
     }
@@ -114,6 +134,25 @@ def _strict_environment():
     from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 
     return ApplicationEnvironmentProfile.product_defaults(profile_id=_ENV)
+
+
+def _with_strict_prerequisites(environment):
+    """Explicit inputs strict wiring refuses to default: OTLP endpoint (nothing is contacted)
+    and tool dependency concurrency admission."""
+    return environment.model_copy(
+        update={
+            "observability_profile": environment.observability_profile.model_copy(
+                update={"otlp_export_endpoint": PACKAGE_GATE_OTLP_QUALIFICATION_ENDPOINT},
+            ),
+            "reliability_profile": environment.reliability_profile.model_copy(
+                update={
+                    "dependency_concurrency_admission": tool_dependency_concurrency_admission_configuration(
+                        "npsc1-harness-tool",
+                    ),
+                },
+            ),
+        },
+    )
 
 
 def _build_projection(
@@ -140,7 +179,9 @@ def _build_projection(
 
 def _build_echo_runtime() -> HarnessHostRuntime:
     manifest = _manifest()
-    environment = resolve_reference_production_strict_host_environment(_strict_environment())
+    environment = _with_strict_prerequisites(
+        resolve_reference_production_strict_host_environment(_strict_environment()),
+    )
     projection = _build_projection(roster_entries=(_entry("search"),))
     return build_harness_host_runtime(
         manifest,
@@ -153,8 +194,10 @@ def _build_echo_runtime() -> HarnessHostRuntime:
 
 def _build_research_runtime() -> HarnessHostRuntime:
     settings = ResearchBackendSettings.from_env()
-    env = resolve_reference_production_strict_host_environment(
-        build_research_environment_profile(settings),
+    env = _with_strict_prerequisites(
+        resolve_reference_production_strict_host_environment(
+            build_research_environment_profile(settings),
+        ),
     )
     projection = build_research_test_registry_projection(settings)
     with patch(
@@ -193,7 +236,8 @@ async def test_agentic_execution_does_not_require_caller_nexus() -> None:
         context=TaskContext(capability="echo.basic"),
         agent_id="search",
     )
-    nexus_loop = runtime._internal_composition._orchestration_backend  # noqa: SLF001
+    # The plugin bootstrap target is the materialized orchestration backend itself.
+    nexus_loop = runtime._internal_composition.plugin_bootstrap_target  # noqa: SLF001
 
     with patch.object(nexus_loop, "handle_task", new_callable=AsyncMock) as handle_task_mock:
         with patch(
@@ -222,7 +266,8 @@ async def test_orchestration_execution_reaches_internal_nexus_backend() -> None:
         message="orchestration proof",
         context=TaskContext(capability="research.pipeline"),
     )
-    nexus_loop = runtime._internal_composition._orchestration_backend  # noqa: SLF001
+    # The plugin bootstrap target is the materialized orchestration backend itself.
+    nexus_loop = runtime._internal_composition.plugin_bootstrap_target  # noqa: SLF001
 
     with patch.object(
         nexus_loop,
@@ -256,10 +301,10 @@ async def test_public_execution_path_has_single_root_lifecycle() -> None:
     router_calls = 0
     original_execute = ExecutionFacade.execute
 
-    async def _count_facade_execute(self, request, *, options):
+    async def _count_facade_execute(self, request, **kwargs):
         nonlocal facade_calls
         facade_calls += 1
-        return await original_execute(self, request, options=options)
+        return await original_execute(self, request, **kwargs)
 
     async def _count_router_execute(
         self: StrategyExecutionRouter[TaskExecutionInput, TaskResult, TaskResult],
@@ -303,9 +348,7 @@ def test_research_orchestration_capability_resolves_without_caller_nexus() -> No
     orchestration_triggers = orchestration_capabilities_from_triggers(
         graph_spec.trigger_capabilities if graph_spec is not None else None,
     )
-    pipeline_suffix = (
-        graph_spec.pipeline_capability_suffix if graph_spec is not None else ".pipeline"
-    )
+    pipeline_suffix = graph_spec.pipeline_capability_suffix if graph_spec is not None else ".pipeline"
     capabilities = resolve_task_execution_capabilities(
         task,
         orchestration_triggers=orchestration_triggers,

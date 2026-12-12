@@ -403,6 +403,10 @@ Backlog and phase trackers: [plan](../maintainers/plans/REASONING_AND_COGNITION.
 
 **Platform audit:** [`docs/audit_results/AUDIT_PROTOCOL.md`](../../audit_results/AUDIT_PROTOCOL.md).
 
+## Failure, recovery and lifecycle ownership
+
+Reasoning and cognition is not a runtime lifecycle owner. Retry, failure classification, recovery and HITL semantics beyond what this document states are owned by [`RELIABILITY_FAILURE_AND_HITL.md`](RELIABILITY_FAILURE_AND_HITL.md) (failure model, retry, HITL) and [`ENTERPRISE_RELIABILITY_LAYER.md`](ENTERPRISE_RELIABILITY_LAYER.md) (post-admission uncertainty); the freeze criteria are the FRZ-REC and FRZ-REL families in the freeze checklist. Within this domain, planner parse retries and fallback are the "Parse and validation failure" section (`ReasoningProfile.planner_parse_retries`), typed failures are the "Reasoning failure taxonomy" section, and bounded replan is the "Dynamic replan" section. Task state is owned by `TaskLifecycle` (the classifier does not mutate `Task.state`; see [`NEXUS_EXECUTION_FLOW.md`](NEXUS_EXECUTION_FLOW.md)).
+
 ## Go deeper
 
 | Depth | Route |
@@ -635,3 +639,5 @@ Remediation: **RPL-FIX-C/D/E/F** in [`plan/REASONING_AND_COGNITION.md`](../maint
 - Hardcode planner prompts when registry ids exist for the host profile
 
 **Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.
+
+> **Tenant and security:** the cross-cutting tenant and security rules are not stated in this hub. Tenant/scope enters governance with every Execution (see [`GOVERNED_EXECUTION.md`](GOVERNED_EXECUTION.md)); cross-platform tenant isolation is certified (TENANT-X scope) in [`TENANT_X_CROSS_PLATFORM_TENANT_ISOLATION_CERTIFICATION.md`](../maintainers/qualification/TENANT_X_CROSS_PLATFORM_TENANT_ISOLATION_CERTIFICATION.md).

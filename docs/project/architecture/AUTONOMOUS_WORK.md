@@ -63,7 +63,7 @@ Intergrax already provides governed execution, agents, tools, policy, evidence, 
 
 ## Flagship architecture visual
 
-<a href="assets/autonomous-work-flagship-light.svg">
+<a href="assets/fullsize/autonomous-work-flagship.md">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/autonomous-work-flagship-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/autonomous-work-flagship-light.svg">
@@ -71,7 +71,7 @@ Intergrax already provides governed execution, agents, tools, policy, evidence, 
 </picture>
 </a>
 
-<a href="assets/autonomous-work-long-horizon-context-light.svg">
+<a href="assets/fullsize/autonomous-work-long-horizon-context.md">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/autonomous-work-long-horizon-context-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/autonomous-work-long-horizon-context-light.svg">

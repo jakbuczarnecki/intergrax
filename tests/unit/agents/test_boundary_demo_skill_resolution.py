@@ -5,22 +5,21 @@
 from __future__ import annotations
 
 import pytest
-
-from attestation_demo.host.tool_wiring import wire_attestation_demo_tools
-from boundary_demo.boundary_demo_agent import RECORDS_PUT_TOOL_ID, BoundaryDemoAgent
-from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
 from intergrax.agents.reference_harness import LabHarnessContext
 from intergrax.applications._shared.policy_wiring import wire_policy_bundle
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.environment_profile.sub_profiles import PolicyRulesProfile
 from intergrax.contracts.agent_execution_result import AgentExecutionStatus
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
+from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
 from intergrax.runtime.registry.agent_registry import AgentRegistry
-from testing_support.builder import build_runtime_request_for_tests, canonical_governed_execution_scope
 from intergrax.skills.registry.bootstrap import register_default_skills
 from intergrax.skills.registry.factory import build_registry_from_profile
 from intergrax.skills.registry.profile import SkillProfile
+from testing_support.builder import build_runtime_request_for_tests, canonical_governed_execution_scope
+
+from attestation_demo.host.tool_wiring import wire_attestation_demo_tools
+from boundary_demo.boundary_demo_agent import RECORDS_PUT_TOOL_ID, BoundaryDemoAgent
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -114,7 +113,11 @@ async def test_boundary_demo_uaep_uses_registry_allowed_tools_without_author_lis
         },
     )
 
-    with canonical_governed_execution_scope("boundary-demo-skill"):
+    with canonical_governed_execution_scope(
+        "boundary-demo-skill",
+        governance_tenant_id="default",
+        governance_principal_id="regression-user",
+    ):
         result = await engine.run_with_result(request)
 
     assert result.status == AgentExecutionStatus.COMPLETED

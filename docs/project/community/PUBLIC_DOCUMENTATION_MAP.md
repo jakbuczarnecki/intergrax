@@ -181,7 +181,7 @@ Future ecosystem and platform directions - **not** current product proofs and **
 
 **Enterprise core MP-1…MP-7 implemented/closed in certified scopes; MP-8 / MP-9 and full product-facing Multiplayer UX E2E remain future / not established**
 
-Governed multi-principal collaboration primitives (identity, shared work, artifacts, decision binding, ContextView, activity) with Tier-3 consumability boundary certified. Not a complete shipped collaboration product.
+Governed multi-principal collaboration primitives (identity, shared work, artifacts, decision binding, ContextView, activity) with application consumability boundary certified. Not a complete shipped collaboration product.
 
 [Open the Multiplayer AI architecture](../capabilities/architecture/MULTIPLAYER_AI.md)
 
