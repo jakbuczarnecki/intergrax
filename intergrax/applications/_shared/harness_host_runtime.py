@@ -89,7 +89,6 @@ from intergrax.applications._shared.harness_host_task_execution_wiring import (
     resolve_harness_effective_profile_revision_admission,
 )
 from intergrax.applications._shared.harness_meaningful_side_effect_authorization_wiring import (
-    project_evidence_persistence_port,
     resolve_harness_host_meaningful_side_effect_authorization_wiring,
 )
 from intergrax.applications._shared.harness_registry_authority import (
@@ -540,7 +539,7 @@ def build_harness_host_runtime(
     strict_governance_evidence_persistence = (
         require_strict_orchestration_governance_evidence_persistence(
             explicit=None,
-            evidence_persistence=project_evidence_persistence_port(observability.runtime_event_store),
+            runtime_event_persistence=observability.runtime_event_store,
             production_mode=production_mode,
         )
         if production_mode

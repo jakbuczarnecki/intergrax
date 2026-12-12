@@ -9,17 +9,20 @@ from collections.abc import Iterable, Sequence
 from typing import Optional  # noqa: F401
 
 from intergrax.llm.messages import ChatMessage
+from intergrax.llm_adapters._shared.strict_tool_enforcement import (
+    resolve_canonical_tool_definitions,
+)
 from intergrax.llm_adapters.contracts.capabilities import LLMFeature, read_feature_flag
 from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.llm_adapters.contracts.native_tool_choice import NativeToolChoice
 from intergrax.llm_adapters.contracts.stream_event import LLMStreamEvent
-from intergrax.llm_adapters.contracts.strict_tool_arguments import CanonicalFunctionToolDefinition
+from intergrax.llm_adapters.contracts.strict_tool_arguments import (
+    CanonicalFunctionToolDefinition,
+    coerce_canonical_tool_definitions,
+)
 from intergrax.llm_adapters.contracts.structured_result import LLMStructuredResult, TStructured
 from intergrax.runtime.llm.model_call_attribution import model_call_attribution_scope
-from intergrax.runtime.llm.canonical_tool_dispatch import (
-    materialize_canonical_tool_definitions_for_llm_dispatch,
-)
 
 
 class ModelCallRuntimeEvidenceAdapter:
@@ -128,10 +131,11 @@ class ModelCallRuntimeEvidenceAdapter:
         tool_choice: NativeToolChoice | None = None,
         run_id: str | None = None,
     ) -> LLMAdapterResponse:
+        tool_definitions = resolve_canonical_tool_definitions(coerce_canonical_tool_definitions(tools))
         with model_call_attribution_scope(messages=messages):
             return self._inner.generate_with_tools(
                 messages,
-                materialize_canonical_tool_definitions_for_llm_dispatch(tools),
+                tool_definitions,
                 temperature=temperature,
                 max_tokens=max_tokens,
                 tool_choice=tool_choice,
@@ -148,10 +152,11 @@ class ModelCallRuntimeEvidenceAdapter:
         tool_choice: NativeToolChoice | None = None,
         run_id: str | None = None,
     ) -> Iterable[LLMStreamEvent]:
+        tool_definitions = resolve_canonical_tool_definitions(coerce_canonical_tool_definitions(tools))
         with model_call_attribution_scope(messages=messages):
             yield from self._inner.stream_with_tools(
                 messages,
-                materialize_canonical_tool_definitions_for_llm_dispatch(tools),
+                tool_definitions,
                 temperature=temperature,
                 max_tokens=max_tokens,
                 tool_choice=tool_choice,

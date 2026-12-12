@@ -2,7 +2,7 @@
 
 """EE facade for catalog tool definition materialization (agent authoring)."""
 
-from intergrax.runtime.llm.canonical_tool_dispatch import (
+from intergrax.runtime.nexus.tools.canonical_tool_dispatch import (
     materialize_canonical_tool_definitions_for_llm_dispatch,
 )
 

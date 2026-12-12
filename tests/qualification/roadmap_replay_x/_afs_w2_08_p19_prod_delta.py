@@ -17,11 +17,9 @@ _EVIDENCE_TOOLS: Final[str] = "tests/unit/architecture/test_ebh_4_r1_nexus_encap
 
 AFS_W2_08_P19_PROD_DELTA_BATCHES: Final[tuple[tuple[str, ...], ...]] = (
     (
-        "intergrax/applications/_shared/harness_host_runtime.py",
-        "intergrax/applications/_shared/harness_meaningful_side_effect_authorization_wiring.py",
         "intergrax/runtime/governance/orchestration_governance_evidence_composition.py",
-        "AFS-W2-08: governance takes the execution evidence port only; hosts project the runtime event "
-        "store into that port before the call",
+        "AFS-W2-08: governance types its evidence input by the execution evidence port only; "
+        "runtime event stores satisfy that port",
         _EVIDENCE_GOVERNANCE,
     ),
     (
@@ -49,12 +47,9 @@ AFS_W2_08_P19_PROD_DELTA_BATCHES: Final[tuple[tuple[str, ...], ...]] = (
         "tests/unit/runtime/architecture/test_eec1_execution_engine_cross_plane_certification.py",
     ),
     (
-        "intergrax/runtime/execution/agent_catalog_tool_dispatch.py",
-        "intergrax/runtime/llm/canonical_tool_dispatch.py",
         "intergrax/runtime/llm/model_call_runtime_evidence_adapter.py",
-        "intergrax/runtime/nexus/tools/tool_planning_service.py",
-        "AFS-W2-08: the canonical tool materializer moved from nexus to runtime/llm so the LLM evidence "
-        "adapter does not import nexus",
+        "AFS-W2-08: the LLM evidence wrapper canonicalizes tools through the Tier-0 contract functions "
+        "instead of importing nexus",
         _EVIDENCE_TOOLS,
     ),
 )

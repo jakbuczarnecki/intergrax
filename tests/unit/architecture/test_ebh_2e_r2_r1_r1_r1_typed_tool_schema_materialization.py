@@ -16,18 +16,18 @@ from intergrax.llm_adapters.contracts.strict_tool_arguments import (
 from intergrax.llm_adapters.contracts.strict_tool_call_validation import (
     StrictToolContractValidationError,
 )
-from intergrax.runtime.llm.canonical_tool_dispatch import (
-    materialize_canonical_tool_definitions_for_llm_dispatch,
-)
 from intergrax.runtime.nexus.tools.atomic_planner_round import (
     build_atomic_planner_round_tool_definition,
+)
+from intergrax.runtime.nexus.tools.canonical_tool_dispatch import (
+    materialize_canonical_tool_definitions_for_llm_dispatch,
 )
 from testing_support.atomic_planner_round_transport import poc_business_tool_schemas
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_MATERIALIZER_PATH = _REPO_ROOT / "intergrax/runtime/llm/canonical_tool_dispatch.py"
+_MATERIALIZER_PATH = _REPO_ROOT / "intergrax/runtime/nexus/tools/canonical_tool_dispatch.py"
 
 
 def _materializer_source() -> str:
