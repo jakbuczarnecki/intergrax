@@ -32,6 +32,19 @@ _SAMPLER_POLL_S = 0.05
 MIX_PERCENT: dict[str, int] = {"WL-1": 40, "WL-3": 20, "WL-4": 15, "WL-6": 15, "WL-5": 10}
 WL6_FAULT_PERCENT = 5
 GOVERNANCE_NEGATIVES: tuple[str, ...] = ("mse_denial", "cross_tenant_queue_read")
+# Locked cadences and envelope (DIST_SCALE_X_P6_ENVELOPE_RECORD.md): a configured interval above its lock,
+# or an envelope below the locked duration, is a reduced run whatever the environment variables say.
+LOCKED_RSS_EVERY_S = 300.0
+LOCKED_QUEUE_EVERY_S = 60.0
+LOCKED_LATENCY_WINDOW_S = 900.0
+LOCKED_ENVELOPE_SECONDS = 14400
+
+
+def envelope_complete_for(duration_s: float, min_envelope_s: float) -> bool:
+    """A run is a complete envelope only at the locked duration, whatever minimum the environment asks for."""
+    return duration_s >= max(float(min_envelope_s), float(LOCKED_ENVELOPE_SECONDS))
+
+
 # Harness evidence floors, added by this harness. They are NOT locked thresholds: no locked duration,
 # mix, interval or profile value is changed by them, they only say when a measurement counts as evidence.
 # A p95 over fewer samples is the maximum or close to it.
@@ -327,7 +340,15 @@ def profile_violations(result: Wl07Result, *, envelope_complete: bool = False) -
     for name in GOVERNANCE_NEGATIVES:
         if name not in result.negatives_run:
             found.append(f"governance negative {name} not run")
-    rss_floor = expected_samples(result.duration_seconds, result.rss_every_s)
+    for label, configured, locked in (
+        ("rss/handle", result.rss_every_s, LOCKED_RSS_EVERY_S),
+        ("queue depth", result.queue_every_s, LOCKED_QUEUE_EVERY_S),
+        ("p95 window", result.latency_window_s, LOCKED_LATENCY_WINDOW_S),
+    ):
+        if not 0 < configured <= locked:
+            found.append(f"{label} interval {configured:g}s is above the locked {locked:g}s")
+    # floors follow the locked cadences, not the configured ones, so a loosened interval cannot lower them
+    rss_floor = expected_samples(result.duration_seconds, LOCKED_RSS_EVERY_S)
     if result.rss_unmeasured or len(result.rss_samples) < rss_floor:
         found.append(
             f"rss not measured: {len(result.rss_samples)} samples, {result.rss_unmeasured} unmeasured, "
@@ -338,7 +359,7 @@ def profile_violations(result: Wl07Result, *, envelope_complete: bool = False) -
             f"handles not measured: {len(result.handle_samples)} samples, {result.handle_unmeasured} unmeasured, "
             f"harness floor {rss_floor}"
         )
-    queue_floor = expected_samples(result.duration_seconds, result.queue_every_s)
+    queue_floor = expected_samples(result.duration_seconds, LOCKED_QUEUE_EVERY_S)
     if len(result.queue_depth_samples) < queue_floor:
         found.append(f"queue depth sampled {len(result.queue_depth_samples)} times, harness floor {queue_floor}")
     if not result.window_p95_ms:
@@ -346,12 +367,12 @@ def profile_violations(result: Wl07Result, *, envelope_complete: bool = False) -
     else:
         if result.latency_sample_count < MIN_LATENCY_SAMPLES:
             found.append(f"p95 latency from {result.latency_sample_count} samples, harness floor {MIN_LATENCY_SAMPLES}")
-        full_windows = int(result.duration_seconds // result.latency_window_s) if result.latency_window_s > 0 else 0
-        if len(result.window_p95_ms) < full_windows:
-            found.append(f"p95 windows {len(result.window_p95_ms)}, expected {full_windows}")
-        for index, count in enumerate(result.window_sample_counts[: max(full_windows, 1)]):
-            if count < MIN_WINDOW_LATENCY_SAMPLES:
-                found.append(f"p95 window {index} has {count} samples, harness floor {MIN_WINDOW_LATENCY_SAMPLES}")
+    full_windows = int(result.duration_seconds // LOCKED_LATENCY_WINDOW_S)
+    counts = result.window_sample_counts
+    for index in range(max(full_windows, 1)):
+        count = counts[index] if index < len(counts) else 0  # an empty window is a thin window, never dropped
+        if count < MIN_WINDOW_LATENCY_SAMPLES:
+            found.append(f"p95 window {index} has {count} samples, harness floor {MIN_WINDOW_LATENCY_SAMPLES}")
     wl6_slots = result.executed.get("WL-6", 0)
     if result.wl6_faults is None:
         found.append("WL-6 fault effect not measured")

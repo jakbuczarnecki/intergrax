@@ -6,7 +6,8 @@ from __future__ import annotations
 
 import os
 import sys
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
+from typing import Any
 
 
 class _WinCounters:
@@ -83,76 +84,148 @@ def rss_bytes(pid: int | None = None) -> float | None:
     return float(pages * os.sysconf("SC_PAGE_SIZE")) if pages > 0 else None  # a zombie reports 0 pages
 
 
-def descendant_pids(root_pid: int) -> list[int] | None:
-    """Every transitive child of ``root_pid`` (None when the process table cannot be read).
+_ERROR_NO_MORE_FILES = 18
 
-    On Windows the venv ``python.exe`` can be a launcher that starts the real interpreter as a child,
-    so ``Popen.pid`` is not the worker; the whole tree is measured instead.
+ProcessTable = dict[int, tuple[int, int | None]]  # pid -> (parent pid, start time; None when unknown)
+
+
+def select_descendants(table: ProcessTable, root_pid: int) -> list[int] | None:
+    """Transitive children of ``root_pid`` from a table; None when a candidate cannot be verified.
+
+    A pid can be reused: an entry whose parent pid names a process that started *after* it is a stale
+    link, not a child, and is ignored. A candidate whose start time (or its parent's) is unknown cannot be
+    verified and makes the whole result None rather than a possibly wrong sum.
     """
-    table = _parent_table()
-    if table is None:
-        return None
     found: list[int] = []
     frontier = [root_pid]
     while frontier:
         parent = frontier.pop()
-        for pid, ppid in table.items():
-            if ppid == parent and pid not in found and pid != root_pid:
-                found.append(pid)
-                frontier.append(pid)
+        parent_entry = table.get(parent)
+        for pid, (ppid, start) in table.items():
+            if ppid != parent or pid in found or pid == root_pid:
+                continue
+            parent_start = parent_entry[1] if parent_entry else None
+            if start is None or parent_start is None:
+                return None
+            if start < parent_start:
+                continue  # created before its alleged parent: the parent pid was reused
+            found.append(pid)
+            frontier.append(pid)
     return found
 
 
-def _parent_table() -> dict[int, int] | None:
-    if sys.platform == "win32":
-        import ctypes
-        from ctypes import wintypes
+def descendant_pids(root_pid: int) -> list[int] | None:
+    """Every transitive child of ``root_pid`` (None when the process table is incomplete or unverifiable).
 
-        class _Entry(ctypes.Structure):
-            _fields_ = [
-                ("dwSize", wintypes.DWORD),
-                ("cntUsage", wintypes.DWORD),
-                ("th32ProcessID", wintypes.DWORD),
-                ("th32DefaultHeapID", ctypes.c_size_t),
-                ("th32ModuleID", wintypes.DWORD),
-                ("cntThreads", wintypes.DWORD),
-                ("th32ParentProcessID", wintypes.DWORD),
-                ("pcPriClassBase", ctypes.c_long),
-                ("dwFlags", wintypes.DWORD),
-                ("szExeFile", ctypes.c_wchar * 260),
-            ]
+    On Windows the venv ``python.exe`` can be a launcher that starts the real interpreter as a child,
+    so ``Popen.pid`` is not the worker; the whole tree is measured instead.
+    """
+    table = _process_table()
+    if table is None:
+        return None
+    return select_descendants(table, root_pid)
 
-        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-        kernel32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
-        kernel32.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
-        kernel32.Process32FirstW.argtypes = [wintypes.HANDLE, ctypes.POINTER(_Entry)]
-        kernel32.Process32NextW.argtypes = [wintypes.HANDLE, ctypes.POINTER(_Entry)]
-        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
-        snapshot = kernel32.CreateToolhelp32Snapshot(0x2, 0)  # TH32CS_SNAPPROCESS
-        if not snapshot or snapshot == ctypes.c_void_p(-1).value:
-            return None
-        try:
-            entry = _Entry()
-            entry.dwSize = ctypes.sizeof(entry)
-            table: dict[int, int] = {}
-            ok = kernel32.Process32FirstW(snapshot, ctypes.byref(entry))
-            while ok:
-                table[int(entry.th32ProcessID)] = int(entry.th32ParentProcessID)
-                ok = kernel32.Process32NextW(snapshot, ctypes.byref(entry))
-            return table
-        finally:
-            kernel32.CloseHandle(snapshot)
-    table = {}
+
+def collect_snapshot_entries(
+    first: Callable[[], Any],
+    following: Callable[[], Any],
+    last_error: Callable[[], int],
+) -> list[Any] | None:
+    """Walk a first/next enumeration; None unless it ended with the documented end-of-list error."""
+    entries: list[Any] = []
+    ok = first()
+    while ok:
+        entries.append(ok)
+        ok = following()
+    return entries if last_error() == _ERROR_NO_MORE_FILES else None
+
+
+def read_proc_table(proc_root: str = "/proc") -> ProcessTable | None:
+    """Process table from a /proc tree; a vanished process is skipped, any other failure gives None."""
+    table: ProcessTable = {}
     try:
-        for name in os.listdir("/proc"):
-            if name.isdigit():
-                try:
-                    with open(f"/proc/{name}/stat", encoding="ascii", errors="replace") as handle:
-                        table[int(name)] = int(handle.read().rsplit(")", 1)[1].split()[1])
-                except (OSError, ValueError, IndexError):
-                    continue
+        names = os.listdir(proc_root)
     except OSError:
         return None
+    for name in names:
+        if not name.isdigit():
+            continue
+        try:
+            with open(f"{proc_root}/{name}/stat", encoding="ascii", errors="replace") as handle:
+                fields = handle.read().rsplit(")", 1)[1].split()
+            table[int(name)] = (int(fields[1]), int(fields[19]))
+        except FileNotFoundError:
+            continue  # exited between the listing and the read
+        except (OSError, ValueError, IndexError):
+            return None  # not readable or not parseable: the enumeration is partial
+    return table
+
+
+def _process_table() -> ProcessTable | None:
+    if sys.platform != "win32":
+        return read_proc_table()
+    import ctypes
+    from ctypes import wintypes
+
+    class _Entry(ctypes.Structure):
+        _fields_ = [
+            ("dwSize", wintypes.DWORD),
+            ("cntUsage", wintypes.DWORD),
+            ("th32ProcessID", wintypes.DWORD),
+            ("th32DefaultHeapID", ctypes.c_size_t),
+            ("th32ModuleID", wintypes.DWORD),
+            ("cntThreads", wintypes.DWORD),
+            ("th32ParentProcessID", wintypes.DWORD),
+            ("pcPriClassBase", ctypes.c_long),
+            ("dwFlags", wintypes.DWORD),
+            ("szExeFile", ctypes.c_wchar * 260),
+        ]
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+    kernel32.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
+    kernel32.Process32FirstW.argtypes = [wintypes.HANDLE, ctypes.POINTER(_Entry)]
+    kernel32.Process32NextW.argtypes = [wintypes.HANDLE, ctypes.POINTER(_Entry)]
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.GetProcessTimes.argtypes = [wintypes.HANDLE, *([ctypes.POINTER(wintypes.FILETIME)] * 4)]
+    snapshot = kernel32.CreateToolhelp32Snapshot(0x2, 0)  # TH32CS_SNAPPROCESS
+    if not snapshot or snapshot == ctypes.c_void_p(-1).value:
+        return None
+    try:
+        entry = _Entry()
+        entry.dwSize = ctypes.sizeof(entry)
+
+        def _first() -> tuple[int, int] | None:
+            if not kernel32.Process32FirstW(snapshot, ctypes.byref(entry)):
+                return None
+            return int(entry.th32ProcessID), int(entry.th32ParentProcessID)
+
+        def _next() -> tuple[int, int] | None:
+            if not kernel32.Process32NextW(snapshot, ctypes.byref(entry)):
+                return None
+            return int(entry.th32ProcessID), int(entry.th32ParentProcessID)
+
+        pairs = collect_snapshot_entries(_first, _next, ctypes.get_last_error)
+    finally:
+        kernel32.CloseHandle(snapshot)
+    if pairs is None:
+        return None
+    table: ProcessTable = {}
+    for pid, ppid in pairs:
+        handle = kernel32.OpenProcess(0x1000, False, pid)
+        start: int | None = None
+        if handle:
+            try:
+                created, exited, kernel_t, user_t = (wintypes.FILETIME() for _ in range(4))
+                if kernel32.GetProcessTimes(
+                    handle, ctypes.byref(created), ctypes.byref(exited), ctypes.byref(kernel_t), ctypes.byref(user_t)
+                ):
+                    start = (created.dwHighDateTime << 32) | created.dwLowDateTime
+            finally:
+                kernel32.CloseHandle(handle)
+        table[pid] = (ppid, start)
     return table
 
 
@@ -216,7 +289,9 @@ class LatencyWindows:
     def add(self, *, now: float, latency_ms: float) -> None:
         if now >= self._window_end:
             self.close()
+            self._window_end += self._window_seconds
             while now >= self._window_end:
+                self._counts.append(0)  # a whole window without one operation is a thin window, not a missing one
                 self._window_end += self._window_seconds
         self._current.append(latency_ms)
         self._all.append(latency_ms)
@@ -225,7 +300,7 @@ class LatencyWindows:
         value = p95(self._current)
         if value is not None:
             self._windows.append(value)
-            self._counts.append(len(self._current))
+        self._counts.append(len(self._current))
         self._current = []
 
     @property

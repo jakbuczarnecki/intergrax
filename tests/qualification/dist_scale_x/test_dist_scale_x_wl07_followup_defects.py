@@ -17,10 +17,13 @@ from tests.qualification.dist_scale_x.evidence_manifest import load_and_validate
 from tests.qualification.dist_scale_x.evidence_schema import EvidenceDisposition
 from tests.qualification.dist_scale_x.test_dist_scale_x_review_defects import _fake_run
 from tests.qualification.dist_scale_x.wl07_monitoring import (
+    collect_snapshot_entries,
     combined_rss_bytes,
     descendant_pids,
     process_tree_rss_bytes,
+    read_proc_table,
     rss_bytes,
+    select_descendants,
 )
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.qualification]
@@ -201,28 +204,163 @@ def test_chaos_manifest_names_the_delegate_and_that_the_seed_is_a_label(
     assert {fault for _, fault in p6_chaos_matrix.CHAOS_SCENARIOS} == set(p6_chaos_matrix.CHAOS_DELEGATES)
 
 
-def test_wl6_counts_injected_faults_not_dispatcher_retries() -> None:
-    """The dispatcher retry hook also fires for lock conflicts, so only the handler's own injection is a fault."""
-    import ast
+def test_wl6_state_missing_key_none_seeded_zero_and_fault_decision(tmp_path: Path) -> None:
+    from intergrax.queueing.worker.execution import RetryableHandlerError
+    from testing_support import dist_scale_x_wl6_state as state
 
-    source = Path(__file__).resolve().parents[3] / "testing_support" / "dist_scale_x_p3_wl6_celery_app.py"
-    tree = ast.parse(source.read_text(encoding="utf-8"))
-    functions = {node.name: node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)}
+    db = tmp_path / "state.db"
+    assert state.read_metric(db, state.INJECTED_FAULTS_METRIC) is None
+    state.seed_metric(db, state.INJECTED_FAULTS_METRIC)
+    assert state.read_metric(db, state.INJECTED_FAULTS_METRIC) == 0
+    state.set_fault_injection(db, True)
+    selected = next(i for i in (f"id-{n}" for n in range(1000)) if state.fault_selected(i, 100))
+    state.FAULT_RATE_PERCENT = 100  # every logical id is selected; only the first attempt may fault
+    try:
+        assert state.record_attempt(db, selected) == 1
+        with pytest.raises(RetryableHandlerError):
+            state.inject_fault_if_selected(db, selected, 1)
+        assert state.read_metric(db, state.INJECTED_FAULTS_METRIC) == 1
+        assert state.record_attempt(db, selected) == 2
+        state.inject_fault_if_selected(db, selected, 2)  # the retry is not faulted again
+        assert state.read_metric(db, state.INJECTED_FAULTS_METRIC) == 1
+    finally:
+        state.FAULT_RATE_PERCENT = int(os.environ.get("DIST_SCALE_X_P3_WL6_FAULT_PERCENT", "20"))
+    state.FAULT_RATE_PERCENT = 0
+    try:
+        state.inject_fault_if_selected(db, "never-selected", 1)  # a non-faulted id is unchanged
+    finally:
+        state.FAULT_RATE_PERCENT = int(os.environ.get("DIST_SCALE_X_P3_WL6_FAULT_PERCENT", "20"))
+    assert state.read_metric(db, state.INJECTED_FAULTS_METRIC) == 1
 
-    def _bumped(function: ast.FunctionDef) -> set[str]:
-        keys: set[str] = set()
-        for node in ast.walk(function):
-            if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "_bump_metric" and len(node.args) == 2:
-                arg = node.args[1]
-                keys.add(arg.id if isinstance(arg, ast.Name) else getattr(arg, "value", "?"))
-        return keys
 
-    assert "INJECTED_FAULTS_METRIC" not in _bumped(functions["on_retry_scheduled"])
-    handler = next(
-        node
-        for node in functions.values()
-        if "RetryableHandlerError" in ast.dump(node) and node.name != "on_retry_scheduled"
+def test_wl6_lock_conflict_retry_hook_counts_retries_not_faults(tmp_path: Path) -> None:
+    from types import SimpleNamespace
+
+    from testing_support import dist_scale_x_wl6_state as state
+
+    db = tmp_path / "state.db"
+    state.seed_metric(db, state.INJECTED_FAULTS_METRIC)
+    hook = state.make_retry_hook(db)
+    hook(SimpleNamespace(reason="lock_conflict"))
+    hook(SimpleNamespace(reason="handler_transient"))
+    assert state.read_metric(db, state.INJECTED_FAULTS_METRIC) == 0
+    assert state.read_metric(db, state.DISPATCHER_RETRIES_METRIC) == 2
+
+
+def test_soak_entry_wires_tree_rss_wl6_faults_and_seeding(tmp_path: Path) -> None:
+    from testing_support import dist_scale_x_wl6_state as state
+    from tests.qualification.dist_scale_x import wl_07_soak_mixed_load as soak
+
+    db = tmp_path / "state.db"
+    captured: dict[str, object] = {}
+
+    def _capture(**kwargs: object) -> str:
+        captured.update(kwargs)
+        return "result"
+
+    soak.drive_wl07(executors={}, negatives={}, queue_depth=lambda: 1, state_db=db, duration=50, run=_capture)
+    assert captured["rss"] is process_tree_rss_bytes
+    assert captured["duration_s"] == 50.0
+    faults = captured["wl6_faults"]
+    assert callable(faults) and faults() is None  # nothing seeded yet: not measured
+    soak.prepare_wl6_state(db)
+    assert faults() == 0
+    assert state.read_metric(db, state.INJECTED_FAULTS_METRIC) == 0
+    assert state.fault_enabled(db) is True
+    state.bump_metric(db, state.INJECTED_FAULTS_METRIC)
+    assert faults() == 1
+    assert (captured["rss_every_s"], captured["queue_every_s"], captured["latency_window_s"]) == (300.0, 60.0, 900.0)
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "fragment"),
+    [
+        ("rss_every_s", 14400.0, "rss/handle interval"),
+        ("queue_every_s", 14400.0, "queue depth interval"),
+        ("latency_window_s", 14400.0, "p95 window interval"),
+    ],
+)
+def test_wl07_interval_above_its_lock_can_never_pass(field: str, value: float, fragment: str) -> None:
+    from tests.qualification.dist_scale_x import wl07_profile as profile
+
+    result = _fake_run()
+    assert profile.profile_violations(result) == ()
+    # a 4 h run sampled twice because the interval was loosened to the run length
+    result.duration_seconds = 14400.0
+    setattr(result, field, value)
+    result.rss_samples = result.rss_samples[:2]
+    result.handle_samples = result.handle_samples[:2]
+    result.queue_depth_samples = result.queue_depth_samples[:2]
+    violations = profile.profile_violations(result)
+    assert any(fragment in v and "above the locked" in v for v in violations), violations
+    assert any("harness floor 49" in v for v in violations), violations
+    assert any("harness floor 241" in v for v in violations), violations
+
+
+def test_envelope_is_complete_only_at_the_locked_duration() -> None:
+    from tests.qualification.dist_scale_x import wl07_profile as profile
+
+    assert profile.envelope_complete_for(14400, 14400) is True
+    assert profile.envelope_complete_for(3600, 3600) is False  # a lowered minimum cannot complete a short run
+    assert profile.envelope_complete_for(3600, 1) is False
+    assert profile.envelope_complete_for(14400, 20000) is False
+    assert profile.disposition_for(_fake_run(), envelope_complete=profile.envelope_complete_for(100, 1)) is (
+        EvidenceDisposition.NOT_RUN
     )
-    assert "INJECTED_FAULTS_METRIC" in _bumped(handler)
-    metric = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "read_metric")
-    assert "None" in ast.unparse(metric), "a missing metric must read as None, not 0"
+
+
+def test_wl07_empty_or_thin_window_inside_the_run_is_a_violation() -> None:
+    from tests.qualification.dist_scale_x import wl07_profile as profile
+    from tests.qualification.dist_scale_x.wl07_monitoring import LatencyWindows
+
+    windows = LatencyWindows(window_seconds=900.0, started_at=0.0)
+    for index in range(40):
+        windows.add(now=float(index), latency_ms=5.0)
+    for index in range(40):  # window 1 (900-1800 s) has no operation at all, window 2 has samples
+        windows.add(now=1850.0 + index, latency_ms=5.0)
+    windows.close()
+    assert windows.window_sample_counts[:3] == (40, 0, 40)
+    result = _fake_run()
+    result.duration_seconds = 2700.0
+    result.window_sample_counts = windows.window_sample_counts
+    result.window_p95_ms = windows.window_p95_ms
+    assert any("p95 window 1 has 0 samples" in v for v in profile.profile_violations(result))
+    result.window_sample_counts = (40, 5, 40)
+    assert any("p95 window 1 has 5 samples" in v for v in profile.profile_violations(result))
+    result.window_sample_counts = (40, 40, 40)
+    assert not any("p95 window" in v for v in profile.profile_violations(result))
+
+
+def test_wl07_one_unmeasured_handle_among_sufficient_samples_can_never_pass() -> None:
+    from tests.qualification.dist_scale_x import wl07_profile as profile
+
+    result = _fake_run()
+    result.handle_samples = [10.0] * 10
+    result.handle_unmeasured = 1
+    assert any("handles not measured" in v and "1 unmeasured" in v for v in profile.profile_violations(result))
+
+
+def test_descendants_ignore_a_child_created_before_its_parent() -> None:
+    table = {1: (0, 10), 100: (1, 50), 200: (100, 60), 300: (100, 5)}  # 300 predates 100: a reused parent pid
+    assert select_descendants(table, 100) == [200]
+    assert select_descendants({100: (1, 50), 200: (100, None)}, 100) is None  # unverifiable, never a guess
+
+
+def test_partial_process_enumeration_is_none_never_a_smaller_sum(tmp_path: Path) -> None:
+    root = tmp_path / "proc"
+    for name, stat in (
+        ("10", "10 (a) S 1 " + " ".join(["0"] * 17) + " 77"),
+        ("11", "11 (b) S 10 " + " ".join(["0"] * 17) + " 78"),
+    ):
+        (root / name).mkdir(parents=True)
+        (root / name / "stat").write_text(stat, encoding="ascii")
+    table = read_proc_table(str(root))
+    assert table == {10: (1, 77), 11: (10, 78)}
+    (root / "12").mkdir()  # listed but its stat is unreadable: not the exited-process race
+    (root / "12" / "stat").write_text("garbage", encoding="ascii")
+    assert read_proc_table(str(root)) is None
+    # an enumeration that did not end with the documented end-of-list error is partial
+    items = iter([(1, 0), (2, 1)])
+    assert collect_snapshot_entries(lambda: next(items), lambda: next(items, None), lambda: 5) is None
+    items = iter([(1, 0), (2, 1)])
+    assert collect_snapshot_entries(lambda: next(items), lambda: next(items, None), lambda: 18) == [(1, 0), (2, 1)]

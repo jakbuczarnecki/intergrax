@@ -9,7 +9,9 @@ import subprocess
 import sys
 import time
 import uuid
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 from tests.qualification.dist_scale_x._p2_support import pg_port_open, rabbit_broker_ready
@@ -43,6 +45,7 @@ from tests.qualification.dist_scale_x.wl07_profile import (
     WL6_FAULT_PERCENT,
     blocked_reasons,
     disposition_for,
+    envelope_complete_for,
     fault_description_for,
     metrics_for,
     profile_violations,
@@ -83,23 +86,53 @@ def require_wl07_backends() -> None:
         pytest.fail(f"QUALIFICATION BLOCKED: WL-7 requires {'; '.join(missing)}; no reduced workload is run")
 
 
+def prepare_wl6_state(state_db: Path) -> None:
+    """Fault injection on and the injected-fault counter present at 0 (a missing counter reads as not measured)."""
+    from testing_support.dist_scale_x_wl6_state import INJECTED_FAULTS_METRIC, seed_metric, set_fault_injection
+
+    set_fault_injection(state_db, True)
+    seed_metric(state_db, INJECTED_FAULTS_METRIC)
+
+
+def drive_wl07(
+    *,
+    executors: dict[str, Callable[..., Any]],
+    negatives: dict[str, Callable[[], bool]],
+    queue_depth: Callable[[], int | None],
+    state_db: Path,
+    duration: float,
+    run: Callable[..., Any] = run_wl07_soak,
+) -> Any:
+    """The soak entry's wiring of the monitoring signals into the profile driver."""
+    from testing_support.dist_scale_x_wl6_state import INJECTED_FAULTS_METRIC, read_metric
+
+    return run(
+        executors=executors,
+        negatives=negatives,
+        queue_depth=queue_depth,
+        # Popen.pid can be a launcher on Windows: sum the whole process tree, not the spawned pids
+        rss=process_tree_rss_bytes,
+        rss_scope="harness process plus all descendants (launchers and workers), sum",
+        wl6_faults=lambda: read_metric(state_db, INJECTED_FAULTS_METRIC),
+        duration_s=float(duration),
+        workers=WL7_WORKERS,
+        rss_every_s=float(WL7_RSS_SAMPLE_SECONDS),
+        queue_every_s=float(WL7_QUEUE_SAMPLE_SECONDS),
+        latency_window_s=float(WL7_LAT_SAMPLE_SECONDS),
+    )
+
+
 def test_p6_wl07_mixed_soak_stability(tmp_path: Path) -> None:
     require_wl07_backends()
     from intergrax.integrations.providers.document_store.postgresql.bundle import (
         create_postgresql_document_store,
     )
     from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
-    from testing_support.dist_scale_x_p3_wl6_celery_app import (
-        INJECTED_FAULTS_METRIC,
-        build_wl6_celery_app,
-        read_metric,
-        seed_metric,
-        set_fault_injection,
-    )
+    from testing_support.dist_scale_x_p3_wl6_celery_app import build_wl6_celery_app
 
     duration = WL7_DURATION_SECONDS
     min_envelope = int(os.environ.get("DIST_SCALE_X_WL7_MIN_ENVELOPE_SECONDS", "14400"))
-    envelope_complete = duration >= min_envelope
+    envelope_complete = envelope_complete_for(duration, min_envelope)
     run_id = new_run_id("wl07-soak")
     dsn = resolve_pg_dsn()
     schema = qual_pg_schema(new_run_id("wl7"))
@@ -116,8 +149,7 @@ def test_p6_wl07_mixed_soak_stability(tmp_path: Path) -> None:
     env["DIST_SCALE_X_P3_WL6_STATE_DB"] = str(state_db)
     env["DIST_SCALE_X_P3_WL6_KV_DB"] = str(kv_db)
     env["DIST_SCALE_X_P3_WL6_FAULT_PERCENT"] = str(WL6_FAULT_PERCENT)
-    set_fault_injection(state_db, True)
-    seed_metric(state_db, INJECTED_FAULTS_METRIC)
+    prepare_wl6_state(state_db)
 
     procs: list[subprocess.Popen[bytes]] = []
     try:
@@ -162,7 +194,7 @@ def test_p6_wl07_mixed_soak_stability(tmp_path: Path) -> None:
         persistence = PersistenceSlice(dsn=dsn, schema=schema)
         broker = BrokerSlice(build_wl6_celery_app(state_db=state_db, kv_db=kv_db), state_db)
         with HttpSlice(tmp_path) as http:
-            result = run_wl07_soak(
+            result = drive_wl07(
                 executors={
                     "WL-1": queue_slices.wl1,
                     "WL-3": queue_slices.wl3,
@@ -175,15 +207,8 @@ def test_p6_wl07_mixed_soak_stability(tmp_path: Path) -> None:
                     "cross_tenant_queue_read": queue_slices.cross_tenant_read_denied,
                 },
                 queue_depth=lambda: queue_slices.queue_depth(TENANTS),
-                # Popen.pid can be a launcher on Windows: sum the whole process tree, not the spawned pids
-                rss=process_tree_rss_bytes,
-                rss_scope="harness process plus all descendants (launchers and workers), sum",
-                wl6_faults=lambda: read_metric(state_db, INJECTED_FAULTS_METRIC),
-                duration_s=float(duration),
-                workers=WL7_WORKERS,
-                rss_every_s=float(WL7_RSS_SAMPLE_SECONDS),
-                queue_every_s=float(WL7_QUEUE_SAMPLE_SECONDS),
-                latency_window_s=float(WL7_LAT_SAMPLE_SECONDS),
+                state_db=state_db,
+                duration=duration,
             )
         assert all(proc.poll() is None for proc in procs), "a WL-7 worker exited during the soak"
     finally:
