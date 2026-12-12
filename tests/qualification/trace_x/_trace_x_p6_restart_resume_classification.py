@@ -32,6 +32,11 @@ _CLASSIFICATION_OVERRIDES: dict[str, RestartResumePathClass] = {
     "applications/local_workspace_application/host/host_runtime_composition.py": (
         RestartResumePathClass.A_CANONICAL_RESUME
     ),
+    # Source scope guard in front of host task execution: forwards resume_checkpoint and
+    # restore_existing_execution unchanged to the canonical executor and never restores itself.
+    "applications/local_workspace_application/host/source_scope_authority.py": (
+        RestartResumePathClass.A_CANONICAL_RESUME
+    ),
 }
 
 # Prefix families sharing one restart/resume semantic responsibility (most specific first).
