@@ -117,7 +117,7 @@ def blocker_rows():
 
 def test_every_blocker_names_revision_evidence_one_owner_and_a_real_consumer():
     rows = blocker_rows()
-    assert len(rows) == 37
+    assert len(rows) == 36
     for row in rows:
         finding, check, blocker = row["finding_id"], row["blocker_check"], row["blocker"]
         assert check["revision_checked"] in blocker["text"], finding
@@ -175,3 +175,94 @@ def test_every_row_without_an_independent_verdict_is_on_the_verification_worklis
     open_rows = [r["finding_id"] for r in committed_rows() if r["independent_verdict"] is None]
     assert open_rows
     assert all(f"| {finding} |" in worklist for finding in open_rows)
+
+
+def test_verdict_7_is_ingested_for_the_rows_it_judged_and_only_those():
+    rows = {r["finding_id"]: r for r in committed_rows()}
+    judged = build.verdicts_v7(build.S3_09_V7)
+    assert len(judged) == 13
+    for finding, verdict in judged.items():
+        row = rows[finding]
+        assert verdict == "CONFIRMED", finding
+        assert row["independent_verdict"] == {"verdict": verdict, "source": build.S3_09_V7}, finding
+        assert "verification_state" not in row, finding
+    pending = {f for f, r in rows.items() if r.get("verification_state") == "PENDING_REVERIFICATION"}
+    assert pending == {"EQOA-A7-033"}
+    assert pending.isdisjoint(judged)
+    assert pending == {
+        r["finding_id"]
+        for r in rows.values()
+        if r["independent_verdict"] is None and r["owning_task"] in build.W4_TASKS
+    }
+
+
+def test_an_unreadable_verdict_7_row_is_rejected(tmp_path, monkeypatch):
+    text = (
+        (ROOT / build.S3_09_V7)
+        .read_text(encoding="utf-8")
+        .replace("| A2-033 | ACCEPT as exact blocker |", "| A2-033 | MAYBE |")
+    )
+    fake = tmp_path / "verdict.md"
+    fake.write_text(text, encoding="utf-8")
+    monkeypatch.setattr(build, "ROOT", tmp_path)
+    monkeypatch.setattr(build, "S3_09_V7", "verdict.md")
+    with pytest.raises(ValueError):
+        build.verdicts_v7("verdict.md")
+
+
+def test_a7_033_closes_only_with_all_14_entries_mapped_to_confirmed_register_rows():
+    rows = {r["finding_id"]: r for r in committed_rows()}
+    row = rows["EQOA-A7-033"]
+    assert row["disposition"] == "CLOSED_WITH_EVIDENCE" and row["blocker"] is None
+    mapping = [
+        json.loads(line) for line in (EVIDENCE / "A7_033_OWNER_MAPPING.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    qual = ROOT / "docs/project/maintainers/qualification"
+    entries = [
+        json.loads(line)
+        for line in (qual / "enterprise_quality_oversight/campaign_a/A7/entries.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    ]
+    ownerless = {e["uid"] for e in entries if e["owner"] == "OWNER_MISSING"}
+    assert len(mapping) == 14 and {m["a7_uid"] for m in mapping} == ownerless
+    register = {
+        r["reg_id"]: r
+        for r in (
+            json.loads(line)
+            for line in (qual / "enterprise_debt_register/register.jsonl").read_text(encoding="utf-8").splitlines()
+        )
+    }
+    confirmed = {
+        r["reg_id"]: r
+        for r in (
+            json.loads(line)
+            for line in (qual / "enterprise_campaign/ECS-S3-12/owner_confirmation.jsonl")
+            .read_text(encoding="utf-8")
+            .splitlines()
+        )
+    }
+    assert len({m["reg_id"] for m in mapping}) == 14
+    for m in mapping:
+        reg = register[m["reg_id"]]
+        assert reg["origin"]["id"] == m["a7_uid"] and reg["owner_status"] == "CONFIRMED", m["reg_id"]
+        assert confirmed[m["reg_id"]]["state"] == "CONFIRMED" and confirmed[m["reg_id"]]["owner"] == reg["owner_ref"], (
+            m["reg_id"]
+        )
+    assert row["independent_verdict"] is None
+
+
+def test_a7_034_names_every_unrated_register_row():
+    register = (ROOT / "docs/project/maintainers/qualification/enterprise_debt_register/register.jsonl").read_text(
+        encoding="utf-8"
+    )
+    unrated = [r["reg_id"] for r in map(json.loads, register.splitlines()) if r["severity"] == "UNRATED"]
+    text = {r["finding_id"]: r for r in committed_rows()}["EQOA-A7-034"]["blocker"]["text"]
+    assert unrated and all(reg_id in text for reg_id in unrated)
+    assert f"{len(unrated)} register rows" in text
+
+
+def test_the_record_has_no_dangling_sentence():
+    record = (EVIDENCE / "W4_ACCOUNTING_RECORD.md").read_text(encoding="utf-8")
+    assert "includes 0 rows" not in record
+    assert "so they are not closed under spec 1.8: ." not in record

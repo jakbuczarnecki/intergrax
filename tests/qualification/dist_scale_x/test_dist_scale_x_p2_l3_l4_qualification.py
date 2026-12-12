@@ -35,6 +35,7 @@ from tests.qualification.dist_scale_x._p2_support import (
     resolve_pg_dsn,
     write_p2_manifest,
 )
+from tests.qualification.dist_scale_x._worker_dsn import worker_env
 from tests.qualification.dist_scale_x.evidence_schema import (
     DistScaleXEvidenceRecord,
     DistScaleXMetricsSnapshot,
@@ -90,8 +91,6 @@ def _spawn_ds_workers(
                 _PYTHON,
                 "-m",
                 module,
-                "--dsn",
-                dsn,
                 "--schema",
                 schema,
                 "--task-name",
@@ -100,6 +99,7 @@ def _spawn_ds_workers(
                 str(stop_idle_s),
             ],
             cwd=_REPO_ROOT,
+            env=worker_env(dsn),
         )
         procs.append(proc)
     return procs

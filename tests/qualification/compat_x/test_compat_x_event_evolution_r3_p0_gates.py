@@ -296,6 +296,7 @@ def test_cx_r3_p0_mechanical_persistence_discovery_classified() -> None:
                 RuntimeEventCallSiteClassificationEvidence.SECURITY_AUDIT_TRAIL_INNER_PRIMARY_DELEGATE,
                 RuntimeEventCallSiteClassificationEvidence.PLATFORM_RUNTIME_EVENT_HISTORY_BUFFER,
                 RuntimeEventCallSiteClassificationEvidence.AGENT_DISTRIBUTION_LIFECYCLE_EVIDENCE_SINK,
+                RuntimeEventCallSiteClassificationEvidence.SKILL_HOST_LIFECYCLE_EVIDENCE_SINK,
             }
 
 
