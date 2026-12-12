@@ -1,7 +1,7 @@
 # ECS-S3-15 Evidence-debt disposition closure
 
 Specification: `docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md` (ECS-S3-15, R14; V-DSP, V-AUD).
-Status: corrected after a FAIL verdict. **The second independent verdict is pending and is not claimed.**
+Status: corrected after a FAIL verdict. **The third independent verdict is pending and is not claimed.** (Verdict 1 and verdict 2 were FAIL; both files are kept unchanged.)
 Acceptance still needs it.
 
 ## 0. First verdict and this correction
@@ -20,15 +20,36 @@ whatever its basis says. Changes:
   itself (the `closure_condition` of every row whose basis starts with `TEMPLATE`; the register has no generator or separate list
   for them). `triage_blockers` and `apply_gate` take them and report `CLOSURE_CONDITION_TEMPLATE` for any equal text. No list of ids.
 - `register.jsonl`: only `lifecycle_state` and `triage_blockers` of affected rows, produced by the gate, nothing else
-  (`closure_condition` and its basis are untouched; no closure condition was written). On this item's base blob 45 TRIAGED rows
-  became INGESTED and 22 INGESTED rows gained the blocker `CLOSURE_CONDITION_TEMPLATE`. On current development 7 of
-  those rows are CLOSED by other items and are not touched (the gate does not recompute CLOSED rows), so the committed
-  register diff is 42 + 15 = 57 rows.
-- Result by the item's own computation: **147 TRIAGED, 920 INGESTED, 6 CLOSED**, equal to the verifier's expected counts.
-- The six TRIAGED rows with the "generic closure text" basis and a non-template text stay: EDER-F-0024 and EDER-F-0169 extend the
-  accepted-limitation template with row-specific conditions (their text is not equal to the template), and EDER-F-0098, -0114,
-  -0115, -0127 carry a "Fix merged after the PDC window ..." text that no `TEMPLATE` row uses, so it is not a register template.
-  This is a text-equality test; it does not prove those texts are well authored (not proven).
+  (`closure_condition` and its basis are untouched; no closure condition was written). On this item's base blob 49 TRIAGED rows
+  became INGESTED (45 from the first correction, 4 from the second, below) and 22 INGESTED rows gained the blocker
+  `CLOSURE_CONDITION_TEMPLATE`: 71 rows. On current development 10 of those 71 rows are CLOSED by other items (3 of the 45,
+  7 of the 22) and are not touched (the gate does not recompute CLOSED rows), so the committed register changes 61 rows
+  relative to development before this item (the first correction changed 57 of them, the second 4 more).
+- Result by the item's own computation on the pinned base: **143 TRIAGED, 924 INGESTED, 6 CLOSED**. The live register
+  on development plus this item reads **127 TRIAGED, 911 INGESTED, 35 CLOSED**. Both are correct; see N5 below.
+- Second verdict (`V_AUD_INDEPENDENT_VERIFICATION_2.md`, kept unchanged, FAIL) and its corrections:
+  - N1: EDER-F-0098, -0114, -0115, -0127 share one CODE_FIX sentence ("Fix merged after the PDC window under a ticket; negative
+    tests + regression pass; independent audit at the exact SHA preserved; consistency check green.") that names nothing
+    row-specific. I checked the four rows: each has a row-specific recommendation (what to fix) but no row-specific closure
+    criterion in the register or the cited records, and I invented none. The sentence is now registered in the gate
+    (`REGISTERED_TEMPLATES`) as the CODE_FIX template, so the four are INGESTED with `CLOSURE_CONDITION_TEMPLATE`. Missing
+    input: a row-authored closure condition (acceptance test) from the row owner.
+  - Last search of the remaining TRIAGED rows for shared closure sentences (exact text, then sentence level). Shared: (a) the
+    CODE_FIX sentence above, 4 rows, decision INGESTED (N1); (b) the accepted-limitation template sentence, EDER-F-0024 and
+    EDER-F-0169, decision stay TRIAGED, because each continues with a different, row-specific AND clause (FRZ-PRD decisions
+    A3-025/A7-019 and PT-D10 for -0024; re-executed TENANT-X/COMPAT-X counters PT-Q06/PT-Q07 for -0169); (c) the suffix
+    "independent audit at wave head" in EDER-F-0118, -0126, -0144, -0145, decision stay TRIAGED, because each row's condition
+    also names its own negative tests and facts. No other sentence of 25 or more characters is shared among TRIAGED rows.
+  - N2: template detection ignores whitespace and letter case.
+  - F2/N4: `--check` now checks CLOSED rows on the live register; a placeholder (TBD, n/a, "-", no letter or digit) is no
+    closure condition and gives `CLOSURE_CONDITION_TEMPLATE`.
+  - N3: the figure is 10, as shown above. M12: historical counts now also cover a digest of the whole `origin` object.
+  - N5: the S3-14 outputs count the live register (907/131/35 before this correction, now 911/127/35 with it; S3-14 and
+    S3-15 `--check` use it); the S3-15 outputs count the pinned base with the gate applied (924/143/6). They differ because
+    35 versus 6 rows are CLOSED: development closed 29 more rows after the base, and the pinned "after" is deliberately
+    independent of them.
+  - F5: the claim is now "not a template by basis, not equal (ignoring whitespace and case) to a register or registered
+    template text, not a placeholder". It is not a proof that every TRIAGED closure condition is well authored.
 - Added checks and negative controls: CLOSED rows keep `closure_evidence`, `reviewed_by` and `independent_audit_ref`; the
   INGESTED reason text must equal the text derived from the blockers; historical counts also cover `origin.kind` and a digest
   of all titles; template text under a relabelled basis must not be TRIAGED.
@@ -58,19 +79,19 @@ only against invariants (section 5).
 
 | State | before | after |
 |---|---|---|
-| INGESTED | 878 | 920 |
-| TRIAGED | 195 | 147 |
+| INGESTED | 878 | 924 |
+| TRIAGED | 195 | 143 |
 | CLOSED | 0 | 6 |
 | total | 1073 | 1073 |
 
 Rows with a recorded blocker (`triage_blockers`), before: AUDIT_NEED_UNDECIDED 482,
 CLOSURE_CONDITION_TEMPLATE 825, IMPACT_UNKNOWN 489, SEVERITY_UNRATED 37, TRACK_UNCLASSIFIED 423 (before); after
-the correction CLOSURE_CONDITION_TEMPLATE is 892 (+67 = 45 rows moved to INGESTED + 22 INGESTED rows that gained it) and the
-others are unchanged. The 920 INGESTED rows alone: AUDIT_NEED_UNDECIDED 480, CLOSURE_CONDITION_TEMPLATE 892,
-IMPACT_UNKNOWN 486, SEVERITY_UNRATED 36, TRACK_UNCLASSIFIED 423; by number of blockers per row: 1 blocker 368, 2: 98, 3: 91,
+the correction CLOSURE_CONDITION_TEMPLATE is 896 (+71 = 49 rows moved to INGESTED + 22 INGESTED rows that gained it) and the
+others are unchanged. The 924 INGESTED rows alone: AUDIT_NEED_UNDECIDED 480, CLOSURE_CONDITION_TEMPLATE 896,
+IMPACT_UNKNOWN 486, SEVERITY_UNRATED 36, TRACK_UNCLASSIFIED 423; by number of blockers per row: 1 blocker 372, 2: 98, 3: 91,
 4: 335, 5: 28.
 
-Delta (`delta.json`): 73 rows changed, 1000 unchanged. 67 are this item's gate correction (45 TRIAGED->INGESTED, 22
+Delta (`delta.json`): 77 rows changed, 996 unchanged. 71 are this item's gate correction (49 TRIAGED->INGESTED, 22
 INGESTED->INGESTED with a new blocker; `changes_by_this_item`). 6 are earlier closures made by other items: 3 INGESTED->CLOSED
 (EDER-F-0091, EDER-N-0001, EDER-N-0002) and 3 TRIAGED->CLOSED (EDER-F-0134, -0158, -0159). EDER-F-0091, -0134, -0158 and -0159
 were closed in the AFS-W2-03 commit, EDER-N-0001 and EDER-N-0002 in the ECS-S5-39 commits. Only closure fields, `disposition`,
@@ -80,11 +101,11 @@ were closed in the AFS-W2-03 commit, EDER-N-0001 and EDER-N-0002 in the ECS-S5-3
 
 | Class | Rows | Meaning |
 |---|---|---|
-| TRIAGED | 147 | all six criteria hold (confirmed owner, rated severity, known impact, classified track, closure condition that is not a template by basis and not equal to a register template text, decided audit need); 0 blockers; 94 of them need an independent audit |
-| INGESTED_WITH_REASON | 920 | at least one criterion fails; each row's `reason` and `blockers_recorded` name it; recorded blockers equal the gate recomputed from the row |
+| TRIAGED | 143 | all six criteria hold (confirmed owner, rated severity, known impact, classified track, closure condition that is not a template by basis and not equal to a register template text, decided audit need); 0 blockers; 90 of them need an independent audit |
+| INGESTED_WITH_REASON | 924 | at least one criterion fails; each row's `reason` and `blockers_recorded` name it; recorded blockers equal the gate recomputed from the row |
 | CLOSED_OUTSIDE_GATE | 6 | already CLOSED by other items; the gate only recomputes INGESTED/TRIAGED rows; no CLOSED row was changed |
 
-Rows with non-empty `triage_blockers` are the 920 INGESTED rows plus 3 CLOSED rows (EDER-F-0091, EDER-N-0001,
+Rows with non-empty `triage_blockers` are the 924 INGESTED rows plus 3 CLOSED rows (EDER-F-0091, EDER-N-0001,
 EDER-N-0002) that kept the gate output recorded before they were closed. Those blockers are not open blockers: the rows
 are CLOSED, the gate does not touch them, and they stay as they are. The other 3 CLOSED rows have empty blockers.
 
@@ -114,6 +135,6 @@ edit or weaken the counter, and the counter stays red.
 ## 7. Not proven
 
 - The "before" register is already after the earlier EC-14 gate run, so the delta shows no move from all-INGESTED to 195 TRIAGED.
-- The second independent verdict is pending.
-- 920 rows remain INGESTED by design; resolving them needs owner, rating, impact, track, closure and audit decisions that
+- The third independent verdict is pending and not claimed.
+- 924 rows remain INGESTED by design; resolving them needs owner, rating, impact, track, closure and audit decisions that
   are outside this item.

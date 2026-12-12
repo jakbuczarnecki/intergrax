@@ -2,12 +2,12 @@
   "after": {
     "by_lifecycle_state": {
       "CLOSED": 6,
-      "INGESTED": 920,
-      "TRIAGED": 147
+      "INGESTED": 924,
+      "TRIAGED": 143
     },
     "by_triage_blocker": {
       "AUDIT_NEED_UNDECIDED": 482,
-      "CLOSURE_CONDITION_TEMPLATE": 892,
+      "CLOSURE_CONDITION_TEMPLATE": 896,
       "IMPACT_UNKNOWN": 489,
       "SEVERITY_UNRATED": 37,
       "TRACK_UNCLASSIFIED": 423
@@ -481,6 +481,15 @@
     },
     {
       "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0098",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
         "triage_blockers"
       ],
       "from": "INGESTED",
@@ -527,6 +536,24 @@
         "triage_blockers"
       ],
       "from": "TRIAGED",
+      "reg_id": "EDER-F-0114",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0115",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
       "reg_id": "EDER-F-0116",
       "to": "INGESTED"
     },
@@ -537,6 +564,15 @@
       ],
       "from": "TRIAGED",
       "reg_id": "EDER-F-0119",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0127",
       "to": "INGESTED"
     },
     {
@@ -956,6 +992,11 @@
       "to": "INGESTED"
     },
     {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0098",
+      "to": "INGESTED"
+    },
+    {
       "from": "INGESTED",
       "reg_id": "EDER-F-0100",
       "to": "INGESTED"
@@ -982,12 +1023,27 @@
     },
     {
       "from": "TRIAGED",
+      "reg_id": "EDER-F-0114",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0115",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
       "reg_id": "EDER-F-0116",
       "to": "INGESTED"
     },
     {
       "from": "TRIAGED",
       "reg_id": "EDER-F-0119",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0127",
       "to": "INGESTED"
     },
     {
@@ -1058,6 +1114,7 @@
       "EQOA_FINDING": 239,
       "NEW": 48
     },
+    "origin_sha256": "21d63c8fe380aa8cbb9d00b80c3bde0e81272b3d4601c2f7d1e7033f9a33fb63",
     "record_type": {
       "DEBT_ENTRY": 640,
       "EXCEPTION": 194,
@@ -1091,6 +1148,7 @@
       "EQOA_FINDING": 239,
       "NEW": 48
     },
+    "origin_sha256": "21d63c8fe380aa8cbb9d00b80c3bde0e81272b3d4601c2f7d1e7033f9a33fb63",
     "record_type": {
       "DEBT_ENTRY": 640,
       "EXCEPTION": 194,
@@ -1112,12 +1170,12 @@
     "rows": 1073,
     "title_sha256": "4b9703918f61e80f7d3dd84b63c77b3e50d2287314819f170646334ad2dfe631"
   },
-  "rows_changed": 73,
-  "rows_unchanged": 1000,
+  "rows_changed": 77,
+  "rows_unchanged": 996,
   "transitions": {
     "INGESTED->CLOSED": 3,
     "INGESTED->INGESTED": 22,
     "TRIAGED->CLOSED": 3,
-    "TRIAGED->INGESTED": 45
+    "TRIAGED->INGESTED": 49
   }
 }

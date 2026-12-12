@@ -16,8 +16,8 @@
   "impact_unknown": 489,
   "lifecycle": {
     "CLOSED": 35,
-    "INGESTED": 907,
-    "TRIAGED": 131
+    "INGESTED": 911,
+    "TRIAGED": 127
   },
   "register_changed": false,
   "rows": 1073

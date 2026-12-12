@@ -21,6 +21,22 @@ Row = dict[str, object]
 DEFAULT_DIR = Path(__file__).resolve().parents[2] / "docs/project/maintainers/qualification/enterprise_debt_register"
 # States this gate owns; rows further along the lifecycle are left untouched.
 _GATED_STATES = ("INGESTED", "TRIAGED")
+# The CODE_FIX by-track template. The register has no row labelled ``TEMPLATE`` for this track (so it cannot be
+# derived from the register); it is the one sentence shared by EDER-F-0098, -0114, -0115 and -0127 that names
+# nothing row-specific.
+REGISTERED_TEMPLATES = (
+    "Fix merged after the PDC window under a ticket; negative tests + regression pass; independent audit at the exact "
+    "SHA preserved; consistency check green.",
+)
+# Texts that stand for "no closure condition".
+_PLACEHOLDERS = frozenset(
+    {"tbd", "tba", "todo", "n/a", "na", "none", "null", "-", "?", "to be defined", "to be determined"}
+)
+
+
+def normalize_text(text: object) -> str:
+    """Compare closure texts ignoring whitespace and letter case."""
+    return " ".join(str(text or "").lower().split())
 
 
 def template_texts(rows: Sequence[Row]) -> frozenset[str]:
@@ -28,17 +44,19 @@ def template_texts(rows: Sequence[Row]) -> frozenset[str]:
 
     The register has no separate template list: its rows with a ``TEMPLATE*`` basis are the by-track template texts.
     """
-    return frozenset(
-        str(row["closure_condition"])
+    from_register = (
+        normalize_text(row["closure_condition"])
         for row in rows
         if row.get("closure_condition") and str(row.get("closure_condition_basis") or "").startswith("TEMPLATE")
     )
+    return frozenset((*from_register, *(normalize_text(t) for t in REGISTERED_TEMPLATES)))
 
 
 def triage_blockers(row: Row, templates: frozenset[str] = frozenset()) -> list[str]:
     """Return the C05 conditions the row does not meet, in a stable order.
 
-    A closure condition whose text equals a template text is a template whatever its basis says.
+    A closure condition whose text equals a template text (ignoring whitespace and case) is a template whatever its
+    basis says; a placeholder such as TBD is no closure condition.
     """
     blockers: list[str] = []
     if row.get("owner_status") != "CONFIRMED":
@@ -50,7 +68,9 @@ def triage_blockers(row: Row, templates: frozenset[str] = frozenset()) -> list[s
     if row.get("next_track") in (None, "UNCLASSIFIED"):
         blockers.append("TRACK_UNCLASSIFIED")
     basis = str(row.get("closure_condition_basis") or "TEMPLATE")
-    if not row.get("closure_condition") or basis.startswith("TEMPLATE") or row.get("closure_condition") in templates:
+    text = normalize_text(row.get("closure_condition"))
+    placeholder = text in _PLACEHOLDERS or not any(ch.isalnum() for ch in text)
+    if placeholder or basis.startswith("TEMPLATE") or text in templates or text in template_texts(()):
         blockers.append("CLOSURE_CONDITION_TEMPLATE")
     if row.get("needs_independent_audit") not in ("yes", "no"):
         blockers.append("AUDIT_NEED_UNDECIDED")

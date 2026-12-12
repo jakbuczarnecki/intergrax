@@ -119,3 +119,29 @@ def test_render_derives_templates_from_the_register_itself() -> None:
     }
     assert out["B"]["lifecycle_state"] == "INGESTED"
     assert out["C"]["lifecycle_state"] == "TRIAGED"
+
+
+_CODE_FIX_TEXT = (
+    "Fix merged after the PDC window under a ticket; negative tests + regression pass; "
+    "independent audit at the exact SHA preserved; consistency check green."
+)
+
+
+def test_registered_code_fix_template_is_a_template_without_any_register_row() -> None:
+    row = _row(lifecycle_state="TRIAGED", closure_condition=_CODE_FIX_TEXT, closure_condition_basis="X (generic)")
+    templates = gate.template_texts([])
+    assert gate.triage_blockers(row, templates) == ["CLOSURE_CONDITION_TEMPLATE"]
+
+
+def test_template_match_ignores_whitespace_and_case() -> None:
+    templates = gate.template_texts(
+        [_row(closure_condition=_TEMPLATE_TEXT, closure_condition_basis="TEMPLATE_BY_TRACK")]
+    )
+    variant = "  " + _TEMPLATE_TEXT.upper().replace(" ", "   ") + " "
+    row = _row(closure_condition=variant, closure_condition_basis="WP12 (generic closure text)")
+    assert gate.triage_blockers(row, templates) == ["CLOSURE_CONDITION_TEMPLATE"]
+
+
+@pytest.mark.parametrize("placeholder", ["TBD", " tbd ", "n/a", "-", "???", "TODO"])
+def test_placeholder_is_not_a_closure_condition(placeholder: str) -> None:
+    assert gate.triage_blockers(_row(closure_condition=placeholder)) == ["CLOSURE_CONDITION_TEMPLATE"]

@@ -159,6 +159,8 @@ def live_violations(rows, original_ids, templates=frozenset()):
     for missing in sorted(set(original_ids) - set(ids)):
         bad.append(f"{missing}: original row missing from the live register")
     for r in rows:
+        if r["lifecycle_state"] == "CLOSED" and not all(r.get(k) for k in CLOSED_KEEPS):
+            bad.append(f"{r['reg_id']}: CLOSED without closure_evidence, reviewed_by or independent_audit_ref")
         if r["lifecycle_state"] not in GATED:
             continue
         gate = triage_blockers(r, templates)
@@ -178,6 +180,8 @@ def historical_counts(rows):
         out[key] = dict(sorted(Counter(str(r.get(key)) for r in rows).items()))
     out["origin_kind"] = dict(sorted(Counter(str((r.get("origin") or {}).get("kind")) for r in rows).items()))
     pairs = sorted((r["reg_id"], str(r.get("title"))) for r in rows)
+    origins = sorted((r["reg_id"], json.dumps(r.get("origin"), sort_keys=True)) for r in rows)
+    out["origin_sha256"] = hashlib.sha256(json.dumps(origins, ensure_ascii=False).encode("utf-8")).hexdigest()
     out["title_sha256"] = hashlib.sha256(json.dumps(pairs, ensure_ascii=False).encode("utf-8")).hexdigest()
     return out
 
