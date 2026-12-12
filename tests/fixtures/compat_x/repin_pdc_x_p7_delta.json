@@ -2,7 +2,7 @@
   "ticket": "T-IGX-041-L",
   "purpose": "Id-exact evidence for the re-pin of the COMPAT-X counters (debt item Z-D1 of T-IGX-036-Z). Not a certification verdict.",
   "baseline_lineage_head_sha": "05549f9acb9ecedf910c7470d442bba5d0a27337",
-  "measured_at_sha": "9c16dd418843fd67dbedfb4460994870a55d3e5a",
+  "measured_at_sha": "d0f2a205eba21aa52e36baac7816b1afe5bf15bc",
   "previous": {
     "raw_candidates": 7356,
     "remainder_raw_candidates": 7355,
@@ -2235,15 +2235,15 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.applications._shared.package_wiring.py::module_level.model_dump:401:2",
+      "id": "exclusion.wire.intergrax.applications._shared.package_wiring.py::module_level.model_dump:416:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.applications._shared.package_wiring.py::module_level.model_dump:448:3",
+      "id": "exclusion.wire.intergrax.applications._shared.package_wiring.py::module_level.model_dump:463:3",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.applications._shared.package_wiring.py::module_level.model_validate:440:1",
+      "id": "exclusion.wire.intergrax.applications._shared.package_wiring.py::module_level.model_validate:455:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {

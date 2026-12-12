@@ -147,7 +147,7 @@
   },
   "inventory_repin": {
     "repin": "ECS-S2-01 RP2",
-    "measured_at_sha": "9c16dd418843fd67dbedfb4460994870a55d3e5a",
+    "measured_at_sha": "d0f2a205eba21aa52e36baac7816b1afe5bf15bc",
     "previous_repin": {
       "repin": "ECS-S2-01",
       "operator_decision": "2026-12-11",
@@ -421,6 +421,22 @@
         ],
         "added_ids": [
           "exclusion.wire.intergrax.runtime.execution.delegated_execution.correlation_query_cursor.py::module_level.model_validate_json:127:1"
+        ]
+      },
+      {
+        "path": "intergrax/applications/_shared/package_wiring.py",
+        "origin_commits": [
+          "37b75c6f4"
+        ],
+        "removed_ids": [
+          "exclusion.wire.intergrax.applications._shared.package_wiring.py::module_level.model_dump:401:2",
+          "exclusion.wire.intergrax.applications._shared.package_wiring.py::module_level.model_dump:448:3",
+          "exclusion.wire.intergrax.applications._shared.package_wiring.py::module_level.model_validate:440:1"
+        ],
+        "added_ids": [
+          "exclusion.wire.intergrax.applications._shared.package_wiring.py::module_level.model_dump:416:2",
+          "exclusion.wire.intergrax.applications._shared.package_wiring.py::module_level.model_dump:463:3",
+          "exclusion.wire.intergrax.applications._shared.package_wiring.py::module_level.model_validate:455:1"
         ]
       }
     ]

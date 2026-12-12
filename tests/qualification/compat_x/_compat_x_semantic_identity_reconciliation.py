@@ -36,7 +36,7 @@ ACCEPTED_P0_STABLE_INVENTORY_SHA256 = "7a39eec8a37f4af21d9a6aca90981a4e6f5ed83fc
 # Current-head closed-world inventory after COMPAT-X-R3 envelope version authority (lineage preserved above).
 # ROADMAP-REPLAY-X L2 corrective wave @ 05549f9 — current-head replay remainder (historical P0 @ 0e526219 frozen).
 REPLAY_X_COMPAT_LINEAGE_HEAD_SHA = "05549f9acb9ecedf910c7470d442bba5d0a27337"
-PDC_X_P7_REPIN_MEASURED_AT_SHA = "9c16dd418843fd67dbedfb4460994870a55d3e5a"
+PDC_X_P7_REPIN_MEASURED_AT_SHA = "d0f2a205eba21aa52e36baac7816b1afe5bf15bc"
 # T-IGX-041-L (debt item Z-D1): re-pinned at 63005e290 after the PDC-X product changes (D1, D4 to D8, MCP-SERVER-X).
 # Replay-accepted values at 05549f9: remainder 7355, raw 7356, semantic surfaces 2031, legacy-projected 1933,
 # exclusions 5325, remainder fingerprint 9dfd146f3b50bd56a8b997664569ac538396d322ceb21eb6682aa75a862716fa.
@@ -52,6 +52,8 @@ PDC_X_P7_REPIN_MEASURED_AT_SHA = "9c16dd418843fd67dbedfb4460994870a55d3e5a"
 # fingerprint 0254fbb9...; exclusions 5499 unchanged, 18 ids moved by line only).
 # ECS-S2-01 RP2: re-pinned at 9c16dd418 after AFS-W2-09 (#1649): raw 7585, remainder 7584, surfaces 2086,
 # legacy-projected 1989, exclusions 5499 unchanged (7 ids moved by line only), fingerprint 7d517b61....
+# Re-measured at d0f2a205e after AFS-W2-08 P15 (#1698): counts and fingerprint unchanged, 3 package_wiring
+# exclusion ids moved by line only.
 REPLAY_X_ACCEPTED_REMAINDER_RAW_CANDIDATES = 7584
 REPLAY_X_ACCEPTED_REMAINDER_FINGERPRINT_SHA256 = "7d517b618ab0a1916eaa4f7b5823a8b45920ce414b8daefb1a3cc2accc96e913"
 ACCEPTED_CURRENT_HEAD_RAW_CANDIDATES = 7585

@@ -83,6 +83,34 @@ Product paths merged since the replay re-pin base `4cc2afcb9` (`git diff --name-
 PR 1657 (unmerged) was not taken over: the #1649 row exists on `development` already, and the head `aa63f458...`
 is not needed.
 
+## Second merged base: `d0f2a205e`
+
+`development` moved to `d0f2a205eba21aa52e36baac7816b1afe5bf15bc` and was merged into the branch. Unlike the first
+merge, this one brings product changes (`git diff 51f853905 d0f2a205e -- intergrax agents applications`: 15 files), so
+both inventories were measured again. This section supersedes the statements above that the base inventory and the
+changed product paths are unchanged.
+
+COMPAT-X, same classifier, compared id by id with the inventory at `9c16dd418`: raw 7585, surfaces 2086, exclusions
+5499, legacy-projected 1989 and fingerprint `7d517b61...` are unchanged; no candidate and no surface is added or
+removed. Three wire exclusion ids in `intergrax/applications/_shared/package_wiring.py` moved by line only
+(`37b75c6f4`, #1698): `model_dump` 401:2 to 416:2, `model_dump` 448:3 to 463:3, `model_validate` 440:1 to 455:1.
+Re-pinned: these three ids in the fixture, the line-move entry in `COMPAT_EXACT_DELTA.json`, and the measurement
+revision (fixture, reconciliation module, record) to `d0f2a205e`.
+
+No compatibility break was found in the merged product diff (read for the paths above and the other merged changes): no
+shim, no persisted-shape or schema-version change.
+
+REPLAY-X: `git diff --name-only 4cc2afcb9..d0f2a205e -- intergrax agents applications` lists 17 paths (2 at the first
+base). All 17 have a disposition row; this merge adds no row of its own. The only conflict was the allowed
+qualification-head set in `_prod_delta_disposition.py`; both sides were kept. Two notes:
+
+- `adapter.py` now has two rows for #1663: the TOOL-LIFE-X row of this re-pin and the AFS-W3-22 row from
+  `development`. Both are kept.
+- `package_wiring.py`, `roster_agent_contract_authority.py` and `model_call_runtime_evidence_adapter.py` were changed
+  again by #1698 / #1699 and are covered path-wise only by older W06 rows, whose text and qualification head predate
+  those changes. The gate is path-based and passes; this record does not claim a new disposition or evidence run for
+  those three changes.
+
 ## Commands and results
 
 All files named explicitly, no `-n`, no directory run.
