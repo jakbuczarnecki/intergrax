@@ -9,9 +9,10 @@ from collections.abc import Iterable
 from pathlib import Path
 
 # OBS-ASOF-REBASE-R1: lineage enrichment resolver + NOT_APPLICABLE discovery metadata at E.
-# AFS-W2-08-P19: advanced to ``9a33246a30e57f78ebb383b4baf5a08fea2f1cff``
-# after a per-commit disposition of every drift commit
-# (``HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V5.md``); no guarantee weakened.
+# AFS-W2-08-P19: advanced to ``9a33246a30e57f78ebb383b4baf5a08fea2f1cff``;
+# see ``HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V5.md``:
+# drift commits 20af8b8e6, 4c6b7d05e, 65f7e1ef4, 055ed448c, c5e1a8987 (contract DTOs, additive provenance, stricter
+# execution-identity coherence per the record). None of them is part of the durability exception.
 R4_QUALITY_IMPLEMENTATION_SHA = "9a33246a30e57f78ebb383b4baf5a08fea2f1cff"
 
 _R4_QUALITY_PROTECTED_EXACT_PATHS: frozenset[str] = frozenset(

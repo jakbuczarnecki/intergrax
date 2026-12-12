@@ -17,9 +17,10 @@ R2_IMPLEMENTATION_SHA = "632507420f0ab8360aede43a2740e8fccc44efb4"
 # HARDENING_9_NPSC5F: ``execution_position.py`` re-export shim after OBS-CONTRACT-BOUNDARY-1 — ordering unchanged.
 # HARDENING_9_NPSC5F V2: ``TaskRuntimeEventRuns`` contract lift (1d2936c4c) — journal read semantics unchanged.
 # Prior R2 post-qualified baseline: ``a2b33ba965c57cd3c812720f7b5f84b40b2b32f1``.
-# AFS-W2-08-P19: advanced to ``9a33246a30e57f78ebb383b4baf5a08fea2f1cff``
-# after a per-commit disposition of every drift commit
-# (``HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V5.md``); no guarantee weakened.
+# AFS-W2-08-P19: advanced to ``9a33246a30e57f78ebb383b4baf5a08fea2f1cff``;
+# see ``HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V5.md``:
+# drift commits afcb2cf6d, 4e9da45db, e8064d72e (stricter schema check, import move; journal ordering unchanged per
+# the record). None of them is part of the durability exception.
 R2_POST_QUALIFIED_BASELINE_SHA = "9a33246a30e57f78ebb383b4baf5a08fea2f1cff"
 
 _R2_PROTECTED_EXACT_PATHS: frozenset[str] = frozenset(

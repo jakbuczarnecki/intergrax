@@ -10,9 +10,10 @@ from pathlib import Path
 
 # Re-qualified / re-frozen after Class C v1→v2 (scoped reopen through persistence hardening).
 R3_IMPLEMENTATION_SHA = "aa3b43456a530e1e2f50b81cab486874fe06e3b1"
-# AFS-W2-08-P19: advanced to ``9a33246a30e57f78ebb383b4baf5a08fea2f1cff``
-# after a per-commit disposition of every drift commit
-# (``HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V5.md``); no guarantee weakened.
+# AFS-W2-08-P19: advanced to ``9a33246a30e57f78ebb383b4baf5a08fea2f1cff``;
+# see ``HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V5.md``:
+# seven drift commits (typing, import relocation, source_schema_id from the source; export envelope fields unchanged per
+# the record). None of them is part of the durability exception.
 R3_POST_QUALIFIED_BASELINE_SHA = "9a33246a30e57f78ebb383b4baf5a08fea2f1cff"
 
 _R3_PROTECTED_EXACT_PATHS: frozenset[str] = frozenset(
