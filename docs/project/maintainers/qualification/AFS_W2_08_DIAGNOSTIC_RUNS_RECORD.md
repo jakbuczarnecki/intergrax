@@ -199,7 +199,7 @@ Base: `development` `c3ee10e61fbf9b793480ba4fb604054ddf478264`. Dispatched on 20
 | PT-B01 R16 | 48949183138 | `tests/qualification/trace_x` | 727 | 3 | 4 | **1** | `af2883aab0dbc4e0820a39020de8e03e27a4e22c5c3c118befe250d94973334f` |
 | PT-B02 S03 | 48949188575 | `tests/qualification/harness_01` | 127 | 0 | 0 | 0 | `2f12d0e768c9aa9f5fe6284136aabe361afa162b9b654ddc979947a22dffe02b` |
 
-The pytest exit code follows from the junit totals and the log summary line: 0 means every test passed, 1 means tests failed. The CI verdict of each profile run agrees with it: `pt_b01` is `failure`, while `pt_b02` and `pt_v03` are `success`. The profiles run each set as one whole directory, so `--maxfail=3` cut nothing short in S03. The GitHub Actions artifacts are kept for 90 days.
+The pytest exit code follows from the junit totals and the log summary line: 0 means every test passed, 1 means tests failed. The CI verdict of each profile run agrees with it: `pt_b01` is `failure`, while `pt_b02` and `pt_v03` are `success`. `--maxfail=3` cut nothing short in S03: it had 0 failures, and the 127 tests run equal the collected count. The GitHub Actions artifacts are kept for 90 days.
 
 For the runs listed here, this section updates the header (line 5).
 
@@ -223,11 +223,11 @@ Under the AFS-W2-05 rule, a red without an ENV or OUT class maps to AFS-W3-22. I
 
 - **PT-B01 is incomplete.**
   - R16 has 3 failures (AFS-W3-22).
-  - `test_txp6_q02_restart_resume_closed_world_parity` is also a node of R07. R07 was recorded green at `5eb10df00` and fails at `c3ee10e61`.
+  - `test_txp6_q02_restart_resume_closed_world_parity` is also a node of R07. R07 was recorded green at `5eb10df00`. It was not rerun at `c3ee10e61`, where its shared node fails inside R16, so R07 would fail if rerun.
   - R17 is F10 `STALE` (KR-09).
   - R04 has 5 reds (KR-34..37, FIX-OPEN).
   - The R15 replay node (KR-10) is open.
-- **PT-B02 is incomplete.** All 9 manifest rows have passed, but at three different SHAs (`5eb10df00`, `a31d38eee`, `c3ee10e61`). The manifest still classifies B1/B2 as `PARTIAL_DIAGNOSTIC`.
+- **PT-B02 is incomplete.** All 9 manifest rows have passed (R24 with 2 declared `google.genai` skips), but at three different SHAs (`5eb10df00`, `a31d38eee`, `c3ee10e61`). The manifest still classifies B1/B2 as `PARTIAL_DIAGNOSTIC`.
 - **No single diagnostic SHA is named.** The PT-B01/PT-B02 cases and the checkpoint verification of specification section 1.8 must be green at one diagnostic SHA. That verification has either not been run or is red.
 - **PT-V04 is open:** KR-09, KR-10 and `test_b6_03`.
 - **PT-V05 is open:** it stops at the semantic stage (AR-13).
