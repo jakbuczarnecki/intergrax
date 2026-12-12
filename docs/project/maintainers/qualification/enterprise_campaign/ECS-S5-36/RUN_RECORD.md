@@ -3,7 +3,7 @@
 Contract C-RUN / C-AUD, verification V-RUN / V-AUD. Gap class G-IQ. Legacy refs: EC-25, EQO-X-04, EQOA-A5-007.
 Specification: `docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md` (task ECS-S5-36).
 
-**Independent verdict (V-AUD): PENDING.** This record is the producer's run evidence. It is not a verdict.
+**Independent verdict (V-AUD):** see `INDEPENDENT_VERDICT.md` (FAIL on the earlier A5-007 wording; counter evidence accepted). This record is the producer's run evidence. It is not a verdict.
 
 ## Subject
 
@@ -68,14 +68,14 @@ run only. The two runs agreeing is a coincidence of a deterministic gate, not a 
 
 ## Drift after the run revision
 
-Re-checked against `origin/development` = `68e4100e7912ab8858d9359d3d256e1e835580ba` (fetched 2026-12-12):
+Re-checked against `origin/development` = `16533be31f118bfc6b41fa1d23b0c96661dceefb` (fetched 2026-12-12, refreshed after the verdict; the earlier check at `68e4100e7` gave the same result):
 
 | Check | Result |
 |---|---|
 | Production delta `4cc2afcb9` (re-pin base) .. `7b85af7ae` (`intergrax`, `agents`, `applications`) | empty |
 | Production delta `4cc2afcb9` .. `origin/development` | one path: `intergrax/runtime/enterprise_reliability/sqlite_provider_invocation_store.py` (M) |
 | Commit of that path | `b7cc95a8bcbeb771c44f4ff81f816fdcd067d7e0` (AFS-W2-09, PR 1649) |
-| Other later commits (`17a23cd94` PR 1648, `68e4100e7` PR 1652) | no production path; not listed |
+| Other later commits (6 after `7b85af7ae`) | no production path; not listed |
 
 So the unscoped-delta gate (`test_replay_x_prod_delta_empty_since_dup_x`) and the counter
 `historical_evidence_invalidated_by_later_changes` are **expected red on later development** because of that one
