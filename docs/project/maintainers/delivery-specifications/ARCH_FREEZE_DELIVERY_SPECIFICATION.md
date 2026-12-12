@@ -114,6 +114,7 @@ In scope (all of it is mandatory for `CLOSED`):
 - **GitHub enforcement** – a GitHub branch ruleset that requires every required check for every actor, with no bypass actor, observable through the repository settings API.
 - **LIVE (enforcement)** – GitHub enforcement on `main` (decision AF-SPEC-C3): the ruleset 'Protect main', with no bypass actor, requires every required check including `boundary-gates`; the activation is observed through the repository settings API, a negative trial is blocked and a positive trial is accepted. Nothing is called LIVE before that activation and both trials. `development` has no GitHub-required checks; programmatic enforcement there is never called LIVE and is never claimed equivalent to it.
 - **Checkpoint verification** – the governance test set and the full quality gate, green in a run whose tested tree equals the tree of the checkpoint SHA. Checkpoints: AFS-W2-08 (diagnostic SHA), AFS-G2-01 (G2 candidate), AFS-W4-04 (FCS), AFS-W6-01, AFS-W6-07, AFS-W6-11 (M3) and AFS-W7-02 (FREEZE run at M3). Other tasks verify the behaviour they change (V-PROD, V-GATE); test selection, resource limits and result reuse belong to the Execution Environment, not to this document.
+- **Checkpoint verification contract** – executed by an agent with no Operator-mode environment variable, through the regression-gate workflow (`.github/workflows/unit-tests.yml`) only, on one checkpoint SHA `S` that is a commit of `development` (or the exact head of a branch pushed at `S`): (1) governance test set: the `Regression gate / governance-fast` job of the `push` run on `development` whose `headSha` is `S` concludes `success` and uploaded the artifact `governance-fast-<S>-<run>-<attempt>` (JUnit); (2) full quality gate: `uv run python -m scripts.governance.igx_gov ci-run --profile full --sha S --ref <development, or the branch whose remote head is S>` dispatches (or reuses) the run named `ci full @ S`, which concludes `success`; the goal wait is `ci:full@S`. Tested tree: both runs report `headSha` = `S`, so the tested tree is `git rev-parse S^{tree}`. Evidence artifact: a checkpoint verification run record naming `S`, its tree id, both run ids and URLs, both conclusions and the JUnit digest; it is never a local claim. If no `push` run of `governance-fast` exists for `S` (the workflow path filter skips a docs-only commit), `S` is not a valid checkpoint and a commit that has the run is chosen; no run at another SHA stands in for it. The heavy qualification directories of PT-V03 are not part of checkpoint verification and keep their own runs.
 
 ### 1.9 Contract classes (referenced from task blocks)
 
@@ -275,11 +276,11 @@ Parallelism: only the **Depends** fields and the stage entry criteria order task
 - **Legacy refs:** PT-V02, PT-V03, PT-V04, PT-V05, PT-V06, PT-B01, PT-B02.
 - **Goal:** diagnostic baseline of the full verification set before G2.
 - **Scope:** diagnostic verification runs V02–V05; baseline runs B01/B02. PT-V03 comprises the complete, explicitly named qualification sets `tests/qualification/harness_01` and `tests/qualification/ebh_5`, each run as a whole directory; the unnamed "etc." of the legacy wording adds no run. PT-V06 (ticket-approval validator replay) is withdrawn because PR #1345 retired its subject; it is not run and does not count as PASS evidence. Every other run stays required.
-- **Requirements:** each run recorded with SHA and exit codes; every failure classified (AFS-W2-05) or assigned to a W3 task.
+- **Requirements:** each run recorded with SHA and exit codes; every failure classified (AFS-W2-05) or assigned to a W3 task; checkpoint verification (section 1.8, checkpoint verification contract) at the diagnostic SHA.
 - **Contracts:** C-RUN.
 - **Depends:** none.
-- **Results:** run records.
-- **Acceptance:** all runs recorded; 0 unassigned failures; PT-V04, PT-B01, PT-B02 complete before AFS-G2-01.
+- **Results:** run records; checkpoint verification run record.
+- **Acceptance:** all runs recorded; 0 unassigned failures; checkpoint verification green at the diagnostic SHA; PT-V04, PT-B01, PT-B02 complete before AFS-G2-01.
 - **Evidence:** V-RUN.
 - **Sources:** QUALIFICATION_SPEC §5.4.
 
