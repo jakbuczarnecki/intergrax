@@ -8,6 +8,7 @@ import ast
 from pathlib import Path
 
 import pytest
+from scripts import check_no_upward_application_imports as upward
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -170,3 +171,23 @@ def test_negative_control_tier3_namespace_import_detected(tmp_path: Path, snippe
     fake.parent.mkdir(parents=True)
     fake.write_text(snippet, encoding="utf-8")
     assert len(_imports_of_tier3_namespace(tmp_path / "intergrax", tmp_path)) == 1
+
+
+def test_application_import_check_covers_all_of_intergrax_and_is_clean() -> None:
+    assert upward.REPO_ROOT / "intergrax" in upward.SCAN_ROOTS
+    assert upward.main() == 0
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("import applications.demo\n", True),
+        ("from intergrax.applications import host\n", True),
+        ("from intergrax import applications\n", True),
+        ("def f() -> None:\n    from applications.demo import host\n", True),
+        ('TEMPLATE = """\nfrom applications.demo import host\n"""\n', False),
+        ("from intergrax.runtime import nexus\n", False),
+    ],
+)
+def test_application_import_check_reads_real_imports_only(source: str, expected: bool) -> None:
+    assert upward.imports_application(source) is expected
