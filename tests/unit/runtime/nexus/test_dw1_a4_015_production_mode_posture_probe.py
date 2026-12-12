@@ -177,7 +177,9 @@ def test_planner_classifier_and_retry_query_the_registry_with_the_default_postur
     registry.calls.clear()
     classified = loop._classifier.classify(task)  # noqa: SLF001
     assert classified is task
-    assert registry.postures("find_by_capability") == {OBSERVED_REGISTRY_DEFAULT_QUERY_POSTURE}
+    # The capability check follows the loop posture; the UNSUPPORTED reason (ECS-X-PRODV-R2) additionally
+    # reads the non-production matches (posture False) to tell "registered but not routable" apart.
+    assert registry.postures("find_by_capability") == {OBSERVED_REGISTRY_DEFAULT_QUERY_POSTURE, False}
 
     registry.calls.clear()
     alternate = loop._retry_engine._find_alternate_agent(task, excluded=set())  # noqa: SLF001

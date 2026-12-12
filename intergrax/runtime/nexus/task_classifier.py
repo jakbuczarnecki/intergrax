@@ -50,7 +50,7 @@ class TaskClassifier:
 
         if capability and not self._has_capability_support(task, capability):
             cls_state.value = TaskClassification.UNSUPPORTED.value
-            cls_state.unsupported_reason = f"no agent for capability {capability!r}"
+            cls_state.unsupported_reason = self._unsupported_reason(task, capability)
             task.sync_metadata()
             return task
 
@@ -82,6 +82,15 @@ class TaskClassifier:
         if registry is None:
             return True
         return len(registry.find_by_capability(capability, production_mode=self._production_mode)) > 0
+
+    def _unsupported_reason(self, task: Task, capability: str) -> str:
+        registry = task._registry
+        if self._production_mode and registry is not None:
+            registered = registry.find_by_capability(capability, production_mode=False)
+            if registered:
+                ids = sorted(agent.get_contract().id for agent in registered)
+                return f"capability {capability!r}: agents {ids} are registered but not routable in production"
+        return f"no agent for capability {capability!r}"
 
     def _is_multi_agent_capability(self, task: Task, capability: str) -> bool:
         registry = task._registry

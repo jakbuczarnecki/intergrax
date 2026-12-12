@@ -185,6 +185,7 @@ from intergrax.runtime.nexus.planning.nexus_planner_protocol import (
     NexusTaskPlannerProtocol,
 )
 from intergrax.runtime.nexus.planning.task_planner import NexusPlan, TaskPlanner
+from intergrax.runtime.nexus.posture_contract import require_production_collaborator
 from intergrax.runtime.nexus.response.final_response_composer import (
     FinalResponseComposer,
 )
@@ -412,6 +413,14 @@ class NexusLoop:
                 production_mode=production_mode,
             ),
         )
+        if production_mode:
+            for role, supplied in (
+                ("classifier", classifier),
+                ("planner", planner),
+                ("retry engine", retry_engine),
+            ):
+                if supplied is not None:
+                    require_production_collaborator("NexusLoop", role, supplied)
         self._classifier = classifier or ClassifyingTaskClassifier(
             registry,
             production_mode=production_mode,
@@ -605,6 +614,7 @@ class NexusLoop:
             execution_identity=self._execution_identity,
             hitl_continuation=self._hitl_continuation,
             governance_evidence_recorder=self._governance_evidence_recorder,
+            production_mode=production_mode,
         )
         self._hold_persisted_trace_finalize = False
         self._pending_deferred_persisted_trace_finalize = None
