@@ -58,7 +58,9 @@ def _in_ci_smoke_scope(nodeid: str) -> bool:
     return any(rel.startswith(prefix) for prefix in CI_SMOKE_DIR_PREFIXES)
 
 
-def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+@pytest.hookimpl(trylast=True)
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    _diag_split_items(config, items)
     for item in items:
         if item.get_closest_marker("no_ci"):
             continue
@@ -98,12 +100,6 @@ def _p4_integrity_test_function_name(nodeid: str) -> str:
     return tail.split("[", 1)[0]
 
 
-def pytest_runtest_logreport(report: pytest.TestReport) -> None:
-    if report.when != "call" or not report.passed:
-        return
-    P4_INTEGRITY_PASSED_TEST_IDS.add(_p4_integrity_test_function_name(report.nodeid))
-
-
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
     collected_modules = {item.nodeid.replace("\\", "/").split("::", 1)[0] for item in session.items}
     if _P4_INTEGRITY_MATRIX_MODULE not in collected_modules:
@@ -122,3 +118,98 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
                 "P4 integrity matrix missing passed evidence tests: " + ", ".join(missing),
                 red=True,
             )
+
+
+# --- DIAG ONLY (AFS-W2-08), never merge: failure listing and deterministic half split -----------
+import hashlib as _diag_hashlib  # noqa: E402
+
+_DIAG_PARTS = 2
+_DIAG_PART = 0
+_DIAG_WORKER = False
+
+
+def _diag_file_part(nodeid: str) -> int:
+    rel = _rel_test_path(nodeid)
+    return int(_diag_hashlib.sha256(rel.encode("utf-8")).hexdigest(), 16) % _DIAG_PARTS
+
+
+def _diag_is_controller(config: pytest.Config) -> bool:
+    return not hasattr(config, "workerinput")
+
+
+def _diag_line(text: str) -> None:
+    import sys
+
+    if _DIAG_WORKER:
+        return
+
+    sys.stderr.write(text + "\n")
+    sys.stderr.flush()
+
+
+def _diag_msg(report: object) -> tuple[str, str]:
+    longrepr = getattr(report, "longrepr", None)
+    if longrepr is None:
+        return "Unknown", ""
+    crash = getattr(longrepr, "reprcrash", None)
+    if crash is not None:
+        text = str(getattr(crash, "message", ""))
+    elif isinstance(longrepr, tuple):
+        text = str(longrepr[-1])
+    else:
+        text = str(longrepr)
+    text = " ".join(text.split())
+    head, sep, rest = text.partition(":")
+    if sep and head.replace(".", "").replace("_", "").isalnum():
+        return head, rest.strip()[:300]
+    return "Unknown", text[:300]
+
+
+def _diag_split_items(config: pytest.Config, items: list[pytest.Item]) -> None:
+    keep: list[pytest.Item] = []
+    drop: list[pytest.Item] = []
+    for item in items:
+        (keep if _diag_file_part(item.nodeid) == _DIAG_PART else drop).append(item)
+    if drop:
+        config.hook.pytest_deselected(items=drop)
+        items[:] = keep
+    files_kept = {_rel_test_path(i.nodeid) for i in keep}
+    files_drop = {_rel_test_path(i.nodeid) for i in drop}
+    info = {
+        "files_kept": len(files_kept),
+        "files_dropped": len(files_drop),
+        "items_kept": len(keep),
+        "items_dropped": len(drop),
+    }
+    if hasattr(config, "workeroutput"):
+        config.workeroutput["diag_split"] = info
+    else:
+        _diag_line(f"DIAG-SPLIT part={_DIAG_PART}/{_DIAG_PARTS} {info}")
+
+
+@pytest.hookimpl(optionalhook=True)
+def pytest_testnodedown(node: object, error: object) -> None:
+    out = getattr(node, "workeroutput", None) or {}
+    info = out.get("diag_split")
+    if info is not None:
+        gw = getattr(getattr(node, "gateway", None), "id", "?")
+        _diag_line(f"DIAG-SPLIT part={_DIAG_PART}/{_DIAG_PARTS} node={gw} {info}")
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    global _DIAG_WORKER
+    _DIAG_WORKER = hasattr(config, "workerinput")
+
+
+def pytest_runtest_logreport(report: pytest.TestReport) -> None:
+    if report.when == "call" and report.passed:
+        P4_INTEGRITY_PASSED_TEST_IDS.add(_p4_integrity_test_function_name(report.nodeid))
+    if report.failed:
+        exc, msg = _diag_msg(report)
+        _diag_line(f"DIAG-FAIL {report.nodeid} | {report.when} | {exc}: {msg}")
+
+
+def pytest_collectreport(report: pytest.CollectReport) -> None:
+    if report.failed:
+        exc, msg = _diag_msg(report)
+        _diag_line(f"DIAG-FAIL {report.nodeid} | collect | {exc}: {msg}")
