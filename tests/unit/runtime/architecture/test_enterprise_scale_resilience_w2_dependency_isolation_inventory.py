@@ -35,8 +35,6 @@ def test_integration_breaker_call_sites_are_bounded() -> None:
         "health.py",
         "vector_store_circuit_breaker.py",
         "retriever_engine.py",
-        # 4423eea90: sanctioned Integrations-owned composition surface (EBH-3-R2).
-        "intergrax/integrations/registry/circuit_breakers.py",
     )
     for path in _py_files_under(_INTEGRATIONS):
         rel = path.relative_to(_REPO_ROOT).as_posix()
@@ -46,12 +44,14 @@ def test_integration_breaker_call_sites_are_bounded() -> None:
         assert "get_breaker_for_slug" not in text, f"unexpected breaker registry use: {rel}"
         assert "IntegrationCircuitBreaker(" not in text, f"unexpected breaker ctor: {rel}"
 
+    # The factory is defined beside the breaker; the sanctioned surface (EBH-3-R2) only re-exports it.
+    definition = "intergrax/integrations/_shared/circuit_breaker.py"
     surface = "intergrax/integrations/registry/circuit_breakers.py"
     consumers = sorted(
         path.relative_to(_REPO_ROOT).as_posix()
         for root in ("intergrax", "applications", "agents")
         for path in _py_files_under(_REPO_ROOT / root)
-        if path.relative_to(_REPO_ROOT).as_posix() != surface
+        if path.relative_to(_REPO_ROOT).as_posix() not in (definition, surface)
         and "create_integration_circuit_breaker" in path.read_text(encoding="utf-8-sig")
     )
     assert consumers == ["intergrax/rag/retrievers/resilience/vector_store_circuit_breaker.py"]
