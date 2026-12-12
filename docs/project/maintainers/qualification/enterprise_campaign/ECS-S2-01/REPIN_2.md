@@ -138,3 +138,8 @@ Final run at the merged tree (`2e0a467e4208c45f98ca66ca182c510f718fa586`, real w
 - replay-x, the six files: exit 0, 82 passed.
 - Not run: the other 15 compat-x files (they do not read the changed pins, fixture or record; no classifier source
   changed), the rest of roadmap_replay_x, and any full or tier-wide suite.
+
+Run after the second merge (`16de5c324`, clean tree):
+
+- the same eleven files (five compat-x, six replay-x) in one `uv run pytest` invocation: exit 0, 204 passed (about
+  16 min). The PostgreSQL evidence file of the `adapter.py` row was not re-run.
