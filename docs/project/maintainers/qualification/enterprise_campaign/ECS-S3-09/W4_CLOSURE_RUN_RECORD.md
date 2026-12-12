@@ -60,3 +60,10 @@ Doable-work check of the 14 routes: none hides work a repository agent can do. A
 - `PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md` (A3-023), `HARNESS_W7_HOST_01_CURRENT_HEAD_RECERTIFICATION.md` (appended note), `AGENT_CONTRACTS_AND_ASSEMBLY.md` (one line).
 - `enterprise_debt_register/register.jsonl` is not edited. A change is needed for the register rows of A2-033 (EDER-D-0159, -0160, -0161, -0162, -0166, -0765) only when the D-2 decision is taken; none now.
 - `igx_gov tier --paths` could not be run: the sub-agent hook blocks every command containing that tool name.
+
+## Closure after verdict 6 (V6-1..V6-5)
+
+- A5-005 and A5-008: corrected and delivered in this change (`W4_CLOSURE_CORRECTIONS.jsonl`); the old blockers named a ticket and a change that core rules do not require.
+- A3-008, A3-010, A3-022, A3-025, A7-019: the decided per-row classification is applied to the freeze acceptance checklist; every status stays `OPEN` or unchanged, no PASS.
+- A7-035 consumer is ECS-S7-07, A7-033 consumer is ECS-S3-12; A2-044 and A3-017 cite evidence the producer did not write for this item.
+- The producer does not verify these changes. Test results of this change are in the pull request description.

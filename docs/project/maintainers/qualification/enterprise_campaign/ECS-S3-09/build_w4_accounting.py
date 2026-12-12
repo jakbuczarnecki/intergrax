@@ -12,6 +12,7 @@ from a fixed table whose anchor text must exist in the cited record. A missing i
 import collections
 import json
 import re
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[6]
@@ -51,6 +52,8 @@ CHECK_FIELDS = (
     "consumer",
     "doable_work_check",
 )
+EQOA_DECISIONS = "docs/project/maintainers/qualification/eqo_a_remediation/OPERATOR_DECISIONS_EQOA_REMEDIATION.md"
+FREEZE_CONSUMER = "ECS-S7-07"
 CONSUMERS = ("ECS-S3-12", "ECS-S3-14", "ECS-S7-07")
 
 W4_TASKS = tuple(f"ECS-S3-0{n}" for n in range(1, 9))
@@ -83,10 +86,6 @@ HOST_RESOLVER = (f"{CAMPAIGN}/ECS-S5-04/EVIDENCE.md", f"{TICKETS}/T-IGX-043-H.md
 FC3_NOTE = "Fail-closed selectors delivered (T-IGX-043-C), tests pass on this change; residuals of its closure review (GR3/GR5 patch ineffective, scaffolds pass notification_adapter=None, G6 audit not done, OpenCV OCR placeholder provenance) are settled in ECS-S7-07."
 LABELLED = "Closure basis labelled in roadmap section 2.6; register rows are disposed by ECS-S3-15."
 OWNED = "Domain ownership recorded in roadmap section 2.6."
-PER_ROW = (
-    "The DP-34 per-row architecture/live sub-row split is not materialised in the freeze checklist. Unblocks: a checklist amendment that splits the rows.",
-    "ARCH-FREEZE",
-)
 VALIDATORS_D5 = "Live branch settings and the C9 activation are Operator-reserved (D-5). Unblocks: the Operator applies the settings and records the activation."
 
 
@@ -199,10 +198,37 @@ CONSEQUENCE_ROUTES = {
         "Ruleset, boundary-gates addition and both trials on main (D-5). Unblocks: the repository owner performs and records them.",
         "Operator (repository owner)",
     ),
-    **{
-        f"EQOA-{n}": blocked("Per-row classification decided (C8).", *PER_ROW, CHECKLIST)
-        for n in ("A3-008", "A3-010", "A3-022", "A3-025", "A7-019")
-    },
+    "EQOA-A3-008": executed(
+        "ECS-S3-09",
+        "PLG-03..08, BND-06, OWN-04 and TYP-05 are recorded as architecture-scoped ARCH-FREEZE conditions; no status change.",
+        CHECKLIST,
+        EQOA_DECISIONS,
+    ),
+    "EQOA-A3-010": executed(
+        "ECS-S3-09",
+        "TYP-01/03 are architecture-scoped; the Q2-D2 debt is repaired (ffc1d9485, 2fbd21617) and recorded in both rows; no status change.",
+        CHECKLIST,
+        "intergrax/runtime/nexus/nexus_loop.py",
+        "tests/qualification/ebh_6/test_ebh_6_q2d2_dual_path.py",
+    ),
+    "EQOA-A3-022": executed(
+        "ECS-S3-09",
+        "SEC-04..06 are split into architecture and live sub-rows, SEC-07 is architecture-scoped in full; no status change.",
+        CHECKLIST,
+        EQOA_DECISIONS,
+    ),
+    "EQOA-A3-025": executed(
+        "ECS-S3-09",
+        "Each PRD row is classified with an architecture vehicle (ENT-AUDIT-X Population E); PRD-06 and PRD-11 cite PROD-Q-P3 as supporting evidence only.",
+        CHECKLIST,
+        EQOA_DECISIONS,
+    ),
+    "EQOA-A7-019": executed(
+        "ECS-S3-09",
+        "The 14 rows are split into an architecture sub-row and a live sub-row owned by PROD-Q; both stay OPEN.",
+        CHECKLIST,
+        EQOA_DECISIONS,
+    ),
     "EQOA-A1-018": blocked(
         "No waiver: DIST-SCALE-X stays BLOCKS.",
         "Independent stage audit of DIST-SCALE-X at the wave audited SHA. Unblocks: the audit record.",
@@ -394,12 +420,28 @@ def validate_check(finding, check):
         raise ValueError(f"{finding}: blocker check lacks {missing}")
     if not re.fullmatch(r"[0-9a-f]{40}", check["revision_checked"]):
         raise ValueError(f"{finding}: revision must be a full sha")
-    if not (ROOT / check["evidence_file"]).exists():
+    if not commit_exists(check["revision_checked"]):
+        raise ValueError(f"{finding}: revision is not a commit of this repository")
+    if not (ROOT / check["evidence_file"]).is_file():
         raise ValueError(f"{finding}: evidence file missing {check['evidence_file']}")
-    if re.search(r"( / | with | and |,|;)", check["owner"]):
+    if re.search(r"( with | and | or |[,;/+&])", check["owner"]):
         raise ValueError(f"{finding}: more than one accountable owner: {check['owner']!r}")
     if check["consumer"] not in CONSUMERS:
         raise ValueError(f"{finding}: consumer {check['consumer']!r} is not a decision consumer")
+    needs_freeze = "freeze sha" in f"{check['label']} {check['required_input']}".lower()
+    if needs_freeze and check["consumer"] != FREEZE_CONSUMER:
+        raise ValueError(f"{finding}: a freeze-SHA input can only be consumed by {FREEZE_CONSUMER}")
+
+
+def commit_exists(sha):
+    """True for a commit of this repository; a shallow clone cannot decide and accepts a non-zero sha."""
+
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=False)
+
+    if git("cat-file", "-e", f"{sha}^{{commit}}").returncode == 0:
+        return True
+    return set(sha) != {"0"} and git("rev-parse", "--is-shallow-repository").stdout.strip() == "true"
 
 
 def blocker_text(check):
@@ -466,14 +508,7 @@ def summarize(rows):
             r["finding_id"] for r in rows if r.get("verification_state") == "PENDING_REVERIFICATION"
         ),
         "closure_corrections_by_disposition": count(r["disposition"] for r in rows if r.get("closure_correction")),
-        "s5_listed_with_spec_1_8_disposition": sum(
-            r["disposition"] is not None and r["disposition"] not in NOT_A_DISPOSITION
-            for r in rows
-            if r["owning_task"] not in W4_TASKS
-        ),
-        "s5_listed_exact_blockers": sum(
-            r["disposition"] in NOT_A_DISPOSITION for r in rows if r["owning_task"] not in W4_TASKS
-        ),
+        "s5_listed_for_owning_task": sum(r["disposition"] == "LISTED_FOR_OWNING_S5_TASK" for r in rows),
         "route_blocker_checks": len([r for r in rows if r["consequence_route"] and r.get("blocker_check")]),
         "rows_exact_blocker_listed_separately": sorted(
             r["finding_id"] for r in rows if r["disposition"] in NOT_A_DISPOSITION
@@ -488,6 +523,24 @@ def summarize(rows):
         "decided_consequences_without_named_ecs_task": unrouted,
         "consequence_routes_by_state": count(r["consequence_route"]["state"] for r in rows if r["consequence_route"]),
     }
+
+
+def worklist_line(row):
+    finding = row["finding_id"]
+    if row["owning_task"] in S5_TASKS:
+        return (
+            finding,
+            f"listed for {row['owning_task']}, impact {row['arch_freeze_impact']}",
+            f"Appendix A.5 lists it under {row['owning_task']}; the matrix impact is {row['arch_freeze_impact']}",
+            f"`{SPEC}`, `{MATRIX}`",
+        )
+    correction = row["closure_correction"]
+    return (
+        finding,
+        row["disposition"],
+        correction["new_state"],
+        "; ".join(correction["evidence"]),
+    )
 
 
 def render(rows, summary):
@@ -519,7 +572,7 @@ def render(rows, summary):
         f"- Independent verdicts committed: {summary['independent_verdicts']}.",
         "",
         f"- Closure corrections (`W4_CLOSURE_CORRECTIONS.jsonl`): {summary['closure_corrections']} rows ({summary['closure_corrections_by_disposition']}); independent verdict pending re-verification: {', '.join(summary['closure_corrections_pending_reverification']) or 'none'}.",
-        f"- S5-listed rows (their owning S5 task, outside the 174): {summary['s5_listed_with_spec_1_8_disposition']} dispositions and {summary['s5_listed_exact_blockers']} exact blockers; the 8 BLOCKS rows are among them.",
+        f"- S5-listed rows (outside the 174): {summary['s5_listed_for_owning_task']} are listed for their owning S5 task; a listing is not a spec 1.8 disposition. The {len(summary['blocks_findings'])} BLOCKS rows are among them.",
         f"- Earlier dispositions (34): {summary['earlier_dispositions_unchanged']} unchanged ({', '.join(summary['earlier_dispositions_unchanged_with_evidence_only_correction'])} keep the disposition and only gained checkable evidence), {len(summary['earlier_dispositions_superseded'])} superseded by a recorded successor ({', '.join(summary['earlier_dispositions_superseded'])}); the original disposition stays visible under `superseded`.",
         "",
         "## By disposition",
@@ -554,6 +607,23 @@ def render(rows, summary):
         f"2. Independent verification: {summary['w4_routed_without_independent_verdict']} W4-routed dispositions have no committed independent verdict ({summary['w4_routed_without_independent_verdict_by_task']}).",
         f"3. Consequence routing: recorded owner decisions without an ECS task: {', '.join(summary['decided_consequences_without_named_ecs_task']) or 'none'}. Routes by state: {summary['consequence_routes_by_state']} (table below).",
         f"4. Exact blockers: {summary['blockers_total']} (below).",
+        "",
+        "## Verification worklist (rows without an independent verdict)",
+        "",
+        "For a verifier; the producer records no verdict. A changed row is checked against its evidence and the verdict that rejected the previous version; an S5 row is checked against Appendix A.5 of the specification (owning task) and the master finding matrix (impact).",
+        "",
+        *table(
+            ("Finding", "Current state", "What to check", "Evidence"),
+            [worklist_line(r) for r in rows if r["independent_verdict"] is None],
+        ),
+        "",
+        "Consequence executions recorded by ECS-S3-09 itself (the disposition verdict does not cover them): "
+        + ", ".join(
+            r["finding_id"]
+            for r in rows
+            if (c := r["consequence_route"]) and c["state"] == "EXECUTED" and c["task"] == "ECS-S3-09"
+        )
+        + ". Check each against its row under Consequence routing.",
         "",
         "## Consequence routing",
         "",

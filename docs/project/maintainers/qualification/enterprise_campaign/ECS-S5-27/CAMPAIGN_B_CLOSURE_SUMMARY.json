@@ -1,0 +1,111 @@
+{
+  "accepted_limitations_with_d2_record": 0,
+  "area_states": {
+    "WB01": "EXACT_BLOCKER",
+    "WB02": "EXACT_BLOCKER",
+    "WB03": "EXACT_BLOCKER",
+    "WB04": "EXACT_BLOCKER",
+    "WB05": "EXACT_BLOCKER",
+    "WB06": "EXACT_BLOCKER",
+    "WB07": "EXACT_BLOCKER",
+    "WB08": "EXACT_BLOCKER",
+    "WB09": "EXACT_BLOCKER",
+    "WB10": "EXACT_BLOCKER",
+    "WB11": "EXACT_BLOCKER",
+    "WB12": "EXACT_BLOCKER"
+  },
+  "blocker_owners": {
+    "ARCH-FREEZE acceptance-matrix owner": 1,
+    "ARCH-FREEZE evidence reconciliation owner": 1,
+    "ARCH-FREEZE owner": 3,
+    "ARCH-FREEZE program owner": 1,
+    "Architecture owner for scenario contracts": 1,
+    "DUP-X owner": 2,
+    "EBH-6 hardcoding owner": 1,
+    "EBH-7 owner": 2,
+    "EBH-7 skip-register owner": 1,
+    "Execution Engine owner": 1,
+    "Execution-evidence owner": 1,
+    "HARNESS-W4 owner": 2,
+    "Integrations owner (EBH-2F)": 1,
+    "Operator": 8,
+    "PDC-X owner (D6)": 1,
+    "PDC-X owner (D8 artifact reference)": 1,
+    "PROD-Q domain owners": 1,
+    "PROD-Q stage owner": 2,
+    "QUAL-X owner": 1,
+    "SKILL-X acceptance owner": 1,
+    "TENANT-X owner": 1,
+    "Tenant platform owner": 1,
+    "Token Optimization owner": 1
+  },
+  "dispositions": {
+    "COMPLETED_REQUALIFICATION": 6,
+    "DELIVERED_FIX": 7,
+    "JUSTIFIED_NO_ACTION": 6,
+    "NONE_EXACT_BLOCKER": 32
+  },
+  "exact_blockers": [
+    "EQOA-A1-008",
+    "EQOA-A1-012",
+    "EQOA-A1-015",
+    "EQOA-A1-021",
+    "EQOA-A2-023",
+    "EQOA-A2-027",
+    "EQOA-A2-030",
+    "EQOA-A2-031",
+    "EQOA-A2-043",
+    "EQOA-A2-051",
+    "EQOA-A3-019",
+    "EQOA-A4-015",
+    "EQOA-A4-020",
+    "EQOA-A4-027",
+    "EQOA-A4-031",
+    "EQOA-A4-034",
+    "EQOA-A4-039",
+    "EQOA-A4-040",
+    "EQOA-A4-045",
+    "EQOA-A4-047",
+    "EQOA-A5-010",
+    "EQOA-A5-015",
+    "EQOA-A7-003",
+    "EQOA-A7-007",
+    "EQOA-A7-009",
+    "EQOA-A7-013",
+    "EQOA-A7-028",
+    "EQOA-A7-030",
+    "EQOA-A7-031",
+    "EQOA-A7-037",
+    "EQOA-A8-006",
+    "EQOA-A8-020"
+  ],
+  "finding_states": {
+    "CLOSED": 15,
+    "CLOSED_WITH_RESIDUAL_BLOCKERS": 4,
+    "EXACT_BLOCKER": 32
+  },
+  "findings": 51,
+  "open_rows": [],
+  "residual_blockers": [
+    "EQOA-A2-047",
+    "EQOA-A4-007",
+    "EQOA-A4-025",
+    "EQOA-A4-042"
+  ],
+  "rows_not_closed": {
+    "candidates_outside_51": 1,
+    "carried_findings": 4,
+    "findings": 36,
+    "w2_items": 2,
+    "work_areas": 12
+  },
+  "w2_items": 13,
+  "w2_states": {
+    "CLOSED": 11,
+    "EXACT_BLOCKER": 2
+  },
+  "work_area_states": {
+    "EXACT_BLOCKER": 12
+  },
+  "work_areas": 12
+}

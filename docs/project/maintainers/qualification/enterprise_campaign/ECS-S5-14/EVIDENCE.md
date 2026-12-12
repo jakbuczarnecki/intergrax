@@ -39,3 +39,7 @@ Routed findings: none (`-`).
 ## Result
 
 Part G, G-09 and 052-E: met (located, tested). A4-040 and F-3: exact external blockers named above.
+
+## Correction 2026-12-12 (ECS-S5-13-RES)
+
+The F-3 statements above ("no commit; held per the EC-F Group D record", "exact external blockers named above" as far as F-3 is concerned) are wrong; earlier text is kept as recorded. F-3, the test-hygiene ticket for `test_ac3_phase5_production_lifecycle_e2e.py`, was delivered as `T-IGX-200-A` (review PASS at `fe6b33e45`), merged as `7109a4d73` (#1039, 2026-12-07), with follow-up `212509be2` (#1196). The test file passed at `9d3e06285`. No "Group D" record about F-3 was found. The A4-040 blocker is unchanged.

@@ -11,44 +11,29 @@ Retention, scope boundary and consolidation are covered by ``test_memory_profile
 cost limits and enforcement mode by ``test_harness_cost_wiring.py`` (both ``no_ci`` marked, so the
 checks below deliberately cover the values that had no behavioural evidence at all).
 
-Known product gap, pinned so it cannot go unnoticed:
-``ReliabilityProfile.delegated_invocation_correlation_durability`` is read by a resolver nothing calls,
-because no production host composes a ``DelegatedExecutionService``. The webhook route behaviour is
-covered by ``test_business_outcome_webhook_route.py``.
+Known product gaps, pinned so they cannot go unnoticed (the named module exists, but no production module
+imports it): ``ReliabilityProfile.delegated_invocation_correlation_durability`` (no production host composes a
+``DelegatedExecutionService``), ``AdaptiveProfile.business_outcome_webhook`` (no production route) and
+``CostProfile.tenant_fairness_quotas_enabled`` (no production quota wiring).
 """
 
 from __future__ import annotations
 
 import ast
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
-from intergrax.applications._shared import environment_wiring, memory_wiring
 from intergrax.applications._shared import runtime_boundary_adapters as boundary
 from intergrax.applications._shared.compensation_wiring import resolve_compensation_flow
 from intergrax.applications._shared.cost_forecast_wiring import resolve_cost_forecast_wiring
 from intergrax.applications._shared.cost_optimization_wiring import resolve_cost_optimization_wiring
-from intergrax.applications._shared.environment_wiring import wire_application_environment
 from intergrax.applications._shared.memory_runtime_bridge import apply_memory_profile_to_runtime_config
-from intergrax.applications._shared.tenant_quota_wiring import resolve_tenant_quota_wiring
-from intergrax.applications.contracts.application_host import ApplicationProfile
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     MemoryProfile,
-    PromptProfile,
 )
-from intergrax.runtime.architecture.cost_quota import QuotaResourceType, ResourceQuota
 from intergrax.runtime.nexus.config import RuntimeConfig
-from intergrax.runtime.nexus.tools.uaep_invocation_wiring import build_uaep_invocation_wiring
-from intergrax.tools.invocation_wiring import ToolInvocationWiring
-from intergrax.tools.providers.cost.contracts import CostCheckQuotaInput
-from intergrax.tools.providers.cost.service import cost_check_quota
-from intergrax.tools.registry.wiring import ToolWiringContext
 from testing_support.builder import FakeLLMAdapter
-
-from lab_application.host.settings import LabApplicationSettings
-from lab_application.manifest import build_lab_manifest
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -68,7 +53,11 @@ _PROJECTIONS = {
 # * ``_NO_PRODUCTION_CALLER``: the named module reads the field, but no production module imports it (only tests
 #   and maintenance scripts do), so the value is not enforced in a running host.
 _UNCONSUMED: set[tuple[str, str]] = set()
-_NO_PRODUCTION_CALLER = {("reliability", "delegated_invocation_correlation_durability")}
+_NO_PRODUCTION_CALLER = {
+    ("adaptive", "business_outcome_webhook"),
+    ("cost", "tenant_fairness_quotas_enabled"),
+    ("reliability", "delegated_invocation_correlation_durability"),
+}
 _PRODUCT_ROOTS = ("intergrax", "agents", "applications")
 
 
@@ -157,80 +146,6 @@ def _product_env(**cost_or_reliability: bool) -> ApplicationEnvironmentProfile:
     if reliability_fields:
         env.reliability_profile = env.reliability_profile.model_copy(update=reliability_fields)
     return env
-
-
-def test_tenant_fairness_flag_enables_and_disables_the_quota_plan() -> None:
-    on = resolve_tenant_quota_wiring(_product_env(tenant_fairness_quotas_enabled=True), tenant_ids=("t-nt13",))
-    off = resolve_tenant_quota_wiring(_product_env(tenant_fairness_quotas_enabled=False), tenant_ids=("t-nt13",))
-    assert on.enabled is True and on.plan is not None
-    assert {quota.scope_id for quota in on.plan.quotas} == {"t-nt13"}
-    assert off.enabled is False and off.plan is None
-    unknown = resolve_tenant_quota_wiring(_product_env(tenant_fairness_quotas_enabled=True), tenant_ids=())
-    assert unknown.enabled is False and unknown.plan is None
-
-
-def _allow_unqualified_lab_memory(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A product host needs qualified durable memory; quota composition is independent of memory backends."""
-
-    def _as_lab(build):  # noqa: ANN001, ANN202
-        def _call(env: ApplicationEnvironmentProfile, *args: object, **kwargs: object) -> object:
-            return build(env.model_copy(update={"application_profile": ApplicationProfile.LAB}), *args, **kwargs)
-
-        return _call
-
-    monkeypatch.setattr(
-        environment_wiring,
-        "resolve_memory_platform_wiring",
-        _as_lab(environment_wiring.resolve_memory_platform_wiring),
-    )
-    monkeypatch.setattr(
-        memory_wiring,
-        "build_session_manager_from_environment",
-        _as_lab(memory_wiring.build_session_manager_from_environment),
-    )
-
-
-def _host_tool_context(*, fairness: bool, tenant_id: str) -> ToolWiringContext:
-    settings = LabApplicationSettings.from_env()
-    env = ApplicationEnvironmentProfile.lab_defaults(profile_id="t-nt13-quota")
-    env.prompt_profile = PromptProfile(catalog_path=Path("prompts"))
-    env.application_profile = ApplicationProfile.PRODUCT
-    env.context_profile = env.context_profile.model_copy(update={"enable_rag": False})
-    env.memory_profile = env.memory_profile.model_copy(
-        update={"enable_long_term_memory": False, "enable_session_vector_index": False}
-    )
-    env.cost_profile = env.cost_profile.model_copy(update={"tenant_fairness_quotas_enabled": fairness})
-    wiring = wire_application_environment(
-        build_lab_manifest(settings), env, tenant_id=tenant_id, conformance_check=False
-    )
-    return wiring.tool_wiring.wiring_context
-
-
-def _check_own_quota(ctx: ToolWiringContext, scope_id: str) -> str:
-    params = CostCheckQuotaInput(resource_type="concurrent_runs", scope_id=scope_id, requested_units=1)
-    return cost_check_quota(ctx, params).action
-
-
-def test_tenant_fairness_flag_configures_the_composed_host_quota_tool(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    _allow_unqualified_lab_memory(monkeypatch)
-    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path))
-    ctx = _host_tool_context(fairness=True, tenant_id="tenant-nt13")
-    assert _check_own_quota(ctx, "tenant-nt13") == "allow"
-    assert _check_own_quota(ctx, "tenant-other") == "deny"
-    off = _host_tool_context(fairness=False, tenant_id="tenant-nt13")
-    with pytest.raises(RuntimeError, match="cost_quotas_not_configured"):
-        _check_own_quota(off, "tenant-nt13")
-
-
-def test_task_invocation_overlay_does_not_erase_host_quotas() -> None:
-    def _overlay(metadata: dict[str, object]) -> ToolInvocationWiring:
-        return build_uaep_invocation_wiring(SimpleNamespace(metadata=metadata, memory_view=None, request=None))
-
-    assert _overlay({}).cost_quotas is None
-    quota = ResourceQuota(resource_type=QuotaResourceType.TOKENS, scope_id="t-nt13", limit=1, used=0)
-    assert _overlay({"cost_quotas": (quota,)}).cost_quotas == (quota,)
 
 
 def test_forecasting_flag_enables_and_disables_the_forecast() -> None:

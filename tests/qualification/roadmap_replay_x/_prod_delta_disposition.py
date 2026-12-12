@@ -46,6 +46,10 @@ from tests.qualification.roadmap_replay_x._ec03_prod_delta import (
     ec03_accepted_prod_delta_batches,
     ec03_residual_scoped_paths,
 )
+from tests.qualification.roadmap_replay_x._ecs_s5_13_res_prod_delta import (
+    ECS_S5_13_RES_PROD_DELTA_BATCHES,
+    ECS_S5_13_RES_QUALIFICATION_HEAD,
+)
 from tests.qualification.roadmap_replay_x._pre_ent_l3_prod_delta import (
     PRE_ENT_L3_PROD_DELTA_BATCHES,
     PRE_ENT_REPLAY_L3_QUALIFICATION_HEAD,
@@ -62,6 +66,9 @@ from tests.qualification.roadmap_replay_x._w06_eqo_prod_delta import (
 
 REPLAY_X_L2_QUALIFICATION_HEAD: Final[str] = PRE_ENT_REPLAY_L3_QUALIFICATION_HEAD
 _REPLAY_X_L2_CTRL_X_QUALIFICATION_HEAD: Final[str] = "91649e5d883664a855c02dea1baf14d467052fca"
+# TOOL-LIFE-X (#1663): revision of `development` at which test_postgresql_bounded_fetch.py was run green
+# (26 passed, `uv run --extra integrations-postgresql pytest <file>`, exit 0). Path-exact; not an independent replay.
+_TOOL_LIFE_X_QUALIFICATION_HEAD: Final[str] = "9c16dd418843fd67dbedfb4460994870a55d3e5a"
 _ALLOWED_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
     {
         REPLAY_X_L2_QUALIFICATION_HEAD,
@@ -75,10 +82,12 @@ _ALLOWED_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         AFS_W2_09_HOOK_TENANT_QUALIFICATION_HEAD,
         AFS_W2_09_BOUNDARY_NOTE_QUALIFICATION_HEAD,
         AFS_W2_09_CONSUMER_QUALIFICATION_HEAD,
+        _TOOL_LIFE_X_QUALIFICATION_HEAD,
         AFS_W2_08_P16_QUALIFICATION_HEAD,
         AFS_W2_08_P17_QUALIFICATION_HEAD,
         AFS_W3_22_QUALIFICATION_HEAD,
         AFS_W3_22_ROUTING_QUALIFICATION_HEAD,
+        ECS_S5_13_RES_QUALIFICATION_HEAD,
     }
 )
 _DUP_X_PIN = "a7d83925b375b5f08eb0f175ced2c17fa026bba9"
@@ -183,6 +192,16 @@ _AFS_W2_08_P17_ROWS: list[ProdDeltaDisposition] = [
     for path, disposition, regression_evidence in AFS_W2_08_P17_PROD_DELTA_BATCHES
 ]
 
+_ECS_S5_13_RES_ROWS: list[ProdDeltaDisposition] = [
+    ProdDeltaDisposition(
+        path=path,
+        disposition=disposition,
+        regression_evidence=regression_evidence,
+        qualification_head_sha=ECS_S5_13_RES_QUALIFICATION_HEAD,
+    )
+    for path, disposition, regression_evidence in ECS_S5_13_RES_PROD_DELTA_BATCHES
+]
+
 _AFS_W2_09_ROWS: list[ProdDeltaDisposition] = []
 for batch in AFS_W2_09_PROD_DELTA_BATCHES:
     *batch_paths, disposition, regression_evidence = batch
@@ -234,6 +253,18 @@ for batch in AFS_W2_09_CONSUMER_PROD_DELTA_BATCHES:
                 qualification_head_sha=AFS_W2_09_CONSUMER_QUALIFICATION_HEAD,
             )
         )
+_TOOL_LIFE_X_ROWS: Final[tuple[ProdDeltaDisposition, ...]] = (
+    ProdDeltaDisposition(
+        path="intergrax/integrations/providers/relational_store/postgresql/adapter.py",
+        disposition=(
+            "TOOL-LIFE-X #1663: cancel_backend() flags an active bounded fetch so it ends with QueryCanceled even "
+            "when the cancel lands between FETCH statements; no fetch active: nothing flagged; "
+            "import and format changes only otherwise"
+        ),
+        regression_evidence="tests/unit/integrations/providers/relational_store/test_postgresql_bounded_fetch.py",
+        qualification_head_sha=_TOOL_LIFE_X_QUALIFICATION_HEAD,
+    ),
+)
 
 _AFS_W3_22_ROWS: list[ProdDeltaDisposition] = []
 for batch in AFS_W3_22_PROD_DELTA_BATCHES:
@@ -272,7 +303,9 @@ REPLAY_X_L2_SCOPED_PROD_DELTA: Final[tuple[ProdDeltaDisposition, ...]] = (
     *_AFS_W2_09_HOOK_TENANT_ROWS,
     *_AFS_W2_09_BOUNDARY_NOTE_ROWS,
     *_AFS_W2_09_CONSUMER_ROWS,
+    *_TOOL_LIFE_X_ROWS,
     *_AFS_W3_22_ROWS,
+    *_ECS_S5_13_RES_ROWS,
 )
 
 REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS: Final[frozenset[str]] = frozenset(
