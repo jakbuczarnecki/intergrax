@@ -105,6 +105,9 @@ def pytest_runtest_logreport(report: pytest.TestReport) -> None:
 
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
+    if session.config.option.collectonly:
+        # Nothing ran, so there is no pass evidence to check (the collection gate runs --collect-only).
+        return
     collected_modules = {item.nodeid.replace("\\", "/").split("::", 1)[0] for item in session.items}
     if _P4_INTEGRITY_MATRIX_MODULE not in collected_modules:
         return
