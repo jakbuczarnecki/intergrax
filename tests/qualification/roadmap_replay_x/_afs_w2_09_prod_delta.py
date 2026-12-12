@@ -44,3 +44,75 @@ AFS_W2_09_BOUNDARY_NOTE_PROD_DELTA_BATCHES: Final[tuple[tuple[str, ...], ...]] =
         "tests/unit/applications/test_wb_profile_projection_registry.py",
     ),
 )
+
+# Commit of the AFS-W2-09 fifth revision (PR 1667) with the NT-13 consumers and the capacity tenant change; the cited
+# test files were run together at exactly this commit: 82 passed. Path-exact, not an independent replay.
+AFS_W2_09_CONSUMER_QUALIFICATION_HEAD: Final[str] = "997845b37b2ec655f1b30e1099f7447043cb866b"
+
+AFS_W2_09_CONSUMER_PROD_DELTA_BATCHES: Final[tuple[tuple[str, ...], ...]] = (
+    (
+        "intergrax/applications/_shared/business_outcome_webhook_route.py",
+        "AFS-W2-09: new production webhook route",
+        "tests/unit/applications/test_business_outcome_webhook_route.py",
+    ),
+    (
+        "intergrax/applications/_shared/business_outcome_webhook_verifier.py",
+        "AFS-W2-09: signature comparison on bytes",
+        "tests/unit/applications/test_business_outcome_webhook_route.py",
+    ),
+    (
+        "intergrax/applications/_shared/task_control_wiring.py",
+        "AFS-W2-09: mounts the profile-enabled webhook",
+        "tests/unit/applications/test_business_outcome_webhook_route.py",
+    ),
+    (
+        "intergrax/runtime/adaptive/signal_store.py",
+        "AFS-W2-09: write-once business outcome attach",
+        "tests/unit/applications/test_business_outcome_webhook_route.py",
+    ),
+    (
+        "intergrax/applications/_shared/tenant_quota_wiring.py",
+        "AFS-W2-09: quotas for the host tenants only",
+        "tests/unit/applications/test_nt13_not_projected_values_have_a_consumer.py",
+    ),
+    (
+        "intergrax/runtime/nexus/tools/uaep_invocation_wiring.py",
+        "AFS-W2-09: task overlay keeps host quotas",
+        "tests/unit/applications/test_nt13_not_projected_values_have_a_consumer.py",
+    ),
+    (
+        "intergrax/applications/_shared/scaling_wiring.py",
+        "AFS-W2-09: no default capacity tenant",
+        "tests/unit/runtime/capacity/test_ecp_control_plane_governance.py",
+    ),
+    (
+        "intergrax/runtime/capacity/evaluator.py",
+        "AFS-W2-09: owner tenant on capacity events",
+        "tests/unit/runtime/capacity/test_ecp_control_plane_governance.py",
+    ),
+    (
+        "intergrax/runtime/capacity/governance.py",
+        "AFS-W2-09: approver tenant on capacity events",
+        "tests/unit/runtime/capacity/test_ecp_control_plane_governance.py",
+    ),
+    (
+        "intergrax/runtime/capacity/collector.py",
+        "AFS-W2-09: owner tenant on capacity events",
+        "tests/unit/runtime/capacity/test_capacity_event_tenant.py",
+    ),
+    (
+        "intergrax/runtime/capacity/events.py",
+        "AFS-W2-09: no default capacity tenant",
+        "tests/unit/runtime/capacity/test_capacity_event_tenant.py",
+    ),
+    (
+        "intergrax/runtime/capacity/provisioner.py",
+        "AFS-W2-09: owner tenant on capacity events",
+        "tests/unit/runtime/capacity/test_capacity_event_tenant.py",
+    ),
+    (
+        "intergrax/runtime/capacity/scheduler.py",
+        "AFS-W2-09: owner tenant on capacity events",
+        "tests/unit/runtime/capacity/test_capacity_event_tenant.py",
+    ),
+)
