@@ -409,7 +409,7 @@ def integration_wiring_py(names: ScaffoldApplicationNames) -> str:
         from intergrax.applications._shared.integration_wiring import bootstrap_application_integration_catalog
         from intergrax.integrations.registry.profile import IntegrationProfile
         from intergrax.contracts.host_observability_stores import HostObservabilityStores
-from intergrax.runtime.execution.host_observability_composition import wire_host_observability
+        from intergrax.runtime.execution.host_observability_composition import wire_host_observability
 
 
         def wire_{short}_integrations(

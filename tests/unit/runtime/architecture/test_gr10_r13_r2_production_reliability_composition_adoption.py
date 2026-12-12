@@ -63,6 +63,9 @@ from intergrax.runtime.execution.active_execution_budget import (
 )
 from intergrax.runtime.execution.boundary import ExecutionBoundary, ExecutionIdentityBinding
 from intergrax.runtime.execution.budget.ledger import create_execution_budget_ledger
+from intergrax.runtime.execution.environment_orchestration_materialization import (
+    EnvironmentOrchestrationMaterialization,
+)
 from intergrax.runtime.execution.orchestration_topology_production_composition import (
     build_orchestration_reliability_composition,
     build_strict_production_orchestration_topology_submission_port,
@@ -473,7 +476,7 @@ async def test_restart_visibility_across_reconstructed_store() -> None:
 def test_governed_contractor_host_factory_accepts_durable_store() -> None:
     store = DurableTestProviderInvocationStore()
     port = build_governed_contractor_production_orchestration_topology_submission_port(
-        NexusLoop(AgentRegistry(), production_mode=False),
+        EnvironmentOrchestrationMaterialization(_backend=NexusLoop(AgentRegistry(), production_mode=False)),
         provider_invocation_store=store,
         tenant_id="governed-contractor-tenant",
         clock=lambda: _T0,
