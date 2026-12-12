@@ -58,3 +58,15 @@ Row samples at file:line: A7-037 12 of 12 sampled rows show a skip call at the c
 ## Overall
 
 FAIL: F1 is a false sentence in a canonical hub (blocking by the brief). The evidence records for A1-008, A1-015, A2-043, A2-051, A3-019, A4-045, A7-003, A7-007 and A7-037 are accurate as written and honest about what remains. Re-verification needed only for the hub sentence after the producer narrows it.
+
+## Re-verification (2026-12-12)
+
+Subject revision: `5e0ed0ec6c0349d8d2bec3c6f58f0e306c3fd3bf`. Reviewed only `git diff 64c2a2bac..HEAD` (7 files). No tests re-run (not requested). The original text above is kept.
+
+- **F1 (hub sentence): CLOSED.** New sentence: "the cross-cutting tenant and security rules are not stated in this hub". It is true in all five hubs: the rules still present in the hubs are domain-local, not cross-cutting. CONTEXT_ENGINEERING item 7 (line 654) is a provider-to-source-type binding inside context assembly; it defines no tenant-isolation or authorization model. The cross-cutting model sits in GOVERNED_EXECUTION (line 11) and the TENANT-X certification. ORCHESTRATION line 250 and REASONING_AND_COGNITION line 605 are descriptions. Limit: "cross-cutting" is a judgment boundary; the sentence is true because it claims less, not because the hubs are free of security-related text.
+- **F1b (SKILLS 96 and 287, PLATFORM_FOUNDATION 375): CLOSED.** Unchanged text. SKILLS 96 and 287 restate that execution is policy-gated and defer to Governance (SKILLS line 322: "Governance owns allow/deny/HITL"). PLATFORM_FOUNDATION 375 places persistence semantics, including required isolation, on domain store ports; it is storage design, not a cross-cutting tenant rule. The new wording does not contradict them.
+- **F2 ("certified" wording): CLOSED.** The pointer now reads "certified (TENANT-X scope)", matching the certification status line "global tenant isolation certification = PASS (TENANT-X scope)". No status changed or overstated.
+- **F4 (A7-037 count basis): CLOSED.** The A7-037 table row now states the measurement revision `6e0837090` and that a newer tree gives different numbers.
+- **Other changes:** the diff touches only the one pointer line in each of the five hubs, one table cell in `DW2_A7-037_SKIP_COMPARISON.md`, and `DW2_A8-006_HUB_TENANT_POINTERS.md` (pointer text plus a new section 5 recording the withdrawn sentence). No other file changed. Both link targets (`GOVERNED_EXECUTION.md`, `TENANT_X_CROSS_PLATFORM_TENANT_ISOLATION_CERTIFICATION.md`) still resolve from `docs/project/architecture/`. F3 (untracked log) was low and unchanged; my own rerun stands.
+
+**Overall after re-verification: PASS** (the blocking finding F1 is closed; no new finding).
