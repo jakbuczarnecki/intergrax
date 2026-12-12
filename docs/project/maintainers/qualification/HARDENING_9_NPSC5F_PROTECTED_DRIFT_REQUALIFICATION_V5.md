@@ -5,7 +5,7 @@
 **Old baselines:** R1 `33576b80521d`, R2 `22c4793da4ba`, R3 `48a33db23fa`, R4 quality `52b9dc41ed7d`, Final plane `eba9f6bff1e1`, H1 `62fdceac2122`.  
 **New baseline (Final, R1, R2, R3, R4 quality):** `9a33246a30e57f78ebb383b4baf5a08fea2f1cff` (PR 1730, ancestor of `origin/development`).  
 **H1 baseline and record constants are NOT moved here** (see "H1 sentinel stays red").  
-**Review status:** an independent review failed the first version (3e027fe42); a second, non-author reader then read all 64 commits listed below. This version includes those corrections. This is not a human sign-off: Operator acceptance of the exceptions below stays open.
+**Review status:** an independent review failed the first version (3e027fe42); a second, non-author reader then read 63 of the 64 commits listed below. The 64th, `9a33246a3` (PR 1730), was read by the orchestrator, not by that reader. This version includes those corrections. This is not a human sign-off: Operator acceptance of the exceptions below stays open.
 
 ## Method
 
@@ -302,6 +302,17 @@ Verdicts: compatible typing/refactor; compatible strengthens; compatible additiv
 | `R4_POST_QUALIFIED_BASELINE_SHA` | `52b9dc41ed7d` | unchanged (no drift on its protected set) |
 
 Hard pins updated with the constants: `test_npsc5f_final_evidence_plane_qualification`, `test_npsc5f_final_protected_drift`, `test_npsc5f_r4_final_reconstruction_quality_qualification_and_freeze`, `test_npsc5f_r4_quality_protected_drift`. Document pins: `NPSC_5F_R1_DURABLE_EVIDENCE_RE_SIGNOFF_PERSISTENCE_BOUNDARY.md`, `NPSC_5F_R4_FINAL_RECONSTRUCTION_QUALITY_QUALIFICATION_AND_FREEZE.md`. The H1 hard pin is not changed.
+
+## Full CI result at ce5268b29 (not green)
+
+Run `49016719990`, profile `full`, tested head `ce5268b298646da498740e9bd78d5404319fbc75`; conclusion **FAILURE**. The follow-up commit that adds this section changes documentation only.
+
+- Green: shards `runtime-qual-5e`, `runtime-qual-5f-r1`, `runtime-qual-5f-r2`, `runtime-qual-5f-r3`, `integrations`, `applications`, `rest`, `governance-quality`; `platform-plugin-windows-e2e`; both external-proof jobs (`diag-final-external-proof`, `durable-diagnostics-external-proof`).
+- Shard `runtime`: 7077 passed, 3 skipped, 3 failed:
+  - `test_ee_final_enterprise_no_execution_core_drift_since_revalidation` (EE-final, a separate item, see "Not covered");
+  - `test_npsc5f_final_head_matches_origin_development` (compares HEAD with `origin/development`, so it is red on an unmerged branch);
+  - `test_npsc5f_r3_h1_integrated_head_pin_recorded` (red on purpose until the separate H1 pin PR).
+- `gate-governance-tier` and `gate-governance-wiring`: red on `harness_no_getattr` only (41 sites in `scripts/governance`, `scripts/hooks`, `scripts/observer` and `testing_support/pytest_admission.py`, plus 1 in `tests/unit/applications/test_ecs_x_posture_host_planner.py`). None of these files is changed by this PR. `gate-tests` is the aggregate job and is red because of the failures above.
 
 ## Not covered by this record
 
