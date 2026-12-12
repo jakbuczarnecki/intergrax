@@ -146,28 +146,207 @@
     }
   },
   "inventory_repin": {
-    "repin": "ECS-S2-01",
-    "operator_decision": "2026-12-11",
+    "repin": "ECS-S2-01 RP2",
+    "measured_at_sha": "d0f2a205eba21aa52e36baac7816b1afe5bf15bc",
     "previous_repin": {
-      "repin": "AFS-W3G-09",
-      "measured_at_sha": "06db0425a",
-      "commit": "b7b6dce70"
+      "repin": "ECS-S2-01",
+      "operator_decision": "2026-12-11",
+      "previous_repin": {
+        "repin": "AFS-W3G-09",
+        "measured_at_sha": "06db0425a",
+        "commit": "b7b6dce70"
+      },
+      "measured_at_sha": "1de775f89",
+      "previous": {
+        "raw_candidates": 7582,
+        "remainder_raw_candidates": 7581,
+        "remainder_fingerprint_sha256": "7ccc102a44706430a22cf6a0610f73135fc59669fd67020b100d2e0f4573efe9",
+        "semantic_surfaces": 2083,
+        "legacy_projected_semantic_surfaces": 1986,
+        "exclusions": 5499
+      },
+      "repinned": {
+        "raw_candidates": 7583,
+        "remainder_raw_candidates": 7582,
+        "remainder_fingerprint_sha256": "0254fbb90c807b1fd2c7268b84f64ce83f82e151a1f5039cfb97f407820ca75f",
+        "semantic_surfaces": 2084,
+        "legacy_projected_semantic_surfaces": 1987,
+        "exclusions": 5499
+      },
+      "compat_shim_members": {
+        "added": [],
+        "removed": []
+      },
+      "added_candidates": [
+        {
+          "id": "class.intergrax.runtime.diagnostics.document_store_problem_persistence.py::_ListIndexUpdatePlan.record_version",
+          "kind": "class.field.version",
+          "origin_commit": "aaf3bdb0c"
+        }
+      ],
+      "removed_candidates": [],
+      "added_surfaces": [
+        {
+          "id": "semantic.class.field:intergrax/runtime/diagnostics/document_store_problem_persistence.py:_ListIndexUpdatePlan:record_version",
+          "origin_commit": "aaf3bdb0c"
+        }
+      ],
+      "removed_surfaces": [],
+      "exclusion_line_moves": [
+        {
+          "path": "intergrax/applications/_shared/venv_bundle_runtime_agent_factory_resolver.py",
+          "origin_commits": [
+            "f7d6a142f"
+          ],
+          "removed_ids": [
+            "exclusion.wire.intergrax.applications._shared.venv_bundle_runtime_agent_factory_resolver.py::module_level.model_validate:582:1"
+          ],
+          "added_ids": [
+            "exclusion.wire.intergrax.applications._shared.venv_bundle_runtime_agent_factory_resolver.py::module_level.model_validate:564:1"
+          ]
+        },
+        {
+          "path": "intergrax/contracts/governed_execution_result.py",
+          "origin_commits": [
+            "38d4cbb0f",
+            "9ad60aada"
+          ],
+          "removed_ids": [
+            "exclusion.wire.intergrax.contracts.governed_execution_result.py::module_level.model_validate:348:1",
+            "exclusion.wire.intergrax.contracts.governed_execution_result.py::module_level.model_validate:350:2"
+          ],
+          "added_ids": [
+            "exclusion.wire.intergrax.contracts.governed_execution_result.py::module_level.model_validate:345:1",
+            "exclusion.wire.intergrax.contracts.governed_execution_result.py::module_level.model_validate:347:2"
+          ]
+        },
+        {
+          "path": "intergrax/runtime/governance/post_run_governance_binding.py",
+          "origin_commits": [
+            "e0611b3a5",
+            "67c506525"
+          ],
+          "removed_ids": [
+            "exclusion.wire.intergrax.runtime.governance.post_run_governance_binding.py::module_level.model_dump:253:2",
+            "exclusion.wire.intergrax.runtime.governance.post_run_governance_binding.py::module_level.model_validate:252:1"
+          ],
+          "added_ids": [
+            "exclusion.wire.intergrax.runtime.governance.post_run_governance_binding.py::module_level.model_dump:280:2",
+            "exclusion.wire.intergrax.runtime.governance.post_run_governance_binding.py::module_level.model_validate:279:1"
+          ]
+        },
+        {
+          "path": "intergrax/runtime/long_running/postgresql_task_checkpoint_store.py",
+          "origin_commits": [
+            "d29c8335c"
+          ],
+          "removed_ids": [
+            "exclusion.wire.intergrax.runtime.long_running.postgresql_task_checkpoint_store.py::module_level.model_dump:228:2",
+            "exclusion.wire.intergrax.runtime.long_running.postgresql_task_checkpoint_store.py::module_level.model_dump:333:3",
+            "exclusion.wire.intergrax.runtime.long_running.postgresql_task_checkpoint_store.py::module_level.model_validate:839:1"
+          ],
+          "added_ids": [
+            "exclusion.wire.intergrax.runtime.long_running.postgresql_task_checkpoint_store.py::module_level.model_dump:234:2",
+            "exclusion.wire.intergrax.runtime.long_running.postgresql_task_checkpoint_store.py::module_level.model_dump:339:3",
+            "exclusion.wire.intergrax.runtime.long_running.postgresql_task_checkpoint_store.py::module_level.model_validate:890:1"
+          ]
+        },
+        {
+          "path": "intergrax/runtime/long_running/scheduler.py",
+          "origin_commits": [
+            "d29c8335c"
+          ],
+          "removed_ids": [
+            "exclusion.wire.intergrax.runtime.long_running.scheduler.py::module_level.model_validate:427:1"
+          ],
+          "added_ids": [
+            "exclusion.wire.intergrax.runtime.long_running.scheduler.py::module_level.model_validate:434:1"
+          ]
+        },
+        {
+          "path": "intergrax/runtime/long_running/store.py",
+          "origin_commits": [
+            "d29c8335c"
+          ],
+          "removed_ids": [
+            "exclusion.wire.intergrax.runtime.long_running.store.py::module_level.model_validate:919:1"
+          ],
+          "added_ids": [
+            "exclusion.wire.intergrax.runtime.long_running.store.py::module_level.model_validate:975:1"
+          ]
+        },
+        {
+          "path": "intergrax/runtime/nexus/tools/tool_loop.py",
+          "origin_commits": [
+            "92ea4013c"
+          ],
+          "removed_ids": [
+            "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump:295:3",
+            "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump:309:1",
+            "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump_json:287:2"
+          ],
+          "added_ids": [
+            "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump:294:3",
+            "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump:308:1",
+            "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump_json:286:2"
+          ]
+        },
+        {
+          "path": "intergrax/runtime/nexus/tools/tool_planning_service.py",
+          "origin_commits": [
+            "92ea4013c"
+          ],
+          "removed_ids": [
+            "exclusion.wire.intergrax.runtime.nexus.tools.tool_planning_service.py::module_level.model_validate:299:1",
+            "exclusion.wire.intergrax.runtime.nexus.tools.tool_planning_service.py::module_level.model_validate:431:2"
+          ],
+          "added_ids": [
+            "exclusion.wire.intergrax.runtime.nexus.tools.tool_planning_service.py::module_level.model_validate:300:1",
+            "exclusion.wire.intergrax.runtime.nexus.tools.tool_planning_service.py::module_level.model_validate:432:2"
+          ]
+        },
+        {
+          "path": "intergrax/runtime/nexus/tools/invoker.py",
+          "origin_commits": [
+            "f3ae49ef4"
+          ],
+          "removed_ids": [
+            "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1187:2",
+            "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2232:1"
+          ],
+          "added_ids": [
+            "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1213:2",
+            "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2312:1"
+          ]
+        },
+        {
+          "path": "intergrax/skills/execution_binding.py",
+          "origin_commits": [
+            "3bf1fa0af"
+          ],
+          "removed_ids": [
+            "exclusion.wire.intergrax.skills.execution_binding.py::module_level.model_dump_json:133:1"
+          ],
+          "added_ids": [
+            "exclusion.wire.intergrax.skills.execution_binding.py::module_level.model_dump_json:134:1"
+          ]
+        }
+      ]
     },
-    "measured_at_sha": "1de775f89",
     "previous": {
-      "raw_candidates": 7582,
-      "remainder_raw_candidates": 7581,
-      "remainder_fingerprint_sha256": "7ccc102a44706430a22cf6a0610f73135fc59669fd67020b100d2e0f4573efe9",
-      "semantic_surfaces": 2083,
-      "legacy_projected_semantic_surfaces": 1986,
-      "exclusions": 5499
-    },
-    "repinned": {
       "raw_candidates": 7583,
       "remainder_raw_candidates": 7582,
       "remainder_fingerprint_sha256": "0254fbb90c807b1fd2c7268b84f64ce83f82e151a1f5039cfb97f407820ca75f",
       "semantic_surfaces": 2084,
       "legacy_projected_semantic_surfaces": 1987,
+      "exclusions": 5499
+    },
+    "repinned": {
+      "raw_candidates": 7585,
+      "remainder_raw_candidates": 7584,
+      "remainder_fingerprint_sha256": "7d517b618ab0a1916eaa4f7b5823a8b45920ce414b8daefb1a3cc2accc96e913",
+      "semantic_surfaces": 2086,
+      "legacy_projected_semantic_surfaces": 1989,
       "exclusions": 5499
     },
     "compat_shim_members": {
@@ -176,156 +355,88 @@
     },
     "added_candidates": [
       {
-        "id": "class.intergrax.runtime.diagnostics.document_store_problem_persistence.py::_ListIndexUpdatePlan.record_version",
-        "kind": "class.field.version",
-        "origin_commit": "aaf3bdb0c"
+        "id": "const.intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store.py::_LEGACY_SCHEMA_VERSION",
+        "kind": "version.constant",
+        "origin_commit": "b7cc95a8b"
+      },
+      {
+        "id": "migration.intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store.py",
+        "kind": "migration.mechanism",
+        "origin_commit": "b7cc95a8b"
       }
     ],
     "removed_candidates": [],
     "added_surfaces": [
       {
-        "id": "semantic.class.field:intergrax/runtime/diagnostics/document_store_problem_persistence.py:_ListIndexUpdatePlan:record_version",
-        "origin_commit": "aaf3bdb0c"
+        "id": "semantic.const:intergrax/runtime/enterprise_reliability/sqlite_provider_invocation_store.py:_LEGACY_SCHEMA_VERSION",
+        "origin_commit": "b7cc95a8b"
+      },
+      {
+        "id": "semantic.migration:intergrax/runtime/enterprise_reliability/sqlite_provider_invocation_store.py",
+        "origin_commit": "b7cc95a8b"
       }
     ],
     "removed_surfaces": [],
+    "classification": "Both candidates are the versioned schema 1 to 2 forward migration of the provider-invocation store (AFS-W2-09, #1649): a version constant and a migration mechanism, both declared and owned by the store; legacy rows stay invisible to every tenant (fail closed). Not a compatibility shim; no shim member is added or removed. Recorded in REPIN_2.md.",
     "exclusion_line_moves": [
       {
-        "path": "intergrax/applications/_shared/venv_bundle_runtime_agent_factory_resolver.py",
+        "path": "intergrax/runtime/enterprise_reliability/sqlite_provider_invocation_store.py",
         "origin_commits": [
-          "f7d6a142f"
+          "b7cc95a8b"
         ],
         "removed_ids": [
-          "exclusion.wire.intergrax.applications._shared.venv_bundle_runtime_agent_factory_resolver.py::module_level.model_validate:582:1"
+          "exclusion.wire.intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store.py::module_level.model_dump:48:1",
+          "exclusion.wire.intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store.py::module_level.model_dump:73:3",
+          "exclusion.wire.intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store.py::module_level.model_validate:65:2",
+          "exclusion.wire.intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store.py::module_level.model_validate:92:4"
         ],
         "added_ids": [
-          "exclusion.wire.intergrax.applications._shared.venv_bundle_runtime_agent_factory_resolver.py::module_level.model_validate:564:1"
+          "exclusion.wire.intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store.py::module_level.model_dump:60:1",
+          "exclusion.wire.intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store.py::module_level.model_dump:85:3",
+          "exclusion.wire.intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store.py::module_level.model_validate:77:2",
+          "exclusion.wire.intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store.py::module_level.model_validate:104:4"
         ]
       },
       {
-        "path": "intergrax/contracts/governed_execution_result.py",
+        "path": "intergrax/runtime/execution/delegated_execution/correlation_persistence.py",
         "origin_commits": [
-          "38d4cbb0f",
-          "9ad60aada"
+          "f94756388"
         ],
         "removed_ids": [
-          "exclusion.wire.intergrax.contracts.governed_execution_result.py::module_level.model_validate:348:1",
-          "exclusion.wire.intergrax.contracts.governed_execution_result.py::module_level.model_validate:350:2"
+          "exclusion.wire.intergrax.runtime.execution.delegated_execution.correlation_persistence.py::module_level.model_dump_json:73:2",
+          "exclusion.wire.intergrax.runtime.execution.delegated_execution.correlation_persistence.py::module_level.model_validate:84:1"
         ],
         "added_ids": [
-          "exclusion.wire.intergrax.contracts.governed_execution_result.py::module_level.model_validate:345:1",
-          "exclusion.wire.intergrax.contracts.governed_execution_result.py::module_level.model_validate:347:2"
+          "exclusion.wire.intergrax.runtime.execution.delegated_execution.correlation_persistence.py::module_level.model_dump_json:76:2",
+          "exclusion.wire.intergrax.runtime.execution.delegated_execution.correlation_persistence.py::module_level.model_validate:87:1"
         ]
       },
       {
-        "path": "intergrax/runtime/governance/post_run_governance_binding.py",
+        "path": "intergrax/runtime/execution/delegated_execution/correlation_query_cursor.py",
         "origin_commits": [
-          "e0611b3a5",
-          "67c506525"
+          "f94756388"
         ],
         "removed_ids": [
-          "exclusion.wire.intergrax.runtime.governance.post_run_governance_binding.py::module_level.model_dump:253:2",
-          "exclusion.wire.intergrax.runtime.governance.post_run_governance_binding.py::module_level.model_validate:252:1"
+          "exclusion.wire.intergrax.runtime.execution.delegated_execution.correlation_query_cursor.py::module_level.model_validate_json:129:1"
         ],
         "added_ids": [
-          "exclusion.wire.intergrax.runtime.governance.post_run_governance_binding.py::module_level.model_dump:280:2",
-          "exclusion.wire.intergrax.runtime.governance.post_run_governance_binding.py::module_level.model_validate:279:1"
+          "exclusion.wire.intergrax.runtime.execution.delegated_execution.correlation_query_cursor.py::module_level.model_validate_json:127:1"
         ]
       },
       {
-        "path": "intergrax/runtime/long_running/postgresql_task_checkpoint_store.py",
+        "path": "intergrax/applications/_shared/package_wiring.py",
         "origin_commits": [
-          "d29c8335c"
+          "37b75c6f4"
         ],
         "removed_ids": [
-          "exclusion.wire.intergrax.runtime.long_running.postgresql_task_checkpoint_store.py::module_level.model_dump:228:2",
-          "exclusion.wire.intergrax.runtime.long_running.postgresql_task_checkpoint_store.py::module_level.model_dump:333:3",
-          "exclusion.wire.intergrax.runtime.long_running.postgresql_task_checkpoint_store.py::module_level.model_validate:839:1"
+          "exclusion.wire.intergrax.applications._shared.package_wiring.py::module_level.model_dump:401:2",
+          "exclusion.wire.intergrax.applications._shared.package_wiring.py::module_level.model_dump:448:3",
+          "exclusion.wire.intergrax.applications._shared.package_wiring.py::module_level.model_validate:440:1"
         ],
         "added_ids": [
-          "exclusion.wire.intergrax.runtime.long_running.postgresql_task_checkpoint_store.py::module_level.model_dump:234:2",
-          "exclusion.wire.intergrax.runtime.long_running.postgresql_task_checkpoint_store.py::module_level.model_dump:339:3",
-          "exclusion.wire.intergrax.runtime.long_running.postgresql_task_checkpoint_store.py::module_level.model_validate:890:1"
-        ]
-      },
-      {
-        "path": "intergrax/runtime/long_running/scheduler.py",
-        "origin_commits": [
-          "d29c8335c"
-        ],
-        "removed_ids": [
-          "exclusion.wire.intergrax.runtime.long_running.scheduler.py::module_level.model_validate:427:1"
-        ],
-        "added_ids": [
-          "exclusion.wire.intergrax.runtime.long_running.scheduler.py::module_level.model_validate:434:1"
-        ]
-      },
-      {
-        "path": "intergrax/runtime/long_running/store.py",
-        "origin_commits": [
-          "d29c8335c"
-        ],
-        "removed_ids": [
-          "exclusion.wire.intergrax.runtime.long_running.store.py::module_level.model_validate:919:1"
-        ],
-        "added_ids": [
-          "exclusion.wire.intergrax.runtime.long_running.store.py::module_level.model_validate:975:1"
-        ]
-      },
-      {
-        "path": "intergrax/runtime/nexus/tools/tool_loop.py",
-        "origin_commits": [
-          "92ea4013c"
-        ],
-        "removed_ids": [
-          "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump:295:3",
-          "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump:309:1",
-          "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump_json:287:2"
-        ],
-        "added_ids": [
-          "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump:294:3",
-          "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump:308:1",
-          "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump_json:286:2"
-        ]
-      },
-      {
-        "path": "intergrax/runtime/nexus/tools/tool_planning_service.py",
-        "origin_commits": [
-          "92ea4013c"
-        ],
-        "removed_ids": [
-          "exclusion.wire.intergrax.runtime.nexus.tools.tool_planning_service.py::module_level.model_validate:299:1",
-          "exclusion.wire.intergrax.runtime.nexus.tools.tool_planning_service.py::module_level.model_validate:431:2"
-        ],
-        "added_ids": [
-          "exclusion.wire.intergrax.runtime.nexus.tools.tool_planning_service.py::module_level.model_validate:300:1",
-          "exclusion.wire.intergrax.runtime.nexus.tools.tool_planning_service.py::module_level.model_validate:432:2"
-        ]
-      },
-      {
-        "path": "intergrax/runtime/nexus/tools/invoker.py",
-        "origin_commits": [
-          "f3ae49ef4"
-        ],
-        "removed_ids": [
-          "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1187:2",
-          "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2232:1"
-        ],
-        "added_ids": [
-          "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1213:2",
-          "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2312:1"
-        ]
-      },
-      {
-        "path": "intergrax/skills/execution_binding.py",
-        "origin_commits": [
-          "3bf1fa0af"
-        ],
-        "removed_ids": [
-          "exclusion.wire.intergrax.skills.execution_binding.py::module_level.model_dump_json:133:1"
-        ],
-        "added_ids": [
-          "exclusion.wire.intergrax.skills.execution_binding.py::module_level.model_dump_json:134:1"
+          "exclusion.wire.intergrax.applications._shared.package_wiring.py::module_level.model_dump:416:2",
+          "exclusion.wire.intergrax.applications._shared.package_wiring.py::module_level.model_dump:463:3",
+          "exclusion.wire.intergrax.applications._shared.package_wiring.py::module_level.model_validate:455:1"
         ]
       }
     ]
