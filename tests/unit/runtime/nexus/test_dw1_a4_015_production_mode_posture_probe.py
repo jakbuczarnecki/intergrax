@@ -12,7 +12,9 @@ OBSERVES the posture its composed parts actually pass. It is a characterization,
 * the first group (router and engine) is the control: the posture IS propagated there.
 
 Rows 20 and 21 (context manager and UAEP assemble hard-coded ``False``) are not exercised here; they are
-pinned by the TRACE-X P4 composition registry and are covered by the static record.
+pinned by the TRACE-X P4 composition registry and by ``test_ecs_s5_27_n2_posture_rows.py``. Rows 8 and 46
+(host path that resolves the ambient task memory and runtime event paths) stay open for an Operator
+decision: the two ``OBSERVED_*_AMBIENT_*`` constants below stay True on purpose.
 """
 
 from __future__ import annotations
@@ -37,13 +39,20 @@ from intergrax.integrations.providers.relational_store.sqlite.paths import (
 )
 from intergrax.runtime.events import store as events_store_module
 from intergrax.runtime.events.store import resolve_runtime_event_persistence
+from intergrax.runtime.governance.active_execution_governance_identity import (
+    ActiveExecutionGovernanceIdentity,
+    bind_active_execution_governance_identity,
+    reset_active_execution_governance_identity,
+)
 from intergrax.runtime.nexus.agent_router import AgentRoutingError
+from intergrax.runtime.nexus.agents.uaep_step_bridge import _runtime_request_identity
 from intergrax.runtime.nexus.context.context_manager import ContextManager
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
 from intergrax.runtime.nexus.planning.nexus_llm_plan_builder import build_nexus_plan_from_llm
 from intergrax.runtime.nexus.planning.task_planner import TaskPlanner
 from intergrax.runtime.nexus.retry.retry_engine import RetryPolicy
 from intergrax.runtime.nexus.uaep import uaep_executor as uaep_executor_module
+from intergrax.runtime.policy.pre_model_principal import principal_id_from_request_identity
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import Task, TaskContext
 from testing_support.builder import (
@@ -57,8 +66,8 @@ pytestmark = pytest.mark.unit
 CAPABILITY = "dw1.probe"
 
 # Observed at the ECS-S5-27-DW1 revision (see DW1_A4_015_*.md). A fix that propagates the posture flips these.
-OBSERVED_KERNEL_SESSION_PRODUCTION_MODE = False  # rows 16, 19
-OBSERVED_REGISTRY_DEFAULT_QUERY_POSTURE = False  # rows 37, 38 (classifier)
+OBSERVED_KERNEL_SESSION_PRODUCTION_MODE = True  # rows 16, 19: propagated by ECS-S5-27-N2
+OBSERVED_REGISTRY_DEFAULT_QUERY_POSTURE = True  # rows 37, 38 (classifier): propagated by ECS-S5-27-N2
 OBSERVED_PLANNER_RETRY_QUERY_POSTURE = True  # rows 33, 34, 41, 42: propagated by ECS-X-POSTURE
 OBSERVED_LLM_PLAN_BUILDER_POSTURE = False  # rows 24, 25
 OBSERVED_STRICT_PROFILE_TASK_MEMORY_READS_AMBIENT_ENV = True  # row 46
@@ -156,7 +165,7 @@ def test_control_router_applies_the_loop_posture(probe: tuple[NexusLoop, _Record
 def test_planner_classifier_and_retry_query_the_registry_with_the_default_posture(
     probe: tuple[NexusLoop, _RecordingRegistry],
 ) -> None:
-    """Rows 37, 38 (classifier) keep the default posture; planner and retry (33, 34, 41, 42) follow the loop."""
+    """Planner, classifier and retry (rows 33, 34, 37, 38, 41, 42) follow the loop posture."""
     loop, registry = probe
     task = _task("dw1-default-query")
 
@@ -197,11 +206,11 @@ def test_llm_plan_builder_lists_routable_agents_with_a_hard_coded_posture(
 
 
 @pytest.mark.asyncio
-async def test_uaep_kernel_session_of_a_production_loop_carries_the_default_posture(
+async def test_uaep_kernel_session_of_a_production_loop_carries_the_loop_posture(
     probe: tuple[NexusLoop, _RecordingRegistry],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Rows 16, 19: ``UAEPExecutor.execute`` builds the kernel session without the loop posture."""
+    """Rows 16, 19: ``UAEPExecutor.execute`` builds the kernel session with the loop posture."""
     loop, _registry = probe
     seen: list[bool] = []
     real = uaep_executor_module.build_kernel_session
@@ -225,8 +234,19 @@ async def test_uaep_kernel_session_of_a_production_loop_carries_the_default_post
             agent_id="dw1_dev_agent",
             message="probe",
         )
-        with pytest.raises(_Stop):
-            await loop.agent_engine.uaep_executor.execute(agent, request)  # type: ignore[arg-type]
+        # A production kernel session needs the host governance identity (the runtime binds it when admitted).
+        token = bind_active_execution_governance_identity(
+            ActiveExecutionGovernanceIdentity(
+                tenant_id="t1",
+                workspace_id=request.workspace_id or "w1",
+                principal_id=principal_id_from_request_identity(_runtime_request_identity(request)),
+            ),
+        )
+        try:
+            with pytest.raises(_Stop):
+                await loop.agent_engine.uaep_executor.execute(agent, request)  # type: ignore[arg-type]
+        finally:
+            reset_active_execution_governance_identity(token)
     assert loop.production_mode is True
     assert seen == [OBSERVED_KERNEL_SESSION_PRODUCTION_MODE]
 

@@ -409,9 +409,13 @@ class NexusLoop:
                 task_memory_store=self._task_memory_store,
                 context_engine=self._context_manager.context_engine,
                 llm_adapter=self._context_manager.llm_adapter,
+                production_mode=production_mode,
             ),
         )
-        self._classifier = classifier or ClassifyingTaskClassifier(registry)
+        self._classifier = classifier or ClassifyingTaskClassifier(
+            registry,
+            production_mode=production_mode,
+        )
         self._planner = planner or TaskPlanner(production_mode=production_mode)
         self._validation_engine = validation_engine or NexusValidationEngine()
         resolved_retry_policy = retry_policy or RetryPolicy()

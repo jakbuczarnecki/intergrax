@@ -210,6 +210,7 @@ def resolve_nexus_task_classifier(
             registry,
             orchestration_trigger_capabilities=orch_triggers,
             pipeline_capability_suffix=pipeline_suffix,
+            production_mode=spec.production_mode,
         )
     if kind is NexusClassifierKind.RULES:
         return RulesTaskClassifier(
@@ -217,6 +218,7 @@ def resolve_nexus_task_classifier(
             intent_routes=intent_routes,
             orchestration_trigger_capabilities=orch_triggers,
             pipeline_capability_suffix=pipeline_suffix,
+            production_mode=spec.production_mode,
         )
     if kind is NexusClassifierKind.LLM:
         if spec.llm_adapter is None:
@@ -227,6 +229,7 @@ def resolve_nexus_task_classifier(
             intent_routes=intent_routes,
             orchestration_trigger_capabilities=orch_triggers,
             pipeline_capability_suffix=pipeline_suffix,
+            production_mode=spec.production_mode,
             classifier_prompt_id=spec.classifier_prompt_id,
         )
     raise OrchestrationWiringError(f"Unhandled classifier_kind: {kind.value}")

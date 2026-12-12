@@ -65,6 +65,10 @@ class AgentEngine:
             self._agents = None
         self._production_mode = production_mode
         self._agent_checkpoint_store = agent_checkpoint_store
+        if uaep_executor is not None and production_mode and not uaep_executor.production_mode:
+            raise ValueError(
+                "production_mode requires a UAEP executor built with production_mode=True.",
+            )
         self._uaep = uaep_executor or UAEPExecutor(
             middleware=middleware,
             event_bus=event_bus,
@@ -72,6 +76,7 @@ class AgentEngine:
             shadow_manager=shadow_manager,
             sandbox_manager=sandbox_manager,
             task_memory_store=task_memory_store,
+            production_mode=production_mode,
         )
 
     @property
