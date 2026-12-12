@@ -47,8 +47,8 @@ the findings register and the RW plan. WP2-OBS ids follow `governance/tickets/T-
 
 | Finding | Fix commit (prefix = its parent) | RED at prefix | GREEN at head |
 |---|---|---|---|
-| A4-035 capacity fail closed | `0b7c62042` (`a01b7e415`) | `test_fc2_capacity_fail_closed.py`: exit 2, 1 collection error (`CapacityQualification` missing) | capacity files below: 22 passed after the fixture fix |
-| A4-036, WP2-OBS-01 queue worker no rewrite | `946a6232a` (`0b7c62042`) | `test_fc2_queue_worker_fail_closed.py` + `test_fc2_wiring_posture.py`: exit 2, 1 collection error (`UnsupportedQueueBackendError` missing) | 16 passed |
+| A4-035 capacity fail closed | `0b7c62042` (`a01b7e415`) | `test_nt_rel_10` (behavioural, `test_nt_rel_red_first_probes.py`) at `a01b7e415`: exit 1, `AssertionError: NT-REL-10 resource saturation fail-closed: in-memory Kubernetes scaler must not substitute when INTERGRAX_KUBERNETES_URL is unset` (`assert 'in_memory' != 'in_memory'`); `test_fc2_capacity_fail_closed.py` alone is a collection error (`CapacityQualification` missing) | capacity files below: 22 passed after the fixture fix |
+| A4-036, WP2-OBS-01 queue worker no rewrite | `946a6232a` (`0b7c62042`) | `test_nt_rel_09_broker_backend_must_not_build_an_eager_memory_worker[KAFKA, RABBITMQ]` (behavioural) at `0b7c62042`: exit 1, 2 failed, `AssertionError: ... KAFKA was silently rewritten to an in-process worker (broker_url='memory://', task_always_eager=True)`, same for RABBITMQ; `test_fc2_queue_worker_fail_closed.py` + `test_fc2_wiring_posture.py` alone are a collection error (`UnsupportedQueueBackendError` missing) | 16 passed |
 | A4-030, WP2-OBS-04 memory org/session admission | `63efe78a6` (`946a6232a`) | `test_fc2_memory_org_session_admission.py`: exit 2, 1 collection error (`MemoryOrgSessionAdmissionError` missing) | within the 16 passed above |
 | A4-032a OTLP endpoint (no WP2-OBS id) | `149031101` (`6495498f7`) | `test_fc2_otlp_composition_fail_closed.py`: exit 1, 2 failed, 2 passed (`DID NOT RAISE ConfigurationError` for PRODUCT and STRICT without endpoint) | 30 passed (with the next row) |
 | A4-032b, WP2-OBS-02 sandbox root | `149031101` (`6495498f7`) | `test_fc2_sandbox_composition_fail_closed.py` + `test_ec_v3_w02_sandbox_fail_closed.py`: exit 2, 2 collection errors (`SandboxCompositionError`, `package_gate_metadata_environment` missing) | 30 passed |
@@ -61,6 +61,17 @@ the findings register and the RW plan. WP2-OBS ids follow `governance/tickets/T-
 Saturation and drain negatives: `test_capacity_event_bridge_records_backpressure` (backpressure signal reaches the collector) was red at head and is green; `test_fc2_capacity_fail_closed.py` covers refusal without a cluster and the not-fully-qualified intent-only Celery path; the queue-worker file covers refusal of the eager worker in production mode.
 The persistent-failure retry cap is `test_nt19_a...` (outside `testpaths`) and the collected d3 f08 test above.
 Drain negative tests: closed by the section "Drain negative tests" below (AFS-W3-04 drain residual).
+
+### Behavioural RED for A4-035 and A4-036
+
+Same method as below (temporary prefix worktree, probe file copied in, interpreter confirmed to import the prefix tree).
+
+- A4-035 behavioural RED at `a01b7e415` (parent of `0b7c62042`): `test_nt_rel_10` (in `tests/unit/architecture/test_nt_rel_red_first_probes.py`) exit 1.
+  `resolve_kubernetes_backend()` with `INTERGRAX_KUBERNETES_URL` unset returns kind `in_memory` (`assert 'in_memory' != 'in_memory'`), so the in-memory scaler is silently substituted.
+  At HEAD the probe takes the `posture` branch and expects `CapacityBackendNotConfiguredError`; it passes.
+- A4-036 behavioural RED at `0b7c62042` (parent of `946a6232a`): `test_nt_rel_09_broker_backend_must_not_build_an_eager_memory_worker` (same file, committed form), exit 1, 2 failed.
+  Kafka and RabbitMQ with `production_mode=False` build a Celery worker with `broker_url='memory://'`, `task_always_eager=True` (Celery modules faked). At HEAD both raise `UnsupportedQueueBackendError` and no worker is built; the probe passes.
+  `test_nt_rel_09_kafka_rabbitmq_must_not_be_silently_rewritten_to_eager_celery` alone is a text scan: it fails at the prefix on the comment text "fall back to eager Celery" and would fail on a leftover comment after a fix, so it is no behavioural evidence.
 
 ### Behavioural RED at the parent for A4-030, A4-032b, WP2-OBS-03
 
@@ -115,7 +126,7 @@ Base `88602c17a` (`origin/development`) plus the probe file and this record. One
 | `tests/unit/applications/test_fc2_otlp_composition_fail_closed.py` | 4 | passed |
 | `tests/unit/applications/test_fc2_sandbox_composition_fail_closed.py` | 7 | passed |
 | `tests/unit/model_inference/test_fc3_vision_fail_closed.py` | 18 | passed |
-| `tests/unit/architecture/test_nt_rel_red_first_probes.py` | 3 | passed |
+| `tests/unit/architecture/test_nt_rel_red_first_probes.py` | 3 (5 with the A4-036 behavioural probe added by the follow-up) | passed |
 | `tests/unit/architecture/test_afs_w3_04_behavioural_red_probes.py` (new) | 8 | passed |
 | `tests/unit/llm_adapters/test_rw_runtime_timeout_enforced.py` | 65 | 59 passed, 6 skipped |
 | `tests/unit/llm_adapters/test_rw_runtime_stream_open_breaker.py` | 8 | passed |
@@ -146,6 +157,6 @@ The AFS-W3-04 residual "saturation and drain negative tests pass" is closed. The
 
 ## Residuals
 
-- A4-035 and A4-036 still have only a collection-error red at the prefix (the A4-036 source-scan `test_nt_rel_09` and A4-035 `test_nt_rel_10` probes in `test_nt_rel_red_first_probes.py` are prefix-capable: `-09` a source scan, `-10` behavioural). A4-030, A4-032b and WP2-OBS-03 now have behavioural reds (section above).
+- No red-at-prefix residual remains: every FC-2 finding named here has a behavioural red (sections above); the old collection-error rows are kept only as history.
 - The probe `pp_nt19.py` has no `/_wt/` path guard in this tree (unlike `pp_ten.py`); it ran from a worktree outside `_wt`.
 - The 38-file plan set was not re-run as a whole; the five named files, the capacity and FC-2 files and the adapter regression files above were.
