@@ -32,6 +32,10 @@ _SAMPLER_POLL_S = 0.05
 MIX_PERCENT: dict[str, int] = {"WL-1": 40, "WL-3": 20, "WL-4": 15, "WL-6": 15, "WL-5": 10}
 WL6_FAULT_PERCENT = 5
 GOVERNANCE_NEGATIVES: tuple[str, ...] = ("mse_denial", "cross_tenant_queue_read")
+# A p95 over fewer samples is the maximum or close to it; this is a harness floor, not a locked threshold.
+MIN_LATENCY_SAMPLES = 100
+# Below this many WL-6 slots a 5% offered fault may legitimately never fire.
+MIN_WL6_SLOTS_FOR_FAULT_CHECK = 100
 
 _CYCLE = 20
 # One 20-slot cycle holds the mix exactly (8/4/3/3/2), spread so no slice runs as a block.
@@ -97,6 +101,8 @@ class Wl07Result:
     window_p95_ms: tuple[float, ...] = ()
     overall_p95_ms: float | None = None
     latency_sample_count: int = 0
+    rss_scope: str = "harness process only"
+    wl6_retries: int | None = None
 
     @property
     def max_queue_depth(self) -> int | None:
@@ -114,6 +120,8 @@ def run_wl07_soak(
     hot_key_burst: int = HOT_KEY_BURST,
     rss: Callable[[], float | None] = rss_bytes,
     handles: Callable[[], int | None] = process_handles,
+    rss_scope: str = "harness process only",
+    wl6_retries: Callable[[], int | None] | None = None,
     rss_every_s: float = 300.0,
     queue_every_s: float = 60.0,
     latency_window_s: float = 900.0,
@@ -126,7 +134,7 @@ def run_wl07_soak(
     A hot-key slot submits ``hot_key_burst`` identical requests released together.
     Executors and ``queue_depth`` must therefore be thread-safe.
     """
-    result = Wl07Result(workers=workers, drivers=drivers)
+    result = Wl07Result(workers=workers, drivers=drivers, rss_scope=rss_scope)
     violations: set[CorrectnessInvariantViolation] = set()
     lock = threading.Lock()
     stop = threading.Event()
@@ -267,6 +275,7 @@ def run_wl07_soak(
     result.window_p95_ms = windows.window_p95_ms
     result.overall_p95_ms = windows.overall_p95_ms()
     result.latency_sample_count = windows.sample_count
+    result.wl6_retries = wl6_retries() if wl6_retries is not None else None
     result.correctness_violations = tuple(sorted(violations))
     return result
 
@@ -303,7 +312,26 @@ def profile_violations(result: Wl07Result) -> tuple[str, ...]:
         found.append("queue depth not sampled")
     if not result.window_p95_ms:
         found.append("p95 latency not sampled")
+    elif result.latency_sample_count < MIN_LATENCY_SAMPLES:
+        found.append(f"p95 latency from {result.latency_sample_count} samples, need {MIN_LATENCY_SAMPLES}")
+    if result.executed.get("WL-6", 0) >= MIN_WL6_SLOTS_FOR_FAULT_CHECK:
+        if result.wl6_retries is None:
+            found.append("WL-6 fault effect not measured")
+        elif result.wl6_retries == 0:
+            found.append(f"WL-6 {WL6_FAULT_PERCENT}% fault offered but no retry observed")
     return tuple(found)
+
+
+def blocked_reasons(*, postgresql: bool, rabbitmq: bool, celery: bool) -> tuple[str, ...]:
+    """Backends the locked WL-7 needs and that are absent; any one blocks the run."""
+    missing: list[str] = []
+    if not postgresql:
+        missing.append("PostgreSQL (MB-1/MB-4 queue and WL-5)")
+    if not rabbitmq:
+        missing.append("RabbitMQ broker (WL-6)")
+    if not celery:
+        missing.append("Celery (WL-6 workers)")
+    return tuple(missing)
 
 
 def disposition_for(result: Wl07Result, *, envelope_complete: bool) -> EvidenceDisposition:
@@ -341,9 +369,11 @@ def metrics_for(
         "latency_sample_count": float(result.latency_sample_count),
         "latency_window_p95_ms": ",".join(f"{value:.2f}" for value in result.window_p95_ms),
         "rss_sample_count": float(len(result.rss_samples)),
-        "rss_scope": "harness process only",
+        "rss_scope": result.rss_scope,
         "queue_depth_sample_count": float(len(result.queue_depth_samples)),
     }
+    if result.wl6_retries is not None:
+        extra["wl6_dispatcher_retries"] = float(result.wl6_retries)
     for key, samples in (("rss", result.rss_samples), ("handle", result.handle_samples)):
         slope = slope_per_sample(samples)
         if slope is not None:

@@ -12,13 +12,13 @@ import uuid
 from pathlib import Path
 
 import pytest
+from tests.qualification.dist_scale_x._p2_support import pg_port_open, rabbit_broker_ready
 from tests.qualification.dist_scale_x._p4_support import (
     prime_p4_qualification_stores,
     qual_pg_schema,
-    require_p4_pg_infra,
     resolve_pg_dsn,
 )
-from tests.qualification.dist_scale_x._p5_support import new_run_id, require_p5_infra
+from tests.qualification.dist_scale_x._p5_support import new_run_id
 from tests.qualification.dist_scale_x._p6_support import (
     WL7_DURATION_SECONDS,
     WL7_LAT_SAMPLE_SECONDS,
@@ -35,11 +35,13 @@ from tests.qualification.dist_scale_x.wl07_backends import (
     PersistenceSlice,
     QueueSlices,
 )
+from tests.qualification.dist_scale_x.wl07_monitoring import combined_rss_bytes
 from tests.qualification.dist_scale_x.wl07_profile import (
     DRIVERS,
     HOT_KEY_BURST,
     TENANTS,
     WL6_FAULT_PERCENT,
+    blocked_reasons,
     disposition_for,
     fault_description_for,
     metrics_for,
@@ -68,14 +70,30 @@ def _stop(procs: list[subprocess.Popen[bytes]]) -> None:
             proc.kill()
 
 
+def require_wl07_backends() -> None:
+    """The locked WL-7 needs every backend; without one the run is BLOCKED, not reduced."""
+    import importlib.util
+
+    missing = blocked_reasons(
+        postgresql=pg_port_open(),
+        rabbitmq=rabbit_broker_ready(),
+        celery=importlib.util.find_spec("celery") is not None,
+    )
+    if missing:
+        pytest.fail(f"QUALIFICATION BLOCKED: WL-7 requires {'; '.join(missing)}; no reduced workload is run")
+
+
 def test_p6_wl07_mixed_soak_stability(tmp_path: Path) -> None:
-    require_p4_pg_infra()
-    require_p5_infra()
+    require_wl07_backends()
     from intergrax.integrations.providers.document_store.postgresql.bundle import (
         create_postgresql_document_store,
     )
     from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
-    from testing_support.dist_scale_x_p3_wl6_celery_app import build_wl6_celery_app, set_fault_injection
+    from testing_support.dist_scale_x_p3_wl6_celery_app import (
+        build_wl6_celery_app,
+        read_wl6_celery_metrics,
+        set_fault_injection,
+    )
 
     duration = WL7_DURATION_SECONDS
     min_envelope = int(os.environ.get("DIST_SCALE_X_WL7_MIN_ENVELOPE_SECONDS", "14400"))
@@ -154,6 +172,9 @@ def test_p6_wl07_mixed_soak_stability(tmp_path: Path) -> None:
                     "cross_tenant_queue_read": queue_slices.cross_tenant_read_denied,
                 },
                 queue_depth=lambda: queue_slices.queue_depth(TENANTS),
+                rss=lambda: combined_rss_bytes([os.getpid(), *(proc.pid for proc in procs)]),
+                rss_scope="harness plus queue and Celery worker processes (sum)",
+                wl6_retries=lambda: read_wl6_celery_metrics(state_db).get("dispatcher_retries", 0),
                 duration_s=float(duration),
                 workers=WL7_WORKERS,
                 rss_every_s=float(WL7_RSS_SAMPLE_SECONDS),

@@ -23,6 +23,15 @@ CHAOS_SCENARIOS: tuple[tuple[str, str], ...] = (
 )
 
 
+# What each scenario really runs: the existing physical test, not a new fault injector.
+CHAOS_DELEGATES: dict[str, str] = {
+    "worker_sigkill": "p4_physical_crash.test_p4_g_crash_boundary_durable_state[G-01]",
+    "pg_pause": "p5_network_unavailable.test_p5_i_pg_pause_bounded_errors_recover",
+    "rabbit_stop": "p5_network_unavailable.test_p5_i_rabbit_outage_bounded_recovery",
+    "event_store_deny": "p4_physical_faults.test_p4_f_event_injected_append_outage_fail_closed",
+}
+
+
 @pytest.mark.parametrize(("seed", "fault_class"), CHAOS_SCENARIOS)
 def test_p6_n_chaos_matrix_delegate(seed: str, fault_class: str) -> None:
     require_p5_infra()
@@ -68,7 +77,10 @@ def test_p6_n_chaos_matrix_delegate(seed: str, fault_class: str) -> None:
                 duration_seconds=duration,
                 topology_description=topology,
                 metrics=DistScaleXMetricsSnapshot(extra={"seed": seed}),
-                fault_description=fault_class,
+                fault_description=(
+                    f"{fault_class}; delegated to {CHAOS_DELEGATES[fault_class]}; "
+                    f"seed {seed} names the scenario and does not randomize it"
+                ),
             ),
         ),
     )
