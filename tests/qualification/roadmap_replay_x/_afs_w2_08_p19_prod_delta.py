@@ -8,7 +8,7 @@ from typing import Final
 
 # Commit of the consolidated guard branch at which the regression evidence below was run (offline).
 # Path-exact; not an independent replay.
-AFS_W2_08_P19_QUALIFICATION_HEAD: Final[str] = "10cf9808a6c0846ff7972d5245a0464ce63ce130"
+AFS_W2_08_P19_QUALIFICATION_HEAD: Final[str] = "7218417cd2d6d5b9b2a3e54bf00ef2867bc738b7"
 
 _EVIDENCE_GOVERNANCE: Final[str] = "tests/unit/runtime/architecture/test_npsc42_h1_governance_boundary_freeze.py"
 _EVIDENCE_QUEUE: Final[str] = "tests/unit/hosting/shutdown/test_drain_negative_real_controller.py"
@@ -47,8 +47,8 @@ AFS_W2_08_P19_PROD_DELTA_BATCHES: Final[tuple[tuple[str, ...], ...]] = (
     (
         "intergrax/runtime/llm/model_call_runtime_evidence_adapter.py",
         "AFS-W2-08: the LLM evidence wrapper canonicalizes tools through the Tier-0 contract functions "
-        "instead of importing nexus",
-        _EVIDENCE_TOOLS,
+        "instead of importing nexus; raw wire schemas are still validated as JSON first",
+        "tests/unit/runtime/nexus/test_evidence_adapter_canonical_tool_definitions.py",
     ),
     (
         "intergrax/runtime/nexus/tools/canonical_tool_dispatch.py",
