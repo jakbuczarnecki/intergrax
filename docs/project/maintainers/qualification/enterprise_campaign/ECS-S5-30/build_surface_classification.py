@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """ECS-S5-30 builder/checker: Campaign C surface classification (R16), computed at one pinned product revision.
 
 Git-derived parts (qualified-revision binding, path set, delta, change kinds, commits) are recomputed here.
@@ -40,6 +41,8 @@ REQUIRED = (
     "replay_or_owner",
     "carried_findings",
     "limits",
+    "binding",
+    "second_level_check",
 )
 
 
@@ -89,7 +92,12 @@ SURFACES: list[dict] = [
                 "GOV-X",
                 "b233c61b12",
                 r"^tests/qualification/governance/(gov_x2/|test_governance_e2e_|test_gov_final_4)",
-                None,
+                # F4: governance, policy and continuation modules the gates reach only by behaviour (no import of
+                # their path), and (F9) the CI workflow that runs the governance suites.
+                r"^intergrax/(runtime/governance/(local_history_continuity|post_run_governance_binding"
+                r"|production_governance_composition|root_execution_authority_admission|execution_admission_composition)"
+                r"|runtime/policy/(pre_model_policy_evaluation|runtime_policy_engine)"
+                r"|contracts/execution_continuation)\.py$|^\.github/workflows/unit-tests\.yml$",
             )
         ],
     },
@@ -118,14 +126,25 @@ SURFACES: list[dict] = [
             (
                 "DUP-X",
                 "a7d83925b3",
-                r"^tests/(qualification/dup_x/|.*test_rw_own05_duplicate_mechanisms)",
-                r"^scripts/.*check_dependency_ownership",
+                # F2: the 7 dup_x gates, the rw_own05 resolver guard and the two census helpers that the dup_x gates
+                # import from other qualification directories.
+                r"^tests/(qualification/dup_x/|.*test_rw_own05_duplicate_mechanisms"
+                r"|qualification/ebh_6/_closed_world_discovery"
+                r"|qualification/trace_x/_trace_x_p4_production_composition_registry)",
+                # F4: the check script, the deleted Tier-2 search resolver, the Tier-3 host factories, the shared
+                # wiring modules and the two LLM resolvers (canonical and facade) that the duplicate census counts.
+                r"^scripts/.*check_dependency_ownership|^agents/[^/]+/search_provider_resolver\.py$"
+                r"|^applications/[^/]+/host/factory\.py$|^intergrax/applications/_shared/[^/]*_wiring\.py$"
+                r"|^intergrax/(runtime/wiring|applications/_shared)/llm_resolver\.py$",
             )
         ],
     },
     {
         "id": "COMPAT-X",
-        "records": [Q + "COMPAT_X_CONTRACT_SCHEMA_EVOLUTION_CERTIFICATION.md"],
+        "records": [
+            Q + "COMPAT_X_CONTRACT_SCHEMA_EVOLUTION_CERTIFICATION.md",
+            Q + "enterprise_campaign/ECS-S2-01/REPIN_2.md",
+        ],
         "parts": [
             ("COMPAT-X", "84b8739b8b", r"^tests/(qualification|fixtures)/compat_x/", r"^intergrax/compat/"),
             (
@@ -168,7 +187,8 @@ SURFACES: list[dict] = [
                 "ENT-AUDIT-X",
                 "32a9633440",
                 r"^tests/qualification/ent_audit_x/",
-                r"^(intergrax/platform/enterprise_audit/|scripts/enterprise_audit/)",
+                # F9: the workflows that run the ent_audit_x gates and the debt register are part of the surface.
+                r"^(intergrax/platform/enterprise_audit/|scripts/enterprise_audit/|\.github/workflows/enterprise-)",
             )
         ],
     },
@@ -185,7 +205,11 @@ SURFACES: list[dict] = [
                 "MCP-SERVER-X",
                 "eadb1c2116",
                 r"^tests/qualification/mcp_server_x/",
-                r"^(intergrax|applications)/.*mcp_(application_server|server_engine|harness_principal|catalog_tools|server_definition)",
+                r"^(intergrax|applications)/.*mcp_(application_server|server_engine|harness_principal|catalog_tools|server_definition)"
+                # F4: modules the gates reach by behaviour: shared mcp_* and fastapi_mcp, the definition contract,
+                # the exporter, the result bounds and the eight application servers.
+                r"|^intergrax/(applications/_shared/(mcp_[^/]*|fastapi_mcp)|contracts/mcp_server_definition"
+                r"|tools/(exporters/mcp|mcp_result_bounds))\.py$|^applications/[^/]+/mcp/(server|__init__)\.py$",
             )
         ],
     },
@@ -257,12 +281,12 @@ def _norm(src: bytes) -> str | None:
     return ast.dump(tree)
 
 
-def change_kind(blobs: Blobs, qrev: str, status: str, old: str, new: str) -> str:
+def change_kind(blobs: Blobs, qrev: str, status: str, old: str, new: str, new_rev: str = BASE) -> str:
     if status == "A":
         return "added"
     if status == "D":
         return "deleted"
-    a, b = blobs.get(qrev, old), blobs.get(BASE, new)
+    a, b = blobs.get(qrev, old), blobs.get(new_rev, new)
     if a is None or b is None:
         return "behaviour"
     if a == b:
@@ -299,12 +323,251 @@ def resolve_refs(text: str, files: set[str], dirs: set[str]) -> tuple[set[str], 
     return out_f, out_d
 
 
-def build(only: list[str] | None = None) -> dict:
+BEHAVIOUR_BEARING = ("added", "behaviour", "data", "deleted", "moved")
+WINDOW_OLD, WINDOW_NEW = "4dc76c0ea", "4cc2afcb9"  # the 962-path replay window of B2 (ECS-S2-03 REPLAY_REPIN_WINDOW)
+PATH_REQ = Q + "enterprise_campaign/ECS-S5-36/PATH_REQUALIFICATION.json"
+B2_OUT = HERE / "B2_PATH_CLASSIFICATION.json"
+_TEST_FROM = re.compile(r"^[ \t]*from[ \t]+(tests(?:\.\w+)*)[ \t]+import[ \t]+(\([^)]*\)|[^\n]*)", re.M)
+_TEST_IMPORT = re.compile(r"^[ \t]*import[ \t]+(tests(?:\.\w+)+)", re.M)
+_REL_FROM = re.compile(r"^[ \t]*from[ \t]+(\.+)(\w+(?:\.\w+)*)?[ \t]+import[ \t]+(\([^)]*\)|[^\n]*)", re.M)
+
+
+def _module_files(parts: list[str], names: list[str], files: set[str]) -> set[str]:
+    base = "/".join(parts)
+    found = {c for c in (base + ".py", base + "/__init__.py") if c in files}
+    for n in names:
+        found |= {c for c in (f"{base}/{n}.py", f"{base}/{n}/__init__.py") if c in files}
+    return found
+
+
+def test_imports(text: str, here: str, files: set[str]) -> set[str]:
+    """Absolute `tests.` imports and relative imports of one file, resolved to tracked files."""
+    out: set[str] = set()
+    for m in _TEST_FROM.finditer(text):
+        out |= _module_files(m.group(1).split("."), re.findall(r"\w+", m.group(2)), files)
+    for m in _TEST_IMPORT.finditer(text):
+        out |= _module_files(m.group(1).split("."), [], files)
+    pkg = here.split("/")[:-1]
+    for m in _REL_FROM.finditer(text):
+        up = len(m.group(1)) - 1
+        base = pkg[: len(pkg) - up] if up else pkg
+        mod = m.group(2).split(".") if m.group(2) else []
+        out |= _module_files(base + mod, re.findall(r"\w+", m.group(3)), files)
+    return out
+
+
+def reach(blobs: Blobs, files: set[str], dirs: set[str], starts: list[str]) -> tuple[set[str], set[str]]:
+    """Static import closure (test imports, conftest/__init__ chain, product imports and path literals)."""
+    stack: list[str] = []
+    for s in starts:
+        if s in files:
+            stack.append(s)
+        elif s.rstrip("/") in dirs:
+            stack += [f for f in files if f.startswith(s.rstrip("/") + "/")]
+    seen: set[str] = set()
+    rdirs: set[str] = set()
+    while stack and len(seen) < 30000:
+        f = stack.pop()
+        if f in seen:
+            continue
+        seen.add(f)
+        # conftest and package __init__ files are not followed: every test would then reach what the shared
+        # conftest imports, and any witness, however irrelevant, would cover it.
+        if not f.endswith(".py"):
+            continue
+        data = blobs.get(BASE, f)
+        if data is None:
+            continue
+        text = data.decode("utf-8", "replace")
+        rf, rd = resolve_refs(text, files, dirs)
+        stack += [x for x in rf if x not in seen]
+        rdirs |= rd
+        stack += [x for x in test_imports(text, f, files) if x not in seen]
+    return seen, rdirs
+
+
+def witness_check(
+    blobs: Blobs, files: set[str], dirs: set[str], witness: list[str], changed: list[tuple], gate_changed: set
+) -> dict:
+    """Does the static closure of the witness files contain every behaviour-bearing changed path of the surface?"""
+    present = [w for w in witness if w in files or w.rstrip("/") in dirs]
+    seen, rdirs = reach(blobs, files, dirs, present)
+    bearing = [c for c in changed if c[2] in BEHAVIOUR_BEARING]
+    uncovered = sorted(
+        c[0] for c in bearing if not (c[0] in seen and c[2] != "deleted") and not any(c[0].startswith(d) for d in rdirs)
+    )
+    return {
+        "method": "static import closure of the witness files (absolute and relative test imports, conftest and "
+        "__init__ chain, product imports, product path literals); a directory reference covers the directory",
+        "witness_files": list(witness),
+        "missing_files": sorted(set(witness) - set(present)),
+        "closure_files": len(seen),
+        "closure_dirs": sorted(rdirs),
+        "behaviour_bearing_changed": len(bearing),
+        "uncovered_count": len(uncovered),
+        "uncovered_examples": uncovered[:15],
+        "covers_every_behaviour_delta": bool(present) and not uncovered,
+        "changed_gate_files_in_closure": sorted(p for p, _ in gate_changed if p in seen),
+    }
+
+
+def second_level(
+    blobs: Blobs, files: set[str], dirs: set[str], pf: set[str], pd: set[str], anchors: list, diff: list, qrev: str
+) -> dict:
+    """F4: one more import level from the path-set files; report modules reached that the set does not contain."""
+    reached: set[str] = set()
+    for f in sorted(pf):
+        if f.endswith(".py"):
+            data = blobs.get(BASE, f)
+            if data is not None:
+                reached |= resolve_refs(data.decode("utf-8", "replace"), files, dirs)[0]
+    extra = {
+        r
+        for r in reached
+        if r not in pf and not any(r.startswith(d) for d in pd) and not any(a and re.search(a, r) for a in anchors)
+    }
+    by_new = {new: (st, old) for st, old, new in diff}
+    kinds: Counter = Counter()
+    examples = []
+    for r in sorted(extra):
+        if r in by_new:
+            st, old = by_new[r]
+            k = change_kind(blobs, qrev, st, old, r)
+            if k != "unchanged":
+                kinds[k] += 1
+                if k in BEHAVIOUR_BEARING and len(examples) < 15:
+                    examples.append(f"{st} {k} {r}")
+    return {
+        "method": "import-only resolution (from/import of intergrax, agents, applications and path literals) one level "
+        "beyond the path-set files, at the pinned base, against the diff of the first part's revision",
+        "path_set_files_examined": sum(1 for f in pf if f.endswith(".py")),
+        "modules_reached_beyond_set": len(extra),
+        "changed_by_kind": dict(sorted(kinds.items())),
+        "behaviour_bearing_changed": sum(v for k, v in kinds.items() if k in BEHAVIOUR_BEARING),
+        "examples": examples,
+        "not_proven": "dynamic imports, string-registered modules, entry-point or plugin discovery, files read by "
+        "path from data, and imports deeper than one level are not resolved",
+    }
+
+
+def b1_unscoped(blobs: Blobs, files: set[str]) -> dict:
+    """B1: product paths changed after the window end (4cc2afcb9) that no replay-window ledger names (static)."""
+    ledger = sorted(
+        f
+        for f in files
+        if f.startswith("tests/qualification/roadmap_replay_x/")
+        and f.endswith(".py")
+        and re.search(r"prod_delta|scoped_regression|ec03", f)
+    )
+    named: set[str] = set()
+    for f in ledger:
+        named |= set(
+            re.findall(
+                r"[\"']((?:intergrax|agents|applications)/[A-Za-z0-9_/.\-]+)[\"']",
+                blobs.get(BASE, f).decode("utf-8", "replace"),
+            )
+        )
+    after = [
+        ln.split("\t")[-1]
+        for ln in git(
+            "diff", "--name-status", "-M", f"{WINDOW_NEW}..{BASE}", "--", "intergrax", "agents", "applications"
+        ).splitlines()
+    ]
+    unscoped = sorted(p for p in after if p not in named)
+    return {
+        "method": "path strings in the ledger files vs `git diff --name-status -M 4cc2afcb9..BASE`; a static string match, "
+        "not the gate: the gate itself was not run",
+        "ledger_files": ledger,
+        "paths_after_window_end": len(after),
+        "named_in_ledgers": len(named),
+        "unscoped_paths": unscoped,
+        "sqlite_provider_invocation_store_named": "intergrax/runtime/enterprise_reliability/sqlite_provider_invocation_store.py"
+        in named,
+        "e62ffb538_is_ancestor_of_base": git_ok("merge-base", "--is-ancestor", "e62ffb538", BASE),
+    }
+
+
+def b2_classify(blobs: Blobs, files: set[str], closures: dict[str, list]) -> dict:
+    """B2: classify every path of the 962-path window by surface and change kind (machine-readable, no UNKNOWN)."""
+    old_rev = git("rev-parse", "--verify", WINDOW_OLD + "^{commit}").strip()
+    new_rev = git("rev-parse", "--verify", WINDOW_NEW + "^{commit}").strip()
+    req = json.loads(git("show", f"{BASE}:{PATH_REQ}"))
+    state = {r["path"]: r for r in req["rows"]}
+    rows = []
+    for line in git(
+        "diff", "--name-status", "-M", old_rev, new_rev, "--", "intergrax", "agents", "applications"
+    ).splitlines():
+        f = line.split("\t")
+        st, old, new = f[0][0], f[1], f[-1]
+        kind = change_kind(blobs, old_rev, st, old, new, new_rev)
+        surf = sorted(
+            sid
+            for sid, cl in closures.items()
+            if any(
+                p in pf or any(p.startswith(d) for d in pd) or bool(a and re.search(a, p))
+                for pf, pd, a in cl
+                for p in (new, old)
+            )
+        )
+        if kind in ("textual", "record_text", "unchanged"):
+            cls, basis = "NO_PRODUCT_DELTA", f"change kind {kind}: AST equal after docstring removal, or text only"
+        else:
+            cls = "FULL_REQUAL_REQUIRED"
+            basis = (
+                f"change kind {kind} inside the path set of {', '.join(surf)}"
+                if surf
+                else f"change kind {kind}; no surface path set contains it, and the path sets under-approximate (F4), so no exclusion is proven"
+            )
+        r = state.get(new, {})
+        rows.append(
+            {
+                "path": new,
+                "old_path": old if old != new else "",
+                "window_status": st,
+                "change_kind": kind,
+                "surfaces": surf,
+                "class": cls,
+                "basis": basis,
+                "evidence_state": r.get("state", "NOT_IN_PATH_REQUALIFICATION"),
+            }
+        )
+    rows.sort(key=lambda r: r["path"])
+    cc = Counter(r["class"] for r in rows)
+    return {
+        "item": "ECS-S5-30",
+        "blocker": "B2",
+        "base": BASE,
+        "window": {
+            "old": old_rev,
+            "new": new_rev,
+            "source": PATH_REQ.split("/")[-2]
+            + "/PATH_REQUALIFICATION.json (rows) and ECS-S2-03/REPLAY_REPIN_WINDOW.json",
+        },
+        "rule": "textual or record_text change: NO_PRODUCT_DELTA; added, deleted, moved, behaviour or data change: FULL_REQUAL_REQUIRED. "
+        "No row is TARGETED_REPLAY: no surface has a TARGETED_REPLAY class at this base, and a path is not lowered for cost. "
+        "evidence_state is carried from ECS-S5-36 PATH_REQUALIFICATION.json and does not change the class.",
+        "state": "CLASSIFIED; replay and evidence still OPEN (this file does not close B2)",
+        "path_count": len(rows),
+        "matches_path_requalification_paths": sorted(state) == sorted(r["path"] for r in rows),
+        "totals_by_class": dict(sorted(cc.items())),
+        "totals_by_change_kind": dict(sorted(Counter(r["change_kind"] for r in rows).items())),
+        "totals_by_evidence_state": dict(sorted(Counter(r["evidence_state"] for r in rows).items())),
+        "totals_by_class_and_state": dict(sorted(Counter(f"{r['class']}|{r['evidence_state']}" for r in rows).items())),
+        "without_surface": sum(1 for r in rows if not r["surfaces"]),
+        "rows": rows,
+    }
+
+
+def build(only: list[str] | None = None, judge_override: dict | None = None, b2_out: dict | None = None) -> dict:
     files = set(git("ls-tree", "-r", "--name-only", BASE).splitlines())
     dirs = {"/".join(f.split("/")[:i]) for f in files for i in range(1, len(f.split("/")))}
     blobs = Blobs()
     qcache: dict[str, tuple[list, dict]] = {}
-    judge = json.loads(JUDGE.read_text(encoding="utf-8"))["surfaces"]
+    jdoc = json.loads(JUDGE.read_text(encoding="utf-8"))
+    judge = jdoc["surfaces"]
+    for sid, over in (judge_override or {}).items():
+        judge[sid] = {**judge.get(sid, {}), **over}
+    closures: dict[str, list] = {}
     rows = []
     for spec in SURFACES:
         if only and spec["id"] not in only:
@@ -373,16 +636,37 @@ def build(only: list[str] | None = None) -> dict:
             for c in changed:
                 merged.setdefault(c[0], c)
             spec.setdefault("_sets", []).append((sorted(pf), sorted(pd)))
+            spec.setdefault("_anchors", []).append(anchor_re)
+            spec.setdefault("_diff0", diff if "_diff0" not in spec else spec["_diff0"])
+            spec.setdefault("_qrev0", qrev)
+            closures.setdefault(spec["id"], []).append((frozenset(pf), tuple(pd), anchor_re))
             spec.setdefault("_commits", {}).update(dict(commits))
             spec.setdefault("_gate", set()).update(gate_changed)
-        recs = []
+        recs, texts = [], {}
         for r in spec["records"]:
-            txt = git("show", f"{BASE}:{r}")
-            recs.append({"path": r, "exists": bool(txt), "names_revision": any(p[1][:9] in txt for p in spec["parts"])})
+            texts[r] = git("show", f"{BASE}:{r}")
+            recs.append(
+                {
+                    "path": r,
+                    "exists": bool(texts[r]),
+                    "names_revision": any(p[1][:9] in texts[r] for p in spec["parts"]),
+                }
+            )
         chosen = next((r for r in recs if r["names_revision"]), None)
+        for po in parts_out:
+            po["record_naming_revision"] = next(
+                (r for r, t in texts.items() if po["qualified_revision"][:9] in t), None
+            )
         pf_all = sorted({f for s in spec["_sets"] for f in s[0]})
         pd_all = sorted({d for s in spec["_sets"] for d in s[1]})
         ch = sorted(merged.values())
+        sl = second_level(
+            blobs, files, dirs, set(pf_all), set(pd_all), spec["_anchors"], spec["_diff0"], spec["_qrev0"]
+        )
+        jrow = judge.get(spec["id"], {})
+        roa = jrow.get("replay_or_owner", {})
+        wit = roa.get("files") if jrow.get("class") == "TARGETED_REPLAY" else roa.get("first_step_files")
+        wcheck = witness_check(blobs, files, dirs, wit, ch, spec["_gate"]) if wit else None
         groups: dict[str, Counter] = {}
         for new, st, kind, old in ch:
             groups.setdefault(
@@ -396,6 +680,8 @@ def build(only: list[str] | None = None) -> dict:
                 "record_candidates": recs,
                 "parts": parts_out,
                 "path_set": {"files": pf_all, "dirs": pd_all, "count_files": len(pf_all)},
+                "second_level_check": sl,
+                "witness_check": wcheck,
                 "delta": {
                     "base": BASE,
                     "changed_by_kind": dict(sorted(Counter(c[2] for c in ch).items())),
@@ -408,22 +694,34 @@ def build(only: list[str] | None = None) -> dict:
                 **{k: v for k, v in judge.get(spec["id"], {}).items()},
             }
         )
-        for k in ("_sets", "_commits", "_gate"):
+        for k in ("_sets", "_commits", "_gate", "_anchors", "_diff0", "_qrev0"):
             spec.pop(k, None)
+    blockers = {k: dict(v) for k, v in jdoc.get("blockers", {}).items()}
+    if only is None:
+        b2 = b2_classify(blobs, files, closures)
+        if b2_out is not None:
+            b2_out.update(b2)
+        if "B2" in blockers:
+            blockers["B2"]["computed"] = {k: b2[k] for k in b2 if k not in ("rows", "item", "base")}
+        if "B1" in blockers:
+            blockers["B1"]["computed"] = b1_unscoped(blobs, files)
     return {
         "item": "ECS-S5-30",
         "base": BASE,
         "surface_count": len(rows),
         "ebh_counting": "EBH-5/6/7 is one surface (one CAMPAIGN_C_LAYER_IDS entry, one row) with three parts.",
+        "class_counts": dict(sorted(Counter(r.get("class", "UNKNOWN") for r in rows).items())),
+        "blockers": blockers if only is None else {},
         "rows": rows,
     }
 
 
-def problems(doc: dict) -> list[str]:
+def problems(doc: dict, partial: bool = False) -> list[str]:
+    """Class rules. partial=True checks rows of a single-surface build (no 18-surface and blocker checks)."""
     errs = []
     names = [r.get("surface") for r in doc.get("rows", [])]
     want = [s["id"] for s in SURFACES]
-    if sorted(names) != sorted(want):
+    if not partial and sorted(names) != sorted(want):
         errs.append(f"surfaces differ: missing={sorted(set(want) - set(names))} extra={sorted(set(names) - set(want))}")
     for r in doc.get("rows", []):
         sid = r.get("surface")
@@ -435,8 +733,48 @@ def problems(doc: dict) -> list[str]:
         kinds = r.get("delta", {}).get("changed_by_kind", {})
         if r.get("class") == "NO_PRODUCT_DELTA" and set(kinds) - {"textual", "record_text"}:
             errs.append(f"{sid}: NO_PRODUCT_DELTA with behaviour-bearing delta {kinds}")
-        if r.get("class") == "TARGETED_REPLAY" and not r.get("replay_or_owner", {}).get("files"):
-            errs.append(f"{sid}: TARGETED_REPLAY names no test files")
+        if r.get("class") == "TARGETED_REPLAY":
+            wc = r.get("witness_check") or {}
+            if not r.get("replay_or_owner", {}).get("files"):
+                errs.append(f"{sid}: TARGETED_REPLAY names no test files")
+            if not r.get("replay_or_owner", {}).get("mechanical_claim"):
+                errs.append(f"{sid}: TARGETED_REPLAY states no mechanical claim")
+            if wc.get("missing_files"):
+                errs.append(f"{sid}: TARGETED_REPLAY witness files missing at the base: {wc['missing_files']}")
+            if not wc.get("covers_every_behaviour_delta"):
+                errs.append(
+                    f"{sid}: TARGETED_REPLAY witness does not reach {wc.get('uncovered_count')} behaviour-bearing "
+                    f"changed paths (for example {wc.get('uncovered_examples', [])[:3]})"
+                )
+            if r.get("replay_or_owner", {}).get("open_preconditions"):
+                errs.append(
+                    f"{sid}: TARGETED_REPLAY while preconditions are open: {r['replay_or_owner']['open_preconditions'][:2]}"
+                )
+            if wc.get("changed_gate_files_in_closure") and not r.get("replay_or_owner", {}).get("gate_change_review"):
+                errs.append(
+                    f"{sid}: TARGETED_REPLAY witness closure contains changed gate files and no gate_change_review"
+                )
+        if r.get("class") != "FULL_REQUAL_REQUIRED" and r.get("second_level_check", {}).get(
+            "behaviour_bearing_changed"
+        ):
+            errs.append(
+                f"{sid}: {r['class']} while {r['second_level_check']['behaviour_bearing_changed']} behaviour-bearing changed "
+                "modules are reached beyond the path set (the set under-approximates)"
+            )
+        binding = r.get("binding") or {}
+        if binding.get("strength") not in ("STRONG", "WEAK") or not binding.get("why"):
+            errs.append(f"{sid}: binding strength (STRONG or WEAK) and why are required")
+        if r.get("class") == "NO_PRODUCT_DELTA" and binding.get("strength") != "STRONG":
+            errs.append(f"{sid}: NO_PRODUCT_DELTA over a WEAK qualified-revision binding")
+        for p in r.get("parts", []):
+            if not p.get("record_naming_revision") and p.get("part") not in r.get("unbound_parts", []):
+                errs.append(
+                    f"{sid}: part {p.get('part')} has no record that names its revision and is not disclosed in unbound_parts"
+                )
+        if r.get("class") == "FULL_REQUAL_REQUIRED" and not (
+            r.get("replay_or_owner", {}).get("owner_task") or r.get("replay_or_owner", {}).get("owner_task_missing")
+        ):
+            errs.append(f"{sid}: FULL_REQUAL_REQUIRED names neither an owner task nor a stated missing task")
         if r.get("class") == "FULL_REQUAL_REQUIRED" and not (
             r.get("replay_or_owner", {}).get("owner") or r.get("replay_or_owner", {}).get("missing_input")
         ):
@@ -444,18 +782,54 @@ def problems(doc: dict) -> list[str]:
         for p in r.get("parts", []):
             if p.get("qualified_revision_type") != "commit" or not p.get("ancestor_of_base"):
                 errs.append(f"{sid}: part {p.get('part')} revision is not a commit ancestor of the base")
+    if not partial:
+        bl = doc.get("blockers", {})
+        for k in ("B1", "B2", "B6"):
+            b = bl.get(k)
+            if not b:
+                errs.append(f"blocker {k} has no state record")
+            elif b.get("state") not in BLOCKER_STATES or not b.get("owner") or not b.get("not_done"):
+                errs.append(
+                    f"blocker {k}: state must be one of {BLOCKER_STATES}, with an owner and a not_done statement"
+                )
+        c = bl.get("B2", {}).get("computed", {})
+        if c and (
+            c.get("path_count") != sum(c.get("totals_by_class", {}).values())
+            or "UNKNOWN" in c.get("totals_by_class", {})
+            or c.get("matches_path_requalification_paths") is not True
+        ):
+            errs.append(
+                "B2 classification: path count, class totals or the path set of PATH_REQUALIFICATION.json differ"
+            )
+        if bl.get("B1", {}).get("computed", {}).get("unscoped_paths") or bl.get("B6", {}).get("state") != "CLOSED":
+            for r in doc.get("rows", []):
+                if r.get("surface") == "ROADMAP-REPLAY-X" and r.get("class") != "FULL_REQUAL_REQUIRED":
+                    errs.append(
+                        "ROADMAP-REPLAY-X below FULL_REQUAL_REQUIRED while B1 has unscoped paths or B6 is not closed"
+                    )
+        counts = Counter(r.get("class") for r in doc.get("rows", []))
+        if doc.get("class_counts") and doc["class_counts"] != dict(sorted(counts.items())):
+            errs.append("class_counts differ from the rows")
     return errs
 
 
+BLOCKER_STATES = ("OPEN", "CLASSIFIED_REPLAY_OPEN", "NOT_REPAIRABLE_IN_THIS_SCOPE")
+
+
 def main(argv: list[str]) -> int:
-    doc = build()
+    b2: dict = {}
+    doc = build(b2_out=b2)
     if "--write" in argv:
         OUT.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-        print(f"wrote {OUT.name}: {doc['surface_count']} rows")
+        B2_OUT.write_text(json.dumps(b2, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"wrote {OUT.name}: {doc['surface_count']} rows; {B2_OUT.name}: {b2['path_count']} paths")
     elif "--check" in argv:
         on_disk = json.loads(OUT.read_text(encoding="utf-8"))
-        if on_disk != doc:
+        b2_disk = json.loads(B2_OUT.read_text(encoding="utf-8"))
+        if on_disk != doc or b2_disk != b2:
             bad = [r["surface"] for r, d in zip(doc["rows"], on_disk.get("rows", [])) if r != d] or ["structure"]
+            if b2_disk != b2:
+                bad.append(B2_OUT.name)
             print("CHECK FAILED: committed file differs from recomputation:", ", ".join(bad), file=sys.stderr)
             return 1
     else:
