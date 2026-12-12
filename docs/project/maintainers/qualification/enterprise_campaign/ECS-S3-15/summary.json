@@ -1,8 +1,8 @@
 {
   "by_disposition_class": {
     "CLOSED_OUTSIDE_GATE": 6,
-    "INGESTED_WITH_REASON": 875,
-    "TRIAGED": 192
+    "INGESTED_WITH_REASON": 920,
+    "TRIAGED": 147
   },
   "closed_rows_with_retained_blockers": [
     "EDER-F-0091",
@@ -12,19 +12,23 @@
   "dispositioned": 1073,
   "ingested_by_blocker": {
     "AUDIT_NEED_UNDECIDED": 480,
-    "CLOSURE_CONDITION_TEMPLATE": 825,
+    "CLOSURE_CONDITION_TEMPLATE": 892,
     "IMPACT_UNKNOWN": 486,
     "SEVERITY_UNRATED": 36,
     "TRACK_UNCLASSIFIED": 423
   },
   "ingested_by_blocker_count": {
-    "1": 345,
-    "2": 76,
+    "1": 368,
+    "2": 98,
     "3": 91,
     "4": 335,
     "5": 28
   },
-  "ingested_with_reason": 875,
-  "register_changed": false,
+  "ingested_with_reason": 920,
+  "register_changed": true,
+  "register_fields_changed_by_this_item": [
+    "lifecycle_state",
+    "triage_blockers"
+  ],
   "rows": 1073
 }

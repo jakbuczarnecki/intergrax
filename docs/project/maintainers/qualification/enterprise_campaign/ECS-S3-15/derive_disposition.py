@@ -6,7 +6,9 @@ accepts or closes anything and never edits the register.
 
 Pinned inputs (checked against git, so a later legitimate register change cannot turn the pinned result red):
   before = the register blob at the specification baseline commit (c44eadcab)
-  after  = the register blob at the ECS-S3-15 base commit (b791a25aa, ECS-S3-14, PR 1647)
+  base   = the register blob at the ECS-S3-15 base commit (b791a25aa, ECS-S3-14, PR 1647)
+  after  = the base blob with the triage gate applied (template closure texts count as templates whatever their
+           basis says); this is the register content this item commits for lifecycle_state and triage_blockers
 The live register is only checked against invariants (``live_violations``).
 
 Modes: (default) write outputs to --output-dir; --check recompute from the pinned blobs, check invariants,
@@ -14,6 +16,7 @@ check the live register invariants and fail (exit 1) on a violation or on stale 
 """
 
 import argparse
+import hashlib
 import json
 import subprocess
 import sys
@@ -22,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[6]
 sys.path.insert(0, str(ROOT))
-from scripts.qualification.ec_register_triage import triage_blockers  # noqa: E402
+from scripts.qualification.ec_register_triage import apply_gate, template_texts, triage_blockers  # noqa: E402
 
 QUAL = "docs/project/maintainers/qualification"
 REGISTER = f"{QUAL}/enterprise_debt_register/register.jsonl"
@@ -54,6 +57,7 @@ REASON = {
 }
 # Historical counts that must be identical before and after (they are properties of the ingest, not of state).
 HISTORICAL_KEYS = ("record_type", "register_class")
+CLOSED_KEEPS = ("closure_evidence", "reviewed_by", "independent_audit_ref")
 
 
 def _git(*args):
@@ -73,6 +77,10 @@ def pinned_rows(commit, blob):
     return parse(_git("cat-file", "blob", blob).decode("utf-8").replace("\r\n", "\n"))
 
 
+def reason_text(blockers):
+    return "; ".join(REASON.get(b, b) for b in blockers)
+
+
 def disposition(row):
     """Classify one row; ``reason`` is non-empty for every INGESTED row."""
     state = row["lifecycle_state"]
@@ -80,7 +88,7 @@ def disposition(row):
     if state == "TRIAGED":
         return "TRIAGED", "all six criteria hold"
     if state == "INGESTED":
-        return "INGESTED_WITH_REASON", "; ".join(REASON.get(b, b) for b in stored)
+        return "INGESTED_WITH_REASON", reason_text(stored)
     if state == "CLOSED":
         note = "closed outside the triage gate (the gate only recomputes INGESTED and TRIAGED rows)"
         if stored:
@@ -89,13 +97,13 @@ def disposition(row):
     return "OTHER_STATE", f"state {state} is not handled by this item"
 
 
-def table_rows(after, before_by_id):
+def table_rows(after, before_by_id, templates=frozenset()):
     table = []
     for row in after:
         old = before_by_id[row["reg_id"]]
         cls, reason = disposition(row)
         stored = list(row.get("triage_blockers") or [])
-        gate = triage_blockers(row)
+        gate = triage_blockers(row, templates)
         table.append(
             {
                 "reg_id": row["reg_id"],
@@ -106,6 +114,7 @@ def table_rows(after, before_by_id):
                 "blockers_recorded": stored,
                 "blockers_recomputed": gate,
                 "reason": reason,
+                "closed_evidence_kept": all(row.get(k) for k in CLOSED_KEEPS),
             }
         )
     return table
@@ -126,7 +135,11 @@ def violations(table, before, after):
             t["blockers_recomputed"] or t["blockers_recorded"] or not all(t["criteria_met"].values())
         ):
             bad.append(f"{i}: TRIAGED with a missing criterion")
+        if t["state_after"] == "CLOSED" and not t["closed_evidence_kept"]:
+            bad.append(f"{i}: CLOSED without closure_evidence, reviewed_by or independent_audit_ref")
         if t["state_after"] == "INGESTED":
+            if t["reason"] != reason_text(t["blockers_recomputed"]):
+                bad.append(f"{i}: INGESTED reason does not match the blockers")
             if not t["blockers_recorded"] or not t["reason"]:
                 bad.append(f"{i}: INGESTED without a recorded reason")
             if t["blockers_recorded"] != t["blockers_recomputed"]:
@@ -136,9 +149,10 @@ def violations(table, before, after):
     return bad
 
 
-def live_violations(rows, original_ids):
+def live_violations(rows, original_ids, templates=frozenset()):
     """Invariants for the live register (later legitimate changes are allowed)."""
     bad = []
+    templates = templates | template_texts(rows)
     ids = [r["reg_id"] for r in rows]
     if len(ids) != len(set(ids)):
         bad.append("duplicate reg_id in the live register")
@@ -147,7 +161,7 @@ def live_violations(rows, original_ids):
     for r in rows:
         if r["lifecycle_state"] not in GATED:
             continue
-        gate = triage_blockers(r)
+        gate = triage_blockers(r, templates)
         want = "INGESTED" if gate else "TRIAGED"
         if r["lifecycle_state"] != want:
             bad.append(f"{r['reg_id']}: state {r['lifecycle_state']} inconsistent with blockers {gate}")
@@ -162,6 +176,9 @@ def historical_counts(rows):
     out = {"rows": len(rows), "by_id_prefix": dict(sorted(Counter(r["reg_id"].split("-")[1] for r in rows).items()))}
     for key in HISTORICAL_KEYS:
         out[key] = dict(sorted(Counter(str(r.get(key)) for r in rows).items()))
+    out["origin_kind"] = dict(sorted(Counter(str((r.get("origin") or {}).get("kind")) for r in rows).items()))
+    pairs = sorted((r["reg_id"], str(r.get("title"))) for r in rows)
+    out["title_sha256"] = hashlib.sha256(json.dumps(pairs, ensure_ascii=False).encode("utf-8")).hexdigest()
     return out
 
 
@@ -173,7 +190,7 @@ def state_counts(rows):
     return dict(sorted(Counter(r["lifecycle_state"] for r in rows).items()))
 
 
-def delta(before, after):
+def delta(before, after, base):
     bid = {r["reg_id"]: r for r in before}
     changed = []
     for r in after:
@@ -196,11 +213,16 @@ def delta(before, after):
             "by_triage_blocker": blocker_counts(before),
         },
         "after": {
-            "commit": AFTER_COMMIT,
-            "blob": AFTER_BLOB,
+            "derivation": "base blob with the triage gate applied",
             "by_lifecycle_state": state_counts(after),
             "by_triage_blocker": blocker_counts(after),
         },
+        "base": {"commit": AFTER_COMMIT, "blob": AFTER_BLOB, "by_lifecycle_state": state_counts(base)},
+        "changes_by_this_item": [
+            {"reg_id": a["reg_id"], "from": b["lifecycle_state"], "to": a["lifecycle_state"]}
+            for a, b in zip(after, base)
+            if a != b
+        ],
         "rows_unchanged": EXPECTED_ROWS - len(changed),
         "rows_changed": len(changed),
         "transitions": dict(sorted(Counter(f"{c['from']}->{c['to']}" for c in changed).items())),
@@ -222,20 +244,23 @@ def summarize(table, after):
         "ingested_by_blocker": blocker_counts([r for r in after if r["lifecycle_state"] == "INGESTED"]),
         "ingested_by_blocker_count": dict(sorted(Counter(len(t["blockers_recorded"]) for t in ingested).items())),
         "closed_rows_with_retained_blockers": closed_with,
-        "register_changed": False,
+        "register_changed": True,
+        "register_fields_changed_by_this_item": ["lifecycle_state", "triage_blockers"],
     }
 
 
 def render(root=ROOT):
     before = pinned_rows(BEFORE_COMMIT, BEFORE_BLOB)
-    after = pinned_rows(AFTER_COMMIT, AFTER_BLOB)
-    table = table_rows(after, {r["reg_id"]: r for r in before})
+    base = pinned_rows(AFTER_COMMIT, AFTER_BLOB)
+    templates = template_texts(base)
+    after = [apply_gate(r, templates) for r in base]
+    table = table_rows(after, {r["reg_id"]: r for r in before}, templates)
     files = {
         "disposition_table.jsonl": "".join(json.dumps(t, sort_keys=True) + "\n" for t in table),
-        "delta.json": json.dumps(delta(before, after), indent=2, sort_keys=True) + "\n",
+        "delta.json": json.dumps(delta(before, after, base), indent=2, sort_keys=True) + "\n",
         "summary.json": json.dumps(summarize(table, after), indent=2, sort_keys=True) + "\n",
     }
-    return table, before, after, files
+    return table, before, after, files, templates
 
 
 def main(argv=None):
@@ -243,12 +268,12 @@ def main(argv=None):
     ap.add_argument("--output-dir", default=str(ROOT / OUT_DIR))
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args(argv)
-    table, before, after, files = render()
+    table, before, after, files, templates = render()
     out = Path(args.output_dir)
     if args.check:
         bad = violations(table, before, after)
         live = parse((ROOT / REGISTER).read_bytes().decode("utf-8").replace("\r\n", "\n"))
-        bad += live_violations(live, [r["reg_id"] for r in after])
+        bad += live_violations(live, [r["reg_id"] for r in after], templates)
         for name in OUTPUTS:
             p = out / name
             if not p.is_file() or p.read_bytes().decode("utf-8").replace("\r\n", "\n") != files[name]:

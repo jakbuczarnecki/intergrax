@@ -84,3 +84,38 @@ def test_check_mode_fails_on_a_hand_edited_row(tmp_path) -> None:
         json.dumps(_row(severity="UNRATED", lifecycle_state="TRIAGED", triage_blockers=[])) + "\n", encoding="utf-8"
     )
     assert gate.main(["--check", str(tmp_path)]) == 1
+
+
+_TEMPLATE_TEXT = "Owner patch merged under a ticket; the cited line(s) reconcile with the canonical source"
+
+
+def test_template_text_under_another_basis_is_still_a_template() -> None:
+    templates = gate.template_texts(
+        [_row(closure_condition=_TEMPLATE_TEXT, closure_condition_basis="TEMPLATE_BY_TRACK")]
+    )
+    relabelled = _row(
+        lifecycle_state="TRIAGED",
+        closure_condition=_TEMPLATE_TEXT,
+        closure_condition_basis="WP12_MASTER_ROWS:WP-6/rows.jsonl:9 (generic closure text)",
+    )
+    assert gate.apply_gate(relabelled)["lifecycle_state"] == "TRIAGED"  # without the template list nothing is known
+    result = gate.apply_gate(relabelled, templates)
+    assert result["lifecycle_state"] == "INGESTED"
+    assert result["triage_blockers"] == ["CLOSURE_CONDITION_TEMPLATE"]
+    assert result["closure_condition"] == _TEMPLATE_TEXT
+    assert result["closure_condition_basis"] == relabelled["closure_condition_basis"]
+
+
+def test_render_derives_templates_from_the_register_itself() -> None:
+    rows = [
+        _row(reg_id="A", closure_condition=_TEMPLATE_TEXT, closure_condition_basis="TEMPLATE_BY_TRACK"),
+        _row(reg_id="B", closure_condition=_TEMPLATE_TEXT, closure_condition_basis="OTHER", lifecycle_state="TRIAGED"),
+        _row(reg_id="C", closure_condition="authored text", closure_condition_basis="WP12 (generic closure text)"),
+    ]
+    out = {
+        json.loads(x)["reg_id"]: json.loads(x)
+        for x in gate.render("".join(json.dumps(r) + "\n" for r in rows)).split("\n")
+        if x
+    }
+    assert out["B"]["lifecycle_state"] == "INGESTED"
+    assert out["C"]["lifecycle_state"] == "TRIAGED"

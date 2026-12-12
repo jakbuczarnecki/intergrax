@@ -23,8 +23,23 @@ DEFAULT_DIR = Path(__file__).resolve().parents[2] / "docs/project/maintainers/qu
 _GATED_STATES = ("INGESTED", "TRIAGED")
 
 
-def triage_blockers(row: Row) -> list[str]:
-    """Return the C05 conditions the row does not meet, in a stable order."""
+def template_texts(rows: Sequence[Row]) -> frozenset[str]:
+    """Closure-condition texts the register itself labels as templates (basis starts with ``TEMPLATE``).
+
+    The register has no separate template list: its rows with a ``TEMPLATE*`` basis are the by-track template texts.
+    """
+    return frozenset(
+        str(row["closure_condition"])
+        for row in rows
+        if row.get("closure_condition") and str(row.get("closure_condition_basis") or "").startswith("TEMPLATE")
+    )
+
+
+def triage_blockers(row: Row, templates: frozenset[str] = frozenset()) -> list[str]:
+    """Return the C05 conditions the row does not meet, in a stable order.
+
+    A closure condition whose text equals a template text is a template whatever its basis says.
+    """
     blockers: list[str] = []
     if row.get("owner_status") != "CONFIRMED":
         blockers.append("OWNER_NOT_CONFIRMED")
@@ -35,18 +50,18 @@ def triage_blockers(row: Row) -> list[str]:
     if row.get("next_track") in (None, "UNCLASSIFIED"):
         blockers.append("TRACK_UNCLASSIFIED")
     basis = str(row.get("closure_condition_basis") or "TEMPLATE")
-    if not row.get("closure_condition") or basis.startswith("TEMPLATE"):
+    if not row.get("closure_condition") or basis.startswith("TEMPLATE") or row.get("closure_condition") in templates:
         blockers.append("CLOSURE_CONDITION_TEMPLATE")
     if row.get("needs_independent_audit") not in ("yes", "no"):
         blockers.append("AUDIT_NEED_UNDECIDED")
     return blockers
 
 
-def apply_gate(row: Row) -> Row:
+def apply_gate(row: Row, templates: frozenset[str] = frozenset()) -> Row:
     """Return the row with its gate result; only ``lifecycle_state`` and ``triage_blockers`` change."""
     if row.get("lifecycle_state") not in _GATED_STATES:
         return row
-    blockers = triage_blockers(row)
+    blockers = triage_blockers(row, templates)
     result = dict(row)
     result["lifecycle_state"] = "INGESTED" if blockers else "TRIAGED"
     result["triage_blockers"] = blockers
@@ -55,8 +70,9 @@ def apply_gate(row: Row) -> Row:
 
 def render(text: str) -> str:
     """Apply the gate to a JSONL register, keeping row order and key order."""
-    rows = (json.loads(line) for line in text.split("\n") if line.strip())
-    return "".join(json.dumps(apply_gate(row), ensure_ascii=False) + "\n" for row in rows)
+    rows = [json.loads(line) for line in text.split("\n") if line.strip()]
+    templates = template_texts(rows)
+    return "".join(json.dumps(apply_gate(row, templates), ensure_ascii=False) + "\n" for row in rows)
 
 
 def summarize(text: str) -> dict[str, object]:

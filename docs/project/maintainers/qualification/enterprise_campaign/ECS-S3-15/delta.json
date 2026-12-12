@@ -1,17 +1,25 @@
 {
   "after": {
+    "by_lifecycle_state": {
+      "CLOSED": 6,
+      "INGESTED": 920,
+      "TRIAGED": 147
+    },
+    "by_triage_blocker": {
+      "AUDIT_NEED_UNDECIDED": 482,
+      "CLOSURE_CONDITION_TEMPLATE": 892,
+      "IMPACT_UNKNOWN": 489,
+      "SEVERITY_UNRATED": 37,
+      "TRACK_UNCLASSIFIED": 423
+    },
+    "derivation": "base blob with the triage gate applied"
+  },
+  "base": {
     "blob": "19e3daa1a725a1bba72db558c9bbae8a7c13bc73",
     "by_lifecycle_state": {
       "CLOSED": 6,
       "INGESTED": 875,
       "TRIAGED": 192
-    },
-    "by_triage_blocker": {
-      "AUDIT_NEED_UNDECIDED": 482,
-      "CLOSURE_CONDITION_TEMPLATE": 825,
-      "IMPACT_UNKNOWN": 489,
-      "SEVERITY_UNRATED": 37,
-      "TRACK_UNCLASSIFIED": 423
     },
     "commit": "b791a25aabc0bf62111cf157522d9cde20d311cb"
   },
@@ -33,6 +41,414 @@
   "changed_rows": [
     {
       "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0009",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0011",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0012",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0013",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0014",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "triage_blockers"
+      ],
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0015",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "triage_blockers"
+      ],
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0016",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0019",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0020",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0021",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "triage_blockers"
+      ],
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0022",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0023",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0027",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0028",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0030",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "triage_blockers"
+      ],
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0031",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0032",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "triage_blockers"
+      ],
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0037",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0040",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0041",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "triage_blockers"
+      ],
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0042",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "triage_blockers"
+      ],
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0043",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0044",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "triage_blockers"
+      ],
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0046",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0048",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "triage_blockers"
+      ],
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0051",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0054",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0057",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0059",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0060",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "triage_blockers"
+      ],
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0061",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "triage_blockers"
+      ],
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0062",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0065",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0068",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "triage_blockers"
+      ],
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0073",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "triage_blockers"
+      ],
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0074",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "triage_blockers"
+      ],
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0075",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0076",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0078",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0080",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0081",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0082",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "triage_blockers"
+      ],
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0083",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0084",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0085",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0086",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0089",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
         "closed_at_sha",
         "closed_by",
         "closure_evidence",
@@ -47,6 +463,101 @@
     },
     {
       "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0095",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0097",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "triage_blockers"
+      ],
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0100",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "triage_blockers"
+      ],
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0103",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0104",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "triage_blockers"
+      ],
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0108",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0109",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0116",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0119",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0130",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "triage_blockers"
+      ],
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0131",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
         "closed_at_sha",
         "closed_by",
         "closure_evidence",
@@ -58,6 +569,24 @@
       "from": "TRIAGED",
       "reg_id": "EDER-F-0134",
       "to": "CLOSED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0136",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0154",
+      "to": "INGESTED"
     },
     {
       "changed_fields": [
@@ -86,6 +615,66 @@
       "from": "TRIAGED",
       "reg_id": "EDER-F-0159",
       "to": "CLOSED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0160",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0161",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "triage_blockers"
+      ],
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0162",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0164",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "triage_blockers"
+      ],
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0170",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "lifecycle_state",
+        "triage_blockers"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0222",
+      "to": "INGESTED"
+    },
+    {
+      "changed_fields": [
+        "triage_blockers"
+      ],
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0223",
+      "to": "INGESTED"
     },
     {
       "changed_fields": [
@@ -120,12 +709,354 @@
       "to": "CLOSED"
     }
   ],
+  "changes_by_this_item": [
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0009",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0011",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0012",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0013",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0014",
+      "to": "INGESTED"
+    },
+    {
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0015",
+      "to": "INGESTED"
+    },
+    {
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0016",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0019",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0020",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0021",
+      "to": "INGESTED"
+    },
+    {
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0022",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0023",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0027",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0028",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0030",
+      "to": "INGESTED"
+    },
+    {
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0031",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0032",
+      "to": "INGESTED"
+    },
+    {
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0037",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0040",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0041",
+      "to": "INGESTED"
+    },
+    {
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0042",
+      "to": "INGESTED"
+    },
+    {
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0043",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0044",
+      "to": "INGESTED"
+    },
+    {
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0046",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0048",
+      "to": "INGESTED"
+    },
+    {
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0051",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0054",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0057",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0059",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0060",
+      "to": "INGESTED"
+    },
+    {
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0061",
+      "to": "INGESTED"
+    },
+    {
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0062",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0065",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0068",
+      "to": "INGESTED"
+    },
+    {
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0073",
+      "to": "INGESTED"
+    },
+    {
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0074",
+      "to": "INGESTED"
+    },
+    {
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0075",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0076",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0078",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0080",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0081",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0082",
+      "to": "INGESTED"
+    },
+    {
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0083",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0084",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0085",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0086",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0089",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0095",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0097",
+      "to": "INGESTED"
+    },
+    {
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0100",
+      "to": "INGESTED"
+    },
+    {
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0103",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0104",
+      "to": "INGESTED"
+    },
+    {
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0108",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0109",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0116",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0119",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0130",
+      "to": "INGESTED"
+    },
+    {
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0131",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0136",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0154",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0160",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0161",
+      "to": "INGESTED"
+    },
+    {
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0162",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0164",
+      "to": "INGESTED"
+    },
+    {
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0170",
+      "to": "INGESTED"
+    },
+    {
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0222",
+      "to": "INGESTED"
+    },
+    {
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0223",
+      "to": "INGESTED"
+    }
+  ],
   "historical_counts_after": {
     "by_id_prefix": {
       "D": 786,
       "F": 239,
       "N": 4,
       "X": 44
+    },
+    "origin_kind": {
+      "A7_ENTRY": 786,
+      "EQOA_FINDING": 239,
+      "NEW": 48
     },
     "record_type": {
       "DEBT_ENTRY": 640,
@@ -145,7 +1076,8 @@
       "SKIP_CATEGORY": 4,
       "UNVERIFIED": 19
     },
-    "rows": 1073
+    "rows": 1073,
+    "title_sha256": "4b9703918f61e80f7d3dd84b63c77b3e50d2287314819f170646334ad2dfe631"
   },
   "historical_counts_before": {
     "by_id_prefix": {
@@ -154,6 +1086,11 @@
       "N": 4,
       "X": 44
     },
+    "origin_kind": {
+      "A7_ENTRY": 786,
+      "EQOA_FINDING": 239,
+      "NEW": 48
+    },
     "record_type": {
       "DEBT_ENTRY": 640,
       "EXCEPTION": 194,
@@ -172,12 +1109,15 @@
       "SKIP_CATEGORY": 4,
       "UNVERIFIED": 19
     },
-    "rows": 1073
+    "rows": 1073,
+    "title_sha256": "4b9703918f61e80f7d3dd84b63c77b3e50d2287314819f170646334ad2dfe631"
   },
-  "rows_changed": 6,
-  "rows_unchanged": 1067,
+  "rows_changed": 73,
+  "rows_unchanged": 1000,
   "transitions": {
     "INGESTED->CLOSED": 3,
-    "TRIAGED->CLOSED": 3
+    "INGESTED->INGESTED": 22,
+    "TRIAGED->CLOSED": 3,
+    "TRIAGED->INGESTED": 45
   }
 }
