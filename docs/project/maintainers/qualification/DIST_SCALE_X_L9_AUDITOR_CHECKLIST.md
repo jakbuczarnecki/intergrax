@@ -123,3 +123,10 @@ Zapis wyniku: issue/PR komentarz lub rekord kwalifikacyjny wskazany przez operat
 Added after [INDEPENDENT_REVIEW_DIST_SCALE_X.md](enterprise_campaign/ECS-S5-34/INDEPENDENT_REVIEW_DIST_SCALE_X.md). No qualification status is changed here; historical manifests are not edited; re-review is pending.
 
 - (F13) Rows 11 and 16 above still read BLOCKED. The parent closure records them as PASS (SCOPED) with 14400 s NOT PROVEN, and the independent review does not accept that evidence. Auditors must not rely on either wording until the re-review.
+
+## Correction notes 2 (2026-12-12, ECS-S5-34 DIST2)
+
+Added after [INDEPENDENT_REVIEW_DIST_SCALE_X.md](enterprise_campaign/ECS-S5-34/INDEPENDENT_REVIEW_DIST_SCALE_X.md) and [DIST_SCALE_X_NATIVE_POSTGRESQL_PHYSICAL_RUN_RECORD.md](enterprise_campaign/ECS-S5-34/DIST_SCALE_X_NATIVE_POSTGRESQL_PHYSICAL_RUN_RECORD.md). No qualification status is changed and no PASS is granted here; historical text and manifests are not edited; re-review is pending. Disposition of every finding: [DIST_SCALE_X_FINDING_DISPOSITION.md](enterprise_campaign/ECS-S5-34/DIST_SCALE_X_FINDING_DISPOSITION.md).
+
+- (F4, verified 2026-12-12) Exact audit baseline: `f3ae49ef4170dfcb3452483bccac1096dfdc1bcf` (an ancestor of `development`). Checked with `git cat-file -e f3ae49ef4170dfcb3452483bccac1096dfdc1bcf:docs/project/maintainers/qualification/<file>` for each of the 23 distinct `DIST_SCALE_X_*.md` files named in the handoff, the parent evidence, the auditor checklist and the parent closure reconciliation, and `git cat-file -e ...:tests/qualification/dist_scale_x/catalog.py`: 0 missing. The execution SHAs `9ac74ca38`, `9a0623228` and `8656fb7d8` are ancestors of it. The baseline predates the correction notes and the harness changes of ECS-S5-34, so it is a document baseline only. The manifest bundle `.tmp/proof/dist-scale-x/` is still not on GitHub (F6).
+- (F14) The example `a093bfa7a…` in the procedure above is an example, not a baseline; use the baseline named here or the one in the handoff after the correction.

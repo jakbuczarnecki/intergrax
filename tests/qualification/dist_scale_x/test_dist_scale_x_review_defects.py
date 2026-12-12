@@ -142,8 +142,9 @@ def _fake_run(**overrides: object):  # type: ignore[no-untyped-def]
         "queue_depth": lambda: 3,
         "rss": lambda: 100.0,
         "handles": lambda: 10,
-        "duration_s": 10.0,
+        "duration_s": 80.0,  # below the 90 s queue spacing limit, so start-to-end can never exceed it
         "workers": 2,
+        "wl6_faults": lambda: 3,
         "clock": lambda: clock[0],
         "sleep": _sleep,
     }
@@ -496,12 +497,19 @@ _DISPOSITION_DERIVED = {
 }
 
 
+def _called_name(node: ast.Call) -> str:
+    func = node.func
+    if isinstance(func, ast.Name):
+        return func.id
+    return func.attr if isinstance(func, ast.Attribute) else ""
+
+
 def _is_check(node: ast.AST) -> bool:
     """An assert, a raise, pytest.fail or a call to an assert_* helper."""
     if isinstance(node, ast.Assert | ast.Raise):
         return True
     if isinstance(node, ast.Call):
-        name = node.func.id if isinstance(node.func, ast.Name) else getattr(node.func, "attr", "")
+        name = _called_name(node)
         return name == "fail" or name.lstrip("_").startswith("assert")
     return False
 
@@ -513,12 +521,7 @@ def _assertions_after_manifest_write(path: Path) -> list[tuple[str, int, int]]:
         if not isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef):
             continue
         nodes = [n for n in ast.walk(function) if hasattr(n, "lineno")]
-        writes = [
-            n.lineno
-            for n in nodes
-            if isinstance(n, ast.Call)
-            and _MANIFEST_WRITE.fullmatch(n.func.id if isinstance(n.func, ast.Name) else getattr(n.func, "attr", ""))
-        ]
+        writes = [n.lineno for n in nodes if isinstance(n, ast.Call) and _MANIFEST_WRITE.fullmatch(_called_name(n))]
         if not writes:
             continue
         first_write = min(writes)

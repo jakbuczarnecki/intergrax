@@ -36,8 +36,7 @@ def _record(run_id: str = "run-1") -> RunRecordDTO:
 
 def test_stores_implement_the_existing_contracts() -> None:
     assert issubclass(SQLiteReplayArtifactStore, ReplayArtifactStore)
-    for name in ("get",):
-        assert callable(getattr(SQLiteRunRecordStore, name))
+    assert callable(SQLiteRunRecordStore.get)
     assert RunRecordStore.__name__ == "RunRecordStore"
 
 

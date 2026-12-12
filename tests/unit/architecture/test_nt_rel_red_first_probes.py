@@ -63,7 +63,7 @@ def test_nt_rel_09_broker_backend_must_not_build_an_eager_memory_worker(
 ) -> None:
     """NT-REL-09 / A4-036 behavioural: Kafka/RabbitMQ must not become an in-process eager worker.
 
-    Prefix-capable: the refusal type is looked up at run time (absent before the fix). The lazily
+    The lazily
     imported Celery modules are faked, so no celery install is needed.
     """
     import sys
@@ -86,11 +86,10 @@ def test_nt_rel_09_broker_backend_must_not_build_an_eager_memory_worker(
     monkeypatch.setitem(sys.modules, "intergrax.runtime.task.worker_bootstrap", boot)
     monkeypatch.setitem(sys.modules, "intergrax.queueing.providers.celery.celery_task_queue", queue_mod)
 
-    refusal_type = getattr(resolver, "UnsupportedQueueBackendError", None)
-    backend = getattr(resolver.ProductionQueueBackend, backend_name)
+    backend = resolver.ProductionQueueBackend[backend_name]
 
-    def _wire() -> object:
-        return wire_optional_queue_execution(
+    with pytest.raises(resolver.UnsupportedQueueBackendError):
+        wire_optional_queue_execution(
             enabled=True,
             host_execution=MagicMock(),
             registry=MagicMock(),
@@ -100,14 +99,7 @@ def test_nt_rel_09_broker_backend_must_not_build_an_eager_memory_worker(
             causal_evidence_persistence=MagicMock(),
             production_mode=False,
         )
-
-    if refusal_type is not None:
-        with pytest.raises(refusal_type):
-            _wire()
-        assert calls == []
-        return
-    _wire()
-    assert not calls, (
+    assert calls == [], (
         f"NT-REL-09 queue/backpressure explicit: {backend_name} was silently rewritten to an "
         f"in-process worker (broker_url={calls[0].get('broker_url')!r}, "
         f"task_always_eager={calls[0].get('task_always_eager')!r})"
