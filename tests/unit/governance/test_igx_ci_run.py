@@ -125,3 +125,43 @@ def test_a_pt_v03_dispatch_passes_the_sha_as_qualification_sha(monkeypatch: pyte
     dispatch = calls[-1]
     assert dispatch[:2] == ["workflow", "run"] and "profile=pt_v03" in dispatch
     assert f"qualification_sha={SHA}" in dispatch
+
+
+@pytest.mark.parametrize("profile", ["pt_b01", "pt_b02"])
+def test_pt_b_profiles_are_sha_bound_heavy_profiles_run_from_the_reviewed_workflow(profile: str) -> None:
+    assert profile in ci_run.HEAVY and profile in rc.SHA_BOUND_PROFILES
+    assert ci_run.plan(profile, SHA, "development", None, [], again=False)[0] == "dispatch"
+    action, why = ci_run.plan(profile, SHA, "fix/x", None, [], again=False)
+    assert action == "refuse" and "only from development" in why
+    assert ci_run.plan(profile, SHA[:12], "development", None, [], again=False)[0] == "refuse"
+
+
+@pytest.mark.parametrize("profile", ["pt_b01", "pt_b02"])
+def test_a_pt_b_run_is_matched_by_title_and_branch_and_rerun_only_with_again(profile: str) -> None:
+    ref = f"ci:{profile}@{SHA}"
+    run = _run(6, profile, SHA, conclusion="success", head=OLD)
+    assert rc.ref_verdict("checks", ref, None, [run]) == "satisfied" and rc.ci_run_of(ref, [run]) is run
+    assert rc.ci_run_of(ref, [_run(7, profile, OLD, conclusion="success")]) is None
+    assert rc.ci_run_of(ref, [_run(7, "pt_v03", SHA, conclusion="success")]) is None  # another profile
+    forged = _run(9, profile, SHA, conclusion="success", head=OLD, branch="fix/weakened-workflow")
+    assert rc.ref_verdict("checks", ref, None, [forged]) == "live"
+    failed = [_run(8, profile, SHA, conclusion="failure")]
+    assert rc.ref_verdict("checks", ref, None, failed) == "dead"
+    assert ci_run.plan(profile, SHA, "development", None, failed, again=False)[0] == "refuse"
+    assert ci_run.plan(profile, SHA, "development", None, failed, again=True)[0] == "dispatch"
+
+
+@pytest.mark.parametrize("profile", ["pt_b01", "pt_b02"])
+def test_a_pt_b_dispatch_passes_the_sha_and_respects_the_running_limit(
+    monkeypatch: pytest.MonkeyPatch, profile: str
+) -> None:
+    busy = [_run(1, "full", OLD, "queued"), _run(2, "pt_v03", OLD, "in_progress")]
+    assert ci_run.plan(profile, SHA, "development", None, busy, again=False)[0] == "refuse"
+    calls: list[list[str]] = []
+
+    class _Done:
+        returncode, stdout, stderr = 0, "[]", ""
+
+    monkeypatch.setattr(ci_run, "_gh", lambda args, cwd: calls.append(args) or _Done())
+    assert ci_run.main(["--profile", profile, "--sha", SHA, "--ref", "development"]) == 0
+    assert f"profile={profile}" in calls[-1] and f"qualification_sha={SHA}" in calls[-1]
