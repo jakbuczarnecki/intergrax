@@ -234,9 +234,10 @@
         "scripts/governance/iiac_activation_gate.py"
       ],
       "negative_test_id": "NT-KR-08-01",
-      "red_class": "FIX-OPEN",
-      "class_basis": "expected red only on a PR that changes a product path (ACT-N11, train-only); not a baseline red; mapped to the W3 fix task",
+      "red_class": "EXPECTED-RED-UNTIL",
+      "class_basis": "expected red only on a PR that changes a product path (ACT-N11, train-only); not a baseline red; red until the RB-2 rebind of AFS-W4-02; classified by AFS-W3-22",
       "afs_task": "AFS-W3-22",
+      "until_task": "AFS-W4-02",
       "evidence_delta": "AFS-W3-22 at c44eadcab: the 15 registered nodes are green (test_evol_x_real_repo_fresh_clone.py 15 passed with --basetemp=D:/t; test_iiac_activation_gate.py and test_iiac_negative_guards.py passed). The red appears only on a PR that changes a product path (ACT-N11), so a green run on development is not proof of a fix; the row stays FIX-OPEN until the rebind (RB-2 / OD-AF-12, Operator decision) lands or a rebind commit with RED and GREEN evidence is cited."
     },
     {
@@ -1038,6 +1039,7 @@
     "PROVEN-ENV": "environment cause proven by a run (env_proof PROVEN_HERE) with a cited path; may stay red at M3",
     "PENDING-ENV": "ENV by cause but no proof reference yet; pending_reason states what is missing; not allowed to stay red at M3 until proven; owned by AFS-W3-22 (prove or reclassify)",
     "NARROWED": "re-measured smaller (0 < measured_red_count < registered_red_count) but not green; status NARROWED; mapped to a W3 fix task",
+    "EXPECTED-RED-UNTIL": "FIX row whose exact nodes (nodes_enumerated true) are red by design until a later task outside W3 (until_task, after AFS-G2-01) removes the cause; classified by AFS-W3-22; the nodes form the expected-red set of AFS-G2-01; must be FIXED before AFS-W4-04 and AFS-W6-11; any red outside the set fails",
     "FIX-OPEN": "FIX row whose fix is not landed, or not yet confirmed against the registered set (for example KR-07: source fixed, external job not yet shown green); mapped to a W3 fix task",
     "OUT": "excluded by a cited Operator decision (operator_decision); never set by an agent, a candidate is recorded as out_proposal"
   },
@@ -1049,7 +1051,8 @@
     "classified_at_sha": "4c9470ddc",
     "unclassified": 0,
     "counts": {
-      "FIX-OPEN": 8,
+      "EXPECTED-RED-UNTIL": 1,
+      "FIX-OPEN": 7,
       "FIXED": 22,
       "PENDING-ENV": 3,
       "PROVEN-ENV": 7

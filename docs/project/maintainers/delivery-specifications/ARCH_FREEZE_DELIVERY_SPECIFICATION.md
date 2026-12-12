@@ -114,6 +114,7 @@ In scope (all of it is mandatory for `CLOSED`):
 - **GitHub enforcement** – a GitHub branch ruleset that requires every required check for every actor, with no bypass actor, observable through the repository settings API.
 - **LIVE (enforcement)** – GitHub enforcement on `main` (decision AF-SPEC-C3): the ruleset 'Protect main', with no bypass actor, requires every required check including `boundary-gates`; the activation is observed through the repository settings API, a negative trial is blocked and a positive trial is accepted. Nothing is called LIVE before that activation and both trials. `development` has no GitHub-required checks; programmatic enforcement there is never called LIVE and is never claimed equivalent to it.
 - **Checkpoint verification** – the governance test set and the full quality gate, green in a run whose tested tree equals the tree of the checkpoint SHA. Checkpoints: AFS-W2-08 (diagnostic SHA), AFS-G2-01 (G2 candidate), AFS-W4-04 (FCS), AFS-W6-01, AFS-W6-07, AFS-W6-11 (M3) and AFS-W7-02 (FREEZE run at M3). Other tasks verify the behaviour they change (V-PROD, V-GATE); test selection, resource limits and result reuse belong to the Execution Environment, not to this document.
+- **Checkpoint verification contract** – executed by an agent with no Operator-mode environment variable, through the regression-gate workflow (`.github/workflows/unit-tests.yml`) only, on one checkpoint SHA `S` that is a commit of `development` (or the exact head of a branch pushed at `S`): (1) governance test set: the `Regression gate / governance-fast` job of the `push` run on `development` whose `headSha` is `S` concludes `success` and uploaded the artifact `governance-fast-<S>-<run>-<attempt>` (JUnit); (2) full quality gate: `uv run python -m scripts.governance.igx_gov ci-run --profile full --sha S --ref <development, or the branch whose remote head is S>` dispatches (or reuses) the run named `ci full @ S`, which concludes `success`; the goal wait is `ci:full@S`. Tested tree: both runs report `headSha` = `S`, so the tested tree is `git rev-parse S^{tree}`. Evidence artifact: a checkpoint verification run record naming `S`, its tree id, both run ids and URLs, both conclusions and the JUnit digest; it is never a local claim. If no `push` run of `governance-fast` exists for `S` (the workflow path filter skips a docs-only commit), `S` is not a valid checkpoint and a commit that has the run is chosen; no run at another SHA stands in for it. The heavy qualification directories of PT-V03 are not part of checkpoint verification and keep their own runs.
 
 ### 1.9 Contract classes (referenced from task blocks)
 
@@ -239,11 +240,11 @@ Parallelism: only the **Depends** fields and the stage entry criteria order task
 - **Legacy refs:** T-AF2-RED-CLASSES, KR-01..KR-28.
 - **Goal:** every known red is classified and only ENV/OUT classes may survive to M3.
 - **Scope:** known-red register KR-01..KR-28; red-class definitions; classification gate; CMP order-dependent reds (G-24).
-- **Requirements:** each KR entry has class (FIXED, PROVEN-ENV, NARROWED→FIX task, OUT); unclassified = 0; every non-ENV/OUT red has a W3 fixing task (AFS-W3-22).
+- **Requirements:** each KR entry has class (FIXED, PROVEN-ENV, NARROWED→FIX task, OUT, or EXPECTED-RED-UNTIL); unclassified = 0; every non-ENV/OUT red has a W3 fixing task (AFS-W3-22), except a row of class EXPECTED-RED-UNTIL. EXPECTED-RED-UNTIL is reserved for a red that is red by definition until a named later task lands: the row names that task (`until_task`, a task outside W3), enumerates its exact failing nodes, and is owned by that task, not by AFS-W3-22. The class tolerates the red only until `until_task`; it never survives that task and never reaches M3.
 - **Contracts:** C-GATE (classification gate fails on unclassified red); I-8.
 - **Depends:** none.
 - **Results:** classified register; red-class gate.
-- **Acceptance:** register validates; unclassified = 0; every red without ENV/OUT class maps to AFS-W3-22.
+- **Acceptance:** register validates; unclassified = 0; every red without ENV/OUT class maps to AFS-W3-22, except a row of class EXPECTED-RED-UNTIL, which maps to its `until_task` and carries its exact node set (nodes_enumerated = true).
 - **Evidence:** V-GATE; register diff.
 - **Sources:** FRZ-CMP, FRZ-REG families.
 
@@ -275,11 +276,11 @@ Parallelism: only the **Depends** fields and the stage entry criteria order task
 - **Legacy refs:** PT-V02, PT-V03, PT-V04, PT-V05, PT-V06, PT-B01, PT-B02.
 - **Goal:** diagnostic baseline of the full verification set before G2.
 - **Scope:** diagnostic verification runs V02–V05; baseline runs B01/B02. PT-V03 comprises the complete, explicitly named qualification sets `tests/qualification/harness_01` and `tests/qualification/ebh_5`, each run as a whole directory; the unnamed "etc." of the legacy wording adds no run. PT-V06 (ticket-approval validator replay) is withdrawn because PR #1345 retired its subject; it is not run and does not count as PASS evidence. Every other run stays required.
-- **Requirements:** each run recorded with SHA and exit codes; every failure classified (AFS-W2-05) or assigned to a W3 task.
+- **Requirements:** each run recorded with SHA and exit codes; every failure classified (AFS-W2-05) or assigned to a W3 task; checkpoint verification (section 1.8, checkpoint verification contract) at the diagnostic SHA.
 - **Contracts:** C-RUN.
 - **Depends:** none.
-- **Results:** run records.
-- **Acceptance:** all runs recorded; 0 unassigned failures; PT-V04, PT-B01, PT-B02 complete before AFS-G2-01.
+- **Results:** run records; checkpoint verification run record.
+- **Acceptance:** all runs recorded; 0 unassigned failures; checkpoint verification green at the diagnostic SHA; PT-V04, PT-B01, PT-B02 complete before AFS-G2-01.
 - **Evidence:** V-RUN.
 - **Sources:** QUALIFICATION_SPEC §5.4.
 
@@ -336,7 +337,7 @@ Parallelism: only the **Depends** fields and the stage entry criteria order task
 
 **Entry:** spec baseline. AFS-W3-01 precedes AFS-W3-02, which precedes every other W3 task.
 **Stage-wide contracts:** C-PROD; Q3 red-first: the RED test fails for the real reason at the prefix commit and is GREEN after the change; the task's regression scope stays green; where the criterion is a prohibition a negative test exists. **Stage-wide evidence:** V-PROD.
-**Exit:** every W3 task accepted; the 12 OP-B rows settle to RED_AT_PREFIX with complete red-first evidence and the pre-G2 phase check passes 12/12 (AFS-W3-24); no unclassified red; every known red without ENV/OUT class fixed.
+**Exit:** every W3 task accepted; the 12 OP-B rows settle to RED_AT_PREFIX with complete red-first evidence and the pre-G2 phase check passes 12/12 (AFS-W3-24); no unclassified red; every known red without ENV/OUT class fixed, except the rows of class EXPECTED-RED-UNTIL, whose exact node set is the expected-red set of AFS-G2-01 and is owned by its `until_task`.
 
 Landing order (hard dependencies): 043-B → 043-C → {043-N, 043-F, 051-C}; 043-I → 043-M; 043-C → 043-M; 051-N → 051-F → 051-G → 078-C; 051-A after {043-A, 043-B, 043-C, 043-J, 043-N, 051-C, 051-N, 078-C}; 078-D after 051-A; 078-E after 051-F.
 
@@ -600,7 +601,7 @@ Landing order (hard dependencies): 043-B → 043-C → {043-N, 043-F, 051-C}; 04
 - **Contracts:** stage-wide.
 - **Depends:** AFS-W2-05.
 - **Results:** fixed rows; updated register.
-- **Acceptance:** each row FIXED (RED/GREEN) or reclassified with evidence.
+- **Acceptance:** each row FIXED (RED/GREEN) or reclassified with evidence; a row red by definition until a later task (KR-08, ACT-N11, until AFS-W4-02) may instead be classed EXPECTED-RED-UNTIL with that task and its exact node set; no other row may.
 - **Evidence:** stage-wide; register diff.
 - **Sources:** known-red register; FRZ-CMP, FRZ-REG.
 
@@ -731,7 +732,7 @@ Landing order (hard dependencies): 043-B → 043-C → {043-N, 043-F, 051-C}; 04
 - **Legacy refs:** RW_PLAN section 15, CI-HEAD-RUN, EXPECTED-RED-PROBE, S1.6 dispositions.
 - **Goal:** one candidate SHA meets every G2 entry condition.
 - **Scope:** candidate SHA on `development`.
-- **Requirements:** SCOPE predecessors satisfied (AFS-W2-12, PT-V04, PT-B01/B02 via AFS-W2-08); pre-G2 phase check 12/12 (AFS-W3-24); every W3 task landed; every W3G deliverable merged; closed-world `strict-certify` exit 0; PT-G01 gates green; CI head run green except the exact expected-red set (ACT-N11 red until RB-2), defined by the expected-red probe; S1.6 dispositions recorded; absorbed scope landed or dispositioned (AFS-W3-23).
+- **Requirements:** SCOPE predecessors satisfied (AFS-W2-12, PT-V04, PT-B01/B02 via AFS-W2-08); pre-G2 phase check 12/12 (AFS-W3-24); every W3 task landed; every W3G deliverable merged; closed-world `strict-certify` exit 0; PT-G01 gates green; CI head run green except the exact expected-red set (ACT-N11 red until RB-2), defined by the expected-red probe and equal to the union of the node sets of the register rows of class EXPECTED-RED-UNTIL (any other red node fails this condition); S1.6 dispositions recorded; absorbed scope landed or dispositioned (AFS-W3-23).
 - **Contracts:** C-RUN.
 - **Depends:** W3, W3G, AFS-W2-04, AFS-W2-06, AFS-W2-08, AFS-W2-10, AFS-W2-12.
 - **Results:** readiness record listing each condition with evidence.
@@ -777,7 +778,7 @@ Landing order (hard dependencies): 043-B → 043-C → {043-N, 043-F, 051-C}; 04
 - **Contracts:** C-DEC; C-AUD; Q2.
 - **Depends:** AFS-W4-01 PASS.
 - **Results:** IIAC-GOV-1 manifest; RB-2 phase records.
-- **Acceptance:** IIAC IN_FORCE bound to G2; IIAC-GOV-1 PASS; validators exit 0.
+- **Acceptance:** IIAC IN_FORCE bound to G2; IIAC-GOV-1 PASS; validators exit 0; every EXPECTED-RED-UNTIL AFS-W4-02 row of the known-red register (KR-08) is FIXED with its nodes green at the post-rebind SHA.
 - **Evidence:** V-DEC; validator output.
 - **Sources:** N9; OD-AF-12.
 
@@ -794,7 +795,7 @@ Landing order (hard dependencies): 043-B → 043-C → {043-N, 043-F, 051-C}; 04
 #### AFS-W4-04 FCS product-freeze confirmation
 - **Legacy refs:** FCS rung.
 - **Goal:** the product freeze is confirmed by the deciding authority.
-- **Requirements:** IIAC activation validator reports IN_FORCE (exit 0); checkpoint verification (section 1.8) green at the FCS SHA; held paths equal G2.
+- **Requirements:** IIAC activation validator reports IN_FORCE (exit 0); checkpoint verification (section 1.8) green at the FCS SHA; held paths equal G2; the known-red register has no row of class EXPECTED-RED-UNTIL that is not FIXED.
 - **Contracts:** C-DEC; I-3, I-9.
 - **Depends:** AFS-W4-03.
 - **Results:** ladder row FCS.
@@ -1076,7 +1077,7 @@ Landing order (hard dependencies): 043-B → 043-C → {043-N, 043-F, 051-C}; 04
 - **Requirements:** product tree = G2; EDER ready (AFS-W2-03); known-red only ENV/OUT.
 - **Depends:** AFS-W6-04, AFS-W5-01, AFS-W5-03, AFS-W5-04, AFS-W5-06, AFS-W2-02 (D01, D05, D07), AFS-W6-02, AFS-W6-10, AFS-W6-09, AFS-W5-12, AFS-W2-03; soft: AFS-W6-05, AFS-W6-06, AFS-W6-01.
 - **Results:** M3 pin; B6 verdict.
-- **Acceptance:** M3 pinned; product tree equals G2; independent B6 PASS; known-red set contains no FIX row.
+- **Acceptance:** M3 pinned; product tree equals G2; independent B6 PASS; known-red set contains no FIX row and no EXPECTED-RED-UNTIL row.
 - **Evidence:** V-RUN; V-AUD.
 - **Sources:** N1, N2, N3.
 
