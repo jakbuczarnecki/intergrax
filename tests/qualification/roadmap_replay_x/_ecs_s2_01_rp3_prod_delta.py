@@ -138,3 +138,46 @@ ECS_S2_01_RP3_PROD_DELTA_BATCHES: Final[tuple[tuple[str, str, str], ...]] = (
         _EV_IMPACT_MAP,
     ),
 )
+
+# Revision of `development` (#1726) that contains #1725; the rows below were checked at it.
+ECS_S2_01_RP3_A07_QUALIFICATION_HEAD: Final[str] = "cee8531e6b5f5fafca20ce15b47c2d618cd861a4"
+
+ECS_S2_01_RP3_A07_PROD_DELTA_BATCHES: Final[tuple[tuple[str, str, str], ...]] = (
+    (
+        "applications/local_workspace_application/hosting/foreground.py",
+        "ECS-S5-13-A07 #1725: the hosted foreground runner captures the built app through "
+        "on_app_built and passes the hosted supervisor a DeferredAppActiveWorkController over it, "
+        "so the hosted shutdown drains the sync worker; an idle controller before the app exists",
+        "applications/local_workspace_application/tests/hosting/test_hosted_sync_runtime_drain.py",
+    ),
+    (
+        "applications/local_workspace_application/hosting/profile.py",
+        "ECS-S5-13-A07 #1725: the hosted profile, its runtime factory and the runtime carry an "
+        "optional on_app_built callback, invoked with the built app; default None, no behaviour "
+        "change without it",
+        "applications/local_workspace_application/tests/hosting/test_hosted_sync_runtime_drain.py",
+    ),
+    (
+        "applications/local_workspace_application/hosting/runtime.py",
+        "ECS-S5-13-A07 #1725: the hosted runtime calls on_app_built with the built app before serving; default None",
+        "applications/local_workspace_application/tests/hosting/test_hosted_sync_runtime_drain.py",
+    ),
+    (
+        "applications/local_workspace_application/serving/workspace_routes.py",
+        "ECS-S5-13-A07 #1725: the mounted app registers its owned sync worker as "
+        "queue_active_work_sources, which the hosted shutdown stops, drains and cancels; no route "
+        "changed",
+        "applications/local_workspace_application/tests/hosting/test_hosted_sync_runtime_drain.py",
+    ),
+    (
+        "applications/local_workspace_application/tests/hosting/test_hosted_sync_runtime_drain.py",
+        "ECS-S5-13-A07 #1725: new test file, the witness itself (drain, refusal of new claims, "
+        "grace period, mounted-app registration, foreground wiring)",
+        "applications/local_workspace_application/tests/hosting/test_hosted_sync_runtime_drain.py",
+    ),
+    (
+        "applications/local_workspace_application/tests/hosting/test_hosted_foreground.py",
+        "ECS-S5-13-A07 #1725: the test double accepts the new on_app_built keyword; no assertion changed",
+        "applications/local_workspace_application/tests/hosting/test_hosted_foreground.py",
+    ),
+)

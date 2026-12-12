@@ -3,6 +3,7 @@
 - Specification: docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md
   (ECS-S2-01 R10, acceptance C-GATE, invariant I-3, rule Q6).
 - Base revision (`development`): `5da1f1462bfc8168581bba5ccc2b21e5b0f11160` (contains `8120018b3`, #1717).
+- Merged before delivery: `development` at `cee8531e6b5f5fafca20ce15b47c2d618cd861a4` (#1726), which adds #1725 (`b1d6fa20b`).
 - Last re-pin: REPIN_2.md (#1693, merge `121b20632`), measured at `d0f2a205eba21aa52e36baac7816b1afe5bf15bc`.
 - `REPIN_2.md` and `REPIN_2_INDEPENDENT_VERDICT.md` are not edited. This record was produced by the implementer; it
   is not an independent verification.
@@ -95,7 +96,7 @@ No gate, assertion, tolerance or negative control is removed or relaxed. Classif
 Paths: `git diff --name-only d0f2a205e..5da1f1462 -- intergrax agents applications` lists 43 paths (35 of them since
 the REPIN_2 merge `121b20632`; the other eight were changed between `d0f2a205e` and it). Each path was checked for a row
 written for its latest change: the row exists and its qualification head contains the latest commit of the path, or the
-row names that change. 19 rows for 18 paths were added in
+row names that change. 19 rows for 18 paths were added (plus 6 for #1725, see the update below) in
 `tests/qualification/roadmap_replay_x/_ecs_s2_01_rp3_prod_delta.py` (head = the base; the product tree of the base is the
 tree of this branch), wired in `_prod_delta_disposition.py`. `graph_executor.py` has two rows (#1708 and #1715).
 
@@ -151,6 +152,26 @@ rows for #1692; `business_outcome_webhook_verifier.py`: the net change is the `c
 which its AFS-W2-09 row states), or the row's qualification head contains the latest change (AFS-W2-08/09, AFS-W3-22
 rows, `model_call_runtime_evidence_adapter.py`, `canonical_tool_dispatch.py`, `hook_runtime_guard.py` and others, 25 paths
 of the 43).
+
+## Update at `cee8531e6` (#1725, ECS-S5-13-A07)
+
+#1725 changed six paths under `applications/local_workspace_application/` (the coordinator named five; the sixth is
+`tests/hosting/test_hosted_foreground.py`, whose test double gains the `on_app_built` keyword). The diff was read; six
+rows were added in the module `_ecs_s2_01_rp3_prod_delta.py` as a second batch with head `cee8531e6` (the merge
+commit of this branch cannot name itself; the product tree equals `cee8531e6`). Witness: `test_hosted_sync_runtime_drain.py`
+(drain at shutdown, refused new claims, grace period, worker registered on the mounted app, foreground wiring) and
+`test_hosted_foreground.py`. Total rows of this record: 25 for 24 paths (`graph_executor.py` has two).
+
+COMPAT-X: the fresh-process inventory at the merged tree is unchanged (raw 7585, surfaces 2086, exclusions 5499,
+legacy-projected 1989, fingerprint `7d517b61...`, no added or removed candidate, same nine moved exclusion ids); the
+LKW application tree is outside the scanned roots. No re-pin was needed for #1725.
+
+Runs at the merged tree (this branch after merging `cee8531e6`): `test_compat_x_pdc_x_p7_repin_delta.py`,
+`test_compat_x_inventory_gates.py` and the 6 replay-x files, one process: exit 0, 142 passed (64 s); the two LKW
+witness files: exit 0, 12 passed. The 368-pass run of all 21 compat-x files covers the tree before this merge
+(commit `f91c558af`, base `5da1f1462` plus this record); the merge changed no compat-x file or pin.
+After the merge the static check (every path changed since the re-pin base has a row) is part of
+`test_ec03_prod_delta_disposition.py` and passed; no path remains unscoped at `cee8531e6`.
 
 ## Answers to the verdict of REPIN_2
 
