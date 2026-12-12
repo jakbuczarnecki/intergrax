@@ -4,51 +4,47 @@ Specification: `docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMP
 
 This is a producer record. It writes no independent verdict: every row changed here is marked `PENDING_REVERIFICATION` in `W4_ACCOUNTING.jsonl` and its old verdict is kept only as history under `superseded`. Row data: `W4_CLOSURE_CORRECTIONS.jsonl` (append-only; the ECS-S3-05 and ECS-S3-06 files and the earlier verdict records are unchanged). No finding, impact or qualification status is changed, and no decision is taken or signed.
 
-## Test run (evidence for A4-005, A2-044, A2-046, A6-005, A3-023, A3-017)
+## Final test run (evidence the corrected rows rely on)
 
-- Revision: `origin/development` `4cc2afcb9f384ca3ab8a3b541b22d408307167a2` plus the documentation edits of this change (docs only; no product code is touched).
-- Environment: `uv sync --extra dev --extra dev-unit-cert` (repo-defined certification environment; a plain venv lacks `fastmcp`).
-- Command: `uv run --no-sync pytest -p no:xdist -q --tb=short <61 targets>` (one run; targets in `W4_CLOSURE_RUN_TARGETS.txt`; directory runs are refused by the harness, so the HARNESS_FINAL section 13 directories are listed file by file).
-- Result: 592 passed, 1 failed, 2 warnings, 906 s. Output: `W4_CLOSURE_RUN_LOG.txt`.
-- The one failure, `tests/qualification/session_01/test_session_01_qualification_batch.py::test_session_01_full_qualification_batch`, runs a subprocess whose inner node `tests/integration/applications/test_unified_execution_entry_j3.py::test_worker_checkpoint_resume_via_queue_payload` raises `IntegrationConfigurationError: long-running notification requires an injected adapter or explicit notify_channel`. It is unreachable from this diff (documentation only) and is no node of any row here; it is reported as a pre-existing defect and not repaired (no baseline run was made). It bears on the HARNESS_FINAL section 13 session_01 selection, which is why A3-017 keeps its blocker rather than claiming that selection as green.
-- `igx_goal test-record` was not run: the run was made without a junit file, and the tree changed afterwards.
+- Revision: `83ede9772d6b8bcdad344673460bc90692a9a460` (this branch after merging `origin/development`, which holds PR 1665 and PR 1663). The worktree was clean (everything committed) when the run started; the later commit adds only the evidence files of `run/`, the W6 note, this record and the regenerated accounting. A clean checkout here means a clean worktree of the branch at that commit, not a second clone.
+- Environment: `uv sync --extra dev --extra dev-unit-cert` (repo-defined certification environment), `pytest -p no:xdist`, one run, bounded (`igx_bounded.py`, task `s3-09-final4`), no broad run. Targets: the files and nodes of `W4_CLOSURE_RUN_TARGETS.txt` plus `tests/qualification/enterprise_campaign/s3_09/test_ecs_s3_09_w4_accounting.py`. The goal engine claim was made before the run (`test-claim`, answer `run`).
+- Result: **738 passed, 2 failed, 2 warnings, 624 s** (`run/final_pytest.log`, junit `run/final_junit.xml`, per module `run/PER_FILE_RESULTS.md`, sha256 `run/SHA256SUMS.txt`). A second small run of `test_runtime_intelligence_contracts.py`: 9 passed (`run/w6_contracts_junit.xml`).
+- Two earlier launch attempts (`s3-09-final2`, `s3-09-final3`) never started pytest (a path error in the launcher script); no number from them is cited anywhere.
+- The 2 failures are in `tests/unit/runtime/architecture/test_enterprise_scale_resilience_w2_dependency_isolation_inventory.py`: `test_integration_breaker_call_sites_are_bounded` (source scan finds `IntegrationCircuitBreaker(` in `intergrax/integrations/registry/circuit_breakers.py`) and `test_llm_adapter_exposes_provider_dependency_seams` (expects `def _execute(` in the LLM adapter source). That file was added only as a candidate for the unrecoverable W4 T4-T9 lists; no row in this change relies on it, and my diff touches no product code, so the failures are pre-existing source drift of W2 inventory tests, owner: the ENTERPRISE-SCALE-RESILIENCE W2 owner (reported, not repaired). Its other 5 tests passed.
+- `test_session_01_full_qualification_batch` (red in the first run at `4cc2afcb9`) is green now. It was red because its inner node `tests/integration/applications/test_unified_execution_entry_j3.py::test_worker_checkpoint_resume_via_queue_payload` raised `IntegrationConfigurationError: long-running notification requires an injected adapter or explicit notify_channel`: a defect of that J3 test on development (owner: the unified-execution-entry J3 owner), fixed by PR 1665 (`f2b0667c2`), which is in the tested revision. The old log `W4_CLOSURE_RUN_LOG.txt` and the earlier 61-target list are history of that first run.
+- `test-record` is made with `run/final_junit.xml` and the same target list after this commit.
+
+## A2-046 reconstruction
+
+`W7_RUN4_RECONSTRUCTION.md`: at the W7 START_HEAD `f972fecee` the identity and tenant files give 41 passed and 8 failed (plus 50 passed in B4); recorded run #4 was 80 passed and 7 failed. The 8 failures are classified by theme (BG-01 test drift, host task resume lineage, celery absent in the incomplete environment) and are green at the tested revision, but the reconstruction is not run #4, so A2-046 is an exact blocker (D-2, Operator) and not a requalification pass.
 
 ## Per row: old state, new state, evidence
 
-See `W4_CLOSURE_CORRECTIONS.jsonl` (fields `old_state`, `new_state`, `evidence`) for the full text with file and line. Summary:
+Every changed row keeps its earlier disposition visible under `superseded` and names the verdicts that failed it under `closure_correction.failed_verdicts`; the changed rows are `PENDING_REVERIFICATION`, nothing here is a verdict.
 
 | Finding | Old | New | Evidence |
 |---|---|---|---|
-| EQOA-A8-012 | EXACT_BLOCKER (stale), REJECTED | DELIVERED_FIX | PROOF_RECEIPTS.md lines 37-43; AF-PKG-D7 (register line 353); retention period stays an open item of AFS-W2-02 (D06), outside this row |
-| EQOA-A4-005 | BLOCKED, REJECTED | REQUALIFICATION_RUN_PASS | `tests/unit/test_dependency_governance.py` passed at `4cc2afcb9` (contains fix `d7f35e9b5`) |
-| EQOA-A3-023 | DELIVERED_EARLIER, REJECTED | CORRECTED_NOW | Freeze acceptance checklist: FRZ-REL-07 closer cell lists TOOL-LIFE-X; FRZ-REG-01..09 closer cell QUAL-X limited to Population A; checklist parsers passed |
-| EQOA-A2-046 | DELIVERED_EARLIER with blocker, REJECTED | REQUALIFICATION_RUN_PASS (scoped replacement) | Run #4 selection unrecoverable (append-only W7 note); candidate files re-run, 0 failed |
-| EQOA-A2-044 | DELIVERED_EARLIER with blocker, REJECTED | REQUALIFICATION_RUN_PASS (scoped replacement) | Named W4 T1-T3 and T10 files, W5 suite files and the six W6 files re-run, 0 failed; T4-T9 file lists and T11 totals are not reproduced |
-| EQOA-A6-005 | DELIVERED_FIX, unverified | DELIVERED_FIX, checkable | `digests.py` lines 31-58, 60, 75, 175; six named test nodes, all passed |
-| EQOA-A8-005 | DELIVERED_EARLIER, unverified | DELIVERED_EARLIER, checkable | Per item file and line list; pointer line added to AGENT_CONTRACTS_AND_ASSEMBLY.md |
-| EQOA-A8-008 | DELIVERED_EARLIER, unverified | DELIVERED_EARLIER, checkable | AUTONOMOUS_WORK.md lines 139-154; CAPABILITY_CATALOG_AND_DISCOVERY.md line 204 |
-| EQOA-A2-033 | DELIVERED_EARLIER (label), REJECTED | EXACT_BLOCKER, label corrected | Decision D-2, owner Operator, consumed by ECS-S3-14 and ECS-S7-07; no settling decision exists |
-| EQOA-A2-036 | DELIVERED_EARLIER (label), REJECTED | EXACT_BLOCKER, label corrected | Operator re-affirmation H11 / DP-07 (reserved class qualification statuses), consumed by ECS-S7-07 |
-| EQOA-A3-017 | DELIVERED_EARLIER (label), REJECTED | EXACT_BLOCKER, label corrected | Row U pause and resume parity: delivery under FRZ-HRN-08 (PDC-X) or D-4 / D-2 decision, consumed by ECS-S7-07 |
+| EQOA-A8-012 | EXACT_BLOCKER (stale), REJECTED | DELIVERED_FIX | PROOF_RECEIPTS.md lines 37-43; AF-PKG-D7 (register line 353) |
+| EQOA-A4-005 | BLOCKED, REJECTED | REQUALIFICATION_RUN_PASS | `tests/unit/test_dependency_governance.py` passed in the final run |
+| EQOA-A3-023 | DELIVERED_EARLIER, REJECTED | CORRECTED_NOW | Freeze acceptance checklist FRZ-REL-07 and FRZ-REG-01..09 closer cells; parsers passed |
+| EQOA-A2-046 | DELIVERED_EARLIER then scoped pass, REJECTED twice | EXACT_BLOCKER, D-2 (Operator), revision `9c16dd418` | `W7_RUN4_RECONSTRUCTION.md`; run logs in `run/` |
+| EQOA-A2-044 | DELIVERED_EARLIER then scoped pass, REJECTED twice | REQUALIFICATION_RUN_PASS as far as producible plus a confirmed evidence gap (T4-T9 and T11 file lists were never recorded in tracked files; searched the W4, W5 and W6 records, roadmap rows, tracked paths and `git log --all -S` at `9c16dd418`); the W6 omission is closed by an append-only note with 10, 9, 7, 6, 11 and 9 passed (52 with the gate) | `run/PER_FILE_RESULTS.md`; W6 record note |
+| EQOA-A6-005 | DELIVERED_FIX, unverified | DELIVERED_FIX, checkable | `digests.py`, six named test nodes passed |
+| EQOA-A8-005 | DELIVERED_EARLIER, unverified | DELIVERED_EARLIER, checkable | per item file and line list |
+| EQOA-A8-008 | DELIVERED_EARLIER, unverified | DELIVERED_EARLIER, checkable | AUTONOMOUS_WORK.md lines 139-154 |
+| EQOA-A2-033 | DELIVERED_EARLIER (label), REJECTED | EXACT_BLOCKER, D-2 per register row, revision `9c16dd418` named | `W4_BLOCKER_CHECK.jsonl` |
+| EQOA-A2-036 | DELIVERED_EARLIER (label), REJECTED | EXACT_BLOCKER, Operator re-affirmation H11 / DP-07, revision `9c16dd418` named | `W4_BLOCKER_CHECK.jsonl` |
+| EQOA-A3-017 | DELIVERED_EARLIER (label), REJECTED | FRZ-HRN-03..07 node-id mapping produced (`FRZ_HRN_03_07_NODE_MAP.jsonl`: 149, 102, 83, 68, 0 nodes, collected at `e1214d12e`); one remaining item (row U pause and resume parity): one revision `9c16dd418`, one unblocker (D-2 accepted limitation), one owner (Operator; delivery stays with PDC-X under DP-38) | `W4_BLOCKER_CHECK.jsonl` |
 
-An exact blocker is not a spec 1.8 disposition and is not counted as one.
+HRN-04 has no test named in section 7, so its assignment of gate files is the producer's; HRN-07 is superseded and has no test.
 
-## How the totals meet each text
+## Totals (both stated)
 
-- Stage exit text: "a disposition or an exact blocker naming a reserved decision": every one of the 186 rows carries either a spec 1.8 disposition or an exact blocker with owner; A2-033, A2-036 and A3-017 now name the decision and the consuming task.
-- Item acceptance (174/174 dispositioned, exact blockers listed separately): the count of rows with a spec 1.8 disposition and the list of exact-blocker rows are computed in `W4_ACCOUNTING_SUMMARY.json` (`rows_with_spec_1_8_disposition`, `rows_exact_blocker_listed_separately`) and shown in `W4_ACCOUNTING_RECORD.md`. Counted that way the acceptance is not met while exact-blocker rows remain; they are listed separately and wait for the decisions named above, settled by ECS-S7-07. This record does not turn an exact blocker into a pass (Q6).
+From `W4_ACCOUNTING_SUMMARY.json`: 186 unique rows; 174 W4-routed and 12 listed for S5 tasks. Of the 174: **145 carry a spec 1.8 disposition and 29 are exact blockers**, listed separately (an exact blocker is not a disposition). 174/174 is therefore not claimed as dispositions. The 8 BLOCKS rows (A1-017, A2-001, A2-002, A2-017, A3-021, A4-003, A7-005, A7-029) are unchanged. Earlier dispositions: 34 rows, **29 unchanged and 5 superseded** (A2-033, A2-036, A2-044, A2-046, A3-017); A8-005 and A8-008 keep their disposition and only gained checkable evidence.
 
-Computed after the regeneration (`build_w4_accounting.py`): 186 rows, 186 unique; 174 W4-routed and 12 listed for S5 tasks. Of the 174 W4-routed rows, 146 carry a spec 1.8 disposition and 28 are exact-blocker rows (EXACT_BLOCKER 18 plus BLOCKED 10 in the whole table, the S5-listed rows carry neither), listed separately in the record. So the stage exit text is met (disposition or exact blocker for 174/174) and the item acceptance text (174/174 dispositioned) is not, until the named decisions are settled by ECS-S7-07. Independent verdicts now valid: 128 CONFIRMED and 35 CONFIRMED_SCOPED; the 8 REJECTED are gone from the count because their rows changed and wait for re-verification. The 8 BLOCKS_ARCH_FREEZE impacts are unchanged (A1-017, A2-001, A2-002, A2-017, A3-021, A4-003, A7-005, A7-029).
+## Blocker check (all 29)
 
-Earlier dispositions: 34 rows, 29 unchanged (DELIVERED_EARLIER). The 5 rows the brief names changed on purpose: A2-033, A2-036, A3-017 (label DELIVERED_EARLIER corrected to EXACT_BLOCKER) and A2-044, A2-046 (REQUALIFICATION_RUN_PASS).
-
-## Re-check of the 14 consequence routes to ECS-S7-07
-
-All 14 (A1-018, A2-037, A2-038, A2-040, A3-007, A3-008, A3-010, A3-022, A3-025, A6-002, A6-006, A7-019, A7-025, A8-013) name the missing input, what unblocks it and an owner. Remaining weaknesses, not changed here (the routes are in the builder table, settled by ECS-S7-07):
-
-- Named decision id: A2-037, A2-038, A3-007, A6-002 name D-5. A6-006 (.github automation) and A7-025 (delegation re-affirmation) name an Operator-authorized action without an id.
-- Owner is a role, not a person: ARCH-FREEZE (A3-008, A3-010, A3-022, A3-025, A7-019, A8-013), SKILL-X owner (A2-040), DIST-SCALE-X stage owner (A1-018). A3-008/010/022/025 and A7-019 need a checklist amendment (DP-34 sub-row split), a producible document change rather than an Operator decision.
-- No evidence file: A1-018, A2-037, A3-007, A6-002.
+`W4_BLOCKER_CHECK.jsonl` holds one entry per exact blocker with revision `9c16dd418`, input class (21 reserved decisions, 8 external inputs), the decision id or input, owner, unblocker and the result of the doable-work check; the builder fails if a blocker has no check. Rows where doable work was considered and rejected: A4-011 and A8-014 (owner assignment or classification is the owner's modelling decision), A5-006 (schema change of another owner), A6-001 (depends on the A6-002 and A6-006 blockers), A3-017 (the node map was produced; the pause entry point is product code). A5-008, A3-002 and A7-035 wait for a scripts ticket or the freeze SHA (D-5). The 14 ECS-S7-07 routes (A1-018, A2-037, A2-038, A2-040, A3-007, A3-008, A3-010, A3-022, A3-025, A6-002, A6-006, A7-019, A7-025, A8-013) are unchanged here and still carry the weaknesses named in F-6 of the final re-verification: owner roles instead of persons and four without an evidence file.
 
 ## Changes outside the directory and requests
 
