@@ -5,7 +5,7 @@ Base: `development` at 4cc2afcb9 (AFS-W3-18 and AFS-W3-19 merged). First run at 
 
 ## Run
 
-Superseded: the first run (6003cb0db) and its single failure (`test_rag_retrieve.py::test_rag_retrieve_diagnostics_include_graph_trace_fields`, missing `langchain_core`) are history; that file is no longer mapped (NT-14 maps the step-metadata test and `test_rag_source_scope_seal.py`). The current run is under "Fourth revision" below (255 passed (roadmap_replay_x files, matrix registry and tracked negatives, NT-13 and projection tests, hook tenant tests, emitter gate tests, directory-prefix test), before the final development merge; after the merge (PR 1684, 1685 included): 182 passed (roadmap_replay_x files, emitter gate tests, matrix registry, hook tenant tests)).
+Latest run: see "Fifth revision", paragraph "Run"; the counts in this paragraph and in earlier revisions are history. Superseded: the first run (6003cb0db) and its single failure (`test_rag_retrieve.py::test_rag_retrieve_diagnostics_include_graph_trace_fields`, missing `langchain_core`) are history; that file is no longer mapped (NT-14 maps the step-metadata test and `test_rag_source_scope_seal.py`). The current run is under "Fourth revision" below (255 passed (roadmap_replay_x files, matrix registry and tracked negatives, NT-13 and projection tests, hook tenant tests, emitter gate tests, directory-prefix test), before the final development merge; after the merge (PR 1684, 1685 included): 182 passed (roadmap_replay_x files, emitter gate tests, matrix registry, hook tenant tests)).
 
 ## Scenario results
 
@@ -134,3 +134,4 @@ Capacity publishers: the `"harness"` tenant default is removed (`events.py`, and
 
 NT-13 stays CONDITIONAL, NOT PASSED, for the delegated correlation value only.
 
+Run (fifth revision): one run of the targeted files (changed behaviour, dependents, matrix registry and tracked negatives, hook tenant, emitter gate, NT-14, directory-prefix): 388 passed, 11 failed. 3 of the failures are tracked negatives run without the optional extras; those nodes pass with `--extra dev-ci --extra llm-langchain-ollama` (4 passed). The other 8 fail identically on `development` (5 task control tests in `test_task_control_bypass_closure.py` and `test_task_control_host_composition.py`, 3 in `test_capacity_events_gate.py`). Replay-X files: 56 passed (exit gates, prod delta disposition, scoped path) and 8 passed (counter integrity, run alone). Evidence run for the new replay rows at 997845b37: 82 passed.

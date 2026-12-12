@@ -178,11 +178,16 @@ def _allow_unqualified_lab_memory(monkeypatch: pytest.MonkeyPatch) -> None:
 
         return _call
 
-    for module, name in (
-        (environment_wiring, "resolve_memory_platform_wiring"),
-        (memory_wiring, "build_session_manager_from_environment"),
-    ):
-        monkeypatch.setattr(module, name, _as_lab(getattr(module, name)))
+    monkeypatch.setattr(
+        environment_wiring,
+        "resolve_memory_platform_wiring",
+        _as_lab(environment_wiring.resolve_memory_platform_wiring),
+    )
+    monkeypatch.setattr(
+        memory_wiring,
+        "build_session_manager_from_environment",
+        _as_lab(memory_wiring.build_session_manager_from_environment),
+    )
 
 
 def _host_tool_context(*, fairness: bool, tenant_id: str) -> ToolWiringContext:
