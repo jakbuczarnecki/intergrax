@@ -1,0 +1,183 @@
+{
+  "after": {
+    "blob": "19e3daa1a725a1bba72db558c9bbae8a7c13bc73",
+    "by_lifecycle_state": {
+      "CLOSED": 6,
+      "INGESTED": 875,
+      "TRIAGED": 192
+    },
+    "by_triage_blocker": {
+      "AUDIT_NEED_UNDECIDED": 482,
+      "CLOSURE_CONDITION_TEMPLATE": 825,
+      "IMPACT_UNKNOWN": 489,
+      "SEVERITY_UNRATED": 37,
+      "TRACK_UNCLASSIFIED": 423
+    },
+    "commit": "b791a25aabc0bf62111cf157522d9cde20d311cb"
+  },
+  "before": {
+    "blob": "d6b46b9d837875cb5c90fce80ddf17446aebca67",
+    "by_lifecycle_state": {
+      "INGESTED": 878,
+      "TRIAGED": 195
+    },
+    "by_triage_blocker": {
+      "AUDIT_NEED_UNDECIDED": 482,
+      "CLOSURE_CONDITION_TEMPLATE": 825,
+      "IMPACT_UNKNOWN": 489,
+      "SEVERITY_UNRATED": 37,
+      "TRACK_UNCLASSIFIED": 423
+    },
+    "commit": "c44eadcab0401f22207a04e03b84702f0bd71a24"
+  },
+  "changed_rows": [
+    {
+      "changed_fields": [
+        "closed_at_sha",
+        "closed_by",
+        "closure_evidence",
+        "disposition",
+        "independent_audit_ref",
+        "lifecycle_state",
+        "reviewed_by"
+      ],
+      "from": "INGESTED",
+      "reg_id": "EDER-F-0091",
+      "to": "CLOSED"
+    },
+    {
+      "changed_fields": [
+        "closed_at_sha",
+        "closed_by",
+        "closure_evidence",
+        "disposition",
+        "independent_audit_ref",
+        "lifecycle_state",
+        "reviewed_by"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0134",
+      "to": "CLOSED"
+    },
+    {
+      "changed_fields": [
+        "closed_at_sha",
+        "closed_by",
+        "closure_evidence",
+        "disposition",
+        "independent_audit_ref",
+        "lifecycle_state",
+        "reviewed_by"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0158",
+      "to": "CLOSED"
+    },
+    {
+      "changed_fields": [
+        "closed_at_sha",
+        "closed_by",
+        "closure_evidence",
+        "disposition",
+        "independent_audit_ref",
+        "lifecycle_state",
+        "reviewed_by"
+      ],
+      "from": "TRIAGED",
+      "reg_id": "EDER-F-0159",
+      "to": "CLOSED"
+    },
+    {
+      "changed_fields": [
+        "canonical_refs",
+        "closed_at_sha",
+        "closed_by",
+        "closure_evidence",
+        "current_head_evidence",
+        "disposition",
+        "independent_audit_ref",
+        "lifecycle_state",
+        "reviewed_by"
+      ],
+      "from": "INGESTED",
+      "reg_id": "EDER-N-0001",
+      "to": "CLOSED"
+    },
+    {
+      "changed_fields": [
+        "canonical_refs",
+        "closed_at_sha",
+        "closed_by",
+        "closure_evidence",
+        "current_head_evidence",
+        "disposition",
+        "independent_audit_ref",
+        "lifecycle_state",
+        "reviewed_by"
+      ],
+      "from": "INGESTED",
+      "reg_id": "EDER-N-0002",
+      "to": "CLOSED"
+    }
+  ],
+  "historical_counts_after": {
+    "by_id_prefix": {
+      "D": 786,
+      "F": 239,
+      "N": 4,
+      "X": 44
+    },
+    "record_type": {
+      "DEBT_ENTRY": 640,
+      "EXCEPTION": 194,
+      "FINDING": 239
+    },
+    "register_class": {
+      "ARCH_RISK": 22,
+      "CERT_DRIFT": 32,
+      "DEBT": 356,
+      "DECISION_PENDING": 61,
+      "DEFECT": 9,
+      "EVIDENCE_GAP": 157,
+      "EXCEPTION_CANDIDATE": 332,
+      "GOVERNANCE_DEBT": 80,
+      "NA_DECISION": 1,
+      "SKIP_CATEGORY": 4,
+      "UNVERIFIED": 19
+    },
+    "rows": 1073
+  },
+  "historical_counts_before": {
+    "by_id_prefix": {
+      "D": 786,
+      "F": 239,
+      "N": 4,
+      "X": 44
+    },
+    "record_type": {
+      "DEBT_ENTRY": 640,
+      "EXCEPTION": 194,
+      "FINDING": 239
+    },
+    "register_class": {
+      "ARCH_RISK": 22,
+      "CERT_DRIFT": 32,
+      "DEBT": 356,
+      "DECISION_PENDING": 61,
+      "DEFECT": 9,
+      "EVIDENCE_GAP": 157,
+      "EXCEPTION_CANDIDATE": 332,
+      "GOVERNANCE_DEBT": 80,
+      "NA_DECISION": 1,
+      "SKIP_CATEGORY": 4,
+      "UNVERIFIED": 19
+    },
+    "rows": 1073
+  },
+  "rows_changed": 6,
+  "rows_unchanged": 1067,
+  "transitions": {
+    "INGESTED->CLOSED": 3,
+    "TRIAGED->CLOSED": 3
+  }
+}
