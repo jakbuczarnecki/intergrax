@@ -54,7 +54,13 @@ def _hand_back_blocked(rec: dict, iid: str, text: str, agent: str = "a" * 17) ->
     it.pop("rediagnose", None)
     it["state"], it["reason"] = "blocked", f"executor {agent} handed back BLOCKED"
     it["settled_by"] = {"agent": agent, "at": NOW}
-    it["block"] = {**rc.block_cause(text), "at": NOW, "fp": "", "rediagnosed": prev.get("rediagnosed", 0)}
+    it["block"] = {
+        **rc.block_cause(text),
+        "at": NOW,
+        "fp": "",
+        "rediagnosed": prev.get("rediagnosed", 0),
+        "cycle": prev.get("cycle", 0),
+    }
 
 
 # --- classification -------------------------------------------------------------------------------------------------
@@ -124,14 +130,26 @@ def test_an_unchanged_block_is_never_redispatched_and_the_re_diagnosis_bound_hol
     assert _item(rec, "a")["block"]["rediagnosed"] <= rc.REDIAGNOSE_LIMIT
 
 
-def test_a_decision_block_is_never_re_diagnosed_and_escalates_only_when_nothing_else_can_run() -> None:
+def test_a_decision_block_is_re_diagnosed_after_its_cooldown_and_escalates_only_when_spent() -> None:
+    """K2: a ``decision`` an executor states is unconfirmed: no Operator wait is created, it is re-diagnosed within
+    its bound, independent work continues, and once spent the escalation names it precisely."""
     rec = _rec([{"id": "a", "state": "blocked"}, {"id": "b"}, {"id": "c", "after": ["a"]}])
     _hand_back_blocked(rec, "a", "decision: bind one owner for W4")
     d = _step(rec, _probes())
     assert (d.outcome, d.items) == ("continue", ["b"])  # independent work continues
     _item(rec, "b")["state"] = "done"
     d = _step(rec, _probes())
-    assert d.outcome == "escalate" and "a:blocked[decision]" in d.reason and "c:blocked-by" in d.reason
+    assert (d.outcome, d.waits, d.wake) == ("wait", ["cooldown"], True)  # no premature "no work" escalation
+    t = NOW
+    for _ in range(rc.REDIAGNOSE_LIMIT):
+        t += rc.BLOCK_COOLDOWN + 1
+        assert _step(rec, rc.Probes(now=t)).items == ["a"]
+        _hand_back_blocked(rec, "a", "decision: bind one owner for W4")
+        _item(rec, "a")["block"]["at"] = t
+        _step(rec, rc.Probes(now=t))  # recorded
+    d = _step(rec, rc.Probes(now=t + 10 * rc.BLOCK_COOLDOWN))
+    assert d.outcome == "escalate" and "a:blocked[decision: no Operator wait recorded, 2 re-diagnoses" in d.reason
+    assert "c:blocked-by" in d.reason and rec["waits"] == []  # never an Operator decision made up
 
 
 def test_a_block_with_an_open_dependency_or_a_live_operator_wait_is_never_bypassed() -> None:
@@ -153,7 +171,7 @@ def test_a_transient_block_is_re_diagnosed_after_its_cooldown_within_the_bound()
     _hand_back_blocked(rec, "a", "transient: GitHub API 502")
     _step(rec, _probes())  # recorded
     assert _step(rec, _probes()).items == []
-    later = rc.Probes(now=NOW + rc.TRANSIENT_COOLDOWN + 1)
+    later = rc.Probes(now=NOW + rc.BLOCK_COOLDOWN + 1)
     assert rc.reconcile(rec, later).items == ["a"]
 
 
@@ -217,3 +235,131 @@ def test_replay_ecs_s1_16_blocked_again_on_the_same_decision_is_not_redispatched
         d = _step(rec, _probes(ref_state=_merged))
         assert "ECS-S1-16" not in d.items
     assert _item(rec, "ECS-S1-16")["block"] == {**_item(rec, "ECS-S1-16")["block"], "class": "decision"}
+
+
+# --- K1, K2, K3, K11: recovery after the limit, unconfirmed decisions, cooldown wake-up, one hold predicate ---------
+
+
+def _spent(cls: str = "technical", **item: object) -> dict:
+    """An item blocked on its PR whose cycle spent ``REDIAGNOSE_LIMIT`` (two re-diagnoses, nothing confirmed)."""
+    rec = _rec([{"id": "a", "state": "blocked", "attempts": 2, "pr": "7", **item}, {"id": "b", "state": "done"}])
+    _hand_back_blocked(rec, "a", f"{cls}: PR 7 not merged yet")
+    _item(rec, "a")["block"]["rediagnosed"] = rc.REDIAGNOSE_LIMIT
+    _step(rec, _probes(ref_state=lambda k, r: "live"))  # recorded: nothing has cleared
+    return rec
+
+
+def test_k1_a_spent_block_is_recovered_when_its_pr_merges_on_an_unchanged_input_never_done() -> None:
+    rec = _spent()
+    open_pr = lambda k, r: "live"  # noqa: E731
+    for t in (NOW, NOW + 10 * rc.BLOCK_COOLDOWN):  # the cause is unchanged: no dispatch, however long
+        d = _step(rec, rc.Probes(now=t, ref_state=open_pr))
+        assert (d.items, _item(rec, "a")["state"]) == ([], "blocked")
+    assert "2 re-diagnoses without a confirmed change" in d.reason
+    d = _step(rec, rc.Probes(now=NOW + 11 * rc.BLOCK_COOLDOWN, ref_state=lambda k, r: "satisfied"))
+    it = _item(rec, "a")
+    assert (d.items, it["state"], it["attempts"], d.accept) == (["a"], "ready", 2, [])  # recovered, not accepted
+    assert it["rediagnose"]["pr"] == "7" and it["block"]["rediagnosed"] == 3 and it["block"]["cycle"] == 2
+    assert "input" not in it or it["input"] == it.get("last_digest")
+
+
+def test_k1_a_passing_ci_wait_recovers_a_spent_block() -> None:
+    waits = [{"key": "checks abc", "kind": "checks", "arg": "abc", "item": "a", "state": "live"}]
+    rec = _rec([{"id": "a", "state": "blocked"}], waits)
+    _hand_back_blocked(rec, "a", "technical: CI run red on a flaky runner")
+    _item(rec, "a")["block"]["rediagnosed"] = rc.REDIAGNOSE_LIMIT
+    assert _step(rec, _probes()).actions[0]["why"] == "block-recorded"
+    assert _step(rec, _probes()).items == []  # its CI wait is live: the probe answers, no cooldown
+    rec["waits"][0]["state"] = "satisfied"
+    assert _step(rec, _probes()).items == ["a"]
+
+
+def test_k1_hand_back_text_executor_id_and_elapsed_time_start_no_new_cycle() -> None:
+    rec = _spent()
+    _hand_back_blocked(rec, "a", "technical: PR 7 still waits for review, other words", agent="b" * 17)
+    later = rc.Probes(now=NOW + 50 * rc.BLOCK_COOLDOWN, ref_state=lambda k, r: "live")
+    assert _step(rec, later).actions[0]["why"] == "block-recorded"
+    for _ in range(3):
+        assert _step(rec, later).items == []
+    assert _item(rec, "a")["block"]["rediagnosed"] == rc.REDIAGNOSE_LIMIT
+
+
+def test_k1_a_probe_that_cannot_answer_is_no_change() -> None:
+    rec = _rec([{"id": "a", "state": "blocked", "pr": "7"}])
+    _hand_back_blocked(rec, "a", "substantive: criterion C3 still red although PR 7 merged")
+    _step(rec, _probes(ref_state=lambda k, r: "satisfied"))  # recorded with its PR merged
+    for state in ("live", "satisfied", "live"):  # an unknown answer (live) and back: nothing newly cleared
+        assert _step(rec, _probes(ref_state=lambda k, r, s=state: s)).items == []
+
+
+def test_k2_a_real_operator_wait_holds_until_resolved_then_the_item_is_re_examined() -> None:
+    waits = [{"key": "operator D-3", "kind": "operator", "arg": "D-3", "item": "a", "state": "live"}]
+    rec = _rec([{"id": "a", "state": "blocked"}, {"id": "b"}], waits)
+    _hand_back_blocked(rec, "a", "decision: bind one owner for W4")
+    _step(rec, _probes())
+    late = rc.Probes(now=NOW + 10 * rc.BLOCK_COOLDOWN)
+    assert _step(rec, late).items == ["b"]  # independent work continues; the held item is never re-diagnosed
+    _item(rec, "b")["state"] = "done"
+    d = _step(rec, late)
+    assert (d.outcome, d.waits) == ("escalate", ["operator D-3"])
+    rec["waits"][0]["state"] = "satisfied"  # the Operator decided
+    assert _step(rec, late).items == ["a"]
+
+
+def test_k3_an_unverifiable_technical_block_waits_on_its_cooldown_through_the_wake_up() -> None:
+    rec = _rec([{"id": "a", "state": "blocked"}])
+    _hand_back_blocked(rec, "a", "technical: runner pool exhausted")
+    _step(rec, _probes())
+    d = rc.reconcile(rec, _probes())
+    assert (d.outcome, d.waits, d.wake) == ("wait", ["cooldown"], True)
+    assert rc._needs_wakeup(rec, d, False)  # the existing wake-up mechanism resumes the goal
+    rec["lease"]["wakeup"] = {"id": "w1"}
+    assert not rc._needs_wakeup(rec, rc.reconcile(rec, _probes()), False)  # one wake-up, not one per stop
+    assert rc.reconcile(rec, rc.Probes(now=NOW + rc.BLOCK_COOLDOWN + 1)).items == ["a"]
+
+
+def test_k3_a_substantive_block_has_no_cooldown_and_escalates() -> None:
+    rec = _rec([{"id": "a", "state": "blocked"}])
+    _hand_back_blocked(rec, "a", "substantive: the specification contradicts ADR-12")
+    _step(rec, _probes())
+    d = rc.reconcile(rec, rc.Probes(now=NOW + 10 * rc.BLOCK_COOLDOWN))
+    assert (d.outcome, d.items) == ("escalate", []) and "a:blocked[substantive]" in d.reason
+
+
+def test_k3_no_unbounded_re_diagnosis_of_an_unverifiable_block() -> None:
+    rec = _rec([{"id": "a", "state": "blocked"}])
+    _hand_back_blocked(rec, "a", "transient: GitHub API 502")
+    t, runs = NOW, 0
+    for _ in range(20):
+        t += rc.BLOCK_COOLDOWN + 1
+        d = _step(rec, rc.Probes(now=t))
+        if d.items == ["a"]:
+            runs += 1
+            _hand_back_blocked(rec, "a", "transient: GitHub API 502")
+            _item(rec, "a")["block"]["at"] = t
+    assert runs == rc.REDIAGNOSE_LIMIT and d.outcome == "escalate" and d.waits != ["cooldown"]
+
+
+@pytest.mark.parametrize("hold", ["operator", "held", "producer"])
+def test_k11_no_recovery_path_bypasses_a_hold_when_the_input_or_the_result_changes(hold: str) -> None:
+    waits = [{"key": "operator D-1", "kind": "operator", "arg": "D-1", "item": "a", "state": "live"}]
+    extra = {"held": True} if hold == "held" else {"producer": {"agent": "x"}} if hold == "producer" else {}
+    rec = _rec(
+        [{"id": "a", "state": "blocked", "pr": "7", "input": "new", "last_digest": "old", "reason": "dead-wait",
+          **extra}],
+        waits if hold == "operator" else [],
+    )  # fmt: skip
+    d = rc.reconcile(rec, rc.Probes(now=NOW + 10 * rc.BLOCK_COOLDOWN, ref_state=lambda k, r: "satisfied"))
+    assert d.actions == [] and "a" not in d.items and d.accept == []
+
+
+def test_k11_a_changed_input_without_a_hold_requeues_and_a_lost_result_is_recovered_not_redone() -> None:
+    rec = _rec(
+        [
+            {"id": "a", "state": "blocked", "input": "new", "last_digest": "old", "reason": "dead-wait"},
+            {"id": "b", "state": "failed", "pr": "7", "reason": "executor x ended without a hand-back"},
+        ]
+    )
+    d = rc.reconcile(rec, _probes(ref_state=lambda k, r: "satisfied"))
+    whys = {a["item"]: a["why"] for a in d.actions}
+    assert whys["a"] == "input-changed" and whys["b"].startswith("result-kept: PR 7 merged") and d.accept == ["b"]
