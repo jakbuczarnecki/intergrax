@@ -15,9 +15,11 @@ from intergrax.runtime.execution.deadline_provider_guard import (
     assert_protected_provider_call_allowed,
 )
 from intergrax.runtime.execution.deadline_scope import (
+    bind_active_execution_protected_work_admission_only,
     peek_active_execution_deadline_projection,
     peek_active_execution_monotonic_clock,
     peek_active_execution_protected_work_admission,
+    reset_active_execution_protected_work_admission_only,
 )
 from intergrax.runtime.execution.host_task import HostTaskExecution
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
@@ -216,3 +218,79 @@ async def test_child_scope_inherits_cancellation_only_admission() -> None:
         await _host().execute(task, run_id=mint_run_id(), attempt_id=mint_attempt_id())
 
     assert len(outcomes) == 1 and outcomes[0] != "allowed"
+
+
+class _StubAdmission:
+    def __init__(self, result) -> None:  # type: ignore[no-untyped-def]
+        self.result = result
+        self.calls = 0
+
+    def assert_can_start_protected_work(self):  # type: ignore[no-untyped-def]
+        self.calls += 1
+        return self.result
+
+
+async def _run_under_outer(outer, task: Task) -> tuple[list[str], dict[str, object]]:  # type: ignore[no-untyped-def]
+    calls: list[str] = []
+    observed: dict[str, object] = {}
+    token = bind_active_execution_protected_work_admission_only(outer)
+    try:
+        try:
+            await _run(task, calls, observed)
+        except Exception:
+            pass
+        assert peek_active_execution_protected_work_admission() is outer
+    finally:
+        reset_active_execution_protected_work_admission_only(token)
+    return calls, observed
+
+
+@pytest.mark.asyncio
+async def test_outer_denial_is_not_weakened_by_inner_root_without_resolver() -> None:
+    from intergrax.contracts.execution_deadline.admission import (
+        ExecutionProtectedWorkAdmissionResult as R,
+    )
+
+    calls, observed = await _run_under_outer(_StubAdmission(R.EXPIRED), _task())
+
+    assert calls == []
+    assert observed["denied"] is R.EXPIRED
+
+
+@pytest.mark.asyncio
+async def test_inner_cancellation_denies_when_outer_allows() -> None:
+    from intergrax.contracts.execution_deadline.admission import (
+        ExecutionProtectedWorkAdmissionResult as R,
+    )
+
+    task = _task()
+    CancellationCoordinator.request(task, reason="operator")
+    calls, observed = await _run_under_outer(_StubAdmission(R.AVAILABLE), task)
+
+    assert calls == []
+    assert observed["denied"] is R.CANCELLED
+
+
+@pytest.mark.asyncio
+async def test_outer_result_is_reported_when_both_deny() -> None:
+    from intergrax.contracts.execution_deadline.admission import (
+        ExecutionProtectedWorkAdmissionResult as R,
+    )
+
+    task = _task()
+    CancellationCoordinator.request(task, reason="operator")
+    _, observed = await _run_under_outer(_StubAdmission(R.EXPIRED), task)
+
+    assert observed["denied"] is R.EXPIRED
+
+
+@pytest.mark.asyncio
+async def test_outer_allows_and_inner_not_cancelled_calls_provider() -> None:
+    from intergrax.contracts.execution_deadline.admission import (
+        ExecutionProtectedWorkAdmissionResult as R,
+    )
+
+    calls, observed = await _run_under_outer(_StubAdmission(R.AVAILABLE), _task())
+
+    assert calls == ["call"]
+    assert "denied" not in observed

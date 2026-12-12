@@ -84,6 +84,7 @@ from intergrax.runtime.execution.deadline_authority import (
 from intergrax.runtime.execution.deadline_scope import (
     bind_active_execution_deadline_scope,
     bind_active_execution_protected_work_admission_only,
+    peek_active_execution_protected_work_admission,
     reset_active_execution_deadline_scope,
     reset_active_execution_protected_work_admission_only,
 )
@@ -483,15 +484,24 @@ class ExecutionRuntime(Generic[RequestT, ResultT]):  # noqa: UP046
         elif self._root_cancellation_view is not None:
             # No deadline authority: bind cancellation only. No projection is bound, so
             # no timeout changes and child scopes inherit this admission unchanged.
-            cancellation_only_admission_token = bind_active_execution_protected_work_admission_only(
-                ComposedProtectedWorkAdmission(
-                    canonical=CanonicalHardProtectedWorkAdmission(
-                        projection=_UNBOUNDED_DEADLINE_PROJECTION,
-                        cancellation_view=self._root_cancellation_view,
-                        monotonic_clock=SystemMonotonicClock(),
-                    ),
-                    contributors=self._protected_work_admission_contributors,
+            cancellation_admission: ExecutionProtectedWorkAdmissionPort = ComposedProtectedWorkAdmission(
+                canonical=CanonicalHardProtectedWorkAdmission(
+                    projection=_UNBOUNDED_DEADLINE_PROJECTION,
+                    cancellation_view=self._root_cancellation_view,
+                    monotonic_clock=SystemMonotonicClock(),
                 ),
+                contributors=self._protected_work_admission_contributors,
+            )
+            outer_admission = peek_active_execution_protected_work_admission()
+            if outer_admission is not None:
+                # Nested root: never weaken the enclosing admission. Outer is consulted
+                # first (its denial is reported); this root's own check must also allow.
+                cancellation_admission = ComposedProtectedWorkAdmission(
+                    canonical=outer_admission,
+                    contributors=(cancellation_admission,),
+                )
+            cancellation_only_admission_token = bind_active_execution_protected_work_admission_only(
+                cancellation_admission,
             )
         host_token = None
         persistence_token = None
