@@ -16,3 +16,7 @@ Each closure condition requires that a non-author reviewer confirms by reading t
 - Missing: a reviewer other than the implementer reads each cited roadmap row at one exact SHA and records identity, SHA and row in a tracked file.
 
 Closure conditions are unchanged.
+
+## Note 2026-12-12: citation correction
+
+The citation "lines 4 and 33 at `0878776defd7ff8bb9ac7a89efa03333b1e66db9`" for ECS-S5-16 `V_AUD_INDEPENDENT_VERIFICATION.md` is inexact. Line 4 names the producer head `e8fc49ee3fc95f19fa5ea0f434a809f9e3f2b4fc`; the run revision `0878776de` is on lines 8 and 14. Line 33 is the EQOA-A4-006 verdict row. See `EDER_NON_AUTHOR_READ_AFS_W2_03_F.md`.
