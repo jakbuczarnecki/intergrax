@@ -630,3 +630,33 @@ def test_actual_environment_label_is_part_of_the_environment_definition() -> Non
     labelled = _run("native PostgreSQL 17.6 on Windows")
     assert labelled[0].endswith("out of locked profile): native PostgreSQL 17.6 on Windows")
     assert labelled[1].startswith(labelled[0])
+
+
+def test_p3_hot_pattern_share_in_envelope_for_every_prefix_and_cold_tenants_all_served() -> None:
+    from tests.qualification.dist_scale_x.p3_task_load import (
+        P3_HOT_DENOMINATOR,
+        P3_HOT_NUMERATOR,
+        P3_HOT_SHARE_TARGET,
+        P3_HOT_SHARE_TOLERANCE,
+        p3_cold_tenant,
+        p3_use_hot_bucket,
+    )
+
+    def old_pattern(tick: int) -> bool:
+        return (tick % P3_HOT_DENOMINATOR) < P3_HOT_NUMERATOR
+
+    def outside(pattern, n: int) -> bool:
+        share = sum(1 for t in range(1, n + 1) if pattern(t)) / n
+        return abs(share - P3_HOT_SHARE_TARGET) > P3_HOT_SHARE_TOLERANCE
+
+    sizes = range(30, 2001)
+    assert [n for n in sizes if outside(p3_use_hot_bucket, n)] == []
+    # The block pattern left the envelope for these sizes whatever the product does.
+    assert [n for n in sizes if outside(old_pattern, n)] == [30, 31, 32, 33, 34, 35, 36, 37, 55, 56]
+    for period in range(100):
+        hot = sum(1 for t in range(period * 20 + 1, period * 20 + 21) if p3_use_hot_bucket(t))
+        assert hot == P3_HOT_NUMERATOR
+    cold = ["cold-a", "cold-b"]
+    for n in (30, 31, 55, 2000):
+        served = {p3_cold_tenant(cold, i) for i in range(sum(1 for t in range(1, n + 1) if not p3_use_hot_bucket(t)))}
+        assert served == set(cold)
