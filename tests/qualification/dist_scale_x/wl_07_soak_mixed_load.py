@@ -30,6 +30,7 @@ from tests.qualification.dist_scale_x._p6_support import (
     p6_record,
     write_p6_manifest,
 )
+from tests.qualification.dist_scale_x._worker_dsn import worker_env
 from tests.qualification.dist_scale_x.evidence_schema import EvidenceDisposition
 from tests.qualification.dist_scale_x.wl07_backends import (
     BrokerSlice,
@@ -160,8 +161,6 @@ def test_p6_wl07_mixed_soak_stability(tmp_path: Path) -> None:
                 _spawn(
                     [
                         "tests.qualification.dist_scale_x.p3_multiprocess_worker",
-                        "--dsn",
-                        dsn,
                         "--schema",
                         queue_schema,
                         "--task-name",
@@ -171,7 +170,7 @@ def test_p6_wl07_mixed_soak_stability(tmp_path: Path) -> None:
                         "--stop-idle-s",
                         str(duration + 300),
                     ],
-                    env,
+                    worker_env(dsn, env),
                 )
             )
             procs.append(
