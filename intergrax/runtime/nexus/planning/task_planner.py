@@ -47,8 +47,22 @@ class TaskPlanner:
     Produces a sequential plan; multi-step plans prepare for ExecutionGraph (Phase C).
     """
 
-    def __init__(self, *, multi_agent_order: MultiAgentOrder = MultiAgentOrder.REGISTRY) -> None:
+    def __init__(
+        self,
+        *,
+        multi_agent_order: MultiAgentOrder = MultiAgentOrder.REGISTRY,
+        production_mode: bool = False,
+    ) -> None:
         self._multi_agent_order = multi_agent_order
+        self._production_mode = production_mode
+
+    def _find_by_capability(self, registry: AgentRegistryRead, capability: str) -> list[Tier2Agent]:
+        return registry.find_by_capability(capability, production_mode=self._production_mode)
+
+    def _candidate_agent_ids(self, registry: AgentRegistryRead) -> list[str]:
+        if self._production_mode:
+            return registry.list_routable_agent_ids(production_mode=True)
+        return registry.list_agent_ids()
 
     def plan(self, task: Task, registry: AgentRegistryRead) -> NexusPlan:
         classification = task.classification or TaskClassification.SINGLE_AGENT_DEFAULT.value
@@ -70,12 +84,12 @@ class TaskPlanner:
         capability = task.context.capability
 
         if not agent_id and capability:
-            matches = registry.find_by_capability(capability)
+            matches = self._find_by_capability(registry, capability)
             if matches:
                 agent_id = matches[0].get_contract().id
 
         if not agent_id:
-            ids = registry.list_agent_ids()
+            ids = self._candidate_agent_ids(registry)
             agent_id = ids[0] if ids else None
 
         step = PlanStep(
@@ -103,7 +117,7 @@ class TaskPlanner:
         classification: str,
     ) -> NexusPlan:
         capability = task.context.capability or ""
-        agents = registry.find_by_capability(capability) if capability else []
+        agents = self._find_by_capability(registry, capability) if capability else []
         agents = self._sort_agents(agents, capability=capability)
         steps: list[PlanStep] = []
         prev_id: str | None = None
@@ -180,16 +194,18 @@ class TaskPlanner:
             )
         return list(agents)
 
-    @staticmethod
     def _agent_for_capability(
+        self,
         registry: AgentRegistryRead,
         capability: str,
         fallback_id: str,
     ) -> str:
-        matches = registry.find_by_capability(capability)
+        matches = self._find_by_capability(registry, capability)
         if matches:
             return matches[0].get_contract().id
-        if registry.has(fallback_id):
+        if registry.has(fallback_id) and (
+            not self._production_mode or registry.is_routable(fallback_id, production_mode=True)
+        ):
             return fallback_id
-        ids = registry.list_agent_ids()
+        ids = self._candidate_agent_ids(registry)
         return ids[0] if ids else fallback_id

@@ -412,13 +412,14 @@ class NexusLoop:
             ),
         )
         self._classifier = classifier or ClassifyingTaskClassifier(registry)
-        self._planner = planner or TaskPlanner()
+        self._planner = planner or TaskPlanner(production_mode=production_mode)
         self._validation_engine = validation_engine or NexusValidationEngine()
         resolved_retry_policy = retry_policy or RetryPolicy()
         self._retry_engine = retry_engine or RetryEngine(
             registry,
             policy=resolved_retry_policy,
             middleware=self._middleware,
+            production_mode=production_mode,
         )
         self._router = AgentRouter(
             registry,
