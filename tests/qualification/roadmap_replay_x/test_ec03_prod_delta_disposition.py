@@ -16,6 +16,8 @@ from tests.qualification.roadmap_replay_x._ec03_prod_delta import (
     EC03_LKW_REPLAY_QUALIFICATION_HEAD,
     EC03_PROD_DELTA_BATCHES,
     EC03_REPLAY_QUALIFICATION_HEAD,
+    EC03_RESIDUAL_SETTLEMENT_HEAD,
+    EC03_SETTLED_RESIDUAL_PATHS,
     ec03_accepted_scoped_paths,
     ec03_accounting_paths,
     ec03_batch_witness,
@@ -66,8 +68,10 @@ def test_ec03_accepted_and_residual_subsets_partition_accounting() -> None:
     residual = ec03_residual_scoped_paths()
     assert accepted | residual == accounting
     assert accepted & residual == frozenset()
-    assert len(accepted) == 21
-    assert len(residual) == 5
+    assert len(accepted) == 26
+    assert residual == frozenset()
+    assert EC03_SETTLED_RESIDUAL_PATHS <= accepted
+    assert len(EC03_SETTLED_RESIDUAL_PATHS) == 5
 
 
 def test_ec03_l2_scoped_prod_delta_wires_only_accepted_subset() -> None:
@@ -88,6 +92,10 @@ def test_ec03_l2_scoped_prod_delta_wires_only_accepted_subset() -> None:
 def test_ec03_residual_paths_are_not_in_l2_scoped_prod_delta() -> None:
     residual = ec03_residual_scoped_paths()
     assert residual.isdisjoint(REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS)
+    # Settled residuals carry the path-exact settlement head, not the stale EC03 replay head.
+    settled_rows = [row for row in REPLAY_X_L2_SCOPED_PROD_DELTA if row.path in EC03_SETTLED_RESIDUAL_PATHS]
+    assert len(settled_rows) == 5
+    assert {row.qualification_head_sha for row in settled_rows} == {EC03_RESIDUAL_SETTLEMENT_HEAD}
     for batch in EC03_PROD_DELTA_BATCHES:
         *batch_paths, disposition, _ = batch
         witness = ec03_batch_witness(disposition)
@@ -112,14 +120,24 @@ def test_ec04_rejects_unauthorized_supplemental_paths_from_ec03_membership() -> 
     assert _EC04_REJECTED_SUPPLEMENTAL_PATHS.isdisjoint(REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS)
 
 
-def test_ec03_red_residual_witnesses_remain_unqualified_production_deltas() -> None:
+def test_ec03_any_red_or_missing_witness_would_stay_unqualified() -> None:
+    """Invariant: a batch with a non-PASS witness is residual and never accepted or scoped."""
     residual = ec03_residual_scoped_paths()
     red_paths = {
-        path for batch in EC03_PROD_DELTA_BATCHES for path in batch[:-2] if ec03_batch_witness(batch[-2]) == "RED"
+        path
+        for batch in EC03_PROD_DELTA_BATCHES
+        for path in batch[:-2]
+        if ec03_batch_witness(batch[-2]) in {"RED", "MISSING", "UNKNOWN", "INVALIDATED"}
     }
-    assert red_paths <= residual
+    assert red_paths == residual
     assert red_paths.isdisjoint(ec03_accepted_scoped_paths())
     assert red_paths.isdisjoint(REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS)
+
+
+def test_ec03_witness_parser_marks_red_as_residual() -> None:
+    assert ec03_batch_witness("x; witness=RED") == "RED"
+    assert ec03_batch_witness("x; witness=PASS") == "PASS"
+    assert ec03_batch_witness("x") == "UNKNOWN"
 
 
 def _synthetic_delta_repo(tmp_path: Path, path: str) -> tuple[Path, str]:
@@ -140,14 +158,19 @@ def _synthetic_delta_repo(tmp_path: Path, path: str) -> tuple[Path, str]:
     return repo, pin
 
 
-@pytest.mark.parametrize("residual_path", sorted(ec03_residual_scoped_paths()))
+@pytest.mark.parametrize("residual_path", sorted(EC03_SETTLED_RESIDUAL_PATHS))
 def test_ec03_residual_accounting_not_exempt_from_historical_invalidation_gate(
     residual_path: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     repo, pin = _synthetic_delta_repo(tmp_path, residual_path)
     monkeypatch.setattr(disp, "_DUP_X_PIN", pin)
     monkeypatch.setattr(disp, "_REPIN_BASE", pin)
-    # No accepted rows to re-check in the synthetic repo; the scoped path set stays the real one.
+    # No accepted rows to re-check in the synthetic repo; the scoped path set stays the real one, except that the
+    # path under test is residual again (witness not PASS), so it is not scoped.
+    monkeypatch.setattr(disp, "ec03_residual_scoped_paths", lambda: frozenset({residual_path}))
+    monkeypatch.setattr(
+        disp, "REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS", REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS - {residual_path}
+    )
     monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA", ())
     monkeypatch.setattr(disp, "scoped_regression_evidence_violations", lambda *_args: ())
     root = residual_path.split("/", 1)[0]
@@ -196,7 +219,7 @@ def test_ec04_r11_lkw_rejects_stale_ec03_head_for_path_in_prod_diff(
     )
 
 
-@pytest.mark.parametrize("residual_path", sorted(ec03_residual_scoped_paths()))
+@pytest.mark.parametrize("residual_path", sorted(EC03_SETTLED_RESIDUAL_PATHS))
 @pytest.mark.parametrize(
     "borrowed_head",
     [
@@ -216,7 +239,32 @@ def test_ec08_residual_path_cannot_be_scoped(
         qualification_head_sha=borrowed_head,
     )
     monkeypatch.setattr(disp, "_DUP_X_PIN", pin)
+    # Control: the path is residual again (witness not PASS); scoping it must be rejected.
+    monkeypatch.setattr(disp, "ec03_residual_scoped_paths", lambda: frozenset({residual_path}))
     monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA", (row,))
     monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS", frozenset({residual_path}))
     monkeypatch.setattr(disp, "scoped_regression_evidence_violations", lambda *_args: ())
     assert f"unauthorized_residual_scoped:{residual_path}" in disp.scoped_prod_delta_disposition_violations(repo)
+
+
+def test_ec03_settled_residual_head_is_path_exact(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    path = sorted(EC03_SETTLED_RESIDUAL_PATHS)[0]
+    repo, pin = _synthetic_delta_repo(tmp_path, path)
+    monkeypatch.setattr(disp, "_DUP_X_PIN", pin)
+    monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS", frozenset({path}))
+    monkeypatch.setattr(disp, "scoped_regression_evidence_violations", lambda *_args: ())
+    for head, expected in (
+        (EC03_RESIDUAL_SETTLEMENT_HEAD, ()),
+        (EC03_REPLAY_QUALIFICATION_HEAD, (f"wrong_qualification_head:{path}",)),
+    ):
+        row = disp.ProdDeltaDisposition(path, "witness=PASS", path, head)
+        monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA", (row,))
+        assert disp.scoped_prod_delta_disposition_violations(repo) == expected
+    other = "intergrax/skills/resolver.py"
+    (tmp_path / "o").mkdir()
+    repo2, pin2 = _synthetic_delta_repo(tmp_path / "o", other)
+    monkeypatch.setattr(disp, "_DUP_X_PIN", pin2)
+    monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS", frozenset({other}))
+    row = disp.ProdDeltaDisposition(other, "witness=PASS", other, EC03_RESIDUAL_SETTLEMENT_HEAD)
+    monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA", (row,))
+    assert disp.scoped_prod_delta_disposition_violations(repo2) == (f"wrong_qualification_head:{other}",)

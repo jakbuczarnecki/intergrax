@@ -584,7 +584,7 @@ Re-validate per [`audit/LLM_ADAPTERS.md`](../../audit_results/2026-08-18/LLM_ADA
 |---|-----------|--------|----------|
 | 1 | Typed envelope (`LLMAdapterResponse` / `LLMStructuredResult`) | **Yes** | §Response envelope; `check_llm_adapter_typed_returns.py` |
 | 2 | Agents do not treat LLM returns as bare `str` | **Yes** | `check_agents_llm_adapter_response.py` |
-| 3 | Vendor SDK only inside `providers/*` | **Yes** | `check_agents_vendor_imports.py`; tier boundary §Design principles |
+| 3 | Vendor SDK only inside `providers/*` | **Yes** | `check_agents_vendor_imports.py` (scope limit: it bans only `intergrax.integrations.providers`, `boto3`, `httpx`, `openai`, `slack_sdk`, `google.cloud` and `azure.`; it does **not** check `ollama` or `anthropic` imports); tier boundary §Design principles |
 | 4 | Refusal / content filter surfaced | **Yes** | `refusal` field + `LLMFinishReason.CONTENT_FILTER` / `REFUSAL` |
 | 5 | Streaming parity with non-stream paths | **Partial** | `LLMStreamEvent` contract; provider-specific tool-call streaming gaps |
 | 6 | `LLMProfile` drives model selection | **Yes** | §Model selection; `resolve_llm_adapter()` |

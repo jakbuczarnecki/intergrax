@@ -15,7 +15,7 @@ DUP_X_ACCEPTANCE_SHA = "a7d83925b375b5f08eb0f175ced2c17fa026bba9"
 # last recorded replay head and the re-pin base was NOT replayed; it is inventoried in
 # docs/project/maintainers/qualification/enterprise_campaign/ECS-S2-03/REPLAY_REPIN_WINDOW.json.
 REPLAY_X_LAST_REPLAYED_HEAD_SHA = "4dc76c0eaf2375e617c9e5a3c3bb0c9a50556b15"
-REPLAY_X_REPIN_BASE_SHA = "13923c024dcd4a1134cb003870c41fc598cb9dd8"
+REPLAY_X_REPIN_BASE_SHA = "4cc2afcb9f384ca3ab8a3b541b22d408307167a2"
 
 FRZ_ROW_COUNT = 225
 FRZ_PASS_COUNT = 95

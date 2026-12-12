@@ -6,18 +6,18 @@
  "later_requalification": "ECS-S5-36 and the change-impact classes TARGETED_REPLAY / FULL_REQUAL_REQUIRED",
  "dup_x_acceptance_pin": "a7d83925b375b5f08eb0f175ced2c17fa026bba9",
  "last_replayed_head": "4dc76c0eaf2375e617c9e5a3c3bb0c9a50556b15",
- "repin_base": "13923c024dcd4a1134cb003870c41fc598cb9dd8",
+ "repin_base": "4cc2afcb9f384ca3ab8a3b541b22d408307167a2",
  "roots": [
   "intergrax",
   "agents",
   "applications"
  ],
  "counts": {
-  "paths": 960,
-  "unscoped_by_existing_rows": 787,
-  "commits_in_window": 2008,
+  "paths": 962,
+  "unscoped_by_existing_rows": 789,
+  "commits_in_window": 2030,
   "by_root_unscoped": {
-   "intergrax": 543,
+   "intergrax": 545,
    "agents": 19,
    "applications": 225
   }
@@ -3708,6 +3708,14 @@
    "scoped_by_existing_rows": false
   },
   {
+   "path": "intergrax/contracts/runtime_execution_context.py",
+   "status": "M",
+   "first_commit": "6003cb0dbec3ae3a833a929369544db9a565411e",
+   "last_commit": "6003cb0dbec3ae3a833a929369544db9a565411e",
+   "commit_count": 1,
+   "scoped_by_existing_rows": false
+  },
+  {
    "path": "intergrax/contracts/self_healing/safety.py",
    "status": "M",
    "first_commit": "c222d50fd27e166f683687914dbb2727d59c55e4",
@@ -5242,6 +5250,14 @@
    "status": "M",
    "first_commit": "9ad60aada58417befde2824351f5e181014dac12",
    "last_commit": "9ad60aada58417befde2824351f5e181014dac12",
+   "commit_count": 1,
+   "scoped_by_existing_rows": false
+  },
+  {
+   "path": "intergrax/runtime/events/context_skill_recording.py",
+   "status": "M",
+   "first_commit": "6003cb0dbec3ae3a833a929369544db9a565411e",
+   "last_commit": "6003cb0dbec3ae3a833a929369544db9a565411e",
    "commit_count": 1,
    "scoped_by_existing_rows": false
   },
