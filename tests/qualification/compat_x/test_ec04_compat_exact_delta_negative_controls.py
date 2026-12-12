@@ -46,19 +46,10 @@ def test_ecs_s2_01_record_r10_membership_is_exactly_three_added_one_removed() ->
     assert r10["removed"] == basis["unexpected_removed"]
 
 
-# Membership added by the AFS-W3G-09 re-pin (06db0425a): two heuristic hits on moved modules, not shims.
-_AFS_W3G_09_ADDED: frozenset[str] = frozenset(
-    {
-        "intergrax/applications/harness/app.py",
-        "intergrax/applications/harness/yaml_loader.py",
-    }
-)
-
-
 def test_ec04_fixture_matches_ec03_exact_accepted_membership() -> None:
     accepted = load_replay_x_accepted_shim_delta()
     expected_add, expected_remove = _ec03_accepted_sets()
-    assert frozenset(accepted.added_paths) == expected_add | _later_paths("added") | _AFS_W3G_09_ADDED
+    assert frozenset(accepted.added_paths) == expected_add | _later_paths("added")
     assert frozenset(accepted.removed_paths) == expected_remove | _later_paths("removed")
 
 
