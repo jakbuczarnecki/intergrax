@@ -202,7 +202,6 @@ from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.memory.contracts.provider_admission_evidence import MemoryProviderAdmissionEvidenceContext
 from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
-from intergrax.runtime.events.evidence_persistence_adapter import as_evidence_persistence_port
 from intergrax.runtime.execution.application_declarative_tool_composition import (
     CatalogDeclarativeToolInvoker,
 )
@@ -540,7 +539,7 @@ def build_harness_host_runtime(
     strict_governance_evidence_persistence = (
         require_strict_orchestration_governance_evidence_persistence(
             explicit=None,
-            evidence_persistence=as_evidence_persistence_port(observability.runtime_event_store),
+            runtime_event_persistence=observability.runtime_event_store,
             production_mode=production_mode,
         )
         if production_mode

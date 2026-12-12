@@ -28,7 +28,6 @@ from intergrax.contracts.meaningful_side_effect_policy import (
     MeaningfulSideEffectPolicyEvaluator,
 )
 from intergrax.integrations.registry.profile import IntegrationProfile
-from intergrax.runtime.events.evidence_persistence_adapter import as_evidence_persistence_port
 from intergrax.runtime.governance.meaningful_side_effect_authorization_composition import (
     build_canonical_inner_execution_guard,
 )
@@ -70,7 +69,7 @@ def _build_port_from_materialized_repositories(
     )
     resolved_evidence = require_strict_orchestration_governance_evidence_persistence(
         explicit=governance_evidence_persistence,
-        evidence_persistence=as_evidence_persistence_port(runtime_event_persistence),
+        runtime_event_persistence=runtime_event_persistence,
         production_mode=production_mode,
     )
     return build_production_orchestration_meaningful_side_effect_authorization_boundary(
