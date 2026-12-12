@@ -31,6 +31,22 @@ INTERNAL_ROOT_ENGINE_ALLOWLIST: frozenset[str] = frozenset(
     }
 )
 
+# Modules that may import ExecutionRuntime: the root-engine bridges plus the AW-7C composition bridge. This list is
+# used ONLY by the ExecutionRuntime import gate, so the execute-call, root-construction and facade gates keep
+# scanning the AW-7C module with INTERNAL_ROOT_ENGINE_ALLOWLIST alone.
+EXECUTION_RUNTIME_IMPORT_ALLOWLIST: frozenset[str] = INTERNAL_ROOT_ENGINE_ALLOWLIST | frozenset(
+    {
+        # 8235f8474 / 6ee08480b (AW-7C closure): builder only wraps ExecutionRuntime in the allowlisted
+        # CanonicalExecutionRuntimeAdapter and returns the intake port; it never executes or mints identity
+        # (pinned by test_aw_7c_closure_architecture_gates.py); no production module imports the builder.
+        "intergrax/integrations/qualification/scoped_adaptive_integration_execution_intake.py",
+        # 00bacc5cc / 77ee01a8e (AW/UCA qualified resume, 2026-09-21/23), same shape: builders wrap
+        # ExecutionRuntime in the allowlisted CanonicalExecutionRuntimeAdapter and return the intake;
+        # no execute call, no root construction.
+        "intergrax/runtime/execution/qualified_capability_execution_composition.py",
+    }
+)
+
 # Upstream evidence / host composition — not production root-start authority minting.
 AUTHORITY_RESOLUTION_ALLOWLIST: frozenset[str] = frozenset(
     {
@@ -44,6 +60,10 @@ AUTHORITY_RESOLUTION_ALLOWLIST: frozenset[str] = frozenset(
 LEGACY_EXECUTE_ROOT_TASK_IMPORT_ALLOWLIST: frozenset[str] = frozenset(
     {
         "intergrax/runtime/task/unified_task_runner.py",
+        # e4079dfb1 (EBH zero-leakage nexus isolation), certified in EBH_4 (P4 task/eval row): thin
+        # HostTaskExecutionPort over execute_root_task; it only forwards the caller-admitted governance identity
+        # and never mints authority (authority-resolution and root-execute gates still scan it).
+        "intergrax/runtime/execution/harness_task_execution_port.py",
     }
 )
 
