@@ -108,7 +108,8 @@ class RevisionTrustAdmissionState(StrEnum):
     ``COMPOSED_RUNTIME``: the composed admin service's ``assert_revision_trust_admissible`` re-evaluated
     the installation trust records of every enabled roster entry (presence, digest, revocation, policy,
     freshness) against the revocation, policy and time sources of the composition's ``package_trust``
-    (T-IGX-051-N Part B). Attestation material is verified at install and upgrade (Part A), not here.
+    (T-IGX-051-N Part B). When the composition enforces attestation, material stored with an installation
+    is re-verified too (EX-D1-01); a record that stores none is not refused for it (RES-AB-5).
     A lab composition (``package_trust.is_lab``, ``lab_package_trust_composition``) has an empty
     revocation state and admits unsigned packages, so on a lab composition nothing is revoked here.
 

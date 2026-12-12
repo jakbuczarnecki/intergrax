@@ -114,7 +114,6 @@ from intergrax.agent_distribution.emergency_revocation_response import (
 from intergrax.agent_distribution.errors import (
     AgentDistributionError,
     AgentDistributionNotFoundError,
-    AgentPackageTrustError,
     BindingRevisionConflict,
     EffectiveRosterAuthorityConflict,
     EffectiveRosterAuthorityNotFound,
@@ -148,14 +147,14 @@ from intergrax.agent_distribution.materialization_service import (
     RuntimeMaterializationService,
 )
 from intergrax.agent_distribution.package_attestation import (
-    AgentPackageAttestationAlgorithm,
-    AgentPackageAttestationVerificationRequest,
     AgentPackageAttestationVerifier,
 )
 from intergrax.agent_distribution.package_trust import AgentPackageTrustCoordinator
 from intergrax.agent_distribution.resolver import DependencyResolver
 from intergrax.agent_distribution.revision_trust_admission import (
     assert_revision_packages_trust_admissible,
+    assert_trust_record_attested,
+    reassert_stored_attestation,
 )
 from intergrax.agent_distribution.roster import (
     EffectiveRoster,
@@ -191,9 +190,7 @@ from intergrax.agent_distribution.stores import (
 from intergrax.agent_distribution.trust import (
     AgentInstallationTrustRecord,
     AgentPackageTrustPolicy,
-    AgentPackageTrustReasonCode,
     AgentPackageTrustRevocationState,
-    AgentQualificationEvidenceKind,
 )
 from intergrax.agent_distribution.upgrade_admission import (
     evaluate_agent_upgrade_admission,
@@ -215,12 +212,15 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class PackageAttestationEnforcement:
-    """Composed attestation enforcement for install and upgrade (T-IGX-051-N Part A, EX-D1-01).
+    """Composed attestation enforcement for install, upgrade and revision admission (EX-D1-01).
 
     When an ``AgentPlatformAdminService`` is built with this value, ``install_agent`` and
     ``upgrade_agent`` verify every attestation material item of the request's trust record for the
     exact digest-pinned package before anything is written, and a record without verified material is
     refused when the trust policy forbids unsigned packages. The production factory always composes it.
+    ``build_application_revision`` and ``assert_revision_trust_admissible`` re-verify the material
+    stored with each enabled installation, so a withdrawn publisher key refuses the revision; an
+    installation that stores no material is not re-checked for it (RES-AB-5).
     ``None`` on the service is the explicit 'not composed' state of a direct construction: attestation
     material is then not verified (the behaviour before T-IGX-051-N).
     """
@@ -842,58 +842,29 @@ class AgentPlatformAdminService:
         enforcement = self._package_attestation_enforcement
         if enforcement is None:
             return
-        signature_ref_ids = {
-            ref.evidence_id
-            for ref in trust_record.trust_evidence_refs
-            if ref.kind is AgentQualificationEvidenceKind.SIGNATURE_VERIFICATION
-        }
-        verified_ids: set[str] = set()
-        for item in trust_record.attestation_material:
-            try:
-                algorithm = AgentPackageAttestationAlgorithm(item.algorithm)
-            except ValueError as exc:
-                raise AgentPackageTrustError(
-                    "attestation material names an unsupported algorithm",
-                    reason_code=AgentPackageTrustReasonCode.MALFORMED_EVIDENCE.value,
-                ) from exc
-            if item.publisher_id != trust_record.publisher_identity_ref:
-                raise AgentPackageTrustError(
-                    "attestation material publisher does not match the trust record publisher",
-                    reason_code=AgentPackageTrustReasonCode.MALFORMED_EVIDENCE.value,
-                )
-            if item.attestation_id not in signature_ref_ids:
-                raise AgentPackageTrustError(
-                    "attestation material is not named by a signature verification evidence ref",
-                    reason_code=AgentPackageTrustReasonCode.MALFORMED_EVIDENCE.value,
-                )
-            result = enforcement.verifier.verify(
-                AgentPackageAttestationVerificationRequest(
-                    package_identity=package_identity,
-                    publisher_id=item.publisher_id,
-                    attestation_id=item.attestation_id,
-                    key_id=item.key_id,
-                    algorithm=algorithm,
-                    signature_b64=item.signature_b64,
-                )
-            )
-            if not result.verified or result.publisher_id != trust_record.publisher_identity_ref:
-                raise AgentPackageTrustError(
-                    "attestation material failed verification for the digest-pinned package",
-                    reason_code=AgentPackageTrustReasonCode.MALFORMED_EVIDENCE.value,
-                )
-            verified_ids.add(item.attestation_id)
-        if not policy.forbid_unsigned_or_unqualified:
+        assert_trust_record_attested(
+            trust_record,
+            package_identity,
+            policy,
+            verifier=enforcement.verifier,
+        )
+
+    def _reassert_stored_attestation(
+        self,
+        trust_record: AgentInstallationTrustRecord,
+        package_identity: AgentPackageIdentity,
+        policy: AgentPackageTrustPolicy,
+    ) -> None:
+        """Re-verify stored attestation material (EX-D1-01) when enforcement is composed."""
+        enforcement = self._package_attestation_enforcement
+        if enforcement is None:
             return
-        if not verified_ids:
-            raise AgentPackageTrustError(
-                "the trust policy forbids a package without verified attestation material",
-                reason_code=AgentPackageTrustReasonCode.UNSIGNED_FORBIDDEN.value,
-            )
-        if signature_ref_ids - verified_ids:
-            raise AgentPackageTrustError(
-                "a signature verification evidence ref is not backed by verified attestation material",
-                reason_code=AgentPackageTrustReasonCode.MALFORMED_EVIDENCE.value,
-            )
+        reassert_stored_attestation(
+            trust_record,
+            package_identity,
+            policy,
+            verifier=enforcement.verifier,
+        )
 
     def _require_install_project_metadata(
         self,
@@ -2152,6 +2123,7 @@ class AgentPlatformAdminService:
             policy=self._package_trust_policy_source(),
             evaluated_at=self._package_trust_evaluation_time_source(),
             revocation_state=self._package_trust_revocation_state_source(),
+            verify_attestation=self._reassert_stored_attestation,
         )
 
     def _assert_runtime_revision_trust_admission(
@@ -2179,6 +2151,7 @@ class AgentPlatformAdminService:
                 policy=policy,
                 evaluated_at=evaluated_at,
             )
+            self._reassert_stored_attestation(installation.trust_record, installation.package_identity, policy)
 
     def _emit_events(
         self,

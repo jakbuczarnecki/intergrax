@@ -2296,7 +2296,7 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.applications._shared.strict_serving_package_trust.py::module_level.model_validate_json:59:1",
+      "id": "exclusion.wire.intergrax.applications._shared.strict_serving_package_trust.py::module_level.model_validate_json:93:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -2728,19 +2728,19 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.architecture.online_evaluation_registry.py::module_level.model_dump:95:1",
+      "id": "exclusion.wire.intergrax.runtime.architecture.online_evaluation_registry.py::module_level.model_dump:99:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.architecture.online_evaluation_registry.py::module_level.model_dump_json:309:4",
+      "id": "exclusion.wire.intergrax.runtime.architecture.online_evaluation_registry.py::module_level.model_dump_json:307:4",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.architecture.online_evaluation_registry.py::module_level.model_validate:97:2",
+      "id": "exclusion.wire.intergrax.runtime.architecture.online_evaluation_registry.py::module_level.model_validate:101:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.architecture.online_evaluation_registry.py::module_level.model_validate_json:305:3",
+      "id": "exclusion.wire.intergrax.runtime.architecture.online_evaluation_registry.py::module_level.model_validate_json:303:3",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3795,7 +3795,7 @@
       "path": "intergrax/agent_distribution/admin_service.py",
       "signal": "source.contains:adapter",
       "class": "TRANSLATION_ONLY",
-      "evidence_line": 213,
+      "evidence_line": 210,
       "evidence_text": "from intergrax.llm_adapters.contracts.llm_profile import LLMProfile",
       "classification": "heuristic hit, not a compatibility shim"
     },
