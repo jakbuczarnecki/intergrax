@@ -5,8 +5,10 @@
 
 from __future__ import annotations
 
+import threading
 import uuid
-from typing import Any, Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any
 
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.contracts.relational_store_bounded_query import (
@@ -20,6 +22,12 @@ from intergrax.integrations.providers.relational_store.postgresql.session import
 from intergrax.integrations.relational_bounded_row_accumulation import (
     accumulate_bounded_sql_rows,
 )
+
+
+def _query_canceled_error() -> BaseException:
+    from psycopg import errors
+
+    return errors.QueryCanceled("bounded fetch canceled by cancel_backend()")
 
 
 class _PostgreSQLRelationalStore(RelationalStoreBoundedQueryPort):
@@ -37,6 +45,11 @@ class _PostgreSQLRelationalStore(RelationalStoreBoundedQueryPort):
     ) -> None:
         self._config = config
         self._connection = connection
+        # Cancellation state: guarded by ``_cancel_lock``. ``_cancel_requested`` is only
+        # ever set while a bounded fetch is active and is cleared when it starts and ends.
+        self._cancel_lock = threading.Lock()
+        self._bounded_fetch_active = False
+        self._cancel_requested = False
 
     @property
     def config(self) -> PostgreSQLIntegrationConfig:
@@ -77,9 +90,8 @@ class _PostgreSQLRelationalStore(RelationalStoreBoundedQueryPort):
         """
         conn = self._require_connection()
         scope = classify_postgresql_bounded_fetch_transaction_scope(conn)
-        owns_readonly_transaction = (
-            scope == PostgreSQLBoundedFetchTransactionScope.ADAPTER_OWNED_READONLY
-        )
+        owns_readonly_transaction = scope == PostgreSQLBoundedFetchTransactionScope.ADAPTER_OWNED_READONLY
+        self._begin_bounded_fetch()
         cursor_name = f"igx_bq_{uuid.uuid4().hex}"
         cursor: Any | None = None
         fetch_error: BaseException | None = None
@@ -93,6 +105,7 @@ class _PostgreSQLRelationalStore(RelationalStoreBoundedQueryPort):
 
             def _row_iter():
                 for row in cursor:
+                    self._raise_if_cancel_requested()
                     yield dict(row)
 
             accumulated, truncated, reason = accumulate_bounded_sql_rows(
@@ -110,6 +123,10 @@ class _PostgreSQLRelationalStore(RelationalStoreBoundedQueryPort):
                 except BaseException as close_exc:
                     if fetch_error is None:
                         fetch_error = close_exc
+            # A cancel requested before this point wins, even after the last row.
+            # Ending the fetch under the lock means a later cancel cannot target it.
+            if self._end_bounded_fetch() and fetch_error is None:
+                fetch_error = _query_canceled_error()
 
         if fetch_error is not None:
             if owns_readonly_transaction:
@@ -132,9 +149,37 @@ class _PostgreSQLRelationalStore(RelationalStoreBoundedQueryPort):
         return result
 
     def cancel_backend(self) -> None:
-        """Request PostgreSQL backend cancellation for the store connection (physical cancel)."""
+        """
+        Request cancellation of work on the store connection (physical cancel).
+
+        Always asks the server to cancel a running statement. If a bounded fetch is in
+        progress it is also flagged, so the fetch ends with ``QueryCanceled`` even when
+        the request lands between two FETCH statements (PostgreSQL ignores a cancel that
+        arrives while no statement runs). With no fetch in progress nothing is flagged,
+        so a later fetch is not affected.
+        """
         conn = self._require_connection()
-        conn.cancel()
+        with self._cancel_lock:
+            if self._bounded_fetch_active:
+                self._cancel_requested = True
+            conn.cancel()
+
+    def _begin_bounded_fetch(self) -> None:
+        with self._cancel_lock:
+            self._bounded_fetch_active = True
+            self._cancel_requested = False
+
+    def _end_bounded_fetch(self) -> bool:
+        """Mark the fetch finished; return True if a cancel was requested during it."""
+        with self._cancel_lock:
+            requested = self._cancel_requested
+            self._bounded_fetch_active = False
+            self._cancel_requested = False
+        return requested
+
+    def _raise_if_cancel_requested(self) -> None:
+        if self._cancel_requested:
+            raise _query_canceled_error()
 
     def close(self) -> None:
         if self._connection is not None:
