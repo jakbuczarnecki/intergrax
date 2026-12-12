@@ -44,7 +44,7 @@ def test_tool_planning_system_prompt_exact_contract() -> None:
         text.rstrip()
         == (
             "You are a capable assistant. Use tools when helpful. "
-            "If you call a tool, do not fabricate results-wait for tool outputs."
+            "If you call a tool, do not fabricate results—wait for tool outputs."
         ).rstrip()
     )
 

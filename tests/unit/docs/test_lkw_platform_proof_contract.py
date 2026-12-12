@@ -31,7 +31,7 @@ def _lkw_heading_slugs(text: str) -> set[str]:
 
 def test_lkw_platform_proof_step_4_is_self_contained() -> None:
     text = _LKW_PLATFORM_PROOF.read_text(encoding="utf-8")
-    assert "## Step 4 - Open the generated Sentry issue" in text
+    assert "## Step 4 — Open the generated Sentry issue" in text
     assert "Use this local proof login:" in text
     assert "admin@intergrax.local" in text
     assert "proof-local-only" in text
@@ -174,15 +174,15 @@ _FILE_WATCHER_SYNC_DOCS = (
 _STALE_FILE_WATCHER_STEP_REFS = (
     "Public reviewer Steps 14–15",
     "File Watcher Steps 14–15",
-    "Step 14 - Run the File Watcher E2E proof",
-    "Step 15 - Inspect the File Watcher ProofReceipt",
+    "Step 14 — Run the File Watcher E2E proof",
+    "Step 15 — Inspect the File Watcher ProofReceipt",
     "Steps 14–15",
     "Public Steps:** 14–15",
     " / 14–15",
 )
 _CURRENT_FILE_WATCHER_STEP_HEADINGS = (
-    "Step 12 - Run the File Watcher E2E proof",
-    "Step 13 - Inspect the File Watcher ProofReceipt in Mongo Express",
+    "Step 12 — Run the File Watcher E2E proof",
+    "Step 13 — Inspect the File Watcher ProofReceipt in Mongo Express",
 )
 
 
@@ -278,8 +278,8 @@ def test_lkw_platform_proof_core_prerequisites_exclude_powershell_on_windows() -
 
 def test_lkw_platform_proof_windows_optional_contract() -> None:
     text = _proof_text()
-    assert "Windows users - Optional W1" in text
-    assert "Windows users - Optional W2" in text
+    assert "Windows users — Optional W1" in text
+    assert "Windows users — Optional W2" in text
     assert "This section is optional" in text
     assert "Its omission does not invalidate the Core Platform Proof" in text
     assert "run-lkw-windows-interaction-proof.bat" in text
@@ -287,8 +287,8 @@ def test_lkw_platform_proof_windows_optional_contract() -> None:
 
 def test_lkw_platform_proof_linux_honesty() -> None:
     text = _proof_text()
-    start = text.index("## Linux users - Optional interaction proof")
-    end = text.index("## macOS users - Optional interaction proof")
+    start = text.index("## Linux users — Optional interaction proof")
+    end = text.index("## macOS users — Optional interaction proof")
     linux_section = text[start:end]
     assert "live-certified in Linux Docker runtime" in linux_section
     assert "not separately certified" in linux_section
@@ -303,7 +303,7 @@ def test_lkw_platform_proof_linux_honesty() -> None:
 
 def test_lkw_platform_proof_macos_honesty() -> None:
     text = _proof_text()
-    start = text.index("## macOS users - Optional interaction proof")
+    start = text.index("## macOS users — Optional interaction proof")
     end = text.index("## Core reviewer shortcuts")
     macos_section = text[start:end]
     assert "Status: implemented, not live-certified" in macos_section
@@ -464,10 +464,10 @@ def test_lkw_linux_docker_certification_docs_do_not_overclaim() -> None:
 
 def test_lkw_platform_proof_core_numbering() -> None:
     text = _proof_text()
-    assert "Step 12 - Run the File Watcher E2E proof" in text
-    assert "Step 13 - Inspect the File Watcher ProofReceipt in Mongo Express" in text
-    assert "Step 12 - Run the Windows PowerShell interaction proof" not in text
-    assert "Step 13 - Inspect the Windows Interaction ProofReceipt" not in text
+    assert "Step 12 — Run the File Watcher E2E proof" in text
+    assert "Step 13 — Inspect the File Watcher ProofReceipt in Mongo Express" in text
+    assert "Step 12 — Run the Windows PowerShell interaction proof" not in text
+    assert "Step 13 — Inspect the Windows Interaction ProofReceipt" not in text
 
 
 def test_lkw_platform_proof_document_ordering() -> None:
@@ -476,13 +476,13 @@ def test_lkw_platform_proof_document_ordering() -> None:
         "## Core Platform Proof",
         "## Core prerequisites",
         "## Recommended one-command Core Platform Proof",
-        "## Step 1 - Start a clean local proof stack",
-        "## Step 13 - Inspect the File Watcher ProofReceipt in Mongo Express",
+        "## Step 1 — Start a clean local proof stack",
+        "## Step 13 — Inspect the File Watcher ProofReceipt in Mongo Express",
         "## Core Platform Proof completion",
         "# Optional operating-system interaction proofs",
-        "## Windows users - Optional W1",
-        "## Linux users - Optional interaction proof",
-        "## macOS users - Optional interaction proof",
+        "## Windows users — Optional W1",
+        "## Linux users — Optional interaction proof",
+        "## macOS users — Optional interaction proof",
     ]
     positions = [text.index(marker) for marker in markers]
     assert positions == sorted(positions)

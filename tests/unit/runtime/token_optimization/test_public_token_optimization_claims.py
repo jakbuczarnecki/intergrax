@@ -46,9 +46,7 @@ _PUBLIC_ADOPTION_README = _REPO_ROOT / "docs" / "project" / "maintainers" / "pub
 _PUBLIC_PROOF_MODEL = (
     _REPO_ROOT / "docs" / "project" / "maintainers" / "public-adoption" / "PUBLIC_PROOF_AND_CLAIMS_MODEL.md"
 )
-_LKW_PLATFORM_PROOF = (
-    _REPO_ROOT / "applications" / "local_workspace_application" / "docs" / "proof" / "LKW_PLATFORM_PROOF.md"
-)
+_LKW_PLATFORM_PROOF = _REPO_ROOT / "docs" / "project" / "proofs" / "LKW_PLATFORM_PROOF.md"
 _TOKEN_OPT_README = _REPO_ROOT / "docs" / "project" / "capabilities" / "token_optimization" / "README.md"
 _TOKEN_OPT_ARCH = _REPO_ROOT / "docs" / "project" / "capabilities" / "architecture" / "TOKEN_OPTIMIZATION.md"
 _UCL_ARCH = _REPO_ROOT / "docs" / "project" / "architecture" / "UNIFIED_CONTEXT_LIFECYCLE.md"
