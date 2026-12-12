@@ -45,6 +45,10 @@ class RetryEngine:
         self._policy = policy or RetryPolicy()
         self._middleware = middleware
 
+    @property
+    def production_mode(self) -> bool:
+        return self._production_mode
+
     def decide(
         self,
         task: Task,

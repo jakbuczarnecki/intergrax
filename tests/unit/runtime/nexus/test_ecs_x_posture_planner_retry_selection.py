@@ -9,6 +9,7 @@ selection ignored the posture, so a routable alternate was passed over for a ref
 
 from __future__ import annotations
 
+import json
 from unittest.mock import MagicMock
 
 import pytest
@@ -21,10 +22,17 @@ from intergrax.contracts.task_envelope import TaskEnvelope
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.nexus.context.context_manager import ContextManager
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
+from intergrax.runtime.nexus.planning.nexus_llm_plan_builder import build_nexus_plan_from_llm
+from intergrax.runtime.nexus.planning.nexus_plan_bridge import build_nexus_plan_unified
+from intergrax.runtime.nexus.planning.task_planner import TaskPlanner
 from intergrax.runtime.nexus.retry.retry_engine import RetryEngine, RetryPolicy
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import Task, TaskContext
-from testing_support.builder import build_runtime_request_for_tests, canonical_governed_execution_scope
+from testing_support.builder import (
+    FakeLLMAdapter,
+    build_runtime_request_for_tests,
+    canonical_governed_execution_scope,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -52,6 +60,15 @@ class _Agent:
 
     def can_handle(self, task: TaskEnvelope) -> CapabilityMatchResult:
         return CapabilityMatchResult(matched=True, score=1.0, reason="ecsx")
+
+
+class _RecordingRegistry(AgentRegistry):
+    on_list = None
+
+    def list_routable_agent_ids(self, *, production_mode: bool = False) -> list[str]:
+        if self.on_list is not None:
+            self.on_list(production_mode)
+        return super().list_routable_agent_ids(production_mode=production_mode)
 
 
 def _registry(*, with_routable: bool = True) -> AgentRegistry:
@@ -184,3 +201,69 @@ async def test_engine_refuses_the_agent_at_execution_fail_closed() -> None:
         )
         with pytest.raises(ValueError, match="not routable"):
             await loop.agent_engine.run_with_result(request)
+
+
+def test_set_retry_policy_keeps_the_posture_of_the_engine_it_replaces() -> None:
+    registry = _registry()
+    loop = _loop(registry, production_mode=True)
+    executor = loop._graph_executor  # noqa: SLF001
+    executor.set_retry_policy(RetryPolicy(max_retries=2))
+    rebuilt = executor._retry_engine  # noqa: SLF001
+    assert rebuilt._find_alternate_agent(_task(), excluded=set()) == ROUTABLE  # noqa: SLF001
+
+
+def test_set_retry_policy_in_lab_is_unchanged() -> None:
+    registry = _registry()
+    loop = _loop(registry, production_mode=False)
+    executor = loop._graph_executor  # noqa: SLF001
+    executor.set_retry_policy(RetryPolicy(max_retries=2))
+    assert executor._retry_engine._find_alternate_agent(_task(), excluded=set()) == REFUSED  # noqa: SLF001
+
+
+def _plan_json(agent_id: str) -> str:
+    return json.dumps(
+        {"steps": [{"step_id": "step_1", "agent_id": agent_id, "capability": CAPABILITY, "description": "d"}]},
+    )
+
+
+def test_llm_plan_builder_lists_only_routable_agents_for_a_production_planner() -> None:
+    registry = _RecordingRegistry()
+    registry.register(_Agent(REFUSED, AgentLifecycleState.DEVELOPMENT))
+    registry.register(_Agent(ROUTABLE, AgentLifecycleState.PRODUCTION))
+    seen: list[bool] = []
+    registry.on_list = seen.append
+    task = _task()
+    build_nexus_plan_from_llm(
+        task,
+        registry,
+        FakeLLMAdapter(fixed_text=_plan_json(ROUTABLE)),
+        fallback=TaskPlanner(production_mode=True),
+    )
+    assert seen and set(seen) == {True}
+
+
+def test_llm_plan_builder_lab_posture_is_unchanged() -> None:
+    registry = _RecordingRegistry()
+    registry.register(_Agent(REFUSED, AgentLifecycleState.DEVELOPMENT))
+    seen: list[bool] = []
+    registry.on_list = seen.append
+    build_nexus_plan_from_llm(
+        _task(),
+        registry,
+        FakeLLMAdapter(fixed_text=_plan_json(REFUSED)),
+        fallback=TaskPlanner(),
+    )
+    assert seen and set(seen) == {False}
+
+
+def test_llm_plan_with_no_routable_agent_falls_back_to_the_posture_aware_planner() -> None:
+    registry = _registry(with_routable=False)
+    plan, debug = build_nexus_plan_unified(
+        _task(),
+        registry,
+        FakeLLMAdapter(fixed_text=_plan_json(REFUSED)),
+        fallback=TaskPlanner(production_mode=True),
+        prompt_text="p",
+    )
+    assert debug.used_fallback is True
+    assert plan.steps[0].agent_id is None

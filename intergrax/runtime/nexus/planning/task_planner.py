@@ -56,6 +56,10 @@ class TaskPlanner:
         self._multi_agent_order = multi_agent_order
         self._production_mode = production_mode
 
+    @property
+    def production_mode(self) -> bool:
+        return self._production_mode
+
     def _find_by_capability(self, registry: AgentRegistryRead, capability: str) -> list[Tier2Agent]:
         return registry.find_by_capability(capability, production_mode=self._production_mode)
 

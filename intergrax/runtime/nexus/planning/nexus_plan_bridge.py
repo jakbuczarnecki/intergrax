@@ -97,7 +97,7 @@ def build_nexus_plan_unified(
     planner_parse_retries: int = 0,
 ) -> tuple[NexusPlan, PlannerBuildDebug]:
     """Parse LLM JSON via shared extractor; annotate metadata for trace."""
-    agent_ids = registry.list_routable_agent_ids(production_mode=False)
+    agent_ids = registry.list_routable_agent_ids(production_mode=fallback.production_mode)
     if not agent_ids:
         plan = fallback.plan(task, registry)
         return plan, PlannerBuildDebug(planner_source=planner_source, used_fallback=True)
