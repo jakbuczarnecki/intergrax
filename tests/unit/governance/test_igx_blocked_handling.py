@@ -269,7 +269,8 @@ def test_k1_a_passing_ci_wait_recovers_a_spent_block() -> None:
     _hand_back_blocked(rec, "a", "technical: CI run red on a flaky runner")
     _item(rec, "a")["block"]["rediagnosed"] = rc.REDIAGNOSE_LIMIT
     assert _step(rec, _probes()).actions[0]["why"] == "block-recorded"
-    assert _step(rec, _probes()).items == []  # its CI wait is live: the probe answers, no cooldown
+    d = _step(rec, _probes())
+    assert (d.outcome, d.items, d.waits) == ("wait", [], ["checks abc"])  # its CI wait is live: no escalation
     rec["waits"][0]["state"] = "satisfied"
     assert _step(rec, _probes()).items == ["a"]
 
@@ -398,3 +399,22 @@ def test_k11_a_late_hand_back_is_not_recovered_past_a_hold(hold: str) -> None:
     assert not rc.recover_hand_back(rec, _item(rec, "a"), "x", "DONE", NOW)
     rec["waits"], _item(rec, "a")["held"] = [], False
     assert rc.recover_hand_back(rec, _item(rec, "a"), "x", "DONE", NOW) and _item(rec, "a")["state"] == "delivered"
+
+
+def test_k1_a_legacy_block_whose_wait_dies_again_is_re_diagnosed_within_one_bounded_cycle() -> None:
+    rec = _rec([{"id": "a", "state": "blocked", "reason": "dead-wait", "attempts": rc.MAX_ATTEMPTS}])
+    runs = 0
+    for _ in range(6):  # each round: re-diagnosed, run, its wait dies again (``_requeue`` at the retry bound)
+        d = _step(rec, _probes())
+        if d.items != ["a"]:
+            break
+        runs += 1
+        _item(rec, "a").update(state="blocked", reason="dead-wait")
+    assert runs == rc.REDIAGNOSE_LIMIT and d.outcome == "escalate" and _item(rec, "a")["state"] == "blocked"
+    assert _item(rec, "a")["attempts"] == rc.MAX_ATTEMPTS  # never reset
+
+
+def test_k1_a_re_diagnosis_reason_naming_a_hand_back_is_no_current_executor_block() -> None:
+    it = {"id": "a", "state": "blocked", "reason": "re-diagnose: executor x handed back BLOCKED",
+          "block": {"class": "technical", "fp": [], "at": NOW}}  # fmt: skip
+    assert rc.executor_block(it) == {} and rc.block_cooling(it, NOW + rc.BLOCK_COOLDOWN) is None

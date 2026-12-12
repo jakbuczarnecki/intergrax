@@ -245,13 +245,19 @@ def block_fingerprint(rec: dict, it: dict, wait_state: Callable[[str], str], res
     return sorted(found)
 
 
+def handed_back_blocked(it: dict) -> bool:
+    """The item's current reason is an executor's ``BLOCKED`` hand-back (not a re-diagnosis that names one)."""
+    reason = str(it.get("reason") or "")
+    return reason.startswith("executor ") and "handed back BLOCKED" in reason
+
+
 def legacy_block(rec: dict, it: dict, wait_state: Callable[[str], str]) -> bool:
     """A block recorded before structured causes that nothing else re-examines: a ``BLOCKED`` hand-back, a block on a
     wait the engine found dead, or one without a reason that has waits, when none of its verifiable waits is live. A
     block of the retry bound (``ineffective-retry``, a lost hand-back, a dead producer) is not one: it leaves only on
     a changed input or a merged result."""
     reason = str(it.get("reason") or "")
-    if "handed back BLOCKED" in reason:
+    if handed_back_blocked(it):
         return True
     if reason not in ("", "dead-wait") or (reason == "" and not any(w.get("item") == it["id"] for w in rec["waits"])):
         return False
@@ -274,7 +280,7 @@ def block_holds(rec: dict, it: dict, wait_state: Callable[[str], str]) -> str:
 def executor_block(it: dict) -> dict:
     """The structured block of the item's current ``BLOCKED`` hand-back, else ``{}``: a ``block`` left from an earlier
     hand-back is history (its counts stay) and never the cause of a block of the retry bound or the orchestrator."""
-    return dict(it.get("block") or {}) if "handed back BLOCKED" in str(it.get("reason") or "") else {}
+    return dict(it.get("block") or {}) if handed_back_blocked(it) else {}
 
 
 def block_cooling(it: dict, now: float) -> float | None:
@@ -312,13 +318,15 @@ def revalidate_block(
         return {**base, "state": "blocked", "why": "block-recorded", "block": {**blk, "class": cls, "fp": fp}}
     if block_holds(rec, it, wait_state):
         return None
-    changed = bool(set(fp) - set(blk.get("fp") or [])) if blk else False
-    if changed:
+    legacy = not blk
+    if legacy:  # a legacy block: the fingerprint and counts of an earlier re-diagnosis stay (history, bound)
+        blk = {k: v for k, v in (it.get("block") or {}).items() if k in ("fp", "rediagnosed", "cycle")}
+    if set(fp) - set(blk.get("fp") or []):
         blk["cycle"] = blk.get("rediagnosed", 0)  # a confirmed change: a new bounded cycle, the history stays
-    elif blk and block_cooling(it, now) != 0:
+    elif legacy and blk.get("rediagnosed", 0) - blk.get("cycle", 0) >= REDIAGNOSE_LIMIT:
+        return None  # its cycle is spent: it stays blocked and is escalated with its diagnosis
+    elif not legacy and block_cooling(it, now) != 0:
         return None
-    if not blk:  # a legacy block: the counts of an earlier hand-back stay (history, bound)
-        blk = {k: v for k, v in (it.get("block") or {}).items() if k in ("rediagnosed", "cycle")}
     was = str(it.get("reason") or "blocked without a recorded reason")
     blk.update({"class": cls, "fp": fp, "rediagnosed": blk.get("rediagnosed", 0) + 1, "at": now, "was": was[:300]})
     return {**base, "state": "ready", "why": "re-diagnose", "block": blk}
@@ -475,6 +483,8 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
             actions.append(act)
         elif s == "blocked" and (act := revalidate_block(rec, it, wait_state, probes.now, result_state(it, probes))):
             actions.append(act)  # a block whose cause may have cleared: re-diagnosed, bounded; else it stays
+        elif s == "blocked" and (hold := block_holds(rec, it, wait_state)).startswith("wait "):
+            live.append(hold.removeprefix("wait "))  # its own verifiable wait is live: the probe answers it
         elif s == "failed" and it.get("unchanged_retries", 0) < 1:
             n = it.get("attempts", 0)  # unchanged input: ONE more attempt (the failed run was counted when settled)
             actions.append(
