@@ -10,11 +10,10 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
-
 from tests.qualification.dist_scale_x.p2_task_load import (
-    OpenTask,
     P2_MAX_IN_FLIGHT,
     P2_TASK_COMPLETION_DRAIN_SECONDS,
+    OpenTask,
     TaskLoadAccounting,
     _payload_for_kind,
     _poll_open,
@@ -28,7 +27,19 @@ P3_HOT_SHARE_TOLERANCE = 0.04
 
 
 def p3_use_hot_bucket(tick: int) -> bool:
-    return (tick % P3_HOT_DENOMINATOR) < P3_HOT_NUMERATOR
+    """Exactly P3_HOT_NUMERATOR hot ticks in every P3_HOT_DENOMINATOR, cold ticks spread evenly.
+
+    The cold count after N ticks is floor(N * cold / denominator), so the hot share of any prefix of
+    N ticks differs from the target by less than 1 / N (a block of cold ticks at the end of each period
+    left the share outside the envelope for N = 30-37, 55 and 56).
+    """
+    cold = P3_HOT_DENOMINATOR - P3_HOT_NUMERATOR
+    return (tick * cold) // P3_HOT_DENOMINATOR == ((tick - 1) * cold) // P3_HOT_DENOMINATOR
+
+
+def p3_cold_tenant(cold_tenants: list[str], cold_index: int) -> str:
+    """Rotate cold tenants on their own counter; the hot/cold tick pattern must not decide who is served."""
+    return cold_tenants[cold_index % len(cold_tenants)]
 
 
 @dataclass(slots=True)
@@ -79,7 +90,7 @@ def run_p3_hot_tenant_completed_work_load(
             tenant = hot_tenant
             hot_ledger.submitted_hot += 1
         else:
-            tenant = cold_list[tick % len(cold_list)]
+            tenant = p3_cold_tenant(cold_list, hot_ledger.submitted_cold)
             hot_ledger.submitted_cold += 1
         kind = "read" if tick % 10 < 3 else "write"
         if kind == "read":
