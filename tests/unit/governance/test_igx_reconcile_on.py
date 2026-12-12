@@ -14,6 +14,7 @@ from scripts.hooks import igx_reconcile as rc
 from scripts.hooks import igx_stop_guard as guard
 
 AUTO = Path(".tmp/session/autonomy")
+CI_SHA = "abc123" + "0" * 34  # a CI wait names the commit its probe reads (K12)
 
 
 def _project(tmp_path: Path, plan_text: str = "- [ ] one\n- [ ] two\n") -> Path:
@@ -191,7 +192,7 @@ def test_wait_is_allowed_after_the_wake_verb_or_job_none(
 
 def test_a_live_bounded_task_wait_needs_no_wakeup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _on(monkeypatch)
-    root = _project(tmp_path, "- [!] one - waiting: task\n")
+    root = _project(tmp_path, "- [!] one - waiting: task PR 5\n")  # a task wait names what a probe reads (K12)
     monkeypatch.setattr(rc, "local_probes", lambda gdir, now: rc.Probes(now=now, wait=lambda kind, arg: "live"))
     assert rc.live_stop({"cwd": str(root), "session_id": "s1"}) is None
     assert goal.load(goal.goals_dir(cwd=root), _gid(root))["lease"]["wakeup"] is None
@@ -256,15 +257,15 @@ def test_plan_merge_keeps_what_the_cli_wrote(tmp_path: Path, monkeypatch: pytest
     monkeypatch.setenv("IGX_GOAL_DIR", str(root / ".git" / "igx-goals"))
     epoch = str(_rec(root, gid)["lease"]["epoch"])
     fence = ("--session", "s1", "--epoch", epoch)
-    _cli("item", gid, "--id", "extra", "--title", "ci", "--state", "waiting", "--wait", "checks abc", *fence)
-    _cli("wait", gid, "--kind", "checks", "--arg", "abc", "--item", "extra", *fence)
+    _cli("item", gid, "--id", "extra", "--title", "ci", "--state", "waiting", "--wait", f"checks {CI_SHA}", *fence)
+    _cli("wait", gid, "--kind", "checks", "--arg", f"{CI_SHA}", "--item", "extra", *fence)
     _cli("wake", gid, "--job", "job-1", *fence)
     (root / "plan.md").write_text("- [x] one\n- [ ] two\n", encoding="utf-8")
     assert rc.live_stop(event)  # step two is ready
     rec = _rec(root, gid)
     states = {i.get("plan_key", i["id"]): i["state"] for i in rec["items"]}  # steps are keyed by text
     assert states == {"one": "done", "extra": "waiting", "two": "ready"}
-    assert [w["key"] for w in rec["waits"]] == ["checks abc"]
+    assert [w["key"] for w in rec["waits"]] == [f"checks {CI_SHA}"]
     assert rec["lease"]["wakeup"]["id"] == "job-1" and rec["refusal"]
 
 
@@ -312,7 +313,7 @@ def test_plan_waiting_text_maps_to_a_wait_kind(text: str, kind: str) -> None:
     assert goal.wait_kind(text) == kind
 
 
-@pytest.mark.parametrize("text", ["CI", "PR merged"])
+@pytest.mark.parametrize("text", ["CI of PR 12", "PR 12 merged"])
 def test_ci_and_pr_merge_waits_from_the_plan_are_refused_once_for_a_wakeup(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, text: str
 ) -> None:
@@ -325,15 +326,15 @@ def test_ci_and_pr_merge_waits_from_the_plan_are_refused_once_for_a_wakeup(
     assert _rec(root, _gid(root))["lease"]["wakeup"] is None
 
 
-@pytest.mark.parametrize("kind", ["checks", "pr-merged"])
+@pytest.mark.parametrize(("kind", "arg"), [("checks", f"{CI_SHA}"), ("pr-merged", "12")])
 def test_ci_and_pr_merge_waits_from_the_cli_are_refused_once_for_a_wakeup(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, kind: str
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, kind: str, arg: str
 ) -> None:
     root = _bare(tmp_path, monkeypatch)
     _open_goal("g1")
     fence = ("--session", "s1", "--epoch", "1")
-    _cli("item", "g1", "--id", "a", "--title", "wait", "--state", "waiting", "--wait", f"{kind} x", *fence)
-    _cli("wait", "g1", "--kind", kind, "--arg", "x", "--item", "a", *fence)
+    _cli("item", "g1", "--id", "a", "--title", "wait", "--state", "waiting", "--wait", f"{kind} {arg}", *fence)
+    _cli("wait", "g1", "--kind", kind, "--arg", arg, "--item", "a", *fence)
     event = {"cwd": str(root), "session_id": "s1"}
     out = rc.live_stop(event)
     assert out and "igx_goal wake" in out["reason"]
@@ -497,7 +498,7 @@ def test_steps_are_keyed_by_text_so_remove_insert_and_reorder_keep_state(
     first = _items(root, gid)
     assert set(first) == {"a", "b", "c", "c #2"}  # duplicates get an occurrence suffix
     fence = ("--session", "s1", "--epoch", str(_rec(root, gid)["lease"]["epoch"]))
-    _cli("wait", gid, "--kind", "checks", "--arg", "abc", "--item", first["b"]["id"], *fence)
+    _cli("wait", gid, "--kind", "checks", "--arg", CI_SHA, "--item", first["b"]["id"], *fence)
     _cli("item", gid, "--id", "cli-item", "--title", "by cli", "--state", "ready", *fence)
     plan = root / "plan.md"
     plan.write_text("- [x] a\n- [ ] c\n- [ ] c\n- [ ] new\n- [!] b - waiting: operator\n", encoding="utf-8")
@@ -506,7 +507,7 @@ def test_steps_are_keyed_by_text_so_remove_insert_and_reorder_keep_state(
     assert {k: v["state"] for k, v in now.items()} == {
         "a": "done", "b": "waiting", "c": "ready", "c #2": "ready", "new": "ready", "cli-item": "ready"}  # fmt: skip
     assert now["b"]["id"] == first["b"]["id"] and now["a"]["id"] == first["a"]["id"]
-    assert {"checks abc", f"operator {first['b']['id']}"} <= {w["key"] for w in _rec(root, gid)["waits"]}
+    assert {f"checks {CI_SHA}", f"operator {first['b']['id']}"} <= {w["key"] for w in _rec(root, gid)["waits"]}
     plan.write_text("- [x] a\n- [x] b\n- [x] c\n", encoding="utf-8")  # the second c, and new, are removed
     _hook(root, monkeypatch, capsys)
     assert set(_items(root, gid)) == {"a", "b", "c", "cli-item"}  # a CLI item is never dropped by the merge
@@ -528,7 +529,7 @@ def test_a_step_removed_from_the_plan_no_longer_refuses_and_the_goal_closes(
 def test_a_changed_waiting_text_replaces_the_wait_and_gets_the_wakeup_refusal(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    root = _plan_project(tmp_path, monkeypatch, "- [ ] a\n- [!] b - waiting: reviewer\n")
+    root = _plan_project(tmp_path, monkeypatch, "- [ ] a\n- [!] b - waiting: reviewer of PR 9\n")
     _hook(root, monkeypatch, capsys)
     gid = _gid(root)
     assert [w["kind"] for w in _rec(root, gid)["waits"]] == ["task"]

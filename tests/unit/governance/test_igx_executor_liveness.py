@@ -334,10 +334,13 @@ def test_4_a_specification_task_is_not_closed_before_its_acceptance(
 # --- 5./6. waits on CI, a merge and the Operator next to ready work -----------------------------------------------
 
 
+CI_SHA = "abc1230000000000000000000000000000000000"  # a CI wait names the commit its probe reads (K12)
+
+
 def _waiting(root: Path, gid: str = "g") -> None:
     """Three items wait on CI, on a merge and on the Operator (an Operator-class PR)."""
     rec = _rec(root, gid)
-    for item, kind, arg in (("ci", "checks", "abc123"), ("merge", "pr-merged", "12"), ("hooks", "operator", "pr 13")):
+    for item, kind, arg in (("ci", "checks", CI_SHA), ("merge", "pr-merged", "12"), ("hooks", "operator", "pr 13")):
         goal.set_wait(rec, kind, arg)
         goal.set_item(rec, item, title=f"waits on {kind}", state="waiting", wait=f"{kind} {arg}", scope=[f"w/{item}"])
     goal.save(_gdir(root), rec)
@@ -377,7 +380,7 @@ def test_5_every_wait_has_a_cause_a_producer_and_a_wake_path(
     assert sched["wake"] == "job-7"
     assert [(w["item"], w["on"], w["signalled"]) for w in sched["waiting"]] == [
         ("T-01", "executor", False),
-        ("ci", "checks abc123", False),
+        ("ci", f"checks {CI_SHA}", False),
         ("merge", "pr-merged 12", False),
         ("hooks", "operator pr 13", False),
     ]

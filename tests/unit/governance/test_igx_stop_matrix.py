@@ -33,6 +33,9 @@ def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return tmp_path
 
 
+CI_SHA = "abc123" + "0" * 34  # a CI wait names the commit its probe reads (K12)
+
+
 def _gdir(root: Path) -> Path:
     return root / ".git" / "igx-goals"
 
@@ -137,8 +140,8 @@ def test_a_stopped_goal_is_never_marked_for_recovery(
 
 
 def _ci_goal(root: Path) -> None:
-    wait = {"key": "checks 12", "kind": "checks", "arg": "12", "state": "live"}
-    _goal(root, "g", "s1", {"item_id": "a", "state": "waiting", "wait": "checks 12"}, waits=[wait])
+    wait = {"key": f"checks {CI_SHA}", "kind": "checks", "arg": f"{CI_SHA}", "state": "live"}
+    _goal(root, "g", "s1", {"item_id": "a", "state": "waiting", "wait": f"checks {CI_SHA}"}, waits=[wait])
 
 
 def test_waiting_on_ci_without_a_scheduler_asks_once_then_is_explicit_and_adds_no_second_watcher(
@@ -149,15 +152,15 @@ def test_waiting_on_ci_without_a_scheduler_asks_once_then_is_explicit_and_adds_n
     assert "igx_goal wake" in first["reason"]  # the session is asked, once, to register ONE wake-up
     assert _stop(root, monkeypatch, capsys) == {}  # headless: it could not, so the second stop is allowed
     rec = _rec(root)
-    assert rec["recovery"]["reason"] == "waiting on checks 12 and no scheduler wake-up is recorded"
+    assert rec["recovery"]["reason"] == f"waiting on checks {CI_SHA} and no scheduler wake-up is recorded"
     assert rec["status"] == "active" and rec["items"][0]["state"] == "waiting"
     capsys.readouterr()
     args = ["--session", "s1", "--epoch", "1"]
     assert goal.main(["wake", "g", "--job", "none", *args]) == 0  # "no scheduler tool": recorded explicitly
     assert _stop(root, monkeypatch, capsys) == {}
-    assert _rec(root)["recovery"]["reason"].startswith("waiting on checks 12")  # none is still not a watcher
+    assert _rec(root)["recovery"]["reason"].startswith(f"waiting on checks {CI_SHA}")  # none is still not a watcher
     assert goal.main(["wake", "g", "--job", "job-7", *args]) != 0  # one wake-up per goal: no duplicate registered
-    assert goal.main(["wait", "g", "--kind", "checks", "--arg", "12", *args]) == 0  # same key: no second watcher
+    assert goal.main(["wait", "g", "--kind", "checks", "--arg", f"{CI_SHA}", *args]) == 0  # same key: no second watcher
     assert len(_rec(root)["waits"]) == 1
 
 

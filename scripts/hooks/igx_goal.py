@@ -1453,9 +1453,10 @@ def wait_kind(text: str) -> str:
 def wait_ref(text: str) -> str:
     """What a wait names, for the probes: ``pr:<n>`` or ``pr:<n>@<sha>`` (``PR 1603``, ``#1603@abc1234``),
     ``sha:<sha>`` (a full commit id), ``ci:<profile>@<sha>`` (a dispatched heavy CI run), else ``""`` (nothing a
-    probe can verify: the wait stays live). One contract with ``wait_kind``: an ``operator`` wait gets none (a decision
-    is never answered by a merge or a CI result it mentions; ``operator PR <n> @ <sha>`` is matched on its exact head
-    by ``wait_target``), while "Operator", "decision" or "approval" in a technical wait never take its probe away."""
+    probe can verify: such a technical wait is never recorded live and never satisfied, K12). One contract with
+    ``wait_kind``: an ``operator`` wait gets none (a decision is never answered by a merge or a CI result it mentions;
+    ``operator PR <n> @ <sha>`` is matched on its exact head by ``wait_target``), while
+    "Operator", "decision" or "approval" in a technical wait never take its probe away."""
     if wait_kind(text) == "operator":
         return ""
     if m := _CI_REF.search(text):
@@ -1465,6 +1466,28 @@ def wait_ref(text: str) -> str:
     if m := _SHA_REF.search(text):
         return f"sha:{m.group(0)}"
     return ""
+
+
+# the refs the probe of each technical wait kind reads (``ref_verdict``): ``checks`` the CI of a PR, a commit or a
+# dispatched run; a merge or a task a merged PR or a finished dispatched run. Other kinds have their own source.
+_PR, _RUN = r"pr:\d+(?:@[0-9a-f]{7,40})?", r"ci:[a-z0-9_]+@[0-9a-f]{40}"
+PROBE_REFS = {
+    "checks": re.compile(rf"{_PR}|sha:[0-9a-f]{{40}}|{_RUN}"),
+    "pr-merged": re.compile(rf"{_PR}|{_RUN}"),
+    "task": re.compile(rf"{_PR}|{_RUN}"),
+}
+
+
+def ref_verifiable(kind: str, ref: str) -> bool:
+    """A probe can answer a wait of ``kind`` on ``ref``: always for the kinds a ref does not decide (``operator``: the
+    Operator; ``item``, ``resources``: their own probes), for a technical kind only on a ref its probe reads."""
+    return kind not in PROBE_REFS or PROBE_REFS[kind].fullmatch(ref) is not None
+
+
+def probe_ref(kind: str, arg: str, text: str = "") -> str:
+    """The ref a technical wait names in its text or argument (``pr:<n>`` for ``pr-merged <n>``); ``""``: none."""
+    ref = wait_ref(f"{text} {arg}")
+    return ref or (f"pr:{arg}" if kind == "pr-merged" and arg.isdigit() else "")
 
 
 _SPECLINE = re.compile(r"^\s*Specification(-Revision)?:\s*`?([^`\s]+)`?\s*$")
@@ -1558,11 +1581,13 @@ def import_plan(goal: str, plan: Path, session: str, root: Path, now: float, kno
         wait = bool(wait_text) and mark == "!"
         item["plan_wait"] = wait_text if wait else ""
         if wait:
-            kind = wait_kind(wait_text)
-            item["state"], item["wait"] = "waiting", f"{kind} {item['id']}"
-            ref = wait_ref(wait_text) or None  # what the probes verify (R4); absent: nothing to verify
-            set_wait(rec, kind, item["id"], item=item["id"], text=item["plan_wait"], ref=ref, release=False)
-        item["plan_state"] = item["state"]
+            kind, ref = wait_kind(wait_text), wait_ref(wait_text)  # what the probes verify (R4)
+            if ref_verifiable(kind, ref):
+                item["state"], item["wait"] = "waiting", f"{kind} {item['id']}"
+                set_wait(rec, kind, item["id"], item=item["id"], text=item["plan_wait"], ref=ref or None, release=False)
+            else:  # nothing could ever answer it (K12): no wait, a block the bounded re-diagnosis takes (K1-K3)
+                item["reason"] = "dead-wait"
+        item["plan_state"] = "waiting" if wait else item["state"]  # what the plan says, whatever the engine made of it
         if covers := spec_covers(title, rec):
             item["covers"] = covers
         rec["items"].append(item)
@@ -1846,6 +1871,11 @@ def _run(a) -> dict:  # noqa: ANN001, C901, PLR0911, PLR0912
                     if a.producer_pid
                     else None
                 )
+                if not (a.resolve or prod or ref_verifiable(a.kind, probe_ref(a.kind, a.arg or ""))):
+                    raise GoalError(  # K12: an active wait nothing could ever answer is never recorded
+                        f"a {a.kind} wait needs a PR, commit or CI run (PR <n> or #<n>, sha:<40 hex>,"
+                        " ci:<profile>@<sha>) or a producer (--producer-pid)"
+                    )
                 return set_wait(
                     rec,
                     a.kind,

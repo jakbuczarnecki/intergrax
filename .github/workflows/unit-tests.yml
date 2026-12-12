@@ -6,7 +6,7 @@
 #   workflow_dispatch (full) - full gate + governance + closeout (manual; no scheduled nightly)
 #   workflow_dispatch (smoke) - same as PR (debug)
 #   workflow_dispatch (ebh7_p3_l3) - Protocol 03 L3 exact-SHA replay (TEST_EXECUTION tree + EVIDENCE MANIFEST profile)
-#   workflow_dispatch (pt_b01, pt_b02) - PT-B01 (tenant_x, dup_x, trace_x) and PT-B02 (harness_01, --maxfail=3) at qualification_sha
+#   workflow_dispatch (pt_b01, pt_b02) - PT-B01 (tenant_x, dup_x + the R15 roadmap_replay_x node, trace_x) and PT-B02 (harness_01, --maxfail=3) at qualification_sha
 #   workflow_dispatch (pt_v03) - PT-V03 qualification sets (tests/qualification/harness_01 and ebh_5) at qualification_sha
 #
 # pull_request runs use the workflow file from the PR branch (merge ref), not the default branch (W0 probe PR #609, run 43858457516).
@@ -1244,7 +1244,8 @@ jobs:
 
   pt-b01-qualification:
     # PT-B01: the complete sets tests/qualification/tenant_x (R08), dup_x (R15) and trace_x (R16), each run as a whole
-    # directory at qualification_sha (`igx_gov ci-run --profile pt_b01`), each with its own JUnit file. Same rules as
+    # directory at qualification_sha (`igx_gov ci-run --profile pt_b01`), each with its own JUnit file, and the R15 node
+    # of the qualification contract (R15_NODE, the rest of R15) as its own run with its own JUnit file. Same rules as
     # pt-v03-qualification: CI admits the broad runs, the Operator heavy-test variable is never set, and the verdict
     # (scripts/ci/check_junit_nonvacuous.py from the trusted workflow ref) fails on no test, a skip, a failure or a count
     # different from the collected one.
@@ -1255,6 +1256,7 @@ jobs:
     timeout-minutes: 90
     env:
       QUALIFICATION_SHA: ${{ github.event.inputs.qualification_sha }}
+      R15_NODE: tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py::test_replay_x_closure_counters_computed
     steps:
       - name: Validate qualification SHA (fail closed)
         shell: bash
@@ -1315,6 +1317,14 @@ jobs:
             echo "${n}" > "build/qualification/pt-b01/${set}.count"
             echo "${set}: ${n} tests collected"
           done
+          D=build/qualification/pt-b01
+          uv run --frozen pytest "${R15_NODE}" --collect-only -q \
+            -o addopts="--import-mode=importlib" > "${D}/roadmap_replay_x.collect.txt" 2>&1 || {
+            cat "${D}/roadmap_replay_x.collect.txt"; exit 1; }
+          n="$(grep -Eo '^[0-9]+ tests? collected' "${D}/roadmap_replay_x.collect.txt" | grep -Eo '^[0-9]+')"
+          test "${n}" = "1" || { echo "FAIL: R15 node collected ${n} tests, expected 1"; exit 1; }
+          echo "${n}" > "${D}/roadmap_replay_x.count"
+          echo "roadmap_replay_x (R15 node): ${n} test collected"
 
       - name: PT-B01 tenant_x (whole directory)
         id: tenant_x
@@ -1339,6 +1349,18 @@ jobs:
             --junitxml=build/qualification/pt-b01/dup_x.xml 2>&1 | tee build/qualification/pt-b01/dup_x.log
           exit "${PIPESTATUS[0]}"
 
+      - name: PT-B01 roadmap_replay_x (the R15 node)
+        id: roadmap_replay_x
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p build/qualification/pt-b01
+          uv run --frozen pytest "${R15_NODE}" -q --tb=line \
+            --junitxml=build/qualification/pt-b01/roadmap_replay_x.xml 2>&1 \
+            | tee build/qualification/pt-b01/roadmap_replay_x.log
+          exit "${PIPESTATUS[0]}"
+
       - name: PT-B01 trace_x (whole directory)
         id: trace_x
         continue-on-error: true
@@ -1359,21 +1381,25 @@ jobs:
           retention-days: 90
           if-no-files-found: error
 
-      - name: PT-B01 verdict (every set ran, none empty, none skipped, none failed)
+      - name: PT-B01 verdict (every set and the R15 node ran, none empty, none skipped, none failed)
         if: always()
         shell: bash
         env:
           TENANTX_OUTCOME: ${{ steps.tenant_x.outcome }}
           DUPX_OUTCOME: ${{ steps.dup_x.outcome }}
+          ROADMAPREPLAYX_OUTCOME: ${{ steps.roadmap_replay_x.outcome }}
           TRACEX_OUTCOME: ${{ steps.trace_x.outcome }}
         run: |
           set -euo pipefail
           test "${TENANTX_OUTCOME}" = "success" || { echo "FAIL: tenant_x pytest outcome ${TENANTX_OUTCOME}"; exit 1; }
           test "${DUPX_OUTCOME}" = "success" || { echo "FAIL: dup_x pytest outcome ${DUPX_OUTCOME}"; exit 1; }
+          test "${ROADMAPREPLAYX_OUTCOME}" = "success" || {
+            echo "FAIL: roadmap_replay_x (R15 node) pytest outcome ${ROADMAPREPLAYX_OUTCOME}"; exit 1; }
           test "${TRACEX_OUTCOME}" = "success" || { echo "FAIL: trace_x pytest outcome ${TRACEX_OUTCOME}"; exit 1; }
           D=build/qualification/pt-b01
           python3 .trusted-ci/scripts/ci/check_junit_nonvacuous.py \
-            "${D}/tenant_x.xml:$(cat ${D}/tenant_x.count)" "${D}/dup_x.xml:$(cat ${D}/dup_x.count)" "${D}/trace_x.xml:$(cat ${D}/trace_x.count)"
+            "${D}/tenant_x.xml:$(cat ${D}/tenant_x.count)" "${D}/dup_x.xml:$(cat ${D}/dup_x.count)" \
+            "${D}/roadmap_replay_x.xml:$(cat ${D}/roadmap_replay_x.count)" "${D}/trace_x.xml:$(cat ${D}/trace_x.count)"
 
 
   pt-b02-qualification:

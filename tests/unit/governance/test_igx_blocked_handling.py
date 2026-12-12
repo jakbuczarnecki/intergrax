@@ -15,6 +15,7 @@ from scripts.hooks import igx_reconcile as rc
 NOW = 1797030000.0
 REPLAY = json.loads((Path(__file__).parent / "fixtures" / "blocked_replay_records.json").read_text(encoding="utf-8"))
 MERGED = {"1540", "1581", "1583", "1587", "1463", "1467", "1479", "1618"}  # every PR the roots name was merged
+CI_SHA = "abc123" + "0" * 34  # a CI wait names the commit its probe reads (K12)
 
 
 def _rec(items: list[dict], waits: list[dict] | None = None) -> dict:
@@ -264,13 +265,13 @@ def test_k1_a_spent_block_is_recovered_when_its_pr_merges_on_an_unchanged_input_
 
 
 def test_k1_a_passing_ci_wait_recovers_a_spent_block() -> None:
-    waits = [{"key": "checks abc", "kind": "checks", "arg": "abc", "item": "a", "state": "live"}]
+    waits = [{"key": f"checks {CI_SHA}", "kind": "checks", "arg": f"{CI_SHA}", "item": "a", "state": "live"}]
     rec = _rec([{"id": "a", "state": "blocked"}], waits)
     _hand_back_blocked(rec, "a", "technical: CI run red on a flaky runner")
     _item(rec, "a")["block"]["rediagnosed"] = rc.REDIAGNOSE_LIMIT
     assert _step(rec, _probes()).actions[0]["why"] == "block-recorded"
     d = _step(rec, _probes())
-    assert (d.outcome, d.items, d.waits) == ("wait", [], ["checks abc"])  # its CI wait is live: no escalation
+    assert (d.outcome, d.items, d.waits) == ("wait", [], [f"checks {CI_SHA}"])  # its CI wait is live: no escalation
     rec["waits"][0]["state"] = "satisfied"
     assert _step(rec, _probes()).items == ["a"]
 
@@ -422,7 +423,113 @@ def test_k1_a_re_diagnosis_reason_naming_a_hand_back_is_no_current_executor_bloc
 
 
 def test_k11_a_live_wait_never_turns_a_retry_bound_block_into_an_endless_wait() -> None:
-    waits = [{"key": "checks abc", "kind": "checks", "arg": "abc", "item": "a", "state": "live"}]
+    waits = [{"key": f"checks {CI_SHA}", "kind": "checks", "arg": f"{CI_SHA}", "item": "a", "state": "live"}]
     rec = _rec([{"id": "a", "state": "blocked", "reason": "ineffective-retry: failed twice"}], waits)
     d = _step(rec, _probes())
     assert d.outcome == "escalate" and "a:blocked" in d.reason  # the retry bound reaches the Operator now
+
+
+# --- K12: no active technical wait without a source a probe can read ------------------------------------------------
+
+
+def _plan(tmp_path: Path, *lines: str) -> dict:
+    (tmp_path / "plan.md").write_text("\n".join(["# plan", "", *lines, ""]), encoding="utf-8")
+    return goal.import_plan("g", tmp_path / "plan.md", "s1", tmp_path, NOW)
+
+
+def _step_of(rec: dict, key: str) -> dict:
+    return next(i for i in rec["items"] if i.get("plan_key") == key)
+
+
+@pytest.mark.parametrize("text", ["CI", "checks on the head", "PR merged", "merge by Operator", "the reviewer"])
+def test_k12_a_plan_wait_naming_no_ref_or_producer_records_no_wait_and_is_re_diagnosed_bounded(
+    tmp_path: Path, text: str
+) -> None:
+    """CI without a PR, commit or run; a merge of a PR without its number; a task with no producer."""
+    rec = _plan(tmp_path, f"- [!] wait - waiting: {text}", "- [ ] other")
+    it = _step_of(rec, "wait")
+    assert rec["waits"] == [] and "wait" not in it  # never an active wait nothing could answer
+    assert (it["state"], it["reason"], it["plan_wait"]) == ("blocked", "dead-wait", text)
+    d = _step(rec, _probes(ref_state=lambda k, r: "satisfied"))  # nothing is satisfied for it: there is no ref
+    assert {a["item"]: a["why"] for a in d.actions} == {it["id"]: "re-diagnose"}
+    assert it["state"] == "ready" and it["attempts"] == 0 and _step_of(rec, "other")["id"] in d.items
+    it.update(state="blocked", reason="dead-wait")  # blocked again, nothing changed: the cycle is bounded
+    it["block"]["rediagnosed"] = rc.REDIAGNOSE_LIMIT
+    d = _step(rec, _probes())
+    assert it["state"] == "blocked" and it["id"] not in d.items
+
+
+def test_k12_an_existing_dead_wait_is_dead_never_satisfied_and_keeps_the_progress_counters(tmp_path: Path) -> None:
+    plan = ("- [!] ci - waiting: CI", "- [!] fin - waiting: CI")
+    old = _plan(tmp_path, *plan)
+    for key in ("ci", "fin"):  # what the import wrote before K12: an active ``checks`` wait without a ref
+        it = _step_of(old, key)
+        it.update(state="waiting", wait=f"checks {it['id']}", attempts=1)
+        old["waits"].append({"key": f"checks {it['id']}", "kind": "checks", "arg": it["id"], "item": it["id"],
+                             "text": "CI", "state": "live"})  # fmt: skip
+    _step_of(old, "fin").update(state="done", attempts=2)  # progress the engine already made
+    rc._merge_plan(old, _plan(tmp_path, *plan))  # noqa: SLF001 - the plan merge every Stop runs
+    ci, fin = _step_of(old, "ci"), _step_of(old, "fin")
+    assert (ci["state"], fin["state"]) == ("waiting", "done")  # nothing is reset by the re-import
+    assert not rc.wait_verifiable(old["waits"][0]) and rc._verifiable(old, ci) == []  # noqa: SLF001
+    d = _step(old, _probes(wait=lambda k, a: "live", ref_state=lambda k, r: "satisfied"))
+    assert [(a["item"], a["why"], a["attempts"]) for a in d.actions] == [(ci["id"], "dead-wait", 2)]
+    assert (fin["state"], fin["attempts"]) == ("done", 2)
+
+
+def test_k12_a_plan_step_edited_to_a_dead_wait_drops_its_own_old_wait_even_behind_other_waits(tmp_path: Path) -> None:
+    sha = "cd" * 20
+    first = ("- [!] a - waiting: operator sign-off", "- [!] b - waiting: operator review")
+    rec = _plan(tmp_path, *first)
+    a, b = _step_of(rec, "a"), _step_of(rec, "b")
+    assert [w["item"] for w in rec["waits"]] == [a["id"], b["id"]]  # b's wait is not the first one
+    rc._merge_plan(rec, _plan(tmp_path, first[0], "- [!] b - waiting: CI"))  # noqa: SLF001
+    assert [w["item"] for w in rec["waits"]] == [a["id"]]  # b's operator wait is gone: it never holds b again
+    assert (b.get("wait"), b["reason"]) == (None, "dead-wait") and not rc.operator_held(rec, b["id"])
+    rc._merge_plan(rec, _plan(tmp_path, first[0], f"- [!] b - waiting: CI of PR 7 @ {sha}"))  # noqa: SLF001
+    rc._merge_plan(rec, _plan(tmp_path, first[0], "- [!] b - waiting: CI"))  # noqa: SLF001 - a valid wait goes too
+    assert [w["item"] for w in rec["waits"]] == [a["id"]] and b.get("wait") is None
+
+
+def test_k12_a_valid_ci_wait_from_the_plan_or_the_cli_stays_a_live_verifiable_wait(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sha = "ab" * 20
+    rec = _plan(tmp_path, f"- [!] ci - waiting: CI of PR 7 @ {sha}", f"- [!] run - waiting: CI ci:pt_b01@{sha}")
+    assert [(w["kind"], w["ref"]) for w in rec["waits"]] == [("checks", f"pr:7@{sha}"), ("checks", f"ci:pt_b01@{sha}")]
+    assert all(rc.wait_verifiable(w) for w in rec["waits"])
+    d = _step(rec, _probes(ref_state=lambda k, r: "live"))
+    assert (d.outcome, d.actions, sorted(d.waits)) == ("wait", [], sorted(w["key"] for w in rec["waits"]))
+    d = _step(rec, _probes(ref_state=lambda k, r: "satisfied" if r.startswith("pr:") else "live"))
+    assert [(a["item"], a["why"]) for a in d.actions] == [(_step_of(rec, "ci")["id"], "wait-satisfied")]
+    gdir = tmp_path / "goals"
+    monkeypatch.setenv("IGX_GOAL_DIR", str(gdir))
+    goal.save(gdir, goal.new_record("c", "order", "s1", [], NOW))
+    fence = ["--session", "s1", "--epoch", "1"]
+    assert goal.main(["wait", "c", "--kind", "checks", "--arg", f"ci:pt_b01@{sha}", *fence]) == 0
+    assert goal.main(["wait", "c", "--kind", "pr-merged", "--arg", "1497", *fence]) == 0
+    for kind, arg in (("checks", "head"), ("pr-merged", "x"), ("task", "bjob1")):  # K12: refused, nothing recorded
+        assert goal.main(["wait", "c", "--kind", kind, "--arg", arg, *fence]) != 0
+    assert goal.main(["wait", "c", "--kind", "task", "--arg", "bjob2", "--producer-pid", "4242", *fence]) == 0
+    keys = [w["key"] for w in goal.load(gdir, "c")["waits"]]
+    assert keys == [f"checks ci:pt_b01@{sha}", "pr-merged 1497", "task bjob2"]
+
+
+def test_k12_a_real_operator_wait_stays_an_operator_wait_without_a_ref(tmp_path: Path) -> None:
+    rec = _plan(tmp_path, "- [!] budget - waiting: operator approve the budget", "- [ ] other")
+    w = rec["waits"][0]
+    assert (w["kind"], w.get("ref"), rc.wait_verifiable(w)) == ("operator", None, True)
+    d = _step(rec, _probes(ref_state=lambda k, r: "satisfied"))
+    it = _step_of(rec, "budget")
+    assert it["state"] == "waiting" and it["id"] not in d.items and w["state"] == "live"
+    assert rc.reconcile(rec, _probes()).actions == []  # live until the Operator decides: never dead
+
+
+def test_k12_a_handed_back_result_on_a_dead_wait_goes_to_acceptance_not_done_and_not_redispatched() -> None:
+    waits = [{"key": "checks a", "kind": "checks", "arg": "a", "item": "a", "text": "CI", "state": "live"}]
+    rec = _rec([{"id": "a", "state": "waiting", "wait": "checks a", "attempts": 2}], waits)
+    _item(rec, "a").update(settled_by={"agent": "x1", "at": NOW}, handed_back={"agent": "x1", "at": NOW})
+    d = _step(rec, _probes(ref_state=lambda k, r: "satisfied"))
+    it = _item(rec, "a")
+    assert (it["state"], it["attempts"], it["reason"]) == ("delivered", 2, "result-kept: wait dead")
+    assert "a" not in d.items and it["state"] != "done"  # the orchestrator's acceptance (qualification) decides

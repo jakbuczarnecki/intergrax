@@ -129,8 +129,13 @@ def wait_target(w: dict) -> str:
     if w.get("kind") == "operator":  # a decision: only its recorded ref, or a merge of exactly the head it names
         m = OPERATOR_MERGE.fullmatch(arg.strip())
         return str(w.get("ref") or "") or (f"pr:{m.group(1)}@{m.group(2)}" if m else "")
-    ref = str(w.get("ref") or "") or goal.wait_ref(f"{w.get('text') or ''} {arg}")
-    return ref or (f"pr:{arg}" if w.get("kind") == "pr-merged" and arg.isdigit() else "")
+    return str(w.get("ref") or "") or goal.probe_ref(str(w.get("kind")), arg, str(w.get("text") or ""))
+
+
+def wait_verifiable(w: dict) -> bool:
+    """Something can answer the wait: a reservation, a producer, or a ref its kind's probe reads (``ref_verifiable``;
+    an Operator decision, an ``item`` or ``resources`` wait always). A technical wait without one never answers."""
+    return bool(w.get("release") or w.get("producer")) or goal.ref_verifiable(str(w.get("kind")), wait_target(w))
 
 
 def handed_back(it: dict) -> bool:
@@ -225,10 +230,9 @@ def block_cause(text: str) -> dict:
 
 
 def _verifiable(rec: dict, it: dict) -> list[dict]:
-    """The item's waits a probe can answer (a ref, a producer, an Operator decision, another item); a ``task`` wait
-    naming only a background job of an ended session never answers."""
-    own = [w for w in rec["waits"] if w.get("item") == it["id"]]
-    return [w for w in own if w.get("kind") != "task" or w.get("producer") or wait_target(w)]
+    """The item's waits a probe can answer (``wait_verifiable``); a technical wait naming nothing a probe reads (a
+    background job of an ended session, CI or a merge without a PR, commit or run) never answers."""
+    return [w for w in rec["waits"] if w.get("item") == it["id"] and wait_verifiable(w)]
 
 
 def block_fingerprint(rec: dict, it: dict, wait_state: Callable[[str], str], result: str = "") -> list[str]:
@@ -427,6 +431,8 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
             return "dead"
         if w.get("state") == "satisfied":
             return "satisfied"
+        if not wait_verifiable(w):
+            return "dead"  # nothing can ever answer it (K12): never satisfied, whatever a probe says; decided again
         if w.get("release"):  # a scope wait needs the reservation back, never the holder's success
             state = "live" if probes.held(w["arg"]) else "satisfied"
         else:
@@ -1107,6 +1113,10 @@ def _merge_plan(rec: dict, new: dict) -> list[str]:
                 old = {step["wait"], item.get("wait")}  # a changed wait is a new wait: the old one goes
                 rec["waits"] = [w for w in rec["waits"] if w["key"] not in old]
                 item["wait"] = step["wait"]
+            elif step.get("reason") == "dead-wait":  # the new text names nothing a probe reads (K12): no wait
+                old_key = item.pop("wait", None)
+                rec["waits"] = [w for w in rec["waits"] if w["key"] != old_key]
+                item["reason"] = "dead-wait"
         elif step.get("wait") and item.get("state") == "waiting" and item.get("wait") != step["wait"]:
             rec["waits"] = [w for w in rec["waits"] if w["key"] != item.get("wait")]  # a kind an older parser read
             item["wait"] = step["wait"]

@@ -159,7 +159,9 @@ def test_a_wait_names_what_the_probes_verify(text: str, ref: str) -> None:
 
 
 def test_a_plan_wait_read_as_operator_by_the_old_regex_is_migrated_to_its_explicit_kind(root: Path) -> None:
-    (root / "plan.md").write_text("# plan\n\n- [!] refresh - waiting: decision table refresh\n", encoding="utf-8")
+    (root / "plan.md").write_text(
+        "# plan\n\n- [!] refresh - waiting: decision table refresh in PR 12\n", encoding="utf-8"
+    )
     rec = _import(root)
     step = rec["items"][0]
     assert rec["waits"][0]["kind"] == "task" and step["wait"] == f"task {step['id']}"
