@@ -102,6 +102,7 @@ def test_run_local_workspace_hosted_application_wiring(
         *,
         process_composition: ProductionProcessComposition,
         settings: LocalWorkspaceBackendSettings | None = None,
+        on_app_built: object | None = None,
     ) -> object:
         nonlocal profile_calls
         profile_calls += 1

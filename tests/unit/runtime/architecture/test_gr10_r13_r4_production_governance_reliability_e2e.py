@@ -50,7 +50,21 @@ from tests.unit.runtime.architecture.test_gr10_r13_r3_production_host_reliabilit
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
-pytest_plugins = ("tests.unit.runtime.architecture.test_gr10_r13_r3_production_host_reliability_adoption",)
+from tests.unit.runtime.architecture import (  # noqa: E402
+    test_gr10_r13_r3_production_host_reliability_adoption as _r3_host,
+)
+
+# R3 host fixtures are imported by name: a module-level ``pytest_plugins`` is not reliably
+# registered when R3 is collected in the same session (full runs), which left the autouse
+# loopback OTLP fixture and ``_identity_ctx`` missing.
+from tests.unit.runtime.architecture.test_gr10_r13_r3_production_host_reliability_adoption import (  # noqa: E402,F401
+    _close_owned_gca_host_stores,
+    _strict_host_loopback_otlp,
+    _stub_host_llm,
+)
+
+_identity_ctx = _r3_host._identity_ctx
+
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _R4_FILE = Path(__file__)

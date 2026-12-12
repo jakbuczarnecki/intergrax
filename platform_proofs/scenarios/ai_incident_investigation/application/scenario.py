@@ -54,6 +54,7 @@ from platform_proofs.scenarios.ai_incident_investigation.application.critic_adap
 )
 from platform_proofs.scenarios.ai_incident_investigation.application.decision_verification_stage import (
     COMPLETION_ALIGNMENT_REQUIREMENT_CODE,
+    COMPLETION_ALIGNMENT_REQUIREMENT_CODES,
 )
 from platform_proofs.scenarios.ai_incident_investigation.application.execution_payload import (
     domain_payload_from_execution,
@@ -237,6 +238,7 @@ class ScenarioExecutionResult:
     investigated_problem_ids: tuple[ProblemId, ...] = ()
     execution_tenant_id: str = STANDALONE_SCENARIO_TENANT_ID
     execution_provenance: ScenarioExecutionProvenance | None = None
+    decision_pass_records: tuple[dict[str, Any], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -506,7 +508,7 @@ async def _complete_resolved_skeleton_after_platform_run(
             for record in decision_records
             for challenge in record.get("challenges", ())
         }
-        if COMPLETION_ALIGNMENT_REQUIREMENT_CODE not in challenged_codes:
+        if not challenged_codes.intersection(COMPLETION_ALIGNMENT_REQUIREMENT_CODES):
             raise RuntimeError("revision pass without a completion-alignment challenge record")
         failed_critic_verdict = legacy_verdict_from_validation_errors(
             [UNSUPPORTED_INFERENCE_ERROR],
@@ -585,6 +587,7 @@ async def _complete_resolved_skeleton_after_platform_run(
         investigated_problem_ids=investigated_problem_ids,
         execution_tenant_id=execution_tenant_id,
         execution_provenance=scenario_execution_provenance(run_id, execution_tenant_id),
+        decision_pass_records=tuple(decision_records),
     )
 
 
