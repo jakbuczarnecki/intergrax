@@ -197,6 +197,87 @@ PDC_DOMAIN_IMPACT_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     # No manifest check runs the pre-context policy audit (the IDEAL-L3 gate scripts and a pinned test do); the
     # nearest manifest gates are the gov_x2 governance catalog and proof-node gates.
     ("intergrax/runtime/policy/pre_context_policy_audit.py", ("ENT-A-GOV-01", "ENT-A-GOV-02", "ENT-A-GOV-03")),
+    # ECS-S1-16 F-2: PDC-range product modules added after the earlier mappings. Exact files, domain ids only (no FULL
+    # entry, no exclusion). Provider-invocation lifecycle, recovery validation and SQLite store: state_x durable-state
+    # and recovery gates (STA, REC), tenant_x provider and recovery probes, plus the layer boundary gate.
+    (
+        "intergrax/runtime/enterprise_reliability/provider_invocation_lifecycle.py",
+        (
+            "ENT-A-BND-01",
+            "ENT-A-REC-01",
+            "ENT-A-REC-02",
+            "ENT-A-REC-03",
+            "ENT-A-STA-03",
+            "TEN-PROVIDER",
+            "TEN-RECOVERY",
+        ),
+    ),
+    (
+        "intergrax/runtime/enterprise_reliability/provider_invocation_recovery_execution_validation.py",
+        (
+            "ENT-A-BND-01",
+            "ENT-A-REC-01",
+            "ENT-A-REC-02",
+            "ENT-A-REC-03",
+            "ENT-A-STA-03",
+            "TEN-PROVIDER",
+            "TEN-RECOVERY",
+        ),
+    ),
+    (
+        "intergrax/runtime/enterprise_reliability/sqlite_provider_invocation_store.py",
+        (
+            "ENT-A-BND-01",
+            "ENT-A-REC-01",
+            "ENT-A-REC-02",
+            "ENT-A-REC-03",
+            "ENT-A-STA-01",
+            "ENT-A-STA-02",
+            "ENT-A-STA-03",
+            "TEN-PROVIDER",
+            "TEN-RECOVERY",
+        ),
+    ),
+    # Orchestration consequential-effect reliability boundary: harness reliability gates (REL), gov_x2 governance gates
+    # and the layer boundary gate.
+    (
+        "intergrax/runtime/governance/orchestration_consequential_effect_reliability_boundary.py",
+        (
+            "ENT-A-BND-01",
+            "ENT-A-GOV-01",
+            "ENT-A-GOV-02",
+            "ENT-A-GOV-03",
+            "ENT-A-REL-01",
+            "ENT-A-REL-02",
+            "ENT-A-REL-03",
+        ),
+    ),
+    # Adaptation executor and policy-learning approval: gov_x2 governance gates, ee_a1 execution engine ownership and
+    # the layer boundary gate.
+    (
+        "intergrax/runtime/adaptive/adaptation_executor.py",
+        (
+            "ENT-A-BND-01",
+            "ENT-A-EXE-01",
+            "ENT-A-EXE-02",
+            "ENT-A-EXE-03",
+            "ENT-A-GOV-01",
+            "ENT-A-GOV-02",
+            "ENT-A-GOV-03",
+        ),
+    ),
+    (
+        "intergrax/runtime/adaptive/policy_learning_approval.py",
+        (
+            "ENT-A-BND-01",
+            "ENT-A-EXE-01",
+            "ENT-A-EXE-02",
+            "ENT-A-EXE-03",
+            "ENT-A-GOV-01",
+            "ENT-A-GOV-02",
+            "ENT-A-GOV-03",
+        ),
+    ),
     # ebh_3 dependency ownership gate + factory/plugin one-pass + config_x shadow-selection gate.
     (
         "intergrax/runtime/registry",
