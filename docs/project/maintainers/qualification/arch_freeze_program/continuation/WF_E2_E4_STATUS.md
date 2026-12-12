@@ -1,5 +1,8 @@
 # PT-WF — E2, E3, E4 (Campaign B-1) — status on the development train
 
+> **Correction (AFS-W3-23, checked at `b0350ca2f`):** the text below is the status at pin `e69e1ff58` and is kept as history. Since then, E3 (`intergrax/compat/langchain/documents.py`) and E4 (`experiments/store.py`, `debug/router.py`, `experiments/workflow.py`) are landed by `4179af496` and `92f284869` (with `2c6d7af1a`), with `test_wf_campaign_b_tenant_bridge.py`, `test_wf_debug_tenant_authority.py` and `test_experiment_workflow.py`. E2 (`intergrax/runtime/execution/runtime.py`) has no named fail-closed violation in any tracked source: see `AFS_W3_23_ABSORBED_SCOPE_DISPOSITION.md`, row E2.
+
+
 **Plan SSOT:** [governance/tickets/plans/PLAN_T-IGX-043-J.md](../../../../../../governance/tickets/plans/PLAN_T-IGX-043-J.md) §7.1  
 **Ticket:** T-IGX-043-J (plan_approved; G-09 product slice **done** on earlier SHAs)
 
