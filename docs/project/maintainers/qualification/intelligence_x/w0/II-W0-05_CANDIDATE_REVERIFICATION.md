@@ -9,6 +9,7 @@ Expected class: EXTENSION_REQUIRED. This record does the producible documentary 
 - Baseline: `origin/development` = `4d3accabf33443598ca18034ebb552ca86145bee` (2026-12-12). The record branch `iis-w0-05-candidate` is based directly on it.
 - Checked tree: the baseline tree plus the two changes of this branch (this record and one link correction in `docs/project/technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md`, section 6). Blob readings are `git rev-parse origin/development:<path>`, so they read the baseline.
 - Register row (read only, `docs/project/capabilities/plan/INTEGRAX_INTELLIGENCE.md` line 62): `II-W0-05 | T-IGX-079-E | in_progress`, documentary publication `57e8bf769a53c2858b49a48702103c0855625f67` (ancestor of the baseline), Phase A documentary PASS at candidate `a57ca1ede3efa43fc28da15f33da959bcebbbed7` (exists as an object, not an ancestor of the baseline: it was a qualification candidate, not merged), Phase B proposal `NOT_ACCEPTED`, candidate `6ae8b58b6f394313f84be8af25a6b374069ef754` not pursued (an ancestor of the baseline; its content reached `development` as the 2026-11-30 documentary correction), formal G6 `NOT_REACHED`. Not edited.
+- Amendment 01 status: `PLAN_T-IGX-079-E.md` line 530 states that Amendment 01 is "effective only after the Operator approves the new plan digest". No such approval exists (digest approval was never given and the mechanism was retired by PR #1345, below). By its own terms Amendment 01 is therefore **not in force**. Its A1.3 (range) and A1.5 (qualification order) are cited in this record only as the content of a proposed route, never as the governing route. Re-adopting it or choosing a replacement route is an Operator decision (section 9, item 1).
 - Authority wording: the register still says "authority M-005". `governance/mandates/` no longer exists: PR #1345 (`cd6ee42f7`, 2026-12-09) retired mandates, per-task tickets, plan approvals, `Ref:` checks and the digest/lifecycle validators. See section 3, row 1.
 
 ## 2. Pin table and drift judgements
@@ -22,9 +23,9 @@ Pins come from the register `II-W0-05_DOCUMENTATION_ADOPTION_REGISTER.md` (49 co
 | Architecture hub (D1) | `c89c4ccb9e253108de70b126c62c1c206063ab83` | same | UNCHANGED | Intact. |
 | Master Roadmap (D2) | `ce7d248cd43fe2dace182fb6eedf7cdc65b82622` | `03ed43dc12f3c6d1a73e97f6ef26178f50cfd841` | DRIFT | Whitespace-ignored: +5/-4 lines. Header status ("ratified under OD-INTELLIGENCE-01"), the section 5.2 sentence that the Operator opens every GATE-II-* gate, and one non-structural note after the section 8 table, from T-IGX-079-G (`0aed16933`, `a1430c7b4`, 2026-12-04). Section 10 (environment readiness) is byte-identical to the pinned blob. The register evidence-refs line still names the pinned D2 blob; the register and the plan still call D2 "protected". Historical, not an invented fact; the drift is authorized and closed (T-IGX-079-G). |
 | Unified Execution Architecture | `dc99950e58d77e48fa390527909b13c50ec8632d` | same | UNCHANGED | Intact (CRLF, see section 4). |
-| Register of this package | `9a9f36a477159da67f3f22b215beb1692a827639` (at `57e8bf769`) | `69549cc2827dc479716a0e069bd7315af4fea1d4` | DRIFT | One line: a typo fix of an abbreviated blob (`9a2e8cc` to `a9a2e8cc`). |
-| Environment trial specification | `62da1b48cb0b3df3b9cbe4651ba7c8f73d0c00fe` (at `57e8bf769`) | `25ca770f63e3612a809dcc4f44e9fc2efe64455c` | DRIFT | One line: the relative link to the Master Roadmap gained one `../` (it was one level short in the publication); the target now resolves. |
-| Plan | `409fcd2b2c3d59389650979dbf844472640515fd` (at `57e8bf769`) | `66e486492e34086984aa1df2487335eaf7f9b205` | DRIFT | +78 lines: Amendment 01 (new candidate after T-IGX-150-A). |
+| Register of this package | `9a9f36a477159da67f3f22b215beb1692a827639` (at `57e8bf769`) | `69549cc2827dc479716a0e069bd7315af4fea1d4` | DRIFT | One line: a typo fix of an abbreviated blob (`9a2e8cc` to `a9a2e8cc`). Related to the accepted II-COR-02 (D4 BEL removal) correction at `6ae8b58b6` (ticket `governance/tickets/T-IGX-079-E.md` line 161), which produced the register content now on `development`. |
+| Environment trial specification | `62da1b48cb0b3df3b9cbe4651ba7c8f73d0c00fe` (at `57e8bf769`) | `25ca770f63e3612a809dcc4f44e9fc2efe64455c` | DRIFT | One line: the relative link to the Master Roadmap gained one `../` (it was one level short in the publication); the target now resolves. This is the accepted II-COR-01 (D5 link depth) correction at `6ae8b58b6` (ticket line 161; the checkpoint at line 163 repeats it), which reached `development` after the publication. |
+| Plan | `409fcd2b2c3d59389650979dbf844472640515fd` (at `57e8bf769`) | `66e486492e34086984aa1df2487335eaf7f9b205` | DRIFT | +78 lines: Amendment 01 (new candidate after T-IGX-150-A); not in force (line 530, no digest approval). |
 
 ### 2.2 Register paths
 
@@ -32,6 +33,75 @@ Pins come from the register `II-W0-05_DOCUMENTATION_ADOPTION_REGISTER.md` (49 co
 |---|---|---|---|---|
 | Core inventory (49) | 49 | 22 | 27 | 0 |
 | Record-only (137) | 137 | 103 | 30 | 4 (`ABSENT_AT_BASE`, still absent: `maintainers/plans/` ENTERPRISE_RUNTIME_INTELLIGENCE, RECOVERY_AND_COMPENSATION, ENTERPRISE_RELIABILITY_LAYER, DIAGNOSTICS) |
+
+Reproduction (per path, from the register candidate blob `<cand>` and the baseline): `git rev-parse origin/development:<path>` to compare; `git diff -w --ignore-space-at-eol --numstat <cand> origin/development:<path>` for the line counts; `git log -1 --format='%h %s' origin/development -- <path>` for the latest commit. The tables below are the output for every drifted path (27 core, 30 record-only; the 4 `ABSENT_AT_BASE` paths are not listed).
+
+#### Core drifted paths (27)
+
+| Path | Latest commit | Subject | -w diff vs pin |
+|---|---|---|---|
+| `docs/project/capabilities/plan/INTEGRAX_INTELLIGENCE.md` | `fc245b35c` | governance: migrate INTELLIGENCE-X tickets to M-005 and reconcile register (T-IG | +43/-16 |
+| `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md` | `a1430c7b4` | Apply review wording fixes to T-IGX-079-G master plan amendment | +5/-4 |
+| `docs/project/architecture/intergrax_runtime_architecture.md` | `e67a3eab2` | Make delivery specifications the only scope source in the remaining instructions | +4/-4 |
+| `docs/project/architecture/ARCHITECTURE_OVERVIEW.md` | `2993431a4` | AFS-W2-08: docs contract tests, README detail page, LKW proof path and headings  | +6/-28 |
+| `docs/project/architecture/PLATFORM_FOUNDATION.md` | `e568efca3` | ECS-S5-27-DW2: doable-work evidence for ten Campaign B findings (#1686) | +10/-2 |
+| `docs/project/architecture/UNIFIED_EXECUTION_RUNTIME.md` | `9d08f4d73` | docs: fix broken relative links in two architecture documents (AFS) (#1405) | +1/-1 |
+| `docs/project/technical/DOCUMENTATION_MAP.md` | `48155c999` | Add the canonical delivery-specifications directory and execution rule (#1384) | +6/-4 |
+| `docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md` | `b39bc8766` | AFS-W2-03-P4: remove the unlinked independent-audit claim for HARNESS-QINF-01 (# | +166/-83 |
+| `docs/project/architecture/ORCHESTRATION.md` | `e568efca3` | ECS-S5-27-DW2: doable-work evidence for ten Campaign B findings (#1686) | +2/-0 |
+| `docs/project/architecture/NEXUS_EXECUTION_FLOW.md` | `e01fa8458` | docs: close residual broken links and stale code paths in architecture docs (AFS | +11/-9 |
+| `docs/project/architecture/REASONING_AND_COGNITION.md` | `e568efca3` | ECS-S5-27-DW2: doable-work evidence for ten Campaign B findings (#1686) | +6/-0 |
+| `docs/project/architecture/AGENT_CONTRACTS_AND_ASSEMBLY.md` | `b52de7ba5` | ECS-S3-09: close the rejected and unverified W4 accounting rows (#1661) | +3/-1 |
+| `docs/project/architecture/TOOLS.md` | `ffe69d00e` | docs: point architecture documents at existing code paths (AFS-D1) (#1398) | +8/-7 |
+| `docs/project/architecture/SKILLS.md` | `e568efca3` | ECS-S5-27-DW2: doable-work evidence for ten Campaign B findings (#1686) | +23/-21 |
+| `docs/project/architecture/CONTEXT_ENGINEERING.md` | `e568efca3` | ECS-S5-27-DW2: doable-work evidence for ten Campaign B findings (#1686) | +2/-0 |
+| `docs/project/architecture/LLM_ADAPTERS.md` | `b37db1abf` | AFS-W2-03: correct stale documentation behind open debt-register rows (#1671) | +3/-3 |
+| `docs/project/architecture/DECISION_SYSTEM.md` | `2c372ddcf` | fix: bind a durable decision-finalization store in strict hosts (M-002, NT-ROW-1 | +2/-0 |
+| `docs/project/architecture/ADAPTIVE_HARNESS_INTELLIGENCE.md` | `2f3a84802` | Reconcile AHE and ADAS status registers and 10.x numbering (W1-B05) | +7/-7 |
+| `docs/project/architecture/AUTONOMOUS_WORK.md` | `2993431a4` | AFS-W2-08: docs contract tests, README detail page, LKW proof path and headings  | +7/-7 |
+| `docs/project/architecture/GOVERNED_EXECUTION.md` | `9c7b56a63` | fix(governance): refuse a strict post-run accept follow-on before any provider c | +4/-0 |
+| `docs/project/architecture/OBSERVABILITY.md` | `488b5a112` | test: require cited code paths in four architecture documents to exist (AFS-D2)  | +9/-9 |
+| `README.md` | `2993431a4` | AFS-W2-08: docs contract tests, README detail page, LKW proof path and headings  | +208/-237 |
+| `docs/project/overview/WHY_INTERGRAX.md` | `2993431a4` | AFS-W2-08: docs contract tests, README detail page, LKW proof path and headings  | +5/-5 |
+| `docs/project/community/PUBLIC_DOCUMENTATION_MAP.md` | `2993431a4` | AFS-W2-08: docs contract tests, README detail page, LKW proof path and headings  | +7/-8 |
+| `docs/project/capabilities/README.md` | `e67a3eab2` | Make delivery specifications the only scope source in the remaining instructions | +2/-2 |
+| `docs/project/capabilities/architecture/SCENARIO_FACTORY.md` | `152fbb8be` | docs(sfx): accept Scenario Factory roadmap and cut over single source of truth ( | +4/-1 |
+| `docs/project/capabilities/plan/SCENARIO_FACTORY.md` | `3f483b7f7` | ECS-S3-09: remediate the 48 dispositions rejected by the independent verificatio | +13/-10 |
+
+#### Record-only drifted paths (30)
+
+| Path | Latest commit | Subject | -w diff vs pin |
+|---|---|---|---|
+| `docs/project/maintainers/plans/ADAPTIVE_HARNESS_INTELLIGENCE.md` | `2f3a84802` | Reconcile AHE and ADAS status registers and 10.x numbering (W1-B05) | +5/-5 |
+| `docs/project/architecture/satellites/ADAPTIVE_HARNESS_EVOLUTION.md` | `2f3a84802` | Reconcile AHE and ADAS status registers and 10.x numbering (W1-B05) | +5/-3 |
+| `docs/project/architecture/satellites/ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md` | `2f3a84802` | Reconcile AHE and ADAS status registers and 10.x numbering (W1-B05) | +32/-30 |
+| `docs/project/architecture/satellites/ADAPTIVE_HARNESS_INTELLIGENCE_extended_depth.md` | `e01fa8458` | docs: close residual broken links and stale code paths in architecture docs (AFS | +10/-10 |
+| `docs/project/architecture/satellites/AGENT_CONTRACTS_AND_ASSEMBLY_extended_depth.md` | `e01fa8458` | docs: close residual broken links and stale code paths in architecture docs (AFS | +48/-48 |
+| `docs/project/architecture/satellites/AGENT_CONTRACTS_AND_ASSEMBLY_production_gates.md` | `e01fa8458` | docs: close residual broken links and stale code paths in architecture docs (AFS | +5/-5 |
+| `docs/project/architecture/satellites/CODE_CRAFT_extended_depth.md` | `e01fa8458` | docs: close residual broken links and stale code paths in architecture docs (AFS | +13/-13 |
+| `docs/project/architecture/satellites/CONTEXT_ENGINEERING_extended_depth.md` | `e01fa8458` | docs: close residual broken links and stale code paths in architecture docs (AFS | +15/-15 |
+| `docs/project/architecture/satellites/ELASTIC_CAPACITY_AND_SCALING_extended_depth.md` | `e01fa8458` | docs: close residual broken links and stale code paths in architecture docs (AFS | +20/-20 |
+| `docs/project/architecture/satellites/LLM_ADAPTERS_audit_register.md` | `e01fa8458` | docs: close residual broken links and stale code paths in architecture docs (AFS | +6/-6 |
+| `docs/project/architecture/satellites/LLM_ADAPTERS_providers_catalog.md` | `e01fa8458` | docs: close residual broken links and stale code paths in architecture docs (AFS | +2/-2 |
+| `docs/project/architecture/satellites/MEMORY_extended_depth.md` | `e01fa8458` | docs: close residual broken links and stale code paths in architecture docs (AFS | +14/-14 |
+| `docs/project/architecture/satellites/NEXUS_EXECUTION_FLOW_extended_depth.md` | `e01fa8458` | docs: close residual broken links and stale code paths in architecture docs (AFS | +18/-18 |
+| `docs/project/architecture/satellites/OBSERVABILITY_extended_depth.md` | `e01fa8458` | docs: close residual broken links and stale code paths in architecture docs (AFS | +15/-15 |
+| `docs/project/architecture/satellites/ORCHESTRATION_production_gates.md` | `e01fa8458` | docs: close residual broken links and stale code paths in architecture docs (AFS | +43/-43 |
+| `docs/project/architecture/satellites/REASONING_AND_COGNITION_extended_depth.md` | `e01fa8458` | docs: close residual broken links and stale code paths in architecture docs (AFS | +28/-28 |
+| `docs/project/architecture/satellites/TOOLS_runtime_config_reference.md` | `e01fa8458` | docs: close residual broken links and stale code paths in architecture docs (AFS | +5/-5 |
+| `docs/project/architecture/satellites/TOOLS_selection_and_plugins.md` | `e01fa8458` | docs: close residual broken links and stale code paths in architecture docs (AFS | +4/-4 |
+| `docs/project/architecture/satellites/UNIFIED_EXECUTION_RUNTIME_runtime_extended.md` | `e01fa8458` | docs: close residual broken links and stale code paths in architecture docs (AFS | +22/-22 |
+| `docs/project/maintainers/plans/satellites/ADAPTIVE_HARNESS_EVOLUTION.md` | `362395718` | docs(roadmaps): split ARCH-FREEZE roadmap into delivery and qualification specs, | +323/-455 |
+| `docs/project/maintainers/plans/satellites/ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md` | `2f3a84802` | Reconcile AHE and ADAS status registers and 10.x numbering (W1-B05) | +75/-61 |
+| `docs/project/maintainers/qualification/platform_domain_completeness/PDC_INDEX.md` | `9f587acef` | ECS-S3-05: owner documentation corrections (DOC_FIX_BY_OWNER) dispositions (#145 | +20/-20 |
+| `docs/project/maintainers/qualification/scenario_factory_x/SFX_INDEX.md` | `152fbb8be` | docs(sfx): accept Scenario Factory roadmap and cut over single source of truth ( | +8/-4 |
+| `docs/project/maintainers/qualification/platform_domain_completeness/PDC_CLOSED_WORLD_INVENTORY.json` | `b7b6dce70` | AFS-W3G-09: remove Tier-0 imports of intergrax.applications (44 to 0) (#1543) | +26/-2 |
+| `scripts/qualification/pdc_x_inventory.py` | `b7b6dce70` | AFS-W3G-09: remove Tier-0 imports of intergrax.applications (44 to 0) (#1543) | +13/-2 |
+| `docs/project/overview/AUTONOMOUS_ORGANIZATION.md` | `2993431a4` | AFS-W2-08: docs contract tests, README detail page, LKW proof path and headings  | +8/-0 |
+| `docs/project/overview/INTERGRAX_PUBLIC_POSITIONING.md` | `58a8dcd31` | docs: mission-first public README with honest scenario maturity | +7/-7 |
+| `docs/project/overview/ROADMAP.md` | `2993431a4` | AFS-W2-08: docs contract tests, README detail page, LKW proof path and headings  | +6/-23 |
+| `docs/project/proofs/PROOF_LIBRARY.md` | `56108c26f` | docs: apply independent review corrections to public README and proof docs | +8/-8 |
+| `docs/project/proofs/PROOFS.md` | `2993431a4` | AFS-W2-08: docs contract tests, README detail page, LKW proof path and headings  | +6/-6 |
 
 Judgement of the 27 core drifts (whitespace-ignored diffs, `git diff -w --ignore-space-at-eol`; last touching commit read for each):
 
@@ -42,19 +112,19 @@ Judgement of the 27 core drifts (whitespace-ignored diffs, `git diff -w --ignore
 
 The 30 record-only drifts (satellites, AHE/AHI maintainer plans, PDC and SFX indexes, public overview and proof pages, `scripts/qualification/pdc_x_inventory.py`) are link, path and status corrections of other programs; none was in the write-set. Intelligence-related changed lines in them are limited to a removed table row in the AHE plan and a removed Foundation-stem constant line in `pdc_x_inventory.py`; neither changes an Intelligence adoption statement.
 
-## 3. Scope elements: closed or open (spec scope list; register line 62; plan Amendment 01)
+## 3. Scope elements: closed or open (spec scope list; register line 62; plan Amendment 01 read as a proposal, not in force)
 
 Evidence is read, not re-established. "Open" means no closure record exists at the baseline.
 
 | # | Element | State | Evidence |
 |---|---|---|---|
 | 1 | Plan digest | Moot by policy, still open in the register wording | Ticket `governance/tickets/T-IGX-079-E.md`: current digest `dc782b4e15613ff8b9f37ae751ddbb2f2ad989408b6c2472d8cef3ff38528002`, approval never given; earlier digest `b4016334...` approved 2026-11-28 is superseded. Register: "none needed under M-005". PR #1345 retired mandates, plan approvals and `plan_digest.py`; the Q07 plan commands `plan_digest.py`, `verify_plan_approval.py` and `verify_ticket_lifecycle.py` no longer exist (exit 2 in section 5). The register still names M-005 as authority and the R2 annex digest mismatch of U-03 is "not reconciled". Needs an Operator decision on the recorded authority and status wording. |
-| 2 | EVOL-X A8 | Open | Plan Amendment 01 A1.5 step 6: needs a new candidate-scoped manifest, independent review, competent acceptance naming its digest and the candidate SHA, then A8 PASS. The Phase B proposal is `NOT_ACCEPTED`. The owner acceptance recorded under checkpoint `II-W0-05-PHASE-B-5-8-01` binds only `6ae8b58b6` (not pursued) and transfers nothing (ticket, A5 checkpoint). |
-| 3 | TEN-IDENTITY | Open | Not part of the A5 population, never run at a new candidate; the earlier pass at `20cfb16b8` does not transfer (ticket). Baseline diagnostic only (section 5, row 12). |
-| 4 | TEN-FINAL | Open | Failed at `6ae8b58b6` (A5: 352 passed, 2 failed, `test_tenant_x_final_current_head.py::test_tx_final_head_q01_final_ready_for_audit`; cause long paths, remedy T-IGX-150-A). Baseline diagnostic only (section 5, row 11). |
-| 5 | ENT-A-PRD-01 | Gap fixed outside the program; consumed here; the candidate pass is open | U-09 (spec 1.5): outside the program. The fix is in `development`: `29b399884` (qdrant-client install and gate embedding provider) and the governance tier job `vector-qdrant` extra (PR #1073). Diagnostic: the gate fails in a default environment and passes with `--extra vector-qdrant` (section 5, rows 13 to 16). A pass at the new candidate is still required (plan A1.5 step 4). |
+| 2 | EVOL-X A8 | Open | Plan Amendment 01 (not in force; proposed route) A1.5 step 6: would need a new candidate-scoped manifest, independent review, competent acceptance naming its digest and the candidate SHA, then A8 PASS. The Phase B proposal is `NOT_ACCEPTED`. The owner acceptance recorded under checkpoint `II-W0-05-PHASE-B-5-8-01` binds only `6ae8b58b6` (not pursued) and transfers nothing (ticket, A5 checkpoint). |
+| 3 | TEN-IDENTITY | Open | Not part of the A5 population, never run at a new candidate; the earlier pass at `20cfb16b8` does not transfer (ticket). Baseline diagnostic only (section 5, row 17). |
+| 4 | TEN-FINAL | Open | Failed at `6ae8b58b6` (A5: 352 passed, 2 failed, `test_tenant_x_final_current_head.py::test_tx_final_head_q01_final_ready_for_audit`; cause long paths, remedy T-IGX-150-A). Baseline diagnostic only (section 5, row 16). |
+| 5 | ENT-A-PRD-01 | Gap fixed outside the program; consumed here; the candidate pass is open | U-09 (spec 1.5): outside the program. The fix is in `development`: `29b399884` (qdrant-client install and gate embedding provider) and the governance tier job `vector-qdrant` extra (PR #1073). Diagnostic: the gate fails in a default environment and passes with `--extra vector-qdrant` (section 5, rows 17 to 21). A pass at a new candidate is still required under any route (Amendment 01 A1.5 step 4 proposes it; not in force). |
 | 6 | T-IGX-150-A prerequisite | Closed (verified) | `gh pr view`: PR #1073 `fix: long P03 evidence paths and qdrant extra in the governance tier job (T-IGX-150-A)` MERGED 2026-12-07T15:50:43Z, merge `a0ab4a8f9392152e328e05f4c4883b13f99df86d`; PR #1080 merge `01c504badf3b8a99a8d95f8e0a04e3f364654dd0` (independent review PASS); PR #1110 merge `d0a639c90ce7412b8870b05c34f00ad1ff63b6af` (open full-run item recorded). All three are ancestors of the baseline (`git merge-base --is-ancestor`, exit 0). PR #900 (TENANT-X fix, merged 2026-12-05) precedes them. The register blocker "T-IGX-150-A not merged" is stale. |
-| 7 | New-candidate baseline | Open | Plan A1.3: `T` = a `development` tip chosen at freeze time; `R` (adoption paths reset to the pre-adoption reference `4aae44a76`) and `C` (paths set back to `T`) on a dedicated branch; proof that `C^{tree}` equals `T^{tree}`. Not built: freezing `T` and authorizing the heavy qualification runs is an Operator decision (section 8). This record is a documentary re-verification at the baseline, not that candidate. |
+| 7 | New-candidate baseline | Open | Proposed by Amendment 01 A1.3 (not in force, so not a governing route): `T` = a `development` tip chosen at freeze time; `R` (adoption paths reset to the pre-adoption reference `4aae44a76`) and `C` (paths set back to `T`) on a dedicated branch; proof that `C^{tree}` equals `T^{tree}`. Not built: choosing the route (re-adopt Amendment 01 or a replacement), freezing `T` and authorizing the heavy qualification runs are Operator decisions (section 9). This record is a documentary re-verification at the baseline, not that candidate. |
 | 8 | Independent qualification | Open | Ticket "Review: Pending". This record's own review: PENDING (section 10). |
 | 9 | G6 | Open, Operator-reserved | Register: `formal G6 NOT_REACHED`. |
 
@@ -64,7 +134,7 @@ Chapter 14 inventory (plan lines 82-290): 49 core plus 137 record-only paths, al
 
 - T-IGX-079-A: the plan proposes narrowing its `docs/`-wide scope to the enumerated write-set and keeps its lifecycle as `in_progress`. Closing or superseding it needs separate authority, and per-task tickets no longer exist after PR #1345; nothing is changed here.
 - README scope: `README.md` line 405 reads "Architecture and Master Roadmap ratified (OD-INTELLIGENCE-01) - complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED", with the three canonical links; they resolve. README drifted +208/-237 lines (AFS public README rewrite); the Intelligence row survived. No global PROPOSED to RATIFIED replacement occurred: the only "Intelligence ... PROPOSED" line in the 49 core paths is the deferred UEA line (section 2.2).
-- EOL drift: of the 182 paths present at the baseline, `git ls-files --eol` reports 172 LF, 6 mixed (CONTEXT_ENGINEERING, ORCHESTRATION, PLATFORM_FOUNDATION, REASONING_AND_COGNITION, SKILLS, SFX-MASTER-PLAN) and 4 CRLF (`UNIFIED_EXECUTION_ARCHITECTURE.md`, `DOCUMENTATION_MAP.md`, `MCP_SERVER_X_INDEX.md`, `scripts/qualification/pdc_x_inventory.py`). The register (F-W0B-23) records "no mass EOL conversion". Converting would rewrite whole files and break the blob pins carried by the II-W0-01 to II-W0-04 records (UEA), so no EOL edit is made. Disposition: recorded drift, no change.
+- EOL drift: of the 182 paths present at the baseline, `git ls-files --eol` reports 172 LF, 6 mixed (CONTEXT_ENGINEERING, ORCHESTRATION, PLATFORM_FOUNDATION, REASONING_AND_COGNITION, SKILLS, SFX-MASTER-PLAN) and 4 CRLF (`UNIFIED_EXECUTION_ARCHITECTURE.md`, `DOCUMENTATION_MAP.md`, `MCP_SERVER_X_INDEX.md`, `scripts/qualification/pdc_x_inventory.py`). The register (F-W0B-23) records "no mass EOL conversion". Converting would rewrite whole files and break the blob pins carried by the II-W0-01 to II-W0-04 records (UEA), so no EOL edit is made. For the 3 other CRLF files (`DOCUMENTATION_MAP.md`, `MCP_SERVER_X_INDEX.md`, `scripts/qualification/pdc_x_inventory.py`) and the 6 mixed-EOL files the grounds are the same F-W0B-23 ("no mass EOL conversion") plus churn risk: a conversion rewrites every line of the file, changes its blob, obscures the real drift in the diffs of section 2.2, and (for the three documents and the script) touches paths other programs own or pin (`pdc_x_inventory.py` is a script outside the plan write-set). Disposition: recorded drift, no change.
 
 ## 5. Procedure (commands and exit codes)
 
@@ -74,7 +144,7 @@ Run in the record worktree on the baseline tree plus the section 6 edit. Exit co
 |---|---|---|---|
 | 1 | `git fetch origin development`; `git rev-parse origin/development` | 0 | `4d3accabf33443598ca18034ebb552ca86145bee` |
 | 2 | `gh pr view 1073`, `1080`, `1110` (state, mergedAt, merge commit) | 0 | MERGED, 2026-12-07, merge commits in section 3 row 6 |
-| 3 | `git merge-base --is-ancestor <merge commit> origin/development` for the three merges | 0 | all ancestors |
+| 3 | `git merge-base --is-ancestor <merge commit> 4d3accabf` for `a0ab4a8f9`, `01c504bad` (#1080) and `d0a639c90` (#1110), re-run at review | 0, 0, 0 | all three are ancestors of `4d3accabf` |
 | 4 | pin script: `git rev-parse origin/development:<path>` for the 186 register paths | 0 | section 2.2 counts |
 | 5 | `git diff -w --ignore-space-at-eol --numstat/-U0 <pinned> <current>` for the 57 drifted paths | 0 | section 2 judgements |
 | 6 | `git ls-files --eol -- <182 paths>` | 0 | section 4 |
@@ -104,8 +174,8 @@ The repository has no markdown link checker with anchor support. Existing tools 
 - files read 55; local links 2948; external links not followed 42.
 - Resolved: 2561 file targets, 340 anchors.
 - Broken file targets: 5, all in `governance/tickets/plans/ASF-SEF-MASTER-PLAN.md` (lines 405, 840, 903, 1022 twice): files removed by governance retirement (`governance/agent-control-plane/task_lifecycle.yaml`, `governance/tickets/README.md`, `.cursor/rules/intergrax-test-process-budget.mdc`, `docs/project/technical/adr/README.md`). That plan is an external program plan: spec Excluded, not edited.
-- Broken anchors: 41 in 16 architecture documents plus one in the IDEAL_HARNESS guide: for example `#16-canonical-ownership-matrix` in UEA (heading is now section 22), `#evidence--proof` in RAG, `CODE_CRAFT.md#codecraft-safety-boundary`, `UNIFIED_EXECUTION_ARCHITECTURE.md#24-architectural-invariants-uea-inv`, and section anchors into `maintainers/plans/` documents. Full list reproduced by the script; each belongs to a domain document owned by other programs.
-- Origin check: for every broken target the same link text occurs in the pre-adoption blob at `4aae44a76`. None was introduced by the II-W0-05 package. The register's link table (lines 467 onward) covers introduced and modified links only and is consistent with this result.
+- Broken anchors: 42 in total (41 in 16 architecture documents, plus the guide's `#54-...` anchor, section 6), for example `#16-canonical-ownership-matrix` in UEA (heading is now section 22), `#evidence--proof` in RAG, `CODE_CRAFT.md#codecraft-safety-boundary`, `UNIFIED_EXECUTION_ARCHITECTURE.md#24-architectural-invariants-uea-inv`, and section anchors into `maintainers/plans/` documents. Full list reproduced by the script; each belongs to a domain document owned by other programs.
+- Origin check: for every broken target the same link text occurs in the pre-adoption blob at `4aae44a76`, so none was introduced by the II-W0-05 package. The 5 ASF-SEF file targets were valid at the publication and broke when PR #1345 deleted the files (2026-12-09); only their link text is older. The 42 anchors are stale heading references older than the package. The register's link table (lines 467 onward) covers introduced and modified links only and is consistent with this result.
 - The adoption links themselves hold: the three canonical documents, `README.md` line 405, `DOCUMENTATION_MAP.md`, `capabilities/README.md`, `PUBLIC_DOCUMENTATION_MAP.md` and the trial specification have 0 broken targets.
 
 The script exits 1 because of the above; exit code 1 is the true result of the whole set, not of the adoption delta.
@@ -129,7 +199,7 @@ Producer result: PASS (documentary), limited to ID and title comparison and decl
 Producer results; neither is a runtime proof or an independent review.
 
 - Positive oracle ("canonical paths and SSOT links agree, historical evidence is intact, plan approval is explicit"): PARTIAL. Paths and SSOT links agree for the adoption links (section 5.1). Historical evidence is intact: D1 unchanged, D2 drifted only by the authorized T-IGX-079-G amendment with section 10 unchanged, every cited publication and candidate commit is an ancestor except `a57ca1ede` (object present, never merged). Plan approval is not explicit: the current digest was never approved and the mandate that replaced approval is retired (section 3 row 1); this record does not supply an approval.
-- Negative oracle ("reject stale links, duplicate WBS, invented approval, unapproved writes or treating plan preparation as environment qualification"): PARTIAL. Stale links: 5 file targets and 42 anchors remain in the canonical set, all pre-existing and owned elsewhere (section 5.1), 1 pair fixed (section 6). Duplicate WBS: none found (section 7). Invented approval: none made here. Unapproved writes: two files changed (section 6, this record). Environment qualification: the trial specification states "no trial execution, ENV-QUALIFIED not declared, W1 NOT_AUTHORIZED"; nothing here changes that.
+- Negative oracle ("reject stale links, duplicate WBS, invented approval, unapproved writes or treating plan preparation as environment qualification"): NOT SATISFIED over the canonical set: the link check exits 1 with 5 broken file targets and 42 broken anchors (section 5.1), so "reject stale links" is not met for the set. It holds only over the adoption delta (links introduced or modified by the package: 0 broken). The 5 `ASF-SEF-MASTER-PLAN.md` targets broke when PR #1345 deleted their target files (2026-12-09), after the publication; only the link text is older. The 42 anchors are not in the adoption delta (their link text is in the pre-adoption blob `4aae44a76`); 1 file-link pair was fixed (section 6). Overall negative-oracle result: PARTIAL. Duplicate WBS: none found (section 7). Invented approval: none made here. Unapproved writes: two files changed (section 6, this record). Authority: the Operator's order for IIS-W0-05 and the delivery specification (task block IIS-W0-05: documentary correction within scope; Excluded covers only semantic edits to external plans). The guide path is inside the register write-set with role `STATUS_RECONCILIATION` (adoption register line 28). Environment qualification: the trial specification states "no trial execution, ENV-QUALIFIED not declared, W1 NOT_AUTHORIZED"; nothing here changes that.
 
 ### 8.1 Environment trial specification re-verification
 
@@ -142,18 +212,27 @@ Read in full (94 lines) against Master Roadmap section 10 at the baseline (secti
 
 Producer result: PASS (documentary).
 
+### 8.2 Regression and risk/rollback
+
+- Spec Regression: the existing documentary checks run on the branch tree stay green: `test_architecture_links.py`, `test_architecture_residual_guards.py` and `test_p6r_feature_docs.py` 15 passed (exit 0), `check_docs_domain_pairs.py` exit 0, `pdc_x_inventory.py --check` exit 0, `git diff --check` exit 0, the pre-push gate exit 0. No runtime or product file changed. Result: PASS (documentary).
+- Risk/rollback: risk is limited to a new record file and one corrected link target. Rollback is `git revert` of the single commit of this change; no data, status, gate or policy is touched, so nothing else needs undoing. Result: PASS (no residual risk).
+
+### 8.3 Reviewer verdict
+
+Independent reviewer verdict on this record (relayed by the coordinator): PARTIAL-OPERATOR-BLOCKED. The record is accurate and may be merged as documentation, but merging it does not meet the IIS-W0-05 acceptance: the open elements need the Operator decisions of section 9. No status is changed by this verdict. The formal field below stays unchanged.
+
 ## 9. Operator decisions and Operator-tier actions still required
 
 Nothing below is done, claimed or implied by this record.
 
-1. Record the authority and plan-digest status of T-IGX-079-E after the retirement of mandates (PR #1345). The register still cites M-005 and "digest approval never given". Operator decision on the wording and on U-03 (the R2 annex digest mismatch).
-2. Freeze the new-candidate range: choose `T` (a `development` tip), authorize construction of `R` and `C` (plan A1.3), and authorize the heavy runs of plan A1.5 (A5 selected population, 354 nodes; ENT-AUDIT-X affected-change and certifying runs; governance smoke). These are Operator-mode runs; the sub-agent does not start them. The plan's `Ref:` trailer and ticket parts of Amendment 01 also need a ruling, because those mechanisms were retired.
-3. EVOL-X A8: owner acceptance of a new candidate-scoped manifest naming its digest and the candidate SHA (the earlier acceptance binds only `6ae8b58b6`); the independent review of that manifest; then A8 PASS. Baseline acceptance and owner acceptances (EVOL-X, TENANT-X, ENT-AUDIT-X) are Operator-reserved.
-4. TEN-IDENTITY, TEN-FINAL, ENT-A-PRD-01: certifying passes at the frozen candidate in the environment `uv sync --extra dev-ci --extra vector-qdrant --frozen` (section 5, rows 16 to 21 are diagnostics only).
-5. Independent qualification and independent review of this record, by a party other than its producer.
-6. Formal G6, owner acceptance, any change of the II-W0-05 register status, EXIT-W0, and the eligibility of II-W0-06 (it waits for II-W0-05 closure).
-7. Findings that touch documents outside this authorization: the 41 broken architecture-document anchors of section 5.1 (owners of the domain documents), the `PROPOSED` line of UEA (deferred, Operator or architecture owner), the `ASF-SEF-MASTER-PLAN.md` links (external program plan), the stale validator commands of `PLAN_T-IGX-079-E.md` Q07, and the register blocker text ("T-IGX-150-A not merged") that section 3 row 6 shows stale. Whether to amend them is not decided here.
-8. T-IGX-079-A closure or supersession (plan: separate Operator authority).
+1. The authority and digest of T-IGX-079-E after PR #1345: the M-005 wording in the register, the U-03 R2 annex digest mismatch, and the status of Amendment 01 (not in force by its own terms, plan line 530). Decide whether to re-adopt Amendment 01 or to choose a replacement route; its `Ref:` trailer and ticket parts also need a ruling, because those mechanisms were retired.
+2. Freezing `T`, building `R` and `C`, and authorizing the heavy runs (A5 selected population, 354 nodes; ENT-AUDIT-X affected-change and certifying runs; governance smoke) under the chosen route. These are Operator-mode runs; the sub-agent does not start them.
+3. EVOL-X A8: owner acceptance of a new candidate-scoped manifest naming its digest and the candidate SHA (the earlier acceptance binds only `6ae8b58b6`); baseline and owner acceptances (EVOL-X, TENANT-X, ENT-AUDIT-X) are Operator-reserved.
+4. The certifying TEN-IDENTITY, TEN-FINAL and ENT-A-PRD-01 runs at `C`, in the environment `uv sync --extra dev-ci --extra vector-qdrant --frozen` (section 5, rows 16 to 21 are diagnostics only).
+5. The independent reviewer and qualifier (for this record and for the candidate qualification), a party other than the producer.
+6. Formal G6, any change of the II-W0-05 register status, EXIT-W0, and the eligibility of II-W0-06 (it waits for II-W0-05 closure).
+7. Owner routing of the 5 broken file targets (`ASF-SEF-MASTER-PLAN.md`, external program plan) and the 42 broken anchors (section 5.1), the UEA `PROPOSED` label (deferred), the stale Q07 validator commands of `PLAN_T-IGX-079-E.md`, and the stale register blocker text "T-IGX-150-A not merged" (section 3 row 6). Whether to amend them is not decided here.
+8. Closing or superseding T-IGX-079-A (separate Operator authority).
 
 ## 10. Carried accepted limitations and deferred duties
 
