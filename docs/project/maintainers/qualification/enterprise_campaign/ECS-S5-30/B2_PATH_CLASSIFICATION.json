@@ -7,22 +7,23 @@
   "new": "4cc2afcb9f384ca3ab8a3b541b22d408307167a2",
   "source": "ECS-S5-36/PATH_REQUALIFICATION.json (rows) and ECS-S2-03/REPLAY_REPIN_WINDOW.json"
  },
- "rule": "textual or record_text change: NO_PRODUCT_DELTA; added, deleted, moved, behaviour or data change: FULL_REQUAL_REQUIRED. No row is TARGETED_REPLAY: no surface has a TARGETED_REPLAY class at this base, and a path is not lowered for cost. evidence_state is carried from ECS-S5-36 PATH_REQUALIFICATION.json and does not change the class.",
+ "rule": "textual change (AST equal after docstring removal, no rename) or record_text change (a document that no shipped, copied or read role covers, see document_readers): NO_PRODUCT_DELTA; added, deleted, moved (any rename, byte-equal or reformatted), behaviour, data or document_read (a document under intergrax/ or named by tracked code or a gate) change: FULL_REQUAL_REQUIRED. No row is TARGETED_REPLAY: no surface has a TARGETED_REPLAY class at this base, and a path is not lowered for cost. evidence_state is carried from ECS-S5-36 PATH_REQUALIFICATION.json and does not change the class.",
  "state": "CLASSIFIED; replay and evidence still OPEN (this file does not close B2)",
  "path_count": 962,
  "matches_path_requalification_paths": true,
  "totals_by_class": {
-  "FULL_REQUAL_REQUIRED": 932,
-  "NO_PRODUCT_DELTA": 30
+  "FULL_REQUAL_REQUIRED": 950,
+  "NO_PRODUCT_DELTA": 12
  },
  "totals_by_change_kind": {
   "added": 120,
   "behaviour": 788,
   "data": 22,
   "deleted": 1,
-  "moved": 1,
-  "record_text": 20,
-  "textual": 10
+  "document_read": 15,
+  "moved": 4,
+  "record_text": 4,
+  "textual": 8
  },
  "totals_by_evidence_state": {
   "COVERED": 11,
@@ -30,10 +31,10 @@
  },
  "totals_by_class_and_state": {
   "FULL_REQUAL_REQUIRED|COVERED": 11,
-  "FULL_REQUAL_REQUIRED|OPEN": 921,
-  "NO_PRODUCT_DELTA|OPEN": 30
+  "FULL_REQUAL_REQUIRED|OPEN": 939,
+  "NO_PRODUCT_DELTA|OPEN": 12
  },
- "without_surface": 22,
+ "without_surface": 21,
  "rows": [
   {
    "path": "agents/dispute_analyst/tests/test_dispute_analyst_agent.py",
@@ -192,11 +193,16 @@
    "path": "agents/local_search/README.md",
    "old_path": "",
    "window_status": "M",
-   "change_kind": "record_text",
+   "change_kind": "document_read",
    "surfaces": [],
-   "class": "NO_PRODUCT_DELTA",
-   "basis": "change kind record_text: AST equal after docstring removal, or text only",
-   "evidence_state": "OPEN"
+   "class": "FULL_REQUAL_REQUIRED",
+   "basis": "change kind document_read; no surface path set contains it, and the path sets under-approximate (F4), so no exclusion is proven",
+   "evidence_state": "OPEN",
+   "document_readers": [
+    "read: stem 'README' is named by .github/ISSUE_TEMPLATE/documentation_feedback.yml",
+    "read: stem 'README' is named by .github/ISSUE_TEMPLATE/proof_path_feedback.yml",
+    "read: stem 'README' is named by .github/repo-management/sync-github-metadata.bat"
+   ]
   },
   {
    "path": "agents/local_search/tests/test_local_search_agent.py",
@@ -277,25 +283,35 @@
    "path": "applications/attestation_demo/README.md",
    "old_path": "",
    "window_status": "M",
-   "change_kind": "record_text",
+   "change_kind": "document_read",
    "surfaces": [
     "PDC-X"
    ],
-   "class": "NO_PRODUCT_DELTA",
-   "basis": "change kind record_text: AST equal after docstring removal, or text only",
-   "evidence_state": "OPEN"
+   "class": "FULL_REQUAL_REQUIRED",
+   "basis": "change kind document_read inside the path set of PDC-X",
+   "evidence_state": "OPEN",
+   "document_readers": [
+    "read: stem 'README' is named by .github/ISSUE_TEMPLATE/documentation_feedback.yml",
+    "read: stem 'README' is named by .github/ISSUE_TEMPLATE/proof_path_feedback.yml",
+    "read: stem 'README' is named by .github/repo-management/sync-github-metadata.bat"
+   ]
   },
   {
    "path": "applications/attestation_demo/docs/BUILD_AND_DEPLOY.md",
    "old_path": "",
    "window_status": "M",
-   "change_kind": "record_text",
+   "change_kind": "document_read",
    "surfaces": [
     "PDC-X"
    ],
-   "class": "NO_PRODUCT_DELTA",
-   "basis": "change kind record_text: AST equal after docstring removal, or text only",
-   "evidence_state": "OPEN"
+   "class": "FULL_REQUAL_REQUIRED",
+   "basis": "change kind document_read inside the path set of PDC-X",
+   "evidence_state": "OPEN",
+   "document_readers": [
+    "read: stem 'BUILD_AND_DEPLOY' is named by intergrax/applications/_shared/ownership_wiring.py",
+    "read: stem 'BUILD_AND_DEPLOY' is named by intergrax/scaffold/build_deploy_doc.py",
+    "read: stem 'BUILD_AND_DEPLOY' is named by intergrax/scaffold/doc_templates.py"
+   ]
   },
   {
    "path": "applications/attestation_demo/docs/DOCKER_VERIFY_RUNBOOK.md",
@@ -307,7 +323,8 @@
    ],
    "class": "NO_PRODUCT_DELTA",
    "basis": "change kind record_text: AST equal after docstring removal, or text only",
-   "evidence_state": "OPEN"
+   "evidence_state": "OPEN",
+   "document_readers": []
   },
   {
    "path": "applications/attestation_demo/host/factory.py",
@@ -387,25 +404,35 @@
    "path": "applications/dispute_sim_application/README.md",
    "old_path": "",
    "window_status": "M",
-   "change_kind": "record_text",
+   "change_kind": "document_read",
    "surfaces": [
     "EBH-5/6/7"
    ],
-   "class": "NO_PRODUCT_DELTA",
-   "basis": "change kind record_text: AST equal after docstring removal, or text only",
-   "evidence_state": "OPEN"
+   "class": "FULL_REQUAL_REQUIRED",
+   "basis": "change kind document_read inside the path set of EBH-5/6/7",
+   "evidence_state": "OPEN",
+   "document_readers": [
+    "read: stem 'README' is named by .github/ISSUE_TEMPLATE/documentation_feedback.yml",
+    "read: stem 'README' is named by .github/ISSUE_TEMPLATE/proof_path_feedback.yml",
+    "read: stem 'README' is named by .github/repo-management/sync-github-metadata.bat"
+   ]
   },
   {
    "path": "applications/dispute_sim_application/docs/BUILD_AND_DEPLOY.md",
    "old_path": "",
    "window_status": "M",
-   "change_kind": "record_text",
+   "change_kind": "document_read",
    "surfaces": [
     "EBH-5/6/7"
    ],
-   "class": "NO_PRODUCT_DELTA",
-   "basis": "change kind record_text: AST equal after docstring removal, or text only",
-   "evidence_state": "OPEN"
+   "class": "FULL_REQUAL_REQUIRED",
+   "basis": "change kind document_read inside the path set of EBH-5/6/7",
+   "evidence_state": "OPEN",
+   "document_readers": [
+    "read: stem 'BUILD_AND_DEPLOY' is named by intergrax/applications/_shared/ownership_wiring.py",
+    "read: stem 'BUILD_AND_DEPLOY' is named by intergrax/scaffold/build_deploy_doc.py",
+    "read: stem 'BUILD_AND_DEPLOY' is named by intergrax/scaffold/doc_templates.py"
+   ]
   },
   {
    "path": "applications/dispute_sim_application/host/factory.py",
@@ -513,15 +540,20 @@
    "path": "applications/governed_contractor_application/README.md",
    "old_path": "",
    "window_status": "M",
-   "change_kind": "record_text",
+   "change_kind": "document_read",
    "surfaces": [
     "EBH-5/6/7",
     "STATE-X",
     "TRACE-X"
    ],
-   "class": "NO_PRODUCT_DELTA",
-   "basis": "change kind record_text: AST equal after docstring removal, or text only",
-   "evidence_state": "OPEN"
+   "class": "FULL_REQUAL_REQUIRED",
+   "basis": "change kind document_read inside the path set of EBH-5/6/7, STATE-X, TRACE-X",
+   "evidence_state": "OPEN",
+   "document_readers": [
+    "read: stem 'README' is named by .github/ISSUE_TEMPLATE/documentation_feedback.yml",
+    "read: stem 'README' is named by .github/ISSUE_TEMPLATE/proof_path_feedback.yml",
+    "read: stem 'README' is named by .github/repo-management/sync-github-metadata.bat"
+   ]
   },
   {
    "path": "applications/governed_contractor_application/deploy/docker-compose-local-qualification/intergrax-gca-docker-local-qualification.env.example",
@@ -556,15 +588,20 @@
    "path": "applications/governed_contractor_application/docs/BUILD_AND_DEPLOY.md",
    "old_path": "",
    "window_status": "M",
-   "change_kind": "record_text",
+   "change_kind": "document_read",
    "surfaces": [
     "EBH-5/6/7",
     "STATE-X",
     "TRACE-X"
    ],
-   "class": "NO_PRODUCT_DELTA",
-   "basis": "change kind record_text: AST equal after docstring removal, or text only",
-   "evidence_state": "OPEN"
+   "class": "FULL_REQUAL_REQUIRED",
+   "basis": "change kind document_read inside the path set of EBH-5/6/7, STATE-X, TRACE-X",
+   "evidence_state": "OPEN",
+   "document_readers": [
+    "read: stem 'BUILD_AND_DEPLOY' is named by intergrax/applications/_shared/ownership_wiring.py",
+    "read: stem 'BUILD_AND_DEPLOY' is named by intergrax/scaffold/build_deploy_doc.py",
+    "read: stem 'BUILD_AND_DEPLOY' is named by intergrax/scaffold/doc_templates.py"
+   ]
   },
   {
    "path": "applications/governed_contractor_application/host/execution_evidence.py",
@@ -602,12 +639,13 @@
    "window_status": "M",
    "change_kind": "behaviour",
    "surfaces": [
+    "DUP-X",
     "EBH-5/6/7",
     "STATE-X",
     "TRACE-X"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind behaviour inside the path set of EBH-5/6/7, STATE-X, TRACE-X",
+   "basis": "change kind behaviour inside the path set of DUP-X, EBH-5/6/7, STATE-X, TRACE-X",
    "evidence_state": "OPEN"
   },
   {
@@ -659,12 +697,13 @@
    "window_status": "M",
    "change_kind": "behaviour",
    "surfaces": [
+    "DUP-X",
     "EBH-5/6/7",
     "STATE-X",
     "TRACE-X"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind behaviour inside the path set of EBH-5/6/7, STATE-X, TRACE-X",
+   "basis": "change kind behaviour inside the path set of DUP-X, EBH-5/6/7, STATE-X, TRACE-X",
    "evidence_state": "OPEN"
   },
   {
@@ -759,12 +798,13 @@
    "window_status": "M",
    "change_kind": "behaviour",
    "surfaces": [
+    "DUP-X",
     "EBH-5/6/7",
     "STATE-X",
     "TRACE-X"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind behaviour inside the path set of EBH-5/6/7, STATE-X, TRACE-X",
+   "basis": "change kind behaviour inside the path set of DUP-X, EBH-5/6/7, STATE-X, TRACE-X",
    "evidence_state": "OPEN"
   },
   {
@@ -773,12 +813,13 @@
    "window_status": "M",
    "change_kind": "behaviour",
    "surfaces": [
+    "DUP-X",
     "EBH-5/6/7",
     "STATE-X",
     "TRACE-X"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind behaviour inside the path set of EBH-5/6/7, STATE-X, TRACE-X",
+   "basis": "change kind behaviour inside the path set of DUP-X, EBH-5/6/7, STATE-X, TRACE-X",
    "evidence_state": "OPEN"
   },
   {
@@ -787,12 +828,13 @@
    "window_status": "A",
    "change_kind": "added",
    "surfaces": [
+    "DUP-X",
     "EBH-5/6/7",
     "STATE-X",
     "TRACE-X"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind added inside the path set of EBH-5/6/7, STATE-X, TRACE-X",
+   "basis": "change kind added inside the path set of DUP-X, EBH-5/6/7, STATE-X, TRACE-X",
    "evidence_state": "OPEN"
   },
   {
@@ -815,12 +857,13 @@
    "window_status": "M",
    "change_kind": "behaviour",
    "surfaces": [
+    "DUP-X",
     "EBH-5/6/7",
     "STATE-X",
     "TRACE-X"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind behaviour inside the path set of EBH-5/6/7, STATE-X, TRACE-X",
+   "basis": "change kind behaviour inside the path set of DUP-X, EBH-5/6/7, STATE-X, TRACE-X",
    "evidence_state": "OPEN"
   },
   {
@@ -1198,13 +1241,18 @@
    "path": "applications/legal_application/README.md",
    "old_path": "",
    "window_status": "M",
-   "change_kind": "record_text",
+   "change_kind": "document_read",
    "surfaces": [
     "EBH-5/6/7"
    ],
-   "class": "NO_PRODUCT_DELTA",
-   "basis": "change kind record_text: AST equal after docstring removal, or text only",
-   "evidence_state": "OPEN"
+   "class": "FULL_REQUAL_REQUIRED",
+   "basis": "change kind document_read inside the path set of EBH-5/6/7",
+   "evidence_state": "OPEN",
+   "document_readers": [
+    "read: stem 'README' is named by .github/ISSUE_TEMPLATE/documentation_feedback.yml",
+    "read: stem 'README' is named by .github/ISSUE_TEMPLATE/proof_path_feedback.yml",
+    "read: stem 'README' is named by .github/repo-management/sync-github-metadata.bat"
+   ]
   },
   {
    "path": "applications/legal_application/docker/docker-compose.yml",
@@ -1222,25 +1270,35 @@
    "path": "applications/legal_application/docs/BUILD_AND_DEPLOY.md",
    "old_path": "",
    "window_status": "M",
-   "change_kind": "record_text",
+   "change_kind": "document_read",
    "surfaces": [
     "EBH-5/6/7"
    ],
-   "class": "NO_PRODUCT_DELTA",
-   "basis": "change kind record_text: AST equal after docstring removal, or text only",
-   "evidence_state": "OPEN"
+   "class": "FULL_REQUAL_REQUIRED",
+   "basis": "change kind document_read inside the path set of EBH-5/6/7",
+   "evidence_state": "OPEN",
+   "document_readers": [
+    "read: stem 'BUILD_AND_DEPLOY' is named by intergrax/applications/_shared/ownership_wiring.py",
+    "read: stem 'BUILD_AND_DEPLOY' is named by intergrax/scaffold/build_deploy_doc.py",
+    "read: stem 'BUILD_AND_DEPLOY' is named by intergrax/scaffold/doc_templates.py"
+   ]
   },
   {
    "path": "applications/legal_application/host/README.md",
    "old_path": "",
    "window_status": "M",
-   "change_kind": "record_text",
+   "change_kind": "document_read",
    "surfaces": [
     "EBH-5/6/7"
    ],
-   "class": "NO_PRODUCT_DELTA",
-   "basis": "change kind record_text: AST equal after docstring removal, or text only",
-   "evidence_state": "OPEN"
+   "class": "FULL_REQUAL_REQUIRED",
+   "basis": "change kind document_read inside the path set of EBH-5/6/7",
+   "evidence_state": "OPEN",
+   "document_readers": [
+    "read: stem 'README' is named by .github/ISSUE_TEMPLATE/documentation_feedback.yml",
+    "read: stem 'README' is named by .github/ISSUE_TEMPLATE/proof_path_feedback.yml",
+    "read: stem 'README' is named by .github/repo-management/sync-github-metadata.bat"
+   ]
   },
   {
    "path": "applications/legal_application/host/agent_builders.py",
@@ -1274,10 +1332,11 @@
    "window_status": "M",
    "change_kind": "behaviour",
    "surfaces": [
+    "DUP-X",
     "EBH-5/6/7"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind behaviour inside the path set of EBH-5/6/7",
+   "basis": "change kind behaviour inside the path set of DUP-X, EBH-5/6/7",
    "evidence_state": "OPEN"
   },
   {
@@ -1310,10 +1369,11 @@
    "window_status": "A",
    "change_kind": "added",
    "surfaces": [
+    "DUP-X",
     "EBH-5/6/7"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind added inside the path set of EBH-5/6/7",
+   "basis": "change kind added inside the path set of DUP-X, EBH-5/6/7",
    "evidence_state": "OPEN"
   },
   {
@@ -1334,10 +1394,11 @@
    "window_status": "M",
    "change_kind": "behaviour",
    "surfaces": [
+    "DUP-X",
     "EBH-5/6/7"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind behaviour inside the path set of EBH-5/6/7",
+   "basis": "change kind behaviour inside the path set of DUP-X, EBH-5/6/7",
    "evidence_state": "OPEN"
   },
   {
@@ -1541,14 +1602,19 @@
    "path": "applications/local_workspace_application/README.md",
    "old_path": "",
    "window_status": "M",
-   "change_kind": "record_text",
+   "change_kind": "document_read",
    "surfaces": [
     "COMPAT-X",
     "EBH-5/6/7"
    ],
-   "class": "NO_PRODUCT_DELTA",
-   "basis": "change kind record_text: AST equal after docstring removal, or text only",
-   "evidence_state": "OPEN"
+   "class": "FULL_REQUAL_REQUIRED",
+   "basis": "change kind document_read inside the path set of COMPAT-X, EBH-5/6/7",
+   "evidence_state": "OPEN",
+   "document_readers": [
+    "read: stem 'README' is named by .github/ISSUE_TEMPLATE/documentation_feedback.yml",
+    "read: stem 'README' is named by .github/ISSUE_TEMPLATE/proof_path_feedback.yml",
+    "read: stem 'README' is named by .github/repo-management/sync-github-metadata.bat"
+   ]
   },
   {
    "path": "applications/local_workspace_application/background_ingest/contracts.py",
@@ -1640,7 +1706,8 @@
    ],
    "class": "NO_PRODUCT_DELTA",
    "basis": "change kind record_text: AST equal after docstring removal, or text only",
-   "evidence_state": "OPEN"
+   "evidence_state": "OPEN",
+   "document_readers": []
   },
   {
    "path": "applications/local_workspace_application/docs/KNOWLEDGE_ACCESS_IMPLEMENTATION_CONTRACT.md",
@@ -1653,7 +1720,8 @@
    ],
    "class": "NO_PRODUCT_DELTA",
    "basis": "change kind record_text: AST equal after docstring removal, or text only",
-   "evidence_state": "OPEN"
+   "evidence_state": "OPEN",
+   "document_readers": []
   },
   {
    "path": "applications/local_workspace_application/docs/evidence/LKW_PLATFORM_CERTIFICATION_MATRIX.json",
@@ -1672,14 +1740,19 @@
    "path": "applications/local_workspace_application/docs/product/QUICKSTART.md",
    "old_path": "",
    "window_status": "M",
-   "change_kind": "record_text",
+   "change_kind": "document_read",
    "surfaces": [
     "COMPAT-X",
     "EBH-5/6/7"
    ],
-   "class": "NO_PRODUCT_DELTA",
-   "basis": "change kind record_text: AST equal after docstring removal, or text only",
-   "evidence_state": "OPEN"
+   "class": "FULL_REQUAL_REQUIRED",
+   "basis": "change kind document_read inside the path set of COMPAT-X, EBH-5/6/7",
+   "evidence_state": "OPEN",
+   "document_readers": [
+    "read: stem 'QUICKSTART' is named by applications/local_workspace_application/scripts/run-lkw-product-quickstart.py",
+    "read: stem 'QUICKSTART' is named by scripts/proof/intergrax_proof_manifest.py",
+    "read: stem 'QUICKSTART' is named by scripts/proof/public_proof_references.py"
+   ]
   },
   {
    "path": "applications/local_workspace_application/docs/product/USER_JOURNEY.md",
@@ -1692,20 +1765,26 @@
    ],
    "class": "NO_PRODUCT_DELTA",
    "basis": "change kind record_text: AST equal after docstring removal, or text only",
-   "evidence_state": "OPEN"
+   "evidence_state": "OPEN",
+   "document_readers": []
   },
   {
    "path": "applications/local_workspace_application/docs/proof/LKW_PLATFORM_CERTIFICATION_MATRIX.md",
    "old_path": "",
    "window_status": "M",
-   "change_kind": "record_text",
+   "change_kind": "document_read",
    "surfaces": [
     "COMPAT-X",
     "EBH-5/6/7"
    ],
-   "class": "NO_PRODUCT_DELTA",
-   "basis": "change kind record_text: AST equal after docstring removal, or text only",
-   "evidence_state": "OPEN"
+   "class": "FULL_REQUAL_REQUIRED",
+   "basis": "change kind document_read inside the path set of COMPAT-X, EBH-5/6/7",
+   "evidence_state": "OPEN",
+   "document_readers": [
+    "read: stem 'LKW_PLATFORM_CERTIFICATION_MATRIX' is named by applications/local_workspace_application/scripts/generate-lkw-platform-certification-matrix.py",
+    "read: stem 'LKW_PLATFORM_CERTIFICATION_MATRIX' is named by tests/unit/applications/local_workspace_application/test_lkw_platform_certification_matrix.py",
+    "read: stem 'LKW_PLATFORM_CERTIFICATION_MATRIX' is named by tests/unit/docs/test_lkw_platform_proof_contract.py"
+   ]
   },
   {
    "path": "applications/local_workspace_application/file_watcher/runtime.py",
@@ -1839,12 +1918,13 @@
    "change_kind": "behaviour",
    "surfaces": [
     "COMPAT-X",
+    "DUP-X",
     "EBH-5/6/7",
     "ROADMAP-REPLAY-X",
     "TRACE-X"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind behaviour inside the path set of COMPAT-X, EBH-5/6/7, ROADMAP-REPLAY-X, TRACE-X",
+   "basis": "change kind behaviour inside the path set of COMPAT-X, DUP-X, EBH-5/6/7, ROADMAP-REPLAY-X, TRACE-X",
    "evidence_state": "OPEN"
   },
   {
@@ -1909,10 +1989,11 @@
    "change_kind": "behaviour",
    "surfaces": [
     "COMPAT-X",
+    "DUP-X",
     "EBH-5/6/7"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind behaviour inside the path set of COMPAT-X, EBH-5/6/7",
+   "basis": "change kind behaviour inside the path set of COMPAT-X, DUP-X, EBH-5/6/7",
    "evidence_state": "OPEN"
   },
   {
@@ -3366,10 +3447,11 @@
    "change_kind": "behaviour",
    "surfaces": [
     "COMPAT-X",
+    "DUP-X",
     "EBH-5/6/7"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind behaviour inside the path set of COMPAT-X, EBH-5/6/7",
+   "basis": "change kind behaviour inside the path set of COMPAT-X, DUP-X, EBH-5/6/7",
    "evidence_state": "OPEN"
   },
   {
@@ -3563,13 +3645,18 @@
    "path": "applications/research_application/README.md",
    "old_path": "",
    "window_status": "M",
-   "change_kind": "record_text",
+   "change_kind": "document_read",
    "surfaces": [
     "EBH-5/6/7"
    ],
-   "class": "NO_PRODUCT_DELTA",
-   "basis": "change kind record_text: AST equal after docstring removal, or text only",
-   "evidence_state": "OPEN"
+   "class": "FULL_REQUAL_REQUIRED",
+   "basis": "change kind document_read inside the path set of EBH-5/6/7",
+   "evidence_state": "OPEN",
+   "document_readers": [
+    "read: stem 'README' is named by .github/ISSUE_TEMPLATE/documentation_feedback.yml",
+    "read: stem 'README' is named by .github/ISSUE_TEMPLATE/proof_path_feedback.yml",
+    "read: stem 'README' is named by .github/repo-management/sync-github-metadata.bat"
+   ]
   },
   {
    "path": "applications/research_application/docker/docker-compose.yml",
@@ -3587,13 +3674,18 @@
    "path": "applications/research_application/docs/BUILD_AND_DEPLOY.md",
    "old_path": "",
    "window_status": "M",
-   "change_kind": "record_text",
+   "change_kind": "document_read",
    "surfaces": [
     "EBH-5/6/7"
    ],
-   "class": "NO_PRODUCT_DELTA",
-   "basis": "change kind record_text: AST equal after docstring removal, or text only",
-   "evidence_state": "OPEN"
+   "class": "FULL_REQUAL_REQUIRED",
+   "basis": "change kind document_read inside the path set of EBH-5/6/7",
+   "evidence_state": "OPEN",
+   "document_readers": [
+    "read: stem 'BUILD_AND_DEPLOY' is named by intergrax/applications/_shared/ownership_wiring.py",
+    "read: stem 'BUILD_AND_DEPLOY' is named by intergrax/scaffold/build_deploy_doc.py",
+    "read: stem 'BUILD_AND_DEPLOY' is named by intergrax/scaffold/doc_templates.py"
+   ]
   },
   {
    "path": "applications/research_application/host/environment_profile.py",
@@ -3665,10 +3757,11 @@
    "window_status": "M",
    "change_kind": "behaviour",
    "surfaces": [
+    "DUP-X",
     "EBH-5/6/7"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind behaviour inside the path set of EBH-5/6/7",
+   "basis": "change kind behaviour inside the path set of DUP-X, EBH-5/6/7",
    "evidence_state": "OPEN"
   },
   {
@@ -3954,7 +4047,7 @@
    "path": "intergrax/application_runtime_graph.py",
    "old_path": "intergrax/applications/_shared/application_runtime_graph.py",
    "window_status": "R",
-   "change_kind": "textual",
+   "change_kind": "moved",
    "surfaces": [
     "COMPAT-X",
     "CTRL-X",
@@ -3965,8 +4058,8 @@
     "TENANT-X",
     "TRACE-X"
    ],
-   "class": "NO_PRODUCT_DELTA",
-   "basis": "change kind textual: AST equal after docstring removal, or text only",
+   "class": "FULL_REQUAL_REQUIRED",
+   "basis": "change kind moved inside the path set of COMPAT-X, CTRL-X, DUP-X, EBH-5/6/7, PDC-X, STATE-X, TENANT-X, TRACE-X",
    "evidence_state": "OPEN"
   },
   {
@@ -6078,7 +6171,7 @@
    "path": "intergrax/applications/harness/external_project/README.md",
    "old_path": "intergrax/scaffold/external_project/README.md",
    "window_status": "R",
-   "change_kind": "record_text",
+   "change_kind": "moved",
    "surfaces": [
     "COMPAT-X",
     "CTRL-X",
@@ -6087,9 +6180,12 @@
     "STATE-X",
     "TRACE-X"
    ],
-   "class": "NO_PRODUCT_DELTA",
-   "basis": "change kind record_text: AST equal after docstring removal, or text only",
-   "evidence_state": "OPEN"
+   "class": "FULL_REQUAL_REQUIRED",
+   "basis": "change kind moved inside the path set of COMPAT-X, CTRL-X, EBH-5/6/7, PDC-X, STATE-X, TRACE-X",
+   "evidence_state": "OPEN",
+   "document_readers": [
+    "shipped: document inside the intergrax package tree (template or packaged text)"
+   ]
   },
   {
    "path": "intergrax/applications/harness/external_project/app.py",
@@ -6649,12 +6745,13 @@
    "surfaces": [
     "COMPAT-X",
     "EBH-5/6/7",
+    "GOV-X",
     "STATE-X",
     "TENANT-X",
     "TRACE-X"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind behaviour inside the path set of COMPAT-X, EBH-5/6/7, STATE-X, TENANT-X, TRACE-X",
+   "basis": "change kind behaviour inside the path set of COMPAT-X, EBH-5/6/7, GOV-X, STATE-X, TENANT-X, TRACE-X",
    "evidence_state": "OPEN"
   },
   {
@@ -6681,13 +6778,14 @@
    "surfaces": [
     "COMPAT-X",
     "CTRL-X",
+    "DUP-X",
     "EBH-5/6/7",
     "STATE-X",
     "TENANT-X",
     "TRACE-X"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind behaviour inside the path set of COMPAT-X, CTRL-X, EBH-5/6/7, STATE-X, TENANT-X, TRACE-X",
+   "basis": "change kind behaviour inside the path set of COMPAT-X, CTRL-X, DUP-X, EBH-5/6/7, STATE-X, TENANT-X, TRACE-X",
    "evidence_state": "OPEN"
   },
   {
@@ -8535,9 +8633,11 @@
    "old_path": "",
    "window_status": "M",
    "change_kind": "behaviour",
-   "surfaces": [],
+   "surfaces": [
+    "DUP-X"
+   ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind behaviour; no surface path set contains it, and the path sets under-approximate (F4), so no exclusion is proven",
+   "basis": "change kind behaviour inside the path set of DUP-X",
    "evidence_state": "OPEN"
   },
   {
@@ -8784,13 +8884,14 @@
    "surfaces": [
     "COMPAT-X",
     "DIST-SCALE-X",
+    "DUP-X",
     "EBH-5/6/7",
     "PDC-X",
     "ROADMAP-REPLAY-X",
     "TRACE-X"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind behaviour inside the path set of COMPAT-X, DIST-SCALE-X, EBH-5/6/7, PDC-X, ROADMAP-REPLAY-X, TRACE-X",
+   "basis": "change kind behaviour inside the path set of COMPAT-X, DIST-SCALE-X, DUP-X, EBH-5/6/7, PDC-X, ROADMAP-REPLAY-X, TRACE-X",
    "evidence_state": "OPEN"
   },
   {
@@ -9007,13 +9108,14 @@
     "COMPAT-X",
     "CONFIG-X",
     "CTRL-X",
+    "DUP-X",
     "EBH-5/6/7",
     "STATE-X",
     "TENANT-X",
     "TRACE-X"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind added inside the path set of COMPAT-X, CONFIG-X, CTRL-X, EBH-5/6/7, STATE-X, TENANT-X, TRACE-X",
+   "basis": "change kind added inside the path set of COMPAT-X, CONFIG-X, CTRL-X, DUP-X, EBH-5/6/7, STATE-X, TENANT-X, TRACE-X",
    "evidence_state": "OPEN"
   },
   {
@@ -9782,6 +9884,7 @@
     "COMPAT-X",
     "CONFIG-X",
     "CTRL-X",
+    "DUP-X",
     "EBH-5/6/7",
     "PDC-X",
     "ROADMAP-REPLAY-X",
@@ -9789,7 +9892,7 @@
     "TENANT-X"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind behaviour inside the path set of COMPAT-X, CONFIG-X, CTRL-X, EBH-5/6/7, PDC-X, ROADMAP-REPLAY-X, STATE-X, TENANT-X",
+   "basis": "change kind behaviour inside the path set of COMPAT-X, CONFIG-X, CTRL-X, DUP-X, EBH-5/6/7, PDC-X, ROADMAP-REPLAY-X, STATE-X, TENANT-X",
    "evidence_state": "OPEN"
   },
   {
@@ -9857,13 +9960,14 @@
     "COMPAT-X",
     "CONFIG-X",
     "CTRL-X",
+    "DUP-X",
     "EBH-5/6/7",
     "ENT-AUDIT-X",
     "STATE-X",
     "TENANT-X"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind behaviour inside the path set of COMPAT-X, CONFIG-X, CTRL-X, EBH-5/6/7, ENT-AUDIT-X, STATE-X, TENANT-X",
+   "basis": "change kind behaviour inside the path set of COMPAT-X, CONFIG-X, CTRL-X, DUP-X, EBH-5/6/7, ENT-AUDIT-X, STATE-X, TENANT-X",
    "evidence_state": "OPEN"
   },
   {
@@ -10895,12 +10999,13 @@
     "CTRL-X",
     "DUP-X",
     "EBH-5/6/7",
+    "GOV-X",
     "STATE-X",
     "TENANT-X",
     "TRACE-X"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind behaviour inside the path set of COMPAT-X, CONFIG-X, CTRL-X, DUP-X, EBH-5/6/7, STATE-X, TENANT-X, TRACE-X",
+   "basis": "change kind behaviour inside the path set of COMPAT-X, CONFIG-X, CTRL-X, DUP-X, EBH-5/6/7, GOV-X, STATE-X, TENANT-X, TRACE-X",
    "evidence_state": "OPEN"
   },
   {
@@ -10936,12 +11041,13 @@
     "DUP-X",
     "EBH-5/6/7",
     "ENT-AUDIT-X",
+    "GOV-X",
     "STATE-X",
     "TENANT-X",
     "TRACE-X"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind behaviour inside the path set of COMPAT-X, CONFIG-X, CTRL-X, DUP-X, EBH-5/6/7, ENT-AUDIT-X, STATE-X, TENANT-X, TRACE-X",
+   "basis": "change kind behaviour inside the path set of COMPAT-X, CONFIG-X, CTRL-X, DUP-X, EBH-5/6/7, ENT-AUDIT-X, GOV-X, STATE-X, TENANT-X, TRACE-X",
    "evidence_state": "OPEN"
   },
   {
@@ -10955,12 +11061,13 @@
     "CTRL-X",
     "DUP-X",
     "EBH-5/6/7",
+    "GOV-X",
     "STATE-X",
     "TENANT-X",
     "TRACE-X"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind behaviour inside the path set of COMPAT-X, CONFIG-X, CTRL-X, DUP-X, EBH-5/6/7, STATE-X, TENANT-X, TRACE-X",
+   "basis": "change kind behaviour inside the path set of COMPAT-X, CONFIG-X, CTRL-X, DUP-X, EBH-5/6/7, GOV-X, STATE-X, TENANT-X, TRACE-X",
    "evidence_state": "OPEN"
   },
   {
@@ -10974,12 +11081,13 @@
     "CTRL-X",
     "DUP-X",
     "EBH-5/6/7",
+    "GOV-X",
     "STATE-X",
     "TENANT-X",
     "TRACE-X"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind behaviour inside the path set of COMPAT-X, CONFIG-X, CTRL-X, DUP-X, EBH-5/6/7, STATE-X, TENANT-X, TRACE-X",
+   "basis": "change kind behaviour inside the path set of COMPAT-X, CONFIG-X, CTRL-X, DUP-X, EBH-5/6/7, GOV-X, STATE-X, TENANT-X, TRACE-X",
    "evidence_state": "OPEN"
   },
   {
@@ -11056,12 +11164,13 @@
     "DUP-X",
     "EBH-5/6/7",
     "ENT-AUDIT-X",
+    "GOV-X",
     "STATE-X",
     "TENANT-X",
     "TRACE-X"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind added inside the path set of COMPAT-X, CONFIG-X, CTRL-X, DUP-X, EBH-5/6/7, ENT-AUDIT-X, STATE-X, TENANT-X, TRACE-X",
+   "basis": "change kind added inside the path set of COMPAT-X, CONFIG-X, CTRL-X, DUP-X, EBH-5/6/7, ENT-AUDIT-X, GOV-X, STATE-X, TENANT-X, TRACE-X",
    "evidence_state": "OPEN"
   },
   {
@@ -11411,13 +11520,14 @@
     "COMPAT-X",
     "CONFIG-X",
     "CTRL-X",
+    "DUP-X",
     "EBH-5/6/7",
     "STATE-X",
     "TENANT-X",
     "TRACE-X"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind behaviour inside the path set of COMPAT-X, CONFIG-X, CTRL-X, EBH-5/6/7, STATE-X, TENANT-X, TRACE-X",
+   "basis": "change kind behaviour inside the path set of COMPAT-X, CONFIG-X, CTRL-X, DUP-X, EBH-5/6/7, STATE-X, TENANT-X, TRACE-X",
    "evidence_state": "OPEN"
   },
   {
@@ -12256,13 +12366,14 @@
     "COMPAT-X",
     "CONFIG-X",
     "CTRL-X",
+    "DUP-X",
     "EBH-5/6/7",
     "STATE-X",
     "TENANT-X",
     "TRACE-X"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind behaviour inside the path set of COMPAT-X, CONFIG-X, CTRL-X, EBH-5/6/7, STATE-X, TENANT-X, TRACE-X",
+   "basis": "change kind behaviour inside the path set of COMPAT-X, CONFIG-X, CTRL-X, DUP-X, EBH-5/6/7, STATE-X, TENANT-X, TRACE-X",
    "evidence_state": "OPEN"
   },
   {
@@ -13309,6 +13420,7 @@
     "COMPAT-X",
     "CONFIG-X",
     "CTRL-X",
+    "DUP-X",
     "EBH-5/6/7",
     "PDC-X",
     "STATE-X",
@@ -13316,7 +13428,7 @@
     "TRACE-X"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind behaviour inside the path set of COMPAT-X, CONFIG-X, CTRL-X, EBH-5/6/7, PDC-X, STATE-X, TENANT-X, TRACE-X",
+   "basis": "change kind behaviour inside the path set of COMPAT-X, CONFIG-X, CTRL-X, DUP-X, EBH-5/6/7, PDC-X, STATE-X, TENANT-X, TRACE-X",
    "evidence_state": "OPEN"
   },
   {
@@ -13582,13 +13694,14 @@
     "COMPAT-X",
     "CONFIG-X",
     "CTRL-X",
+    "DUP-X",
     "EBH-5/6/7",
     "STATE-X",
     "TENANT-X",
     "TRACE-X"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind behaviour inside the path set of COMPAT-X, CONFIG-X, CTRL-X, EBH-5/6/7, STATE-X, TENANT-X, TRACE-X",
+   "basis": "change kind behaviour inside the path set of COMPAT-X, CONFIG-X, CTRL-X, DUP-X, EBH-5/6/7, STATE-X, TENANT-X, TRACE-X",
    "evidence_state": "OPEN"
   },
   {
@@ -14707,12 +14820,13 @@
     "CONFIG-X",
     "CTRL-X",
     "EBH-5/6/7",
+    "GOV-X",
     "STATE-X",
     "TENANT-X",
     "TRACE-X"
    ],
    "class": "FULL_REQUAL_REQUIRED",
-   "basis": "change kind behaviour inside the path set of COMPAT-X, CONFIG-X, CTRL-X, EBH-5/6/7, STATE-X, TENANT-X, TRACE-X",
+   "basis": "change kind behaviour inside the path set of COMPAT-X, CONFIG-X, CTRL-X, EBH-5/6/7, GOV-X, STATE-X, TENANT-X, TRACE-X",
    "evidence_state": "OPEN"
   },
   {
@@ -15108,7 +15222,7 @@
    "path": "intergrax/scaffold/build_deploy_doc.py",
    "old_path": "intergrax/applications/_shared/build_deploy_doc.py",
    "window_status": "R",
-   "change_kind": "textual",
+   "change_kind": "moved",
    "surfaces": [
     "COMPAT-X",
     "CTRL-X",
@@ -15119,8 +15233,8 @@
     "TENANT-X",
     "TRACE-X"
    ],
-   "class": "NO_PRODUCT_DELTA",
-   "basis": "change kind textual: AST equal after docstring removal, or text only",
+   "class": "FULL_REQUAL_REQUIRED",
+   "basis": "change kind moved inside the path set of COMPAT-X, CTRL-X, DUP-X, EBH-5/6/7, PDC-X, STATE-X, TENANT-X, TRACE-X",
    "evidence_state": "OPEN"
   },
   {

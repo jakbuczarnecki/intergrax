@@ -6,15 +6,15 @@
    "owner": "ECS-S5-31 (targeted replays and binding) for the scoping of the paths; ARCH-FREEZE AFS-W6-04 (PT-Q05) owns the ROADMAP-REPLAY-X gate",
    "classification_part": "ECS-S5-30 classifies the surface that carries B1 (ROADMAP-REPLAY-X) as FULL_REQUAL_REQUIRED and records the unscoped paths found by a static match (computed.unscoped_paths). It does not scope any path.",
    "done": "The path named in the blocker (sqlite_provider_invocation_store.py) is checked against the ledger files at the pinned base (computed.sqlite_provider_invocation_store_named; the scoping commit e62ffb538 is an ancestor of the base, computed.e62ffb538_is_ancestor_of_base). The static match lists the product paths changed after the window end that no ledger names.",
-   "not_done": "The unscoped-delta gate was not run (replays are forbidden in this item), so the static list is an approximation: it matches path strings, not the gate's rule. Scoping the listed paths belongs to ECS-S5-31 part 2."
+   "not_done": "The unscoped-delta gate was not run (replays are forbidden in this item), so the static list is an approximation: it matches path strings, not the gate's rule. Scoping the listed paths belongs to ECS-S5-31 (goal item ECS-S5-31-RR)."
   },
   "B2": {
    "source": "ECS-S5-36/A5_007_EXACT_BLOCKERS.md B2, ECS-S5-36/PATH_REQUALIFICATION.json (final_classification_owner: ECS-S5-30)",
    "state": "CLASSIFIED_REPLAY_OPEN",
    "owner": "ECS-S5-30 classification (this file B2_PATH_CLASSIFICATION.json); replay ECS-S5-31 or ECS-S6-01 per class; evidence open_owner as in PATH_REQUALIFICATION.json",
    "classification_part": "Every path of the window 4dc76c0ea..4cc2afcb9 is classified by change kind and surface membership, machine-readable, with no UNKNOWN (B2_PATH_CLASSIFICATION.json, checked by --check). The path set equals the path set of PATH_REQUALIFICATION.json.",
-   "done": "Class per path: textual or record_text is NO_PRODUCT_DELTA; every other kind is FULL_REQUAL_REQUIRED. The 11 COVERED rows keep their evidence state and are classified like the others.",
-   "not_done": "No replay was run and no evidence was created: the OPEN paths stay OPEN. NO_PRODUCT_DELTA rows rest on AST equality after docstring removal, not on a reading of each diff. The blocker is not closed."
+   "done": "Class per path: a textual change (AST equal after docstring removal, no rename) or a record_text change (a document that no shipped, copied or read role covers) is NO_PRODUCT_DELTA; every other kind, including any rename and a document under intergrax/ or named by tracked code or a gate, is FULL_REQUAL_REQUIRED. The 11 COVERED rows keep their evidence state and are classified like the others.",
+   "not_done": "No replay was run and no evidence was created: the OPEN paths stay OPEN. NO_PRODUCT_DELTA rows rest on AST equality after docstring removal (code) or on a static search for readers (documents), not on a reading of each diff. The blocker is not closed."
   },
   "B6": {
    "source": "ECS-S5-36/A5_007_EXACT_BLOCKERS.md B6",
@@ -24,6 +24,19 @@
    "done": "ROADMAP-REPLAY-X is FULL_REQUAL_REQUIRED with B6 as an open precondition; the checker rejects a lower class while that precondition is listed.",
    "not_done": "The register was not populated and the counter was not changed. Candidate register rows are the B1 unscoped paths (B1 computed.unscoped_paths) and the OPEN FULL_REQUAL_REQUIRED paths of B2_PATH_CLASSIFICATION.json; they are a proposal for the gate owner, not register rows."
   }
+ },
+ "unbound_changes": {
+  ".github/PULL_REQUEST_TEMPLATE.md": "Template text for pull requests; no surface gate, path set or workflow reads it. Class-neutral.",
+  ".github/repo-management/repository-metadata.json": "Repository metadata that sync-repository-metadata.yml applies to GitHub; it is not an input of any surface gate.",
+  ".github/workflows/arch-freeze-manifest-drift.yml": "Runs check_arch_freeze_manifest_drift.py; an ARCH-FREEZE manifest gate, not a gate of any of the 18 surfaces.",
+  ".github/workflows/boundary-gates.yml": "Runs the PT-G01 tier-boundary and registry-bypass gates (AFS-W3G-09); no surface gate file or path set names it.",
+  ".github/workflows/file-exchange.yml": "Runs the file-exchange contract check (scripts/governance); a governance workflow outside the 18 surfaces.",
+  ".github/workflows/harness-release.yml": "Runs the harness release and security promote gates; a release workflow, no surface gate names it.",
+  ".github/workflows/held-path-freeze.yml": "Runs verify_held_path_freeze; a freeze gate of the held paths, not a surface gate.",
+  ".github/workflows/llm-adapters-guard.yml": "Runs the llm_adapters conformance tests; no surface gate or path set contains those tests.",
+  ".github/workflows/llm-network-smoke.yml": "Runs one network smoke test of llm_adapters; no surface gate or path set contains it.",
+  ".github/workflows/rag-guard.yml": "Runs the rag unit tests and the rag maturity-label check; no surface gate or path set contains them.",
+  ".github/workflows/sync-repository-metadata.yml": "Applies repository metadata to GitHub (GitHub settings, Operator-tier); no surface gate reads it."
  },
  "surfaces": {
   "TOOL-LIFE-X": {
@@ -277,7 +290,7 @@
    "replay_or_owner": {
     "owner": "AFS-W6-04 (PT-Q05) with AFS-W5-02 (PT-PB, Operator decision)",
     "owner_task": "AFS-W6-04",
-    "missing_input": "scoping of the unscoped paths (ECS-S5-31 part 2), a non-vacuous blocker register (B6, gate owner), the PT-PB decision",
+    "missing_input": "scoping of the unscoped paths (ECS-S5-31 (goal item ECS-S5-31-RR)), a non-vacuous blocker register (B6, gate owner), the PT-PB decision",
     "open_preconditions": [
      "B1: product paths after the window end that no ledger names (blockers.B1.computed.unscoped_paths)",
      "B6: unresolved_replay_blockers is vacuous (empty register)",
