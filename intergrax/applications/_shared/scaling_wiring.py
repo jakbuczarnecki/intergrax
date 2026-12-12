@@ -68,7 +68,10 @@ def wire_application_scaling(
         execution_identity = production_capacity_governance.principal
     resolved_queue_depth = queue_depth_provider
     if resolved_queue_depth is None and kv_store is not None:
-        resolved_queue_depth = make_queue_depth_provider(kv_store, resolved_tenant_id or "harness")
+        # The task index is tenant-partitioned: no tenant, no read (never a default tenant).
+        if resolved_tenant_id is None:
+            raise ValueError("kv_store queue depth requires an explicit tenant_id")
+        resolved_queue_depth = make_queue_depth_provider(kv_store, resolved_tenant_id)
     approval_coordinator: ControlPlaneMutationApprovalCoordinator | None = None
     approval_queue: CapacityApprovalQueue | None = None
     if policy.require_hitl_for_scale_up or requires_governed_execution:

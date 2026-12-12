@@ -147,7 +147,9 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
             "requires each Tier-3-only value to be carried or refused. The mapped nodes pass but do not decide "
             "the criterion. One value has no production-called consumer: "
             "ReliabilityProfile.delegated_invocation_correlation_durability (no production host composes delegated "
-            "execution, so resolve_delegated_invocation_correlation_for_host has no production caller)."
+            "execution, so resolve_delegated_invocation_correlation_for_host has no production caller). "
+            "CostProfile.tenant_fairness_quotas_enabled is not counted: it reaches the cost.check_quota tool, but "
+            "does no fairness work (one host tenant holds the whole pool and usage is never accumulated)."
         ),
     ),
     PtT01Row(

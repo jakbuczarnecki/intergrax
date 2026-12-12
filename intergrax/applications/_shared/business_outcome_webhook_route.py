@@ -9,6 +9,7 @@ from pydantic import ValidationError
 
 from intergrax.applications._shared.adaptive_feature_flag_gate import resolve_effective_adaptive_profile
 from intergrax.applications._shared.business_outcome_webhook_verifier import BusinessOutcomeWebhookVerifier
+from intergrax.applications._shared.run_route_identity import resolve_verified_run_tenant
 from intergrax.applications.contracts.business_outcome_webhook import BusinessOutcomeWebhookPayload
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.runtime.adaptive.signal_store import (
@@ -23,7 +24,8 @@ BUSINESS_OUTCOME_WEBHOOK_PATH = "/v1/adaptive/business-outcome"
 def mount_business_outcome_webhook(app: FastAPI, env: ApplicationEnvironmentProfile) -> bool:
     """Mount the webhook when the adaptive profile enables it; return whether it was mounted.
 
-    The HMAC signature is the only credential, so the route refuses every call without a signing secret.
+    The host-wide HMAC secret proves the body only, so the tenant written to is the one of the verified
+    harness principal; a host without harness identity, or a body naming another tenant, is refused.
     """
     adaptive = env.adaptive_profile
     config = adaptive.business_outcome_webhook
@@ -44,16 +46,17 @@ def mount_business_outcome_webhook(app: FastAPI, env: ApplicationEnvironmentProf
             payload = BusinessOutcomeWebhookPayload.model_validate_json(body)
         except ValidationError as exc:
             raise HTTPException(status_code=422, detail="invalid business outcome payload") from exc
+        tenant_id = resolve_verified_run_tenant(request, asserted_tenant_id=payload.tenant_id)
         effective = resolve_effective_adaptive_profile(
             adaptive,
             integration_profile=env.integration_profile,
-            tenant_id=payload.tenant_id,
+            tenant_id=tenant_id,
         )
         if not effective.enabled:
             raise HTTPException(status_code=404, detail="adaptive harness disabled for tenant")
         try:
             updated = store.attach_business_outcome(
-                tenant_id=payload.tenant_id,
+                tenant_id=tenant_id,
                 run_id=payload.run_id,
                 business_outcome=payload.business_outcome,
                 weights=effective.utility_weights,
