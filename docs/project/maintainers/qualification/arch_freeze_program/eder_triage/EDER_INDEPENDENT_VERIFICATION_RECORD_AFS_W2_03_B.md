@@ -11,6 +11,26 @@ Path prefixes inside the appendices (`R`, `Q`, `RM`, ...) are defined at the top
 
 ---
 
+## Correction note (review of PR 1662)
+
+The verdicts in the appendices are a **technical pre-verification** by a reviewer sub-agent of the implementer session. They are **not a G6 audit** (no new chat, no Operator authorization) and **not organisationally independent**. They therefore do not satisfy the independent-audit requirement for a move to `CLOSED` where `needs_independent_audit` is `yes`, and they do not decide the rows where it is `tbd`. The word "independent" in this record's title and header describes only the read-only, no-shell reviewer. The verdict texts below are unchanged.
+
+Register effect of the correction:
+- 28 rows with `needs_independent_audit=no` stay CLOSED. Their `reviewed_by` names the sub-agent plainly; `closure_evidence` cites this record as path@commit (technical pre-verification); they carry no `independent_audit_ref`.
+- 96 rows are restored to their `development` state (INGESTED). `needs_independent_audit` is not changed on any row.
+
+Evidence prepared, awaiting G6 audit (yes), 40 proposed closures:
+EDER-F-0009, EDER-F-0010, EDER-F-0011, EDER-F-0013, EDER-F-0014, EDER-F-0018, EDER-F-0021, EDER-F-0027, EDER-F-0030, EDER-F-0032, EDER-F-0040, EDER-F-0041, EDER-F-0044, EDER-F-0048, EDER-F-0054, EDER-F-0057, EDER-F-0082, EDER-F-0085, EDER-F-0089, EDER-F-0095, EDER-F-0098, EDER-F-0100, EDER-F-0112, EDER-F-0113, EDER-F-0114, EDER-F-0115, EDER-F-0130, EDER-F-0164, EDER-F-0174, EDER-F-0176, EDER-F-0178, EDER-F-0179, EDER-D-0011, EDER-D-0012, EDER-D-0070, EDER-D-0074, EDER-D-0084, EDER-D-0102, EDER-D-0103, EDER-D-0106
+
+Evidence prepared, awaiting G6 audit (yes), 3 proposed supersessions (these name no surviving EDER row, so they also fail the SUPERSEDED requirement of the register README):
+EDER-D-0167, EDER-D-0168, EDER-D-0169
+
+Evidence prepared, awaiting the needs_independent_audit decision (tbd), 40 proposed closures:
+EDER-F-0037, EDER-F-0051, EDER-F-0061, EDER-D-0077, EDER-D-0081, EDER-D-0597, EDER-D-0598, EDER-D-0599, EDER-D-0600, EDER-D-0601, EDER-D-0602, EDER-D-0603, EDER-D-0604, EDER-D-0605, EDER-D-0606, EDER-D-0607, EDER-D-0608, EDER-D-0609, EDER-D-0610, EDER-D-0611, EDER-D-0612, EDER-D-0613, EDER-D-0614, EDER-D-0615, EDER-D-0616, EDER-D-0617, EDER-D-0618, EDER-D-0619, EDER-D-0620, EDER-D-0621, EDER-D-0622, EDER-D-0623, EDER-D-0624, EDER-D-0625, EDER-D-0626, EDER-D-0627, EDER-D-0628, EDER-D-0629, EDER-D-0630, EDER-D-0631
+
+Proposed supersessions with `needs_independent_audit=no` (13 rows), restored because the register triage test contract (`tests/unit/qualification/test_ec_register_triage.py`, outside this change) allows only INGESTED, TRIAGED and CLOSED; each names its surviving row in the verdicts and can be applied once that contract is widened:
+EDER-D-0025, EDER-D-0026, EDER-D-0028, EDER-D-0029, EDER-D-0030, EDER-D-0032, EDER-D-0033, EDER-D-0034, EDER-D-0678, EDER-D-0679, EDER-D-0680, EDER-D-0681, EDER-D-0699
+
 ## Appendix A: Candidate rows (79 rows)
 
 Source file: `eder-candidates-verdicts.md` (verbatim below).
