@@ -257,7 +257,12 @@ def test_changed_revision_is_surfaced_not_adopted_until_spec_sync(root: Path) ->
     assert decision.outcome == "verify-goal" and decision.derive == ["spec-sync"]
     assert rc.digest(rec)[1].startswith("SPECIFICATION DRIFT (revision)")  # line 2: it survives the SessionStart cut
 
-    assert goal.sync_spec(rec, root, NOW) == {"reopened": ["AFS-A-02"], "unreadable": []}
+    assert goal.sync_spec(rec, root, NOW) == {
+        "reopened": ["AFS-A-02"],
+        "unreadable": [],
+        "removed": [],
+        "ambiguous": [],
+    }
     assert "spec_drift" not in rec
     states = {c["id"]: c["state"] for c in rec["acceptance"]}
     assert states["AFS-A-02:acc"] == "superseded" and states["AFS-A-04:acc"] == "open"
@@ -296,7 +301,12 @@ def test_second_acceptance_change_is_not_dropped_by_the_second_sync(root: Path) 
     _finish_spec(rec)
     for n, text in enumerate(("second is accepted and audited.", "second is accepted, audited and signed."), 2):
         _spec_v(root, SPEC.replace("second is accepted.", text))
-        assert goal.sync_spec(rec, root, NOW) == {"reopened": ["AFS-A-02"], "unreadable": []}, n
+        assert goal.sync_spec(rec, root, NOW) == {
+            "reopened": ["AFS-A-02"],
+            "unreadable": [],
+            "removed": [],
+            "ambiguous": [],
+        }, n
         item = next(i for i in rec["items"] if i["id"] == "AFS-A-02")
         assert item["state"] == "ready"  # open again after every accepted change
         item["state"] = "done"
@@ -304,7 +314,12 @@ def test_second_acceptance_change_is_not_dropped_by_the_second_sync(root: Path) 
     assert [c["check"]["value"] for c in live] == ["second is accepted, audited and signed."]
     assert len(goal.spec_pins(rec)) == 1 and "spec_drift" not in rec
     _spec_v(root, SPEC)  # back to the first text: a new criterion, never a duplicate id
-    assert goal.sync_spec(rec, root, NOW) == {"reopened": ["AFS-A-02"], "unreadable": []}
+    assert goal.sync_spec(rec, root, NOW) == {
+        "reopened": ["AFS-A-02"],
+        "unreadable": [],
+        "removed": [],
+        "ambiguous": [],
+    }
     assert len({c["id"] for c in rec["acceptance"]}) == len(rec["acceptance"])
 
 
@@ -809,3 +824,117 @@ def test_a_spec_dependency_added_by_the_cli_is_exported_and_survives(root: Path)
     goal.export_plan(rec, out, root)
     assert "AFS-A-01" in out.read_text(encoding="utf-8") and "id:local-cli" in out.read_text(encoding="utf-8")
     assert _graph(goal.import_plan("g", out, "s1", root, NOW)) == _graph(rec)
+
+
+# --- K10: the dependency graph is synced against the previously pinned revision (no second store) -----------------
+
+
+def _git_spec(root: Path) -> None:
+    """Store the current specification text as a git object, as a committed pin has it."""
+    import subprocess
+
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    subprocess.run(
+        ["git", "hash-object", "-w", "--no-filters", "docs/spec.md"], cwd=root, check=True, capture_output=True
+    )
+
+
+def _revise(root: Path, rec: dict, text: str) -> dict:
+    (root / "docs" / "spec.md").write_text(text, encoding="utf-8")
+    return goal.sync_spec(rec, root, NOW)
+
+
+def _items(rec: dict) -> dict:
+    return {i["id"]: i for i in rec["items"]}
+
+
+def test_k10_a_dependency_the_new_revision_drops_is_removed_and_a_new_one_added(root: Path) -> None:
+    _git_spec(root)
+    rec = _import(root)
+    assert _items(rec)["AFS-A-03"]["after"] == ["AFS-A-01", "AFS-A-02"]
+    text = SPEC.replace("AFS-A-01, AFS-A-02 for rows they close", "AFS-A-02")
+    text = text.replace("- **Depends:** AFS-A-01; soft: AFS-A-03", "- **Depends:** none; soft: AFS-A-03")
+    out = _revise(root, rec, text)
+    items = _items(rec)
+    assert items["AFS-A-03"]["after"] == ["AFS-A-02"] and items["AFS-A-02"]["after"] == []
+    assert sorted(out["removed"]) == ["AFS-A-02<-AFS-A-01", "AFS-A-03<-AFS-A-01"] and out["ambiguous"] == []
+    _git_spec(root)
+    out = _revise(root, rec, text.replace("- **Depends:** none; soft", "- **Depends:** AFS-A-01; soft"))
+    assert _items(rec)["AFS-A-02"]["after"] == ["AFS-A-01"] and out["removed"] == []
+
+
+def test_k10_progress_history_and_a_plan_authorized_dependency_are_kept(root: Path) -> None:
+    _git_spec(root)
+    rec = _import(root)
+    a3 = _items(rec)["AFS-A-03"]
+    a3 |= {"state": "done", "attempts": 2, "pr": 7, "plan_after": ["AFS-A-01"]}
+    out = _revise(root, rec, SPEC.replace("AFS-A-01, AFS-A-02 for rows they close", "AFS-A-02"))
+    a3 = _items(rec)["AFS-A-03"]
+    assert a3["after"] == ["AFS-A-01", "AFS-A-02"] and out["removed"] == []  # the plan stated it independently
+    assert (a3["state"], a3["attempts"], a3["pr"]) == ("done", 2, 7)
+
+
+def test_k10_removing_the_last_soft_dependency_clears_the_soft_order(root: Path) -> None:
+    _git_spec(root)
+    rec = _import(root)
+    assert _items(rec)["AFS-A-02"]["soft_after"] == ["AFS-A-03"]
+    _revise(root, rec, SPEC.replace("AFS-A-01; soft: AFS-A-03", "AFS-A-01"))
+    assert "soft_after" not in _items(rec)["AFS-A-02"]
+
+
+def test_k10_cross_goal_dependencies_are_added_changed_and_removed(root: Path) -> None:
+    _git_spec(root)
+    rec = _import(root)
+    with_ext = SPEC.replace("- **Depends:** AFS-A-01; soft", "- **Depends:** AFS-A-01, other/OT-01; soft")
+    _revise(root, rec, with_ext)
+    assert _items(rec)["AFS-A-02"]["ext_after"] == ["other/OT-01"]
+    _git_spec(root)
+    _items(rec)["AFS-A-02"]["ext_open"] = ["other/OT-01"]
+    out = _revise(root, rec, with_ext.replace("other/OT-01", "other/OT-02"))
+    a2 = _items(rec)["AFS-A-02"]
+    assert a2["ext_after"] == ["other/OT-02"] and "ext_open" not in a2 and out["removed"] == ["AFS-A-02<-other/OT-01"]
+    _git_spec(root)
+    _revise(root, rec, SPEC)
+    assert "ext_after" not in _items(rec)["AFS-A-02"]
+
+
+def test_k10_dropping_an_unresolvable_dependency_restores_executability(root: Path) -> None:
+    broken = SPEC.replace("AFS-A-01, AFS-A-02 for rows they close", "AFS-A-01, AFS-A-09")
+    (root / "docs" / "spec.md").write_text(broken, encoding="utf-8")
+    _git_spec(root)
+    rec = _import(root)
+    assert goal.unmet(_items(rec)["AFS-A-03"]) == ["AFS-A-09"]
+    _revise(root, rec, SPEC)
+    assert goal.unmet(_items(rec)["AFS-A-03"]) == [] and _items(rec)["AFS-A-03"]["after"] == ["AFS-A-01", "AFS-A-02"]
+
+
+def test_k10_a_real_cycle_is_still_detected_and_a_reversed_edge_is_none(root: Path) -> None:
+    _git_spec(root)
+    rec = _import(root)
+    out = _revise(root, rec, SPEC.replace("- **Depends:** none (X before AFS-A-03)", "- **Depends:** AFS-A-03"))
+    assert _items(rec)["AFS-A-01"]["spec_unmet"] == ["cycle:AFS-A-03"] and out["removed"] == []
+    (root / "docs" / "spec.md").write_text(SPEC, encoding="utf-8")
+    _git_spec(root)
+    rec = _import(root)
+    reversed_ = SPEC.replace("- **Depends:** none (X before AFS-A-03)", "- **Depends:** AFS-A-02")
+    reversed_ = reversed_.replace("- **Depends:** AFS-A-01; soft", "- **Depends:** none; soft")
+    _revise(root, rec, reversed_)
+    items = _items(rec)
+    assert items["AFS-A-01"]["after"] == ["AFS-A-02"] and "spec_unmet" not in items["AFS-A-01"]
+    assert goal.check_deps(rec["items"]) is None
+
+
+def test_k10_the_sync_is_idempotent(root: Path) -> None:
+    _git_spec(root)
+    rec = _import(root)
+    text = SPEC.replace("AFS-A-01, AFS-A-02 for rows they close", "AFS-A-02")
+    _revise(root, rec, text)
+    snapshot = copy.deepcopy(rec)
+    out = goal.sync_spec(rec, root, NOW)
+    assert out["removed"] == [] and out["ambiguous"] == [] and rec == snapshot
+
+
+def test_k10_an_edge_of_unknown_origin_is_reported_never_removed(root: Path) -> None:
+    rec = _import(root)  # no git object for the pinned revision: the previous graph cannot be read
+    out = _revise(root, rec, SPEC.replace("AFS-A-01, AFS-A-02 for rows they close", "AFS-A-02"))
+    assert _items(rec)["AFS-A-03"]["after"] == ["AFS-A-01", "AFS-A-02"] and out["ambiguous"] == ["AFS-A-03<-AFS-A-01"]

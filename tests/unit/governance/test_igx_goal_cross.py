@@ -131,9 +131,23 @@ def test_delivery_specifications_name_the_arch_freeze_tasks_as_cross_goal_edges(
     assert ecs["ECS-S7-01"]["ext"] == ["arch-freeze/AFS-W4-04"]
     assert ecs["ECS-S7-04"]["ext"] == ["arch-freeze/AFS-W6-11"] and ecs["ECS-S7-05"]["ext"] == ["arch-freeze/AFS-W6-11"]
     assert not [t["id"] for t in ecs.values() if t["unreadable"]]
+    iis = {
+        t["id"]: t
+        for t in goal.spec_tasks((SPECS / "INTERGRAX_INTELLIGENCE_DELIVERY_SPECIFICATION.md").read_text("utf-8"))
+    }
+    assert iis["IIS-W0-07"]["ext"] == ["arch-freeze/AFS-W8-06"]  # K4: formal ARCH-FREEZE closure is an enforced edge
     for name in ("ARCH_FREEZE", "INTERGRAX_INTELLIGENCE", "ADAPTIVE_HARNESS"):
         for t in goal.spec_tasks(next(SPECS.glob(f"{name}*SPECIFICATION.md")).read_text("utf-8")):
-            assert not t["ext"] and not t["unreadable"], t["id"]
+            assert t["ext"] in ([], iis["IIS-W0-07"]["ext"]) and not t["unreadable"], t["id"]
+
+
+def test_k4_no_depends_qualifier_hides_an_external_input_the_engine_never_sees() -> None:
+    """A parenthesised qualifier is dropped by the grammar; an external input lives in an edge, the Acceptance or an
+    Operator wait, never only in a qualifier marked 'never scheduled here: <input>'."""
+    for spec in SPECS.glob("*SPECIFICATION.md"):
+        for line in spec.read_text("utf-8").splitlines():
+            if line.startswith("- **Depends:**"):
+                assert "never scheduled here:" not in line, line[:120]
 
 
 def _executor_view() -> rc.HostView:
