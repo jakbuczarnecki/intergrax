@@ -129,7 +129,7 @@ def test_ebh_2e_r2_r1_r1_production_llm_tool_dispatch_uses_canonical_materializa
 
 
 def test_ebh_2e_r2_r1_r1_runtime_canonical_materialization_owner_exists() -> None:
-    path = _REPO_ROOT / "intergrax/runtime/llm/canonical_tool_dispatch.py"
+    path = _REPO_ROOT / "intergrax/runtime/nexus/tools/canonical_tool_dispatch.py"
     assert path.is_file()
     tree = _module_ast(path)
     defined = {node.name for node in tree.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
@@ -137,7 +137,7 @@ def test_ebh_2e_r2_r1_r1_runtime_canonical_materialization_owner_exists() -> Non
 
 
 def test_ebh_2e_r2_r1_r1_materializer_has_no_cast_escape_hatch() -> None:
-    path = _REPO_ROOT / "intergrax/runtime/llm/canonical_tool_dispatch.py"
+    path = _REPO_ROOT / "intergrax/runtime/nexus/tools/canonical_tool_dispatch.py"
     tree = _module_ast(path)
     for node in ast.walk(tree):
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):

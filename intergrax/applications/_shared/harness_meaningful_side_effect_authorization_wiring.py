@@ -18,7 +18,6 @@ from intergrax.collaborative_work.persistence_provider import (
 )
 from intergrax.contracts.active_execution_task_scope import ActiveExecutionTaskScopePort
 from intergrax.contracts.decision_requirement_policy import DecisionRequirementPolicy
-from intergrax.contracts.execution_evidence.persistence_port import EvidencePersistencePort
 from intergrax.contracts.governed_execution_governance_evidence import (
     GovernanceEvidencePersistencePort,
 )
@@ -29,7 +28,6 @@ from intergrax.contracts.meaningful_side_effect_policy import (
     MeaningfulSideEffectPolicyEvaluator,
 )
 from intergrax.integrations.registry.profile import IntegrationProfile
-from intergrax.runtime.events.evidence_persistence_adapter import as_evidence_persistence_port
 from intergrax.runtime.governance.meaningful_side_effect_authorization_composition import (
     build_canonical_inner_execution_guard,
 )
@@ -48,13 +46,6 @@ class HarnessMeaningfulSideEffectAuthorizationWiring:
 
     authorization_port: MeaningfulSideEffectAuthorizationPort | None
     owned_collaborative_work_persistence: CollaborativeWorkMaterializedRepositories | None = None
-
-
-def project_evidence_persistence_port(source: object | None) -> EvidencePersistencePort | None:
-    """Hand governance the execution evidence port, never the persistence behind it."""
-    if source is None or isinstance(source, EvidencePersistencePort):
-        return source
-    return as_evidence_persistence_port(source)
 
 
 def _build_port_from_materialized_repositories(
@@ -78,7 +69,7 @@ def _build_port_from_materialized_repositories(
     )
     resolved_evidence = require_strict_orchestration_governance_evidence_persistence(
         explicit=governance_evidence_persistence,
-        evidence_persistence=project_evidence_persistence_port(runtime_event_persistence),
+        runtime_event_persistence=runtime_event_persistence,
         production_mode=production_mode,
     )
     return build_production_orchestration_meaningful_side_effect_authorization_boundary(

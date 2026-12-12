@@ -26,7 +26,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate]
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _KNOWLEDGE_VALIDATION = _REPO_ROOT / "intergrax/knowledge/contracts/validation.py"
 _STRUCTURED_JSON = _REPO_ROOT / "intergrax/contracts/structured_json_value.py"
-_MATERIALIZER = _REPO_ROOT / "intergrax/runtime/llm/canonical_tool_dispatch.py"
+_MATERIALIZER = _REPO_ROOT / "intergrax/runtime/nexus/tools/canonical_tool_dispatch.py"
 _SERIALIZED_VALUE = _REPO_ROOT / "intergrax/llm_adapters/contracts/serialized_value.py"
 _LLM_PROFILE = _REPO_ROOT / "intergrax/llm_adapters/contracts/llm_profile.py"
 
