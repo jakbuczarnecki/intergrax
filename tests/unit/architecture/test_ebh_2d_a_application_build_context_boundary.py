@@ -365,6 +365,9 @@ def test_incident_production_settings_carry_no_runtime_composition() -> None:
 
 
 def test_incident_configured_factory_flow_does_not_use_settings_composition() -> None:
+    from platform_proofs.scenarios.ai_incident_investigation.application.investigator_agent import (
+        IncidentInvestigatorAgent,
+    )
     from platform_proofs.scenarios.ai_incident_investigation.fixtures.incidents import (
         build_resolved_fixture,
     )
@@ -414,6 +417,7 @@ def test_incident_configured_factory_flow_does_not_use_settings_composition() ->
     assert isinstance(agent, Agent)
     assert agent._runtime_composition is bootstrap.composition
     assert agent._evidence_store is bootstrap.evidence_store
+    assert isinstance(agent, IncidentInvestigatorAgent)
 
 
 @pytest.mark.parametrize("relative_path", _HOST_WIRING_MODULES)

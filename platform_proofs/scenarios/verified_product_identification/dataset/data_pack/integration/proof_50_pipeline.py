@@ -2,18 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from pathlib import Path
 
 from platform_proofs.scenarios.verified_product_identification.application.catalog.source_resolution import (
     SourceTruthResolutionError,
     resolve_source_record,
-)
-from platform_proofs.scenarios.verified_product_identification.application.config.embedding_configuration import (
-    load_vpi_embedding_configuration,
-)
-from platform_proofs.scenarios.verified_product_identification.application.config.embedding_execution_configuration import (
-    load_vpi_embedding_provider_execution_configuration,
 )
 from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.application.builder import (
     build_proof_50_data_pack,
@@ -26,8 +19,8 @@ from platform_proofs.scenarios.verified_product_identification.dataset.data_pack
     assert_validation_pass,
 )
 from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.composition.runtime import (
-    build_proof_50_storage_runtime,
     build_proof_50_search_runtime,
+    build_proof_50_storage_runtime,
 )
 from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.contracts.evidence import (
     DataPackProofReport,
@@ -61,9 +54,6 @@ from platform_proofs.scenarios.verified_product_identification.qualification.int
 )
 from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.contracts.results import (
     ValidationStatus,
-)
-from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.manifest.model import (
-    BootstrapState,
 )
 
 
@@ -109,11 +99,7 @@ def _evaluate_query_case(
             ranked_offer_ids,
             case.expected_offer_id,
         )
-        passed = (
-            not case.negative
-            and ranked_offer_ids
-            and ranked_offer_ids[0] == case.expected_offer_id
-        )
+        passed = not case.negative and ranked_offer_ids and ranked_offer_ids[0] == case.expected_offer_id
         return _retrieval_metric_row(
             case,
             metrics=metrics,
@@ -199,9 +185,7 @@ def run_proof_50(
     reader = FilesystemDataPackReader(output_root)
     manifest = reader.read_manifest()
     integrity_report = reader.validate_integrity()
-    relational_validation = _section_from_report(
-        integrity_report
-    )
+    relational_validation = _section_from_report(integrity_report)
 
     if not storage_environment_available():
         gap = storage_environment_gap() or "storage environment unavailable"
@@ -221,8 +205,7 @@ def run_proof_50(
             mapping_validation=ValidationSectionResult(status="BLOCKED", detail=gap),
             negative_match_validation=ValidationSectionResult(status="BLOCKED", detail=gap),
             provider_configuration=(
-                f"postgresql_schema={PROOF_50_POSTGRESQL_SCHEMA};"
-                f"qdrant_collection={PROOF_50_QDRANT_COLLECTION}"
+                f"postgresql_schema={PROOF_50_POSTGRESQL_SCHEMA};qdrant_collection={PROOF_50_QDRANT_COLLECTION}"
             ),
             idempotent_reload=ValidationSectionResult(status="BLOCKED", detail=gap),
             warnings=(gap,),
@@ -299,7 +282,9 @@ def run_proof_50(
         negative_rows = [row for row in metric_rows if row.query_id.startswith("negative")]
         negative_ok = all(row.passed for row in negative_rows)
 
-        final_status = DataPackStatus.READY if retrieval_passed and mapping_ok and negative_ok else DataPackStatus.BLOCKED
+        final_status = (
+            DataPackStatus.READY if retrieval_passed and mapping_ok and negative_ok else DataPackStatus.BLOCKED
+        )
         report = DataPackProofReport(
             status=final_status,
             data_pack_identity=manifest.data_pack_version,
@@ -334,8 +319,7 @@ def run_proof_50(
                 detail="negative lexical query did not resolve unrelated product",
             ),
             provider_configuration=(
-                f"postgresql_schema={PROOF_50_POSTGRESQL_SCHEMA};"
-                f"qdrant_collection={PROOF_50_QDRANT_COLLECTION}"
+                f"postgresql_schema={PROOF_50_POSTGRESQL_SCHEMA};qdrant_collection={PROOF_50_QDRANT_COLLECTION}"
             ),
             idempotent_reload=ValidationSectionResult(
                 status="PASS" if idempotent_ok else "FAIL",
