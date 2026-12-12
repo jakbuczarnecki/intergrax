@@ -179,7 +179,7 @@ def test_worker_checkpoint_resume_via_queue_payload(tmp_path) -> None:
                 message="worker resume",
                 context=TaskContext(capability="hitl.basic"),
                 options=TaskExecutionOptions(
-                    long_running=TaskLongRunningOptions(enabled=True),
+                    long_running=TaskLongRunningOptions(enabled=True, notify_channel="log"),
                 ),
             ),
             run_id=run_id,
@@ -220,7 +220,7 @@ def test_worker_checkpoint_resume_via_queue_payload(tmp_path) -> None:
         message="worker resume",
         context=TaskContext(capability="hitl.basic"),
         options=TaskExecutionOptions(
-            long_running=TaskLongRunningOptions(enabled=True, resume_token=token),
+            long_running=TaskLongRunningOptions(enabled=True, resume_token=token, notify_channel="log"),
             human=TaskHumanInput(response_text="approve", verdict="approve"),
         ),
         metadata={"human_approved": True, "resume_token": token},
