@@ -186,6 +186,58 @@ Base: `origin/development` `f717a5ad790be648cd0b2bf023577c7b1d9715ff` (clean wor
 
 **Unmet at this SHA.** PT-V03 `harness_01` and `ebh_5`, PT-B01 R08, R15, R16 and PT-B02 S03 (whole-area directory runs, Operator heavy mode; the commands are in section 3a); PT-V04 (KR-09, KR-10, `test_b6_03`); PT-V05 (stages after `semantic_acceptance`; AR-13 definition); checkpoint verification (governance test set and quality gate are red); AFS-G2-01 stays blocked.
 
+## 3c. CI qualification runs at `c3ee10e61`
+
+Base: `development` `c3ee10e61fbf9b793480ba4fb604054ddf478264`. Dispatched on 2026-12-12 by `igx_gov ci-run` through the `pt_b01`, `pt_b02` and `pt_v03` profiles (PR #1638, #1640). The whole-area directory runs of section 3a ran in CI, not on the workstation. The runs bind the SHA through `qualification_sha.txt` in each artifact, and the artifacts stay in GitHub Actions. The SHA-256 values are those of the downloaded logs.
+
+| Run | CI run | Set | Tests | Failed | Skipped | pytest exit | Log SHA-256 |
+| --- | --- | --- | ---: | ---: | ---: | ---: | --- |
+| PT-V03 `harness_01` | 48949749919 | `tests/qualification/harness_01` | 127 | 0 | 0 | 0 | `5e7338bb6e3b9b563f924798b4a38bad406d004cde609ffbf6464efe2b093193` |
+| PT-V03 `ebh_5` | 48949749919 | `tests/qualification/ebh_5` | 243 | 0 | 0 | 0 | `8d9184c14dfb861b6d0fd2842edc26f74e96b2544d598bc91fba4d9c03df965c` |
+| PT-B01 R08 | 48949183138 | `tests/qualification/tenant_x` | 213 | 0 | 0 | 0 | `013efab267f142ff1139523eb29188be6d43858abf9fa85a8cb7373dbeb9eaca` |
+| PT-B01 R15 (`dup_x` part) | 48949183138 | `tests/qualification/dup_x` | 44 | 0 | 0 | 0 | `1e3c60534f6727d7ac82ec036467e7c05ebd82032de8859d492a12fdfdcb37c6` |
+| PT-B01 R16 | 48949183138 | `tests/qualification/trace_x` | 727 | 3 | 4 | **1** | `af2883aab0dbc4e0820a39020de8e03e27a4e22c5c3c118befe250d94973334f` |
+| PT-B02 S03 | 48949188575 | `tests/qualification/harness_01` | 127 | 0 | 0 | 0 | `2f12d0e768c9aa9f5fe6284136aabe361afa162b9b654ddc979947a22dffe02b` |
+
+The pytest exit code follows from the junit totals and the log summary line: 0 means every test passed, 1 means tests failed. The CI verdict of each profile run agrees with it: `pt_b01` is `failure`, while `pt_b02` and `pt_v03` are `success`. `--maxfail=3` cut nothing short in S03: it had 0 failures, and the 127 tests run equal the collected count. The GitHub Actions artifacts are kept for 90 days.
+
+For the runs listed here, this section updates the header (line 5).
+
+**R16 failures.** All three come from one cause. `applications/local_workspace_application/host/source_scope_authority.py` is unclassified in the restart/resume closed-world parity. The module was added by `057c6c934` (PR #1607, ECS-S5-39).
+
+- `test_trace_x_p6_closed_world_gates.py::test_txp6_q02_restart_resume_closed_world_parity`
+- `::test_txp6_q08_no_unclear_restart_resume_paths`
+- `::test_txp6_q11_negative_sensitivity_unregistered_restart_path`
+
+Under the AFS-W2-05 rule, a red without an ENV or OUT class maps to AFS-W3-22. Its fix is not part of this record.
+
+**R16 skips.** All four are skips the tests declare themselves, and none of them hides an assertion failure. The two adversarial-bundle skips are a coverage gap: those gates were not checked. The skips are:
+
+- Q1 is historical after Branch B.
+- Q30 needs a Pass 2 session.
+- The P5-R2 and P6 adversarial bundle manifests are missing.
+
+**R15 coverage.** The `pt_b01` profile runs `dup_x` only. The R15 node `test_roadmap_replay_x_mechanical_exit_gates.py::test_replay_x_closure_counters_computed` was not part of this run, and it is one of the KR-10 nodes.
+
+**Unmet after these runs.** AFS-W2-08 remains NOT complete, and no acceptance is claimed.
+
+- **PT-B01 is incomplete.**
+  - R16 has 3 failures (AFS-W3-22).
+  - `test_txp6_q02_restart_resume_closed_world_parity` is also a node of R07. R07 was recorded green at `5eb10df00`. It was not rerun at `c3ee10e61`, where its shared node fails inside R16, so R07 would fail if rerun.
+  - R17 is F10 `STALE` (KR-09).
+  - R04 has 5 reds (KR-34..37, FIX-OPEN).
+  - The R15 replay node (KR-10) is open.
+- **PT-B02 is incomplete.** All 9 manifest rows have passed (R24 with 2 declared `google.genai` skips), but at three different SHAs (`5eb10df00`, `a31d38eee`, `c3ee10e61`). The manifest still classifies B1/B2 as `PARTIAL_DIAGNOSTIC`.
+- **No single diagnostic SHA is named.** The PT-B01/PT-B02 cases and the checkpoint verification of specification section 1.8 must be green at one diagnostic SHA. That verification has either not been run or is red.
+- **PT-V04 is open:** KR-09, KR-10 and `test_b6_03`.
+- **PT-V05 is open:** it stops at the semantic stage (AR-13).
+- **R24 is open:** the `google.genai` skips and the KR-21 naming follow-up.
+- **AFS-G2-01 stays blocked.**
+
+**Complete at `c3ee10e61`:** PT-V03. Both of its directories ran whole, neither was empty, and nothing failed.
+
+**Passing at `c3ee10e61`:** PT-B01 R08, the `dup_x` part of R15, and PT-B02 S03. These are individual cases, not complete profiles.
+
 ## 4. Gate
 
 AFS-G2-01 remains blocked until PT-B01/B02 complete via AFS-W2-08 (and PT-V04, per the specification's pre-G2 condition). The earlier settled diagnostic record (`CAMPAIGN_B_DIAGNOSTIC_ACCEPTANCE_RECORD.md`, baseline `7960ae7f6`) does not substitute for these runs.
