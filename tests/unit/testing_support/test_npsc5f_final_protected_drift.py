@@ -67,7 +67,7 @@ def test_final_drift_classifier_does_not_flag_whole_runtime_sentinel() -> None:
 
 
 def test_final_baseline_sha_recorded() -> None:
-    assert NPSC5F_FINAL_EVIDENCE_PLANE_BASELINE_SHA == "933af5845136e66bea78d75792fa414bea0e0beb"
+    assert NPSC5F_FINAL_EVIDENCE_PLANE_BASELINE_SHA == "9a33246a30e57f78ebb383b4baf5a08fea2f1cff"
 
 
 def test_final_no_breaking_protected_drift_since_baseline() -> None:

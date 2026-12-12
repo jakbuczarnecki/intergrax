@@ -23,13 +23,10 @@ from testing_support.npsc5f_r3_protected_drift import (
 
 # Code-under-test baseline for H1 integrated qualification (immutable; not branch HEAD).
 # HARDENING_9_NPSC5F integrated head pin: absorbs V2/V3/V4 qualified OBS + lower-level drift.
-# AFS-W2-08-P19: advanced to ``933af5845136e66bea78d75792fa414bea0e0beb``
-# after a per-commit disposition of every drift commit
-# (``HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V5.md``); no guarantee weakened.
-NPSC5F_R3_H1_QUALIFIED_BASELINE_SHA = "933af5845136e66bea78d75792fa414bea0e0beb"
+NPSC5F_R3_H1_QUALIFIED_BASELINE_SHA = "62fdceac2122738751a8a1caeffe16c986dfe47d"
 
 # Qualification-record commit (proof artifacts); may trail ``origin/development`` after push.
-NPSC5F_R3_H1_QUALIFICATION_RECORD_SHA = "933af5845136e66bea78d75792fa414bea0e0beb"
+NPSC5F_R3_H1_QUALIFICATION_RECORD_SHA = "c94ba8ffe16e80466637a842e8ce71af854ccb67"
 
 _H1_EVENT_SURFACE_CLASSIFICATION_BUCKETS = frozenset("ABCDEFGHIJK")
 

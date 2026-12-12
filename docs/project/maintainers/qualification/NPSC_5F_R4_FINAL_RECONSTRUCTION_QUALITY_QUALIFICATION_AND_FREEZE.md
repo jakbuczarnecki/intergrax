@@ -35,7 +35,7 @@ Invariant:
 | **R4 reconstruction quality implementation** | `84e704eec611e7b24eb82b0be4fe98172c512739` |
 | **OBS-RECONSTRUCTION-1 qualified relocation baseline** | `743a3865198e8fcec53029f935fbedc4cae6f9df` |
 | **OBS-ASOF-REBASE-R1 qualified quality baseline** | `52b9dc41ed7dd83e5516d852f1ef7295cc0b10af` |
-| **AFS-W2-08-P19 requalified quality baseline** (`R4_QUALITY_IMPLEMENTATION_SHA`) | `933af5845136e66bea78d75792fa414bea0e0beb` |
+| **AFS-W2-08-P19 requalified quality baseline** (`R4_QUALITY_IMPLEMENTATION_SHA`) | `9a33246a30e57f78ebb383b4baf5a08fea2f1cff` |
 | **R4 Final qualification sign-off** | Recorded on merge commit containing this document |
 
 **Production code changed in R4 Final task:** NO (qualification, drift helper, regression matrix, final gate, docs only).

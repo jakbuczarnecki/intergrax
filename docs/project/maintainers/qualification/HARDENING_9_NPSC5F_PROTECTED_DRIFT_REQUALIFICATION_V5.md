@@ -3,16 +3,32 @@
 **Task:** `AFS-W2-08-P19` (delivery specification `ARCH_FREEZE_DELIVERY_SPECIFICATION.md`, tasks AFS-W2-08 / AFS-W3-22)  
 **Trigger:** CI `full` run 49002836103 @ `b0350ca2f`: NPSC-5F P0, R1, R2, R3, R3-H1, R4 and Final sentinels red on production drift.  
 **Old baselines:** R1 `33576b80521d`, R2 `22c4793da4ba`, R3 `48a33db23fa`, R4 quality `52b9dc41ed7d`, Final plane `eba9f6bff1e1`, H1 `62fdceac2122`.  
-**New baseline (all six):** `933af5845136e66bea78d75792fa414bea0e0beb` (tip of `development` at requalification; ancestor of `origin/development`; none of the five commits `b0350ca2f..933af5845` touches a protected or event-surface path).
+**New baseline (Final, R1, R2, R3, R4 quality):** `9a33246a30e57f78ebb383b4baf5a08fea2f1cff` (PR 1730, ancestor of `origin/development`).  
+**H1 baseline and record constants are NOT moved here** (see "H1 sentinel stays red").  
+**Review status:** an independent review failed the first version (3e027fe42); a second, non-author reader then read all 64 commits listed below. This version includes those corrections. This is not a human sign-off: Operator acceptance of the exceptions below stays open.
 
 ## Method
 
-1. For each sentinel the drifted protected paths were listed with its own collector (`testing_support/npsc5f_*_drift.py`), then every commit since the old baseline touching those paths (63 distinct commits, tables below).
+1. For each sentinel the drifted protected paths were listed with its own collector (`testing_support/npsc5f_*_drift.py`), then every commit since the old baseline touching those paths (64 distinct commits, tables below).
 2. Each commit diff was read for its effect on the guarantee the sentinel protects: durable evidence commit-before-delivery, tenant scope, journal ordering and completeness, fail-closed governed export, reconstruction quality (no invented evidence, lineage and identity coherence).
-3. The behaviour tests that prove those guarantees at the current head were run (below). No commit broke a guarantee; no product code was changed.
-4. The baselines were advanced with the repository mechanism (constant in `testing_support/`, the hard pin in the sentinel test, the SHA record in the family qualification documents). No protected path list was shrunk and no drift check was loosened.
+3. The behaviour tests that prove those guarantees at the current head were run (below) or, where marked "cited, not run here", opened and cited only.
+4. Result: no commit breaks the commit-before-delivery, tenant, ordering, export or reconstruction guarantees. **One exception is recorded, not hidden:** dc8ab5ade, b3c616515 and 010691b82 lowered the durability class of former step and model-call diagnostics (next section). Two defects were introduced and fixed inside the window (f7e7127a9 fixed by 9a33246a3, 7d782af85 fixed by 54936ecf7). No product code is changed by this PR.
+5. The baselines were advanced with the repository mechanism (constant in `testing_support/`, the hard pin in the sentinel test, the SHA record in the family qualification documents). No protected path list was shrunk and no drift check was loosened.
 
-Verdict key: **T** typing/refactor/import relocation, no behaviour change; **S** strengthens the guarantee (stricter, fail closed, tenant scope); **A** additive (new typed payload, module, optional reader), existing durable path unchanged; **R** added then reverted.
+### Exception for Operator acceptance: durability class of former step and model-call diagnostics
+
+`dc8ab5ade`, `b3c616515` and `010691b82` are not typing only. Diagnostics that the trace bridge emitted as `STEP_STARTED` or `LLM_CALL` (retention classes that persist as MANDATORY) are now `DOMAIN_SIGNAL` `platform.diagnostic.trace` with `RetentionClass.DEBUG`, which `evidence_persistence_requirement` maps to BEST_EFFORT (`evidence_durability.py:38-50`; the bus tolerates a failure instead of failing closed at `event_bus.py:396-409`; kind registered at `spine_consolidation.py:152-157`). The delivery priority of the former `LLM_CALL` rows also fell. Reason given by the commits: those rows were invented step and model-call evidence (routing, catalog-miss, judge and trace diagnostics were not model invocations); real `llm_call.v3` evidence is written only by the model-call recorder and stays MANDATORY. This is a deliberate weakening of the durability of diagnostic rows and needs **Operator acceptance**; this PR does not claim it. The new test `tests/unit/runtime/events/test_evidence_durability_class_pins.py` pins `platform.diagnostic.trace` as DEBUG/BEST_EFFORT and `LLM_CALL` as MANDATORY so that neither can change silently.
+
+### H1 sentinel stays red
+
+`NPSC5F_R3_H1_QUALIFIED_BASELINE_SHA` (`62fdceac2122`) and `NPSC5F_R3_H1_QUALIFICATION_RECORD_SHA` (`c94ba8ffe16e80466637a842e8ce71af854ccb67`) and the H1 pin in `test_npsc5f_r3_final_h1_upstream_runtime_event_drift_reconciliation.py` are left as on `development`. The record constant must name the commit that carries the qualification record, and that commit does not exist until this record is on `development`; both constants move in a separate follow-up PR. Until then the H1 drift node (26 `events/` paths drifted) stays red in this PR. No other sentinel imports the H1 constants (checked with a repository search over `testing_support/` and `tests/`: only the H1 module and its test).
+
+### Window
+
+`git diff --name-only b0350ca2f 9a33246a30e57f78ebb383b4baf5a08fea2f1cff -- intergrax/runtime/events intergrax/runtime/observability intergrax/contracts/historical_reconstruction.py intergrax/contracts/runtime_event.py` prints exactly one file: `intergrax/runtime/events/spine_payload_codec.py` (commit 9a33246a3, PR 1730). `933af5845..9a33246a30e57f78ebb383b4baf5a08fea2f1cff` changes that same single protected file. `5501923fe` (2026-12-12), `6003cb0db` (2026-12-11) and `2bd347fa0` (2026-12-10) look recent but are ancestors of `b0350ca2f` (`git merge-base --is-ancestor` exit 0 for each), so they were already inside the CI-red range.
+
+The final-plane collector exempts, as qualified compatible, the prefix `intergrax/runtime/observability/exporters/`; five commits touch only `exporters/otlp/otlp_transport.py` inside the protected trees and are therefore not in the table: `23393b4ab`, `20387c94e`, `d7f77f3ea`, `ccbf2df3b`, `0a7077cc8`.
+
 
 ## Guarantees and the evidence that proves them at the current head
 
@@ -20,14 +36,14 @@ Verdict key: **T** typing/refactor/import relocation, no behaviour change; **S**
 | --- | --- | --- |
 | E1 | durable commit before delivery, canonical write boundary, fail-closed production persistence | `test_evidence_persistence_boundary`, `test_validating_runtime_event_store`, `test_runtime_event_persistence`, `test_obs_diag_ec1_strong_typing_gates`, `test_obs_diag_ec1_runtime_event_coverage` |
 | E2 | typed envelope, schema guard, version authority, spine and trace bridge | `test_schema_guard`, `test_runtime_event_payload_registry`, `test_runtime_event_payload_policy`, `test_spine_consolidation`, `test_trace_bridge`, `test_event_catalog`, `test_spine_human_payload_codec` |
-| E3 | tenant scope of recorded events | `test_afs_w3_19_boundary_event_tenant`, `test_context_skill_recording`, `test_runtime_event_history_bounds` |
+| E3 | tenant scope of tool and skill boundary events, history bounds | `test_afs_w3_19_boundary_event_tenant` (tool and skill events only), `test_context_skill_recording` (no tenant assertion, see Not covered), `test_runtime_event_history_bounds` |
 | E4 | journal ordering and completeness, as-of positions | `test_unified_run_journal`, `test_execution_position_asof`, `test_asof_projection` |
 | E5 | governed, fail-closed export | `test_export_boundary`, `test_export_boundary_contracts`, `test_export_bridge`, `test_journal_export`, `test_otlp_exporter`, `test_otlp_http_transport`, `test_extension_sdk`, `test_observability_emitter`, `test_causal_evidence_export_mapping`, `test_modality_metrics` |
 | E6 | bounded delivery QoS and buffer | `test_obs_delivery_qos_scale`, `test_queue_backed_event_delivery_buffer`, `test_npsc5f_v1_v2_compatibility`, `test_distributed_observability_transport` |
 | E7 | reconstruction quality | `reconstruction/test_execution_reconstruction`, `test_execution_lineage_reconstruction`, `test_obs_asof_rebase_r1_lineage_integrity`, `test_p5_r1_policy_profile_provenance`, `test_policy_enforcement_audit_separation`, `test_trace_x_p5_r2_p4_integration_configuration_provenance` |
 | E8 | planner, queue lifecycle and transport read events | `test_planner_events_plan_failed`, `test_transport_read` |
 
-Command (single run, no xdist): `uv run pytest <the 39 files below> -q` - `474 passed in 93.51s`, exit 0, tree at `933af5845` plus the test fix.
+Command (single run, no xdist): `uv run pytest <the 39 files below> -q` - `474 passed in 93.51s`, exit 0, tree at `933af5845` plus the test fix (before PR 1730). After the merge of PR 1730 the changed codec test `test_spine_human_payload_codec.py` and the new durability pin test were run again, see the PR body.
 
 Files:
 
@@ -199,25 +215,27 @@ Files:
 | `intergrax/runtime/events/unified_run_journal.py` | `e8064d72e` |
 | `intergrax/runtime/events/validating_evidence_persistence_port.py` | `f9636b61d` `55a7871c9` `4e9da45db` |
 
-## Per-commit disposition (63 commits, chronological)
+## Per-commit disposition (64 commits, chronological)
 
-Sentinel column: `r1` `r2` `r3` `r4q` `final` `h1` = the sentinel whose protected path the commit touched.
+Sentinel column: `r1` `r2` `r3` `r4q` `final` `h1` = the sentinel whose protected path the commit touched. Evidence column: a test file name from the 474-test run (see above), an E-group, or a test marked "cited, not run here" (opened, not executed in this PR).
 
-| Commit | Date | Subject | Sentinels | Verdict | Evidence | Disposition |
+Verdicts: compatible typing/refactor; compatible strengthens; compatible additive; compatible stricter (new fail-closed raises); net zero (added, then removed); defect fixed later in the window; EXCEPTION weaker durability class.
+
+| Commit | Date | Subject | Sentinels | Verdict | Evidence | Diff fact |
 | --- | --- | --- | --- | --- | --- | --- |
 | `20af8b8e6` | 2026-09-16 | OBS-CONTRACT-BOUNDARY-1: make execution reconstruction contract-owned | r4q | compatible, typing/refactor only | E7 | reconstruction DTOs moved to contracts; behaviour unchanged |
 | `62b977fa6` | 2026-09-18 | OBS-DIAG-P2A-R2: normalize completion alignment trace ownership | final | compatible, typing/refactor only | E2 | trace ownership normalised in qualification_runtime_trace; no write-path change |
-| `ef8292179` | 2026-09-19 | fix(diagnostics): repair document query cursor contract reference | final | compatible, typing/refactor only | E1 | import of DocumentQueryCursorCodec only |
+| `ef8292179` | 2026-09-19 | fix(diagnostics): repair document query cursor contract reference | final | compatible, typing/refactor only | tests/unit/runtime/observability/test_durable_causal_evidence_persistence.py (cited, not run here) | import of DocumentQueryCursorCodec only |
 | `b909c7315` | 2026-09-19 | refactor(observability): abstract bounded event delivery buffer | final | compatible, additive | E6 | delivery buffer behind a port; capacity must equal policy; unhealthy sink rejects; admission unchanged |
 | `adb4ce92c` | 2026-09-21 | refactor(obs-diag): close strong typing and contract boundaries | final,h1 | compatible, strengthens guarantee | E2 | canonical write boundary requires typed envelope, mismatch fails closed |
 | `afcb2cf6d` | 2026-09-21 | refactor(obs-diag): complete runtime event payload typing | final,h1,r1,r2 | compatible, strengthens guarantee | E1,E2 | validating store prepares canonical payload then schema-checks before inner append |
 | `f9636b61d` | 2026-09-21 | refactor(obs-diag): enforce canonical runtime event write boundary | final,h1,r1 | compatible, strengthens guarantee | E1 | bus history, delivery and handlers use the persisted canonical event; commit before delivery unchanged; tenant resolution unchanged |
 | `55a7871c9` | 2026-09-21 | refactor(obs-diag): close persistence lifecycle and static typing gaps | final,h1 | compatible, strengthens guarantee | E1 | validating port no longer closes a borrowed evidence port (explicit test) |
 | `216a9f592` | 2026-09-21 | fix(architecture): harden W3 typed trace and retrieval contracts | final | compatible, typing/refactor only | E5 | typed trace/retrieval contract hardening in modality_metrics |
-| `972b73e55` | 2026-09-21 | refactor(diagnostics,obs): harden protocol and persistence type boundaries | final,h1 | compatible, typing/refactor only | E2 | protocol and persistence type boundaries; no behaviour change |
-| `f7e7127a9` | 2026-09-21 | feat(runtime): rozszerz legacy spine codec i typed DECISION_EMITTED | final,h1 | compatible, additive | E2 | legacy spine codec extended to typed payloads; unknown input still rejected |
+| `972b73e55` | 2026-09-21 | refactor(diagnostics,obs): harden protocol and persistence type boundaries | final,h1 | compatible, stricter (new fail-closed raises) | tests/unit/runtime/observability/test_operator_wiring.py (cited, not run here) | adds id and type validation that raises: events/spine_consolidation.py:214 validate_event_id(parent_event_id); observability/trace_scope.py:89-90 validate_run_id/validate_task_id; operator_wiring.py:229-232 TypeError for a backend that is not an ObservabilityExporter; document_store_causal_evidence_persistence.py:1348-1353 TypeError for a store that is not a ConditionalDocumentStore. Stricter, fail closed, not 'no behaviour change' |
+| `f7e7127a9` | 2026-09-21 | feat(runtime): rozszerz legacy spine codec i typed DECISION_EMITTED | final,h1 | defect, fixed later in the window | test_spine_human_payload_codec.py | typed legacy-spine codec; defect: derived option_selected from options[0] for human approval events, fixed by 9a33246a3 (listed below). Its 'unknown' defaults for EXTERNAL_OPERATION_FAILED remain, but the only producer (runtime/external_operations/diagnostic/runtime_event_recorder.py:93) always passes operation_attempt_id, provider_id and operation_type |
 | `4e9da45db` | 2026-09-21 | test(obs-diag): close EC1 canonical write validation gates | final,h1,r1,r2 | compatible, strengthens guarantee | E1 | codec ValueError mapped to RuntimeEventSchemaError (fail closed, same exception family) |
-| `230d9500d` | 2026-09-21 | refactor(observability): strongly type causal evidence codec | final | compatible, typing/refactor only | E5 | causal evidence codec strong typing |
+| `230d9500d` | 2026-09-21 | refactor(observability): strongly type causal evidence codec | final | compatible, typing/refactor only | test_npsc5f_v1_v2_compatibility.py | causal evidence codec strong typing; v1 and v2 compatibility file in the run |
 | `24d97d45e` | 2026-09-21 | refactor(observability): close runtime weak typing boundaries | final,r3 | compatible, typing/refactor only | E5 | weak typing removed in export modules (dict[str, object], typed OTLP key values) |
 | `09be5f6b8` | 2026-09-21 | fix(hitl): preserve approval identity on spine and resume rotation | final,h1 | compatible, strengthens guarantee | E2 | approval identity preserved on spine and resume rotation |
 | `209b27779` | 2026-09-21 | fix(obs-diag): close final EC1 pyright contract blockers | final | compatible, typing/refactor only | E5 | pyright contract blockers only |
@@ -225,18 +243,18 @@ Sentinel column: `r1` `r2` `r3` `r4q` `final` `h1` = the sentinel whose protecte
 | `d25f6f1e0` | 2026-09-22 | fix(observability): align step-started trace payload | final,h1 | compatible, strengthens guarantee | E2 | step-started trace payload aligned to typed graph_node envelope |
 | `a33320ab8` | 2026-09-22 | fix(observability): close canonical step payload family | final,h1 | compatible, strengthens guarantee | E2 | step payload family closed under the typed envelope |
 | `cd0a939ae` | 2026-09-25 | refactor(persistence): move sqlite runtime composition out of integrations | final,h1 | compatible, typing/refactor only | E1 | sqlite runtime composition moved out of integrations |
-| `5a87046ba` | 2026-09-26 | feat(harness): type observability transport and recertify W5 | final | compatible, typing/refactor only | E6 | typed OTLP event export sink transport |
+| `5a87046ba` | 2026-09-26 | feat(harness): type observability transport and recertify W5 | final | compatible, typing/refactor only | E6 | OtlpTransportPort.export now takes only ObservabilityExportPayload (was object); events mapped by envelope_from_observability_export_payload |
 | `e8064d72e` | 2026-09-30 | fix(ebh): eliminate closed-world nexus leakage outside execution engine | final,h1,r2,r3 | compatible, typing/refactor only | E4,E5 | imports of PersistedRun/RunTraceReader moved to contracts; ordering and export logic untouched |
-| `e4079dfb1` | 2026-09-30 | fix(ebh): complete zero-leakage nexus isolation | final,h1,r3 | compatible, typing/refactor only | E5 | nexus isolation: parser trace bridge import relocation |
-| `e7a754f68` | 2026-09-30 | fix(ebh): restore events trace_bridge shim after EE move | final,h1 | compatible, typing/refactor only | E2 | events trace_bridge shim restored after move |
-| `737a26965` | 2026-09-30 | fix(ebh): finalize nexus isolation verification and tenant closure | final,h1 | compatible, strengthens guarantee | E2,E3 | nexus isolation verification and tenant closure in trace_bridge |
-| `4180ccedc` | 2026-10-01 | refactor(ebh): close neutral host wiring contracts | final | compatible, typing/refactor only | E2 | neutral host wiring contract imports |
-| `cc59968df` | 2026-10-01 | refactor(ebh): canonicalize runtime plugin registration contract | final,r3 | compatible, typing/refactor only | E5 | plugin registration contract: event bus typed as HostOrchestrationRuntimeEventPort; same journal export behaviour |
-| `63e18ae92` | 2026-10-02 | fix(context): harden structural runtime dependency contracts | final,h1 | compatible, typing/refactor only | E3 | structural runtime dependency contracts in context_skill_recording |
-| `4c6b7d05e` | 2026-10-05 | test(trace): certify end-to-end execution reconstruction | final,r4q | compatible, additive | E7 | end-to-end reconstruction certified; extra reconstruction fields |
-| `7d782af85` | 2026-10-06 | feat(trace): bind model calls to canonical context evidence | final,h1 | compatible, additive | E2,E3 | model calls bound to canonical context assembly evidence (new payload fields, policy rows) |
-| `54936ecf7` | 2026-10-06 | fix(trace): harden context decision and model call attribution | final,h1 | compatible, strengthens guarantee | E2,E3 | context decision and model-call attribution hardened |
-| `bb1b7fa76` | 2026-10-06 | fix(trace): scope context model relation and close P4 qualification | final,h1 | compatible, strengthens guarantee | E2,E3 | context/model relation scoped (tenant/run) in llm_call_recording |
+| `e4079dfb1` | 2026-09-30 | fix(ebh): complete zero-leakage nexus isolation | final,h1,r3 | compatible, typing/refactor only | test_trace_bridge.py | deleted events/trace_bridge.py (parser trace bridge relocated for nexus isolation); restored as a 6-line shim by e7a754f68 and refilled by 737a26965 |
+| `e7a754f68` | 2026-09-30 | fix(ebh): restore events trace_bridge shim after EE move | final,h1 | compatible, typing/refactor only | test_trace_bridge.py | restores events/trace_bridge.py (+6 lines) after e4079dfb1 deleted it |
+| `737a26965` | 2026-09-30 | fix(ebh): finalize nexus isolation verification and tenant closure | final,h1 | compatible, strengthens guarantee | test_trace_bridge.py | trace_bridge.py +617 lines: nexus isolation verification and tenant closure; file back in place |
+| `4180ccedc` | 2026-10-01 | refactor(ebh): close neutral host wiring contracts | final | compatible, stricter (new fail-closed raises) | E2 | neutral host wiring contracts; exact type checks raise TypeError (nexus_loop.py DecisionExposureSelectionComposition, qualification_runtime_trace.py CompletionAlignmentDiagV1) |
+| `cc59968df` | 2026-10-01 | refactor(ebh): canonicalize runtime plugin registration contract | final,r3 | compatible, typing/refactor only | E5 | plugin contract drops the local PolicyEngineLike and RuntimeEventBusLike protocols and the HookRegistry import; bus typed as HostOrchestrationRuntimeEventPort |
+| `63e18ae92` | 2026-10-02 | fix(context): harden structural runtime dependency contracts | final,h1 | compatible, typing/refactor only | E3 | structural runtime dependency contracts in context_skill_recording; no tenant assertion in its tests |
+| `4c6b7d05e` | 2026-10-05 | test(trace): certify end-to-end execution reconstruction | final,r4q | compatible, stricter (new fail-closed raises) | E7 | execution_reconstruction.py adds _validate_cross_source_execution_identity_coherence: a foreign execution_id raises ExecutionReconstructionIntegrityError (stricter) plus lineage membership proof |
+| `7d782af85` | 2026-10-06 | feat(trace): bind model calls to canonical context evidence | final,h1 | compatible, additive | tests/qualification/trace_x/test_trace_x_p4_r1_recorder_tenant.py (cited, not run here) | adds context assembly binding fields to model-call evidence; defect: the recorder binding set the tenant ContextVar but reset only the recorder token, so the tenant stayed set after the scope; fixed by 54936ecf7 |
+| `54936ecf7` | 2026-10-06 | fix(trace): harden context decision and model call attribution | final,h1 | compatible, strengthens guarantee | tests/qualification/trace_x/test_trace_x_p4_r1_recorder_tenant.py (cited, not run here) | resets the tenant ContextVar with the recorder (binding.tenant_token) and hardens context decision attribution; closes the leak of 7d782af85 |
+| `bb1b7fa76` | 2026-10-06 | fix(trace): scope context model relation and close P4 qualification | final,h1 | compatible, strengthens guarantee | tests/qualification/trace_x/test_trace_x_p4_r2_lifecycle.py (cited, not run here) | relation scoping lives in runtime/llm/model_call_attribution.py:99-119 (pending context assembly bind and reset) and :154-196 (model_call_attribution_scope); llm_call_recording.py only loses 2 lines |
 | `65f7e1ef4` | 2026-10-07 | TRACE-X-P5-R1: attribute policy and profile provenance in execution reconstruction. | final,r4q | compatible, additive | E7 | policy and profile provenance projection; additive read model |
 | `a452de39a` | 2026-10-07 | TRACE-X-P5-R1-R1: canonical policy read and child profile inheritance. | final | compatible, strengthens guarantee | E7 | policy provenance reads the typed envelope and fails closed on invalid envelope |
 | `055ed448c` | 2026-10-09 | TRACE-X-P5-R2-P4: project integration config provenance into reconstruction. | final,r4q | compatible, additive | E7 | integration configuration provenance projection, optional reader (NOT_CONFIGURED by default) |
@@ -246,44 +264,48 @@ Sentinel column: `r1` `r2` `r3` `r4q` `final` `h1` = the sentinel whose protecte
 | `0e5262199` | 2026-10-11 | fix(runtime): fail-closed payload_schema_version on typed envelopes | final,h1 | compatible, strengthens guarantee | E2 | payload_schema_version required, int, must match schema (fail closed) |
 | `69f5e6fcb` | 2026-10-11 | fix(compat-x): enforce single runtime event version authority | final,r3 | compatible, strengthens guarantee | E5 | export envelope takes source_schema_id from the source, single version authority |
 | `a9b4b752b` | 2026-10-17 | Register typed platform.hook violation payload and durable Gate B evidence. | final,h1 | compatible, additive | E2 | typed platform.hook violation payload registered |
-| `c2b726947` | 2026-10-23 | QUAL-X-FINAL: align Nexus persistence injection with EvidencePersistencePort. | final,h1,r3 | compatible, typing/refactor only | E4,E5 | runtime_store parameter typed as EvidencePersistencePort (superset protocol) |
+| `c2b726947` | 2026-10-23 | QUAL-X-FINAL: align Nexus persistence injection with EvidencePersistencePort. | final,h1,r3 | compatible, typing/refactor only | E1 | store.py:78-80 returns an implementation that is not a RuntimeEventPersistence unwrapped (not validating-wrapped by the store factory); the bus still wraps it. runtime_store parameters typed as EvidencePersistencePort |
 | `97a5187b2` | 2026-11-13 | fix(pdc): B-P6-R integration repairs, items 8-14 and 16-17 (T-IGX-036-T) | final,r3 | compatible, typing/refactor only | E5 | formatting, UTC alias, import ordering in export_boundary; schema fields unchanged |
 | `91d8cd051` | 2026-11-19 | chore(lint): mechanical ruff fix and format of write-set files (T-IGX-043-A S4a) | final,h1 | compatible, typing/refactor only | E1 | mechanical ruff fix |
-| `8d4b5b37f` | 2026-11-20 | feat(nexus): explicit routing posture, fail-closed persistence and context composition (T- | final,h1 | compatible, strengthens guarantee | E1 | production_mode fails closed without persistence; ambient env var not read |
-| `ff2948256` | 2026-11-22 | Complete RW-GATES RuntimeEvent schema alignment and negative tests. | final | compatible, strengthens guarantee | E2 | RuntimeEvent schema alignment with negative tests |
-| `cfb817acb` | 2026-11-24 | fix(runtime): align evaluator trace bridge with graph_node.v1 | final,h1 | compatible, strengthens guarantee | E2 | evaluator trace bridge aligned with graph_node.v1 |
+| `8d4b5b37f` | 2026-11-20 | feat(nexus): explicit routing posture, fail-closed persistence and context composition (T- | final,h1 | compatible, strengthens guarantee | tests/unit/runtime/nexus/test_fc1_nexus_loop_persistence_posture.py:111 test_strict_loop_ignores_ambient_runtime_events_env (cited, not run here) | production_mode raises RuntimeEventPersistenceNotConfiguredError without persistence and ignores the ambient runtime-events env var |
+| `ff2948256` | 2026-11-22 | Complete RW-GATES RuntimeEvent schema alignment and negative tests. | final | compatible, additive | E2 | adds TRACE_BRIDGE_PAYLOAD_SCHEMA_ID constant and qualification_runtime_trace_diagnostic_schema_ids() accessor (plus an import reorder) and negative tests |
+| `cfb817acb` | 2026-11-24 | fix(runtime): align evaluator trace bridge with graph_node.v1 | final,h1 | net zero (added, then removed) | E2 | added graph_node_step_started_message to payloads/canonical.py (rest of the +/-620 lines is line-ending churn); the helper is absent from the tree after 1de7e69ea. Not a lasting strengthening |
 | `772cb8b40` | 2026-11-25 | Merge EC-V3 integration branch tip into development. | final | compatible, typing/refactor only | E2 | merge of EC-V3 branch; only qualification_runtime_trace delta |
-| `1de7e69ea` | 2026-11-25 | P0: replay ARCH-FREEZE unpublished paths onto fc-train base. | final,h1 | compatible, typing/refactor only | E2 | replay of unpublished arch-freeze paths onto the base |
-| `c02f3944c` | 2026-12-05 | fix(queueing): move queue lifecycle event semantics into the runtime | final,h1 | net zero (added, reverted) | E8 | queue lifecycle semantics added; withdrawn by 10263b94c |
-| `10263b94c` | 2026-12-05 | revert(arch-freeze): withdraw early FRZ-BND-06 implementation pending approval | final,h1 | net zero (added, reverted) | E8 | revert of c02f3944c |
-| `4fad6fe94` | 2026-12-05 | refactor(queueing): move queue lifecycle event semantics into the runtime events package | final,h1 | compatible, additive | E8 | queue lifecycle event semantics (new module in the events package) |
-| `c14e15f49` | 2026-12-06 | refactor(runtime): move transport reads of runtime events into the runtime events package | final,h1 | compatible, additive | E8 | transport reads of runtime events (new modules, read-only) |
-| `dc8ab5ade` | 2026-12-07 | fix(events): keep unclassified trace diagnostics off the step spine | final,h1 | compatible, strengthens guarantee | E2 | unclassified trace diagnostics no longer masquerade as step starts; new platform.diagnostic.trace kind |
-| `b3c616515` | 2026-12-07 | fix(events): bridge non-model-call LLM diagnostics as diagnostic signals (#1030) | final,h1 | compatible, typing/refactor only | E2 | non-model-call LLM diagnostics bridged as signals (removes special-case) |
+| `1de7e69ea` | 2026-11-25 | P0: replay ARCH-FREEZE unpublished paths onto fc-train base. | final,h1 | compatible, stricter (new fail-closed raises) | E2 | 66-file replay of unpublished arch-freeze paths; in payloads/canonical.py it removes graph_node_step_started_message (added by cfb817acb). Not typing only |
+| `c02f3944c` | 2026-12-05 | fix(queueing): move queue lifecycle event semantics into the runtime | final,h1 | net zero (added, then removed) | E8 | queue lifecycle semantics added; withdrawn by 10263b94c |
+| `10263b94c` | 2026-12-05 | revert(arch-freeze): withdraw early FRZ-BND-06 implementation pending approval | final,h1 | net zero (added, then removed) | E8 | revert of c02f3944c |
+| `4fad6fe94` | 2026-12-05 | refactor(queueing): move queue lifecycle event semantics into the runtime events package | final,h1 | compatible, additive | tests/unit/architecture/test_rw_gates_transport_semantics.py (cited, not run here) | queue lifecycle event semantics added as a new module in the events package |
+| `c14e15f49` | 2026-12-06 | refactor(runtime): move transport reads of runtime events into the runtime events package | final,h1 | compatible, additive | tests/unit/architecture/test_rw_gates_transport_semantics.py (cited, not run here) | transport reads of runtime events added as new read-only modules |
+| `dc8ab5ade` | 2026-12-07 | fix(events): keep unclassified trace diagnostics off the step spine | final,h1 | EXCEPTION: weaker durability class | test_trace_bridge.py, test_event_catalog.py | EXCEPTION: unclassified trace diagnostics that were STEP_STARTED (MANDATORY) became DOMAIN_SIGNAL platform.diagnostic.trace with DEBUG retention, i.e. BEST_EFFORT (evidence_durability.py:38-50, event_bus.py:396-409, spine_consolidation.py:152-157). Reason: they were invented step evidence. For Operator acceptance |
+| `b3c616515` | 2026-12-07 | fix(events): bridge non-model-call LLM diagnostics as diagnostic signals (#1030) | final,h1 | EXCEPTION: weaker durability class | test_trace_bridge.py | EXCEPTION: routing, catalog-miss and judge diagnostics that were LLM_CALL (MANDATORY) became signals (BEST_EFFORT); delivery priority of former LLM_CALL rows also fell. Reason: they were invented model-call evidence, not model invocations. For Operator acceptance |
 | `4c85557f3` | 2026-12-07 | fix(events): spine budget 59 and scenario runtime build inputs (T-IGX-188-A) (#1026) | final,h1 | compatible, typing/refactor only | E2 | spine budget constant |
-| `010691b82` | 2026-12-07 | fix(events): bridge model-call diagnostics as signals and clear TRACE-X reds (T-IGX-202-A) | final,h1 | compatible, typing/refactor only | E2 | model-call diagnostics bridged as signals |
+| `010691b82` | 2026-12-07 | fix(events): bridge model-call diagnostics as signals and clear TRACE-X reds (T-IGX-202-A) | final,h1 | EXCEPTION: weaker durability class | test_trace_bridge.py | EXCEPTION: removes the last bridge to LLM_CALL (core_llm call_recorded and adapter_returned diagnostics): MANDATORY became BEST_EFFORT signals. Real llm_call.v3 evidence is written only by the model-call recorder. For Operator acceptance |
 | `1f7372e18` | 2026-12-08 | fix: break the hooks/events import cycle and record EC-25 BLOCKS verdicts (M-003) (#1226) | final,h1 | compatible, typing/refactor only | E2 | import cycle broken by moving HookAction to contracts |
 | `d8a502174` | 2026-12-08 | fix: give policy gate audits their own event type (M-002) (#1284) | final,h1 | compatible, additive | E2 | POLICY_ENFORCEMENT_AUDIT own event type and payload; not governance evidence |
-| `838ea2e9c` | 2026-12-09 | C5-fix-B (WIP, stopped): hosted ASGI behaviour tests, worker skill pin resolution, shared  | final | compatible, typing/refactor only | E5 | egress HTTP client seam in otlp_http_transport |
-| `2bd347fa0` | 2026-12-10 | AFS-W3-14: close EX-L-13 and D5-R002, record owned RW-GATES findings (#1485) | final,h1 | compatible, strengthens guarantee | E2 | schema guard rejects primary llm_call.v3 without context assembly reference |
-| `6003cb0db` | 2026-12-11 | AFS-W3-19: tenant propagation on boundary events (FRZ-TEN-02, FRZ-TEN-07) (#1627) | final,h1 | compatible, strengthens guarantee | E3 | boundary events carry tenant_id from the active scope (FRZ-TEN-02/07) |
+| `838ea2e9c` | 2026-12-09 | C5-fix-B (WIP, stopped): hosted ASGI behaviour tests, worker skill pin resolution, shared  | final | compatible, typing/refactor only | tests/unit/utils/test_egress_http_clients.py (cited, not run here) | otlp_http_transport builds its client through build_egress_async_client; the egress guard can refuse outbound requests for handlers declared without external side effects |
+| `2bd347fa0` | 2026-12-10 | AFS-W3-14: close EX-L-13 and D5-R002, record owned RW-GATES findings (#1485) | final,h1 | compatible, strengthens guarantee | tests/qualification/trace_x/test_trace_x_p4_r3_abandoned_context.py (cited, not run here) | schema guard rejects a primary llm_call.v3 without a context assembly reference; ancestor of b0350ca2f (dated 2026-12-10) |
+| `6003cb0db` | 2026-12-11 | AFS-W3-19: tenant propagation on boundary events (FRZ-TEN-02, FRZ-TEN-07) (#1627) | final,h1 | compatible, strengthens guarantee | test_afs_w3_19_boundary_event_tenant.py | tool and skill boundary events take tenant_id from the active scope. No test covers the tenant of context-candidate, context-dropped, validation-failed or assembly events (see Not covered) |
 | `5501923fe` | 2026-12-12 | AFS-W2-08: retarget 2 stale guards, decouple planner events from execution runtime_state | final,h1 | compatible, strengthens guarantee | E8 | planner events take explicit tenant_id/run_id/metadata instead of RuntimeState |
+| `9a33246a3` | 2026-12-12 | AFS-W2-08-P22: human approval codec never derives the choice from offered options (#1730) | final,h1 | compatible, strengthens guarantee | test_spine_human_payload_codec.py (re-run here) | P22: the codec no longer derives the choice from the offered options; HUMAN_APPROVAL_RECEIVED without a recorded choice raises ValueError, a request without one stays 'pending'. Only protected file in 933af5845..9a33246a3: events/spine_payload_codec.py |
 
 ## Freeze action
 
 | Constant | Old | New |
 | --- | --- | --- |
-| `R1_POST_R2_QUALIFIED_BASELINE_SHA` | `33576b80521d` | `933af5845136` |
-| `R2_POST_QUALIFIED_BASELINE_SHA` | `22c4793da4ba` | `933af5845136` |
-| `R3_POST_QUALIFIED_BASELINE_SHA` | `48a33db23fa` | `933af5845136` |
-| `R4_QUALITY_IMPLEMENTATION_SHA` | `52b9dc41ed7d` | `933af5845136` |
-| `NPSC5F_FINAL_EVIDENCE_PLANE_BASELINE_SHA` | `eba9f6bff1e1` | `933af5845136` |
-| `NPSC5F_R3_H1_QUALIFIED_BASELINE_SHA` | `62fdceac2122` | `933af5845136` |
-| `NPSC5F_R3_H1_QUALIFICATION_RECORD_SHA` | `c94ba8ffe16e` | `933af5845136` (the pinned baseline must be an ancestor of the record; the record cannot trail it) |
+| `R1_POST_R2_QUALIFIED_BASELINE_SHA` | `33576b80521d` | `9a33246a30e5` |
+| `R2_POST_QUALIFIED_BASELINE_SHA` | `22c4793da4ba` | `9a33246a30e5` |
+| `R3_POST_QUALIFIED_BASELINE_SHA` | `48a33db23fa` | `9a33246a30e5` |
+| `R4_QUALITY_IMPLEMENTATION_SHA` | `52b9dc41ed7d` | `9a33246a30e5` |
+| `NPSC5F_FINAL_EVIDENCE_PLANE_BASELINE_SHA` | `eba9f6bff1e1` | `9a33246a30e5` |
+| `NPSC5F_R3_H1_QUALIFIED_BASELINE_SHA` | `62fdceac2122` | unchanged (follow-up PR) |
+| `NPSC5F_R3_H1_QUALIFICATION_RECORD_SHA` | `c94ba8ffe16e` | unchanged (follow-up PR) |
 | `R4_POST_QUALIFIED_BASELINE_SHA` | `52b9dc41ed7d` | unchanged (no drift on its protected set) |
 
-Hard pins updated with the constants: `test_npsc5f_final_evidence_plane_qualification`, `test_npsc5f_final_protected_drift`, `test_npsc5f_r3_final_h1_upstream_runtime_event_drift_reconciliation`, `test_npsc5f_r4_final_reconstruction_quality_qualification_and_freeze`, `test_npsc5f_r4_quality_protected_drift`. Document pins: `NPSC_5F_R1_DURABLE_EVIDENCE_RE_SIGNOFF_PERSISTENCE_BOUNDARY.md`, `NPSC_5F_R4_FINAL_RECONSTRUCTION_QUALITY_QUALIFICATION_AND_FREEZE.md`.
+Hard pins updated with the constants: `test_npsc5f_final_evidence_plane_qualification`, `test_npsc5f_final_protected_drift`, `test_npsc5f_r4_final_reconstruction_quality_qualification_and_freeze`, `test_npsc5f_r4_quality_protected_drift`. Document pins: `NPSC_5F_R1_DURABLE_EVIDENCE_RE_SIGNOFF_PERSISTENCE_BOUNDARY.md`, `NPSC_5F_R4_FINAL_RECONSTRUCTION_QUALITY_QUALIFICATION_AND_FREEZE.md`. The H1 hard pin is not changed.
 
 ## Not covered by this record
 
-`test_ee_final_enterprise_execution_engine_certification.py::test_ee_final_enterprise_no_execution_core_drift_since_revalidation` (pin `REVALIDATION_COMMIT` `1b130296b`, 2026-09-17) is not an NPSC-5F sentinel and is not advanced here: `git diff 1b130296b..HEAD -- intergrax/runtime/execution` lists 154 files from 154 commits (governance identity, deadline and cancellation authority, durable continuation, tenant isolation, provider invocation, and more), not one adapter file. Re-certifying the execution engine over that range is an enterprise certification decision for a human.
+- Tenant of `record_context_candidate_collected`, `record_context_candidate_dropped`, `record_context_validation_failed` and `record_context_assembly` events after `6003cb0db`: `test_afs_w3_19_boundary_event_tenant.py` covers only tool and skill boundary events, and `test_context_skill_recording.py` contains no tenant assertion. No test of this was found. This is an open gap, not a claim.
+- Cited tests marked "cited, not run here" were opened for the behaviour they cover but not executed in this PR.
+- The H1 sentinel (26 `events/` paths) stays red until the follow-up PR described above.
+- `test_ee_final_enterprise_execution_engine_certification.py::test_ee_final_enterprise_no_execution_core_drift_since_revalidation` (pin `REVALIDATION_COMMIT` `1b130296b`, 2026-09-17) is not an NPSC-5F sentinel and is not advanced here: `git diff 1b130296b..HEAD -- intergrax/runtime/execution` lists 154 files from 154 commits (governance identity, deadline and cancellation authority, durable continuation, tenant isolation, provider invocation, and more), not one adapter file. Re-certifying the execution engine over that range is an enterprise certification decision for a human.

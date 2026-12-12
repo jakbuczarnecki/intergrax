@@ -41,7 +41,7 @@ def test_r4_quality_final_mandatory_suite_labels_recorded() -> None:
 
 
 def test_r4_quality_final_canonical_predecessor_shas_recorded() -> None:
-    assert R4_QUALITY_IMPLEMENTATION_SHA == "933af5845136e66bea78d75792fa414bea0e0beb"
+    assert R4_QUALITY_IMPLEMENTATION_SHA == "9a33246a30e57f78ebb383b4baf5a08fea2f1cff"
     assert R3_FINAL_SHA.startswith("0346fac")
     assert R2_FINAL_SHA.startswith("76c9284")
     assert R1_FINAL_SHA.startswith("455c09f")

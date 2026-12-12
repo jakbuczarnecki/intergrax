@@ -36,7 +36,7 @@ def test_r4_quality_drift_classifier_allows_qualification_gate() -> None:
 
 
 def test_r4_quality_implementation_sha_recorded() -> None:
-    assert R4_QUALITY_IMPLEMENTATION_SHA == "933af5845136e66bea78d75792fa414bea0e0beb"
+    assert R4_QUALITY_IMPLEMENTATION_SHA == "9a33246a30e57f78ebb383b4baf5a08fea2f1cff"
 
 
 def test_r4_quality_no_unqualified_protected_drift_since_implementation() -> None:
