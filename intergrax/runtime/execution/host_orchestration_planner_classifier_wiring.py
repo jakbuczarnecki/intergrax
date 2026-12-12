@@ -61,7 +61,10 @@ class OrchestrationRuntimeSettings:
 
 
 def resolve_task_planner(spec: HostOrchestrationPlanningSpec) -> TaskPlanner:
-    return TaskPlanner(multi_agent_order=spec.multi_agent_order)
+    return TaskPlanner(
+        multi_agent_order=spec.multi_agent_order,
+        production_mode=spec.production_mode,
+    )
 
 
 class EngineBackedNexusPlanner:

@@ -29,8 +29,8 @@
     "ECS-S5-40": 5
   },
   "by_disposition": {
-    "BLOCKED": 8,
-    "CLOSED_WITH_EVIDENCE": 2,
+    "BLOCKED": 7,
+    "CLOSED_WITH_EVIDENCE": 3,
     "CORRECTED_NOW": 15,
     "DEFECT_RECORD_D_S3_07_A": 1,
     "DEFECT_RECORD_D_S3_07_B": 2,
@@ -51,8 +51,8 @@
   "obligation_patch_files_with_later_delta": 1,
   "corrections_missing_authorization": 57,
   "corrections_by_current_disposition": {
-    "BLOCKED": 8,
-    "CLOSED_WITH_EVIDENCE": 2,
+    "BLOCKED": 7,
+    "CLOSED_WITH_EVIDENCE": 3,
     "CORRECTED_NOW": 14,
     "DELIVERED_EARLIER": 30,
     "DELIVERED_FIX": 2,
@@ -74,8 +74,8 @@
     "EQOA-A7-005",
     "EQOA-A7-029"
   ],
-  "w4_with_spec_1_8_disposition": 146,
-  "w4_exact_blockers": 28,
+  "w4_with_spec_1_8_disposition": 147,
+  "w4_exact_blockers": 27,
   "earlier_dispositions_unchanged": 29,
   "earlier_dispositions_superseded": [
     "EQOA-A2-033",
@@ -91,30 +91,18 @@
   "blocker_check_by_input_class": {
     "EXTERNAL_INPUT": 7,
     "OWNER_DECISION": 6,
-    "RESERVED_DECISION": 24
+    "RESERVED_DECISION": 23
   },
   "blocker_check_by_consumer": {
-    "ECS-S3-12": 1,
     "ECS-S3-14": 3,
     "ECS-S7-07": 33
   },
-  "closure_corrections": 13,
+  "closure_corrections": 14,
   "closure_corrections_pending_reverification": [
-    "EQOA-A2-033",
-    "EQOA-A2-036",
-    "EQOA-A2-044",
-    "EQOA-A2-046",
-    "EQOA-A3-017",
-    "EQOA-A3-023",
-    "EQOA-A4-005",
-    "EQOA-A5-005",
-    "EQOA-A5-008",
-    "EQOA-A6-005",
-    "EQOA-A8-005",
-    "EQOA-A8-008",
-    "EQOA-A8-012"
+    "EQOA-A7-033"
   ],
   "closure_corrections_by_disposition": {
+    "CLOSED_WITH_EVIDENCE": 1,
     "CORRECTED_NOW": 2,
     "DELIVERED_EARLIER": 2,
     "DELIVERED_FIX": 3,
@@ -148,26 +136,23 @@
     "EQOA-A7-020",
     "EQOA-A7-023",
     "EQOA-A7-027",
-    "EQOA-A7-033",
     "EQOA-A7-034",
     "EQOA-A7-035",
     "EQOA-A8-014"
   ],
-  "blockers_total": 37,
+  "blockers_total": 36,
   "blockers_by_task": {
-    "ECS-S3-05": 13,
+    "ECS-S3-05": 12,
     "ECS-S3-06": 23,
     "ECS-S3-07": 1
   },
   "independent_verdicts": {
-    "CONFIRMED": 126,
+    "CONFIRMED": 138,
     "CONFIRMED_SCOPED": 35
   },
-  "w4_routed_without_independent_verdict": 13,
+  "w4_routed_without_independent_verdict": 1,
   "w4_routed_without_independent_verdict_by_task": {
-    "ECS-S3-03": 1,
-    "ECS-S3-05": 11,
-    "ECS-S3-06": 1
+    "ECS-S3-05": 1
   },
   "decided_consequences_without_named_ecs_task": [],
   "consequence_routes_by_state": {

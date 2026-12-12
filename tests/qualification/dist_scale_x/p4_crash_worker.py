@@ -8,6 +8,7 @@ import argparse
 import time
 from pathlib import Path
 
+from tests.qualification.dist_scale_x._worker_dsn import require_worker_dsn
 from tests.qualification.dist_scale_x.p4_persistence_op import mint_qual_task_id
 from tests.qualification.dist_scale_x.p4_staged_persistence import (
     BOUNDARY_SYNC,
@@ -19,7 +20,6 @@ from tests.qualification.dist_scale_x.p4_staged_persistence import (
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--dsn", required=True)
     parser.add_argument("--schema", required=True)
     parser.add_argument("--tenant-id", required=True)
     parser.add_argument("--boundary", required=True)
@@ -31,7 +31,7 @@ def main() -> None:
     boundary: BoundaryId = args.boundary  # type: ignore[assignment]
     task_id = mint_qual_task_id()
     handle = execute_staged_boundary(
-        dsn=args.dsn,
+        dsn=require_worker_dsn(),
         schema=args.schema,
         tenant_id=args.tenant_id,
         boundary=boundary,

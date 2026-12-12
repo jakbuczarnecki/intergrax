@@ -38,10 +38,16 @@ class RetryEngine:
         *,
         policy: RetryPolicy | None = None,
         middleware: MiddlewarePipeline | None = None,
+        production_mode: bool = False,
     ) -> None:
         self._registry = registry
+        self._production_mode = production_mode
         self._policy = policy or RetryPolicy()
         self._middleware = middleware
+
+    @property
+    def production_mode(self) -> bool:
+        return self._production_mode
 
     def decide(
         self,
@@ -146,12 +152,20 @@ class RetryEngine:
     ) -> str | None:
         capability = task.context.capability
         if capability:
-            for agent in self._registry.find_by_capability(capability):
+            for agent in self._registry.find_by_capability(
+                capability,
+                production_mode=self._production_mode,
+            ):
                 aid = agent.get_contract().id
                 if aid not in excluded:
                     return aid
 
-        for aid in self._registry.list_agent_ids():
+        candidate_ids = (
+            self._registry.list_routable_agent_ids(production_mode=True)
+            if self._production_mode
+            else self._registry.list_agent_ids()
+        )
+        for aid in candidate_ids:
             if aid not in excluded:
                 return aid
         return None

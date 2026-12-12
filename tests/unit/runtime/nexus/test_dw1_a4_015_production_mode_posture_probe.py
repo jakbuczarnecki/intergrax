@@ -58,7 +58,8 @@ CAPABILITY = "dw1.probe"
 
 # Observed at the ECS-S5-27-DW1 revision (see DW1_A4_015_*.md). A fix that propagates the posture flips these.
 OBSERVED_KERNEL_SESSION_PRODUCTION_MODE = False  # rows 16, 19
-OBSERVED_REGISTRY_DEFAULT_QUERY_POSTURE = False  # rows 33, 34, 37, 38, 41, 42 (planner, classifier, retry)
+OBSERVED_REGISTRY_DEFAULT_QUERY_POSTURE = False  # rows 37, 38 (classifier)
+OBSERVED_PLANNER_RETRY_QUERY_POSTURE = True  # rows 33, 34, 41, 42: propagated by ECS-X-POSTURE
 OBSERVED_LLM_PLAN_BUILDER_POSTURE = False  # rows 24, 25
 OBSERVED_STRICT_PROFILE_TASK_MEMORY_READS_AMBIENT_ENV = True  # row 46
 OBSERVED_DEFAULT_CALL_SHAPE_READS_AMBIENT_RUNTIME_EVENTS_ENV = True  # row 8
@@ -155,13 +156,13 @@ def test_control_router_applies_the_loop_posture(probe: tuple[NexusLoop, _Record
 def test_planner_classifier_and_retry_query_the_registry_with_the_default_posture(
     probe: tuple[NexusLoop, _RecordingRegistry],
 ) -> None:
-    """Rows 33, 34, 37, 38, 41, 42: composed planner, classifier and retry engine pass no posture."""
+    """Rows 37, 38 (classifier) keep the default posture; planner and retry (33, 34, 41, 42) follow the loop."""
     loop, registry = probe
     task = _task("dw1-default-query")
 
     registry.calls.clear()
     plan = loop._planner.plan(task, registry)  # noqa: SLF001
-    assert registry.postures("find_by_capability") == {OBSERVED_REGISTRY_DEFAULT_QUERY_POSTURE}
+    assert registry.postures("find_by_capability") == {OBSERVED_PLANNER_RETRY_QUERY_POSTURE}
     planned_agent = plan.steps[0].agent_id
 
     registry.calls.clear()
@@ -171,11 +172,11 @@ def test_planner_classifier_and_retry_query_the_registry_with_the_default_postur
 
     registry.calls.clear()
     alternate = loop._retry_engine._find_alternate_agent(task, excluded=set())  # noqa: SLF001
-    assert registry.postures("find_by_capability") == {OBSERVED_REGISTRY_DEFAULT_QUERY_POSTURE}
+    assert registry.postures("find_by_capability") == {OBSERVED_PLANNER_RETRY_QUERY_POSTURE}
 
-    # Consequence seen from one agent: planner and retry pick the agent the loop's own router refuses.
-    assert planned_agent == "dw1_dev_agent"
-    assert alternate == "dw1_dev_agent"
+    # The only agent is one the loop's own router refuses: planner and retry no longer pick it.
+    assert planned_agent != "dw1_dev_agent"
+    assert alternate is None
     with canonical_governed_execution_scope("dw1-consequence"), pytest.raises(AgentRoutingError):
         loop.agent_router.route(_task("dw1-consequence"))
 
