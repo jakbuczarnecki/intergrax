@@ -164,9 +164,10 @@ def main() -> None:
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     sock.bind(("127.0.0.1", 0))
     port = sock.getsockname()[1]
-    sock.close()
+    # Listen before announcing the port: early client connections wait in the backlog instead of being refused.
+    sock.listen()
     print(port, flush=True)
-    uvicorn.run(http_app, host="127.0.0.1", port=port, log_level="error")
+    uvicorn.Server(uvicorn.Config(http_app, log_level="error")).run(sockets=[sock])
 
 
 if __name__ == "__main__":
