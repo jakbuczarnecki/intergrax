@@ -195,11 +195,12 @@
         "tests/integration/applications/architecture/test_harden_1c_durable_problem_restart_proof.py"
       ],
       "negative_test_id": "NT-KR-07-01",
-      "evidence_delta": "Run of 2026-12-10 @ 26264b1e28e7feb156bf805a1e567073a6fe457b (.tmp/proof/afs-t1/run1/pytest.log): tests/unit/tools/test_document_store_surface_wiring.py passed (the registered ConditionalDocumentStore defect, fixed by 162d58ab4, does not reproduce in it). NOT marked FIXED: the registered job durable-diagnostics-external-proof was not shown green. It needs a MongoDB replica set (not run here), and its last dispatch seen (run 48397354105, head e3d7389e8 of PR #1376) failed in 'Diagnostic concurrency external proof' (2 failed, 1 passed): ObservingProblemPersistence.create/update() got an unexpected keyword argument 'indexed_subject_refs'. AFS-W3-22: #1419 (c44eadcab) added indexed_subject_refs to the HARDEN-2A worker wrapper (the TypeError source); the job durable-diagnostics-external-proof needs a MongoDB replica set and no green run exists, so the row stays FIX-OPEN until a green dispatch is cited.",
-      "red_class": "FIX-OPEN",
-      "class_basis": "source fixed, job unproven: HARDEN-2A worker ObservingProblemPersistence.create/update now accept indexed_subject_refs (tests/integration/applications/architecture/harden_2a_concurrency_proof_worker.py:173-199, #1419 c44eadcab); the job durable-diagnostics-external-proof needs a MongoDB replica set, its last dispatch seen (run 48397354105, before #1419) failed (2 failed, 1 passed) and no green run exists; mapped to the W3 fix task",
+      "evidence_delta": "Run of 2026-12-10 @ 26264b1e28e7feb156bf805a1e567073a6fe457b (.tmp/proof/afs-t1/run1/pytest.log): tests/unit/tools/test_document_store_surface_wiring.py passed (the registered ConditionalDocumentStore defect, fixed by 162d58ab4, does not reproduce in it). NOT marked FIXED: the registered job durable-diagnostics-external-proof was not shown green. It needs a MongoDB replica set (not run here), and its last dispatch seen (run 48397354105, head e3d7389e8 of PR #1376) failed in 'Diagnostic concurrency external proof' (2 failed, 1 passed): ObservingProblemPersistence.create/update() got an unexpected keyword argument 'indexed_subject_refs'. AFS-W3-22: #1419 (c44eadcab) added indexed_subject_refs to the HARDEN-2A worker wrapper (the TypeError source); the job durable-diagnostics-external-proof needs a MongoDB replica set and no green run exists, so the row stays FIX-OPEN until a green dispatch is cited. AFS-W3-22: GREEN: gh run view 48957395618 (headSha 4cc2afcb9f384ca3ab8a3b541b22d408307167a2) shows job durable-diagnostics-external-proof with conclusion success (the run as a whole is failure, from other jobs).",
+      "red_class": "FIXED",
+      "class_basis": "job durable-diagnostics-external-proof succeeded in CI run 48957395618 at 4cc2afcb9f384ca3ab8a3b541b22d408307167a2",
       "afs_task": "AFS-W3-22",
-      "measured_red_count": 2
+      "measured_red_count": 0,
+      "status": "FIXED"
     },
     {
       "id": "KR-08",
@@ -251,7 +252,7 @@
       "env_proof": "n/a",
       "nodes": null,
       "nodes_enumerated": false,
-      "note": "Re-measured at 4cc2afcb9: `render_ebh7_f10_normative_matrix.py --check` prints STALE (exit 1; PT-B01 R17), and 2 pytest nodes in tests/qualification/ebh_7/test_ebh_7_b6_f10_f11_corrective_gates.py fail (2 failed, 3 passed): test_b6_f10_normative_certification_computed (executed tree differs from TEST_EXECUTION_SHA) and test_b6_f10_matrix_markdown_matches_generated (matrix markdown stale). Evidence-pin staleness; owner PT-Q11.",
+      "note": "Re-measured at 4cc2afcb9: `render_ebh7_f10_normative_matrix.py --check` prints STALE (exit 1; PT-B01 R17), and 2 pytest nodes in tests/qualification/ebh_7/test_ebh_7_b6_f10_f11_corrective_gates.py fail (2 failed, 3 passed): test_b6_f10_normative_certification_computed (executed tree differs from TEST_EXECUTION_SHA) and test_b6_f10_matrix_markdown_matches_generated (matrix markdown stale). Evidence-pin staleness; owner PT-Q11. Not closed by AFS-W3-22: it needs the EBH-7 replay and re-pin of TEST_EXECUTION_SHA (AFS-W6-11 scope); 4249 of 6369 paths changed since d39a520dd are outside the identity allowlist.",
       "nodes_kind": "none",
       "file_scope": [
         "scripts/qualification/render_ebh7_f10_normative_matrix.py"
@@ -953,10 +954,12 @@
         "scripts/qualification/campaign_b_w2_alpha/probes/pp_ten.py"
       ],
       "negative_test_id": "NT-KR-37-01",
-      "red_class": "FIX-OPEN",
-      "class_basis": "red at a31d38eee; no fix landed",
+      "red_class": "FIXED",
+      "class_basis": "the registered nt15e node is green at 09da67b56 after #1619 and #1649 (1 passed)",
       "afs_task": "AFS-W3-22",
-      "evidence_delta": "pp_ten probe pack at b7b6dce70 from a _wt worktree with --extra llm-langchain-ollama: 11 passed, 2 failed (nt13a, nt15e); log .tmp/proof/afs-w2-05/b7b6dce70/ppten.log (sha256 918b87b1a4c95f4160d9892c2a714c298acd2376666dd36ed862b58e03f5677b, not committed). nt15e still red: the provider-invocation record, store API and schema carry no tenant identity."
+      "evidence_delta": "AFS-W3-22. Tenant identity landed in #1619 and #1649. RED at b7b6dce70: nt15e failed (see the earlier evidence). GREEN at 09da67b56: the registered node scripts/qualification/campaign_b_w2_alpha/probes/pp_ten.py::test_nt15e_erl_ahi_tenant_reference_scan gave 1 passed (exit 0), run from a _wt worktree at that head as the probe requires.",
+      "status": "FIXED",
+      "measured_red_count": 0
     },
     {
       "id": "KR-38",
@@ -1049,9 +1052,12 @@
         "applications/local_workspace_application/host/source_scope_authority.py"
       ],
       "negative_test_id": "tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py::test_txp6_q11_negative_sensitivity_unregistered_restart_path",
-      "red_class": "FIX-OPEN",
-      "class_basis": "red at 4cc2afcb9 (3 failing nodes, one cause); no fix landed; no environment cause shown",
-      "afs_task": "AFS-W3-22"
+      "red_class": "FIXED",
+      "class_basis": "all 3 registered nodes green at 09da67b56 after PR 1659 (609ff979b) (3 passed)",
+      "afs_task": "AFS-W3-22",
+      "status": "FIXED",
+      "measured_red_count": 0,
+      "evidence_delta": "AFS-W3-22. Fixed by PR 1659 (609ff979b). GREEN at 09da67b56 (origin/development merged into af-w3-22-fix-a): the registered q02, q08 and q11 nodes of tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py gave 3 passed (exit 0). RED at 4cc2afcb9 is recorded in this row."
     },
     {
       "id": "KR-42",
@@ -1080,7 +1086,7 @@
       "status": "FIXED",
       "measured_red_count": 0,
       "registered_red_count": 3,
-      "evidence_delta": "AFS-W3-22. RED at 68e4100e7 in a fresh worktree environment without qdrant-client: `scripts/gates/check_application_production_gates.py` exit 1; the only blocker per application is `capability_graph_valid` failing with `Qdrant integration requires qdrant-client`, which caps health at 0.8889 (below 0.9). Root cause: an unsynced optional extra (`vector-qdrant`, also in `dev-unit-cert`), not a product defect; no product, gate or test change. GREEN at 68e4100e7 with qdrant-client installed: the gate script exits 0 (`application production gates: OK`) and `ENT_AUDIT_X_SEMANTIC=1` over the 3 registered nodes gave 3 passed, exit 0 (200 s). Same class as KR-21 and KR-23."
+      "evidence_delta": "AFS-W3-22. RED at 68e4100e7 in a fresh worktree environment without qdrant-client: `scripts/gates/check_application_production_gates.py` exit 1; the only blocker per application is `capability_graph_valid` failing with `Qdrant integration requires qdrant-client`, which caps health at 0.8889 (below 0.9). Root cause: an unsynced optional extra (`vector-qdrant`, also in `dev-unit-cert`), not a product defect; no product, gate or test change. GREEN at 68e4100e7 with qdrant-client installed: the gate script exits 0 (`application production gates: OK`) and `ENT_AUDIT_X_SEMANTIC=1` over the 3 registered nodes gave 3 passed, exit 0 (200 s). Same class as KR-21 and KR-23. CI syncs the dev-unit-cert extra, which brings qdrant-client (unit-tests.yml lines 469-493), so the gate is green there."
     }
   ],
   "status_values": {
@@ -1106,11 +1112,11 @@
     "classified_at_sha": "4cc2afcb9",
     "unclassified": 0,
     "counts": {
-      "EXPECTED-RED-UNTIL": 1,
-      "FIX-OPEN": 7,
-      "FIXED": 24,
+      "PROVEN-ENV": 7,
+      "FIXED": 27,
       "PENDING-ENV": 3,
-      "PROVEN-ENV": 7
+      "EXPECTED-RED-UNTIL": 1,
+      "FIX-OPEN": 4
     }
   }
 }

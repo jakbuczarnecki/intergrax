@@ -157,7 +157,7 @@ def test_gate_fails_on_a_refuted_basis_phrase() -> None:
 
 def test_still_red_rows_carry_their_measured_counts() -> None:
     by_id = {row["id"]: row for row in _load()["rows"]}
-    assert by_id["KR-07"]["red_class"] == "FIX-OPEN" and by_id["KR-07"]["measured_red_count"] == 2
+    assert by_id["KR-07"]["red_class"] == "FIXED" and by_id["KR-07"]["measured_red_count"] == 0
     assert by_id["KR-10"]["red_class"] == "FIXED" and by_id["KR-10"]["measured_red_count"] == 0
     assert by_id["KR-20"]["red_class"] == "FIXED" and by_id["KR-20"]["measured_red_count"] == 0
     assert by_id["KR-13"]["red_class"] == "FIXED" and by_id["KR-13"]["measured_red_count"] == 0
