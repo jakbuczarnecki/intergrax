@@ -286,13 +286,13 @@
         "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py"
       ],
       "negative_test_id": "NT-KR-10-01",
-      "status": "NARROWED",
-      "evidence_delta": "Batch verification .tmp/proof/af-r4b/run3 (pytest.log, junit.xml) @ ae162f9bff8b0a53019d69885e6e16033f4c5a40 (development after #1365, #1366, #1369, #1374): tests/qualification/roadmap_replay_x gave exactly 5 failing nodes, equal to the 5 registered node_ids (all still red; disposition FIX unchanged). Earlier run at 97bfd801f also gave 5 failed, 65 passed. Count of 5 matches the handoff count, so the S1 count of 1 node is superseded; the log dir .tmp/session/krdelta never existed. Re-measured at 4cc2afcb9f384ca3ab8a3b541b22d408307167a2 (after #1629, #1630, #1645; log .tmp/session/af-w2-05/kr10.out): the 3 files b6_r2_reconciliation, mechanical_exit_gates and closure_counter_integrity gave 5 failed, 27 passed; the 5 failures are exactly the 5 registered node_ids (test_b6_03_scoped_disposition_valid_at_head in closure_counter_integrity is green). Causes: ecap counter `vendor_neutrality_replay_failures:0!=1`, product delta `intergrax/contracts/runtime_execution_context.py`, `intergrax/runtime/events/context_skill_recording.py`, `historical_evidence_invalidated_by_later_changes` 1 != 0.",
-      "red_class": "FIX-OPEN",
-      "class_basis": "all 5 registered nodes still red at ae162f9bf (5 failing of 5 registered; the earlier S1 count of 1 is superseded, see evidence_delta); mapped to the W3 fix task",
+      "status": "FIXED",
+      "evidence_delta": "AFS-W3-22. RED at 68e4100e7: the two registered files gave 5 failed, 19 passed (pytest exit 1); cause: the only production path changed since the re-pin base 4cc2afcb9 (`intergrax/runtime/enterprise_reliability/sqlite_provider_invocation_store.py`, #1649, tenant schema 1->2 migration) had no scoped disposition, so `historical_evidence_invalidated_by_later_changes` and `vendor_neutrality_replay_failures` were 1 each. Fix: a path-exact scoped disposition (`_afs_w2_09_prod_delta.py`, regression evidence tests/unit/runtime/enterprise_reliability/test_afs_w3_18_provider_invocation_tenant.py, 16 passed at 68e4100e7); no pin or base refreshed, no gate loosened. GREEN at 4315504b7bd20223ebfd55e3661c0c92743709bb: the test_*.py files of tests/qualification/roadmap_replay_x gave 82 passed (exit 0), including the 5 registered nodes and test_replay_x_closure_counters_computed.",
+      "red_class": "FIXED",
+      "class_basis": "all 5 registered nodes green at 4315504b7 (RED 5 failed at 68e4100e7, GREEN 82 passed over the six replay_x test files)",
       "afs_task": "AFS-W3-22",
       "registered_red_count": 5,
-      "measured_red_count": 5
+      "measured_red_count": 0
     },
     {
       "id": "KR-11",
@@ -1074,9 +1074,13 @@
         "scripts/gates/check_application_production_gates.py"
       ],
       "negative_test_id": "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_prd_01.py::test_acceptance_ent_a_prd_01_semantic_gate",
-      "red_class": "FIX-OPEN",
-      "class_basis": "red at 4cc2afcb9; no fix landed; measured: gate script exit 1",
-      "afs_task": "AFS-W3-22"
+      "red_class": "FIXED",
+      "class_basis": "all 3 registered nodes green at 68e4100e7 with the qdrant-client extra the gate needs (3 passed, exit 0)",
+      "afs_task": "AFS-W3-22",
+      "status": "FIXED",
+      "measured_red_count": 0,
+      "registered_red_count": 3,
+      "evidence_delta": "AFS-W3-22. RED at 68e4100e7 in a fresh worktree environment without qdrant-client: `scripts/gates/check_application_production_gates.py` exit 1; the only blocker per application is `capability_graph_valid` failing with `Qdrant integration requires qdrant-client`, which caps health at 0.8889 (below 0.9). Root cause: an unsynced optional extra (`vector-qdrant`, also in `dev-unit-cert`), not a product defect; no product, gate or test change. GREEN at 68e4100e7 with qdrant-client installed: the gate script exits 0 (`application production gates: OK`) and `ENT_AUDIT_X_SEMANTIC=1` over the 3 registered nodes gave 3 passed, exit 0 (200 s). Same class as KR-21 and KR-23."
     }
   ],
   "status_values": {
@@ -1103,8 +1107,8 @@
     "unclassified": 0,
     "counts": {
       "EXPECTED-RED-UNTIL": 1,
-      "FIX-OPEN": 9,
-      "FIXED": 22,
+      "FIX-OPEN": 7,
+      "FIXED": 24,
       "PENDING-ENV": 3,
       "PROVEN-ENV": 7
     }
