@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 from applications.governed_contractor_application.host.stores import InMemoryProviderInvocationStore
+from intergrax.agent_distribution.runtime_revision import MaterializationTopology
 from intergrax.applications._shared.harness_host_composition import (
     resolve_harness_host_orchestration_topology_submission_port,
 )
@@ -18,8 +19,12 @@ from intergrax.applications._shared.harness_host_orchestration_topology_wiring i
     HarnessHostOrchestrationTopologyReliabilityCompositionError,
     resolve_harness_host_orchestration_topology_wiring,
 )
+from intergrax.applications._shared.package_wiring import package_gate_memory_admission_evidence
 from intergrax.applications._shared.production_agent_platform_runtime import (
     build_production_agent_platform_runtime,
+)
+from intergrax.applications._shared.production_host_composition import (
+    bootstrap_production_registry_projection,
 )
 from intergrax.applications._shared.production_platform_persistence import (
     build_reference_production_platform_persistence,
@@ -29,6 +34,21 @@ from intergrax.applications._shared.production_process_composition import (
 )
 from intergrax.applications._shared.profile_resolution.execution_pinning import (
     pin_effective_profile_revision_for_execution,
+)
+from intergrax.applications._shared.reference_production_governance_wiring import (
+    wire_governed_reference_production_launcher,
+)
+from intergrax.applications._shared.reference_runtime_materialization import (
+    prepare_reference_runtime_materialization,
+)
+from intergrax.applications._shared.registry_projection_input_bundle import (
+    build_reference_activation_request,
+    build_reference_registry_projection_input_bundle,
+    reference_admission_mutation_id,
+)
+from intergrax.applications._shared.serving_runtime_handoff import (
+    ServingRuntimeHandoff,
+    ServingUnitIdentity,
 )
 from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.contracts.execution_identity import (
@@ -52,6 +72,7 @@ from intergrax.contracts.provider_invocation import (
     ProviderInvocationStatus,
 )
 from intergrax.contracts.runtime_policy import PolicyAction
+from intergrax.fastapi_core.auth.api_key import ApiKeyIdentity
 from intergrax.runtime.execution.active_execution_budget import (
     bind_root_execution_budget,
     peek_active_execution_budget,
@@ -80,10 +101,25 @@ from intergrax.runtime.governance.orchestration_consequential_effect_reliability
     OrchestrationConsequentialEffectUncertaintyError,
     orchestration_slot_invocation_id,
 )
+from intergrax.runtime.observability.exporters.otlp import otlp_transport
+from testing_support.composed_trust_admission_stub import with_admitting_trust_admission
+from testing_support.mcp_ac3_strict_product_memory_test_wiring import apply_strict_product_memory_test_patches
 from testing_support.orchestration.orchestration_consequential_effect_reliability_doubles import (
     DurableTestProviderInvocationStore,
 )
+from tests.qualification.ebh_5.test_ebh_5_behavioral_proofs import _Ebh5RecordingOtlpTransport
+from tests.qualification.prod_q._prod_q_strict_external_work_provider_qualification_config import (
+    strict_post_run_governance_settings_fields,
+    with_qualified_strict_external_work_provider_pin,
+)
 from tests.unit.applications.ac3_projection_helpers import build_test_registry_projection
+from tests.unit.applications.strict_host_loopback_otlp_test_support import (
+    governed_contractor_environment_with_loopback_otlp,
+    install_loopback_otlp_for_governed_contractor_factory,
+)
+from tests.unit.applications.test_prod_q_r1_r7_d2_production_process_lifecycle import (
+    _governance,
+)
 
 from governed_contractor_application.host.agent_builders import (
     build_governed_contractor_agent_builders,
@@ -97,6 +133,9 @@ from governed_contractor_application.host.governed_contractor_host_runtime_compo
     compose_governed_contractor_host_runtime,
 )
 from governed_contractor_application.host.settings import GovernedContractorBackendSettings
+from governed_contractor_application.host.strict_gca_production_process_composition import (
+    open_owned_sqlite_governed_external_work_host_stores,
+)
 from governed_contractor_application.manifest import build_governed_contractor_manifest
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
@@ -124,48 +163,25 @@ def _stub_host_llm(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-def _install_reference_host_lab_contract_authority(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Reference host has no revision-bound package authority; same stand-in as PIS-02."""
-    from intergrax.applications._shared import harness_host_runtime as harness_host_runtime_mod
-    from intergrax.applications._shared.roster_agent_contract_authority import (
-        materialize_manifest_contract_authority_lab_compat,
-    )
-
-    real_build = harness_host_runtime_mod.build_harness_host_runtime
-
-    def _build_with_lab_contract_authority(*args, **kwargs):
-        if kwargs.get("agent_contract_authority") is None:
-            manifest = args[0] if args else kwargs["manifest"]
-            kwargs["agent_contract_authority"] = materialize_manifest_contract_authority_lab_compat(manifest)
-        return real_build(*args, **kwargs)
-
-    monkeypatch.setattr(
-        "governed_contractor_application.host.factory.build_harness_host_runtime",
-        _build_with_lab_contract_authority,
-    )
-
-
-def _with_loopback_otlp(settings: GovernedContractorBackendSettings):
-    """Strict wiring refuses OTLP export without an endpoint (b7205da6d); loopback is enough."""
-    env = build_governed_contractor_environment_profile(settings)
-    env.observability_profile = env.observability_profile.model_copy(
-        update={"otlp_export_endpoint": "http://127.0.0.1:0/v1/logs"},
-    )
-    return env
+_OWNED_GCA_HOST_STORES: list[object] = []
 
 
 @pytest.fixture(autouse=True)
-def _admissible_strict_host_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """The strict host needs a sandbox root, an OTLP endpoint and an explicit inbound posture."""
-    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox"))
-    monkeypatch.setattr(
-        "governed_contractor_application.host.factory.build_governed_contractor_environment_profile",
-        _with_loopback_otlp,
-    )
-    _install_reference_host_lab_contract_authority(monkeypatch)
-    # Synthetic values; nothing is contacted.
+def _close_owned_gca_host_stores():
+    yield
+    while _OWNED_GCA_HOST_STORES:
+        _OWNED_GCA_HOST_STORES.pop().close()  # type: ignore[attr-defined]
+
+
+@pytest.fixture(autouse=True)
+def _strict_host_loopback_otlp(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Strict host wiring refuses OTLP export without an endpoint; supply a loopback one."""
+    install_loopback_otlp_for_governed_contractor_factory(monkeypatch, tmp_path)
+    # No collector runs here: record exports instead of sending them.
+    recording = _Ebh5RecordingOtlpTransport()
+    monkeypatch.setattr(otlp_transport, "OtlpTransport", lambda _config: recording)
     monkeypatch.setenv("INTERGRAX_INBOUND_VERIFIER", "slack")
-    monkeypatch.setenv("INTERGRAX_SLACK_SIGNING_SECRET", "synthetic-gr10-test-secret")
+    monkeypatch.setenv("INTERGRAX_SLACK_SIGNING_SECRET", "r13r3-synthetic-test-secret")
     monkeypatch.setenv("INTERGRAX_SLACK_VERIFY_SIGNATURE", "true")
 
 
@@ -396,6 +412,11 @@ def _default_production_host_fixture() -> tuple[
 ]:
     from tests.unit.runtime.governance.gr3_test_support import StaticActiveTaskScope
 
+    from external_contractor_adapter.tests.fakes.deterministic_external_work import (
+        DeterministicExternalWorkFake,
+    )
+
+    fake = DeterministicExternalWorkFake()
     cw = _topology_collaborative_work_repositories(
         tenant_id=_TENANT_MANIFEST,
         workspace_id="workspace-1",
@@ -409,10 +430,9 @@ def _default_production_host_fixture() -> tuple[
         ),
         runtime_policy_bundle=_r13r3_policy_bundle(),  # type: ignore[arg-type]
     )
-    # No external-work port: since ec5c6bdaaa strict external work also needs a serving
-    # tenant binding, which this orchestration topology reliability scope does not cover.
     runtime = compose_governed_contractor_host_runtime(
         settings,
+        integration=fake,
         task_scope=StaticActiveTaskScope(_PRODUCTION_HOST_TASK_ID),
         collaborative_work_repositories=cw,
     )
@@ -469,36 +489,106 @@ def _strict_host_app(
     platform_persistence = build_reference_production_platform_persistence(
         db_path=tmp_path / "platform-kv.db",
     )
-    composition = ProductionProcessComposition(
-        agent_platform_runtime=build_production_agent_platform_runtime(
-            platform_persistence=platform_persistence,
-        ),
-        provider_invocation_store=store,
-    )
     if settings is None:
         resolved_settings, resolved_runtime = _default_production_host_fixture()
     else:
         resolved_settings = settings
         resolved_runtime = host_runtime or GovernedContractorHostRuntimeComposition()
     manifest = build_governed_contractor_manifest()
-    env = manifest.environment or _with_loopback_otlp(resolved_settings)
-    projection = build_test_registry_projection(
-        manifest,
+    # Strict serving needs an explicit, qualified external-work provider pin and an authenticated
+    # context-only HTTP ingress (the strict serving tenant binding is derived from the handoff).
+    resolved_settings = with_qualified_strict_external_work_provider_pin(resolved_settings)
+    # Strict external work composes post-run governance from explicit on-disk inputs; the trace
+    # database must be the one handed to the factory below.
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    resolved_settings = replace(
+        resolved_settings,
+        **strict_post_run_governance_settings_fields(tmp_path),  # type: ignore[arg-type]
+    )
+    resolved_settings = replace(
+        resolved_settings,
+        post_run_governance_trace_db_path=tmp_path / "trace.db",
+        identity_source="context_only",
+        include_task_control=False,
+        include_interaction_routes=False,
+        include_mcp=False,
+        api_keys_map={
+            "r13r3-strict-key": ApiKeyIdentity(
+                tenant_id=manifest.app_id,
+                user_id="r13r3-operator",
+                scopes=("*",),
+            ),
+        },
+    )
+    env = manifest.environment or governed_contractor_environment_with_loopback_otlp(
+        resolved_settings,
+    )
+    # Strict external work re-projects the registry from the handoff's projection inputs, and
+    # package closure resolves contract authority from the activated revision records.
+    with pytest.MonkeyPatch.context() as memory_patcher:
+        apply_strict_product_memory_test_patches(memory_patcher)
+        projection_input = build_reference_registry_projection_input_bundle(
+            manifest,
+            env,
+            builders=build_governed_contractor_agent_builders(resolved_runtime),
+            runtime_revision_id="rev-r13r3-strict-host",
+            settings=resolved_settings,
+            tenant_id=manifest.app_id,
+            memory_admission_evidence=package_gate_memory_admission_evidence(),
+        )
+    owned_gca_stores = open_owned_sqlite_governed_external_work_host_stores(
+        tmp_path / "gca-host-stores.db",
+    )
+    _OWNED_GCA_HOST_STORES.append(owned_gca_stores)
+    handoff = ServingRuntimeHandoff(
+        identity=ServingUnitIdentity(
+            application_id=manifest.app_id,
+            application_environment_id=env.profile_id,
+            runtime_revision_id=projection_input.runtime_revision.runtime_revision_id,
+            serving_unit_ref="unit-r13r3",
+            materialization_artifact_digest=projection_input.materialization_artifact_digest,
+            materialization_topology=MaterializationTopology.VENV_BUNDLE,
+        ),
+        runtime_agent_factory_resolver=projection_input.factory_resolver,
+        registry_projection_input_bundle=projection_input,
+    )
+    composition = ProductionProcessComposition(
+        agent_platform_runtime=build_production_agent_platform_runtime(
+            platform_persistence=platform_persistence,
+        ),
+        provider_invocation_store=store,
+        governed_external_work_host_store_bundle=owned_gca_stores.bundle,
+        serving_runtime_handoff=handoff,
+    )
+    launcher, governance = wire_governed_reference_production_launcher(
+        with_admitting_trust_admission(composition),
         env,
-        builders=build_governed_contractor_agent_builders(resolved_runtime),
-        revision_id="rev-r13r3-strict-host",
-        settings=resolved_settings,
+        tenant_id=env.profile_id,
     )
-    _seed_active_registry_projection(
-        composition,
-        application_id=manifest.app_id,
-        application_environment_id=env.profile_id,
-        projection=projection,
+    activation_request = build_reference_activation_request(projection_input)
+    prepare_reference_runtime_materialization(
+        composition.agent_platform_runtime.stores,
+        projection_input,
+        artifact_locator=activation_request.artifact_locator,
     )
+    with pytest.MonkeyPatch.context() as memory_patcher:
+        apply_strict_product_memory_test_patches(memory_patcher)
+        launcher.deploy_and_activate(
+            projection_input,
+            activation_request,
+            principal=governance.principal,
+            admission_mutation_id=reference_admission_mutation_id("rev-r13r3-strict-host"),
+        )
+        projection = bootstrap_production_registry_projection(
+            application_id=manifest.app_id,
+            application_environment_id=env.profile_id,
+            stores=composition.agent_platform_runtime.stores,
+        )
     platform = composition.agent_platform_runtime.platform_persistence
     return create_governed_contractor_backend_app(
         registry_projection=projection,
         process_composition=composition,
+        production_governance=_governance(env),
         settings=resolved_settings,
         host_runtime=resolved_runtime,
         document_store=platform.document_store,
@@ -566,23 +656,14 @@ def _resolved_topology_port(runtime: object):
     return port
 
 
-def _pinned_root_execution_id(runtime: object) -> str:
-    """Mint a root execution pinned to the host's effective profile, as host admission does.
-
-    These tests enter at ``ExecutionBoundary``; child executions fail closed without the pin.
-    """
-    execution_id = mint_execution_id()
+async def _run_submission(runtime: object, delegate: object, root_execution_id: str) -> object:
+    # Canonical host execution pins the root to the active profile revision; children inherit it.
     pin_effective_profile_revision_for_execution(
         revision=runtime.effective_profile_revision,
-        tenant_id=runtime.tenant_id,
-        execution_id=execution_id,
+        tenant_id=runtime.effective_profile_revision.scope.tenant_id,
+        execution_id=root_execution_id,
         pinning_store=runtime.effective_profile_pinning_store,
-        revision_store=runtime.effective_profile_revision_store,
     )
-    return execution_id
-
-
-async def _run_submission(delegate: object, root_execution_id: str) -> object:
     budget_token = None
     if peek_active_execution_budget() is None:
         budget_token = bind_root_execution_budget(
@@ -629,7 +710,7 @@ def test_strict_process_app_missing_store_fails_at_factory(tmp_path: Path) -> No
     settings = _default_settings()
     host_runtime = _default_host_runtime()
     manifest = build_governed_contractor_manifest()
-    env = manifest.environment or _with_loopback_otlp(settings)
+    env = manifest.environment or governed_contractor_environment_with_loopback_otlp(settings)
     projection = build_test_registry_projection(
         manifest,
         env,
@@ -669,7 +750,7 @@ def test_strict_process_app_non_durable_store_fails(tmp_path: Path) -> None:
     settings = _default_settings()
     host_runtime = _default_host_runtime()
     manifest = build_governed_contractor_manifest()
-    env = manifest.environment or _with_loopback_otlp(settings)
+    env = manifest.environment or governed_contractor_environment_with_loopback_otlp(settings)
     projection = build_test_registry_projection(
         manifest,
         env,
@@ -739,7 +820,7 @@ async def test_real_host_success_e2e_via_runtime_port(_identity_ctx, tmp_path: P
             finally:
                 governed.reset(token)
 
-    result = await _run_submission(_Delegate(), _pinned_root_execution_id(runtime))
+    result = await _run_submission(runtime, _Delegate(), mint_execution_id())
     assert result.outcomes[0].status is OrchestrationSlotStatus.SUCCESS, result.outcomes[0].failure
     assert inner.calls == 1
     invocation_id = orchestration_slot_invocation_id(
@@ -795,7 +876,7 @@ async def test_real_host_unknown_e2e_via_runtime_port(_identity_ctx, tmp_path: P
                 governed.reset(token)
 
     with pytest.raises(OrchestrationConsequentialEffectUncertaintyError):
-        await _run_submission(_Delegate(), _pinned_root_execution_id(runtime))
+        await _run_submission(runtime, _Delegate(), mint_execution_id())
     assert inner.calls == 1
     invocation_id = orchestration_slot_invocation_id(
         tenant_id=runtime.tenant_id,
@@ -806,7 +887,7 @@ async def test_real_host_unknown_e2e_via_runtime_port(_identity_ctx, tmp_path: P
     assert store.get_outcome(invocation_id, tenant_id=runtime.tenant_id).status is ProviderInvocationStatus.UNKNOWN  # type: ignore[union-attr]
 
     with pytest.raises(OrchestrationConsequentialEffectUncertaintyError):
-        await _run_submission(_Delegate(), _pinned_root_execution_id(runtime))
+        await _run_submission(runtime, _Delegate(), mint_execution_id())
     assert inner.calls == 1
 
 
@@ -850,7 +931,7 @@ async def test_real_host_definitive_failure_e2e_via_runtime_port(
                 governed.reset(token)
 
     with pytest.raises(OrchestrationConsequentialEffectDefinitiveFailureError):
-        await _run_submission(_Delegate(), _pinned_root_execution_id(runtime))
+        await _run_submission(runtime, _Delegate(), mint_execution_id())
     invocation_id = orchestration_slot_invocation_id(
         tenant_id=runtime.tenant_id,
         provider_id="platform.orchestration.topology_slot",
@@ -902,7 +983,7 @@ async def test_restart_visibility_via_shared_backing_and_rebuilt_host(
                 governed.reset(token)
 
     try:
-        await _run_submission(_Delegate(), _pinned_root_execution_id(runtime_a))
+        await _run_submission(runtime_a, _Delegate(), mint_execution_id())
     finally:
         reset_active_execution_governance_identity(governance_token)
         reset_active_execution_identity(identity_token)

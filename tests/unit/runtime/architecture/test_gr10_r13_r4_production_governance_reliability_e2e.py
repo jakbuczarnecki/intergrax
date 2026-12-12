@@ -11,6 +11,7 @@ import pytest
 from intergrax.applications._shared.harness_host_composition import (
     resolve_harness_host_orchestration_topology_submission_port,
 )
+from intergrax.applications._shared.package_wiring import package_gate_memory_admission_evidence
 from intergrax.contracts.execution_identity import mint_execution_id
 from intergrax.contracts.orchestration_topology import (
     OrchestrationSchedulingPolicy,
@@ -40,7 +41,6 @@ from tests.unit.runtime.architecture.test_gr10_r13_r3_production_host_reliabilit
     ReconstructableDurableProviderInvocationStore,
     _MutatingSlotExecutor,
     _MutatingWork,
-    _pinned_root_execution_id,
     _run_submission,
     _SharedProviderInvocationBacking,
     _strict_host_app,
@@ -54,6 +54,12 @@ pytest_plugins = ("tests.unit.runtime.architecture.test_gr10_r13_r3_production_h
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _R4_FILE = Path(__file__)
+
+
+@pytest.fixture(autouse=True)
+def _memory_admission_evidence_outside_event_loop() -> None:
+    """``_strict_host_app`` qualifies memory with ``asyncio.run``; fill the process cache first."""
+    package_gate_memory_admission_evidence()
 
 
 def _resolved_port(runtime: object):
@@ -87,7 +93,7 @@ async def _submit_via_resolved_port(
             finally:
                 governed.reset(token)
 
-    return await _run_submission(_Delegate(), _pinned_root_execution_id(runtime))
+    return await _run_submission(runtime, _Delegate(), mint_execution_id())
 
 
 def _invocation_id(runtime: object) -> str:

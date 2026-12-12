@@ -1,25 +1,25 @@
 import pytest
-from pydantic import BaseModel
 from intergrax.applications._shared.policy_wiring import wire_policy_bundle
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     PolicyRulesProfile,
 )
-from intergrax.tools.execution_models import (
-    ToolExecutionRequest,
-)
-from intergrax.tools.core.contracts import ToolContract
-from intergrax.tools.registry import ToolRegistry
-from intergrax.runtime.tools.in_memory_idempotency_store import (
-    InMemoryIdempotencyStore,
-)
+from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.runtime.tools.idempotency_pre_effect_coordinator import (
     IdempotencyPreEffectCoordinator,
 )
-from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
+from intergrax.runtime.tools.in_memory_idempotency_store import (
+    InMemoryIdempotencyStore,
+)
+from intergrax.tools.core.contracts import ToolContract
+from intergrax.tools.execution_models import (
+    ToolExecutionRequest,
+)
+from intergrax.tools.registry import ToolRegistry
+from pydantic import BaseModel
 from testing_support.builder import (
     build_runtime_state_for_tests,
-    canonical_execution_identity_scope,
+    canonical_governed_execution_scope,
     canonical_run_id_for_tests,
 )
 
@@ -105,7 +105,11 @@ def test_side_effect_tool_is_idempotent():
 
     agent_id: str = "agent-test"
 
-    with canonical_execution_identity_scope(_RUN_SEED):
+    with canonical_governed_execution_scope(
+        _RUN_SEED,
+        governance_tenant_id=state.context.config.tenant_id,
+        governance_principal_id="idempotency-principal",
+    ):
         r1 = invoker.invoke(state=state, agent_id=agent_id, request=request)
         r2 = invoker.invoke(state=state, agent_id=agent_id, request=request)
 

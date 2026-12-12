@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import pytest
 from fastapi import FastAPI
+from fastapi.routing import iter_route_contexts
 from fastapi.testclient import TestClient
 from intergrax.agent_distribution.control_plane_governance import build_activation_mutation_request
 from intergrax.applications._shared.harness_control_plane_governance_wiring import (
@@ -51,9 +52,13 @@ from testing_support.orchestration.orchestration_consequential_effect_reliabilit
 from tests.unit.applications.harness_canonical_task_routes_test_support import (
     mount_canonical_harness_task_routes_for_tests,
 )
+from tests.unit.applications.strict_host_loopback_otlp_test_support import (
+    install_loopback_otlp_for_governed_contractor_factory,
+)
 from tests.unit.applications.task_control_product_host_test_support import (
     build_task_control_product_harness_host_runtime,
     durable_execution_continuation_state_store_for_tests,
+    install_lab_compat_agent_contract_authority_for_governed_contractor_factory,
 )
 
 from governed_contractor_application.host.factory import create_governed_contractor_backend_app
@@ -377,8 +382,15 @@ def test_taskcpm_h8_scaffold_product_factory_uses_canonical_task_control_wiring(
 
 def test_taskcpm_h1b_governed_contractor_factory_wires_runtime_boundary(
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
     _stub_host_llm: None,
 ) -> None:
+    install_loopback_otlp_for_governed_contractor_factory(monkeypatch, tmp_path)
+    install_lab_compat_agent_contract_authority_for_governed_contractor_factory(monkeypatch)
+    # Interaction intake is composed even with its routes off and needs an explicit verifier.
+    monkeypatch.setenv("INTERGRAX_INBOUND_VERIFIER", "slack")
+    monkeypatch.setenv("INTERGRAX_SLACK_SIGNING_SECRET", "task-control-synthetic-test-secret")
+    monkeypatch.setenv("INTERGRAX_SLACK_VERIFY_SIGNATURE", "true")
     settings = GovernedContractorBackendSettings(
         include_task_control=True,
         include_mcp=False,
@@ -406,7 +418,7 @@ def test_taskcpm_h1b_governed_contractor_factory_wires_runtime_boundary(
         key_value_cache=platform_persistence.kv_store,
         execution_continuation_state_store=durable_execution_continuation_state_store_for_tests(),
     )
-    paths = {route.path for route in app.routes}
+    paths = {context.path for context in iter_route_contexts(app.routes)}
     assert "/v1/tasks/{task_id}/cancel" in paths
 
 
