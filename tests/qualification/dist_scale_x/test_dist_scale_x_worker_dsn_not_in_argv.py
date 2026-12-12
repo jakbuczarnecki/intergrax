@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import ast
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -81,15 +82,172 @@ def test_worker_env_does_not_mutate_the_base_mapping() -> None:
     assert base == {"A": "1"}
 
 
-def test_no_worker_or_caller_passes_a_dsn_flag() -> None:
+_SECRET_WORDS = (
+    "dsn",
+    "database",
+    "db-url",
+    "db_url",
+    "password",
+    "passwd",
+    "pwd",
+    "secret",
+    "token",
+    "conn",
+    "uri",
+    "url",
+)
+_SECRET_NAME = re.compile(r"(dsn|password|passwd|pwd|secret|token|conn_?str|connection|database_?url|db_?url)", re.I)
+_URL_WITH_CREDENTIALS = re.compile(r"[a-z][a-z0-9+.-]*://[^/\s:@]*:[^/\s@]+@", re.I)
+_DB_SCHEME = re.compile(r"(postgres(ql)?|mysql|mongodb|redis|amqp)s?(\+\w+)?://", re.I)
+
+
+def _is_argv_shaped(node: ast.List | ast.Tuple) -> bool:
+    """A list that looks like a child command line: an interpreter, ``-m`` or at least one ``--option``."""
+    for elt in node.elts:
+        if isinstance(elt, ast.Constant) and isinstance(elt.value, str):
+            if elt.value == "-m" or elt.value.startswith("--"):
+                return True
+        if isinstance(elt, ast.Attribute) and elt.attr == "executable":
+            return True
+        if isinstance(elt, ast.Name) and elt.id in {"_PYTHON", "PYTHON"}:
+            return True
+    return False
+
+
+def _names_in(node: ast.AST) -> list[str]:
+    found: list[str] = []
+    for sub in ast.walk(node):
+        if isinstance(sub, ast.Name):
+            found.append(sub.id)
+        elif isinstance(sub, ast.Attribute):
+            found.append(sub.attr)
+        elif isinstance(sub, ast.keyword) and sub.arg:
+            found.append(sub.arg)
+    return found
+
+
+def argv_dsn_offences(source: str) -> list[str]:
+    """Every way a DSN or secret can enter an argv-shaped list: any flag name, ``--flag=value``, URL, positional."""
+    offences: list[str] = []
+    for node in ast.walk(ast.parse(source)):
+        if not isinstance(node, (ast.List, ast.Tuple)) or not _is_argv_shaped(node):
+            continue
+        for elt in node.elts:
+            line = getattr(elt, "lineno", node.lineno)
+            for sub in ast.walk(elt):
+                if isinstance(sub, ast.Constant) and isinstance(sub.value, str):
+                    text = sub.value
+                    if text.startswith("-") and any(w in text.lower().split("=", 1)[0] for w in _SECRET_WORDS):
+                        offences.append(f"{line}: secret-like option {text.split('=', 1)[0]!r}")
+                    elif text.startswith("-") and "=" in text and _SECRET_NAME.search(text):
+                        offences.append(f"{line}: option with an inline value {text.split('=', 1)[0]!r}")
+                    elif _DB_SCHEME.search(text) or _URL_WITH_CREDENTIALS.search(text):
+                        offences.append(f"{line}: connection URL in argv")
+            if any(_SECRET_NAME.search(name) for name in _names_in(elt)):
+                offences.append(f"{line}: positional value derived from a secret-like name")
+    return offences
+
+
+def test_no_worker_or_caller_passes_a_dsn_in_argv() -> None:
+    offenders: list[str] = []
     for path in sorted(_DIR.glob("*.py")):
         if path.name == Path(__file__).name:
             continue
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Constant) and node.value in ("--dsn", "dsn"):
-                if node.value == "--dsn":
-                    pytest.fail(f"{path.name}:{node.lineno} still uses a --dsn argument")
+        offenders.extend(f"{path.name}:{o}" for o in argv_dsn_offences(path.read_text(encoding="utf-8")))
+    assert offenders == []
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        'cmd = [sys.executable, "-m", "w", "--dsn", dsn]',
+        'cmd = [sys.executable, "-m", "w", "--database-url", value]',
+        'cmd = [sys.executable, "-m", "w", "--password", value]',
+        'cmd = [sys.executable, "-m", "w", "--dsn=postgresql://u:p@h/db"]',
+        'cmd = [sys.executable, "-m", "w", f"--conn={value}"]',
+        'cmd = [sys.executable, "-m", "w", "postgresql://u:p@h/db"]',
+        'cmd = [sys.executable, "-m", "w", "--schema", "s", dsn]',
+        'cmd = [sys.executable, "-m", "w", "--schema", "s", cfg.dsn]',
+        'cmd = [sys.executable, "-m", "w", "--schema", "s", f"{dsn}"]',
+        'cmd = [sys.executable, "-m", "w", "--schema", "s", *dsn_args]',
+        'cmd = (sys.executable, "-m", "w", "--schema", "s", str(password))',
+        'cmd = ["python", "--x", "amqp://u:p@h/"]',
+    ],
+)
+def test_guard_flags_every_seeded_dsn_in_argv(source: str) -> None:
+    assert argv_dsn_offences(source) != []
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        'cmd = [sys.executable, "-m", "w", "--schema", "s", "--tenant-id", "t"]',
+        'cmd = [sys.executable, "-m", "w", "--state-file", str(state), "--sync-file", str(sync)]',
+        'names = ["dsn", "schema"]',
+    ],
+)
+def test_guard_accepts_clean_argv(source: str) -> None:
+    assert argv_dsn_offences(source) == []
+
+
+def test_serialised_staged_handle_carries_no_dsn() -> None:
+    from dataclasses import fields
+
+    from tests.qualification.dist_scale_x.p4_staged_persistence import (
+        StagedWriteHandle,
+        handle_from_json,
+        handle_to_json,
+    )
+
+    names = {f.name for f in fields(StagedWriteHandle)}
+    assert not {n for n in names if _SECRET_NAME.search(n)}
+    handle = StagedWriteHandle(
+        schema="s",
+        tenant_id="t",
+        task_id="task",
+        run_id="run",
+        attempt_id="att",
+        event_id="ev",
+        decision_id="d",
+        decision_subject="sub",
+        boundary="G-01",
+    )
+    raw = handle_to_json(handle)
+    assert _PASSWORD not in raw
+    assert "dsn" not in raw.lower()
+    assert handle_from_json(raw) == handle
+
+
+def test_no_credential_literal_in_dist_scale_x_sources() -> None:
+    offenders = []
+    for path in sorted(_DIR.glob("*.py")):
+        if path.name == Path(__file__).name:
+            continue
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            if _URL_WITH_CREDENTIALS.search(line):
+                offenders.append(f"{path.name}:{number}")
+    assert offenders == []
+
+
+def test_without_the_environment_variable_there_is_no_dsn_and_no_connection(monkeypatch: pytest.MonkeyPatch) -> None:
+    from tests.qualification.dist_scale_x import _p2_support
+
+    monkeypatch.delenv(WORKER_DSN_ENV, raising=False)
+    assert _p2_support.resolve_pg_dsn() == ""
+    assert not hasattr(_p2_support, "P2_DEFAULT_PG_DSN")
+
+    def _no_connect(*args: Any, **kwargs: Any) -> None:
+        raise AssertionError("must not connect without a configured DSN")
+
+    import types
+
+    fake = types.ModuleType("psycopg")
+    fake.connect = _no_connect  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "psycopg", fake)
+
+    assert _p2_support.pg_port_open() is False
+    monkeypatch.setenv(WORKER_DSN_ENV, _DSN)
+    assert _p2_support.resolve_pg_dsn() == _DSN
 
 
 _ARGV = {

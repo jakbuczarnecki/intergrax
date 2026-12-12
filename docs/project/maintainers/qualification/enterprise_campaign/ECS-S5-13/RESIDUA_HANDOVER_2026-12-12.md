@@ -37,3 +37,7 @@ Base: `origin/development` at `9d3e06285`. This record is INCOMPLETE: no product
 2. C-03: add `tests/unit/applications/test_rw_supply_strict_root_composition.py` only if a strict root is found that lacks a refusal test; otherwise record the evidence above.
 3. Correct `ECS-S5-13/EVIDENCE.md` and `ECS-S5-14/EVIDENCE.md` with a dated correction section per residuum (keep earlier text).
 4. Operator inputs still needed: E4 (durable audit backend or host-duty statement) and E5 (tenant-less rule); PG contract run needs PostgreSQL qual infra.
+
+## Note 2026-12-12 (ECS-S5-27-R1): stale citation in the A-07 row (V2-2)
+
+The A-07 row above cites `intergrax/applications/_shared/queue_active_work.py:91-125`. That citation is stale: `InFlightExecutionAdapter` and `QueueIntakeClosedError` moved to `intergrax/fastapi_core/execution/adapters/in_flight_adapter.py` (class at line 29 at `2172be0a0`) in the #1706 line of work; behaviour is unchanged (verdict `INDEPENDENT_VERDICT_2.md`, V2-2). The row also says the `vendor_knowledge` and LKW compositions were "not examined for a controller"; that was settled later by PR 1725 (`b1d6fa20b`, ECS-S5-13-A07): the LKW sync worker is drained at hosted shutdown, and `vendor_knowledge` has no production caller of its composition. PR 1725 has no independent verification yet. The row text above is kept as written on its date; this note supersedes the citation only.

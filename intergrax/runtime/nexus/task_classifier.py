@@ -30,6 +30,13 @@ class TaskClassifier:
     Enriches task metadata; does not mutate Task.state (TaskLifecycle owns that).
     """
 
+    def __init__(self, *, production_mode: bool = False) -> None:
+        self._production_mode = production_mode
+
+    @property
+    def production_mode(self) -> bool:
+        return self._production_mode
+
     def classify(self, task: Task) -> Task:
         cls_state = task.runtime.classification
         capability = task.context.capability
@@ -74,13 +81,13 @@ class TaskClassifier:
         registry = task._registry
         if registry is None:
             return True
-        return len(registry.find_by_capability(capability)) > 0
+        return len(registry.find_by_capability(capability, production_mode=self._production_mode)) > 0
 
     def _is_multi_agent_capability(self, task: Task, capability: str) -> bool:
         registry = task._registry
         if registry is None:
             return False
-        return len(registry.find_by_capability(capability)) > 1
+        return len(registry.find_by_capability(capability, production_mode=self._production_mode)) > 1
 
     def _is_high_risk(self, task: Task) -> bool:
         registry = task._registry
@@ -91,7 +98,7 @@ class TaskClassifier:
             return registry.get_contract(agent_id).risk_level == AgentRiskLevel.HIGH
         capability = task.context.capability
         if capability:
-            agents = registry.find_by_capability(capability)
+            agents = registry.find_by_capability(capability, production_mode=self._production_mode)
             return any(a.get_contract().risk_level == AgentRiskLevel.HIGH for a in agents)
         return task.options.governance.high_risk
 
@@ -105,7 +112,9 @@ class ClassifyingTaskClassifier(TaskClassifier):
         *,
         orchestration_trigger_capabilities: frozenset[str] | None = None,
         pipeline_capability_suffix: str = ".pipeline",
+        production_mode: bool = False,
     ) -> None:
+        super().__init__(production_mode=production_mode)
         self._registry = registry
         self._orchestration_triggers = orchestration_trigger_capabilities or frozenset()
         self._pipeline_suffix = pipeline_capability_suffix

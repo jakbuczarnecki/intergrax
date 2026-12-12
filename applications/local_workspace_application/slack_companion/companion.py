@@ -5,14 +5,14 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import AsyncIterator
+import threading
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, Callable, cast
+from typing import Any, cast
 
 from fastapi import FastAPI
-
 from intergrax.applications._shared.fastapi_lifespan import combine_lifespans
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.contracts.conversation_channel import (
@@ -25,28 +25,15 @@ from intergrax.integrations.providers.conversation_channel.slack.config import (
 from intergrax.integrations.providers.conversation_channel.slack.integration import (
     SlackConversationChannelIntegration,
 )
-from local_workspace_application.host.lifecycle import LocalWorkspaceHostLifecycle
-from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
-from local_workspace_application.slack_companion.ask_client import (
-    SlackAskClientConfig,
-    WorkspaceAskHttpClient,
-)
-from local_workspace_application.slack_companion.authorization import SlackCompanionAuthConfig
-from local_workspace_application.slack_companion.dedupe_repository import (
-    SlackEventDedupeRepository,
-)
-from local_workspace_application.slack_companion.selection_store import (
-    InMemorySlackWorkspaceSelectionStore,
-)
-from local_workspace_application.slack_companion.pending_deletion_store import (
-    InMemorySlackPendingDeletionStore,
-)
-from local_workspace_application.slack_companion.workflow import SlackAskWorkflow
+
 from local_workspace_application.conversation.conversation_ingress_bootstrap import (
     ConversationIngressBootstrapService,
 )
 from local_workspace_application.conversation.conversation_setup_onboarding import (
     ConversationSetupOnboardingPresenter,
+)
+from local_workspace_application.conversation.conversation_thread_memory_service import (
+    ConversationThreadMemoryService,
 )
 from local_workspace_application.conversation.interaction_application_service import (
     ConversationInteractionApplicationService,
@@ -63,16 +50,38 @@ from local_workspace_application.conversation.interaction_planner import (
 from local_workspace_application.conversation.interaction_response_renderer import (
     ConversationInteractionResponseRenderer,
 )
-from local_workspace_application.conversation.conversation_thread_memory_service import (
-    ConversationThreadMemoryService,
+from local_workspace_application.host.lifecycle import LocalWorkspaceHostLifecycle
+from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
+from local_workspace_application.slack_companion.ask_client import (
+    SlackAskClientConfig,
+    WorkspaceAskHttpClient,
+)
+from local_workspace_application.slack_companion.authorization import SlackCompanionAuthConfig
+from local_workspace_application.slack_companion.dedupe_repository import (
+    SlackEventDedupeRepository,
+)
+from local_workspace_application.slack_companion.pending_deletion_store import (
+    InMemorySlackPendingDeletionStore,
+)
+from local_workspace_application.slack_companion.selection_store import (
+    InMemorySlackWorkspaceSelectionStore,
+)
+from local_workspace_application.slack_companion.workflow import SlackAskWorkflow
+from local_workspace_application.workspaces.ask_repository import WorkspaceAskRepository
+from local_workspace_application.workspaces.conversation_citation_context_service import (
+    ConversationCitationContextService,
+)
+from local_workspace_application.workspaces.conversation_connection_auth_context_service import (
+    ConversationConnectionAuthContextService,
+    TenantConnectionConversationConfig,
 )
 from local_workspace_application.workspaces.conversation_context_memory import (
     DocumentStoreThreadMemoryLifecyclePort,
     SessionHistorySnapshotConversationThreadMemoryAdapter,
 )
 from local_workspace_application.workspaces.conversation_context_models import (
-    ConversationThreadMemoryLimitsV1,
     ConversationProductCapability,
+    ConversationThreadMemoryLimitsV1,
 )
 from local_workspace_application.workspaces.conversation_context_repository import (
     ConversationContextRepository,
@@ -83,19 +92,11 @@ from local_workspace_application.workspaces.conversation_context_resolution impo
 from local_workspace_application.workspaces.conversation_workspace_selection_service import (
     ConversationWorkspaceSelectionService,
 )
-from local_workspace_application.workspaces.conversation_citation_context_service import (
-    ConversationCitationContextService,
-)
-from local_workspace_application.workspaces.conversation_connection_auth_context_service import (
-    ConversationConnectionAuthContextService,
-    TenantConnectionConversationConfig,
+from local_workspace_application.workspaces.document_store_factory import (
+    resolve_managed_workspace_document_store,
 )
 from local_workspace_application.workspaces.tenant_connection_product_orchestration import (
     TenantConnectionProductOrchestrationFactory,
-)
-from local_workspace_application.workspaces.ask_repository import WorkspaceAskRepository
-from local_workspace_application.workspaces.document_store_factory import (
-    resolve_managed_workspace_document_store,
 )
 
 logger = logging.getLogger(__name__)
@@ -183,9 +184,7 @@ def resolve_slack_companion_runtime_config(
         ask_base_url=ask_base_url,
         ask_api_key=ask_api_key,
         ask_timeout_seconds=float(settings.slack_ask_timeout_seconds),
-        conversation_connection_ref=(
-            settings.connected_source_slack_connection_ref.strip() or "slack"
-        ),
+        conversation_connection_ref=(settings.connected_source_slack_connection_ref.strip() or "slack"),
         attachment_max_bytes=attachment_max_bytes,
         attachment_max_batch_files=attachment_max_batch_files,
         thread_memory_limits=thread_memory_limits,
@@ -209,6 +208,10 @@ class SlackCompanion:
         self._integration = integration
         self._workflow = workflow
         self._started = False
+        # Active-work source for the hosted shutdown (ECS-X-PRODV-R1 LKW-2): a turn counts from acceptance to its end.
+        self._idle = threading.Condition()
+        self._in_flight = 0
+        self._intake_closed = False
 
     @property
     def started(self) -> bool:
@@ -223,8 +226,37 @@ class SlackCompanion:
         return self._workflow
 
     async def start(self) -> None:
-        await self._integration.start(self._workflow.handle)
+        with self._idle:
+            self._intake_closed = False
+        await self._integration.start(self._guarded_handle)
         self._started = True
+
+    async def _guarded_handle(self, event: Any) -> None:
+        with self._idle:
+            if self._intake_closed:
+                logger.info("slack_companion event refused: shutdown drain in progress")
+                return
+            self._in_flight += 1
+        try:
+            await self._workflow.handle(event)
+        finally:
+            with self._idle:
+                self._in_flight -= 1
+                if self._in_flight == 0:
+                    self._idle.notify_all()
+
+    def stop_intake(self) -> None:
+        """Refuse turns that start from now on; turns already accepted run on."""
+        with self._idle:
+            self._intake_closed = True
+
+    def in_flight_count(self) -> int:
+        with self._idle:
+            return self._in_flight
+
+    def wait_idle(self, timeout_seconds: float) -> bool:
+        with self._idle:
+            return self._idle.wait_for(lambda: self._in_flight == 0, timeout=timeout_seconds)
 
     async def stop(self) -> None:
         if not self._started:
@@ -285,9 +317,7 @@ def build_slack_companion(
 
     backend = resolved_integration.backend
     if backend is None:
-        raise IntegrationConfigurationError(
-            "Slack companion requires a ConversationChannelBackend"
-        )
+        raise IntegrationConfigurationError("Slack companion requires a ConversationChannelBackend")
     workflow = SlackAskWorkflow.from_backend(
         backend,
         auth_config=auth,
@@ -338,9 +368,7 @@ def wire_slack_companion(
             healthy=True,
             detail="invalid_product_config",
         )
-        logger.warning(
-            "slack_companion enabled but product config incomplete; companion disabled"
-        )
+        logger.warning("slack_companion enabled but product config incomplete; companion disabled")
         return None
 
     try:
@@ -391,6 +419,11 @@ def wire_slack_companion(
         detail="configured",
     )
     app.state.lkw_slack_companion = companion
+    # Hosted shutdown closes intake and waits for running turns beside the other sources (ECS-X-PRODV-R1 LKW-2).
+    app.state.queue_active_work_sources = (
+        *tuple(getattr(app.state, "queue_active_work_sources", ())),
+        companion,
+    )
     _apply_slack_companion_lifespan(app, companion, host_lifecycle)
     return companion
 
@@ -603,9 +636,7 @@ def _build_conversation_interaction_application_service(
             None,
         ),
         attachment_loader=(
-            integration.backend
-            if isinstance(integration.backend, ConversationAttachmentFetcher)
-            else None
+            integration.backend if isinstance(integration.backend, ConversationAttachmentFetcher) else None
         ),
         knowledge_plugin_configuration_service=knowledge_plugin_configuration,
         connection_auth_context_service=connection_auth_context_service,
@@ -616,9 +647,7 @@ def _build_conversation_interaction_application_service(
         ingress_bootstrap_service=ingress_bootstrap,
         setup_snapshot_service=setup_snapshot_service,
         setup_onboarding_presenter=(
-            ConversationSetupOnboardingPresenter()
-            if setup_snapshot_service is not None
-            else None
+            ConversationSetupOnboardingPresenter() if setup_snapshot_service is not None else None
         ),
         citation_context_service=citation_context_service,
     )

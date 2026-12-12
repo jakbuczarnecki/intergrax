@@ -193,25 +193,24 @@ def _context_assembly_v2_from_raw(raw: dict[str, Any]) -> ContextAssemblyPayload
     )
 
 
-def _human_payload_from_raw(raw: dict[str, Any]) -> HumanPayloadV1:
+def _human_payload_from_raw(raw: dict[str, Any], *, require_choice: bool = False) -> HumanPayloadV1:
     nested = raw.get("human_request")
     request_id = _str_field(raw, "request_id")
     if not request_id and isinstance(nested, dict):
         request_id = _str_field(nested, "request_id")
     if not request_id:
         request_id = _str_field(raw, "human_request_id")
+    # The choice is only what was recorded; never derived from the offered options.
     option_selected = _str_field(
         raw,
         "option_selected",
         _str_field(raw, "verdict", _str_field(raw, "decision")),
     )
-    if not option_selected and isinstance(nested, dict):
-        options = nested.get("options")
-        if isinstance(options, list) and options:
-            option_selected = str(options[0])
     if not request_id:
         raise ValueError("human approval payload missing request_id")
     if not option_selected:
+        if require_choice:
+            raise ValueError("human approval payload missing selected option")
         option_selected = "pending"
     operator_id = raw.get("operator_id") or raw.get("approver_user_id")
     comment = raw.get("comment") or raw.get("response")
@@ -725,7 +724,7 @@ def legacy_spine_payload_to_typed(
         return typed, dict(raw) if raw else None
 
     if event_type in {RuntimeEventType.HUMAN_APPROVAL_REQUESTED, RuntimeEventType.HUMAN_APPROVAL_RECEIVED}:
-        typed = _human_payload_from_raw(raw)
+        typed = _human_payload_from_raw(raw, require_choice=event_type == RuntimeEventType.HUMAN_APPROVAL_RECEIVED)
         return typed, dict(raw) if raw else None
 
     if event_type in {RuntimeEventType.HANDOFF_INITIATED, RuntimeEventType.HANDOFF_COMPLETED}:

@@ -86,7 +86,7 @@ Outcomes: R06 and R10 exit 2 (`fastmcp` missing), R17 exit 1 (F10 `STALE`); ever
 
 F10 `STALE` (V04, R17) = KR-09. The 3 roadmap_replay_x reds = KR-10. `fastmcp` collection errors (V02, R06, R10) = KR-21 (ENV); V02, R06, R10 pass with `--extra mcp`. `langchain_core` skips (R24) = KR-21.
 
-**New, unclassified in the register (2 groups):** the extra and `_wt` reruns below produced failures that match no KR row. They are probe-confirmed defects (probe semantics: FAIL = defect confirmed). **Assignment (orchestrator's decision): the R04 tenant probes `nt12a`, `nt12b`, `nt13a`, `nt15c`, `nt15e` go to AFS-W3-18 (Tenant isolation); the R24 retry-bound failure `test_nt19_a_persistent_sdk_failure_is_bounded_by_max_retries[langchain-ollama]` goes to AFS-W3-04 (A5-002, bounded retry on a persistent SDK stream failure; scope "stream-open errors, retry cap").** The known-red register is NOT edited in this PR: its gate test `tests/unit/docs/test_known_red_classification.py` hard-codes 28 rows and requires every non-closed row to map to `AFS-W3-22`, so rows owned by AFS-W3-18/19 cannot be added without changing that gate (elevated path, independent review). Follow-up (orchestrator): register rows KR-29.. plus the gate change, or confirm the assignment stays in this record.
+**New, unclassified in the register (2 groups):** the extra and `_wt` reruns below produced failures that match no KR row. They are probe-confirmed defects (probe semantics: FAIL = defect confirmed). **Assignment (orchestrator's decision): the R04 tenant probes `nt12a`, `nt12b`, `nt13a`, `nt15c`, `nt15e` go to AFS-W3-18 (Tenant isolation); the R24 retry-bound failure `test_nt19_a_persistent_sdk_failure_is_bounded_by_max_retries[langchain-ollama]` goes to AFS-W3-04 (A5-002, bounded retry on a persistent SDK stream failure; scope "stream-open errors, retry cap").** The known-red register is NOT edited in this PR: its gate test `tests/unit/docs/test_known_red_classification.py` hard-codes 28 rows and requires every non-closed row to map to `AFS-W3-22`, so rows owned by AFS-W3-18/19 cannot be added without changing that gate (elevated path, independent review). Follow-up (orchestrator): register rows KR-29.. plus the gate change, or confirm the assignment stays in this record. [Correction 2026-12-12: the R24 retry-bound failure assigned to AFS-W3-04 here is fixed by `e0707da88` (AFS-W3-04, PR 1477); see section 3f. The result recorded above is unchanged.]
 
 | Run | Full command | Exit | Result | Log | SHA-256 |
 | --- | --- | ---: | --- | --- | --- |
@@ -332,6 +332,49 @@ None of it is merged, and no full run after it was observed.
 | AFS-W3-22-R1, guard reds; supersedes PR 1690 and PR 1701 | local branch `afs-w3-22-guard-reds` had no commit over `d0f2a205e`; not pushed. PR 1690 and PR 1701 open | guard and EBH groups |
 | AFS-W2-08 P18 | local branch `afs-w2-08-p18`, commit `66f6904a1` (merged with `development` as `a66b69894`); not pushed | MCP fixtures, gate probes, create race |
 | PR 1691 | open, head `d3e29d6d3`; Operator-tier path `.github/workflows/unit-tests.yml` | gate-tests shards, history, extras, PostgreSQL service |
+
+## 3f. PT-B02 local rows at `6a326342a` and later diagnostic runs (2026-12-12, AFS-W2-08-P26)
+
+Executed on exactly `6a326342ae59d4c61094ff5940a5c3c972c2d632` (development, includes PR 1740), clean tree, each row once through `scripts/hooks/igx_bounded.py run`, sequentially. Overlay for R24 and R25: the three tracked files under `scripts/qualification/campaign_b_w2_alpha` (`probes`, `scripts`) were copied to `.tmp/campaign-b-overlay` and their git blob hashes compared with the tracked files (no mismatch). R24 ran in the separate worktree `D:/Projekty/_wt/intergrax/af-w2-08-p26-probe` (branch `af-w2-08-p26-probe`, same SHA, overlay copied and compared the same way). Logs are the `igx_bounded` logs `.tmp/session/tasks/p26-<row>.log` of the respective worktree. No row failed.
+
+| Row | Command | Exit | Passed / failed / skipped | Log SHA-256 |
+| --- | --- | ---: | --- | --- |
+| PT-B02 R20 | `uv run python scripts/governance/verify_rw_plan_phase_check3.py` | 0 | script check, `CHECK3_STRUCTURE_GREEN=YES` (`RW_PLAN_AUDIT=NOT_PERFORMED`) | `2b7a63bfbf1aaf4c521d2890f808ac4e318bfc9470ccfec21529eef403b78e89` |
+| PT-B02 R21 | `uv run python scripts/governance/verify_arch_freeze_plan_traceability.py` | 0 | script check, `dangling_open_frz=0` | `9c974b844cda6cc7838ce1213f443405003bb451a32f188184601cf4861439f4` |
+| PT-B02 R22 | `uv run python -m pytest tests/qualification/roadmap_replay_x/test_roadmap_replay_x_scoped_path_net_zero.py -q --tb=line` | 0 | 8 / 0 / 0 | `74a1620d2080fdc80cd0840b0d15fb91cb9e9fe772fe02044d9fe2382a3fef9f` |
+| PT-B02 R23 | `uv run python scripts/docs/check_docs_domain_pairs.py` | 0 | script check, 23 domain pairs, 8 feature pairs | `1c690cec493a899963152da2476d5ace4d6d1921062e9e52995cc5900c62085c` |
+| PT-B02 R24 | `uv run --extra llm-langchain-ollama python -m pytest .tmp/campaign-b-overlay/probes/pp_nt19.py -q --tb=line -rs` (in the `_wt` worktree) | 0 | 8 / 0 / 2 | `888da553dc3ef2a840dc8e5d34643a69cb15db824c6800db8e61ce687de72fbb` |
+| PT-B02 R25 | `uv run python -I .tmp/campaign-b-overlay/scripts/r25_impact12.py .tmp/campaign-b-overlay/r25-out` | 0 | `exit0=12 nonzero=0` | `25c96721c0462b9278a92c727d9a9844147788710a2f6270c5446c9c48e5ab30` |
+| PT-B02 S01 | `uv run python -m pytest tests/unit/architecture/test_ebh_2d_d_application_contract_surface_recertification.py::test_whole_surface_forbids_contract_to_implementation_edges -q --tb=line` | 0 | 1 / 0 / 0 | `2fd564be0d87ea1d40676940d2813bea1e7b7c36c5146340137d34884a901a82` |
+| PT-B02 S02 | `uv run python -m pytest tests/unit/runtime/architecture/test_harness_w5_typed_observability_transport_gate.py -q --tb=line` | 0 | 9 / 0 / 0 | `f975335b05b74c97bf7b36d83a7862f704c99791fadf86b977414acecae8ea70` |
+| PT-B02 S03 | `tests/qualification/harness_01` (whole directory; CI run 49019845521 "ci pt_b02", job pt-b02-qualification 150778587480, head `6a326342ae59d4c61094ff5940a5c3c972c2d632`; not run locally) | CI job conclusion success | 127 / 0 / 0 (job log: `127 passed in 31.96s`) | CI job log, no local hash |
+
+Skips: R24 has 2 skips, both `tests/qualification/pdc_x/d3/test_d3_f01_stream_guard.py:139`, reason `could not import 'google.genai'` (optional extra `llm-gemini` not installed). A skip is not a pass; these two parametrisations were not exercised. The earlier R24 failure `test_nt19_a_persistent_sdk_failure_is_bounded_by_max_retries[langchain-ollama]` (section 2, DID NOT RAISE, recorded at `5eb10df00` in the main worktree and in `afs-w2-08-r04`) does not occur at `6a326342a`: commit `e0707da88` (AFS-W3-04, PR 1477, "Ollama stream retry cap (A5-002)") makes the adapter re-raise instead of re-issuing a buffered call when `max_retries > 0`. It is an ancestor of `6a326342a` but not of `5eb10df00`; the same test fails at `e0707da88^` and passes at `e0707da88` (single-test runs in separate worktrees, section 3g).
+
+Earlier runs at `2bfbe6943` (AFS-W2-08-P23, before PR 1740; `igx_bounded` wrapper logs):
+
+| Run | Command | Exit | Result | Log SHA-256 |
+| --- | --- | ---: | --- | --- |
+| strict-certify | `uv run python scripts/governance/arch_freeze_b1_closed_world_inventory.py --strict-certify --output-dir .tmp/session/p23/b1` | 0 | `strict_pass` true | `7f3b0e0995c23041a85702d89528cb8f21621d0c2976add08cd24ecc9a1d62be` |
+| PT-V04 | `uv run python scripts/qualification/run_pt_v04_s1_baseline.py` | 1 | `complete` false; pytest 3 failed, 187 passed (`test_replay_x_prod_delta_empty_since_dup_x`, `test_replay_x_closure_counters_computed`, `test_replay_x_b6_r2_reconciliation_zero`); F10 `--check` STALE (KR-09); traceability exit 0 | `4d4c20c9001d9c8908707e53579d37fa6a2b319571ac38267232457084275d22` |
+
+The three PT-V04 nodes had one cause: PR 1730 changed `intergrax/runtime/events/spine_payload_codec.py` without a scoped row. PR 1740 (`6a326342a`) adds that row. PT-V04 has not been re-run since; F10 STALE (KR-09) is unchanged.
+
+CI full run 49016719990 at `ce5268b29` (head of an unmerged branch): conclusion failure. Runtime shard: 7077 passed, 3 skipped, 3 failed. Two governance gates red on `harness_no_getattr`.
+
+This section claims no completeness for PT-B02, PT-V04 or AFS-W2-08.
+
+## 3g. Correction 2026-12-12: cause of the R24 nt19 difference (AFS-W2-08-P26)
+
+Section 3f originally stated that the nt19 failure was specific to the main worktree and that this run did not explain the difference. That was inaccurate: section 2 lists the failure in both the main worktree and `afs-w2-08-r04`, both at `5eb10df00`. The cause is `e0707da88` (AFS-W3-04, PR 1477), which is not an ancestor of `5eb10df00` and is an ancestor of `6a326342a`. Probe `pp_nt19.py` is identical at `e0707da88^` and `6a326342a`; the worktree path is not the cause. Node: `pp_nt19.py::test_nt19_a_persistent_sdk_failure_is_bounded_by_max_retries` (all parametrisations), run once per commit in separate worktrees under `D:/Projekty/_wt/intergrax/`, overlay copied from the tracked sources.
+
+| Run | Command | Exit | Passed / failed / skipped | Log SHA-256 |
+| --- | --- | ---: | --- | --- |
+| nt19 at `e0707da88^` (`431052329`) | `uv --directory <worktree> run --extra llm-langchain-ollama python -m pytest .tmp/campaign-b-overlay/probes/pp_nt19.py::test_nt19_a_persistent_sdk_failure_is_bounded_by_max_retries -q --tb=line -rs` | 1 | 2 / 1 / 1 (failure: DID NOT RAISE at `pp_nt19.py:61`; skip: `google.genai` absent) | `834346712af41e41b99bf2f8c69d3cfe83305246cc496319ea7ba256fffee12e` |
+| nt19 at `e0707da88` | same command | 0 | 3 / 0 / 1 (skip: `google.genai` absent) | `f851c2200a5194cfa5c28d096daf8c46f6e8169f19f31caedf94386d14beed20` |
+| PT-B02 R24 at `6a326342a` with both extras (the `llm-gemini` extra is declared in `pyproject.toml` and locked in `uv.lock`; no lock change, no API key, no provider call) | `uv run --locked --extra llm-langchain-ollama --extra llm-gemini python -m pytest .tmp/campaign-b-overlay/probes/pp_nt19.py -q --tb=line -rs` (in the `af-w2-08-p26-probe` worktree) | 0 | 10 / 0 / 0 (the 2 `google.genai` skips of section 3f no longer skip) | `a8e1f122681ac1c80cf55c5035348a16b0aee6ca2a427681950fcf46df22ba61` |
+
+This correction claims no completeness for PT-B02 or AFS-W2-08.
 
 ## 4. Gate
 

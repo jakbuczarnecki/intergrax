@@ -43,6 +43,7 @@ class LlmTaskClassifier:
         orchestration_trigger_capabilities: frozenset[str] | None = None,
         pipeline_capability_suffix: str = ".pipeline",
         classifier_prompt_id: str = "nexus_task_classifier",
+        production_mode: bool = False,
     ) -> None:
         self._llm_adapter = llm_adapter
         self._classifier_prompt_id = classifier_prompt_id
@@ -52,6 +53,7 @@ class LlmTaskClassifier:
             intent_routes=intent_routes,
             orchestration_trigger_capabilities=orchestration_trigger_capabilities,
             pipeline_capability_suffix=pipeline_capability_suffix,
+            production_mode=production_mode,
         )
         self._allowed_capabilities = tuple(
             dict.fromkeys(route.capability.strip() for route in self._routes if route.capability.strip())
@@ -75,9 +77,7 @@ class LlmTaskClassifier:
                 task.runtime.classification.confidence = confidence
                 task.runtime.classification.rationale = rationale
             elif attempted_llm:
-                task.metadata["reasoning_failure_kind"] = (
-                    ReasoningFailureKind.CLASSIFIER_FALLBACK.value
-                )
+                task.metadata["reasoning_failure_kind"] = ReasoningFailureKind.CLASSIFIER_FALLBACK.value
 
         classified = self._rules.classify(task)
         if not existing and classified.context.capability:
@@ -90,9 +90,7 @@ class LlmTaskClassifier:
                 cls.rationale = f"intent_route:{classified.context.capability}"
             classified.sync_metadata()
         elif attempted_llm and inferred is None:
-            classified.metadata["reasoning_failure_kind"] = (
-                ReasoningFailureKind.CLASSIFIER_FALLBACK.value
-            )
+            classified.metadata["reasoning_failure_kind"] = ReasoningFailureKind.CLASSIFIER_FALLBACK.value
             classified.sync_metadata()
         return classified
 

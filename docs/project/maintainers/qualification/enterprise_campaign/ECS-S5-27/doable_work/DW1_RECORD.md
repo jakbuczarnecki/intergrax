@@ -136,3 +136,7 @@ Left: the DUP-X owner's confirmation of the judgement and the Operator-mode sema
 - No product code was changed. No product defect is confirmed. Candidate for the owner (A4-015): planner and retry selection of an agent that the loop's router refuses in production mode; red test described above, not committed.
 - Not decided here: any security posture, qualification status, accepted limitation or owner naming.
 - Environment note: `duckdb` is absent in the default `uv` sync; E2E-14 needs the declared `integrations-duckdb` extra.
+
+## Correction 2026-12-12 (ECS-S5-27-R1)
+
+The sentence "Logs (sanitised, repo-relative paths)" was not true of three logs: `DW1_a2_047_x1_four_security_files.log` (lines 3-4), `DW1_a7_009_031_targeted_run.log` (lines 4 and 77) and `DW1_new_tests_final_run.log` (line 4) held a local worktree path and the local user home directory. The three lines of path text were replaced by `<worktree>` and `<user-home>`; no other byte of the logs changed. No secret or credential was found in any DW1 log. The logs carry no revision of their own; the revision of the DW1 runs is the base stated above (`6e0837090`). `DW1_INDEPENDENT_VERDICT.md` quotes the old paths in its finding 1; it is a verdict and was not edited. The builder `build_campaign_b_closure.py` now fails when any `.log` or `.jsonl` file under `doable_work/` contains a local drive path or user home, so the condition cannot return unnoticed.

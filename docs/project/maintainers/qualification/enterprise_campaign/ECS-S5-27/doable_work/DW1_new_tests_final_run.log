@@ -1,7 +1,7 @@
 ============================= test session starts =============================
 platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- .venv\Scripts\python.exe
 cachedir: build\pytest\52816-65dd5390\pytest-cache
-rootdir: D:\Projekty\intergrax\.claude\worktrees\agent-a514d0aac85e6c529
+rootdir: <worktree>
 configfile: pyproject.toml
 plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3
 asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None

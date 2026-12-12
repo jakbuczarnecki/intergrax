@@ -233,3 +233,139 @@ def test_builder_fails_on_a_wrong_anchor(monkeypatch):
     monkeypatch.setitem(B.AREAS, "WB02", tuple(area))
     with pytest.raises(SystemExit):
         B.build_rows()
+
+
+# ---- ECS-S5-27-R1 rules -------------------------------------------------------------------------
+
+
+def by_key(rows):
+    return {r.get("finding_id") or r.get("carried_id") or r.get("item") or r.get("work_area"): r for r in rows}
+
+
+def test_counts_statement_matches_the_rows():
+    rows = load()
+    c = B.settled_counts(rows)
+    f = [r for r in rows if r["kind"] == "finding"]
+    assert (
+        c["findings_closed"] + c["findings_closed_with_residual_blockers"] + c["findings_exact_blocker"] == 51 == len(f)
+    )
+    assert c["areas_closed"] == sum(r["state"] == "CLOSED" for r in rows if r["kind"] == "work_area")
+    text = (DIR / "CAMPAIGN_B_CLOSURE_RECORD.md").read_text(encoding="utf-8")
+    assert B.counts_statement(c) in text
+    assert "not closed on that basis" in text
+
+
+def test_counts_statement_follows_the_data():
+    c = dict(B.settled_counts(load()))
+    c["areas_closed"], c["areas_not_closed"] = 3, 9
+    assert "3 are closed and 9 are not" in B.counts_statement(c)
+
+
+def test_every_blocker_owner_resolves_and_is_not_a_person():
+    rows = load()
+    assert B.unresolved_owners(rows) == []
+    for r in rows:
+        if r.get("blocker"):
+            o = r["owner_resolution"]
+            assert o["named_person_or_session"] == "none recorded" and o["atoms"]
+            if r["kind"] == "finding":
+                assert o["register_owner"]
+
+
+def test_owner_resolution_can_fail():
+    rows = _seed(load(), "EQOA-A4-031", blocker={**by_key(load())["EQOA-A4-031"]["blocker"], "owner": "Somebody Else"})
+    assert B.unresolved_owners(rows)
+    assert B.resolve_owner("Operator; orchestrator role") is not None
+    assert B.resolve_owner("a team nobody can name") is None
+    assert B.split_owner("A (x; y); B") == ["A (x; y)", "B"]
+
+
+def test_ordinary_blockers_are_not_owned_by_the_operator():
+    rows = by_key(load())
+    for k in ("EQOA-A4-025", "EQOA-A4-042", "EQOA-A4-047", "EQOA-A7-013", "EQOA-A8-020", "WB08", "EQOA-A2-023"):
+        r = next(x for x in load() if x.get("work_area") == k and x["kind"] == "work_area") if k == "WB08" else rows[k]
+        assert not r["blocker"]["owner"].startswith("Operator"), k
+        assert r["blocker_superseded_r1"]["owner"]
+
+
+def test_every_decision_has_a_class_and_a_basis():
+    for d in B.OPERATOR_DECISIONS:
+        assert d[1] in ("reserved", "ordinary", "mixed"), d[0]
+        assert B.DECISION_CLASS[d[0]][1], d[0]
+    assert "CF-DSN-IN-ARGV" not in {d[0] for d in B.OPERATOR_DECISIONS}
+    ordinary = {d[0] for d in B.OPERATOR_DECISIONS if d[1] == "ordinary"}
+    assert {"A4-025", "A4-042", "A4-047", "A7-013", "A8-020", "WB08", "A2-023"} <= ordinary
+
+
+def test_decision_class_checker_can_fail(monkeypatch):
+    monkeypatch.delitem(B.DECISION_CLASS, "D-3")
+    with pytest.raises(KeyError):
+        _ = [B.DECISION_CLASS[d[0]] for d in B.OPERATOR_DECISIONS]
+
+
+def test_merged_since_dossier_never_claims_an_earlier_verdict_covers_later_work():
+    rows = by_key(load())
+    for k in ("EQOA-A4-042", "EQOA-A2-049", "EQOA-A6-007"):
+        assert rows[k]["closure_scope"]
+        assert any(m["independent_verdict"].startswith(("none", "ECS-S5-21")) for m in rows[k]["merged_since_dossier"])
+    prs = {m["pr"] for r in rows.values() for m in r.get("merged_since_dossier") or []}
+    assert {1508, 1522, 1534, 1658, 1692, 1708, 1715, 1717, 1725} <= prs
+    assert all(len(m["merge_commit"]) == 40 for r in rows.values() for m in r.get("merged_since_dossier") or [])
+
+
+def test_builder_fails_when_a_verdict_names_the_later_work(monkeypatch):
+    monkeypatch.setattr(
+        B, "R1_VERDICT_ABSENT", (("EQOA-A4-042", f"{B.CAMPAIGN}/ECS-S5-20/V_AUD_INDEPENDENT_VERIFICATION.md", "AUD"),)
+    )
+    with pytest.raises(SystemExit):
+        B.build_rows()
+
+
+def test_s5_07_is_closed_without_blocker_text():
+    r = by_key(load())["ECS-S5-07"]
+    assert r["state"] == "CLOSED" and r["blocker"] is None
+    assert "exact blocker" not in r["open"].lower().replace("no blocker", "")
+    assert "invalidated the recorded blocker" in r["open"]
+
+
+def test_w2_items_without_negative_test_show_the_gap():
+    rows = by_key(load())
+    for k in ("ECS-S5-04", "ECS-S5-05", "ECS-S5-08", "ECS-S5-11", "ECS-S5-12"):
+        assert rows[k]["negative_test_gap"] is True and rows[k]["negative_test_files"], k
+        assert "revert-and-fail" in rows[k]["negative_test_evidence"]
+    assert "5 failed" in rows["ECS-S5-14"]["negative_test_evidence"]
+    assert "negative_test_gap" in by_key(load())["EQOA-A3-011"]
+
+
+def test_carried_rows_after_r1():
+    rows = by_key(load())
+    for k in ("CF-DSN-IN-ARGV", "CF-NEXUSLOOP-POSTURE"):
+        r = rows[k]
+        assert r["state"] == "CLOSED_WITH_RESIDUAL_BLOCKERS"
+        assert all(r["blocker"].get(f) for f in BLOCKER_FIELDS)
+        assert r["fix_evidence"] and r["fix_evidence"].get("run_by_r1") is False
+        assert "independent verif" in r["blocker"]["required_input"]
+    assert rows["CF-DW1-LOG-PATHS"]["state"] == "CLOSED" and rows["CF-DW1-LOG-PATHS"]["blocker"] is None
+    s36 = rows["CF-S5-36-BLOCKERS"]
+    assert s36["state"] == "EXACT_BLOCKER" and set(s36["table"]) == {"B1", "B2", "B3", "B4", "B5", "B6"}
+    assert "in progress" not in rows["CF-NEXUSLOOP-POSTURE"]["summary"]
+
+
+def test_local_path_rule_can_fail():
+    assert B.local_path_leaks(
+        {"a.log": "worktree D:\\Projekty\\x", "b.log": "C:\\Users\\someone\\uv", "c.log": "ok <worktree>"}
+    ) == ["a.log", "b.log"]
+    for p in sorted((DIR / "doable_work").glob("*.log")) + sorted((DIR / "doable_work").glob("*.jsonl")):
+        assert not B.LOCAL_PATH.search(p.read_text(encoding="utf-8")), p.name
+
+
+def test_builder_fails_on_a_local_path_in_a_log(monkeypatch):
+    monkeypatch.setattr(B, "LOCAL_PATH", __import__("re").compile("passed"))
+    with pytest.raises(SystemExit):
+        B.build_rows()
+
+
+def test_follow_up_list_names_file_change_test_and_owner():
+    assert len(B.R1_FOLLOW_UP) >= 12
+    for row in B.R1_FOLLOW_UP:
+        assert all(str(c).strip() for c in row), row
