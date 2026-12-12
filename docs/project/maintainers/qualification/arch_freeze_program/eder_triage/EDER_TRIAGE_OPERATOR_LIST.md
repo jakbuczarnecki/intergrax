@@ -6,7 +6,7 @@ Cost of deciding nothing: the EDER freeze condition (PARTIAL = 0, DEFERRED = 0, 
 
 Suggested order: (1) PARTIAL meaning (see `EDER_TRIAGE_REPORT.md`); (2) G02 deferred; (3) G08 collective batch; (4) G05 G1/G2 packages; (5) single rows.
 
-## G01-ROW (43)
+## G01-ROW (41)
 
 Row-specific rule written in ROW_RULES, from the cited decision or source record.
 
@@ -53,8 +53,6 @@ Row-specific rule written in ROW_RULES, from the cited decision or source record
 | EDER-D-0172 | BLOCKS / INFO | CONFIRM | Record FIXED (stage closure published); the specification places the EDER recording in AFS-W8. | ENT stage closure (FRZ-AUD + OD-ENT-01 + OD-ENT-02; pre FREEZE lock) |
 | EDER-D-0173 | BLOCKS / INFO | NEW | Ordering conflict: this row is the ARCH-FREEZE admission itself, decided at W8, but EDER must be ready before AFS-W6-11. Decide that the admission row is excluded from the EDER freeze condition (recorded as accepted residual 'decided at AFS-W8'). | ARCH-FREEZE admission (ECAP section 15, admission dossier; post section 2.C) |
 | EDER-X-0044 | UNKNOWN / MEDIUM | NEW | Do not mark N/A in bulk. Decide: classify the N/A mentions into category rows (owner and validity condition each) for the frozen scope only, and record mentions outside the frozen scope as one scoped limitation. Row then closes on the category list, impact CONDITIONS until it exists. | N/A decision category: 558 mentions in 147 files in the baseline scan |
-| EDER-N-0001 | UNKNOWN / MEDIUM | NEW | Name the composition root as the only binder of the retrieval source scope and enforce it with a test (fix), rather than accept the relocation as a limitation. | Retrieval source scope (S2b) was relocated to intergrax/contracts/rag_retrieval_source_... |
-| EDER-N-0002 | UNKNOWN / UNRATED | NEW | First inventory the duplicate enum paths, then require one canonical definition in a neutral contract; do not declare the mirror intended without the inventory. | DUP-X item: duplicate orchestration enums exist in both tiers (Tier-1 runtime and Tier-... |
 
 ## G02-DEFERRED (26)
 
@@ -89,7 +87,7 @@ disposition DEFERRED_* or snapshot_currency DEFERRED.
 | EDER-D-0111 | UNKNOWN / MEDIUM | NEW | Classify impact first (an UNKNOWN row may not be accepted). Then: Do not accept: run a bounded verification of MCP exposure security against the MCP-SERVER-X certification; FIXED if covered, else a CONDITIONS limitation with its qualification (DP-37). | MCP exposure security |
 | EDER-D-0159 | CONDITIONS / INFO | NEW | Do not authorise live vendor tests now (no new vendors); accept as residual under PROD-Q with reopen at the live gate. | OD-EBH5-03: allow L4 physical/live vendor tests |
 
-## G05-S3-06-DECIDED (12)
+## G05-S3-06-DECIDED (21)
 
 ECS-S3-06 found a recorded settling decision; execution pending.
 
@@ -97,45 +95,51 @@ ECS-S3-06 found a recorded settling decision; execution pending.
 | --- | --- | --- | --- | --- |
 | EDER-F-0005 | NONE / LOW | CONFIRM | No new choice: execute the recorded OD-REM-04 (unsigned transcription; Operator may confirm once). | No import-linter configuration; tier boundaries enforced by AST gates in tests and scri... |
 | EDER-F-0006 | NONE / LOW | CONFIRM | No new choice: execute the recorded OD-REM-04, DP-54 (unsigned transcription; Operator may confirm once). | No standalone ECAP executable |
+| EDER-F-0026 | CONDITIONS / MEDIUM | CONFIRM | No new choice: execute the recorded DP-42, DP-12 (unsigned transcription; Operator may confirm once). | DIST-SCALE-X closed on operator-only scoped acceptance while SCENARIO-GATE demands inde... |
+| EDER-F-0052 | CONDITIONS / MEDIUM | CONFIRM | No new choice: execute the recorded DP-41 (unsigned transcription; Operator may confirm once). | PROD-Q parent [x] CLOSED contradicts roadmap 2.0.3 and ARCH-FREEZE exception wording; o... |
+| EDER-F-0063 | CONDITIONS / MEDIUM | CONFIRM | No new choice: execute the recorded DP-45 (unsigned transcription; Operator may confirm once). | MCP-SERVER-X formal closure took effect without a recorded operator ruling on condition... |
 | EDER-F-0066 | CONDITIONS / MEDIUM | CONFIRM | No new choice: execute the recorded OD-REM-07 (unsigned transcription; Operator may confirm once). | Compensating control behind FRZ-AUD-10 is repeatedly bypassed after ENT-AUDIT-X closure... |
+| EDER-F-0071 | CONDITIONS / MEDIUM | CONFIRM | No new choice: execute the recorded DP-09 (unsigned transcription; Operator may confirm once). | HARNESS-W4 closure contradicts its own cited record (READY FOR AUDIT, not CLOSED) |
+| EDER-F-0079 | BLOCKS / MEDIUM | CONFIRM | No new choice: execute the recorded DP-04 (unsigned transcription; Operator may confirm once). | Independent acceptance of CONFIG-X, COMPAT-X and TENANT-X (and their children) is asser... |
+| EDER-F-0087 | CONDITIONS / INFO | CONFIRM | No new choice: execute the recorded DP-64, AF-SPEC-C3 (unsigned transcription; Operator may confirm once). | Accepted scoped limitations behind PASS rows: no live branch protection (FRZ-AUD-10), q... |
 | EDER-F-0090 | BLOCKS / MEDIUM | CONFIRM | No new choice: execute the recorded OD-REM-06 (unsigned transcription; Operator may confirm once). | Q2-D2 typing debt: checklist says resolve before EBH-6, EBH-6 closed with the debt rati... |
 | EDER-F-0102 | BLOCKS / MEDIUM | CONFIRM | No new choice: execute the recorded OD-REM-06 (unsigned transcription; Operator may confirm once). | SEC rows that depend on PROD-Q live qualification are not in the Path B live-scoped lis... |
 | EDER-F-0105 | BLOCKS / MEDIUM | CONFIRM | No new choice: execute the recorded OD-REM-06 (unsigned transcription; Operator may confirm once). | Architecture-scoped FRZ-PRD-04/05/06/07/09/10/11/12 are OPEN with PROD-Q as sole closin... |
 | EDER-F-0122 | BLOCKS / MEDIUM | CONFIRM | No new choice: execute the recorded OD-REM-05 (unsigned transcription; Operator may confirm once). | Decision System has no roadmap stage, PDC workstream or FRZ family despite a QUALIFIED ... |
 | EDER-F-0125 | BLOCKS / MEDIUM | CONFIRM | No new choice: execute the recorded OD-REM-02 (unsigned transcription; Operator may confirm once). | Two parallel host LLM resolvers (runtime.wiring and applications._shared) with divergen... |
 | EDER-F-0133 | BLOCKS / MEDIUM | CONFIRM | No new choice: execute the recorded OD-REM-03 (unsigned transcription; Operator may confirm once). | Tier-1 NexusLoop selects concrete TaskMemory and runtime-event SQLite stores from ambie... |
+| EDER-F-0165 | CONDITIONS / MEDIUM | CONFIRM | No new choice: execute the recorded DP-62 (unsigned transcription; Operator may confirm once). | DIST-SCALE-X envelopes measured on queue/scheduler code that has since changed substant... |
 | EDER-F-0198 | BLOCKS / MEDIUM | CONFIRM | No new choice: execute the recorded OD-REM-06 (unsigned transcription; Operator may confirm once). | Path B deferral chains: architecture-scoped FRZ rows deferred to live-scoped, infra or ... |
+| EDER-F-0204 | CONDITIONS / MEDIUM | CONFIRM | No new choice: execute the recorded DP-07 (unsigned transcription; Operator may confirm once). | Delegated certification decisions rest on a gitignored delegation record that does not ... |
+| EDER-F-0215 | CONDITIONS / MEDIUM | CONFIRM | No new choice: execute the recorded DP-49 (unsigned transcription; Operator may confirm once). | 45 obligation carry-forward chains are longer than one hop or end at a CLOSED / post-fr... |
 | EDER-F-0219 | CONDITIONS / MEDIUM | CONFIRM | No new choice: execute the recorded OD-REM-02 (unsigned transcription; Operator may confirm once). | Eleven profile models are mirrored between Tier-0 host_profile_slices.py and Tier-3 sub... |
 | EDER-F-0237 | UNKNOWN / MEDIUM | CONFIRM | No new choice: execute the recorded OD-REM-05 (unsigned transcription; Operator may confirm once). | Feature-local certification claims (Multiplayer, LangChain Independence, Token Optimiza... |
 
-## G05-S3-06-PENDING-G1 (12)
+## G05-S3-06-PENDING-DELIVERED (3)
+
+No evidence rule matched; disposition G05-S3-06-PENDING, cited paths DELIVERED.
+
+| Row | Impact / severity | Step | Recommended resolution | Title |
+| --- | --- | --- | --- | --- |
+| EDER-F-0152 | CONDITIONS / LOW | NEW | A where an open owner exists (ECS-S3-06 DELIVERED package) | ProofReceipt provenance invariants (source revision, dirty state, environment fingerpri... |
+| EDER-F-0233 | BLOCKS / MEDIUM | NEW | A where an open owner exists (ECS-S3-06 DELIVERED package) | ARTIFACT_LIFECYCLE declared exceptions: runtime dormant in shipped hosts, retention not... |
+| EDER-F-0238 | BLOCKS / LOW | NEW | A where an open owner exists (ECS-S3-06 DELIVERED package) | MCP-SERVER-X is closed with no FRZ mapping and open scoped limitations on identity and ... |
+
+## G05-S3-06-PENDING-G1 (1)
 
 ECS-S3-06 pending: Operator audit basis (D-2).
 
 | Row | Impact / severity | Step | Recommended resolution | Title |
 | --- | --- | --- | --- | --- |
-| EDER-F-0026 | CONDITIONS / MEDIUM | NEW | A for stages without artifacts, B where artifacts exist; never an unscoped independence claim; source-proposed action: Record the independent audit outcome (or an explicit operator waiver) for DIST-SCALE-X and align SCENARIO-GATE wording with scoped operator acceptance. (ECS-S3-06 G1-OPERATOR-D2-AUDIT-BASIS package; check against the later DP-04/DP-42 rulings first) | DIST-SCALE-X closed on operator-only scoped acceptance while SCENARIO-GATE demands inde... |
-| EDER-F-0038 | CONDITIONS / MEDIUM | NEW | A for stages without artifacts, B where artifacts exist; never an unscoped independence claim; source-proposed action: Operator confirms the audit basis per stage (or supplies audit reports/digests) and the roadmap cites them; CAMPAIGN_B may re-execute the CERT suites. (ECS-S3-06 G1-OPERATOR-D2-AUDIT-BASIS package; check against the later DP-04/DP-42 rulings first) | Independent audit acceptance for the batch is a roadmap assertion only: no audit report... |
-| EDER-F-0050 | UNKNOWN / MEDIUM | NEW | A for stages without artifacts, B where artifacts exist; never an unscoped independence claim; source-proposed action: Owner to supply audit record references (session id, auditor basis, log digests) or record the acceptances as operator-only/delegated in the checklist. (ECS-S3-06 G1-OPERATOR-D2-AUDIT-BASIS package; check against the later DP-04/DP-42 rulings first) | TRACE-X parent, CERT and P6 acceptance asserted without a cited independent audit artif... |
-| EDER-F-0052 | CONDITIONS / MEDIUM | NEW | A for stages without artifacts, B where artifacts exist; never an unscoped independence claim; source-proposed action: Operator/ARCH-FREEZE owner states which wording governs: amend 2.0.3 and L499 to name PROD-Q [x]-scoped plus a tracked live-slice item, or revert the checkbox; add stage rows/checkboxes for PROD-Q-P1 and PROD-Q-R1. (ECS-S3-06 G1-OPERATOR-D2-AUDIT-BASIS package; check against the later DP-04/DP-42 rulings first) | PROD-Q parent [x] CLOSED contradicts roadmap 2.0.3 and ARCH-FREEZE exception wording; o... |
-| EDER-F-0063 | CONDITIONS / MEDIUM | NEW | A for stages without artifacts, B where artifacts exist; never an unscoped independence claim; source-proposed action: Operator to record an explicit ruling on C5 and C8 (accept or void) and have the roadmap status re-confirmed against it. (ECS-S3-06 G1-OPERATOR-D2-AUDIT-BASIS package; check against the later DP-04/DP-42 rulings first) | MCP-SERVER-X formal closure took effect without a recorded operator ruling on condition... |
-| EDER-F-0069 | CONDITIONS / LOW | NEW | A for stages without artifacts, B where artifacts exist; never an unscoped independence claim; source-proposed action: Archive the log under iiac_evidence or restate it as E1; operator to settle G-SKILL. (ECS-S3-06 G1-OPERATOR-D2-AUDIT-BASIS package; check against the later DP-04/DP-42 rulings first) | PRE-ENT W6 cross-audit evidence is uncommitted local scratch; SKILL-X blocker G-SKILL c... |
-| EDER-F-0070 | CONDITIONS / MEDIUM | NEW | A for stages without artifacts, B where artifacts exist; never an unscoped independence claim; source-proposed action: Roadmap owner cites the audit artifacts (report, auditor/session, digest) per stage, or records an explicit scoped acceptance of these historical closures; Campaign B may re-execute the named gates. (ECS-S3-06 G1-OPERATOR-D2-AUDIT-BASIS package; check against the later DP-04/DP-42 rulings first) | Independent-audit acceptance of 11 historical closures rests on roadmap ledger sentence... |
-| EDER-F-0077 | CONDITIONS / LOW | NEW | A for stages without artifacts, B where artifacts exist; never an unscoped independence claim; source-proposed action: Parent decides whether a historical-acceptance basis statement is needed for ARCH-FREEZE entry. (ECS-S3-06 G1-OPERATOR-D2-AUDIT-BASIS package; check against the later DP-04/DP-42 rulings first) | Independence basis of closure acceptance is a bare phrase in all eight stages: external... |
-| EDER-F-0079 | BLOCKS / MEDIUM | NEW | A for stages without artifacts, B where artifacts exist; never an unscoped independence claim; source-proposed action: Owner attaches the actual audit records (or an operator ratification of the historical acceptance) per closing SHA, or ROADMAP-REPLAY-X / EBH-7 Protocol 03 explicitly re-accepts the 28 FRZ rows with a named independence basis. (ECS-S3-06 G1-OPERATOR-D2-AUDIT-BASIS package; check against the later DP-04/DP-42 rulings first) | Independent acceptance of CONFIG-X, COMPAT-X and TENANT-X (and their children) is asser... |
-| EDER-F-0152 | CONDITIONS / LOW | NEW | A for stages without artifacts, B where artifacts exist; never an unscoped independence claim; source-proposed action: Operator decides whether LKW proof receipts may be cited as certification evidence before the provenance fields exist; until then cite them only as historical evidence. (ECS-S3-06 G1-OPERATOR-D2-AUDIT-BASIS package; check against the later DP-04/DP-42 rulings first) | ProofReceipt provenance invariants (source revision, dirty state, environment fingerpri... |
 | EDER-F-0196 | CONDITIONS / MEDIUM | NEW | A for stages without artifacts, B where artifacts exist; never an unscoped independence claim; source-proposed action: Operator confirms or re-signs the seven answers; owner marks the register rows superseded by the addendum. (ECS-S3-06 G1-OPERATOR-D2-AUDIT-BASIS package; check against the later DP-04/DP-42 rulings first) | HIST open-decision register contradicted by later campaign addendum; answers are delega... |
-| EDER-F-0204 | CONDITIONS / MEDIUM | NEW | A for stages without artifacts, B where artifacts exist; never an unscoped independence claim; source-proposed action: Operator to re-affirm the QUAL-X/SKILL-X/route/SSOT decisions in a repo-tracked operator signature, or publish the delegation record under a tracked path with a git SHA. (ECS-S3-06 G1-OPERATOR-D2-AUDIT-BASIS package; check against the later DP-04/DP-42 rulings first) | Delegated certification decisions rest on a gitignored delegation record that does not ... |
 
-## G05-S3-06-PENDING-G2 (15)
+## G05-S3-06-PENDING-G2 (10)
 
 ECS-S3-06 pending: Operator owners, criteria, limitations (D-2).
 
 | Row | Impact / severity | Step | Recommended resolution | Title |
 | --- | --- | --- | --- | --- |
 | EDER-F-0019 | BLOCKS / MEDIUM | NEW | A or C wherever an open owner exists; B only with owner and reopen condition (condition C8: no deferral to obtain a positive verdict); source-proposed action: Name an owner stage and closing evidence path for the live Redis idempotency-ledger run (or record explicit operator acceptance as a scoped limitation) before ARCH-FREEZE; add it to the freeze debt register. (ECS-S3-06 G2-OPERATOR-D2-LIMITATION-OWNER package) | Live Redis behavioral matrix for the idempotency ledger is a self-declared freeze debt ... |
-| EDER-F-0087 | CONDITIONS / INFO | NEW | A or C wherever an open owner exists; B only with owner and reopen condition (condition C8: no deferral to obtain a positive verdict); source-proposed action: Keep the limitations visible in the ARCH-FREEZE handoff; decide at freeze whether OPEN-BP-01 must be live or may remain compensating. (ECS-S3-06 G2-OPERATOR-D2-LIMITATION-OWNER package) | Accepted scoped limitations behind PASS rows: no live branch protection (FRZ-AUD-10), q... |
-| EDER-F-0165 | CONDITIONS / MEDIUM | NEW | A or C wherever an open owner exists; B only with owner and reopen condition (condition C8: no deferral to obtain a positive verdict); source-proposed action: Mark envelopes as pre-D7 in the freeze packet, or re-run the P5/P6 physical batch at the integrated baseline. Fix the A5 surface derivation for doc-pin cert SHAs. (ECS-S3-06 G2-OPERATOR-D2-LIMITATION-OWNER package) | DIST-SCALE-X envelopes measured on queue/scheduler code that has since changed substant... |
 | EDER-F-0187 | UNKNOWN / MEDIUM | NEW | A or C wherever an open owner exists; B only with owner and reopen condition (condition C8: no deferral to obtain a positive verdict); source-proposed action: Give each a closure criterion and owner decision or accept explicitly as scoped limitation. (ECS-S3-06 G2-OPERATOR-D2-LIMITATION-OWNER package) | Open owned gaps without closure criterion inside frozen scope (EBH-7 gap register) |
 | EDER-F-0189 | UNKNOWN / LOW | NEW | A or C wherever an open owner exists; B only with owner and reopen condition (condition C8: no deferral to obtain a positive verdict); source-proposed action: Name the receiving owner/record for each deferral. (ECS-S3-06 G2-OPERATOR-D2-LIMITATION-OWNER package) | Delegated or deferred EBH-7 obligations lack evidenced acceptance by the target owner |
 | EDER-F-0193 | CONDITIONS / MEDIUM | NEW | A or C wherever an open owner exists; B only with owner and reopen condition (condition C8: no deferral to obtain a positive verdict); source-proposed action: Per-row re-verdict in the P9 debt register: close, or convert to explicit Operator-accepted exceptions with owner and reopen condition. (ECS-S3-06 G2-OPERATOR-D2-LIMITATION-OWNER package) | 43 PDC gap rows are still OPEN at the baseline while PDC-X P8 is PARTIAL_EXACT_BLOCKERS... |
@@ -143,19 +147,15 @@ ECS-S3-06 pending: Operator owners, criteria, limitations (D-2).
 | EDER-F-0197 | CONDITIONS / MEDIUM | NEW | A or C wherever an open owner exists; B only with owner and reopen condition (condition C8: no deferral to obtain a positive verdict); source-proposed action: Reassign each item to an open owner or record an explicit accepted-limitation decision before ARCH-FREEZE. (ECS-S3-06 G2-OPERATOR-D2-LIMITATION-OWNER package) | Queued HIST work is owned by the ENT-AUDIT-X stream, which is CLOSED at baseline |
 | EDER-F-0202 | BLOCKS / LOW | NEW | A or C wherever an open owner exists; B only with owner and reopen condition (condition C8: no deferral to obtain a positive verdict); source-proposed action: Assign a named owner and ticket id, or an explicit accepted-limitation record, to each. (ECS-S3-06 G2-OPERATOR-D2-LIMITATION-OWNER package) | Open or deferred entries with no owner, ticket or justification |
 | EDER-F-0206 | BLOCKS / MEDIUM | NEW | A or C wherever an open owner exists; B only with owner and reopen condition (condition C8: no deferral to obtain a positive verdict); source-proposed action: Operator to approve or reject OD-EBH5-05; give F02-14 an owner and exit condition; confirm no open Class C items in DUP_X_FINDINGS_REGISTER. (ECS-S3-06 G2-OPERATOR-D2-LIMITATION-OWNER package) | Open or merely recommended operator decisions persist inside closed SCOPED stages (EBH-... |
-| EDER-F-0215 | CONDITIONS / MEDIUM | NEW | A or C wherever an open owner exists; B only with owner and reopen condition (condition C8: no deferral to obtain a positive verdict); source-proposed action: Owners confirm that each chain ends at a stage that owns the concern; the PDC-X D7 drain-seam chain (R014) is the clearest case. (ECS-S3-06 G2-OPERATOR-D2-LIMITATION-OWNER package) | 45 obligation carry-forward chains are longer than one hop or end at a CLOSED / post-fr... |
 | EDER-F-0228 | NONE / LOW | NEW | A or C wherever an open owner exists; B only with owner and reopen condition (condition C8: no deferral to obtain a positive verdict); source-proposed action: State tenant/retention/failure ownership or declare the proof store out of tenant scope. (ECS-S3-06 G2-OPERATOR-D2-LIMITATION-OWNER package) | PROOF_RECEIPTS has no lifecycle/retention, failure/recovery or tenant/security rules |
 | EDER-F-0230 | NONE / LOW | NEW | A or C wherever an open owner exists; B only with owner and reopen condition (condition C8: no deferral to obtain a positive verdict); source-proposed action: Add concerns or document them as satellite domains. (ECS-S3-06 G2-OPERATOR-D2-LIMITATION-OWNER package) | Domains whose packages are outside the A4 concern list (DOCUMENTED_DOMAIN_OUTSIDE_CONCE... |
-| EDER-F-0233 | BLOCKS / MEDIUM | NEW | A or C wherever an open owner exists; B only with owner and reopen condition (condition C8: no deferral to obtain a positive verdict); source-proposed action: Track reopen conditions in PDC-X; refresh the status line. (ECS-S3-06 G2-OPERATOR-D2-LIMITATION-OWNER package) | ARTIFACT_LIFECYCLE declared exceptions: runtime dormant in shipped hosts, retention not... |
-| EDER-F-0238 | BLOCKS / LOW | NEW | A or C wherever an open owner exists; B only with owner and reopen condition (condition C8: no deferral to obtain a positive verdict); source-proposed action: Carry R-P8-01 and R-P7-04/06 into the ARCH-FREEZE handoff as explicit conditions; production auth bypass proof stays with PROD-Q. (ECS-S3-06 G2-OPERATOR-D2-LIMITATION-OWNER package) | MCP-SERVER-X is closed with no FRZ mapping and open scoped limitations on identity and ... |
 
-## G05-S3-06-PENDING-G3 (2)
+## G05-S3-06-PENDING-G3 (1)
 
 ECS-S3-06 pending: ARCH-FREEZE owner.
 
 | Row | Impact / severity | Step | Recommended resolution | Title |
 | --- | --- | --- | --- | --- |
-| EDER-F-0071 | CONDITIONS / MEDIUM | NEW | A, or B where the finding states a required gate; C only via D-2; source-proposed action: Owner supplies the acceptance artifact or aligns the record and roadmap to one status. (ECS-S3-06 G3-ARCH-FREEZE-OWNER package) | HARNESS-W4 closure contradicts its own cited record (READY FOR AUDIT, not CLOSED) |
 | EDER-F-0162 | NONE / INFO | NEW | A, or B where the finding states a required gate; C only via D-2; source-proposed action: Add a per-stage 'gate files + enforcement files' list to closure rows so drift can be computed mechanically. (ECS-S3-06 G3-ARCH-FREEZE-OWNER package) | Closed stages leave no re-open trail: EBH-4 R1 gate was red after closure and 14 of 23 ... |
 
 ## G06-DECISION-MAPPED (5)

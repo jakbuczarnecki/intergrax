@@ -13,6 +13,8 @@ from tests.qualification.roadmap_replay_x._ec03_prod_delta import (
     EC03_LKW_POLICY_WIRING_PATH,
     EC03_LKW_REPLAY_QUALIFICATION_HEAD,
     EC03_REPLAY_QUALIFICATION_HEAD,
+    EC03_RESIDUAL_SETTLEMENT_HEAD,
+    EC03_SETTLED_RESIDUAL_PATHS,
     ec03_accepted_prod_delta_batches,
     ec03_residual_scoped_paths,
 )
@@ -39,6 +41,7 @@ _ALLOWED_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         W06_EQO_REPLAY_QUALIFICATION_HEAD,
         EC03_REPLAY_QUALIFICATION_HEAD,
         EC03_LKW_REPLAY_QUALIFICATION_HEAD,
+        EC03_RESIDUAL_SETTLEMENT_HEAD,
     }
 )
 _DUP_X_PIN = "a7d83925b375b5f08eb0f175ced2c17fa026bba9"
@@ -95,11 +98,12 @@ _EC03_ROWS: list[ProdDeltaDisposition] = []
 for batch in ec03_accepted_prod_delta_batches():
     *batch_paths, disposition, regression_evidence = batch
     for path in batch_paths:
-        qual_head = (
-            EC03_LKW_REPLAY_QUALIFICATION_HEAD
-            if path == EC03_LKW_POLICY_WIRING_PATH
-            else EC03_REPLAY_QUALIFICATION_HEAD
-        )
+        if path == EC03_LKW_POLICY_WIRING_PATH:
+            qual_head = EC03_LKW_REPLAY_QUALIFICATION_HEAD
+        elif path in EC03_SETTLED_RESIDUAL_PATHS:
+            qual_head = EC03_RESIDUAL_SETTLEMENT_HEAD
+        else:
+            qual_head = EC03_REPLAY_QUALIFICATION_HEAD
         _EC03_ROWS.append(
             ProdDeltaDisposition(
                 path=path,
@@ -155,7 +159,10 @@ def scoped_prod_delta_disposition_violations(repo: Path) -> tuple[str, ...]:
             if row.path == EC03_LKW_POLICY_WIRING_PATH:
                 if row.qualification_head_sha != EC03_LKW_REPLAY_QUALIFICATION_HEAD:
                     violations.append(f"wrong_qualification_head:{row.path}")
-            elif row.qualification_head_sha == EC03_LKW_REPLAY_QUALIFICATION_HEAD:
+            elif row.path in EC03_SETTLED_RESIDUAL_PATHS:
+                if row.qualification_head_sha != EC03_RESIDUAL_SETTLEMENT_HEAD:
+                    violations.append(f"wrong_qualification_head:{row.path}")
+            elif row.qualification_head_sha in {EC03_LKW_REPLAY_QUALIFICATION_HEAD, EC03_RESIDUAL_SETTLEMENT_HEAD}:
                 violations.append(f"wrong_qualification_head:{row.path}")
             elif row.qualification_head_sha not in _ALLOWED_QUALIFICATION_HEADS:
                 violations.append(f"wrong_qualification_head:{row.path}")
