@@ -133,6 +133,8 @@ _POLICYRULESPROFILE_NOT_PROJECTED: Mapping[str, str] = MappingProxyType(
 
 _ADAPTIVEPROFILE_NOT_PROJECTED: Mapping[str, str] = MappingProxyType(
     {
+        # Intended consumer only: the verifier takes a BusinessOutcomeWebhookConfig from its caller and never reads
+        # this profile field, and no production module constructs it (open product gap, AFS-W2-09 NT-13).
         "business_outcome_webhook": _shared_module("business_outcome_webhook_verifier"),
     },
 )

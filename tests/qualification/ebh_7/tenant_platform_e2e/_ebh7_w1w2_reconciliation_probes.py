@@ -116,8 +116,11 @@ class _Out(BaseModel):
 
 
 class _Handler(ToolHandler[_In, _Out]):
+    calls: int = 0
+
     def execute(self, request: ToolExecutionRequest[_In]) -> _Out:
         _ = request
+        self.calls += 1
         return _Out(n=1)
 
 
@@ -125,7 +128,8 @@ async def probe_tool_runtime_invoke_chain_cross_tenant_denied() -> None:
     """ToolRuntime.invoke → configured invoker; cross-tenant via ToolInvocationContext @ invoker."""
     tool_id = "ebh7.reconciliation.tool"
     registry = ToolRegistry()
-    registry.register(tools_agent_make_contract(tool_id, _In, _Out), _Handler())
+    handler = _Handler()
+    registry.register(tools_agent_make_contract(tool_id, _In, _Out), handler)
     invoker = RuntimeToolInvoker(
         registry=registry,
         executor=RegistryToolExecutor(registry),
@@ -183,6 +187,7 @@ async def probe_tool_runtime_invoke_chain_cross_tenant_denied() -> None:
         )
         with pytest.raises(ToolScopeViolationError):
             invoker.invoke(state=state, agent_id="agent-ebh7", request=exec_request)
+        assert handler.calls == 0, "the tool side effect must not run for a foreign tenant"
 
     with (
         patch(

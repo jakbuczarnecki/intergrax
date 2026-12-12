@@ -44,13 +44,44 @@ _PROJECTIONS = {
     "adaptive": boundary.ADAPTIVE_PROJECTION,
 }
 
-# Not consumed by any production module: a product gap (reported, not fixed here).
+# Pinned product gaps (reported, not fixed here):
+# * ``_UNCONSUMED``: the named module never reads the field from a profile at all.
+# * ``_NO_PRODUCTION_CALLER``: the named module reads the field, but no production module imports it (only tests
+#   and maintenance scripts do), so the value is not enforced in a running host.
 _UNCONSUMED = {("adaptive", "business_outcome_webhook")}
+_NO_PRODUCTION_CALLER = {
+    ("adaptive", "business_outcome_webhook"),
+    ("cost", "tenant_fairness_quotas_enabled"),
+    ("reliability", "delegated_invocation_correlation_durability"),
+}
+_PRODUCT_ROOTS = ("intergrax", "agents", "applications")
+
+
+def _source_reads_field(source: str, field: str) -> bool:
+    """True when the source loads (``ast.Load``) an attribute of that name; a store or a keyword does not count."""
+    return any(
+        isinstance(node, ast.Attribute) and node.attr == field and isinstance(node.ctx, ast.Load)
+        for node in ast.walk(ast.parse(source))
+    )
 
 
 def _consumer_reads_field(module_file: str, field: str) -> bool:
-    tree = ast.parse((_SHARED / module_file).read_text(encoding="utf-8"))
-    return any(isinstance(node, ast.Attribute) and node.attr == field for node in ast.walk(tree))
+    return _source_reads_field((_SHARED / module_file).read_text(encoding="utf-8"), field)
+
+
+def _production_importers(module_file: str) -> list[str]:
+    """Production modules that import the consumer (the boundary table only names it as a string)."""
+    stem = module_file.removesuffix(".py")
+    needles = (f"_shared.{stem}", f"_shared import {stem}")
+    importers: list[str] = []
+    for root in _PRODUCT_ROOTS:
+        for path in (_REPO_ROOT / root).rglob("*.py"):
+            if path.name in {module_file, "runtime_boundary_adapters.py"}:
+                continue
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            if any(needle in text for needle in needles):
+                importers.append(path.relative_to(_REPO_ROOT).as_posix())
+    return importers
 
 
 def _all_pairs() -> list[tuple[str, str, str]]:
@@ -66,10 +97,20 @@ def test_every_not_projected_value_is_read_by_its_named_consumer_except_the_pinn
     assert unconsumed == _UNCONSUMED
 
 
+def test_every_named_consumer_has_a_production_caller_except_the_pinned_gaps() -> None:
+    without_caller = {(name, field) for name, field, module in _all_pairs() if not _production_importers(module)}
+    assert without_caller == _NO_PRODUCTION_CALLER
+
+
+def test_consumer_check_is_a_load_read_not_any_attribute() -> None:
+    assert not _source_reads_field("def f(obj):\n    obj.flag = 1\n    return Config(flag=2)\n", "flag")
+    assert _source_reads_field("def f(obj):\n    return obj.flag\n", "flag")
+
+
 def test_pinned_gap_has_no_production_caller() -> None:
     hits = [
         path.relative_to(_REPO_ROOT).as_posix()
-        for root in ("intergrax", "agents", "applications")
+        for root in _PRODUCT_ROOTS
         for path in (_REPO_ROOT / root).rglob("*.py")
         if "BusinessOutcomeWebhookVerifier(" in path.read_text(encoding="utf-8", errors="ignore")
         and path.name != "business_outcome_webhook_verifier.py"

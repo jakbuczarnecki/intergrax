@@ -35,8 +35,11 @@ def tracked_run_problem(returncode: int, output: str) -> str:
             f"{counts['skipped']} mapped test(s) were skipped; a skipped node is not a PASS "
             "(install the optional extra the node needs, for example --extra llm-langchain-ollama)"
         )
-    if counts.get("deselected", 0) and not counts.get("passed", 0):
-        return "the mapped node was deselected"
+    if counts.get("deselected", 0):
+        return f"{counts['deselected']} mapped test(s) were deselected; a partly deselected node is not a PASS"
+    for outcome in ("xfailed", "xpassed"):
+        if counts.get(outcome, 0):
+            return f"{counts[outcome]} mapped test(s) ended {outcome}; an expected-failure outcome is not a PASS"
     if not counts.get("passed", 0):
         return "no mapped test was collected and passed (summary: " + (output.strip().splitlines() or [""])[-1] + ")"
     return ""
@@ -79,6 +82,20 @@ def test_run_that_collected_nothing_is_rejected() -> None:
     assert tracked_run_problem(0, "no tests ran in 0.01s")
     assert tracked_run_problem(0, "1 deselected in 0.01s")
     assert tracked_run_problem(0, "")
+
+
+def test_partial_deselection_is_rejected() -> None:
+    problem = tracked_run_problem(0, "3 passed, 1 deselected in 0.40s")
+    assert "deselected" in problem
+
+
+def test_xfailed_run_is_rejected() -> None:
+    assert "xfailed" in tracked_run_problem(0, "2 passed, 1 xfailed in 0.40s")
+    assert "xfailed" in tracked_run_problem(0, "1 xfailed in 0.10s")
+
+
+def test_xpassed_run_is_rejected() -> None:
+    assert "xpassed" in tracked_run_problem(0, "2 passed, 1 xpassed in 0.40s")
 
 
 def test_failing_run_is_rejected_and_clean_pass_is_accepted() -> None:

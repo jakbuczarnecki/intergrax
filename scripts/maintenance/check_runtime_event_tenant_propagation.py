@@ -136,6 +136,8 @@ def _parse(path: Path) -> tuple[ast.AST | None, str]:
         return ast.parse(path.read_text(encoding="utf-8"), filename=relative), relative
     except SyntaxError as error:
         return None, f"{relative}:{error.lineno}: invalid Python syntax"
+    except (OSError, UnicodeDecodeError):
+        return None, f"{relative}: unreadable product file (the gate fails closed)"
 
 
 def _check_tree(tree: ast.AST, relative: str, factories: frozenset[str]) -> list[str]:
@@ -167,8 +169,9 @@ def _is_scanned(path: Path, root: Path) -> bool:
     return not any(part in _SKIPPED_DIR_NAMES for part in parts[:-1]) and not parts[-1].startswith("test_")
 
 
-def _product_files(roots: Sequence[Path]) -> list[tuple[Path, str]]:
-    files: list[tuple[Path, str]] = []
+def _product_files(roots: Sequence[Path]) -> list[tuple[Path, str | None]]:
+    """(path, text); text is None when the file cannot be read, so the gate reports it instead of skipping it."""
+    files: list[tuple[Path, str | None]] = []
     for root in roots:
         if not root.is_dir():
             continue
@@ -178,7 +181,7 @@ def _product_files(roots: Sequence[Path]) -> list[tuple[Path, str]]:
             try:
                 files.append((path, path.read_text(encoding="utf-8")))
             except (OSError, UnicodeDecodeError):
-                continue
+                files.append((path, None))
     return files
 
 
@@ -191,6 +194,9 @@ def _parsed_files(roots: Sequence[Path]) -> list[tuple[Path, ast.AST | None, str
     """(path, tree or None when unparsable, text); files that cannot matter are not parsed."""
     out: list[tuple[Path, ast.AST | None, str]] = []
     for path, text in _product_files(roots):
+        if text is None:
+            out.append((path, None, ""))
+            continue
         if "tenant_id" not in text and "RuntimeEvent" not in text:
             continue
         try:

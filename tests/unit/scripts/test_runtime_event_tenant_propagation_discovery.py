@@ -145,3 +145,11 @@ def test_aliased_runtime_event_import_is_still_checked(scratch_root: Path, capsy
     assert discover_emitter_files((scratch_root,)) == (aliased,)
     assert main(roots=(scratch_root,)) == 1
     assert f"{aliased.relative_to(REPO_ROOT).as_posix()}:4: RuntimeEvent missing tenant_id=" in capsys.readouterr().out
+
+
+def test_unreadable_product_file_fails_the_gate_closed(scratch_root: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    broken = scratch_root / "pkg" / "unreadable.py"
+    broken.write_bytes(b"# \xff\xfe not utf-8\nRuntimeEvent(tenant_id=1)\n")
+    assert broken in discover_emitter_files((scratch_root,))
+    assert main(roots=(scratch_root,)) == 1
+    assert f"{broken.relative_to(REPO_ROOT).as_posix()}: unreadable product file" in capsys.readouterr().out
