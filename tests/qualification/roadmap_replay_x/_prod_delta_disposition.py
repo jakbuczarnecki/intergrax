@@ -38,6 +38,8 @@ from tests.qualification.roadmap_replay_x._afs_w3_22_prod_delta import (
     AFS_W3_22_QUALIFICATION_HEAD,
     AFS_W3_22_ROUTING_PROD_DELTA_BATCHES,
     AFS_W3_22_ROUTING_QUALIFICATION_HEAD,
+    ECS_S5_39_MRP_PROD_DELTA_BATCHES,
+    ECS_S5_39_MRP_QUALIFICATION_HEAD,
 )
 from tests.qualification.roadmap_replay_x._ec03_prod_delta import (
     EC03_LKW_POLICY_WIRING_PATH,
@@ -87,6 +89,7 @@ _ALLOWED_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         AFS_W2_08_P19_QUALIFICATION_HEAD,
         AFS_W3_22_QUALIFICATION_HEAD,
         AFS_W3_22_ROUTING_QUALIFICATION_HEAD,
+        ECS_S5_39_MRP_QUALIFICATION_HEAD,
         AFS_W2_08_GUARDS_QUALIFICATION_HEAD,
         ECS_S5_13_RES_QUALIFICATION_HEAD,
     }
@@ -263,6 +266,18 @@ for batch in AFS_W3_22_ROUTING_PROD_DELTA_BATCHES:
                 disposition=disposition,
                 regression_evidence=regression_evidence,
                 qualification_head_sha=AFS_W3_22_ROUTING_QUALIFICATION_HEAD,
+            )
+        )
+
+for batch in ECS_S5_39_MRP_PROD_DELTA_BATCHES:
+    *batch_paths, disposition, regression_evidence = batch
+    for path in batch_paths:
+        _AFS_W3_22_ROWS.append(
+            ProdDeltaDisposition(
+                path=path,
+                disposition=disposition,
+                regression_evidence=regression_evidence,
+                qualification_head_sha=ECS_S5_39_MRP_QUALIFICATION_HEAD,
             )
         )
 

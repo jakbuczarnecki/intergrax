@@ -36,3 +36,18 @@ AFS_W3_22_ROUTING_PROD_DELTA_BATCHES: Final[tuple[tuple[str, ...], ...]] = (
         "applications/local_workspace_application/tests/model_runtime/test_proof_session_routing_tenant.py",
     ),
 )
+
+# Revision of `development` (contains #1668) that this row was checked against. The test file was run on the tree of
+# PR 1706, which contains that revision: 52 passed, 1 failed. The failure,
+# test_orchestration_with_fake_providers, also fails at exactly this revision; it is the open Operator decision O-1
+# of ECS-S5-39-MRP (MRP_QUALIFICATION_VERDICT.md) and is not settled by this row. Not an independent replay.
+ECS_S5_39_MRP_QUALIFICATION_HEAD: Final[str] = "7a0a44e654045366d9d6b6307e7bea71f04d7c52"
+
+ECS_S5_39_MRP_PROD_DELTA_BATCHES: Final[tuple[tuple[str, ...], ...]] = (
+    (
+        "applications/local_workspace_application/tests/model_runtime/test_model_runtime_proof.py",
+        "ECS-S5-39-MRP #1668: test-only composition of trust admission in the model runtime proof tests; no product "
+        "code change; test_orchestration_with_fake_providers stays red on Operator decision O-1",
+        "applications/local_workspace_application/tests/model_runtime/test_model_runtime_proof.py",
+    ),
+)
