@@ -5,9 +5,11 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import cast
 
+from fastapi import FastAPI
 from intergrax.applications._shared.production_process_composition import (
     ProductionProcessComposition,
 )
@@ -27,6 +29,7 @@ from intergrax.hosting.contracts.policies import (
 )
 from intergrax.hosting.contracts.profile import HostedApplicationProfile
 from intergrax.hosting.engine.ports import HostedApplicationRuntime
+
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.hosting.boundary import (
     LOCAL_WORKSPACE_BEFORE_READY_HANDLER_ID,
@@ -38,9 +41,7 @@ from local_workspace_application.hosting.boundary import (
 )
 from local_workspace_application.hosting.runtime import _LocalWorkspaceHostedRuntime
 
-LOCAL_WORKSPACE_HOSTED_FACTORY_ID = (
-    "local_workspace_application.hosting.runtime_factory.v1"
-)
+LOCAL_WORKSPACE_HOSTED_FACTORY_ID = "local_workspace_application.hosting.runtime_factory.v1"
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,6 +52,7 @@ class _LocalWorkspaceRuntimeFactory:
     bind_host: str
     bind_port: int
     process_composition: ProductionProcessComposition
+    on_app_built: Callable[[FastAPI], None] | None = None
 
     def __call__(self, context: HostedApplicationContext) -> HostedApplicationRuntime:
         return _LocalWorkspaceHostedRuntime(
@@ -59,6 +61,7 @@ class _LocalWorkspaceRuntimeFactory:
             bind_host=self.bind_host,
             bind_port=self.bind_port,
             process_composition=self.process_composition,
+            on_app_built=self.on_app_built,
         )
 
 
@@ -66,6 +69,7 @@ def build_local_workspace_hosted_profile(
     *,
     process_composition: ProductionProcessComposition,
     settings: LocalWorkspaceBackendSettings | None = None,
+    on_app_built: Callable[[FastAPI], None] | None = None,
 ) -> HostedApplicationProfile:
     """Build the LKW-owned hosted application profile."""
     resolved_settings = cast(
@@ -80,6 +84,7 @@ def build_local_workspace_hosted_profile(
         bind_host=bind_host,
         bind_port=bind_port,
         process_composition=process_composition,
+        on_app_built=on_app_built,
     )
     boundary = _LocalWorkspaceHostingBoundary()
     before_ready_hook = HostedApplicationHook(

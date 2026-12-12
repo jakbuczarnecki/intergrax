@@ -1,0 +1,226 @@
+{
+  "item": "ECS-S5-31",
+  "part": 1,
+  "specification": "docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md",
+  "base_revision": "cee8531e6b5f5fafca20ce15b47c2d618cd861a4",
+  "classification_input": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-30/SURFACE_CLASSIFICATION.json",
+  "claims": "binding only: no requalification is completed here, no qualification status is changed, no PT-Q gate is rerun",
+  "ladder_state": {
+    "file": "docs/project/maintainers/qualification/ARCH_FREEZE_SHA_LADDER.md",
+    "lines": [26, 27, 28, 29],
+    "quote": "NOT SET",
+    "meaning": "G2, R, FCS and M3 are not set; every owner task below is therefore open or planned"
+  },
+  "spec_arch": "docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md",
+  "surfaces": [
+    {
+      "surface": "TOOL-LIFE-X", "class": "FULL_REQUAL_REQUIRED", "binding": "BOUND",
+      "owner_tasks": ["AFS-W6-03", "AFS-W6-13", "AFS-W7-17"],
+      "evidence": [
+        {"file": "docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md", "line": 1004, "quote": "TOOL-LIFE-X RA-1 independent re-audit at a pinned SHA"},
+        {"file": "docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md", "line": 1489, "quote": "TOOL-LIFE-X"}
+      ],
+      "status": "planned, not started (M3 NOT SET, no AFS-W6 result record merged)",
+      "classification_note": "ECS-S5-30 text 'review NOT ACCEPTED (D-1)' is stale: ECS-S5-34 INDEPENDENT_REVIEW_TOOL_LIFE_X_RECHECK.md ACCEPTED at f3ae49ef4; 2 product files changed in the path set since."
+    },
+    {
+      "surface": "SKILL-X", "class": "FULL_REQUAL_REQUIRED", "binding": "BLOCKED",
+      "owner_tasks": [],
+      "evidence": [
+        {"file": "docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md", "line": 1095, "quote": "SKILL-X, TOOL-LIFE-X, DIST-SCALE-X"}
+      ],
+      "blocker": {
+        "missing_input": "an ARCH-FREEZE task that produces an independent SKILL-X verdict at a current revision; AFS-W6-13 names SKILL-X only as a legacy ref and depends on W6-03, 04, 06, 08, 11, none of which audits SKILL-X; MEP-AF2 fix lists carry no SKILL-X gate",
+        "owner": "ARCH-FREEZE program owner (Operator decision on adding or assigning the task)",
+        "revision": "ECS-S5-34 INDEPENDENT_REVIEW_SKILL_X_RECHECK_2.md ACCEPTED with residuals at 91a3b0bad; current base cee8531e6",
+        "unblocking_input": "a delivery-specification task or Operator statement naming who audits SKILL-X (G-SKILL scoped limitation, roadmap line 412) at M3"
+      },
+      "classification_note": "ECS-S5-30 names PT-Q12; PT-Q12 (AFS-W6-07) is family verification suites and does not name SKILL-X."
+    },
+    {
+      "surface": "DIST-SCALE-X", "class": "FULL_REQUAL_REQUIRED", "binding": "BOUND",
+      "owner_tasks": ["AFS-W6-03", "AFS-W6-13"],
+      "evidence": [
+        {"file": "docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md", "line": 1004, "quote": "DIST-SCALE-X independent audit at the scoped ceiling (no 14400 s soak)"}
+      ],
+      "status": "planned, not started",
+      "classification_note": "ECS-S5-30 missing input 'WL-7 14400 s run evidence' conflicts with AFS-W6-03 (scoped ceiling, no soak). ECS-S5-34 review NOT ACCEPTED at 889c64e6e; 1 product file changed in the path set since."
+    },
+    {
+      "surface": "TENANT-X", "class": "FULL_REQUAL_REQUIRED", "binding": "BOUND",
+      "owner_tasks": ["AFS-W6-06", "AFS-W5-01", "AFS-W7-06"],
+      "evidence": [
+        {"file": "docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md", "line": 1031, "quote": "TENANT-X with TEN-REVAL inputs"},
+        {"file": "docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md", "line": 859, "quote": "TENANT-X delta gate"}
+      ],
+      "status": "planned, not started"
+    },
+    {
+      "surface": "CONFIG-X", "class": "FULL_REQUAL_REQUIRED", "binding": "ROW_BOUND_SURFACE_BLOCKED",
+      "owner_tasks": ["AFS-W6-05", "AFS-W6-07", "AFS-W7-02", "AFS-W7-05"],
+      "evidence": [
+        {"file": "docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md", "line": 1471, "quote": "FRZ-CFG-01"}
+      ],
+      "status": "FRZ rows planned; no task accepts the surface-level CONFIG-X recertification",
+      "blocker": {
+        "missing_input": "a task whose acceptance is the CONFIG-X surface verdict (the tasks accept FRZ rows by family)",
+        "owner": "ARCH-FREEZE program owner",
+        "revision": "M3 (NOT SET)",
+        "unblocking_input": "AFS-W7-05 historical-PASS requalification recorded with a CONFIG-X row, or an Operator decision that row acceptance equals surface acceptance"
+      }
+    },
+    {
+      "surface": "GOV-X", "class": "FULL_REQUAL_REQUIRED", "binding": "ROW_BOUND_SURFACE_BLOCKED",
+      "owner_tasks": ["AFS-W6-05", "AFS-W6-07", "AFS-W7-02", "AFS-W7-05"],
+      "evidence": [
+        {"file": "docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md", "line": 1409, "quote": "GOV-X2"}
+      ],
+      "status": "31 FRZ rows planned; no task accepts the GOV-X / GOV-X2 surface recertification",
+      "blocker": {
+        "missing_input": "a task whose acceptance is the GOV-X surface verdict",
+        "owner": "ARCH-FREEZE program owner",
+        "revision": "M3 (NOT SET)",
+        "unblocking_input": "AFS-W7-05 / AFS-W7-02 result records naming GOV-X, or an Operator decision on row-equals-surface"
+      }
+    },
+    {
+      "surface": "CTRL-X", "class": "FULL_REQUAL_REQUIRED", "binding": "ROW_BOUND_SURFACE_BLOCKED",
+      "owner_tasks": ["AFS-W6-05", "AFS-W6-07", "AFS-W7-02", "AFS-W7-05", "AFS-W7-12", "AFS-W7-17"],
+      "evidence": [
+        {"file": "docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md", "line": 1489, "quote": "CTRL-X"}
+      ],
+      "status": "40 FRZ rows planned; no task accepts the CTRL-X surface recertification",
+      "blocker": {
+        "missing_input": "a task whose acceptance is the CTRL-X surface verdict",
+        "owner": "ARCH-FREEZE program owner",
+        "revision": "M3 (NOT SET)",
+        "unblocking_input": "AFS-W7-05 / AFS-W7-17 result records naming CTRL-X, or an Operator decision on row-equals-surface"
+      }
+    },
+    {
+      "surface": "TRACE-X", "class": "FULL_REQUAL_REQUIRED", "binding": "BOUND",
+      "owner_tasks": ["AFS-W6-05", "AFS-W5-01", "AFS-W7-12"],
+      "evidence": [
+        {"file": "docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md", "line": 1022, "quote": "STATE-X and TRACE-X requalified"},
+        {"file": "docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md", "line": 1426, "quote": "TRACE-X"}
+      ],
+      "status": "planned, not started"
+    },
+    {
+      "surface": "STATE-X", "class": "FULL_REQUAL_REQUIRED", "binding": "BOUND",
+      "owner_tasks": ["AFS-W6-05", "AFS-W5-01", "AFS-W7-05"],
+      "evidence": [
+        {"file": "docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md", "line": 1022, "quote": "STATE-X and TRACE-X requalified"},
+        {"file": "docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md", "line": 859, "quote": "COMPAT/STATE classification"}
+      ],
+      "status": "planned, not started"
+    },
+    {
+      "surface": "COMPAT-X", "class": "FULL_REQUAL_REQUIRED", "binding": "ROW_BOUND_SURFACE_BLOCKED",
+      "owner_tasks": ["AFS-W2-05", "AFS-W7-07", "AFS-W7-05"],
+      "evidence": [
+        {"file": "docs/project/maintainers/qualification/ARCH_FREEZE_WBS_AND_DEPENDENCY_DAG.md", "line": 58, "quote": "T-B7-CMP-REVAL"}
+      ],
+      "status": "FRZ-CMP-01..08 planned (AFS-W7-07); surface verdict not accepted by a task",
+      "blocker": {
+        "missing_input": "F1: 11 failing COMPAT-X event-evolution gates (unclassified persistence append intergrax/skills/host_lifecycle.py:66, origin 3bf1fa0af); ECS-S2-01-RP2 independent verdict FAIL on origin/ecs-s2-01-rp2 (31ac76471) and the RP2 fix not merged",
+        "owner": "ECS-S2-01 (F1 classification landed as #1714, d2e2a6797; the gates and re-pin need a rerun after it) then ECS-S5-31-RR",
+        "revision": "d2e2a6797 or later",
+        "unblocking_input": "the 15 compat-x event-evolution files green at a revision containing #1714, then AFS-W7-07 CMP-REVAL"
+      }
+    },
+    {
+      "surface": "EBH-5/6/7", "class": "FULL_REQUAL_REQUIRED", "binding": "PARTLY_BOUND_PARTLY_BLOCKED",
+      "owner_tasks": ["AFS-W6-11", "AFS-W6-13", "AFS-W5-10", "AFS-W7-04", "AFS-W7-18"],
+      "evidence": [
+        {"file": "docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md", "line": 1076, "quote": "EBH-7 final pin"},
+        {"file": "docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md", "line": 1405, "quote": "EBH-7"}
+      ],
+      "status": "EBH-7: AFS-W6-11 planned (this pin is M3). EBH-5 and EBH-6: FRZ row ownership only, no task requalifies them as a surface",
+      "blocker": {
+        "missing_input": "EBH-5, EBH-6: a surface-level requalification task; EBH-5/6/7: lost artefacts (ROADMAP_REPLAY_X_B6_R2_FINAL_AUDIT.zip and 44/480/32 logs, A2-030 b); EBH-7: the whole tests/qualification/ebh_7 directory (42 files) never green at a recent revision (A2-030 d)",
+        "owner": "ARCH-FREEZE program owner / Operator",
+        "revision": "M3 (NOT SET); last tracked ebh_7 runs red (14 failed/365 passed; 16 failed/341 passed)",
+        "unblocking_input": "Operator-mode or CI run of the ebh_7 directory at a pinned revision; originals with digests or reruns bound to ECS-S6-01"
+      }
+    },
+    {
+      "surface": "ENT-AUDIT-X", "class": "FULL_REQUAL_REQUIRED", "binding": "BOUND",
+      "owner_tasks": ["AFS-W6-08", "AFS-W6-07", "AFS-W7-02"],
+      "evidence": [
+        {"file": "docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md", "line": 1052, "quote": "ENT-AUDIT-X CLOSED per N3"},
+        {"file": "docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md", "line": 1040, "quote": "ENT-AUDIT-X Population E"}
+      ],
+      "status": "planned, not started; AFS-W6-08 depends on AFS-W4-04 and AFS-W3G-08",
+      "classification_note": "ECS-S5-30 names only PT-Q13; AFS-W6-08 is the owner."
+    },
+    {
+      "surface": "IIAC", "class": "FULL_REQUAL_REQUIRED", "binding": "BOUND",
+      "owner_tasks": ["AFS-W4-01", "AFS-W4-02"],
+      "evidence": [
+        {"file": "docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md", "line": 775, "quote": "IIAC IN_FORCE bound to G2"},
+        {"file": "docs/project/maintainers/qualification/arch_freeze_program/KNOWN_RED_REGISTER.md", "line": 80, "quote": "KR-08"}
+      ],
+      "status": "planned (entry G2, NOT SET); KR-08 EXPECTED-RED-UNTIL AFS-W4-02",
+      "classification_note": "ECS-S5-30 names PT-Q11; AFS-W4-01 (independent wave and IIAC delta audit) and AFS-W4-02 are the owners."
+    },
+    {
+      "surface": "MCP-SERVER-X", "class": "FULL_REQUAL_REQUIRED", "binding": "BOUND",
+      "owner_tasks": ["AFS-W6-06", "AFS-W6-13"],
+      "evidence": [
+        {"file": "docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md", "line": 1031, "quote": "MCP-SERVER-X delta qualified"}
+      ],
+      "status": "planned, not started",
+      "classification_note": "ECS-S5-30 says the P8 terminal verification report exists only on branch mcp-p8-closure; the report is on development (commit 051178472) and that branch is not on origin."
+    },
+    {
+      "surface": "DUP-X", "class": "TARGETED_REPLAY", "binding": "REPLAYED",
+      "owner_tasks": ["AFS-W6-04"],
+      "evidence": [
+        {"file": "docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md", "line": 859, "quote": "DUP-X gate"}
+      ],
+      "replay": {"revision": "cee8531e6b5f5fafca20ce15b47c2d618cd861a4", "exit_code": 0, "passed": 32, "failed": 0, "errors": 0, "skipped": 0, "record": "REPLAY_1.md"},
+      "status": "targeted replay exit 0; PT-Q05 and the DUP-X CLOSED counter stay with AFS-W6-04"
+    },
+    {
+      "surface": "ROADMAP-REPLAY-X", "class": "TARGETED_REPLAY", "binding": "OPEN",
+      "owner_tasks": ["ECS-S5-31-RR", "ECS-S6-01"],
+      "status": "not run here; to be replayed in ECS-S5-31-RR after ECS-S2-01-RP2 is merged; last green run 7b85af7ae (82 passed) is not current",
+      "blocker": {
+        "missing_input": "scoping of 10 unscoped production paths (B1 is already scoped by e62ffb538); counters 0 at FCS (B3); independent acceptance (B4); non-vacuous unresolved_replay_blockers (B6)",
+        "owner": "ECS-S5-31 part 2 (roadmap_replay_x files), ECS-S5-31-RR, ECS-S6-01",
+        "revision": "cee8531e6 or later",
+        "unblocking_input": "batch rows in tests/qualification/roadmap_replay_x for the 10 paths listed in REQUALIFICATION_BINDINGS.md"
+      }
+    },
+    {
+      "surface": "PDC-X", "class": "TARGETED_REPLAY", "binding": "OPEN",
+      "owner_tasks": ["ECS-S5-31-RR", "AFS-W7-02"],
+      "status": "not run here; PT-Q13 (AFS-W7-02) keeps the gate; EC binds the result",
+      "blocker": null
+    }
+  ],
+  "carried_blockers": {
+    "B1": {"carrier": ["ROADMAP-REPLAY-X", "TOOL-LIFE-X", "STATE-X", "SKILL-X"], "state": "SETTLED_FOR_THE_PATH_RESIDUAL_OPEN", "detail": "the path has a disposition row (tests/qualification/roadmap_replay_x/_afs_w2_09_prod_delta.py lines 12-18, e62ffb538, #1664); 10 other production paths are unscoped; needed in tests/qualification/roadmap_replay_x/ a batch module, a head constant and wiring in _prod_delta_disposition.py (part 2)"},
+    "B2": {"carrier": "every FULL surface, DUP-X, PDC-X", "state": "OPEN", "owner": "ECS-S5-31-RR / ECS-S6-01"},
+    "B3": {"carrier": "ROADMAP-REPLAY-X", "state": "OPEN", "owner": "ECS-S6-01 and the FCS owner (AFS-W4-04, AFS-W6-04)"},
+    "B4": {"carrier": "ROADMAP-REPLAY-X", "state": "OPEN", "owner": "separate verifier after B1-B3"},
+    "B5": {"carrier": "ROADMAP-REPLAY-X", "state": "OPEN", "owner": "roadmap owner (Operator) after B1"},
+    "B6": {"carrier": "ROADMAP-REPLAY-X", "state": "OPEN", "owner": "gate owner; not changed here"},
+    "A2-030-b": {"carrier": ["EBH-5/6/7", "ROADMAP-REPLAY-X"], "state": "EXACT_BLOCKER", "owner": "ARCH-FREEZE / Operator"},
+    "A2-030-c": {"carrier": ["ROADMAP-REPLAY-X"], "state": "OPEN", "owner": "ECS-S5-31-RR"},
+    "A2-030-d": {"carrier": ["EBH-5/6/7"], "state": "EXACT_BLOCKER", "owner": "Operator / CI (broad run)"}
+  },
+  "unscoped_production_paths_at_base": [
+    "intergrax/runtime/nexus/handoff/coordinator.py",
+    "intergrax/runtime/nexus/planning/nexus_llm_plan_builder.py",
+    "intergrax/runtime/nexus/planning/nexus_plan_bridge.py",
+    "intergrax/runtime/nexus/planning/task_planner.py",
+    "intergrax/runtime/nexus/retry/retry_engine.py",
+    "applications/local_workspace_application/hosting/foreground.py",
+    "applications/local_workspace_application/hosting/profile.py",
+    "applications/local_workspace_application/hosting/runtime.py",
+    "applications/local_workspace_application/serving/workspace_routes.py",
+    "applications/local_workspace_application/tests/hosting/test_hosted_sync_runtime_drain.py"
+  ]
+}

@@ -35,6 +35,28 @@ S3_07_AUD = f"{CAMPAIGN}/ECS-S3-07/V_AUD_INDEPENDENT_VERIFICATION.md"
 S3_08 = f"{CAMPAIGN}/ECS-S3-08/ECS-S3-08_NONE_JUSTIFICATIONS.md"
 S3_08_AUD = f"{CAMPAIGN}/ECS-S3-08/V_AUD_INDEPENDENT_VERIFICATION.md"
 S3_09_AUD = f"{CAMPAIGN}/ECS-S3-09/W4_INDEPENDENT_VERDICTS_S3_09.md"
+# Independent verdict 7: per-row findings on the rows changed by closure corrections (table of its own, short ids).
+S3_09_V7 = f"{CAMPAIGN}/ECS-S3-09/INDEPENDENT_VERDICT_7.md"
+V7_SECTION = "## Per-row findings: the 13 changed W4 rows"
+# Independent verdict 8: per-row findings on the rows changed by PR 1713 (same table shape, first word of the verdict cell).
+S3_09_V8 = f"{CAMPAIGN}/ECS-S3-09/INDEPENDENT_VERDICT_8.md"
+V8_SECTION = "## Per-row findings: the changed W4 rows"
+# Verdict 7 rows whose CONFIRMED hides a condition; the condition is the verdict's own basis cell, shown on the row.
+V7_CONDITION_ROWS = ("EQOA-A3-017", "EQOA-A8-005", "EQOA-A8-008")
+# Blocker wording edited after verdict 8 reviewed it: sha256 of the blocker text verdict 8 reviewed (subject revision 4a086ab).
+V8_REVIEWED_REVISION = "4a086ab3cda3d7b094ca8875f91498e412e62832"
+V8_TEXT_EDITS = {
+    "EQOA-A7-034": (
+        "V8-2",
+        "8507e1f37159d60340067a48f9a4d218da021ecfb079fa4a7127c0246c5ec802",
+        "the unblock input now states what severity_rating_log.jsonl shows: Operator confirmation of the proposed HIGH ratings and an owner restatement of the rows kept UNRATED",
+    ),
+    "EQOA-A3-001": (
+        "V8-5",
+        "4cc930661ad7c8239a10c7dacda4b8e8e8661e6474565e7c31757237f303ec42",
+        "the blocker now names all eight off-vocabulary status cells instead of five and 'and others'",
+    ),
+}
 # Append-only producer corrections (rows rejected or unverified by the last independent verdicts).
 S3_09_CLOSURES = f"{CAMPAIGN}/ECS-S3-09/W4_CLOSURE_CORRECTIONS.jsonl"
 # One check per exact blocker of a W4-routed row: revision, reserved decision or external input, owner, unblocker.
@@ -290,6 +312,45 @@ def verdicts(path):
     return found
 
 
+def per_row_cells(path, section_title):
+    """Finding -> table cells of the per-row findings table of an independent verdict (`| A2-033 | ACCEPT ... | basis |`)."""
+    section = read(path).split(section_title, 1)[1].split("\n## ", 1)[0]
+    found = {}
+    for line in section.split("\n"):
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) >= 2 and re.fullmatch(r"A\d-\d{3}", cells[0]):
+            word = cells[1].split(" ", 1)[0]
+            if word not in ("ACCEPT", "REJECT"):
+                raise ValueError(f"{cells[0]}: unreadable verdict {cells[1]!r} in {path}")
+            found[f"EQOA-{cells[0]}"] = cells
+    return found
+
+
+def _mapped(cells_by_finding):
+    return {f: "CONFIRMED" if c[1].startswith("ACCEPT") else "REJECTED" for f, c in cells_by_finding.items()}
+
+
+def verdicts_v7(path):
+    """Finding -> verdict from the per-row table of verdict 7; ACCEPT maps to CONFIRMED."""
+    return _mapped(per_row_cells(path, V7_SECTION))
+
+
+def verdicts_v8(path):
+    """Finding -> verdict from the per-row table of verdict 8; ACCEPT (with any qualifier) maps to CONFIRMED."""
+    return _mapped(per_row_cells(path, V8_SECTION))
+
+
+def v8_conditions(basis):
+    """The numbered conditions of an `ACCEPT with conditions` basis cell (`Conditions: (1) ...; (2) ...`)."""
+    if "Conditions:" not in basis:
+        raise ValueError(f"no conditions in the basis {basis[:60]!r}")
+    parts = re.split(r"\(\d\)\s*", basis.split("Conditions:", 1)[1])
+    conditions = [p.strip().rstrip(";").strip() for p in parts if p.strip()]
+    if not conditions:
+        raise ValueError("an ACCEPT with conditions row lists no condition")
+    return conditions
+
+
 def build_rows():
     accounting = {r["finding_id"]: r for r in jsonl(ACCOUNTING)}
     matrix = {r["original_id"]: r for r in jsonl(MATRIX)}
@@ -302,6 +363,10 @@ def build_rows():
     for path in (S3_07_AUD, S3_08_AUD, S3_09_AUD):
         audited.update({f: {"verdict": v, "source": path} for f, v in verdicts(path).items()})
 
+    v7 = {f: {"verdict": v, "source": S3_09_V7} for f, v in verdicts_v7(S3_09_V7).items()}
+    v7_cells = per_row_cells(S3_09_V7, V7_SECTION)
+    v8_cells = per_row_cells(S3_09_V8, V8_SECTION)
+    v8 = {f: {"verdict": v, "source": S3_09_V8} for f, v in _mapped(v8_cells).items()}
     rows = []
     for finding, task in sorted(r13_routes().items()):
         source = accounting[finding]
@@ -389,6 +454,15 @@ def build_rows():
             # The producer-made change is not verified: the old verdict stays as history only.
             row["independent_verdict"] = None
             row["verification_state"] = "PENDING_REVERIFICATION"
+            if finding in v7:
+                # Verdict 7 judged this corrected row; a correction without a verdict there stays pending.
+                row["independent_verdict"] = v7[finding]
+                del row["verification_state"]
+        if finding in V7_CONDITION_ROWS:
+            # The CONFIRMED of verdict 7 carries a condition in its own basis cell; keep it on the row.
+            row["verdict_condition"] = {"source": S3_09_V7, "text": v7_cells[finding][2]}
+        if finding in v8:
+            apply_v8(row, v8[finding], v8_cells[finding])
         rows.append(row)
     blocked_ids = {
         r["finding_id"] for r in rows if r["disposition"] in NOT_A_DISPOSITION and r["owning_task"] in W4_TASKS
@@ -409,6 +483,44 @@ def build_rows():
         # One accountable owner and one text shape for every blocker; the owner of the text is the owner of the check.
         row["blocker"] = {"text": blocker_text(check), "owner": check["owner"]}
     return rows
+
+
+def apply_v8(row, verdict, cells):
+    """Ingest a verdict 8 row verdict; its qualifier and conditions stay on the row, a blocker never becomes a disposition."""
+    finding = row["finding_id"]
+    previous = row["independent_verdict"]
+    if previous and previous["source"] != verdict["source"]:
+        # Judged an earlier text of this row: kept as history only, not presented as covering the current text.
+        row["superseded_verdicts"] = [
+            {
+                **previous,
+                "covers": "an earlier text of this row; superseded by verdict 8 and not covering the current text",
+            }
+        ]
+    row["independent_verdict"] = verdict
+    row.pop("verification_state", None)
+    qualifier = {"source": S3_09_V8, "text": cells[1], "basis": cells[2]}
+    if cells[1].startswith("ACCEPT with conditions"):
+        qualifier["conditions"] = v8_conditions(cells[2])
+        if finding == "EQOA-A7-033":
+            qualifier["acceptance_level"] = (
+                "program-owner level under the Operator decision OD-EQO-09=A (aggregate: 120 gap owners); "
+                "accountable_person is empty by design (DP-47 model); no named person per row is claimed"
+            )
+    if cells[1].startswith("ACCEPT as exact blocker"):
+        if row["disposition"] not in NOT_A_DISPOSITION:
+            raise ValueError(f"{finding}: an accepted exact blocker must stay an exact blocker")
+        qualifier["counts_as_disposition"] = False
+    row["verdict_qualifier"] = qualifier
+    if finding in V8_TEXT_EDITS:
+        finding_id, reviewed_sha, change = V8_TEXT_EDITS[finding]
+        row["blocker_text_edit_after_verdict"] = {
+            "implements_finding": finding_id,
+            "verdict_8_reviewed_revision": V8_REVIEWED_REVISION,
+            "verdict_8_reviewed_blocker_text_sha256": reviewed_sha,
+            "change": change,
+            "independent_verification": "none for the edited wording; verdict 8 judged the earlier text and named this finding",
+        }
 
 
 def validate_check(finding, check):
@@ -495,6 +607,19 @@ def summarize(rows):
         "w4_with_spec_1_8_disposition": sum(r["disposition"] not in NOT_A_DISPOSITION for r in w4),
         "w4_exact_blockers": sum(r["disposition"] in NOT_A_DISPOSITION for r in w4),
         "earlier_dispositions_unchanged": len([r for r in earlier if not _changed(r)]),
+        "earlier_dispositions_untouched": len([r for r in earlier if not r.get("closure_correction")]),
+        "w4_acceptance_all_rows_with_disposition": "MET"
+        if not [r for r in w4 if r["disposition"] in NOT_A_DISPOSITION]
+        else "NOT_MET",
+        "earlier_dispositions_literally_unchanged": "MET"
+        if len([r for r in earlier if not r.get("closure_correction")]) == len(earlier)
+        else "NOT_MET",
+        "verdict_8_ingested": sorted(
+            r["finding_id"] for r in rows if r["independent_verdict"] and r["independent_verdict"]["source"] == S3_09_V8
+        ),
+        "verdict_8_confirmed_exact_blockers": sorted(
+            r["finding_id"] for r in rows if r.get("verdict_qualifier", {}).get("counts_as_disposition") is False
+        ),
         "earlier_dispositions_superseded": sorted(r["finding_id"] for r in earlier if _changed(r)),
         "earlier_dispositions_unchanged_with_evidence_only_correction": sorted(
             r["finding_id"] for r in earlier if r.get("closure_correction") and not _changed(r)
@@ -558,7 +683,7 @@ def render(rows, summary):
         f"Specification: `{SPEC}` (item ECS-S3-09; contracts C-DSP, C-AUD).",
         "",
         "Generated by `build_w4_accounting.py`; do not edit. Per-finding rows: `W4_ACCOUNTING.jsonl`; counts: `W4_ACCOUNTING_SUMMARY.json`.",
-        "Independent verdicts come from the ECS-S3-07, ECS-S3-08 and ECS-S3-09 verdict records; rows without one stay open. This record takes no decision and changes no finding, impact or qualification status.",
+        "Independent verdicts come from the ECS-S3-07, ECS-S3-08 and ECS-S3-09 verdict records, verdict 7 (the corrected rows) and verdict 8 (A7-033, A7-034, A3-001); rows without one stay open. This record takes no decision and changes no finding, impact or qualification status.",
         "The item acceptance is NOT met while the open items below remain.",
         "",
         "## Counts (computed)",
@@ -573,14 +698,27 @@ def render(rows, summary):
         "",
         f"- Closure corrections (`W4_CLOSURE_CORRECTIONS.jsonl`): {summary['closure_corrections']} rows ({summary['closure_corrections_by_disposition']}); independent verdict pending re-verification: {', '.join(summary['closure_corrections_pending_reverification']) or 'none'}.",
         f"- S5-listed rows (outside the 174): {summary['s5_listed_for_owning_task']} are listed for their owning S5 task; a listing is not a spec 1.8 disposition. The {len(summary['blocks_findings'])} BLOCKS rows are among them.",
-        f"- Earlier dispositions (34): {summary['earlier_dispositions_unchanged']} unchanged ({', '.join(summary['earlier_dispositions_unchanged_with_evidence_only_correction'])} keep the disposition and only gained checkable evidence), {len(summary['earlier_dispositions_superseded'])} superseded by a recorded successor ({', '.join(summary['earlier_dispositions_superseded'])}); the original disposition stays visible under `superseded`.",
+        f"- Earlier dispositions ({summary['earlier_dispositions']}): {summary['earlier_dispositions_untouched']} untouched, {len(summary['earlier_dispositions_unchanged_with_evidence_only_correction'])} keep the disposition word but gained evidence or a pointer ({', '.join(summary['earlier_dispositions_unchanged_with_evidence_only_correction'])}), {len(summary['earlier_dispositions_superseded'])} superseded by a recorded successor ({', '.join(summary['earlier_dispositions_superseded'])}); the original disposition stays visible under `superseded`. The word 'unchanged' is true of {summary['earlier_dispositions_unchanged']} dispositions by their word only.",
+        f"- Verdict 8 ingested for {', '.join(summary['verdict_8_ingested'])}. A confirmed exact blocker ({', '.join(summary['verdict_8_confirmed_exact_blockers'])}) stays an exact blocker and is not counted as a disposition; the conditions of each verdict stay on its row under `verdict_qualifier` or `verdict_condition`.",
+        "",
+        "## Item acceptance, read literally",
+        "",
+        f"- Clause 'all {summary['w4_routed']} W4 rows carry a spec 1.8 disposition': {summary['w4_acceptance_all_rows_with_disposition']}. {summary['w4_with_spec_1_8_disposition']} rows carry a disposition and {summary['w4_exact_blockers']} are exact blockers; an exact blocker is not a disposition. `CLOSED_WITH_EVIDENCE` (A3-018, A6-008, A7-033) is not a word of the 1.8 definition; for A7-033 it stands for a settling owner decision (OD-EQO-09=A).",
+        f"- Clause 'earlier dispositions ({summary['earlier_dispositions']}) unchanged': {summary['earlier_dispositions_literally_unchanged']}. Untouched {summary['earlier_dispositions_untouched']}; disposition word kept with added evidence {len(summary['earlier_dispositions_unchanged_with_evidence_only_correction'])}; superseded {len(summary['earlier_dispositions_superseded'])}.",
+        "- The literal acceptance clause is NOT MET; the exact blockers stay open until their recorded input exists.",
         "",
         "## By disposition",
         "",
         *table(("Disposition", "Findings"), summary["by_disposition"].items()),
         "",
-        f"The DELIVERED_EARLIER count includes {len(unclosed)} rows that still carry an exact blocker, so they are not closed under spec 1.8: {', '.join(unclosed)}.",
-        "",
+        *(
+            [
+                f"The DELIVERED_EARLIER count includes {len(unclosed)} rows that still carry an exact blocker, so they are not closed under spec 1.8: {', '.join(unclosed)}.",
+                "",
+            ]
+            if unclosed
+            else []
+        ),
         "## BLOCKS impacts (none removed)",
         "",
         f"Impact per finding is copied from the master finding matrix. BLOCKS_ARCH_FREEZE in this scope: {len(summary['blocks_findings'])}; the same set carries BLOCKS in the Campaign A findings (tested).",

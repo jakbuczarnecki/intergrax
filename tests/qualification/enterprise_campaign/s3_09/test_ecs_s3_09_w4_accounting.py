@@ -117,7 +117,7 @@ def blocker_rows():
 
 def test_every_blocker_names_revision_evidence_one_owner_and_a_real_consumer():
     rows = blocker_rows()
-    assert len(rows) == 37
+    assert len(rows) == 36
     for row in rows:
         finding, check, blocker = row["finding_id"], row["blocker_check"], row["blocker"]
         assert check["revision_checked"] in blocker["text"], finding
@@ -175,3 +175,238 @@ def test_every_row_without_an_independent_verdict_is_on_the_verification_worklis
     open_rows = [r["finding_id"] for r in committed_rows() if r["independent_verdict"] is None]
     assert open_rows
     assert all(f"| {finding} |" in worklist for finding in open_rows)
+
+
+def test_verdict_7_is_ingested_for_the_rows_it_judged_and_only_those():
+    rows = {r["finding_id"]: r for r in committed_rows()}
+    judged = build.verdicts_v7(build.S3_09_V7)
+    assert len(judged) == 13
+    for finding, verdict in judged.items():
+        row = rows[finding]
+        assert verdict == "CONFIRMED", finding
+        assert row["independent_verdict"] == {"verdict": verdict, "source": build.S3_09_V7}, finding
+        assert "verification_state" not in row, finding
+    pending = {f for f, r in rows.items() if r.get("verification_state") == "PENDING_REVERIFICATION"}
+    # A7-033 was pending after verdict 7; verdict 8 judged it (see the verdict 8 tests below).
+    assert pending == set()
+    assert pending.isdisjoint(judged)
+    assert pending == {
+        r["finding_id"]
+        for r in rows.values()
+        if r["independent_verdict"] is None and r["owning_task"] in build.W4_TASKS
+    }
+
+
+def test_an_unreadable_verdict_7_row_is_rejected(tmp_path, monkeypatch):
+    text = (
+        (ROOT / build.S3_09_V7)
+        .read_text(encoding="utf-8")
+        .replace("| A2-033 | ACCEPT as exact blocker |", "| A2-033 | MAYBE |")
+    )
+    fake = tmp_path / "verdict.md"
+    fake.write_text(text, encoding="utf-8")
+    monkeypatch.setattr(build, "ROOT", tmp_path)
+    monkeypatch.setattr(build, "S3_09_V7", "verdict.md")
+    with pytest.raises(ValueError):
+        build.verdicts_v7("verdict.md")
+
+
+def test_a7_033_closes_only_with_all_14_entries_mapped_to_confirmed_register_rows():
+    rows = {r["finding_id"]: r for r in committed_rows()}
+    row = rows["EQOA-A7-033"]
+    assert row["disposition"] == "CLOSED_WITH_EVIDENCE" and row["blocker"] is None
+    mapping = [
+        json.loads(line) for line in (EVIDENCE / "A7_033_OWNER_MAPPING.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    qual = ROOT / "docs/project/maintainers/qualification"
+    entries = [
+        json.loads(line)
+        for line in (qual / "enterprise_quality_oversight/campaign_a/A7/entries.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    ]
+    ownerless = {e["uid"] for e in entries if e["owner"] == "OWNER_MISSING"}
+    assert len(mapping) == 14 and {m["a7_uid"] for m in mapping} == ownerless
+    register = {
+        r["reg_id"]: r
+        for r in (
+            json.loads(line)
+            for line in (qual / "enterprise_debt_register/register.jsonl").read_text(encoding="utf-8").splitlines()
+        )
+    }
+    confirmed = {
+        r["reg_id"]: r
+        for r in (
+            json.loads(line)
+            for line in (qual / "enterprise_campaign/ECS-S3-12/owner_confirmation.jsonl")
+            .read_text(encoding="utf-8")
+            .splitlines()
+        )
+    }
+    assert len({m["reg_id"] for m in mapping}) == 14
+    for m in mapping:
+        reg = register[m["reg_id"]]
+        assert reg["origin"]["id"] == m["a7_uid"] and reg["owner_status"] == "CONFIRMED", m["reg_id"]
+        assert confirmed[m["reg_id"]]["state"] == "CONFIRMED" and confirmed[m["reg_id"]]["owner"] == reg["owner_ref"], (
+            m["reg_id"]
+        )
+    assert row["independent_verdict"] == {"verdict": "CONFIRMED", "source": build.S3_09_V8}
+    assert all(
+        json.loads(line)["accountable_person"] in ("", None)
+        for line in (ROOT / "docs/project/maintainers/qualification/enterprise_debt_register/register.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+        if json.loads(line)["reg_id"] in {m["reg_id"] for m in mapping}
+    )
+
+
+def test_a7_034_names_every_unrated_register_row():
+    register = (ROOT / "docs/project/maintainers/qualification/enterprise_debt_register/register.jsonl").read_text(
+        encoding="utf-8"
+    )
+    unrated = [r["reg_id"] for r in map(json.loads, register.splitlines()) if r["severity"] == "UNRATED"]
+    text = {r["finding_id"]: r for r in committed_rows()}["EQOA-A7-034"]["blocker"]["text"]
+    assert unrated and all(reg_id in text for reg_id in unrated)
+    assert f"{len(unrated)} register rows" in text
+
+
+def test_the_record_has_no_dangling_sentence():
+    record = (EVIDENCE / "W4_ACCOUNTING_RECORD.md").read_text(encoding="utf-8")
+    assert "includes 0 rows" not in record
+    assert "so they are not closed under spec 1.8: ." not in record
+
+
+# --- Independent verdict 8 (ECS-S3-09-R8) ---
+
+QUAL = ROOT / "docs/project/maintainers/qualification"
+
+
+def rows_by_id():
+    return {r["finding_id"]: r for r in committed_rows()}
+
+
+def test_verdict_8_is_ingested_for_exactly_the_rows_it_judged():
+    judged = build.verdicts_v8(build.S3_09_V8)
+    assert set(judged) == {"EQOA-A7-033", "EQOA-A7-034", "EQOA-A3-001"}
+    rows = rows_by_id()
+    for finding, verdict in judged.items():
+        assert verdict == "CONFIRMED"
+        assert rows[finding]["independent_verdict"] == {"verdict": verdict, "source": build.S3_09_V8}
+        assert "verification_state" not in rows[finding]
+    ingested = {f for f, r in rows.items() if (r["independent_verdict"] or {}).get("source") == build.S3_09_V8}
+    assert ingested == set(judged)
+
+
+def test_a_confirmed_blocker_stays_an_exact_blocker_and_is_not_a_disposition():
+    rows = rows_by_id()
+    for finding in ("EQOA-A7-034", "EQOA-A3-001"):
+        row = rows[finding]
+        assert row["disposition"] in build.NOT_A_DISPOSITION and row["blocker"], finding
+        assert row["verdict_qualifier"]["text"] == "ACCEPT as exact blocker"
+        assert row["verdict_qualifier"]["counts_as_disposition"] is False
+    summary = json.loads((EVIDENCE / "W4_ACCOUNTING_SUMMARY.json").read_text(encoding="utf-8"))
+    assert (summary["w4_with_spec_1_8_disposition"], summary["w4_exact_blockers"], summary["w4_routed"]) == (
+        147,
+        27,
+        174,
+    )
+    assert summary["w4_acceptance_all_rows_with_disposition"] == "NOT_MET"
+
+
+def test_a7_033_keeps_its_conditions_and_its_acceptance_level_visible():
+    qualifier = rows_by_id()["EQOA-A7-033"]["verdict_qualifier"]
+    assert qualifier["text"] == "ACCEPT with conditions"
+    assert len(qualifier["conditions"]) == 4
+    assert "accountable_person" in qualifier["conditions"][0] and "OD-EQO-09=A" in qualifier["conditions"][1]
+    assert "OD-EQO-09=A" in qualifier["acceptance_level"] and "empty by design" in qualifier["acceptance_level"]
+
+
+def test_the_superseded_verdicts_stay_as_history_and_the_text_edit_is_recorded_not_verified():
+    for finding in ("EQOA-A7-034", "EQOA-A3-001"):
+        row = rows_by_id()[finding]
+        (old,) = row["superseded_verdicts"]
+        assert old["source"] == build.S3_09_AUD and "not covering the current text" in old["covers"]
+        edit = row["blocker_text_edit_after_verdict"]
+        assert edit["implements_finding"] == {"EQOA-A7-034": "V8-2", "EQOA-A3-001": "V8-5"}[finding]
+        assert len(edit["verdict_8_reviewed_blocker_text_sha256"]) == 64
+        assert edit["independent_verification"].startswith("none")
+
+
+def test_a7_034_states_the_25_proposed_and_12_stale_rows_from_the_rating_log():
+    log = {
+        r["reg_id"]: r
+        for r in map(
+            json.loads, (QUAL / "enterprise_debt_register/severity_rating_log.jsonl").read_text("utf-8").splitlines()
+        )
+    }
+    register = map(json.loads, (QUAL / "enterprise_debt_register/register.jsonl").read_text("utf-8").splitlines())
+    unrated = [r["reg_id"] for r in register if r["severity"] == "UNRATED"]
+    proposed = [
+        i for i in unrated if log[i]["justification"].startswith("Proposed HIGH, awaiting Operator confirmation")
+    ]
+    stale = [i for i in unrated if i not in proposed]
+    assert (len(proposed), len(stale)) == (25, 12)
+    text = rows_by_id()["EQOA-A7-034"]["blocker"]["text"]
+    head, tail = text.split("(b) ", 1)
+    assert "of 25 rows" in head and "of the 12 rows" in tail
+    assert all(i in head for i in proposed) and not any(i in head for i in stale)
+    assert all(i in tail for i in stale) and not any(i in tail for i in proposed)
+    assert "No severity is written" in text
+
+
+def test_a3_001_names_all_eight_off_vocabulary_status_cells_of_the_matrix():
+    lines = (QUAL / "PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md").read_text(encoding="utf-8").splitlines()
+    cells = [
+        c[0]
+        for c in ([x.strip() for x in line.strip("| \n").split("|")] for line in lines if line.startswith("| FRZ-"))
+        if "SCOPED" in c[4]
+    ]
+    assert len(cells) == 8
+    text = rows_by_id()["EQOA-A3-001"]["blocker"]["text"]
+    assert all(cell in text for cell in cells)
+    assert "and others" not in text
+
+
+def test_conditions_hidden_by_confirmed_are_visible_on_their_rows():
+    rows = rows_by_id()
+    assert 'still says "owner to confirm"' in rows["EQOA-A8-008"]["verdict_condition"]["text"]
+    assert "pruning of package lists not verified" in rows["EQOA-A8-005"]["verdict_condition"]["text"]
+    assert "HRN-04" in rows["EQOA-A3-017"]["verdict_condition"]["text"]
+    assert "HRN-07 has no node" in rows["EQOA-A3-017"]["verdict_condition"]["text"]
+
+
+def test_the_earlier_dispositions_are_counted_literally():
+    summary = json.loads((EVIDENCE / "W4_ACCOUNTING_SUMMARY.json").read_text(encoding="utf-8"))
+    assert summary["earlier_dispositions"] == 34
+    assert summary["earlier_dispositions_untouched"] == 27
+    assert len(summary["earlier_dispositions_unchanged_with_evidence_only_correction"]) == 2
+    assert len(summary["earlier_dispositions_superseded"]) == 5
+    assert summary["earlier_dispositions_literally_unchanged"] == "NOT_MET"
+    assert "## Item acceptance, read literally" in (EVIDENCE / "W4_ACCOUNTING_RECORD.md").read_text(encoding="utf-8")
+
+
+def _fake_verdict_8(tmp_path, monkeypatch, old, new):
+    fake = tmp_path / "verdict.md"
+    fake.write_text((ROOT / build.S3_09_V8).read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
+    monkeypatch.setattr(build, "ROOT", tmp_path)
+    return "verdict.md"
+
+
+def test_an_unreadable_verdict_8_row_is_rejected(tmp_path, monkeypatch):
+    path = _fake_verdict_8(tmp_path, monkeypatch, "| A7-034 | ACCEPT as exact blocker |", "| A7-034 | MAYBE |")
+    with pytest.raises(ValueError):
+        build.verdicts_v8(path)
+
+
+def test_an_accept_with_conditions_row_without_conditions_is_rejected(tmp_path, monkeypatch):
+    path = _fake_verdict_8(tmp_path, monkeypatch, "Conditions: (1)", "Remarks: (1)")
+    cells = build.per_row_cells(path, build.V8_SECTION)["EQOA-A7-033"]
+    with pytest.raises(ValueError):
+        build.v8_conditions(cells[2])
+
+
+def test_an_accepted_blocker_cannot_be_ingested_onto_a_disposition_row():
+    row = {"finding_id": "EQOA-A7-034", "disposition": "CLOSED_WITH_EVIDENCE", "independent_verdict": None}
+    cells = build.per_row_cells(build.S3_09_V8, build.V8_SECTION)["EQOA-A7-034"]
+    with pytest.raises(ValueError):
+        build.apply_v8(row, {"verdict": "CONFIRMED", "source": build.S3_09_V8}, cells)

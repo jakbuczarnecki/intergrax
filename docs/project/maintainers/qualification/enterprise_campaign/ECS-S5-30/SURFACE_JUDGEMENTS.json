@@ -1,0 +1,239 @@
+{
+ "surfaces": {
+  "TOOL-LIFE-X": {
+   "impact_judgement": [
+    "intergrax/runtime/nexus/tools (invoker.py and dispatch): behaviour changed; this is the dispatch path the tool-lifecycle claim covers, and the ECS-S5-34 independent review at 889c64e6e names defect D-1 (submitted future not cancelled on timeout) in invoker.py.",
+    "intergrax/runtime/external_operations, runtime/cancellation, runtime/resilience, runtime/execution, runtime/task: behaviour changed; cancellation, timeout and external-operation lifecycle are the qualified claim itself.",
+    "intergrax/applications/_shared (6), integrations/providers/http_client and relational_store, http_auth, runtime/agent_governance, runtime/registry, runtime/tools, tools/registry: behaviour changed; reached through the tool invocation path (provider and registry composition).",
+    "One textual change under runtime/nexus/tools (AST equal after docstring removal)."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "Behaviour changed inside the claimed lifecycle code (cancellation, timeout, external operations, dispatch), the last independent review of the surface is NOT ACCEPTED (D-1) and findings A2-001 and A2-002 are open. A replay of the old witnesses cannot show the claim holds.",
+   "replay_or_owner": {"owner": "PT-Q08 (ARCH-FREEZE owner of TOOL-LIFE-X); ECS-S5-34 defect D-1 fix and re-review is the precondition", "missing_input": "accepted independent review of the invoker timeout fix"},
+   "carried_findings": ["A2-001", "A2-002", "ECS-S5-34 D-1 (TOOL-LIFE-X review at 889c64e6e NOT ACCEPTED)", "B1 (unscoped path intergrax/runtime/enterprise_reliability/sqlite_provider_invocation_store.py, b7cc95a8b)"],
+   "limits": "The path set is over-approximated from gate references plus anchors; behaviour is an AST difference, not a reading of each diff. The qualified revision 1548640708 is the parent reconciliation (67/67 historical)."
+  },
+  "SKILL-X": {
+   "impact_judgement": [
+    "intergrax/skills and intergrax/skills/registry: behaviour changed (7 and 3 files, one added); this is the claimed skill registry and loading code.",
+    "intergrax/runtime/nexus/context, runtime/nexus/tools, contracts, tools/registry, distributed/providers, agents, applications/_shared: behaviour changed (about 28 files); skills are resolved and invoked through these, so every changed file can touch the qualified skill dispatch claim."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "38 behaviour changes plus one added file reach the claimed skill registry and context path; 7 gate files changed, so the old witnesses are not the witnesses that were accepted. The formal certification (AUD-SKILLX) is over this behaviour.",
+   "replay_or_owner": {"owner": "PT-Q12 (ARCH-FREEZE owner of SKILL-X)", "missing_input": "re-run of the SKILL-X certification at the current revision with an independent audit"},
+   "carried_findings": ["B1", "B2 (962-path window; 951 paths with no evidence)"],
+   "limits": "Implementation SHA e00a0aab2 is later than the bound parent reconciliation 552e379845; the bound revision was kept (it is what the record names). The path set (459 files) is a conservative over-approximation."
+  },
+  "DIST-SCALE-X": {
+   "impact_judgement": [
+    "intergrax/queueing (worker, providers/document_store), runtime/long_running, distributed/contracts and providers, integrations/providers/message_bus: behaviour changed (18 files); these are the claimed distributed worker and queue code.",
+    "39 gate files changed (WL-7 profile, monitoring and backends, worker DSN gates), so the accepted gate set itself moved."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "The claimed worker, queue and long-running behaviour changed and the gates changed with it. The record bound is an operator scoped acceptance (tip before publication, pytest at publication 0), not independent, and the WL-7 14400 s soak is not proven; a targeted replay cannot supply the missing proof.",
+   "replay_or_owner": {"owner": "PT-Q09 (ARCH-FREEZE owner of DIST-SCALE-X)", "missing_input": "WL-7 14400 s run evidence and an independent acceptance"},
+   "carried_findings": ["B2", "ECS-S5-34 currency note: execution 9ac74ca38, WL-7 9a062322, L9 audit baseline 1786a7fc7"],
+   "limits": "Qualified revision df485a9626 is the tip immediately before the publication commit; the record states the scope as operator scoped acceptance."
+  },
+  "TENANT-X": {
+   "impact_judgement": [
+    "intergrax/applications/_shared (98 behaviour, 64 added), contracts (28 behaviour, 31 added), runtime/execution, runtime/nexus/tools, runtime/nexus/tracing, llm_guardrail provider and about 30 further groups: 707 behaviour changes and 224 added files. Tenant scoping is enforced across runtime, contracts and providers, so the delta touches the claim broadly.",
+    "3 deleted files, 12 textual changes and 1 record text change are not behaviour; they do not offset the rest."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "Large behaviour delta across the tenant-isolation scan roots and 15 gate files changed. Tenant isolation is a cross-platform certification; no mechanical replay covers 707 changed files.",
+   "replay_or_owner": {"owner": "PT-Q07 (ARCH-FREEZE owner of TENANT-X)", "missing_input": "TENANT-X recertification at the current revision"},
+   "carried_findings": ["B2"],
+   "limits": "Directory scan roots in gate tests (for example intergrax/runtime/, intergrax/contracts/) widen the path set; the changed count is an over-approximation, but the order of magnitude cannot fall below the targeted-replay boundary."
+  },
+  "CONFIG-X": {
+   "impact_judgement": [
+    "intergrax/runtime (tracing 54, execution 26, nexus/tools 33, nexus/context 25, external_operations), integrations/providers (llm_guardrail, relational_store, rerank_provider), llm_adapters/providers, applications/_shared/profile_resolution: 528 behaviour changes and 109 added files; configuration and vendor activation are read in these areas.",
+    "5 gate files changed, among them the ambient-env gate and the semantic production scan."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "The configuration and vendor-activation certification covers provider and runtime code that changed in 528 files, and its production-scan gates changed.",
+   "replay_or_owner": {"owner": "PT-Q12 (ARCH-FREEZE owner of CONFIG-X)", "missing_input": "CONFIG-X recertification at the current revision"},
+   "carried_findings": ["B2"],
+   "limits": "Over-approximated path set (provider and runtime directory roots)."
+  },
+  "GOV-X": {
+   "impact_judgement": [
+    "intergrax/runtime/policy/runtime_policy_engine.py: behaviour changed (paused-for-human-approval no longer reported as policy blocked); this is governance decision logic.",
+    "intergrax/runtime/governance/execution_admission_composition.py and intergrax/contracts/execution_continuation.py: behaviour changed (admitted-bundle provenance stamp, durable provider invocation); admission and continuation are claimed by GOV-X2.",
+    "applications/governed_contractor_application/tests/host (2 files): test code under the application host; the AST differs, so they are counted as behaviour of the qualification test set."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "Small delta (5 files, 6 commits) but it is inside policy and admission code that the governance certification covers; the gate files themselves are unchanged. A targeted gov_x2 replay is a useful first step for ECS-S5-31 but is not enough to lower the class, because the claim is a formal end-to-end certification.",
+   "replay_or_owner": {"owner": "PT-Q12 (ARCH-FREEZE owner of GOV-X)", "missing_input": "GOV-X2 re-certification of policy and admission; candidate witness: tests/qualification/governance/gov_x2 and test_governance_e2e_*"},
+   "carried_findings": ["B2 (the 962-path window can include the policy and admission files)"],
+   "limits": "This is the smallest FULL_REQUAL_REQUIRED delta and the surface most likely to move to TARGETED_REPLAY if the Operator accepts the gov_x2 suite as sufficient; that is a requirement decision, not made here."
+  },
+  "CTRL-X": {
+   "impact_judgement": [
+    "intergrax/applications/_shared (107 behaviour, 66 added), runtime/nexus/tracing, runtime/execution, runtime/nexus/tools, runtime/nexus/context, runtime/long_running: 542 behaviour changes and 195 added files in the control-plane middleware and evaluation composition area.",
+    "7 gate files changed (catalog.py, middleware_inventory.py and four r1/r2/r3 gates), so a replay would run changed witnesses."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "The earlier EQO class (TARGETED_REPLAY) rested on the proof-replay gate. At this base the middleware catalog and inventory that the replay reads have changed, and 542 behaviour changes sit in the composed planes. The class is raised on the evidence; the replay stays the first step.",
+   "replay_or_owner": {"owner": "PT-Q12 (ARCH-FREEZE owner of CTRL-X)", "missing_input": "CTRL-X recertification; first step tests/qualification/control_planes/ctrl_x/test_ctrl_x_proof_replay_gates.py (original Windows environment, no Docker)"},
+   "carried_findings": ["B2"],
+   "limits": "Raised relative to EQO_C_DRIFT; the path set is over-approximated by directory roots and the exact witness coverage was not read file by file."
+  },
+  "TRACE-X": {
+   "impact_judgement": [
+    "intergrax/runtime/nexus/tracing (54 behaviour), contracts, runtime/execution, applications/_shared, applications/governed_contractor_application/host: 755 behaviour changes and 270 added files in the tracing and propagation path.",
+    "35 gate files changed (nested matrix, p6 discovery, producer classification), 3 data files changed."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "Tracing code itself changed in bulk and the discovery and matrix gates changed with it; the FRZ-TRC-11 PASS is bound to 69d8b111e8 and covers none of this.",
+   "replay_or_owner": {"owner": "PT-Q06 (ARCH-FREEZE owner of TRACE-X)", "missing_input": "TRACE-X recertification at the current revision"},
+   "carried_findings": ["B2"],
+   "limits": "Over-approximated path set."
+  },
+  "STATE-X": {
+   "impact_judgement": [
+    "intergrax/contracts (32 behaviour, 37 added), applications/_shared, runtime/execution, runtime/nexus/tracing, applications/governed_contractor_application/host: 612 behaviour changes and 271 added files in durable state, restore and recovery code.",
+    "17 gate files changed (r3, r5 backup/restore, r6 recovery branching support)."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "Durable-state, restore and recovery behaviour changed in bulk and the supporting gates changed; the current-head certification is bound to bd54941d93.",
+   "replay_or_owner": {"owner": "PT-Q06 (ARCH-FREEZE owner of STATE-X)", "missing_input": "STATE-X recertification at the current revision"},
+   "carried_findings": ["B2", "B1 (a durable provider invocation store path outside every scope)"],
+   "limits": "Over-approximated path set."
+  },
+  "DUP-X": {
+   "impact_judgement": [
+    "intergrax/runtime/execution (24 behaviour), llm_guardrail provider, vector_store provider, runtime/events, runtime/governance, applications/_shared, context: 208 behaviour changes and 11 added files; some of them may add or alter mechanisms the duplicate-mechanism inventory counts.",
+    "2 deleted files, 5 textual and 1 record text change are not behaviour.",
+    "2 gate files changed (test_dup_x_mechanical_exit_gates.py, test_rw_own05_duplicate_mechanisms.py)."
+   ],
+   "class": "TARGETED_REPLAY",
+   "class_reason": "The DUP-X claim is a mechanical, recomputable duplicate-mechanism and ownership inventory with exit gates; a changed product tree is exactly what those gates recompute. The two changed gate files must be read as part of the replay (a changed gate is a weakening candidate).",
+   "replay_or_owner": {
+    "files": [
+     "tests/qualification/dup_x/test_dup_x_mechanical_exit_gates.py",
+     "tests/qualification/dup_x/test_dup_x_parent_closure_mechanical_gates.py",
+     "tests/qualification/dup_x/test_dup_x_closed_world_integrity.py"
+    ],
+    "command": "uv run pytest <the three files> (no -n), once",
+    "windows_original_environment": "feasible (pure Python, no Docker, no new vendor)",
+    "owner": "PT-Q05 (ARCH-FREEZE owner of DUP-X) keeps the gate; EC binds the result"
+   },
+   "carried_findings": ["B2 (DUP-X pin a7d83925b is part of the 962-path window)"],
+   "limits": "Weak judgement: it assumes the inventory gates cover the changed behaviour; if the replay fails or a changed gate was weakened, the class becomes FULL_REQUAL_REQUIRED."
+  },
+  "COMPAT-X": {
+   "impact_judgement": [
+    "Against the original certification revision 84b8739b8: 889 behaviour changes, 260 added; compat shims and schemas are read by the whole tree.",
+    "Against the ECS-S2-01 re-pin 1de775f89: 61 behaviour changes, 1 added, 2 textual in 23 commits; 7 gate files changed in this window.",
+    "ECS-S2-01 REPIN_2 verdict is FAIL: finding F1 (11 failing event-evolution gates, origin 3bf1fa0af)."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "The targeted gates were already run by ECS-S2-01 and failed (F1); a replay now would only reproduce the failure. The last accepted pin is 1de775f89 and the later delta still contains 61 behaviour changes. Recorded at this base only; ECS-S2-01-RP2 (branch ecs-s2-01-rp2) re-pins in parallel and its files are not touched here.",
+   "replay_or_owner": {"owner": "PT-Q12 (ARCH-FREEZE owner of COMPAT-X); ECS-S2-01-RP2 is the live dependency", "missing_input": "fix or reclassification of F1 and a passing re-pin; candidate witnesses tests/qualification/compat_x/test_compat_x_deprecation_r5_p0_gates.py and test_compat_x_deprecation_r5_shim_reconciliation_pure.py"},
+   "carried_findings": ["F1 (11 failing event-evolution gates, origin 3bf1fa0af)", "B2"],
+   "limits": "Result depends on RP2; re-evaluate when it merges. The EQO class (TARGETED_REPLAY) is raised on the F1 failure."
+  },
+  "EBH-5/6/7": {
+   "impact_judgement": [
+    "EBH-5 (33ecf19cc0), EBH-6 (3c8e6122d4) and EBH-7 (dc18e36d97) each have a different qualified revision; deltas are 410, 434 and 608 commits with 611, 675 and 935 behaviour changes.",
+    "The EBH claims reach execution, evidence and ECAP code; 12 to 34 gate files changed per part, 24 data files under EBH-7."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "Three formal certifications over code that changed by hundreds of files; the EBH-7 run of the whole tests/qualification/ebh_7 directory (A2-030 part d) has not been executed at any recent revision.",
+   "replay_or_owner": {"owner": "PT-Q11 (ARCH-FREEZE owner of EBH)", "missing_input": "EBH-5, EBH-6 and EBH-7 recertification; for EBH-7 the 42-file tests/qualification/ebh_7 run (A2-030 d)"},
+   "carried_findings": ["A2-030 (b: originals or D-2; d: whole ebh_7 directory)", "B2"],
+   "limits": "One id, three parts; the three part records were checked for their own revision prefix and listed per candidate. Over-approximated path sets."
+  },
+  "ROADMAP-REPLAY-X": {
+   "impact_judgement": [
+    "Counters scope (7b85af7ae, ECS-S5-36): 48 behaviour changes, 2 added, 2 textual in 23 commits since; 9 gate files changed (prod-delta ledgers and the repin window).",
+    "Older acceptance (5a3a05347a): 458 behaviour changes in 522 commits (the merged delta in this row); the older claim is superseded by the scoped counters record.",
+    "The unscoped path intergrax/runtime/enterprise_reliability/sqlite_provider_invocation_store.py (B1) is a behaviour change not covered by the gate."
+   ],
+   "class": "TARGETED_REPLAY",
+   "class_reason": "The claim ECS-S5-36 qualified is the six closure counters (recomputable, exit 0, 82 passed at 7b85af7ae). A replay of those six files and all_counters() on the current revision is the exact witness; scoping the B1 path is the part ECS-S5-31 must add.",
+   "replay_or_owner": {
+    "files": [
+     "tests/qualification/roadmap_replay_x/test_ec03_prod_delta_disposition.py",
+     "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_b6_r2_reconciliation.py",
+     "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_closure_counter_integrity.py",
+     "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py",
+     "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_repin_window.py",
+     "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_scoped_path_net_zero.py"
+    ],
+    "command": "uv run python scripts/hooks/igx_bounded.py run --name s536 --limit 900 -- uv run pytest <the six files> -v -rs, then all_counters() from tests/qualification/roadmap_replay_x/_closure_counters.py",
+    "windows_original_environment": "feasible (the same command ran there in ECS-S5-36)",
+    "owner": "PT-Q05 (ARCH-FREEZE owner of ROADMAP-REPLAY-X) keeps the gate; EC binds the result"
+   },
+   "carried_findings": ["B1 (unscoped sqlite_provider_invocation_store.py)", "B2 (962-path window; 951 paths without evidence)", "B3 (counters 0 at FCS: ECS-S6-01)", "B6 (unresolved_replay_blockers is vacuous)", "A2-030 c (targeted run with an exit code on a current revision)"],
+   "limits": "Weakest TARGETED_REPLAY: B1 and B2 mean the counters do not cover every changed path; a counter that is non-zero, or that cannot scope B1, turns this into FULL_REQUAL_REQUIRED. Depends on ECS-S2-01-RP2 (re-pin); its files are not touched here."
+  },
+  "ENT-AUDIT-X": {
+   "impact_judgement": [
+    "intergrax/platform/enterprise_audit and scripts/enterprise_audit: 50 behaviour changes, 3 added, 3 data files in 91 commits; this is the audit pipeline the surface certifies.",
+    "39 gate files changed."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "The audited code and its gates changed; the bound record is an ARCH-FREEZE handoff naming a TEST_EXECUTION_SHA, not an independent acceptance.",
+   "replay_or_owner": {"owner": "PT-Q13 (ARCH-FREEZE owner of ENT-AUDIT-X)", "missing_input": "independent audit acceptance at the current revision"},
+   "carried_findings": ["B2"],
+   "limits": "Qualified revision 32a9633440 is a TEST_EXECUTION_SHA from a handoff record."
+  },
+  "IIAC": {
+   "impact_judgement": [
+    "scripts/governance (verifiers, 6 added and 5 changed), intergrax/platform/enterprise_audit/baseline.py, intergrax/utils/attribute_access.py, scripts/enterprise_audit (1 added): 7 behaviour changes and 7 added files in 23 commits.",
+    "16 gate files changed (fixtures and test_baseline_promotion_iiac.py)."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "The bound revision f8c29fb8df is the OD-01 policy activation SHA, not a verifier-qualification SHA; no qualification of the verifiers at a named revision exists, and the verifiers and their fixtures changed. Missing binding, so the class is conservative.",
+   "replay_or_owner": {"owner": "PT-Q11 (ARCH-FREEZE owner of IIAC)", "missing_input": "a record that names the revision at which the IIAC verifiers were qualified"},
+   "carried_findings": ["none: B1-B6 and A2-030 do not name this surface"],
+   "limits": "IIAC_POLICY_ACTIVATION_RECORD.json does not name the revision in the form searched; the terminal report does."
+  },
+  "MCP-SERVER-X": {
+   "impact_judgement": [
+    "MCP application server, server engine, harness principal, catalog tools and definition code: 16 behaviour changes and 5 added files in 41 commits since the audited implementation eadb1c2116.",
+    "20 gate files changed in tests/qualification/mcp_server_x."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "The audited implementation changed and the gates changed. The EQO row bound the surface to c228799785, which is the campaign baseline before MCP-SERVER-X P2 to P6, not a qualified revision; the real audited revision is eadb1c2116 (final closure report). The terminal verification report is on branch mcp-p8-closure, not on development.",
+   "replay_or_owner": {"owner": "PT-Q07 (ARCH-FREEZE owner of MCP-SERVER-X)", "missing_input": "the P8 terminal verification report from mcp-p8-closure and a recertification at the current revision"},
+   "carried_findings": ["EQO misbinding c228799785 is a baseline", "B2"],
+   "limits": "The path set is from file-name anchors over mcp_* modules and may omit related modules."
+  },
+  "PDC-X": {
+   "impact_judgement": [
+    "scripts/qualification/pdc_x_* plus the gates under tests/unit/governance/test_pdc_x_* and tests/qualification/pdc_x: the mechanical inventory, requirements and WBS checks.",
+    "302 behaviour changes in the over-approximated set (applications/_shared, llm_guardrail, llm_adapters, vector_store and others); they are product code the PDC-X inventories reference by scan roots, not PDC-X code itself.",
+    "61 gate files changed (the tests/qualification/pdc_x d1 to d4 suites, conftest and support modules; the file list is in delta.gate_files_changed). The three unit files named for the replay do not cover those suites, which is why the class is the weakest TARGETED_REPLAY."
+   ],
+   "class": "TARGETED_REPLAY",
+   "class_reason": "PDC-X is an inventory, requirements and WBS gate: its claim is recomputable and its three unit test files are cheap to run. The changed gate files must be read, not assumed neutral.",
+   "replay_or_owner": {
+    "files": [
+     "tests/unit/governance/test_pdc_x_inventory.py",
+     "tests/unit/governance/test_pdc_x_requirements.py",
+     "tests/unit/governance/test_pdc_x_wbs.py"
+    ],
+    "command": "uv run pytest <the three files> (no -n), once",
+    "windows_original_environment": "feasible (pure Python, no Docker, no new vendor)",
+    "owner": "PT-Q13 (ARCH-FREEZE owner of PDC-X) keeps the gate; EC binds the result"
+   },
+   "carried_findings": ["B2"],
+   "limits": "Weakest TARGETED_REPLAY: 61 changed gate files and an over-approximated path set; a failing replay moves this to FULL_REQUAL_REQUIRED. The qualified revision feaa2a87d4 is named in the scope predecessor index (M1 row)."
+  },
+  "CODEOWNERS_DELTA": {
+   "impact_judgement": [
+    "No CODEOWNERS file exists in the tree at the base 5da1f1462 or at the A baseline 258bbf6abb (git ls-tree, case-insensitive).",
+    "The history shows it added in 8cee3c5a9 and removed in f17388661: net zero. Delta from 258bbf6abb to the base over CODEOWNERS and .github/CODEOWNERS: 0 paths, 0 commits."
+   ],
+   "class": "NO_PRODUCT_DELTA",
+   "class_reason": "There is no product delta: the file is absent at both revisions and the net change is zero. The claim (CODEOWNERS delta, Q13) has nothing to replay.",
+   "replay_or_owner": {"owner": "PT-Q13 binds the zero delta; no replay"},
+   "carried_findings": ["none: B1-B6 and A2-030 do not name this surface"],
+   "limits": "Evidence is the git tree at two revisions and the EQO_C_DRIFT row; a future addition of CODEOWNERS is outside this classification."
+  }
+ }
+}
