@@ -35,7 +35,7 @@ from tests.qualification.dist_scale_x.wl07_backends import (
     PersistenceSlice,
     QueueSlices,
 )
-from tests.qualification.dist_scale_x.wl07_monitoring import combined_rss_bytes
+from tests.qualification.dist_scale_x.wl07_monitoring import process_tree_rss_bytes
 from tests.qualification.dist_scale_x.wl07_profile import (
     DRIVERS,
     HOT_KEY_BURST,
@@ -90,8 +90,10 @@ def test_p6_wl07_mixed_soak_stability(tmp_path: Path) -> None:
     )
     from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
     from testing_support.dist_scale_x_p3_wl6_celery_app import (
+        INJECTED_FAULTS_METRIC,
         build_wl6_celery_app,
-        read_wl6_celery_metrics,
+        read_metric,
+        seed_metric,
         set_fault_injection,
     )
 
@@ -115,6 +117,7 @@ def test_p6_wl07_mixed_soak_stability(tmp_path: Path) -> None:
     env["DIST_SCALE_X_P3_WL6_KV_DB"] = str(kv_db)
     env["DIST_SCALE_X_P3_WL6_FAULT_PERCENT"] = str(WL6_FAULT_PERCENT)
     set_fault_injection(state_db, True)
+    seed_metric(state_db, INJECTED_FAULTS_METRIC)
 
     procs: list[subprocess.Popen[bytes]] = []
     try:
@@ -172,9 +175,10 @@ def test_p6_wl07_mixed_soak_stability(tmp_path: Path) -> None:
                     "cross_tenant_queue_read": queue_slices.cross_tenant_read_denied,
                 },
                 queue_depth=lambda: queue_slices.queue_depth(TENANTS),
-                rss=lambda: combined_rss_bytes([os.getpid(), *(proc.pid for proc in procs)]),
-                rss_scope="harness plus queue and Celery worker processes (sum)",
-                wl6_retries=lambda: read_wl6_celery_metrics(state_db).get("dispatcher_retries", 0),
+                # Popen.pid can be a launcher on Windows: sum the whole process tree, not the spawned pids
+                rss=process_tree_rss_bytes,
+                rss_scope="harness process plus all descendants (launchers and workers), sum",
+                wl6_faults=lambda: read_metric(state_db, INJECTED_FAULTS_METRIC),
                 duration_s=float(duration),
                 workers=WL7_WORKERS,
                 rss_every_s=float(WL7_RSS_SAMPLE_SECONDS),
@@ -216,7 +220,7 @@ def test_p6_wl07_mixed_soak_stability(tmp_path: Path) -> None:
     )
     assert result.errors == 0, f"soak errors: {result.errors} {result.first_errors}"
     assert result.correctness_violations == ()
-    assert profile_violations(result) == ()
+    assert profile_violations(result, envelope_complete=envelope_complete) == ()
     if disposition is not EvidenceDisposition.PASS:
         pytest.skip(
             f"WL-7 harness OK; full {min_envelope}s soak required for exit 11 "

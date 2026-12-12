@@ -142,8 +142,9 @@ def _fake_run(**overrides: object):  # type: ignore[no-untyped-def]
         "queue_depth": lambda: 3,
         "rss": lambda: 100.0,
         "handles": lambda: 10,
-        "duration_s": 10.0,
+        "duration_s": 100.0,
         "workers": 2,
+        "wl6_faults": lambda: 3,
         "clock": lambda: clock[0],
         "sleep": _sleep,
     }

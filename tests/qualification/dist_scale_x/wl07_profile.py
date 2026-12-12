@@ -32,8 +32,12 @@ _SAMPLER_POLL_S = 0.05
 MIX_PERCENT: dict[str, int] = {"WL-1": 40, "WL-3": 20, "WL-4": 15, "WL-6": 15, "WL-5": 10}
 WL6_FAULT_PERCENT = 5
 GOVERNANCE_NEGATIVES: tuple[str, ...] = ("mse_denial", "cross_tenant_queue_read")
-# A p95 over fewer samples is the maximum or close to it; this is a harness floor, not a locked threshold.
+# Harness evidence floors, added by this harness. They are NOT locked thresholds: no locked duration,
+# mix, interval or profile value is changed by them, they only say when a measurement counts as evidence.
+# A p95 over fewer samples is the maximum or close to it.
 MIN_LATENCY_SAMPLES = 100
+# One p95 window with fewer samples than this has a p95 equal to its maximum.
+MIN_WINDOW_LATENCY_SAMPLES = 20
 # Below this many WL-6 slots a 5% offered fault may legitimately never fire.
 MIN_WL6_SLOTS_FOR_FAULT_CHECK = 100
 
@@ -97,12 +101,18 @@ class Wl07Result:
     rss_samples: list[float] = field(default_factory=list)
     rss_unmeasured: int = 0
     handle_samples: list[float] = field(default_factory=list)
+    handle_unmeasured: int = 0
+    handle_scope: str = "harness process only"
+    rss_every_s: float = 0.0
+    queue_every_s: float = 0.0
+    latency_window_s: float = 0.0
+    window_sample_counts: tuple[int, ...] = ()
     queue_depth_samples: list[int] = field(default_factory=list)
     window_p95_ms: tuple[float, ...] = ()
     overall_p95_ms: float | None = None
     latency_sample_count: int = 0
     rss_scope: str = "harness process only"
-    wl6_retries: int | None = None
+    wl6_faults: int | None = None
 
     @property
     def max_queue_depth(self) -> int | None:
@@ -121,7 +131,7 @@ def run_wl07_soak(
     rss: Callable[[], float | None] = rss_bytes,
     handles: Callable[[], int | None] = process_handles,
     rss_scope: str = "harness process only",
-    wl6_retries: Callable[[], int | None] | None = None,
+    wl6_faults: Callable[[], int | None] | None = None,
     rss_every_s: float = 300.0,
     queue_every_s: float = 60.0,
     latency_window_s: float = 900.0,
@@ -135,6 +145,9 @@ def run_wl07_soak(
     Executors and ``queue_depth`` must therefore be thread-safe.
     """
     result = Wl07Result(workers=workers, drivers=drivers, rss_scope=rss_scope)
+    result.rss_every_s = rss_every_s
+    result.queue_every_s = queue_every_s
+    result.latency_window_s = latency_window_s
     violations: set[CorrectnessInvariantViolation] = set()
     lock = threading.Lock()
     stop = threading.Event()
@@ -152,7 +165,9 @@ def run_wl07_soak(
         else:
             result.rss_samples.append(value)
         count = handles()
-        if count is not None:
+        if count is None:
+            result.handle_unmeasured += 1
+        else:
             result.handle_samples.append(float(count))
 
     def _run_negatives() -> None:
@@ -275,12 +290,20 @@ def run_wl07_soak(
     result.window_p95_ms = windows.window_p95_ms
     result.overall_p95_ms = windows.overall_p95_ms()
     result.latency_sample_count = windows.sample_count
-    result.wl6_retries = wl6_retries() if wl6_retries is not None else None
+    result.wl6_faults = wl6_faults() if wl6_faults is not None else None
+    result.window_sample_counts = windows.window_sample_counts
     result.correctness_violations = tuple(sorted(violations))
     return result
 
 
-def profile_violations(result: Wl07Result) -> tuple[str, ...]:
+def expected_samples(duration_s: float, every_s: float) -> int:
+    """Samples a sampler of period ``every_s`` must have taken (start, end, one per full period)."""
+    if every_s <= 0:
+        return 2
+    return max(2, 1 + int(duration_s // every_s))
+
+
+def profile_violations(result: Wl07Result, *, envelope_complete: bool = False) -> tuple[str, ...]:
     """Every way the run is smaller than the locked profile or its signals are missing."""
     found: list[str] = []
     if result.workers != WORKERS:
@@ -304,21 +327,40 @@ def profile_violations(result: Wl07Result) -> tuple[str, ...]:
     for name in GOVERNANCE_NEGATIVES:
         if name not in result.negatives_run:
             found.append(f"governance negative {name} not run")
-    if result.rss_unmeasured or len(result.rss_samples) < 2:
-        found.append("rss not measured")
-    if not result.handle_samples:
-        found.append("handles not measured")
-    if not result.queue_depth_samples:
-        found.append("queue depth not sampled")
+    rss_floor = expected_samples(result.duration_seconds, result.rss_every_s)
+    if result.rss_unmeasured or len(result.rss_samples) < rss_floor:
+        found.append(
+            f"rss not measured: {len(result.rss_samples)} samples, {result.rss_unmeasured} unmeasured, "
+            f"harness floor {rss_floor}"
+        )
+    if result.handle_unmeasured or len(result.handle_samples) < rss_floor:
+        found.append(
+            f"handles not measured: {len(result.handle_samples)} samples, {result.handle_unmeasured} unmeasured, "
+            f"harness floor {rss_floor}"
+        )
+    queue_floor = expected_samples(result.duration_seconds, result.queue_every_s)
+    if len(result.queue_depth_samples) < queue_floor:
+        found.append(f"queue depth sampled {len(result.queue_depth_samples)} times, harness floor {queue_floor}")
     if not result.window_p95_ms:
         found.append("p95 latency not sampled")
-    elif result.latency_sample_count < MIN_LATENCY_SAMPLES:
-        found.append(f"p95 latency from {result.latency_sample_count} samples, need {MIN_LATENCY_SAMPLES}")
-    if result.executed.get("WL-6", 0) >= MIN_WL6_SLOTS_FOR_FAULT_CHECK:
-        if result.wl6_retries is None:
-            found.append("WL-6 fault effect not measured")
-        elif result.wl6_retries == 0:
-            found.append(f"WL-6 {WL6_FAULT_PERCENT}% fault offered but no retry observed")
+    else:
+        if result.latency_sample_count < MIN_LATENCY_SAMPLES:
+            found.append(f"p95 latency from {result.latency_sample_count} samples, harness floor {MIN_LATENCY_SAMPLES}")
+        full_windows = int(result.duration_seconds // result.latency_window_s) if result.latency_window_s > 0 else 0
+        if len(result.window_p95_ms) < full_windows:
+            found.append(f"p95 windows {len(result.window_p95_ms)}, expected {full_windows}")
+        for index, count in enumerate(result.window_sample_counts[: max(full_windows, 1)]):
+            if count < MIN_WINDOW_LATENCY_SAMPLES:
+                found.append(f"p95 window {index} has {count} samples, harness floor {MIN_WINDOW_LATENCY_SAMPLES}")
+    wl6_slots = result.executed.get("WL-6", 0)
+    if result.wl6_faults is None:
+        found.append("WL-6 fault effect not measured")
+    elif wl6_slots >= MIN_WL6_SLOTS_FOR_FAULT_CHECK and result.wl6_faults == 0:
+        found.append(f"WL-6 {WL6_FAULT_PERCENT}% fault offered but no injected fault observed")
+    if envelope_complete and wl6_slots < MIN_WL6_SLOTS_FOR_FAULT_CHECK:
+        found.append(
+            f"WL-6 ran {wl6_slots} slots, harness floor {MIN_WL6_SLOTS_FOR_FAULT_CHECK} for a complete envelope"
+        )
     return tuple(found)
 
 
@@ -335,7 +377,11 @@ def blocked_reasons(*, postgresql: bool, rabbitmq: bool, celery: bool) -> tuple[
 
 
 def disposition_for(result: Wl07Result, *, envelope_complete: bool) -> EvidenceDisposition:
-    if result.errors or result.correctness_violations or profile_violations(result):
+    if (
+        result.errors
+        or result.correctness_violations
+        or profile_violations(result, envelope_complete=envelope_complete)
+    ):
         return EvidenceDisposition.FAIL
     if not envelope_complete:
         return EvidenceDisposition.NOT_RUN
@@ -370,10 +416,14 @@ def metrics_for(
         "latency_window_p95_ms": ",".join(f"{value:.2f}" for value in result.window_p95_ms),
         "rss_sample_count": float(len(result.rss_samples)),
         "rss_scope": result.rss_scope,
+        "handle_scope": result.handle_scope,
+        "evidence_floors": "harness floors, not locked thresholds: "
+        f"latency>={MIN_LATENCY_SAMPLES}, window>={MIN_WINDOW_LATENCY_SAMPLES}, "
+        f"wl6_slots>={MIN_WL6_SLOTS_FOR_FAULT_CHECK}",
         "queue_depth_sample_count": float(len(result.queue_depth_samples)),
     }
-    if result.wl6_retries is not None:
-        extra["wl6_dispatcher_retries"] = float(result.wl6_retries)
+    if result.wl6_faults is not None:
+        extra["wl6_injected_faults"] = float(result.wl6_faults)
     for key, samples in (("rss", result.rss_samples), ("handle", result.handle_samples)):
         slope = slope_per_sample(samples)
         if slope is not None:

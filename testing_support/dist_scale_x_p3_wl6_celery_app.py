@@ -23,6 +23,8 @@ from intergrax.tools.execution_models import ToolExecutionResult
 from pydantic import BaseModel
 
 P3_CELERY_TASK = "dist_scale_x.p3.wl6.celery"
+# Counts only faults this handler injects; lock-conflict retries share the dispatcher hook and are not faults.
+INJECTED_FAULTS_METRIC = "injected_faults"
 _FAULT_RATE_PERCENT = int(os.environ.get("DIST_SCALE_X_P3_WL6_FAULT_PERCENT", "20"))
 _LOCK_TTL_SECONDS = 600
 _RABBIT_HOST = "localhost"
@@ -87,6 +89,20 @@ def _bump_metric(state_db: Path, key: str) -> None:
         conn.commit()
 
 
+def seed_metric(state_db: Path, key: str) -> None:
+    """Make ``key`` exist with 0, so a missing key later means "not measured", not 0."""
+    with _state_conn(state_db) as conn:
+        conn.execute("INSERT OR IGNORE INTO wl6_metrics(k,v) VALUES(?,0)", (key,))
+        conn.commit()
+
+
+def read_metric(state_db: Path, key: str) -> int | None:
+    """One metric, or None when it was never created (not measured)."""
+    with _state_conn(state_db) as conn:
+        row = conn.execute("SELECT v FROM wl6_metrics WHERE k=?", (key,)).fetchone()
+    return int(row[0]) if row else None
+
+
 def read_completed_logical_ids(state_db: Path) -> set[str]:
     with _state_conn(state_db) as conn:
         rows = conn.execute("SELECT logical_id FROM wl6_semantic_effects").fetchall()
@@ -136,6 +152,7 @@ def build_wl6_celery_app(
             conn.commit()
         attempt_num = int(row[0]) if row else 1
         if _fault_enabled(state_db) and attempt_num == 1 and (hash(logical_id) % 100) < _FAULT_RATE_PERCENT:
+            _bump_metric(state_db, INJECTED_FAULTS_METRIC)
             raise RetryableHandlerError("transient wl6 handler fault")
         with _state_conn(state_db) as conn:
             conn.execute(
