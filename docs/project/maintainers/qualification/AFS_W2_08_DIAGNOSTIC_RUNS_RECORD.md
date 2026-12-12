@@ -86,7 +86,7 @@ Outcomes: R06 and R10 exit 2 (`fastmcp` missing), R17 exit 1 (F10 `STALE`); ever
 
 F10 `STALE` (V04, R17) = KR-09. The 3 roadmap_replay_x reds = KR-10. `fastmcp` collection errors (V02, R06, R10) = KR-21 (ENV); V02, R06, R10 pass with `--extra mcp`. `langchain_core` skips (R24) = KR-21.
 
-**New, unclassified in the register (2 groups):** the extra and `_wt` reruns below produced failures that match no KR row. They are probe-confirmed defects (probe semantics: FAIL = defect confirmed). **Assignment (orchestrator's decision): the R04 tenant probes `nt12a`, `nt12b`, `nt13a`, `nt15c`, `nt15e` go to AFS-W3-18 (Tenant isolation); the R24 retry-bound failure `test_nt19_a_persistent_sdk_failure_is_bounded_by_max_retries[langchain-ollama]` goes to AFS-W3-04 (A5-002, bounded retry on a persistent SDK stream failure; scope "stream-open errors, retry cap").** The known-red register is NOT edited in this PR: its gate test `tests/unit/docs/test_known_red_classification.py` hard-codes 28 rows and requires every non-closed row to map to `AFS-W3-22`, so rows owned by AFS-W3-18/19 cannot be added without changing that gate (elevated path, independent review). Follow-up (orchestrator): register rows KR-29.. plus the gate change, or confirm the assignment stays in this record.
+**New, unclassified in the register (2 groups):** the extra and `_wt` reruns below produced failures that match no KR row. They are probe-confirmed defects (probe semantics: FAIL = defect confirmed). **Assignment (orchestrator's decision): the R04 tenant probes `nt12a`, `nt12b`, `nt13a`, `nt15c`, `nt15e` go to AFS-W3-18 (Tenant isolation); the R24 retry-bound failure `test_nt19_a_persistent_sdk_failure_is_bounded_by_max_retries[langchain-ollama]` goes to AFS-W3-04 (A5-002, bounded retry on a persistent SDK stream failure; scope "stream-open errors, retry cap").** The known-red register is NOT edited in this PR: its gate test `tests/unit/docs/test_known_red_classification.py` hard-codes 28 rows and requires every non-closed row to map to `AFS-W3-22`, so rows owned by AFS-W3-18/19 cannot be added without changing that gate (elevated path, independent review). Follow-up (orchestrator): register rows KR-29.. plus the gate change, or confirm the assignment stays in this record. [Correction 2026-12-12: the R24 retry-bound failure assigned to AFS-W3-04 here is fixed by `e0707da88` (AFS-W3-04, PR 1477); see section 3f. The result recorded above is unchanged.]
 
 | Run | Full command | Exit | Result | Log | SHA-256 |
 | --- | --- | ---: | --- | --- | --- |
@@ -349,7 +349,7 @@ Executed on exactly `6a326342ae59d4c61094ff5940a5c3c972c2d632` (development, inc
 | PT-B02 S02 | `uv run python -m pytest tests/unit/runtime/architecture/test_harness_w5_typed_observability_transport_gate.py -q --tb=line` | 0 | 9 / 0 / 0 | `f975335b05b74c97bf7b36d83a7862f704c99791fadf86b977414acecae8ea70` |
 | PT-B02 S03 | `tests/qualification/harness_01` (whole directory; CI run 49019845521 "ci pt_b02", job pt-b02-qualification 150778587480, head `6a326342ae59d4c61094ff5940a5c3c972c2d632`; not run locally) | CI job conclusion success | 127 / 0 / 0 (job log: `127 passed in 31.96s`) | CI job log, no local hash |
 
-Skips: R24 has 2 skips, both `tests/qualification/pdc_x/d3/test_d3_f01_stream_guard.py:139`, reason `could not import 'google.genai'` (optional extra `llm-gemini` not installed). A skip is not a pass; these two parametrisations were not exercised. The earlier R24 failure `test_nt19_a_persistent_sdk_failure_is_bounded_by_max_retries[langchain-ollama]` (section 2) did not occur in this run (8 passed); the earlier record shows the same pass in the `w208-probe` worktree and the failure in the main worktree, and this run does not explain that difference.
+Skips: R24 has 2 skips, both `tests/qualification/pdc_x/d3/test_d3_f01_stream_guard.py:139`, reason `could not import 'google.genai'` (optional extra `llm-gemini` not installed). A skip is not a pass; these two parametrisations were not exercised. The earlier R24 failure `test_nt19_a_persistent_sdk_failure_is_bounded_by_max_retries[langchain-ollama]` (section 2, DID NOT RAISE, recorded at `5eb10df00` in the main worktree and in `afs-w2-08-r04`) does not occur at `6a326342a`: commit `e0707da88` (AFS-W3-04, PR 1477, "Ollama stream retry cap (A5-002)") makes the adapter re-raise instead of re-issuing a buffered call when `max_retries > 0`. It is an ancestor of `6a326342a` but not of `5eb10df00`; the same test fails at `e0707da88^` and passes at `e0707da88` (single-test runs in separate worktrees, section 3g).
 
 Earlier runs at `2bfbe6943` (AFS-W2-08-P23, before PR 1740; `igx_bounded` wrapper logs):
 
@@ -363,6 +363,18 @@ The three PT-V04 nodes had one cause: PR 1730 changed `intergrax/runtime/events/
 CI full run 49016719990 at `ce5268b29` (head of an unmerged branch): conclusion failure. Runtime shard: 7077 passed, 3 skipped, 3 failed. Two governance gates red on `harness_no_getattr`.
 
 This section claims no completeness for PT-B02, PT-V04 or AFS-W2-08.
+
+## 3g. Correction 2026-12-12: cause of the R24 nt19 difference (AFS-W2-08-P26)
+
+Section 3f originally stated that the nt19 failure was specific to the main worktree and that this run did not explain the difference. That was inaccurate: section 2 lists the failure in both the main worktree and `afs-w2-08-r04`, both at `5eb10df00`. The cause is `e0707da88` (AFS-W3-04, PR 1477), which is not an ancestor of `5eb10df00` and is an ancestor of `6a326342a`. Probe `pp_nt19.py` is identical at `e0707da88^` and `6a326342a`; the worktree path is not the cause. Node: `pp_nt19.py::test_nt19_a_persistent_sdk_failure_is_bounded_by_max_retries` (all parametrisations), run once per commit in separate worktrees under `D:/Projekty/_wt/intergrax/`, overlay copied from the tracked sources.
+
+| Run | Command | Exit | Passed / failed / skipped | Log SHA-256 |
+| --- | --- | ---: | --- | --- |
+| nt19 at `e0707da88^` (`431052329`) | `uv --directory <worktree> run --extra llm-langchain-ollama python -m pytest .tmp/campaign-b-overlay/probes/pp_nt19.py::test_nt19_a_persistent_sdk_failure_is_bounded_by_max_retries -q --tb=line -rs` | 1 | 2 / 1 / 1 (failure: DID NOT RAISE at `pp_nt19.py:61`; skip: `google.genai` absent) | `834346712af41e41b99bf2f8c69d3cfe83305246cc496319ea7ba256fffee12e` |
+| nt19 at `e0707da88` | same command | 0 | 3 / 0 / 1 (skip: `google.genai` absent) | `f851c2200a5194cfa5c28d096daf8c46f6e8169f19f31caedf94386d14beed20` |
+| PT-B02 R24 at `6a326342a` with both extras (the `llm-gemini` extra is declared in `pyproject.toml` and locked in `uv.lock`; no lock change, no API key, no provider call) | `uv run --locked --extra llm-langchain-ollama --extra llm-gemini python -m pytest .tmp/campaign-b-overlay/probes/pp_nt19.py -q --tb=line -rs` (in the `af-w2-08-p26-probe` worktree) | 0 | 10 / 0 / 0 (the 2 `google.genai` skips of section 3f no longer skip) | `a8e1f122681ac1c80cf55c5035348a16b0aee6ca2a427681950fcf46df22ba61` |
+
+This correction claims no completeness for PT-B02 or AFS-W2-08.
 
 ## 4. Gate
 
