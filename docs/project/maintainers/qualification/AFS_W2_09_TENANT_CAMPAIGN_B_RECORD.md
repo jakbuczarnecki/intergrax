@@ -163,3 +163,5 @@ Removed from the change as outside the scope of this item: the business outcome 
 The capacity event, `wire_application_scaling` and hook subject tenant repairs described above are unchanged.
 
 NT-13 stays CONDITIONAL, NOT PASSED: three values have no production-called consumer (Q-WB-03 / KR-35, Operator).
+
+Run (seventh revision), at 1de1ed3ac: matrix registry, capacity tenant and governance, hook guard, hook tenant, emitter discovery, NT-14 and webhook files 157 passed; NT-13 and two replay-X files 33 passed; tracked negatives 49 passed. An earlier tracked negatives run at 8b10e8631 had one failure, caused by `tests/unit/runtime/tools/test_tools_side_effect_safety.py::test_concurrent_governance_allow_executes_once`, which fails intermittently on development too (7 of 8 repeats pass there) and is not repaired here.
