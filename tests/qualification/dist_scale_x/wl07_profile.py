@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import math
 import threading
 import time
 from collections.abc import Callable, Mapping
@@ -38,11 +39,50 @@ LOCKED_RSS_EVERY_S = 300.0
 LOCKED_QUEUE_EVERY_S = 60.0
 LOCKED_LATENCY_WINDOW_S = 900.0
 LOCKED_ENVELOPE_SECONDS = 14400
+# A sample may be late by this factor of its interval before the gap counts as a stall (harness tolerance).
+GAP_TOLERANCE_FACTOR = 1.5
+
+ENVELOPE_PROFILE_4H = "original-4h-lock"
+ENVELOPE_PROFILE_1H = "amended-1h-substitute"
+# Exactly two (duration, min envelope) pairs are accepted: the original lock and the recorded Operator amendment
+# (DIST_SCALE_X_WL7_ENVELOPE_AMENDMENT_1H_RECORD.md). Any other pair is NOT_RUN.
+ENVELOPE_PROFILES: dict[tuple[int, int], str] = {
+    (14400, 14400): ENVELOPE_PROFILE_4H,
+    (3600, 3600): ENVELOPE_PROFILE_1H,
+}
+ACCEPTED_ENVELOPE_PAIRS = ", ".join(f"({d}, {m})" for d, m in ENVELOPE_PROFILES)
+
+
+def envelope_profile_for(duration_s: float, min_envelope_s: float) -> str | None:
+    """The accepted envelope profile of a (duration, minimum) pair, or None (the run is then NOT_RUN)."""
+    return ENVELOPE_PROFILES.get((int(duration_s), int(min_envelope_s)))
 
 
 def envelope_complete_for(duration_s: float, min_envelope_s: float) -> bool:
-    """A run is a complete envelope only at the locked duration, whatever minimum the environment asks for."""
-    return duration_s >= max(float(min_envelope_s), float(LOCKED_ENVELOPE_SECONDS))
+    """Complete only for one of the two accepted pairs; a lowered or mixed pair never completes a run."""
+    return envelope_profile_for(duration_s, min_envelope_s) is not None
+
+
+def max_gap(times: list[float], duration_s: float) -> float:
+    """Largest spacing between consecutive sample times, including start-to-first and last-to-end."""
+    points = [0.0, *times, duration_s]
+    return max(b - a for a, b in zip(points, points[1:], strict=False))
+
+
+def invalid_cadence_arguments(
+    *, duration_s: float, rss_every_s: float, queue_every_s: float, window_s: float
+) -> list[str]:
+    """Values rejected before a run starts: zero, negative or not finite would loop forever or never sample."""
+    bad: list[str] = []
+    for label, value in (
+        ("duration_s", duration_s),
+        ("rss_every_s", rss_every_s),
+        ("queue_every_s", queue_every_s),
+        ("latency_window_s", window_s),
+    ):
+        if not (isinstance(value, (int, float)) and math.isfinite(value) and value > 0):
+            bad.append(f"{label}={value!r} must be a positive finite number")
+    return bad
 
 
 # Harness evidence floors, added by this harness. They are NOT locked thresholds: no locked duration,
@@ -112,6 +152,9 @@ class Wl07Result:
     negatives_run: set[str] = field(default_factory=set)
     correctness_violations: tuple[CorrectnessInvariantViolation, ...] = ()
     rss_samples: list[float] = field(default_factory=list)
+    rss_times: list[float] = field(default_factory=list)
+    handle_times: list[float] = field(default_factory=list)
+    queue_times: list[float] = field(default_factory=list)
     rss_unmeasured: int = 0
     handle_samples: list[float] = field(default_factory=list)
     handle_unmeasured: int = 0
@@ -157,6 +200,11 @@ def run_wl07_soak(
     A hot-key slot submits ``hot_key_burst`` identical requests released together.
     Executors and ``queue_depth`` must therefore be thread-safe.
     """
+    rejected = invalid_cadence_arguments(
+        duration_s=duration_s, rss_every_s=rss_every_s, queue_every_s=queue_every_s, window_s=latency_window_s
+    )
+    if rejected:
+        raise ValueError("invalid WL-7 run arguments: " + "; ".join(rejected))
     result = Wl07Result(workers=workers, drivers=drivers, rss_scope=rss_scope)
     result.rss_every_s = rss_every_s
     result.queue_every_s = queue_every_s
@@ -177,11 +225,17 @@ def run_wl07_soak(
             result.rss_unmeasured += 1
         else:
             result.rss_samples.append(value)
+            result.rss_times.append(clock() - started)
         count = handles()
         if count is None:
             result.handle_unmeasured += 1
         else:
             result.handle_samples.append(float(count))
+            result.handle_times.append(clock() - started)
+
+    def _sample_queue() -> None:
+        result.queue_depth_samples.append(queue_depth())
+        result.queue_times.append(clock() - started)
 
     def _run_negatives() -> None:
         for name, holds in negatives.items():
@@ -198,7 +252,7 @@ def run_wl07_soak(
                 _sample_process()
                 next_rss = now + rss_every_s
             if now >= next_queue:
-                result.queue_depth_samples.append(queue_depth())
+                _sample_queue()
                 next_queue = now + queue_every_s
 
     def _submit_hot_key(
@@ -280,7 +334,7 @@ def run_wl07_soak(
             raise
 
     _sample_process()
-    result.queue_depth_samples.append(queue_depth())
+    _sample_queue()
     _run_negatives()
     with (
         ThreadPoolExecutor(max_workers=1) as sampler_pool,
@@ -296,7 +350,7 @@ def run_wl07_soak(
         sampler.result()
 
     _sample_process()
-    result.queue_depth_samples.append(queue_depth())
+    _sample_queue()
     _run_negatives()
     windows.close()
     result.duration_seconds = clock() - started
@@ -345,8 +399,8 @@ def profile_violations(result: Wl07Result, *, envelope_complete: bool = False) -
         ("queue depth", result.queue_every_s, LOCKED_QUEUE_EVERY_S),
         ("p95 window", result.latency_window_s, LOCKED_LATENCY_WINDOW_S),
     ):
-        if not 0 < configured <= locked:
-            found.append(f"{label} interval {configured:g}s is above the locked {locked:g}s")
+        if configured != locked:
+            found.append(f"{label} interval {configured:g}s must equal the locked {locked:g}s")
     # floors follow the locked cadences, not the configured ones, so a loosened interval cannot lower them
     rss_floor = expected_samples(result.duration_seconds, LOCKED_RSS_EVERY_S)
     if result.rss_unmeasured or len(result.rss_samples) < rss_floor:
@@ -359,6 +413,18 @@ def profile_violations(result: Wl07Result, *, envelope_complete: bool = False) -
             f"handles not measured: {len(result.handle_samples)} samples, {result.handle_unmeasured} unmeasured, "
             f"harness floor {rss_floor}"
         )
+    for label, times, locked in (
+        ("rss", result.rss_times, LOCKED_RSS_EVERY_S),
+        ("handle", result.handle_times, LOCKED_RSS_EVERY_S),
+        ("queue depth", result.queue_times, LOCKED_QUEUE_EVERY_S),
+    ):
+        limit = GAP_TOLERANCE_FACTOR * locked
+        gap = max_gap(times, result.duration_seconds)
+        if gap > limit:
+            found.append(
+                f"{label} samples have a {gap:.0f}s gap (start, between samples or end), "
+                f"tolerance {limit:.0f}s = {GAP_TOLERANCE_FACTOR:g} x the locked {locked:g}s"
+            )
     queue_floor = expected_samples(result.duration_seconds, LOCKED_QUEUE_EVERY_S)
     if len(result.queue_depth_samples) < queue_floor:
         found.append(f"queue depth sampled {len(result.queue_depth_samples)} times, harness floor {queue_floor}")
@@ -422,11 +488,18 @@ def metrics_for(
     *,
     envelope_complete: bool,
     min_envelope_seconds: int,
+    envelope_profile: str | None = None,
 ) -> DistScaleXMetricsSnapshot:
     complete = disposition_for(result, envelope_complete=envelope_complete) is EvidenceDisposition.PASS
     extra: dict[str, float | int | str] = {
         "soak_complete_envelope": 1.0 if complete else 0.0,
         "min_envelope_seconds": float(min_envelope_seconds),
+        "envelope_profile": envelope_profile or f"none (NOT_RUN: accepted pairs are {ACCEPTED_ENVELOPE_PAIRS})",
+        "four_hour_soak": (
+            "NOT PROVEN: scoped 1 h substitute only, 14400 s not run"
+            if envelope_profile == ENVELOPE_PROFILE_1H
+            else "see envelope_profile"
+        ),
         "op_count": float(sum(result.executed.values())),
         "driver_count": float(result.drivers),
         "max_slots_in_flight": float(result.max_slots_in_flight),

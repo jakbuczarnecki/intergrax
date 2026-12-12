@@ -140,7 +140,12 @@ def collect_snapshot_entries(
     return entries if last_error() == _ERROR_NO_MORE_FILES else None
 
 
-def read_proc_table(proc_root: str = "/proc") -> ProcessTable | None:
+def _read_text(path: str) -> str:
+    with open(path, encoding="ascii", errors="replace") as handle:
+        return handle.read()
+
+
+def read_proc_table(proc_root: str = "/proc", read: Callable[[str], str] = _read_text) -> ProcessTable | None:
     """Process table from a /proc tree; a vanished process is skipped, any other failure gives None."""
     table: ProcessTable = {}
     try:
@@ -151,14 +156,21 @@ def read_proc_table(proc_root: str = "/proc") -> ProcessTable | None:
         if not name.isdigit():
             continue
         try:
-            with open(f"{proc_root}/{name}/stat", encoding="ascii", errors="replace") as handle:
-                fields = handle.read().rsplit(")", 1)[1].split()
+            fields = read(f"{proc_root}/{name}/stat").rsplit(")", 1)[1].split()
             table[int(name)] = (int(fields[1]), int(fields[19]))
-        except FileNotFoundError:
-            continue  # exited between the listing and the read
+        except (FileNotFoundError, ProcessLookupError):
+            continue  # exited between the listing and the read (ESRCH on /proc): not a partial table
         except (OSError, ValueError, IndexError):
             return None  # not readable or not parseable: the enumeration is partial
     return table
+
+
+_ERROR_INVALID_PARAMETER = 87  # OpenProcess for a pid that no longer exists
+
+
+def open_failure_means_exited(error_code: int) -> bool:
+    """True only for "no such process"; access denied (5) and the rest leave the start time unknown."""
+    return error_code == _ERROR_INVALID_PARAMETER
 
 
 def _process_table() -> ProcessTable | None:
@@ -216,6 +228,8 @@ def _process_table() -> ProcessTable | None:
     for pid, ppid in pairs:
         handle = kernel32.OpenProcess(0x1000, False, pid)
         start: int | None = None
+        if not handle and open_failure_means_exited(ctypes.get_last_error()):
+            continue  # the process ended between the snapshot and the open: not a partial table
         if handle:
             try:
                 created, exited, kernel_t, user_t = (wintypes.FILETIME() for _ in range(4))

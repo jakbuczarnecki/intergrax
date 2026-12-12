@@ -247,10 +247,18 @@ def test_wl6_lock_conflict_retry_hook_counts_retries_not_faults(tmp_path: Path) 
     assert state.read_metric(db, state.DISPATCHER_RETRIES_METRIC) == 2
 
 
-def test_soak_entry_wires_tree_rss_wl6_faults_and_seeding(tmp_path: Path) -> None:
+def test_soak_entry_wires_tree_rss_wl6_faults_and_seeding(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from testing_support import dist_scale_x_wl6_state as state
     from tests.qualification.dist_scale_x import wl_07_soak_mixed_load as soak
 
+    for name in [key for key in os.environ if key.startswith("DIST_SCALE_X_WL7_")]:
+        monkeypatch.delenv(name)  # ambient overrides must not change what the wiring is asserted against
+    for name, locked in (
+        ("WL7_RSS_SAMPLE_SECONDS", 300),
+        ("WL7_QUEUE_SAMPLE_SECONDS", 60),
+        ("WL7_LAT_SAMPLE_SECONDS", 900),
+    ):
+        monkeypatch.setattr(soak, name, locked)  # the constants are read from the environment at import time
     db = tmp_path / "state.db"
     captured: dict[str, object] = {}
 
@@ -273,40 +281,197 @@ def test_soak_entry_wires_tree_rss_wl6_faults_and_seeding(tmp_path: Path) -> Non
 
 
 @pytest.mark.parametrize(
-    ("field", "value", "fragment"),
+    ("field", "fragment"),
     [
-        ("rss_every_s", 14400.0, "rss/handle interval"),
-        ("queue_every_s", 14400.0, "queue depth interval"),
-        ("latency_window_s", 14400.0, "p95 window interval"),
+        ("rss_every_s", "rss/handle interval"),
+        ("queue_every_s", "queue depth interval"),
+        ("latency_window_s", "p95 window interval"),
     ],
 )
-def test_wl07_interval_above_its_lock_can_never_pass(field: str, value: float, fragment: str) -> None:
+@pytest.mark.parametrize("value", [14400.0, 1.0, 0.0, -5.0])
+def test_wl07_interval_that_differs_from_its_lock_can_never_pass(field: str, fragment: str, value: float) -> None:
     from tests.qualification.dist_scale_x import wl07_profile as profile
 
     result = _fake_run()
     assert profile.profile_violations(result) == ()
-    # a 4 h run sampled twice because the interval was loosened to the run length
     result.duration_seconds = 14400.0
     setattr(result, field, value)
     result.rss_samples = result.rss_samples[:2]
     result.handle_samples = result.handle_samples[:2]
     result.queue_depth_samples = result.queue_depth_samples[:2]
     violations = profile.profile_violations(result)
-    assert any(fragment in v and "above the locked" in v for v in violations), violations
+    assert any(fragment in v and "must equal the locked" in v for v in violations), violations
+    assert not any("above the locked" in v for v in violations)
     assert any("harness floor 49" in v for v in violations), violations
     assert any("harness floor 241" in v for v in violations), violations
 
 
-def test_envelope_is_complete_only_at_the_locked_duration() -> None:
+@pytest.mark.parametrize("window", [0.0, -1.0, float("nan"), float("inf")])
+def test_wl07_invalid_cadence_is_rejected_before_the_run_starts(window: float) -> None:
     from tests.qualification.dist_scale_x import wl07_profile as profile
 
-    assert profile.envelope_complete_for(14400, 14400) is True
-    assert profile.envelope_complete_for(3600, 3600) is False  # a lowered minimum cannot complete a short run
-    assert profile.envelope_complete_for(3600, 1) is False
-    assert profile.envelope_complete_for(14400, 20000) is False
-    assert profile.disposition_for(_fake_run(), envelope_complete=profile.envelope_complete_for(100, 1)) is (
-        EvidenceDisposition.NOT_RUN
+    started = {"queue": 0}
+
+    def _queue() -> int:
+        started["queue"] += 1
+        return 0
+
+    for field in ("latency_window_s", "rss_every_s", "queue_every_s"):
+        with pytest.raises(ValueError, match="positive finite"):
+            _fake_run(queue_depth=_queue, **{field: window})
+    with pytest.raises(ValueError, match="positive finite"):
+        _fake_run(queue_depth=_queue, duration_s=window)
+    assert started["queue"] == 0, "nothing may run before the arguments are rejected"
+    assert profile.invalid_cadence_arguments(duration_s=1, rss_every_s=1, queue_every_s=1, window_s=1) == []
+
+
+def test_wl07_shortened_window_with_a_late_stall_is_a_violation() -> None:
+    from tests.qualification.dist_scale_x import wl07_profile as profile
+
+    result = _fake_run()
+    result.duration_seconds = 3600.0
+    result.latency_window_s = 60.0  # only the first duration // 900 = 4 windows of 60 s were once checked
+    result.window_sample_counts = (40, 40, 40, 40, 0, 0)
+    violations = profile.profile_violations(result)
+    assert any("p95 window interval" in v and "must equal the locked 900s" in v for v in violations)
+    result.latency_window_s = 900.0
+    result.window_sample_counts = (40, 40, 40, 0)  # a stall in the last 900 s window
+    assert any("p95 window 3 has 0 samples" in v for v in profile.profile_violations(result))
+
+
+def _timed(times: dict[str, list[float]], duration: float = 3600.0):  # type: ignore[no-untyped-def]
+    result = _fake_run()
+    result.duration_seconds = duration
+    result.rss_samples = [1.0] * 13
+    result.handle_samples = [1.0] * 13
+    result.queue_depth_samples = [1] * 61
+    result.window_sample_counts = (40, 40, 40, 40)
+    result.rss_times = times.get("rss", [300.0 * i for i in range(13)])
+    result.handle_times = times.get("handle", [300.0 * i for i in range(13)])
+    result.queue_times = times.get("queue", [60.0 * i for i in range(61)])
+    return result
+
+
+def test_wl07_sample_spacing_is_checked_at_start_middle_and_end() -> None:
+    from tests.qualification.dist_scale_x import wl07_profile as profile
+
+    assert profile.profile_violations(_timed({})) == ()
+    cases = (
+        ("mid-run gap", {"rss": [0.0, 300.0, 600.0, 3600.0]}, "rss samples have a"),
+        ("late start", {"handle": [1500.0 + 300.0 * i for i in range(8)]}, "handle samples have a"),
+        ("early end", {"queue": [60.0 * i for i in range(10)]}, "queue depth samples have a"),
     )
+    for name, times, label in cases:
+        violations = profile.profile_violations(_timed(times))
+        assert any(label in v and "tolerance" in v for v in violations), (name, violations)
+    assert profile.max_gap([100.0], 400.0) == 300.0
+
+
+def test_wl07_run_records_a_time_for_every_sample() -> None:
+    result = _fake_run()
+    assert len(result.rss_times) == len(result.rss_samples) >= 2
+    assert len(result.handle_times) == len(result.handle_samples)
+    assert len(result.queue_times) == len(result.queue_depth_samples)
+    assert result.rss_times == sorted(result.rss_times)
+
+
+def test_envelope_accepts_exactly_the_original_lock_and_the_recorded_amendment() -> None:
+    from tests.qualification.dist_scale_x import wl07_profile as profile
+
+    assert profile.envelope_profile_for(14400, 14400) == profile.ENVELOPE_PROFILE_4H
+    assert profile.envelope_profile_for(3600, 3600) == profile.ENVELOPE_PROFILE_1H
+    for pair in ((3600, 1), (14400, 20000), (7200, 7200), (20000, 14400), (3600, 14400), (14400, 3600), (100, 100)):
+        assert profile.envelope_profile_for(*pair) is None, pair
+        assert profile.envelope_complete_for(*pair) is False
+    assert "(3600, 3600)" in profile.ACCEPTED_ENVELOPE_PAIRS and "(14400, 14400)" in profile.ACCEPTED_ENVELOPE_PAIRS
+    assert profile.disposition_for(_fake_run(), envelope_complete=False) is EvidenceDisposition.NOT_RUN
+
+
+def test_the_result_names_its_envelope_profile_and_the_one_hour_run_is_never_four_hours() -> None:
+    from tests.qualification.dist_scale_x import wl07_profile as profile
+
+    one_hour = profile.metrics_for(
+        _fake_run(), envelope_complete=True, min_envelope_seconds=3600, envelope_profile=profile.ENVELOPE_PROFILE_1H
+    ).extra
+    assert one_hour["envelope_profile"] == "amended-1h-substitute"
+    assert "NOT PROVEN" in str(one_hour["four_hour_soak"]) and "14400" in str(one_hour["four_hour_soak"])
+    four_hours = profile.metrics_for(
+        _fake_run(), envelope_complete=True, min_envelope_seconds=14400, envelope_profile=profile.ENVELOPE_PROFILE_4H
+    ).extra
+    assert four_hours["envelope_profile"] == "original-4h-lock"
+    assert "NOT PROVEN" not in str(four_hours["four_hour_soak"])
+    none = profile.metrics_for(_fake_run(), envelope_complete=False, min_envelope_seconds=3600).extra
+    assert "NOT_RUN" in str(none["envelope_profile"]) and "(3600, 3600)" in str(none["envelope_profile"])
+
+
+def test_soak_skip_message_names_the_accepted_pairs() -> None:
+    source = (Path(__file__).parent / "wl_07_soak_mixed_load.py").read_text(encoding="utf-8")
+    assert "ACCEPTED_ENVELOPE_PAIRS" in source and "not an accepted envelope pair" in source
+
+
+def test_celery_handler_calls_the_fault_decision_and_the_retry_hook(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """With celery stubbed, the real handler built by the app must fault on attempt 1 and wire the retry hook."""
+    import json
+    import types
+    from types import SimpleNamespace
+
+    from intergrax.queueing.worker.execution import RetryableHandlerError
+    from testing_support import dist_scale_x_wl6_state as state
+
+    fake_celery = types.ModuleType("celery")
+    fake_celery.Celery = lambda *args, **kwargs: object()  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "celery", fake_celery)
+    monkeypatch.delitem(sys.modules, "testing_support.dist_scale_x_p3_wl6_celery_app", raising=False)
+    import testing_support.dist_scale_x_p3_wl6_celery_app as app
+
+    captured: dict[str, object] = {}
+
+    def _bootstrap(**kwargs: object) -> object:
+        captured.update(kwargs)
+        return object()
+
+    monkeypatch.setattr(app, "create_celery_worker_app", _bootstrap)
+    db = tmp_path / "state.db"
+    app.build_wl6_celery_app(state_db=db, kv_db=tmp_path / "kv.db")
+    handler = captured["registry"].get_handler(app.P3_CELERY_TASK)  # type: ignore[attr-defined]
+    state.set_fault_injection(db, True)
+    monkeypatch.setattr(state, "FAULT_RATE_PERCENT", 100)
+    payload = json.dumps({"logical_id": "x-1", "tenant_id": "t"}).encode()
+    kwargs = {"tenant_id": "t", "run_id": "r", "payload": payload, "idempotency_key": None, "execution_identity": None}
+    with pytest.raises(RetryableHandlerError):
+        handler(**kwargs)
+    assert state.read_metric(db, state.INJECTED_FAULTS_METRIC) == 1
+    handler(**kwargs)  # the retry (attempt 2) is not faulted again
+    assert state.read_metric(db, state.INJECTED_FAULTS_METRIC) == 1
+    captured["on_retry_scheduled"](SimpleNamespace(reason="lock_conflict"))  # type: ignore[operator]
+    assert state.read_metric(db, state.DISPATCHER_RETRIES_METRIC) == 1
+    assert state.read_metric(db, state.INJECTED_FAULTS_METRIC) == 1
+
+
+def test_a_process_that_exits_during_the_read_is_skipped_but_access_denied_is_unknown(tmp_path: Path) -> None:
+    from tests.qualification.dist_scale_x.wl07_monitoring import open_failure_means_exited
+
+    root = tmp_path / "proc"
+    filler = " ".join(["0"] * 17)
+    for name, stat in (("10", f"10 (a) S 1 {filler} 77"), ("11", f"11 (b) S 10 {filler} 78")):
+        (root / name).mkdir(parents=True)
+        (root / name / "stat").write_text(stat, encoding="ascii")
+
+    def _read(path: str) -> str:
+        if path.replace("\\", "/").endswith("/11/stat"):
+            raise ProcessLookupError(3, "No such process")
+        return Path(path).read_text(encoding="ascii")
+
+    assert read_proc_table(str(root), _read) == {10: (1, 77)}  # the exited one is skipped, the sample stays known
+
+    def _denied(path: str) -> str:
+        raise PermissionError(13, "denied")
+
+    assert read_proc_table(str(root), _denied) is None
+    assert open_failure_means_exited(87) is True  # OpenProcess on a pid that already exited (Windows)
+    assert open_failure_means_exited(5) is False  # access denied stays unknown
 
 
 def test_wl07_empty_or_thin_window_inside_the_run_is_a_violation() -> None:

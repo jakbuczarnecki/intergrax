@@ -19,7 +19,8 @@ FAULT_RATE_PERCENT = int(os.environ.get("DIST_SCALE_X_P3_WL6_FAULT_PERCENT", "20
 
 
 class _RetryEventLike(Protocol):
-    reason: str
+    @property
+    def reason(self) -> str: ...
 
 
 def _state_conn(state_db: Path) -> sqlite3.Connection:

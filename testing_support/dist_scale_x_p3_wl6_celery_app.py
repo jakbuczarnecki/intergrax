@@ -10,7 +10,10 @@ from pathlib import Path
 
 from celery import Celery
 from intergrax.distributed.providers.sqlite_kv_store import SqliteDistributedKVStore
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.queueing.worker.retry_policy import RetryPolicy
 from intergrax.queueing.worker_bootstrap import create_celery_worker_app
 from intergrax.runtime.observability.memory_causal_evidence_persistence import (
@@ -85,7 +88,8 @@ def build_wl6_celery_app(
         record_effect(state_db, logical_id)
         return ToolExecutionResult.ok(_Out(logical_id=logical_id))
 
-    registry.register(P3_CELERY_TASK, handler)
+    # the handler only writes the harness SQLite state; registration refuses an undeclared handler
+    registry.register(P3_CELERY_TASK, mark_background_task_without_external_side_effects(handler))
 
     on_retry_scheduled = make_retry_hook(state_db)
 

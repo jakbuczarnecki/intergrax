@@ -132,6 +132,8 @@ def _fake_run(**overrides: object):  # type: ignore[no-untyped-def]
 
     def _sleep(seconds: float) -> None:
         clock[0] += seconds
+        # 1 real ms per 0.5 fake s keeps the real-time sampler thread (50 ms poll) well inside the spacing tolerance
+        time.sleep(seconds / 500.0)
 
     def _ok(op_index: int, tenant_id: str) -> profile.SliceOutcome:
         return profile.SliceOutcome(ok=True)

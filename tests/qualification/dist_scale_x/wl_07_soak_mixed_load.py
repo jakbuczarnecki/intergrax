@@ -39,13 +39,14 @@ from tests.qualification.dist_scale_x.wl07_backends import (
 )
 from tests.qualification.dist_scale_x.wl07_monitoring import process_tree_rss_bytes
 from tests.qualification.dist_scale_x.wl07_profile import (
+    ACCEPTED_ENVELOPE_PAIRS,
     DRIVERS,
     HOT_KEY_BURST,
     TENANTS,
     WL6_FAULT_PERCENT,
     blocked_reasons,
     disposition_for,
-    envelope_complete_for,
+    envelope_profile_for,
     fault_description_for,
     metrics_for,
     profile_violations,
@@ -132,7 +133,8 @@ def test_p6_wl07_mixed_soak_stability(tmp_path: Path) -> None:
 
     duration = WL7_DURATION_SECONDS
     min_envelope = int(os.environ.get("DIST_SCALE_X_WL7_MIN_ENVELOPE_SECONDS", "14400"))
-    envelope_complete = envelope_complete_for(duration, min_envelope)
+    envelope_profile = envelope_profile_for(duration, min_envelope)
+    envelope_complete = envelope_profile is not None
     run_id = new_run_id("wl07-soak")
     dsn = resolve_pg_dsn()
     schema = qual_pg_schema(new_run_id("wl7"))
@@ -219,7 +221,9 @@ def test_p6_wl07_mixed_soak_stability(tmp_path: Path) -> None:
         f"tenants={len(TENANTS)}; driver_threads={DRIVERS}; hot_key_burst={HOT_KEY_BURST}; "
         "PG+DocumentStore queue+RabbitMQ+HTTP loopback; "
         f"queue_sample_s={WL7_QUEUE_SAMPLE_SECONDS}; rss_sample_s={WL7_RSS_SAMPLE_SECONDS}; "
-        f"p95_window_s={WL7_LAT_SAMPLE_SECONDS}; min_envelope_s={min_envelope}"
+        f"p95_window_s={WL7_LAT_SAMPLE_SECONDS}; min_envelope_s={min_envelope}; "
+        f"envelope_profile={envelope_profile or 'none (NOT_RUN)'}"
+        + ("; 14400 s soak NOT PROVEN (scoped 1 h substitute)" if envelope_profile == "amended-1h-substitute" else "")
     )
     disposition = disposition_for(result, envelope_complete=envelope_complete)
     write_p6_manifest(
@@ -236,6 +240,7 @@ def test_p6_wl07_mixed_soak_stability(tmp_path: Path) -> None:
                     result,
                     envelope_complete=envelope_complete,
                     min_envelope_seconds=min_envelope,
+                    envelope_profile=envelope_profile,
                 ),
                 fault_description=fault_description_for(result),
                 disposition=disposition,
@@ -248,6 +253,7 @@ def test_p6_wl07_mixed_soak_stability(tmp_path: Path) -> None:
     assert profile_violations(result, envelope_complete=envelope_complete) == ()
     if disposition is not EvidenceDisposition.PASS:
         pytest.skip(
-            f"WL-7 harness OK; full {min_envelope}s soak required for exit 11 "
-            f"(set DIST_SCALE_X_WL7_DURATION_SECONDS={min_envelope})",
+            f"NOT RUN: (duration, min envelope) = ({duration}, {min_envelope}) is not an accepted envelope pair; "
+            f"accepted pairs (DIST_SCALE_X_WL7_DURATION_SECONDS, DIST_SCALE_X_WL7_MIN_ENVELOPE_SECONDS): "
+            f"{ACCEPTED_ENVELOPE_PAIRS}",
         )
