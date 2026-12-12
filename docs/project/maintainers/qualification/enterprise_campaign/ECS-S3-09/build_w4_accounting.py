@@ -38,6 +38,20 @@ S3_09_AUD = f"{CAMPAIGN}/ECS-S3-09/W4_INDEPENDENT_VERDICTS_S3_09.md"
 S3_09_CLOSURES = f"{CAMPAIGN}/ECS-S3-09/W4_CLOSURE_CORRECTIONS.jsonl"
 # One check per exact blocker of a W4-routed row: revision, reserved decision or external input, owner, unblocker.
 S3_09_BLOCKER_CHECK = f"{CAMPAIGN}/ECS-S3-09/W4_BLOCKER_CHECK.jsonl"
+S3_09_ROUTE_BLOCKER_CHECK = f"{CAMPAIGN}/ECS-S3-09/W4_ROUTE_BLOCKER_CHECK.jsonl"
+CHECK_FIELDS = (
+    "revision_checked",
+    "input_class",
+    "label",
+    "required_input",
+    "owner",
+    "consulted",
+    "unblock_route",
+    "evidence_file",
+    "consumer",
+    "doable_work_check",
+)
+CONSUMERS = ("ECS-S3-12", "ECS-S3-14", "ECS-S7-07")
 
 W4_TASKS = tuple(f"ECS-S3-0{n}" for n in range(1, 9))
 S5_TASKS = ("ECS-S5-03", "ECS-S5-34", "ECS-S5-35", "ECS-S5-36", "ECS-S5-37", "ECS-S5-40")
@@ -257,6 +271,7 @@ def build_rows():
     decisions = {r["finding_id"]: r for r in jsonl(S3_06)}
     closures = {r["finding_id"]: r for r in jsonl(S3_09_CLOSURES)}
     checks = {r["finding_id"]: r for r in jsonl(S3_09_BLOCKER_CHECK)}
+    route_checks = {r["finding_id"]: r for r in jsonl(S3_09_ROUTE_BLOCKER_CHECK)}
     audited = {}
     for path in (S3_07_AUD, S3_08_AUD, S3_09_AUD):
         audited.update({f: {"verdict": v, "source": path} for f, v in verdicts(path).items()})
@@ -354,11 +369,46 @@ def build_rows():
     }
     if blocked_ids != set(checks):
         raise ValueError(f"blocker check mismatch: {sorted(blocked_ids ^ set(checks))}")
+    routed_ids = {
+        r["finding_id"] for r in rows if r["consequence_route"] and r["consequence_route"]["state"] == "EXACT_BLOCKER"
+    }
+    if routed_ids != set(route_checks):
+        raise ValueError(f"route blocker check mismatch: {sorted(routed_ids ^ set(route_checks))}")
     for row in rows:
-        check = checks.get(row["finding_id"])
-        if check:
-            row["blocker_check"] = {k: v for k, v in check.items() if k != "finding_id"}
+        check = checks.get(row["finding_id"]) or route_checks.get(row["finding_id"])
+        if not check:
+            continue
+        validate_check(row["finding_id"], check)
+        row["blocker_check"] = {k: check[k] for k in CHECK_FIELDS}
+        # One accountable owner and one text shape for every blocker; the owner of the text is the owner of the check.
+        row["blocker"] = {"text": blocker_text(check), "owner": check["owner"]}
     return rows
+
+
+def validate_check(finding, check):
+    """Spec 1.8: a blocker names revision, evidence, required input, route, one owner and the real consumer."""
+    missing = [k for k in CHECK_FIELDS if k != "consulted" and check.get(k) in (None, "")]
+    if not isinstance(check.get("consulted"), list):
+        missing.append("consulted")
+    if missing:
+        raise ValueError(f"{finding}: blocker check lacks {missing}")
+    if not re.fullmatch(r"[0-9a-f]{40}", check["revision_checked"]):
+        raise ValueError(f"{finding}: revision must be a full sha")
+    if not (ROOT / check["evidence_file"]).exists():
+        raise ValueError(f"{finding}: evidence file missing {check['evidence_file']}")
+    if re.search(r"( / | with | and |,|;)", check["owner"]):
+        raise ValueError(f"{finding}: more than one accountable owner: {check['owner']!r}")
+    if check["consumer"] not in CONSUMERS:
+        raise ValueError(f"{finding}: consumer {check['consumer']!r} is not a decision consumer")
+
+
+def blocker_text(check):
+    consulted = f" Consulted (not accountable): {', '.join(check['consulted'])}." if check["consulted"] else ""
+    return (
+        f"[{check['label']}] Revision {check['revision_checked']}. Evidence: {check['evidence_file']}. "
+        f"Required input: {check['required_input']}. Unblock route: {check['unblock_route']}. "
+        f"Accountable owner: {check['owner']}.{consulted} Consumed by: {check['consumer']}."
+    )
 
 
 def _changed(row):
@@ -385,7 +435,6 @@ def summarize(rows):
         "findings_total": len(rows),
         "findings_unique": len({r["finding_id"] for r in rows}),
         "w4_routed": len(w4),
-        "w4_routed_with_disposition": sum(r["disposition"] is not None for r in w4),
         "w4_routed_without_disposition": sorted(r["finding_id"] for r in w4 if r["disposition"] is None),
         "listed_for_s5": len(rows) - len(w4),
         "listed_for_s5_by_task": count(r["owning_task"] for r in rows if r["owning_task"] in S5_TASKS),
@@ -411,14 +460,21 @@ def summarize(rows):
         "blocker_check_by_input_class": count(
             r["blocker_check"]["input_class"] for r in rows if r.get("blocker_check")
         ),
+        "blocker_check_by_consumer": count(r["blocker_check"]["consumer"] for r in rows if r.get("blocker_check")),
         "closure_corrections": len([r for r in rows if r.get("closure_correction")]),
         "closure_corrections_pending_reverification": sorted(
             r["finding_id"] for r in rows if r.get("verification_state") == "PENDING_REVERIFICATION"
         ),
         "closure_corrections_by_disposition": count(r["disposition"] for r in rows if r.get("closure_correction")),
-        "rows_with_spec_1_8_disposition": sum(
-            r["disposition"] is not None and r["disposition"] not in NOT_A_DISPOSITION for r in rows
+        "s5_listed_with_spec_1_8_disposition": sum(
+            r["disposition"] is not None and r["disposition"] not in NOT_A_DISPOSITION
+            for r in rows
+            if r["owning_task"] not in W4_TASKS
         ),
+        "s5_listed_exact_blockers": sum(
+            r["disposition"] in NOT_A_DISPOSITION for r in rows if r["owning_task"] not in W4_TASKS
+        ),
+        "route_blocker_checks": len([r for r in rows if r["consequence_route"] and r.get("blocker_check")]),
         "rows_exact_blocker_listed_separately": sorted(
             r["finding_id"] for r in rows if r["disposition"] in NOT_A_DISPOSITION
         ),
@@ -455,7 +511,7 @@ def render(rows, summary):
         "## Counts (computed)",
         "",
         f"- R13 findings: {summary['findings_total']} rows, {summary['findings_unique']} unique.",
-        f"- W4-routed (ECS-S3-01..08): {summary['w4_routed']}, with a committed entry (disposition or exact blocker; see the two totals below): {summary['w4_routed_with_disposition']}; without: {', '.join(summary['w4_routed_without_disposition']) or 'none'}.",
+        f"- W4-routed rows (ECS-S3-01..08): {summary['w4_routed']}: {summary['w4_with_spec_1_8_disposition']} carry a spec 1.8 disposition and {summary['w4_exact_blockers']} are exact blockers, listed separately below (an exact blocker is not a disposition); without any entry: {', '.join(summary['w4_routed_without_disposition']) or 'none'}.",
         f"- Listed for their owning S5 task (dispositions verified in ECS-S5-44): {summary['listed_for_s5']}.",
         f"- Earlier dispositions (ALREADY_CORRECTED_*): {summary['earlier_dispositions']}, current disposition {summary['earlier_dispositions_by_current_disposition']}.",
         f"- Obligation patches (EDER obligation rows, not findings): {summary['obligation_patches']}; files carrying a later owner delta as recorded in the source: {summary['obligation_patch_files_with_later_delta']}.",
@@ -463,9 +519,8 @@ def render(rows, summary):
         f"- Independent verdicts committed: {summary['independent_verdicts']}.",
         "",
         f"- Closure corrections (`W4_CLOSURE_CORRECTIONS.jsonl`): {summary['closure_corrections']} rows ({summary['closure_corrections_by_disposition']}); independent verdict pending re-verification: {', '.join(summary['closure_corrections_pending_reverification']) or 'none'}.",
-        f"- W4-routed rows: {summary['w4_with_spec_1_8_disposition']} carry a spec 1.8 disposition and {summary['w4_exact_blockers']} are exact blockers, listed separately below ({summary['w4_routed']} in total; an exact blocker is not a disposition).",
+        f"- S5-listed rows (their owning S5 task, outside the 174): {summary['s5_listed_with_spec_1_8_disposition']} dispositions and {summary['s5_listed_exact_blockers']} exact blockers; the 8 BLOCKS rows are among them.",
         f"- Earlier dispositions (34): {summary['earlier_dispositions_unchanged']} unchanged ({', '.join(summary['earlier_dispositions_unchanged_with_evidence_only_correction'])} keep the disposition and only gained checkable evidence), {len(summary['earlier_dispositions_superseded'])} superseded by a recorded successor ({', '.join(summary['earlier_dispositions_superseded'])}); the original disposition stays visible under `superseded`.",
-        f"- Rows with a spec 1.8 disposition: {summary['rows_with_spec_1_8_disposition']} of {summary['findings_total']}; exact blockers listed separately: {len(summary['rows_exact_blocker_listed_separately'])} ({', '.join(summary['rows_exact_blocker_listed_separately'])}).",
         "",
         "## By disposition",
         "",
@@ -515,18 +570,30 @@ def render(rows, summary):
         "",
         "## Blocker check",
         "",
-        "Each W4-routed exact blocker names its revision, the reserved decision or external input, the owner and what unblocks it (`W4_BLOCKER_CHECK.jsonl`).",
+        "Every blocker row (the exact blockers of the 174 in `W4_BLOCKER_CHECK.jsonl`, and the rows with a consequence routed to ECS-S7-07 in `W4_ROUTE_BLOCKER_CHECK.jsonl`) names its revision, one existing evidence file, the required input, one accountable owner, the unblock route and the item that consumes the decision. The builder fails if any of these is missing, if the owner is compound or the consumer is not a decision consumer.",
         "",
         *table(
-            ("Finding", "Class", "Decision or external input", "Owner", "Unblocker", "Revision", "Doable work?"),
+            (
+                "Finding",
+                "Label",
+                "Required input",
+                "Owner",
+                "Consulted",
+                "Unblock route",
+                "Consumer",
+                "Evidence",
+                "Doable work?",
+            ),
             [
                 (
                     r["finding_id"],
-                    r["blocker_check"]["input_class"],
-                    r["blocker_check"]["reserved_decision_or_external_input"],
+                    r["blocker_check"]["label"],
+                    r["blocker_check"]["required_input"],
                     r["blocker_check"]["owner"],
-                    r["blocker_check"]["unblocker"],
-                    r["blocker_check"]["revision_checked"][:12],
+                    ", ".join(r["blocker_check"]["consulted"]) or "-",
+                    r["blocker_check"]["unblock_route"],
+                    r["blocker_check"]["consumer"],
+                    r["blocker_check"]["evidence_file"],
                     r["blocker_check"]["doable_work_check"],
                 )
                 for r in rows
