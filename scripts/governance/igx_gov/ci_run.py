@@ -6,8 +6,10 @@ A broad local run stays Operator-only (``IGX_OPERATOR_HEAVY_TESTS``, the pytest 
 unchanged). An agent that needs a heavy profile asks the existing regression gate workflow for it instead:
 
 - the profile is one of the workflow's ``workflow_dispatch`` profiles that run tests on one head (``HEAVY``);
-- the run is bound to an exact 40-hex SHA: ``diagnostics_full`` checks out ``qualification_sha`` and fails on a
-  mismatch; ``enterprise`` and ``full`` run on the head of ``--ref``, which must be that SHA on the remote;
+- the run is bound to an exact 40-hex SHA: ``diagnostics_full`` and ``pt_v03`` (the PT-V03 sets ``harness_01`` and
+  ``ebh_5``, each a whole directory; a run with no test or a skipped one fails) check out ``qualification_sha``
+  and fail on a mismatch; ``enterprise`` and ``full`` run on the head of ``--ref``, which must be that SHA on the
+  remote;
 - every dispatched run is named ``ci <profile> @ <sha>`` (``run-name``), so a run on that SHA is found again: a
   passed or running one is reused, never dispatched twice;
 - at most ``MAX_RUNNING`` heavy runs are in progress at once (cost); the workflow's job timeouts bound each run;
@@ -29,7 +31,8 @@ from pathlib import Path
 
 from scripts.hooks import igx_reconcile as rc
 
-HEAVY = ("enterprise", "full", "diagnostics_full")
+HEAVY = ("enterprise", "full", "diagnostics_full", "pt_v03")
+SHA_BOUND = rc.SHA_BOUND_PROFILES
 MAX_RUNNING = 2
 _SHA = re.compile(r"[0-9a-f]{40}")
 _TIMEOUT = 30
@@ -80,9 +83,9 @@ def plan(profile: str, sha: str, ref: str, head: str | None, runs: list[dict], a
         return "refuse", f"profile {profile!r} is not a heavy CI profile ({', '.join(HEAVY)})"
     if not _SHA.fullmatch(sha):
         return "refuse", "--sha must be a full 40-hex commit id"
-    if profile == "diagnostics_full" and ref != "development":
-        return "refuse", "diagnostics_full runs only from development (the reviewed workflow tests the SHA)"
-    if profile != "diagnostics_full" and head != sha:  # the run tests the head of --ref: it must be this SHA
+    if profile in SHA_BOUND and ref != "development":
+        return "refuse", f"{profile} runs only from development (the reviewed workflow tests the SHA)"
+    if profile not in SHA_BOUND and head != sha:  # the run tests the head of --ref: it must be this SHA
         return "refuse", f"origin/{ref} is at {head or 'nothing'}, not {sha}: push it first, or name its branch"
     ref_id = f"ci:{profile}@{sha}"
     if (run := rc.ci_run_of(ref_id, runs)) is not None:
@@ -111,9 +114,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
     cwd = Path.cwd()
-    head = _remote_head(args.ref, cwd) if args.profile != "diagnostics_full" else None
+    head = _remote_head(args.ref, cwd) if args.profile not in SHA_BOUND else None
     runs = _runs(cwd)
-    if runs is None or (args.profile != "diagnostics_full" and head is None):
+    if runs is None or (args.profile not in SHA_BOUND and head is None):
         print("ci-run: GitHub did not answer (offline, no gh or no access); nothing dispatched", file=sys.stderr)
         return 1
     action, why = plan(args.profile, args.sha, args.ref, head, runs, args.again)
@@ -123,7 +126,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if action == "dispatch" and not args.dry_run:
         fields = ["-f", f"profile={args.profile}"]
-        if args.profile == "diagnostics_full":
+        if args.profile in SHA_BOUND:
             fields += ["-f", f"qualification_sha={args.sha}"]
         done = _gh(["workflow", "run", rc.CI_WORKFLOW, "--ref", args.ref, *fields], cwd)
         if done is None or done.returncode != 0:

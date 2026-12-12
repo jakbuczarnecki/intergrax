@@ -540,6 +540,8 @@ def _ci(runs: list) -> str:
 
 CI_WORKFLOW = "unit-tests.yml"  # the regression gate: its workflow_dispatch profiles are the heavy-run channel
 CI_REF = re.compile(r"ci:([a-z0-9_]+)@([0-9a-f]{40})")
+# profiles that check out the SHA they name, with the reviewed workflow of development
+SHA_BOUND_PROFILES = ("diagnostics_full", "pt_v03")
 
 
 def ci_title(profile: str, sha: str) -> str:
@@ -548,9 +550,9 @@ def ci_title(profile: str, sha: str) -> str:
 
 
 def ci_run_of(ref: str, runs: list) -> dict | None:
-    """The newest dispatched run of ``ci:<profile>@<sha>`` that ran on that SHA. ``diagnostics_full`` checks out the
-    SHA it names (and fails on a mismatch) with the reviewed workflow of ``development``; every other profile tests
-    the head it ran on, which must be the SHA."""
+    """The newest dispatched run of ``ci:<profile>@<sha>`` that ran on that SHA. ``diagnostics_full`` and ``pt_v03``
+    check out the SHA they name (and fail on a mismatch) with the reviewed workflow of ``development``; every other
+    profile tests the head it ran on, which must be the SHA."""
     m = CI_REF.fullmatch(ref)
     if not m:
         return None
@@ -558,7 +560,7 @@ def ci_run_of(ref: str, runs: list) -> dict | None:
     own = [
         r for r in runs
         if isinstance(r, dict) and r.get("displayTitle") == ci_title(profile, sha)
-        and (r.get("headBranch") == "development" if profile == "diagnostics_full" else r.get("headSha") == sha)
+        and (r.get("headBranch") == "development" if profile in SHA_BOUND_PROFILES else r.get("headSha") == sha)
     ]  # fmt: skip
     return max(own, key=lambda r: int(r.get("databaseId") or 0), default=None)
 
