@@ -145,11 +145,11 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         held_out_reason=(
             "NOT PASSED: KR-35 / criterion Q-WB-03 is undecided (Operator decision); RW_PLAN_v21 NT-ROW-147 "
             "requires each Tier-3-only value to be carried or refused. The mapped nodes pass but do not decide "
-            "the criterion. One value has no production-called consumer: "
+            "the criterion. Three values have no production-called consumer: "
             "ReliabilityProfile.delegated_invocation_correlation_durability (no production host composes delegated "
-            "execution, so resolve_delegated_invocation_correlation_for_host has no production caller). "
-            "CostProfile.tenant_fairness_quotas_enabled is not counted: it reaches the cost.check_quota tool, but "
-            "does no fairness work (one host tenant holds the whole pool and usage is never accumulated)."
+            "execution, so resolve_delegated_invocation_correlation_for_host has no production caller), "
+            "AdaptiveProfile.business_outcome_webhook (no production route reads it) and "
+            "CostProfile.tenant_fairness_quotas_enabled (no production module calls resolve_tenant_quota_wiring)."
         ),
     ),
     PtT01Row(

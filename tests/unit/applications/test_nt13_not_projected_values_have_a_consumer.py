@@ -52,7 +52,7 @@ _PROJECTIONS = {
 # * ``_UNCONSUMED``: the named module never reads the field from a profile at all.
 # * ``_NO_PRODUCTION_CALLER``: the named module reads the field, but no production module imports it (only tests
 #   and maintenance scripts do), so the value is not enforced in a running host.
-_UNCONSUMED: set[tuple[str, str]] = set()
+_UNCONSUMED = {("adaptive", "business_outcome_webhook")}
 _NO_PRODUCTION_CALLER = {
     ("adaptive", "business_outcome_webhook"),
     ("cost", "tenant_fairness_quotas_enabled"),

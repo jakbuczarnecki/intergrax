@@ -32,53 +32,15 @@ AFS_W2_09_HOOK_TENANT_PROD_DELTA_BATCHES: Final[tuple[tuple[str, ...], ...]] = (
     ),
 )
 
-# Commit that contains the comment-only change in runtime_boundary_adapters.py (NT-13 webhook consumer note); the
-# cited test files were run at exactly this commit: 17 passed (test_wb_profile_projection_registry.py and
-# test_nt13_not_projected_values_have_a_consumer.py). Path-exact, not an independent replay.
-AFS_W2_09_BOUNDARY_NOTE_QUALIFICATION_HEAD: Final[str] = "b116efd6626ad94069e58d868526146948ce8611"
-
-AFS_W2_09_BOUNDARY_NOTE_PROD_DELTA_BATCHES: Final[tuple[tuple[str, ...], ...]] = (
-    (
-        "intergrax/applications/_shared/runtime_boundary_adapters.py",
-        "AFS-W2-09 NT-13: comment only, no behaviour change; the webhook consumer entry is marked intended, not actual",
-        "tests/unit/applications/test_wb_profile_projection_registry.py",
-    ),
-)
-
 # Commit of the AFS-W2-09 fifth revision (PR 1667) with the NT-13 consumers and the capacity tenant change; the cited
 # test files were run together at exactly this commit: 82 passed. Path-exact, not an independent replay.
 AFS_W2_09_CONSUMER_QUALIFICATION_HEAD: Final[str] = "d30d10d4e095befc9109e7c0f998880cdccde052"
 
 AFS_W2_09_CONSUMER_PROD_DELTA_BATCHES: Final[tuple[tuple[str, ...], ...]] = (
     (
-        "intergrax/applications/_shared/business_outcome_webhook_route.py",
-        "AFS-W2-09: new production webhook route",
-        "tests/unit/applications/test_business_outcome_webhook_route.py",
-    ),
-    (
         "intergrax/applications/_shared/business_outcome_webhook_verifier.py",
-        "AFS-W2-09: signature comparison on bytes",
-        "tests/unit/applications/test_business_outcome_webhook_route.py",
-    ),
-    (
-        "intergrax/applications/_shared/task_control_wiring.py",
-        "AFS-W2-09: mounts the profile-enabled webhook",
-        "tests/unit/applications/test_business_outcome_webhook_route.py",
-    ),
-    (
-        "intergrax/runtime/adaptive/signal_store.py",
-        "AFS-W2-09: write-once business outcome attach",
-        "tests/unit/applications/test_business_outcome_webhook_route.py",
-    ),
-    (
-        "intergrax/applications/_shared/tenant_quota_wiring.py",
-        "AFS-W2-09: quotas for the host tenants only",
-        "tests/unit/applications/test_nt13_not_projected_values_have_a_consumer.py",
-    ),
-    (
-        "intergrax/runtime/nexus/tools/uaep_invocation_wiring.py",
-        "AFS-W2-09: task overlay keeps host quotas",
-        "tests/unit/applications/test_nt13_not_projected_values_have_a_consumer.py",
+        "AFS-W2-09: import of Mapping from collections.abc only, no behaviour change",
+        "tests/unit/applications/test_business_outcome_webhook.py",
     ),
     (
         "intergrax/applications/_shared/scaling_wiring.py",
