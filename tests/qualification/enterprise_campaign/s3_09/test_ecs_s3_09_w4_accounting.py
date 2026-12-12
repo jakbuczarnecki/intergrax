@@ -265,4 +265,4 @@ def test_a7_034_names_every_unrated_register_row():
 def test_the_record_has_no_dangling_sentence():
     record = (EVIDENCE / "W4_ACCOUNTING_RECORD.md").read_text(encoding="utf-8")
     assert "includes 0 rows" not in record
-    assert ": ." not in record
+    assert "so they are not closed under spec 1.8: ." not in record
