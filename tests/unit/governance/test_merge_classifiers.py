@@ -552,6 +552,32 @@ def test_until_task_is_dropped_only_together_with_a_closure() -> None:
     assert alone is not None and "'until_task' changed without a raised status" in alone, alone
 
 
+@pytest.mark.parametrize("change", [{"until_task": None}, {"until_task": "AFS-W9-02"}])
+def test_until_task_does_not_move_with_a_narrowing_that_is_not_a_closure(change: dict) -> None:
+    old = coupled(disposition="FIX", red_class="FIX-OPEN", env_proof="n/a", pending_reason=None,
+                  until_task="AFS-W9-01")  # fmt: skip
+    base = {"status": "NARROWED", "red_class": "NARROWED", "evidence_delta": "n", "measured_red_count": 1}
+    assert verdict("known_red", old, edit_row(old, "KR-05", **base)) is None  # the narrowing itself is accepted
+    found = verdict("known_red", old, edit_row(old, "KR-05", **base, **change))
+    assert found is not None and "'until_task'" in found and "closes" in found, found
+
+
+def test_until_task_is_not_replaced_during_a_closure_but_may_be_dropped() -> None:
+    old = coupled(until_task="AFS-W9-01")
+    closed = {
+        "status": "PROVEN-ENV",
+        "red_class": "PROVEN-ENV",
+        "env_proof": "PROVEN_HERE",
+        "pending_reason": None,
+        "class_basis": "proving run at abc",
+        "measured_red_count": 0,
+        "evidence_delta": "run @ abc: green",
+    }
+    replaced = verdict("known_red", old, edit_row(old, "KR-05", **closed, until_task="AFS-W9-02"))
+    assert replaced is not None and "'until_task'" in replaced, replaced
+    assert verdict("known_red", old, edit_row(old, "KR-05", **closed, until_task=None)) is None
+
+
 def test_a_closing_status_needs_a_zero_measured_count() -> None:
     old = coupled(disposition="FIX", red_class="NARROWED", status="NARROWED", evidence_delta="n", env_proof="n/a",
                   measured_red_count=2)  # fmt: skip
