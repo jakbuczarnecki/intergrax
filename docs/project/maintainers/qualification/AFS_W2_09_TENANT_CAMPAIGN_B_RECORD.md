@@ -5,7 +5,7 @@ Base: `development` at 4cc2afcb9 (AFS-W3-18 and AFS-W3-19 merged). First run at 
 
 ## Run
 
-Superseded: the first run (6003cb0db) and its single failure (`test_rag_retrieve.py::test_rag_retrieve_diagnostics_include_graph_trace_fields`, missing `langchain_core`) are history; that file is no longer mapped (NT-14 maps the step-metadata test and `test_rag_source_scope_seal.py`). The current run is under "Fourth revision" below (255 passed (roadmap_replay_x files, matrix registry and tracked negatives, NT-13 and projection tests, hook tenant tests, emitter gate tests, directory-prefix test), before the final development merge).
+Superseded: the first run (6003cb0db) and its single failure (`test_rag_retrieve.py::test_rag_retrieve_diagnostics_include_graph_trace_fields`, missing `langchain_core`) are history; that file is no longer mapped (NT-14 maps the step-metadata test and `test_rag_source_scope_seal.py`). The current run is under "Fourth revision" below (255 passed (roadmap_replay_x files, matrix registry and tracked negatives, NT-13 and projection tests, hook tenant tests, emitter gate tests, directory-prefix test), before the final development merge; after the merge (PR 1684, 1685 included): 182 passed (roadmap_replay_x files, emitter gate tests, matrix registry, hook tenant tests)).
 
 ## Scenario results
 
@@ -58,7 +58,7 @@ Scenario: the NT-07 test seeds a real file with a resume marker under `intergrax
 
 The independent check did not accept the first mapping of NT-05, NT-09, NT-11, NT-12, NT-13, NT-14 and NT-15: those rows named tests that do not exercise the scenario in `scripts/qualification/campaign_b_w2_alpha/probes/pp_ten.py`. The first mapping of these rows was wrong; the table above carries the corrected nodes (a row may now name several). No skipped node counts as PASS: the only skip in the run below is `test_trace_x_p6_adversarial_bundle.py` (session manifest missing, not a mapped node, pre-existing).
 
-Second-revision run: 204 passed, 1 skipped (the adversarial bundle above). Superseded by the run in the "Fourth revision" section (255 passed (roadmap_replay_x files, matrix registry and tracked negatives, NT-13 and projection tests, hook tenant tests, emitter gate tests, directory-prefix test), before the final development merge).
+Second-revision run: 204 passed, 1 skipped (the adversarial bundle above). Superseded by the run in the "Fourth revision" section (255 passed (roadmap_replay_x files, matrix registry and tracked negatives, NT-13 and projection tests, hook tenant tests, emitter gate tests, directory-prefix test), before the final development merge; after the merge (PR 1684, 1685 included): 182 passed (roadmap_replay_x files, emitter gate tests, matrix registry, hook tenant tests)).
 
 ### Restart/resume classification (path-exact)
 
@@ -126,4 +126,4 @@ Limits of the mapped proofs, stated so the PASS column is not read as more than 
 - NT-11: `test_legacy_runtime_document_tenant_scope.py::test_compression_receipt_identity_scopes_tenant_attribution` pins that `_derive_receipt_id` yields an EQUAL `receipt_id` for two tenants (`receipt_a.receipt_id == expected_derived == receipt_b.receipt_id`, tracked as EDER-F-0236 / EQOA-A8-020). The tenant is carried in the receipt attribution, not in the id; the test documents that gap and does not close it.
 - CI: the NT-13 behavioural cases in `test_memory_profile_runtime_bridge.py` and `test_harness_cost_wiring.py`, and the hook tenant durable tests, are `no_ci`; the CI-run guard for hooks is `test_hook_violation_event_tenant.py`.
 
-Run at the final tree (one run, `--extra dev-ci --extra llm-langchain-ollama`): 255 passed (roadmap_replay_x files, matrix registry and tracked negatives, NT-13 and projection tests, hook tenant tests, emitter gate tests, directory-prefix test), before the final development merge.
+Run at the final tree (one run, `--extra dev-ci --extra llm-langchain-ollama`): 255 passed (roadmap_replay_x files, matrix registry and tracked negatives, NT-13 and projection tests, hook tenant tests, emitter gate tests, directory-prefix test), before the final development merge; after the merge (PR 1684, 1685 included): 182 passed (roadmap_replay_x files, emitter gate tests, matrix registry, hook tenant tests).
