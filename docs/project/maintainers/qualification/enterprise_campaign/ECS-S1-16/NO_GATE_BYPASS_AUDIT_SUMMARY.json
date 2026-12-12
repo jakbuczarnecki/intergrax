@@ -1,0 +1,97 @@
+{
+  "anomalies": [
+    {
+      "anomalies": [
+        "commit changes no file (empty squash commit)"
+      ],
+      "merge_sha": "0267b582fdad6b80346cb53b26b0a6ce14fea836",
+      "pr": 1535
+    },
+    {
+      "anomalies": [
+        "commit changes no file (empty squash commit)"
+      ],
+      "merge_sha": "259e76b7bb748a1cbc3dd2979b0fdf1bb3cadbc2",
+      "pr": 1438
+    },
+    {
+      "anomalies": [
+        "commit carries the PR number in its subject but is not the merge commit GitHub recorded (259e76b7bb748a1cbc3dd2979b0fdf1bb3cadbc2); the PR head SHA is used for the check results"
+      ],
+      "merge_sha": "b24b655304c8045b843a7842a0b5e9487f1c338a",
+      "pr": 1438
+    }
+  ],
+  "audited_head": "b791a25aabc0bf62111cf157522d9cde20d311cb",
+  "baseline": "a3ca484201a870039925a07d756c21c3fc34400a",
+  "distinct_policy_blobs": 2,
+  "findings": [],
+  "first_parent_commits": 214,
+  "informational_non_green_by_check": {
+    "Regression gate / governance-fast": 16
+  },
+  "limits": "rollup holds the latest run per check on the PR head; a re-run hides an earlier red run",
+  "non_squash_merges": [
+    "55382363864bd061db51618de6cb16644aacc658",
+    "a84fa5e3692c6c7860213cf24047611b298dc988",
+    "706c5c4ca9479af26238666ebb3eda7044c6652b"
+  ],
+  "not_via_guard_message": [
+    "4cc2afcb9f384ca3ab8a3b541b22d408307167a2",
+    "2cd6957acb452e3a6b8134cc7085584750ebb0ba",
+    "c3ee10e61fbf9b793480ba4fb604054ddf478264",
+    "3a3b4a2c0fc341724d6cbeba389ba30957d77699",
+    "d3482a93c23ac7679bd58399e82e1eb392db8779",
+    "bd1801a20a3678d74ff502ecad8382bc2d79cfb8",
+    "d24968fc9b4b7e6d6791946568bfafc10bbd0aa3",
+    "6f6536ff85686cf5aa53dd75da81cd15e48d20f0",
+    "d27630bf86e47bfbcf2b34b1d9936ce9af8e054b",
+    "242e13b5853e2594d005ecf8b5f44b7dd005e250",
+    "278a4d0798327ff2830f7fbc6d4536ac35841cf3",
+    "38e9470039f09c5166c9295fc9fa484c6537fe5a",
+    "67c5065252dc63e40f997cbf70525caa82f98bb3",
+    "38d4cbb0f605b1a1147bfb1b6c03ab4a65e2a3ef",
+    "706c5c4ca9479af26238666ebb3eda7044c6652b",
+    "57af12276b3c0586fd8686e9d835e5acc58487f9",
+    "e0611b3a51595550b612c14d220d88599c788804",
+    "0d2a4962e399e0e65a28cb125b266c80e415cd75",
+    "60d5fdb4e97b18c261f0152b47d29f81bbb6e865",
+    "6aa2c9277b28aa10614c71ebc446b9323e31c3ef",
+    "b5281543f91424b08461a969849252ba5c55d306",
+    "70d518a76e8723d90a4a4ebd34af96be6bd04914",
+    "e910571888224b8cf6eb66db91d9b11e78d9bf31"
+  ],
+  "policy_changed_by": [
+    "38e9470039f09c5166c9295fc9fa484c6537fe5a"
+  ],
+  "required_sets_seen": [
+    [
+      "Regression gate / ci-smoke",
+      "boundary-gates / boundary-gates"
+    ]
+  ],
+  "required_skipped_by_check": {},
+  "skipped_non_required_by_check": {
+    "Enterprise audit (ENT-AUDIT-X) / ent-audit-fast": 214,
+    "Regression gate / ci-enterprise": 214,
+    "Regression gate / diag-final-external-proof": 214,
+    "Regression gate / diagnostics-full-qualification": 214,
+    "Regression gate / durable-diagnostics-external-proof": 214,
+    "Regression gate / ebh7-p03-l3-qualification": 214,
+    "Regression gate / evol-x-b4-preflight": 214,
+    "Regression gate / evol-x-p3-l3-qualification": 214,
+    "Regression gate / gate-closeout": 214,
+    "Regression gate / gate-governance-tier": 214,
+    "Regression gate / gate-governance-wiring": 214,
+    "Regression gate / gate-tests": 214,
+    "Regression gate / governance-fast": 172,
+    "Regression gate / platform-plugin-windows-e2e": 214,
+    "Regression gate / pt-b01-qualification": 8,
+    "Regression gate / pt-b02-qualification": 8,
+    "Regression gate / pt-v03-qualification": 10,
+    "Regression gate / sdd-correction-qualification": 214
+  },
+  "verdicts": {
+    "CLEAN": 214
+  }
+}
