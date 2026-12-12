@@ -152,4 +152,4 @@ Quota: `tenant_fairness_quotas_enabled` is NOT claimed as closing NT-13. It reac
 
 NT-13 stays CONDITIONAL, NOT PASSED: the delegated correlation value has no production caller (Q-WB-03 / KR-35, Operator) and the quota value has no fairness effect.
 
-Run (sixth revision): recorded in the PR description.
+Run (sixth revision), at d30d10d4e: webhook, NT-13 and capacity files 113 passed; matrix registry, hook tenant, emitter gate, projection and depth-gate files 181 passed; identity authority gate files passed with the capacity directory before the commit. Replay-X: counter integrity 8 passed (alone); the other files 69 passed, 5 failed. The same 5 fail on `development` at 1e25408c2 (`section_40_12_checklist.py` and `uc11_compliance_golden.py` have no scoped rows there), so they are not scoped here. Tracked negatives were not re-run: nothing changed in this revision is among their subjects.

@@ -47,7 +47,7 @@ AFS_W2_09_BOUNDARY_NOTE_PROD_DELTA_BATCHES: Final[tuple[tuple[str, ...], ...]] =
 
 # Commit of the AFS-W2-09 fifth revision (PR 1667) with the NT-13 consumers and the capacity tenant change; the cited
 # test files were run together at exactly this commit: 82 passed. Path-exact, not an independent replay.
-AFS_W2_09_CONSUMER_QUALIFICATION_HEAD: Final[str] = "997845b37b2ec655f1b30e1099f7447043cb866b"
+AFS_W2_09_CONSUMER_QUALIFICATION_HEAD: Final[str] = "d30d10d4e095befc9109e7c0f998880cdccde052"
 
 AFS_W2_09_CONSUMER_PROD_DELTA_BATCHES: Final[tuple[tuple[str, ...], ...]] = (
     (
