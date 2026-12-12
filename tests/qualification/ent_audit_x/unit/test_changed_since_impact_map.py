@@ -196,3 +196,31 @@ def test_problem_lifecycle_modules_select_the_full_manifest() -> None:
     for path in _PROBLEM_LIFECYCLE_MODULES:
         assert (REPO_ROOT / path).is_file(), path
         assert check_ids_for_changed_path(path, prefixes) == manifest_ids, path
+
+
+_DEFAULT_DENY_RUNTIME_MODULES = (
+    "intergrax/runtime/enterprise_reliability/provider_invocation_lifecycle.py",
+    "intergrax/runtime/enterprise_reliability/provider_invocation_recovery_execution_validation.py",
+    "intergrax/runtime/enterprise_reliability/sqlite_provider_invocation_store.py",
+    "intergrax/runtime/governance/orchestration_consequential_effect_reliability_boundary.py",
+    "intergrax/runtime/adaptive/adaptation_executor.py",
+    "intergrax/runtime/adaptive/policy_learning_approval.py",
+)
+
+
+def test_unproven_runtime_modules_stay_default_deny() -> None:
+    """ECS-S1-16-R1 (V-3): these six modules have no impact entry; a change selects the FULL set, never a subset."""
+    prefixes = load_default_impact_map()
+    checks = load_default_manifest()
+    manifest_ids = frozenset(check.check_id for check in checks)
+    for path in _DEFAULT_DENY_RUNTIME_MODULES:
+        assert (REPO_ROOT / path).is_file(), path
+        assert check_ids_for_changed_path(path, prefixes) == frozenset(), path
+        entrypoint_covered = frozenset(p for p in (path,) if any(_check_touched(c, frozenset({p})) for c in checks))
+        unmapped = unmapped_product_paths(
+            frozenset({path}),
+            prefixes=prefixes,
+            manifest_check_ids=manifest_ids,
+            entrypoint_covered=entrypoint_covered,
+        )
+        assert unmapped == frozenset({path}), path
