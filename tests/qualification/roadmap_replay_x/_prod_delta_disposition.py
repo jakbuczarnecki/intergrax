@@ -38,6 +38,9 @@ from tests.qualification.roadmap_replay_x._w06_eqo_prod_delta import (
 
 REPLAY_X_L2_QUALIFICATION_HEAD: Final[str] = PRE_ENT_REPLAY_L3_QUALIFICATION_HEAD
 _REPLAY_X_L2_CTRL_X_QUALIFICATION_HEAD: Final[str] = "91649e5d883664a855c02dea1baf14d467052fca"
+# TOOL-LIFE-X (#1663): revision of `development` at which test_postgresql_bounded_fetch.py was run green
+# (26 passed, `uv run --extra integrations-postgresql pytest <file>`, exit 0). Path-exact; not an independent replay.
+_TOOL_LIFE_X_QUALIFICATION_HEAD: Final[str] = "9c16dd418843fd67dbedfb4460994870a55d3e5a"
 _ALLOWED_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
     {
         REPLAY_X_L2_QUALIFICATION_HEAD,
@@ -47,6 +50,7 @@ _ALLOWED_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         EC03_LKW_REPLAY_QUALIFICATION_HEAD,
         EC03_RESIDUAL_SETTLEMENT_HEAD,
         AFS_W2_09_QUALIFICATION_HEAD,
+        _TOOL_LIFE_X_QUALIFICATION_HEAD,
     }
 )
 _DUP_X_PIN = "a7d83925b375b5f08eb0f175ced2c17fa026bba9"
@@ -131,12 +135,26 @@ for batch in AFS_W2_09_PROD_DELTA_BATCHES:
             )
         )
 
+_TOOL_LIFE_X_ROWS: Final[tuple[ProdDeltaDisposition, ...]] = (
+    ProdDeltaDisposition(
+        path="intergrax/integrations/providers/relational_store/postgresql/adapter.py",
+        disposition=(
+            "TOOL-LIFE-X #1663: cancel_backend() flags an active bounded fetch so it ends with QueryCanceled even "
+            "when the cancel lands between FETCH statements; no fetch active: nothing flagged; "
+            "import and format changes only otherwise"
+        ),
+        regression_evidence="tests/unit/integrations/providers/relational_store/test_postgresql_bounded_fetch.py",
+        qualification_head_sha=_TOOL_LIFE_X_QUALIFICATION_HEAD,
+    ),
+)
+
 REPLAY_X_L2_SCOPED_PROD_DELTA: Final[tuple[ProdDeltaDisposition, ...]] = (
     _CTRL_X_L2,
     *_PRE_ENT_ROWS,
     *_W06_ROWS,
     *_EC03_ROWS,
     *_AFS_W2_09_ROWS,
+    *_TOOL_LIFE_X_ROWS,
 )
 
 REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS: Final[frozenset[str]] = frozenset(
