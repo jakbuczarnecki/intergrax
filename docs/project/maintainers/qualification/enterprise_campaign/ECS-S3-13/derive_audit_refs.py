@@ -48,60 +48,77 @@ def pinned_sha(path):
     return None
 
 
-def main():
+def resolve(r, in_der, unset):
+    """Classify one register row; None when the row is out of scope.
+
+    A reference without an independent_audit_binding is its own class
+    (REF_WITHOUT_BINDING). It is never RESOLVED: fail-closed, the binding is the
+    only source of the audit campaign and revision rule. Like the other blocker
+    classes it is reported, it does not change the exit status.
+    """
+    ref, need = r.get("independent_audit_ref"), r.get("needs_independent_audit")
+    if not ref and need != "yes":
+        return None
+    row = {
+        "reg_id": r["reg_id"],
+        "needs_independent_audit": need,
+        "ref": ref,
+        "in_ecs_s3_11_derivation": in_der,
+    }
+    b = r.get("independent_audit_binding")
+    if not ref:
+        row.update(
+            resolution="MISSING_REF_BLOCKER",
+            detail="audit need = yes but no independent_audit_ref; owner: " + str(r.get("owner_ref")),
+        )
+    elif not b:
+        row.update(
+            resolution="REF_WITHOUT_BINDING",
+            detail="independent_audit_ref present but independent_audit_binding missing; "
+            "not counted as a bound audit; owner: " + str(r.get("owner_ref")),
+        )
+    elif b["audit_campaign"] == "ARCH-FREEZE":
+        row.update(
+            resolution="FREEZE_BLOCKER",
+            audit=b["audit_node_id"],
+            settled_in="ECS-S7-07",
+            detail="named ARCH-FREEZE audit has no exact revision: ladder rungs {} are NOT SET".format(",".join(unset)),
+            reaudit_on_freeze_sha=b["re_audit_required_on_freeze_sha"],
+        )
+    else:
+        p, sha = b["existing_audit_ref"], pinned_sha(b["existing_audit_ref"])
+        if sha:
+            row.update(
+                resolution="RESOLVED",
+                audit=p,
+                sha=sha,
+                historical_verdict=b["historical_verdict"],
+                reaudit_on_freeze_sha=b["re_audit_required_on_freeze_sha"],
+                detail=f"{p} @ {sha}",
+            )
+        else:
+            row.update(
+                resolution="MISSING_REF_BLOCKER",
+                detail="audit file missing or names no exact revision: "
+                + str(p)
+                + "; owner: "
+                + str(r.get("owner_ref")),
+            )
+    return row
+
+
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--output-dir", required=True)
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     reg = jl(REGISTER)
     der = {d["reg_id"] for d in jl(DERIVATION)}
     unset = unset_rungs()
     out = []
     for r in sorted(reg, key=lambda x: x["reg_id"]):
-        ref, need = r.get("independent_audit_ref"), r.get("needs_independent_audit")
-        if not ref and need != "yes":
-            continue
-        row = {
-            "reg_id": r["reg_id"],
-            "needs_independent_audit": need,
-            "ref": ref,
-            "in_ecs_s3_11_derivation": r["reg_id"] in der,
-        }
-        b = r.get("independent_audit_binding")
-        if not ref:
-            row.update(
-                resolution="MISSING_REF_BLOCKER",
-                detail="audit need = yes but no independent_audit_ref; owner: " + str(r.get("owner_ref")),
-            )
-        elif b["audit_campaign"] == "ARCH-FREEZE":
-            row.update(
-                resolution="FREEZE_BLOCKER",
-                audit=b["audit_node_id"],
-                settled_in="ECS-S7-07",
-                detail="named ARCH-FREEZE audit has no exact revision: ladder rungs {} are NOT SET".format(
-                    ",".join(unset)
-                ),
-                reaudit_on_freeze_sha=b["re_audit_required_on_freeze_sha"],
-            )
-        else:
-            p, sha = b["existing_audit_ref"], pinned_sha(b["existing_audit_ref"])
-            if sha:
-                row.update(
-                    resolution="RESOLVED",
-                    audit=p,
-                    sha=sha,
-                    historical_verdict=b["historical_verdict"],
-                    reaudit_on_freeze_sha=b["re_audit_required_on_freeze_sha"],
-                    detail=f"{p} @ {sha}",
-                )
-            else:
-                row.update(
-                    resolution="MISSING_REF_BLOCKER",
-                    detail="audit file missing or names no exact revision: "
-                    + str(p)
-                    + "; owner: "
-                    + str(r.get("owner_ref")),
-                )
-        out.append(row)
+        row = resolve(r, r["reg_id"] in der, unset)
+        if row:
+            out.append(row)
     os.makedirs(a.output_dir, exist_ok=True)
     with open(os.path.join(a.output_dir, "audit_refs.jsonl"), "w", encoding="utf-8", newline="\n") as f:
         for row in out:
