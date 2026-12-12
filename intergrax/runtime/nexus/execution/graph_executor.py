@@ -263,6 +263,7 @@ class GraphExecutor:
         self._retry_engine = retry_engine or RetryEngine(
             registry,
             middleware=middleware,
+            production_mode=self._router.production_mode,
         )
         self._context_manager = context_manager or ContextManager(event_bus=event_bus)
         self._handoff = handoff_coordinator or HandoffCoordinator(registry)
@@ -318,6 +319,7 @@ class GraphExecutor:
             self._registry,
             policy=policy,
             middleware=self._middleware,
+            production_mode=self._retry_engine.production_mode,
         )
 
     def _resolve_historical_checkpoint_entry(
