@@ -249,17 +249,21 @@
       "owner_node": "PT-Q11",
       "how_to_prove_env": "not ENV",
       "env_proof": "n/a",
-      "nodes": null,
-      "nodes_enumerated": false,
-      "note": "Node ids to be enumerated by PT-Q11; S1 measured no pytest count for this class.",
-      "nodes_kind": "none",
+      "nodes": [
+        "tests/qualification/ebh_7/test_ebh_7_b6_f10_f11_corrective_gates.py::test_b6_f10_normative_certification_computed",
+        "tests/qualification/ebh_7/test_ebh_7_b6_f10_f11_corrective_gates.py::test_b6_f10_matrix_markdown_matches_generated"
+      ],
+      "nodes_enumerated": true,
+      "note": "Enumerated at 4cc2afcb9: 2 pytest nodes in tests/qualification/ebh_7/test_ebh_7_b6_f10_f11_corrective_gates.py (2 failed, 3 passed) plus the script check `render_ebh7_f10_normative_matrix.py --check` (prints STALE, exit 1; PT-B01 R17). Cause: the EBH-7 pin (TEST_EXECUTION_SHA) precedes later changed paths (`executed tree differs from TEST_EXECUTION_SHA`) and the generated matrix markdown is stale. Evidence-pin staleness; owner PT-Q11.",
+      "nodes_kind": "node_ids",
       "file_scope": [
         "scripts/qualification/render_ebh7_f10_normative_matrix.py"
       ],
       "negative_test_id": "NT-KR-09-01",
       "red_class": "FIX-OPEN",
-      "class_basis": "re-measured at 4c9470ddc: `render_ebh7_f10_normative_matrix.py --check` still prints STALE; mapped to the W3 fix task",
-      "afs_task": "AFS-W3-22"
+      "class_basis": "re-measured at 4cc2afcb9: 2 pytest nodes red and `render_ebh7_f10_normative_matrix.py --check` prints STALE; mapped to the W3 fix task",
+      "afs_task": "AFS-W3-22",
+      "evidence_delta": "Run at 4cc2afcb9f384ca3ab8a3b541b22d408307167a2 (untracked logs .tmp/session/af-w2-05/ebh7.out, f10.out): the two registered nodes failed, the F10 --check printed STALE (exit 1); disposition FIX unchanged."
     },
     {
       "id": "KR-10",
@@ -286,9 +290,9 @@
       ],
       "negative_test_id": "NT-KR-10-01",
       "status": "NARROWED",
-      "evidence_delta": "Batch verification .tmp/proof/af-r4b/run3 (pytest.log, junit.xml) @ ae162f9bff8b0a53019d69885e6e16033f4c5a40 (development after #1365, #1366, #1369, #1374): tests/qualification/roadmap_replay_x gave exactly 5 failing nodes, equal to the 5 registered node_ids (all still red; disposition FIX unchanged). Earlier run at 97bfd801f also gave 5 failed, 65 passed. Count of 5 matches the handoff count, so the S1 count of 1 node is superseded; the log dir .tmp/session/krdelta never existed.",
+      "evidence_delta": "Batch verification .tmp/proof/af-r4b/run3 (pytest.log, junit.xml) @ ae162f9bff8b0a53019d69885e6e16033f4c5a40 (development after #1365, #1366, #1369, #1374): tests/qualification/roadmap_replay_x gave exactly 5 failing nodes, equal to the 5 registered node_ids (all still red; disposition FIX unchanged). Earlier run at 97bfd801f also gave 5 failed, 65 passed. Count of 5 matches the handoff count, so the S1 count of 1 node is superseded; the log dir .tmp/session/krdelta never existed. Re-measured at 4cc2afcb9f384ca3ab8a3b541b22d408307167a2 (after #1629, #1630, #1645; log .tmp/session/af-w2-05/kr10.out): the 3 files b6_r2_reconciliation, mechanical_exit_gates and closure_counter_integrity gave 5 failed, 27 passed; the 5 failures are exactly the 5 registered node_ids (test_b6_03_scoped_disposition_valid_at_head in closure_counter_integrity is green). Causes: ecap counter `vendor_neutrality_replay_failures:0!=1`, product delta `intergrax/contracts/runtime_execution_context.py`, `intergrax/runtime/events/context_skill_recording.py`, `historical_evidence_invalidated_by_later_changes` 1 != 0.",
       "red_class": "FIX-OPEN",
-      "class_basis": "all 5 registered nodes still red at ae162f9bf (5 failing of 5 registered; the earlier S1 count of 1 is superseded, see evidence_delta); mapped to the W3 fix task",
+      "class_basis": "all 5 registered nodes still red at 4cc2afcb9 (5 failing of 5 registered, see evidence_delta); mapped to the W3 fix task",
       "afs_task": "AFS-W3-22",
       "registered_red_count": 5,
       "measured_red_count": 5
@@ -306,7 +310,7 @@
         "tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py::test_txp6_q02_restart_resume_closed_world_parity"
       ],
       "nodes_enumerated": true,
-      "note": "Resolved and re-run in AFS T1. Status FIXED; disposition stays FIX.",
+      "note": "Resolved and re-run in AFS T1. Status FIXED; disposition stays FIX. Red again at 4cc2afcb9 for a new cause, registered as KR-41.",
       "nodes_kind": "node_ids",
       "file_scope": [
         "tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py",
@@ -1026,6 +1030,58 @@
         "tests/integration/runtime/diag_final_otel_support.py"
       ],
       "negative_test_id": "tests/integration/runtime/test_harden_4e_diagnostic_read_truth_e2e.py::test_harden_4e_missing_execution_evidence_returns_unavailable_not_fabricated_diagnosis"
+    },
+    {
+      "id": "KR-41",
+      "name": "TRACE-X p6 closed-world gates: `source_scope_authority.py` (PR 1607) is not classified in the restart/resume parity (3 nodes)",
+      "disposition": "FIX",
+      "source": "AFS-W2-05 measurement at c3ee10e61 and 4cc2afcb9",
+      "evidence": "Run at 4cc2afcb9f384ca3ab8a3b541b22d408307167a2 (log .tmp/session/af-w2-05/txp6.out, not committed): tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py gave 3 failed, 14 passed. One cause: `applications/local_workspace_application/host/source_scope_authority.py` (module, added by PR 1607) has no classification in the restart/resume closed-world parity (`G-class` assertion at line 63, unregistered paths at line 123). The q02 node was FIXED under KR-11 for an earlier cause and is red again here for this new cause.",
+      "owner_node": "AFS-W3-22",
+      "how_to_prove_env": "not ENV",
+      "env_proof": "n/a",
+      "nodes": [
+        "tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py::test_txp6_q02_restart_resume_closed_world_parity",
+        "tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py::test_txp6_q08_no_unclear_restart_resume_paths",
+        "tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py::test_txp6_q11_negative_sensitivity_unregistered_restart_path"
+      ],
+      "nodes_enumerated": true,
+      "note": "Same cause for all three nodes; test-side classification gap, no restart/resume defect shown. KR-11 stays FIXED for its original cause.",
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py",
+        "applications/local_workspace_application/host/source_scope_authority.py"
+      ],
+      "negative_test_id": "tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py::test_txp6_q11_negative_sensitivity_unregistered_restart_path",
+      "red_class": "FIX-OPEN",
+      "class_basis": "red at 4cc2afcb9 (3 failing nodes, one cause); no fix landed; no environment cause shown",
+      "afs_task": "AFS-W3-22"
+    },
+    {
+      "id": "KR-42",
+      "name": "ENT-A semantic gates ENT-A-PRD-01, ENT-A-PRD-02 and ENT-A-REG-03 (3 nodes)",
+      "disposition": "FIX",
+      "source": "AFS_W2_08_DIAGNOSTIC_RUNS_RECORD.md (red at f717a5ad7), re-measured at 4cc2afcb9",
+      "evidence": "Run at 4cc2afcb9f384ca3ab8a3b541b22d408307167a2 with ENT_AUDIT_X_SEMANTIC=1 (log .tmp/session/af-w2-05/enta.out, not committed): 3 failed. Each gate runs `scripts/gates/check_application_production_gates.py`, which exits 1: applications `local_workspace` and `research` are not production_ready (health overall 0.89 below 0.9, blockers present) and `wire` fails with `Qdrant integration requires qdrant-client`. The missing `qdrant-client` suggests an environment cause (compare KR-30), but no proving run with the extra was made here.",
+      "owner_node": "AFS-W3-22",
+      "how_to_prove_env": "Run the gate script with the vector-qdrant extra; if it passes, reclassify as ENV (AFS-W3-22).",
+      "env_proof": "n/a",
+      "nodes": [
+        "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_prd_01.py::test_acceptance_ent_a_prd_01_semantic_gate",
+        "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_prd_02.py::test_acceptance_ent_a_prd_02_semantic_gate",
+        "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_reg_03.py::test_acceptance_ent_a_reg_03_semantic_gate"
+      ],
+      "nodes_enumerated": true,
+      "note": "",
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "tests/qualification/ent_audit_x/acceptance/",
+        "scripts/gates/check_application_production_gates.py"
+      ],
+      "negative_test_id": "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_prd_01.py::test_acceptance_ent_a_prd_01_semantic_gate",
+      "red_class": "FIX-OPEN",
+      "class_basis": "red at 4cc2afcb9; no fix landed; ENV cause suspected (qdrant-client) but unproven",
+      "afs_task": "AFS-W3-22"
     }
   ],
   "status_values": {
@@ -1048,11 +1104,11 @@
     "item": "AFS-W2-05",
     "specification": "docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md",
     "gate": "tests/unit/docs/test_known_red_classification.py",
-    "classified_at_sha": "4c9470ddc",
+    "classified_at_sha": "4cc2afcb9",
     "unclassified": 0,
     "counts": {
       "EXPECTED-RED-UNTIL": 1,
-      "FIX-OPEN": 7,
+      "FIX-OPEN": 9,
       "FIXED": 22,
       "PENDING-ENV": 3,
       "PROVEN-ENV": 7
