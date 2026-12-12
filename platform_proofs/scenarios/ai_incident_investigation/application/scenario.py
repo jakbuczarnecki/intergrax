@@ -54,6 +54,7 @@ from platform_proofs.scenarios.ai_incident_investigation.application.critic_adap
 )
 from platform_proofs.scenarios.ai_incident_investigation.application.decision_verification_stage import (
     COMPLETION_ALIGNMENT_REQUIREMENT_CODE,
+    COMPLETION_ALIGNMENT_REQUIREMENT_CODES,
 )
 from platform_proofs.scenarios.ai_incident_investigation.application.execution_payload import (
     domain_payload_from_execution,
@@ -506,7 +507,7 @@ async def _complete_resolved_skeleton_after_platform_run(
             for record in decision_records
             for challenge in record.get("challenges", ())
         }
-        if COMPLETION_ALIGNMENT_REQUIREMENT_CODE not in challenged_codes:
+        if not challenged_codes.intersection(COMPLETION_ALIGNMENT_REQUIREMENT_CODES):
             raise RuntimeError("revision pass without a completion-alignment challenge record")
         failed_critic_verdict = legacy_verdict_from_validation_errors(
             [UNSUPPORTED_INFERENCE_ERROR],

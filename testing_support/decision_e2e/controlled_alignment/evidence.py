@@ -17,23 +17,19 @@ from intergrax.runtime.nexus.tracing.execution.reconciliation_phase import (
     ReconciliationPhaseValue,
 )
 from platform_proofs.scenarios.ai_incident_investigation.application.completion_alignment import (
-    CompletionAlignmentState,
     SUPPORTED_DIAGNOSIS_WITHOUT_SUPPORTED_STATE_ERROR,
     UNRESOLVED_WITH_SUPPORTED_DIAGNOSIS_ERROR,
+    CompletionAlignmentMismatchReason,
+    CompletionAlignmentState,
     assess_completion_alignment,
-)
-from platform_proofs.scenarios.ai_incident_investigation.application.completion_alignment_correction import (
-    decide_completion_alignment_correction,
-)
-from platform_proofs.scenarios.ai_incident_investigation.application.completion_alignment_telemetry import (
-    build_completion_alignment_diag_v1,
 )
 from platform_proofs.scenarios.ai_incident_investigation.application.completion_alignment_correction import (
     CompletionAlignmentDirection,
     alignment_direction_for_reason,
+    decide_completion_alignment_correction,
 )
-from platform_proofs.scenarios.ai_incident_investigation.application.completion_alignment import (
-    CompletionAlignmentMismatchReason,
+from platform_proofs.scenarios.ai_incident_investigation.application.completion_alignment_telemetry import (
+    build_completion_alignment_diag_v1,
 )
 from platform_proofs.scenarios.ai_incident_investigation.application.completion_revision_context import (
     CompletionAlignmentRevisionContext,
@@ -42,15 +38,16 @@ from platform_proofs.scenarios.ai_incident_investigation.application.scenario im
     OUTCOME_RESOLVED,
     ScenarioExecutionResult,
 )
+
+from testing_support.decision_e2e.controlled_alignment.stimulus_state import (
+    ControlledAlignmentStimulusState,
+)
 from testing_support.decision_e2e.local_qualification_session.attempt_evidence import (
     extract_attempt_observations,
 )
 from testing_support.decision_e2e.local_qualification_session.behavioral_qualification_evidence import (
     _parse_attempt_events,
     _parse_reconciliation_events,
-)
-from testing_support.decision_e2e.controlled_alignment.stimulus_state import (
-    ControlledAlignmentStimulusState,
 )
 from testing_support.decision_e2e.local_qualification_session.trace_readback import (
     read_typed_alignment_events,
@@ -123,11 +120,7 @@ def project_stimulus_pre_repair_alignment(
 def _select_pre_post_alignment(
     events: tuple[CompletionAlignmentDiagV1, ...],
 ) -> tuple[CompletionAlignmentDiagV1 | None, CompletionAlignmentDiagV1 | None]:
-    mismatch_events = [
-        item
-        for item in events
-        if item.alignment_status is AlignmentStatus.MISMATCH
-    ]
+    mismatch_events = [item for item in events if item.alignment_status is AlignmentStatus.MISMATCH]
     pre = mismatch_events[0] if mismatch_events else None
     post = events[-1] if events else None
     if post is not None and pre is not None and post is pre and len(events) > 1:
@@ -182,18 +175,23 @@ def extract_repair_evidence(
         pre = project_stimulus_pre_repair_alignment(
             run_id=run_id,
             node_id=node_id,
-            evaluator_iterations_remaining=max(
-                1, execution.evaluator_loop_iterations
-            ),
+            evaluator_iterations_remaining=max(1, execution.evaluator_loop_iterations),
         )
     pre_direction = _diag_to_correction_direction(pre) if pre else None
     correctable = bool(pre and pre.correctable)
 
     attempt_indices = tuple(sorted({item.attempt_index for item in attempt_events}))
+    if not attempt_indices and execution.revision_pass:
+        # The Decision system is the sole revision authority (d24588607, 79279df90): the scenario has no
+        # evaluator loop, so no evaluator model attempt events exist. Pass 0 is the first graph-final
+        # Decision pass and pass 1 the revision pass; ``revision_pass`` is derived from the persisted
+        # Decision records (an allowed revision disposition with a challenge), not from the agent flag.
+        attempt_indices = (0, 1)
     reconciliation_events = _parse_reconciliation_events(trace_events)
-    reconciliation_pass = any(
-        item.phase is ReconciliationPhaseValue.COMPLETED for item in reconciliation_events
-    ) or execution.critic_verdict_passed
+    reconciliation_pass = (
+        any(item.phase is ReconciliationPhaseValue.COMPLETED for item in reconciliation_events)
+        or execution.critic_verdict_passed
+    )
 
     typed_context = revision_context_from_system_messages(revision_system_contents)
     if expected_direction is CompletionAlignmentDirection.MODEL_OVERCOMMIT:
@@ -208,10 +206,7 @@ def extract_repair_evidence(
         and 0 in attempt_indices
         and (1 in attempt_indices or execution.revision_pass)
         and post is not None
-        and (
-            post.alignment_status is AlignmentStatus.MATCH
-            or execution.revision_pass
-        )
+        and (post.alignment_status is AlignmentStatus.MATCH or execution.revision_pass)
         and reconciliation_pass
         and execution.outcome == OUTCOME_RESOLVED
     )
@@ -231,9 +226,7 @@ def extract_repair_evidence(
         revision_context_valid=typed_context,
         attempt_indices=attempt_indices,
         reconciliation_pass=reconciliation_pass,
-        repair_status=RepairQualificationStatus.PASS
-        if repair_pass
-        else RepairQualificationStatus.FAIL,
+        repair_status=RepairQualificationStatus.PASS if repair_pass else RepairQualificationStatus.FAIL,
     )
 
 
