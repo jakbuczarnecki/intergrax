@@ -65,7 +65,8 @@ class AgentEngine:
             self._agents = None
         self._production_mode = production_mode
         self._agent_checkpoint_store = agent_checkpoint_store
-        if uaep_executor is not None and production_mode and not uaep_executor.production_mode:
+        executor_posture = getattr(uaep_executor, "production_mode", None)
+        if uaep_executor is not None and production_mode and executor_posture is not True:
             raise ValueError(
                 "production_mode requires a UAEP executor built with production_mode=True.",
             )

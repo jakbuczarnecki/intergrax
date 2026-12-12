@@ -35,6 +35,10 @@ class RulesTaskClassifier:
         )
         self._routes = list(intent_routes or [])
 
+    @property
+    def production_mode(self) -> bool:
+        return self._inner.production_mode
+
     def classify(self, task: Task) -> Task:
         before = (task.context.capability or "").strip()
         routed = apply_intent_routes(task, self._routes)

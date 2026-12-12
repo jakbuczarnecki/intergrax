@@ -169,7 +169,7 @@ def test_lab_selection_is_unchanged() -> None:
 
 def test_injected_retry_engine_is_kept_as_given() -> None:
     registry = _registry()
-    injected = RetryEngine(registry)
+    injected = RetryEngine(registry, production_mode=True)
     loop = NexusLoop(
         registry,
         production_mode=True,

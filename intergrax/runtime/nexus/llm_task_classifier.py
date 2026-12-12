@@ -59,6 +59,10 @@ class LlmTaskClassifier:
             dict.fromkeys(route.capability.strip() for route in self._routes if route.capability.strip())
         )
 
+    @property
+    def production_mode(self) -> bool:
+        return self._rules.production_mode
+
     def classify(self, task: Task) -> Task:
         existing = (task.context.capability or "").strip()
         inferred: tuple[str, float, str] | None = None
