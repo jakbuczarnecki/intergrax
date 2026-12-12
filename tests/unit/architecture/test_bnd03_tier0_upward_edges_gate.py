@@ -191,3 +191,37 @@ def test_application_import_check_covers_all_of_intergrax_and_is_clean() -> None
 )
 def test_application_import_check_reads_real_imports_only(source: str, expected: bool) -> None:
     assert upward.imports_application(source) is expected
+
+
+@pytest.mark.parametrize(
+    ("source", "package", "expected"),
+    [
+        ("from ..applications import host\n", "intergrax.runtime", True),
+        ("from ..applications.demo import host\n", "intergrax.runtime", True),
+        ("from .. import applications\n", "intergrax.runtime", True),
+        ("from ... import applications\n", "intergrax.runtime.nexus", True),
+        ("from ...applications import host\n", "intergrax.runtime.nexus", True),
+        ("def f() -> None:\n    from ..applications import host\n", "intergrax.runtime", True),
+        ("from . import applications\n", "intergrax", True),
+        ("from .applications import host\n", "intergrax", True),
+        ("from .applications import host\n", "intergrax.runtime", False),
+        ("from .. import runtime\n", "intergrax.runtime", False),
+        ("from ..runtime import nexus\n", "intergrax.agents", False),
+        ("from ..applications import host\n", "agents.demo", False),
+        ("from ....applications import host\n", "intergrax.runtime", False),
+    ],
+)
+def test_application_import_check_resolves_relative_imports(source: str, package: str, expected: bool) -> None:
+    assert upward.imports_application(source, package=package) is expected
+
+
+def test_application_import_check_flags_a_relative_import_in_a_scanned_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = tmp_path / "intergrax" / "runtime" / "fake.py"
+    fake.parent.mkdir(parents=True)
+    fake.write_text("from ..applications import host\n", encoding="utf-8")
+    monkeypatch.setattr(upward, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(upward, "SCAN_ROOTS", (tmp_path / "intergrax",))
+    monkeypatch.setattr(upward, "TIER3_NAMESPACE", tmp_path / "intergrax" / "applications")
+    assert upward.main() == 1

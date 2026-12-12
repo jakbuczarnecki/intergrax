@@ -18,22 +18,41 @@ SCAN_ROOTS = (
 TIER3_NAMESPACE = REPO_ROOT / "intergrax" / "applications"
 
 
-def _imported_modules(tree: ast.AST) -> list[str]:
+def _import_base(node: ast.ImportFrom, package: str) -> str | None:
+    """Absolute dotted base of a from-import; None when a relative import leaves the package root."""
+    if node.level == 0:
+        return node.module
+    parts = package.split(".") if package else []
+    if node.level - 1 > len(parts):
+        return None
+    base = parts[: len(parts) - (node.level - 1)]
+    if node.module:
+        base.append(node.module)
+    return ".".join(base) or None
+
+
+def _imported_modules(tree: ast.AST, package: str = "") -> list[str]:
     modules: list[str] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             modules.extend(alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
-            modules.append(node.module)
-            modules.extend(f"{node.module}.{alias.name}" for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            base = _import_base(node, package)
+            if base:
+                modules.append(base)
+                modules.extend(f"{base}.{alias.name}" for alias in node.names)
     return modules
 
 
-def imports_application(source: str) -> bool:
-    """True for a real import statement; template text that merely contains one is not."""
+def imports_application(source: str, package: str = "") -> bool:
+    """True for a real import statement; template text that merely contains one is not.
+
+    `package` is the dotted package of the file (`intergrax.runtime` for `intergrax/runtime/x.py`); it resolves
+    relative imports such as `from ..applications import x`.
+    """
     return any(
         name == root or name.startswith(f"{root}.")
-        for name in _imported_modules(ast.parse(source))
+        for name in _imported_modules(ast.parse(source), package)
         for root in ("applications", "intergrax.applications")
     )
 
@@ -47,7 +66,8 @@ def main() -> int:
             if "tests" in path.parts or path.is_relative_to(TIER3_NAMESPACE):
                 continue
             rel = path.relative_to(REPO_ROOT).as_posix()
-            if imports_application(path.read_text(encoding="utf-8-sig")):
+            package = ".".join(path.relative_to(REPO_ROOT).parent.parts)
+            if imports_application(path.read_text(encoding="utf-8-sig"), package):
                 violations.append(rel)
     if violations:
         print("Lower layers must not import applications/ or intergrax.applications:")
