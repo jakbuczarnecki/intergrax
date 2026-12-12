@@ -122,6 +122,7 @@ class RuntimeEventCallSiteClassificationEvidence(str, Enum):
     PERSISTENCE_CONFORMANCE_LAB_HARNESS = "persistence_conformance_lab_harness"
     LAB_OR_POC_APPLICATION_SCOPE = "lab_or_poc_application_scope"
     AGENT_DISTRIBUTION_LIFECYCLE_EVIDENCE_SINK = "agent_distribution_lifecycle_evidence_sink"
+    SKILL_HOST_LIFECYCLE_EVIDENCE_SINK = "skill_host_lifecycle_evidence_sink"
 
 
 _NON_EVENT_APPEND_EVIDENCE: Final = frozenset(
@@ -130,6 +131,7 @@ _NON_EVENT_APPEND_EVIDENCE: Final = frozenset(
         RuntimeEventCallSiteClassificationEvidence.SECURITY_AUDIT_TRAIL_INNER_PRIMARY_DELEGATE,
         RuntimeEventCallSiteClassificationEvidence.PLATFORM_RUNTIME_EVENT_HISTORY_BUFFER,
         RuntimeEventCallSiteClassificationEvidence.AGENT_DISTRIBUTION_LIFECYCLE_EVIDENCE_SINK,
+        RuntimeEventCallSiteClassificationEvidence.SKILL_HOST_LIFECYCLE_EVIDENCE_SINK,
     }
 )
 
@@ -619,6 +621,16 @@ def classify_runtime_event_append_call_site(
         return RuntimeEventAppendCallSiteClassification(
             RuntimeEventWritePathDisposition.NON_EVENT_APPEND,
             RuntimeEventCallSiteClassificationEvidence.AGENT_DISTRIBUTION_LIFECYCLE_EVIDENCE_SINK,
+        )
+    # ECS-S2-01 F1 (PDC-D1-R017/R018, #1608): the skill host lifecycle evidence consumer delegates to an
+    # injected SecurityAuditSink. Every shipped sink either is the in-memory trail (no persistence) or
+    # the evidence-plane trail, whose ``append`` is classified above and normalizes its port through
+    # ``as_evidence_persistence_port``; the consumer opens no store of its own. Bound to exact path,
+    # qualname and callee (same shape as the agent distribution lifecycle row).
+    if path.endswith("skills/host_lifecycle.py") and qualname == "record" and callee_expr == "self.trail.append":
+        return RuntimeEventAppendCallSiteClassification(
+            RuntimeEventWritePathDisposition.NON_EVENT_APPEND,
+            RuntimeEventCallSiteClassificationEvidence.SKILL_HOST_LIFECYCLE_EVIDENCE_SINK,
         )
     return RuntimeEventAppendCallSiteClassification(
         RuntimeEventWritePathDisposition.UNCLASSIFIED,
