@@ -36,6 +36,8 @@ S3_08_AUD = f"{CAMPAIGN}/ECS-S3-08/V_AUD_INDEPENDENT_VERIFICATION.md"
 S3_09_AUD = f"{CAMPAIGN}/ECS-S3-09/W4_INDEPENDENT_VERDICTS_S3_09.md"
 # Append-only producer corrections (rows rejected or unverified by the last independent verdicts).
 S3_09_CLOSURES = f"{CAMPAIGN}/ECS-S3-09/W4_CLOSURE_CORRECTIONS.jsonl"
+# One check per exact blocker of a W4-routed row: revision, reserved decision or external input, owner, unblocker.
+S3_09_BLOCKER_CHECK = f"{CAMPAIGN}/ECS-S3-09/W4_BLOCKER_CHECK.jsonl"
 
 W4_TASKS = tuple(f"ECS-S3-0{n}" for n in range(1, 9))
 S5_TASKS = ("ECS-S5-03", "ECS-S5-34", "ECS-S5-35", "ECS-S5-36", "ECS-S5-37", "ECS-S5-40")
@@ -254,6 +256,7 @@ def build_rows():
     owner_docs = {r["finding_id"]: r for r in jsonl(S3_05) if r["disposition"] != "OWNED_ELSEWHERE"}
     decisions = {r["finding_id"]: r for r in jsonl(S3_06)}
     closures = {r["finding_id"]: r for r in jsonl(S3_09_CLOSURES)}
+    checks = {r["finding_id"]: r for r in jsonl(S3_09_BLOCKER_CHECK)}
     audited = {}
     for path in (S3_07_AUD, S3_08_AUD, S3_09_AUD):
         audited.update({f: {"verdict": v, "source": path} for f, v in verdicts(path).items()})
@@ -333,6 +336,11 @@ def build_rows():
             row["blocker"] = correction["blocker"]
             row["closure_correction"] = {
                 "record": S3_09_CLOSURES,
+                "supersedes": {
+                    "disposition": row["superseded"]["disposition"],
+                    "disposition_source": row["superseded"]["disposition_source"],
+                },
+                "failed_verdicts": correction.get("failed_verdicts", []),
                 "old_state": correction["old_state"],
                 "new_state": correction["new_state"],
                 "evidence": correction["evidence"],
@@ -341,7 +349,21 @@ def build_rows():
             row["independent_verdict"] = None
             row["verification_state"] = "PENDING_REVERIFICATION"
         rows.append(row)
+    blocked_ids = {
+        r["finding_id"] for r in rows if r["disposition"] in NOT_A_DISPOSITION and r["owning_task"] in W4_TASKS
+    }
+    if blocked_ids != set(checks):
+        raise ValueError(f"blocker check mismatch: {sorted(blocked_ids ^ set(checks))}")
+    for row in rows:
+        check = checks.get(row["finding_id"])
+        if check:
+            row["blocker_check"] = {k: v for k, v in check.items() if k != "finding_id"}
     return rows
+
+
+def _changed(row):
+    """A disposition counts as superseded only when its value changed."""
+    return bool(row.get("closure_correction")) and row["disposition"] != row["superseded"]["disposition"]
 
 
 def summarize(rows):
@@ -379,6 +401,16 @@ def summarize(rows):
         "corrections_by_current_disposition": count(str(r["disposition"]) for r in corrections),
         "impact": count(r["arch_freeze_impact"] for r in rows),
         "blocks_findings": sorted(r["finding_id"] for r in rows if r["arch_freeze_impact"] == "BLOCKS_ARCH_FREEZE"),
+        "w4_with_spec_1_8_disposition": sum(r["disposition"] not in NOT_A_DISPOSITION for r in w4),
+        "w4_exact_blockers": sum(r["disposition"] in NOT_A_DISPOSITION for r in w4),
+        "earlier_dispositions_unchanged": len([r for r in earlier if not _changed(r)]),
+        "earlier_dispositions_superseded": sorted(r["finding_id"] for r in earlier if _changed(r)),
+        "earlier_dispositions_unchanged_with_evidence_only_correction": sorted(
+            r["finding_id"] for r in earlier if r.get("closure_correction") and not _changed(r)
+        ),
+        "blocker_check_by_input_class": count(
+            r["blocker_check"]["input_class"] for r in rows if r.get("blocker_check")
+        ),
         "closure_corrections": len([r for r in rows if r.get("closure_correction")]),
         "closure_corrections_pending_reverification": sorted(
             r["finding_id"] for r in rows if r.get("verification_state") == "PENDING_REVERIFICATION"
@@ -423,7 +455,7 @@ def render(rows, summary):
         "## Counts (computed)",
         "",
         f"- R13 findings: {summary['findings_total']} rows, {summary['findings_unique']} unique.",
-        f"- W4-routed (ECS-S3-01..08): {summary['w4_routed']}, with a committed disposition: {summary['w4_routed_with_disposition']}; without: {', '.join(summary['w4_routed_without_disposition']) or 'none'}.",
+        f"- W4-routed (ECS-S3-01..08): {summary['w4_routed']}, with a committed entry (disposition or exact blocker; see the two totals below): {summary['w4_routed_with_disposition']}; without: {', '.join(summary['w4_routed_without_disposition']) or 'none'}.",
         f"- Listed for their owning S5 task (dispositions verified in ECS-S5-44): {summary['listed_for_s5']}.",
         f"- Earlier dispositions (ALREADY_CORRECTED_*): {summary['earlier_dispositions']}, current disposition {summary['earlier_dispositions_by_current_disposition']}.",
         f"- Obligation patches (EDER obligation rows, not findings): {summary['obligation_patches']}; files carrying a later owner delta as recorded in the source: {summary['obligation_patch_files_with_later_delta']}.",
@@ -431,6 +463,8 @@ def render(rows, summary):
         f"- Independent verdicts committed: {summary['independent_verdicts']}.",
         "",
         f"- Closure corrections (`W4_CLOSURE_CORRECTIONS.jsonl`): {summary['closure_corrections']} rows ({summary['closure_corrections_by_disposition']}); independent verdict pending re-verification: {', '.join(summary['closure_corrections_pending_reverification']) or 'none'}.",
+        f"- W4-routed rows: {summary['w4_with_spec_1_8_disposition']} carry a spec 1.8 disposition and {summary['w4_exact_blockers']} are exact blockers, listed separately below ({summary['w4_routed']} in total; an exact blocker is not a disposition).",
+        f"- Earlier dispositions (34): {summary['earlier_dispositions_unchanged']} unchanged ({', '.join(summary['earlier_dispositions_unchanged_with_evidence_only_correction'])} keep the disposition and only gained checkable evidence), {len(summary['earlier_dispositions_superseded'])} superseded by a recorded successor ({', '.join(summary['earlier_dispositions_superseded'])}); the original disposition stays visible under `superseded`.",
         f"- Rows with a spec 1.8 disposition: {summary['rows_with_spec_1_8_disposition']} of {summary['findings_total']}; exact blockers listed separately: {len(summary['rows_exact_blocker_listed_separately'])} ({', '.join(summary['rows_exact_blocker_listed_separately'])}).",
         "",
         "## By disposition",
@@ -476,6 +510,27 @@ def render(rows, summary):
                 (r["finding_id"], c["state"], c["task"], c["note"], ", ".join(f"`{p}`" for p in c["evidence"]) or "-")
                 for r in rows
                 if (c := r["consequence_route"])
+            ],
+        ),
+        "",
+        "## Blocker check",
+        "",
+        "Each W4-routed exact blocker names its revision, the reserved decision or external input, the owner and what unblocks it (`W4_BLOCKER_CHECK.jsonl`).",
+        "",
+        *table(
+            ("Finding", "Class", "Decision or external input", "Owner", "Unblocker", "Revision", "Doable work?"),
+            [
+                (
+                    r["finding_id"],
+                    r["blocker_check"]["input_class"],
+                    r["blocker_check"]["reserved_decision_or_external_input"],
+                    r["blocker_check"]["owner"],
+                    r["blocker_check"]["unblocker"],
+                    r["blocker_check"]["revision_checked"][:12],
+                    r["blocker_check"]["doable_work_check"],
+                )
+                for r in rows
+                if r.get("blocker_check")
             ],
         ),
         "",

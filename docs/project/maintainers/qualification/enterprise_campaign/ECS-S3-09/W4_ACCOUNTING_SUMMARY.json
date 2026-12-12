@@ -37,17 +37,17 @@
     "DEFECT_RECORD_D_S3_07_B": 2,
     "DELIVERED_EARLIER": 70,
     "DELIVERED_FIX": 3,
-    "EXACT_BLOCKER": 18,
+    "EXACT_BLOCKER": 19,
     "JUSTIFIED_NO_ACTION": 5,
     "LISTED_FOR_OWNING_S5_TASK": 12,
-    "REQUALIFICATION_RUN_PASS": 4,
+    "REQUALIFICATION_RUN_PASS": 3,
     "SETTLING_OWNER_DECISION": 45
   },
   "earlier_dispositions": 34,
   "earlier_dispositions_by_current_disposition": {
     "DELIVERED_EARLIER": 29,
-    "EXACT_BLOCKER": 3,
-    "REQUALIFICATION_RUN_PASS": 2
+    "EXACT_BLOCKER": 4,
+    "REQUALIFICATION_RUN_PASS": 1
   },
   "obligation_patches": 77,
   "obligation_patch_files_with_later_delta": 1,
@@ -76,6 +76,24 @@
     "EQOA-A7-005",
     "EQOA-A7-029"
   ],
+  "w4_with_spec_1_8_disposition": 145,
+  "w4_exact_blockers": 29,
+  "earlier_dispositions_unchanged": 29,
+  "earlier_dispositions_superseded": [
+    "EQOA-A2-033",
+    "EQOA-A2-036",
+    "EQOA-A2-044",
+    "EQOA-A2-046",
+    "EQOA-A3-017"
+  ],
+  "earlier_dispositions_unchanged_with_evidence_only_correction": [
+    "EQOA-A8-005",
+    "EQOA-A8-008"
+  ],
+  "blocker_check_by_input_class": {
+    "EXTERNAL_INPUT": 8,
+    "RESERVED_DECISION": 21
+  },
   "closure_corrections": 11,
   "closure_corrections_pending_reverification": [
     "EQOA-A2-033",
@@ -94,16 +112,17 @@
     "CORRECTED_NOW": 1,
     "DELIVERED_EARLIER": 2,
     "DELIVERED_FIX": 2,
-    "EXACT_BLOCKER": 3,
-    "REQUALIFICATION_RUN_PASS": 3
+    "EXACT_BLOCKER": 4,
+    "REQUALIFICATION_RUN_PASS": 2
   },
-  "rows_with_spec_1_8_disposition": 158,
+  "rows_with_spec_1_8_disposition": 157,
   "rows_exact_blocker_listed_separately": [
     "EQOA-A1-011",
     "EQOA-A2-015",
     "EQOA-A2-029",
     "EQOA-A2-033",
     "EQOA-A2-036",
+    "EQOA-A2-046",
     "EQOA-A3-001",
     "EQOA-A3-002",
     "EQOA-A3-014",
@@ -128,9 +147,9 @@
     "EQOA-A7-035",
     "EQOA-A8-014"
   ],
-  "blockers_total": 42,
+  "blockers_total": 43,
   "blockers_by_task": {
-    "ECS-S3-05": 13,
+    "ECS-S3-05": 14,
     "ECS-S3-06": 28,
     "ECS-S3-07": 1
   },
