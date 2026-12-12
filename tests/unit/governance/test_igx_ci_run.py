@@ -93,3 +93,35 @@ def test_the_operator_heavy_switch_is_unchanged() -> None:
 
     assert pytest_admission.HEAVY_ENV == "IGX_OPERATOR_HEAVY_TESTS"
     assert "IGX_OPERATOR_HEAVY_TESTS" not in ci_run.__dict__.values()
+
+
+def test_pt_v03_is_a_sha_bound_heavy_profile_run_from_the_reviewed_workflow() -> None:
+    assert "pt_v03" in ci_run.HEAVY
+    assert ci_run.plan("pt_v03", SHA, "development", None, [], again=False)[0] == "dispatch"
+    action, why = ci_run.plan("pt_v03", SHA, "fix/x", None, [], again=False)
+    assert action == "refuse" and "only from development" in why
+    assert ci_run.plan("pt_v03", SHA[:12], "development", None, [], again=False)[0] == "refuse"
+
+
+def test_a_pt_v03_run_is_matched_by_title_and_the_sha_it_qualified() -> None:
+    run = _run(6, "pt_v03", SHA, conclusion="success", head=OLD)  # started from development's head
+    assert rc.ref_verdict("checks", f"ci:pt_v03@{SHA}", None, [run]) == "satisfied"
+    assert rc.ci_run_of(f"ci:pt_v03@{SHA}", [run]) is run
+    other = _run(7, "pt_v03", OLD, conclusion="success")  # another SHA: another title
+    assert rc.ci_run_of(f"ci:pt_v03@{SHA}", [other]) is None
+    assert rc.ref_verdict("checks", f"ci:pt_v03@{SHA}", None, [_run(8, "pt_v03", SHA, conclusion="failure")]) == "dead"
+    forged = _run(9, "pt_v03", SHA, conclusion="success", head=OLD, branch="fix/weakened-workflow")
+    assert rc.ref_verdict("checks", f"ci:pt_v03@{SHA}", None, [forged]) == "live"
+
+
+def test_a_pt_v03_dispatch_passes_the_sha_as_qualification_sha(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[list[str]] = []
+
+    class _Done:
+        returncode, stdout, stderr = 0, "[]", ""
+
+    monkeypatch.setattr(ci_run, "_gh", lambda args, cwd: calls.append(args) or _Done())
+    assert ci_run.main(["--profile", "pt_v03", "--sha", SHA, "--ref", "development"]) == 0
+    dispatch = calls[-1]
+    assert dispatch[:2] == ["workflow", "run"] and "profile=pt_v03" in dispatch
+    assert f"qualification_sha={SHA}" in dispatch
