@@ -58,6 +58,39 @@ def envelope_profile_for(duration_s: float, min_envelope_s: float) -> str | None
     return ENVELOPE_PROFILES.get((int(duration_s), int(min_envelope_s)))
 
 
+ENVELOPE_PROFILE_SECONDS: dict[str, int] = {name: pair[0] for pair, name in ENVELOPE_PROFILES.items()}
+
+
+@dataclass(frozen=True)
+class EnvelopeSelection:
+    """What the soak entry derives from the environment pair: profile, completeness and the texts it records."""
+
+    duration: int
+    min_envelope: int
+    profile: str | None
+
+    @property
+    def complete(self) -> bool:
+        return self.profile is not None
+
+    @property
+    def profile_text(self) -> str:
+        suffix = "; 14400 s soak NOT PROVEN (scoped 1 h substitute)" if self.profile == ENVELOPE_PROFILE_1H else ""
+        return f"envelope_profile={self.profile or 'none (NOT_RUN)'}{suffix}"
+
+    @property
+    def skip_message(self) -> str:
+        return (
+            f"NOT RUN: (duration, min envelope) = ({self.duration}, {self.min_envelope}) is not an accepted "
+            f"envelope pair; accepted pairs (DIST_SCALE_X_WL7_DURATION_SECONDS, "
+            f"DIST_SCALE_X_WL7_MIN_ENVELOPE_SECONDS): {ACCEPTED_ENVELOPE_PAIRS}"
+        )
+
+
+def select_envelope(duration_s: float, min_envelope_s: float) -> EnvelopeSelection:
+    return EnvelopeSelection(int(duration_s), int(min_envelope_s), envelope_profile_for(duration_s, min_envelope_s))
+
+
 def envelope_complete_for(duration_s: float, min_envelope_s: float) -> bool:
     """Complete only for one of the two accepted pairs; a lowered or mixed pair never completes a run."""
     return envelope_profile_for(duration_s, min_envelope_s) is not None
@@ -370,9 +403,17 @@ def expected_samples(duration_s: float, every_s: float) -> int:
     return max(2, 1 + int(duration_s // every_s))
 
 
-def profile_violations(result: Wl07Result, *, envelope_complete: bool = False) -> tuple[str, ...]:
+def profile_violations(
+    result: Wl07Result, *, envelope_complete: bool = False, envelope_profile: str | None = None
+) -> tuple[str, ...]:
     """Every way the run is smaller than the locked profile or its signals are missing."""
     found: list[str] = []
+    required = ENVELOPE_PROFILE_SECONDS.get(envelope_profile or "")
+    if envelope_complete and required is not None and result.duration_seconds < required:
+        found.append(
+            f"envelope claimed complete for profile {envelope_profile} ({required}s) "
+            f"but the measured duration is {result.duration_seconds:.0f}s"
+        )
     if result.workers != WORKERS:
         found.append(f"workers={result.workers}, locked {WORKERS}")
     if result.max_slots_in_flight < 2:
@@ -463,11 +504,13 @@ def blocked_reasons(*, postgresql: bool, rabbitmq: bool, celery: bool) -> tuple[
     return tuple(missing)
 
 
-def disposition_for(result: Wl07Result, *, envelope_complete: bool) -> EvidenceDisposition:
+def disposition_for(
+    result: Wl07Result, *, envelope_complete: bool, envelope_profile: str | None = None
+) -> EvidenceDisposition:
     if (
         result.errors
         or result.correctness_violations
-        or profile_violations(result, envelope_complete=envelope_complete)
+        or profile_violations(result, envelope_complete=envelope_complete, envelope_profile=envelope_profile)
     ):
         return EvidenceDisposition.FAIL
     if not envelope_complete:

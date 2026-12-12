@@ -404,50 +404,90 @@ def test_the_result_names_its_envelope_profile_and_the_one_hour_run_is_never_fou
     assert "NOT_RUN" in str(none["envelope_profile"]) and "(3600, 3600)" in str(none["envelope_profile"])
 
 
-def test_soak_skip_message_names_the_accepted_pairs() -> None:
-    source = (Path(__file__).parent / "wl_07_soak_mixed_load.py").read_text(encoding="utf-8")
-    assert "ACCEPTED_ENVELOPE_PAIRS" in source and "not an accepted envelope pair" in source
+def test_soak_entry_selection_from_the_environment_pair_by_behaviour() -> None:
+    from tests.qualification.dist_scale_x import wl07_profile as profile
+
+    one_hour = profile.select_envelope(3600, 3600)
+    assert one_hour.complete and one_hour.profile == "amended-1h-substitute"
+    assert "NOT PROVEN" in one_hour.profile_text and "amended-1h-substitute" in one_hour.profile_text
+    original = profile.select_envelope(14400, 14400)
+    assert (
+        original.complete and "original-4h-lock" in original.profile_text and "NOT PROVEN" not in original.profile_text
+    )
+    for pair in ((3600, 1), (14400, 3600), (50, 50)):
+        rejected = profile.select_envelope(*pair)
+        assert not rejected.complete and rejected.profile is None
+        assert "none (NOT_RUN)" in rejected.profile_text
+        assert f"({pair[0]}, {pair[1]})" in rejected.skip_message
+        assert "(3600, 3600)" in rejected.skip_message and "(14400, 14400)" in rejected.skip_message
 
 
-def test_celery_handler_calls_the_fault_decision_and_the_retry_hook(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    """With celery stubbed, the real handler built by the app must fault on attempt 1 and wire the retry hook."""
-    import json
-    import types
-    from types import SimpleNamespace
+def test_a_claimed_complete_envelope_needs_the_measured_duration_of_its_profile() -> None:
+    from tests.qualification.dist_scale_x import wl07_profile as profile
 
-    from intergrax.queueing.worker.execution import RetryableHandlerError
-    from testing_support import dist_scale_x_wl6_state as state
+    result = _fake_run()  # measured about 80 s
+    claimed = profile.ENVELOPE_PROFILE_1H
+    violations = profile.profile_violations(result, envelope_complete=True, envelope_profile=claimed)
+    assert any("claimed complete" in v and "3600s" in v for v in violations), violations
+    assert profile.disposition_for(result, envelope_complete=True, envelope_profile=claimed) is EvidenceDisposition.FAIL
+    assert not any(
+        "claimed complete" in v
+        for v in profile.profile_violations(result, envelope_complete=False, envelope_profile=claimed)
+    )
+    result.duration_seconds = 3600.0
+    assert not any(
+        "claimed complete" in v
+        for v in profile.profile_violations(result, envelope_complete=True, envelope_profile=claimed)
+    )
 
-    fake_celery = types.ModuleType("celery")
-    fake_celery.Celery = lambda *args, **kwargs: object()  # type: ignore[attr-defined]
-    monkeypatch.setitem(sys.modules, "celery", fake_celery)
-    monkeypatch.delitem(sys.modules, "testing_support.dist_scale_x_p3_wl6_celery_app", raising=False)
-    import testing_support.dist_scale_x_p3_wl6_celery_app as app
 
-    captured: dict[str, object] = {}
+_CELERY_HANDLER_SCRIPT = """
+import json, sys, tempfile, types
+from pathlib import Path
+from types import SimpleNamespace
+fake = types.ModuleType("celery")
+fake.Celery = lambda *a, **k: object()
+sys.modules["celery"] = fake
+import testing_support.dist_scale_x_p3_wl6_celery_app as app
+from intergrax.queueing.worker.execution import RetryableHandlerError
+from testing_support import dist_scale_x_wl6_state as state
+captured = {}
+def _bootstrap(**kwargs):
+    captured.update(kwargs)
+    return object()
+app.create_celery_worker_app = _bootstrap
+root = Path(tempfile.mkdtemp())
+db = root / "state.db"
+app.build_wl6_celery_app(state_db=db, kv_db=root / "kv.db")
+handler = captured["registry"].get_handler(app.P3_CELERY_TASK)
+state.set_fault_injection(db, True)
+state.FAULT_RATE_PERCENT = 100
+payload = json.dumps({"logical_id": "x-1", "tenant_id": "t"}).encode()
+kw = dict(tenant_id="t", run_id="r", payload=payload, idempotency_key=None, execution_identity=None)
+try:
+    handler(**kw)
+    raise SystemExit("attempt 1 was not faulted")
+except RetryableHandlerError:
+    pass
+assert state.read_metric(db, state.INJECTED_FAULTS_METRIC) == 1
+handler(**kw)
+assert state.read_metric(db, state.INJECTED_FAULTS_METRIC) == 1
+captured["on_retry_scheduled"](SimpleNamespace(reason="lock_conflict"))
+assert state.read_metric(db, state.DISPATCHER_RETRIES_METRIC) == 1
+assert state.read_metric(db, state.INJECTED_FAULTS_METRIC) == 1
+print("HANDLER_OK")
+"""
 
-    def _bootstrap(**kwargs: object) -> object:
-        captured.update(kwargs)
-        return object()
 
-    monkeypatch.setattr(app, "create_celery_worker_app", _bootstrap)
-    db = tmp_path / "state.db"
-    app.build_wl6_celery_app(state_db=db, kv_db=tmp_path / "kv.db")
-    handler = captured["registry"].get_handler(app.P3_CELERY_TASK)  # type: ignore[attr-defined]
-    state.set_fault_injection(db, True)
-    monkeypatch.setattr(state, "FAULT_RATE_PERCENT", 100)
-    payload = json.dumps({"logical_id": "x-1", "tenant_id": "t"}).encode()
-    kwargs = {"tenant_id": "t", "run_id": "r", "payload": payload, "idempotency_key": None, "execution_identity": None}
-    with pytest.raises(RetryableHandlerError):
-        handler(**kwargs)
-    assert state.read_metric(db, state.INJECTED_FAULTS_METRIC) == 1
-    handler(**kwargs)  # the retry (attempt 2) is not faulted again
-    assert state.read_metric(db, state.INJECTED_FAULTS_METRIC) == 1
-    captured["on_retry_scheduled"](SimpleNamespace(reason="lock_conflict"))  # type: ignore[operator]
-    assert state.read_metric(db, state.DISPATCHER_RETRIES_METRIC) == 1
-    assert state.read_metric(db, state.INJECTED_FAULTS_METRIC) == 1
+def test_celery_handler_calls_the_fault_decision_and_the_retry_hook() -> None:
+    """Runs in a subprocess so the stubbed celery never leaks into this interpreter's module cache."""
+    import subprocess
+
+    repo_root = Path(__file__).resolve().parents[3]
+    done = subprocess.run(
+        [sys.executable, "-c", _CELERY_HANDLER_SCRIPT], cwd=repo_root, capture_output=True, text=True, timeout=120
+    )
+    assert done.returncode == 0 and "HANDLER_OK" in done.stdout, done.stdout + done.stderr
 
 
 def test_a_process_that_exits_during_the_read_is_skipped_but_access_denied_is_unknown(tmp_path: Path) -> None:

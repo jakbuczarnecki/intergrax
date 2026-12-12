@@ -132,8 +132,6 @@ def _fake_run(**overrides: object):  # type: ignore[no-untyped-def]
 
     def _sleep(seconds: float) -> None:
         clock[0] += seconds
-        # 1 real ms per 0.5 fake s keeps the real-time sampler thread (50 ms poll) well inside the spacing tolerance
-        time.sleep(seconds / 500.0)
 
     def _ok(op_index: int, tenant_id: str) -> profile.SliceOutcome:
         return profile.SliceOutcome(ok=True)
@@ -144,7 +142,7 @@ def _fake_run(**overrides: object):  # type: ignore[no-untyped-def]
         "queue_depth": lambda: 3,
         "rss": lambda: 100.0,
         "handles": lambda: 10,
-        "duration_s": 100.0,
+        "duration_s": 80.0,  # below the 90 s queue spacing limit, so start-to-end can never exceed it
         "workers": 2,
         "wl6_faults": lambda: 3,
         "clock": lambda: clock[0],
