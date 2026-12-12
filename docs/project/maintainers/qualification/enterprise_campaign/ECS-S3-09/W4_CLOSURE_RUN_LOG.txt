@@ -1,0 +1,100 @@
+........................................................................ [ 12%]
+........................................................................ [ 24%]
+........................................................................ [ 36%]
+........................................................................ [ 48%]
+........................................................................ [ 60%]
+........................................................................ [ 72%]
+........................................................................ [ 84%]
+..............................................F......................... [ 97%]
+.................                                                        [100%]
+================================== FAILURES ===================================
+__________________ test_session_01_full_qualification_batch ___________________
+tests\qualification\session_01\test_session_01_qualification_batch.py:60: in test_session_01_full_qualification_batch
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+E   AssertionError: ......................................F                                  [100%]
+E     ================================== FAILURES ===================================
+E     _______________ test_worker_checkpoint_resume_via_queue_payload _______________
+E     tests\integration\applications\test_unified_execution_entry_j3.py:174: in test_worker_checkpoint_resume_via_queue_payload
+E         paused = asyncio.run(
+E     C:\Users\XPS\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\asyncio\runners.py:195: in run
+E         return runner.run(main)
+E                ^^^^^^^^^^^^^^^^
+E     C:\Users\XPS\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\asyncio\runners.py:118: in run
+E         return self._loop.run_until_complete(task)
+E                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E     C:\Users\XPS\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\asyncio\base_events.py:691: in run_until_complete
+E         return future.result()
+E                ^^^^^^^^^^^^^^^
+E     intergrax\runtime\task\unified_task_runner.py:67: in run_task
+E         return await self._execution.execute(
+E     intergrax\runtime\execution\harness_task_execution_port.py:45: in execute
+E         return await self._harness.execute(
+E     intergrax\runtime\execution\harness_task_execution_port.py:110: in execute
+E         return await execute_root_task(
+E     intergrax\runtime\execution\orchestration.py:321: in execute_root_task
+E         return await runtime.execute(request, root_context)
+E                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E     intergrax\runtime\execution\runtime.py:359: in execute
+E         return await self._execute_with_capacity(
+E     intergrax\runtime\execution\runtime.py:556: in _execute_with_capacity
+E         return await boundary.execute(request)
+E                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E     intergrax\runtime\execution\boundary.py:119: in execute
+E         return await self._run_admission_and_delegate(request)
+E                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E     intergrax\runtime\execution\boundary.py:176: in _run_admission_and_delegate
+E         result = await self._delegate.execute(request)
+E                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E     intergrax\runtime\execution\strategy_router.py:91: in execute
+E         return await self._orchestration_executor.execute(request)
+E                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E     intergrax\runtime\execution\orchestration.py:186: in execute
+E         result = await self._inner.execute(request)
+E                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E     intergrax\runtime\execution\orchestration.py:208: in execute
+E         return await self._executor.execute(self._task)
+E                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E     intergrax\runtime\execution\orchestration.py:141: in execute
+E         return await self._nexus_loop.handle_task(
+E     intergrax\runtime\nexus\nexus_loop.py:895: in handle_task
+E         result = await self._handle_task_impl(
+E     intergrax\runtime\nexus\nexus_loop.py:918: in _handle_task_impl
+E         return await self._handle_task_impl_with_exposure_session(
+E     intergrax\runtime\nexus\nexus_loop.py:961: in _handle_task_impl_with_exposure_session
+E         phase = await self._graph_runner.run(
+E     intergrax\runtime\nexus\orchestration\graph_runner.py:424: in run
+E         early = await self._handle_graph_pass_outcome(
+E     intergrax\runtime\nexus\orchestration\graph_runner.py:692: in _handle_graph_pass_outcome
+E         return await self._handle_needs_input(
+E     intergrax\runtime\nexus\orchestration\graph_runner.py:848: in _handle_needs_input
+E         await self.maybe_checkpoint(
+E     intergrax\runtime\nexus\nexus_loop.py:1251: in _maybe_checkpoint_long_running
+E         await maybe_checkpoint_long_running(
+E     intergrax\runtime\nexus\orchestration\long_running_bridge.py:161: in maybe_checkpoint_long_running
+E         await LongRunningCoordinator.notify_hitl_pause(
+E     intergrax\runtime\long_running\coordinator.py:313: in notify_hitl_pause
+E         notifier, channel = _resolve_long_running_notifier(
+E     intergrax\runtime\long_running\coordinator.py:64: in _resolve_long_running_notifier
+E         raise IntegrationConfigurationError(
+E     E   intergrax.integrations.contracts.base.IntegrationConfigurationError: long-running notification requires an injected adapter or explicit notify_channel
+E     =========================== short test summary info ===========================
+E     FAILED tests/integration/applications/test_unified_execution_entry_j3.py::test_worker_checkpoint_resume_via_queue_payload
+E     1 failed, 38 passed in 8.28s
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['D:\\Projekty\\intergrax\\.claude\\worktrees\\agent-a4f6f61d0c829a1e5\\.venv\\Scripts\\python.e...ied_execution_entry_j3.py::test_worker_checkpoint_resume_via_queue_payload\n1 failed, 38 passed in 8.28s\n', stderr='').returncode
+============================== warnings summary ===============================
+applications\governed_contractor_application\tests\host\test_gr6_wire_production_decision_governance.py:65
+  D:\Projekty\intergrax\.claude\worktrees\agent-a4f6f61d0c829a1e5\applications\governed_contractor_application\tests\host\test_gr6_wire_production_decision_governance.py:65: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient
+
+tests/unit/runtime/resilience/test_dependency_attempt_execution_boundary.py::test_ba_f08_shutdown_waits_physical_acquire_not_wrapper_terminal
+  C:\Users\XPS\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\threading.py:1356: RuntimeWarning: coroutine 'DependencyAttemptExecutionBoundary.acquire.<locals>._acquire_coro' was never awaited
+    def _make_invoke_excepthook():
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/qualification/session_01/test_session_01_qualification_batch.py::test_session_01_full_qualification_batch
+1 failed, 592 passed, 2 warnings in 906.38s (0:15:06)

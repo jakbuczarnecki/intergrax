@@ -34,6 +34,8 @@ S3_07_AUD = f"{CAMPAIGN}/ECS-S3-07/V_AUD_INDEPENDENT_VERIFICATION.md"
 S3_08 = f"{CAMPAIGN}/ECS-S3-08/ECS-S3-08_NONE_JUSTIFICATIONS.md"
 S3_08_AUD = f"{CAMPAIGN}/ECS-S3-08/V_AUD_INDEPENDENT_VERIFICATION.md"
 S3_09_AUD = f"{CAMPAIGN}/ECS-S3-09/W4_INDEPENDENT_VERDICTS_S3_09.md"
+# Append-only producer corrections (rows rejected or unverified by the last independent verdicts).
+S3_09_CLOSURES = f"{CAMPAIGN}/ECS-S3-09/W4_CLOSURE_CORRECTIONS.jsonl"
 
 W4_TASKS = tuple(f"ECS-S3-0{n}" for n in range(1, 9))
 S5_TASKS = ("ECS-S5-03", "ECS-S5-34", "ECS-S5-35", "ECS-S5-36", "ECS-S5-37", "ECS-S5-40")
@@ -229,6 +231,10 @@ def r13_routes():
     return {f: t for f, t in spec_routes().items() if t in W4_TASKS + S5_TASKS}
 
 
+# Not dispositions under spec 1.8: an exact blocker or an open decision is listed separately.
+NOT_A_DISPOSITION = ("EXACT_BLOCKER", "BLOCKED", "PENDING_DECISION")
+
+
 def verdicts(path):
     """Finding -> verdict from the verdict table of an independent verification record."""
     found = {}
@@ -247,6 +253,7 @@ def build_rows():
     matrix = {r["original_id"]: r for r in jsonl(MATRIX)}
     owner_docs = {r["finding_id"]: r for r in jsonl(S3_05) if r["disposition"] != "OWNED_ELSEWHERE"}
     decisions = {r["finding_id"]: r for r in jsonl(S3_06)}
+    closures = {r["finding_id"]: r for r in jsonl(S3_09_CLOSURES)}
     audited = {}
     for path in (S3_07_AUD, S3_08_AUD, S3_09_AUD):
         audited.update({f: {"verdict": v, "source": path} for f, v in verdicts(path).items()})
@@ -309,6 +316,30 @@ def build_rows():
                 "text": f"Missing input: no committed {task} record carries a disposition for {finding}.",
                 "owner": task,
             }
+        correction = closures.get(finding)
+        if correction:
+            for key in ("disposition_source", "closure_evidence"):
+                for path in correction.get(key) if isinstance(correction.get(key), list) else [correction.get(key)]:
+                    if path and not path.startswith("git:") and not (ROOT / path.split("#")[0]).exists():
+                        raise ValueError(f"{finding}: closure evidence missing {path}")
+            row["superseded"] = {
+                "disposition": row["disposition"],
+                "disposition_source": row["disposition_source"],
+                "blocker": row["blocker"],
+                "independent_verdict": row["independent_verdict"],
+            }
+            row["disposition"] = correction["new_disposition"]
+            row["disposition_source"] = correction["disposition_source"]
+            row["blocker"] = correction["blocker"]
+            row["closure_correction"] = {
+                "record": S3_09_CLOSURES,
+                "old_state": correction["old_state"],
+                "new_state": correction["new_state"],
+                "evidence": correction["evidence"],
+            }
+            # The producer-made change is not verified: the old verdict stays as history only.
+            row["independent_verdict"] = None
+            row["verification_state"] = "PENDING_REVERIFICATION"
         rows.append(row)
     return rows
 
@@ -348,6 +379,17 @@ def summarize(rows):
         "corrections_by_current_disposition": count(str(r["disposition"]) for r in corrections),
         "impact": count(r["arch_freeze_impact"] for r in rows),
         "blocks_findings": sorted(r["finding_id"] for r in rows if r["arch_freeze_impact"] == "BLOCKS_ARCH_FREEZE"),
+        "closure_corrections": len([r for r in rows if r.get("closure_correction")]),
+        "closure_corrections_pending_reverification": sorted(
+            r["finding_id"] for r in rows if r.get("verification_state") == "PENDING_REVERIFICATION"
+        ),
+        "closure_corrections_by_disposition": count(r["disposition"] for r in rows if r.get("closure_correction")),
+        "rows_with_spec_1_8_disposition": sum(
+            r["disposition"] is not None and r["disposition"] not in NOT_A_DISPOSITION for r in rows
+        ),
+        "rows_exact_blocker_listed_separately": sorted(
+            r["finding_id"] for r in rows if r["disposition"] in NOT_A_DISPOSITION
+        ),
         "blockers_total": sum(r["blocker"] is not None for r in rows),
         "blockers_by_task": count(r["owning_task"] for r in rows if r["blocker"]),
         "independent_verdicts": count(r["independent_verdict"]["verdict"] for r in rows if r["independent_verdict"]),
@@ -387,6 +429,9 @@ def render(rows, summary):
         f"- Obligation patches (EDER obligation rows, not findings): {summary['obligation_patches']}; files carrying a later owner delta as recorded in the source: {summary['obligation_patch_files_with_later_delta']}.",
         f"- MISSING_OWNER_AUTHORIZATION corrections: {summary['corrections_missing_authorization']}: {summary['corrections_by_current_disposition']}.",
         f"- Independent verdicts committed: {summary['independent_verdicts']}.",
+        "",
+        f"- Closure corrections (`W4_CLOSURE_CORRECTIONS.jsonl`): {summary['closure_corrections']} rows ({summary['closure_corrections_by_disposition']}); independent verdict pending re-verification: {', '.join(summary['closure_corrections_pending_reverification']) or 'none'}.",
+        f"- Rows with a spec 1.8 disposition: {summary['rows_with_spec_1_8_disposition']} of {summary['findings_total']}; exact blockers listed separately: {len(summary['rows_exact_blocker_listed_separately'])} ({', '.join(summary['rows_exact_blocker_listed_separately'])}).",
         "",
         "## By disposition",
         "",

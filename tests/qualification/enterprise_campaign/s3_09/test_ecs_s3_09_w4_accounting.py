@@ -72,7 +72,9 @@ def test_w4_and_s5_split_and_earlier_dispositions():
     assert (len(w4), len(rows) - len(w4)) == (174, 12)
     earlier = [r for r in rows if r["accounting_status"].startswith("ALREADY_CORRECTED_")]
     assert len(earlier) == 34
-    assert {r["disposition"] for r in earlier} == {"DELIVERED_EARLIER"}
+    # Rows corrected by W4_CLOSURE_CORRECTIONS.jsonl keep the superseded state; all others are unchanged.
+    assert {r["disposition"] for r in earlier if not r.get("closure_correction")} == {"DELIVERED_EARLIER"}
+    assert {r["superseded"]["disposition"] for r in earlier if r.get("closure_correction")} == {"DELIVERED_EARLIER"}
 
 
 def test_no_blocks_impact_is_removed():

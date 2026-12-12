@@ -11,29 +11,32 @@ The item acceptance is NOT met while the open items below remain.
 - R13 findings: 186 rows, 186 unique.
 - W4-routed (ECS-S3-01..08): 174, with a committed disposition: 174; without: none.
 - Listed for their owning S5 task (dispositions verified in ECS-S5-44): 12.
-- Earlier dispositions (ALREADY_CORRECTED_*): 34, current disposition {'DELIVERED_EARLIER': 34}.
+- Earlier dispositions (ALREADY_CORRECTED_*): 34, current disposition {'DELIVERED_EARLIER': 29, 'EXACT_BLOCKER': 3, 'REQUALIFICATION_RUN_PASS': 2}.
 - Obligation patches (EDER obligation rows, not findings): 77; files carrying a later owner delta as recorded in the source: 1.
-- MISSING_OWNER_AUTHORIZATION corrections: 57: {'BLOCKED': 9, 'CLOSED_WITH_EVIDENCE': 2, 'CORRECTED_NOW': 13, 'DELIVERED_EARLIER': 31, 'DELIVERED_FIX': 2}.
-- Independent verdicts committed: {'CONFIRMED': 128, 'CONFIRMED_SCOPED': 35, 'REJECTED': 8}.
+- MISSING_OWNER_AUTHORIZATION corrections: 57: {'BLOCKED': 8, 'CLOSED_WITH_EVIDENCE': 2, 'CORRECTED_NOW': 14, 'DELIVERED_EARLIER': 30, 'DELIVERED_FIX': 2, 'REQUALIFICATION_RUN_PASS': 1}.
+- Independent verdicts committed: {'CONFIRMED': 128, 'CONFIRMED_SCOPED': 35}.
+
+- Closure corrections (`W4_CLOSURE_CORRECTIONS.jsonl`): 11 rows ({'CORRECTED_NOW': 1, 'DELIVERED_EARLIER': 2, 'DELIVERED_FIX': 2, 'EXACT_BLOCKER': 3, 'REQUALIFICATION_RUN_PASS': 3}); independent verdict pending re-verification: EQOA-A2-033, EQOA-A2-036, EQOA-A2-044, EQOA-A2-046, EQOA-A3-017, EQOA-A3-023, EQOA-A4-005, EQOA-A6-005, EQOA-A8-005, EQOA-A8-008, EQOA-A8-012.
+- Rows with a spec 1.8 disposition: 158 of 186; exact blockers listed separately: 28 (EQOA-A1-011, EQOA-A2-015, EQOA-A2-029, EQOA-A2-033, EQOA-A2-036, EQOA-A3-001, EQOA-A3-002, EQOA-A3-014, EQOA-A3-017, EQOA-A3-030, EQOA-A4-011, EQOA-A5-005, EQOA-A5-006, EQOA-A5-008, EQOA-A6-001, EQOA-A7-008, EQOA-A7-010, EQOA-A7-014, EQOA-A7-015, EQOA-A7-017, EQOA-A7-018, EQOA-A7-020, EQOA-A7-023, EQOA-A7-027, EQOA-A7-033, EQOA-A7-034, EQOA-A7-035, EQOA-A8-014).
 
 ## By disposition
 
 | Disposition | Findings |
 |---|---|
-| BLOCKED | 11 |
+| BLOCKED | 10 |
 | CLOSED_WITH_EVIDENCE | 2 |
-| CORRECTED_NOW | 13 |
+| CORRECTED_NOW | 14 |
 | DEFECT_RECORD_D_S3_07_A | 1 |
 | DEFECT_RECORD_D_S3_07_B | 2 |
-| DELIVERED_EARLIER | 76 |
-| DELIVERED_FIX | 2 |
-| EXACT_BLOCKER | 16 |
+| DELIVERED_EARLIER | 70 |
+| DELIVERED_FIX | 3 |
+| EXACT_BLOCKER | 18 |
 | JUSTIFIED_NO_ACTION | 5 |
 | LISTED_FOR_OWNING_S5_TASK | 12 |
-| REQUALIFICATION_RUN_PASS | 1 |
+| REQUALIFICATION_RUN_PASS | 4 |
 | SETTLING_OWNER_DECISION | 45 |
 
-The DELIVERED_EARLIER count includes 5 rows that still carry an exact blocker, so they are not closed under spec 1.8: EQOA-A2-033, EQOA-A2-036, EQOA-A2-044, EQOA-A2-046, EQOA-A3-017.
+The DELIVERED_EARLIER count includes 0 rows that still carry an exact blocker, so they are not closed under spec 1.8: .
 
 ## BLOCKS impacts (none removed)
 
@@ -70,9 +73,9 @@ Impact per finding is copied from the master finding matrix. BLOCKS_ARCH_FREEZE 
 ## Open items against the item acceptance
 
 1. Missing disposition: none.
-2. Independent verification: 3 W4-routed dispositions have no committed independent verdict ({'ECS-S3-03': 1, 'ECS-S3-05': 2}).
+2. Independent verification: 11 W4-routed dispositions have no committed independent verdict ({'ECS-S3-03': 1, 'ECS-S3-05': 9, 'ECS-S3-06': 1}).
 3. Consequence routing: recorded owner decisions without an ECS task: none. Routes by state: {'EXACT_BLOCKER': 14, 'EXECUTED': 24, 'ROUTED': 2} (table below).
-4. Exact blockers: 46 (below).
+4. Exact blockers: 42 (below).
 
 ## Consequence routing
 
@@ -129,24 +132,21 @@ Producer record, not independently verified. EXECUTED rows keep their dispositio
 | EQOA-A1-018 | ECS-S3-06 | DIST-SCALE-X stage owner / independent auditor | Independent stage audit of DIST-SCALE-X at the wave audited SHA. Unblocks: the audit record. |
 | EQOA-A2-015 | ECS-S3-05 | ARCH-FREEZE owner program / Operator (reserved: qualification status) | Independent audit record for ENTERPRISE-FREEZE-CONTROL-01 is not in the repository; relabelling the roadmap row as operator-accepted or citing an audit record is an acceptance-status decision. |
 | EQOA-A2-029 | ECS-S3-05 | Operator / EBH-6 owner program | Auditor identity/session and independence basis for E01-PRE-01, E02-AUD-01 and B6 can only be recorded by the Operator or by a re-acceptance via an IIAC or delegated session. |
-| EQOA-A2-033 | ECS-S3-05 | Operator | Disposition of the open, recommended and tracked rows of the EBH-5, EBH-6 and EBH-7 decision registers (OD-EBH5-03/05/06, OD-EBH6-ADR-*, OD-EBH7-SCOPE-RESIDUAL). |
-| EQOA-A2-036 | ECS-S3-05 | Operator | Re-affirmation covering the W5 signing session ent-sign-w5-od-08-2026-11-11 (DP-07). |
+| EQOA-A2-033 | ECS-S3-05 | Operator | Missing decision D-2 (accepted limitation or accepted exception per row, or a delivered fix): OD-EBH5-03 (OPEN), OD-EBH5-05 (RECOMMENDED), OD-EBH5-06 (TRACKED DEBT), OD-EBH6-ADR-* (TRACKED), OD-EBH7-SCOPE-RESIDUAL (OPEN); register rows EDER-D-0159, -0160, -0161, -0162, -0166, -0765. Unblocks: a recorded Operator decision per row. Consumed by ECS-S3-14 (exception decisions) and ECS-S7-07. |
+| EQOA-A2-036 | ECS-S3-05 | Operator | Missing decision: Operator re-affirmation (H11, DP-07) covering the W5 signing session ent-sign-w5-od-08-2026-11-11; reserved class qualification statuses (the specification gives no D-n id). Unblocks: the Operator's recorded re-affirmation or recorded refusal. Consumed by ECS-S7-07. |
 | EQOA-A2-037 | ECS-S3-06 | Operator | Live branch settings and the C9 activation are Operator-reserved (D-5). Unblocks: the Operator applies the settings and records the activation. |
 | EQOA-A2-038 | ECS-S3-06 | Operator | RB-2 re-pin and the S1.5a review are not recorded; live branch settings are Operator-reserved (D-5). Unblocks: both records and the Operator setting. |
 | EQOA-A2-040 | ECS-S3-06 | SKILL-X owner | SKILL-X scope wording and report rows are open; no independent exact-SHA evidence. Unblocks: SKILL-X owner wording and report rows. |
-| EQOA-A2-044 | ECS-S3-05 | Operator / HARNESS owner | Accept the W4/W5/W6 results as unevidenced, or order a replay with retained logs (C1). |
-| EQOA-A2-046 | ECS-S3-05 | HARNESS owner / Operator | Artefact or audit for HARNESS-W7/W8 and SCHED-01 (DP-09); the seven W7 run #4 failures have no recorded node IDs. |
 | EQOA-A3-001 | ECS-S3-05 | D-2 / FRZ checklist owner (Operator) | Status column still holds historical 'PASS - SCOPED' on FRZ-EVOL-01/06/08/09/10 and others; moving the qualifier to a separate column changes qualification statuses of the freeze checklist (the allowed-status dictionary extension was withdrawn). |
 | EQOA-A3-002 | ECS-S3-05 | ARCH-FREEZE owner program (closure at the freeze SHA) | The ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX must be regenerated at the freeze SHA (ARCH-FREEZE closure runbook); regeneration before that SHA would be a fabricated current status. |
 | EQOA-A3-007 | ECS-S3-06 | Operator (repository owner) | Ruleset, boundary-gates addition and both trials on main (D-5). Unblocks: the repository owner performs and records them. |
 | EQOA-A3-008 | ECS-S3-06 | ARCH-FREEZE | The DP-34 per-row architecture/live sub-row split is not materialised in the freeze checklist. Unblocks: a checklist amendment that splits the rows. |
 | EQOA-A3-010 | ECS-S3-06 | ARCH-FREEZE | The DP-34 per-row architecture/live sub-row split is not materialised in the freeze checklist. Unblocks: a checklist amendment that splits the rows. |
 | EQOA-A3-014 | ECS-S3-06 | COMPAT-X / STATE-X / PDC-X D8 owners | Missing input: recorded decision of COMPAT-X / STATE-X / PDC-X D8 owners on: Independent review of re-pinned closed-world counters and classifications at ARCH-FREEZE. Owner: COMPAT-X / STATE-X / PDC-X D8 owners. Revision: a3ca484201a870039925a07d756c21c3fc34400a (no settling record found for EQOA-A3-014). Unblocks: decision record per C-DEC, then disposition by ECS-S3-09. |
-| EQOA-A3-017 | ECS-S3-05 | PDC-X (FRZ-HRN-08) | Row U transport parity for pause and resume: cancel parity is tested, no HTTP or MCP pause entry point exists and resume is HTTP only. Unblocks: a transport pause entry point, or a classification of both as outside transport parity. |
+| EQOA-A3-017 | ECS-S3-05 | Operator (decision); PDC-X (FRZ-HRN-08 delivery) | Missing: pause entry point and resume transport parity under FRZ-HRN-08 (PDC-X, DP-38), delivered, or an Operator decision to exclude it, which is D-4 (scope exclusion or requirement change, escalation only) or D-2 (accepted limitation). Unblocks: a delivered parity test or the recorded decision. Consumed by ECS-S7-07. |
 | EQOA-A3-022 | ECS-S3-06 | ARCH-FREEZE | The DP-34 per-row architecture/live sub-row split is not materialised in the freeze checklist. Unblocks: a checklist amendment that splits the rows. |
 | EQOA-A3-025 | ECS-S3-06 | ARCH-FREEZE | The DP-34 per-row architecture/live sub-row split is not materialised in the freeze checklist. Unblocks: a checklist amendment that splits the rows. |
 | EQOA-A3-030 | ECS-S3-07 | ENT-AUDIT-X owner (ARCH-FREEZE); Operator or CI for the broad profile | Full ENT-AUDIT-X/EVOL-X FULL and FREEZE gate with exact-SHA closure pin not run (Operator-mode or CI profile), then independent acceptance. |
-| EQOA-A4-005 | ECS-S3-05 | Dependency governance owner (DEP4) / EC verification slot | Dependency fix landed (d7f35e9b5, CORE_ALLOWLIST) but the acceptance requires a regression run of tests/unit/test_dependency_governance.py in the EC pytest slot and an independent audit at an exact SHA; both are outside this docs-only item. |
 | EQOA-A4-011 | ECS-S3-06 | Platform Foundation domain owner / ARCH-FREEZE | Missing input: recorded decision of Platform Foundation domain owner / ARCH-FREEZE on: Close TL-FIX-A with an executable classifier or state in the owner doc what EBH-3/4 certified; one layer-boundary owner. Owner: Platform Foundation domain owner / ARCH-FREEZE. Revision: a3ca484201a870039925a07d756c21c3fc34400a (no settling record found for EQOA-A4-011). Unblocks: decision record per C-DEC, then disposition by ECS-S3-09. |
 | EQOA-A5-005 | ECS-S3-05 | ARCH-FREEZE owner program (AF-CLOSE K4) | Ledger rows ADR3-IMP-03-R1 and IMP-03/M4 must cite the later certification SHAs (b466e0a, b672811) together with the ROADMAP_REPLAY_X_HISTORICAL_STAGE_MATRIX row sync; overlaps the AF-CLOSE K4 write set and the SHA binding is an audit-record decision. |
 | EQOA-A5-006 | ECS-S3-06 | ARCH-FREEZE | Missing input: recorded decision of ARCH-FREEZE on: Per-stage gate-files and enforcement-files list in closure rows. Owner: ARCH-FREEZE. Revision: a3ca484201a870039925a07d756c21c3fc34400a (no settling record found for EQOA-A5-006). Unblocks: decision record per C-DEC, then disposition by ECS-S3-09. |
@@ -168,6 +168,5 @@ Producer record, not independently verified. EXECUTED rows keep their dispositio
 | EQOA-A7-033 | ECS-S3-05 | Operator (register owners) | Register rows without owner require an owner assignment, an Operator-owned register decision. |
 | EQOA-A7-034 | ECS-S3-05 | Operator (register owners) | Register rows without severity and reopen conditions need owner-supplied values at the next register refresh; inventing values is not a factual correction. |
 | EQOA-A7-035 | ECS-S3-05 | Operator (register owners) / ARCH-FREEZE owner program | Snapshot registers are regenerated or retired at the freeze SHA, which has not been reached. |
-| EQOA-A8-012 | ECS-S3-06 | PROOF_RECEIPTS owner | Missing input: recorded decision of PROOF_RECEIPTS owner on: Tenant/retention/failure ownership for the proof store, or out-of-tenant-scope declaration. Owner: PROOF_RECEIPTS owner. Revision: a3ca484201a870039925a07d756c21c3fc34400a (no settling record found for EQOA-A8-012). Unblocks: decision record per C-DEC, then disposition by ECS-S3-09. |
 | EQOA-A8-013 | ECS-S3-06 | ARCH-FREEZE | Roadmap stage or FRZ mapping for each unmapped package claiming maturity (B7). Unblocks: the ARCH-FREEZE mapping record. |
 | EQOA-A8-014 | ECS-S3-06 | A4 owner / Operator | Missing input: recorded decision of A4 owner / Operator on: Add concerns or document satellite domains. Owner: A4 owner / Operator. Revision: a3ca484201a870039925a07d756c21c3fc34400a (no settling record found for EQOA-A8-014). Unblocks: decision record per C-DEC, then disposition by ECS-S3-09. |
