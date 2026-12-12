@@ -47,6 +47,7 @@ from intergrax.runtime.long_running.uncertain_store_support import (
     uncertain_target_status,
 )
 from intergrax.runtime.task.task_state import TaskState
+from intergrax.utils.sqlite_schema_migration import locked_schema_migration
 
 logger = logging.getLogger(__name__)
 
@@ -87,7 +88,7 @@ class SQLiteTaskCheckpointStore(TaskCheckpointPersistence):
         return conn
 
     def _ensure_schema(self) -> None:
-        with self._connection() as conn:
+        with locked_schema_migration(self._connection()) as conn:
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS task_checkpoints (

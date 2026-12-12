@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from intergrax.contracts.lease_claim import LeaseOwnership, StaleClaimError
 from intergrax.contracts.side_effect import CompensationRequest
+from intergrax.utils.sqlite_schema_migration import locked_schema_migration
 
 
 def _utc_now() -> datetime:
@@ -111,9 +112,7 @@ def _claimable_statuses(now: datetime) -> tuple[CompensationJobStatus, ...]:
 
 def _is_expired_running(job: CompensationJob, now: datetime) -> bool:
     return (
-        job.status == CompensationJobStatus.RUNNING
-        and job.lease_expires_at is not None
-        and job.lease_expires_at <= now
+        job.status == CompensationJobStatus.RUNNING and job.lease_expires_at is not None and job.lease_expires_at <= now
     )
 
 
@@ -163,8 +162,7 @@ class InMemoryCompensationQueueStore(CompensationQueueStore):
             jobs = [
                 job
                 for job in self._jobs.values()
-                if job.tenant_id == tenant_id
-                and job.status == CompensationJobStatus.UNCERTAIN
+                if job.tenant_id == tenant_id and job.status == CompensationJobStatus.UNCERTAIN
             ]
             jobs.sort(key=lambda item: item.created_at)
             return jobs[:limit]
@@ -187,11 +185,7 @@ class InMemoryCompensationQueueStore(CompensationQueueStore):
         now: datetime,
     ) -> CompensationClaim | None:
         candidates = sorted(
-            (
-                job
-                for job in self._jobs.values()
-                if job.tenant_id == tenant_id
-            ),
+            (job for job in self._jobs.values() if job.tenant_id == tenant_id),
             key=lambda item: item.created_at,
         )
         for job in candidates:
@@ -238,11 +232,7 @@ class InMemoryCompensationQueueStore(CompensationQueueStore):
         job = self._jobs.get((claim.tenant_id, claim.idempotency_key))
         if job is None:
             raise StaleClaimError("Compensation job no longer exists.")
-        if (
-            job.owner_id != claim.owner_id
-            or job.fence != claim.fence
-            or job.status != CompensationJobStatus.RUNNING
-        ):
+        if job.owner_id != claim.owner_id or job.fence != claim.fence or job.status != CompensationJobStatus.RUNNING:
             raise StaleClaimError(
                 f"Stale compensation mutation rejected fence={claim.fence}.",
             )
@@ -262,9 +252,7 @@ class InMemoryCompensationQueueStore(CompensationQueueStore):
         *,
         retryable: bool = False,
     ) -> None:
-        terminal = (
-            CompensationJobStatus.RETRYABLE if retryable else CompensationJobStatus.FAILED
-        )
+        terminal = CompensationJobStatus.RETRYABLE if retryable else CompensationJobStatus.FAILED
         with self._lock:
             job = self._assert_claim_current(claim)
             self._jobs[(claim.tenant_id, claim.idempotency_key)] = job.model_copy(
@@ -284,7 +272,7 @@ class SQLiteCompensationQueueStore(CompensationQueueStore):
         return conn
 
     def _init_schema(self) -> None:
-        with self._connect() as conn:
+        with locked_schema_migration(self._connect()) as conn:
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS compensation_jobs (
@@ -300,9 +288,7 @@ class SQLiteCompensationQueueStore(CompensationQueueStore):
                 )
                 """
             )
-            columns = {
-                row[1] for row in conn.execute("PRAGMA table_info(compensation_jobs)").fetchall()
-            }
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(compensation_jobs)").fetchall()}
             if "owner_id" not in columns:
                 conn.execute("ALTER TABLE compensation_jobs ADD COLUMN owner_id TEXT")
             if "lease_expires_at" not in columns:
@@ -339,9 +325,7 @@ class SQLiteCompensationQueueStore(CompensationQueueStore):
                 "status": CompensationJobStatus(row["status"]),
                 "owner_id": row["owner_id"],
                 "lease_expires_at": (
-                    datetime.fromisoformat(row["lease_expires_at"])
-                    if row["lease_expires_at"]
-                    else None
+                    datetime.fromisoformat(row["lease_expires_at"]) if row["lease_expires_at"] else None
                 ),
                 "fence": int(row["fence"]),
             },
@@ -551,9 +535,7 @@ class SQLiteCompensationQueueStore(CompensationQueueStore):
         *,
         retryable: bool = False,
     ) -> None:
-        terminal = (
-            CompensationJobStatus.RETRYABLE if retryable else CompensationJobStatus.FAILED
-        )
+        terminal = CompensationJobStatus.RETRYABLE if retryable else CompensationJobStatus.FAILED
         with self._connect() as conn:
             conn.execute("BEGIN IMMEDIATE")
             row = conn.execute(
