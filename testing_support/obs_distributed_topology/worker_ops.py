@@ -9,16 +9,21 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import intergrax
+from intergrax.contracts.event_severity import EventSeverity
 from intergrax.contracts.execution_event_position import AsOfBoundary
-from intergrax.contracts.execution_reconstruction_models import (
-    RuntimeHistoryCompleteness,
-)
 from intergrax.contracts.execution_identity import (
     EventId,
     mint_event_id,
     mint_execution_id,
 )
 from intergrax.contracts.execution_phase import ExecutionPhase
+from intergrax.contracts.execution_reconstruction_models import (
+    RuntimeHistoryCompleteness,
+)
+from intergrax.runtime.diagnostics.deterministic_problem_grouping import (
+    STRATEGY_ID,
+    DeterministicProblemGroupingStrategy,
+)
 from intergrax.runtime.diagnostics.diagnostic_assessment import (
     DiagnosticAssessmentBuilder,
 )
@@ -27,20 +32,11 @@ from intergrax.runtime.diagnostics.diagnostic_orchestration_models import (
     DiagnosticOrchestrationRequest,
 )
 from intergrax.runtime.diagnostics.diagnostic_orchestrator import DiagnosticOrchestrator
-from intergrax.runtime.diagnostics.deterministic_problem_grouping import (
-    STRATEGY_ID,
-    DeterministicProblemGroupingStrategy,
-)
 from intergrax.runtime.diagnostics.diagnostic_problem_grouping_feature_projector import (
     DiagnosticProblemGroupingFeatureProjector,
 )
 from intergrax.runtime.diagnostics.in_memory_problem_persistence import (
     InMemoryProblemPersistence,
-)
-from testing_support.runtime.diagnostics.problem_persistence_test_support import (
-    document_store_occurrence_persistence_for_tests,
-    in_memory_document_store_for_problem_tests,
-    lifecycle_engine_for_tests,
 )
 from intergrax.runtime.diagnostics.lifecycle_analysis import LifecycleAnomalyAnalyzer
 from intergrax.runtime.diagnostics.problem_grouping import (
@@ -48,17 +44,17 @@ from intergrax.runtime.diagnostics.problem_grouping import (
     ProblemGroupingStrategyRegistry,
 )
 from intergrax.runtime.events.event_bus import RuntimeEventBus
+from intergrax.runtime.events.phase_coverage import phase_for_event
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.runtime.events.runtime_event_history import RuntimeEventHistoryPolicy
 from intergrax.runtime.observability.memory_causal_evidence_persistence import (
     InMemoryCausalEvidencePersistence,
 )
 from intergrax.runtime.observability.reconstruction import ExecutionReconstructor
-from intergrax.contracts.event_severity import EventSeverity
 
 from testing_support.obs_distributed_topology.models import (
-    DiagnosticsWorkerResult,
     Dg005Scenario,
+    DiagnosticsWorkerResult,
     IdempotentRetryWorkerResult,
     PlannedRuntimeEvent,
     PositionedEventSummary,
@@ -71,6 +67,11 @@ from testing_support.obs_distributed_topology.provider_composition import (
 from testing_support.obs_distributed_topology.provider_contract import (
     QualificationEvidenceProviderResolver,
 )
+from testing_support.runtime.diagnostics.problem_persistence_test_support import (
+    document_store_occurrence_persistence_for_tests,
+    in_memory_document_store_for_problem_tests,
+    lifecycle_engine_for_tests,
+)
 
 
 def _import_root() -> str:
@@ -78,6 +79,9 @@ def _import_root() -> str:
 
 
 def _planned_to_runtime_event(planned: PlannedRuntimeEvent) -> RuntimeEvent:
+    event_type = RuntimeEventType(planned.event_type)
+    # The schema guard pins each event type to its canonical phase; compose what it requires.
+    phase = phase_for_event(event_type) or ExecutionPhase.STEP_EXECUTION
     return RuntimeEvent(
         event_id=EventId(planned.event_id),
         tenant_id=planned.tenant_id,
@@ -85,8 +89,8 @@ def _planned_to_runtime_event(planned: PlannedRuntimeEvent) -> RuntimeEvent:
         run_id=planned.run_id,
         attempt_id=planned.attempt_id,
         execution_id=planned.execution_id,
-        event_type=RuntimeEventType(planned.event_type),
-        phase=ExecutionPhase.STEP_EXECUTION,
+        event_type=event_type,
+        phase=phase,
         severity=EventSeverity.INFO,
         timestamp=datetime.fromisoformat(planned.timestamp_iso),
         correlation_id=str(planned.task_id),
@@ -96,9 +100,7 @@ def _planned_to_runtime_event(planned: PlannedRuntimeEvent) -> RuntimeEvent:
 def run_writer_role(
     scenario: Dg005Scenario,
     *,
-    provider_resolver: QualificationEvidenceProviderResolver = (
-        DEFAULT_DG005_EVIDENCE_PROVIDER_RESOLVER
-    ),
+    provider_resolver: QualificationEvidenceProviderResolver = (DEFAULT_DG005_EVIDENCE_PROVIDER_RESOLVER),
 ) -> WriterWorkerResult:
     port = provider_resolver.resolve(scenario.provider)
     bus = RuntimeEventBus(
@@ -145,9 +147,7 @@ def run_writer_role(
 def run_reader_role(
     scenario: Dg005Scenario,
     *,
-    provider_resolver: QualificationEvidenceProviderResolver = (
-        DEFAULT_DG005_EVIDENCE_PROVIDER_RESOLVER
-    ),
+    provider_resolver: QualificationEvidenceProviderResolver = (DEFAULT_DG005_EVIDENCE_PROVIDER_RESOLVER),
 ) -> ReaderWorkerResult:
     port = provider_resolver.resolve(scenario.provider)
     reconstructor = ExecutionReconstructor(
@@ -202,9 +202,7 @@ def run_reader_role(
         execution_as_of=as_of_boundary,
         initial_limit=scenario.reconstruction_initial_limit,
     )
-    as_of_ids = [
-        str(row.event.event_id) for row in as_of_reconstruction.positioned_events
-    ]
+    as_of_ids = [str(row.event.event_id) for row in as_of_reconstruction.positioned_events]
 
     isolated_ids = [
         str(row.event.event_id)
@@ -252,9 +250,7 @@ def run_reader_role(
 def run_idempotent_retry_role(
     scenario: Dg005Scenario,
     *,
-    provider_resolver: QualificationEvidenceProviderResolver = (
-        DEFAULT_DG005_EVIDENCE_PROVIDER_RESOLVER
-    ),
+    provider_resolver: QualificationEvidenceProviderResolver = (DEFAULT_DG005_EVIDENCE_PROVIDER_RESOLVER),
 ) -> IdempotentRetryWorkerResult:
     port = provider_resolver.resolve(scenario.provider)
     port.append(
@@ -277,9 +273,7 @@ def run_idempotent_retry_role(
 def run_diagnostics_role(
     scenario: Dg005Scenario,
     *,
-    provider_resolver: QualificationEvidenceProviderResolver = (
-        DEFAULT_DG005_EVIDENCE_PROVIDER_RESOLVER
-    ),
+    provider_resolver: QualificationEvidenceProviderResolver = (DEFAULT_DG005_EVIDENCE_PROVIDER_RESOLVER),
 ) -> DiagnosticsWorkerResult:
     port = provider_resolver.resolve(scenario.provider)
     reconstructor = ExecutionReconstructor(
@@ -353,10 +347,7 @@ def run_diagnostics_role(
 
 
 def worker_result_to_json_dict(
-    result: WriterWorkerResult
-    | ReaderWorkerResult
-    | DiagnosticsWorkerResult
-    | IdempotentRetryWorkerResult,
+    result: WriterWorkerResult | ReaderWorkerResult | DiagnosticsWorkerResult | IdempotentRetryWorkerResult,
 ) -> dict[str, object]:
     if not is_dataclass(result):
         raise TypeError("worker result must be a dataclass")
