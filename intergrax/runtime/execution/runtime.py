@@ -18,21 +18,29 @@ from intergrax.contracts.execution_capacity_admission import (
     ExecutionCapacityAdmissionRequest,
     ExecutionCapacityPermit,
 )
+from intergrax.contracts.execution_continuation_state_store import (
+    ExecutionContinuationStateStore,
+)
+from intergrax.contracts.execution_deadline.admission import (
+    ExecutionCancellationView,
+    ExecutionProtectedWorkAdmissionPort,
+)
+from intergrax.contracts.execution_deadline.persistence_port import (
+    ExecutionDeadlinePersistenceError,
+)
+from intergrax.contracts.execution_deadline.projection import (
+    ExecutionDeadlineProjection,
+)
+from intergrax.contracts.execution_failure_evidence import (
+    ExecutionFailureEvidenceRecorder,
+)
 from intergrax.contracts.execution_identity import (
     AttemptId,
     ExecutionId,
     RunId,
     TaskId,
 )
-from intergrax.contracts.execution_failure_evidence import (
-    ExecutionFailureEvidenceRecorder,
-)
 from intergrax.contracts.execution_lineage import ExecutionLineagePersistence
-from intergrax.runtime.execution.failure_evidence.active_context import (
-    ActiveExecutionEvidenceContext,
-    bind_active_execution_evidence_context,
-    reset_active_execution_evidence_context,
-)
 from intergrax.runtime.execution.active_decision_checkpoint_persistence import (
     bind_active_decision_checkpoint_persistence,
     reset_active_decision_checkpoint_persistence,
@@ -45,47 +53,18 @@ from intergrax.runtime.execution.active_decision_lifecycle_host import (
     bind_active_decision_lifecycle_host,
     reset_active_decision_lifecycle_host,
 )
-from intergrax.runtime.execution.active_execution_work_port import (
-    ActiveExecutionWorkPortBinding,
-    bind_active_execution_work_port,
-    reset_active_execution_work_port,
-)
-from intergrax.runtime.execution.decision_checkpoint_persistence import (
-    DecisionCheckpointPersistence,
-)
-from intergrax.runtime.execution.decision_finalization_persistence import (
-    DecisionFinalizationPersistence,
-)
-from intergrax.contracts.execution_deadline.admission import (
-    ExecutionCancellationView,
-    ExecutionProtectedWorkAdmissionPort,
-)
-from intergrax.contracts.execution_deadline.persistence_port import (
-    ExecutionDeadlinePersistenceError,
-)
-from intergrax.runtime.execution.deadline_scope import (
-    bind_active_execution_deadline_scope,
-    reset_active_execution_deadline_scope,
-)
 from intergrax.runtime.execution.active_execution_budget import (
     bind_root_execution_budget,
     reset_active_execution_budget,
 )
-from intergrax.runtime.execution.budget.persistence import RunBudgetPersistence
-from intergrax.runtime.execution.deadline_authority import (
-    ExecutionDeadlineAuthorityResolver,
-)
-from intergrax.runtime.execution.protected_work_admission import (
-    CanonicalHardProtectedWorkAdmission,
-    ComposedProtectedWorkAdmission,
-    StaticCancellationView,
-)
-from intergrax.contracts.execution_continuation_state_store import (
-    ExecutionContinuationStateStore,
-)
 from intergrax.runtime.execution.active_execution_continuation_store import (
     bind_active_execution_continuation_state_store,
     reset_active_execution_continuation_state_store,
+)
+from intergrax.runtime.execution.active_execution_work_port import (
+    ActiveExecutionWorkPortBinding,
+    bind_active_execution_work_port,
+    reset_active_execution_work_port,
 )
 from intergrax.runtime.execution.boundary import (
     ExecutionAdmissionHook,
@@ -97,7 +76,33 @@ from intergrax.runtime.execution.budget.ledger import (
     ExecutionBudgetLedgerFactory,
     RunBudgetExecutionBudgetLedgerFactory,
 )
+from intergrax.runtime.execution.budget.persistence import RunBudgetPersistence
+from intergrax.runtime.execution.deadline_authority import (
+    ExecutionDeadlineAuthorityResolver,
+    SystemMonotonicClock,
+)
+from intergrax.runtime.execution.deadline_scope import (
+    bind_active_execution_deadline_scope,
+    bind_active_execution_protected_work_admission_only,
+    reset_active_execution_deadline_scope,
+    reset_active_execution_protected_work_admission_only,
+)
+from intergrax.runtime.execution.decision_checkpoint_persistence import (
+    DecisionCheckpointPersistence,
+)
+from intergrax.runtime.execution.decision_finalization_persistence import (
+    DecisionFinalizationPersistence,
+)
 from intergrax.runtime.execution.decision_lifecycle_host import DecisionLifecycleHost
+from intergrax.runtime.execution.failure_evidence.active_context import (
+    ActiveExecutionEvidenceContext,
+    bind_active_execution_evidence_context,
+    reset_active_execution_evidence_context,
+)
+from intergrax.runtime.execution.identity_authority import (
+    RootTaskIdentity,
+    mint_root_execution_identity,
+)
 from intergrax.runtime.execution.lineage.root_activation import (
     activate_root_execution_lineage,
     build_root_lineage_admission_hook,
@@ -105,14 +110,15 @@ from intergrax.runtime.execution.lineage.root_activation import (
     merge_lineage_root_admission_hooks,
     validate_root_lineage_inputs,
 )
+from intergrax.runtime.execution.protected_work_admission import (
+    CanonicalHardProtectedWorkAdmission,
+    ComposedProtectedWorkAdmission,
+    StaticCancellationView,
+)
 from intergrax.runtime.governance.active_execution_governance_identity import (
     ActiveExecutionGovernanceIdentity,
     bind_active_execution_governance_identity,
     reset_active_execution_governance_identity,
-)
-from intergrax.runtime.execution.identity_authority import (
-    RootTaskIdentity,
-    mint_root_execution_identity,
 )
 from intergrax.runtime.long_running.models import TaskCheckpoint
 from intergrax.runtime.long_running.resume_planner import (
@@ -126,6 +132,14 @@ CheckpointPayloadT = TypeVar("CheckpointPayloadT")
 WorkInputT = TypeVar("WorkInputT")
 WorkOutputT = TypeVar("WorkOutputT")
 WorkResultT = TypeVar("WorkResultT")
+
+# Used only inside the cancellation-only admission; never bound as a projection scope.
+_UNBOUNDED_DEADLINE_PROJECTION = ExecutionDeadlineProjection(
+    deadline_at_utc=None,
+    remaining_seconds=float("inf"),
+    is_expired=False,
+    global_deadline_monotonic=None,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -173,14 +187,11 @@ def resolve_root_task_identity(
         )
         checkpoint_tree = resume_checkpoint.runtime.execution_tree
         checkpoint_root_execution_id = next(
-            entry.execution_id
-            for entry in checkpoint_tree.entries
-            if entry.parent_execution_id is None
+            entry.execution_id for entry in checkpoint_tree.entries if entry.parent_execution_id is None
         )
         if run_id is not None and run_id != checkpoint_run_id:
             raise ValueError(
-                "explicit run_id conflicts with resume checkpoint identity: "
-                f"{run_id!r} != {checkpoint_run_id!r}"
+                f"explicit run_id conflicts with resume checkpoint identity: {run_id!r} != {checkpoint_run_id!r}"
             )
         if attempt_id is not None and attempt_id != checkpoint_attempt_id:
             raise ValueError(
@@ -189,8 +200,7 @@ def resolve_root_task_identity(
             )
         if execution_id is not None and execution_id == checkpoint_root_execution_id:
             raise ValueError(
-                "explicit execution_id must not reuse resume checkpoint root "
-                f"execution_id: {execution_id!r}"
+                f"explicit execution_id must not reuse resume checkpoint root execution_id: {execution_id!r}"
             )
         return mint_root_execution_identity(
             run_id=checkpoint_run_id,
@@ -218,12 +228,8 @@ def resolve_root_execution_context(
     tenant_id = options.tenant_id
     if governance_identity is not None:
         tenant_id = governance_identity.tenant_id
-    workspace_id = (
-        governance_identity.workspace_id if governance_identity is not None else None
-    )
-    principal_id = (
-        governance_identity.principal_id if governance_identity is not None else None
-    )
+    workspace_id = governance_identity.workspace_id if governance_identity is not None else None
+    principal_id = governance_identity.principal_id if governance_identity is not None else None
     return RootExecutionContext(
         run_id=identity.run_id,
         attempt_id=identity.attempt_id,
@@ -238,7 +244,7 @@ def resolve_root_execution_context(
     )
 
 
-class ExecutionRuntime(Generic[RequestT, ResultT]):
+class ExecutionRuntime(Generic[RequestT, ResultT]):  # noqa: UP046
     """
     Canonical root execution lifecycle owner (UE-10R1).
 
@@ -278,12 +284,8 @@ class ExecutionRuntime(Generic[RequestT, ResultT]):
         admission_hooks: tuple[ExecutionAdmissionHook[RequestT], ...] = (),
         execution_lineage_persistence: ExecutionLineagePersistence | None = None,
         decision_lifecycle_host: DecisionLifecycleHost | None = None,
-        decision_checkpoint_persistence: (
-            DecisionCheckpointPersistence[CheckpointPayloadT] | None
-        ) = None,
-        decision_finalization_persistence: (
-            DecisionFinalizationPersistence[CheckpointPayloadT] | None
-        ) = None,
+        decision_checkpoint_persistence: (DecisionCheckpointPersistence[CheckpointPayloadT] | None) = None,
+        decision_finalization_persistence: (DecisionFinalizationPersistence[CheckpointPayloadT] | None) = None,
         execution_work_port_binding: (
             ActiveExecutionWorkPortBinding[WorkInputT, WorkOutputT, WorkResultT] | None
         ) = None,
@@ -316,9 +318,7 @@ class ExecutionRuntime(Generic[RequestT, ResultT]):
         self._continuation_state_store = continuation_state_store
         self._deadline_authority_resolver = deadline_authority_resolver
         self._run_budget_persistence = run_budget_persistence
-        self._protected_work_admission_contributors = (
-            protected_work_admission_contributors
-        )
+        self._protected_work_admission_contributors = protected_work_admission_contributors
         self._root_cancellation_view = root_cancellation_view
         if run_budget_persistence is not None and deadline_authority_resolver is None:
             raise ExecutionDeadlinePersistenceError(
@@ -362,9 +362,7 @@ class ExecutionRuntime(Generic[RequestT, ResultT]):
                 execution_id=execution_id,
             )
         finally:
-            if capacity_permit is not None and (
-                acquired_capacity or held_root_capacity_permit is not None
-            ):
+            if capacity_permit is not None and (acquired_capacity or held_root_capacity_permit is not None):
                 await capacity_permit.release()
 
     async def _execute_with_capacity(
@@ -430,10 +428,7 @@ class ExecutionRuntime(Generic[RequestT, ResultT]):
                 raise ValueError(
                     "durable run execution requires tenant_id on root execution context",
                 )
-        if (
-            self._deadline_authority_resolver is not None
-            and root_context.tenant_id is not None
-        ):
+        if self._deadline_authority_resolver is not None and root_context.tenant_id is not None:
             existing_run_materialized = False
             if self._run_budget_persistence is not None:
                 existing_run_materialized = (
@@ -462,13 +457,10 @@ class ExecutionRuntime(Generic[RequestT, ResultT]):
             execution_id=execution_id,
             ledger=ledger,
             run_budget=self._run_budget,
-            deadline_projection=(
-                deadline_resolution.projection
-                if deadline_resolution is not None
-                else None
-            ),
+            deadline_projection=(deadline_resolution.projection if deadline_resolution is not None else None),
         )
-        deadline_scope_tokens: tuple[Token, Token] | None = None
+        deadline_scope_tokens: tuple[Token, Token, Token] | None = None
+        cancellation_only_admission_token: Token | None = None
         if deadline_resolution is not None:
             cancellation_view = self._root_cancellation_view
             if cancellation_view is None:
@@ -487,6 +479,19 @@ class ExecutionRuntime(Generic[RequestT, ResultT]):
                 projection=deadline_resolution.projection,
                 admission=admission,
                 monotonic_clock=monotonic_clock,
+            )
+        elif self._root_cancellation_view is not None:
+            # No deadline authority: bind cancellation only. No projection is bound, so
+            # no timeout changes and child scopes inherit this admission unchanged.
+            cancellation_only_admission_token = bind_active_execution_protected_work_admission_only(
+                ComposedProtectedWorkAdmission(
+                    canonical=CanonicalHardProtectedWorkAdmission(
+                        projection=_UNBOUNDED_DEADLINE_PROJECTION,
+                        cancellation_view=self._root_cancellation_view,
+                        monotonic_clock=SystemMonotonicClock(),
+                    ),
+                    contributors=self._protected_work_admission_contributors,
+                ),
             )
         host_token = None
         persistence_token = None
@@ -507,8 +512,7 @@ class ExecutionRuntime(Generic[RequestT, ResultT]):
         if self._failure_evidence_recorder is not None:
             if root_context.tenant_id is None or root_context.task_id is None:
                 raise ValueError(
-                    "failure evidence recorder requires tenant_id and task_id "
-                    "on root execution context",
+                    "failure evidence recorder requires tenant_id and task_id on root execution context",
                 )
             evidence_token = bind_active_execution_evidence_context(
                 ActiveExecutionEvidenceContext(
@@ -579,4 +583,8 @@ class ExecutionRuntime(Generic[RequestT, ResultT]):
                 reset_active_decision_lifecycle_host(host_token)
             if deadline_scope_tokens is not None:
                 reset_active_execution_deadline_scope(*deadline_scope_tokens)
+            if cancellation_only_admission_token is not None:
+                reset_active_execution_protected_work_admission_only(
+                    cancellation_only_admission_token,
+                )
             reset_active_execution_budget(budget_token)
