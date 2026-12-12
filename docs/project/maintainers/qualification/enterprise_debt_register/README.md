@@ -55,7 +55,7 @@ Meaning of the impact classes: **BLOCKS** - the ARCH-FREEZE entry condition cann
 | EXCEPTION_ACCEPTED | Acceptance record (`path@sha`), accepting authority, scope reference, impact class other than `UNKNOWN`, review date or reopen condition. |
 | SUPERSEDED / WITHDRAWN | Reference to the surviving row, or evidence at an exact SHA that the item is not a debt. |
 
-**Triage gate (EC-14).** `scripts/qualification/ec_register_triage.py` applies the binding C05 conditions to every `INGESTED`/`TRIAGED` row and records the unmet ones in `triage_blockers`; CI runs it with `--check`. It rates, owns and closes nothing. C05 does not require a row-authored reopen condition, so rows with the default reopen policy can be `TRIAGED`.
+**Triage gate (EC-14).** `scripts/qualification/ec_register_triage.py` applies the binding C05 conditions to every `INGESTED`/`TRIAGED` row and records the unmet ones in `triage_blockers`; CI runs it with `--check`. It rates, owns and closes nothing. A closure condition whose text equals a template text of the register (the texts of rows whose basis starts with `TEMPLATE`) is a template whatever its basis says, so such a row stays `INGESTED` with `CLOSURE_CONDITION_TEMPLATE` (ECS-S3-15). C05 does not require a row-authored reopen condition, so rows with the default reopen policy can be `TRIAGED`.
 
 ## 6. Who may change what
 

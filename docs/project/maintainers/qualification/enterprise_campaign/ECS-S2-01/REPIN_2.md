@@ -7,6 +7,13 @@
 - Last accepted pin revision: `1de775f89746342837a5e20b740487653c9c6cb2` (ECS-S2-01 re-pin, record `COMPAT_EXACT_DELTA.json`).
 - Older records (`EVIDENCE.md`, the ECS-S2-03 records) are unedited.
 
+- Merged base: `development` moved to `51f853905335150505c55667368525cb0ba25daa` (after #1658, #1678, #1680 and
+  others); it was merged into the branch. `git diff 9c16dd418 51f853905 -- intergrax agents applications` is empty:
+  no product path changed, so the candidate inventory (7585 raw, 2086 surfaces, 5499 exclusions, fingerprint
+  `7d517b61...`) and the list of changed product paths are unchanged. The only merge conflict was in
+  `_prod_delta_disposition.py`, where development added an AFS-W3-22 row group; both sides were kept.
+  The green runs below are at the merged tree.
+
 ## Product changes between the pin revision and the base
 
 `git log 1de775f89..9c16dd418 -- intergrax` lists four merged product changes:

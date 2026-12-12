@@ -43,6 +43,9 @@ def _build_product_runtime_for_gate(temp_dir: Path) -> HarnessHostRuntime:
     # telemetry and issues no cursor that outlives the process, so a closed loopback
     # port and an ephemeral secret satisfy the contracts.
     os.environ.setdefault("INTERGRAX_DIAGNOSTIC_PROBLEM_LIST_CURSOR_SECRET", secrets.token_hex(32))
+    # The strict product composition refuses to start without a critical-action signing secret. The gate uses a
+    # random process-local one (never logged, never written to disk); an operator value wins.
+    os.environ.setdefault("INTERGRAX_CRITICAL_ACTION_SIGNING_KEY", "dash-gate-" + secrets.token_urlsafe(32))
 
     environment = ApplicationEnvironmentProfile.product_defaults(profile_id="health.dashboard.gate")
     environment.execution_mode = ExecutionMode.BALANCED

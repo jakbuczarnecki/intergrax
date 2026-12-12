@@ -66,7 +66,7 @@ Operator steps: 227 rows need a choice, 32 rows need only confirmation of an exi
 
 ## PARTIAL expression
 
-No register field expresses PARTIAL (EDER-F-0182). `enterprise_debt_register/partial_inventory.jsonl` is the source read by `eder_freeze_counters.py`: 63 of 1073 rows assessed. A row is PARTIAL when its source states that only part of the obligation is delivered (the Operator may overrule this meaning). The counter reaches `ESTABLISHED_ZERO` only when every row is listed and none is PARTIAL.
+No register field expresses PARTIAL (EDER-F-0182). `enterprise_debt_register/partial_inventory.jsonl` is the source read by `eder_freeze_counters.py`: 375 of 1073 rows assessed. A row is PARTIAL when its source states that only part of the obligation is delivered (the Operator may overrule this meaning). The counter reaches `ESTABLISHED_ZERO` only when every row is listed and none is PARTIAL.
 
 13 rows mention the word PARTIAL in their title or source narrative: EDER-F-0047, EDER-F-0097, EDER-F-0179, EDER-F-0182, EDER-F-0193, EDER-F-0195, EDER-D-0006, EDER-D-0010, EDER-D-0023, EDER-D-0024, EDER-D-0177, EDER-D-0259, EDER-D-0436. A text match is not an inventory.
 

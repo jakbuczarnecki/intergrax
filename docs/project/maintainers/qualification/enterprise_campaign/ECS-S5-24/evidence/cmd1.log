@@ -1,0 +1,9 @@
+.F.....F.....F.....s................................................     [100%]
+================================== FAILURES ===================================
+D:\Projekty\intergrax\.claude\worktrees\agent-a0b56c144cf21fe26\tests\qualification\trace_x\test_trace_x_p6_closed_world_gates.py:63: AssertionError: G-class: [('applications/local_workspace_application/host/source_scope_authority.py', 'module')]
+D:\Projekty\intergrax\.claude\worktrees\agent-a0b56c144cf21fe26\tests\qualification\trace_x\test_trace_x_p6_closed_world_gates.py:123: AssertionError: assert ['application...authority.py'] == []
+D:\Projekty\intergrax\.claude\worktrees\agent-a0b56c144cf21fe26\tests\qualification\trace_x\test_trace_x_p6_closed_world_gates.py:186: AssertionError: assert False
+- generated xml file: D:\Projekty\intergrax\.claude\worktrees\agent-a0b56c144cf21fe26\.tmp\proof\ECS-S5-24\run1\junit.xml -
+=========================== short test summary info ===========================
+SKIPPED [1] tests\qualification\trace_x\test_trace_x_p6_adversarial_bundle.py:69: adversarial bundle session manifest missing; rerun qualification batch with TRACE_X_P6_PASS1=1 including all P6-A..H tests
+3 failed, 64 passed, 1 skipped in 164.35s (0:02:44)
