@@ -26,6 +26,7 @@ from intergrax.agent_distribution.admin_models import (
     ActivateRuntimeRevisionRequest,
     AgentUpgradeOutcome,
     InstallationMutationResult,
+    SetAgentEnablementRequest,
     UpgradeAgentRequest,
     UpgradeAgentResult,
 )
@@ -374,6 +375,67 @@ def test_sup_01d_valid_attestation_admitted() -> None:
 
     assert upgraded.outcome is AgentUpgradeOutcome.UPGRADED
     assert stack.installation_states()[h.installation_id(s.V11)] is InstallationState.INSTALLED_ACTIVE
+
+
+class _RotatablePublisherKeys:
+    """Publisher key provider whose key can be withdrawn after an install (key revocation)."""
+
+    def __init__(self, signer: _Signer) -> None:
+        self.keys = {(_PUBLISHER, _KEY_ID): signer.public_key_bytes}
+
+    def resolve_verification_key(self, publisher_id: str, key_id: str) -> bytes | None:
+        return self.keys.get((publisher_id, key_id))
+
+
+def _installed_and_enabled(signer: _Signer) -> tuple[_FactoryStack, _RotatablePublisherKeys]:
+    keys = _RotatablePublisherKeys(signer)
+    trust = dataclasses.replace(
+        _non_lab_trust(signer), attestation_verifier=Ed25519PackageAttestationVerifier(key_provider=keys)
+    )
+    stack = _factory_stack(trust)
+    release = h.release(s.V1)
+    _install(stack, release, _signed_record(release, signer))
+    _bind(stack)
+    stack.admin.enable_binding(
+        application_id=h.APP,
+        application_environment_id=h.ENV,
+        application_binding_id="bind-search",
+        request=SetAgentEnablementRequest(mutation_id="mut-enable", expected_revision=0),
+        principal=h.principal(),
+    )
+    return stack, keys
+
+
+def _build(stack: _FactoryStack, revision_id: str) -> None:
+    stack.admin.build_application_revision(
+        application_id=h.APP,
+        application_environment_id=h.ENV,
+        request=h.build_request(revision_id),
+        principal=h.principal(),
+    )
+
+
+def test_sup_01e_revision_admission_reverifies_attestation() -> None:
+    stack, keys = _installed_and_enabled(_throwaway_signer())
+    _build(stack, "rev-1")
+    revision = stack.runtime.stores.revision_store.get_revision("rev-1")
+    assert revision is not None
+    stack.admin.assert_revision_trust_admissible(revision)
+
+    keys.keys.clear()
+    caught = _capture(lambda: stack.admin.assert_revision_trust_admissible(revision))
+
+    assert _trust_reason(caught) == AgentPackageTrustReasonCode.MALFORMED_EVIDENCE.value
+
+
+def test_sup_01f_revision_build_reverifies_attestation() -> None:
+    stack, keys = _installed_and_enabled(_throwaway_signer())
+
+    keys.keys.clear()
+    caught = _capture(lambda: _build(stack, "rev-1"))
+
+    assert _trust_reason(caught) == AgentPackageTrustReasonCode.MALFORMED_EVIDENCE.value
+    assert stack.runtime.stores.revision_store.get_revision("rev-1") is None
 
 
 # --------------------------------------------------------------------------- NT-RW-SUP-02 (EX-D1-02)

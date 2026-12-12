@@ -215,12 +215,15 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class PackageAttestationEnforcement:
-    """Composed attestation enforcement for install and upgrade (T-IGX-051-N Part A, EX-D1-01).
+    """Composed attestation enforcement for install, upgrade and revision admission (EX-D1-01).
 
     When an ``AgentPlatformAdminService`` is built with this value, ``install_agent`` and
     ``upgrade_agent`` verify every attestation material item of the request's trust record for the
     exact digest-pinned package before anything is written, and a record without verified material is
     refused when the trust policy forbids unsigned packages. The production factory always composes it.
+    ``build_application_revision`` and ``assert_revision_trust_admissible`` re-verify the material
+    stored with each enabled installation, so a withdrawn publisher key refuses the revision; an
+    installation that stores no material is not re-checked for it (RES-AB-5).
     ``None`` on the service is the explicit 'not composed' state of a direct construction: attestation
     material is then not verified (the behaviour before T-IGX-051-N).
     """
@@ -894,6 +897,25 @@ class AgentPlatformAdminService:
                 "a signature verification evidence ref is not backed by verified attestation material",
                 reason_code=AgentPackageTrustReasonCode.MALFORMED_EVIDENCE.value,
             )
+
+    def _reassert_stored_attestation(
+        self,
+        trust_record: AgentInstallationTrustRecord,
+        package_identity: AgentPackageIdentity,
+        policy: AgentPackageTrustPolicy,
+    ) -> None:
+        """Re-verify the attestation material stored with an installation (EX-D1-01).
+
+        A record without material is not refused here: it was admitted without enforcement and is
+        the recorded residual RES-AB-5 of T-IGX-051-N.
+        """
+        if not trust_record.attestation_material:
+            return
+        self._assert_trust_record_attested(
+            trust_record=trust_record,
+            package_identity=package_identity,
+            policy=policy,
+        )
 
     def _require_install_project_metadata(
         self,
@@ -2152,6 +2174,7 @@ class AgentPlatformAdminService:
             policy=self._package_trust_policy_source(),
             evaluated_at=self._package_trust_evaluation_time_source(),
             revocation_state=self._package_trust_revocation_state_source(),
+            verify_attestation=self._reassert_stored_attestation,
         )
 
     def _assert_runtime_revision_trust_admission(
@@ -2179,6 +2202,7 @@ class AgentPlatformAdminService:
                 policy=policy,
                 evaluated_at=evaluated_at,
             )
+            self._reassert_stored_attestation(installation.trust_record, installation.package_identity, policy)
 
     def _emit_events(
         self,

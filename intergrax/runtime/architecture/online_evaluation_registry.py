@@ -50,6 +50,10 @@ class OnlineEvaluationTenantBoundaryError(PermissionError):
     """A tenant tried to read or write another tenant's (or an untenanted) observation."""
 
 
+class OnlineEvaluationObservationUnavailableError(OnlineEvaluationTenantBoundaryError, KeyError):
+    """The id is not readable in this tenant scope: absent and foreign ids are indistinguishable."""
+
+
 class OnlineEvaluationRegistryLockOwnershipWarning(RuntimeWarning):
     """Release found a foreign owner token on the lock file; the lock was left in place."""
 
@@ -102,17 +106,11 @@ def _resolve_observation(
     observation_id: str,
     tenant_id: str,
 ) -> OnlineEvaluationObservation:
-    """The caller's own row wins; an id held only by another tenant is denied (F-D5-12)."""
-    foreign = False
+    """The caller's own row wins; an absent and a foreign id are refused alike (F-D5-12)."""
     for item in observations:
-        if item.observation_id != observation_id:
-            continue
-        if _tenant_of(item) == tenant_id:
+        if item.observation_id == observation_id and _tenant_of(item) == tenant_id:
             return item
-        foreign = True
-    if foreign:
-        raise OnlineEvaluationTenantBoundaryError("cross-tenant observation read denied")
-    raise KeyError(observation_id)
+    raise OnlineEvaluationObservationUnavailableError(f"evaluation observation is not readable: {observation_id}")
 
 
 class OnlineEvaluationRegistry(Protocol):
