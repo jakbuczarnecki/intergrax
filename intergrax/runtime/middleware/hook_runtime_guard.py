@@ -9,14 +9,14 @@ from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING
 
 from intergrax.contracts.event_severity import EventSeverity
-from intergrax.runtime.hooks.hook_context import HookAction, HookContext, HookResult
-from intergrax.runtime.hooks.hook_point import HookPoint
 from intergrax.runtime.events.payload_registry import runtime_event_with_payload
 from intergrax.runtime.events.payloads.platform_families import (
     PlatformHookViolationKind,
     PlatformHookViolationPayloadV1,
 )
 from intergrax.runtime.events.spine_consolidation import build_platform_signal_event
+from intergrax.runtime.hooks.hook_context import HookAction, HookContext, HookResult
+from intergrax.runtime.hooks.hook_point import HookPoint
 
 if TYPE_CHECKING:
     from intergrax.runtime.events.event_bus import RuntimeEventBus
@@ -93,11 +93,7 @@ async def _emit_hook_violation(
         "timeout": "platform.hook.hook_timeout",
         "error": "platform.hook.hook_error",
     }.get(violation_kind, "platform.hook.hook_blocked")
-    severity = (
-        EventSeverity.ERROR
-        if violation_kind in {"timeout", "error"}
-        else EventSeverity.WARNING
-    )
+    severity = EventSeverity.ERROR if violation_kind in {"timeout", "error"} else EventSeverity.WARNING
     typed_payload = PlatformHookViolationPayloadV1(
         hook_name=hook_name,
         point=point,
@@ -110,6 +106,8 @@ async def _emit_hook_violation(
         kind=kind,
         task_id=ctx.task_id,
         run_id=ctx.run_id,
+        # Authoritative subject tenant; None stays None (tenantless contract), never a default.
+        tenant_id=ctx.subject.tenant_id,
         node_id=ctx.node_id,
         agent_id=ctx.agent_id,
         step_id=ctx.step_id,

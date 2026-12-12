@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import ast
 from pathlib import Path
 
 import pytest
@@ -12,6 +13,7 @@ from scripts.maintenance.check_runtime_event_tenant_propagation import (
     PRODUCT_ROOTS,
     REPO_ROOT,
     discover_emitter_files,
+    forwarding_factories,
     main,
 )
 
@@ -75,3 +77,71 @@ def test_discovery_covers_product_emitters_beyond_the_former_fixed_four() -> Non
     assert "intergrax/runtime/nexus/uaep/uaep_executor.py" in relative
     assert len(relative) > 4
     assert set(EMITTER_FILES) == {REPO_ROOT / item for item in relative}
+
+
+_FORMER_FIXED_EMITTERS = (
+    "intergrax/runtime/nexus/uaep/uaep_executor.py",
+    "intergrax/runtime/middleware/trace_middleware.py",
+    "intergrax/contracts/runtime_execution_context.py",
+    "intergrax/runtime/events/context_skill_recording.py",
+)
+
+_FACTORY = (
+    "def build_signal(*, kind: str, tenant_id: str | None = None) -> object:\n"
+    "    return RuntimeEvent(event_type=kind, tenant_id=tenant_id)\n"
+)
+
+
+def test_former_fixed_emitter_files_stay_discovered() -> None:
+    relative = {path.relative_to(REPO_ROOT).as_posix() for path in discover_emitter_files(PRODUCT_ROOTS)}
+    assert set(_FORMER_FIXED_EMITTERS) <= relative
+
+
+def test_factory_forwarding_optional_tenant_is_detected_transitively() -> None:
+    tree = ast.parse(
+        _FACTORY
+        + "def wrap(*, tenant_id: str | None = None) -> object:\n"
+        + "    return build_signal(kind='k', tenant_id=tenant_id)\n"
+        + "def required(*, tenant_id: str) -> object:\n"
+        + "    return RuntimeEvent(event_type=1, tenant_id=tenant_id)\n"
+    )
+    assert forwarding_factories([tree]) == {"build_signal", "wrap"}
+
+
+def test_main_reports_factory_caller_that_loses_the_tenant(
+    scratch_root: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (scratch_root / "pkg" / "factory.py").write_text(_FACTORY, encoding="utf-8")
+    caller = scratch_root / "pkg" / "caller.py"
+    caller.write_text(
+        "from pkg.factory import build_signal\n\n"
+        "def good(t: str) -> object:\n    return build_signal(kind='a', tenant_id=t)\n\n"
+        "def bad() -> object:\n    return build_signal(kind='b')\n",
+        encoding="utf-8",
+    )
+
+    assert main(roots=(scratch_root,)) == 1
+
+    out = capsys.readouterr().out
+    relative = caller.relative_to(REPO_ROOT).as_posix()
+    assert f"{relative}:7: call to build_signal() does not pass tenant_id=" in out
+    assert f"{relative}:4" not in out
+
+
+def test_factory_caller_with_explicit_tenant_keyword_passes(scratch_root: Path) -> None:
+    (scratch_root / "pkg" / "factory.py").write_text(_FACTORY, encoding="utf-8")
+    (scratch_root / "pkg" / "caller.py").write_text(
+        "def ok() -> object:\n    return build_signal(kind='a', tenant_id=None)\n", encoding="utf-8"
+    )
+    assert main(roots=(scratch_root,)) == 0
+
+
+def test_aliased_runtime_event_import_is_still_checked(scratch_root: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    aliased = scratch_root / "pkg" / "aliased.py"
+    aliased.write_text(
+        "from somewhere import RuntimeEvent as Evt\n\ndef emit() -> object:\n    return Evt(event_type=1)\n",
+        encoding="utf-8",
+    )
+    assert discover_emitter_files((scratch_root,)) == (aliased,)
+    assert main(roots=(scratch_root,)) == 1
+    assert f"{aliased.relative_to(REPO_ROOT).as_posix()}:4: RuntimeEvent missing tenant_id=" in capsys.readouterr().out

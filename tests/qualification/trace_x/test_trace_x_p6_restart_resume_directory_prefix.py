@@ -15,6 +15,7 @@ pytestmark = [pytest.mark.qualification]
 
 _INVENTORIED = frozenset(path for path, _ in discover_restart_resume_path_keys())
 _EXECUTION_INVENTORY_EXAMPLE = "intergrax/runtime/execution/boundary.py"
+_READ_CONTRACT = "intergrax/contracts/execution_continuation_read.py"
 
 
 def test_txp6_directory_prefix_requires_inventory_for_canonical_resume() -> None:
@@ -38,5 +39,7 @@ def test_txp6_filename_family_prefix_requires_inventory_for_canonical_resume() -
         is RestartResumePathClass.G_UNCLEAR
     )
     for path in sorted(_INVENTORIED):
-        if path.startswith("intergrax/contracts/execution_continuation"):
+        if path.startswith("intergrax/contracts/execution_continuation") and path != _READ_CONTRACT:
             assert classify_restart_resume_path(path) is RestartResumePathClass.A_CANONICAL_RESUME
+    assert _READ_CONTRACT in _INVENTORIED
+    assert classify_restart_resume_path(_READ_CONTRACT) is RestartResumePathClass.D_SANCTIONED_NON_RESUMABLE

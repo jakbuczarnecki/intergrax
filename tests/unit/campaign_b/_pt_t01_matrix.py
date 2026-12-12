@@ -69,6 +69,8 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         "ACTIVE",
         (
             "tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py::test_reject_and_escalate_verdicts_are_recorded_through_materialization",
+            "tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py::test_strict_harness_runtime_refuses_missing_human_store_without_ack",
+            "tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py::test_strict_worker_composition_refuses_missing_persistence",
         ),
         "T-IGX-043-A",
     ),
@@ -77,8 +79,8 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         "A4-007",
         "ACTIVE",
         (
-            "tests/unit/agents/test_wa_agent_import_rule.py",
-            "tests/unit/runtime/architecture/test_wa_boundary_inversion_gate.py",
+            "tests/unit/applications/test_a4007_caller_import_refusal.py",
+            "tests/unit/scripts/test_a4007_migration_gate_allowlist.py",
         ),
         "T-IGX-043-G",
     ),
@@ -128,18 +130,26 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         (
             "tests/unit/applications/test_wb_llm_resolver_delegation.py::test_foreign_tenant_run_does_not_receive_the_routing_record",
             "tests/unit/applications/test_wb_llm_resolver_delegation.py::test_unscoped_routing_record_is_consumed_once",
+            "tests/unit/applications/test_wb_llm_resolver_canonical.py::test_nt_wb_27_shared_adapter_record_is_tenant_scoped",
+            "tests/unit/applications/test_wb_llm_resolver_canonical.py::test_nt_wb_28_foreign_tenant_consume_returns_nothing",
         ),
         "T-IGX-043-H",
     ),
     PtT01Row(
         "NT-13",
         "X-A8-003",
-        "ACTIVE",
+        "CONDITIONAL",
         (
             "tests/unit/contracts/test_wb_profile_projection.py",
             "tests/unit/applications/test_wb_profile_projection_registry.py",
+            "tests/unit/applications/test_nt13_not_projected_values_have_a_consumer.py",
         ),
         "T-IGX-043-H",
+        held_out_reason=(
+            "NOT PASSED: KR-35 / criterion Q-WB-03 is undecided (Operator decision); RW_PLAN_v21 NT-ROW-147 "
+            "requires each Tier-3-only value to be carried or refused. The mapped nodes pass but do not decide "
+            "the criterion; AdaptiveProfile.business_outcome_webhook has no production consumer."
+        ),
     ),
     PtT01Row(
         "NT-14",
@@ -176,6 +186,16 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         "ACTIVE",
         (
             "tests/qualification/pdc_x/d6/test_xd06_provider_boundary.py::test_xd06_tenant_credential_is_not_released_for_another_tenant_scope",
+            "tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_ebh7_ten_e2e_04_exec_tool_tenant_boundary_tool_runtime",
+            "tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_scenario_07_durable_cross_tenant",
+            "tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_ebh7_ten_e2e_11_trace_attribution_cross_tenant_rejected",
+            "tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_ebh7_ten_e2e_14_backend_switch_preserves_tenant",
+            "tests/qualification/ebh_7/test_ebh_7_w7_cross_domain_behavioral_gates.py::test_ebh7_w7_cross_domain_xdm_010_sqlite_behavioral",
+            "tests/qualification/ebh_7/cross_domain_e2e/test_ebh7_cross_domain_platform_proofs.py::test_ebh7_xdm_010_backend_persistence_sqlite_behavioral",
+            "tests/qualification/ebh_7/cross_domain_e2e/test_ebh7_cross_domain_platform_proofs.py::test_ebh7_xdm_016_vbn_composition_factory_behavioral",
+            "tests/qualification/ebh_7/cross_domain_e2e/test_ebh7_cross_domain_platform_proofs.py::test_ebh7_xdm_017_failure_diagnostics_tenant_leak",
+            "tests/qualification/ebh_7/test_ebh_7_w7_cross_domain_behavioral_gates.py::test_ebh7_w7_cross_domain_xdm_029_integration_external_di_boundary",
+            "tests/qualification/ebh_7/cross_domain_e2e/test_ebh7_cross_domain_platform_proofs.py::test_ebh7_xdm_029_integration_external_di_boundary",
         ),
         "T-IGX-051-A",
     ),
@@ -250,9 +270,9 @@ def test_pt_t01_conditional_rows_have_reason_and_mapping() -> None:
 
 def test_pt_t01_disposition_counts() -> None:
     counts = Counter(row.status for row in PT_T01_MATRIX)
-    assert counts["ACTIVE"] == 17
+    assert counts["ACTIVE"] == 16
     assert counts["HELD_OUT"] == 0
-    assert counts["CONDITIONAL"] == 1
+    assert counts["CONDITIONAL"] == 2
 
 
 def test_pt_t01_held_out_ids() -> None:

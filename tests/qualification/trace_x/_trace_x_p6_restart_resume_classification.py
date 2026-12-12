@@ -253,6 +253,8 @@ _CLASSIFICATION_OVERRIDES: dict[str, RestartResumePathClass] = {
     "intergrax/applications/_shared/checkpoint_introspection_routes.py": (
         RestartResumePathClass.D_SANCTIONED_NON_RESUMABLE
     ),
+    # Pure read port (Protocol, no pause/resume commands); the rest of the family stays A.
+    "intergrax/contracts/execution_continuation_read.py": RestartResumePathClass.D_SANCTIONED_NON_RESUMABLE,
 }
 
 # Prefix families sharing one restart/resume semantic responsibility (most specific first).
