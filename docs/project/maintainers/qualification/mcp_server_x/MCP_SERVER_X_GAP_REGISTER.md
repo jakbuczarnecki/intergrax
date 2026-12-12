@@ -82,7 +82,7 @@ The P1-era requirement rows above are retained verbatim; the table below reconci
 | `REQ-MCP-S-03` | `EDER-D-0104` | **Reconciled in P2–P8 (scoped):** multi-definition ASGI composition path reconciled in P2–P8; `R-P7-06` (`harness_auth=None` in composition) and `R-P8-01` preserved as explicit residuals. | `MCP_SERVER_X_FINAL_CLOSURE_REPORT.md` / `R-P7-06` |
 | `REQ-MCP-SEC-01` | `EDER-D-0107` | **Open scoped residual (`R-P8-01`):** host mounted without harness auth trusts client-asserted tenant/user; fail-closed composition fix bundled into PDC-X ACT-N11 activation per `OD-MCP-P8-RESIDUAL-01.md`. | `OD-MCP-P8-RESIDUAL-01.md` (`R-P8-01`) |
 | `REQ-MCP-O-02` | `EDER-D-0109` | **Partially implemented + open residuals (`R-P7-03`, `R-P7-04`):** concurrent session cap implemented in `mcp_engine_concurrency.py`; custom-tool result bound (`R-P7-03`) and server-side deadline cancellation (`R-P7-04`) remain documented residuals. | `MCP_SERVER_X_P7_QUALIFICATION_PACKAGE.md` (`R-P7-03`/`R-P7-04`) |
-| `REQ-MCP-OBS-01` | `EDER-D-0110` | **Open scoped residual (`R-P7-01`):** dedicated single MCP invocation trace ID deferred with no product change in P7 per operator decision DR-1. | `MCP_SERVER_X_P7_QUALIFICATION_PACKAGE.md` (`R-P7-01` / DR-1) |
+| `REQ-MCP-OBS-01` | `EDER-D-0110` | **Open scoped residual (`R-P7-01`):** dedicated single MCP invocation trace ID deferred with no product change in P7 per operator decision DR-1. Note 2026-12-12: later implemented by the MCP-RC campaign as `mcp_invocation_id` (accepted in `MCP_SERVER_X_RC_INDEPENDENT_AUDIT_DOSSIER.md`, gate G-TR-01 / R-P7-01; the combined change re-audit verdict is PASS_SCOPED, see `MCP_SERVER_X_RC_INDEPENDENT_REAUDIT_DOSSIER.md`, not a certification). | `MCP_SERVER_X_P7_QUALIFICATION_PACKAGE.md` (`R-P7-01` / DR-1) |
 | `OPEN-BP-01` (branch ruleset) | Cross-stage | **Explicitly OPEN / Operator-Deferred:** `development` branch has no required status checks enforced (`main` is protected); accepted limitation per `OD-MCP-P8-RESIDUAL-01.md`. | Operator (`OPEN-BP-01`) |
 
 ## Per-requirement closing record (ECS-S3-05, EQOA-A7-022)
@@ -107,5 +107,5 @@ Implementation or qualification commit per requirement, from the [SHA ladder](MC
 | REQ-MCP-X-03 | none (no engine retry) | — | owner unchanged |
 | REQ-MCP-O-01 | none (DEFERRED) | — | deferred, no delivery claimed |
 | REQ-MCP-O-02 | MCP-P3-06 | `bee38a76b415cd4ca701fcc592e41b1f56e37f59` | partial; R-P7-03 and R-P7-04 open |
-| REQ-MCP-OBS-01 | MCP-P5-07 | `8b153422ec1e526c588b7144e934d268055a6df8` | R-P7-01 open scoped residual |
+| REQ-MCP-OBS-01 | MCP-P5-07 | `8b153422ec1e526c588b7144e934d268055a6df8` | R-P7-01 open scoped residual (at that SHA; see the 2026-12-12 note on `REQ-MCP-OBS-01` above) |
 | REQ-MCP-DX-01 | MCP-P6-01 | `5ff8606b089828b334ebac133518ba47c9f6f7ce` | closed in P6 (scoped) |

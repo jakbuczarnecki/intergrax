@@ -269,6 +269,27 @@ def test_workflow_contract() -> None:
         "uv sync --extra dev-ci --frozen",
         "uv run --frozen python scripts/maintenance/check_arch_freeze_manifest_drift.py check --root .",
     ]
-    pins = (_ROOT / ".github" / "workflows" / "ticket-governance.yml").read_text(encoding="utf-8")
-    shared = {step["uses"] for step in yaml.safe_load(pins)["jobs"]["ticket-governance"]["steps"] if "uses" in step}
-    assert {step["uses"] for step in steps if "uses" in step} == shared
+    # Reference workflow: held-path-freeze.yml is the tracked, active governance workflow whose only
+    # actions are checkout and setup-uv, the same two actions this gate uses (ticket-governance.yml was
+    # removed by PR #1346). Other workflows add actions or pin an older setup-uv, so they are not a
+    # like-for-like reference.
+    pins = (_ROOT / ".github" / "workflows" / "held-path-freeze.yml").read_text(encoding="utf-8")
+    shared = _uses(yaml.safe_load(pins)["jobs"]["held-path-freeze"]["steps"])
+    assert _uses(steps) == shared
+
+
+def _uses(steps: list[dict]) -> set[str]:
+    return {step["uses"] for step in steps if "uses" in step}
+
+
+def test_workflow_pin_comparison_detects_a_changed_pin() -> None:
+    reference = yaml.safe_load((_ROOT / ".github" / "workflows" / "held-path-freeze.yml").read_text(encoding="utf-8"))[
+        "jobs"
+    ]["held-path-freeze"]["steps"]
+    drift = yaml.safe_load(_WORKFLOW.read_text(encoding="utf-8"))["jobs"]["arch-freeze-manifest-drift"]["steps"]
+    assert _uses(drift) == _uses(reference)
+    changed = [dict(step) for step in drift]
+    for step in changed:
+        if str(step.get("uses", "")).startswith("astral-sh/setup-uv@"):
+            step["uses"] = "astral-sh/setup-uv@" + "0" * 40
+    assert _uses(changed) != _uses(reference)
