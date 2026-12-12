@@ -1085,7 +1085,6 @@
       "afs_task": "AFS-W3-22",
       "status": "FIXED",
       "measured_red_count": 0,
-      "registered_red_count": 3,
       "evidence_delta": "AFS-W3-22. RED at 68e4100e7 in a fresh worktree environment without qdrant-client: `scripts/gates/check_application_production_gates.py` exit 1; the only blocker per application is `capability_graph_valid` failing with `Qdrant integration requires qdrant-client`, which caps health at 0.8889 (below 0.9). Root cause: an unsynced optional extra (`vector-qdrant`, also in `dev-unit-cert`), not a product defect; no product, gate or test change. GREEN at 68e4100e7 with qdrant-client installed: the gate script exits 0 (`application production gates: OK`) and `ENT_AUDIT_X_SEMANTIC=1` over the 3 registered nodes gave 3 passed, exit 0 (200 s). Same class as KR-21 and KR-23. CI syncs the dev-unit-cert extra, which brings qdrant-client (unit-tests.yml lines 469-493), so the gate is green there."
     }
   ],
