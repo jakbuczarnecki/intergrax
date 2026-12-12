@@ -6,16 +6,18 @@
 from __future__ import annotations
 
 import ast
+from collections.abc import Sequence
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
-EMITTER_FILES = (
-    REPO_ROOT / "intergrax/runtime/nexus/uaep/uaep_executor.py",
-    REPO_ROOT / "intergrax/runtime/middleware/trace_middleware.py",
-    REPO_ROOT / "intergrax/contracts/runtime_execution_context.py",
-    REPO_ROOT / "intergrax/runtime/events/context_skill_recording.py",
+PRODUCT_ROOTS = (
+    REPO_ROOT / "intergrax",
+    REPO_ROOT / "agents",
+    REPO_ROOT / "applications",
 )
+
+_SKIPPED_DIR_NAMES = frozenset({"tests", "__pycache__", "node_modules"})
 
 
 def _is_runtime_event_call(node: ast.AST) -> bool:
@@ -54,9 +56,43 @@ def _check_file(path: Path) -> list[str]:
     return [f"{relative}:{line}: RuntimeEvent missing tenant_id=" for line in lines]
 
 
-def main() -> int:
+def _is_scanned(path: Path, root: Path) -> bool:
+    parts = path.relative_to(root).parts
+    return not any(part in _SKIPPED_DIR_NAMES for part in parts[:-1]) and not parts[-1].startswith("test_")
+
+
+def discover_emitter_files(roots: Sequence[Path] = PRODUCT_ROOTS) -> tuple[Path, ...]:
+    """Every product module that builds a RuntimeEvent(...) call (AST, not a fixed list)."""
+    found: list[Path] = []
+    for root in roots:
+        if not root.is_dir():
+            continue
+        for path in sorted(root.rglob("*.py")):
+            if not _is_scanned(path, root):
+                continue
+            try:
+                text = path.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                continue
+            if "RuntimeEvent" not in text:
+                continue
+            try:
+                tree = ast.parse(text, filename=str(path))
+            except SyntaxError:
+                # An unparsable product file is reported by _check_file, so keep it in the set.
+                found.append(path)
+                continue
+            if any(_is_runtime_event_call(node) for node in ast.walk(tree)):
+                found.append(path)
+    return tuple(found)
+
+
+EMITTER_FILES = discover_emitter_files()
+
+
+def main(roots: Sequence[Path] = PRODUCT_ROOTS) -> int:
     violations: list[str] = []
-    for path in EMITTER_FILES:
+    for path in discover_emitter_files(roots):
         violations.extend(_check_file(path))
     if violations:
         print("runtime event tenant propagation audit failed:")

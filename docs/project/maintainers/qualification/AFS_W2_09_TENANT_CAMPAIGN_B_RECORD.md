@@ -16,17 +16,17 @@ One `uv run pytest -q` over the registry and contract files of `tests/unit/campa
 | NT-03 | A4-026 | ACTIVE | PASS |
 | NT-04a | A4-027 | ACTIVE | PASS |
 | NT-04b | A4-026 | ACTIVE | PASS (`tests/unit/architecture/test_nt_ten_10_3_default_tenant_detector.py`: AST detector over field defaults, keyword, argument and `or` fallbacks across `intergrax`, `agents`, `applications`; seeded negative flags every pattern; live allowlist empty) |
-| NT-05 | A4-037 | ACTIVE | PASS |
+| NT-05 | A4-037 | ACTIVE | PASS (`test_fc1_harness_strict_persistence_wiring.py::test_reject_and_escalate_verdicts_are_recorded_through_materialization`, 2 parametrized nodes). First mapping was wrong (it named the tool-wiring store test). |
 | NT-06 | A4-007 | ACTIVE | PASS |
 | NT-07 | A2-049 | ACTIVE | PASS (`tests/qualification/trace_x/test_trace_x_p6_nt07_new_file_not_self_inventoried.py`; RED against the import-time inventory, GREEN with the committed snapshot) |
 | NT-08 | A6-007 | CONDITIONAL (PT-WD owns) | PASS (mapped test) |
-| NT-09 | X-ESC-E2 | ACTIVE | PASS |
+| NT-09 | X-ESC-E2 | ACTIVE | PASS (`test_decision_finalization_persistence.py`, concurrent race and replay; `test_wf_decision_finalization_strict.py`). X-ESC-E2 text in RW_PLAN_v21.md: 'durable binder concurrent finalization' (line 132) and NT-ROW-151 'a shipped STRICT host binds a durable decision finalization store or refuses' (line 675, the strict file); the first mapping covered only the concurrency half. |
 | NT-10 | X-TLX | ACTIVE | PASS |
-| NT-11 | A8-020 | ACTIVE | PASS |
-| NT-12 | X-A4-016 | ACTIVE | PASS |
-| NT-13 | X-A8-003 | ACTIVE | PASS |
-| NT-14 | X-S2b | ACTIVE | PASS |
-| NT-15 | X-ESC-E4 | ACTIVE | PASS |
+| NT-11 | A8-020 | ACTIVE | PASS (`test_legacy_runtime_document_tenant_scope.py` for `from_legacy_rag_hit`; `test_wf_campaign_b_tenant_bridge.py` for `from_langchain_document`; run with `--extra llm-langchain-ollama`, 9 passed, 0 skipped). First mapping was wrong (a vector-store write refusal). |
+| NT-12 | X-A4-016 | ACTIVE | PASS (`test_wb_llm_resolver_delegation.py::test_foreign_tenant_run_does_not_receive_the_routing_record` plus positive control `::test_unscoped_routing_record_is_consumed_once`) |
+| NT-13 | X-A8-003 | ACTIVE | PASS (`test_wb_profile_projection.py` and the real-profile `test_wb_profile_projection_registry.py`) |
+| NT-14 | X-S2b | ACTIVE | PASS (new `tests/unit/tools/providers/rag/test_nt14_step_metadata_cannot_widen_rag_scope.py`, 3 nodes through `run_search_job`, plus `test_rag_source_scope_seal.py`). A temporary mutation of `request_metadata` (step metadata merged over the request metadata) turned 2 of 3 nodes RED (`'ws-other' == 'ws-host'`, scope present); reverted. First mapping was wrong (retrieval refuses without a bound tenant). |
+| NT-15 | X-ESC-E4 | ACTIVE | PASS (`test_wf_experiment_store_tenant.py`, `test_harness_auth.py::test_sec_r1_idp_only_dependency_fail_closed`, and cross-tenant debug routes `test_wf_debug_tenant_authority.py::test_wf_debug_identity_provider_tenant_authority_enforced` and `::test_wf_debug_experiment_cross_tenant_mutations_rejected`) |
 | NT-15e | X-ESC-E5 | ACTIVE | PASS (`tests/unit/runtime/enterprise_reliability/test_afs_w3_18_provider_invocation_tenant.py`) |
 | NT-16 | A7-031 | ACTIVE | PASS |
 
@@ -53,6 +53,20 @@ Snapshot review: the inventory requirement came with commit 1c0b12035 (2026-11-2
 Defect 2 (q02, q08, q11 red): `applications/local_workspace_application/host/source_scope_authority.py` was unclassified. It guards host task execution and forwards `resume_checkpoint` and `restore_existing_execution` unchanged to the inner execution (lines 90-105); it neither restores nor decides resume. It gets a per-file override to A_CANONICAL_RESUME, like the neighbouring LKW host composition files (B, C, D and E do not describe it); no prefix for the application.
 
 Scenario: the NT-07 test seeds a real file with a resume marker under `intergrax/runtime/execution/` in a temporary discovery tree and runs the gate in a fresh interpreter. Against the old import-time inventory it fails (`A_CANONICAL_RESUME == G_UNCLEAR`); with the snapshot it passes. A second test checks the stale-entry orphan. Run: `test_trace_x_p6_closed_world_gates.py`, `test_trace_x_p6_adversarial_bundle.py`, `test_trace_x_p6_restart_resume_directory_prefix.py`, the NT-07 file and `test_pt_t01_matrix_registry.py`: 55 passed, 1 skipped (adversarial bundle session manifest missing, pre-existing).
+
+## Remap after the independent check (second revision)
+
+The independent check did not accept the first mapping of NT-05, NT-09, NT-11, NT-12, NT-13, NT-14 and NT-15: those rows named tests that do not exercise the scenario in `scripts/qualification/campaign_b_w2_alpha/probes/pp_ten.py`. The first mapping of these rows was wrong; the table above carries the corrected nodes (a row may now name several). No skipped node counts as PASS: the only skip in the run below is `test_trace_x_p6_adversarial_bundle.py` (session manifest missing, not a mapped node, pre-existing).
+
+Run (one `uv run --extra llm-langchain-ollama pytest`, all mapped nodes, matrix registry, emitter tests and the trace_x P6 gate files): 204 passed, 1 skipped (the adversarial bundle above).
+
+### Restart/resume classification (path-exact)
+
+Read each file before moving it. B_CANONICAL_RETRY: `intergrax/runtime/nexus/orchestration/graph_runner.py` (RetryCoordinator, ExecutionAttemptRetryService), `intergrax/queueing/worker/dispatcher.py` and `intergrax/queueing/providers/document_store/colocated_worker.py` (retry policy, attempt lifecycle, terminal service; no checkpoint restore). D_SANCTIONED_NON_RESUMABLE (read-only): `intergrax/runtime/notifications/templates/{escalation,hitl,partial_result}.py` (print the resume token), `intergrax/runtime/task/active_task_registry_fulfillment_task_context_reader.py` (in-flight binding projection), `intergrax/runtime/runtime_inspection/adapters/continuation_read.py` (inspection read adapter), `intergrax/contracts/runtime_inspection/sections.py` (section types), `intergrax/applications/_shared/checkpoint_introspection_routes.py` (GET-only). `intergrax/contracts/execution_continuation_read.py` also matches the name `continuation_read.py` but stays A: the directory-prefix test requires that family to be A.
+
+### Runtime event tenant propagation gate
+
+The gate scanned 4 fixed files. It now discovers every product module (intergrax, agents, applications; tests excluded) that builds `RuntimeEvent(...)`: 24 files, 37 call sites. Every site binds a tenant, so no product site had to change and nothing is allowlisted. New tests (`test_runtime_event_tenant_propagation_discovery.py`): a seeded violation through `main()` exits 1 and prints `file:line`; a new emitter file is picked up; files without a call and test files are not scanned; `step_kernel.py` and `uaep_executor.py` are covered. Limit: a non-constant `tenant_id=` value counts as bound (the check is syntactic, as before).
 
 ## Tenant-propagation gate emitter
 

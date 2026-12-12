@@ -231,6 +231,28 @@ _CLASSIFICATION_OVERRIDES: dict[str, RestartResumePathClass] = {
     "applications/local_workspace_application/host/source_scope_authority.py": (
         RestartResumePathClass.A_CANONICAL_RESUME
     ),
+    # AFS-W2-09 remap (path-exact, each file read): retry orchestration, not resume. These files
+    # drive the canonical retry services / retry policy and the terminal service; none of them
+    # restores a checkpoint or continuation.
+    "intergrax/runtime/nexus/orchestration/graph_runner.py": RestartResumePathClass.B_CANONICAL_RETRY,
+    "intergrax/queueing/worker/dispatcher.py": RestartResumePathClass.B_CANONICAL_RETRY,
+    "intergrax/queueing/providers/document_store/colocated_worker.py": RestartResumePathClass.B_CANONICAL_RETRY,
+    # AFS-W2-09 remap (path-exact): read-only surfaces. They read resume or continuation state to
+    # render or project it (notification text, inspection sections, GET-only checkpoint routes)
+    # and never resume, restore or write it.
+    "intergrax/runtime/notifications/templates/escalation.py": RestartResumePathClass.D_SANCTIONED_NON_RESUMABLE,
+    "intergrax/runtime/notifications/templates/hitl.py": RestartResumePathClass.D_SANCTIONED_NON_RESUMABLE,
+    "intergrax/runtime/notifications/templates/partial_result.py": RestartResumePathClass.D_SANCTIONED_NON_RESUMABLE,
+    "intergrax/runtime/task/active_task_registry_fulfillment_task_context_reader.py": (
+        RestartResumePathClass.D_SANCTIONED_NON_RESUMABLE
+    ),
+    "intergrax/runtime/runtime_inspection/adapters/continuation_read.py": (
+        RestartResumePathClass.D_SANCTIONED_NON_RESUMABLE
+    ),
+    "intergrax/contracts/runtime_inspection/sections.py": RestartResumePathClass.D_SANCTIONED_NON_RESUMABLE,
+    "intergrax/applications/_shared/checkpoint_introspection_routes.py": (
+        RestartResumePathClass.D_SANCTIONED_NON_RESUMABLE
+    ),
 }
 
 # Prefix families sharing one restart/resume semantic responsibility (most specific first).

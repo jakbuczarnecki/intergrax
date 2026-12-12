@@ -68,7 +68,7 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         "A4-037",
         "ACTIVE",
         (
-            "tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py::test_injected_human_decision_store_reaches_tool_wiring_context",
+            "tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py::test_reject_and_escalate_verdicts_are_recorded_through_materialization",
         ),
         "T-IGX-043-A",
     ),
@@ -104,7 +104,10 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         "NT-09",
         "X-ESC-E2",
         "ACTIVE",
-        ("tests/unit/runtime/execution/test_decision_finalization_persistence.py",),
+        (
+            "tests/unit/runtime/execution/test_decision_finalization_persistence.py",
+            "tests/unit/runtime/execution/test_wf_decision_finalization_strict.py",
+        ),
         "T-IGX-043-J",
     ),
     PtT01Row("NT-10", "X-TLX", "ACTIVE", ("tests/unit/runtime/tools/test_tools_side_effect_safety.py",), "T-IGX-043-E"),
@@ -113,7 +116,8 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         "A8-020",
         "ACTIVE",
         (
-            "tests/unit/rag/vectorstore/test_collection_access_policy.py::test_bound_tenant_rejects_mismatched_document_before_provider",
+            "tests/unit/rag/document_loaders/test_legacy_runtime_document_tenant_scope.py",
+            "tests/unit/compat/langchain/test_wf_campaign_b_tenant_bridge.py",
         ),
         "T-IGX-043-J",
     ),
@@ -123,16 +127,27 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         "ACTIVE",
         (
             "tests/unit/applications/test_wb_llm_resolver_delegation.py::test_foreign_tenant_run_does_not_receive_the_routing_record",
+            "tests/unit/applications/test_wb_llm_resolver_delegation.py::test_unscoped_routing_record_is_consumed_once",
         ),
         "T-IGX-043-H",
     ),
-    PtT01Row("NT-13", "X-A8-003", "ACTIVE", ("tests/unit/contracts/test_wb_profile_projection.py",), "T-IGX-043-H"),
+    PtT01Row(
+        "NT-13",
+        "X-A8-003",
+        "ACTIVE",
+        (
+            "tests/unit/contracts/test_wb_profile_projection.py",
+            "tests/unit/applications/test_wb_profile_projection_registry.py",
+        ),
+        "T-IGX-043-H",
+    ),
     PtT01Row(
         "NT-14",
         "X-S2b",
         "ACTIVE",
         (
-            "tests/unit/tools/providers/rag/test_rag_retrieve.py::test_rag_retrieve_fails_closed_without_request_or_bound_tenant",
+            "tests/unit/tools/providers/rag/test_nt14_step_metadata_cannot_widen_rag_scope.py",
+            "tests/unit/tools/providers/rag/test_rag_source_scope_seal.py",
         ),
         "T-IGX-043-G",
     ),
@@ -143,6 +158,8 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         (
             "tests/unit/experiments/test_wf_experiment_store_tenant.py",
             "tests/unit/applications/test_harness_auth.py::test_sec_r1_idp_only_dependency_fail_closed",
+            "tests/unit/debug/test_wf_debug_tenant_authority.py::test_wf_debug_identity_provider_tenant_authority_enforced",
+            "tests/unit/debug/test_wf_debug_tenant_authority.py::test_wf_debug_experiment_cross_tenant_mutations_rejected",
         ),
         "T-IGX-043-J",
     ),
@@ -165,6 +182,7 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
 )
 
 A4_006_TRACKED = "tests/unit/scripts/test_check_runtime_event_tenant_propagation.py"
+A4_006_DISCOVERY_TRACKED = "tests/unit/scripts/test_runtime_event_tenant_propagation_discovery.py"
 
 EXPECTED_NT_IDS = frozenset(
     {
@@ -191,7 +209,7 @@ EXPECTED_NT_IDS = frozenset(
 
 ACTIVE_TRACKED_PYTEST_ARGS: tuple[str, ...] = tuple(
     path for row in PT_T01_MATRIX if row.status == "ACTIVE" for path in row.tracked_pytest
-) + (A4_006_TRACKED,)
+) + (A4_006_TRACKED, A4_006_DISCOVERY_TRACKED)
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _KNOWN_STATUSES = frozenset({"ACTIVE", "HELD_OUT", "CONDITIONAL"})
