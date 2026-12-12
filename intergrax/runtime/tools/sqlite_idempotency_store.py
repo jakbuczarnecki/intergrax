@@ -8,15 +8,12 @@ import base64
 import pickle
 import sqlite3
 from datetime import UTC, datetime, timedelta
-from typing import Optional
 from uuid import uuid4
 
 from pydantic import BaseModel
 
 from intergrax.contracts.idempotency_store import (
     SCHEMA_TOOL_IDEMPOTENCY_LEDGER_V1,
-    assert_operation_identity_compatible,
-    assert_tool_idempotency_ledger_schema_version,
     ClaimOutcome,
     ClaimResult,
     IdempotencyStore,
@@ -24,11 +21,14 @@ from intergrax.contracts.idempotency_store import (
     InvocationOperationIdentity,
     InvocationStatus,
     PreEffectSuspendedWorkRecoveryAuthority,
+    assert_operation_identity_compatible,
+    assert_tool_idempotency_ledger_schema_version,
     validate_pre_effect_recovery_authority,
 )
 from intergrax.contracts.lease_claim import StaleClaimError
 from intergrax.contracts.persistence_topology import PersistenceTopology
 from intergrax.tools.execution_models import ToolExecutionResult
+from intergrax.utils.sqlite_schema_migration import locked_schema_migration
 
 
 class SQLiteIdempotencyStore(IdempotencyStore):
@@ -50,7 +50,7 @@ class SQLiteIdempotencyStore(IdempotencyStore):
         return conn
 
     def _init_schema(self) -> None:
-        with self._connect() as conn:
+        with locked_schema_migration(self._connect()) as conn:
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS idempotency_ledger (
@@ -68,30 +68,19 @@ class SQLiteIdempotencyStore(IdempotencyStore):
                 )
                 """
             )
-            columns = {
-                row[1]
-                for row in conn.execute(
-                    "PRAGMA table_info(idempotency_ledger)"
-                ).fetchall()
-            }
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(idempotency_ledger)").fetchall()}
             if "result_blob" not in columns:
-                conn.execute(
-                    "ALTER TABLE idempotency_ledger ADD COLUMN result_blob TEXT"
-                )
+                conn.execute("ALTER TABLE idempotency_ledger ADD COLUMN result_blob TEXT")
             if "owner_id" not in columns:
                 conn.execute("ALTER TABLE idempotency_ledger ADD COLUMN owner_id TEXT")
             if "lease_expires_at" not in columns:
-                conn.execute(
-                    "ALTER TABLE idempotency_ledger ADD COLUMN lease_expires_at TEXT"
-                )
+                conn.execute("ALTER TABLE idempotency_ledger ADD COLUMN lease_expires_at TEXT")
             if "fence" not in columns:
                 conn.execute(
                     "ALTER TABLE idempotency_ledger ADD COLUMN fence INTEGER NOT NULL DEFAULT 0",
                 )
             if "operation_tool_id" not in columns:
-                conn.execute(
-                    "ALTER TABLE idempotency_ledger ADD COLUMN operation_tool_id TEXT"
-                )
+                conn.execute("ALTER TABLE idempotency_ledger ADD COLUMN operation_tool_id TEXT")
             if "operation_fingerprint" not in columns:
                 conn.execute(
                     "ALTER TABLE idempotency_ledger ADD COLUMN operation_fingerprint TEXT",
@@ -102,9 +91,7 @@ class SQLiteIdempotencyStore(IdempotencyStore):
                     "ADD COLUMN external_effect_may_have_started INTEGER NOT NULL DEFAULT 0",
                 )
             if "schema_version" not in columns:
-                conn.execute(
-                    "ALTER TABLE idempotency_ledger ADD COLUMN schema_version TEXT"
-                )
+                conn.execute("ALTER TABLE idempotency_ledger ADD COLUMN schema_version TEXT")
 
     @staticmethod
     def _require_ledger_schema(row: sqlite3.Row) -> None:
@@ -174,7 +161,7 @@ class SQLiteIdempotencyStore(IdempotencyStore):
         self,
         tenant_id: str,
         key: str,
-    ) -> Optional[InvocationStatus]:
+    ) -> InvocationStatus | None:
         with self._connect() as conn:
             row = conn.execute(
                 """
@@ -234,11 +221,7 @@ class SQLiteIdempotencyStore(IdempotencyStore):
                         lease_expires_at.isoformat(),
                         claim.fence,
                         operation_identity.tool_id if operation_identity else None,
-                        (
-                            operation_identity.operation_fingerprint
-                            if operation_identity
-                            else None
-                        ),
+                        (operation_identity.operation_fingerprint if operation_identity else None),
                         SCHEMA_TOOL_IDEMPOTENCY_LEDGER_V1,
                     ),
                 )
@@ -254,9 +237,7 @@ class SQLiteIdempotencyStore(IdempotencyStore):
                 )
                 result_blob = row["result_blob"]
                 if result_blob is None:
-                    raise RuntimeError(
-                        "Ledger inconsistency: COMPLETED without result_blob."
-                    )
+                    raise RuntimeError("Ledger inconsistency: COMPLETED without result_blob.")
                 completed = pickle.loads(base64.b64decode(result_blob.encode("ascii")))
                 conn.commit()
                 return ClaimResult(
@@ -270,9 +251,7 @@ class SQLiteIdempotencyStore(IdempotencyStore):
 
             stored_claim = self._row_to_claim(row, tenant_id=tenant_id, key=key)
             if stored_claim is None:
-                raise RuntimeError(
-                    f"Ledger inconsistency: STARTED without ownership for key={key}"
-                )
+                raise RuntimeError(f"Ledger inconsistency: STARTED without ownership for key={key}")
 
             if stored_claim.lease_expires_at > now:
                 if stored_claim.owner_id == owner_id:
@@ -281,9 +260,7 @@ class SQLiteIdempotencyStore(IdempotencyStore):
                         operation_identity,
                     )
                     conn.commit()
-                    return ClaimResult(
-                        outcome=ClaimOutcome.ACQUIRED, claim=stored_claim
-                    )
+                    return ClaimResult(outcome=ClaimOutcome.ACQUIRED, claim=stored_claim)
                 conn.commit()
                 return ClaimResult(outcome=ClaimOutcome.BLOCKED_ACTIVE)
 
@@ -309,10 +286,7 @@ class SQLiteIdempotencyStore(IdempotencyStore):
                     key=key,
                     claim=stored_claim,
                     now=now,
-                    stale_message=(
-                        f"Stale uncertain transition rejected for key={key} "
-                        f"fence={stored_claim.fence}."
-                    ),
+                    stale_message=(f"Stale uncertain transition rejected for key={key} fence={stored_claim.fence}."),
                 )
             conn.commit()
             return ClaimResult(outcome=ClaimOutcome.UNCERTAIN)
@@ -323,7 +297,7 @@ class SQLiteIdempotencyStore(IdempotencyStore):
         key: str,
         claim: InvocationClaim,
         result: ToolExecutionResult[BaseModel],
-        completed_ttl_seconds: Optional[int] = None,
+        completed_ttl_seconds: int | None = None,
     ) -> None:
         del completed_ttl_seconds
         blob = base64.b64encode(
@@ -362,9 +336,7 @@ class SQLiteIdempotencyStore(IdempotencyStore):
                     key=key,
                     claim=claim,
                     now=now,
-                    stale_message=(
-                        f"Stale completion rejected for key={key} fence={claim.fence}."
-                    ),
+                    stale_message=(f"Stale completion rejected for key={key} fence={claim.fence}."),
                 )
             conn.commit()
 
@@ -406,10 +378,7 @@ class SQLiteIdempotencyStore(IdempotencyStore):
                     key=key,
                     claim=claim,
                     now=now,
-                    stale_message=(
-                        f"Stale uncertain transition rejected for key={key} "
-                        f"fence={claim.fence}."
-                    ),
+                    stale_message=(f"Stale uncertain transition rejected for key={key} fence={claim.fence}."),
                 )
             conn.commit()
 
@@ -450,10 +419,7 @@ class SQLiteIdempotencyStore(IdempotencyStore):
                     key=key,
                     claim=claim,
                     now=now,
-                    stale_message=(
-                        f"Stale pre-effect abandon rejected for key={key} "
-                        f"fence={claim.fence}."
-                    ),
+                    stale_message=(f"Stale pre-effect abandon rejected for key={key} fence={claim.fence}."),
                 )
             conn.commit()
 
@@ -564,10 +530,7 @@ class SQLiteIdempotencyStore(IdempotencyStore):
             ).fetchone()
             if row is not None:
                 self._require_ledger_schema(row)
-            if (
-                row is None
-                or InvocationStatus(row["status"]) is not InvocationStatus.STARTED
-            ):
+            if row is None or InvocationStatus(row["status"]) is not InvocationStatus.STARTED:
                 conn.commit()
                 return False
             if bool(row["external_effect_may_have_started"]):
@@ -667,7 +630,7 @@ class SQLiteIdempotencyStore(IdempotencyStore):
         self,
         tenant_id: str,
         key: str,
-        lease_seconds: Optional[int] = None,
+        lease_seconds: int | None = None,
     ) -> None:
         lease = lease_seconds if lease_seconds is not None else 300
         owner_id = f"legacy-{uuid4().hex}"
@@ -715,7 +678,7 @@ class SQLiteIdempotencyStore(IdempotencyStore):
         self,
         tenant_id: str,
         key: str,
-    ) -> Optional[ToolExecutionResult[BaseModel]]:
+    ) -> ToolExecutionResult[BaseModel] | None:
         with self._connect() as conn:
             row = conn.execute(
                 """
