@@ -4,8 +4,9 @@
 
 from __future__ import annotations
 
-import pytest
+from unittest.mock import MagicMock
 
+import pytest
 from intergrax.applications._shared.integration_tool_profile import (
     apply_resolved_integration_tool_guardrails,
     extend_tool_profile_for_integration,
@@ -13,25 +14,26 @@ from intergrax.applications._shared.integration_tool_profile import (
 )
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.providers.security_scanner.trivy.bundle import create_trivy_security_scanner
-from intergrax.integrations.registry.presets import harness_security_stack, harness_sandbox_stack
+from intergrax.integrations.registry.presets import harness_sandbox_stack, harness_security_stack
 from intergrax.integrations.registry.profile import IntegrationProfile
-from intergrax.tools.providers.security.service import SECURITY_SCAN_TOOL_ID
-from intergrax.tools.providers.notify.service import NOTIFY_SEND_BATCH_TOOL_ID, NOTIFY_SCHEDULE_TOOL_ID
-from intergrax.tools.providers.storage.service import STORAGE_EXISTS_TOOL_ID
-from intergrax.tools.providers.records.service import RECORDS_COUNT_TOOL_ID
+from intergrax.runtime.integrations.contract_metadata import contract_for_category
 from intergrax.tools.providers.message_bus.bundle import MESSAGE_BUS_TOOL_IDS
 from intergrax.tools.providers.message_bus.service import (
     MESSAGE_BUS_ENQUEUE_TOOL_ID,
     MESSAGE_BUS_GET_STATUS_TOOL_ID,
     MESSAGE_BUS_PURGE_COMPLETED_TOOL_ID,
 )
-from intergrax.tools.registry.wiring import ToolWiringContext
+from intergrax.tools.providers.notify.service import NOTIFY_SCHEDULE_TOOL_ID, NOTIFY_SEND_BATCH_TOOL_ID
+from intergrax.tools.providers.records.service import RECORDS_COUNT_TOOL_ID
+from intergrax.tools.providers.security.service import SECURITY_SCAN_TOOL_ID
+from intergrax.tools.providers.storage.service import STORAGE_EXISTS_TOOL_ID
 from intergrax.tools.providers.workflow.service import (
     WORKFLOW_CANCEL_RUN_TOOL_ID,
     WORKFLOW_LIST_RUNS_TOOL_ID,
     WORKFLOW_TRIGGER_TOOL_ID,
 )
 from intergrax.tools.registry.profile import ToolProfile
+from intergrax.tools.registry.wiring import ToolWiringContext
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -151,11 +153,15 @@ def test_missing_resolved_message_bus_context_prunes_message_bus_tools() -> None
     assert "rag.retrieve" in profile.enabled
 
 
+def _prebuilt(category: IntegrationCategory) -> object:
+    return MagicMock(spec=contract_for_category(category.value))
+
+
 def test_t10_integration_tools_enabled_for_matching_categories() -> None:
     profile = IntegrationProfile(
-        object_storage=object(),
-        document_store=object(),
-        message_bus=object(),
+        object_storage=_prebuilt(IntegrationCategory.OBJECT_STORAGE),
+        document_store=_prebuilt(IntegrationCategory.DOCUMENT_STORE),
+        message_bus=_prebuilt(IntegrationCategory.MESSAGE_BUS),
     )
     tool_profile = extend_tool_profile_for_integration(ToolProfile(enabled=[]), profile)
     assert STORAGE_EXISTS_TOOL_ID in tool_profile.enabled

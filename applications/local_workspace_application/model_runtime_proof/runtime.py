@@ -222,7 +222,7 @@ def _compose_proof_runtime_session(
     environment_profile = build_local_workspace_host_environment(settings)
     llm_adapter: LLMAdapter | None = None
     if provider is not None:
-        llm_adapter = resolve_llm_adapter(environment_profile)
+        llm_adapter = resolve_llm_adapter(environment_profile, tenant_id=config.tenant_id)
 
     host = build_local_workspace_harness_host_runtime(
         settings=settings,

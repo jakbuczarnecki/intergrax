@@ -34,6 +34,7 @@ from intergrax.applications._shared.diagnostic_read_wiring import (
 )
 from intergrax.applications._shared.harness_host_composition import (
     resolve_harness_host_event_bus,
+    resolve_harness_host_plugin_bootstrap_target,
 )
 from intergrax.applications._shared.harness_host_runtime import HarnessHostRuntime
 from intergrax.applications._shared.plugin_bootstrap import bootstrap_application_plugins
@@ -580,7 +581,7 @@ def build_diag_final_product_host(
         if export_plugin is not None:
             bootstrap_application_plugins(
                 [export_plugin],
-                nexus_loop=runtime._internal_composition._orchestration_backend,  # noqa: SLF001
+                orchestration_host=resolve_harness_host_plugin_bootstrap_target(runtime),
             )
     if inject_violation:
         attach_retry_violation_injector(runtime, tenant_id=tenant_id)
@@ -603,18 +604,25 @@ def strict_diag_final_product_host(
     document_store: InMemoryDocumentStore,
     inject_violation: bool = True,
     tenant_id: str = STRICT_DIAG_FINAL_TENANT,
+    otlp_endpoint: str | None = None,
+    observability_export: ObservabilityExportOperatorConfig | None = None,
+    runtime_events_db: Path | None = None,
 ) -> Iterator[DiagFinalHostComposition]:
     """Sanctioned STRICT GCA serving session over ``document_store``.
 
-    OTLP uses the strict test recording transport (no network export). A session
-    binds exactly one tenant, the activated environment ``tenant_id``; a proof over
-    several tenants opens one session per tenant over the same ``document_store``,
-    each with its own ``tmp_path``.
+    OTLP uses the strict test recording transport (no network export) unless
+    ``otlp_endpoint`` names a real receiver; the host then exports to it through
+    the strict composition itself. ``observability_export`` additionally installs the
+    operator export plugin on the running host so its exporter health is observable.
+    A session binds exactly one tenant, the activated environment ``tenant_id``; a
+    proof over several tenants opens one session per tenant over the same
+    ``document_store``, each with its own ``tmp_path``. ``runtime_events_db`` lets a
+    restarted session reopen the event store of an earlier one.
     """
     with monkeypatch.context() as environment_patch:
         # The strict host keeps RuntimeEvents under one default path; each
         # session needs its own event store.
-        environment_patch.setenv(ENV_RUNTIME_EVENTS_DB, str(tmp_path / "runtime_events.db"))
+        environment_patch.setenv(ENV_RUNTIME_EVENTS_DB, str(runtime_events_db or tmp_path / "runtime_events.db"))
         if tenant_id != STRICT_DIAG_FINAL_TENANT:
             _deploy_gca_into_environment(environment_patch, tenant_id)
         with _strict_diag_final_session(
@@ -623,6 +631,8 @@ def strict_diag_final_product_host(
             document_store=document_store,
             inject_violation=inject_violation,
             tenant_id=tenant_id,
+            otlp_endpoint=otlp_endpoint,
+            observability_export=observability_export,
         ) as composition:
             yield composition
 
@@ -651,8 +661,10 @@ def _strict_diag_final_session(
     document_store: InMemoryDocumentStore,
     inject_violation: bool,
     tenant_id: str,
+    otlp_endpoint: str | None = None,
+    observability_export: ObservabilityExportOperatorConfig | None = None,
 ) -> Iterator[DiagFinalHostComposition]:
-    install_strict_serving_test_environment(monkeypatch, tmp_path)
+    install_strict_serving_test_environment(monkeypatch, tmp_path, otlp_endpoint=otlp_endpoint)
     session = _open_with_activation(
         tmp_path,
         environment=replace(_gca_environment(), application_environment_id=tenant_id),
@@ -676,15 +688,27 @@ def _strict_diag_final_session(
         try:
             if inject_violation:
                 attach_retry_violation_injector(runtime, tenant_id=tenant_id)
+            export_config = observability_export or ObservabilityExportOperatorConfig(enabled=False)
+            health_registry = ObservabilityExporterHealthRegistry()
+            if export_config.enabled:
+                export_plugin = build_observability_export_runtime_plugin(
+                    export_config,
+                    health_registry=health_registry,
+                )
+                if export_plugin is not None:
+                    bootstrap_application_plugins(
+                        [export_plugin],
+                        orchestration_host=resolve_harness_host_plugin_bootstrap_target(runtime),
+                    )
             with TestClient(app) as client:
                 yield DiagFinalHostComposition(
                     app=app,
                     client=client,
                     runtime=runtime,
                     document_store=document_store,
-                    observability_export=ObservabilityExportOperatorConfig(enabled=False),
-                    health_registry=ObservabilityExporterHealthRegistry(),
-                    exporter_id="otlp",
+                    observability_export=export_config,
+                    health_registry=health_registry,
+                    exporter_id=export_config.backend_id if export_config.enabled else "otlp",
                 )
         finally:
             runtime.close()

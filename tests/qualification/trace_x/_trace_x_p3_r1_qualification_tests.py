@@ -352,8 +352,12 @@ def test_txp3r1_q33_strong_typing_no_any_on_v2_identity() -> None:
 
 def test_txp3r1r1q1_q01_production_delta_zero() -> None:
     head = _git_head()
+    end = head
     if _git_is_ancestor(TRACE_X_P3_R1_R1_Q2_START_HEAD, head) and head != TRACE_X_P3_R1_R1_Q1_START_HEAD:
-        pytest.skip("Q1 zero-delta gate is historical after Q2 Branch B wiring")
+        # Historical after Q2 Branch B wiring: the Q1 scope ends where Q2 starts, so assert zero delta over
+        # Q1_START..Q2_START (Q1 must be an ancestor of Q2, otherwise the range is not the Q1 scope).
+        assert _git_is_ancestor(TRACE_X_P3_R1_R1_Q1_START_HEAD, TRACE_X_P3_R1_R1_Q2_START_HEAD)
+        end = TRACE_X_P3_R1_R1_Q2_START_HEAD
     baseline = TRACE_X_P3_R1_R1_Q1_START_HEAD
     subprocess.run(["git", "cat-file", "-e", f"{baseline}^{{commit}}"], cwd=_REPO, check=True)
     diff = subprocess.check_output(
@@ -362,6 +366,7 @@ def test_txp3r1r1q1_q01_production_delta_zero() -> None:
             "diff",
             "--name-only",
             baseline,
+            end,
             "--",
             "intergrax/",
             "applications/governed_contractor_application/host/",
@@ -685,7 +690,22 @@ def test_txp3r1r1_q30_frz_trc_06_readiness_evidence() -> None:
     )
 
     if os.environ.get("TRACE_X_P3_R1_R1_PASS2") != "1":
-        pytest.skip("Q30 requires Pass 2 session with Pass 1+2 observed nodeids")
+        # No Pass 2 session: execute the readiness gate nodeids in a child process instead of skipping.
+        from tests.qualification.trace_x._trace_x_nested_matrix_run import nodeids_not_passed
+        from tests.qualification.trace_x._trace_x_p3_r1_support import gate_required_nodeids
+
+        required = sorted(
+            {
+                nodeid
+                for gate_id in ENTERPRISE_AUDIT_MATRIX_GATE_IDS["FRZ-TRC-06 readiness"]
+                if gate_id != "TXP3R1R1-Q30"
+                for nodeid in gate_required_nodeids(P3_R1_R1_GATE_BY_ID[gate_id])
+            }
+        )
+        assert required
+        problems = nodeids_not_passed(required)
+        assert not problems, problems
+        return
     pass1_observed = load_pass1_observed_nodeids() or {
         normalize_pytest_nodeid(nodeid) for nodeid in PASS1_PASSED_NODEIDS
     }

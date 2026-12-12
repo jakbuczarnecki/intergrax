@@ -38,12 +38,19 @@ from local_workspace_application.host.environment_profile import (
 )
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
-from local_workspace_application.tests.lkw_test_composition import lkw_strict_host  # noqa: F401
+from local_workspace_application.tests.lkw_test_composition import (
+    lkw_admitting_trust_admission,  # noqa: F401
+    lkw_strict_host,  # noqa: F401
+)
 from local_workspace_application.workspaces.document_store_factory import (
     resolve_lkw_runtime_document_store,
 )
 
-pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.usefixtures("lkw_strict_host")]
+pytestmark = [
+    pytest.mark.unit,
+    pytest.mark.gate,
+    pytest.mark.usefixtures("lkw_strict_host", "lkw_admitting_trust_admission"),
+]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _PRODUCTION_GUARD_PATHS = (

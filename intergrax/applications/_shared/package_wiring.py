@@ -23,6 +23,7 @@ from intergrax.applications._shared.registry_projection_authority_resolver impor
 from intergrax.applications._shared.registry_snapshot import HarnessRegistrySnapshot
 from intergrax.applications._shared.roster_agent_contract_authority import (
     ContractAuthority,
+    ManifestAgentContractAuthority,
     RosterAgentContractAuthority,
     StrictAgentContractAuthorityError,
     resolve_roster_agent_contract,
@@ -316,13 +317,27 @@ def collect_application_dependencies(
     """Collect direct dependencies from manifest and resolved environment."""
     dependencies: list[ApplicationDependency] = []
 
-    requires_revision_authority = (
-        contract_authority is None
-        and env.execution_mode is ExecutionMode.STRICT
-        and env.application_profile is ApplicationProfile.PRODUCT
+    strict_product = (
+        env.execution_mode is ExecutionMode.STRICT and env.application_profile is ApplicationProfile.PRODUCT
     )
+    requires_revision_authority = contract_authority is None and strict_product
     import_policy = import_policy_for_environment(env)
     for binding in manifest.enabled_agents():
+        reference_only = binding.agent_type is None and binding.import_path is None
+        authority_has_no_snapshot = contract_authority is None or (
+            isinstance(contract_authority, ManifestAgentContractAuthority)
+            and resolve_binding_contract_id(binding) not in contract_authority.contracts_by_id
+        )
+        if reference_only and authority_has_no_snapshot and not strict_product:
+            # Contract-id-only reference: no agent code, so no version to pin.
+            dependencies.append(
+                ApplicationDependency(
+                    kind=ApplicationDependencyKind.AGENT,
+                    ref=resolve_binding_contract_id(binding),
+                    version_constraint="*",
+                ),
+            )
+            continue
         contract = resolve_roster_agent_contract(
             binding,
             contract_authority=contract_authority,

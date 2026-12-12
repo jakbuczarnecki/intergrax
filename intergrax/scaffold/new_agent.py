@@ -365,7 +365,7 @@ def _readme(slug: str, class_name: str, capabilities: list[str], *, pattern: str
 
         **Architecture:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · **Plan:** \
 [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) · **ADRs:** \
-[`docs/project/technical/adr/README.md`](docs/project/technical/adr/README.md)
+[`docs/adr/README.md`](docs/adr/README.md)
 
         Full process: \
 [`docs/project/technical/guides/AGENT_CREATION_GUIDE.md`](../../docs/project/technical/guides/AGENT_CREATION_GUIDE.md)

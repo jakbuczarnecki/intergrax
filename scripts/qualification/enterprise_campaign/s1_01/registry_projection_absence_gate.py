@@ -50,7 +50,7 @@ class _CtorVisitor(ast.NodeVisitor):
 
     def visit_Call(self, node: ast.Call) -> None:  # noqa: N802
         func = node.func
-        name = func.id if isinstance(func, ast.Name) else getattr(func, "attr", None)
+        name = func.id if isinstance(func, ast.Name) else func.attr if isinstance(func, ast.Attribute) else None
         if name == PRODUCED_TYPE:
             self.sites.append((node.lineno, self.stack[-1] if self.stack else None))
         self.generic_visit(node)

@@ -39,12 +39,13 @@ from intergrax.runtime.observability.document_store_causal_evidence_persistence 
 )
 from intergrax.skills import skill_execution_pinning_wiring as skill_pinning
 from intergrax.skills.execution_pinning_persistence import DocumentStoreSkillExecutionPinningStore
+from testing_support.composed_trust_admission_stub import with_admitting_trust_admission
 from testing_support.cross_process_spine.durable_document_store import SqliteFileDocumentStore
 from testing_support.mcp_ac3_strict_product_memory_test_wiring import (
     apply_strict_product_memory_test_patches,
 )
 
-from local_workspace_application.host import continuation_state, host_runtime_composition
+from local_workspace_application.host import background_worker_main, continuation_state, host_runtime_composition
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.serving.tenant_authority import (
     LkwTenantAuthority,
@@ -198,6 +199,17 @@ def lkw_strict_host(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
     yield LKW_TEST_HOST_TENANT_ID
     for runtime in built:
         runtime.close()
+
+
+@pytest.fixture
+def lkw_admitting_trust_admission(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Compose a stub trust admission: the reference launcher refuses NOT_COMPOSED (W-09)."""
+    compose = background_worker_main.create_reference_production_process_composition
+    monkeypatch.setattr(
+        background_worker_main,
+        "create_reference_production_process_composition",
+        lambda: with_admitting_trust_admission(compose()),
+    )
 
 
 class ResolvedMaterialTestFactory:

@@ -1,0 +1,35 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- .venv\Scripts\python.exe
+cachedir: build\pytest\52816-65dd5390\pytest-cache
+rootdir: D:\Projekty\intergrax\.claude\worktrees\agent-a514d0aac85e6c529
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 24 items
+
+tests/qualification/control_planes/ctrl_x/test_ctrl_x_r2_security_baseline.py::test_r2_sec_baseline_matrix_covers_fifteen_historic_failures PASSED [  4%]
+tests/qualification/control_planes/ctrl_x/test_ctrl_x_r2_security_baseline.py::test_r2_sec_baseline_historic_node_ids_still_resolve_to_tests PASSED [  8%]
+tests/qualification/control_planes/ctrl_x/test_ctrl_x_r2_security_baseline.py::test_r2_sec_baseline_resolution_negative_control PASSED [ 12%]
+tests/unit/architecture/test_rw_bnd05_provider_switch_gate_negative_control.py::test_seeded_provider_import_outside_closed_list_is_reported PASSED [ 16%]
+tests/unit/architecture/test_rw_bnd05_provider_switch_gate_negative_control.py::test_seeded_closed_list_module_and_clean_modules_are_not_outside PASSED [ 20%]
+tests/unit/architecture/test_rw_bnd05_provider_switch_gate_negative_control.py::test_documented_blind_spots_stay_invisible_to_the_gate PASSED [ 25%]
+tests/unit/architecture/test_rw_bnd05_provider_switch_gate.py::test_application_docker_runtime_context_mirror_segments[parts0-True] PASSED [ 29%]
+tests/unit/architecture/test_rw_bnd05_provider_switch_gate.py::test_application_docker_runtime_context_mirror_segments[parts1-False] PASSED [ 33%]
+tests/unit/architecture/test_rw_bnd05_provider_switch_gate.py::test_application_docker_runtime_context_mirror_segments[parts2-False] PASSED [ 37%]
+tests/unit/architecture/test_rw_bnd05_provider_switch_gate.py::test_application_docker_runtime_context_mirror_segments[parts3-False] PASSED [ 41%]
+tests/unit/architecture/test_rw_bnd05_provider_switch_gate.py::test_application_docker_runtime_context_mirror_segments[parts4-False] PASSED [ 45%]
+tests/unit/architecture/test_rw_bnd05_provider_switch_gate.py::test_non_mirror_modules_with_provider_imports_remain_in_scan_scope PASSED [ 50%]
+tests/unit/architecture/test_rw_bnd05_provider_switch_gate.py::test_closed_list_has_the_ratified_class_counts PASSED [ 54%]
+tests/unit/architecture/test_rw_bnd05_provider_switch_gate.py::test_nt_bnd_05_2_provider_imports_stay_on_the_closed_list PASSED [ 58%]
+tests/unit/runtime/nexus/test_dw1_a4_015_production_mode_posture_probe.py::test_control_router_applies_the_loop_posture PASSED [ 62%]
+tests/unit/runtime/nexus/test_dw1_a4_015_production_mode_posture_probe.py::test_planner_classifier_and_retry_query_the_registry_with_the_default_posture PASSED [ 66%]
+tests/unit/runtime/nexus/test_dw1_a4_015_production_mode_posture_probe.py::test_llm_plan_builder_lists_routable_agents_with_a_hard_coded_posture PASSED [ 70%]
+tests/unit/runtime/nexus/test_dw1_a4_015_production_mode_posture_probe.py::test_uaep_kernel_session_of_a_production_loop_carries_the_default_posture PASSED [ 75%]
+tests/unit/runtime/nexus/test_dw1_a4_015_production_mode_posture_probe.py::test_strict_profile_task_memory_wiring_reads_the_ambient_environment PASSED [ 79%]
+tests/unit/runtime/nexus/test_dw1_a4_015_production_mode_posture_probe.py::test_default_call_shape_of_runtime_event_wiring_reads_the_ambient_environment PASSED [ 83%]
+tests/unit/architecture/test_dw1_a4_039_proof_receipt_name_separation.py::test_the_four_definitions_exist_and_are_the_only_ones PASSED [ 87%]
+tests/unit/architecture/test_dw1_a4_039_proof_receipt_name_separation.py::test_the_two_receipt_models_have_distinct_schemas PASSED [ 91%]
+tests/unit/architecture/test_dw1_a4_039_proof_receipt_name_separation.py::test_no_caller_mixes_the_two_receipt_families PASSED [ 95%]
+tests/unit/architecture/test_dw1_a4_039_proof_receipt_name_separation.py::test_negative_control_seeded_mixed_caller_is_reported PASSED [100%]
+
+============================= 24 passed in 42.15s =============================

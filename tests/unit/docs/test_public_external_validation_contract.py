@@ -13,12 +13,18 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 EVALUATION_GUIDE_PATH = REPO_ROOT / "docs" / "project" / "builders" / "EVALUATION_GUIDE.md"
-PROTOCOL_PATH = REPO_ROOT / "docs" / "project" / "maintainers" / "public-adoption" / "EXTERNAL_READER_VALIDATION_PROTOCOL.md"
-LAUNCH_CHECKLIST_PATH = REPO_ROOT / "docs" / "project" / "maintainers" / "public-adoption" / "PUBLIC_LAUNCH_CHECKLIST.md"
+PROTOCOL_PATH = (
+    REPO_ROOT / "docs" / "project" / "maintainers" / "public-adoption" / "EXTERNAL_READER_VALIDATION_PROTOCOL.md"
+)
+LAUNCH_CHECKLIST_PATH = (
+    REPO_ROOT / "docs" / "project" / "maintainers" / "public-adoption" / "PUBLIC_LAUNCH_CHECKLIST.md"
+)
 PX_ROADMAP_PATH = REPO_ROOT / "docs" / "project" / "overview" / "PUBLIC_PRODUCT_EXPERIENCE_ROADMAP.md"
 OUTREACH_KIT_PATH = REPO_ROOT / "docs" / "project" / "maintainers" / "public-adoption" / "OUTREACH_KIT.md"
 PUBLIC_ADOPTION_INDEX_PATH = REPO_ROOT / "docs" / "project" / "maintainers" / "public-adoption" / "README.md"
-PUBLIC_ARCHITECTURE_PATH = REPO_ROOT / "docs" / "project" / "maintainers" / "public-adoption" / "PUBLIC_DOCUMENTATION_ARCHITECTURE.md"
+PUBLIC_ARCHITECTURE_PATH = (
+    REPO_ROOT / "docs" / "project" / "maintainers" / "public-adoption" / "PUBLIC_DOCUMENTATION_ARCHITECTURE.md"
+)
 README_PATH = REPO_ROOT / "README.md"
 FAQ_PATH = REPO_ROOT / "docs" / "project" / "overview" / "FAQ.md"
 WHY_PATH = REPO_ROOT / "docs" / "project" / "overview" / "WHY_INTERGRAX.md"
@@ -29,9 +35,7 @@ PROOFS_PATH = REPO_ROOT / "docs" / "project" / "proofs" / "PROOFS.md"
 PARTNERS_PATH = REPO_ROOT / "docs" / "project" / "community" / "PARTNERS.md"
 COLLABORATION_PATH = REPO_ROOT / "docs" / "project" / "community" / "COLLABORATION.md"
 LICENSE_PATH = REPO_ROOT / "LICENSE"
-LKW_PROOF_PATH = (
-    REPO_ROOT / "applications" / "local_workspace_application" / "docs" / "proof" / "LKW_PLATFORM_PROOF.md"
-)
+LKW_PROOF_PATH = REPO_ROOT / "applications" / "local_workspace_application" / "docs" / "proof" / "LKW_PLATFORM_PROOF.md"
 TOKEN_GUIDE_PATH = REPO_ROOT / "docs" / "project" / "capabilities" / "token_optimization" / "README.md"
 
 _LEGAL_HEADER = (
@@ -39,6 +43,14 @@ _LEGAL_HEADER = (
     "© Artur Czarnecki. All rights reserved.\n"
     "Intergrax is source-available under the Intergrax Evaluation and Collaboration License 1.0.\n"
     "See LICENSE for permitted evaluation, collaboration, and contribution use.\n"
+    "-->"
+)
+
+_PROPRIETARY_LEGAL_HEADER = (
+    "<!--\n"
+    "© Artur Czarnecki. All rights reserved.\n"
+    "Intergrax is proprietary, source-visible software. No general use license is granted.\n"
+    "See LICENSE. This notice does not claim ownership of third-party or contributor-owned materials.\n"
     "-->"
 )
 
@@ -55,6 +67,7 @@ _H1_BY_PATH = {
     LAUNCH_CHECKLIST_PATH: "# Intergrax Public Launch Checklist",
     OUTREACH_KIT_PATH: "# Intergrax Outreach Kit",
 }
+
 
 def _does_not_mean_list_pattern(claim: str) -> re.Pattern[str]:
     return re.compile(rf"\bdoes not mean:[^.!?]*\b{claim}\b")
@@ -369,17 +382,10 @@ def _assert_no_positive_forbidden_claim(text: str, path_name: str) -> None:
     for unit in _claim_units(text):
         normalized_unit = _normalize_claims_text(unit)
         for positive_re, negative_res in _FORBIDDEN_CLAIM_RULES:
-            covered = [
-                match.span()
-                for negative_re in negative_res
-                for match in negative_re.finditer(normalized_unit)
-            ]
+            covered = [match.span() for negative_re in negative_res for match in negative_re.finditer(normalized_unit)]
             for match in positive_re.finditer(normalized_unit):
                 if not _span_covered(match.span(), covered):
-                    raise AssertionError(
-                        f"{path_name}: positive forbidden claim "
-                        f"{match.group()!r} in unit: {unit!r}"
-                    )
+                    raise AssertionError(f"{path_name}: positive forbidden claim {match.group()!r} in unit: {unit!r}")
 
 
 def _through_at_a_glance(text: str) -> str:
@@ -416,7 +422,8 @@ def launch_text() -> str:
 def test_files_and_legal_headers() -> None:
     for path in _PRINCIPAL_DOCS:
         assert path.is_file(), f"Missing document: {path}"
-        assert _read(path).startswith(_LEGAL_HEADER), f"Missing legal header in {path.name}"
+        header = _PROPRIETARY_LEGAL_HEADER if path == EVALUATION_GUIDE_PATH else _LEGAL_HEADER
+        assert _read(path).startswith(header), f"Missing legal header in {path.name}"
 
 
 def test_h1_titles() -> None:
@@ -439,7 +446,10 @@ def test_no_fictional_completion_claim(protocol_text: str, evaluation_text: str)
 
 def test_reviewer_cohorts(protocol_text: str) -> None:
     section = protocol_text
-    assert "minimum of **five completed independent sessions**" in section or "minimum of five completed independent sessions" in _normalize(section)
+    assert (
+        "minimum of **five completed independent sessions**" in section
+        or "minimum of five completed independent sessions" in _normalize(section)
+    )
     for phrase in (
         "at least 2",
         "Technical readers unfamiliar",
@@ -534,7 +544,7 @@ def test_evaluation_guide_positioning(evaluation_text: str) -> None:
     opening = evaluation_text[: evaluation_text.find("## What does a bounded evaluation mean?")]
     norm = _normalize(opening)
     for phrase in (
-        "source-available",
+        "proprietary, source-visible",
         "active r&d",
         "active reference product",
         "backend product alpha",
@@ -636,9 +646,7 @@ def test_launch_checklist_readiness(launch_text: str) -> None:
         assert state in launch_text, f"Launch checklist missing readiness state: {state}"
     assert "Wave 1 preparation is not authorized" in launch_text
     assert "does not mean external validation is complete" in norm
-    assert "checklist completion does not conduct sessions" in norm or (
-        "no fictional session" in norm
-    )
+    assert "checklist completion does not conduct sessions" in norm or ("no fictional session" in norm)
 
 
 def test_pre_px13_gate_blocks_external_validation() -> None:
@@ -646,12 +654,12 @@ def test_pre_px13_gate_blocks_external_validation() -> None:
     roadmap_norm = _normalize(roadmap_text)
     gate = _extract_h2_section(
         roadmap_text,
-        "PRE-PX13 — Product, Proof & Public Experience Completion Gate",
+        "PRE-PX13 - Product, Proof & Public Experience Completion Gate",
     )
     gate_norm = _normalize(gate)
 
-    assert "Current program gate | PRE-PX13 — IN_PROGRESS" in roadmap_text
-    assert "Next external phase | PX-13 — BLOCKED_ON_PRE_PX13_COMPLETION" in roadmap_text
+    assert "Current program gate | PRE-PX13 - IN_PROGRESS" in roadmap_text
+    assert "Next external phase | PX-13 - BLOCKED_ON_PRE_PX13_COMPLETION" in roadmap_text
     assert "External reader validation | NOT_STARTED" in roadmap_text
     assert "## PX-12" in roadmap_text and "Status:** ACCEPTED / CLOSED" in roadmap_text
     assert "**Status:** NOT_STARTED / BLOCKED_ON_PRE_PX13_COMPLETION" in roadmap_text
@@ -702,7 +710,10 @@ def test_maintainer_index_synchronization() -> None:
     assert "External reader validation" in text
     assert "NOT_STARTED" in text
     assert "PUBLIC_DOCUMENTATION_MAP.md" in text
-    assert "not the default first-contact path" in text.lower() or "not a normal external first-contact route" in text.lower()
+    assert (
+        "not the default first-contact path" in text.lower()
+        or "not a normal external first-contact route" in text.lower()
+    )
 
 
 def test_architecture_synchronization() -> None:
@@ -889,9 +900,7 @@ _MIXED_FORBIDDEN_CLAIM_MUTATIONS = (
     "- Commercial validation is incomplete, but Intergrax is production-ready.",
 )
 
-_MIXED_ALLOWED_CLAIM_MUTATIONS = (
-    "| Production status | Intergrax is not production-ready |",
-)
+_MIXED_ALLOWED_CLAIM_MUTATIONS = ("| Production status | Intergrax is not production-ready |",)
 
 
 @pytest.mark.parametrize("text", _POSITIVE_FORBIDDEN_CLAIM_MUTATIONS)

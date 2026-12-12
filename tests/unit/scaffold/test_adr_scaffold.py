@@ -8,11 +8,9 @@ import tempfile
 from pathlib import Path
 
 import pytest
-
 from intergrax.scaffold.adr_templates import (
     ADR_README,
     ADR_TEMPLATE,
-    write_agent_adr_scaffold,
     write_application_adr_scaffold,
     write_harness_adr_scaffold,
 )
@@ -21,6 +19,7 @@ from intergrax.scaffold.new_agent import create_agent
 from intergrax.scaffold.new_application import create_application
 
 REPO = Path(__file__).resolve().parents[3]
+HARNESS_ADR = REPO / "docs" / "project" / "technical" / "adr"
 
 AGENTS_WITH_ADR = (
     "boundary_demo",
@@ -76,11 +75,11 @@ def test_application_adr_scaffold_present(app_pkg: str) -> None:
 
 
 def test_harness_adr_scaffold_present() -> None:
-    _assert_adr_scaffold(REPO / "docs" / "adr", label="docs/project/technical/adr")
-    readme = (REPO / "docs" / "adr" / ADR_README).read_text(encoding="utf-8")
+    _assert_adr_scaffold(HARNESS_ADR, label="docs/project/technical/adr")
+    readme = (HARNESS_ADR / ADR_README).read_text(encoding="utf-8")
     assert "ADR-FLOW-001" in readme
     assert "entries/" in readme
-    assert (REPO / "docs" / "adr" / "entries").is_dir()
+    assert (HARNESS_ADR / "entries").is_dir()
 
 
 def test_agent_scaffold_emits_adr_directory() -> None:
