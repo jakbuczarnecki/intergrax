@@ -57,7 +57,9 @@ REASON = {
 }
 # Historical counts that must be identical before and after (they are properties of the ingest, not of state).
 HISTORICAL_KEYS = ("record_type", "register_class")
-CLOSED_KEEPS = ("closure_evidence", "reviewed_by", "independent_audit_ref")
+# register_schema.json requires closure_evidence, closed_at_sha, closed_by and reviewed_by for CLOSED; the closed rows
+# also carry independent_audit_ref (first verdict, F2).
+CLOSED_KEEPS = ("closure_evidence", "closed_at_sha", "closed_by", "reviewed_by", "independent_audit_ref")
 
 
 def _git(*args):
@@ -136,7 +138,7 @@ def violations(table, before, after):
         ):
             bad.append(f"{i}: TRIAGED with a missing criterion")
         if t["state_after"] == "CLOSED" and not t["closed_evidence_kept"]:
-            bad.append(f"{i}: CLOSED without closure_evidence, reviewed_by or independent_audit_ref")
+            bad.append(f"{i}: CLOSED without a schema-required field or independent_audit_ref")
         if t["state_after"] == "INGESTED":
             if t["reason"] != reason_text(t["blockers_recomputed"]):
                 bad.append(f"{i}: INGESTED reason does not match the blockers")
@@ -160,7 +162,7 @@ def live_violations(rows, original_ids, templates=frozenset()):
         bad.append(f"{missing}: original row missing from the live register")
     for r in rows:
         if r["lifecycle_state"] == "CLOSED" and not all(r.get(k) for k in CLOSED_KEEPS):
-            bad.append(f"{r['reg_id']}: CLOSED without closure_evidence, reviewed_by or independent_audit_ref")
+            bad.append(f"{r['reg_id']}: CLOSED without a schema-required field or independent_audit_ref")
         if r["lifecycle_state"] not in GATED:
             continue
         gate = triage_blockers(r, templates)

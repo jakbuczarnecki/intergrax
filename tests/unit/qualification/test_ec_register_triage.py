@@ -145,3 +145,18 @@ def test_template_match_ignores_whitespace_and_case() -> None:
 @pytest.mark.parametrize("placeholder", ["TBD", " tbd ", "n/a", "-", "???", "TODO"])
 def test_placeholder_is_not_a_closure_condition(placeholder: str) -> None:
     assert gate.triage_blockers(_row(closure_condition=placeholder)) == ["CLOSURE_CONDITION_TEMPLATE"]
+
+
+@pytest.mark.parametrize("placeholder", ["tbd.", "TBD;", "n/a.", "tba ... "])
+def test_placeholder_with_trailing_punctuation_is_not_a_closure_condition(placeholder: str) -> None:
+    assert gate.triage_blockers(_row(closure_condition=placeholder)) == ["CLOSURE_CONDITION_TEMPLATE"]
+
+
+def test_template_without_its_final_period_is_still_a_template() -> None:
+    templates = gate.template_texts(
+        [_row(closure_condition=_TEMPLATE_TEXT + ".", closure_condition_basis="TEMPLATE_BY_TRACK")]
+    )
+    row = _row(closure_condition=_TEMPLATE_TEXT, closure_condition_basis="WP12 (generic closure text)")
+    assert gate.triage_blockers(row, templates) == ["CLOSURE_CONDITION_TEMPLATE"]
+    code_fix = _row(closure_condition=_CODE_FIX_TEXT.rstrip("."), closure_condition_basis="WP12 (generic closure text)")
+    assert gate.triage_blockers(code_fix, gate.template_texts([])) == ["CLOSURE_CONDITION_TEMPLATE"]

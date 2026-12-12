@@ -156,3 +156,11 @@ def test_negative_live_closed_row_without_evidence_fails() -> None:
     victim = next(r for r in after if r["lifecycle_state"] == "CLOSED")
     victim["reviewed_by"] = ""
     assert any("CLOSED without" in v for v in mod.live_violations(after, [r["reg_id"] for r in after]))
+
+
+def test_negative_live_closed_row_without_schema_required_sha_or_closer_fails() -> None:
+    for key in ("closed_at_sha", "closed_by"):
+        _table, _before, after = _data()
+        victim = next(r for r in after if r["lifecycle_state"] == "CLOSED")
+        victim[key] = ""
+        assert any("CLOSED without" in v for v in mod.live_violations(after, [r["reg_id"] for r in after])), key

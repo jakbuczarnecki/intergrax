@@ -1,7 +1,7 @@
 # ECS-S3-15 Evidence-debt disposition closure
 
 Specification: `docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md` (ECS-S3-15, R14; V-DSP, V-AUD).
-Status: corrected after a FAIL verdict. **The third independent verdict is pending and is not claimed.** (Verdict 1 and verdict 2 were FAIL; both files are kept unchanged.)
+Status: corrected after two FAIL verdicts. Verdict records (each file is kept unchanged and carries its own result and reviewed revision): verdict 1 FAIL (`V_AUD_INDEPENDENT_VERIFICATION.md`), verdict 2 FAIL (`V_AUD_INDEPENDENT_VERIFICATION_2.md`), verdict 3 PASS on `d40339827aab8cc7da1346975e0eafba3917759b` (`V_AUD_INDEPENDENT_VERIFICATION_3.md`). Verdict 3 was written by the same reviewer session as verdict 2, so it is not relied on alone: a fresh independent reviewer judges the corrected revision in a separate verdict file that carries its own result and bound revision. This file states no result for that review.
 Acceptance still needs it.
 
 ## 0. First verdict and this correction
@@ -135,6 +135,17 @@ edit or weaken the counter, and the counter stays red.
 ## 7. Not proven
 
 - The "before" register is already after the earlier EC-14 gate run, so the delta shows no move from all-INGESTED to 195 TRIAGED.
-- The third independent verdict is pending and not claimed.
+- Acceptance is read from the verdict files, each against its own bound revision; this document claims none of them.
 - 924 rows remain INGESTED by design; resolving them needs owner, rating, impact, track, closure and audit decisions that
   are outside this item.
+
+## 8. Later corrections (after verdict 3)
+
+- N6: closure texts are compared after removing trailing punctuation, so `tbd.` is a placeholder and a template without its
+  final period is still a template. Limit (kept, stated): the comparison is exact after normalisation; a template with one
+  changed word is not detected, and no fuzzy matching is attempted.
+- The live CLOSED-row check also requires `closed_at_sha` and `closed_by`, because `register_schema.json` requires
+  `closure_evidence`, `closed_at_sha`, `closed_by` and `reviewed_by` for CLOSED. All 35 live CLOSED rows already hold them; no row fails
+  and none was edited.
+- No row changes state because of these two corrections: the gate check, the pinned outputs and the ECS-S3-14 check are
+  unchanged after them, and the register was not rewritten. Counts stay pinned 143 / 924 / 6 and live 127 / 911 / 35.

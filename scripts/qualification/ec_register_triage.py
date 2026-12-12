@@ -35,8 +35,11 @@ _PLACEHOLDERS = frozenset(
 
 
 def normalize_text(text: object) -> str:
-    """Compare closure texts ignoring whitespace and letter case."""
-    return " ".join(str(text or "").lower().split())
+    """Compare closure texts ignoring whitespace, letter case and trailing punctuation.
+
+    Limit: this is an exact comparison after normalisation; a template with a changed word is not detected.
+    """
+    return " ".join(str(text or "").lower().split()).rstrip(" .;:,!?")
 
 
 def template_texts(rows: Sequence[Row]) -> frozenset[str]:
