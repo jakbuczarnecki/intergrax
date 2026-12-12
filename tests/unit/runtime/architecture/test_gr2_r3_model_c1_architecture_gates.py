@@ -8,7 +8,6 @@ import ast
 from pathlib import Path
 
 import pytest
-
 from tests.unit.runtime.architecture.gr2_r3_model_c1_ast import (
     ArchitectureViolation,
     collect_forbidden_authority_resolution_calls,
@@ -22,6 +21,7 @@ from tests.unit.runtime.architecture.gr2_r3_model_c1_ast import (
 )
 from tests.unit.runtime.architecture.gr2_r3_model_c1_gate_policy import (
     AUTHORITY_RESOLUTION_ALLOWLIST,
+    EXECUTION_RUNTIME_IMPORT_ALLOWLIST,
     INTERNAL_ROOT_ENGINE_ALLOWLIST,
     LEGACY_EXECUTE_ROOT_TASK_IMPORT_ALLOWLIST,
     LEGACY_UNIFIED_TASK_RUNNER_IMPORT_ALLOWLIST,
@@ -30,7 +30,7 @@ from tests.unit.runtime.architecture.gr2_r3_model_c1_gate_policy import (
     TEST_TREE_PREFIXES,
 )
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 
 def _rel(path: Path) -> str:
@@ -69,9 +69,7 @@ def _messages(violations: list[ArchitectureViolation]) -> list[str]:
     return [v.as_message() for v in violations]
 
 
-def _scan_production(
-    collector, allowlist: frozenset[str]
-) -> list[ArchitectureViolation]:
+def _scan_production(collector, allowlist: frozenset[str]) -> list[ArchitectureViolation]:
     found: list[ArchitectureViolation] = []
     for path in _iter_production_python_files():
         rel = _rel(path)
@@ -127,7 +125,7 @@ def test_production_has_no_unauthorized_execution_facade_root_execute() -> None:
 def test_production_has_no_unauthorized_execution_runtime_imports() -> None:
     violations = _scan_production(
         collect_forbidden_execution_runtime_imports,
-        INTERNAL_ROOT_ENGINE_ALLOWLIST,
+        EXECUTION_RUNTIME_IMPORT_ALLOWLIST,
     )
     assert violations == []
 
@@ -165,11 +163,7 @@ def test_gate_detects_direct_executionruntime_instance_execute() -> None:
     )
     _, tree, rel = _parse_fixture(source)
     violations = collect_forbidden_root_engine_execute_calls(tree, rel_path=rel)
-    assert violations == [
-        ArchitectureViolation(
-            rel, 4, "ROOT_RUNTIME_EXECUTE", "ExecutionRuntime.execute()"
-        )
-    ]
+    assert violations == [ArchitectureViolation(rel, 4, "ROOT_RUNTIME_EXECUTE", "ExecutionRuntime.execute()")]
 
 
 def test_gate_detects_inline_executionruntime_execute() -> None:
@@ -180,11 +174,7 @@ def test_gate_detects_inline_executionruntime_execute() -> None:
     )
     _, tree, rel = _parse_fixture(source)
     violations = collect_forbidden_root_engine_execute_calls(tree, rel_path=rel)
-    assert violations == [
-        ArchitectureViolation(
-            rel, 3, "ROOT_RUNTIME_EXECUTE", "ExecutionRuntime.execute()"
-        )
-    ]
+    assert violations == [ArchitectureViolation(rel, 3, "ROOT_RUNTIME_EXECUTE", "ExecutionRuntime.execute()")]
 
 
 def test_gate_detects_execution_facade_instance_execute() -> None:
@@ -196,9 +186,7 @@ def test_gate_detects_execution_facade_instance_execute() -> None:
     )
     _, tree, rel = _parse_fixture(source)
     violations = collect_forbidden_root_engine_execute_calls(tree, rel_path=rel)
-    assert violations == [
-        ArchitectureViolation(rel, 4, "ROOT_FACADE_EXECUTE", "Execution.execute()")
-    ]
+    assert violations == [ArchitectureViolation(rel, 4, "ROOT_FACADE_EXECUTE", "Execution.execute()")]
 
 
 def test_gate_detects_inline_execution_facade_execute() -> None:
@@ -209,9 +197,7 @@ def test_gate_detects_inline_execution_facade_execute() -> None:
     )
     _, tree, rel = _parse_fixture(source)
     violations = collect_forbidden_root_engine_execute_calls(tree, rel_path=rel)
-    assert violations == [
-        ArchitectureViolation(rel, 3, "ROOT_FACADE_EXECUTE", "Execution.execute()")
-    ]
+    assert violations == [ArchitectureViolation(rel, 3, "ROOT_FACADE_EXECUTE", "Execution.execute()")]
 
 
 def test_gate_detects_executionruntime_alias_instance_execute() -> None:
@@ -223,28 +209,21 @@ def test_gate_detects_executionruntime_alias_instance_execute() -> None:
     )
     _, tree, rel = _parse_fixture(source)
     violations = collect_forbidden_root_engine_execute_calls(tree, rel_path=rel)
-    assert violations == [
-        ArchitectureViolation(
-            rel, 4, "ROOT_RUNTIME_EXECUTE", "ExecutionRuntime.execute()"
-        )
-    ]
+    assert violations == [ArchitectureViolation(rel, 4, "ROOT_RUNTIME_EXECUTE", "ExecutionRuntime.execute()")]
 
 
 def test_gate_detects_root_execution_options_construction() -> None:
     source = "def bypass():\n    RootExecutionOptions(authority=object())\n"
     _, tree, rel = _parse_fixture(source)
     violations = collect_forbidden_root_construction_calls(tree, rel_path=rel)
-    assert violations == [
-        ArchitectureViolation(
-            rel, 2, "FORBIDDEN_ROOT_CONSTRUCTION", "RootExecutionOptions()"
-        )
-    ]
+    assert violations == [ArchitectureViolation(rel, 2, "FORBIDDEN_ROOT_CONSTRUCTION", "RootExecutionOptions()")]
 
 
 def test_gate_detects_direct_intake_construction() -> None:
     source = (
         "def bypass():\n"
-        "    CanonicalExecutionIntakeRequest(payload=object(), trusted_parent_execution_authority=object(), admitted_governance_identity=object())\n"
+        "    CanonicalExecutionIntakeRequest(payload=object(), trusted_parent_execution_authority=object(),"
+        " admitted_governance_identity=object())\n"
     )
     _, tree, rel = _parse_fixture(source)
     violations = collect_forbidden_root_construction_calls(tree, rel_path=rel)
@@ -295,12 +274,8 @@ def test_gate_detects_forbidden_legacy_production_caller() -> None:
         "from intergrax.runtime.execution.orchestration import execute_root_task\n"
     )
     _, tree, rel = _parse_fixture(source, "synthetic_production_legacy_caller.py")
-    runner_violations = collect_forbidden_unified_task_runner_imports(
-        tree, rel_path=rel
-    )
-    root_violations = collect_forbidden_legacy_execute_root_task_imports(
-        tree, rel_path=rel
-    )
+    runner_violations = collect_forbidden_unified_task_runner_imports(tree, rel_path=rel)
+    root_violations = collect_forbidden_legacy_execute_root_task_imports(tree, rel_path=rel)
     assert runner_violations == [
         ArchitectureViolation(
             rel,
@@ -326,13 +301,9 @@ def test_gate_allows_certified_harness_unified_task_runner_import() -> None:
     tree = ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
     assert rel in LEGACY_UNIFIED_TASK_RUNNER_IMPORT_ALLOWLIST
     raw = collect_forbidden_unified_task_runner_imports(tree, rel_path=rel)
-    assert raw == [
-        ArchitectureViolation(
-            rel,
-            51,
-            "FORBIDDEN_LEGACY_UNIFIED_TASK_RUNNER_IMPORT",
-            "UnifiedTaskRunner",
-        )
+    # Pin rule, path and symbol and exactly one import; the line number is deliberately not asserted.
+    assert [(v.path, v.rule, v.symbol) for v in raw] == [
+        (rel, "FORBIDDEN_LEGACY_UNIFIED_TASK_RUNNER_IMPORT", "UnifiedTaskRunner")
     ]
     assert (
         _scan_production(

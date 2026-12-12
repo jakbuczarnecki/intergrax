@@ -270,6 +270,12 @@ class GraphExecutor:
             registry,
             production_mode=self._router.production_mode,
         )
+        if self._router.production_mode:
+            from intergrax.runtime.nexus.posture_contract import require_production_collaborator
+
+            for role, supplied in (("retry engine", retry_engine), ("handoff coordinator", handoff_coordinator)):
+                if supplied is not None:
+                    require_production_collaborator("GraphExecutor", role, supplied)
         self._event_bus = event_bus
         self._middleware = middleware or MiddlewarePipeline()
         self._decision_flow_gate = decision_flow_gate
@@ -318,11 +324,17 @@ class GraphExecutor:
         )
 
     def set_retry_policy(self, policy: RetryPolicy) -> None:
+        posture = getattr(self._retry_engine, "production_mode", None)
+        if not isinstance(posture, bool):
+            raise TypeError(
+                f"set_retry_policy needs a retry engine that declares production_mode as a bool; "
+                f"{type(self._retry_engine).__name__} declares {posture!r}. Use a RetryEngine.",
+            )
         self._retry_engine = RetryEngine(
             self._registry,
             policy=policy,
             middleware=self._middleware,
-            production_mode=self._retry_engine.production_mode,
+            production_mode=posture,
         )
 
     def _resolve_historical_checkpoint_entry(
@@ -1049,7 +1061,7 @@ class GraphExecutor:
                             summary="",
                             errors=[metadata_conflict],
                         )
-                request.metadata["run_id"] = f"{task.task_id}:{node.node_id}"
+                request.metadata["run_id"] = str(active_run_id)
                 if delegation.parent_run_id:
                     request.metadata[TaskMemoryMetadataKey.PARENT_RUN_ID] = delegation.parent_run_id
                 if delegation.parent_node_id:

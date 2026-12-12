@@ -5,27 +5,26 @@
 
 from __future__ import annotations
 
-import json
 import sqlite3
 from pathlib import Path
-from typing import List, Optional
 
 from intergrax.integrations.providers.relational_store.sqlite.paths import (
     DEFAULT_HUMAN_DECISIONS_DB,
     ENV_HUMAN_DECISIONS_DB,
     resolve_human_decisions_db_path,
 )
-from intergrax.runtime.human.persistence_errors import (
-    HumanDecisionPersistenceConflictError,
-    deserialize_persisted_human_approver_evidence,
-)
-from intergrax.runtime.human.persistence_validation import validate_human_decision_for_persistence
 from intergrax.runtime.human.models import (
     EscalationTarget,
     HumanDecisionRecord,
     HumanResponseVerdict,
 )
 from intergrax.runtime.human.persistence_contract import HumanDecisionPersistence
+from intergrax.runtime.human.persistence_errors import (
+    HumanDecisionPersistenceConflictError,
+    deserialize_persisted_human_approver_evidence,
+)
+from intergrax.runtime.human.persistence_validation import validate_human_decision_for_persistence
+from intergrax.utils.sqlite_schema_migration import locked_schema_migration
 
 __all__ = [
     "DEFAULT_HUMAN_DECISIONS_DB",
@@ -57,7 +56,7 @@ class SQLiteHumanDecisionStore(HumanDecisionPersistence):
         return conn
 
     def _ensure_schema(self) -> None:
-        with self._connection() as conn:
+        with locked_schema_migration(self._connection()) as conn:
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS human_decisions (
@@ -78,14 +77,9 @@ class SQLiteHumanDecisionStore(HumanDecisionPersistence):
                 );
                 """
             )
-            columns = {
-                str(row[1])
-                for row in conn.execute("PRAGMA table_info(human_decisions)").fetchall()
-            }
+            columns = {str(row[1]) for row in conn.execute("PRAGMA table_info(human_decisions)").fetchall()}
             if "approver_json" not in columns:
-                conn.execute(
-                    "ALTER TABLE human_decisions ADD COLUMN approver_json TEXT"
-                )
+                conn.execute("ALTER TABLE human_decisions ADD COLUMN approver_json TEXT")
             conn.execute(
                 """
                 CREATE INDEX IF NOT EXISTS idx_human_decisions_task
@@ -114,9 +108,7 @@ class SQLiteHumanDecisionStore(HumanDecisionPersistence):
                         record.verdict.value,
                         record.response_text,
                         record.escalation_level,
-                        record.escalation_target.value
-                        if record.escalation_target
-                        else None,
+                        record.escalation_target.value if record.escalation_target else None,
                         record.agent_id,
                         record.run_id,
                         record.notes,
@@ -131,7 +123,7 @@ class SQLiteHumanDecisionStore(HumanDecisionPersistence):
                 ) from exc
         return record
 
-    def list_for_task(self, task_id: str, tenant_id: str) -> List[HumanDecisionRecord]:
+    def list_for_task(self, task_id: str, tenant_id: str) -> list[HumanDecisionRecord]:
         with self._connection() as conn:
             rows = conn.execute(
                 """
@@ -148,7 +140,7 @@ class SQLiteHumanDecisionStore(HumanDecisionPersistence):
         tenant_id: str,
         *,
         limit: int = 50,
-    ) -> List[HumanDecisionRecord]:
+    ) -> list[HumanDecisionRecord]:
         with self._connection() as conn:
             rows = conn.execute(
                 """
@@ -161,9 +153,7 @@ class SQLiteHumanDecisionStore(HumanDecisionPersistence):
             ).fetchall()
         return [self._row_to_record(row) for row in rows]
 
-    def get_decision(
-        self, decision_id: str, tenant_id: str
-    ) -> Optional[HumanDecisionRecord]:
+    def get_decision(self, decision_id: str, tenant_id: str) -> HumanDecisionRecord | None:
         with self._connection() as conn:
             row = conn.execute(
                 """

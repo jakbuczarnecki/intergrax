@@ -95,6 +95,7 @@ class NexusPlanningRunner:
     execution_identity: ActiveExecutionIdentity | None = None
     hitl_continuation: InternalOrchestrationContinuation | None = None
     governance_evidence_recorder: GovernanceEvidenceRecorder | None = None
+    production_mode: bool = False
 
     async def run(
         self,
@@ -299,7 +300,11 @@ class NexusPlanningRunner:
         plan_started = time.perf_counter()
         plan = self.planner.plan(task, self.registry)
         record_planner_latency(latency_ms=(time.perf_counter() - plan_started) * 1000.0)
-        plan_errors = validate_nexus_plan(plan, self.registry)
+        plan_errors = validate_nexus_plan(
+            plan,
+            self.registry,
+            production_mode=self.production_mode,
+        )
         if plan_errors:
             lifecycle.transition(task, TaskState.FAILED)
             return PlanningPhaseOutcome(

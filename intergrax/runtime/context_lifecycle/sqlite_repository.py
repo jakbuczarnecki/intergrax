@@ -22,11 +22,11 @@ from intergrax.runtime.context_lifecycle.contracts import (
     ArtifactLookupKey,
     ArtifactSourceRange,
     ArtifactValidationStatus,
+    ArtifactValidationSummary,
     ContextOptimizationReasonCode,
     OptimizationArtifactType,
     ReusableArtifactStatus,
     ReusableOptimizationArtifact,
-    ArtifactValidationSummary,
     UclArtifactOwnership,
     UclArtifactOwnershipKind,
     UclArtifactOwnershipScope,
@@ -39,17 +39,15 @@ from intergrax.runtime.context_lifecycle.repository import (
     ScopedOptimizationArtifactListing,
     StoredOptimizationArtifact,
     build_optimization_artifact_reference,
-    compute_repository_partition_key_from_reservation,
-    partition_key_for_artifact_metadata,
-    partition_key_for_ownership_scope,
-    require_workspace_ownership_scope,
     optimization_artifact_reference_matches_stored,
+    require_workspace_ownership_scope,
     validate_supersession_ownership,
 )
 from intergrax.runtime.context_lifecycle.serialization import (
     artifact_lookup_key_to_canonical_dict,
     compute_artifact_lookup_key_hash,
 )
+from intergrax.utils.sqlite_schema_migration import locked_schema_migration
 
 _CLOSED_ERROR = "Optimization artifact repository is closed"
 _ACTIVE_RESERVATION = "active"
@@ -106,11 +104,7 @@ def _decode_lookup_key(value: str) -> ArtifactLookupKey:
     compression = payload["compression_target"]
     target = ArtifactCompressionTarget(**compression)
     source_range_payload = payload.get("source_range")
-    source_range = (
-        ArtifactSourceRange(**source_range_payload)
-        if source_range_payload is not None
-        else None
-    )
+    source_range = ArtifactSourceRange(**source_range_payload) if source_range_payload is not None else None
     return ArtifactLookupKey(
         tenant_id=payload["tenant_id"],
         context_scope_id=payload["context_scope_id"],
@@ -308,9 +302,7 @@ class SQLiteOptimizationArtifactRepository:
                 return None
             artifact = self._row_to_artifact(row)
             if artifact.metadata.lookup_key != lookup_key:
-                raise RuntimeError(
-                    ContextOptimizationReasonCode.ARTIFACT_CREATION_RESERVATION_CONFLICT.value
-                )
+                raise RuntimeError(ContextOptimizationReasonCode.ARTIFACT_CREATION_RESERVATION_CONFLICT.value)
             return artifact
 
     def resolve(self, reference: OptimizationArtifactReference) -> StoredOptimizationArtifact | None:
@@ -481,20 +473,21 @@ class SQLiteOptimizationArtifactRepository:
                     if existing is not None and self._same_artifact(existing, artifact, key_hash):
                         self._commit()
                         return build_optimization_artifact_reference(existing)
-                    raise RuntimeError(
-                        ContextOptimizationReasonCode.ARTIFACT_CREATION_RESERVATION_CONFLICT.value
-                    )
+                    raise RuntimeError(ContextOptimizationReasonCode.ARTIFACT_CREATION_RESERVATION_CONFLICT.value)
                 current_reservation = self._reservation_from_row(current)
                 if current_reservation.reservation_id != reservation.reservation_id:
                     raise ValueError("reservation_id does not match active reservation")
                 if current_reservation.owner_operation_id != reservation.owner_operation_id:
                     raise ValueError("owner_operation_id does not match active reservation")
                 if current_reservation.lease_deadline <= self._now():
-                    next_version = self._next_state_version(
-                        lookup_key.tenant_id,
-                        key_hash,
-                        workspace_id,
-                    ) + 1
+                    next_version = (
+                        self._next_state_version(
+                            lookup_key.tenant_id,
+                            key_hash,
+                            workspace_id,
+                        )
+                        + 1
+                    )
                     self._connection.execute(
                         """
                         UPDATE optimization_artifact_reservations
@@ -509,35 +502,37 @@ class SQLiteOptimizationArtifactRepository:
                         ),
                     )
                     self._commit()
-                    raise RuntimeError(
-                        ContextOptimizationReasonCode.ARTIFACT_CREATION_LEASE_EXPIRED.value
-                    )
+                    raise RuntimeError(ContextOptimizationReasonCode.ARTIFACT_CREATION_LEASE_EXPIRED.value)
 
                 existing_active = self._lookup_in_transaction(lookup_key, key_hash, workspace_id)
                 if existing_active is not None:
                     if self._same_artifact(existing_active, artifact, key_hash):
-                        next_version = self._next_state_version(
-                            lookup_key.tenant_id,
-                            key_hash,
-                            workspace_id,
-                        ) + 1
+                        next_version = (
+                            self._next_state_version(
+                                lookup_key.tenant_id,
+                                key_hash,
+                                workspace_id,
+                            )
+                            + 1
+                        )
                         self._mark_reservation_stored(reservation.reservation_id, next_version)
                         self._commit()
                         return build_optimization_artifact_reference(existing_active)
-                    raise RuntimeError(
-                        ContextOptimizationReasonCode.ARTIFACT_CREATION_RESERVATION_CONFLICT.value
-                    )
+                    raise RuntimeError(ContextOptimizationReasonCode.ARTIFACT_CREATION_RESERVATION_CONFLICT.value)
 
                 if metadata.supersedes_artifact_id is not None:
                     prior = self._artifact_by_id(lookup_key.tenant_id, metadata.supersedes_artifact_id)
                     if prior is not None:
                         validate_supersession_ownership(prior.metadata, metadata)
 
-                state_version = self._next_state_version(
-                    lookup_key.tenant_id,
-                    key_hash,
-                    workspace_id,
-                ) + 1
+                state_version = (
+                    self._next_state_version(
+                        lookup_key.tenant_id,
+                        key_hash,
+                        workspace_id,
+                    )
+                    + 1
+                )
                 self._connection.execute(
                     """
                     INSERT INTO optimization_artifacts (
@@ -588,17 +583,17 @@ class SQLiteOptimizationArtifactRepository:
                     self._commit()
                     return False
                 current = self._reservation_from_row(row)
-                if (
-                    current.owner_operation_id != reservation.owner_operation_id
-                    or row[6] != _ACTIVE_RESERVATION
-                ):
+                if current.owner_operation_id != reservation.owner_operation_id or row[6] != _ACTIVE_RESERVATION:
                     self._commit()
                     return False
-                next_version = self._next_state_version(
-                    reservation.tenant_id,
-                    reservation.artifact_lookup_key_hash,
-                    reservation.workspace_id,
-                ) + 1
+                next_version = (
+                    self._next_state_version(
+                        reservation.tenant_id,
+                        reservation.artifact_lookup_key_hash,
+                        reservation.workspace_id,
+                    )
+                    + 1
+                )
                 self._connection.execute(
                     """
                     UPDATE optimization_artifact_reservations
@@ -639,11 +634,14 @@ class SQLiteOptimizationArtifactRepository:
             self._expire_if_needed(lookup_key, ownership.workspace_id)
             with self._lock:
                 self._ensure_open()
-                changed = self._state_version(
-                    lookup_key.tenant_id,
-                    key_hash,
-                    ownership.workspace_id,
-                ) > observed
+                changed = (
+                    self._state_version(
+                        lookup_key.tenant_id,
+                        key_hash,
+                        ownership.workspace_id,
+                    )
+                    > observed
+                )
             if changed:
                 return True
             elapsed = self._monotonic_now() - started
@@ -735,25 +733,22 @@ class SQLiteOptimizationArtifactRepository:
             self._connection.commit()
 
     def _apply_ownership_migrations(self) -> None:
-        artifact_columns = {
-            str(row[1])
-            for row in self._connection.execute("PRAGMA table_info(optimization_artifacts)")
-        }
-        if "ownership_kind" not in artifact_columns:
-            self._connection.execute(
-                "ALTER TABLE optimization_artifacts "
-                "ADD COLUMN ownership_kind TEXT NOT NULL DEFAULT 'legacy_unknown'"
-            )
-        if "workspace_id" not in artifact_columns:
-            self._connection.execute("ALTER TABLE optimization_artifacts ADD COLUMN workspace_id TEXT")
-        reservation_columns = {
-            str(row[1])
-            for row in self._connection.execute("PRAGMA table_info(optimization_artifact_reservations)")
-        }
-        if "workspace_id" not in reservation_columns:
-            self._connection.execute(
-                "ALTER TABLE optimization_artifact_reservations ADD COLUMN workspace_id TEXT"
-            )
+        with locked_schema_migration(self._connection):
+            artifact_columns = {
+                str(row[1]) for row in self._connection.execute("PRAGMA table_info(optimization_artifacts)")
+            }
+            if "ownership_kind" not in artifact_columns:
+                self._connection.execute(
+                    "ALTER TABLE optimization_artifacts "
+                    "ADD COLUMN ownership_kind TEXT NOT NULL DEFAULT 'legacy_unknown'"
+                )
+            if "workspace_id" not in artifact_columns:
+                self._connection.execute("ALTER TABLE optimization_artifacts ADD COLUMN workspace_id TEXT")
+            reservation_columns = {
+                str(row[1]) for row in self._connection.execute("PRAGMA table_info(optimization_artifact_reservations)")
+            }
+            if "workspace_id" not in reservation_columns:
+                self._connection.execute("ALTER TABLE optimization_artifact_reservations ADD COLUMN workspace_id TEXT")
         self._connection.executescript(
             """
             DROP INDEX IF EXISTS uq_optimization_artifact_active_lookup;
@@ -866,9 +861,7 @@ class SQLiteOptimizationArtifactRepository:
             return None
         artifact = self._row_to_artifact(row)
         if artifact.metadata.lookup_key != key:
-            raise RuntimeError(
-                ContextOptimizationReasonCode.ARTIFACT_CREATION_RESERVATION_CONFLICT.value
-            )
+            raise RuntimeError(ContextOptimizationReasonCode.ARTIFACT_CREATION_RESERVATION_CONFLICT.value)
         return artifact
 
     def _artifact_by_id(self, tenant_id: str, artifact_id: str) -> StoredOptimizationArtifact | None:
@@ -984,11 +977,14 @@ class SQLiteOptimizationArtifactRepository:
                     self._commit()
                     return None
                 workspace_id = artifact.metadata.workspace_id or ""
-                state_version = self._next_state_version(
-                    reference.tenant_id,
-                    reference.artifact_lookup_key_hash,
-                    workspace_id,
-                ) + 1
+                state_version = (
+                    self._next_state_version(
+                        reference.tenant_id,
+                        reference.artifact_lookup_key_hash,
+                        workspace_id,
+                    )
+                    + 1
+                )
                 if reference.workspace_id is not None:
                     self._connection.execute(
                         """
