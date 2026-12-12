@@ -46,6 +46,14 @@ _LEGAL_HEADER = (
     "-->"
 )
 
+_PROPRIETARY_LEGAL_HEADER = (
+    "<!--\n"
+    "© Artur Czarnecki. All rights reserved.\n"
+    "Intergrax is proprietary, source-visible software. No general use license is granted.\n"
+    "See LICENSE. This notice does not claim ownership of third-party or contributor-owned materials.\n"
+    "-->"
+)
+
 _READER_PATHS = (
     WHY_PATH,
     USE_CASES_PATH,
@@ -270,14 +278,16 @@ def test_documents_exist() -> None:
 def test_legal_header() -> None:
     for path in _READER_PATHS:
         text = _read(path)
-        assert text.startswith(_LEGAL_HEADER), f"Missing legal header in {path.name}"
+        proprietary = path in (WHY_PATH, BUILD_PATH, BUILDER_QUICKSTART_PATH)
+        header = _PROPRIETARY_LEGAL_HEADER if proprietary else _LEGAL_HEADER
+        assert text.startswith(header), f"Missing legal header in {path.name}"
 
 
 def test_required_h1_titles() -> None:
     assert _read(WHY_PATH).splitlines()[6].strip() == "# Why Intergrax"
     assert _read(ARCHITECTURE_OVERVIEW_PATH).splitlines()[6].strip() == "# Intergrax Architecture Overview"
     assert _read(BUILD_PATH).splitlines()[6].strip() == "# Build With Intergrax"
-    assert _read(BUILDER_QUICKSTART_PATH).splitlines()[6].strip() == "# Build with Intergrax — Builder Quick Start"
+    assert _read(BUILDER_QUICKSTART_PATH).splitlines()[6].strip() == "# Build with Intergrax - Builder Quick Start"
 
 
 def test_first_screen_maturity_boundaries(why_text: str, arch_text: str, build_text: str) -> None:

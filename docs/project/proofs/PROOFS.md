@@ -74,7 +74,7 @@ foundations do not inherit a blanket platform-wide **IMPLEMENTED** status.
 
 ---
 
-## LKW - Active reference product evidence
+## LKW — Active reference product evidence
 
 **Role:** Earlier reference application · **Product status:** Backend Product Alpha / MVP
 
