@@ -46,8 +46,9 @@ CLOSURE_CONDITION_TEMPLATE 825, IMPACT_UNKNOWN 489, SEVERITY_UNRATED 37, TRACK_U
 AUDIT_NEED_UNDECIDED 480, CLOSURE_CONDITION_TEMPLATE 825, IMPACT_UNKNOWN 486, SEVERITY_UNRATED 36,
 TRACK_UNCLASSIFIED 423; by number of blockers per row: 1 blocker 345, 2: 76, 3: 91, 4: 335, 5: 28.
 
-Delta (`delta.json`): 1067 rows unchanged, 6 changed, all by earlier closures made by other items: 1 INGESTED->CLOSED
-and 3 TRIAGED->CLOSED (AFS-W2-03 era), 2 INGESTED->CLOSED (EDER-N-0001, EDER-N-0002, ECS-S5-39). Only closure fields, `disposition`,
+Delta (`delta.json`): 1067 rows unchanged, 6 changed, all by earlier closures made by other items: 3 INGESTED->CLOSED
+(EDER-F-0091, EDER-N-0001, EDER-N-0002) and 3 TRIAGED->CLOSED (EDER-F-0134, -0158, -0159). EDER-F-0091, -0134, -0158 and -0159
+were closed in the AFS-W2-03 commit, EDER-N-0001 and EDER-N-0002 in the ECS-S5-39 commits. Only closure fields, `disposition`,
 `lifecycle_state`, `independent_audit_ref` and `reviewed_by` changed (EDER-N rows also `canonical_refs`, `current_head_evidence`).
 
 ## 4. Disposition of 1073 rows
