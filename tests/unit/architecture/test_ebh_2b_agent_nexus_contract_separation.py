@@ -6,10 +6,9 @@ from __future__ import annotations
 
 import ast
 from pathlib import Path
-from typing import List, get_type_hints
+from typing import get_type_hints
 
 import pytest
-
 from intergrax.agents.agent_contract import Agent
 from intergrax.agents.uaep_protocol import UAEPAgent, is_uaep_agent
 from intergrax.contracts.agent_contract_meta import AgentContract, AgentRiskLevel
@@ -19,7 +18,6 @@ from intergrax.contracts.agent_step import AgentStep, StepOutput
 from intergrax.contracts.capability import CapabilityMatchResult
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.contracts.task_envelope import TaskEnvelope
-from intergrax.contracts.validation import ValidationResult
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -30,9 +28,7 @@ def _module_imports_runtime(module_path: Path) -> list[str]:
     tree = ast.parse(module_path.read_text(encoding="utf-8"))
     hits: list[str] = []
     for node in ast.walk(tree):
-        if isinstance(node, ast.ImportFrom) and node.module and node.module.startswith(
-            "intergrax.runtime"
-        ):
+        if isinstance(node, ast.ImportFrom) and node.module and node.module.startswith("intergrax.runtime"):
             hits.append(node.module)
         if isinstance(node, ast.Import):
             for alias in node.names:
@@ -117,8 +113,10 @@ class _MinimalUaepPlugin(UAEPAgent):
 
 def test_uaep_agent_get_steps_signature_purity() -> None:
     hints = get_type_hints(UAEPAgent.get_steps)
-    assert "context" not in hints
-    assert hints.get("return") is List[AgentStep]
+    # Canonical signature (866025070): get_steps(self, context) with the typed contracts-tier
+    # RuntimeExecutionContext; no loose/untyped context and no Nexus runtime type.
+    assert hints.get("context") is RuntimeExecutionContext
+    assert hints.get("return") == list[AgentStep]
 
 
 def test_minimal_uaep_plugin_protocol() -> None:

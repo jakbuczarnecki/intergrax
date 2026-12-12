@@ -1,12 +1,9 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Active-work source and controller wiring for the Tier-3 queue worker (WL-K1-A-07, Q-RC-03).
+"""Active-work controller wiring for the Tier-3 queue worker (WL-K1-A-07, Q-RC-03).
 
-``InFlightExecutionAdapter`` wraps the host's execution adapter: it counts dispatches that are in
-progress, and after ``stop_intake`` it refuses new ones. It satisfies ``ActiveWorkSource``, so the
-Tier-0 ``BackgroundActiveWorkController`` can drain it at hosted shutdown. With an out-of-process
-worker the handler runs in the worker process; this source then covers only the dispatch (and, with
-``wait_for_result``, the wait) in the API process, and says so by counting nothing more.
+The active-work source is ``InFlightExecutionAdapter``, an execution adapter decorator that lives
+with the other execution adapters in ``intergrax.fastapi_core.execution.adapters``.
 """
 
 from __future__ import annotations
@@ -14,17 +11,11 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 
 from intergrax.background_tasks.active_work import ActiveWorkSource, BackgroundActiveWorkController
-from intergrax.fastapi_core.execution.adapters.in_flight_adapter import (
-    InFlightExecutionAdapter,
-    QueueIntakeClosedError,
-)
 from intergrax.utils.attribute_access import optional
 
 __all__ = [
     "QUEUE_ACTIVE_WORK_SOURCES_STATE_KEY",
     "DeferredAppActiveWorkController",
-    "InFlightExecutionAdapter",
-    "QueueIntakeClosedError",
     "active_work_controller_for_sources",
 ]
 

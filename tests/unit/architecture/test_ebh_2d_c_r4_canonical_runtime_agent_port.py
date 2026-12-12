@@ -113,6 +113,7 @@ def test_agent_registry_read_has_no_concrete_agent_import() -> None:
 
 def test_agent_registry_storage_uses_tier2_agent_not_concrete_agent() -> None:
     source = _REGISTRY.read_text(encoding="utf-8")
+    # bc7739c07: built-in generic spelling.
     assert "Dict[str, Agent]" not in source
     assert "dict[str, Agent]" not in source
     assert "dict[str, Tier2Agent]" in source

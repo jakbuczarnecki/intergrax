@@ -35,6 +35,8 @@ def test_integration_breaker_call_sites_are_bounded() -> None:
         "health.py",
         "vector_store_circuit_breaker.py",
         "retriever_engine.py",
+        # 4423eea90: sanctioned Integrations-owned composition surface (EBH-3-R2).
+        "intergrax/integrations/registry/circuit_breakers.py",
     )
     for path in _py_files_under(_INTEGRATIONS):
         rel = path.relative_to(_REPO_ROOT).as_posix()
@@ -43,6 +45,16 @@ def test_integration_breaker_call_sites_are_bounded() -> None:
         text = path.read_text(encoding="utf-8")
         assert "get_breaker_for_slug" not in text, f"unexpected breaker registry use: {rel}"
         assert "IntegrationCircuitBreaker(" not in text, f"unexpected breaker ctor: {rel}"
+
+    surface = "intergrax/integrations/registry/circuit_breakers.py"
+    consumers = sorted(
+        path.relative_to(_REPO_ROOT).as_posix()
+        for root in ("intergrax", "applications", "agents")
+        for path in _py_files_under(_REPO_ROOT / root)
+        if path.relative_to(_REPO_ROOT).as_posix() != surface
+        and "create_integration_circuit_breaker" in path.read_text(encoding="utf-8-sig")
+    )
+    assert consumers == ["intergrax/rag/retrievers/resilience/vector_store_circuit_breaker.py"]
 
 
 def test_runtime_tool_invoker_uses_shared_default_thread_pool() -> None:
@@ -64,6 +76,7 @@ def test_llm_default_call_config_disables_provider_circuit_and_retry() -> None:
     assert cfg.circuit_breaker_threshold == 0
 
 
+# 83ef4ed32: execution contract split from the runtime base that owns the seams.
 _LLM_ADAPTER = _REPO_ROOT / "intergrax" / "llm_adapters" / "base" / "base_llm_adapter.py"
 _LLM_PROVIDERS = _REPO_ROOT / "intergrax" / "llm_adapters" / "providers"
 

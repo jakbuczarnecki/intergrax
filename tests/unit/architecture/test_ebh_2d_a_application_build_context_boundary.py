@@ -411,6 +411,12 @@ def test_incident_configured_factory_flow_does_not_use_settings_composition() ->
     )
     binding = manifest.enabled_agents()[0]
     agent = factory(ctx, binding)
+    # Agent.run exists on the scenario agent since 864fe6adb: the factory must now
+    # instantiate and carry exactly the host-prepared dependencies.
+    assert type(agent).__name__ == "IncidentInvestigatorAgent"
+    assert isinstance(agent, Agent)
+    assert agent._runtime_composition is bootstrap.composition
+    assert agent._evidence_store is bootstrap.evidence_store
     assert isinstance(agent, IncidentInvestigatorAgent)
 
 

@@ -1,6 +1,15 @@
 # © Artur Czarnecki. All rights reserved.
+# Intergrax framework – proprietary and confidential.
+# Use, modification, or distribution without written permission is prohibited.
 
-"""ExecutionAdapter decorator that tracks in-flight dispatches (WL-K1-A-07, Q-RC-03)."""
+"""In-flight counting ``ExecutionAdapter`` decorator (WL-K1-A-07, Q-RC-03).
+
+``InFlightExecutionAdapter`` wraps the host's execution adapter: it counts dispatches that are in
+progress, and after ``stop_intake`` it refuses new ones. It satisfies ``ActiveWorkSource``, so the
+Tier-0 ``BackgroundActiveWorkController`` can drain it at hosted shutdown. With an out-of-process
+worker the handler runs in the worker process; this source then covers only the dispatch (and, with
+``wait_for_result``, the wait) in the API process, and says so by counting nothing more.
+"""
 
 from __future__ import annotations
 

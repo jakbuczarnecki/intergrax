@@ -18,7 +18,6 @@ from intergrax.applications._shared.production_queue_resolver import (
     resolve_celery_queue_env_config,
     resolve_production_queue_backend,
 )
-from intergrax.applications._shared.queue_active_work import InFlightExecutionAdapter
 from intergrax.applications._shared.reliability_wiring import (
     assert_idempotency_store_satisfies_host_topology,
 )
@@ -28,6 +27,7 @@ from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.contracts.persistence_topology import PersistenceTopology
 from intergrax.distributed.contracts.kv_store import DistributedKVStore, kv_store_survives_process_restart
 from intergrax.fastapi_core.execution.adapters.adapter import ExecutionAdapter
+from intergrax.fastapi_core.execution.adapters.in_flight_adapter import InFlightExecutionAdapter
 from intergrax.fastapi_core.runs.default_service import DefaultRunService
 from intergrax.integrations.contracts.document_store import ConditionalDocumentStore, DocumentStore
 from intergrax.integrations.contracts.document_store_process_durability import (
