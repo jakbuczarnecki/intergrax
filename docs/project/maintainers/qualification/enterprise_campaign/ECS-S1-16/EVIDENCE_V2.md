@@ -3,17 +3,18 @@
 - Specification: docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md (ECS-S1-16)
 - Answers: [INDEPENDENT_STATEMENT.md](INDEPENDENT_STATEMENT.md) (NOT ACCEPTED at `38e947003`, findings F-1..F-6). The
   earlier [EVIDENCE.md](EVIDENCE.md) stays as history.
-- Base: `origin/development` at `b791a25aabc0bf62111cf157522d9cde20d311cb`.
-- Product-final revision of this record (F-6): commit `db867ac505cd8f24be6122efc16c61356a5506f1`, tree
-  `ee6af1ab28f9a3b073c5558b7a7cbc8b01b605d0` (base plus one product commit: `impact_map.py` and its generated
-  `changed_since_impact_map.v1.json`). The evidence commit adds only files in this directory, so the product code and tests are
-  those of this tree. Any later product change on `development` invalidates the result (Q6).
+- Base: `origin/development` at `b791a25aabc0bf62111cf157522d9cde20d311cb`, then merged with `origin/development` at
+  `aa63f458573ff60e36dd1d215a150236331ae95c` (merge commit `b99b16f7d49e828ce41fa2db7f11fa0ca3448277`).
+- Product-final revision of this record (F-6): commit `60e7d0f6c09b3d20787a362fe98262a727365178`, tree
+  `857532ede78bfec4768774f346c7416755ac2cf0`. Product and test changes of this branch: `impact_map.py` and its generated `changed_since_impact_map.v1.json`
+  (F-2), and one disposition row in `tests/qualification/roadmap_replay_x/_prod_delta_disposition.py` (F-1). The evidence
+  commit adds only files in this directory. Any later product change on `development` invalidates the result (Q6).
 - Platform: Windows, Python 3.12.11, `uv run pytest -p no:randomly`, no xdist, no Docker. The goal test-claim command
   could not be used (it needs a goal id this session does not hold); no run was shared with another session.
 
-**Producer verdict: NOT ACCEPTED (partial).** Run sets A, B, D pass. Run set C fails 3 tests (F-1, outside this
-task's write set). The owner table, F-2, F-4 and F-5/F-6 are delivered below. The independent statement is not written
-here.
+**Producer verdict: NOT ACCEPTED (partial).** On `60e7d0f6c` run sets A, B, C and E pass; set D (compat-x repin-delta)
+fails 4 tests, caused by `development` (#1649), not by this branch (F-3 reopened, outside this task's write set). The
+owner table, F-1, F-2, F-4 and F-5/F-6 are delivered below. The independent statement is not written here.
 
 ## 1. Required gate set (F-5)
 
@@ -24,27 +25,46 @@ here.
 
 ## 2. Run sets on the product-final tree (F-5, F-6)
 
+All results are of revision `60e7d0f6c09b3d20787a362fe98262a727365178` (merge of `development` `aa63f4585` plus this
+branch's product commits). The sets were run once each, in the order A, B, C, D, E.
+
 | Set | Content | Exit | Result | JUnit SHA-256 |
 |---|---|---|---|---|
-| A | OTLP, P2C, strict GCA lifecycle, fail-closed endpoint (files of EVIDENCE.md section 2) | 0 | 98 passed, 1 warning | `79f33dbc985f1007ac2e220d3a16f6d9e20a86e49774169da894c367fc07f3ee` |
-| B | authenticated strict GCA (ECS-S1-13) (files of EVIDENCE.md section 2) | 0 | 149 passed, 1 warning | `ffc8b381003ab7cd6fe9719cef2f61471b09df4d28cb6927d6351430ebec110a` |
-| C | `harness_01/test_harness_01_gates.py`, `prod_q/test_prod_q_r1_r7_q_package_b_strict_serving_wiring_gate.py`, `roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py`, `pdc_x/xd/test_xd_12_evol_ent_audit.py` | 1 | 80 passed, 3 failed, 1 warning | `070e724ae76baec936e058854ad701eb8360b3942341c2fbaaaf60aa88a3ddd8` |
-| D | `compat_x/test_compat_x_pdc_x_p7_repin_delta.py` | 0 | 25 passed | `72dc34a53a66cbf4014c72122e2481bde64368846daf5cc71995b64831dd0076` |
+| A | OTLP, P2C, strict GCA lifecycle, fail-closed endpoint (files of EVIDENCE.md section 2) | 0 | 98 passed, 1 warning | `1e91713f70f58c321133b7a1f3f6ed15c5484c95638a2aae657322d1baf85738` |
+| B | authenticated strict GCA (ECS-S1-13) (files of EVIDENCE.md section 2) | 0 | 149 passed, 1 warning | `2f4b80265f09fe61ceaa838da02f437850a88523be32b908cd4d76091d0f915d` |
+| C | `harness_01/test_harness_01_gates.py`, `prod_q/test_prod_q_r1_r7_q_package_b_strict_serving_wiring_gate.py`, `roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py`, `pdc_x/xd/test_xd_12_evol_ent_audit.py` | 0 | 83 passed, 1 warning | `036b94956f093df4052a11e78588d046a1707625ce37895d6eea1271edc61d9a` |
+| D | `compat_x/test_compat_x_pdc_x_p7_repin_delta.py` | 1 | 21 passed, 4 failed | `dbfce2f9493854a838c0f857b48b12062791757bcc21e254af3919707682c457` |
+| E | `ent_audit_x/unit/test_changed_since_impact_map.py` | 0 | 11 passed | not recorded |
 
-Failing in C: `test_replay_x_prod_delta_empty_since_dup_x`, `test_replay_x_closure_counters_computed`,
-`test_replay_x_b6_r2_reconciliation_zero`.
+Also run on the same tree before the commit: `roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py` and
+`test_ec03_prod_delta_disposition.py` (48 passed), and `test_afs_w3_18_provider_invocation_tenant.py` with the dual-SQLite
+restart qualification file (23 passed). Sets A and B were rerun because the merge changed the provider-invocation store.
 
-Observation: in one earlier combined run at `4cc2afcb9` (all five files in one process, first run in a fresh worktree)
-five compat-x tests failed; the same file passed alone, with the xd12 file, with the replay file, and in set D. Not
-reproduced; reported as an unexplained flake, not as a pass or fail of D.
+Failing in D (assertion text from the run): the legacy-projected pin `1989 == 1987`, the remainder fingerprint, the current-head
+inventory gate at the repinned counters, and a balanced-substitution probe (`7585 == 7583` raw candidates). The inventory
+holds two raw candidates more than the pin of ECS-S2-01 (7583): in `sqlite_provider_invocation_store.py` the
+`version.constant` `_LEGACY_SCHEMA_VERSION` and the `migration.mechanism` entry, both added by #1649 (AFS-W2-09). This
+branch does not touch that file; the attribution is from the candidate ids, not from a run on bare `development`. A re-pin
+of the compat-x counters is outside this task's write set and is not done here.
+
+Open observation (not a pass): in the first combined run at `4cc2afcb9` (all five files in one process, first run in a
+fresh worktree with a just-created `.venv`, 287 s) five compat-x tests failed, among them
+`test_the_legacy_projected_pin_matches_the_reconciliation_closure`,
+`test_the_remainder_fingerprint_is_recomputed_from_the_current_inventory`,
+`test_the_current_head_inventory_gate_is_green_at_the_repinned_counters`,
+`test_hidden_removal_of_an_added_candidate_fails_the_inventory_gate` and
+`test_a_balanced_substitution_of_an_added_candidate_fails_with_a_fingerprint_violation`. The failure text was not captured
+and nothing else ran at the same time. The same file passed alone, with xd12, with replay-x and as set D at `8ed6de4f1`.
+Four of the five names equal the failures now, but at `4cc2afcb9` the inventory was not yet changed by #1649, so the
+cause there is unexplained.
 
 ## 3. Findings
 
 | Id | State | Detail |
 |---|---|---|
-| F-1 replay-x | **OPEN, not fixed here** | ECS-S2-03 re-pinned the earlier delta (the several hundred paths are gone). Two paths remain without a disposition: `intergrax/contracts/runtime_execution_context.py` and `intergrax/runtime/events/context_skill_recording.py`, both changed by #1627 (AFS-W3-19, 2026-12-11T19:30), after the re-pin. Closing needs an entry in `tests/qualification/roadmap_replay_x/_prod_delta_disposition.py` and the counters; that is outside the write set of this task. Owner `ROADMAP-REPLAY-X`. |
+| F-1 replay-x | Closed on this tree | Cause: the first version of this record ran on a stale base (`b791a25aa`) that lacked ECS-S2-03 (#1651), so two paths of #1627 showed up as unscoped. After merging `development` (`aa63f4585`) the re-pin base is `4cc2afcb9`, those two paths are out of the delta, and the gate reports exactly one path: `intergrax/runtime/enterprise_reliability/sqlite_provider_invocation_store.py` (#1649). Read from its diff: tenant id required for tenant reads, a conflict for an existing invocation id of another tenant, in-place schema 1 to 2 migration. This is a behaviour change of an accepted-scope store for tenant-less or cross-tenant callers; payload, serialisation and ordering are unchanged. One path-exact disposition row was added (`_ECS_S1_16_ROWS`, regression file `test_afs_w3_18_provider_invocation_tenant.py`, head `aa63f4585`). The repin base, thresholds and gate logic are unchanged. It is a disposition, not an independent replay. |
 | F-2 PDC-X mapping | Closed | The two modules of the statement were already mapped by #1588 (explicit FULL-impact entries, left unchanged). The test then failed on six further modules changed after the earlier mappings (`adaptation_executor.py`, `policy_learning_approval.py`, `provider_invocation_lifecycle.py`, `provider_invocation_recovery_execution_validation.py`, `sqlite_provider_invocation_store.py`, `orchestration_consequential_effect_reliability_boundary.py`). They now map to named domain checks (exact-file rules in `impact_map.py`, generated JSON regenerated with `build_impact_map --emit-ssot`; no FULL entry, no exclusion, no change to the test). Basis of the choice: no manifest entrypoint names these modules (a text search of all entrypoint files found none), so the ids follow the domain precedent of the neighbouring rules: provider-invocation files to state_x durable-state and recovery gates (`ENT-A-STA-*`, `ENT-A-REC-*`) with `TEN-PROVIDER`, `TEN-RECOVERY`; the reliability boundary to `ENT-A-REL-*` and `ENT-A-GOV-*`; adaptive files to `ENT-A-EXE-*` and `ENT-A-GOV-*`; all with `ENT-A-BND-01`. This is a domain judgement, not a proven import analysis. Test file: 3 passed. |
-| F-3 compat-x | Closed on this tree | Set D exits 0 (25 passed). Re-pinned by ECS-S2-01. |
+| F-3 compat-x | **Reopened, not fixed here** | Set D fails 4 tests on this tree (section 2): `development` at `aa63f4585` carries two inventory candidates (#1649) beyond the ECS-S2-01 pin. Needs a re-pin of the compat-x counters and fixture; outside the write set. |
 | F-4 no gate bypass | Established for the policy's required set; findings in section 4 | |
 | F-5 | Closed | Sections 1 and 2. |
 | F-6 | Closed | Product-final revision above. |
@@ -116,9 +136,9 @@ named or invented. If the Operator wants a different id, only the Operator (DP-4
 
 | # | Element | State |
 |---|---|---|
-| 1 | Write set / no unaccounted product change | Not met: F-1 open (set C) |
-| 2 | Required gates pass | Not met: set C exit 1 (3 tests) |
+| 1 | Write set / no unaccounted product change | Met on this tree for replay-x (F-1 disposition row); the mapping is a domain judgement |
+| 2 | Required gates pass | Not met: set D exit 1 (4 tests, #1649); A, B, C, E pass |
 | 3, 4 | Identifiable revision, traceable results | Met (revision, tree, commands, JUnit digests above) |
-| 5, 6, 7, 8 | Integration branch, binding, ancestry, history | Base `b791a25aa` is on `origin/development`; this record only once merged |
+| 5, 6, 7, 8 | Integration branch, binding, ancestry, history | Base `b791a25aa` and merged `aa63f4585` are on `origin/development`; this record only once merged |
 | 9 | No gate bypass | Required set: no bypass found in 214 merges; see anomalies and limits in section 4 |
 | 10 | Independent evidence | Pending: written by another agent after this record |
