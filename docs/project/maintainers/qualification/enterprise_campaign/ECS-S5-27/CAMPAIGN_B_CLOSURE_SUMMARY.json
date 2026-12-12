@@ -19,25 +19,29 @@
     "ARCH-FREEZE evidence reconciliation owner": 1,
     "ARCH-FREEZE owner": 3,
     "ARCH-FREEZE program owner": 1,
-    "Architecture owner for scenario contracts": 1,
     "DUP-X owner": 2,
     "EBH-6 hardcoding owner": 1,
     "EBH-7 owner": 2,
     "EBH-7 skip-register owner": 1,
     "Execution Engine owner": 1,
     "Execution-evidence owner": 1,
-    "HARNESS-W4 owner": 2,
+    "HARNESS-W4 owner": 1,
+    "HARNESS-W4 owner (one sentence); Operator (reserved design decision, PROD-Q)": 1,
     "Integrations owner (EBH-2F)": 1,
-    "Operator": 8,
-    "PDC-X owner (D6)": 1,
+    "Operator": 5,
+    "Operator (decision); PDC-X owner D6 (ownership record)": 1,
+    "Operator (no package owner for intergrax/globals is named)": 1,
+    "Operator (parts b and d); ECS-S5-31 (part c)": 1,
+    "Operator (receipt identity and required-tenant rule); Token Optimization owner (input); LCI plan owner (tracking check)": 1,
+    "Operator (reserved decision via PROD-Q; the TENANT-X owner prepares the per-site input)": 1,
+    "Operator (the CONFIG-X owner is not named yet; proposed by the record)": 1,
+    "Operator (the scenario-contract owner is not yet named)": 1,
     "PDC-X owner (D8 artifact reference)": 1,
     "PROD-Q domain owners": 1,
     "PROD-Q stage owner": 2,
     "QUAL-X owner": 1,
     "SKILL-X acceptance owner": 1,
-    "TENANT-X owner": 1,
-    "Tenant platform owner": 1,
-    "Token Optimization owner": 1
+    "Tenant platform owner": 1
   },
   "dispositions": {
     "COMPLETED_REQUALIFICATION": 6,
@@ -86,6 +90,174 @@
   },
   "findings": 51,
   "open_rows": [],
+  "operator_decisions": [
+    {
+      "id": "OD-031",
+      "kind": "Operator only",
+      "rows": [
+        "EQOA-A4-031"
+      ]
+    },
+    {
+      "id": "D-3",
+      "kind": "Operator only",
+      "rows": [
+        "EQOA-A4-040"
+      ]
+    },
+    {
+      "id": "D-2 (a)",
+      "kind": "Operator only",
+      "rows": [
+        "EQOA-A1-012"
+      ]
+    },
+    {
+      "id": "D-2 (b)",
+      "kind": "Operator only",
+      "rows": [
+        "EQOA-A2-030"
+      ]
+    },
+    {
+      "id": "C01",
+      "kind": "Operator only",
+      "rows": [
+        "ECS-S5-19-C01"
+      ]
+    },
+    {
+      "id": "A4-025",
+      "kind": "Operator only",
+      "rows": [
+        "EQOA-A4-025"
+      ]
+    },
+    {
+      "id": "A4-042",
+      "kind": "Operator only",
+      "rows": [
+        "EQOA-A4-042"
+      ]
+    },
+    {
+      "id": "A4-027",
+      "kind": "Operator only",
+      "rows": [
+        "EQOA-A4-027"
+      ]
+    },
+    {
+      "id": "A4-047",
+      "kind": "Operator only",
+      "rows": [
+        "EQOA-A4-047"
+      ]
+    },
+    {
+      "id": "A7-013",
+      "kind": "Operator only",
+      "rows": [
+        "EQOA-A7-013"
+      ]
+    },
+    {
+      "id": "A8-020",
+      "kind": "Operator only",
+      "rows": [
+        "EQOA-A8-020"
+      ]
+    },
+    {
+      "id": "WB08",
+      "kind": "Operator only",
+      "rows": [
+        "WB08"
+      ]
+    },
+    {
+      "id": "A5-015",
+      "kind": "Operator only",
+      "rows": [
+        "EQOA-A5-015"
+      ]
+    },
+    {
+      "id": "EBH-7",
+      "kind": "Operator only",
+      "rows": [
+        "EQOA-A2-030",
+        "EQOA-A7-028",
+        "EQOA-A7-031"
+      ]
+    },
+    {
+      "id": "E4",
+      "kind": "Operator only",
+      "rows": [
+        "ECS-S5-13"
+      ]
+    },
+    {
+      "id": "E5",
+      "kind": "Operator only",
+      "rows": [
+        "ECS-S5-13"
+      ]
+    },
+    {
+      "id": "A7-030",
+      "kind": "Operator only",
+      "rows": [
+        "EQOA-A7-030"
+      ]
+    },
+    {
+      "id": "A2-023",
+      "kind": "Operator only",
+      "rows": [
+        "EQOA-A2-023"
+      ]
+    },
+    {
+      "id": "CF-DSN-IN-ARGV",
+      "kind": "Operator only",
+      "rows": [
+        "CF-DSN-IN-ARGV"
+      ]
+    },
+    {
+      "id": "A7-009 / A2-051 / A4-034 / A4-039",
+      "kind": "Operator or owner route",
+      "rows": [
+        "EQOA-A7-009",
+        "EQOA-A2-051",
+        "EQOA-A4-034",
+        "EQOA-A4-039"
+      ]
+    }
+  ],
+  "refresh": {
+    "base": "b0350ca2f78afe7fef0cf917f027e4444097c254",
+    "rows_with_changed_facts": [
+      "CF-NEXUSLOOP-POSTURE",
+      "ECS-S5-13",
+      "ECS-S5-14",
+      "ECS-S5-19",
+      "EQOA-A2-030",
+      "EQOA-A4-007",
+      "EQOA-A4-015",
+      "EQOA-A4-025",
+      "EQOA-A4-027",
+      "EQOA-A4-034",
+      "EQOA-A4-042",
+      "EQOA-A4-047",
+      "EQOA-A7-013",
+      "EQOA-A7-031",
+      "EQOA-A8-020"
+    ],
+    "states_changed": 0
+  },
   "residual_blockers": [
     "EQOA-A2-047",
     "EQOA-A4-007",
