@@ -168,9 +168,9 @@
         "tests/integration/runtime/test_diag_final_external_otel_e2e.py::test_diag_final_external_otel_spine_proof"
       ],
       "nodes_enumerated": true,
-      "note": "",
+      "note": "The text in pending_reason (needs a docker daemon) is out of date: the node ran green on the CI runner at 12f9330bf. The row is disposition ENV, and the register allows FIXED only with disposition FIX; it stays PENDING-ENV until its class is settled.",
       "nodes_kind": "node_ids",
-      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Needs a docker daemon (C10/C15 freeze). No status change. The node is also the HARDEN-3F external OTLP proof left open by PR #1584 (same test, same Docker need).",
+      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Needs a docker daemon (C10/C15 freeze). No status change. The node is also the HARDEN-3F external OTLP proof left open by PR #1584 (same test, same Docker need). AFS-W3-22 update: in CI run 48967857342 (`ci full` at 12f9330bf822f5a8c38865f7d8fa16dbd6335c25, the head of PR #1658, now e8b007929 on development), job diag-final-external-proof (150611656848) succeeded: step 'HARDEN-3F external canonical OTLP proof' reports 1 passed, 1 warning in 16.81 s and the step 'Assert HARDEN-3F external OTLP proof executed (no skip)' passed (junit 1 passed, 0 skipped); the registered node test_diag_final_external_otel_spine_proof still exists. PR #1658 also changed that test file (350 lines) and diag_final_otel_support.py, so the green run does not show whether the old red was the runner or the code. Job durable-diagnostics-external-proof also succeeded. Status not changed.",
       "red_class": "PENDING-ENV",
       "class_basis": "ENV candidate (collector container start); cause not isolated, no proving run",
       "pending_reason": "Needs a docker daemon (C10/C15 environment freeze); .tmp/proof/af-c6/result.md (@ 75128ba94) could not run it. Owner of proving or reclassifying: AFS-W3-22.",
@@ -999,14 +999,16 @@
       "nodes_enumerated": true,
       "note": "",
       "nodes_kind": "node_ids",
-      "red_class": "FIX-OPEN",
-      "class_basis": "red at b7b6dce70; no fix landed; no environment cause shown",
+      "red_class": "FIXED",
+      "class_basis": "3 registered nodes green in a local run at 51f853905; code repaired by PR #1606 (a08ee7ce0)",
       "afs_task": "AFS-W3-22",
       "file_scope": [
         "tests/integration/runtime/test_harden_4b_tenant_diagnostic_isolation_e2e.py",
         "tests/integration/runtime/diag_final_otel_support.py"
       ],
-      "negative_test_id": "tests/integration/runtime/test_harden_4b_tenant_diagnostic_isolation_e2e.py::test_harden_4b_same_violation_isolated_between_tenants"
+      "negative_test_id": "tests/integration/runtime/test_harden_4b_tenant_diagnostic_isolation_e2e.py::test_harden_4b_same_violation_isolated_between_tenants",
+      "status": "FIXED",
+      "evidence_delta": "Local run at 51f853905, once (log .tmp/session/af-w3-22-reg/harden.log, not committed): the two registered HARDEN-4B nodes and the HARDEN-4E node, 3 passed, 0 skipped, 0 failed (pytest -rs). Fixed by PR #1606 (a08ee7ce0). This is a local run, not a CI result: job gate-tests of run 48967857342 was cancelled at its limit."
     },
     {
       "id": "KR-40",
@@ -1022,14 +1024,16 @@
       "nodes_enumerated": true,
       "note": "",
       "nodes_kind": "node_ids",
-      "red_class": "FIX-OPEN",
-      "class_basis": "red at b7b6dce70; no fix landed; no environment cause shown",
+      "red_class": "FIXED",
+      "class_basis": "registered node green in a local run at 51f853905; code repaired by PR #1606 (a08ee7ce0)",
       "afs_task": "AFS-W3-22",
       "file_scope": [
         "tests/integration/runtime/test_harden_4e_diagnostic_read_truth_e2e.py",
         "tests/integration/runtime/diag_final_otel_support.py"
       ],
-      "negative_test_id": "tests/integration/runtime/test_harden_4e_diagnostic_read_truth_e2e.py::test_harden_4e_missing_execution_evidence_returns_unavailable_not_fabricated_diagnosis"
+      "negative_test_id": "tests/integration/runtime/test_harden_4e_diagnostic_read_truth_e2e.py::test_harden_4e_missing_execution_evidence_returns_unavailable_not_fabricated_diagnosis",
+      "status": "FIXED",
+      "evidence_delta": "Local run at 51f853905, once (log .tmp/session/af-w3-22-reg/harden.log, not committed): the registered HARDEN-4E node and the two HARDEN-4B nodes of KR-39, 3 passed, 0 skipped, 0 failed (pytest -rs). Fixed by PR #1606 (a08ee7ce0). This is a local run, not a CI result: job gate-tests of run 48967857342 was cancelled at its limit."
     },
     {
       "id": "KR-41",
@@ -1097,7 +1101,7 @@
       "env_proof": "n/a",
       "nodes": [],
       "nodes_enumerated": false,
-      "note": "",
+      "note": "The remaining sites are orchestration files; the repair belongs to the Operator, not to this item. Each call reads a platform-specific flag or an optional argparse or pytest attribute.",
       "nodes_kind": "none",
       "red_class": "FIX-OPEN",
       "class_basis": "red at 4cc2afcb9 and re-measured at 1bf049d72; part repaired in PR #1658, the rest unrepaired",
@@ -1105,7 +1109,8 @@
       "file_scope": [
         "scripts/maintenance/check_harness_no_getattr.py"
       ],
-      "negative_test_id": "NT-KR-43-01"
+      "negative_test_id": "NT-KR-43-01",
+      "evidence_delta": "CI run 48967857342 (`ci full` at 12f9330bf822f5a8c38865f7d8fa16dbd6335c25, the head of PR #1658, now e8b007929 on development): jobs gate-governance-wiring and gate-governance-tier fail only on harness_no_getattr, with findings only in orchestration files: scripts/governance/agent_merge.py:2349, scripts/governance/igx_gov/cli.py:47, scripts/hooks/igx_reconcile.py:2180, scripts/observer/autonomy_observer.py (28 lines), scripts/observer/obs_sources.py:1453, scripts/observer/obs_store.py:146, testing_support/pytest_admission.py:468-480. No tests/ finding remains. Status not changed."
     },
     {
       "id": "KR-44",
@@ -1119,13 +1124,15 @@
       "nodes_enumerated": false,
       "note": "",
       "nodes_kind": "none",
-      "red_class": "FIX-OPEN",
-      "class_basis": "red locally at f26e37470 and in CI run 48957395618; repair owned by PR #1658",
+      "red_class": "FIXED",
+      "class_basis": "script exits 0 in CI run 48967857342 at 12f9330bf and locally at 51f853905 without the key; fixed by PR #1658",
       "afs_task": "AFS-W3-22",
       "file_scope": [
         "scripts/maintenance/check_harness_observability_wiring.py"
       ],
-      "negative_test_id": "NT-KR-44-01"
+      "negative_test_id": "NT-KR-44-01",
+      "status": "FIXED",
+      "evidence_delta": "Fixed by PR #1658 (e8b007929, check_harness_observability_wiring.py). In CI run 48967857342 (`ci full` at 12f9330bf822f5a8c38865f7d8fa16dbd6335c25, the head of PR #1658, now e8b007929 on development), job gate-governance-wiring (150611656881) printed `harness observability wiring audit: OK`; its only failing check is harness_no_getattr (KR-43). Local run at 51f853905, once, with neither secret set in the environment: exit 0 (log .tmp/session/af-w3-22-reg/obs_local.log, not committed). Script row, no pytest node."
     },
     {
       "id": "KR-45",
@@ -1137,7 +1144,7 @@
       "env_proof": "n/a",
       "nodes": [],
       "nodes_enumerated": false,
-      "note": "",
+      "note": "Open: the job still does not finish inside its limit.",
       "nodes_kind": "none",
       "red_class": "FIX-OPEN",
       "class_basis": "job cancelled at its time limit in run 48957395618; failing nodes not enumerated; triage in AFS-W2-08",
@@ -1145,7 +1152,8 @@
       "file_scope": [
         ".github/workflows/unit-tests.yml"
       ],
-      "negative_test_id": "NT-KR-45-01"
+      "negative_test_id": "NT-KR-45-01",
+      "evidence_delta": "CI run 48967857342 (`ci full` at 12f9330bf822f5a8c38865f7d8fa16dbd6335c25, the head of PR #1658, now e8b007929 on development): gate-tests CANCELLED at the 15-minute limit, so its durable-diagnostics steps never ran in CI (no CI result is claimed for them). The AFS-W2-08 triage of the failures behind that limit counts 365 nodes in 15 causes; repair packages are in progress (the classification record is not in the repository yet). Status not changed."
     },
     {
       "id": "KR-46",
@@ -1157,7 +1165,7 @@
       "env_proof": "n/a",
       "nodes": [],
       "nodes_enumerated": false,
-      "note": "",
+      "note": "Open: the chain still takes minutes and doctor --ci exits 1 on harness_no_getattr (KR-43).",
       "nodes_kind": "none",
       "red_class": "FIX-OPEN",
       "class_basis": "doctor --ci exceeded 290 s at f26e37470 and 1bf049d72; child timings measured; two child reds named",
@@ -1167,7 +1175,8 @@
         "scripts/gates/check_audit_ideal_gates.py",
         "scripts/maintenance/check_harness_no_getattr.py"
       ],
-      "negative_test_id": "NT-KR-46-01"
+      "negative_test_id": "NT-KR-46-01",
+      "evidence_delta": "CI run 48967857342 (`ci full` at 12f9330bf822f5a8c38865f7d8fa16dbd6335c25, the head of PR #1658, now e8b007929 on development): the doctor step of gate-governance-wiring ran to its end (about 6 min on the runner) and printed [PASS] audit_ideal_dx_subset and [PASS] harness_maturity_score; the only [FAIL] is harness_no_getattr (KR-43). So the live-model-routing child red no longer shows in CI (PR #1658 changed check_live_model_routing_wiring.py and test_audit_ideal_depth_gate.py). The runtime of the chain and the getattr red are unchanged, so the row stays open. Not re-measured locally."
     }
   ],
   "status_values": {
@@ -1190,14 +1199,14 @@
     "item": "AFS-W2-05",
     "specification": "docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md",
     "gate": "tests/unit/docs/test_known_red_classification.py",
-    "classified_at_sha": "1bf049d72",
+    "classified_at_sha": "51f853905",
     "unclassified": 0,
     "counts": {
       "PROVEN-ENV": 7,
-      "FIXED": 27,
+      "FIXED": 30,
       "PENDING-ENV": 3,
       "EXPECTED-RED-UNTIL": 1,
-      "FIX-OPEN": 8
+      "FIX-OPEN": 5
     }
   }
 }
