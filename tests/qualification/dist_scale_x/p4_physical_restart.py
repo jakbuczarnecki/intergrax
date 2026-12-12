@@ -18,6 +18,7 @@ from tests.qualification.dist_scale_x._p4_support import (
     resolve_pg_dsn,
     write_p4_crash_manifest,
 )
+from tests.qualification.dist_scale_x._worker_dsn import worker_env
 from tests.qualification.dist_scale_x.p4_staged_persistence import BOUNDARY_SYNC
 
 pytestmark = [pytest.mark.qualification, pytest.mark.integration]
@@ -42,8 +43,6 @@ def test_p4_h_sigkill_then_recovery_continuation() -> None:
             _PYTHON,
             "-m",
             _H_MODULE,
-            "--dsn",
-            dsn,
             "--schema",
             schema,
             "--mode",
@@ -54,6 +53,7 @@ def test_p4_h_sigkill_then_recovery_continuation() -> None:
             str(state),
         ],
         cwd=_REPO_ROOT,
+        env=worker_env(dsn),
     )
     deadline = time.monotonic() + 120.0
     while time.monotonic() < deadline:
@@ -72,8 +72,6 @@ def test_p4_h_sigkill_then_recovery_continuation() -> None:
             _PYTHON,
             "-m",
             _H_MODULE,
-            "--dsn",
-            dsn,
             "--schema",
             schema,
             "--mode",

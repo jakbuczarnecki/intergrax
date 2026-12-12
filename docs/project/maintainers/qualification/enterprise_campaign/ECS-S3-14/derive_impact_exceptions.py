@@ -5,13 +5,18 @@ row_table.jsonl, summary.json and open_for_ecs_s3_15.json. It never edits the re
 changes an impact class and never accepts or signs an exception. An impact stays UNKNOWN unless the
 register already carries a known class; the missing input is then named.
 
-Modes: (default) write outputs to --output-dir; --check recompute and fail (exit 1) on a violation or
-on stale committed outputs.
+The committed outputs are a pinned snapshot: they are derived from the register blob PIN_BLOB (the register at
+PIN_COMMIT), so a later legitimate register edit cannot turn them stale. The invariant "no accepted exception on
+unknown impact, every accepted exception has a resolving decision record" is checked on the LIVE register.
+
+Modes: (default) write the pinned outputs to --output-dir; --check checks the invariant on the live register and
+fails (exit 1) on a violation or on outputs that differ from the pinned recomputation.
 """
 
 import argparse
 import json
 import re
+import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
@@ -25,6 +30,22 @@ OUT_DIR = f"{QUAL}/enterprise_campaign/ECS-S3-14"
 KNOWN = {"BLOCKS", "CONDITIONS", "NONE"}
 ACCEPTED_STATE = "EXCEPTION_ACCEPTED"
 OUTPUTS = ("row_table.jsonl", "summary.json", "open_for_ecs_s3_15.json")
+PIN_COMMIT = "b0350ca2f78afe7fef0cf917f027e4444097c254"
+PIN_BLOB = "6158be3743ffaefa57e532aff39736dd2d7af44f"
+
+
+def pinned_rows(root):
+    """Rows of the pinned register blob; the blob id must belong to PIN_COMMIT when that commit is available."""
+    if subprocess.run(["git", "cat-file", "-e", PIN_COMMIT], cwd=root, capture_output=True).returncode == 0:
+        found = (
+            subprocess.run(["git", "rev-parse", f"{PIN_COMMIT}:{REGISTER}"], cwd=root, capture_output=True, check=True)
+            .stdout.decode()
+            .strip()
+        )
+        if found != PIN_BLOB:
+            raise SystemExit(f"pinned blob {PIN_BLOB} is not the register at {PIN_COMMIT} (found {found})")
+    blob = subprocess.run(["git", "cat-file", "blob", PIN_BLOB], cwd=root, capture_output=True, check=True).stdout
+    return [json.loads(x) for x in blob.decode("utf-8").replace("\r\n", "\n").splitlines() if x.strip()]
 
 
 def read_lines(rel, root):
@@ -181,8 +202,9 @@ def summarize(rows, table):
     }
 
 
-def render(root):
-    rows = read_lines(REGISTER, root)
+def render(root, rows=None):
+    """Table and output files; the live register by default, the pinned rows for the committed outputs."""
+    rows = read_lines(REGISTER, root) if rows is None else rows
     table = build(rows, read_lines(TRIAGE, root), root)
     files = {
         "row_table.jsonl": "".join(json.dumps(t, sort_keys=True) + "\n" for t in table),
@@ -197,10 +219,10 @@ def main(argv=None):
     ap.add_argument("--output-dir", default=str(ROOT / OUT_DIR))
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args(argv)
-    table, files = render(ROOT)
+    files = render(ROOT, pinned_rows(ROOT))[1]
     out = Path(args.output_dir)
     if args.check:
-        bad = violations(table)
+        bad = violations(render(ROOT)[0])
         for name in OUTPUTS:
             p = out / name
             if not p.is_file() or p.read_bytes().decode("utf-8").replace("\r\n", "\n") != files[name]:

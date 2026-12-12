@@ -26,6 +26,7 @@ from tests.qualification.dist_scale_x._p4_support import (
     resolve_pg_dsn,
     write_p4_manifest,
 )
+from tests.qualification.dist_scale_x._worker_dsn import worker_env
 from tests.qualification.dist_scale_x.evidence_schema import (
     CorrectnessInvariantViolation,
     DistScaleXEvidenceRecord,
@@ -61,8 +62,6 @@ def _spawn_workers(
                     _PYTHON,
                     "-m",
                     module,
-                    "--dsn",
-                    dsn,
                     "--schema",
                     schema,
                     "--tenant-id",
@@ -83,6 +82,7 @@ def _spawn_workers(
                     str(phase_file),
                 ],
                 cwd=_REPO_ROOT,
+                env=worker_env(dsn),
             ),
         )
     return procs

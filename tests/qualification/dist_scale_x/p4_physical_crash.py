@@ -17,6 +17,7 @@ from tests.qualification.dist_scale_x._p4_support import (
     resolve_pg_dsn,
     write_p4_crash_manifest,
 )
+from tests.qualification.dist_scale_x._worker_dsn import worker_env
 from tests.qualification.dist_scale_x.p4_pg_state_inspection import (
     assert_boundary_snapshot,
     inspect_p4_durable_state,
@@ -46,8 +47,6 @@ def _run_crash_scenario(boundary: BoundaryId, schema: str) -> Path:
             _PYTHON,
             "-m",
             _MODULE,
-            "--dsn",
-            dsn,
             "--schema",
             schema,
             "--tenant-id",
@@ -60,6 +59,7 @@ def _run_crash_scenario(boundary: BoundaryId, schema: str) -> Path:
             str(state),
         ],
         cwd=_REPO_ROOT,
+        env=worker_env(dsn),
     )
     deadline = time.monotonic() + 120.0
     while time.monotonic() < deadline:
