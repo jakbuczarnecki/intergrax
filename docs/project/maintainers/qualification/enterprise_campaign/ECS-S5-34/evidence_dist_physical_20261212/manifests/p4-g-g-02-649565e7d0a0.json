@@ -1,0 +1,38 @@
+{
+  "catalog_integrity_sha256": "118155c03887d12d04184526018bf8020f7a124ceb513b39ec2c025e0c826268",
+  "code_sha": "4cc2afcb9f384ca3ab8a3b541b22d408307167a2",
+  "environment_definition": "PostgreSQL M; 90/10 write/read; ENVELOPE_ONLY; NOT_LOCKED; envelope DIST-SCALE-X-ENVELOPE-P4-v1",
+  "qualification_phase": "P4",
+  "records": [
+    {
+      "code_sha": "4cc2afcb9f384ca3ab8a3b541b22d408307167a2",
+      "container_service_versions": [],
+      "correctness_violations": [],
+      "dimension_ids": [
+        "G"
+      ],
+      "disposition": "PASS",
+      "duration_seconds": 9.812000000005355,
+      "environment_definition": "PostgreSQL M; 90/10 write/read; ENVELOPE_ONLY; NOT_LOCKED; envelope DIST-SCALE-X-ENVELOPE-P4-v1",
+      "fault_description": "worker process kill",
+      "historical_reconciliation": null,
+      "mandatory_fields_complete": true,
+      "metrics": {
+        "error_rate": null,
+        "extra": {},
+        "max_queue_depth": null,
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "retry_amplification_factor": null,
+        "throughput_per_sec": null
+      },
+      "performance_threshold_metric_ids": [],
+      "record_id": "p4-g-g-02-649565e7d0a0-crash",
+      "topology_description": "P4 G staged SIGKILL at G-02; PG M; schema=dist_scale_x_p4_crash_g_02_g_0cd31cb58834",
+      "workload_id": "WL-5"
+    }
+  ],
+  "run_id": "p4-g-g-02-649565e7d0a0",
+  "schema_version": 1,
+  "topology_description": "P4 G staged SIGKILL at G-02; PG M; schema=dist_scale_x_p4_crash_g_02_g_0cd31cb58834"
+}
