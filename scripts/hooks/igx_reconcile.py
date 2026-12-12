@@ -187,6 +187,86 @@ def recover_hand_back(it: dict, agent: str, word: str, now: float) -> bool:
     return True
 
 
+BLOCK_CLASSES = ("transient", "technical", "substantive", "decision")
+REDIAGNOSE_LIMIT = 2  # re-diagnoses of one blocked item in its life; never reset, apart from ``attempts``
+TRANSIENT_COOLDOWN = 1800.0  # a transient block is re-diagnosed after this long even when nothing it names changed
+_BLOCK_CAUSE = re.compile(r"^\s*\[?(transient|technical|substantive|decision)\]?\s*[:\-]\s*(.*)$", re.I | re.S)
+
+
+def block_cause(text: str) -> dict:
+    """The structured cause of a ``BLOCKED:`` hand-back (the text after the colon): ``<class>: <cause>`` with a class
+    of ``BLOCK_CLASSES``. An untyped or unknown class is ``substantive``: an executor's words never make an Operator
+    wait (that comes only from a registered ``operator`` wait), a ``decision`` only keeps the item from re-diagnosis."""
+    text = " ".join(str(text or "").split())
+    m = _BLOCK_CAUSE.match(text)
+    if m is None:
+        return {"class": "substantive", "cause": text[:300]}
+    return {"class": m.group(1).lower(), "cause": m.group(2)[:300]}
+
+
+def block_fingerprint(rec: dict, it: dict, wait_state: Callable[[str], str]) -> str:
+    """What a block depends on: its class and cause (or the legacy reason), the item input, the state of every wait of
+    the item and of every dependency. Executor ids are left out: a new executor stating the same cause is no change."""
+    blk = it.get("block") or {}
+    states = {i["id"]: i["state"] for i in rec["items"]}
+    reason = re.sub(r"\b[0-9a-f]{12,40}\b", "", str(it.get("reason") or ""))
+    data = {
+        "cause": [blk.get("class") or "", blk.get("cause") or ("" if blk else reason)],
+        "input": it.get("input"),
+        "waits": sorted((str(w["key"]), wait_state(w["key"])) for w in rec["waits"] if w.get("item") == it["id"]),
+        "after": sorted((d, states.get(d, "")) for d in it.get("after", [])),
+    }
+    return hashlib.sha256(json.dumps(data, sort_keys=True, default=str).encode()).hexdigest()[:16]
+
+
+def legacy_block(rec: dict, it: dict, wait_state: Callable[[str], str]) -> bool:
+    """A block recorded before structured causes that nothing else re-examines: a ``BLOCKED`` hand-back, or a block
+    without a reason or on a dead wait whose own waits are all answered now (none live). A block of the retry bound
+    (``ineffective-retry``, a lost hand-back, a dead producer) is not one: it leaves only on a changed input."""
+    reason = str(it.get("reason") or "")
+    if "handed back BLOCKED" in reason:
+        return True
+    own = [w for w in rec["waits"] if w.get("item") == it["id"]]
+    return reason in ("", "dead-wait") and bool(own) and all(wait_state(w["key"]) != "live" for w in own)
+
+
+def revalidate_block(rec: dict, it: dict, wait_state: Callable[[str], str], now: float) -> dict | None:
+    """The action for a ``blocked`` item whose block may no longer hold, else ``None`` (it stays blocked).
+
+    A fresh hand-back (``fp`` empty) first records what its block depends on (its fingerprint). A block then stays
+    while the item is held or an executor runs it, a live Operator wait of the item holds it, its class is
+    ``decision``, a dependency is not done (own graph, an unresolved name or another goal's task: never bypassed), a
+    probed wait of its own (``pr-merged``, ``checks``) is still live, or ``REDIAGNOSE_LIMIT`` is spent. Otherwise one
+    whose fingerprint changed since it was recorded (a wait answered, a dependency done, a new input), a legacy block
+    with none recorded, or a ``transient`` one past ``TRANSIENT_COOLDOWN`` is re-diagnosed: back to ``ready`` with its
+    existing result (PR, branch) named, ``attempts`` unchanged, never ``done`` by itself (only a ``DONE`` hand-back
+    and the orchestrator's acceptance close it)."""
+    if it.get("held") or it.get("producer"):
+        return None
+    blk = dict(it.get("block") or {})
+    if not blk and not legacy_block(rec, it, wait_state):
+        return None  # a retry bound or the orchestrator's own block: left to its input (``input-changed``)
+    cls = blk.get("class") or "substantive"
+    fp = block_fingerprint(rec, it, wait_state)
+    base = {"item": it["id"], "attempts": it.get("attempts", 0), "release": False}
+    if blk and not blk.get("fp"):  # the executor's own diagnosis is current: record what it depends on now
+        return {**base, "state": "blocked", "why": "block-recorded", "block": {**blk, "class": cls, "fp": fp}}
+    states = {i["id"]: i["state"] for i in rec["items"]}
+    if cls == "decision" or operator_held(rec, it["id"]) or any(states.get(d) != "done" for d in it.get("after", [])):
+        return None
+    if goal.unmet(it) or it.get("ext_open"):
+        return None
+    own = [w for w in rec["waits"] if w.get("item") == it["id"] and w.get("kind") in ("pr-merged", "checks")]
+    if any(wait_state(w["key"]) == "live" for w in own) or blk.get("rediagnosed", 0) >= REDIAGNOSE_LIMIT:
+        return None
+    cooled = cls == "transient" and now - float(blk.get("at") or 0) >= TRANSIENT_COOLDOWN
+    if blk and fp == blk.get("fp") and not cooled:
+        return None
+    was = str(it.get("reason") or "blocked without a recorded reason")
+    blk.update({"class": cls, "fp": fp, "rediagnosed": blk.get("rediagnosed", 0) + 1, "at": now, "was": was[:300]})
+    return {**base, "state": "ready", "why": "re-diagnose", "block": blk}
+
+
 def _requeue(it: dict, why: str, release: bool = True) -> dict:
     n = it.get("attempts", 0) + 1
     return {
@@ -214,6 +294,11 @@ def apply_actions(rec: dict, actions: list[dict], gdir: Path | None = None) -> l
         agent = str((item.get("producer") or {}).get("agent") or "")
         if act.get("why") == "dead-producer" and act["state"] == "ready" and agent not in ("", "pending"):
             item["recover"] = {"agent": agent, "worktree": "", "why": "its deadline passed"}  # continued, not redone
+        if "block" in act:  # a block recorded or re-diagnosed: its cause, fingerprint and re-diagnosis count
+            item["block"] = act["block"]
+        if why == "re-diagnose":
+            item["reason"] = f"re-diagnose: {act['block']['was']}"
+            item["rediagnose"] = {"was": act["block"]["was"], "class": act["block"]["class"], "pr": item.get("pr", "")}
         if "unchanged_retries" in act:
             item["unchanged_retries"] = act["unchanged_retries"]
         if act.get("release") and gdir is not None:
@@ -243,7 +328,12 @@ def _blocked_by(rec: dict, eff: dict[str, str], actions: list[dict]) -> tuple[li
     held = [{"item": i["id"], "roots": roots_of(i["id"])} for i in rec["items"] if eff[i["id"]] == "blocked-by"]
     roots = sorted({r for h in held for r in h["roots"]})
     return held, [
-        {"item": r, "state": eff[r], "reason": str(acts[r]["why"] if r in acts else items[r].get("reason") or "")}
+        {
+            "item": r,
+            "state": eff[r],
+            "reason": str(acts[r]["why"] if r in acts else items[r].get("reason") or ""),
+            **({"class": items[r]["block"]["class"]} if (items[r].get("block") or {}).get("class") else {}),
+        }
         for r in roots
     ]
 
@@ -326,6 +416,8 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
             act = _requeue(it, "input-changed", release=False)  # retried when its input changed
             act["unchanged_retries"] = 0
             actions.append(act)
+        elif s == "blocked" and (act := revalidate_block(rec, it, wait_state, probes.now)):
+            actions.append(act)  # a block whose cause may have cleared: re-diagnosed, bounded; else it stays
         elif s == "failed" and it.get("unchanged_retries", 0) < 1:
             n = it.get("attempts", 0)  # unchanged input: ONE more attempt (the failed run was counted when settled)
             actions.append(
@@ -453,7 +545,8 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
         return Decision("wait", "cross-goal dependency", waits=[*dict.fromkeys(waiting)], wake=not has_wake, **base)
     if probes.refresh_waits():  # never escalate "no work" on a stale frontier
         return reconcile(rec, probes, stop_hook_active)
-    blocked = [f"{i['id']}:{eff[i['id']]}" for i in pending]
+    cls = {i["id"]: f"[{i['block']['class']}]" for i in pending if eff[i["id"]] == "blocked" and i.get("block")}
+    blocked = [f"{i['id']}:{eff[i['id']]}{cls.get(i['id'], '')}" for i in pending]
     return Decision("escalate", "no ready item, no live wait: " + ", ".join(blocked), escalation="scope-cost", **base)
 
 
@@ -1258,19 +1351,28 @@ def _tail_verdict(path: Path | None) -> str:
     The latest hand-back tool call counts, else the last assistant text: a verdict word in the prompt or in tool
     output is no hand-back.
     """
-    lines = _tail(path)
+    found = _HAND_BACK.findall(_tail_hand_back(path))
+    return found[-1] if found else ""
+
+
+def _tail_hand_back(path: Path | None) -> str:
+    """The text that carries a finished executor's verdict (its latest hand-back, else its last assistant text)."""
     last_text = None
-    for line in reversed(lines):  # the latest hand-back wins, whatever text follows it
+    for line in reversed(_tail(path)):  # the latest hand-back wins, whatever text follows it
         if _incoming(line):
             break  # the message that started or resumed this round: older verdicts belong to an earlier round
         back, text = _message_parts(line)
         if back is not None:
-            found = _HAND_BACK.findall(back)
-            return found[-1] if found else ""
+            return back
         if last_text is None and text:
             last_text = text
-    found = _HAND_BACK.findall(last_text or "")  # no hand-back tool call: the final text message
-    return found[-1] if found else ""
+    return last_text or ""  # no hand-back tool call: the final text message
+
+
+def _blocked_text(text: str) -> str:
+    """What follows the last ``BLOCKED:`` verdict of ``text`` (to the end), else ``""``."""
+    found = list(re.finditer(r"^\s*BLOCKED:(.*)", text or "", re.MULTILINE | re.DOTALL))
+    return found[-1].group(1) if found else ""
 
 
 def executor_limit(root: Path | None) -> int:
@@ -1494,6 +1596,14 @@ def _block_reason(rec: dict, decision: Decision) -> str:
                 f" {it['id']}: its executor {left['agent']} ended without a result ({left['why']}); stop it if it "
                 f"still runs and continue from its work{' in ' + left['worktree'] if left.get('worktree') else ''}, "
                 "do not start the step over."
+            )
+    for it in rec["items"]:
+        again = it.get("rediagnose") if it["id"] in decision.items else None
+        if again:
+            text += (
+                f" {it['id']}: re-diagnose its {again['class']} block ({again['was']}) against the current state; "
+                f"continue from its existing result{' (PR ' + str(again['pr']) + ')' if again.get('pr') else ''}, do "
+                "not start over; hand back DONE when the step now meets its criteria, else `BLOCKED: <class>: <cause>`."
             )
     if decision.accept:
         text += f" Delivered, verify and accept (then `item --state done`): {', '.join(decision.accept[:8])}."
@@ -1979,10 +2089,13 @@ def settle_agent(payload: dict) -> list[str]:
     settled: list[str] = []
     view = host_view(session)
     host_record = view.agents.get(agent)
-    word = _tail_verdict(host_record.path) if host_record is not None else ""  # the SubagentHandback message
+    said = _tail_hand_back(host_record.path) if host_record is not None else ""  # the SubagentHandback message
+    word = (_HAND_BACK.findall(said) or [""])[-1]
     if not word:
-        verdicts = _HAND_BACK.findall(str(payload.get("last_assistant_message") or ""))
+        said = str(payload.get("last_assistant_message") or "")
+        verdicts = _HAND_BACK.findall(said)
         word = verdicts[-1] if verdicts else ""
+    cause = _blocked_text(said) if word == "BLOCKED" else ""
     with goal.locked(gdir):
         owned = [
             r
@@ -2029,6 +2142,7 @@ def settle_agent(payload: dict) -> list[str]:
             was = (item.get("reason") or item["state"]) if again else ""  # its own requeued item: resumed
             item.pop("producer", None)
             item.pop("recover", None)
+            item.pop("rediagnose", None)
             item["settled_by"] = {"agent": agent, "at": now}
             if word == "DONE":
                 item["state"] = "delivered"
@@ -2037,6 +2151,8 @@ def settle_agent(payload: dict) -> list[str]:
                     item["reason"] = f"late hand-back of executor {agent} recovered; was: {was}"
             elif word == "BLOCKED":
                 item["state"], item["reason"] = "blocked", f"executor {agent} handed back BLOCKED"
+                prev = item.get("block") or {}
+                item["block"] = {**block_cause(cause), "at": now, "fp": "", "rediagnosed": prev.get("rediagnosed", 0)}
             else:
                 item["state"], item["attempts"] = "failed", item.get("attempts", 0) + 1
                 item["reason"] = f"executor {agent} ended without a hand-back"
