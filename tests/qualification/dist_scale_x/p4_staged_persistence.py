@@ -39,7 +39,6 @@ from intergrax.runtime.observability.persistence_conformance import sample_runti
 from intergrax.runtime.persistence.postgresql_opens import open_postgresql_decision_checkpoint_store
 from intergrax.runtime.task.task import Task, TaskState
 from intergrax.runtime.task.task_contract import TaskExecutionOptions, TaskLongRunningOptions
-
 from tests.qualification.dist_scale_x._p4_support import prime_p4_qualification_stores
 from tests.qualification.dist_scale_x.p4_decision_checkpoint_sample import (
     build_p4_qualification_decision_checkpoint,
@@ -59,7 +58,6 @@ BOUNDARY_SYNC: dict[BoundaryId, str] = {
 
 @dataclass(slots=True)
 class StagedWriteHandle:
-    dsn: str
     schema: str
     tenant_id: str
     task_id: str
@@ -91,7 +89,6 @@ def execute_staged_boundary(
     prime_p4_qualification_stores(dsn, schema)
     if boundary == "G-01":
         return StagedWriteHandle(
-            dsn=dsn,
             schema=schema,
             tenant_id=tenant_id,
             task_id=task_id,
@@ -131,7 +128,6 @@ def execute_staged_boundary(
         )
         if boundary == "G-02":
             return StagedWriteHandle(
-                dsn=dsn,
                 schema=schema,
                 tenant_id=tenant_id,
                 task_id=saved.task_id,
@@ -157,7 +153,6 @@ def execute_staged_boundary(
         )
         if boundary == "G-03":
             return StagedWriteHandle(
-                dsn=dsn,
                 schema=schema,
                 tenant_id=tenant_id,
                 task_id=saved.task_id,
@@ -175,7 +170,6 @@ def execute_staged_boundary(
         event_store.append(event, tenant_id=tenant_id)
         if boundary == "G-04":
             return StagedWriteHandle(
-                dsn=dsn,
                 schema=schema,
                 tenant_id=tenant_id,
                 task_id=saved.task_id,
@@ -198,7 +192,6 @@ def execute_staged_boundary(
             ),
         )
         return StagedWriteHandle(
-            dsn=dsn,
             schema=schema,
             tenant_id=tenant_id,
             task_id=saved.task_id,
@@ -222,4 +215,3 @@ def handle_to_json(handle: StagedWriteHandle) -> str:
 def handle_from_json(raw: str) -> StagedWriteHandle:
     data = json.loads(raw)
     return StagedWriteHandle(**data)
-
