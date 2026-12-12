@@ -160,6 +160,8 @@ This section supersedes every earlier statement about the business outcome webho
 
 Removed from the change as outside the scope of this item: the business outcome webhook route and its host mounting, and the composition of `tenant_fairness_quotas_enabled` into the tool wiring. No host exposes a webhook endpoint and no quota wiring is added by this change. Both values are therefore open again and pinned as known gaps in `test_nt13_not_projected_values_have_a_consumer.py`, together with `delegated_invocation_correlation_durability`.
 
+Also removed, after the independent review of 8ee76391e: the reclassification of restart/resume paths out of A_CANONICAL_RESUME described above (retry, read-only and `execution_continuation_read.py` files). It is not needed by this item and would narrow the resume and restart parity coverage without a test of its own. The trace-X classification and its directory-prefix test are as on `development`. Run after the removal: trace-X closed-world, directory-prefix and NT-07 files and the matrix registry, 77 passed.
+
 The capacity event, `wire_application_scaling` and hook subject tenant repairs described above are unchanged.
 
 NT-13 stays CONDITIONAL, NOT PASSED: three values have no production-called consumer (Q-WB-03 / KR-35, Operator).
