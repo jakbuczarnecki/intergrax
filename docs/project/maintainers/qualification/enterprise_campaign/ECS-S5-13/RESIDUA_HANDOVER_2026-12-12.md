@@ -2,6 +2,8 @@
 
 Specification: `docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md`
 
+Status update (later on 2026-12-12): the next steps below are done; the current state is the "Correction 2026-12-12" section of `EVIDENCE.md` in this folder. The text below is the earlier hand-over.
+
 Base: `origin/development` at `9d3e06285`. This record is INCOMPLETE: no product code or test was changed, and `ECS-S5-13/EVIDENCE.md` and `ECS-S5-14/EVIDENCE.md` are NOT yet corrected (step 4 not started). Correction of the earlier blocker: "an approved ticket per batch" is not a valid blocker; the Operator's order authorises the work, tickets are reference only.
 
 ## Tests run (once, at `9d3e06285`, working tree clean)
