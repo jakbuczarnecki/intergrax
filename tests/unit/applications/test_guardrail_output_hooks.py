@@ -3,20 +3,25 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.applications._shared.application_guardrail_middleware import LlmGuardrailMiddleware
 from intergrax.applications.contracts.environment_profile import GuardrailProfile
+from intergrax.contracts.execution_phase import ExecutionPhase
+from intergrax.integrations.contracts.base import LabSelectorOptIn
 from intergrax.integrations.providers.llm_guardrail._factory import create_guardrail_backend
 from intergrax.runtime.hooks.hook_context import HookAction, HookContext
 from intergrax.runtime.hooks.hook_point import HookPoint
-from intergrax.contracts.execution_phase import ExecutionPhase
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
+
+_LLM_GUARD_OPT_IN = LabSelectorOptIn(
+    selector="llm_guard",
+    reason="guardrail output hook unit test",
+)
 
 
 @pytest.mark.asyncio
 async def test_guardrail_blocks_output_pattern() -> None:
-    backend = create_guardrail_backend("llm_guard")
+    backend = create_guardrail_backend("llm_guard", lab_opt_in=_LLM_GUARD_OPT_IN)
     middleware = LlmGuardrailMiddleware(
         backend,
         GuardrailProfile(enabled=True, scan_output=True),
@@ -36,7 +41,7 @@ async def test_guardrail_blocks_output_pattern() -> None:
 
 @pytest.mark.asyncio
 async def test_guardrail_after_llm_output_hook() -> None:
-    backend = create_guardrail_backend("llm_guard")
+    backend = create_guardrail_backend("llm_guard", lab_opt_in=_LLM_GUARD_OPT_IN)
     middleware = LlmGuardrailMiddleware(
         backend,
         GuardrailProfile(enabled=True, scan_output=True),
