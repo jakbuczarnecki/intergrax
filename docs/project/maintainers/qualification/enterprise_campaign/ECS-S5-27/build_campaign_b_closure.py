@@ -833,6 +833,12 @@ W2_VERDICT = f"{CAMPAIGN}/ECS-S5-27/W2_INDEPENDENT_VERDICT.md"
 W2_VERDICTS = f"{CAMPAIGN}/ECS-S5-27/W2_INDEPENDENT_VERDICTS.jsonl"
 HANDOVER = f"{CAMPAIGN}/HANDOVER_2026-12-12.md"
 LATER_REVISION = "6e0837090cf3301c1fb28e72c70fd3f24b846022"
+# Refresh (2026-12-12): development head at which the rows were compared with what is merged.
+REFRESH_BASE = "b0350ca2f78afe7fef0cf917f027e4444097c254"
+MERGE_1692 = "ab8f14013bdc8bf9b29831451b3c6a29eb0ef50a"  # ECS-S5-13-RES
+MERGE_1693 = "121b20632"  # ECS-S2-01-RP2 (verified head 1bcf93b91)
+MERGE_1704 = "61113fe98cc8ae7fa017b705337f0077a66faaed"  # AFS-W2-09 Campaign B tenant record
+AFS_W2_09 = "docs/project/maintainers/qualification/AFS_W2_09_TENANT_CAMPAIGN_B_RECORD.md"
 DW_VERDICTS = {
     "DW1": (f"{DOABLE}/DW1_INDEPENDENT_VERDICT.md", "## Overall: PASS"),
     "DW2": (f"{DOABLE}/DW2_INDEPENDENT_VERDICT.md", "**Overall after re-verification: PASS**"),
@@ -1000,16 +1006,40 @@ CARRIED = (
 
 # W2 rows that are not met as a whole, or wait for an unmerged PR.
 W2_BLOCKERS = {
-    "ECS-S5-13": _b(
-        "ECS-S5-13-RES executor (Operator for decision O-6)",
-        "Pending PR #1692 (draft, unmerged; hand-over record only, no product change): A-06 discovery test, C-03 composition test and EX-D1-01 re-verification, D5-12 and EX-D1-04, evidence corrections; Operator decision O-6 (E4 durable audit backend or stated host duty, E5 tenant-less rule).",
-        "Resume the goal, finish and merge PR #1692, then an independent verdict.",
-    ),
-    "ECS-S5-14": _b(
-        "Operator (A4-040, D-3); campaign orchestrator (name the owner of the EC-F Group D hold on F-3)",
-        "A4-040: decision D-3. F-3: the hold is lifted or F-3 is dispositioned against its definition; the verdict could not find the definition or the hold's owner.",
-        "Operator decision D-3 (ECS-S7-07); the hold owner is identified and decides.",
-    ),
+    "ECS-S5-13": {
+        **_b(
+            "Operator (decisions E4 and E5, named O-6 in the hand-over); an independent verifier for the merged #1692 work",
+            "E4 (EX-D6-01 / F-D6-02, D1-R017): a chosen durable audit backend with external anchor, or an accepted 'stated host duty' text. E5 (D6-11, defense_plugin.py:101 allow_unscoped=True): the tenant-less rule (K1-C recommends deny unless declared global). And an independent verdict on the work merged by #1692 (A-06, EX-D1-01, F-D5-12, EX-D1-04, C-03 per-root refusal table); the W2 verdict predates the merge, so no verdict covers it.",
+            "The Operator records E4 and E5; an independent verifier then binds the merged residua to a verdict; the PostgreSQL contract test needs qual infra and was not run.",
+        ),
+        "revision": MERGE_1692,
+    },
+    "ECS-S5-14": {
+        **_b(
+            "Operator (A4-040, decision D-3)",
+            "A4-040: decision D-3. F-3: the producer correction of #1692 (F-3 delivered as T-IGX-200-A, merged 7109a4d73 (#1039), follow-up 212509be2 (#1196); no 'Group D' record found) is not independently verified; an independent check of that correction is needed before F-3 is treated as met.",
+            "Operator decision D-3 (ECS-S7-07); an independent verifier checks the F-3 correction.",
+        ),
+        "revision": MERGE_1692,
+    },
+}
+
+# Earlier blocker text of the two W2 rows, kept as superseded (built before #1692 was merged).
+W2_SUPERSEDED = {
+    "ECS-S5-13": {
+        "owner": "ECS-S5-13-RES executor (Operator for decision O-6)",
+        "required_input": "Pending PR #1692 (draft, unmerged; hand-over record only, no product change): A-06 discovery test, C-03 composition test and EX-D1-01 re-verification, D5-12 and EX-D1-04, evidence corrections; Operator decision O-6 (E4 durable audit backend or stated host duty, E5 tenant-less rule).",
+        "unblock_route": "Resume the goal, finish and merge PR #1692, then an independent verdict.",
+        "open": "Missing input: an approved ticket per batch plus an Operator or owner decision.",
+        "reason": "PR #1692 is merged (ab8f14013); an approved ticket is not a valid blocker (the Operator's order authorises the work).",
+    },
+    "ECS-S5-14": {
+        "owner": "Operator (A4-040, D-3); campaign orchestrator (name the owner of the EC-F Group D hold on F-3)",
+        "required_input": "A4-040: decision D-3. F-3: the hold is lifted or F-3 is dispositioned against its definition; the verdict could not find the definition or the hold's owner.",
+        "unblock_route": "Operator decision D-3 (ECS-S7-07); the hold owner is identified and decides.",
+        "open": "A4-040 is settled in ECS-S7-07.",
+        "reason": "The ECS-S5-14 EVIDENCE.md correction merged in #1692 states that F-3 was delivered and no Group D record exists; that correction has no independent verdict.",
+    },
 }
 
 # Parts of EQOA-A2-030 (one owner and one consuming item per part).
@@ -1043,7 +1073,7 @@ A2_030_PARTS = [
         "disposition": None,
         "owner": "ECS-S5-31",
         "consuming_item": S6_01,
-        "required_input": "A targeted replay run with an exit code on an identified current revision. The ECS-S5-36 run at 7b85af7ae (82 passed) is not current; the product delta since then includes sqlite_provider_invocation_store.py (AFS-W2-09, PR 1649).",
+        "required_input": "A targeted replay run with an exit code on an identified current revision. The ECS-S5-36 run at 7b85af7ae (82 passed) is not current. Newer: ECS-S2-01-RP2 (#1693, merge 121b20632) ran the six replay-x files at head 1bcf93b91 (verifier: 11 compat-x and replay-x files, exit 0, 204 passed), but its independent verdict is FAIL (COMPAT-X event-evolution gates red, F1) and it predates later product merges (#1704 61113fe98, #1706 2577c2f91, #1702 4701bf51f). Not bound to this surface and not claimed for part c.",
         "unblock_route": "ECS-S5-30 classifies the surface; ECS-S5-31 runs the replay or binds the surface to an owner task; ECS-S6-01 consumes it.",
         "detail": "S5-24 record names ECS-S5-30 and ECS-S5-31; consolidated here to ECS-S5-31 as the executing item.",
     },
@@ -1168,7 +1198,7 @@ W2 = {
         "0dbba5ac5f2e61e2bce016d57223f4822a5f9864",
         "Partly met: 5 of 7 merged and tested (60 passed). Two exact blockers (WL-K1-A-05..07 for F-1, WL-K1-C-03..04 for F-5) have no commit on development.",
         "NT-FC1-26 case 2 (F-4)",
-        "Missing input: an approved ticket per batch plus an Operator or owner decision.",
+        "Merged by #1692 (ab8f14013), no independent verdict yet: the Operator decisions E4 and E5 (durable audit backend or stated host duty; tenant-less rule) and an independent verdict on the merged residua.",
     ),
     "ECS-S5-14": (
         "W2-13",
@@ -1177,9 +1207,287 @@ W2 = {
         "0dbba5ac5f2e61e2bce016d57223f4822a5f9864",
         "Part G, G-09 and 052-E met (64 passed at 0dbba5ac5). External blockers: the A4-040 result (D-3 / X-5; does not gate S5/S6) and F-3 (no commit; ticket and owner decision missing).",
         "none recorded in EVIDENCE.md",
-        "A4-040 is settled in ECS-S7-07.",
+        "A4-040 is settled in ECS-S7-07 (decision D-3). F-3 correction (merged by #1692) has no independent verdict.",
     ),
 }
+
+
+W2_MERGED = {
+    "ECS-S5-13": {
+        "pr": 1692,
+        "merge_commit": MERGE_1692,
+        "record": f"{CAMPAIGN}/ECS-S5-13/EVIDENCE.md (Correction 2026-12-12)",
+        "delivered": "A-06 (every production TaskRequest call site classified, test rw_rec_08), EX-D1-01 (attestation re-verified at revision build, admission and strict serving), F-D5-12 (existence oracle closed), EX-D1-04 read side verified; C-03 covered by a per-root refusal table; A-05, A-07, D6-09, EX-D8-01 delivered earlier; EX-D1-03 NOT_COMPOSED. Producer test run: 269 passed, PostgreSQL contract test not run.",
+        "not_delivered": "E4 rows (EX-D6-01, D1-R017) and the E5 row (D6-11) stay open on Operator decisions.",
+        "independent_verdict": "none; the W2 verdict is bound to 6e0837090, which predates the merge",
+        "effect": "State stays EXACT_BLOCKER (PARTLY_MET); no row is promoted.",
+    },
+    "ECS-S5-14": {
+        "pr": 1692,
+        "merge_commit": MERGE_1692,
+        "record": f"{CAMPAIGN}/ECS-S5-14/EVIDENCE.md (Correction 2026-12-12)",
+        "delivered": "Record correction: F-3 was delivered as T-IGX-200-A (review PASS at fe6b33e45), merged 7109a4d73 (#1039), follow-up 212509be2 (#1196); no EC-F Group D record about F-3 exists.",
+        "not_delivered": "The A4-040 blocker (decision D-3) is unchanged.",
+        "independent_verdict": "none for the correction",
+        "effect": "State stays EXACT_BLOCKER (PARTLY_MET); the 'hold owner' part of the blocker is replaced by an independent check of the correction.",
+    },
+}
+
+
+# Blocker repairs of the refresh: the four parts were present but the owner was a role that does not
+# exist or the required input did not name the exact items. Earlier values are kept under "blocker_superseded".
+BLOCKER_REPAIRS = {
+    "EQOA-A2-030": {
+        "owner": "Operator (parts b and d); ECS-S5-31 (part c)",
+        "required_input": "Part b: the original files with digests, or a recorded D-2 accepted limitation. Part c: a targeted ROADMAP-REPLAY-X run with an exit code on an identified current revision. Part d: a run of the whole tests/qualification/ebh_7/ directory (42 files) at an identified revision. Details in the parts table.",
+        "unblock_route": "Part b: the Operator supplies the originals or records D-2. Part c: ECS-S5-30 classifies, ECS-S5-31 runs the replay or binds an owner task, ECS-S6-01 consumes it. Part d: the Operator starts the heavy run or a CI full run provides it.",
+        "reason": "The row said 'See parts (b), (c), (d)' in two of its four fields.",
+    },
+    "EQOA-A4-027": {
+        "owner": "Operator (reserved decision via PROD-Q; the TENANT-X owner prepares the per-site input)",
+        "required_input": "A decision for each of five sites that use tenant 'lab': applications/lab_application/serving/fastapi_router.py:23, applications/intergrax_assistant_application/serving/fastapi_router.py:17, applications/poc_template_application/serving/fastapi_router.py:17, applications/lab_application/host/tool_wiring.py:105, applications/lab_application/mcp/server.py:35. Per site: accepted limitation (D-2) or defect. The five sites are unchanged at the refresh base.",
+        "unblock_route": "The Operator decides per site; a defect gets a delivered fix with a negative test, an accepted limitation a D-2 record.",
+        "reason": "The owner was a role below the reserved decision and the sites were not named in the row.",
+    },
+    "EQOA-A4-047": {
+        "owner": "Operator (the scenario-contract owner is not yet named)",
+        "required_input": "The Operator names the owner of scenario contracts (decision G-DEC); that owner then declares ownership and lists the scenario-facing contract types (classes, not module names) it governs.",
+        "unblock_route": "The Operator names the owner; the owner files the declaration and the list; an independent check binds them.",
+        "reason": "The listed owner does not exist yet; naming it is the Operator decision.",
+    },
+    "EQOA-A8-020": {
+        "owner": "Operator (receipt identity and required-tenant rule); Token Optimization owner (input); LCI plan owner (tracking check)",
+        "required_input": "Decision whether tenant_id is required on the Token Optimization receipt attribution (the receipt_id is equal for two tenants today, pinned by a test); the LCI plan owner checks the capabilities plan for the Protocol-v2 remediation item.",
+        "unblock_route": "The Operator decides receipt identity (G-DEC); the owners then deliver a change or a justification; an independent check binds it.",
+        "reason": "The row named the owner who prepares the input but the decision on receipt identity is the Operator's.",
+    },
+    "EQOA-A7-013": {
+        "owner": "Operator (decision); PDC-X owner D6 (ownership record)",
+        "required_input": "Close or reword EDER-F-0192 (VERIFICATION_PENDING) and EDER-D-0111 ('await MCP-SERVER-X P8') using the 42-passed run, and state the impact for FRZ-SEC-04 and FRZ-TEN-11. The modules passing does not show they cover every R017 exposure aspect.",
+        "unblock_route": "The Operator decides; the PDC-X D6 owner files the record; an independent check binds it.",
+        "reason": "Owner and Operator were merged in one cell without saying who decides.",
+    },
+    "EQOA-A4-025": {
+        "owner": "Operator (the CONFIG-X owner is not named yet; proposed by the record)",
+        "required_input": "The Operator assigns the CONFIG-X owner; that owner decides (1) whether to extend the ambient-environment scan from intergrax/runtime to the rest of intergrax/, agents/ and applications/ (needs a classification of their reads) and (2) whether AMBIENT backend, webhook and secret selection from process env is acceptable.",
+        "unblock_route": "The Operator assigns the owner; the owner decides; an independent check binds the result.",
+        "reason": "The owner was 'Operator' without the two questions the owner has to answer.",
+    },
+    "EQOA-A4-042": {
+        "owner": "Operator (no package owner for intergrax/globals is named)",
+        "required_input": "The Operator assigns a package owner for intergrax/globals; the CONFIG-X owner documents the .env.example values.",
+        "unblock_route": "The Operator assigns the owner; the owner acts; an independent check binds it.",
+        "reason": "Unchanged substance; the missing owner is now named as the Operator decision.",
+    },
+    "EQOA-A4-034": {
+        "owner": "HARNESS-W4 owner (one sentence); Operator (reserved design decision, PROD-Q)",
+        "required_input": "One owner sentence on the retry-budget owner (PROD-Q), a reserved design decision.",
+        "unblock_route": "The HARNESS-W4 owner states the sentence; the Operator decides the reserved design question; an independent check binds it.",
+        "reason": "The row did not say who takes the reserved decision.",
+    },
+}
+
+# Later merged work that touches a finding row; none of it changes a state. Record: AFS_W2_09 NT table.
+MERGED_SINCE_FINDINGS = {
+    "EQOA-A4-015": (
+        "NT-02 | A4-015",
+        "NT-02 PASS: the strict tier-2 context takes its posture from the host and refuses without host admission configuration. This covers the harness host path; the 14 class-R rows are not re-judged. The NexusLoop posture candidate is owned by ECS-X-POSTURE.",
+    ),
+    "EQOA-A4-027": (
+        "NT-04a | A4-027",
+        "NT-04a PASS and NT-04b (AST detector for the literal 'default' tenant over the product tree). The record states that the detector matches only the literal 'default', so the 'lab' sites are outside it; the five sites are unchanged at the refresh base.",
+    ),
+    "EQOA-A4-007": (
+        "NT-06 | A4-007",
+        "NT-06 PASS: runtime refusal tests for caller-side importlib.import_module (test_a4007_caller_import_refusal.py) and the two gate entry points. Whether they cover context_engine_resolver.py (candidate C01) is not shown.",
+    ),
+    "EQOA-A7-031": (
+        "NT-16 | A7-031",
+        "NT-16 PASS: test_xd06_provider_boundary.py and 10 equivalent proof nodes of the eight EBH-7 skips executed and passing. The record states that EBH7-XDM-010, -016 and -029 carry no tenant assertion. This is not the Operator-mode EBH-7 run.",
+    ),
+    "EQOA-A8-020": (
+        "NT-11 | A8-020",
+        "NT-11 PASS: tenant scope of the two document bridges. The record states that a test pins the receipt_id as equal for two tenants (tenant is in the attribution, not in the id) and does not close that gap.",
+    ),
+}
+MERGED_SINCE_VERDICT = "none in the repository: the record cites independent reviews of 42b85f0ff and 8ee76391e in its text, but no verdict file exists; not used for any closure"
+
+# Sites of A4-027 and the C01 line, checked by --check so that a change to them is noticed.
+A4_027_SITES = (
+    ("applications/lab_application/serving/fastapi_router.py", 23, 'tenant_id: str = "lab"'),
+    ("applications/intergrax_assistant_application/serving/fastapi_router.py", 17, 'tenant_id: str = "lab"'),
+    ("applications/poc_template_application/serving/fastapi_router.py", 17, 'tenant_id: str = "lab"'),
+    ("applications/lab_application/host/tool_wiring.py", 105, 'tenant_id="lab",'),
+    ("applications/lab_application/mcp/server.py", 35, 'default_tenant_id="lab",'),
+)
+C01_SITE = ("intergrax/runtime/execution/context_engine_resolver.py", 29, "importlib.import_module(module_path)")
+
+# CF-NEXUSLOOP-POSTURE: owning item (order of the refresh; there is no ECS-X-POSTURE record in the repository).
+POSTURE_OWNING_ITEM = "ECS-X-POSTURE"
+
+# Decisions only the Operator can take. Options are the ones recorded in the sources, none is chosen here.
+OPERATOR_DECISIONS = (
+    (
+        "OD-031",
+        "Operator only",
+        ("EQOA-A4-031",),
+        "Explicit fail-closed on the unset UAEP assembly path (uaep_executor.py:373), knowing partial hosts will stop?",
+        "Accept OD-031 (a Composer then adds the fail-closed branch and four negative tests, per the unlock packet); no other option is recorded (the conditional skip stays).",
+        "Accepted: partial hosts stop. Not accepted: A4-031 stays open.",
+    ),
+    (
+        "D-3",
+        "Operator only",
+        ("EQOA-A4-040",),
+        "Disposition of the A4-040 result (X-5): four Tier-3 entrypoints call uvicorn.run directly.",
+        "Fix, or an accepted exception (DISPOSITION_RECORD of ECS-S5-23); DP-19 and the G-01 ceiling gate govern meanwhile.",
+        "Does not gate S5 or S6; A4-040 stays open and ECS-S7-07 cannot settle it without D-3.",
+    ),
+    (
+        "D-2 (a)",
+        "Operator only",
+        ("EQOA-A1-012",),
+        "Accept the breadth limitation of the COMPAT-X R5 closure (one gate; 4 of 20 test files ran at PT25)?",
+        "Accept as a scoped limitation under D-2, or a fix (a wider run).",
+        "No D-2 record: the row stays an exact blocker and no accepted limitation is counted.",
+    ),
+    (
+        "D-2 (b)",
+        "Operator only",
+        ("EQOA-A2-030",),
+        "Part b: the lost artefacts (ROADMAP_REPLAY_X_B6_R2_FINAL_AUDIT.zip and the 44/480/32 acceptance logs).",
+        "Supply the original files with digests, or record a D-2 accepted limitation. Reruns do not restore them.",
+        "Without either, part b stays blocked and no 480 or 32 count is claimed.",
+    ),
+    (
+        "C01",
+        "Operator only",
+        ("ECS-S5-19-C01",),
+        "importlib.import_module without a guard at context_engine_resolver.py:29 (security; unchanged at the refresh base).",
+        "Option 1: a guard (product change with a negative test). Option 2: an accepted-risk record.",
+        "A4-007 keeps its residual blocker until decided.",
+    ),
+    (
+        "A4-025",
+        "Operator only",
+        ("EQOA-A4-025",),
+        "Who is the CONFIG-X owner, and is classification without removal acceptable for the tiers other than intergrax/runtime and for AMBIENT selection from process env?",
+        "Assign the CONFIG-X owner (proposed by the record); the owner decides the two questions.",
+        "Other tiers stay unclassified.",
+    ),
+    (
+        "A4-042",
+        "Operator only",
+        ("EQOA-A4-042",),
+        "Who is the package owner of intergrax/globals?",
+        "Assign the owner (the CONFIG-X owner documents the .env.example values).",
+        "The residual stays open.",
+    ),
+    (
+        "A4-027",
+        "Operator only",
+        ("EQOA-A4-027",),
+        "For each of the five 'lab' tenant sites: accepted limitation or defect? Who is the owner (TENANT-X owner, PROD-Q)?",
+        "Keep as lab-only (a D-2 record), or replace by a bound tenant (a fix with a negative test).",
+        "Without it no site can be routed to correction.",
+    ),
+    (
+        "A4-047",
+        "Operator only",
+        ("EQOA-A4-047",),
+        "Who owns scenario contracts?",
+        "Name the owner (none is recorded); the owner then declares ownership and lists the contract types.",
+        "15 scenario-named modules stay without an owner.",
+    ),
+    (
+        "A7-013",
+        "Operator only",
+        ("EQOA-A7-013",),
+        "Close or reword EDER-F-0192 and EDER-D-0111, and state the impact for FRZ-SEC-04 and FRZ-TEN-11.",
+        "Close, or reword (the 42-passed run is the evidence).",
+        "R017 stays an open or deferred obligation in the register and the FRZ matrix.",
+    ),
+    (
+        "A8-020",
+        "Operator only",
+        ("EQOA-A8-020",),
+        "Is tenant_id required on the Token Optimization receipt attribution (receipt identity)?",
+        "Required, or optional as today (a test pins an equal receipt_id for two tenants).",
+        "The receipt identity gap stays documented, not closed.",
+    ),
+    (
+        "WB08",
+        "Operator only",
+        ("WB08",),
+        "Per module for 24 unreachable modules (MEMORY 18, CONTEXT_ENGINEERING 5, UNIFIED_CONTEXT_LIFECYCLE 1): who owns each and what is its fate?",
+        "dormant-retire, dormant-keep-documented, wire-into-production, dynamic-or-test-only-by-design.",
+        "The 24 modules stay an upper-bound reachability claim, not dormancy.",
+    ),
+    (
+        "A5-015",
+        "Operator only",
+        ("EQOA-A5-015",),
+        "Start a full ENT-AUDIT run (Operator mode) on a freeze-candidate SHA?",
+        "Start the run on the freeze-candidate SHA; none other recorded.",
+        "ECS-S6-01 has no full ENT-AUDIT evidence.",
+    ),
+    (
+        "EBH-7",
+        "Operator only",
+        ("EQOA-A2-030", "EQOA-A7-028", "EQOA-A7-031"),
+        "Run the whole tests/qualification/ebh_7/ directory (42 files) at an identified revision, and decide OD-EBH7-SCOPE-RESIDUAL (open) and W1-PROD-DELTA (RETAIN).",
+        "Operator-mode run, or a CI full run; for A7-031 the EBH-7 owner may instead close on the targeted replay.",
+        "Part d of A2-030 and A7-028 stay blocked; tracked EBH-7 logs are red.",
+    ),
+    (
+        "E4",
+        "Operator only",
+        ("ECS-S5-13",),
+        "ECS-S5-13 E4: durable audit backend for EX-D6-01 / F-D6-02 and D1-R017 (vendor and production configuration).",
+        "A chosen durable audit backend with external anchor, or an accepted 'stated host duty' text.",
+        "The two rows stay open; a new vendor is reserved.",
+    ),
+    (
+        "E5",
+        "Operator only",
+        ("ECS-S5-13",),
+        "ECS-S5-13 E5: tenant-less rule for D6-11 (defense_plugin.py:101 passes allow_unscoped=True).",
+        "Deny unless declared global (K1-C recommendation); or keep as is.",
+        "Stricter is a security-posture change; otherwise D6-11 stays open.",
+    ),
+    (
+        "A7-030",
+        "Operator only",
+        ("EQOA-A7-030",),
+        "DS-3: a post-correction SHA and the go for AR-54 / PT-Q08; SSOT-D3 (PROD-Q / TOOL-LIFE-X owner); F-03 and F-04 plan text.",
+        "Give the SHA and the go and a fresh auditor; decide SSOT-D3; give the plan text.",
+        "Four parts of A7-030 stay exact blockers.",
+    ),
+    (
+        "A2-023",
+        "Operator only",
+        ("EQOA-A2-023",),
+        "Designate the reviewer of the closure-record audit and the full P0 scope run.",
+        "Designate a reviewer (none recorded).",
+        "No independent audit, the row stays blocked.",
+    ),
+    (
+        "CF-DSN-IN-ARGV",
+        "Operator only",
+        ("CF-DSN-IN-ARGV",),
+        "p3_multiprocess_worker.py receives a DSN with its password in the process arguments (secret exposure candidate).",
+        "Assign an owner item, or decide the disposition (security is reserved).",
+        "No item owns the repair.",
+    ),
+    (
+        "A7-009 / A2-051 / A4-034 / A4-039",
+        "Operator or owner route",
+        ("EQOA-A7-009", "EQOA-A2-051", "EQOA-A4-034", "EQOA-A4-039"),
+        "Alternatives the Operator may take instead of the owner route: A7-009 keep N/A; A2-051 accept as a limitation (D-2); A4-034 reserved design decision (retry budget, PROD-Q); A4-039 only if the duplicate names change.",
+        "As listed; the owner route is the recorded primary.",
+        "Each row keeps its owner blocker.",
+    ),
+)
 
 
 def read(rel):
@@ -1234,6 +1542,9 @@ def build_rows():
     )
     need(set(spec_ids) <= in_matrix, f"ids not in the master matrix: {sorted(set(spec_ids) - in_matrix)}")
 
+    for sfile, sline, stext in (*A4_027_SITES, C01_SITE):
+        sl = read(sfile).splitlines()
+        need(len(sl) >= sline and stext in sl[sline - 1], f"refresh anchor moved: {sfile}:{sline} {stext}")
     rows = []
     verdicts = {v["id"]: v for v in (json.loads(x) for x in read(W2_VERDICTS).splitlines() if x.strip())}
     need(set(W2_ITEMS) <= set(verdicts), "a W2 item has no independent verdict")
@@ -1268,7 +1579,9 @@ def build_rows():
                 "verdict_remaining_work": v["remaining_work"],
                 "negative_test_evidence": neg,
                 "open": openn,
-                "blocker": None if closed else {**W2_BLOCKERS[item], "revision": LATER_REVISION},
+                "blocker": None if closed else {"revision": LATER_REVISION, **W2_BLOCKERS[item]},
+                "superseded": None if closed else [W2_SUPERSEDED[item]],
+                "merged_since_dossier": [] if closed else [W2_MERGED[item]],
                 "verified_independently": True,
             }
         )
@@ -1367,6 +1680,25 @@ def build_rows():
                 }
             if fid == "EQOA-A2-030":
                 row["parts"] = A2_030_PARTS
+            if fid in BLOCKER_REPAIRS:
+                rep = BLOCKER_REPAIRS[fid]
+                need(row["blocker"], f"{fid}: blocker repair for a row without a blocker")
+                fields = ("owner", "required_input", "unblock_route")
+                row["blocker_superseded"] = {**{k: row["blocker"][k] for k in fields}, "reason": rep["reason"]}
+                row["blocker"] = {**row["blocker"], **{k: rep[k] for k in fields}}
+            if fid in MERGED_SINCE_FINDINGS:
+                anchor, delivered = MERGED_SINCE_FINDINGS[fid]
+                need(anchor in read(AFS_W2_09), f"{fid}: '{anchor}' not in the AFS-W2-09 record")
+                row["merged_since_dossier"] = [
+                    {
+                        "pr": 1704,
+                        "merge_commit": MERGE_1704,
+                        "record": AFS_W2_09,
+                        "delivered": delivered,
+                        "independent_verdict": MERGED_SINCE_VERDICT,
+                        "effect": "No state change; the blocker stands.",
+                    }
+                ]
             rows.append(row)
     # area rows
     for wb, a in area_rows.items():
@@ -1435,6 +1767,7 @@ def build_rows():
                 "consuming_item": S7_07,
             },
             "evidence": [f"{CAMPAIGN}/ECS-S5-19/PENDING_STAGES.md"],
+            "checked_at_refresh": f"Unchanged at {REFRESH_BASE[:9]}: {C01_SITE[0]}:{C01_SITE[1]} still calls {C01_SITE[2]} without a guard.",
         }
     )
     need(
@@ -1465,12 +1798,45 @@ def build_rows():
                 "evidence": [HANDOVER],
             }
         )
+        if cid == "CF-NEXUSLOOP-POSTURE":
+            r = rows[-1]
+            r["blocker_superseded"] = {
+                "owner": r["blocker"]["owner"],
+                "required_input": r["blocker"]["required_input"],
+                "reason": "An owning item now exists (stated in the order of this refresh).",
+            }
+            r["owning_item"] = POSTURE_OWNING_ITEM
+            r["owning_item_status"] = (
+                "in progress (stated in the order of the refresh; no record of the item exists in the repository at "
+                + REFRESH_BASE[:9]
+                + ")"
+            )
+            r["fix_claimed"] = False
+            r["blocker"] = {
+                **r["blocker"],
+                "owner": "Execution Engine owner (repair item ECS-X-POSTURE)",
+                "required_input": "The posture decision (A4-015 rows) and the repair, owned by ECS-X-POSTURE (in progress). No fix is claimed here and the repair has no verdict.",
+            }
     by_id = {
         r.get("finding_id") or r.get("candidate_id") or r.get("work_area"): r for r in rows if r["kind"] != "w2_item"
     }
     for name, ids in O5_ITEMS:
         for i in ids:
             need(by_id[i].get("blocker"), f"O-5 {name}: {i} carries no blocker")
+    keyed = {}
+    for r in rows:
+        k = (
+            r["item"]
+            if r["kind"] == "w2_item"
+            else (r.get("finding_id") or r.get("candidate_id") or r.get("carried_id") or r.get("work_area"))
+        )
+        keyed[k] = r
+    for did, _kind, ids, _q, _o, _c in OPERATOR_DECISIONS:
+        for i in ids:
+            need(
+                i in keyed and keyed[i].get("blocker"),
+                f"Operator decision {did}: row {i} is missing or carries no blocker",
+            )
     return rows
 
 
@@ -1491,6 +1857,19 @@ def summarize(rows):
         "residual_blockers": sorted(r["finding_id"] for r in f if r["state"] == "CLOSED_WITH_RESIDUAL_BLOCKERS"),
         "blocker_owners": dict(sorted(collections.Counter(r["blocker"]["owner"] for r in f if r["blocker"]).items())),
         "accepted_limitations_with_d2_record": 0,
+        "refresh": {
+            "base": REFRESH_BASE,
+            "rows_with_changed_facts": sorted(
+                (r.get("finding_id") or r.get("item") or r.get("candidate_id") or r.get("carried_id"))
+                for r in rows
+                if r.get("blocker_superseded")
+                or r.get("superseded")
+                or r.get("merged_since_dossier")
+                or r.get("checked_at_refresh")
+            ),
+            "states_changed": 0,
+        },
+        "operator_decisions": [{"id": d[0], "kind": d[1], "rows": list(d[2])} for d in OPERATOR_DECISIONS],
         "work_area_states": dict(sorted(collections.Counter(r["state"] for r in wb).items())),
         "rows_not_closed": {
             "w2_items": sum(r["state"] != "CLOSED" for r in w2),
@@ -1524,6 +1903,7 @@ def render(rows, summ):
         f"- W2 states: {json.dumps(summ['w2_states'])}. Work area states: {json.dumps(summ['work_area_states'])}.",
         f"- Rows not closed, each with an exact blocker: {json.dumps(summ['rows_not_closed'])}. Area rows aggregate their finding rows.",
         f"- Section 1.8 dispositions on findings: {json.dumps(summ['dispositions'])}. An exact blocker is not a disposition.",
+        f"- Refresh against development at `{REFRESH_BASE[:9]}`: no row changed state; rows whose facts changed are listed in sections 4.4 and 4.5. Operator decisions are in section 3.2.",
         "- Operator-accepted limitations with a recorded D-2 decision: 0. A row labelled as an accepted limitation without that decision is an exact blocker owned by the Operator (EQOA-A1-012).",
         "",
         "## 2. What is closed",
@@ -1567,6 +1947,17 @@ def render(rows, summ):
         L.append(
             f"| {p['part']} | {md_cell(p['subject'])} | {p['state']} | {p['owner'] or '-'} | {md_cell(p['required_input'])} | {md_cell(p['unblock_route'])} | {p['consuming_item'] or '-'} |"
         )
+    L += [
+        "",
+        "### 3.2 Decisions only the Operator can take",
+        "",
+        "Named, not taken. The options are the ones recorded in the sources. 'Operator only' means no owner can settle it; the last row lists alternatives to an owner route.",
+        "",
+        "| Decision | Kind | Rows | Question | Options already recorded | Consequence |",
+        "|---|---|---|---|---|---|",
+    ]
+    for did, kind, ids, q, o, c in OPERATOR_DECISIONS:
+        L.append(f"| {md_cell(did)} | {kind} | {', '.join(ids)} | {md_cell(q)} | {md_cell(o)} | {md_cell(c)} |")
     wb08 = next(r for r in rows if r.get("work_area") == "WB08" and r["kind"] == "work_area")
     L += [
         "",
@@ -1621,6 +2012,48 @@ def render(rows, summ):
             )
     L += [
         "",
+        "",
+        "### 4.4 Merged since the dossier was built (#1692, #1704, #1693)",
+        "",
+        "No row is promoted. An independent verdict is named for each item; where there is none the work is recorded as delivered by the producer and the blocker stands.",
+        "",
+        "| Row | PR and merge commit | Delivered | Independent verdict | Effect |",
+        "|---|---|---|---|---|",
+    ]
+    for r in rows:
+        for m in r.get("merged_since_dossier") or []:
+            key = r.get("finding_id") or r["item"]
+            L.append(
+                f"| {key} | #{m['pr']} `{m['merge_commit'][:9]}` | {md_cell(m['delivered'])} | {md_cell(m['independent_verdict'])} | {md_cell(m['effect'])} |"
+            )
+    L.append(
+        f"| EQOA-A2-030 part c | #1693 `{MERGE_1693}` | Replay-X rerun at 1bcf93b91 (six files, plus compat-x: 204 passed in the verifier's run). | ECS-S2-01 REPIN_2_INDEPENDENT_VERDICT.md: FAIL (COMPAT-X gates red; not caused by the PR) | State stays EXACT_BLOCKER; see the part c row of 3.1. |"
+    )
+    L += [
+        "",
+        "### 4.5 Superseded values (kept)",
+        "",
+        "| Row | Earlier value | Superseded by | Reason |",
+        "|---|---|---|---|",
+    ]
+    for r in rows:
+        key = r.get("finding_id") or r.get("carried_id") or r.get("item")
+        if r.get("blocker_superseded"):
+            e = r["blocker_superseded"]
+            L.append(
+                f"| {key} | owner: {md_cell(e['owner'])}; input: {md_cell(e['required_input'])} | {md_cell(r['blocker']['owner'])} | {md_cell(e['reason'])} |"
+            )
+        for e in r.get("superseded") or []:
+            L.append(
+                f"| {key} | owner: {md_cell(e['owner'])}; input: {md_cell(e['required_input'])}; route: {md_cell(e['unblock_route'])}; open: {md_cell(e['open'])} | {md_cell(r['blocker']['owner'])} | {md_cell(e['reason'])} |"
+            )
+    L += [
+        "",
+        "### 4.6 CF-NEXUSLOOP-POSTURE and ECS-S5-19-C01 at the refresh",
+        "",
+        f"- CF-NEXUSLOOP-POSTURE now has an owning item, {POSTURE_OWNING_ITEM}, in progress (stated in the order of this refresh; no record of the item exists in the repository at `{REFRESH_BASE[:9]}`). No fix is claimed and the row stays an exact blocker.",
+        f"- ECS-S5-19-C01: unchanged at `{REFRESH_BASE[:9]}` ({C01_SITE[0]}:{C01_SITE[1]}).",
+        "",
         "## 5. Split of DIST-SCALE-X, TOOL-LIFE-X and SKILL-X",
         "",
         "Campaign B itself settles: EQOA-A7-030 part SSOT-D2 only. It does not settle DS-3, SSOT-D3, F-03, F-04 (EQOA-A7-030) or the SKILL-X requalification of EQOA-A2-027. These are owned by ECS-S5-34 (evidence currency, blockers B1..B5) and the program owners.",
@@ -1631,7 +2064,9 @@ def render(rows, summ):
         "- No finding is shown current at the joint qualification revision; that is ECS-S6-01. Every revision here is the run revision of the area.",
         "- The W2 verdicts are bound to 6e0837090 and re-ran one test file per item (205 passed, reported by that verdict); the other recorded files were not re-run by it. ECS-S5-07 was run with an existing local environment, not a lock-resolved uv run.",
         "- EQOA-A4-042 (COR additions) contains work done after the area verdict; that verdict does not cover it.",
-        "- ECS-S5-13 residua are pending PR #1692 (unmerged) and are not claimed.",
+        "- ECS-S5-13 residua were merged by #1692 (ab8f14013) but have no independent verdict (the W2 verdict predates the merge); E4 and E5 are open. Not claimed as closed.",
+        "- The AFS-W2-09 tenant record (#1704) has no verdict file in the repository; it narrows evidence on five rows and closes none.",
+        f"- {POSTURE_OWNING_ITEM} is stated in the order of this refresh as in progress; the repository holds no record of it at the refresh base.",
         "- This dossier itself has no independent verdict yet; until it has one ECS-S5-27 is not accepted.",
         "- Absence of a defect is not claimed where the verdict is CONFIRMED_SCOPED: the scope is the one in the verdict file.",
         "- No qualification status is changed here. Unresolved exact blockers are settled in ECS-S7-07 or consumed by ECS-S6-01 as listed.",
