@@ -111,7 +111,13 @@ def test_governance_tier_job_syncs_vector_qdrant() -> None:
     workflow = (_repo_root() / ".github" / "workflows" / "unit-tests.yml").read_text(encoding="utf-8")
     job = workflow.split("\n  gate-governance-tier:\n", 1)[1]
     job = re.split(r"^  [A-Za-z0-9_-]+:$", job, maxsplit=1, flags=re.MULTILINE)[0]
-    assert "run: uv sync --extra dev-ci --extra vector-qdrant --frozen" in job
+    # 1ca20aa8d: the job syncs the gate-tests set; qdrant-client comes from dev-unit-cert.
+    sync = re.search(r"run: >-\n\s+uv sync [^\n]*\n[^\n]*--frozen", job)
+    assert sync, "gate-governance-tier must run a frozen uv sync"
+    assert "--extra dev-ci --extra dev-unit-cert" in sync.group(0)
+    pyproject = tomllib.loads((_repo_root() / "pyproject.toml").read_text(encoding="utf-8"))
+    extra = pyproject["project"]["optional-dependencies"]["dev-unit-cert"]
+    assert any(requirement.startswith("qdrant-client") for requirement in extra)
 
 
 def test_local_governance_tier_job_syncs_vector_qdrant() -> None:

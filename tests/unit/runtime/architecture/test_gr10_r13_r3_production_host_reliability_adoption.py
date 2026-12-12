@@ -27,6 +27,9 @@ from intergrax.applications._shared.production_platform_persistence import (
 from intergrax.applications._shared.production_process_composition import (
     ProductionProcessComposition,
 )
+from intergrax.applications._shared.profile_resolution.execution_pinning import (
+    pin_effective_profile_revision_for_execution,
+)
 from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
@@ -119,6 +122,51 @@ def _stub_host_llm(monkeypatch: pytest.MonkeyPatch) -> None:
         "intergrax.applications._shared.llm_resolver.resolve_llm_adapter",
         _resolve,
     )
+
+
+def _install_reference_host_lab_contract_authority(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Reference host has no revision-bound package authority; same stand-in as PIS-02."""
+    from intergrax.applications._shared import harness_host_runtime as harness_host_runtime_mod
+    from intergrax.applications._shared.roster_agent_contract_authority import (
+        materialize_manifest_contract_authority_lab_compat,
+    )
+
+    real_build = harness_host_runtime_mod.build_harness_host_runtime
+
+    def _build_with_lab_contract_authority(*args, **kwargs):
+        if kwargs.get("agent_contract_authority") is None:
+            manifest = args[0] if args else kwargs["manifest"]
+            kwargs["agent_contract_authority"] = materialize_manifest_contract_authority_lab_compat(manifest)
+        return real_build(*args, **kwargs)
+
+    monkeypatch.setattr(
+        "governed_contractor_application.host.factory.build_harness_host_runtime",
+        _build_with_lab_contract_authority,
+    )
+
+
+def _with_loopback_otlp(settings: GovernedContractorBackendSettings):
+    """Strict wiring refuses OTLP export without an endpoint (b7205da6d); loopback is enough."""
+    env = build_governed_contractor_environment_profile(settings)
+    env.observability_profile = env.observability_profile.model_copy(
+        update={"otlp_export_endpoint": "http://127.0.0.1:0/v1/logs"},
+    )
+    return env
+
+
+@pytest.fixture(autouse=True)
+def _admissible_strict_host_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The strict host needs a sandbox root, an OTLP endpoint and an explicit inbound posture."""
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox"))
+    monkeypatch.setattr(
+        "governed_contractor_application.host.factory.build_governed_contractor_environment_profile",
+        _with_loopback_otlp,
+    )
+    _install_reference_host_lab_contract_authority(monkeypatch)
+    # Synthetic values; nothing is contacted.
+    monkeypatch.setenv("INTERGRAX_INBOUND_VERIFIER", "slack")
+    monkeypatch.setenv("INTERGRAX_SLACK_SIGNING_SECRET", "synthetic-gr10-test-secret")
+    monkeypatch.setenv("INTERGRAX_SLACK_VERIFY_SIGNATURE", "true")
 
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -348,11 +396,6 @@ def _default_production_host_fixture() -> tuple[
 ]:
     from tests.unit.runtime.governance.gr3_test_support import StaticActiveTaskScope
 
-    from external_contractor_adapter.tests.fakes.deterministic_external_work import (
-        DeterministicExternalWorkFake,
-    )
-
-    fake = DeterministicExternalWorkFake()
     cw = _topology_collaborative_work_repositories(
         tenant_id=_TENANT_MANIFEST,
         workspace_id="workspace-1",
@@ -366,9 +409,10 @@ def _default_production_host_fixture() -> tuple[
         ),
         runtime_policy_bundle=_r13r3_policy_bundle(),  # type: ignore[arg-type]
     )
+    # No external-work port: since ec5c6bdaaa strict external work also needs a serving
+    # tenant binding, which this orchestration topology reliability scope does not cover.
     runtime = compose_governed_contractor_host_runtime(
         settings,
-        integration=fake,
         task_scope=StaticActiveTaskScope(_PRODUCTION_HOST_TASK_ID),
         collaborative_work_repositories=cw,
     )
@@ -437,9 +481,7 @@ def _strict_host_app(
         resolved_settings = settings
         resolved_runtime = host_runtime or GovernedContractorHostRuntimeComposition()
     manifest = build_governed_contractor_manifest()
-    env = manifest.environment or build_governed_contractor_environment_profile(
-        resolved_settings,
-    )
+    env = manifest.environment or _with_loopback_otlp(resolved_settings)
     projection = build_test_registry_projection(
         manifest,
         env,
@@ -524,6 +566,22 @@ def _resolved_topology_port(runtime: object):
     return port
 
 
+def _pinned_root_execution_id(runtime: object) -> str:
+    """Mint a root execution pinned to the host's effective profile, as host admission does.
+
+    These tests enter at ``ExecutionBoundary``; child executions fail closed without the pin.
+    """
+    execution_id = mint_execution_id()
+    pin_effective_profile_revision_for_execution(
+        revision=runtime.effective_profile_revision,
+        tenant_id=runtime.tenant_id,
+        execution_id=execution_id,
+        pinning_store=runtime.effective_profile_pinning_store,
+        revision_store=runtime.effective_profile_revision_store,
+    )
+    return execution_id
+
+
 async def _run_submission(delegate: object, root_execution_id: str) -> object:
     budget_token = None
     if peek_active_execution_budget() is None:
@@ -571,7 +629,7 @@ def test_strict_process_app_missing_store_fails_at_factory(tmp_path: Path) -> No
     settings = _default_settings()
     host_runtime = _default_host_runtime()
     manifest = build_governed_contractor_manifest()
-    env = manifest.environment or build_governed_contractor_environment_profile(settings)
+    env = manifest.environment or _with_loopback_otlp(settings)
     projection = build_test_registry_projection(
         manifest,
         env,
@@ -611,7 +669,7 @@ def test_strict_process_app_non_durable_store_fails(tmp_path: Path) -> None:
     settings = _default_settings()
     host_runtime = _default_host_runtime()
     manifest = build_governed_contractor_manifest()
-    env = manifest.environment or build_governed_contractor_environment_profile(settings)
+    env = manifest.environment or _with_loopback_otlp(settings)
     projection = build_test_registry_projection(
         manifest,
         env,
@@ -681,7 +739,7 @@ async def test_real_host_success_e2e_via_runtime_port(_identity_ctx, tmp_path: P
             finally:
                 governed.reset(token)
 
-    result = await _run_submission(_Delegate(), mint_execution_id())
+    result = await _run_submission(_Delegate(), _pinned_root_execution_id(runtime))
     assert result.outcomes[0].status is OrchestrationSlotStatus.SUCCESS, result.outcomes[0].failure
     assert inner.calls == 1
     invocation_id = orchestration_slot_invocation_id(
@@ -737,7 +795,7 @@ async def test_real_host_unknown_e2e_via_runtime_port(_identity_ctx, tmp_path: P
                 governed.reset(token)
 
     with pytest.raises(OrchestrationConsequentialEffectUncertaintyError):
-        await _run_submission(_Delegate(), mint_execution_id())
+        await _run_submission(_Delegate(), _pinned_root_execution_id(runtime))
     assert inner.calls == 1
     invocation_id = orchestration_slot_invocation_id(
         tenant_id=runtime.tenant_id,
@@ -748,7 +806,7 @@ async def test_real_host_unknown_e2e_via_runtime_port(_identity_ctx, tmp_path: P
     assert store.get_outcome(invocation_id, tenant_id=runtime.tenant_id).status is ProviderInvocationStatus.UNKNOWN  # type: ignore[union-attr]
 
     with pytest.raises(OrchestrationConsequentialEffectUncertaintyError):
-        await _run_submission(_Delegate(), mint_execution_id())
+        await _run_submission(_Delegate(), _pinned_root_execution_id(runtime))
     assert inner.calls == 1
 
 
@@ -792,7 +850,7 @@ async def test_real_host_definitive_failure_e2e_via_runtime_port(
                 governed.reset(token)
 
     with pytest.raises(OrchestrationConsequentialEffectDefinitiveFailureError):
-        await _run_submission(_Delegate(), mint_execution_id())
+        await _run_submission(_Delegate(), _pinned_root_execution_id(runtime))
     invocation_id = orchestration_slot_invocation_id(
         tenant_id=runtime.tenant_id,
         provider_id="platform.orchestration.topology_slot",
@@ -844,7 +902,7 @@ async def test_restart_visibility_via_shared_backing_and_rebuilt_host(
                 governed.reset(token)
 
     try:
-        await _run_submission(_Delegate(), mint_execution_id())
+        await _run_submission(_Delegate(), _pinned_root_execution_id(runtime_a))
     finally:
         reset_active_execution_governance_identity(governance_token)
         reset_active_execution_identity(identity_token)

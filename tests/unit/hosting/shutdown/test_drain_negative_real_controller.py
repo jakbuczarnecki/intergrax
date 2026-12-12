@@ -16,8 +16,11 @@ import time
 from types import SimpleNamespace
 
 import pytest
-from intergrax.applications._shared.queue_active_work import InFlightExecutionAdapter, QueueIntakeClosedError
 from intergrax.background_tasks.active_work import BackgroundActiveWorkController
+from intergrax.fastapi_core.execution.adapters.in_flight_adapter import (
+    InFlightExecutionAdapter,
+    QueueIntakeClosedError,
+)
 from intergrax.hosting import ShutdownPolicy
 from intergrax.hosting.shutdown import (
     HostedApplicationGlobalShutdownBudget,

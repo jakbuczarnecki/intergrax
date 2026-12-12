@@ -12,12 +12,14 @@ import pytest
 from fastapi import FastAPI
 from intergrax.applications._shared.queue_active_work import (
     DeferredAppActiveWorkController,
-    InFlightExecutionAdapter,
-    QueueIntakeClosedError,
     active_work_controller_for_sources,
 )
 from intergrax.applications._shared.queue_worker_wiring import QueueWorkerWiring
 from intergrax.background_tasks.active_work import ActiveWorkSource, BackgroundActiveWorkController
+from intergrax.fastapi_core.execution.adapters.in_flight_adapter import (
+    InFlightExecutionAdapter,
+    QueueIntakeClosedError,
+)
 
 pytestmark = pytest.mark.unit
 

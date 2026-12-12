@@ -40,6 +40,7 @@ from tests.unit.runtime.architecture.test_gr10_r13_r3_production_host_reliabilit
     ReconstructableDurableProviderInvocationStore,
     _MutatingSlotExecutor,
     _MutatingWork,
+    _pinned_root_execution_id,
     _run_submission,
     _SharedProviderInvocationBacking,
     _strict_host_app,
@@ -86,7 +87,7 @@ async def _submit_via_resolved_port(
             finally:
                 governed.reset(token)
 
-    return await _run_submission(_Delegate(), mint_execution_id())
+    return await _run_submission(_Delegate(), _pinned_root_execution_id(runtime))
 
 
 def _invocation_id(runtime: object) -> str:
@@ -291,7 +292,6 @@ async def test_restart_uses_resolved_production_port_with_real_allow(
     from intergrax.contracts.execution_identity import (
         bind_active_execution_identity,
         mint_attempt_id,
-        mint_execution_id,
         mint_run_id,
         reset_active_execution_identity,
     )

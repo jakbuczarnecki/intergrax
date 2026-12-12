@@ -407,14 +407,13 @@ def test_incident_configured_factory_flow_does_not_use_settings_composition() ->
         settings=bootstrap.settings,
     )
     binding = manifest.enabled_agents()[0]
-    try:
-        factory(ctx, binding)
-    except TypeError as exc:
-        # Known unrelated abstract-agent debt (§44): Agent.run not implemented.
-        assert "Can't instantiate abstract class" in str(exc)
-        assert "run" in str(exc)
-    else:
-        pytest.fail("expected known abstract Agent.run instantiation error")
+    agent = factory(ctx, binding)
+    # Agent.run exists on the scenario agent since 864fe6adb: the factory must now
+    # instantiate and carry exactly the host-prepared dependencies.
+    assert type(agent).__name__ == "IncidentInvestigatorAgent"
+    assert isinstance(agent, Agent)
+    assert agent._runtime_composition is bootstrap.composition
+    assert agent._evidence_store is bootstrap.evidence_store
 
 
 @pytest.mark.parametrize("relative_path", _HOST_WIRING_MODULES)
