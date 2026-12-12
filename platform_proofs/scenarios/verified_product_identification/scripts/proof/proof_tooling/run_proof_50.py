@@ -12,7 +12,7 @@ from platform_proofs.scenarios.verified_product_identification.dataset.data_pack
 from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.contracts.status import (
     DataPackStatus,
 )
-from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.integration.proof_runner import (
+from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.integration.proof_50_pipeline import (
     run_proof_50,
 )
 from platform_proofs.scenarios.verified_product_identification.integrations.embedding.bootstrap import (

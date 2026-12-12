@@ -32,7 +32,7 @@ from platform_proofs.scenarios.verified_product_identification.application.domai
     StructuredChannelScore,
     VectorChannelScore,
 )
-from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.integration.proof_runner import (
+from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.integration.proof_50_pipeline import (
     _evaluate_query_case,
 )
 from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.integration.query_set import (

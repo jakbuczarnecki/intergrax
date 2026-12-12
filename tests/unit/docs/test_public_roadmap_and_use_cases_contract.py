@@ -517,7 +517,7 @@ def test_indexed_hybrid_ask_claim_boundary_across_public_docs(
     assert "not complete" in combined_norm
 
     # 3. ROADMAP still treats combined indexed + live evidence as a future target.
-    next_section = _normalize(_h2_section(roadmap_text, "## NEXT — Prove the complete intended knowledge outcome"))
+    next_section = _normalize(_h2_section(roadmap_text, "## NEXT - Prove the complete intended knowledge outcome"))
     assert "bounded indexed ask path exists" in next_section
     assert "mixed indexed + authorized live hybrid ask remains incomplete" in next_section
     assert "complete external live-provider access remains incomplete" in next_section

@@ -46,6 +46,14 @@ _LEGAL_HEADER = (
     "-->"
 )
 
+_PROPRIETARY_LEGAL_HEADER = (
+    "<!--\n"
+    "© Artur Czarnecki. All rights reserved.\n"
+    "Intergrax is proprietary, source-visible software. No general use license is granted.\n"
+    "See LICENSE. This notice does not claim ownership of third-party or contributor-owned materials.\n"
+    "-->"
+)
+
 _PRINCIPAL_DOCS = (
     EVALUATION_GUIDE_PATH,
     PROTOCOL_PATH,
@@ -414,7 +422,8 @@ def launch_text() -> str:
 def test_files_and_legal_headers() -> None:
     for path in _PRINCIPAL_DOCS:
         assert path.is_file(), f"Missing document: {path}"
-        assert _read(path).startswith(_LEGAL_HEADER), f"Missing legal header in {path.name}"
+        header = _PROPRIETARY_LEGAL_HEADER if path == EVALUATION_GUIDE_PATH else _LEGAL_HEADER
+        assert _read(path).startswith(header), f"Missing legal header in {path.name}"
 
 
 def test_h1_titles() -> None:
@@ -535,7 +544,7 @@ def test_evaluation_guide_positioning(evaluation_text: str) -> None:
     opening = evaluation_text[: evaluation_text.find("## What does a bounded evaluation mean?")]
     norm = _normalize(opening)
     for phrase in (
-        "source-available",
+        "proprietary, source-visible",
         "active r&d",
         "active reference product",
         "backend product alpha",
@@ -645,12 +654,12 @@ def test_pre_px13_gate_blocks_external_validation() -> None:
     roadmap_norm = _normalize(roadmap_text)
     gate = _extract_h2_section(
         roadmap_text,
-        "PRE-PX13 — Product, Proof & Public Experience Completion Gate",
+        "PRE-PX13 - Product, Proof & Public Experience Completion Gate",
     )
     gate_norm = _normalize(gate)
 
-    assert "Current program gate | PRE-PX13 — IN_PROGRESS" in roadmap_text
-    assert "Next external phase | PX-13 — BLOCKED_ON_PRE_PX13_COMPLETION" in roadmap_text
+    assert "Current program gate | PRE-PX13 - IN_PROGRESS" in roadmap_text
+    assert "Next external phase | PX-13 - BLOCKED_ON_PRE_PX13_COMPLETION" in roadmap_text
     assert "External reader validation | NOT_STARTED" in roadmap_text
     assert "## PX-12" in roadmap_text and "Status:** ACCEPTED / CLOSED" in roadmap_text
     assert "**Status:** NOT_STARTED / BLOCKED_ON_PRE_PX13_COMPLETION" in roadmap_text
