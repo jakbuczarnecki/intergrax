@@ -202,20 +202,32 @@ def test_a_blocked_item_whose_recorded_pr_is_merged_is_offered_for_acceptance_no
     assert _item(env, "a", "S2-01-next")["state"] == "ready" and "S2-01-next" not in reason  # not done by the merge
 
 
+def test_a_blocked_hand_back_with_a_merged_pr_is_re_diagnosed_from_that_result_never_accepted_by_the_merge(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    gh = GitHub(monkeypatch)
+    gh.prs = {"1585": {"state": "MERGED", "headRefOid": SHA}}
+    _blocked(env, "executor x handed back BLOCKED")
+    reason = _stop(env, monkeypatch, capsys)
+    it = _item(env, "a", "S2-01")
+    assert (it["state"], it["attempts"], it["block"]["rediagnosed"]) == ("ready", 9, 1)  # no counter reset
+    assert it["rediagnose"]["pr"] == "1585" and "re-diagnose" in reason and "do not start over" in reason
+    assert _item(env, "a", "S2-01-next")["state"] == "ready" and "S2-01-next" not in reason  # still waits for it
+
+
 @pytest.mark.parametrize(
     ("why", "pr", "waits"),
     [
         (LOST, {"state": "MERGED", "headRefOid": NEW}, []),  # merged at another head: not this revision's result
         (LOST, {"state": "OPEN", "headRefOid": SHA}, []),
         (LOST, None, []),  # no network
-        ("executor x handed back BLOCKED", {"state": "MERGED", "headRefOid": SHA}, []),
         (
             LOST,
             {"state": "MERGED", "headRefOid": SHA},
             [{"key": "operator D-2", "kind": "operator", "arg": "D-2", "state": "live", "item": "S2-01"}],
         ),  # fmt: skip
     ],
-    ids=["other-head", "open", "offline", "blocked-hand-back", "operator-decision"],
+    ids=["other-head", "open", "offline", "operator-decision"],
 )
 def test_a_blocked_item_stays_blocked_without_a_merged_result_of_its_own(
     env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], why: str, pr: dict, waits: list
