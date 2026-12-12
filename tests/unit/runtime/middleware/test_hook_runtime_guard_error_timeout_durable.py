@@ -23,6 +23,7 @@ from intergrax.contracts.execution_identity import (
     reset_active_execution_identity,
 )
 from intergrax.contracts.execution_phase import ExecutionPhase
+from intergrax.contracts.middleware_hook_semantics import MiddlewareExecutionSubjectFacet
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.events.payload_registry import validate_payload_envelope
 from intergrax.runtime.events.payloads.platform_families import (
@@ -41,7 +42,10 @@ from intergrax.runtime.middleware.hook_runtime_guard import invoke_guarded_hook
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
 
-async def _run_failing_hook(db_path: Path, *, mode: str):
+_TENANT = "tenant-a"
+
+
+async def _run_failing_hook(db_path: Path, *, mode: str, tenant_id: str | None = _TENANT):
     store = SQLiteRuntimeEventStore(db_path=db_path)
     bus = RuntimeEventBus(persistence=store, record_history=False)
     assert isinstance(bus.persistence, ValidatingEvidencePersistencePort)
@@ -57,6 +61,7 @@ async def _run_failing_hook(db_path: Path, *, mode: str):
         task_id=task_id,
         run_id=run_id,
         phase=ExecutionPhase.CONTEXT_BUILDING,
+        subject=MiddlewareExecutionSubjectFacet(tenant_id=tenant_id),
         runtime_state={},
     )
 
@@ -102,7 +107,7 @@ async def test_hook_error_and_timeout_durable_after_store_reopen(
 
     # Fresh store instance over the same file: nothing is served from memory.
     reopened = SQLiteRuntimeEventStore(db_path=db_path)
-    stored = reopened.list_positioned_for_run(run_id, tenant_id="")
+    stored = reopened.list_positioned_for_run(run_id, tenant_id=_TENANT)
     assert len(stored) == 1
     event = stored[0].event
     assert event.event_kind == kind
@@ -116,11 +121,24 @@ async def test_hook_error_and_timeout_durable_after_store_reopen(
     assert typed.hook_name == f"demo_{mode}"
     assert typed.source_execution_phase is ExecutionPhase.CONTEXT_BUILDING
 
-    # Tenant identity as persisted (same scope the hook_blocked test reads).
+    # Tenant identity as persisted: the hook context's authoritative subject tenant.
     with sqlite3.connect(db_path) as conn:
         rows = conn.execute(
             "SELECT tenant_id, run_id, event_id FROM runtime_events WHERE run_id = ?",
             (run_id,),
         ).fetchall()
-    assert rows == [("", run_id, event.event_id)]
+    assert rows == [(_TENANT, run_id, event.event_id)]
+    assert event.tenant_id == _TENANT
+    assert reopened.list_positioned_for_run(run_id, tenant_id="") == []
     assert reopened.list_positioned_for_run(run_id, tenant_id="other-tenant") == []
+
+
+@pytest.mark.asyncio
+async def test_hook_violation_without_context_tenant_keeps_the_tenantless_contract(tmp_path: Path) -> None:
+    """No tenant on the hook subject: nothing is invented; the event is stored under the empty tenant scope."""
+    db_path = tmp_path / "events.sqlite3"
+    _, run_id, _, _ = await _run_failing_hook(db_path, mode="error", tenant_id=None)
+
+    reopened = SQLiteRuntimeEventStore(db_path=db_path)
+    assert len(reopened.list_positioned_for_run(run_id, tenant_id="")) == 1
+    assert reopened.list_positioned_for_run(run_id, tenant_id=_TENANT) == []

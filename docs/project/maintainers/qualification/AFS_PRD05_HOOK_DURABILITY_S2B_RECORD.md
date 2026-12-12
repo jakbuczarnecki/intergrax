@@ -36,3 +36,7 @@ Final run (once, after the package): the three new test files (4 cases) plus `te
 ## Limits
 
 No freeze status, EDER register, roadmap or governance file changed. SQLite store only (no other durable adapter). Tenant scope for hook events is `""` because hook events carry no tenant in this path.
+
+## Correction 2026-12-12 (tenant scope of hook events)
+
+The statements above that the persisted tenant scope of hook events is `""` ("persisted tenant scope `""`" in section 1 and "Tenant scope for hook events is `""` because hook events carry no tenant in this path" under Limits) described a defect (A4-006), not a contract. `_emit_hook_violation` did not pass a tenant to `build_platform_signal_event`, so `platform.hook.*` events were stored without tenant scope and tenant-scoped reads could not find them. AFS-W2-09 (PR 1667, third revision) passes `ctx.subject.tenant_id`: hook events are persisted under the hook context's tenant. The error/timeout and hook_blocked durable tests now use a context with a real tenant and assert that the row is stored under it, that tenant `""` returns nothing and that another tenant returns nothing. A hook context with no subject tenant still yields a tenantless event (nothing is invented). The sections above are otherwise unchanged.

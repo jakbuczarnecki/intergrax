@@ -5,31 +5,10 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Iterator
 
 import pytest
-
-from intergrax.contracts.execution_phase import ExecutionPhase
-from intergrax.runtime.events.event_bus import RuntimeEventBus
-from intergrax.runtime.events.runtime_event import RuntimeEventType
-from intergrax.runtime.events.stores.memory_runtime_event_store import InMemoryRuntimeEventStore
-from intergrax.runtime.events.validating_evidence_persistence_port import (
-    ValidatingEvidencePersistencePort,
-)
-from intergrax.runtime.hooks.hook_context import HookAction, HookContext, HookResult
-from intergrax.runtime.hooks.hook_point import HookPoint
-from intergrax.runtime.hooks.nexus_lifecycle_hooks import NexusLifecycleHookError
-from intergrax.runtime.middleware.base import RuntimeMiddleware
-from intergrax.runtime.events.payload_registry import validate_payload_envelope
-from intergrax.runtime.events.payloads.platform_families import PlatformHookViolationPayloadV1
-from intergrax.runtime.events.schema_guard import RuntimeEventSchemaError, assert_runtime_event_schema
-from intergrax.runtime.events.spine_consolidation import (
-    build_platform_signal_event,
-    get_platform_kind_entry,
-)
-from intergrax.runtime.middleware.hook_runtime_guard import invoke_guarded_hook
-from intergrax.runtime.middleware.pipeline import MiddlewarePipeline
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
     mint_attempt_id,
@@ -38,6 +17,27 @@ from intergrax.contracts.execution_identity import (
     mint_task_id,
     reset_active_execution_identity,
 )
+from intergrax.contracts.execution_phase import ExecutionPhase
+from intergrax.contracts.middleware_hook_semantics import MiddlewareExecutionSubjectFacet
+from intergrax.runtime.events.event_bus import RuntimeEventBus
+from intergrax.runtime.events.payload_registry import validate_payload_envelope
+from intergrax.runtime.events.payloads.platform_families import PlatformHookViolationPayloadV1
+from intergrax.runtime.events.runtime_event import RuntimeEventType
+from intergrax.runtime.events.schema_guard import RuntimeEventSchemaError, assert_runtime_event_schema
+from intergrax.runtime.events.spine_consolidation import (
+    build_platform_signal_event,
+    get_platform_kind_entry,
+)
+from intergrax.runtime.events.stores.memory_runtime_event_store import InMemoryRuntimeEventStore
+from intergrax.runtime.events.validating_evidence_persistence_port import (
+    ValidatingEvidencePersistencePort,
+)
+from intergrax.runtime.hooks.hook_context import HookAction, HookContext, HookResult
+from intergrax.runtime.hooks.hook_point import HookPoint
+from intergrax.runtime.hooks.nexus_lifecycle_hooks import NexusLifecycleHookError
+from intergrax.runtime.middleware.base import RuntimeMiddleware
+from intergrax.runtime.middleware.hook_runtime_guard import invoke_guarded_hook
+from intergrax.runtime.middleware.pipeline import MiddlewarePipeline
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
@@ -143,8 +143,7 @@ async def test_pipeline_timeout_blocks_and_emits_event() -> None:
     assert result.reason is not None
     assert result.reason.startswith("hook_timeout:")
     assert any(
-        event.event_type is RuntimeEventType.DOMAIN_SIGNAL
-        and event.event_kind == "platform.hook.hook_timeout"
+        event.event_type is RuntimeEventType.DOMAIN_SIGNAL and event.event_kind == "platform.hook.hook_timeout"
         for event in events
     )
 
@@ -176,8 +175,7 @@ async def test_pipeline_non_allow_emits_hook_blocked_event() -> None:
         result = await pipeline.run_before(HookPoint.BEFORE_TASK_INTAKE, ctx)
     assert result.action is HookAction.BLOCK
     assert any(
-        event.event_type is RuntimeEventType.DOMAIN_SIGNAL
-        and event.event_kind == "platform.hook.hook_blocked"
+        event.event_type is RuntimeEventType.DOMAIN_SIGNAL and event.event_kind == "platform.hook.hook_blocked"
         for event in events
     )
 
@@ -252,9 +250,7 @@ async def test_hook_violation_emits_catalog_phase_and_source_execution_phase() -
     assert typed.source_execution_phase is ExecutionPhase.CONTEXT_BUILDING
     assert_runtime_event_schema(event)
     with pytest.raises(RuntimeEventSchemaError, match="phase mismatch"):
-        assert_runtime_event_schema(
-            event.model_copy(update={"phase": ExecutionPhase.CONTEXT_BUILDING})
-        )
+        assert_runtime_event_schema(event.model_copy(update={"phase": ExecutionPhase.CONTEXT_BUILDING}))
 
 
 @pytest.mark.asyncio
@@ -351,6 +347,7 @@ async def test_hook_blocked_durable_path_accepted_by_validating_persistence_port
         task_id=task_id,
         run_id=run_id,
         phase=ExecutionPhase.CONTEXT_BUILDING,
+        subject=MiddlewareExecutionSubjectFacet(tenant_id="tenant-a"),
         runtime_state={},
     )
 
@@ -370,9 +367,12 @@ async def test_hook_blocked_durable_path_accepted_by_validating_persistence_port
         reset_active_execution_identity(token)
 
     assert result.action is HookAction.BLOCK
-    stored = store.list_positioned_for_run(run_id, tenant_id="")
+    stored = store.list_positioned_for_run(run_id, tenant_id="tenant-a")
     assert len(stored) == 1
+    assert store.list_positioned_for_run(run_id, tenant_id="") == []
+    assert store.list_positioned_for_run(run_id, tenant_id="other-tenant") == []
     event = stored[0].event
+    assert event.tenant_id == "tenant-a"
     assert event.event_kind == "platform.hook.hook_blocked"
     assert event.run_id == run_id
     assert event.task_id == task_id

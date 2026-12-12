@@ -8,7 +8,7 @@ import hashlib
 import hmac
 import os
 import time
-from typing import Mapping
+from collections.abc import Mapping
 
 from intergrax.applications.contracts.business_outcome_webhook import (
     BusinessOutcomeWebhookConfig,

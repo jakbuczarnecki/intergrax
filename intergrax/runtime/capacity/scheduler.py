@@ -29,7 +29,6 @@ from intergrax.runtime.capacity.governed_capacity_mutation import GovernedCapaci
 from intergrax.runtime.capacity.metrics import record_scale_action
 from intergrax.runtime.capacity.provisioner import ScalingProvisioner, StaleCapacityStateError
 
-
 TickFn = Callable[[], Awaitable[None]]
 
 
@@ -586,7 +585,7 @@ class CapacityScheduler:
         provisioner.applied.append(action)
         record_scale_action(target=action.target.value)
         if self._publish is not None:
-            publish_scale_applied(self._publish, action, tenant_id=self._tenant_id or "harness")
+            publish_scale_applied(self._publish, action, tenant_id=self._tenant_id)
 
     @property
     def blocked_outcomes(self) -> tuple[SchedulerCapacityMutationBlocked, ...]:
@@ -636,7 +635,12 @@ class CapacityScheduler:
         elif self._provisioner is not None:
             self._provisioner.failures.append(blocker_code)
         if self._publish is not None:
-            publish_scale_failed(self._publish, action, reason=blocker_code)
+            publish_scale_failed(
+                self._publish,
+                action,
+                reason=blocker_code,
+                tenant_id=self._tenant_id,
+            )
 
     async def tick(self) -> None:
         if self._approval_queue is not None:
@@ -653,7 +657,7 @@ class CapacityScheduler:
             if self._publish is not None:
                 from intergrax.runtime.capacity.events import publish_scale_requested
 
-                publish_scale_requested(self._publish, plan)
+                publish_scale_requested(self._publish, plan, tenant_id=self._tenant_id)
             return
         if plan.evaluation_status != "planned":
             return

@@ -51,9 +51,9 @@ def test_pt_t01_conditional_rows_have_reason_and_mapping() -> None:
 
 def test_pt_t01_disposition_counts() -> None:
     counts = Counter(row.status for row in PT_T01_MATRIX)
-    assert counts["ACTIVE"] == 17
+    assert counts["ACTIVE"] == 16
     assert counts["HELD_OUT"] == 0
-    assert counts["CONDITIONAL"] == 1
+    assert counts["CONDITIONAL"] == 2
 
 
 def test_pt_t01_held_out_ids() -> None:
@@ -80,3 +80,29 @@ def test_pt_t01_mapped_source_files_exist() -> None:
         for path in row.tracked_pytest:
             assert (_REPO_ROOT / path.split("::", 1)[0]).is_file(), path
     assert (_REPO_ROOT / A4_006_TRACKED).is_file()
+
+
+def test_pt_t01_nt13_is_not_passed_while_q_wb_03_is_undecided() -> None:
+    row = next(row for row in PT_T01_MATRIX if row.nt_id == "NT-13")
+    assert row.status == "CONDITIONAL"
+    assert "Q-WB-03" in row.held_out_reason
+    assert not any(path in ACTIVE_TRACKED_PYTEST_ARGS for path in row.tracked_pytest)
+
+
+def _node_names(path: Path) -> set[str]:
+    import ast
+
+    names: set[str] = set()
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            names.add(node.name)
+    return names
+
+
+def test_pt_t01_mapped_nodes_exist_in_their_files() -> None:
+    for row in PT_T01_MATRIX:
+        for entry in row.tracked_pytest:
+            path, _, node = entry.partition("::")
+            if node:
+                assert node.split("[", 1)[0] in _node_names(_REPO_ROOT / path), f"{row.nt_id}: {entry}"
