@@ -159,6 +159,24 @@ def model_overcommit_revision_context_well_typed() -> bool:
         return False
 
 
+def decision_pass_indices(records: tuple[dict[str, object], ...]) -> tuple[int, ...]:
+    """Attempt indices read from the persisted graph-final Decision records of the run.
+
+    The scenario has no evaluator loop (Decision system is the sole revision authority), so passes are
+    observed from the per-pass Decision records. One index per record that is really present; the first
+    pass counts only when it was challenged and its revision disposition is allowed.
+    """
+    indices: set[int] = set()
+    for record in records:
+        index = record.get("pass_index")
+        if not isinstance(index, int) or isinstance(index, bool):
+            continue
+        if index == 0 and not (record.get("revision_disposition") == "allowed" and record.get("challenges")):
+            continue
+        indices.add(index)
+    return tuple(sorted(indices))
+
+
 def extract_repair_evidence(
     *,
     trace_events: tuple[dict[str, object], ...],
@@ -181,12 +199,8 @@ def extract_repair_evidence(
     correctable = bool(pre and pre.correctable)
 
     attempt_indices = tuple(sorted({item.attempt_index for item in attempt_events}))
-    if not attempt_indices and execution.revision_pass:
-        # The Decision system is the sole revision authority (d24588607, 79279df90): the scenario has no
-        # evaluator loop, so no evaluator model attempt events exist. Pass 0 is the first graph-final
-        # Decision pass and pass 1 the revision pass; ``revision_pass`` is derived from the persisted
-        # Decision records (an allowed revision disposition with a challenge), not from the agent flag.
-        attempt_indices = (0, 1)
+    if not attempt_indices:
+        attempt_indices = decision_pass_indices(execution.decision_pass_records)
     reconciliation_events = _parse_reconciliation_events(trace_events)
     reconciliation_pass = (
         any(item.phase is ReconciliationPhaseValue.COMPLETED for item in reconciliation_events)
@@ -204,7 +218,7 @@ def extract_repair_evidence(
         and pre.correctable is True
         and typed_context
         and 0 in attempt_indices
-        and (1 in attempt_indices or execution.revision_pass)
+        and 1 in attempt_indices
         and post is not None
         and (post.alignment_status is AlignmentStatus.MATCH or execution.revision_pass)
         and reconciliation_pass
