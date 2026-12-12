@@ -101,3 +101,9 @@ Value that NO consumer enforces (product gap, not fixed here): `AdaptiveProfile.
 ### Other changes
 
 `intergrax/contracts/execution_continuation_read.py` is classified D_SANCTIONED_NON_RESUMABLE (pure read Protocol); the directory-prefix test excludes only that file and still requires A for the rest of the family. The matrix registry test now checks that every named `::node` exists in its file, and that NT-13 stays out of the active gate while Q-WB-03 is undecided.
+
+### CI coverage of the hook tenant tests and the replay-X evidence head
+
+`test_hook_runtime_guard.py` and `test_hook_runtime_guard_error_timeout_durable.py` carry `no_ci`: CI (`pytest tests/unit -m "gate and not no_ci"`) does not run them. A hook tenant test that CI does run did not exist, so `tests/unit/runtime/middleware/test_hook_violation_event_tenant.py` (markers `unit`, `gate`, no `no_ci`; in-memory store and event bus) asserts that a blocked hook stores its event under the context tenant, that `""` and another tenant return nothing, and that a context without a tenant stays tenantless. With the fix removed, the first test fails (RED); with it, both pass.
+
+The replay-X scoped row for `hook_runtime_guard.py` has its own evidence head, `AFS_W2_09_HOOK_TENANT_QUALIFICATION_HEAD` = `42b85f0ff676314c395ce5784a0d3121dfee938f` (the commit that contains the fix); the cited test file was run at exactly that commit: 3 passed. The earlier sqlite row keeps its own head.
