@@ -36,7 +36,8 @@ def _is_field_default(node: ast.AST | None) -> bool:
     """``Field(default="default")``, ``Field("default")``, ``Field(default_factory=lambda: "default")``."""
     if not isinstance(node, ast.Call):
         return False
-    name = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
+    func = node.func
+    name = func.attr if isinstance(func, ast.Attribute) else func.id if isinstance(func, ast.Name) else ""
     if name != "Field":
         return False
     if node.args and _is_default_literal(node.args[0]):

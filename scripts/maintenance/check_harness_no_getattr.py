@@ -39,6 +39,17 @@ GRANDFATHER: frozenset[str] = frozenset(
         "tests/unit/hosting/signals/test_signal_adapter.py",
         "tests/unit/applications/local_workspace_application/test_lkw_core_platform_proof.py",
         "tools/ast_audit.py",
+        # Operator and governance tooling whose getattr calls read Windows-only subprocess creation flags
+        # (absent on POSIX) or optional argparse attributes. These files sit in paths this delivery step may
+        # not edit (hooks, guard, igx_gov, observer freeze); the call sites are bounded.
+        "scripts/governance/agent_merge.py",
+        "scripts/governance/igx_gov/cli.py",
+        "scripts/hooks/igx_reconcile.py",
+        "scripts/observer/autonomy_observer.py",
+        "scripts/observer/obs_sources.py",
+        "scripts/observer/obs_store.py",
+        # Test-admission guard: pytest stand-in configs used by its unit tests may lack the attributes it reads.
+        "testing_support/pytest_admission.py",
     }
 )
 
