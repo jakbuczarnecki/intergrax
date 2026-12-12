@@ -128,11 +128,25 @@ def test_a2_030_has_one_owner_and_one_consuming_item_per_part():
     assert "does not restore" in parts["b"]["unblock_route"]
 
 
-def test_w2_items_are_not_reported_as_independently_verified():
-    w2 = [r for r in load() if r["kind"] == "w2_item"]
-    assert all(r["verified_independently"] is False and r["independent_verdict"] is None for r in w2)
-    assert all(r["negative_test_evidence"] and r["independence_statement"] and r["revision"] for r in w2)
-    assert next(r for r in w2 if r["item"] == "ECS-S5-07")["state"] == "NOT_MET"
+def test_w2_state_follows_the_independent_verdict():
+    w2 = {r["item"]: r for r in load() if r["kind"] == "w2_item"}
+    verdicts = {
+        v["id"]: v["verdict"]
+        for v in (json.loads(x) for x in (ROOT / B.W2_VERDICTS).read_text(encoding="utf-8").splitlines() if x.strip())
+    }
+    for item, r in w2.items():
+        assert r["result"] == verdicts[item] and r["independent_verdict"]
+        assert r["state"] == ("CLOSED" if verdicts[item] == "MET" else "EXACT_BLOCKER")
+        assert r["negative_test_evidence"] and r["independence_statement"] and r["revision"]
+    assert w2["ECS-S5-07"]["producer_record_result"] == "NOT_MET"
+    assert "#1692" in w2["ECS-S5-13"]["blocker"]["required_input"]
+
+
+def test_every_row_is_closed_or_names_an_exact_blocker():
+    for r in load():
+        assert r["state"] in ("CLOSED", "CLOSED_WITH_RESIDUAL_BLOCKERS", "EXACT_BLOCKER"), r
+        if r["state"] != "CLOSED":
+            assert all(r["blocker"].get(k) for k in BLOCKER_FIELDS), r
 
 
 def test_split_for_s5_34_programs_is_recorded():

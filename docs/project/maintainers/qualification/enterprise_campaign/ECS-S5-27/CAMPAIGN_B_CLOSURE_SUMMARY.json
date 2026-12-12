@@ -1,23 +1,23 @@
 {
   "accepted_limitations_with_d2_record": 0,
   "area_states": {
-    "WB01": "OPEN",
-    "WB02": "OPEN",
-    "WB03": "OPEN",
-    "WB04": "OPEN",
-    "WB05": "OPEN",
-    "WB06": "OPEN",
-    "WB07": "OPEN",
-    "WB08": "OPEN",
-    "WB09": "OPEN",
-    "WB10": "OPEN",
-    "WB11": "OPEN",
-    "WB12": "OPEN"
+    "WB01": "EXACT_BLOCKER",
+    "WB02": "EXACT_BLOCKER",
+    "WB03": "EXACT_BLOCKER",
+    "WB04": "EXACT_BLOCKER",
+    "WB05": "EXACT_BLOCKER",
+    "WB06": "EXACT_BLOCKER",
+    "WB07": "EXACT_BLOCKER",
+    "WB08": "EXACT_BLOCKER",
+    "WB09": "EXACT_BLOCKER",
+    "WB10": "EXACT_BLOCKER",
+    "WB11": "EXACT_BLOCKER",
+    "WB12": "EXACT_BLOCKER"
   },
   "blocker_owners": {
     "ARCH-FREEZE acceptance-matrix owner": 1,
     "ARCH-FREEZE evidence reconciliation owner": 1,
-    "ARCH-FREEZE owner": 2,
+    "ARCH-FREEZE owner": 3,
     "ARCH-FREEZE program owner": 1,
     "Architecture owner for scenario contracts": 1,
     "DUP-X owner": 2,
@@ -33,7 +33,7 @@
     "PDC-X owner (D8 artifact reference)": 1,
     "PROD-Q domain owners": 1,
     "PROD-Q stage owner": 2,
-    "QUAL-X owner": 2,
+    "QUAL-X owner": 1,
     "SKILL-X acceptance owner": 1,
     "TENANT-X owner": 1,
     "Tenant platform owner": 1,
@@ -41,9 +41,9 @@
   },
   "dispositions": {
     "COMPLETED_REQUALIFICATION": 6,
-    "DELIVERED_FIX": 8,
+    "DELIVERED_FIX": 7,
     "JUSTIFIED_NO_ACTION": 6,
-    "NONE_EXACT_BLOCKER": 31
+    "NONE_EXACT_BLOCKER": 32
   },
   "exact_blockers": [
     "EQOA-A1-008",
@@ -51,6 +51,7 @@
     "EQOA-A1-015",
     "EQOA-A1-021",
     "EQOA-A2-023",
+    "EQOA-A2-027",
     "EQOA-A2-030",
     "EQOA-A2-031",
     "EQOA-A2-043",
@@ -81,24 +82,30 @@
   "finding_states": {
     "CLOSED": 15,
     "CLOSED_WITH_RESIDUAL_BLOCKERS": 4,
-    "EXACT_BLOCKER": 31,
-    "OPEN": 1
+    "EXACT_BLOCKER": 32
   },
   "findings": 51,
-  "open_rows": [
-    "EQOA-A2-027"
-  ],
+  "open_rows": [],
   "residual_blockers": [
     "EQOA-A2-047",
     "EQOA-A4-007",
     "EQOA-A4-025",
     "EQOA-A4-042"
   ],
+  "rows_not_closed": {
+    "candidates_outside_51": 1,
+    "carried_findings": 4,
+    "findings": 36,
+    "w2_items": 2,
+    "work_areas": 12
+  },
   "w2_items": 13,
   "w2_states": {
-    "MET_NO_INDEPENDENT_VERDICT": 10,
-    "NOT_MET": 1,
-    "PARTLY_MET_NO_INDEPENDENT_VERDICT": 2
+    "CLOSED": 11,
+    "EXACT_BLOCKER": 2
+  },
+  "work_area_states": {
+    "EXACT_BLOCKER": 12
   },
   "work_areas": 12
 }
