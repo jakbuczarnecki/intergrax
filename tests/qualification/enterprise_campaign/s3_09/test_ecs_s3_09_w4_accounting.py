@@ -3,6 +3,7 @@
 import collections
 import importlib.util
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -116,7 +117,7 @@ def blocker_rows():
 
 def test_every_blocker_names_revision_evidence_one_owner_and_a_real_consumer():
     rows = blocker_rows()
-    assert len(rows) == 44
+    assert len(rows) == 37
     for row in rows:
         finding, check, blocker = row["finding_id"], row["blocker_check"], row["blocker"]
         assert check["revision_checked"] in blocker["text"], finding
@@ -127,9 +128,12 @@ def test_every_blocker_names_revision_evidence_one_owner_and_a_real_consumer():
         build.validate_check(finding, check)
 
 
+HEAD_SHA = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+
+
 def good_check():
     return {
-        "revision_checked": "a" * 40,
+        "revision_checked": HEAD_SHA,
         "input_class": "RESERVED_DECISION",
         "label": "D-2",
         "required_input": "x",
@@ -149,6 +153,12 @@ def good_check():
         {"evidence_file": "docs/no_such_file.md"},
         {"owner": "Operator / ARCH-FREEZE"},
         {"owner": "Operator with the EBH-7 owner"},
+        {"owner": "Operator or the EBH-7 owner"},
+        {"owner": "Operator/EBH-7 owner"},
+        {"owner": "Operator + EBH-7 owner"},
+        {"evidence_file": "docs"},
+        {"revision_checked": "0" * 40},
+        {"required_input": "The freeze SHA", "consumer": "ECS-S3-14"},
         {"consumer": "ECS-S3-09"},
         {"unblock_route": ""},
     ],
@@ -157,3 +167,11 @@ def test_a_blocker_check_missing_a_required_part_is_rejected(change):
     build.validate_check("EQOA-X", good_check())
     with pytest.raises(ValueError):
         build.validate_check("EQOA-X", {**good_check(), **change})
+
+
+def test_every_row_without_an_independent_verdict_is_on_the_verification_worklist():
+    record = (ROOT / build.CAMPAIGN / "ECS-S3-09" / "W4_ACCOUNTING_RECORD.md").read_text(encoding="utf-8")
+    worklist = record.split("## Verification worklist", 1)[1].split("## Consequence routing", 1)[0]
+    open_rows = [r["finding_id"] for r in committed_rows() if r["independent_verdict"] is None]
+    assert open_rows
+    assert all(f"| {finding} |" in worklist for finding in open_rows)
