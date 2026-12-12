@@ -47,10 +47,10 @@ Supersedes the two "none" rows of the residuum table, "Exact blockers" and "Resu
 | Residuum | State | Evidence |
 |---|---|---|
 | A-05 (Q-RC-01) | delivered earlier | `58e35789d` (#1359); `list_uncertain` / `resolve_uncertain` in the SQLite and PostgreSQL stores; reconciler composed in `runtime/long_running/wiring.py` only when `execution_terminal` is given; `test_ec_e2_scheduler_residuals.py` passed for SQLite, PostgreSQL contract test skipped ("qual infra unavailable"). A product host passing `execution_terminal` was not verified beyond `harness_host_auxiliary_wiring.py:74`. |
-| A-06 (Q-RC-04) | closed by this change | Six producer sites carry the caller identity (`2f24e3782`). The two system retention ticks have no caller identity and are listed with reasons in `NO_CALLER_IDENTITY_SITES`; `test_rw_rec_08_every_production_enqueue_site_is_classified` refuses an unclassified production `TaskRequest(` site. |
+| A-06 (Q-RC-04) | closed by this change | Six producer sites carry the caller identity (`2f24e3782`); every call in those files must pass `identity=`. The two system retention ticks have no caller identity and are listed per call site (`file::function`) with reasons in `NO_CALLER_IDENTITY_SITES`; `test_rw_rec_08_every_production_enqueue_site_is_classified` refuses any other production `TaskRequest(` call, including a second one in those two functions or files. |
 | A-07 (Q-RC-03) | delivered earlier for the dispute_sim and legal hosts | `30426dae7` (#1360), `test_queue_worker_active_work_wiring.py` passed. The `vendor_knowledge` and LKW workspace `sync_runtime.py` compositions were not examined. |
 | C-03 (K1-C B3) | delivered | Strict-root refusals are covered per root (table below), so no extra composition test file was added. EX-D1-02, FRZ-SEC-06, EX-D6-02 and EX-D6-03 delivered earlier. |
-| EX-D1-01 | closed by this change | Revision admission and revision build re-verify the attestation material stored with each enabled installation (`test_sup_01e`, `test_sup_01f`). Recorded limit: an installation that stores no material is not re-checked for it (RES-AB-5 of T-IGX-051-N, Q-AB-10 "install and upgrade only"); refusing it would stop installations admitted before enforcement, and the existing GCA strict-serving tests went red when it was tried. The idempotent install replay is also not re-verified (same residual). |
+| EX-D1-01 | closed by this change | Revision build, revision admission and the strict serving admission without an application composition re-verify the attestation material stored with each enabled installation (`test_sup_01e` to `test_sup_01h`: withdrawn or replaced publisher key and tampered signature refused). The strict serving path verifies against `publisher_keys` of the Operator trust file, a required entry; the file is re-read on each resolution, and the key values are an Operator input at deployment. Recorded limit: an installation that stores no material is not re-checked for it (`test_sup_01i`; RES-AB-5 of T-IGX-051-N, Q-AB-10 "install and upgrade only"); refusing it would stop installations admitted before enforcement. The idempotent install replay is also not re-verified (same residual). |
 | F-D5-12 | closed by this change | `_resolve_observation` answers an absent and a foreign observation id with the same `OnlineEvaluationObservationUnavailableError` (`test_sup_13b_existence_oracle_closed[memory|file]`). |
 | EX-D1-04 (read side) | verified, no change | `test_sup_03a_revoked_without_target_stops_serving` asserts that admission refuses after the serving stop. |
 | D6-09, EX-D8-01 | delivered earlier | `plan_context_invocation.py` and `rag/service.py` fail closed; `queue_worker_wiring.py` composes `schedule_artifact_retention_sweep`. |
@@ -60,7 +60,7 @@ Supersedes the two "none" rows of the residuum table, "Exact blockers" and "Resu
 |---|---|
 | `ProductionLifecycleLauncher` | `test_sup_05e` (admission not composed), `test_sup_02b` (revoked digest) |
 | `ReferenceProductionLifecycleLauncher` | `test_reference_launcher_trust_admission_enforced.py`, `test_sup_02c` |
-| Strict serving launcher | `test_sup_02d` (lab trust), `test_gca_strict_serving_trust_admission.py` |
+| Strict serving launcher | `test_sup_02d` (lab trust), `test_sup_01g`, `test_sup_01h` (attestation), `test_gca_strict_serving_trust_admission.py` |
 | `build_harness_host_runtime` security configuration | `test_rw_supply_host_strict_security_composition.py` |
 | Environment wiring: plugin provenance, installed digest | `test_rw_supply_defense_plugin_provenance_required.py`, `test_rw_plg05_strict_composition_installed_digest.py` |
 
@@ -73,7 +73,7 @@ Supersedes the two "none" rows of the residuum table, "Exact blockers" and "Resu
 
 ### Test run
 
-Offline, on the content of `d302dfc12`: 134 passed (changed tests, direct tests of the touched modules, strict-root refusal files), then 103 passed (admin service, package trust, attestation verification, emergency revocation, AC4 composition); `--extra vector-chroma`. The PostgreSQL contract test was not run.
+Offline, on the final code of this change: 269 passed (changed tests, direct tests of the touched modules, strict-root refusal files, admin service, package trust, attestation verification, emergency revocation, AC4 composition, strict serving wiring gate); `--extra vector-chroma`. The PostgreSQL contract test was not run.
 
 ### Result
 

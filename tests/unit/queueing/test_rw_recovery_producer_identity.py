@@ -10,6 +10,8 @@ adopted by T-IGX-203-A) plus a behavioural check of the retention-sweep builder.
 from __future__ import annotations
 
 import ast
+from collections import Counter
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -30,10 +32,10 @@ ADOPTED_ENQUEUE_SITES: tuple[str, ...] = (
 
 #: Sites that hold no caller principal, so there is no identity to carry (and none may be minted).
 NO_CALLER_IDENTITY_SITES: dict[str, str] = {
-    "applications/local_workspace_application/host/artifact_retention.py": (
+    "applications/local_workspace_application/host/artifact_retention.py::ArtifactRetentionSweepSchedule._run": (
         "system-initiated periodic retention tick; the sweep handler takes its identity from re-entry"
     ),
-    "intergrax/runtime/task/worker_bootstrap.py": (
+    "intergrax/runtime/task/worker_bootstrap.py::schedule_artifact_retention_sweep._trigger": (
         "system-initiated Celery beat retention tick; the sweep handler takes its identity from re-entry"
     ),
 }
@@ -52,21 +54,32 @@ def _is_task_request(func: ast.expr) -> bool:
     return isinstance(func, ast.Attribute) and func.attr == "TaskRequest"
 
 
-def _discovered_enqueue_sites() -> set[str]:
-    sites: set[str] = set()
+def _enqueue_call_sites(tree: ast.AST, scope: tuple[str, ...] = ()) -> Iterator[str]:
+    """Yield the dotted enclosing scope of every ``TaskRequest(...)`` call, once per call."""
+    for child in ast.iter_child_nodes(tree):
+        if isinstance(child, ast.Call) and _is_task_request(child.func):
+            yield ".".join(scope) or "<module>"
+        named = isinstance(child, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef)
+        yield from _enqueue_call_sites(child, (*scope, child.name) if named else scope)
+
+
+def _discovered_call_sites() -> Counter[str]:
+    """``path::scope`` of every production call outside the adopted files (checked per call below)."""
+    sites: Counter[str] = Counter()
     for root in _PRODUCTION_ROOTS:
         for path in (_REPO_ROOT / root).rglob("*.py"):
             relative = path.relative_to(_REPO_ROOT)
-            if "tests" in relative.parts or "TaskRequest" not in path.read_text(encoding="utf-8"):
+            if "tests" in relative.parts or relative.as_posix() in ADOPTED_ENQUEUE_SITES:
                 continue
-            if _task_request_calls(relative.as_posix()):
-                sites.add(relative.as_posix())
+            source = path.read_text(encoding="utf-8")
+            if "TaskRequest" in source:
+                tree = ast.parse(source, filename=str(relative))
+                sites.update(f"{relative.as_posix()}::{scope}" for scope in _enqueue_call_sites(tree))
     return sites
 
 
 def test_rw_rec_08_every_production_enqueue_site_is_classified() -> None:
-    assert not set(ADOPTED_ENQUEUE_SITES) & set(NO_CALLER_IDENTITY_SITES)
-    assert _discovered_enqueue_sites() == set(ADOPTED_ENQUEUE_SITES) | set(NO_CALLER_IDENTITY_SITES)
+    assert _discovered_call_sites() == Counter(dict.fromkeys(NO_CALLER_IDENTITY_SITES, 1))
 
 
 def test_rw_rec_08_adopted_enqueue_sites_pass_identity() -> None:

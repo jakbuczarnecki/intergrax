@@ -13,9 +13,9 @@ ECS_S5_13_RES_QUALIFICATION_HEAD: Final[str] = "d302dfc1274d7baccd0f8b66caf490b6
 ECS_S5_13_RES_PROD_DELTA_BATCHES: Final[tuple[tuple[str, str, str], ...]] = (
     (
         "intergrax/agent_distribution/revision_trust_admission.py",
-        "ECS-S5-13-RES EX-D1-01: revision trust admission takes an optional verify_attestation callback and calls "
-        "it per enabled installation after the install admission; it can only refuse, and None keeps the previous "
-        "behaviour",
+        "ECS-S5-13-RES EX-D1-01: revision trust admission takes a required verify_attestation callback and calls "
+        "it per enabled installation after the install admission; it can only refuse. The attestation "
+        "verification moved here from the admin service so the strict serving path uses the same checks",
         "tests/unit/agent_distribution/test_rw_supply_attestation_and_revocation.py",
     ),
 )

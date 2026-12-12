@@ -14,11 +14,14 @@ there with an assertion. Every refusal is captured with ``_capture`` and checked
 
 from __future__ import annotations
 
+import base64
 import dataclasses
+import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, Any, cast
 
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -49,6 +52,7 @@ from intergrax.agent_distribution.errors import (
 )
 from intergrax.agent_distribution.events import AgentDistributionEvent
 from intergrax.agent_distribution.identity import AgentPackageIdentity
+from intergrax.agent_distribution.in_memory_stores import InMemoryAgentInstallationStore
 from intergrax.agent_distribution.installation import InstallationState
 from intergrax.agent_distribution.materialization_service import RuntimeMaterializationService
 from intergrax.agent_distribution.package_attestation import StaticPublisherVerificationKeyProvider
@@ -436,6 +440,109 @@ def test_sup_01f_revision_build_reverifies_attestation() -> None:
 
     assert _trust_reason(caught) == AgentPackageTrustReasonCode.MALFORMED_EVIDENCE.value
     assert stack.runtime.stores.revision_store.get_revision("rev-1") is None
+
+
+def _replace_stored_material(stack: _FactoryStack, replace_material: Callable[[tuple], tuple]) -> None:
+    records = stack.runtime.distribution_state.installations
+    for installation_id, record in list(records.items()):
+        trust_record = record.trust_record
+        assert trust_record is not None and trust_record.attestation_material
+        material = replace_material(trust_record.attestation_material)
+        records[installation_id] = record.model_copy(
+            update={"trust_record": trust_record.model_copy(update={"attestation_material": material})}
+        )
+
+
+def _strict_serving_admission(
+    stack: _FactoryStack, monkeypatch: pytest.MonkeyPatch, trust_file: Path
+) -> Callable[[], None]:
+    """The revision admission the strict serving launcher builds without an application composition."""
+    from intergrax.applications._shared.strict_production_serving_launcher import (
+        _serving_revision_admission_builder,
+    )
+    from intergrax.applications._shared.strict_serving_package_trust import (
+        load_strict_serving_package_trust_from_env,
+    )
+
+    revision = stack.runtime.stores.revision_store.get_revision("rev-1")
+    assert revision is not None
+    monkeypatch.setenv("INTERGRAX_STRICT_PRODUCTION_PACKAGE_TRUST_FILE", str(trust_file))
+    build = _serving_revision_admission_builder(load_strict_serving_package_trust_from_env())
+    admit = build(
+        cast("Any", SimpleNamespace(agent_capability_runtime=None, agent_platform_runtime=stack.runtime)),
+        cast(
+            "Any",
+            SimpleNamespace(installation_store=InMemoryAgentInstallationStore(stack.runtime.distribution_state)),
+        ),
+    )
+    return lambda: admit(revision)
+
+
+def _write_trust_file(path: Path, *public_keys: bytes) -> None:
+    keys = [
+        {"publisher_id": _PUBLISHER, "key_id": _KEY_ID, "public_key_b64": base64.b64encode(key).decode("ascii")}
+        for key in public_keys
+    ]
+    path.write_text(
+        json.dumps(
+            {
+                "revocation_state": {"revoked_package_digests": []},
+                "max_qualification_age_seconds": None,
+                "publisher_keys": keys,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+
+@pytest.mark.parametrize("withdrawal", ["key_removed", "key_replaced"])
+def test_sup_01g_strict_serving_path_reverifies_attestation(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, withdrawal: str
+) -> None:
+    signer = _throwaway_signer()
+    stack, _keys = _installed_and_enabled(signer)
+    _build(stack, "rev-1")
+    trust_file = tmp_path / "package_trust.json"
+    _write_trust_file(trust_file, signer.public_key_bytes)
+    admit = _strict_serving_admission(stack, monkeypatch, trust_file)
+    admit()
+
+    replacement = () if withdrawal == "key_removed" else (_throwaway_signer().public_key_bytes,)
+    _write_trust_file(trust_file, *replacement)
+    caught = _capture(admit)
+
+    assert _trust_reason(caught) == AgentPackageTrustReasonCode.MALFORMED_EVIDENCE.value
+
+
+def test_sup_01h_strict_serving_path_refuses_tampered_attestation(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    signer = _throwaway_signer()
+    stack, _keys = _installed_and_enabled(signer)
+    _build(stack, "rev-1")
+    trust_file = tmp_path / "package_trust.json"
+    _write_trust_file(trust_file, signer.public_key_bytes)
+    admit = _strict_serving_admission(stack, monkeypatch, trust_file)
+    _replace_stored_material(
+        stack,
+        lambda material: (material[0].model_copy(update={"signature_b64": base64.b64encode(bytes(64)).decode()}),),
+    )
+
+    caught = _capture(admit)
+
+    assert _trust_reason(caught) == AgentPackageTrustReasonCode.MALFORMED_EVIDENCE.value
+
+
+def test_sup_01i_record_without_stored_material_is_not_rechecked() -> None:
+    """RES-AB-5: an installation that stores no attestation material passes revision admission."""
+    stack, keys = _installed_and_enabled(_throwaway_signer())
+    _build(stack, "rev-1")
+    revision = stack.runtime.stores.revision_store.get_revision("rev-1")
+    assert revision is not None
+    _replace_stored_material(stack, lambda material: ())
+    keys.keys.clear()
+
+    stack.admin.assert_revision_trust_admissible(revision)
 
 
 # --------------------------------------------------------------------------- NT-RW-SUP-02 (EX-D1-02)
