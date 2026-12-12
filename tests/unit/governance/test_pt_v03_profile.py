@@ -73,3 +73,27 @@ def test_a_missing_or_unreadable_file_and_no_argument_fail(tmp_path: Path) -> No
     assert junit.main([]) == 2
     assert junit.main([str(tmp_path / "none.xml")]) == 1
     assert junit.main([str(_xml(tmp_path, 3))]) == 0
+
+
+def test_the_checker_comes_from_the_trusted_ref_not_from_the_tested_tree() -> None:
+    job = _job()
+    assert "ref: ${{ github.sha }}" in job and "path: .trusted-ci" in job
+    assert "python3 .trusted-ci/scripts/ci/check_junit_nonvacuous.py" in job
+    assert "python3 scripts/ci/check_junit_nonvacuous.py" not in job
+    # the tested tree is still the exact SHA: the trusted checkout is a separate path, after the HEAD check
+    assert job.index("Verify HEAD equals qualification SHA") < job.index("Checkout trusted checker")
+
+
+def test_the_job_counts_the_tests_without_addopts_deselection_and_passes_the_counts() -> None:
+    job = _job()
+    assert '-o addopts="--import-mode=importlib"' in job and "--collect-only -q" in job
+    assert "harness_01.xml:$(cat ${D}/harness_01.count)" in job and "ebh_5.xml:$(cat ${D}/ebh_5.count)" in job
+
+
+def test_an_executed_count_below_the_collected_count_fails(tmp_path: Path) -> None:
+    path = _xml(tmp_path, 120)
+    assert junit.verdict(path, 127)  # 7 tests deselected
+    assert junit.verdict(path, 120) == []
+    assert junit.main([f"{path}:127"]) == 1
+    assert junit.main([f"{path}:120"]) == 0
+    assert junit._split("C:/a/b.xml") == (Path("C:/a/b.xml"), None)  # noqa: SLF001

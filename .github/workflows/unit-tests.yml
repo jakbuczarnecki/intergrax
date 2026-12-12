@@ -1237,7 +1237,7 @@ jobs:
     # PT-V03: the complete sets tests/qualification/harness_01 and tests/qualification/ebh_5, each run as a whole
     # directory at qualification_sha (`igx_gov ci-run --profile pt_v03`). The runner sets CI, which admits the broad
     # directory runs; the Operator heavy-test variable is never set here. A run that collects no test, or skips one,
-    # fails (scripts/ci/check_junit_nonvacuous.py).
+    # fails (scripts/ci/check_junit_nonvacuous.py, taken from the trusted workflow ref, never from the tested tree).
     if: >-
       github.event_name == 'workflow_dispatch' &&
       github.event.inputs.profile == 'pt_v03'
@@ -1272,6 +1272,14 @@ jobs:
             exit 1
           fi
 
+      - name: Checkout trusted checker (the dispatching workflow ref, scripts/ci only)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: .trusted-ci
+          sparse-checkout: scripts/ci
+          fetch-depth: 1
+
       - name: Install uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
         with:
@@ -1283,6 +1291,20 @@ jobs:
 
       - name: Environment conformance (CI profile)
         run: uv run --frozen python scripts/maintenance/check_environment_conformance.py --profile ci
+
+      - name: Count the tests of both sets without any addopts deselection
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/qualification/pt-v03
+          for set in harness_01 ebh_5; do
+            uv run --frozen pytest "tests/qualification/${set}" --collect-only -q \
+              -o addopts="--import-mode=importlib" > "build/qualification/pt-v03/${set}.collect.txt" 2>&1 || {
+              cat "build/qualification/pt-v03/${set}.collect.txt"; exit 1; }
+            n="$(grep -Eo '^[0-9]+ tests? collected' "build/qualification/pt-v03/${set}.collect.txt" | grep -Eo '^[0-9]+')"
+            echo "${n}" > "build/qualification/pt-v03/${set}.count"
+            echo "${set}: ${n} tests collected"
+          done
 
       - name: PT-V03 harness_01 (whole directory)
         id: harness_01
@@ -1325,7 +1347,9 @@ jobs:
           set -euo pipefail
           test "${HARNESS_OUTCOME}" = "success" || { echo "FAIL: harness_01 pytest outcome ${HARNESS_OUTCOME}"; exit 1; }
           test "${EBH5_OUTCOME}" = "success" || { echo "FAIL: ebh_5 pytest outcome ${EBH5_OUTCOME}"; exit 1; }
-          python3 scripts/ci/check_junit_nonvacuous.py build/qualification/pt-v03/harness_01.xml build/qualification/pt-v03/ebh_5.xml
+          D=build/qualification/pt-v03
+          python3 .trusted-ci/scripts/ci/check_junit_nonvacuous.py \
+            "${D}/harness_01.xml:$(cat ${D}/harness_01.count)" "${D}/ebh_5.xml:$(cat ${D}/ebh_5.count)"
 
   # AHE W1-B04 (T-IGX-122-A): push and pull_request CI collect every ADAS unit and integration test; a skip fails.
   adas-tests:
