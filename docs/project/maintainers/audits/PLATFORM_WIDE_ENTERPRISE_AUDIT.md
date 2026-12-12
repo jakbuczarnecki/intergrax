@@ -1,5 +1,7 @@
 # Platform-Wide Enterprise Architecture / Security / Modularity Audit
 
+> **Reference only (note 2026-12-12):** this is a historical audit at the HEAD named below. The classification **IMPLEMENTATION_PENDING** describes that date, not the current state. It is not a current status or qualification record; use the qualification records and the roadmap for current status.
+
 **Audit ID:** PLATFORM-ENTERPRISE-AUDIT-1  
 **Date:** 2026-09-03  
 **Baseline ancestor:** `13092546caaf76a209161f747b7fce6ec6fa9897` (contained in HEAD — verified)  
