@@ -42,3 +42,11 @@ Observation: the specification text says all 174 are bound to ARCH-FREEZE audits
 | `uv run python -m scripts.governance.check_enterprise_debt_register` | 0 | `OK: enterprise debt register check` |
 
 `audit_refs.jsonl` sha256, run 1 and run 2 (identical): `0a02072bfdb27b0ecaf93e1fdce94c19cc95aa72e0f74403a681459cce63706d`.
+
+## 5. Addendum: references without a binding (ECS-S3-13-FIX, development at 24a990d15)
+
+The register now carries 23 rows with `independent_audit_ref` set and `independent_audit_binding` null, all `CLOSED_VERIFIED`; the script crashed on them (`TypeError` at the `audit_campaign` read). Sections 1 to 4 and `audit_refs.jsonl` remain the point-in-time record of the earlier 174-row run and are not regenerated.
+
+New class `REF_WITHOUT_BINDING`: reference present, binding missing. It is never `RESOLVED` and never counted as a bound audit (fail-closed: the binding is the only source of the audit campaign and revision rule; the spec does not settle this case). Like every other blocker class it is reported and does not change the exit status, which the script's contract keeps at 0. Run at 24a990d15: rows 197 = RESOLVED 47, FREEZE_BLOCKER 127, REF_WITHOUT_BINDING 23.
+
+Rows (reference set by): EDER-F-0035, 0036, 0042, 0046, 0083, 0108, 0131, 0137, 0142, 0147, 0150, 0170, 0201, 0218, 0227, 0231, 0239 (#1648, 17a23cd94); EDER-F-0091, 0134, 0158, 0159 (#1583, a402a40c5); EDER-N-0001, EDER-N-0002 (56eaa3275, ECS-S5-39). The references are closure verification records pinned `<path>@<sha>`; they carry no binding data (campaign, node, re-audit flag), so the binding is owed by the row owners. The register is not edited here.
