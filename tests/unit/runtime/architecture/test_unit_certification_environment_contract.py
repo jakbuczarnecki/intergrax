@@ -108,10 +108,13 @@ def test_unit_cert_documentation_matches_extra_name() -> None:
 
 
 def test_governance_tier_job_syncs_vector_qdrant() -> None:
+    # The workflow job installs the same set as the unit gate (dev-unit-cert), which carries qdrant-client; the
+    # local profile uses the narrower vector-qdrant extra (next test).
     workflow = (_repo_root() / ".github" / "workflows" / "unit-tests.yml").read_text(encoding="utf-8")
     job = workflow.split("\n  gate-governance-tier:\n", 1)[1]
     job = re.split(r"^  [A-Za-z0-9_-]+:$", job, maxsplit=1, flags=re.MULTILINE)[0]
-    assert "run: uv sync --extra dev-ci --extra vector-qdrant --frozen" in job
+    assert "--extra dev-unit-cert" in job
+    assert "qdrant-client" in _optional_extra_packages(CANONICAL_EXTRA)
 
 
 def test_local_governance_tier_job_syncs_vector_qdrant() -> None:

@@ -387,16 +387,66 @@ jobs:
           tests/contract/core/plugins/test_platform_plugin_contract.py
           -q --tb=line
 
-  gate-tests:
+  # The unit regression gate runs as a matrix of shards (15 minutes each) and the job named ``gate-tests``
+  # aggregates them. A shard selects directories under tests/unit; the ``rest`` shard collects tests/unit minus
+  # every directory of the other shards, so no test is in two shards and none is in none
+  # (tests/unit/runtime/architecture/test_gate_tests_shard_contract.py pins this).
+  gate-tests-shard:
     if: >-
       github.event_name == 'workflow_dispatch' &&
       github.event.inputs.profile == 'full'
+    name: gate-tests-shard (${{ matrix.shard }})
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: runtime
+            targets: >-
+              tests/unit/runtime
+            ignores: ""
+          - shard: governance-quality
+            targets: >-
+              tests/unit/governance tests/unit/architecture tests/unit/scripts tests/unit/platform_proofs tests/unit/testing_support tests/unit/docs tests/unit/qualification tests/unit/maintenance
+            ignores: ""
+          - shard: applications
+            targets: >-
+              tests/unit/applications tests/unit/hosting tests/unit/agents tests/unit/agent_distribution tests/unit/autonomous_work tests/unit/collaborative_work tests/unit/scaffold tests/unit/marketplace
+            ignores: ""
+          - shard: integrations
+            targets: >-
+              tests/unit/integrations tests/unit/llm_adapters tests/unit/rag tests/unit/tools tests/unit/contracts tests/unit/memory tests/unit/core tests/unit/context tests/unit/skills tests/unit/queueing
+            ignores: ""
+          - shard: rest
+            targets: tests/unit
+            ignores: >-
+              --ignore=tests/unit/runtime --ignore=tests/unit/governance --ignore=tests/unit/architecture --ignore=tests/unit/scripts --ignore=tests/unit/platform_proofs --ignore=tests/unit/testing_support --ignore=tests/unit/docs --ignore=tests/unit/qualification --ignore=tests/unit/maintenance --ignore=tests/unit/applications --ignore=tests/unit/hosting --ignore=tests/unit/agents --ignore=tests/unit/agent_distribution --ignore=tests/unit/autonomous_work --ignore=tests/unit/collaborative_work --ignore=tests/unit/scaffold --ignore=tests/unit/marketplace --ignore=tests/unit/integrations --ignore=tests/unit/llm_adapters --ignore=tests/unit/rag --ignore=tests/unit/tools --ignore=tests/unit/contracts --ignore=tests/unit/memory --ignore=tests/unit/core --ignore=tests/unit/context --ignore=tests/unit/skills --ignore=tests/unit/queueing
+
+    # tests/unit/tools/providers/test_tool_life_x_l3_physical_postgresql_qualification.py needs PostgreSQL at
+    # localhost:5434/intergrax (fail closed, no skip). Image, user, password and database as
+    # infra/docker/postgresql/docker-compose.yml; the password is that throwaway test value.
+    services:
+      postgresql:
+        image: postgres:16.6
+        ports:
+          - 5434:5432
+        env:
+          POSTGRES_USER: intergrax
+          POSTGRES_PASSWORD: intergrax
+          POSTGRES_DB: intergrax
+        options: >-
+          --health-cmd "pg_isready -U intergrax -d intergrax"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
 
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          # Full history and every branch: tests read git ancestry and resolve origin/development.
+          fetch-depth: 0
 
       - name: Install uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
@@ -407,17 +457,20 @@ jobs:
       - name: Install dependencies (CI minimal + unit cert)
         # tests/unit also imports psycopg (extra) and pyarrow (dependency group) at collection (KR-01, KR-02).
         # vector-chroma: the strict Research host lifecycle tests compose an embedded chroma vector store.
+        # llm-ollama, llm-langchain-ollama, parsing-web: tests import ollama, langchain_ollama, bs4 without a skip.
         run: >-
           uv sync --extra dev-ci --extra dev-unit-cert --extra integrations-postgresql
-          --extra vector-chroma --group platform-proofs-vpi-dataset --frozen
+          --extra vector-chroma --extra llm-ollama --extra llm-langchain-ollama --extra parsing-web
+          --group platform-proofs-vpi-dataset --frozen
 
       - name: Environment conformance (CI profile)
         run: uv run --frozen python scripts/maintenance/check_environment_conformance.py --profile ci
 
       - name: Full unit regression gate
-        run: uv run --frozen pytest tests/unit -m "gate and not no_ci" -n auto -q --tb=line
+        run: uv run --frozen pytest ${{ matrix.targets }} ${{ matrix.ignores }} -m "gate and not no_ci" -n auto -q --tb=line
 
       - name: Durable diagnostics deterministic gate
+        if: matrix.shard == 'rest'
         run: >-
           uv run --frozen pytest
           tests/unit/applications/architecture/test_harden_1b_durable_problem_store_composition.py
@@ -430,6 +483,7 @@ jobs:
           -q --tb=line
 
       - name: Diagnostic concurrency deterministic gate
+        if: matrix.shard == 'rest'
         run: >-
           uv run --frozen pytest
           tests/unit/runtime/diagnostics/test_harden_2a_problem_persistence_concurrency.py
@@ -437,6 +491,7 @@ jobs:
           -q --tb=line
 
       - name: Diagnostics observability hardening gate (HARDEN-3C-3E)
+        if: matrix.shard == 'rest'
         run: >-
           uv run --frozen pytest
           tests/unit/runtime/observability/test_harden_3c_export_failure_semantics.py
@@ -447,6 +502,20 @@ jobs:
           tests/unit/runtime/architecture/test_harden_3e_otel_import_gate.py
           tests/unit/runtime/architecture/test_harden_3f_qualification_matrix.py
           -q --tb=line
+
+  gate-tests:
+    # Aggregate of the shards; the name stays stable for gate-closeout and the dispatch verdicts.
+    needs: gate-tests-shard
+    if: >-
+      always() &&
+      github.event_name == 'workflow_dispatch' &&
+      github.event.inputs.profile == 'full'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+
+    steps:
+      - name: Require every shard to pass
+        run: test "${{ needs.gate-tests-shard.result }}" = "success"
 
   gate-governance-tier:
     if: >-
