@@ -60,15 +60,13 @@ def build_uaep_invocation_wiring(exec_ctx: RuntimeExecutionContext) -> ToolInvoc
     request = exec_ctx.request
     if request is not None and request.metadata:
         task_metadata = {str(k): str(v) for k, v in request.metadata.items()}
-    # None keeps the registration quotas; an empty tuple would erase the host-wired ones.
-    quotas_raw = exec_ctx.metadata.get("cost_quotas")
     return ToolInvocationWiring(
         workspace=workspace,
         memory_view=memory,
         trace_reader=trace_reader,
         run_budget=budget,
         cost_envelopes=_budget_envelope_tuple(exec_ctx.metadata.get("cost_envelopes", ())),
-        cost_quotas=None if quotas_raw is None else _resource_quota_tuple(quotas_raw),
+        cost_quotas=_resource_quota_tuple(exec_ctx.metadata.get("cost_quotas", ())),
         sandbox_session=sandbox,
         task_metadata=task_metadata,
     )

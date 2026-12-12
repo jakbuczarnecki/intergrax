@@ -13,10 +13,7 @@ from intergrax.runtime.architecture.cost_quota import QuotaResourceType
 
 
 def main() -> int:
-    wiring = resolve_tenant_quota_wiring(
-        ApplicationEnvironmentProfile.product_defaults(),
-        tenant_ids=("tenant-fairness-audit",),
-    )
+    wiring = resolve_tenant_quota_wiring(ApplicationEnvironmentProfile.product_defaults())
     if not wiring.enabled:
         print("product host must enable tenant fairness quotas", file=sys.stderr)
         return 1

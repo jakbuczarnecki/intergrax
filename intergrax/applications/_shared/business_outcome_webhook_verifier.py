@@ -55,7 +55,7 @@ class BusinessOutcomeWebhookVerifier:
             hashlib.sha256,
         ).hexdigest()
         expected = f"sha256={digest}"
-        if not hmac.compare_digest(expected.encode("utf-8"), signature.encode("utf-8")):
+        if not hmac.compare_digest(expected, signature):
             raise ValueError("invalid business outcome webhook signature")
 
 

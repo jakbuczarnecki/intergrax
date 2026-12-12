@@ -133,7 +133,7 @@ _POLICYRULESPROFILE_NOT_PROJECTED: Mapping[str, str] = MappingProxyType(
 
 _ADAPTIVEPROFILE_NOT_PROJECTED: Mapping[str, str] = MappingProxyType(
     {
-        "business_outcome_webhook": _shared_module("business_outcome_webhook_route"),
+        "business_outcome_webhook": _shared_module("business_outcome_webhook_verifier"),
     },
 )
 

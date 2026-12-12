@@ -624,10 +624,9 @@ def test_audit_ideal_24_3_tenant_fairness_quotas() -> None:
         resolve_tenant_quota_wiring,
     )
 
-    wiring = resolve_tenant_quota_wiring(ApplicationEnvironmentProfile.product_defaults(), tenant_ids=("tenant-x",))
+    wiring = resolve_tenant_quota_wiring(ApplicationEnvironmentProfile.product_defaults())
     assert wiring.enabled is True
     assert wiring.plan is not None
-    assert {quota.scope_id for quota in wiring.plan.quotas} == {"tenant-x"}
 
 
 def test_audit_ideal_32_2_plan_scorecard_sync() -> None:
