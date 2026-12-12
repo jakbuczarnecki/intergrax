@@ -162,7 +162,7 @@ def test_proofs_surface_lkw_product_quickstart_taxonomy(proofs_text: str) -> Non
     lkw_section = proofs_text.split("## LKW — Active reference product evidence", 1)[1].split("\n---\n", 1)[0]
 
     assert "Product Quick Start" in lkw_section
-    assert "Active reference product" in lkw_section
+    assert "Earlier reference application" in lkw_section
     assert "Primary product proof" not in lkw_section
     assert "accepted bounded proof paths" in lkw_section.lower()
     assert "indexed Ask V1" in lkw_section or "Ask V1" in lkw_section
