@@ -537,7 +537,7 @@
     },
     {
       "id": "KR-21",
-      "name": "Z-D6: optional extras not synced (`duckdb` ECAP-F3 cases, `anthropic`, `langchain_core`, `fastmcp`, `celery` skips)",
+      "name": "Z-D6: optional extras not synced (`duckdb` ECAP-F3 cases, `anthropic`, `langchain_core`, `fastmcp`, `celery`, `google.genai` skips)",
       "disposition": "ENV",
       "source": "PDC debt register s10 Z-D6",
       "evidence": "Debt register s10: optional extras not synced in the venv; 'the `dev-ci` sync passes them'. Quoted, not re-run.",
@@ -549,7 +549,7 @@
       "note": "Skips are not reds; they are registered so that no skip is read as a pass.",
       "nodes_kind": "none",
       "status": "PROVEN-ENV",
-      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Required: the provider extras; 439 passed. The 2 residual FIX nodes are now green: test_mcp_subprocess_unavailable_exit_code fixed by e8071a0c0 (#1369); the startup red was test_every_application_factory_that_builds_a_harness_runtime_releases_it (local_workspace_application unguarded), fixed by bfd2d6ad9 (#1366). Executor R2 re-run @ 49811694f (fresh venv, --extra dev-ci --extra mcp, anthropic, langchain-core), KR-21 file_scope batch: 404 passed, 8 skipped, 29 failed; all 29 in pdc_x/d3 (test_d3_f01/f02/f08) on missing provider extras (langchain_ollama, mistral, gemini, cohere) = ENV. The R2 re-run log was not persisted in the repository or under .tmp/proof (reported by the executor in chat); only the C6 result.md is a cited path.",
+      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Required: the provider extras; 439 passed. The 2 residual FIX nodes are now green: test_mcp_subprocess_unavailable_exit_code fixed by e8071a0c0 (#1369); the startup red was test_every_application_factory_that_builds_a_harness_runtime_releases_it (local_workspace_application unguarded), fixed by bfd2d6ad9 (#1366). Executor R2 re-run @ 49811694f (fresh venv, --extra dev-ci --extra mcp, anthropic, langchain-core), KR-21 file_scope batch: 404 passed, 8 skipped, 29 failed; all 29 in pdc_x/d3 (test_d3_f01/f02/f08) on missing provider extras (langchain_ollama, mistral, gemini, cohere) = ENV. The R2 re-run log was not persisted in the repository or under .tmp/proof (reported by the executor in chat); only the C6 result.md is a cited path. google.genai belongs to the same optional modules: gemini_adapter.py imports it, pyproject.toml puts google-genai only in the llm-gemini and llm-vertex extras, and test_d3_f01_stream_guard.py skips on pytest.importorskip(\"google.genai\"); the Gemini part of the 29 d3 failures named above has the same cause. Name corrected only; no new run.",
       "red_class": "PROVEN-ENV",
       "class_basis": "env_proof PROVEN_HERE; proving run in evidence_delta"
     },
@@ -1144,7 +1144,7 @@
       "env_proof": "n/a",
       "nodes": [],
       "nodes_enumerated": false,
-      "note": "Open: the job still does not finish inside its limit.",
+      "note": "Open: the limit was not hit in run 49021939727 (slowest shard 13m35s of 15m, small margin), but that run failed for other reasons and one run does not close the row.",
       "nodes_kind": "none",
       "red_class": "FIX-OPEN",
       "class_basis": "job cancelled at its time limit in run 48957395618; failing nodes not enumerated; triage in AFS-W2-08",
@@ -1153,7 +1153,7 @@
         ".github/workflows/unit-tests.yml"
       ],
       "negative_test_id": "NT-KR-45-01",
-      "evidence_delta": "CI run 48967857342 (`ci full` at 12f9330bf822f5a8c38865f7d8fa16dbd6335c25, the head of PR #1658, now e8b007929 on development): gate-tests CANCELLED at the 15-minute limit, so its durable-diagnostics steps never ran in CI (no CI result is claimed for them). The AFS-W2-08 triage of the failures behind that limit counts 365 nodes in 15 causes; repair packages are in progress (the classification record is not in the repository yet). Status not changed."
+      "evidence_delta": "CI run 48967857342 (`ci full` at 12f9330bf822f5a8c38865f7d8fa16dbd6335c25, the head of PR #1658, now e8b007929 on development): gate-tests CANCELLED at the 15-minute limit, so its durable-diagnostics steps never ran in CI (no CI result is claimed for them). The AFS-W2-08 triage of the failures behind that limit counts 365 nodes in 15 causes; repair packages are in progress (the classification record is not in the repository yet). Status not changed. Run 49021939727 (Regression gate, workflow_dispatch, development b39bc87665d7426455e10be76ba497d89434cf80): no gate-tests-shard job reached the 15-minute limit; the slowest, runtime-qual-5f-r3, ran 13m35s (815 s), so the margin is about 85 s. The run as a whole FAILED for other reasons: shards runtime, runtime-qual-5f-r1, -r2 and -r3 concluded failure, as did gate-governance-wiring, gate-governance-tier and the aggregate gate-tests job. This shows the limit was not hit in this one run, with a small margin; it does not show that the failures behind the earlier cancellations are fixed or that the job is stable. Row stays open."
     },
     {
       "id": "KR-46",
@@ -1165,7 +1165,7 @@
       "env_proof": "n/a",
       "nodes": [],
       "nodes_enumerated": false,
-      "note": "Open: the chain still takes minutes and doctor --ci exits 1 on harness_no_getattr (KR-43).",
+      "note": "Bounded by PR #1752 (merge f10d21892: concurrency, per-child limit, progress); still open: doctor --ci exits 1 on harness_no_getattr (KR-43) and no finished run after the merge shows the runtime.",
       "nodes_kind": "none",
       "red_class": "FIX-OPEN",
       "class_basis": "doctor --ci exceeded 290 s at f26e37470 and 1bf049d72; child timings measured; two child reds named",
@@ -1176,7 +1176,7 @@
         "scripts/maintenance/check_harness_no_getattr.py"
       ],
       "negative_test_id": "NT-KR-46-01",
-      "evidence_delta": "CI run 48967857342 (`ci full` at 12f9330bf822f5a8c38865f7d8fa16dbd6335c25, the head of PR #1658, now e8b007929 on development): the doctor step of gate-governance-wiring ran to its end (about 6 min on the runner) and printed [PASS] audit_ideal_dx_subset and [PASS] harness_maturity_score; the only [FAIL] is harness_no_getattr (KR-43). So the live-model-routing child red no longer shows in CI (PR #1658 changed check_live_model_routing_wiring.py and test_audit_ideal_depth_gate.py). The runtime of the chain and the getattr red are unchanged, so the row stays open. Not re-measured locally. At e568efca3 both child reds named in this row are green locally (check_live_model_routing_wiring.py OK; test_audit_ideal_6_2_live_model_routing passed). In run 48972948431 (9e0eee93c) doctor --ci finished in about 4.5 min on the runner with harness_no_getattr as the only [FAIL] (KR-43). Status not changed."
+      "evidence_delta": "CI run 48967857342 (`ci full` at 12f9330bf822f5a8c38865f7d8fa16dbd6335c25, the head of PR #1658, now e8b007929 on development): the doctor step of gate-governance-wiring ran to its end (about 6 min on the runner) and printed [PASS] audit_ideal_dx_subset and [PASS] harness_maturity_score; the only [FAIL] is harness_no_getattr (KR-43). So the live-model-routing child red no longer shows in CI (PR #1658 changed check_live_model_routing_wiring.py and test_audit_ideal_depth_gate.py). The runtime of the chain and the getattr red are unchanged, so the row stays open. Not re-measured locally. At e568efca3 both child reds named in this row are green locally (check_live_model_routing_wiring.py OK; test_audit_ideal_6_2_live_model_routing passed). In run 48972948431 (9e0eee93c) doctor --ci finished in about 4.5 min on the runner with harness_no_getattr as the only [FAIL] (KR-43). Status not changed. PR #1752 (merge f10d21892) bounded doctor: checks run concurrently, each child has a time limit (600 s, 1800 s for audit_ideal_dx_subset) and doctor prints progress per child (intergrax/cli/doctor.py). doctor --ci still exits 1 on harness_no_getattr (KR-43, Operator decision). Reported local measurement, not re-measured in this register update: child audit_ideal_dx_subset alone took about 547 s. No finished run after the merge exists in this record (the Regression gate runs for f10d21892 were still in progress), so the bounded runtime is not shown on the runner. Row stays FIX-OPEN; closing needs a finished run on a development SHA containing f10d21892 whose doctor step shows the progress output and a bounded total time, plus the KR-43 red resolved by the Operator."
     }
   ],
   "status_values": {
