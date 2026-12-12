@@ -558,8 +558,8 @@ def test_runner_uses_canonical_resolver(monkeypatch: pytest.MonkeyPatch, tmp_pat
     _use_proof_strict_composition(monkeypatch)
     calls: list[str] = []
 
-    def _fake_resolve(env):
-        calls.append("resolve")
+    def _fake_resolve(env, *, tenant_id):
+        calls.append(tenant_id)
         return _FakeAdapter()
 
     monkeypatch.setattr(
@@ -586,7 +586,7 @@ def test_runner_uses_canonical_resolver(monkeypatch: pytest.MonkeyPatch, tmp_pat
     )
     session = build_proof_runtime_session(config, provider="ollama")
     try:
-        assert calls == ["resolve"]
+        assert calls == ["tenant-proof"]
         assert session.llm_adapter is not None
         assert session.ask_service.llm_adapter is session.llm_adapter
     finally:
