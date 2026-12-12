@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import ast
-import shutil
 import subprocess
 import sys
 import textwrap
@@ -182,7 +181,11 @@ def test_ebh_3_r1_skips_intergrax_integrations_package() -> None:
 
 
 @pytest.mark.parametrize("tier_root", ("agents", "applications"))
-def test_ebh_3_tier23_r1_detects_forbidden_shared_import(tier_root: str) -> None:
+def test_ebh_3_tier23_r1_detects_forbidden_shared_import(
+    tier_root: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Synthetic repository root: a probe in the real tier trees is visible to gates running in parallel.
+    monkeypatch.setitem(globals(), "_REPO_ROOT", tmp_path)
     probe_dir = _REPO_ROOT / tier_root / ".gate_probe" / "ebh3"
     probe_dir.mkdir(parents=True, exist_ok=True)
     probe = probe_dir / "_violation_probe.py"
@@ -191,14 +194,10 @@ def test_ebh_3_tier23_r1_detects_forbidden_shared_import(tier_root: str) -> None
         encoding="utf-8",
     )
     rel = probe.relative_to(_REPO_ROOT).as_posix()
-    try:
-        assert _is_tier23_production_module(probe)
-        scanned = {p.relative_to(_REPO_ROOT).as_posix() for p in _platform_python_files()}
-        assert rel in scanned
-        assert _collect_forbidden_shared_imports(probe)
-    finally:
-        probe.unlink(missing_ok=True)
-        shutil.rmtree(probe_dir.parent, ignore_errors=True)
+    assert _is_tier23_production_module(probe)
+    scanned = {p.relative_to(_REPO_ROOT).as_posix() for p in _platform_python_files()}
+    assert rel in scanned
+    assert _collect_forbidden_shared_imports(probe)
 
 
 def test_ebh_3_circuit_breaker_config_has_single_class_definition() -> None:
@@ -316,7 +315,10 @@ def test_ebh_3_applications_private_breaker_detector_adversarial(
 
 
 @pytest.mark.parametrize("tier_root", ("agents", "applications"))
-def test_ebh_3_tier23_private_breaker_violation_detected(tier_root: str) -> None:
+def test_ebh_3_tier23_private_breaker_violation_detected(
+    tier_root: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setitem(globals(), "_REPO_ROOT", tmp_path)
     probe_dir = _REPO_ROOT / tier_root / ".gate_probe" / "ebh3_breaker"
     probe_dir.mkdir(parents=True, exist_ok=True)
     probe = probe_dir / "_breaker_probe.py"
@@ -331,12 +333,7 @@ def test_ebh_3_tier23_private_breaker_violation_detected(tier_root: str) -> None
         ),
         encoding="utf-8",
     )
-    try:
-        hits = _collect_applications_private_breaker_violations(probe)
-        assert hits
-    finally:
-        probe.unlink(missing_ok=True)
-        shutil.rmtree(probe_dir.parent, ignore_errors=True)
+    assert _collect_applications_private_breaker_violations(probe)
 
 
 def test_ebh_3_rag_must_not_import_private_circuit_breaker_module() -> None:

@@ -125,7 +125,8 @@ sys.dont_write_bytecode = True
 sys.pycache_prefix = os.path.join(_TMP, "evolx-preflight-no-bytecode-cache", str(os.getpid()))
 os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
 os.environ["PYTHONPYCACHEPREFIX"] = sys.pycache_prefix
-os.environ["PYTHONSAFEPATH"] = "1"  # children: no script directory / cwd prepended to their sys.path
+if __name__ == "__main__":  # an importer's unrelated subprocesses must not inherit it
+    os.environ["PYTHONSAFEPATH"] = "1"  # children: no script directory / cwd prepended to their sys.path
 
 import argparse  # noqa: E402
 import hashlib  # noqa: E402

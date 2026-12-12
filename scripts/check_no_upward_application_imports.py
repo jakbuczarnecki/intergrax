@@ -5,27 +5,37 @@
 
 from __future__ import annotations
 
-import re
-import sys
+import ast
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 SCAN_ROOTS = (
     REPO_ROOT / "agents",
-    REPO_ROOT / "intergrax" / "agents",
-    REPO_ROOT / "intergrax" / "runtime",
-    REPO_ROOT / "intergrax" / "contracts",
-    REPO_ROOT / "intergrax" / "rag",
-    REPO_ROOT / "intergrax" / "tools",
-    REPO_ROOT / "intergrax" / "skills",
-    REPO_ROOT / "intergrax" / "llm_adapters",
+    REPO_ROOT / "intergrax",
 )
+# The Tier-3 composition namespace itself is not a lower layer.
+TIER3_NAMESPACE = REPO_ROOT / "intergrax" / "applications"
 
-FORBIDDEN = re.compile(
-    r"^\s*(?:from|import)\s+(?:intergrax\.applications|applications)\b",
-    re.MULTILINE,
-)
+
+def _imported_modules(tree: ast.AST) -> list[str]:
+    modules: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            modules.extend(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            modules.append(node.module)
+            modules.extend(f"{node.module}.{alias.name}" for alias in node.names)
+    return modules
+
+
+def imports_application(source: str) -> bool:
+    """True for a real import statement; template text that merely contains one is not."""
+    return any(
+        name == root or name.startswith(f"{root}.")
+        for name in _imported_modules(ast.parse(source))
+        for root in ("applications", "intergrax.applications")
+    )
 
 
 def main() -> int:
@@ -34,10 +44,10 @@ def main() -> int:
         if not scan_root.is_dir():
             continue
         for path in scan_root.rglob("*.py"):
-            if "tests" in path.parts:
+            if "tests" in path.parts or path.is_relative_to(TIER3_NAMESPACE):
                 continue
             rel = path.relative_to(REPO_ROOT).as_posix()
-            if FORBIDDEN.search(path.read_text(encoding="utf-8")):
+            if imports_application(path.read_text(encoding="utf-8-sig")):
                 violations.append(rel)
     if violations:
         print("Lower layers must not import applications/ or intergrax.applications:")

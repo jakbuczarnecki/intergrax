@@ -9,6 +9,7 @@ import json
 import os
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import asdict, is_dataclass
 from datetime import UTC, datetime
 from enum import Enum
@@ -138,8 +139,14 @@ def _wait_for_start(start_path: Path) -> None:
 class ObservingProblemPersistence:
     """Test-only delegate that counts CAS conflicts without changing semantics."""
 
-    def __init__(self, delegate: ProblemPersistence) -> None:
+    def __init__(
+        self,
+        delegate: ProblemPersistence,
+        *,
+        before_first_create: Callable[[], None] | None = None,
+    ) -> None:
         self._delegate = delegate
+        self._before_first_create = before_first_create
         self.conflicts_observed = 0
 
     def get(self, *, tenant_id: str, problem_id: ProblemId) -> Problem | None:
@@ -176,6 +183,9 @@ class ObservingProblemPersistence:
         *,
         indexed_subject_refs: tuple[ProblemGroupingSubjectRef, ...] = (),
     ) -> Problem:
+        if self._before_first_create is not None:
+            rendezvous, self._before_first_create = self._before_first_create, None
+            rendezvous()
         try:
             return self._delegate.create(
                 record,
@@ -416,11 +426,22 @@ def _run_concurrent_lifecycle_reconcile(
     update_path: Path,
     read_snapshot_path: Path | None,
     done_path: Path,
+    create_ready_path: Path | None,
+    peer_create_ready_path: Path | None,
 ) -> None:
     _wait_for_start(start_path)
     store = _resolve_platform_document_store()
     delegate = document_store_problem_persistence_for_tests(store)
-    persistence = ObservingProblemPersistence(delegate)
+
+    before_first_create: Callable[[], None] | None = None
+    if create_ready_path is not None and peer_create_ready_path is not None:
+
+        def before_first_create() -> None:
+            # Both writers have looked up "no Problem yet" before either one creates it.
+            create_ready_path.write_text("ready\n", encoding="utf-8")
+            _wait_for_start(peer_create_ready_path)
+
+    persistence = ObservingProblemPersistence(delegate, before_first_create=before_first_create)
     lifecycle = ProblemLifecycleEngine(
         persistence,
         document_store_occurrence_persistence_for_tests(store),
@@ -703,6 +724,8 @@ def _build_parser() -> argparse.ArgumentParser:
     lifecycle.add_argument("--update-path", type=Path, required=True)
     lifecycle.add_argument("--read-snapshot-path", type=Path, default=None)
     lifecycle.add_argument("--done-path", type=Path, required=True)
+    lifecycle.add_argument("--create-ready-path", type=Path, default=None)
+    lifecycle.add_argument("--peer-create-ready-path", type=Path, default=None)
 
     lifecycle_resolve = subparsers.add_parser(
         "concurrent-lifecycle-resolve",
@@ -755,6 +778,8 @@ def main(argv: list[str] | None = None) -> None:
             update_path=args.update_path,
             read_snapshot_path=args.read_snapshot_path,
             done_path=args.done_path,
+            create_ready_path=args.create_ready_path,
+            peer_create_ready_path=args.peer_create_ready_path,
         )
         return
     if args.command == "concurrent-lifecycle-resolve":
