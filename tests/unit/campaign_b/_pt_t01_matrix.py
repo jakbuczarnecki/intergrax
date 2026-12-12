@@ -85,18 +85,12 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
     PtT01Row(
         "NT-07",
         "A2-049",
-        "HELD_OUT",
-        (),
-        "T-IGX-051-J",
-        held_out_reason=(
-            "A2-049 stays open and reproduces at AFS-W2-09: a real new file with a restart/resume marker under a "
-            "covered prefix (e.g. intergrax/runtime/execution/, intergrax/contracts/execution_continuation) is "
-            "classified A_CANONICAL_RESUME because the inventory in "
-            "tests/qualification/trace_x/_trace_x_p6_restart_resume_classification.py is computed by discovery at "
-            "import, so a new file inventories itself; the fix (a committed inventory snapshot) lives in that "
-            "trace_x classification file, which another worker owns and AFS-W2-09 must not edit; "
-            "Q-T01-01 only asks who owns the fixer (it changes no requirement)"
+        "ACTIVE",
+        (
+            "tests/qualification/trace_x/test_trace_x_p6_nt07_new_file_not_self_inventoried.py",
+            "tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py",
         ),
+        "T-IGX-051-J",
     ),
     PtT01Row(
         "NT-08",
@@ -238,14 +232,14 @@ def test_pt_t01_conditional_rows_have_reason_and_mapping() -> None:
 
 def test_pt_t01_disposition_counts() -> None:
     counts = Counter(row.status for row in PT_T01_MATRIX)
-    assert counts["ACTIVE"] == 14
-    assert counts["HELD_OUT"] == 3
+    assert counts["ACTIVE"] == 17
+    assert counts["HELD_OUT"] == 0
     assert counts["CONDITIONAL"] == 1
 
 
 def test_pt_t01_held_out_ids() -> None:
     held = {row.nt_id for row in PT_T01_MATRIX if row.status == "HELD_OUT"}
-    assert held == {"NT-04b", "NT-07", "NT-15e"}
+    assert held == set()
 
 
 def test_pt_t01_unknown_disposition_rejected() -> None:
