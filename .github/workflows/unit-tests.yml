@@ -402,9 +402,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # tests/unit/runtime does not fit one shard: its token_optimization regression and evaluation-pack
+          # tests are slow, so that directory is its own pair of shards (a: the directory, b: the listed files).
           - shard: runtime
             targets: >-
               tests/unit/runtime
+            ignores: >-
+              --ignore=tests/unit/runtime/token_optimization
+          - shard: runtime-token-optimization-a
+            targets: >-
+              tests/unit/runtime/token_optimization
+            ignores: >-
+              --ignore=tests/unit/runtime/token_optimization/test_pipeline_configuration_evaluation_pack.py --ignore=tests/unit/runtime/token_optimization/test_regression_artifact_review.py --ignore=tests/unit/runtime/token_optimization/test_regression_artifact_review_cli.py --ignore=tests/unit/runtime/token_optimization/test_regression_cli.py --ignore=tests/unit/runtime/token_optimization/test_regression_diagnostics.py --ignore=tests/unit/runtime/token_optimization/test_regression_emission.py
+          - shard: runtime-token-optimization-b
+            targets: >-
+              tests/unit/runtime/token_optimization/test_pipeline_configuration_evaluation_pack.py tests/unit/runtime/token_optimization/test_regression_artifact_review.py tests/unit/runtime/token_optimization/test_regression_artifact_review_cli.py tests/unit/runtime/token_optimization/test_regression_cli.py tests/unit/runtime/token_optimization/test_regression_diagnostics.py tests/unit/runtime/token_optimization/test_regression_emission.py
             ignores: ""
           - shard: governance-quality
             targets: >-

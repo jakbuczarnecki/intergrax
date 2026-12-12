@@ -72,16 +72,19 @@ def test_rest_shard_ignores_exactly_the_directories_of_the_other_shards() -> Non
     rest = [shard for shard in shards if shard["shard"] == "rest"]
     assert len(rest) == 1
     assert shlex.split(rest[0]["targets"]) == [_UNIT]
-    claimed = sorted(t for shard in shards if shard is not rest[0] for t in shlex.split(shard["targets"]))
-    assert len(claimed) == len(set(claimed)), "a directory is claimed by two shards"
+    claimed = [t for shard in shards if shard is not rest[0] for t in shlex.split(shard["targets"])]
+    assert len(claimed) == len(set(claimed)), "a path is claimed by two shards"
+    # A path inside another claimed directory (a sub-split) is already covered by that directory's ignore.
+    outermost = sorted(t for t in claimed if not any(t.startswith(other + "/") for other in claimed))
     ignored = sorted(token.split("=", 1)[1] for token in shlex.split(rest[0]["ignores"]))
-    assert ignored == claimed
-    for directory in claimed:
-        assert (_ROOT / directory).is_dir(), f"shard directory does not exist: {directory}"
-        assert directory.startswith(_UNIT + "/")
+    assert ignored == outermost
+    for target in claimed:
+        assert (_ROOT / target).exists(), f"shard target does not exist: {target}"
+        assert target.startswith(_UNIT + "/")
     for shard in shards:
-        if shard is not rest[0]:
-            assert shard["ignores"] == ""
+        for token in shlex.split(shard["ignores"]):
+            path = token.removeprefix("--ignore=")
+            assert token.startswith("--ignore=") and (_ROOT / path).exists(), f"stale shard ignore: {token}"
 
 
 def test_shard_names_are_unique_and_each_shard_keeps_the_15_minute_limit() -> None:
