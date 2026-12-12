@@ -12,6 +12,7 @@ import pytest
 from intergrax.runtime.config.forbidden_generation_model_env import (
     FORBIDDEN_GENERATION_MODEL_ENV_NAMES,
 )
+from testing_support.composed_trust_admission_stub import with_admitting_trust_admission
 
 from local_workspace_application.model_runtime_proof.aggregation import (
     index_invariance_passes,
@@ -61,6 +62,25 @@ from local_workspace_application.model_runtime_proof.stages import (
 from local_workspace_application.tests.lkw_test_composition import use_lkw_strict_composition
 
 pytestmark = pytest.mark.unit
+
+
+def _use_proof_strict_composition(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Strict LKW composition plus the composed trust admission the reference lifecycle requires.
+
+    Reference deploy/activate refuses a composition whose revision trust admission is NOT_COMPOSED
+    (W-09). The proof builds the same bare reference composition as the LKW reference host, so, like
+    the host bootstrap tests, it composes an admitting trust hook; the refusal itself stays enforced
+    and covered by the launcher tests.
+    """
+    use_lkw_strict_composition(monkeypatch)
+    from local_workspace_application.model_runtime_proof import runtime as proof_runtime
+
+    original_create = proof_runtime.create_reference_production_process_composition
+    monkeypatch.setattr(
+        proof_runtime,
+        "create_reference_production_process_composition",
+        lambda *args, **kwargs: with_admitting_trust_admission(original_create(*args, **kwargs)),
+    )
 
 
 def test_proof_config_validation_rejects_empty_model() -> None:
@@ -327,7 +347,7 @@ class _FakeAdapter:
 def test_orchestration_with_fake_providers(
     monkeypatch: pytest.MonkeyPatch, tmp_path, otlp_loopback_endpoint: str
 ) -> None:
-    use_lkw_strict_composition(monkeypatch)
+    _use_proof_strict_composition(monkeypatch)
     monkeypatch.setenv("LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT", otlp_loopback_endpoint)
     # The proof client is unauthenticated: intake needs the operator-declared principal.
     monkeypatch.setenv("LOCAL_WORKSPACE_LOCAL_PRINCIPAL_ID", "lkw-proof-operator")
@@ -535,7 +555,7 @@ async def test_grounded_ask_fails_when_run_not_persisted(
 
 
 def test_runner_uses_canonical_resolver(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    use_lkw_strict_composition(monkeypatch)
+    _use_proof_strict_composition(monkeypatch)
     calls: list[str] = []
 
     def _fake_resolve(env):
@@ -585,7 +605,7 @@ def test_global_document_store_resolver_unchanged_after_session_close(
     from local_workspace_application.serving import workspace_routes
 
     original = workspace_routes.resolve_managed_workspace_document_store
-    use_lkw_strict_composition(monkeypatch)
+    _use_proof_strict_composition(monkeypatch)
     config = ModelRuntimeProofConfig(
         ollama_model="fake",
         vllm_model="fake",
@@ -782,7 +802,7 @@ def test_vllm_provisioning_unsupported_value_invalid(
 
 
 def test_unverified_vllm_provisioning_blocks_pass(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    use_lkw_strict_composition(monkeypatch)
+    _use_proof_strict_composition(monkeypatch)
 
     async def _fake_qualify(self, *, provider, fixture, index_identity):
         return ProviderQualificationResult(
