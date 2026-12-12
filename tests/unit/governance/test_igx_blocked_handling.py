@@ -192,15 +192,21 @@ def test_replay_ecs_only_items_without_an_operator_decision_are_re_diagnosed() -
     d = _step(rec, _probes(ref_state=_merged))
     again = sorted(a["item"] for a in d.actions if a["why"] == "re-diagnose")
     # S3-12, S5-34 and S5-39 hold live Operator waits (D-2-owner-confirmation-120, s5-34-b1-b5, s5-39-eder-...);
-    # S3-09 (dead-wait, attempts 5) still has task waits no probe answered here: its retry bound holds
-    assert again == ["ECS-S1-16"]
-    assert _item(rec, "ECS-S3-09")["state"] == "blocked"
-    rec2 = _replay("enterprise-campaign")  # once its waits are answered (the tasks ended), S3-09 is re-diagnosed
-    d = _step(rec2, _probes(ref_state=_merged, wait=lambda k, a: "satisfied"))
-    assert "ECS-S3-09" in [a["item"] for a in d.actions if a["why"] == "re-diagnose"]
-    for iid in ("ECS-S3-12", "ECS-S5-34", "ECS-S5-39"):
-        assert _item(rec, iid)["state"] == "blocked" and rc.operator_held(rec, iid)
-    assert _item(rec, "ECS-S1-16")["attempts"] == 4  # past MAX_ATTEMPTS: re-diagnosis is not a new attempt
+    # S3-09 (dead-wait, attempts 5): PR 1587 merged; its task waits name background jobs of ended sessions
+    assert again == ["ECS-S1-16", "ECS-S3-09"]
+    assert _item(rec, "ECS-S3-09")["attempts"] == 5
+
+
+def test_an_unverifiable_task_wait_holds_nothing_but_a_live_verifiable_wait_holds_the_block() -> None:
+    waits = [
+        {"key": "task bjob1", "kind": "task", "arg": "bjob1", "item": "a", "state": "live"},  # an ended shell job
+        {"key": "pr-merged 7", "kind": "pr-merged", "arg": "7", "item": "a", "state": "live"},
+    ]
+    rec = _rec([{"id": "a", "state": "blocked", "reason": "dead-wait", "attempts": 3}], waits)
+    open_pr = _probes(ref_state=lambda k, r: "live")
+    assert rc.reconcile(rec, open_pr).actions == []  # PR 7 still open: the block holds
+    d = rc.reconcile(rec, _probes(ref_state=lambda k, r: "satisfied"))  # PR 7 merged; the job is unknowable
+    assert [(a["item"], a["why"], a["attempts"]) for a in d.actions] == [("a", "re-diagnose", 3)]
 
 
 def test_replay_ecs_s1_16_blocked_again_on_the_same_decision_is_not_redispatched() -> None:

@@ -220,14 +220,19 @@ def block_fingerprint(rec: dict, it: dict, wait_state: Callable[[str], str]) -> 
 
 
 def legacy_block(rec: dict, it: dict, wait_state: Callable[[str], str]) -> bool:
-    """A block recorded before structured causes that nothing else re-examines: a ``BLOCKED`` hand-back, or a block
-    without a reason or on a dead wait whose own waits are all answered now (none live). A block of the retry bound
+    """A block recorded before structured causes that nothing else re-examines: a ``BLOCKED`` hand-back, a block on a
+    wait the engine found dead, or one without a reason that has waits, when none of its verifiable waits is live. A
+    wait is verifiable when the probes can answer it (a ref, a producer, an Operator decision); a ``task`` wait naming
+    only a background job of an ended session never answers and holds nothing. A block of the retry bound
     (``ineffective-retry``, a lost hand-back, a dead producer) is not one: it leaves only on a changed input."""
     reason = str(it.get("reason") or "")
     if "handed back BLOCKED" in reason:
         return True
     own = [w for w in rec["waits"] if w.get("item") == it["id"]]
-    return reason in ("", "dead-wait") and bool(own) and all(wait_state(w["key"]) != "live" for w in own)
+    known = [w for w in own if w.get("kind") != "task" or w.get("producer") or wait_target(w)]
+    if reason not in ("", "dead-wait") or (reason == "" and not own):
+        return False
+    return all(wait_state(w["key"]) != "live" for w in known)
 
 
 def revalidate_block(rec: dict, it: dict, wait_state: Callable[[str], str], now: float) -> dict | None:
