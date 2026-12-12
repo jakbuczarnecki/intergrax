@@ -150,6 +150,17 @@ def operator_held(rec: dict, item: str, wait: str = "") -> str:
     return next((str(w["key"]) for w in live if w["kind"] == "operator"), "")
 
 
+def recovery_hold(rec: dict, it: dict, wait: str = "") -> str:
+    """Why no recovery path (a merged result, a changed input, a re-diagnosis) may move a failed or blocked item:
+    the Operator stopped its step (``held``), an executor still produces it, or a live Operator wait of the item
+    other than ``wait`` holds it. ``""``: it may move; its dependencies are then checked by the dispatch."""
+    if it.get("held"):
+        return "held"
+    if it.get("producer"):
+        return "producer"
+    return operator_held(rec, it["id"], wait)
+
+
 def merged_result(rec: dict, it: dict, probes: Probes, wait: str = "") -> str:
     """The PR an item records as its delivery (``pr`` at ``head``, set by the orchestrator) is merged although the
     item failed or is blocked only for a lost hand-back, a dead wait or producer, or retries: that result exists, so
@@ -157,23 +168,30 @@ def merged_result(rec: dict, it: dict, probes: Probes, wait: str = "") -> str:
     rejected wait, a PR closed or replaced, still requeues: the decision it waited for went the other way).
     Returns ``"PR <n>"`` or ``""``; a BLOCKED hand-back, a held step or another live Operator wait of the item (not
     ``wait``, the one just resolved) is kept."""
-    pr, head = str(it.get("pr") or ""), str(it.get("head") or "")
-    if not pr.isdigit() or it.get("producer") or it.get("held"):
+    pr = str(it.get("pr") or "")
+    if not pr.isdigit() or recovery_hold(rec, it, wait):
         return ""
     if not any(w in str(it.get("reason") or "") for w in LOST_RESULT) or "handed back BLOCKED" in str(it["reason"]):
         return ""
-    if operator_held(rec, it["id"], wait):
+    return f"PR {pr}" if result_state(it, probes) == "satisfied" else ""
+
+
+def result_state(it: dict, probes: Probes) -> str:
+    """The probed state of the PR an item records as its result (``pr`` at ``head``): ``satisfied`` once merged,
+    ``""`` when it records none."""
+    pr, head = str(it.get("pr") or ""), str(it.get("head") or "")
+    if not pr.isdigit():
         return ""
     ref = f"pr:{pr}@{head}" if re.fullmatch(r"[0-9a-f]{7,40}", head) else f"pr:{pr}"
-    return f"PR {pr}" if probes.ref_state("pr-merged", ref) == "satisfied" else ""
+    return probes.ref_state("pr-merged", ref)
 
 
-def recover_hand_back(it: dict, agent: str, word: str, now: float) -> bool:
+def recover_hand_back(rec: dict, it: dict, agent: str, word: str, now: float) -> bool:
     """A ``DONE`` of the executor that was last settled on ``it`` as failed (no hand-back seen: its turn ended on a
     wait, its notification was lost, the session restarted) makes the item ``delivered``: the orchestrator verifies
-    and accepts it as any other. Attempts, retry counter and the earlier reason stay; an item another executor runs
-    or that is already delivered or done is never touched."""
-    if word != "DONE" or it["state"] not in ("failed", "blocked", "ready") or it.get("producer"):
+    and accepts it as any other. Attempts, retry counter and the earlier reason stay; an item another executor runs,
+    a held step, one a live Operator wait holds (``recovery_hold``) or one already delivered or done is not touched."""
+    if word != "DONE" or it["state"] not in ("failed", "blocked", "ready") or recovery_hold(rec, it):
         return False
     if (it.get("settled_by") or {}).get("agent") != agent or handed_back(it):
         return False
@@ -188,15 +206,17 @@ def recover_hand_back(it: dict, agent: str, word: str, now: float) -> bool:
 
 
 BLOCK_CLASSES = ("transient", "technical", "substantive", "decision")
-REDIAGNOSE_LIMIT = 2  # re-diagnoses of one blocked item in its life; never reset, apart from ``attempts``
-TRANSIENT_COOLDOWN = 1800.0  # a transient block is re-diagnosed after this long even when nothing it names changed
+REDIAGNOSE_LIMIT = 2  # re-diagnoses of one block while no probe confirms a change of its cause (one cycle)
+BLOCK_COOLDOWN = 1800.0  # an unverifiable block is re-diagnosed after this long, within the limit of its cycle
+COOLED = ("transient", "technical", "decision")  # classes no probe can clear; ``decision``: no Operator wait recorded
 _BLOCK_CAUSE = re.compile(r"^\s*\[?(transient|technical|substantive|decision)\]?\s*[:\-]\s*(.*)$", re.I | re.S)
 
 
 def block_cause(text: str) -> dict:
     """The structured cause of a ``BLOCKED:`` hand-back (the text after the colon): ``<class>: <cause>`` with a class
-    of ``BLOCK_CLASSES``. An untyped or unknown class is ``substantive``: an executor's words never make an Operator
-    wait (that comes only from a registered ``operator`` wait), a ``decision`` only keeps the item from re-diagnosis."""
+    of ``BLOCK_CLASSES``. An untyped or unknown class is ``substantive``. An executor's words never make an Operator
+    wait (that comes only from a registered ``operator`` wait): a ``decision`` is an unconfirmed block, re-diagnosed
+    within its bound like a technical one."""
     text = " ".join(str(text or "").split())
     m = _BLOCK_CAUSE.match(text)
     if m is None:
@@ -204,68 +224,111 @@ def block_cause(text: str) -> dict:
     return {"class": m.group(1).lower(), "cause": m.group(2)[:300]}
 
 
-def block_fingerprint(rec: dict, it: dict, wait_state: Callable[[str], str]) -> str:
-    """What a block depends on: its class and cause (or the legacy reason), the item input, the state of every wait of
-    the item and of every dependency. Executor ids are left out: a new executor stating the same cause is no change."""
-    blk = it.get("block") or {}
+def _verifiable(rec: dict, it: dict) -> list[dict]:
+    """The item's waits a probe can answer (a ref, a producer, an Operator decision, another item); a ``task`` wait
+    naming only a background job of an ended session never answers."""
+    own = [w for w in rec["waits"] if w.get("item") == it["id"]]
+    return [w for w in own if w.get("kind") != "task" or w.get("producer") or wait_target(w)]
+
+
+def block_fingerprint(rec: dict, it: dict, wait_state: Callable[[str], str], result: str = "") -> list[str]:
+    """What the probes confirm has cleared for a block: every satisfied wait of the item, every dependency done
+    (own graph and another goal's task) and its recorded result merged (``result``: ``result_state``). A block's
+    cause is confirmed to have changed only when this set grows; executor ids, the hand-back text and elapsed time
+    are not in it, and a probe that cannot answer (``live`` when unknown) never counts as a change."""
     states = {i["id"]: i["state"] for i in rec["items"]}
-    reason = re.sub(r"\b[0-9a-f]{12,40}\b", "", str(it.get("reason") or ""))
-    data = {
-        "cause": [blk.get("class") or "", blk.get("cause") or ("" if blk else reason)],
-        "input": it.get("input"),
-        "waits": sorted((str(w["key"]), wait_state(w["key"])) for w in rec["waits"] if w.get("item") == it["id"]),
-        "after": sorted((d, states.get(d, "")) for d in it.get("after", [])),
-    }
-    return hashlib.sha256(json.dumps(data, sort_keys=True, default=str).encode()).hexdigest()[:16]
+    own = [w["key"] for w in rec["waits"] if w.get("item") == it["id"]]
+    found = [f"wait:{k}" for k in own if wait_state(k) == "satisfied"]
+    found += [f"after:{d}" for d in it.get("after", []) if states.get(d) == "done"]
+    found += [f"ext:{r}" for r in it.get("ext_after", []) if r not in it.get("ext_open", []) + goal.unmet(it)]
+    found += ["result:merged"] if result == "satisfied" else []
+    return sorted(found)
+
+
+LEGACY_REASONS = ("", "dead-wait")  # blocks recorded before structured causes (``legacy_block``)
+
+
+def handed_back_blocked(it: dict) -> bool:
+    """The item's current reason is an executor's ``BLOCKED`` hand-back (not a re-diagnosis that names one)."""
+    reason = str(it.get("reason") or "")
+    return reason.startswith("executor ") and "handed back BLOCKED" in reason
 
 
 def legacy_block(rec: dict, it: dict, wait_state: Callable[[str], str]) -> bool:
     """A block recorded before structured causes that nothing else re-examines: a ``BLOCKED`` hand-back, a block on a
     wait the engine found dead, or one without a reason that has waits, when none of its verifiable waits is live. A
-    wait is verifiable when the probes can answer it (a ref, a producer, an Operator decision); a ``task`` wait naming
-    only a background job of an ended session never answers and holds nothing. A block of the retry bound
-    (``ineffective-retry``, a lost hand-back, a dead producer) is not one: it leaves only on a changed input."""
+    block of the retry bound (``ineffective-retry``, a lost hand-back, a dead producer) is not one: it leaves only on
+    a changed input or a merged result."""
     reason = str(it.get("reason") or "")
-    if "handed back BLOCKED" in reason:
+    if handed_back_blocked(it):
         return True
-    own = [w for w in rec["waits"] if w.get("item") == it["id"]]
-    known = [w for w in own if w.get("kind") != "task" or w.get("producer") or wait_target(w)]
-    if reason not in ("", "dead-wait") or (reason == "" and not own):
+    if reason not in LEGACY_REASONS or (reason == "" and not any(w.get("item") == it["id"] for w in rec["waits"])):
         return False
-    return all(wait_state(w["key"]) != "live" for w in known)
+    return all(wait_state(w["key"]) != "live" for w in _verifiable(rec, it))
 
 
-def revalidate_block(rec: dict, it: dict, wait_state: Callable[[str], str], now: float) -> dict | None:
+def block_holds(rec: dict, it: dict, wait_state: Callable[[str], str]) -> str:
+    """What still holds a blocked item whatever its cause: a recovery hold (``recovery_hold``), a dependency not done
+    (own graph, an unresolved name or another goal's task: never bypassed) or a live verifiable wait of its own (the
+    probe answers it). ``""``: only its own cause holds it."""
+    if hold := recovery_hold(rec, it):
+        return hold
+    states = {i["id"]: i["state"] for i in rec["items"]}
+    if any(states.get(d) != "done" for d in it.get("after", [])) or goal.unmet(it) or it.get("ext_open"):
+        return "dependency"
+    live = [w["key"] for w in _verifiable(rec, it) if wait_state(w["key"]) == "live"]
+    return f"wait {live[0]}" if live else ""
+
+
+def executor_block(it: dict) -> dict:
+    """The structured block of the item's current ``BLOCKED`` hand-back, else ``{}``: a ``block`` left from an earlier
+    hand-back is history (its counts stay) and never the cause of a block of the retry bound or the orchestrator."""
+    return dict(it.get("block") or {}) if handed_back_blocked(it) else {}
+
+
+def block_cooling(it: dict, now: float) -> float | None:
+    """Seconds until the cooldown re-diagnosis of the current hand-back block whose class no probe can clear (fresh
+    or recorded), ``0`` when due, or ``None``: none, a substantive one, or one whose cycle spent the limit."""
+    blk = executor_block(it)
+    if "fp" not in blk or (blk.get("class") or "substantive") not in COOLED:
+        return None
+    if blk.get("rediagnosed", 0) - blk.get("cycle", 0) >= REDIAGNOSE_LIMIT:
+        return None
+    return max(0.0, float(blk.get("at") or 0) + BLOCK_COOLDOWN - now)
+
+
+def revalidate_block(
+    rec: dict, it: dict, wait_state: Callable[[str], str], now: float, result: str = ""
+) -> dict | None:
     """The action for a ``blocked`` item whose block may no longer hold, else ``None`` (it stays blocked).
 
-    A fresh hand-back (``fp`` empty) first records what its block depends on (its fingerprint). A block then stays
-    while the item is held or an executor runs it, a live Operator wait of the item holds it, its class is
-    ``decision``, a dependency is not done (own graph, an unresolved name or another goal's task: never bypassed), a
-    probed wait of its own (``pr-merged``, ``checks``) is still live, or ``REDIAGNOSE_LIMIT`` is spent. Otherwise one
-    whose fingerprint changed since it was recorded (a wait answered, a dependency done, a new input), a legacy block
-    with none recorded, or a ``transient`` one past ``TRANSIENT_COOLDOWN`` is re-diagnosed: back to ``ready`` with its
-    existing result (PR, branch) named, ``attempts`` unchanged, never ``done`` by itself (only a ``DONE`` hand-back
-    and the orchestrator's acceptance close it)."""
-    if it.get("held") or it.get("producer"):
-        return None
-    blk = dict(it.get("block") or {})
+    A fresh hand-back (``fp`` empty) first records what has cleared so far (``block_fingerprint``). The block then
+    stays while ``block_holds`` names anything (a held step, a producer, a live Operator wait, a dependency, a live
+    verifiable wait). Otherwise it is re-diagnosed when a probe confirms a change (something cleared since it was
+    recorded: a wait answered, a dependency done, its PR merged), which starts a new cycle even after the limit, when
+    it is a legacy block with nothing recorded, or when its class no probe can clear (``COOLED``) and its cooldown
+    is over while its cycle has re-diagnoses left (``REDIAGNOSE_LIMIT``). A re-diagnosis puts it back to ``ready``
+    with its existing result (PR, branch) named and ``attempts`` and ``rediagnosed`` (its history) kept; it is never
+    ``done`` by itself (only a ``DONE`` hand-back and the orchestrator's acceptance close it). A ``decision`` the
+    executor states is never an Operator wait: only a registered ``operator`` wait holds the item for the Operator."""
+    blk = executor_block(it)
     if not blk and not legacy_block(rec, it, wait_state):
-        return None  # a retry bound or the orchestrator's own block: left to its input (``input-changed``)
+        return None  # a retry bound or the orchestrator's own block: left to its input or result
     cls = blk.get("class") or "substantive"
-    fp = block_fingerprint(rec, it, wait_state)
+    fp = block_fingerprint(rec, it, wait_state, result)
     base = {"item": it["id"], "attempts": it.get("attempts", 0), "release": False}
-    if blk and not blk.get("fp"):  # the executor's own diagnosis is current: record what it depends on now
+    if blk and not isinstance(blk.get("fp"), list):  # the executor's own diagnosis is current: record what cleared
         return {**base, "state": "blocked", "why": "block-recorded", "block": {**blk, "class": cls, "fp": fp}}
-    states = {i["id"]: i["state"] for i in rec["items"]}
-    if cls == "decision" or operator_held(rec, it["id"]) or any(states.get(d) != "done" for d in it.get("after", [])):
+    if block_holds(rec, it, wait_state):
         return None
-    if goal.unmet(it) or it.get("ext_open"):
-        return None
-    own = [w for w in rec["waits"] if w.get("item") == it["id"] and w.get("kind") in ("pr-merged", "checks")]
-    if any(wait_state(w["key"]) == "live" for w in own) or blk.get("rediagnosed", 0) >= REDIAGNOSE_LIMIT:
-        return None
-    cooled = cls == "transient" and now - float(blk.get("at") or 0) >= TRANSIENT_COOLDOWN
-    if blk and fp == blk.get("fp") and not cooled:
+    legacy = not blk
+    if legacy:  # a legacy block: the fingerprint and counts of an earlier re-diagnosis stay (history, bound)
+        blk = {k: v for k, v in (it.get("block") or {}).items() if k in ("fp", "rediagnosed", "cycle")}
+    if set(fp) - set(blk.get("fp") or []):
+        blk["cycle"] = blk.get("rediagnosed", 0)  # a confirmed change: a new bounded cycle, the history stays
+    elif legacy and blk.get("rediagnosed", 0) - blk.get("cycle", 0) >= REDIAGNOSE_LIMIT:
+        return None  # its cycle is spent: it stays blocked and is escalated with its diagnosis
+    elif not legacy and block_cooling(it, now) != 0:
         return None
     was = str(it.get("reason") or "blocked without a recorded reason")
     blk.update({"class": cls, "fp": fp, "rediagnosed": blk.get("rediagnosed", 0) + 1, "at": now, "was": was[:300]})
@@ -417,12 +480,18 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
             actions.append({"item": it["id"], "state": "delivered", "attempts": it.get("attempts", 0),
                             "why": f"result-kept: {pr} merged; was: {it['reason']}", "release": False})  # fmt: skip
             accept.append(it["id"])  # verified and accepted by the orchestrator; attempts and history stay
-        elif s in ("failed", "blocked") and not it.get("held") and it.get("input") != it.get("last_digest"):
+        elif s in ("failed", "blocked") and not recovery_hold(rec, it) and it.get("input") != it.get("last_digest"):
             act = _requeue(it, "input-changed", release=False)  # retried when its input changed
             act["unchanged_retries"] = 0
             actions.append(act)
-        elif s == "blocked" and (act := revalidate_block(rec, it, wait_state, probes.now)):
+        elif s == "blocked" and (act := revalidate_block(rec, it, wait_state, probes.now, result_state(it, probes))):
             actions.append(act)  # a block whose cause may have cleared: re-diagnosed, bounded; else it stays
+        elif (
+            s == "blocked"
+            and (executor_block(it) or str(it.get("reason") or "") in LEGACY_REASONS)
+            and (hold := block_holds(rec, it, wait_state)).startswith("wait ")
+        ):  # a block the answer of its own live verifiable wait releases: the probe answers it, no escalation
+            live.append(hold.removeprefix("wait "))
         elif s == "failed" and it.get("unchanged_retries", 0) < 1:
             n = it.get("attempts", 0)  # unchanged input: ONE more attempt (the failed run was counted when settled)
             actions.append(
@@ -441,6 +510,9 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
             )
     for act in actions:
         eff[act["item"]] = act["state"]
+    for it in rec["items"]:  # a blocked item a live Operator wait holds: that decision is the Operator's to take
+        if eff[it["id"]] == "blocked" and (key := operator_held(rec, it["id"])) and key not in operator:
+            operator.append(key)
 
     for _ in items:  # dependents of blocked items are blocked-by; independent items continue
         for it in rec["items"]:
@@ -550,9 +622,33 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
         return Decision("wait", "cross-goal dependency", waits=[*dict.fromkeys(waiting)], wake=not has_wake, **base)
     if probes.refresh_waits():  # never escalate "no work" on a stale frontier
         return reconcile(rec, probes, stop_hook_active)
-    cls = {i["id"]: f"[{i['block']['class']}]" for i in pending if eff[i["id"]] == "blocked" and i.get("block")}
-    blocked = [f"{i['id']}:{eff[i['id']]}{cls.get(i['id'], '')}" for i in pending]
+    cooling = [i["id"] for i in pending if eff[i["id"]] == "blocked" and block_cooling(i, probes.now) is not None
+               and not block_holds(rec, i, wait_state)]  # fmt: skip
+    if cooling:  # a re-diagnosis is due after its cooldown: the goal's wake-up runs it, no escalation before
+        return Decision("wait", "block cooldown: " + ", ".join(cooling[:5]), waits=["cooldown"], wake=not has_wake,
+                        **base)  # fmt: skip
+    blocked = [f"{i['id']}:{eff[i['id']]}{_block_label(i) if eff[i['id']] == 'blocked' else ''}" for i in pending]
     return Decision("escalate", "no ready item, no live wait: " + ", ".join(blocked), escalation="scope-cost", **base)
+
+
+def _block_label(it: dict) -> str:
+    """The diagnosis of a blocked item in an escalation: its class, and why nothing re-examines it any more."""
+    blk = executor_block(it)
+    old = it.get("block") or {}
+    if (
+        not blk
+        and str(it.get("reason") or "") in LEGACY_REASONS
+        and old.get("rediagnosed", 0) - old.get("cycle", 0) >= REDIAGNOSE_LIMIT
+    ):
+        return f"[{it.get('reason') or 'blocked'}: {REDIAGNOSE_LIMIT} re-diagnoses without a confirmed change]"
+    if not blk.get("class"):
+        return ""
+    cls = blk["class"]
+    if cls in COOLED and blk.get("rediagnosed", 0) - blk.get("cycle", 0) >= REDIAGNOSE_LIMIT:
+        unconfirmed = "no Operator wait recorded, " if cls == "decision" else ""
+        spent = f"{REDIAGNOSE_LIMIT} re-diagnoses without a confirmed change, no probe can clear it"
+        return f"[{cls}: {unconfirmed}{spent}]"
+    return f"[{cls}]"
 
 
 def digest(rec: dict) -> list[str]:
@@ -1539,7 +1635,7 @@ def observe(
         mark = it.get("settled_by") or {}
         agent = view.agents.get(str(mark.get("agent") or ""))
         if agent is not None and agent.finished and now - agent.silent > float(mark.get("at") or now):
-            if recover_hand_back(it, agent.id, _tail_verdict(agent.path), now):
+            if recover_hand_back(rec, it, agent.id, _tail_verdict(agent.path), now):
                 changes.append({"item": it["id"], "state": "delivered", "why": f"late hand-back of {agent.id}"})
     for agent in view.active():
         if agent.type not in EXECUTOR_TYPES:  # a reader (Explore, Plan) never owns an item
@@ -1670,7 +1766,7 @@ def _needs_wakeup(rec: dict, decision: Decision, stop_hook_active: bool) -> bool
     work left after the refusal bound."""
     if rec["stopped"] or rec["lease"].get("wakeup") or (rec.get("refusal") or {}).get("digest") == decision.digest:
         return False
-    if decision.wake and (decision.outcome == "continue" or decision.waits == ["resources"]):
+    if decision.wake and (decision.outcome == "continue" or decision.waits in (["resources"], ["cooldown"])):
         return True  # host-signalled work is absent: only a scheduled wake-up resumes this goal
     open_ = [w for w in waiting_on(rec) if not w["signalled"]]
     if any(w["on"] == "executor" for w in open_):
@@ -1831,8 +1927,13 @@ def _recovery(rec: dict, decision: Decision) -> str:
             return "delivered work left unaccepted after the refusal bound: " + ", ".join(decision.accept[:5])
         return "ready work left after the refusal bound: " + ", ".join(left)
     wake = rec["lease"].get("wakeup")
-    if decision.outcome == "wait" and decision.waits == ["resources"] and (not wake or wake.get("id") == "none"):
-        return "ready work waits for resources and no wake-up runs it"
+    if (
+        decision.outcome == "wait"
+        and decision.waits in (["resources"], ["cooldown"])
+        and (not wake or wake.get("id") == "none")
+    ):
+        what = "ready work waits for resources" if decision.waits == ["resources"] else "a block re-diagnosis is due"
+        return f"{what} and no wake-up runs it"
     if decision.outcome in ("wait", "escalate"):
         waits = {w["key"]: w for w in rec["waits"]}
         pending = [
@@ -2138,7 +2239,7 @@ def settle_agent(payload: dict) -> list[str]:
             for rec in owned:
                 for item in rec["items"]:
                     since = float((item.get("settled_by") or {}).get("at") or now)
-                    if now - host.silent > since and recover_hand_back(item, agent, late, now):
+                    if now - host.silent > since and recover_hand_back(rec, item, agent, late, now):
                         settled.append(f"{rec['id']}/{item['id']}")
                         _live_log(root, {"time": now, "session": session, "goal": rec["id"], "item": item["id"],
                                          "agent": agent, "settled": "delivered", "late": True})  # fmt: skip
@@ -2157,7 +2258,13 @@ def settle_agent(payload: dict) -> list[str]:
             elif word == "BLOCKED":
                 item["state"], item["reason"] = "blocked", f"executor {agent} handed back BLOCKED"
                 prev = item.get("block") or {}
-                item["block"] = {**block_cause(cause), "at": now, "fp": "", "rediagnosed": prev.get("rediagnosed", 0)}
+                item["block"] = {
+                    **block_cause(cause),
+                    "at": now,
+                    "fp": "",
+                    "rediagnosed": prev.get("rediagnosed", 0),
+                    "cycle": prev.get("cycle", 0),
+                }  # a new hand-back text starts no new cycle
             else:
                 item["state"], item["attempts"] = "failed", item.get("attempts", 0) + 1
                 item["reason"] = f"executor {agent} ended without a hand-back"

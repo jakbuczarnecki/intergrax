@@ -782,7 +782,8 @@ def spec_pins(rec: dict) -> list[dict]:
 
 
 def spec_scope(rec: dict, path: str, root: Path) -> int:
-    """Add the items and criteria the specification states; existing ones are never changed. Returns how many."""
+    """Add the items and criteria the specification states; existing ones are never changed. Returns how many.
+    Edges are only added here; ``sync_spec`` removes those a new revision no longer states."""
     scope = {"id": scope_id(path), "title": f"full scope of {path}", "after": []}
     scope["acceptance"] = f"every task and criterion of {path} met"
     found = spec_tasks(_spec_text(path, root))
@@ -868,22 +869,50 @@ def _reaches(start: tuple[str, str], target: tuple[str, str], get: Callable[[str
     return False
 
 
-def apply_spec_graph(rec: dict, path: str, tasks: list[dict]) -> None:
-    """Bring the edges of every item of ``path`` up to the specification's graph; edges are only ever added.
+def apply_spec_graph(rec: dict, path: str, tasks: list[dict], prev: list[dict] | None = None) -> dict:
+    """Bring the edges of every item of ``path`` to the specification's graph.
 
-    Also the migration of a record written by an older parser: a missing edge (a stage token, ``before``) is added to
-    an item in any state. What cannot be added is kept in ``spec_unmet`` with its reason (an unreadable token, an
-    edge that would close a cycle), so the item is not dispatched and the goal does not close; ``soft_after`` records
-    the soft order. ``spec_unmet`` is derived: recomputed here, never carried."""
+    ``prev``: the tasks of the previously pinned revision (read from git by the pinned blob, no second store). An edge
+    the previous revision stated and this one does not is removed (``after``, ``ext_after``); an edge the plan added
+    (``plan_after``) or any edge the previous revision did not state is independently authorized and kept. Without
+    ``prev`` nothing is removed. An edge of unknown origin (stated by neither revision nor the plan) is returned in
+    ``ambiguous``, never dropped. ``soft_after`` is the specification's soft order only, so it is set exactly.
+    Removals come first, then additions with cycle validation (an edge closing a cycle is ``spec_unmet``, the item is
+    not dispatched). ``spec_unmet`` is derived: recomputed here, never carried; ``ext_open``/``ext_unmet`` keep only
+    refs still named (``resolve_external`` recomputes them). Progress, history and evidence are untouched."""
     by_id = {i["id"]: i for i in rec["items"] if i.get("spec") == path or i["id"] == scope_id(path)}
     known = {i["id"] for i in rec["items"]}
+    before = {t["id"]: t for t in prev or []}
+    out: dict[str, list[str]] = {"removed": [], "ambiguous": []}
+    for t in tasks:  # removals first, so a reversed edge is no false cycle
+        item = by_id.get(t["id"])
+        if item is None:
+            continue
+        own = set(item.get("plan_after", []))
+        ext_now = {r for r in t.get("ext", []) if r.partition("/")[0] != rec["id"]}
+        if (old := before.get(t["id"])) is not None:
+            gone = (set(old.get("after", [])) - set(t.get("after", []))) - own
+            gone_ext = set(old.get("ext", [])) - ext_now
+            item["after"] = [d for d in item["after"] if d not in gone]
+            if "ext_after" in item:
+                item["ext_after"] = [r for r in item["ext_after"] if r not in gone_ext]
+                for key in ("ext_open", "ext_unmet"):
+                    if key in item:
+                        item[key] = [r for r in item[key] if r.partition(":")[2 if ":" in r else 0] not in gone_ext]
+                for key in ("ext_after", "ext_open", "ext_unmet"):
+                    if key in item and not item[key]:
+                        item.pop(key)
+            out["removed"] += [f"{t['id']}<-{d}" for d in sorted(gone & set(known)) + sorted(gone_ext)]
+        stated = set(t.get("after", [])) | set((old or {}).get("after", []))
+        stray = [d for d in item["after"] if d not in stated and d not in own]  # unknown origin: reported, kept
+        out["ambiguous"] += [f"{t['id']}<-{d}" for d in stray]
     for t in tasks:
         item = by_id.get(t["id"])
         if item is None:
             continue
         bad = list(t.get("unreadable", []))
         if ext := [r for r in t.get("ext", []) if r.partition("/")[0] != rec["id"]]:
-            item["ext_after"] = [*dict.fromkeys([*item.get("ext_after", []), *ext])]  # only ever added
+            item["ext_after"] = [*dict.fromkeys([*item.get("ext_after", []), *ext])]
         bad += [f"ext-self:{r}" for r in t.get("ext", []) if r.partition("/")[0] == rec["id"]]
         for dep in t.get("after", []):
             if dep not in known:
@@ -895,10 +924,13 @@ def apply_spec_graph(rec: dict, path: str, tasks: list[dict]) -> None:
                     bad.append(f"cycle:{dep}")
         if soft := [d for d in t.get("soft", []) if d in known]:
             item["soft_after"] = soft
+        else:
+            item.pop("soft_after", None)  # the last soft edge removed
         if bad:
             item["spec_unmet"] = [*dict.fromkeys(bad)]
         else:
             item.pop("spec_unmet", None)
+    return out
 
 
 def sync_spec_graph(rec: dict, root: Path) -> None:
@@ -939,7 +971,7 @@ def check_spec_drift(rec: dict, root: Path) -> dict | None:
     (an item waits on a name nothing resolves). It blocks closing; the cause, not a flag, is what recovers it.
     """
     drift = None
-    sync_spec_graph(rec, root)  # a record from an older parser gains its missing edges (monotone)
+    sync_spec_graph(rec, root)  # a record from an older parser gains its missing edges (same revision: nothing removed)
     for pin in spec_pins(rec):
         try:
             data = root.joinpath(pin["path"]).read_bytes()
@@ -963,6 +995,14 @@ def check_spec_drift(rec: dict, root: Path) -> dict | None:
     return drift
 
 
+def _pinned_tasks(root: Path, blob: str) -> list[dict] | None:
+    """Active tasks of a pinned revision, read from git by its blob id; ``None`` when git no longer has it."""
+    done = subprocess.run(["git", "cat-file", "blob", blob], capture_output=True, cwd=root, check=False)
+    if done.returncode:
+        return None
+    return [t for t in spec_tasks(done.stdout.decode("utf-8", errors="replace")) if not t["withdrawn"]]
+
+
 def _current_criterion(rec: dict, tid: str) -> dict | None:
     """The newest criterion of a spec task (``<ID>:acc``, ``<ID>:acc.<n>``), whatever its state."""
     found = [c for c in rec["acceptance"] if c["id"] == f"{tid}:acc" or c["id"].startswith(f"{tid}:acc.")]
@@ -974,11 +1014,14 @@ def sync_spec(rec: dict, root: Path, now: float, adopt: str = "") -> dict:
 
     New tasks become items and criteria. A task whose acceptance text changed gets a new criterion, the old one is
     superseded against the new blob, and its item is reopened. A task gone from the specification stays open until
-    the Operator supersedes it. ``adopt`` limits the sync to that one path (pinned first when new). Every pin is synced
-    on its own: an unreadable one is reported and the others still are.
+    the Operator supersedes it. The dependency graph is synced against the previously pinned revision
+    (``apply_spec_graph``): edges it stated and the new one does not are removed, new ones added; ``removed`` and
+    ``ambiguous`` (edges of unknown origin, kept) are returned. ``adopt`` limits the sync to that one path (pinned
+    first when new). Every pin is synced on its own: an unreadable one is reported and the others still are.
     """
     changed: list[str] = []
     unreadable: list[str] = []
+    graph: dict[str, list[str]] = {"removed": [], "ambiguous": []}
     for path in [adopt] if adopt else [p["path"] for p in spec_pins(rec)]:
         try:
             fresh = pin_spec(path, root)
@@ -993,6 +1036,7 @@ def sync_spec(rec: dict, root: Path, now: float, adopt: str = "") -> dict:
             rec["spec_refs"].append(fresh)
             continue
         tasks = [t for t in spec_tasks(_spec_text(path, root)) if not t["withdrawn"]]
+        prev = tasks if fresh["blob"] == pin["blob"] else _pinned_tasks(root, pin["blob"])
         if fresh["blob"] != pin["blob"]:
             for t in tasks:
                 old = _current_criterion(rec, t["id"])  # the NEWEST criterion of the task, not the first one
@@ -1011,9 +1055,12 @@ def sync_spec(rec: dict, root: Path, now: float, adopt: str = "") -> dict:
                         item["state"] = "ready" if item["state"] in ("done", "delivered") else item["state"]
                 changed.append(t["id"])
             pin.update(commit=fresh["commit"], blob=fresh["blob"])
-        spec_scope(rec, path, root)  # new tasks, and the graph of every task (``apply_spec_graph``)
+        spec_scope(rec, path, root)  # new tasks and criteria; the graph sync against the previous revision below
+        found = apply_spec_graph(rec, path, tasks, prev)
+        for key in graph:
+            graph[key] += found[key]
     check_spec_drift(rec, root)
-    return {"reopened": changed, "unreadable": unreadable}
+    return {"reopened": changed, "unreadable": unreadable, **graph}
 
 
 # --- allocation -----------------------------------------------------------------------------------------------
@@ -1403,15 +1450,13 @@ def wait_kind(text: str) -> str:
     return "task"
 
 
-_NAMES_OPERATOR = re.compile(r"\boperator'?s?\b", re.IGNORECASE)
-
-
 def wait_ref(text: str) -> str:
     """What a wait names, for the probes: ``pr:<n>`` or ``pr:<n>@<sha>`` (``PR 1603``, ``#1603@abc1234``),
     ``sha:<sha>`` (a full commit id), ``ci:<profile>@<sha>`` (a dispatched heavy CI run), else ``""`` (nothing a
-    probe can verify: the wait stays live). Text that names the Operator gets none: a decision is never answered by
-    a merge or a CI result it mentions (an ``operator PR <n> @ <sha>`` wait is matched on its exact head instead)."""
-    if _NAMES_OPERATOR.search(text):
+    probe can verify: the wait stays live). One contract with ``wait_kind``: an ``operator`` wait gets none (a decision
+    is never answered by a merge or a CI result it mentions; ``operator PR <n> @ <sha>`` is matched on its exact head
+    by ``wait_target``), while "Operator", "decision" or "approval" in a technical wait never take its probe away."""
+    if wait_kind(text) == "operator":
         return ""
     if m := _CI_REF.search(text):
         return m.group(0)
@@ -1533,7 +1578,8 @@ def import_plan(goal: str, plan: Path, session: str, root: Path, now: float, kno
         raw = wanted[item["id"]]
         named = [resolve(t) for t in raw]
         base = list(item["after"])  # what the specification already gives a spec item
-        good = [d for d in dict.fromkeys(named) if d in ids and d != item["id"] and d not in base]
+        planned = [d for d in dict.fromkeys(named) if d in ids and d != item["id"]]
+        good = [d for d in planned if d not in base]
         lost = [t for t, d in zip(raw, named, strict=True) if d not in ids]  # unresolved: unmet, never discarded
         item["after"] = [*base, *good]
         if check_deps(rec["items"]):  # a cycle: nothing is accepted, nothing is lost
@@ -1541,8 +1587,8 @@ def import_plan(goal: str, plan: Path, session: str, root: Path, now: float, kno
             good = []
         if lost:
             item["unmet_after"] = [*dict.fromkeys(lost)]
-        if good and item.get("spec_task"):
-            item["plan_after"] = good  # what the plan added to a spec item: a re-import merges exactly this
+        if (kept := [d for d in planned if d in item["after"]]) and item.get("spec_task"):
+            item["plan_after"] = kept  # every edge the plan names on a spec item: kept when the spec drops it
     check_spec_drift(rec, root)
     return rec
 

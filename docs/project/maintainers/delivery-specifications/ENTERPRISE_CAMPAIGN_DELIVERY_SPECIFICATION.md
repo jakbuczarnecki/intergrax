@@ -1060,7 +1060,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** PT-Q05..PT-Q13 nodes; Campaign C FULL_REQUAL_REQUIRED surfaces. Gap class: G-IQ.
 - **Requirements:** C09; EC never reruns a PT-Q gate.
 - **Contracts:** C-DOC.
-- **Depends:** ECS-S7-01, ECS-S5-31, arch-freeze/AFS-W6-11 (the ARCH-FREEZE M3 record; external input, never scheduled here: the ARCH-FREEZE PT-Q05 to PT-Q13 results).
+- **Depends:** ECS-S7-01, ECS-S5-31, arch-freeze/AFS-W6-11 (the ARCH-FREEZE M3 record; the PT-Q05 to PT-Q13 results are acceptance evidence, never a prerequisite: the Acceptance takes a cited result bound to M3 or an exact blocker on ARCH-FREEZE).
 - **Results:** binding table.
 - **Acceptance:** every FULL_REQUAL_REQUIRED surface cites a PT-Q result bound to M3, or an exact blocker on ARCH-FREEZE.
 - **Evidence:** V-DOC.
@@ -1096,7 +1096,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** every exact blocker of ECS-S3-01..ECS-S3-15 and ECS-S5-02..ECS-S5-42 whose external input (FCS, M3, PT-Q result, A4-040 result, IIAC record, Operator decision) is now recorded; freeze-SHA re-audits of the debt rows whose `independent_audit_ref` is bound to an ARCH-FREEZE freeze audit (C05); the independent audit under IIAC in force covering the delivered code (C19); C07, C08, C14, C15, C16, C17, C24 on the candidate; FRZ mandatory evidence (C06). Gap class: G-IQ / G-DEC.
 - **Requirements:** an exact blocker is not a disposition for C01–C05; each settled blocker runs the disposition rules of its source task; no unresolved BLOCKER; no BLOCKS deferred past the freeze; external results consumed, not produced.
 - **Contracts:** C-AUD; C-DSP.
-- **Depends:** ECS-S7-04, ECS-S7-06 (external inputs, never scheduled here: the A4-040 result, the IIAC IN_FORCE record, the FRZ mandatory evidence).
+- **Depends:** ECS-S7-04, ECS-S7-06 (the IIAC IN_FORCE record, AFS-W4-02, precedes M3 and so ECS-S7-04; the A4-040 result is decision D-3 and the FRZ mandatory evidence is C06, both stated in the Acceptance, never a prerequisite).
 - **Results:** candidate-level cross-cutting record.
 - **Acceptance:** 0 exact blockers remain from S3 and S5 (each settled into a disposition with evidence); every freeze-bound debt audit reference resolves to an audit on the freeze candidate; the C19 audit is bound to the candidate and to the IIAC IN_FORCE record; each listed criterion has an evidence revision equal to or ancestor-qualified for the candidate; A4-040 has a recorded fix or Operator-accepted exception; 0 unresolved BLOCKER.
 - **Evidence:** V-AUD.
@@ -1120,7 +1120,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** closure record; dossiers of Campaigns A–D; state ledger update. Gap class: G-EVD.
 - **Requirements:** C21, C25; record names closure revision and FCS ancestry.
 - **Contracts:** C-DOC.
-- **Depends:** ECS-S7-08 (external input, never scheduled here: the FCS ancestry).
+- **Depends:** ECS-S7-08 (the FCS record, AFS-W4-04, precedes M3 and so ECS-S7-04; the FCS ancestry of the published revision is stated in the Acceptance).
 - **Results:** closure record; **EC CLOSED**.
 - **Acceptance:** closure record published on `development` at a revision whose ancestry includes FCS; it links every dossier and the C01–C25 matrix; the state ledger shows EC-26 CLOSED with that revision.
 - **Evidence:** V-DOC.

@@ -154,8 +154,11 @@ def test_an_operator_decision_is_never_answered_by_a_merge_or_ci_result_its_text
     assert (d.outcome, d.escalation, d.actions) == ("escalate", "scope-cost", [])
 
 
-def test_free_text_naming_the_operator_gets_no_probe_ref() -> None:
-    assert goal.wait_ref("security approval by the Operator, PR 1700 checks") == ""
+def test_k7_only_an_operator_wait_loses_its_probe_ref_not_a_technical_wait_naming_the_operator() -> None:
+    assert goal.wait_ref("operator security approval, PR 1700 checks") == ""  # an Operator wait: never a merge
+    assert goal.wait_kind("security approval by the Operator, PR 1700 checks") == "checks"
+    assert goal.wait_ref("security approval by the Operator, PR 1700 checks") == "pr:1700"  # technical: probed
+    assert goal.wait_ref("CI after the Operator decision table refresh, PR 1700") == "pr:1700"
     assert goal.wait_ref("PR 1700 checks") == "pr:1700"
 
 
