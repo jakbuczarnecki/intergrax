@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import argparse
 import re
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -22,11 +21,11 @@ def test_doctor_runs_every_declared_script(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    def fake_run(cmd: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+    def fake_execute(cmd: list[str], cwd: Path, limit_s: float) -> doctor.ChildOutput:
         stdout = '{"l3_layers": 1, "total_layers": 1}' if "--json" in cmd else "ok"
-        return subprocess.CompletedProcess(cmd, 0, stdout=stdout, stderr="")
+        return doctor.ChildOutput(0, stdout, "")
 
-    monkeypatch.setattr(doctor.subprocess, "run", fake_run)
+    monkeypatch.setattr(doctor, "_execute", fake_execute)
 
     doctor.run_doctor(argparse.Namespace(root=REPO_ROOT, ci=True, doctor_command=None))
 
