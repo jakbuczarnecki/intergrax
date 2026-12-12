@@ -58,6 +58,8 @@ class Probes:
     ref_state: Callable[[str, str], str] = lambda kind, ref: "live"  # noqa: E731
     # before an escalation: drop cached wait answers once; True when the frontier must be read again
     refresh_waits: Callable[[], bool] = lambda: False  # noqa: E731
+    # an item of another goal's record (``goal``, ``task``), read-only; None when the goal or task is unknown
+    goal_item: Callable[[str, str], dict | None] = lambda g, t: None  # noqa: E731
 
 
 @dataclass
@@ -250,6 +252,7 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
     dig = progress(rec)
     if err := goal.check_deps(rec["items"]):
         return Decision("escalate", err, escalation="contradiction", digest=dig)
+    goal.resolve_external(rec, probes.goal_item)  # cross-goal dependencies, derived afresh from the other records
     if rec["stopped"]:
         return Decision("wait", "operator-stop", digest=dig)
     items = {i["id"]: i for i in rec["items"]}
@@ -356,7 +359,8 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
     for it in rec["items"]:
         if eff[it["id"]] != "ready":
             continue
-        if any(eff[d] != "done" for d in it["after"]) or goal.unmet(it):  # an unresolved name is a dependency too
+        # an unresolved name, or a task of another goal not done yet, is a dependency too
+        if any(eff[d] != "done" for d in it["after"]) or goal.unmet(it) or it.get("ext_open"):
             dep_blocked.append(it["id"])
             continue
         if any(goal.scopes_overlap(it["scope"], o["scope"]) for o in [*running, *chosen]):
@@ -445,6 +449,8 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
     if unresolved := [i["id"] for i in pending if goal.unmet(i)]:  # a name nothing resolves: fix the plan or spec
         why = "unresolved dependency: " + ", ".join(f"{i}<-{'|'.join(goal.unmet(items[i]))}" for i in unresolved[:5])
         return Decision("escalate", why, escalation="contradiction", **base)
+    if waiting := [f"goal:{r}" for i in pending for r in i.get("ext_open", [])]:  # another goal's task: not done yet
+        return Decision("wait", "cross-goal dependency", waits=[*dict.fromkeys(waiting)], wake=not has_wake, **base)
     if probes.refresh_waits():  # never escalate "no work" on a stale frontier
         return reconcile(rec, probes, stop_hook_active)
     blocked = [f"{i['id']}:{eff[i['id']]}" for i in pending]
@@ -457,7 +463,9 @@ def digest(rec: dict) -> list[str]:
     crit = [c["id"] for c in rec["acceptance"] if c["state"] == "open"]
     done = {i["id"] for i in items if i["state"] == "done"}
     ready = [
-        i["id"] for i in items if i["state"] == "ready" and all(d in done for d in i["after"]) and not goal.unmet(i)
+        i["id"]
+        for i in items
+        if i["state"] == "ready" and all(d in done for d in i["after"]) and not goal.unmet(i) and not i.get("ext_open")
     ]
     lines = [
         f"goal {rec['id']}: {rec['order'].splitlines()[0][:100] if rec['order'] else ''}",
@@ -723,8 +731,11 @@ def local_probes(gdir: Path, now: float | None = None, free: tuple[int, int] | N
         fresh.append(True)
         return True
 
+    goal_item = _goal_lookup(gdir)  # each other record is read once per set of probes
+
     return Probes(
         now=when,
+        goal_item=goal_item,
         wait=wait,
         reservable=reservable,
         evidence_valid=evidence,
@@ -1290,9 +1301,28 @@ def _assigned(rec: dict, agent: HostAgent) -> bool:
     return any((i.get("producer") or {}).get("agent") == agent.id for i in rec["items"])
 
 
-def _startable(rec: dict, agent: HostAgent | None = None, now: float = 0.0) -> list[dict]:
-    """Ready items of ``rec`` an executor may take: dependencies accepted, and not just settled for ``agent``
-    (a late notification) unless it has worked since (resumed by a message)."""
+def _goal_lookup(gdir: Path | None) -> Callable[[str, str], dict | None]:
+    """One item of another goal's record, read-only; each record is read once per lookup object. Unknown or
+    unreadable goal or task, or no goals dir: None (fail closed)."""
+    cache: dict[str, dict | None] = {}
+
+    def lookup(g: str, task: str) -> dict | None:
+        if g not in cache:
+            try:
+                cache[g] = goal.load(gdir, g) if gdir is not None else None
+            except (goal.GoalError, goal.NotFound):
+                cache[g] = None
+        found = cache[g]
+        return next((i for i in (found or {}).get("items", []) if isinstance(i, dict) and i.get("id") == task), None)
+
+    return lookup
+
+
+def _startable(rec: dict, agent: HostAgent | None = None, now: float = 0.0, gdir: Path | None = None) -> list[dict]:
+    """Ready items of ``rec`` an executor may take: dependencies accepted (cross-goal ones read live from the other
+    records, never from the saved field), and not just settled for ``agent`` (a late notification) unless it has
+    worked since (resumed by a message)."""
+    goal.resolve_external(rec, _goal_lookup(gdir))
     done = {i["id"] for i in rec["items"] if i["state"] == "done"}
 
     def fresh(i: dict) -> bool:
@@ -1304,7 +1334,11 @@ def _startable(rec: dict, agent: HostAgent | None = None, now: float = 0.0) -> l
     return [
         i
         for i in rec["items"]
-        if i["state"] == "ready" and set(i.get("after", [])) <= done and not goal.unmet(i) and fresh(i)
+        if i["state"] == "ready"
+        and set(i.get("after", [])) <= done
+        and not goal.unmet(i)
+        and not i.get("ext_open")
+        and fresh(i)
     ]
 
 
@@ -1403,7 +1437,7 @@ def observe(
     for agent in view.active():
         if agent.type not in EXECUTOR_TYPES:  # a reader (Explore, Plan) never owns an item
             continue
-        startable = _startable(rec, agent, now)
+        startable = _startable(rec, agent, now, gdir)
         named = [i for i in startable if i["id"] in agent.refs]  # a bound executor takes only what it names exactly
         for it in named if agent.id in bound else _match(startable, agent):
             it["state"] = "running"
@@ -1975,7 +2009,7 @@ def settle_agent(payload: dict) -> list[str]:
             exact = [(r, i) for r, i in pending if i["id"] in host.refs]
             named, pending = named + exact, [p for p in pending if p not in exact]
         unregistered = [  # an executor the orchestrator never registered and no Stop observed: its prompt names it
-            (rec, i) for rec in owned for i in (_match(_startable(rec, host, now), host) if executor else [])
+            (rec, i) for rec in owned for i in (_match(_startable(rec, host, now, gdir), host) if executor else [])
         ]
         # its turn ended on a wait (``WAITING:``, or a command of its own still works): the event resumes it
         works = word == "WAITING" or (not word and host is not None and host.busy)

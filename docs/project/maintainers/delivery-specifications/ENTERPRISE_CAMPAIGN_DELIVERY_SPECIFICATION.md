@@ -1024,7 +1024,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** FCS record; every EC evidence revision. Gap class: G-EVD.
 - **Requirements:** EC never moves a rung (I-6, D-5).
 - **Contracts:** C-RUN.
-- **Depends:** ECS-S6-01 (external input, never scheduled here: the ARCH-FREEZE FCS record, AFS-W4-04).
+- **Depends:** ECS-S6-01, arch-freeze/AFS-W4-04 (the ARCH-FREEZE FCS record; a task of the goal `arch-freeze`, never scheduled here).
 - **Results:** ancestry record.
 - **Acceptance:** every EC evidence revision is an ancestor of FCS, or the evidence is listed for rerun in ECS-S7-02.
 - **Evidence:** V-RUN.
@@ -1060,7 +1060,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** PT-Q05..PT-Q13 nodes; Campaign C FULL_REQUAL_REQUIRED surfaces. Gap class: G-IQ.
 - **Requirements:** C09; EC never reruns a PT-Q gate.
 - **Contracts:** C-DOC.
-- **Depends:** ECS-S7-01, ECS-S5-31 (external input, never scheduled here: the ARCH-FREEZE PT-Q05 to PT-Q13 results and the M3 record, AFS-W6-11).
+- **Depends:** ECS-S7-01, ECS-S5-31, arch-freeze/AFS-W6-11 (the ARCH-FREEZE M3 record; external input, never scheduled here: the ARCH-FREEZE PT-Q05 to PT-Q13 results).
 - **Results:** binding table.
 - **Acceptance:** every FULL_REQUAL_REQUIRED surface cites a PT-Q result bound to M3, or an exact blocker on ARCH-FREEZE.
 - **Evidence:** V-DOC.
@@ -1072,7 +1072,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** freeze candidate after M3. Gap class: G-IQ.
 - **Requirements:** probes preregistered and hashed; the challenge may invalidate the candidate; it is not a predecessor of the freeze candidate.
 - **Contracts:** C-RUN; C-AUD; Q2.
-- **Depends:** ECS-S7-01 (external input, never scheduled here: the ARCH-FREEZE M3 record, AFS-W6-11).
+- **Depends:** ECS-S7-01, arch-freeze/AFS-W6-11 (the ARCH-FREEZE M3 record; a task of the goal `arch-freeze`, never scheduled here).
 - **Results:** Campaign D dossier with findings.
 - **Acceptance:** every preregistered probe ran on the candidate with recorded exit code; every finding has severity and owner; the challenger is independent of the producers; the challenge confirms on the candidate that all finding and debt dispositions exist, no BLOCKER is open, no freeze impact is unknown, every scope exclusion has authority, and every evidence revision is an ancestor of the candidate or explicitly invalidated (C12, C13, C24).
 - **Evidence:** V-RUN; V-AUD.

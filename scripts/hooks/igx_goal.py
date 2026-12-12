@@ -635,6 +635,8 @@ _PAREN = re.compile(r"\([^()]*\)")
 _BEFORE = re.compile(rf"\b(?:complete\s+)?before\s+({_TID}|[A-Z][A-Z0-9]*)\b")
 _STAGE_TOKEN = re.compile(r"([A-Z][A-Z0-9]*)(?:\s+complete)?")
 _OWN_WORK = re.compile(r"\bpart of this task\b", re.IGNORECASE)
+# ``<goal-slug>/<TASK-ID>``: a task of another goal, enforced against that goal's record (``resolve_external``)
+_GOAL_REF = re.compile(rf"(?<![\w./:-])([A-Za-z0-9][A-Za-z0-9._-]*)/({_TID})\b")
 
 
 def stage_of(tid: str) -> str:
@@ -647,18 +649,25 @@ def _dep_ids(text: str, family: set[str] | frozenset[str] = frozenset()) -> dict
     """Raw dependency tokens of a Depends value, nothing dropped (``spec_tasks`` resolves them against the tasks).
 
     ``after``: task ids, expanded ranges and stage tokens (``W3``, ``W5 complete``); ``before``: what ``before <X>``
-    names (a reverse edge); ``soft``: the same after ``soft:`` (ordering only, never blocking); ``bad``: every segment
-    the grammar cannot read. Parenthesised text is a qualifier; ``none`` and a segment marked ``part of this task``
-    (work inside the task itself) name nothing. A segment naming a task id of ``family`` may carry prose and ids of
-    other families as qualifiers around it; a segment naming only other families' ids is unreadable."""
+    names (a reverse edge); ``soft``: the same after ``soft:`` (ordering only, never blocking); ``ext``:
+    ``<goal>/<TASK>`` tokens of the hard part (a task of another goal; never read after ``soft:``); ``bad``: every
+    segment the grammar cannot read. Parenthesised text is a qualifier; ``none`` and a segment marked
+    ``part of this task`` (work inside the task itself) name nothing. A segment naming a task id of ``family`` may
+    carry prose and ids of other families as qualifiers around it; a segment naming only other families' ids is
+    unreadable."""
     hard, _, soft_text = text.partition("soft:")
-    out: dict[str, list[str]] = {"after": [], "before": [], "soft": [], "bad": []}
+    out: dict[str, list[str]] = {"after": [], "before": [], "soft": [], "ext": [], "bad": []}
     for part, key in ((hard, "after"), (soft_text, "soft")):
         own = _PAREN.sub(lambda m: " part of this task " if _OWN_WORK.search(m.group(0)) else " ", part)
         for raw in re.split(r"[;,]", own):
             seg = " ".join(raw.split()).rstrip(".")
             if not seg or _OWN_WORK.search(seg) or seg.lower() == "none":
                 continue
+            if refs := _GOAL_REF.findall(seg):
+                out["ext"] += [f"{g}/{t}" for g, t in refs] if key == "after" else []
+                seg = _GOAL_REF.sub(" ", seg).strip(" .")
+                if not seg:
+                    continue
             for b in _BEFORE.finditer(seg):
                 out["before"].append(b.group(1))
             seg = _BEFORE.sub(" ", seg).strip(" .")
@@ -690,7 +699,8 @@ def spec_tasks(text: str) -> list[dict]:
       the id, last cell its instance prerequisites), adds the row's dependencies to that id.
     - Fields ``- **Depends:**``, ``- **Acceptance:**``, ``- **Status:**`` (one line each). Depends names ids, ranges
       (``A-03..A-05``, ``A-03..05``) and stage tokens (``W3``: every active task of that stage); ``before <X>`` makes
-      X depend on the task; ids after ``soft:`` are ``soft`` (ordering only). Grammar: ``_dep_ids``.
+      X depend on the task; ids after ``soft:`` are ``soft`` (ordering only); ``<goal>/<TASK-ID>`` is a task of
+      another goal (``ext``, resolved against that goal's record, never here). Grammar: ``_dep_ids``.
     - A task is withdrawn when its heading ends in ``WITHDRAWN`` or its Status starts with it: it is returned (visible)
       with ``withdrawn`` set, is never a dependency and is no scope.
     - Acceptance is only what the field says (empty when unreadable, never the title). A dependency on an id of the
@@ -748,6 +758,7 @@ def spec_tasks(text: str) -> list[dict]:
             soft, bad_soft = resolve([*deps["soft"], *extra["soft"]], tid)
             task = {"id": tid, "title": b["title"], "acceptance": b["acceptance"], "withdrawn": b["withdrawn"]}
             task |= {"after": after, "before": before, "soft": [d for d in soft if d not in after]}
+            task["ext"] = [*dict.fromkeys([*deps["ext"], *extra["ext"]])]
             task["unreadable"] = [*b["bad"], *deps["bad"], *extra["bad"], *bad_after, *bad_before, *bad_soft]
             tasks.append(task)
     by_id = {t["id"]: t for t in tasks if not t["withdrawn"]}
@@ -805,7 +816,56 @@ def spec_scope(rec: dict, path: str, root: Path) -> int:
 
 def unmet(item: dict) -> list[str]:
     """Dependencies of an item nothing resolves (plan names, specification tokens, cycle edges): never dispatched."""
-    return [*item.get("unmet_after", []), *item.get("spec_unmet", [])]
+    return [*item.get("unmet_after", []), *item.get("spec_unmet", []), *item.get("ext_unmet", [])]
+
+
+def resolve_external(rec: dict, lookup: Callable[[str, str], dict | None]) -> None:
+    """Derive, for every item with ``ext_after`` (``<goal>/<TASK>``), what keeps it from starting; read-only.
+
+    ``lookup(goal, task)`` returns that goal's item (``None``: unknown goal or task). ``ext_open``: refs whose task is
+    not ``done`` yet (a plain dependency: the item waits). ``ext_unmet``: refs nothing resolves (unknown goal or task)
+    or that would close a cycle across goals; fail closed, like ``spec_unmet``. Both are recomputed on every call,
+    never carried."""
+    own = {i["id"]: i for i in rec["items"]}
+
+    def get(g: str, t: str) -> dict | None:
+        return own.get(t) if g == rec["id"] else lookup(g, t)
+
+    for item in rec["items"]:
+        open_: list[str] = []
+        bad: list[str] = []
+        for ref in [] if item.get("state") == "done" else item.get("ext_after", []):  # a done item waits on nothing
+            g, _, t = ref.partition("/")
+            other = None if g == rec["id"] else lookup(g, t)
+            if other is None:
+                bad.append(f"ext-unknown:{ref}")
+            elif _reaches((g, t), (rec["id"], item["id"]), get):
+                bad.append(f"ext-cycle:{ref}")
+            elif other.get("state") != "done":
+                open_.append(ref)
+        for key, val in (("ext_open", open_), ("ext_unmet", bad)):
+            if val:
+                item[key] = val
+            else:
+                item.pop(key, None)
+
+
+def _reaches(start: tuple[str, str], target: tuple[str, str], get: Callable[[str, str], dict | None]) -> bool:
+    """Whether ``start`` (goal, task) waits, through ``after`` and ``ext_after`` edges of any goal, on ``target``."""
+    seen: set[tuple[str, str]] = set()
+    stack = [start]
+    while stack:
+        node = stack.pop()
+        if node == target:
+            return True
+        if node in seen:
+            continue
+        seen.add(node)
+        item = get(*node)
+        if item is not None:
+            stack += [(node[0], d) for d in item.get("after", [])]
+            stack += [(r.partition("/")[0], r.partition("/")[2]) for r in item.get("ext_after", [])]
+    return False
 
 
 def apply_spec_graph(rec: dict, path: str, tasks: list[dict]) -> None:
@@ -822,6 +882,9 @@ def apply_spec_graph(rec: dict, path: str, tasks: list[dict]) -> None:
         if item is None:
             continue
         bad = list(t.get("unreadable", []))
+        if ext := [r for r in t.get("ext", []) if r.partition("/")[0] != rec["id"]]:
+            item["ext_after"] = [*dict.fromkeys([*item.get("ext_after", []), *ext])]  # only ever added
+        bad += [f"ext-self:{r}" for r in t.get("ext", []) if r.partition("/")[0] == rec["id"]]
         for dep in t.get("after", []):
             if dep not in known:
                 bad.append(dep)  # a task the record lacks (withdrawn here, never imported): reported
