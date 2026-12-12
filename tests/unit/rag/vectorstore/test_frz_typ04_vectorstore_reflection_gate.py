@@ -78,15 +78,39 @@ def _collect_hasattr_sites(package_dir: Path, repo_root: Path) -> Counter[tuple[
     return sites
 
 
-def test_vectorstore_package_has_no_hasattr_dispatch() -> None:
-    """Gate: zero hasattr() probes anywhere in intergrax/rag/vectorstore/."""
-    root = _repo_root()
-    package_dir = root / "intergrax" / "rag" / "vectorstore"
-    observed = _collect_hasattr_sites(package_dir, root)
+def _assert_no_hasattr_dispatch(package_dir: Path, repo_root: Path) -> None:
+    observed = _collect_hasattr_sites(package_dir, repo_root)
 
     assert not observed, (
         "FRZ-TYP-04 / EDER-F-0091: hasattr() capability probing is not allowed in rag/vectorstore: "
         f"{sorted(observed.items())}"
+    )
+
+
+def test_vectorstore_package_has_no_hasattr_dispatch() -> None:
+    """Gate: zero hasattr() probes anywhere in intergrax/rag/vectorstore/."""
+    root = _repo_root()
+    _assert_no_hasattr_dispatch(root / "intergrax" / "rag" / "vectorstore", root)
+
+
+def test_hasattr_gate_flags_a_seeded_hasattr_dispatch_in_a_fixture_package(tmp_path: Path) -> None:
+    """Seeded negative (EQOA-A3-011): the gate logic of the real package must flag a fixture hasattr dispatch."""
+    package_dir = tmp_path / "fixture_vectorstore"
+    package_dir.mkdir()
+    (package_dir / "dispatch.py").write_text(
+        "class Router:\n"
+        "    def route(self, store):\n"
+        "        if hasattr(store, 'search_native'):\n"
+        "            return store.search_native()\n"
+        "        return None\n",
+        encoding="utf-8",
+    )
+    (package_dir / "clean.py").write_text("def ok() -> int:\n    return 1\n", encoding="utf-8")
+
+    with pytest.raises(AssertionError, match=r"fixture_vectorstore/dispatch\.py.*Router\.route.*search_native"):
+        _assert_no_hasattr_dispatch(package_dir, tmp_path)
+    assert _collect_hasattr_sites(package_dir, tmp_path) == Counter(
+        {("fixture_vectorstore/dispatch.py", "Router.route", "search_native"): 1}
     )
 
 
