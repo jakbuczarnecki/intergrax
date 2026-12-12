@@ -23,6 +23,13 @@ _BOOTSTRAP_REGISTER = frozenset(
         "intergrax/integrations/registry/plugin_register.py",
     }
 )
+# Bootstrap-only augmentation of an existing catalog row (embedding category on a shared slug).
+_EMBEDDING_ROW_AUGMENTERS = frozenset(
+    {
+        "intergrax/integrations/providers/embedding_provider/ollama/register.py",
+        "intergrax/integrations/providers/embedding_provider/openai/register.py",
+    }
+)
 
 
 def _calls_reload_integration_catalog(tree: ast.AST) -> bool:
@@ -106,8 +113,37 @@ def test_chr15_catalog_hot_reload_service_does_not_construct_request_identity() 
 
 def test_chr16_live_operator_catalog_mutation_paths_only_governed_reload() -> None:
     callers = _production_register_integration_callers()
-    live_operator = callers - _BOOTSTRAP_REGISTER - {
-        "intergrax/integrations/registry/catalog.py",
-        "intergrax/applications/_shared/catalog_hot_reload_service.py",
-    }
+    live_operator = (
+        callers
+        - _BOOTSTRAP_REGISTER
+        - _EMBEDDING_ROW_AUGMENTERS
+        - {
+            "intergrax/integrations/registry/catalog.py",
+            "intergrax/applications/_shared/catalog_hot_reload_service.py",
+        }
+    )
     assert live_operator == set()
+
+
+def test_chr17_embedding_row_augmenters_are_reached_only_from_bootstrap() -> None:
+    entry_points = {
+        "register_openai_embedding_provider_integration": {
+            "intergrax/integrations/providers/embedding_provider/register_all.py",
+        },
+        "register_ollama_embedding_provider_integration": {
+            "intergrax/integrations/providers/embedding_provider/register_all.py",
+        },
+        "register_embedding_provider_integrations": {
+            "intergrax/integrations/registry/bootstrap_extended.py",
+        },
+    }
+    callers: dict[str, set[str]] = {name: set() for name in entry_points}
+    for root in (_REPO_ROOT / "intergrax", _REPO_ROOT / "applications"):
+        for path in root.rglob("*.py"):
+            posix = path.as_posix()
+            if "/tests/" in posix or "/docker/runtime-context/" in posix or path.name.startswith("test_"):
+                continue
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8-sig"))):
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in callers:
+                    callers[node.func.id].add(path.relative_to(_REPO_ROOT).as_posix())
+    assert callers == entry_points

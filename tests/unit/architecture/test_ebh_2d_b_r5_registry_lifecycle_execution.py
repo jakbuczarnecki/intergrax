@@ -8,13 +8,12 @@ import ast
 from pathlib import Path
 
 import pytest
-
 from intergrax.tools.contracts.tool_profile import ToolProfile as CanonicalToolProfile
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_RUNTIME_CONTEXT_PATH = _REPO_ROOT / "intergrax/runtime/nexus/engine/runtime_context.py"
+_RUNTIME_CONTEXT_PATH = _REPO_ROOT / "intergrax/runtime/execution/agent_runtime_context.py"
 
 
 def _runtime_context_build_register_tools_sites() -> list[ast.Call]:

@@ -90,7 +90,7 @@ class DelegatedInvocationCorrelationRecord(BaseModel):
         return value
 
 
-def require_correlation_tenant_id(tenant_id: object) -> str:
+def require_correlation_tenant_id(tenant_id: str | None) -> str:
     """Normalize the tenant of a scoped correlation read; blank or non-string fails closed (FRZ-TEN-10)."""
     if not isinstance(tenant_id, str) or not tenant_id.strip():
         raise ValueError("tenant_id is required for delegated invocation correlation reads")
