@@ -543,3 +543,5 @@ User / API (Tier-3)
 
 
 ---
+
+> **Tenant and security:** this hub states no tenant or security rule of its own. Tenant/scope enters governance with every Execution (see [`GOVERNED_EXECUTION.md`](GOVERNED_EXECUTION.md)); cross-platform tenant isolation is certified in [`TENANT_X_CROSS_PLATFORM_TENANT_ISOLATION_CERTIFICATION.md`](../maintainers/qualification/TENANT_X_CROSS_PLATFORM_TENANT_ISOLATION_CERTIFICATION.md).
