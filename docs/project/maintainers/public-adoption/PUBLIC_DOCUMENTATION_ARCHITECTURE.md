@@ -367,7 +367,7 @@ BUILDER_QUICKSTART.md
 
 Each document owns one primary responsibility. Do not duplicate ownership across reader-intent documents.
 
-### Layer 3 - Proofs and capability spotlights
+### Layer 3 — Proofs and capability spotlights
 
 | Classification | Role |
 |----------------|------|

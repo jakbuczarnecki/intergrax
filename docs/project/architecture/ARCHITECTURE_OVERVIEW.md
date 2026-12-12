@@ -17,8 +17,6 @@ How Intergrax separates the specialized product application, its application ope
 
 Primary audience: external architects, Principal or Staff engineers, CTOs, and technical evaluators comparing application operating boundaries - especially after the basic Intergrax thesis is understood.
 
----
-
 ## At a glance
 
 | Boundary | Responsibility | Ownership limit |
@@ -28,7 +26,6 @@ Primary audience: external architects, Principal or Staff engineers, CTOs, and t
 | **Agent and model behavior** | Reasoning, inference, decision generation, and agent-specific domain behavior | Operates within the supplied context and governed execution; does not own policy, permissions, or evidence |
 | **Knowledge, tools, integrations, and model systems** | Source data, remote services, business systems, tool effects, and model access | Are selected behind configured boundaries; they do not own the product workflow or end-user experience |
 | **Evidence and provenance** | Receipts, traces, provenance, and records for review, debugging, and governance | Is produced during execution; it does not certify production readiness, security, or commercial validation |
-
 
 ## Strategic platform layers (ratified architecture)
 
@@ -179,14 +176,8 @@ Architecture canon (implementation **planned**): [Enterprise Reliability Layer](
 Intergrax also defines a **target architecture** for durable autonomous responsibility through **Virtual Workers** — distinct from single-run agent execution.
 
 ```text
-task-oriented execution:
-Application → Execution → Agent → Result
-
-persistent autonomous work:
-Organization / Application
-→ Virtual Worker
-→ Responsibilities + Goals
-→ many governed Executions over time
+task-oriented execution:    Application → Execution → Agent → Result
+persistent autonomous work: Organization / Application → Virtual Worker → Responsibilities + Goals → many governed Executions over time
 ```
 
 A Virtual Worker:
@@ -206,14 +197,8 @@ Virtual Workers may need to discover Agent, Skill, and Tool capabilities dynamic
 The **Execution Engine** is the **sole legal execution authority**. Application, agent, or API work enters one governed **Execution** boundary; the engine selects an execution strategy (direct inference, agentic execution, or orchestration). **Orchestration** may use **Nexus** as a **private** implementation to schedule child Executions — Nexus is an orchestration engine behind Execution-owned contracts, not a public execution API, root runtime, or peer authority.
 
 ```text
-Application / Agent / API
-        ↓
-Execution Engine
-        ↓
-selected execution strategy
-        ├─ inference
-        ├─ agentic
-        └─ orchestration → Nexus (private)
+Application / Agent / API → Execution Engine → selected execution strategy
+selected execution strategy: inference | agentic | orchestration → Nexus (private)
 ```
 
 Deeper contracts: [`UNIFIED_EXECUTION_ARCHITECTURE.md`](UNIFIED_EXECUTION_ARCHITECTURE.md) · [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md).
@@ -223,15 +208,8 @@ Deeper contracts: [`UNIFIED_EXECUTION_ARCHITECTURE.md`](UNIFIED_EXECUTION_ARCHIT
 The **Decision System** is a **semantic capability hosted by Execution**. It leads a decision from candidate proposal through optional deliberation, verification, revision, and resolution to an **authoritative lifecycle outcome** — without owning platform execution lifecycle or invoking work outside the frozen Execution boundary.
 
 ```text
-Execution
-   ↓
-optional Decision capability
-   ↓
-proposal / verification / revision / adjudication
-   ↓
-authoritative decision outcome
-   ↓
-Execution-controlled work
+Execution → optional Decision capability → proposal / verification / revision / adjudication
+→ authoritative decision outcome → Execution-controlled work
 ```
 
 **Decision Strategies** (single model, rule-based, hybrid, Council, and other contract-compliant providers) are **replaceable strategy implementations**, not separate runtimes. Legacy **Critic** documentation is **historical only** — not current decision authority.
