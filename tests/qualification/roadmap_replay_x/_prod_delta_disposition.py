@@ -10,6 +10,8 @@ from pathlib import Path
 from typing import Final
 
 from tests.qualification.roadmap_replay_x._afs_w2_09_prod_delta import (
+    AFS_W2_09_BOUNDARY_NOTE_PROD_DELTA_BATCHES,
+    AFS_W2_09_BOUNDARY_NOTE_QUALIFICATION_HEAD,
     AFS_W2_09_HOOK_TENANT_PROD_DELTA_BATCHES,
     AFS_W2_09_HOOK_TENANT_QUALIFICATION_HEAD,
     AFS_W2_09_PROD_DELTA_BATCHES,
@@ -54,6 +56,7 @@ _ALLOWED_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         EC03_RESIDUAL_SETTLEMENT_HEAD,
         AFS_W2_09_QUALIFICATION_HEAD,
         AFS_W2_09_HOOK_TENANT_QUALIFICATION_HEAD,
+        AFS_W2_09_BOUNDARY_NOTE_QUALIFICATION_HEAD,
         AFS_W3_22_QUALIFICATION_HEAD,
     }
 )
@@ -152,6 +155,19 @@ for batch in AFS_W2_09_HOOK_TENANT_PROD_DELTA_BATCHES:
             )
         )
 
+_AFS_W2_09_BOUNDARY_NOTE_ROWS: list[ProdDeltaDisposition] = []
+for batch in AFS_W2_09_BOUNDARY_NOTE_PROD_DELTA_BATCHES:
+    *batch_paths, disposition, regression_evidence = batch
+    for path in batch_paths:
+        _AFS_W2_09_BOUNDARY_NOTE_ROWS.append(
+            ProdDeltaDisposition(
+                path=path,
+                disposition=disposition,
+                regression_evidence=regression_evidence,
+                qualification_head_sha=AFS_W2_09_BOUNDARY_NOTE_QUALIFICATION_HEAD,
+            )
+        )
+
 _AFS_W3_22_ROWS: list[ProdDeltaDisposition] = []
 for batch in AFS_W3_22_PROD_DELTA_BATCHES:
     *batch_paths, disposition, regression_evidence = batch
@@ -172,6 +188,7 @@ REPLAY_X_L2_SCOPED_PROD_DELTA: Final[tuple[ProdDeltaDisposition, ...]] = (
     *_EC03_ROWS,
     *_AFS_W2_09_ROWS,
     *_AFS_W2_09_HOOK_TENANT_ROWS,
+    *_AFS_W2_09_BOUNDARY_NOTE_ROWS,
     *_AFS_W3_22_ROWS,
 )
 

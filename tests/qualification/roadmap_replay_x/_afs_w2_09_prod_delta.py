@@ -31,3 +31,16 @@ AFS_W2_09_HOOK_TENANT_PROD_DELTA_BATCHES: Final[tuple[tuple[str, ...], ...]] = (
         "tests/unit/runtime/middleware/test_hook_runtime_guard_error_timeout_durable.py",
     ),
 )
+
+# Commit that contains the comment-only change in runtime_boundary_adapters.py (NT-13 webhook consumer note); the
+# cited test files were run at exactly this commit: 17 passed (test_wb_profile_projection_registry.py and
+# test_nt13_not_projected_values_have_a_consumer.py). Path-exact, not an independent replay.
+AFS_W2_09_BOUNDARY_NOTE_QUALIFICATION_HEAD: Final[str] = "b116efd6626ad94069e58d868526146948ce8611"
+
+AFS_W2_09_BOUNDARY_NOTE_PROD_DELTA_BATCHES: Final[tuple[tuple[str, ...], ...]] = (
+    (
+        "intergrax/applications/_shared/runtime_boundary_adapters.py",
+        "AFS-W2-09 NT-13: comment only, no behaviour change; the webhook consumer entry is marked intended, not actual",
+        "tests/unit/applications/test_wb_profile_projection_registry.py",
+    ),
+)
