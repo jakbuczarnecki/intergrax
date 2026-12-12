@@ -17,9 +17,7 @@ from intergrax.applications._shared.hosted_asgi_serving import (
     register_hosted_resource_releaser,
     run_hosted_asgi_application,
 )
-from intergrax.applications._shared.queue_active_work import (
-    InFlightExecutionAdapter,
-)
+from intergrax.fastapi_core.execution.adapters.in_flight_adapter import InFlightExecutionAdapter
 from intergrax.hosting import HostedApplicationPaths, RestartPolicy
 from intergrax.hosting import runner as hosting_runner
 from intergrax.hosting.contracts.policies import RestartMode

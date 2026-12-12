@@ -9,6 +9,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+from tests.qualification.roadmap_replay_x._afs_w2_08_guards_prod_delta import (
+    AFS_W2_08_GUARDS_PROD_DELTA_BATCHES,
+    AFS_W2_08_GUARDS_QUALIFICATION_HEAD,
+)
 from tests.qualification.roadmap_replay_x._afs_w2_08_p16_prod_delta import (
     AFS_W2_08_P16_PROD_DELTA_BATCHES,
     AFS_W2_08_P16_QUALIFICATION_HEAD,
@@ -16,6 +20,10 @@ from tests.qualification.roadmap_replay_x._afs_w2_08_p16_prod_delta import (
 from tests.qualification.roadmap_replay_x._afs_w2_08_p17_prod_delta import (
     AFS_W2_08_P17_PROD_DELTA_BATCHES,
     AFS_W2_08_P17_QUALIFICATION_HEAD,
+)
+from tests.qualification.roadmap_replay_x._afs_w2_08_p19_prod_delta import (
+    AFS_W2_08_P19_PROD_DELTA_BATCHES,
+    AFS_W2_08_P19_QUALIFICATION_HEAD,
 )
 from tests.qualification.roadmap_replay_x._afs_w2_08_prod_delta import (
     AFS_W2_08_PROD_DELTA_BATCHES,
@@ -34,6 +42,8 @@ from tests.qualification.roadmap_replay_x._afs_w3_22_prod_delta import (
     AFS_W3_22_QUALIFICATION_HEAD,
     AFS_W3_22_ROUTING_PROD_DELTA_BATCHES,
     AFS_W3_22_ROUTING_QUALIFICATION_HEAD,
+    ECS_S5_39_MRP_PROD_DELTA_BATCHES,
+    ECS_S5_39_MRP_QUALIFICATION_HEAD,
 )
 from tests.qualification.roadmap_replay_x._ec03_prod_delta import (
     EC03_LKW_POLICY_WIRING_PATH,
@@ -82,8 +92,11 @@ _ALLOWED_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         _TOOL_LIFE_X_QUALIFICATION_HEAD,
         AFS_W2_08_P16_QUALIFICATION_HEAD,
         AFS_W2_08_P17_QUALIFICATION_HEAD,
+        AFS_W2_08_P19_QUALIFICATION_HEAD,
         AFS_W3_22_QUALIFICATION_HEAD,
         AFS_W3_22_ROUTING_QUALIFICATION_HEAD,
+        ECS_S5_39_MRP_QUALIFICATION_HEAD,
+        AFS_W2_08_GUARDS_QUALIFICATION_HEAD,
         ECS_S5_13_RES_QUALIFICATION_HEAD,
     }
 )
@@ -189,6 +202,18 @@ _AFS_W2_08_P17_ROWS: list[ProdDeltaDisposition] = [
     for path, disposition, regression_evidence in AFS_W2_08_P17_PROD_DELTA_BATCHES
 ]
 
+_AFS_W2_08_P19_ROWS: list[ProdDeltaDisposition] = []
+for batch in AFS_W2_08_P19_PROD_DELTA_BATCHES:
+    *batch_paths, disposition, regression_evidence = batch
+    for path in batch_paths:
+        _AFS_W2_08_P19_ROWS.append(
+            ProdDeltaDisposition(
+                path=path,
+                disposition=disposition,
+                regression_evidence=regression_evidence,
+                qualification_head_sha=AFS_W2_08_P19_QUALIFICATION_HEAD,
+            )
+        )
 _ECS_S5_13_RES_ROWS: list[ProdDeltaDisposition] = [
     ProdDeltaDisposition(
         path=path,
@@ -275,6 +300,31 @@ for batch in AFS_W3_22_ROUTING_PROD_DELTA_BATCHES:
             )
         )
 
+for batch in ECS_S5_39_MRP_PROD_DELTA_BATCHES:
+    *batch_paths, disposition, regression_evidence = batch
+    for path in batch_paths:
+        _AFS_W3_22_ROWS.append(
+            ProdDeltaDisposition(
+                path=path,
+                disposition=disposition,
+                regression_evidence=regression_evidence,
+                qualification_head_sha=ECS_S5_39_MRP_QUALIFICATION_HEAD,
+            )
+        )
+
+_AFS_W2_08_GUARDS_ROWS: list[ProdDeltaDisposition] = []
+for batch in AFS_W2_08_GUARDS_PROD_DELTA_BATCHES:
+    *batch_paths, disposition, regression_evidence = batch
+    for path in batch_paths:
+        _AFS_W2_08_GUARDS_ROWS.append(
+            ProdDeltaDisposition(
+                path=path,
+                disposition=disposition,
+                regression_evidence=regression_evidence,
+                qualification_head_sha=AFS_W2_08_GUARDS_QUALIFICATION_HEAD,
+            )
+        )
+
 REPLAY_X_L2_SCOPED_PROD_DELTA: Final[tuple[ProdDeltaDisposition, ...]] = (
     _CTRL_X_L2,
     *_PRE_ENT_ROWS,
@@ -283,11 +333,13 @@ REPLAY_X_L2_SCOPED_PROD_DELTA: Final[tuple[ProdDeltaDisposition, ...]] = (
     *_AFS_W2_08_ROWS,
     *_AFS_W2_08_P16_ROWS,
     *_AFS_W2_08_P17_ROWS,
+    *_AFS_W2_08_P19_ROWS,
     *_AFS_W2_09_ROWS,
     *_AFS_W2_09_HOOK_TENANT_ROWS,
     *_AFS_W2_09_CONSUMER_ROWS,
     *_TOOL_LIFE_X_ROWS,
     *_AFS_W3_22_ROWS,
+    *_AFS_W2_08_GUARDS_ROWS,
     *_ECS_S5_13_RES_ROWS,
 )
 

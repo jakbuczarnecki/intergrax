@@ -14,7 +14,10 @@ from intergrax.applications._shared.harness_host_runtime import (
     build_harness_host_runtime,
 )
 from intergrax.applications._shared.harness_registry_authority import RegistryAssemblyMode
-from intergrax.applications._shared.package_wiring import PACKAGE_GATE_OTLP_QUALIFICATION_ENDPOINT
+from intergrax.applications._shared.package_wiring import (
+    PACKAGE_GATE_OTLP_QUALIFICATION_ENDPOINT,
+    package_gate_memory_admission_evidence,
+)
 from intergrax.applications._shared.production_platform_persistence import (
     build_reference_production_platform_persistence,
     resolve_reference_production_strict_host_environment,
@@ -31,6 +34,7 @@ from intergrax.contracts.execution_identity import (
     require_active_execution_id,
     validate_execution_id,
 )
+from intergrax.memory.contracts.provider_admission_evidence import MemoryProviderAdmissionEvidenceContext
 from intergrax.runtime.execution.facade import Execution as ExecutionFacade
 from intergrax.runtime.execution.host_task import HostTaskExecution
 from intergrax.runtime.execution.request import ExecutionCapability
@@ -80,6 +84,10 @@ def _relax_harness_environment_assertions(
 ) -> None:
     # Guarded sandbox composition requires an explicit root (FC-2).
     monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox"))
+    # Operator-required settings of the Research product host, with explicit test values.
+    monkeypatch.setenv("INTERGRAX_EMBEDDING_PROVIDER", "ollama")
+    monkeypatch.setenv("INTERGRAX_QDRANT_TENANT_ID", "research-test-tenant")
+    monkeypatch.setenv("RESEARCH_OBSERVABILITY_OTLP_ENDPOINT", PACKAGE_GATE_OTLP_QUALIFICATION_ENDPOINT)
     # No collector runs here: record exports instead of sending them.
     recording = _Ebh5RecordingOtlpTransport()
     monkeypatch.setattr(otlp_transport, "OtlpTransport", lambda _config: recording)
@@ -192,7 +200,15 @@ def _build_echo_runtime() -> HarnessHostRuntime:
     )
 
 
-def _build_research_runtime() -> HarnessHostRuntime:
+@pytest.fixture
+def research_memory_admission_evidence() -> MemoryProviderAdmissionEvidenceContext:
+    # Sync fixture: the evidence builder runs its own event loop.
+    return package_gate_memory_admission_evidence()
+
+
+def _build_research_runtime(
+    memory_admission_evidence: MemoryProviderAdmissionEvidenceContext,
+) -> HarnessHostRuntime:
     settings = ResearchBackendSettings.from_env()
     env = _with_strict_prerequisites(
         resolve_reference_production_strict_host_environment(
@@ -209,6 +225,8 @@ def _build_research_runtime() -> HarnessHostRuntime:
             env,
             settings=settings,
             registry_projection=projection,
+            # Strict memory composition admits providers only with qualification evidence.
+            memory_admission_evidence=memory_admission_evidence,
             **_platform_persistence_kwargs(),
         )
 
@@ -257,8 +275,10 @@ async def test_agentic_execution_does_not_require_caller_nexus() -> None:
 
 
 @pytest.mark.asyncio
-async def test_orchestration_execution_reaches_internal_nexus_backend() -> None:
-    runtime = _build_research_runtime()
+async def test_orchestration_execution_reaches_internal_nexus_backend(
+    research_memory_admission_evidence: MemoryProviderAdmissionEvidenceContext,
+) -> None:
+    runtime = _build_research_runtime(research_memory_admission_evidence)
     task = Task(
         task_id=mint_task_id(),
         tenant_id="tenant-1",
