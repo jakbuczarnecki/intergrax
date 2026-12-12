@@ -191,7 +191,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 | RC-1 | PS and TR list AHI-ADAS-50.1..50.8 as `Planned`, while `hooks.py` and `events.py` exist in the ADAS package (PR #1180) and are not wired to a host consumer. Similar gaps exist for 70.x (`promotion_*` modules exist; no host wiring; REG G-EXT). | AHS-W0-02 records code-versus-status evidence; AHS-W4-01 and AHS-W6-01..05 deliver the host wiring; statuses change only by evidence (H15). |
 | RC-2 | The register observes code at `c85c884a1`, not at the spec baseline. | AHS-W0-02 re-observes at its own SHA; every task binds its evidence to its own SHA (H8). |
 | RC-3 | Roadmap and architecture revision 2.0 are not covered by OD-AHE-01 (revision 1.3) and await an independent architect audit; AHE-W0-IQ-01 qualified revision 1.3 documentation only. | AHS-W0-01, AHS-W0-03 (H6). |
-| RC-4 | W2-B01 merged without accepted AHE-0004; W2 implementation (B02/B03 scope) is on `development` before formal W1 acceptance. | AHS-W1-04 records the disposition (W1D-2); AHS-W2-01..05 requalify the merged W2 code against RM §10 entry conditions instead of re-implementing it. |
+| RC-4 | W2-B01 merged without accepted AHE-0004; W2 implementation (B02/B03 scope) is on `development` before formal W1 acceptance. | AHS-W1-04 records the disposition (W1D-2); AHS-W2-01 starts only on an ACCEPTED record (AHS-W1-06); AHS-W2-01..05 requalify the merged W2 code against RM §10 entry conditions instead of re-implementing it. |
 | RC-5 | Contradictions C-1..C-8 between PS, AS, AHI-A and AHE-A. | AHS-W0-01. |
 | RC-6 | Three decision series named `D-n` (section 1.8). | Qualified names W1D/W2D/W7D in this document. |
 | RC-7 | PS §9 requires phases 10–70 for enterprise readiness although AHI-ADAS-60 is optional (C-7). | Exclusion X-1 stands; AHS-W0-01 records the reading; closure claims no enterprise readiness without AHI-ADAS-90 (RM §15). |
@@ -207,8 +207,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 |---|---|---|---|---|---|
 | W0 | Canonical frame for revision 2.0 | AHS-W0-01..03 | spec baseline | AHE-G0 accepted for revision 2.0 | AHE-G0 |
 | XP | Cross-program foundations | AHS-XP-01..07 | AHS-W0-02 (AHS-XP-06 also needs AHS-XP-04) | each foundation accepted by its owner | (feeds G3–G6) |
-| W1 | Minimum Adaptive Loop qualification | AHS-W1-01..05 | AHS-W0-03 (AHS-W1-01, AHS-W1-02) | W1-CERT; formal acceptance of AHE-W1-01..05 | AHE-G1 evidence, AHE-G2 |
-| W2 | Propose–Probe–Compose and controller integration | AHS-W2-01..09 | AHS-W1-04 (AHS-W2-01); AHS-W1-05 (AHS-W2-02, AHS-W2-08); AHS-W0-02 (AHS-W2-07); AHS-W3-04, AHS-W4-03, AHS-W5-03, AHS-XP-01, AHS-XP-02 (AHS-W2-06) | W2-CERT (AHS-W2-09); controller integration (AHS-W2-06) | AHE-G3 (with W3) |
+| W1 | Minimum Adaptive Loop qualification | AHS-W1-01..06 | AHS-W0-03 (AHS-W1-01, AHS-W1-02) | W1-CERT; formal acceptance of AHE-W1-01..05 | AHE-G1 evidence, AHE-G2 |
+| W2 | Propose–Probe–Compose and controller integration | AHS-W2-01..09 | AHS-W1-06 (AHS-W2-01); AHS-W1-05 (AHS-W2-02, AHS-W2-08); AHS-W0-02 (AHS-W2-07); AHS-W3-04, AHS-W4-03, AHS-W5-03, AHS-XP-01, AHS-XP-02 (AHS-W2-06) | W2-CERT (AHS-W2-09); controller integration (AHS-W2-06) | AHE-G3 (with W3) |
 | W3 | Evaluation and candidate selection | AHS-W3-01..05 | AHS-W2-03, AHS-XP-01 (AHS-W3-01); AHS-W2-09 (AHS-W3-05) | AHE-G3 accepted | AHE-G3 |
 | W4 | Experience and continual improvement | AHS-W4-01..05 | AHS-W1-05, AHS-W0-02 (AHS-W4-01); AHS-XP-03, AHS-W3-04 (AHS-W4-02) | W4 exit criterion holds | AHE-G4 (with W5) |
 | W5 | Adaptive resource optimization | AHS-W5-01..06 | AHS-XP-02, AHS-W2-03 (AHS-W5-01); AHS-W3-01 (AHS-W5-05); AHS-W4-04, AHS-W4-05 (AHS-W5-06) | AHE-G4 accepted | AHE-G4 |
@@ -216,11 +216,11 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 | W7 | Behavioral qualification | AHS-W7-01..07 | AHS-W0-02 (AHS-W7-01); AHS-XP-01, AHS-XP-02, AHS-W2-06, AHS-W2-09, AHS-W3-05, AHS-W5-06 (AHS-W7-02 onward) | AHE-G6 accepted | AHE-G6 |
 | W8 | Consumer adoption and closure | AHS-W8-01..06 | AHS-W7-07 (AHS-W8-01 onward); AHS-W6-07, AHS-W6-08 (AHS-W8-04 onward) | AHE-G7 accepted; closure decision | AHE-G7 |
 
-**Task accounting:** 61 active tasks (W0 3, XP 7, W1 5, W2 9, W3 5, W4 5, W5 6, W6 8, W7 7, W8 6); 0 withdrawn. Every active task has an Acceptance field, and Depends lists only real prerequisites. The Entry column lists exactly the cross-stage Depends of the stage's tasks, with the task that needs each in brackets; a task of a stage may start as soon as its own Depends hold, before the rest of the stage.
+**Task accounting:** 62 active tasks (W0 3, XP 7, W1 6, W2 9, W3 5, W4 5, W5 6, W6 8, W7 7, W8 6); 0 withdrawn. Every active task has an Acceptance field, and Depends lists only real prerequisites. The Entry column lists exactly the cross-stage Depends of the stage's tasks, with the task that needs each in brackets; a task of a stage may start as soon as its own Depends hold, before the rest of the stage.
 
-**Critical path:** longest dependency chain (26 tasks): AHS-W0-01 → AHS-W0-02 → AHS-W0-03 → AHS-W1-01 → AHS-W1-04 → AHS-W2-01 → AHS-W2-02 → AHS-W2-03 → AHS-W3-01 → AHS-W3-02 → AHS-W3-04 → AHS-W4-02 → AHS-W4-03 → AHS-W4-04 → AHS-W5-06 → AHS-W7-02 → AHS-W7-03 → AHS-W7-04 → AHS-W7-05 → AHS-W7-06 → AHS-W7-07 → AHS-W8-01 → AHS-W8-02 → AHS-W8-04 → AHS-W8-05 → AHS-W8-06 (AHS-W8-03 is an equally long alternative to AHS-W8-02). AHS-W6-07 (G5) and AHS-W6-08 join it at AHS-W8-04. The external foundations AHS-XP-01 (Execution), AHS-XP-02 (Execution), AHS-XP-03 (Memory) and AHS-XP-04..06 (AHI) determine the schedule; nothing on the ADAS side substitutes for them (X-4).
+**Critical path:** longest dependency chain (27 tasks): AHS-W0-01 → AHS-W0-02 → AHS-W0-03 → AHS-W1-01 → AHS-W1-04 → AHS-W1-06 → AHS-W2-01 → AHS-W2-02 → AHS-W2-03 → AHS-W3-01 → AHS-W3-02 → AHS-W3-04 → AHS-W4-02 → AHS-W4-03 → AHS-W4-04 → AHS-W5-06 → AHS-W7-02 → AHS-W7-03 → AHS-W7-04 → AHS-W7-05 → AHS-W7-06 → AHS-W7-07 → AHS-W8-01 → AHS-W8-02 → AHS-W8-04 → AHS-W8-05 → AHS-W8-06 (AHS-W8-03 is an equally long alternative to AHS-W8-02). AHS-W6-07 (G5) and AHS-W6-08 join it at AHS-W8-04. The external foundations AHS-XP-01 (Execution), AHS-XP-02 (Execution), AHS-XP-03 (Memory) and AHS-XP-04..06 (AHI) determine the schedule; nothing on the ADAS side substitutes for them (X-4).
 
-**Parallelism (follows from Depends):** after AHS-W0-02, AHS-W0-03, the foundations AHS-XP-01..05 and AHS-XP-07, AHS-W2-07 and AHS-W7-01 are mutually independent; AHS-XP-06 follows AHS-XP-04. After AHS-W0-03, W1 runs as two independent chains that join at AHS-W1-05: AHS-W1-01 → AHS-W1-04 (AHE-0004 is judged on the R01–R04 witnesses) and AHS-W1-02 → AHS-W1-03 (the certification candidate needs CI collection). AHS-W2-01 starts once AHS-W1-04 holds, before AHS-W1-05 (RM §10 W2 first stage). After AHS-W1-05, the W2 chain from AHS-W2-02 and AHS-W4-01 run in parallel; AHS-W3-01 starts once AHS-W2-03 and AHS-XP-01 hold, AHS-W5-01 once AHS-W2-03 and AHS-XP-02 hold. AHS-W2-06 waits for AHS-W3-04, AHS-W4-03 and AHS-W5-03. W6 starts at AHS-W6-01 once AHS-XP-04, AHS-XP-07 and AHS-W3-04 hold, then runs in parallel with W4, W5 and W7; it meets them only at AHS-W6-06 (AHS-W4-05, AHS-W5-01) and at AHS-W8-04. AHE-G3, AHE-G4 and AHE-G5 are independent of one another. W7 protocol work (AHS-W7-01) runs from AHS-W0-02; W7 measurement (AHS-W7-02) waits for AHS-W2-06, AHS-W2-09, AHS-W3-05, AHS-W5-06, AHS-XP-01 and AHS-XP-02. W8 starts after AHE-G6 (RM §10 W8).
+**Parallelism (follows from Depends):** after AHS-W0-02, AHS-W0-03, the foundations AHS-XP-01..05 and AHS-XP-07, AHS-W2-07 and AHS-W7-01 are mutually independent; AHS-XP-06 follows AHS-XP-04. After AHS-W0-03, W1 runs as two independent chains that join at AHS-W1-05: AHS-W1-01 → AHS-W1-04 (AHE-0004 is judged on the R01–R04 witnesses) and AHS-W1-02 → AHS-W1-03 (the certification candidate needs CI collection). AHS-W2-01 starts once AHS-W1-06 holds (AHE-0004 recorded as ACCEPTED; a rejection or no decision keeps it from starting), before AHS-W1-05 (RM §10 W2 first stage). After AHS-W1-05, the W2 chain from AHS-W2-02 and AHS-W4-01 run in parallel; AHS-W3-01 starts once AHS-W2-03 and AHS-XP-01 hold, AHS-W5-01 once AHS-W2-03 and AHS-XP-02 hold. AHS-W2-06 waits for AHS-W3-04, AHS-W4-03 and AHS-W5-03. W6 starts at AHS-W6-01 once AHS-XP-04, AHS-XP-07 and AHS-W3-04 hold, then runs in parallel with W4, W5 and W7; it meets them only at AHS-W6-06 (AHS-W4-05, AHS-W5-01) and at AHS-W8-04. AHE-G3, AHE-G4 and AHE-G5 are independent of one another. W7 protocol work (AHS-W7-01) runs from AHS-W0-02; W7 measurement (AHS-W7-02) waits for AHS-W2-06, AHS-W2-09, AHS-W3-05, AHS-W5-06, AHS-XP-01 and AHS-XP-02. W8 starts after AHE-G6 (RM §10 W8).
 
 ### Stage W0 – Canonical frame for revision 2.0
 
@@ -352,7 +352,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 
 ### Stage W1 – Minimum Adaptive Loop qualification
 
-**Entry:** AHS-W0-03 (for AHS-W1-01 and AHS-W1-02; AHS-W1-03 follows AHS-W1-02, AHS-W1-04 follows AHS-W1-01). **Exit:** W1-CERT recorded; formal acceptance of AHE-W1-01..05; AHE-G1 evidence closed and AHE-G2 accepted. The W1 product code is on `development`; this stage closes witnesses, CI collection, red-check dispositions and the AHE-0004 acceptance, and does not re-implement W1.
+**Entry:** AHS-W0-03 (for AHS-W1-01 and AHS-W1-02; AHS-W1-03 follows AHS-W1-02, AHS-W1-04 follows AHS-W1-01, AHS-W1-06 follows AHS-W1-04). **Exit:** W1-CERT recorded; formal acceptance of AHE-W1-01..05; AHE-G1 evidence closed and AHE-G2 accepted. The W1 product code is on `development`; this stage closes witnesses, CI collection, red-check dispositions and the AHE-0004 acceptance, and does not re-implement W1.
 
 #### AHS-W1-01 W1 behavioral witness completion
 - **Legacy refs:** AHE-W1-01..05; W1-B01..B03; AHE-0004 R01–R04; AHE-0005 R01–R06; AUD-01..07, AUD-08, AUD-10; OQ-04; OQ-05; AHE-A §5.30; G-AUD; AS operational envelope in six record types; AS archive write failure handling (TR §4).
@@ -414,9 +414,21 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Evidence:** V-AUD; V-DEC; V-RUN.
 - **Sources:** RM §9 W1, §12, §13; W1Q current state §5; REG §2, §3.
 
+#### AHS-W1-06 AHE-0004 accepted for W2 entry
+- **Legacy refs:** AHE-0004 R01–R04; RM §10 W2 first stage; RC-4.
+- **Goal:** the first W2 stage (AHS-W2-01) starts only on a recorded positive AHE-0004 decision; the completion of AHS-W1-04, which records either outcome, never stands for it.
+- **Scope:** reading and citing the AHE-0004 decision record of AHS-W1-04. This task makes no decision, requests none and changes no record; the decision and its authority stay those of AHS-W1-04 (C-DEC, H14). Until a record states ACCEPTED, the orchestrator holds the task with the goal engine's existing Operator wait on it (`operator AHE-0004 accepted`), which only that record resolves, and in any case never accepts the task without that record; a REJECTED record, or none, leaves the task open and AHS-W2-01 blocked, while tasks that do not depend on it stay runnable.
+- **Requirements:** RM §10 (AHE-0004 accepted before the first W2 stage).
+- **Contracts:** C-DEC (read only; the AHE-0004 acceptance authority is unchanged); H14; X-9.
+- **Depends:** AHS-W1-04.
+- **Results:** reference (path and SHA) to the AHE-0004 ACCEPTED record, the W2 entry condition of AHS-W2-01.
+- **Acceptance:** the AHE-0004 decision record of AHS-W1-04 states ACCEPTED, recorded by the AHE-0004 acceptance authority and citing the R01–R04 witnesses; a REJECTED record or no record does not meet this criterion.
+- **Evidence:** V-DEC (the cited record).
+- **Sources:** RM §10; W1Q current state §3–§5.
+
 ### Stage W2 – Propose–Probe–Compose and controller integration
 
-**Entry:** AHS-W1-04 (AHE-0004 accepted) for AHS-W2-01; AHS-W1-05 (formal W1 acceptance) for AHS-W2-02 and AHS-W2-08 (RM §10); AHS-W0-02 for AHS-W2-07 (treatment record only); AHS-W3-04, AHS-W4-03, AHS-W5-03, AHS-XP-01 and AHS-XP-02 for AHS-W2-06. **Exit:** W2-CERT (RM §12 W2): independently verified Propose–Probe–Compose behaviour with a positive witness covering propose, probe, compose, select and restart, and independent certification of the W2 exit. The production controller integration (AHS-W2-06) wires the W3, W4 and W5 components into one controller path; it is not part of W2-CERT and is a prerequisite of W7 measurement. The W2 code (`w2_search.py`, `w2_store.py`, `composition.py`, `strategies.py`, `static_gate.py`) is on `development`; these tasks requalify and integrate it.
+**Entry:** AHS-W1-06 (AHE-0004 recorded as ACCEPTED) for AHS-W2-01; AHS-W1-05 (formal W1 acceptance) for AHS-W2-02 and AHS-W2-08 (RM §10); AHS-W0-02 for AHS-W2-07 (treatment record only); AHS-W3-04, AHS-W4-03, AHS-W5-03, AHS-XP-01 and AHS-XP-02 for AHS-W2-06. **Exit:** W2-CERT (RM §12 W2): independently verified Propose–Probe–Compose behaviour with a positive witness covering propose, probe, compose, select and restart, and independent certification of the W2 exit. The production controller integration (AHS-W2-06) wires the W3, W4 and W5 components into one controller path; it is not part of W2-CERT and is a prerequisite of W7 measurement. The W2 code (`w2_search.py`, `w2_store.py`, `composition.py`, `strategies.py`, `static_gate.py`) is on `development`; these tasks requalify and integrate it.
 
 #### AHS-W2-01 Invariant and domain refinement with static gate completion
 - **Legacy refs:** AHE-W2-01; W2-B01; OD-AHE-W2; OP-4; OP-5; LG-09; W2D-1′, W2D-4; AHI-ADAS-20.5, 20.7, 20.8 (configuration part), 20.9, 20.11, 20.12; AS static checks (scenario mapping, prompt asset, schema); AS no hidden network access; OQ-07.
@@ -424,7 +436,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** completion of `static_gate.py` for 20.7, 20.8 (configuration part), 20.9 and the AS static checks; a no-network check for candidate configuration; domain delta binding to task class and tenant; W1 digests and rows unchanged (OQ-07).
 - **Requirements:** RM §9 W2, §7.2; TR §7.2 (domain delta rejection; W1 digests unchanged), §4 (static checks; no hidden network); PS 20.5–20.12.
 - **Contracts:** C-PROD; AHE-I1, AHE-I2; H5 (configuration-only is not scaffold).
-- **Depends:** AHS-W1-04 (with AHE-0004 recorded as accepted; a rejection blocks this task).
+- **Depends:** AHS-W1-06.
 - **Results:** completed static gate; tests; 20.x statuses set by evidence.
 - **Acceptance:** for each check, a seeded violating candidate is rejected before any execution dispatch, with a structured reason and an archive record; a valid candidate passes; a domain delta for another task class or tenant is refused; W1 serialized records and bundle digests are byte-identical to those at the pinned pre-W2 W1 baseline SHA recorded by this task (re-checked at W1-CERT by AHS-W1-05).
 - **Evidence:** V-PROD.
@@ -1005,7 +1017,7 @@ W0-01 ─► W0-02 ─┬─► XP-01 (Execution, R-11), XP-02 (Execution, accou
                 ├─► W7-01 (protocol)
                 └─► W0-03 (G0) ─┬─► W1-01 ─► W1-04 (AHE-0004) ─┬─► W1-05 (W1-CERT, G2)
                                 └─► W1-02 ─► W1-03 ────────────┘
-W1-04 ─► W2-01 ─► W2-02 (+W1-05) ─► W2-03 ─► W2-04 ─► W2-05 ─► W2-09 (W2-CERT) ◄─ W2-08 ◄─ W2-07 + W2-01 + W1-05
+W1-04 ─► W1-06 (AHE-0004 ACCEPTED) ─► W2-01 ─► W2-02 (+W1-05) ─► W2-03 ─► W2-04 ─► W2-05 ─► W2-09 (W2-CERT) ◄─ W2-08 ◄─ W2-07 + W2-01 + W1-05
 W2-03 + XP-01 ─► W3-01 ─► W3-02/W3-03 ─► W3-04 ;  W2-09 + W3-04 ─► W3-05 (G3)
 W1-05 ─► W4-01 ;  W4-01 + XP-03 + W3-04 ─► W4-02 ─► W4-03 ─► W4-04 ;  W4-02 ─► W4-05
 W2-03 + XP-02 ─► W5-01 ─► W5-02/W5-03 ;  W5-02 ─► W5-04 ;  W5-02 + W3-01 ─► W5-05
@@ -1026,7 +1038,7 @@ The authoritative dependencies are the **Depends** fields of Part II; this drawi
 | W0 | none | baseline frame |
 | XP | AHS-W0-02 | owners named and accepted |
 | W1 | AHS-W0-03 | G0 for revision 2.0 and W1 contract binding (RM §10 W1) |
-| W2 | AHS-W1-04 (first stage), AHS-W1-05 (later stages); AHS-W0-02 for AHS-W2-07; W3, W4, W5 and AHS-XP-01/02 for AHS-W2-06 | RM §10 staged entry; controller integration wires existing W3–W5 components |
+| W2 | AHS-W1-06 (first stage, AHE-0004 ACCEPTED), AHS-W1-05 (later stages); AHS-W0-02 for AHS-W2-07; W3, W4, W5 and AHS-XP-01/02 for AHS-W2-06 | RM §10 staged entry; controller integration wires existing W3–W5 components |
 | W3 | AHS-W2-03, AHS-XP-01; AHS-W2-09 for G3 | comparable trials and evidence from W1 and W2 (RM §10 W3); G3 spans W2 and W3 |
 | W4 | AHS-W1-05, AHS-W0-02, AHS-XP-03, AHS-W3-04 | qualified evidence from W1–W3; Memory-owned persistence (RM §10 W4) |
 | W5 | AHS-XP-02, AHS-W2-03, AHS-W3-01; AHS-W4-04, AHS-W4-05 for G4 | aggregate accounting and W2 trials (RM §10 W5); G4 spans W4 and W5 |
@@ -1385,7 +1397,7 @@ Every task records its decision in the order REUSE → WIRING → EXTEND → NEW
 | AHE-W8-04 | AHS-W8-04 |
 | AHE-W8-05 | AHS-W8-05 |
 
-AHS-W1-02 (CI collection), AHS-W1-03 (owner fixes of red checks) and AHS-W1-04 (AHE-0004 acceptance and historical-finding position) serve the W1 packages through AHS-W1-05 and have no package of their own. Tasks without a roadmap package of their own: AHS-W2-06 (REG G-W345), AHS-W2-09 (W2 certification), AHS-W3-05 (G3), AHS-W5-06 (G4), AHS-W6-07 (G5), AHS-W6-08 (activation position), AHS-W7-07 (G6), AHS-W8-06 (closure), AHS-XP-01..07 (owner obligations of RM §10, §14.2).
+AHS-W1-02 (CI collection), AHS-W1-03 (owner fixes of red checks) and AHS-W1-04 (AHE-0004 acceptance and historical-finding position) serve the W1 packages through AHS-W1-05 and have no package of their own. Tasks without a roadmap package of their own: AHS-W1-06 (W2 entry on an ACCEPTED AHE-0004), AHS-W2-06 (REG G-W345), AHS-W2-09 (W2 certification), AHS-W3-05 (G3), AHS-W5-06 (G4), AHS-W6-07 (G5), AHS-W6-08 (activation position), AHS-W7-07 (G6), AHS-W8-06 (closure), AHS-XP-01..07 (owner obligations of RM §10, §14.2).
 
 ### B.2 Gates (8)
 

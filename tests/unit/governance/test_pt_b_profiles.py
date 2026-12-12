@@ -14,6 +14,11 @@ SETS = {
     "pt_b01": ["tenant_x", "dup_x", "trace_x"],  # R08, R15, R16
     "pt_b02": ["harness_01"],  # S03, run with --maxfail=3
 }
+# R15 of the qualification contract (AFS_W2_08_DIAGNOSTIC_RUNS_RECORD.md section 3a) is dup_x plus this node (K13)
+R15_NODE = (
+    "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py"
+    "::test_replay_x_closure_counters_computed"
+)
 
 
 def _job(profile: str) -> str:
@@ -61,6 +66,26 @@ def test_heavy_tests_are_enabled_in_ci_only_and_the_verdict_is_not_vacuous(profi
         assert f"{s}.xml:$(cat ${{D}}/{s}.count)" in job
         assert f"id: {s}\n        continue-on-error: true" in job
         assert re.search(rf'test "\$\{{{s.upper().replace("_", "")}_OUTCOME\}}" = "success"', job)
+
+
+def test_pt_b01_runs_the_r15_node_with_its_own_count_junit_log_and_verdict() -> None:
+    job = _job("pt_b01")
+    assert f"      R15_NODE: {R15_NODE}\n" in job  # exactly the contract node, nothing broader or narrower
+    assert 'uv run --frozen pytest "${R15_NODE}" --collect-only -q' in job and 'test "${n}" = "1"' in job
+    step = job[job.index("- name: PT-B01 roadmap_replay_x (the R15 node)") :]
+    step = step[: step.index("- name: PT-B01 trace_x")]
+    assert "id: roadmap_replay_x\n        continue-on-error: true" in step
+    assert 'pytest "${R15_NODE}" -q --tb=line' in step and "--maxfail" not in step and "-k " not in step
+    assert "--junitxml=build/qualification/pt-b01/roadmap_replay_x.xml" in step
+    assert "tee build/qualification/pt-b01/roadmap_replay_x.log" in step and 'exit "${PIPESTATUS[0]}"' in step
+    verdict = job[job.index("- name: PT-B01 verdict") :]
+    assert "ROADMAPREPLAYX_OUTCOME: ${{ steps.roadmap_replay_x.outcome }}" in verdict
+    assert 'test "${ROADMAPREPLAYX_OUTCOME}" = "success"' in verdict
+    assert "roadmap_replay_x.xml:$(cat ${D}/roadmap_replay_x.count)" in verdict
+    assert job.index("Verify HEAD equals qualification SHA") < job.index("PT-B01 roadmap_replay_x")
+    assert job.index("PT-B01 roadmap_replay_x") < job.index("Upload qualification artifacts")  # in the SHA artifact
+    path, name = R15_NODE.split("::")
+    assert f"def {name}(" in (ROOT / path).read_text(encoding="utf-8")
 
 
 def test_the_test_directories_exist_with_tests() -> None:

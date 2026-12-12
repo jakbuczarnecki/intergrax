@@ -8,9 +8,9 @@ unchanged). An agent that needs a heavy profile asks the existing regression gat
 - the profile is one of the workflow's ``workflow_dispatch`` profiles that run tests on one head (``HEAVY``);
 - the run is bound to an exact 40-hex SHA: ``diagnostics_full`` and ``pt_v03`` (the PT-V03 sets ``harness_01`` and
   ``ebh_5``, each a whole directory; a run with no test or a skipped one fails) check out ``qualification_sha``
-  and fail on a mismatch; ``pt_b01`` (``tenant_x``, ``dup_x``, ``trace_x``) and ``pt_b02`` (``harness_01`` with
-  ``--maxfail=3``) work the same way; ``enterprise`` and ``full`` run on the head of ``--ref``, which must be
-  that SHA on the remote;
+  and fail on a mismatch; ``pt_b01`` (``tenant_x``, ``dup_x`` and the R15 ``roadmap_replay_x`` node, ``trace_x``)
+  and ``pt_b02`` (``harness_01`` with ``--maxfail=3``) work the same way; ``enterprise`` and ``full`` run on the head
+  of ``--ref``, which must be that SHA on the remote;
 - every dispatched run is named ``ci <profile> @ <sha>`` (``run-name``), so a run on that SHA is found again: a
   passed or running one is reused, never dispatched twice;
 - at most ``MAX_RUNNING`` heavy runs are in progress at once (cost); the workflow's job timeouts bound each run;
