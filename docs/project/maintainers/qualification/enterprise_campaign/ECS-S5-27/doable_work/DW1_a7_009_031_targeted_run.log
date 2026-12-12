@@ -1,7 +1,7 @@
 ============================= test session starts =============================
 platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- .venv\Scripts\python.exe
 cachedir: build\pytest\42080-7a4686a0\pytest-cache
-rootdir: D:\Projekty\intergrax\.claude\worktrees\agent-a514d0aac85e6c529
+rootdir: <worktree>
 configfile: pyproject.toml
 plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3
 asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
@@ -74,7 +74,7 @@ tests/qualification/tenant_x/test_tenant_x_r2_fast.py::test_tx_r2_q11_b2b_nordea
 ____________ test_ebh7_ten_e2e_14_backend_switch_preserves_tenant _____________
 tests\qualification\ebh_5\_package_c_v2_primitives.py:27: in require_python_module
     importlib.import_module(module_name)
-C:\Users\XPS\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\importlib\__init__.py:90: in import_module
+<user-home>\uv\python\cpython-3.12-windows-x86_64-none\Lib\importlib\__init__.py:90: in import_module
     return _bootstrap._gcd_import(name[level:], package, level)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 E   ModuleNotFoundError: No module named 'duckdb'
