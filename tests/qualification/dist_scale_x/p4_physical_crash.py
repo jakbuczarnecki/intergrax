@@ -82,7 +82,7 @@ def test_p4_g_crash_boundary_durable_state(boundary: BoundaryId) -> None:
     state_path = _run_crash_scenario(boundary, schema)
     handle = handle_from_json(state_path.read_text(encoding="utf-8"))
     snap = inspect_p4_durable_state(
-        dsn=handle.dsn,
+        dsn=resolve_pg_dsn(),
         schema=handle.schema,
         tenant_id=handle.tenant_id,
         task_id=handle.task_id,

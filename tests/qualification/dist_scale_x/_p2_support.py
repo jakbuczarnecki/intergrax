@@ -26,7 +26,6 @@ from tests.qualification.dist_scale_x.evidence_schema import (
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
 P2_POSTGRES_DSN_ENV = "INTERGRAX_POSTGRESQL_DSN"
-P2_DEFAULT_PG_DSN = "postgresql://intergrax:intergrax@localhost:5434/intergrax"
 P2_RABBIT_HOST = "localhost"
 P2_RABBIT_PORT = 5672
 P2_RABBIT_USER = "intergrax"
@@ -34,7 +33,7 @@ P2_RABBIT_PASS = "intergrax"
 
 _LOCK_ENV_BASE = (
     "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; "
-    "DSN postgresql://intergrax:intergrax@localhost:5434/intergrax"
+    "DSN taken from the INTERGRAX_POSTGRESQL_DSN environment variable (never recorded)"
 )
 # A run on another environment (for example native PostgreSQL 17 without Docker) must say so in every record and
 # manifest; the locked label alone would claim the Docker profile. Set to a short free text, no secrets.
@@ -65,12 +64,15 @@ def code_sha() -> str:
 
 
 def resolve_pg_dsn() -> str:
-    return os.environ.get(P2_POSTGRES_DSN_ENV, P2_DEFAULT_PG_DSN).strip() or P2_DEFAULT_PG_DSN
+    """The DSN from the environment, or an empty string: there is no default and no invented credential."""
+    return os.environ.get(P2_POSTGRES_DSN_ENV, "").strip()
 
 
 def pg_port_open(dsn: str | None = None) -> bool:
     """PostgreSQL readiness — protocol handshake (TCP-only check is insufficient on Docker Desktop)."""
     dsn = dsn or resolve_pg_dsn()
+    if not dsn:
+        return False
     try:
         import psycopg
 

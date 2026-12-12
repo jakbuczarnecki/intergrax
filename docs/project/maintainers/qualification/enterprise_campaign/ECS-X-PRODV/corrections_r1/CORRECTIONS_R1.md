@@ -1,0 +1,16 @@
+# ECS-X-PRODV-R1 - corrections of DSN-1..3 and LKW-1..3
+
+Specification: `docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md` (ECS-S5-27 CF-DSN-IN-ARGV, ECS-S5-13 A-07; I-7; C-PROD, C-RUN).
+Base: PR 1735 commit `96593df1434d0602e58faec5c9ac6316338ecccc`. The POS findings belong to another item.
+
+| Finding | Decision | Change | Tests |
+| --- | --- | --- | --- |
+| DSN-1 | corrected | `StagedWriteHandle` has no `dsn` field; `state.json` never carries it. Readers take it from `require_worker_dsn()` (recover worker) or `resolve_pg_dsn()` (parent). No other DSN in JSON, log, exception text or committed evidence found in `dist_scale_x` / `wl_*`; the environment label in `_p2_support.py` no longer prints a DSN. | `test_serialised_staged_handle_carries_no_dsn` |
+| DSN-2 | corrected | `P2_DEFAULT_PG_DSN` removed. `resolve_pg_dsn()` returns the environment value or `""`; `pg_port_open()` returns `False` without connecting when there is no DSN, so callers skip or refuse exactly as without a database. Callers in `trace_x`, `pdc_x` do not import the module; the `tests/unit` callers only use `pg_port_open`. | `test_without_the_environment_variable_there_is_no_dsn_and_no_connection`, `test_no_credential_literal_in_dist_scale_x_sources` |
+| DSN-3 | corrected | Guard `argv_dsn_offences` scans every argv-shaped list in `dist_scale_x/*.py`: any secret-like flag name, `--flag=value`, connection URLs, positional values derived from a secret-like name, starred values. | `test_no_worker_or_caller_passes_a_dsn_in_argv`, 12 seeded negatives, 3 clean controls |
+| LKW-1 | no change; decision: an injected runtime belongs to its owner | The mount does not start or stop an injected runtime (`if owns_runtime:`), so it must not close its intake either; the owner registers it. The only hosted path (`host/factory.py`) does not inject. | `test_injected_sync_runtime_ownership.py` (3 tests; pins no registration, no start/stop, owner can register, no hosted path injects) |
+| LKW-2 | NOT corrected (out of write scope) | Finding: the lifespan awaits `companion.stop()`, but `SlackConversationBackend.stop()` cancels every in-flight handler task (`_drain_handler_tasks`) without waiting for it: a running turn is cut off, with no reply. It is not a drain. Needed: a thread-safe counting wrapper of `workflow.handle` as an `ActiveWorkSource` in `slack_companion/companion.py` (`wire_slack_companion`), appended to `app.state.queue_active_work_sources`. | none |
+| LKW-3 | corrected at the source | `DocumentStoreTaskWorker._drain` hands the loop's claim slot over to the claimed rows in one step; a running row counts once. A failing claim releases the slot. Readers of the count: shutdown executor, hosted engine records, `DeferredAppActiveWorkController` (all only compare with zero or log it); no autoscaler reads it. | `tests/unit/queueing/test_document_store_worker_in_flight_count.py` (4 tests) |
+
+Changed product path: `intergrax/queueing/providers/document_store/colocated_worker.py` (replay ledger row needed). Qualification-harness files changed: `_p2_support.py`, `p4_staged_persistence.py`, `p4_h_crash_recovery_worker.py`, `p4_physical_crash.py`.
+Not verified: live PostgreSQL runs (no database), real Slack, hosted engine path.
