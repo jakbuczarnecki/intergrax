@@ -107,9 +107,7 @@ def test_decision_plan_parent_child_phase_consistency() -> None:
 
     mig_parent = _phase_index_status(system_plan, "DS-MIG")
     assert mig_parent is not None
-    assert "PLANNED" not in mig_parent.upper(), (
-        "parent DS-MIG must not be PLANNED after DS-MIG-05 ENTERPRISE CLOSED"
-    )
+    assert "PLANNED" not in mig_parent.upper(), "parent DS-MIG must not be PLANNED after DS-MIG-05 ENTERPRISE CLOSED"
     assert "COMPLETE" in mig_parent.upper()
 
 

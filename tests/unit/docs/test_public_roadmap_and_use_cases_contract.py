@@ -17,7 +17,9 @@ ROADMAP_PATH = REPO_ROOT / "docs" / "project" / "overview" / "ROADMAP.md"
 USE_CASES_PATH = REPO_ROOT / "docs" / "project" / "overview" / "USE_CASES.md"
 PROOFS_PATH = REPO_ROOT / "docs" / "project" / "proofs" / "PROOFS.md"
 PUBLIC_MAP_PATH = REPO_ROOT / "docs" / "project" / "community" / "PUBLIC_DOCUMENTATION_MAP.md"
-PUBLIC_ARCHITECTURE_PATH = REPO_ROOT / "docs" / "project" / "maintainers" / "public-adoption" / "PUBLIC_DOCUMENTATION_ARCHITECTURE.md"
+PUBLIC_ARCHITECTURE_PATH = (
+    REPO_ROOT / "docs" / "project" / "maintainers" / "public-adoption" / "PUBLIC_DOCUMENTATION_ARCHITECTURE.md"
+)
 
 _LEGAL_HEADER = (
     "<!--\n"
@@ -291,9 +293,7 @@ def test_roadmap_phase_headings(roadmap_text: str) -> None:
         assert any(heading.startswith(heading_prefix) for heading in headings), (
             f"ROADMAP missing semantic phase heading: {heading_prefix}"
         )
-        assert marker in _normalize(roadmap_text), (
-            f"ROADMAP missing semantic phase marker: {marker}"
-        )
+        assert marker in _normalize(roadmap_text), f"ROADMAP missing semantic phase marker: {marker}"
 
 
 def test_outcome_gated_roadmap(roadmap_text: str) -> None:
@@ -313,16 +313,12 @@ def test_outcome_gated_roadmap(roadmap_text: str) -> None:
 def test_roadmap_does_not_track_provider_rollouts(roadmap_text: str) -> None:
     normalized = _normalize(roadmap_text)
     for phrase in _FORBIDDEN_ROADMAP_PROVIDER_SEQUENCE_PHRASES:
-        assert phrase not in normalized, (
-            f"ROADMAP contains provider rollout milestone: {phrase}"
-        )
+        assert phrase not in normalized, f"ROADMAP contains provider rollout milestone: {phrase}"
 
 
 def test_no_internal_task_ids(roadmap_text: str, use_cases_text: str) -> None:
     for path, text in ((ROADMAP_PATH, roadmap_text), (USE_CASES_PATH, use_cases_text)):
-        assert not _INTERNAL_TASK_PATTERN.search(text), (
-            f"{path.name} contains forbidden internal task ID pattern"
-        )
+        assert not _INTERNAL_TASK_PATTERN.search(text), f"{path.name} contains forbidden internal task ID pattern"
 
 
 def test_no_internal_architecture_language(roadmap_text: str, use_cases_text: str) -> None:
@@ -350,9 +346,7 @@ def test_use_case_classifications(use_cases_text: str) -> None:
         "mixed indexed + authorized live hybrid ask is not yet established" in use_cases_norm
         or "remains incomplete" in use_cases_norm
     )
-    assert "planned fit" not in normalized, (
-        "USE_CASES must not use ambiguous Planned fit classification"
-    )
+    assert "planned fit" not in normalized, "USE_CASES must not use ambiguous Planned fit classification"
 
     forbidden_provider_rows = (
         "durable connected slack knowledge workflow",
@@ -363,21 +357,15 @@ def test_use_case_classifications(use_cases_text: str) -> None:
         "next product milestone",
     )
     for phrase in forbidden_provider_rows:
-        assert phrase not in normalized, (
-            f"USE_CASES fit matrix contains provider roadmap detail: {phrase}"
-        )
+        assert phrase not in normalized, f"USE_CASES fit matrix contains provider roadmap detail: {phrase}"
 
 
 def test_reader_facing_copy(use_cases_text: str) -> None:
     for phrase in _FORBIDDEN_READER_MAINTAINER_PHRASES:
-        assert phrase not in use_cases_text, (
-            f"USE_CASES contains maintainer-style phrase: {phrase!r}"
-        )
+        assert phrase not in use_cases_text, f"USE_CASES contains maintainer-style phrase: {phrase!r}"
     use_cases_norm = " ".join(_normalize(use_cases_text).split())
     for marker in _READER_HYBRID_BOUNDARY_MARKERS:
-        assert marker in use_cases_norm, (
-            f"USE_CASES missing Hybrid Ask boundary marker: {marker!r}"
-        )
+        assert marker in use_cases_norm, f"USE_CASES missing Hybrid Ask boundary marker: {marker!r}"
 
 
 def test_explicit_negative_lists(roadmap_text: str, use_cases_text: str) -> None:
@@ -385,13 +373,9 @@ def test_explicit_negative_lists(roadmap_text: str, use_cases_text: str) -> None
     for marker in _ROADMAP_NEGATIVE_SEMANTICS:
         assert marker in roadmap_negatives, f"ROADMAP negatives missing semantic marker: {marker!r}"
 
-    use_cases_negatives = _normalize(
-        _h2_section(use_cases_text, "## What Intergrax does not currently offer")
-    )
+    use_cases_negatives = _normalize(_h2_section(use_cases_text, "## What Intergrax does not currently offer"))
     for marker in _USE_CASES_NEGATIVE_SEMANTICS:
-        assert marker in use_cases_negatives, (
-            f"USE_CASES negatives missing semantic marker: {marker!r}"
-        )
+        assert marker in use_cases_negatives, f"USE_CASES negatives missing semantic marker: {marker!r}"
 
 
 def test_claim_boundaries(roadmap_text: str, use_cases_text: str) -> None:
@@ -399,13 +383,10 @@ def test_claim_boundaries(roadmap_text: str, use_cases_text: str) -> None:
     combined_norm = _normalize(combined)
     assert "hybrid ask" in combined_norm
     assert "not complete" in combined_norm or "remains incomplete" in combined_norm
-    assert (
-        "real-user and commercial validation remain open" in combined_norm
-        or (
-            "real-user validation" in combined_norm
-            and "commercial validation" in combined_norm
-            and ("no completed" in combined_norm or "remain open" in combined_norm)
-        )
+    assert "real-user and commercial validation remain open" in combined_norm or (
+        "real-user validation" in combined_norm
+        and "commercial validation" in combined_norm
+        and ("no completed" in combined_norm or "remain open" in combined_norm)
     )
     assert "universal savings not claimed" in combined_norm or "universal savings are not claimed" in combined_norm
 
@@ -488,9 +469,7 @@ def test_brevity() -> None:
 def test_no_release_date_promises(roadmap_text: str, use_cases_text: str) -> None:
     for path, text in ((ROADMAP_PATH, roadmap_text), (USE_CASES_PATH, use_cases_text)):
         for pattern in _RELEASE_DATE_PATTERNS:
-            assert not pattern.search(text), (
-                f"{path.name}: release-date promise pattern {pattern.pattern!r}"
-            )
+            assert not pattern.search(text), f"{path.name}: release-date promise pattern {pattern.pattern!r}"
 
 
 def test_indexed_hybrid_ask_claim_boundary_across_public_docs(
@@ -517,10 +496,7 @@ def test_indexed_hybrid_ask_claim_boundary_across_public_docs(
     )
     indexed_proven_in_readme = (
         "hybrid ask" in readme_norm
-        and (
-            "production code path" in readme_norm
-            or "real application code path" in readme_norm
-        )
+        and ("production code path" in readme_norm or "real application code path" in readme_norm)
         and "indexed" in readme_norm
         and ("proven indexed branch" in readme_norm or "proven scope" in readme_norm)
     )
@@ -541,9 +517,7 @@ def test_indexed_hybrid_ask_claim_boundary_across_public_docs(
     assert "not complete" in combined_norm
 
     # 3. ROADMAP still treats combined indexed + live evidence as a future target.
-    next_section = _normalize(
-        _h2_section(roadmap_text, "## NEXT — Prove the complete intended knowledge outcome")
-    )
+    next_section = _normalize(_h2_section(roadmap_text, "## NEXT — Prove the complete intended knowledge outcome"))
     assert "bounded indexed ask path exists" in next_section
     assert "mixed indexed + authorized live hybrid ask remains incomplete" in next_section
     assert "complete external live-provider access remains incomplete" in next_section
