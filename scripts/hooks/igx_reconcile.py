@@ -58,6 +58,8 @@ class Probes:
     ref_state: Callable[[str, str], str] = lambda kind, ref: "live"  # noqa: E731
     # before an escalation: drop cached wait answers once; True when the frontier must be read again
     refresh_waits: Callable[[], bool] = lambda: False  # noqa: E731
+    # an item of another goal's record (``goal``, ``task``), read-only; None when the goal or task is unknown
+    goal_item: Callable[[str, str], dict | None] = lambda g, t: None  # noqa: E731
 
 
 @dataclass
@@ -250,6 +252,7 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
     dig = progress(rec)
     if err := goal.check_deps(rec["items"]):
         return Decision("escalate", err, escalation="contradiction", digest=dig)
+    goal.resolve_external(rec, probes.goal_item)  # cross-goal dependencies, derived afresh from the other records
     if rec["stopped"]:
         return Decision("wait", "operator-stop", digest=dig)
     items = {i["id"]: i for i in rec["items"]}
@@ -356,7 +359,8 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
     for it in rec["items"]:
         if eff[it["id"]] != "ready":
             continue
-        if any(eff[d] != "done" for d in it["after"]) or goal.unmet(it):  # an unresolved name is a dependency too
+        # an unresolved name, or a task of another goal not done yet, is a dependency too
+        if any(eff[d] != "done" for d in it["after"]) or goal.unmet(it) or it.get("ext_open"):
             dep_blocked.append(it["id"])
             continue
         if any(goal.scopes_overlap(it["scope"], o["scope"]) for o in [*running, *chosen]):
@@ -445,6 +449,8 @@ def reconcile(rec: dict, probes: Probes, stop_hook_active: bool = False) -> Deci
     if unresolved := [i["id"] for i in pending if goal.unmet(i)]:  # a name nothing resolves: fix the plan or spec
         why = "unresolved dependency: " + ", ".join(f"{i}<-{'|'.join(goal.unmet(items[i]))}" for i in unresolved[:5])
         return Decision("escalate", why, escalation="contradiction", **base)
+    if waiting := [f"goal:{r}" for i in pending for r in i.get("ext_open", [])]:  # another goal's task: not done yet
+        return Decision("wait", "cross-goal dependency", waits=[*dict.fromkeys(waiting)], wake=not has_wake, **base)
     if probes.refresh_waits():  # never escalate "no work" on a stale frontier
         return reconcile(rec, probes, stop_hook_active)
     blocked = [f"{i['id']}:{eff[i['id']]}" for i in pending]
@@ -457,7 +463,9 @@ def digest(rec: dict) -> list[str]:
     crit = [c["id"] for c in rec["acceptance"] if c["state"] == "open"]
     done = {i["id"] for i in items if i["state"] == "done"}
     ready = [
-        i["id"] for i in items if i["state"] == "ready" and all(d in done for d in i["after"]) and not goal.unmet(i)
+        i["id"]
+        for i in items
+        if i["state"] == "ready" and all(d in done for d in i["after"]) and not goal.unmet(i) and not i.get("ext_open")
     ]
     lines = [
         f"goal {rec['id']}: {rec['order'].splitlines()[0][:100] if rec['order'] else ''}",
@@ -721,8 +729,17 @@ def local_probes(gdir: Path, now: float | None = None, free: tuple[int, int] | N
         fresh.append(True)
         return True
 
+    def goal_item(g: str, task: str) -> dict | None:
+        """One item of another goal's record, read-only; unknown or unreadable goal or task: None (fail closed)."""
+        try:
+            rec = goal.load(gdir, g)
+        except (goal.GoalError, goal.NotFound):
+            return None
+        return next((i for i in rec.get("items", []) if isinstance(i, dict) and i.get("id") == task), None)
+
     return Probes(
         now=when,
+        goal_item=goal_item,
         wait=wait,
         reservable=reservable,
         evidence_valid=evidence,
@@ -1302,7 +1319,11 @@ def _startable(rec: dict, agent: HostAgent | None = None, now: float = 0.0) -> l
     return [
         i
         for i in rec["items"]
-        if i["state"] == "ready" and set(i.get("after", [])) <= done and not goal.unmet(i) and fresh(i)
+        if i["state"] == "ready"
+        and set(i.get("after", [])) <= done
+        and not goal.unmet(i)
+        and not i.get("ext_open")
+        and fresh(i)
     ]
 
 
