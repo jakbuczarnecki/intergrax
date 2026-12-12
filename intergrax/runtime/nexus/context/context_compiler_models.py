@@ -4,9 +4,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
-from typing import List
 
 from intergrax.context.budget.contracts import DegradationStepKind
 from intergrax.llm.messages import ChatMessage
@@ -20,7 +19,7 @@ __all__ = (
 )
 
 
-class ContextCandidateSource(str, Enum):
+class ContextCandidateSource(str, Enum):  # noqa: UP042
     """Origin of a context fragment in the compile pass."""
 
     SYSTEM_INSTRUCTIONS = "system_instructions"
@@ -49,7 +48,7 @@ class ContextCandidate:
 class ContextCompileResult:
     """Output of a ContextCompiler pass."""
 
-    messages: List[ChatMessage]
+    messages: list[ChatMessage]
     total_tokens: int
     budget_tokens: int
     degradation_steps: tuple[str, ...] = ()

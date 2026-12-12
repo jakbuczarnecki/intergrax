@@ -17,7 +17,17 @@ from intergrax.queueing.providers.document_store import (
     DocumentStoreTaskWorker,
 )
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.runtime.background_execution.admission_wiring import (
+    wire_background_execution_admission_dependencies,
+)
+from intergrax.runtime.observability.document_store_causal_evidence_persistence import (
+    wire_causal_evidence_persistence,
+)
 from intergrax.tools.registry.wiring import ToolWiringContext
+
+from local_workspace_application.workspaces.background_task_failure import (
+    fail_operation_of_failed_task,
+)
 from local_workspace_application.workspaces.knowledge_ingestion import (
     KnowledgeIngestionService,
     register_knowledge_ingestion_worker_handler,
@@ -34,12 +44,6 @@ from local_workspace_application.workspaces.sync_jobs import (
 from local_workspace_application.workspaces.sync_service import ManagedWorkspaceSyncService
 from local_workspace_application.workspaces.sync_worker import (
     register_managed_workspace_sync_worker_handler,
-)
-from intergrax.runtime.background_execution.admission_wiring import (
-    wire_background_execution_admission_dependencies,
-)
-from intergrax.runtime.observability.document_store_causal_evidence_persistence import (
-    wire_causal_evidence_persistence,
 )
 
 if TYPE_CHECKING:
@@ -191,6 +195,9 @@ def build_managed_workspace_sync_runtime(
             )
         )
 
+    def _on_terminal_failure(_handle: TaskHandle, request: TaskRequest) -> None:
+        fail_operation_of_failed_task(repository, request)
+
     if existing_message_bus is not None:
         wiring_context = ToolWiringContext(message_bus=existing_message_bus)
         wiring_holder["context"] = wiring_context
@@ -199,6 +206,7 @@ def build_managed_workspace_sync_runtime(
             placeholder,
             registry,
             on_interrupted=_on_interrupted,
+            on_terminal_failure=_on_terminal_failure,
             identity_persistence=admission.identity_persistence,
             attempt_lifecycle=admission.attempt_lifecycle,
             execution_terminal=admission.execution_terminal,
@@ -233,6 +241,7 @@ def build_managed_workspace_sync_runtime(
         durable_queue,
         registry,
         on_interrupted=_on_interrupted,
+        on_terminal_failure=_on_terminal_failure,
         identity_persistence=admission.identity_persistence,
         attempt_lifecycle=admission.attempt_lifecycle,
         execution_terminal=admission.execution_terminal,

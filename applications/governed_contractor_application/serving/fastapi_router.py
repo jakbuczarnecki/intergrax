@@ -5,12 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, status
-
-from governed_contractor_application.host.settings import GovernedContractorIdentitySource
-from governed_contractor_application.serving.schemas import (
-    GovernedContractorRunRequestV1,
-    GovernedContractorRunResponseV1,
-)
 from intergrax.applications._shared.strict_production_serving_execution_tenant_authority import (
     StrictProductionServingExecutionTenantBinding,
 )
@@ -27,6 +21,12 @@ from intergrax.fastapi_core.context import RequestContext, get_request_context
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task, TaskContext
+
+from governed_contractor_application.host.settings import GovernedContractorIdentitySource
+from governed_contractor_application.serving.schemas import (
+    GovernedContractorRunRequestV1,
+    GovernedContractorRunResponseV1,
+)
 
 _META_EXTERNAL_WORK_PRINCIPAL_ID = "external_work.principal_id"
 
@@ -74,12 +74,17 @@ class GovernedContractorRunService:
                     detail="user_id in request body conflicts with authenticated RequestContext.",
                 )
         else:
-            tenant = body.tenant_id or http_ctx.tenant_id
+            tenant = http_ctx.tenant_id or body.tenant_id
             user = body.user_id or http_ctx.user_id
             if not tenant:
                 raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                     detail="tenant_id is required (body.tenant_id or authenticated RequestContext).",
+                )
+            if body.tenant_id is not None and body.tenant_id != tenant:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="tenant_id in request body conflicts with authenticated RequestContext.",
                 )
             if not user:
                 raise HTTPException(
@@ -116,10 +121,7 @@ class GovernedContractorRunService:
                 if declared_principal and declared_principal != user_id:
                     raise HTTPException(
                         status_code=status.HTTP_400_BAD_REQUEST,
-                        detail=(
-                            "external_work.principal_id in metadata conflicts with "
-                            "authenticated RequestContext."
-                        ),
+                        detail=("external_work.principal_id in metadata conflicts with authenticated RequestContext."),
                     )
         task = Task(
             tenant_id=tenant_id,

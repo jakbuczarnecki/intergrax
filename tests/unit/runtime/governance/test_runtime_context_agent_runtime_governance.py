@@ -5,20 +5,19 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.runtime.agent_governance.authorization_boundary import (
     AgentRuntimeGovernanceBoundary,
 )
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
+from intergrax.runtime.nexus.session.in_memory_session_storage import InMemorySessionStorage
+from intergrax.runtime.nexus.session.session_manager import SessionManager
 from intergrax.runtime.nexus.tools.runtime_tool_invoker_composition import (
     ProductionRuntimeToolInvokerCompositionError,
 )
 from intergrax.runtime.resilience.dependency_attempt_boundary_composition import (
     ToolDependencyAttemptBoundaryMaterializationError,
 )
-from intergrax.runtime.nexus.session.in_memory_session_storage import InMemorySessionStorage
-from intergrax.runtime.nexus.session.session_manager import SessionManager
 from intergrax.runtime.wiring.agent_runtime_governance_factory import (
     build_agent_runtime_governance_boundary,
     default_lab_capability_grants,
@@ -110,4 +109,7 @@ def test_runtime_context_builds_when_agent_runtime_governance_present() -> None:
     )
     invoker = ctx.config.tool_invoker
     assert invoker is not None
-    assert isinstance(config.agent_runtime_governance, AgentRuntimeGovernanceBoundary)
+    try:
+        assert isinstance(config.agent_runtime_governance, AgentRuntimeGovernanceBoundary)
+    finally:
+        invoker.close()

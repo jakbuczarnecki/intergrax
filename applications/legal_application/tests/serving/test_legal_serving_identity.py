@@ -9,11 +9,15 @@ import pytest
 from fastapi import HTTPException
 from intergrax.agents.agent_contract import Agent
 from intergrax.contracts.agent_contract_meta import AgentContract
+from intergrax.contracts.agent_run import AgentRunRequest, AgentRunResult
 from intergrax.fastapi_core.context import RequestContext
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
 from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.task.task import TaskResult, TaskState
+from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
+    terminal_task_result_exposure_no_decision_gate,
+)
 from testing_support.agent_registry_bootstrap import bootstrap_agent_registry_from_agents
 from tests.fixtures.harness_host_task_execution import (
     build_harness_host_task_execution,
@@ -29,6 +33,9 @@ pytestmark = pytest.mark.unit
 
 
 class _DummyAgent(Agent):
+    async def run(self, request: AgentRunRequest) -> AgentRunResult:
+        raise RuntimeError("not used when HostTaskExecution.execute is mocked")
+
     def get_contract(self) -> AgentContract:
         return AgentContract(
             id="legal-test",
@@ -72,6 +79,7 @@ async def test_context_only_accepts_identity_from_request_context() -> None:
     svc = _service(identity_source="context_only")
     body = LegalChatRequestV1(message="ping", session_id="s1")
     task_result = TaskResult(
+        authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
         task_id="r1",
         run_id="r1",
         state=TaskState.COMPLETED,

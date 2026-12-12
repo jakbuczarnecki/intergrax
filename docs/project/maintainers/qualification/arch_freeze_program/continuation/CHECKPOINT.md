@@ -1,19 +1,83 @@
 # ARCH-FREEZE continuation checkpoint (development train)
 
+## V5 read pin (INTEGRATION_HEAD)
+
+| Field | Value |
+| --- | --- |
+| Packet | V5 read pin — MEP-AF2 Appendix V5 + ledger recount (no G2 / FCS / M3) |
+| `origin/development` | `5935fa4f0cd3596852b3a6500f9d4e1d613a53df` (**canonical integration head** — **not** FCS / G2 / M3) |
+| `origin/arch-freeze/rw-train` | `e9bebe0aca6f6e80d4f1aa7d52d51292133e8e4a` (published train tip; **not** G2) |
+| Historical V4 pin | `7657745c38500653c57980b0b477f611a86cccdc` — cite-only |
+| Shadow train | local `arch-freeze/fc-train` `ad1fb7f24` — cite-only vs prior P0/V4 recounts; do not extend |
+| Dirty tree | 165 paths on **main checkout** — classified in [`P0_DIRTY_TREE_DISPOSITION.md`](P0_DIRTY_TREE_DISPOSITION.md): **65** ARCH-FREEZE unpublished (local), **100** foreign local |
+| Ticket | [`T-IGX-075-A`](../../../../../../governance/tickets/T-IGX-075-A.md) |
+| SSOT disposition | [`ARCH_FREEZE_NODE_LEDGER.md`](../ARCH_FREEZE_NODE_LEDGER.md) V5 header |
+
+Historical body sections below retain older pins (`e69e1ff58`, `dbaebfa8`, `c9ce6175f`, `7657745c`) for cite-only audit trails unless superseded by the V5 header table.
+
+
+## AF-W2-CLOSURE-01 (@ `development` `f4e8444`)
+
+| Pole | Wartość |
+| --- | --- |
+| Pakiet | AF-W2-CLOSURE-01 — reconciliacja red-first, OP-B, PFP scheduling, Campaign B SCOPE, generator |
+| `origin/development` | `f4e8444551994d9033c00fd6884d5e6f822d3ed7` |
+| Checker | `PLAN_STRUCTURE=PASS`, `CODE_FIX_OWNERSHIP=39/39`, `RED_FIRST_EVIDENCE=INCOMPLETE`, `RW_PLAN_AUDIT=NOT_PERFORMED` |
+| SCOPE / G2 | **OPEN** / **NOT SET** |
+| Historyczne tory | `arch-freeze/fc-train`, `arch-freeze/rw-train` — cite-only |
+
+---
+
 **Updated:** 2026-11-21 (docs pin sync `e69e1ff58`; serial `af-dev-merge`)  
 **Base branch (pin dokumentacyjny):** `e69e1ff5819b98c316377bcadf749f61fe00abc2` (`e69e1ff58`) — liczniki gap @ [`TRAIN_DEV_GAP.md`](TRAIN_DEV_GAP.md)  
 **Arch-freeze train reference:** `origin/arch-freeze/rw-train` @ `dbaebfa8cd13a6ba8bfa6eef2cdf581216ddb3d2` — PR **#699** **MERGED** (slice do `1cec68222`)
 
-## Train merge — fakt operatora / automation
+
+## R0-6 ticket lifecycle (factual; P-R0-6)
+
+| Ticket | Lifecycle note |
+|--------|----------------|
+| **T-IGX-073-E** | in_progress — W2 recovery mechanical work landed; does **not** set RW-PLAN-AUDIT PASS or SCOPE |
+| **T-IGX-051-A** | plan_approved — delegate approval recorded; product implementation **not closed** (serialization: after FC3/WF/TRUST) |
+| **T-IGX-051-C** | in_progress — fala 5 trust slice green @ e61e5136a; ticket **not closed** |
+| **T-IGX-051-N** | plan_approved — PR **#684** merged on train (operator manual merge per RC2_EVIDENCE.md); **not** FCS/G2 |
+| **T-IGX-065-A** | in_progress — PT-T01 registry/matrix active; held-out nodes delegated per ticket body |
+| **T-IGX-046-G** | draft — RC-1 scaffold; plan digest pending |
+| **T-IGX-046-H** | plan_pending — PT-G01 AST gate ticket; no implementation claim |
+| **T-IGX-043-M** | in_progress — slices 1–3 green; Part E manifest work continues; **not closed** |
+
+## P-R0-A pin annex (ledger recount) — superseded by P0 header
+
+| Field | Value |
+| --- | --- |
+| Superseded recount date | **2026-11-24** @ `c9ce6175f` |
+| Current recount | **P0 header** @ INTEGRATION_HEAD `11787a7e` / train `e9bebe0ac` |
+| Ticket | [`T-IGX-075-A`](../../../../../../governance/tickets/T-IGX-075-A.md) |
+
+Body sections below retain historical pins for cite-only trails; **current** pins are the P0 fc-closure table at document top.
+
+## Train CI @ current pin `e9bebe0ac` (PT-Q02 `gh` replay)
+
+**SSOT:** [`TRAIN_CI_REPLAY_PLAYBOOK.md`](TRAIN_CI_REPLAY_PLAYBOOK.md) Runda 3 · session `.tmp/session/arch-freeze/pt-q02_gh_pr_checks_*.log`.
+
+| Merge | SHA | `ci-smoke` | `rag-gate` | `governance-fast` |
+|-------|-----|------------|------------|-------------------|
+| **#811** | `876af7e5d…` | [SUCCESS](https://github.com/jakbuczarnecki/intergrax/actions/runs/45468072190/job/138708234393) | [SUCCESS](https://github.com/jakbuczarnecki/intergrax/actions/runs/45468072184/job/138708232459) | FAILURE (ACT-N11) |
+| **#812** (tip) | `e9bebe0ac…` | [SUCCESS](https://github.com/jakbuczarnecki/intergrax/actions/runs/45471125619/job/138719037983) | not executed on #812; green from #811 | [FAILURE ACT-N11](https://github.com/jakbuczarnecki/intergrax/actions/runs/45471125619/job/138719037514) |
+
+**Do not** claim `ci-smoke` / `rag-gate` **red** on train tip `e9bebe0ac`. **Not** RC2-B2 PASS; **not** G2 / FCS / SCOPE.
+
+## Train merge — fakt operatora / automation (historyczny **#699** only)
+
 
 | Pole | Wartość |
 |------|---------|
 | PR | **#699** `af-dev-train-sync` → `arch-freeze/rw-train` |
 | Merge SHA | `dbaebfa8cd13a6ba8bfa6eef2cdf581216ddb3d2` |
-| CI przy merge | `governance-fast` **FAILURE (ACT-N11)**; `ci-smoke` **red**; `rag-gate` **red** |
+| CI przy merge | `governance-fast` **FAILURE (ACT-N11)**; `ci-smoke` **FAILURE**; `rag-gate` **FAILURE** ([playbook Runda 2](TRAIN_CI_REPLAY_PLAYBOOK.md)) |
 | SSOT slice | `TRAIN_CHERRY_PICK_STATUS.md` |
 
-Merge przy czerwonych checkach — zapisany stan; **nie** spełnia OD-AF-AUTO-01 jako dowód green gate. **RC-2** pozostaje **PARTIAL** (`RC2_EXIT_CHECKLIST.md` — B2 replay **OPEN**; B3 merge fact; replay `governance-fast` zależne od operatora).
+Merge przy czerwonych checkach — zapisany stan historyczny **#699**; **nie** spełnia OD-AF-AUTO-01 jako dowód green gate. **RC-2** pozostaje **PARTIAL** (`RC2_EXIT_CHECKLIST.md` — B2 replay **OPEN** dla `dbaebfa8`; tip `e9bebe0ac` — tabela wyżej).
 
 ## RC-1 (G4 — tor development)
 

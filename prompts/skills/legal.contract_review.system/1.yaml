@@ -1,0 +1,19 @@
+id: legal.contract_review.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill legal.contract_review: Contract review capability: retrieval, web evidence, and legal tool planning.
+        Tools of this skill: rag.retrieve, websearch.query. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - legal
+  description: "Pinned instruction of skill legal.contract_review"

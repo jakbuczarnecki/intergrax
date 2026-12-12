@@ -31,10 +31,12 @@ permissions:
 
 jobs:
   ent-audit-fast:
+    # T-IGX-173-A: not on PRs into `development` (11-17 min, not required there); PRs into `main`, push, dispatch.
+    if: github.event_name != 'pull_request' || github.base_ref == 'main'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
@@ -42,7 +44,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Sync dev-ci qualification dependencies
-        run: uv sync --frozen --extra dev-ci
+        run: uv sync --frozen --extra dev-ci --extra dev-ci-rag
       - name: L1/L2/L3 qualification
         run: uv run pytest tests/qualification/ent_audit_x/unit tests/qualification/ent_audit_x/integration tests/qualification/ent_audit_x/l3 -q
       - name: Enterprise audit CLI (FAST non-certifying real)
@@ -71,7 +73,7 @@ jobs:
           echo "- note: certifying FULL/FREEZE only on nightly / manual qual wave" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload PR audit artifacts
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: ent-audit-pr-${{ github.event.pull_request.number || github.run_id }}
           path: .tmp/proof/ent-audit-x/
@@ -81,7 +83,7 @@ jobs:
     timeout-minutes: 20
     if: github.event_name == 'pull_request'
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0

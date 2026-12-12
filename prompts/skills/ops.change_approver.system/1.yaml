@@ -1,0 +1,19 @@
+id: ops.change_approver.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill ops.change_approver: Change approval loop: HITL pending, notify, workflow poll.
+        Tools of this skill: hitl.list_pending, notify.send, workflow.poll. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - ops
+  description: "Pinned instruction of skill ops.change_approver"

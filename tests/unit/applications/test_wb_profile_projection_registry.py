@@ -19,6 +19,7 @@ from intergrax.contracts.host_profile_slices import (
     MemoryProfile,
     ReliabilityProfile,
 )
+from intergrax.utils.attribute_access import optional
 from pydantic import ValidationError
 
 pytestmark = [pytest.mark.unit]
@@ -69,9 +70,9 @@ def test_nt_wb_13_projection_output_unchanged() -> None:
         ("cost_profile", CostProfile),
         ("reliability_profile", ReliabilityProfile),
     ):
-        dumped = getattr(profile, name).model_dump(mode="json")
+        dumped = optional(profile, name).model_dump(mode="json")
         expected = target.model_validate({k: v for k, v in dumped.items() if k in target.model_fields})
-        assert getattr(runtime_profile, name) == expected, name
+        assert optional(runtime_profile, name) == expected, name
 
 
 def test_nt_wb_29_every_unprojected_field_has_a_verified_consumer() -> None:

@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.contracts.acp_metadata_keys import AcpStructuredDataKey
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
 from intergrax.contracts.agent_run_enums import AgentRunStatus, StepNextAction
 from intergrax.contracts.agent_run_trace import AgentRunTrace, AgentStepRecord, AgentStepStatus
 from intergrax.runtime.task.task import TaskResult, TaskState
 from intergrax.runtime.task.task_metadata_keys import TaskResultMetadataKey
+from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
+    terminal_task_result_exposure_no_decision_gate,
+)
+
 from local_workspace_application.serving.evidence_slice import (
     LKW_EVIDENCE_SCHEMA_VERSION,
     build_lkw_evidence_slice,
@@ -143,6 +146,7 @@ def test_attach_lkw_evidence_metadata_from_task_result() -> None:
         task_id="task-1",
         run_id="run-1",
         state=TaskState.COMPLETED,
+        authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
         agent_id="local_search",
         execution_result=AgentExecutionResult(
             agent_id="local_search",

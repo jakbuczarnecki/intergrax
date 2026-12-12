@@ -6,13 +6,13 @@
 from __future__ import annotations
 
 import traceback
+from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any, Iterable, Optional
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
-
 from intergrax.integrations._shared.conformance import (
     assert_conditional_document_store,
     assert_document_store,
@@ -22,28 +22,29 @@ from intergrax.integrations.contracts.document_store import (
     DocumentDataEquality,
     DocumentDataSort,
     DocumentRecord,
+    DocumentStore,
     validate_document_query_limit,
 )
 from intergrax.integrations.providers.document_store.mongodb import bundle as mongodb_bundle
 from intergrax.integrations.providers.document_store.mongodb import integration as mongodb_integration
-from intergrax.integrations.providers.document_store.mongodb.client import MongoCollectionClient
-from intergrax.integrations.providers.document_store.mongodb.integration import (
-    MongoDBDocumentStoreIntegration,
-)
-from intergrax.integrations.providers.document_store.mongodb.opens import (
-    DOCUMENT_KEY_INDEX_KEYS,
-    DOCUMENT_KEY_INDEX_NAME,
-)
 from intergrax.integrations.providers.document_store.mongodb.bundle import (
     MongoDBIntegrationBundle,
     create_mongodb_document_store,
     create_mongodb_document_store_integration,
     create_mongodb_integration,
 )
+from intergrax.integrations.providers.document_store.mongodb.client import MongoCollectionClient
 from intergrax.integrations.providers.document_store.mongodb.config import (
     ENV_MONGODB_DATABASE,
     ENV_MONGODB_URI,
     MongoDBIntegrationConfig,
+)
+from intergrax.integrations.providers.document_store.mongodb.integration import (
+    MongoDBDocumentStoreIntegration,
+)
+from intergrax.integrations.providers.document_store.mongodb.opens import (
+    DOCUMENT_KEY_INDEX_KEYS,
+    DOCUMENT_KEY_INDEX_NAME,
 )
 from intergrax.integrations.providers.document_store.mongodb.register import register_mongodb_integration
 from intergrax.integrations.registry.bootstrap import register_default_integrations, reset_default_integrations_state
@@ -132,7 +133,7 @@ class _FakeCursor:
         rows = self._sorted_rows()
         if self._limit is None:
             return iter(rows)
-        return iter(rows[:self._limit])
+        return iter(rows[: self._limit])
 
 
 def _nested_value(data: dict[str, Any], path: str) -> Any:
@@ -179,14 +180,11 @@ class _FakeCollection:
         if self.create_index_error is not None:
             raise self.create_index_error
         if self.fail_create_index:
-            raise RuntimeError(
-                "duplicate key tenant=secret-tenant "
-                "mongodb://user:password@example.test/private"
-            )
+            raise RuntimeError("duplicate key tenant=secret-tenant mongodb://user:password@example.test/private")
         self.indexes.append((keys, unique, name))
         return name or "index"
 
-    def find_one(self, query: dict[str, Any]) -> Optional[dict[str, Any]]:
+    def find_one(self, query: dict[str, Any]) -> dict[str, Any] | None:
         self.operations.append(("find_one", query))
         if "partition_key" in query and "row_key" in query:
             return self.storage.get((query["partition_key"], query["row_key"]))
@@ -395,9 +393,14 @@ def test_mongodb_config_requires_uri() -> None:
         create_mongodb_document_store(uri="", collection_factory=factory)
 
 
+def _open_store(**kwargs: object) -> DocumentStore:
+    """I/O surface of the catalog entrypoint returned by the factory."""
+    return create_mongodb_document_store(**kwargs).as_document_store()
+
+
 def test_put_and_get_round_trip() -> None:
     factory, collection = _collection_factory()
-    store = create_mongodb_document_store(**_mongodb_config().model_dump(), collection_factory=factory)
+    store = _open_store(**_mongodb_config().model_dump(), collection_factory=factory)
 
     store.put(
         DocumentRecord(
@@ -417,14 +420,14 @@ def test_put_and_get_round_trip() -> None:
 
 def test_get_returns_none_for_missing_row() -> None:
     factory, _ = _collection_factory()
-    store = create_mongodb_document_store(**_mongodb_config().model_dump(), collection_factory=factory)
+    store = _open_store(**_mongodb_config().model_dump(), collection_factory=factory)
 
     assert store.get("tenant-1", "missing") is None
 
 
 def test_delete_removes_row() -> None:
     factory, collection = _collection_factory()
-    store = create_mongodb_document_store(**_mongodb_config().model_dump(), collection_factory=factory)
+    store = _open_store(**_mongodb_config().model_dump(), collection_factory=factory)
     store.put(DocumentRecord(partition_key="t1", row_key="r1", data={"x": 1}))
 
     store.delete("t1", "r1")
@@ -435,7 +438,7 @@ def test_delete_removes_row() -> None:
 
 def test_query_lists_partition_rows() -> None:
     factory, _ = _collection_factory()
-    store = create_mongodb_document_store(**_mongodb_config().model_dump(), collection_factory=factory)
+    store = _open_store(**_mongodb_config().model_dump(), collection_factory=factory)
     store.put(DocumentRecord(partition_key="t1", row_key="a", data={"n": 1}))
     store.put(DocumentRecord(partition_key="t1", row_key="b", data={"n": 2}))
     store.put(DocumentRecord(partition_key="t2", row_key="c", data={"n": 3}))
@@ -448,7 +451,7 @@ def test_query_lists_partition_rows() -> None:
 
 def test_query_with_row_key_prefix() -> None:
     factory, collection = _collection_factory()
-    store = create_mongodb_document_store(**_mongodb_config().model_dump(), collection_factory=factory)
+    store = _open_store(**_mongodb_config().model_dump(), collection_factory=factory)
     store.put(DocumentRecord(partition_key="t1", row_key="2026-05-01", data={}))
     store.put(DocumentRecord(partition_key="t1", row_key="2026-05-02", data={}))
     store.put(DocumentRecord(partition_key="t1", row_key="2026-06-01", data={}))
@@ -463,7 +466,7 @@ def test_query_with_row_key_prefix() -> None:
 
 def test_put_with_ttl_sets_expires_at() -> None:
     factory, collection = _collection_factory()
-    store = create_mongodb_document_store(**_mongodb_config().model_dump(), collection_factory=factory)
+    store = _open_store(**_mongodb_config().model_dump(), collection_factory=factory)
 
     store.put(
         DocumentRecord(
@@ -487,7 +490,7 @@ def test_get_expired_document_returns_none_and_deletes() -> None:
         "data": {"x": 1},
         "expires_at": datetime.now(tz=UTC) - timedelta(seconds=30),
     }
-    store = create_mongodb_document_store(**_mongodb_config().model_dump(), collection_factory=factory)
+    store = _open_store(**_mongodb_config().model_dump(), collection_factory=factory)
 
     assert store.get("t1", "expired") is None
     assert ("t1", "expired") not in collection.storage
@@ -496,7 +499,7 @@ def test_get_expired_document_returns_none_and_deletes() -> None:
 def test_close_closes_underlying_client() -> None:
     factory, _ = _collection_factory()
     fake_client = _FakeMongoClient()
-    store = create_mongodb_document_store(
+    store = _open_store(
         **_mongodb_config().model_dump(),
         collection_factory=factory,
         client=fake_client,
@@ -527,7 +530,7 @@ def test_register_and_resolve_via_profile() -> None:
         IntegrationCategory.DOCUMENT_STORE,
         profile=profile,
         config={**_mongodb_config().model_dump(), "collection_factory": factory},
-    )
+    ).as_document_store()
 
     assert_document_store(store)
     integration = create_mongodb_document_store_integration(
@@ -547,7 +550,7 @@ def test_register_default_integrations_includes_mongodb() -> None:
         IntegrationCategory.DOCUMENT_STORE,
         profile=profile,
         config={**_mongodb_config().model_dump(), "collection_factory": factory},
-    )
+    ).as_document_store()
 
     assert_document_store(store)
     integration = create_mongodb_document_store_integration(client=store, enabled=True)
@@ -581,13 +584,9 @@ def test_open_creates_unique_document_key_index() -> None:
     factory, collection = _collection_factory()
     create_mongodb_document_store(**_mongodb_config().model_dump(), collection_factory=factory)
 
-    assert collection.indexes == [
-        (list(DOCUMENT_KEY_INDEX_KEYS), True, DOCUMENT_KEY_INDEX_NAME)
-    ]
+    assert collection.indexes == [(list(DOCUMENT_KEY_INDEX_KEYS), True, DOCUMENT_KEY_INDEX_NAME)]
     create_ops = [op for op in collection.operations if op[0] == "create_index"]
-    assert create_ops == [
-        ("create_index", list(DOCUMENT_KEY_INDEX_KEYS), True, DOCUMENT_KEY_INDEX_NAME)
-    ]
+    assert create_ops == [("create_index", list(DOCUMENT_KEY_INDEX_KEYS), True, DOCUMENT_KEY_INDEX_NAME)]
 
 
 def test_open_with_injected_collection_creates_unique_index() -> None:
@@ -621,22 +620,13 @@ def test_index_creation_failure_maps_to_safe_configuration_error() -> None:
 
 
 def test_bundle_preserves_compatibility_aliases() -> None:
-    assert (
-        mongodb_bundle.MongoDBDocumentStoreClient
-        is mongodb_integration.MongoDBDocumentStoreClient
-    )
-    assert (
-        mongodb_bundle.MongodbDocumentStoreIntegration
-        is mongodb_integration.MongodbDocumentStoreIntegration
-    )
+    assert mongodb_bundle.MongoDBDocumentStoreClient is mongodb_integration.MongoDBDocumentStoreClient
+    assert mongodb_bundle.MongodbDocumentStoreIntegration is mongodb_integration.MongodbDocumentStoreIntegration
     assert (
         mongodb_bundle.MongodbDocumentStoreIntegrationConfig
         is mongodb_integration.MongodbDocumentStoreIntegrationConfig
     )
-    assert (
-        mongodb_bundle.MongodbDocumentStoreClient
-        is mongodb_integration.MongodbDocumentStoreClient
-    )
+    assert mongodb_bundle.MongodbDocumentStoreClient is mongodb_integration.MongodbDocumentStoreClient
 
 
 def test_put_if_absent_duplicate_key_race_returns_false_without_overwrite() -> None:
@@ -684,7 +674,7 @@ def test_put_if_absent_unknown_update_error_is_reraised() -> None:
 
 def test_put_if_absent_creates_document() -> None:
     factory, collection = _collection_factory()
-    store = create_mongodb_document_store(**_mongodb_config().model_dump(), collection_factory=factory)
+    store = _open_store(**_mongodb_config().model_dump(), collection_factory=factory)
     document = DocumentRecord(partition_key="t1", row_key="r1", data={"v": 1})
 
     assert store.put_if_absent(document) is True
@@ -694,7 +684,7 @@ def test_put_if_absent_creates_document() -> None:
 
 def test_second_put_if_absent_does_not_overwrite() -> None:
     factory, _ = _collection_factory()
-    store = create_mongodb_document_store(**_mongodb_config().model_dump(), collection_factory=factory)
+    store = _open_store(**_mongodb_config().model_dump(), collection_factory=factory)
     first = DocumentRecord(partition_key="t1", row_key="r1", data={"v": 1})
     second = DocumentRecord(partition_key="t1", row_key="r1", data={"v": 2})
 
@@ -707,7 +697,7 @@ def test_second_put_if_absent_does_not_overwrite() -> None:
 
 def test_replace_if_match_updates_current_document() -> None:
     factory, _ = _collection_factory()
-    store = create_mongodb_document_store(**_mongodb_config().model_dump(), collection_factory=factory)
+    store = _open_store(**_mongodb_config().model_dump(), collection_factory=factory)
     expected = DocumentRecord(partition_key="t1", row_key="r1", data={"v": 1})
     replacement = DocumentRecord(partition_key="t1", row_key="r1", data={"v": 2})
     store.put(expected)
@@ -720,7 +710,7 @@ def test_replace_if_match_updates_current_document() -> None:
 
 def test_stale_replace_if_match_returns_false_and_preserves() -> None:
     factory, _ = _collection_factory()
-    store = create_mongodb_document_store(**_mongodb_config().model_dump(), collection_factory=factory)
+    store = _open_store(**_mongodb_config().model_dump(), collection_factory=factory)
     current = DocumentRecord(partition_key="t1", row_key="r1", data={"v": 1})
     stale = DocumentRecord(partition_key="t1", row_key="r1", data={"v": 0})
     replacement = DocumentRecord(partition_key="t1", row_key="r1", data={"v": 2})
@@ -734,7 +724,7 @@ def test_stale_replace_if_match_returns_false_and_preserves() -> None:
 
 def test_delete_if_match_removes_matching_document() -> None:
     factory, _ = _collection_factory()
-    store = create_mongodb_document_store(**_mongodb_config().model_dump(), collection_factory=factory)
+    store = _open_store(**_mongodb_config().model_dump(), collection_factory=factory)
     expected = DocumentRecord(partition_key="t1", row_key="r1", data={"v": 1})
     store.put(expected)
 
@@ -744,7 +734,7 @@ def test_delete_if_match_removes_matching_document() -> None:
 
 def test_stale_delete_if_match_does_not_remove() -> None:
     factory, _ = _collection_factory()
-    store = create_mongodb_document_store(**_mongodb_config().model_dump(), collection_factory=factory)
+    store = _open_store(**_mongodb_config().model_dump(), collection_factory=factory)
     current = DocumentRecord(partition_key="t1", row_key="r1", data={"v": 1})
     stale = DocumentRecord(partition_key="t1", row_key="r1", data={"v": 0})
     store.put(current)
@@ -755,7 +745,7 @@ def test_stale_delete_if_match_does_not_remove() -> None:
 
 def test_closed_store_rejects_conditional_operations() -> None:
     factory, _ = _collection_factory()
-    store = create_mongodb_document_store(**_mongodb_config().model_dump(), collection_factory=factory)
+    store = _open_store(**_mongodb_config().model_dump(), collection_factory=factory)
     document = DocumentRecord(partition_key="t1", row_key="r1", data={"v": 1})
     store.close()
 
@@ -769,7 +759,7 @@ def test_closed_store_rejects_conditional_operations() -> None:
 
 def test_mongodb_store_implements_conditional_document_store() -> None:
     factory, _ = _collection_factory()
-    store = create_mongodb_document_store(**_mongodb_config().model_dump(), collection_factory=factory)
+    store = _open_store(**_mongodb_config().model_dump(), collection_factory=factory)
     assert_document_store(store)
     assert_conditional_document_store(store)
 
@@ -800,7 +790,7 @@ def _seed_partition_rows(
 def test_query_limit_one_with_multiple_rows_returns_next_cursor() -> None:
     factory, collection = _collection_factory()
     _seed_partition_rows(collection, "p1", 2)
-    store = create_mongodb_document_store(**_mongodb_config().model_dump(), collection_factory=factory)
+    store = _open_store(**_mongodb_config().model_dump(), collection_factory=factory)
 
     page = store.query("p1", limit=1)
 
@@ -811,7 +801,7 @@ def test_query_limit_one_with_multiple_rows_returns_next_cursor() -> None:
 def test_query_exact_limit_rows_returns_no_next_cursor() -> None:
     factory, collection = _collection_factory()
     _seed_partition_rows(collection, "p1", 3)
-    store = create_mongodb_document_store(**_mongodb_config().model_dump(), collection_factory=factory)
+    store = _open_store(**_mongodb_config().model_dump(), collection_factory=factory)
 
     page = store.query("p1", limit=3)
 
@@ -822,7 +812,7 @@ def test_query_exact_limit_rows_returns_no_next_cursor() -> None:
 def test_query_limit_plus_one_rows_returns_next_cursor() -> None:
     factory, collection = _collection_factory()
     _seed_partition_rows(collection, "p1", 4)
-    store = create_mongodb_document_store(**_mongodb_config().model_dump(), collection_factory=factory)
+    store = _open_store(**_mongodb_config().model_dump(), collection_factory=factory)
 
     page = store.query("p1", limit=3)
 
@@ -833,7 +823,7 @@ def test_query_limit_plus_one_rows_returns_next_cursor() -> None:
 def test_query_max_limit_exact_rows_returns_no_next_cursor() -> None:
     factory, collection = _collection_factory()
     _seed_partition_rows(collection, "p1", _MAX_QUERY_LIMIT)
-    store = create_mongodb_document_store(**_mongodb_config().model_dump(), collection_factory=factory)
+    store = _open_store(**_mongodb_config().model_dump(), collection_factory=factory)
 
     page = store.query("p1", limit=_MAX_QUERY_LIMIT)
 
@@ -844,7 +834,7 @@ def test_query_max_limit_exact_rows_returns_no_next_cursor() -> None:
 def test_query_max_limit_plus_one_rows_paginates_remaining_row() -> None:
     factory, collection = _collection_factory()
     expected_keys = _seed_partition_rows(collection, "p1", _MAX_QUERY_LIMIT + 1)
-    store = create_mongodb_document_store(**_mongodb_config().model_dump(), collection_factory=factory)
+    store = _open_store(**_mongodb_config().model_dump(), collection_factory=factory)
 
     first_page = store.query("p1", limit=_MAX_QUERY_LIMIT)
     assert len(first_page.documents) == _MAX_QUERY_LIMIT
@@ -861,7 +851,7 @@ def test_query_prefix_cursor_continuation_returns_expected_slice() -> None:
     factory, collection = _collection_factory()
     _seed_partition_rows(collection, "p1", 5, prefix="scope-")
     _seed_partition_rows(collection, "p1", 2, prefix="other-")
-    store = create_mongodb_document_store(**_mongodb_config().model_dump(), collection_factory=factory)
+    store = _open_store(**_mongodb_config().model_dump(), collection_factory=factory)
 
     first_page = store.query("p1", row_key_prefix="scope-", limit=2)
     assert [doc.row_key for doc in first_page.documents] == ["scope-00000", "scope-00001"]
@@ -890,7 +880,7 @@ def test_query_cursor_partition_mismatch_fails_closed() -> None:
     factory, collection = _collection_factory()
     _seed_partition_rows(collection, "p1", 2)
     _seed_partition_rows(collection, "p2", 2)
-    store = create_mongodb_document_store(**_mongodb_config().model_dump(), collection_factory=factory)
+    store = _open_store(**_mongodb_config().model_dump(), collection_factory=factory)
 
     cursor = store.query("p1", limit=1).next_cursor
     assert cursor is not None
@@ -901,7 +891,7 @@ def test_query_cursor_partition_mismatch_fails_closed() -> None:
 
 def test_query_with_data_equalities_and_sort_cursor() -> None:
     factory, collection = _collection_factory()
-    store = create_mongodb_document_store(**_mongodb_config().model_dump(), collection_factory=factory)
+    store = _open_store(**_mongodb_config().model_dump(), collection_factory=factory)
     store.put(
         DocumentRecord(
             partition_key="qual",

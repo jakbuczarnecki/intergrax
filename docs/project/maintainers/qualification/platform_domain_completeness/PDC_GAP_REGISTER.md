@@ -11,12 +11,12 @@
 | PDC-P5-D3 | 6 |
 | PDC-P5-D4 | 9 |
 | PDC-P5-D5 | 15 |
-| PDC-P5-D6 | 13 |
+| PDC-P5-D6 | 12 |
 | PDC-P5-D7 | 7 |
 | PDC-P5-D8 | 17 |
 | PDC-P5-DOC | 11 |
 | PDC-P5-REG | 4 |
-| PDC-P6 | 4 |
+| PDC-P6 | 3 |
 
 ## MCP-SERVER-X
 
@@ -115,7 +115,6 @@
 | PDC-D6-R008 | Critical-action signing falls back to literal 'harness-dev-signing-key' (SEC-BND-05) | INTEGRATION_CORRECTION | tests/qualification/pdc_x/d6 missing signing secret fails closed outside lab | ADR-PDC-06 |
 | PDC-D6-R009 | Credential scope and revocation | ADVERSARIAL_COVERAGE_REQUIRED | tests/qualification/pdc_x/xd_06 revoked credential mid-retry denied | — |
 | PDC-D6-R013 | Tool-input injection guard assert_tool_input_safe has zero consumers | INTEGRATION_CORRECTION | tests/qualification/pdc_x/d6 single tool-input defense path | ADR-PDC-06 |
-| PDC-D6-R014 | Retrieval-poisoning defense must fail closed when the profile is absent (SEC-BND-04) | INTEGRATION_CORRECTION | tests/qualification/pdc_x/d6 missing profile -> filter enforced | ADR-PDC-06 |
 | PDC-D6-R015 | Data exfiltration / propagation across provider boundaries | ADVERSARIAL_COVERAGE_REQUIRED | tests/qualification/pdc_x/d6 tenant data not sent to unapproved provider | — |
 | PDC-D6-R016 | Plugin entry-point admission is structural only (no signature/provenance); agent packages are attested | IMPLEMENTATION_COMPLETION | tests/qualification/pdc_x/d6 unsigned plugin rejected (if in scope) | — |
 | PDC-D6-R020 | Security audit trail is in-memory only (SEC-BND-06) | IMPLEMENTATION_COMPLETION | tests/qualification/pdc_x/d6 audit trail survives restart | ADR-PDC-06 |
@@ -188,4 +187,12 @@
 | PDC-D2-R018 | Compaction never deletes audit evidence | ADVERSARIAL_COVERAGE_REQUIRED | tests/qualification/pdc_x/xd_09 evidence survives compaction | — |
 | PDC-D6-R019 | Cross-tenant negative tests across D1-D8 | ADVERSARIAL_COVERAGE_REQUIRED | tests/qualification/pdc_x/xd_02, xd_06, xd_10 | — |
 | PDC-D7-R014 | Graceful worker shutdown with host drain | ADVERSARIAL_COVERAGE_REQUIRED | tests/qualification/pdc_x/xd_05 drain + lease release | — |
-| PDC-D8-R019 | Compaction never deletes evidence artifacts (same invariant as PDC-D2-R018) | ADVERSARIAL_COVERAGE_REQUIRED | tests/qualification/pdc_x/xd_09 | PDC-D2-R018 |
+
+## Shared obligations
+
+Recorded under two requirement IDs with one test; listed and counted only under the owner ID.
+
+| Alias ID | Counted under | Alias depends on |
+| --- | --- | --- |
+| PDC-D6-R014 | PDC-D2-R008 | ADR-PDC-06 |
+| PDC-D8-R019 | PDC-D2-R018 | PDC-D2-R018 |

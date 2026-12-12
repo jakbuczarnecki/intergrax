@@ -6,19 +6,20 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Awaitable, Callable, List, Optional, cast
-
-from intergrax.contracts.runtime_event_metric import RuntimeEventMetricScope
+from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 from intergrax.contracts.agent_execution_result import (
     AgentExecutionResult,
     AgentExecutionStatus,
 )
-from intergrax.contracts.attempt_lifecycle import AttemptLifecycleError
-from intergrax.runtime.execution.attempt_lifecycle.durability_policy import (
-    DURABLE_ATTEMPT_LIFECYCLE_REQUIRED_MSG,
+from intergrax.contracts.agent_execution_validation_engine import (
+    AgentExecutionValidationEnginePort,
 )
+from intergrax.contracts.attempt_lifecycle import AttemptLifecycleError
+from intergrax.contracts.decision_flow_gate import DecisionFlowResult
+from intergrax.contracts.decision_revision import DecisionRevisionDisposition
 from intergrax.contracts.execution_identity import (
     AttemptId,
     RunId,
@@ -26,60 +27,24 @@ from intergrax.contracts.execution_identity import (
     require_active_execution_identity,
 )
 from intergrax.contracts.execution_phase import ExecutionPhase
+from intergrax.contracts.execution_retry import (
+    ExecutionFailureKind,
+    ExecutionRetryEligibilityRequest,
+)
+from intergrax.contracts.governed_continuation_correlation import ContinuationReason
+from intergrax.contracts.runtime_event_metric import RuntimeEventMetricScope
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.cancellation.coordinator import (
     CANCELLATION_REASON_KEY,
     CancellationCoordinator,
 )
-from intergrax.runtime.events.runtime_event import RuntimeEventType
-from intergrax.runtime.human.request_contract import (
-    HumanTimeoutCoordinator,
-    human_request_event_payload,
-)
-from intergrax.runtime.nexus.orchestration.internal_continuation_orchestration import (
-    InternalOrchestrationContinuation,
-    establish_canonical_hitl_pause,
-    execution_continuation_identity_for_task,
-    require_internal_hitl_continuation,
-    resolve_continuation_id_for_execution,
-)
-from intergrax.contracts.governed_continuation_correlation import ContinuationReason
-from intergrax.runtime.nexus.orchestration.task_events import NexusRuntimeEventPublisher
-from intergrax.runtime.long_running.coordinator import LongRunningCoordinator
-from intergrax.runtime.nexus.execution.execution_graph import (
-    ExecutionGraph,
-    ExecutionNodeStatus,
-)
-from intergrax.runtime.nexus.execution.graph_executor import GraphExecutor
-from intergrax.runtime.nexus.orchestration.graph_trace_callbacks import (
-    GraphTraceCallbacks,
-)
-from intergrax.runtime.observability.qualification_runtime_trace import (
-    DeferredPersistedTraceFinalize,
-)
-from intergrax.runtime.nexus.orchestration.hitl_runner import NexusHitlRunner
-from intergrax.runtime.nexus.orchestration.internal_finish_task_fn import (
-    NexusFinishTaskFn,
-)
-from intergrax.runtime.nexus.planning.task_planner import NexusPlan
-from intergrax.runtime.nexus.response.final_response_composer import (
-    FinalResponseComposer,
-)
-from intergrax.runtime.nexus.errors.error_codes import RuntimeErrorCode
-from intergrax.runtime.nexus.retry.coordinator import RetryCoordinator
-from intergrax.runtime.nexus.retry.retry_engine import (
-    RetryPolicy,
-    RetryRecord,
-    _resilience_policy_from_task,
-)
-from intergrax.contracts.agent_execution_validation_engine import (
-    AgentExecutionValidationEnginePort,
-)
-from intergrax.runtime.nexus.validation.validation_engine import NexusValidationEngine
 from intergrax.runtime.decision_flow import DecisionFlowHostAction, DecisionFlowScope
-from intergrax.contracts.execution_retry import (
-    ExecutionFailureKind,
-    ExecutionRetryEligibilityRequest,
+from intergrax.runtime.events.runtime_event import RuntimeEventType
+from intergrax.runtime.execution.active_execution_budget import (
+    peek_active_execution_global_deadline_monotonic,
+)
+from intergrax.runtime.execution.attempt_lifecycle.durability_policy import (
+    DURABLE_ATTEMPT_LIFECYCLE_REQUIRED_MSG,
 )
 from intergrax.runtime.execution.attempt_lifecycle.service import (
     AttemptLifecycleService,
@@ -89,8 +54,47 @@ from intergrax.runtime.execution.execution_terminal.service import (
 )
 from intergrax.runtime.execution.retry.classification import classify_execution_failure
 from intergrax.runtime.execution.retry.service import ExecutionAttemptRetryService
-from intergrax.runtime.execution.active_execution_budget import (
-    peek_active_execution_global_deadline_monotonic,
+from intergrax.runtime.human.request_contract import (
+    HumanTimeoutCoordinator,
+    human_request_event_payload,
+)
+from intergrax.runtime.long_running.coordinator import LongRunningCoordinator
+from intergrax.runtime.nexus.errors.error_codes import RuntimeErrorCode
+from intergrax.runtime.nexus.execution.execution_graph import (
+    ExecutionGraph,
+    ExecutionNode,
+    ExecutionNodeStatus,
+)
+from intergrax.runtime.nexus.execution.graph_executor import (
+    GraphExecutor,
+)
+from intergrax.runtime.nexus.orchestration.graph_trace_callbacks import (
+    GraphTraceCallbacks,
+)
+from intergrax.runtime.nexus.orchestration.hitl_runner import NexusHitlRunner
+from intergrax.runtime.nexus.orchestration.internal_continuation_orchestration import (
+    InternalOrchestrationContinuation,
+    establish_canonical_hitl_pause,
+    execution_continuation_identity_for_task,
+    require_internal_hitl_continuation,
+    resolve_continuation_id_for_execution,
+)
+from intergrax.runtime.nexus.orchestration.internal_finish_task_fn import (
+    NexusFinishTaskFn,
+)
+from intergrax.runtime.nexus.orchestration.task_events import NexusRuntimeEventPublisher
+from intergrax.runtime.nexus.planning.task_planner import NexusPlan
+from intergrax.runtime.nexus.response.final_response_composer import (
+    FinalResponseComposer,
+)
+from intergrax.runtime.nexus.retry.coordinator import RetryCoordinator
+from intergrax.runtime.nexus.retry.retry_engine import (
+    RetryPolicy,
+    RetryRecord,
+    _resilience_policy_from_task,
+)
+from intergrax.runtime.observability.qualification_runtime_trace import (
+    DeferredPersistedTraceFinalize,
 )
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task, TaskResult, TaskState
@@ -109,6 +113,16 @@ FinalizeFn = Callable[..., Awaitable[None]]
 CheckpointFn = Callable[..., Awaitable[None]]
 
 NODE_VALIDATION_ERRORS_METADATA_KEY = "node_validation_errors"
+
+
+@runtime_checkable
+class _NodePartialVerifying(Protocol):
+    verify_node_partial: bool
+
+
+@runtime_checkable
+class _GraphFinalVerifying(Protocol):
+    verify_graph_final: bool
 
 
 def graph_failure_validation_errors(
@@ -134,13 +148,13 @@ def graph_failure_validation_errors(
 class GraphPhaseOutcome:
     """Result of the graph execution phase; ``early_result`` short-circuits NexusLoop."""
 
-    early_result: Optional[TaskResult] = None
-    executions: List[AgentExecutionResult] | None = None
-    retry_records: List[RetryRecord] | None = None
-    graph: Optional[ExecutionGraph] = None
-    plan: Optional[NexusPlan] = None
-    final_validation: Optional[ValidationResult] = None
-    deferred_persisted_trace_finalize: Optional["DeferredPersistedTraceFinalize"] = None
+    early_result: TaskResult | None = None
+    executions: list[AgentExecutionResult] | None = None
+    retry_records: list[RetryRecord] | None = None
+    graph: ExecutionGraph | None = None
+    plan: NexusPlan | None = None
+    final_validation: ValidationResult | None = None
+    deferred_persisted_trace_finalize: DeferredPersistedTraceFinalize | None = None
     graph_final_decision_evaluated: bool = False
 
 
@@ -219,9 +233,7 @@ class NexusGraphRunner:
     ) -> AttemptId | None:
         attempt_number = self._current_attempt_number(task, run_id)
         resilience_policy = _resilience_policy_from_task(task)
-        max_attempts = (
-            resilience_policy.max_attempts if resilience_policy is not None else 3
-        )
+        max_attempts = resilience_policy.max_attempts if resilience_policy is not None else 3
         retry_service = self._attempt_retry_service()
         backoff = retry_service.compute_backoff(
             attempt_number=attempt_number,
@@ -259,7 +271,7 @@ class NexusGraphRunner:
     async def _finalize_or_defer_persisted_trace(
         self,
         trace_emitter: TaskTraceEmitter,
-        executions: List[AgentExecutionResult],
+        executions: list[AgentExecutionResult],
         *,
         task: Task,
         hold_persisted_trace_finalize: bool,
@@ -297,11 +309,7 @@ class NexusGraphRunner:
     ) -> GraphPhaseOutcome:
         callbacks = GraphTraceCallbacks(task=task, trace_emitter=trace_emitter)
         runtime_diagnostic_port = callbacks.runtime_diagnostic_trace_port()
-        retry_codes = (
-            frozenset({RuntimeErrorCode.VALIDATION_ERROR})
-            if self.max_run_retries > 0
-            else frozenset()
-        )
+        retry_codes = frozenset({RuntimeErrorCode.VALIDATION_ERROR}) if self.max_run_retries > 0 else frozenset()
         coordinator = RetryCoordinator(
             max_run_retries=self.max_run_retries,
             retry_run_on=retry_codes,
@@ -337,9 +345,7 @@ class NexusGraphRunner:
                 expected_attempt_id=attempt_id,
             )
             if new_attempt_id is None:
-                raise RuntimeError(
-                    "attempt lifecycle transition failed for agent retry"
-                )
+                raise RuntimeError("attempt lifecycle transition failed for agent retry")
             await self.events.publish(
                 RetryCoordinator.build_started_event(
                     task,
@@ -353,8 +359,8 @@ class NexusGraphRunner:
             )
 
         run_attempt = 0
-        executions: List[AgentExecutionResult] = []
-        retry_records: List[RetryRecord] = []
+        executions: list[AgentExecutionResult] = []
+        retry_records: list[RetryRecord] = []
         graph_cancelled = False
         while True:
             (
@@ -372,9 +378,7 @@ class NexusGraphRunner:
                 runtime_diagnostic_trace_port=runtime_diagnostic_port,
             )
             retry_records.extend(attempt_retries)
-            failed_nodes = [
-                n.node_id for n in graph.nodes if n.status == ExecutionNodeStatus.FAILED
-            ]
+            failed_nodes = [n.node_id for n in graph.nodes if n.status == ExecutionNodeStatus.FAILED]
             if not failed_nodes or graph_cancelled:
                 break
             if not coordinator.should_retry_run(
@@ -417,45 +421,19 @@ class NexusGraphRunner:
                     node.status = ExecutionNodeStatus.PENDING
                     node.execution_result = None
 
-        if graph_cancelled or CancellationCoordinator.is_requested(task.metadata):
-            return await self._handle_cancellation(
-                task,
-                plan=plan,
-                graph=graph,
-                executions=executions,
-                retry_records=retry_records,
-                lifecycle=lifecycle,
-                trace_emitter=trace_emitter,
-                runtime_event_metric_scope=runtime_event_metric_scope,
-            )
-
-        if executions and executions[-1].status == AgentExecutionStatus.NEEDS_INPUT:
-            return await self._handle_needs_input(
-                task,
-                plan=plan,
-                graph=graph,
-                executions=executions,
-                retry_records=retry_records,
-                lifecycle=lifecycle,
-                trace_emitter=trace_emitter,
-                runtime_event_metric_scope=runtime_event_metric_scope,
-            )
-
-        failed_nodes = [
-            n.node_id for n in graph.nodes if n.status == ExecutionNodeStatus.FAILED
-        ]
-        if failed_nodes:
-            return await self._handle_graph_failure(
-                task,
-                plan=plan,
-                graph=graph,
-                executions=executions,
-                retry_records=retry_records,
-                failed_nodes=failed_nodes,
-                lifecycle=lifecycle,
-                trace_emitter=trace_emitter,
-                runtime_event_metric_scope=runtime_event_metric_scope,
-            )
+        early = await self._handle_graph_pass_outcome(
+            task,
+            plan=plan,
+            graph=graph,
+            executions=executions,
+            retry_records=retry_records,
+            graph_cancelled=graph_cancelled,
+            lifecycle=lifecycle,
+            trace_emitter=trace_emitter,
+            runtime_event_metric_scope=runtime_event_metric_scope,
+        )
+        if early is not None:
+            return early
 
         lifecycle.transition(task, TaskState.VALIDATING)
         final_validation = ValidationResult(valid=True)
@@ -463,13 +441,9 @@ class NexusGraphRunner:
             final_agent = self.registry.get(executions[-1].agent_id)
             final_contract = final_agent.get_contract()
             active_run_id, active_attempt_id = require_active_execution_identity()
-            if (
-                self.decision_flow_gate is not None
-                and self.decision_flow_gate.supports_scope(
-                    DecisionFlowScope.GRAPH_FINAL
-                )
+            if self.decision_flow_gate is not None and self.decision_flow_gate.supports_scope(
+                DecisionFlowScope.GRAPH_FINAL
             ):
-                from intergrax.runtime.decision_flow import DecisionFlowResult
                 from intergrax.runtime.decision_flow_host import (
                     agent_execution_decision_context,
                     agent_execution_identity_seed,
@@ -489,15 +463,81 @@ class NexusGraphRunner:
                     namespace="graph.final",
                     subject=graph.graph_id,
                 )
-                flow_request = build_agent_execution_flow_request(
-                    execution=executions[-1],
-                    identity_seed=identity_seed,
-                    flow_scope=DecisionFlowScope.GRAPH_FINAL,
-                )
-                flow_result = await evaluate_agent_execution_flow(
-                    self.decision_flow_gate,
-                    flow_request,
-                )
+                # Safety cap only: the gate counts revisions and returns EXHAUSTED.
+                safety_cap = self.decision_flow_gate.capabilities.revision_policy.max_revisions
+                revision_passes = 0
+                revision_unmatched = False
+                flow_results: list[DecisionFlowResult[AgentExecutionResult]] = []
+                flow_result: DecisionFlowResult[AgentExecutionResult] | None = None
+                while True:
+                    flow_request = build_agent_execution_flow_request(
+                        execution=executions[-1],
+                        identity_seed=identity_seed,
+                        flow_scope=DecisionFlowScope.GRAPH_FINAL,
+                        revision_of=flow_result,
+                    )
+                    flow_result = await evaluate_agent_execution_flow(
+                        self.decision_flow_gate,
+                        flow_request,
+                    )
+                    flow_results.append(flow_result)
+                    if not (
+                        flow_result.host_action is DecisionFlowHostAction.BLOCK
+                        and flow_result.revision_decision is not None
+                        and flow_result.revision_decision.disposition is DecisionRevisionDisposition.ALLOWED
+                        and revision_passes < safety_cap
+                    ):
+                        break
+                    final_node = next(
+                        (n for n in graph.nodes if n.execution_result is executions[-1]),
+                        None,
+                    )
+                    if final_node is None:
+                        # Fail closed: no node matches the judged result, so the
+                        # non-terminal ALLOWED verdict is blocked and not exposed.
+                        revision_unmatched = True
+                        break
+                    revision_passes += 1
+                    rerun = await self._rerun_final_node_for_decision_revision(
+                        task,
+                        plan=plan,
+                        graph=graph,
+                        final_node=final_node,
+                        flow_result=flow_result,
+                        retry_records=retry_records,
+                        callbacks=callbacks,
+                        runtime_diagnostic_port=runtime_diagnostic_port,
+                        on_retry=on_retry,
+                    )
+                    rerun_executions, rerun_cancelled = rerun
+                    executions = [
+                        *(e for e in executions[:-1]),
+                        *rerun_executions,
+                    ]
+                    early = await self._handle_graph_pass_outcome(
+                        task,
+                        plan=plan,
+                        graph=graph,
+                        executions=executions,
+                        retry_records=retry_records,
+                        graph_cancelled=rerun_cancelled,
+                        lifecycle=lifecycle,
+                        trace_emitter=trace_emitter,
+                        runtime_event_metric_scope=runtime_event_metric_scope,
+                    )
+                    if early is not None:
+                        # Terminal path: keep already evaluated passes visible.
+                        session = self.decision_exposure_session
+                        if session is not None:
+                            from intergrax.runtime.nexus.orchestration.nexus_decision_exposure import (
+                                NexusDecisionExposureRunSession,
+                            )
+
+                            if type(session) is NexusDecisionExposureRunSession:
+                                session.graph_final_flow_results.extend(flow_results)
+                        return early
+                    if not rerun_executions:
+                        break
                 if self.decision_exposure_session is not None:
                     from intergrax.runtime.nexus.orchestration.nexus_decision_exposure import (
                         NexusDecisionExposureRunSession,
@@ -506,11 +546,13 @@ class NexusGraphRunner:
 
                     session = self.decision_exposure_session
                     if type(session) is NexusDecisionExposureRunSession:
-                        append_graph_decision_flow_exposure_candidate(
-                            session,
-                            flow_result=cast(DecisionFlowResult[object], flow_result),
-                            identity_seed=identity_seed,
-                        )
+                        session.graph_final_flow_results.extend(flow_results)
+                        if not revision_unmatched:
+                            append_graph_decision_flow_exposure_candidate(
+                                session,
+                                flow_result=flow_result,
+                                identity_seed=identity_seed,
+                            )
                 if flow_result.host_action is DecisionFlowHostAction.PENDING_HUMAN:
                     executions[-1] = executions[-1].model_copy(
                         update={"status": AgentExecutionStatus.NEEDS_INPUT},
@@ -525,9 +567,7 @@ class NexusGraphRunner:
                         trace_emitter=trace_emitter,
                         runtime_event_metric_scope=runtime_event_metric_scope,
                     )
-                final_validation = decision_flow_result_to_validation_result(
-                    flow_result
-                )
+                final_validation = decision_flow_result_to_validation_result(flow_result)
             else:
                 final_validation = self.validation_engine.validate(
                     executions[-1],
@@ -538,9 +578,7 @@ class NexusGraphRunner:
 
         if not final_validation.valid:
             lifecycle.transition(task, TaskState.FAILED)
-        elif len(executions) > 1 and not all(
-            e.status == AgentExecutionStatus.COMPLETED for e in executions
-        ):
+        elif len(executions) > 1 and not all(e.status == AgentExecutionStatus.COMPLETED for e in executions):
             policy = _resilience_policy_from_task(task)
             if policy is not None and not policy.allow_partial_result:
                 lifecycle.transition(task, TaskState.FAILED)
@@ -583,8 +621,8 @@ class NexusGraphRunner:
         *,
         plan: NexusPlan,
         graph: ExecutionGraph,
-        executions: List[AgentExecutionResult],
-        retry_records: List[RetryRecord],
+        executions: list[AgentExecutionResult],
+        retry_records: list[RetryRecord],
         lifecycle: TaskLifecycle,
         trace_emitter: TaskTraceEmitter,
         runtime_event_metric_scope: RuntimeEventMetricScope,
@@ -625,14 +663,101 @@ class NexusGraphRunner:
         )
         return GraphPhaseOutcome(early_result=early)
 
+    async def _handle_graph_pass_outcome(
+        self,
+        task: Task,
+        *,
+        plan: NexusPlan,
+        graph: ExecutionGraph,
+        executions: list[AgentExecutionResult],
+        retry_records: list[RetryRecord],
+        graph_cancelled: bool,
+        lifecycle: TaskLifecycle,
+        trace_emitter: TaskTraceEmitter,
+        runtime_event_metric_scope: RuntimeEventMetricScope,
+    ) -> GraphPhaseOutcome | None:
+        """Cancellation, NEEDS_INPUT and failed-node handling shared by every graph pass."""
+        if graph_cancelled or CancellationCoordinator.is_requested(task.metadata):
+            return await self._handle_cancellation(
+                task,
+                plan=plan,
+                graph=graph,
+                executions=executions,
+                retry_records=retry_records,
+                lifecycle=lifecycle,
+                trace_emitter=trace_emitter,
+                runtime_event_metric_scope=runtime_event_metric_scope,
+            )
+        if executions and executions[-1].status == AgentExecutionStatus.NEEDS_INPUT:
+            return await self._handle_needs_input(
+                task,
+                plan=plan,
+                graph=graph,
+                executions=executions,
+                retry_records=retry_records,
+                lifecycle=lifecycle,
+                trace_emitter=trace_emitter,
+                runtime_event_metric_scope=runtime_event_metric_scope,
+            )
+        failed_nodes = [n.node_id for n in graph.nodes if n.status == ExecutionNodeStatus.FAILED]
+        if failed_nodes:
+            return await self._handle_graph_failure(
+                task,
+                plan=plan,
+                graph=graph,
+                executions=executions,
+                retry_records=retry_records,
+                failed_nodes=failed_nodes,
+                lifecycle=lifecycle,
+                trace_emitter=trace_emitter,
+                runtime_event_metric_scope=runtime_event_metric_scope,
+            )
+        return None
+
+    async def _rerun_final_node_for_decision_revision(
+        self,
+        task: Task,
+        *,
+        plan: NexusPlan,
+        graph: ExecutionGraph,
+        final_node: ExecutionNode,
+        flow_result: DecisionFlowResult[AgentExecutionResult],
+        retry_records: list[RetryRecord],
+        callbacks: GraphTraceCallbacks,
+        runtime_diagnostic_port: Any,
+        on_retry: Any,
+    ) -> tuple[list[AgentExecutionResult], bool]:
+        """Re-run only the judged node with Decision challenge findings as ``critic_feedback``."""
+        feedback = [
+            record.challenge.finding.message
+            for record in flow_result.verification_result.stage_records
+            if record.challenge is not None
+        ] or [flow_result.authority_reason or "decision_revision_required"]
+        final_node.metadata["critic_feedback"] = feedback
+        try:
+            new_executions, attempt_retries, _graph, cancelled = await self.graph_executor.execute_node_revision(
+                graph,
+                task,
+                final_node,
+                plan_criteria=plan.validation_criteria,
+                on_retry=on_retry,
+                on_node_start=callbacks.on_node_start,
+                on_node_complete=callbacks.on_node_complete,
+                runtime_diagnostic_trace_port=runtime_diagnostic_port,
+            )
+        finally:
+            final_node.metadata.pop("critic_feedback", None)
+        retry_records.extend(attempt_retries)
+        return new_executions, cancelled
+
     async def _handle_needs_input(
         self,
         task: Task,
         *,
         plan: NexusPlan,
         graph: ExecutionGraph,
-        executions: List[AgentExecutionResult],
-        retry_records: List[RetryRecord],
+        executions: list[AgentExecutionResult],
+        retry_records: list[RetryRecord],
         lifecycle: TaskLifecycle,
         trace_emitter: TaskTraceEmitter,
         runtime_event_metric_scope: RuntimeEventMetricScope,
@@ -664,9 +789,7 @@ class NexusGraphRunner:
         )
         if hook_failure is not None:
             if isinstance(trace_emitter, PersistingTaskTraceEmitter):
-                await self.finalize_trace(
-                    trace_emitter, executions, task_id=task.task_id
-                )
+                await self.finalize_trace(trace_emitter, executions, task_id=task.task_id)
             return GraphPhaseOutcome(early_result=hook_failure)
         self.graph_executor.sync_execution_tree_into_task(task)
         hitl = require_internal_hitl_continuation(self.hitl_continuation)
@@ -690,18 +813,13 @@ class NexusGraphRunner:
             raise RuntimeError("human_request required for graph HITL pause")
         HumanTimeoutCoordinator.attach_to_task(task, human_request)
         pause_record = task.runtime.governance.pause_record
-        if (
-            pause_record is not None
-            and pause_record.human_request_id == human_request.request_id
-        ):
+        if pause_record is not None and pause_record.human_request_id == human_request.request_id:
             pause_id = pause_record.pause_id
         else:
             pause_id = f"pause_{human_request.request_id}"
         governed = human_request.governed_continuation
         continuation_id = resolve_continuation_id_for_execution(paused)
-        reason = (
-            governed.reason if governed is not None else ContinuationReason.COMPLIANCE
-        )
+        reason = governed.reason if governed is not None else ContinuationReason.COMPLIANCE
         establish_canonical_hitl_pause(
             task,
             identity=identity,
@@ -755,9 +873,9 @@ class NexusGraphRunner:
         *,
         plan: NexusPlan,
         graph: ExecutionGraph,
-        executions: List[AgentExecutionResult],
-        retry_records: List[RetryRecord],
-        failed_nodes: List[str],
+        executions: list[AgentExecutionResult],
+        retry_records: list[RetryRecord],
+        failed_nodes: list[str],
         lifecycle: TaskLifecycle,
         trace_emitter: TaskTraceEmitter,
         runtime_event_metric_scope: RuntimeEventMetricScope,
@@ -807,8 +925,8 @@ def _build_critic_trace_emitter(
     """Build verification trace emitter from hook flags and active run identity."""
     if hooks is None:
         return None
-    verify_node_partial = bool(getattr(hooks, "verify_node_partial", False))
-    verify_graph_final = bool(getattr(hooks, "verify_graph_final", False))
+    verify_node_partial = isinstance(hooks, _NodePartialVerifying) and bool(hooks.verify_node_partial)
+    verify_graph_final = isinstance(hooks, _GraphFinalVerifying) and bool(hooks.verify_graph_final)
     if not verify_node_partial and not verify_graph_final:
         return None
     active_run_id, _ = require_active_execution_identity()

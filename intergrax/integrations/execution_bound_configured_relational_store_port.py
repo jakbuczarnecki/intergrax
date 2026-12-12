@@ -12,12 +12,6 @@ from intergrax.contracts.execution_integration_configuration_provenance_requirem
     ExecutionIntegrationConfigurationProvenanceRequirementCommitPort,
     ExecutionIntegrationConfigurationProvenanceRequirementCommitStatus,
 )
-from intergrax.integrations.contracts.execution_integration_configuration_pin_record import (
-    ExecutionIntegrationConfigurationRequirementRecoveryStaging,
-)
-from intergrax.integrations.execution_integration_configuration_requirement_fact import (
-    build_requirement_fact_from_pin_record,
-)
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.contracts.configured_relational_store_execution import (
     ConfiguredRelationalStoreExecutionPort,
@@ -36,6 +30,12 @@ from intergrax.integrations.contracts.relational_store import RelationalStore
 from intergrax.integrations.execution_bound_integration_resolution import (
     ExecutionBoundIntegrationResolution,
     ExecutionBoundIntegrationResolutionRequest,
+)
+from intergrax.integrations.execution_integration_configuration_pin_reconciliation import (
+    CandidateStaging,
+)
+from intergrax.integrations.execution_integration_configuration_requirement_fact import (
+    build_requirement_fact_from_pin_record,
 )
 from intergrax.integrations.relational_store_execution_adapter import (
     RelationalStoreExecutionAdapter,
@@ -70,12 +70,8 @@ class ExecutionBoundConfiguredRelationalStorePort(ConfiguredRelationalStoreExecu
         resolution: ExecutionBoundIntegrationResolution,
         integration_profile: IntegrationProfile | None = None,
         catalog_slug: str | None = None,
-        requirement_recovery_staging: (
-            ExecutionIntegrationConfigurationRequirementRecoveryStaging | None
-        ) = None,
-        requirement_commit_port: (
-            ExecutionIntegrationConfigurationProvenanceRequirementCommitPort | None
-        ) = None,
+        requirement_recovery_staging: CandidateStaging = None,
+        requirement_commit_port: (ExecutionIntegrationConfigurationProvenanceRequirementCommitPort | None) = None,
         require_configured_adopted_requirement_evidence: bool = False,
     ) -> None:
         self._tenant_id = tenant_id
@@ -86,9 +82,7 @@ class ExecutionBoundConfiguredRelationalStorePort(ConfiguredRelationalStoreExecu
         self._catalog_slug = catalog_slug
         self._requirement_recovery_staging = requirement_recovery_staging
         self._requirement_commit_port = requirement_commit_port
-        self._require_configured_adopted_requirement_evidence = (
-            require_configured_adopted_requirement_evidence
-        )
+        self._require_configured_adopted_requirement_evidence = require_configured_adopted_requirement_evidence
         self._typed_adapter: RelationalStoreExecutionAdapter | None = None
         self._init_failed = False
         self._init_lock = threading.Lock()
@@ -160,10 +154,7 @@ class ExecutionBoundConfiguredRelationalStorePort(ConfiguredRelationalStoreExecu
             commit_result = self._requirement_commit_port.commit_configured_adopted_requirement(
                 fact,
             )
-            if (
-                commit_result.status
-                is not ExecutionIntegrationConfigurationProvenanceRequirementCommitStatus.COMMITTED
-            ):
+            if commit_result.status is not ExecutionIntegrationConfigurationProvenanceRequirementCommitStatus.COMMITTED:
                 raise ExecutionIntegrationConfigurationAdoptionError(
                     ExecutionIntegrationConfigurationAdoptionFailureReason.EFFECTIVE_PROVIDER_IDENTITY_UNAVAILABLE,
                     detail="requirement spine commit unavailable",

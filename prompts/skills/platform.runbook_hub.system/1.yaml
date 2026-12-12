@@ -1,0 +1,19 @@
+id: platform.runbook_hub.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill platform.runbook_hub: Platform hub: skill resolve, agent roster, and retrieval.
+        Tools of this skill: skill.resolve, agent.list_agents, rag.retrieve. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - platform
+  description: "Pinned instruction of skill platform.runbook_hub"

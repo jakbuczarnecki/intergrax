@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from intergrax.context.contracts import ContextAuthorityClass
+from intergrax.context.contracts import ContextAuthorityClass, ContextProviderDescriptor
 
 BUILTIN_TRUSTED_PROVIDER_AUTHORITY: dict[str, ContextAuthorityClass] = {
     "builtin.system_instructions": ContextAuthorityClass.SYSTEM_CONTEXT,
@@ -26,3 +26,11 @@ BUILTIN_TRUSTED_PROVIDER_AUTHORITY: dict[str, ContextAuthorityClass] = {
 def trusted_authority_for_provider_id(provider_id: str) -> ContextAuthorityClass | None:
     normalized = provider_id.strip().lower()
     return BUILTIN_TRUSTED_PROVIDER_AUTHORITY.get(normalized)
+
+
+def is_host_bound_provider(descriptor: ContextProviderDescriptor) -> bool:
+    """True only for a built-in provider whose id is bound to system-context authority."""
+    return (
+        descriptor.origin == "builtin"
+        and trusted_authority_for_provider_id(descriptor.provider_id) is ContextAuthorityClass.SYSTEM_CONTEXT
+    )

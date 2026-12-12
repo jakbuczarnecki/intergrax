@@ -5,10 +5,10 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, List
+from typing import Any
 
-from intergrax.contracts.context_assembly import ContextSummaryTier, TaskContextAssemblyOptions
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
+from intergrax.contracts.context_assembly import ContextSummaryTier, TaskContextAssemblyOptions
 from intergrax.runtime.nexus.context.context_models import (
     ContextProvenance,
     ContextSourceType,
@@ -27,9 +27,9 @@ def bridge_shared_context_reads(
     shared: SharedTaskContext,
     node: ExecutionNode,
     policy: TaskContextAssemblyOptions,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Select relevant ``SharedTaskContext`` entries for the current graph node."""
-    reads: Dict[str, Any] = {}
+    reads: dict[str, Any] = {}
     for dep_id in node.depends_on:
         if dep_id in shared.structured_outputs:
             reads[dep_id] = dict(shared.structured_outputs[dep_id])
@@ -40,24 +40,21 @@ def bridge_shared_context_reads(
                 reads[key] = dict(value)
 
     if policy.include_shared_artifacts and shared.artifacts:
-        reads["artifacts"] = {
-            label: artifact.model_dump(mode="json")
-            for label, artifact in shared.artifacts.items()
-        }
+        reads["artifacts"] = {label: artifact.model_dump(mode="json") for label, artifact in shared.artifacts.items()}
 
     return reads
 
 
 def collect_dependency_records(
     node: ExecutionNode,
-    prior_outputs: Dict[str, AgentExecutionResult],
+    prior_outputs: dict[str, AgentExecutionResult],
     *,
     policy: TaskContextAssemblyOptions,
     shared_version: int,
-) -> tuple[List[PriorOutputRecord], List[str], List[ContextProvenance]]:
-    records: List[PriorOutputRecord] = []
-    evidence: List[str] = []
-    provenance: List[ContextProvenance] = []
+) -> tuple[list[PriorOutputRecord], list[str], list[ContextProvenance]]:
+    records: list[PriorOutputRecord] = []
+    evidence: list[str] = []
+    provenance: list[ContextProvenance] = []
 
     dependency_ids = list(node.depends_on[: policy.max_prior_entries])
     if (
@@ -94,11 +91,11 @@ def collect_dependency_records(
 
 
 def provenance_for_shared_reads(
-    shared_reads: Dict[str, Any],
+    shared_reads: dict[str, Any],
     *,
     shared_version: int,
-) -> List[ContextProvenance]:
-    entries: List[ContextProvenance] = []
+) -> list[ContextProvenance]:
+    entries: list[ContextProvenance] = []
     for key in shared_reads:
         if key == "artifacts":
             entries.append(
@@ -131,9 +128,9 @@ def compose_agent_message(
     task: Task,
     *,
     node: ExecutionNode,
-    records: List[PriorOutputRecord],
-    evidence: List[str],
-    shared_reads: Dict[str, Any],
+    records: list[PriorOutputRecord],
+    evidence: list[str],
+    shared_reads: dict[str, Any],
     policy: TaskContextAssemblyOptions,
 ) -> str:
     base = task.message or ""
@@ -144,7 +141,7 @@ def compose_agent_message(
     if policy.summary_tier == ContextSummaryTier.MINIMAL:
         if not records and not shared_reads:
             return base
-        refs: List[str] = []
+        refs: list[str] = []
         for record in records:
             refs.append(f"{record.node_id}({record.agent_id})")
         for key in shared_reads:
@@ -163,14 +160,10 @@ def compose_agent_message(
     if not prior_text:
         return base
 
-    return (
-        f"{base}\n\n--- prior agent outputs ---\n{prior_text}"
-        if base.strip()
-        else prior_text
-    )
+    return f"{base}\n\n--- prior agent outputs ---\n{prior_text}" if base.strip() else prior_text
 
 
-def prior_outputs_dict(records: List[PriorOutputRecord]) -> Dict[str, Any]:
+def prior_outputs_dict(records: list[PriorOutputRecord]) -> dict[str, Any]:
     return {
         record.node_id: {
             "agent_id": record.agent_id,

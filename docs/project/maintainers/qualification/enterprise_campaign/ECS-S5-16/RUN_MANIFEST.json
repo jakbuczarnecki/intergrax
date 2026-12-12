@@ -1,0 +1,32 @@
+{
+  "schema": "ecs_s5_16_wb02_run_manifest.v1",
+  "instance": "ECS-S5-16",
+  "area": "WB02",
+  "preregistration": {
+    "file": "PREREGISTRATION.md",
+    "sha256": "59aab0ee3f95d6e3957641242a4f88c60a3c9fb09c7b0d8b98d7c412ad7d07fa",
+    "commit": "0878776defd7ff8bb9ac7a89efa03333b1e66db9",
+    "pushed_before_run": true
+  },
+  "run_revision": "0878776defd7ff8bb9ac7a89efa03333b1e66db9",
+  "run_base": "origin/development 2a8cef17b (the run revision adds only the preregistration files)",
+  "run_date": "2026-12-10",
+  "environment": "uv run, repository .venv (default sync, no extra); one command at a time, no -n",
+  "probes": [
+    {"id": "P0", "exit": 0, "result": "66 passed, 1 skipped (vectorstore contract: requires dev-ci-rag extra)", "log": "logs/P0.log", "log_sha256": "ae001e1c72c585a9cd6706e3415a36936811d2ea55d648d4cd57b34ba5b2dd4d"},
+    {"id": "P1", "exit": 0, "result": "runtime event tenant propagation audit: OK", "log": "logs/P1.log", "log_sha256": "0025c469923d94116689475d10a2b95adcdc4dcf345eb7063f3ea0a2018d85b6"},
+    {"id": "P2", "exit": 0, "result": "16 passed", "log": "logs/P2.log", "log_sha256": "f6127765840899254f7c306df6a5e166e8d50128a7006e7133ba254bc8a0a94f"},
+    {"id": "P3", "exit": 1, "result": "0 lines (grep no match; empty output)", "log": "logs/P3.log", "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
+    {"id": "P4", "exit": 0, "result": "1 line: GAP-TEN-UNK-05 STRUCTURAL, N/A with evidence (not E2E)", "log": "logs/P4.log", "log_sha256": "664830e81879346ca6d93b95b1ce17f4d728b7ab4fe8859303ab2fa3e8357bd2"},
+    {"id": "P5", "exit": 0, "result": "68 passed, 4 skipped", "log": "logs/P5.log", "log_sha256": "e59f75979c824ffe087a42c9237afeb34de6eff745b353bf16bc2d64ba792cfc"},
+    {"id": "P6", "exit": 0, "result": "OD-EBH7-SCOPE-RESIDUAL OPEN; W1-PROD-DELTA RETAIN pending architectural reconciliation", "log": "logs/P6.log", "log_sha256": "13d15dc3ae045300148929ef35b4aced25f355df15f5d3f62821a4787af50c55"},
+    {"id": "P7", "exit": 0, "result": "REASONING_AND_COGNITION 0; CONTEXT_ENGINEERING 1; PLATFORM_FOUNDATION 1; ORCHESTRATION 1; SKILLS 0", "log": "logs/P7.log", "log_sha256": "d94137b09aaca79038d09d66ff799fcd9bec323740424caf83059e634046e310"}
+  ],
+  "read_at_disposition": [
+    {"id": "P7_lines", "note": "the tenant mention lines of the non-zero hub files", "log": "logs/P7_lines.log", "log_sha256": "802c5bbc48ca7a78eeaed91497c33f2e4e30b8e1ea6f15d6d13a99437e1a751c"}
+  ],
+  "supplementary_not_preregistered": [
+    {"id": "S1", "command": "grep -rnE \"tenant_id[^=]*=[^=]*['\\\"](default|lab)['\\\"]\" applications --include=*.py", "note": "run after P3 to bound the P3 scope; post hoc, not part of the oracle", "log": "logs/S1_supplementary.log", "log_sha256": "836512af32c48782ebdccbce6046d2e318890a307e5130f841cf812960ef8ed3"}
+  ],
+  "deviations_from_preregistration": []
+}

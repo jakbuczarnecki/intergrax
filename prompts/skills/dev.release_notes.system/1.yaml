@@ -1,0 +1,19 @@
+id: dev.release_notes.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill dev.release_notes: Release notes from issue search and workspace export.
+        Tools of this skill: issues.search, workspace.write_file, notify.send. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - dev
+  description: "Pinned instruction of skill dev.release_notes"

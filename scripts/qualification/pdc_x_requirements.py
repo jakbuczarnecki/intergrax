@@ -1461,7 +1461,7 @@ ROWS: Final[tuple[Row, ...]] = (
     Row(
         "PDC-D6-R002",
         "Authentication (architecture scope)",
-        "intergrax/applications/_shared/harness_principal.py",
+        "intergrax/http_auth/harness_principal.py",
         "HarnessAuthenticatedPrincipal",
         "PRESENT",
         "CURRENT_HEAD_REQUALIFICATION",
@@ -1756,7 +1756,7 @@ ROWS: Final[tuple[Row, ...]] = (
     Row(
         "PDC-D6-R026",
         "Production auth-bypass live proof",
-        "intergrax/applications/_shared/harness_principal.py",
+        "intergrax/http_auth/harness_principal.py",
         "live auth",
         "PRESENT",
         "N/A_WITH_EVIDENCE",
@@ -2362,6 +2362,10 @@ def _impact(frz: list[str], domain: str, prefixes: tuple[str, ...]) -> str:
     return "MEDIUM" if domain == "PDC-D6" else "LOW"
 
 
+# One obligation recorded under two IDs (EQOA-A7-016): the alias is counted once, under the owner.
+SHARED_OBLIGATIONS = {"PDC-D6-R014": "PDC-D2-R008", "PDC-D8-R019": "PDC-D2-R018"}
+
+
 def expand(row: Row) -> dict[str, str]:
     domain = row.rid[:6]
     frz = [f.strip() for f in row.frz.split(",") if f.strip()]
@@ -2392,6 +2396,8 @@ def expand(row: Row) -> dict[str, str]:
         disposition = f"OPEN — closure via {row.task}"
     if row.rid in BATCH_EVIDENCE:
         disposition = f"{disposition}; {BATCH_EVIDENCE[row.rid]}"
+    if row.rid in SHARED_OBLIGATIONS:
+        disposition = f"SUPERSEDED — counted under {SHARED_OBLIGATIONS[row.rid]}; {disposition}"
     return {
         "REQUIREMENT_ID": row.rid,
         "DOMAIN_ID": domain,
@@ -2423,7 +2429,8 @@ def expand(row: Row) -> dict[str, str]:
 def build() -> dict[str, object]:
     rows = [expand(r) for r in ROWS]
     totals: dict[str, dict[str, int]] = {}
-    for r in rows:
+    counted = [r for r in rows if r["REQUIREMENT_ID"] not in SHARED_OBLIGATIONS]
+    for r in counted:
         bucket = totals.setdefault(r["DOMAIN_ID"], {})
         bucket[r["GAP_CLASS"]] = bucket.get(r["GAP_CLASS"], 0) + 1
     return {
@@ -2431,6 +2438,8 @@ def build() -> dict[str, object]:
         "audit_head": AUDIT_HEAD,
         "fields": list(FIELDS),
         "row_count": len(rows),
+        "counted_requirement_count": len(counted),
+        "shared_obligations": dict(sorted(SHARED_OBLIGATIONS.items())),
         "totals_by_domain": {k: dict(sorted(v.items())) for k, v in sorted(totals.items())},
         "rows": rows,
     }
@@ -2450,7 +2459,8 @@ def render_md(payload: dict[str, object]) -> str:
         f"Machine-readable twin: [`PDC_DOMAIN_REQUIREMENTS_MATRIX.json`](./PDC_DOMAIN_REQUIREMENTS_MATRIX.json) (all {len(FIELDS)} fields). "
         f"Audit head `{AUDIT_HEAD}`. **No row is certified:** `CERTIFICATION_STATUS` = `NOT_CERTIFIED` until PDC-P7.",
         "",
-        f"**Rows:** {payload['row_count']}.",
+        f"**Rows:** {payload['row_count']}. **Counted requirements:** {payload['counted_requirement_count']}; "
+        "rows marked superseded repeat an obligation of another ID and are not counted in the totals.",
         "",
         "## Totals by domain and class",
         "",
@@ -2474,8 +2484,10 @@ def render_md(payload: dict[str, object]) -> str:
             if r["EXISTING_CERTIFICATION"] == "NONE"
             else f"{r['EXISTING_CERTIFICATION']} ({r['CURRENT_HEAD_DELTA']})"
         )
+        owner = SHARED_OBLIGATIONS.get(r["REQUIREMENT_ID"])
+        marker = f" — SUPERSEDED by {owner} (not counted)" if owner else ""
         out.append(
-            f"| {r['REQUIREMENT_ID']} | {r['REQUIREMENT']} | {r['CURRENT_IMPLEMENTATION_STATUS']} | {r['GAP_CLASS']} | "
+            f"| {r['REQUIREMENT_ID']} | {r['REQUIREMENT']} | {r['CURRENT_IMPLEMENTATION_STATUS']} | {r['GAP_CLASS']}{marker} | "
             f"{cert} | {r['CORRECTIVE_TASK']} | {r['FRZ_IDS']} | {r['ARCH_FREEZE_BLOCKER']} |"
         )
     return "\n".join(out) + "\n"
@@ -2587,9 +2599,10 @@ _LANE = re.compile(
 def render_gaps(payload: dict[str, object]) -> str:
     rows = payload["rows"]
     assert isinstance(rows, list)
+    by_id = {r["REQUIREMENT_ID"]: r for r in rows}
     lanes: dict[str, list[dict[str, str]]] = {}
     for r in rows:
-        if r["GAP_CLASS"] not in GAP_CLASSES:
+        if r["GAP_CLASS"] not in GAP_CLASSES or r["REQUIREMENT_ID"] in SHARED_OBLIGATIONS:
             continue
         match = _LANE.search(r["CORRECTIVE_TASK"])
         lanes.setdefault(match.group(1) if match else r["CORRECTIVE_TASK"], []).append(r)
@@ -2617,6 +2630,19 @@ def render_gaps(payload: dict[str, object]) -> str:
             f"| {r['REQUIREMENT_ID']} | {r['REQUIREMENT']} | {r['GAP_CLASS']} | {r['TEST_CASE']} | {r['DEPENDENCIES']} |"
             for r in lanes[lane]
         ]
+    out += [
+        "",
+        "## Shared obligations",
+        "",
+        "Recorded under two requirement IDs with one test; listed and counted only under the owner ID.",
+        "",
+        "| Alias ID | Counted under | Alias depends on |",
+        "| --- | --- | --- |",
+        *(
+            f"| {alias} | {owner} | {by_id[alias]['DEPENDENCIES']} |"
+            for alias, owner in sorted(SHARED_OBLIGATIONS.items())
+        ),
+    ]
     return "\n".join(out) + "\n"
 
 

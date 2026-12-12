@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 from intergrax.runtime.human.models import HumanDecisionRecord
 from intergrax.runtime.human.persistence_errors import HumanDecisionPersistenceValidationError
 
@@ -21,10 +23,19 @@ def validate_human_decision_for_persistence(
     updated without re-running field validators.
     """
     if not isinstance(record, HumanDecisionRecord):
+        foreign = cast(HumanDecisionRecord, record)
+        try:
+            foreign_decision_id = foreign.decision_id
+        except AttributeError:
+            foreign_decision_id = ""
+        try:
+            foreign_tenant_id = foreign.tenant_id
+        except AttributeError:
+            foreign_tenant_id = ""
         raise HumanDecisionPersistenceValidationError(
             "human decision record must be HumanDecisionRecord",
-            decision_id=getattr(record, "decision_id", ""),
-            tenant_id=getattr(record, "tenant_id", ""),
+            decision_id=foreign_decision_id,
+            tenant_id=foreign_tenant_id,
         )
     decision_id = str(record.decision_id or "").strip()
     if not decision_id:

@@ -16,6 +16,7 @@ from intergrax.platform.enterprise_audit.impact_map import (
     check_ids_for_changed_path,
     load_default_impact_map,
     unmapped_fail_closed_paths,
+    unmapped_product_paths,
 )
 from intergrax.platform.enterprise_audit.manifest import load_default_manifest
 
@@ -61,6 +62,13 @@ def test_development_wave_diff_residual_modules_map_to_manifest_ids() -> None:
         "intergrax/runtime/sandbox/runtime.py",
         "intergrax/runtime/wiring/llm_resolver.py",
         "agents/local_search/steps.py",
+        "intergrax/fastapi_core/app_factory.py",
+        "intergrax/runtime/decision_exposure_mapping.py",
+        "intergrax/llm/messages.py",
+        "intergrax/runtime/governance/governance_policy_decision_evidence_recording.py",
+        "intergrax/runtime/governance/production_governance_composition.py",
+        "intergrax/runtime/governance/sqlite_execution_metrics_store.py",
+        "intergrax/runtime/policy/runtime_policy_engine.py",
     )
     for path in samples:
         ids = check_ids_for_changed_path(path, prefixes)
@@ -111,3 +119,108 @@ def test_development_tor_pdc_changed_since_is_fail_closed_clean() -> None:
     prefixes = load_default_impact_map()
     covered = frozenset(p for p in changed if any(_check_touched(c, frozenset({p})) for c in checks))
     assert unmapped_fail_closed_paths(changed, prefixes=prefixes, entrypoint_covered=covered) == frozenset()
+
+
+def test_digests_rule_selects_the_six_family_checks() -> None:
+    ids = check_ids_for_changed_path("intergrax/platform/enterprise_audit/digests.py", load_default_impact_map())
+    family_checks = {f"ENT-A-{family}-01" for family in ("AUD", "CTL", "DEBT", "FRZ", "HRN", "TRC")}
+    assert sorted((family_checks | {"ENT-A-INV-02"}) - ids) == []
+
+
+_SLICE_12_MODULES = (
+    "agents/dispute_analyst/tests/test_dispute_analyst_agent.py",
+    "agents/dispute_intake/tests/test_dispute_intake_agent.py",
+    "agents/dispute_scenario/tests/test_dispute_scenario_agent.py",
+    "agents/dispute_strategist/tests/test_dispute_strategist_agent.py",
+    "intergrax/runtime/codecraft/qualified_capability_execution_handler.py",
+    "intergrax/runtime/codecraft/qualified_capability_execution_wiring.py",
+    "intergrax/runtime/governance/execution_admission_composition.py",
+    "intergrax/runtime/governance/root_execution_authority_admission.py",
+    "intergrax/runtime/kernel/step_kernel.py",
+    "intergrax/runtime/resilience/dependency_attempt_execution_boundary.py",
+    "intergrax/runtime/transport/bootstrap.py",
+)
+
+
+def test_slice_12_modules_select_the_full_manifest() -> None:
+    prefixes = load_default_impact_map()
+    manifest_ids = frozenset(check.check_id for check in load_default_manifest())
+    for path in _SLICE_12_MODULES:
+        assert (REPO_ROOT / path).is_file(), path
+        assert check_ids_for_changed_path(path, prefixes) == manifest_ids, path
+
+
+def test_slice_12_mapping_does_not_widen_to_unlisted_siblings() -> None:
+    """Exact-file rules only: a new module next to a mapped one stays unclassified and is reported."""
+    prefixes = load_default_impact_map()
+    probes = frozenset(f"{path.rsplit('/', 1)[0]}/__slice_12_probe__.py" for path in _SLICE_12_MODULES)
+    for probe in probes:
+        assert not check_ids_for_changed_path(probe, prefixes), probe
+    manifest_ids = frozenset(check.check_id for check in load_default_manifest())
+    unmapped = unmapped_product_paths(
+        probes, prefixes=prefixes, manifest_check_ids=manifest_ids, entrypoint_covered=frozenset()
+    )
+    assert unmapped == probes
+
+
+_KR31_MODULES = (
+    "intergrax/cli/mvp_evolution.py",
+    "intergrax/proof_data/transport/http.py",
+    "intergrax/runtime/decision_flow.py",
+    "intergrax/runtime/decision_flow_host.py",
+    "intergrax/runtime/external_operations/operation_termination.py",
+    "intergrax/runtime/token_optimization/proofs/vllm_prefix_cache_live.py",
+    "intergrax/speech_adapters/providers/elevenlabs_speech.py",
+    "intergrax/utils/egress_http_clients.py",
+    "intergrax/websearch/fetcher/http_fetcher.py",
+)
+
+
+def test_kr31_modules_select_the_full_manifest() -> None:
+    prefixes = load_default_impact_map()
+    manifest_ids = frozenset(check.check_id for check in load_default_manifest())
+    for path in _KR31_MODULES:
+        assert (REPO_ROOT / path).is_file(), path
+        assert check_ids_for_changed_path(path, prefixes) == manifest_ids, path
+
+
+_PROBLEM_LIFECYCLE_MODULES = (
+    "intergrax/runtime/diagnostics/document_store_problem_persistence.py",
+    "intergrax/runtime/diagnostics/problem_lifecycle.py",
+)
+
+
+def test_problem_lifecycle_modules_select_the_full_manifest() -> None:
+    prefixes = load_default_impact_map()
+    manifest_ids = frozenset(check.check_id for check in load_default_manifest())
+    for path in _PROBLEM_LIFECYCLE_MODULES:
+        assert (REPO_ROOT / path).is_file(), path
+        assert check_ids_for_changed_path(path, prefixes) == manifest_ids, path
+
+
+_DEFAULT_DENY_RUNTIME_MODULES = (
+    "intergrax/runtime/enterprise_reliability/provider_invocation_lifecycle.py",
+    "intergrax/runtime/enterprise_reliability/provider_invocation_recovery_execution_validation.py",
+    "intergrax/runtime/enterprise_reliability/sqlite_provider_invocation_store.py",
+    "intergrax/runtime/governance/orchestration_consequential_effect_reliability_boundary.py",
+    "intergrax/runtime/adaptive/adaptation_executor.py",
+    "intergrax/runtime/adaptive/policy_learning_approval.py",
+)
+
+
+def test_unproven_runtime_modules_stay_default_deny() -> None:
+    """ECS-S1-16-R1 (V-3): these six modules have no impact entry; a change selects the FULL set, never a subset."""
+    prefixes = load_default_impact_map()
+    checks = load_default_manifest()
+    manifest_ids = frozenset(check.check_id for check in checks)
+    for path in _DEFAULT_DENY_RUNTIME_MODULES:
+        assert (REPO_ROOT / path).is_file(), path
+        assert check_ids_for_changed_path(path, prefixes) == frozenset(), path
+        entrypoint_covered = frozenset(p for p in (path,) if any(_check_touched(c, frozenset({p})) for c in checks))
+        unmapped = unmapped_product_paths(
+            frozenset({path}),
+            prefixes=prefixes,
+            manifest_check_ids=manifest_ids,
+            entrypoint_covered=entrypoint_covered,
+        )
+        assert unmapped == frozenset({path}), path

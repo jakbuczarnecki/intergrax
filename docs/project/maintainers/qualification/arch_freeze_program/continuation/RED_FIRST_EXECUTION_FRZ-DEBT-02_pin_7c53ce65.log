@@ -1,0 +1,12 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- D:\Projekty\_wt\intergrax\af-a2-051h\.venv\Scripts\python.exe
+cachedir: build\pytest\26372-08344955\pytest-cache
+rootdir: D:\Projekty\_wt\intergrax\af-a2-051h
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 1 item
+
+tests/unit/architecture/test_rw_deps_core_ownership_declared.py::test_rw_dep_01c_gate_reports_seeded_undeclared_core_requirement PASSED [100%]
+
+============================== 1 passed in 0.29s ==============================

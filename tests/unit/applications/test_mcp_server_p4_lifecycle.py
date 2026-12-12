@@ -20,6 +20,7 @@ from intergrax.contracts.mcp_server_definition import (
 )
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
 from intergrax.runtime.registry.agent_registry import AgentRegistry
+from intergrax.utils.attribute_access import optional
 from tests.fixtures.harness_host_task_execution import build_harness_host_task_execution
 
 pytestmark = [pytest.mark.unit]
@@ -110,5 +111,5 @@ def test_lab_application_omits_mcp_mount_when_disabled() -> None:
         include_scheduler=False,
     )
     app = create_lab_application(settings=settings)
-    mcp_paths = {getattr(r, "path", None) for r in app.routes if hasattr(r, "path")}
+    mcp_paths = {optional(r, "path", None) for r in app.routes if hasattr(r, "path")}
     assert "/mcp" not in mcp_paths

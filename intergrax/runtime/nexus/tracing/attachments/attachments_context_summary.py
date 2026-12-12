@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, Optional
+from typing import Any
 
 from intergrax.runtime.nexus.tracing.trace_models import DEFAULT_REDACTED_TEXT, DiagnosticPayload
 
@@ -20,9 +20,9 @@ class AttachmentsContextSummaryDiagV1(DiagnosticPayload):
 
     top_k: int
 
-    reason: Optional[str]
-    error_type: Optional[str]
-    error_message: Optional[str]
+    reason: str | None
+    error_type: str | None
+    error_message: str | None
 
     def redact(self) -> AttachmentsContextSummaryDiagV1:
         """
@@ -45,7 +45,7 @@ class AttachmentsContextSummaryDiagV1(DiagnosticPayload):
     def schema_id(cls) -> str:
         return "intergrax.diag.attachments.summary"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "configured": self.configured,
             "has_session": self.has_session,

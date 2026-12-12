@@ -1,0 +1,61 @@
+[INFO] ticket-ref: OK (812ab0cf7040d0b6d18a0f9abd0a4bc067cd49c2..HEAD)
+[INFO] validate_policy_registry: OK
+
+=== job: push-fast ===
+
+-- Environment conformance (CI profile)
+  $ uv run --frozen python scripts/maintenance/check_environment_conformance.py --profile ci
+ENVIRONMENT_CONFORMANCE: PASS
+
+Profile: ci
+
+Repository:
+REPOSITORY_ROOT: PASS (root=D:\Projekty\intergrax)
+
+Python:
+PYTHON_VERSION: PASS (3.12.11)
+VENV: PASS (executable=D:\Projekty\intergrax\.venv\Scripts\python.exe; prefix=D:\Projekty\intergrax\.venv)
+PYVENV_CFG: PASS (home=C:\Users\XPS\AppData\Roaming\uv\python\cpython-3.12.11-windows-x86_64-none; isolated=true)
+MANAGED_PYTHON: NOT_REQUIRED (CI interpreter provenance is provided by setup-uv/runner)
+executable: D:\Projekty\intergrax\.venv\Scripts\python.exe
+prefix: D:\Projekty\intergrax\.venv
+base_prefix: C:\Users\XPS\AppData\Roaming\uv\python\cpython-3.12.11-windows-x86_64-none
+
+Isolation:
+PYTHONPATH: PASS (empty or unset)
+
+Dependencies:
+LOCK_CONSISTENCY: PASS (exit_code=0; Resolved 409 packages in 10ms)
+PYTEST: PASS (version=8.4.2; package=D:\Projekty\intergrax\.venv\Lib\site-packages; module=D:\Projekty\intergrax\.venv\Lib\site-packages\pytest\__init__.py; executable=D:\Projekty\intergrax\.venv\Scripts\pytest.exe)
+PYDANTIC: PASS (version=2.12.5; package=D:\Projekty\intergrax\.venv\Lib\site-packages; module=D:\Projekty\intergrax\.venv\Lib\site-packages\pydantic\__init__.py)
+FASTAPI: PASS (version=0.163.2; package=D:\Projekty\intergrax\.venv\Lib\site-packages; module=D:\Projekty\intergrax\.venv\Lib\site-packages\fastapi\__init__.py)
+   (0.8s)
+
+-- Workspace lock consistency
+  $ uv lock --check
+Resolved 409 packages in 14ms
+   (0.1s)
+
+-- Ruff on changed Python paths (push)
+  $ uv run --frozen python scripts/ci/run_ruff_changed_paths.py --mode push
+[INFO] ruff changed-paths: 4 file(s)
+All checks passed!
+4 files already formatted
+   (1.7s)
+
+-- Tier boundary: agents reflection (smoke)
+  $ uv run --frozen python scripts/maintenance/check_harness_no_getattr.py --smoke
+getattr/setattr audit: OK (smoke scan, bridge modules only)
+   (0.6s)
+
+-- Tier boundary: agents tier-3 imports
+  $ uv run --frozen python scripts/maintenance/check_agents_no_tier3_imports.py
+agents tier-3 import audit: OK
+   (0.5s)
+
+PASSED job=push-fast (3.7s)
+
+=== summary ===
+PASS  push-fast                     exit=0  3.7s
+[INFO] igx_gov ticket: OK
+[WARN] Diff touches runtime/agents/tests � consider: uv run python -m scripts.governance.igx_gov ticket --profile smoke

@@ -1,0 +1,19 @@
+id: collaboration.thread_reply.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill collaboration.thread_reply: Email thread follow-up: read messages, list threads, and send replies.
+        Tools of this skill: collaboration.reply_message, collaboration.get_message, collaboration.list_messages. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - collaboration
+  description: "Pinned instruction of skill collaboration.thread_reply"

@@ -23,6 +23,7 @@ from intergrax.contracts.execution_identity import (
     TaskId,
     bind_active_execution_identity,
     reset_active_execution_identity,
+    validate_execution_id,
     validate_run_id,
     validate_task_id,
 )
@@ -43,7 +44,12 @@ from intergrax.runtime.execution_evidence.key_store import (
     write_demo_mode_marker,
     write_verification_key_artifact,
 )
-from intergrax.runtime.execution_evidence.verify import verify_proof_receipt
+from intergrax.runtime.execution_evidence.verify import verify_execution_evidence_proof_receipt
+from intergrax.runtime.governance.active_execution_governance_identity import (
+    ActiveExecutionGovernanceIdentity,
+    bind_active_execution_governance_identity,
+    reset_active_execution_governance_identity,
+)
 from intergrax.runtime.governance.decision_requirement_policy import (
     PermissiveDecisionRequirementPolicy,
 )
@@ -82,6 +88,11 @@ from governed_contractor_application.host.stores import FilesystemHostStore
 _DIGEST = "sha256:" + ("ab" * 32)
 _T0 = datetime(2026, 7, 21, 8, 0, 0, tzinfo=UTC)
 _PROVIDER_ID = "gec3_deterministic_fake"
+_OFFLINE_ACTIVE_GOVERNANCE = ActiveExecutionGovernanceIdentity(
+    tenant_id="offline-demo-tenant",
+    workspace_id="workspace-a",
+    principal_id="offline-demo-user",
+)
 
 
 def display_relative_path(path: Path, *, cwd: Path | None = None) -> str:
@@ -282,9 +293,9 @@ def run_offline_governed_contractor_demo(
     fake = DeterministicExternalWorkFake()
     authorization_boundary = build_seeded_in_memory_external_work_authorization_boundary(
         policy,
-        tenant_id="offline-demo-tenant",
-        workspace_id="workspace-a",
-        principal_id="offline-demo-user",
+        tenant_id=_OFFLINE_ACTIVE_GOVERNANCE.tenant_id,
+        workspace_id=_OFFLINE_ACTIVE_GOVERNANCE.workspace_id,
+        principal_id=_OFFLINE_ACTIVE_GOVERNANCE.principal_id,
         decision_requirement_policy=PermissiveDecisionRequirementPolicy(),
         task_scope=_FixedActiveTaskScope(task_id=task_id),
     )
@@ -342,6 +353,9 @@ def run_offline_governed_contractor_demo(
         execution_id=create_identity.execution_id,
         task_id=validate_task_id(task_id),
     )
+    create_governance_token = bind_active_execution_governance_identity(
+        _OFFLINE_ACTIVE_GOVERNANCE,
+    )
     try:
         created = orch_create.create(
             task_id=task_id,
@@ -355,6 +369,7 @@ def run_offline_governed_contractor_demo(
         )
     finally:
         reset_active_execution_identity(create_token)
+        reset_active_execution_governance_identity(create_governance_token)
     if created.adapter_result is None or created.governed_result is None:
         raise RuntimeError(f"create_failed:{created.reason}")
     if created.state is not GovernedExternalWorkHostState.EXECUTION_SUCCEEDED_ATTESTED:
@@ -389,6 +404,9 @@ def run_offline_governed_contractor_demo(
         execution_id=accept_identity.execution_id,
         task_id=validate_task_id(task_id),
     )
+    accept_governance_token = bind_active_execution_governance_identity(
+        _OFFLINE_ACTIVE_GOVERNANCE,
+    )
     try:
         accepted = orch_accept.accept(
             execution_id=accept_identity.execution_id,
@@ -403,14 +421,22 @@ def run_offline_governed_contractor_demo(
         )
     finally:
         reset_active_execution_identity(accept_token)
+        reset_active_execution_governance_identity(accept_governance_token)
     _write_provider_calls(store_root, fake)
 
     store_disp = display_relative_path(store_root)
     key_disp = display_relative_path(key_path)
     verify_cmd = f"uv run intergrax receipt verify {store_disp}/export/accept_receipt.json --store {store_disp}"
+    if accepted.execution_id is None:
+        raise RuntimeError("accept_execution_id_missing")
+    accepted_exec_id = validate_execution_id(accepted.execution_id)
+    canonical_accept_id = validate_execution_id(accept_identity.execution_id)
+    if accepted_exec_id != canonical_accept_id:
+        raise RuntimeError("accept_execution_id_mismatch")
+    accept_execution_id_text = str(accepted_exec_id)
     recovery_cmd = (
         "uv run python -m applications.governed_contractor_application "
-        f"external-work retry-attestation exec-offline-accept --store {store_disp}"
+        f"external-work retry-attestation {accept_execution_id_text} --store {store_disp}"
     )
 
     if simulate_signing_failure:
@@ -426,7 +452,7 @@ def run_offline_governed_contractor_demo(
             task_id=task_id,
             run_id=run_id,
             create_execution_id=created.execution_id or "",
-            accept_execution_id=accepted.execution_id or "exec-offline-accept",
+            accept_execution_id=accept_execution_id_text,
             create_invocation_id=created.governed_result.provider_invocation.invocation_id,
             accept_invocation_id=accepted.governed_result.provider_invocation.invocation_id,
             provider_id=_PROVIDER_ID,
@@ -465,7 +491,7 @@ def run_offline_governed_contractor_demo(
     export_path.parent.mkdir(parents=True, exist_ok=True)
     export_path.write_text(accepted.receipt.model_dump_json(indent=2), encoding="utf-8")
     resolver = FilesystemHostKeyResolver(store_root)
-    vr = verify_proof_receipt(
+    vr = verify_execution_evidence_proof_receipt(
         accepted.receipt,
         key_resolver=resolver,
         require_policy_bundle_artifact=True,
@@ -477,7 +503,7 @@ def run_offline_governed_contractor_demo(
         task_id=task_id,
         run_id=run_id,
         create_execution_id=created.execution_id or "",
-        accept_execution_id=accepted.execution_id or "",
+        accept_execution_id=accept_execution_id_text,
         create_invocation_id=created.governed_result.provider_invocation.invocation_id,
         accept_invocation_id=ger.provider_invocation.invocation_id,
         provider_id=_PROVIDER_ID,

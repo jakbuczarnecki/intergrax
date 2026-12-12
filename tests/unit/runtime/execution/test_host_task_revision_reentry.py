@@ -7,10 +7,10 @@ from __future__ import annotations
 from unittest.mock import AsyncMock, patch
 
 import pytest
-
-from echo.echo_agent import EchoAgent
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
 from intergrax.applications._shared.profile_resolution import (
+    InMemoryEffectiveProfileExecutionPinningStore,
+    InMemoryEffectiveProfileRevisionStore,
     require_execution_pinned_revision,
     resolve_revision_for_execution,
 )
@@ -22,23 +22,24 @@ from intergrax.applications.contracts.profile_resolution import (
     EffectiveProfileRevisionScope,
     MissingPinnedEffectiveProfileRevisionError,
 )
-from intergrax.applications._shared.profile_resolution import (
-    InMemoryEffectiveProfileExecutionPinningStore,
-    InMemoryEffectiveProfileRevisionStore,
-)
 from intergrax.contracts.execution_identity import (
     ExecutionId,
+    mint_attempt_id,
     mint_execution_id,
+    mint_run_id,
     mint_task_id,
     require_active_execution_id,
 )
+from intergrax.runtime.long_running.execution_tree_checkpoint import minimal_runtime_checkpoint
 from intergrax.runtime.long_running.models import TaskCheckpoint
 from intergrax.runtime.task.active_task_registry import ActiveTaskRegistry
+from intergrax.runtime.task.task import Task, TaskContext, TaskResult, TaskState
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )
-from intergrax.runtime.task.task import Task, TaskContext, TaskResult, TaskState
 from testing_support.builder import FakeLLMAdapter
+
+from echo.echo_agent import EchoAgent
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
@@ -317,12 +318,19 @@ async def test_resume_implicit_reentry_missing_binding_fails_closed() -> None:
         pinning_store=InMemoryEffectiveProfileExecutionPinningStore(),
     )
     task = _echo_task()
+    task.state = TaskState.WAITING_FOR_RESOURCES
     checkpoint = TaskCheckpoint(
         task_id=task.task_id,
         tenant_id="tenant-a",
         resume_token="resume-implicit-reentry",
         task_state=task.state,
         task_snapshot=task.model_dump(mode="json"),
+        runtime=minimal_runtime_checkpoint(
+            task_id=task.task_id,
+            run_id=mint_run_id(),
+            attempt_id=mint_attempt_id(),
+            root_execution_id=mint_execution_id(),
+        ),
     )
     with pytest.raises(MissingPinnedEffectiveProfileRevisionError):
         await runtime.execution.execute(

@@ -20,8 +20,14 @@ def qualname_for_agent(agent_type: type[Tier2Agent]) -> str:
 
 def qualname_for_callable(fn: Callable[..., object]) -> str:
     """Fully-qualified callable: ``package.module.function``."""
-    module = getattr(fn, "__module__", None) or type(fn).__module__
-    qualname = getattr(fn, "__qualname__", None) or type(fn).__qualname__
+    try:
+        module = fn.__module__ or type(fn).__module__
+    except AttributeError:
+        module = type(fn).__module__
+    try:
+        qualname = fn.__qualname__ or type(fn).__qualname__
+    except AttributeError:
+        qualname = type(fn).__qualname__
     if not module or not qualname:
         raise ValueError(f"Cannot derive qualname for callable {fn!r}")
     return f"{module}.{qualname}"

@@ -19,6 +19,7 @@ from intergrax.integrations.providers.model_serving_runtime.ollama.register impo
 from intergrax.integrations.registry.catalog import clear_catalog
 from intergrax.integrations.registry.factory import resolve_from_profile
 from intergrax.integrations.registry.profile import IntegrationProfile
+from intergrax.utils.attribute_access import optional
 
 
 def require_python_module(module_name: str, *, qualification_context: str) -> None:
@@ -51,7 +52,7 @@ def register_catalog_slug(*, category: IntegrationCategory, slug: str) -> None:
         f"register_{slug}_{category.value.replace('_', '')}_integration",
     )
     for name in candidate_names:
-        register_fn = getattr(module, name, None)
+        register_fn = optional(module, name, None)
         if register_fn is not None:
             register_fn()
             return
@@ -80,11 +81,11 @@ def profile_for_slug(
 
 
 def exercise_connect_close_if_supported(integration: object) -> None:
-    config = getattr(integration, "config", None)
-    if config is not None and getattr(config, "enabled", True) is False:
+    config = optional(integration, "config", None)
+    if config is not None and optional(config, "enabled", True) is False:
         return
-    connect = getattr(integration, "connect", None)
-    close = getattr(integration, "close", None)
+    connect = optional(integration, "connect", None)
+    close = optional(integration, "close", None)
     if callable(connect):
         connect()
     if callable(close):

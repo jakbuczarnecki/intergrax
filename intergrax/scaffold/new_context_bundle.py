@@ -62,8 +62,11 @@ def run_new_context_bundle(args: argparse.Namespace) -> int:
                 ContextFragment,
                 ContextFragmentSource,
                 ContextProviderContext,
+                ContextProviderDescriptor,
             )
+            from intergrax.contracts.data_classification import DataClassification
             from intergrax.context.plugin import ContextPlugin
+            from intergrax.context.provider_descriptor import build_provider_descriptor
             from intergrax.context.registry import ContextPluginRegistry
 
 
@@ -75,6 +78,15 @@ def run_new_context_bundle(args: argparse.Namespace) -> int:
                 @property
                 def supported_sources(self) -> frozenset[ContextFragmentSource]:
                     return frozenset({{ContextFragmentSource.CUSTOM}})
+
+                @property
+                def descriptor(self) -> ContextProviderDescriptor:
+                    return build_provider_descriptor(
+                        self.provider_id,
+                        provider_version="0.1.0",
+                        supported_sources=self.supported_sources,
+                        origin="plugin",
+                    )
 
                 async def collect(
                     self,
@@ -93,6 +105,8 @@ def run_new_context_bundle(args: argparse.Namespace) -> int:
                             freshness_score=0.5,
                             confidence_score=0.5,
                             mandatory=False,
+                            # Classify real content; RESTRICTED is withheld from the provider.
+                            sensitivity=DataClassification.RESTRICTED,
                         )
                     ]
 
@@ -122,7 +136,7 @@ def run_new_context_bundle(args: argparse.Namespace) -> int:
     )
     (provider_dir / "bundle.py").write_text(
         textwrap.dedent(
-            f'''\
+            f"""\
             # © Artur Czarnecki. All rights reserved.
 
             from intergrax.context.plugin import register_context_plugin
@@ -131,7 +145,7 @@ def run_new_context_bundle(args: argparse.Namespace) -> int:
 
             def {helper_name}(*, override: bool = False) -> None:
                 register_context_plugin({plugin_class}, override=override)
-            '''
+            """
         ),
         encoding="utf-8",
     )

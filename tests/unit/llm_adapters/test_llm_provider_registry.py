@@ -24,6 +24,7 @@ from intergrax.llm_adapters.registry.catalog_capabilities import (
     unwrap_catalog_capability_adapter,
 )
 from intergrax.llm_adapters.registry.registration_contract import LLMAdapterRegistrationSpec
+from intergrax.utils.attribute_access import optional
 from tests.unit.llm_adapters.registry_state_test_support import (
     RegistryStateSnapshot,
     restore_registry_state,
@@ -191,7 +192,7 @@ def test_missing_optional_llm_dependency_is_controlled(
             return None
 
         def exec_module(self, module: object) -> None:
-            name = getattr(module, "__name__", "anthropic")
+            name = optional(module, "__name__", "anthropic")
             raise ModuleNotFoundError(f"No module named '{name}'", name=name)
 
     from tests.unit.llm_adapters.registry_state_test_support import evict_provider_adapter_modules

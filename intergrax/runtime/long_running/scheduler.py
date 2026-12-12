@@ -13,6 +13,7 @@ from typing import Protocol, runtime_checkable
 from uuid import uuid4
 
 from intergrax.contracts.lease_claim import StaleClaimError
+from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.runtime.cancellation.resume_admission import is_checkpoint_resumable
 from intergrax.runtime.execution.execution_terminal.service import (
     ExecutionTerminalService,
@@ -49,7 +50,7 @@ from intergrax.runtime.long_running.scheduler_claim import (
     ScheduledResumeClaim,
     SchedulerActionClaim,
 )
-from intergrax.runtime.long_running.uncertain_reconciler import UncertainReconciler
+from intergrax.runtime.long_running.uncertain_reconciler import StartedMarkerSource, UncertainReconciler
 from intergrax.runtime.task.task import Task, TaskResult
 from intergrax.utils.time_provider import SystemTimeProvider
 
@@ -61,6 +62,7 @@ DEFAULT_SCHEDULER_LEASE_SECONDS = 300.0
 DEFAULT_MAX_CLAIM_RELEASE_ATTEMPTS = 5
 RELEASE_CAP_REACHED_LOG_CODE = "scheduled_resume_release_cap_reached"
 TIMEOUT_LEDGER_PREFIX = "timeout:"
+SCHEDULED_RESUME_LEDGER_PREFIX = "scheduled_resume:"
 
 
 @runtime_checkable
@@ -247,6 +249,33 @@ class LongRunningScheduler:
         if recurring and self._recurrence is not None and not self._materialize_successor(claim, now):
             return 0
 
+        if isinstance(self._schedule_store, StartedMarkerSource):
+            # Durable "execution started" marker (fenced), written BEFORE the one-shot ledger claim and before
+            # any hand-off: a failed write means no execution and nothing durable beyond the claim. From here
+            # the row is no longer provably not started, so a crash after the ledger claim can never be
+            # redriven into the ledger's own skip (the resume would otherwise be lost silently).
+            self._schedule_store.mark_execution_started(claim)
+
+        action_claim: SchedulerActionClaim | None = None
+        if not recurring and self._ledger is not None:
+            # One resume token resumes at most once, however many schedule rows name it: the second
+            # row finds the action completed (or owned) and ends without executing.
+            action_claim = self._ledger.claim_action(
+                f"{SCHEDULED_RESUME_LEDGER_PREFIX}{entry.tenant_id}:{entry.task_id}:{entry.resume_token}",
+                self._owner_id,
+                self._lease_seconds,
+                action="scheduled_resume",
+            )
+            if action_claim is None:
+                logger.warning(
+                    "scheduled resume %s skipped: resume token already resumed or owned",
+                    claim.schedule_id,
+                )
+                assert self._schedule_store is not None
+                self._schedule_store.skip_claim(claim)
+                self._release_counts.pop(claim.schedule_id, None)
+                return 0
+
         latest = self._checkpoint_store.get_latest(entry.task_id, entry.tenant_id)
         task = build_scheduled_resume_task(
             checkpoint,
@@ -261,6 +290,7 @@ class LongRunningScheduler:
             body=f"Delayed resume triggered for task {entry.task_id}",
             ledger_action="scheduled_resume",
             schedule_claim=claim,
+            action_claim=action_claim,
         )
         return 1
 
@@ -299,17 +329,19 @@ class LongRunningScheduler:
     def _end_unexecuted_claim(self, claim: ScheduledResumeClaim, *, recurring: bool) -> None:
         """Finish a claim whose target can no longer be resumed (nothing is executed)."""
         assert self._schedule_store is not None
-        self._release_counts.pop(claim.schedule_id, None)
         if not recurring:
             self._schedule_store.complete_claim(claim)
+        else:
+            # A recurrence rule targets exactly one checkpoint; once it cannot be resumed the
+            # occurrence is recorded as skipped and the chain ends (no successor, F-D7-13).
+            logger.warning(
+                "recurrence chain ended: target of schedule_id=%s can no longer be resumed",
+                claim.schedule_id,
+            )
+            self._schedule_store.skip_claim(claim)
+        self._release_counts.pop(claim.schedule_id, None)
+        if not recurring:
             return
-        # A recurrence rule targets exactly one checkpoint; once it cannot be resumed the
-        # occurrence is recorded as skipped and the chain ends (no successor, F-D7-13).
-        logger.warning(
-            "recurrence chain ended: target of schedule_id=%s can no longer be resumed",
-            claim.schedule_id,
-        )
-        self._schedule_store.skip_claim(claim)
 
     def _materialize_successor(self, claim: ScheduledResumeClaim, now: datetime) -> bool:
         """Persist the next occurrence BEFORE this one executes (F-D7-02).
@@ -326,8 +358,8 @@ class LongRunningScheduler:
                 "invalid recurrence rule for schedule_id=%s; occurrence skipped, nothing executed",
                 claim.schedule_id,
             )
-            self._release_counts.pop(claim.schedule_id, None)
             self._schedule_store.skip_claim(claim)
+            self._release_counts.pop(claim.schedule_id, None)
             return False
         except Exception:
             logger.exception(
@@ -347,6 +379,7 @@ class LongRunningScheduler:
         assert self._schedule_store is not None
         released = self._release_counts.get(claim.schedule_id, 0)
         if released >= self._max_claim_release_attempts:
+            self._schedule_store.skip_claim(claim)
             self._release_counts.pop(claim.schedule_id, None)
             logger.error(
                 "%s schedule_id=%s releases=%s; claim skipped, nothing executed",
@@ -354,7 +387,6 @@ class LongRunningScheduler:
                 claim.schedule_id,
                 released,
             )
-            self._schedule_store.skip_claim(claim)
             return
         self._release_counts[claim.schedule_id] = released + 1
         try:
@@ -480,6 +512,13 @@ class LongRunningScheduler:
             return False
         return True
 
+    def _notification_adapter_for(self, task: Task) -> NotificationAdapter | None:
+        """The task's own ``notify_channel`` wins over the host-resolved adapter (which is the fallback)."""
+        channel = task.options.long_running.notify_channel
+        if channel is not None and str(channel).strip():
+            return None
+        return self._notification_adapter
+
     async def _execute_resume(
         self,
         task: Task,
@@ -491,21 +530,27 @@ class LongRunningScheduler:
         schedule_claim: ScheduledResumeClaim | None = None,
         action_claim: SchedulerActionClaim | None = None,
     ) -> TaskResult:
-        await LongRunningCoordinator.notify_progress(
-            task,
-            subject=subject,
-            body=body,
-            adapter=self._notification_adapter,
-            extra={
-                "checkpoint_id": checkpoint.checkpoint_id,
-                "resume_token": checkpoint.resume_token,
-                "scheduler_action": ledger_action,
-            },
-        )
+        # A delivery failure must not cost the due resume; a missing notifier stays fail-closed.
+        try:
+            await LongRunningCoordinator.notify_progress(
+                task,
+                subject=subject,
+                body=body,
+                adapter=self._notification_adapter_for(task),
+                extra={
+                    "checkpoint_id": checkpoint.checkpoint_id,
+                    "resume_token": checkpoint.resume_token,
+                    "scheduler_action": ledger_action,
+                },
+            )
+        except IntegrationConfigurationError:
+            raise
+        except Exception:
+            logger.exception("scheduler notification for task %s failed; resume proceeds", task.task_id)
         result = await self._resume_executor.resume_task(task, checkpoint=checkpoint)
         if schedule_claim is not None and self._schedule_store is not None:
-            self._release_counts.pop(schedule_claim.schedule_id, None)
             self._schedule_store.complete_claim(schedule_claim)
+            self._release_counts.pop(schedule_claim.schedule_id, None)
         if action_claim is not None and self._ledger is not None:
             self._ledger.complete_action(action_claim)
         return result

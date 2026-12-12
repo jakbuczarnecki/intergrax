@@ -36,6 +36,7 @@ from intergrax.applications._shared.import_policy import (
     ImportPolicy,
     import_policy_for_environment,
     import_policy_for_manifest,
+    registered_agent_prefixes,
 )
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
 from intergrax.applications.contracts.errors import (
@@ -642,7 +643,16 @@ def load_agent_from_binding(
 
 
 def load_agent_class(import_path: str) -> type[Agent]:
-    """Resolve serialized class path (prefer :meth:`AgentBinding.mount` in application code)."""
+    """Resolve serialized class path (prefer :meth:`AgentBinding.mount` in application code).
+
+    This helper has no environment to derive a posture from, so it always fails closed: only a
+    package named by a registered product manifest is imported (A4-007).
+    """
     from intergrax.applications._shared.agent_resolution import resolve_agent_type
 
-    return resolve_agent_type(agent_type=None, import_path=import_path)
+    return resolve_agent_type(
+        agent_type=None,
+        import_path=import_path,
+        allowed_prefixes=registered_agent_prefixes(),
+        fail_closed=True,
+    )

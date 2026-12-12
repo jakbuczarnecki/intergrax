@@ -4,19 +4,19 @@
 
 from __future__ import annotations
 
-import ast
-import re
 import importlib
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+from intergrax.utils.attribute_access import optional
 from tests.qualification.state_x.inventory import (
     CURRENT_STATE_X_FAMILY_IDS,
     HISTORICAL_BASE_FAMILY_IDS,
     MANDATORY_FAMILY_IDS,
-    BackupRestoreResponsibility,
     STATE_X_FAMILY_INVENTORY,
+    BackupRestoreResponsibility,
     StateFamilyInventoryEntry,
 )
 
@@ -26,9 +26,7 @@ STATE_X_R4_ACCEPTED_CLOSURE_SHA: Final[str] = "61faf8f317125b996526ceceaf5754b9c
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
-_PLATFORM_VALIDATION_OWNER: Final[str] = (
-    "Integrax — family contract load validators + cross-family recovery gates"
-)
+_PLATFORM_VALIDATION_OWNER: Final[str] = "Integrax — family contract load validators + cross-family recovery gates"
 _OPERATOR_PHYSICAL_OWNER: Final[str] = "Backend/operator — physical snapshot/restore transport"
 
 _FORBIDDEN_RESPONSIBILITY_TOKENS: Final[frozenset[str]] = frozenset(
@@ -134,8 +132,7 @@ _R5_FAMILY_EXTENSION: Final[dict[str, tuple[str, tuple[str, ...], str, str, str,
         ("R2/R4 attempt admission", "R5-Q17"),
     ),
     "SX-F05": (
-        "CheckpointStoreExecutionTerminalStore: SX-F01 SQLite file; "
-        "else KV/DocumentStore/InMemory provider partition",
+        "CheckpointStoreExecutionTerminalStore: SX-F01 SQLite file; else KV/DocumentStore/InMemory provider partition",
         ("SX-F01", "SX-F04", "SX-F10"),
         "Terminal truth restored with operator transport; normalize_terminal_record fail-closed",
         "Terminal newer/missing vs checkpoint → resume/effect FAIL CLOSED",
@@ -323,12 +320,12 @@ def build_r5_family_records(
     return tuple(records)
 
 
-R5_BACKUP_RESTORE_FAMILY_MATRIX: Final[tuple[BackupRestoreFamilyRecord, ...]] = (
-    build_r5_family_records(MANDATORY_FAMILY_IDS)
+R5_BACKUP_RESTORE_FAMILY_MATRIX: Final[tuple[BackupRestoreFamilyRecord, ...]] = build_r5_family_records(
+    MANDATORY_FAMILY_IDS
 )
 
-CURRENT_R5_BACKUP_RESTORE_FAMILY_MATRIX: Final[tuple[BackupRestoreFamilyRecord, ...]] = (
-    build_r5_family_records(CURRENT_STATE_X_FAMILY_IDS)
+CURRENT_R5_BACKUP_RESTORE_FAMILY_MATRIX: Final[tuple[BackupRestoreFamilyRecord, ...]] = build_r5_family_records(
+    CURRENT_STATE_X_FAMILY_IDS
 )
 
 PHYSICAL_BACKUP_UNIT_MATRIX: Final[tuple[PhysicalBackupUnitRecord, ...]] = (
@@ -585,7 +582,7 @@ R5_FRZ_REC_08_BEHAVIORAL_EVIDENCE: Final[tuple[R5BehavioralEvidenceRef, ...]] = 
 def assert_frz_rec_08_behavioral_evidence_complete() -> None:
     for ref in R5_FRZ_REC_08_BEHAVIORAL_EVIDENCE:
         mod = importlib.import_module(ref.module)
-        fn = getattr(mod, ref.test_name, None)
+        fn = optional(mod, ref.test_name, None)
         assert callable(fn), f"missing behavioral evidence {ref.evidence_id}: {ref.test_name}"
 
 

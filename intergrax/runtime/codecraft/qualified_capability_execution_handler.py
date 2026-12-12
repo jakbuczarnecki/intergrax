@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from intergrax.contracts.codecraft.bound_capability_execution import (
     CodeCraftBoundCapabilityExecutionOutcome,
     CodeCraftBoundCapabilityExecutionPort,
@@ -21,20 +23,20 @@ from intergrax.contracts.execution.qualified_capability_execution_intake import 
     QualifiedCapabilityExecutionDelegateResult,
 )
 from intergrax.contracts.execution_identity import AttemptId, ExecutionId, RunId
+from intergrax.integrations.contracts.execution_integration_configuration import (
+    ExecutionIntegrationConfigurationAdoption,
+)
 from intergrax.runtime.codecraft.artifact_reference import (
     parse_codecraft_execution_target_reference,
 )
 from intergrax.runtime.codecraft.qualified_capability_binding_provider import (
     CODECRAFT_QUALIFIED_CAPABILITY_BINDING_PROVIDER_ID,
 )
-from intergrax.runtime.execution.suspended_operation.pause_required import (
-    ExecutionSuspendedWorkPauseRequired,
-)
-from intergrax.integrations.contracts.execution_integration_configuration import (
-    ExecutionIntegrationConfigurationAdoption,
-)
 from intergrax.runtime.execution.qualified_capability_execution_handlers import (
     QualifiedCapabilityExecutionBindingHandler,
+)
+from intergrax.runtime.execution.suspended_operation.pause_required import (
+    ExecutionSuspendedWorkPauseRequired,
 )
 
 
@@ -48,9 +50,16 @@ class CodeCraftQualifiedCapabilityExecutionHandler(
         *,
         execution_port: CodeCraftBoundCapabilityExecutionPort,
         side_effect_recorder: list[str] | None = None,
+        close_resources: Callable[[], None] | None = None,
     ) -> None:
         self._execution_port = execution_port
         self._side_effects = side_effect_recorder
+        self._close_resources = close_resources
+
+    def close(self) -> None:
+        """Release resources composed for this handler; safe to call more than once."""
+        if self._close_resources is not None:
+            self._close_resources()
 
     @property
     def execution_handler_id(self) -> str:
@@ -63,9 +72,7 @@ class CodeCraftQualifiedCapabilityExecutionHandler(
         run_id: RunId,
         attempt_id: AttemptId,
         execution_id: ExecutionId,
-        integration_configuration_adoption: (
-            ExecutionIntegrationConfigurationAdoption | None
-        ) = None,
+        integration_configuration_adoption: (ExecutionIntegrationConfigurationAdoption | None) = None,
     ) -> QualifiedCapabilityExecutionDelegateResult:
         if integration_configuration_adoption is not None:
             return QualifiedCapabilityExecutionDelegateResult(
@@ -95,10 +102,7 @@ class CodeCraftQualifiedCapabilityExecutionHandler(
             )
         except ExecutionSuspendedWorkPauseRequired:
             raise
-        if (
-            port_result.outcome is CodeCraftBoundCapabilityExecutionOutcome.SUCCEEDED
-            and self._side_effects is not None
-        ):
+        if port_result.outcome is CodeCraftBoundCapabilityExecutionOutcome.SUCCEEDED and self._side_effects is not None:
             self._side_effects.append(craft_id)
         return _map_port_result(port_result)
 

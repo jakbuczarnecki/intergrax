@@ -1,0 +1,86 @@
+..F.....................................                                 [100%]
+================================== FAILURES ===================================
+____________________ test_governed_contractor_backend_run _____________________
+applications\governed_contractor_application\tests\host\test_governed_contractor_host_smoke.py:214: in test_governed_contractor_backend_run
+    assert response.status_code == 200, response.text
+E   AssertionError: {"detail":"run_error: ToolDependencyAttemptBoundaryMaterializationError"}
+E   assert 502 == 200
+E    +  where 502 = <Response [502 Bad Gateway]>.status_code
+------------------------------ Captured log call ------------------------------
+ERROR    intergrax.runtime.diagnostics.terminal_execution_diagnostic_bridge:terminal_execution_diagnostic_bridge.py:131 Terminal execution diagnostic post-processing failed
+Traceback (most recent call last):
+  File "D:\Projekty\_wt\intergrax\ec03-gca\intergrax\runtime\execution\host_task.py", line 331, in execute
+    result = await self._inner.execute(request)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Projekty\_wt\intergrax\ec03-gca\intergrax\runtime\execution\host_root_catalog_child_ingress_draining_delegate.py", line 35, in execute
+    result = await execute_delegate_with_root_child_work_ingress(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Projekty\_wt\intergrax\ec03-gca\intergrax\runtime\execution\root_execution_child_work_ingress.py", line 312, in execute_delegate_with_root_child_work_ingress
+    return await execute(request)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Projekty\_wt\intergrax\ec03-gca\intergrax\runtime\execution\strategy_router.py", line 85, in execute
+    return await self._agent_executor.execute(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Projekty\_wt\intergrax\ec03-gca\intergrax\runtime\execution\host_task.py", line 244, in execute
+    execution_result = await self._agent_engine.run_with_result(runtime_request)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Projekty\_wt\intergrax\ec03-gca\intergrax\runtime\nexus\agents\agent_engine.py", line 109, in run_with_result
+    await self._execute_agent_impl(
+  File "D:\Projekty\_wt\intergrax\ec03-gca\intergrax\runtime\nexus\agents\agent_engine.py", line 274, in _execute_agent_impl
+    answer, validation, governance = await uaep_executor.execute(
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Projekty\_wt\intergrax\ec03-gca\intergrax\runtime\nexus\uaep\uaep_executor.py", line 325, in execute
+    runtime_context = agent.build_context(request)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Projekty\_wt\intergrax\ec03-gca\agents\external_contractor_adapter\external_contractor_adapter_agent.py", line 102, in build_context
+    return build_stub_agent_runtime_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Projekty\_wt\intergrax\ec03-gca\intergrax\runtime\execution\lab_reference_agent_runtime.py", line 136, in build_stub_agent_runtime_context
+    return materialize_agent_runtime_context(config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Projekty\_wt\intergrax\ec03-gca\intergrax\runtime\execution\lab_reference_agent_runtime.py", line 113, in materialize_agent_runtime_context
+    return RuntimeContext.build(
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Projekty\_wt\intergrax\ec03-gca\intergrax\runtime\execution\agent_runtime_context.py", line 393, in build
+    dependency_boundary = materialize_tool_dependency_attempt_boundary(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Projekty\_wt\intergrax\ec03-gca\intergrax\runtime\resilience\dependency_attempt_boundary_composition.py", line 36, in materialize_tool_dependency_attempt_boundary
+    raise ToolDependencyAttemptBoundaryMaterializationError(
+intergrax.runtime.resilience.dependency_attempt_boundary_composition.ToolDependencyAttemptBoundaryMaterializationError: strict production requires reliability_profile.dependency_concurrency_admission
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\Projekty\_wt\intergrax\ec03-gca\intergrax\runtime\diagnostics\terminal_execution_diagnostic_bridge.py", line 124, in invoke_terminal_execution_diagnostics
+    result = trigger.trigger_for_terminal_execution(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Projekty\_wt\intergrax\ec03-gca\intergrax\runtime\diagnostics\terminal_execution_diagnostic_trigger.py", line 62, in trigger_for_terminal_execution
+    return self._orchestrator.run(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Projekty\_wt\intergrax\ec03-gca\intergrax\runtime\diagnostics\diagnostic_orchestrator.py", line 83, in run
+    analysis = self._analyze_execution_scope(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Projekty\_wt\intergrax\ec03-gca\intergrax\runtime\diagnostics\diagnostic_orchestrator.py", line 120, in _analyze_execution_scope
+    reconstruction = reconstruction_session.reconstruct_execution(
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Projekty\_wt\intergrax\ec03-gca\intergrax\runtime\diagnostics\execution_reconstruction_read_session.py", line 57, in reconstruct_execution
+    reconstruction = self._reader.reconstruct_execution(
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Projekty\_wt\intergrax\ec03-gca\intergrax\runtime\observability\reconstruction\execution_reconstruction.py", line 247, in reconstruct_execution
+    policy_provenance = project_policy_decision_provenance(
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Projekty\_wt\intergrax\ec03-gca\intergrax\runtime\observability\reconstruction\policy_provenance_projection.py", line 75, in project_policy_decision_provenance
+    _require_non_empty(typed.policy_bundle_id, field="policy_bundle_id")
+  File "D:\Projekty\_wt\intergrax\ec03-gca\intergrax\runtime\observability\reconstruction\policy_provenance_projection.py", line 104, in _require_non_empty
+    raise ExecutionReconstructionIntegrityError(
+intergrax.contracts.execution_reconstruction_models.ExecutionReconstructionIntegrityError: policy decision provenance missing required field: policy_bundle_id
+============================== warnings summary ===============================
+..\..\..\intergrax\.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\Projekty\intergrax\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: D:\Projekty\_wt\intergrax\ec03-gca\.tmp\session\codex\ec-acceleration-03\gca-transport-final.xml -
+=========================== short test summary info ===========================
+FAILED applications/governed_contractor_application/tests/host/test_governed_contractor_host_smoke.py::test_governed_contractor_backend_run
+1 failed, 39 passed, 1 warning in 21.80s

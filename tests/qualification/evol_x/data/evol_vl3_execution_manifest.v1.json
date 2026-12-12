@@ -10,7 +10,7 @@
   "exclusions": [
     "tests/unit/agents/test_reference_harness_strict.py::RC-7_BASELINE_DEFECT"
   ],
-  "manifest_content_digest": "3aba584cc249e349be784c43e25bf8de0abb615f5a61cce1eb7fe417769bcc2f",
+  "manifest_content_digest": "9dc275e75c609f52d292498c8955fa89f1102ce6e0b7f5d6caffb076413f103d",
   "pytest_node_ids": [
     "tests/qualification/evol_x/experiments/test_evol_x_exp_anti_vacuity.py::test_evol_x_exp_negative_arm_is_non_vacuous[S1]",
     "tests/qualification/evol_x/experiments/test_evol_x_exp_anti_vacuity.py::test_evol_x_exp_negative_arm_is_non_vacuous[S2]",
@@ -233,6 +233,8 @@
     "tests/qualification/evol_x/gates/test_evol_x_p03_integrity.py::test_m09_human_drill_positive_cases[N-M09-18b-PASS-tool-boundary]",
     "tests/qualification/evol_x/gates/test_evol_x_p03_integrity.py::test_composite_m09_pass_without_m09h_is_rejected",
     "tests/qualification/evol_x/gates/test_evol_x_p03_integrity.py::test_cli_exits_2_on_integrity_failure_and_0_on_success",
+    "tests/qualification/evol_x/gates/test_evol_x_p03_integrity.py::test_p03_git_reader_enables_long_paths",
+    "tests/qualification/evol_x/gates/test_evol_x_p03_integrity.py::test_p03_show_bytes_reads_blob_beyond_max_path",
     "tests/qualification/evol_x/gates/test_evol_x_production_import_boundaries.py::test_intergrax_production_tree_does_not_import_tests_or_testing_support",
     "tests/qualification/evol_x/gates/test_evol_x_selection.py::test_evol_x_t1_t2_node_ids_are_collectable_w3_04",
     "tests/qualification/evol_x/gates/test_evol_x_selection.py::test_evol_x_t_missing_collect_detected_w3_04",

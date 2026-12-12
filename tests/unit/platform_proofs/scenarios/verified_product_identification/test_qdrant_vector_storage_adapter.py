@@ -10,7 +10,6 @@ from types import SimpleNamespace
 from typing import cast
 
 import pytest
-
 from intergrax.integrations.contracts.vector_index_administration import (
     VectorIndexDescription,
     VectorIndexIdentity,
@@ -59,7 +58,6 @@ from platform_proofs.scenarios.verified_product_identification.storage_bootstrap
 from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.adapters.qdrant.payload import (
     QdrantStoredPoint,
     QdrantUpsertPoint,
-    QdrantVectorPayload,
     cosine_storage_normalize,
     normalize_vector_float32,
     payload_from_record,
@@ -88,17 +86,13 @@ from platform_proofs.scenarios.verified_product_identification.storage_bootstrap
 
 pytestmark = pytest.mark.unit
 
-from pathlib import Path
+from pathlib import Path  # noqa: E402
 
 _REPO_ROOT = Path(__file__).resolve().parents[5]
 _ADAPTER_ROOT = (
-    _REPO_ROOT
-    / "platform_proofs/scenarios/verified_product_identification/storage_bootstrap/adapters/qdrant"
+    _REPO_ROOT / "platform_proofs/scenarios/verified_product_identification/storage_bootstrap/adapters/qdrant"
 )
-_CORE_ROOT = (
-    _REPO_ROOT
-    / "platform_proofs/scenarios/verified_product_identification/storage_bootstrap/data_pack_load"
-)
+_CORE_ROOT = _REPO_ROOT / "platform_proofs/scenarios/verified_product_identification/storage_bootstrap/data_pack_load"
 _FORBIDDEN_ADAPTER_IMPORTS = frozenset(
     {
         "psycopg",
@@ -221,7 +215,7 @@ class _FakeIndexAdmin:
     def prepare_index(self, spec: object) -> VectorIndexPrepareResult:
         if self.fail_prepare:
             raise QdrantBootstrapCollectionError("incompatible")
-        identity = cast(VectorIndexIdentity, getattr(spec, "identity"))
+        identity = cast(VectorIndexIdentity, spec.identity)
         self.prepared.append(identity)
         return VectorIndexPrepareResult(
             outcome=VectorIndexPrepareOutcome.CREATED,
@@ -262,9 +256,7 @@ class _FakeQdrantClient:
                 size=self.collection_dimension,
                 distance=self.collection_distance,
             )
-        return SimpleNamespace(
-            config=SimpleNamespace(params=SimpleNamespace(vectors=vectors))
-        )
+        return SimpleNamespace(config=SimpleNamespace(params=SimpleNamespace(vectors=vectors)))
 
     def retrieve(
         self,
@@ -444,7 +436,9 @@ def test_deterministic_logical_point_id_mapping() -> None:
 
 def test_retry_produces_same_point_id() -> None:
     record = _vector_record(0)
-    assert normalize_qdrant_logical_point_id(record.logical_point_id) == normalize_qdrant_logical_point_id(record.logical_point_id)
+    assert normalize_qdrant_logical_point_id(record.logical_point_id) == normalize_qdrant_logical_point_id(
+        record.logical_point_id
+    )
 
 
 def test_no_random_point_ids_during_write() -> None:

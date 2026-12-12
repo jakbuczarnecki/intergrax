@@ -12,7 +12,6 @@ from contextvars import copy_context
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.attempt_lifecycle import AttemptTransitionReason
 from intergrax.contracts.execution_identity import (
     ExecutionId,
@@ -41,6 +40,7 @@ from intergrax.runtime.execution.lineage.codecs import (
     encode_execution_lineage_admission_record,
 )
 from intergrax.runtime.execution.lineage.persistence import InMemoryExecutionLineagePersistence
+from testing_support.relocated_application_modules import python_files, relocated_application_module_paths
 from testing_support.runtime.execution.lineage.lineage_test_helpers import register_v1_attempt
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
@@ -54,15 +54,9 @@ QUALIFIED_PRODUCTION_BASELINE_SHA = "a72c9b568c61e28180756059ae48a99fb56eaa19"
 _LINEAGE_ROOT = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "lineage"
 _LINEAGE_CONTRACT = _REPO_ROOT / "intergrax" / "contracts" / "execution_lineage.py"
 _RUNTIME_PATH = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "runtime.py"
-_ATTEMPT_LIFECYCLE_PATH = (
-    _REPO_ROOT / "intergrax" / "runtime" / "execution" / "attempt_lifecycle" / "service.py"
-)
-_GRAPH_RUNNER_PATH = (
-    _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "orchestration" / "graph_runner.py"
-)
-_LONG_RUNNING_BRIDGE_PATH = (
-    _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "orchestration" / "long_running_bridge.py"
-)
+_ATTEMPT_LIFECYCLE_PATH = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "attempt_lifecycle" / "service.py"
+_GRAPH_RUNNER_PATH = _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "orchestration" / "graph_runner.py"
+_LONG_RUNNING_BRIDGE_PATH = _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "orchestration" / "long_running_bridge.py"
 
 _FORBIDDEN_LINEAGE_ABSTRACTIONS = (
     "RecoveryLineageManager",
@@ -105,6 +99,7 @@ _FROZEN_NPSC_REGRESSION_MODULES = (
     "tests.unit.runtime.architecture.test_npsc5d_r3_final_qualification",
 )
 
+
 def _call_name(func: ast.AST) -> str | None:
     if isinstance(func, ast.Name):
         return func.id
@@ -140,9 +135,10 @@ def _collect_mint_retry_calls_outside_canonical_owner() -> list[str]:
         _REPO_ROOT / "intergrax" / "runtime" / "execution",
         _REPO_ROOT / "intergrax" / "runtime" / "nexus",
         _REPO_ROOT / "intergrax" / "applications",
+        *relocated_application_module_paths(_REPO_ROOT),
     )
     for root in scan_roots:
-        for path in root.rglob("*.py"):
+        for path in python_files(root):
             if "__pycache__" in path.parts:
                 continue
             rel = path.relative_to(_REPO_ROOT).as_posix()

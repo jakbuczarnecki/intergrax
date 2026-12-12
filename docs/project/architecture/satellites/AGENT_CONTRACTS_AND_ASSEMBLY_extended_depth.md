@@ -19,7 +19,7 @@
 |------|------|-------------------------|
 | **Harness (practical)** | 0+1+3 | Nexus + platform catalogs + application wiring - the governed execution environment |
 | **Nexus** | 1 | Agent Operating System: **`NexusLoop`** - one `Task` lifecycle, multi-agent graphs, governance |
-| **Nexus planning executor** | 1 | `planning/StepExecutor` - runs **ExecutionPlan** steps (orchestration plane); **not** agent cognitive steps §38 |
+| **Nexus planning executor** | 1 | *Removed (historical):* the former `planning/StepExecutor` ran **ExecutionPlan** steps (orchestration plane); it is not an agent cognitive step §38 |
 | **Harness step kernel** | 0+1 | **`HarnessKernel.execute_step`** - deterministic one agent-runtime cycle (policy, trace, gateways) §38 |
 | **Agent** | 2 | Python class: `AgentContract` + **`on_next_step`** domain logic + optional cognitive pattern |
 | **Agent session loop** | 2 | **`Agent.run()`** - agent decision loop until terminal; **not** NexusLoop |
@@ -107,7 +107,7 @@ flowchart TB
 
 **Anti-pattern ACP-AP-02:** Nexus micromanaging tool-level ReAct loops inside `GraphExecutor` - belongs to Plane 3 or `ReActAgent` inside Plane 2.
 
-**Canon:** [`REASONING_AND_COGNITION.md`](REASONING_AND_COGNITION.md) §5.
+**Canon:** [`REASONING_AND_COGNITION.md`](../REASONING_AND_COGNITION.md) §5.
 
 ---
 
@@ -242,7 +242,7 @@ Stored in `ctx.metadata["acp.state.v1"]` - JSON-serializable dict for checkpoint
 **Rules:**
 
 - Agents MUST NOT store secrets in `acp.state.v1`.
-- Checkpoint resume: `UAEPAgentWithResume` + `RUNTIME_CHECKPOINT_KEY` in metadata ([`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) §42.8).
+- Checkpoint resume: `UAEPAgentWithResume` + `RUNTIME_CHECKPOINT_KEY` in metadata ([`UNIFIED_EXECUTION_RUNTIME.md`](../UNIFIED_EXECUTION_RUNTIME.md) §42.8).
 - Nexus-owned checkpoint cursor: `UAEP_STEP_CURSOR_KEY` - do not conflate with ACP inner iteration.
 - **Author code (normative - §32.0):** MUST NOT read or write `acp.state.v1` via ad-hoc `dict` keys. Use **`AcpSessionState`** (platform envelope) plus optional **agent-specific Pydantic subclass** with `extra=forbid`. Harness serializes to/from JSON at checkpoint boundaries only.
 - **Budget counters (including tokens):** harness-owned - authors **read** via `load_session_state().budget`; MUST NOT increment counters in `state_delta` (ACP-AP-13).
@@ -316,7 +316,7 @@ AcpInvocationUsageView:                     # read-only on AgentStepContext
 2. Refresh `step_ctx.invocation_usage` before the **next** `on_next_step` (**both scopes**).
 3. Persist environment rollup under task metadata key **`acp.usage.v1`** for checkpoint/trace correlation (authors do not write this key).
 
-**Cross-domain:** token metering originates in [`LLM_ADAPTERS.md`](LLM_ADAPTERS.md) (`LLMUsageTracker`, `LLMMetricsCollector`); budget envelopes in [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) (`cost_budget`, `BudgetEnvelope`). ACP exposes **author-readable rollups** only - Tier-2 MUST NOT import vendor metrics SDKs.
+**Cross-domain:** token metering originates in [`LLM_ADAPTERS.md`](../LLM_ADAPTERS.md) (`LLMUsageTracker`, `LLMMetricsCollector`); budget envelopes in [`UNIFIED_EXECUTION_RUNTIME.md`](../UNIFIED_EXECUTION_RUNTIME.md) (`cost_budget`, `BudgetEnvelope`). ACP exposes **author-readable rollups** only - Tier-2 MUST NOT import vendor metrics SDKs.
 
 **Plan:** ACP-TOK-1 (**Done** - `acp_token_metering_bridge.py`, `test_acp_token_usage_metering.py`).
 
@@ -379,7 +379,7 @@ AcpInvocationUsageView:
 
 ### 25.5.3 Environment reaction policies (Tier-3 configurable)
 
-Applications configure **what happens** when a threshold is crossed or a hard limit is hit. Declared on `CostProfile.budget_reaction` ([`TIER3_APPLICATION_ENVIRONMENT.md`](TIER3_APPLICATION_ENVIRONMENT.md) §43 · **Done**; Nexus `RunBudget` env cap remains **Partial** COST-1).
+Applications configure **what happens** when a threshold is crossed or a hard limit is hit. Declared on `CostProfile.budget_reaction` ([`TIER3_APPLICATION_ENVIRONMENT.md`](../TIER3_APPLICATION_ENVIRONMENT.md) §43 · **Done**; Nexus `RunBudget` env cap remains **Partial** COST-1).
 
 ```text
 BudgetReactionProfile:
@@ -395,7 +395,7 @@ BudgetReactionProfile:
 |----------|---------------|---------------------------|
 | **abort** | `StepOutcome.fail` / run `status=failed`, `terminal_reason=budget_exceeded`, `AgentRunError(BUDGET_EXCEEDED)` | Error payload + trace; optional `user_message_template` |
 | **hitl** | `StepOutcome.pause_hitl` / Nexus HITL runner; resume after approval | HITL ticket + governance snapshot §29 |
-| **degrade_model** | Force `StepLLMRouter` to cheapest allowed model for subsequent steps | Trace warning; agent may observe lower `model_id` - **target:** unify with `BudgetExceededDegradeRule` ([`LLM_ADAPTERS.md`](LLM_ADAPTERS.md) M-LLM-X.9.6 · [ADR-LLM-003](../adr/entries/2026-06-19/ADR-LLM-003.md)) |
+| **degrade_model** | Force `StepLLMRouter` to cheapest allowed model for subsequent steps | Trace warning; agent may observe lower `model_id` - **target:** unify with `BudgetExceededDegradeRule` ([`LLM_ADAPTERS.md`](../LLM_ADAPTERS.md) M-LLM-X.9.6 · [ADR-LLM-003](../../technical/adr/entries/2026-06-19/ADR-LLM-003.md)) |
 | **notify_only** | Run continues (advisory exceed) or soft-stop per binding; notifications fired | Webhook/Slack/email via integration slugs |
 | **custom_hook** | Host invokes registered `BudgetReactionHook` with structured payload | Application-defined (dashboard, billing, paging) |
 | **pause_graph** | Nexus pauses graph execution (environment exceed only) | ApplicationRunSummary + task status |
@@ -441,9 +441,9 @@ CostProfile(
 
 | Layer | Role |
 |-------|------|
-| [`TIER3_APPLICATION_ENVIRONMENT.md`](TIER3_APPLICATION_ENVIRONMENT.md) | `CostProfile`, `AgentBinding.budget_slice`, host hook registration |
-| [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) | `RunBudget`, `BudgetPolicy`, `BudgetEnforcer` (Nexus pipeline - environment scope) |
-| [`LLM_ADAPTERS.md`](LLM_ADAPTERS.md) | Token metering source |
+| [`TIER3_APPLICATION_ENVIRONMENT.md`](../TIER3_APPLICATION_ENVIRONMENT.md) | `CostProfile`, `AgentBinding.budget_slice`, host hook registration |
+| [`UNIFIED_EXECUTION_RUNTIME.md`](../UNIFIED_EXECUTION_RUNTIME.md) | `RunBudget`, `BudgetPolicy`, `BudgetEnforcer` (Nexus pipeline - environment scope) |
+| [`LLM_ADAPTERS.md`](../LLM_ADAPTERS.md) | Token metering source |
 | ACP §25.4 / §32.6 / §33.4 | Author read surface + adaptive downgrade |
 
 **Implementation status:** per-agent `AgentBinding.budget_slice` + ACP kernel pre-LLM enforcement + reaction hooks = **Done** (ACP-TOK-2 · ACP-TOK-3 · ACP-TOK-CI). Environment `CostProfile` + host `budget_reaction` wiring = **Done** (Tier-3 §43 · APP-PROD-7). Nexus `RunBudget` graph-level env cap = **Partial** (COST-1).
@@ -517,7 +517,7 @@ decide_after_step: COMPLETE | FAIL | REQUEST_HUMAN per evaluate
 
 **Integration:** Plane 3 `CatalogToolPlanner` may assist tool selection; `ReActAgent` MAY call `ctx.invoke_tool` directly with schemas from `contract.allowed_tools`.
 
-**Cross-plan:** [`plan/TOOLS.md`](../plan/TOOLS.md) **TOOL-ENG-6** (bounded ReAct tool loop) - `ReActAgent` MUST use shared budget keys in `acp.state.v1.budget`.
+**Cross-plan:** [`plan/TOOLS.md`](../../maintainers/plans/TOOLS.md) **TOOL-ENG-6** (bounded ReAct tool loop) - `ReActAgent` MUST use shared budget keys in `acp.state.v1.budget`.
 
 **Stop conditions:**
 
@@ -575,7 +575,7 @@ run_step:
 
 ## 26.6 ReflectionAgent
 
-**Intent:** ReAct + critic verification loop ([`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md)).
+**Intent:** ReAct + critic verification loop ([`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md)).
 
 ```text
 run_step:
@@ -698,12 +698,12 @@ Developer code path:
 |-----------|--------|------|
 | `Agent` ABC | **Done** | `intergrax/agents/agent_contract.py` |
 | `UAEPAgent` protocol | **Done** | `intergrax/agents/uaep_protocol.py` |
-| `UAEPExecutor` | **Done** | `intergrax/agents/uaep.py` |
-| `AgentEngine` | **Done** | `intergrax/agents/agent_engine.py` |
+| `UAEPExecutor` | **Done** | `intergrax/runtime/nexus/uaep/uaep_executor.py` |
+| `AgentEngine` | **Done** | `intergrax/runtime/nexus/agents/agent_engine.py` |
 | `IntergraxAgent` + `@step` | **Done** | `intergrax/agents/authoring` |
 | `HarnessReferenceAgent` | **Done** | `intergrax/agents/harness_reference_agent.py` |
 | `CognitiveAgent` base | **Done** ACP-1 | `intergrax/agents/authoring/patterns/base.py` |
-| Pattern classes | **Done** ACP-2–6 | `intergrax/agents/authoring/patterns/*.py` |
+| Pattern classes | **Done** ACP-2–6 | `intergrax/agents/authoring/patterns/` |
 | Reference pattern probes | **Done** ACP-9 | `intergrax/agents/authoring/patterns/reference.py` |
 | Legacy pipeline bridge | **Removed** (LEG-3 · LEG-5 Done) | ADR-FLOW-005 - ACP-only execution |
 | `AgentRunRequest` / `Result` | **Done** ACP-DX-1 | `intergrax/contracts/agent_run.py` |
@@ -794,15 +794,15 @@ Developer code path:
 
 | Document | Relationship |
 |----------|--------------|
-| [`adr/entries/2026-06-11/ADR-AGENT-002.md`](../adr/entries/2026-06-11/ADR-AGENT-002.md) | Author `run()` facade decision |
-| [`adr/entries/2026-06-11/ADR-AGENT-003.md`](../adr/entries/2026-06-11/ADR-AGENT-003.md) | Step loop + dual observability |
-| [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) §42.4–§42.7 | UAEP lifecycle, decisions |
-| [`NEXUS_EXECUTION_FLOW.md`](NEXUS_EXECUTION_FLOW.md) | End-to-end narrative S1–S7 |
-| [`TIER3_APPLICATION_ENVIRONMENT.md`](TIER3_APPLICATION_ENVIRONMENT.md) §22–§23 · §22.6 | Application shell + profile injection §30 · hierarchical bundles (ADR-APP-003) |
-| [`MEMORY.md`](MEMORY.md) · [`RAG.md`](RAG.md) · [`TOOLS.md`](TOOLS.md) | Per-agent resource planes §30 |
-| [`guides/AGENT_CREATION_GUIDE.md`](../guides/AGENT_CREATION_GUIDE.md) | **Appendix AC** - author `run()` + patterns |
-| [`plan/TOOLS.md`](../plan/TOOLS.md) TOOL-ENG-6 | Tool loop for ReActAgent |
-| [`plan/CRITIC_VERIFICATION.md`](../plan/CRITIC_VERIFICATION.md) | ReflectionAgent critic hooks |
+| [`adr/entries/2026-06-11/ADR-AGENT-002.md`](../../technical/adr/entries/2026-06-11/ADR-AGENT-002.md) | Author `run()` facade decision |
+| [`adr/entries/2026-06-11/ADR-AGENT-003.md`](../../technical/adr/entries/2026-06-11/ADR-AGENT-003.md) | Step loop + dual observability |
+| [`UNIFIED_EXECUTION_RUNTIME.md`](../UNIFIED_EXECUTION_RUNTIME.md) §42.4–§42.7 | UAEP lifecycle, decisions |
+| [`NEXUS_EXECUTION_FLOW.md`](../NEXUS_EXECUTION_FLOW.md) | End-to-end narrative S1–S7 |
+| [`TIER3_APPLICATION_ENVIRONMENT.md`](../TIER3_APPLICATION_ENVIRONMENT.md) §22–§23 · §22.6 | Application shell + profile injection §30 · hierarchical bundles (ADR-APP-003) |
+| [`MEMORY.md`](../MEMORY.md) · [`RAG.md`](../RAG.md) · [`TOOLS.md`](../TOOLS.md) | Per-agent resource planes §30 |
+| [`guides/AGENT_CREATION_GUIDE.md`](../../technical/guides/AGENT_CREATION_GUIDE.md) | **Appendix AC** - author `run()` + patterns |
+| [`plan/TOOLS.md`](../../maintainers/plans/TOOLS.md) TOOL-ENG-6 | Tool loop for ReActAgent |
+| [`plan/CRITIC_VERIFICATION.md`](../../maintainers/plans/CRITIC_VERIFICATION.md) | ReflectionAgent critic hooks |
 
 **Implementation:** Phase **ACP** **Done** (2026-06-11). **ACP-CLOSE** + **ACP-FINISH** **Done** (2026-06-13) - mutating platform gates green (`check_agent_acp_close_ci.py`). ADR-AGENT-001/002/003 accepted.
 
@@ -810,12 +810,12 @@ Developer code path:
 
 # 29. Author-Facing `run()` Facade
 
-**ADR:** [ADR-AGENT-002](../adr/entries/2026-06-11/ADR-AGENT-002.md) · [ADR-AGENT-003](../adr/entries/2026-06-11/ADR-AGENT-003.md)  
+**ADR:** [ADR-AGENT-002](../../technical/adr/entries/2026-06-11/ADR-AGENT-002.md) · [ADR-AGENT-003](../../technical/adr/entries/2026-06-11/ADR-AGENT-003.md)  
 **Goal:** One obvious session API for Tier-2 authors; **`on_next_step`** for domain iterations; Nexus + UAEP remain implementation details.
 
 ## 29.0 Author terminology - single canonical entry (ACP-CLOSE-PAT-3)
 
-**Normative vocabulary** for Tier-2 session/run/step terms lives **in §29 through §29.6**. [`AGENT_CREATION_GUIDE.md`](../guides/AGENT_CREATION_GUIDE.md) §1 and Appendix AC **link here** - they MUST NOT redefine terms. Internal runtime names (`UAEPExecutor`, `get_steps`, `AgentEngine`) are for platform engineers only (§13 · §38).
+**Normative vocabulary** for Tier-2 session/run/step terms lives **in §29 through §29.6**. [`AGENT_CREATION_GUIDE.md`](../../technical/guides/AGENT_CREATION_GUIDE.md) §1 and Appendix AC **link here** - they MUST NOT redefine terms. Internal runtime names (`UAEPExecutor`, `get_steps`, `AgentEngine`) are for platform engineers only (§13 · §38).
 
 | Term | Where defined |
 |------|----------------|
@@ -1221,7 +1221,7 @@ Agent uses **multiple tools** bound to different integration slugs (`postgres.le
 4. Register `BudgetReactionHook` on `HarnessHostRuntime` when `custom_hook` is used.
 5. Leave limits **unset** for lab agents that should only use advisory metering - authors implement reactions in code.
 
-**Cross-plan:** [`plan/TIER3_APPLICATION_ENVIRONMENT.md`](../plan/TIER3_APPLICATION_ENVIRONMENT.md) COST-1 extension · ACP-TOK-2.
+**Cross-plan:** [`plan/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) COST-1 extension · ACP-TOK-2.
 | ENV-AP-07 | Compliance checked only post-hoc in app code | `PolicyVerdictRecord` on every step §39.5 |
 
 ## 30.8 Code map (target)
@@ -1245,7 +1245,7 @@ Agent uses **multiple tools** bound to different integration slugs (`postgres.le
 | Per-agent binding on manifest | **Done** ACP-DX-5 | `intergrax/applications/contracts` |
 | Reference merge in lab | **Done** ACP-CFG | `intergrax/agents/reference_harness.py` |
 
-**Cross-domain:** [`MEMORY.md`](MEMORY.md) §5 user LTM + org profile · [`TIER3_APPLICATION_ENVIRONMENT.md`](TIER3_APPLICATION_ENVIRONMENT.md) `IdentityProfile` · [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) identity.
+**Cross-domain:** [`MEMORY.md`](../MEMORY.md) §5 user LTM + org profile · [`TIER3_APPLICATION_ENVIRONMENT.md`](../TIER3_APPLICATION_ENVIRONMENT.md) `IdentityProfile` · [`UNIFIED_EXECUTION_RUNTIME.md`](../UNIFIED_EXECUTION_RUNTIME.md) identity.
 
 ---
 
@@ -1253,7 +1253,7 @@ Agent uses **multiple tools** bound to different integration slugs (`postgres.le
 
 **Goal:** Every authenticated caller is bound to **`tenant_id`** and, by default, **`user_id`** for memory read/write. **Org-wide agents** (background, not acting on behalf of a single user) MAY use **`memory_scope=org`** when contract, binding, or environment explicitly allows - without per-user partitioning.
 
-**Cross-domain:** [`MEMORY.md`](MEMORY.md) - User LTM (`tenant_id` + `user_id`), Org profile (`org_id`), Task KV.
+**Cross-domain:** [`MEMORY.md`](../MEMORY.md) - User LTM (`tenant_id` + `user_id`), Org profile (`org_id`), Task KV.
 
 ### 30.9.1 Request identity (normative)
 
@@ -1316,7 +1316,7 @@ resolved_memory_namespace = render(template, identity, metadata)
 | **Resume** | Prior state must match same `user_id` | Prior state matched by `tenant_id` + org namespace |
 | **STRICT** | Deny if `user_id` mismatch on resume | Deny cross-tenant always |
 
-Session/STM (chat history): tied to `session_id` **and** `user_id` when interactive - see [`MEMORY.md`](MEMORY.md) Session store.
+Session/STM (chat history): tied to `session_id` **and** `user_id` when interactive - see [`MEMORY.md`](../MEMORY.md) Session store.
 
 ### 30.9.4 Examples
 
@@ -1354,8 +1354,8 @@ metadata.matter_id from intake
 
 # 31. Dual Observability: Application and Agent Planes
 
-**ADR:** [ADR-AGENT-003](../adr/entries/2026-06-11/ADR-AGENT-003.md)  
-**Observability spine:** [`OBSERVABILITY.md`](OBSERVABILITY.md) §1.2  
+**ADR:** [ADR-AGENT-003](../../technical/adr/entries/2026-06-11/ADR-AGENT-003.md)  
+**Observability spine:** [`OBSERVABILITY.md`](../OBSERVABILITY.md) §1.2  
 **Goal:** Application logs **orchestration**; agent `run()` returns **execution journal** - complementary, not duplicated.
 
 ## 31.1 Two planes (normative)
@@ -1419,7 +1419,7 @@ AgentStepRecord:
 - Harness **`HarnessKernel.execute_step`** MUST append one `AgentStepRecord` per iteration (via `AgentRuntime.advance_step`).
 - Authors MUST NOT write directly to external sinks - use `step_ctx.emit_diagnostic` (policy-bound).
 - Plane A consumes **`AgentRunResult`** summary fields + optional trace pointer; Plane B is authoritative for step detail.
-- Aligns with [`OBSERVABILITY.md`](OBSERVABILITY.md): same `trace_id` links planes when Nexus invokes `run`.
+- Aligns with [`OBSERVABILITY.md`](../OBSERVABILITY.md): same `trace_id` links planes when Nexus invokes `run`.
 
 ## 31.3 `ApplicationRunSummary` (target - ACP-OBS-2)
 
@@ -1464,7 +1464,7 @@ AgentInvocationSummary:
 
 # 32. Agent Step Loop (`on_next_step`)
 
-**ADR:** [ADR-AGENT-003](../adr/entries/2026-06-11/ADR-AGENT-003.md)  
+**ADR:** [ADR-AGENT-003](../../technical/adr/entries/2026-06-11/ADR-AGENT-003.md)  
 **Execution stack:** §38 · **UAEP map:** `AgentRuntime.advance_step` + `HarnessKernel.execute_step` (ACP-STEP-2).
 
 ## 32.0 Author readability and typed contracts (normative)
@@ -1726,7 +1726,7 @@ async def HarnessKernel.execute_step(outcome, step_ctx) -> StepExecutionRecord:
 ```
 
 **Target module:** `intergrax/runtime/kernel/step_kernel.py` (ACP-STEP-2b).  
-**Disambiguation:** `intergrax/runtime/nexus/planning/step_executor.py` runs **ExecutionPlan** steps - different plane (§38).
+**Disambiguation (historical):** the former planning `StepExecutor` ran **ExecutionPlan** steps - a different plane (§38). That module and `ExecutionPlan` no longer exist in the tree; no successor is named here.
 
 ## 32.5 Cognitive patterns and `@step`
 
@@ -1985,10 +1985,10 @@ Canonical scenarios - all supported by **same** agent class + environment merge 
 
 | Artifact | Role |
 |----------|------|
-| [ADR-AGENT-001](../adr/entries/2026-06-11/ADR-AGENT-001.md) | ACP patterns; Nexus stays |
-| [ADR-AGENT-002](../adr/entries/2026-06-11/ADR-AGENT-002.md) | `run()` facade |
-| [ADR-AGENT-003](../adr/entries/2026-06-11/ADR-AGENT-003.md) | Step loop + dual observability |
-| [`plan/AGENT_CONTRACTS_AND_ASSEMBLY.md`](../plan/AGENT_CONTRACTS_AND_ASSEMBLY.md) | ACP-DX, ACP-STEP, ACP-OBS, ACP-LLM, ACP-STATE, ACP-CON |
+| [ADR-AGENT-001](../../technical/adr/entries/2026-06-11/ADR-AGENT-001.md) | ACP patterns; Nexus stays |
+| [ADR-AGENT-002](../../technical/adr/entries/2026-06-11/ADR-AGENT-002.md) | `run()` facade |
+| [ADR-AGENT-003](../../technical/adr/entries/2026-06-11/ADR-AGENT-003.md) | Step loop + dual observability |
+| [`plan/AGENT_CONTRACTS_AND_ASSEMBLY.md`](../../maintainers/plans/AGENT_CONTRACTS_AND_ASSEMBLY.md) | ACP-DX, ACP-STEP, ACP-OBS, ACP-LLM, ACP-STATE, ACP-CON |
 
 ---
 
@@ -2155,7 +2155,7 @@ Acceptance: integration test routes by `research.web_search` with two implementa
 | **`Agent.run`** | L3 | Agent session decision loop | `nexus.run()`, repeated `run()` per micro-step |
 | **`Agent.on_next_step`** | L2 | Domain decision hook | `run_step` author override |
 | **`AgentRuntime.advance_step`** | L3 glue | One iteration orchestration | Nexus planning |
-| **`HarnessKernel.execute_step`** | L1 | Deterministic harness cycle | **`planning/StepExecutor`** (ExecutionPlan) |
+| **`HarnessKernel.execute_step`** | L1 | Deterministic harness cycle | *Removed (historical):* `planning/StepExecutor` (ExecutionPlan) |
 | `execute_next_step` | - | **Deprecated alias** of `advance_step` | - |
 | `UAEPExecutor` / `run_step` | - | **Legacy implementation** of L1+L2 bridge | - |
 
@@ -2177,12 +2177,12 @@ Acceptance: integration test routes by `research.web_search` with two implementa
 | Record trace events? | **`HarnessKernel.execute_step`** |
 | Merge state safely? | **`HarnessKernel.execute_step`** §37.2 |
 
-## 38.4 `planning/StepExecutor` disambiguation
+## 38.4 `planning/StepExecutor` disambiguation (historical; module removed)
 
 | Component | Path | Executes |
 |-----------|------|----------|
 | **HarnessKernel** | `runtime/kernel/step_kernel.py` *(target)* | One **agent runtime** cycle (ACP cognitive step) |
-| **Planning StepExecutor** | `runtime/nexus/planning/step_executor.py` | **ExecutionPlan** steps (orchestration / tool-plan plane) |
+| **Planning StepExecutor** *(removed, historical)* | `runtime/nexus/planning/step_executor.py` | **ExecutionPlan** steps (orchestration / tool-plan plane); no longer exists |
 
 Documentation and code reviews MUST NOT conflate these two "step executors".
 
@@ -2219,7 +2219,7 @@ NexusLoop merges node output → next graph edge or Task complete
 
 **Goal:** Tier-3 **environment** can simulate an **organization** with its own procedures, regulations, and channel rules - constraining **virtual employee agents** without forking agent code. Rules must be **easy to configure**, **enforced at harness boundaries**, and **measured** in trace and ops dashboards.
 
-**Cross-domain:** [`TIER3_APPLICATION_ENVIRONMENT.md`](TIER3_APPLICATION_ENVIRONMENT.md) §22 · [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) §42.11 · [`OBSERVABILITY.md`](OBSERVABILITY.md) §1.2
+**Cross-domain:** [`TIER3_APPLICATION_ENVIRONMENT.md`](../TIER3_APPLICATION_ENVIRONMENT.md) §22 · [`UNIFIED_EXECUTION_RUNTIME.md`](../UNIFIED_EXECUTION_RUNTIME.md) §42.11 · [`OBSERVABILITY.md`](../OBSERVABILITY.md) §1.2
 
 ## 39.1 Concept - organization as environment, agents as roles
 
@@ -2378,7 +2378,7 @@ PolicyVerdictRecord:
 
 **Ops dashboards (target):** policy denial rate by org, by role, by rule_id; scenario adherence; channel violation attempts (e.g. blocked `phone.dial`).
 
-See [`OBSERVABILITY.md`](OBSERVABILITY.md) - extend spine with `policy.verdict` event type (ACP-ORG-4).
+See [`OBSERVABILITY.md`](../OBSERVABILITY.md) - extend spine with `policy.verdict` event type (ACP-ORG-4).
 
 ## 39.6 Authoring workflow - virtual workforce
 
@@ -2415,11 +2415,11 @@ See [`OBSERVABILITY.md`](OBSERVABILITY.md) - extend spine with `policy.verdict` 
 
 | Document | Relationship |
 |----------|--------------|
-| [`TIER3_APPLICATION_ENVIRONMENT.md`](TIER3_APPLICATION_ENVIRONMENT.md) §39 | **Canonical home** - org envelope, virtual workforce, APP-CON |
-| [`TIER3_APPLICATION_ENVIRONMENT.md`](TIER3_APPLICATION_ENVIRONMENT.md) §22 · §22.6 | `PolicyRulesProfile`, `GuardrailProfile`, profile wiring · bundle grouping (ADR-APP-003) |
-| [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) §42.11 | `RuntimePolicyBundle`, guardrails |
-| [`OBSERVABILITY.md`](OBSERVABILITY.md) | Trace spine + compliance metrics |
-| [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) | Scenario/playbook validation via critic |
+| [`TIER3_APPLICATION_ENVIRONMENT.md`](../TIER3_APPLICATION_ENVIRONMENT.md) §39 | **Canonical home** - org envelope, virtual workforce, APP-CON |
+| [`TIER3_APPLICATION_ENVIRONMENT.md`](../TIER3_APPLICATION_ENVIRONMENT.md) §22 · §22.6 | `PolicyRulesProfile`, `GuardrailProfile`, profile wiring · bundle grouping (ADR-APP-003) |
+| [`UNIFIED_EXECUTION_RUNTIME.md`](../UNIFIED_EXECUTION_RUNTIME.md) §42.11 | `RuntimePolicyBundle`, guardrails |
+| [`OBSERVABILITY.md`](../OBSERVABILITY.md) | Trace spine + compliance metrics |
+| [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md) | Scenario/playbook validation via critic |
 
 | Plan ID | Deliverable |
 |---------|-------------|

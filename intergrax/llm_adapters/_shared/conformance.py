@@ -5,7 +5,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
+from typing import cast
 
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
@@ -28,21 +29,26 @@ def capability_flag_violations(adapter: object, *, delegating: bool = False) -> 
     violations: list[str] = []
     name = type(adapter).__name__
 
-    def overrides(method: str) -> bool:
-        implemented = getattr(type(adapter), method, None)
-        return callable(implemented) and implemented is not getattr(BaseLLMAdapter, method)
+    adapter_type = cast(type[BaseLLMAdapter], type(adapter))
+
+    def overrides(read: Callable[[type[BaseLLMAdapter]], object]) -> bool:
+        try:
+            implemented = read(adapter_type)
+        except AttributeError:
+            return False
+        return callable(implemented) and implemented is not read(BaseLLMAdapter)
 
     streaming = read_feature_flag(adapter, LLMFeature.STREAMING)
     tool_streaming = read_feature_flag(adapter, LLMFeature.TOOL_STREAMING)
     tools = read_feature_flag(adapter, LLMFeature.TOOLS)
-    impl_streaming = overrides("stream_messages")
-    impl_tool_streaming = overrides("stream_with_tools")
+    impl_streaming = overrides(lambda cls: cls.stream_messages)
+    impl_tool_streaming = overrides(lambda cls: cls.stream_with_tools)
 
     if streaming and not impl_streaming:
         violations.append(f"{name}: supports_streaming() is True but stream_messages is not implemented")
     if tool_streaming and not impl_tool_streaming:
         violations.append(f"{name}: supports_tool_streaming() is True but stream_with_tools is not implemented")
-    if tools and not overrides("generate_with_tools"):
+    if tools and not overrides(lambda cls: cls.generate_with_tools):
         violations.append(f"{name}: supports_tools() is True but generate_with_tools is not implemented")
     if tool_streaming and not (tools and streaming):
         violations.append(f"{name}: supports_tool_streaming() requires supports_tools() and supports_streaming()")

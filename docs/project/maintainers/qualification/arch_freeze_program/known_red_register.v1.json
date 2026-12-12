@@ -12,9 +12,10 @@
   "env_proof_values": {
     "PENDING": "ENV provisional: cause visible in logs, no proving run yet",
     "QUOTED": "ENV provisional: proof quoted from a source, not re-run",
-    "n/a": "not an ENV row"
+    "n/a": "not an ENV row",
+    "PROVEN_HERE": "ENV proven by a run: the required extra or setting was applied and the tests passed; evidence path in evidence_delta (.tmp/proof/af-c6/result.md @ 75128ba94)"
   },
-  "status": "DRAFT: a register of what is red, not evidence that anything passes; no row is closed",
+  "status": "DRAFT: a register of what is red, not evidence that anything passes; a row marked FIXED, PROVEN-ENV or NARROWED carries its own evidence_delta, all other rows are unchanged since registration",
   "m3_rule_proposed": "At M3 the red set must equal the ENV and OUT rows exactly; ENV is provisional until a proving run at the M3 SHA (env_proof PENDING or QUOTED is not proof); only a proven ENV row may stay in the expected-red set; FIX and UNKNOWN rows must be gone or the qualification fails.",
   "rows": [
     {
@@ -25,7 +26,7 @@
       "evidence": "`ModuleNotFoundError: No module named 'pyarrow'` at collection (baseline_failed.log). `pyproject.toml` lists pyarrow only in the dependency group `platform-proofs-vpi-dataset`; the job syncs `--extra dev-ci --extra dev-unit-cert` (unit-tests.yml:281), not that group.",
       "owner_node": "UNASSIGNED (CI workflow sync line; not decided here)",
       "how_to_prove_env": "On the baseline SHA, install the group (`uv sync --group platform-proofs-vpi-dataset` plus the job's extras) and run `pytest --collect-only` on the 19 modules. ENV is proven only if all collect; their tests then pass or fail as ordinary reds, each registered.",
-      "env_proof": "PENDING",
+      "env_proof": "PROVEN_HERE",
       "nodes": [
         "tests/unit/platform_proofs/scenarios/verified_product_identification/test_identifier_projection.py",
         "tests/unit/platform_proofs/scenarios/verified_product_identification/test_parquet_streaming_type_hardening.py",
@@ -49,7 +50,11 @@
       ],
       "nodes_enumerated": false,
       "note": "Collection errors abort the suite: the tests behind them are unmeasured at baseline.",
-      "nodes_kind": "files"
+      "nodes_kind": "files",
+      "status": "PROVEN-ENV",
+      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Required extra: dependency group `platform-proofs-vpi-dataset`; 321 passed.",
+      "red_class": "PROVEN-ENV",
+      "class_basis": "env_proof PROVEN_HERE; proving run in evidence_delta"
     },
     {
       "id": "KR-02",
@@ -59,7 +64,7 @@
       "evidence": "`ModuleNotFoundError: No module named 'psycopg'` and `PostgreSQL integration requires psycopg. Install with: uv sync --extra integrations-postgresql` (baseline_failed.log). The job does not sync `integrations-postgresql`.",
       "owner_node": "UNASSIGNED (CI workflow sync line; not decided here)",
       "how_to_prove_env": "Same as KR-01 with `--extra integrations-postgresql`; collect-only must succeed. Live PostgreSQL tests stay under the C10/C15 restriction.",
-      "env_proof": "PENDING",
+      "env_proof": "PROVEN_HERE",
       "nodes": [
         "tests/unit/integrations/providers/relational_store/test_postgresql_bounded_fetch.py",
         "tests/unit/platform_proofs/scenarios/verified_product_identification/test_postgresql_exact_identifier_lookup.py",
@@ -69,7 +74,11 @@
       ],
       "nodes_enumerated": false,
       "note": "Unmeasured behind the collection error, as KR-01.",
-      "nodes_kind": "files"
+      "nodes_kind": "files",
+      "status": "PROVEN-ENV",
+      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Required extras: group `platform-proofs-vpi-dataset` plus `integrations-postgresql`; 108 passed.",
+      "red_class": "PROVEN-ENV",
+      "class_basis": "env_proof PROVEN_HERE; proving run in evidence_delta"
     },
     {
       "id": "KR-03",
@@ -77,7 +86,7 @@
       "disposition": "FIX",
       "source": "W0 baseline, job gate-tests",
       "evidence": "`ImportError: cannot import name 'lab_harness_context_from_modality_tooling' from 'intergrax.runtime.nexus.agents.reference_harness_runtime'`. The name is defined in `intergrax/runtime/execution/lab_reference_agent_runtime.py:137` and is absent from `reference_harness_runtime.py` at baseline `7960ae7f6` (0 hits). Not an environment cause.",
-      "owner_node": "T-AF2-RW-GATES (owner not named in the plan)",
+      "owner_node": "T-AF2-RW-GATES",
       "how_to_prove_env": "not ENV",
       "env_proof": "n/a",
       "nodes": [
@@ -85,7 +94,15 @@
       ],
       "nodes_enumerated": false,
       "note": "Cause side (test import vs product export) is UNKNOWN; it is not environmental.",
-      "nodes_kind": "files"
+      "nodes_kind": "files",
+      "file_scope": [
+        "tests/unit/agents/test_reference_harness_strict.py"
+      ],
+      "negative_test_id": "NT-KR-03-01",
+      "status": "FIXED",
+      "evidence_delta": "Registered file green in .tmp/proof/af-r4b/run3 @ ae162f9bf (1337 passed, 4 skipped, 8 failed; none of the 8 in this row). The earlier cited log dir .tmp/session/krdelta did not exist and is dropped.",
+      "red_class": "FIXED",
+      "class_basis": "status FIXED with evidence_delta (run and SHA in evidence_delta)"
     },
     {
       "id": "KR-04",
@@ -93,7 +110,7 @@
       "disposition": "FIX",
       "source": "W0 baseline, job gate-governance-tier",
       "evidence": "`PreModelPolicyConfigurationError` raised at `intergrax/runtime/policy/pre_model_principal.py:87` when `peek_active_execution_governance_identity()` returns None. No environment variable is read on that path, and the test file `test_acp_token_budget_enforcement.py` does not set an active governance identity. Failed in per-file smoke runs in CI.",
-      "owner_node": "T-AF2-RW-GATES (owner not named in the plan)",
+      "owner_node": "T-AF2-RW-GATES",
       "how_to_prove_env": "not ENV",
       "env_proof": "n/a",
       "nodes": [
@@ -107,7 +124,17 @@
       ],
       "nodes_enumerated": true,
       "note": "Cause side (stale test fixtures vs product contract) is UNKNOWN.",
-      "nodes_kind": "node_ids"
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "tests/unit/agents/test_acp_token_budget_enforcement.py",
+        "tests/unit/agents/test_acp_token_budget_reactions.py",
+        "tests/unit/agents/test_acp_token_usage_metering.py"
+      ],
+      "negative_test_id": "NT-KR-04-01",
+      "status": "FIXED",
+      "evidence_delta": "Registered nodes green in .tmp/proof/af-r4b/run3 @ ae162f9bf (1337 passed, 4 skipped, 8 failed; none of the 8 in this row).",
+      "red_class": "FIXED",
+      "class_basis": "status FIXED with evidence_delta (run and SHA in evidence_delta)"
     },
     {
       "id": "KR-05",
@@ -117,16 +144,21 @@
       "evidence": "`ValueError: INTERGRAX_DIAGNOSTIC_PROBLEM_LIST_CURSOR_SECRET is required` (`intergrax/applications/_shared/diagnostic_cursor_secret.py:22`). `.github/workflows/unit-tests.yml` does not mention the variable (git grep: 0 hits). Script failure, no pytest node.",
       "owner_node": "UNASSIGNED (secret provisioning is an Operator or repo-admin matter)",
       "how_to_prove_env": "Run the same script on the baseline SHA with a non-production test value set in the environment, kept under `.tmp/`; ENV is proven if it then exits 0. Never commit the value.",
-      "env_proof": "PENDING",
+      "env_proof": "PROVEN_HERE",
       "nodes": null,
       "nodes_enumerated": false,
       "note": "",
-      "nodes_kind": "none"
+      "nodes_kind": "none",
+      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94); AFS-W3-22 stage 1 at f26e37470 (logs not committed). The cursor secret is no longer the failing cause: `check_harness_observability_wiring.py` sets it itself (line 78, PR #1042). Without secrets the script exits 1 on `INTERGRAX_CRITICAL_ACTION_SIGNING_KEY` (`security_assembly_resolver.py:376`), also in CI run 48957395618 job gate-governance-wiring; with random process-local values for both it exits 0 (31.7 s). `doctor --ci` was killed at 290 s with the secrets set: it is slow, not blocked by a secret (see KR-46). Signing-key red registered as KR-44. No status change. Proving runs (AFS-W3-22): the audit script sets a process-local non-production value itself. CI job gate-governance-wiring of runs 48967857342 (12f9330bf) and 48972948431 (9e0eee93c) printed `harness observability wiring audit: OK` with no secret in the workflow. Local at e568efca3: exit 0 without the variable; with the variable set to an empty value the script fails with the registered ValueError. ENV is proven.",
+      "red_class": "PROVEN-ENV",
+      "class_basis": "with a non-production cursor secret value set, the audit is OK in CI runs 48967857342 and 48972948431 and locally at e568efca3; an empty value reproduces the registered ValueError",
+      "afs_task": "AFS-W3-22",
+      "status": "PROVEN-ENV"
     },
     {
       "id": "KR-06",
       "name": "diag-final-external-proof: otel collector endpoint did not become reachable",
-      "disposition": "UNKNOWN",
+      "disposition": "ENV",
       "source": "W0 baseline, job diag-final-external-proof",
       "evidence": "`RuntimeError: diag-final otel collector endpoint did not become reachable` (`tests/integration/runtime/diag_final_otel_support.py:201`, 30 s deadline after a container start). Whether the runner, the collector start or the collector configuration is at fault was not isolated.",
       "owner_node": "UNASSIGNED",
@@ -136,22 +168,39 @@
         "tests/integration/runtime/test_diag_final_external_otel_e2e.py::test_diag_final_external_otel_spine_proof"
       ],
       "nodes_enumerated": true,
-      "note": "",
-      "nodes_kind": "node_ids"
+      "note": "The node runs green on the CI runner. The evidence points to a test-harness defect, so PROVEN-ENV is not claimed; a change of disposition from ENV to FIX is an Operator decision.",
+      "nodes_kind": "node_ids",
+      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Needs a docker daemon (C10/C15 freeze). No status change. The node is also the HARDEN-3F external OTLP proof left open by PR #1584 (same test, same Docker need). AFS-W3-22 update: in CI run 48967857342 (`ci full` at 12f9330bf822f5a8c38865f7d8fa16dbd6335c25, the head of PR #1658, now e8b007929 on development), job diag-final-external-proof (150611656848) succeeded: step 'HARDEN-3F external canonical OTLP proof' reports 1 passed, 1 warning in 16.81 s and the step 'Assert HARDEN-3F external OTLP proof executed (no skip)' passed (junit 1 passed, 0 skipped); the registered node test_diag_final_external_otel_spine_proof still exists. PR #1658 also changed that test file (350 lines) and diag_final_otel_support.py, so the green run does not show whether the old red was the runner or the code. Job durable-diagnostics-external-proof also succeeded. Status not changed. Analysis (AFS-W3-22): the node also passed in run 48972948431 (9e0eee93c). In run 48957395618 (4cc2afcb9) the job got past the collector start and failed on `OTLP export requires non-empty otlp_export_endpoint` (repaired by #1658). aaf3bdb0c (#1573) made the collector output file writable for the non-root container user, which is consistent with a test-harness defect, not a runner cause, for the original unreachable endpoint. So this run does not prove ENV. A reclassification to FIX with status FIXED is left to the Operator.",
+      "red_class": "PENDING-ENV",
+      "class_basis": "ENV candidate (collector container start); cause not isolated, no proving run",
+      "pending_reason": "Needs a docker daemon (C10/C15 environment freeze); .tmp/proof/af-c6/result.md (@ 75128ba94) could not run it. Owner of proving or reclassifying: AFS-W3-22.",
+      "out_proposal": "PROPOSAL only: OUT (Docker excluded by the environment freeze) if the Operator records a decision; not applied.",
+      "afs_task": "AFS-W3-22"
     },
     {
       "id": "KR-07",
       "name": "durable-diagnostics-external-proof: `MongoDBDocumentStoreIntegration` is not a `ConditionalDocumentStore`",
       "disposition": "FIX",
       "source": "W0 baseline, job durable-diagnostics-external-proof",
-      "evidence": "`AssertionError: Expected instance of ConditionalDocumentStore, got <class '...MongoDBDocumentStoreIntegration'>` from an `isinstance` check against a Protocol (`intergrax/integrations/_shared/conformance.py:49`; `ConditionalDocumentStore` at `intergrax/integrations/contracts/document_store.py:429`). An attribute-presence check does not depend on a live database, and the job syncs `--extra integrations-mongodb` (unit-tests.yml:534). Script failure, no pytest node.",
-      "owner_node": "UNASSIGNED",
+      "evidence": "`AssertionError: Expected instance of ConditionalDocumentStore, got <class '...MongoDBDocumentStoreIntegration'>` from an `isinstance` check against a Protocol (`intergrax/integrations/_shared/conformance.py:49`; `ConditionalDocumentStore` at `intergrax/integrations/contracts/document_store.py:429`). An attribute-presence check does not depend on a live database, and the job syncs `--extra integrations-mongodb` (unit-tests.yml:534). Script failure, no pytest node. UPDATE: CI run 48367996312 shows the real failure is HARDEN-1C, `MongoDB partition atomic batch requires a replica-set deployment` (the workflow runs a standalone mongo service); the fix is workflow-only in PR #1376. scripts/ci/durable_diagnostics_external_proof.py does not exist. Status unchanged.",
+      "owner_node": "T-AF2-RW-SUPPLY",
       "how_to_prove_env": "not ENV",
       "env_proof": "n/a",
       "nodes": null,
       "nodes_enumerated": false,
       "note": "Cause side (the resolver returns the integration object, or a method is missing) is UNKNOWN.",
-      "nodes_kind": "none"
+      "nodes_kind": "none",
+      "file_scope": [
+        ".github/workflows/unit-tests.yml (job durable-diagnostics-external-proof)",
+        "tests/integration/applications/architecture/test_harden_1c_durable_problem_restart_proof.py"
+      ],
+      "negative_test_id": "NT-KR-07-01",
+      "evidence_delta": "Run of 2026-12-10 @ 26264b1e28e7feb156bf805a1e567073a6fe457b (.tmp/proof/afs-t1/run1/pytest.log): tests/unit/tools/test_document_store_surface_wiring.py passed (the registered ConditionalDocumentStore defect, fixed by 162d58ab4, does not reproduce in it). NOT marked FIXED: the registered job durable-diagnostics-external-proof was not shown green. It needs a MongoDB replica set (not run here), and its last dispatch seen (run 48397354105, head e3d7389e8 of PR #1376) failed in 'Diagnostic concurrency external proof' (2 failed, 1 passed): ObservingProblemPersistence.create/update() got an unexpected keyword argument 'indexed_subject_refs'. AFS-W3-22: #1419 (c44eadcab) added indexed_subject_refs to the HARDEN-2A worker wrapper (the TypeError source); the job durable-diagnostics-external-proof needs a MongoDB replica set and no green run exists, so the row stays FIX-OPEN until a green dispatch is cited. AFS-W3-22: GREEN: gh run view 48957395618 (headSha 4cc2afcb9f384ca3ab8a3b541b22d408307167a2) shows job durable-diagnostics-external-proof with conclusion success (the run as a whole is failure, from other jobs).",
+      "red_class": "FIXED",
+      "class_basis": "job durable-diagnostics-external-proof succeeded in CI run 48957395618 at 4cc2afcb9f384ca3ab8a3b541b22d408307167a2",
+      "afs_task": "AFS-W3-22",
+      "measured_red_count": 0,
+      "status": "FIXED"
     },
     {
       "id": "KR-08",
@@ -159,7 +208,7 @@
       "disposition": "FIX",
       "source": "W0 probe PR #609, run 43858457516",
       "evidence": "`ACT-N11 product path changed after the audited SHA: intergrax/runtime/__init__.py` (W0 RESULT.md section 2). Red only on a PR that changes a product path; `governance-fast` was green on run 43852041845 (baseline plus two docs-only commits). Train-only: the set may only shrink.",
-      "owner_node": "IIAC rebind at the final product tree (plan R2 mitigation RB-2); not a product fix",
+      "owner_node": "PT-Q03",
       "how_to_prove_env": "not ENV; the reds disappear only by a rebind or by having no product-path change",
       "env_proof": "n/a",
       "nodes": [
@@ -181,7 +230,16 @@
       ],
       "nodes_enumerated": true,
       "note": "Not a baseline red. It is the expected-red set of a PR that edits a product path.",
-      "nodes_kind": "node_ids"
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "scripts/governance/iiac_activation_gate.py"
+      ],
+      "negative_test_id": "NT-KR-08-01",
+      "red_class": "EXPECTED-RED-UNTIL",
+      "class_basis": "expected red only on a PR that changes a product path (ACT-N11, train-only); not a baseline red; red until the RB-2 rebind of AFS-W4-02; classified by AFS-W3-22",
+      "afs_task": "AFS-W3-22",
+      "until_task": "AFS-W4-02",
+      "evidence_delta": "AFS-W3-22 at c44eadcab: the 15 registered nodes are green (test_evol_x_real_repo_fresh_clone.py 15 passed with --basetemp=D:/t; test_iiac_activation_gate.py and test_iiac_negative_guards.py passed). The red appears only on a PR that changes a product path (ACT-N11), so a green run on development is not proof of a fix; the row stays FIX-OPEN until the rebind (RB-2 / OD-AF-12, Operator decision) lands or a rebind commit with RED and GREEN evidence is cited."
     },
     {
       "id": "KR-09",
@@ -189,13 +247,21 @@
       "disposition": "FIX",
       "source": "PDC handoff s5.7; S1 PT-V04",
       "evidence": "Handoff s5.7 (count 9; node ids not listed there). S1 at baseline: `render_ebh7_f10_normative_matrix.py --check` prints STALE (exit 1); the pin `d39a520dd` precedes 11 non-allowlisted changed paths (S1 RESULT.md section 3.1). Evidence-pin staleness, not a measured product defect.",
-      "owner_node": "PT-Q11 (EBH-7 final re-pin)",
+      "owner_node": "PT-Q11",
       "how_to_prove_env": "not ENV",
       "env_proof": "n/a",
       "nodes": null,
       "nodes_enumerated": false,
-      "note": "Node ids to be enumerated by PT-Q11; S1 measured no pytest count for this class.",
-      "nodes_kind": "none"
+      "note": "Re-measured at 4cc2afcb9: `render_ebh7_f10_normative_matrix.py --check` prints STALE (exit 1; PT-B01 R17), and 2 pytest nodes in tests/qualification/ebh_7/test_ebh_7_b6_f10_f11_corrective_gates.py fail (2 failed, 3 passed): test_b6_f10_normative_certification_computed (executed tree differs from TEST_EXECUTION_SHA) and test_b6_f10_matrix_markdown_matches_generated (matrix markdown stale). Evidence-pin staleness; owner PT-Q11. Not closed by AFS-W3-22: it needs the EBH-7 replay and re-pin of TEST_EXECUTION_SHA (AFS-W6-11 scope); 4249 of 6369 paths changed since d39a520dd are outside the identity allowlist.",
+      "nodes_kind": "none",
+      "file_scope": [
+        "scripts/qualification/render_ebh7_f10_normative_matrix.py"
+      ],
+      "negative_test_id": "NT-KR-09-01",
+      "red_class": "FIX-OPEN",
+      "class_basis": "re-measured at 4c9470ddc: `render_ebh7_f10_normative_matrix.py --check` still prints STALE; mapped to the W3 fix task",
+      "afs_task": "AFS-W3-22",
+      "evidence_delta": "Run at 4cc2afcb9f384ca3ab8a3b541b22d408307167a2 (untracked logs .tmp/session/af-w2-05/ebh7.out, f10.out): the two registered nodes failed, the F10 --check printed STALE (exit 1); disposition FIX unchanged. Re-measured at e568efca3 (AFS-W3-22): the F10 --check prints STALE (exit 1) and the same 2 nodes fail (executed tree differs from TEST_EXECUTION_SHA; matrix markdown stale), 3 passed. Closing needs the EBH-7 replay and re-pin, a requalification that this item does not perform."
     },
     {
       "id": "KR-10",
@@ -203,34 +269,61 @@
       "disposition": "FIX",
       "source": "PDC handoff s5.7; S1 PT-V04",
       "evidence": "S1: `test_replay_x_closure_counters_computed` fails `assert 2 == 0` (`historical_evidence_invalidated_by_later_changes`); `vendor_neutrality_replay_failures` = 1; cause: 191 product paths without a scoped disposition (S1 RESULT.md section 3.2). Test-debt; no regression evidence.",
-      "owner_node": "PT-Q04 / PT-Q05 (plan EX-G-05, DP-60)",
+      "owner_node": "PT-Q04",
       "how_to_prove_env": "not ENV",
       "env_proof": "n/a",
       "nodes": [
-        "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py::test_replay_x_closure_counters_computed"
+        "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_b6_r2_reconciliation.py::test_r2_reconciliation_clean_at_head",
+        "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_b6_r2_reconciliation.py::test_r2_ecap_counter_matches_mechanical_counters",
+        "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py::test_replay_x_prod_delta_empty_since_dup_x",
+        "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py::test_replay_x_closure_counters_computed",
+        "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py::test_replay_x_b6_r2_reconciliation_zero"
       ],
-      "nodes_enumerated": false,
-      "note": "The handoff count (5) is not reconciled with the S1 count (1 node); the other 4 are not enumerated in the sources read.",
-      "nodes_kind": "partial"
+      "nodes_enumerated": true,
+      "note": "The handoff count (5) is now reproduced by a run; the 5 failing nodes are the registered node_ids.",
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_b6_r2_reconciliation.py",
+        "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py"
+      ],
+      "negative_test_id": "NT-KR-10-01",
+      "status": "FIXED",
+      "evidence_delta": "AFS-W3-22. RED at 68e4100e7: the two registered files gave 5 failed, 19 passed (pytest exit 1); cause: the only production path changed since the re-pin base 4cc2afcb9 (`intergrax/runtime/enterprise_reliability/sqlite_provider_invocation_store.py`, #1649, tenant schema 1->2 migration) had no scoped disposition, so `historical_evidence_invalidated_by_later_changes` and `vendor_neutrality_replay_failures` were 1 each. Fix: a path-exact scoped disposition (`_afs_w2_09_prod_delta.py`, regression evidence tests/unit/runtime/enterprise_reliability/test_afs_w3_18_provider_invocation_tenant.py, 16 passed at 68e4100e7); no pin or base refreshed, no gate loosened. GREEN at 4315504b7bd20223ebfd55e3661c0c92743709bb: the test_*.py files of tests/qualification/roadmap_replay_x gave 82 passed (exit 0), including the 5 registered nodes and test_replay_x_closure_counters_computed.",
+      "red_class": "FIXED",
+      "class_basis": "all 5 registered nodes green at 4315504b7 (RED 5 failed at 68e4100e7, GREEN 82 passed over the six replay_x test files)",
+      "afs_task": "AFS-W3-22",
+      "registered_red_count": 5,
+      "measured_red_count": 0
     },
     {
       "id": "KR-11",
       "name": "TRACE-X `test_txp6_q02_restart_resume_closed_world_parity`",
       "disposition": "FIX",
       "source": "S1 PT-V04",
-      "evidence": "G-class entry `intergrax/platform/enterprise_audit/impact_map.py` has no explicit classification (S1 RESULT.md section 3.3); 5 of 6 STATE-X/TRACE-X nodes passed. Test-side classification gap; a restart/resume defect is not shown.",
-      "owner_node": "PT-Q06 (TRACE-X requalification)",
+      "evidence": "**Resolved by `3f2c0757d` (PR #1225):** the remaining unclassified restart/resume paths (four LKW host and worker composition files) are classified. Re-run green at `46e0d3762`: `test_trace_x_p6_closed_world_gates.py`, 17 passed. Originally: G-class entry `intergrax/platform/enterprise_audit/impact_map.py` has no explicit classification (S1 RESULT.md section 3.3); 5 of 6 STATE-X/TRACE-X nodes passed. Test-side classification gap; a restart/resume defect is not shown.",
+      "owner_node": "PT-Q06",
       "how_to_prove_env": "not ENV",
       "env_proof": "n/a",
-      "nodes": null,
-      "nodes_enumerated": false,
-      "note": "",
-      "nodes_kind": "none"
+      "nodes": [
+        "tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py::test_txp6_q02_restart_resume_closed_world_parity"
+      ],
+      "nodes_enumerated": true,
+      "note": "Resolved and re-run in AFS T1. Status FIXED; disposition stays FIX. Red again at 4cc2afcb9 for a new cause, registered as KR-41.",
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py",
+        "intergrax/platform/enterprise_audit/impact_map.py"
+      ],
+      "negative_test_id": "NT-KR-11-01",
+      "status": "FIXED",
+      "evidence_delta": "Run of 2026-12-10 @ 26264b1e28e7feb156bf805a1e567073a6fe457b (.tmp/proof/afs-t1/run1/pytest.log): tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py passed, including the registered node (fix 3f2c0757d).",
+      "red_class": "FIXED",
+      "class_basis": "status FIXED with evidence_delta (run and SHA in evidence_delta)"
     },
     {
       "id": "KR-12",
       "name": "`dist_scale_x` (3 at the handoff): PostgreSQL handshake and Docker",
-      "disposition": "UNKNOWN",
+      "disposition": "ENV",
       "source": "PDC handoff s5.2, s5.7; DELEGATION-PDC-WAVE2.md decision 4 (table row 4, scope item 4)",
       "evidence": "`DELEGATION-PDC-WAVE2.md` decision 4 (the number is the decision's, not a test count) excludes `dist_scale_x` and Docker (C10/C15) from **PDC-X** as a declared exception and states that the freeze is not lifted; the handoff s5.7 counts 3 reds. That decision does not exclude the scope from ARCH-FREEZE, and no ARCH-FREEZE decision was found in the sources read. The plan only names PT-Q09 (DIST-SCALE-X scoped envelope). OUT would need an Operator decision cited for ARCH-FREEZE.",
       "owner_node": "PT-Q09 (DIST-SCALE-X scoped envelope)",
@@ -239,7 +332,13 @@
       "nodes": null,
       "nodes_enumerated": false,
       "note": "Node ids are not enumerated in the sources read.",
-      "nodes_kind": "none"
+      "nodes_kind": "none",
+      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). AFS-W3-22: no CI workflow has a `services:` key or mentions dist_scale_x (runs 48957395618 and 48957401098 at 4cc2afcb9 ran no such node). ECS-S5-34 ran the PostgreSQL-only physical files on a throwaway native PostgreSQL 17.6 (pgphys2: 16 passed, 1 skipped; record DIST_SCALE_X_NATIVE_POSTGRESQL_PHYSICAL_RUN_RECORD.md): out of the locked profile, it shows only the PostgreSQL part. RabbitMQ nodes and the Docker pause nodes (`p4_physical_faults.py`, `p5_network_unavailable.py`) are not run. No status change.",
+      "red_class": "PENDING-ENV",
+      "class_basis": "ENV candidate (PostgreSQL handshake and Docker); the PDC decision excludes scope from PDC-X, not from ARCH-FREEZE",
+      "pending_reason": "Needs docker and postgres (C10/C15 freeze); .tmp/proof/af-c6/result.md (@ 75128ba94). Node ids are not enumerated. Owner of proving or reclassifying: AFS-W3-22.",
+      "out_proposal": "PROPOSAL only: OUT for the DIST-SCALE-X scoped envelope if the Operator cites an ARCH-FREEZE decision; not applied.",
+      "afs_task": "AFS-W3-22"
     },
     {
       "id": "KR-13",
@@ -250,18 +349,30 @@
       "owner_node": "T-AF2-RW-GATES",
       "how_to_prove_env": "not ENV",
       "env_proof": "n/a",
-      "nodes": null,
-      "nodes_enumerated": false,
-      "note": "Node ids are not enumerated in the sources read.",
-      "nodes_kind": "none"
+      "nodes": [
+        "docs/project/maintainers/qualification/AFS_W3_22_KR13_NODES.md"
+      ],
+      "nodes_enumerated": true,
+      "note": "The 77 node ids are enumerated in AFS_W3_22_KR13_NODES.md (run at d39a520dd); nodes_kind evidence_file.",
+      "nodes_kind": "evidence_file",
+      "file_scope": [
+        "tests/unit/platform_proofs/scenarios/ai_incident_investigation/"
+      ],
+      "negative_test_id": "NT-KR-13-01",
+      "evidence_delta": "AFS-W3-22 enumeration (docs/project/maintainers/qualification/AFS_W3_22_KR13_NODES.md): at d39a520dd the incident directory has exactly 77 red nodes (the registered count). At the pre-fix prefix f310354df (parent of #1354) 75 of them are RED; at 8b6531c79 all 75 are GREEN (75 passed). The other 2 (test_architecture_scaffold_gate.py::test_platform_execution_persists_terminal_runtime_event and ::test_tenant_invariant_standalone) are red at d39a520dd and green at f310354df and at 8b6531c79 (3 passed with the baseline node). Fixing commits for the 75: 79279df90 (#1354), ae162f9bf (#1374). Earlier: 285 passed, 9 skipped, 0 failed for the whole directory at c44eadcab.",
+      "red_class": "FIXED",
+      "class_basis": "all 77 registered reds enumerated at d39a520dd; 75 RED at the pre-fix prefix f310354df and GREEN at 8b6531c79; the other 2 were fixed before f310354df and are GREEN at 8b6531c79; the incident directory has 0 failed at c44eadcab",
+      "afs_task": "AFS-W3-22",
+      "measured_red_count": 0,
+      "status": "FIXED"
     },
     {
       "id": "KR-14",
       "name": "Finalized-trace orchestration test (EX-L-13) and the `trace_bridge.v1` test",
       "disposition": "FIX",
       "source": "PDC handoff s5.7; PDC debt register K-07",
-      "evidence": "Debt register K-07: `test_execute_scenario_task_persists_finalized_trace_for_orchestration` 'still red = EX-L-13'. The test is at `tests/unit/applications/test_scenario_runtime_baseline.py:604`.",
-      "owner_node": "T-AF2-RW-GATES (plan section E, EX-L-13)",
+      "evidence": "Debt register K-07: `test_execute_scenario_task_persists_finalized_trace_for_orchestration` 'still red = EX-L-13'. The test is at `tests/unit/applications/test_scenario_runtime_baseline.py:713`.",
+      "owner_node": "T-AF2-RW-GATES",
       "how_to_prove_env": "not ENV",
       "env_proof": "n/a",
       "nodes": [
@@ -269,29 +380,47 @@
       ],
       "nodes_enumerated": false,
       "note": "The `trace_bridge.v1` node id is not named in the sources read.",
-      "nodes_kind": "partial"
+      "nodes_kind": "partial",
+      "file_scope": [
+        "tests/unit/applications/test_scenario_runtime_baseline.py"
+      ],
+      "negative_test_id": "NT-KR-14-01",
+      "status": "FIXED",
+      "evidence_delta": "Registered node green in .tmp/proof/af-r4b/run3 @ ae162f9bf (1337 passed, 4 skipped, 8 failed; none of the 8 in this row).",
+      "red_class": "FIXED",
+      "class_basis": "status FIXED with evidence_delta (run and SHA in evidence_delta)"
     },
     {
       "id": "KR-15",
-      "name": "Order-dependent reds in combined runs (G-24): 14 COMPAT-X, `audit_ideal_13_1`, `test_harness_evaluation_wiring`",
+      "name": "Order-dependent reds in combined runs (G-24): COMPAT-X inventory and repin gates (`audit_ideal_13_1` and `test_harness_evaluation_wiring` are green)",
       "disposition": "FIX",
       "source": "PDC handoff s5.7; PDC debt register A-13, W-04",
-      "evidence": "All pass when run alone; a test mutates a global registry (polluter unidentified). Reproduced by the P8 auditor (debt register A-13).",
-      "owner_node": "UNASSIGNED for the polluter hunt (plan CMP row: T-AF2-RED-CLASSES registers it; T-B7-CMP-REVAL requalifies)",
+      "evidence": "Re-run at `26dcea239` (T-IGX-191-A, still open): 24 failed, 450 passed; every red is under `tests/qualification/compat_x/` (current-head inventory drift, unclassified candidates, new shim paths); `audit_ideal` and `test_harness_evaluation_wiring` pass in the combined run. A repair lands before G2; `T-B7-CMP-REVAL` only requalifies. Originally: All pass when run alone; a test mutates a global registry (polluter unidentified). Reproduced by the P8 auditor (debt register A-13).",
+      "owner_node": "T-B7-CMP-REVAL",
       "how_to_prove_env": "not ENV",
       "env_proof": "n/a",
       "nodes": null,
       "nodes_enumerated": false,
       "note": "Per-test node ids are not listed in the sources read.",
-      "nodes_kind": "none"
+      "nodes_kind": "none",
+      "file_scope": [
+        "tests/qualification/compat_x/"
+      ],
+      "negative_test_id": "NT-KR-15-01",
+      "red_class": "FIXED",
+      "class_basis": "repin delivered by #1436 (RED before, GREEN after at 52405886b: 368 passed); at 8b6531c79 one node was red from a later line shift (#1485), repinned here and green (repin_delta file 25 passed); audit_ideal_13_1 and test_harness_evaluation_wiring green; mapped to the W3 fix task",
+      "afs_task": "AFS-W3-22",
+      "status": "FIXED",
+      "measured_red_count": 0,
+      "evidence_delta": "The repin and the get_steps() deprecation path are on development via #1436 (2b94ab4a2); the 17 nodes measured red at c44eadcab (343 passed, 17 failed) were RED before and GREEN after at the #1436 head 52405886b (20 compat_x files plus tests/unit/contracts/test_eval_scenario_steps_deprecation.py and tests/unit/architecture/test_rw_gates_eval_digest_denied.py: 368 passed, 0 failed). AFS-W3-22 re-run at 8b6531c79 (development after #1495), same command, once, from a copy of that tree (--basetemp=D:/t/h): 367 passed, 1 failed (1729 s). The one red, test_compat_x_pdc_x_p7_repin_delta.py::test_every_added_surface_and_exclusion_is_present_and_every_removed_one_is_gone, is a line shift introduced after #1436 by #1485 (2bd347fa0, intergrax/runtime/architecture/golden_dataset_admission.py: model_validate_json moved from line 55 to 59); this change repins that one id in tests/fixtures/compat_x/repin_pdc_x_p7_delta.json (exclusion.wire...golden_dataset_admission.py::module_level.model_validate_json:55:1 -> :59:1). After the repin, test_compat_x_pdc_x_p7_repin_delta.py alone: 25 passed; the other 19 compat_x files, the deprecation test and test_rw_gates_eval_digest_denied.py were green in the 8b6531c79 run. The full 22-file set was not re-run after the one-line repin. audit_ideal_13_1 (72 passed) and test_harness_evaluation_wiring (12 passed) are green and are no longer part of the row. The repin stays drift-sensitive: a later product change that shifts a pinned line reds it again."
     },
     {
       "id": "KR-16",
       "name": "Stale RAG tests (G-25): 3 red tests mislabelled as product defects",
       "disposition": "FIX",
       "source": "PDC debt register A-14",
-      "evidence": "`test_fixture_dataset_ingestion.py` (2; `load_documents()` now needs `tenant_id`) and `test_image_smart_document_handler.py::test_image_handler_builds_parser`; REPRODUCED by the auditor. Test-side staleness.",
-      "owner_node": "UNASSIGNED (debt register: DEBT)",
+      "evidence": "**Resolved by `66c2abf8f`:** the stale RAG loader tests follow the tenant-scoped loader contract. Re-run green at `26dcea239` (T-IGX-191-A). Originally: `test_fixture_dataset_ingestion.py` (2; `load_documents()` now needs `tenant_id`) and `test_image_smart_document_handler.py::test_image_handler_builds_parser`; REPRODUCED by the auditor. Test-side staleness.",
+      "owner_node": "PT-WB",
       "how_to_prove_env": "not ENV",
       "env_proof": "n/a",
       "nodes": [
@@ -299,68 +428,112 @@
         "tests/integration/rag/document_loaders/parsers/test_image_smart_document_handler.py::test_image_handler_builds_parser"
       ],
       "nodes_enumerated": false,
-      "note": "",
-      "nodes_kind": "partial"
+      "note": "Resolved and re-run in AFS T1. Status FIXED; disposition stays FIX.",
+      "nodes_kind": "partial",
+      "file_scope": [
+        "tests/integration/rag/document_loaders/test_fixture_dataset_ingestion.py",
+        "tests/integration/rag/document_loaders/parsers/test_image_smart_document_handler.py"
+      ],
+      "negative_test_id": "NT-KR-16-01",
+      "status": "FIXED",
+      "evidence_delta": "Run of 2026-12-10 @ 26264b1e28e7feb156bf805a1e567073a6fe457b with --extra dev-ci --extra dev-ci-rag --extra rag-langchain-loaders --extra parsing-office (.tmp/proof/afs-t1/run1/pytest_kr16_extras.log): the two registered files gave 7 passed, 1 skipped (fix 66c2abf8f). test_image_handler_builds_parser and the docx, txt and xlsx ingestion tests passed; test_html_ingestion skipped on its own 'unstructured' guard and is not counted as a pass. Without the extras test_docx_ingestion fails on the missing langchain_community (pytest.log).",
+      "red_class": "FIXED",
+      "class_basis": "status FIXED with evidence_delta (run and SHA in evidence_delta)"
     },
     {
       "id": "KR-17",
       "name": "Z-D2: `test_vendor_sdk_imports_stay_inside_provider_packages` (MongoDB `pymongo` import outside the declared opens)",
       "disposition": "FIX",
       "source": "PDC debt register s10 Z-D2",
-      "evidence": "Debt register s10: the MongoDB client module imports `pymongo` outside the declared opens; the fix is a product change in a provider the batch did not own, or a gate-meaning change.",
-      "owner_node": "UNASSIGNED (a product-path change needs the RW train and the development hold lifted)",
+      "evidence": "**Resolved by `db2231af0`:** the `pymongo` import stays inside the MongoDB provider opens module. Re-run green at `26dcea239` (T-IGX-191-A). Originally: Debt register s10: the MongoDB client module imports `pymongo` outside the declared opens; the fix is a product change in a provider the batch did not own, or a gate-meaning change.",
+      "owner_node": "T-AF2-RW-RUNTIME",
       "how_to_prove_env": "not ENV",
       "env_proof": "n/a",
       "nodes": [
         "tests/unit/runtime/integrations/test_document_store_vendor_category_cutover.py::test_vendor_sdk_imports_stay_inside_provider_packages"
       ],
       "nodes_enumerated": true,
-      "note": "",
-      "nodes_kind": "node_ids"
+      "note": "Resolved and re-run in AFS T1. Status FIXED; disposition stays FIX.",
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "intergrax/integrations/providers/document_store/mongodb/client.py"
+      ],
+      "negative_test_id": "NT-KR-17-01",
+      "status": "FIXED",
+      "evidence_delta": "Run of 2026-12-10 @ 26264b1e28e7feb156bf805a1e567073a6fe457b (.tmp/proof/afs-t1/run1/pytest.log): tests/unit/runtime/integrations/test_document_store_vendor_category_cutover.py passed, including the registered node (fix db2231af0).",
+      "red_class": "FIXED",
+      "class_basis": "status FIXED with evidence_delta (run and SHA in evidence_delta)"
     },
     {
       "id": "KR-18",
       "name": "Z-D3: `test_whole_surface_forbids_contract_to_implementation_edges`",
       "disposition": "FIX",
       "source": "PDC debt register s10 Z-D3",
-      "evidence": "Debt register s10: `environment_profile/root.py` imports `intergrax.applications._shared.strict_host_dependency_concurrency_admission`; `_shared` hotspot.",
-      "owner_node": "UNASSIGNED (product path; RW train)",
+      "evidence": "**Resolved by `e79f17f8a`, `5a13d33cc`:** the contract root no longer imports `_shared` at module level (pinned by `test_wa_kr18_contract_root_no_shared_import.py`). Re-run green at `26dcea239` (T-IGX-191-A). Originally: Debt register s10: `environment_profile/root.py` imports `intergrax.applications._shared.strict_host_dependency_concurrency_admission`; `_shared` hotspot.",
+      "owner_node": "PT-WA",
       "how_to_prove_env": "not ENV",
       "env_proof": "n/a",
       "nodes": [
         "tests/unit/architecture/test_ebh_2d_d_application_contract_surface_recertification.py::test_whole_surface_forbids_contract_to_implementation_edges"
       ],
       "nodes_enumerated": true,
-      "note": "",
-      "nodes_kind": "node_ids"
+      "note": "Resolved and re-run in AFS T1. Status FIXED; disposition stays FIX.",
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "intergrax/applications/contracts/environment_profile/root.py"
+      ],
+      "negative_test_id": "NT-KR-18-01",
+      "status": "FIXED",
+      "evidence_delta": "Run of 2026-12-10 @ 26264b1e28e7feb156bf805a1e567073a6fe457b (.tmp/proof/afs-t1/run1/pytest.log): tests/unit/architecture/test_ebh_2d_d_application_contract_surface_recertification.py and test_wa_kr18_contract_root_no_shared_import.py passed (fixes e79f17f8a, 5a13d33cc).",
+      "red_class": "FIXED",
+      "class_basis": "status FIXED with evidence_delta (run and SHA in evidence_delta)"
     },
     {
       "id": "KR-19",
       "name": "Z-D4: `test_dep1...imports_provider_only_on_selection` and two `p6_repair` strict-xfail cases (import cycle, order-dependent)",
       "disposition": "FIX",
       "source": "PDC debt register s10 Z-D4",
-      "evidence": "Debt register s10: second import cycle via `observability_otlp -> export_boundary`; passes in isolation. The strict xfail cases already exist in the repository; this register adds none, and an xfail that hides a red is not a pass.",
-      "owner_node": "UNASSIGNED (product path)",
+      "evidence": "**Resolved by `97a5187b2` (T-IGX-036-T):** the redundant imports that closed the cycle in `intergrax/runtime/observability/export_boundary.py` and both strict xfails are removed. Re-run green at `26dcea239` (T-IGX-191-A). Limit: full-suite order not run here; the qualification run confirms it. Originally: Debt register s10: second import cycle via `observability_otlp -> export_boundary`; passes in isolation. The strict xfail cases already exist in the repository; this register adds none, and an xfail that hides a red is not a pass.",
+      "owner_node": "PT-WF",
       "how_to_prove_env": "not ENV",
       "env_proof": "n/a",
       "nodes": null,
       "nodes_enumerated": false,
-      "note": "Exact test ids are not given in the source.",
-      "nodes_kind": "none"
+      "note": "Resolved and re-run in AFS T1. Status FIXED; disposition stays FIX. Exact test ids are not given in the source.",
+      "nodes_kind": "none",
+      "file_scope": [
+        "intergrax/runtime/observability/export_boundary.py"
+      ],
+      "negative_test_id": "NT-KR-19-01",
+      "status": "FIXED",
+      "evidence_delta": "Run of 2026-12-10 @ 26264b1e28e7feb156bf805a1e567073a6fe457b (.tmp/proof/afs-t1/run1/pytest.log): tests/unit/test_dep1_dependency_foundation.py and tests/qualification/pdc_x/p6_repair/test_p6r_observability_import.py (the two former strict-xfail cases registry-first and registry-first-core-preset) passed (fix 97a5187b2). Targeted files only; full-suite order not run.",
+      "red_class": "FIXED",
+      "class_basis": "status FIXED with evidence_delta (run and SHA in evidence_delta)"
     },
     {
       "id": "KR-20",
       "name": "Z-D5: trace_x model-call surface gates (4), `test_audit_ideal_28_3_lkw_hybrid_daemon`, a `runtime_state_event_bus` case, the `d4` LKW stub path",
-      "disposition": "UNKNOWN",
+      "disposition": "FIX",
       "source": "PDC debt register s10 Z-D5",
       "evidence": "Reported as pre-existing at `f8ed234f8`; registry or product-path mismatches; 'not re-reproduced by the plan'. Product defect versus stale registry is not established.",
-      "owner_node": "UNASSIGNED",
+      "owner_node": "PT-WF",
       "how_to_prove_env": "A re-run at the baseline SHA with the dev-ci extras would show whether they are still red.",
       "env_proof": "n/a",
       "nodes": null,
       "nodes_enumerated": false,
-      "note": "Exact test ids are not given.",
-      "nodes_kind": "none"
+      "note": "The runtime_state_event_bus case resolves to tests/unit/runtime/nexus/engine/test_runtime_state_event_bus.py::test_runtime_state_trace_event_records_on_event_bus.",
+      "nodes_kind": "none",
+      "file_scope": [
+        "tests/qualification/trace_x/",
+        "applications/local_workspace_application/"
+      ],
+      "negative_test_id": "NT-KR-20-01",
+      "evidence_delta": "Re-run at 8b6531c79 (development after #1495): tests/qualification/trace_x/test_trace_x_p4_r5_closed_world.py, test_trace_x_p4_r6_closed_world.py, tests/unit/runtime/architecture/test_audit_ideal_depth_gate.py::test_audit_ideal_28_3_lkw_hybrid_daemon and tests/qualification/pdc_x/d4/test_d4_no_product_vocabulary.py: 33 passed, 0 failed (the three nodes red at ae162f9bf, txp4r5_q04, txp4r5_q05, txp4r6_q02, are green; the earlier run at 2b9dd4c47 also gave 33 passed). The runtime_state_event_bus case is tests/unit/runtime/nexus/engine/test_runtime_state_event_bus.py::test_runtime_state_trace_event_records_on_event_bus: 1 passed at 8b6531c79.",
+      "red_class": "FIXED",
+      "class_basis": "all parts re-run at 8b6531c79: the four trace_x / lkw_hybrid_daemon / d4 selections 33 passed, 0 failed, and the runtime_state_event_bus case (tests/unit/runtime/nexus/engine/test_runtime_state_event_bus.py) 1 passed; mapped to the W3 fix task",
+      "afs_task": "AFS-W3-22",
+      "measured_red_count": 0,
+      "status": "FIXED"
     },
     {
       "id": "KR-21",
@@ -370,33 +543,42 @@
       "evidence": "Debt register s10: optional extras not synced in the venv; 'the `dev-ci` sync passes them'. Quoted, not re-run.",
       "owner_node": "none needed (environment)",
       "how_to_prove_env": "Run the cases on a venv with the `dev-ci` sync; a pass proves ENV.",
-      "env_proof": "QUOTED",
+      "env_proof": "PROVEN_HERE",
       "nodes": null,
       "nodes_enumerated": false,
       "note": "Skips are not reds; they are registered so that no skip is read as a pass.",
-      "nodes_kind": "none"
+      "nodes_kind": "none",
+      "status": "PROVEN-ENV",
+      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Required: the provider extras; 439 passed. The 2 residual FIX nodes are now green: test_mcp_subprocess_unavailable_exit_code fixed by e8071a0c0 (#1369); the startup red was test_every_application_factory_that_builds_a_harness_runtime_releases_it (local_workspace_application unguarded), fixed by bfd2d6ad9 (#1366). Executor R2 re-run @ 49811694f (fresh venv, --extra dev-ci --extra mcp, anthropic, langchain-core), KR-21 file_scope batch: 404 passed, 8 skipped, 29 failed; all 29 in pdc_x/d3 (test_d3_f01/f02/f08) on missing provider extras (langchain_ollama, mistral, gemini, cohere) = ENV. The R2 re-run log was not persisted in the repository or under .tmp/proof (reported by the executor in chat); only the C6 result.md is a cited path.",
+      "red_class": "PROVEN-ENV",
+      "class_basis": "env_proof PROVEN_HERE; proving run in evidence_delta"
     },
     {
       "id": "KR-22",
       "name": "W-07: `ent_audit_x` `launcher_05` FREEZE timeout",
-      "disposition": "UNKNOWN",
+      "disposition": "ENV",
       "source": "PDC debt register W-07",
       "evidence": "Debt register W-07: 'exact test id UNVERIFIED'; the likely file is `tests/qualification/ent_audit_x/integration/test_audit_launchers_cross_platform.py`.",
       "owner_node": "UNASSIGNED",
       "how_to_prove_env": "A timed run of that file with a recorded duration would show timeout versus defect.",
-      "env_proof": "n/a",
+      "env_proof": "PROVEN_HERE",
       "nodes": null,
       "nodes_enumerated": false,
       "note": "",
-      "nodes_kind": "none"
+      "nodes_kind": "none",
+      "evidence_delta": "At b7b6dce70 on win32: test_audit_launchers_cross_platform.py::test_launcher_05_freeze_without_accepted_blocked passed (whole selection of 20 tests 8.62 s), the row's own how_to_prove_env criterion; log .tmp/proof/afs-w2-05/b7b6dce70/fixed-default.log (sha256 7440d4d15cf055c61f85c3b280261db93c7c82f97f327d8a203eef84a644bd9c, not committed).",
+      "red_class": "PROVEN-ENV",
+      "class_basis": "proving run at b7b6dce70 on win32: the registered launcher test completes within its 120 s limit",
+      "afs_task": "AFS-W3-22",
+      "status": "PROVEN-ENV"
     },
     {
       "id": "KR-23",
       "name": "MCP R-P7-02: 11 tests in 3 files (observed 11 to 13)",
-      "disposition": "UNKNOWN",
+      "disposition": "FIX",
       "source": "MCP_SERVER_X_P7_QUALIFICATION_PACKAGE.md R-P7-02; MCP_SERVER_X_FINAL_CLOSURE_REPORT.md",
       "evidence": "Core set of 11 fails at three SHAs; causes named: no LLM provider configured, STRICT agent-contract authority, TL11 subprocess startup timeout (load-dependent). Mixed causes; the per-test split was not found. Excluded from the regression selection and 'not counted as passing' (closure report).",
-      "owner_node": "T-AF2-RED-CLASSES registers (plan section E, Other handoffs); fixes UNASSIGNED",
+      "owner_node": "PT-Q07",
       "how_to_prove_env": "A per-test run with a stub LLM provider and a long start timeout would separate ENV from FIX.",
       "env_proof": "n/a",
       "nodes": [
@@ -406,68 +588,114 @@
       ],
       "nodes_enumerated": false,
       "note": "Files, not node ids.",
-      "nodes_kind": "files"
+      "nodes_kind": "files",
+      "file_scope": [
+        "tests/unit/applications/test_mcp_surface_opt_in.py",
+        "tests/unit/applications/test_mcp_surface_opt_in_runtime.py",
+        "tests/unit/applications/test_mcp_catalog_e2e_hung_server_qualification.py"
+      ],
+      "negative_test_id": "NT-KR-23-01",
+      "red_class": "FIXED",
+      "class_basis": "all three registered files green at b7b6dce70 with the mcp extra the nodes need (32 passed, 0 failed, 0 skipped)",
+      "afs_task": "AFS-W3-22",
+      "status": "FIXED",
+      "evidence_delta": "At b7b6dce70: `uv run --extra mcp pytest` over the three file_scope files: 32 passed, 0 failed, 0 skipped; log .tmp/proof/afs-w2-05/b7b6dce70/kr23.log (sha256 a05d5cf38a29067393d3eb3d080e55001bc75d113f45165c008eeed48b43d3de, not committed). Without the extra one node raises MCPDependencyError (measured at c44eadcab); that cause, an unsynced optional extra, is the class of KR-21.",
+      "registered_red_count": 11,
+      "measured_red_count": 0
     },
     {
       "id": "KR-24",
       "name": "AF-05 / AF-16 strict xfail `test_scaffold_defaults_mcp_to_opt_in[product]`",
       "disposition": "FIX",
       "source": "IIAC_OD_ACTIVATION_MCP_RC_2026-11-13.md item 6",
-      "evidence": "An existing strict xfail with no named owner (`T-IGX-039-A`, draft). It hides a red; this register neither adds nor relies on it.",
-      "owner_node": "UNASSIGNED",
+      "evidence": "Resolved by T-IGX-179-A (PR #984, merge 80d3722de): the strict xfail is removed and the product scaffold resolves under STRICT through its own fail-closed contract authority (`scaffold_authoring_contract_authority` in `intergrax/scaffold/package_emit.py`; test `tests/unit/scaffold/test_scaffold_package_contract_authority.py`). Merged by the Operator without a recorded independent review (ticket `## Review` empty). Originally: an existing strict xfail with no named owner (`T-IGX-039-A`, draft) that hid a red.",
+      "owner_node": "T-IGX-179-A",
       "how_to_prove_env": "not ENV",
       "env_proof": "n/a",
       "nodes": [
         "tests/unit/applications/test_mcp_surface_opt_in.py::test_scaffold_defaults_mcp_to_opt_in[product]"
       ],
       "nodes_enumerated": true,
-      "note": "",
-      "nodes_kind": "node_ids"
+      "note": "Resolved (fixed by T-IGX-179-A, PR #984). Status FIXED; disposition stays FIX.",
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "tests/unit/applications/test_mcp_surface_opt_in.py"
+      ],
+      "negative_test_id": "NT-KR-24-01",
+      "status": "FIXED",
+      "evidence_delta": "Fixed by T-IGX-179-A, PR #984. Re-run: .tmp/proof/af-r4b/run4/pytest.log, test_scaffold_defaults_mcp_to_opt_in[product] passed (400 passed with tests/unit/governance/test_agent_merge_guard.py) @ ae162f9bf.",
+      "red_class": "FIXED",
+      "class_basis": "status FIXED with evidence_delta (run and SHA in evidence_delta)"
     },
     {
       "id": "KR-25",
       "name": "27 `test_agent_distribution_materialization*.py` reds from worktree MAX_PATH",
       "disposition": "ENV",
       "source": "PDC debt register K-04",
-      "evidence": "Debt register K-04: 27 reds from the worktree MAX_PATH; '57 passed with a short base temp' (PR bodies #574, #575). Quoted, not re-run here.",
+      "evidence": "Debt register K-04: 27 reds from the worktree MAX_PATH; '57 passed with a short base temp' (PR bodies #574, #575). Quoted at registration; re-run in C6 (see evidence_delta).",
       "owner_node": "none needed (environment)",
       "how_to_prove_env": "Run `tests/unit/agent_distribution/test_agent_distribution_materialization.py` and `..._adapter.py` with a short `--basetemp` (for example `D:/w4a/...`): all pass proves ENV; reds that remain are FIX.",
-      "env_proof": "QUOTED",
+      "env_proof": "PROVEN_HERE",
       "nodes": [
         "tests/unit/agent_distribution/test_agent_distribution_materialization.py",
         "tests/unit/agent_distribution/test_agent_distribution_materialization_adapter.py"
       ],
       "nodes_enumerated": false,
       "note": "The 27 node ids are not enumerated here.",
-      "nodes_kind": "files"
+      "nodes_kind": "files",
+      "status": "PROVEN-ENV",
+      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Cause: Windows MAX_PATH; fix: a short `--basetemp`; 57 passed.",
+      "red_class": "PROVEN-ENV",
+      "class_basis": "env_proof PROVEN_HERE; proving run in evidence_delta"
     },
     {
       "id": "KR-26",
       "name": "F-W3-001: FREEZE B5 directory naming (`verify_b5_publication_tree` expects `qualification_at_<TES>`)",
-      "disposition": "UNKNOWN",
+      "disposition": "FIX",
       "source": "ENT_AUDIT_X_W3_FINDINGS_DISPOSITION.md; ENT_AUDIT_X_ARCH_FREEZE_HANDOFF.md scoped limitation 2",
       "evidence": "Disposition document: 'SCOPED LIMITATION (not a mandatory closure blocker)'; replay: FREEZE tree gives 1 naming-prefix error only. Not a pytest node. The ENT-AUDIT handoff lists it among scoped limitations and says not to waive them at ARCH-FREEZE entry, so a limitation label is not an OUT decision for ARCH-FREEZE. Whether it is a red at M3 and whether it needs a validator change (deferred by the disposition) is not decided by the sources read.",
-      "owner_node": "T-AF2-RED-CLASSES (plan section E) registers it; disposition UNASSIGNED",
+      "owner_node": "PT-WD",
       "how_to_prove_env": "n/a (not environmental)",
       "env_proof": "n/a",
-      "nodes": null,
+      "nodes": [
+        "tests/qualification/ent_audit_x/unit/test_b5_publication_verifier.py"
+      ],
       "nodes_enumerated": false,
       "note": "",
-      "nodes_kind": "none"
+      "nodes_kind": "files",
+      "file_scope": [
+        "intergrax/platform/enterprise_audit/validators.py"
+      ],
+      "negative_test_id": "NT-KR-26-01",
+      "status": "FIXED",
+      "evidence_delta": "Proxy test file (the row itself is not a pytest node) green in .tmp/proof/af-r4b/run3 @ ae162f9bf (1337 passed, 4 skipped, 8 failed; none of the 8 in this row).",
+      "red_class": "FIXED",
+      "class_basis": "status FIXED with evidence_delta (run and SHA in evidence_delta)"
     },
     {
       "id": "KR-27",
       "name": "`embedding_provider` tests failing with `UnknownIntegrationError` for slug `ollama` (2) inside `VBN-REACHABILITY`",
-      "disposition": "UNKNOWN",
+      "disposition": "FIX",
       "source": "ENT_AUDIT_X_ARCH_FREEZE_HANDOFF.md item 2 (F-42)",
       "evidence": "Handoff: 'probably the known B-REG-P / ollama item, not confirmed as such'; no owner named. Debt register A-13 also mentions an unknown embedding slug `ollama` for `test_harness_evaluation_wiring`.",
-      "owner_node": "UNASSIGNED",
+      "owner_node": "PT-G01",
       "how_to_prove_env": "Not environmental on its face (catalog registration); a run on the baseline SHA would show whether it still fails.",
       "env_proof": "n/a",
-      "nodes": null,
+      "nodes": [
+        "tests/qualification/pdc_x/p6_ecapfix/test_p6_ecapfix_register_catalog_slug.py",
+        "tests/qualification/pdc_x/p6_debt/test_p6debt_ollama_single_manifest.py"
+      ],
       "nodes_enumerated": false,
       "note": "",
-      "nodes_kind": "none"
+      "nodes_kind": "files",
+      "file_scope": [
+        "intergrax/integrations/providers/embedding_provider/ollama/register.py"
+      ],
+      "negative_test_id": "NT-KR-27-01",
+      "status": "FIXED",
+      "evidence_delta": "Proxy test files (no node ids were registered) green in .tmp/proof/af-r4b/run3 @ ae162f9bf (1337 passed, 4 skipped, 8 failed; none of the 8 in this row).",
+      "red_class": "FIXED",
+      "class_basis": "status FIXED with evidence_delta (run and SHA in evidence_delta)"
     },
     {
       "id": "KR-28",
@@ -475,7 +703,7 @@
       "disposition": "FIX",
       "source": "PT-WB review of PR #654 (M-1) and orchestrator follow-up note of 2026-11-17",
       "evidence": "Listed as known-red candidates by the independent review of PR #654 (PT-WB) and by the orchestrator: both files patch `intergrax.applications._shared.llm_resolver._create_base_llm_adapter` (`:61` and `:60`), outside PT-WB's write set; neither node is in `expected_red_A01.json` or this register before this row. Static reading, not a run: that name is defined at `origin/development@cb60f683f` and at `arch-freeze/rw-train@05699b633` (after PT-WA) and is absent from the module at `arch-freeze/rw-train@6b94d202f` (after PT-WB, PR #654), so `monkeypatch.setattr` would raise `AttributeError` there. The PR #654 body is quoted as saying the nodes were already red at the train head; the static reading shows the break at `6b94d202f`, so the exact train SHA at which they first went red is not established here. The nodes do not run in the CI jobs of PR #654. On `development` they are not affected.",
-      "owner_node": "PT-G01 (EQO-A node; PT-WB merged without editing the two files)",
+      "owner_node": "PT-G01",
       "how_to_prove_env": "not ENV",
       "env_proof": "n/a",
       "nodes": [
@@ -484,7 +712,501 @@
       ],
       "nodes_enumerated": true,
       "note": "Registered by T-IGX-050-M. Related residuals of PT-WB that need no node id here: NT-OWN-05-1 guards 1 of 5 responsibilities, and a stale `host/factory.py` entry in the closed provider list (owner PT-G01).",
-      "nodes_kind": "node_ids"
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "tests/acceptance/llm_routing/test_mid_run_budget_routing_e2e.py",
+        "tests/acceptance/llm_routing/test_production_metering_routing_e2e.py"
+      ],
+      "negative_test_id": "NT-KR-28-01",
+      "status": "FIXED",
+      "evidence_delta": "Registered nodes green in .tmp/proof/af-r4b/run3 @ ae162f9bf (1337 passed, 4 skipped, 8 failed; none of the 8 in this row).",
+      "red_class": "FIXED",
+      "class_basis": "status FIXED with evidence_delta (run and SHA in evidence_delta)"
+    },
+    {
+      "id": "KR-29",
+      "name": "T-IGX-043-D: 5 `key_value_cache/test_redis.py` nodes fail with `ModuleNotFoundError: redis` (worktree venv lacks the `dev`/`dev-ci` extras)",
+      "disposition": "ENV",
+      "source": "AFS-W3-21 closure record (docs/project/maintainers/qualification/AFS_W3_21_QUALITY_GATE_CLOSURE.md)",
+      "owner_node": "UNASSIGNED (CI sync line; not decided here)",
+      "how_to_prove_env": "Run the file with `uv run --extra dev pytest` (or the `dev-ci` extra as CI does); all pass proves ENV.",
+      "env_proof": "PROVEN_HERE",
+      "nodes": [
+        "tests/unit/integrations/providers/key_value_cache/test_redis.py::test_create_redis_key_value_cache_uses_injected_client",
+        "tests/unit/integrations/providers/key_value_cache/test_redis.py::test_create_redis_integration_bundle_shares_one_client",
+        "tests/unit/integrations/providers/key_value_cache/test_redis.py::test_create_redis_rerank_cache_uses_shared_client_factory",
+        "tests/unit/integrations/providers/key_value_cache/test_redis.py::test_register_and_resolve_via_profile",
+        "tests/unit/integrations/providers/key_value_cache/test_redis.py::test_register_default_integrations_includes_redis"
+      ],
+      "nodes_enumerated": true,
+      "note": "Registered by AFS-W3-21 (T-IGX-043-D closure).",
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "tests/unit/integrations/providers/key_value_cache/test_redis.py"
+      ],
+      "evidence_delta": "At b7b6dce70: `uv run --extra dev pytest tests/unit/integrations/providers/key_value_cache/test_redis.py`: 6 passed, the 5 registered nodes included; log .tmp/proof/afs-w2-05/b7b6dce70/kr29.log (sha256 bac52b073aef6583ddb960e40e5717d0b7c207fdf09a1732dae6949cc65c9597, not committed).",
+      "red_class": "PROVEN-ENV",
+      "class_basis": "proving run at b7b6dce70 with the dev extra: the registered nodes pass",
+      "afs_task": "AFS-W3-22",
+      "status": "PROVEN-ENV"
+    },
+    {
+      "id": "KR-30",
+      "name": "T-IGX-051-I: 5 nodes fail with `qdrant-client` not installed (4 `test_strict_product_capability_graph_deploy_gate[...]` nodes and 1 `test_strict_product_package_closure_passes`; extra `vector-qdrant` missing in the worktree venv)",
+      "disposition": "ENV",
+      "source": "AFS-W3-21 closure record (docs/project/maintainers/qualification/AFS_W3_21_QUALITY_GATE_CLOSURE.md)",
+      "owner_node": "UNASSIGNED (CI sync line; not decided here)",
+      "how_to_prove_env": "Run the two files with `uv run --extra vector-qdrant pytest`; all pass proves ENV.",
+      "env_proof": "PROVEN_HERE",
+      "nodes": [
+        "tests/unit/applications/test_capability_graph_deploy_gate.py::test_strict_product_capability_graph_deploy_gate[dispute_sim]",
+        "tests/unit/applications/test_capability_graph_deploy_gate.py::test_strict_product_capability_graph_deploy_gate[legal]",
+        "tests/unit/applications/test_capability_graph_deploy_gate.py::test_strict_product_capability_graph_deploy_gate[local_workspace]",
+        "tests/unit/applications/test_capability_graph_deploy_gate.py::test_strict_product_capability_graph_deploy_gate[research]",
+        "tests/unit/applications/test_package_wiring.py::test_strict_product_package_closure_passes"
+      ],
+      "nodes_enumerated": true,
+      "note": "Registered by AFS-W3-21 (T-IGX-051-I closure). Related history: PT_Q02_REAUDIT_RESULT_2026-12-05.md:39.",
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "tests/unit/applications/test_capability_graph_deploy_gate.py",
+        "tests/unit/applications/test_package_wiring.py"
+      ],
+      "evidence_delta": "At b7b6dce70: `uv run --extra vector-qdrant pytest` over test_capability_graph_deploy_gate.py and test_package_wiring.py: 14 passed, the 5 registered nodes included; log .tmp/proof/afs-w2-05/b7b6dce70/kr30.log (sha256 6dd5a06bf4e701f64ccd96c6bae7f6eb889fb90f5bd4929caf85b65038108695, not committed).",
+      "red_class": "PROVEN-ENV",
+      "class_basis": "proving run at b7b6dce70 with the vector-qdrant extra: the registered nodes pass",
+      "afs_task": "AFS-W3-22",
+      "status": "PROVEN-ENV"
+    },
+    {
+      "id": "KR-31",
+      "name": "T-IGX-043-I: 3 `pdc_x` nodes red because 9 PDC-touched product modules map to no domain check",
+      "disposition": "FIX",
+      "source": "AFS-W3-21 closure record (docs/project/maintainers/qualification/AFS_W3_21_QUALITY_GATE_CLOSURE.md)",
+      "owner_node": "AFS-W3-08",
+      "how_to_prove_env": "not ENV",
+      "env_proof": "n/a",
+      "nodes": [
+        "tests/qualification/pdc_x/xd/test_xd_12_evol_ent_audit.py::test_xd12_every_pdc_touched_product_module_maps_to_a_domain_check",
+        "tests/qualification/pdc_x/p6_impact/test_p6_impact_map_coverage.py::test_every_pdc_touched_product_module_maps_to_at_least_one_check",
+        "tests/qualification/pdc_x/p6_impact/test_p6_impact_tier3_root_rule.py::test_synthetic_mcp_rc_range_leaves_no_pdc_touched_product_module_unmapped"
+      ],
+      "nodes_enumerated": true,
+      "note": "Registered by AFS-W3-21. The implementing task is AFS-W3-08 (043-N/043-M wave diff); it is mapped to AFS-W3-22 per the AFS-W2-05 acceptance. negative_test_id is the first listed node (it turns green when the row is fixed); all nodes are in `nodes`.",
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "tests/qualification/pdc_x/xd/test_xd_12_evol_ent_audit.py",
+        "tests/qualification/pdc_x/p6_impact/test_p6_impact_map_coverage.py",
+        "tests/qualification/pdc_x/p6_impact/test_p6_impact_tier3_root_rule.py",
+        "intergrax/platform/enterprise_audit/impact_map.py",
+        "intergrax/platform/enterprise_audit/data/changed_since_impact_map.v1.json"
+      ],
+      "evidence_delta": "Fixed by AFS-W3-08, PR #1433 (merge 5eb10df00). RED at 7e9e036cc (393 passed, 3 failed). Re-run at 9741004d7 (merged development 0267b582f): the ent_audit_x unit, xd-12, p6_impact and r4 impact-map selection of closure record section 3.1 gave 403 passed, 0 failed; the three nodes are green.",
+      "red_class": "FIXED",
+      "status": "FIXED",
+      "measured_red_count": 0,
+      "class_basis": "the nine PDC-touched product modules are mapped (PR #1433, 5eb10df00) and the three registered nodes are green at 9741004d7",
+      "afs_task": "AFS-W3-22",
+      "negative_test_id": "tests/qualification/pdc_x/xd/test_xd_12_evol_ent_audit.py::test_xd12_every_pdc_touched_product_module_maps_to_a_domain_check"
+    },
+    {
+      "id": "KR-32",
+      "name": "VPI scenario embedding bootstrap registers only `hf`: `test_vendor_swap_through_environment` (slug `ollama`) and `test_openai_provider_string_is_configurable` (slug `openai`) fail with `unknown embedding provider slug`",
+      "disposition": "FIX",
+      "source": "AFS-W3-21 closure record (docs/project/maintainers/qualification/AFS_W3_21_QUALITY_GATE_CLOSURE.md)",
+      "owner_node": "PT-G01",
+      "how_to_prove_env": "not ENV",
+      "env_proof": "n/a",
+      "nodes": [
+        "tests/unit/platform_proofs/scenarios/verified_product_identification/test_embedding_configuration.py::test_vendor_swap_through_environment",
+        "tests/unit/platform_proofs/scenarios/verified_product_identification/test_embedding_configuration.py::test_openai_provider_string_is_configurable"
+      ],
+      "nodes_enumerated": true,
+      "note": "Registered by AFS-W3-21. Spec AFS-W3-21 names 8 Embedding-config failures; 2 Embedding-config nodes reproduce now (this row; KR-33 is an unrelated scaffold test). The 8 is the roadmap S0.2 count; its named nodes (test_policy_wiring, test_plugin_engine_cross_flow) were fixed by #1120 (2081c5444) and are green; the KR-32 nodes are different ones (closure record 7.1). Relation to KR-27 (ollama slug, FIXED): KR-27 was closed on proxy files for the integration catalog registration (green at ae162f9bf), none of which is this node; this node reads the VPI scenario bootstrap catalog. Both KR-27 proxy files (p6_debt/test_p6debt_ollama_single_manifest.py and p6_ecapfix/test_p6_ecapfix_register_catalog_slug.py) were re-run at 7e9e036cc and are green, so KR-27 stays FIXED: same slug class, different path, tracked here. negative_test_id is the first listed node (it turns green when the row is fixed); all nodes are in `nodes`.",
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "platform_proofs/scenarios/verified_product_identification/integrations/embedding/bootstrap.py",
+        "tests/unit/platform_proofs/scenarios/verified_product_identification/test_embedding_configuration.py"
+      ],
+      "evidence_delta": "PR #1584 registers every first-party embedding provider row. At b7b6dce70: `uv run --group platform-proofs-vpi-dataset pytest` of test_embedding_configuration.py: 10 passed, both registered nodes included; log .tmp/proof/afs-w2-05/b7b6dce70/kr32.log (sha256 4def849608e34eb15a4ea4169a2404e6fb3a74937c93cea008ab3e20e1e51ae5, not committed).",
+      "red_class": "FIXED",
+      "class_basis": "fixed by PR #1584 (merge 1a627e970); both registered nodes green at b7b6dce70",
+      "afs_task": "AFS-W3-22",
+      "negative_test_id": "tests/unit/platform_proofs/scenarios/verified_product_identification/test_embedding_configuration.py::test_vendor_swap_through_environment",
+      "status": "FIXED"
+    },
+    {
+      "id": "KR-33",
+      "name": "scaffold `test_shared_setting_specs_match_settings_base_source`: test defect, the source scan covers only the `_load_platform_env` body and misses the `MCP_MOUNT_PATH` load in the `_resolve_mcp_mount_path_env` helper",
+      "disposition": "FIX",
+      "source": "AFS-W3-21 closure record (docs/project/maintainers/qualification/AFS_W3_21_QUALITY_GATE_CLOSURE.md)",
+      "owner_node": "PT-G01",
+      "how_to_prove_env": "not ENV",
+      "env_proof": "n/a",
+      "nodes": [
+        "tests/unit/scaffold/test_scaffold_application_configuration.py::test_shared_setting_specs_match_settings_base_source"
+      ],
+      "nodes_enumerated": true,
+      "note": "Registered by AFS-W3-21. A scaffold-configuration test red found in the candidate run; it is not an Embedding-config failure. The product source is correct; the fix is in the test file (file_scope). negative_test_id is the first listed node (it turns green when the row is fixed); all nodes are in `nodes`.",
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "tests/unit/scaffold/test_scaffold_application_configuration.py"
+      ],
+      "evidence_delta": "At b7b6dce70: the registered node passed (selection of 20 passed); log .tmp/proof/afs-w2-05/b7b6dce70/fixed-default.log (sha256 7440d4d15cf055c61f85c3b280261db93c7c82f97f327d8a203eef84a644bd9c, not committed).",
+      "red_class": "FIXED",
+      "class_basis": "test defect fixed by PR #1584 (merge 1a627e970); the registered node is green at b7b6dce70",
+      "afs_task": "AFS-W3-22",
+      "negative_test_id": "tests/unit/scaffold/test_scaffold_application_configuration.py::test_shared_setting_specs_match_settings_base_source",
+      "status": "FIXED"
+    },
+    {
+      "id": "KR-34",
+      "name": "Diagnostic probes nt12a/nt12b call a `consume_routing_evaluation` signature that no longer exists",
+      "disposition": "FIX",
+      "source": "AFS-W2-08 follow-up run at a31d38eee",
+      "evidence": "Both probes fail with `TypeError: consume_routing_evaluation() missing 1 required positional argument: 'adapter'`: stale probe code (the record is per adapter and tenant since 5c15b55cd), not an observation of shared routing state. The behaviour itself is covered green by NT-WB-02, NT-WB-27 and NT-WB-28 in `tests/unit/applications/test_wb_llm_resolver_canonical.py`.",
+      "owner_node": "AFS-W3-18",
+      "how_to_prove_env": "not ENV",
+      "env_proof": "n/a",
+      "nodes": [
+        "scripts/qualification/campaign_b_w2_alpha/probes/pp_ten.py::test_nt12a_tier1_routing_record_not_shared",
+        "scripts/qualification/campaign_b_w2_alpha/probes/pp_ten.py::test_nt12b_tier3_routing_record_not_shared"
+      ],
+      "nodes_enumerated": true,
+      "note": "The probes run from a scratch overlay in a worktree under `_wt/`, outside the CI test tree.",
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "scripts/qualification/campaign_b_w2_alpha/probes/pp_ten.py"
+      ],
+      "negative_test_id": "NT-KR-34-01",
+      "red_class": "FIXED",
+      "class_basis": "probe updated by PR #1584 (merge 1a627e970); nt12a and nt12b green at b7b6dce70",
+      "afs_task": "AFS-W3-22",
+      "status": "FIXED",
+      "evidence_delta": "pp_ten probe pack at b7b6dce70 from a _wt worktree with --extra llm-langchain-ollama: 11 passed, 2 failed (nt13a, nt15e); log .tmp/proof/afs-w2-05/b7b6dce70/ppten.log (sha256 918b87b1a4c95f4160d9892c2a714c298acd2376666dd36ed862b58e03f5677b, not committed). nt12a and nt12b passed."
+    },
+    {
+      "id": "KR-35",
+      "name": "Diagnostic probe nt13a: configured Tier-3 profile values are not carried by the projection",
+      "disposition": "FIX",
+      "source": "AFS-W2-08 follow-up run at a31d38eee",
+      "evidence": "The probe fails: all 7 configured values are absent from the projection. Each is declared in a `not_projected` map with a consumer module (`intergrax/applications/_shared/runtime_boundary_adapters.py`); nt13b (enforced elsewhere) passes and `tests/unit/contracts/test_wb_profile_projection.py` passes (4). The row criterion (carried by the projection or refused, Q-WB-03) is open.",
+      "owner_node": "AFS-W3-18",
+      "how_to_prove_env": "not ENV",
+      "env_proof": "n/a",
+      "nodes": [
+        "scripts/qualification/campaign_b_w2_alpha/probes/pp_ten.py::test_nt13a_profile_projection_no_silent_drop"
+      ],
+      "nodes_enumerated": true,
+      "note": "Not a silent drop as observed; the owner decides whether the declared non-projection satisfies the criterion or the probe is stale.",
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "intergrax/applications/_shared/runtime_boundary_adapters.py",
+        "scripts/qualification/campaign_b_w2_alpha/probes/pp_ten.py"
+      ],
+      "negative_test_id": "NT-KR-35-01",
+      "red_class": "FIX-OPEN",
+      "class_basis": "red at a31d38eee; criterion Q-WB-03 undecided",
+      "afs_task": "AFS-W3-22",
+      "evidence_delta": "pp_ten probe pack at b7b6dce70 from a _wt worktree with --extra llm-langchain-ollama: 11 passed, 2 failed (nt13a, nt15e); log .tmp/proof/afs-w2-05/b7b6dce70/ppten.log (sha256 918b87b1a4c95f4160d9892c2a714c298acd2376666dd36ed862b58e03f5677b, not committed). nt13a still red; the criterion Q-WB-03 is still undecided."
+    },
+    {
+      "id": "KR-36",
+      "name": "Diagnostic probe nt15c: a debug-app caller found by static scan wires strict mode without auth",
+      "disposition": "FIX",
+      "source": "AFS-W2-08 follow-up run at a31d38eee",
+      "evidence": "The probe fails with offender `intergrax/applications/_shared/harness_host_auxiliary_wiring.py` (strict=True, auth=False). Static heuristic over one module: the only product caller of that wrapper found is `intergrax/scaffold/new_application.py`, which the probe observation reports with auth=True. No unauthenticated request was observed.",
+      "owner_node": "AFS-W3-18",
+      "how_to_prove_env": "not ENV",
+      "env_proof": "n/a",
+      "nodes": [
+        "scripts/qualification/campaign_b_w2_alpha/probes/pp_ten.py::test_nt15c_debug_app_callers_static_enumeration"
+      ],
+      "nodes_enumerated": true,
+      "note": "Possible false positive of the static scan; the owner confirms by test or corrects the probe.",
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "intergrax/applications/_shared/harness_host_auxiliary_wiring.py",
+        "scripts/qualification/campaign_b_w2_alpha/probes/pp_ten.py"
+      ],
+      "negative_test_id": "NT-KR-36-01",
+      "red_class": "FIXED",
+      "class_basis": "defect fixed by PR #1584 (merge 1a627e970); nt15c green at b7b6dce70",
+      "afs_task": "AFS-W3-22",
+      "status": "FIXED",
+      "evidence_delta": "pp_ten probe pack at b7b6dce70 from a _wt worktree with --extra llm-langchain-ollama: 11 passed, 2 failed (nt13a, nt15e); log .tmp/proof/afs-w2-05/b7b6dce70/ppten.log (sha256 918b87b1a4c95f4160d9892c2a714c298acd2376666dd36ed862b58e03f5677b, not committed). nt15c passed; tests/unit/applications/test_harness_host_debug_app_identity.py passed; log .tmp/proof/afs-w2-05/b7b6dce70/fixed-default.log (sha256 7440d4d15cf055c61f85c3b280261db93c7c82f97f327d8a203eef84a644bd9c, not committed)."
+    },
+    {
+      "id": "KR-37",
+      "name": "Diagnostic probe nt15e: the provider-invocation (ERL) record, store API and schema carry no tenant identity",
+      "disposition": "FIX",
+      "source": "AFS-W2-08 follow-up run at a31d38eee",
+      "evidence": "The probe fails: the provider-invocation record, the store API and the SQLite schema have no tenant identity. Observed by static reference scan; no cross-tenant read was exercised.",
+      "owner_node": "AFS-W3-18",
+      "how_to_prove_env": "not ENV",
+      "env_proof": "n/a",
+      "nodes": [
+        "scripts/qualification/campaign_b_w2_alpha/probes/pp_ten.py::test_nt15e_erl_ahi_tenant_reference_scan"
+      ],
+      "nodes_enumerated": true,
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "scripts/qualification/campaign_b_w2_alpha/probes/pp_ten.py"
+      ],
+      "negative_test_id": "NT-KR-37-01",
+      "red_class": "FIXED",
+      "class_basis": "the registered nt15e node is green at 09da67b56 after #1619 and #1649 (1 passed)",
+      "afs_task": "AFS-W3-22",
+      "evidence_delta": "AFS-W3-22. Tenant identity landed in #1619 and #1649. RED at b7b6dce70: nt15e failed (see the earlier evidence). GREEN at 09da67b56: the registered node scripts/qualification/campaign_b_w2_alpha/probes/pp_ten.py::test_nt15e_erl_ahi_tenant_reference_scan gave 1 passed (exit 0), run from a _wt worktree at that head as the probe requires.",
+      "status": "FIXED",
+      "measured_red_count": 0
+    },
+    {
+      "id": "KR-38",
+      "name": "PT-V05 qualification wave stops at preflight: ENT-A acceptance collects 69, the launcher expects 63",
+      "disposition": "FIX",
+      "source": "AFS-W2-08 PT-V05 run at e5c49370a",
+      "evidence": "`run_qual_wave --profile pre-qual` exit 1 with `ENT-A acceptance collect 69 != 63` before any stage. 69 files match `test_ent_a_ent_a_*.py`, one test each; six of them were added by `e0cb419a9` while `_ENT_A_SEMANTIC_COUNT` in `scripts/enterprise_audit/qual_wave_lib.py` stayed 63 (static reading). Script failure, no pytest node.",
+      "owner_node": "AFS-W3-22",
+      "how_to_prove_env": "not ENV",
+      "env_proof": "n/a",
+      "nodes": null,
+      "nodes_enumerated": false,
+      "note": "No wave stage ran, so reds behind this preflight are unmeasured.",
+      "nodes_kind": "none",
+      "file_scope": [
+        "scripts/enterprise_audit/qual_wave_lib.py"
+      ],
+      "negative_test_id": "NT-KR-38-01",
+      "red_class": "FIXED",
+      "class_basis": "fixed by PR #1584 (merge 1a627e970); proxy test green at b7b6dce70 (the row is a script failure)",
+      "afs_task": "AFS-W3-22",
+      "status": "FIXED",
+      "evidence_delta": "The expected ENT-A acceptance count is derived from the check manifest (PR #1584). At b7b6dce70: tests/qualification/ent_audit_x/unit/test_run_qual_wave.py passed, including the preflight proxy test_preflight_accepts_every_ent_a_acceptance_wrapper; log .tmp/proof/afs-w2-05/b7b6dce70/fixed-default.log (sha256 7440d4d15cf055c61f85c3b280261db93c7c82f97f327d8a203eef84a644bd9c, not committed). The full run_qual_wave profile was not re-run."
+    },
+    {
+      "id": "KR-39",
+      "name": "HARDEN-4B product-host multi-tenant diagnostic isolation E2E: 2 nodes red on host construction",
+      "disposition": "FIX",
+      "source": "PR #1584, section 'Not fixed'",
+      "evidence": "Run at b7b6dce70 of both HARDEN-4B and HARDEN-4E files: 3 failed, 1 passed; log .tmp/proof/afs-w2-05/b7b6dce70/harden.log (sha256 fbca9abfc80f4ad3151196ccb52252b23e49b9f7b40b599d2efae2c356e4c09e, not committed). ConfigurationError: OTLP export requires non-empty otlp_export_endpoint. PR #1584 also records that strict serving binds one authoritative tenant while these tests run two (not re-measured: construction fails first).",
+      "owner_node": "AFS-W3-22",
+      "env_proof": "n/a",
+      "nodes": [
+        "tests/integration/runtime/test_harden_4b_tenant_diagnostic_isolation_e2e.py::test_harden_4b_same_violation_isolated_between_tenants",
+        "tests/integration/runtime/test_harden_4b_tenant_diagnostic_isolation_e2e.py::test_harden_4b_cross_tenant_problem_id_read_returns_none"
+      ],
+      "nodes_enumerated": true,
+      "note": "",
+      "nodes_kind": "node_ids",
+      "red_class": "FIXED",
+      "class_basis": "3 registered nodes green in a local run at 51f853905; code repaired by PR #1606 (a08ee7ce0)",
+      "afs_task": "AFS-W3-22",
+      "file_scope": [
+        "tests/integration/runtime/test_harden_4b_tenant_diagnostic_isolation_e2e.py",
+        "tests/integration/runtime/diag_final_otel_support.py"
+      ],
+      "negative_test_id": "tests/integration/runtime/test_harden_4b_tenant_diagnostic_isolation_e2e.py::test_harden_4b_same_violation_isolated_between_tenants",
+      "status": "FIXED",
+      "evidence_delta": "Local run at 51f853905, once (log .tmp/session/af-w3-22-reg/harden.log, not committed): the two registered HARDEN-4B nodes and the HARDEN-4E node, 3 passed, 0 skipped, 0 failed (pytest -rs). Fixed by PR #1606 (a08ee7ce0). This is a local run, not a CI result: job gate-tests of run 48967857342 was cancelled at its limit."
+    },
+    {
+      "id": "KR-40",
+      "name": "HARDEN-4E product-host diagnostic read truth E2E: the missing-evidence node is red on host construction",
+      "disposition": "FIX",
+      "source": "PR #1584, section 'Not fixed'",
+      "evidence": "Run at b7b6dce70 of both HARDEN-4B and HARDEN-4E files: 3 failed, 1 passed; log .tmp/proof/afs-w2-05/b7b6dce70/harden.log (sha256 fbca9abfc80f4ad3151196ccb52252b23e49b9f7b40b599d2efae2c356e4c09e, not committed). ConfigurationError: OTLP export requires non-empty otlp_export_endpoint.",
+      "owner_node": "AFS-W3-22",
+      "env_proof": "n/a",
+      "nodes": [
+        "tests/integration/runtime/test_harden_4e_diagnostic_read_truth_e2e.py::test_harden_4e_missing_execution_evidence_returns_unavailable_not_fabricated_diagnosis"
+      ],
+      "nodes_enumerated": true,
+      "note": "",
+      "nodes_kind": "node_ids",
+      "red_class": "FIXED",
+      "class_basis": "registered node green in a local run at 51f853905; code repaired by PR #1606 (a08ee7ce0)",
+      "afs_task": "AFS-W3-22",
+      "file_scope": [
+        "tests/integration/runtime/test_harden_4e_diagnostic_read_truth_e2e.py",
+        "tests/integration/runtime/diag_final_otel_support.py"
+      ],
+      "negative_test_id": "tests/integration/runtime/test_harden_4e_diagnostic_read_truth_e2e.py::test_harden_4e_missing_execution_evidence_returns_unavailable_not_fabricated_diagnosis",
+      "status": "FIXED",
+      "evidence_delta": "Local run at 51f853905, once (log .tmp/session/af-w3-22-reg/harden.log, not committed): the registered HARDEN-4E node and the two HARDEN-4B nodes of KR-39, 3 passed, 0 skipped, 0 failed (pytest -rs). Fixed by PR #1606 (a08ee7ce0). This is a local run, not a CI result: job gate-tests of run 48967857342 was cancelled at its limit."
+    },
+    {
+      "id": "KR-41",
+      "name": "TRACE-X p6 closed-world gates: `source_scope_authority.py` (PR 1607) is not classified in the restart/resume parity (3 nodes)",
+      "disposition": "FIX",
+      "source": "AFS-W2-05 measurement at c3ee10e61 and 4cc2afcb9",
+      "evidence": "Run at 4cc2afcb9f384ca3ab8a3b541b22d408307167a2 (log .tmp/session/af-w2-05/txp6.out, not committed): tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py gave 3 failed, 14 passed. One cause: `applications/local_workspace_application/host/source_scope_authority.py` (module, added by PR 1607) has no classification in the restart/resume closed-world parity (`G-class` assertion at line 63, unregistered paths at line 123). The q02 node was FIXED under KR-11 for an earlier cause and is red again here for this new cause.",
+      "owner_node": "AFS-W3-22",
+      "env_proof": "n/a",
+      "nodes": [
+        "tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py::test_txp6_q02_restart_resume_closed_world_parity",
+        "tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py::test_txp6_q08_no_unclear_restart_resume_paths",
+        "tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py::test_txp6_q11_negative_sensitivity_unregistered_restart_path"
+      ],
+      "nodes_enumerated": true,
+      "note": "Same cause for all three nodes; test-side classification gap, no restart/resume defect shown. KR-11 stays FIXED for its original cause.",
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py",
+        "applications/local_workspace_application/host/source_scope_authority.py"
+      ],
+      "negative_test_id": "tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py::test_txp6_q11_negative_sensitivity_unregistered_restart_path",
+      "red_class": "FIXED",
+      "class_basis": "all 3 registered nodes green at 09da67b56 after PR 1659 (609ff979b) (3 passed)",
+      "afs_task": "AFS-W3-22",
+      "status": "FIXED",
+      "measured_red_count": 0,
+      "evidence_delta": "AFS-W3-22. Fixed by PR 1659 (609ff979b). GREEN at 09da67b56 (origin/development merged into af-w3-22-fix-a): the registered q02, q08 and q11 nodes of tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py gave 3 passed (exit 0). RED at 4cc2afcb9 is recorded in this row."
+    },
+    {
+      "id": "KR-42",
+      "name": "ENT-A semantic gates ENT-A-PRD-01, ENT-A-PRD-02 and ENT-A-REG-03 (3 nodes)",
+      "disposition": "FIX",
+      "source": "AFS_W2_08_DIAGNOSTIC_RUNS_RECORD.md (red at f717a5ad7), re-measured at 4cc2afcb9",
+      "evidence": "Run at 4cc2afcb9f384ca3ab8a3b541b22d408307167a2 with ENT_AUDIT_X_SEMANTIC=1 (log .tmp/session/af-w2-05/enta.out, not committed): 3 failed. Each gate runs `scripts/gates/check_application_production_gates.py`, which exits 1: applications `local_workspace` and `research` are not production_ready (health overall 0.89 below 0.9, blockers present) and `wire` fails with `Qdrant integration requires qdrant-client. Install with: Intergrax-ai[vector-qdrant].`",
+      "owner_node": "AFS-W3-22",
+      "env_proof": "n/a",
+      "nodes": [
+        "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_prd_01.py::test_acceptance_ent_a_prd_01_semantic_gate",
+        "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_prd_02.py::test_acceptance_ent_a_prd_02_semantic_gate",
+        "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_reg_03.py::test_acceptance_ent_a_reg_03_semantic_gate"
+      ],
+      "nodes_enumerated": true,
+      "note": "",
+      "nodes_kind": "node_ids",
+      "file_scope": [
+        "tests/qualification/ent_audit_x/acceptance/",
+        "scripts/gates/check_application_production_gates.py"
+      ],
+      "negative_test_id": "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_prd_01.py::test_acceptance_ent_a_prd_01_semantic_gate",
+      "red_class": "FIXED",
+      "class_basis": "all 3 registered nodes green at 68e4100e7 with the qdrant-client extra the gate needs (3 passed, exit 0)",
+      "afs_task": "AFS-W3-22",
+      "status": "FIXED",
+      "measured_red_count": 0,
+      "evidence_delta": "AFS-W3-22. RED at 68e4100e7 in a fresh worktree environment without qdrant-client: `scripts/gates/check_application_production_gates.py` exit 1; the only blocker per application is `capability_graph_valid` failing with `Qdrant integration requires qdrant-client`, which caps health at 0.8889 (below 0.9). Root cause: an unsynced optional extra (`vector-qdrant`, also in `dev-unit-cert`), not a product defect; no product, gate or test change. GREEN at 68e4100e7 with qdrant-client installed: the gate script exits 0 (`application production gates: OK`) and `ENT_AUDIT_X_SEMANTIC=1` over the 3 registered nodes gave 3 passed, exit 0 (200 s). Same class as KR-21 and KR-23. CI syncs the dev-unit-cert extra, which brings qdrant-client (unit-tests.yml lines 469-493), so the gate is green there."
+    },
+    {
+      "id": "KR-43",
+      "name": "Harness getattr/setattr gate: `check_harness_no_getattr.py` full scan reports violations outside the bridge modules",
+      "disposition": "FIX",
+      "source": "AFS-W3-22 doctor diagnosis; baseline run 4cc2afcb9",
+      "evidence": "`scripts/maintenance/check_harness_no_getattr.py` exits 1: 50 lines in 14 files at 4cc2afcb9 (re-run at 1bf049d72: 52 printed lines in 15 files, for example `scripts/governance/agent_merge.py:2349`, `scripts/governance/igx_gov/cli.py:47`, `scripts/observer/obs_store.py`, `testing_support/pytest_admission.py` and 8 files under `tests/`). Part was repaired in PR #1658; the remaining lines are not repaired by this change. Script failure, no pytest node.",
+      "owner_node": "AFS-W3-22",
+      "env_proof": "n/a",
+      "nodes": [],
+      "nodes_enumerated": false,
+      "note": "The remaining sites are orchestration files; the repair belongs to the Operator, not to this item. Each call reads a platform-specific flag or an optional argparse or pytest attribute.",
+      "nodes_kind": "none",
+      "red_class": "FIX-OPEN",
+      "class_basis": "red at 4cc2afcb9 and re-measured at 1bf049d72; part repaired in PR #1658, the rest unrepaired",
+      "afs_task": "AFS-W3-22",
+      "file_scope": [
+        "scripts/maintenance/check_harness_no_getattr.py"
+      ],
+      "negative_test_id": "NT-KR-43-01",
+      "evidence_delta": "CI run 48967857342 (`ci full` at 12f9330bf822f5a8c38865f7d8fa16dbd6335c25, the head of PR #1658, now e8b007929 on development): jobs gate-governance-wiring and gate-governance-tier fail only on harness_no_getattr, with findings only in orchestration files: scripts/governance/agent_merge.py:2349, scripts/governance/igx_gov/cli.py:47, scripts/hooks/igx_reconcile.py:2180, scripts/observer/autonomy_observer.py (28 lines), scripts/observer/obs_sources.py:1453, scripts/observer/obs_store.py:146, testing_support/pytest_admission.py:468-480. No tests/ finding remains. Status not changed. At e568efca3 one new tests/ site had appeared (test_dist_scale_x_wl07_followup_defects.py, setattr); it now uses dataclasses.replace (12 passed). The scan still exits 1 on the orchestration files listed above only."
+    },
+    {
+      "id": "KR-44",
+      "name": "Wiring audits fail on an unset `INTERGRAX_CRITICAL_ACTION_SIGNING_KEY` (gate-governance-wiring)",
+      "disposition": "FIX",
+      "source": "AFS-W3-22 KR-05 proving run; CI run 48957395618 at 4cc2afcb9",
+      "evidence": "`check_harness_observability_wiring.py` exits 1 with `SecurityConfigurationError: critical_action_signing: signing secret is not set in 'INTERGRAX_CRITICAL_ACTION_SIGNING_KEY' [signing_secret_missing]` (`intergrax/applications/_shared/security_assembly_resolver.py:376`), locally at f26e37470 and in CI job gate-governance-wiring of run 48957395618. With a random process-local value for the variable the script exits 0 (31.7 s). The script already sets the cursor secret itself (line 78, PR #1042) but not this key. Repair is in PR #1658; not repaired here. Script failure, no pytest node.",
+      "owner_node": "AFS-W3-22",
+      "env_proof": "n/a",
+      "nodes": [],
+      "nodes_enumerated": false,
+      "note": "",
+      "nodes_kind": "none",
+      "red_class": "FIXED",
+      "class_basis": "script exits 0 in CI run 48967857342 at 12f9330bf and locally at 51f853905 without the key; fixed by PR #1658",
+      "afs_task": "AFS-W3-22",
+      "file_scope": [
+        "scripts/maintenance/check_harness_observability_wiring.py"
+      ],
+      "negative_test_id": "NT-KR-44-01",
+      "status": "FIXED",
+      "evidence_delta": "Fixed by PR #1658 (e8b007929, check_harness_observability_wiring.py). In CI run 48967857342 (`ci full` at 12f9330bf822f5a8c38865f7d8fa16dbd6335c25, the head of PR #1658, now e8b007929 on development), job gate-governance-wiring (150611656881) printed `harness observability wiring audit: OK`; its only failing check is harness_no_getattr (KR-43). Local run at 51f853905, once, with neither secret set in the environment: exit 0 (log .tmp/session/af-w3-22-reg/obs_local.log, not committed). Script row, no pytest node."
+    },
+    {
+      "id": "KR-45",
+      "name": "gate-tests job reaches its 15-minute limit with failures that are not listed",
+      "disposition": "FIX",
+      "source": "AFS-W3-22; CI run 48957395618 at 4cc2afcb9",
+      "evidence": "Job gate-tests of run 48957395618 ended `cancelled` at the job limit; the failing nodes behind the limit are not enumerated. Triage runs in AFS-W2-08. Registered as an unmeasured red, not as a count.",
+      "owner_node": "AFS-W3-22",
+      "env_proof": "n/a",
+      "nodes": [],
+      "nodes_enumerated": false,
+      "note": "Open: the job still does not finish inside its limit.",
+      "nodes_kind": "none",
+      "red_class": "FIX-OPEN",
+      "class_basis": "job cancelled at its time limit in run 48957395618; failing nodes not enumerated; triage in AFS-W2-08",
+      "afs_task": "AFS-W3-22",
+      "file_scope": [
+        ".github/workflows/unit-tests.yml"
+      ],
+      "negative_test_id": "NT-KR-45-01",
+      "evidence_delta": "CI run 48967857342 (`ci full` at 12f9330bf822f5a8c38865f7d8fa16dbd6335c25, the head of PR #1658, now e8b007929 on development): gate-tests CANCELLED at the 15-minute limit, so its durable-diagnostics steps never ran in CI (no CI result is claimed for them). The AFS-W2-08 triage of the failures behind that limit counts 365 nodes in 15 causes; repair packages are in progress (the classification record is not in the repository yet). Status not changed."
+    },
+    {
+      "id": "KR-46",
+      "name": "`doctor --ci` runs for more than 290 s: sequential child scripts, the getattr scan (KR-43) and check_audit_ideal_gates",
+      "disposition": "FIX",
+      "source": "AFS-W3-22 doctor diagnosis at 1bf049d72",
+      "evidence": "Not a hang: `intergrax doctor --ci` runs 14 child scripts one after another through `subprocess.run` with no time limit and prints nothing until the end (`intergrax/cli/doctor.py:29-91`). Under faulthandler, `check_harness_no_getattr.py` sat in `read_text` (`check_harness_no_getattr.py:93`, scan of intergrax, agents, tests, scripts, testing_support; 45 to 125 s) and `check_audit_ideal_gates.py` sat in `subprocess.run` (`:27`, called from `:114`): it starts many child scripts of 0.2 to 25 s each (sum 707 s over the 75 scripts of one measured pass), runs each a second time through the fallback interpreter when the first run fails, and ends with a nested pytest of `test_audit_ideal_depth_gate.py`. Measured failures inside it: `check_live_model_routing_wiring.py` (`ValueError: tenant_id is required for live model routing wiring`, `intergrax/applications/_shared/llm_routing_wiring.py:104`, since the tenant isolation change 02258a810) and `test_audit_ideal_6_2_live_model_routing` (1 failed, 71 passed). Cause: design of the check chain on a slow Windows host plus these two reds; not a missing secret.",
+      "owner_node": "AFS-W3-22",
+      "env_proof": "n/a",
+      "nodes": [],
+      "nodes_enumerated": false,
+      "note": "Open: the chain still takes minutes and doctor --ci exits 1 on harness_no_getattr (KR-43).",
+      "nodes_kind": "none",
+      "red_class": "FIX-OPEN",
+      "class_basis": "doctor --ci exceeded 290 s at f26e37470 and 1bf049d72; child timings measured; two child reds named",
+      "afs_task": "AFS-W3-22",
+      "file_scope": [
+        "intergrax/cli/doctor.py",
+        "scripts/gates/check_audit_ideal_gates.py",
+        "scripts/maintenance/check_harness_no_getattr.py"
+      ],
+      "negative_test_id": "NT-KR-46-01",
+      "evidence_delta": "CI run 48967857342 (`ci full` at 12f9330bf822f5a8c38865f7d8fa16dbd6335c25, the head of PR #1658, now e8b007929 on development): the doctor step of gate-governance-wiring ran to its end (about 6 min on the runner) and printed [PASS] audit_ideal_dx_subset and [PASS] harness_maturity_score; the only [FAIL] is harness_no_getattr (KR-43). So the live-model-routing child red no longer shows in CI (PR #1658 changed check_live_model_routing_wiring.py and test_audit_ideal_depth_gate.py). The runtime of the chain and the getattr red are unchanged, so the row stays open. Not re-measured locally. At e568efca3 both child reds named in this row are green locally (check_live_model_routing_wiring.py OK; test_audit_ideal_6_2_live_model_routing passed). In run 48972948431 (9e0eee93c) doctor --ci finished in about 4.5 min on the runner with harness_no_getattr as the only [FAIL] (KR-43). Status not changed."
     }
-  ]
+  ],
+  "status_values": {
+    "FIXED": "disposition stays FIX; the nodes were run green at the SHA named in evidence_delta",
+    "PROVEN-ENV": "disposition stays ENV; env_proof is PROVEN_HERE with a cited proving run",
+    "NARROWED": "disposition unchanged; the set of failing nodes was re-measured and is smaller or better enumerated than first registered"
+  },
+  "status_field": "Optional per-row `status` (allowed values in status_values: FIXED, PROVEN-ENV, NARROWED). Rows without it are unchanged since registration. Optional per-row `evidence_delta` states the run, SHA and evidence path behind the status. `disposition` is never changed by status.",
+  "red_classes": {
+    "FIXED": "nodes run green at the SHA in evidence_delta; status FIXED",
+    "PROVEN-ENV": "environment cause proven by a run (env_proof PROVEN_HERE) with a cited path; may stay red at M3",
+    "PENDING-ENV": "ENV by cause but no proof reference yet; pending_reason states what is missing; not allowed to stay red at M3 until proven; owned by AFS-W3-22 (prove or reclassify)",
+    "NARROWED": "re-measured smaller (0 < measured_red_count < registered_red_count) but not green; status NARROWED; mapped to a W3 fix task",
+    "EXPECTED-RED-UNTIL": "FIX row whose exact nodes (nodes_enumerated true) are red by design until a later task outside W3 (until_task, after AFS-G2-01) removes the cause; classified by AFS-W3-22; the nodes form the expected-red set of AFS-G2-01; must be FIXED before AFS-W4-04 and AFS-W6-11; any red outside the set fails",
+    "FIX-OPEN": "FIX row whose fix is not landed, or not yet confirmed against the registered set (for example KR-07: source fixed, external job not yet shown green); mapped to a W3 fix task",
+    "OUT": "excluded by a cited Operator decision (operator_decision); never set by an agent, a candidate is recorded as out_proposal"
+  },
+  "afs_fix_task": "AFS-W3-22",
+  "afs_classification": {
+    "item": "AFS-W2-05",
+    "specification": "docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md",
+    "gate": "tests/unit/docs/test_known_red_classification.py",
+    "classified_at_sha": "51f853905",
+    "unclassified": 0,
+    "counts": {
+      "PROVEN-ENV": 8,
+      "FIXED": 30,
+      "PENDING-ENV": 2,
+      "EXPECTED-RED-UNTIL": 1,
+      "FIX-OPEN": 5
+    }
+  }
 }

@@ -12,6 +12,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Final
 
+from intergrax.utils.attribute_access import optional
 from tests.qualification.compat_x._compat_x_ast_signals import parse_module
 from tests.qualification.compat_x._compat_x_legacy_obligations import (
     legacy_persisted_compatibility_obligations,
@@ -23,9 +24,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 
 _CANONICAL_CURRENT_MODEL_MODULES: Final[dict[str, str]] = {
     "RuntimeEvent": "intergrax/contracts/runtime_event.py",
-    "SuspendedExecutionOperationDescriptor": (
-        "intergrax/contracts/execution/suspended_operation/descriptor.py"
-    ),
+    "SuspendedExecutionOperationDescriptor": ("intergrax/contracts/execution/suspended_operation/descriptor.py"),
     "AgentArtifactMetadata": "intergrax/agent_distribution/stores.py",
     "RuntimeMaterializationRecord": "intergrax/agent_distribution/runtime_materialization_record.py",
     "DeploymentInstanceRecord": "intergrax/agent_distribution/deployment.py",
@@ -243,21 +242,19 @@ def _is_before_validator(dec: ast.expr) -> bool:
     return _decorator_mode_before(dec) if isinstance(dec, ast.Call) else False
 
 
-def _enclosing_scope(
-    tree: ast.Module, lineno: int
-) -> tuple[str | None, str | None]:
+def _enclosing_scope(tree: ast.Module, lineno: int) -> tuple[str | None, str | None]:
     for node in ast.walk(tree):
         if isinstance(node, ast.ClassDef):
-            end = getattr(node, "end_lineno", None) or node.lineno + 400
+            end = optional(node, "end_lineno", None) or node.lineno + 400
             if node.lineno <= lineno <= end:
                 for item in node.body:
                     if isinstance(item, ast.FunctionDef | ast.AsyncFunctionDef):
-                        item_end = getattr(item, "end_lineno", None) or item.lineno + 200
+                        item_end = optional(item, "end_lineno", None) or item.lineno + 200
                         if item.lineno <= lineno <= item_end:
                             return node.name, item.name
     for node in tree.body:
         if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
-            item_end = getattr(node, "end_lineno", None) or node.lineno + 400
+            item_end = optional(node, "end_lineno", None) or node.lineno + 400
             if node.lineno <= lineno <= item_end:
                 return None, node.name
     return None, None
@@ -267,21 +264,19 @@ def _function_spans(tree: ast.Module) -> dict[tuple[str | None, str], tuple[int,
     spans: dict[tuple[str | None, str], tuple[int, int]] = {}
     for node in tree.body:
         if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
-            end = getattr(node, "end_lineno", None) or node.lineno + 400
+            end = optional(node, "end_lineno", None) or node.lineno + 400
             spans[(None, node.name)] = (node.lineno, end)
     for node in ast.walk(tree):
         if not isinstance(node, ast.ClassDef):
             continue
         for item in node.body:
             if isinstance(item, ast.FunctionDef | ast.AsyncFunctionDef):
-                end = getattr(item, "end_lineno", None) or item.lineno + 200
+                end = optional(item, "end_lineno", None) or item.lineno + 200
                 spans[(node.name, item.name)] = (item.lineno, end)
     return spans
 
 
-def _lineno_in_function(
-    module_rel: str, lineno: int, function_name: str, source_by_module: dict[str, str]
-) -> bool:
+def _lineno_in_function(module_rel: str, lineno: int, function_name: str, source_by_module: dict[str, str]) -> bool:
     source = source_by_module.get(module_rel)
     if source is None:
         return False
@@ -384,9 +379,7 @@ def _discover_bare_model_validate(module_rel: str, source: str) -> list[Implicit
     return hits
 
 
-def _discover_exception_driven_dual_validate(
-    module_rel: str, source: str
-) -> list[ImplicitCompatibilityCandidate]:
+def _discover_exception_driven_dual_validate(module_rel: str, source: str) -> list[ImplicitCompatibilityCandidate]:
     tree = parse_module(module_rel, source)
     hits: list[ImplicitCompatibilityCandidate] = []
     for node in ast.walk(tree):
@@ -510,9 +503,7 @@ def _classify_candidate(
             return ClassifiedImplicitCompatibility(
                 candidate, ImplicitCompatibilityDisposition.BLOCKER_IMPLICIT_COMPATIBILITY
             )
-        return ClassifiedImplicitCompatibility(
-            candidate, ImplicitCompatibilityDisposition.NON_COMPAT_VALIDATION
-        )
+        return ClassifiedImplicitCompatibility(candidate, ImplicitCompatibilityDisposition.NON_COMPAT_VALIDATION)
 
     if candidate.signal in {
         "missing_schema_version_injection",
@@ -523,9 +514,7 @@ def _classify_candidate(
             candidate, ImplicitCompatibilityDisposition.BLOCKER_IMPLICIT_COMPATIBILITY
         )
 
-    return ClassifiedImplicitCompatibility(
-        candidate, ImplicitCompatibilityDisposition.BLOCKER_IMPLICIT_COMPATIBILITY
-    )
+    return ClassifiedImplicitCompatibility(candidate, ImplicitCompatibilityDisposition.BLOCKER_IMPLICIT_COMPATIBILITY)
 
 
 def _module_has_compatibility_signals(module_rel: str) -> bool:
@@ -628,9 +617,7 @@ def _migration_boundary_functions_for_module(
 ) -> set[str]:
     tree = parse_module(module_rel, source)
     local_functions = _module_top_level_function_names(tree)
-    discovered: set[str] = {
-        symbol for symbol in reader_roots if symbol in local_functions
-    }
+    discovered: set[str] = {symbol for symbol in reader_roots if symbol in local_functions}
     for root in tuple(discovered):
         for callee in _callees_in_function(tree, root):
             if callee in local_functions and "legacy" in callee.lower():
@@ -691,8 +678,7 @@ def discover_strong_typing_violations(
                 if isinstance(item, ast.AnnAssign) and item.annotation is not None:
                     if _annotation_uses_forbidden_semantic_type(item.annotation):
                         violations.append(
-                            f"{module_rel}:{item.lineno}: legacy_field "
-                            f"{class_node.name} {ast.unparse(item.annotation)}"
+                            f"{module_rel}:{item.lineno}: legacy_field {class_node.name} {ast.unparse(item.annotation)}"
                         )
         function_names = _migration_boundary_functions_for_module(
             module_rel,
@@ -710,17 +696,13 @@ def discover_strong_typing_violations(
                             f"{function_name} {ast.unparse(node.annotation)}"
                         )
                 if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
-                    if node.returns is not None and _annotation_uses_forbidden_semantic_type(
-                        node.returns
-                    ):
+                    if node.returns is not None and _annotation_uses_forbidden_semantic_type(node.returns):
                         violations.append(
                             f"{module_rel}:{node.lineno}: migration_boundary "
                             f"{node.name} return {ast.unparse(node.returns)}"
                         )
                     for arg in node.args.args + node.args.kwonlyargs:
-                        if arg.annotation is not None and _annotation_uses_forbidden_semantic_type(
-                            arg.annotation
-                        ):
+                        if arg.annotation is not None and _annotation_uses_forbidden_semantic_type(arg.annotation):
                             violations.append(
                                 f"{module_rel}:{arg.lineno}: migration_boundary "
                                 f"{node.name} param {arg.arg} {ast.unparse(arg.annotation)}"
@@ -755,9 +737,7 @@ def build_implicit_compatibility_report(
         raw_candidates=candidates,
         classified=classified,
         orphan_migration_modules=discover_orphan_migration_modules(),
-        strong_typing_violations=discover_strong_typing_violations(
-            source_overrides=source_overrides or None
-        ),
+        strong_typing_violations=discover_strong_typing_violations(source_overrides=source_overrides or None),
         module_wide_sanctioned_exemptions=0,
     )
     if extra_modules:

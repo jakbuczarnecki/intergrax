@@ -10,7 +10,6 @@ import sys
 from pathlib import Path
 
 import pytest
-
 from intergrax.runtime.adaptive.adaptation_engine import AdaptationEngine
 from intergrax.runtime.adaptive.adaptation_models import AdaptationEngineContext
 from intergrax.runtime.adaptive.adaptation_scheduler import AdaptationScheduler
@@ -113,9 +112,7 @@ def test_routing_tuning_engine_skips_when_utility_high() -> None:
 
 def test_execution_strategy_engine_proposes_on_step_explosion() -> None:
     engine = ExecutionStrategyEngine(step_count_threshold=12)
-    signal = _low_utility_signal().model_copy(
-        update={"step_count": 20, "regression_flags": ["step_explosion"]}
-    )
+    signal = _low_utility_signal().model_copy(update={"step_count": 20, "regression_flags": ["step_explosion"]})
     context = AdaptationEngineContext(
         tenant_id="tenant_a",
         task_class="echo.basic",
@@ -128,9 +125,7 @@ def test_execution_strategy_engine_proposes_on_step_explosion() -> None:
 
 def test_policy_learning_engine_requires_human_approver_in_proposal() -> None:
     engine = PolicyLearningEngine()
-    signal = _low_utility_signal().model_copy(
-        update={"regression_flags": ["tool_usage_drop"]}
-    )
+    signal = _low_utility_signal().model_copy(update={"regression_flags": ["tool_usage_drop"]})
     context = AdaptationEngineContext(
         tenant_id="tenant_a",
         task_class="echo.basic",
@@ -263,9 +258,7 @@ def test_adaptation_engine_persists_runs_in_proposal_store(tmp_path) -> None:
 def test_adaptation_scheduler_groups_signals_by_tenant_and_task_class() -> None:
     signal_store = InMemorySignalStore()
     signal_store.append(_low_utility_signal(task_class="echo.basic"))
-    signal_store.append(
-        _low_utility_signal(task_class="echo.advanced").model_copy(update={"run_id": "run_b"})
-    )
+    signal_store.append(_low_utility_signal(task_class="echo.advanced").model_copy(update={"run_id": "run_b"}))
     engine = _build_engine()
     scheduler = AdaptationScheduler(engine=engine, signal_store=signal_store)
     results = scheduler.run_adaptation_engine()
@@ -289,7 +282,7 @@ def test_validate_evaluation_assets_bundle_accepts_consistent_bundle() -> None:
                 version="1.0.0",
                 storage_ref="s3://bucket/ds1",
                 scenario_ids=["s1"],
-            )
+            ).bind_content(b"ds1-rows")
         ],
     )
     assert validate_evaluation_assets_bundle(bundle) is True

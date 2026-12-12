@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict
+from typing import Any
 
 from intergrax.runtime.nexus.tracing.trace_models import DiagnosticPayload
 
@@ -13,7 +13,7 @@ from intergrax.runtime.nexus.tracing.trace_models import DiagnosticPayload
 @dataclass(frozen=True)
 class SessionConsolidationDiagV1(DiagnosticPayload):
     entries_count: int
-    entry_types: Dict[str, int]
+    entry_types: dict[str, int]
 
     def redact(self) -> SessionConsolidationDiagV1:
         """
@@ -28,7 +28,7 @@ class SessionConsolidationDiagV1(DiagnosticPayload):
     def schema_id(cls) -> str:
         return "intergrax.diag.nexus.session.consolidation"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "entries_count": int(self.entries_count),
             "entry_types": dict(self.entry_types),

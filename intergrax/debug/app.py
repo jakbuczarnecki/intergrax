@@ -17,7 +17,7 @@ from intergrax.debug.adaptive_debug_router import create_adaptive_debug_router
 from intergrax.debug.hitl_service import DebugHitlResumeService
 from intergrax.debug.integration_health_debug_router import create_integration_health_debug_router
 from intergrax.debug.interaction_service import DebugInteractionIntakeService
-from intergrax.debug.router import create_debug_router
+from intergrax.debug.router import create_debug_router, debug_intake_tenant_authority
 from intergrax.debug.store import (
     open_default_task_checkpoint_persistence,
     open_runtime_event_persistence,
@@ -115,6 +115,7 @@ def create_debug_app(
             resolved_interaction = DebugInteractionIntakeService(
                 task_executor=HostTaskExecutionExecutor(host_execution),
                 verifier=create_inbound_verifier(lab_opt_in=_LAB_DEBUG_INBOUND_VERIFIER_OPT_IN),
+                tenant_authority=debug_intake_tenant_authority,
             )
         elif resolved_loop is not None:
             from intergrax.runtime.execution.certified_internal_harness_governance_identity import (
@@ -135,6 +136,7 @@ def create_debug_app(
                     )
                 ),
                 verifier=create_inbound_verifier(lab_opt_in=_LAB_DEBUG_INBOUND_VERIFIER_OPT_IN),
+                tenant_authority=debug_intake_tenant_authority,
             )
 
     app = FastAPI(

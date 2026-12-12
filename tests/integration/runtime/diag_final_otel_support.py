@@ -9,46 +9,41 @@ import os
 import shutil
 import subprocess
 import time
+import uuid
 from collections.abc import Iterator
-from dataclasses import dataclass
+from contextlib import contextmanager
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
 import pytest
+from applications.governed_contractor_application.tests.host.strict_serving_test_environment import (
+    close_strict_serving_session,
+    install_strict_serving_test_environment,
+    strict_serving_settings,
+)
+from applications.governed_contractor_application.tests.host.test_gr6_wire_production_decision_governance import (
+    _test_policy_bundle,
+)
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
-from governed_contractor_application.host.factory import create_governed_contractor_backend_app
-from governed_contractor_application.host.settings import GovernedContractorBackendSettings
-from governed_contractor_application.tests.governed_contractor_ac3_projection import (
-    build_governed_contractor_test_registry_projection,
-)
 from intergrax.applications._shared.diagnostic_read_wiring import (
     build_diagnostic_read_service,
     resolve_host_diagnostic_read_dependencies,
 )
-from intergrax.applications._shared.production_platform_persistence import (
-    build_reference_production_platform_persistence,
+from intergrax.applications._shared.harness_host_composition import (
+    resolve_harness_host_event_bus,
+    resolve_harness_host_plugin_bootstrap_target,
 )
 from intergrax.applications._shared.harness_host_runtime import HarnessHostRuntime
 from intergrax.applications._shared.plugin_bootstrap import bootstrap_application_plugins
-from intergrax.applications._shared.harness_host_composition import (
-    bootstrap_harness_host_application_plugins,
-    bootstrap_harness_host_platform,
-    resolve_harness_host_event_bus,
-    resolve_harness_host_lifecycle_hook_coordinator,
-    resolve_harness_host_middleware_pipeline,
-    resolve_harness_host_runtime_event_persistence,
+from intergrax.applications._shared.production_platform_persistence import (
+    build_reference_production_platform_persistence,
 )
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.contracts.execution_phase import ExecutionPhase
-from intergrax.runtime.execution.continuation.persistence import (
-    ExecutionContinuationDurableBacking,
-    backing_execution_continuation_state_store,
-    execution_continuation_state_store_from_durable_export,
-    export_durable_continuation_state,
-)
+from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+from intergrax.integrations.providers.relational_store.sqlite.paths import ENV_RUNTIME_EVENTS_DB
 from intergrax.runtime.diagnostics.problem_lifecycle import (
     Problem,
     ProblemId,
@@ -56,6 +51,12 @@ from intergrax.runtime.diagnostics.problem_lifecycle import (
     validate_problem_id,
 )
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
+from intergrax.runtime.execution.continuation.persistence import (
+    ExecutionContinuationDurableBacking,
+    backing_execution_continuation_state_store,
+    execution_continuation_state_store_from_durable_export,
+    export_durable_continuation_state,
+)
 from intergrax.runtime.observability.export_boundary import FORBIDDEN_EXPORT_CONTENT_FIELDS
 from intergrax.runtime.observability.export_health import (
     ObservabilityExporterHealthRegistry,
@@ -68,6 +69,26 @@ from intergrax.runtime.observability.operator_wiring import (
     build_observability_export_runtime_plugin,
 )
 from intergrax.runtime.observability.persistence_conformance import sample_runtime_event
+from tests.qualification.prod_q._prod_q_strict_http_caller_auth import strict_http_auth_headers
+from tests.qualification.prod_q._prod_q_strict_http_invocation_identity_support import (
+    run_request_json,
+)
+from tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher import (
+    _GCA_ENV,
+    _gca_environment,
+    _host_runtime_for_startup,
+    _open_with_activation,
+)
+
+from governed_contractor_application.host import environment_profile, factory, main, wiring
+from governed_contractor_application.host.factory import create_governed_contractor_backend_app
+from governed_contractor_application.host.settings import GovernedContractorBackendSettings
+from governed_contractor_application.host.strict_production_serving import (
+    create_governed_contractor_strict_production_asgi_app,
+)
+from governed_contractor_application.tests.governed_contractor_ac3_projection import (
+    build_governed_contractor_test_registry_projection,
+)
 
 _FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures" / "diag_final_otel"
 _COMPOSE_PROJECT = "diag-final-otel-proof"
@@ -75,6 +96,8 @@ _COLLECTOR_OUTPUT_DIR = _FIXTURES_DIR / "collector-output"
 _COLLECTOR_OUTPUT_FILE = _COLLECTOR_OUTPUT_DIR / "diag-final-received.jsonl"
 _DEFAULT_OTLP_ENDPOINT = "http://127.0.0.1:14318/v1/logs"
 _ROUTE_PREFIX = "/v1/governed_contractor"
+# STRICT serving binds execution to one authoritative tenant: the activated environment.
+STRICT_DIAG_FINAL_TENANT = _GCA_ENV
 _FORBIDDEN_PRIVACY_SUBSTRINGS = (
     "secret prompt",
     "raw body",
@@ -173,23 +196,32 @@ def _collector_container_id() -> str:
     completed = _run_compose("ps", "-q", "otel-collector", timeout=30)
     if completed.returncode != 0 or not completed.stdout.strip():
         raise RuntimeError(
-            "diag-final otel collector container not running:\n"
-            f"stdout={completed.stdout}\nstderr={completed.stderr}",
+            f"diag-final otel collector container not running:\nstdout={completed.stdout}\nstderr={completed.stderr}",
         )
     return completed.stdout.strip().splitlines()[0]
 
 
-def start_collector_stack(tmp_path: Path) -> DiagFinalCollectorStack:
+def prepare_collector_output() -> Path:
+    """Fresh output file that the collector's non-root container user can write.
+
+    The bind mount keeps host ownership, so on Linux the directory and file need
+    world write access; the proof output holds only the synthetic proof records.
+    """
     _COLLECTOR_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    output_host_path = _COLLECTOR_OUTPUT_FILE
-    if output_host_path.exists():
-        output_host_path.unlink()
+    _COLLECTOR_OUTPUT_DIR.chmod(0o777)
+    _COLLECTOR_OUTPUT_FILE.unlink(missing_ok=True)
+    _COLLECTOR_OUTPUT_FILE.touch()
+    _COLLECTOR_OUTPUT_FILE.chmod(0o666)
+    return _COLLECTOR_OUTPUT_FILE
+
+
+def start_collector_stack(tmp_path: Path) -> DiagFinalCollectorStack:
+    output_host_path = prepare_collector_output()
 
     up = _run_compose("up", "-d", timeout=180)
     if up.returncode != 0:
         raise RuntimeError(
-            "failed to start diag-final otel collector:\n"
-            f"stdout={up.stdout}\nstderr={up.stderr}",
+            f"failed to start diag-final otel collector:\nstdout={up.stdout}\nstderr={up.stderr}",
         )
 
     deadline = time.monotonic() + 30.0
@@ -198,11 +230,13 @@ def start_collector_stack(tmp_path: Path) -> DiagFinalCollectorStack:
             break
         time.sleep(0.5)
     else:
-        raise RuntimeError("diag-final otel collector endpoint did not become reachable")
+        logs = _run_compose("logs", "--no-color", "otel-collector", timeout=30)
+        raise RuntimeError(
+            "diag-final otel collector endpoint did not become reachable:\n"
+            f"collector logs:\n{logs.stdout}\n{logs.stderr}",
+        )
 
     _collector_container_id()
-    if not output_host_path.exists():
-        output_host_path.write_text("", encoding="utf-8")
 
     return DiagFinalCollectorStack(
         endpoint=_DEFAULT_OTLP_ENDPOINT,
@@ -319,9 +353,7 @@ def assert_collector_identity_matches_runtime_event(
     assert matching, f"collector export missing event_id={event_id!r}"
 
     terminal_matches = [
-        attrs
-        for attrs in matching
-        if attrs.get("intergrax.event_type") == terminal_event.event_type.value
+        attrs for attrs in matching if attrs.get("intergrax.event_type") == terminal_event.event_type.value
     ]
     assert len(terminal_matches) == 1, "expected exactly one canonical HOS export per RuntimeEvent"
     chosen = terminal_matches[0]
@@ -377,9 +409,7 @@ def assert_collector_hos_privacy(
                                     serialized_values.append(string_value)
 
     combined = "\n".join(serialized_values)
-    forbidden_attribute_keys = {
-        f"intergrax.{field_name}" for field_name in FORBIDDEN_EXPORT_CONTENT_FIELDS
-    }
+    forbidden_attribute_keys = {f"intergrax.{field_name}" for field_name in FORBIDDEN_EXPORT_CONTENT_FIELDS}
     for record in parse_collector_otlp_records(collector_text):
         for attrs in _otlp_log_record_attribute_maps(record):
             for key in attrs:
@@ -392,8 +422,7 @@ def stop_collector_process_only() -> None:
     completed = _run_compose("stop", "otel-collector", timeout=60)
     if completed.returncode != 0:
         raise RuntimeError(
-            "failed to stop diag-final otel collector:\n"
-            f"stdout={completed.stdout}\nstderr={completed.stderr}",
+            f"failed to stop diag-final otel collector:\nstdout={completed.stdout}\nstderr={completed.stderr}",
         )
 
 
@@ -401,8 +430,7 @@ def start_collector_process_only() -> None:
     completed = _run_compose("start", "otel-collector", timeout=60)
     if completed.returncode != 0:
         raise RuntimeError(
-            "failed to start diag-final otel collector:\n"
-            f"stdout={completed.stdout}\nstderr={completed.stderr}",
+            f"failed to start diag-final otel collector:\nstdout={completed.stdout}\nstderr={completed.stderr}",
         )
 
     deadline = time.monotonic() + 30.0
@@ -553,7 +581,7 @@ def build_diag_final_product_host(
         if export_plugin is not None:
             bootstrap_application_plugins(
                 [export_plugin],
-                nexus_loop=runtime._internal_composition._orchestration_backend,  # noqa: SLF001
+                orchestration_host=resolve_harness_host_plugin_bootstrap_target(runtime),
             )
     if inject_violation:
         attach_retry_violation_injector(runtime, tenant_id=tenant_id)
@@ -566,6 +594,148 @@ def build_diag_final_product_host(
         health_registry=health_registry,
         exporter_id=exporter_id,
     )
+
+
+@contextmanager
+def strict_diag_final_product_host(
+    *,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    document_store: InMemoryDocumentStore,
+    inject_violation: bool = True,
+    tenant_id: str = STRICT_DIAG_FINAL_TENANT,
+    otlp_endpoint: str | None = None,
+    observability_export: ObservabilityExportOperatorConfig | None = None,
+    runtime_events_db: Path | None = None,
+) -> Iterator[DiagFinalHostComposition]:
+    """Sanctioned STRICT GCA serving session over ``document_store``.
+
+    OTLP uses the strict test recording transport (no network export) unless
+    ``otlp_endpoint`` names a real receiver; the host then exports to it through
+    the strict composition itself. ``observability_export`` additionally installs the
+    operator export plugin on the running host so its exporter health is observable.
+    A session binds exactly one tenant, the activated environment ``tenant_id``; a
+    proof over several tenants opens one session per tenant over the same
+    ``document_store``, each with its own ``tmp_path``. ``runtime_events_db`` lets a
+    restarted session reopen the event store of an earlier one.
+    """
+    with monkeypatch.context() as environment_patch:
+        # The strict host keeps RuntimeEvents under one default path; each
+        # session needs its own event store.
+        environment_patch.setenv(ENV_RUNTIME_EVENTS_DB, str(runtime_events_db or tmp_path / "runtime_events.db"))
+        if tenant_id != STRICT_DIAG_FINAL_TENANT:
+            _deploy_gca_into_environment(environment_patch, tenant_id)
+        with _strict_diag_final_session(
+            monkeypatch=environment_patch,
+            tmp_path=tmp_path,
+            document_store=document_store,
+            inject_violation=inject_violation,
+            tenant_id=tenant_id,
+            otlp_endpoint=otlp_endpoint,
+            observability_export=observability_export,
+        ) as composition:
+            yield composition
+
+
+def _deploy_gca_into_environment(monkeypatch: pytest.MonkeyPatch, environment_id: str) -> None:
+    """Give the GCA product environment profile another environment id.
+
+    The product ships one environment id and STRICT serving uses it as the
+    execution tenant, so a second tenant is a second deployment of the same
+    product profile under its own environment id. Nothing else of the profile changes.
+    """
+    build_profile = environment_profile.build_governed_contractor_environment_profile
+
+    def _build(settings: GovernedContractorBackendSettings):
+        return build_profile(settings).model_copy(update={"profile_id": environment_id})
+
+    for module in (environment_profile, factory, main, wiring):
+        monkeypatch.setattr(module, "build_governed_contractor_environment_profile", _build)
+
+
+@contextmanager
+def _strict_diag_final_session(
+    *,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    document_store: InMemoryDocumentStore,
+    inject_violation: bool,
+    tenant_id: str,
+    otlp_endpoint: str | None = None,
+    observability_export: ObservabilityExportOperatorConfig | None = None,
+) -> Iterator[DiagFinalHostComposition]:
+    install_strict_serving_test_environment(monkeypatch, tmp_path, otlp_endpoint=otlp_endpoint)
+    session = _open_with_activation(
+        tmp_path,
+        environment=replace(_gca_environment(), application_environment_id=tenant_id),
+        platform_document_store=document_store,
+    )
+    try:
+        settings = strict_serving_settings(
+            tmp_path,
+            execution_tenant_id=tenant_id,
+            runtime_policy_bundle=_test_policy_bundle(),
+        )
+        app = create_governed_contractor_strict_production_asgi_app(
+            session,
+            settings=settings,
+            host_runtime=_host_runtime_for_startup(
+                settings,
+                execution_tenant_id=tenant_id,
+            ),
+        )
+        runtime = app.state.harness_runtime
+        try:
+            if inject_violation:
+                attach_retry_violation_injector(runtime, tenant_id=tenant_id)
+            export_config = observability_export or ObservabilityExportOperatorConfig(enabled=False)
+            health_registry = ObservabilityExporterHealthRegistry()
+            if export_config.enabled:
+                export_plugin = build_observability_export_runtime_plugin(
+                    export_config,
+                    health_registry=health_registry,
+                )
+                if export_plugin is not None:
+                    bootstrap_application_plugins(
+                        [export_plugin],
+                        orchestration_host=resolve_harness_host_plugin_bootstrap_target(runtime),
+                    )
+            with TestClient(app) as client:
+                yield DiagFinalHostComposition(
+                    app=app,
+                    client=client,
+                    runtime=runtime,
+                    document_store=document_store,
+                    observability_export=export_config,
+                    health_registry=health_registry,
+                    exporter_id=export_config.backend_id if export_config.enabled else "otlp",
+                )
+        finally:
+            runtime.close()
+    finally:
+        close_strict_serving_session(session)
+
+
+def execute_strict_host_run(
+    composition: DiagFinalHostComposition,
+    *,
+    message: str,
+    tenant_id: str = STRICT_DIAG_FINAL_TENANT,
+) -> dict[str, object]:
+    response = composition.client.post(
+        f"{_ROUTE_PREFIX}/run",
+        json=run_request_json(
+            tenant_id,
+            message=message,
+            idempotency_key=uuid.uuid4().hex,
+        ),
+        headers=strict_http_auth_headers(),
+    )
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload.get("state") == "completed", payload
+    assert payload.get("run_id")
+    return payload
 
 
 def wait_for_exporter_health_snapshot(
@@ -585,10 +755,7 @@ def wait_for_exporter_health_snapshot(
         if snapshot.status is not expected_status:
             time.sleep(0.1)
             continue
-        if (
-            min_consecutive_failures is not None
-            and snapshot.consecutive_failures < min_consecutive_failures
-        ):
+        if min_consecutive_failures is not None and snapshot.consecutive_failures < min_consecutive_failures:
             time.sleep(0.1)
             continue
         if min_recovery_count is not None and snapshot.recovery_count < min_recovery_count:
@@ -666,11 +833,7 @@ def assert_runtime_event_truth(
     store = composition.runtime.observability.runtime_event_store
     assert store is not None
     events = store.list_for_run(run_id, tenant_id=tenant_id)
-    terminal = [
-        event
-        for event in events
-        if event.event_type is RuntimeEventType.TASK_COMPLETED
-    ]
+    terminal = [event for event in events if event.event_type is RuntimeEventType.TASK_COMPLETED]
     assert terminal, "expected terminal TASK_COMPLETED RuntimeEvent"
     assert terminal[0].tenant_id == tenant_id
     assert terminal[0].task_id == task_id

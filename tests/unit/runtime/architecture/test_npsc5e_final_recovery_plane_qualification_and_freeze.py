@@ -11,7 +11,6 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.contracts.execution_identity import (
     TaskId,
@@ -36,6 +35,10 @@ from intergrax.runtime.execution.attempt_lifecycle import (
     AttemptLifecycleService,
     InMemoryAttemptLifecycleStore,
 )
+from intergrax.runtime.execution.execution_terminal.persistence import (
+    CheckpointStoreExecutionTerminalStore,
+)
+from intergrax.runtime.execution.execution_terminal.service import ExecutionTerminalService
 from intergrax.runtime.execution.orchestration import resolve_root_task_identity
 from intergrax.runtime.execution.retry import (
     ExecutionAttemptRetryService,
@@ -47,10 +50,6 @@ from intergrax.runtime.long_running.checkpoint_resume_validation import (
     evaluate_checkpoint_resume_eligibility,
 )
 from intergrax.runtime.long_running.checkpoint_revision import StaleCheckpointWriteError
-from intergrax.runtime.execution.execution_terminal.persistence import (
-    CheckpointStoreExecutionTerminalStore,
-)
-from intergrax.runtime.execution.execution_terminal.service import ExecutionTerminalService
 from intergrax.runtime.long_running.coordinator import LongRunningCoordinator
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
 from tests.unit.runtime.architecture.test_npsc5e_r2_final_checkpoint_durable_resume_qualification import (
@@ -438,7 +437,8 @@ def test_static_architecture_drift_no_unauthorized_mint_retry() -> None:
                 if not isinstance(node, ast.Call):
                     continue
                 func = node.func
-                name = func.id if isinstance(func, ast.Name) else (func.attr if isinstance(func, ast.Attribute) else None)
+                attr_name = func.attr if isinstance(func, ast.Attribute) else None
+                name = func.id if isinstance(func, ast.Name) else attr_name
                 if name == "mint_retry_attempt_id" and rel not in allowed:
                     violations.append(f"{rel}:{node.lineno}")
     assert violations == []

@@ -1,0 +1,19 @@
+id: storage.artifact_sync.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill storage.artifact_sync: Object storage sync with shadow workspace import/export for durable artifacts.
+        Tools of this skill: storage.get, storage.put, workspace.export_artifact, workspace.import_artifact. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - storage
+  description: "Pinned instruction of skill storage.artifact_sync"

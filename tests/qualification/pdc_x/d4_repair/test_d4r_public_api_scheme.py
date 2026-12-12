@@ -74,10 +74,10 @@ def test_the_fingerprint_of_an_unchanged_symbol_is_deterministic() -> None:
     assert compute_public_api_fingerprints() == compute_public_api_fingerprints()
 
 
-def test_history_keeps_the_recorded_1_0_0_entry_and_adds_1_0_1() -> None:
+def test_history_keeps_the_recorded_entries_and_adds_1_1_0() -> None:
     assert HOSTING_PUBLIC_API_VERSION_HISTORY["1.0.0"] == _RECORDED_1_0_0
-    assert HOSTING_PUBLIC_API_VERSION == "1.0.1"
-    assert list(HOSTING_PUBLIC_API_VERSION_HISTORY) == ["1.0.0", "1.0.1"]
+    assert HOSTING_PUBLIC_API_VERSION == "1.1.0"
+    assert list(HOSTING_PUBLIC_API_VERSION_HISTORY) == ["1.0.0", "1.0.1", "1.1.0"]
     assert (
         verify_public_api(
             compute_public_api_fingerprints(),

@@ -10,7 +10,7 @@ from typing import Any
 def bedrock_apply_guardrail(text: str, *, policy_id: str, mode: str) -> dict[str, Any]:
     import boto3
 
-    client = boto3.client("bedrock")
+    client = boto3.client("bedrock-runtime")
     response = client.apply_guardrail(
         guardrailIdentifier=policy_id,
         guardrailVersion="DRAFT",

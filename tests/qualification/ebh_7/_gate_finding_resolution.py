@@ -10,6 +10,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Final
 
+from intergrax.utils.attribute_access import optional
 from tests.qualification.ebh_5._proof_validation import pytest_test_function_exists
 from tests.qualification.ebh_7._ebh7_l3_profile_coverage import l3_profile_covers_pytest_node
 from tests.qualification.ebh_7._ebh7_p03_evidence_integrity import _load_manifest
@@ -201,7 +202,7 @@ def _pytest_node_resolvable(node_id: str) -> bool:
 def _run_corrective_assert(evidence_ref: str) -> None:
     module_name, func_name = evidence_ref.split(":", 1)
     mod = importlib.import_module(module_name)
-    target = getattr(mod, func_name)
+    target = optional(mod, func_name)
     if func_name == "dual_slug_rpl_ef_audit_errors":
         from tests.qualification.ebh_5._package_c_v2_dual_slug_catalog import INTEGRATION_DUAL_SLUG_CATALOG
 

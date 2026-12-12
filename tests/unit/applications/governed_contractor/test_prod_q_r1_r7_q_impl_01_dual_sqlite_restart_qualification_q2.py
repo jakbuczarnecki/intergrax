@@ -27,18 +27,18 @@ stable id and dispatch again. Required fail-closed rollout (not optional freeze 
 NOT EXECUTED — pytest=0 / uv run=0 until operator authorization.
 One process, 60s external limit (pytest-timeout is not a project dependency):
 
-uv run pytest -p no:xdist tests/unit/applications/governed_contractor/test_prod_q_r1_r7_q_impl_01_dual_sqlite_restart_qualification_q2.py -q
+uv run pytest -p no:xdist -q \
+    tests/unit/applications/governed_contractor/test_prod_q_r1_r7_q_impl_01_dual_sqlite_restart_qualification_q2.py
 """
 
 from __future__ import annotations
 
 import sqlite3
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
 from applications.governed_contractor_application.host.external_work_enterprise_reliability_bridge import (
     GovernedExternalWorkEnterpriseReliabilityBridge,
 )
@@ -49,14 +49,32 @@ from applications.governed_contractor_application.tests.host.gr6_collaborative_w
     gr6_seeded_collaborative_work_repositories,
 )
 from applications.governed_contractor_application.tests.host.test_gr7_a2_external_work_erl_bridge import (
-    RecordingAdmissionPort,
     _PRINCIPAL,
     _PROVIDER,
     _TENANT,
     _WORKSPACE,
+    RecordingAdmissionPort,
     _create_meta,
     _policy_bundle,
 )
+from intergrax.contracts.external_work_provider_capabilities import (
+    quote_first_partner_capability_fixture,
+)
+from intergrax.contracts.governed_execution_result import GovernedExecutionResultV2
+from intergrax.contracts.governed_external_work_provider_invocation_identity import (
+    derive_governed_external_work_create_provider_invocation_id,
+)
+from intergrax.contracts.provider_invocation import ProviderInvocationStatus
+from intergrax.contracts.provider_invocation_store import ProviderInvocationIntentWriteResult
+from intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store import (
+    SQLiteProviderInvocationStore,
+)
+from tests.unit.runtime.governance.gr3_test_support import (
+    StaticActiveTaskScope,
+    bound_gr3_active_execution,
+    default_gr3_identity_bundle,
+)
+
 from external_contractor_adapter.side_effect_actions import ACTION_CREATE_EXTERNAL_WORK
 from external_contractor_adapter.tests.fakes.deterministic_external_work import (
     DeterministicExternalWorkFake,
@@ -69,27 +87,10 @@ from governed_contractor_application.host.provider_invocation_lifecycle import (
 from governed_contractor_application.host.sqlite_governed_external_work_host_store_bundle import (
     SQLiteGovernedExternalWorkHostStoreBackend,
 )
-from intergrax.contracts.external_work_provider_capabilities import (
-    quote_first_partner_capability_fixture,
-)
-from intergrax.contracts.governed_execution_result import GovernedExecutionResultV2
-from intergrax.contracts.provider_invocation import ProviderInvocationStatus
-from intergrax.contracts.governed_external_work_provider_invocation_identity import (
-    derive_governed_external_work_create_provider_invocation_id,
-)
-from intergrax.contracts.provider_invocation_store import ProviderInvocationIntentWriteResult
-from intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store import (
-    SQLiteProviderInvocationStore,
-)
-from tests.unit.runtime.governance.gr3_test_support import (
-    StaticActiveTaskScope,
-    bound_gr3_active_execution,
-    default_gr3_identity_bundle,
-)
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
-_T0 = datetime(2026, 10, 18, 9, 0, 0, tzinfo=timezone.utc)
+_T0 = datetime(2026, 10, 18, 9, 0, 0, tzinfo=UTC)
 _CREATE_IDEMP = "idem-impl01-q2-create"
 _GCA_EXECUTION_TABLES = (
     "gca_execution_results",
@@ -305,8 +306,8 @@ def _seed(tmp_path: Path, tag: str) -> _Seed:
         invocation_id = step.governed_result.provider_invocation.invocation_id
         assert invocation_id == _expected_invocation_id(identity)
         assert invocation_id.startswith("gca-pinv:")
-        assert pis.get_invocation(invocation_id) is not None
-        outcome = pis.get_outcome(invocation_id)
+        assert pis.get_invocation(invocation_id, tenant_id=_TENANT) is not None
+        outcome = pis.get_outcome(invocation_id, tenant_id=_TENANT)
         assert outcome is not None
         assert outcome.invocation_id == invocation_id
         ger = gca.bundle.execution_store.get_result(identity.execution_key)
@@ -342,8 +343,8 @@ def test_q2_p01_first_create_persists_pis_intent_outcome_and_gca_records(
     try:
         assert type(gca) is SQLiteGovernedExternalWorkHostStoreBackend
         assert type(pis) is SQLiteProviderInvocationStore
-        assert pis.get_invocation(seed.invocation_id) is not None
-        assert pis.get_outcome(seed.invocation_id) is not None
+        assert pis.get_invocation(seed.invocation_id, tenant_id=_TENANT) is not None
+        assert pis.get_outcome(seed.invocation_id, tenant_id=_TENANT) is not None
         ger = gca.bundle.execution_store.get_result(seed.identity.execution_key)
         assert isinstance(ger, GovernedExecutionResultV2)
         follow_on = gca.bundle.execution_store.get_create_follow_on_record(
@@ -373,7 +374,7 @@ def test_q2_p02_reopen_both_backends_retry_create_zero_additional_provider_calls
         assert second.reason == "create_redispatch_prohibited"
         assert second.governed_result is not None
         assert second.governed_result.provider_invocation.invocation_id == seed.invocation_id
-        assert pis_b.get_outcome(seed.invocation_id) is not None
+        assert pis_b.get_outcome(seed.invocation_id, tenant_id=_TENANT) is not None
     finally:
         _close_pair(gca_b, pis_b)
 
@@ -392,7 +393,7 @@ def test_q2_n01_remove_gca_execution_records_retain_pis_no_second_provider_call(
         assert fake.create_calls == 0
         assert second.reason == "create_duplicate_admission_pis_outcome"
         assert second.governed_result is None
-        survived = pis.get_outcome(seed.invocation_id)
+        survived = pis.get_outcome(seed.invocation_id, tenant_id=_TENANT)
         assert survived is not None
         assert survived.status is ProviderInvocationStatus.SUCCEEDED
         # SUCCEEDED has no host-success projection on this path; the step stays
@@ -412,14 +413,14 @@ def test_q2_n02_pis_intent_without_outcome_denies_ordinary_redispatch(
     fake = DeterministicExternalWorkFake()
     gca, pis, runtime = _reopen(seed, fake)
     try:
-        assert pis.get_invocation(seed.invocation_id) is not None
-        assert pis.get_outcome(seed.invocation_id) is None
+        assert pis.get_invocation(seed.invocation_id, tenant_id=_TENANT) is not None
+        assert pis.get_outcome(seed.invocation_id, tenant_id=_TENANT) is None
         second = _create(runtime, seed.identity)
         assert fake.create_calls == 0
         assert second.reason == "create_invocation_intent_without_persisted_outcome"
         assert second.state is GovernedExternalWorkHostState.EXECUTION_OUTCOME_UNKNOWN
         assert second.governed_result is None
-        assert pis.get_outcome(seed.invocation_id) is None
+        assert pis.get_outcome(seed.invocation_id, tenant_id=_TENANT) is None
     finally:
         _close_pair(gca, pis)
 
@@ -433,10 +434,7 @@ def test_q2_n03_ger_without_f02_denies_follow_on_and_create_redispatch(
     gca, pis, runtime = _reopen(seed, fake)
     try:
         assert gca.bundle.execution_store.get_result(seed.identity.execution_key) is not None
-        assert (
-            gca.bundle.execution_store.get_create_follow_on_record(seed.identity.execution_key)
-            is None
-        )
+        assert gca.bundle.execution_store.get_create_follow_on_record(seed.identity.execution_key) is None
         follow_on = runtime.orchestrator.resolve_create_adapter_result_for_follow_on(
             seed.identity.execution_key,
             tenant_id=_TENANT,
@@ -470,7 +468,7 @@ def test_q2_n04_corrupt_f02_fail_closed(tmp_path: Path) -> None:
         with pytest.raises(ValueError, match="corrupted_create_follow_on"):
             _create(runtime, seed.identity)
         assert fake.create_calls == 0
-        assert pis.get_outcome(seed.invocation_id) is not None
+        assert pis.get_outcome(seed.invocation_id, tenant_id=_TENANT) is not None
     finally:
         _close_pair(gca, pis)
 
@@ -482,7 +480,7 @@ def test_q2_n05_reopen_equivalent_create_stable_id_no_new_pis_intent(
     assert _table_count(seed.pis_path, "provider_invocation_intents") == 1
     fake = DeterministicExternalWorkFake()
     gca_a, pis_a = _open_pair(seed.gca_path, seed.pis_path)
-    prior = pis_a.get_invocation(seed.invocation_id)
+    prior = pis_a.get_invocation(seed.invocation_id, tenant_id=_TENANT)
     _close_pair(gca_a, pis_a)
     assert prior is not None
     gca_b, pis_b, runtime = _reopen(seed, fake)
@@ -496,11 +494,8 @@ def test_q2_n05_reopen_equivalent_create_stable_id_no_new_pis_intent(
             == seed.invocation_id
             == _expected_invocation_id(seed.identity)
         )
-        assert pis_b.get_invocation(seed.invocation_id) == prior
-        assert (
-            pis_b.insert_invocation_if_absent(prior)
-            is ProviderInvocationIntentWriteResult.EQUIVALENT_NOOP
-        )
+        assert pis_b.get_invocation(seed.invocation_id, tenant_id=_TENANT) == prior
+        assert pis_b.insert_invocation_if_absent(prior) is ProviderInvocationIntentWriteResult.EQUIVALENT_NOOP
     finally:
         _close_pair(gca_b, pis_b)
     assert _table_count(seed.pis_path, "provider_invocation_intents") == 1

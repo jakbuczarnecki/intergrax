@@ -5,14 +5,17 @@
 
 from __future__ import annotations  # noqa: I001
 
-from collections.abc import Callable
-from typing import Optional, Tuple  # noqa: F401, UP035
-
-from celery import Celery
+from collections.abc import Callable, Sequence
+from typing import TYPE_CHECKING, Optional, Tuple  # noqa: F401, UP035
+from uuid import uuid4
 
 from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.distributed.contracts.rate_limiter import DistributedRateLimiter
+from intergrax.queueing.contracts.task_queue import TaskQueue, TaskRequest
+from intergrax.queueing.providers.document_store.document_store_task_queue import (
+    DocumentStoreTaskQueue,
+)
 from intergrax.queueing.worker.dispatcher import register_dispatcher_task
 from intergrax.queueing.worker.rate_limit_event import RateLimitEvent
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
@@ -26,6 +29,7 @@ from intergrax.runtime.long_running.persistence_contract import (
     TaskCheckpointPersistence,
 )
 from intergrax.contracts.run_budget import RunBudget
+from intergrax.contracts.task_artifacts import ARTIFACT_RETENTION_SWEEP_TASK_NAME
 from intergrax.contracts.admitted_root_governance_identity import (
     AdmittedRootGovernanceIdentity,
 )
@@ -34,12 +38,21 @@ from intergrax.contracts.runtime_execution_admission import (
 )
 from intergrax.runtime.agent_governance.audit import GovernanceAuditRecorder
 from intergrax.runtime.agent_governance.ports import AgentRuntimeGovernancePort
+from intergrax.skills.execution_binding import SkillExecutionPinningStore
+from intergrax.utils.attribute_access import optional
 from intergrax.runtime.execution.agent_runtime_context import (
     ArtifactStore,
     WorkerArtifactServices,
     compose_worker_artifact_services,
+    require_worker_retention_composition,
 )
-from intergrax.runtime.execution.host_task import HostTaskExecutionPort
+from intergrax.runtime.execution.application_environment_context_composition import (
+    ContextManager,
+)
+from intergrax.runtime.execution.decision_finalization_persistence import (
+    DecisionFinalizationPersistence,
+)
+from intergrax.runtime.execution.host_task import HostTaskExecution, HostTaskExecutionPort
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.nexus_worker_execution import (
     NexusWorkerRuntime,
@@ -57,6 +70,12 @@ from intergrax.runtime.execution.durable_execution_wiring import (
 from intergrax.runtime.observability.causal_evidence_persistence import (
     CausalEvidencePersistence,
 )
+
+if TYPE_CHECKING:
+    from celery import Celery
+
+ARTIFACT_RETENTION_SWEEP_TRIGGER_NAME = "intergrax.artifacts.retention_sweep.trigger"
+DEFAULT_ARTIFACT_SWEEP_INTERVAL_SECONDS = 3600.0
 
 
 def build_nexus_task_execution_registry(
@@ -83,6 +102,8 @@ def build_nexus_task_execution_registry(
     artifact_governance: AgentRuntimeGovernancePort | None = None,
     artifact_audit: GovernanceAuditRecorder | None = None,
     on_artifact_services: Callable[[WorkerArtifactServices], None] | None = None,
+    decision_finalization_persistence: DecisionFinalizationPersistence | None = None,
+    context_manager: ContextManager | None = None,
 ) -> TaskExecutionRegistry:
     """Register ``nexus.task.v2`` on a worker TaskExecutionRegistry.
 
@@ -127,6 +148,8 @@ def build_nexus_task_execution_registry(
             disable_human_decision_persistence=disable_human_decision_persistence,
             disable_task_memory_persistence=disable_task_memory_persistence,
             disable_runtime_event_persistence=disable_runtime_event_persistence,
+            decision_finalization_persistence=decision_finalization_persistence,
+            context_manager=context_manager,
         )
     else:
         raise ValueError(
@@ -143,6 +166,12 @@ def build_nexus_task_execution_registry(
         )
         if on_artifact_services is not None:
             on_artifact_services(services)
+    require_worker_retention_composition(
+        worker_registry,
+        production_mode=production_mode,
+        artifact_store=artifact_store,
+        audit=artifact_audit,
+    )
     return worker_registry
 
 
@@ -181,8 +210,21 @@ def create_nexus_celery_worker_app(
     artifact_governance: AgentRuntimeGovernancePort | None = None,
     artifact_audit: GovernanceAuditRecorder | None = None,
     on_artifact_services: Callable[[WorkerArtifactServices], None] | None = None,
+    document_store_task_queue: DocumentStoreTaskQueue | None = None,
+    decision_finalization_persistence: DecisionFinalizationPersistence | None = None,
+    context_manager: ContextManager | None = None,
+    skill_pinning_store: SkillExecutionPinningStore | None = None,
 ) -> Celery:
     """Production/lab composition root: Celery + ``nexus.task.v2`` handler."""
+    if (
+        production_mode
+        and skill_pinning_store is not None
+        and optional(skill_pinning_store, "is_durable", False) is not True
+    ):
+        raise ValueError(
+            "the worker's skill execution pinning store must survive process restart in production; "
+            "an in-memory pinning store is refused",
+        )
     if retry_policy is not None and lock_ttl_seconds is not None:
         max_retry_window = retry_policy.max_retry_window_seconds()
         if lock_ttl_seconds < max_retry_window:
@@ -191,6 +233,10 @@ def create_nexus_celery_worker_app(
                 f"({lock_ttl_seconds}) is smaller than maximum retry window "
                 f"({max_retry_window})."
             )
+
+    if skill_pinning_store is not None and isinstance(host_execution, HostTaskExecution):
+        # The worker resumes skill-bound runs against its own durable pin store.
+        host_execution = host_execution.with_skill_pinning_store(skill_pinning_store)
 
     admission = wire_background_execution_admission_dependencies(kv_store=kv_store)
 
@@ -216,10 +262,17 @@ def create_nexus_celery_worker_app(
         artifact_governance=artifact_governance,
         artifact_audit=artifact_audit,
         on_artifact_services=on_artifact_services,
+        decision_finalization_persistence=decision_finalization_persistence,
+        context_manager=context_manager,
     )
+
+    # Celery is an optional dependency; only this composition root needs it.
+    from celery import Celery
 
     app = Celery(app_name, broker=broker_url, backend=backend_url)
     app.conf.task_always_eager = task_always_eager
+    # The worker's own durable pin store (also bound into ``host_execution`` above).
+    app.intergrax_skill_pinning_store = skill_pinning_store
     app.conf.task_eager_propagates = task_always_eager
     if task_always_eager:
         app.conf.task_store_eager_result = True
@@ -244,12 +297,57 @@ def create_nexus_celery_worker_app(
         causal_evidence_persistence=causal_evidence_persistence,
         attempt_lifecycle=admission.attempt_lifecycle,
         execution_terminal=admission.execution_terminal,
+        document_store_task_queue=document_store_task_queue,
     )
 
     return app
 
 
+def schedule_artifact_retention_sweep(
+    app: Celery,
+    task_queue: TaskQueue,
+    *,
+    tenant_ids: Sequence[str],
+    interval_seconds: float = DEFAULT_ARTIFACT_SWEEP_INTERVAL_SECONDS,
+) -> None:
+    """Add the periodic D8 retention sweep to the Celery beat schedule of a worker app.
+
+    Each tick enqueues one sweep per tenant through ``task_queue``, so the sweep is admitted
+    like any other background task. The schedule runs only where Celery beat runs.
+    """
+    tenants = tuple(tenant_ids)
+    if not tenants or any(not tenant.strip() for tenant in tenants):
+        raise ValueError("a retention sweep schedule needs non-blank tenant ids")
+    if interval_seconds <= 0:
+        raise ValueError("the retention sweep interval must be positive")
+
+    def _trigger() -> None:
+        for tenant_id in tenants:
+            tick = f"artifact-retention-sweep:{tenant_id}:{uuid4().hex}"
+            task_queue.enqueue(
+                TaskRequest(
+                    tenant_id=tenant_id,
+                    run_id=tick,
+                    task_name=ARTIFACT_RETENTION_SWEEP_TASK_NAME,
+                    payload=b"",
+                    idempotency_key=tick,
+                )
+            )
+
+    app.task(name=ARTIFACT_RETENTION_SWEEP_TRIGGER_NAME, shared=False)(_trigger)
+    app.conf.beat_schedule = {
+        **(app.conf.beat_schedule or {}),
+        ARTIFACT_RETENTION_SWEEP_TRIGGER_NAME: {
+            "task": ARTIFACT_RETENTION_SWEEP_TRIGGER_NAME,
+            "schedule": interval_seconds,
+        },
+    }
+
+
 __all__ = [
+    "ARTIFACT_RETENTION_SWEEP_TRIGGER_NAME",
+    "DEFAULT_ARTIFACT_SWEEP_INTERVAL_SECONDS",
+    "schedule_artifact_retention_sweep",
     "NEXUS_TASK_V2_LOGICAL_NAME",
     "WorkerArtifactServices",
     "build_nexus_task_execution_registry",

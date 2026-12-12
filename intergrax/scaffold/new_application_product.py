@@ -409,7 +409,7 @@ def integration_wiring_py(names: ScaffoldApplicationNames) -> str:
         from intergrax.applications._shared.integration_wiring import bootstrap_application_integration_catalog
         from intergrax.integrations.registry.profile import IntegrationProfile
         from intergrax.contracts.host_observability_stores import HostObservabilityStores
-from intergrax.runtime.execution.host_observability_composition import wire_host_observability
+        from intergrax.runtime.execution.host_observability_composition import wire_host_observability
 
 
         def wire_{short}_integrations(
@@ -527,6 +527,7 @@ def factory_py(names: ScaffoldApplicationNames) -> str:
         from intergrax.fastapi_core.auth.api_key import ApiKeyConfig
         from intergrax.fastapi_core.config import ApiConfig
         from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
+        from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
         from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
         from intergrax.applications._shared.plugin_bootstrap import attach_plugin_shutdown
         from intergrax.runtime.interactions.router import create_interaction_intake_router
@@ -545,9 +546,11 @@ def factory_py(names: ScaffoldApplicationNames) -> str:
         from {pkg}.host.settings import {pascal}BackendSettings
         from {pkg}.host.environment_profile import build_{short}_environment_profile
         from {pkg}.manifest import build_{short}_manifest
+        from intergrax.applications._shared.identity_wiring import bind_fail_closed_harness_identity
         from {pkg}.serving.fastapi_router import mount_{short}_routes
 
 
+        @releases_resources_on_startup_failure
         def create_{short}_backend_app(
             *,
             registry_projection: MaterializedRegistryProjection,
@@ -631,6 +634,7 @@ def factory_py(names: ScaffoldApplicationNames) -> str:
                 app,
                 host_execution=host_execution,
                 registry=registry,
+                require_authenticated_principal=bind_fail_closed_harness_identity(app, env),
                 prefix=settings.route_prefix,
                 default_agent_id=settings.default_agent_id,
             )
@@ -665,6 +669,10 @@ def factory_py(names: ScaffoldApplicationNames) -> str:
                 from intergrax.applications._shared.mcp_import_guard import load_mcp_coupling
 
                 couple_fastapi_with_mcp = load_mcp_coupling()
+                from intergrax.applications._shared.identity_wiring import (
+                    resolve_mcp_composition_harness_auth,
+                )
+                from intergrax.applications._shared.wiring_posture import wiring_fails_closed
                 from {pkg}.mcp.server import build_{short}_mcp_server
 
                 mcp = build_{short}_mcp_server(
@@ -672,6 +680,11 @@ def factory_py(names: ScaffoldApplicationNames) -> str:
                     registry=registry,
                     route_prefix=settings.route_prefix,
                     tool_registry=runtime.env_wiring.tool_wiring.registry,
+                    fails_closed=wiring_fails_closed(env),
+                    harness_auth=resolve_mcp_composition_harness_auth(
+                        env.identity_profile,
+                        integration_profile=env.integration_profile,
+                    ),
                 )
                 extra_lifespans = build_factory_lifespans(
                     runtime,
@@ -779,7 +792,7 @@ def schemas_py(names: ScaffoldApplicationNames) -> str:
 
 
         class {pascal}RunRequestV1(BaseModel):
-            tenant_id: str = "default"
+            tenant_id: Optional[str] = None
             user_id: str = "default-user"
             session_id: Optional[str] = None
             message: str = Field(min_length=1)
@@ -866,7 +879,7 @@ def readme(names: ScaffoldApplicationNames, specs: list[ScaffoldAgentSpec]) -> s
         curl -s http://127.0.0.1:{port}{route_prefix}/agents
         curl -s -X POST http://127.0.0.1:{port}{route_prefix}/run \\
           -H "Content-Type: application/json" \\
-          -d '{{"message":"hello","capability":"{cap}"}}'
+          -d '{{"tenant_id":"local-dev","message":"hello","capability":"{cap}"}}'
         ```
 
         ## MCP

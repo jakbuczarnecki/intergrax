@@ -1,0 +1,19 @@
+id: jira.task_navigator.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill jira.task_navigator: Jira task navigation: search tasks, fetch issues, and add comments.
+        Tools of this skill: jira.search_tasks, jira.get_issue, jira.add_comment. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - jira
+  description: "Pinned instruction of skill jira.task_navigator"

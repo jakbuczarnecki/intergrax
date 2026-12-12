@@ -1,0 +1,11 @@
+intergrax/runtime/nexus/uaep/uaep_executor.py:161:    raise ValueError("tenant_id is required for UAEP execution context")
+intergrax/runtime/nexus/uaep/uaep_executor.py:328:            raise TypeError(f"{type(agent).__name__} must implement build_context for UAEP execution")
+intergrax/runtime/nexus/uaep/uaep_executor.py:373:            if self._context_engine is not None and self._llm_adapter is not None:
+intergrax/runtime/nexus/uaep/uaep_executor.py:395:                    raise UAEPBlockedError(STRUCTURED_MODEL_INPUT_REQUIRED_REASON) from exc
+intergrax/runtime/nexus/uaep/uaep_executor.py:541:                        raise
+intergrax/runtime/nexus/uaep/uaep_executor.py:997:                raise TypeError(f"{type(agent).__name__} is not a UAEPAgent")
+intergrax/runtime/nexus/uaep/uaep_executor.py:1047:            raise TypeError(f"execute_step requires UAEPAgent, got {type(agent).__name__}")
+intergrax/runtime/nexus/uaep/uaep_executor.py:1063:            raise TypeError(f"{type(agent).__name__} is not a UAEPAgent")
+intergrax/runtime/nexus/uaep/uaep_executor.py:1068:            raise ValueError(f"{type(agent).__name__}.get_steps(context) returned no steps.")
+intergrax/runtime/nexus/uaep/uaep_executor.py:1124:            raise ValueError("request tenant_id conflicts with canonical RequestIdentity")
+intergrax/runtime/nexus/uaep/uaep_executor.py:1353:            raise UAEPBlockedError(result.reason or f"hook blocked: {result.action.value}")

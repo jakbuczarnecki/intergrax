@@ -10,6 +10,7 @@ import urllib.error
 import urllib.request
 from collections.abc import Mapping
 
+from intergrax.contracts.background_egress_guard import assert_outbound_egress_permitted
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.providers.conversation_channel.slack.integration import (
     SLACK_CONVERSATION_CHANNEL_PROVIDER_ID,
@@ -57,6 +58,7 @@ def _http_post_auth_test(bot_token: str, *, timeout: float = 30.0) -> dict[str, 
         },
     )
     try:
+        assert_outbound_egress_permitted(request.full_url)
         with urllib.request.urlopen(request, timeout=timeout) as response:
             raw = response.read().decode("utf-8")
     except urllib.error.HTTPError as exc:
@@ -128,8 +130,7 @@ class SlackTenantConnectionAuthProvider:
             correlation_state=generate_correlation_state(),
             required_user_action="present_manual_instructions",
             manual_instructions=(
-                "Provide Slack app token (xapp-) and bot token (xoxb-) as JSON: "
-                '{"app_token":"...","bot_token":"..."}'
+                'Provide Slack app token (xapp-) and bot token (xoxb-) as JSON: {"app_token":"...","bot_token":"..."}'
             ),
         )
 

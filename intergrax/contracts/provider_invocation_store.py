@@ -83,8 +83,13 @@ class ProviderInvocationStore(ABC):
         """
 
     @abstractmethod
-    def get_invocation(self, invocation_id: str) -> ProviderInvocation | None:
-        """Load invocation intent or ``None``."""
+    def get_invocation(
+        self,
+        invocation_id: str,
+        *,
+        tenant_id: str,
+    ) -> ProviderInvocation | None:
+        """Load the tenant's invocation intent or ``None`` (also for another tenant's)."""
 
     @abstractmethod
     def put_outcome(self, outcome: ProviderInvocationOutcome) -> None:
@@ -92,12 +97,18 @@ class ProviderInvocationStore(ABC):
         Persist observed provider outcome after dispatch.
 
         Repeated put of an equivalent outcome is a no-op. A conflicting final
-        outcome for the same ``invocation_id`` fails closed.
+        outcome for the same ``invocation_id``, or an outcome for another
+        tenant's invocation, fails closed.
         """
 
     @abstractmethod
-    def get_outcome(self, invocation_id: str) -> ProviderInvocationOutcome | None:
-        """Load provider outcome or ``None``."""
+    def get_outcome(
+        self,
+        invocation_id: str,
+        *,
+        tenant_id: str,
+    ) -> ProviderInvocationOutcome | None:
+        """Load the tenant's provider outcome or ``None`` (also for another tenant's)."""
 
 
 __all__ = [

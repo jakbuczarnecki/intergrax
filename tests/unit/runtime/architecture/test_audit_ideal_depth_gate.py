@@ -597,10 +597,26 @@ def test_audit_ideal_6_2_live_model_routing() -> None:
     from intergrax.applications._shared.llm_routing_wiring import (
         resolve_live_model_routing_wiring,
     )
+    from intergrax.llm_adapters.contracts.routing_profile import RoutingContext
 
-    wiring = resolve_live_model_routing_wiring(ApplicationEnvironmentProfile.product_defaults())
+    wiring = resolve_live_model_routing_wiring(
+        ApplicationEnvironmentProfile.product_defaults(),
+        routing_context=RoutingContext(tenant_id="audit-ideal-tenant"),
+    )
     assert wiring.enabled is True
     assert wiring.routing_decision is not None
+
+
+def test_audit_ideal_6_2_live_model_routing_refuses_missing_tenant() -> None:
+    from intergrax.applications._shared.llm_routing_wiring import (
+        resolve_live_model_routing_wiring,
+    )
+    from intergrax.llm_adapters.contracts.routing_profile import RoutingContext
+
+    env = ApplicationEnvironmentProfile.product_defaults()
+    for context in (None, RoutingContext(), RoutingContext(tenant_id="   ")):
+        with pytest.raises(ValueError, match="tenant_id is required"):
+            resolve_live_model_routing_wiring(env, routing_context=context)
 
 
 def test_audit_ideal_24_3_tenant_fairness_quotas() -> None:

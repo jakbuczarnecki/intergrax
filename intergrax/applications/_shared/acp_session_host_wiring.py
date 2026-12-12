@@ -57,10 +57,12 @@ def build_acp_session_host_from_harness(
     tool_wiring = runtime.env_wiring.tool_wiring
     production_mode = runtime.environment.execution_mode.value == "strict"
     if production_mode and declarative_catalog_tools_enabled(tool_wiring.profile):
+        evidence = runtime.registry_projection_evidence
         capability_grants_from_application_manifest(
             runtime.manifest,
             tenant_id=runtime.tenant_id,
             agent_registry=runtime.registry,
+            rostered_agent_ids=(frozenset(evidence.registered_agent_ids) if evidence is not None else None),
         )
     invoker = resolve_harness_host_declarative_tool_invoker(runtime)
     return build_acp_session_host_context(

@@ -107,6 +107,8 @@ def render_markdown(report: AuditReport, manifest: AuditExecutionManifest) -> st
         f"- **Status:** {report.status.value}",
         f"- **Exit code:** {int(report.exit_code)}",
         f"- **Mode:** {report.audit_mode.value}",
+        f"- **Coverage achieved:** {manifest.coverage_label}",
+        f"- **Certifying run:** {'yes' if manifest.certifying_run else 'no'}",
         f"- **Current SHA:** `{report.current_sha}`",
         f"- **Baseline SHA:** `{report.baseline_sha or 'none'}`",
         f"- **Checks planned/executed/skipped:** "

@@ -20,7 +20,7 @@ import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Protocol, runtime_checkable
 
 from pydantic import BaseModel, Field
 
@@ -54,6 +54,9 @@ from intergrax.memory.contracts.memory_security_governance import (
 from intergrax.memory.memory_temporal import _parse_iso_timestamp, is_memory_entry_expired
 from intergrax.memory.user_profile_memory import UserProfileMemoryEntry
 from intergrax.queueing.contracts.task_queue import TaskExecutionIdentity, TaskRequest
+from intergrax.queueing.worker.registry import (
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.utils.time_provider import SystemTimeProvider
 
 __all__ = [
@@ -69,6 +72,12 @@ __all__ = [
 
 MEMORY_RETENTION_SWEEP_TASK_NAME = "memory.retention_sweep.v1"
 DEFAULT_SWEEP_BATCH_LIMIT = 500
+
+
+@runtime_checkable
+class _TenantBoundIdentity(Protocol):
+    @property
+    def tenant_id(self) -> object: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -357,7 +366,9 @@ def register_memory_retention_sweep_task(
                 "memory_retention_sweep.invalid_payload",
                 "retention sweep payload is not valid",
             )
-        admitted_tenant = getattr(execution_identity, "tenant_id", tenant_id)
+        admitted_tenant = (
+            execution_identity.tenant_id if isinstance(execution_identity, _TenantBoundIdentity) else tenant_id
+        )
         if body.tenant_id != tenant_id or body.tenant_id != admitted_tenant:
             return ToolExecutionResult.fail(
                 "memory_retention_sweep.tenant_mismatch",
@@ -411,6 +422,7 @@ def register_memory_retention_sweep_task(
             )
         )
 
+    mark_background_task_without_external_side_effects(handler)
     definition = TaskDefinition(
         task_name=MEMORY_RETENTION_SWEEP_TASK_NAME,
         payload_schema=MemoryRetentionSweepPayload,

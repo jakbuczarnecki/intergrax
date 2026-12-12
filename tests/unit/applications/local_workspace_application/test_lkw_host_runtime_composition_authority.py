@@ -5,15 +5,14 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
-
-from pathlib import Path
-
 from intergrax.applications._shared.harness_registry_authority import HarnessHostRegistryAuthorityError
 from intergrax.fastapi_core.auth.api_key import ApiKeyIdentity
 from intergrax.integrations.contracts.document_store import DocumentStore
+
 from local_workspace_application.host.host_runtime_composition import (
     LocalWorkspaceHostRuntimeAuthorityError,
     LocalWorkspaceHostTenantBinding,
@@ -22,8 +21,8 @@ from local_workspace_application.host.host_runtime_composition import (
     resolve_local_workspace_host_tenant_binding,
 )
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
-from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
+from local_workspace_application.tests.lkw_test_composition import lkw_strict_host  # noqa: F401
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -42,7 +41,10 @@ def _settings_with_tenant(tenant_id: str) -> LocalWorkspaceBackendSettings:
     )
 
 
-def test_tenant_binding_propagates_to_harness_runtime() -> None:
+@pytest.mark.usefixtures("lkw_strict_host")
+def test_tenant_binding_propagates_to_harness_runtime(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The binding under test comes from the API key, not from the shared host tenant.
+    monkeypatch.delenv("LOCAL_WORKSPACE_HOST_TENANT_ID")
     settings = _settings_with_tenant("tenant-alpha")
     env = build_local_workspace_host_environment(settings)
     projection = build_lkw_test_registry_projection(settings)
@@ -83,6 +85,7 @@ def test_cross_tenant_bindings_differ() -> None:
     assert binding_a.tenant_id != binding_b.tenant_id
 
 
+@pytest.mark.usefixtures("lkw_strict_host")
 def test_custom_document_store_injection_is_used() -> None:
     settings = _settings_with_tenant("tenant-custom-store")
     env = build_local_workspace_host_environment(settings)
@@ -115,6 +118,7 @@ def test_custom_document_store_injection_is_used() -> None:
     assert captured_stores == [custom_store]
 
 
+@pytest.mark.usefixtures("lkw_strict_host")
 def test_missing_registry_projection_fails_closed() -> None:
     settings = _settings_with_tenant("tenant-fail")
     env = build_local_workspace_host_environment(settings)
@@ -134,7 +138,7 @@ def test_ambiguous_api_key_tenants_fail_closed() -> None:
             "key-b": ApiKeyIdentity(tenant_id="tenant-b", user_id="u2", scopes=("*",)),
         },
     )
-    env = build_local_workspace_host_environment(settings)
+    build_local_workspace_host_environment(settings)
     with pytest.raises(
         LocalWorkspaceHostRuntimeAuthorityError,
         match="local_workspace_host_tenant_authority_ambiguous",
@@ -151,10 +155,11 @@ def test_http_and_worker_share_tenant_resolver_semantics() -> None:
     assert "build_local_workspace_harness_host_runtime" in worker_factory_source
     assert "resolve_local_workspace_host_tenant_binding" in worker_main_source
     settings = _settings_with_tenant("tenant-shared")
-    env = build_local_workspace_host_environment(settings)
+    build_local_workspace_host_environment(settings)
     assert resolve_local_workspace_host_tenant_binding(settings).tenant_id == "tenant-shared"
 
 
+@pytest.mark.usefixtures("lkw_strict_host")
 def test_explicit_tenant_binding_override() -> None:
     settings = _settings_with_tenant("tenant-from-keys")
     env = build_local_workspace_host_environment(settings)

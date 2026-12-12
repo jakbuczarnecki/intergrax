@@ -11,14 +11,17 @@ from typing import Protocol, runtime_checkable
 
 from intergrax.contracts.execution_evidence.receipt import (
     ExecutionEvidenceProofReceipt,
-    ProofReceipt,
     parse_execution_evidence_proof_receipt_json,
 )
 from intergrax.contracts.governed_continuation import GovernedContinuationRequest
 from intergrax.contracts.governed_execution_result import (
     AnyGovernedExecutionResult,
-    GovernedExecutionResult,
     parse_governed_execution_result_json,
+)
+from intergrax.contracts.governed_external_work_create_follow_on import (
+    GovernedExternalWorkCreateFollowOnRecordV1,
+    follow_on_records_equivalent,
+    parse_governed_external_work_create_follow_on_record_json,
 )
 from intergrax.contracts.provider_invocation import (
     ProviderInvocation,
@@ -31,12 +34,8 @@ from intergrax.contracts.provider_invocation_store import (
     provider_invocation_outcomes_equivalent,
     provider_invocations_equivalent,
 )
-from intergrax.contracts.governed_external_work_create_follow_on import (
-    GovernedExternalWorkCreateFollowOnRecordV1,
-    follow_on_records_equivalent,
-    parse_governed_external_work_create_follow_on_record_json,
-)
 from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
+
 from governed_contractor_application.host.lifecycle_states import (
     GovernedExternalWorkHostState,
 )
@@ -241,10 +240,23 @@ class InMemoryProviderInvocationStore:
                 return
             self._invocations[invocation.invocation_id] = invocation
 
-    def get_invocation(self, invocation_id: str) -> ProviderInvocation | None:
-        return self._invocations.get(invocation_id)
+    def get_invocation(
+        self,
+        invocation_id: str,
+        *,
+        tenant_id: str,
+    ) -> ProviderInvocation | None:
+        invocation = self._invocations.get(invocation_id)
+        if invocation is None or invocation.tenant_id != tenant_id:
+            return None
+        return invocation
 
     def put_outcome(self, outcome: ProviderInvocationOutcome) -> None:
+        intent = self._invocations.get(outcome.invocation_id)
+        if intent is not None and intent.tenant_id != outcome.tenant_id:
+            raise ProviderInvocationOutcomeConflictError(
+                f"provider invocation outcome conflict:{outcome.invocation_id}",
+            )
         existing = self._outcomes.get(outcome.invocation_id)
         if existing is not None:
             if not provider_invocation_outcomes_equivalent(existing, outcome):
@@ -254,8 +266,16 @@ class InMemoryProviderInvocationStore:
             return
         self._outcomes[outcome.invocation_id] = outcome
 
-    def get_outcome(self, invocation_id: str) -> ProviderInvocationOutcome | None:
-        return self._outcomes.get(invocation_id)
+    def get_outcome(
+        self,
+        invocation_id: str,
+        *,
+        tenant_id: str,
+    ) -> ProviderInvocationOutcome | None:
+        outcome = self._outcomes.get(invocation_id)
+        if outcome is None or outcome.tenant_id != tenant_id:
+            return None
+        return outcome
 
 
 class InMemoryContinuationStateStore:
@@ -378,9 +398,7 @@ class FilesystemHostStore:
         if not path.is_file():
             return None
         try:
-            return parse_execution_evidence_proof_receipt_json(
-                path.read_text(encoding="utf-8")
-            )
+            return parse_execution_evidence_proof_receipt_json(path.read_text(encoding="utf-8"))
         except Exception as exc:  # noqa: BLE001
             raise ValueError(f"corrupted_receipt_artifact:{execution_id}") from exc
 
@@ -399,9 +417,7 @@ class FilesystemHostStore:
         if not path.is_file():
             return None
         try:
-            return ImmutableRuntimePolicyBundle.model_validate_json(
-                path.read_text(encoding="utf-8")
-            )
+            return ImmutableRuntimePolicyBundle.model_validate_json(path.read_text(encoding="utf-8"))
         except Exception as exc:  # noqa: BLE001
             raise ValueError(f"corrupted_bundle_artifact:{bundle_id}:{version}") from exc
 
@@ -417,9 +433,7 @@ class FilesystemHostStore:
         path = self.root / "continuations" / f"{task_id}.json"
         if not path.is_file():
             return None
-        return GovernedContinuationRequest.model_validate_json(
-            path.read_text(encoding="utf-8")
-        )
+        return GovernedContinuationRequest.model_validate_json(path.read_text(encoding="utf-8"))
 
     def write_json(self, relative: str, payload: dict) -> Path:
         path = self.root / relative

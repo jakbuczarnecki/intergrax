@@ -1,0 +1,19 @@
+id: notify.escalation_ladder.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill notify.escalation_ladder: Escalation ladder: schedule, send, and PagerDuty trigger.
+        Tools of this skill: notify.schedule, notify.send, pagerduty.trigger_incident. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - notify
+  description: "Pinned instruction of skill notify.escalation_ladder"

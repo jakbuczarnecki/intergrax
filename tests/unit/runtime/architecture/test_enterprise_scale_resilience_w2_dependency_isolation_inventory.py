@@ -13,13 +13,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate]
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _INTEGRATIONS = _REPO_ROOT / "intergrax" / "integrations"
 _RUNTIME_TOOLS = _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "tools" / "invoker.py"
-_LOCAL_CAPACITY = (
-    _REPO_ROOT
-    / "intergrax"
-    / "runtime"
-    / "execution"
-    / "local_execution_capacity_admission.py"
-)
+_LOCAL_CAPACITY = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "local_execution_capacity_admission.py"
 
 
 def _py_files_under(root: Path) -> list[Path]:
@@ -50,6 +44,18 @@ def test_integration_breaker_call_sites_are_bounded() -> None:
         assert "get_breaker_for_slug" not in text, f"unexpected breaker registry use: {rel}"
         assert "IntegrationCircuitBreaker(" not in text, f"unexpected breaker ctor: {rel}"
 
+    # The factory is defined beside the breaker; the sanctioned surface (EBH-3-R2) only re-exports it.
+    definition = "intergrax/integrations/_shared/circuit_breaker.py"
+    surface = "intergrax/integrations/registry/circuit_breakers.py"
+    consumers = sorted(
+        path.relative_to(_REPO_ROOT).as_posix()
+        for root in ("intergrax", "applications", "agents")
+        for path in _py_files_under(_REPO_ROOT / root)
+        if path.relative_to(_REPO_ROOT).as_posix() not in (definition, surface)
+        and "create_integration_circuit_breaker" in path.read_text(encoding="utf-8-sig")
+    )
+    assert consumers == ["intergrax/rag/retrievers/resilience/vector_store_circuit_breaker.py"]
+
 
 def test_runtime_tool_invoker_uses_shared_default_thread_pool() -> None:
     source = _RUNTIME_TOOLS.read_text(encoding="utf-8")
@@ -70,7 +76,8 @@ def test_llm_default_call_config_disables_provider_circuit_and_retry() -> None:
     assert cfg.circuit_breaker_threshold == 0
 
 
-_LLM_ADAPTER = _REPO_ROOT / "intergrax" / "llm_adapters" / "contracts" / "llm_adapter.py"
+# 83ef4ed32: execution contract split from the runtime base that owns the seams.
+_LLM_ADAPTER = _REPO_ROOT / "intergrax" / "llm_adapters" / "base" / "base_llm_adapter.py"
 _LLM_PROVIDERS = _REPO_ROOT / "intergrax" / "llm_adapters" / "providers"
 
 

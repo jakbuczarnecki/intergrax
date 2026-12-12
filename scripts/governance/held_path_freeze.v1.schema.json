@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Held-path freeze record v1 (T-IGX-052-I)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "status", "g2_sha", "history", "exceptions"],
+  "properties": {
+    "schema_version": {"const": "held_path_freeze.v1"},
+    "status": {"enum": ["INACTIVE", "ACTIVE"]},
+    "phase": {"enum": ["FREEZE_HOLD", "POST_FREEZE"]},
+    "g2_sha": {"type": ["string", "null"]},
+    "history": {"type": "array", "items": {"$ref": "#/$defs/activation"}},
+    "exceptions": {"type": "array", "items": {"$ref": "#/$defs/exception"}}
+  },
+  "if": {"properties": {"status": {"const": "ACTIVE"}}, "required": ["status"]},
+  "then": {"required": ["phase"], "properties": {"g2_sha": {"$ref": "#/$defs/sha"}}},
+  "else": {"not": {"required": ["phase"]}, "properties": {"g2_sha": {"type": "null"}}},
+  "$defs": {
+    "sha": {"type": "string", "pattern": "^[0-9a-f]{40}(?![\\s\\S])"},
+    "path": {
+      "type": "string",
+      "pattern": "^(?![\\s\\S]*(?:^|/)\\.{0,2}(?:/|(?![\\s\\S])))[^*?\\[\\]\\\\\\x00]+(?![\\s\\S])"
+    },
+    "activation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operator_decision"],
+      "properties": {"operator_decision": {"$ref": "#/$defs/path"}}
+    },
+    "exception": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "paths", "change_class", "adr", "review", "approval", "recertification", "base_sha"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^HPX-[0-9]{4}(?![\\s\\S])"},
+        "paths": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "result"],
+            "properties": {
+              "path": {"$ref": "#/$defs/path"},
+              "result": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|deleted)(?![\\s\\S])"}
+            }
+          }
+        },
+        "change_class": {"enum": ["A", "B", "C"]},
+        "adr": {"$ref": "#/$defs/path"},
+        "review": {"$ref": "#/$defs/path"},
+        "approval": {"$ref": "#/$defs/path"},
+        "recertification": {"$ref": "#/$defs/path"},
+        "base_sha": {"$ref": "#/$defs/sha"}
+      }
+    }
+  }
+}

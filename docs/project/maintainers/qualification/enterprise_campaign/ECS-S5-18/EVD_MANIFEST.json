@@ -1,0 +1,82 @@
+{
+  "schema": "ecs_s5_18_evd_manifest.v1",
+  "preregistration_sha256": "8b6efe9a4f4d2816e3b367b165d52d8594bc98bf56492f35fcd1325414ba3fc8",
+  "des_commit": "4148f6b699de83fd2969cce46a72de814e1d4a7c",
+  "run_revision": "4148f6b699de83fd2969cce46a72de814e1d4a7c",
+  "run_base_origin_development": "2409bd441f293d7c7a40f5885a7aee43c1597e66",
+  "origin_development_at_end": "edea0bf78cf44c6debd7a3cf5b716fca0181c7bf",
+  "runs": [
+    {
+      "id": "P1-attempt1",
+      "command": "uv run pytest tests/qualification/control_planes/ctrl_x/test_ctrl_x_qualification_batch.py tests/qualification/control_planes/ctrl_x/test_ctrl_x_r1_security_composition.py tests/qualification/control_planes/ctrl_x/test_ctrl_x_r2_security_baseline.py -q --tb=line -p no:cacheprovider",
+      "exit_code": 4,
+      "output_file": "logs/P1_attempt1_exit4.log",
+      "output_sha256": "37a6a684d43d0b638fe8f0badac646622417182f36c0dcc23d109d3e6feb1c6b",
+      "result": "invalid invocation (cache_dir config conflict), no tests ran; deviation"
+    },
+    {
+      "id": "P1-attempt2",
+      "command": "uv run pytest tests/qualification/control_planes/ctrl_x/test_ctrl_x_qualification_batch.py tests/qualification/control_planes/ctrl_x/test_ctrl_x_r1_security_composition.py tests/qualification/control_planes/ctrl_x/test_ctrl_x_r2_security_baseline.py -q --tb=line",
+      "exit_code": 0,
+      "output_file": "logs/P1_attempt2.log",
+      "output_sha256": "42d22880a88cf7df5cc2f72e0de5b284c9fd2565ab1621f8ce793ce8a1c4218c",
+      "result": "13 passed"
+    },
+    {
+      "id": "P1-collect",
+      "command": "uv run pytest tests/qualification/control_planes/ctrl_x/test_ctrl_x_qualification_batch.py tests/qualification/control_planes/ctrl_x/test_ctrl_x_r1_security_composition.py tests/qualification/control_planes/ctrl_x/test_ctrl_x_r2_security_baseline.py --collect-only -q",
+      "exit_code": 0,
+      "output_file": "logs/P1_collect_only.log",
+      "output_sha256": "895001c3c45de7121fc34a413ec46a0cf60b1fb3e565951292f37b9998f43bb9",
+      "result": "13 collected: 5 + 7 + 1 per file"
+    },
+    {
+      "id": "P2a-attempt1",
+      "command": "uv run pytest tests/qualification/mcp_server_x/test_mcp_server_x_p5_qualification_batch.py tests/qualification/mcp_server_x/test_mcp_server_x_p7_l2_security_trace.py tests/qualification/mcp_server_x/test_mcp_server_x_p7_l3_invoke_security.py -q --tb=line -rs (preregistered flags, venv without fastmcp)",
+      "exit_code": 2,
+      "output_file": "logs/P2a_attempt1_exit2.log",
+      "output_sha256": "03d54cba7def989a8de2358a68fcefc2f78c41c849f65e505400b9807c8ceca1",
+      "result": "collection errors: fastmcp not installed"
+    },
+    {
+      "id": "P2a-attempt2",
+      "command": "uv run pytest tests/qualification/mcp_server_x/test_mcp_server_x_p5_qualification_batch.py tests/qualification/mcp_server_x/test_mcp_server_x_p7_l2_security_trace.py tests/qualification/mcp_server_x/test_mcp_server_x_p7_l3_invoke_security.py -q --tb=line -rs (after uv sync --extra dev --extra dev-ci --extra dev-unit-cert)",
+      "exit_code": 0,
+      "output_file": "logs/P2a_attempt2.log",
+      "output_sha256": "8a985aeb36aec48c49fab0565a78987f590d64c1cbdc497c69953075f1cd1721",
+      "result": "42 passed, 0 skipped"
+    },
+    {
+      "id": "P2b",
+      "command": "git grep -n PDC-D6-R017 -- register.jsonl ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md",
+      "exit_code": 0,
+      "output_file": "logs/P2b.log",
+      "output_sha256": "8c3e7e98ae3079be800317167a2d84e2fedeecb464f84d4baa029442ddfcd26b",
+      "result": "register EDER-D-0111 / EDER-F-0192 present"
+    },
+    {
+      "id": "P3a",
+      "command": "git show --name-only --format= 584c84168",
+      "exit_code": 0,
+      "output_file": "logs/P3a.log",
+      "output_sha256": "d7357e2651e15c08d5a97d580355ddfcf5420e2d3a0857f91848b1621f6d85dc",
+      "result": "16 paths"
+    },
+    {
+      "id": "P3b",
+      "command": "uv run python -m scripts.enterprise_audit.build_impact_map --since-sha cba32d247 --output changed_since_selection.json",
+      "exit_code": 0,
+      "output_file": "logs/changed_since_selection.json",
+      "output_sha256": "f6a8ceaa1b106fda59abf0d066e1c264d1d7440a979e9cca08857289aa10af3b",
+      "result": "escalated_to_full=true"
+    },
+    {
+      "id": "P3c",
+      "command": "git log --oneline cba32d247..HEAD -- docs/project/maintainers/qualification/iiac_evidence/PDC-X/global/ecap",
+      "exit_code": 0,
+      "output_file": "logs/P3c.log",
+      "output_sha256": "3c535aa5bcec606c329437a7ea3e35ef139dd98b8fab15ee2ad890bf81915be7",
+      "result": "only 54f1d21d5 (committed before 584c84168, not containing it)"
+    }
+  ]
+}

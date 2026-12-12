@@ -418,7 +418,7 @@ DiagnosticOrchestrator / ProblemLifecycleEngine
 
 ## 15. Proof / lab integration
 
-**DECIDED:** Proof executors (`platform_proofs/.../erl_reliability_phase.py` and similar) receive an `ExternalEffectReliabilityDiagnosticEmitter` via **composition** (test harness or scenario container), same interface as production.
+**DECIDED:** Proof executors (`platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/application/execution/erl_reliability_phase.py` and similar) receive an `ExternalEffectReliabilityDiagnosticEmitter` via **composition** (test harness or scenario container), same interface as production.
 
 - No `intergrax.runtime.diagnostics.*` imports in scenario code.
 - No special "proof mode" diagnostics architecture.

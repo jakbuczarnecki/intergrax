@@ -8,22 +8,6 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
-
-from external_contractor_adapter.external_work_adapter import (
-    META_IDEMPOTENCY_KEY,
-    META_PROVIDER_ID,
-    META_SCOPE_DESCRIPTION,
-    META_SCOPE_DIGEST,
-    META_WORKSPACE_REF,
-    ExternalWorkAdapter,
-)
-from external_contractor_adapter.side_effect_actions import ACTION_CREATE_EXTERNAL_WORK
-from external_contractor_adapter.tests.fakes.deterministic_external_work import (
-    DeterministicExternalWorkFake,
-)
-from external_contractor_adapter.tests.fakes.external_work_authorization_boundary import (
-    seed_external_work_authorization_boundary,
-)
 from intergrax.collaborative_work.authority import CollaborativeWorkAuthorityResolver
 from intergrax.collaborative_work.enforcement_gate import CollaborativeWorkEnforcementGate
 from intergrax.collaborative_work.in_memory_repository import (
@@ -53,10 +37,15 @@ from intergrax.contracts.execution_identity import (
     mint_run_id,
     mint_task_id,
 )
+from intergrax.contracts.governed_continuation import ContinuationReason, GovernedContinuationRequest
 from intergrax.contracts.governed_continuation_grant import GovernedContinuationApprovalGrant
+from intergrax.contracts.human_approver import local_development_approver_evidence
 from intergrax.contracts.meaningful_side_effect import MeaningfulSideEffectRequest
 from intergrax.contracts.money import MoneyAmount
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
+from intergrax.runtime.governance.canonical_inner_execution_guard import (
+    DefaultCanonicalInnerExecutionGuard,
+)
 from intergrax.runtime.human.governed_continuation_bridge import (
     bridge_governed_continuation_to_execution_result,
 )
@@ -66,20 +55,30 @@ from intergrax.runtime.human.governed_continuation_grant import (
 )
 from intergrax.runtime.human.models import HumanResponseVerdict
 from intergrax.runtime.human.pause import HumanPauseCoordinator
-from intergrax.contracts.governed_continuation import ContinuationReason, GovernedContinuationRequest
-from intergrax.contracts.human_approver import local_development_approver_evidence
 from intergrax.runtime.long_running.models import TaskCheckpoint
 from intergrax.runtime.policy.meaningful_side_effect_authorization import (
     MeaningfulSideEffectAuthorizationBoundary,
 )
 from intergrax.runtime.task.task import Task, TaskState
-
-from intergrax.runtime.governance.canonical_inner_execution_guard import (
-    DefaultCanonicalInnerExecutionGuard,
-)
 from tests.unit.runtime.governance.gr3_test_support import (
     StaticActiveTaskScope,
     bound_gr3_active_execution,
+)
+
+from external_contractor_adapter.external_work_adapter import (
+    META_IDEMPOTENCY_KEY,
+    META_PROVIDER_ID,
+    META_SCOPE_DESCRIPTION,
+    META_SCOPE_DIGEST,
+    META_WORKSPACE_REF,
+    ExternalWorkAdapter,
+)
+from external_contractor_adapter.side_effect_actions import ACTION_CREATE_EXTERNAL_WORK
+from external_contractor_adapter.tests.fakes.deterministic_external_work import (
+    DeterministicExternalWorkFake,
+)
+from external_contractor_adapter.tests.fakes.external_work_authorization_boundary import (
+    seed_external_work_authorization_boundary,
 )
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
@@ -425,7 +424,8 @@ def test_c13_provider_failure_leaves_grant_consumed() -> None:
     task.runtime.governance.governed_continuation_grant = _grant()
     result = _create(adapter, task)
     assert result.used is False
-    assert result.reason == "side_effect_authorization_failed"
+    assert result.reason == "external_work_error"
+    assert result.provider_mutation_dispatched is True
     assert task.runtime.governance.governed_continuation_grant is None
 
 
@@ -472,9 +472,7 @@ def test_c15_approval_provenance_still_required() -> None:
     )
     resolution = task.runtime.governance.hitl_resolution
     assert resolution is not None
-    task.runtime.governance.hitl_resolution = resolution.model_copy(
-        update={"pause_id": "pause-wrong"}
-    )
+    task.runtime.governance.hitl_resolution = resolution.model_copy(update={"pause_id": "pause-wrong"})
     with pytest.raises(GovernedContinuationGrantError):
         GovernedContinuationGrantCoordinator.create_grant_from_approval(task)
 

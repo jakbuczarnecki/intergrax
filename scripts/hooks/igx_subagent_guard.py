@@ -22,7 +22,7 @@ import os
 import sys
 
 DENIED_TYPES = frozenset({"generalPurpose", "general-purpose", "GeneralPurpose"})
-ROLES = ("igx-architect", "igx-implementer", "igx-integrator", "igx-researcher", "igx-reviewer")
+ROLES = ("igx-implementer", "igx-integrator", "igx-reviewer")
 
 
 def decide(data: object) -> dict[str, str]:
@@ -36,7 +36,7 @@ def decide(data: object) -> dict[str, str]:
         "permission": "deny",
         "user_message": (
             "generalPurpose subagents are not allowed in this repository. "
-            f"Use a typed role instead: {', '.join(ROLES)} (or explore for read-only search)."
+            f"Use a typed role instead: {', '.join(ROLES)} (or the native explore / plan agents)."
         ),
     }
 

@@ -10,11 +10,6 @@ from unittest.mock import patch
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
-from intergrax.applications._shared.harness_auth import HarnessAuthState
-from tests.unit.applications.harness_canonical_task_routes_test_support import (
-    mount_canonical_harness_task_routes_for_tests,
-)
 from intergrax.applications._shared.task_control import (
     TaskControlValidationError,
     governed_cancel_active_task,
@@ -32,6 +27,8 @@ from intergrax.contracts.agent_run_enums import PrincipalType
 from intergrax.contracts.control_plane_mutation import ControlPlaneMutationRequest
 from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 from intergrax.contracts.runtime_policy import EnforcementLevel, PolicyAction, PolicyDecision
+from intergrax.http_auth.harness_auth import HarnessAuthState
+from intergrax.integrations.contracts.identity_provider import IdentityUser
 from intergrax.runtime.cancellation.coordinator import (
     CANCELLATION_REASON_KEY,
     CancellationCoordinator,
@@ -41,8 +38,9 @@ from intergrax.runtime.governance.control_plane_mutation_authorization import (
 )
 from intergrax.runtime.task.active_task_registry import ActiveTaskBinding, ActiveTaskRegistry
 from intergrax.runtime.task.task import Task, TaskContext, TaskState
-from intergrax.integrations.contracts.identity_provider import IdentityUser
-from intergrax.runtime.task.unified_task_runner import UnifiedTaskRunner
+from tests.unit.applications.harness_canonical_task_routes_test_support import (
+    mount_canonical_harness_task_routes_for_tests,
+)
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 

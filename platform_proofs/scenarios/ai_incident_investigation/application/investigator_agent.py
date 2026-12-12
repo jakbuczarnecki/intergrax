@@ -220,7 +220,7 @@ class IncidentInvestigatorAgent(Agent):
     def build_context(self, request: RuntimeRequest) -> RuntimeContext:
         return build_agent_runtime_context(request, self._runtime_composition)
 
-    def get_steps(self, context: RuntimeContext) -> list[AgentStep]:
+    def get_steps(self, context: RuntimeExecutionContext) -> list[AgentStep]:
         _ = context
         return [
             AgentStep(

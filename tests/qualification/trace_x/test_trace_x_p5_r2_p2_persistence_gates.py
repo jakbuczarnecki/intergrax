@@ -10,12 +10,11 @@ import inspect
 import subprocess
 from pathlib import Path
 
+import pytest
+from intergrax.utils.attribute_access import optional
 from testing_support.integration_configuration_payload_codecs import (
     qualification_integration_configuration_payload_codec_registry,
 )
-
-import pytest
-
 from tests.qualification.state_x._state_x_closed_world_durable_state_support import (
     assert_durable_state_discovery_fully_classified,
 )
@@ -102,7 +101,7 @@ def test_txp5r2p2_q07_in_memory_adapters_marked_non_durable() -> None:
         "InMemoryExistingCapabilityConfigurationOpportunityStore",
         "InMemoryExecutionIntegrationConfigurationPinningStore",
     ):
-        cls = getattr(persistence, cls_name)
+        cls = optional(persistence, cls_name)
         instance = (
             cls(payload_codecs=qualification_integration_configuration_payload_codec_registry())
             if cls_name.startswith("InMemoryExisting")
@@ -141,9 +140,9 @@ def test_txp5r2p2_q11_codec_registry_is_mapping_proxy_immutable() -> None:
 
 
 def test_txp5r2p2_q12_kv_crash_repair_regression_present() -> None:
-    unit_tests = (
-        _REPO_ROOT / "tests/unit/applications/integrations/test_trace_x_p5_r2_p2_persistence.py"
-    ).read_text(encoding="utf-8")
+    unit_tests = (_REPO_ROOT / "tests/unit/applications/integrations/test_trace_x_p5_r2_p2_persistence.py").read_text(
+        encoding="utf-8"
+    )
     assert "test_kv_provenance_crash_after_index_before_record_fails_closed_then_repair" in unit_tests
     assert "test_kv_provenance_legacy_orphan_record_without_index_repaired_on_retry" in unit_tests
 
@@ -167,10 +166,10 @@ def test_txp5r2p2_q14_document_provenance_read_all_traverses_next_cursor() -> No
 
 
 def test_txp5r2p2_q15_document_provenance_read_all_pagination_behavioral() -> None:
-    from intergrax.contracts.execution_identity import validate_execution_id
     from intergrax.applications._shared.integrations.persistence import (
         DocumentStoreExecutionIntegrationConfigurationPinningStore,
     )
+    from intergrax.contracts.execution_identity import validate_execution_id
     from tests.unit.applications.integrations.test_trace_x_p5_r2_p2_persistence import (
         InMemoryConditionalDocumentStore,
         _pin_distinct_provenance_records,
@@ -190,10 +189,7 @@ def test_txp5r2p2_q13_state_x_atomicity_does_not_claim_multi_record_transaction(
         EXPLICIT_MECHANISM_CLASSIFICATIONS,
     )
 
-    entry = EXPLICIT_MECHANISM_CLASSIFICATIONS[
-        "path:intergrax/applications/_shared/integrations/persistence.py"
-    ]
+    entry = EXPLICIT_MECHANISM_CLASSIFICATIONS["path:intergrax/applications/_shared/integrations/persistence.py"]
     text = entry.atomicity_semantics.lower()
     assert "no distributed transaction" in text
     assert "index" in text and "record" in text
-

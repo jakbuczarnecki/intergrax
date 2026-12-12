@@ -10,7 +10,6 @@ from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
-
 from intergrax.fastapi_core.auth.api_key import ApiKeyIdentity
 from intergrax.fastapi_core.config import ApiEnvironment
 from intergrax.runtime.observability.operator_wiring import (
@@ -21,29 +20,22 @@ from intergrax.runtime.observability.operator_wiring import (
 from intergrax.runtime.observability.sentry_export_wiring import (
     build_sentry_observability_integration,
 )
+
 from local_workspace_application.host.factory import create_local_workspace_backend_app
-from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
-from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.serving.sentry_proof_routes import (
     emit_local_workspace_sentry_proof_failure,
 )
+from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
+from local_workspace_application.tests.lkw_test_composition import lkw_strict_host, lkw_test_settings  # noqa: F401
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("lkw_strict_host")]
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[3]
 _SENTRY_COMPOSE_OVERLAY = (
-    _PROJECT_ROOT
-    / "applications"
-    / "local_workspace_application"
-    / "docker"
-    / "docker-compose.sentry.yml"
+    _PROJECT_ROOT / "applications" / "local_workspace_application" / "docker" / "docker-compose.sentry.yml"
 )
 _SENTRY_SERVICES_FRAGMENT = (
-    _PROJECT_ROOT
-    / "applications"
-    / "local_workspace_application"
-    / "docker"
-    / "sentry.services.yml"
+    _PROJECT_ROOT / "applications" / "local_workspace_application" / "docker" / "sentry.services.yml"
 )
 
 _FORBIDDEN_EXPORT_SAMPLES = (
@@ -106,11 +98,9 @@ def test_sentry_compose_overlay_is_local_docker_proof() -> None:
     assert "SENTRY_SECRET_KEY" in services
     # Host proof directory is mounted read-only; container reads /proof/generated.env.
     assert re.search(r"\./sentry-proof:/proof:ro", overlay)
-    start_script = (
-        Path(__file__).resolve().parents[1]
-        / "docker"
-        / "start-local-workspace-sentry-proof.sh"
-    ).read_text(encoding="utf-8")
+    start_script = (Path(__file__).resolve().parents[1] / "docker" / "start-local-workspace-sentry-proof.sh").read_text(
+        encoding="utf-8"
+    )
     assert "/proof/generated.env" in start_script
 
 
@@ -122,7 +112,7 @@ def test_sentry_compose_overlay_does_not_require_external_dsn() -> None:
 @pytest.mark.asyncio
 async def test_proof_endpoint_emits_controlled_problem_via_platform_path() -> None:
     transport = FakeSentryTransport()
-    settings = LocalWorkspaceBackendSettings(
+    settings = lkw_test_settings(
         environment=ApiEnvironment.DEV,
         default_agent_id="local_search",
     )
@@ -170,7 +160,7 @@ def test_proof_http_route_reaches_fake_sentry_transport(
             ),
         ),
     ):
-        settings = LocalWorkspaceBackendSettings(
+        settings = lkw_test_settings(
             environment=ApiEnvironment.DEV,
             default_agent_id="local_search",
         )
@@ -209,13 +199,11 @@ def test_proof_route_disabled_in_prod_environment(
         "local_workspace_application.host.factory.build_local_workspace_observability_plugins",
         return_value=(),
     ):
-        settings = LocalWorkspaceBackendSettings(
+        settings = lkw_test_settings(
             environment=ApiEnvironment.PROD,
             default_agent_id="local_search",
             data_home=str(tmp_path / "data"),
-            api_keys_map={
-                "proof-key": ApiKeyIdentity(tenant_id="t", user_id="u", scopes=("*",))
-            },
+            api_keys_map={"proof-key": ApiKeyIdentity(tenant_id="t", user_id="u", scopes=("*",))},
         )
         app = create_local_workspace_backend_app(
             registry_projection=build_lkw_test_registry_projection(settings),
@@ -229,11 +217,7 @@ def test_proof_route_disabled_in_prod_environment(
 
 def test_sentry_proof_routes_do_not_import_sentry_sdk() -> None:
     source = (
-        _PROJECT_ROOT
-        / "applications"
-        / "local_workspace_application"
-        / "serving"
-        / "sentry_proof_routes.py"
+        _PROJECT_ROOT / "applications" / "local_workspace_application" / "serving" / "sentry_proof_routes.py"
     ).read_text(encoding="utf-8")
     forbidden = ("sentry_sdk", "integrations.providers.observability_backend.sentry")
     for token in forbidden:

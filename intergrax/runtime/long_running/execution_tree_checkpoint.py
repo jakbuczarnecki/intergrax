@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from intergrax.runtime.long_running.runtime_checkpoint import RuntimeCheckpoint
 
 
-class ExecutionCheckpointStatus(str, Enum):
+class ExecutionCheckpointStatus(str, Enum):  # noqa: UP042
     COMPLETED = "completed"
     FAILED = "failed"
     INTERRUPTED = "interrupted"
@@ -101,34 +101,26 @@ class ExecutionTreeSnapshot(BaseModel):
             if entry.parent_execution_id is not None:
                 if entry.parent_execution_id not in known_ids:
                     raise ValueError(
-                        "execution tree parent missing: "
-                        f"{entry.parent_execution_id!r} for {entry.execution_id!r}"
+                        f"execution tree parent missing: {entry.parent_execution_id!r} for {entry.execution_id!r}"
                     )
         self._assert_acyclic()
 
     def validate_for_task(self, *, task_id: TaskId, run_id: RunId) -> None:
         if self.task_id != task_id:
-            raise ValueError(
-                f"execution tree task_id mismatch: {self.task_id!r} != {task_id!r}"
-            )
+            raise ValueError(f"execution tree task_id mismatch: {self.task_id!r} != {task_id!r}")
         if self.run_id != run_id:
-            raise ValueError(
-                f"execution tree run_id mismatch: {self.run_id!r} != {run_id!r}"
-            )
+            raise ValueError(f"execution tree run_id mismatch: {self.run_id!r} != {run_id!r}")
         self.validate_tree()
 
-    def entry_by_execution_id(
-        self, execution_id: ExecutionId
-    ) -> ExecutionCheckpointEntry | None:
+    def entry_by_execution_id(self, execution_id: ExecutionId) -> ExecutionCheckpointEntry | None:
         for entry in self.entries:
             if entry.execution_id == execution_id:
                 return entry
         return None
 
-    def entry_by_graph_node_id(
-        self, graph_node_id: str
-    ) -> ExecutionCheckpointEntry | None:
-        for entry in self.entries:
+    def entry_by_graph_node_id(self, graph_node_id: str) -> ExecutionCheckpointEntry | None:
+        """Return the newest entry for ``graph_node_id`` (revision re-runs append)."""
+        for entry in reversed(self.entries):
             if entry.graph_node_id == graph_node_id:
                 return entry
         return None
@@ -150,9 +142,7 @@ class ExecutionTreeSnapshot(BaseModel):
         for entry in self.entries:
             if entry.parent_execution_id is None:
                 continue
-            children.setdefault(entry.parent_execution_id, []).append(
-                entry.execution_id
-            )
+            children.setdefault(entry.parent_execution_id, []).append(entry.execution_id)
 
         def visit(execution_id: ExecutionId, stack: set[ExecutionId]) -> None:
             if execution_id in stack:
@@ -162,11 +152,7 @@ class ExecutionTreeSnapshot(BaseModel):
                 visit(child_id, stack)
             stack.remove(execution_id)
 
-        root = next(
-            entry.execution_id
-            for entry in self.entries
-            if entry.parent_execution_id is None
-        )
+        root = next(entry.execution_id for entry in self.entries if entry.parent_execution_id is None)
         visit(root, set())
 
 
@@ -278,13 +264,9 @@ class ExecutionTreeRecorder:
     def mark_interrupted(self, execution_id: ExecutionId) -> None:
         entry = self._require_entry(execution_id)
         if entry.status is ExecutionCheckpointStatus.COMPLETED:
-            raise ValueError(
-                f"cannot mark completed execution as interrupted: {execution_id!r}"
-            )
+            raise ValueError(f"cannot mark completed execution as interrupted: {execution_id!r}")
         index = self._snapshot.entries.index(entry)
-        self._snapshot.entries[index] = entry.model_copy(
-            update={"status": ExecutionCheckpointStatus.INTERRUPTED}
-        )
+        self._snapshot.entries[index] = entry.model_copy(update={"status": ExecutionCheckpointStatus.INTERRUPTED})
 
     def adopt_historical_entry(self, entry: ExecutionCheckpointEntry) -> None:
         if entry.status is not ExecutionCheckpointStatus.COMPLETED:
@@ -310,9 +292,7 @@ class ExecutionTreeResumePlan(BaseModel):
     active_snapshot: ExecutionTreeSnapshot
     skip_graph_node_ids: frozenset[str] = Field(default_factory=frozenset)
     resume_graph_node_ids: frozenset[str] = Field(default_factory=frozenset)
-    historical_by_graph_node_id: dict[str, ExecutionCheckpointEntry] = Field(
-        default_factory=dict
-    )
+    historical_by_graph_node_id: dict[str, ExecutionCheckpointEntry] = Field(default_factory=dict)
 
 
 def minimal_execution_tree_snapshot(
@@ -342,7 +322,7 @@ def minimal_runtime_checkpoint(
     run_id: RunId,
     attempt_id: AttemptId,
     root_execution_id: ExecutionId,
-) -> "RuntimeCheckpoint":
+) -> RuntimeCheckpoint:
     from intergrax.runtime.long_running.runtime_checkpoint import RuntimeCheckpoint
 
     return RuntimeCheckpoint(
@@ -366,17 +346,13 @@ def build_execution_tree_resume_plan(
     new_root_execution_id: ExecutionId,
 ) -> ExecutionTreeResumePlan:
     checkpoint_tree.validate_for_task(task_id=task_id, run_id=run_id)
-    historical_entries = [
-        entry.model_copy(deep=True) for entry in checkpoint_tree.entries
-    ]
+    historical_entries = [entry.model_copy(deep=True) for entry in checkpoint_tree.entries]
     for entry in historical_entries:
         if entry.status is ExecutionCheckpointStatus.RUNNING:
             entry.status = ExecutionCheckpointStatus.INTERRUPTED
 
     historical_root_execution_id = next(
-        entry.execution_id
-        for entry in historical_entries
-        if entry.parent_execution_id is None
+        entry.execution_id for entry in historical_entries if entry.parent_execution_id is None
     )
 
     active_recorder = ExecutionTreeRecorder.start_root(
@@ -400,9 +376,7 @@ def build_execution_tree_resume_plan(
             skip_nodes.add(entry.graph_node_id)
             adopted_entry = entry
             if entry.parent_execution_id == historical_root_execution_id:
-                adopted_entry = entry.model_copy(
-                    update={"parent_execution_id": new_root_execution_id}
-                )
+                adopted_entry = entry.model_copy(update={"parent_execution_id": new_root_execution_id})
             active_recorder.adopt_historical_entry(adopted_entry)
         elif (
             entry.status is ExecutionCheckpointStatus.COMPLETED

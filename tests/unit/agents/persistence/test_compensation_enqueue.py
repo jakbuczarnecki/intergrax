@@ -1,7 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
 import pytest
-
 from intergrax.agents.persistence.compensation_enqueue import (
     build_compensation_idempotency_key,
     enqueue_compensations_for_step_failure,
@@ -74,6 +73,7 @@ async def test_compensation_enqueue_invokes_registered_tool() -> None:
         step_index=0,
         invoker=CallableDeclarativeToolInvoker(_invoke),
         action_args={"email.send": {"to": "a@example.com"}},
+        tenant_id="default",
     )
     assert invoked == ["email.recall"]
     assert result.actions[0].status == "compensated"
@@ -98,6 +98,7 @@ async def test_compensation_enqueue_manual_marks_failed() -> None:
         ledger=ledger,
         tool_profiles=profiles,
         step_index=0,
+        tenant_id="default",
     )
     assert result.actions[0].status == "manual_required"
     assert ledger.records()[0].status == SideEffectStatus.FAILED
@@ -150,6 +151,7 @@ async def test_compensation_enqueue_without_handler_skips() -> None:
         ledger=ledger,
         tool_profiles=profiles,
         step_index=0,
+        tenant_id="default",
     )
     assert result.actions[0].status == "skipped"
     assert ledger.records()[0].status == SideEffectStatus.FAILED

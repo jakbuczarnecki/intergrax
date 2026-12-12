@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 
 class CloudPlatformHealthInput(BaseModel):
-    tenant_id: str = Field(default="default")
+    tenant_id: str = Field(min_length=1, pattern=r"\S")
 
 
 class CloudPlatformHealthOutput(BaseModel):
@@ -20,7 +20,7 @@ class CloudPlatformHealthOutput(BaseModel):
 
 class CloudPlatformResolveInput(BaseModel):
     category: str = Field(..., min_length=1, description="Integration category slug, e.g. object_storage.")
-    tenant_id: str = Field(default="default")
+    tenant_id: str = Field(min_length=1, pattern=r"\S")
 
 
 class CloudPlatformResolveOutput(BaseModel):

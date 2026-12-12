@@ -20,6 +20,7 @@ from intergrax.applications.contracts.application_capability_projection import (
 )
 from intergrax.applications.contracts.manifest import ApplicationManifest
 from intergrax.contracts.agent_contract_meta import AgentContract
+from intergrax.utils.attribute_access import optional, optional_str
 
 
 def reference_install_contract_authority_records(
@@ -82,17 +83,10 @@ def declared_contract_for(contract: AgentContract) -> AgentPackageContractDeclar
     return AgentPackageContractDeclaration(
         contract_id=contract.id,
         contract_version=contract.version,
-        capabilities=tuple(
-            item.id if hasattr(item, "id") else str(item)
-            for item in contract.capabilities
-        ),
-        skill_ids=tuple(
-            skill.skill_id for skill in contract.skills if skill.skill_id
-        ),
+        capabilities=tuple(item.id if hasattr(item, "id") else str(item) for item in contract.capabilities),
+        skill_ids=tuple(skill.skill_id for skill in contract.skills if skill.skill_id),
         tool_ids=tuple(
-            tool.tool_id
-            for tool in getattr(contract, "allowed_tools", ())
-            if getattr(tool, "tool_id", None)
+            optional_str(tool, "tool_id") for tool in contract.allowed_tools if optional(tool, "tool_id", None)
         ),
     )
 

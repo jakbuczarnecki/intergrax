@@ -1,0 +1,19 @@
+id: ops.incident_dispatch.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill ops.incident_dispatch: On-call incident trigger with log context and outbound notification.
+        Tools of this skill: pagerduty.trigger_incident, notify.send, logs.search. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - ops
+  description: "Pinned instruction of skill ops.incident_dispatch"

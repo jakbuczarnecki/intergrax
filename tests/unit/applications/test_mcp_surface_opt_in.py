@@ -153,22 +153,7 @@ def test_mcp_enabled_factory_raises_when_fastmcp_missing() -> None:
             create_lab_application(settings=settings)
 
 
-@pytest.mark.parametrize(
-    "profile",
-    [
-        "lab",
-        pytest.param(
-            "product",
-            marks=pytest.mark.xfail(
-                strict=True,
-                reason=(
-                    "TRANSFERRED (MCP-RC R-P7-02, not MCP-owned): the product scaffold fails STRICT agent-contract "
-                    "authority resolution in package emission; strict=True forces removal once that is fixed"
-                ),
-            ),
-        ),
-    ],
-)
+@pytest.mark.parametrize("profile", ["lab", "product"])
 def test_scaffold_defaults_mcp_to_opt_in(tmp_path: Path, profile: str) -> None:
     from tests.unit.applications.scaffold_runtime_helper import prepare_scaffold_package
 

@@ -1,0 +1,19 @@
+id: message_bus.retry_handler.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill message_bus.retry_handler: Retry failed async tasks via re-enqueue and status poll.
+        Tools of this skill: message_bus.get_status, message_bus.enqueue, notify.send. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - message_bus
+  description: "Pinned instruction of skill message_bus.retry_handler"

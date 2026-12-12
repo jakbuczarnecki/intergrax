@@ -281,17 +281,29 @@ def test_storage_presigned_url_tool_fails_closed_and_signs_nothing() -> None:
         GovernedPresignRequiredError,
         storage_presigned_url,
     )
-    from intergrax.tools.registry.wiring import ToolWiringContext
+    from intergrax.tools.registry.wiring import (
+        ListStorageAccessAuditSink,
+        StorageAccessOutcome,
+        ToolWiringContext,
+    )
 
     objects = FakeObjectStorage()
-    ctx = ToolWiringContext(object_storage=objects)
+    sink = ListStorageAccessAuditSink()
+    ctx = ToolWiringContext(object_storage=objects, storage_audit_sink=sink)
     for method in ("GET", "PUT"):
         with pytest.raises(GovernedPresignRequiredError):
             storage_presigned_url(ctx, StoragePresignedUrlInput(key="tenant-b/secret.bin", method=method))
     assert objects.presign_calls == []
+    assert [event.outcome for event in sink.events] == [StorageAccessOutcome.DENIED] * 2
     # With no storage configured the failure is the same fail-closed error, not a provider call.
     with pytest.raises(GovernedPresignRequiredError):
-        storage_presigned_url(ToolWiringContext(), StoragePresignedUrlInput(key="x"))
+        storage_presigned_url(
+            ToolWiringContext(storage_audit_sink=ListStorageAccessAuditSink()), StoragePresignedUrlInput(key="x")
+        )
+    # Without an audit sink the tool refuses as well: no unaudited call, no signature.
+    with pytest.raises(RuntimeError, match="storage_audit_sink_not_configured"):
+        storage_presigned_url(ToolWiringContext(object_storage=objects), StoragePresignedUrlInput(key="x"))
+    assert objects.presign_calls == []
 
 
 def test_stores_contain_no_security_logic() -> None:

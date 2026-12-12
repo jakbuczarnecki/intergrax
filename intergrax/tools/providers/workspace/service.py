@@ -9,6 +9,7 @@ from intergrax.runtime.workspace.execution_port import WorkspaceExecutionPort
 from intergrax.runtime.workspace.models import ShadowArtifact
 from intergrax.tools.providers.storage.service import (
     _resolve_scoped_storage_key,
+    record_storage_access,
     refuse_governed_content_key,
 )
 from intergrax.tools.providers.workspace.contracts import (
@@ -40,7 +41,7 @@ from intergrax.tools.providers.workspace.tool_ids import (  # noqa: F401  (re-ex
     WORKSPACE_SNAPSHOT_TOOL_ID,
     WORKSPACE_WRITE_FILE_TOOL_ID,
 )
-from intergrax.tools.registry.wiring import ToolWiringContext
+from intergrax.tools.registry.wiring import StorageAccessOutcome, ToolWiringContext
 
 
 def _require_workspace(ctx: ToolWiringContext) -> WorkspaceExecutionPort:
@@ -129,12 +130,20 @@ def workspace_export_artifact(
     ctx: ToolWiringContext,
     params: WorkspaceExportArtifactInput,
 ) -> WorkspaceExportArtifactOutput:
-    refuse_governed_content_key(params.storage_key)
+    refuse_governed_content_key(params.storage_key, ctx, WORKSPACE_EXPORT_ARTIFACT_TOOL_ID)
     workspace = _require_workspace(ctx)
     object_storage = _require_object_storage(ctx)
     rel = _safe_relative_path(params.path.strip())
     body = workspace.read_artifact_bytes(rel.as_posix())
     if body is None:
+        record_storage_access(
+            ctx,
+            tool_id=WORKSPACE_EXPORT_ARTIFACT_TOOL_ID,
+            tenant_id=(ctx.tenant_id or "").strip(),
+            outcome=StorageAccessOutcome.DENIED,
+            logical_key=params.storage_key,
+            reason_code="artifact_not_found",
+        )
         return WorkspaceExportArtifactOutput(
             exported=False,
             path=params.path.strip(),
@@ -169,7 +178,7 @@ def workspace_import_artifact(
     ctx: ToolWiringContext,
     params: WorkspaceImportArtifactInput,
 ) -> WorkspaceImportArtifactOutput:
-    refuse_governed_content_key(params.storage_key)
+    refuse_governed_content_key(params.storage_key, ctx, WORKSPACE_IMPORT_ARTIFACT_TOOL_ID)
     workspace = _require_workspace(ctx)
     object_storage = _require_object_storage(ctx)
     storage_key = params.storage_key.strip()

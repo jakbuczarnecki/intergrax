@@ -6,24 +6,25 @@ from typing import Any, cast
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
 from intergrax.fastapi_core.config import ApiEnvironment
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.contracts.message_bus import MessageBus
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
+
 from local_workspace_application.host.factory import create_local_workspace_backend_app
-from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.serving.workspace_routes import (
     ManagedWorkspaceRepository,
     mount_managed_workspace_routes,
     resolve_managed_workspace_document_store,
 )
+from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
+from local_workspace_application.tests.lkw_test_composition import lkw_strict_host, lkw_test_settings  # noqa: F401
 from local_workspace_application.workspaces.sync_runtime import (
     ManagedWorkspaceSyncRuntime,
 )
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("lkw_strict_host")]
 
 
 def _production_settings(**updates: object) -> LocalWorkspaceBackendSettings:
@@ -32,7 +33,7 @@ def _production_settings(**updates: object) -> LocalWorkspaceBackendSettings:
         "data_home": "/var/lib/intergrax/lkw",
     }
     values.update(updates)
-    return LocalWorkspaceBackendSettings(**values)
+    return lkw_test_settings(**values)
 
 
 def test_production_resolver_inmemory_without_validation_is_not_production_gate(
@@ -77,17 +78,15 @@ def test_production_rejects_partial_live_configuration(
         ValueError,
         match="connected_source_live_configuration_incomplete",
     ):
-        _production_settings(
-            connected_source_opaque_ref_signing_key="configured"
-        ).validate_for_runtime()
+        _production_settings(connected_source_opaque_ref_signing_key="configured").validate_for_runtime()
 
 
 def test_readiness_reports_capabilities_and_liveness_without_secret(
     tmp_path: Path,
 ) -> None:
     secret = "deployment-secret-that-is-not-in-health"
-    projection_settings = LocalWorkspaceBackendSettings(data_home=str(tmp_path / "data"))
-    app_settings = LocalWorkspaceBackendSettings(
+    projection_settings = lkw_test_settings(data_home=str(tmp_path / "data"))
+    app_settings = lkw_test_settings(
         data_home=str(tmp_path / "data"),
         include_mcp=False,
         include_scheduler=False,
@@ -115,18 +114,19 @@ def test_mandatory_store_failure_blocks_app_creation(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    class _UnavailableStore:
-        def query(self, *_args: object, **_kwargs: object) -> None:
-            raise OSError("provider detail must not become the contract")
+    # The host composition supplies the store, so only the startup probe is broken.
+    real_query = InMemoryDocumentStore.query
 
-    monkeypatch.setattr(
-        "local_workspace_application.serving.workspace_routes.resolve_managed_workspace_document_store",
-        lambda **_kwargs: _UnavailableStore(),
-    )
+    def query(store: InMemoryDocumentStore, partition_key: str, *args: Any, **kwargs: Any) -> Any:
+        if partition_key == "lkw:startup_probe":
+            raise OSError("provider detail must not become the contract")
+        return real_query(store, partition_key, *args, **kwargs)
+
+    monkeypatch.setattr(InMemoryDocumentStore, "query", query)
 
     with pytest.raises(RuntimeError, match="lkw_durable_store_unavailable"):
-        projection_settings = LocalWorkspaceBackendSettings(data_home=str(tmp_path / "data"))
-        app_settings = LocalWorkspaceBackendSettings(
+        projection_settings = lkw_test_settings(data_home=str(tmp_path / "data"))
+        app_settings = lkw_test_settings(
             data_home=str(tmp_path / "data"),
             include_mcp=False,
             include_scheduler=False,
@@ -173,19 +173,18 @@ def test_sync_runtime_start_is_guarded_and_failed_start_is_stopped() -> None:
     assert worker.start_calls == 1
 
 
-class _TrackingStore:
-    def __init__(self, delegate: Any, events: list[str]) -> None:
-        self._delegate = delegate
+class _TrackingStore(InMemoryDocumentStore):
+    """A real conditional store: ``__getattr__`` delegation does not satisfy the protocol."""
+
+    def __init__(self, events: list[str]) -> None:
+        super().__init__()
         self._events = events
         self.close_calls = 0
 
     def close(self) -> None:
         self.close_calls += 1
         self._events.append("close")
-        self._delegate.close()
-
-    def __getattr__(self, name: str) -> Any:
-        return getattr(self._delegate, name)
+        super().close()
 
 
 class _PartiallyStartedRuntime:
@@ -239,10 +238,7 @@ def test_sync_runtime_start_failure_cleans_owned_runtime_and_store(
     tmp_path: Path,
 ) -> None:
     events: list[str] = []
-    store = _TrackingStore(
-        resolve_managed_workspace_document_store(backend="inmemory"),
-        events,
-    )
+    store = _TrackingStore(events)
     runtime = _PartiallyStartedRuntime(events, fail=True)
     monkeypatch.setattr(
         "local_workspace_application.serving.workspace_routes.resolve_managed_workspace_document_store",
@@ -253,7 +249,7 @@ def test_sync_runtime_start_failure_cleans_owned_runtime_and_store(
         lambda **_kwargs: runtime,
     )
 
-    settings = LocalWorkspaceBackendSettings(
+    settings = lkw_test_settings(
         data_home=str(tmp_path / "data"),
         document_store_backend="inmemory",
         include_mcp=False,
@@ -275,17 +271,14 @@ def test_sync_runtime_start_failure_preserves_injected_store(
     tmp_path: Path,
 ) -> None:
     events: list[str] = []
-    store = _TrackingStore(
-        resolve_managed_workspace_document_store(backend="inmemory"),
-        events,
-    )
+    store = _TrackingStore(events)
     runtime = _PartiallyStartedRuntime(events, fail=True)
     monkeypatch.setattr(
         "local_workspace_application.serving.workspace_routes.build_managed_workspace_sync_runtime",
         lambda **_kwargs: runtime,
     )
     repository = ManagedWorkspaceRepository(store)
-    settings = LocalWorkspaceBackendSettings(
+    settings = lkw_test_settings(
         data_home=str(tmp_path / "data"),
         document_store_backend="inmemory",
         include_mcp=False,
@@ -306,10 +299,7 @@ def test_successful_sync_runtime_shutdown_closes_owned_store_once(
     tmp_path: Path,
 ) -> None:
     events: list[str] = []
-    store = _TrackingStore(
-        resolve_managed_workspace_document_store(backend="inmemory"),
-        events,
-    )
+    store = _TrackingStore(events)
     runtime = _PartiallyStartedRuntime(events, fail=False)
     monkeypatch.setattr(
         "local_workspace_application.serving.workspace_routes.resolve_managed_workspace_document_store",
@@ -319,7 +309,7 @@ def test_successful_sync_runtime_shutdown_closes_owned_store_once(
         "local_workspace_application.serving.workspace_routes.build_managed_workspace_sync_runtime",
         lambda **_kwargs: runtime,
     )
-    settings = LocalWorkspaceBackendSettings(
+    settings = lkw_test_settings(
         data_home=str(tmp_path / "data"),
         document_store_backend="inmemory",
         include_mcp=False,
@@ -338,10 +328,7 @@ def test_sync_runtime_cleanup_failures_preserve_startup_error(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    store = _TrackingStore(
-        resolve_managed_workspace_document_store(backend="inmemory"),
-        [],
-    )
+    store = _TrackingStore([])
     runtime = _PartiallyStartedRuntime([], fail=True)
 
     def fail_stop() -> None:
@@ -360,7 +347,7 @@ def test_sync_runtime_cleanup_failures_preserve_startup_error(
         "local_workspace_application.serving.workspace_routes.build_managed_workspace_sync_runtime",
         lambda **_kwargs: runtime,
     )
-    settings = LocalWorkspaceBackendSettings(
+    settings = lkw_test_settings(
         data_home=str(tmp_path / "data"),
         document_store_backend="inmemory",
         include_mcp=False,

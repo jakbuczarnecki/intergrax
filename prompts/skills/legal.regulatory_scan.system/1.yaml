@@ -1,0 +1,19 @@
+id: legal.regulatory_scan.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill legal.regulatory_scan: Regulatory lookup across web, wiki, and indexed corpus.
+        Tools of this skill: websearch.query, knowledge.search, rag.retrieve. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - legal
+  description: "Pinned instruction of skill legal.regulatory_scan"

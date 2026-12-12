@@ -1,5 +1,7 @@
 # EQO execution agent instruction
 
+> **Archived.** Historical provenance only; no instruction below is in force. The product entry for this work is the [Enterprise Campaign roadmap](../../ENTERPRISE_CAMPAIGN_ROADMAP.md) with its [closure criteria](../../ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md).
+
 **Language:** Operator chat may be PL; all EQO commits, PR titles/bodies, and `gh pr create` text must be **English only** (`agent-env/rules/intergrax-english-only-commits.md`).
 
 1. Read `EQO_PIN_BIND.json`; if pins drift, run EQO-RV-01 not full W0.

@@ -8,10 +8,8 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
-from typing import Optional
 
 import pytest
-
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.contracts.document_store import DocumentQueryResult, DocumentRecord
 from intergrax.queueing.contracts.task_queue import TaskHandle, TaskRequest, TaskStatus
@@ -43,7 +41,7 @@ _LOGICAL_TENANT = "intergrax.task_queue.v1:tenant-1"
 
 
 class _PlainDocumentStore:
-    def get(self, partition_key: str, row_key: str) -> Optional[DocumentRecord]:
+    def get(self, partition_key: str, row_key: str) -> DocumentRecord | None:
         return None
 
     def put(self, document: DocumentRecord) -> None:
@@ -57,7 +55,7 @@ class _PlainDocumentStore:
         partition_key: str,
         *,
         limit: int = 100,
-        row_key_prefix: Optional[str] = None,
+        row_key_prefix: str | None = None,
     ) -> DocumentQueryResult:
         return DocumentQueryResult(documents=[], total=0)
 
@@ -133,6 +131,7 @@ def test_interrupted_sync_task_recovery_and_isolation() -> None:
     runtime, _, _ = _build(document_store=store)
     queue = runtime.task_queue
     runtime.scheduler.enqueue_incremental(
+        principal_id="user-1",
         tenant_id="tenant-1",
         binding_id="binding-1",
         operation_id="op-1",
@@ -163,9 +162,7 @@ def test_interrupted_sync_task_recovery_and_isolation() -> None:
     assert other_row_after is not None
     assert dict(other_row_after.data) == other_data_before
     running_after = store.query("intergrax.task_queue.v1:__running_index__", limit=50)
-    assert [doc.row_key for doc in running_after.documents] == [
-        doc.row_key for doc in running_before.documents
-    ]
+    assert [doc.row_key for doc in running_after.documents] == [doc.row_key for doc in running_before.documents]
 
     recovered_jobs = []
     for item in store.query(f"{_QUEUE_NS}{_LOGICAL_TENANT}", limit=100).documents:
@@ -174,9 +171,7 @@ def test_interrupted_sync_task_recovery_and_isolation() -> None:
         if "payload_base64" not in item.data:
             continue
         try:
-            decoded = decode_vendor_knowledge_sync_job(
-                base64.b64decode(str(item.data["payload_base64"]))
-            )
+            decoded = decode_vendor_knowledge_sync_job(base64.b64decode(str(item.data["payload_base64"])))
         except (ValueError, TypeError):
             continue
         if decoded.recovery_attempt == original.recovery_attempt + 1:
@@ -184,9 +179,7 @@ def test_interrupted_sync_task_recovery_and_isolation() -> None:
     assert recovered_jobs
     recovered_job = recovered_jobs[0]
     assert vendor_knowledge_sync_idempotency_key(recovered_job) != original_key
-    assert "cursor" not in json.loads(
-        encode_vendor_knowledge_sync_job(recovered_job).decode("utf-8")
-    )
+    assert "cursor" not in json.loads(encode_vendor_knowledge_sync_job(recovered_job).decode("utf-8"))
     assert handle.task_id
     global_queue.mark_failed(other, error_message="test cleanup")
 
@@ -215,6 +208,7 @@ def test_pending_task_isolation_from_global_queue() -> None:
     )
     runtime, _, _ = _build(document_store=store, facade=facade)
     vendor_handle = runtime.scheduler.enqueue_incremental(
+        principal_id="user-1",
         tenant_id="tenant-1",
         binding_id="binding-1",
         operation_id="op-pending",
@@ -231,12 +225,8 @@ def test_pending_task_isolation_from_global_queue() -> None:
 @pytest.mark.unit
 def test_tenant_runtime_queue_isolation() -> None:
     store = InMemoryDocumentStore()
-    service_a = RecordingBindingService(
-        binding=make_binding(binding_id="binding-a", tenant_id="tenant-a")
-    )
-    service_b = RecordingBindingService(
-        binding=make_binding(binding_id="binding-b", tenant_id="tenant-b")
-    )
+    service_a = RecordingBindingService(binding=make_binding(binding_id="binding-a", tenant_id="tenant-a"))
+    service_b = RecordingBindingService(binding=make_binding(binding_id="binding-b", tenant_id="tenant-b"))
     facade_a = RecordingFacade(
         pages_by_cursor={
             None: make_page(
@@ -270,10 +260,10 @@ def test_tenant_runtime_queue_isolation() -> None:
         owner_id="owner-b",
     )
     handle_a = runtime_a.scheduler.enqueue_incremental(
-        tenant_id="tenant-a", binding_id="binding-a", operation_id="op-a", run_id="run-a"
+        principal_id="user-1", tenant_id="tenant-a", binding_id="binding-a", operation_id="op-a", run_id="run-a"
     )
     handle_b = runtime_b.scheduler.enqueue_incremental(
-        tenant_id="tenant-b", binding_id="binding-b", operation_id="op-b", run_id="run-b"
+        principal_id="user-1", tenant_id="tenant-b", binding_id="binding-b", operation_id="op-b", run_id="run-b"
     )
     assert runtime_a.worker.drain_once() == 1
     assert runtime_a.task_queue.get_status(handle_a) is TaskStatus.SUCCEEDED
@@ -313,7 +303,7 @@ def test_vendor_queue_rejects_foreign_tenant_and_task_type() -> None:
     assert store.query(f"{_QUEUE_NS}{_LOGICAL_TENANT}", limit=50).total == 0
     assert store.query(f"{_QUEUE_NS}{_LOGICAL_PENDING}", limit=50).total == 0
     handle = runtime.scheduler.enqueue_incremental(
-        tenant_id="tenant-1", binding_id="binding-1", operation_id="op-ok", run_id="run-ok"
+        principal_id="user-1", tenant_id="tenant-1", binding_id="binding-1", operation_id="op-ok", run_id="run-ok"
     )
     assert queue.get_status(handle) is TaskStatus.PENDING
 
@@ -321,12 +311,8 @@ def test_vendor_queue_rejects_foreign_tenant_and_task_type() -> None:
 @pytest.mark.unit
 def test_namespaced_document_store_isolation() -> None:
     underlying = InMemoryDocumentStore()
-    ns_a = _NamespacedDocumentStore(
-        underlying, namespace="vendor_knowledge.sync_queue.v1:tenant-a:"
-    )
-    ns_b = _NamespacedDocumentStore(
-        underlying, namespace="vendor_knowledge.sync_queue.v1:tenant-b:"
-    )
+    ns_a = _NamespacedDocumentStore(underlying, namespace="vendor_knowledge.sync_queue.v1:tenant-a:")
+    ns_b = _NamespacedDocumentStore(underlying, namespace="vendor_knowledge.sync_queue.v1:tenant-b:")
     logical = "intergrax.task_queue.v1:tenant-1"
     ns_a.put(
         DocumentRecord(
@@ -383,6 +369,7 @@ def test_two_page_runtime_proof() -> None:
     store = InMemoryDocumentStore()
     runtime, _, _ = _build(document_store=store, facade=facade, sink=sink)
     first_handle = runtime.scheduler.enqueue_incremental(
+        principal_id="user-1",
         tenant_id="tenant-1",
         binding_id="binding-1",
         operation_id="op-flow",
@@ -393,35 +380,24 @@ def test_two_page_runtime_proof() -> None:
     assert runtime.task_queue.get_status(first_handle) is TaskStatus.SUCCEEDED
     assert len(sink.durable_delivery_ids) == 1
     first_delivery = sink.durable_delivery_ids[0]
-    checkpoint = runtime.checkpoint_repository.get(
-        tenant_id="tenant-1", binding_id="binding-1"
-    )
+    checkpoint = runtime.checkpoint_repository.get(tenant_id="tenant-1", binding_id="binding-1")
     assert checkpoint is not None and checkpoint.cursor == cp1
     assert (
-        runtime.item_state_repository.get(
-            tenant_id="tenant-1", binding_id="binding-1", remote_id="item-1"
-        )
-        is not None
+        runtime.item_state_repository.get(tenant_id="tenant-1", binding_id="binding-1", remote_id="item-1") is not None
     )
     assert store.get("vendor_knowledge.source_lease.v1:tenant-1", "binding:binding-1") is None
 
     ns_pending = f"{_QUEUE_NS}{_LOGICAL_PENDING}"
     pending = [
-        doc
-        for doc in store.query(ns_pending, limit=50).documents
-        if str(doc.data.get("tenant_id")) == "tenant-1"
+        doc for doc in store.query(ns_pending, limit=50).documents if str(doc.data.get("tenant_id")) == "tenant-1"
     ]
     assert pending
     cont_task_id = str(pending[0].data["task_id"])
     cont_row = store.get(f"{_QUEUE_NS}{_LOGICAL_TENANT}", cont_task_id)
     assert cont_row is not None
-    cont_job = decode_vendor_knowledge_sync_job(
-        base64.b64decode(str(cont_row.data["payload_base64"]))
-    )
+    cont_job = decode_vendor_knowledge_sync_job(base64.b64decode(str(cont_row.data["payload_base64"])))
     assert cont_job.trigger_delivery_id == first_delivery
-    payload_obj = json.loads(
-        base64.b64decode(str(cont_row.data["payload_base64"])).decode("utf-8")
-    )
+    payload_obj = json.loads(base64.b64decode(str(cont_row.data["payload_base64"])).decode("utf-8"))
     assert "cursor" not in payload_obj
     cont_key = vendor_knowledge_sync_idempotency_key(cont_job)
     assert cont_key != vendor_knowledge_sync_idempotency_key(
@@ -431,20 +407,13 @@ def test_two_page_runtime_proof() -> None:
     assert store.query(_GLOBAL_PENDING, limit=50).total == 0
 
     assert runtime.worker.drain_once() == 1
-    cont_handle = TaskHandle(
-        task_id=cont_task_id, provider="document_store", tenant_id="tenant-1"
-    )
+    cont_handle = TaskHandle(task_id=cont_task_id, provider="document_store", tenant_id="tenant-1")
     assert runtime.task_queue.get_status(cont_handle) is TaskStatus.SUCCEEDED
     assert len(sink.durable_delivery_ids) == 2
-    final_checkpoint = runtime.checkpoint_repository.get(
-        tenant_id="tenant-1", binding_id="binding-1"
-    )
+    final_checkpoint = runtime.checkpoint_repository.get(tenant_id="tenant-1", binding_id="binding-1")
     assert final_checkpoint is not None and final_checkpoint.cursor == final_delta
     assert (
-        runtime.item_state_repository.get(
-            tenant_id="tenant-1", binding_id="binding-1", remote_id="item-2"
-        )
-        is not None
+        runtime.item_state_repository.get(tenant_id="tenant-1", binding_id="binding-1", remote_id="item-2") is not None
     )
     assert store.query(ns_pending, limit=50).total == 0
     assert store.query(_GLOBAL_PENDING, limit=50).total == 0

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+
 from intergrax.context.assembly_runtime import (
     ContextAssemblyUCLRuntime,
     ContextEngineRuntimeConfig,
@@ -13,6 +14,7 @@ from intergrax.context.assembly_runtime import (
 from intergrax.contracts.runtime_event_recording import RuntimeEventRecorderPort
 from intergrax.llm.messages import ChatMessage
 from intergrax.runtime.context_lifecycle.contracts import ContextOptimizationPolicy
+
 
 @dataclass(frozen=True, slots=True)
 class ContextAssemblyRuntimeDependencies:

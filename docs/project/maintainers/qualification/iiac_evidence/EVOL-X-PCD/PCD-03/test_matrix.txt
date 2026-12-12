@@ -1,0 +1,64 @@
+EVOL-X post-closure delta PCD-03 - test matrix
+Auditor session: subagent:independent-quality-auditor:PCD-03
+Audited SHA X: ba89d3ece774ab2df3c5bb25bfc5780fb24b10b5 (git rev-parse HEAD, clean worktree _wt/intergrax/evolx-pcd03-audit,
+branch igx/evolx-pcd03-audit)
+Platform: Windows 11 (10.0.26300), CPython 3.12.11 (uv-managed), pytest 8.4.2, git 2.46.0.windows.1; core.longpaths=true
+in the repository and worktree config only (a fresh clone does not inherit it). One pytest process, no xdist.
+
+Run 1 (scoped pytest):
+  G=tests/qualification/evol_x/gates
+  F=tests/unit/qualification/test_evol_x_closure_preflight_b4.py
+  IDS = every "def test_" in $F whose name starts with test_pcd_, test_stale_audit_after,
+        test_product_commit_after_audit or test_w402_02_, passed as explicit node ids $F::<name> (parametrised ids expand):
+    test_stale_audit_after_scope_change, test_stale_audit_after_ladder_moves_tes,
+    test_w402_02_any_modified_script_module_fails_both_gates,
+    test_w402_02_real_clone_is_clean_and_every_imported_gate_module_is_byte_bound,
+    test_w402_02_untracked_unrelated_files_outside_evidence_and_modules_stay_clean,
+    test_product_commit_after_audit_keeps_iiac_mode_while_evol_x_scope_change_still_yields_a11,
+    test_pcd_valid_entry_clears_exactly_its_path_and_another_change_still_yields_a11,
+    test_pcd_n01 .. test_pcd_n13
+  uv run pytest $G/test_evol_x_deployment_safety.py $G/test_evol_x_workflow_matrix.py $G/test_evol_x_change_workflow.py
+    $G/test_evol_x_extractors.py $G/test_evol_x_graph_coverage.py $G/test_evol_x_consumer_index.py
+    $G/test_evol_x_closed_world_gates.py $G/test_evol_x_contracts_and_data.py $G/test_evol_x_p03_integrity.py
+    $G/test_evol_x_compat_adapter.py $G/test_evol_x_no_duplicate_authority.py $G/test_evol_x_dossier_triggers.py
+    $G/test_evol_x_import_boundaries.py $G/test_evol_x_production_import_boundaries.py
+    $G/test_evol_x_vl3_manifest_integrity.py
+    tests/qualification/evol_x/frz/test_evol_x_frz_05_workflow_evolution.py
+    tests/qualification/evol_x/frz/test_evol_x_frz_07_deploy_rollback.py
+    tests/qualification/evol_x/metrics/test_evol_x_m03_causal_audit.py
+    tests/unit/utils/test_attribute_access.py $IDS -q --tb=short -p no:randomly
+  Result: 200 passed, 1 skipped in 802.55s (0:13:22), exit 0. 0 failed, 0 errors.
+  Skipped: test_w402_02_real_clone_is_clean_and_every_imported_gate_module_is_byte_bound ("cannot clone the
+  repository ... Filename too long"; the fresh clone has no core.longpaths). See PCD3-F04.
+
+Run 2 (VL3 pin against collect-only):
+  uv run python -B scripts/qualification/evol_x_vl3_manifest.py --check
+  Result: "VL3 manifest OK (292 node ids)", exit 0.
+
+Run 3 (closure preflight at X, clean tree, before any PCD-03 register entry):
+  uv run python -B scripts/qualification/evol_x_closure_publication_preflight.py
+  Result: FAIL, exit 1. Gate A has exactly three errors:
+    - A-11 post-closure delta: entry PCD-02: audit_publication_sha must be a strict ancestor of HEAD (no
+      self-reference); nothing is cleared
+    - A-11 stale audit: audited scope changed after audited_implementation_sha:
+      testing_support/change_safety/assess/deployment_safety.py
+    - A-11 stale audit: audited scope changed after audited_implementation_sha:
+      tests/qualification/evol_x/adapters/compat_x.py
+  (A-11 names the first uncovered path per scope prefix.) Gate B: B-00 only.
+  A first attempt ran while this audit's untracked audit_scope.json was present and additionally reported A-21 / B-12
+  for that file; it was moved aside for the recorded run and restored afterwards.
+
+Run 4 (read-only probes from .tmp/session/pcd03-audit/; no repository file written; old = module source at
+3c4a641b loaded from git show, new = module at X):
+  extractors._docstring_nodes and scan_source over 15548 parsable tracked Python files: 0 differences.
+  Dossier-test call-name expression, old getattr(n.func, "attr", getattr(n.func, "id", "")) vs new, over 653107 Call
+  nodes of the same files: 0 differences (ast.Name is the only expression class with an id field).
+  assess_deploy_safety: 384 combinations (operation rollback/roll_forward/other x every bool x every
+  CompatibilityAtChangeResult): 0 differences. classify_workflow_change: 128 combinations: 0 differences.
+  CompatXRegistryAdapter.schema_for: 8 registry entries: 0 differences; unknown name: KeyError in both.
+  P03Manifest (bundle MANIFEST.json) and M09AutomatedDiagnosticQualification (bundle qualification file): committed
+  file and every short, missing and None SHA variant give identical results (validated model or identical error list).
+  optional(obj, name) on a missing attribute and DeployFacts / WorkflowChange missing matrix keys: identical
+  AttributeError type and message.
+
+Not run: full tests/qualification/evol_x (the delta changes no metric, inventory or verdict computation).

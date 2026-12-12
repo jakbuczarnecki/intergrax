@@ -42,7 +42,7 @@ from intergrax.hosting.shutdown import (
 )
 from intergrax.hosting.supervisor.classification import HostedApplicationExitClassifier
 from intergrax.queueing.contracts.task_queue import TaskRequest, TaskStatus
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import TaskExecutionRegistry, mark_background_task_without_external_side_effects
 from intergrax.runtime.background_execution.admission_wiring import (
     validate_background_execution_admission_durability,
     wire_background_execution_admission_dependencies,
@@ -88,6 +88,7 @@ class _Counter:
         self.calls: list[str] = []
         self._lock = threading.Lock()
 
+    @mark_background_task_without_external_side_effects
     def handler(self, *, tenant_id, run_id, payload, idempotency_key, execution_identity):  # type: ignore[no-untyped-def]
         with self._lock:
             self.calls.append(str(idempotency_key))

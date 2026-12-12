@@ -33,6 +33,7 @@ from intergrax.runtime.execution.continuation.composition import (
     ExecutionEngineContinuationDependencies,
 )
 from intergrax.runtime.execution.execution_bound_catalog_tool_composition import (
+    ExecutionBoundCatalogToolComposition,
     build_execution_bound_catalog_tool_composition,
 )
 from intergrax.runtime.execution.suspended_operation.composition import (
@@ -86,15 +87,48 @@ def build_execution_bound_catalog_tool_invoker_for_qualified_capability(
     agent_registry: AgentRegistryRead | None = None,
     scope_policy: ToolScopePolicy | None = None,
     canonical_inner_execution_guard: CanonicalInnerExecutionGuardPort | None = None,
-    meaningful_side_effect_authorization: MeaningfulSideEffectAuthorizationPort
-    | None = None,
+    meaningful_side_effect_authorization: MeaningfulSideEffectAuthorizationPort | None = None,
     ensure_code_exec_registered: bool = True,
     document_store: ConditionalDocumentStore | None = None,
     continuation_dependencies: ExecutionEngineContinuationDependencies | None = None,
-    durable_wiring_binding_resolver: DurableToolInvocationWiringBindingResolver
-    | None = None,
+    durable_wiring_binding_resolver: DurableToolInvocationWiringBindingResolver | None = None,
     task_checkpoint_store: TaskCheckpointPersistence | None = None,
 ) -> ExecutionBoundCatalogToolInvoker:
+    return _build_qualified_capability_catalog_tool_composition(
+        tool_wiring,
+        environment,
+        caller_agent_id=caller_agent_id,
+        tenant_id=tenant_id,
+        manifest=manifest,
+        agent_registry=agent_registry,
+        scope_policy=scope_policy,
+        canonical_inner_execution_guard=canonical_inner_execution_guard,
+        meaningful_side_effect_authorization=meaningful_side_effect_authorization,
+        ensure_code_exec_registered=ensure_code_exec_registered,
+        document_store=document_store,
+        continuation_dependencies=continuation_dependencies,
+        durable_wiring_binding_resolver=durable_wiring_binding_resolver,
+        task_checkpoint_store=task_checkpoint_store,
+    ).invoker
+
+
+def _build_qualified_capability_catalog_tool_composition(
+    tool_wiring: ApplicationToolWiring,
+    environment: ApplicationEnvironmentProfile,
+    *,
+    caller_agent_id: str,
+    tenant_id: str,
+    manifest: ApplicationManifest | None,
+    agent_registry: AgentRegistryRead | None,
+    scope_policy: ToolScopePolicy | None,
+    canonical_inner_execution_guard: CanonicalInnerExecutionGuardPort | None,
+    meaningful_side_effect_authorization: MeaningfulSideEffectAuthorizationPort | None,
+    ensure_code_exec_registered: bool,
+    document_store: ConditionalDocumentStore | None,
+    continuation_dependencies: ExecutionEngineContinuationDependencies | None,
+    durable_wiring_binding_resolver: DurableToolInvocationWiringBindingResolver | None,
+    task_checkpoint_store: TaskCheckpointPersistence | None,
+) -> ExecutionBoundCatalogToolComposition:
     if not caller_agent_id.strip():
         raise Uca6cCodecraftQualifiedExecutionCompositionError(
             "caller_agent_id is required for qualified capability catalog invocation",
@@ -140,7 +174,7 @@ def build_execution_bound_catalog_tool_invoker_for_qualified_capability(
         binding_resolver = _require_durable_wiring_binding_resolver(
             injected=durable_wiring_binding_resolver,
         )
-    composition = build_execution_bound_catalog_tool_composition(
+    return build_execution_bound_catalog_tool_composition(
         registry=tool_wiring.registry,
         policy_bundle=wire_policy_bundle(environment),
         caller_agent_id=caller_agent_id,
@@ -155,11 +189,8 @@ def build_execution_bound_catalog_tool_invoker_for_qualified_capability(
         reentry_claim_owner_id=f"uca6c:{caller_agent_id.strip()}",
         durable_wiring_binding_resolver=binding_resolver,
         task_checkpoint_store=task_checkpoint_store,
-        dependency_concurrency_admission=(
-            environment.reliability_profile.dependency_concurrency_admission
-        ),
+        dependency_concurrency_admission=(environment.reliability_profile.dependency_concurrency_admission),
     )
-    return composition.invoker
 
 
 def build_production_codecraft_qualified_capability_execution_handler(
@@ -171,25 +202,20 @@ def build_production_codecraft_qualified_capability_execution_handler(
     manifest: ApplicationManifest | None = None,
     agent_registry: AgentRegistryRead | None = None,
     scope_policy: ToolScopePolicy | None = None,
-    meaningful_side_effect_authorization: MeaningfulSideEffectAuthorizationPort
-    | None = None,
+    meaningful_side_effect_authorization: MeaningfulSideEffectAuthorizationPort | None = None,
     canonical_inner_execution_guard: CanonicalInnerExecutionGuardPort | None = None,
     ensure_code_exec_registered: bool = True,
     side_effect_recorder: list[str] | None = None,
     document_store: ConditionalDocumentStore | None = None,
     continuation_dependencies: ExecutionEngineContinuationDependencies | None = None,
-    durable_wiring_binding_resolver: DurableToolInvocationWiringBindingResolver
-    | None = None,
+    durable_wiring_binding_resolver: DurableToolInvocationWiringBindingResolver | None = None,
     task_checkpoint_store: TaskCheckpointPersistence | None = None,
 ) -> CodeCraftQualifiedCapabilityExecutionHandler:
-    if (
-        continuation_dependencies is None
-        and environment.execution_mode.value == "strict"
-    ):
+    if continuation_dependencies is None and environment.execution_mode.value == "strict":
         raise Uca6cCodecraftQualifiedExecutionCompositionError(
             "STRICT execution requires injected execution continuation dependencies",
         )
-    catalog_invoker = build_execution_bound_catalog_tool_invoker_for_qualified_capability(
+    catalog_composition = _build_qualified_capability_catalog_tool_composition(
         tool_wiring,
         environment,
         caller_agent_id=caller_agent_id,
@@ -207,8 +233,9 @@ def build_production_codecraft_qualified_capability_execution_handler(
     )
     return build_codecraft_qualified_capability_execution_handler(
         tool_wiring.wiring_context,
-        catalog_tool_invoker=catalog_invoker,
+        catalog_tool_invoker=catalog_composition.invoker,
         side_effect_recorder=side_effect_recorder,
+        close_resources=catalog_composition.close,
     )
 
 

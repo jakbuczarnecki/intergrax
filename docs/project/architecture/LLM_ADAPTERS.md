@@ -387,9 +387,9 @@ Token Optimization consumes tokenizer-consistent counts, context window, usage e
 
 ## Current maturity
 
-Architecture maturity: **A4**  
-Implementation maturity: **I4**  
-Production readiness: **P2**  
+Architecture maturity: **A4**
+Implementation maturity: **I4**
+Production readiness: **P2**
 Evidence maturity: **E3**
 
 - **A4** - Stable provider-neutral ABI; routing/catalog/failover model; adjacent-domain boundaries; extension model documented; ADR-LLM-001..003; provider limitations represented in conformance and audit register.
@@ -456,13 +456,13 @@ Retry, failure classification, recovery and HITL semantics beyond what this docu
 
 ## Engineering canon
 
-**Status:** Canonical architecture (domain pair 1:1)  
-**Hub:** [`intergrax_runtime_architecture.md`](intergrax_runtime_architecture.md)  
-**Plan (1:1):** [`plan/LLM_ADAPTERS.md`](../maintainers/plans/LLM_ADAPTERS.md)  
-**Target:** [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md) §3.5  
-**Platform audit:** [`docs/audit_results/AUDIT_PROTOCOL.md`](../../audit_results/AUDIT_PROTOCOL.md)  
+**Status:** Canonical architecture (domain pair 1:1)
+**Hub:** [`intergrax_runtime_architecture.md`](intergrax_runtime_architecture.md)
+**Plan (1:1):** [`plan/LLM_ADAPTERS.md`](../maintainers/plans/LLM_ADAPTERS.md)
+**Target:** [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md) §3.5
+**Platform audit:** [`docs/audit_results/AUDIT_PROTOCOL.md`](../../audit_results/AUDIT_PROTOCOL.md)
 **Last updated:** 2026-08-26 - **UE-DOC-0.8** streaming semantics alignment with frozen UEA
-**Developer guide:** [`intergrax/llm_adapters/USAGE.md`](../../../intergrax/llm_adapters/USAGE.md)  
+**Developer guide:** [`intergrax/llm_adapters/USAGE.md`](../../../intergrax/llm_adapters/USAGE.md)
 **ADR:** [ADR-LLM-001](../technical/adr/entries/2026-06-06/ADR-LLM-001.md) (envelope) · [ADR-LLM-002](../technical/adr/entries/2026-06-14/ADR-LLM-002.md) (ModelCatalog) · [ADR-LLM-003](../technical/adr/entries/2026-06-19/ADR-LLM-003.md) (routing rules)
 
 ### Cursor read scope (token budget)
@@ -556,7 +556,7 @@ for tc in completion.tool_calls:
     plan_args = tc.arguments_json
 ```
 
-Build helpers: `intergrax/llm_adapters/_shared/adapter_response_builders.py`.  
+Build helpers: `intergrax/llm_adapters/_shared/adapter_response_builders.py`.
 Call lifecycle: `LLMCallLifecycle` in `intergrax/llm_adapters/_shared/call_lifecycle.py`.
 
 ### Trace and replay bridge (M-LLM-R.7.2)
@@ -584,7 +584,7 @@ Re-validate per [`audit/LLM_ADAPTERS.md`](../../audit_results/2026-08-18/LLM_ADA
 |---|-----------|--------|----------|
 | 1 | Typed envelope (`LLMAdapterResponse` / `LLMStructuredResult`) | **Yes** | §Response envelope; `check_llm_adapter_typed_returns.py` |
 | 2 | Agents do not treat LLM returns as bare `str` | **Yes** | `check_agents_llm_adapter_response.py` |
-| 3 | Vendor SDK only inside `providers/*` | **Yes** | `check_agents_vendor_imports.py`; tier boundary §Design principles |
+| 3 | Vendor SDK only inside `providers/*` | **Yes** | `check_agents_vendor_imports.py` (scope limit: it bans only `intergrax.integrations.providers`, `boto3`, `httpx`, `openai`, `slack_sdk`, `google.cloud` and `azure.`; it does **not** check `ollama` or `anthropic` imports); tier boundary §Design principles |
 | 4 | Refusal / content filter surfaced | **Yes** | `refusal` field + `LLMFinishReason.CONTENT_FILTER` / `REFUSAL` |
 | 5 | Streaming parity with non-stream paths | **Partial** | `LLMStreamEvent` contract; provider-specific tool-call streaming gaps |
 | 6 | `LLMProfile` drives model selection | **Yes** | §Model selection; `resolve_llm_adapter()` |
@@ -615,7 +615,7 @@ Re-validate per [`audit/LLM_ADAPTERS.md`](../../audit_results/2026-08-18/LLM_ADA
 | 4 | Env defaults | `INTERGRAX_LLM_PROVIDER`, `INTERGRAX_LLM_MODEL` via `llm_profile_from_env()` |
 | 5 | Host resolver | `resolve_llm_adapter(env, agent_override)` - agent factory > env profile > platform env |
 
-**Canonical host LLM resolver (Operator ruling DP-16, 2026-11-16 - target state).** The Tier-1 resolver `resolve_llm_adapter` in `intergrax/runtime/wiring/llm_resolver.py` is the canonical host LLM resolver named in step 5; the Tier-3 resolver in `intergrax/applications/_shared/llm_resolver.py` is to delegate to it. Present state at `origin/development` `2ab57e36d`: both modules exist, each defines `resolve_llm_adapter` and its own module-level routing-evaluation record. The consolidation is delivered by the code wave and is not part of this documentation change; until then this text does not claim that a single resolver exists.
+**Canonical host LLM resolver (Operator ruling DP-16, 2026-11-16).** The Tier-1 resolver `resolve_llm_adapter` in `intergrax/runtime/wiring/llm_resolver.py` is the canonical host LLM resolver named in step 5; the Tier-3 resolver in `intergrax/applications/_shared/llm_resolver.py` delegates to it. Present state at `origin/development` `f717a5ad7`: `resolve_llm_adapter` in the Tier-3 module calls the Tier-1 resolver and passes it the live routing hint port and the routing adapter wrapper; the routing-evaluation record is kept by the Tier-1 module.
 
 ### OpenAI-compatible cluster
 
@@ -666,7 +666,7 @@ Provider catalog satellite may lag native cutover - hub and plan LCI-6 rows are 
 - **`LLMProfile.model`** is a **free string** - no platform model enum.
 - New vendor models work **immediately** for API calls; **context budgeting** depends on catalog resolution (§Model catalog).
 - Per-step hints (ACP): `StepLLMRouter.resolve_model(model_hint)` backed by catalog + `LLMAdapter` (**Done** - AUDIT-IDEAL-6.6 / M-LLM-X.5.4).
-- Planner ≠ producer: `ReasoningProfile.planner_llm_profile` → `resolve_planner_llm_adapter()` in `nexus_factory.py`.
+- Planner ≠ producer: `ReasoningProfile.planner_llm_profile` → `resolve_planner_llm_adapter()` in `intergrax/applications/_shared/reasoning_wiring.py`.
 
 ### Precedence (single Nexus run)
 
@@ -900,3 +900,5 @@ Reuse: `LLMAdapterResponse.usage`, `LLMTokenUsage.cached_input_tokens`, `LLMAdap
 | Item | Note |
 | ---- | ---- |
 | `scripts/docs/generate_architecture_read_scopes.py` | Links routing_failover satellite - verify on next arch-scope maintenance pass |
+
+**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.

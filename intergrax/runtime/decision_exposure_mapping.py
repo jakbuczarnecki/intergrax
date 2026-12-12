@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+from typing import TypeVar
+
 from intergrax.contracts.decision_authoritative_exposure import (
     AuthoritativeDecisionExposure,
     DecisionEvaluationScope,
@@ -16,6 +18,8 @@ from intergrax.runtime.decision_flow import (
     DecisionFlowResult,
     DecisionFlowScope,
 )
+
+T = TypeVar("T")
 
 
 class DecisionFlowExposureMappingError(ValueError):
@@ -35,9 +39,9 @@ def decision_flow_scope_to_evaluation_scope(
     raise ValueError(f"unsupported DecisionFlowScope: {flow_scope!r}")
 
 
-def decision_flow_result_to_authoritative_exposure(
-    result: DecisionFlowResult[object],
-) -> AuthoritativeDecisionExposure[object] | None:
+def decision_flow_result_to_authoritative_exposure(  # noqa: UP047
+    result: DecisionFlowResult[T],
+) -> AuthoritativeDecisionExposure[T] | None:
     """Map one DecisionFlowResult to exposure, or None when non-terminal (HITL)."""
     if type(result) is not DecisionFlowResult:
         raise TypeError("result must be DecisionFlowResult")
@@ -48,8 +52,7 @@ def decision_flow_result_to_authoritative_exposure(
     resolution = result.resolution_record
     if accepted is not None and resolution is not None:
         raise DecisionFlowExposureMappingError(
-            "DecisionFlowResult cannot expose both accepted_decision and "
-            "resolution_record",
+            "DecisionFlowResult cannot expose both accepted_decision and resolution_record",
         )
     if accepted is not None:
         return ExposureAccepted(scope=evaluation_scope, accepted=accepted)

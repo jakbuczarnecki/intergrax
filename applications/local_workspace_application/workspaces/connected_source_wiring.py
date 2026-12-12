@@ -7,16 +7,45 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.integrations.providers.collaboration_suite.ms365_graph.integration import (
+    MS365_GRAPH_COLLABORATION_SUITE_PROVIDER_ID,
+)
+from intergrax.integrations.providers.conversation_channel.slack.integration import (
+    SLACK_CONVERSATION_CHANNEL_PROVIDER_ID,
+)
+
+# Compatibility boundary retained for callers of build_default_vendor_knowledge_adapter_registry.
+from intergrax.runtime.vendor_knowledge.binding_document_store import (
+    DocumentStoreKnowledgeSourceBindingRepository,
+)
+from intergrax.runtime.vendor_knowledge.bindings import (
+    KnowledgeSourceBinding,
+    KnowledgeSourceBindingService,
+)
+from intergrax.runtime.vendor_knowledge.connections import KnowledgeConnectionRegistry
+from intergrax.runtime.vendor_knowledge.contribution_catalog import (
+    VendorKnowledgeContributionCatalog,
+    build_vendor_knowledge_adapter_registry,
+)
+from intergrax.runtime.vendor_knowledge.errors import VendorKnowledgeError, VendorKnowledgeErrorCode
+from intergrax.runtime.vendor_knowledge.facade import VendorKnowledgeFacadeService
+from intergrax.runtime.vendor_knowledge.models import KnowledgeSourceRef
+from intergrax.runtime.vendor_knowledge.tenant_connection_rehydration import (
+    TenantConnectionRehydrator,
+    TenantConnectionRuntimeRegistryReconciler,
+)
+
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.workspaces.connected_source_discovery import (
     WorkspaceRemoteResourceDiscoveryService,
 )
-from local_workspace_application.workspaces.connected_source_discovery_google_workspace import (
-    GoogleWorkspaceKnownResourceCatalog,
-)
 from local_workspace_application.workspaces.connected_source_discovery_atlassian import (
     ConfluenceKnownSpaceCatalog,
     JiraKnownProjectCatalog,
+)
+from local_workspace_application.workspaces.connected_source_discovery_google_workspace import (
+    GoogleWorkspaceKnownResourceCatalog,
 )
 from local_workspace_application.workspaces.connected_source_discovery_strategy import (
     RemoteResourceDiscoveryStrategyRegistry,
@@ -56,34 +85,6 @@ from local_workspace_application.workspaces.repository import ManagedWorkspaceRe
 from local_workspace_application.workspaces.service import ManagedWorkspaceService
 from local_workspace_application.workspaces.sync_runtime import (
     ManagedWorkspaceSyncRuntime,
-)
-
-from intergrax.integrations.contracts.base import IntegrationCategory
-from intergrax.integrations.providers.collaboration_suite.ms365_graph.integration import (
-    MS365_GRAPH_COLLABORATION_SUITE_PROVIDER_ID,
-)
-from intergrax.integrations.providers.conversation_channel.slack.integration import (
-    SLACK_CONVERSATION_CHANNEL_PROVIDER_ID,
-)
-from intergrax.runtime.vendor_knowledge.contribution_catalog import (
-    VendorKnowledgeContributionCatalog,
-    build_vendor_knowledge_adapter_registry,
-)
-# Compatibility boundary retained for callers of build_default_vendor_knowledge_adapter_registry.
-from intergrax.runtime.vendor_knowledge.binding_document_store import (
-    DocumentStoreKnowledgeSourceBindingRepository,
-)
-from intergrax.runtime.vendor_knowledge.bindings import (
-    KnowledgeSourceBinding,
-    KnowledgeSourceBindingService,
-)
-from intergrax.runtime.vendor_knowledge.errors import VendorKnowledgeError, VendorKnowledgeErrorCode
-from intergrax.runtime.vendor_knowledge.connections import KnowledgeConnectionRegistry
-from intergrax.runtime.vendor_knowledge.facade import VendorKnowledgeFacadeService
-from intergrax.runtime.vendor_knowledge.models import KnowledgeSourceRef
-from intergrax.runtime.vendor_knowledge.tenant_connection_rehydration import (
-    TenantConnectionRehydrator,
-    TenantConnectionRuntimeRegistryReconciler,
 )
 from local_workspace_application.workspaces.vendor_knowledge_extension_composition import (
     VendorKnowledgeApplicationExtensionContext,
@@ -169,9 +170,7 @@ class ConnectedSourceWiring:
 def build_connected_source_opaque_ref_codec(
     settings: LocalWorkspaceBackendSettings,
 ) -> RemoteResourceOpaqueRefCodec:
-    return RemoteResourceOpaqueRefCodec.from_signing_key_material(
-        settings.connected_source_opaque_ref_signing_key
-    )
+    return RemoteResourceOpaqueRefCodec.from_signing_key_material(settings.connected_source_opaque_ref_signing_key)
 
 
 def build_default_remote_resource_discovery_registry(
@@ -366,12 +365,12 @@ class _SyncRuntimeContinuation:
     def __init__(self, runtime: ManagedWorkspaceSyncRuntime) -> None:
         self._runtime = runtime
 
-    def requeue(self, job) -> None:
+    def requeue(self, job, *, principal_id: str | None) -> None:
         from local_workspace_application.workspaces.sync_enqueue import (
             enqueue_managed_workspace_sync,
         )
 
-        enqueue_managed_workspace_sync(self._runtime.wiring_context, job)
+        enqueue_managed_workspace_sync(self._runtime.wiring_context, job, principal_id=principal_id)
 
 
 def register_slack_connection_integration(

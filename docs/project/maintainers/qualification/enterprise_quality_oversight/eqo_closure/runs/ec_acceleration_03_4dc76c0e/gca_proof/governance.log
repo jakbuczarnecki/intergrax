@@ -1,0 +1,51 @@
+[INFO] ticket-ref: OK (64215cd0725fd3f0a42d08e7dfe467550fcece5c..HEAD)
+[INFO] validate_policy_registry: OK
+
+=== job: push-fast ===
+
+-- Environment conformance (CI profile)
+  $ uv run --frozen python scripts/maintenance/check_environment_conformance.py --profile ci
+   Building intergrax-ai @ file:///D:/Projekty/_wt/intergrax/ec03-gca
+      Built intergrax-ai @ file:///D:/Projekty/_wt/intergrax/ec03-gca
+Uninstalled 1 package in 2ms
+warning: Failed to hardlink files; falling back to full copy. This may lead to degraded performance.
+         If the cache and target directories are on different filesystems, hardlinking may not be supported.
+         If this is intentional, set `export UV_LINK_MODE=copy` or use `--link-mode=copy` to suppress this warning.
+Installed 1 package in 17ms
+ENVIRONMENT_CONFORMANCE: FAIL
+
+Profile: ci
+
+Repository:
+REPOSITORY_ROOT: PASS (root=D:\Projekty\_wt\intergrax\ec03-gca)
+
+Python:
+PYTHON_VERSION: PASS (3.12.11)
+VENV: FAIL (executable=D:\Projekty\intergrax\.venv\Scripts\python.exe; prefix=D:\Projekty\intergrax\.venv)
+PYVENV_CFG: FAIL (missing D:\Projekty\_wt\intergrax\ec03-gca\.venv\pyvenv.cfg)
+MANAGED_PYTHON: NOT_REQUIRED (CI interpreter provenance is provided by setup-uv/runner)
+executable: D:\Projekty\intergrax\.venv\Scripts\python.exe
+prefix: D:\Projekty\intergrax\.venv
+base_prefix: C:\Users\XPS\AppData\Roaming\uv\python\cpython-3.12.11-windows-x86_64-none
+
+Isolation:
+PYTHONPATH: PASS (empty or unset)
+
+Dependencies:
+LOCK_CONSISTENCY: PASS (exit_code=0; Resolved 409 packages in 15ms)
+PYTEST: FAIL (package provenance is outside .venv: D:\Projekty\intergrax\.venv\Lib\site-packages)
+PYDANTIC: FAIL (package provenance is outside .venv: D:\Projekty\intergrax\.venv\Lib\site-packages)
+FASTAPI: FAIL (package provenance is outside .venv: D:\Projekty\intergrax\.venv\Lib\site-packages)
+
+FAILURES:
+* VENV: executable=D:\Projekty\intergrax\.venv\Scripts\python.exe; prefix=D:\Projekty\intergrax\.venv
+* PYVENV_CFG: missing D:\Projekty\_wt\intergrax\ec03-gca\.venv\pyvenv.cfg
+* PYTEST: package provenance is outside .venv: D:\Projekty\intergrax\.venv\Lib\site-packages
+* PYDANTIC: package provenance is outside .venv: D:\Projekty\intergrax\.venv\Lib\site-packages
+* FASTAPI: package provenance is outside .venv: D:\Projekty\intergrax\.venv\Lib\site-packages
+   (3.4s)
+
+FAILED job=push-fast step=Environment conformance (CI profile) exit=1
+
+=== summary ===
+FAIL  push-fast                     exit=1  3.4s

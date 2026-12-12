@@ -3,37 +3,36 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, status
-from pydantic import BaseModel, Field
-
-from intergrax.applications._shared.harness_auth import require_harness_api_key
-
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, status
+from intergrax.applications._shared.run_route_identity import resolve_verified_run_tenant
+from intergrax.http_auth.harness_auth import require_harness_api_key
 from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task, TaskContext
+from pydantic import BaseModel, Field
 
 
 class AttestationPocRunRequestV1(BaseModel):
-    tenant_id: str = "default"
+    tenant_id: str = Field(min_length=1, pattern=r"\S")
     user_id: str = "lab-user"
-    session_id: Optional[str] = None
+    session_id: str | None = None
     message: str = Field(default="PoC attestation report", min_length=1)
     capability: str = Field(default="attestation.demo", min_length=1)
     partition_key: str = Field(default="attestation_demo", min_length=1)
-    row_key: Optional[str] = None
+    row_key: str | None = None
     record_data: dict[str, Any] | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 class AttestationPocRunResponseV1(BaseModel):
     task_id: str
-    run_id: Optional[str] = None
+    run_id: str | None = None
     state: str
     answer: str = ""
-    agent_id: Optional[str] = None
+    agent_id: str | None = None
     boundary_events: list[dict[str, Any]] = Field(default_factory=list)
     trust_model: dict[str, str] = Field(
         default_factory=lambda: {
@@ -100,6 +99,7 @@ def mount_attestation_demo_routes(
     registry: AgentRegistryRead,
     boundary_event_buffer: BoundaryEventBuffer,
     prefix: str = "/v1/attestation_demo",
+    require_authenticated_principal: bool = False,
 ) -> AttestationPocRunService:
     service = AttestationPocRunService(
         host_execution=host_execution,
@@ -112,7 +112,9 @@ def mount_attestation_demo_routes(
         response_model=AttestationPocRunResponseV1,
         dependencies=[Depends(require_harness_api_key)],
     )
-    async def poc_run(body: AttestationPocRunRequestV1) -> AttestationPocRunResponseV1:
+    async def poc_run(request: Request, body: AttestationPocRunRequestV1) -> AttestationPocRunResponseV1:
+        if require_authenticated_principal:
+            resolve_verified_run_tenant(request, asserted_tenant_id=body.tenant_id)
         try:
             return await service.run_task(body)
         except Exception as exc:
@@ -125,8 +127,11 @@ def mount_attestation_demo_routes(
         "/poc/runs/{run_id}/boundary-events",
         dependencies=[Depends(require_harness_api_key)],
     )
-    async def list_boundary_events(run_id: str) -> dict[str, object]:
+    async def list_boundary_events(request: Request, run_id: str) -> dict[str, object]:
         events = boundary_event_buffer.snapshot_for_run(run_id)
+        if require_authenticated_principal:
+            tenant_id = resolve_verified_run_tenant(request, asserted_tenant_id=None)
+            events = [event for event in events if event.get("tenant_id") == tenant_id]
         return {"run_id": run_id, "boundary_events": events, "count": len(events)}
 
     @router.get("/agents")

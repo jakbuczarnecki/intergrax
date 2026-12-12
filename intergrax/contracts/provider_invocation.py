@@ -32,6 +32,7 @@ class ProviderInvocation(BaseModel):
 
     schema_version: Literal["provider_invocation.v1"] = SCHEMA_PROVIDER_INVOCATION_V1
     invocation_id: str = _NON_EMPTY
+    tenant_id: str = _NON_EMPTY
     provider_id: str = _NON_EMPTY
     operation: str = _NON_EMPTY
     task_id: str = _NON_EMPTY
@@ -47,6 +48,7 @@ class ProviderInvocation(BaseModel):
 
     @field_validator(
         "invocation_id",
+        "tenant_id",
         "provider_id",
         "operation",
         "task_id",
@@ -66,10 +68,9 @@ class ProviderInvocationOutcome(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["provider_invocation_outcome.v1"] = (
-        SCHEMA_PROVIDER_INVOCATION_OUTCOME_V1
-    )
+    schema_version: Literal["provider_invocation_outcome.v1"] = SCHEMA_PROVIDER_INVOCATION_OUTCOME_V1
     invocation_id: str = _NON_EMPTY
+    tenant_id: str = _NON_EMPTY
     status: ProviderInvocationStatus
     completed_at: datetime
     response_digest: str | None = None
@@ -78,10 +79,10 @@ class ProviderInvocationOutcome(BaseModel):
     provider_request_id: str | None = None
     provider_operation_id: str | None = None
 
-    @field_validator("invocation_id")
+    @field_validator("invocation_id", "tenant_id")
     @classmethod
-    def _strip_invocation_id(cls, value: str) -> str:
+    def _strip_identity(cls, value: str) -> str:
         normalized = value.strip()
         if not normalized:
-            raise ValueError("invocation_id must be non-empty")
+            raise ValueError("must be non-empty")
         return normalized

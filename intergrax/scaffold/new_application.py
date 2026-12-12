@@ -10,8 +10,6 @@ import sys
 from pathlib import Path
 from textwrap import dedent
 
-from intergrax.applications._shared.build_deploy_doc import render_build_deploy_doc
-from intergrax.applications._shared.docker_templates import write_application_docker
 from intergrax.scaffold.adr_templates import write_application_adr_scaffold
 from intergrax.scaffold.agent_catalog import ScaffoldAgentSpec, resolve_agent_specs
 from intergrax.scaffold.application_configuration_doc import (
@@ -38,11 +36,13 @@ from intergrax.scaffold.application_pyproject import (
     platform_extras_for_profile,
     render_application_pyproject,
 )
+from intergrax.scaffold.build_deploy_doc import render_build_deploy_doc
 from intergrax.scaffold.doc_templates import (
     render_application_architecture_doc,
     render_application_implementation_plan,
 )
-from intergrax.scaffold.package_emit import write_scaffold_package_json
+from intergrax.scaffold.docker_templates import write_application_docker
+from intergrax.scaffold.package_writer import resolve_scaffold_package_writer
 from intergrax.scaffold.signal_templates import write_application_signal_scaffold
 from intergrax.scaffold.tracing_templates import write_application_tracing_scaffold
 
@@ -85,6 +85,7 @@ def _manifest_py(names: ScaffoldApplicationNames, specs: list[ScaffoldAgentSpec]
         from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
         from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
         from intergrax.integrations.registry.profile import IntegrationProfile
+        from intergrax.integrations.registry.presets import lab_stack
         # __AGENT_IMPORTS__
 
         def build_{short}_manifest() -> ApplicationManifest:
@@ -471,6 +472,7 @@ def _factory_py(names: ScaffoldApplicationNames) -> str:
         )
         from intergrax.runtime.interactions.router import create_interaction_intake_router
         from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
+        from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
         from intergrax.runtime.registry.agent_registry import AgentRegistry
         from intergrax.applications._shared.task_control_wiring import (
             build_reliability_task_enricher,
@@ -484,9 +486,11 @@ def _factory_py(names: ScaffoldApplicationNames) -> str:
             build_factory_lifespans,
         )
         from intergrax.applications._shared.plugin_bootstrap import attach_plugin_shutdown
+        from intergrax.applications._shared.identity_wiring import bind_fail_closed_harness_identity
         from {pkg}.serving.fastapi_router import mount_{short}_routes
 
 
+        @releases_resources_on_startup_failure
         def create_{short}_application(
             *,
             settings: Optional[{pascal}ApplicationSettings] = None,
@@ -545,6 +549,7 @@ def _factory_py(names: ScaffoldApplicationNames) -> str:
                 app,
                 host_execution=host_execution,
                 registry=runtime.registry,
+                require_authenticated_principal=bind_fail_closed_harness_identity(app, env),
                 prefix=settings.route_prefix,
             )
             if settings.include_task_control:
@@ -571,6 +576,10 @@ def _factory_py(names: ScaffoldApplicationNames) -> str:
                 from intergrax.applications._shared.mcp_import_guard import load_mcp_coupling
 
                 couple_fastapi_with_mcp = load_mcp_coupling()
+                from intergrax.applications._shared.identity_wiring import (
+                    resolve_mcp_composition_harness_auth,
+                )
+                from intergrax.applications._shared.wiring_posture import wiring_fails_closed
                 from {pkg}.mcp.server import build_{short}_mcp_server
 
                 tool_registry = runtime.env_wiring.tool_wiring.registry
@@ -579,6 +588,11 @@ def _factory_py(names: ScaffoldApplicationNames) -> str:
                     registry=runtime.registry,
                     route_prefix=settings.route_prefix,
                     tool_registry=tool_registry,
+                    fails_closed=wiring_fails_closed(env),
+                    harness_auth=resolve_mcp_composition_harness_auth(
+                        env.identity_profile,
+                        integration_profile=env.integration_profile,
+                    ),
                 )
                 extra_lifespans = build_factory_lifespans(
                     runtime,
@@ -616,7 +630,8 @@ def _factory_minimal_py(names: ScaffoldApplicationNames) -> str:
         from fastapi import FastAPI
 
         from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
-        from intergrax.harness.lab_fastapi import create_lab_fastapi_from_runtime
+        from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
+        from intergrax.applications.harness.lab_fastapi import create_lab_fastapi_from_runtime
         from intergrax.runtime.registry.agent_registry import AgentRegistry
         from {pkg}.host.agent_builders import {names.builders_const}
         from {pkg}.host.settings import {pascal}ApplicationSettings
@@ -624,6 +639,7 @@ def _factory_minimal_py(names: ScaffoldApplicationNames) -> str:
         from {pkg}.manifest import build_{short}_manifest
 
 
+        @releases_resources_on_startup_failure
         def create_{short}_application(
             *,
             settings: Optional[{pascal}ApplicationSettings] = None,
@@ -735,7 +751,7 @@ def _readme(names: ScaffoldApplicationNames, specs: list[ScaffoldAgentSpec]) -> 
 
         Scaffolded lab-profile application — debug API + ``POST {route_prefix}/run``.
 
-        **Architecture:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · **Plan:** [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) · **ADRs:** [`docs/project/technical/adr/README.md`](docs/project/technical/adr/README.md)
+        **Architecture:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · **Plan:** [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) · **ADRs:** [`docs/adr/README.md`](docs/adr/README.md)
 
         **Configuration:** [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md) · **Build & deploy:** [`docs/BUILD_AND_DEPLOY.md`](docs/BUILD_AND_DEPLOY.md)
 
@@ -768,7 +784,7 @@ def _readme(names: ScaffoldApplicationNames, specs: list[ScaffoldAgentSpec]) -> 
         curl -s http://127.0.0.1:{port}{route_prefix}/agents
         curl -s -X POST http://127.0.0.1:{port}{route_prefix}/run \\
           -H "Content-Type: application/json" \\
-          -d '{{"message":"hello","capability":"{cap}"}}'
+          -d '{{"tenant_id":"local-dev","message":"hello","capability":"{cap}"}}'
         ```
 
         ## MCP (FastMCP)
@@ -821,7 +837,7 @@ def _smoke_test(names: ScaffoldApplicationNames, specs: list[ScaffoldAgentSpec])
             client = TestClient(create_{short}_application())
             response = client.post(
                 f"{{_PREFIX}}/run",
-                json={{"message": "hello", "capability": "{cap}"}},
+                json={{"tenant_id": "local-dev", "message": "hello", "capability": "{cap}"}},
             )
             assert response.status_code == 200
             body = response.json()
@@ -996,7 +1012,7 @@ def _create_lab_application(
         short=names.short,
         force=force,
     )
-    write_scaffold_package_json(target, names, specs, profile, force=force)
+    resolve_scaffold_package_writer()(target, names, specs, profile, force=force)
 
 
 def _create_product_application(
@@ -1192,7 +1208,7 @@ def _create_product_application(
         short=names.short,
         force=force,
     )
-    write_scaffold_package_json(target, names, specs, profile, force=force)
+    resolve_scaffold_package_writer()(target, names, specs, profile, force=force)
 
 
 def create_application(

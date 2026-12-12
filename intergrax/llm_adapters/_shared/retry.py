@@ -15,11 +15,11 @@ from intergrax.llm_adapters._shared.call_config import LLMCallConfig
 from intergrax.llm_adapters._shared.dependency_admission import (
     is_non_retriable_dependency_admission_failure,
 )
-from intergrax.runtime.cancellation.coordinator import (
+from intergrax.utils import attribute_access
+from intergrax.utils.cooperative_cancellation import (
     CooperativeCancellationAbort,
     cooperative_delay_seconds,
 )
-from intergrax.utils import attribute_access
 
 
 def is_retriable_provider_error(exc: BaseException, config: LLMCallConfig) -> bool:

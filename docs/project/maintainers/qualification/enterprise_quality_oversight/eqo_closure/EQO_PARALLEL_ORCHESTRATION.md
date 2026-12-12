@@ -1,5 +1,7 @@
 # EQO parallel orchestration — worktrees, groups, merge ladder
 
+> **Archived.** Historical provenance only; no instruction below is in force. The product entry for this work is the [Enterprise Campaign roadmap](../../ENTERPRISE_CAMPAIGN_ROADMAP.md) with its [closure criteria](../../ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md).
+
 **Generated:** 2026-11-21 (operator session)  
 **Baseline branch:** `eqo/closure-v2-phase-0-9` @ `4af9a00a0abe164c9ff07b38b1251704dfbba311`  
 **Ticket Ref:** `governance/tickets/T-IGX-046-F.md`  

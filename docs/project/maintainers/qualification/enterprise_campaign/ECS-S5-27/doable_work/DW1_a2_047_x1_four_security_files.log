@@ -1,0 +1,10 @@
+Using CPython 3.12.11
+Creating virtual environment at: .venv
+   Building intergrax-ai @ file:///<worktree>
+      Built intergrax-ai @ file:///<worktree>
+warning: Failed to hardlink files; falling back to full copy. This may lead to degraded performance.
+         If the cache and target directories are on different filesystems, hardlinking may not be supported.
+         If this is intentional, set `export UV_LINK_MODE=copy` or use `--link-mode=copy` to suppress this warning.
+Installed 69 packages in 1m 15s
+..............................................                           [100%]
+46 passed in 84.70s (0:01:24)

@@ -9,7 +9,7 @@
 | **Production delta** | **0** |
 | **FRZ-TRC-11** | **OPEN** |
 | **P5-GAP-04** | **IMPLEMENTATION IN PROGRESS** |
-| **Supersedes (partial)** | [`TRACE_X_P5_R2_P3_R1_R1_R1_R1_R1_R1_MARKETPLACE_BINDING_TARGET_INTENT_RECONCILIATION_LOCK.md`](TRACE_X_P5_R2_P3_R1_R1_R1_R1_R1_R1_R1_MARKETPLACE_BINDING_TARGET_INTENT_RECONCILIATION_LOCK.md) §7 runtime target v1→v2 compatibility; §9/§13 duplicate `CapabilityIdentityKey` in configured provenance; §8 UUID-vs-deterministic ambiguity for configured target handles. **Preserves** all other accepted decisions from that lock and ancestors (binding vs handler split, one handler registry, one Marketplace handler, opaque target reference, typed provenance union, one intent repository, convergence D, Pattern A). |
+| **Supersedes (partial)** | [`TRACE_X_P5_R2_P3_R1_R1_R1_R1_R1_R1_MARKETPLACE_BINDING_TARGET_INTENT_RECONCILIATION_LOCK.md`](TRACE_X_P5_R2_P3_R1_R1_R1_R1_R1_R1_MARKETPLACE_BINDING_TARGET_INTENT_RECONCILIATION_LOCK.md) §7 runtime target v1→v2 compatibility; §9/§13 duplicate `CapabilityIdentityKey` in configured provenance; §8 UUID-vs-deterministic ambiguity for configured target handles. **Preserves** all other accepted decisions from that lock and ancestors (binding vs handler split, one handler registry, one Marketplace handler, opaque target reference, typed provenance union, one intent repository, convergence D, Pattern A). |
 
 ## 1 — Canonical state (@ START_HEAD)
 

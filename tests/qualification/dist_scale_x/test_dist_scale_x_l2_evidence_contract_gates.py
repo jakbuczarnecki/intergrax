@@ -9,7 +9,6 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-
 import tests.qualification.dist_scale_x.catalog as dist_scale_x_catalog
 from tests.qualification.dist_scale_x._constants import DIST_SCALE_X_P1_START_HEAD
 from tests.qualification.dist_scale_x.catalog import validate_dist_scale_x_catalog_mappings
@@ -79,10 +78,7 @@ def test_l2_correctness_violation_overrides_pass_disposition() -> None:
 
 def test_l2_structural_violations_override_pass_disposition() -> None:
     record = _minimal_pass_record()
-    assert (
-        resolve_effective_disposition(record, structural_violations=("catalog stale",))
-        == EvidenceDisposition.FAIL
-    )
+    assert resolve_effective_disposition(record, structural_violations=("catalog stale",)) == EvidenceDisposition.FAIL
 
 
 def test_l2_performance_thresholds_blocked_while_not_locked() -> None:
@@ -99,7 +95,7 @@ def test_l2_not_sufficient_historical_cannot_pass_alone() -> None:
     assert any("NOT SUFFICIENT" in v for v in violations)
 
 
-def test_l2_manifest_roundtrip_under_tmp_proof_layout() -> None:
+def test_l2_manifest_roundtrip_under_tmp_proof_layout(tmp_path: Path) -> None:
     run_id = "p1-metadata-smoke"
     record = _minimal_pass_record()
     manifest = DistScaleXEvidenceManifest(
@@ -112,7 +108,7 @@ def test_l2_manifest_roundtrip_under_tmp_proof_layout() -> None:
         qualification_phase="P1",
         records=(record,),
     )
-    path = write_manifest(_REPO_ROOT, manifest)
+    path = write_manifest(tmp_path, manifest)
     assert path.is_file()
     assert ".tmp/proof/dist-scale-x" in path.as_posix()
     violations = load_and_validate_manifest_file(path)
@@ -215,12 +211,10 @@ def test_l2_manifest_record_binding_mismatch_rejects_pass(
     violations = validate_manifest_mapping(_manifest_payload_with_record(record))
     assert any(expected_fragment in v for v in violations)
     binding_violations = tuple(v for v in violations if "record[0]" in v)
-    assert resolve_effective_disposition(record, structural_violations=binding_violations) == (
-        EvidenceDisposition.FAIL
-    )
+    assert resolve_effective_disposition(record, structural_violations=binding_violations) == (EvidenceDisposition.FAIL)
 
 
-def test_l2_manifest_run_id_must_match_proof_run_directory() -> None:
+def test_l2_manifest_run_id_must_match_proof_run_directory(tmp_path: Path) -> None:
     run_id = "f02-run-directory-binding"
     record = _minimal_pass_record()
     manifest = DistScaleXEvidenceManifest(
@@ -233,7 +227,7 @@ def test_l2_manifest_run_id_must_match_proof_run_directory() -> None:
         qualification_phase="P1",
         records=(record,),
     )
-    path = manifest_path_for_run(_REPO_ROOT, run_id)
+    path = manifest_path_for_run(tmp_path, run_id)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(manifest.to_dict(), sort_keys=True, indent=2) + "\n", encoding="utf-8")
     violations = load_and_validate_manifest_file(path)

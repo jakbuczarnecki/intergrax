@@ -5,20 +5,18 @@
 from __future__ import annotations
 
 import os
-import socket
 import sys
 import time
 
 if os.environ.get("TOOL_LIFE_X_TL11_MODE") == "unavailable":
     raise SystemExit(2)
 
-import uvicorn
 from fastapi import FastAPI
 from intergrax.applications._shared.fastapi_mcp import couple_fastapi_with_mcp
-from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.applications._shared.mcp_identity_mode import McpIdentityMode
 from intergrax.applications._shared.mcp_nexus_server import build_nexus_mcp_server
 from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import Task, TaskResult, TaskState
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
@@ -27,6 +25,7 @@ from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
 from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel
 from intergrax.tools.registry.runtime import RegisteredTool, ToolRegistry
 from intergrax.tools.tool_executor import ToolHandler
+from mcp_qualification_serving import serve_announcing_port
 from pydantic import BaseModel
 
 _MODE = os.environ.get("TOOL_LIFE_X_TL11_MODE", "ok")
@@ -161,12 +160,7 @@ def main() -> None:
         http_app = mcp.http_app(path="/")
 
     _arm_registry_read_faults()
-    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    sock.bind(("127.0.0.1", 0))
-    port = sock.getsockname()[1]
-    sock.close()
-    print(port, flush=True)
-    uvicorn.run(http_app, host="127.0.0.1", port=port, log_level="error")
+    serve_announcing_port(http_app)
 
 
 if __name__ == "__main__":

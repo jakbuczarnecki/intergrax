@@ -31,6 +31,7 @@ from intergrax.runtime.long_running.checkpoint_revision import (
 )
 from intergrax.runtime.long_running.coordinator import LongRunningCoordinator
 from intergrax.runtime.long_running.models import TaskCheckpoint
+from intergrax.runtime.long_running.notification import LoggingNotificationAdapter
 from intergrax.runtime.long_running.persistence_contract import (
     TaskCheckpointPersistence,
     TaskCheckpointReader,
@@ -389,7 +390,7 @@ async def test_r1_2_bridge_restore_with_fake_reader() -> None:
             resume_task,
             checkpoint_store=fake,
             publish=_publish,
-            notification_adapter=None,
+            notification_adapter=LoggingNotificationAdapter(),
             run_id=run_id,
         )
     assert resume_task.message == "long-running work"
@@ -424,7 +425,7 @@ async def test_r1_3_bridge_checkpoint_with_fake_persistence() -> None:
                 task,
                 checkpoint_store=fake,
                 publish=_publish,
-                notification_adapter=None,
+                notification_adapter=LoggingNotificationAdapter(),
                 progress_message="step complete",
                 run_id=run_id,
                 attempt_id=attempt_id,

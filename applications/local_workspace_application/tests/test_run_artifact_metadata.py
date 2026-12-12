@@ -197,6 +197,7 @@ async def test_run_task_exposes_platform_bundle_and_lkw_synthesize_diagnostic() 
 
     response = await service.run_task(
         LocalWorkspaceRunRequestV1(
+            tenant_id="default",
             message="synthesize draft",
             capability="local.workspace.synthesize",
             metadata={"shadow_workspace": True},

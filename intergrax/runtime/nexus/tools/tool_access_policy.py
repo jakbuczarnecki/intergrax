@@ -3,16 +3,17 @@
 
 from __future__ import annotations
 
-from typing import Optional, Protocol, Sequence
+from collections.abc import Sequence
+from typing import Protocol
 
 from intergrax.runtime.modality.modality_profile import ModalityProfile, filter_tool_ids_by_modality_profile
-from intergrax.runtime.tools.scope_policy import ToolScopePolicy
 from intergrax.runtime.nexus.tools.tool_runtime import (
     ToolInvocationPlan,
     plan_includes_rag,
     plan_includes_websearch,
 )
 from intergrax.runtime.nexus.tracing.trace_models import TraceComponent, TraceLevel
+from intergrax.runtime.tools.scope_policy import ToolScopePolicy
 from intergrax.tools.unified.constants import (
     RAG_RETRIEVE_TOOL_ID,
     RAG_TOOL_ALIASES,
@@ -41,21 +42,24 @@ class ToolAccessPolicy:
     def apply(
         plan: ToolInvocationPlan,
         *,
-        allowed_tools: Optional[Sequence[str]],
-        state: Optional[TraceEmittingRuntimeState] = None,
+        allowed_tools: Sequence[str] | None,
+        state: TraceEmittingRuntimeState | None = None,
+        fail_closed: bool = False,
+        declared_tool_ids: Sequence[str] | None = None,
     ) -> ToolInvocationPlan:
         normalized = plan.normalized()
         if allowed_tools is None:
-            return normalized
+            if not fail_closed:
+                return normalized
+            # PLG-07: on a fail-closed posture a missing allow-list is bounded by the declared contract.
+            allowed_tools = tuple(declared_tool_ids or ())
 
         requested_rag = plan_includes_rag(normalized.tool_ids)
         requested_websearch = plan_includes_websearch(normalized.tool_ids)
         requested_tools = normalized.use_tools
 
         filtered_ids = tuple(
-            tool_id
-            for tool_id in normalized.tool_ids
-            if ToolAccessPolicy.is_tool_allowed(tool_id, allowed_tools)
+            tool_id for tool_id in normalized.tool_ids if ToolAccessPolicy.is_tool_allowed(tool_id, allowed_tools)
         )
         filtered_has_rag = plan_includes_rag(filtered_ids)
         filtered_has_websearch = plan_includes_websearch(filtered_ids)
@@ -78,9 +82,7 @@ class ToolAccessPolicy:
             )
 
         filtered_inputs = {
-            tool_id: dict(inputs)
-            for tool_id, inputs in normalized.tool_inputs.items()
-            if tool_id in filtered_ids
+            tool_id: dict(inputs) for tool_id, inputs in normalized.tool_inputs.items() if tool_id in filtered_ids
         }
         return ToolInvocationPlan(
             tool_ids=filtered_ids,
@@ -94,7 +96,7 @@ class ToolAccessPolicy:
         *,
         scope_policy: ToolScopePolicy,
         agent_id: str,
-        state: Optional[TraceEmittingRuntimeState] = None,
+        state: TraceEmittingRuntimeState | None = None,
     ) -> ToolInvocationPlan:
         """Narrow plan using dynamic ToolScopePolicy for the requesting agent."""
         normalized = plan.normalized()
@@ -125,9 +127,7 @@ class ToolAccessPolicy:
             )
 
         filtered_inputs = {
-            tool_id: dict(inputs)
-            for tool_id, inputs in normalized.tool_inputs.items()
-            if tool_id in filtered_ids
+            tool_id: dict(inputs) for tool_id, inputs in normalized.tool_inputs.items() if tool_id in filtered_ids
         }
         return ToolInvocationPlan(
             tool_ids=filtered_ids,
@@ -145,9 +145,7 @@ class ToolAccessPolicy:
         normalized = plan.normalized()
         filtered = filter_tool_ids_by_modality_profile(normalized.tool_ids, profile)
         filtered_inputs = {
-            tool_id: dict(inputs)
-            for tool_id, inputs in normalized.tool_inputs.items()
-            if tool_id in filtered
+            tool_id: dict(inputs) for tool_id, inputs in normalized.tool_inputs.items() if tool_id in filtered
         }
         return ToolInvocationPlan(
             tool_ids=filtered,
@@ -177,9 +175,17 @@ class ToolAccessPolicy:
         return scope_policy.is_allowed(agent_id=agent_id, tool_id=tool_id)
 
     @staticmethod
-    def is_tool_allowed(tool_name: str, allowed_tools: Optional[Sequence[str]]) -> bool:
+    def is_tool_allowed(
+        tool_name: str,
+        allowed_tools: Sequence[str] | None,
+        *,
+        fail_closed: bool = False,
+        declared_tool_ids: Sequence[str] | None = None,
+    ) -> bool:
         if allowed_tools is None:
-            return True
+            if not fail_closed:
+                return True
+            allowed_tools = tuple(declared_tool_ids or ())
         if not allowed_tools:
             return False
         allowed = set(allowed_tools)
@@ -192,9 +198,7 @@ class ToolAccessPolicy:
         return tool_name in allowed
 
     @staticmethod
-    def _emit_denied(
-        state: Optional[TraceEmittingRuntimeState], *, message: str
-    ) -> None:
+    def _emit_denied(state: TraceEmittingRuntimeState | None, *, message: str) -> None:
         if state is None:
             return
         state.trace_event(

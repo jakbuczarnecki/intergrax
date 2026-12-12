@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from intergrax.integrations.contracts.base import (
@@ -16,7 +17,6 @@ from intergrax.integrations.contracts.base import (
 from intergrax.integrations.contracts.vector_index_administration import (
     DenseVectorChannelSpec,
     SparseLexicalChannelSpec,
-    VectorIndexCompatibilityError,
     VectorIndexDescription,
     VectorIndexIdentity,
     VectorIndexPrepareOutcome,
@@ -80,9 +80,7 @@ def _load_qdrant_models() -> _QdrantModelTypes:
             VectorParams,
         )
     except ImportError as exc:
-        raise IntegrationDependencyError(
-            "qdrant-client is not installed; install Intergrax-ai[vector-qdrant]"
-        ) from exc
+        raise IntegrationDependencyError("qdrant-client is not installed; install Intergrax-ai[vector-qdrant]") from exc
     return _QdrantModelTypes(
         distance=Distance,
         vector_params=VectorParams,
@@ -110,7 +108,7 @@ def _is_index_not_found(
 
 
 def _distance_label(distance: object) -> str:
-    value = getattr(distance, "value", None)
+    value = distance.value if isinstance(distance, Enum) else None
     if isinstance(value, str):
         return value
     return str(distance)
@@ -291,9 +289,7 @@ class QdrantVectorIndexAdministration:
     def prepare_index(self, spec: VectorIndexSpec) -> VectorIndexPrepareResult:
         dense_channel = spec.dense.channel_name
         sparse_channel = (
-            spec.sparse_lexical.channel_name
-            if spec.sparse_lexical is not None
-            else self._default_sparse_channel
+            spec.sparse_lexical.channel_name if spec.sparse_lexical is not None else self._default_sparse_channel
         )
         existing = self._get_collection_info(spec.identity)
         if existing is None:

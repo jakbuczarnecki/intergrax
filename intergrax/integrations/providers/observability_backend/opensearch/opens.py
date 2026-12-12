@@ -5,8 +5,6 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 from intergrax.integrations.contracts.observability_backend import ObservabilityBackend
 from intergrax.integrations.providers.observability_backend._http_contract import (
     ObservabilityHttpClient,
@@ -21,7 +19,7 @@ from intergrax.integrations.providers.observability_backend.opensearch.integrati
 
 
 def _create_http_client(config: OpenSearchIntegrationConfig) -> ObservabilityHttpClient:
-    import httpx
+    from intergrax.utils.egress_http_clients import build_egress_client
 
     auth = None
     headers: dict[str, str] = {"Accept": "application/json"}
@@ -31,11 +29,11 @@ def _create_http_client(config: OpenSearchIntegrationConfig) -> ObservabilityHtt
         auth = (config.user, config.password)
     timeout = float(config.timeout_seconds or 30.0)
     return ObservabilityHttpxClientAdapter(
-        httpx.Client(
-        base_url=config.base_url.rstrip("/"),
-        auth=auth,
-        headers=headers,
-        timeout=timeout,
+        build_egress_client(
+            base_url=config.base_url.rstrip("/"),
+            auth=auth,
+            headers=headers,
+            timeout=timeout,
         )
     )
 
@@ -55,8 +53,8 @@ def open_opensearch_rest_client(
 def open_opensearch_observability_backend(
     config: OpenSearchIntegrationConfig,
     *,
-    implementation: Optional[ObservabilityBackend] = None,
-    client: Optional[OpenSearchRestClient] = None,
+    implementation: ObservabilityBackend | None = None,
+    client: OpenSearchRestClient | None = None,
     http_client: ObservabilityHttpClient | None = None,
     http_client_factory: ObservabilityHttpClientFactory[OpenSearchIntegrationConfig] | None = None,
 ) -> ObservabilityBackend:

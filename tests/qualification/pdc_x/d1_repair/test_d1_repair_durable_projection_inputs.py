@@ -53,14 +53,18 @@ def _persist_one_revision(tmp_path: Path):
         application_id=config.application_id,
         application_environment_id=config.environment_id,
     )
-    bundle = build_production_registry_projection_input_bundle_for_revision(
-        application_id=config.application_id,
-        application_environment_id=config.environment_id,
-        runtime_revision_id=built.runtime_revision_id,
-        manifest=stack_a.canonical.manifest,
-        build_context=ApplicationBuildContext.for_manifest(stack_a.canonical.manifest),
-        authority=stack_a.durable_runtime.registry_projection_authority,
-    )
+
+    def _frozen_inputs():
+        return build_production_registry_projection_input_bundle_for_revision(
+            application_id=config.application_id,
+            application_environment_id=config.environment_id,
+            runtime_revision_id=built.runtime_revision_id,
+            manifest=stack_a.canonical.manifest,
+            build_context=ApplicationBuildContext.for_manifest(stack_a.canonical.manifest),
+            authority=stack_a.durable_runtime.registry_projection_authority,
+        )
+
+    bundle = _frozen_inputs()
     assert built.artifact_locator is not None and built.materialization_artifact_digest is not None
     stack_a.launcher.deploy_and_activate(
         projection_input=bundle,
@@ -76,7 +80,9 @@ def _persist_one_revision(tmp_path: Path):
         admission_mutation_id=reference_admission_mutation_id(built.runtime_revision_id),
     )
     stack_b = EnterpriseAgentLifecycleProofStack.reopen(tmp_path / "b", db_path, config)
-    return stack_b, bundle
+    # The durable compare includes the revision lifecycle (EX-D1-07), so re-registration must
+    # carry the post-activation revision, not the pre-activation inputs used to deploy it.
+    return stack_b, _frozen_inputs()
 
 
 def test_second_composition_can_reregister_the_inputs_of_a_persisted_revision(tmp_path: Path) -> None:

@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import Enum, StrEnum
 
 from intergrax.contracts.external_operation_termination import (
     ExternalOperationCapabilities,
@@ -125,23 +125,24 @@ class LLMDeclaredCapabilities:
 
 def _declared_probe(adapter: object, feature: LLMFeature) -> object:
     """The adapter's ``supports_*`` attribute for ``feature``, or ``None`` when it declares none."""
-    match feature:
-        case LLMFeature.STREAMING:
-            return getattr(adapter, "supports_streaming", None)
-        case LLMFeature.TOOLS:
-            return getattr(adapter, "supports_tools", None)
-        case LLMFeature.TOOL_STREAMING:
-            return getattr(adapter, "supports_tool_streaming", None)
-        case LLMFeature.STRUCTURED_OUTPUT:
-            return getattr(adapter, "supports_structured_output", None)
-        case LLMFeature.VISION:
-            return getattr(adapter, "supports_vision", None)
-        case LLMFeature.AUDIO_INPUT:
-            return getattr(adapter, "supports_audio_input", None)
-        case LLMFeature.AUDIO_OUTPUT:
-            return getattr(adapter, "supports_audio_output", None)
-        case LLMFeature.STRICT_TOOL_ARGUMENTS:
-            return getattr(adapter, "supports_strict_tool_argument_conformance", None)
+    match feature, adapter:
+        case LLMFeature.STREAMING, object(supports_streaming=probe):
+            return probe
+        case LLMFeature.TOOLS, object(supports_tools=probe):
+            return probe
+        case LLMFeature.TOOL_STREAMING, object(supports_tool_streaming=probe):
+            return probe
+        case LLMFeature.STRUCTURED_OUTPUT, object(supports_structured_output=probe):
+            return probe
+        case LLMFeature.VISION, object(supports_vision=probe):
+            return probe
+        case LLMFeature.AUDIO_INPUT, object(supports_audio_input=probe):
+            return probe
+        case LLMFeature.AUDIO_OUTPUT, object(supports_audio_output=probe):
+            return probe
+        case LLMFeature.STRICT_TOOL_ARGUMENTS, object(supports_strict_tool_argument_conformance=probe):
+            return probe
+    return None
 
 
 def read_feature_flag(adapter: object, feature: LLMFeature) -> bool:
@@ -213,9 +214,16 @@ def cancel_outcome_of(result: TerminationResult) -> CancelCapability:
 
 
 def _identity(adapter: object) -> tuple[str, str]:
-    provider = getattr(adapter, "provider", "")
-    provider_text = getattr(provider, "value", provider)
-    return str(provider_text or ""), str(getattr(adapter, "model", "") or "")
+    provider: object = ""
+    model: object = ""
+    match adapter:
+        case object(provider=declared_provider):
+            provider = declared_provider
+    match adapter:
+        case object(model=declared_model):
+            model = declared_model
+    provider_text = provider.value if isinstance(provider, Enum) else provider
+    return str(provider_text or ""), str(model or "")
 
 
 def require_declared_features(adapter: object, *features: LLMFeature) -> None:

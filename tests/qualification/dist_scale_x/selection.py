@@ -4,9 +4,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
+import pytest
 from tests.qualification.dist_scale_x.catalog import DIST_SCALE_X_P1_SELECTION_BATCH
 
 
@@ -95,3 +97,28 @@ DIST_SCALE_X_P2_SELECTION_CATALOG: tuple[DistScaleXSelectionEntry, ...] = (
 
 def dist_scale_x_p1_pytest_argv() -> list[str]:
     return ["-m", "pytest", "-q", "--tb=short", *DIST_SCALE_X_P1_SELECTION_BATCH]
+
+
+class _OutcomeTally:
+    def __init__(self) -> None:
+        self.passed = 0
+        self.skipped = 0
+
+    def pytest_runtest_logreport(self, report: pytest.TestReport) -> None:
+        if report.skipped:
+            self.skipped += 1
+        elif report.passed and report.when == "call":
+            self.passed += 1
+
+
+def run_selection_batch(targets: Sequence[str], *, argv: Sequence[str]) -> None:
+    """Fail on a failed target; report the batch NOT RUN when any target skipped tests."""
+    not_run: list[str] = []
+    for target in targets:
+        tally = _OutcomeTally()
+        exit_code = pytest.main([*argv, target, "-q", "--tb=short"], plugins=[tally])
+        assert exit_code == 0, f"selection target failed: {target} (exit={exit_code})"
+        if tally.skipped or not tally.passed:
+            not_run.append(f"{target} (passed={tally.passed}, skipped={tally.skipped})")
+    if not_run:
+        pytest.skip(f"NOT RUN, not a pass: {'; '.join(not_run)}")

@@ -6,7 +6,9 @@
 **Architecture principles:** [`INTERGRAX_ARCHITECTURE_PRINCIPLES.md`](INTERGRAX_ARCHITECTURE_PRINCIPLES.md) - canonical rules for platform capability ownership, domain creation, application adoption, and proof order (meta-architecture governance; not a domain pair).
 **Target:** [`../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md`](../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md)
 **Strategy:** [`../technical/guides/INTERGRAX_DEVELOPMENT_STRATEGY.md`](../technical/guides/INTERGRAX_DEVELOPMENT_STRATEGY.md)
-**Features:** [`../capabilities/README.md`](../capabilities/README.md) - cross-layer capability docs that coordinate multiple domain pairs without replacing domain ownership.
+**Features:** [`../capabilities/README.md`](../capabilities/README.md)
+**Strategic cross-domain capability (architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; runtime qualification not established):** [`../capabilities/architecture/INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — Enterprise Foundation → Integrax Intelligence → Product & Application Ecosystem. Logical composition layer only; Tier-0–Tier-3 physical architecture unchanged.
+ - cross-layer capability docs that coordinate multiple domain pairs without replacing domain ownership.
 **Invariants:** [`../technical/guides/SYSTEM_INVARIANTS.md`](../technical/guides/SYSTEM_INVARIANTS.md) - cross-layer MUST/MUST NOT rules + `SYS-INV-*` index (P2-ARCH-01)
 **Maturity:** [`../technical/guides/MATURITY_TAXONOMY.md`](../technical/guides/MATURITY_TAXONOMY.md) - four-axis A/I/P/E vocabulary; legacy L3/L4/L5 mapping (P2-ARCH-02). Maturity labels elsewhere in this hub are summaries only; authoritative production readiness claims require four-axis A/I/P/E statements in the owning architecture/plan pair.
 **Layer completion:** [`../technical/guides/LAYER_COMPLETION_MODE.md`](../technical/guides/LAYER_COMPLETION_MODE.md) - deep domain layer closeout workflow
@@ -36,6 +38,7 @@ Current feature pairs:
 |---------|--------------|------|
 | `TOKEN_OPTIMIZATION` | [`../capabilities/architecture/TOKEN_OPTIMIZATION.md`](../capabilities/architecture/TOKEN_OPTIMIZATION.md) | [`../capabilities/plan/TOKEN_OPTIMIZATION.md`](../capabilities/plan/TOKEN_OPTIMIZATION.md) |
 | `LANGCHAIN_INDEPENDENCE` | [`../capabilities/architecture/LANGCHAIN_INDEPENDENCE.md`](../capabilities/architecture/LANGCHAIN_INDEPENDENCE.md) | [`../capabilities/plan/LANGCHAIN_INDEPENDENCE.md`](../capabilities/plan/LANGCHAIN_INDEPENDENCE.md) |
+| `INTEGRAX_INTELLIGENCE` | [`../capabilities/architecture/INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) | [`../capabilities/plan/INTEGRAX_INTELLIGENCE.md`](../capabilities/plan/INTEGRAX_INTELLIGENCE.md) | **Architecture ratified (OD-INTELLIGENCE-01)** — `INTELLIGENCE-X`; historical master plan [`INTELLIGENCE-X-MASTER-PLAN.md`](../../../governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md) is reference only; execution scope comes from a delivery specification (core, Delivery specifications) |
 | `ARTIFACT_LIFECYCLE` | [`../capabilities/architecture/ARTIFACT_LIFECYCLE.md`](../capabilities/architecture/ARTIFACT_LIFECYCLE.md) | [`../capabilities/plan/ARTIFACT_LIFECYCLE.md`](../capabilities/plan/ARTIFACT_LIFECYCLE.md) |
 
 ---
@@ -146,9 +149,9 @@ Execution: [`UNIFIED_EXECUTION_ARCHITECTURE.md`](UNIFIED_EXECUTION_ARCHITECTURE.
 
 ## Implementer quick start
 
-**Default queue:** [`../maintainers/plans/PLATFORM_FOUNDATION.md`](../maintainers/plans/PLATFORM_FOUNDATION.md) **§4.0** priority ladder - Band 1 gate maintenance on every PR; Band 3 product work is **frozen** unless leadership reprioritizes (§6.3).
+**Maintenance queue (reference; the scope of an ordered campaign, roadmap, layer or module comes only from its spec in [`../maintainers/delivery-specifications/`](../maintainers/delivery-specifications/README.md), core Delivery specifications):** [`../maintainers/plans/PLATFORM_FOUNDATION.md`](../maintainers/plans/PLATFORM_FOUNDATION.md) **§4.0** priority ladder - Band 1 gate maintenance on every PR; Band 3 product work is **frozen** unless leadership reprioritizes (§6.3).
 
-| Goal | Read first | Command |
+| Goal | Reference (scope: the unit task or the delivery specification) | Command |
 |------|------------|---------|
 | New agent | [`../technical/guides/AGENT_CREATION_GUIDE.md`](../technical/guides/AGENT_CREATION_GUIDE.md) | `python -m intergrax.scaffold new-agent <name> --capability <cap>.<action>` |
 | New application host | [`../technical/guides/APPLICATION_CREATION_GUIDE.md`](../technical/guides/APPLICATION_CREATION_GUIDE.md) | `python -m intergrax.scaffold new-application <name>_application` |
@@ -157,7 +160,7 @@ Execution: [`UNIFIED_EXECUTION_ARCHITECTURE.md`](UNIFIED_EXECUTION_ARCHITECTURE.
 | Multi-layer feature | [`../capabilities/README.md`](../capabilities/README.md) | feature architecture → feature plan → affected domain pairs |
 | Harness health | [`../maintainers/plans/PLATFORM_FOUNDATION.md`](../maintainers/plans/PLATFORM_FOUNDATION.md) §6.1 | `uv run intergrax doctor --ci` · `uv run pytest -m gate -q` |
 
-**Work cycle:** strategy → architecture pair or feature pair → smallest domain-owned plan item → implement → gate green → update paired docs + journal if significant.
+**Work cycle:** scope (explicit unit task, or the delivery specification of a named campaign, roadmap, layer or module; core, Delivery specifications) → architecture pair or feature pair as reference → implement → gate green → update paired docs + journal if significant.
 
 ---
 

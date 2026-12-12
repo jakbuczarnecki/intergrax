@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from intergrax.context.contracts import ContextFragment, ContextFragmentSource
+from intergrax.contracts.data_classification import DataClassification
 from intergrax.llm.messages import ChatMessage
 from intergrax.runtime.nexus.context.context_compiler_models import (
     ContextCandidate,
@@ -62,6 +63,7 @@ def fragment_from_candidate(
         confidence_score=candidate.score,
         mandatory=candidate.mandatory,
         metadata=dict(message.metadata or {}),
+        sensitivity=DataClassification.INTERNAL,
     )
 
 

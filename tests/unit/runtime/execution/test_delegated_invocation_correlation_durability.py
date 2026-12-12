@@ -6,11 +6,14 @@ from __future__ import annotations
 
 import ast
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
+from intergrax.applications._shared.delegated_invocation_correlation_wiring import (
+    resolve_delegated_invocation_correlation_for_host,
+)
+from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.contracts.delegated_execution_invocation_binding import (
     DelegatedExecutionInvocationBinding,
     mint_delegated_execution_invocation_binding,
@@ -29,16 +32,13 @@ from intergrax.contracts.delegated_execution_provider import (
     digest_delegated_execution_payload,
     digest_delegated_execution_request,
 )
-from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
-from intergrax.applications._shared.delegated_invocation_correlation_wiring import (
-    resolve_delegated_invocation_correlation_for_host,
-)
 from intergrax.contracts.delegated_invocation_correlation import (
     DelegatedInvocationCorrelationCompositionError,
     DelegatedInvocationCorrelationConflictError,
     DelegatedInvocationCorrelationDurabilityMode,
     DelegatedInvocationCorrelationDurabilityPolicy,
     DelegatedInvocationCorrelationIntegrityError,
+    DelegatedInvocationCorrelationNotFoundError,
     DelegatedInvocationCorrelationPersistenceError,
     DelegatedInvocationCorrelationRecord,
     DelegatedInvocationCorrelationStore,
@@ -76,19 +76,12 @@ from intergrax.runtime.nexus.budget.budget_models import RunBudget
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_SERVICE_MODULE = (
-    _REPO_ROOT / "intergrax" / "runtime" / "execution" / "delegated_execution" / "service.py"
-)
+_SERVICE_MODULE = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "delegated_execution" / "service.py"
 _CORRELATION_SERVICE_MODULE = (
-    _REPO_ROOT
-    / "intergrax"
-    / "runtime"
-    / "execution"
-    / "delegated_execution"
-    / "correlation_service.py"
+    _REPO_ROOT / "intergrax" / "runtime" / "execution" / "delegated_execution" / "correlation_service.py"
 )
 _PROVIDER_CONTRACT = _REPO_ROOT / "intergrax" / "contracts" / "delegated_execution_provider.py"
-_T0 = datetime(2026, 9, 7, 8, 0, 0, tzinfo=timezone.utc)
+_T0 = datetime(2026, 9, 7, 8, 0, 0, tzinfo=UTC)
 _UNLIMITED_LEDGER = create_execution_budget_ledger(RunBudget())
 
 _POLICY_DISABLED = DelegatedInvocationCorrelationDurabilityPolicy(
@@ -169,6 +162,7 @@ class _RecordingProvider:
             ),
             provider_invocation=ProviderInvocation.model_validate(
                 {
+                    "tenant_id": "tenant-delegated",
                     "invocation_id": "inv-correlation-1",
                     "provider_id": self._provider_id,
                     "operation": request.operation.operation,
@@ -182,6 +176,7 @@ class _RecordingProvider:
             ),
             provider_outcome=ProviderInvocationOutcome.model_validate(
                 {
+                    "tenant_id": "tenant-delegated",
                     "invocation_id": "inv-correlation-1",
                     "status": ProviderInvocationStatus.SUCCEEDED,
                     "completed_at": "2026-09-07T08:00:01+00:00",
@@ -235,8 +230,10 @@ class CountingCorrelationStore(DelegatedInvocationCorrelationStore):
     def get_by_execution_id(
         self,
         execution_id,
+        *,
+        tenant_id: str,
     ) -> DelegatedInvocationCorrelationRecord | None:
-        return self._inner.get_by_execution_id(execution_id)
+        return self._inner.get_by_execution_id(execution_id, tenant_id=tenant_id)
 
 
 class FailingCorrelationStore(DelegatedInvocationCorrelationStore):
@@ -247,7 +244,7 @@ class FailingCorrelationStore(DelegatedInvocationCorrelationStore):
     def persist(self, record: DelegatedInvocationCorrelationRecord) -> None:
         raise DelegatedInvocationCorrelationPersistenceError("injected persistence failure")
 
-    def get_by_execution_id(self, execution_id):
+    def get_by_execution_id(self, execution_id, *, tenant_id: str):
         return None
 
 
@@ -262,7 +259,7 @@ class _RaisingCorrelationStore(DelegatedInvocationCorrelationStore):
     def persist(self, record: DelegatedInvocationCorrelationRecord) -> None:
         raise self._exc
 
-    def get_by_execution_id(self, execution_id):
+    def get_by_execution_id(self, execution_id, *, tenant_id: str):
         return None
 
 
@@ -279,7 +276,7 @@ class PluginCorrelationStore(DelegatedInvocationCorrelationStore):
     def persist(self, record: DelegatedInvocationCorrelationRecord) -> None:
         self._records[str(record.binding.execution_id)] = record
 
-    def get_by_execution_id(self, execution_id):
+    def get_by_execution_id(self, execution_id, *, tenant_id: str):
         return self._records.get(str(execution_id))
 
 
@@ -294,6 +291,7 @@ async def _run_under_root(
             outcome = await service.execute_delegated(
                 payload=request,
                 operation=_operation(),
+                tenant_id="tenant-delegated",
             )
             captured.append(outcome)
             if outcome.category is not DelegatedExecutionOutcomeCategory.SUCCESS:
@@ -326,6 +324,7 @@ def _sample_binding(execution_id: str | None = None) -> DelegatedExecutionInvoca
         budget=DelegatedExecutionBudgetProjection(
             allocation_mode=DelegatedExecutionBudgetMode.SHARED,
         ),
+        tenant_id="tenant-delegated",
     )
     request_digest = digest_delegated_execution_request(
         context=context,
@@ -334,6 +333,7 @@ def _sample_binding(execution_id: str | None = None) -> DelegatedExecutionInvoca
     )
     invocation = ProviderInvocation.model_validate(
         {
+            "tenant_id": "tenant-delegated",
             "invocation_id": "inv-sample",
             "provider_id": "recording_fake",
             "operation": operation.operation,
@@ -366,6 +366,7 @@ async def test_s2c_t1_persist_platform_issued_binding() -> None:
     child_id = outcome.invocation_binding.execution_id
     loaded = DelegatedInvocationCorrelationService(backend).load_binding_by_execution_id(
         child_id,
+        tenant_id="tenant-delegated",
     )
     assert loaded == outcome.invocation_binding
 
@@ -383,6 +384,7 @@ async def test_s2c_t2_lookup_by_execution_id() -> None:
     assert outcome.result is not None
     binding = DelegatedInvocationCorrelationService(backend).load_binding_by_execution_id(
         outcome.result.child_execution_id,
+        tenant_id="tenant-delegated",
     )
     assert binding.provider_invocation.invocation_id == "inv-correlation-1"
 
@@ -393,7 +395,7 @@ def test_s2c_t3_idempotent_same_write() -> None:
     binding = _sample_binding()
     service.persist_binding(binding)
     service.persist_binding(binding)
-    assert store.get_by_execution_id(binding.execution_id) is not None
+    assert store.get_by_execution_id(binding.execution_id, tenant_id="tenant-delegated") is not None
 
 
 def test_s2c_t4_conflicting_write() -> None:
@@ -412,9 +414,27 @@ def test_s2c_t4_conflicting_write() -> None:
         service.persist_binding(other)
 
 
-@pytest.mark.skip(reason="delegated correlation is execution-scoped; no tenant dimension in S2A")
-def test_s2c_t5_wrong_tenant() -> None:
-    ...
+def test_s2c_t5_wrong_tenant_reads_as_not_found() -> None:
+    """AFS-W3-18 / FRZ-TEN-10: a correlation of tenant A is invisible to tenant B (store and lookup)."""
+    store = InMemoryDelegatedInvocationCorrelationStore()
+    service = DelegatedInvocationCorrelationService(store)
+    binding = _sample_binding()
+    service.persist_binding(binding)
+
+    assert store.get_by_execution_id(binding.execution_id, tenant_id="tenant-delegated") is not None
+    assert store.get_by_execution_id(binding.execution_id, tenant_id="tenant-other") is None
+    with pytest.raises(DelegatedInvocationCorrelationNotFoundError):
+        service.load_binding_by_execution_id(binding.execution_id, tenant_id="tenant-other")
+
+
+@pytest.mark.parametrize("tenant", ["", "   "])
+def test_s2c_t5_blank_tenant_read_is_refused(tenant: str) -> None:
+    store = InMemoryDelegatedInvocationCorrelationStore()
+    binding = _sample_binding()
+    DelegatedInvocationCorrelationService(store).persist_binding(binding)
+
+    with pytest.raises(ValueError, match="tenant_id"):
+        store.get_by_execution_id(binding.execution_id, tenant_id=tenant)
 
 
 def test_s2c_t6_storage_corruption() -> None:
@@ -436,6 +456,7 @@ async def test_s2c_t7_restart_like_lookup() -> None:
     service_b = DelegatedInvocationCorrelationService(shared)
     recovered = service_b.load_binding_by_execution_id(
         outcome.invocation_binding.execution_id,
+        tenant_id="tenant-delegated",
     )
     assert recovered == outcome.invocation_binding
 
@@ -451,7 +472,7 @@ def test_s2c_t9_plugin_store() -> None:
     service = DelegatedInvocationCorrelationService(store)
     binding = _sample_binding()
     service.persist_binding(binding)
-    assert service.load_binding_by_execution_id(binding.execution_id) == binding
+    assert service.load_binding_by_execution_id(binding.execution_id, tenant_id="tenant-delegated") == binding
 
 
 def test_s2c_t10_no_concrete_vendor_import() -> None:
@@ -527,7 +548,7 @@ async def test_s2c_t17_persistence_failure_after_successful_binding() -> None:
 
 def test_s2c_optional_store_skips_persistence() -> None:
     store = CountingCorrelationStore()
-    service = delegated_execution_service(
+    delegated_execution_service(
         _RecordingProvider(),
         ledger=_UNLIMITED_LEDGER,
         correlation_durability_policy=_POLICY_DISABLED,
@@ -662,7 +683,9 @@ async def test_c1_t10_non_durable_test_mode_uses_in_memory() -> None:
     )
     outcome = await _run_under_root(service)
     assert outcome.invocation_binding is not None
-    assert backend.get_by_execution_id(outcome.invocation_binding.execution_id) is not None
+    assert (
+        backend.get_by_execution_id(outcome.invocation_binding.execution_id, tenant_id="tenant-delegated") is not None
+    )
 
 
 def test_c1_t11_wire_helper_without_durable_backend_fails() -> None:

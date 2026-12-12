@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, Optional
+from typing import Any
 
 from intergrax.runtime.nexus.tracing.trace_models import DiagnosticPayload
 
@@ -15,7 +15,7 @@ class PlannerStaticEnginePlanProducedDiagV1(DiagnosticPayload):
     fingerprint: str
 
     intent: str
-    next_step: Optional[str]
+    next_step: str | None
 
     ask_clarifying_question: bool
 
@@ -38,7 +38,7 @@ class PlannerStaticEnginePlanProducedDiagV1(DiagnosticPayload):
     def schema_id(cls) -> str:
         return "intergrax.diag.planner.static_engine_plan_produced"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "fingerprint": self.fingerprint,
             "intent": self.intent,

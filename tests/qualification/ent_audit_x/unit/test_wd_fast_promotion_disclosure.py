@@ -18,6 +18,7 @@ from intergrax.platform.enterprise_audit.contracts import (
     EnterpriseAuditExitCode,
     ManifestCheck,
 )
+from intergrax.platform.enterprise_audit.report import render_markdown
 from intergrax.platform.enterprise_audit.runner import EnterpriseAuditRunner
 from intergrax.platform.enterprise_audit.validators import validate_report_semantic_consistency
 
@@ -129,3 +130,14 @@ def test_wd_d06_promoted_report_passes_semantic_validation(monkeypatch: pytest.M
     assert report.status is AggregateAuditStatus.PASS
     path = out / "enterprise_audit_report.json"
     assert validate_report_semantic_consistency(path) == ()
+
+
+@pytest.mark.parametrize("mode", [AuditMode.FULL, AuditMode.FREEZE])
+def test_wd_d07_report_header_states_achieved_coverage(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, mode: AuditMode
+) -> None:
+    (report, manifest, _code), _out = _run(monkeypatch, tmp_path, mode=mode)
+    header = render_markdown(report, manifest).split("## Qualification limitations")[0]
+    assert f"- **Mode:** {mode.value}" in header
+    assert "- **Coverage achieved:** PARTIAL" in header
+    assert "- **Certifying run:** no" in header

@@ -1,0 +1,52 @@
+{
+  "head": "1759368be150cd02867eb84b93bdef625a204b19",
+  "instance": "ECS-S5-23",
+  "results": [
+    {
+      "finding": "EQOA-A2-027",
+      "observed": {
+        "lifecycle_defs_present": [
+          "disable_skill",
+          "remove_skill",
+          "upgrade_skill"
+        ],
+        "stale_doc_line_count": 2,
+        "stale_doc_lines": [
+          "docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md:537",
+          "docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md:2204"
+        ]
+      },
+      "probe": "host_lifecycle defines disable/remove/upgrade while docs still call them unsupported or untested",
+      "verdict": "SCOPE_NOTE_STALE"
+    },
+    {
+      "finding": "EQOA-A4-040",
+      "observed": {
+        "a4_040_result_record_files": [
+          "docs/project/maintainers/qualification/ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md",
+          "docs/project/maintainers/qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md",
+          "docs/project/maintainers/qualification/arch_freeze_program/rw_plan_binding_record/RW_PLAN_v13.md",
+          "docs/project/maintainers/qualification/arch_freeze_program/rw_plan_binding_record/RW_PLAN_v14.md",
+          "docs/project/maintainers/qualification/arch_freeze_program/rw_plan_binding_record/RW_PLAN_v15.md",
+          "docs/project/maintainers/qualification/arch_freeze_program/rw_plan_binding_record/RW_PLAN_v18.md",
+          "docs/project/maintainers/qualification/arch_freeze_program/rw_plan_binding_record/RW_PLAN_v19.md",
+          "docs/project/maintainers/qualification/arch_freeze_program/rw_plan_binding_record/RW_PLAN_v21.md",
+          "docs/project/maintainers/qualification/arch_freeze_program/rw_plan_binding_record/RW_PLAN_v6.md",
+          "docs/project/maintainers/qualification/arch_freeze_program/RW_TRAIN_STANDING_DELEGATION_RECORD.md"
+        ],
+        "direct_uvicorn_run_modules": [
+          "applications/attestation_demo/host/main.py",
+          "applications/intergrax_assistant_application/host/main.py",
+          "applications/lab_application/host/main.py",
+          "applications/poc_template_application/host/main.py"
+        ],
+        "run_hosted_application_modules": [
+          "applications/governed_contractor_application/hosting/__init__.py",
+          "applications/local_workspace_application/hosting/foreground.py"
+        ]
+      },
+      "probe": "application modules calling uvicorn.run directly; modules calling run_hosted_application; recorded A4-040 result",
+      "verdict": "CONFIRMED_DIRECT_UVICORN"
+    }
+  ]
+}

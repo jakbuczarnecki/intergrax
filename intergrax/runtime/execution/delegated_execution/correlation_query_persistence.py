@@ -18,6 +18,7 @@ from intergrax.contracts.delegated_invocation_correlation import (
     DelegatedInvocationCorrelationDurabilityMode,
     DelegatedInvocationCorrelationPersistenceError,
     DelegatedInvocationCorrelationRecord,
+    correlation_record_tenant_id,
 )
 from intergrax.contracts.execution_identity import ExecutionId
 from intergrax.integrations.contracts.document_store import (
@@ -27,10 +28,10 @@ from intergrax.integrations.contracts.document_store import (
     validate_document_query_limit,
 )
 from intergrax.runtime.execution.delegated_execution.correlation_persistence import (
-    InMemoryDelegatedInvocationCorrelationBackend,
-    InMemoryDelegatedInvocationCorrelationStore,
     _DOCUMENT_PARTITION,
     _QUERY_PERSISTED_AT,
+    InMemoryDelegatedInvocationCorrelationBackend,
+    InMemoryDelegatedInvocationCorrelationStore,
     _document_to_correlation,
 )
 from intergrax.runtime.execution.delegated_execution.correlation_query_cursor import (
@@ -55,6 +56,8 @@ def record_matches_query_filters(
     query: DelegatedInvocationCorrelationQuery,
 ) -> bool:
     binding = record.binding
+    if correlation_record_tenant_id(record) != query.tenant_id:
+        return False
     if query.parent_execution_id is not None:
         if binding.parent_execution_id != query.parent_execution_id:
             return False
@@ -153,22 +156,16 @@ class InMemoryDelegatedInvocationCorrelationQueryStore(
     ) -> DelegatedInvocationCorrelationQueryStorePage:
         validate_document_query_limit(query.page_size)
         candidates = [
-            record
-            for record in self._backend.snapshot_records()
-            if record_matches_query_filters(record, query)
+            record for record in self._backend.snapshot_records() if record_matches_query_filters(record, query)
         ]
         candidates.sort(key=correlation_query_order_key, reverse=True)
-        keyset_after: tuple[datetime, ExecutionId] | None = None
         if query.cursor is not None:
-            last_persisted_at, last_execution_id, _document_cursor = (
-                decode_delegated_correlation_query_cursor(
-                    codec=self._cursor_codec,
-                    query=query,
-                    cursor=query.cursor,
-                )
+            last_persisted_at, last_execution_id, _document_cursor = decode_delegated_correlation_query_cursor(
+                codec=self._cursor_codec,
+                query=query,
+                cursor=query.cursor,
             )
             if last_persisted_at is not None and last_execution_id is not None:
-                keyset_after = (last_persisted_at, last_execution_id)
                 candidates = [
                     record
                     for record in candidates
@@ -223,12 +220,10 @@ class DocumentStoreDelegatedInvocationCorrelationQueryStore(
         keyset_after: tuple[datetime, ExecutionId] | None = None
         backend_cursor: str | None = None
         if query.cursor is not None:
-            last_persisted_at, last_execution_id, backend_cursor = (
-                decode_delegated_correlation_query_cursor(
-                    codec=self._cursor_codec,
-                    query=query,
-                    cursor=query.cursor,
-                )
+            last_persisted_at, last_execution_id, backend_cursor = decode_delegated_correlation_query_cursor(
+                codec=self._cursor_codec,
+                query=query,
+                cursor=query.cursor,
             )
             if last_persisted_at is not None and last_execution_id is not None:
                 keyset_after = (last_persisted_at, last_execution_id)

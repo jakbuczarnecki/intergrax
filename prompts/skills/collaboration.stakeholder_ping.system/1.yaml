@@ -1,0 +1,19 @@
+id: collaboration.stakeholder_ping.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill collaboration.stakeholder_ping: Stakeholder outreach with CRM context, mail, and notify.
+        Tools of this skill: crm.get_account, collaboration.send_mail, notify.send. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - collaboration
+  description: "Pinned instruction of skill collaboration.stakeholder_ping"

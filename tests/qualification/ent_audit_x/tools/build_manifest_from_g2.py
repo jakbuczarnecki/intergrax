@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Build enterprise_audit_check_manifest.v1.json from Annex G2 (85 rows)."""
+"""Build enterprise_audit_check_manifest.v1.json from Annex G2 (91 rows)."""
 
 from __future__ import annotations
 
@@ -71,8 +71,8 @@ def main() -> None:
                 "category": _category(check_id),
             }
         )
-    if len(checks) != 85:
-        raise SystemExit(f"expected 85 checks, parsed {len(checks)}")
+    if len(checks) != 91:
+        raise SystemExit(f"expected 91 checks, parsed {len(checks)}")
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(
         json.dumps({"version": 1, "checks": checks}, indent=2) + "\n",

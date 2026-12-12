@@ -22,6 +22,7 @@ from intergrax.runtime.nexus.artifacts.in_memory_artifact_store import InMemoryA
 from intergrax.runtime.nexus.artifacts.models import Artifact
 from intergrax.runtime.nexus.artifacts.sqlite_artifact_store import SQLiteArtifactStore
 from intergrax.runtime.nexus.artifacts.store_base import ArtifactDeletionRefused, LegalHoldRecord
+from intergrax.utils.attribute_access import optional
 
 pytestmark = [pytest.mark.unit]
 
@@ -52,7 +53,7 @@ def _two_holders(store: InMemoryArtifactStore | SQLiteArtifactStore) -> None:
 
 
 def _holders(store: InMemoryArtifactStore | SQLiteArtifactStore) -> dict[str, str]:
-    reader: Callable[[str, str], tuple[LegalHoldRecord, ...]] | None = getattr(store, "legal_holds", None)
+    reader: Callable[[str, str], tuple[LegalHoldRecord, ...]] | None = optional(store, "legal_holds", None)
     assert reader is not None, "the store keeps no holder or reason per hold (F-D8-14)"
     return {record.placed_by: record.reason for record in reader(_TENANT, "art-1")}
 
@@ -126,7 +127,7 @@ def test_sup_14c_old_table_migrated_without_loss(tmp_path: Path) -> None:
 
 def test_sup_15a_audit_evidence_producer() -> None:
     store = InMemoryArtifactStore()
-    producer = getattr(retention, "produce_audit_evidence_artifact", None)
+    producer = optional(retention, "produce_audit_evidence_artifact", None)
     assert producer is not None, "no AUDIT_EVIDENCE producer exists (EX-D8-01)"
     stored = producer(
         store,
@@ -149,7 +150,7 @@ def test_sup_15b_production_requires_retention_composition() -> None:
     store = InMemoryArtifactStore()
     audit = GovernanceAuditRecorder(InMemoryGovernanceAuditSink())
     registry = TaskExecutionRegistry()
-    gate = getattr(retention, "require_retention_composition", None)
+    gate = optional(retention, "require_retention_composition", None)
     assert gate is not None, "no retention composition gate exists (EX-D8-01)"
 
     with pytest.raises(ValueError) as excinfo:

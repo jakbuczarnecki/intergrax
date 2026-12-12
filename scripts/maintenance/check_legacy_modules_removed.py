@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 REMOVED_MODULES = (
@@ -30,6 +29,8 @@ SCAN_ROOTS = (
     "intergrax/agents",
     "intergrax/applications",
     "intergrax/scaffold",
+    "intergrax/http_auth",
+    "intergrax/application_runtime_graph.py",
     "agents",
 )
 
@@ -53,9 +54,9 @@ def main() -> int:
 
     for root_name in SCAN_ROOTS:
         root = repo_root / root_name
-        if not root.is_dir():
+        if not root.exists():
             continue
-        for path in root.rglob("*.py"):
+        for path in (root,) if root.is_file() else root.rglob("*.py"):
             rel = path.relative_to(repo_root).as_posix()
             if _grandfathered(rel):
                 continue

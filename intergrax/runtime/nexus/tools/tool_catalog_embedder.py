@@ -13,7 +13,6 @@ from numpy.typing import NDArray
 from intergrax.rag.embedding.contracts.base_embedding_manager import BaseEmbeddingManager
 from intergrax.tools.core.contracts import ToolContract
 from intergrax.tools.registry import ToolRegistry
-from intergrax.tools.registry.runtime import RegisteredTool
 
 HARNESS_TOOL_CATALOG_COLLECTION = "__harness_tool_catalog__"
 

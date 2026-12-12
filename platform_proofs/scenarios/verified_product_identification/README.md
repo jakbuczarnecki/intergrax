@@ -213,12 +213,14 @@ Normal operators should **not** rebuild the 26.5M → 3.77M corpus or compute BG
 ### 1. Install data package
 
 ```bash
-# Local trusted mirror (dev/test) or HTTPS base when publication is approved:
-uv run python platform_proofs/scenarios/verified_product_identification/setup_data.py \
+# Local test fixture (dev/test): select its descriptor and version.
+export VPI_DATA_PACKAGE_DESCRIPTOR_PATH=platform_proofs/scenarios/verified_product_identification/data_package/fixtures/tiny_v1/package.json
+export VPI_DATA_PACKAGE_VERSION=tiny-1
+uv run python platform_proofs/scenarios/verified_product_identification/scripts/build/setup_data.py \
   --local-mirror platform_proofs/scenarios/verified_product_identification/data_package/fixtures/tiny_v1
 
-# Production (when VPI_DATA_PACKAGE_BASE_URL is configured):
-uv run python platform_proofs/scenarios/verified_product_identification/setup_data.py
+# Production (unset the two variables above; needs VPI_DATA_PACKAGE_BASE_URL):
+uv run python platform_proofs/scenarios/verified_product_identification/scripts/build/setup_data.py
 ```
 
 Installed layout defaults to `data_package/installed/` with dataset + embedding artifact paths consumed by bootstrap.
@@ -230,7 +232,7 @@ Environment overrides: `VPI_DATA_PACKAGE_INSTALL_DIR`, `VPI_DATA_PACKAGE_CACHE_D
 ### 2. Bootstrap storage
 
 ```bash
-uv run python platform_proofs/scenarios/verified_product_identification/bootstrap.py --mode verify --max-records 64
+uv run python platform_proofs/scenarios/verified_product_identification/scripts/operator/bootstrap.py --mode verify --max-records 64
 ```
 
 Bootstrap reads installed package paths automatically when present. It does **not** download data over the network.

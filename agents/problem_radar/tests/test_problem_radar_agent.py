@@ -2,17 +2,14 @@
 
 from __future__ import annotations
 
-import json
-
 import pytest
-
-from problem_radar.problem_radar_agent import ProblemRadarAgent
-from problem_radar.contract import build_agent_contract
-from problem_radar.schemas.output import ProblemRadarOutput
-from problem_radar.steps.domain import build_stub_problem_radar_output
 from intergrax.contracts.agent_run import AgentRunRequest, RequestIdentity
 from intergrax.contracts.agent_run_enums import AgentRunStatus
-from testing_support.builder import canonical_execution_identity_scope
+from intergrax.dev_support.execution_identity_scope import canonical_agent_run_smoke_scope
+
+from problem_radar.contract import build_agent_contract
+from problem_radar.problem_radar_agent import ProblemRadarAgent
+from problem_radar.steps.domain import build_stub_problem_radar_output
 
 
 @pytest.mark.unit
@@ -36,7 +33,7 @@ def test_contract_declares_canon_capabilities() -> None:
 async def test_problem_radar_agent_typed_run_smoke() -> None:
     agent = ProblemRadarAgent()
     contract = build_agent_contract()
-    with canonical_execution_identity_scope("agent-smoke"):
+    with canonical_agent_run_smoke_scope("agent-smoke", tenant_id="t1", principal_id="u1"):
         result = await agent.run(
             AgentRunRequest(
                 input="devtools CI pain",

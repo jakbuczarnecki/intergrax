@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict
+from typing import Any
 
 from intergrax.runtime.nexus.tracing.trace_models import DiagnosticPayload
 
@@ -27,5 +27,5 @@ class RuntimeStepStartedDiagV1(DiagnosticPayload):
     def schema_id(cls) -> str:
         return "intergrax.diag.runtime.step_started"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {"step_name": self.step_name}

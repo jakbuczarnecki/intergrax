@@ -4,9 +4,9 @@
 Usage (settings.json hooks)::
 
     python scripts/hooks/igx_read_guard.py            # PreToolUse on Read
-    python scripts/hooks/igx_read_guard.py epoch      # SessionStart(compact|resume), PostCompact
+    python scripts/hooks/igx_read_guard.py epoch      # manual epoch reset (SessionStart digest does it itself)
 
-Context epoch: advances on SessionStart(compact|resume) and PostCompact; a repeat is only a repeat
+Context epoch: advances on SessionStart(compact|resume); a repeat is only a repeat
 within one epoch. An identical retry immediately after a denial is allowed (insist). The ``auditor``
 role (``IGX_ROLE=auditor``) is exempt from the repeat rule. Files under ``tool-results/`` always
 count as large. ``IGX_HOOKS=off`` disables the guard.
@@ -48,32 +48,43 @@ def _is_large(path: Path, size: int) -> bool:
     return size > lib.MAX_BYTES or lib.count_lines(path) > lib.MAX_LINES
 
 
+def reset_epoch(session: str) -> None:
+    """Start a new context epoch for ``session`` (called by the SessionStart digest on compact and resume)."""
+    state = lib.load_state(session)
+    state["epoch"] = int(state.get("epoch", 0)) + 1
+    state["seen"], state["last_denied"] = {}, None
+    lib.save_state(session, state)
+
+
 def main(argv: list[str]) -> int:
+    _guard(argv, lib.load_input())
+    return 0
+
+
+def _guard(argv: list[str], data: dict) -> bool:
+    """Run the guard; ``True`` when it denied the read."""
     if lib.disabled():
-        return 0
-    data = lib.load_input()
+        return False
     session = str(data.get("session_id", ""))
     state = lib.load_state(session)
 
     if argv[1:2] == ["epoch"]:
-        state["epoch"] = int(state.get("epoch", 0)) + 1
-        state["seen"], state["last_denied"] = {}, None
-        lib.save_state(session, state)
-        return 0
+        reset_epoch(session)
+        return False
 
     if data.get("tool_name") != "Read":
-        return 0
+        return False
     args = data.get("tool_input") or {}
     raw = args.get("file_path")
     if not isinstance(raw, str) or not raw:
-        return 0
+        return False
     path = Path(raw)
     if path.suffix.lower() in _SKIP_SUFFIX:
-        return 0
+        return False
     try:
         st = path.stat()
     except OSError:
-        return 0
+        return False
     offset, limit = args.get("offset"), args.get("limit")
     ranged = offset is not None or limit is not None
     key = f"{path}|{offset}|{limit}"
@@ -94,12 +105,13 @@ def main(argv: list[str]) -> int:
         else:
             state["last_denied"] = key
             lib.save_state(session, state)
-            return lib.deny(reason)
+            lib.deny(reason)
+            return True
     else:
         state["last_denied"] = None
     state.setdefault("seen", {})[key] = fingerprint
     lib.save_state(session, state)
-    return 0
+    return False
 
 
 if __name__ == "__main__":

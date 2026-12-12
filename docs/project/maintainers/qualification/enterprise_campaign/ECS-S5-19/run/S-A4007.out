@@ -1,0 +1,7 @@
+intergrax/applications/_shared/agent_resolution.py:62:        module = importlib.import_module(module_path)
+intergrax/applications/_shared/agent_resolution.py:130:        contract_module = importlib.import_module(contract_module_name)
+intergrax/applications/_shared/import_allowlist.py:8:``importlib.import_module``. This module holds no platform constant: the permitted packages are
+intergrax/applications/_shared/mcp_import_guard.py:74:    from importlib import import_module
+intergrax/applications/_shared/mcp_import_guard.py:76:    module = import_module(import_path)
+intergrax/applications/_shared/migration_wiring.py:349:        module = importlib.import_module(manifest_module)
+intergrax/applications/_shared/wiring.py:84:        module = importlib.import_module(module_path)

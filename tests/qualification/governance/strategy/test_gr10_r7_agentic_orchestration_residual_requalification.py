@@ -8,7 +8,7 @@ import ast
 from pathlib import Path
 
 import pytest
-
+from intergrax.utils.attribute_access import optional
 from tests.qualification.governance.strategy.catalog import (
     GR10_AGENTIC_CAPABILITY_SEMANTICS,
     GR10_FINAL_CAPABILITY_MATRIX,
@@ -45,7 +45,7 @@ def _matrix_column(
     for row in semantics:  # type: ignore[union-attr]
         cap = row.capability
         expected = getter(cap)  # type: ignore[operator]
-        cell = getattr(matrix_by_cap[cap], column)
+        cell = optional(matrix_by_cap[cap], column)
         assert cell is expected, (cap, cell, expected)
 
 
@@ -76,9 +76,7 @@ def test_gr10_r7_no_historical_r3_defect_wording_in_catalog() -> None:
     for stale in ("historical R3 defect", "kernel policy_pre DENY"):
         assert stale not in source
 
-    policy_sem = next(
-        row for row in GR10_AGENTIC_CAPABILITY_SEMANTICS if row.capability == "Policy evaluation"
-    )
+    policy_sem = next(row for row in GR10_AGENTIC_CAPABILITY_SEMANTICS if row.capability == "Policy evaluation")
     assert policy_sem.applicability is Gr10Applicability.APPLICABLE
     assert policy_sem.coverage is Gr10CoverageStatus.QUALIFIED
     assert "GR-10-R3" in policy_sem.reason
@@ -92,11 +90,7 @@ def test_gr10_r7_no_historical_r3_defect_wording_in_catalog() -> None:
 
 
 def test_gr10_r7_agentic_partial_rows_have_precise_reasons() -> None:
-    partial = [
-        row
-        for row in GR10_AGENTIC_CAPABILITY_SEMANTICS
-        if row.coverage is Gr10CoverageStatus.PARTIAL
-    ]
+    partial = [row for row in GR10_AGENTIC_CAPABILITY_SEMANTICS if row.coverage is Gr10CoverageStatus.PARTIAL]
     assert {row.capability for row in partial} == {"Governance Evidence"}
     for row in partial:
         assert len(row.reason) > 40
@@ -106,9 +100,7 @@ def test_gr10_r7_agentic_partial_rows_have_precise_reasons() -> None:
 
 def test_gr10_r7_orchestration_partial_inventory() -> None:
     partial_caps = {
-        row.capability
-        for row in GR10_ORCHESTRATION_CAPABILITY_SEMANTICS
-        if row.coverage is Gr10CoverageStatus.PARTIAL
+        row.capability for row in GR10_ORCHESTRATION_CAPABILITY_SEMANTICS if row.coverage is Gr10CoverageStatus.PARTIAL
     }
     assert partial_caps == set()
 
@@ -145,7 +137,7 @@ def test_gr10_r7_nexus_finish_task_post_run_uses_active_run_id_ast() -> None:
 
 def test_gr10_r7_host_task_does_not_wire_inference_at_root() -> None:
     source = _HOST_TASK.read_text(encoding="utf-8-sig")
-    tree = ast.parse(source, filename=str(_HOST_TASK))
+    tree = ast.parse(source, filename=str(_HOST_TASK))  # noqa: F841
     assert "inference_executor" not in source
 
 

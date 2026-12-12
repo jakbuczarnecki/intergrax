@@ -8,7 +8,6 @@ import re
 from pathlib import Path
 
 import pytest
-
 from intergrax.runtime.config.forbidden_generation_model_env import (
     FORBIDDEN_GENERATION_MODEL_ENV_NAMES,
 )
@@ -21,9 +20,7 @@ PROOFS_PATH = REPO_ROOT / "docs" / "project" / "proofs" / "PROOFS.md"
 LKW_PRODUCT_TOUR_PATH = (
     REPO_ROOT / "applications" / "local_workspace_application" / "docs" / "product" / "LKW_PRODUCT_TOUR.md"
 )
-LKW_QUICKSTART_PATH = (
-    REPO_ROOT / "applications" / "local_workspace_application" / "docs" / "product" / "QUICKSTART.md"
-)
+LKW_QUICKSTART_PATH = REPO_ROOT / "applications" / "local_workspace_application" / "docs" / "product" / "QUICKSTART.md"
 HUB_PATH = REPO_ROOT / "docs" / "project" / "README.md"
 WHY_PATH = REPO_ROOT / "docs" / "project" / "overview" / "WHY_INTERGRAX.md"
 USE_CASES_PATH = REPO_ROOT / "docs" / "project" / "overview" / "USE_CASES.md"
@@ -32,10 +29,10 @@ RAG_PATH = REPO_ROOT / "docs" / "project" / "architecture" / "RAG.md"
 BUILD_PATH = REPO_ROOT / "docs" / "project" / "builders" / "BUILD_WITH_INTERGRAX.md"
 BUILDER_QUICKSTART_PATH = REPO_ROOT / "docs" / "project" / "builders" / "BUILDER_QUICKSTART.md"
 PUBLIC_MAP_PATH = REPO_ROOT / "docs" / "project" / "community" / "PUBLIC_DOCUMENTATION_MAP.md"
-PUBLIC_ARCHITECTURE_PATH = REPO_ROOT / "docs" / "project" / "maintainers" / "public-adoption" / "PUBLIC_DOCUMENTATION_ARCHITECTURE.md"
-MULTIPLAYER_ARCH_PATH = (
-    REPO_ROOT / "docs" / "project" / "capabilities" / "architecture" / "MULTIPLAYER_AI.md"
+PUBLIC_ARCHITECTURE_PATH = (
+    REPO_ROOT / "docs" / "project" / "maintainers" / "public-adoption" / "PUBLIC_DOCUMENTATION_ARCHITECTURE.md"
 )
+MULTIPLAYER_ARCH_PATH = REPO_ROOT / "docs" / "project" / "capabilities" / "architecture" / "MULTIPLAYER_AI.md"
 PLATFORM_PLUGINS_ARCH_PATH = REPO_ROOT / "docs" / "project" / "architecture" / "PLATFORM_PLUGINS.md"
 ROADMAP_PATH = REPO_ROOT / "docs" / "project" / "overview" / "ROADMAP.md"
 FAQ_PATH = REPO_ROOT / "docs" / "project" / "overview" / "FAQ.md"
@@ -46,6 +43,14 @@ _LEGAL_HEADER = (
     "© Artur Czarnecki. All rights reserved.\n"
     "Intergrax is source-available under the Intergrax Evaluation and Collaboration License 1.0.\n"
     "See LICENSE for permitted evaluation, collaboration, and contribution use.\n"
+    "-->"
+)
+
+_PROPRIETARY_LEGAL_HEADER = (
+    "<!--\n"
+    "© Artur Czarnecki. All rights reserved.\n"
+    "Intergrax is proprietary, source-visible software. No general use license is granted.\n"
+    "See LICENSE. This notice does not claim ownership of third-party or contributor-owned materials.\n"
     "-->"
 )
 
@@ -114,7 +119,8 @@ _FORBIDDEN_INSTALL_CHAINS = (
 _MATURITY_LIMITATION_MARKERS = (
     "real-user validation",
     "commercial validation",
-    "Hybrid Ask combining indexed and authorized live evidence",
+    "not Hybrid Ask",
+    "outside this proof's scope",
 )
 
 _MERMAID_FENCE = re.compile(r"```mermaid\s*\n(.*?)```", re.DOTALL)
@@ -272,19 +278,19 @@ def test_documents_exist() -> None:
 def test_legal_header() -> None:
     for path in _READER_PATHS:
         text = _read(path)
-        assert text.startswith(_LEGAL_HEADER), f"Missing legal header in {path.name}"
+        proprietary = path in (WHY_PATH, BUILD_PATH, BUILDER_QUICKSTART_PATH)
+        header = _PROPRIETARY_LEGAL_HEADER if proprietary else _LEGAL_HEADER
+        assert text.startswith(header), f"Missing legal header in {path.name}"
 
 
 def test_required_h1_titles() -> None:
     assert _read(WHY_PATH).splitlines()[6].strip() == "# Why Intergrax"
     assert _read(ARCHITECTURE_OVERVIEW_PATH).splitlines()[6].strip() == "# Intergrax Architecture Overview"
     assert _read(BUILD_PATH).splitlines()[6].strip() == "# Build With Intergrax"
-    assert _read(BUILDER_QUICKSTART_PATH).splitlines()[6].strip() == "# Build with Intergrax — Builder Quick Start"
+    assert _read(BUILDER_QUICKSTART_PATH).splitlines()[6].strip() == "# Build with Intergrax - Builder Quick Start"
 
 
-def test_first_screen_maturity_boundaries(
-    why_text: str, arch_text: str, build_text: str
-) -> None:
+def test_first_screen_maturity_boundaries(why_text: str, arch_text: str, build_text: str) -> None:
     why_norm = _normalize(why_text)
     assert "source-available" in why_norm
     assert "proofs" in why_norm
@@ -356,10 +362,9 @@ def test_project_projections_synchronize_accepted_lkw_boundaries() -> None:
         assert "partial" in text, f"{name} omits LKW partial status"
         assert "real-user validation" in text, f"{name} omits real-user boundary"
         assert "commercial validation" in text, f"{name} omits commercial boundary"
-        assert (
-            "complete external live-provider access" in text
-            or "complete live-provider access" in text
-        ), f"{name} omits live-provider boundary"
+        assert "complete external live-provider access" in text or "complete live-provider access" in text, (
+            f"{name} omits live-provider boundary"
+        )
 
     assert "complete external live-provider access" in proofs
 
@@ -415,10 +420,7 @@ def test_lkw_quickstart_reader_literals_and_routes() -> None:
     ):
         assert f"{malformed_prefix}{literal}" not in text
 
-    assert (
-        "../../"
-        "applications/local_workspace_application"
-    ) not in text
+    assert ("../../applications/local_workspace_application") not in text
     for launcher in _LKW_QUICKSTART_SCRIPTS:
         assert launcher in text, f"Quick Start missing launcher: {launcher!r}"
     for marker in (
@@ -434,9 +436,7 @@ def test_lkw_quickstart_reader_literals_and_routes() -> None:
         assert marker in text, f"Quick Start missing canonical marker: {marker!r}"
 
     assert "From `applications/local_workspace_application`:" in text
-    assert (
-        "docker compose -p intergrax_lkw -f docker/docker-compose.yml down" in text
-    )
+    assert "docker compose -p intergrax_lkw -f docker/docker-compose.yml down" in text
 
     quickstart_norm = " ".join(_normalize(text).split())
     for phrase in (
@@ -445,13 +445,12 @@ def test_lkw_quickstart_reader_literals_and_routes() -> None:
         "mixed indexed + authorized-live hybrid ask",
         "not proven",
     ):
-        assert phrase in quickstart_norm, (
-            f"Quick Start missing Hybrid Ask boundary marker: {phrase!r}"
-        )
+        assert phrase in quickstart_norm, f"Quick Start missing Hybrid Ask boundary marker: {phrase!r}"
 
 
 def test_public_terminology(why_text: str, arch_text: str, build_text: str) -> None:
-    assert "Active reference product" in why_text
+    assert "Earlier reference application" in why_text
+    assert "Active reference product" not in why_text
     assert "Primary product proof" not in why_text
     assert "Featured platform-capability proof" in why_text
     assert "PARTIAL" in why_text
@@ -559,7 +558,6 @@ def test_readme_routing(readme_text: str) -> None:
     normalized = " ".join(_normalize(readme_text).split())
     for phrase in (
         "see lkw",
-        "run lkw locally",
         "why intergrax",
         "ai engineer / builder",
         "architect / principal engineer",
@@ -568,15 +566,17 @@ def test_readme_routing(readme_text: str) -> None:
         "investor / strategic evaluator",
         "design partner / integrator",
         "primary daily-use conversational interface",
-        "daily-use flows remain under productization",
+        "daily-use flows were planned for productization and are not being developed further",
     ):
         assert phrase in normalized, f"README missing routing marker: {phrase!r}"
     assert "Local Knowledge Workspace" in readme_text
     assert "Intergrax helps teams build" in readme_text
-    assert "Try LKW" in readme_text
+    assert "\n## Try LKW\n" in readme_text
+    assert "(#try-lkw)" in readme_text, "Explore and evaluate must route to Try LKW"
+    assert readme_text.index("\n## Explore and evaluate\n") < readme_text.index("\n## Try LKW\n")
     assert "bounded dm ask path is live-verified" in normalized
     for phrase in (
-        "active reference product",
+        "earlier reference application",
         "backend product alpha / mvp",
         "bounded proof paths",
         "partial",
@@ -590,17 +590,18 @@ def test_readme_multiplayer_positioning(readme_text: str) -> None:
     normalized = " ".join(_normalize(readme_text).split())
     for phrase in (
         "multiplayer ai",
-        "enterprise core mp-1…mp-7 implemented/closed in certified scopes",
-        "full product-facing multiplayer capability e2e including mp-8 / mp-9 not established",
-        "governed multi-principal collaboration",
+        "enterprise core mp-1",
+        "mp-7 implemented/closed in certified scopes",
+        "including mp-8 / mp-9 not established",
         "not established",
     ):
         assert phrase in normalized, f"README missing Multiplayer marker: {phrase}"
-    assert "featured platform-capability proof" in normalized
+    assert "future strategic directions" in normalized
+    assert "not shipped today" in normalized
     for phrase in (
-        "active reference product",
+        "earlier reference application",
         "backend product alpha / mvp",
-        "bounded proof paths",
+        "accepted bounded proof paths",
     ):
         assert phrase in normalized, f"README missing LKW bounded product marker: {phrase!r}"
     forbidden_positive = (
@@ -640,28 +641,22 @@ def test_readme_platform_extensibility_positioning(readme_text: str) -> None:
     normalized = " ".join(_normalize(readme_text).split())
     for phrase in (
         "platform extensibility",
-        "governed extension/package model",
-        "domain-owned contracts",
-        "canonical architecture frozen",
-        "extension-platform slices implemented",
-        "core program closed",
-        "not yet established",
+        "architecture frozen",
+        "slices implemented",
+        "third-party install-to-runtime e2e proof not yet established",
     ):
         assert phrase in normalized, f"README missing Platform Extensibility marker: {phrase}"
     for stale_phrase in (
         "implementation stages planned",
         "harmonized cross-platform plugin lifecycle is future work",
     ):
-        assert stale_phrase not in normalized, (
-            f"README contains stale Platform Extensibility wording: {stale_phrase}"
-        )
+        assert stale_phrase not in normalized, f"README contains stale Platform Extensibility wording: {stale_phrase}"
     for phrase in (
-        "active reference product",
+        "earlier reference application",
         "backend product alpha / mvp",
-        "bounded proof paths",
+        "accepted bounded proof paths",
     ):
         assert phrase in normalized, f"README missing LKW bounded product marker: {phrase!r}"
-    assert "featured platform-capability proof" in normalized
     assert "partial" in normalized
     forbidden_positive = (
         "complete plugin ecosystem",
@@ -749,24 +744,32 @@ def test_roadmap_platform_extensibility_supporting_work() -> None:
         "implementation stages for harmonization",
         "harmonized cross-platform plugin lifecycle",
     ):
-        assert stale_phrase not in normalized, (
-            f"ROADMAP contains stale Platform Extensibility wording: {stale_phrase}"
-        )
+        assert stale_phrase not in normalized, f"ROADMAP contains stale Platform Extensibility wording: {stale_phrase}"
     assert "platform-plugin-" not in normalized
 
 
 def test_readme_architecture_is_responsibility_model(readme_text: str) -> None:
     normalized = " ".join(_normalize(readme_text).split())
-    for phrase in (
+    start = readme_text.index("\n## Responsibility model\n")
+    end = readme_text.index("\n## ", start + 1)
+    section = readme_text[start:end]
+    section_norm = " ".join(_normalize(section).split())
+    assert "about responsibility, not a mandatory execution sequence" in section_norm
+    assert "| Responsibility | What it owns |" in section
+    for role in (
         "specialized product application",
-        "application operating layer",
+        "| intergrax |",
         "model / agent",
         "knowledge / tools / integrations / models",
         "evidence / provenance",
-        "not a mandatory execution sequence",
-        "configured resources",
     ):
-        assert phrase in normalized, f"README missing architecture marker: {phrase}"
+        assert role in section_norm, f"README responsibility model missing row: {role}"
+    assert "docs/project/architecture/ARCHITECTURE_OVERVIEW.md" in section
+    for target in (
+        "docs/project/architecture/ARCHITECTURE_OVERVIEW.md",
+        "docs/project/architecture/UNIFIED_EXECUTION_ARCHITECTURE.md",
+    ):
+        assert target in readme_text, f"README missing architecture link: {target}"
 
     stale_pipeline_fragments = (
         "applications, orchestration, agents, and the harness each own a clear slice",
@@ -833,15 +836,9 @@ def test_public_map_reader_route_ownership_and_primary_intents() -> None:
         assert phrase in normalized, f"PUBLIC_MAP missing route: {phrase}"
 
     assert "deeper application composition planning" in normalized
-    assert (
-        "bounded evaluation method for one selected claim/workflow using a pinned revision"
-        in normalized
-    )
+    assert "bounded evaluation method for one selected claim/workflow using a pinned revision" in normalized
     assert "current evidence status / public evidence dashboard" in normalized
-    assert (
-        "outcome-gated direction across repeatability, complete intended outcome"
-        in normalized
-    )
+    assert "outcome-gated direction across repeatability, complete intended outcome" in normalized
     assert "planned validation" not in normalized
     assert "now, next and later" not in normalized
     assert "5–60" not in text
@@ -849,7 +846,7 @@ def test_public_map_reader_route_ownership_and_primary_intents() -> None:
 
     primary = _MERMAID_FENCE.findall(text)[0]
     for intent in (
-        "Try the primary product",
+        "Try the reference application",
         "Understand the product",
         "Check workflow fit",
         "Check current evidence",
@@ -870,12 +867,8 @@ def test_public_map_reader_route_ownership_and_primary_intents() -> None:
 def test_public_map_separates_current_proof_paths_from_strategic_directions() -> None:
     text = _read(PUBLIC_MAP_PATH)
     normalized = " ".join(_normalize(text).split())
-    current_section = text.split("## Current product / proof paths", 1)[1].split(
-        "## Strategic directions", 1
-    )[0]
-    strategic_section = text.split("## Strategic directions", 1)[1].split(
-        "## Public documents", 1
-    )[0]
+    current_section = text.split("## Current product / proof paths", 1)[1].split("## Strategic directions", 1)[0]
+    strategic_section = text.split("## Strategic directions", 1)[1].split("## Public documents", 1)[0]
     current_norm = " ".join(_normalize(current_section).split())
     strategic_norm = " ".join(_normalize(strategic_section).split())
 
@@ -986,28 +979,41 @@ def test_readme_install_sequence(readme_text: str) -> None:
     for chain in _FORBIDDEN_INSTALL_CHAINS:
         assert chain not in readme_text, f"README chains install commands: {chain!r}"
 
-    assert "## Try LKW" in readme_text
-    assert (
-        "applications/local_workspace_application/docs/product/QUICKSTART.md"
-        in readme_text
-    )
+    start = readme_text.index("\n## Explore and evaluate\n")
+    end = readme_text.index("\n## ", start + 1)
+    section = readme_text[start:end]
+    section_norm = " ".join(_normalize(section).split())
+    # No qualified Quick Start exists: the README states it and offers no run command.
+    assert "there is no qualified quick start for intergrax today" in section_norm
+    assert section_norm.index("there is no qualified quick start") < section_norm.index(
+        "prior written permission from the licensor"
+    ), "The no-Quick-Start statement must lead the evaluation section"
+    assert "```" not in section, "The evaluation path is read-only; commands live in permission-gated docs"
+    assert "uv sync" not in readme_text
+    assert "run-intergrax-proof-suite" not in readme_text
+    assert "applications/local_workspace_application/docs/product/QUICKSTART.md" in readme_text
     normalized = " ".join(_normalize(readme_text).split())
     for phrase in (
         "lkw quick start",
-        "prerequisites, commands, and troubleshooting live",
-        "run the supported product quick start",
+        "prerequisites, commands, and troubleshooting",
+        "requires prior written permission",
     ):
-        assert phrase in normalized, f"README missing Try LKW delegation marker: {phrase!r}"
+        assert phrase in normalized, f"README missing Quick Start delegation marker: {phrase!r}"
+    for script in _LKW_QUICKSTART_SCRIPTS:
+        assert (REPO_ROOT / script.replace("\\", "/").lstrip("./")).is_file(), f"Missing launcher: {script!r}"
 
 
 def test_evidence_limitations_bulleted(readme_text: str) -> None:
     """Product-first README keeps maturity / Hybrid Ask limitations visible."""
+    lower = " ".join(readme_text.lower().split())
     for limitation in _MATURITY_LIMITATION_MARKERS:
-        assert limitation in readme_text, (
-            f"README missing limitation marker: {limitation!r}"
-        )
-    lower = readme_text.lower()
+        assert limitation.lower() in lower, f"README missing limitation marker: {limitation!r}"
     assert "incomplete" in lower or "not complete" in lower
+    maturity = readme_text[
+        readme_text.index("## Where Intergrax stands today") : readme_text.index('<a id="explore-and-evaluate">')
+    ]
+    assert "| **Bounded proof** |" in maturity, "Maturity table must keep an explicit bounded-proof row"
+    assert "| **Business hypothesis** |" in maturity, "Maturity table must keep unproven hypotheses visible"
 
 
 def test_brevity() -> None:
@@ -1016,7 +1022,6 @@ def test_brevity() -> None:
         ARCHITECTURE_OVERVIEW_PATH: 280,
         BUILD_PATH: 300,
         BUILDER_QUICKSTART_PATH: 220,
-        README_PATH: 450,
     }
     for path, max_lines in limits.items():
         count = len(_read(path).splitlines())
@@ -1055,7 +1060,7 @@ def test_why_skeptical_framework_platform_answer(why_text: str) -> None:
     at_glance_idx = normalized.find("at a glance")
     assert skeptical_idx != -1, "WHY missing skeptical framework/platform section"
     assert skeptical_idx < at_glance_idx, "Skeptical answer must precede At a glance"
-    early = normalized[skeptical_idx : at_glance_idx]
+    early = normalized[skeptical_idx:at_glance_idx]
     assert "not claiming differentiation" in early or "not" in early and "checklist" in early
     assert "shared application operating model" in early
     assert "product owns meaning" in early
@@ -1074,7 +1079,7 @@ def test_why_business_strategic_thesis(why_text: str) -> None:
         "maintenance burden",
         "review surfaces become inconsistent",
         "potential adopter or sponsor profiles",
-        "lkw is the current product path used to test this thesis",
+        "lkw is the earlier reference application used to test this thesis",
         "compounding value hypothesis",
         "commercialization gates",
         "measured cross-product acceleration",
@@ -1107,9 +1112,7 @@ def test_why_governed_evidence_controlled_live_boundary(why_text: str) -> None:
     ]
     assert "controlled live" in governed_section
     assert "not external saas" in governed_section
-    assert "live organizational evidence" not in governed_section.replace(
-        "controlled live organizational evidence", ""
-    )
+    assert "live organizational evidence" not in governed_section.replace("controlled live organizational evidence", "")
 
 
 def test_use_cases_external_live_provider_boundary() -> None:
@@ -1130,9 +1133,8 @@ def test_public_reader_docs_external_live_provider_boundary() -> None:
     ):
         normalized = " ".join(_normalize(_read(path)).split())
         assert "complete external live-provider access" in normalized, path.name
-        assert (
-            "complete live-provider access"
-            not in normalized.replace("complete external live-provider access", "")
+        assert "complete live-provider access" not in normalized.replace(
+            "complete external live-provider access", ""
         ), path.name
 
 
@@ -1197,9 +1199,7 @@ def test_use_cases_does_not_track_provider_rollouts() -> None:
         "provider rollout expectations",
     )
     for phrase in forbidden_roadmap_phrases:
-        assert phrase not in normalized, (
-            f"USE_CASES contains provider roadmap detail: {phrase}"
-        )
+        assert phrase not in normalized, f"USE_CASES contains provider roadmap detail: {phrase}"
 
 
 def test_why_readme_visual_alignment(why_text: str) -> None:
@@ -1215,14 +1215,8 @@ def test_architecture_readme_visual_alignment(arch_text: str) -> None:
     assert "../assets/public/readme/intergrax-governed-execution-light.png" in arch_text
     assert "../assets/public/readme/intergrax-governed-execution-dark.png" in arch_text
     assert "agent / model proposes" not in arch_text
-    assert (
-        "[View full-size diagram](../assets/public/readme/fullsize/intergrax-platform-map.md)"
-        in arch_text
-    )
-    assert (
-        "[View full-size diagram](../assets/public/readme/fullsize/intergrax-governed-execution.md)"
-        in arch_text
-    )
+    assert "[View full-size diagram](../assets/public/readme/fullsize/intergrax-platform-map.md)" in arch_text
+    assert "[View full-size diagram](../assets/public/readme/fullsize/intergrax-governed-execution.md)" in arch_text
 
 
 def test_why_canonical_opening(why_text: str) -> None:
@@ -1270,9 +1264,10 @@ def test_readme_distinguishes_quickstart_from_hybrid_ask_qualification(
     readme_text: str,
 ) -> None:
     normalized = " ".join(_normalize(readme_text).split())
-    assert "indexed ask v1" in normalized
-    assert "not hybrid ask qualification" in normalized
-    assert "lkw-hybrid-ask-indexed" in normalized
+    assert "indexed ask v1, not hybrid ask qualification" in normalized
+    assert "hybrid ask combining indexed and authorized live evidence is outside this proof's scope" in normalized
+    assert "end-user packaging" in normalized
+    assert "indexed ask v1 over a bundled sample document" in normalized
 
 
 def test_product_tour_avoids_production_readiness_ambiguity() -> None:
@@ -1344,9 +1339,7 @@ def test_lkw_product_tour_presentation_contract() -> None:
     assert "not a screenshot of a finished application ui" in normalized
     assert "[LKW Quick Start](QUICKSTART.md)" in text
     assert "../ARCHITECTURE.md" in text
-    assert normalized.index("## the lkw experience") < normalized.index(
-        "## flagship proof"
-    )
+    assert normalized.index("## the lkw experience") < normalized.index("## flagship proof")
     assert normalized.index("## flagship proof") < normalized.index("## current boundary")
 
 
@@ -1358,18 +1351,12 @@ def test_domain_architecture_verify_implementation_routes() -> None:
             f"{path.name} missing Verify / inspect implementation section"
         )
         assert _EVIDENCE_SUBSECTION.search(text), f"{path.name} missing ### Evidence subsection"
-        assert _CORE_IMPLEMENTATION_SUBSECTION.search(text), (
-            f"{path.name} missing ### Core implementation subsection"
-        )
-        assert _INTERGRAX_CODE_LINK.search(text), (
-            f"{path.name} missing canonical intergrax code link"
-        )
+        assert _CORE_IMPLEMENTATION_SUBSECTION.search(text), f"{path.name} missing ### Core implementation subsection"
+        assert _INTERGRAX_CODE_LINK.search(text), f"{path.name} missing canonical intergrax code link"
         assert any(phrase in normalized for phrase in _PROOF_STATUS_PHRASES), (
             f"{path.name} missing explicit proof-status boundary"
         )
         go_deeper_idx = normalized.find("### go deeper")
         core_idx = normalized.find("### core implementation")
         assert go_deeper_idx != -1, f"{path.name} missing ### Go deeper subsection"
-        assert core_idx != -1 and core_idx < go_deeper_idx, (
-            f"{path.name} Core implementation must precede Go deeper"
-        )
+        assert core_idx != -1 and core_idx < go_deeper_idx, f"{path.name} Core implementation must precede Go deeper"

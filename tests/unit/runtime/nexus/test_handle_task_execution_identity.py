@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 from intergrax.applications._shared.scenario_runtime_baseline import (
     ScenarioExecutionRequest,
@@ -362,10 +364,13 @@ async def test_execute_scenario_task_reaches_graph_executor_with_execution_id(
         del env
         return agent_override or adapter
 
-    monkeypatch.setattr(
-        "intergrax.applications._shared.llm_resolver.resolve_llm_adapter",
-        _resolve,
-    )
+    # The lab profile names a real local provider; both resolution seams (required and
+    # optional, the latter used by RAG memory wiring) must stay on the fake adapter.
+    for resolver_name in ("resolve_llm_adapter", "resolve_optional_llm_adapter"):
+        monkeypatch.setattr(
+            f"intergrax.applications._shared.llm_resolver.{resolver_name}",
+            _resolve,
+        )
 
     from intergrax.applications.contracts.environment_profile import (
         ApplicationEnvironmentProfile,
@@ -379,7 +384,7 @@ async def test_execute_scenario_task_reaches_graph_executor_with_execution_id(
         name="Scenario Platform 5D",
         route_prefix="/v1/scenario_platform_5d",
         env_prefix="SCENARIO_PLATFORM_5D_",
-        agents=[AgentBinding.mount(EchoAgent, contract_id="echo", capabilities=["echo.basic"])],
+        agents=[AgentBinding.mount(EchoAgent, contract_id="echo", capabilities=["echo.basic", "echo.pipeline"])],
         environment=environment,
     )
     path = Path(str(tmp_path))
@@ -393,20 +398,24 @@ async def test_execute_scenario_task_reaches_graph_executor_with_execution_id(
         use_in_memory_trace=True,
     )
     seen: dict[str, ExecutionId | None] = {}
-    original_execute = composition.orchestration.orchestration_backend_for_host_wiring()._graph_executor.execute
+    from intergrax.runtime.nexus.execution.graph_executor import GraphExecutor
 
-    async def _spy_execute(*args: object, **kwargs: object) -> object:
+    original_execute = GraphExecutor.execute
+
+    async def _spy_execute(self: GraphExecutor, *args: Any, **kwargs: Any) -> object:
         seen["execution_id"] = peek_active_execution_id()
-        return await original_execute(*args, **kwargs)
+        return await original_execute(self, *args, **kwargs)
 
-    composition.orchestration.orchestration_backend_for_host_wiring()._graph_executor.execute = _spy_execute  # type: ignore[method-assign]
+    # Class-level spy: the scenario composition does not expose the orchestration backend.
+    # Only orchestration capabilities (".pipeline" suffix or declared triggers) route to it.
+    monkeypatch.setattr(GraphExecutor, "execute", _spy_execute)
 
     result = await execute_scenario_task(
         composition,
         ScenarioExecutionRequest(
             tenant_id="scenario-platform-5d",
             message="hello",
-            capability="echo.basic",
+            capability="echo.pipeline",
             task_id=mint_task_id(),
         ),
     )

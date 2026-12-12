@@ -1,0 +1,19 @@
+id: memory.task_scratchpad.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill memory.task_scratchpad: Task-scoped key-value scratchpad for multi-step agent continuity.
+        Tools of this skill: memory.read, memory.write, memory.list_keys. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - memory
+  description: "Pinned instruction of skill memory.task_scratchpad"

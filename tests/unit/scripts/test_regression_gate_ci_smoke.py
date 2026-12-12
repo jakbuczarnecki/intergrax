@@ -51,3 +51,18 @@ def test_fast_push_steps_have_no_pytest() -> None:
     assert len(steps) == 5
     names = " ".join(step.name for step in steps)
     assert "smoke unit tests" not in names.lower()
+
+
+def _gate_command() -> list[str]:
+    from run_regression_gate_ci import _gate_tests_job
+
+    (step,) = (s for s in _gate_tests_job().steps if s.name == "Full unit regression gate")
+    return list(step.command)
+
+
+def test_full_gate_uses_xdist_only_in_ci(monkeypatch) -> None:  # noqa: ANN001
+    monkeypatch.delenv("CI", raising=False)
+    local = _gate_command()
+    assert "-n" not in local and "gate and not no_ci" in local  # the test budget forbids xdist for local runs
+    monkeypatch.setenv("CI", "true")
+    assert _gate_command()[_gate_command().index("-n") + 1] == "auto"

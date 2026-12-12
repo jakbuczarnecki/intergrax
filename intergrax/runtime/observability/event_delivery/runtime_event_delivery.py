@@ -9,11 +9,11 @@ from intergrax.contracts.event_delivery import (
     CriticalEventKind,
     DeliverableEvent,
     EventPriority,
+    ObservabilityExportPayload,
     ObservabilityExportSafeAttribute,
     classify_kind_string,
     make_deliverable_event,
     make_observability_export_payload,
-    ObservabilityExportPayload,
 )
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.runtime.observability.runtime_event_export_mapping import (
@@ -79,21 +79,19 @@ _RUNTIME_EVENT_DELIVERY_PRIORITY: dict[RuntimeEventType, EventPriority] = {
     RuntimeEventType.RUNTIME_HANDLER_FAILED: EventPriority.IMPORTANT,
     RuntimeEventType.LLM_CALL: EventPriority.IMPORTANT,
     RuntimeEventType.POLICY_DECISION: EventPriority.CRITICAL,
+    RuntimeEventType.POLICY_ENFORCEMENT_AUDIT: EventPriority.CRITICAL,
     RuntimeEventType.GRAPH_BACKPRESSURE: EventPriority.IMPORTANT,
     RuntimeEventType.GUARDRAIL_BLOCKED: EventPriority.IMPORTANT,
     RuntimeEventType.BUDGET_THRESHOLD: EventPriority.IMPORTANT,
     RuntimeEventType.BUDGET_EXCEEDED: EventPriority.CRITICAL,
     RuntimeEventType.DOMAIN_SIGNAL: EventPriority.BEST_EFFORT,
-    RuntimeEventType.INTEGRATION_CONFIGURATION_PROVENANCE_REQUIREMENT_COMMITTED: (
-        EventPriority.CRITICAL
-    ),
+    RuntimeEventType.INTEGRATION_CONFIGURATION_PROVENANCE_REQUIREMENT_COMMITTED: (EventPriority.CRITICAL),
 }
 
 _missing_types = set(RuntimeEventType) - set(_RUNTIME_EVENT_DELIVERY_PRIORITY)
 if _missing_types:
     raise RuntimeError(
-        "incomplete runtime event delivery priority map: "
-        f"{sorted(t.value for t in _missing_types)}",
+        f"incomplete runtime event delivery priority map: {sorted(t.value for t in _missing_types)}",
     )
 
 
@@ -103,8 +101,7 @@ def observability_export_payload_from_runtime_event(
     source = runtime_event_export_source_from_event(event)
     kind = event.event_kind or event.event_type.value
     safe_attributes = tuple(
-        ObservabilityExportSafeAttribute(key=key, value=value)
-        for key, value in sorted(source.safe_payload.items())
+        ObservabilityExportSafeAttribute(key=key, value=value) for key, value in sorted(source.safe_payload.items())
     )
     return make_observability_export_payload(
         event_id=str(source.event_id),

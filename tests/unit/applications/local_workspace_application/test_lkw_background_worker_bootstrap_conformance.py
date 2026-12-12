@@ -10,7 +10,6 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
-
 from intergrax.applications._shared.diagnostic_read_wiring import (
     build_diagnostic_read_service,
     resolve_host_diagnostic_read_dependencies,
@@ -30,11 +29,11 @@ from intergrax.hosting import (
 from intergrax.hosting.contracts.context import HostedApplicationEventPublisher
 from intergrax.hosting.contracts.events import HostedApplicationEvent
 from intergrax.hosting.eventing import ObservabilityHostedApplicationEventPublisher
-from intergrax.runtime.diagnostics.diagnostic_orchestrator import DiagnosticOrchestrator
 from intergrax.runtime.diagnostics.diagnostic_orchestration_models import (
     DiagnosticOrchestrationRequest,
     DiagnosticOrchestrationResult,
 )
+from intergrax.runtime.diagnostics.diagnostic_orchestrator import DiagnosticOrchestrator
 from intergrax.runtime.diagnostics.diagnostic_read_service import DiagnosticReadService
 from intergrax.runtime.diagnostics.in_memory_problem_persistence import InMemoryProblemPersistence
 from intergrax.runtime.diagnostics.problem_occurrence_persistence import ProblemOccurrencePersistence
@@ -44,6 +43,12 @@ from intergrax.runtime.observability.export_boundary import (
     ObservabilityExporter,
 )
 from intergrax.runtime.observability.export_policy import ObservabilityExportPolicy
+from testing_support.runtime.diagnostics.problem_persistence_test_support import (
+    build_diagnostic_orchestrator_stack_for_tests,
+    query_all_problems_for_tenant,
+)
+
+from local_workspace_application.host.artifact_retention import ArtifactRetentionSweepSchedule
 from local_workspace_application.host.background_worker_factory import (
     LocalWorkspaceBackgroundWorkerWiring,
 )
@@ -53,25 +58,31 @@ from local_workspace_application.host.background_worker_main import (
     activate_local_workspace_reference_production_authority,
     build_local_workspace_worker_bootstrap_diagnostics,
 )
+from local_workspace_application.host.continuation_state import (
+    LocalWorkspaceContinuationRole,
+    open_local_workspace_continuation_state_store,
+)
 from local_workspace_application.host.environment_profile import (
     build_local_workspace_environment_profile,
 )
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
+from local_workspace_application.tests.lkw_test_composition import (
+    lkw_admitting_trust_admission,  # noqa: F401
+    lkw_strict_host,  # noqa: F401
+)
 from local_workspace_application.workspaces.document_store_factory import (
     resolve_lkw_runtime_document_store,
 )
-from testing_support.runtime.diagnostics.problem_persistence_test_support import (
-    build_diagnostic_orchestrator_stack_for_tests,
-    query_all_problems_for_tenant,
-)
 
-pytestmark = [pytest.mark.unit, pytest.mark.gate]
+pytestmark = [
+    pytest.mark.unit,
+    pytest.mark.gate,
+    pytest.mark.usefixtures("lkw_strict_host", "lkw_admitting_trust_admission"),
+]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_WORKER_MAIN_PATH = (
-    _REPO_ROOT / "applications/local_workspace_application/host/background_worker_main.py"
-)
+_WORKER_MAIN_PATH = _REPO_ROOT / "applications/local_workspace_application/host/background_worker_main.py"
 _PROCESS_ROLE = "background_worker"
 
 _FORBIDDEN_IMPORT_SYMBOLS = frozenset(
@@ -162,11 +173,7 @@ def _build_worker_bootstrap_diagnostic_harness(
 
 
 def _failure_events(events: list[HostedApplicationEvent]) -> list[HostedApplicationEvent]:
-    return [
-        event
-        for event in events
-        if event.event_type is HostedApplicationEventType.APPLICATION_FAILED
-    ]
+    return [event for event in events if event.event_type is HostedApplicationEventType.APPLICATION_FAILED]
 
 
 def _activated_projection(monkeypatch: pytest.MonkeyPatch):
@@ -198,6 +205,7 @@ async def test_worker_bootstrap_reuses_same_context_for_construction_and_startup
         process_role=_PROCESS_ROLE,
     )
     worker = MagicMock()
+    retention_schedule = MagicMock(spec=ArtifactRetentionSweepSchedule)
     worker.start = MagicMock(side_effect=RuntimeError("startup failed"))
 
     with patch(
@@ -209,6 +217,7 @@ async def test_worker_bootstrap_reuses_same_context_for_construction_and_startup
             kv_store=MagicMock(),
             idempotency_store=None,
             worker=worker,
+            retention_schedule=retention_schedule,
         ),
     ):
         with pytest.raises(RuntimeError, match="startup failed"):
@@ -224,6 +233,7 @@ async def test_worker_bootstrap_reuses_same_context_for_construction_and_startup
     assert len(failed_events) == 1
     assert failed_events[0].instance_id == bootstrap_context.instance_id
     assert failed_events[0].payload.get("phase") == HostedProcessBootstrapPhase.STARTUP.value
+    retention_schedule.close.assert_called_once_with()
 
 
 @pytest.mark.asyncio
@@ -286,6 +296,7 @@ async def test_worker_startup_failure_emits_application_failed_with_startup_phas
     )
     startup_error = RuntimeError("worker start failed")
     worker = MagicMock()
+    retention_schedule = MagicMock(spec=ArtifactRetentionSweepSchedule)
     worker.start = MagicMock(side_effect=startup_error)
 
     with patch(
@@ -297,6 +308,7 @@ async def test_worker_startup_failure_emits_application_failed_with_startup_phas
             kv_store=MagicMock(),
             idempotency_store=None,
             worker=worker,
+            retention_schedule=retention_schedule,
         ),
     ):
         with pytest.raises(RuntimeError, match="worker start failed"):
@@ -311,6 +323,7 @@ async def test_worker_startup_failure_emits_application_failed_with_startup_phas
     failed_events = _failure_events(harness.published_events)
     assert len(failed_events) == 1
     assert failed_events[0].payload.get("phase") == HostedProcessBootstrapPhase.STARTUP.value
+    retention_schedule.close.assert_called_once_with()
     assert failed_events[0].payload.get("process_role") == _PROCESS_ROLE
 
 
@@ -430,6 +443,7 @@ async def test_successful_worker_bootstrap_emits_no_failure_event(
         process_role=_PROCESS_ROLE,
     )
     worker = MagicMock()
+    retention_schedule = MagicMock(spec=ArtifactRetentionSweepSchedule)
     worker.start = MagicMock()
 
     with patch(
@@ -441,6 +455,7 @@ async def test_successful_worker_bootstrap_emits_no_failure_event(
             kv_store=MagicMock(),
             idempotency_store=None,
             worker=worker,
+            retention_schedule=retention_schedule,
         ),
     ):
         await _run_guarded_worker_bootstrap(
@@ -453,6 +468,8 @@ async def test_successful_worker_bootstrap_emits_no_failure_event(
 
     assert _failure_events(harness.published_events) == []
     worker.start.assert_called_once()
+    retention_schedule.start.assert_called_once_with()
+    retention_schedule.close.assert_called_once_with()
 
 
 def test_worker_main_has_no_execution_identity_imports() -> None:
@@ -617,11 +634,21 @@ def test_worker_bootstrap_diagnostic_and_worker_runtime_share_canonical_document
         registry_projection=projection,
         settings=settings,
         document_store=resolved_once,
+        environment_profile=environment_profile,
+        agent_contract_authority=None,
+        execution_continuation_state_store=open_local_workspace_continuation_state_store(
+            settings, LocalWorkspaceContinuationRole.WORKER
+        ),
     )
     worker_runtime = _build_worker_diagnostic_runtime(
         registry_projection=projection,
         settings=settings,
         document_store=resolved_once,
+        environment_profile=environment_profile,
+        agent_contract_authority=None,
+        execution_continuation_state_store=open_local_workspace_continuation_state_store(
+            settings, LocalWorkspaceContinuationRole.WORKER
+        ),
     )
 
     diagnostic_read = build_diagnostic_read_service(
@@ -676,11 +703,16 @@ async def test_worker_bootstrap_b6_failure_problem_visible_via_worker_read_side(
         registry_projection=projection,
         settings=settings,
         document_store=document_store,
+        environment_profile=environment_profile,
+        agent_contract_authority=None,
+        execution_continuation_state_store=open_local_workspace_continuation_state_store(
+            settings, LocalWorkspaceContinuationRole.WORKER
+        ),
     )
     read_service = build_diagnostic_read_service(
         resolve_host_diagnostic_read_dependencies(worker_runtime),
     )
-    listed = read_service.list_problems(tenant_id=environment_profile.profile_id)
+    listed = read_service.list_problems(tenant_id=settings.host_tenant_id)
     assert listed.total_count == 1
 
 

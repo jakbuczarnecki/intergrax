@@ -1,0 +1,19 @@
+id: data.pipeline_probe.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill data.pipeline_probe: Data pipeline health: SQL probe, records query, store check.
+        Tools of this skill: database.query, records.query, health.check_relational_store. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - data
+  description: "Pinned instruction of skill data.pipeline_probe"

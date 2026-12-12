@@ -8,15 +8,15 @@ from __future__ import annotations
 import threading
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Final
+from typing import Final, Protocol
 
 from intergrax.contracts.lifecycle_handoff.ack import (
     DomainLifecycleHandoffAck,
     DomainLifecycleHandoffDisposition,
 )
 from intergrax.contracts.semver import SemVer
+from intergrax.runtime.security.security_audit_trail import SecurityAuditSink
 from intergrax.skills.catalog import SkillPackageResolution
-from intergrax.skills.contracts.registered_skill import RegisteredSkill
 from intergrax.skills.dynamic_acquisition import SkillHostBindingMaterializer, SkillHostBindingPort
 from intergrax.skills.identity import SkillPackageIdentity
 from intergrax.skills.registry.profile import SkillProfile, is_skill_enabled
@@ -45,6 +45,35 @@ class SkillLifecycleTransition:
     event_type: str | None = None
     reason_detail: str = ""
     domain_reference: str | None = None
+
+
+class SkillLifecycleEvidenceSink(Protocol):
+    """Records one applied lifecycle transition; raising keeps the transition from applying."""
+
+    def record(self, host_profile_id: str, transition: SkillLifecycleTransition) -> None: ...
+
+
+@dataclass(frozen=True, slots=True)
+class SecurityAuditSkillLifecycleEvidence:
+    """Writes skill lifecycle events to the owning tenant's security audit trail."""
+
+    trail: SecurityAuditSink
+    tenant_id: str
+
+    def record(self, host_profile_id: str, transition: SkillLifecycleTransition) -> None:
+        if transition.event_type is None:
+            raise ValueError("skill lifecycle transition has no event type")
+        self.trail.append(
+            tenant_id=self.tenant_id,
+            action=transition.event_type,
+            actor_id="skill.host_lifecycle",
+            resource="skill:" + transition.logical_skill_id,
+            metadata={
+                "host_profile_id": host_profile_id,
+                "reason_detail": transition.reason_detail,
+                "domain_reference": transition.domain_reference or "",
+            },
+        )
 
 
 def _upgrade_denial(prior_version: str, candidate_version: str) -> str | None:
@@ -83,12 +112,17 @@ class SkillHostLifecycleService(SkillHostBindingPort):
     host_profile_id: str
     registry: SkillRegistry = field(default_factory=SkillRegistry)
     skill_profile: SkillProfile = field(default_factory=SkillProfile)
+    lifecycle_evidence: SkillLifecycleEvidenceSink | None = None
     _handoff_operation_ids: set[str] = field(default_factory=set)
     _bind_lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def _revert_registry_mutations_since(self, prior_skill_ids: frozenset[str]) -> None:
         for skill_id in set(self.registry.skill_ids()) - prior_skill_ids:
             self.registry.unregister(skill_id)
+
+    def _record_evidence(self, transition: SkillLifecycleTransition) -> None:
+        if self.lifecycle_evidence is not None:
+            self.lifecycle_evidence.record(self.host_profile_id, transition)
 
     def registry_read(self) -> SkillRegistryRead:
         return self.registry
@@ -102,12 +136,13 @@ class SkillHostLifecycleService(SkillHostBindingPort):
 
     def enable_installed_skill(self, logical_skill_id: str) -> None:
         """Explicit profile enablement for an installed skill (sanctioned configuration)."""
-        if not self.registry.has(logical_skill_id):
-            raise ValueError(f"skill not installed: {logical_skill_id}")
-        enabled = list(self.skill_profile.enabled)
-        if logical_skill_id not in enabled:
-            enabled.append(logical_skill_id)
-            self.skill_profile = self.skill_profile.model_copy(update={"enabled": enabled})
+        with self._bind_lock:
+            if not self.registry.has(logical_skill_id):
+                raise ValueError(f"skill not installed: {logical_skill_id}")
+            enabled = list(self.skill_profile.enabled)
+            if logical_skill_id not in enabled:
+                enabled.append(logical_skill_id)
+                self.skill_profile = self.skill_profile.model_copy(update={"enabled": enabled})
 
     def disable_skill(self, logical_skill_id: str) -> SkillLifecycleTransition:
         """Withdraw explicit profile enablement; the skill stays installed (PDC-D1-R018)."""
@@ -131,20 +166,20 @@ class SkillHostLifecycleService(SkillHostBindingPort):
                     reason_detail="skill already disabled",
                 )
             remaining = [item for item in self.skill_profile.enabled if item != logical_skill_id]
-            self.skill_profile = self.skill_profile.model_copy(update={"enabled": remaining})
-            if is_skill_enabled(self.skill_profile, logical_skill_id):
-                return SkillLifecycleTransition(
-                    SkillLifecycleOutcome.APPLIED,
-                    logical_skill_id,
-                    event_type=SKILL_EVENT_DISABLED,
-                    reason_detail="explicit enablement withdrawn; still enabled through a bundle",
-                )
-            return SkillLifecycleTransition(
+            profile = self.skill_profile.model_copy(update={"enabled": remaining})
+            transition = SkillLifecycleTransition(
                 SkillLifecycleOutcome.APPLIED,
                 logical_skill_id,
                 event_type=SKILL_EVENT_DISABLED,
-                reason_detail="skill disabled",
+                reason_detail=(
+                    "explicit enablement withdrawn; still enabled through a bundle"
+                    if is_skill_enabled(profile, logical_skill_id)
+                    else "skill disabled"
+                ),
             )
+            self._record_evidence(transition)
+            self.skill_profile = profile
+            return transition
 
     def remove_skill(self, logical_skill_id: str) -> SkillLifecycleTransition:
         """Uninstall a skill from the host registry projection (PDC-D1-R018).
@@ -171,15 +206,17 @@ class SkillHostLifecycleService(SkillHostBindingPort):
                     logical_skill_id,
                     reason_detail="skill is required by installed skills: " + ", ".join(dependents),
                 )
-            self.registry.unregister(logical_skill_id)
-            remaining = [item for item in self.skill_profile.enabled if item != logical_skill_id]
-            self.skill_profile = self.skill_profile.model_copy(update={"enabled": remaining})
-            return SkillLifecycleTransition(
+            transition = SkillLifecycleTransition(
                 SkillLifecycleOutcome.APPLIED,
                 logical_skill_id,
                 event_type=SKILL_EVENT_REMOVED,
                 reason_detail="skill removed",
             )
+            self._record_evidence(transition)
+            self.registry.unregister(logical_skill_id)
+            remaining = [item for item in self.skill_profile.enabled if item != logical_skill_id]
+            self.skill_profile = self.skill_profile.model_copy(update={"enabled": remaining})
+            return transition
 
     def upgrade_skill(
         self,
@@ -191,8 +228,9 @@ class SkillHostLifecycleService(SkillHostBindingPort):
     ) -> SkillLifecycleTransition:
         """Replace the installed release of a skill with a newer compatible one (PDC-D1-R018).
 
-        The previous registry entry is restored when materialization fails, so a rejected
-        upgrade never leaves the host without the skill. Profile enablement is preserved.
+        The new release is staged and swapped in only after it is verified, so registry
+        readers always see one installed release and a rejected upgrade changes nothing.
+        Profile enablement is preserved.
         """
         candidate = resolved.package_candidate
         skill_id = candidate.logical_skill_id
@@ -259,35 +297,37 @@ class SkillHostLifecycleService(SkillHostBindingPort):
                     reason_detail=denial,
                 )
 
-            self.registry.unregister(skill_id)
-            try:
-                materialized_id, binding = materializer.materialize(resolved)
-            except Exception:
-                self._restore_registered_skill(skill_id, previous)
-                return SkillLifecycleTransition(
-                    SkillLifecycleOutcome.REJECTED,
+            with self.registry.staged_replacement(skill_id) as staged:
+                try:
+                    materialized_id, binding = materializer.materialize(resolved)
+                except Exception:
+                    return SkillLifecycleTransition(
+                        SkillLifecycleOutcome.REJECTED,
+                        skill_id,
+                        reason_detail="skill materialization failed; previous release restored",
+                    )
+                if (
+                    materialized_id != skill_id
+                    or not _binding_matches_identity(binding, package_identity)
+                    or staged.pending is None
+                    or staged.pending.binding != binding
+                ):
+                    return SkillLifecycleTransition(
+                        SkillLifecycleOutcome.REJECTED,
+                        skill_id,
+                        reason_detail="materialized binding identity mismatch; previous release restored",
+                    )
+                transition = SkillLifecycleTransition(
+                    SkillLifecycleOutcome.APPLIED,
                     skill_id,
-                    reason_detail="skill materialization failed; previous release restored",
+                    event_type=SKILL_EVENT_UPGRADED,
+                    reason_detail="skill upgraded",
+                    domain_reference=_domain_reference(package_identity),
                 )
-            if materialized_id != skill_id or not _binding_matches_identity(binding, package_identity):
-                self._restore_registered_skill(skill_id, previous)
-                return SkillLifecycleTransition(
-                    SkillLifecycleOutcome.REJECTED,
-                    skill_id,
-                    reason_detail="materialized binding identity mismatch; previous release restored",
-                )
+                self._record_evidence(transition)
+                staged.commit()
             self._handoff_operation_ids.add(operation_id)
-            return SkillLifecycleTransition(
-                SkillLifecycleOutcome.APPLIED,
-                skill_id,
-                event_type=SKILL_EVENT_UPGRADED,
-                reason_detail="skill upgraded",
-                domain_reference=_domain_reference(package_identity),
-            )
-
-    def _restore_registered_skill(self, skill_id: str, previous: RegisteredSkill) -> None:
-        self.registry.unregister(skill_id)
-        self.registry.register_or_replace(previous.manifest, binding=previous.binding)
+            return transition
 
     def bind(
         self,
@@ -381,7 +421,9 @@ __all__ = [
     "SKILL_EVENT_DISABLED",
     "SKILL_EVENT_REMOVED",
     "SKILL_EVENT_UPGRADED",
+    "SecurityAuditSkillLifecycleEvidence",
     "SkillHostLifecycleService",
+    "SkillLifecycleEvidenceSink",
     "SkillLifecycleOutcome",
     "SkillLifecycleTransition",
 ]

@@ -8,7 +8,7 @@ from __future__ import annotations
 from enum import Enum
 
 
-class RuntimeEventType(str, Enum):
+class RuntimeEventType(str, Enum):  # noqa: UP042
     TASK_CREATED = "task_created"
     TASK_CLASSIFIED = "task_classified"
     PLAN_CREATED = "plan_created"
@@ -62,6 +62,7 @@ class RuntimeEventType(str, Enum):
     RUNTIME_HANDLER_FAILED = "runtime_handler_failed"
     LLM_CALL = "llm_call"
     POLICY_DECISION = "policy_decision"
+    POLICY_ENFORCEMENT_AUDIT = "policy_enforcement_audit"
     GRAPH_BACKPRESSURE = "graph_backpressure"
     GUARDRAIL_BLOCKED = "guardrail_blocked"
     BUDGET_THRESHOLD = "budget_threshold"

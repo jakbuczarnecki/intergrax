@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from fastapi import APIRouter, FastAPI, HTTPException, status
-
+from fastapi import APIRouter, FastAPI, HTTPException, Request, status
+from intergrax.fastapi_core.context import get_request_context
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task, TaskContext
+
+from dispute_sim_application.host.settings import DisputeSimIdentitySource
 from dispute_sim_application.serving.schemas import DisputeSimRunRequestV1, DisputeSimRunResponseV1
 
 
@@ -30,6 +32,8 @@ class DisputeSimRunService:
         )
 
     async def run_task(self, body: DisputeSimRunRequestV1) -> DisputeSimRunResponseV1:
+        if body.tenant_id is None:
+            raise ValueError("tenant_id is required")
         task = Task(
             tenant_id=body.tenant_id,
             user_id=body.user_id,
@@ -49,6 +53,37 @@ class DisputeSimRunService:
         )
 
 
+def _resolve_tenant_id(
+    request: Request,
+    *,
+    body_tenant_id: str | None,
+    identity_source: DisputeSimIdentitySource,
+) -> str:
+    """The authenticated RequestContext tenant wins; a tenant is never defaulted."""
+    try:
+        authenticated = get_request_context(request).tenant_id
+    except RuntimeError:
+        authenticated = None
+    if authenticated:
+        if body_tenant_id is not None and body_tenant_id != authenticated:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="tenant_id in request body conflicts with authenticated RequestContext.",
+            )
+        return authenticated
+    if identity_source == "context_only":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="tenant_id must be set on RequestContext (configure API key authentication).",
+        )
+    if body_tenant_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="tenant_id is required (body.tenant_id or authenticated RequestContext).",
+        )
+    return body_tenant_id
+
+
 def mount_dispute_sim_routes(
     app: FastAPI,
     *,
@@ -56,6 +91,7 @@ def mount_dispute_sim_routes(
     registry: AgentRegistryRead,
     prefix: str = "/v1/dispute_sim",
     default_agent_id: str = "echo",
+    identity_source: DisputeSimIdentitySource = "body_or_context",
 ) -> DisputeSimRunService:
     service = DisputeSimRunService.from_host_execution(
         host_execution,
@@ -64,9 +100,10 @@ def mount_dispute_sim_routes(
     router = APIRouter(prefix=prefix, tags=["dispute_sim"])
 
     @router.post("/run", response_model=DisputeSimRunResponseV1)
-    async def run_agent(body: DisputeSimRunRequestV1) -> DisputeSimRunResponseV1:
+    async def run_agent(request: Request, body: DisputeSimRunRequestV1) -> DisputeSimRunResponseV1:
+        tenant_id = _resolve_tenant_id(request, body_tenant_id=body.tenant_id, identity_source=identity_source)
         try:
-            return await service.run_task(body)
+            return await service.run_task(body.model_copy(update={"tenant_id": tenant_id}))
         except Exception as exc:
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,

@@ -21,6 +21,9 @@ from intergrax.contracts.runtime_execution_admission import (
 from intergrax.runtime.execution._orchestration_backend_access import (
     orchestration_backend_for_execution_engine,
 )
+from intergrax.runtime.execution.decision_finalization_persistence import (
+    DecisionFinalizationPersistence,
+)
 from intergrax.runtime.execution.effective_profile_revision_admission import (
     EffectiveProfileRevisionAdmissionPort,
 )
@@ -44,6 +47,7 @@ def build_environment_host_task_execution(
     root_authority_admission: RootExecutionAuthorityAdmissionPort,
     admit_root_governance_identity: Callable[[Task], AdmittedRootGovernanceIdentity],
     skill_host_wiring: HostSkillCatalogWiring | None = None,
+    decision_finalization_persistence: DecisionFinalizationPersistence | None = None,
 ) -> HostTaskExecution:
     """Build canonical host task execution from EE-owned orchestration materialization."""
     return build_host_task_execution(
@@ -64,4 +68,5 @@ def build_environment_host_task_execution(
         root_authority_admission=root_authority_admission,
         admit_root_governance_identity=admit_root_governance_identity,
         skill_host_wiring=skill_host_wiring,
+        decision_finalization_persistence=decision_finalization_persistence,
     )

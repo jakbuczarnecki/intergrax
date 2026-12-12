@@ -15,6 +15,7 @@ from intergrax.applications.contracts.manifest import AgentBinding
 from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
+from intergrax.utils.attribute_access import optional
 from tests.unit.architecture.ebh_2e_external_structural_llm_adapter import (
     ExternalStructuralAdapter,
     assert_external_structural_llm_adapter,
@@ -117,7 +118,7 @@ def test_ebh_2e_r4_production_factory_injects_llm_adapter(
 
     injected = ExternalStructuralAdapter()
     assert_external_structural_llm_adapter(injected)
-    factory = getattr(agent_factories, factory_name)
+    factory = optional(agent_factories, factory_name)
     ctx = ApplicationBuildContext.for_manifest(
         LOCAL_WORKSPACE_APPLICATION_MANIFEST,
         environment=LOCAL_WORKSPACE_APPLICATION_MANIFEST.environment,

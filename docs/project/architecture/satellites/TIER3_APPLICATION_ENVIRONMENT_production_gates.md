@@ -409,7 +409,7 @@ Author edits manifest / profile / graph / envelope
     → Recovery / diff / audit use same snapshot ids
 ```
 
-**Cross-domain:** agent cognition versioning → ACP §25 · capability semver → UAEP §42.27 · checkpoint/resume → [`RELIABILITY_FAILURE_AND_HITL.md`](RELIABILITY_FAILURE_AND_HITL.md) §33.3 · agent lifecycle evaluator → `intergrax/runtime/architecture/agent_lifecycle_governance.py`.
+**Cross-domain:** agent cognition versioning → ACP §25 · capability semver → UAEP §42.27 · checkpoint/resume → [`RELIABILITY_FAILURE_AND_HITL.md`](../RELIABILITY_FAILURE_AND_HITL.md) §33.3 · agent lifecycle evaluator → `intergrax/runtime/architecture/agent_lifecycle_governance.py`.
 
 ---
 
@@ -689,7 +689,7 @@ Mutating STRICT hosts MUST document in product `ARCHITECTURE.md`:
 3. Recovery action per scenario above
 4. Whether in-flight tasks drain on deploy or abort
 
-**Cross-ref:** [`RELIABILITY_FAILURE_AND_HITL.md`](RELIABILITY_FAILURE_AND_HITL.md) §33.3, §34.4 · ACP checkpoint host wiring.
+**Cross-ref:** [`RELIABILITY_FAILURE_AND_HITL.md`](../RELIABILITY_FAILURE_AND_HITL.md) §33.3, §34.4 · ACP checkpoint host wiring.
 
 **Status:** typed `ApplicationRecoveryContract` on `ReliabilityProfile` **Done** (`application_recovery_contract.py` · `recovery_contract_wiring.py` · APP-EVOL-5).
 
@@ -812,7 +812,7 @@ graph_spec nodes            → roster capabilities satisfied
 
 Final freeze-ready layer for **reference platform architecture** - connects Tier-3 environments to harness-wide **capability graph**, **operational ownership**, **health scoring**, and **registry** surfaces. Does not alter Nexus, `ApplicationHost`, profile/graph/envelope primitives, or hook semantics (§32).
 
-**Symmetry with ACP:** [`AGENT_CONTRACTS_AND_ASSEMBLY.md`](AGENT_CONTRACTS_AND_ASSEMBLY.md) describes the **executing unit** (agent); this document describes the **executing environment** (application). Together they form two peer pillars:
+**Symmetry with ACP:** [`AGENT_CONTRACTS_AND_ASSEMBLY.md`](../AGENT_CONTRACTS_AND_ASSEMBLY.md) describes the **executing unit** (agent); this document describes the **executing environment** (application). Together they form two peer pillars:
 
 ```text
 Agent (ACP)          → how one unit thinks, acts, certifies, deprecates
@@ -1104,7 +1104,7 @@ EnvironmentDeployment:
 
 # 51. Cross-Document Consistency (Freeze)
 
-Pre-freeze **semantic audit** - overlap between Tier-3, ACP, UAEP, and IDEAL. Full evidence: [`guides/GOVERNANCE_CONSISTENCY_AUDIT.md`](../guides/GOVERNANCE_CONSISTENCY_AUDIT.md).
+Pre-freeze **semantic audit** - overlap between Tier-3, ACP, UAEP, and IDEAL. Full evidence: [`guides/GOVERNANCE_CONSISTENCY_AUDIT.md`](../../../audit_results/legacy/GOVERNANCE_CONSISTENCY_AUDIT.md).
 
 ## 51.1 Verdict (2026-06-11)
 
@@ -1136,7 +1136,7 @@ Shared        → CapabilityGraph (ACP §19), routing (UAEP §42.27), registries
 
 ---
 
-**Plan:** [`plan/TIER3_APPLICATION_ENVIRONMENT.md`](../plan/TIER3_APPLICATION_ENVIRONMENT.md) - [fidelity matrix](../plan/TIER3_APPLICATION_ENVIRONMENT.md#architecture-fidelity-matrix--20-51) · [APP-* master backlog](../plan/TIER3_APPLICATION_ENVIRONMENT.md#master-implementation-backlog-app-unified) · phases H-APP-CON · H-APP-EVOL · H-APP-OPS · H-APP-FREEZE  
-**Consistency audit:** [`guides/GOVERNANCE_CONSISTENCY_AUDIT.md`](../guides/GOVERNANCE_CONSISTENCY_AUDIT.md)
+**Plan:** [`plan/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) - [fidelity matrix](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md#architecture-fidelity-matrix--20-51) · [APP-* master backlog](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md#master-implementation-backlog-app-unified) · phases H-APP-CON · H-APP-EVOL · H-APP-OPS · H-APP-FREEZE  
+**Consistency audit:** [`guides/GOVERNANCE_CONSISTENCY_AUDIT.md`](../../../audit_results/legacy/GOVERNANCE_CONSISTENCY_AUDIT.md)
 
 ---

@@ -16,9 +16,9 @@ C. root cause — "these incidents are caused by X" (evidence-based, future work
 from __future__ import annotations
 
 import re
+import time
 from dataclasses import dataclass
 from datetime import datetime
-from enum import StrEnum
 from typing import Protocol, runtime_checkable
 from uuid import uuid4
 
@@ -27,26 +27,28 @@ from intergrax.contracts.diagnostics.problem_identity import (
     ProblemOccurrenceAggregateHealth,
     ProblemStatus,
 )
-from intergrax.contracts.diagnostics.problem_record import (
-    PersistedProblem,
-    ProblemLifecycleProvenance as PersistedProblemLifecycleProvenance,
-)
 from intergrax.contracts.diagnostics.problem_persistence import (
     ProblemPersistence,
     ProblemPersistenceConflictError,
     ProblemPersistenceIntegrityError,
     ProblemPersistenceIntegrityReason,
 )
+from intergrax.contracts.diagnostics.problem_record import (
+    PersistedProblem,
+)
+from intergrax.contracts.diagnostics.problem_record import (
+    ProblemLifecycleProvenance as PersistedProblemLifecycleProvenance,
+)
 from intergrax.contracts.diagnostics.reconciliation_key import ProblemReconciliationKey
 from intergrax.runtime.diagnostics.deterministic_problem_reconciliation import (
-    DeterministicProblemReconciliationKey,
-    ProblemReconciliationKeyKind,
+    ProblemReconciliationKeyKind as ProblemReconciliationKeyKind,
+)
+from intergrax.runtime.diagnostics.deterministic_problem_reconciliation import (
     extract_deterministic_reconciliation_key,
 )
 from intergrax.runtime.diagnostics.problem_grouping import (
     ProblemGroupingBasisKind,
     ProblemGroupingCandidate,
-    ProblemGroupingIntegrityError,
     ProblemGroupingMethod,
     ProblemGroupingProvenance,
     ProblemGroupingResult,
@@ -61,6 +63,9 @@ from intergrax.runtime.diagnostics.problem_occurrence_persistence import (
 
 _CANONICAL_SUFFIX = re.compile(r"^[0-9a-f]{32}$")
 _MAX_PERSISTENCE_CONFLICT_RETRIES = 3
+# A create-race winner claims its reconciliation index before its canonical record
+# is durable; wait for it a bounded time (about 1.6 s in total) before failing closed.
+_PENDING_WINNER_BACKOFF_SECONDS = (0.005, 0.01, 0.02, 0.04, 0.08, 0.16, 0.32, 0.5, 0.5)
 
 
 class ProblemLifecycleIntegrityError(Exception):
@@ -109,9 +114,7 @@ class Problem:
     occurrence_count: int
     provenance: ProblemLifecycleProvenance
     record_version: int = 1
-    occurrence_aggregate_health: ProblemOccurrenceAggregateHealth = (
-        ProblemOccurrenceAggregateHealth.CONSISTENT
-    )
+    occurrence_aggregate_health: ProblemOccurrenceAggregateHealth = ProblemOccurrenceAggregateHealth.CONSISTENT
 
 
 @dataclass(frozen=True, slots=True)
@@ -200,9 +203,7 @@ class ProblemLifecycleEngine:
         policies = reconciliation_policies or (DeterministicProblemReconciliationPolicy(),)
         self._persistence = persistence
         self._occurrence_persistence = occurrence_persistence
-        self._policies_by_kind = {
-            policy.supported_basis_kind: policy for policy in policies
-        }
+        self._policies_by_kind = {policy.supported_basis_kind: policy for policy in policies}
 
     def reconcile(
         self,
@@ -236,8 +237,7 @@ class ProblemLifecycleEngine:
                 prior_owner = batch_subject_owner.get(member)
                 if prior_owner is not None and prior_owner != target_problem_id:
                     raise ProblemLifecycleIntegrityError(
-                        "one occurrence cannot attach to two stable Problems "
-                        "in the same reconciliation operation",
+                        "one occurrence cannot attach to two stable Problems in the same reconciliation operation",
                     )
                 batch_subject_owner[member] = target_problem_id
 
@@ -394,38 +394,27 @@ class ProblemLifecycleEngine:
         observed_at: datetime,
         original_exc: ProblemPersistenceConflictError,
     ) -> tuple[PersistedProblem, bool]:
-        lookup_exc: BaseException = original_exc
         attempt = 0
-        pending_spins = 0
         while attempt <= _MAX_PERSISTENCE_CONFLICT_RETRIES:
             try:
-                winner = self._persistence.find_by_reconciliation_key(
+                winner = self._find_winner_by_reconciliation_key(
                     tenant_id=tenant_id,
                     reconciliation_key=reconciliation_key,
                 )
             except ProblemPersistenceIntegrityError as exc:
-                if (
-                    exc.reason
-                    is not ProblemPersistenceIntegrityReason.RECONCILIATION_WINNER_CANONICAL_PENDING
-                ):
+                if exc.reason is not ProblemPersistenceIntegrityReason.RECONCILIATION_WINNER_CANONICAL_PENDING:
                     raise ProblemLifecycleIntegrityError(
                         "failed to create stable Problem due to persistence lookup failure",
                     ) from exc
-                pending_spins += 1
-                if pending_spins > _MAX_PERSISTENCE_CONFLICT_RETRIES:
-                    raise ProblemLifecycleIntegrityError(
-                        "failed to create stable Problem: winner not yet durable "
-                        "after persistence conflict",
-                    ) from exc
-                lookup_exc = exc
-                continue
+                raise ProblemLifecycleIntegrityError(
+                    "failed to create stable Problem: winner not yet durable after persistence conflict",
+                ) from exc
 
-            pending_spins = 0
             if winner is None:
                 if attempt >= _MAX_PERSISTENCE_CONFLICT_RETRIES:
                     raise ProblemLifecycleIntegrityError(
                         "failed to create stable Problem due to persistence conflict",
-                    ) from lookup_exc
+                    ) from original_exc
                 attempt += 1
                 continue
 
@@ -439,6 +428,28 @@ class ProblemLifecycleEngine:
 
         raise AssertionError("unreachable create conflict convergence loop")
 
+    def _find_winner_by_reconciliation_key(
+        self,
+        *,
+        tenant_id: str,
+        reconciliation_key: ProblemReconciliationKey,
+    ) -> PersistedProblem | None:
+        """Look up by key, backing off while a rival's canonical write is in flight."""
+        for delay in _PENDING_WINNER_BACKOFF_SECONDS:
+            try:
+                return self._persistence.find_by_reconciliation_key(
+                    tenant_id=tenant_id,
+                    reconciliation_key=reconciliation_key,
+                )
+            except ProblemPersistenceIntegrityError as exc:
+                if exc.reason is not ProblemPersistenceIntegrityReason.RECONCILIATION_WINNER_CANONICAL_PENDING:
+                    raise
+            time.sleep(delay)
+        return self._persistence.find_by_reconciliation_key(
+            tenant_id=tenant_id,
+            reconciliation_key=reconciliation_key,
+        )
+
     def _persist_new_problem(
         self,
         *,
@@ -450,9 +461,7 @@ class ProblemLifecycleEngine:
             problem_id=record.problem_id,
             occurrences=initial_occurrences,
         )
-        indexed_subject_refs = tuple(
-            occurrence.subject_ref for occurrence in accepted
-        )
+        indexed_subject_refs = tuple(occurrence.subject_ref for occurrence in accepted)
         return self._persistence.create(
             record,
             indexed_subject_refs=indexed_subject_refs,
@@ -568,13 +577,9 @@ class ProblemLifecycleEngine:
             occurrences=tuple(pending_occurrences),
         )
         created_occurrences = tuple(
-            occurrence
-            for occurrence, result in append_results
-            if result is ProblemOccurrenceAppendResult.CREATED
+            occurrence for occurrence, result in append_results if result is ProblemOccurrenceAppendResult.CREATED
         )
-        indexed_subject_refs = tuple(
-            occurrence.subject_ref for occurrence, _ in append_results
-        )
+        indexed_subject_refs = tuple(occurrence.subject_ref for occurrence, _ in append_results)
 
         provenance = ProblemLifecycleProvenance(
             strategy_id=candidate.provenance.strategy_id,
@@ -583,10 +588,7 @@ class ProblemLifecycleEngine:
             reconciliation_key=reconciliation_key,
         )
 
-        if (
-            existing.occurrence_aggregate_health
-            is ProblemOccurrenceAggregateHealth.RECONCILIATION_REQUIRED
-        ):
+        if existing.occurrence_aggregate_health is ProblemOccurrenceAggregateHealth.RECONCILIATION_REQUIRED:
             repaired = reconcile_problem_occurrence_aggregate(
                 existing,
                 occurrence_persistence=self._occurrence_persistence,
@@ -608,10 +610,7 @@ class ProblemLifecycleEngine:
         if not append_results:
             return existing, False, ()
 
-        if (
-            existing.occurrence_aggregate_health
-            is ProblemOccurrenceAggregateHealth.CONSISTENT
-        ):
+        if existing.occurrence_aggregate_health is ProblemOccurrenceAggregateHealth.CONSISTENT:
             all_subjects_indexed = all(
                 self._persistence.find_by_subject_ref(
                     tenant_id=existing.tenant_id,
@@ -630,14 +629,8 @@ class ProblemLifecycleEngine:
             )
             if (
                 scan.occurrence_count != existing.occurrence_count
-                or (
-                    scan.first_seen_at is not None
-                    and scan.first_seen_at != existing.first_seen_at
-                )
-                or (
-                    scan.last_seen_at is not None
-                    and scan.last_seen_at != existing.last_seen_at
-                )
+                or (scan.first_seen_at is not None and scan.first_seen_at != existing.first_seen_at)
+                or (scan.last_seen_at is not None and scan.last_seen_at != existing.last_seen_at)
             ):
                 repaired = reconcile_problem_occurrence_aggregate(
                     existing,
@@ -733,7 +726,7 @@ class ProblemLifecycleEngine:
     ) -> ProblemId:
         matched_ids: set[ProblemId] = set()
 
-        by_key = self._persistence.find_by_reconciliation_key(
+        by_key = self._find_winner_by_reconciliation_key(
             tenant_id=tenant_id,
             reconciliation_key=reconciliation_key,
         )

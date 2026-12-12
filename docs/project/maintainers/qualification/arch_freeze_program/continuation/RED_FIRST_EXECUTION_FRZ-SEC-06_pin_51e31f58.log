@@ -1,0 +1,18 @@
+commit_sha: 51e31f5877c50d02626a2f0bbd8b557d890ea05c
+test_node: tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py::test_sec_06_1b_strict_environment_wiring_requires_provenance
+test_blob_sha: 147f6428ba9dec9992a13490b72a916f32c4f169
+command: uv run --no-sync pytest tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py::test_sec_06_1b_strict_environment_wiring_requires_provenance -v --tb=short
+---
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- D:\Projekty\_wt\intergrax\af-a3-051b\.venv\Scripts\python.exe
+cachedir: build\pytest\34272-a3c941be\pytest-cache
+rootdir: D:\Projekty\_wt\intergrax\af-a3-051b
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3, xdist-3.8.0
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 1 item
+
+tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py::test_sec_06_1b_strict_environment_wiring_requires_provenance PASSED [100%]
+
+============================== 1 passed in 9.04s ==============================
+exit_code: 0

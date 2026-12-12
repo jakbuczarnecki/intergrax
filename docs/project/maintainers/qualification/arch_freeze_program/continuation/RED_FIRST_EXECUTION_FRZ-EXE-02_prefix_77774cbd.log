@@ -1,0 +1,51 @@
+Using CPython 3.12.11
+Creating virtual environment at: .venv
+   Building intergrax-ai @ file:///<replay-worktree>
+      Built intergrax-ai @ file:///<replay-worktree>
+warning: Failed to hardlink files; falling back to full copy. This may lead to degraded performance.
+         If the cache and target directories are on different filesystems, hardlinking may not be supported.
+         If this is intentional, set `export UV_LINK_MODE=copy` or use `--link-mode=copy` to suppress this warning.
+Installed 69 packages in 11.04s
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- <replay-worktree>\.venv\Scripts\python.exe
+cachedir: build\pytest\38680-2b0cbd01\pytest-cache
+rootdir: <replay-worktree>
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 1 item
+
+tests/unit/architecture/test_rw_exe02_agent_runtime_context_construction.py::test_rw_exe02_agents_construct_no_runtime_context FAILED [100%]
+
+================================== FAILURES ===================================
+______________ test_rw_exe02_agents_construct_no_runtime_context ______________
+
+    def test_rw_exe02_agents_construct_no_runtime_context() -> None:
+        violations: list[str] = []
+        for path in _production_agent_files():
+            rel = path.relative_to(_REPO).as_posix()
+            source = path.read_text(encoding="utf-8-sig")
+            violations.extend(
+                f"{rel}:{violation.line}: {violation.kind}" for violation in scan_runtime_context_construction(rel, source)
+            )
+>       assert violations == [], "\n".join(violations)
+E       AssertionError: agents/boundary_demo/boundary_demo_agent.py:96: unauthorized RuntimeContext.build call
+E         agents/external_contractor_adapter/external_contractor_adapter_agent.py:112: unauthorized RuntimeContext.build call
+E         agents/organization_worker/organization_worker_agent.py:118: unauthorized RuntimeContext.build call
+E       assert ['agents/boun...t.build call'] == []
+E         
+E         Left contains 3 more items, first extra item: 'agents/boundary_demo/boundary_demo_agent.py:96: unauthorized RuntimeContext.build call'
+E         
+E         Full diff:
+E         - []
+E         + [
+E         +     'agents/boundary_demo/boundary_demo_agent.py:96: unauthorized '...
+E         
+E         ...Full output truncated (6 lines hidden), use '-vv' to show
+
+tests\unit\architecture\test_rw_exe02_agent_runtime_context_construction.py:45: AssertionError
+---------------------------- Captured stdout setup ----------------------------
+Wrote build\agent_fleet_inventory.json (21 agents)
+=========================== short test summary info ===========================
+FAILED tests/unit/architecture/test_rw_exe02_agent_runtime_context_construction.py::test_rw_exe02_agents_construct_no_runtime_context
+============================== 1 failed in 2.41s ==============================

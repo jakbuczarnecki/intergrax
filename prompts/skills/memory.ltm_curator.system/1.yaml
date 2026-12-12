@@ -1,0 +1,19 @@
+id: memory.ltm_curator.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill memory.ltm_curator: Long-term memory curation: write durable facts, search LTM, and read session context.
+        Tools of this skill: ltm.write_fact, ltm.search, memory.read. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - memory
+  description: "Pinned instruction of skill memory.ltm_curator"

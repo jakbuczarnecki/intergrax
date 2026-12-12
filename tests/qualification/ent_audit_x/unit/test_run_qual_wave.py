@@ -16,7 +16,7 @@ def _root() -> Path:
 def test_pre_qual_status_not_fully_qualified_when_l3_skipped(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(qw, "git_head", lambda _r: "a" * 40)
     monkeypatch.setattr(qw, "git_clean", lambda _r: True)
-    monkeypatch.setattr(qw, "pytest_collect_count", lambda *a, **k: 63)
+    monkeypatch.setattr(qw, "pytest_collect_count", lambda *a, **k: qw.ent_a_semantic_count())
     monkeypatch.setattr(
         qw,
         "run_pytest_strict",
@@ -33,11 +33,32 @@ def test_pre_qual_status_not_fully_qualified_when_l3_skipped(tmp_path: Path, mon
     assert any(s.name == "l3_cli_full" and s.skipped for s in report.stages)
 
 
+def test_preflight_accepts_every_ent_a_acceptance_wrapper(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """KR-38: the expected ENT-A count follows the manifest, one wrapper (one test) per ENT-A check."""
+    monkeypatch.setattr(qw, "git_head", lambda _r: "a" * 40)
+    monkeypatch.setattr(qw, "git_clean", lambda _r: True)
+    monkeypatch.setattr(qw, "pytest_collect_count", lambda *a, **k: len(k["paths"]))
+    monkeypatch.setattr(
+        qw,
+        "run_pytest_strict",
+        lambda *a, **k: (0, "ok", qw.PytestSummary(passed=k.get("expected_passed") or 1)),
+    )
+    report = qw.run_qualification_wave(
+        _root(),
+        profile="pre-qual",
+        pinned_sha=None,
+        l3_output=tmp_path / "l3",
+        wave_output=tmp_path / "wave",
+    )
+    assert report.error == ""
+    assert report.status == "PRE_QUAL_PASS"
+
+
 def test_certifying_fails_when_l3_cli_nonzero(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     sha = "b" * 40
     monkeypatch.setattr(qw, "git_head", lambda _r: sha)
     monkeypatch.setattr(qw, "git_clean", lambda _r: True)
-    monkeypatch.setattr(qw, "pytest_collect_count", lambda *a, **k: 63)
+    monkeypatch.setattr(qw, "pytest_collect_count", lambda *a, **k: qw.ent_a_semantic_count())
     monkeypatch.setattr(
         qw,
         "run_pytest_strict",
@@ -99,13 +120,13 @@ def test_semantic_stage_fails_on_skipped_summary(tmp_path: Path, monkeypatch: py
         expected_passed=None,
         allow_skipped=False,
     ):
-        if marker == "ent_semantic_gate" and expected_passed == qw._ENT_A_SEMANTIC_COUNT:
-            return 1, "skipped=1", qw.PytestSummary(passed=62, skipped=1)
+        if marker == "ent_semantic_gate" and expected_passed == qw.ent_a_semantic_count():
+            return 1, "skipped=1", qw.PytestSummary(passed=expected_passed - 1, skipped=1)
         return 0, "ok", qw.PytestSummary(passed=expected_passed or 1)
 
     monkeypatch.setattr(qw, "git_head", lambda _r: "d" * 40)
     monkeypatch.setattr(qw, "git_clean", lambda _r: True)
-    monkeypatch.setattr(qw, "pytest_collect_count", lambda *a, **k: 63)
+    monkeypatch.setattr(qw, "pytest_collect_count", lambda *a, **k: qw.ent_a_semantic_count())
     monkeypatch.setattr(qw, "run_pytest_strict", fake_pytest)
     report = qw.run_qualification_wave(
         _root(),
@@ -126,7 +147,7 @@ def test_semantic_matrix_fails_on_84_of_85(tmp_path: Path, monkeypatch: pytest.M
 
     monkeypatch.setattr(qw, "git_head", lambda _r: "e" * 40)
     monkeypatch.setattr(qw, "git_clean", lambda _r: True)
-    monkeypatch.setattr(qw, "pytest_collect_count", lambda *a, **k: 63)
+    monkeypatch.setattr(qw, "pytest_collect_count", lambda *a, **k: qw.ent_a_semantic_count())
     monkeypatch.setattr(qw, "run_pytest_strict", fake_pytest)
     report = qw.run_qualification_wave(
         _root(),
@@ -143,7 +164,7 @@ def test_certifying_fails_without_freeze_proof(tmp_path: Path, monkeypatch: pyte
     sha = "f" * 40
     monkeypatch.setattr(qw, "git_head", lambda _r: sha)
     monkeypatch.setattr(qw, "git_clean", lambda _r: True)
-    monkeypatch.setattr(qw, "pytest_collect_count", lambda *a, **k: 63)
+    monkeypatch.setattr(qw, "pytest_collect_count", lambda *a, **k: qw.ent_a_semantic_count())
     monkeypatch.setattr(
         qw,
         "run_pytest_strict",

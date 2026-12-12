@@ -346,3 +346,31 @@ def assert_strict_security_configuration(
     )
     if issues:
         raise issues[0]
+
+
+def assert_product_host_security_configuration(
+    env: ApplicationEnvironmentProfile,
+    *,
+    audit_evidence_persistence: EvidencePersistencePort | None,
+    plugin_trust_policy: object | None,
+    environ: Mapping[str, str] | None = None,
+    require_audit_sink: bool = True,
+) -> None:
+    """Host-factory control for a PRODUCT profile (AFS-W3-13, G-09): fail closed on weak strict config.
+
+    Raises the first issue of :func:`validate_strict_security_configuration` in the host factory. With
+    ``require_audit_sink=False`` the audit-sink item is left to a later call made once the
+    evidence plane exists, so a missing signing secret is refused before any state is opened.
+    """
+    if env.application_profile is not ApplicationProfile.PRODUCT:
+        return
+    issues = validate_strict_security_configuration(
+        env,
+        environ=environ,
+        audit_evidence_persistence=audit_evidence_persistence,
+        plugin_trust_policy=plugin_trust_policy,
+    )
+    if not require_audit_sink:
+        issues = tuple(issue for issue in issues if issue.reason_code != AUDIT_SINK_MISSING)
+    if issues:
+        raise issues[0]

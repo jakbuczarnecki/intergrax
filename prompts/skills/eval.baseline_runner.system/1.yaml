@@ -1,0 +1,19 @@
+id: eval.baseline_runner.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill eval.baseline_runner: Baseline eval recording with Braintrust and run listing.
+        Tools of this skill: eval.record_observation, braintrust.log_eval, harness.list_runs. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - eval
+  description: "Pinned instruction of skill eval.baseline_runner"

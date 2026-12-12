@@ -28,6 +28,19 @@ PRODUCT_ESCALATION_PREFIXES: tuple[str, ...] = ("intergrax/", "agents/", "applic
 NO_CHECK_REQUIRED_RULES: tuple[str, ...] = ()
 
 
+# ebh_2i contract surface purity + ebh_2a public contract boundary + immutable security audit trail script.
+_APPLICATION_CHECK_IDS: tuple[str, ...] = (
+    "ENT-A-BND-01",
+    "ENT-A-CTR-01",
+    "ENT-A-CTR-02",
+    "ENT-A-CTR-03",
+    "ENT-A-TYP-01",
+    "ENT-A-SEC-01",
+    "ENT-A-SEC-02",
+    "VBN-CONTRACT-LEAKAGE",
+)
+
+
 # PDC product-domain prefix -> existing manifest check ids (B-P6-G, T-IGX-036-V). Longest prefix wins, so a more
 # specific prefix repeats the ids of its parent area. Every id exists in the shipped manifest (91 checks); each
 # rule names the entrypoint that already exercises the area.
@@ -45,20 +58,10 @@ PDC_DOMAIN_IMPACT_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
             "ENT-A-PLG-03",
         ),
     ),
-    # ebh_2i contract surface purity + ebh_2a public contract boundary + immutable security audit trail script.
-    (
-        "intergrax/applications",
-        (
-            "ENT-A-BND-01",
-            "ENT-A-CTR-01",
-            "ENT-A-CTR-02",
-            "ENT-A-CTR-03",
-            "ENT-A-TYP-01",
-            "ENT-A-SEC-01",
-            "ENT-A-SEC-02",
-            "VBN-CONTRACT-LEAKAGE",
-        ),
-    ),
+    ("intergrax/applications", _APPLICATION_CHECK_IDS),
+    # Application composition modules that AFS-W3G-09 moved out of intergrax/applications keep its ids.
+    ("intergrax/application_runtime_graph.py", _APPLICATION_CHECK_IDS),
+    ("intergrax/http_auth", _APPLICATION_CHECK_IDS),
     # state_x durable-state gates (content storage) + ebh_3 dependency ownership gate.
     ("intergrax/collaborative_work", ("ENT-A-OWN-01", "ENT-A-STA-01", "ENT-A-STA-02")),
     # tenant_x r4 context cross-tenant, context view mismatch and context-llm adversarial probes.
@@ -265,7 +268,18 @@ EVOL_X_TREE_IMPACT_RULES: tuple[tuple[str, tuple[str, ...]], ...] = tuple(
 # schema are exercised by the FRZ coverage matrix test behind ``ENT-A-INV-02``.
 ENGINE_TREE_IMPACT_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("intergrax/platform/enterprise_audit/data/schemas/frz_coverage.v1.schema.json", ("ENT-A-INV-02",)),
-    ("intergrax/platform/enterprise_audit/digests.py", ("ENT-A-INV-02",)),
+    (
+        "intergrax/platform/enterprise_audit/digests.py",
+        (
+            "ENT-A-INV-02",
+            "ENT-A-AUD-01",
+            "ENT-A-CTL-01",
+            "ENT-A-DEBT-01",
+            "ENT-A-FRZ-01",
+            "ENT-A-HRN-01",
+            "ENT-A-TRC-01",
+        ),
+    ),
     ("intergrax/platform/enterprise_audit/manifest.py", ("ENT-A-INV-02",)),
 )
 
@@ -309,6 +323,84 @@ WAVE_DIFF_FULL_IMPACT_PREFIXES: tuple[str, ...] = (
     "intergrax/compat",
     # Slice 5 (Part E / T-IGX-043-M): intergrax/globals touched on development (Wave 06 AUTH-03 / T-IGX-066-B).
     "intergrax/globals",
+    # Slice 6 (T-IGX-043-M Part E / EC-W3-09): exact paths — FULL manifest check escalation.
+    "intergrax/prompts/registry/pin_config.py",
+    "intergrax/prompts/registry/yaml_registry.py",
+    "intergrax/runtime/enterprise_reliability/default_provider_invocation_recovery_policy.py",
+    # PDC wave-diff residual — exact file (EQOA / T-IGX-097-A lifecycle); no fastapi_core package prefix.
+    "intergrax/fastapi_core/app_factory.py",
+    # PDC wave-diff residual — exact file (T-IGX-078-C); no intergrax/runtime package prefix.
+    "intergrax/runtime/decision_exposure_mapping.py",
+    # Slice 7 (T-IGX-093-C / AHE-ACC-01-PDC-IMPACT-01): integration wave residuals — FULL per prefix.
+    "intergrax/runtime/adaptive/agent_design_search",
+    # Slice 8 (T-IGX-043-I, mandate M-002): PDC wave-diff residuals - exact files only, no package prefix.
+    "intergrax/llm/messages.py",
+    "intergrax/runtime/governance/governance_policy_decision_evidence_recording.py",
+    "intergrax/runtime/governance/production_governance_composition.py",
+    "intergrax/runtime/governance/sqlite_execution_metrics_store.py",
+    "intergrax/runtime/policy/runtime_policy_engine.py",
+    # Slice 9 (T-IGX-216-A): exact file that entered the PDC wave diff through evaluation asset admission.
+    "intergrax/runtime/adaptive/governance_pipeline.py",
+    # Slice 10 (mandate M-003): later wave-diff residuals - exact files only, no package prefix and no narrowed ids.
+    "intergrax/cli/doctor.py",
+    "intergrax/proof_data/descriptor.py",
+    "intergrax/runtime/adaptive/profile_mutation_store.py",
+    "intergrax/runtime/adaptive/profile_orchestration_resolver.py",
+    "intergrax/runtime/adaptive/profile_pointer_store.py",
+    "intergrax/runtime/governance/continuity_providers/errors.py",
+    "intergrax/runtime/governance/policy_actions.py",
+    "intergrax/runtime/governance/post_run_governance_binding.py",
+    "intergrax/runtime/hooks/hook_context.py",
+    "intergrax/runtime/policy/pre_model_policy_evaluation.py",
+    "intergrax/runtime/policy/pre_output_policy_bridge.py",
+    "intergrax/runtime/prediction/context/predictive_context_aggregator.py",
+    "intergrax/utils/attribute_access.py",
+    # Slice 11 (mandate M-003, EC-17): getattr/setattr removal wave (M-002 C-04) - exact files only, FULL impact.
+    "agents/intergrax_assistant/tests/test_intergrax_assistant_agent.py",
+    "agents/legal/tests/test_legal_agent.py",
+    "agents/local_indexer/tests/test_local_indexer_agent.py",
+    "agents/local_synthesizer/tests/test_local_synthesizer_agent.py",
+    "agents/problem_radar/tests/test_problem_radar_agent.py",
+    "agents/signoff_probe/tests/test_signoff_probe_agent.py",
+    "agents/vendor_discovery/tests/test_vendor_discovery_agent.py",
+    "intergrax/runtime/cancellation/coordinator.py",
+    "intergrax/utils/cooperative_cancellation.py",
+    # Slice 12 (mandate M-003, EC-19 B1): later wave-diff residuals - exact files only, FULL impact.
+    "agents/dispute_analyst/tests/test_dispute_analyst_agent.py",
+    "agents/dispute_intake/tests/test_dispute_intake_agent.py",
+    "agents/dispute_scenario/tests/test_dispute_scenario_agent.py",
+    "agents/dispute_strategist/tests/test_dispute_strategist_agent.py",
+    "intergrax/runtime/codecraft/qualified_capability_execution_handler.py",
+    "intergrax/runtime/codecraft/qualified_capability_execution_wiring.py",
+    "intergrax/runtime/governance/execution_admission_composition.py",
+    "intergrax/runtime/governance/root_execution_authority_admission.py",
+    "intergrax/runtime/kernel/step_kernel.py",
+    "intergrax/runtime/resilience/dependency_attempt_execution_boundary.py",
+    "intergrax/runtime/transport/bootstrap.py",
+    # Slice 13 (mandate M-002): remaining getattr/setattr removal wave - exact files only, FULL impact.
+    "intergrax/cli/main.py",
+    "intergrax/runtime/decision_plugin_pre_load.py",
+    "intergrax/utils/lazy_export.py",
+    # AFS-W3-08 (043-N wiring, 043-M wave diff; KR-31): later PDC-touched modules - exact files only, FULL impact.
+    "intergrax/cli/mvp_evolution.py",
+    "intergrax/proof_data/transport/http.py",
+    "intergrax/runtime/decision_flow.py",
+    "intergrax/runtime/decision_flow_host.py",
+    "intergrax/runtime/external_operations/operation_termination.py",
+    "intergrax/runtime/token_optimization/proofs/vllm_prefix_cache_live.py",
+    "intergrax/speech_adapters/providers/elevenlabs_speech.py",
+    "intergrax/utils/egress_http_clients.py",
+    "intergrax/websearch/fetcher/http_fetcher.py",
+    # AFS-W3G-09: removed paths of the command modules moved to intergrax/applications/cli - exact files only.
+    "intergrax/cli/apps.py",
+    "intergrax/cli/command_set.py",
+    "intergrax/cli/doctor_diff_app.py",
+    "intergrax/cli/doctor_health_app.py",
+    "intergrax/cli/envs.py",
+    "intergrax/cli/init_project.py",
+    # ECS-S1-16 (AFS-W3-22 HARDEN-2C wave diff): durable Problem lifecycle modules - exact files only, FULL impact.
+    "intergrax/runtime/diagnostics/document_store_problem_persistence.py",
+    "intergrax/runtime/diagnostics/problem_lifecycle.py",
 )
 
 

@@ -11,14 +11,14 @@ Only this module may construct ``pymongo.MongoClient``. All composition roots us
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any, Optional
+from typing import Any
 
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.contracts.document_store import DocumentStore
 from intergrax.integrations.providers.document_store.mongodb.adapter import _MongoDBDocumentStore
-from intergrax.integrations.providers.document_store.mongodb.integration import MongoDBDocumentStoreIntegration
 from intergrax.integrations.providers.document_store.mongodb.client import MongoCollectionClient
 from intergrax.integrations.providers.document_store.mongodb.config import MongoDBIntegrationConfig
+from intergrax.integrations.providers.document_store.mongodb.integration import MongoDBDocumentStoreIntegration
 
 DOCUMENT_KEY_INDEX_NAME = "uq_intergrax_document_key"
 DOCUMENT_KEY_INDEX_KEYS: tuple[tuple[str, int], ...] = (
@@ -32,8 +32,7 @@ def _import_pymongo() -> Any:
         from pymongo import MongoClient
     except ImportError as exc:
         raise IntegrationConfigurationError(
-            "MongoDB integration requires pymongo. "
-            "Install with: uv sync --extra dev  (includes pymongo)"
+            "MongoDB integration requires pymongo. Install with: uv sync --extra dev  (includes pymongo)"
         ) from exc
     return MongoClient
 
@@ -44,6 +43,15 @@ def _is_duplicate_key_error(exc: BaseException) -> bool:
     except ImportError:
         return False
     return isinstance(exc, DuplicateKeyError)
+
+
+def _pymongo_operation_error_types() -> tuple[type[BaseException], type[BaseException]] | None:
+    """Return ``(OperationFailure, PyMongoError)``, or ``None`` without pymongo."""
+    try:
+        from pymongo.errors import OperationFailure, PyMongoError
+    except ImportError:
+        return None
+    return OperationFailure, PyMongoError
 
 
 def _ensure_document_key_index(collection: Any) -> None:
@@ -64,7 +72,7 @@ def _ensure_document_key_index(collection: Any) -> None:
 def _open_collection(
     config: MongoDBIntegrationConfig,
     *,
-    collection_factory: Optional[Callable[[], Any]] = None,
+    collection_factory: Callable[[], Any] | None = None,
 ) -> tuple[Any, Any | None]:
     if collection_factory is not None:
         return collection_factory(), None
@@ -78,9 +86,9 @@ def _open_collection(
 def open_mongodb_collection_client(
     config: MongoDBIntegrationConfig,
     *,
-    collection: Optional[Any] = None,
-    client: Optional[Any] = None,
-    collection_factory: Optional[Callable[[], Any]] = None,
+    collection: Any | None = None,
+    client: Any | None = None,
+    collection_factory: Callable[[], Any] | None = None,
 ) -> MongoCollectionClient:
     if collection is not None:
         opened_collection = collection
@@ -102,10 +110,10 @@ def open_mongodb_collection_client(
 def open_mongodb_document_store(
     config: MongoDBIntegrationConfig,
     *,
-    implementation: Optional[DocumentStore] = None,
-    collection: Optional[Any] = None,
-    client: Optional[Any] = None,
-    collection_factory: Optional[Callable[[], Any]] = None,
+    implementation: DocumentStore | None = None,
+    collection: Any | None = None,
+    client: Any | None = None,
+    collection_factory: Callable[[], Any] | None = None,
 ) -> MongoDBDocumentStoreIntegration:
     if implementation is not None:
         if isinstance(implementation, MongoDBDocumentStoreIntegration):

@@ -1,0 +1,9 @@
+[
+ {
+  "id": "P-T",
+  "command": "uv run pytest tests/unit/architecture/test_bnd03_tier0_upward_edges_gate.py tests/unit/architecture/test_bnd03b_product_manifest_registry_gate.py tests/unit/architecture/test_rw_bnd05_provider_switch_gate.py tests/unit/architecture/test_ebh_3_dependency_ownership_gate.py tests/unit/architecture/test_g01_import_loader_prefix_check.py tests/unit/context/test_context_tier0_import_boundary.py tests/qualification/ebh_5/test_ebh_5_rpl_g_regression_gates.py tests/unit/applications/test_a4007_caller_import_refusal.py tests/unit/applications/test_a4007_certification_import_refusal.py tests/unit/applications/test_a4007_load_agent_class_refusal.py tests/unit/applications/test_a4007_import_policy_derivation.py tests/unit/applications/test_agent_certification_gate.py tests/unit/scripts/test_a4007_migration_gate_allowlist.py tests/qualification/enterprise_campaign/s0_03/test_ecs_s0_03_a4007_import_guard.py -v --tb=short",
+  "exit": 0,
+  "seconds": 235.9,
+  "output_sha256": "e57aaa830ebbdbcffd78d3159060e649445056bd0c85f5866050c7576a7567f2"
+ }
+]

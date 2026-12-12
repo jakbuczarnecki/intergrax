@@ -3,14 +3,14 @@
 # Use, modification, or distribution without written permission is prohibited.
 
 from __future__ import annotations
-from intergrax.utils import attribute_access
-from typing import Optional, Dict
+
 import httpx
 
+from intergrax.utils import attribute_access
+from intergrax.utils.egress_http_clients import build_egress_async_client
 from intergrax.websearch.schemas.page_content import PageContent
 
-
-DEFAULT_HEADERS: Dict[str, str] = {
+DEFAULT_HEADERS: dict[str, str] = {
     "User-Agent": "IntergraxWebSearch/1.0 (+https://example.com/botinfo)",
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
 }
@@ -19,9 +19,9 @@ DEFAULT_HEADERS: Dict[str, str] = {
 async def fetch_page(
     url: str,
     timeout: int = 20,
-    headers: Optional[Dict[str, str]] = None,
+    headers: dict[str, str] | None = None,
     follow_redirects: bool = True,
-) -> Optional[PageContent]:
+) -> PageContent | None:
     """
     Fetches a single URL and returns a PageContent instance.
 
@@ -39,7 +39,7 @@ async def fetch_page(
         merged_headers.update(headers)
 
     try:
-        async with httpx.AsyncClient(
+        async with build_egress_async_client(
             headers=merged_headers,
             follow_redirects=follow_redirects,
             timeout=timeout,
@@ -48,7 +48,7 @@ async def fetch_page(
     except (httpx.RequestError, httpx.HTTPError):
         return None
 
-    html: Optional[str] = None
+    html: str | None = None
     try:
         html = response.text
     except Exception:

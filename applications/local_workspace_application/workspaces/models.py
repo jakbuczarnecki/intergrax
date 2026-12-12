@@ -9,6 +9,8 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any, Literal, Self
 
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
 from local_workspace_application.workspaces.connected_source_models import (
     ConnectedSourceReconciliationStateV1,
 )
@@ -17,7 +19,6 @@ from local_workspace_application.workspaces.materialization_visibility import (
     KnowledgeMaterializationOwnershipV1,
     KnowledgeMaterializationVisibilityAuthorityTypeV1,
 )
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 _SUBMISSION_METADATA_MAX_ENTRIES = 16
 _SUBMISSION_METADATA_MAX_KEY_LEN = 64
@@ -185,6 +186,7 @@ class WorkspaceSource(BaseModel):
 class WorkspaceOperation(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    originating_principal_id: str | None = None
     operation_id: str = Field(..., min_length=1)
     tenant_id: str = Field(..., min_length=1)
     workspace_id: str = Field(..., min_length=1)
@@ -302,8 +304,7 @@ class WorkspaceDocumentReference(BaseModel):
         if authority is KnowledgeMaterializationVisibilityAuthorityTypeV1.LEGACY_IMMEDIATE:
             if (
                 ownership is not None
-                and ownership.ownership_mode
-                is KnowledgeMaterializationOwnershipModeV1.CONNECTED_SOURCE
+                and ownership.ownership_mode is KnowledgeMaterializationOwnershipModeV1.CONNECTED_SOURCE
             ):
                 raise ValueError("connected_source_cannot_use_legacy_visibility")
             if self.visibility_authority_ref is not None:
@@ -311,8 +312,7 @@ class WorkspaceDocumentReference(BaseModel):
         elif authority is KnowledgeMaterializationVisibilityAuthorityTypeV1.DELIVERY_RECEIPT:
             if (
                 ownership is None
-                or ownership.ownership_mode
-                is not KnowledgeMaterializationOwnershipModeV1.CONNECTED_SOURCE
+                or ownership.ownership_mode is not KnowledgeMaterializationOwnershipModeV1.CONNECTED_SOURCE
                 or ownership.delivery_id is None
                 or self.visibility_authority_ref != ownership.delivery_id
             ):
@@ -320,8 +320,7 @@ class WorkspaceDocumentReference(BaseModel):
         elif authority is KnowledgeMaterializationVisibilityAuthorityTypeV1.MATERIALIZATION_GENERATION:
             if (
                 ownership is None
-                or ownership.ownership_mode
-                is not KnowledgeMaterializationOwnershipModeV1.CONNECTED_SOURCE
+                or ownership.ownership_mode is not KnowledgeMaterializationOwnershipModeV1.CONNECTED_SOURCE
                 or ownership.materialization_generation is None
                 or self.visibility_authority_ref != ownership.materialization_generation
             ):
@@ -329,8 +328,7 @@ class WorkspaceDocumentReference(BaseModel):
         elif authority is KnowledgeMaterializationVisibilityAuthorityTypeV1.DELIVERY_MANIFEST:
             if (
                 ownership is None
-                or ownership.ownership_mode
-                is not KnowledgeMaterializationOwnershipModeV1.CONNECTED_SOURCE
+                or ownership.ownership_mode is not KnowledgeMaterializationOwnershipModeV1.CONNECTED_SOURCE
                 or ownership.delivery_id is None
                 or self.visibility_authority_ref != ownership.delivery_id
             ):
@@ -525,7 +523,5 @@ class WorkspaceOperationIndexEntryV1(BaseModel):
     created_at: datetime
 
     def index_row_key(self) -> str:
-        reverse_micros = _WORKSPACE_OPERATION_INDEX_MAX_MICROS - _workspace_operation_index_utc_micros(
-            self.created_at
-        )
+        reverse_micros = _WORKSPACE_OPERATION_INDEX_MAX_MICROS - _workspace_operation_index_utc_micros(self.created_at)
         return f"{self.workspace_id}:{reverse_micros:020d}:{self.operation_id}"

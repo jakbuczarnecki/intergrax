@@ -8,10 +8,6 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI
 from intergrax.applications._shared.acp_checkpoint_task_enricher import make_acp_checkpoint_task_enricher
-from intergrax.applications._shared.harness_auth import (
-    require_harness_auth,
-    resolve_harness_api_key,
-)
 from intergrax.applications._shared.harness_host_auxiliary_wiring import (
     wire_harness_host_long_running_scheduler,
     wire_harness_host_task_control,
@@ -21,7 +17,8 @@ from intergrax.applications._shared.harness_host_composition import (
     resolve_harness_host_event_bus,
 )
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
-from intergrax.applications._shared.identity_wiring import wire_application_identity
+from intergrax.applications._shared.identity_wiring import bind_fail_closed_harness_identity, wire_application_identity
+from intergrax.applications._shared.interaction_wiring import intake_tenant_authority
 from intergrax.applications._shared.lab_environment_profile import build_lab_environment_profile
 from intergrax.applications._shared.lab_harness_context import lab_harness_context_from_build_context
 from intergrax.applications._shared.mvp_evolution_routes import create_mvp_evolution_router
@@ -29,6 +26,7 @@ from intergrax.applications._shared.plugin_bootstrap import attach_plugin_shutdo
 from intergrax.applications._shared.reliability_wiring import apply_reliability_task_defaults
 from intergrax.applications._shared.replay_routes import create_replay_router
 from intergrax.applications._shared.scaling_wiring import wire_application_scaling
+from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
 from intergrax.applications._shared.task_defaults import make_lab_harness_task_enricher
 from intergrax.applications._shared.workspace_cleanup_wiring import (
     apply_factory_lifespans,
@@ -37,6 +35,10 @@ from intergrax.applications._shared.workspace_cleanup_wiring import (
 from intergrax.debug.app import create_debug_app
 from intergrax.debug.hitl_service import DebugHitlResumeService
 from intergrax.debug.interaction_service import DebugInteractionIntakeService
+from intergrax.http_auth.harness_auth import (
+    require_harness_auth,
+    resolve_harness_api_key,
+)
 from intergrax.integrations.contracts.base import LabSelectorOptIn
 from intergrax.llm_adapters.tracking.exposition import register_llm_metrics_routes
 from intergrax.runtime.adaptive.proposal_store import SQLiteProposalStore
@@ -46,10 +48,9 @@ from intergrax.runtime.interactions.task_executor import HostTaskExecutionExecut
 from intergrax.runtime.interactions.verification.factory import InboundVerifierMode, create_inbound_verifier
 
 from lab_application.host.agent_builders import build_lab_agent_builders
-from lab_application.host.integration_wiring import LabIntegrationWiring
 from lab_application.host.settings import LabApplicationSettings
 from lab_application.host.tool_wiring import wire_lab_tools
-from lab_application.host.wiring import bootstrap_lab_integration_wiring
+from lab_application.host.wiring import LabIntegrationWiring, bootstrap_lab_integration_wiring
 from lab_application.manifest import build_lab_manifest
 from lab_application.serving.fastapi_router import mount_lab_routes
 
@@ -66,6 +67,7 @@ def _lab_adaptive_store_paths(integrations: LabIntegrationWiring) -> tuple[Path,
     return base / "signals.db", base / "proposals.db"
 
 
+@releases_resources_on_startup_failure
 def create_lab_application(
     *,
     settings: LabApplicationSettings | None = None,
@@ -121,6 +123,7 @@ def create_lab_application(
                 policy_bundle=composition.policy_bundle,
                 tool_wiring_context=composition.tool_wiring_context,
                 tool_registry=composition.tool_registry,
+                meaningful_side_effect_authorization=composition.meaningful_side_effect_authorization,
             ),
         ),
         checkpoint_store=integrations.checkpoint_store,
@@ -160,6 +163,7 @@ def create_lab_application(
         adapter=integrations.interaction_adapter,
         verifier=create_inbound_verifier(lab_opt_in=_LAB_APPLICATION_INBOUND_VERIFIER_OPT_IN),
         task_enricher=task_enricher,
+        tenant_authority=intake_tenant_authority(lab_env),
     )
     hitl_service = DebugHitlResumeService(
         host_execution=host_execution,
@@ -196,6 +200,7 @@ def create_lab_application(
         registry=runtime.registry,
         prefix=settings.route_prefix,
         task_enricher=task_enricher,
+        require_authenticated_principal=bind_fail_closed_harness_identity(app, lab_env),
     )
     wire_harness_host_task_control(
         app,
@@ -233,11 +238,21 @@ def create_lab_application(
             integration_profile=integrations.profile,
             harness=settings.harness,
         )
+        from intergrax.applications._shared.identity_wiring import (
+            resolve_mcp_composition_harness_auth,
+        )
+        from intergrax.applications._shared.wiring_posture import wiring_fails_closed
+
         mcp = build_lab_mcp_server(
             host_execution=host_execution,
             registry=runtime.registry,
             route_prefix=settings.route_prefix,
             tool_registry=tool_wiring.registry,
+            fails_closed=wiring_fails_closed(lab_env),
+            harness_auth=resolve_mcp_composition_harness_auth(
+                lab_env.identity_profile,
+                integration_profile=integrations.profile,
+            ),
         )
         extra_lifespans = build_factory_lifespans(runtime, schedulers=factory_schedulers)
         app = couple_harness_host_fastapi_with_mcp(

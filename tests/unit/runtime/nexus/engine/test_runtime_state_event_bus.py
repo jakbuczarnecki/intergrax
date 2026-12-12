@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.events.runtime_event import RuntimeEventType
 from intergrax.runtime.events.stores.memory_runtime_event_store import InMemoryRuntimeEventStore
@@ -59,4 +58,5 @@ def test_runtime_state_trace_event_records_on_event_bus() -> None:
         )
     events = store.list_for_task(str(canonical_task_id_for_tests(seed)), tenant_id="tenant-1")
     assert len(events) == 1
-    assert events[0].event_type == RuntimeEventType.STEP_STARTED
+    assert events[0].event_type == RuntimeEventType.DOMAIN_SIGNAL
+    assert events[0].event_kind == "platform.diagnostic.trace"

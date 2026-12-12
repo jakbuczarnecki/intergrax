@@ -96,7 +96,11 @@ def vision_segment(ctx: ToolWiringContext, payload: VisionSegmentInput) -> Visio
         ),
     )
     record_inference_ms(ctx, int((time.perf_counter() - started) * 1000), vision_invocation=True)
-    return VisionSegmentOutput(request_id=result.request_id, segments=result.segments)
+    return VisionSegmentOutput(
+        request_id=result.request_id,
+        segments=result.segments,
+        provenance=result.provenance,
+    )
 
 
 def vision_ocr_regions(ctx: ToolWiringContext, payload: VisionOcrRegionsInput) -> VisionOcrRegionsOutput:
@@ -128,4 +132,8 @@ def vision_ocr_regions(ctx: ToolWiringContext, payload: VisionOcrRegionsInput) -
         ),
     )
     record_inference_ms(ctx, int((time.perf_counter() - started) * 1000), vision_invocation=True)
-    return VisionOcrRegionsOutput(request_id=result.request_id, regions=result.regions)
+    return VisionOcrRegionsOutput(
+        request_id=result.request_id,
+        regions=result.regions,
+        provenance=result.provenance,
+    )

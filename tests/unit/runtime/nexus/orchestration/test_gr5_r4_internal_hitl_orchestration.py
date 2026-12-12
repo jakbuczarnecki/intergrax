@@ -7,13 +7,12 @@ from __future__ import annotations
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-
 from intergrax.contracts.agent_decision import HumanRequest
 from intergrax.contracts.execution_continuation import (
     ExecutionContinuationLifecycleState,
     ExecutionContinuationLookup,
-    ExecutionContinuationResumeCommand,
     ExecutionContinuationResolutionCommand,
+    ExecutionContinuationResumeCommand,
     ExecutionHumanVerdict,
 )
 from intergrax.contracts.execution_identity import (
@@ -33,6 +32,7 @@ from intergrax.runtime.execution.continuation.composition import (
 )
 from intergrax.runtime.human.models import HumanResponseVerdict
 from intergrax.runtime.human.pause import HumanPauseCoordinator
+from intergrax.runtime.nexus.orchestration.intake_runner import NexusIntakeRunner
 from intergrax.runtime.nexus.orchestration.internal_continuation_orchestration import (
     InternalOrchestrationContinuation,
     canonical_allows_planning_progress_after_human_gate,
@@ -40,11 +40,11 @@ from intergrax.runtime.nexus.orchestration.internal_continuation_orchestration i
     establish_canonical_hitl_pause,
     execution_continuation_identity_for_task,
 )
-from intergrax.runtime.nexus.orchestration.intake_runner import NexusIntakeRunner
 from intergrax.runtime.task.task import Task, TaskState
 from intergrax.runtime.task.task_contract import TaskPauseRecord
 from intergrax.runtime.task.task_lifecycle import TaskLifecycle
 from intergrax.runtime.task.task_trace import TaskTraceEmitter
+from intergrax.utils.attribute_access import optional
 from testing_support.builder import canonical_task_id_for_tests
 from testing_support.runtime_event_metric_scope_for_tests import (
     open_runtime_event_metric_scope_for_tests,
@@ -135,9 +135,7 @@ async def test_intake_stale_projection_cannot_promote_long_running(
     cap, task = _seed_waiting()
     task.options.long_running.enabled = True
     task.state = TaskState.WAITING_FOR_HUMAN
-    task.runtime.governance.projected_continuation_lifecycle_state = (
-        ExecutionContinuationLifecycleState.RESUMED.value
-    )
+    task.runtime.governance.projected_continuation_lifecycle_state = ExecutionContinuationLifecycleState.RESUMED.value
     assert HumanPauseCoordinator.is_resumed(task) is True
     assert canonical_execution_is_resumed(cap, identity=_identity()) is False
 
@@ -179,12 +177,8 @@ async def test_intake_canonical_resume_syncs_long_running_projection(
     task.options.human.verdict = HumanResponseVerdict.APPROVE.value
     task.options.human.pause_id = _PAUSE
     task.options.human.human_request_id = _HR
-    task.options.human.approver = local_development_approver_evidence(
-        actor_id="op", tenant_id="t1"
-    )
-    task.runtime.governance.projected_continuation_lifecycle_state = (
-        ExecutionContinuationLifecycleState.RESUMED.value
-    )
+    task.options.human.approver = local_development_approver_evidence(actor_id="op", tenant_id="t1")
+    task.runtime.governance.projected_continuation_lifecycle_state = ExecutionContinuationLifecycleState.RESUMED.value
 
     from intergrax.contracts.execution_identity import ActiveExecutionIdentity
 
@@ -208,9 +202,7 @@ async def test_intake_canonical_resume_syncs_long_running_projection(
         )
     finally:
         metric_scope.close()
-    snapshot = cap.port.get_pending(
-        ExecutionContinuationLookup(continuation_id=_CONTINUATION)
-    )
+    snapshot = cap.port.get_pending(ExecutionContinuationLookup(continuation_id=_CONTINUATION))
     assert snapshot.lifecycle_state is ExecutionContinuationLifecycleState.RESUMED
     assert task.state is TaskState.CREATED
 
@@ -235,9 +227,7 @@ def test_task_projection_corruption_cannot_resume_planning(
 
 def test_resume_authorized_blocks_planning(bound_identity: None) -> None:
     cap, task = _seed_waiting()
-    pending = cap.port.get_pending(
-        ExecutionContinuationLookup(continuation_id=_CONTINUATION)
-    )
+    pending = cap.port.get_pending(ExecutionContinuationLookup(continuation_id=_CONTINUATION))
     approved = cap.port.apply_resolution(
         ExecutionContinuationResolutionCommand(
             continuation_id=_CONTINUATION,
@@ -251,10 +241,7 @@ def test_resume_authorized_blocks_planning(bound_identity: None) -> None:
             resolved_at="2026-09-16T10:00:00Z",
         ),
     )
-    assert (
-        approved.lifecycle_state
-        is ExecutionContinuationLifecycleState.RESUME_AUTHORIZED
-    )
+    assert approved.lifecycle_state is ExecutionContinuationLifecycleState.RESUME_AUTHORIZED
     HumanPauseCoordinator.project_continuation(task, approved)
     assert (
         canonical_allows_planning_progress_after_human_gate(
@@ -268,9 +255,7 @@ def test_resume_authorized_blocks_planning(bound_identity: None) -> None:
 
 def test_resumed_allows_planning_once(bound_identity: None) -> None:
     cap, task = _seed_waiting()
-    pending = cap.port.get_pending(
-        ExecutionContinuationLookup(continuation_id=_CONTINUATION)
-    )
+    pending = cap.port.get_pending(ExecutionContinuationLookup(continuation_id=_CONTINUATION))
     approved = cap.port.apply_resolution(
         ExecutionContinuationResolutionCommand(
             continuation_id=_CONTINUATION,
@@ -313,9 +298,7 @@ async def test_intake_canonical_resume_owner(bound_identity: None) -> None:
     task.options.human.verdict = HumanResponseVerdict.APPROVE.value
     task.options.human.pause_id = _PAUSE
     task.options.human.human_request_id = _HR
-    task.options.human.approver = local_development_approver_evidence(
-        actor_id="op", tenant_id="t1"
-    )
+    task.options.human.approver = local_development_approver_evidence(actor_id="op", tenant_id="t1")
     from intergrax.contracts.execution_identity import ActiveExecutionIdentity
 
     human_hooks = MagicMock()
@@ -338,9 +321,7 @@ async def test_intake_canonical_resume_owner(bound_identity: None) -> None:
         )
     finally:
         metric_scope.close()
-    snapshot = cap.port.get_pending(
-        ExecutionContinuationLookup(continuation_id=_CONTINUATION)
-    )
+    snapshot = cap.port.get_pending(ExecutionContinuationLookup(continuation_id=_CONTINUATION))
     assert snapshot.lifecycle_state is ExecutionContinuationLifecycleState.RESUMED
 
 
@@ -359,7 +340,7 @@ def test_falsey_custom_port_still_used() -> None:
 
     class _ZeroPort:
         def __getattr__(self, name: str) -> object:
-            return getattr(deps.continuation, name)
+            return optional(deps.continuation, name)
 
     cap = InternalOrchestrationContinuation(
         port=_ZeroPort(),  # type: ignore[arg-type]

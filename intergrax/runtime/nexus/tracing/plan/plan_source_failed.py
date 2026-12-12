@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict
+from typing import Any
 
 from intergrax.runtime.nexus.tracing.trace_models import DEFAULT_REDACTED_TEXT, DiagnosticPayload
 
@@ -33,7 +33,7 @@ class PlannerPlanSourceFailedDiagV1(DiagnosticPayload):
             error_message=DEFAULT_REDACTED_TEXT,
         )
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "plan_source_type": self.plan_source_type,
             "error_type": self.error_type,

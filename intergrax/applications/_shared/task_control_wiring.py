@@ -5,24 +5,9 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+
 from fastapi import FastAPI
 
-from intergrax.applications._shared.control_plane_composition import (
-    product_consequential_task_control_enabled,
-    require_control_plane_mutation_boundary,
-)
-from intergrax.applications._shared.harness_control_plane_governance_wiring import (
-    build_harness_control_plane_governance,
-    resolve_harness_task_control_mutation_boundary,
-)
-from intergrax.applications._shared.async_task_index_resolver import resolve_async_task_index
-from intergrax.applications._shared.harness_host_runtime import HarnessHostRuntime
-from intergrax.applications._shared.harness_host_composition import (
-    resolve_harness_host_execution_terminal,
-)
-from intergrax.applications._shared.harness_task_routes import mount_canonical_harness_task_routes
-from intergrax.runtime.execution.host_task import HostTaskExecutionPort
-from intergrax.runtime.interactions.task_executor import HostTaskExecutionExecutor
 from intergrax.agents.persistence.checkpoint_store import AgentCheckpointStore
 from intergrax.agents.persistence.compensation_queue_store import CompensationQueueStore
 from intergrax.agents.persistence.compensation_queue_wiring import (
@@ -31,15 +16,33 @@ from intergrax.agents.persistence.compensation_queue_wiring import (
 from intergrax.agents.persistence.idempotency_store_wiring import (
     make_acp_idempotency_store_task_enricher,
 )
-from intergrax.contracts.idempotency_store import IdempotencyStore
+from intergrax.applications._shared.async_task_index_resolver import resolve_async_task_index
+from intergrax.applications._shared.control_plane_composition import (
+    product_consequential_task_control_enabled,
+    require_control_plane_mutation_boundary,
+)
+from intergrax.applications._shared.harness_control_plane_governance_wiring import (
+    build_harness_control_plane_governance,
+    resolve_harness_task_control_mutation_boundary,
+)
+from intergrax.applications._shared.harness_host_composition import (
+    resolve_harness_host_execution_terminal,
+)
+from intergrax.applications._shared.harness_host_runtime import HarnessHostRuntime
+from intergrax.applications._shared.harness_task_routes import mount_canonical_harness_task_routes
+from intergrax.applications._shared.identity_wiring import bind_fail_closed_harness_identity
 from intergrax.applications._shared.reliability_wiring import apply_reliability_task_defaults
+from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 from intergrax.applications.contracts.application_host import ApplicationProfile
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.contracts.idempotency_store import IdempotencyStore
+from intergrax.runtime.execution.execution_terminal.service import ExecutionTerminalService
+from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
 )
+from intergrax.runtime.interactions.task_executor import HostTaskExecutionExecutor
 from intergrax.runtime.long_running.persistence_contract import TaskCheckpointPersistence
-from intergrax.runtime.execution.execution_terminal.service import ExecutionTerminalService
 from intergrax.runtime.task.task import Task
 
 TaskEnricher = Callable[[Task], Task]
@@ -115,11 +118,7 @@ def wire_harness_task_control(
         resolved_boundary = resolve_harness_task_control_mutation_boundary(
             runtime.control_plane_governance,
         )
-    if (
-        resolved_boundary is None
-        and enabled
-        and env.application_profile is ApplicationProfile.PRODUCT
-    ):
+    if resolved_boundary is None and enabled and env.application_profile is ApplicationProfile.PRODUCT:
         resolved_boundary = resolve_harness_task_control_mutation_boundary(
             build_harness_control_plane_governance(env),
         )
@@ -127,9 +126,7 @@ def wire_harness_task_control(
         resolved_boundary = require_control_plane_mutation_boundary(
             resolved_boundary,
             blocker_code="TASK_CONTROL_BLOCKED_BY_MISSING_BOUNDARY",
-            message=(
-                "task control routes require ControlPlaneMutationAuthorizationBoundary"
-            ),
+            message=("task control routes require ControlPlaneMutationAuthorizationBoundary"),
         )
     if enabled:
         async_index = resolve_async_task_index(env)
@@ -138,6 +135,7 @@ def wire_harness_task_control(
             execution_terminal=execution_terminal,
         )
         task_executor = HostTaskExecutionExecutor(host_execution, task_enricher=enricher)
+        bind_fail_closed_harness_identity(app, env)
         mount_canonical_harness_task_routes(
             app,
             task_executor=task_executor,
@@ -148,5 +146,6 @@ def wire_harness_task_control(
             task_enricher=enricher,
             async_index=async_index,
             mutation_boundary=resolved_boundary,
+            require_authenticated_principal=wiring_fails_closed(env),
         )
     return enricher

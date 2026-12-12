@@ -7,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, cast
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from intergrax.applications._shared.harness_host_auxiliary_wiring import (
     wire_harness_host_long_running_scheduler,
 )
@@ -15,6 +15,7 @@ from intergrax.applications._shared.harness_host_composition import (
     bootstrap_harness_host_application_plugins,
     bootstrap_harness_host_platform,
 )
+from intergrax.applications._shared.identity_wiring import resolve_mcp_composition_harness_auth
 from intergrax.applications._shared.interaction_wiring import (
     wire_interaction_intake_service,
 )
@@ -26,15 +27,21 @@ from intergrax.applications._shared.product_observability_dashboard_wiring impor
     wire_harness_product_observability_dashboard,
 )
 from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
+from intergrax.applications._shared.roster_agent_contract_authority import ContractAuthority
+from intergrax.applications._shared.startup_resource_release import (
+    releases_resources_on_startup_failure,
+)
 from intergrax.applications._shared.task_control_wiring import (
     build_reliability_task_enricher,
     wire_harness_task_control,
 )
+from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 from intergrax.applications._shared.workspace_cleanup_wiring import (
     apply_factory_lifespans,
     build_factory_lifespans,
 )
-from intergrax.debug.store import open_default_task_checkpoint_persistence
+from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.contracts.execution_mode import ExecutionMode
 from intergrax.fastapi_core.app_factory import create_app
 from intergrax.fastapi_core.auth.api_key import ApiKeyConfig
 from intergrax.fastapi_core.config import ApiConfig
@@ -45,6 +52,7 @@ from intergrax.runtime.observability.operator_wiring import (
 from starlette.middleware.cors import CORSMiddleware
 
 from local_workspace_application.host.host_runtime_composition import (
+    LocalWorkspaceHostRuntimeAuthorityError,
     LocalWorkspaceHostRuntimeComposition,
     build_local_workspace_harness_host_runtime,
     build_local_workspace_host_environment,
@@ -61,6 +69,7 @@ from local_workspace_application.host.observability_wiring import (
 )
 from local_workspace_application.host.readiness import LocalWorkspaceReadinessProvider
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
+from local_workspace_application.host.source_scope_authority import LkwSourceScopeAuthority
 from local_workspace_application.host.task_executor import LocalWorkspaceTaskExecutor
 from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
 from local_workspace_application.serving.background_task_proof_routes import (
@@ -78,12 +87,34 @@ from local_workspace_application.serving.readiness_routes import (
 from local_workspace_application.serving.sentry_proof_routes import (
     mount_local_workspace_sentry_proof_routes,
 )
+from local_workspace_application.serving.tenant_authority import (
+    LkwTenantAuthority,
+    bind_lkw_tenant_authority,
+)
 from local_workspace_application.serving.workspace_routes import (
     mount_managed_workspace_routes,
 )
 from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
+from local_workspace_application.workspaces.request_principal import build_request_principal_binding
 
 
+def build_lkw_tenant_authority(
+    env: ApplicationEnvironmentProfile,
+    *,
+    host_tenant_id: str | None,
+    api_key_configured: bool,
+) -> LkwTenantAuthority:
+    """TEN-10: bind the host tenant on every fail-closed posture (PRODUCT or STRICT)."""
+    fails_closed = wiring_fails_closed(env)
+    if fails_closed and not (host_tenant_id and host_tenant_id.strip()):
+        raise LocalWorkspaceHostRuntimeAuthorityError("local_workspace_host_tenant_binding_missing")
+    return LkwTenantAuthority(
+        host_bound_tenant_id=host_tenant_id if fails_closed else None,
+        require_authenticated_principal=fails_closed and api_key_configured,
+    )
+
+
+@releases_resources_on_startup_failure
 def create_local_workspace_backend_app(
     *,
     registry_projection: MaterializedRegistryProjection,
@@ -94,6 +125,7 @@ def create_local_workspace_backend_app(
     host_readiness: LocalWorkspaceReadinessProvider | None = None,
     hybrid_ask_service: Any | None = None,
     host_runtime: LocalWorkspaceHostRuntimeComposition | None = None,
+    agent_contract_authority: ContractAuthority | None = None,
 ) -> FastAPI:
     resolved_settings = cast(
         LocalWorkspaceBackendSettings,
@@ -125,12 +157,14 @@ def create_local_workspace_backend_app(
         runtime_events_db_path=runtime_events_db_path,
         host_runtime=host_runtime,
         notification_adapter=host_notification_adapter,
+        agent_contract_authority=agent_contract_authority,
     )
     lkw_document_store = harness_host_runtime.document_store
     host_tenant_id = harness_host_runtime.tenant_binding.tenant_id
     runtime = harness_host_runtime.runtime
     lkw_managed_workspace_repository = ManagedWorkspaceRepository(lkw_document_store)
     from intergrax.applications._shared.declarative_tool_wiring import (
+        LazyDeclarativeCatalogToolInvokerOwner,
         build_declarative_invoker_for_application_host,
     )
     from intergrax.applications._shared.diagnostic_cursor_secret import resolve_problem_list_cursor_secret
@@ -156,20 +190,18 @@ def create_local_workspace_backend_app(
         )
         platform.shutdown_callbacks.extend(lkw_plugin_bootstrap.shutdown_callbacks)
 
-    checkpoint_store = open_default_task_checkpoint_persistence()
+    checkpoint_store = harness_host_runtime.task_checkpoint_store
     task_enricher = build_reliability_task_enricher(
         env,
         agent_checkpoint_store=runtime.agent_checkpoint_store,
         compensation_queue_store=runtime.compensation_queue_store,
         idempotency_store=runtime.reliability.idempotency_store,
     )
-    lkw_task_enricher = build_lkw_combined_task_enricher(
-        env,
-        default_capability=cast(str, manifest.default_capability),
-        agent_checkpoint_store=runtime.agent_checkpoint_store,
-        compensation_queue_store=runtime.compensation_queue_store,
-        idempotency_store=runtime.reliability.idempotency_store,
-        declarative_tool_invoker_factory=lambda: build_declarative_invoker_for_application_host(
+    side_effect_authorization = runtime.env_wiring.composition.meaningful_side_effect_authorization
+    if env.execution_mode is ExecutionMode.STRICT and side_effect_authorization is None:
+        raise LocalWorkspaceHostRuntimeAuthorityError("local_workspace_side_effect_authorization_missing")
+    lkw_declarative_invoker_owner = LazyDeclarativeCatalogToolInvokerOwner(
+        lambda: build_declarative_invoker_for_application_host(
             runtime.env_wiring.tool_wiring,
             env,
             manifest=manifest,
@@ -177,9 +209,22 @@ def create_local_workspace_backend_app(
             tenant_id=host_tenant_id,
             idempotency_store=runtime.reliability.idempotency_store,
             tool_life_execution_recovery=runtime.tool_life_execution_recovery,
-        ),
+            meaningful_side_effect_authorization=side_effect_authorization,
+        )
     )
-    lkw_host_execution = runtime.execution
+    platform.shutdown_callbacks.append(lkw_declarative_invoker_owner.close)
+    platform.shutdown_callbacks.append(harness_host_runtime.close)
+    lkw_task_enricher = build_lkw_combined_task_enricher(
+        env,
+        default_capability=cast(str, manifest.default_capability),
+        agent_checkpoint_store=runtime.agent_checkpoint_store,
+        compensation_queue_store=runtime.compensation_queue_store,
+        idempotency_store=runtime.reliability.idempotency_store,
+        declarative_tool_invoker_factory=lkw_declarative_invoker_owner.get,
+    )
+    # EDER-N-0001: every LKW entry point executes through the binding authority's guard.
+    lkw_source_scope_authority = LkwSourceScopeAuthority()
+    lkw_host_execution = lkw_source_scope_authority.guard(runtime.execution)
     lkw_task_executor = LocalWorkspaceTaskExecutor(
         lkw_host_execution,
         task_enricher=lkw_task_enricher,
@@ -219,6 +264,12 @@ def create_local_workspace_backend_app(
         enabled=resolved_settings.include_scheduler,
     )
 
+    tenant_authority = build_lkw_tenant_authority(
+        env,
+        host_tenant_id=host_tenant_id,
+        api_key_configured=api_key_config is not None,
+    )
+
     api_cfg = ApiConfig(
         environment=resolved_settings.environment,
         api_prefix="/v1",
@@ -227,6 +278,15 @@ def create_local_workspace_backend_app(
         api_key_config=api_key_config,
     )
     app = create_app(api_cfg)
+    bind_lkw_tenant_authority(app, tenant_authority)
+    app.router.dependencies.append(
+        Depends(
+            build_request_principal_binding(
+                auth_configured=api_cfg.api_key_config is not None or api_cfg.auth_provider is not None,
+                local_principal_id=resolved_settings.local_principal_id,
+            )
+        )
+    )
 
     if resolved_settings.openapi_enabled_override is True:
         app.docs_url = "/docs"
@@ -253,6 +313,8 @@ def create_local_workspace_backend_app(
         runtime_event_persistence=runtime.observability.runtime_event_store,
         prefix=resolved_settings.route_prefix,
         default_agent_id=resolved_settings.default_agent_id,
+        host_bound_tenant_id=tenant_authority.host_bound_tenant_id,
+        require_authenticated_principal=tenant_authority.require_authenticated_principal,
     )
 
     wire_harness_product_observability_dashboard(app, runtime=runtime)
@@ -279,6 +341,7 @@ def create_local_workspace_backend_app(
         ask_service_v2=hybrid_ask_service,
         repository=lkw_managed_workspace_repository,
         host_lifecycle=host_lifecycle,
+        source_scope_authority=lkw_source_scope_authority,
     )
     repository = app.state.lkw_managed_workspace_repository
     try:
@@ -352,7 +415,16 @@ def create_local_workspace_backend_app(
         prefix=resolved_settings.route_prefix,
     )
 
+    harness_auth = resolve_mcp_composition_harness_auth(
+        env.identity_profile,
+        integration_profile=env.integration_profile,
+    )
+    if harness_auth is not None:
+        harness_auth = tenant_authority.bind_harness_auth(harness_auth)
+
     if resolved_settings.include_task_control:
+        if harness_auth is not None and tenant_authority.host_bound_tenant_id is not None:
+            app.state.harness_auth = harness_auth
         wire_harness_task_control(
             app,
             enabled=True,
@@ -400,6 +472,8 @@ def create_local_workspace_backend_app(
             registry=runtime.registry,
             route_prefix=resolved_settings.route_prefix,
             tool_registry=runtime.env_wiring.tool_wiring.registry,
+            fails_closed=wiring_fails_closed(env),
+            harness_auth=harness_auth,
         )
         extra_lifespans = build_factory_lifespans(
             runtime,

@@ -35,11 +35,6 @@ from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from fastmcp.server.context import RequestContext, request_ctx
 from intergrax.applications._shared.fastapi_mcp import couple_fastapi_with_mcp
-from intergrax.applications._shared.harness_auth import HarnessAuthState
-from intergrax.applications._shared.harness_principal import (
-    api_key_service_harness_principal,
-    harness_principal_to_request_identity,
-)
 from intergrax.applications._shared.mcp_catalog_invocation_bridge import _METADATA_STEP_ID
 from intergrax.applications._shared.mcp_developer_api import (
     McpServerCompositionDeps,
@@ -80,6 +75,11 @@ from intergrax.contracts.meaningful_side_effect_authorization import (
 )
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.contracts.tool_execution_outcome import ToolExecutionResult
+from intergrax.http_auth.harness_auth import HarnessAuthState
+from intergrax.http_auth.harness_principal import (
+    api_key_service_harness_principal,
+    harness_principal_to_request_identity,
+)
 from intergrax.integrations.contracts.identity_provider import IdentityUser
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.execution.strategy_router import StrategyExecutionRouter

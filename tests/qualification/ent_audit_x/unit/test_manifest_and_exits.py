@@ -54,4 +54,4 @@ def test_manifest_json_matches_annex_g2_row_count() -> None:
         for line in g2.read_text(encoding="utf-8").splitlines()
         if line.startswith("| ENT-") or line.startswith("| TEN-") or line.startswith("| VBN-")
     )
-    assert rows == 85
+    assert rows == len(load_default_manifest())

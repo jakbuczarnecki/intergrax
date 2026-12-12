@@ -6,6 +6,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from intergrax.contracts.predictive_history import PredictiveRiskHistoryRecord
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,7 +41,7 @@ class PredictiveAnalyzerQualityMetrics:
 def compute_analyzer_quality_metrics(
     *,
     analyzer_id: str,
-    records: tuple[object, ...],
+    records: tuple[PredictiveRiskHistoryRecord, ...],
 ) -> PredictiveAnalyzerQualityMetrics:
     """Aggregate metrics from ``PredictiveRiskHistoryRecord`` rows (duck-typed outcome)."""
     from intergrax.contracts.predictive_history import PredictiveHistoryOutcomeStatus
@@ -69,9 +73,7 @@ def compute_analyzer_quality_metrics(
     decided = confirmed + false_positive
     precision = (confirmed / prediction_count) if prediction_count else 0.0
     coverage = (decided / prediction_count) if prediction_count else 0.0
-    confidence_accuracy = (
-        confidence_hit / evaluated_with_confidence if evaluated_with_confidence else 0.0
-    )
+    confidence_accuracy = confidence_hit / evaluated_with_confidence if evaluated_with_confidence else 0.0
 
     return PredictiveAnalyzerQualityMetrics(
         analyzer_id=analyzer_id,

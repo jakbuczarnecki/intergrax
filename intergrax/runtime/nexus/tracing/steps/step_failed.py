@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, Optional
+from typing import Any
 
 from intergrax.runtime.nexus.tracing.trace_models import DEFAULT_REDACTED_TEXT, DiagnosticPayload
 
@@ -15,7 +15,7 @@ class RuntimeStepFailedDiagV1(DiagnosticPayload):
     step_name: str
     error_type: str
     error_message: str
-    error_repr: Optional[str]
+    error_repr: str | None
 
     def redact(self) -> RuntimeStepFailedDiagV1:
         """
@@ -36,7 +36,7 @@ class RuntimeStepFailedDiagV1(DiagnosticPayload):
     def schema_id(cls) -> str:
         return "intergrax.diag.runtime.step_failed"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "step_name": self.step_name,
             "error_type": self.error_type,

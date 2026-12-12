@@ -1,0 +1,97 @@
+{
+  "runs": [
+    {
+      "revision": "533f4873cb1c94dc38109ee8f4a7e624bdac6e49",
+      "tree": "a1c43a6abcdeddb5422e5f4c9f5d0fd69952d50e",
+      "environment": "Windows-AMD64-py3.12.11",
+      "probes": [
+        {
+          "probe_id": "W2-01",
+          "command": "uv run pytest tests/unit/runtime/execution/test_fc1_host_task_routing_posture.py tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py tests/unit/runtime/architecture/test_npsc4_2_residual_compatibility_gate.py tests/qualification/dup_x/test_dup_x_b4_npsc_orchestration_backend_negative_boundary.py tests/qualification/dup_x/test_dup_x_npsc_boundary_gates.py tests/unit/architecture/test_ebh_4_r1_r3_b6_typing_gate.py tests/unit/applications/_shared/test_obs_diag_x3_universal_spine_adoption.py tests/unit/applications/architecture/test_diag_platform_adoption_gate.py tests/unit/runtime/architecture/test_audit_ideal_depth_gate.py -q --tb=line",
+          "command_sha256": "90ae69323cd03cba5f8da9f49ae98dad7021ed3f7ee5a86d6591eef0672246f8",
+          "matches_preregistration": true,
+          "exit_code": 1,
+          "summary": "3 failed, 163 passed in 176.28s (0:02:56)",
+          "failed": [
+            "FAILED tests/unit/runtime/architecture/test_npsc4_2_residual_compatibility_gate.py::test_npsc42_harness_host_platform_bootstrap_has_no_trace_type_suppression",
+            "FAILED tests/unit/applications/architecture/test_diag_platform_adoption_gate.py::test_product_host_runtime_attaches_required_diagnostics",
+            "FAILED tests/unit/applications/architecture/test_diag_platform_adoption_gate.py::test_destructive_product_without_runtime_events_fails_closed"
+          ],
+          "finding_ids": []
+        }
+      ]
+    },
+    {
+      "revision": "533f4873cb1c94dc38109ee8f4a7e624bdac6e49",
+      "tree": "a1c43a6abcdeddb5422e5f4c9f5d0fd69952d50e",
+      "environment": "Windows-AMD64-py3.12.11",
+      "probes": [
+        {
+          "probe_id": "W2-03",
+          "command": "uv run pytest tests/unit/applications/test_wb_gca_hosted_strict_serving.py tests/unit/applications/test_wb_llm_resolver_delegation.py tests/unit/contracts/test_wb_profile_projection.py tests/unit/architecture/test_rw_bnd05_provider_switch_gate.py tests/unit/architecture/test_rw_own05_duplicate_mechanisms.py tests/unit/applications/test_wb_llm_resolver_canonical.py tests/unit/applications/test_wb_profile_projection_registry.py tests/unit/applications/test_wb_serving_bind_defaults.py tests/unit/applications/test_wb_import_allowlist.py applications/local_workspace_application/tests/host/test_lkw_production_host_bootstrap.py applications/local_workspace_application/tests/hosting/test_hosted_foreground.py applications/local_workspace_application/tests/hosting/test_hosted_profile.py tests/qualification/prod_q/test_prod_q_r1_r7_q_package_b_strict_serving_wiring_gate.py -q --tb=line",
+          "command_sha256": "c26e7b27e4eca63fc1521d644f1c4535658a79b6c56eaa617051df180cc6862b",
+          "matches_preregistration": true,
+          "exit_code": 1,
+          "summary": "1 failed, 86 passed, 1 warning in 26.70s",
+          "failed": [
+            "FAILED tests/qualification/prod_q/test_prod_q_r1_r7_q_package_b_strict_serving_wiring_gate.py::test_pb_s13_uvicorn_normal_return_surfaces_close_failure"
+          ],
+          "finding_ids": []
+        }
+      ]
+    },
+    {
+      "revision": "533f4873cb1c94dc38109ee8f4a7e624bdac6e49",
+      "tree": "a1c43a6abcdeddb5422e5f4c9f5d0fd69952d50e",
+      "environment": "Windows-AMD64-py3.12.11",
+      "probes": [
+        {
+          "probe_id": "W2-04",
+          "command": "uv run pytest tests/unit/skills/test_skill_execution_pinning_durability_guard.py tests/unit/skills/test_skill_execution_pinning_wiring_store_precedence.py tests/unit/applications/test_arch_freeze_skill_bridge_package_d.py tests/unit/distributed/contracts/test_kv_durability_attestation.py tests/unit/distributed/test_sqlite_kv_store_durability.py tests/unit/distributed/test_redis_kv_store_durability.py tests/unit/skills/test_skill_x_batch_c_versioning_provenance_recovery.py tests/unit/skills/test_p1_10_execution_binding.py tests/unit/skills/test_skill_x_batch_d_trust_boundary_qualification.py tests/unit/skills/test_skill_x_batch_e_integrated_authority_tenant_qualification.py tests/unit/skills/test_version_pinning.py tests/unit/integrations/providers/key_value_cache/test_redis.py tests/integration/marketplace/test_me15_marketplace_skill_composition_e2e.py tests/qualification/prod_q/test_prod_q_r1_r7_q_p2_c_http_execution_admission.py -q --tb=line",
+          "command_sha256": "5237da2d30d72bb5474cf7ab561c7ac07a401e4e26308175aa8fad7c4d1bc3f5",
+          "matches_preregistration": true,
+          "exit_code": 1,
+          "summary": "1 failed, 195 passed, 1 warning in 49.56s",
+          "failed": [
+            "FAILED tests/integration/marketplace/test_me15_marketplace_skill_composition_e2e.py::test_me15_bound_skill_composition_uses_canonical_execution_binding"
+          ],
+          "finding_ids": []
+        }
+      ]
+    },
+    {
+      "revision": "533f4873cb1c94dc38109ee8f4a7e624bdac6e49",
+      "tree": "a1c43a6abcdeddb5422e5f4c9f5d0fd69952d50e",
+      "environment": "Windows-AMD64-py3.12.11",
+      "probes": [
+        {
+          "probe_id": "W2-05",
+          "command": "uv run pytest tests/qualification/ent_audit_x/unit/test_wd_fast_promotion_disclosure.py tests/qualification/ent_audit_x/unit/test_wd_changed_since_default_deny.py tests/qualification/ent_audit_x/unit/test_wd_evol_x_tree_mapping.py tests/qualification/ent_audit_x/unit/test_wd_frz_family_attribution.py -q --tb=line",
+          "command_sha256": "31c071a632798146478bef5bace91a64ae843b2fa30579094f2dd861548b94be",
+          "matches_preregistration": true,
+          "exit_code": 0,
+          "summary": "54 passed in 20.51s",
+          "failed": [],
+          "finding_ids": []
+        }
+      ]
+    },
+    {
+      "revision": "533f4873cb1c94dc38109ee8f4a7e624bdac6e49",
+      "tree": "a1c43a6abcdeddb5422e5f4c9f5d0fd69952d50e",
+      "environment": "Windows-AMD64-py3.12.11",
+      "probes": [
+        {
+          "probe_id": "W2-07",
+          "command": "uv run pytest tests/unit/applications/test_fc2_otlp_composition_fail_closed.py tests/unit/applications/test_fc2_sandbox_composition_fail_closed.py tests/unit/applications/_shared/test_fc2_celery_app_name_precedence.py tests/unit/applications/architecture/test_fc2_capacity_ci_posture_not_used_by_product_code.py tests/unit/applications/test_fc2_memory_org_session_admission.py tests/unit/applications/test_fc2_queue_worker_fail_closed.py tests/unit/applications/test_fc2_wiring_posture.py tests/unit/runtime/capacity/test_fc2_capacity_fail_closed.py -q --tb=line",
+          "command_sha256": "66492c3938acfd229475a9914abbcfb5958b9abf395a237fbca14691fbd2512b",
+          "matches_preregistration": true,
+          "exit_code": 0,
+          "summary": "39 passed in 7.21s",
+          "failed": [],
+          "finding_ids": []
+        }
+      ]
+    }
+  ]
+}

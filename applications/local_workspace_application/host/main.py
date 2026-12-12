@@ -29,6 +29,9 @@ from local_workspace_application.host.environment_profile import (
     build_local_workspace_environment_profile,
 )
 from local_workspace_application.host.factory import create_local_workspace_backend_app
+from local_workspace_application.host.host_runtime_composition import (
+    resolve_local_workspace_agent_contract_authority,
+)
 from local_workspace_application.host.reference_lifecycle_input import (
     build_local_workspace_reference_lifecycle_input,
 )
@@ -54,11 +57,17 @@ def create_local_workspace_process_app(
     """Build the Local Workspace STRICT production host from an activated composition."""
     resolved_settings = settings or LocalWorkspaceBackendSettings.from_env()
     env = build_local_workspace_environment_profile(resolved_settings)
+    registry_projection = bootstrap_production_registry_projection(
+        application_id=LOCAL_WORKSPACE_APPLICATION_MANIFEST.app_id,
+        application_environment_id=env.profile_id,
+        stores=process_composition.agent_platform_runtime.stores,
+    )
     return create_local_workspace_backend_app(
-        registry_projection=bootstrap_production_registry_projection(
-            application_id=LOCAL_WORKSPACE_APPLICATION_MANIFEST.app_id,
-            application_environment_id=env.profile_id,
-            stores=process_composition.agent_platform_runtime.stores,
+        registry_projection=registry_projection,
+        agent_contract_authority=resolve_local_workspace_agent_contract_authority(
+            process_composition=process_composition,
+            registry_projection=registry_projection,
+            environment=env,
         ),
         settings=resolved_settings,
     )

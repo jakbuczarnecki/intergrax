@@ -23,23 +23,14 @@ from intergrax.contracts.capability_catalog.kind import CapabilityKind
 from intergrax.contracts.capability_catalog.release_identity import (
     CapabilityReleaseIdentity,
 )
+from intergrax.contracts.lifecycle_handoff.consumer_target import (
+    CapabilityHandoffConsumerTarget,
+)
 from intergrax.contracts.marketplace.query_context import MarketplaceQueryContext
 
-SCHEMA_CAPABILITY_DISCOVERY_TRACE_FACTS_V1: Final = (
-    "capability_discovery_trace_facts.v1"
-)
-SCHEMA_CAPABILITY_MARKETPLACE_EXPLICIT_SELECTION_V1: Final = (
-    "capability_marketplace_explicit_selection.v1"
-)
+SCHEMA_CAPABILITY_DISCOVERY_TRACE_FACTS_V1: Final = "capability_discovery_trace_facts.v1"
+SCHEMA_CAPABILITY_MARKETPLACE_EXPLICIT_SELECTION_V1: Final = "capability_marketplace_explicit_selection.v1"
 SCHEMA_CAPABILITY_HANDOFF_ENVELOPE_V1: Final = "capability_handoff_envelope.v1"
-
-
-class CapabilityHandoffConsumerTarget(StrEnum):
-    """Downstream bounded context — not an execution grant."""
-
-    AGENT_DOMAIN = "agent_domain"
-    TOOL_DOMAIN = "tool_domain"
-    SKILL_DOMAIN = "skill_domain"
 
 
 def consumer_target_for_kind(kind: CapabilityKind) -> CapabilityHandoffConsumerTarget:
@@ -57,9 +48,7 @@ class CapabilityDiscoveryTraceFacts(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["capability_discovery_trace_facts.v1"] = (
-        SCHEMA_CAPABILITY_DISCOVERY_TRACE_FACTS_V1
-    )
+    schema_version: Literal["capability_discovery_trace_facts.v1"] = SCHEMA_CAPABILITY_DISCOVERY_TRACE_FACTS_V1
     discovery_correlation_id: str = Field(min_length=1)
     query_correlation_id: str | None = None
     marketplace_query_context: MarketplaceQueryContext
@@ -109,9 +98,7 @@ class CapabilityHandoffEnvelope(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["capability_handoff_envelope.v1"] = (
-        SCHEMA_CAPABILITY_HANDOFF_ENVELOPE_V1
-    )
+    schema_version: Literal["capability_handoff_envelope.v1"] = SCHEMA_CAPABILITY_HANDOFF_ENVELOPE_V1
     handoff_id: str = Field(min_length=1)
     tenant_id: str | None = None
     selected_release: CapabilityReleaseIdentity
@@ -142,17 +129,11 @@ class CapabilityHandoffEnvelope(BaseModel):
 
     @model_validator(mode="after")
     def _correlations_align(self) -> CapabilityHandoffEnvelope:
-        if (
-            self.discovery_correlation_id
-            != self.discovery_trace.discovery_correlation_id
-        ):
+        if self.discovery_correlation_id != self.discovery_trace.discovery_correlation_id:
             raise ValueError("discovery_correlation_id must match discovery_trace")
         if self.selection_id != self.explicit_selection.selection_id:
             raise ValueError("selection_id must match explicit_selection")
-        if (
-            self.discovery_correlation_id
-            != self.explicit_selection.discovery_correlation_id
-        ):
+        if self.discovery_correlation_id != self.explicit_selection.discovery_correlation_id:
             raise ValueError("discovery_correlation_id must match explicit_selection")
         if self.selected_release != self.explicit_selection.selected_release:
             raise ValueError("selected_release must match explicit_selection")
@@ -202,15 +183,11 @@ class CapabilityHandoffDeliveryAdmissionError(Exception):
     """Delivery idempotency authority failed — delivery must not proceed."""
 
 
-class CapabilityHandoffDeliveryLifecycleTransitionError(
-    CapabilityHandoffDeliveryAdmissionError
-):
+class CapabilityHandoffDeliveryLifecycleTransitionError(CapabilityHandoffDeliveryAdmissionError):
     """Lifecycle transition failed after a bounded delivery step — must not be ignored."""
 
 
-class CapabilityHandoffDeliveryOutcomeUncertainError(
-    CapabilityHandoffDeliveryAdmissionError
-):
+class CapabilityHandoffDeliveryOutcomeUncertainError(CapabilityHandoffDeliveryAdmissionError):
     """Consumer may have succeeded but delivered state could not be committed."""
 
 
@@ -248,9 +225,7 @@ class CapabilityHandoffConsumer(Protocol):
 class CapabilityHandoffDeliveryAdmission(Protocol):
     """Mandatory delivery lifecycle authority — independent of trace persistence."""
 
-    def reserve(
-        self, envelope: CapabilityHandoffEnvelope
-    ) -> CapabilityHandoffDeliveryAdmissionResult:
+    def reserve(self, envelope: CapabilityHandoffEnvelope) -> CapabilityHandoffDeliveryAdmissionResult:
         """Atomically reserve a delivery attempt; raise ``CapabilityHandoffIdentityConflictError`` on clash."""
         ...
 
@@ -291,9 +266,7 @@ class CapabilityHandoffConsumerError(Exception):
         self,
         detail: str,
         *,
-        disposition: CapabilityHandoffConsumerFailureDisposition = (
-            CapabilityHandoffConsumerFailureDisposition.FAILED
-        ),
+        disposition: CapabilityHandoffConsumerFailureDisposition = (CapabilityHandoffConsumerFailureDisposition.FAILED),
     ) -> None:
         super().__init__(detail)
         self.detail = detail

@@ -3,15 +3,12 @@
 
 from __future__ import annotations
 
-from typing import List, Optional
-
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
+from intergrax.contracts.task_environment_state import APP_ENV_STATE_RUNTIME_KEY
 from intergrax.runtime.sandbox.manager import SandboxSessionManager
 from intergrax.runtime.sandbox.sandbox_runtime import SANDBOX_SESSION_ID_KEY
 from intergrax.runtime.task.task import Task
 from intergrax.runtime.workspace.manager import ShadowWorkspaceManager
-from intergrax.contracts.task_environment_state import APP_ENV_STATE_RUNTIME_KEY
-from intergrax.runtime.task.task import Task
 from intergrax.runtime.workspace.shadow_workspace import SHADOW_WORKSPACE_ID_KEY
 
 
@@ -31,14 +28,14 @@ def clear_isolation_refs_in_task_env_state(task: Task) -> None:
 
 def cleanup_shadow_for_task(
     task: Task,
-    executions: List[AgentExecutionResult],
+    executions: list[AgentExecutionResult],
     *,
     shadow_manager: ShadowWorkspaceManager,
 ) -> None:
     iso = task.options.isolation
     if not iso.shadow_workspace or not iso.shadow_workspace_cleanup:
         return
-    workspace_id: Optional[str] = None
+    workspace_id: str | None = None
     if executions:
         workspace_id = executions[-1].structured_data.get(SHADOW_WORKSPACE_ID_KEY)
     if workspace_id:
@@ -52,14 +49,14 @@ def cleanup_shadow_for_task(
 
 def cleanup_sandbox_for_task(
     task: Task,
-    executions: List[AgentExecutionResult],
+    executions: list[AgentExecutionResult],
     *,
     sandbox_manager: SandboxSessionManager,
 ) -> None:
     iso = task.options.isolation
     if not iso.sandbox or not iso.sandbox_cleanup:
         return
-    session_id: Optional[str] = None
+    session_id: str | None = None
     if executions:
         session_id = executions[-1].structured_data.get(SANDBOX_SESSION_ID_KEY)
     if session_id:

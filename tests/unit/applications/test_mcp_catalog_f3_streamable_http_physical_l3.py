@@ -18,7 +18,6 @@ import pytest
 import uvicorn
 from fastapi import FastAPI
 from intergrax.applications._shared.fastapi_mcp import couple_fastapi_with_mcp
-from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.applications._shared.harness_control_plane_policy_wiring import (
     build_harness_control_plane_mutation_boundary,
 )
@@ -36,6 +35,7 @@ from intergrax.contracts.execution_bound_catalog_tool_invocation import (
     ExecutionBoundCatalogToolInvokeRequest,
 )
 from intergrax.contracts.tool_execution_outcome import ToolExecutionResult
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.runtime.cancellation.coordinator import CancellationCoordinator
 from intergrax.runtime.execution.host_task import TaskBoundAgenticDelegate
 from intergrax.runtime.execution.root_execution_child_work_ingress import (
@@ -54,6 +54,7 @@ from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
 from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel
 from intergrax.tools.registry.runtime import ToolRegistry
 from intergrax.tools.tool_executor import ToolHandler
+from intergrax.utils.attribute_access import optional
 from pydantic import BaseModel
 from tests.fixtures.harness_host_task_execution import build_harness_host_task_execution
 
@@ -141,10 +142,10 @@ def _task_with_catalog_step(**kwargs: object) -> Task:
 
 
 def _tool_payload(result: object) -> dict[str, object]:
-    structured = getattr(result, "structuredContent", None)
+    structured = optional(result, "structuredContent", None)
     if isinstance(structured, dict):
         return structured
-    data = getattr(result, "data", None)
+    data = optional(result, "data", None)
     if isinstance(data, dict):
         return data
     return {}
@@ -152,10 +153,10 @@ def _tool_payload(result: object) -> dict[str, object]:
 
 def _is_error_text(result: object) -> str | None:
     """Return the ``ToolError`` text (``<code>: <detail>``) of an MCP error result, else ``None``."""
-    if not getattr(result, "isError", False):
+    if not optional(result, "isError", False):
         return None
-    content = getattr(result, "content", None) or []
-    text = getattr(content[0], "text", None) if content else None
+    content = optional(result, "content", None) or []
+    text = optional(content[0], "text", None) if content else None
     return text if isinstance(text, str) else ""
 
 

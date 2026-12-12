@@ -1,0 +1,21 @@
+{
+  "rows": 186,
+  "doc_rows": 95,
+  "histogram": {
+    "OWNER_DECISION_REQUIRED": 79,
+    "REQUALIFY_BOUND_TO_FORMAL_GATE": 7,
+    "MISSING_OWNER_AUTHORIZATION": 57,
+    "NONE_JUSTIFICATION_REUSED": 5,
+    "ALREADY_CORRECTED_PRIOR_OWNER_EVIDENCE": 15,
+    "ALREADY_CORRECTED_DOCUMENTARY_DISPOSITION": 19,
+    "EXACT_BLOCKER": 4
+  },
+  "doc_histogram": {
+    "MISSING_OWNER_AUTHORIZATION": 57,
+    "ALREADY_CORRECTED_PRIOR_OWNER_EVIDENCE": 15,
+    "ALREADY_CORRECTED_DOCUMENTARY_DISPOSITION": 19,
+    "EXACT_BLOCKER": 4
+  },
+  "new_doc_edits": 0,
+  "scope": "Existing findings registry reused; proposed row dispositions are evidence views, not an alternate findings register."
+}

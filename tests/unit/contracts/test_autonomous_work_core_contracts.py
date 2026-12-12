@@ -5,11 +5,10 @@
 from __future__ import annotations
 
 from dataclasses import fields
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from typing import Protocol
 
 import pytest
-
 from intergrax.contracts.autonomous_work import (
     CANONICAL_WORKER_LIFECYCLE_STATES,
     DefinitionRevision,
@@ -34,6 +33,10 @@ from intergrax.contracts.autonomous_work import (
     validate_worker_definition_id,
     validate_worker_goal_id,
     validate_worker_instance_id,
+)
+from intergrax.contracts.autonomous_work._validation import (
+    require_non_empty_text,
+    require_opaque_ref,
 )
 from intergrax.contracts.autonomous_work.profile_reference import (
     BudgetProfileRef,
@@ -68,13 +71,10 @@ from intergrax.contracts.autonomous_work.references import (
     WorkspaceContextRef,
     WorkspaceScopeRef,
 )
-from intergrax.contracts.autonomous_work._validation import (
-    require_non_empty_text,
-    require_opaque_ref,
-)
 from intergrax.contracts.decision_identity import mint_decision_id
+from intergrax.utils.attribute_access import optional
 
-_UTC = timezone.utc
+_UTC = UTC
 
 
 class _TextValidator(Protocol):
@@ -85,9 +85,7 @@ def _profile_refs() -> dict[str, object]:
     version = initial_profile_version()
     return {
         "default_goal_policy_ref": DefaultGoalPolicyRef("goal-policy/default"),
-        "principal_binding_policy_ref": PrincipalBindingPolicyRef(
-            "binding-policy/default"
-        ),
+        "principal_binding_policy_ref": PrincipalBindingPolicyRef("binding-policy/default"),
         "workspace_scope_ref": WorkspaceScopeRef("workspace-scope/default"),
         "governance_profile_ref": GovernanceProfileRef(
             profile_id="governance/default",
@@ -138,9 +136,7 @@ def _worker_definition(**overrides: object) -> WorkerDefinition:
         "display_name": "Order Operations Worker",
         "role": "Order Operations Worker",
         "revision": initial_definition_revision(),
-        "responsibility_template_refs": (
-            ResponsibilityTemplateRef("template/order-ops"),
-        ),
+        "responsibility_template_refs": (ResponsibilityTemplateRef("template/order-ops"),),
         **_profile_refs(),
     }
     payload.update(overrides)
@@ -250,10 +246,7 @@ def test_revision_is_immutable_and_comparable() -> None:
 
 @pytest.mark.unit
 def test_lifecycle_states_match_canonical_list() -> None:
-    assert (
-        tuple(state.value for state in WorkerLifecycleState)
-        == CANONICAL_WORKER_LIFECYCLE_STATES
-    )
+    assert tuple(state.value for state in WorkerLifecycleState) == CANONICAL_WORKER_LIFECYCLE_STATES
     assert len(WorkerLifecycleState) == 11
 
 
@@ -262,9 +255,7 @@ def test_worker_definition_minimal_valid_construction() -> None:
     definition = _worker_definition()
     assert definition.display_name == "Order Operations Worker"
     assert definition.role == "Order Operations Worker"
-    assert definition.responsibility_template_refs == (
-        ResponsibilityTemplateRef("template/order-ops"),
-    )
+    assert definition.responsibility_template_refs == (ResponsibilityTemplateRef("template/order-ops"),)
 
 
 @pytest.mark.unit
@@ -437,7 +428,7 @@ def test_public_contracts_avoid_dict_and_any() -> None:
     )
     for contract_type in public_types:
         for field in fields(contract_type):
-            hint_name = getattr(field.type, "__name__", str(field.type))
+            hint_name = optional(field.type, "__name__", str(field.type))
             assert hint_name != "Any"
             assert "dict[" not in str(field.type)
 
@@ -544,12 +535,8 @@ def test_core_contracts_remain_immutable_after_canonicalization() -> None:
     created = datetime(2026, 9, 2, 12, 0, tzinfo=warsaw)
     updated = datetime(2026, 9, 2, 13, 0, tzinfo=warsaw)
     instance = _worker_instance(created_at=created, updated_at=updated)
-    responsibility = _responsibility(
-        assigned_at=datetime(2026, 9, 2, 14, 0, tzinfo=warsaw)
-    )
-    checkpoint = ProgressCheckpoint(
-        checkpointed_at=datetime(2026, 9, 2, 14, 30, tzinfo=warsaw)
-    )
+    responsibility = _responsibility(assigned_at=datetime(2026, 9, 2, 14, 0, tzinfo=warsaw))
+    checkpoint = ProgressCheckpoint(checkpointed_at=datetime(2026, 9, 2, 14, 30, tzinfo=warsaw))
     with pytest.raises(AttributeError):
         instance.created_at = datetime(2026, 9, 3, tzinfo=_UTC)  # type: ignore[misc]
     with pytest.raises(AttributeError):

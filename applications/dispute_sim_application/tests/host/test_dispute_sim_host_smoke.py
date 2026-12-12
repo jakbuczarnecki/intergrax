@@ -4,16 +4,16 @@ from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
+from testing_support.host_fixture_wiring import (
+    install_diagnostic_cursor_secret,
+    install_host_llm_stub,
+    reference_host_platform_persistence_kwargs,
+)
 
 from dispute_sim_application.host.factory import create_dispute_sim_backend_app
 from dispute_sim_application.tests.dispute_sim_ac3_projection import (
     build_dispute_sim_host_test_manifest,
     build_dispute_sim_test_registry_projection,
-)
-from testing_support.host_fixture_wiring import (
-    install_diagnostic_cursor_secret,
-    install_host_llm_stub,
-    reference_host_platform_persistence_kwargs,
 )
 
 pytestmark = [pytest.mark.unit]
@@ -83,7 +83,7 @@ def test_dispute_sim_backend_run(
     )
     response = client.post(
         f"{_PREFIX}/run",
-        json={"message": "hello", "capability": "dispute.intake"},
+        json={"tenant_id": "tenant-1", "message": "hello", "capability": "dispute.intake"},
     )
     assert response.status_code == 200
     assert response.json().get("state") == "completed"

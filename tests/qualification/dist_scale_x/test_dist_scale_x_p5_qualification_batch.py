@@ -7,8 +7,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
-from tests.qualification.dist_scale_x.selection import DIST_SCALE_X_P5_SELECTION_BATCH
+from tests.qualification.dist_scale_x.selection import (
+    DIST_SCALE_X_P5_SELECTION_BATCH,
+    run_selection_batch,
+)
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.qualification]
 
@@ -17,14 +19,7 @@ _CONFCUTDIR = _REPO_ROOT / "tests" / "qualification" / "dist_scale_x"
 
 
 def test_dist_scale_x_p5_consolidated_batch_passes() -> None:
-    for target in DIST_SCALE_X_P5_SELECTION_BATCH:
-        exit_code = pytest.main(
-            [
-                f"--confcutdir={_CONFCUTDIR}",
-                str(_REPO_ROOT / target),
-                "-q",
-                "--tb=short",
-            ],
-        )
-        assert exit_code == 0, f"P5 selection target failed: {target} (exit={exit_code})"
-
+    run_selection_batch(
+        tuple(str(_REPO_ROOT / target) for target in DIST_SCALE_X_P5_SELECTION_BATCH),
+        argv=(f"--confcutdir={_CONFCUTDIR}",),
+    )

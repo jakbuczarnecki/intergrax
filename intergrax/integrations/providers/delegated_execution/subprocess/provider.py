@@ -6,21 +6,21 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Generic, TypeVar
+from datetime import UTC, datetime
+from typing import TypeVar
 from uuid import uuid4
 
+from intergrax.contracts.delegated_execution_continuation import (
+    DelegatedExecutionContinuationRequest,
+    DelegatedExecutionProviderReattachmentObservation,
+    DelegatedExecutionReattachmentKind,
+)
 from intergrax.contracts.delegated_execution_control import (
     DelegatedExecutionControlOperation,
     DelegatedExecutionControlOutcome,
     DelegatedExecutionControlOutcomeCategory,
     DelegatedExecutionControlRequest,
     delegated_control_outcome,
-)
-from intergrax.contracts.delegated_execution_continuation import (
-    DelegatedExecutionContinuationRequest,
-    DelegatedExecutionProviderReattachmentObservation,
-    DelegatedExecutionReattachmentKind,
 )
 from intergrax.contracts.delegated_execution_provider import (
     DelegatedExecutionCapabilities,
@@ -88,8 +88,7 @@ class SubprocessEchoResult:
     parent_execution_id: str
 
 
-class SubprocessDelegatedExecutionProvider(
-    Generic[RequestT, ResultT],
+class SubprocessDelegatedExecutionProvider[RequestT, ResultT](
     DelegatedExecutionProvider[RequestT, ResultT],
 ):
     """External-process delegated execution via framed TCP to a worker subprocess."""
@@ -148,7 +147,7 @@ class SubprocessDelegatedExecutionProvider(
         self,
         request: DelegatedExecutionRequest[RequestT],
     ) -> DelegatedExecutionOutcome[ResultT]:
-        started_at = datetime.now(timezone.utc)
+        started_at = datetime.now(UTC)
         payload = _coerce_payload(request.payload)
         payload_digest = digest_delegated_execution_payload(payload)
         request_digest = digest_delegated_execution_request(
@@ -189,6 +188,7 @@ class SubprocessDelegatedExecutionProvider(
             )
         except DelegatedExecutionPostDispatchTransportError:
             return _outcome_unknown(
+                tenant_id=request.context.tenant_id,
                 invocation=invocation,
                 invocation_id=invocation_id,
                 started_at=started_at,
@@ -202,6 +202,7 @@ class SubprocessDelegatedExecutionProvider(
                 failure_message=_TRANSPORT_FAILURE_MESSAGE,
                 provider_invocation=invocation,
                 provider_outcome=_failed_outcome(
+                    tenant_id=request.context.tenant_id,
                     invocation_id=invocation_id,
                     started_at=started_at,
                     error_code="TRANSPORT_FAILURE",
@@ -211,6 +212,7 @@ class SubprocessDelegatedExecutionProvider(
             )
         except TimeoutError:
             return _outcome_unknown(
+                tenant_id=request.context.tenant_id,
                 invocation=invocation,
                 invocation_id=invocation_id,
                 started_at=started_at,
@@ -226,6 +228,7 @@ class SubprocessDelegatedExecutionProvider(
                 failure_message=_PROVIDER_FAILURE_MESSAGE,
                 provider_invocation=invocation,
                 provider_outcome=_failed_outcome(
+                    tenant_id=request.context.tenant_id,
                     invocation_id=invocation_id,
                     started_at=started_at,
                     error_code=code,
@@ -241,9 +244,10 @@ class SubprocessDelegatedExecutionProvider(
                 failure_message=_OUTCOME_UNKNOWN_MESSAGE,
                 provider_invocation=invocation,
                 provider_outcome=ProviderInvocationOutcome(
+                    tenant_id=request.context.tenant_id,
                     invocation_id=invocation_id,
                     status=ProviderInvocationStatus.UNKNOWN,
-                    completed_at=datetime.now(timezone.utc),
+                    completed_at=datetime.now(UTC),
                     error_code="OUTCOME_UNKNOWN",
                     provider_request_id=provider_request_id,
                     provider_operation_id=provider_operation_id,
@@ -264,6 +268,7 @@ class SubprocessDelegatedExecutionProvider(
                 failure_message=_CONTRACT_MISMATCH_MESSAGE,
                 provider_invocation=invocation,
                 provider_outcome=_failed_outcome(
+                    tenant_id=request.context.tenant_id,
                     invocation_id=invocation_id,
                     started_at=started_at,
                     error_code="OUTCOME_CONTRACT_MISMATCH",
@@ -282,6 +287,7 @@ class SubprocessDelegatedExecutionProvider(
                 failure_message=_CONTRACT_MISMATCH_MESSAGE,
                 provider_invocation=invocation,
                 provider_outcome=_failed_outcome(
+                    tenant_id=request.context.tenant_id,
                     invocation_id=invocation_id,
                     started_at=started_at,
                     error_code="OUTCOME_CONTRACT_MISMATCH",
@@ -295,8 +301,9 @@ class SubprocessDelegatedExecutionProvider(
             child_execution_id=response.result.child_execution_id,
             parent_execution_id=response.result.parent_execution_id,
         )
-        completed_at = datetime.now(timezone.utc)
+        completed_at = datetime.now(UTC)
         provider_outcome = ProviderInvocationOutcome(
+            tenant_id=request.context.tenant_id,
             invocation_id=invocation_id,
             status=ProviderInvocationStatus.SUCCEEDED,
             completed_at=completed_at,
@@ -467,6 +474,7 @@ def _coerce_payload(payload: object) -> SubprocessEchoPayload:
 
 def _failed_outcome(
     *,
+    tenant_id: str,
     invocation_id: str,
     started_at: datetime,
     error_code: str,
@@ -474,9 +482,10 @@ def _failed_outcome(
     provider_operation_id: str | None,
 ) -> ProviderInvocationOutcome:
     return ProviderInvocationOutcome(
+        tenant_id=tenant_id,
         invocation_id=invocation_id,
         status=ProviderInvocationStatus.FAILED,
-        completed_at=datetime.now(timezone.utc),
+        completed_at=datetime.now(UTC),
         error_code=error_code,
         provider_request_id=provider_request_id,
         provider_operation_id=provider_operation_id,
@@ -485,6 +494,7 @@ def _failed_outcome(
 
 def _outcome_unknown(
     *,
+    tenant_id: str,
     invocation: object,
     invocation_id: str,
     started_at: datetime,
@@ -497,9 +507,10 @@ def _outcome_unknown(
         failure_message=_OUTCOME_UNKNOWN_MESSAGE,
         provider_invocation=invocation,  # type: ignore[arg-type]
         provider_outcome=ProviderInvocationOutcome(
+            tenant_id=tenant_id,
             invocation_id=invocation_id,
             status=ProviderInvocationStatus.UNKNOWN,
-            completed_at=datetime.now(timezone.utc),
+            completed_at=datetime.now(UTC),
             error_code="OUTCOME_UNKNOWN",
             provider_request_id=provider_request_id,
             provider_operation_id=provider_operation_id,

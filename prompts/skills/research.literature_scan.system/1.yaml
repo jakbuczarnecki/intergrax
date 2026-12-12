@@ -1,0 +1,19 @@
+id: research.literature_scan.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill research.literature_scan: Literature scan: hybrid retrieval and web evidence for research pipelines.
+        Tools of this skill: rag.retrieve, websearch.query. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - research
+  description: "Pinned instruction of skill research.literature_scan"

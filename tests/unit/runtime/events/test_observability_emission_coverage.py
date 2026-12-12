@@ -21,6 +21,7 @@ from intergrax.contracts.execution_identity import (
 from intergrax.contracts.task_envelope import TaskEnvelope, routing_capability_from_envelope
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.events.runtime_event import RuntimeEventType
+from intergrax.runtime.events.schema_guard import assert_runtime_event_schema
 from intergrax.runtime.events.stores.memory_runtime_event_store import InMemoryRuntimeEventStore
 from intergrax.runtime.events.trace_bridge import (
     _CRITIC_STEP_EVALUATOR_LOOP,
@@ -208,9 +209,11 @@ def test_trace_bridge_maps_llm_catalog_miss_schema() -> None:
         attempt_id=attempt_id,
         execution_id=execution_id,
     )
-    assert runtime.event_type == RuntimeEventType.LLM_CALL
-    assert runtime.payload["model"] == "vendor/obs-cov"
-    assert runtime.payload["resolution_tier"] == "provider_default"
+    assert runtime.event_type == RuntimeEventType.DOMAIN_SIGNAL
+    assert runtime.event_kind == "platform.diagnostic.trace"
+    assert_runtime_event_schema(runtime)
+    assert runtime.payload["trace_payload"]["model_id"] == "vendor/obs-cov"
+    assert runtime.payload["trace_payload"]["resolution_tier"] == "provider_default"
 
 
 def test_agent_router_source_records_agent_selected_constant() -> None:

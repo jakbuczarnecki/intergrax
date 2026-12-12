@@ -18,13 +18,15 @@ from intergrax.integrations.providers.message_bus.rabbitmq.bundle import (
     create_rabbitmq_worker,
 )
 from intergrax.queueing.worker.execution import RetryableHandlerError
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.runtime.observability.memory_causal_evidence_persistence import (
     InMemoryCausalEvidencePersistence,
 )
 from intergrax.tools.execution_models import ToolExecutionResult
 from pydantic import BaseModel
-
 from tests.qualification.dist_scale_x._p2_support import (
     P2_RABBIT_HOST,
     P2_RABBIT_PASS,
@@ -43,33 +45,22 @@ class _Out(BaseModel):
 def _state_conn(state_db: Path) -> sqlite3.Connection:
     state_db.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(state_db, timeout=30.0)
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS wl6_state (k TEXT PRIMARY KEY, v TEXT NOT NULL)"
-    )
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS wl6_effects (logical_id TEXT PRIMARY KEY)"
-    )
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS wl6_metrics (k TEXT PRIMARY KEY, v INTEGER NOT NULL)"
-    )
+    conn.execute("CREATE TABLE IF NOT EXISTS wl6_state (k TEXT PRIMARY KEY, v TEXT NOT NULL)")
+    conn.execute("CREATE TABLE IF NOT EXISTS wl6_effects (logical_id TEXT PRIMARY KEY)")
+    conn.execute("CREATE TABLE IF NOT EXISTS wl6_metrics (k TEXT PRIMARY KEY, v INTEGER NOT NULL)")
     conn.commit()
     return conn
 
 
 def _fault_injection_enabled(state_db: Path) -> bool:
     with _state_conn(state_db) as conn:
-        row = conn.execute(
-            "SELECT v FROM wl6_state WHERE k='fault_injection'"
-        ).fetchone()
+        row = conn.execute("SELECT v FROM wl6_state WHERE k='fault_injection'").fetchone()
         return row is not None and row[0] == "1"
 
 
 def _bump_physical_attempts(state_db: Path) -> None:
     with _state_conn(state_db) as conn:
-        conn.execute(
-            "INSERT INTO wl6_metrics(k,v) VALUES('physical_attempts',1) "
-            "ON CONFLICT(k) DO UPDATE SET v=v+1"
-        )
+        conn.execute("INSERT INTO wl6_metrics(k,v) VALUES('physical_attempts',1) ON CONFLICT(k) DO UPDATE SET v=v+1")
         conn.commit()
 
 
@@ -97,6 +88,7 @@ def poll_loop(
     state_path = Path(state_db)
     registry = TaskExecutionRegistry()
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,
@@ -158,8 +150,7 @@ def poll_loop(
 def set_fault_injection(state_db: Path, enabled: bool) -> None:
     with _state_conn(state_db) as conn:
         conn.execute(
-            "INSERT INTO wl6_state(k,v) VALUES('fault_injection',?) "
-            "ON CONFLICT(k) DO UPDATE SET v=excluded.v",
+            "INSERT INTO wl6_state(k,v) VALUES('fault_injection',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v",
             ("1" if enabled else "0",),
         )
         conn.commit()
@@ -167,9 +158,7 @@ def set_fault_injection(state_db: Path, enabled: bool) -> None:
 
 def read_wl6_metrics(state_db: Path) -> dict[str, int]:
     with _state_conn(state_db) as conn:
-        attempts = conn.execute(
-            "SELECT v FROM wl6_metrics WHERE k='physical_attempts'"
-        ).fetchone()
+        attempts = conn.execute("SELECT v FROM wl6_metrics WHERE k='physical_attempts'").fetchone()
         effects = conn.execute("SELECT COUNT(*) FROM wl6_effects").fetchone()
     return {
         "physical_attempts": int(attempts[0]) if attempts else 0,

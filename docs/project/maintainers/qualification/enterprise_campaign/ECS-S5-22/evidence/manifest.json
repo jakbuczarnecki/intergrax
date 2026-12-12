@@ -1,0 +1,35 @@
+{
+  "instance": "ECS-S5-22",
+  "prereg_check": {
+    "command": "sha256sum -c <inst>/PREREGISTRATION.sha256 (in enterprise_campaign dir)",
+    "exit": 0,
+    "output": "ECS-S5-22/PREREGISTRATION.md: OK\nECS-S5-22/probes.py: OK\n_s5_probe_lib.py: OK"
+  },
+  "head": "304ed8bb2d6249375f4818154d8a60c694e5df06",
+  "origin_development": "33233cce4966b0cc3253c9a223339a72c51981ed",
+  "product_tree_diff_vs_origin_development": "empty",
+  "runs": [
+    {
+      "n": 1,
+      "command": "uv run pytest tests/integration/context/test_mem_xint6_cross_layer_e2e_certification.py tests/qualification/pdc_x/d2/test_d2_context_fidelity.py tests/qualification/pdc_x/d2/test_d2_compaction_roundtrip.py tests/qualification/pdc_x/xd/test_xd_02_agent_context.py -q --tb=line --junitxml=.tmp/proof/ECS-S5-22/run1/junit.xml",
+      "exit_code": 0,
+      "start_utc": "2026-12-10T18:02:10.351348+00:00",
+      "end_utc": "2026-12-10T18:02:26.968167+00:00",
+      "output_log": "cmd1.log",
+      "output_sha256": "52c401ba365e864ea59b363c346a713b43a0d1f909f55d0633fca66f3c276b69"
+    },
+    {
+      "n": 2,
+      "command": "uv run python docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-22/probes.py .tmp/proof/ECS-S5-22/run1/static_results.json",
+      "exit_code": 0,
+      "start_utc": "2026-12-10T18:02:26.987692+00:00",
+      "end_utc": "2026-12-10T18:02:55.258621+00:00",
+      "output_log": "cmd2.log",
+      "output_sha256": "327c5cb8661dd4b33fdc20dc6e0e7dcbfd1a73f9524f896a814675e186261c6a"
+    }
+  ],
+  "artifacts": {
+    "junit.xml": "3e9e655101f609b83eec0171dc049cf56c71301ada8d7a6cf3dac5ae1d70de66",
+    "static_results.json": "327c5cb8661dd4b33fdc20dc6e0e7dcbfd1a73f9524f896a814675e186261c6a"
+  }
+}

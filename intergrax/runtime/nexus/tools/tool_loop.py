@@ -13,22 +13,21 @@ from dataclasses import dataclass, replace
 
 from pydantic import BaseModel
 
-from intergrax.contracts.model_visible_evidence import ModelVisibleEvidenceReference
-
 from intergrax.context.contracts import IterativeToolOutputBlock
 from intergrax.contracts.execution_identity import (
     require_active_execution_id,
     require_active_execution_identity,
 )
+from intergrax.contracts.model_visible_evidence import ModelVisibleEvidenceReference
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters.contracts.tool_call import LLMToolCall
+from intergrax.runtime.agent_governance.errors import ToolGovernanceApprovalRequiredError
 from intergrax.runtime.nexus.budget.budget_ticks import (
     enforce_tool_call_budget,
     record_tool_call_and_enforce,
 )
 from intergrax.runtime.nexus.config_types import ToolInvocationMode
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState, ToolCallTrace
-from intergrax.runtime.agent_governance.errors import ToolGovernanceApprovalRequiredError
 from intergrax.runtime.nexus.errors.declarative_policy_violation_error import (
     DeclarativePolicyHitlRequiredError,
 )
@@ -42,12 +41,13 @@ from intergrax.runtime.nexus.tools.declarative_policy_hitl_bridge import (
     resolve_grant_scope_candidate,
     unique_candidate_from_resolution,
 )
+from intergrax.runtime.nexus.tools.investigation_proof import (
+    mint_runtime_observation_evidence_reference,
+)
+from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.runtime.nexus.tools.mse_governed_continuation_hitl_bridge import (
     raise_mse_governed_continuation_hitl_pause,
 )
-from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
-from intergrax.runtime.nexus.tools.tool_invocation_aggregate import ToolInvocationAggregate
-from intergrax.runtime.nexus.tools.tool_verify_hooks import run_post_tool_verify
 from intergrax.runtime.nexus.tools.tool_invocation_pattern import (
     ToolInvocationPattern,
     ToolInvocationResult,
@@ -58,9 +58,7 @@ from intergrax.runtime.nexus.tools.tool_planner_protocol import (
     IterativeToolPlannerProtocol,
     ToolPlannerProtocol,
 )
-from intergrax.runtime.nexus.tools.investigation_proof import (
-    mint_runtime_observation_evidence_reference,
-)
+from intergrax.runtime.nexus.tools.tool_verify_hooks import run_post_tool_verify
 from intergrax.tools.core.contracts import ToolContract
 from intergrax.tools.core.tool_plan import PlannedToolCall
 from intergrax.tools.execution_models import ToolExecutionRequest, ToolExecutionResult, ToolModelObservation
@@ -104,9 +102,7 @@ def _require_canonical_tool_execution_scope(state: RuntimeState) -> None:
     active_execution_id = require_active_execution_id()
     del active_attempt_id, active_execution_id
     if state.run_id != active_run_id:
-        raise RuntimeError(
-            "tool execution run_id does not match active execution"
-        )
+        raise RuntimeError("tool execution run_id does not match active execution")
 
 
 def _build_planned_request(
@@ -319,9 +315,7 @@ def validate_round_tool_call_count(state: RuntimeState, planned_count: int) -> N
     limit = state.context.config.max_tool_calls_per_round
     if planned_count <= limit:
         return
-    raise ValueError(
-        f"Planned tool calls ({planned_count}) exceed max_tool_calls_per_round ({limit})"
-    )
+    raise ValueError(f"Planned tool calls ({planned_count}) exceed max_tool_calls_per_round ({limit})")
 
 
 def validate_identical_tool_call_repeats(
@@ -378,11 +372,7 @@ def execute_planned_tool_calls(
     if not calls:
         return []
     validate_round_tool_call_count(state, len(calls))
-    assignment_state = (
-        DeclarativeHitlScopeAssignmentState()
-        if state.declarative_hitl_grant is not None
-        else None
-    )
+    assignment_state = DeclarativeHitlScopeAssignmentState() if state.declarative_hitl_grant is not None else None
     unique_candidate = None
     if state.declarative_hitl_grant is not None:
         built_requests = [
@@ -608,6 +598,7 @@ async def run_bounded_tool_loop_async(
     """Async bounded tool loop — canonical multi-round ReAct routes tool feedback through CE."""
     max_iters = max(1, int(max_iterations))
     from intergrax.runtime.nexus.context.iterative_bounded_tool_loop_policy import (
+        ContextEngineRequiredForIterativeToolLoopError,
         require_context_engine_for_iterative_bounded_tool_loop,
     )
 
@@ -634,6 +625,25 @@ async def run_bounded_tool_loop_async(
             max_iterations=max_iters,
             prior_model_visible_references=prior_model_visible_references,
         )
+    if state.skill_prompt_instructions:
+        # Pinned skill instructions are composed by Context Engineering, also for one planner round.
+        engine = state.context.config.context_engine
+        if engine is None:
+            raise ContextEngineRequiredForIterativeToolLoopError(
+                "context_engine is required to compose pinned skill prompt instructions"
+            )
+        from intergrax.runtime.nexus.context.iterative_tool_context_assembly import (
+            assemble_iterative_tool_planner_messages,
+        )
+
+        planner_input = list(
+            await assemble_iterative_tool_planner_messages(
+                state,
+                engine,
+                _coerce_messages(planner_input),
+                include_tool_outputs=False,
+            )
+        )
     return run_bounded_tool_loop(
         state=state,
         invoker=invoker,
@@ -644,27 +654,4 @@ async def run_bounded_tool_loop_async(
         invocation_mode=invocation_mode,
         pattern=pattern,
         prior_model_visible_references=prior_model_visible_references,
-    )
-
-
-def inject_tool_traces_system_context(
-    state: RuntimeState,
-    traces: Sequence[ToolCallTrace],
-    *,
-    runtime_context_prompt: str,
-    aggregate: ToolInvocationAggregate | None = None,
-) -> None:
-    if aggregate is not None:
-        tools_context_for_llm = aggregate.combined_context
-    elif traces:
-        tools_context_for_llm = ToolInvocationAggregate.from_traces(traces).combined_context
-    else:
-        return
-    if not tools_context_for_llm:
-        return
-    insert_at = len(state.messages_for_llm) - 1
-    runtime_prompt = runtime_context_prompt.format(context=tools_context_for_llm)
-    state.messages_for_llm.insert(
-        insert_at,
-        ChatMessage(role="system", content=runtime_prompt),
     )

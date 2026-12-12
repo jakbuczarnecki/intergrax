@@ -27,6 +27,7 @@ from intergrax.contracts.artifact_ref import (
 from intergrax.contracts.run_artifact_bundle import RUN_ARTIFACT_BUNDLE_METADATA_KEY
 
 APPLICATION_ARTIFACTS_STAGING_KEY: Final[str] = "application_artifacts.v1"
+ARTIFACT_RETENTION_SWEEP_TASK_NAME: Final[str] = "intergrax.artifacts.retention_sweep"
 
 _SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
 
@@ -230,6 +231,7 @@ def _retention_class(policy: ArtifactRetentionPolicy) -> ArtifactRetentionClass:
 
 __all__ = [
     "APPLICATION_ARTIFACTS_STAGING_KEY",
+    "ARTIFACT_RETENTION_SWEEP_TASK_NAME",
     "RUN_ARTIFACT_BUNDLE_METADATA_KEY",
     "ApplicationArtifactRef",
     "ArtifactRetentionPolicy",

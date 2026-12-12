@@ -103,16 +103,16 @@ def usage_from_openai_responses(usage: Any) -> LLMTokenUsage:
 
 def _refusal_from_openai_responses_output(response: Any) -> str | None:
     """First ``refusal`` content part of a Responses API result, if any."""
-    output = getattr(response, "output", None)
+    output = attribute_access.optional(response, "output", None)
     if not isinstance(output, (list, tuple)):
         return None
     for item in output:
-        parts = getattr(item, "content", None)
+        parts = attribute_access.optional(item, "content", None)
         if not isinstance(parts, (list, tuple)):
             continue
         for part in parts:
-            if getattr(part, "type", None) == "refusal":
-                text = refusal_text(getattr(part, "refusal", None))
+            if attribute_access.optional(part, "type", None) == "refusal":
+                text = refusal_text(attribute_access.optional(part, "refusal", None))
                 if text is not None:
                     return text
     return None
@@ -215,7 +215,7 @@ def adapter_response_from_openai_chat_completion(
             model=model,
             provider=provider,
             response_id=response_id,
-            refusal=refusal_text(getattr(msg, "refusal", None)),
+            refusal=refusal_text(attribute_access.optional(msg, "refusal", None)),
             tool_calls=tool_calls,
             provider_extensions=extensions,
         ),

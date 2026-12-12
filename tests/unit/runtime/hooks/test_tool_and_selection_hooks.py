@@ -1,11 +1,9 @@
 # © Artur Czarnecki. All rights reserved.
 
-from intergrax.utils import attribute_access
+from pathlib import Path
+
 import pytest
-
-pytestmark = [pytest.mark.no_ci]
-
-from echo.echo_agent import EchoAgent
+from intergrax.contracts.agent_execution_result import AgentExecutionStatus
 from intergrax.contracts.tool_request import ToolRequest, ToolResponseStatus
 from intergrax.runtime.hooks.hook_context import HookAction, HookContext, HookResult
 from intergrax.runtime.hooks.hook_point import HookPoint
@@ -17,6 +15,12 @@ from intergrax.runtime.nexus.tools.tool_gateway import RuntimeToolGateway
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import Task, TaskContext
 from testing_support.builder import build_runtime_state_for_tests
+from testing_support.graph_execution_context import bound_graph_execution_context
+from testing_support.host_fixture_wiring import install_diagnostic_cursor_secret, install_host_llm_stub
+
+from echo.echo_agent import EchoAgent
+
+pytestmark = [pytest.mark.no_ci]
 
 
 @pytest.mark.unit
@@ -76,19 +80,42 @@ async def test_graph_executor_agent_selection_hook_blocks() -> None:
     )
     graph = plan_to_execution_graph(plan)
 
-    executions, _retries, _graph, success = await executor.execute(graph, task)
+    with bound_graph_execution_context():
+        executions, _retries, _graph, success = await executor.execute(graph, task)
     assert success is False
-    assert executions == []
+    assert [(item.status, item.errors) for item in executions] == [
+        (AgentExecutionStatus.FAILED, ["selection denied"]),
+    ]
 
 
 @pytest.mark.unit
 @pytest.mark.gate
-def test_legal_factory_exposes_interaction_intake_route(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_legal_factory_exposes_interaction_intake_route(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    # Operator-required settings of the strict legal host, with explicit test values.
+    install_host_llm_stub(monkeypatch)
+    install_diagnostic_cursor_secret(monkeypatch)
+    for name, value in (
+        ("INTERGRAX_EMBEDDING_PROVIDER", "ollama"),
+        ("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox")),
+        ("INTERGRAX_INTEGRATION_NOTIFICATION_CHANNEL", "log"),
+        ("INTERGRAX_INBOUND_VERIFIER", "slack"),
+        ("INTERGRAX_SLACK_SIGNING_SECRET", "synthetic-test-secret"),
+        ("INTERGRAX_SLACK_VERIFY_SIGNATURE", "true"),
+        ("LEGAL_HOST_TENANT_ID", "legal-test-tenant"),
+        ("LEGAL_OBSERVABILITY_OTLP_ENDPOINT", "http://127.0.0.1:4317"),
+        ("LEGAL_ENABLE_RAG", "true"),
+        ("LEGAL_ENABLE_WEBSEARCH", "true"),
+    ):
+        monkeypatch.setenv(name, value)
     monkeypatch.setenv("LEGAL_INCLUDE_MCP", "false")
+    monkeypatch.setenv("INTERGRAX_EMBEDDING_PROVIDER", "ollama")
     monkeypatch.setenv("INTERGRAX_HARNESS_API_KEY", "gate-test-harness-key")
-    from legal_application.host.factory import create_legal_backend_app
-    from legal_application.tests.legal_ac3_projection import build_legal_test_registry_projection
+    from legal_application.host.main import create_legal_process_app
+    from legal_application.host.settings import LegalBackendSettings
+    from legal_application.tests.legal_reference_lifecycle import activated_legal_composition
 
-    app = create_legal_backend_app(registry_projection=build_legal_test_registry_projection())
-    paths = {attribute_access.optional(route, "path", "") for route in app.routes}
+    settings = LegalBackendSettings.from_env()
+    with activated_legal_composition(settings, tmp_path) as (composition, _):
+        app = create_legal_process_app(process_composition=composition, settings=settings)
+        paths = set(app.openapi()["paths"])
     assert "/v1/interactions/intake" in paths

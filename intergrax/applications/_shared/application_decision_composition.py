@@ -27,19 +27,19 @@ from intergrax.contracts.decision_strategy import (
     decision_strategy_registry,
 )
 from intergrax.contracts.decision_verification_stage import (
-    VerificationStageRegistry,
     VerificationStageRegistration,
+    VerificationStageRegistry,
     verification_stage_registry,
 )
 from intergrax.contracts.semantic_verification import (
     ResolvedSemanticRubric,
+    SemanticJudge,
     SemanticRubricRef,
     VerifierIndependenceMode,
     resolved_semantic_rubric,
     semantic_rubric_ref,
     semantic_verification_independence_config,
 )
-from intergrax.contracts.trajectory_verification import TrajectoryAgentIdProvider
 from intergrax.core.plugin_env import discover_plugins_enabled
 from intergrax.core.plugins.admission import DomainPluginLoadReport
 from intergrax.core.plugins.discovery import (
@@ -76,14 +76,13 @@ from intergrax.runtime.execution.decision_exposure_selection_composition import 
     DecisionExposureSelectionComposition,
     compose_decision_exposure_selection,
 )
-from intergrax.contracts.semantic_verification import SemanticJudge
+from intergrax.runtime.execution.inference_profile import InferenceProfileId
 from intergrax.tools.providers.eval.contracts import (
     EvalJudgeInput,
     EvalJudgeOutput,
     EvalTrajectoryInput,
     EvalTrajectoryOutput,
 )
-from intergrax.runtime.execution.inference_profile import InferenceProfileId
 
 _DEFAULT_AGENT_EXECUTION_RUBRIC_ID = "platform.tier3.agent_execution.summary"
 _PLATFORM_RUBRIC_PROVENANCE = "platform.application_decision_composition"
@@ -197,17 +196,11 @@ def _decision_plugin_load_policy(
         require_manifest_binding = True
     return DecisionPluginLoadPolicy(
         require_manifest_capability_binding=require_manifest_binding,
-        requested_strategy_plugins=(
-            tuple(profile.strategy_plugins) if profile.strategy_plugins else None
-        ),
+        requested_strategy_plugins=(tuple(profile.strategy_plugins) if profile.strategy_plugins else None),
         requested_verification_stage_plugins=(
-            tuple(profile.verification_stage_plugins)
-            if profile.verification_stage_plugins
-            else None
+            tuple(profile.verification_stage_plugins) if profile.verification_stage_plugins else None
         ),
-        requested_artifact_plugins=(
-            tuple(profile.artifact_plugins) if profile.artifact_plugins else None
-        ),
+        requested_artifact_plugins=(tuple(profile.artifact_plugins) if profile.artifact_plugins else None),
         requested_exposure_selection_strategy_plugins=(
             (profile.exposure_selection_strategy_plugin,)
             if profile.exposure_selection_strategy_plugin is not None
@@ -230,8 +223,7 @@ def _plugin_bootstrap_errors(
         for item in report.rejected:
             if item.fail_closed:
                 errors.append(
-                    "decision plugin admission rejected: "
-                    f"{item.spec.name}: {item.reason_code.value}",
+                    f"decision plugin admission rejected: {item.spec.name}: {item.reason_code.value}",
                 )
     return tuple(errors)
 
@@ -414,11 +406,7 @@ def _profile_verification_registrations(
         )
 
     if verification.trajectory_enabled:
-        evaluator = (
-            eval_bridge.trajectory_evaluator
-            if eval_bridge is not None
-            else None
-        )
+        evaluator = eval_bridge.trajectory_evaluator if eval_bridge is not None else None
         if evaluator is None:
             evaluator = _UnavailableTrajectoryEvaluator()
 
@@ -476,6 +464,7 @@ def compose_application_decision(
     capability: str | None = None,
     plan_criteria: tuple[str, ...] = (),
     eval_bridge: ToolWiringEvalVerificationBridge | None = None,
+    extra_verification_stages: tuple[VerificationStageRegistration[AgentExecutionResult], ...] = (),
 ) -> ApplicationDecisionComposition:
     """Compose canonical Decision gate and plugin registries for one application host."""
     if type(environment) is not ApplicationEnvironmentProfile:
@@ -499,7 +488,7 @@ def compose_application_decision(
     stage_registrations = _profile_verification_registrations(
         environment,
         eval_bridge=eval_bridge,
-        base_registrations=plugin_stage_registry.registrations,
+        base_registrations=(*plugin_stage_registry.registrations, *extra_verification_stages),
     )
     pipeline = VerificationPipeline(
         registry=verification_stage_registry(stage_registrations),

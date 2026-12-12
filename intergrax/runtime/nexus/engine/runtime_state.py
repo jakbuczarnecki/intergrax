@@ -106,6 +106,8 @@ class RuntimeState(RuntimeStateContract):
     # Profile-based instruction fragments prepared by the memory layer
     profile_user_instructions: str | None = None
     profile_org_instructions: str | None = None
+    # Verified bodies of the execution's pinned skill prompt instructions
+    skill_prompt_instructions: tuple[str, ...] = ()
 
     # Usage flags
     used_rag: bool = False
@@ -238,6 +240,12 @@ class RuntimeState(RuntimeStateContract):
 
         core_adapter = self.context.config.llm_adapter
         if core_adapter is not None:
+            from intergrax.runtime.llm.model_call_runtime_evidence_adapter import (
+                unwrap_model_call_runtime_evidence,
+            )
+
+            # Routing hooks and records belong to the adapter behind the evidence wrapper.
+            core_adapter = unwrap_model_call_runtime_evidence(core_adapter)
             from intergrax.runtime.wiring.llm_resolver import consume_routing_evaluation  # noqa: I001
             from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
             from intergrax.llm_adapters.routing.evaluating_hooks import wire_routing_evaluating_hooks

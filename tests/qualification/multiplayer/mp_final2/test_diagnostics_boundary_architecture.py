@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 
 import pytest
+from intergrax.utils.attribute_access import optional
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -54,9 +55,7 @@ def test_collaborative_work_does_not_import_concrete_diagnostic_implementations(
         for node in ast.walk(tree):
             if isinstance(node, ast.ImportFrom) and node.module:
                 for forbidden in _FORBIDDEN_DIAG_IMPL_IMPORTS:
-                    assert not node.module.startswith(forbidden), (
-                        f"{path}: imports concrete diagnostics {node.module}"
-                    )
+                    assert not node.module.startswith(forbidden), f"{path}: imports concrete diagnostics {node.module}"
                 assert node.module != "intergrax.runtime.diagnostics", (
                     f"{path}: must not import diagnostics package root"
                 )
@@ -88,10 +87,7 @@ def test_activity_is_not_runtime_event_alias() -> None:
     tree = ast.parse(activity_contract, filename=str(activity_path))
     for node in ast.walk(tree):
         if isinstance(node, ast.ClassDef) and node.name == "CollaborativeActivity":
-            base_names = [
-                b.id if isinstance(b, ast.Name) else getattr(b, "attr", "")
-                for b in node.bases
-            ]
+            base_names = [b.id if isinstance(b, ast.Name) else optional(b, "attr", "") for b in node.bases]
             assert "RuntimeEvent" not in base_names
             assert "BaseModel" in base_names
 

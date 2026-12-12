@@ -4,24 +4,23 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import Any, Mapping, Sequence
+from datetime import UTC, datetime
+from typing import Any
 
 import pytest
-
 from intergrax.contracts.execution_identity import (
     mint_attempt_id,
     mint_execution_id,
     mint_run_id,
     mint_task_id,
 )
-from intergrax.integrations.contracts.execution_integration_configuration_pin_record import (
-    ExecutionIntegrationConfigurationPinRecord,
-    ExecutionIntegrationConfigurationRequirementRecoveryStaging,
-)
-from intergrax.integrations.contracts.existing_capability_configuration import (
-    ConfiguredCapabilityBinding,
+from intergrax.contracts.execution_integration_configuration_provenance_requirement import (
+    ExecutionIntegrationConfigurationProvenanceRequirementCommitPort,
+    ExecutionIntegrationConfigurationProvenanceRequirementCommitResult,
+    ExecutionIntegrationConfigurationProvenanceRequirementCommitStatus,
+    ExecutionIntegrationConfigurationProvenanceRequirementFact,
 )
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.contracts.configured_relational_store_execution import (
@@ -30,8 +29,15 @@ from intergrax.integrations.contracts.configured_relational_store_execution impo
 from intergrax.integrations.contracts.execution_integration_configuration import (
     ExecutionIntegrationConfigurationAdoption,
 )
+from intergrax.integrations.contracts.execution_integration_configuration_pin_record import (
+    ExecutionIntegrationConfigurationPinRecord,
+    ExecutionIntegrationConfigurationRequirementRecoveryStaging,
+)
 from intergrax.integrations.contracts.execution_integration_configuration_pinning import (
     ExecutionIntegrationConfigurationPinningStore,
+)
+from intergrax.integrations.contracts.existing_capability_configuration import (
+    ConfiguredCapabilityBinding,
 )
 from intergrax.integrations.contracts.relational_store import RelationalStore
 from intergrax.integrations.execution_bound_configured_relational_store_port import (
@@ -45,12 +51,6 @@ from intergrax.integrations.invocation_bound_configured_relational_wiring_resolv
     InvocationBoundConfiguredRelationalStoreWiringResolver,
 )
 from intergrax.runtime.integrations.categories.data import RelationalStoreIntegrationContract
-from intergrax.contracts.execution_integration_configuration_provenance_requirement import (
-    ExecutionIntegrationConfigurationProvenanceRequirementCommitPort,
-    ExecutionIntegrationConfigurationProvenanceRequirementCommitResult,
-    ExecutionIntegrationConfigurationProvenanceRequirementCommitStatus,
-    ExecutionIntegrationConfigurationProvenanceRequirementFact,
-)
 from intergrax.tools.invocation_wiring import ToolInvocationContext, ToolRegistrationWiringView
 
 
@@ -68,7 +68,7 @@ class _CommittedRequirementPort(
 
 def _test_staging() -> ExecutionIntegrationConfigurationRequirementRecoveryStaging:
     return ExecutionIntegrationConfigurationRequirementRecoveryStaging(
-        requirement_boundary_prepared_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc),
+        requirement_boundary_prepared_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=UTC),
         task_id=mint_task_id(),
         run_id=mint_run_id(),
         attempt_id=mint_attempt_id(),
@@ -87,6 +87,9 @@ class _RecordingPinningStore(ExecutionIntegrationConfigurationPinningStore):
                 requirement_recovery_staging=requirement_recovery_staging,
             ),
         )
+
+    def read_pin_record(self, *, tenant_id, execution_id, subject):
+        return next((record for record in self.pins if record.subject == subject), None)
 
     def read_pin_records(self, *, tenant_id, execution_id):
         return tuple(self.pins)
@@ -218,10 +221,7 @@ def test_lazy_port_materializes_once_and_reuses_same_provider() -> None:
         invocation_context=ToolInvocationContext(run_id="r", step_id="s", tool_id="database.query"),
         registration_wiring=ToolRegistrationWiringView(),
     )
-    assert (
-        wiring1.configured_relational_store_execution
-        is wiring2.configured_relational_store_execution
-    )
+    assert wiring1.configured_relational_store_execution is wiring2.configured_relational_store_execution
     assert materialization.count == 0
     result = port.query(RelationalQueryRequest(sql="SELECT 1"))
     assert result.row_count == 1

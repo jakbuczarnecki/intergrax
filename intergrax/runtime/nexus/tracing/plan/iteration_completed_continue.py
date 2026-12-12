@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict
+from typing import Any
 
 from intergrax.runtime.nexus.tracing.trace_models import DiagnosticPayload
 
@@ -28,7 +28,7 @@ class PlannerIterationCompletedContinueDiagV1(DiagnosticPayload):
     def schema_id(cls) -> str:
         return "intergrax.diag.planner.iteration_completed_continue"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "iterations_used": self.iterations_used,
             "last_plan_id": self.last_plan_id,

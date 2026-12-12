@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
-from typing import List
 
 from fastapi import FastAPI
 
@@ -26,7 +25,7 @@ __all__ = [
 
 
 def bootstrap_application_plugins(
-    plugins: List[RuntimePlugin],
+    plugins: list[RuntimePlugin],
     *,
     orchestration_host: HostOrchestrationPluginBootstrapTarget,
 ) -> PluginBootstrapResult:
@@ -37,7 +36,7 @@ def bootstrap_application_plugins(
     )
 
 
-def make_plugin_shutdown_lifespan(callbacks: List[Callable[[], None]]) -> LifespanFn:
+def make_plugin_shutdown_lifespan(callbacks: list[Callable[[], None]]) -> LifespanFn:
     """Lifespan that runs plugin shutdown callbacks on application teardown."""
 
     @asynccontextmanager
@@ -45,13 +44,26 @@ def make_plugin_shutdown_lifespan(callbacks: List[Callable[[], None]]) -> Lifesp
         try:
             yield
         finally:
+            # One failing callback must not keep the later ones (and their owned threads) from running.
+            errors: list[BaseException] = []
             for callback in callbacks:
-                callback()
+                try:
+                    callback()
+                except BaseException as exc:
+                    errors.append(exc)
+            if len(errors) == 1:
+                raise errors[0]
+            if errors:
+                from intergrax.applications._shared.process_lifecycle_resource_cleanup import (
+                    raise_grouped_exceptions,
+                )
+
+                raise_grouped_exceptions("errors while running plugin shutdown callbacks", errors)
 
     return _lifespan
 
 
-def attach_plugin_shutdown(app: FastAPI, callbacks: List[Callable[[], None]]) -> None:
+def attach_plugin_shutdown(app: FastAPI, callbacks: list[Callable[[], None]]) -> None:
     """Register plugin shutdown hooks on a FastAPI app."""
     if not callbacks:
         return

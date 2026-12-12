@@ -7,17 +7,16 @@ from __future__ import annotations
 
 import hashlib
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from enum import Enum
-from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any, Literal, Self
 
+from intergrax.context.assembly_runtime import ContextAssemblyRuntime
 from intergrax.contracts.context_assembly import ContextSummaryTier, TaskContextAssemblyOptions
 from intergrax.contracts.data_classification import DataClassification
 from intergrax.llm.messages import ChatMessage
 from intergrax.runtime.context_lifecycle.contracts import ModelCallExecutionScope
-
-from intergrax.context.assembly_runtime import ContextAssemblyRuntime
 
 if TYPE_CHECKING:
     from intergrax.context.budget.compaction import ContextCompactionProvenance
@@ -36,7 +35,7 @@ ContextProviderCollectionStatus = Literal["success", "skipped", "failed", "degra
 ContextAssemblyScope = Literal["uaep_turn", "graph_node", "delegation_child", "acp_step"]
 
 
-class ContextFragmentSource(str, Enum):
+class ContextFragmentSource(str, Enum):  # noqa: UP042
     """Normative fragment origins for CE assembly (architecture §7.2)."""
 
     TASK_MESSAGE = "task_message"
@@ -55,6 +54,12 @@ class ContextFragmentSource(str, Enum):
     CUSTOM = "custom"
 
 
+HOST_AUTHORITY_SOURCES: frozenset[ContextFragmentSource] = frozenset(
+    {ContextFragmentSource.SYSTEM_INSTRUCTIONS, ContextFragmentSource.POLICY_OVERLAY},
+)
+"""Sources rendered as ``system`` messages; only host-bound providers may emit them."""
+
+
 def canonicalize_fragment_content(text: str) -> str:
     """Deterministic minimal canonicalization before content hashing (no semantic rewrite)."""
     normalized = text.replace("\r\n", "\n").replace("\r", "\n")
@@ -67,7 +72,7 @@ def content_hash_for_text(text: str) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-class ContextAuthorityClass(str, Enum):
+class ContextAuthorityClass(str, Enum):  # noqa: UP042
     """Typed authority for cross-source policy (MEM-XINT-2-R)."""
 
     UNASSIGNED = "unassigned"
@@ -87,7 +92,7 @@ PROVIDER_FORBIDDEN_AUTHORITY_CLASSES: frozenset[ContextAuthorityClass] = frozens
 )
 
 
-class ContextPolicyStage(str, Enum):
+class ContextPolicyStage(str, Enum):  # noqa: UP042
     SCOPE_ISOLATION = "scope_isolation"
     CANONICALIZE = "canonicalize"
     EXACT_DEDUP = "exact_dedup"
@@ -98,7 +103,7 @@ class ContextPolicyStage(str, Enum):
     BUDGET = "budget"
 
 
-class ContextPolicyReasonCode(str, Enum):
+class ContextPolicyReasonCode(str, Enum):  # noqa: UP042
     SCOPE_INCOMPATIBLE = "scope_incompatible"
     EXACT_DUPLICATE_IDENTITY = "exact_duplicate_identity"
     EXACT_DUPLICATE_CONTENT = "exact_duplicate_content"
@@ -108,7 +113,7 @@ class ContextPolicyReasonCode(str, Enum):
     QUALITY_THRESHOLD = "quality_threshold"
 
 
-class ContextConflictAction(str, Enum):
+class ContextConflictAction(str, Enum):  # noqa: UP042
     KEEP_BOTH = "keep_both"
     PREFER_LEFT = "prefer_left"
     PREFER_RIGHT = "prefer_right"
@@ -217,7 +222,7 @@ class ContextProviderProvenance:
         )
 
 
-class ContextPolicyInvariantViolationCode(str, Enum):
+class ContextPolicyInvariantViolationCode(str, Enum):  # noqa: UP042
     """Hard invariant failures for replaceable policy pipelines (MEM-XINT-5-R2)."""
 
     DUPLICATE_FRAGMENT_ID = "duplicate_fragment_id"
@@ -285,7 +290,7 @@ class ContextFragment:
     provider_provenance: ContextProviderProvenance | None = None
     authority_class: ContextAuthorityClass = ContextAuthorityClass.UNASSIGNED
     trust_score: float = 0.75
-    sensitivity: DataClassification = DataClassification.INTERNAL
+    sensitivity: DataClassification = DataClassification.RESTRICTED
     scope_ref: ContextFragmentScopeRef | None = None
     raw_relevance_signal: float | None = None
     normalized_relevance_score: float | None = None

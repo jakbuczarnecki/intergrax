@@ -9,7 +9,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.delegated_execution_provider import (
     DelegatedExecutionCapabilities,
     DelegatedExecutionOperationMetadata,
@@ -46,22 +45,20 @@ from intergrax.runtime.execution.boundary import (
     ExecutionIdentityBinding,
 )
 from intergrax.runtime.execution.budget.ledger import create_execution_budget_ledger
+from intergrax.runtime.execution.delegated_execution.local_provider import (
+    LocalDelegatedExecutionProvider,
+)
 from intergrax.runtime.execution.delegated_execution.service import (
     DelegatedExecutionService,
     DelegatedExecutionWorkUnit,
     delegated_execution_service,
-)
-from intergrax.runtime.execution.delegated_execution.local_provider import (
-    LocalDelegatedExecutionProvider,
 )
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_SERVICE_MODULE = (
-    _REPO_ROOT / "intergrax" / "runtime" / "execution" / "delegated_execution" / "service.py"
-)
+_SERVICE_MODULE = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "delegated_execution" / "service.py"
 _UNLIMITED_LEDGER = create_execution_budget_ledger(RunBudget())
 
 
@@ -144,6 +141,7 @@ class _RecordingProvider:
             ),
             provider_invocation=ProviderInvocation.model_validate(
                 {
+                    "tenant_id": "tenant-delegated",
                     "invocation_id": "inv-fake-1",
                     "provider_id": self.provider_id,
                     "operation": request.operation.operation,
@@ -157,6 +155,7 @@ class _RecordingProvider:
             ),
             provider_outcome=ProviderInvocationOutcome.model_validate(
                 {
+                    "tenant_id": "tenant-delegated",
                     "invocation_id": "inv-fake-1",
                     "status": ProviderInvocationStatus.SUCCEEDED,
                     "completed_at": "2026-09-07T08:00:01+00:00",
@@ -236,6 +235,7 @@ async def _run_under_root(
                 requested_permission_scopes=requested_permission_scopes,
                 requested_budget=requested_budget,
                 admission_hooks=admission_hooks,
+                tenant_id="tenant-delegated",
             )
             captured.append(outcome)
             if outcome.category is not DelegatedExecutionOutcomeCategory.SUCCESS:
@@ -304,6 +304,7 @@ async def test_t4_authority_widening_fail_closed() -> None:
                 payload=request,
                 operation=_operation(),
                 requested_permission_scopes=("admin",),
+                tenant_id="tenant-delegated",
             )
             return EchoResult(value="x", child_execution_id="", parent_execution_id="")
 
@@ -343,6 +344,7 @@ async def test_t6_parent_lineage_in_provider_context() -> None:
             outcome = await service.execute_delegated(
                 payload=request,
                 operation=_operation(),
+                tenant_id="tenant-delegated",
             )
             captured.append(outcome)
             assert outcome.result is not None
@@ -409,6 +411,7 @@ async def test_t11_unsupported_capability_explicit() -> None:
             outcome = await service.execute_delegated(
                 payload=request,
                 operation=_operation(operation="unsupported_op"),
+                tenant_id="tenant-delegated",
             )
             captured.append(outcome)
             return EchoResult(value="x", child_execution_id="", parent_execution_id="")
@@ -484,6 +487,7 @@ async def test_conformance_fake_provider_composition() -> None:
             )
             invocation = ProviderInvocation.model_validate(
                 {
+                    "tenant_id": "tenant-delegated",
                     "invocation_id": "inv-conformance-1",
                     "provider_id": self.provider_id,
                     "operation": request.operation.operation,
@@ -497,6 +501,7 @@ async def test_conformance_fake_provider_composition() -> None:
             )
             provider_outcome = ProviderInvocationOutcome.model_validate(
                 {
+                    "tenant_id": "tenant-delegated",
                     "invocation_id": "inv-conformance-1",
                     "status": ProviderInvocationStatus.SUCCEEDED,
                     "completed_at": "2026-09-07T08:00:01+00:00",

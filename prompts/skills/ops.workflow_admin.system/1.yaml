@@ -1,0 +1,19 @@
+id: ops.workflow_admin.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill ops.workflow_admin: Workflow run administration: list runs, cancel in-flight work, and fetch logs.
+        Tools of this skill: workflow.list_runs, workflow.cancel_run, workflow.fetch_logs. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - ops
+  description: "Pinned instruction of skill ops.workflow_admin"

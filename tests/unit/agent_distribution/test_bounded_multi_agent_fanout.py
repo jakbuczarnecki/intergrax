@@ -75,6 +75,7 @@ from intergrax.runtime.execution.orchestration_topology_submission import (
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
 from intergrax.runtime.registry.agent_registry import AgentRegistry
+from intergrax.utils.attribute_access import optional
 from tests.unit.agent_distribution.test_delegated_subtasks import (
     _APP,
     _ENV,
@@ -1414,7 +1415,7 @@ async def test_fan_out_canonical_path_preserves_two_level_child_execution_lineag
 
                 @property
                 def orchestration_slot_effect_authority_owner(self):
-                    return getattr(
+                    return optional(
                         self._wrapped,
                         "orchestration_slot_effect_authority_owner",
                         None,

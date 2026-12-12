@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.globals.settings import GLOBAL_SETTINGS
@@ -22,12 +22,6 @@ from intergrax.runtime.nexus.session.chat_session import (
     ChatSession,
     SessionCloseReason,
 )
-from intergrax.runtime.nexus.session.session_storage import (
-    SessionStorage,
-)
-from intergrax.runtime.organization.organization_profile_manager import (
-    OrganizationProfileManager,
-)
 from intergrax.runtime.nexus.session.session_consolidation import (
     SessionConsolidationReason,
     SessionMemoryConsolidationCoordinator,
@@ -35,6 +29,12 @@ from intergrax.runtime.nexus.session.session_consolidation import (
 from intergrax.runtime.nexus.session.session_lifecycle import SessionLifecycleCoordinator
 from intergrax.runtime.nexus.session.session_profile_instructions import (
     SessionProfileInstructionResolver,
+)
+from intergrax.runtime.nexus.session.session_storage import (
+    SessionStorage,
+)
+from intergrax.runtime.organization.organization_profile_manager import (
+    OrganizationProfileManager,
 )
 from intergrax.runtime.user_profile.session_memory_consolidation_service import (
     SessionMemoryConsolidationService,
@@ -60,18 +60,18 @@ class SessionManager:
         self,
         storage: SessionStorage,
         *,
-        user_profile_manager: Optional[UserProfileManager] = None,
-        organization_profile_manager: Optional[OrganizationProfileManager] = None,
-        session_memory_consolidation_service: Optional[SessionMemoryConsolidationService] = None,
-        session_turn_index_store: Optional["SessionTurnIndexStore"] = None,
+        user_profile_manager: UserProfileManager | None = None,
+        organization_profile_manager: OrganizationProfileManager | None = None,
+        session_memory_consolidation_service: SessionMemoryConsolidationService | None = None,
+        session_turn_index_store: SessionTurnIndexStore | None = None,
         session_turn_index_enabled: bool = False,
         session_index_top_k: int = 8,
-        session_index_score_threshold: Optional[float] = None,
+        session_index_score_threshold: float | None = None,
         include_cross_session_episodic: bool = False,
-        user_turns_consolidation_interval: Optional[int] = GLOBAL_SETTINGS.default_user_turns_consolidation_interval,
-        consolidation_cooldown_seconds: Optional[int] = GLOBAL_SETTINGS.default_consolidation_cooldown_seconds,
+        user_turns_consolidation_interval: int | None = GLOBAL_SETTINGS.default_user_turns_consolidation_interval,
+        consolidation_cooldown_seconds: int | None = GLOBAL_SETTINGS.default_consolidation_cooldown_seconds,
         memory_consolidation_mode: str = "manual",
-        memory_control_plane: Optional["MemoryControlPlane"] = None,
+        memory_control_plane: MemoryControlPlane | None = None,
     ) -> None:
         """
         Initialize a new SessionManager instance.
@@ -107,13 +107,9 @@ class SessionManager:
         # Optional service that can consolidate a single session into
         # long-term user profile memory entries and refresh user-level
         # system instructions.
-        self._session_memory_consolidation_service = (
-            session_memory_consolidation_service
-        )
+        self._session_memory_consolidation_service = session_memory_consolidation_service
         self._session_turn_index_store = session_turn_index_store
-        self._session_turn_index_enabled = bool(
-            session_turn_index_enabled and session_turn_index_store is not None
-        )
+        self._session_turn_index_enabled = bool(session_turn_index_enabled and session_turn_index_store is not None)
         self._session_index_top_k = max(1, int(session_index_top_k))
         self._session_index_score_threshold = session_index_score_threshold
         self._include_cross_session_episodic = include_cross_session_episodic
@@ -122,10 +118,7 @@ class SessionManager:
         # The value is interpreted as:
         #   - > 0  → consolidate every N-th user message,
         #   - <= 0 → mid-session consolidation disabled.
-        if (
-            user_turns_consolidation_interval is not None
-            and user_turns_consolidation_interval > 0
-        ):
+        if user_turns_consolidation_interval is not None and user_turns_consolidation_interval > 0:
             effective_interval = user_turns_consolidation_interval
         else:
             effective_interval = 0
@@ -136,10 +129,7 @@ class SessionManager:
         # The value is interpreted as:
         #   - > 0  → enforce cooldown,
         #   - <= 0 → no cooldown (only the interval is applied).
-        if (
-            consolidation_cooldown_seconds is not None
-            and consolidation_cooldown_seconds > 0
-        ):
+        if consolidation_cooldown_seconds is not None and consolidation_cooldown_seconds > 0:
             effective_cooldown = consolidation_cooldown_seconds
         else:
             effective_cooldown = 0
@@ -157,13 +147,12 @@ class SessionManager:
             organization_profile_manager=organization_profile_manager,
         )
 
-
     async def get_history(
         self,
         *,
         tenant_id: str,
         session_id: str,
-    ) -> List[ChatMessage]:
+    ) -> list[ChatMessage]:
         return await self._storage.get_history(
             tenant_id=tenant_id,
             session_id=session_id,
@@ -178,7 +167,7 @@ class SessionManager:
         *,
         tenant_id: str,
         session_id: str,
-    ) -> Optional[ChatSession]:
+    ) -> ChatSession | None:
         """
         Return ChatSession metadata if it exists for a given tenant.
         """
@@ -191,10 +180,10 @@ class SessionManager:
         self,
         *,
         tenant_id: str,
-        session_id: Optional[str] = None,
-        user_id: Optional[str] = None,
-        workspace_id: Optional[str] = None,
-        metadata: Optional[Dict[str, Any]] = None,
+        session_id: str | None = None,
+        user_id: str | None = None,
+        workspace_id: str | None = None,
+        metadata: dict[str, Any] | None = None,
     ) -> ChatSession:
         """
         Create and persist a new ChatSession via the underlying storage.
@@ -218,7 +207,7 @@ class SessionManager:
         user_id: str,
         session_id: str,
         tenant_id: str,
-        workspace_id: Optional[str] = None,
+        workspace_id: str | None = None,
     ) -> ChatSession:
         return await self._lifecycle.get_or_create_session(
             user_id=user_id,
@@ -236,9 +225,9 @@ class SessionManager:
         *,
         tenant_id: str,
         session_id: str,
-        reason: Optional[SessionCloseReason] = None,
-        run_id: Optional[str] = None,
-        trace_state: Optional[RuntimeState] = None,
+        reason: SessionCloseReason | None = None,
+        run_id: str | None = None,
+        trace_state: RuntimeState | None = None,
     ) -> None:
         """
         Mark a session as closed at the domain level and, if configured,
@@ -307,8 +296,8 @@ class SessionManager:
         self,
         user_id: str,
         *,
-        limit: Optional[int] = None,
-    ) -> List[ChatSession]:
+        limit: int | None = None,
+    ) -> list[ChatSession]:
         """
         List recent sessions for a given user, ordered by recency.
         """
@@ -342,7 +331,7 @@ class SessionManager:
             remains responsible only for persisting sessions and their history.
         """
 
-        consolidation_diag: Optional[SessionConsolidationDiagV1] = None
+        consolidation_diag: SessionConsolidationDiagV1 | None = None
 
         session = await self._lifecycle.get_session(
             tenant_id=tenant_id,
@@ -400,7 +389,7 @@ class SessionManager:
         tenant_id: str,
         session_id: str,
         native_tools: bool = False,
-    ) -> List[ChatMessage]:
+    ) -> list[ChatMessage]:
         """
         Return conversation history scoped to a tenant.
         """
@@ -417,7 +406,7 @@ class SessionManager:
     async def get_user_profile_instructions_for_session(
         self,
         session: ChatSession,
-    ) -> Optional[str]:
+    ) -> str | None:
         """Return prompt-ready user profile instructions (cached per session)."""
         instructions = await self._profile_instructions.user_instructions_for_session(session)
         if instructions is None:
@@ -425,15 +414,14 @@ class SessionManager:
         await self.save_session(session)
         return instructions
 
-
     async def search_user_longterm_memory(
         self,
         identity: RequestIdentity,
         query: str,
         *,
-        top_k: Optional[int] = None,
-        score_threshold: Optional[float] = None,
-    ) -> Optional[Dict[str, Any]]:
+        top_k: int | None = None,
+        score_threshold: float | None = None,
+    ) -> dict[str, Any] | None:
         """
         Recall long-term user memory via the canonical Memory Control Plane.
         """
@@ -480,15 +468,9 @@ class SessionManager:
             session_id=session_id,
             user_id=user_id,
             top_k=top_k or self._session_index_top_k,
-            score_threshold=(
-                score_threshold
-                if score_threshold is not None
-                else self._session_index_score_threshold
-            ),
+            score_threshold=(score_threshold if score_threshold is not None else self._session_index_score_threshold),
             include_cross_session=(
-                self._include_cross_session_episodic
-                if include_cross_session is None
-                else include_cross_session
+                self._include_cross_session_episodic if include_cross_session is None else include_cross_session
             ),
         )
         return session_turn_index_hits_as_recall_metadata(hits)
@@ -498,7 +480,7 @@ class SessionManager:
         return self._user_profile_manager
 
     @property
-    def memory_control_plane(self) -> Optional["MemoryControlPlane"]:
+    def memory_control_plane(self) -> MemoryControlPlane | None:
         return self._memory_control_plane
 
     # ------------------------------------------------------------------
@@ -508,7 +490,7 @@ class SessionManager:
     async def get_org_profile_instructions_for_session(
         self,
         session: ChatSession,
-    ) -> Optional[str]:
+    ) -> str | None:
         """Return prompt-ready organization profile instructions (cached per session)."""
         instructions = await self._profile_instructions.org_instructions_for_session(session)
         if instructions is None:

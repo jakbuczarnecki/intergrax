@@ -60,7 +60,7 @@ def fast_floor_incomplete(
 ) -> bool:
     if mode is not AuditMode.FAST:
         return False
-    mandatory_ids = {c.check_id for c in all_checks if getattr(c, "fast_mandatory", False)}
+    mandatory_ids = {c.check_id for c in all_checks if c.fast_mandatory}
     executed_ids = {o.check_id for o in outcomes if o.executed}
     missing = mandatory_ids - executed_ids
     if missing:

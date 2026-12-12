@@ -211,3 +211,13 @@ uv run python scripts/build/build_application_image.py --application governed_co
 ```
 
 Compose uses docker/runtime-context/ produced by the same builder (--context-dir ... --keep-context). Do not build with repository-root context.
+
+## Vector store (self-hosted Qdrant, default)
+
+The application uses the legal product integration profile, which binds `vector_store=qdrant` and depends on `Intergrax-ai[vector-qdrant]`. Run a Qdrant server the host can reach.
+
+- `INTERGRAX_QDRANT_TENANT_ID` is required when the host does not pass a tenant; composition is refused without it. Each tenant has its own collection (`<collection>__tenant__<tenant>`).
+- Where compose declares `${INTERGRAX_QDRANT_TENANT_ID}`, it is interpolated from the shell or `--env-file`, not from the service `env_file: ../.env`. Export it first, or run `docker compose --env-file applications/governed_contractor_application/.env -f applications/governed_contractor_application/docker/docker-compose.yml up --build`.
+- `INTERGRAX_QDRANT_URL` (or `INTERGRAX_QDRANT_HOST` / `INTERGRAX_QDRANT_PORT`) selects the server; the default is `localhost:6333`.
+- `INTERGRAX_EMBEDDING_PROVIDER` must name the embedding provider; there is no implicit default.
+- The server is not probed at startup. When it is unreachable, vector operations raise; nothing falls back to an in-memory store.

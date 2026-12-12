@@ -5,8 +5,16 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
+from intergrax.applications._shared.profile_resolution.activation_store import (
+    InMemoryActiveEffectiveProfileRevisionStore,
+)
+from intergrax.applications._shared.profile_resolution.persistence import (
+    wire_effective_profile_execution_pinning_store,
+    wire_effective_profile_revision_store,
+)
+from intergrax.applications.contracts.application_host import ApplicationProfile
+from intergrax.contracts.execution_mode import ExecutionMode
 from intergrax.distributed.source_operation import (
     DocumentStoreSourceOperationCoordinator,
     InProcessSourceOperationCoordinator,
@@ -20,17 +28,30 @@ from intergrax.tools.providers.rag.source_operation_wiring import (
     bind_source_operation_coordinator,
     shared_source_operation_coordinator,
 )
+
+from local_workspace_application.host.continuation_state import (
+    LocalWorkspaceContinuationRole,
+    open_local_workspace_continuation_state_store,
+)
 from local_workspace_application.host.environment_profile import (
     build_local_workspace_environment_profile,
 )
+from local_workspace_application.host.orchestration_decision_requirement_policy import (
+    resolve_local_workspace_harness_orchestration_decision_requirement_policy,
+)
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
+from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
+from local_workspace_application.tests.lkw_test_composition import (  # noqa: F401
+    LKW_TEST_HOST_TENANT_ID,
+    lkw_strict_host,
+)
 from local_workspace_application.workspaces.document_store_factory import (
     resolve_lkw_runtime_document_store,
 )
 from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("lkw_strict_host")]
 
 _SCOPE = VectorStoreScope(
     tenant_id="tenant-a",
@@ -47,7 +68,16 @@ def _build_runtime(document_store: InMemoryDocumentStore):
         LOCAL_WORKSPACE_APPLICATION_MANIFEST,
         env,
         settings=settings,
+        tenant_id=LKW_TEST_HOST_TENANT_ID,
+        registry_projection=build_lkw_test_registry_projection(settings),
         document_store=document_store,
+        disable_human_decision_persistence=True,
+        execution_continuation_state_store=open_local_workspace_continuation_state_store(
+            settings, LocalWorkspaceContinuationRole.API
+        ),
+        orchestration_decision_requirement_policy=(
+            resolve_local_workspace_harness_orchestration_decision_requirement_policy()
+        ),
     )
 
 
@@ -154,23 +184,46 @@ def test_factory_repository_and_tool_wiring_share_document_store(
         LOCAL_WORKSPACE_APPLICATION_MANIFEST,
         build_local_workspace_environment_profile(settings),
         settings=settings,
+        tenant_id=LKW_TEST_HOST_TENANT_ID,
+        registry_projection=build_lkw_test_registry_projection(settings),
         document_store=document_store,
+        disable_human_decision_persistence=True,
+        execution_continuation_state_store=open_local_workspace_continuation_state_store(
+            settings, LocalWorkspaceContinuationRole.API
+        ),
+        orchestration_decision_requirement_policy=(
+            resolve_local_workspace_harness_orchestration_decision_requirement_policy()
+        ),
     )
 
     assert repository.document_store is document_store
-    assert (
-        runtime.env_wiring.tool_wiring.wiring_context.document_store is document_store
-    )
+    assert runtime.env_wiring.tool_wiring.wiring_context.document_store is document_store
 
 
 def test_without_document_store_runtime_falls_back_to_inprocess_coordinator() -> None:
+    # Lab posture: a strict host fails closed without a durable attempt lifecycle store.
+    # Profile revision authorities stay durable; only the runtime document store is absent.
+    profile_store = InMemoryDocumentStore()
     settings = LocalWorkspaceBackendSettings.from_env()
-    env = build_local_workspace_environment_profile(settings)
+    env = build_local_workspace_environment_profile(settings).model_copy(
+        update={"execution_mode": ExecutionMode.BALANCED, "application_profile": ApplicationProfile.LAB}
+    )
     runtime = build_harness_host_runtime(
         LOCAL_WORKSPACE_APPLICATION_MANIFEST,
         env,
         settings=settings,
+        tenant_id=LKW_TEST_HOST_TENANT_ID,
         document_store=None,
+        disable_human_decision_persistence=True,
+        execution_continuation_state_store=open_local_workspace_continuation_state_store(
+            settings, LocalWorkspaceContinuationRole.API
+        ),
+        orchestration_decision_requirement_policy=(
+            resolve_local_workspace_harness_orchestration_decision_requirement_policy()
+        ),
+        revision_store=wire_effective_profile_revision_store(document_store=profile_store),
+        pinning_store=wire_effective_profile_execution_pinning_store(document_store=profile_store),
+        active_store=InMemoryActiveEffectiveProfileRevisionStore(),
     )
     ctx = runtime.env_wiring.tool_wiring.wiring_context
 

@@ -5,12 +5,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
-from pydantic import BaseModel, ConfigDict
-
 from intergrax.contracts.delegated_execution_provider import (
     DelegatedExecutionBudgetBounds,
     DelegatedExecutionBudgetMode,
@@ -58,10 +56,11 @@ from intergrax.runtime.execution.delegated_execution.local_provider import (
     LocalDelegatedExecutionProvider,
 )
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
+from pydantic import BaseModel, ConfigDict
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
-_T0 = datetime(2026, 9, 7, 8, 0, 0, tzinfo=timezone.utc)
+_T0 = datetime(2026, 9, 7, 8, 0, 0, tzinfo=UTC)
 _DIGEST = "sha256:" + ("ab" * 32)
 
 
@@ -104,6 +103,7 @@ def _context(
         authority=authority or ParentExecutionAuthority.scoped(("tools.read",)),
         effective_delegation=effective,
         budget=budget or _budget_projection(),
+        tenant_id="tenant-delegated",
     )
 
 
@@ -131,6 +131,7 @@ def _request(
 def _invocation(**overrides: object) -> ProviderInvocation:
     ctx = _context()
     base = {
+        "tenant_id": "tenant-delegated",
         "invocation_id": "inv-local-1",
         "provider_id": "local_delegated_execution",
         "operation": "execute_delegate",
@@ -147,6 +148,7 @@ def _invocation(**overrides: object) -> ProviderInvocation:
 
 def _provider_outcome(**overrides: object) -> ProviderInvocationOutcome:
     base = {
+        "tenant_id": "tenant-delegated",
         "invocation_id": "inv-local-1",
         "status": ProviderInvocationStatus.SUCCEEDED,
         "completed_at": _T0,
@@ -232,6 +234,7 @@ def test_malformed_execution_identity_rejected() -> None:
             attempt_id=mint_attempt_id(),
             authority=ParentExecutionAuthority.unknown(),
             budget=_budget_projection(),
+            tenant_id="tenant-delegated",
         )
 
 
@@ -501,6 +504,7 @@ def test_context_projection_from_uer_grant() -> None:
         authority=ParentExecutionAuthority.scoped(("tools.read",)),
         effective_delegation=None,
         budget_grant=grant,
+        tenant_id="tenant-delegated",
     )
     assert ctx.execution_id == child
     assert ctx.budget.allocation_mode is DelegatedExecutionBudgetMode.RESERVED

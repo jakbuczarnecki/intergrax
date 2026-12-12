@@ -3,7 +3,6 @@
 from dataclasses import FrozenInstanceError
 
 import pytest
-
 from intergrax.contracts.decision_identity import (
     DecisionExecutionLineage,
     DecisionIdentity,
@@ -14,7 +13,6 @@ from intergrax.contracts.decision_identity import (
 from intergrax.contracts.decision_lifecycle import (
     DecisionLifecycleStage,
     DecisionLifecycleState,
-    DecisionLifecycleTransition,
     initial_decision_lifecycle_state,
     transition_decision_lifecycle,
     validate_lifecycle_transition,
@@ -207,9 +205,9 @@ def test_state_and_transition_are_immutable() -> None:
         to_stage=DecisionLifecycleStage.VERIFICATION,
     )
     with pytest.raises(FrozenInstanceError):
-        setattr(state, "stage", DecisionLifecycleStage.VERIFICATION)
+        state.stage = DecisionLifecycleStage.VERIFICATION
     with pytest.raises(FrozenInstanceError):
-        setattr(transition, "to_stage", DecisionLifecycleStage.TERMINAL)
+        transition.to_stage = DecisionLifecycleStage.TERMINAL
 
 
 @pytest.mark.unit

@@ -22,7 +22,10 @@ from intergrax.integrations.contracts.document_store import DocumentRecord
 from intergrax.queueing.contracts.task_queue import TaskExecutionIdentity, TaskRequest
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
 from intergrax.queueing.providers.document_store.colocated_worker import DocumentStoreTaskWorker
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.runtime.background_execution.admission_wiring import (
     wire_background_execution_admission_dependencies,
 )
@@ -121,6 +124,7 @@ def test_worker_admits_the_carried_canonical_identity_into_execution() -> None:
     queue = DocumentStoreTaskQueue(store)
     seen: list[object] = []
 
+    @mark_background_task_without_external_side_effects
     def handler(*, tenant_id, run_id, payload, idempotency_key, execution_identity):
         _ = tenant_id, payload, idempotency_key
         seen.append((run_id, execution_identity))

@@ -6,6 +6,7 @@ import ast
 from pathlib import Path
 
 import pytest
+from testing_support.relocated_application_modules import RELOCATED_APPLICATION_MODULES, python_files
 
 pytestmark = [pytest.mark.gate, pytest.mark.no_ci]
 
@@ -23,7 +24,7 @@ def _python_files_under(*relative_roots: str) -> list[Path]:
         base = _REPO_ROOT / root.replace("/", "\\") if "\\" in str(_REPO_ROOT) else _REPO_ROOT / root
         if not base.exists():
             continue
-        files.extend(base.rglob("*.py"))
+        files.extend(python_files(base))
     return files
 
 
@@ -47,12 +48,12 @@ def _imports_forbidden_module(path: Path, forbidden: str) -> list[str]:
     ["intergrax.supervisor"],
 )
 def test_runtime_and_applications_do_not_import_experimental_packages(forbidden: str) -> None:
-  roots = [p for p in _FORBIDDEN_PREFIXES if (_REPO_ROOT / p).exists()]
-  violations: list[str] = []
-  for path in _python_files_under(*roots):
-      if "tests" in path.parts:
-          continue
-      for hit in _imports_forbidden_module(path, forbidden):
-          rel = path.relative_to(_REPO_ROOT)
-          violations.append(f"{rel}: {hit}")
-  assert not violations, "Experimental imports found:\n" + "\n".join(violations)
+    roots = [p for p in (*_FORBIDDEN_PREFIXES, *RELOCATED_APPLICATION_MODULES) if (_REPO_ROOT / p).exists()]
+    violations: list[str] = []
+    for path in _python_files_under(*roots):
+        if "tests" in path.parts:
+            continue
+        for hit in _imports_forbidden_module(path, forbidden):
+            rel = path.relative_to(_REPO_ROOT)
+            violations.append(f"{rel}: {hit}")
+    assert not violations, "Experimental imports found:\n" + "\n".join(violations)

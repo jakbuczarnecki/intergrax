@@ -5,19 +5,17 @@
 from __future__ import annotations
 
 import ast
-import importlib
 import inspect
 from pathlib import Path
 from typing import get_type_hints
 
 import pytest
-
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.llm_adapters.contracts.llm_profile import LLMProfile
-from intergrax.llm_adapters.contracts.serialized_value import JsonValue
 from intergrax.llm_adapters.contracts.strict_tool_arguments import CanonicalFunctionToolDefinition
 from intergrax.llm_adapters.llm_provider_registry import LLMAdapterRegistry
 from intergrax.llm_adapters.registry.registration_contract import LLMAdapterRegistrationSpec
+from intergrax.utils.attribute_access import optional
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -91,18 +89,16 @@ def test_ebh_2e_r2_contracts_dynamic_discovery_no_unexplained_any() -> None:
         rel = path.relative_to(_CONTRACTS_ROOT).as_posix()
         tree = ast.parse(path.read_text(encoding="utf-8-sig"))
         for node in tree.body:
-            if not isinstance(
-                node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.AnnAssign)
-            ):
+            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.AnnAssign)):
                 continue
-            symbol = _symbol_key(path, node) if isinstance(node, ast.ClassDef) else getattr(node, "name", "")
+            symbol = _symbol_key(path, node) if isinstance(node, ast.ClassDef) else optional(node, "name", "")
             if isinstance(node, ast.ClassDef):
                 target_nodes = [node] + list(node.body)
             else:
                 target_nodes = [node]
             for target in target_nodes:
                 for forbidden in _annotation_mentions_forbidden(target):
-                    key = (rel, symbol, "")
+                    key = (rel, symbol, "")  # noqa: F841
                     allowed = any(
                         rel == entry[0] and (entry[1] == symbol or entry[1] in symbol)
                         for entry in _ANY_OBJECT_ALLOWLIST
@@ -267,4 +263,3 @@ def test_ebh_2e_r2_contracts_do_not_import_providers() -> None:
                 if any(node.module.startswith(prefix) for prefix in forbidden_prefixes):
                     offenders.append(f"{path.name}: from {node.module}")
     assert not offenders, "\n".join(offenders)
-

@@ -7,31 +7,23 @@ from __future__ import annotations
 from unittest.mock import MagicMock, patch
 
 import pytest
-
-from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
-
 from intergrax.applications._shared.harness_registry_authority import HarnessHostRegistryAuthorityError
 from intergrax.applications._shared.host_queue_execution_wiring import HostQueueExecutionDependencies
-from intergrax.distributed.contracts.kv_store import DistributedKVStore
-from intergrax.runtime.observability.causal_evidence_persistence import CausalEvidencePersistence
 from intergrax.applications._shared.production_host_composition import (
     bootstrap_production_registry_projection,
 )
 from intergrax.applications._shared.production_process_composition import (
     create_reference_production_process_composition,
 )
-from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
 from intergrax.applications._shared.reference_production_lifecycle import (
     ReferenceProductionLifecycleLauncher,
 )
-from intergrax.applications._shared.harness_host_composition import (
-    bootstrap_harness_host_application_plugins,
-    bootstrap_harness_host_platform,
-    resolve_harness_host_event_bus,
-    resolve_harness_host_lifecycle_hook_coordinator,
-    resolve_harness_host_middleware_pipeline,
-    resolve_harness_host_runtime_event_persistence,
-)
+from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
+from intergrax.distributed.contracts.kv_store import DistributedKVStore
+from intergrax.queueing.contracts.task_queue import TaskQueue
+from intergrax.runtime.observability.causal_evidence_persistence import CausalEvidencePersistence
+from testing_support.composed_trust_admission_stub import with_admitting_trust_admission
+
 from local_workspace_application.background_ingest.contracts import LKW_BACKGROUND_INGEST_TASK_NAME
 from local_workspace_application.host.background_worker_constructor import BlockingBackgroundWorker
 from local_workspace_application.host.background_worker_factory import (
@@ -41,16 +33,17 @@ from local_workspace_application.host.background_worker_main import (
     activate_local_workspace_reference_production_authority,
     main,
 )
-from local_workspace_application.host.host_runtime_composition import (
-    build_local_workspace_harness_host_runtime,
-)
 from local_workspace_application.host.environment_profile import (
     build_local_workspace_environment_profile,
 )
+from local_workspace_application.host.host_runtime_composition import (
+    build_local_workspace_harness_host_runtime,
+)
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
+from local_workspace_application.tests.lkw_test_composition import lkw_strict_host  # noqa: F401
 
-pytestmark = [pytest.mark.unit, pytest.mark.gate]
+pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.usefixtures("lkw_strict_host")]
 
 
 def _blocking_worker_mock() -> MagicMock:
@@ -92,6 +85,15 @@ def _activated_projection(
     return composition, projection
 
 
+@pytest.fixture(autouse=True)
+def _admitting_trust_admission(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Compose a stub trust admission: the reference launcher refuses NOT_COMPOSED (W-09)."""
+    monkeypatch.setattr(
+        "local_workspace_application.host.background_worker_main.create_reference_production_process_composition",
+        lambda: with_admitting_trust_admission(create_reference_production_process_composition()),
+    )
+
+
 def test_activate_reference_production_authority_uses_one_composition(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -131,10 +133,7 @@ def test_worker_wiring_receives_materialized_registry_projection(
             settings=settings,
         )
     assert wiring.runtime.registry_projection_evidence is not None
-    assert (
-        wiring.runtime.registry_projection_evidence.runtime_revision_id
-        == projection.evidence.runtime_revision_id
-    )
+    assert wiring.runtime.registry_projection_evidence.runtime_revision_id == projection.evidence.runtime_revision_id
     assert "local_indexer" in wiring.runtime.registry.list_agent_ids()
 
 
@@ -167,6 +166,7 @@ def test_authority_assembly_order_before_worker_start(
     worker = _blocking_worker_mock()
     worker.start = MagicMock(side_effect=lambda: events.append("start_worker"))
     original_deploy = ReferenceProductionLifecycleLauncher.deploy_and_activate
+    sweep_queue = MagicMock(spec=TaskQueue)
 
     def tracked_deploy(
         self: ReferenceProductionLifecycleLauncher,
@@ -181,7 +181,7 @@ def test_authority_assembly_order_before_worker_start(
             "local_workspace_application.host.background_worker_main.create_reference_production_process_composition",
             side_effect=lambda: _track(
                 "create_composition",
-                create_reference_production_process_composition,
+                lambda: with_admitting_trust_admission(create_reference_production_process_composition()),
             ),
         ),
         patch.object(
@@ -224,9 +224,15 @@ def test_authority_assembly_order_before_worker_start(
             "local_workspace_application.host.background_worker_constructor.create_kafka_worker",
             side_effect=lambda **kwargs: _track("create_worker", lambda **_: worker, **kwargs),
         ),
+        patch(
+            "local_workspace_application.host.background_worker_factory.create_local_workspace_kafka_message_bus",
+            return_value=sweep_queue,
+        ) as create_sweep_queue,
     ):
         assert main() == 0
 
+    # The composed host opens its retention sweep queue for the worker's lifetime.
+    create_sweep_queue.assert_called_once()
     assert events == [
         "create_composition",
         "deploy_activate",

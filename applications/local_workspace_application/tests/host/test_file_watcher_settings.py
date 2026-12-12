@@ -6,8 +6,9 @@ from __future__ import annotations
 
 import math
 import os
+from collections.abc import Generator
 from pathlib import Path
-from typing import Generator, cast
+from typing import cast
 
 import pytest
 
@@ -61,6 +62,7 @@ def _enabled_settings(**overrides: object) -> LocalWorkspaceBackendSettings:
     payload: dict[str, object] = {
         "file_watcher_enabled": True,
         "file_watcher_tenant_id": "tenant-a",
+        "file_watcher_principal_id": "operator-a",
         "file_watcher_workspace_id": "workspace-a",
         "file_watcher_collection_id": "collection-a",
         "allowed_read_roots": frozenset({str(Path.cwd().resolve())}),
@@ -113,9 +115,7 @@ def test_file_watcher_env_values_parse() -> None:
     assert settings.file_watcher_debounce_seconds == 3.5
     assert settings.file_watcher_max_batch_wait_seconds == 12.0
     assert settings.file_watcher_priority == "high"
-    assert {root, settings.managed_upload_staging_dir, settings.web_url_staging_dir} <= (
-        settings.allowed_read_roots
-    )
+    assert {root, settings.managed_upload_staging_dir, settings.web_url_staging_dir} <= (settings.allowed_read_roots)
     assert settings.data_home == "custom/lkw"
 
 
@@ -153,9 +153,7 @@ def test_watcher_fields_do_not_affect_unrelated_host_settings() -> None:
 
 def test_config_builder_rejects_disabled() -> None:
     settings = _enabled_settings(file_watcher_enabled=False)
-    with pytest.raises(
-        FileWatcherSidecarConfigurationError, match="file_watcher_disabled"
-    ):
+    with pytest.raises(FileWatcherSidecarConfigurationError, match="file_watcher_disabled"):
         build_file_watcher_sidecar_config(settings)
 
 
@@ -177,6 +175,15 @@ def test_config_builder_rejects_blank_identity(field_name: str, value: str) -> N
         build_file_watcher_sidecar_config(settings)
 
 
+def test_config_builder_requires_principal(tmp_path: Path) -> None:
+    settings = _enabled_settings(data_home=str(tmp_path), file_watcher_principal_id=" ")
+    with pytest.raises(
+        FileWatcherSidecarConfigurationError,
+        match="file_watcher_principal_id_required",
+    ):
+        build_file_watcher_sidecar_config(settings)
+
+
 def test_config_builder_ignores_missing_auto_staging_roots(tmp_path: Path) -> None:
     user_root = tmp_path / "docs"
     user_root.mkdir()
@@ -192,9 +199,7 @@ def test_config_builder_ignores_missing_auto_staging_roots(tmp_path: Path) -> No
         ),
     )
     config = build_file_watcher_sidecar_config(settings)
-    assert config.runtime_config.allowed_roots == frozenset(
-        {str(user_root.resolve(strict=False))}
-    )
+    assert config.runtime_config.allowed_roots == frozenset({str(user_root.resolve(strict=False))})
 
 
 def test_config_builder_rejects_empty_roots() -> None:
@@ -275,9 +280,7 @@ def test_relative_data_home_resolves_against_working_directory() -> None:
     work = Path.cwd().resolve()
     settings = _enabled_settings(data_home="build/local_workspace")
     config = build_file_watcher_sidecar_config(settings, working_directory=work)
-    expected = (
-        work / "build" / "local_workspace" / "data" / "file_watcher" / "checkpoint.json"
-    )
+    expected = work / "build" / "local_workspace" / "data" / "file_watcher" / "checkpoint.json"
     assert config.checkpoint_path == expected.resolve(strict=False)
     assert config.checkpoint_path.is_absolute()
 
@@ -286,8 +289,5 @@ def test_absolute_data_home_remains_absolute() -> None:
     absolute_home = (Path.cwd() / "abs-home-for-watcher-test").resolve()
     settings = _enabled_settings(data_home=str(absolute_home))
     config = build_file_watcher_sidecar_config(settings, working_directory=Path.cwd())
-    assert (
-        config.checkpoint_path
-        == absolute_home / "data" / "file_watcher" / "checkpoint.json"
-    )
+    assert config.checkpoint_path == absolute_home / "data" / "file_watcher" / "checkpoint.json"
     assert config.checkpoint_path.is_absolute()

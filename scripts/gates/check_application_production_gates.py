@@ -22,7 +22,7 @@ import shipped_product_manifest_catalog  # noqa: E402, F401
 _CI_DIR = REPO_ROOT / "scripts" / "ci"
 if str(_CI_DIR) not in sys.path:
     sys.path.insert(0, str(_CI_DIR))
-from intergrax.applications._shared.application_runtime_graph import list_application_projects  # noqa: E402
+from intergrax.application_runtime_graph import list_application_projects  # noqa: E402
 
 REQUIRED_FACTORY_MARKERS = (
     "build_harness_host_runtime",
@@ -264,6 +264,7 @@ def check_application_package() -> list[str]:
         PACKAGE_GATE_TENANT_ID,
         build_application_package,
         package_gate_environment,
+        package_gate_memory_admission_evidence,
         validate_application_package_closure,
     )
     from intergrax.applications._shared.product_manifest_registry import (
@@ -282,6 +283,7 @@ def check_application_package() -> list[str]:
                 gate_env,
                 conformance_check=False,
                 tenant_id=PACKAGE_GATE_TENANT_ID,
+                memory_admission_evidence=package_gate_memory_admission_evidence(),
             )
         except Exception as exc:
             violations.append(f"{product_id}: wire failed: {exc}")

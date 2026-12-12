@@ -10,14 +10,14 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from pathlib import Path
 from enum import StrEnum
+from pathlib import Path
 
 from intergrax.runtime.context_lifecycle import (
     ArtifactValidationStatus,
+    OptimizationArtifactRepository,
     ReusableArtifactStatus,
     compute_artifact_lookup_key_hash,
-    OptimizationArtifactRepository,
 )
 from intergrax.runtime.token_optimization.durable_compaction_validation import (
     DurableCompactionValidationOutcome,
@@ -689,8 +689,7 @@ class SessionContextRevisionActivationService:
             or metadata.lookup_key.context_scope_id != request.context_scope_id
             or metadata.artifact_id != reference.artifact_id
             or metadata.artifact_content_hash != reference.artifact_content_hash
-            or compute_artifact_lookup_key_hash(metadata.lookup_key)
-            != reference.artifact_lookup_key_hash
+            or compute_artifact_lookup_key_hash(metadata.lookup_key) != reference.artifact_lookup_key_hash
         ):
             raise SessionContextRevisionActivationError("ARTIFACT_REVALIDATION_FAILED")
 
@@ -699,9 +698,7 @@ class SessionContextRevisionActivationService:
         assert rollback is not None
         assert requirements is not None
         prior_artifact_id = (
-            rollback.prior_artifact_reference.artifact_id
-            if rollback.prior_artifact_reference is not None
-            else None
+            rollback.prior_artifact_reference.artifact_id if rollback.prior_artifact_reference is not None else None
         )
 
         def build_manifest(
@@ -785,9 +782,7 @@ class SessionContextRevisionActivationService:
             or rollback.candidate_artifact_reference != reference
         ):
             raise SessionContextRevisionActivationError("ARTIFACT_ID_MISMATCH")
-        if (
-            candidate_hash := outcome.candidate.artifact_content_hash
-        ) != reference.artifact_content_hash:
+        if (candidate_hash := outcome.candidate.artifact_content_hash) != reference.artifact_content_hash:
             raise SessionContextRevisionActivationError("ARTIFACT_CONTENT_HASH_MISMATCH")
         if (
             outcome.candidate.artifact_lookup_hash != reference.artifact_lookup_key_hash

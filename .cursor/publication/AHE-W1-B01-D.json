@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "wave": "AHE-W1-B01-D",
+  "mode": "CHATGPT_DIRECT_IMPLEMENTATION",
+  "target": "development",
+  "kind": "docs",
+  "branch": "feat/ahe-w1-b01-d",
+  "base_sha": "67199b2e03fbab00770889c73e5c188712314d3e",
+  "ticket": "governance/tickets/T-IGX-093-A.md",
+  "write_set": [
+    "docs/project/maintainers/plans/ADAPTIVE_HARNESS_INTELLIGENCE.md",
+    "docs/project/maintainers/plans/ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md",
+    "docs/project/maintainers/plans/satellites/ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md",
+    "docs/project/maintainers/plans/satellites/ADAPTIVE_HARNESS_EVOLUTION.md"
+  ],
+  "pr_title": "docs: reconcile ADAS W1-B01 delivery and qualification evidence"
+}

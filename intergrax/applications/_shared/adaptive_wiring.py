@@ -50,7 +50,7 @@ def wire_adaptive_profile(
     env: ApplicationEnvironmentProfile,
     *,
     evaluation_governance_bridge: RuntimeArchitectureGovernanceBridge | None = None,
-    tenant_id: str = "default",
+    tenant_id: str,
 ) -> ApplicationAdaptiveWiring:
     """Materialize adaptive stores, executor, and signal collector from environment profile."""
     from intergrax.applications._shared.adaptive_feature_flag_gate import (
@@ -74,6 +74,9 @@ def wire_adaptive_profile(
             approval_store=None,
             domain_fragments={"adaptive_enabled": False, "adaptive_mode": profile.mode},
         )
+
+    if not tenant_id.strip():
+        raise ValueError("tenant_id must be non-empty")
 
     version_store = SQLiteProfileVersionStore(db_path=profile.adaptive_profile_db_path)
     pointer_store = SQLiteProfileActivePointerStore(db_path=profile.adaptive_profile_db_path)

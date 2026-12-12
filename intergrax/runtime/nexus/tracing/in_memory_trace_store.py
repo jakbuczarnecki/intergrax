@@ -4,8 +4,6 @@
 
 from __future__ import annotations
 
-from typing import Dict, List
-
 from intergrax.contracts.persisted_run_trace import PersistedRun, RunMetadata, RunSummary
 from intergrax.runtime.nexus.tracing.persisted_trace_codec import (
     serialized_trace_event_to_persisted,
@@ -24,17 +22,15 @@ class InMemoryRunTraceStore(RunTraceStore):
     """
 
     def __init__(self) -> None:
-        self._events_by_run: Dict[str, List[SerializedTraceEvent]] = {}
-        self._metadata_by_run: Dict[str, RunMetadata] = {}
+        self._events_by_run: dict[str, list[SerializedTraceEvent]] = {}
+        self._metadata_by_run: dict[str, RunMetadata] = {}
 
     def append_event(self, event: TraceEvent) -> None:
         run_id = event.run_id
         if run_id not in self._events_by_run:
             self._events_by_run[run_id] = []
-        
-        self._events_by_run[run_id].append(
-            SerializedTraceEvent.from_trace_event(event)
-        )
+
+        self._events_by_run[run_id].append(SerializedTraceEvent.from_trace_event(event))
 
     def finalize_run(self, run_id: str, metadata: RunMetadata) -> None:
         from intergrax.runtime.nexus.tracing.parser_trace_flush import export_parser_traces_from_events
@@ -48,23 +44,18 @@ class InMemoryRunTraceStore(RunTraceStore):
 
         metadata = self._metadata_by_run.get(run_id)
         if metadata is None:
-            raise KeyError(
-                f"Run '{run_id}' metadata not found in trace store. Did you forget to call finalize_run()?"                
-            )
-        
+            raise KeyError(f"Run '{run_id}' metadata not found in trace store. Did you forget to call finalize_run()?")
+
         if metadata.tenant_id != tenant_id:
             raise KeyError(f"Run '{run_id}' not found in trace store")
 
         return PersistedRun(
             metadata=metadata,
-            events=[
-                serialized_trace_event_to_persisted(item)
-                for item in self._events_by_run[run_id]
-            ],
+            events=[serialized_trace_event_to_persisted(item) for item in self._events_by_run[run_id]],
         )
 
-    def list_runs(self, tenant_id: str, *, limit: int = 50) -> List[RunSummary]:
-        rows: List[RunSummary] = []
+    def list_runs(self, tenant_id: str, *, limit: int = 50) -> list[RunSummary]:
+        rows: list[RunSummary] = []
         for run_id, metadata in self._metadata_by_run.items():
             if metadata.tenant_id != tenant_id:
                 continue

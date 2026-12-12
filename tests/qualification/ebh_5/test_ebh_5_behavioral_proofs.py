@@ -62,6 +62,7 @@ from intergrax.tokenizers.providers.simple_tokenizer import SimpleTokenizer
 from intergrax.tokenizers.providers.tiktoken_tokenizer import TiktokenTokenizer
 from intergrax.tokenizers.registry.tokenizer_registry import TokenizerRegistry
 from intergrax.tokenizers.tokenizer_manager import TokenizerManager
+from intergrax.utils.attribute_access import optional
 
 pytestmark = [
     pytest.mark.unit,
@@ -454,7 +455,7 @@ def test_ebh5_rpl_f_relational_active_store_operational_failure_after_connect(tm
 
     client = integration.client
     assert client is not None
-    live_connection = getattr(client, "_connection", None)
+    live_connection = optional(client, "_connection", None)
     assert isinstance(live_connection, sqlite3.Connection)
     live_connection.close()
 

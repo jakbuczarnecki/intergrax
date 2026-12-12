@@ -5,17 +5,18 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Awaitable, Callable, Optional
 
+from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.contracts.execution_identity import (
     ActiveExecutionIdentity,
     validate_attempt_id,
     validate_run_id,
 )
-from intergrax.contracts.runtime_event_metric import RuntimeEventMetricScope
-from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.contracts.execution_phase import ExecutionPhase
+from intergrax.contracts.human_approver import human_approval_event_payload
+from intergrax.contracts.runtime_event_metric import RuntimeEventMetricScope
 from intergrax.contracts.structured_json_value import JsonObject, normalize_structured_json_object
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.events.runtime_event import RuntimeEventType
@@ -25,12 +26,11 @@ from intergrax.runtime.hooks.nexus_lifecycle_hooks import (
     NexusLifecycleHookCoordinator,
     NexusLifecycleHookError,
 )
+from intergrax.runtime.human.escalation import EscalationRouter
 from intergrax.runtime.human.hitl_hooks import (
     HumanApprovalHookCoordinator,
     HumanApprovalHookError,
 )
-from intergrax.runtime.human.escalation import EscalationRouter
-from intergrax.contracts.human_approver import human_approval_event_payload
 from intergrax.runtime.human.models import HumanResponseVerdict
 from intergrax.runtime.long_running.coordinator import LongRunningCoordinator
 from intergrax.runtime.long_running.notification import NotificationAdapter
@@ -44,7 +44,6 @@ from intergrax.runtime.task.task_trace import (
     TaskTraceEmitter,
 )
 
-
 PublishFn = Callable[..., Awaitable[None]]
 FinalizeFn = Callable[..., Awaitable[None]]
 CheckpointFn = Callable[..., Awaitable[None]]
@@ -57,7 +56,7 @@ class NexusHitlRunner:
     human_hooks: HumanApprovalHookCoordinator
     lifecycle_hooks: NexusLifecycleHookCoordinator
     escalation_router: EscalationRouter
-    notification_adapter: Optional[NotificationAdapter]
+    notification_adapter: NotificationAdapter | None
     finish_task: NexusFinishTaskFn
     finalize_trace: FinalizeFn
     maybe_checkpoint: CheckpointFn
@@ -79,8 +78,8 @@ class NexusHitlRunner:
         trace_emitter: TaskTraceEmitter,
         lifecycle: TaskLifecycle,
         runtime_event_metric_scope: RuntimeEventMetricScope,
-        extra: Optional[dict] = None,
-    ) -> Optional[TaskResult]:
+        extra: dict | None = None,
+    ) -> TaskResult | None:
         try:
             if before:
                 await self.lifecycle_hooks.before(point, task, phase=phase, extra=extra)
@@ -110,9 +109,9 @@ class NexusHitlRunner:
         lifecycle: TaskLifecycle,
         *,
         runtime_event_metric_scope: RuntimeEventMetricScope,
-        agent_id: Optional[str] = None,
-        execution: Optional[AgentExecutionResult] = None,
-    ) -> Optional[TaskResult]:
+        agent_id: str | None = None,
+        execution: AgentExecutionResult | None = None,
+    ) -> TaskResult | None:
         try:
             await self.human_hooks.before_pause(
                 task,
@@ -288,9 +287,7 @@ class NexusHitlRunner:
             trace_emitter,
             answer="",
             executions=[],
-            validation=ValidationResult(
-                valid=False, errors=["awaiting escalated human review"]
-            ),
+            validation=ValidationResult(valid=False, errors=["awaiting escalated human review"]),
             plan=None,
             retry_records=[],
             graph_id="",

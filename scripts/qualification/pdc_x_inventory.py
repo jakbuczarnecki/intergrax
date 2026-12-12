@@ -6,9 +6,10 @@ Deterministic, read-only scanner. It enumerates the platform surfaces relevant t
 eight PDC-X workstreams, assigns every surface exactly one category, and verifies that
 every declared domain anchor (code owner, document, qualification suite) exists.
 
-Categories: ``PDC-D1`` .. ``PDC-D8``, ``PLATFORM-FOUNDATION`` (owned by an already-certified
-non-PDC stage or domain pair), ``CONSUMER`` (Tier-2 agents / Tier-3 applications), or
-``UNMAPPED`` (a classification gap; ``--check`` fails).
+Categories: ``PDC-D1`` .. ``PDC-D8``, ``PLATFORM-FOUNDATION`` (outside PDC semantic
+scope, owned by a non-PDC stage, domain pair or program, certified or not; ``INDEX_ONLY`` carries no
+certification claim), ``CONSUMER`` (Tier-2 agents / Tier-3 applications), or ``UNMAPPED``
+(a classification gap; ``--check`` fails).
 
 Coverage status per surface: ``INSPECTED`` (semantically inspected during PDC-P0/P1),
 ``INDEX_ONLY`` (enumerated and categorized; outside PDC semantic scope), ``UNINSPECTED``
@@ -70,6 +71,7 @@ TIER0_PACKAGES: Final[dict[str, str]] = {
     "fastapi_core": "PDC-D4",
     "harness": "PDC-D4",
     "hosting": "PDC-D4",
+    "http_auth": "PDC-D4",
     "supervisor": "PDC-D4",
     "eval": "PDC-D5",
     "experiments": "PDC-D5",
@@ -213,6 +215,17 @@ DOC_DOMAIN_RULES: Final[tuple[tuple[str, str], ...]] = (
     ("COLLABORATIVE_WORK", "PDC-D8"),
     ("ARTIFACT_LIFECYCLE", "PDC-D8"),
 )
+# Exact-stem foundation docs (no broad prefix). INTELLIGENCE-X is PROPOSED (not ratified, not
+# certified); its classification here is index-only. SDD autonomous-delivery docs are
+# governance/process docs (no PDC semantic scope), also index-only. The Developer Experience &
+# Adoption roadmap is a public-onboarding program doc (no PDC semantic scope), also index-only.
+DOC_FOUNDATION_EXACT_STEMS: Final[frozenset[str]] = frozenset(
+    {
+        "DEVELOPER_EXPERIENCE_AND_ADOPTION_ROADMAP",
+        "INTEGRAX_INTELLIGENCE",
+        "SDD_AUTONOMOUS_DELIVERY_ROADMAP",
+    }
+)
 DOC_FOUNDATION_PREFIXES: Final[tuple[str, ...]] = (
     "ADAPTIVE_HARNESS",
     "ARCHITECTURE_OVERVIEW",
@@ -288,6 +301,7 @@ QUALIFICATION_FOUNDATION: Final[frozenset[str]] = frozenset(
         "ebh_5",
         "ebh_6",
         "ebh_7",
+        "enterprise_campaign",
         "ent_audit_x",
         "evol_x",
         "existing_capability_configuration",
@@ -325,6 +339,7 @@ INSPECTED: Final[frozenset[str]] = frozenset(
         "intergrax/hosting",
         "intergrax/harness",
         "intergrax/applications",
+        "intergrax/http_auth",
         "intergrax/eval",
         "intergrax/experiments",
         "intergrax/queueing",
@@ -674,7 +689,7 @@ def classify_doc(stem: str) -> str:
     for token, domain in DOC_DOMAIN_RULES:
         if token in key:
             return domain
-    if key.startswith(DOC_FOUNDATION_PREFIXES):
+    if key in DOC_FOUNDATION_EXACT_STEMS or key.startswith(DOC_FOUNDATION_PREFIXES):
         return FOUNDATION
     return UNMAPPED
 

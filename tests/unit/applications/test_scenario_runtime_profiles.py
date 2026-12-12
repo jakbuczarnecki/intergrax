@@ -8,8 +8,7 @@ import gc
 from pathlib import Path
 
 import pytest
-
-from echo.echo_agent import EchoAgent
+from intergrax.applications._shared.package_wiring import package_gate_memory_admission_evidence
 from intergrax.applications._shared.scenario_runtime_baseline import (
     ScenarioExecutionRequest,
     ScenarioRuntimeBuildError,
@@ -25,14 +24,20 @@ from intergrax.applications.contracts.environment_profile import ApplicationEnvi
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
-from intergrax.runtime.diagnostics.persistence_conformance import sample_problem
 from intergrax.runtime.diagnostics.document_store_problem_persistence import wire_problem_persistence
-from testing_support.runtime.diagnostics.problem_persistence_test_support import (
-    TEST_PROBLEM_LIST_CURSOR_SECRET,
-)
+from intergrax.runtime.diagnostics.persistence_conformance import sample_problem
 from intergrax.runtime.events.runtime_event import RuntimeEventType
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import TaskState
+from testing_support.runtime.diagnostics.problem_persistence_test_support import (
+    TEST_PROBLEM_LIST_CURSOR_SECRET,
+)
+from tests.unit.applications.scenario_runtime_test_support import (
+    production_attached_environment,
+    stub_strict_scenario_backends,
+)
+
+from echo.echo_agent import EchoAgent
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
@@ -76,6 +81,11 @@ def _stub_scenario_llm(monkeypatch: pytest.MonkeyPatch) -> None:
         "intergrax.applications._shared.llm_resolver.resolve_llm_adapter",
         _resolve,
     )
+
+
+@pytest.fixture
+def _strict_backends(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    stub_strict_scenario_backends(monkeypatch, tmp_path / "sandbox")
 
 
 def test_lab_zero_config_build_succeeds() -> None:
@@ -141,7 +151,9 @@ async def test_lab_document_store_supports_problem_persistence(
     wiring_context = composition.env_wiring.composition.tool_wiring_context
     assert wiring_context is not None
     assert wiring_context.document_store is not None
-    persistence = wire_problem_persistence(list_cursor_secret=TEST_PROBLEM_LIST_CURSOR_SECRET, document_store=wiring_context.document_store)
+    persistence = wire_problem_persistence(
+        list_cursor_secret=TEST_PROBLEM_LIST_CURSOR_SECRET, document_store=wiring_context.document_store
+    )
     record = persistence.create(sample_problem(tenant_id=_TENANT))
     loaded = persistence.get(tenant_id=_TENANT, problem_id=record.problem_id)
     assert loaded is not None
@@ -247,12 +259,13 @@ def test_production_fail_closed_without_tenant(tmp_path: Path) -> None:
 def test_production_fail_closed_when_diagnostics_required_without_document_store(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    _strict_backends: None,
 ) -> None:
     monkeypatch.setattr(
         "intergrax.applications._shared.diagnostic_runtime_wiring.try_build_terminal_execution_diagnostic_port",
         lambda **_kwargs: None,
     )
-    environment = _production_attached_environment("scenario.production.no_diag")
+    environment = production_attached_environment("scenario.production.no_diag")
     with pytest.raises(ScenarioRuntimeBuildError, match="central diagnostics are required"):
         build_scenario_production_runtime(
             environment=environment,
@@ -265,8 +278,16 @@ def test_production_fail_closed_when_diagnostics_required_without_document_store
         )
 
 
-def test_production_success_with_explicit_configuration(tmp_path: Path) -> None:
-    environment = _production_attached_environment("scenario.production.ok")
+def test_production_success_with_explicit_configuration(
+    tmp_path: Path,
+    _strict_backends: None,
+    _stub_scenario_llm: None,
+) -> None:
+    environment = production_attached_environment("scenario.production.ok")
+    environment.memory_profile = environment.memory_profile.model_copy(
+        update={"enable_org_memory": True, "enable_user_memory": True},
+    )
+    evidence = package_gate_memory_admission_evidence()
     composition = build_scenario_production_runtime(
         environment=environment,
         manifest=_scenario_manifest("scenario_prod_ok"),
@@ -275,7 +296,9 @@ def test_production_success_with_explicit_configuration(tmp_path: Path) -> None:
         runtime_events_db_path=tmp_path / "events.db",
         trace_db_path=tmp_path / "trace.db",
         document_store=InMemoryDocumentStore(),
+        memory_admission_evidence=evidence,
     )
+    assert composition.memory_admission_evidence is evidence
     assert composition.runtime_mode is ScenarioRuntimeMode.PRODUCTION_ATTACHED
     assert composition.has_runtime_event_store is True
     assert composition.has_terminal_diagnostic_trigger is True

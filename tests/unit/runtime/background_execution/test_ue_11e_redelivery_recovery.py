@@ -8,7 +8,6 @@ import threading
 from dataclasses import dataclass
 
 import pytest
-
 from intergrax.agents.harness_reference_agent import HarnessReferenceAgent
 from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_decision import AgentDecision, AgentDecisionType
@@ -55,16 +54,16 @@ from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.nexus_worker_execution import NexusWorkerRuntime
-from testing_support.admitted_root_governance_identity import (
-    lab_admitted_root_governance_identity_for_task,
-)
-from testing_support.reference_root_execution_authority_admission import (
-    REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
-)
 from intergrax.runtime.task.task import Task, TaskContext
 from intergrax.runtime.task.task_run_bridge import task_to_execution_payload
 from intergrax.runtime.task.worker_payload import encode_execution_request
+from testing_support.admitted_root_governance_identity import (
+    lab_admitted_root_governance_identity_for_task,
+)
 from testing_support.builder import FakeLLMAdapter, build_in_memory_session_manager
+from testing_support.reference_root_execution_authority_admission import (
+    REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
+)
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -188,7 +187,8 @@ class _BudgetRedeliveryWorkloadAgent(HarnessReferenceAgent):
             session_manager=build_in_memory_session_manager(),
         )
 
-    def get_steps(self) -> list[AgentStep]:
+    def get_steps(self, context: RuntimeExecutionContext) -> list[AgentStep]:
+        del context
         return [
             AgentStep(
                 step_id=f"{_AGENT_ID}_step",
@@ -198,9 +198,7 @@ class _BudgetRedeliveryWorkloadAgent(HarnessReferenceAgent):
             )
         ]
 
-    async def run_step(
-        self, step: AgentStep, ctx: RuntimeExecutionContext
-    ) -> StepOutput:
+    async def run_step(self, step: AgentStep, ctx: RuntimeExecutionContext) -> StepOutput:
         del step
         run_id, attempt_id = require_active_execution_identity()
         execution_id = require_active_execution_id()

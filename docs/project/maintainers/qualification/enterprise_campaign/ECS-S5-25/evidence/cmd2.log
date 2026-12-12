@@ -1,0 +1,112 @@
+{
+  "head": "ce8b857c1bcb4c6f4ed43af91a2ef53eb8cfd97d",
+  "instance": "ECS-S5-25",
+  "results": [
+    {
+      "finding": "EQOA-A6-007",
+      "observed": {
+        "returned_unmapped": [
+          "intergrax/zz_new_product_package_probe/module.py"
+        ],
+        "synthetic_path": "intergrax/zz_new_product_package_probe/module.py"
+      },
+      "probe": "unmapped_product_paths on a synthetic new product package path (default-deny check)",
+      "verdict": "REFUTED_DEFAULT_DENY"
+    },
+    {
+      "finding": "EQOA-A7-037",
+      "observed": {
+        "files_with_markers": 121,
+        "files_with_markers_outside_register": 118,
+        "marker_total": 150,
+        "marker_without_reason": 0,
+        "outside_register_sample": [
+          "tests/qualification/dist_scale_x/_p2_support.py",
+          "tests/qualification/dist_scale_x/_p3_support.py",
+          "tests/qualification/dist_scale_x/wl_07_soak_mixed_load.py",
+          "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_aud_01.py",
+          "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_bnd_01.py",
+          "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_bnd_02.py",
+          "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_bnd_03.py",
+          "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_cmp_01.py",
+          "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_cmp_02.py",
+          "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_cmp_03.py",
+          "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_ctl_01.py",
+          "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_ctr_01.py",
+          "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_ctr_02.py",
+          "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_ctr_03.py",
+          "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_debt_01.py"
+        ]
+      },
+      "probe": "pytest skip/skipif/xfail markers in qualification and architecture trees: reasonless count and files outside the EBH-7 skip register",
+      "verdict": "CONFIRMED"
+    },
+    {
+      "finding": "EQOA-A1-008",
+      "observed": {
+        "frz_rows": 225,
+        "rows_naming_stage": {
+          "EBH-2E": 0,
+          "EBH-2F": 0,
+          "EBH-2F-R1": 0,
+          "EBH-2F-R1-R1": 0,
+          "EBH-2F-R2": 0,
+          "EBH-2G-R2-R2": 0,
+          "GOV-X1-FINAL": 0,
+          "GOV-X1-GR10": 0
+        }
+      },
+      "probe": "FRZ acceptance matrix rows naming each roadmap-linked stage as a whole token",
+      "verdict": "CONFIRMED_NOT_TRACEABLE"
+    },
+    {
+      "finding": "EQOA-A7-003",
+      "observed": {
+        "document_found": true,
+        "entry_ids": [
+          "DG-001",
+          "DG-002",
+          "OPEN-BP-01"
+        ],
+        "missing_from_reconciliation": [
+          "DG-001",
+          "DG-002",
+          "OPEN-BP-01"
+        ]
+      },
+      "probe": "existing PARTIAL/DEFERRED debt entries named in the FRZ-DEBT-04/05 reconciliation document",
+      "verdict": "CONFIRMED_INVENTORY_GAP"
+    },
+    {
+      "finding": "EQOA-A7-007",
+      "observed": {
+        "product_files_changed_since_pin": {
+          "202239f7": 1262,
+          "8245b747": 1257,
+          "a2ed11f0": 1257
+        }
+      },
+      "probe": "product files changed between each audited-head pin and HEAD",
+      "verdict": "CONFIRMED_PINS_STALE"
+    },
+    {
+      "finding": "EQOA-A2-051",
+      "observed": {
+        "known_red_files": [
+          "docs/project/maintainers/qualification/AFS_W3_22_KNOWN_RED_DISPOSITION.md",
+          "docs/project/maintainers/qualification/EC25_KNOWN_RED_CLASSIFICATION.md",
+          "docs/project/maintainers/qualification/arch_freeze_program/KNOWN_RED_REGISTER.md",
+          "docs/project/maintainers/qualification/arch_freeze_program/known_red_register.v1.json",
+          "docs/project/maintainers/qualification/iiac_evidence/PDC-X/global/logs/06_known_reds.end",
+          "docs/project/maintainers/qualification/iiac_evidence/PDC-X/global/logs/06_known_reds.log",
+          "docs/project/maintainers/qualification/iiac_evidence/PDC-X/global/logs/06_known_reds.start",
+          "tests/unit/docs/test_known_red_classification.py",
+          "tests/unit/docs/test_known_red_register_twins.py"
+        ],
+        "roadmap_47_lines": 0
+      },
+      "probe": "tracked known-red register files and roadmap lines recording the 47-failure disposition",
+      "verdict": "REGISTER_PRESENT"
+    }
+  ]
+}

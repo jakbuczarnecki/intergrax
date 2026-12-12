@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from intergrax.core.catalog_bootstrap import bootstrap_catalogs
 from intergrax.core.plugin_env import discover_plugins_enabled
+from intergrax.core.plugins.admission import PluginProvenanceAdmission
 from intergrax.integrations.registry.bootstrap import IntegrationPreset
 
 
@@ -14,6 +15,8 @@ def bootstrap_application_integration_catalog(
     *,
     integration_preset: IntegrationPreset = "full",
     discover_entry_points: bool | None = None,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
+    require_plugin_provenance: bool = False,
 ) -> None:
     """
     Register shipped integration catalog (and optional entry-point plugins).
@@ -27,4 +30,6 @@ def bootstrap_application_integration_catalog(
         discover_entry_points=discover,
         discover_tool_entry_points=False,
         discover_skill_entry_points=False,
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=require_plugin_provenance,
     )

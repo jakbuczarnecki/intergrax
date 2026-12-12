@@ -9,13 +9,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-
 from intergrax.applications._shared.application_security_wiring import TenantSecurityMiddleware
+from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.contracts.middleware_hook_semantics import (
     MiddlewareExecutionSubjectFacet,
     ToolCallHookPayload,
 )
-from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.hooks.hook_context import HookAction, HookContext
 from intergrax.runtime.hooks.hook_point import HookPoint
@@ -24,6 +23,7 @@ from intergrax.runtime.security.defense_plugin import (
     SecurityFailMode,
     SecurityInspectionResult,
 )
+from testing_support.relocated_application_modules import python_files, relocated_application_module_paths
 from tests.qualification.control_planes.ctrl_x.middleware_inventory import (
     discover_production_runtime_middleware_classes,
     inventory_index,
@@ -36,7 +36,9 @@ _REPO_ROOT = Path(__file__).resolve().parents[4]
 _PRODUCTION_SCAN_ROOTS = (
     _REPO_ROOT / "intergrax/runtime",
     _REPO_ROOT / "intergrax/applications/_shared",
+    *relocated_application_module_paths(_REPO_ROOT),
     _REPO_ROOT / "intergrax/harness",
+    _REPO_ROOT / "intergrax/applications/harness",
 )
 
 
@@ -206,8 +208,8 @@ async def test_r3_r2_defense_plugin_tenant_fail_closed_before_inspect() -> None:
 
 @pytest.mark.asyncio
 async def test_r3_r2_defense_plugin_emits_block_on_missing_request_tenant() -> None:
-    from testing_support.builder import canonical_execution_identity_scope
     from intergrax.runtime.security.security_events import KIND_DEFENSE_BLOCKED
+    from testing_support.builder import canonical_execution_identity_scope
 
     bus = RuntimeEventBus()
     from intergrax.runtime.security.security_observability import wire_security_spine_subscriber
@@ -252,9 +254,9 @@ async def test_r3_r2_defense_plugin_emits_block_on_missing_request_tenant() -> N
 def _discover_structural_middleware_shapes() -> frozenset[tuple[str, str]]:
     structural: set[tuple[str, str]] = set()
     for root in _PRODUCTION_SCAN_ROOTS:
-        if not root.is_dir():
+        if not root.exists():
             continue
-        for path in root.rglob("*.py"):
+        for path in python_files(root):
             if "tests" in path.parts or path.name.startswith("test_"):
                 continue
             try:
@@ -273,10 +275,7 @@ def _discover_structural_middleware_shapes() -> frozenset[tuple[str, str]]:
                             has_shape = True
                 has_priority = any(
                     isinstance(item, ast.Assign)
-                    and any(
-                        isinstance(target, ast.Name) and target.id == "priority"
-                        for target in item.targets
-                    )
+                    and any(isinstance(target, ast.Name) and target.id == "priority" for target in item.targets)
                     for item in node.body
                 )
                 if not (has_shape and has_priority):

@@ -7,14 +7,14 @@ from __future__ import annotations
 import ast
 import inspect
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.delegated_execution_control import (
     DelegatedExecutionCancelProvider,
     DelegatedExecutionControlOperation,
+    DelegatedExecutionControlOutcome,
     DelegatedExecutionControlOutcomeCategory,
     DelegatedExecutionControlRequest,
     DelegatedExecutionDurableControlOutcomeCategory,
@@ -86,16 +86,11 @@ pytestmark = [
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _STATUS_SERVICE_MODULE = (
-    _REPO_ROOT
-    / "intergrax"
-    / "runtime"
-    / "execution"
-    / "delegated_execution"
-    / "status_service.py"
+    _REPO_ROOT / "intergrax" / "runtime" / "execution" / "delegated_execution" / "status_service.py"
 )
 _STATUS_CONTRACT = _REPO_ROOT / "intergrax" / "contracts" / "delegated_execution_status.py"
-_T0 = datetime(2026, 9, 7, 8, 0, 0, tzinfo=timezone.utc)
-_T1 = datetime(2026, 9, 7, 8, 0, 5, tzinfo=timezone.utc)
+_T0 = datetime(2026, 9, 7, 8, 0, 0, tzinfo=UTC)
+_T1 = datetime(2026, 9, 7, 8, 0, 5, tzinfo=UTC)
 _PAYLOAD_DIGEST = "sha256:" + ("ef" * 32)
 
 
@@ -125,6 +120,7 @@ def _context() -> DelegatedExecutionContext:
         budget=DelegatedExecutionBudgetProjection(
             allocation_mode=DelegatedExecutionBudgetMode.SHARED,
         ),
+        tenant_id="tenant-delegated",
     )
 
 
@@ -142,6 +138,7 @@ def _invocation(
     )
     return ProviderInvocation.model_validate(
         {
+            "tenant_id": "tenant-delegated",
             "invocation_id": invocation_id,
             "provider_id": provider_id,
             "operation": op.operation,
@@ -185,9 +182,7 @@ class FakeStatusProvider(
         self,
         *,
         provider_id: str = "status_fake",
-        physical_status: DelegatedExecutionProviderPhysicalStatus = (
-            DelegatedExecutionProviderPhysicalStatus.RUNNING
-        ),
+        physical_status: DelegatedExecutionProviderPhysicalStatus = (DelegatedExecutionProviderPhysicalStatus.RUNNING),
         status_spoof_field: str | None = None,
         raise_transport: bool = False,
         supports_status: bool = True,
@@ -299,7 +294,7 @@ async def test_s2c2_t1_status_by_execution_id() -> None:
         physical_status=DelegatedExecutionProviderPhysicalStatus.RUNNING,
     )
     service = _status_service(correlation, provider)
-    outcome = await service.read_status_by_execution_id(binding.execution_id)
+    outcome = await service.read_status_by_execution_id(binding.execution_id, tenant_id="tenant-delegated")
     assert outcome.category is DelegatedExecutionStatusOutcomeCategory.AVAILABLE
     assert outcome.view is not None
     assert outcome.view.execution_id == binding.execution_id
@@ -320,7 +315,7 @@ async def test_s2c2_t2_restart_like_status() -> None:
         MappingDelegatedExecutionProviderResolver({provider.provider_id: provider}),
         clock=lambda: _T1,
     )
-    outcome = await service_b.read_status_by_execution_id(binding.execution_id)
+    outcome = await service_b.read_status_by_execution_id(binding.execution_id, tenant_id="tenant-delegated")
     assert outcome.category is DelegatedExecutionStatusOutcomeCategory.AVAILABLE
 
 
@@ -328,7 +323,7 @@ def test_s2c2_t3_caller_cannot_supply_invocation() -> None:
     sig = inspect.signature(
         DelegatedExecutionStatusReadService.read_status_by_execution_id,
     )
-    assert list(sig.parameters) == ["self", "execution_id"]
+    assert list(sig.parameters) == ["self", "execution_id", "tenant_id"]
 
 
 @pytest.mark.asyncio
@@ -337,7 +332,7 @@ async def test_s2c2_t4_provider_resolution() -> None:
     correlation = _persist_binding(binding)
     provider = FakeStatusProvider(provider_id="plugin-a")
     service = _status_service(correlation, provider)
-    outcome = await service.read_status_by_execution_id(binding.execution_id)
+    outcome = await service.read_status_by_execution_id(binding.execution_id, tenant_id="tenant-delegated")
     assert outcome.category is DelegatedExecutionStatusOutcomeCategory.AVAILABLE
     assert outcome.provider_id == "plugin-a"
 
@@ -352,11 +347,8 @@ async def test_s2c2_t5_wrong_provider_resolution_fail_closed() -> None:
         _MismatchedResolver(wrong),
         clock=lambda: _T1,
     )
-    outcome = await service.read_status_by_execution_id(binding.execution_id)
-    assert (
-        outcome.category
-        is DelegatedExecutionStatusOutcomeCategory.PROVIDER_BINDING_MISMATCH
-    )
+    outcome = await service.read_status_by_execution_id(binding.execution_id, tenant_id="tenant-delegated")
+    assert outcome.category is DelegatedExecutionStatusOutcomeCategory.PROVIDER_BINDING_MISMATCH
 
 
 @pytest.mark.asyncio
@@ -374,7 +366,7 @@ async def test_s2c2_t6_status_capability_unsupported() -> None:
 
     provider = NoStatusProvider(provider_id="no_status", supports_status=False)
     service = _status_service(correlation, provider)
-    outcome = await service.read_status_by_execution_id(binding.execution_id)
+    outcome = await service.read_status_by_execution_id(binding.execution_id, tenant_id="tenant-delegated")
     assert outcome.category is DelegatedExecutionStatusOutcomeCategory.UNSUPPORTED
 
 
@@ -384,11 +376,8 @@ async def test_s2c2_t7_spoofed_invocation_id_fail_closed() -> None:
     correlation = _persist_binding(binding)
     provider = FakeStatusProvider(status_spoof_field="invocation_id")
     service = _status_service(correlation, provider)
-    outcome = await service.read_status_by_execution_id(binding.execution_id)
-    assert (
-        outcome.category
-        is DelegatedExecutionStatusOutcomeCategory.STATUS_OUTCOME_CONTRACT_MISMATCH
-    )
+    outcome = await service.read_status_by_execution_id(binding.execution_id, tenant_id="tenant-delegated")
+    assert outcome.category is DelegatedExecutionStatusOutcomeCategory.STATUS_OUTCOME_CONTRACT_MISMATCH
 
 
 @pytest.mark.asyncio
@@ -397,11 +386,8 @@ async def test_s2c2_t8_spoofed_provider_id_fail_closed() -> None:
     correlation = _persist_binding(binding)
     provider = FakeStatusProvider(status_spoof_field="provider_id")
     service = _status_service(correlation, provider)
-    outcome = await service.read_status_by_execution_id(binding.execution_id)
-    assert (
-        outcome.category
-        is DelegatedExecutionStatusOutcomeCategory.STATUS_OUTCOME_CONTRACT_MISMATCH
-    )
+    outcome = await service.read_status_by_execution_id(binding.execution_id, tenant_id="tenant-delegated")
+    assert outcome.category is DelegatedExecutionStatusOutcomeCategory.STATUS_OUTCOME_CONTRACT_MISMATCH
 
 
 @pytest.mark.asyncio
@@ -411,14 +397,14 @@ async def test_s2c2_t9_correlation_not_found() -> None:
     provider = FakeStatusProvider()
     service = _status_service(correlation, provider)
     missing = mint_execution_id()
-    outcome = await service.read_status_by_execution_id(missing)
+    outcome = await service.read_status_by_execution_id(missing, tenant_id="tenant-delegated")
     assert outcome.category is DelegatedExecutionStatusOutcomeCategory.CORRELATION_NOT_FOUND
 
 
 @pytest.mark.asyncio
 async def test_s2c2_t10_correlation_integrity_error() -> None:
     class BrokenLookup:
-        def load_binding_by_execution_id(self, execution_id: object):
+        def load_binding_by_execution_id(self, execution_id: object, *, tenant_id: str):
             raise DelegatedInvocationCorrelationIntegrityError("binding digest invalid")
 
     provider = FakeStatusProvider()
@@ -427,11 +413,8 @@ async def test_s2c2_t10_correlation_integrity_error() -> None:
         MappingDelegatedExecutionProviderResolver({provider.provider_id: provider}),
         clock=lambda: _T1,
     )
-    outcome = await service.read_status_by_execution_id(mint_execution_id())
-    assert (
-        outcome.category
-        is DelegatedExecutionStatusOutcomeCategory.CORRELATION_INTEGRITY_FAILURE
-    )
+    outcome = await service.read_status_by_execution_id(mint_execution_id(), tenant_id="tenant-delegated")
+    assert outcome.category is DelegatedExecutionStatusOutcomeCategory.CORRELATION_INTEGRITY_FAILURE
 
 
 @pytest.mark.asyncio
@@ -440,7 +423,7 @@ async def test_s2c2_t11_provider_status_transport_failure() -> None:
     correlation = _persist_binding(binding)
     provider = FakeStatusProvider(raise_transport=True)
     service = _status_service(correlation, provider)
-    outcome = await service.read_status_by_execution_id(binding.execution_id)
+    outcome = await service.read_status_by_execution_id(binding.execution_id, tenant_id="tenant-delegated")
     assert outcome.category is DelegatedExecutionStatusOutcomeCategory.TRANSPORT_FAILURE
 
 
@@ -449,7 +432,7 @@ def test_s2c2_t12_status_success_does_not_mutate_correlation() -> None:
     store = InMemoryDelegatedInvocationCorrelationStore()
     correlation = DelegatedInvocationCorrelationService(store)
     correlation.persist_binding(binding, persisted_at=_T0)
-    before = store.get_by_execution_id(binding.execution_id)
+    before = store.get_by_execution_id(binding.execution_id, tenant_id="tenant-delegated")
     assert before is not None
 
 
@@ -470,7 +453,7 @@ async def test_s2c2_t12_status_success_no_correlation_write() -> None:
     store.persist = counting_persist  # type: ignore[method-assign]
     provider = FakeStatusProvider()
     service = _status_service(correlation, provider)
-    outcome = await service.read_status_by_execution_id(binding.execution_id)
+    outcome = await service.read_status_by_execution_id(binding.execution_id, tenant_id="tenant-delegated")
     assert outcome.category is DelegatedExecutionStatusOutcomeCategory.AVAILABLE
     assert persist_calls == 0
 
@@ -492,7 +475,7 @@ async def test_s2c2_t13_status_failure_no_correlation_write() -> None:
     store.persist = counting_persist  # type: ignore[method-assign]
     provider = FakeStatusProvider(raise_transport=True)
     service = _status_service(correlation, provider)
-    outcome = await service.read_status_by_execution_id(binding.execution_id)
+    outcome = await service.read_status_by_execution_id(binding.execution_id, tenant_id="tenant-delegated")
     assert outcome.category is DelegatedExecutionStatusOutcomeCategory.TRANSPORT_FAILURE
     assert persist_calls == 0
 
@@ -509,17 +492,13 @@ async def test_s2c2_t14_durable_control_lookup() -> None:
     outcome = await durable.apply_control_by_execution_id(
         binding.execution_id,
         DelegatedExecutionControlOperation.CANCEL,
+        tenant_id="tenant-delegated",
     )
-    assert (
-        outcome.category
-        is DelegatedExecutionDurableControlOutcomeCategory.RESOLVED_CONTROL
-    )
+    assert outcome.category is DelegatedExecutionDurableControlOutcomeCategory.RESOLVED_CONTROL
     assert outcome.control_outcome is not None
     assert outcome.control_outcome.category is DelegatedExecutionControlOutcomeCategory.ACCEPTED
     assert len(provider.cancel_calls) == 1
-    assert (
-        provider.cancel_calls[0].invocation_binding.execution_id == binding.execution_id
-    )
+    assert provider.cancel_calls[0].invocation_binding.execution_id == binding.execution_id
 
 
 def test_s2c2_t15_control_by_execution_id_signature() -> None:
@@ -539,7 +518,7 @@ async def test_s2c2_t16_plugin_provider_without_service_changes() -> None:
 
     provider = CustomPlugin(provider_id="custom_plugin")
     service = _status_service(correlation, provider)
-    outcome = await service.read_status_by_execution_id(binding.execution_id)
+    outcome = await service.read_status_by_execution_id(binding.execution_id, tenant_id="tenant-delegated")
     assert outcome.category is DelegatedExecutionStatusOutcomeCategory.AVAILABLE
 
 
@@ -616,14 +595,14 @@ async def test_capability_without_status_contract_fail_closed() -> None:
         MappingDelegatedExecutionProviderResolver({provider.provider_id: provider}),
         clock=lambda: _T1,
     )
-    outcome = await service.read_status_by_execution_id(binding.execution_id)
+    outcome = await service.read_status_by_execution_id(binding.execution_id, tenant_id="tenant-delegated")
     assert outcome.category is DelegatedExecutionStatusOutcomeCategory.STATUS_CONTRACT_MISSING
 
 
 @pytest.mark.asyncio
 async def test_correlation_persistence_unavailable_typed() -> None:
     class BrokenLookup:
-        def load_binding_by_execution_id(self, execution_id: object):
+        def load_binding_by_execution_id(self, execution_id: object, *, tenant_id: str):
             raise DelegatedInvocationCorrelationPersistenceError("store down")
 
     provider = FakeStatusProvider()
@@ -632,11 +611,8 @@ async def test_correlation_persistence_unavailable_typed() -> None:
         MappingDelegatedExecutionProviderResolver({provider.provider_id: provider}),
         clock=lambda: _T1,
     )
-    outcome = await service.read_status_by_execution_id(mint_execution_id())
-    assert (
-        outcome.category
-        is DelegatedExecutionStatusOutcomeCategory.CORRELATION_PERSISTENCE_UNAVAILABLE
-    )
+    outcome = await service.read_status_by_execution_id(mint_execution_id(), tenant_id="tenant-delegated")
+    assert outcome.category is DelegatedExecutionStatusOutcomeCategory.CORRELATION_PERSISTENCE_UNAVAILABLE
 
 
 def test_status_contract_frozen_model() -> None:
@@ -645,29 +621,22 @@ def test_status_contract_frozen_model() -> None:
 
 
 _DURABLE_CONTROL_MODULE = (
-    _REPO_ROOT
-    / "intergrax"
-    / "runtime"
-    / "execution"
-    / "delegated_execution"
-    / "durable_control_service.py"
+    _REPO_ROOT / "intergrax" / "runtime" / "execution" / "delegated_execution" / "durable_control_service.py"
 )
-_RESOLVER_CONTRACT = (
-    _REPO_ROOT / "intergrax" / "contracts" / "delegated_execution_provider_resolver.py"
-)
+_RESOLVER_CONTRACT = _REPO_ROOT / "intergrax" / "contracts" / "delegated_execution_provider_resolver.py"
 
 
 def test_c1_t1_correlation_not_found_typed() -> None:
     store = InMemoryDelegatedInvocationCorrelationStore()
     service = DelegatedInvocationCorrelationService(store)
     with pytest.raises(DelegatedInvocationCorrelationNotFoundError):
-        service.load_binding_by_execution_id(mint_execution_id())
+        service.load_binding_by_execution_id(mint_execution_id(), tenant_id="tenant-delegated")
 
 
 @pytest.mark.asyncio
 async def test_c1_t5_status_failure_message_sanitized() -> None:
     class LeakyLookup:
-        def load_binding_by_execution_id(self, execution_id: object):
+        def load_binding_by_execution_id(self, execution_id: object, *, tenant_id: str):
             raise DelegatedInvocationCorrelationPersistenceError(
                 "postgres password=secret internal-node-4",
             )
@@ -678,12 +647,9 @@ async def test_c1_t5_status_failure_message_sanitized() -> None:
         MappingDelegatedExecutionProviderResolver({provider.provider_id: provider}),
         clock=lambda: _T1,
     )
-    outcome = await service.read_status_by_execution_id(mint_execution_id())
+    outcome = await service.read_status_by_execution_id(mint_execution_id(), tenant_id="tenant-delegated")
     assert "password=secret" not in (outcome.failure_message or "")
-    assert (
-        outcome.failure_message
-        == DELEGATED_INVOCATION_CORRELATION_PERSISTENCE_UNAVAILABLE_MESSAGE
-    )
+    assert outcome.failure_message == DELEGATED_INVOCATION_CORRELATION_PERSISTENCE_UNAVAILABLE_MESSAGE
 
 
 @pytest.mark.asyncio
@@ -692,14 +658,14 @@ async def test_c1_t2_status_not_found_stable_message() -> None:
     correlation = DelegatedInvocationCorrelationService(store)
     provider = FakeStatusProvider()
     service = _status_service(correlation, provider)
-    outcome = await service.read_status_by_execution_id(mint_execution_id())
+    outcome = await service.read_status_by_execution_id(mint_execution_id(), tenant_id="tenant-delegated")
     assert outcome.failure_message == DELEGATED_INVOCATION_CORRELATION_NOT_FOUND_MESSAGE
 
 
 @pytest.mark.asyncio
 async def test_c1_t3_status_integrity_stable_message() -> None:
     class BrokenLookup:
-        def load_binding_by_execution_id(self, execution_id: object):
+        def load_binding_by_execution_id(self, execution_id: object, *, tenant_id: str):
             raise DelegatedInvocationCorrelationIntegrityError("binding digest invalid")
 
     provider = FakeStatusProvider()
@@ -708,11 +674,8 @@ async def test_c1_t3_status_integrity_stable_message() -> None:
         MappingDelegatedExecutionProviderResolver({provider.provider_id: provider}),
         clock=lambda: _T1,
     )
-    outcome = await service.read_status_by_execution_id(mint_execution_id())
-    assert (
-        outcome.failure_message
-        == DELEGATED_INVOCATION_CORRELATION_INTEGRITY_FAILURE_MESSAGE
-    )
+    outcome = await service.read_status_by_execution_id(mint_execution_id(), tenant_id="tenant-delegated")
+    assert outcome.failure_message == DELEGATED_INVOCATION_CORRELATION_INTEGRITY_FAILURE_MESSAGE
     assert "binding digest" not in (outcome.failure_message or "")
 
 

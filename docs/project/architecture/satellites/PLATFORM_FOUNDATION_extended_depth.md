@@ -66,7 +66,7 @@ intergrax/integrations/
 
 **Layout map:** `intergrax/integrations/providers/layout.py` - slug → category folder.
 
-**Documentation:** all **167** registered providers ship `providers/<category>/<slug>/USAGE.md` (English). Regenerate via `scripts/docs/generate_integration_usage_docs.py`. Catalog index: [`docs/project/architecture/INTEGRATIONS.md`](architecture/INTEGRATIONS.md).
+**Documentation:** all **167** registered providers ship `providers/<category>/<slug>/USAGE.md` (English). Regenerate via `scripts/docs/generate_integration_usage_docs.py`. Catalog index: [`docs/project/architecture/INTEGRATIONS.md`](../INTEGRATIONS.md).
 
 **Rules:**
 
@@ -117,7 +117,7 @@ Category contracts MUST be **backend-agnostic**: same method names and DTOs whet
 
 | Concern | Canonical module | Notes |
 |---------|------------------|-------|
-| **LLM providers** | `intergrax/llm_adapters` (`LLMAdapter`, `LLMAdapterRegistry`, `LLMProfile`, metrics) | 19 slugs - [architecture/LLM_ADAPTERS.md](architecture/LLM_ADAPTERS.md) §5.2.2 |
+| **LLM providers** | `intergrax/llm_adapters` (`LLMAdapter`, `LLMAdapterRegistry`, `LLMProfile`, metrics) | 19 slugs - [architecture/LLM_ADAPTERS.md](../LLM_ADAPTERS.md) §5.2.2 |
 | **Tokenization** | `intergrax/tokenizers` | Not an external integration slug |
 | **RAG pipeline** | `intergrax/rag` | Vector stores + document parsers use **catalog bridges**; orchestration stays in `rag` |
 | **Ephemeral Code Craft** | `intergrax/codecraft` + `runtime/codecraft` **Done** (ECC-0…ECC-6) | Composes `runtime/sandbox` + `codecraft.*` tools; not a second sandbox |
@@ -125,15 +125,15 @@ Category contracts MUST be **backend-agnostic**: same method names and DTOs whet
 
 #### RAG stack (Tier-0)
 
-**Canonical domain pair:** [`architecture/RAG.md`](RAG.md) ↔ [`plan/RAG.md`](../plan/RAG.md) - `RetrievalService`, `IngestPipeline`, `RagProfile`, M-RAG register, golden harness, integration boundaries.
+**Canonical domain pair:** [`architecture/RAG.md`](../RAG.md) ↔ [`plan/RAG.md`](../../maintainers/plans/RAG.md) - `RetrievalService`, `IngestPipeline`, `RagProfile`, M-RAG register, golden harness, integration boundaries.
 
-Summary: one retrieval path (`rag.retrieve` + Nexus `rag.retrieve` (catalog)); vector stores and parsers via Integration Library catalog bridges; Knowledge vs user memory boundary in [`architecture/MEMORY.md`](MEMORY.md).
+Summary: one retrieval path (`rag.retrieve` + Nexus `rag.retrieve` (catalog)); vector stores and parsers via Integration Library catalog bridges; Knowledge vs user memory boundary in [`architecture/MEMORY.md`](../MEMORY.md).
 
 Do **not** add an `llm_provider` category or LLM slugs to the Integration Catalog backlog.
 
 #### Ephemeral Code Craft (ECC)
 
-**Canonical domain pair:** [`architecture/CODE_CRAFT.md`](CODE_CRAFT.md) ↔ [`plan/CODE_CRAFT.md`](../plan/CODE_CRAFT.md) - harness-orchestrated dynamic codegen loop; `codecraft.*` catalog tools; `CodeCraftProfile`; execution substrate `runtime/sandbox`. ADR: [`adr/entries/2026-06-10/ADR-CODECRAFT-001.md`](../adr/entries/2026-06-10/ADR-CODECRAFT-001.md).
+**Canonical domain pair:** [`architecture/CODE_CRAFT.md`](../CODE_CRAFT.md) ↔ [`plan/CODE_CRAFT.md`](../../maintainers/plans/CODE_CRAFT.md) - harness-orchestrated dynamic codegen loop; `codecraft.*` catalog tools; `CodeCraftProfile`; execution substrate `runtime/sandbox`. ADR: [`adr/entries/2026-06-10/ADR-CODECRAFT-001.md`](../../technical/adr/entries/2026-06-10/ADR-CODECRAFT-001.md).
 
 ### 7.1.3 Integration Catalog (Initial Backlog)
 
@@ -318,7 +318,7 @@ bootstrap_catalogs(
 - **Runtime Nexus plugins** (`RuntimePlugin`, `plugin_bootstrap.py`) are a **separate** extensibility plane from Tier-0 catalog plugins.
 - Tool execution observability (trace, scope policy, error mapping) lives in `RuntimeToolInvoker` - not in plugin registration.
 
-Author guide: [`guides/EXTENSION_AUTHOR_GUIDE.md`](guides/EXTENSION_AUTHOR_GUIDE.md). Implementation tracker: [`plan/PLATFORM_FOUNDATION.md) Phase P-Ext + Appendix I.
+Author guide: [`guides/EXTENSION_AUTHOR_GUIDE.md`](../../technical/guides/EXTENSION_AUTHOR_GUIDE.md). Implementation tracker: [`plan/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md) Phase P-Ext + Appendix I.
 
 ### 7.1.6 Tool Library - Canonical Catalog
 
@@ -407,7 +407,7 @@ Every catalog tool MUST be exportable as:
 
 Single source of truth: `ToolContract` in the catalog - not parallel schema definitions per surface.
 
-**Catalog reference:** [`architecture/TOOLS.md`](architecture/TOOLS.md) - 11 first-party tools **Done** (Phase O.4, 2026-05-30) · Implementation: Phase O in [`plan/PLATFORM_FOUNDATION.md).
+**Catalog reference:** [`architecture/TOOLS.md`](../TOOLS.md) - 11 first-party tools **Done** (Phase O.4, 2026-05-30) · Implementation: Phase O in [`plan/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md).
 
 ### 7.1.7 Unified Tool Model - Everything Is a Tool
 
@@ -431,7 +431,7 @@ Agent / planner
 | `use_websearch` / `websearch.query` (catalog) | `websearch.query` | `SearchProvider` via `IntegrationProfile.search_provider` |
 | `use_tools` / `run_bounded_tool_loop` / `ctx.invoke_tool` | *(explicit tool_ids)* | `ToolRegistry` entries |
 | Sandbox execution | `sandbox.exec` | `intergrax/runtime/sandbox` (already a tool_id) |
-| Ephemeral Code Craft | `codecraft.*` **Done** (ECC-0…ECC-6) | `intergrax/codecraft` + `runtime/codecraft` - see [`CODE_CRAFT.md`](CODE_CRAFT.md) |
+| Ephemeral Code Craft | `codecraft.*` **Done** (ECC-0…ECC-6) | `intergrax/codecraft` + `runtime/codecraft` - see [`CODE_CRAFT.md`](../CODE_CRAFT.md) |
 
 **Migration rules:**
 
@@ -457,9 +457,9 @@ Agent / planner
 ### 7.1.8 Skill Library - Composable Capability Packs
 
 **Status:** Architecture **defined**; implementation **MVP Done** (Phase R, 2026-06-01).  
-**Catalog:** [`architecture/SKILLS.md`](architecture/SKILLS.md) · **Harness AI terms:** §5.3 (this document).
+**Catalog:** [`architecture/SKILLS.md`](../SKILLS.md) · **Harness AI terms:** §5.3 (this document).
 
-**First-party catalog (2026-06-08):** **149** skills · **41** bundles - full table in [`architecture/SKILLS.md`](architecture/SKILLS.md#first-party-catalog-149-skills--41-bundles). Product-facing examples:
+**First-party catalog (2026-06-08):** **149** skills · **41** bundles - full table in [`architecture/SKILLS.md`](../SKILLS.md#first-party-catalog-149-skills--41-bundles). Product-facing examples:
 
 | skill_id | Bundle | Typical agent |
 |----------|--------|---------------|
@@ -491,7 +491,7 @@ A **skill** is a **versioned, declarative capability pack** that groups:
 Skills are **not** invoked by the LLM as functions. The runtime **resolves** skills at **agent registration** (`AgentRegistry.register`) into:
 
 - merged `allowed_tools` (skill `tool_ids` ∪ `extra_tools`; then intersected with `ToolProfile` / `ToolAccessPolicy` at runtime),
-- `prompt_instruction_ids` and `policy_fragment_id` in `ResolvedSkillPack` (trace + capability graph; **automatic** `ContextManager` / `RuntimePolicyBundle` merge - **SK-BRIDGE.*** in [`plan/SKILLS.md`](plan/SKILLS.md), not yet shipped).
+- `prompt_instruction_ids` and `policy_fragment_id` in `ResolvedSkillPack` (trace + capability graph; **automatic** `ContextManager` / `RuntimePolicyBundle` merge - **SK-BRIDGE.*** in [`plan/SKILLS.md`](../../maintainers/plans/SKILLS.md), not yet shipped).
 
 #### What a skill is not
 
@@ -542,7 +542,7 @@ AgentContract:
     allowed_tools: list[str]       # OUTPUT - set by AgentRegistry after resolution
 ```
 
-Resolution order (canonical - see [`architecture/SKILLS.md`](architecture/SKILLS.md)):
+Resolution order (canonical - see [`architecture/SKILLS.md`](../SKILLS.md)):
 
 1. Validate `contract.skills` against `SkillRegistry`; expand `requires_skills`.
 2. Union skill `tool_ids` with `extra_tools[].tool_id` → replace `allowed_tools`.
@@ -556,7 +556,7 @@ UAEP `get_steps` / domain pipelines remain **agent-local orchestration**. A skil
 ### 7.1.9 Model & Modality Plane (Vision, Audio, Classical ML)
 
 **Status:** Architecture **defined** (2026-06-02); harness registry + modality tools + lab `ModalityProfile` wiring **Done** (Phase W-ML); remote Triton/HF live serving **incremental**.  
-**Catalog index:** [`architecture/MODALITY.md`](architecture/MODALITY.md) · **Harness alignment:** §5.3 · **ADR:** extends §44.10 (LLM stays out of Integration Library).
+**Catalog index:** [`architecture/MODALITY.md`](../MODALITY.md) · **Harness alignment:** §5.3 · **ADR:** extends §44.10 (LLM stays out of Integration Library).
 
 #### Strategic intent
 
@@ -598,7 +598,7 @@ Plane C - Dedicated inference      model_inference/ (planned)  (YOLO, ONNX, skle
   - mapping `AttachmentRef` → vendor content parts in `generate_messages` / streaming paths.
 - **Policy:** multimodal attachments subject to `ContextBudgetPolicy`, MIME allowlists, and tenant media quotas (extends V-COST).
 
-See [architecture/LLM_ADAPTERS.md](architecture/LLM_ADAPTERS.md) - **Multimodal capabilities** section.
+See [architecture/LLM_ADAPTERS.md](../LLM_ADAPTERS.md) - **Multimodal capabilities** section.
 
 #### Plane B - Media ingest (existing RAG stack)
 
@@ -735,7 +735,7 @@ Extend V-COST envelopes: `inference_ms`, `media_bytes`, `tts_characters`.
 
 #### Implementation tracker
 
-Phase **W-ML** in [`plan/PLATFORM_FOUNDATION.md). Existing Plane B assets: M.6 (`whisper`, `yt_dlp`), image/audio smart loaders, HF embeddings.
+Phase **W-ML** in [`plan/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md). Existing Plane B assets: M.6 (`whisper`, `yt_dlp`), image/audio smart loaders, HF embeddings.
 
 ---
 
@@ -1045,7 +1045,7 @@ The manifest is the **roster contract** (who is mounted). **Instance creation** 
 | Priority | Source | Use when |
 |----------|--------|----------|
 | 1 | ``factory=`` on ``AgentBinding.mount()`` | **Preferred** - typed callable; mypy/IDE see class + factory |
-| 2 | ``builders[type[Agent]]`` | Type-keyed map in `host/agent_builders.py`` (lab) |
+| 2 | ``builders[type[Agent]]`` | Type-keyed map in `host/agent_builders.py` (lab) |
 | 3 | ``builder_key`` / ``factory_path`` strings | Scaffold-generated manifests only |
 | 4 | zero-arg ``agent_type()`` | Simple agents with no Tier-3 config |
 
@@ -1059,7 +1059,7 @@ The manifest is the **roster contract** (who is mounted). **Instance creation** 
 - Reference: ``AgentBinding.mount(EchoAgent)`` + ``LAB_AGENT_BUILDERS`` keyed by type; ``AgentBinding.mount(LegalAgent, factory=build_legal_agent_from_context)``.
 - `python -m intergrax.scaffold new-application` generates manifest + builders skeleton (Phase N.3).
 
-See [`plan/PLATFORM_FOUNDATION.md) Phase N for step-by-step delivery.
+See [`plan/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md) Phase N for step-by-step delivery.
 
 **Usage guides:** composition engine - [`intergrax/applications/USAGE.md`](../../../../applications/USAGE.md); application hosts - [`applications/USAGE.md`](../../../../applications/USAGE.md).
 
@@ -1071,8 +1071,8 @@ See [`plan/PLATFORM_FOUNDATION.md) Phase N for step-by-step delivery.
 |-------|----------|
 | Tier-3 host | `applications/intergrax_assistant_application` |
 | Hub agent | `agents/intergrax_assistant` - capability `platform.assist` |
-| Architecture | [`applications/intergrax_assistant_application/docs/ARCHITECTURE.md`](../../applications/intergrax_assistant_application/docs/ARCHITECTURE.md) |
-| ADR | [`ADR-INTERGRAX_ASSISTANT-001`](../../applications/intergrax_assistant_application/docs/adr/ADR-INTERGRAX_ASSISTANT-001.md) |
+| Architecture | [`applications/intergrax_assistant_application/docs/ARCHITECTURE.md`](../../../../applications/intergrax_assistant_application/docs/ARCHITECTURE.md) |
+| ADR | [`ADR-INTERGRAX_ASSISTANT-001`](../../../../applications/intergrax_assistant_application/docs/adr/ADR-INTERGRAX_ASSISTANT-001.md) |
 
 **Topology (hub-and-spoke):**
 
@@ -1094,7 +1094,7 @@ Client (HTTP / MCP)
 | `local_workspace_application` | Fixed multi-agent file pipeline (LKW) |
 | **IAA** | General chat hub + **LLM env swap** + optional platform delegation |
 
-LLM resolution: `ApplicationEnvironmentProfile.llm_profile` from `INTERGRAX_LLM_PROVIDER` / `INTERGRAX_LLM_MODEL` (see [`architecture/LLM_ADAPTERS.md`](architecture/LLM_ADAPTERS.md)). Default port `8096`.
+LLM resolution: `ApplicationEnvironmentProfile.llm_profile` from `INTERGRAX_LLM_PROVIDER` / `INTERGRAX_LLM_MODEL` (see [`architecture/LLM_ADAPTERS.md`](../LLM_ADAPTERS.md)). Default port `8096`.
 
 ---
 
@@ -1145,7 +1145,7 @@ It should NOT currently optimize for:
 
 Nexus owns the global reasoning loop.
 
-**Canonical depth:** [`architecture/REASONING_AND_COGNITION.md`](architecture/REASONING_AND_COGNITION.md) - three cognition planes, planners, classifiers, `DecisionRecord`.
+**Canonical depth:** [`architecture/REASONING_AND_COGNITION.md`](../REASONING_AND_COGNITION.md) - three cognition planes, planners, classifiers, `DecisionRecord`.
 
 Nexus decides:
 

@@ -1,0 +1,19 @@
+id: health.identity_probe.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill health.identity_probe: Extended health sweep: identity, cache, notify, wiki backends.
+        Tools of this skill: health.check_identity_provider, health.check_key_value_cache, health.check_notification_channel, health.check_wiki_knowledge. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - health
+  description: "Pinned instruction of skill health.identity_probe"

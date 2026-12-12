@@ -4,8 +4,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Callable
+from collections.abc import Callable
+from datetime import UTC, datetime
 
 from intergrax.contracts.delegated_execution_provider import (
     DelegatedExecutionTransportError,
@@ -14,12 +14,12 @@ from intergrax.contracts.delegated_execution_provider_resolver import (
     DelegatedExecutionProviderResolver,
 )
 from intergrax.contracts.delegated_execution_status import (
+    DelegatedExecutionProviderStatusObservation,
     DelegatedExecutionStatusOutcome,
     DelegatedExecutionStatusOutcomeCategory,
     DelegatedExecutionStatusProvider,
     DelegatedExecutionStatusRequest,
     DelegatedExecutionStatusView,
-    DelegatedExecutionProviderStatusObservation,
     provider_status_observation_matches_binding,
 )
 from intergrax.contracts.delegated_invocation_correlation import (
@@ -37,9 +37,7 @@ from intergrax.runtime.execution.delegated_execution.correlation_service import 
 
 _UNSUPPORTED_MESSAGE = "provider does not advertise status read capability"
 _BINDING_MISMATCH_MESSAGE = "resolved provider does not match bound provider_id"
-_CONTRACT_MESSAGE = (
-    "provider advertises status read without implementing status contract"
-)
+_CONTRACT_MESSAGE = "provider advertises status read without implementing status contract"
 _TRANSPORT_MESSAGE = "delegated execution status transport failed"
 _OUTCOME_MISMATCH_MESSAGE = "delegated status observation failed platform correlation checks"
 
@@ -62,15 +60,17 @@ class DelegatedExecutionStatusReadService:
     ) -> None:
         self._correlation_lookup = correlation_lookup
         self._resolver = resolver
-        self._clock = clock or (lambda: datetime.now(timezone.utc))
+        self._clock = clock or (lambda: datetime.now(UTC))
 
     async def read_status_by_execution_id(
         self,
         execution_id: ExecutionId,
+        *,
+        tenant_id: str,
     ) -> DelegatedExecutionStatusOutcome:
         normalized = validate_execution_id(execution_id)
         try:
-            binding = self._correlation_lookup.load_binding_by_execution_id(normalized)
+            binding = self._correlation_lookup.load_binding_by_execution_id(normalized, tenant_id=tenant_id)
         except DelegatedInvocationCorrelationNotFoundError:
             return _status_failure(
                 category=DelegatedExecutionStatusOutcomeCategory.CORRELATION_NOT_FOUND,
@@ -151,7 +151,6 @@ async def _dispatch_status_read(
     observed_at: datetime,
 ) -> DelegatedExecutionStatusOutcome:
     binding = request.invocation_binding
-    inv = binding.provider_invocation
     try:
         observation = await provider.read_delegated_execution_status(request)
     except DelegatedExecutionTransportError:

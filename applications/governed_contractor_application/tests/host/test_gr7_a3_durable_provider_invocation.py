@@ -5,50 +5,16 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from intergrax.contracts.policy_action import PolicyAction
-
-from applications.governed_contractor_application.host.production_external_work_composition import (
-    build_governed_external_work_production_runtime,
-)
-from applications.governed_contractor_application.tests.host.gr6_collaborative_work_test_support import (
-    gr6_seeded_collaborative_work_repositories,
-)
-from applications.governed_contractor_application.tests.host.durable_provider_invocation_test_store import (
-    DurableTestProviderInvocationStore,
-)
-from applications.governed_contractor_application.tests.host.test_gr7_a2_external_work_erl_bridge import (
-    RecordingAdmissionPort,
-    _create_step,
-    _FAIL_IDEMP,
-    _PRINCIPAL,
-    _PROVIDER,
-    _TENANT,
-    _UNCERTAIN_IDEMP,
-    _WORKSPACE,
-)
-from external_contractor_adapter.tests.fakes.deterministic_external_work import (
-    DeterministicExternalWorkFake,
-)
-from governed_contractor_application.host.external_work_enterprise_reliability_bridge import (
-    GovernedExternalWorkEnterpriseReliabilityBridge,
-)
-from governed_contractor_application.host.lifecycle_states import GovernedExternalWorkHostState
-from governed_contractor_application.host.stores import (
-    InMemoryContinuationStateStore,
-    InMemoryGovernedExecutionStore,
-    InMemoryPolicyBundleArtifactStore,
-    InMemoryProofReceiptStore,
-    InMemoryProviderInvocationStore,
-)
 from intergrax.contracts.enterprise_reliability.outcome import ExternalEffectOutcome
 from intergrax.contracts.external_work import ExternalWorkErrorCode
 from intergrax.contracts.external_work_provider_capabilities import (
     quote_first_partner_capability_fixture,
 )
+from intergrax.contracts.policy_action import PolicyAction
 from intergrax.contracts.provider_invocation import (
     ProviderInvocation,
     ProviderInvocationOutcome,
@@ -65,9 +31,43 @@ from tests.unit.runtime.governance.gr3_test_support import (
     default_gr3_identity_bundle,
 )
 
+from applications.governed_contractor_application.host.production_external_work_composition import (
+    build_governed_external_work_production_runtime,
+)
+from applications.governed_contractor_application.tests.host.durable_provider_invocation_test_store import (
+    DurableTestProviderInvocationStore,
+)
+from applications.governed_contractor_application.tests.host.gr6_collaborative_work_test_support import (
+    gr6_seeded_collaborative_work_repositories,
+)
+from applications.governed_contractor_application.tests.host.test_gr7_a2_external_work_erl_bridge import (
+    _FAIL_IDEMP,
+    _PRINCIPAL,
+    _PROVIDER,
+    _TENANT,
+    _UNCERTAIN_IDEMP,
+    _WORKSPACE,
+    RecordingAdmissionPort,
+    _create_step,
+)
+from external_contractor_adapter.tests.fakes.deterministic_external_work import (
+    DeterministicExternalWorkFake,
+)
+from governed_contractor_application.host.external_work_enterprise_reliability_bridge import (
+    GovernedExternalWorkEnterpriseReliabilityBridge,
+)
+from governed_contractor_application.host.lifecycle_states import GovernedExternalWorkHostState
+from governed_contractor_application.host.stores import (
+    InMemoryContinuationStateStore,
+    InMemoryGovernedExecutionStore,
+    InMemoryPolicyBundleArtifactStore,
+    InMemoryProofReceiptStore,
+    InMemoryProviderInvocationStore,
+)
+
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
-_T0 = datetime(2026, 9, 16, 11, 0, 0, tzinfo=timezone.utc)
+_T0 = datetime(2026, 9, 16, 11, 0, 0, tzinfo=UTC)
 
 
 @dataclass
@@ -104,8 +104,16 @@ class RecordingProviderInvocationStore:
         if result is ProviderInvocationIntentWriteResult.EQUIVALENT_NOOP:
             return
 
-    def get_invocation(self, invocation_id: str) -> ProviderInvocation | None:
-        return self.invocations.get(invocation_id)
+    def get_invocation(
+        self,
+        invocation_id: str,
+        *,
+        tenant_id: str,
+    ) -> ProviderInvocation | None:
+        record = self.invocations.get(invocation_id)
+        if record is None or record.tenant_id != tenant_id:
+            return None
+        return record
 
     def put_outcome(self, outcome: ProviderInvocationOutcome) -> None:
         self.outcome_puts += 1
@@ -117,8 +125,16 @@ class RecordingProviderInvocationStore:
             return
         self.outcomes[outcome.invocation_id] = outcome
 
-    def get_outcome(self, invocation_id: str) -> ProviderInvocationOutcome | None:
-        return self.outcomes.get(invocation_id)
+    def get_outcome(
+        self,
+        invocation_id: str,
+        *,
+        tenant_id: str,
+    ) -> ProviderInvocationOutcome | None:
+        record = self.outcomes.get(invocation_id)
+        if record is None or record.tenant_id != tenant_id:
+            return None
+        return record
 
 
 def _runtime_with_store(
@@ -166,7 +182,12 @@ def test_success_persists_intent_before_outcome_and_ger() -> None:
     task_id, run_id, attempt_id, execution_id = default_gr3_identity_bundle()
     runtime = _runtime_with_store(fake, task_id, store)
     step, fake = _create_step(
-        runtime, fake, task_id, run_id, attempt_id, execution_id,
+        runtime,
+        fake,
+        task_id,
+        run_id,
+        attempt_id,
+        execution_id,
     )
     assert fake.create_calls == 1
     assert step.governed_result is not None
@@ -183,7 +204,12 @@ def test_intent_persistence_failure_zero_provider_calls() -> None:
     task_id, run_id, attempt_id, execution_id = default_gr3_identity_bundle()
     runtime = _runtime_with_store(fake, task_id, store)
     step, fake = _create_step(
-        runtime, fake, task_id, run_id, attempt_id, execution_id,
+        runtime,
+        fake,
+        task_id,
+        run_id,
+        attempt_id,
+        execution_id,
     )
     assert fake.create_calls == 0
     assert step.reason == "provider_invocation_intent_persistence_failed"
@@ -199,7 +225,12 @@ def test_outcome_persistence_failure_single_provider_call() -> None:
     task_id, run_id, attempt_id, execution_id = default_gr3_identity_bundle()
     runtime = _runtime_with_store(fake, task_id, store)
     step, fake = _create_step(
-        runtime, fake, task_id, run_id, attempt_id, execution_id,
+        runtime,
+        fake,
+        task_id,
+        run_id,
+        attempt_id,
+        execution_id,
     )
     assert fake.create_calls == 1
     assert step.reason == "provider_invocation_outcome_persistence_failed"
@@ -229,7 +260,7 @@ def test_failure_outcome_persisted_no_ger() -> None:
     assert step.state is GovernedExternalWorkHostState.EXECUTION_FAILED
     assert step.external_effect_outcome is ExternalEffectOutcome.FAILURE
     inv_id = next(iter(store._invocations))  # noqa: SLF001
-    assert store.get_outcome(inv_id).status is ProviderInvocationStatus.FAILED
+    assert store.get_outcome(inv_id, tenant_id=_TENANT).status is ProviderInvocationStatus.FAILED
 
 
 def test_unknown_outcome_persisted() -> None:
@@ -251,7 +282,7 @@ def test_unknown_outcome_persisted() -> None:
         idempotency_key=_UNCERTAIN_IDEMP,
     )
     inv_id = next(iter(store._invocations))  # noqa: SLF001
-    assert store.get_outcome(inv_id).status is ProviderInvocationStatus.UNKNOWN
+    assert store.get_outcome(inv_id, tenant_id=_TENANT).status is ProviderInvocationStatus.UNKNOWN
     assert step.state is GovernedExternalWorkHostState.EXECUTION_OUTCOME_UNKNOWN
     assert step.governed_result is None
     assert step.external_effect_outcome is ExternalEffectOutcome.UNKNOWN
@@ -267,10 +298,11 @@ def test_duplicate_intent_same_payload_idempotent() -> None:
         run_id="r1",
         request_digest="sha256:" + ("ab" * 32),
         started_at=_T0,
+        tenant_id=_TENANT,
     )
     store.put_invocation(inv)
     store.put_invocation(inv)
-    assert store.get_invocation("inv-dup") == inv
+    assert store.get_invocation("inv-dup", tenant_id=_TENANT) == inv
 
 
 def test_duplicate_intent_conflict_rejected() -> None:
@@ -283,6 +315,7 @@ def test_duplicate_intent_conflict_rejected() -> None:
         run_id="r1",
         request_digest="sha256:" + ("ab" * 32),
         started_at=_T0,
+        tenant_id=_TENANT,
     )
     store.put_invocation(base)
     other = base.model_copy(update={"task_id": "t2"})
@@ -357,12 +390,13 @@ def test_production_runtime_requires_provider_invocation_store_kwarg() -> None:
         workspace_id=_WORKSPACE,
         principal_id=_PRINCIPAL,
     )
+    from intergrax.contracts.external_work_provider_capabilities import (
+        quote_first_partner_capability_fixture,
+    )
+
     from applications.governed_contractor_application.tests.host.test_gr7_a2_external_work_erl_bridge import (
         _policy_bundle,
         _stores,
-    )
-    from intergrax.contracts.external_work_provider_capabilities import (
-        quote_first_partner_capability_fixture,
     )
 
     execution_store, receipt_store, bundle_store, continuation_store, _ = _stores()

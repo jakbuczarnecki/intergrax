@@ -3,7 +3,7 @@
 
 """Generate Phase V governance artifacts for V-AM.2, V-ALG.2, and V-EVAL.1."""
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 from pathlib import Path
 import sys
@@ -17,7 +17,7 @@ for path in (REPO_ROOT, REPO_ROOT / "agents", REPO_ROOT / "applications"):
     if path_value not in sys.path:
         sys.path.insert(0, path_value)
 
-from intergrax.runtime.architecture import (
+from intergrax.runtime.architecture import (  # noqa: E402, I001
     AutomatedEvaluationReport,
     EvaluationSignal,
     ArchitectureDebtReviewPolicy,
@@ -115,11 +115,18 @@ from intergrax.runtime.architecture import (
     collect_harness_governance_signals,
     evaluate_maturity_gate_evidence,
 )
+from intergrax.runtime.architecture.golden_dataset_admission import (  # noqa: E402
+    RootConfinedGoldenDatasetFileReader,
+    load_golden_dataset,
+)
+
+GOLDEN_DATASET_ROOT = REPO_ROOT / "scripts" / "release" / "golden"
+# Pinned by hand: a change to the dataset file needs a reviewed change of this digest.
+GOLDEN_CORE_V1_DIGEST = "sha256:96419f8d14925b5e4ad9595681c044f41517d3fa65ce092c6c600bf5bc669293"
 
 
 class ReportWriter(Protocol):
-    def write(self, *, output_path: Path, payload: BaseModel) -> None:
-        ...
+    def write(self, *, output_path: Path, payload: BaseModel) -> None: ...
 
 
 class JsonReportWriter:
@@ -268,13 +275,21 @@ def _build_evaluation_assets() -> EvaluationAssetBundle:
     dataset = GoldenDatasetAsset(
         dataset_id="golden.core.v1",
         version="1.0.0",
-        storage_ref="datasets/golden/core_v1.jsonl",
+        storage_ref="core_v1.json",
         scenario_ids=["scn.safe_tool_usage", "scn.hitl_escalation"],
+        content_digest=GOLDEN_CORE_V1_DIGEST,
     )
     return EvaluationAssetBundle(
         datasets=[dataset],
         scenario_libraries=[scenario_library],
     )
+
+
+def _admit_evaluation_assets(bundle: EvaluationAssetBundle) -> None:
+    """Load every golden dataset of ``bundle``; any content mismatch fails the report."""
+    reader = RootConfinedGoldenDatasetFileReader(GOLDEN_DATASET_ROOT)
+    for dataset in bundle.datasets:
+        load_golden_dataset(dataset, reader)
 
 
 def _build_prompt_security_result() -> BaseModel:
@@ -745,6 +760,8 @@ def _build_graph_provenance_report() -> BaseModel:
 def main() -> int:
     output_dir = REPO_ROOT / "build" / "architecture_hardening"
     writer: ReportWriter = JsonReportWriter()
+    evaluation_assets = _build_evaluation_assets()
+    _admit_evaluation_assets(evaluation_assets)
 
     graph = build_catalog_capability_graph()
     previous_snapshot = ArchitectureMetricsSnapshot(
@@ -755,9 +772,7 @@ def main() -> int:
         snapshot_id="current",
         report=compute_architecture_metrics(graph),
     )
-    metrics_pipeline_report = build_metrics_pipeline_report(
-        snapshots=[previous_snapshot, current_snapshot]
-    )
+    metrics_pipeline_report = build_metrics_pipeline_report(snapshots=[previous_snapshot, current_snapshot])
     coverage_report = compute_architecture_coverage(graph)
     debt_governance_report = evaluate_architecture_debt_governance(
         metrics_report=current_snapshot.report,
@@ -785,7 +800,6 @@ def main() -> int:
             ),
         ]
     )
-    evaluation_assets = _build_evaluation_assets()
     prompt_security_report = _build_prompt_security_result()
     tool_security_report = _build_tool_security_result()
     retrieval_security_report = _build_retrieval_security_report()

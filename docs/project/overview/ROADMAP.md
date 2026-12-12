@@ -24,11 +24,7 @@ This is the canonical public product roadmap for Intergrax. It describes what us
 
 ## How to read this roadmap
 
-This document describes **user and validation outcomes**, not internal implementation queues. Detailed technical and module sequencing belongs to the [Technical Documentation Map](../technical/DOCUMENTATION_MAP.md) and the owning module sources of truth.
-
-The canonical cross-domain architecture implementation sequence is maintained separately in the [Harness Architecture Evolution Roadmap](HARNESS_ARCHITECTURE_EVOLUTION_ROADMAP.md). It defines architecture migration order, invariants, CURRENT/PARTIAL/GAP/TARGET boundaries, dependencies, and proof gates; it does not replace this public outcome roadmap.
-
-[PROOFS.md](../proofs/PROOFS.md) owns what is currently demonstrated and the related claim boundaries. Moving to a later phase requires evidence - bounded verification, repeated use, or real-user feedback - not only implementation completion.
+This document describes **user and validation outcomes**, not internal implementation queues. Detailed technical and module sequencing belongs to the [Technical Documentation Map](../technical/DOCUMENTATION_MAP.md) and the owning module sources of truth. The canonical cross-domain architecture implementation sequence is maintained separately in the [Harness Architecture Evolution Roadmap](HARNESS_ARCHITECTURE_EVOLUTION_ROADMAP.md). It defines architecture migration order, invariants, CURRENT/PARTIAL/GAP/TARGET boundaries, dependencies, and proof gates; it does not replace this public outcome roadmap. [PROOFS.md](../proofs/PROOFS.md) owns what is currently demonstrated and the related claim boundaries. Moving to a later phase requires evidence - bounded verification, repeated use, or real-user feedback - not only implementation completion.
 
 If you need to decide whether Intergrax fits your problem today, start with [USE_CASES.md](USE_CASES.md).
 
@@ -52,14 +48,8 @@ The sequence is conceptual and has no dates. Each product transition requires ev
 **Parallel discovery** runs alongside product and proof work from NOW. Discovery informs what gets built; it does not wait for a complete intended LKW workflow. The formal **solution-validation** gate (VALIDATE) begins only once the intended workflow is usable end to end.
 
 ```text
-problem discovery
-↔ product hypothesis
-↔ smallest valuable workflow
-↔ implementation / proof
-→ usable workflow
-→ solution validation
-→ repeated use / pilot evidence
-→ evidence-driven expansion
+problem discovery ↔ product hypothesis ↔ smallest valuable workflow ↔ implementation / proof
+→ usable workflow → solution validation → repeated use / pilot evidence → evidence-driven expansion
 ```
 
 This loop supports rapid evidence-driven product decisions - not endless research or process overhead.
@@ -80,9 +70,7 @@ Problem interviews and discovery conversations are **not** commercial validation
 
 **User / product outcome:** LKW becomes a dependable supported workflow that an evaluator can run, repeat, restart, and recover without ad hoc developer reconstruction.
 
-**Parallel discovery outcome:** learn who experiences the problem, what real workflow causes it, what users do today, where time/trust/risk/manual effort concentrates, which alternatives or workarounds they use, how often the problem occurs, what outcome matters, who owns or decides around the problem, and which workflows deserve deeper product evaluation.
-
-Discovery does **not** require a complete LKW workflow. It informs product hypotheses while implementation and proof proceed.
+**Parallel discovery outcome:** learn who experiences the problem, what real workflow causes it, what users do today, where time/trust/risk/manual effort concentrates, which alternatives or workarounds they use, how often the problem occurs, what outcome matters, who owns or decides around the problem, and which workflows deserve deeper product evaluation. Discovery does **not** require a complete LKW workflow. It informs product hypotheses while implementation and proof proceed.
 
 | User / product outcome | Evidence required before calling it achieved |
 |-------------------------|-----------------------------------------------|
@@ -115,12 +103,7 @@ The next stage is a product outcome, not a commitment to a particular provider, 
 
 **User / product outcomes to learn:**
 
-- Can target users complete the supported workflow?
-- Do the answers and evidence meet their needs?
-- Do users return to the workflow?
-- Where does trust break?
-- Where do setup or recovery block users?
-- What would users actually continue using?
+Can target users complete the supported workflow? Do the answers and evidence meet their needs? Do users return to the workflow? Where does trust break? Where do setup or recovery block users? What would users actually continue using?
 
 | User / product outcome | Evidence required before calling it achieved |
 |-------------------------|-----------------------------------------------|
@@ -163,7 +146,7 @@ Product need drives platform work. **Token Optimization** remains a **Featured p
 
 See the [Token Optimization guide](../capabilities/token_optimization/README.md) for its bounded proof and limitations.
 
-**Multiplayer AI** is a **strategic platform capability** with an **implemented enterprise core** (MP-1…MP-7 closed in their certified scopes — including platform/core slice proof and Tier-3 consumability boundary). **MP-8** (external-agent interoperability) and **MP-9** (advanced product-facing collaboration UX) remain **PLANNED / NOT STARTED**. Full product-facing Multiplayer capability E2E including MP-8 / MP-9 is **not established**. Canonical maturity: [Multiplayer AI architecture — Current Enterprise Maturity Boundary](../capabilities/architecture/MULTIPLAYER_AI.md#current-enterprise-maturity-boundary).
+**Multiplayer AI** is a **strategic platform capability** with an **implemented enterprise core** (MP-1…MP-7 closed in their certified scopes — including platform/core slice proof and application consumability boundary). **MP-8** (external-agent interoperability) and **MP-9** (advanced product-facing collaboration UX) remain **PLANNED / NOT STARTED**. Full product-facing Multiplayer capability E2E including MP-8 / MP-9 is **not established**. Canonical maturity: [Multiplayer AI architecture — Current Enterprise Maturity Boundary](../capabilities/architecture/MULTIPLAYER_AI.md#current-enterprise-maturity-boundary).
 
 See the [Multiplayer AI architecture](../capabilities/architecture/MULTIPLAYER_AI.md) for ownership, contracts, visual architecture, and current boundaries.
 

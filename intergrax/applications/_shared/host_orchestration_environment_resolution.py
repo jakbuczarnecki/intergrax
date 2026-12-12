@@ -90,6 +90,7 @@ def host_orchestration_planning_spec(
         planner_llm_adapter=planner_llm_adapter,
         graph_topology_source=LiveEnvironmentGraphTopologySource(env),
         delegation_budget=resolve_delegation_budget_policy(env),
+        production_mode=env.execution_mode is ExecutionMode.STRICT,
     )
 
 

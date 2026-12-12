@@ -8,7 +8,8 @@ from intergrax.applications._shared.reference_capability_bundle import harness_p
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.fastapi_core.config import ApiEnvironment
 from intergrax.integrations.core.binding import IntegrationBinding
-from intergrax.integrations.registry.catalog_manifests import OTEL
+from intergrax.integrations.registry.catalog_manifests import LOG, OTEL
+
 from governed_contractor_application.host.settings import GovernedContractorBackendSettings
 
 
@@ -29,11 +30,17 @@ def build_governed_contractor_environment_profile(
     profile.observability_profile.otel_enabled = True
     profile.observability_profile.debug_surface_override = True
     otel_backend = IntegrationBinding.from_manifest(OTEL)
+    options = {**profile.integration_profile.options, OTEL.slug: {}}
+    integration_updates: dict[str, object] = {
+        "observability_backend": otel_backend,
+        "options": options,
+    }
+    if profile.integration_profile.notification_channel is None:
+        log_backend = IntegrationBinding.from_manifest(LOG)
+        integration_updates["notification_channel"] = log_backend
+        integration_updates["options"] = {**options, LOG.slug: {}}
     profile.integration_profile = profile.integration_profile.model_copy(
-        update={
-            "observability_backend": otel_backend,
-            "options": {**profile.integration_profile.options, OTEL.slug: {}},
-        },
+        update=integration_updates,
     )
     if settings.environment == ApiEnvironment.DEV:
         profile = profile.model_copy(

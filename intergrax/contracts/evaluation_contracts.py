@@ -20,6 +20,8 @@ import hashlib
 import inspect
 import math
 import re
+import warnings
+from collections.abc import Sequence
 from enum import StrEnum
 from typing import Any, Literal, Protocol, runtime_checkable
 
@@ -208,9 +210,9 @@ class EvalSubjectOutput(BaseModel):
     output_text: str = ""
     tool_calls: tuple[str, ...] = ()
     cited_ids: tuple[str, ...] = ()
-    cost: float = Field(default=0.0, ge=0.0)
-    latency_ms: float = Field(default=0.0, ge=0.0)
-    tokens: int = Field(default=0, ge=0)
+    cost: float | None = Field(default=0.0, ge=0.0)
+    latency_ms: float | None = Field(default=0.0, ge=0.0)
+    tokens: int | None = Field(default=0, ge=0)
     error: str | None = None
 
 
@@ -260,9 +262,9 @@ class EvalScenarioTelemetry(BaseModel):
 
     scenario_id: str
     output_digest: str
-    cost: float = Field(default=0.0, ge=0.0)
-    latency_ms: float = Field(default=0.0, ge=0.0)
-    tokens: int = Field(default=0, ge=0)
+    cost: float | None = Field(default=0.0, ge=0.0)
+    latency_ms: float | None = Field(default=0.0, ge=0.0)
+    tokens: int | None = Field(default=0, ge=0)
     error: str | None = None
 
 
@@ -278,7 +280,7 @@ class EvalRunMetrics(BaseModel):
     human_pass_rate: float | None
     human_pending: int
     successes: int
-    total_cost: float
+    total_cost: float | None
     cost_to_success: float | None
     mean_latency_ms: float | None
     p95_latency_ms: float | None
@@ -422,8 +424,11 @@ class EvalRun(BaseModel):
 
         humans = of(EvaluatorKind.HUMAN)
         successes = sum(1 for ok in self.scenario_successes().values() if ok)
-        total_cost = sum(item.cost for item in self.telemetry)
-        latencies = [item.latency_ms for item in self.telemetry]
+        # One unknown (None) measurement makes the aggregate unknown; it is never counted as zero.
+        costs = [item.cost for item in self.telemetry if item.cost is not None]
+        total_cost = sum(costs) if len(costs) == len(self.telemetry) else None
+        measured = [item.latency_ms for item in self.telemetry if item.latency_ms is not None]
+        latencies = measured if len(measured) == len(self.telemetry) else []
         return EvalRunMetrics(
             scenario_count=len({item.scenario_id for item in self.telemetry}),
             deterministic_pass_rate=_rate(of(EvaluatorKind.DETERMINISTIC)),
@@ -433,7 +438,7 @@ class EvalRun(BaseModel):
             human_pending=sum(1 for item in humans if item.status is EvaluatorOutcomeStatus.PENDING),
             successes=successes,
             total_cost=total_cost,
-            cost_to_success=(total_cost / successes) if successes else None,
+            cost_to_success=(total_cost / successes) if successes and total_cost is not None else None,
             mean_latency_ms=(sum(latencies) / len(latencies)) if latencies else None,
             p95_latency_ms=_percentile(latencies, 0.95) if latencies else None,
         )
@@ -520,24 +525,47 @@ class EvalComparison(BaseModel):
         return stable_payload_hash(self.model_dump(mode="json"))
 
 
+class EvalScenarioStepSource(Protocol):
+    """Agent surface read by ``resolve_eval_scenario_steps``."""
+
+    def get_steps(self, context: RuntimeExecutionContext) -> Sequence[AgentStep]: ...
+
+
 def resolve_eval_scenario_steps(
-    agent: object,
+    agent: EvalScenarioStepSource,
     context: RuntimeExecutionContext,
 ) -> tuple[AgentStep, ...]:
-    """Resolve scenario steps; refuse legacy ``get_steps()`` without context (no reflection bypass)."""
-    method = getattr(agent, "get_steps", None)
+    """Resolve scenario steps; legacy ``get_steps()`` without context still works but warns (deprecation path)."""
+    try:
+        method = agent.get_steps
+    except AttributeError:
+        method = None
     if method is None or not callable(method):
         raise EvalScenarioStepSignatureError(f"{type(agent).__name__} has no callable get_steps")
-    class_method = getattr(agent.__class__, "get_steps", None)
+    try:
+        class_method = agent.__class__.get_steps
+    except AttributeError:
+        class_method = None
     if class_method is None:
         raise EvalScenarioStepSignatureError(f"{type(agent).__name__} has no class-level get_steps")
     parameters = [name for name in inspect.signature(class_method).parameters if name != "self"]
-    if len(parameters) != 1:
+    if not parameters:
+        # Deprecation path: the pre-context signature get_steps(self) stays callable. No in-tree
+        # implementation reads the context, so calling without it preserves the old behaviour.
+        warnings.warn(
+            f"{type(agent).__name__}.get_steps() without a context argument is deprecated; "
+            "declare get_steps(self, context) (canonical signature).",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        steps = method()
+    elif len(parameters) == 1:
+        steps = method(context)
+    else:
         raise EvalScenarioStepSignatureError(
-            f"{type(agent).__name__}.get_steps must accept exactly one context argument "
+            f"{type(agent).__name__}.get_steps must accept at most one context argument "
             f"(canonical signature get_steps(self, context)); found {parameters!r}"
         )
-    steps = method(context)
     if not isinstance(steps, (list, tuple)) or not steps:
         raise EvalScenarioStepSignatureError(
             f"{type(agent).__name__}.get_steps(context) must return a non-empty list of AgentStep"

@@ -19,6 +19,7 @@ from intergrax.runtime.long_running.scheduled_resume import ScheduledResume
 from intergrax.runtime.long_running.scheduled_resume_metadata import ScheduledResumeMetadataValidationError
 from intergrax.runtime.long_running.scheduler import LongRunningScheduler
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
+from tests.qualification.pdc_x.d7._support import RecordingNotificationAdapter
 from tests.qualification.pdc_x.d7_repair._support import (
     FAR_FUTURE,
     RESUME_TOKEN,
@@ -48,7 +49,13 @@ def _rule(checkpoint=None, **overrides) -> RecurrenceRule:
 
 def test_schedule_resume_rejects_recurrence_keys_in_plain_metadata(tmp_path) -> None:
     store = SQLiteTaskCheckpointStore(db_path=tmp_path / "s5.db")
-    scheduler = LongRunningScheduler(store, RecordingExecutor(), schedule_store=store, owner_id="s5")  # type: ignore[arg-type]
+    scheduler = LongRunningScheduler(
+        store,
+        RecordingExecutor(),
+        schedule_store=store,
+        owner_id="s5",
+        notification_adapter=RecordingNotificationAdapter(),
+    )  # type: ignore[arg-type]
     rule_dump = _rule().model_dump(mode="json")
     for key in (RECURRENCE_RULE_METADATA_KEY, RECURRENCE_OCCURRENCE_METADATA_KEY):
         with pytest.raises(ScheduledResumeMetadataValidationError):
@@ -175,6 +182,7 @@ async def test_catch_up_drain_work_is_bounded(tmp_path) -> None:
         schedule_store=store,
         ledger=store,  # type: ignore[arg-type]
         owner_id="s5",
+        notification_adapter=RecordingNotificationAdapter(),
         recurrence=RecurrenceMaterializer(store),  # type: ignore[arg-type]
     )
     now = T0 + timedelta(seconds=3600)

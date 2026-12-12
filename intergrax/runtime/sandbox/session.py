@@ -12,9 +12,9 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import FrozenSet
 from uuid import uuid4
 
+from intergrax.contracts.background_egress_guard import assert_outbound_egress_permitted
 from intergrax.runtime.sandbox.contracts import SandboxSecurityCapabilities
 from intergrax.runtime.sandbox.execution_environment import FilesystemAccess, ProcessExecution
 from intergrax.runtime.sandbox.models import (
@@ -48,7 +48,7 @@ class SandboxSession:
         tenant_id: str,
         task_id: str,
         created_at_utc: str,
-        allowed_operations: FrozenSet[str] | None = None,
+        allowed_operations: frozenset[str] | None = None,
     ) -> None:
         self.session_id = session_id
         self.root = root
@@ -68,7 +68,7 @@ class SandboxSession:
         tenant_id: str,
         task_id: str,
         session_id: str | None = None,
-        allowed_operations: FrozenSet[str] | None = None,
+        allowed_operations: frozenset[str] | None = None,
     ) -> SandboxSession:
         sid = session_id or f"sbox_{uuid4().hex[:16]}"
         root = base_dir / tenant_id / task_id / sid
@@ -93,9 +93,7 @@ class SandboxSession:
     def security_capabilities(self) -> SandboxSecurityCapabilities:
         """Honest local substrate evidence — workspace isolation, not OS-network proof."""
         ops = frozenset(self._allowed_operations)
-        exec_supported = (
-            "run_python" in ops or "run_script" in ops or "echo" in ops
-        )
+        exec_supported = "run_python" in ops or "run_script" in ops or "echo" in ops
         workspace_write = "write_file" in ops
         return SandboxSecurityCapabilities(
             isolation_tier="local",
@@ -105,14 +103,8 @@ class SandboxSession:
             enforced_network_hosts=None,
             supports_sandboxed_exec=exec_supported,
             supports_workspace_write=workspace_write,
-            filesystem_access=(
-                FilesystemAccess.WORKSPACE_WRITE
-                if workspace_write
-                else FilesystemAccess.READ_ONLY
-            ),
-            process_execution=(
-                ProcessExecution.SANDBOXED if exec_supported else ProcessExecution.DENIED
-            ),
+            filesystem_access=(FilesystemAccess.WORKSPACE_WRITE if workspace_write else FilesystemAccess.READ_ONLY),
+            process_execution=(ProcessExecution.SANDBOXED if exec_supported else ProcessExecution.DENIED),
         )
 
     @property
@@ -286,6 +278,7 @@ class SandboxSession:
         timeout_s = max(1, min(int(payload.get("timeout_s", 30)), 120))
         request = urllib.request.Request(url, headers={"User-Agent": "IntergraxSandbox/1.0"})
         try:
+            assert_outbound_egress_permitted(request.full_url)
             with urllib.request.urlopen(request, timeout=timeout_s) as response:
                 raw = response.read()
                 content_type = response.headers.get("Content-Type", "")

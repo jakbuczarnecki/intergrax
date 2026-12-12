@@ -6,16 +6,17 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
+import tests.qualification.dist_scale_x.catalog as dist_scale_x_catalog
 from tests.qualification.dist_scale_x._constants import (
     DIST_SCALE_X_MANIFEST_FILENAME,
     DIST_SCALE_X_MANIFEST_SCHEMA_VERSION,
     DIST_SCALE_X_PROOF_ROOT_REL,
 )
-import tests.qualification.dist_scale_x.catalog as dist_scale_x_catalog
 from tests.qualification.dist_scale_x.catalog import (
     DIST_SCALE_X_MANIFEST_QUALIFICATION_PHASES,
     DistScaleBackendEntry,
@@ -146,12 +147,8 @@ def canonical_dist_scale_x_catalog_document() -> dict[str, Any]:
     return {
         "catalog_integrity_schema": "dist-scale-x-catalog-integrity-v1",
         "structural_validation": {"violations": list(mapping_violations)},
-        "dimensions": [
-            _canonical_dimension_entry(e) for e in dist_scale_x_catalog.DIST_SCALE_X_DIMENSION_CATALOG
-        ],
-        "workloads": [
-            _canonical_workload_entry(e) for e in dist_scale_x_catalog.DIST_SCALE_X_WORKLOAD_CATALOG
-        ],
+        "dimensions": [_canonical_dimension_entry(e) for e in dist_scale_x_catalog.DIST_SCALE_X_DIMENSION_CATALOG],
+        "workloads": [_canonical_workload_entry(e) for e in dist_scale_x_catalog.DIST_SCALE_X_WORKLOAD_CATALOG],
         "exit_criteria": [
             _canonical_exit_criterion_entry(e) for e in dist_scale_x_catalog.DIST_SCALE_X_EXIT_CRITERION_CATALOG
         ],
@@ -278,7 +275,16 @@ def validate_manifest_mapping(
     return tuple(violations)
 
 
+class DistScaleXManifestInvalidError(ValueError):
+    """The manifest would be rejected by the program's own validator."""
+
+
 def write_manifest(repo_root: Path, manifest: DistScaleXEvidenceManifest) -> Path:
+    violations = validate_manifest_mapping(manifest.to_dict(), expected_run_id=manifest.run_id)
+    if violations:
+        raise DistScaleXManifestInvalidError(
+            f"refusing to write invalid manifest {manifest.run_id}: {'; '.join(violations)}",
+        )
     path = manifest_path_for_run(repo_root, manifest.run_id)
     path.parent.mkdir(parents=True, exist_ok=True)
     serialized = json.dumps(manifest.to_dict(), sort_keys=True, indent=2)

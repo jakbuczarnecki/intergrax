@@ -12,16 +12,16 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
+from intergrax.contracts.background_egress_guard import assert_outbound_egress_permitted
 from intergrax.integrations.contracts.base import IntegrationCategory
-from intergrax.integrations.providers.collaboration_suite.ms365_graph.integration import (
-    MS365_GRAPH_COLLABORATION_SUITE_PROVIDER_ID,
-)
 from intergrax.integrations.providers.collaboration_suite.ms365_graph.config import (
     DEFAULT_GRAPH_BASE_URL,
     DEFAULT_TIMEOUT_SECONDS,
 )
+from intergrax.integrations.providers.collaboration_suite.ms365_graph.integration import (
+    MS365_GRAPH_COLLABORATION_SUITE_PROVIDER_ID,
+)
 from intergrax.runtime.vendor_knowledge.models import JsonValue
-from intergrax.runtime.vendor_knowledge.tenant_connections import TenantConnection
 from intergrax.runtime.vendor_knowledge.tenant_connection_auth import (
     TenantConnectionAuthBeginResult,
     TenantConnectionAuthExchangeResult,
@@ -32,6 +32,7 @@ from intergrax.runtime.vendor_knowledge.tenant_connection_auth import (
     generate_correlation_state,
     generate_pkce_pair,
 )
+from intergrax.runtime.vendor_knowledge.tenant_connections import TenantConnection
 
 _DEFAULT_SCOPES = (
     "openid",
@@ -55,15 +56,11 @@ class Ms365GraphOAuthConfig:
 
     @property
     def authorize_url(self) -> str:
-        return (
-            f"https://login.microsoftonline.com/{self.tenant_id.strip()}/oauth2/v2.0/authorize"
-        )
+        return f"https://login.microsoftonline.com/{self.tenant_id.strip()}/oauth2/v2.0/authorize"
 
     @property
     def token_url(self) -> str:
-        return (
-            f"https://login.microsoftonline.com/{self.tenant_id.strip()}/oauth2/v2.0/token"
-        )
+        return f"https://login.microsoftonline.com/{self.tenant_id.strip()}/oauth2/v2.0/token"
 
 
 def _http_post_json(
@@ -78,6 +75,7 @@ def _http_post_json(
         method="POST",
         headers={"Accept": "application/json", "Content-Type": "application/x-www-form-urlencoded"},
     )
+    assert_outbound_egress_permitted(request.full_url)
     with urllib.request.urlopen(request, timeout=timeout) as response:
         raw = response.read().decode("utf-8")
     parsed = json.loads(raw)
@@ -92,6 +90,7 @@ def _http_get_json(url: str, access_token: str, timeout: float = 30.0) -> dict[s
         method="GET",
         headers={"Accept": "application/json", "Authorization": f"Bearer {access_token}"},
     )
+    assert_outbound_egress_permitted(request.full_url)
     with urllib.request.urlopen(request, timeout=timeout) as response:
         raw = response.read().decode("utf-8")
     parsed = json.loads(raw)
@@ -125,11 +124,7 @@ class Ms365GraphTenantConnectionAuthProvider:
         if self._oauth_config is None:
             raise ValueError("connection_provider_misconfigured")
         config = self._oauth_config
-        if (
-            not config.tenant_id.strip()
-            or not config.client_id.strip()
-            or not config.client_secret.strip()
-        ):
+        if not config.tenant_id.strip() or not config.client_id.strip() or not config.client_secret.strip():
             raise ValueError("connection_provider_misconfigured")
         return config
 
@@ -192,9 +187,7 @@ class Ms365GraphTenantConnectionAuthProvider:
         expires_in = token_payload.get("expires_in")
         expires_at: str | None = None
         if isinstance(expires_in, (int, float)) and not isinstance(expires_in, bool):
-            expires_at = (
-                datetime.now(UTC) + timedelta(seconds=float(expires_in))
-            ).isoformat()
+            expires_at = (datetime.now(UTC) + timedelta(seconds=float(expires_in))).isoformat()
         bundle: dict[str, str] = {"access_token": access_token}
         if isinstance(refresh_token, str) and refresh_token:
             bundle["refresh_token"] = refresh_token

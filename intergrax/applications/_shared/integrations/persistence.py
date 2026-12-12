@@ -10,10 +10,7 @@ from typing import Any
 
 from intergrax.contracts.control_plane_mutation import ControlPlaneMutationRisk
 from intergrax.contracts.execution_identity import (
-    AttemptId,
     ExecutionId,
-    RunId,
-    TaskId,
     validate_attempt_id,
     validate_execution_id,
     validate_run_id,
@@ -29,6 +26,11 @@ from intergrax.contracts.execution_integration_configuration_provenance import (
 )
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.integrations.contracts.document_store import (
+    ConditionalDocumentStore,
+    DocumentRecord,
+    DocumentStore,
+)
 from intergrax.integrations.contracts.execution_integration_configuration import (
     EffectiveIntegrationIdentity,
     IntegrationMaterializationKind,
@@ -55,11 +57,6 @@ from intergrax.integrations.contracts.existing_capability_configuration_opportun
 )
 from intergrax.integrations.contracts.integration_configuration_payload_codec import (
     IntegrationConfigurationPayloadCodecRegistry,
-)
-from intergrax.integrations.contracts.document_store import (
-    ConditionalDocumentStore,
-    DocumentRecord,
-    DocumentStore,
 )
 
 _OPPORTUNITY_KV_PREFIX = "configuration_opportunity"
@@ -296,9 +293,7 @@ def encode_integration_configuration_provenance(
     provenance: ExecutionIntegrationConfigurationProvenance,
     *,
     subject: IntegrationConfigurationSubject,
-    requirement_recovery_staging: (
-        ExecutionIntegrationConfigurationRequirementRecoveryStaging | None
-    ) = None,
+    requirement_recovery_staging: (ExecutionIntegrationConfigurationRequirementRecoveryStaging | None) = None,
 ) -> bytes:
     validate_pin_subject_against_provenance(subject=subject, provenance=provenance)
     configured_raw: dict[str, Any] | None
@@ -677,9 +672,7 @@ def _incoming_pin_record(
     *,
     subject: IntegrationConfigurationSubject,
     provenance: ExecutionIntegrationConfigurationProvenance,
-    requirement_recovery_staging: (
-        ExecutionIntegrationConfigurationRequirementRecoveryStaging | None
-    ),
+    requirement_recovery_staging: (ExecutionIntegrationConfigurationRequirementRecoveryStaging | None),
 ) -> ExecutionIntegrationConfigurationPinRecord:
     return ExecutionIntegrationConfigurationPinRecord(
         subject=subject,
@@ -699,6 +692,21 @@ def _assert_idempotent_pin_record_or_conflict(
     )
 
 
+def _validated_pin_record(
+    raw: bytes,
+    *,
+    tenant_id: str,
+    execution_id: ExecutionId,
+) -> ExecutionIntegrationConfigurationPinRecord:
+    pin_record = decode_integration_configuration_pin_record(raw)
+    validate_execution_integration_configuration_provenance_record(
+        pin_record.provenance,
+        expected_tenant_id=tenant_id,
+        expected_execution_id=execution_id,
+    )
+    return pin_record
+
+
 class KvExecutionIntegrationConfigurationPinningStore:
     """DistributedKVStore-backed integration configuration provenance pinning."""
 
@@ -714,9 +722,7 @@ class KvExecutionIntegrationConfigurationPinningStore:
         *,
         subject: IntegrationConfigurationSubject,
         provenance: ExecutionIntegrationConfigurationProvenance,
-        requirement_recovery_staging: (
-            ExecutionIntegrationConfigurationRequirementRecoveryStaging | None
-        ) = None,
+        requirement_recovery_staging: (ExecutionIntegrationConfigurationRequirementRecoveryStaging | None) = None,
     ) -> None:
         validate_pin_subject_against_provenance(subject=subject, provenance=provenance)
         tenant = require_tenant_id_for_integration_configuration_provenance(provenance.tenant_id)
@@ -763,6 +769,23 @@ class KvExecutionIntegrationConfigurationPinningStore:
             )
         existing = decode_integration_configuration_pin_record(existing_raw)
         _assert_idempotent_pin_record_or_conflict(existing, incoming)
+
+    def read_pin_record(
+        self,
+        *,
+        tenant_id: str,
+        execution_id: ExecutionId,
+        subject: IntegrationConfigurationSubject,
+    ) -> ExecutionIntegrationConfigurationPinRecord | None:
+        tenant = require_tenant_id_for_integration_configuration_provenance(tenant_id)
+        validated_execution_id = validate_execution_id(execution_id)
+        raw = self._kv_store.get(
+            tenant_id=tenant,
+            key=_provenance_kv_key(validated_execution_id, subject),
+        )
+        if raw is None:
+            return None
+        return _validated_pin_record(raw, tenant_id=tenant, execution_id=validated_execution_id)
 
     def read_pin_records(
         self,
@@ -874,9 +897,7 @@ class DocumentStoreExecutionIntegrationConfigurationPinningStore:
         *,
         subject: IntegrationConfigurationSubject,
         provenance: ExecutionIntegrationConfigurationProvenance,
-        requirement_recovery_staging: (
-            ExecutionIntegrationConfigurationRequirementRecoveryStaging | None
-        ) = None,
+        requirement_recovery_staging: (ExecutionIntegrationConfigurationRequirementRecoveryStaging | None) = None,
     ) -> None:
         validate_pin_subject_against_provenance(subject=subject, provenance=provenance)
         tenant = require_tenant_id_for_integration_configuration_provenance(provenance.tenant_id)
@@ -909,6 +930,27 @@ class DocumentStoreExecutionIntegrationConfigurationPinningStore:
             )
         stored = decode_integration_configuration_pin_record(_provenance_record_to_bytes(existing))
         _assert_idempotent_pin_record_or_conflict(stored, incoming)
+
+    def read_pin_record(
+        self,
+        *,
+        tenant_id: str,
+        execution_id: ExecutionId,
+        subject: IntegrationConfigurationSubject,
+    ) -> ExecutionIntegrationConfigurationPinRecord | None:
+        tenant = require_tenant_id_for_integration_configuration_provenance(tenant_id)
+        validated_execution_id = validate_execution_id(execution_id)
+        document = self._document_store.get(
+            _provenance_document_partition(tenant, validated_execution_id),
+            _subject_row_key(subject),
+        )
+        if document is None:
+            return None
+        return _validated_pin_record(
+            _provenance_record_to_bytes(document),
+            tenant_id=tenant,
+            execution_id=validated_execution_id,
+        )
 
     def read_pin_records(
         self,
@@ -1113,9 +1155,7 @@ class InMemoryExecutionIntegrationConfigurationPinningStore:
         *,
         subject: IntegrationConfigurationSubject,
         provenance: ExecutionIntegrationConfigurationProvenance,
-        requirement_recovery_staging: (
-            ExecutionIntegrationConfigurationRequirementRecoveryStaging | None
-        ) = None,
+        requirement_recovery_staging: (ExecutionIntegrationConfigurationRequirementRecoveryStaging | None) = None,
     ) -> None:
         validate_pin_subject_against_provenance(subject=subject, provenance=provenance)
         tenant = require_tenant_id_for_integration_configuration_provenance(provenance.tenant_id)
@@ -1137,6 +1177,26 @@ class InMemoryExecutionIntegrationConfigurationPinningStore:
             _assert_idempotent_pin_record_or_conflict(self._records[key], incoming)
             return
         self._records[key] = incoming
+
+    def read_pin_record(
+        self,
+        *,
+        tenant_id: str,
+        execution_id: ExecutionId,
+        subject: IntegrationConfigurationSubject,
+    ) -> ExecutionIntegrationConfigurationPinRecord | None:
+        tenant = require_tenant_id_for_integration_configuration_provenance(tenant_id)
+        validated_execution_id = validate_execution_id(execution_id)
+        return self._records.get(
+            (
+                tenant,
+                str(validated_execution_id),
+                subject.integration_category.value,
+                subject.provider_id,
+                subject.resource_scope,
+                subject.configuration_type,
+            )
+        )
 
     def read_pin_records(
         self,

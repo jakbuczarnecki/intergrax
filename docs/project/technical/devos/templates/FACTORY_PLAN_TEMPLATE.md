@@ -1,3 +1,5 @@
+> Historical template for the voluntary Cursor factory; its `Approved:` ticket requirement predates the mandate model (see [CURSOR_SOFTWARE_FACTORY.md](../CURSOR_SOFTWARE_FACTORY.md)).
+
 # FACTORY-DEMO - minimal factory plan
 
 Replace `T-IGX-NNN-A`, the write sets and the tests with real values. The plan id is the file name without

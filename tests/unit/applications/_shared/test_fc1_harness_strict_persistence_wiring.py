@@ -8,11 +8,17 @@ decision record through materialization, and Tier-2 agents take the runtime post
 
 from __future__ import annotations
 
+import threading
+from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
 from intergrax.agents.authoring.acp_stub_reflex import build_agent_runtime_context
+from intergrax.applications._shared.application_composition_context import (
+    composition_for_factory_context,
+)
 from intergrax.applications._shared.harness_host_runtime import (
     HarnessHostRuntime,
     build_harness_host_runtime,
@@ -25,7 +31,8 @@ from intergrax.applications._shared.roster_agent_contract_authority import (
     materialize_manifest_contract_authority_lab_compat,
 )
 from intergrax.applications._shared.task_memory_wiring import wire_task_memory_from_profile
-from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.applications.contracts.build_context import ApplicationBuildContext
+from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile, SandboxProfile
 from intergrax.collaborative_work.in_memory_repository import (
     InMemoryAuthorityDelegationRepository,
     InMemoryCollaborativeOperationPolicyProfileRepository,
@@ -36,7 +43,17 @@ from intergrax.collaborative_work.in_memory_repository import (
 from intergrax.collaborative_work.persistence import CollaborativeWorkRepositories
 from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 from intergrax.contracts.execution_mode import ExecutionMode
-from intergrax.integrations.providers.relational_store.sqlite.paths import ENV_TASK_MEMORY_DB
+from intergrax.contracts.runtime_policy_bundle import (
+    ImmutableRuntimePolicyBundle,
+    PolicyBundleRule,
+    build_immutable_runtime_policy_bundle,
+)
+from intergrax.integrations.contracts.external_work import ExternalWorkIntegration
+from intergrax.integrations.providers.message_bus.celery.bundle import create_nexus_celery_worker_app
+from intergrax.integrations.providers.relational_store.sqlite.paths import (
+    ENV_TASK_CHECKPOINTS_DB,
+    ENV_TASK_MEMORY_DB,
+)
 from intergrax.runtime.execution.agent_runtime_context import RuntimeContext
 from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.continuation.persistence import (
@@ -50,6 +67,9 @@ from intergrax.runtime.execution.environment_orchestration_materialization impor
 )
 from intergrax.runtime.execution.host_orchestration_loop_init_spec import HostOrchestrationLoopInitSpec
 from intergrax.runtime.execution.host_runtime_config import RuntimeConfig
+from intergrax.runtime.execution.in_memory_decision_finalization_persistence import (
+    InMemoryDecisionFinalizationPersistence,
+)
 from intergrax.runtime.execution.worker_host_task_execution_composition import (
     build_worker_host_task_execution_from_registry,
 )
@@ -60,10 +80,16 @@ from intergrax.runtime.human.persistence_contract import (
 )
 from intergrax.runtime.human.persistence_errors import HumanDecisionPersistenceNotConfiguredError
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
+from intergrax.runtime.nexus.context.context_manager import ContextManager
+from intergrax.runtime.nexus.nexus_loop import ProductionContextCompositionError
+from intergrax.runtime.policy.meaningful_side_effect_authorization import (
+    MeaningfulSideEffectAuthorizationBoundary,
+)
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.resilience.dependency_attempt_boundary_composition import (
     ToolDependencyAttemptBoundaryMaterializationError,
 )
+from intergrax.runtime.task import nexus_worker_execution, worker_bootstrap
 from intergrax.runtime.task.task import Task, TaskContext, TaskState
 from intergrax.runtime.task.task_contract import (
     TaskExecutionOptions,
@@ -84,6 +110,10 @@ from testing_support.nexus_host_task_execution import (
 from testing_support.nexus_lab_task_execution import run_lab_nexus_task
 
 from external_contractor_adapter.external_contractor_adapter_agent import ExternalContractorAdapterAgent
+from external_contractor_adapter.strict_host_dependency_injection import (
+    StrictExternalWorkHostAgentInjectionError,
+    validate_strict_external_work_host_runtime_authority,
+)
 from governed_contractor_application.host.environment_profile import (
     build_governed_contractor_environment_profile,
 )
@@ -91,6 +121,10 @@ from governed_contractor_application.host.orchestration_decision_requirement_pol
     default_governed_contractor_harness_orchestration_decision_requirement_policy,
 )
 from governed_contractor_application.host.settings import GovernedContractorBackendSettings
+from governed_contractor_application.host.strict_external_work_authoritative_factory_injection import (
+    StrictExternalWorkHostAgentInjection,
+    _build_strict_host_runtime_materialization,
+)
 from governed_contractor_application.manifest import build_governed_contractor_manifest
 from governed_contractor_application.tests.governed_contractor_ac3_projection import (
     build_governed_contractor_test_registry_projection,
@@ -117,6 +151,20 @@ def _strict_harness(
     manifest = build_governed_contractor_manifest()
     base_env = manifest.environment or build_governed_contractor_environment_profile(settings)
     env = resolve_reference_production_strict_host_environment(base_env)
+    env = env.model_copy(
+        update={
+            "observability_profile": env.observability_profile.model_copy(
+                update={"bounded_event_delivery_enabled": False},
+            ),
+        },
+    )
+    sandbox_root = tmp_path / "sandbox"
+    if env.sandbox is None:
+        env = env.model_copy(update={"sandbox": SandboxProfile(root=sandbox_root)})
+    else:
+        env = env.model_copy(
+            update={"sandbox": env.sandbox.model_copy(update={"root": sandbox_root})},
+        )
     if env.reliability_profile.dependency_concurrency_admission is None:
         env = env.model_copy(
             update={
@@ -177,8 +225,10 @@ def test_profile_disabling_task_memory_is_not_reenabled_by_env(
     env = ApplicationEnvironmentProfile.lab_defaults(profile_id="fc1.nt19")
     env.execution_mode = ExecutionMode.STRICT
     memory = env.memory_profile
-    for flag in ("enable_task_memory", "enable_user_memory", "enable_org_memory", "enable_long_term_memory"):
-        setattr(memory, flag, False)
+    memory.enable_task_memory = False
+    memory.enable_user_memory = False
+    memory.enable_org_memory = False
+    memory.enable_long_term_memory = False
     wiring = wire_task_memory_from_profile(env)
     assert wiring.store is None
     assert wiring.db_path is None
@@ -187,14 +237,20 @@ def test_profile_disabling_task_memory_is_not_reenabled_by_env(
 
 def test_strict_harness_runtime_refuses_missing_human_store_without_ack(tmp_path: Path) -> None:
     """NT-FC1-20: refused before the loop is returned."""
+    threads_before = set(threading.enumerate())
     with pytest.raises(HumanDecisionPersistenceNotConfiguredError):
         _strict_harness(tmp_path)
+    # A refused build returns no runtime to close, so it must not leave the admission thread behind.
+    assert not [t for t in set(threading.enumerate()) - threads_before if t.name == "dependency-admission-boundary"]
 
 
 def test_strict_harness_runtime_accepts_the_typed_acknowledgement(tmp_path: Path) -> None:
     """Control for NT-FC1-20: the acknowledgement path composes."""
     runtime = _strict_harness(tmp_path, disable_human_decision_persistence=True)
-    assert runtime.environment.execution_mode is ExecutionMode.STRICT
+    try:
+        assert runtime.environment.execution_mode is ExecutionMode.STRICT
+    finally:
+        runtime.close()
 
 
 def test_strict_worker_composition_refuses_missing_persistence() -> None:
@@ -208,6 +264,95 @@ def test_strict_worker_composition_refuses_missing_persistence() -> None:
             admit_root_governance_identity=admit_certified_internal_harness_root_governance_identity,
             root_authority_admission=build_reference_allowing_root_execution_authority_admission(),
         )
+
+
+def _strict_worker_with_context_manager(context_manager: ContextManager | None) -> None:
+    backing = ExecutionContinuationDurableBacking()
+    backing_execution_continuation_state_store(backing)
+    build_worker_host_task_execution_from_registry(
+        AgentRegistry(),
+        production_mode=True,
+        context_manager=context_manager,
+        execution_continuation_state_store=execution_continuation_state_store_from_durable_export(
+            export_durable_continuation_state(backing),
+        ),
+        disable_human_decision_persistence=True,
+        disable_task_memory_persistence=True,
+        disable_runtime_event_persistence=True,
+        admit_root_governance_identity=admit_certified_internal_harness_root_governance_identity,
+        root_authority_admission=build_reference_allowing_root_execution_authority_admission(),
+    )
+
+
+def test_strict_worker_composes_with_injected_context_manager(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(ENV_TASK_CHECKPOINTS_DB, str(tmp_path / "tasks.db"))
+    _strict_worker_with_context_manager(ContextManager(context_engine=MagicMock(), llm_adapter=MagicMock()))
+
+
+def test_strict_worker_refuses_missing_context_manager(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(ENV_TASK_CHECKPOINTS_DB, str(tmp_path / "tasks.db"))
+    with pytest.raises(ProductionContextCompositionError):
+        _strict_worker_with_context_manager(None)
+
+
+def _record_worker_composition(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
+    recorder = MagicMock()
+    monkeypatch.setattr(nexus_worker_execution, "build_worker_host_task_execution_from_registry", recorder)
+    return recorder
+
+
+@pytest.mark.parametrize(
+    "compose",
+    [nexus_worker_execution.NexusWorkerRuntime.from_registry, worker_bootstrap.build_nexus_task_execution_registry],
+    ids=["from_registry", "registry_builder"],
+)
+def test_worker_composition_forwards_context_manager_and_finalization_store(
+    monkeypatch: pytest.MonkeyPatch,
+    compose: Callable[..., object],
+) -> None:
+    recorder = _record_worker_composition(monkeypatch)
+    context_manager = MagicMock(spec=ContextManager)
+    store = InMemoryDecisionFinalizationPersistence()
+    compose(
+        AgentRegistry(),
+        production_mode=False,
+        context_manager=context_manager,
+        decision_finalization_persistence=store,
+        admit_root_governance_identity=admit_certified_internal_harness_root_governance_identity,
+        root_authority_admission=build_reference_allowing_root_execution_authority_admission(),
+    )
+    assert recorder.call_args.kwargs["context_manager"] is context_manager
+    assert recorder.call_args.kwargs["decision_finalization_persistence"] is store
+
+
+def test_celery_worker_app_forwards_context_manager_and_finalization_store(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The registry builder raises after recording, so no Celery app or broker is needed.
+    recorder = MagicMock(side_effect=LookupError("recorded"))
+    monkeypatch.setattr(worker_bootstrap, "build_nexus_task_execution_registry", recorder)
+    monkeypatch.setattr(worker_bootstrap, "wire_background_execution_admission_dependencies", MagicMock())
+    context_manager = MagicMock(spec=ContextManager)
+    store = InMemoryDecisionFinalizationPersistence()
+    with pytest.raises(LookupError, match="recorded"):
+        create_nexus_celery_worker_app(
+            app_name="fc1",
+            broker_url="memory://",
+            backend_url=None,
+            agent_registry=AgentRegistry(),
+            causal_evidence_persistence=MagicMock(),
+            production_mode=True,
+            context_manager=context_manager,
+            decision_finalization_persistence=store,
+        )
+    assert recorder.call_args.kwargs["context_manager"] is context_manager
+    assert recorder.call_args.kwargs["decision_finalization_persistence"] is store
 
 
 def test_acknowledgement_is_refused_when_hitl_tools_are_wired(tmp_path: Path) -> None:
@@ -226,8 +371,56 @@ def test_injected_human_decision_store_reaches_tool_wiring_context(tmp_path: Pat
 
     store = create_sqlite_human_decision_store(db_path=tmp_path / "human_decisions.db")
     runtime = _strict_harness(tmp_path, human_decision_store=store)
-    ctx_store = runtime.env_wiring.tool_wiring.wiring_context.human_decision_store
-    assert ctx_store is store
+    try:
+        ctx_store = runtime.env_wiring.tool_wiring.wiring_context.human_decision_store
+        assert ctx_store is store
+    finally:
+        runtime.close()
+
+
+def _policy_bundle() -> ImmutableRuntimePolicyBundle:
+    return build_immutable_runtime_policy_bundle(
+        bundle_id="fc1-tier2-posture",
+        version="1.0.0",
+        rules=(PolicyBundleRule(rule_id="allow", effect="allow"),),
+        issued_at=datetime(2026, 1, 1, tzinfo=UTC),
+    )
+
+
+def _strict_contractor_with_host_binding() -> ExternalContractorAdapterAgent:
+    """STRICT contractor bound the way the governed-contractor host binds it (T-IGX-097-B)."""
+    settings = GovernedContractorBackendSettings.from_env()
+    manifest = build_governed_contractor_manifest()
+    env = resolve_reference_production_strict_host_environment(
+        manifest.environment or build_governed_contractor_environment_profile(settings),
+    )
+    env = env.model_copy(
+        update={
+            "reliability_profile": env.reliability_profile.model_copy(
+                update={
+                    "dependency_concurrency_admission": tool_dependency_concurrency_admission_configuration(
+                        "fc1-tier2-tool",
+                    ),
+                },
+            ),
+        },
+    )
+    build_context = ApplicationBuildContext(manifest=manifest, settings=settings, environment=env)
+    materialization = _build_strict_host_runtime_materialization(
+        build_context,
+        injection=StrictExternalWorkHostAgentInjection(
+            external_work=MagicMock(spec=ExternalWorkIntegration),
+            authorization_boundary=MagicMock(spec=MeaningfulSideEffectAuthorizationBoundary),
+            sanctioned_operation_port=MagicMock(),
+            immutable_policy_bundle=_policy_bundle(),
+        ),
+        composition=composition_for_factory_context(
+            build_context,
+            agent_registry=build_governed_contractor_test_registry_projection().agent_registry,
+        ),
+    )
+    agent = ExternalContractorAdapterAgent(require_sanctioned_external_work_mutations=True)
+    return agent.inject_strict_external_work_host_runtime_materialization(materialization)
 
 
 def test_tier2_build_context_takes_posture_from_the_host(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -253,7 +446,7 @@ def test_tier2_build_context_takes_posture_from_the_host(monkeypatch: pytest.Mon
         run_id=mint_run_id(),
         tenant_id="t1",
     )
-    ExternalContractorAdapterAgent(require_sanctioned_external_work_mutations=True).build_context(request)
+    _strict_contractor_with_host_binding().build_context(request)
     ExternalContractorAdapterAgent().build_context(request)
     OrganizationWorkerAgent(production_mode=True).build_context(request)
     OrganizationWorkerAgent().build_context(request)
@@ -263,7 +456,7 @@ def test_tier2_build_context_takes_posture_from_the_host(monkeypatch: pytest.Mon
 
 
 def test_strict_tier2_context_without_host_admission_configuration_fails_closed() -> None:
-    """The production runtime context needs the host's dependency admission configuration."""
+    """A STRICT contractor needs the host binding, and the binding needs dependency admission."""
     request = RuntimeRequest(
         agent_id="a",
         user_id="u",
@@ -274,8 +467,15 @@ def test_strict_tier2_context_without_host_admission_configuration_fails_closed(
         tenant_id="t1",
     )
     strict_contractor = ExternalContractorAdapterAgent(require_sanctioned_external_work_mutations=True)
-    with pytest.raises(ToolDependencyAttemptBoundaryMaterializationError):
+    with pytest.raises(StrictExternalWorkHostAgentInjectionError, match="runtime materialization binding"):
         strict_contractor.build_context(request)
+    with pytest.raises(StrictExternalWorkHostAgentInjectionError, match="dependency_concurrency_admission"):
+        validate_strict_external_work_host_runtime_authority(
+            dependency_concurrency_admission=None,
+            immutable_policy_bundle=_policy_bundle(),
+        )
+    with pytest.raises(ToolDependencyAttemptBoundaryMaterializationError):
+        OrganizationWorkerAgent(production_mode=True).build_context(request)
 
 
 class _RecordingHumanDecisionStore(InMemoryHumanDecisionPersistence):
@@ -309,7 +509,9 @@ async def test_reject_and_escalate_verdicts_are_recorded_through_materialization
             message="sensitive action",
             context=TaskContext(capability="hitl.basic"),
             task_id=task_id,
-            options=TaskExecutionOptions(long_running=TaskLongRunningOptions(enabled=True)),
+            options=TaskExecutionOptions(
+                long_running=TaskLongRunningOptions(enabled=True, notify_channel="log"),
+            ),
         ),
         run_id=run_id,
     )
@@ -326,7 +528,11 @@ async def test_reject_and_escalate_verdicts_are_recorded_through_materialization
         context=TaskContext(capability="hitl.basic"),
         task_id=task_id,
         options=TaskExecutionOptions(
-            long_running=TaskLongRunningOptions(enabled=True, resume_token=resume_token),
+            long_running=TaskLongRunningOptions(
+                enabled=True,
+                resume_token=resume_token,
+                notify_channel="log",
+            ),
             human=TaskHumanInput(response_text=word, verdict=verdict),
         ),
         metadata={"human_response": word, "resume_token": resume_token},

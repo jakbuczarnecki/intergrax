@@ -74,7 +74,7 @@ def _tier3_references(tree: ast.AST) -> list[tuple[int, str]]:
                 found.append((node.lineno, "intergrax.applications"))
         elif isinstance(node, ast.Call):
             func = node.func
-            name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+            name = func.attr if isinstance(func, ast.Attribute) else (func.id if isinstance(func, ast.Name) else "")
             if name in _IMPORT_CALLS and node.args:
                 first = node.args[0]
                 if isinstance(first, ast.Constant) and isinstance(first.value, str):

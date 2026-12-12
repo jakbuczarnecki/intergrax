@@ -1,8 +1,8 @@
-# ANNEX G2 — Control-to-gate mapping (85/85)
+# ANNEX G2 — Control-to-gate mapping (91 rows)
 
 **PLAN_BASELINE_SHA:** `8a41d32043b89e555d7c18e052cf7022b8c94681`  
 **PLAN_PUBLICATION_SHA:** `6328f0cf915ed1f4cee13acb5eb68f07a7438b8e`  
-**Qual @ TES:** all 85 CheckID PASS in B5 outcomes @ `b8bb88c9db1060153ec0a6a29bbb79ba16e00078` (Matrix E SSOT).
+**Qual @ TES:** the 85 CheckID present at TES PASS in B5 outcomes @ `b8bb88c9db1060153ec0a6a29bbb79ba16e00078` (Matrix E SSOT). The six rows `ENT-A-{AUD,CTL,DEBT,FRZ,HRN,TRC}-01` are not part of that qualification (T-IGX-043-M A1).
 
 **Executable primary set:** PG-001..020 in [ANNEX_G_GATE_REGISTRY.md](./ANNEX_G_GATE_REGISTRY.md).  
 **Historical corpus:** 411 `test_*gate*.py` files — not auto-executed; phase-2 manifest (ENT-T-0303).
@@ -94,5 +94,11 @@
 | VBN-OBS-OPS-COUPLING | PG-h01 | `tests/qualification/harness_01/ (allowlisted — TO_ENUMERATE)` | PARTIAL | uv dev-ci | RO | PARTIAL | ENT-T-0607 | ENT-T-1195 | `tests/qualification/ent_audit_x/acceptance/test_vbn_obs_ops_coupling.py` (TO_IMPLEMENT) |
 | VBN-REPLACEABILITY-MATRIX | PG-017 | `tests/qualification/ebh_5/test_ebh_5_dual_slug_rpl_e_operational_gates.py` | VERIFIED | uv dev-ci | RO | SCOPED-HISTORICAL | ENT-T-0608 | ENT-T-1196 | `tests/qualification/ent_audit_x/acceptance/test_vbn_replaceability_matrix.py` (TO_IMPLEMENT) |
 | VBN-REACHABILITY | PG-018 | `tests/qualification/ebh_5/test_ebh_5_behavioral_package_c_v2.py` | VERIFIED | uv dev-ci | RO | SCOPED-HISTORICAL | ENT-T-0609 | ENT-T-1197 | `tests/qualification/ent_audit_x/acceptance/test_vbn_reachability.py` (TO_IMPLEMENT) |
+| ENT-A-AUD-01 | PG-001 | `tests/qualification/ent_audit_x/unit/test_wd_frz_family_attribution.py::test_wd_mapped_stage_gate_check_attribution[ENT-A-AUD-01-AUD]` | VERIFIED | uv dev-ci | RO | PARTIAL | — | — | `tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_aud_01.py` |
+| ENT-A-CTL-01 | PG-001 | `tests/qualification/ent_audit_x/unit/test_wd_frz_family_attribution.py::test_wd_mapped_stage_gate_check_attribution[ENT-A-CTL-01-CTL]` | VERIFIED | uv dev-ci | RO | PARTIAL | — | — | `tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_ctl_01.py` |
+| ENT-A-DEBT-01 | PG-001 | `tests/qualification/ent_audit_x/unit/test_wd_frz_family_attribution.py::test_wd_mapped_stage_gate_check_attribution[ENT-A-DEBT-01-DEBT]` | VERIFIED | uv dev-ci | RO | PARTIAL | — | — | `tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_debt_01.py` |
+| ENT-A-FRZ-01 | PG-001 | `tests/qualification/ent_audit_x/unit/test_wd_frz_family_attribution.py::test_wd_mapped_stage_gate_check_attribution[ENT-A-FRZ-01-FRZ]` | VERIFIED | uv dev-ci | RO | PARTIAL | — | — | `tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_frz_01.py` |
+| ENT-A-HRN-01 | PG-001 | `tests/qualification/ent_audit_x/unit/test_wd_frz_family_attribution.py::test_wd_mapped_stage_gate_check_attribution[ENT-A-HRN-01-HRN]` | VERIFIED | uv dev-ci | RO | PARTIAL | — | — | `tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_hrn_01.py` |
+| ENT-A-TRC-01 | PG-001 | `tests/qualification/ent_audit_x/unit/test_wd_frz_family_attribution.py::test_wd_mapped_stage_gate_check_attribution[ENT-A-TRC-01-TRC]` | VERIFIED | uv dev-ci | RO | PARTIAL | — | — | `tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_trc_01.py` |
 
-**Rows:** 85.
+**Rows:** 91.

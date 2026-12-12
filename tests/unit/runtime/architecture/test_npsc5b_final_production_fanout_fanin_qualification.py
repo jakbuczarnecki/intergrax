@@ -44,6 +44,7 @@ from intergrax.runtime.execution.fan_out_orchestration_adapter import (
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
 from intergrax.runtime.registry.agent_registry import AgentRegistry
+from intergrax.utils.attribute_access import optional
 from testing_support.agent_distribution.multi_agent_coordination_qualification_harness import (
     build_production_representative_orchestration_topology_submission_port,
 )
@@ -169,7 +170,7 @@ async def test_npsc5b_final_production_fanout_fanin_e2e_qualification() -> None:
 
                 @property
                 def orchestration_slot_effect_authority_owner(self):
-                    return getattr(
+                    return optional(
                         self._wrapped,
                         "orchestration_slot_effect_authority_owner",
                         None,

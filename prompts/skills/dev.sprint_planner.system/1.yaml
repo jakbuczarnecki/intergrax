@@ -1,0 +1,19 @@
+id: dev.sprint_planner.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill dev.sprint_planner: Sprint planning with issues, calendar, and scratchpad memory.
+        Tools of this skill: issues.search, collaboration.list_calendar, memory.write. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - dev
+  description: "Pinned instruction of skill dev.sprint_planner"

@@ -147,7 +147,7 @@ def _fast_push_job(include_uv_sync: bool = True) -> Job:
 
 
 def enterprise_extra_steps(*, direct: bool) -> tuple[Step, ...]:
-    """QUAL-X-oriented governance scripts on top of smoke (local / dispatch)."""
+    """Enterprise-quality governance scripts on top of smoke (local / dispatch)."""
     scripts = (
         "check_agents_vendor_imports.py",
         "check_integration_vendor_imports.py",
@@ -190,8 +190,8 @@ def _gate_tests_job() -> Job:
                     "tests/unit",
                     "-m",
                     "gate and not no_ci",
-                    "-n",
-                    "auto",
+                    # CI keeps xdist; a local (Operator mode) run follows the no-xdist rule of the test budget.
+                    *(["-n", "auto"] if os.environ.get("CI") else []),
                     "-q",
                     "--tb=line",
                 ],
@@ -235,7 +235,10 @@ def _gate_governance_tier_job() -> Job:
     return Job(
         "gate-governance-tier",
         (
-            _uv_sync(),
+            Step(
+                "Install dependencies (CI minimal)",
+                ["uv", "sync", "--extra", "dev-ci", "--extra", "vector-qdrant", "--frozen"],
+            ),
             Step(
                 "Tier boundary and registry audits",
                 command,
@@ -296,7 +299,8 @@ def _gate_closeout_job() -> Job:
                 ["uv", "run", "python", "scripts/release/phase_w_ops_evidence.py"],
             ),
             Step(
-                "RAG load/soak nightly report (RAG-MAINT-02)",
+                # The label equals the step name in the unit-tests workflow file (workflows are out of scope).
+                "RAG load/soak nightly report (RAG-MAINT-02)",  # neutrality-allow: equals workflow step name
                 ["uv", "run", "python", "scripts/release/rag_load_soak_report.py"],
             ),
             Step(
@@ -387,6 +391,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="Skip uv sync step (use when dependencies are already installed, e.g. GitHub Actions).",
     )
     args = parser.parse_args(list(argv) if argv is not None else None)
+
+    if str(_REPO) not in sys.path:
+        sys.path.insert(0, str(_REPO))
+    from scripts.governance.igx_gov.ticket import gate_profile_refusal  # noqa: PLC0415 - one refusal for every entry
+
+    refusal = gate_profile_refusal(args.profile)
+    if refusal:
+        print(f"[ERROR] {refusal}", file=sys.stderr)
+        return 2
 
     jobs = _jobs_for_profile(args.profile, include_uv_sync=not args.skip_uv_sync)
     results: list[tuple[str, int, float]] = []

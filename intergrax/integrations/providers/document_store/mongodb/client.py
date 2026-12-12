@@ -5,9 +5,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
-from typing import Any, Mapping, Optional
+from typing import Any
 
 from intergrax.integrations._shared.document_store_query_support import (
     build_mongo_data_field,
@@ -33,6 +33,7 @@ from intergrax.integrations.contracts.partition_atomic_document_store import (
     validate_partition_atomic_batch,
 )
 from intergrax.integrations.providers.document_store.mongodb.config import MongoDBIntegrationConfig
+from intergrax.utils import attribute_access
 
 
 class PartitionAtomicBatchConflictError(RuntimeError):
@@ -78,14 +79,8 @@ def _payload_from_document(document: DocumentRecord) -> dict[str, Any]:
 
 
 def _require_matching_keys(*, expected: DocumentRecord, replacement: DocumentRecord) -> None:
-    if (
-        expected.partition_key != replacement.partition_key
-        or expected.row_key != replacement.row_key
-    ):
-        raise ValueError(
-            "replace_if_match requires expected and replacement to share "
-            "partition_key and row_key"
-        )
+    if expected.partition_key != replacement.partition_key or expected.row_key != replacement.row_key:
+        raise ValueError("replace_if_match requires expected and replacement to share partition_key and row_key")
 
 
 def _match_filter(expected: DocumentRecord) -> dict[str, Any]:
@@ -108,9 +103,7 @@ class MongoCollectionClient:
         is_duplicate_key_error: Callable[[BaseException], bool] | None = None,
     ) -> None:
         if not config.uri:
-            raise IntegrationConfigurationError(
-                "MongoDB uri is required (INTERGRAX_MONGODB_URI)"
-            )
+            raise IntegrationConfigurationError("MongoDB uri is required (INTERGRAX_MONGODB_URI)")
         self._config = config
         self._collection = collection
         self._client = client
@@ -120,7 +113,7 @@ class MongoCollectionClient:
     def config(self) -> MongoDBIntegrationConfig:
         return self._config
 
-    def get(self, partition_key: str, row_key: str) -> Optional[DocumentRecord]:
+    def get(self, partition_key: str, row_key: str) -> DocumentRecord | None:
         doc = self._collection.find_one(_document_filter(partition_key, row_key))
         if doc is None:
             return None
@@ -145,13 +138,13 @@ class MongoCollectionClient:
         partition_key: str,
         *,
         limit: int = 100,
-        row_key_prefix: Optional[str] = None,
-        after_row_key: Optional[str] = None,
-        row_key_upper_bound: Optional[str] = None,
+        row_key_prefix: str | None = None,
+        after_row_key: str | None = None,
+        row_key_upper_bound: str | None = None,
         data_equalities: Sequence[DocumentDataEquality] = (),
         sort: Sequence[DocumentDataSort] = (),
         cursor_codec: DocumentQueryCursorCodec | None = None,
-        cursor: Optional[str] = None,
+        cursor: str | None = None,
     ) -> list[DocumentRecord]:
         bounded_limit = validate_document_query_limit(limit)
         normalized_equalities = normalize_document_data_equalities(data_equalities)
@@ -319,19 +312,24 @@ class MongoCollectionClient:
 
     @staticmethod
     def _is_retryable_partition_batch_error(exc: BaseException) -> bool:
-        try:
-            from pymongo.errors import OperationFailure, PyMongoError
-        except ImportError:
+        # Local import: ``opens`` imports this module at load time.
+        from intergrax.integrations.providers.document_store.mongodb.opens import (
+            _pymongo_operation_error_types,
+        )
+
+        error_types = _pymongo_operation_error_types()
+        if error_types is None:
             return False
-        if isinstance(exc, OperationFailure):
-            labels = getattr(exc, "details", {}) or {}
-            error_labels = labels.get("errorLabels") or getattr(exc, "_error_labels", ())
+        operation_failure, pymongo_error = error_types
+        if isinstance(exc, operation_failure):
+            labels = attribute_access.optional(exc, "details", {}) or {}
+            error_labels = labels.get("errorLabels") or attribute_access.optional(exc, "_error_labels", ())
             if "TransientTransactionError" in error_labels:
                 return True
             if "UnknownTransactionCommitResult" in error_labels:
                 return True
-            return int(getattr(exc, "code", 0)) in {112, 251}
-        return isinstance(exc, PyMongoError)
+            return int(attribute_access.optional(exc, "code", 0)) in {112, 251}
+        return isinstance(exc, pymongo_error)
 
     def _put_if_absent_in_session(
         self,

@@ -6,15 +6,24 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
 from pathlib import Path
 from types import TracebackType
 from typing import TYPE_CHECKING
 
 from intergrax.agent_distribution.deployment import RuntimeDeploymentAdapter
+from intergrax.agent_distribution.errors import AgentDistributionError
+from intergrax.agent_distribution.runtime_revision import RuntimeRevision
+from intergrax.agent_distribution.sqlite_stores import SqliteAgentDistributionStoreBundle
 from intergrax.applications._shared.durable_agent_platform_runtime import (
     build_durable_production_agent_platform_runtime,
+)
+from intergrax.applications._shared.process_lifecycle_resource_cleanup import (
+    cleanup_errors_from_close_failure,
+    raise_primary_with_cleanup_errors,
+    raise_startup_failure_with_cleanup,
+    release_lifecycle_owned_stores,
 )
 from intergrax.applications._shared.production_control_plane_governance_wiring import (
     ProductionControlPlaneGovernance,
@@ -25,7 +34,6 @@ from intergrax.applications._shared.production_execution_continuation_store impo
     open_production_execution_continuation_state_store,
 )
 from intergrax.applications._shared.production_lifecycle import (
-    ProductionLifecycleConfigurationError,
     ProductionLifecycleLauncher,
     ProductionLifecycleServices,
     require_production_control_plane_governance,
@@ -44,12 +52,6 @@ from intergrax.applications._shared.production_process_serving_reconciliation im
 from intergrax.applications._shared.registry_projection_rehydrator import (
     RuntimeRegistryProjectionRehydrator,
 )
-from intergrax.applications._shared.process_lifecycle_resource_cleanup import (
-    cleanup_errors_from_close_failure,
-    raise_primary_with_cleanup_errors,
-    raise_startup_failure_with_cleanup,
-    release_lifecycle_owned_stores,
-)
 from intergrax.contracts.execution_continuation_state_store import (
     ExecutionContinuationStateStore,
 )
@@ -57,6 +59,7 @@ from intergrax.contracts.governed_external_work_host_store_lifecycle import (
     OwnedGovernedExternalWorkHostStoreBundle,
 )
 from intergrax.contracts.provider_invocation_store import ProviderInvocationStore
+from intergrax.integrations.contracts.document_store import DocumentStore
 from intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store import (
     SQLiteProviderInvocationStore,
     open_provider_invocation_store_at,
@@ -104,9 +107,11 @@ class ProductionProcessLifecycle:
         default=None,
         repr=False,
     )
-    _owned_governed_external_work_host_store_bundle: (
-        OwnedGovernedExternalWorkHostStoreBundle | None
-    ) = field(default=None, repr=False)
+    _owned_governed_external_work_host_store_bundle: OwnedGovernedExternalWorkHostStoreBundle | None = field(
+        default=None, repr=False
+    )
+    # Trust re-check of the ACTIVE revision before its serving unit is reconciled; raises to refuse.
+    serving_revision_admission: Callable[[RuntimeRevision], None] | None = field(default=None, repr=False)
     _continuation_closed: bool = field(default=False, repr=False)
     _invocation_closed: bool = field(default=False, repr=False)
     _governed_external_work_host_store_closed: bool = field(default=False, repr=False)
@@ -128,9 +133,8 @@ class ProductionProcessLifecycle:
         expected_serving_pointer_revision: int | None = None,
     ) -> ProductionServingReconciliationResult:
         """Reconcile one environment after process restart; does not open execution admission."""
-        serving_store = (
-            self.composition.agent_platform_runtime.stores.serving_store
-        )
+        serving_store = self.composition.agent_platform_runtime.stores.serving_store
+        self._assert_active_revision_admissible(application_id, application_environment_id)
         return reconcile_production_serving_environment_on_process_open(
             lifecycle_services=self.lifecycle_services,
             serving_store=serving_store,
@@ -139,6 +143,31 @@ class ProductionProcessLifecycle:
             application_environment_id=application_environment_id,
             expected_serving_pointer_revision=expected_serving_pointer_revision,
         )
+
+    def _assert_active_revision_admissible(
+        self,
+        application_id: str,
+        application_environment_id: str,
+    ) -> None:
+        admission = self.serving_revision_admission
+        if admission is None:
+            return
+        stores = self.composition.agent_platform_runtime.stores
+        serving = stores.serving_store.get_serving_record(application_id, application_environment_id)
+        if serving is None or serving.traffic_serving_revision_id is None:
+            return
+        revision_id = serving.traffic_serving_revision_id
+        revision = stores.revision_store.get_revision(revision_id)
+        if revision is None:
+            raise ProductionServingReconciliationError(
+                f"ACTIVE revision {revision_id!r} is missing; trust admission cannot be evaluated",
+            )
+        try:
+            admission(revision)
+        except (AgentDistributionError, ValueError) as exc:
+            raise ProductionServingReconciliationError(
+                f"trust admission refused ACTIVE revision {revision_id!r}: {exc}",
+            ) from exc
 
     def close_process_resources(self) -> None:
         """Release lifecycle-owned resources exactly once."""
@@ -202,10 +231,7 @@ class ProductionProcessLifecycle:
             raise_primary_with_cleanup_errors(
                 body_exc,
                 cleanup_errors,
-                message=(
-                    "production process lifecycle context exited with an error; "
-                    "errors while closing resources"
-                ),
+                message=("production process lifecycle context exited with an error; errors while closing resources"),
             )
         return False
 
@@ -219,11 +245,7 @@ def _reserve_production_opening_slot() -> None:
                 "duplicate production process lifecycle is not permitted in one process",
             )
         active = _active_production_process_lifecycle
-        if (
-            _production_slot_phase is _ProductionSlotPhase.ACTIVE
-            and active is not None
-            and not active._process_closed
-        ):
+        if _production_slot_phase is _ProductionSlotPhase.ACTIVE and active is not None and not active._process_closed:
             raise ProductionProcessLifecycleError(
                 "duplicate production process lifecycle is not permitted in one process",
             )
@@ -235,10 +257,7 @@ def _abort_production_opening_slot() -> None:
     global _production_slot_phase, _production_opening_thread_id
     thread_id = threading.get_ident()
     with _production_slot_guard:
-        if (
-            _production_slot_phase is _ProductionSlotPhase.OPENING
-            and _production_opening_thread_id == thread_id
-        ):
+        if _production_slot_phase is _ProductionSlotPhase.OPENING and _production_opening_thread_id == thread_id:
             _production_slot_phase = _ProductionSlotPhase.AVAILABLE
             _production_opening_thread_id = None
 
@@ -247,10 +266,7 @@ def _commit_production_active_slot(lifecycle: ProductionProcessLifecycle) -> Non
     global _production_slot_phase, _active_production_process_lifecycle, _production_opening_thread_id
     thread_id = threading.get_ident()
     with _production_slot_guard:
-        if (
-            _production_slot_phase is not _ProductionSlotPhase.OPENING
-            or _production_opening_thread_id != thread_id
-        ):
+        if _production_slot_phase is not _ProductionSlotPhase.OPENING or _production_opening_thread_id != thread_id:
             raise ProductionProcessLifecycleError(
                 "production process lifecycle opening slot was not reserved by this thread",
             )
@@ -311,9 +327,13 @@ def open_production_process_lifecycle(
         ProductionProcessComposition,
     ]
     | None = None,
-    owned_governed_external_work_host_store_bundle: (
-        OwnedGovernedExternalWorkHostStoreBundle | None
-    ) = None,
+    owned_governed_external_work_host_store_bundle: (OwnedGovernedExternalWorkHostStoreBundle | None) = None,
+    serving_revision_admission_builder: Callable[
+        [ProductionProcessComposition, SqliteAgentDistributionStoreBundle],
+        Callable[[RuntimeRevision], None],
+    ]
+    | None = None,
+    platform_document_store: DocumentStore | None = None,
 ) -> ProductionProcessLifecycle:
     """
     Open one sanctioned production process lifecycle for supported A1 co-located deployment.
@@ -359,11 +379,15 @@ def open_production_process_lifecycle(
     try:
         durable_runtime = build_durable_production_agent_platform_runtime(
             agent_distribution_db,
+            platform_document_store=platform_document_store,
         )
         agent_platform_runtime = durable_runtime.agent_platform_runtime
-        base_composition = ProductionProcessComposition(
+        # Composed before any ``composition_builder`` runs: ``application_composition`` is the
+        # single source of the capability runtime, and so of revision trust admission.
+        base_composition = assemble_durable_production_process_composition(
             agent_platform_runtime=agent_platform_runtime,
-            agent_capability_runtime=None,
+            application_composition=application_composition,
+            durable_store_bundle=durable_runtime.distribution_store_bundle,
         )
         lifecycle_services = wire_production_lifecycle_services(
             base_composition,
@@ -374,18 +398,20 @@ def open_production_process_lifecycle(
         if composition_builder is not None:
             if resolved_invocation is None:
                 raise ProductionProcessLifecycleError(
-                    "composition_builder requires provider_invocation_db or "
-                    "provider_invocation_store",
+                    "composition_builder requires provider_invocation_db or provider_invocation_store",
                 )
             composition = composition_builder(
                 continuation_store,
                 resolved_invocation,
                 base_composition,
             )
+            if composition.agent_capability_runtime is not base_composition.agent_capability_runtime:
+                raise ProductionProcessLifecycleError(
+                    "composition_builder must keep the agent_capability_runtime composed from application_composition",
+                )
         else:
-            composition = assemble_durable_production_process_composition(
-                agent_platform_runtime=agent_platform_runtime,
-                application_composition=application_composition,
+            composition = replace(
+                base_composition,
                 provider_invocation_store=resolved_invocation,
                 execution_continuation_state_store=continuation_store,
             )
@@ -409,10 +435,7 @@ def open_production_process_lifecycle(
                     "composition must bind governed_external_work_host_store_bundle "
                     "when owned_governed_external_work_host_store_bundle is supplied",
                 )
-            if (
-                bound_bundle is not
-                owned_governed_external_work_host_store_bundle.host_store_bundle
-            ):
+            if bound_bundle is not owned_governed_external_work_host_store_bundle.host_store_bundle:
                 raise ProductionProcessLifecycleError(
                     "composition governed_external_work_host_store_bundle must match "
                     "owned_governed_external_work_host_store_bundle instance",
@@ -442,17 +465,18 @@ def open_production_process_lifecycle(
             deployment_adapter=deployment_adapter,
             _owned_continuation_store=continuation_store,
             _owned_invocation_store=owned_invocation,
-            _owned_governed_external_work_host_store_bundle=(
-                owned_governed_external_work_host_store_bundle
-            ),
+            _owned_governed_external_work_host_store_bundle=(owned_governed_external_work_host_store_bundle),
             registry_projection_rehydrator=durable_runtime.registry_projection_rehydrator,
+            serving_revision_admission=(
+                serving_revision_admission_builder(composition, durable_runtime.distribution_store_bundle)
+                if serving_revision_admission_builder is not None
+                else None
+            ),
         )
         serving_store = durable_runtime.distribution_store_bundle.serving_store
-        reconciliation_targets = (
-            resolve_mandatory_production_serving_reconciliation_targets(
-                serving_store,
-                serving_reconciliation_targets,
-            )
+        reconciliation_targets = resolve_mandatory_production_serving_reconciliation_targets(
+            serving_store,
+            serving_reconciliation_targets,
         )
         for app_id, env_id in reconciliation_targets:
             try:

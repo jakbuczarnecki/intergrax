@@ -34,7 +34,6 @@ from intergrax.agent_distribution.runtime_revision import (
 from intergrax.applications._shared.agent_platform_admin_routes import (
     mount_agent_platform_admin_routes,
 )
-from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.agent_run_enums import PrincipalType
 from intergrax.contracts.control_plane_mutation import (
@@ -42,9 +41,11 @@ from intergrax.contracts.control_plane_mutation import (
     control_plane_mutation_request_digest,
 )
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
 )
+from testing_support.composed_trust_admission_stub import with_admitting_trust_admission
 from tests.unit.agent_distribution.test_agent_platform_admin_service import (
     _APP,
     _ENV,
@@ -524,7 +525,7 @@ def test_adb19_http_principal_reaches_mutation_request() -> None:
     evaluator = _RecordingEvaluator()
     stack = _prepare_build_evaluator_stack(evaluator)
     stack.service._environment_tenant_resolver = (  # type: ignore[attr-defined]
-        StaticApplicationEnvironmentTenantResolver("default")
+        StaticApplicationEnvironmentTenantResolver("local-dev")
     )
     app = FastAPI()
     app.state.harness_auth = HarnessAuthState(require_api_key=False)
@@ -538,7 +539,7 @@ def test_adb19_http_principal_reaches_mutation_request() -> None:
     assert response.status_code == 200
     build_calls = _build_mutation_calls(evaluator)
     assert len(build_calls) == 1
-    assert build_calls[0].principal.tenant_id == "default"
+    assert build_calls[0].principal.tenant_id == "local-dev"
     assert build_calls[0].principal.user_id == "local-dev-admin"
     assert build_calls[0].mutation_id == "mut-adb19"
 
@@ -652,7 +653,7 @@ def test_r1_7_reference_admission_allow_persists_revision(
         ReferenceProductionLifecycleLauncher,
     )
 
-    composition = create_reference_production_process_composition()
+    composition = with_admitting_trust_admission(create_reference_production_process_composition())
     projection_input, activation_request, env = _research_reference_input("rev-r1-7")
     governance = build_reference_production_control_plane_governance(env)
     launcher = ReferenceProductionLifecycleLauncher(
@@ -684,7 +685,7 @@ def test_r1_8_reference_admission_deny_zero_revision_writes(
         ReferenceProductionLifecycleLauncher,
     )
 
-    composition = create_reference_production_process_composition()
+    composition = with_admitting_trust_admission(create_reference_production_process_composition())
     projection_input, activation_request, env = _research_reference_input("rev-r1-8")
     governance = build_reference_production_control_plane_governance(env)
     launcher = ReferenceProductionLifecycleLauncher(
@@ -719,7 +720,7 @@ def test_r1_9_reference_admission_require_human_zero_writes(
         ReferenceProductionLifecycleLauncher,
     )
 
-    composition = create_reference_production_process_composition()
+    composition = with_admitting_trust_admission(create_reference_production_process_composition())
     projection_input, activation_request, env = _research_reference_input("rev-r1-9")
     governance = build_reference_production_control_plane_governance(env)
     launcher = ReferenceProductionLifecycleLauncher(
@@ -766,7 +767,7 @@ def test_r1_11_admission_allow_activation_deny_leaves_traffic_unchanged(
 
     from research_application.manifest import RESEARCH_APPLICATION_MANIFEST
 
-    composition = create_reference_production_process_composition()
+    composition = with_admitting_trust_admission(create_reference_production_process_composition())
     projection_input, activation_request, env = _research_reference_input("rev-r1-11")
     manifest = RESEARCH_APPLICATION_MANIFEST
     governance = build_reference_production_control_plane_governance(env)

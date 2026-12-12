@@ -36,6 +36,7 @@ class CodebaseContextRanker(DefaultContextRanker):
                         mandatory=fragment.mandatory,
                         metadata=dict(fragment.metadata),
                         content_hash=fragment.content_hash,
+                        sensitivity=fragment.sensitivity,
                     )
                 )
             else:

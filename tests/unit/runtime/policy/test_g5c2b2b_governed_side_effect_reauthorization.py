@@ -4,10 +4,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from datetime import UTC, datetime
 
 import pytest
-
 from intergrax.collaborative_work.authority import CollaborativeWorkAuthorityResolver
 from intergrax.collaborative_work.enforcement_gate import CollaborativeWorkEnforcementGate
 from intergrax.collaborative_work.in_memory_repository import (
@@ -37,12 +37,10 @@ from intergrax.contracts.collaborative_work import (
     WorkspaceMembershipRole,
 )
 from intergrax.contracts.execution_identity import (
-    bind_active_execution_identity,
     mint_attempt_id,
     mint_execution_id,
     mint_run_id,
     mint_task_id,
-    reset_active_execution_identity,
 )
 from intergrax.contracts.governed_continuation_grant import GovernedContinuationApprovalGrant
 from intergrax.contracts.meaningful_side_effect import (
@@ -50,6 +48,13 @@ from intergrax.contracts.meaningful_side_effect import (
     MeaningfulSideEffectRequest,
 )
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
+from intergrax.runtime.execution.active_execution_continuation_store import (
+    bind_active_execution_continuation_state_store,
+    reset_active_execution_continuation_state_store,
+)
+from intergrax.runtime.execution.continuation.persistence import (
+    InMemoryExecutionContinuationStateStore,
+)
 from intergrax.runtime.policy.meaningful_side_effect_authorization import (
     MeaningfulSideEffectAuthorizationBoundary,
     MeaningfulSideEffectAuthorizationResult,
@@ -87,6 +92,18 @@ _SCOPE_1 = "side-effect-scope-1"
 _SCOPE_2 = "side-effect-scope-2"
 _SCOPE_DIGEST_1 = "sha256:" + ("ab" * 32)
 _SCOPE_DIGEST_2 = "sha256:" + ("cd" * 32)
+
+
+@pytest.fixture(autouse=True)
+def _active_continuation_state_store() -> Iterator[None]:
+    """Bind the continuation store that ExecutionRuntime provides for HITL pauses."""
+    token = bind_active_execution_continuation_state_store(
+        InMemoryExecutionContinuationStateStore(),
+    )
+    try:
+        yield
+    finally:
+        reset_active_execution_continuation_state_store(token)
 
 
 class MutableRuntimePolicyEvaluator:
@@ -409,9 +426,7 @@ def test_policy_version_changed_clears_grant_and_enters_hitl() -> None:
 
 
 def test_policy_digest_changed_enters_new_hitl() -> None:
-    evaluator = MutableRuntimePolicyEvaluator(
-        _decision(policy_bundle_digest=_BUNDLE_D2)
-    )
+    evaluator = MutableRuntimePolicyEvaluator(_decision(policy_bundle_digest=_BUNDLE_D2))
     boundary, membership = _seed_gate(policy_evaluator=evaluator)
     task = _task()
     lifecycle = _lifecycle(task)
@@ -458,9 +473,7 @@ def test_material_digest_changed_no_execute_new_hitl() -> None:
     boundary, membership = _seed_gate(policy_evaluator=evaluator)
     task = _task()
     lifecycle = _lifecycle(task)
-    task.runtime.governance.governed_continuation_grant = _grant(
-        side_effect_scope_digest=_SCOPE_DIGEST_1
-    )
+    task.runtime.governance.governed_continuation_grant = _grant(side_effect_scope_digest=_SCOPE_DIGEST_1)
     counter = [0]
 
     result = _run_boundary(

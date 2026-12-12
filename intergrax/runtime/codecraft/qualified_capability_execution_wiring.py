@@ -5,19 +5,20 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from intergrax.contracts.codecraft.bound_capability_execution import (
     CodeCraftBoundCapabilityExecutionPort,
+)
+from intergrax.contracts.execution_bound_catalog_tool_invocation import (
+    ExecutionBoundCatalogToolInvoker,
 )
 from intergrax.runtime.codecraft.qualified_capability_execution_handler import (
     CodeCraftQualifiedCapabilityExecutionHandler,
 )
 from intergrax.runtime.codecraft.wiring_bound_capability_execution import (
     WiringCodeCraftBoundCapabilityExecution,
-)
-from intergrax.contracts.execution_bound_catalog_tool_invocation import (
-    ExecutionBoundCatalogToolInvoker,
 )
 from intergrax.tools.registry.wiring import ToolWiringContext
 
@@ -37,6 +38,7 @@ def build_codecraft_qualified_capability_execution_composition(
     execution_port: CodeCraftBoundCapabilityExecutionPort | None = None,
     catalog_tool_invoker: ExecutionBoundCatalogToolInvoker | None = None,
     side_effect_recorder: list[str] | None = None,
+    close_resources: Callable[[], None] | None = None,
 ) -> CodeCraftQualifiedCapabilityExecutionComposition:
     port = execution_port or WiringCodeCraftBoundCapabilityExecution(
         wiring_context,
@@ -45,6 +47,7 @@ def build_codecraft_qualified_capability_execution_composition(
     handler = CodeCraftQualifiedCapabilityExecutionHandler(
         execution_port=port,
         side_effect_recorder=side_effect_recorder,
+        close_resources=close_resources,
     )
     return CodeCraftQualifiedCapabilityExecutionComposition(
         handler=handler,
@@ -59,12 +62,14 @@ def build_codecraft_qualified_capability_execution_handler(
     execution_port: CodeCraftBoundCapabilityExecutionPort | None = None,
     catalog_tool_invoker: ExecutionBoundCatalogToolInvoker | None = None,
     side_effect_recorder: list[str] | None = None,
+    close_resources: Callable[[], None] | None = None,
 ) -> CodeCraftQualifiedCapabilityExecutionHandler:
     return build_codecraft_qualified_capability_execution_composition(
         wiring_context,
         execution_port=execution_port,
         catalog_tool_invoker=catalog_tool_invoker,
         side_effect_recorder=side_effect_recorder,
+        close_resources=close_resources,
     ).handler
 
 

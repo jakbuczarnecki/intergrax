@@ -5,9 +5,10 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Awaitable, Callable, Optional, Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
+from intergrax.contracts.executed_step_collector import mark_run_resumed
 from intergrax.contracts.execution_identity import (
     peek_active_execution_identity,
     validate_attempt_id,
@@ -33,9 +34,7 @@ if TYPE_CHECKING:
 
 
 class RuntimeEventPublisher(Protocol):
-    async def __call__(
-        self, event: RuntimeEvent, *, task: Optional[Task] = None
-    ) -> None: ...
+    async def __call__(self, event: RuntimeEvent, *, task: Task | None = None) -> None: ...
 
 
 async def maybe_restore_long_running(
@@ -43,7 +42,7 @@ async def maybe_restore_long_running(
     *,
     checkpoint_store: TaskCheckpointReader | None,
     publish: RuntimeEventPublisher,
-    notification_adapter: Optional[NotificationAdapter],
+    notification_adapter: NotificationAdapter | None,
     run_id: str,
     execution_terminal: ExecutionTerminalService | None = None,
 ) -> None:
@@ -56,6 +55,7 @@ async def maybe_restore_long_running(
     )
     if restored is None:
         return
+    mark_run_resumed()
     if restored.runtime is not None:
         resolved_attempt_id = restored.runtime.attempt_id
     else:
@@ -93,13 +93,13 @@ async def maybe_checkpoint_long_running(
     *,
     checkpoint_store: TaskCheckpointPersistence | None,
     publish: RuntimeEventPublisher,
-    notification_adapter: Optional[NotificationAdapter],
+    notification_adapter: NotificationAdapter | None,
     progress_message: str,
     run_id: str,
     attempt_id: str,
-    plan: Optional[NexusPlan] = None,
-    graph: Optional[object] = None,
-    last_execution: Optional[AgentExecutionResult] = None,
+    plan: NexusPlan | None = None,
+    graph: object | None = None,
+    last_execution: AgentExecutionResult | None = None,
     execution_lineage_persistence: ExecutionLineagePersistence | None = None,
 ) -> None:
     if checkpoint_store is None or not LongRunningCoordinator.should_checkpoint(task):

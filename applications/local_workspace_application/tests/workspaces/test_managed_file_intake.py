@@ -8,15 +8,15 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
-from intergrax.runtime.background_execution.identity_persistence import wire_background_execution_identity_persistence
 from intergrax.integrations.contracts.object_storage import StoredObject
 from intergrax.queueing.contracts.task_queue import TaskHandle, TaskStatus
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
 from intergrax.queueing.providers.document_store.colocated_worker import DocumentStoreTaskWorker
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
+
+from local_workspace_application.tests.lkw_test_composition import build_lkw_test_task_worker
 from local_workspace_application.workspaces.document_indexing import (
     WorkspaceDocumentIndexingError,
     WorkspaceDocumentIndexingResult,
@@ -25,8 +25,8 @@ from local_workspace_application.workspaces.ingestion_recovery import (
     KnowledgeIngestionRecoveryService,
 )
 from local_workspace_application.workspaces.knowledge_ingestion import (
-    KnowledgeIngestionService,
     LKW_KNOWLEDGE_INGESTION_TASK_NAME,
+    KnowledgeIngestionService,
     register_knowledge_ingestion_worker_handler,
 )
 from local_workspace_application.workspaces.knowledge_intake import (
@@ -176,7 +176,7 @@ def _build_intake(
     ingestion = KnowledgeIngestionService(repo, processor)
     registry = TaskExecutionRegistry()
     register_knowledge_ingestion_worker_handler(registry, ingestion)
-    worker = DocumentStoreTaskWorker(queue, registry, identity_persistence=wire_background_execution_identity_persistence(document_store=store))
+    worker = build_lkw_test_task_worker(queue, registry, document_store=store)
     managed = ManagedFileIntakeService(
         repo,
         storage,
@@ -278,12 +278,14 @@ def test_single_file_persistence_and_queue() -> None:
     assert stored is not None
     assert stored.body == body
     assert "contract.pdf" not in acceptance.managed_file.storage_key
-    assert repo.get_managed_file(
-        tenant_id=TENANT, workspace_id=WORKSPACE, input_id=acceptance.knowledge_input.input_id
-    ) is not None
-    assert repo.get_knowledge_input(
-        tenant_id=TENANT, workspace_id=WORKSPACE, input_id=acceptance.knowledge_input.input_id
-    ) is not None
+    assert (
+        repo.get_managed_file(tenant_id=TENANT, workspace_id=WORKSPACE, input_id=acceptance.knowledge_input.input_id)
+        is not None
+    )
+    assert (
+        repo.get_knowledge_input(tenant_id=TENANT, workspace_id=WORKSPACE, input_id=acceptance.knowledge_input.input_id)
+        is not None
+    )
     assert acceptance.source.path == ""
     assert acceptance.operation.status in {
         WorkspaceOperationStatus.QUEUED,
@@ -376,14 +378,7 @@ def test_object_storage_write_failure_no_domain_records() -> None:
         for op in repo.list_operations(tenant_id=TENANT)
         if op.operation_type is WorkspaceOperationType.KNOWLEDGE_INGESTION
     ] == []
-    assert (
-        [
-            op
-            for op in repo.list_operations(tenant_id=TENANT)
-            if op.queue_task_id
-        ]
-        == []
-    )
+    assert [op for op in repo.list_operations(tenant_id=TENANT) if op.queue_task_id] == []
 
 
 def test_multi_file_and_partial_batch() -> None:
@@ -503,7 +498,7 @@ def test_hash_mismatch_and_missing_object_processor(tmp_path: Path) -> None:
     ingestion = KnowledgeIngestionService(repo, processor)
     registry = TaskExecutionRegistry()
     register_knowledge_ingestion_worker_handler(registry, ingestion)
-    worker = DocumentStoreTaskWorker(queue, registry, identity_persistence=wire_background_execution_identity_persistence(document_store=store))
+    worker = build_lkw_test_task_worker(queue, registry, document_store=repo.document_store)
 
     acceptance = managed.accept_one(
         tenant_id=TENANT,
@@ -568,7 +563,7 @@ def test_processor_uses_shared_indexing_only(tmp_path: Path) -> None:
     ingestion = KnowledgeIngestionService(repo, processor)
     registry = TaskExecutionRegistry()
     register_knowledge_ingestion_worker_handler(registry, ingestion)
-    worker = DocumentStoreTaskWorker(queue, registry, identity_persistence=wire_background_execution_identity_persistence(document_store=store))
+    worker = build_lkw_test_task_worker(queue, registry, document_store=repo.document_store)
     acceptance = managed.accept_one(
         tenant_id=TENANT,
         workspace_id=WORKSPACE,
@@ -580,17 +575,13 @@ def test_processor_uses_shared_indexing_only(tmp_path: Path) -> None:
     op = repo.get_operation(tenant_id=TENANT, operation_id=acceptance.operation.operation_id)
     assert op is not None
     assert op.status is WorkspaceOperationStatus.COMPLETED
-    source = repo.get_source(
-        tenant_id=TENANT, workspace_id=WORKSPACE, source_id=acceptance.source.source_id
-    )
+    source = repo.get_source(tenant_id=TENANT, workspace_id=WORKSPACE, source_id=acceptance.source.source_id)
     assert source is not None
     assert source.status is WorkspaceSourceStatus.READY
     assert op.files_processed == 1
     assert op.documents_indexed == 1
     locators = [
-        loc
-        for loc in repo.list_active_ingestion_locators()
-        if loc.operation_id == acceptance.operation.operation_id
+        loc for loc in repo.list_active_ingestion_locators() if loc.operation_id == acceptance.operation.operation_id
     ]
     assert locators == []
 
@@ -648,9 +639,7 @@ def test_startup_recovery() -> None:
         idempotency_key="rec-p",
         upload=ManagedFileUpload("p.pdf", "application/pdf", b"p"),
     )
-    repo.put_operation(
-        p.operation.model_copy(update={"status": WorkspaceOperationStatus.PROCESSING})
-    )
+    repo.put_operation(p.operation.model_copy(update={"status": WorkspaceOperationStatus.PROCESSING}))
     completed = managed.accept_one(
         tenant_id=TENANT,
         workspace_id=WORKSPACE,
@@ -682,11 +671,7 @@ def test_startup_recovery() -> None:
         )
     )
 
-    before_tasks = {
-        op.queue_task_id
-        for op in repo.list_operations(tenant_id=TENANT)
-        if op.queue_task_id
-    }
+    before_tasks = {op.queue_task_id for op in repo.list_operations(tenant_id=TENANT) if op.queue_task_id}
     result = recovery.recover_all()
     assert result.locators_seen >= 4
     assert result.processing_failed >= 1
@@ -695,11 +680,7 @@ def test_startup_recovery() -> None:
     assert failed_p is not None
     assert failed_p.status is WorkspaceOperationStatus.FAILED
     assert failed_p.error_code == "interrupted_by_host_restart"
-    after_tasks = {
-        op.queue_task_id
-        for op in repo.list_operations(tenant_id=TENANT)
-        if op.queue_task_id
-    }
+    after_tasks = {op.queue_task_id for op in repo.list_operations(tenant_id=TENANT) if op.queue_task_id}
     # reconcile may keep same idempotent task ids
     assert a.operation.queue_task_id in after_tasks
     assert q.operation.queue_task_id in after_tasks
@@ -1012,12 +993,7 @@ def test_materializer_storage_read_failure_through_worker(tmp_path: Path) -> Non
         is TaskStatus.SUCCEEDED
     )
     assert not repo.list_active_ingestion_locators()
-    durable = (
-        str(op.error)
-        + str(op.error_code)
-        + str(mf.error_code)
-        + str(source.status.value)
-    )
+    durable = str(op.error) + str(op.error_code) + str(mf.error_code) + str(source.status.value)
     for forbidden in ("bucket=private", "token=secret", "RuntimeError"):
         assert forbidden not in durable
 
@@ -1045,9 +1021,7 @@ def test_malformed_locator_recovery_isolation() -> None:
         idempotency_key="rec-proc",
         upload=ManagedFileUpload("p.pdf", "application/pdf", b"p"),
     )
-    repo.put_operation(
-        processing.operation.model_copy(update={"status": WorkspaceOperationStatus.PROCESSING})
-    )
+    repo.put_operation(processing.operation.model_copy(update={"status": WorkspaceOperationStatus.PROCESSING}))
     terminal = managed.accept_one(
         tenant_id=TENANT,
         workspace_id=WORKSPACE,
@@ -1083,16 +1057,12 @@ def test_malformed_locator_recovery_isolation() -> None:
     assert result.errors >= 1
     assert result.stale_locators_removed >= 1
     assert result.processing_failed >= 1
-    failed_p = repo.get_operation(
-        tenant_id=TENANT, operation_id=processing.operation.operation_id
-    )
+    failed_p = repo.get_operation(tenant_id=TENANT, operation_id=processing.operation.operation_id)
     assert failed_p is not None
     assert failed_p.status is WorkspaceOperationStatus.FAILED
     assert failed_p.error_code == "interrupted_by_host_restart"
     assert accepted.operation.queue_task_id
-    remaining = {
-        loc.operation_id for loc in repo.list_active_ingestion_locators()
-    }
+    remaining = {loc.operation_id for loc in repo.list_active_ingestion_locators()}
     assert "malformed-missing-tenant" not in remaining
     assert terminal.operation.operation_id not in remaining
 
@@ -1131,9 +1101,7 @@ def test_malformed_locator_delete_failure_still_recovers() -> None:
         idempotency_key="rec-proc-2",
         upload=ManagedFileUpload("p.pdf", "application/pdf", b"p"),
     )
-    repo.put_operation(
-        processing.operation.model_copy(update={"status": WorkspaceOperationStatus.PROCESSING})
-    )
+    repo.put_operation(processing.operation.model_copy(update={"status": WorkspaceOperationStatus.PROCESSING}))
     partition = "lkw.managed_workspace:active_knowledge_ingestion"
     repo.document_store.put(
         DocumentRecord(
@@ -1149,9 +1117,7 @@ def test_malformed_locator_delete_failure_still_recovers() -> None:
     )
     result = recovery.recover_all()
     assert result.errors >= 1
-    failed_p = repo.get_operation(
-        tenant_id=TENANT, operation_id=processing.operation.operation_id
-    )
+    failed_p = repo.get_operation(tenant_id=TENANT, operation_id=processing.operation.operation_id)
     assert failed_p is not None
     assert failed_p.status is WorkspaceOperationStatus.FAILED
 
@@ -1220,9 +1186,7 @@ def test_managed_source_correlation_bind_reuse_and_conflict() -> None:
     # KnowledgeInput mismatch
     with pytest.raises(KnowledgeInputResolutionError, match="managed_file_source_conflict"):
         resolver.resolve(
-            knowledge_input=acceptance.knowledge_input.model_copy(
-                update={"source_id": "other-source"}
-            ),
+            knowledge_input=acceptance.knowledge_input.model_copy(update={"source_id": "other-source"}),
             suggested_source_id=expected,
         )
     still = repo.get_managed_file(
@@ -1257,7 +1221,7 @@ def test_fingerprint_canonical_json_removes_nul_ambiguity() -> None:
     import json
     import re
 
-    body_hash = f"sha256:{hashlib.sha256(b"x").hexdigest()}"
+    body_hash = f"sha256:{hashlib.sha256(b'x').hexdigest()}"
     fp_a = managed_file_request_fingerprint(
         raw_file_name="a\0b",
         raw_content_type="c",
@@ -1316,7 +1280,7 @@ def test_fingerprint_canonical_json_removes_nul_ambiguity() -> None:
 def test_candidate_invariants_accept_and_reject() -> None:
     import hashlib
 
-    empty_hash = f"sha256:{hashlib.sha256(b"").hexdigest()}"
+    empty_hash = f"sha256:{hashlib.sha256(b'').hexdigest()}"
     body = b"%PDF"
     body_hash = f"sha256:{hashlib.sha256(body).hexdigest()}"
     ok_fp = managed_file_request_fingerprint(
@@ -1369,12 +1333,12 @@ def test_candidate_invariants_accept_and_reject() -> None:
         raw_content_type="application/pdf",
         body=None,
         size_bytes=3,
-        body_hash=f"sha256:{hashlib.sha256(b"abc").hexdigest()}",
+        body_hash=f"sha256:{hashlib.sha256(b'abc').hexdigest()}",
         request_fingerprint=managed_file_request_fingerprint(
             raw_file_name="a.pdf",
             raw_content_type="application/pdf",
             size_bytes=3,
-            body_hash=f"sha256:{hashlib.sha256(b"abc").hexdigest()}",
+            body_hash=f"sha256:{hashlib.sha256(b'abc').hexdigest()}",
             request_state="read_failed",
         ),
         preflight_error_code="managed_file_upload_read_failed",
@@ -1525,9 +1489,7 @@ def test_intake_service_validates_managed_source_on_existing_source() -> None:
     assert ki.source_id == expected
     assert repo.list_sources(tenant_id=TENANT, workspace_id=WORKSPACE) == sources_before
     assert len(repo.list_operations(tenant_id=TENANT)) == ops_before
-    loaded_op = repo.get_operation(
-        tenant_id=TENANT, operation_id=acceptance.operation.operation_id
-    )
+    loaded_op = repo.get_operation(tenant_id=TENANT, operation_id=acceptance.operation.operation_id)
     assert loaded_op is not None
     assert loaded_op.queue_task_id == task_before
     _ = queue
@@ -1554,9 +1516,7 @@ def test_intake_service_knowledge_input_source_conflict() -> None:
         input_id=first.knowledge_input.input_id,
     )
     assert mf_before is not None
-    repo.put_knowledge_input(
-        first.knowledge_input.model_copy(update={"source_id": second.source.source_id})
-    )
+    repo.put_knowledge_input(first.knowledge_input.model_copy(update={"source_id": second.source.source_id}))
     with pytest.raises(KnowledgeInputResolutionError, match="managed_file_source_conflict"):
         intake.reconcile_workspace(tenant_id=TENANT, workspace_id=WORKSPACE)
     ki = repo.get_knowledge_input(
@@ -1593,10 +1553,7 @@ def test_intake_service_valid_existing_source_reuse() -> None:
     assert second.source.source_id == first.source.source_id
     assert second.operation.operation_id == first.operation.operation_id
     assert second.operation.queue_task_id == first.operation.queue_task_id
-    assert (
-        len(repo.list_sources(tenant_id=TENANT, workspace_id=WORKSPACE))
-        == len({first.source.source_id})
-    )
+    assert len(repo.list_sources(tenant_id=TENANT, workspace_id=WORKSPACE)) == len({first.source.source_id})
 
 
 def test_materialization_failure_marks_managed_object_error(tmp_path: Path) -> None:
@@ -1610,7 +1567,7 @@ def test_materialization_failure_marks_managed_object_error(tmp_path: Path) -> N
     ingestion = KnowledgeIngestionService(repo, processor)
     registry = TaskExecutionRegistry()
     register_knowledge_ingestion_worker_handler(registry, ingestion)
-    worker = DocumentStoreTaskWorker(queue, registry, identity_persistence=wire_background_execution_identity_persistence(document_store=store))
+    worker = build_lkw_test_task_worker(queue, registry, document_store=repo.document_store)
 
     acceptance = managed.accept_one(
         tenant_id=TENANT,
@@ -1664,12 +1621,14 @@ def test_indexing_failure_marks_managed_object_error(tmp_path: Path) -> None:
     repo, storage, managed, queue, _, _, _ = _build_intake()
     materializer = ManagedObjectMaterializer(storage, tmp_path / "staging")
     processor = ManagedFileKnowledgeIngestionProcessor(
-        repo, materializer, BoomIndexing()  # type: ignore[arg-type]
+        repo,
+        materializer,
+        BoomIndexing(),  # type: ignore[arg-type]
     )
     ingestion = KnowledgeIngestionService(repo, processor)
     registry = TaskExecutionRegistry()
     register_knowledge_ingestion_worker_handler(registry, ingestion)
-    worker = DocumentStoreTaskWorker(queue, registry, identity_persistence=wire_background_execution_identity_persistence(document_store=store))
+    worker = build_lkw_test_task_worker(queue, registry, document_store=repo.document_store)
 
     acceptance = managed.accept_one(
         tenant_id=TENANT,
@@ -1765,7 +1724,6 @@ async def test_in_progress_index_receipt_resumes_without_manual_cleanup(
 ) -> None:
     from local_workspace_application.workspaces.document_indexing import (
         WorkspaceDocumentIndexingService,
-        extract_ingest_summary,
     )
 
     repo, _, _, _, _, _, _ = _build_intake()
@@ -1821,6 +1779,7 @@ def test_extract_ingest_summary_reads_structured_data_contract() -> None:
         AgentExecutionResult,
         AgentExecutionStatus,
     )
+
     from local_workspace_application.workspaces.document_indexing import extract_ingest_summary
 
     execution = AgentExecutionResult(

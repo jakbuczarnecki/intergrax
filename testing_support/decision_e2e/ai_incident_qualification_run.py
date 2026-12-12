@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, is_dataclass, replace
 
 from intergrax.contracts.execution_identity import RunId, mint_run_id, validate_run_id
 from intergrax.decision_system.qualification.observation import DecisionQualificationObservation
@@ -15,17 +15,17 @@ from intergrax.decision_system.qualification.run_result import (
 )
 from intergrax.decision_system.qualification.taxonomy import DecisionFailureBoundary
 from intergrax.tools.registry import ToolRegistry
-from platform_proofs.scenarios.ai_incident_investigation.application.runtime_composition import (
-    ScenarioRuntimeComposition,
-    build_scenario_environment_profile,
-    resolve_scenario_llm_adapter,
-    trace_reader_from_composition,
-)
 from platform_proofs.scenarios.ai_incident_investigation.application.completion_reconciliation import (
     CompletionReconciliationError,
 )
 from platform_proofs.scenarios.ai_incident_investigation.application.completion_transition import (
     PreReconciliationValidationError,
+)
+from platform_proofs.scenarios.ai_incident_investigation.application.runtime_composition import (
+    ScenarioRuntimeComposition,
+    build_scenario_environment_profile,
+    resolve_scenario_llm_adapter,
+    trace_reader_from_composition,
 )
 from platform_proofs.scenarios.ai_incident_investigation.application.scenario import (
     ScenarioExecutionResult,
@@ -39,6 +39,7 @@ from platform_proofs.scenarios.ai_incident_investigation.fixtures.runtime_bundle
     build_fixture_runtime_bundle,
 )
 from platform_proofs.scenarios.ai_incident_investigation.proof.evaluator import evaluate_scenario_run
+
 from testing_support.decision_e2e.failure_observation_adapter import (
     EnvironmentQualificationFacts,
     observation_from_ai_incident_evaluation,
@@ -46,16 +47,16 @@ from testing_support.decision_e2e.failure_observation_adapter import (
     observation_from_platform_trace_readback,
     observation_from_scenario_execution_exception,
 )
-from testing_support.decision_e2e.provider_binding import bind_qualification_llm_profile
-from testing_support.decision_e2e.scenario_qualification import (
-    resolve_canonical_runtime_modules,
-)
 from testing_support.decision_e2e.local_qualification_session.contracts import (
     TraceReadbackStatus,
     TypedAlignmentReadback,
 )
 from testing_support.decision_e2e.local_qualification_session.trace_readback import (
     read_typed_alignment_events,
+)
+from testing_support.decision_e2e.provider_binding import bind_qualification_llm_profile
+from testing_support.decision_e2e.scenario_qualification import (
+    resolve_canonical_runtime_modules,
 )
 from testing_support.strict_tool_contract_validator import STRICT_CAPABILITY_BLOCK_REASON
 
@@ -261,7 +262,11 @@ def _persisted_trace_events(
     if reader is None:
         return ()
     persisted = reader.read_run(run_id, tenant_id)
-    return tuple(dict(item) for item in persisted.events if isinstance(item, dict))
+    return tuple(
+        asdict(item) if is_dataclass(item) and not isinstance(item, type) else dict(item)
+        for item in persisted.events
+        if (is_dataclass(item) and not isinstance(item, type)) or isinstance(item, dict)
+    )
 
 
 def _trace_evidence_from_events(
@@ -580,9 +585,7 @@ async def execute_ai_incident_qualification_run(
     trace_pass, trace_count = _legacy_trace_flags(trace_evidence)
 
     evaluator_failures = tuple(evaluation.failures)
-    validation_errors = tuple(
-        failure.split(":", 1)[0] for failure in evaluator_failures if ":" in failure
-    )
+    validation_errors = tuple(failure.split(":", 1)[0] for failure in evaluator_failures if ":" in failure)
     observation = _build_observation(
         trace_evidence=trace_evidence,
         evaluator_failures=evaluator_failures,

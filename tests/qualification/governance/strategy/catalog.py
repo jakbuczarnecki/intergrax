@@ -106,10 +106,7 @@ _FACADE = "tests/unit/runtime/execution/test_execution_facade.py"
 _MP4R7 = "tests/unit/mp4r7/test_enterprise_integration_qualification.py"
 _GR5_ORCH = "tests/unit/runtime/nexus/orchestration/test_gr5_r4_internal_hitl_orchestration.py"
 _ORCH_TOPO = "tests/unit/runtime/execution/test_orchestration_topology_e2e_proof.py"
-_GR7_A3 = (
-    "applications/governed_contractor_application/tests/host/"
-    "test_gr7_a3_durable_provider_invocation.py"
-)
+_GR7_A3 = "applications/governed_contractor_application/tests/host/test_gr7_a3_durable_provider_invocation.py"
 _GR10_GATES = "tests/qualification/governance/strategy/test_gr10_gates.py"
 
 # SSOT for INFERENCE applicability vs coverage (GR-10-R1). Matrix/inventory must not contradict.
@@ -305,8 +302,7 @@ class Gr10AgenticProductionPathRow:
 GR10_AGENTIC_LEGAL_PRODUCTION_PATHS: tuple[Gr10AgenticProductionPathRow, ...] = (
     Gr10AgenticProductionPathRow(
         "P-UAEP",
-        "HostTaskExecution → DefaultRootExecutionLauncher → TaskBoundAgenticDelegate → "
-        "AgentEngine → UAEPExecutor",
+        "HostTaskExecution → DefaultRootExecutionLauncher → TaskBoundAgenticDelegate → AgentEngine → UAEPExecutor",
         "Canonical Tier-3 hosts (HTTP/MCP/LKW strict, governed contractor MP-4R7)",
         "UAEPExecutor + ExecutionInterruptHandler + production RuntimeToolInvoker composition",
         "QUALIFIED",
@@ -481,8 +477,7 @@ GR10_ORCHESTRATION_CAPABILITY_SEMANTICS: tuple[Gr10ResidualStrategyCapabilitySem
         "Root admission",
         Gr10Applicability.APPLICABLE,
         Gr10CoverageStatus.QUALIFIED,
-        "HostTaskExecution orchestration capability → same DefaultRootExecutionLauncher / GR-2 proofs "
-        "(ORCH-ROOT).",
+        "HostTaskExecution orchestration capability → same DefaultRootExecutionLauncher / GR-2 proofs (ORCH-ROOT).",
     ),
     Gr10ResidualStrategyCapabilitySemantics(
         "Inner Governance",
@@ -984,8 +979,7 @@ GR10_R10_NEXT_REMEDIATION: Gr10R7NextRemediation = Gr10R7NextRemediation(
         "+ continuation port not enterprise-closed on all orchestration pause/resume paths."
     ),
     why_highest=(
-        "Highest remaining ORCHESTRATION applicable capability row after GR-10-R10 decision-bound "
-        "effect qualification."
+        "Highest remaining ORCHESTRATION applicable capability row after GR-10-R10 decision-bound effect qualification."
     ),
 )
 
@@ -1026,8 +1020,7 @@ GR10_R13_NEXT_REMEDIATION: Gr10R7NextRemediation = Gr10R7NextRemediation(
     strategy="ORCHESTRATION",
     capability="Governance Evidence",
     exact_blocker=(
-        "Mandatory GR-8 typed governance evidence facts not enterprise-qualified on all production "
-        "orchestration paths."
+        "Mandatory GR-8 typed governance evidence facts not enterprise-qualified on all production orchestration paths."
     ),
     why_highest=(
         "Highest remaining ORCHESTRATION applicable capability row after GR-10-R13 Reliability "
@@ -1095,9 +1088,7 @@ GR10_POST_CLOSURE_NEXT_REMEDIATION: Gr10R7NextRemediation = Gr10R7NextRemediatio
         "GR-10 FINAL CLOSED within formally defined strategy enforcement scope; "
         "shared live control-plane mutation enforcement remains GAP (GR-12)."
     ),
-    why_highest=(
-        "Next governance milestone after GR-10 per enterprise roadmap (GR-12 → GR-11 → GR-13)."
-    ),
+    why_highest=("Next governance milestone after GR-10 per enterprise roadmap (GR-12 → GR-11 → GR-13)."),
 )
 
 
@@ -1300,7 +1291,8 @@ GR10_ORCHESTRATION_RELIABILITY_INVENTORY: tuple[
         "operation_id idempotency_key",
         "GR-7 reconciliation via shared ProviderInvocationStore",
         "ProviderInvocationStatus (adapter typed failure vs post-dispatch UNKNOWN)",
-        "QUALIFIED — create_governed_contractor_backend_app → HarnessHostRuntime.orchestration_topology.submission_port → canonical MSE → canonical Reliability",
+        "QUALIFIED — create_governed_contractor_backend_app → "
+        "HarnessHostRuntime.orchestration_topology.submission_port → canonical MSE → canonical Reliability",
     ),
     Gr10OrchestrationReliabilityInventoryRow(
         "GovernedOrchestrationSlotExecutor.execute_slot",
@@ -1405,7 +1397,9 @@ GR10_ORCHESTRATION_STRICT_HOST_DECISION_POLICY_INVENTORY: tuple[
         True,
         True,
         True,
-        "host/host_runtime_composition + orchestration_decision_requirement_policy.resolve_local_workspace_harness_orchestration_decision_requirement_policy",
+        "host/host_runtime_composition + "
+        "orchestration_decision_requirement_policy."
+        "resolve_local_workspace_harness_orchestration_decision_requirement_policy",
         True,
         "QUALIFIED",
     ),
@@ -1446,7 +1440,7 @@ GR10_ORCHESTRATION_STRICT_HOST_DECISION_POLICY_INVENTORY: tuple[
         "N/A",
     ),
     Gr10OrchestrationStrictHostDecisionPolicyInventoryRow(
-        "HarnessApplication (intergrax.harness.app)",
+        "HarnessApplication (intergrax.applications.harness.app)",
         True,
         False,
         True,
@@ -1469,10 +1463,7 @@ class Gr10OrchestrationDecisionBoundInventoryRow:
     coverage: str
 
 
-GR10_ORCHESTRATION_DECISION_BOUND_EFFECT_INVENTORY: tuple[
-    Gr10OrchestrationDecisionBoundInventoryRow,
-    ...
-] = (
+GR10_ORCHESTRATION_DECISION_BOUND_EFFECT_INVENTORY: tuple[Gr10OrchestrationDecisionBoundInventoryRow, ...] = (
     Gr10OrchestrationDecisionBoundInventoryRow(
         "RuntimeToolInvoker.invoke (side_effects=True)",
         True,
@@ -2334,8 +2325,7 @@ GR10_SCENARIO_CATALOG: tuple[Gr10ScenarioEvidence, ...] = (
             _nid(_FACADE, "test_facade_mints_platform_execution_id_not_supplied_by_caller"),
             _nid(_INFERENCE_EXEC, "test_direct_structured_request_executes_full_path"),
             _nid(
-                "tests/qualification/governance/strategy/"
-                "test_gr10_r4_inference_root_admission_qualification.py",
+                "tests/qualification/governance/strategy/test_gr10_r4_inference_root_admission_qualification.py",
                 "test_gr10_r4_execution_facade_is_not_legal_production_root",
             ),
         ),
@@ -2348,8 +2338,7 @@ GR10_SCENARIO_CATALOG: tuple[Gr10ScenarioEvidence, ...] = (
         (
             _nid(_GR2_LAUNCHER, "test_launcher_deny_skips_intake[root.execution.inference]"),
             _nid(
-                "tests/qualification/governance/strategy/"
-                "test_gr10_r4_inference_root_admission_qualification.py",
+                "tests/qualification/governance/strategy/test_gr10_r4_inference_root_admission_qualification.py",
                 "test_gr10_r4_root_inference_launcher_deny_zero_intake",
             ),
         ),
@@ -2359,27 +2348,21 @@ GR10_SCENARIO_CATALOG: tuple[Gr10ScenarioEvidence, ...] = (
         "INF-C",
         "INFERENCE",
         "policy failure → zero inference",
-        (
-            _nid(_Q_AUTH, "test_scenario_c_root_policy_plugin_fail_closed_via_composition"),
-        ),
+        (_nid(_Q_AUTH, "test_scenario_c_root_policy_plugin_fail_closed_via_composition"),),
         Gr10CoverageStatus.QUALIFIED,
     ),
     Gr10ScenarioEvidence(
         "INF-PREMODEL-ALLOW",
         "INFERENCE",
         "PRE_MODEL ALLOW on InferenceExecutor invokes provider once",
-        (
-            _nid(_INFERENCE_EXEC, "test_inference_pre_model_allow_invokes_provider_once"),
-        ),
+        (_nid(_INFERENCE_EXEC, "test_inference_pre_model_allow_invokes_provider_once"),),
         Gr10CoverageStatus.QUALIFIED,
     ),
     Gr10ScenarioEvidence(
         "INF-PREMODEL-DENY",
         "INFERENCE",
         "PRE_MODEL DENY on InferenceExecutor blocks provider",
-        (
-            _nid(_INFERENCE_EXEC, "test_inference_pre_model_deny_blocks_provider"),
-        ),
+        (_nid(_INFERENCE_EXEC, "test_inference_pre_model_deny_blocks_provider"),),
         Gr10CoverageStatus.QUALIFIED,
     ),
     Gr10ScenarioEvidence(
@@ -2388,13 +2371,11 @@ GR10_SCENARIO_CATALOG: tuple[Gr10ScenarioEvidence, ...] = (
         "Inner Governance (GR-3/MSE spine) not applicable — PRE_MODEL is Policy evaluation row",
         (
             _nid(
-                "tests/qualification/governance/strategy/"
-                "test_gr10_r5_inference_inner_governance_qualification.py",
+                "tests/qualification/governance/strategy/test_gr10_r5_inference_inner_governance_qualification.py",
                 "test_gr10_r5_inference_inner_governance_semantics_not_applicable",
             ),
             _nid(
-                "tests/qualification/governance/strategy/"
-                "test_gr10_r5_inference_inner_governance_qualification.py",
+                "tests/qualification/governance/strategy/test_gr10_r5_inference_inner_governance_qualification.py",
                 "test_gr10_r5_inference_executor_same_local_adapter_ast_gate",
             ),
         ),
@@ -2404,9 +2385,7 @@ GR10_SCENARIO_CATALOG: tuple[Gr10ScenarioEvidence, ...] = (
         "INF-D",
         "INFERENCE",
         "PRE_MODEL reference proof on agentic LLM router (semantics reference)",
-        (
-            _nid(_G3B, "test_pre_model_policy_blocks_provider_before_complete"),
-        ),
+        (_nid(_G3B, "test_pre_model_policy_blocks_provider_before_complete"),),
         Gr10CoverageStatus.QUALIFIED,
     ),
     Gr10ScenarioEvidence(
@@ -2492,8 +2471,7 @@ GR10_SCENARIO_CATALOG: tuple[Gr10ScenarioEvidence, ...] = (
                 "test_gr10_r8_custom_guard_deny_zero_physical_invocation",
             ),
             _nid(
-                "tests/qualification/governance/strategy/"
-                "test_gr10_r8_orchestration_inner_governance_qualification.py",
+                "tests/qualification/governance/strategy/test_gr10_r8_orchestration_inner_governance_qualification.py",
                 "test_gr10_r8_orchestration_inner_governance_qualified",
             ),
         ),
@@ -2505,13 +2483,11 @@ GR10_SCENARIO_CATALOG: tuple[Gr10ScenarioEvidence, ...] = (
         "decision requirement before orchestration consequential effect",
         (
             _nid(
-                "tests/unit/runtime/architecture/"
-                "test_gr10_r10_orchestration_decision_bound_e2e.py",
+                "tests/unit/runtime/architecture/test_gr10_r10_orchestration_decision_bound_e2e.py",
                 "test_mse_allow_without_required_decision_zero_effect",
             ),
             _nid(
-                "tests/qualification/governance/strategy/"
-                "test_gr10_r10_orchestration_decision_bound_qualification.py",
+                "tests/qualification/governance/strategy/test_gr10_r10_orchestration_decision_bound_qualification.py",
                 "test_gr10_r10_orchestration_decision_bound_qualified",
             ),
         ),
@@ -2524,38 +2500,31 @@ GR10_SCENARIO_CATALOG: tuple[Gr10ScenarioEvidence, ...] = (
         (
             _nid(_GR5_ORCH, "test_resume_authorized_blocks_planning"),
             _nid(
-                "tests/qualification/governance/strategy/"
-                "test_gr10_r11_orchestration_hitl_qualification.py",
+                "tests/qualification/governance/strategy/test_gr10_r11_orchestration_hitl_qualification.py",
                 "test_gr10_r11_orchestration_hitl_qualified",
             ),
             _nid(
-                "tests/unit/runtime/architecture/"
-                "test_gr10_r11_orchestration_hitl_e2e.py",
+                "tests/unit/runtime/architecture/test_gr10_r11_orchestration_hitl_e2e.py",
                 "test_scenario_b_approval_plus_allow_executes_once",
             ),
             _nid(
-                "tests/unit/runtime/architecture/"
-                "test_gr10_r11_orchestration_hitl_e2e.py",
+                "tests/unit/runtime/architecture/test_gr10_r11_orchestration_hitl_e2e.py",
                 "test_scenario_c_approval_plus_deny_zero_effect",
             ),
             _nid(
-                "tests/unit/runtime/architecture/"
-                "test_gr10_r11_r2_post_hitl_approval_evidence.py",
+                "tests/unit/runtime/architecture/test_gr10_r11_r2_post_hitl_approval_evidence.py",
                 "test_scenario_a_ordinary_allow_no_continuation_no_grant_proceeds",
             ),
             _nid(
-                "tests/unit/runtime/architecture/"
-                "test_gr10_r11_r2_post_hitl_approval_evidence.py",
+                "tests/unit/runtime/architecture/test_gr10_r11_r2_post_hitl_approval_evidence.py",
                 "test_scenario_c_post_hitl_resumed_missing_grant_blocks",
             ),
             _nid(
-                "tests/unit/runtime/nexus/tools/"
-                "test_gr10_r11_r2_runtime_tool_invoker_post_hitl.py",
+                "tests/unit/runtime/nexus/tools/test_gr10_r11_r2_runtime_tool_invoker_post_hitl.py",
                 "test_invoker_ordinary_allow_without_grant_provider_once",
             ),
             _nid(
-                "tests/unit/runtime/nexus/tools/"
-                "test_gr10_r11_r2_runtime_tool_invoker_post_hitl.py",
+                "tests/unit/runtime/nexus/tools/test_gr10_r11_r2_runtime_tool_invoker_post_hitl.py",
                 "test_invoker_post_hitl_resumed_missing_grant_zero_provider_calls",
             ),
         ),

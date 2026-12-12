@@ -4,11 +4,11 @@
 
 from __future__ import annotations
 
-import pytest
+from collections.abc import Callable
 
-from intergrax.agents.authoring.base import IntergraxAgent
+import pytest
 from intergrax.agents.authoring.acp_session_host import ACP_HOST_CONTEXT_KEY
-from tests.unit.agents.conftest import make_acp_host_context
+from intergrax.agents.authoring.base import IntergraxAgent
 from intergrax.agents.authoring.step_outcome import StepOutcome
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.manifest import AgentBinding
@@ -27,6 +27,7 @@ from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from testing_support.builder import FakeLLMAdapter, build_in_memory_session_manager
+from tests.unit.agents.conftest import make_acp_host_context
 
 
 def _stub_build_context(_agent: IntergraxAgent, _request: RuntimeRequest) -> RuntimeContext:
@@ -103,7 +104,10 @@ def test_evaluate_hard_budget_advisory_does_not_block() -> None:
 @pytest.mark.unit
 @pytest.mark.gate
 @pytest.mark.no_ci
-async def test_hard_limit_blocks_second_step_llm() -> None:
+async def test_hard_limit_blocks_second_step_llm(
+    bound_governance_identity: Callable[..., None],
+) -> None:
+    bound_governance_identity(tenant_id="tenant-1", principal_id="user-1")
     environment = ApplicationEnvironmentProfile.lab_defaults(profile_id="tok_hard.lab")
     binding = AgentBinding.model_construct(
         contract_id="repeat-llm",
@@ -128,7 +132,10 @@ async def test_hard_limit_blocks_second_step_llm() -> None:
 @pytest.mark.unit
 @pytest.mark.gate
 @pytest.mark.no_ci
-async def test_advisory_limit_allows_second_step_llm() -> None:
+async def test_advisory_limit_allows_second_step_llm(
+    bound_governance_identity: Callable[..., None],
+) -> None:
+    bound_governance_identity(tenant_id="tenant-1", principal_id="user-1")
     environment = ApplicationEnvironmentProfile.lab_defaults(profile_id="tok_advisory.lab")
     binding = AgentBinding.model_construct(
         contract_id="repeat-llm",

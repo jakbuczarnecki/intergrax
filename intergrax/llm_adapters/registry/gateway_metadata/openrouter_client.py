@@ -50,9 +50,9 @@ def _parse_models_payload(payload: Mapping[str, Any]) -> list[GatewayModelMetada
 
 
 def _default_http_fetch(url: str = OPENROUTER_MODELS_URL) -> list[GatewayModelMetadata]:
-    import httpx
+    from intergrax.utils.egress_http_clients import build_egress_client
 
-    with httpx.Client(timeout=30.0) as client:
+    with build_egress_client(timeout=30.0) as client:
         response = client.get(url)
         response.raise_for_status()
         payload = response.json()
@@ -86,8 +86,7 @@ class OpenRouterModelMetadataClient:
                     model_id=str(item.get("id", "")).strip(),
                     context_window_tokens=(
                         int(item["context_length"])
-                        if item.get("context_length") is not None
-                        and int(item["context_length"]) > 0
+                        if item.get("context_length") is not None and int(item["context_length"]) > 0
                         else None
                     ),
                 )

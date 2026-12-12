@@ -12,6 +12,7 @@ import shutil
 from pathlib import Path
 
 import pytest
+from intergrax.utils.attribute_access import optional as optional_attr
 from scripts.governance import verify_arch_freeze_plan_traceability as v
 
 # ruff: noqa: E501
@@ -104,7 +105,7 @@ def sandbox(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Sandbox:
             shutil.copy(src, tmp_path / name)
     monkeypatch.setattr(v, "_QUAL", tmp_path)
     for attr in ("_CHECKLIST", "_MATRIX", "_WBS", "_GAPS", "_QUAL_PLAN", "_IIAC_PROTOCOL", "_IIAC_ACTIVATION"):
-        monkeypatch.setattr(v, attr, tmp_path / getattr(v, attr).name)
+        monkeypatch.setattr(v, attr, tmp_path / optional_attr(v, attr).name)
     return Sandbox(tmp_path)
 
 
@@ -589,3 +590,65 @@ def test_f6_identifier_like_authority_ref_is_accepted(ref: str) -> None:
     errors: list[str] = []
     assert v._check_qualification_states(rows, errors) == {"T-X"}
     assert errors == []
+
+
+# --------------------------------------------------------------------------------------
+# T-AF2-VALIDATOR-HARDEN (ticket T-IGX-193-A): findings 2-5 of the wave5 R2 review
+# --------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "cell",
+    [
+        "SUPERSEDED-BY-CURRENT-AUTHORITY - authority_ref: be77b3a5f",
+        "SUPERSEDED-BY-CURRENT-AUTHORITY",
+        "SUPERSEDED_BY-CURRENT_AUTHORITY",
+    ],
+)
+def test_h2_hyphenated_state_is_not_read_as_its_first_word(cell: str) -> None:
+    errors: list[str] = []
+    assert v._check_qualification_states([{"TASK_ID": "T-X", "V21_QUALIFICATION": cell}], errors) == set()
+    assert any("is not a section C state" in e for e in errors)
+
+
+@pytest.mark.parametrize(
+    "ref",
+    [
+        "N / A",
+        "unknown yet",
+        "NOT APPROVED",
+        "REFUSED",
+        "rejected by T-AF2-BASELINE-PIN",
+        "approved verbally",
+        "and/or",
+    ],
+)
+def test_h3_refusal_or_prose_is_not_an_authority_ref(ref: str) -> None:
+    rows = [{"TASK_ID": "T-X", "V21_QUALIFICATION": f"SUPERSEDED_BY_CURRENT_AUTHORITY - authority_ref: {ref}"}]
+    errors: list[str] = []
+    assert v._check_qualification_states(rows, errors) == set()
+    assert errors
+
+
+@pytest.mark.parametrize("breaker", ["", "  ", "indent"])
+def test_h4_wbs_row_after_a_table_break_is_an_error(sandbox: Sandbox, breaker: str) -> None:
+    sandbox.add_row("T-AF2-AFTER-BREAK")
+    lines = sandbox.read(v._WBS).split("\n")
+    index = next(i for i, line in enumerate(lines) if line.startswith("| T-AF2-AFTER-BREAK |"))
+    if breaker == "indent":
+        lines[index] = "  " + lines[index]
+    else:
+        lines.insert(index, breaker)
+    sandbox.write(v._WBS, "\n".join(lines))
+    assert any("T-AF2-AFTER-BREAK" in e and "outside the task table" in e for e in _errors())
+
+
+@pytest.mark.parametrize(("real_attr", "label"), [("_MATRIX", "matrix"), ("_CHECKLIST", "checklist")])
+def test_h5_duplicate_frz_row_is_an_error(sandbox: Sandbox, real_attr: str, label: str) -> None:
+    real = optional_attr(v, real_attr)
+    lines = sandbox.read(real).split("\n")
+    index = next(i for i, line in enumerate(lines) if line.startswith("| FRZ-"))
+    frz_id = lines[index].split("|")[1].strip()
+    lines.insert(index, lines[index])
+    sandbox.write(real, "\n".join(lines))
+    assert any(f"duplicate {label} row {frz_id}" in e for e in _errors())

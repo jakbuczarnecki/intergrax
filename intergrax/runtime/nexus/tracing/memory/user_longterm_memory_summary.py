@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import Any, Dict, Optional
+from typing import Any
 
 from intergrax.runtime.nexus.tracing.trace_models import DEFAULT_REDACTED_TEXT, DiagnosticPayload
 
@@ -14,7 +14,7 @@ from intergrax.runtime.nexus.tracing.trace_models import DEFAULT_REDACTED_TEXT, 
 class UserLongtermMemorySummaryDiagV1(DiagnosticPayload):
     enabled: bool
     used_user_longterm_memory: bool
-    reason: Optional[str]
+    reason: str | None
 
     hits_count: int
     top_k: int
@@ -27,7 +27,7 @@ class UserLongtermMemorySummaryDiagV1(DiagnosticPayload):
     def schema_id(cls) -> str:
         return "intergrax.diag.user_longterm_memory.summary"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "enabled": self.enabled,
             "used_user_longterm_memory": self.used_user_longterm_memory,
@@ -39,7 +39,7 @@ class UserLongtermMemorySummaryDiagV1(DiagnosticPayload):
             "context_preview": self.context_preview,
         }
 
-    def redact(self) -> "UserLongtermMemorySummaryDiagV1":
+    def redact(self) -> UserLongtermMemorySummaryDiagV1:
         """
         Redact potentially sensitive preview content.
         """

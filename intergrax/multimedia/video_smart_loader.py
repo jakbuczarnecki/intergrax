@@ -9,6 +9,7 @@ from pathlib import Path
 
 from intergrax.knowledge.contracts import KnowledgeDocument
 
+
 class VideoSmartLoader:
     """
     Loads video files and converts them into a list of KnowledgeDocuments.
@@ -34,7 +35,7 @@ class VideoSmartLoader:
         whisper_model_size: str = "base",
         whisper_language: str | None = None,
         frame_target_height: int = 350,
-        tenant_id: str = "default",
+        tenant_id: str,
         namespace: str | None = None,
         workspace_id: str | None = None,
     ):
@@ -118,9 +119,7 @@ class VideoSmartLoader:
             if not transcript:
                 continue
             segment_id = str(m.get("video_segment_id") or f"segment-{index}")
-            document_id = "video-segment:" + hashlib.sha256(
-                f"{source_id}:{segment_id}".encode("utf-8")
-            ).hexdigest()
+            document_id = "video-segment:" + hashlib.sha256(f"{source_id}:{segment_id}".encode()).hexdigest()
 
             metadata = {
                 "doc_type": "video",
@@ -132,7 +131,7 @@ class VideoSmartLoader:
             }
 
             # Include optional timing/frame info if available
-            for k in ("start_ms", "end_ms", "start", "end", "frame_index","duration_ms"):
+            for k in ("start_ms", "end_ms", "start", "end", "frame_index", "duration_ms"):
                 if k in m and m[k] is not None:
                     metadata[k] = m[k]
 

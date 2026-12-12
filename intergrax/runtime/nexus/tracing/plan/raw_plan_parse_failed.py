@@ -5,15 +5,15 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, Optional
+from typing import Any
 
 from intergrax.runtime.nexus.tracing.trace_models import DEFAULT_REDACTED_TEXT, DiagnosticPayload
 
 
 @dataclass(frozen=True)
 class PlannerRawPlanParseFailedDiagV1(DiagnosticPayload):
-    planner_source_kind: Optional[str]
-    planner_source_detail: Optional[str]
+    planner_source_kind: str | None
+    planner_source_detail: str | None
 
     raw_len: int
     raw_hash: str
@@ -45,7 +45,7 @@ class PlannerRawPlanParseFailedDiagV1(DiagnosticPayload):
     def schema_id(cls) -> str:
         return "intergrax.diag.planner.raw_plan_parse_failed"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "planner_source_kind": self.planner_source_kind,
             "planner_source_detail": self.planner_source_detail,

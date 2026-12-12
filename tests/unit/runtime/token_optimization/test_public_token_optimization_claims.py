@@ -7,9 +7,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import pytest
-
 import intergrax.runtime.token_optimization as token_optimization
+import pytest
 from intergrax.runtime.token_optimization.durable_compaction_candidate import (
     CompactionCandidate,
     CompactionCandidateStatus,
@@ -41,51 +40,20 @@ from intergrax.runtime.token_optimization.message_sequence_artifact import (
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_CLAIMS_DOC = (
-    _REPO_ROOT
-    / "docs"
-    / "project"
-    / "capabilities"
-    / "TOKEN_OPTIMIZATION_CLAIMS.md"
-)
+_CLAIMS_DOC = _REPO_ROOT / "docs" / "project" / "capabilities" / "TOKEN_OPTIMIZATION_CLAIMS.md"
 _PROOFS_DOC = _REPO_ROOT / "docs" / "project" / "proofs" / "PROOFS.md"
 _PUBLIC_ADOPTION_README = _REPO_ROOT / "docs" / "project" / "maintainers" / "public-adoption" / "README.md"
 _PUBLIC_PROOF_MODEL = (
-    _REPO_ROOT
-    / "docs"
-    / "project"
-    / "maintainers"
-    / "public-adoption"
-    / "PUBLIC_PROOF_AND_CLAIMS_MODEL.md"
+    _REPO_ROOT / "docs" / "project" / "maintainers" / "public-adoption" / "PUBLIC_PROOF_AND_CLAIMS_MODEL.md"
 )
-_LKW_PLATFORM_PROOF = _REPO_ROOT / "docs" / "project" / "proofs" / "LKW_PLATFORM_PROOF.md"
+_LKW_PLATFORM_PROOF = (
+    _REPO_ROOT / "applications" / "local_workspace_application" / "docs" / "proof" / "LKW_PLATFORM_PROOF.md"
+)
 _TOKEN_OPT_README = _REPO_ROOT / "docs" / "project" / "capabilities" / "token_optimization" / "README.md"
 _TOKEN_OPT_ARCH = _REPO_ROOT / "docs" / "project" / "capabilities" / "architecture" / "TOKEN_OPTIMIZATION.md"
-_UCL_ARCH = (
-    _REPO_ROOT
-    / "docs"
-    / "project"
-    / "architecture"
-    / "UNIFIED_CONTEXT_LIFECYCLE.md"
-)
-_UCL_PLAN = (
-    _REPO_ROOT
-    / "docs"
-    / "project"
-    / "maintainers"
-    / "plans"
-    / "UNIFIED_CONTEXT_LIFECYCLE.md"
-)
-_UCL_ADR = (
-    _REPO_ROOT
-    / "docs"
-    / "project"
-    / "technical"
-    / "adr"
-    / "entries"
-    / "2026-08-01"
-    / "ADR-UCL-001.md"
-)
+_UCL_ARCH = _REPO_ROOT / "docs" / "project" / "architecture" / "UNIFIED_CONTEXT_LIFECYCLE.md"
+_UCL_PLAN = _REPO_ROOT / "docs" / "project" / "maintainers" / "plans" / "UNIFIED_CONTEXT_LIFECYCLE.md"
+_UCL_ADR = _REPO_ROOT / "docs" / "project" / "technical" / "adr" / "entries" / "2026-08-01" / "ADR-UCL-001.md"
 
 _CANONICAL_STATUS_LABELS = (
     "IMPLEMENTED",
@@ -288,8 +256,7 @@ def _assert_required_ucl_statuses(normalized: str) -> None:
     assert token10e, "TOKEN-10E-1 status must be present"
     assert (
         ("accepted" in token10e and "closed" in token10e)
-        or
-        "ready for review" in token10e
+        or "ready for review" in token10e
         or "ready_for_review" in token10e
         or "blocked" in token10e
     ), "TOKEN-10E-1 must be ready for review or blocked"
@@ -338,10 +305,7 @@ def test_token_10e_canonical_documents_are_ready_for_independent_acceptance() ->
         assert _TOKEN_10E_CLOSEOUT_READY.search(normalized)
         assert "token-10e-closeout-1 not started" not in normalized
         assert "independent github audit" in normalized
-        assert (
-            "token-10e implementation complete" in normalized
-            or "token-10e is implementation complete" in normalized
-        )
+        assert "token-10e implementation complete" in normalized or "token-10e is implementation complete" in normalized
 
         stale_phrases = (
             "token-10e-4 readyforreview",
@@ -354,30 +318,19 @@ def test_token_10e_canonical_documents_are_ready_for_independent_acceptance() ->
 
 
 def test_detailed_ucl_statuses_remain_in_canonical_documents() -> None:
-    canonical_text = "\n".join(
-        _read_public_doc(path) for path in _UCL_CANONICAL_STATUS_SURFACES
-    )
+    canonical_text = "\n".join(_read_public_doc(path) for path in _UCL_CANONICAL_STATUS_SURFACES)
     _assert_required_ucl_statuses(_normalize_public_text(canonical_text))
 
 
 def test_token_10e_closeout_status_guard_rejects_unrelated_statuses() -> None:
     assert not _TOKEN_10E_CLOSEOUT_READY.search(
-        _normalize_public_text(
-            "TOKEN-10E-CLOSEOUT-1 BLOCKED\n"
-            "TOKEN-10F READY_FOR_REVIEW"
-        )
+        _normalize_public_text("TOKEN-10E-CLOSEOUT-1 BLOCKED\nTOKEN-10F READY_FOR_REVIEW")
     )
     assert not _TOKEN_10E_CLOSEOUT_READY.search(
-        _normalize_public_text(
-            "TOKEN-10E-CLOSEOUT-1 NOT STARTED\n"
-            "TOKEN-10E implementation complete / READY_FOR_REVIEW"
-        )
+        _normalize_public_text("TOKEN-10E-CLOSEOUT-1 NOT STARTED\nTOKEN-10E implementation complete / READY_FOR_REVIEW")
     )
     assert _TOKEN_10E_CLOSEOUT_READY.search(
-        _normalize_public_text(
-            "TOKEN-10E-CLOSEOUT-1 READY_FOR_REVIEW\n"
-            "TOKEN-10F PLANNED"
-        )
+        _normalize_public_text("TOKEN-10E-CLOSEOUT-1 READY_FOR_REVIEW\nTOKEN-10F PLANNED")
     )
 
 
@@ -390,11 +343,7 @@ def test_claims_distinguish_bounded_implementation_from_complete_behavior() -> N
     )
     assert "explicit/default-off operation" in content
 
-    bounded_scope = content[
-        content.index("this does not establish") : content.index(
-            "detailed implementation phases"
-        )
-    ]
+    bounded_scope = content[content.index("this does not establish") : content.index("detailed implementation phases")]
     for limitation in (
         "live provider-wide behavior",
         "rollback execution",
@@ -417,9 +366,7 @@ def test_claims_distinguish_bounded_implementation_from_complete_behavior() -> N
     )
     assert "plan/TOKEN_OPTIMIZATION.md" in raw_content
     for pattern in current_status_patterns:
-        assert not re.search(pattern, claims_boundary), (
-            f"Claims document mirrors transient plan status: {pattern!r}"
-        )
+        assert not re.search(pattern, claims_boundary), f"Claims document mirrors transient plan status: {pattern!r}"
 
     forbidden_section = content[content.index("## forbidden wording") :]
     before_forbidden_section = content[: content.index("## forbidden wording")]
@@ -660,9 +607,7 @@ def test_token_optimization_section_810_rejects_direct_bypass_activation_flow() 
     section = _token_optimization_section_810()
     normalized = re.sub(r"\s+", " ", section.lower())
     for pattern in _BYPASS_FLOW_FORBIDDEN_PATTERNS:
-        assert not pattern.search(normalized), (
-            f"Forbidden bypass flow pattern: {pattern.pattern!r}"
-        )
+        assert not pattern.search(normalized), f"Forbidden bypass flow pattern: {pattern.pattern!r}"
 
 
 def test_ucl_architecture_documents_memory_session_activation_boundary() -> None:
@@ -876,16 +821,13 @@ def test_ucl_architecture_section_32_resolves_each_historical_mechanism(
 def test_ucl_architecture_context_manager_not_canonical_ucl() -> None:
     content = _read_public_doc(_UCL_ARCH)
     table_section = _historical_resolution_table_section(content)
-    context_manager_row = next(
-        line for line in table_section.splitlines() if "`ContextManager`" in line
-    )
+    context_manager_row = next(line for line in table_section.splitlines() if "`ContextManager`" in line)
     lowered = context_manager_row.lower()
     normalized = lowered.replace("_", "").replace("-", "")
     assert "canonicalucl" not in normalized
-    assert (
-        "model_presentation_only" in lowered.replace("-", "_")
-        or "legacy_compatibility_presentation" in lowered.replace("-", "_")
-    )
+    assert "model_presentation_only" in lowered.replace(
+        "-", "_"
+    ) or "legacy_compatibility_presentation" in lowered.replace("-", "_")
     assert "outside ucl-managed" in lowered
 
 
@@ -901,11 +843,7 @@ def test_generic_pipeline_components_are_not_canonical_ucl(
 ) -> None:
     content = _read_public_doc(_UCL_ARCH)
     table_section = _historical_resolution_table_section(content)
-    row = next(
-        line
-        for line in table_section.splitlines()
-        if marker in line
-    )
+    row = next(line for line in table_section.splitlines() if marker in line)
     normalized = row.lower().replace("_", "").replace("-", "")
 
     assert "separatetokenoptimizationpipeline" in normalized
@@ -925,12 +863,8 @@ def test_ucl_architecture_section_33_includes_history_summary_diag() -> None:
 def test_ucl_architecture_executor_distinction() -> None:
     arch = _read_public_doc(_UCL_ARCH)
     table_section = _historical_resolution_table_section(arch)
-    pipeline_row = next(
-        line for line in table_section.splitlines() if "Token Optimization pipeline" in line
-    )
-    assert "separate_token_optimization_pipeline" in pipeline_row.lower().replace(
-        "-", "_"
-    )
+    pipeline_row = next(line for line in table_section.splitlines() if "Token Optimization pipeline" in line)
+    assert "separate_token_optimization_pipeline" in pipeline_row.lower().replace("-", "_")
 
     section_33 = _extract_markdown_section(
         arch,
@@ -938,9 +872,7 @@ def test_ucl_architecture_executor_distinction() -> None:
         "**UCL-managed compile integrity fence:**",
     )
     executor_row = next(
-        line
-        for line in section_33.splitlines()
-        if line.strip().startswith("| `MessageSequenceArtifactExecutor`")
+        line for line in section_33.splitlines() if line.strip().startswith("| `MessageSequenceArtifactExecutor`")
     )
     assert "canonical_ucl" in executor_row.lower().replace("-", "_")
     assert "sole conversation-summary executor" in executor_row.lower()

@@ -10,11 +10,11 @@ import pkgutil
 from pathlib import Path
 
 import pytest
-
 from intergrax.autonomous_work.in_memory_repository import (
     InMemoryWorkerInstanceRepository,
 )
 from intergrax.autonomous_work.repository import WorkerInstanceRepository
+from intergrax.utils.attribute_access import optional
 
 pytestmark = pytest.mark.unit
 
@@ -33,7 +33,7 @@ def _module_source_paths(package_name: str) -> list[Path]:
     paths: list[Path] = []
     for module_info in pkgutil.walk_packages(package.__path__, package.__name__ + "."):
         module = importlib.import_module(module_info.name)
-        source_path = getattr(module, "__file__", None)
+        source_path = optional(module, "__file__", None)
         if source_path:
             paths.append(Path(source_path))
     return paths
@@ -53,9 +53,7 @@ def _repository_module_source_paths() -> list[Path]:
     return [
         *_repository_port_source_paths(),
         Path(importlib.import_module("intergrax.autonomous_work.lifecycle").__file__),
-        Path(
-            importlib.import_module("intergrax.autonomous_work.principal_binding_resolver").__file__
-        ),
+        Path(importlib.import_module("intergrax.autonomous_work.principal_binding_resolver").__file__),
     ]
 
 
@@ -154,9 +152,7 @@ def test_lifecycle_and_repository_ports_have_no_provider_dependencies() -> None:
 @pytest.mark.unit
 def test_in_memory_adapter_is_separate_from_contracts_package() -> None:
     contracts_module = importlib.import_module("intergrax.contracts.autonomous_work")
-    adapter_module = importlib.import_module(
-        "intergrax.autonomous_work.in_memory_repository"
-    )
+    adapter_module = importlib.import_module("intergrax.autonomous_work.in_memory_repository")
     assert contracts_module.__file__ is not None
     assert adapter_module.__file__ is not None
     contracts_root = Path(contracts_module.__file__).parent

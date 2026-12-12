@@ -8,8 +8,8 @@ import ast
 import inspect
 from pathlib import Path
 
+from intergrax import application_runtime_graph
 from intergrax.agent_distribution import runtime_graph_service
-from intergrax.applications._shared import application_runtime_graph
 from intergrax.runtime_graph_semantics import (
     format_agent_dependency_cycle,
     is_agent_distribution,
@@ -33,18 +33,14 @@ def test_shared_agent_distribution_classification_used_by_both() -> None:
     assert is_agent_distribution("intergrax-local-search-agent")
     assert is_agent_distribution("intergrax-assistant-agent")
     assert not is_agent_distribution("intergrax-demo-application")
-    assert application_runtime_graph.agent_dir_from_distribution(
-        "intergrax-local-search-agent"
-    ) == "local_search"
+    assert application_runtime_graph.agent_dir_from_distribution("intergrax-local-search-agent") == "local_search"
     assert runtime_graph_service.is_agent_distribution("intergrax-local-indexer-agent")
 
 
 def test_shared_application_tier_violation_classification_used_by_both() -> None:
     assert is_application_distribution("intergrax-demo-application")
     assert not is_application_distribution("intergrax-local-search-agent")
-    assert runtime_graph_service.is_application_distribution(
-        "intergrax-demo-application"
-    )
+    assert runtime_graph_service.is_application_distribution("intergrax-demo-application")
 
 
 def test_cycle_formatting_remains_equivalent() -> None:
@@ -59,9 +55,7 @@ def test_cycle_formatting_remains_equivalent() -> None:
 
 def test_neutral_module_has_no_forbidden_imports() -> None:
     repo = Path(__file__).resolve().parents[2]
-    source = (repo / "intergrax" / "runtime_graph_semantics.py").read_text(
-        encoding="utf-8-sig"
-    )
+    source = (repo / "intergrax" / "runtime_graph_semantics.py").read_text(encoding="utf-8-sig")
     tree = ast.parse(source)
     for node in ast.walk(tree):
         modules: list[str] = []

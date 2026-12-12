@@ -10,14 +10,19 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+
 from local_workspace_application.host.factory import create_local_workspace_backend_app
-from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
+from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
+from local_workspace_application.tests.lkw_test_composition import (
+    allow_client_named_tenants,
+    lkw_strict_host,  # noqa: F401
+    use_lkw_strict_composition,
+)
 from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("lkw_strict_host")]
 
 _PREFIX = "/v1/local_workspace"
 
@@ -37,6 +42,7 @@ def workspace_root(tmp_path: Path) -> Path:
 def api_client(
     workspace_root: Path,
     monkeypatch: pytest.MonkeyPatch,
+    otlp_loopback_endpoint: str,
 ):
     store = InMemoryDocumentStore()
     data_home = workspace_root.parent / "lkw-data"
@@ -44,7 +50,10 @@ def api_client(
     shadow_dir = workspace_root.parent / "shadow"
     for path in (data_home, sqlite_dir, shadow_dir):
         path.mkdir(parents=True, exist_ok=True)
-    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "inmemory")
+    use_lkw_strict_composition(monkeypatch)
+    monkeypatch.setenv("LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT", otlp_loopback_endpoint)
+    # No HTTP auth on this host: sync enqueue requires an explicitly configured originating principal.
+    monkeypatch.setenv("LOCAL_WORKSPACE_LOCAL_PRINCIPAL_ID", "lkw-test-operator")
     monkeypatch.setenv("INTERGRAX_ALLOWED_READ_ROOTS", str(workspace_root.resolve()))
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG", "true")
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG_INGEST", "true")
@@ -55,11 +64,14 @@ def api_client(
     monkeypatch.setenv("INTERGRAX_SHADOW_ROOT", str(shadow_dir))
     monkeypatch.delenv("INTERGRAX_MONGODB_URI", raising=False)
     monkeypatch.setattr(
-        "local_workspace_application.serving.workspace_routes.resolve_managed_workspace_document_store",
-        lambda document_store=None: store,
+        "local_workspace_application.workspaces.document_store_factory.resolve_managed_workspace_document_store",
+        lambda *args, **kwargs: store,
     )
     settings = LocalWorkspaceBackendSettings.from_env()
-    app = create_local_workspace_backend_app(registry_projection=build_lkw_test_registry_projection(settings), settings=settings)
+    app = create_local_workspace_backend_app(
+        registry_projection=build_lkw_test_registry_projection(settings), settings=settings
+    )
+    allow_client_named_tenants(app)
     with TestClient(app) as client:
         yield client, store, workspace_root
 
@@ -258,20 +270,14 @@ def test_sync_search_idempotency_and_workspace_isolation(api_client) -> None:
         json={"query": "payment obligations", "limit": 10},
     )
     assert semantic_a.status_code == 200, semantic_a.text
-    assert any(
-        item.get("file_name") == "invoice-alpha.txt"
-        for item in semantic_a.json()["results"]
-    )
+    assert any(item.get("file_name") == "invoice-alpha.txt" for item in semantic_a.json()["results"])
     semantic_b = client.post(
         f"{_PREFIX}/workspaces/{ws1['workspace_id']}/search",
         headers=_headers(tenant),
         json={"query": "outstanding invoices", "limit": 10},
     )
     assert semantic_b.status_code == 200, semantic_b.text
-    assert any(
-        item.get("file_name") == "payment-beta.txt"
-        for item in semantic_b.json()["results"]
-    )
+    assert any(item.get("file_name") == "payment-beta.txt" for item in semantic_b.json()["results"])
 
     second = client.post(
         f"{_PREFIX}/workspaces/{ws1['workspace_id']}/sources/{source['source_id']}/sync",
@@ -349,9 +355,7 @@ def test_local_folder_search_returns_verified_document_and_isolates_workspace(
         json={"query": marker, "limit": 10},
     )
     assert visible.status_code == 200, visible.text
-    matching = [
-        hit for hit in visible.json()["results"] if marker in hit["snippet"]
-    ]
+    matching = [hit for hit in visible.json()["results"] if marker in hit["snippet"]]
     assert matching, visible.json()
     hit = matching[0]
     assert hit["document_id"] == expected_ref.document_id

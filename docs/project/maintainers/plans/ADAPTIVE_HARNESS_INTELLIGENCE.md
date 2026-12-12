@@ -6,7 +6,7 @@
 
 > When implementing this layer, read **only** the architecture doc and **this plan hub** (`plan/satellites` satellites on demand).
 
-**Last updated:** 2026-06-22 - **AHI-ADAS-00** ADAS top-level + satellite implementation plans; **P2-ARCH-10** AHI governance boundary.
+**Last updated:** 2026-12-04 - W1-B05 documentation status reconciliation (no acceptance change). Previous: 2026-06-22 - **AHI-ADAS-00** ADAS top-level + satellite implementation plans; **P2-ARCH-10** AHI governance boundary.
 
 **Cross-feature - Token Optimization:** feature architecture [`features/architecture/TOKEN_OPTIMIZATION.md`](../../capabilities/architecture/TOKEN_OPTIMIZATION.md) · feature plan [`features/plan/TOKEN_OPTIMIZATION.md`](../../capabilities/plan/TOKEN_OPTIMIZATION.md). AHI may later consume token optimization telemetry to recommend budgets/profiles, but production auto-apply remains forbidden until governance and quality gates explicitly allow it.
 
@@ -100,10 +100,10 @@ ADAS extends AHI with a governed agent-candidate design loop (scaffold → stati
 | Phase | Purpose | Status |
 |-------|---------|--------|
 | **AHI-ADAS-00** | Documentation canon + ADR + top-level and satellite implementation plans | **Done** (2026-06-22) |
-| **AHI-ADAS-10** | Core contracts + candidate archive | Planned |
-| **AHI-ADAS-20** | Scaffold bridge + static gate | Planned |
-| **AHI-ADAS-30** | Candidate evaluation + utility scoring | Planned |
-| **AHI-ADAS-40** | Search controller + strategies | Planned |
+| **AHI-ADAS-10** | Core contracts + candidate archive | **Delivered (W1-B01-P LAB, configuration-only)** / qualification vs integration **separated** / W1-B01-D receipt **NOT_CLOSED** |
+| **AHI-ADAS-20** | Scaffold bridge + static gate | Partial (W1 LAB), not closed |
+| **AHI-ADAS-30** | Candidate evaluation + utility scoring | Partial (W1 LAB), not closed |
+| **AHI-ADAS-40** | Search controller + strategies | Partial (W1 LAB), not closed |
 | **AHI-ADAS-50** | Hooks and lifecycle events | Planned |
 | **AHI-ADAS-60** | Optional Tier-2 MAS agents | Planned |
 | **AHI-ADAS-70** | Shadow / canary / promotion bridge | Planned |

@@ -14,7 +14,6 @@ from intergrax.runtime.workspace.execution_port import WorkspaceExecutionPort
 from intergrax.tools.invocation_wiring import (
     ToolInvocationContext,
     ToolInvocationWiring,
-    ToolInvocationWiringResolver,
     ToolRegistrationWiringView,
 )
 from intergrax.tools.registry.runtime_bindings import RunTraceReaderBinding, TaskMemoryViewBinding
@@ -54,13 +53,9 @@ def build_uaep_invocation_wiring(exec_ctx: RuntimeExecutionContext) -> ToolInvoc
     run_budget = exec_ctx.metadata.get("run_budget")
     budget: RunBudget | None = run_budget if isinstance(run_budget, RunBudget) else None
     memory_view = exec_ctx.memory_view
-    memory: TaskMemoryViewBinding | None = (
-        memory_view if isinstance(memory_view, TaskMemoryViewBinding) else None
-    )
+    memory: TaskMemoryViewBinding | None = memory_view if isinstance(memory_view, TaskMemoryViewBinding) else None
     sandbox_raw = exec_ctx.metadata.get("sandbox_session")
-    sandbox: SandboxExecCapable | None = (
-        sandbox_raw if isinstance(sandbox_raw, SandboxExecCapable) else None
-    )
+    sandbox: SandboxExecCapable | None = sandbox_raw if isinstance(sandbox_raw, SandboxExecCapable) else None
     task_metadata: dict[str, str] | None = None
     request = exec_ctx.request
     if request is not None and request.metadata:

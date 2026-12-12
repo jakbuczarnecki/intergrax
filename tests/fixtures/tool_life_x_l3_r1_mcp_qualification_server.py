@@ -5,14 +5,18 @@
 from __future__ import annotations
 
 import os
-import socket
 import sys
 import time
 
-from fastmcp import FastMCP
-import uvicorn
-
 _MODE = os.environ.get("TOOL_LIFE_X_MCP_MODE", "ok")
+
+# The "unavailable" mode must exit before the import-heavy fastmcp/uvicorn load (8-21 s cold), so the
+# exit-code probe measures the exit path rather than dependency import time.
+if _MODE == "unavailable" and __name__ == "__main__":
+    sys.exit(2)
+
+from fastmcp import FastMCP  # noqa: E402
+from mcp_qualification_serving import serve_announcing_port  # noqa: E402
 
 mcp = FastMCP("tool-life-x-l3-r1")
 
@@ -46,13 +50,7 @@ def main() -> None:
     if _MODE == "never_ready":
         time.sleep(60_000)
         return
-    app = mcp.http_app(path="/")
-    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    sock.bind(("127.0.0.1", 0))
-    port = sock.getsockname()[1]
-    sock.close()
-    print(port, flush=True)
-    uvicorn.run(app, host="127.0.0.1", port=port, log_level="error")
+    serve_announcing_port(mcp.http_app(path="/"))
 
 
 if __name__ == "__main__":

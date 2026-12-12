@@ -1,0 +1,3 @@
+docs/project/architecture/CONTEXT_ENGINEERING.md:592:    tenant_id: str
+docs/project/architecture/PLATFORM_FOUNDATION.md:238:- HTTP/CLI serving layer (routes, auth, tenant config)
+docs/project/architecture/ORCHESTRATION.md:250:| Tenant / host concurrency | Cross-task fairness - host runtime (no global semaphore in W0) |

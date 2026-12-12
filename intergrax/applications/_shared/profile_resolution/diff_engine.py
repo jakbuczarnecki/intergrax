@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from enum import Enum
 from typing import Protocol
 
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
@@ -17,7 +18,6 @@ from intergrax.applications.contracts.profile_resolution.diff import (
 from intergrax.applications.contracts.profile_resolution.resolution import ProfileResolution
 from intergrax.applications.contracts.profile_resolution.revision import EffectiveProfileRevision
 from intergrax.tools.registry.factory import enabled_tool_ids_for_profile
-
 
 _COST_LIMIT_PATHS: tuple[tuple[str, str], ...] = (
     ("governance.cost.max_total_tokens", "max_total_tokens"),
@@ -44,7 +44,7 @@ class ProfileFieldDiffer(Protocol):
 def _encode_scalar(value: object | None) -> str | None:
     if value is None:
         return None
-    enum_value = getattr(value, "value", None)
+    enum_value = value.value if isinstance(value, Enum) else None
     if isinstance(enum_value, (str, int, float, bool)):
         return str(enum_value)
     return str(value)
@@ -56,9 +56,7 @@ def _decision_index_for_path(
 ) -> tuple[ProfileDiffProvenanceRef, ...]:
     refs: list[ProfileDiffProvenanceRef] = []
     for index, decision in enumerate(resolution.decisions):
-        if decision.path == path or decision.path.startswith(f"{path}.") or path.startswith(
-            f"{decision.path}."
-        ):
+        if decision.path == path or decision.path.startswith(f"{path}.") or path.startswith(f"{decision.path}."):
             refs.append(ProfileDiffProvenanceRef(path=decision.path, decision_index=index))
     return tuple(refs)
 
@@ -97,8 +95,10 @@ def _diff_llm_provider(
     current = after.llm_profile.provider if after.llm_profile is not None else None
     if previous == current:
         return None
-    kind = ProfileDiffChangeKind.ADDED if previous is None else (
-        ProfileDiffChangeKind.REMOVED if current is None else ProfileDiffChangeKind.CHANGED
+    kind = (
+        ProfileDiffChangeKind.ADDED
+        if previous is None
+        else (ProfileDiffChangeKind.REMOVED if current is None else ProfileDiffChangeKind.CHANGED)
     )
     return ProfileDiffEntry(
         path=path,
@@ -122,8 +122,10 @@ def _diff_llm_model(
     current = after.llm_profile.model if after.llm_profile is not None else None
     if previous == current:
         return None
-    kind = ProfileDiffChangeKind.ADDED if previous is None else (
-        ProfileDiffChangeKind.REMOVED if current is None else ProfileDiffChangeKind.CHANGED
+    kind = (
+        ProfileDiffChangeKind.ADDED
+        if previous is None
+        else (ProfileDiffChangeKind.REMOVED if current is None else ProfileDiffChangeKind.CHANGED)
     )
     return ProfileDiffEntry(
         path=path,
@@ -188,8 +190,8 @@ def _diff_cost_limit(
     before_resolution: ProfileResolution,
     after_resolution: ProfileResolution,
 ) -> ProfileDiffEntry | None:
-    previous = getattr(before_cost, field_name)
-    current = getattr(after_cost, field_name)
+    previous = dict(before_cost)[field_name]
+    current = dict(after_cost)[field_name]
     if previous == current:
         return None
     if previous is None and current is not None:

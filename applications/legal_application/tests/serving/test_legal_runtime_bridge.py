@@ -4,10 +4,9 @@
 
 from __future__ import annotations
 
-from legal_application.serving.runtime_bridge import LegalApiV1RuntimeMapper
-from legal_application.serving.schemas import LegalChatRequestV1
-from intergrax.fastapi_core.context import RequestContext
+import pytest
 from intergrax.contracts.execution_identity import RunId, TaskId
+from intergrax.fastapi_core.context import RequestContext
 from intergrax.runtime.nexus.responses.response_schema import (
     RouteInfo,
     RuntimeAnswer,
@@ -15,7 +14,8 @@ from intergrax.runtime.nexus.responses.response_schema import (
     StopReason,
 )
 
-import pytest
+from legal_application.serving.runtime_bridge import LegalApiV1RuntimeMapper
+from legal_application.serving.schemas import LegalChatRequestV1
 
 pytestmark = pytest.mark.unit
 
@@ -79,9 +79,7 @@ def test_runtime_answer_maps_to_legal_response_without_trace() -> None:
         stats=RuntimeStats(total_tokens=10, input_tokens=4, output_tokens=6),
         trace_events=[],
     )
-    out = LegalApiV1RuntimeMapper().to_legal_chat_response(
-        answer, http_context=ctx, include_trace=False
-    )
+    out = LegalApiV1RuntimeMapper().to_legal_chat_response(answer, http_context=ctx, include_trace=False)
     assert out.request_id == "req-2"
     assert out.run_id == "run-xyz"
     assert out.answer == "Done"

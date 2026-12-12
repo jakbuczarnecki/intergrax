@@ -13,11 +13,11 @@ import threading
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
-from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.contracts.execution_bound_catalog_tool_invocation import (
     ExecutionBoundCatalogToolInvokeRequest,
 )
 from intergrax.contracts.tool_execution_outcome import ToolExecutionResult
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.integrations.contracts.identity_provider import (
     IdentityTenant,
     IdentityUser,

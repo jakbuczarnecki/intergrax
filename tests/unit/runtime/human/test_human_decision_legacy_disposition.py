@@ -7,17 +7,16 @@ from __future__ import annotations
 import json
 
 import pytest
-
-from intergrax.applications._shared.harness_principal import (
-    HarnessAuthenticatedPrincipal,
-    harness_principal_to_approver_evidence,
-)
 from intergrax.contracts.agent_run_enums import PrincipalType
+from intergrax.contracts.human_approver import HumanApproverEvidence, local_development_approver_evidence
 from intergrax.contracts.human_decision_legacy_disposition import (
     HumanDecisionLegacyDispositionStrategy,
     LegacyHumanDecisionProvenanceStatus,
 )
-from intergrax.contracts.human_approver import HumanApproverEvidence, local_development_approver_evidence
+from intergrax.http_auth.harness_principal import (
+    HarnessAuthenticatedPrincipal,
+    harness_principal_to_approver_evidence,
+)
 from intergrax.integrations.providers.relational_store.sqlite.human_decision_legacy import (
     assess_sqlite_human_decision_legacy_rows,
     list_sqlite_legacy_human_decision_archive_records,

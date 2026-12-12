@@ -1,0 +1,105 @@
+{
+  "schema_version": "evol_x_pcd_findings.v1",
+  "stage_id": "EVOL-X",
+  "ticket": "AFS-W2-05",
+  "delta_id": "PCD-04",
+  "audited_implementation_sha": "baeb1ba7c0fbb9a79b98c679d60cffb268a0b18d",
+  "base_sha": "3c4a641b3e48a13f437e830a0562e2a80b03aabb",
+  "auditor_session_id": "subagent:independent-quality-auditor:PCD-04",
+  "auditor_agent_id": "independent-quality-auditor",
+  "not_certification": true,
+  "overall_verdict": "PASS_SCOPED",
+  "path_verdicts": [
+    {
+      "path": "testing_support/change_safety/discovery/closed_world.py",
+      "audited_sha": "baeb1ba7c0fbb9a79b98c679d60cffb268a0b18d",
+      "blob": "5a6b48ae114e6d4afa03a042ad5918eb198b7f34",
+      "verdict": "PASS_SCOPED",
+      "basis": "Changed since PCD-01 (blob fea1b9b3) only in forbidden_tier_import_rule, by 5667643568726b9f9db20d2bb6f3b1b202d839a6. The narrowed Tier-0/1 agents-import branch still reports every top-level agents import probed; it stops reporting intergrax.agents, which is Tier-0 by path."
+    },
+    {
+      "path": "testing_support/change_safety/discovery/closed_world_gates.py",
+      "audited_sha": "baeb1ba7c0fbb9a79b98c679d60cffb268a0b18d",
+      "blob": "934b38433828476e2b0d2ecf64dd9c5616154904",
+      "verdict": "PASS",
+      "basis": "Byte-identical to ae71b803f (PCD-01). Against the base the change is additive: run_cw11, run_cw12, run_tier_closed_world_gates and three imports."
+    },
+    {
+      "path": "tests/qualification/evol_x/data/exclusion_register_cw12_baseline.v1.json",
+      "audited_sha": "baeb1ba7c0fbb9a79b98c679d60cffb268a0b18d",
+      "blob": "e7e15ee280c2c0d8492fa8cb3b9853900ed99aa8",
+      "verdict": "PASS",
+      "basis": "Byte-identical to ae71b803f (PCD-01). Its ids X-01..X-05 equal the ACCEPTED ids of the exclusion register at the base, and that register is byte-identical at the audited SHA."
+    }
+  ],
+  "summary": {
+    "PROVEN_ARCHITECTURAL_DEFECT": 0,
+    "IN_SCOPE_BLOCKER": 0,
+    "blocking_for_scoped_pass": 0
+  },
+  "findings": [
+    {
+      "id": "PCD4-F01",
+      "severity": "INFO",
+      "class": "OBSERVATION",
+      "area": "tier rule",
+      "title": "The delta narrows forbidden_tier_import_rule and does not weaken the tier boundary",
+      "summary": "Old and new rule differ only for tier0/tier1 sources and targets starting with intergrax.agents. On the live tree the old rule gives 228 findings and the new rule 44; all 184 removed findings are agents-import with target intergrax.agents[.*] (131 tier0, 53 tier1 sources); none is added. intergrax/ imports of top-level agents: 0 on the live tree, and each static probe form is still FORBIDDEN_TIER_IMPORT.",
+      "disposition": "NO_ACTION"
+    },
+    {
+      "id": "PCD4-F02",
+      "severity": "LOW",
+      "class": "SCOPED_LIMITATION",
+      "area": "CW-11 live tree",
+      "title": "CW-11 is red on the live tree with 44 applications-import findings and has no CI caller",
+      "summary": "scripts/maintenance/check_closed_world_tier_gate.py exits 1 with CW-11 findings=44, all FORBIDDEN_TIER_IMPORT applications-import; CW-12 passes. This is outside the delta and recorded as open under FIND-AF2-01. No Python, YAML or TOML file calls the checker, so the gate does not block new violations today.",
+      "disposition": "ACCEPTED_LIMITATION"
+    },
+    {
+      "id": "PCD4-F03",
+      "severity": "LOW",
+      "class": "TEST_COVERAGE",
+      "area": "tier rule tests",
+      "title": "No committed inventory-level negative test for an intergrax/ module importing top-level agents",
+      "summary": "tests/unit/architecture/test_closed_world_tier_gate.py covers the agents branch only through direct calls of forbidden_tier_import_rule; its fixture tree has an applications violation and no agents violation. The end-to-end case was shown by the auditor probe in test_matrix.txt only.",
+      "disposition": "ACCEPTED_LIMITATION"
+    },
+    {
+      "id": "PCD4-F04",
+      "severity": "INFO",
+      "class": "RESIDUAL",
+      "area": "tier rule scanner",
+      "title": "A dynamic import with a computed module name is not resolved to a tier finding",
+      "summary": "The static scanner records non-literal importlib arguments as dyn_unknown and the tier report does not read them. A literal importlib.import_module('agents...') was reported. Behaviour not changed by this delta; computed names were not probed, this is by reading extractors.scan_source.",
+      "disposition": "NO_ACTION"
+    },
+    {
+      "id": "PCD4-F05",
+      "severity": "LOW",
+      "class": "SCOPED_LIMITATION",
+      "area": "CW-12",
+      "title": "PCD-F02 still holds: CW-12 detects new ACCEPTED exclusion ids, not widened patterns",
+      "summary": "detect_forbidden_exclusion_expansion compares ids only. Unchanged since PCD-01; the live exclusion register is byte-identical to the base.",
+      "disposition": "ACCEPTED_LIMITATION"
+    },
+    {
+      "id": "PCD4-F06",
+      "severity": "LOW",
+      "class": "PROCESS",
+      "area": "publication",
+      "title": "Handoff attestation, publication, certifier disposition and register replacement are open",
+      "summary": "The handoff record carries unticked boxes and no approval line, so the A-11 lane fails closed on it. After it is attested its bytes change: the EVIDENCE_INDEX.json entry for it written by this auditor must be regenerated before the register entry binds the index. The PCD-04 register entry must replace the PCD-01 entry, otherwise the three paths are covered twice. This audit is void if one of the three paths changes on development before merge.",
+      "disposition": "OPEN_PROCESS_STEP"
+    },
+    {
+      "id": "PCD4-F07",
+      "severity": "INFO",
+      "class": "RESIDUAL",
+      "area": "independence",
+      "title": "Session identities are process_enforced; an earlier static pass by another auditor exists and was not read",
+      "summary": "This auditor was dispatched as a sub-agent by an orchestrating session and implemented none of the delta. The dispatch brief states that another auditor's first static pass returned CONDITIONAL for lack of a shell; that report was not read, edited or reused.",
+      "disposition": "ACCEPTED_LIMITATION"
+    }
+  ]
+}

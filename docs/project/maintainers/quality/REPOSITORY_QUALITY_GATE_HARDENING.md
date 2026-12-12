@@ -25,7 +25,7 @@ uv run pytest tests/unit --collect-only -q
 # Expect: 0 collection errors
 
 uv run pytest tests/unit -m "gate and not no_ci" -q --tb=line
-# Deterministic quality gate subset
+# Deterministic quality gate subset (Operator mode only; CI runs it on the head SHA)
 ```
 
 Architecture guards:

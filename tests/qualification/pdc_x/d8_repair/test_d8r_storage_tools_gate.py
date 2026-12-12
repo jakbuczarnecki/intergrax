@@ -126,4 +126,6 @@ def test_each_raw_tool_calls_the_guard_first() -> None:
     for name in ("storage_get", "storage_put", "storage_delete", "storage_exists"):
         first = functions[name].body[0]
         assert isinstance(first, ast.Expr) and isinstance(first.value, ast.Call), name
-        assert getattr(first.value.func, "id", "") == "_refuse_governed_content_key", name
+        assert (
+            first.value.func.id if isinstance(first.value.func, ast.Name) else ""
+        ) == "_refuse_governed_content_key", name

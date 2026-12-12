@@ -9,6 +9,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Final
 
+from intergrax.utils.attribute_access import optional
+
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
 # Closed-world production boundary (operator inventory — no repo-wide scan).
@@ -318,14 +320,14 @@ def _call_resolves_to_create_governed_contractor_process_app(
 
 def _walk_statement_list(stmts: list[ast.stmt]):
     for stmt in stmts:
-        for node in ast.walk(stmt):
+        for node in ast.walk(stmt):  # noqa: UP028
             yield node
 
 
 def _last_lineno_in_statement_list(stmts: list[ast.stmt]) -> int:
     last = 0
     for node in _walk_statement_list(stmts):
-        lineno = getattr(node, "lineno", None)
+        lineno = optional(node, "lineno", None)
         if lineno:
             last = max(last, lineno)
     return last
@@ -370,19 +372,17 @@ def validate_strict_asgi_admission_structure(
     process_calls = [
         node
         for node in ast.walk(fnode)
-        if isinstance(node, ast.Call)
-        and _call_resolves_to_create_governed_contractor_process_app(node, imports)
+        if isinstance(node, ast.Call) and _call_resolves_to_create_governed_contractor_process_app(node, imports)
     ]
     if not process_calls:
         errors.append(
-            "P1-G05: strict ASGI factory must call create_governed_contractor_process_app "
-            "after admission",
+            "P1-G05: strict ASGI factory must call create_governed_contractor_process_app after admission",
         )
     if guards:
         primary_guard = min(guards, key=lambda node: node.lineno or 0)
         guard_floor = _last_lineno_in_statement_list(primary_guard.body)
         for call in process_calls:
-            lineno = getattr(call, "lineno", None)
+            lineno = optional(call, "lineno", None)
             if lineno is not None and lineno <= guard_floor:
                 errors.append(
                     "P1-G05: create_governed_contractor_process_app must not run before "
@@ -400,8 +400,7 @@ def validate_strict_asgi_admission_structure(
                 imports,
             ):
                 errors.append(
-                    "P1-G05: create_governed_contractor_process_app must not run on "
-                    "not-ready failure path",
+                    "P1-G05: create_governed_contractor_process_app must not run on not-ready failure path",
                 )
     return errors
 
@@ -618,8 +617,7 @@ def validate_profile_v1_strict_startup_structure(
         "load_validate_and_admit_single_node_production_profile_v1_from_env",
     ):
         errors.append(
-            "P1-PV1: profile v1 opener must call "
-            "load_validate_and_admit_single_node_production_profile_v1_from_env",
+            "P1-PV1: profile v1 opener must call load_validate_and_admit_single_node_production_profile_v1_from_env",
         )
     if not _function_calls_matching_suffix(fnode, imports, "open_gca_strict_production_serving_session"):
         errors.append(
@@ -665,8 +663,7 @@ def assert_profile_v1_startup_chain_opener(index: dict[str, _ModuleRecord] | Non
         "open_strict_production_serving_session",
     ):
         raise AssertionError(
-            "P1-PV1: open_gca_strict_production_serving_session must call "
-            "open_strict_production_serving_session",
+            "P1-PV1: open_gca_strict_production_serving_session must call open_strict_production_serving_session",
         )
 
 
@@ -698,8 +695,7 @@ def assert_startup_chain_opener(index: dict[str, _ModuleRecord] | None = None) -
                 found = True
     if not found:
         raise AssertionError(
-            "P1-G01: open_strict_production_serving_session must call "
-            "open_production_process_lifecycle",
+            "P1-G01: open_strict_production_serving_session must call open_production_process_lifecycle",
         )
 
 
@@ -719,9 +715,7 @@ def production_lifecycle_rejection_import_is_guard_only() -> None:
         for n in ast.walk(reject)
         if isinstance(n, ast.Call)
         and not _is_isinstance_guard(n, imports)
-        and (
-            _call_target_qualifier(n, imports) or ""
-        ).endswith("FakeInMemoryRuntimeDeploymentAdapter")
+        and (_call_target_qualifier(n, imports) or "").endswith("FakeInMemoryRuntimeDeploymentAdapter")
     ]
     assert not fake_calls, "reject helper must not instantiate FakeInMemoryRuntimeDeploymentAdapter"
 

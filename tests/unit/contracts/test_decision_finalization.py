@@ -1,12 +1,10 @@
 # © Artur Czarnecki. All rights reserved.
 
-from pathlib import Path
-
 from dataclasses import FrozenInstanceError, dataclass, fields
+from pathlib import Path
 from typing import get_type_hints
 
 import pytest
-
 from intergrax.contracts.decision_finalization import (
     DecisionFinalizationConflictError,
     DecisionFinalizationKey,
@@ -32,7 +30,6 @@ from intergrax.contracts.decision_record import (
     DecisionArtifact,
     DecisionVersionLineage,
     decision_lineage_ref,
-    decision_version_lineage,
     validate_decision_artifact_kind,
     validate_decision_branch_id,
 )
@@ -545,7 +542,7 @@ def test_accepted_same_version_different_branch_lineage_conflict() -> None:
 def test_finalization_key_is_immutable() -> None:
     key = decision_finalization_key(_identity())
     with pytest.raises(FrozenInstanceError):
-        setattr(key, "tenant_id", "tenant-b")
+        key.tenant_id = "tenant-b"
 
 
 @pytest.mark.unit
@@ -553,7 +550,7 @@ def test_finalization_key_is_immutable() -> None:
 def test_guard_state_is_immutable() -> None:
     guard = _guard_for_identity(_identity())
     with pytest.raises(FrozenInstanceError):
-        setattr(guard, "authoritative_outcome", _accepted())
+        guard.authoritative_outcome = _accepted()
 
 
 @pytest.mark.unit
@@ -563,7 +560,7 @@ def test_guard_result_is_immutable() -> None:
     guard = _guard_for_identity(accepted.identity)
     result = guard_decision_finalization(guard, accepted)
     with pytest.raises(FrozenInstanceError):
-        setattr(result, "disposition", DecisionFinalizeDisposition.IDEMPOTENT_REPLAY)
+        result.disposition = DecisionFinalizeDisposition.IDEMPOTENT_REPLAY
 
 
 @pytest.mark.unit

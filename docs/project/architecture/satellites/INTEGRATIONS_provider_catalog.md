@@ -15,20 +15,20 @@ The **Integration Library** (`intergrax/integrations`) is Intergrax’s modular 
 
 | Document | Purpose |
 |----------|---------|
-| [`guides/SYSTEM_INVARIANTS.md`](../guides/SYSTEM_INVARIANTS.md) | Cross-layer tool/integration invariants |
-| [`architecture/TOOLS.md`](TOOLS.md) | Agent-facing tools that compose these integrations |
-| [`architecture/SKILLS.md`](SKILLS.md) | Declarative tool composition packs |
-| [`architecture/NEXUS_EXECUTION_FLOW.md`](NEXUS_EXECUTION_FLOW.md) | Graph / routing / HITL / retries |
-| [`architecture/UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) | UnifiedTaskRunner execution spine |
-| [`architecture/TIER3_APPLICATION_ENVIRONMENT.md`](TIER3_APPLICATION_ENVIRONMENT.md) | Application profile and intake wiring |
+| [`guides/SYSTEM_INVARIANTS.md`](../../technical/guides/SYSTEM_INVARIANTS.md) | Cross-layer tool/integration invariants |
+| [`architecture/TOOLS.md`](../TOOLS.md) | Agent-facing tools that compose these integrations |
+| [`architecture/SKILLS.md`](../SKILLS.md) | Declarative tool composition packs |
+| [`architecture/NEXUS_EXECUTION_FLOW.md`](../NEXUS_EXECUTION_FLOW.md) | Graph / routing / HITL / retries |
+| [`architecture/UNIFIED_EXECUTION_RUNTIME.md`](../UNIFIED_EXECUTION_RUNTIME.md) | UnifiedTaskRunner execution spine |
+| [`architecture/TIER3_APPLICATION_ENVIRONMENT.md`](../TIER3_APPLICATION_ENVIRONMENT.md) | Application profile and intake wiring |
 | [intergrax_runtime_architecture.md](../intergrax_runtime_architecture.md) §7.1 | Architecture canon - tiers, contracts, registry rules |
-| [plan/INTEGRATIONS.md](../plan/INTEGRATIONS.md) | Phase status, backlog, delivery workflow |
-| [guides/AGENT_CREATION_GUIDE.md](../guides/AGENT_CREATION_GUIDE.md) Appendix E | How agents vs applications use integrations |
-| [architecture/RAG.md](RAG.md) | RAG retrieval engine (consumes integration slugs) |
+| [plan/INTEGRATIONS.md](../../maintainers/plans/INTEGRATIONS.md) | Phase status, backlog, delivery workflow |
+| [guides/AGENT_CREATION_GUIDE.md](../../technical/guides/AGENT_CREATION_GUIDE.md) Appendix E | How agents vs applications use integrations |
+| [architecture/RAG.md](../RAG.md) | RAG retrieval engine (consumes integration slugs) |
 | Per-provider guides | `intergrax/integrations/providers/<category>/<slug>/USAGE.md` |
-| [../infra/README.md](../infra/README.md) | **Local Docker infrastructure** - compose profiles, manage scripts |
-| [../infra/PORTS.md](../infra/PORTS.md) | Host port matrix for integration tests |
-| [guides/HARNESS_ENVIRONMENT.md](guides/HARNESS_ENVIRONMENT.md) | Lab harness stack, OTLP, verification |
+| [../infra/README.md](../../../../infra/README.md) | **Local Docker infrastructure** - compose profiles, manage scripts |
+| [../infra/PORTS.md](../../../../infra/PORTS.md) | Host port matrix for integration tests |
+| [guides/HARNESS_ENVIRONMENT.md](../../technical/guides/HARNESS_ENVIRONMENT.md) | Lab harness stack, OTLP, verification |
 
 ---
 
@@ -56,7 +56,7 @@ Other slugs remain **`beta`** unless promoted explicitly. Do not mark all 194 pr
 
 ### M.6 P5 - Harness integration depth (Done - 33/34)
 
-**Register:** [intergrax_runtime_architecture.md - M.6 P5](../plan/INTEGRATIONS.md#m6-p5--harness-integration-depth-done--3334) · Band **2ab**
+**Register:** [intergrax_runtime_architecture.md - M.6 P5](../../maintainers/plans/INTEGRATIONS.md#m6-p5--harness-integration-depth-done--3334) · Band **2ab**
 
 | Wave | Focus | Status |
 |------|--------|--------|
@@ -69,11 +69,11 @@ Other slugs remain **`beta`** unless promoted explicitly. Do not mark all 194 pr
 
 **Tier-3 presets (P5):** `harness_metrics_stack()`, `harness_eval_stack()`, `harness_async_stack()`, `harness_ci_stack()` - CLI: `intergrax integrations-pick harness_metrics|harness_eval|harness_async|harness_ci`.
 
-**Deferred:** `trivy` - absorbed into **M.6 P6** [M-P6.1](../plan/INTEGRATIONS.md#m6-p6--master-register-32-slugs) (`security_scanner` / **M-P6-CAT.1**).
+**Deferred:** `trivy` - absorbed into **M.6 P6** [M-P6.1](../../maintainers/plans/INTEGRATIONS.md#m6-p6--master-register-32-slugs) (`security_scanner` / **M-P6-CAT.1**).
 
 ### M.6 P6 - Harness integration expansion (Done - 32/32)
 
-**Register:** [intergrax_runtime_architecture.md - M.6 P6](../plan/INTEGRATIONS.md#m6-p6--harness-integration-expansion-planned) · Band **2ac** · Queue **[§6.1y](../plan/INTEGRATIONS.md#61y-harness-implementation-queue--integration-expansion-m6-p6-done)**
+**Register:** [intergrax_runtime_architecture.md - M.6 P6](../../maintainers/plans/INTEGRATIONS.md#m6-p6--harness-integration-expansion-planned) · Band **2ac** · Queue **[§6.1y](../../maintainers/plans/INTEGRATIONS.md#61y-harness-implementation-queue--integration-expansion-m6-p6-done)**
 
 | Wave | Focus | Slugs | Status |
 |------|--------|-------|--------|
@@ -88,7 +88,7 @@ Other slugs remain **`beta`** unless promoted explicitly. Do not mark all 194 pr
 
 **New categories (9):** `security_scanner`, `sandbox_host`, `identity_provider`, `speech_provider`, `workflow_orchestrator`, `vision_serving`, `ml_inference_host`, `billing_meter`, `crm`.
 
-**Post-catalog wiring (M-P6-WIRE):** `wire_integration_tool_context()` resolves P6 slots into `ToolWiringContext`; `extend_tool_profile_for_integration()` auto-enables `security.scan`, `workflow.*`, and `sandbox.exec` when matching categories are configured. Speech catalog slugs bridge to Tier-0 speech tools via `IntegrationSpeechAdapter` + `SpeechProviderBackend` ([ADR-MOD-001](../adr/entries/2026-06-19/ADR-MOD-001.md) - slug identity; enum path removed under MOD-SPEECH-ARCH).
+**Post-catalog wiring (M-P6-WIRE):** `wire_integration_tool_context()` resolves P6 slots into `ToolWiringContext`; `extend_tool_profile_for_integration()` auto-enables `security.scan`, `workflow.*`, and `sandbox.exec` when matching categories are configured. Speech catalog slugs bridge to Tier-0 speech tools via `IntegrationSpeechAdapter` + `SpeechProviderBackend` ([ADR-MOD-001](../../technical/adr/entries/2026-06-19/ADR-MOD-001.md) - slug identity; enum path removed under MOD-SPEECH-ARCH).
 
 ### Speech provider (`speech_provider`) - canonical tool path
 
@@ -101,7 +101,7 @@ Speech SaaS vendors follow the **open catalog** rules (§Open catalog below) - s
 | Tier-3 | `IntegrationProfile.speech_provider = <manifest /| plugin /| slug /| instance>` |
 | Tools | `wire_integration_tool_context()` → `IntegrationSpeechAdapter(provider_slug=…)` → `speech.synthesize` / `speech.transcribe` |
 
-**Do not** extend a platform `SpeechProvider` enum. **Do not** add vendor-specific branches in `wire_modality_extras()` when the integration slot is configured. Implementation paydown: [`plan/MODALITY.md`](../plan/MODALITY.md) MOD-SPEECH-ARCH.*.
+**Do not** extend a platform `SpeechProvider` enum. **Do not** add vendor-specific branches in `wire_modality_extras()` when the integration slot is configured. Implementation paydown: [`plan/MODALITY.md`](../../maintainers/plans/MODALITY.md) MOD-SPEECH-ARCH.*.
 
 **Delivered:** 32 STABLE slugs (`_shared/p7`) · 9 category contracts · 4 Tier-3 presets · `HARNESS_M6_P6_PROBE_SLUGS` · debug API `GET /debug/integrations/health?stack=m6_p6`.
 
@@ -109,7 +109,7 @@ Speech SaaS vendors follow the **open catalog** rules (§Open catalog below) - s
 
 ### M.7 P7 - Agent-developer integration expansion (Done - 18/18)
 
-**Register:** [plan/INTEGRATIONS.md - M.7 P7](../plan/INTEGRATIONS.md#m7-p7--agent-developer-integration-expansion-done--1818) · Band **2ad**
+**Register:** [plan/INTEGRATIONS.md - M.7 P7](../../maintainers/plans/INTEGRATIONS.md#m7-p7--agent-developer-integration-expansion-done--1818) · Band **2ad**
 
 | Wave | Focus | Slugs | Status |
 |------|--------|-------|--------|
@@ -137,7 +137,7 @@ cd infra/integration && ./manage.sh start p6       # keycloak + typesense + airf
 cd infra/integration && ./manage.sh start all      # full stack
 ```
 
-See [infra/PORTS.md](../infra/PORTS.md) for host ports (e.g. Redis `6379`, Qdrant `6333`, Neo4j Bolt `7687`, Weaviate `8080`, MinIO `9000`, Vault `8200`, ClickHouse HTTP `8123` / native `9002`).
+See [infra/PORTS.md](../../../../infra/PORTS.md) for host ports (e.g. Redis `6379`, Qdrant `6333`, Neo4j Bolt `7687`, Weaviate `8080`, MinIO `9000`, Vault `8200`, ClickHouse HTTP `8123` / native `9002`).
 
 **SaaS-only slugs** (no local container - use mocks or API keys): `slack`, `jira`, `confluence`, `google_cse`, `pinecone`, `cohere_rerank`, `sentry` (cloud), most `observability_backend` HTTP proxies unless self-hosted image is listed in infra.
 
@@ -210,7 +210,7 @@ Typed factories in `intergrax.integrations.registry.presets` - use in `Applicati
 
 CLI fragment helper: `uv run intergrax integrations pick postgres` (presets: `lab`, `legal`, `research`, `data`, `observability`, `harness_production`). See `intergrax/cli/integrations_pick.py`.
 
-See [guides/EXTENSION_AUTHOR_GUIDE.md](guides/EXTENSION_AUTHOR_GUIDE.md), `intergrax/integrations/examples/custom_memory_kv`, and `tests/unit/integrations/test_external_plugin.py`.
+See [guides/EXTENSION_AUTHOR_GUIDE.md](../../technical/guides/EXTENSION_AUTHOR_GUIDE.md), `intergrax/integrations/examples/custom_memory_kv`, and `tests/unit/integrations/test_external_plugin.py`.
 
 Scaffold a new provider tree: `python -m intergrax.scaffold new-integration <slug> --category <category>`.
 
@@ -246,7 +246,7 @@ IntegrationProfile  ──►  IntegrationRegistry.resolve(category)
                          passed into runtime / RAG / tools
 ```
 
-Agents consume integrations **through catalog tools** ([architecture/TOOLS.md](architecture/TOOLS.md)), not by importing provider adapters. Tier-3 may also pass resolved contracts into `ToolWiringContext` for tool handlers.
+Agents consume integrations **through catalog tools** ([architecture/TOOLS.md](../TOOLS.md)), not by importing provider adapters. Tier-3 may also pass resolved contracts into `ToolWiringContext` for tool handlers.
 
 **Example - declarative profile:**
 
@@ -379,7 +379,7 @@ All providers below are registered in `register_default_integrations()`.
 | `rerank_provider` | 2 | `cohere_rerank`, `jina_rerank` |
 | `browser_automation` | 5 | `playwright`, `firecrawl`, `selenium`, `browserbase`, `apify` |
 | `secrets_store` | 5 | `vault`, `aws_secrets_manager`, `azure_key_vault`, `gcp_secret_manager`, `doppler` |
-| `graph_store` | 3 (+3 planned) | **Shipped:** `neo4j`, `memgraph`, `falkordb` · **Planned (M-RAG.49–51 / H-INT-GRAPH):** `neptune`, `orientdb`, `arangodb` - see [`plan/RAG.md`](../plan/RAG.md) Phase M-RAG-GRAPH |
+| `graph_store` | 3 (+3 planned) | **Shipped:** `neo4j`, `memgraph`, `falkordb` · **Planned (M-RAG.49–51 / H-INT-GRAPH):** `neptune`, `orientdb`, `arangodb` - see [`plan/RAG.md`](../../maintainers/plans/RAG.md) Phase M-RAG-GRAPH |
 | `cloud_platform` | 4 | `aws`, `azure`, `gcp`, `kubernetes` |
 | `feature_flag` | 2 | `unleash`, `launchdarkly` |
 | `ci_cd` | 1 | `github_actions` |
@@ -506,7 +506,7 @@ None - all enum slugs in `FIELD_SLUGS` are registered except cloud-platform-only
 
 ## RAG engine (cross-reference)
 
-**Canonical domain pair:** [`architecture/RAG.md`](RAG.md) ↔ [`plan/RAG.md`](../plan/RAG.md) - retrieval orchestration, ingest, eval, M-RAG register.
+**Canonical domain pair:** [`architecture/RAG.md`](../RAG.md) ↔ [`plan/RAG.md`](../../maintainers/plans/RAG.md) - retrieval orchestration, ingest, eval, M-RAG register.
 
 This catalog doc covers **integration slugs** consumed by RAG (`vector_store`, `document_parser`, `rerank_provider`, `graph_store`). Do not duplicate engine canon here.
 
@@ -591,15 +591,17 @@ RAG bootstrap: `create_default_vectorstore_manager()` in `intergrax/rag/vectorst
 |------|--------|-----------------|------------|-------|
 | `slack` | stable | `create_slack_interaction_surface()` | `INTERGRAX_SLACK` | Inbound slash commands / events |
 | `teams` | stable | `create_teams_interaction_surface()` | `INTERGRAX_TEAMS` | Microsoft Teams activity intake |
-| `lab_json` | stable | `create_lab_json_interaction_surface()` | `INTERGRAX_LAB_JSON` | Laboratory JSON webhook intake |
-| `slash_command` | beta | `create_slash_command_interaction_surface()` | `INTERGRAX_SLASH_COMMAND` | Generic slash-command payloads (Slack/Teams/CLI) |
+| `lab_json` | stable | `LabJsonInteractionAdapter` (`intergrax/runtime/interactions/adapters/lab_json_adapter.py`; no `create_lab_json_interaction_surface()` factory exists) | `INTERGRAX_LAB_JSON` | Laboratory JSON webhook intake |
+| `slash_command` | beta | `SlashCommandInteractionAdapter` (`intergrax/runtime/interactions/adapters/slash_command_adapter.py`; no `create_slash_command_interaction_surface()` factory exists) | `INTERGRAX_SLASH_COMMAND` | Generic slash-command payloads (Slack/Teams/CLI) |
 
 | Provider | Usage guide |
 |----------|-------------|
 | `slack` | [USAGE.md](../../../../intergrax/integrations/providers/notification_channel/slack/USAGE.md) |
 | `teams` | [USAGE.md](../../../../intergrax/integrations/providers/notification_channel/teams/USAGE.md) |
-| `lab_json` | [USAGE.md](../intergrax/integrations/providers/interaction_surface/lab_json/USAGE.md) |
-| `slash_command` | [USAGE.md](../intergrax/integrations/providers/interaction_surface/slash_command/USAGE.md) |
+| `lab_json` | USAGE.md |
+| `slash_command` | USAGE.md |
+
+> Note: `lab_json` and `slash_command` are implemented as interaction adapters in `intergrax/runtime/interactions/adapters/` (`lab_json_adapter.py`, `slash_command_adapter.py`) and wired in `intergrax/runtime/interactions/factory.py`. There is no `intergrax/integrations/providers/interaction_surface/` package and no `USAGE.md` for them; the provider-directory layout and `USAGE.md` rows above are design history.
 
 ---
 
@@ -729,7 +731,7 @@ Alphabetical reference - all shipped integrations in one table.
 | `google_workspace` | `collaboration_suite` | beta | `create_google_workspace_collaboration_suite()` | [USAGE](../../../../intergrax/integrations/providers/collaboration_suite/google_workspace/USAGE.md) |
 | `jira` | `issue_tracker` | beta | `create_jira_issue_tracker()` | [USAGE](../../../../intergrax/integrations/providers/issue_tracker/jira/USAGE.md) |
 | `kafka` | `message_bus` | stable | `create_kafka_message_bus()` | [USAGE](../../../../intergrax/integrations/providers/message_bus/kafka/USAGE.md) |
-| `lab_json` | `interaction_surface` | stable | `create_lab_json_interaction_surface()` | [USAGE](../intergrax/integrations/providers/interaction_surface/lab_json/USAGE.md) |
+| `lab_json` | `interaction_surface` | stable | `LabJsonInteractionAdapter` (no `create_lab_json_interaction_surface()` factory exists) | USAGE |
 | `linear` | `issue_tracker` | beta | `create_linear_issue_tracker()` | [USAGE](../../../../intergrax/integrations/providers/issue_tracker/linear/USAGE.md) |
 | `log` | `notification_channel` | stable | `create_log_notification_channel()` | [USAGE](../../../../intergrax/integrations/providers/notification_channel/log/USAGE.md) |
 | `memcached` | `key_value_cache` | beta | `create_memcached_key_value_cache()` | [USAGE](../../../../intergrax/integrations/providers/key_value_cache/memcached/USAGE.md) |
@@ -835,7 +837,7 @@ uv run python scripts/docs/generate_integration_usage_docs.py
 
 ## 47. LLM guardrail integrations
 
-**Canon cross-refs:** UAEP guardrail catalog §42.11.6 · Policy bundle §42.11.4 · Middleware hooks §42.42 · Security defenses §42.45 · CVL [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md).
+**Canon cross-refs:** UAEP guardrail catalog §42.11.6 · Policy bundle §42.11.4 · Middleware hooks §42.42 · Security defenses §42.45 · CVL [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md).
 
 Third-party **guardrail engines** belong in the **Integration Library** - not in Tier-2 agents and not as parallel Nexus modules. Intergrax composes **native harness defenses** (`prompt_security`, `tool_security`, `PolicyEngine`, CVL L0) with **optional vendor backends** selected per Tier-3 host.
 
@@ -956,7 +958,7 @@ uv run pytest tests/unit/applications/test_guardrail_output_hooks.py -m gate -q
 python scripts/maintenance/check_harness_guardrail_wiring.py
 ```
 
-**Implementation tracker:** [`plan/INTEGRATIONS.md`](../plan/INTEGRATIONS.md) Phase **M.12** · UAEP doc Phase **GR-DOC**.
+**Implementation tracker:** [`plan/INTEGRATIONS.md`](../../maintainers/plans/INTEGRATIONS.md) Phase **M.12** · UAEP doc Phase **GR-DOC**.
 
 ---
 
@@ -964,8 +966,8 @@ python scripts/maintenance/check_harness_guardrail_wiring.py
 
 The **nginx / ingress controller** catalog slug is **not** owned by Integrations.
 Capacity ingress is documented and implemented under
-[`ELASTIC_CAPACITY_AND_SCALING.md`](ELASTIC_CAPACITY_AND_SCALING.md) (ECP-6.*).
-Decision: [ADR-SCALE-002](../adr/entries/2026-06-09/ADR-SCALE-002.md) - defer
+[`ELASTIC_CAPACITY_AND_SCALING.md`](../ELASTIC_CAPACITY_AND_SCALING.md) (ECP-6.*).
+Decision: [ADR-SCALE-002](../../technical/adr/entries/2026-06-09/ADR-SCALE-002.md) - defer
 standalone nginx slug; Kubernetes deployment path remains canonical.
 
 Integrations cross-ref only. Host authors enable ingress via ECP profiles and

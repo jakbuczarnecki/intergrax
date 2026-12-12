@@ -19,6 +19,7 @@ from intergrax.runtime.long_running.recurrence import (
 from intergrax.runtime.long_running.scheduled_resume import ScheduledResume
 from intergrax.runtime.long_running.scheduler import LongRunningScheduler
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
+from tests.qualification.pdc_x.d7._support import RecordingNotificationAdapter
 from tests.qualification.pdc_x.d7_repair._support import (
     FAR_FUTURE,
     T0,
@@ -57,6 +58,7 @@ def _build(executor, store: SQLiteTaskCheckpointStore):
         schedule_store=store,
         ledger=store,  # type: ignore[arg-type]
         owner_id="sched-s2",
+        notification_adapter=RecordingNotificationAdapter(),
         recurrence=RecurrenceMaterializer(store),
     )
 

@@ -5,7 +5,8 @@
 
 from __future__ import annotations
 
-from typing import Optional, Sequence
+from collections.abc import Sequence
+from typing import Protocol, runtime_checkable
 
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.contracts.tool_request import ToolRequest, ToolResponse, ToolResponseStatus
@@ -13,6 +14,12 @@ from intergrax.runtime.middleware.pipeline import MiddlewarePipeline
 from intergrax.runtime.nexus.tools.tool_gateway import RuntimeToolGateway
 from intergrax.runtime.nexus.tools.uaep_invocation_wiring import UAEPToolInvocationWiringResolver
 from intergrax.tools.invocation_wiring import ToolInvocationContext
+
+
+@runtime_checkable
+class _TenantScopedState(Protocol):
+    @property
+    def tenant_id(self) -> str: ...
 
 
 class BoundToolGateway:
@@ -27,9 +34,9 @@ class BoundToolGateway:
         self,
         exec_ctx: RuntimeExecutionContext,
         *,
-        allowed_tools: Optional[Sequence[str]] = None,
+        allowed_tools: Sequence[str] | None = None,
         trace_step: str = "UAEPToolGateway",
-        middleware: Optional[MiddlewarePipeline] = None,
+        middleware: MiddlewarePipeline | None = None,
     ) -> None:
         self._exec_ctx = exec_ctx
         self._allowed_tools = allowed_tools
@@ -50,7 +57,7 @@ class BoundToolGateway:
             step_id=request.step_id or self._trace_step,
             tool_id=request.tool_name,
             agent_id=request.agent_id,
-            tenant_id=getattr(state, "tenant_id", None),
+            tenant_id=state.tenant_id if isinstance(state, _TenantScopedState) else None,
             correlation_request_id=request.request_id,
             wiring_resolver=self._wiring_resolver,
         )

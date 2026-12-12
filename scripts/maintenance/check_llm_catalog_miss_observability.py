@@ -20,6 +20,7 @@ def main() -> int:
         "tests/unit/llm_adapters/test_catalog_miss_metrics.py",
         "tests/acceptance/llm_routing/test_catalog_miss_trace_e2e.py",
         "tests/acceptance/llm_routing/test_concurrent_catalog_miss_run_isolation.py",
+        "tests/unit/runtime/events/test_trace_bridge.py::test_trace_bridge_maps_llm_catalog_miss_schema",
         "-m",
         "gate and not no_ci",
         "-q",
@@ -36,7 +37,6 @@ def main() -> int:
             "intergrax/runtime/nexus/engine/runtime_state.py",
             "wire_catalog_miss_trace_sink(self.trace_event, run_id=self.run_id)",
         ),
-        ("intergrax/runtime/events/trace_bridge.py", "_CORE_LLM_CATALOG_MISS_SCHEMA"),
     )
     for rel_path, needle in required_snippets:
         text = (repo_root / rel_path).read_text(encoding="utf-8")

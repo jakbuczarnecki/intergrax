@@ -25,6 +25,7 @@ from intergrax.applications._shared.harness_host_orchestration_topology_wiring i
     HarnessHostOrchestrationTopologyReliabilityCompositionError,
 )
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
+from intergrax.applications._shared.integration_wiring import bootstrap_application_integration_catalog
 from intergrax.applications._shared.interaction_wiring import wire_interaction_intake_service
 from intergrax.applications._shared.notification_wiring import resolve_host_notification_adapter
 from intergrax.applications._shared.package_wiring import (
@@ -48,9 +49,11 @@ from intergrax.applications._shared.production_process_composition import (
     ProductionProcessComposition,
 )
 from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
+from intergrax.applications._shared.run_route_identity import fail_closed_identity_source
 from intergrax.applications._shared.serving_runtime_handoff import (
     validate_serving_runtime_handoff_against_projection_evidence,
 )
+from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
 from intergrax.applications._shared.strict_production_serving_execution_tenant_authority import (
     resolve_strict_production_serving_execution_tenant_binding,
 )
@@ -80,6 +83,7 @@ from intergrax.integrations.contracts.document_store import DocumentStore
 from intergrax.runtime.execution.continuation.durability_policy import (
     validate_execution_continuation_for_composition,
 )
+from intergrax.runtime.governance.service import GovernanceService
 from intergrax.runtime.interactions.router import create_interaction_intake_router
 from intergrax.runtime.observability.operator_wiring import (
     ObservabilityExportOperatorConfig,
@@ -112,6 +116,9 @@ from governed_contractor_application.host.strict_external_work_host_wiring impor
     attach_sanctioned_external_work_to_host_runtime,
     build_strict_external_work_host_session_resources,
 )
+from governed_contractor_application.host.strict_post_run_governance_composition import (
+    compose_strict_post_run_governance_from_settings,
+)
 from governed_contractor_application.host.strict_sanctioned_external_work_registry_projection import (
     reproject_registry_with_strict_sanctioned_external_work,
 )
@@ -122,6 +129,7 @@ from governed_contractor_application.manifest import build_governed_contractor_m
 from governed_contractor_application.serving.fastapi_router import mount_governed_contractor_routes
 
 
+@releases_resources_on_startup_failure
 def create_governed_contractor_backend_app(
     *,
     registry_projection: MaterializedRegistryProjection,
@@ -138,6 +146,10 @@ def create_governed_contractor_backend_app(
     observability_export: ObservabilityExportOperatorConfig | None = None,
 ) -> FastAPI:
     settings = settings or GovernedContractorBackendSettings.from_env()
+    bootstrap_application_integration_catalog(
+        integration_preset="full",
+        discover_entry_points=False,
+    )
     if (
         registry_projection is not None
         and process_composition is not None
@@ -230,6 +242,8 @@ def create_governed_contractor_backend_app(
             identity_source=settings.identity_source,
         )
     package_contract_authority = None
+    post_run_governance = None
+    post_run_trace_store = None
     if (
         strict_topology_reliability
         and resolved_host_runtime.external_work_integration is not None
@@ -283,6 +297,7 @@ def create_governed_contractor_backend_app(
         resolved_host_runtime = attach_sanctioned_external_work_to_host_runtime(
             resolved_host_runtime,
             operation_port=external_work_session_resources.operation_port,
+            production_runtime=external_work_session_resources.production_runtime,
         )
         serving_handoff = process_composition.serving_runtime_handoff
         if serving_handoff is None:
@@ -295,11 +310,29 @@ def create_governed_contractor_backend_app(
                 "strict governed contractor external work requires "
                 "ServingRuntimeHandoff.registry_projection_input_bundle",
             )
+        try:
+            post_run_governance, post_run_trace_store, trace_db_path = compose_strict_post_run_governance_from_settings(
+                settings,
+                tenant_id=execution_tenant_for_external_work,
+                trace_db_path=trace_db_path,
+            )
+        except ValueError as exc:
+            raise HarnessHostOrchestrationTopologyReliabilityCompositionError(str(exc)) from exc
+        # One authority: the strict agent runtime receives the very service the loop binding evaluates.
+        governance_service = post_run_governance.governance_service
+        if not isinstance(governance_service, GovernanceService):
+            raise HarnessHostOrchestrationTopologyReliabilityCompositionError(
+                "strict governed contractor external work requires a GovernanceService authority",
+            )
         registry_projection = reproject_registry_with_strict_sanctioned_external_work(
             projection_input,
             serving_handoff.runtime_agent_factory_resolver,
             host_runtime=resolved_host_runtime,
             manifest=manifest_for_runtime,
+            environment=env,
+            immutable_policy_bundle=settings.runtime_policy_bundle,
+            governance_service=governance_service,
+            trace_db_path=trace_db_path,
         )
     elif (
         strict_topology_reliability
@@ -344,6 +377,7 @@ def create_governed_contractor_backend_app(
         settings=settings,
         tenant_id=resolved_tenant_id,
         trace_db_path=trace_db_path,
+        trace_store=post_run_trace_store,
         runtime_events_db_path=runtime_events_db_path,
         checkpoints_db_path=checkpoints_db_path,
         registry_projection=registry_projection,
@@ -353,8 +387,9 @@ def create_governed_contractor_backend_app(
             resolved_host_runtime.decision_requirement_policy
             or default_governed_contractor_harness_orchestration_decision_requirement_policy()
         ),
-        runtime_policy_evaluator=resolve_production_runtime_policy_bundle_evaluator(
-            settings,
+        runtime_policy_evaluator=(
+            resolved_host_runtime.runtime_policy_evaluator
+            or resolve_production_runtime_policy_bundle_evaluator(settings)
         ),
         active_execution_task_scope=resolved_host_runtime.active_execution_task_scope,
         execution_continuation_state_store=resolved_execution_continuation_state_store,
@@ -371,6 +406,8 @@ def create_governed_contractor_backend_app(
         strict_production_serving_execution_tenant_binding=strict_serving_tenant_binding,
         notification_adapter=host_notification_adapter,
         disable_human_decision_persistence=True,
+        post_run_governance=post_run_governance,
+        runtime_policy_bundle=settings.runtime_policy_bundle,
     )
     host_execution = runtime.execution
     if process_composition is not None and process_composition.serving_runtime_handoff is not None:
@@ -451,7 +488,7 @@ def create_governed_contractor_backend_app(
         registry=runtime.registry,
         prefix=settings.route_prefix,
         default_agent_id=settings.default_agent_id,
-        identity_source=settings.identity_source,
+        identity_source=fail_closed_identity_source(env, settings.identity_source),
         strict_serving_tenant_binding=strict_serving_tenant_binding,
     )
 
@@ -490,6 +527,10 @@ def create_governed_contractor_backend_app(
 
         load_mcp_coupling()
         from intergrax.applications._shared.fastapi_mcp import couple_harness_host_fastapi_with_mcp
+        from intergrax.applications._shared.identity_wiring import (
+            resolve_mcp_composition_harness_auth,
+        )
+        from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 
         from governed_contractor_application.mcp.server import build_governed_contractor_mcp_server
 
@@ -498,6 +539,11 @@ def create_governed_contractor_backend_app(
             registry=runtime.registry,
             route_prefix=settings.route_prefix,
             tool_registry=runtime.env_wiring.tool_wiring.registry,
+            fails_closed=wiring_fails_closed(env),
+            harness_auth=resolve_mcp_composition_harness_auth(
+                env.identity_profile,
+                integration_profile=env.integration_profile,
+            ),
         )
         extra_lifespans = build_factory_lifespans(
             runtime,

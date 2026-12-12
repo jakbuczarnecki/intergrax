@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict
+from typing import Any
 
 from intergrax.runtime.nexus.tracing.trace_models import DEFAULT_REDACTED_TEXT, DiagnosticPayload
 
@@ -32,7 +32,7 @@ class CoreLLMAdapterFailedDiagV1(DiagnosticPayload):
     def schema_id(cls) -> str:
         return "intergrax.diag.engine.core_llm.adapter_failed"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "error_type": self.error_type,
             "error_message": self.error_message,

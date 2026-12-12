@@ -1,0 +1,19 @@
+id: harness.cost_analyst.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill harness.cost_analyst: Run cost analysis with compare and instant metrics.
+        Tools of this skill: harness.get_run_cost, harness.compare_runs, metrics.query_instant. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - harness
+  description: "Pinned instruction of skill harness.cost_analyst"

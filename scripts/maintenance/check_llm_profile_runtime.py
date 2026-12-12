@@ -10,12 +10,8 @@ import sys
 
 def main() -> int:
     from intergrax.llm_adapters.registry.profile import LLMProfile, validate_runtime
-    from intergrax.utils import attribute_access
 
     profile = LLMProfile.lab()
-    if not attribute_access.is_callable_attr(profile, "validate_runtime"):
-        print("LLMProfile.validate_runtime is missing or not callable", file=sys.stderr)
-        return 1
     warnings = validate_runtime(profile)
     if not isinstance(warnings, list):
         print("validate_runtime must return list[str]", file=sys.stderr)

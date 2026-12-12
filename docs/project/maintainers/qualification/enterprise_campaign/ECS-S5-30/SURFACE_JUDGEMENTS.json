@@ -1,0 +1,382 @@
+{
+ "blockers": {
+  "B1": {
+   "source": "ECS-S5-36/A5_007_EXACT_BLOCKERS.md B1",
+   "state": "OPEN",
+   "owner": "ECS-S5-31 (targeted replays and binding) for the scoping of the paths; ARCH-FREEZE AFS-W6-04 (PT-Q05) owns the ROADMAP-REPLAY-X gate",
+   "classification_part": "ECS-S5-30 classifies the surface that carries B1 (ROADMAP-REPLAY-X) as FULL_REQUAL_REQUIRED and records the unscoped paths found by a static match (computed.unscoped_paths). It does not scope any path.",
+   "done": "The path named in the blocker (sqlite_provider_invocation_store.py) is checked against the ledger files at the pinned base (computed.sqlite_provider_invocation_store_named; the scoping commit e62ffb538 is an ancestor of the base, computed.e62ffb538_is_ancestor_of_base). The static match lists the product paths changed after the window end that no ledger names.",
+   "not_done": "The unscoped-delta gate was not run (replays are forbidden in this item), so the static list is an approximation: it matches path strings, not the gate's rule. Scoping the listed paths belongs to ECS-S5-31 part 2."
+  },
+  "B2": {
+   "source": "ECS-S5-36/A5_007_EXACT_BLOCKERS.md B2, ECS-S5-36/PATH_REQUALIFICATION.json (final_classification_owner: ECS-S5-30)",
+   "state": "CLASSIFIED_REPLAY_OPEN",
+   "owner": "ECS-S5-30 classification (this file B2_PATH_CLASSIFICATION.json); replay ECS-S5-31 or ECS-S6-01 per class; evidence open_owner as in PATH_REQUALIFICATION.json",
+   "classification_part": "Every path of the window 4dc76c0ea..4cc2afcb9 is classified by change kind and surface membership, machine-readable, with no UNKNOWN (B2_PATH_CLASSIFICATION.json, checked by --check). The path set equals the path set of PATH_REQUALIFICATION.json.",
+   "done": "Class per path: textual or record_text is NO_PRODUCT_DELTA; every other kind is FULL_REQUAL_REQUIRED. The 11 COVERED rows keep their evidence state and are classified like the others.",
+   "not_done": "No replay was run and no evidence was created: the OPEN paths stay OPEN. NO_PRODUCT_DELTA rows rest on AST equality after docstring removal, not on a reading of each diff. The blocker is not closed."
+  },
+  "B6": {
+   "source": "ECS-S5-36/A5_007_EXACT_BLOCKERS.md B6",
+   "state": "NOT_REPAIRABLE_IN_THIS_SCOPE",
+   "owner": "the ROADMAP-REPLAY-X gate owner (AFS-W6-04, PT-Q05); the gate-meaning change is AFS-W5-02 (PT-PB), an Operator decision that is not delegated (WP12_DAG PT-PB)",
+   "classification_part": "The blocker names ECS-S5-30 or the gate owner. The vacuous counter lives in tests/qualification/roadmap_replay_x (unresolved_replay_blockers over an empty REPLAY_BLOCKER_REGISTER), which this item must not edit. The classification effect is recorded: ROADMAP-REPLAY-X cannot be TARGETED_REPLAY while the counter is vacuous.",
+   "done": "ROADMAP-REPLAY-X is FULL_REQUAL_REQUIRED with B6 as an open precondition; the checker rejects a lower class while that precondition is listed.",
+   "not_done": "The register was not populated and the counter was not changed. Candidate register rows are the B1 unscoped paths (B1 computed.unscoped_paths) and the OPEN FULL_REQUAL_REQUIRED paths of B2_PATH_CLASSIFICATION.json; they are a proposal for the gate owner, not register rows."
+  }
+ },
+ "surfaces": {
+  "TOOL-LIFE-X": {
+   "impact_judgement": [
+    "intergrax/runtime/nexus/tools (invoker.py and dispatch): behaviour changed. This is the dispatch path the tool-lifecycle claim covers. The first ECS-S5-34 independent review (889c64e6e) found NOT ACCEPTED (D-1 to D-6); the re-review at f3ae49ef4 (PR 1605) is ACCEPTED with two LOW residuals R-1 and R-2.",
+    "intergrax/runtime/external_operations, runtime/cancellation, runtime/resilience, runtime/execution, runtime/task: behaviour changed; cancellation, timeout and external-operation lifecycle are the qualified claim itself.",
+    "intergrax/applications/_shared, integrations/providers/http_client and relational_store, http_auth, runtime/agent_governance, runtime/registry, runtime/tools, tools/registry: behaviour changed; reached through the tool invocation path.",
+    "Counts per kind are in delta.changed_by_kind; the second-level check lists further changed modules the path set does not contain."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "Behaviour changed inside the claimed lifecycle code since the qualified revision 1548640708. The re-review at f3ae49ef4 accepted the defect fixes at that revision only; it is a review of a later revision, not a requalification of the claim at this base, and its reviewer is an AI session (independence limits stated in the review). R-1 and R-2 remain.",
+   "replay_or_owner": {
+    "owner": "AFS-W6-03 (PT-Q08 TOOL-LIFE-X re-audit RA-1)",
+    "owner_task": "AFS-W6-03",
+    "missing_input": "independent re-audit RA-1 at a pinned revision and a decision on R-1 and R-2"
+   },
+   "carried_findings": [
+    "A2-001 and A2-002 (carried from the first judgement; not re-verified here)",
+    "ECS-S5-34 TOOL-LIFE-X: D-1 to D-6 closed at f3ae49ef4, residuals R-1 and R-2 (LOW)",
+    "B1 (unscoped path intergrax/runtime/enterprise_reliability/sqlite_provider_invocation_store.py, b7cc95a8b)"
+   ],
+   "binding": {
+    "strength": "STRONG",
+    "why": "The parent reconciliation record names 1548640708 (67/67 historical); EVIDENCE_CURRENCY_RECORD notes the original reviewer's independence is not demonstrable from the repository."
+   },
+   "limits": "The path set is over-approximated from gate references plus anchors and under-approximated by dynamic reach (second_level_check); behaviour is an AST difference, not a reading of each diff."
+  },
+  "SKILL-X": {
+   "impact_judgement": [
+    "intergrax/skills and intergrax/skills/registry: behaviour changed; this is the claimed skill registry and loading code.",
+    "intergrax/runtime/nexus/context, runtime/nexus/tools, contracts, tools/registry, distributed/providers, agents, applications/_shared: behaviour changed; skills are resolved and invoked through these.",
+    "ECS-S5-34 independent review: NOT ACCEPTED, re-check NOT ACCEPTED, re-check 2 ACCEPTED with residuals at 91a3b0bad. A review of a later revision does not requalify the claim at this base."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "Behaviour changed in the claimed skill registry and context path since the bound revision 552e379845, and the gate files changed (delta.gate_files_changed), so the old witnesses are not the accepted witnesses.",
+   "replay_or_owner": {
+    "owner": "no ARCH-FREEZE task audits SKILL-X",
+    "owner_task_missing": "SKILL-X is named only as a legacy ref of AFS-W6-13 (spec line 1095); no AFS task (W6-03, 04, 06, 08, 11 or PT-Q13) audits or recertifies it, so the 10/10 predecessor condition of AFS-W6-13 cannot be met for SKILL-X until such a task exists",
+    "missing_input": "a task and a recertification of SKILL-X at the current revision with an independent audit"
+   },
+   "carried_findings": ["B1", "B2 (962-path window; paths without evidence)", "ECS-S5-34 SKILL-X residuals (re-check 2, section 4)"],
+   "binding": {
+    "strength": "WEAK",
+    "why": "The implementation SHA e00a0aab2 is later than the bound parent reconciliation 552e379845; the bound revision was kept because it is what the record names."
+   },
+   "limits": "The path set is a conservative over-approximation by directory and under-approximation by dynamic reach (second_level_check)."
+  },
+  "DIST-SCALE-X": {
+   "impact_judgement": [
+    "intergrax/queueing (worker, providers/document_store), runtime/long_running, distributed/contracts and providers, integrations/providers/message_bus: behaviour changed; these are the claimed distributed worker and queue code.",
+    "The accepted gate set itself moved (delta.gate_files_changed: WL-7 profile, monitoring and backends, worker DSN gates).",
+    "ECS-S5-34 independent review at 889c64e6e: NOT ACCEPTED; finding disposition and a native PostgreSQL physical run record exist (ECS-S5-34)."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "The claimed worker, queue and long-running behaviour changed and the gates changed with it. The last independent review is NOT ACCEPTED. The record bound is an operator scoped acceptance, not independent.",
+   "replay_or_owner": {
+    "owner": "AFS-W6-03 (PT-Q09 DIST-SCALE-X independent audit, scoped ceiling)",
+    "owner_task": "AFS-W6-03",
+    "missing_input": "an independent acceptance at the scoped ceiling; PT-Q09 audits the scoped ceiling without the 14400 s soak, so the soak is not the missing input, a passing independent audit is"
+   },
+   "carried_findings": ["B2", "ECS-S5-34 review NOT ACCEPTED at 889c64e6e and its finding disposition", "ECS-S5-34 currency note: execution 9ac74ca38, WL-7 9a062322, L9 audit baseline 1786a7fc7"],
+   "binding": {
+    "strength": "WEAK",
+    "why": "df485a9626 is the tip immediately before the publication commit of an operator scoped acceptance; no record names a qualification revision independently."
+   },
+   "limits": "Qualified revision df485a9626 is the tip immediately before the publication commit; the record states the scope as operator scoped acceptance."
+  },
+  "TENANT-X": {
+   "impact_judgement": [
+    "intergrax/applications/_shared, contracts, runtime/execution, runtime/nexus/tools, runtime/nexus/tracing, llm_guardrail provider and about 30 further groups changed by behaviour or added (counts in delta.changed_by_kind and delta.groups). Tenant scoping is enforced across runtime, contracts and providers, so the delta touches the claim broadly.",
+    "Deleted, textual and record text changes are not behaviour; they do not offset the rest."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "Large behaviour delta across the tenant-isolation scan roots and gate files changed. Tenant isolation is a cross-platform certification; no mechanical replay covers hundreds of changed files.",
+   "replay_or_owner": {
+    "owner": "AFS-W6-06 (PT-Q07 RQ-3 TENANT-X)",
+    "owner_task": "AFS-W6-06",
+    "missing_input": "TENANT-X recertification at the current revision"
+   },
+   "carried_findings": ["B2"],
+   "binding": {"strength": "STRONG", "why": "The certification record names 5ccb72fccd."},
+   "limits": "Directory scan roots in gate tests widen the path set; the changed count is an over-approximation, but the order of magnitude cannot fall below any mechanical-replay boundary."
+  },
+  "CONFIG-X": {
+   "impact_judgement": [
+    "intergrax/runtime (tracing, execution, nexus/tools, nexus/context, external_operations), integrations/providers (llm_guardrail, relational_store, rerank_provider), llm_adapters/providers, applications/_shared/profile_resolution: behaviour changed or added (delta.changed_by_kind); configuration and vendor activation are read in these areas.",
+    "Gate files changed, among them the ambient-env gate and the semantic production scan (delta.gate_files_changed)."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "The configuration and vendor-activation certification covers provider and runtime code that changed in hundreds of files, and its production-scan gates changed.",
+   "replay_or_owner": {
+    "owner": "ARCH-FREEZE FRZ rows of the CONFIG-X family (accepted by family in AFS-W6-05, W6-07, W7-02, W7-05); no surface-level task",
+    "owner_task_missing": "no AFS task gives a CONFIG-X surface verdict; the family rows are accepted as rows, and the FREEZE certifying run (AFS-W7-02, PT-Q13) does not name CONFIG-X",
+    "missing_input": "CONFIG-X recertification at the current revision"
+   },
+   "carried_findings": ["B2"],
+   "binding": {"strength": "STRONG", "why": "The certification record names fac9a43f3b."},
+   "limits": "Over-approximated path set (provider and runtime directory roots)."
+  },
+  "GOV-X": {
+   "impact_judgement": [
+    "intergrax/runtime/policy/runtime_policy_engine.py: behaviour changed (paused-for-human-approval no longer reported as policy blocked); this is governance decision logic.",
+    "intergrax/runtime/governance/execution_admission_composition.py and intergrax/contracts/execution_continuation.py: behaviour changed; admission and continuation are claimed by GOV-X2.",
+    "F4 repair: the governance modules local_history_continuity, post_run_governance_binding, production_governance_composition, root_execution_authority_admission and runtime/policy/pre_model_policy_evaluation are now anchors, and so is .github/workflows/unit-tests.yml, which runs the governance suites (F9). No workflow names the gov_x2 gates directly.",
+    "applications/governed_contractor_application/tests/host: test code under the application host; the AST differs, so it is counted as behaviour of the qualification test set."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "The delta (delta.changed_by_kind, with the repaired path set) is inside policy, admission and continuation code that the governance certification covers. The claim is a formal end-to-end certification, not a mechanical inventory. The static closure of the three e2e first-step files leaves some of the repaired set's changed paths unreached (witness_check lists them; among them the CI workflow), and reach shows the files can touch the code, not that they would fail on a regression; the second-level check also finds behaviour changes beyond the set.",
+   "replay_or_owner": {
+    "owner": "ARCH-FREEZE FRZ rows of the GOV-X family (AFS-W6-05, W6-07, W7-02, W7-05); no surface-level task",
+    "owner_task_missing": "no AFS task gives a GOV-X surface verdict; the FREEZE certifying run (AFS-W7-02, PT-Q13) does not name GOV-X",
+    "missing_input": "GOV-X2 re-certification of policy and admission",
+    "first_step_files": [
+     "tests/qualification/governance/test_governance_e2e_authorization.py",
+     "tests/qualification/governance/test_governance_e2e_decision.py",
+     "tests/qualification/governance/test_governance_e2e_evidence_diagnostics.py"
+    ]
+   },
+   "carried_findings": ["B2 (the 962-path window can include the policy and admission files)"],
+   "binding": {"strength": "STRONG", "why": "The GOV-X2 certification record names b233c61b12."},
+   "limits": "The first_step_files are a first step, not a lower class: witness_check shows which changed path their static closure does not reach (reach is a necessary condition only). Whether a gov_x2 replay suffices is a requirement decision, not made here. The first-step files were not run."
+  },
+  "CTRL-X": {
+   "impact_judgement": [
+    "intergrax/applications/_shared, runtime/nexus/tracing, runtime/execution, runtime/nexus/tools, runtime/nexus/context, runtime/long_running: behaviour changed or added in the control-plane middleware and evaluation composition area (delta.changed_by_kind).",
+    "Gate files changed (catalog.py, middleware_inventory.py and four r1/r2/r3 gates), so a replay would run changed witnesses."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "The earlier EQO class (TARGETED_REPLAY) rested on the proof-replay gate. At this base the middleware catalog and inventory that the replay reads have changed and hundreds of behaviour changes sit in the composed planes. The class is raised on the evidence.",
+   "replay_or_owner": {
+    "owner": "ARCH-FREEZE FRZ rows of the CTRL-X family (AFS-W6-05, W6-07, W7-02, W7-05); no surface-level task",
+    "owner_task_missing": "no AFS task gives a CTRL-X surface verdict; the FREEZE certifying run (AFS-W7-02, PT-Q13) does not name CTRL-X",
+    "missing_input": "CTRL-X recertification (original Windows environment, no Docker)",
+    "first_step_files": ["tests/qualification/control_planes/ctrl_x/test_ctrl_x_proof_replay_gates.py"]
+   },
+   "carried_findings": ["B2"],
+   "binding": {"strength": "STRONG", "why": "The recertification record names 318a4d8355."},
+   "limits": "Raised relative to EQO_C_DRIFT; the path set is over-approximated by directory roots; the first step is not a class reduction."
+  },
+  "TRACE-X": {
+   "impact_judgement": [
+    "intergrax/runtime/nexus/tracing, contracts, runtime/execution, applications/_shared, applications/governed_contractor_application/host: behaviour changed or added in the tracing and propagation path (delta.changed_by_kind).",
+    "Gate files changed (nested matrix, p6 discovery, producer classification) and data files changed."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "Tracing code itself changed in bulk and the discovery and matrix gates changed with it; the FRZ-TRC-11 PASS is bound to 69d8b111e8 and covers none of this.",
+   "replay_or_owner": {
+    "owner": "AFS-W6-05 (PT-Q06 RQ-2 STATE-X, TRACE-X requalification)",
+    "owner_task": "AFS-W6-05",
+    "missing_input": "TRACE-X recertification at the current revision"
+   },
+   "carried_findings": ["B2"],
+   "binding": {
+    "strength": "WEAK",
+    "why": "69d8b111e8 is the matrix cell of the FRZ acceptance matrix, a row of a table, not a qualification run of the surface."
+   },
+   "limits": "Over-approximated path set; second_level_check lists changed modules reached beyond it."
+  },
+  "STATE-X": {
+   "impact_judgement": [
+    "intergrax/contracts, applications/_shared, runtime/execution, runtime/nexus/tracing, applications/governed_contractor_application/host: behaviour changed or added in durable state, restore and recovery code (delta.changed_by_kind).",
+    "Gate files changed (r3, r5 backup/restore, r6 recovery branching support)."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "Durable-state, restore and recovery behaviour changed in bulk and the supporting gates changed; the current-head certification is bound to bd54941d93.",
+   "replay_or_owner": {
+    "owner": "AFS-W6-05 (PT-Q06 RQ-2 STATE-X, TRACE-X requalification)",
+    "owner_task": "AFS-W6-05",
+    "missing_input": "STATE-X recertification at the current revision"
+   },
+   "carried_findings": ["B2", "B1 (a durable provider invocation store path outside every scope)"],
+   "binding": {"strength": "STRONG", "why": "The current-head certification record names bd54941d93."},
+   "limits": "Over-approximated path set."
+  },
+  "DUP-X": {
+   "impact_judgement": [
+    "F2 repair of the path set: the Tier-2 resolver agents/web_search_qualifier/search_provider_resolver.py (renamed out of the product tree into tests/system), the Tier-3 host factories applications/*/host/factory.py, the shared *_wiring.py modules and the two LLM resolvers (canonical runtime/wiring and the applications/_shared facade) are now in the set; delta.gate_files_changed now lists the four changed gate files (the dup_x exit-gate test, the new rw_own05 resolver guard and the two census helpers in ebh_6 and trace_x).",
+    "The duplicate census (_closed_world_inventory.py) scans the whole intergrax, agents and applications roots (excluding tests and qualification), so every behaviour change in those roots is potentially a new or removed mechanism; the path set cannot be narrower than that and is reported as a floor.",
+    "The census gates assert floors (resolver census >= 5, host factories >= 9, registry >= 1), not an exact baseline: they cannot reject an added duplicate, and the two census helpers changed."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "A targeted replay is a mechanical claim only if the witness can fail on an added or changed duplicate. The census gates assert floors, not an exact baseline, so they cannot; the census scans the whole product roots; and the two census helpers they import changed. The earlier TARGETED_REPLAY rested on three files and a weak binding. witness_check adds that the static import closure of the eight files leaves some changed paths unreached (among them the Tier-3 host factories); the census reads those by directory scan, which an import closure does not see, so the decision does not rest on that count.",
+   "replay_or_owner": {
+    "owner": "AFS-W6-04 (PT-Q05 DUP-X, ROADMAP-REPLAY-X)",
+    "owner_task": "AFS-W6-04",
+    "missing_input": "a DUP-X scoped evidence review of the whole-root census at this revision (floors cannot detect an added duplicate); an exact census baseline would remove this input",
+    "first_step_files": [
+     "tests/qualification/dup_x/test_dup_x_b4_npsc_orchestration_backend_negative_boundary.py",
+     "tests/qualification/dup_x/test_dup_x_closed_world_integrity.py",
+     "tests/qualification/dup_x/test_dup_x_mechanical_exit_gates.py",
+     "tests/qualification/dup_x/test_dup_x_npsc_boundary_gates.py",
+     "tests/qualification/dup_x/test_dup_x_parent_closure_mechanical_gates.py",
+     "tests/qualification/dup_x/test_dup_x_tools_base_production_import_gate.py",
+     "tests/qualification/dup_x/test_dup_x_wave_b_authority_gates.py",
+     "tests/unit/architecture/test_rw_own05_duplicate_mechanisms.py"
+    ]
+   },
+   "carried_findings": ["B2 (DUP-X pin a7d83925b is part of the 962-path window)"],
+   "binding": {
+    "strength": "WEAK",
+    "why": "a7d83925b3 is named in the closure matrix as an evidence review; no auditor pytest run is recorded for it."
+   },
+   "limits": "The eight first_step_files are a first step, not a class reduction; their closure is a static import closure, so reach is a necessary condition, not proof the tests exercise the changed code. They were not run in this item."
+  },
+  "COMPAT-X": {
+   "impact_judgement": [
+    "Against the original certification revision 84b8739b8: hundreds of behaviour changes and additions; compat shims and schemas are read by the whole tree (delta.changed_by_kind is the merged delta of both parts).",
+    "Against the ECS-S2-01 re-pin 1de775f89 (named in ECS-S2-01/REPIN_2.md): a smaller later delta with gate files changed.",
+    "ECS-S2-01 REPIN_2 verdict is FAIL: finding F1 (11 failing event-evolution gates, origin 3bf1fa0af)."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "The targeted gates were already run by ECS-S2-01 and failed (F1); a replay now would only reproduce the failure. The last accepted pin is 1de775f89 and the later delta still contains behaviour changes. Recorded at this base only; ECS-S2-01-RP2 re-pins in parallel and its files are not touched here.",
+   "replay_or_owner": {
+    "owner": "AFS-W7-07 (CMP-REVAL) with AFS-W2-05 and AFS-W7-05; ECS-S2-01-RP2 is the live dependency",
+    "owner_task": "AFS-W7-07",
+    "missing_input": "fix or reclassification of F1 and a passing re-pin",
+    "first_step_files": [
+     "tests/qualification/compat_x/test_compat_x_deprecation_r5_p0_gates.py",
+     "tests/qualification/compat_x/test_compat_x_deprecation_r5_shim_reconciliation_pure.py"
+    ]
+   },
+   "carried_findings": ["F1 (11 failing event-evolution gates, origin 3bf1fa0af)", "B2"],
+   "binding": {"strength": "STRONG", "why": "The certification record names 84b8739b8 and ECS-S2-01 REPIN_2.md names the re-pin 1de775f89."},
+   "limits": "Result depends on RP2; re-evaluate when it merges. The EQO class (TARGETED_REPLAY) is raised on the F1 failure."
+  },
+  "EBH-5/6/7": {
+   "impact_judgement": [
+    "EBH-5 (33ecf19cc0), EBH-6 (3c8e6122d4) and EBH-7 (dc18e36d97) each have a different qualified revision; each part's delta is in parts[].changed_by_kind and commit_count.",
+    "The EBH claims reach execution, evidence and ECAP code; gate files changed per part and data files changed under EBH-7 (parts[].gate_files_changed)."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "Three formal certifications over code that changed by hundreds of files; the EBH-7 run of the whole tests/qualification/ebh_7 directory (A2-030 part d) has not been executed at any recent revision.",
+   "replay_or_owner": {
+    "owner": "AFS-W6-11 (PT-Q11 EBH-7 final pin) for EBH-7; EBH-5 and EBH-6 have no surface-level task",
+    "owner_task": "AFS-W6-11 (EBH-7 part only)",
+    "owner_task_missing": "EBH-5 and EBH-6: no AFS task gives a surface verdict, only FRZ rows",
+    "missing_input": "EBH-5, EBH-6 and EBH-7 recertification; for EBH-7 the tests/qualification/ebh_7 directory run (A2-030 d)"
+   },
+   "carried_findings": ["A2-030 (b: originals or D-2; d: whole ebh_7 directory)", "B2"],
+   "binding": {"strength": "STRONG", "why": "Each of the three part records names its own revision prefix."},
+   "limits": "One id, three parts; over-approximated path sets."
+  },
+  "ROADMAP-REPLAY-X": {
+   "impact_judgement": [
+    "Decided at the pinned base, with no reliance on an act not yet done. The counters were qualified by ECS-S5-36 at 7b85af7ae; the later delta (delta.changed_by_kind, 522 commits for the older acceptance part 5a3a05347a) is large.",
+    "The scoping commit e62ffb538 is an ancestor of the base, so the path named by B1 is scoped at the base; the static match still finds other product paths after the window end that no ledger names (blockers.B1.computed.unscoped_paths).",
+    "The ledgers are self-attested (the records say path-exact, not an independent replay), the counter unresolved_replay_blockers is vacuous (0 register rows, B6) and the replay depends on PT-PB (AFS-W5-02), an Operator gate-meaning decision that is not delegated and not made."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "A replay of the six counter files would pass or fail on self-attested ledgers and a vacuous blocker counter; their static closure reaches the changed paths, but reach is not detection. TARGETED_REPLAY is valid only after the open preconditions are met, and none is met at this base.",
+   "replay_or_owner": {
+    "owner": "AFS-W6-04 (PT-Q05) with AFS-W5-02 (PT-PB, Operator decision)",
+    "owner_task": "AFS-W6-04",
+    "missing_input": "scoping of the unscoped paths (ECS-S5-31 part 2), a non-vacuous blocker register (B6, gate owner), the PT-PB decision",
+    "open_preconditions": [
+     "B1: product paths after the window end that no ledger names (blockers.B1.computed.unscoped_paths)",
+     "B6: unresolved_replay_blockers is vacuous (empty register)",
+     "AFS-W5-02 (PT-PB) is an Operator decision that is not delegated and not made",
+     "the ledgers are self-attested, not an independent replay"
+    ],
+    "first_step_files": [
+     "tests/qualification/roadmap_replay_x/test_ec03_prod_delta_disposition.py",
+     "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_b6_r2_reconciliation.py",
+     "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_closure_counter_integrity.py",
+     "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py",
+     "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_repin_window.py",
+     "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_scoped_path_net_zero.py"
+    ]
+   },
+   "carried_findings": ["B1", "B2 (962-path window; paths without evidence)", "B3 (counters 0 at FCS: ECS-S6-01)", "B6 (unresolved_replay_blockers is vacuous)", "A2-030 c (targeted run with an exit code on a current revision)"],
+   "binding": {
+    "strength": "STRONG",
+    "why": "Both parts (7b85af7ae counters, 5a3a05347a acceptance) are named in records; the ledgers they rest on are self-attested (see impact_judgement)."
+   },
+   "limits": "The six first_step_files are a first step once the open preconditions are met, not a class reduction. Depends on ECS-S2-01-RP2 (re-pin); its files are not touched here."
+  },
+  "ENT-AUDIT-X": {
+   "impact_judgement": [
+    "intergrax/platform/enterprise_audit and scripts/enterprise_audit: behaviour changed or added (delta.changed_by_kind); this is the audit pipeline the surface certifies.",
+    "F9: the workflows that run the ent_audit_x gates and the debt register (.github/workflows/enterprise-*.yml) are now in the set and show as changed data files.",
+    "Gate files changed (delta.gate_files_changed)."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "The audited code, its workflows and its gates changed; the bound record is an ARCH-FREEZE handoff naming a TEST_EXECUTION_SHA, not an independent acceptance.",
+   "replay_or_owner": {
+    "owner": "AFS-W6-08 (ENT-AUDIT-X)",
+    "owner_task": "AFS-W6-08",
+    "missing_input": "independent audit acceptance at the current revision"
+   },
+   "carried_findings": ["B2"],
+   "binding": {"strength": "WEAK", "why": "32a9633440 is a TEST_EXECUTION_SHA from a handoff record, not a qualification acceptance."},
+   "limits": "Qualified revision 32a9633440 is a TEST_EXECUTION_SHA from a handoff record."
+  },
+  "IIAC": {
+   "impact_judgement": [
+    "scripts/governance verifiers, intergrax/platform/enterprise_audit/baseline.py, intergrax/utils/attribute_access.py and scripts/enterprise_audit: behaviour changed or added (delta.changed_by_kind).",
+    "Gate files changed (fixtures and test_baseline_promotion_iiac.py)."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "The bound revision f8c29fb8df is the OD-01 policy activation SHA, not a verifier-qualification SHA; no qualification of the verifiers at a named revision exists, and the verifiers and their fixtures changed.",
+   "replay_or_owner": {
+    "owner": "AFS-W4-01 and AFS-W4-02 (PT-Q02 wave audit, PT-Q03 IIAC rebind)",
+    "owner_task": "AFS-W4-02",
+    "missing_input": "a record that names the revision at which the IIAC verifiers were qualified"
+   },
+   "carried_findings": ["none: B1-B6 and A2-030 do not name this surface"],
+   "binding": {"strength": "WEAK", "why": "f8c29fb8df is the activation SHA of the OD-01 policy, not a verifier-qualification SHA."},
+   "limits": "IIAC_POLICY_ACTIVATION_RECORD.json does not name the revision in the form searched; the terminal report does."
+  },
+  "MCP-SERVER-X": {
+   "impact_judgement": [
+    "F4 repair: the MCP set now also contains the shared mcp_* modules and fastapi_mcp, the definition contract, the exporter, the result bounds and the eight application servers; the delta is in delta.changed_by_kind.",
+    "Gate files changed in tests/qualification/mcp_server_x (delta.gate_files_changed)."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "The audited implementation changed and the gates changed. The EQO row bound the surface to c228799785, which is the campaign baseline before MCP-SERVER-X P2 to P6, not a qualified revision; the audited revision is eadb1c2116 (final closure report). The terminal verification report is published on development (051178472).",
+   "replay_or_owner": {
+    "owner": "AFS-W6-06 (PT-Q07 MCP-SERVER-X delta)",
+    "owner_task": "AFS-W6-06",
+    "missing_input": "a recertification of MCP-SERVER-X at the current revision"
+   },
+   "carried_findings": ["EQO misbinding c228799785 is a baseline", "B2"],
+   "binding": {"strength": "STRONG", "why": "The final closure report names the audited implementation eadb1c2116."},
+   "limits": "The path set is from file-name anchors and the listed modules; modules reached by dynamic imports are not proven (second_level_check)."
+  },
+  "PDC-X": {
+   "impact_judgement": [
+    "F1 evidence: the three replay files named earlier (tests/unit/governance/test_pdc_x_inventory, _requirements, _wbs) are document tests that import no intergrax, agents or applications module. The PDC-X claim is certified by the roughly 200 gate files under tests/qualification/pdc_x.",
+    "Between feaa2a87d4 and the base, 60 files of tests/qualification/pdc_x and the unit governance files changed and one was added. 12 test functions were removed and 19 added (1017 to 1024 functions): six ticket-section tests of d5_repair/test_d5r_promotion_and_gate.py (their target function governance_authorization no longer exists; the mechanism became subject and trusted-source binding, so the section-parsing cases have no equivalent, only partial coverage outside the directory in tests/unit/architecture/test_rw_gates_promotion_unrelated_ticket_denied.py); one xd08 gate test replaced by a different assertion; three exactly_85_checks tests renamed to exactly_91_checks (equivalent); the 1.0.0 to 1.0.1 history test replaced by 1.1.0; the default call-link stability test replaced by the inverse (a reference without a call id is refused).",
+    "Product behaviour changed in the over-approximated set (delta.changed_by_kind); it is product code the PDC-X inventories reference by scan roots, not PDC-X code itself."
+   ],
+   "class": "FULL_REQUAL_REQUIRED",
+   "class_reason": "The earlier TARGETED_REPLAY named three document tests that cannot fail on a product change, while the claim rests on about 200 gates of which 60 changed and about a dozen test functions were removed without an equivalent for the ticket-section cases. A run of the pdc_x directory is a broad run, not a targeted witness.",
+   "replay_or_owner": {
+    "owner": "no ARCH-FREEZE task audits PDC-X",
+    "owner_task_missing": "PDC-X is named only in the legacy refs of AFS-W6-13 and norm N3; no AFS task, and not AFS-W7-02 (PT-Q13), recertifies it, so the 10/10 predecessor condition of AFS-W6-13 cannot be met for PDC-X until such a task exists",
+    "missing_input": "a task, and a recertification of PDC-X at the current revision that runs the tests/qualification/pdc_x gates (an Operator-mode run)"
+   },
+   "carried_findings": ["B2"],
+   "binding": {"strength": "STRONG", "why": "The scope predecessor index (M1 row) names feaa2a87d4, the PDC-X closure commit."},
+   "limits": "The three unit files are not a witness: they reach none of the changed product paths directly, and the pdc_x directory was not run in this item."
+  },
+  "CODEOWNERS_DELTA": {
+   "impact_judgement": [
+    "No CODEOWNERS file exists in the tree at the base 5da1f1462 or at the A baseline 258bbf6abb (git ls-tree, case-insensitive).",
+    "The history shows it added in 8cee3c5a9 and removed in f17388661: net zero. Delta from 258bbf6abb to the base over CODEOWNERS and .github/CODEOWNERS: 0 paths, 0 commits."
+   ],
+   "class": "NO_PRODUCT_DELTA",
+   "class_reason": "There is no product delta: the file is absent at both revisions and the net change is zero. The claim (CODEOWNERS delta, Q13) has nothing to replay.",
+   "replay_or_owner": {"owner": "AFS-W7-02 (PT-Q13) binds the zero delta; no replay"},
+   "carried_findings": ["none: B1-B6 and A2-030 do not name this surface"],
+   "binding": {"strength": "STRONG", "why": "EQO_C_DRIFT names 258bbf6abb; the absence is checked at both revisions by git."},
+   "limits": "Evidence is the git tree at two revisions and the EQO_C_DRIFT row; a future addition of CODEOWNERS is outside this classification."
+  }
+ }
+}

@@ -1,0 +1,19 @@
+id: ops.oncall_runbook.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill ops.oncall_runbook: On-call runbook: logs, traces, and stakeholder notification.
+        Tools of this skill: logs.search, observability.query_traces, notify.send. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - ops
+  description: "Pinned instruction of skill ops.oncall_runbook"

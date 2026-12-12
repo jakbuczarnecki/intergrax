@@ -8,20 +8,6 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 import pytest
-
-from applications.governed_contractor_application.host.provider_invocation_recovery import (
-    GovernedExternalWorkProviderRecovery,
-)
-from applications.governed_contractor_application.host.provider_invocation_reconciliation import (
-    GovernedExternalWorkProviderReconciliation,
-)
-from external_contractor_adapter.external_effect_contracts import (
-    external_work_effect_contract_for_action,
-)
-from external_contractor_adapter.side_effect_actions import ACTION_CREATE_EXTERNAL_WORK
-from external_contractor_adapter.tests.fakes.deterministic_external_work import (
-    DeterministicExternalWorkFake,
-)
 from intergrax.contracts.enterprise_reliability.effect_contract import (
     ExternalEffectCapabilitySupport,
     ExternalEffectCategory,
@@ -56,7 +42,6 @@ from intergrax.contracts.enterprise_reliability.repeat_eligibility import (
 from intergrax.contracts.external_work_provider_capabilities import (
     quote_first_partner_capability_fixture,
 )
-from intergrax.contracts.governed_continuation import GovernedContinuationRequest
 from intergrax.contracts.governed_execution_result import (
     external_work_decision_action_for_provider_operation,
 )
@@ -75,6 +60,20 @@ from intergrax.runtime.enterprise_reliability.provider_invocation_recovery impor
     ProviderInvocationRecoveryRepeatResult,
     decide_provider_invocation_recovery,
     execute_provider_invocation_recovery,
+)
+
+from applications.governed_contractor_application.host.provider_invocation_reconciliation import (
+    GovernedExternalWorkProviderReconciliation,
+)
+from applications.governed_contractor_application.host.provider_invocation_recovery import (
+    GovernedExternalWorkProviderRecovery,
+)
+from external_contractor_adapter.external_effect_contracts import (
+    external_work_effect_contract_for_action,
+)
+from external_contractor_adapter.side_effect_actions import ACTION_CREATE_EXTERNAL_WORK
+from external_contractor_adapter.tests.fakes.deterministic_external_work import (
+    DeterministicExternalWorkFake,
 )
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
@@ -131,10 +130,7 @@ class _RecordingRepeatPort:
             external_work_decision_action_for_provider_operation,
         )
 
-        return (
-            external_work_decision_action_for_provider_operation(operation)
-            == ACTION_CREATE_EXTERNAL_WORK
-        )
+        return external_work_decision_action_for_provider_operation(operation) == ACTION_CREATE_EXTERNAL_WORK
 
     def execute_idempotent_repeat(
         self,
@@ -188,6 +184,7 @@ def _invocation(
         idempotency_key=idempotency_key,
         request_digest="sha256:" + ("ab" * 32),
         started_at=_T0,
+        tenant_id=_TENANT,
     )
 
 
@@ -200,6 +197,7 @@ def _outcome(
         status=status,
         completed_at=_T0,
         response_digest="sha256:" + ("cd" * 32),
+        tenant_id=_TENANT,
     )
 
 
@@ -395,6 +393,7 @@ def test_reconcile_only_repeat_impossible() -> None:
         idempotency_key="idem-accept",
         request_digest="sha256:" + ("ab" * 32),
         started_at=_T0,
+        tenant_id=_TENANT,
     )
     outcome = _outcome(inv.invocation_id, ProviderInvocationStatus.UNKNOWN)
     eligibility = evaluate_external_effect_repeat_eligibility(
@@ -560,10 +559,7 @@ def test_crash_ambiguity_no_automatic_repeat() -> None:
 def test_execution_failure_does_not_fallback() -> None:
     class _FailingRepeatPort:
         def supports_provider_operation(self, operation: str) -> bool:
-            return (
-                external_work_decision_action_for_provider_operation(operation)
-                == ACTION_CREATE_EXTERNAL_WORK
-            )
+            return external_work_decision_action_for_provider_operation(operation) == ACTION_CREATE_EXTERNAL_WORK
 
         def execute_idempotent_repeat(self, **kwargs: object) -> ProviderInvocationRecoveryRepeatResult:
             _ = kwargs

@@ -10,8 +10,6 @@ from pathlib import Path
 
 import pytest
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
-from intergrax.runtime.background_execution.identity_persistence import wire_background_execution_identity_persistence
-from intergrax.queueing.contracts.task_queue import TaskHandle, TaskStatus
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
 from intergrax.queueing.providers.document_store.colocated_worker import DocumentStoreTaskWorker
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
@@ -21,6 +19,8 @@ from intergrax.websearch.capture.contracts import (
     WebContentCaptureRequest,
 )
 from intergrax.websearch.capture.url_policy import WebUrlAccessPolicy
+
+from local_workspace_application.tests.lkw_test_composition import build_lkw_test_task_worker
 from local_workspace_application.workspaces.document_indexing import (
     WorkspaceDocumentIndexingError,
     WorkspaceDocumentIndexingResult,
@@ -29,7 +29,6 @@ from local_workspace_application.workspaces.ingestion_recovery import (
     KnowledgeIngestionRecoveryService,
 )
 from local_workspace_application.workspaces.knowledge_ingestion import (
-    KnowledgeIngestionProcessorError,
     KnowledgeIngestionService,
     register_knowledge_ingestion_worker_handler,
 )
@@ -43,7 +42,6 @@ from local_workspace_application.workspaces.models import (
     KnowledgeInputStatus,
     Workspace,
     WorkspaceOperationStatus,
-    WorkspaceSource,
     WorkspaceSourceStatus,
     WorkspaceSourceType,
     WorkspaceStatus,
@@ -187,7 +185,7 @@ def _build_stack(
     ingestion = KnowledgeIngestionService(repo, processor)
     registry = TaskExecutionRegistry()
     register_knowledge_ingestion_worker_handler(registry, ingestion)
-    worker = DocumentStoreTaskWorker(queue, registry, identity_persistence=wire_background_execution_identity_persistence(document_store=store))
+    worker = build_lkw_test_task_worker(queue, registry, document_store=store)
     _seed_workspace(repo)
     return repo, web_intake, queue, worker, ingestion, indexing, capture
 
@@ -244,9 +242,9 @@ def test_processor_indexes_and_updates_locator(tmp_path: Path) -> None:
     )
     assert source is not None
     assert source.status is WorkspaceSourceStatus.READY
-    fingerprint = repo.list_knowledge_inputs(tenant_id=TENANT, workspace_id=WORKSPACE)[
-        0
-    ].submission_metadata["source_fingerprint"]
+    fingerprint = repo.list_knowledge_inputs(tenant_id=TENANT, workspace_id=WORKSPACE)[0].submission_metadata[
+        "source_fingerprint"
+    ]
     locator = repo.get_web_url_locator(
         tenant_id=TENANT,
         workspace_id=WORKSPACE,
@@ -288,7 +286,6 @@ def test_recovery_redispatches_without_duplicate_operation(tmp_path: Path) -> No
     )
     op_before = repo.get_operation(tenant_id=TENANT, operation_id=accepted.operation_id)
     assert op_before is not None
-    task_id = op_before.queue_task_id
     recovery = KnowledgeIngestionRecoveryService(
         repo,
         KnowledgeIntakeService(
@@ -319,9 +316,9 @@ def test_worker_payload_has_identities_only(tmp_path: Path) -> None:
     op = repo.get_operation(tenant_id=TENANT, operation_id=accepted.operation_id)
     assert op is not None
     from local_workspace_application.workspaces.knowledge_ingestion import (
+        KnowledgeIngestionJob,
         decode_knowledge_ingestion_job,
         encode_knowledge_ingestion_job,
-        KnowledgeIngestionJob,
     )
 
     job = KnowledgeIngestionJob(
@@ -358,9 +355,9 @@ def test_processor_capture_identity_mismatch_fails_closed(tmp_path: Path) -> Non
     assert "sha256:" not in (op.error or "")
     assert "https://" not in (op.error or "")
     assert indexing.calls == []
-    fingerprint = repo.list_knowledge_inputs(tenant_id=TENANT, workspace_id=WORKSPACE)[
-        0
-    ].submission_metadata["source_fingerprint"]
+    fingerprint = repo.list_knowledge_inputs(tenant_id=TENANT, workspace_id=WORKSPACE)[0].submission_metadata[
+        "source_fingerprint"
+    ]
     locator = repo.get_web_url_locator(
         tenant_id=TENANT,
         workspace_id=WORKSPACE,

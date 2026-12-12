@@ -1,5 +1,7 @@
 # SCENARIO-FACTORY-X — WBS
 
+> **Historical.** The SFX source of truth is the [roadmap set](../SCENARIO_FACTORY_ROADMAP.md) ([acceptance record](operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md)), active once `development` contains the finalization change that adds the acceptance record; until then it is a candidate for activation. The tables below are the R1 work breakdown, kept for traceability; they are not the current graph.
+
 **Source:** master plan R1 §10 ([`SFX-MASTER-PLAN.md`](../../../../../governance/tickets/plans/SFX-MASTER-PLAN.md)). The unit tables below are R1 verbatim plus a `ticket` column. Pre-freeze units (W0–W2) map to T-IGX-037-A..E; post-freeze units get their ticket at wave planning, after `GATE-SFX-ENTRY`.  
 **Index:** [`SFX_INDEX.md`](./SFX_INDEX.md) · **Base pin:** `eadb1c2116feb0a2090b234a36fd4182bd6ace8d`
 

@@ -5,10 +5,11 @@
 from __future__ import annotations
 
 import os
+import secrets
 from pathlib import Path
 
 import pytest
-
+from testing_support.pytest_admission import apply_pytest_admission
 from testing_support.pytest_temp_root import apply_invocation_pytest_basetemp
 
 _REPO_ROOT = Path(__file__).resolve().parent
@@ -18,7 +19,8 @@ GATE_HARNESS_API_KEY = "gate-test-harness-key"
 
 
 def pytest_configure(config: pytest.Config) -> None:
-    """Ensure gitignored ``build/`` exists and assign invocation-owned basetemp."""
+    """Admit the run (machine-wide test budget), ensure ``build/`` exists and assign invocation-owned basetemp."""
+    apply_pytest_admission(config)
     _BUILD_DIR.mkdir(parents=True, exist_ok=True)
     apply_invocation_pytest_basetemp(config, _REPO_ROOT)
 
@@ -58,3 +60,9 @@ def product_harness_api_key(monkeypatch: pytest.MonkeyPatch) -> str:
     """Set harness API key for product Tier-3 host startup (identity_profile.require_api_key)."""
     monkeypatch.setenv("INTERGRAX_HARNESS_API_KEY", GATE_HARNESS_API_KEY)
     return GATE_HARNESS_API_KEY
+
+
+@pytest.fixture(autouse=True)
+def _strict_host_signing_secret(monkeypatch: pytest.MonkeyPatch) -> None:
+    """PRODUCT host factories refuse a missing signing secret (AFS-W3-13, G-09); give tests a generated one."""
+    monkeypatch.setenv("INTERGRAX_CRITICAL_ACTION_SIGNING_KEY", "tv-" + secrets.token_urlsafe(32))

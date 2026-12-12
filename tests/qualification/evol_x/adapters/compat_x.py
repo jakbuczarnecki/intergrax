@@ -6,6 +6,7 @@ import importlib
 from typing import Any
 
 from intergrax.contracts.migrations.registry import CONTRACT_SCHEMA_REGISTRY
+from intergrax.utils.attribute_access import optional
 from testing_support.change_safety.assess.contract_diff import SchemaDiffRecord, diff_schema_record
 from testing_support.change_safety.contracts.enums import CompatibilityAtChangeResult
 
@@ -23,7 +24,7 @@ class CompatXRegistryAdapter:
         for entry in CONTRACT_SCHEMA_REGISTRY:
             if entry.contract_name == contract_name:
                 module = importlib.import_module(entry.module_path)
-                model = getattr(module, entry.contract_name)
+                model = optional(module, entry.contract_name)
                 return dict(model.model_json_schema())
         raise KeyError(contract_name)
 

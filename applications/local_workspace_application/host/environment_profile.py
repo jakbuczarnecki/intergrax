@@ -7,6 +7,10 @@ from __future__ import annotations
 import os
 
 from intergrax.applications._shared.skill_wiring import local_workspace_product_skill_profile
+from intergrax.applications._shared.strict_host_dependency_concurrency_admission import (
+    REFERENCE_STRICT_PRODUCT_TOOL_MAX_CONCURRENT_CALLS,
+    build_reference_host_tool_dependency_concurrency_admission,
+)
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     ContextProfile,
@@ -17,8 +21,12 @@ from intergrax.applications.contracts.graph_spec import (
     GraphEdge,
     GraphNode,
 )
+from intergrax.contracts.execution_terminal import ExecutionTerminalPersistenceProvider
 from intergrax.integrations.core.binding import IntegrationBinding
 from intergrax.integrations.core.manifest import IntegrationManifest
+from intergrax.integrations.providers.notification_channel.log.manifest import (
+    MANIFEST as LOG_NOTIFICATION_CHANNEL,
+)
 from intergrax.integrations.providers.object_storage.filesystem.manifest import (
     MANIFEST as FILESYSTEM_OBJECT_STORAGE,
 )
@@ -93,6 +101,7 @@ def build_local_workspace_integration_profile(
     options: dict[str, dict[str, object]] = {
         OTEL.slug: {},
         SQLITE.slug: {},
+        LOG_NOTIFICATION_CHANNEL.slug: {},
         vector_store.slug: {},
         FILESYSTEM_OBJECT_STORAGE.slug: {
             "root_dir": resolved_settings.managed_file_storage_dir,
@@ -114,6 +123,7 @@ def build_local_workspace_integration_profile(
         message_bus=(IntegrationBinding.from_manifest(KAFKA) if enable_message_bus else None),
         object_storage=IntegrationBinding.from_manifest(FILESYSTEM_OBJECT_STORAGE),
         document_parser=IntegrationBinding.from_manifest(DOCLING),
+        notification_channel=IntegrationBinding.from_manifest(LOG_NOTIFICATION_CHANNEL),
         observability_backend=IntegrationBinding.from_manifest(OTEL),
         embedding_provider=embedding_provider,
         options=options,
@@ -151,6 +161,16 @@ def build_local_workspace_environment_profile(
             }
         )
         .with_harness_memory()
+    )
+    profile.reliability_profile = profile.reliability_profile.model_copy(
+        update={
+            "dependency_concurrency_admission": build_reference_host_tool_dependency_concurrency_admission(
+                profile.tool_profile,
+                max_concurrent_calls=REFERENCE_STRICT_PRODUCT_TOOL_MAX_CONCURRENT_CALLS,
+            ),
+            # The host also composes a task checkpoint store; terminal authority stays on the document store.
+            "execution_terminal_persistence_provider": ExecutionTerminalPersistenceProvider.DOCUMENT_STORE,
+        }
     )
     profile.observability_profile.otel_enabled = True
     profile.observability_profile.debug_surface_override = True

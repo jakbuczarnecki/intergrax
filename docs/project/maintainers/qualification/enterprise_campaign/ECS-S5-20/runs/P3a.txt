@@ -1,0 +1,6 @@
+ss..ss..ss..ss..ss..ss...s............                                   [100%]
+=========================== short test summary info ===========================
+SKIPPED [6] tests\qualification\pdc_x\d3\test_d3_f01_stream_guard.py:139: could not import 'google.genai': No module named 'google.genai'
+SKIPPED [6] tests\qualification\pdc_x\d3\test_d3_f01_stream_guard.py:155: could not import 'langchain_core': No module named 'langchain_core'
+SKIPPED [1] tests\qualification\pdc_x\d3\test_d3_f01_stream_guard.py:304: could not import 'google.genai': No module named 'google.genai'
+25 passed, 13 skipped in 28.17s

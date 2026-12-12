@@ -1,0 +1,19 @@
+id: harness.policy_smoke.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill harness.policy_smoke: Policy and governance smoke: low-risk tools under harness policy bundle.
+        Tools of this skill: rag.retrieve, websearch.query. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - harness
+  description: "Pinned instruction of skill harness.policy_smoke"

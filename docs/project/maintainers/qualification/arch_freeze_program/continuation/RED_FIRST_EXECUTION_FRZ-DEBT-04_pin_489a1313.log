@@ -1,0 +1,17 @@
+$ git rev-parse HEAD (pin)
+489a1313b6df0ad9778a6663fdb33ae88ff9cd28
+$ uv run --frozen pytest tests/unit/architecture/test_rw_gates_partial_inventory.py
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0
+cachedir: build\pytest\30520-ec80d999\pytest-cache
+rootdir: D:\Projekty\_wt\intergrax\d4-pin
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collected 19 items
+
+tests\unit\architecture\test_rw_gates_partial_inventory.py ............. [ 68%]
+......                                                                   [100%]
+
+============================= 19 passed in 0.94s ==============================
+exit=0

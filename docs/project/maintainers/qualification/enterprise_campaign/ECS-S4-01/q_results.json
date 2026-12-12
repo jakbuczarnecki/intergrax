@@ -1,0 +1,127 @@
+[
+  {
+    "q": "SCHED-Q1",
+    "title": "Due occurrence reaches HostTaskExecutionPort via scheduler resume executor",
+    "nodes": {
+      "tests/qualification/sched_01/test_sched_01_gates.py::test_sched_q1_due_occurrence_invokes_host_execution_port": "passed"
+    },
+    "verdict": "PASS"
+  },
+  {
+    "q": "SCHED-Q2",
+    "title": "Schedule definition durable through ScheduledResumePersistence abstraction",
+    "nodes": {
+      "tests/qualification/sched_01/test_sched_01_gates.py::test_sched_q2_schedule_survives_store_reopen": "passed"
+    },
+    "verdict": "PASS"
+  },
+  {
+    "q": "SCHED-Q3",
+    "title": "Tenant mismatch fail-closed before resume dispatch",
+    "nodes": {
+      "tests/qualification/sched_01/test_sched_01_gates.py::test_sched_q3_tenant_mismatch_blocks_resume": "passed"
+    },
+    "verdict": "PASS"
+  },
+  {
+    "q": "SCHED-Q4",
+    "title": "Stable schedule_id for one logical scheduled occurrence",
+    "nodes": {
+      "tests/qualification/sched_01/test_sched_01_gates.py::test_sched_q4_schedule_id_stable_across_reads": "passed"
+    },
+    "verdict": "PASS"
+  },
+  {
+    "q": "SCHED-Q5",
+    "title": "Duplicate due evaluation yields one claim and one resume",
+    "nodes": {
+      "tests/unit/runtime/long_running/test_pcm_scheduler_integrity.py::test_atomic_due_claim_exactly_one_winner": "passed",
+      "tests/unit/runtime/long_running/test_pcm_scheduler_integrity.py::test_two_schedulers_single_resume_call": "passed"
+    },
+    "verdict": "PASS"
+  },
+  {
+    "q": "SCHED-Q6",
+    "title": "Atomic claim / fenced completion",
+    "nodes": {
+      "tests/unit/runtime/long_running/test_pcm_scheduler_integrity.py::test_fenced_completion_rejected": "passed",
+      "tests/unit/runtime/long_running/test_pcm_scheduler_integrity.py::test_active_claim_blocks_second_owner": "passed",
+      "tests/qualification/sched_01/test_sched_01_gates.py::test_sched_q6_stale_fence_cannot_complete_a_reclaimed_schedule": "passed"
+    },
+    "verdict": "PASS"
+  },
+  {
+    "q": "SCHED-Q7",
+    "title": "Overdue one-shot fires on poll; not before due",
+    "nodes": {
+      "tests/qualification/sched_01/test_sched_01_gates.py::test_sched_q7_misfire_late_due_fires_once": "passed"
+    },
+    "verdict": "PASS"
+  },
+  {
+    "q": "SCHED-Q8",
+    "title": "Scheduler polling retry does not mint new execution identity",
+    "nodes": {
+      "tests/qualification/sched_01/test_sched_01_gates.py::test_sched_q8_scheduler_retry_preserves_checkpoint_identity": "passed"
+    },
+    "verdict": "PASS"
+  },
+  {
+    "q": "SCHED-Q9",
+    "title": "Uncertain claim after lease expiry prevents duplicate logical resume",
+    "nodes": {
+      "tests/unit/runtime/long_running/test_pcm_scheduler_integrity.py::test_expired_running_becomes_uncertain_no_second_resume": "passed",
+      "tests/qualification/sched_01/test_sched_01_gates.py::test_sched_restart_after_failed_dispatch_does_not_execute_twice": "passed"
+    },
+    "verdict": "PASS"
+  },
+  {
+    "q": "SCHED-Q10",
+    "title": "Custom in-memory schedule store via public persistence contract",
+    "nodes": {
+      "tests/qualification/sched_01/test_sched_01_gates.py::test_sched_q10_custom_schedule_store_provider": "passed"
+    },
+    "verdict": "PASS"
+  },
+  {
+    "q": "SCHED-Q11",
+    "title": "Explicit tick clock: before due no dispatch; at due dispatch",
+    "nodes": {
+      "tests/qualification/sched_01/test_sched_01_gates.py::test_sched_q11_fake_clock_boundaries": "passed"
+    },
+    "verdict": "PASS"
+  },
+  {
+    "q": "SCHED-Q12",
+    "title": "Cancelled pending schedule not dispatched; active claim blocks cancel",
+    "nodes": {
+      "tests/qualification/sched_01/test_sched_01_gates.py::test_sched_q12_cancelled_pending_not_dispatched": "passed",
+      "tests/unit/runtime/long_running/test_pcm_scheduler_integrity.py::test_cancel_active_running_rejected": "passed"
+    },
+    "verdict": "PASS"
+  },
+  {
+    "q": "SCHED-Q13",
+    "title": "Production scheduler wiring behaviorally resumes through HostTaskExecutionPort",
+    "nodes": {
+      "tests/qualification/sched_01/test_sched_01_gates.py::test_sched_q13_production_wiring_resumes_through_host_task_execution_port": "passed"
+    },
+    "verdict": "PASS"
+  },
+  {
+    "q": "SCHED-Q14",
+    "title": "Scheduling core free of vendor persistence / broker imports",
+    "nodes": {
+      "tests/qualification/sched_01/test_sched_01_gates.py::test_sched_q14_scheduling_core_import_layer_gate": "passed"
+    },
+    "verdict": "PASS"
+  },
+  {
+    "q": "SCHED-Q15",
+    "title": "Scheduler core does not instantiate alternate execution runtime",
+    "nodes": {
+      "tests/qualification/sched_01/test_sched_01_gates.py::test_sched_q15_no_alternate_execution_engine_in_scheduler_core": "passed"
+    },
+    "verdict": "PASS"
+  }
+]

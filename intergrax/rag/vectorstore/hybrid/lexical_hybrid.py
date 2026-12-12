@@ -4,17 +4,19 @@
 """Dense + lexical hybrid query with RRF fusion."""
 
 from __future__ import annotations
-from intergrax.utils import attribute_access
 
-from typing import Any, Dict, List, Optional, Sequence
+from collections.abc import Mapping, Sequence
+from types import MappingProxyType
+from typing import Any
 
+from intergrax.knowledge.contracts import KnowledgeDocument
+from intergrax.rag.retrieval.fusion import reciprocal_rank_fusion
 from intergrax.rag.vectorstore.contracts.native_vectorstore import (
     MetadataFilter,
     VectorStoreHit,
     VectorStoreScope,
 )
 from intergrax.rag.vectorstore.providers.native_provider_boundary import native_hit
-from intergrax.rag.retrieval.fusion import reciprocal_rank_fusion
 from intergrax.rag.vectorstore.sparse.lexical_index import LexicalIndex
 
 
@@ -23,7 +25,12 @@ class LexicalHybridSupport:
     Mixin: maintain lexical index alongside dense vectors.
 
     Subclasses must implement dense ``query`` and populate payloads with ``text``.
+    A subclass that retains payloads or documents in process assigns ``_payloads`` /
+    ``_documents``; the empty defaults mean "nothing retained".
     """
+
+    _payloads: Mapping[str, dict[str, Any]] = MappingProxyType({})
+    _documents: Mapping[str, KnowledgeDocument] = MappingProxyType({})
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
@@ -42,9 +49,9 @@ class LexicalHybridSupport:
         *,
         scope: VectorStoreScope,
         top_k: int,
-        metadata_filter: Optional[MetadataFilter],
-        payload_by_id: Dict[str, Dict[str, Any]],
-    ) -> List[VectorStoreHit]:
+        metadata_filter: MetadataFilter | None,
+        payload_by_id: dict[str, dict[str, Any]],
+    ) -> list[VectorStoreHit]:
         allowed = None
         if metadata_filter is not None:
             allowed = set()
@@ -58,15 +65,10 @@ class LexicalHybridSupport:
                     allowed.add(doc_id)
 
         lexical = self._lexical_index.search(query_text, top_k=top_k, allowed_ids=allowed)
-        hits: List[VectorStoreHit] = []
+        hits: list[VectorStoreHit] = []
         for rank, (doc_id, score) in enumerate(lexical):
-            payload = payload_by_id.get(doc_id, {})
-            if hasattr(self, "_payloads"):
-                payload = attribute_access.optional(self, "_payloads", {}).get(
-                    doc_id,
-                    payload,
-                )
-            document = attribute_access.optional(self, "_documents", {}).get(doc_id)
+            payload = self._payloads.get(doc_id, payload_by_id.get(doc_id, {}))
+            document = self._documents.get(doc_id)
             if document is not None:
                 hits.append(
                     VectorStoreHit(
@@ -96,10 +98,10 @@ class LexicalHybridSupport:
         *,
         scope: VectorStoreScope,
         top_k: int,
-        metadata_filter: Optional[MetadataFilter] = None,
+        metadata_filter: MetadataFilter | None = None,
         include_embeddings: bool = False,
         alpha: float = 0.5,
-    ) -> List[VectorStoreHit]:
+    ) -> list[VectorStoreHit]:
         """RRF fusion of dense vector search and in-process BM25."""
         prefetch = max(top_k * 3, top_k)
         dense_hits = self.query(
@@ -109,12 +111,10 @@ class LexicalHybridSupport:
             metadata_filter=metadata_filter,
             include_embeddings=include_embeddings,
         )
-        payload_by_id: Dict[str, Dict[str, Any]] = {
-            h.id: dict(h.metadata or {}, text=h.content) for h in dense_hits
-        }
+        payload_by_id: dict[str, dict[str, Any]] = {h.id: dict(h.metadata or {}, text=h.content) for h in dense_hits}
         for doc_id in list(self._lexical_index._doc_terms.keys()):  # noqa: SLF001
-            if doc_id not in payload_by_id and hasattr(self, "_payloads"):
-                p = attribute_access.optional(self, "_payloads", {}).get(doc_id)
+            if doc_id not in payload_by_id:
+                p = self._payloads.get(doc_id)
                 if p:
                     payload_by_id[doc_id] = dict(p)
 
@@ -130,11 +130,11 @@ class LexicalHybridSupport:
         lexical_ranked = [h.id for h in lexical_hits]
         fused = reciprocal_rank_fusion([dense_ranked, lexical_ranked])
 
-        by_id: Dict[str, VectorStoreHit] = {h.id: h for h in dense_hits}
+        by_id: dict[str, VectorStoreHit] = {h.id: h for h in dense_hits}
         for h in lexical_hits:
             by_id.setdefault(h.id, h)
 
-        out: List[VectorStoreHit] = []
+        out: list[VectorStoreHit] = []
         for rank, (doc_id, rrf_score) in enumerate(fused[:top_k]):
             hit = by_id.get(doc_id)
             if hit is None:

@@ -18,21 +18,6 @@ from intergrax.runtime.events.payload_registry import (
     runtime_event_with_payload,
 )
 from intergrax.runtime.events.payloads import RuntimeEventPayload
-from intergrax.runtime.events.payloads.spine_families import (
-    BudgetSignalPayloadV1,
-    CancellationLifecyclePayloadV1,
-    GraphBackpressurePayloadV1,
-    GuardrailBlockedPayloadV1,
-    HumanTimeoutPayloadV1,
-    MemoryAccessPayloadV1,
-    OperationalAlertPayloadV1,
-    PauseLifecyclePayloadV1,
-    PlanLifecyclePayloadV1,
-    PolicyDecisionSpinePayloadV1,
-    RetryLifecyclePayloadV1,
-    TaskProgressPayloadV1,
-    TracePersistedPayloadV1,
-)
 from intergrax.runtime.events.payloads.canonical import (
     AgentSelectionPayloadV1,
     ContextAssemblyPayloadV1,
@@ -51,6 +36,22 @@ from intergrax.runtime.events.payloads.canonical import (
     TaskLifecyclePayloadV1,
     ToolPayloadV1,
     ValidationPayloadV1,
+)
+from intergrax.runtime.events.payloads.spine_families import (
+    BudgetSignalPayloadV1,
+    CancellationLifecyclePayloadV1,
+    GraphBackpressurePayloadV1,
+    GuardrailBlockedPayloadV1,
+    HumanTimeoutPayloadV1,
+    MemoryAccessPayloadV1,
+    OperationalAlertPayloadV1,
+    PauseLifecyclePayloadV1,
+    PlanLifecyclePayloadV1,
+    PolicyDecisionSpinePayloadV1,
+    PolicyEnforcementAuditPayloadV1,
+    RetryLifecyclePayloadV1,
+    TaskProgressPayloadV1,
+    TracePersistedPayloadV1,
 )
 from intergrax.runtime.events.runtime_event import RuntimeEvent
 
@@ -113,6 +114,7 @@ def _minimal_payload_for_schema_id(schema_id: str) -> RuntimeEventPayload:
         "operational_alert.v1": OperationalAlertPayloadV1(alert_kind="test"),
         "human_timeout.v1": HumanTimeoutPayloadV1(request_id="req"),
         "policy_decision_spine.v1": PolicyDecisionSpinePayloadV1(evidence_id="evidence"),
+        "policy_enforcement_audit.v1": PolicyEnforcementAuditPayloadV1(),
         "budget_signal.v1": BudgetSignalPayloadV1(scope="agent", signal_kind="threshold"),
         "graph_backpressure.v1": GraphBackpressurePayloadV1(max_inflight_nodes=1),
         "guardrail_blocked.v1": GuardrailBlockedPayloadV1(reason="blocked"),
@@ -145,9 +147,7 @@ def runtime_event_test_identity(
         "task_id": TaskId(task_id) if task_id is not None else mint_task_id(),
         "run_id": RunId(run_id) if run_id is not None else mint_run_id(),
         "attempt_id": AttemptId(attempt_id) if attempt_id is not None else mint_attempt_id(),
-        "execution_id": ExecutionId(execution_id)
-        if execution_id is not None
-        else mint_execution_id(),
+        "execution_id": ExecutionId(execution_id) if execution_id is not None else mint_execution_id(),
     }
 
 
@@ -164,7 +164,7 @@ def emit_context_test_identity(
     tracestate: str | None = None,
     bus: object | None = None,
     production_mode: bool = False,
-) -> "EmitContext":
+) -> EmitContext:  # noqa: F821
     from intergrax.runtime.events.emit_context import EmitContext
     from intergrax.runtime.events.event_bus import RuntimeEventBus
 

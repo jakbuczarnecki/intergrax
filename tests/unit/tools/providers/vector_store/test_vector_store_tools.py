@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import pytest
-
+from intergrax.integrations.providers.vector_store.inmemory.rag_store import InMemoryVectorStore
 from intergrax.knowledge.contracts import KnowledgeDocument
 from intergrax.rag.vectorstore.contracts.native_vectorstore import (
     VectorStoreRecord,
     VectorStoreScope,
 )
-from intergrax.integrations.providers.vector_store.inmemory.rag_store import InMemoryVectorStore
 from intergrax.rag.vectorstore.vectorstore_manager import VectorstoreManager
 from intergrax.tools.providers.vector_store.contracts import (
     VectorStoreCountInput,
@@ -50,33 +49,33 @@ def vectorstore_ctx() -> ToolWiringContext:
 
 
 def test_vector_store_count(vectorstore_ctx: ToolWiringContext) -> None:
-    out = vector_store_count(vectorstore_ctx, VectorStoreCountInput())
+    out = vector_store_count(vectorstore_ctx, VectorStoreCountInput(tenant_id="tenant-a"))
     assert out.used is True
     assert out.document_count == 1
 
 
 def test_vector_store_delete(vectorstore_ctx: ToolWiringContext) -> None:
-    out = vector_store_delete(vectorstore_ctx, VectorStoreDeleteInput(document_ids=["doc-1"]))
+    out = vector_store_delete(vectorstore_ctx, VectorStoreDeleteInput(tenant_id="tenant-a", document_ids=["doc-1"]))
     assert out.used is True
     assert out.deleted_count == 1
-    count_out = vector_store_count(vectorstore_ctx, VectorStoreCountInput())
+    count_out = vector_store_count(vectorstore_ctx, VectorStoreCountInput(tenant_id="tenant-a"))
     assert count_out.document_count == 0
 
 
 def test_vector_store_list_collections(vectorstore_ctx: ToolWiringContext) -> None:
-    out = vector_store_list_collections(vectorstore_ctx, VectorStoreListCollectionsInput())
+    out = vector_store_list_collections(vectorstore_ctx, VectorStoreListCollectionsInput(tenant_id="tenant-a"))
     assert out.used is True
     assert out.collections
 
 
 def test_vector_store_health(vectorstore_ctx: ToolWiringContext) -> None:
-    out = vector_store_health(vectorstore_ctx, VectorStoreHealthInput())
+    out = vector_store_health(vectorstore_ctx, VectorStoreHealthInput(tenant_id="tenant-a"))
     assert out.used is True
     assert out.healthy is True
     assert out.document_count == 1
 
 
 def test_vector_store_not_configured() -> None:
-    out = vector_store_count(ToolWiringContext(), VectorStoreCountInput())
+    out = vector_store_count(ToolWiringContext(), VectorStoreCountInput(tenant_id="tenant-a"))
     assert out.used is False
     assert out.reason == "vectorstore_manager_not_configured"

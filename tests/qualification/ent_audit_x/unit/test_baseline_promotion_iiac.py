@@ -21,12 +21,13 @@ from intergrax.platform.enterprise_audit.baseline import (
     save_candidate_baseline,
 )
 from scripts.enterprise_audit.iiac_baseline_promotion import (
-    main as promotion_main,
-)
-from scripts.enterprise_audit.iiac_baseline_promotion import (
+    git_blob_reader,
     promote_accepted_baseline,
     signed_text_digest,
     verify_record,
+)
+from scripts.enterprise_audit.iiac_baseline_promotion import (
+    main as promotion_main,
 )
 
 POLICY = "IIAC-2026-11-05.1"
@@ -353,3 +354,19 @@ def test_signature_lines_are_not_part_of_the_signed_text() -> None:
     signed = {**base, "signature_line": "a", "delegation_line": "b"}
     assert signed_text_digest(base) == signed_text_digest(signed)
     assert signed_text_digest(base) != signed_text_digest({**base, "x": 2})
+
+
+def test_blob_reader_reads_a_published_path_longer_than_windows_max_path(tmp_path: Path) -> None:
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "config", "user.email", "fixture@example.invalid")
+    _git(tmp_path, "config", "user.name", "fixture")
+    rel = "/".join(["segment-" + "x" * 40] * 6) + "/DELEGATION.md"
+    source = tmp_path / "blob.txt"
+    source.write_bytes(b"published")
+    blob = _git(tmp_path, "hash-object", "-w", str(source))
+    # Index-only entry: the tree path is published without a working-tree file of that length.
+    _git(tmp_path, "update-index", "--add", "--cacheinfo", f"100644,{blob},{rel}")
+    _git(tmp_path, "commit", "-q", "-m", "long path")
+    sha = _git(tmp_path, "rev-parse", "HEAD")
+
+    assert git_blob_reader(tmp_path)(sha, rel) == "published"

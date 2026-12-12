@@ -14,7 +14,7 @@ from pydantic.json_schema import SkipJsonSchema
 from intergrax.llm_adapters.contracts.llm_profile import LLMProfile
 
 
-class RoutingHint(str, Enum):
+class RoutingHint(str, Enum):  # noqa: UP042 - str() of members is relied upon
     """Policy hints consumed by :class:`~intergrax.llm_adapters.registry.model_router.ModelRouter`."""
 
     BALANCED = "balanced"
@@ -33,7 +33,7 @@ class RoutingContext(BaseModel):
     tokens_used: int | None = Field(default=None, ge=0)
     step_index: int | None = Field(default=None, ge=0)
     model_hint: str | None = None
-    tenant_id: str = "default"
+    tenant_id: str | None = None
     agent_id: str | None = None
     budget_degrade_active: bool = False
 
@@ -76,10 +76,7 @@ class LLMRoutingRuleBase(ABC):
     def resolve(self, context: RoutingContext) -> RoutingTarget: ...
 
     def budget_below(self, context: RoutingContext, ratio: float) -> bool:
-        return (
-            context.budget_remaining_ratio is not None
-            and context.budget_remaining_ratio < ratio
-        )
+        return context.budget_remaining_ratio is not None and context.budget_remaining_ratio < ratio
 
     def task_is(self, context: RoutingContext, *classes: str) -> bool:
         return context.task_class is not None and context.task_class in classes
@@ -88,10 +85,7 @@ class LLMRoutingRuleBase(ABC):
         return context.tokens_used is not None and context.tokens_used > threshold
 
     def budget_above(self, context: RoutingContext, ratio: float) -> bool:
-        return (
-            context.budget_remaining_ratio is not None
-            and context.budget_remaining_ratio > ratio
-        )
+        return context.budget_remaining_ratio is not None and context.budget_remaining_ratio > ratio
 
     def tokens_below(self, context: RoutingContext, threshold: int) -> bool:
         return context.tokens_used is not None and context.tokens_used < threshold
@@ -106,7 +100,7 @@ class LLMRoutingRuleBase(ABC):
         return context.agent_id is not None and context.agent_id in agent_ids
 
     def tenant_in(self, context: RoutingContext, *tenant_ids: str) -> bool:
-        return context.tenant_id in tenant_ids
+        return context.tenant_id is not None and context.tenant_id in tenant_ids
 
 
 class LLMRoutingProfile(BaseModel):

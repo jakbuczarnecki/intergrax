@@ -48,6 +48,12 @@ class EnvironmentOrchestrationMaterialization:
     ) -> DeferredPersistedTraceFinalizePort | None:
         return self._backend.take_deferred_persisted_trace_finalize()
 
+    async def finalize_deferred_persisted_trace(
+        self,
+        deferred: DeferredPersistedTraceFinalizePort,
+    ) -> None:
+        await self._backend.finalize_deferred_persisted_trace(deferred)
+
 
 def materialize_host_orchestration_backend(
     registry: AgentRegistryRead,
@@ -61,6 +67,7 @@ def materialize_host_orchestration_backend(
         merge_strategy = MergeStrategy.CONCAT
     backend = NexusLoop(
         registry,
+        runtime_policy_bundle=spec.runtime_policy_bundle,
         classifier=spec.classifier,
         planner=spec.planner,
         max_parallel_nodes=spec.max_parallel_nodes,
@@ -105,6 +112,7 @@ def materialize_host_orchestration_backend(
         disable_human_decision_persistence=spec.disable_human_decision_persistence,
         disable_task_memory_persistence=spec.disable_task_memory_persistence,
         disable_runtime_event_persistence=spec.disable_runtime_event_persistence,
+        post_run_governance=spec.post_run_governance,
     )
     if spec.application_wiring is not None:
         apply_host_orchestration_application_wiring_bundle(backend, spec.application_wiring)

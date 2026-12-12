@@ -7,7 +7,6 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
-from typing import List
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -25,13 +24,13 @@ class _LlmPlanStepPayload(BaseModel):
 
     agent_id: str
     description: str = ""
-    depends_on: List[str] = Field(default_factory=list)
+    depends_on: list[str] = Field(default_factory=list)
 
 
 class _LlmNexusPlanPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    steps: List[_LlmPlanStepPayload] = Field(default_factory=list)
+    steps: list[_LlmPlanStepPayload] = Field(default_factory=list)
 
 
 def _extract_json_object(raw: str) -> dict[str, object] | None:
@@ -98,7 +97,7 @@ def build_nexus_plan_unified(
     planner_parse_retries: int = 0,
 ) -> tuple[NexusPlan, PlannerBuildDebug]:
     """Parse LLM JSON via shared extractor; annotate metadata for trace."""
-    agent_ids = registry.list_routable_agent_ids(production_mode=False)
+    agent_ids = registry.list_routable_agent_ids(production_mode=fallback.production_mode)
     if not agent_ids:
         plan = fallback.plan(task, registry)
         return plan, PlannerBuildDebug(planner_source=planner_source, used_fallback=True)
@@ -138,7 +137,7 @@ def build_nexus_plan_unified(
         )
 
     known = set(agent_ids)
-    steps: List[PlanStep] = []
+    steps: list[PlanStep] = []
     for index, item in enumerate(parsed.steps, start=1):
         if item.agent_id not in known:
             plan = fallback.plan(task, registry)

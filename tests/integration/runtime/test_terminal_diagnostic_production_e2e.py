@@ -35,7 +35,10 @@ from intergrax.contracts.execution_identity import (
 )
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.queueing.worker.execution import execute_logical_task
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
 from intergrax.runtime.background_execution.required_audit_evidence import (
     admit_background_execution_handler,
@@ -388,6 +391,7 @@ def test_background_execution_inherits_terminal_diagnostic_trigger(
     registry = TaskExecutionRegistry()
     causal_store = InMemoryCausalEvidencePersistence()
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,
@@ -468,6 +472,7 @@ def test_background_execution_records_diagnostic_failure_evidence(
         execution_id=mint_execution_id(),
     )
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,

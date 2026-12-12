@@ -4,18 +4,24 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from fastapi import APIRouter, FastAPI, HTTPException, status
-
+from fastapi import APIRouter, FastAPI, HTTPException, Request, status
+from intergrax.fastapi_core.context import get_request_context
 from intergrax.runtime.events.persistence_contract import RuntimeEventPersistence
 from intergrax.runtime.interactions.errors import HostNotAcceptingWorkError
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task, TaskContext
+
+from local_workspace_application.host.source_scope_authority import (
+    SOURCE_SCOPE_NOT_GRANTED,
+    LkwSourceScopeNotGrantedError,
+)
 from local_workspace_application.host.task_executor import LocalWorkspaceTaskExecutor
 from local_workspace_application.serving.proof_summary import attach_lkw_proof_summary_metadata
 from local_workspace_application.serving.run_artifact_metadata import ensure_run_artifact_bundle_metadata
 from local_workspace_application.serving.run_metadata import attach_lkw_evidence_metadata
 from local_workspace_application.serving.runtime_event_metadata import attach_runtime_event_summary_metadata
 from local_workspace_application.serving.schemas import LocalWorkspaceRunRequestV1, LocalWorkspaceRunResponseV1
+from local_workspace_application.serving.tenant_authority import LkwTenantAuthority
 
 
 @dataclass
@@ -25,9 +31,9 @@ class LocalWorkspaceRunService:
     runtime_event_persistence: RuntimeEventPersistence | None = None
 
     async def run_task(self, body: LocalWorkspaceRunRequestV1) -> LocalWorkspaceRunResponseV1:
+        """Run ``body``; its identity fields are trusted, so HTTP callers bind them first."""
         metadata = dict(body.metadata)
-        if body.tenant_id and "tenant_id" not in metadata:
-            metadata["tenant_id"] = body.tenant_id
+        metadata["tenant_id"] = body.tenant_id
         task = Task(
             tenant_id=body.tenant_id,
             user_id=body.user_id,
@@ -43,6 +49,11 @@ class LocalWorkspaceRunService:
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail={"error_id": exc.error_id, "message": exc.detail},
             ) from exc
+        except LkwSourceScopeNotGrantedError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=SOURCE_SCOPE_NOT_GRANTED,
+            ) from exc
         metadata = dict(result.metadata)
         ensure_run_artifact_bundle_metadata(metadata, task_result=result)
         attach_lkw_evidence_metadata(
@@ -54,7 +65,7 @@ class LocalWorkspaceRunService:
             metadata,
             task_result=result,
             runtime_event_persistence=self.runtime_event_persistence,
-            tenant_id=body.tenant_id or "default",
+            tenant_id=task.tenant_id,
         )
         attach_lkw_proof_summary_metadata(
             metadata,
@@ -70,6 +81,30 @@ class LocalWorkspaceRunService:
         )
 
 
+def bind_run_request_identity(
+    request: Request,
+    body: LocalWorkspaceRunRequestV1,
+    *,
+    host_bound_tenant_id: str | None,
+    require_authenticated_principal: bool,
+) -> LocalWorkspaceRunRequestV1:
+    """Bind the run to the host tenant authority (W-19)."""
+    authority = LkwTenantAuthority(host_bound_tenant_id, require_authenticated_principal)
+    tenant_id = authority.resolve(request, body.tenant_id)
+    for asserted in (body.tenant_id, body.metadata.get("tenant_id", tenant_id)):
+        if asserted != tenant_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="tenant_id_conflicts_with_authority",
+            )
+    try:
+        context = get_request_context(request)
+    except (AttributeError, RuntimeError):
+        context = None
+    verified_user = ((context.user_id if context else None) or "").strip()
+    return body.model_copy(update={"user_id": verified_user or body.user_id})
+
+
 def mount_local_workspace_routes(
     app: FastAPI,
     *,
@@ -78,6 +113,8 @@ def mount_local_workspace_routes(
     runtime_event_persistence: RuntimeEventPersistence | None = None,
     prefix: str = "/v1/local_workspace",
     default_agent_id: str = "local_search",
+    host_bound_tenant_id: str | None = None,
+    require_authenticated_principal: bool = False,
 ) -> LocalWorkspaceRunService:
     service = LocalWorkspaceRunService(
         task_executor=task_executor,
@@ -87,8 +124,15 @@ def mount_local_workspace_routes(
     router = APIRouter(prefix=prefix, tags=["local_workspace"])
 
     @router.post("/run", response_model=LocalWorkspaceRunResponseV1)
-    async def run_agent(body: LocalWorkspaceRunRequestV1) -> LocalWorkspaceRunResponseV1:
-        return await service.run_task(body)
+    async def run_agent(request: Request, body: LocalWorkspaceRunRequestV1) -> LocalWorkspaceRunResponseV1:
+        return await service.run_task(
+            bind_run_request_identity(
+                request,
+                body,
+                host_bound_tenant_id=host_bound_tenant_id,
+                require_authenticated_principal=require_authenticated_principal,
+            )
+        )
 
     @router.get("/agents")
     async def list_agents() -> dict[str, list[dict[str, object]]]:

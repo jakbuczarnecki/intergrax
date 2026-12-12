@@ -5,13 +5,10 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import List, Optional
-
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
+from intergrax.contracts.execution_identity import ActiveExecutionIdentity
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.contracts.runtime_cost import aggregate_execution_metrics
-from intergrax.contracts.execution_identity import ActiveExecutionIdentity, AttemptId, RunId
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.hooks.governance_hooks import hook_context_for_task, run_hook_pair
 from intergrax.runtime.hooks.hook_point import HookPoint
@@ -31,9 +28,9 @@ def resolve_nexus_lifecycle(
     task: Task,
     *,
     execution_identity: ActiveExecutionIdentity,
-    lifecycle: Optional[TaskLifecycle],
-    trace_emitter: Optional[TaskTraceEmitter],
-    trace_store: Optional[RunTraceWriter],
+    lifecycle: TaskLifecycle | None,
+    trace_emitter: TaskTraceEmitter | None,
+    trace_store: RunTraceWriter | None,
     event_bus: RuntimeEventBus,
 ) -> tuple[TaskLifecycle, TaskTraceEmitter]:
     run_id, attempt_id = execution_identity.require()
@@ -63,7 +60,7 @@ def resolve_nexus_lifecycle(
 
 async def finalize_persisting_trace(
     trace_emitter: PersistingTaskTraceEmitter,
-    executions: List[AgentExecutionResult],
+    executions: list[AgentExecutionResult],
     *,
     task_id: str,
     middleware: MiddlewarePipeline,

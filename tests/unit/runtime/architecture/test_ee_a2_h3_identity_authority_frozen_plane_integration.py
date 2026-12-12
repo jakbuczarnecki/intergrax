@@ -8,7 +8,6 @@ import ast
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.execution_identity import (
     mint_attempt_id,
     mint_run_id,
@@ -41,18 +40,11 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _IDENTITY_AUTHORITY_DOC = (
-    _REPO_ROOT
-    / "docs"
-    / "project"
-    / "maintainers"
-    / "architecture"
-    / "EXECUTION_IDENTITY_AUTHORITY_MODEL.md"
+    _REPO_ROOT / "docs" / "project" / "maintainers" / "architecture" / "EXECUTION_IDENTITY_AUTHORITY_MODEL.md"
 )
-_RUNTIME_EVENT = _REPO_ROOT / "intergrax" / "runtime" / "events" / "runtime_event.py"
+_RUNTIME_EVENT = _REPO_ROOT / "intergrax" / "contracts" / "runtime_event.py"
 _CHILD_RUNNER = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "child.py"
-_PARTIAL_RECOVERY = (
-    _REPO_ROOT / "intergrax" / "runtime" / "execution" / "fan_out_partial_recovery.py"
-)
+_PARTIAL_RECOVERY = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "fan_out_partial_recovery.py"
 _RETRY_SERVICE = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "retry" / "service.py"
 _LONG_RUNNING_ROOT = _REPO_ROOT / "intergrax" / "runtime" / "long_running"
 _COORDINATOR = _LONG_RUNNING_ROOT / "coordinator.py"
@@ -65,9 +57,7 @@ _RECOVERY_PLANE_ROOTS = (
     _REPO_ROOT / "intergrax" / "runtime" / "execution" / "attempt_lifecycle",
     _PARTIAL_RECOVERY,
 )
-_CHECKPOINT_PLANE_ROOTS = (
-    _LONG_RUNNING_ROOT,
-)
+_CHECKPOINT_PLANE_ROOTS = (_LONG_RUNNING_ROOT,)
 _LINEAGE_PLANE_ROOTS = (
     _REPO_ROOT / "intergrax" / "runtime" / "execution" / "lineage",
     _REPO_ROOT / "intergrax" / "runtime" / "diagnostics" / "execution_lineage_reconstruction.py",

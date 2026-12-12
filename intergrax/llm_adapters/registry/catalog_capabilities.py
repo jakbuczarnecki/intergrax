@@ -36,6 +36,10 @@ class CatalogCapabilityAdapter(BaseLLMAdapter):
         self.model_name_for_token_estimation = inner.model or None
 
     @property
+    def wrapped_adapter(self) -> LLMAdapter:
+        return self._inner
+
+    @property
     def context_window_tokens(self) -> int:
         return self._inner.context_window_tokens
 

@@ -435,7 +435,7 @@ If the user provides a roadmap, milestone model, ROI model, task register, or im
 
 ```text
 - preserve it,
-- use it as the source of truth,
+- use it as reference; the execution scope of a named campaign, roadmap, layer or module is only its delivery specification in docs/project/maintainers/delivery-specifications/ (agent-env/rules/intergrax-core.md, Delivery specifications),
 - update it after each task,
 - do not invent a new model unless asked,
 - keep counters/statuses consistent.
@@ -752,7 +752,7 @@ Do not assume the current project state from memory if the repository can be che
 If the user provides a roadmap, ROI model, milestone model, task list, implementation register, or status table:
 
 ```text
-- use it exactly,
+- use it as reference (execution scope: the delivery specification, as above),
 - verify it against repository documentation when needed,
 - keep its terminology,
 - update counters/statuses consistently,

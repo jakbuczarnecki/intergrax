@@ -17,7 +17,7 @@ their identity is preserved): ``LLMRateLimitError`` and ``LLMCircuitOpenError``
 ``ProviderRateLimitWaitTimeoutError`` (``contracts.provider_rate_limit``), ``RetryBudgetExhaustedError``
 (``contracts.retry_budget``), ``LLMQuotaExceeded`` (``llm_adapters.governance.quota``),
 ``ExecutionProtectedWorkDeniedError`` (``runtime.execution.deadline_provider_guard``),
-``CooperativeCancellationAbort`` (``runtime.cancellation.coordinator``),
+``CooperativeCancellationAbort`` (``utils.cooperative_cancellation``),
 ``LLMCapabilityMismatchError`` (``llm_adapters.contracts.capabilities``) and the dependency-admission
 failures. Every ``BaseException`` that is not an ``Exception`` also passes through unchanged.
 

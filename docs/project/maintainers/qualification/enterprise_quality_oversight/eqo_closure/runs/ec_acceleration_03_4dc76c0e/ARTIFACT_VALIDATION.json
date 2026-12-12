@@ -1,0 +1,19 @@
+{
+  "result": "PASS",
+  "task_ids": 151,
+  "w4_findings": 186,
+  "doc_rows": 95,
+  "certification_layers": 18,
+  "eder_rows": 1073,
+  "W2_tasks": 13,
+  "KR_rows": 28,
+  "W3_workstreams": 12,
+  "W3_findings": 51,
+  "criteria_rows": 25,
+  "P2C_residuals": 4,
+  "canonical_scope_acceptance_and_register_unchanged": true,
+  "formal_audit_promotions": 0,
+  "additional_lifecycle_exception_cases": 2,
+  "actual_testcase_executions": 273,
+  "repeated_testcase_executions": 58
+}

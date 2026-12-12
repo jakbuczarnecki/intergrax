@@ -1,0 +1,19 @@
+id: modality.vision_ocr.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill modality.vision_ocr: Vision OCR pipeline: detect regions, run OCR, and preview parsed document structure.
+        Tools of this skill: vision.ocr_regions, vision.detect, document.parse_preview. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - modality
+  description: "Pinned instruction of skill modality.vision_ocr"

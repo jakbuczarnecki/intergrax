@@ -9,7 +9,6 @@ import importlib
 from pathlib import Path
 
 import pytest
-
 from intergrax.capability_catalog import (
     CapabilityGovernanceDecision,
     RankedCapabilityCandidate,
@@ -47,6 +46,7 @@ from intergrax.skills.registry.profile import is_skill_enabled
 from testing_support.canonical_me15_reference_skill import (
     ME15_DIGEST_V1,
     ME15_DIGEST_V2,
+    ME15_INSTRUCTION_MARKER_V1,
     ME15_PACKAGE_REFERENCE_V1,
     ME15_SKILL_LOGICAL_ID,
     ME15_VERSION_V1,
@@ -423,22 +423,59 @@ def test_me15_composition_has_no_nexus_imports() -> None:
                     raise AssertionError(f"forbidden import {node.module}")
 
 
-def test_me15_bound_skill_composition_uses_canonical_execution_binding() -> None:
+def test_me15_bound_skill_composition_uses_canonical_execution_binding(tmp_path: Path) -> None:
     from intergrax.contracts.execution_identity import ExecutionId
+    from intergrax.prompts.registry.yaml_registry import YamlPromptRegistry
     from intergrax.skills.execution_binding import (
         InMemorySkillExecutionPinningStore,
         bind_resolved_skill_pack,
     )
+    from intergrax.skills.instruction_policy_pins import SkillBridgeCompositionError
+
+    prompt_dir = tmp_path / ME15_INSTRUCTION_MARKER_V1
+    prompt_dir.mkdir()
+    (prompt_dir / "1.yaml").write_text(
+        f"""
+id: {ME15_INSTRUCTION_MARKER_V1}
+version: 1
+locales:
+  en:
+    content:
+      system: "me15 instruction"
+      developer: null
+      user_template: null
+meta:
+  model_family: generic
+  output_schema_id: test.v1
+  tags: [test]
+""",
+        encoding="utf-8",
+    )
+    (prompt_dir / "stable.yaml").write_text("stable: 1\n", encoding="utf-8")
+    prompt_registry = YamlPromptRegistry(catalog_dir=tmp_path)
+    prompt_registry.load_all()
 
     stack = MarketplaceSkillCompositionProofStack.build()
     stack.run_marketplace_skill_e2e(handoff_id="handoff-exec-binding")
     store = InMemorySkillExecutionPinningStore()
+    with pytest.raises(SkillBridgeCompositionError, match="prompt_registry required"):
+        bind_resolved_skill_pack(
+            tenant_id="tenant-me15",
+            execution_id=ExecutionId("exec-me15-no-registry"),
+            skill_profile=stack.lifecycle.skill_profile,
+            skill_registry=stack.lifecycle.registry,
+            pinning_store=InMemorySkillExecutionPinningStore(),
+        )
     binding = bind_resolved_skill_pack(
         tenant_id="tenant-me15",
         execution_id=ExecutionId("exec-me15-proof"),
         skill_profile=stack.lifecycle.skill_profile,
         skill_registry=stack.lifecycle.registry,
         pinning_store=store,
+        prompt_registry=prompt_registry,
     )
+    assert [(pin.prompt_id, pin.version) for pin in binding.pinned_prompt_instructions] == [
+        (ME15_INSTRUCTION_MARKER_V1, 1),
+    ]
     assert binding.resolved_pack.snapshot_digest
     assert ME15_SKILL_LOGICAL_ID in binding.resolved_pack.skill_ids

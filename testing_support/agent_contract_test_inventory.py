@@ -9,6 +9,7 @@ import inspect
 from pathlib import Path
 
 from intergrax.agents.agent_contract import Agent
+from intergrax.utils.attribute_access import optional, optional_bool
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -37,10 +38,7 @@ def _class_inherits_agent_directly(node: ast.ClassDef) -> bool:
 
 
 def _class_defines_run(node: ast.ClassDef) -> bool:
-    return any(
-        isinstance(child, ast.AsyncFunctionDef) and child.name == "run"
-        for child in node.body
-    )
+    return any(isinstance(child, ast.AsyncFunctionDef) and child.name == "run" for child in node.body)
 
 
 def find_direct_agent_subclasses_missing_run_ast() -> list[tuple[str, str]]:
@@ -79,8 +77,7 @@ def _class_inherits_name(node: ast.ClassDef, base_name: str) -> bool:
 
 def _class_defines_method(node: ast.ClassDef, method_name: str) -> bool:
     return any(
-        isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)) and child.name == method_name
-        for child in node.body
+        isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)) and child.name == method_name for child in node.body
     )
 
 
@@ -103,9 +100,7 @@ def find_harness_reference_subclasses_missing_uaep_ast() -> list[tuple[str, str]
                     continue
                 if not _class_inherits_name(node, "HarnessReferenceAgent"):
                     continue
-                if _class_defines_method(node, "get_steps") and _class_defines_method(
-                    node, "run_step"
-                ):
+                if _class_defines_method(node, "get_steps") and _class_defines_method(node, "run_step"):
                     continue
                 violations.append((rel, node.name))
     return violations
@@ -122,19 +117,17 @@ def find_concrete_agent_subclasses_missing_run_runtime() -> list[str]:
         # Nested/local classes are skipped — gate focuses on module-level doubles.
         source = module_path.read_text(encoding="utf-8")
         tree = ast.parse(source, filename=rel)
-        if not any(
-            isinstance(node, ast.ClassDef) and node.name == class_name for node in tree.body
-        ):
+        if not any(isinstance(node, ast.ClassDef) and node.name == class_name for node in tree.body):
             continue
         spec_name = rel.replace("/", ".").removesuffix(".py")
         module = __import__(spec_name, fromlist=[class_name])
-        cls = getattr(module, class_name, None)
+        cls = optional(module, class_name, None)
         if cls is None or not isinstance(cls, type):
             continue
         if not issubclass(cls, Agent) or cls is Agent:
             continue
         if inspect.isabstract(cls):
             continue
-        if getattr(cls.run, "__isabstractmethod__", False):
+        if optional_bool(cls.run, "__isabstractmethod__"):
             violations.append(f"{rel}:{class_name}")
     return violations

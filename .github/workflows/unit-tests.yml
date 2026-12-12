@@ -6,6 +6,8 @@
 #   workflow_dispatch (full) - full gate + governance + closeout (manual; no scheduled nightly)
 #   workflow_dispatch (smoke) - same as PR (debug)
 #   workflow_dispatch (ebh7_p3_l3) - Protocol 03 L3 exact-SHA replay (TEST_EXECUTION tree + EVIDENCE MANIFEST profile)
+#   workflow_dispatch (pt_b01, pt_b02) - PT-B01 (tenant_x, dup_x + the R15 roadmap_replay_x node, trace_x) and PT-B02 (harness_01, --maxfail=3) at qualification_sha
+#   workflow_dispatch (pt_v03) - PT-V03 qualification sets (tests/qualification/harness_01 and ebh_5) at qualification_sha
 #
 # pull_request runs use the workflow file from the PR branch (merge ref), not the default branch (W0 probe PR #609, run 43858457516).
 # A change to this file therefore takes effect on the PR that carries it; no sync to main is needed for that.
@@ -15,29 +17,49 @@
 # Local full suite: uv sync --extra dev --extra dev-unit-cert
 
 name: Regression gate
+# A dispatched run is named after its profile and exact SHA (`igx_gov ci-run`, goal wait `ci:<profile>@<sha>`);
+# other events keep the default name (a blank run-name).
+run-name: >-
+  ${{ github.event_name == 'workflow_dispatch'
+      && format('ci {0} @ {1}', inputs.profile, inputs.qualification_sha || github.sha)
+      || ' ' }}
 
 on:
   push:
     branches: [main, development]
-    paths-ignore:
-      - "docs/**"
-      - "**/*.md"
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!**/*.md'
+      # Preserve ordinary docs-only exclusions; qualify SDD authority changes.
+      - 'governance/tickets/T-IGX-099-A.md'
+      - 'governance/tickets/plans/PLAN_T-IGX-099-A.md'
+      # T-IGX-117-A: ticket and plan files are authority changes; they must get a push run too.
+      - 'governance/tickets/**'
   pull_request:
   workflow_dispatch:
     inputs:
       profile:
-        description: "smoke (PR default), enterprise (smoke+governance), full (nightly parity), diagnostics_full, ebh7_p3_l3, or evol_x_p3_l3"
+        description: "smoke, enterprise, full, diagnostics_full, pt_v03, pt_b01, pt_b02, ebh7_p3_l3, evol_x_p3_l3, or sdd_correction"
         type: choice
         options:
           - smoke
           - enterprise
           - full
           - diagnostics_full
+          - pt_v03
+          - pt_b01
+          - pt_b02
           - ebh7_p3_l3
           - evol_x_p3_l3
+          - sdd_correction
         default: smoke
       qualification_sha:
-        description: "40-char Git commit SHA (required when profile is diagnostics_full)"
+        description: "40-char candidate SHA (required for diagnostics_full, pt_v03, pt_b01, pt_b02 or sdd_correction)"
+        type: string
+        required: false
+      sdd_base_sha:
+        description: "Exact approved 40-char correction comparison base (required for sdd_correction)"
         type: string
         required: false
       ebh7_test_execution_sha:
@@ -57,12 +79,21 @@ concurrency:
   group: >-
     ${{ github.event.inputs.profile == 'diagnostics_full'
         && format('diagnostics-full-qualification-{0}', github.event.inputs.qualification_sha)
+        || (github.event.inputs.profile == 'pt_v03'
+        && format('pt-v03-qualification-{0}', github.event.inputs.qualification_sha))
+        || (github.event.inputs.profile == 'pt_b01'
+        && format('pt-b01-qualification-{0}', github.event.inputs.qualification_sha))
+        || (github.event.inputs.profile == 'pt_b02'
+        && format('pt-b02-qualification-{0}', github.event.inputs.qualification_sha))
         || (github.event.inputs.profile == 'ebh7_p3_l3'
         && format('ebh7-p03-l3-{0}-{1}', github.event.inputs.ebh7_test_execution_sha || 'd39a520dda965981a38f8e1a90ec5135ea5d508e', github.event.inputs.ebh7_evidence_publication_sha || 'd39a520dda965981a38f8e1a90ec5135ea5d508e'))
-        || format('regression-gate-{0}-{1}-{2}', github.event_name, github.ref, github.event.inputs.profile || 'smoke') }}
+        || format('regression-gate-{0}-{1}-{2}-{3}', github.event_name, github.ref, github.event.inputs.profile || 'smoke', github.event_name == 'push' && github.sha || 'all') }}
   cancel-in-progress: >-
     ${{ github.event_name == 'pull_request'
         && github.event.inputs.profile != 'diagnostics_full'
+        && github.event.inputs.profile != 'pt_v03'
+        && github.event.inputs.profile != 'pt_b01'
+        && github.event.inputs.profile != 'pt_b02'
         && github.event.inputs.profile != 'ebh7_p3_l3' }}
 
 env:
@@ -74,6 +105,44 @@ permissions:
   contents: read
 
 jobs:
+  sdd-correction-qualification:
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.profile == 'sdd_correction'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      # Preserve canonical LF blobs on this isolated runner. The existing L0
+      # budget mixes normalized text and physical always-on rule byte counts.
+      # Explicit .gitattributes rules (including byte-bound CRLF) still apply.
+      - name: Configure canonical checkout line endings
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
+      - name: Checkout dispatched ref
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - name: Install uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e
+        with:
+          enable-cache: true
+          python-version: "3.12"
+      - name: Install CI dependencies
+        run: uv sync --extra dev-ci --frozen
+      - name: Execute exact correction contract
+        id: sdd_contract
+        env:
+          SDD_CANDIDATE: ${{ inputs.qualification_sha }}
+          SDD_BASE: ${{ inputs.sdd_base_sha }}
+        run: uv run --no-sync python -m scripts.governance.igx_gov sdd ci-qualify --candidate "$env:SDD_CANDIDATE" --base "$env:SDD_BASE" --output .tmp/ci/sdd-correction
+      - name: Upload exact correction evidence
+        if: always() && (steps.sdd_contract.outcome == 'success' || steps.sdd_contract.outcome == 'failure')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: igx-sdd-correction-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/ci/sdd-correction/
+          if-no-files-found: error
+          retention-days: 30
+
   ci-smoke:
     if: >-
       github.event_name == 'pull_request' ||
@@ -94,7 +163,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Install uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
@@ -108,14 +177,47 @@ jobs:
       - name: Regression gate smoke (SSOT)
         run: uv run --frozen python scripts/ci/run_regression_gate_ci.py --profile smoke --skip-uv-sync
 
+  governance-changes:
+    # Path filter for governance-fast on PRs into `development`: only governance, hook or governance-test changes.
+    if: github.event_name == 'pull_request' && github.base_ref == 'development'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      governance: ${{ steps.scope.outputs.governance }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Changed governance paths
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git diff --name-only "$BASE_SHA" "$HEAD_SHA" | grep -E '^(scripts/governance/|scripts/hooks/|tests/unit/governance/)' > /dev/null; then
+            echo "governance=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "governance=false" >> "$GITHUB_OUTPUT"
+          fi
+
   governance-fast:
+    # T-IGX-173-A: runs on PRs into `main` and after merge. On PRs into `development` only when the PR changes
+    # scripts/governance/**, scripts/hooks/** or tests/unit/governance/** (job governance-changes).
+    needs: [governance-changes]
     if: >-
-      github.event_name == 'pull_request' ||
-      (
-        github.event_name == 'push' &&
+      always() && (
+        (github.event_name == 'pull_request' && github.base_ref == 'main') ||
         (
-          github.ref == 'refs/heads/main' ||
-          github.ref == 'refs/heads/development'
+          github.event_name == 'pull_request' && github.base_ref == 'development' &&
+          needs.governance-changes.outputs.governance == 'true'
+        ) ||
+        (
+          github.event_name == 'push' &&
+          (
+            github.ref == 'refs/heads/main' ||
+            github.ref == 'refs/heads/development'
+          )
         )
       )
     runs-on: ubuntu-24.04
@@ -123,8 +225,11 @@ jobs:
     timeout-minutes: 15
 
     steps:
+      - name: AF2 workflow source probe
+        run: echo AF2_WORKFLOW_SOURCE_PROBE
+
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           # IIAC activation / G0 inventory checks need ancestry (HF-03, T-IGX-018-A).
           fetch-depth: 0
@@ -142,14 +247,34 @@ jobs:
         run: uv run --frozen python scripts/governance/validate_policy_registry.py
 
       - name: Governance unit suite (DCP)
-        run: uv run --frozen pytest tests/unit/governance/ -q --tb=line
+        id: governance_suite
+        run: uv run --frozen pytest tests/unit/governance/ -n auto --dist loadfile -q --tb=line --junitxml=.tmp/ci/governance-fast/junit.xml
+
+      - name: Upload governance test evidence
+        if: always() && (steps.governance_suite.outcome == 'success' || steps.governance_suite.outcome == 'failure')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: governance-fast-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/ci/governance-fast/junit.xml
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload optional IGX-SDD session reports (not qualification)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: igx-sdd-session-evidence-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/session/sdd/**/report.json
+          if-no-files-found: ignore
+          retention-days: 14
 
   evol-x-b4-preflight:
     # T-IGX-019-A: the EVOL-X two-gate closure preflight (anchor, exact scope, blocker lifecycle, operator records,
     # byte contracts) and its adversarial matrix. tests/unit/governance (governance-fast) runs the real activation
     # gate and the real preflight in fresh clones; this job runs the synthetic-repository negative guards.
+    # T-IGX-173-A: not on PRs into `development` (slow, not required there); runs on PRs into `main` and after merge.
     if: >-
-      github.event_name == 'pull_request' ||
+      (github.event_name == 'pull_request' && github.base_ref == 'main') ||
       (
         github.event_name == 'push' &&
         (
@@ -162,7 +287,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           # first-publication / blocker-history derivation needs full ancestry
           fetch-depth: 0
@@ -198,7 +323,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Install uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
@@ -221,7 +346,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Install uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
@@ -244,7 +369,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Install uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
@@ -262,16 +387,85 @@ jobs:
           tests/contract/core/plugins/test_platform_plugin_contract.py
           -q --tb=line
 
-  gate-tests:
+  # The unit regression gate runs as a matrix of shards (15 minutes each) and the job named ``gate-tests``
+  # aggregates them. A shard selects directories under tests/unit; the ``rest`` shard collects tests/unit minus
+  # every directory of the other shards, so no test is in two shards and none is in none
+  # (tests/unit/runtime/architecture/test_gate_tests_shard_contract.py pins this).
+  gate-tests-shard:
     if: >-
       github.event_name == 'workflow_dispatch' &&
       github.event.inputs.profile == 'full'
+    name: gate-tests-shard (${{ matrix.shard }})
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The NPSC-5E/5F final qualification files start nested pytest runs of whole suites, which chain
+          # into each other and take minutes per test, so they run in their own runtime-qual-* shards.
+          - shard: runtime
+            targets: >-
+              tests/unit/runtime
+            ignores: >-
+              --ignore=tests/unit/runtime/architecture/test_npsc5e_final_recovery_plane_qualification_and_freeze.py --ignore=tests/unit/runtime/architecture/test_npsc5e_r2_checkpoint_durable_resume_hardening.py --ignore=tests/unit/runtime/architecture/test_npsc5e_r2_final_checkpoint_durable_resume_qualification.py --ignore=tests/unit/runtime/architecture/test_npsc5e_r2_h2_q1_frozen_regression_closure.py --ignore=tests/unit/runtime/architecture/test_npsc5e_r3_child_fanout_partial_recovery.py --ignore=tests/unit/runtime/architecture/test_npsc5e_r3_final_child_fanout_partial_recovery_qualification.py --ignore=tests/unit/runtime/architecture/test_npsc5f_r1_final_durable_evidence_commit_tenant_integrity.py --ignore=tests/unit/runtime/architecture/test_npsc5f_r2_final_journal_completeness_ordering.py --ignore=tests/unit/runtime/architecture/test_npsc5f_r3_final_governed_evidence_export.py
+          - shard: runtime-qual-5e
+            targets: >-
+              tests/unit/runtime/architecture/test_npsc5e_final_recovery_plane_qualification_and_freeze.py tests/unit/runtime/architecture/test_npsc5e_r2_checkpoint_durable_resume_hardening.py tests/unit/runtime/architecture/test_npsc5e_r2_final_checkpoint_durable_resume_qualification.py tests/unit/runtime/architecture/test_npsc5e_r2_h2_q1_frozen_regression_closure.py tests/unit/runtime/architecture/test_npsc5e_r3_child_fanout_partial_recovery.py tests/unit/runtime/architecture/test_npsc5e_r3_final_child_fanout_partial_recovery_qualification.py
+            ignores: ""
+          - shard: runtime-qual-5f-r1
+            targets: >-
+              tests/unit/runtime/architecture/test_npsc5f_r1_final_durable_evidence_commit_tenant_integrity.py
+            ignores: ""
+          - shard: runtime-qual-5f-r2
+            targets: >-
+              tests/unit/runtime/architecture/test_npsc5f_r2_final_journal_completeness_ordering.py
+            ignores: ""
+          - shard: runtime-qual-5f-r3
+            targets: >-
+              tests/unit/runtime/architecture/test_npsc5f_r3_final_governed_evidence_export.py
+            ignores: ""
+          - shard: governance-quality
+            targets: >-
+              tests/unit/governance tests/unit/architecture tests/unit/scripts tests/unit/platform_proofs tests/unit/testing_support tests/unit/docs tests/unit/qualification tests/unit/maintenance
+            ignores: ""
+          - shard: applications
+            targets: >-
+              tests/unit/applications tests/unit/hosting tests/unit/agents tests/unit/agent_distribution tests/unit/autonomous_work tests/unit/collaborative_work tests/unit/scaffold tests/unit/marketplace
+            ignores: ""
+          - shard: integrations
+            targets: >-
+              tests/unit/integrations tests/unit/llm_adapters tests/unit/rag tests/unit/tools tests/unit/contracts tests/unit/memory tests/unit/core tests/unit/context tests/unit/skills tests/unit/queueing
+            ignores: ""
+          - shard: rest
+            targets: tests/unit
+            ignores: >-
+              --ignore=tests/unit/runtime --ignore=tests/unit/governance --ignore=tests/unit/architecture --ignore=tests/unit/scripts --ignore=tests/unit/platform_proofs --ignore=tests/unit/testing_support --ignore=tests/unit/docs --ignore=tests/unit/qualification --ignore=tests/unit/maintenance --ignore=tests/unit/applications --ignore=tests/unit/hosting --ignore=tests/unit/agents --ignore=tests/unit/agent_distribution --ignore=tests/unit/autonomous_work --ignore=tests/unit/collaborative_work --ignore=tests/unit/scaffold --ignore=tests/unit/marketplace --ignore=tests/unit/integrations --ignore=tests/unit/llm_adapters --ignore=tests/unit/rag --ignore=tests/unit/tools --ignore=tests/unit/contracts --ignore=tests/unit/memory --ignore=tests/unit/core --ignore=tests/unit/context --ignore=tests/unit/skills --ignore=tests/unit/queueing
+
+    # tests/unit/tools/providers/test_tool_life_x_l3_physical_postgresql_qualification.py needs PostgreSQL at
+    # localhost:5434/intergrax (fail closed, no skip). Image, user, password and database as
+    # infra/docker/postgresql/docker-compose.yml; the password is that throwaway test value.
+    services:
+      postgresql:
+        image: postgres:16.6
+        ports:
+          - 5434:5432
+        env:
+          POSTGRES_USER: intergrax
+          POSTGRES_PASSWORD: intergrax
+          POSTGRES_DB: intergrax
+        options: >-
+          --health-cmd "pg_isready -U intergrax -d intergrax"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
 
     steps:
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          # Full history and every branch: tests read git ancestry and resolve origin/development.
+          fetch-depth: 0
 
       - name: Install uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
@@ -280,15 +474,26 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies (CI minimal + unit cert)
-        run: uv sync --extra dev-ci --extra dev-unit-cert --frozen
+        # tests/unit also imports psycopg (extra) and pyarrow (dependency group) at collection (KR-01, KR-02).
+        # vector-chroma: the strict Research host lifecycle tests compose an embedded chroma vector store.
+        # llm-ollama, llm-langchain-ollama, parsing-web: tests import ollama, langchain_ollama, bs4 without a skip.
+        run: >-
+          uv sync --extra dev-ci --extra dev-unit-cert --extra integrations-postgresql
+          --extra vector-chroma --extra llm-ollama --extra llm-langchain-ollama --extra parsing-web
+          --group platform-proofs-vpi-dataset --frozen
 
       - name: Environment conformance (CI profile)
         run: uv run --frozen python scripts/maintenance/check_environment_conformance.py --profile ci
 
       - name: Full unit regression gate
-        run: uv run --frozen pytest tests/unit -m "gate and not no_ci" -n auto -q --tb=line
+        # runtime-qual-*: idle workers steal queued slow tests, and -v names each finished test, so that a
+        # cancelled job still shows which tests were running.
+        run: >-
+          uv run --frozen pytest ${{ matrix.targets }} ${{ matrix.ignores }} -m "gate and not no_ci" -n auto
+          ${{ startsWith(matrix.shard, 'runtime-qual-') && '--dist worksteal -v' || '-q' }} --tb=line --durations=25
 
       - name: Durable diagnostics deterministic gate
+        if: matrix.shard == 'rest'
         run: >-
           uv run --frozen pytest
           tests/unit/applications/architecture/test_harden_1b_durable_problem_store_composition.py
@@ -301,6 +506,7 @@ jobs:
           -q --tb=line
 
       - name: Diagnostic concurrency deterministic gate
+        if: matrix.shard == 'rest'
         run: >-
           uv run --frozen pytest
           tests/unit/runtime/diagnostics/test_harden_2a_problem_persistence_concurrency.py
@@ -308,6 +514,7 @@ jobs:
           -q --tb=line
 
       - name: Diagnostics observability hardening gate (HARDEN-3C-3E)
+        if: matrix.shard == 'rest'
         run: >-
           uv run --frozen pytest
           tests/unit/runtime/observability/test_harden_3c_export_failure_semantics.py
@@ -319,6 +526,20 @@ jobs:
           tests/unit/runtime/architecture/test_harden_3f_qualification_matrix.py
           -q --tb=line
 
+  gate-tests:
+    # Aggregate of the shards; the name stays stable for gate-closeout and the dispatch verdicts.
+    needs: gate-tests-shard
+    if: >-
+      always() &&
+      github.event_name == 'workflow_dispatch' &&
+      github.event.inputs.profile == 'full'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+
+    steps:
+      - name: Require every shard to pass
+        run: test "${{ needs.gate-tests-shard.result }}" = "success"
+
   gate-governance-tier:
     if: >-
       github.event_name == 'workflow_dispatch' &&
@@ -328,7 +549,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Install uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
@@ -337,7 +558,10 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies (CI minimal)
-        run: uv sync --extra dev-ci --frozen
+        # Same set as gate-tests (dev-unit-cert already brings qdrant-client).
+        run: >-
+          uv sync --extra dev-ci --extra dev-unit-cert --extra integrations-postgresql
+          --group platform-proofs-vpi-dataset --frozen
 
       - name: Environment conformance (CI profile)
         run: uv run --frozen python scripts/maintenance/check_environment_conformance.py --profile ci
@@ -380,7 +604,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Install uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
@@ -428,7 +652,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Install uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
@@ -472,7 +696,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Install uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
@@ -506,25 +730,26 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
 
-    services:
-      mongodb:
-        image: mongo:7.0
-        ports:
-          - 27017:27017
-        options: >-
-          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 })'"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-          --health-start-period 10s
-
     env:
-      INTERGRAX_MONGODB_URI: mongodb://localhost:27017
+      INTERGRAX_MONGODB_URI: mongodb://localhost:27017/?replicaSet=rs0
       PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/agents:${{ github.workspace }}/applications
 
     steps:
+      - name: Start MongoDB single-node replica set
+        run: |
+          docker run -d --name mongo-rs -p 27017:27017 mongo:7.0 --replSet rs0 --bind_ip_all
+          for i in $(seq 1 30); do
+            docker exec mongo-rs mongosh --quiet --eval 'db.adminCommand({ ping: 1 })' && break
+            sleep 2
+          done
+          docker exec mongo-rs mongosh --quiet --eval 'rs.initiate({_id: "rs0", members: [{_id: 0, host: "localhost:27017"}]})'
+          for i in $(seq 1 30); do
+            docker exec mongo-rs mongosh --quiet --eval 'quit(db.hello().isWritablePrimary ? 0 : 1)' && break
+            sleep 2
+          done
+
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Install uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
@@ -612,7 +837,7 @@ jobs:
           fi
 
       - name: Checkout exact qualification SHA
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           ref: ${{ github.event.inputs.qualification_sha }}
           fetch-depth: 0
@@ -767,7 +992,7 @@ jobs:
 
       - name: Upload qualification artifacts
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: diagnostics-full-qualification-${{ github.event.inputs.qualification_sha }}
           path: build/qualification/
@@ -829,7 +1054,7 @@ jobs:
           echo "evidence_publication_sha=${EVIDENCE_PUBLICATION_SHA}"
 
       - name: Fetch full repository history
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           ref: development
           fetch-depth: 0
@@ -1037,7 +1262,7 @@ jobs:
 
       - name: Upload EBH-7 L3 qualification artifacts
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: ebh7-p03-l3-${{ env.TEST_EXECUTION_SHA }}
           path: build/qualification/ebh7-l3/
@@ -1078,7 +1303,7 @@ jobs:
       TEST_EXECUTION_SHA: >-
         ${{ github.event.inputs.evol_test_execution_sha }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           ref: development
           fetch-depth: 0
@@ -1102,9 +1327,452 @@ jobs:
           set -euo pipefail
           mkdir -p build/qualification/evol-x-l3
           uv run pytest tests/qualification/evol_x -q --junitxml=build/qualification/evol-x-l3/junit.xml
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
           name: evol-x-p3-l3-${{ env.TEST_EXECUTION_SHA }}
           path: build/qualification/evol-x-l3/
           retention-days: 90
+
+  pt-b01-qualification:
+    # PT-B01: the complete sets tests/qualification/tenant_x (R08), dup_x (R15) and trace_x (R16), each run as a whole
+    # directory at qualification_sha (`igx_gov ci-run --profile pt_b01`), each with its own JUnit file, and the R15 node
+    # of the qualification contract (R15_NODE, the rest of R15) as its own run with its own JUnit file. Same rules as
+    # pt-v03-qualification: CI admits the broad runs, the Operator heavy-test variable is never set, and the verdict
+    # (scripts/ci/check_junit_nonvacuous.py from the trusted workflow ref) fails on no test, a skip, a failure or a count
+    # different from the collected one.
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.event.inputs.profile == 'pt_b01'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      QUALIFICATION_SHA: ${{ github.event.inputs.qualification_sha }}
+      R15_NODE: tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py::test_replay_x_closure_counters_computed
+    steps:
+      - name: Validate qualification SHA (fail closed)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! [[ "${QUALIFICATION_SHA}" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "qualification_sha is required for profile pt_b01: exactly 40 lowercase hexadecimal characters"
+            exit 1
+          fi
+
+      - name: Checkout exact qualification SHA
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.event.inputs.qualification_sha }}
+          fetch-depth: 0
+
+      - name: Verify HEAD equals qualification SHA
+        shell: bash
+        run: |
+          set -euo pipefail
+          git cat-file -e "${QUALIFICATION_SHA}^{commit}"
+          ACTUAL_SHA="$(git rev-parse HEAD)"
+          if [ "${ACTUAL_SHA}" != "${QUALIFICATION_SHA}" ]; then
+            echo "FAIL QUALIFICATION BEFORE PYTEST: HEAD (${ACTUAL_SHA}) != qualification_sha (${QUALIFICATION_SHA})"
+            exit 1
+          fi
+
+      - name: Checkout trusted checker (the dispatching workflow ref, scripts/ci only)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: .trusted-ci
+          sparse-checkout: scripts/ci
+          fetch-depth: 1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies (CI minimal + unit cert + mcp)
+        run: uv sync --extra dev-ci --extra dev-unit-cert --extra mcp --frozen
+
+      - name: Environment conformance (CI profile)
+        run: uv run --frozen python scripts/maintenance/check_environment_conformance.py --profile ci
+
+      - name: Count the tests of every set without any addopts deselection
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/qualification/pt-b01
+          for set in tenant_x dup_x trace_x; do
+            uv run --frozen pytest "tests/qualification/${set}" --collect-only -q \
+              -o addopts="--import-mode=importlib" > "build/qualification/pt-b01/${set}.collect.txt" 2>&1 || {
+              cat "build/qualification/pt-b01/${set}.collect.txt"; exit 1; }
+            n="$(grep -Eo '^[0-9]+ tests? collected' "build/qualification/pt-b01/${set}.collect.txt" | grep -Eo '^[0-9]+')"
+            echo "${n}" > "build/qualification/pt-b01/${set}.count"
+            echo "${set}: ${n} tests collected"
+          done
+          D=build/qualification/pt-b01
+          uv run --frozen pytest "${R15_NODE}" --collect-only -q \
+            -o addopts="--import-mode=importlib" > "${D}/roadmap_replay_x.collect.txt" 2>&1 || {
+            cat "${D}/roadmap_replay_x.collect.txt"; exit 1; }
+          n="$(grep -Eo '^[0-9]+ tests? collected' "${D}/roadmap_replay_x.collect.txt" | grep -Eo '^[0-9]+')"
+          test "${n}" = "1" || { echo "FAIL: R15 node collected ${n} tests, expected 1"; exit 1; }
+          echo "${n}" > "${D}/roadmap_replay_x.count"
+          echo "roadmap_replay_x (R15 node): ${n} test collected"
+
+      - name: PT-B01 tenant_x (whole directory)
+        id: tenant_x
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p build/qualification/pt-b01
+          echo "${QUALIFICATION_SHA}" > build/qualification/pt-b01/qualification_sha.txt
+          uv run --frozen pytest tests/qualification/tenant_x -q --tb=line \
+            --junitxml=build/qualification/pt-b01/tenant_x.xml 2>&1 | tee build/qualification/pt-b01/tenant_x.log
+          exit "${PIPESTATUS[0]}"
+
+      - name: PT-B01 dup_x (whole directory)
+        id: dup_x
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p build/qualification/pt-b01
+          uv run --frozen pytest tests/qualification/dup_x -q --tb=line \
+            --junitxml=build/qualification/pt-b01/dup_x.xml 2>&1 | tee build/qualification/pt-b01/dup_x.log
+          exit "${PIPESTATUS[0]}"
+
+      - name: PT-B01 roadmap_replay_x (the R15 node)
+        id: roadmap_replay_x
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p build/qualification/pt-b01
+          uv run --frozen pytest "${R15_NODE}" -q --tb=line \
+            --junitxml=build/qualification/pt-b01/roadmap_replay_x.xml 2>&1 \
+            | tee build/qualification/pt-b01/roadmap_replay_x.log
+          exit "${PIPESTATUS[0]}"
+
+      - name: PT-B01 trace_x (whole directory)
+        id: trace_x
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p build/qualification/pt-b01
+          uv run --frozen pytest tests/qualification/trace_x -q --tb=line \
+            --junitxml=build/qualification/pt-b01/trace_x.xml 2>&1 | tee build/qualification/pt-b01/trace_x.log
+          exit "${PIPESTATUS[0]}"
+
+      - name: Upload qualification artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: pt-b01-qualification-${{ github.event.inputs.qualification_sha }}
+          path: build/qualification/pt-b01/
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: PT-B01 verdict (every set and the R15 node ran, none empty, none skipped, none failed)
+        if: always()
+        shell: bash
+        env:
+          TENANTX_OUTCOME: ${{ steps.tenant_x.outcome }}
+          DUPX_OUTCOME: ${{ steps.dup_x.outcome }}
+          ROADMAPREPLAYX_OUTCOME: ${{ steps.roadmap_replay_x.outcome }}
+          TRACEX_OUTCOME: ${{ steps.trace_x.outcome }}
+        run: |
+          set -euo pipefail
+          test "${TENANTX_OUTCOME}" = "success" || { echo "FAIL: tenant_x pytest outcome ${TENANTX_OUTCOME}"; exit 1; }
+          test "${DUPX_OUTCOME}" = "success" || { echo "FAIL: dup_x pytest outcome ${DUPX_OUTCOME}"; exit 1; }
+          test "${ROADMAPREPLAYX_OUTCOME}" = "success" || {
+            echo "FAIL: roadmap_replay_x (R15 node) pytest outcome ${ROADMAPREPLAYX_OUTCOME}"; exit 1; }
+          test "${TRACEX_OUTCOME}" = "success" || { echo "FAIL: trace_x pytest outcome ${TRACEX_OUTCOME}"; exit 1; }
+          D=build/qualification/pt-b01
+          python3 .trusted-ci/scripts/ci/check_junit_nonvacuous.py \
+            "${D}/tenant_x.xml:$(cat ${D}/tenant_x.count)" "${D}/dup_x.xml:$(cat ${D}/dup_x.count)" \
+            "${D}/roadmap_replay_x.xml:$(cat ${D}/roadmap_replay_x.count)" "${D}/trace_x.xml:$(cat ${D}/trace_x.count)"
+
+
+  pt-b02-qualification:
+    # PT-B02: S03 = tests/qualification/harness_01 as a whole directory with --maxfail=3 at qualification_sha
+    # (`igx_gov ci-run --profile pt_b02`); its own JUnit file. Same rules as pt-v03-qualification (a stopped run has
+    # fewer tests than collected and fails the count check; the Operator heavy-test variable is never set).
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.event.inputs.profile == 'pt_b02'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      QUALIFICATION_SHA: ${{ github.event.inputs.qualification_sha }}
+    steps:
+      - name: Validate qualification SHA (fail closed)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! [[ "${QUALIFICATION_SHA}" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "qualification_sha is required for profile pt_b02: exactly 40 lowercase hexadecimal characters"
+            exit 1
+          fi
+
+      - name: Checkout exact qualification SHA
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.event.inputs.qualification_sha }}
+          fetch-depth: 0
+
+      - name: Verify HEAD equals qualification SHA
+        shell: bash
+        run: |
+          set -euo pipefail
+          git cat-file -e "${QUALIFICATION_SHA}^{commit}"
+          ACTUAL_SHA="$(git rev-parse HEAD)"
+          if [ "${ACTUAL_SHA}" != "${QUALIFICATION_SHA}" ]; then
+            echo "FAIL QUALIFICATION BEFORE PYTEST: HEAD (${ACTUAL_SHA}) != qualification_sha (${QUALIFICATION_SHA})"
+            exit 1
+          fi
+
+      - name: Checkout trusted checker (the dispatching workflow ref, scripts/ci only)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: .trusted-ci
+          sparse-checkout: scripts/ci
+          fetch-depth: 1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies (CI minimal + unit cert + mcp)
+        run: uv sync --extra dev-ci --extra dev-unit-cert --extra mcp --frozen
+
+      - name: Environment conformance (CI profile)
+        run: uv run --frozen python scripts/maintenance/check_environment_conformance.py --profile ci
+
+      - name: Count the tests of every set without any addopts deselection
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/qualification/pt-b02
+          for set in harness_01; do
+            uv run --frozen pytest "tests/qualification/${set}" --collect-only -q \
+              -o addopts="--import-mode=importlib" > "build/qualification/pt-b02/${set}.collect.txt" 2>&1 || {
+              cat "build/qualification/pt-b02/${set}.collect.txt"; exit 1; }
+            n="$(grep -Eo '^[0-9]+ tests? collected' "build/qualification/pt-b02/${set}.collect.txt" | grep -Eo '^[0-9]+')"
+            echo "${n}" > "build/qualification/pt-b02/${set}.count"
+            echo "${set}: ${n} tests collected"
+          done
+
+      - name: PT-B02 harness_01 (whole directory)
+        id: harness_01
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p build/qualification/pt-b02
+          echo "${QUALIFICATION_SHA}" > build/qualification/pt-b02/qualification_sha.txt
+          uv run --frozen pytest tests/qualification/harness_01 -q --tb=line --maxfail=3 \
+            --junitxml=build/qualification/pt-b02/harness_01.xml 2>&1 | tee build/qualification/pt-b02/harness_01.log
+          exit "${PIPESTATUS[0]}"
+
+      - name: Upload qualification artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: pt-b02-qualification-${{ github.event.inputs.qualification_sha }}
+          path: build/qualification/pt-b02/
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: PT-B02 verdict (every set ran, none empty, none skipped, none failed)
+        if: always()
+        shell: bash
+        env:
+          HARNESS01_OUTCOME: ${{ steps.harness_01.outcome }}
+        run: |
+          set -euo pipefail
+          test "${HARNESS01_OUTCOME}" = "success" || { echo "FAIL: harness_01 pytest outcome ${HARNESS01_OUTCOME}"; exit 1; }
+          D=build/qualification/pt-b02
+          python3 .trusted-ci/scripts/ci/check_junit_nonvacuous.py \
+            "${D}/harness_01.xml:$(cat ${D}/harness_01.count)"
+
+
+  pt-v03-qualification:
+    # PT-V03: the complete sets tests/qualification/harness_01 and tests/qualification/ebh_5, each run as a whole
+    # directory at qualification_sha (`igx_gov ci-run --profile pt_v03`). The runner sets CI, which admits the broad
+    # directory runs; the Operator heavy-test variable is never set here. A run that collects no test, or skips one,
+    # fails (scripts/ci/check_junit_nonvacuous.py, taken from the trusted workflow ref, never from the tested tree).
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.event.inputs.profile == 'pt_v03'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      QUALIFICATION_SHA: ${{ github.event.inputs.qualification_sha }}
+    steps:
+      - name: Validate qualification SHA (fail closed)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! [[ "${QUALIFICATION_SHA}" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "qualification_sha is required for profile pt_v03: exactly 40 lowercase hexadecimal characters"
+            exit 1
+          fi
+
+      - name: Checkout exact qualification SHA
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.event.inputs.qualification_sha }}
+          fetch-depth: 0
+
+      - name: Verify HEAD equals qualification SHA
+        shell: bash
+        run: |
+          set -euo pipefail
+          git cat-file -e "${QUALIFICATION_SHA}^{commit}"
+          ACTUAL_SHA="$(git rev-parse HEAD)"
+          if [ "${ACTUAL_SHA}" != "${QUALIFICATION_SHA}" ]; then
+            echo "FAIL QUALIFICATION BEFORE PYTEST: HEAD (${ACTUAL_SHA}) != qualification_sha (${QUALIFICATION_SHA})"
+            exit 1
+          fi
+
+      - name: Checkout trusted checker (the dispatching workflow ref, scripts/ci only)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: .trusted-ci
+          sparse-checkout: scripts/ci
+          fetch-depth: 1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies (CI minimal + unit cert + mcp)
+        run: uv sync --extra dev-ci --extra dev-unit-cert --extra mcp --frozen
+
+      - name: Environment conformance (CI profile)
+        run: uv run --frozen python scripts/maintenance/check_environment_conformance.py --profile ci
+
+      - name: Count the tests of both sets without any addopts deselection
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/qualification/pt-v03
+          for set in harness_01 ebh_5; do
+            uv run --frozen pytest "tests/qualification/${set}" --collect-only -q \
+              -o addopts="--import-mode=importlib" > "build/qualification/pt-v03/${set}.collect.txt" 2>&1 || {
+              cat "build/qualification/pt-v03/${set}.collect.txt"; exit 1; }
+            n="$(grep -Eo '^[0-9]+ tests? collected' "build/qualification/pt-v03/${set}.collect.txt" | grep -Eo '^[0-9]+')"
+            echo "${n}" > "build/qualification/pt-v03/${set}.count"
+            echo "${set}: ${n} tests collected"
+          done
+
+      - name: PT-V03 harness_01 (whole directory)
+        id: harness_01
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p build/qualification/pt-v03
+          echo "${QUALIFICATION_SHA}" > build/qualification/pt-v03/qualification_sha.txt
+          uv run --frozen pytest tests/qualification/harness_01 -q --tb=line \
+            --junitxml=build/qualification/pt-v03/harness_01.xml 2>&1 | tee build/qualification/pt-v03/harness_01.log
+          exit "${PIPESTATUS[0]}"
+
+      - name: PT-V03 ebh_5 (whole directory)
+        id: ebh_5
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          uv run --frozen pytest tests/qualification/ebh_5 -q --tb=line \
+            --junitxml=build/qualification/pt-v03/ebh_5.xml 2>&1 | tee build/qualification/pt-v03/ebh_5.log
+          exit "${PIPESTATUS[0]}"
+
+      - name: Upload qualification artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: pt-v03-qualification-${{ github.event.inputs.qualification_sha }}
+          path: build/qualification/pt-v03/
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: PT-V03 verdict (both sets ran, none empty, none skipped, none failed)
+        if: always()
+        shell: bash
+        env:
+          HARNESS_OUTCOME: ${{ steps.harness_01.outcome }}
+          EBH5_OUTCOME: ${{ steps.ebh_5.outcome }}
+        run: |
+          set -euo pipefail
+          test "${HARNESS_OUTCOME}" = "success" || { echo "FAIL: harness_01 pytest outcome ${HARNESS_OUTCOME}"; exit 1; }
+          test "${EBH5_OUTCOME}" = "success" || { echo "FAIL: ebh_5 pytest outcome ${EBH5_OUTCOME}"; exit 1; }
+          D=build/qualification/pt-v03
+          python3 .trusted-ci/scripts/ci/check_junit_nonvacuous.py \
+            "${D}/harness_01.xml:$(cat ${D}/harness_01.count)" "${D}/ebh_5.xml:$(cat ${D}/ebh_5.count)"
+
+  # AHE W1-B04 (T-IGX-122-A): push and pull_request CI collect every ADAS unit and integration test; a skip fails.
+  adas-tests:
+    if: >-
+      github.event_name == 'pull_request' ||
+      (
+        github.event_name == 'push' &&
+        (
+          github.ref == 'refs/heads/main' ||
+          github.ref == 'refs/heads/development'
+        )
+      ) ||
+      (
+        github.event_name == 'workflow_dispatch' &&
+        github.event.inputs.profile == 'smoke'
+      )
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies (CI minimal)
+        run: uv sync --extra dev-ci --frozen
+
+      - name: ADAS unit and integration tests
+        id: adas_suite
+        run: >-
+          uv run --frozen pytest
+          tests/unit/runtime/adaptive/agent_design_search
+          tests/integration/runtime/adaptive/agent_design_search
+          -v -rs --tb=short
+          --junitxml=.tmp/ci/adas-tests/junit.xml
+
+      - name: Assert ADAS proof executed (no skip, both tiers)
+        run: >-
+          uv run --frozen python -c "import sys, xml.etree.ElementTree as ET;
+          root = ET.parse('.tmp/ci/adas-tests/junit.xml').getroot();
+          skipped = sum(int(ts.get('skipped', 0)) for ts in root.iter('testsuite'));
+          names = [tc.get('classname', '') for tc in root.iter('testcase')];
+          tiers = ('tests.unit.runtime.adaptive.agent_design_search.', 'tests.integration.runtime.adaptive.agent_design_search.');
+          missing = [t for t in tiers if not any(n.startswith(t) for n in names)];
+          sys.exit(f'ADAS proof incomplete: skipped={skipped}, missing tiers={missing}' if skipped or missing else 0)"
+
+      - name: Upload ADAS test evidence
+        if: always() && (steps.adas_suite.outcome == 'success' || steps.adas_suite.outcome == 'failure')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: adas-tests-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/ci/adas-tests/junit.xml
+          if-no-files-found: error
+          retention-days: 14

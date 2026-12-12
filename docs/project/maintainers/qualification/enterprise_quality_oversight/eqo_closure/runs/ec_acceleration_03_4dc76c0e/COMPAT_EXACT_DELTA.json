@@ -1,0 +1,185 @@
+{
+  "head_sha": "69815bdcf6382b9a1111125b19cbf9534a95dcda",
+  "historical_pin": "a7d83925b375b5f08eb0f175ced2c17fa026bba9",
+  "actual_added": [
+    "intergrax/agent_distribution/activation_domain_coordinator.py",
+    "intergrax/agent_distribution/admin_service.py",
+    "intergrax/agent_distribution/colocated_venv_unit_runtime_binding.py",
+    "intergrax/agent_distribution/runtime_revision.py",
+    "intergrax/agent_distribution/sqlite_payload_legacy.py",
+    "intergrax/agent_distribution/venv_bundle_colocated_runtime_deployment_adapter.py",
+    "intergrax/applications/_shared/colocated_serving_runtime_composition.py",
+    "intergrax/applications/_shared/colocated_unit_physical_execution_gate.py",
+    "intergrax/applications/_shared/host_orchestration_backend_spec_builder.py",
+    "intergrax/applications/_shared/host_orchestration_environment_resolution.py",
+    "intergrax/applications/_shared/mcp_host_mount.py",
+    "intergrax/applications/_shared/production_lifecycle.py",
+    "intergrax/applications/_shared/production_process_lifecycle.py",
+    "intergrax/applications/_shared/strict_production_serving_launcher.py",
+    "intergrax/applications/_shared/venv_bundle_colocated_serving_unit_runtime_accessor.py",
+    "intergrax/contracts/governance/history_continuity.py",
+    "intergrax/contracts/governed_external_work_create_follow_on.py",
+    "intergrax/contracts/host_orchestration_environment.py",
+    "intergrax/contracts/sanctioned_external_work_operation.py",
+    "intergrax/contracts/structured_inference_pre_model_gate.py",
+    "intergrax/runtime/external_operations/execution_recovery_worker_execution_revocation_supervision.py",
+    "intergrax/runtime/governance/continuity_providers/azure_sdk.py",
+    "intergrax/runtime/governance/continuity_providers/errors.py",
+    "intergrax/runtime/governance/continuity_providers/spanner_sdk.py",
+    "intergrax/runtime/governance/governed_inference_composition.py",
+    "intergrax/runtime/governance/local_history_continuity.py",
+    "intergrax/runtime/governance/structured_inference_pre_model_composition.py",
+    "intergrax/runtime/security/security_audit_trail.py",
+    "intergrax/runtime/task_memory/sqlite_row_legacy.py",
+    "intergrax/tools/providers/http/idempotent_post_qual.py",
+    "intergrax/tools/providers/provider_resource_enforcement.py",
+    "intergrax/tools/providers/provider_transport_capabilities.py"
+  ],
+  "accepted_added": [
+    "intergrax/agent_distribution/activation_domain_coordinator.py",
+    "intergrax/agent_distribution/admin_service.py",
+    "intergrax/agent_distribution/colocated_venv_unit_runtime_binding.py",
+    "intergrax/agent_distribution/runtime_revision.py",
+    "intergrax/agent_distribution/sqlite_payload_legacy.py",
+    "intergrax/agent_distribution/venv_bundle_colocated_runtime_deployment_adapter.py",
+    "intergrax/applications/_shared/colocated_serving_runtime_composition.py",
+    "intergrax/applications/_shared/colocated_unit_physical_execution_gate.py",
+    "intergrax/applications/_shared/mcp_host_mount.py",
+    "intergrax/applications/_shared/production_lifecycle.py",
+    "intergrax/applications/_shared/production_process_lifecycle.py",
+    "intergrax/applications/_shared/strict_production_serving_launcher.py",
+    "intergrax/applications/_shared/venv_bundle_colocated_serving_unit_runtime_accessor.py",
+    "intergrax/contracts/governance/history_continuity.py",
+    "intergrax/contracts/governed_external_work_create_follow_on.py",
+    "intergrax/contracts/sanctioned_external_work_operation.py",
+    "intergrax/contracts/structured_inference_pre_model_gate.py",
+    "intergrax/runtime/external_operations/execution_recovery_worker_execution_revocation_supervision.py",
+    "intergrax/runtime/governance/continuity_providers/azure_sdk.py",
+    "intergrax/runtime/governance/continuity_providers/errors.py",
+    "intergrax/runtime/governance/continuity_providers/spanner_sdk.py",
+    "intergrax/runtime/governance/governed_inference_composition.py",
+    "intergrax/runtime/governance/local_history_continuity.py",
+    "intergrax/runtime/governance/structured_inference_pre_model_composition.py",
+    "intergrax/runtime/security/security_audit_trail.py",
+    "intergrax/runtime/task_memory/sqlite_row_legacy.py",
+    "intergrax/tools/providers/http/idempotent_post_qual.py",
+    "intergrax/tools/providers/provider_resource_enforcement.py",
+    "intergrax/tools/providers/provider_transport_capabilities.py"
+  ],
+  "actual_removed": [
+    "intergrax/contracts/host_profile_slices.py",
+    "intergrax/runtime/execution/inference_composition.py"
+  ],
+  "accepted_removed": [
+    "intergrax/runtime/execution/inference_composition.py"
+  ],
+  "unexpected_added": [
+    "intergrax/applications/_shared/host_orchestration_backend_spec_builder.py",
+    "intergrax/applications/_shared/host_orchestration_environment_resolution.py",
+    "intergrax/contracts/host_orchestration_environment.py"
+  ],
+  "accepted_added_no_longer_present": [],
+  "unexpected_removed": [
+    "intergrax/contracts/host_profile_slices.py"
+  ],
+  "accepted_removal_missing": [],
+  "diagnostics": [
+    {
+      "path": "intergrax/applications/_shared/host_orchestration_backend_spec_builder.py",
+      "candidate_now": true,
+      "actual_added": true,
+      "accepted_added": false,
+      "actual_removed": false,
+      "accepted_removed": false,
+      "classifier_context": {
+        "module_path": "intergrax/applications/_shared/host_orchestration_backend_spec_builder.py",
+        "evidence_kinds": [
+          "source.contains:adapter"
+        ]
+      },
+      "shim_class": "TRANSLATION_ONLY",
+      "parallel_authority": false,
+      "translation_only_classifier": false,
+      "provenance": "b716ecfef7e62c4edbaa16b9d2fc522bea777cd7\nFix STRICT context LLM materialization and canonical GCA recovery execution IDs.\nEC-W3-11 Packages A/B plus evidence reconciliation artifacts for EQO pre-G2 context recovery; P2C and smoke residuals recorded explicitly.\n\nRef: governance/tickets/T-IGX-094-A.md\nCo-authored-by: Cursor <cursoragent@cursor.com>",
+      "proposed_disposition": "Classified heuristic candidate only; add/remove exact accepted-delta membership under OD after negative reconciliation witnesses; no semantic authority waiver."
+    },
+    {
+      "path": "intergrax/applications/_shared/host_orchestration_environment_resolution.py",
+      "candidate_now": true,
+      "actual_added": true,
+      "accepted_added": false,
+      "actual_removed": false,
+      "accepted_removed": false,
+      "classifier_context": {
+        "module_path": "intergrax/applications/_shared/host_orchestration_environment_resolution.py",
+        "evidence_kinds": [
+          "source.contains:adapter"
+        ]
+      },
+      "shim_class": "TRANSLATION_ONLY",
+      "parallel_authority": false,
+      "translation_only_classifier": false,
+      "provenance": "502b1a36ba690f1e45858bb60a88567a2da3b915\nrefactor(wa): invert the host orchestration wiring of 11 runtime/execution modules (Part A-2)\nTier-3 builds neutral values, Tier-1 applies them. New neutral contracts: host orchestration wiring port and the resolved host environment dataclasses. New Tier-3 modules: ApplicationHostOrchestrationWiring and the environment resolution. The runtime/execution modules (context composition, graph spec to plan, host composition, task execution, internal composition, wiring applier, assembly validation, spec builder, planner and classifier wiring, loop init spec) lose every intergrax.applications import; the spec builder is split into a Tier-3 builder and a Tier-1 builder. The wiring bundle and the scenario diagnostic wiring are removed. Closed-world inventories and patch targets are updated in the same commit. Adds NT-WA-01..08.\n\nRef: governance/tickets/T-IGX-043-G.md",
+      "proposed_disposition": "Classified heuristic candidate only; add/remove exact accepted-delta membership under OD after negative reconciliation witnesses; no semantic authority waiver."
+    },
+    {
+      "path": "intergrax/contracts/host_orchestration_environment.py",
+      "candidate_now": true,
+      "actual_added": true,
+      "accepted_added": false,
+      "actual_removed": false,
+      "accepted_removed": false,
+      "classifier_context": {
+        "module_path": "intergrax/contracts/host_orchestration_environment.py",
+        "evidence_kinds": [
+          "source.contains:adapter"
+        ]
+      },
+      "shim_class": "TRANSLATION_ONLY",
+      "parallel_authority": false,
+      "translation_only_classifier": false,
+      "provenance": "502b1a36ba690f1e45858bb60a88567a2da3b915\nrefactor(wa): invert the host orchestration wiring of 11 runtime/execution modules (Part A-2)\nTier-3 builds neutral values, Tier-1 applies them. New neutral contracts: host orchestration wiring port and the resolved host environment dataclasses. New Tier-3 modules: ApplicationHostOrchestrationWiring and the environment resolution. The runtime/execution modules (context composition, graph spec to plan, host composition, task execution, internal composition, wiring applier, assembly validation, spec builder, planner and classifier wiring, loop init spec) lose every intergrax.applications import; the spec builder is split into a Tier-3 builder and a Tier-1 builder. The wiring bundle and the scenario diagnostic wiring are removed. Closed-world inventories and patch targets are updated in the same commit. Adds NT-WA-01..08.\n\nRef: governance/tickets/T-IGX-043-G.md",
+      "proposed_disposition": "Classified heuristic candidate only; add/remove exact accepted-delta membership under OD after negative reconciliation witnesses; no semantic authority waiver."
+    },
+    {
+      "path": "intergrax/contracts/host_profile_slices.py",
+      "candidate_now": false,
+      "actual_added": false,
+      "accepted_added": false,
+      "actual_removed": true,
+      "accepted_removed": false,
+      "classifier_context": {
+        "module_path": "intergrax/contracts/host_profile_slices.py",
+        "evidence_kinds": []
+      },
+      "shim_class": "NOT_APPLICABLE",
+      "parallel_authority": false,
+      "translation_only_classifier": false,
+      "provenance": "3306d7c1e178fdec2b84227877ab61d4ab9bf93b\nfeat(wb): declared profile projections for the mirrored Tier-0/Tier-3 profile pairs (Part B)\nA ProfileProjection names every field of the Tier-3 profile as projected or as not\nprojected with a reason, fails on unmapped or stale fields, and refuses a target that\nignores unknown keys. runtime_boundary_adapters declares the twelve pairs, verifies\nthem at import and replaces the inline model_validate(model_dump) calls; the\nreliability bridge uses the same entry. The four Tier-0 slices that ignored extra keys\nnow forbid them. Behaviour of the projected values is unchanged.\n\nRef: governance/tickets/T-IGX-043-H.md",
+      "proposed_disposition": "Classified heuristic candidate only; add/remove exact accepted-delta membership under OD after negative reconciliation witnesses; no semantic authority waiver."
+    },
+    {
+      "path": "intergrax/runtime/execution/inference_composition.py",
+      "candidate_now": false,
+      "actual_added": false,
+      "accepted_added": false,
+      "actual_removed": true,
+      "accepted_removed": true,
+      "classifier_context": {
+        "module_path": "intergrax/runtime/execution/inference_composition.py",
+        "evidence_kinds": []
+      },
+      "shim_class": "NOT_APPLICABLE",
+      "parallel_authority": false,
+      "translation_only_classifier": false,
+      "provenance": "6700ff756dfcbb69c26e88854110da802a0df037\nRemediate EBH6-BLK-L9-GOV-01 by moving PRE_MODEL PolicyEngine wiring out of execution.\nInferenceExecutor consumes StructuredInferencePreModelGate; governance composition builds the gate. L9 replay 10/10 PASS with historical FAIL transcript preserved.\n\nCo-authored-by: Cursor <cursoragent@cursor.com>",
+      "proposed_disposition": "Classified heuristic candidate only; add/remove exact accepted-delta membership under OD after negative reconciliation witnesses; no semantic authority waiver."
+    }
+  ],
+  "violations": [
+    "shim reconciliation: removed historical shim paths: intergrax/contracts/host_profile_slices.py, intergrax/runtime/execution/inference_composition.py",
+    "shim reconciliation: unexpected added shim paths: intergrax/applications/_shared/host_orchestration_backend_spec_builder.py, intergrax/applications/_shared/host_orchestration_environment_resolution.py, intergrax/contracts/host_orchestration_environment.py"
+  ],
+  "precedent": "governance/tickets/T-IGX-041-L.md",
+  "acceptance_changed": false
+}

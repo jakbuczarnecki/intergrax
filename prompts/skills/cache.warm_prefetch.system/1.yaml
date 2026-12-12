@@ -1,0 +1,19 @@
+id: cache.warm_prefetch.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill cache.warm_prefetch: Warm session cache from retrieval results.
+        Tools of this skill: cache.set, cache.get, rag.retrieve. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - cache
+  description: "Pinned instruction of skill cache.warm_prefetch"

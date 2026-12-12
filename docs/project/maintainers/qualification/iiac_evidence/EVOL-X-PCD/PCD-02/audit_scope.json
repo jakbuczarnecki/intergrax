@@ -1,0 +1,23 @@
+{
+  "stage_id": "EVOL-X",
+  "ticket": "T-IGX-385-A",
+  "delta_id": "PCD-02",
+  "subject": "EVOL-X post-closure scope delta 3c4a641b3e48a13f437e830a0562e2a80b03aabb..47952a9ef70d69d54717064cbc2fc76f18938f93 minus the three paths covered by PCD-01 (commits a0ab4a8f9 / T-IGX-150-A and b933b5605 / T-IGX-640-A)",
+  "base_key": "audited_implementation_sha",
+  "base_sha": "3c4a641b3e48a13f437e830a0562e2a80b03aabb",
+  "delta_audited_sha": "47952a9ef70d69d54717064cbc2fc76f18938f93",
+  "in_scope": [
+    "testing_support/change_safety/evidence/p03.py",
+    "tests/qualification/evol_x/data/evol_vl3_execution_manifest.v1.json",
+    "tests/qualification/evol_x/gates/test_evol_x_p03_integrity.py"
+  ],
+  "out_of_scope": [
+    "the three paths covered by PCD-01 (verified unchanged since ae71b803f41bec84353cf9e8a2b776b3cfdb7224, not re-audited)",
+    "any other path below EVOL_X_AUDITED_SCOPE (stays A-11 if changed)",
+    "the A-11 post-closure delta lane code (audited in PCD-01; preflight script verified unchanged since ae71b803f)",
+    "non-scope files of the same two commits (CI workflow, local mirror, tickets)",
+    "full EVOL-X re-certification, P2, ladder, certification record, FRZ promotion, ENT-AUDIT-X requalification run",
+    "tests/qualification/evol_x full suite (not run: the delta changes no metric, inventory or verdict computation)",
+    "attacker tier T4 and a tampered object database (W402-04 residual)"
+  ]
+}

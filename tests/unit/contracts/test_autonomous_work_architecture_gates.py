@@ -9,7 +9,6 @@ import pkgutil
 from dataclasses import fields
 
 import pytest
-
 from intergrax.contracts.autonomous_work import (
     Responsibility,
     WorkContinuityState,
@@ -17,6 +16,7 @@ from intergrax.contracts.autonomous_work import (
     WorkerGoal,
     WorkerInstance,
 )
+from intergrax.utils.attribute_access import optional
 
 
 @pytest.mark.unit
@@ -68,12 +68,7 @@ def test_work_continuity_state_has_no_prompt_or_history_blob() -> None:
 @pytest.mark.unit
 def test_autonomous_work_contracts_do_not_import_runtime_services() -> None:
     package = importlib.import_module("intergrax.contracts.autonomous_work")
-    module_names = [
-        module_info.name
-        for module_info in pkgutil.walk_packages(
-            package.__path__, package.__name__ + "."
-        )
-    ]
+    module_names = [module_info.name for module_info in pkgutil.walk_packages(package.__path__, package.__name__ + ".")]
     forbidden_prefixes = (
         "intergrax.runtime",
         "intergrax.applications",
@@ -82,7 +77,7 @@ def test_autonomous_work_contracts_do_not_import_runtime_services() -> None:
     )
     for module_name in module_names:
         module = importlib.import_module(module_name)
-        source_path = getattr(module, "__file__", "") or ""
+        source_path = optional(module, "__file__", "") or ""
         assert source_path
         with open(source_path, encoding="utf-8") as handle:
             source = handle.read()
@@ -91,6 +86,4 @@ def test_autonomous_work_contracts_do_not_import_runtime_services() -> None:
             if not stripped.startswith("from ") and not stripped.startswith("import "):
                 continue
             for prefix in forbidden_prefixes:
-                assert prefix not in stripped, (
-                    f"{module_name} imports forbidden runtime: {line}"
-                )
+                assert prefix not in stripped, f"{module_name} imports forbidden runtime: {line}"

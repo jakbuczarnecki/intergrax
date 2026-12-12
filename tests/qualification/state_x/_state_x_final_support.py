@@ -17,16 +17,15 @@ from tests.qualification.state_x._state_x_closed_world_durable_state_support imp
     scan_unclassified_durable_persistence_paths,
 )
 from tests.qualification.state_x.inventory import (
-    BlockerClassification,
     CURRENT_STATE_X_FAMILY_IDS,
     HISTORICAL_BASE_FAMILY_IDS,
-    MANDATORY_FAMILY_IDS,
-    ProjectionOrTruth,
-    SemanticOwnershipRole,
     STATE_X_FAMILY_INVENTORY,
     STATE_X_FINAL_START_HEAD,
     STATE_X_KNOWN_BLOCKERS,
     STATE_X_R6_ACCEPTED_CLOSURE_SHA,
+    BlockerClassification,
+    ProjectionOrTruth,
+    SemanticOwnershipRole,
     StateFamilyInventoryEntry,
 )
 
@@ -52,6 +51,7 @@ _PRIMARY_FRZ_IDS: Final[tuple[str, ...]] = (
     "FRZ-REC-09",
     "FRZ-REC-10",
 )
+
 
 def _inventory_closed_world_paths() -> frozenset[str]:
     paths: set[str] = set()
@@ -82,8 +82,7 @@ class CriterionResolution(StrEnum):
 class R1SqliteEnv01Disposition(StrEnum):
     RESOLVED_TEST_PASSES = "RESOLVED — TEST PASSES"
     CLASSIFIED_ENVIRONMENT_NO_STATE_X_IMPACT = (
-        "CLASSIFIED — ENVIRONMENT/TEST ISOLATION, NO STATE-X SEMANTIC IMPACT, "
-        "FUTURE PROD-Q/QUAL-X DEBT PRESERVED"
+        "CLASSIFIED — ENVIRONMENT/TEST ISOLATION, NO STATE-X SEMANTIC IMPACT, FUTURE PROD-Q/QUAL-X DEBT PRESERVED"
     )
     IN_SCOPE_BLOCKER = "IN-SCOPE BLOCKER"
 
@@ -454,20 +453,17 @@ TENANT_ISOLATION_AUDIT_FINAL: Final[TenantIsolationAuditFinal] = TenantIsolation
     canonical_tenant_identity="tenant_id on durable contracts (per-family typed bindings)",
     tenant_owner="state/recovery semantic owners per current STATE-X family registry",
     propagation_path=(
-        "request/task/run → persistence contract → durable record → "
-        "recovery validator → sanctioned execution/recovery"
+        "request/task/run → persistence contract → durable record → recovery validator → sanctioned execution/recovery"
     ),
     state_isolation="PASS",
     provider_config_isolation="STATE-X persistence providers only (scoped)",
     evidence_trace_isolation="historical evidence remains tenant-bound",
-    async_recovery_continuity=(
-        "scheduler/retry/background/resume/partial recovery preserve tenant"
-    ),
+    async_recovery_continuity=("scheduler/retry/background/resume/partial recovery preserve tenant"),
     cross_tenant_path="DENIED",
     fail_closed_behavior=True,
     adversarial_evidence=(
         "test_r3_r2_q12_tenant_isolation",
-        "test_r3_r2_q18_same_key_cross_tenant_compensation_isolation",
+        "test_r3_r2_q18_compensation_tenant_isolation",
         "test_r4_r1_worker_recovery_cross_tenant_checkpoint_denied",
         "test_r6_q29_cross_tenant_resume_denied",
         "test_r6_q30_cross_tenant_retry_keying",
@@ -483,7 +479,7 @@ PRIMARY_FRZ_CRITERION_EVIDENCE: Final[tuple[StateXFreezeCriterionEvidence, ...]]
         EvidenceClass.STRUCTURAL,
         ("test_sxf_q04_exactly_one_semantic_owner", "test_r5_q01_closed_world_family_inventory_complete"),
         True,
-        CriterionResolution.READY_FOR_INDEPENDENT_CLOSURE_REVIEW.value,
+        CriterionResolution.PASS.value,
         "current family registry; duplicate_authority=0 in FAMILY_OWNERSHIP_MATRIX",
     ),
     StateXFreezeCriterionEvidence(
@@ -492,7 +488,7 @@ PRIMARY_FRZ_CRITERION_EVIDENCE: Final[tuple[StateXFreezeCriterionEvidence, ...]]
         EvidenceClass.STRUCTURAL,
         ("test_sxf_q05_duplicate_semantic_store_zero", "test_r5_q02_every_family_exactly_one_responsibility"),
         True,
-        CriterionResolution.READY_FOR_INDEPENDENT_CLOSURE_REVIEW.value,
+        CriterionResolution.PASS.value,
         "providers ≠ duplicate semantic truth",
     ),
     StateXFreezeCriterionEvidence(
@@ -501,7 +497,7 @@ PRIMARY_FRZ_CRITERION_EVIDENCE: Final[tuple[StateXFreezeCriterionEvidence, ...]]
         EvidenceClass.STRUCTURAL,
         ("test_sxf_q06_atomicity_matrix_complete", "test_sxf_q07_r1_sqlite_env_01_classified"),
         True,
-        CriterionResolution.READY_FOR_INDEPENDENT_CLOSURE_REVIEW.value,
+        CriterionResolution.PASS.value,
         "cross-store non-atomicity explicit; SQLite ENV classified",
     ),
     StateXFreezeCriterionEvidence(
@@ -514,7 +510,7 @@ PRIMARY_FRZ_CRITERION_EVIDENCE: Final[tuple[StateXFreezeCriterionEvidence, ...]]
             "test_r4_r1_worker_recovery_cross_tenant_checkpoint_denied",
         ),
         True,
-        CriterionResolution.READY_FOR_INDEPENDENT_CLOSURE_REVIEW.value,
+        CriterionResolution.PASS.value,
         "state/recovery tenant scope only",
     ),
     StateXFreezeCriterionEvidence(
@@ -527,7 +523,7 @@ PRIMARY_FRZ_CRITERION_EVIDENCE: Final[tuple[StateXFreezeCriterionEvidence, ...]]
             "test_r3_r4_q10_stale_fence_completion_rejected",
         ),
         True,
-        CriterionResolution.READY_FOR_INDEPENDENT_CLOSURE_REVIEW.value,
+        CriterionResolution.PASS.value,
         "parametrized InMemory + SQLite where applicable",
     ),
     StateXFreezeCriterionEvidence(
@@ -536,7 +532,7 @@ PRIMARY_FRZ_CRITERION_EVIDENCE: Final[tuple[StateXFreezeCriterionEvidence, ...]]
         EvidenceClass.STRUCTURAL,
         ("test_sxf_q10_configured_effective_persisted_complete",),
         True,
-        CriterionResolution.READY_FOR_INDEPENDENT_CLOSURE_REVIEW.value,
+        CriterionResolution.PASS.value,
         "CONFIGURED_EFFECTIVE_PERSISTED_MATRIX",
     ),
     StateXFreezeCriterionEvidence(
@@ -545,7 +541,7 @@ PRIMARY_FRZ_CRITERION_EVIDENCE: Final[tuple[StateXFreezeCriterionEvidence, ...]]
         EvidenceClass.STRUCTURAL,
         ("test_sxf_q11_policy_durability_complete",),
         True,
-        CriterionResolution.READY_FOR_INDEPENDENT_CLOSURE_REVIEW.value,
+        CriterionResolution.PASS.value,
         "no unclassified policy artifact durability",
     ),
     StateXFreezeCriterionEvidence(
@@ -554,19 +550,22 @@ PRIMARY_FRZ_CRITERION_EVIDENCE: Final[tuple[StateXFreezeCriterionEvidence, ...]]
         EvidenceClass.BEHAVIORAL,
         (
             "test_r6_q16_new_execution_mints_independent_identity",
-            "test_r4_r1_worker_recovery_positive_runtime_reconciles_identity",
+            "test_r4_r1_q1_worker_recovery_positive_runtime_reconciles_identity",
         ),
         True,
-        CriterionResolution.READY_FOR_INDEPENDENT_CLOSURE_REVIEW.value,
+        CriterionResolution.PASS.value,
         "ExecutionIdentityAuthority remains mint owner",
     ),
     StateXFreezeCriterionEvidence(
         "FRZ-REC-01",
         "Crash recovery deterministic",
         EvidenceClass.BEHAVIORAL,
-        ("test_r3_r2_q30_expired_running_uncertain_not_reclaimable_queue", "test_r3_r2_q32_crash_window_canonical_production_path_no_duplicate_effect"),
+        (
+            "test_r3_r2_q30_expired_running_uncertain_not_reclaimable_queue",
+            "test_r3_r2_q32_crash_window_canonical_production_path_no_duplicate_effect",
+        ),
         True,
-        CriterionResolution.READY_FOR_INDEPENDENT_CLOSURE_REVIEW.value,
+        CriterionResolution.PASS.value,
         "representative R3/R4/R6 flows",
     ),
     StateXFreezeCriterionEvidence(
@@ -575,25 +574,31 @@ PRIMARY_FRZ_CRITERION_EVIDENCE: Final[tuple[StateXFreezeCriterionEvidence, ...]]
         EvidenceClass.BEHAVIORAL,
         ("test_r4_r1_worker_recovery_invalid_checkpoint_fail_closed",),
         True,
-        CriterionResolution.READY_FOR_INDEPENDENT_CLOSURE_REVIEW.value,
+        CriterionResolution.PASS.value,
         "governance/HITL evidence via R4",
     ),
     StateXFreezeCriterionEvidence(
         "FRZ-REC-03",
         "Resume identity correctness",
         EvidenceClass.BEHAVIORAL,
-        ("test_r6_q05_resume_preserves_logical_run_identity", "test_r4_r1_worker_recovery_positive_runtime_reconciles_identity"),
+        (
+            "test_r6_q05_resume_preserves_logical_run_identity",
+            "test_r4_r1_q1_worker_recovery_positive_runtime_reconciles_identity",
+        ),
         True,
-        CriterionResolution.READY_FOR_INDEPENDENT_CLOSURE_REVIEW.value,
+        CriterionResolution.PASS.value,
         "resume ≠ arbitrary identity pick",
     ),
     StateXFreezeCriterionEvidence(
         "FRZ-REC-04",
         "Replay divergence resistance",
         EvidenceClass.BEHAVIORAL,
-        ("test_r6_q18_inspection_replay_is_read_only", "test_r3_r2_q23_retryable_redelivery_canonical_idempotency_replay"),
+        (
+            "test_r6_q18_inspection_replay_is_read_only",
+            "test_r3_r2_q23_retryable_redelivery_canonical_idempotency_replay",
+        ),
         True,
-        CriterionResolution.READY_FOR_INDEPENDENT_CLOSURE_REVIEW.value,
+        CriterionResolution.PASS.value,
         "inspection vs idempotent replay separated",
     ),
     StateXFreezeCriterionEvidence(
@@ -609,9 +614,12 @@ PRIMARY_FRZ_CRITERION_EVIDENCE: Final[tuple[StateXFreezeCriterionEvidence, ...]]
         "FRZ-REC-06",
         "Partial persistence fail-closed",
         EvidenceClass.BEHAVIORAL,
-        ("test_r3_r2_q32_crash_window_canonical_production_path_no_duplicate_effect", "test_r5_q1_old_checkpoint_newer_terminal_restore_skew_fails_closed"),
+        (
+            "test_r3_r2_q32_crash_window_canonical_production_path_no_duplicate_effect",
+            "test_r5_q1_old_checkpoint_newer_terminal_restore_skew_fails_closed",
+        ),
         True,
-        CriterionResolution.READY_FOR_INDEPENDENT_CLOSURE_REVIEW.value,
+        CriterionResolution.PASS.value,
         "cross-store skew explicit",
     ),
     StateXFreezeCriterionEvidence(
@@ -620,7 +628,7 @@ PRIMARY_FRZ_CRITERION_EVIDENCE: Final[tuple[StateXFreezeCriterionEvidence, ...]]
         EvidenceClass.BEHAVIORAL,
         ("test_r3_r2_q30_expired_running_uncertain_not_reclaimable_queue",),
         True,
-        CriterionResolution.READY_FOR_INDEPENDENT_CLOSURE_REVIEW.value,
+        CriterionResolution.PASS.value,
         "UNCERTAIN not blindly reclaimable",
     ),
     StateXFreezeCriterionEvidence(
@@ -641,7 +649,7 @@ PRIMARY_FRZ_CRITERION_EVIDENCE: Final[tuple[StateXFreezeCriterionEvidence, ...]]
             "test_r4_r1_worker_recovery_cross_tenant_checkpoint_denied",
         ),
         True,
-        CriterionResolution.READY_FOR_INDEPENDENT_CLOSURE_REVIEW.value,
+        CriterionResolution.PASS.value,
         "parent composition R4+R5+R6",
     ),
     StateXFreezeCriterionEvidence(
@@ -654,7 +662,7 @@ PRIMARY_FRZ_CRITERION_EVIDENCE: Final[tuple[StateXFreezeCriterionEvidence, ...]]
             "test_r5_q1_terminal_backend_corruption_is_not_treated_as_absence",
         ),
         True,
-        CriterionResolution.READY_FOR_INDEPENDENT_CLOSURE_REVIEW.value,
+        CriterionResolution.PASS.value,
         "no silent empty continue",
     ),
 )
@@ -698,9 +706,7 @@ def assert_no_duplicate_semantic_owners() -> None:
 
 def assert_no_in_scope_state_x_blockers() -> None:
     for blocker in STATE_X_KNOWN_BLOCKERS:
-        assert blocker.classification is not BlockerClassification.IN_SCOPE_BLOCKER, (
-            blocker.blocker_id
-        )
+        assert blocker.classification is not BlockerClassification.IN_SCOPE_BLOCKER, blocker.blocker_id
 
 
 def assert_r1_sqlite_disposition_final() -> None:

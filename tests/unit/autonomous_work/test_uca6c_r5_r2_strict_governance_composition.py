@@ -5,10 +5,10 @@
 from __future__ import annotations
 
 import ast
+import threading
 from pathlib import Path
 
 import pytest
-
 from intergrax.applications._shared.tool_wiring import ApplicationToolWiring
 from intergrax.applications._shared.uca6c_codecraft_qualified_execution_composition import (
     Uca6cCodecraftQualifiedExecutionCompositionError,
@@ -24,17 +24,6 @@ from intergrax.contracts.collaborative_work import (
     CollaborativeWorkEnforcementResult,
     PolicyCompositionResult,
 )
-from tests.unit.autonomous_work.uca6c_r5_r2_strict_fixtures import (
-    build_sandbox_session,
-    uca6c_attach_catalog_hitl_grant,
-    uca6c_high_risk_tool_approval_grant,
-    uca6c_strict_echo_only_worker_manifest,
-    uca6c_strict_r6_durable_wiring,
-    uca6c_strict_sandbox_env_profile,
-    uca6c_strict_worker_manifest,
-    uca6c_strict_worker_registry,
-    uca6c_test_bound_catalog_step_id,
-)
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
     mint_attempt_id,
@@ -47,35 +36,35 @@ from intergrax.contracts.meaningful_side_effect_authorization import (
     MeaningfulSideEffectAuthorizationResult,
 )
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
+from intergrax.runtime.agent_governance.errors import (
+    CapabilityNotGrantedError,
+    ToolGovernanceDeniedError,
+)
+from intergrax.runtime.agent_governance.request_builder import (
+    governance_capability_for_contract,
+)
 from intergrax.runtime.codecraft.ephemeral_registry import EphemeralToolRegistryStore
 from intergrax.runtime.codecraft.ownership import CodeCraftSessionOwnership
 from intergrax.runtime.codecraft.session_manager import CodeCraftSessionManager
 from intergrax.runtime.codecraft.wiring_bound_capability_execution import (
     WiringCodeCraftBoundCapabilityExecution,
 )
-from intergrax.runtime.agent_governance.errors import (
-    CapabilityNotGrantedError,
-    ToolGovernanceDeniedError,
-)
 from intergrax.runtime.execution.suspended_operation.pause_required import (
     ExecutionSuspendedWorkPauseRequired,
-)
-from intergrax.runtime.governance.active_governed_execution_task import (
-    bind_governed_execution_task,
-    reset_governed_execution_task,
-)
-from intergrax.runtime.task.task import Task
-from intergrax.runtime.agent_governance.request_builder import (
-    governance_capability_for_contract,
 )
 from intergrax.runtime.governance.active_execution_governance_identity import (
     ActiveExecutionGovernanceIdentity,
     bind_active_execution_governance_identity,
     reset_active_execution_governance_identity,
 )
+from intergrax.runtime.governance.active_governed_execution_task import (
+    bind_governed_execution_task,
+    reset_governed_execution_task,
+)
 from intergrax.runtime.nexus.tools.nexus_execution_bound_catalog_tool_invoker import (
     NexusExecutionBoundCatalogToolInvoker,
 )
+from intergrax.runtime.task.task import Task
 from intergrax.tools.providers.sandbox.bundle import CODE_EXEC_TOOL_ID
 from intergrax.tools.registry import ToolProfile
 from intergrax.tools.registry.runtime import ToolRegistry
@@ -84,8 +73,19 @@ from testing_support.codecraft_execution_environment import (
     codecraft_sandbox_execution_profile,
 )
 from tests.unit.autonomous_work.test_uca6c_r4_real_codecraft_execution import (
-    _TENANT,
     _TASK_ID,
+    _TENANT,
+)
+from tests.unit.autonomous_work.uca6c_r5_r2_strict_fixtures import (
+    build_sandbox_session,
+    uca6c_attach_catalog_hitl_grant,
+    uca6c_high_risk_tool_approval_grant,
+    uca6c_strict_echo_only_worker_manifest,
+    uca6c_strict_r6_durable_wiring,
+    uca6c_strict_sandbox_env_profile,
+    uca6c_strict_worker_manifest,
+    uca6c_strict_worker_registry,
+    uca6c_test_bound_catalog_step_id,
 )
 from tests.unit.runtime.nexus.tools.test_gr10_r8_orchestration_inner_guard import (
     _RecordingGuard,
@@ -96,9 +96,7 @@ pytestmark = pytest.mark.unit
 
 def _strict_r6_production_kwargs(bundle: dict[str, object]) -> dict[str, object]:
     """Production composition kwargs only — excludes test-only sandbox_session_manager."""
-    return {
-        key: value for key, value in bundle.items() if key != "sandbox_session_manager"
-    }
+    return {key: value for key, value in bundle.items() if key != "sandbox_session_manager"}
 
 
 def _strict_r6_kwargs(tmp_path: Path) -> dict[str, object]:
@@ -209,10 +207,7 @@ def test_strict_production_tests_have_no_private_governance_mutation() -> None:
             )
         if isinstance(node, ast.Assign):
             for target in node.targets:
-                if (
-                    isinstance(target, ast.Attribute)
-                    and target.attr == "_agent_runtime_governance"
-                ):
+                if isinstance(target, ast.Attribute) and target.attr == "_agent_runtime_governance":
                     raise AssertionError(
                         "strict production tests must not mutate _agent_runtime_governance",
                     )
@@ -246,6 +241,31 @@ def test_composition_module_has_no_allow_mint() -> None:
     source = _COMPOSITION_PATH.read_text(encoding="utf-8")
     assert "PolicyAction.ALLOW" not in source
     assert "AllowAll" not in source
+
+
+def test_strict_handler_close_releases_the_admission_thread(tmp_path: Path) -> None:
+    def admission_threads() -> set[threading.Thread]:
+        return {thread for thread in threading.enumerate() if thread.name == "dependency-admission-boundary"}
+
+    manifest = uca6c_strict_worker_manifest()
+    baseline = admission_threads()
+    handler = build_production_codecraft_qualified_capability_execution_handler(
+        _strict_tool_wiring(ToolWiringContext()),
+        uca6c_strict_sandbox_env_profile(),
+        caller_agent_id="worker-uca6c-qualified",
+        tenant_id=_TENANT,
+        manifest=manifest,
+        agent_registry=uca6c_strict_worker_registry(manifest),
+        meaningful_side_effect_authorization=_RecordingMsePort(allow=True),
+        **_strict_r6_kwargs(tmp_path),
+    )
+    owned = admission_threads() - baseline
+    assert len(owned) == 1
+
+    handler.close()
+    handler.close()
+
+    assert not any(thread.is_alive() for thread in owned)
 
 
 def test_strict_missing_mse_fails_at_composition(tmp_path: Path) -> None:
@@ -340,13 +360,9 @@ def test_bootstrap_registers_code_exec_once_and_repeated_composition_is_stable(
     assert not tool_wiring.registry.has(CODE_EXEC_TOOL_ID)
     bootstrap_uca6c_code_exec_catalog_tools(tool_wiring)
     assert tool_wiring.registry.has(CODE_EXEC_TOOL_ID)
-    ids_after_first = frozenset(
-        entry.contract.tool_id for entry in tool_wiring.registry.list()
-    )
+    ids_after_first = frozenset(entry.contract.tool_id for entry in tool_wiring.registry.list())
     bootstrap_uca6c_code_exec_catalog_tools(tool_wiring)
-    ids_after_second = frozenset(
-        entry.contract.tool_id for entry in tool_wiring.registry.list()
-    )
+    ids_after_second = frozenset(entry.contract.tool_id for entry in tool_wiring.registry.list())
     assert ids_after_second == ids_after_first
 
 
@@ -493,9 +509,7 @@ def test_strict_mse_deny_blocks_before_success(tmp_path: Path) -> None:
     def _skip_agent_runtime_governance(self, **_kwargs: object) -> None:
         return None
 
-    RuntimeToolInvoker._require_agent_runtime_governance = (
-        _skip_agent_runtime_governance
-    )
+    RuntimeToolInvoker._require_agent_runtime_governance = _skip_agent_runtime_governance
     try:
         try:
             with pytest.raises(ToolGovernanceDeniedError):
@@ -606,9 +620,7 @@ def test_strict_high_risk_without_approval_evidence_requires_governance_approval
         canonical_inner_execution_guard=_RecordingGuard(allow=True),
         document_store=r6_kwargs["document_store"],
         continuation_dependencies=r6_kwargs["continuation_dependencies"],
-        durable_wiring_binding_resolver=r6_kwargs.get(
-            "durable_wiring_binding_resolver"
-        ),
+        durable_wiring_binding_resolver=r6_kwargs.get("durable_wiring_binding_resolver"),
         task_checkpoint_store=r6_kwargs["task_checkpoint_store"],
     )
     port = handler._execution_port
@@ -682,6 +694,4 @@ def test_strict_constructibility_does_not_use_runtime_state_test_builder() -> No
         if isinstance(node, ast.ImportFrom) and node.module:
             assert "build_runtime_state_for_tests" not in (node.module or "")
         if isinstance(node, ast.Name) and node.id == "build_runtime_state_for_tests":
-            raise AssertionError(
-                "strict tests must not use build_runtime_state_for_tests"
-            )
+            raise AssertionError("strict tests must not use build_runtime_state_for_tests")

@@ -1,0 +1,1342 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""W1 AgentDesignSearchController — canonical 17-step bounded search."""
+
+from __future__ import annotations
+
+import hashlib
+import logging
+import uuid
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime, timedelta
+from typing import Protocol
+
+from intergrax.contracts.agent_run import RequestIdentity
+from intergrax.contracts.canonical_payload_hash import canonical_json_bytes
+from intergrax.contracts.evaluation_contracts import EvaluatorKind, EvaluatorOutcomeStatus
+from intergrax.contracts.orchestration_enums import MergeStrategy
+from intergrax.contracts.run_budget import RunBudget
+from intergrax.runtime.adaptive.agent_design_search.adaptive_stopping import (
+    AdasContinuationGate,
+    AdasTrialObservation,
+)
+from intergrax.runtime.adaptive.agent_design_search.archive import (
+    AgentDesignArchive,
+    freeze_candidate_record,
+    validate_evidence_bundle_against_archive,
+)
+from intergrax.runtime.adaptive.agent_design_search.candidate_evaluator import (
+    AdasArmOutput,
+    AgentCandidateEvaluator,
+    ComparativeEvaluation,
+)
+from intergrax.runtime.adaptive.agent_design_search.candidate_selection import (
+    SelectionDecision,
+    SelectionDecisionKind,
+    select_among_candidates,
+)
+from intergrax.runtime.adaptive.agent_design_search.contracts import (
+    AdasExecutionReference,
+    AdasJsonValue,
+    AdasW1BaselineRetentionProvenance,
+    AgentCandidateEvaluationResult,
+    AgentCandidateEvidenceBundle,
+    AgentCandidateRecord,
+    AgentCandidateStatus,
+    AgentDesignObjective,
+    AgentDesignSearchRun,
+    ResourceAccountingEvidence,
+    SearchSelectionOutcome,
+    StructuredSearchStopReason,
+    compute_evidence_bundle_digest,
+    evidence_bundle_id_for_candidate,
+    infer_w1_terminal_evidence_outcome,
+)
+from intergrax.runtime.adaptive.agent_design_search.experience_contracts import ExperiencePublicationDenied
+from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
+    AdasExperimentBridge,
+    AdasRootExecutionOutcome,
+    AdasRootExecutionRequest,
+)
+from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
+    AdasBudgetRefusal,
+    AdasExperimentScope,
+    is_known_amount,
+)
+from intergrax.runtime.adaptive.agent_design_search.multi_criteria import ArmEvidence, SelectionPolicy
+from intergrax.runtime.adaptive.agent_design_search.resource_economics import (
+    AdasEconomicReport,
+    AdasTaskTrial,
+    measure_cost_per_verified_success,
+)
+from intergrax.runtime.adaptive.agent_design_search.rubric_assessment import Rubric, RubricAssessorPort
+from intergrax.runtime.adaptive.agent_design_search.search_policy import (
+    AgentDesignSearchPolicy,
+    SearchAdmissionOutcome,
+)
+from intergrax.runtime.adaptive.agent_design_search.sqlite_aggregate_accounting import (
+    AdasAccountingRefused,
+)
+from intergrax.runtime.adaptive.agent_design_search.static_gate import (
+    AgentStaticGate,
+)
+from intergrax.runtime.adaptive.agent_design_search.strategies import (
+    AgentDesignStrategy,
+    ExplainingAgentDesignStrategy,
+)
+
+_LOGGER = logging.getLogger(__name__)
+
+_RULES_NAMED_IN_DETAIL = frozenset({"scope_mismatch", "baseline_dispatch_mismatch"})
+
+
+def _binding_rejection_detail(reason: str | None, rule_ids: tuple[str, ...]) -> str:
+    named = [rule for rule in rule_ids if rule in _RULES_NAMED_IN_DETAIL]
+    explained = str(reason)
+    if "scope_mismatch" in named:
+        explained = f"{explained}: tenant or workspace differs from the admission context"
+    return f"{explained} [{','.join(named)}]" if named else explained
+
+
+def _reservation_refusal(exc: Exception) -> str:
+    if isinstance(exc, AdasAccountingRefused) and isinstance(exc.refusal, AdasBudgetRefusal):
+        return str(exc.refusal.value)
+    return type(exc).__name__
+
+
+@dataclass(frozen=True, slots=True)
+class AdasAdmissionContext:
+    """Authoritative tenant and workspace of the admitted search, independent of the objective."""
+
+    tenant_id: str
+    workspace_id: str
+
+
+@dataclass(frozen=True, slots=True)
+class AdasSelectionSettings:
+    """W3 gates applied on top of the W1 comparison: they can withdraw a selection, never grant one."""
+
+    policy: SelectionPolicy
+    blinding_salt: bytes
+    assessor: RubricAssessorPort | None = None
+    rubric: Rubric | None = None
+
+
+class AdasTrialHistoryPort(Protocol):
+    """Finished candidate trials of one experiment scope, consumed by W5 stopping."""
+
+    def history(self, scope: AdasExperimentScope) -> Sequence[AdasTrialObservation]: ...
+
+    def record(self, scope: AdasExperimentScope, observation: AdasTrialObservation) -> None:
+        """Store the trial, replacing an earlier observation of the same ``candidate_id``."""
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class AdasEconomicsSettings:
+    """Where the cost-per-verified-success report of one search goes; unknown overhead stays unknown."""
+
+    model_ref: str
+    sink: Callable[[str, AdasEconomicReport], None]
+    overhead_tokens: float | None
+    overhead_monetary: float | None
+    tool_ids: frozenset[str] = frozenset()
+
+
+class AdasBudgetAccountingPort(Protocol):
+    """Durable reserve and settle of one experiment scope; the scope is opened by its owner."""
+
+    def reserve(
+        self,
+        scope: AdasExperimentScope,
+        execution_id: str,
+        *,
+        tokens: float,
+        monetary: float,
+        now: datetime,
+    ) -> None: ...
+
+    def settle(
+        self,
+        scope: AdasExperimentScope,
+        execution_id: str,
+        *,
+        tokens: float | None,
+        monetary: float | None,
+    ) -> None: ...
+
+
+@dataclass(frozen=True, slots=True)
+class AdasAccountingSettings:
+    """Upper bounds reserved for one arm before it is dispatched.
+
+    The token bound also caps the admitted run budget. The monetary bound is a reservation only:
+    the execution owner enforces it, and an overshoot is recorded as it happened.
+    """
+
+    accounting: AdasBudgetAccountingPort
+    max_tokens_per_execution: int
+    max_monetary_per_execution: float
+
+    def __post_init__(self) -> None:
+        if type(self.max_tokens_per_execution) is not int or self.max_tokens_per_execution <= 0:
+            raise ValueError("max_tokens_per_execution must be a positive integer")
+        if not is_known_amount(self.max_monetary_per_execution):
+            raise ValueError("max_monetary_per_execution must be finite and non-negative")
+
+
+class AdasExperiencePublisher(Protocol):
+    """``AdasExperienceMemory.publish``: its authority consents or denies."""
+
+    def publish(
+        self,
+        identity: RequestIdentity,
+        *,
+        objective: AgentDesignObjective,
+        candidate_id: str,
+        retention: timedelta,
+    ) -> object: ...
+
+
+@dataclass(frozen=True, slots=True)
+class AdasPublicationSettings:
+    publisher: AdasExperiencePublisher
+    identity: RequestIdentity
+    retention: timedelta
+
+
+def _reservation_id(request: AdasRootExecutionRequest) -> str:
+    """Accounting key of one arm; Execution's own id exists only after dispatch."""
+    return f"{request.search_run_id}:{request.label}"
+
+
+def _selection_record(settings: AdasSelectionSettings, decision: SelectionDecision) -> dict[str, AdasJsonValue]:
+    # The blinding salt is a secret of the run and is never recorded.
+    return {
+        "policy": settings.policy.model_dump(mode="json"),
+        "decision_kind": decision.kind.value,
+        "decision_digest": decision.decision_digest,
+        "assessor_configured": settings.assessor is not None,
+    }
+
+
+def _combined_outcome(w1: SearchSelectionOutcome, decision: SelectionDecision) -> SearchSelectionOutcome:
+    w3 = decision.search_outcome
+    if w3 is SearchSelectionOutcome.ABSTAIN:
+        return w3
+    if w1 is w3 or w1 is not SearchSelectionOutcome.SELECT_CANDIDATE:
+        return w1
+    # A withdrawn selection abstains: sealing RETAIN_BASELINE would publish a counterexample that
+    # the comparison itself did not show.
+    return SearchSelectionOutcome.ABSTAIN
+
+
+def _safety_failed(evaluation: ComparativeEvaluation) -> bool:
+    return any(
+        item.kind is EvaluatorKind.SAFETY and item.status is EvaluatorOutcomeStatus.FAILED
+        for item in evaluation.candidate_run.outcomes
+    )
+
+
+def _verification(
+    result: AgentCandidateEvaluationResult,
+    decision: SelectionDecision | None,
+    *,
+    candidate: bool,
+) -> AgentCandidateEvaluationResult | None:
+    """An arm rejected by the W3 gates, or judged on insufficient evidence, verifies nothing."""
+    if decision is None:
+        return result
+    arm = decision.candidates[0] if candidate else decision.baseline
+    if decision.kind is SelectionDecisionKind.INSUFFICIENT_EVIDENCE or arm.scorecard.mandatory_failures:
+        return None
+    return result
+
+
+class AgentDesignSearchController:
+    """Coordinates ADAS W1 search without direct agent or provider invocation."""
+
+    def __init__(
+        self,
+        *,
+        archive: AgentDesignArchive,
+        static_gate: AgentStaticGate,
+        strategy: AgentDesignStrategy,
+        experiment_bridge: AdasExperimentBridge,
+        evaluator: AgentCandidateEvaluator,
+        policy: AgentDesignSearchPolicy,
+        task_input: str,
+        baseline_merge_strategy: MergeStrategy,
+        admission_context: AdasAdmissionContext,
+        continuation_gate: AdasContinuationGate | None = None,
+        selection: AdasSelectionSettings | None = None,
+        trial_history: AdasTrialHistoryPort | None = None,
+        economics: AdasEconomicsSettings | None = None,
+        accounting: AdasAccountingSettings | None = None,
+        publication: AdasPublicationSettings | None = None,
+    ) -> None:
+        if trial_history is not None and continuation_gate is None:
+            raise ValueError("trial_history requires a continuation_gate that reads it")
+        self._archive = archive
+        self._static_gate = static_gate
+        self._strategy = strategy
+        self._bridge = experiment_bridge
+        self._evaluator = evaluator
+        self._policy = policy
+        self._task_input = task_input
+        self._baseline_merge = baseline_merge_strategy
+        self._admission_context = admission_context
+        self._continuation_gate = continuation_gate
+        self._selection = selection
+        self._trial_history = trial_history
+        self._economics = economics
+        self._accounting = accounting
+        self._publication = publication
+
+    async def run(self, objective: AgentDesignObjective) -> AgentDesignSearchRun:
+        arms: list[AdasTaskTrial] = []
+        search_run_id = f"run_{uuid.uuid4().hex[:24]}"
+        try:
+            result = await self._search(objective, search_run_id, arms)
+        except BaseException:
+            self._report_economics(search_run_id, False, arms)
+            raise
+        self._report_economics(search_run_id, result.status == "completed", arms)
+        return result
+
+    async def _search(
+        self,
+        objective: AgentDesignObjective,
+        search_run_id: str,
+        arms: list[AdasTaskTrial],
+    ) -> AgentDesignSearchRun:
+        started = datetime.now(UTC)
+        tenant_id = self._admission_context.tenant_id
+        workspace_id = self._admission_context.workspace_id
+
+        baseline_check = self._static_gate.validate_baseline_binding(
+            objective.baseline,
+            objective=objective,
+            authoritative_tenant_id=tenant_id,
+            authoritative_workspace_id=workspace_id,
+            task_class=objective.task_class,
+            dispatched_merge_strategy=self._baseline_merge,
+        )
+        if not baseline_check.passed:
+            return self._failed_run(
+                objective=objective,
+                search_run_id=search_run_id,
+                started=started,
+                reason="baseline binding rejected",
+                detail=_binding_rejection_detail(baseline_check.reason, baseline_check.rule_ids),
+            )
+        if not self._evaluator.matches_objective(objective):
+            return self._failed_run(
+                objective=objective,
+                search_run_id=search_run_id,
+                started=started,
+                reason="evaluation dataset rejected",
+                detail="objective dataset does not match the evaluation dataset [eval_dataset_mismatch]",
+            )
+        # One root execution per arm: distinct scenario inputs run inside it, and only on a port that does so.
+        scenario_inputs = self._evaluator.scenario_dispatches(self._task_input)
+        if scenario_inputs is None or (scenario_inputs and not self._bridge.dispatches_scenarios):
+            return self._failed_run(
+                objective=objective,
+                search_run_id=search_run_id,
+                started=started,
+                reason="evaluation dataset rejected",
+                detail="scenario input differs from the dispatched task input [eval_scenario_input_unbound]",
+            )
+
+        search_run = AgentDesignSearchRun(
+            search_run_id=search_run_id,
+            objective_id=objective.objective_id,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            task_class=objective.task_class,
+            envelope=objective.envelope,
+            strategy_name="rule_based_w1_merge",
+            status="running",
+            baseline=objective.baseline,
+            resource_accounting=ResourceAccountingEvidence(),
+            started_at=started,
+        )
+
+        admission, stop = self._policy.admit_search_root(search_run_id=search_run_id)
+        if admission is not SearchAdmissionOutcome.ADMITTED:
+            detail = stop.detail if stop and stop.detail else str(admission.value)
+            return self._admission_stopped_run(objective, search_run, started, admission, detail)
+
+        baseline_request = AdasRootExecutionRequest(
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            task_input=self._task_input,
+            merge_strategy=self._baseline_merge,
+            search_run_id=search_run_id,
+            objective_id=objective.objective_id,
+            label="baseline",
+            admitted_run_budget=self._policy.admitted_run_budget,
+            scenario_inputs=scenario_inputs,
+        )
+        try:
+            baseline_request = self._reserve(objective, baseline_request)
+        except Exception as exc:
+            return self._failed_run(
+                objective=objective,
+                search_run_id=search_run_id,
+                started=started,
+                reason="budget reservation refused",
+                detail=_reservation_refusal(exc),
+            )
+        self._policy.mark_dispatched()
+        baseline_exec = await self._run_dispatched_arm(objective, arms, baseline_request)
+        if not baseline_exec.succeeded:
+            accounting = self._account_failed_arm(baseline_exec)
+            if self._policy.cancelled:
+                return self._cancelled_run(
+                    objective,
+                    search_run,
+                    started,
+                    "cancelled during baseline execution",
+                    accounting=accounting,
+                    baseline_ref=baseline_exec.execution_id or None,
+                )
+            return self._failed_run(
+                objective=objective,
+                search_run_id=search_run_id,
+                started=started,
+                reason="baseline execution failed",
+                detail=self._with_ledger_cause(baseline_exec.failure_reason or "unknown"),
+                accounting=accounting,
+                baseline_ref=baseline_exec.execution_id or None,
+            )
+        accounting = self._policy.reconcile_execution(
+            tokens=baseline_exec.tokens_consumed,
+            monetary=baseline_exec.monetary_consumed,
+            execution_id=baseline_exec.execution_id,
+        )
+        if not self._policy.accounting_reconciled:
+            return self._accounting_failed_run(
+                objective,
+                search_run_id,
+                started,
+                accounting,
+                baseline_exec.execution_id,
+                None,
+                generated=(),
+                detail=self._with_ledger_cause("baseline execution accounting incomplete"),
+            )
+        # A cancelled search proposes and stores nothing; incomplete accounting above still wins.
+        if self._policy.cancelled:
+            return self._cancelled_run(
+                objective,
+                search_run,
+                started,
+                "cancelled during baseline execution",
+                accounting=accounting,
+                baseline_ref=baseline_exec.execution_id,
+            )
+        blocked_by: tuple[str, ...] = ()
+        try:
+            if isinstance(self._strategy, ExplainingAgentDesignStrategy):
+                proposal = self._strategy.propose_explained(
+                    objective=objective,
+                    search_run_id=search_run_id,
+                    baseline=objective.baseline,
+                    baseline_merge_strategy=self._baseline_merge,
+                )
+                draft, blocked_by = proposal.draft, proposal.blocked_by
+            else:
+                draft = self._strategy.propose(
+                    objective=objective,
+                    search_run_id=search_run_id,
+                    baseline=objective.baseline,
+                    baseline_merge_strategy=self._baseline_merge,
+                )
+        except Exception as exc:
+            # Only the exception type is evidence; messages may carry sensitive data.
+            if self._policy.cancelled:
+                return self._cancelled_run(
+                    objective,
+                    search_run,
+                    started,
+                    "cancelled during baseline execution",
+                    accounting=accounting,
+                    baseline_ref=baseline_exec.execution_id,
+                )
+            return self._failed_run(
+                objective=objective,
+                search_run_id=search_run_id,
+                started=started,
+                reason="candidate proposal failed",
+                detail=type(exc).__name__,
+                accounting=accounting,
+                baseline_ref=baseline_exec.execution_id,
+            )
+        if draft is None:
+            if self._policy.cancelled:
+                return self._cancelled_run(
+                    objective,
+                    search_run,
+                    started,
+                    "cancelled during baseline execution",
+                    accounting=accounting,
+                    baseline_ref=baseline_exec.execution_id,
+                )
+            # Verified counterexamples withheld the only candidate: a deliberate abstention, not a failure.
+            if blocked_by:
+                return self._completed_run(
+                    objective,
+                    search_run_id,
+                    started,
+                    SearchSelectionOutcome.ABSTAIN,
+                    accounting,
+                    baseline_exec.execution_id,
+                    None,
+                    generated=(),
+                    stop_reason=f"experience_counterexample:{','.join(blocked_by)}",
+                )
+            return self._failed_run(
+                objective=objective,
+                search_run_id=search_run_id,
+                started=started,
+                reason="candidate proposal failed",
+                detail="strategy returned no candidate",
+                accounting=accounting,
+                baseline_ref=baseline_exec.execution_id,
+            )
+
+        def stopped_at_static_gate(exc: Exception) -> AgentDesignSearchRun:
+            if self._policy.cancelled:
+                return self._cancelled_run(
+                    objective,
+                    search_run,
+                    started,
+                    "cancelled before static gate was concluded",
+                    accounting=accounting,
+                    baseline_ref=baseline_exec.execution_id,
+                    generated=(draft.candidate_id,),
+                )
+            return self._failed_run(
+                objective=objective,
+                search_run_id=search_run_id,
+                started=started,
+                reason="candidate static gate stage failed",
+                detail=type(exc).__name__,
+                accounting=accounting,
+                baseline_ref=baseline_exec.execution_id,
+                generated=(draft.candidate_id,),
+            )
+
+        # A foreign-scope draft is rejected by the gate and never written under the authoritative scope.
+        in_scope = draft.tenant_id == tenant_id and draft.workspace_id == workspace_id
+        try:
+            if in_scope:
+                draft_record = self._record_from_draft(draft, objective, sequence=0, status=AgentCandidateStatus.DRAFT)
+                self._archive.append_candidate_snapshot(draft_record, tenant_id=tenant_id, workspace_id=workspace_id)
+            gate = self._static_gate.validate_candidate(
+                draft,
+                objective=objective,
+                search_run=search_run,
+                authoritative_tenant_id=tenant_id,
+                authoritative_workspace_id=workspace_id,
+            )
+            if gate.passed or in_scope:
+                gated_record = self._record_from_draft(
+                    draft,
+                    objective,
+                    sequence=1,
+                    status=(
+                        AgentCandidateStatus.STATIC_GATE_PASSED
+                        if gate.passed
+                        else AgentCandidateStatus.STATIC_GATE_FAILED
+                    ),
+                    static_gate=gate.as_record_payload(),
+                    rejection_reason=None if gate.passed else gate.reason,
+                )
+                self._archive.append_candidate_snapshot(gated_record, tenant_id=tenant_id, workspace_id=workspace_id)
+        except Exception as exc:
+            return stopped_at_static_gate(exc)
+        if not gate.passed:
+            if self._policy.cancelled:
+                return self._cancelled_run(
+                    objective,
+                    search_run,
+                    started,
+                    "cancelled before static gate rejection was concluded",
+                    accounting=accounting,
+                    baseline_ref=baseline_exec.execution_id,
+                    generated=(draft.candidate_id,),
+                )
+            history_error = self._record_trial(
+                objective,
+                AdasTrialObservation(
+                    candidate_id=draft.candidate_id,
+                    gate_passed=False,
+                    tokens_consumed=0.0,
+                    monetary_consumed=0.0,
+                ),
+            )
+            if history_error is not None:
+                return self._failed_run(
+                    objective=objective,
+                    search_run_id=search_run_id,
+                    started=started,
+                    reason="trial history recording failed",
+                    detail=history_error,
+                    accounting=accounting,
+                    baseline_ref=baseline_exec.execution_id,
+                    generated=(draft.candidate_id,),
+                )
+            return self._completed_run(
+                objective,
+                search_run_id,
+                started,
+                SearchSelectionOutcome.ABSTAIN,
+                accounting,
+                baseline_exec.execution_id,
+                None,
+                generated=(draft.candidate_id,),
+                stop_reason=gate.reason,
+            )
+
+        admission, stop = self._policy.admit_search_root(
+            search_run_id=search_run_id,
+            candidate_id=draft.candidate_id,
+        )
+        # A refused admission keeps its own terminal outcome; the value stop only applies to an admissible trial.
+        if admission is SearchAdmissionOutcome.ADMITTED and self._continuation_gate is not None:
+            scope = AdasExperimentScope.from_envelope(objective.envelope)
+            try:
+                value_gate = self._continuation_gate
+                if self._trial_history is not None:
+                    recorded = tuple(self._trial_history.history(scope))
+                    value_gate = replace(value_gate, history=value_gate.history + recorded)
+                continuation = value_gate.decide(scope)
+            except Exception as exc:
+                return self._failed_run(
+                    objective=objective,
+                    search_run_id=search_run_id,
+                    started=started,
+                    reason="continuation decision failed",
+                    detail=type(exc).__name__,
+                    accounting=accounting,
+                    baseline_ref=baseline_exec.execution_id,
+                    generated=(draft.candidate_id,),
+                )
+            if continuation.stop_reason is not None:
+                return self._completed_run(
+                    objective,
+                    search_run_id,
+                    started,
+                    SearchSelectionOutcome.ABSTAIN,
+                    accounting,
+                    baseline_exec.execution_id,
+                    None,
+                    generated=(draft.candidate_id,),
+                    stop_reason=f"early_stop_{continuation.stop_reason.value}",
+                )
+        if admission is not SearchAdmissionOutcome.ADMITTED:
+            detail = stop.detail if stop and stop.detail else str(admission.value)
+            return self._admission_stopped_run(
+                objective,
+                search_run,
+                started,
+                admission,
+                detail,
+                accounting=accounting,
+                baseline_ref=baseline_exec.execution_id,
+                generated=(draft.candidate_id,),
+            )
+
+        candidate_request = AdasRootExecutionRequest(
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            task_input=self._task_input,
+            merge_strategy=draft.configuration_delta.replacement_value,
+            search_run_id=search_run_id,
+            objective_id=objective.objective_id,
+            label="candidate",
+            admitted_run_budget=self._policy.admitted_run_budget,
+            scenario_inputs=scenario_inputs,
+        )
+        try:
+            candidate_request = self._reserve(objective, candidate_request)
+        except Exception as exc:
+            return self._failed_run(
+                objective=objective,
+                search_run_id=search_run_id,
+                started=started,
+                reason="budget reservation refused",
+                detail=_reservation_refusal(exc),
+                accounting=accounting,
+                baseline_ref=baseline_exec.execution_id,
+                generated=(draft.candidate_id,),
+            )
+        self._policy.mark_dispatched()
+        try:
+            candidate_exec = await self._run_dispatched_arm(objective, arms, candidate_request)
+        except BaseException:
+            # Cancelled mid-dispatch: consumption is unknown and stays unknown in the history.
+            self._record_trial(
+                objective,
+                AdasTrialObservation(candidate_id=draft.candidate_id, gate_passed=True, unevaluated=True),
+            )
+            raise
+
+        def unevaluated_trial_note(evaluated_so_far: ComparativeEvaluation | None = None) -> str:
+            history_error = self._record_trial(
+                objective,
+                AdasTrialObservation(
+                    candidate_id=draft.candidate_id,
+                    gate_passed=True,
+                    unevaluated=True,
+                    evaluation=None if evaluated_so_far is None else evaluated_so_far.candidate_result,
+                    safety_violation=evaluated_so_far is not None and _safety_failed(evaluated_so_far),
+                    tokens_consumed=candidate_exec.tokens_consumed,
+                    monetary_consumed=candidate_exec.monetary_consumed,
+                ),
+            )
+            return "" if history_error is None else f" (trial history recording failed: {history_error})"
+
+        if not candidate_exec.succeeded:
+            history_note = unevaluated_trial_note()
+            accounting = self._account_failed_arm(candidate_exec)
+            if self._policy.cancelled:
+                return self._cancelled_run(
+                    objective,
+                    search_run,
+                    started,
+                    "cancelled during candidate execution",
+                    accounting=accounting,
+                    baseline_ref=baseline_exec.execution_id,
+                    candidate_ref=candidate_exec.execution_id or None,
+                    generated=(draft.candidate_id,),
+                )
+            return self._failed_run(
+                objective=objective,
+                search_run_id=search_run_id,
+                started=started,
+                reason="candidate execution failed",
+                detail=self._with_ledger_cause(candidate_exec.failure_reason or "unknown") + history_note,
+                accounting=accounting,
+                baseline_ref=baseline_exec.execution_id,
+                candidate_ref=candidate_exec.execution_id or None,
+                generated=(draft.candidate_id,),
+            )
+        accounting = self._policy.reconcile_execution(
+            tokens=candidate_exec.tokens_consumed,
+            monetary=candidate_exec.monetary_consumed,
+            execution_id=candidate_exec.execution_id,
+        )
+        if not self._policy.accounting_reconciled:
+            return self._accounting_failed_run(
+                objective,
+                search_run_id,
+                started,
+                accounting,
+                baseline_exec.execution_id,
+                candidate_exec.execution_id,
+                generated=(draft.candidate_id,),
+                detail=self._with_ledger_cause("candidate execution accounting incomplete") + unevaluated_trial_note(),
+            )
+
+        def cancelled_after_candidate() -> AgentDesignSearchRun:
+            return self._cancelled_run(
+                objective,
+                search_run,
+                started,
+                "cancelled during candidate execution or evaluation",
+                accounting=accounting,
+                baseline_ref=baseline_exec.execution_id,
+                candidate_ref=candidate_exec.execution_id,
+                generated=(draft.candidate_id,),
+            )
+
+        def failed_after_candidate(reason: str, exc: Exception) -> AgentDesignSearchRun:
+            return self._failed_run(
+                objective=objective,
+                search_run_id=search_run_id,
+                started=started,
+                reason=reason,
+                detail=type(exc).__name__,
+                accounting=accounting,
+                baseline_ref=baseline_exec.execution_id,
+                candidate_ref=candidate_exec.execution_id,
+                generated=(draft.candidate_id,),
+            )
+
+        if self._policy.cancelled:
+            unevaluated_trial_note()
+            return cancelled_after_candidate()
+        decision: SelectionDecision | None = None
+        evaluation: ComparativeEvaluation | None = None
+        try:
+            evaluation = self._evaluator.evaluate(
+                tenant_id=tenant_id,
+                candidate_id=draft.candidate_id,
+                baseline=AdasArmOutput(
+                    execution_id=baseline_exec.execution_id,
+                    final_response=baseline_exec.final_response,
+                    configuration_digest=objective.baseline.baseline_configuration_digest,
+                    tokens_consumed=baseline_exec.tokens_consumed,
+                    scenario_outputs=baseline_exec.scenario_outputs,
+                ),
+                candidate=AdasArmOutput(
+                    execution_id=candidate_exec.execution_id,
+                    final_response=candidate_exec.final_response,
+                    configuration_digest=draft.candidate_configuration_digest,
+                    tokens_consumed=candidate_exec.tokens_consumed,
+                    scenario_outputs=candidate_exec.scenario_outputs,
+                ),
+            )
+            selection = self._evaluator.select(objective=objective, evaluation=evaluation)
+            outcome = selection.outcome
+            if self._selection is not None:
+                decision = self._decide_robustly(tenant_id, objective, draft.candidate_id, evaluation)
+                outcome = _combined_outcome(outcome, decision)
+        except Exception as exc:
+            unevaluated_trial_note(evaluation)
+            return failed_after_candidate("evaluation failed", exc)
+        baseline_eval = evaluation.baseline_result
+        candidate_eval = evaluation.candidate_result
+        arms[0] = replace(arms[0], verification=_verification(baseline_eval, decision, candidate=False))
+        arms[1] = replace(arms[1], verification=_verification(candidate_eval, decision, candidate=True))
+
+        # Recorded before sealing: a safety failure that cannot be remembered must not end in a success.
+        # The outcome is added only once the evidence is sealed: an unsealed selection is no success.
+        trial = AdasTrialObservation(
+            candidate_id=draft.candidate_id,
+            gate_passed=True,
+            evaluation=candidate_eval,
+            safety_violation=_safety_failed(evaluation),
+            tokens_consumed=candidate_exec.tokens_consumed,
+            monetary_consumed=candidate_exec.monetary_consumed,
+        )
+        history_error = self._record_trial(objective, trial)
+        if history_error is not None:
+            return self._failed_run(
+                objective=objective,
+                search_run_id=search_run_id,
+                started=started,
+                reason="trial history recording failed",
+                detail=history_error,
+                accounting=accounting,
+                baseline_ref=baseline_exec.execution_id,
+                candidate_ref=candidate_exec.execution_id,
+                generated=(draft.candidate_id,),
+            )
+
+        try:
+            evaluated = self._record_from_draft(
+                draft,
+                objective,
+                sequence=2,
+                status=AgentCandidateStatus.EVALUATED,
+                static_gate=gate.as_record_payload(),
+                evaluation=candidate_eval.model_dump(mode="json"),
+            )
+            self._archive.append_candidate_snapshot(evaluated, tenant_id=tenant_id, workspace_id=workspace_id)
+
+            now = datetime.now(UTC)
+            cost_report: dict[str, AdasJsonValue] | None = None
+            retention: AdasW1BaselineRetentionProvenance | None = None
+            if (
+                outcome is SearchSelectionOutcome.SELECT_CANDIDATE
+                and accounting.tokens_consumed is not None
+                and accounting.monetary_consumed is not None
+                and accounting.root_executions_consumed is not None
+            ):
+                cost_report = {
+                    "accounting_evidence_ref": f"acct_{search_run_id}",
+                    "completeness": "complete",
+                    "tokens_consumed": accounting.tokens_consumed,
+                    "monetary_consumed": accounting.monetary_consumed,
+                    "root_executions_consumed": accounting.root_executions_consumed,
+                    "candidate_id": draft.candidate_id,
+                    "objective_id": objective.objective_id,
+                    "search_run_id": search_run_id,
+                    "tenant_id": tenant_id,
+                    "workspace_id": workspace_id,
+                    "baseline_execution_ref": {"execution_id": baseline_exec.execution_id},
+                    "candidate_execution_ref": {"execution_id": candidate_exec.execution_id},
+                    "aggregate_limits": objective.aggregate_limits.model_dump(mode="json"),
+                    "accepted_scope_ref": objective.envelope.accepted_scope_ref,
+                }
+            elif outcome is SearchSelectionOutcome.RETAIN_BASELINE:
+                retention = AdasW1BaselineRetentionProvenance(
+                    baseline_version_id=objective.baseline.baseline_version_id,
+                    baseline_configuration_digest=objective.baseline.baseline_configuration_digest,
+                    candidate_id=draft.candidate_id,
+                    objective_id=objective.objective_id,
+                    search_run_id=search_run_id,
+                    tenant_id=tenant_id,
+                    workspace_id=workspace_id,
+                    baseline_execution_ref=AdasExecutionReference(execution_id=baseline_exec.execution_id),
+                    evaluation_ref=evaluation.baseline_run.result_digest,
+                )
+            bundle = AgentCandidateEvidenceBundle(
+                bundle_id=evidence_bundle_id_for_candidate(draft.candidate_id),
+                candidate_id=draft.candidate_id,
+                objective_id=objective.objective_id,
+                search_run_id=search_run_id,
+                tenant_id=tenant_id,
+                workspace_id=workspace_id,
+                created_by=objective.created_by,
+                created_at=now,
+                assembled_at=now,
+                candidate_record=evaluated,
+                baseline_configuration_digest=objective.baseline.baseline_configuration_digest,
+                candidate_configuration_digest=draft.candidate_configuration_digest,
+                selection_outcome=outcome,
+                baseline_evaluation_result=baseline_eval,
+                evaluation_result=candidate_eval,
+                cost_report=cost_report,
+                w1_baseline_retention_provenance=retention,
+                terminal_evidence_outcome=infer_w1_terminal_evidence_outcome(
+                    evaluated,
+                    has_evaluation=True,
+                    gate_passed=True,
+                ),
+                sealed=True,
+                selection_policy=(
+                    None
+                    if self._selection is None or decision is None
+                    else _selection_record(self._selection, decision)
+                ),
+                static_gate_result=dict(gate.as_record_payload()),
+                objective_digest=hashlib.sha256(canonical_json_bytes(objective.model_dump(mode="json"))).hexdigest(),
+                dataset_content_digest=objective.dataset_content_digest,
+                eval_dataset=evaluation.dataset,
+                baseline_eval_run=evaluation.baseline_run,
+                candidate_eval_run=evaluation.candidate_run,
+                objective=objective,
+                baseline_scenario_outputs=evaluation.baseline_outputs,
+                candidate_scenario_outputs=evaluation.candidate_outputs,
+            )
+            bundle = bundle.model_copy(update={"bundle_digest": compute_evidence_bundle_digest(bundle)})
+            validate_evidence_bundle_against_archive(bundle, evaluated)
+            if self._policy.cancelled:
+                return cancelled_after_candidate()
+            self._archive.append_sealed_evidence_bundle(bundle, tenant_id=tenant_id, workspace_id=workspace_id)
+        except Exception as exc:
+            return failed_after_candidate("evidence sealing failed", exc)
+
+        history_error = self._record_trial(
+            objective,
+            replace(trial, selection_outcome=outcome, utility_delta=selection.utility_delta),
+        )
+        if history_error is not None:
+            # The evidence is sealed; a history that misses the success only errs on the safe side.
+            _LOGGER.warning("ADAS trial outcome not recorded: %s", history_error)
+        self._publish_experience(objective, draft.candidate_id, outcome)
+
+        return self._completed_run(
+            objective,
+            search_run_id,
+            started,
+            outcome,
+            accounting,
+            baseline_exec.execution_id,
+            candidate_exec.execution_id,
+            generated=(draft.candidate_id,),
+            stop_reason=(
+                "w1_search_complete"
+                if decision is None
+                else f"w3_selection:{decision.reason}:{decision.decision_digest}"
+            ),
+        )
+
+    def _decide_robustly(
+        self,
+        tenant_id: str,
+        objective: AgentDesignObjective,
+        candidate_id: str,
+        evaluation: ComparativeEvaluation,
+    ) -> SelectionDecision:
+        settings = self._selection
+        assert settings is not None
+        return select_among_candidates(
+            tenant_id=tenant_id,
+            dataset=evaluation.dataset,
+            policy=settings.policy,
+            baseline=ArmEvidence(
+                arm_id=objective.baseline.baseline_version_id,
+                run=evaluation.baseline_run,
+                outputs={item.scenario_id: item.output_text for item in evaluation.baseline_outputs},
+            ),
+            candidates=(
+                ArmEvidence(
+                    arm_id=candidate_id,
+                    run=evaluation.candidate_run,
+                    outputs={item.scenario_id: item.output_text for item in evaluation.candidate_outputs},
+                ),
+            ),
+            blinding_salt=settings.blinding_salt,
+            assessor=settings.assessor,
+            rubric=settings.rubric,
+        )
+
+    def _record_trial(self, objective: AgentDesignObjective, observation: AdasTrialObservation) -> str | None:
+        """Return the exception type name when the trial could not be recorded."""
+        if self._trial_history is None:
+            return None
+        try:
+            self._trial_history.record(AdasExperimentScope.from_envelope(objective.envelope), observation)
+        except Exception as exc:
+            return type(exc).__name__
+        return None
+
+    async def _run_dispatched_arm(
+        self,
+        objective: AgentDesignObjective,
+        arms: list[AdasTaskTrial],
+        request: AdasRootExecutionRequest,
+    ) -> AdasRootExecutionOutcome:
+        """Run one arm and keep its cost trace, also when the dispatch is cancelled."""
+        try:
+            outcome = await self._run_arm(request)
+        except BaseException:
+            arms.append(self._task_trial(objective, request.search_run_id, request.label, None))
+            self._settle(objective, request, None)
+            raise
+        arms.append(self._task_trial(objective, request.search_run_id, request.label, outcome))
+        settle_error = self._settle(objective, request, outcome)
+        if settle_error is None:
+            return outcome
+        # An arm the durable accounting did not take cannot support a success.
+        note = f"budget settlement failed: {settle_error}"
+        reason = f"{outcome.failure_reason}; {note}" if outcome.failure_reason else note
+        return replace(outcome, succeeded=False, failure_reason=reason)
+
+    def _reserve(
+        self,
+        objective: AgentDesignObjective,
+        request: AdasRootExecutionRequest,
+    ) -> AdasRootExecutionRequest:
+        """Charge the upper bound of one arm and cap its run budget to it; raises when refused."""
+        settings = self._accounting
+        if settings is None:
+            return request
+        admitted: RunBudget = request.admitted_run_budget
+        tokens = settings.max_tokens_per_execution
+        if admitted.max_total_tokens is not None:
+            tokens = min(tokens, admitted.max_total_tokens)
+        settings.accounting.reserve(
+            AdasExperimentScope.from_envelope(objective.envelope),
+            _reservation_id(request),
+            tokens=tokens,
+            monetary=settings.max_monetary_per_execution,
+            now=datetime.now(UTC),
+        )
+        return replace(request, admitted_run_budget=replace(admitted, max_total_tokens=tokens))
+
+    def _settle(
+        self,
+        objective: AgentDesignObjective,
+        request: AdasRootExecutionRequest,
+        outcome: AdasRootExecutionOutcome | None,
+    ) -> str | None:
+        """Record what the arm consumed (None is unknown); returns the failure type, if any."""
+        settings = self._accounting
+        if settings is None:
+            return None
+        try:
+            settings.accounting.settle(
+                AdasExperimentScope.from_envelope(objective.envelope),
+                _reservation_id(request),
+                tokens=None if outcome is None else outcome.tokens_consumed,
+                monetary=None if outcome is None else outcome.monetary_consumed,
+            )
+        except Exception as exc:
+            _LOGGER.warning("ADAS budget settlement failed: %s", type(exc).__name__)
+            return type(exc).__name__
+        return None
+
+    def _publish_experience(
+        self,
+        objective: AgentDesignObjective,
+        candidate_id: str,
+        outcome: SearchSelectionOutcome,
+    ) -> None:
+        """Offer a sealed outcome to Memory; it never changes the search result."""
+        settings = self._publication
+        if settings is None or outcome is SearchSelectionOutcome.ABSTAIN:
+            return
+        try:
+            settings.publisher.publish(
+                settings.identity,
+                objective=objective,
+                candidate_id=candidate_id,
+                retention=settings.retention,
+            )
+        except ExperiencePublicationDenied:
+            _LOGGER.info("ADAS experience publication denied by its authority")
+        except Exception as exc:
+            _LOGGER.warning("ADAS experience publication failed: %s", type(exc).__name__)
+
+    def _task_trial(
+        self,
+        objective: AgentDesignObjective,
+        search_run_id: str,
+        label: str,
+        outcome: AdasRootExecutionOutcome | None,
+    ) -> AdasTaskTrial:
+        settings = self._economics
+        return AdasTaskTrial(
+            task_id=objective.objective_id,
+            execution_id=(outcome and outcome.execution_id) or f"unattributed:{search_run_id}:{label}",
+            model_ref="" if settings is None else settings.model_ref,
+            tool_ids=frozenset() if settings is None else settings.tool_ids,
+            verification=None,
+            tokens_consumed=None if outcome is None else outcome.tokens_consumed,
+            monetary_consumed=None if outcome is None else outcome.monetary_consumed,
+        )
+
+    def _report_economics(self, search_run_id: str, completed: bool, arms: list[AdasTaskTrial]) -> None:
+        settings = self._economics
+        if settings is None or not arms:
+            return
+        # A search that did not complete verified nothing, whatever one of its arms scored.
+        if not completed:
+            arms = [replace(arm, verification=None) for arm in arms]
+        # The report is advisory: failing to deliver it never rewrites the concluded search.
+        try:
+            report = measure_cost_per_verified_success(
+                arms,
+                overhead_tokens=settings.overhead_tokens,
+                overhead_monetary=settings.overhead_monetary,
+            )
+            settings.sink(search_run_id, report)
+        except Exception as exc:
+            _LOGGER.warning("ADAS economic report not delivered: %s", type(exc).__name__)
+
+    async def _run_arm(self, request: AdasRootExecutionRequest) -> AdasRootExecutionOutcome:
+        """Turn an execution port exception into a failed arm; cancellation still propagates."""
+        try:
+            return await self._bridge.run_configuration_arm(request)
+        except Exception as exc:
+            # Only the exception type is evidence; messages may carry sensitive data.
+            return AdasRootExecutionOutcome(
+                execution_id="",
+                final_response="",
+                effective_merge_strategy=request.merge_strategy,
+                succeeded=False,
+                tokens_consumed=None,
+                monetary_consumed=None,
+                failure_reason=type(exc).__name__,
+            )
+
+    def _account_failed_arm(self, outcome: AdasRootExecutionOutcome) -> ResourceAccountingEvidence:
+        if outcome.execution_id:
+            return self._policy.reconcile_execution(
+                tokens=outcome.tokens_consumed,
+                monetary=outcome.monetary_consumed,
+                execution_id=outcome.execution_id,
+            )
+        return self._policy.record_unattributed_dispatch(
+            tokens=outcome.tokens_consumed,
+            monetary=outcome.monetary_consumed,
+        )
+
+    def _with_ledger_cause(self, detail: str) -> str:
+        if self._policy.ledger_error is None:
+            return detail
+        return f"{detail} (ledger consume error: {self._policy.ledger_error})"
+
+    def _record_from_draft(
+        self,
+        draft,
+        objective: AgentDesignObjective,
+        *,
+        sequence: int,
+        status: AgentCandidateStatus,
+        static_gate: dict | None = None,
+        evaluation: dict | None = None,
+        rejection_reason: str | None = None,
+    ) -> AgentCandidateRecord:
+        record = AgentCandidateRecord(
+            snapshot_id=f"snap_{draft.candidate_id}_{sequence}",
+            sequence=sequence,
+            candidate_id=draft.candidate_id,
+            objective_id=objective.objective_id,
+            search_run_id=draft.search_run_id,
+            tenant_id=draft.tenant_id,
+            workspace_id=draft.workspace_id,
+            lineage_id=draft.lineage_id,
+            status=status,
+            envelope=objective.envelope,
+            baseline=draft.baseline,
+            candidate_configuration_digest=draft.candidate_configuration_digest,
+            configuration_delta=draft.configuration_delta,
+            created_by=objective.created_by,
+            created_at=draft.created_at,
+            static_gate_result=static_gate,
+            evaluation_result=evaluation,
+            rejection_reason=rejection_reason,
+        )
+        return freeze_candidate_record(record)
+
+    def _completed_run(
+        self,
+        objective: AgentDesignObjective,
+        search_run_id: str,
+        started: datetime,
+        outcome: SearchSelectionOutcome,
+        accounting: ResourceAccountingEvidence,
+        baseline_ref: str | None,
+        candidate_ref: str | None,
+        *,
+        generated: tuple[str, ...],
+        stop_reason: str,
+    ) -> AgentDesignSearchRun:
+        completed = datetime.now(UTC)
+        return AgentDesignSearchRun(
+            search_run_id=search_run_id,
+            objective_id=objective.objective_id,
+            tenant_id=objective.tenant_id,
+            workspace_id=objective.workspace_id,
+            task_class=objective.task_class,
+            envelope=objective.envelope,
+            strategy_name="rule_based_w1_merge",
+            status="completed",
+            baseline=objective.baseline,
+            resource_accounting=accounting,
+            selection_outcome=outcome,
+            started_at=started,
+            completed_at=completed,
+            generated_candidate_ids=generated,
+            baseline_execution_ref=baseline_ref,
+            candidate_execution_ref=candidate_ref,
+            structured_stop_reason=StructuredSearchStopReason(reason_code="completed", detail=stop_reason),
+            stop_reason=stop_reason,
+        )
+
+    def _accounting_failed_run(
+        self,
+        objective: AgentDesignObjective,
+        search_run_id: str,
+        started: datetime,
+        accounting: ResourceAccountingEvidence,
+        baseline_ref: str,
+        candidate_ref: str | None,
+        *,
+        generated: tuple[str, ...],
+        detail: str,
+    ) -> AgentDesignSearchRun:
+        return self._failed_run(
+            objective=objective,
+            search_run_id=search_run_id,
+            started=started,
+            reason="accounting_incomplete",
+            detail=detail,
+            accounting=accounting,
+            baseline_ref=baseline_ref,
+            candidate_ref=candidate_ref,
+            generated=generated,
+        )
+
+    def _admission_stopped_run(
+        self,
+        objective: AgentDesignObjective,
+        search_run: AgentDesignSearchRun,
+        started: datetime,
+        admission: SearchAdmissionOutcome,
+        detail: str,
+        *,
+        accounting: ResourceAccountingEvidence | None = None,
+        baseline_ref: str | None = None,
+        generated: tuple[str, ...] = (),
+    ) -> AgentDesignSearchRun:
+        """Only a requested cancellation is cancelled; every other refused admission is a failure."""
+        if admission is SearchAdmissionOutcome.REJECTED_CANCELLED:
+            return self._cancelled_run(
+                objective,
+                search_run,
+                started,
+                detail,
+                accounting=accounting,
+                baseline_ref=baseline_ref,
+                generated=generated,
+            )
+        return self._failed_run(
+            objective=objective,
+            search_run_id=search_run.search_run_id,
+            started=started,
+            reason=f"admission_rejected_{admission.value.removeprefix('rejected_')}",
+            detail=detail,
+            accounting=accounting,
+            baseline_ref=baseline_ref,
+            generated=generated,
+        )
+
+    def _failed_run(
+        self,
+        *,
+        objective: AgentDesignObjective,
+        search_run_id: str,
+        started: datetime,
+        reason: str,
+        detail: str,
+        accounting: ResourceAccountingEvidence | None = None,
+        baseline_ref: str | None = None,
+        candidate_ref: str | None = None,
+        generated: tuple[str, ...] = (),
+    ) -> AgentDesignSearchRun:
+        completed = datetime.now(UTC)
+        return AgentDesignSearchRun(
+            search_run_id=search_run_id,
+            objective_id=objective.objective_id,
+            tenant_id=objective.tenant_id,
+            workspace_id=objective.workspace_id,
+            task_class=objective.task_class,
+            envelope=objective.envelope,
+            strategy_name="rule_based_w1_merge",
+            status="failed",
+            baseline=objective.baseline,
+            resource_accounting=accounting or ResourceAccountingEvidence(),
+            selection_outcome=SearchSelectionOutcome.ABSTAIN,
+            started_at=started,
+            completed_at=completed,
+            generated_candidate_ids=generated,
+            baseline_execution_ref=baseline_ref,
+            candidate_execution_ref=candidate_ref,
+            structured_stop_reason=StructuredSearchStopReason(reason_code=reason, detail=detail),
+            stop_reason=detail,
+        )
+
+    def _cancelled_run(
+        self,
+        objective: AgentDesignObjective,
+        search_run: AgentDesignSearchRun,
+        started: datetime,
+        detail: str,
+        *,
+        accounting: ResourceAccountingEvidence | None = None,
+        baseline_ref: str | None = None,
+        candidate_ref: str | None = None,
+        generated: tuple[str, ...] = (),
+    ) -> AgentDesignSearchRun:
+        completed = datetime.now(UTC)
+        return AgentDesignSearchRun(
+            search_run_id=search_run.search_run_id,
+            objective_id=objective.objective_id,
+            tenant_id=objective.tenant_id,
+            workspace_id=objective.workspace_id,
+            task_class=objective.task_class,
+            envelope=objective.envelope,
+            strategy_name="rule_based_w1_merge",
+            status="cancelled",
+            baseline=objective.baseline,
+            resource_accounting=accounting or ResourceAccountingEvidence(),
+            selection_outcome=SearchSelectionOutcome.ABSTAIN,
+            started_at=started,
+            completed_at=completed,
+            generated_candidate_ids=generated,
+            baseline_execution_ref=baseline_ref,
+            candidate_execution_ref=candidate_ref,
+            structured_stop_reason=StructuredSearchStopReason(reason_code="cancelled", detail=detail),
+            stop_reason=detail,
+        )

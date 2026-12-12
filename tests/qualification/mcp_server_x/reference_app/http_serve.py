@@ -25,7 +25,7 @@ import uvicorn
 from fastapi import FastAPI
 from fastmcp import FastMCP
 from intergrax.applications._shared.fastapi_mcp import couple_fastapi_with_mcp
-from intergrax.applications._shared.harness_auth import HarnessAuthState
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
 from intergrax.runtime.registry.agent_registry import AgentRegistry
@@ -33,6 +33,7 @@ from intergrax.runtime.task.task import TaskResult, TaskState
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )
+from intergrax.utils.attribute_access import optional
 from tests.fixtures.harness_host_task_execution import build_harness_host_task_execution
 
 MCP_MOUNT_PATH = "/mcp"
@@ -158,11 +159,11 @@ async def call_tool(
 
 def tool_payload(result: Any) -> dict[str, Any]:
     """Structured payload of a ``CallToolResult`` (structured content, else JSON text content)."""
-    structured = getattr(result, "structuredContent", None)
+    structured = optional(result, "structuredContent", None)
     if isinstance(structured, dict):
         return structured
-    for item in getattr(result, "content", None) or []:
-        text = getattr(item, "text", None)
+    for item in optional(result, "content", None) or []:
+        text = optional(item, "text", None)
         if isinstance(text, str):
             with contextlib.suppress(ValueError):
                 parsed = json.loads(text)
@@ -173,10 +174,10 @@ def tool_payload(result: Any) -> dict[str, Any]:
 
 def error_text(result: Any) -> str | None:
     """Text of an MCP error result (``isError``), else ``None``."""
-    if not getattr(result, "isError", False):
+    if not optional(result, "isError", False):
         return None
-    content = getattr(result, "content", None) or []
-    text = getattr(content[0], "text", None) if content else None
+    content = optional(result, "content", None) or []
+    text = optional(content[0], "text", None) if content else None
     return text if isinstance(text, str) else ""
 
 

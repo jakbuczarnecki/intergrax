@@ -4,17 +4,13 @@
 from __future__ import annotations
 
 from enum import Enum
-from typing import List, Optional
-from uuid import uuid4
-
-from pydantic import BaseModel, Field
 
 from intergrax.contracts.agent_contract_meta import AgentRiskLevel
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task
 
 
-class TaskClassification(str, Enum):
+class TaskClassification(str, Enum):  # noqa: UP042
     """Nexus task classification labels (§10.2)."""
 
     SINGLE_AGENT_DEFAULT = "single_agent_default"
@@ -65,13 +61,9 @@ class TaskClassifier:
             if cls_state.value != TaskClassification.UNSUPPORTED.value:
                 cls_state.value = TaskClassification.HIGH_RISK.value
 
-        if (
-            task.options.long_running.enabled
-            and cls_state.value
-            not in (
-                TaskClassification.UNSUPPORTED.value,
-                TaskClassification.HUMAN_APPROVAL_REQUIRED.value,
-            )
+        if task.options.long_running.enabled and cls_state.value not in (
+            TaskClassification.UNSUPPORTED.value,
+            TaskClassification.HUMAN_APPROVAL_REQUIRED.value,
         ):
             cls_state.value = TaskClassification.LONG_RUNNING.value
 

@@ -1,0 +1,111 @@
+intergrax/agent_distribution/admin_models.py::ControlPlaneTenantScopeDenial | intergrax/applications/_shared/task_control_governance.py::TaskControlTenantScopeDenial | intergrax/runtime/capacity/control_plane_governance.py::EcpTenantScopeDenial
+intergrax/agent_distribution/admin_models.py::UpgradeViolationView | intergrax/agent_distribution/upgrade_admission.py::UpgradeAdmissionViolation
+intergrax/agent_distribution/delegated_subtasks.py::DelegatedSubtaskInvocation | intergrax/agent_distribution/multi_agent_coordination.py::CoordinationDelegation
+intergrax/agents/authoring/llm_router.py::LlmStepResult | intergrax/contracts/step_llm_router_port.py::LlmStepResultPort
+intergrax/applications/_shared/application_decision_composition.py::ApplicationDecisionWiringSpec | intergrax/applications/contracts/environment_profile/sub_profiles.py::DecisionFlowProfile
+intergrax/applications/_shared/orchestration_wiring.py::OrchestrationRuntimeSettings | intergrax/runtime/execution/host_orchestration_planner_classifier_wiring.py::OrchestrationRuntimeSettings
+intergrax/applications/_shared/orchestration_wiring.py::OrchestrationWiringContext | intergrax/runtime/execution/host_orchestration_planner_classifier_wiring.py::OrchestrationWiringContext
+intergrax/applications/_shared/production_queue_resolver.py::CeleryQueueEnvConfig | intergrax/integrations/providers/message_bus/celery/config.py::CeleryIntegrationConfig
+intergrax/applications/contracts/capability_dependency/validation.py::CapabilityDependencyDegradationEvidence | intergrax/applications/contracts/capability_dependency/validation.py::CapabilityDependencyFailureEvidence
+intergrax/applications/contracts/capability_health/fact.py::CapabilityHealthReason | intergrax/applications/contracts/capability_health/safe_views.py::SafeCapabilityHealthReasonView
+intergrax/applications/contracts/environment_profile/sub_profiles.py::ApplicationSecurityProfile | intergrax/contracts/host_profile_slices.py::ApplicationSecurityProfile
+intergrax/applications/contracts/environment_profile/sub_profiles.py::ContextDecisionProfile | intergrax/context/contracts.py::ContextDecisionSnapshot | intergrax/contracts/host_profile_slices.py::ContextDecisionProfile
+intergrax/applications/contracts/environment_profile/sub_profiles.py::ContextProfile | intergrax/contracts/host_profile_slices.py::ContextProfile
+intergrax/applications/contracts/environment_profile/sub_profiles.py::EvaluationProfile | intergrax/contracts/host_profile_slices.py::EvaluationProfile
+intergrax/applications/contracts/environment_profile/sub_profiles.py::ExecutionBoundaryExportProfile | intergrax/contracts/host_profile_slices.py::ExecutionBoundaryExportProfile
+intergrax/applications/contracts/environment_profile/sub_profiles.py::GuardrailProfile | intergrax/contracts/host_profile_slices.py::GuardrailProfile
+intergrax/applications/contracts/environment_profile/sub_profiles.py::OrchestrationProfile | intergrax/contracts/host_profile_slices.py::OrchestrationProfile
+intergrax/applications/contracts/environment_state.py::SandboxIsolationRef | intergrax/contracts/task_environment_state.py::SandboxIsolationRef
+intergrax/applications/contracts/environment_state.py::WorkspaceIsolationRef | intergrax/contracts/task_environment_state.py::WorkspaceIsolationRef
+intergrax/applications/contracts/profile_resolution/decision.py::DegradedCapability | intergrax/applications/contracts/profile_resolution/decision.py::ProfileDependencyFailure
+intergrax/applications/contracts/profile_resolution/decision.py::ProfileLayerResolution | intergrax/applications/contracts/profile_resolution/delta.py::ProfileLayerInput
+intergrax/autonomous_work/repository.py::AutonomousWorkRepositoryCapabilities | intergrax/collaborative_work/repository.py::CollaborativeWorkRepositoryCapabilities
+intergrax/codecraft/contracts.py::CodeCraftRunInput | intergrax/tools/providers/codecraft/contracts.py::CodeCraftRunToolInput
+intergrax/context/contracts.py::ContextBudgetSnapshot | intergrax/contracts/context_budget.py::ContextBudgetPolicy
+intergrax/context/source_inputs.py::ContextPolicyOverlayInput | intergrax/runtime/architecture/prompt_policy_overlay.py::PolicyOverlayFragment
+intergrax/contracts/admitted_root_governance_identity.py::AdmittedRootGovernanceIdentity | intergrax/contracts/autonomous_work/principal_binding.py::ResolvedWorkerPrincipal | intergrax/runtime/governance/active_execution_governance_identity.py::ActiveExecutionGovernanceIdentity
+intergrax/contracts/autonomous_work/worker_qualified_capability_resume.py::WorkerQualifiedCapabilityExecutionRequest | intergrax/contracts/execution/qualified_capability_execution_dispatch.py::QualifiedCapabilityExecutionDispatchRequest
+intergrax/contracts/context_view_source_ports.py::ContextViewSourceRequestIdentityView | intergrax/contracts/context_view_source_ports.py::_ContextViewSourceRequestBase
+intergrax/contracts/decision_record.py::AuthoritativeAcceptedDecision | intergrax/contracts/decision_record.py::CandidateDecision
+intergrax/contracts/decision_structural_validation.py::StructuralValidationFailure | intergrax/contracts/evidence_verification.py::EvidenceVerificationFailure
+intergrax/contracts/diagnostic_extension_evidence.py::DiagnosticEvidenceScope | intergrax/runtime/diagnostics/decision_context_provider.py::DecisionContextLookupScope
+intergrax/contracts/domain_verification.py::DomainVerificationIndependenceConfig | intergrax/contracts/semantic_verification.py::SemanticVerificationIndependenceConfig
+intergrax/contracts/enterprise_reliability/reconciliation_evidence.py::ExternalEffectEvidenceOperationLink | intergrax/contracts/enterprise_reliability/reconciliation_execution.py::ReconciliationProbeRequest
+intergrax/contracts/execution_artifact_read.py::ExecutionArtifactExecutionScope | intergrax/contracts/execution_scope_identity.py::ExecutionScopeIdentity | intergrax/contracts/external_work_runtime_read.py::ExternalWorkRuntimeExecutionScope | intergrax/contracts/memory_runtime_read.py::MemoryRuntimeExecutionScope | intergrax/contracts/model_runtime_read.py::ModelRuntimeExecutionScope | intergrax/contracts/runtime_inspection/sources.py::RuntimeInspectionExecutionScope | intergrax/contracts/tool_runtime_read.py::ToolRuntimeExecutionScope
+intergrax/contracts/execution_budget_ledger_port.py::ExecutionBudgetReservationGrant | intergrax/runtime/execution/budget/models.py::ExecutionBudgetReservationGrant
+intergrax/contracts/execution_continuation.py::ExecutionContinuationIdentity | intergrax/contracts/execution_evidence/boundary_event.py::ExecutionIdentitySection | intergrax/contracts/execution_provenance.py::ExecutionProvenanceRef | intergrax/runtime/background_execution/identity_types.py::PersistedBackgroundExecutionIdentity | intergrax/runtime/events/runtime_event_identity.py::RuntimeEventIdentityKwargs | intergrax/runtime/execution/identity_authority.py::BackgroundTransportIdentity | intergrax/runtime/security/security_audit_trail.py::_TenantStream
+intergrax/contracts/execution_identity_authority.py::MintedExecutionIdentity | intergrax/runtime/execution/identity_authority.py::RootTaskIdentity
+intergrax/contracts/execution_integration_configuration_provenance.py::ConfiguredIntegrationProvenanceSlice | intergrax/integrations/contracts/existing_capability_configuration.py::ConfiguredCapabilityBinding
+intergrax/contracts/execution_lineage.py::ExecutionLineageAttemptScope | intergrax/runtime/observability/causal_evidence_legacy.py::LegacyRuntimeExecutionRef
+intergrax/contracts/execution_lineage.py::ExecutionLineageRunScope | intergrax/runtime/diagnostics/diagnostic_subject.py::ExecutionDiagnosticSubjectRef
+intergrax/contracts/functional_evidence/correlation.py::FunctionalEvidenceExecutionCorrelation | intergrax/contracts/functional_evidence/models.py::PipelineEvidenceScope | intergrax/contracts/platform_causal_evidence.py::RuntimeExecutionRef | intergrax/runtime/background_execution/bootstrap.py::BackgroundExecutionIdentity
+intergrax/contracts/historical_reconstruction.py::ExecutionHistoricalReconstructionRequest | intergrax/contracts/historical_reconstruction.py::HistoricalReconstructionBasis
+intergrax/contracts/persisted_run_trace.py::PersistedTraceArtifactRef | intergrax/contracts/shared_context.py::SharedArtifactRef | intergrax/contracts/tracing/events.py::TraceArtifactRef | intergrax/runtime/nexus/context/shared_task_context.py::SharedArtifactEntry | intergrax/runtime/nexus/tracing/persistence_models.py::SerializedArtifactRef
+intergrax/contracts/persisted_run_trace.py::RunSummary | intergrax/debug/models.py::RunSummaryItem | intergrax/tools/providers/harness/contracts.py::HarnessRunSummaryOutput
+intergrax/contracts/preventive/actions/admission.py::PreventiveActionAdmissionContext | intergrax/contracts/self_healing/governance.py::SelfHealingAdmissionContext
+intergrax/contracts/runtime_inspection/sections.py::RuntimeInspectionToolInvocation | intergrax/contracts/tool_runtime_read.py::ToolRuntimeInvocationRecord
+intergrax/contracts/self_healing/context.py::SelfHealingHistoricalOutcome | intergrax/contracts/self_healing/quality.py::SelfHealingStrategyQualityProfile
+intergrax/contracts/self_healing/knowledge_evolution/governance/audit_query.py::StrategyKnowledgeChangeRecordQuery | intergrax/contracts/self_healing/knowledge_evolution/governance/audit_query.py::StrategyKnowledgeUpdatedEventQuery | intergrax/contracts/self_healing/knowledge_evolution/query.py::StrategyKnowledgeRevisionQuery
+intergrax/contracts/self_healing/knowledge_evolution/metrics.py::StrategyMetricScope | intergrax/contracts/self_healing/knowledge_evolution/query.py::StrategyKnowledgeProfileQuery
+intergrax/contracts/skills/marketplace_lifecycle_handoff.py::SkillLifecycleHandoffPayload | intergrax/contracts/tools/marketplace_lifecycle_handoff.py::ToolLifecycleHandoffPayload
+intergrax/debug/integration_health_debug_router.py::IntegrationHealthItem | intergrax/integrations/contracts/base.py::HealthStatus | intergrax/tools/providers/health/contracts.py::HealthStatusOutput
+intergrax/debug/models.py::DeliveryReceiptItem | intergrax/runtime/notifications/deliveries/delivery_ledger.py::DeliveryReceipt
+intergrax/hosting/contracts/lifecycle.py::HostedApplicationShutdownRequestSnapshot | intergrax/hosting/control.py::HostedApplicationRestartRequestSnapshot
+intergrax/integrations/_shared/p4/configs.py::OpenSearchIntegrationConfig | intergrax/integrations/providers/observability_backend/elasticsearch/config.py::ElasticsearchIntegrationConfig | intergrax/integrations/providers/observability_backend/opensearch/config.py::OpenSearchIntegrationConfig
+intergrax/integrations/contracts/ci_cd.py::CheckSuiteRecord | intergrax/tools/providers/platform/contracts.py::PlatformCheckSuiteOutput | intergrax/tools/providers/platform/contracts.py::PlatformWorkflowRunOutput
+intergrax/integrations/contracts/crm.py::CrmAccount | intergrax/tools/providers/crm/contracts.py::CrmAccountOutput
+intergrax/integrations/contracts/existing_capability_configuration.py::ExistingCapabilityIntegrationTarget | intergrax/integrations/contracts/scoped_integration_adaptation.py::ScopedIntegrationAdaptationTarget
+intergrax/integrations/contracts/feature_flag.py::FeatureFlagEvaluation | intergrax/tools/providers/platform/contracts.py::PlatformFeatureFlagOutput
+intergrax/integrations/contracts/identity_provider.py::IdentityTenant | intergrax/tools/providers/identity/contracts.py::IdentityTenantOutput
+intergrax/integrations/contracts/issue_tracker.py::IssueRecord | intergrax/tools/providers/jira/contracts.py::JiraIssueOutput
+intergrax/integrations/contracts/notification_message.py::NotificationMessage | intergrax/tools/providers/notify/contracts.py::NotifySendInput
+intergrax/integrations/contracts/security_scanner.py::ScanFinding | intergrax/tools/providers/security/contracts.py::SecurityFindingOutput
+intergrax/integrations/contracts/wiki_knowledge.py::WikiPageRecord | intergrax/tools/providers/confluence/contracts.py::ConfluencePageOutput
+intergrax/integrations/contracts/workflow_orchestrator.py::WorkflowRunStatus | intergrax/tools/providers/workflow/contracts.py::WorkflowPollOutput
+intergrax/integrations/providers/delegated_execution/subprocess/protocol.py::WorkerExecuteResult | intergrax/integrations/providers/delegated_execution/subprocess/provider.py::SubprocessEchoResult
+intergrax/integrations/providers/issue_tracker/jira/config.py::JiraIntegrationConfig | intergrax/integrations/providers/wiki_knowledge/confluence/config.py::ConfluenceIntegrationConfig
+intergrax/integrations/providers/issue_tracker/jira/knowledge_read.py::JiraKnowledgeUser | intergrax/runtime/vendor_knowledge/jira_indexed_materializers.py::_JiraUserRecord
+intergrax/integrations/providers/observability_backend/braintrust/config.py::BraintrustIntegrationConfig | intergrax/integrations/providers/observability_backend/langsmith/config.py::LangSmithIntegrationConfig
+intergrax/integrations/providers/relational_store/postgresql/bundle.py::_PostgreSQLAutonomousWorkMaterializer | intergrax/integrations/providers/relational_store/postgresql/bundle.py::_PostgreSQLCollaborativeWorkMaterializer
+intergrax/integrations/providers/search_provider/bing/web_client.py::BingWebProvider | intergrax/integrations/providers/search_provider/google_cse/web_client.py::GoogleCSEProvider
+intergrax/llm_adapters/providers/vllm_diagnostics.py::VllmMetricDeltas | intergrax/llm_adapters/providers/vllm_diagnostics.py::VllmMetricsSnapshot
+intergrax/llm_adapters/registry/failover_adapter.py::LLMRoutingAttemptRecord | intergrax/runtime/nexus/tracing/adapters/llm_routing_attempt.py::LLMRoutingAttemptDiagV1
+intergrax/llm_adapters/routing/builtin_rules.py::AlwaysRule | intergrax/llm_adapters/routing/builtin_rules.py::ModelHintPresentRule
+intergrax/llm_adapters/routing/builtin_rules.py::BudgetAboveRule | intergrax/llm_adapters/routing/builtin_rules.py::BudgetBelowRule
+intergrax/llm_adapters/routing/builtin_rules.py::CompositeAllRule | intergrax/llm_adapters/routing/builtin_rules.py::CompositeAnyRule
+intergrax/llm_adapters/routing/builtin_rules.py::TaskClassNotInRule | intergrax/llm_adapters/routing/builtin_rules.py::TaskClassRule
+intergrax/memory/contracts/long_horizon_memory.py::CanonicalMemorySourceSnapshot | intergrax/memory/contracts/long_horizon_memory.py::LongHorizonCompactionSource
+intergrax/memory/session_turn_index_service.py::_BoundVectorScope | intergrax/rag/graph/contracts/graph_store.py::GraphScope | intergrax/rag/graph/indexer/validation.py::GraphDocumentScope | intergrax/rag/vectorstore/contracts/native_vectorstore.py::VectorStoreScope
+intergrax/model_inference/contracts.py::VisionDetection | intergrax/model_inference/contracts.py::VisionSegment
+intergrax/model_inference/execution/jobs.py::ModalityDetectJob | intergrax/model_inference/execution/jobs.py::ModalityOcrJob | intergrax/model_inference/execution/jobs.py::ModalitySegmentJob
+intergrax/queueing/contracts/task_queue.py::TaskHandle | intergrax/tools/providers/message_bus/contracts.py::MessageBusCancelInput | intergrax/tools/providers/message_bus/contracts.py::MessageBusEnqueueOutput | intergrax/tools/providers/message_bus/contracts.py::MessageBusGetResultInput | intergrax/tools/providers/message_bus/contracts.py::MessageBusGetStatusInput
+intergrax/queueing/contracts/task_queue.py::TaskSummary | intergrax/tools/providers/message_bus/contracts.py::MessageBusTaskSummaryOutput
+intergrax/queueing/worker/retry_event.py::RetryEvent | intergrax/runtime/nexus/tracing/queue/retry_attempt.py::RetryAttemptDiagnosticPayload
+intergrax/runtime/architecture/cost_forecast.py::CostForecastPoint | intergrax/tools/providers/cost/contracts.py::CostForecastPointOutput
+intergrax/runtime/diagnostics/diagnostic_scope_discovery_models.py::DiagnosticScopeDiscoveryResult | intergrax/runtime/diagnostics/diagnostic_scope_discovery_provider.py::DiagnosticScopeProviderResult
+intergrax/runtime/diagnostics/problem_grouping.py::DeterministicSignalFindingSignature | intergrax/runtime/diagnostics/signal_diagnostic_assessment.py::SignalDiagnosticFinding
+intergrax/runtime/diagnostics/problem_list_index_reconciliation.py::ProblemListProjectionTelemetry | intergrax/runtime/diagnostics/problem_list_index_reconciliation.py::ProblemListProjectionTelemetrySnapshot
+intergrax/runtime/events/payloads/canonical.py::AgentSelectionPayloadV1 | intergrax/runtime/nexus/agent_router.py::AgentRouteSelection
+intergrax/runtime/evidence/obligation_derivation.py::_CanonicalIndexedRuleParametersV1 | intergrax/runtime/evidence/obligation_derivation_contracts.py::RequireIndexedEvidenceRuleParametersV1
+intergrax/runtime/execution/budget/ledger.py::_ReservationRecord | intergrax/runtime/execution/budget/snapshot.py::PersistedBudgetRecord
+intergrax/runtime/execution/delegated_execution/invariants/rules.py::DelegatedCorrelationImmutableRule | intergrax/runtime/execution/delegated_execution/invariants/rules.py::DelegatedNoCorrelationFallbackSynthesisRule | intergrax/runtime/execution/delegated_execution/invariants/rules.py::DelegatedProviderNoCanonicalIdentityOwnershipRule | intergrax/runtime/execution/delegated_execution/invariants/rules.py::DelegatedReattachNoNewWorkRule
+intergrax/runtime/execution/invariants/rules.py::ExecutionCanonicalIdentityAuthorityRule | intergrax/runtime/execution/invariants/rules.py::ExecutionCanonicalLifecycleOwnerRule | intergrax/runtime/execution/invariants/rules.py::ExecutionNoSupportedBypassRule
+intergrax/runtime/nexus/errors/declarative_policy_violation_error.py::DeclarativePolicyHitlRequiredError | intergrax/runtime/nexus/errors/declarative_policy_violation_error.py::DeclarativePolicyViolationError
+intergrax/runtime/nexus/tracing/plan/dynamic_engine_plan_produced.py::PlannerDynamicEnginePlanProducedDiagV1 | intergrax/runtime/nexus/tracing/plan/static_engine_plan_produced.py::PlannerStaticEnginePlanProducedDiagV1
+intergrax/runtime/notifications/templates/hitl.py::HitlNotificationContent | intergrax/runtime/notifications/templates/partial_result.py::PartialResultNotificationContent
+intergrax/runtime/observability/modality_counters.py::ModalityInvocationCounters | intergrax/runtime/observability/modality_metrics.py::ModalityMetricsPayload
+intergrax/runtime/organization/organization_profile_instructions_service.py::OrgProfileInstructionsConfig | intergrax/runtime/user_profile/user_profile_instructions_service.py::UserProfileInstructionsConfig
+intergrax/runtime/prediction/analyzers/failure_pattern.py::FailurePatternAnalyzer | intergrax/runtime/prediction/analyzers/latency_trend.py::LatencyTrendAnalyzer
+intergrax/runtime/prediction/governance/prediction_governance_layer.py::PredictionGovernanceResult | intergrax/runtime/prediction/prediction_engine.py::PredictionEngineResult
+intergrax/tools/providers/gitlab/contracts.py::GitLabCreateIssueInput | intergrax/tools/providers/issues/contracts.py::IssuesCreateIssueInput
+intergrax/tools/providers/hitl/contracts.py::HitlListForTaskOutput | intergrax/tools/providers/hitl/contracts.py::HitlListPendingOutput
+intergrax/tools/providers/interaction/contracts.py::InteractionPostReplyOutput | intergrax/tools/providers/notify/contracts.py::NotifySendOutput
+intergrax/tools/providers/ml/contracts.py::MlExplainInput | intergrax/tools/providers/ml/contracts.py::MlPredictInput
+intergrax/tools/providers/observability/contracts.py::LogsSearchOutput | intergrax/tools/providers/observability/contracts.py::LogsTailOutput
+intergrax/tools/providers/rag/graph_maintenance_contracts.py::RagScheduleGraphMaintenanceJobOutput | intergrax/tools/providers/rag/ingest_contracts.py::RagScheduleIngestJobOutput
+intergrax/tools/providers/rag/lifecycle_contracts.py::RagDeleteDocumentsOutput | intergrax/tools/providers/vector_store/contracts.py::VectorStoreDeleteOutput
+intergrax/tools/providers/rag/list_collections_contracts.py::RagListCollectionsOutput | intergrax/tools/providers/vector_store/contracts.py::VectorStoreListCollectionsOutput
+intergrax/tools/providers/records/contracts.py::RecordsDocumentOutput | intergrax/tools/providers/records/contracts.py::RecordsPutInput
+intergrax/tools/providers/vision/contracts.py::VisionDetectInput | intergrax/tools/providers/vision/contracts.py::VisionOcrRegionsInput | intergrax/tools/providers/vision/contracts.py::VisionSegmentInput
+intergrax/tools/providers/workflow/contracts.py::WorkflowRunSummaryOutput | intergrax/tools/providers/workflow/contracts.py::WorkflowTriggerOutput
+intergrax/tools/providers/workspace/contracts.py::WorkspaceExportArtifactInput | intergrax/tools/providers/workspace/contracts.py::WorkspaceImportArtifactInput

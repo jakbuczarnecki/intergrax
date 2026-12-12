@@ -9,14 +9,14 @@
     "shared_architecture_live_certified_on_native_windows": true
   },
   "generated_at_utc": "2026-07-21T10:18:33Z",
-  "generated_from_commit": "4847e9578251382c6a02eb8f00137dbf16b03553",
+  "generated_from_commit": "584d441d7672e450a18dea94ebba75f931871507",
   "limitations": [
     "The current shared LKW proof architecture is receipt-backed and live-certified on native Windows and in a Linux Docker runtime. Native Linux host and macOS runtime certification remain pending.",
     "Application Hosting certification is not the same as complete multi-phase Core Platform Proof certification.",
     "Linux Docker runtime evidence does not certify native Linux installation.",
     "macOS remains implemented but not live-certified."
   ],
-  "matrix_id": "lkw-platform-matrix-526905202f61",
+  "matrix_id": "lkw-platform-matrix-d57d38726783",
   "matrix_status": "VALID",
   "profiles": {
     "linux_docker_runtime": {
@@ -171,7 +171,7 @@
       "certified_at_utc": "2026-07-21T09:34:20Z",
       "path": "applications/local_workspace_application/docs/evidence/LKW_LINUX_DOCKER_CERTIFICATION.json",
       "schema_version": "lkw.linux_docker_certification.v1",
-      "sha256": "bd940d683d445a08db5deff4f57d3071ed19890e821b875281371fb60ad33678"
+      "sha256": "94c0af4608195b8983924d3217398315bc92330328f28335c63003f033e00542"
     },
     "windows_native": {
       "certification_profile": "windows_native_runtime",
@@ -180,7 +180,7 @@
       "certified_at_utc": "2026-07-21T10:18:33Z",
       "path": "applications/local_workspace_application/docs/evidence/LKW_WINDOWS_NATIVE_CERTIFICATION.json",
       "schema_version": "lkw.windows_native_certification.v1",
-      "sha256": "2445b2222ba329169e8a437e5c4499f2835f559c1407f200e6d415e720519801"
+      "sha256": "a87d63d148a362090ddbbf8072524274ef77a1c640f9e0c63157e4d6a4e2548e"
     }
   }
 }

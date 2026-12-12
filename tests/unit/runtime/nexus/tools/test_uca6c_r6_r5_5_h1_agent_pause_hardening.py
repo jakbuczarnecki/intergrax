@@ -5,12 +5,14 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.agent_governance_hitl import digest_logical_invocation_fingerprint
 from intergrax.contracts.agent_runtime_governance import (
     AgentIdentity,
     ToolAuthorizationRequest,
     ToolAuthorizationRiskLevel,
+)
+from intergrax.contracts.execution.suspended_operation.authority_scope import (
+    SuspendedOperationAuthorityScope,
 )
 from intergrax.contracts.execution.suspended_operation.claim import (
     SuspendedOperationMutationOutcome,
@@ -28,13 +30,13 @@ from intergrax.contracts.execution_identity import (
     mint_run_id,
     mint_task_id,
 )
+from intergrax.runtime.agent_governance.errors import ToolGovernanceApprovalRequiredError
 from intergrax.runtime.execution.suspended_operation.in_memory_store import (
     InMemorySuspendedExecutionOperationStore,
 )
 from intergrax.runtime.nexus.tools.agent_governance_approval_pause_bridge import (
     translate_agent_governance_approval_error,
 )
-from intergrax.runtime.agent_governance.errors import ToolGovernanceApprovalRequiredError
 from tests.unit.runtime.execution.suspended_operation.test_suspended_operation_store import (
     _descriptor,
 )
@@ -42,14 +44,7 @@ from tests.unit.runtime.execution.suspended_operation.test_suspended_operation_s
 pytestmark = pytest.mark.unit
 
 REPO = Path(__file__).resolve().parents[5]
-BRIDGE = (
-    REPO
-    / "intergrax"
-    / "runtime"
-    / "nexus"
-    / "tools"
-    / "agent_governance_approval_pause_bridge.py"
-)
+BRIDGE = REPO / "intergrax" / "runtime" / "nexus" / "tools" / "agent_governance_approval_pause_bridge.py"
 
 
 def test_signal_idempotency_ignores_approval_evidence_ref() -> None:
@@ -163,6 +158,7 @@ def test_store_enforces_single_active_descriptor_per_fingerprint() -> None:
         payload_digest=first.payload_digest,
         payload=first.payload,
         logical_invocation_fingerprint=fingerprint,
+        authority_scope=SuspendedOperationAuthorityScope.AGENT_RUNTIME_GOVERNANCE,
     )
     duplicate = store.prepare(second)
     assert duplicate.outcome is SuspendedOperationMutationOutcome.ALREADY_ACTIVE

@@ -10,6 +10,9 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from intergrax.contracts.execution_identity import RunId, TaskId
+    from intergrax.runtime.execution.application_declarative_tool_composition import (
+        CatalogDeclarativeToolInvoker,
+    )
     from intergrax.runtime.execution.host_validation_composition import NexusValidationEngine
 
 from intergrax.agents.agent_contract import Agent
@@ -25,6 +28,7 @@ from intergrax.applications._shared.decision_wiring import (
 )
 from intergrax.applications._shared.declarative_tool_wiring import (
     build_declarative_invoker_for_application_host,
+    close_declarative_catalog_tool_invoker,
 )
 from intergrax.applications._shared.diagnostic_assembly_resolver import (
     DiagnosticAssemblyError,
@@ -91,7 +95,12 @@ from intergrax.applications._shared.security_wiring import (
     ApplicationSecurityWiring,
     wire_application_security,
 )
+from intergrax.applications._shared.startup_resource_release import (
+    register_startup_failure_release,
+    releases_resources_on_startup_failure,
+)
 from intergrax.applications._shared.task_memory_wiring import wire_task_memory_from_profile
+from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 from intergrax.applications.contracts.application_host import ApplicationProfile
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.execution_mode import ExecutionMode
@@ -104,6 +113,10 @@ from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.contracts.host_observability_stores import HostObservabilityStores
 from intergrax.integrations.contracts.document_store import DocumentStore
+from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
+from intergrax.memory.contracts.provider_admission_evidence import (
+    MemoryProviderAdmissionEvidenceContext,
+)
 from intergrax.runtime.decision_flow import DecisionFlowGate
 from intergrax.runtime.execution.application_host_orchestration_composition import (
     compose_application_host_orchestration_session,
@@ -194,6 +207,13 @@ class ScenarioRuntimeComposition:
     manifest: ApplicationManifest | None = None
     agent_contract_authority: ContractAuthority | None = None
     application_tool_registry: ToolRegistry | None = None
+    memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None
+    document_store: Any | None = None
+    _owned_declarative_tool_invoker: CatalogDeclarativeToolInvoker | None = None
+
+    def close(self) -> None:
+        """Stop tool admission owned by this composition; safe to call more than once."""
+        close_declarative_catalog_tool_invoker(self._owned_declarative_tool_invoker)
 
     @property
     def terminal_diagnostic_trigger_attached(self) -> bool:
@@ -347,12 +367,14 @@ def rewire_scenario_decision_wiring(
     composition: ScenarioRuntimeComposition,
     *,
     validation_engine: NexusValidationEngine | None = None,
+    extra_verification_stages: tuple[Any, ...] = (),
 ) -> ScenarioRuntimeComposition:
     """Rebuild scenario runtime with Decision flow wiring from the current environment profile."""
     return rebuild_scenario_runtime_from_composition(
         composition,
         environment=composition.environment,
         validation_engine=validation_engine,
+        extra_verification_stages=extra_verification_stages,
     )
 
 
@@ -363,6 +385,8 @@ def rebuild_scenario_runtime_from_composition(
     validation_engine: NexusValidationEngine | None = None,
     manifest: ApplicationManifest | None = None,
     conformance_check: bool = True,
+    extra_verification_stages: tuple[Any, ...] = (),
+    llm_adapter: LLMAdapter | None = None,
 ) -> ScenarioRuntimeComposition:
     """Rebuild Nexus-backed scenario runtime while preserving registry and storage paths."""
     return build_scenario_runtime_from_environment(
@@ -378,11 +402,16 @@ def rebuild_scenario_runtime_from_composition(
         runtime_mode=composition.runtime_mode,
         conformance_check=conformance_check,
         validation_engine=validation_engine,
+        extra_verification_stages=extra_verification_stages,
+        llm_adapter=llm_adapter,
         application_tool_registry=composition.application_tool_registry,
         agent_contract_authority=composition.agent_contract_authority,
+        memory_admission_evidence=composition.memory_admission_evidence,
+        document_store=composition.document_store,
     )
 
 
+@releases_resources_on_startup_failure
 def build_scenario_runtime_from_environment(
     *,
     environment: ApplicationEnvironmentProfile,
@@ -401,14 +430,24 @@ def build_scenario_runtime_from_environment(
     validation_engine: NexusValidationEngine | None = None,
     application_tool_registry: ToolRegistry | None = None,
     agent_contract_authority: ContractAuthority | None = None,
+    memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None,
+    extra_verification_stages: tuple[Any, ...] = (),
+    llm_adapter: LLMAdapter | None = None,
 ) -> ScenarioRuntimeComposition:
     """
     Compose a lighter Nexus-backed scenario runtime from platform primitives.
 
     Reuses environment, observability, reliability, security, guardrail, and Nexus
     factory wiring without HarnessHostRuntime hosting/control-plane surfaces.
+
+    ``memory_admission_evidence`` is platform-owned; without it STRICT/PRODUCT memory
+    admission fails closed.
     """
     resolved_tenant_id = validate_scenario_tenant_id(tenant_id)
+    if llm_adapter is not None and wiring_fails_closed(environment):
+        raise ScenarioRuntimeBuildError(
+            "llm_adapter override is not allowed for strict or product scenario environments"
+        )
     resolved_manifest = _resolve_scenario_manifest(environment, manifest)
     resolved_document_store = document_store if isinstance(document_store, DocumentStore) else None
     host_profile = wire_host_effective_profile_execution(
@@ -428,6 +467,8 @@ def build_scenario_runtime_from_environment(
         conformance_check=conformance_check,
         application_tool_registry=application_tool_registry,
         agent_contract_authority=agent_contract_authority,
+        memory_admission_evidence=memory_admission_evidence,
+        llm_adapter=llm_adapter,
     )
     profile_provenance_reader = PinningStoreExecutionEffectiveProfileProvenanceReader(
         host_profile.persistence.pinning_store,
@@ -476,6 +517,7 @@ def build_scenario_runtime_from_environment(
         agent_id=resolve_application_decision_agent_id(registry, effective_environment),
         spec=decision_spec,
         environment=effective_environment,
+        extra_verification_stages=extra_verification_stages,
     )
     task_memory = wire_task_memory_from_profile(effective_environment)
     scenario_collaborative_work = _scenario_collaborative_work_repositories(
@@ -497,6 +539,10 @@ def build_scenario_runtime_from_environment(
         idempotency_store=reliability_wiring.idempotency_store,
         meaningful_side_effect_authorization=(meaningful_side_effect_wiring.authorization_port),
     )
+    if declarative_tool_invoker is not None:
+        # The composition has no close; a build that fails past this point releases the invoker thread.
+        _invoker = declarative_tool_invoker
+        register_startup_failure_release(lambda: close_declarative_catalog_tool_invoker(_invoker))
 
     application_wiring = build_application_host_orchestration_wiring(
         effective_environment,
@@ -518,6 +564,7 @@ def build_scenario_runtime_from_environment(
         sandbox_manager=env_wiring.sandbox_manager,
         llm_adapter=resolve_environment_llm_adapter(
             effective_environment,
+            agent_override=llm_adapter,
             tenant_id=resolved_tenant_id,
         ),
         runtime_event_bus=env_wiring.composition.runtime_event_bus,
@@ -585,7 +632,10 @@ def build_scenario_runtime_from_environment(
         runtime_mode=runtime_mode,
         manifest=resolved_manifest,
         agent_contract_authority=agent_contract_authority,
+        memory_admission_evidence=memory_admission_evidence,
+        document_store=document_store,
         application_tool_registry=application_tool_registry,
+        _owned_declarative_tool_invoker=declarative_tool_invoker,
     )
 
 

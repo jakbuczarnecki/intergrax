@@ -17,6 +17,7 @@ def nemo_scan_colang(
     Run Colang-backed scan when ``nemoguardrails`` is installed.
 
     Returns a dict with keys ``allowed`` (bool) and optional ``detail``; ``None`` when SDK absent.
+    A failing engine returns ``allowed=False`` with the exception type under ``engine_error``.
     """
     try:
         from nemoguardrails import RailsConfig
@@ -24,8 +25,6 @@ def nemo_scan_colang(
     except ImportError:
         return None
 
-    config = RailsConfig.from_path(colang_path)
-    rails = LLMRails(config)
     messages = [{"role": "user", "content": text}]
     if mode == "output":
         messages = [
@@ -33,9 +32,10 @@ def nemo_scan_colang(
             {"role": "assistant", "content": text},
         ]
     try:
+        rails = LLMRails(RailsConfig.from_path(colang_path))
         output = rails.generate(messages=messages)
     except Exception as exc:  # noqa: BLE001 — vendor boundary
-        return {"allowed": True, "detail": f"nemo_guardrails skipped: {exc}", "skipped": True}
+        return {"allowed": False, "engine_error": type(exc).__name__}
     blocked = not bool(str(output).strip())
     return {
         "allowed": not blocked,

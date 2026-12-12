@@ -2,17 +2,14 @@
 
 from __future__ import annotations
 
-import json
 from collections.abc import Callable
-from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-
 from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.contracts.status import (
     DataPackStatus,
 )
-from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.data_pack_load.checkpoint.filesystem_store import (
+from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.data_pack_load.checkpoint.filesystem_store import (  # noqa: E501
     FilesystemBootstrapCheckpointStore,
 )
 from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.data_pack_load.contracts import (
@@ -22,7 +19,6 @@ from platform_proofs.scenarios.verified_product_identification.storage_bootstrap
     RelationalTargetId,
     ResumeMode,
     StorageLoadBatchResult,
-    VectorBatch,
     VectorTargetId,
     VerificationMode,
 )
@@ -32,6 +28,9 @@ from platform_proofs.scenarios.verified_product_identification.storage_bootstrap
 )
 from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.operator.cli import (
     main as operator_cli_main,
+)
+from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.operator.composition import (
+    StorageLoadOperatorRuntime,
 )
 from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.operator.config import (
     OperatorRunMode,
@@ -44,9 +43,6 @@ from platform_proofs.scenarios.verified_product_identification.storage_bootstrap
     OperatorLock,
     build_operator_lock_metadata,
 )
-from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.operator.composition import (
-    StorageLoadOperatorRuntime,
-)
 from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.operator.runner import (
     StorageLoadOperatorRunner,
 )
@@ -58,7 +54,7 @@ from tests.unit.platform_proofs.scenarios.verified_product_identification.test_s
     FakeRelationalAdapter,
     FakeVectorAdapter,
 )
-from tests.unit.platform_proofs.scenarios.verified_product_identification.test_storage_bootstrap_data_pack_reader import (
+from tests.unit.platform_proofs.scenarios.verified_product_identification.test_storage_bootstrap_data_pack_reader import (  # noqa: E501
     _write_ready_pack,
 )
 
@@ -102,14 +98,15 @@ def _build_fake_runtime(
 ) -> StorageLoadOperatorRuntime:
     from dataclasses import replace
 
-    from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.data_pack_load.reader.filesystem_reader import (
+    from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.data_pack_load.reader.filesystem_reader import (  # noqa: E501
         FilesystemDataPackBootstrapReader,
     )
     from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.operator.composition import (
         StorageLoadOperatorRuntime,
     )
-    from tests.unit.platform_proofs.scenarios.verified_product_identification.test_storage_bootstrap_data_pack_load import (
+    from tests.unit.platform_proofs.scenarios.verified_product_identification.test_storage_bootstrap_data_pack_load import (  # noqa: E501
         _build_pairs,
+        _ready_manifest,
     )
 
     if config.artifact_root.is_dir():
@@ -154,7 +151,7 @@ def ready_pack(tmp_path: Path) -> Path:
 
 
 def _manifest_content_identity(pack_root: Path) -> str:
-    from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.data_pack_load.reader.filesystem_reader import (
+    from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.data_pack_load.reader.filesystem_reader import (  # noqa: E501
         FilesystemDataPackBootstrapReader,
     )
 
@@ -281,7 +278,7 @@ def test_interruption_preserves_checkpoint_and_resume(tmp_path: Path, ready_pack
 
 
 def test_reject_not_ready_artifact(tmp_path: Path) -> None:
-    pack_root = _write_ready_pack(tmp_path / "pack", record_count=_RECORD_COUNT, status=DataPackStatus.BUILDING)
+    _write_ready_pack(tmp_path / "pack", record_count=_RECORD_COUNT, status=DataPackStatus.BUILDING)
     config = _operator_config(tmp_path, run_mode=OperatorRunMode.PLAN)
     runner = StorageLoadOperatorRunner(validate_providers=False)
     outcome = runner.run(config)
@@ -359,7 +356,9 @@ def test_reject_resume_different_target(tmp_path: Path, ready_pack: Path) -> Non
     assert outcome.exit_code is StorageLoadOperatorExitCode.PRECONDITION_ERROR
 
 
-def test_reject_missing_provider_configuration(tmp_path: Path, ready_pack: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_reject_missing_provider_configuration(
+    tmp_path: Path, ready_pack: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:  # noqa: E501
     monkeypatch.delenv("INTERGRAX_POSTGRESQL_HOST", raising=False)
     monkeypatch.delenv("INTERGRAX_POSTGRESQL_DSN", raising=False)
     monkeypatch.delenv("INTERGRAX_QDRANT_HOST", raising=False)
@@ -406,6 +405,7 @@ def test_secrets_not_in_evidence(tmp_path: Path, ready_pack: Path, monkeypatch: 
     monkeypatch.setenv("INTERGRAX_POSTGRESQL_HOST", "localhost")
     monkeypatch.setenv("INTERGRAX_POSTGRESQL_PASSWORD", "super-secret-password")
     monkeypatch.setenv("INTERGRAX_QDRANT_HOST", "localhost")
+    monkeypatch.setenv("INTERGRAX_QDRANT_TENANT_ID", "vpi-test-tenant")
     config = _operator_config(tmp_path, run_mode=OperatorRunMode.PLAN)
     outcome = StorageLoadOperatorRunner().run(config)
     assert outcome.exit_code is StorageLoadOperatorExitCode.SUCCESS

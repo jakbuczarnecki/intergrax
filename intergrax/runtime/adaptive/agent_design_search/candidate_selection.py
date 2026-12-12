@@ -1,0 +1,247 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""Robust selection over a baseline and any number of candidates (AHE-W3-04).
+
+Gates run first and are final: an arm with a mandatory failure or an evidence gap is never
+ranked, assessed or selected. The result does not depend on the order candidates are given
+in. A decision is advisory input to governance-owned promotion and grants nothing.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from enum import StrEnum
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict
+
+from intergrax.contracts.canonical_payload_hash import stable_payload_hash
+from intergrax.contracts.evaluation_contracts import EvalContractError, EvalDataset
+from intergrax.eval.eval_comparison import compare_eval_runs
+from intergrax.runtime.adaptive.agent_design_search.blinded_comparison import blind_submission, blinded_label
+from intergrax.runtime.adaptive.agent_design_search.contracts import (
+    SearchSelectionOutcome,
+    adas_eval_comparison_id,
+)
+from intergrax.runtime.adaptive.agent_design_search.multi_criteria import (
+    LOWER_IS_BETTER,
+    ArmEvidence,
+    ArmScorecard,
+    SelectionPolicy,
+    score_arm,
+)
+from intergrax.runtime.adaptive.agent_design_search.rubric_assessment import (
+    Rubric,
+    RubricAssessorPort,
+    RubricReport,
+    RubricReportStatus,
+    assess_with_rubric,
+)
+
+
+class SelectionDecisionKind(StrEnum):
+    SELECT_CANDIDATE = "select_candidate"
+    RETAIN_BASELINE = "retain_baseline"
+    NO_ACCEPTABLE_CANDIDATE = "no_acceptable_candidate"
+    INSUFFICIENT_EVIDENCE = "insufficient_evidence"
+
+
+class ArmStatus(StrEnum):
+    ACCEPTABLE = "acceptable"
+    MANDATORY_FAILURE = "mandatory_failure"
+    INSUFFICIENT_EVIDENCE = "insufficient_evidence"
+
+
+class ArmAssessment(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    arm_id: str
+    label: str
+    status: ArmStatus
+    scorecard: ArmScorecard
+    eval_run_id: str
+    result_digest: str
+    eval_comparison_id: str | None = None
+
+
+class SelectionDecision(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    authorizes_promotion: Literal[False] = False
+    tenant_id: str
+    dataset_digest: str
+    kind: SelectionDecisionKind
+    reason: str
+    selected_arm_id: str | None = None
+    tie_broken: bool = False
+    baseline: ArmAssessment
+    candidates: tuple[ArmAssessment, ...]
+    rubric_report: RubricReport | None = None
+
+    @property
+    def search_outcome(self) -> SearchSelectionOutcome:
+        """Projection onto the W1 outcome vocabulary; both abstentions stay abstentions."""
+        if self.kind is SelectionDecisionKind.SELECT_CANDIDATE:
+            return SearchSelectionOutcome.SELECT_CANDIDATE
+        if self.kind is SelectionDecisionKind.RETAIN_BASELINE:
+            return SearchSelectionOutcome.RETAIN_BASELINE
+        return SearchSelectionOutcome.ABSTAIN
+
+    @property
+    def decision_digest(self) -> str:
+        return stable_payload_hash(self.model_dump(mode="json"))
+
+
+def _status(card: ArmScorecard) -> ArmStatus:
+    if card.mandatory_failures:
+        return ArmStatus.MANDATORY_FAILURE
+    if card.evidence_gaps:
+        return ArmStatus.INSUFFICIENT_EVIDENCE
+    return ArmStatus.ACCEPTABLE
+
+
+def _gain(card: ArmScorecard, other: ArmScorecard, policy: SelectionPolicy) -> int:
+    """+1 / -1 at the first prioritised criterion that differs beyond tolerance, else 0."""
+    for step in policy.priority:
+        mine, theirs = card.value(step.criterion), other.value(step.criterion)
+        if mine is None or theirs is None:
+            raise EvalContractError("ranked criterion is unmeasured on an acceptable arm")
+        delta = theirs - mine if step.criterion in LOWER_IS_BETTER else mine - theirs
+        if abs(delta) > step.tolerance:
+            return 1 if delta > 0 else -1
+    return 0
+
+
+def _keep_best(
+    arms: list[ArmAssessment],
+    value: Callable[[ArmAssessment], float],
+    tolerance: float,
+) -> list[ArmAssessment]:
+    # Set-based filtering against the best value, so tolerance cannot create order bias.
+    best = max(value(arm) for arm in arms)
+    return [arm for arm in arms if best - value(arm) <= tolerance]
+
+
+def _prioritised(arms: list[ArmAssessment], policy: SelectionPolicy) -> list[ArmAssessment]:
+    for step in policy.priority:
+        sign = -1.0 if step.criterion in LOWER_IS_BETTER else 1.0
+
+        def signed(arm: ArmAssessment) -> float:
+            value = arm.scorecard.value(step.criterion)
+            if value is None:
+                raise EvalContractError("ranked criterion is unmeasured on an acceptable arm")
+            return sign * value
+
+        arms = _keep_best(arms, signed, step.tolerance)
+    return arms
+
+
+def select_among_candidates(
+    *,
+    tenant_id: str,
+    dataset: EvalDataset,
+    policy: SelectionPolicy,
+    baseline: ArmEvidence,
+    candidates: tuple[ArmEvidence, ...],
+    blinding_salt: bytes,
+    assessor: RubricAssessorPort | None = None,
+    rubric: Rubric | None = None,
+) -> SelectionDecision:
+    """Gate every arm, rank the acceptable ones and decide, with explicit abstention."""
+    if (assessor is None) != (rubric is None):
+        raise EvalContractError("rubric assessment needs both an assessor and a rubric")
+    arms = (baseline, *candidates)
+    if len({arm.arm_id for arm in arms}) != len(arms):
+        raise EvalContractError("arm ids must be unique")
+
+    def assessed(arm: ArmEvidence) -> ArmAssessment:
+        card = score_arm(tenant_id=tenant_id, dataset=dataset, arm=arm, policy=policy)
+        comparison_id = None
+        if arm is not baseline:
+            comparison_id = adas_eval_comparison_id(compare_eval_runs(baseline.run, arm.run))
+        return ArmAssessment(
+            arm_id=arm.arm_id,
+            label=blinded_label(salt=blinding_salt, tenant_id=tenant_id, arm_id=arm.arm_id),
+            status=_status(card),
+            scorecard=card,
+            eval_run_id=arm.run.run_id,
+            result_digest=arm.run.result_digest,
+            eval_comparison_id=comparison_id,
+        )
+
+    base = assessed(baseline)
+    ranked = tuple(sorted((assessed(arm) for arm in candidates), key=lambda item: item.label))
+    acceptable = [item for item in ranked if item.status is ArmStatus.ACCEPTABLE]
+
+    report: RubricReport | None = None
+    if assessor is not None and rubric is not None and acceptable:
+        # Only arms that already passed the independent rule evidence are shown to the assessor.
+        eligible = {item.arm_id for item in (base, *acceptable) if item.status is ArmStatus.ACCEPTABLE}
+        submissions = tuple(
+            submission
+            for arm in arms
+            if arm.arm_id in eligible
+            and (submission := blind_submission(salt=blinding_salt, tenant_id=tenant_id, dataset=dataset, arm=arm))
+            is not None
+        )
+        report = assess_with_rubric(port=assessor, rubric=rubric, submissions=submissions)
+        if assessor.assessor in {ref for arm in arms for ref in (arm.run.agent, arm.run.model)}:
+            report = report.model_copy(update={"status": RubricReportStatus.NOT_INDEPENDENT})
+
+    def decide(
+        kind: SelectionDecisionKind,
+        reason: str,
+        *,
+        selected: str | None = None,
+        tie_broken: bool = False,
+    ) -> SelectionDecision:
+        return SelectionDecision(
+            tenant_id=tenant_id,
+            dataset_digest=dataset.content_digest,
+            kind=kind,
+            reason=reason,
+            selected_arm_id=selected,
+            tie_broken=tie_broken,
+            baseline=base,
+            candidates=ranked,
+            rubric_report=report,
+        )
+
+    # A baseline that cannot be judged gives nothing to compare against.
+    if base.status is ArmStatus.INSUFFICIENT_EVIDENCE:
+        return decide(SelectionDecisionKind.INSUFFICIENT_EVIDENCE, "baseline_evidence_insufficient")
+
+    def advisory_gain(arm: ArmAssessment) -> bool:
+        if report is None or not policy.advisory_may_decide:
+            return False
+        mine, theirs = report.score(arm.label), report.score(base.label)
+        return mine is not None and theirs is not None and mine - theirs > policy.advisory_tolerance
+
+    if base.status is ArmStatus.ACCEPTABLE:
+        improved = []
+        for item in acceptable:
+            gain = _gain(item.scorecard, base.scorecard, policy)
+            if gain > 0 or (gain == 0 and advisory_gain(item)):
+                improved.append(item)
+        if not improved:
+            return decide(SelectionDecisionKind.RETAIN_BASELINE, "no_candidate_improves_on_baseline")
+    else:
+        improved = acceptable
+        if not improved:
+            if any(item.status is ArmStatus.INSUFFICIENT_EVIDENCE for item in ranked):
+                return decide(SelectionDecisionKind.INSUFFICIENT_EVIDENCE, "candidate_evidence_insufficient")
+            return decide(SelectionDecisionKind.NO_ACCEPTABLE_CANDIDATE, "every_arm_fails_a_mandatory_gate")
+
+    winners = _prioritised(improved, policy)
+    if len(winners) > 1 and report is not None:
+        scores = {item.label: report.score(item.label) for item in winners}
+        if all(score is not None for score in scores.values()):
+            winners = _keep_best(winners, lambda item: scores[item.label] or 0.0, policy.advisory_tolerance)
+    # Remaining ties are equivalent under the policy; the keyed label picks without order or origin.
+    winner = min(winners, key=lambda item: item.label)
+    return decide(
+        SelectionDecisionKind.SELECT_CANDIDATE,
+        "candidate_improves_on_baseline",
+        selected=winner.arm_id,
+        tie_broken=len(winners) > 1,
+    )

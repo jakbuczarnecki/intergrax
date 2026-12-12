@@ -8,7 +8,6 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
-
 from intergrax.tools.core.tool_plan import ToolCallPlan
 from intergrax.tools.core.tool_plan_decision import ToolPlanDecision
 from intergrax.tools.execution_models import ToolExecutionRequest, ToolExecutionResult
@@ -19,6 +18,7 @@ from intergrax.tools.invocation_pattern import (
     ToolInvocationPatternResult,
     ToolInvocationPlannerPort,
 )
+from intergrax.utils.attribute_access import optional
 from tests.qualification.harness_01.public_authoring_nexus_detector import (
     markdown_fenced_python_imports_nexus,
     python_source_imports_nexus,
@@ -27,13 +27,7 @@ from tests.qualification.harness_01.public_authoring_nexus_detector import (
 )
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_REFERENCE_PLUGIN_SRC = (
-    _REPO_ROOT
-    / "examples"
-    / "platform_plugins"
-    / "intergrax_reference_enterprise_plugin"
-    / "src"
-)
+_REFERENCE_PLUGIN_SRC = _REPO_ROOT / "examples" / "platform_plugins" / "intergrax_reference_enterprise_plugin" / "src"
 
 pytestmark = [
     pytest.mark.unit,
@@ -79,9 +73,7 @@ Public extensions must not import `intergrax.runtime.nexus.*`.
 Nexus is an internal Execution Engine implementation detail.
 """
     assert markdown_fenced_python_imports_nexus(synthetic_md) == []
-    assert not python_source_imports_nexus(
-        "from intergrax.tools.invocation_pattern import ToolInvocationPattern\n"
-    )
+    assert not python_source_imports_nexus("from intergrax.tools.invocation_pattern import ToolInvocationPattern\n")
 
 
 def test_harness_01_reference_enterprise_plugin_is_nexus_free() -> None:
@@ -186,7 +178,7 @@ def test_harness_01_new_agent_scaffold_generates_nexus_free_authoring_package(
     try:
         module = importlib.import_module(f"{slug}.{slug}_agent")
         class_name = "".join(part.capitalize() for part in slug.split("_")) + "Agent"
-        assert getattr(module, class_name) is not None
+        assert optional(module, class_name) is not None
     finally:
         sys.path.pop(0)
         sys.path.pop(0)
@@ -205,8 +197,7 @@ def test_harness_01_new_agent_scaffold_generates_nexus_free_authoring_package(
         check=False,
     )
     assert completed.returncode == 0, (
-        "generated agent tests failed:\n"
-        f"stdout:\n{completed.stdout}\nstderr:\n{completed.stderr}"
+        f"generated agent tests failed:\nstdout:\n{completed.stdout}\nstderr:\n{completed.stderr}"
     )
 
 

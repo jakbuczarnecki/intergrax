@@ -9,16 +9,13 @@ from dataclasses import dataclass, field
 from unittest.mock import patch
 
 import pytest
-
-from intergrax.applications._shared.mcp_harness_principal import McpRunAgentIdentityResolution
-from pydantic import BaseModel
-
 from intergrax.applications._shared.mcp_catalog_invocation_bridge import (
-    McpCatalogInvocationComposition,
     _METADATA_STEP_ID,
+    McpCatalogInvocationComposition,
     _serialize_tool_result,
     execute_mcp_catalog_tool_invocation,
 )
+from intergrax.applications._shared.mcp_harness_principal import McpRunAgentIdentityResolution
 from intergrax.applications._shared.production_catalog_tool_child_execution_wiring import (
     build_production_catalog_tool_child_execution_port,
 )
@@ -39,15 +36,13 @@ from intergrax.contracts.execution_identity import (
 from intergrax.contracts.root_execution_child_work_ingress import (
     RootChildWorkIngressRefusal,
 )
-from intergrax.runtime.execution.catalog_tool_child_work_port import CatalogToolChildInvokeWork
-from intergrax.runtime.execution.root_execution_child_work_ingress import (
-    RootCatalogChildWorkTicket,
-)
 from intergrax.contracts.tool_execution_outcome import ToolExecutionResult
+from intergrax.runtime.execution.catalog_tool_child_work_port import CatalogToolChildInvokeWork
 from intergrax.runtime.execution.host_root_catalog_child_ingress_draining_delegate import (
     HostRootCatalogChildIngressDrainingDelegate,
 )
 from intergrax.runtime.execution.root_execution_child_work_ingress import (
+    RootCatalogChildWorkTicket,
     RootExecutionChildWorkIngress,
 )
 from intergrax.runtime.governance.active_execution_authority import (
@@ -64,6 +59,8 @@ from intergrax.runtime.task.task import Task, TaskContext
 from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel
 from intergrax.tools.registry.runtime import ToolRegistry
 from intergrax.tools.tool_executor import ToolHandler
+from intergrax.utils.attribute_access import optional
+from pydantic import BaseModel
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -227,7 +224,7 @@ class _SlowDelegate:
         self._runner = runner
 
     async def execute(self, request: object) -> object:
-        run = getattr(self._runner, "__call__", None)
+        run = optional(self._runner, "__call__", None)
         if run is None:
             raise TypeError("runner must be callable")
         return await run(request)

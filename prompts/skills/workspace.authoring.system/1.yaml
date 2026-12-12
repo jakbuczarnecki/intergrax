@@ -1,0 +1,19 @@
+id: workspace.authoring.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill workspace.authoring: Shadow workspace read/write/search with task memory persistence for drafts.
+        Tools of this skill: workspace.read_file, workspace.write_file, workspace.search, memory.write. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - workspace
+  description: "Pinned instruction of skill workspace.authoring"

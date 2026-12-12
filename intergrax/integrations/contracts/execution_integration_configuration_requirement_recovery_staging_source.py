@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Protocol, runtime_checkable
 
 from intergrax.contracts.execution_identity import ExecutionId
@@ -23,6 +24,15 @@ class ExecutionIntegrationConfigurationRequirementRecoveryStagingSourcePort(Prot
         tenant_id: str,
         execution_id: ExecutionId,
     ) -> ExecutionIntegrationConfigurationRequirementRecoveryStaging: ...
+
+    def deferred_candidate_staging_for_configured_invocation(
+        self,
+        *,
+        tenant_id: str,
+        execution_id: ExecutionId,
+    ) -> Callable[[], ExecutionIntegrationConfigurationRequirementRecoveryStaging]:
+        """Validate and capture identity eagerly; build the staging only when the factory runs."""
+        ...
 
 
 __all__ = ["ExecutionIntegrationConfigurationRequirementRecoveryStagingSourcePort"]

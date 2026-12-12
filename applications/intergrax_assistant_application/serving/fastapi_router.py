@@ -3,20 +3,20 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any
 
-from fastapi import APIRouter, FastAPI, HTTPException, status
-from pydantic import BaseModel, Field
-
+from fastapi import APIRouter, FastAPI, HTTPException, Request, status
+from intergrax.applications._shared.run_route_identity import resolve_verified_run_tenant
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task, TaskContext
+from pydantic import BaseModel, Field
 
 
 class IntergraxAssistantRunRequestV1(BaseModel):
     tenant_id: str = "lab"
     user_id: str = "lab-user"
-    session_id: Optional[str] = None
+    session_id: str | None = None
     message: str = Field(min_length=1)
     capability: str = Field(min_length=1)
     metadata: dict[str, Any] = Field(default_factory=dict)
@@ -24,10 +24,10 @@ class IntergraxAssistantRunRequestV1(BaseModel):
 
 class IntergraxAssistantRunResponseV1(BaseModel):
     task_id: str
-    run_id: Optional[str] = None
+    run_id: str | None = None
     state: str
     answer: str = ""
-    agent_id: Optional[str] = None
+    agent_id: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -68,12 +68,17 @@ def mount_intergrax_assistant_routes(
     host_execution: HostTaskExecutionPort,
     registry: AgentRegistryRead,
     prefix: str = "/v1/intergrax_assistant",
+    require_authenticated_principal: bool = False,
 ) -> IntergraxAssistantRunService:
     service = IntergraxAssistantRunService.from_host_execution(host_execution)
     router = APIRouter(prefix=prefix, tags=["intergrax_assistant"])
 
     @router.post("/run", response_model=IntergraxAssistantRunResponseV1)
-    async def run_agent(body: IntergraxAssistantRunRequestV1) -> IntergraxAssistantRunResponseV1:
+    async def run_agent(request: Request, body: IntergraxAssistantRunRequestV1) -> IntergraxAssistantRunResponseV1:
+        if require_authenticated_principal:
+            asserted = body.tenant_id if "tenant_id" in body.model_fields_set else None
+            tenant_id = resolve_verified_run_tenant(request, asserted_tenant_id=asserted)
+            body = body.model_copy(update={"tenant_id": tenant_id})
         try:
             return await service.run_task(body)
         except Exception as exc:

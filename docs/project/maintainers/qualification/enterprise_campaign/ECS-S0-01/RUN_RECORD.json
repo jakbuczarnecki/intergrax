@@ -1,0 +1,10 @@
+{
+  "baseline_json_sha256": "cba7d03ce50c2c460fce6c05813b9e209bf3b50d112e2528a4d595249bb283f0",
+  "command": "uv run python -m scripts.qualification.enterprise_campaign.s0_01.count_registers --revision a3ca484201a870039925a07d756c21c3fc34400a --out-dir docs/project/maintainers/qualification/enterprise_campaign/ECS-S0-01",
+  "exit_code": 0,
+  "python": "3.12.11",
+  "record_md_sha256": "d6c029b0b253a9986cf1103e6e43f33c297469fa8687a6dbef183a5e00fa3556",
+  "revision": "a3ca484201a870039925a07d756c21c3fc34400a",
+  "schema": "ecs_s0_01_run_record.v1",
+  "tree": "e49a518328a4ce5de3cec26b458fc97cd7800cd3"
+}

@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
 from intergrax.context.contracts import (
+    HOST_AUTHORITY_SOURCES,
     ContextAssemblyProvenance,
     ContextAssemblyRequest,
     ContextFragment,
@@ -32,6 +33,7 @@ from intergrax.context.provider_descriptor import (
     resolve_provider_descriptor,
 )
 from intergrax.context.registry import ContextPluginRegistry
+from intergrax.context.trusted_provider_bindings import is_host_bound_provider
 from intergrax.contracts.execution_identity import ExecutionId, peek_active_execution_id
 
 CONTEXT_PROVIDER_BINDING_HANDLE = "context_provider_binding"
@@ -289,6 +291,12 @@ def canonicalize_fragment(
             descriptor=descriptor,
             reason_code="provider.contract_violation",
             detail=f"unsupported source {fragment.source.value}",
+        )
+    if fragment.source in HOST_AUTHORITY_SOURCES and not is_host_bound_provider(descriptor):
+        raise ContextProviderContractViolationError(
+            descriptor=descriptor,
+            reason_code="provider.contract_violation",
+            detail=f"host-authority source {fragment.source.value} from a provider that is not host-bound",
         )
     if fragment.source is ContextFragmentSource.TOOL_OUTPUT:
         # Tool output is observation data. Without a typed tool_call_id it cannot be rendered as a

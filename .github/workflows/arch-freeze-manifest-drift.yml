@@ -1,0 +1,43 @@
+# © Artur Czarnecki. All rights reserved.
+# Intergrax framework – proprietary and confidential.
+#
+# arch-freeze-manifest-drift (T-AF2-MANIFESTS, ticket T-IGX-052-B): the published final ARCH-FREEZE manifests
+# must equal regeneration from the committed tree. Reports INACTIVE while G2 is NOT SET in the SHA ladder.
+# Required status of this check is a repository ruleset setting recorded outside this file.
+
+name: arch-freeze-manifest-drift
+
+on:
+  pull_request:
+  push:
+    branches: [main, development]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arch-freeze-manifest-drift-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  arch-freeze-manifest-drift:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout (full history)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies (CI minimal)
+        run: uv sync --extra dev-ci --frozen
+
+      - name: Manifest drift gate
+        run: uv run --frozen python scripts/maintenance/check_arch_freeze_manifest_drift.py check --root .

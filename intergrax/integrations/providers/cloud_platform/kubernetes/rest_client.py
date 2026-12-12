@@ -8,6 +8,8 @@ from typing import Any
 
 import httpx
 
+from intergrax.utils.egress_http_clients import build_egress_client
+
 
 class KubernetesDeploymentScaleClient:
     """Scale Deployments via the apps/v1 scale subresource."""
@@ -59,7 +61,7 @@ class KubernetesDeploymentScaleClient:
         headers = dict(kwargs.pop("headers", {}))
         if self._token:
             headers.setdefault("Authorization", f"Bearer {self._token}")
-        with httpx.Client(
+        with build_egress_client(
             base_url=self._base_url,
             timeout=self._timeout,
             transport=self._transport,

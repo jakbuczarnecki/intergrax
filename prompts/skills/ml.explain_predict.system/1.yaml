@@ -1,0 +1,19 @@
+id: ml.explain_predict.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill ml.explain_predict: ML inference with explainability: predict, explain, and batch predict.
+        Tools of this skill: ml.predict, ml.explain, ml.batch_predict. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - ml
+  description: "Pinned instruction of skill ml.explain_predict"

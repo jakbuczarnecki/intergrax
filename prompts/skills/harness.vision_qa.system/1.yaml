@@ -1,0 +1,19 @@
+id: harness.vision_qa.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill harness.vision_qa: Vision QA smoke: dedicated CV detect plus RAG context retrieval.
+        Tools of this skill: vision.detect, rag.retrieve. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - harness
+  description: "Pinned instruction of skill harness.vision_qa"

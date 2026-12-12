@@ -52,6 +52,7 @@ from intergrax.contracts.meaningful_side_effect_authorization import (
 from intergrax.contracts.root_execution_transport_detachment_supervision import (
     RootExecutionTransportDetachmentSupervisionPort,
 )
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
@@ -214,6 +215,7 @@ async def execute_mcp_agent_task_with_resolved_identity(
     default_user_id: str,
     identity_mode: McpIdentityMode | str | None = None,
     fails_closed: bool = False,
+    harness_auth: HarnessAuthState | None = None,
     session_id: str | None = None,
     intent: str | None = None,
     task_control_mutation_boundary: ControlPlaneMutationAuthorizationBoundary | None = None,
@@ -226,7 +228,7 @@ async def execute_mcp_agent_task_with_resolved_identity(
     research pipeline), so no tool can bypass principal binding with client-asserted tenant/user values.
     """
     resolved = resolve_mcp_run_agent_identity(
-        harness_auth=None,
+        harness_auth=harness_auth,
         asserted_tenant_id=asserted_tenant_id,
         asserted_user_id=asserted_user_id,
         default_tenant_id=default_tenant_id,
@@ -278,6 +280,7 @@ def build_nexus_mcp_server(
     identity_mode: McpIdentityMode | str | None = None,
     max_call_seconds: float | None = None,
     fails_closed: bool = False,
+    harness_auth: HarnessAuthState | None = None,
 ) -> FastMCP:
     """
     Register ``list_agents`` and ``run_agent`` on a FastMCP instance.
@@ -287,7 +290,7 @@ def build_nexus_mcp_server(
     coerced_mode = coerce_mcp_identity_mode(identity_mode)
     assert_mcp_identity_composition(
         identity_mode=coerced_mode,
-        harness_auth=None,
+        harness_auth=harness_auth,
         fails_closed=fails_closed,
     )
     catalog_tool_ids: list[str] = []
@@ -316,6 +319,8 @@ def build_nexus_mcp_server(
         catalog_root_child_work_ingress=catalog_root_child_work_ingress,
         enable_cross_loop_catalog_child=enable_cross_loop_catalog_child,
         identity_mode=coerced_mode,
+        fails_closed=fails_closed,
+        harness_auth=harness_auth,
         max_call_seconds=max_call_seconds,
     )
     return compose_mcp_server_from_definition(definition, deps)

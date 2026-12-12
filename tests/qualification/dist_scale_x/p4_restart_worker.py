@@ -39,8 +39,8 @@ from intergrax.runtime.observability.persistence_conformance import sample_runti
 from intergrax.runtime.persistence.postgresql_opens import open_postgresql_decision_checkpoint_store
 from intergrax.runtime.task.task import Task, TaskState
 from intergrax.runtime.task.task_contract import TaskExecutionOptions, TaskLongRunningOptions
-
 from tests.qualification.dist_scale_x._p4_support import ensure_qual_pg_schema
+from tests.qualification.dist_scale_x._worker_dsn import require_worker_dsn
 from tests.qualification.dist_scale_x.p4_decision_checkpoint_sample import (
     build_p4_qualification_decision_checkpoint,
 )
@@ -140,7 +140,6 @@ def _reload_bundle(dsn: str, schema: str, identity: dict[str, str]) -> dict[str,
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--dsn", required=True)
     parser.add_argument("--schema", required=True)
     parser.add_argument("--tenant-id", default="tenant-h")
     parser.add_argument("--mode", choices=("write", "reload"), required=True)
@@ -149,11 +148,11 @@ def main() -> None:
     args = parser.parse_args()
     out = Path(args.out)
     if args.mode == "write":
-        out.write_text(json.dumps(_write_bundle(args.dsn, args.schema, args.tenant_id)), encoding="utf-8")
+        out.write_text(json.dumps(_write_bundle(require_worker_dsn(), args.schema, args.tenant_id)), encoding="utf-8")
         return
     identity = json.loads(Path(args.identity).read_text(encoding="utf-8"))
     out.write_text(
-        json.dumps(_reload_bundle(args.dsn, args.schema, identity)),
+        json.dumps(_reload_bundle(require_worker_dsn(), args.schema, identity)),
         encoding="utf-8",
     )
 

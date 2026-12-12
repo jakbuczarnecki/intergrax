@@ -5,15 +5,13 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
 from intergrax.contracts.runtime_cost import tokens_to_cost_units
 from intergrax.runtime.interrupts.handler import GovernanceResolution
 from intergrax.runtime.nexus.responses.response_schema import RuntimeAnswer
 
 
-def extract_cost_from_runtime_answer(answer: RuntimeAnswer) -> Optional[float]:
+def extract_cost_from_runtime_answer(answer: RuntimeAnswer) -> float | None:
     """Derive cost from explicit stats or LLM usage report on a RuntimeAnswer."""
     stats = answer.stats
     explicit = stats.extra.get("cost") if stats else None
@@ -33,7 +31,7 @@ def extract_cost_from_runtime_answer(answer: RuntimeAnswer) -> Optional[float]:
     return None
 
 
-def extract_duration_seconds_from_runtime_answer(answer: RuntimeAnswer) -> Optional[float]:
+def extract_duration_seconds_from_runtime_answer(answer: RuntimeAnswer) -> float | None:
     """Derive wall-clock duration in seconds from runtime stats."""
     stats = answer.stats
     if stats and stats.duration_ms is not None:
@@ -52,7 +50,7 @@ def runtime_answer_to_agent_result(
     agent_id: str,
     valid: bool = True,
     validation_errors: list[str] | None = None,
-    governance: Optional[GovernanceResolution] = None,
+    governance: GovernanceResolution | None = None,
 ) -> AgentExecutionResult:
     """Map RuntimeAnswer to canonical AgentExecutionResult (§14)."""
     errors: list[str] = []
@@ -75,9 +73,7 @@ def runtime_answer_to_agent_result(
     if governance is not None:
         structured["governance"] = governance.model_dump()
         if governance.agent_decision.handoff is not None:
-            structured["pending_handoff"] = governance.agent_decision.handoff.model_dump(
-                mode="json"
-            )
+            structured["pending_handoff"] = governance.agent_decision.handoff.model_dump(mode="json")
 
     return AgentExecutionResult(
         agent_id=agent_id,
@@ -93,7 +89,5 @@ def runtime_answer_to_agent_result(
         human_request=governance.human_request if governance else None,
         execution_interrupt=governance.interrupt if governance else None,
         policy_rule_id=governance.policy_decision.policy_rule_id if governance else None,
-        declarative_hitl_pending=(
-            governance.declarative_hitl_pending if governance else None
-        ),
+        declarative_hitl_pending=(governance.declarative_hitl_pending if governance else None),
     )

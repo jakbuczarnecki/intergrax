@@ -41,6 +41,7 @@
     "reopen_condition_basis": {"type": "string"},
     "needs_independent_audit": {"enum": ["yes", "no", "tbd"]},
     "needs_independent_audit_reason": {"type": "string"},
+    "triage_blockers": {"type": "array", "items": {"type": "string"}, "description": "C05 conditions not met; empty for TRIAGED rows. Written by scripts/qualification/ec_register_triage.py."},
     "lifecycle_state": {"enum": ["INGESTED", "TRIAGED", "PLANNED", "IN_PROGRESS", "VERIFYING", "CLOSED", "EXCEPTION_ACCEPTED", "SUPERSEDED", "WITHDRAWN", "REOPENED"]},
     "stale_flag": {"type": ["object", "null"]},
     "linked_finding_ids": {"type": "array", "items": {"type": "string"}},

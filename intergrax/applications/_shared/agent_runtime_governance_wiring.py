@@ -32,9 +32,7 @@ def _require_non_empty_tenant_id(tenant_id: str) -> str:
 
 
 def _capability_frozenset_from_contract(contract: AgentContract) -> frozenset[str]:
-    capabilities = tuple(
-        cap.strip() for cap in contract.capabilities if cap and str(cap).strip()
-    )
+    capabilities = tuple(cap.strip() for cap in contract.capabilities if cap and str(cap).strip())
     if not capabilities:
         raise AgentRuntimeGovernanceMaterializationError(
             f"registered AgentContract {contract.id!r} declares no capability ids",
@@ -59,8 +57,7 @@ def validated_capabilities_for_binding(
         declared = frozenset(binding.capabilities)
         if declared != contract_caps:
             raise AgentRuntimeGovernanceMaterializationError(
-                f"manifest capabilities for {agent_id!r} do not match registered "
-                f"AgentContract.capabilities",
+                f"manifest capabilities for {agent_id!r} do not match registered AgentContract.capabilities",
             )
     return contract_caps
 
@@ -70,12 +67,20 @@ def capability_grants_from_application_manifest(
     *,
     tenant_id: str,
     agent_registry: AgentRegistryRead,
+    rostered_agent_ids: frozenset[str] | None = None,
 ) -> tuple[CapabilityGrant, ...]:
-    """Materialize capability grants from enabled roster agents and registry contracts."""
+    """Materialize capability grants from enabled roster agents and registry contracts.
+
+    ``rostered_agent_ids`` is the agent set of a revision-bound registry projection. When given,
+    an enabled manifest agent outside it receives no grant. When ``None``, every enabled manifest
+    agent must be registered.
+    """
     normalized_tenant = _require_non_empty_tenant_id(tenant_id)
     grants: list[CapabilityGrant] = []
     for binding in manifest.enabled_agents():
         agent_id = resolve_binding_contract_id(binding)
+        if rostered_agent_ids is not None and agent_id not in rostered_agent_ids:
+            continue
         allowed = validated_capabilities_for_binding(binding, agent_registry)
         grants.append(
             CapabilityGrant(

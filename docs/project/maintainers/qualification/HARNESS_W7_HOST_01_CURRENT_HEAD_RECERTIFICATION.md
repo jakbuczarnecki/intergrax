@@ -137,8 +137,11 @@ Evidence-aligned IDs: FRZ-BND-01..06, FRZ-CTR-01..06, FRZ-EXE-01/02/03/07, FRZ-G
 | `test_ue_9a_background_identity_redelivery.py` missing `REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION` import | **TRACKED FREEZE DEBT — BG-01 TEST QUALIFICATION DRIFT** | deterministic missing symbol in committed test; not HOST-01 / not environment |
 | `test_npsc4_1_execution_boundary_hardening_gate.py` UTR assertion drift | **resolved in HARNESS-W7-R1** | see §HARNESS-W7-R1 reconciliation below |
 | Local venv incomplete vs lockfile | ENVIRONMENT/TEST ISSUE | `uv sync` access denied on psycopg DLL |
+| Run #4 tenant / identity smoke, 7 failures | **UNCLASSIFIED — EVIDENCE GAP** | node IDs and command were not recorded, so no failure can be classified (ECS-S3-05, EQOA-A2-046) |
+| `test_strict_host_composition_wires_agent_boundary_and_integration` (§HARNESS-W7-R2 run #3) | passes at `3b074fe19` | the node passes at that head ([run record](enterprise_campaign/ECS-S3-05/ECS_S3_05_RESIDUAL_NODES_RUN.md)) |
+| `test_npsc42_orchestration_backend_access_confined_to_allowlist` (HARNESS-W8, SCHED-01) | passes at `3b074fe19` | the node passes at that head ([run record](enterprise_campaign/ECS-S3-05/ECS_S3_05_RESIDUAL_NODES_RUN.md)) |
 
-**IN-SCOPE BLOCKER = 0** · **unclassified findings = 0**
+**IN-SCOPE BLOCKER = 0** (as recorded at submission) · the 7 failures of run #4 are **unclassified**; DP-09 requires an artefact or an audit for HARNESS-W7.
 
 ## HARNESS-W7-R1 — canonical host execution truth & gate reconciliation
 
@@ -279,3 +282,5 @@ Note (EQO-A remediation, as of 2026-11-17): gap statement only. The record text 
 - Gap: L119 reports run #4 (tenant / identity smoke) as "80 passed, 7 failed" and refers to the unresolved findings. This record does not list the node IDs of the 7 failed tests and does not classify them. The unresolved-findings table (L132-L139) has four rows (L136-L139), the section ends with "IN-SCOPE BLOCKER = 0" and "unclassified findings = 0" (L141), and the record does not state which row, if any, corresponds to the 7 failed tests.
 - Related finding: EQOA-A2-046 (EQO-A Campaign A dossier, PR #589), register row `EDER-F-0075` in `docs/project/maintainers/qualification/enterprise_debt_register/register.jsonl` (as the register reads at the head named above: owner_ref `HARNESS`, owner_status `SINGLE_PROPOSED`; the owner vocabulary is confirmed, the row-level owner is not, and no person is assigned).
 - This note does not establish which tests failed, whether they still fail, or how they would be classified. It adds no closure or independence claim.
+
+Note (ECS-S3-09, EQOA-A2-046, as of 2026-12-12; append-only, the record text above is unchanged): the node IDs and the command of run #4 were never recorded and cannot be recovered, so the seven failures of run #4 are still not classified one by one. As a current replacement, the candidate files named in this record were re-run at `origin/development` `4cc2afcb9f384ca3ab8a3b541b22d408307167a2` (environment `uv sync --extra dev --extra dev-unit-cert`): `tests/unit/runtime/qualification/test_ebh_4_b4_tenant_isolation.py`, `tests/unit/runtime/background_execution/test_ue_9a_background_identity_redelivery.py`, `tests/qualification/bg_01/*`, `tests/qualification/host_01/*`. All passed, 0 failed (one combined run, 592 passed and 1 unrelated failure in `tests/qualification/session_01`, see `enterprise_campaign/ECS-S3-09/W4_CLOSURE_RUN_RECORD.md`). Classification: the run #4 failures do not reproduce at the current head; this is scoped replacement evidence for those files, not a reconstruction of run #4, and it adds no closure or independence claim.

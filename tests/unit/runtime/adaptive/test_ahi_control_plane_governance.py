@@ -8,7 +8,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.agent_run_enums import PrincipalType
 from intergrax.contracts.control_plane_mutation import (
@@ -21,19 +20,19 @@ from intergrax.runtime.adaptive.adaptation_models import (
     AdaptationProposalCandidate,
     AdaptationProposalPackage,
 )
-from intergrax.runtime.adaptive.control_plane_governance import (
-    AhiGovernanceBlockedError,
-    build_apply_profile_mutation_request,
-    build_rollback_profile_mutation_request,
-    MUTATION_TYPE_APPLY_PROFILE,
-    MUTATION_TYPE_ROLLBACK_PROFILE,
-)
 from intergrax.runtime.adaptive.contracts import (
     HarnessOutcomeSignal,
     OutcomeEvalMode,
     ProfileArtifactType,
     ProfileVersionDraft,
     ProfileVersionStatus,
+)
+from intergrax.runtime.adaptive.control_plane_governance import (
+    MUTATION_TYPE_APPLY_PROFILE,
+    MUTATION_TYPE_ROLLBACK_PROFILE,
+    AhiGovernanceBlockedError,
+    build_apply_profile_mutation_request,
+    build_rollback_profile_mutation_request,
 )
 from intergrax.runtime.adaptive.policy_learning_approval import InMemoryPolicyLearningApprovalStore
 from intergrax.runtime.adaptive.profile_lifecycle import (
@@ -67,6 +66,7 @@ from intergrax.runtime.architecture.runtime_governance_bridge import RuntimeArch
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
 )
+from testing_support.relocated_application_modules import python_files, relocated_application_module_paths
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
@@ -79,9 +79,7 @@ _PROPOSAL_ID = "prop_routing_01"
 
 @dataclass
 class _RecordingEvaluator:
-    decision: PolicyDecision = field(
-        default_factory=lambda: PolicyDecision(action=PolicyAction.ALLOW, reason="ok")
-    )
+    decision: PolicyDecision = field(default_factory=lambda: PolicyDecision(action=PolicyAction.ALLOW, reason="ok"))
     calls: list[ControlPlaneMutationRequest] = field(default_factory=list)
     raise_error: bool = False
 
@@ -226,11 +224,14 @@ def test_ahicpm2_apply_deny_has_zero_writes() -> None:
     record = store.get(_VERSION_ID)
     assert record is not None
     assert record.status == ProfileVersionStatus.SHADOW
-    assert pointer_store.get_pointer(
-        tenant_id=_TENANT,
-        task_class=_TASK_CLASS,
-        artifact_type=ProfileArtifactType.RAG,
-    ) is None
+    assert (
+        pointer_store.get_pointer(
+            tenant_id=_TENANT,
+            task_class=_TASK_CLASS,
+            artifact_type=ProfileArtifactType.RAG,
+        )
+        is None
+    )
 
 
 def test_ahicpm3_apply_require_human_has_zero_effects() -> None:
@@ -254,11 +255,14 @@ def test_ahicpm3_apply_require_human_has_zero_effects() -> None:
     assert exc_info.value.authorization_evidence is not None
     assert exc_info.value.authorization_scope is not None
     assert store.get(_VERSION_ID).status == ProfileVersionStatus.SHADOW
-    assert pointer_store.get_pointer(
-        tenant_id=_TENANT,
-        task_class=_TASK_CLASS,
-        artifact_type=ProfileArtifactType.RAG,
-    ) is None
+    assert (
+        pointer_store.get_pointer(
+            tenant_id=_TENANT,
+            task_class=_TASK_CLASS,
+            artifact_type=ProfileArtifactType.RAG,
+        )
+        is None
+    )
 
 
 def test_ahicpm4_wrong_tenant_blocked_before_write() -> None:
@@ -653,6 +657,7 @@ def test_ahicpm17_production_roots_use_governed_facade_only() -> None:
     repo_root = Path(__file__).resolve().parents[4]
     production_roots = [
         repo_root / "intergrax" / "applications",
+        *relocated_application_module_paths(repo_root),
         repo_root / "intergrax" / "runtime" / "adaptive",
         repo_root / "intergrax" / "runtime" / "architecture",
     ]
@@ -663,7 +668,7 @@ def test_ahicpm17_production_roots_use_governed_facade_only() -> None:
         repo_root / "intergrax" / "runtime" / "architecture" / "runtime_governance_bridge.py",
     }
     for root in production_roots:
-        for path in root.rglob("*.py"):
+        for path in python_files(root):
             if path.name.startswith("test_"):
                 continue
             text = path.read_text(encoding="utf-8")

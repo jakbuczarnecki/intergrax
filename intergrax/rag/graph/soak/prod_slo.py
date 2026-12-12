@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import importlib
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Sequence
 
 from intergrax.integrations.contracts.base import IntegrationStatus
 from intergrax.rag.graph.contracts.graph_store import GraphEdge, GraphNode, GraphStore
@@ -60,6 +60,8 @@ def run_graph_store_soak(
 ) -> GraphSoakResult:
     """Execute upsert → link → neighbor → find → unlink soak on any ``GraphStore``."""
     cfg = config or GraphSoakConfig()
+    if cfg.neighbor_rounds < 1:
+        return GraphSoakResult(passed=False, slug=slug, reason="not_run:no_neighbor_rounds")
     nodes_indexed = 0
 
     try:
@@ -115,7 +117,7 @@ def run_graph_store_soak(
                     reason="find_nodes_empty",
                 )
 
-        chunk_ids = store.chunk_ids_for_nodes({f"ent:soak_0"})
+        chunk_ids = store.chunk_ids_for_nodes({"ent:soak_0"})
         if not chunk_ids or chunk_ids[0] != "chunk-soak-0":
             return GraphSoakResult(
                 passed=False,

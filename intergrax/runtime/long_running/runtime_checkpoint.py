@@ -5,8 +5,6 @@
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional
-
 from pydantic import BaseModel, Field, field_validator
 
 from intergrax.contracts.execution_identity import (
@@ -26,11 +24,11 @@ CANONICAL_RUNTIME_CHECKPOINT_SCHEMA_VERSION = "runtime_checkpoint.v2"
 class GraphNodeCheckpoint(BaseModel):
     node_id: str
     status: str
-    agent_id: Optional[str] = None
+    agent_id: str | None = None
 
 
 class UaepStepCursor(BaseModel):
-    values: Dict[str, bool] = Field(default_factory=dict)
+    values: dict[str, bool] = Field(default_factory=dict)
 
 
 class UaepStepOutput(BaseModel):
@@ -41,7 +39,7 @@ class UaepStepOutput(BaseModel):
 class PendingDecision(BaseModel):
     type: str
     agent_id: str
-    payload: Dict[str, object] = Field(default_factory=dict)
+    payload: dict[str, object] = Field(default_factory=dict)
 
 
 class RuntimeCheckpoint(BaseModel):
@@ -51,23 +49,23 @@ class RuntimeCheckpoint(BaseModel):
     run_id: RunId
     attempt_id: AttemptId
     execution_tree: ExecutionTreeSnapshot
-    plan_id: Optional[str] = None
-    graph_id: Optional[str] = None
-    graph_node_id: Optional[str] = None
-    agent_id: Optional[str] = None
+    plan_id: str | None = None
+    graph_id: str | None = None
+    graph_node_id: str | None = None
+    agent_id: str | None = None
     uaep_step_index: int = 0
-    uaep_step_id: Optional[str] = None
+    uaep_step_id: str | None = None
     uaep_step_completed: bool = False
-    uaep_step_cursor: Optional[UaepStepCursor] = None
-    paused_phase: Optional[str] = None
-    plan_snapshot: Optional[Dict[str, object]] = None
-    graph_snapshot: Optional[Dict[str, object]] = None
-    node_states: Dict[str, str] = Field(default_factory=dict)
-    prior_node_outputs: Dict[str, Dict[str, str]] = Field(default_factory=dict)
-    pending_decisions: List[PendingDecision] = Field(default_factory=list)
-    pending_human_request: Optional[Dict[str, object]] = None
-    last_step_output: Optional[UaepStepOutput] = None
-    topology_recovery: Optional[TopologyRecoverySnapshot] = None
+    uaep_step_cursor: UaepStepCursor | None = None
+    paused_phase: str | None = None
+    plan_snapshot: dict[str, object] | None = None
+    graph_snapshot: dict[str, object] | None = None
+    node_states: dict[str, str] = Field(default_factory=dict)
+    prior_node_outputs: dict[str, dict[str, str]] = Field(default_factory=dict)
+    pending_decisions: list[PendingDecision] = Field(default_factory=list)
+    pending_human_request: dict[str, object] | None = None
+    last_step_output: UaepStepOutput | None = None
+    topology_recovery: TopologyRecoverySnapshot | None = None
 
     @field_validator("run_id", mode="before")
     @classmethod
@@ -81,10 +79,7 @@ class RuntimeCheckpoint(BaseModel):
 
     def validate_canonical(self) -> None:
         if self.schema_version != CANONICAL_RUNTIME_CHECKPOINT_SCHEMA_VERSION:
-            raise ValueError(
-                "unsupported runtime checkpoint schema_version: "
-                f"{self.schema_version!r}"
-            )
+            raise ValueError(f"unsupported runtime checkpoint schema_version: {self.schema_version!r}")
         self.execution_tree.validate_for_task(
             task_id=self.execution_tree.task_id,
             run_id=self.run_id,

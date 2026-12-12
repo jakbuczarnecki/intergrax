@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from typing import List, Optional, Protocol
+from typing import Protocol
 
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.contracts.runtime_event_metric import RuntimeEventMetricScope
@@ -23,10 +23,10 @@ class NexusFinishTaskFn(Protocol):
         trace_emitter: TaskTraceEmitter,
         *,
         answer: str,
-        executions: List[AgentExecutionResult],
+        executions: list[AgentExecutionResult],
         validation: ValidationResult,
-        plan: Optional[NexusPlan],
-        retry_records: List[RetryRecord],
+        plan: NexusPlan | None,
+        retry_records: list[RetryRecord],
         graph_id: str,
         runtime_event_metric_scope: RuntimeEventMetricScope,
     ) -> TaskResult: ...

@@ -35,6 +35,7 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         "ACTIVE",
         (
             "tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py::test_tier2_build_context_takes_posture_from_the_host",
+            "tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py::test_strict_tier2_context_without_host_admission_configuration_fails_closed",
         ),
         "T-IGX-043-A",
     ),
@@ -52,13 +53,21 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         ("tests/unit/applications/test_strict_production_serving_execution_tenant_authority.py",),
         "T-IGX-043-J",
     ),
-    PtT01Row("NT-04b", "A4-026", "HELD_OUT", (), "T-IGX-051-J", held_out_reason="detector scope"),
+    PtT01Row(
+        "NT-04b",
+        "A4-026",
+        "ACTIVE",
+        ("tests/unit/architecture/test_nt_ten_10_3_default_tenant_detector.py",),
+        "AFS-W3-18",
+    ),
     PtT01Row(
         "NT-05",
         "A4-037",
         "ACTIVE",
         (
-            "tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py::test_injected_human_decision_store_reaches_tool_wiring_context",
+            "tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py::test_reject_and_escalate_verdicts_are_recorded_through_materialization",
+            "tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py::test_strict_harness_runtime_refuses_missing_human_store_without_ack",
+            "tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py::test_strict_worker_composition_refuses_missing_persistence",
         ),
         "T-IGX-043-A",
     ),
@@ -67,12 +76,21 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         "A4-007",
         "ACTIVE",
         (
-            "tests/unit/agents/test_wa_agent_import_rule.py",
-            "tests/unit/runtime/architecture/test_wa_boundary_inversion_gate.py",
+            "tests/unit/applications/test_a4007_caller_import_refusal.py",
+            "tests/unit/scripts/test_a4007_migration_gate_allowlist.py",
         ),
         "T-IGX-043-G",
     ),
-    PtT01Row("NT-07", "A2-049", "HELD_OUT", (), "T-IGX-051-J", held_out_reason="trace classifier"),
+    PtT01Row(
+        "NT-07",
+        "A2-049",
+        "ACTIVE",
+        (
+            "tests/qualification/trace_x/test_trace_x_p6_nt07_new_file_not_self_inventoried.py",
+            "tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py",
+        ),
+        "T-IGX-051-J",
+    ),
     PtT01Row(
         "NT-08",
         "A6-007",
@@ -85,7 +103,10 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         "NT-09",
         "X-ESC-E2",
         "ACTIVE",
-        ("tests/unit/runtime/execution/test_decision_finalization_persistence.py",),
+        (
+            "tests/unit/runtime/execution/test_decision_finalization_persistence.py",
+            "tests/unit/runtime/execution/test_wf_decision_finalization_strict.py",
+        ),
         "T-IGX-043-J",
     ),
     PtT01Row("NT-10", "X-TLX", "ACTIVE", ("tests/unit/runtime/tools/test_tools_side_effect_safety.py",), "T-IGX-043-E"),
@@ -94,7 +115,8 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         "A8-020",
         "ACTIVE",
         (
-            "tests/unit/rag/vectorstore/test_collection_access_policy.py::test_bound_tenant_rejects_mismatched_document_before_provider",
+            "tests/unit/rag/document_loaders/test_legacy_runtime_document_tenant_scope.py",
+            "tests/unit/compat/langchain/test_wf_campaign_b_tenant_bridge.py",
         ),
         "T-IGX-043-J",
     ),
@@ -104,16 +126,39 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         "ACTIVE",
         (
             "tests/unit/applications/test_wb_llm_resolver_delegation.py::test_foreign_tenant_run_does_not_receive_the_routing_record",
+            "tests/unit/applications/test_wb_llm_resolver_delegation.py::test_unscoped_routing_record_is_consumed_once",
+            "tests/unit/applications/test_wb_llm_resolver_canonical.py::test_nt_wb_27_shared_adapter_record_is_tenant_scoped",
+            "tests/unit/applications/test_wb_llm_resolver_canonical.py::test_nt_wb_28_foreign_tenant_consume_returns_nothing",
         ),
         "T-IGX-043-H",
     ),
-    PtT01Row("NT-13", "X-A8-003", "ACTIVE", ("tests/unit/contracts/test_wb_profile_projection.py",), "T-IGX-043-H"),
+    PtT01Row(
+        "NT-13",
+        "X-A8-003",
+        "CONDITIONAL",
+        (
+            "tests/unit/contracts/test_wb_profile_projection.py",
+            "tests/unit/applications/test_wb_profile_projection_registry.py",
+            "tests/unit/applications/test_nt13_not_projected_values_have_a_consumer.py",
+        ),
+        "T-IGX-043-H",
+        held_out_reason=(
+            "NOT PASSED: KR-35 / criterion Q-WB-03 is undecided (Operator decision); RW_PLAN_v21 NT-ROW-147 "
+            "requires each Tier-3-only value to be carried or refused. The mapped nodes pass but do not decide "
+            "the criterion. Three values have no production-called consumer: "
+            "ReliabilityProfile.delegated_invocation_correlation_durability (no production host composes delegated "
+            "execution, so resolve_delegated_invocation_correlation_for_host has no production caller), "
+            "AdaptiveProfile.business_outcome_webhook (no production route reads it) and "
+            "CostProfile.tenant_fairness_quotas_enabled (no production module calls resolve_tenant_quota_wiring)."
+        ),
+    ),
     PtT01Row(
         "NT-14",
         "X-S2b",
         "ACTIVE",
         (
-            "tests/unit/tools/providers/rag/test_rag_retrieve.py::test_rag_retrieve_fails_closed_without_request_or_bound_tenant",
+            "tests/unit/tools/providers/rag/test_nt14_step_metadata_cannot_widen_rag_scope.py",
+            "tests/unit/tools/providers/rag/test_rag_source_scope_seal.py",
         ),
         "T-IGX-043-G",
     ),
@@ -124,25 +169,65 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         (
             "tests/unit/experiments/test_wf_experiment_store_tenant.py",
             "tests/unit/applications/test_harness_auth.py::test_sec_r1_idp_only_dependency_fail_closed",
+            "tests/unit/debug/test_wf_debug_tenant_authority.py::test_wf_debug_identity_provider_tenant_authority_enforced",
+            "tests/unit/debug/test_wf_debug_tenant_authority.py::test_wf_debug_experiment_cross_tenant_mutations_rejected",
         ),
         "T-IGX-043-J",
     ),
-    PtT01Row("NT-15e", "X-ESC-E5", "HELD_OUT", (), "PT-WF-follow-on", held_out_reason="ERL tenant"),
+    PtT01Row(
+        "NT-15e",
+        "X-ESC-E5",
+        "ACTIVE",
+        ("tests/unit/runtime/enterprise_reliability/test_afs_w3_18_provider_invocation_tenant.py",),
+        "AFS-W3-18",
+    ),
     PtT01Row(
         "NT-16",
         "A7-031",
         "ACTIVE",
         (
             "tests/qualification/pdc_x/d6/test_xd06_provider_boundary.py::test_xd06_tenant_credential_is_not_released_for_another_tenant_scope",
+            "tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_ebh7_ten_e2e_04_exec_tool_tenant_boundary_tool_runtime",
+            "tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_scenario_07_durable_cross_tenant",
+            "tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_ebh7_ten_e2e_11_trace_attribution_cross_tenant_rejected",
+            "tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_ebh7_ten_e2e_14_backend_switch_preserves_tenant",
+            "tests/qualification/ebh_7/test_ebh_7_w7_cross_domain_behavioral_gates.py::test_ebh7_w7_cross_domain_xdm_010_sqlite_behavioral",
+            "tests/qualification/ebh_7/cross_domain_e2e/test_ebh7_cross_domain_platform_proofs.py::test_ebh7_xdm_010_backend_persistence_sqlite_behavioral",
+            "tests/qualification/ebh_7/cross_domain_e2e/test_ebh7_cross_domain_platform_proofs.py::test_ebh7_xdm_016_vbn_composition_factory_behavioral",
+            "tests/qualification/ebh_7/cross_domain_e2e/test_ebh7_cross_domain_platform_proofs.py::test_ebh7_xdm_017_failure_diagnostics_tenant_leak",
+            "tests/qualification/ebh_7/test_ebh_7_w7_cross_domain_behavioral_gates.py::test_ebh7_w7_cross_domain_xdm_029_integration_external_di_boundary",
+            "tests/qualification/ebh_7/cross_domain_e2e/test_ebh7_cross_domain_platform_proofs.py::test_ebh7_xdm_029_integration_external_di_boundary",
         ),
         "T-IGX-051-A",
     ),
 )
 
 A4_006_TRACKED = "tests/unit/scripts/test_check_runtime_event_tenant_propagation.py"
+A4_006_DISCOVERY_TRACKED = "tests/unit/scripts/test_runtime_event_tenant_propagation_discovery.py"
 
-EXPECTED_NT_IDS = frozenset(row.nt_id for row in PT_T01_MATRIX)
+EXPECTED_NT_IDS = frozenset(
+    {
+        "NT-01",
+        "NT-02",
+        "NT-03",
+        "NT-04a",
+        "NT-04b",
+        "NT-05",
+        "NT-06",
+        "NT-07",
+        "NT-08",
+        "NT-09",
+        "NT-10",
+        "NT-11",
+        "NT-12",
+        "NT-13",
+        "NT-14",
+        "NT-15",
+        "NT-15e",
+        "NT-16",
+    }
+)
 
 ACTIVE_TRACKED_PYTEST_ARGS: tuple[str, ...] = tuple(
     path for row in PT_T01_MATRIX if row.status == "ACTIVE" for path in row.tracked_pytest
-) + (A4_006_TRACKED,)
+) + (A4_006_TRACKED, A4_006_DISCOVERY_TRACKED)

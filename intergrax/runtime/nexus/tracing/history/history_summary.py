@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, Optional
+from typing import Any
 
 from intergrax.runtime.nexus.tracing.trace_models import DiagnosticPayload
 
@@ -15,7 +15,7 @@ class HistorySummaryDiagV1(DiagnosticPayload):
     base_history_length: int
     history_length: int
     history_includes_current_user: bool
-    history_tokens: Optional[int]
+    history_tokens: int | None
 
     def redact(self) -> HistorySummaryDiagV1:
         """
@@ -30,7 +30,7 @@ class HistorySummaryDiagV1(DiagnosticPayload):
     def schema_id(cls) -> str:
         return "intergrax.diag.history.summary"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "base_history_length": self.base_history_length,
             "history_length": self.history_length,

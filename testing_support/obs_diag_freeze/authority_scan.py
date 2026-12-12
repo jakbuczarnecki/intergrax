@@ -9,9 +9,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from testing_support.obs_diag_freeze.manifest import CANONICAL_AUTHORITY_OWNERS
+from testing_support.relocated_application_modules import RELOCATED_APPLICATION_MODULES, python_files
 
 _PRODUCTION_SCAN_ROOTS = (
     "intergrax/applications",
+    *RELOCATED_APPLICATION_MODULES,
     "intergrax/runtime",
     "agents",
     "applications",
@@ -29,8 +31,7 @@ _EXCLUDED_PARTS = frozenset(
 )
 
 _SYMBOL_TO_ALLOWED: dict[str, frozenset[str]] = {
-    owner.symbol: frozenset(owner.direct_construction_allowed_modules)
-    for owner in CANONICAL_AUTHORITY_OWNERS
+    owner.symbol: frozenset(owner.direct_construction_allowed_modules) for owner in CANONICAL_AUTHORITY_OWNERS
 }
 
 
@@ -90,9 +91,9 @@ def collect_production_authority_constructor_violations(
     violations: list[AuthorityConstructorViolation] = []
     for scan_root in _PRODUCTION_SCAN_ROOTS:
         base = repo_root / scan_root
-        if not base.is_dir():
+        if not base.exists():
             continue
-        for path in base.rglob("*.py"):
+        for path in python_files(base):
             if any(part in _EXCLUDED_PARTS for part in path.parts):
                 continue
             rel = path.relative_to(repo_root).as_posix()

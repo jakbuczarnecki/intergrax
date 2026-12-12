@@ -27,11 +27,10 @@ from intergrax.integrations.providers.key_value_cache.redis.integration import (
 )
 
 if TYPE_CHECKING:
-    import redis
-
     from intergrax.distributed.providers.redis_execution_semaphore import RedisExecutionSemaphore
     from intergrax.distributed.providers.redis_idempotency_store import RedisIdempotencyStore
     from intergrax.distributed.providers.redis_rate_limiter import RedisDistributedRateLimiter
+    from intergrax.integrations.providers.key_value_cache.redis.client import RedisClient
     from intergrax.integrations.providers.key_value_cache.redis.config import RedisIntegrationConfig
     from intergrax.rag.rerankers.cache.base_rerank_cache import BaseRerankCache
 
@@ -44,7 +43,7 @@ class RedisIntegrationBundle:
     Use ``create_redis_integration()`` — do not construct Redis facades ad hoc elsewhere.
     """
 
-    client: redis.Redis
+    client: RedisClient
     config: RedisIntegrationConfig
     key_value_cache: RedisKeyValueCacheIntegration
     idempotency_store: RedisIdempotencyStore
@@ -62,7 +61,7 @@ def create_redis_integration(
     url: str | None = None,
     db: int | None = None,
     key_prefix: str | None = None,
-    client: redis.Redis | None = None,
+    client: RedisClient | None = None,
     execution_semaphore_ttl_seconds: int = 300,
     durability_attestation: KVDurabilityAttestation | None = None,
     **config_overrides: object,
@@ -120,7 +119,7 @@ def create_redis_key_value_cache(
     url: str | None = None,
     db: int | None = None,
     key_prefix: str | None = None,
-    client: redis.Redis | None = None,
+    client: RedisClient | None = None,
     **config_overrides: object,
 ) -> KeyValueCache:
     """Catalog factory for ``"redis"`` / ``KEY_VALUE_CACHE``."""
@@ -142,7 +141,7 @@ def create_redis_kv_store(
     url: str | None = None,
     db: int | None = None,
     key_prefix: str | None = None,
-    client: redis.Redis | None = None,
+    client: RedisClient | None = None,
     durability_attestation: KVDurabilityAttestation | None = None,
     **config_overrides: object,
 ) -> DistributedKVStore:
@@ -161,7 +160,7 @@ def create_redis_idempotency_store(
     *,
     url: str | None = None,
     db: int | None = None,
-    client: redis.Redis | None = None,
+    client: RedisClient | None = None,
     **config_overrides: object,
 ) -> IdempotencyStore:
     return create_redis_integration(
@@ -176,7 +175,7 @@ def create_redis_rate_limiter(
     *,
     url: str | None = None,
     db: int | None = None,
-    client: redis.Redis | None = None,
+    client: RedisClient | None = None,
     **config_overrides: object,
 ) -> DistributedRateLimiter:
     return create_redis_integration(
@@ -191,7 +190,7 @@ def create_redis_execution_semaphore(
     *,
     url: str | None = None,
     db: int | None = None,
-    client: redis.Redis | None = None,
+    client: RedisClient | None = None,
     execution_semaphore_ttl_seconds: int = 300,
     **config_overrides: object,
 ) -> DistributedExecutionSemaphore:
@@ -208,7 +207,7 @@ def create_redis_rerank_cache(
     *,
     url: str | None = None,
     db: int | None = None,
-    client: redis.Redis | None = None,
+    client: RedisClient | None = None,
     ttl_seconds: int = 3600,
     key_prefix: str = "rerank",
     **config_overrides: object,

@@ -19,7 +19,10 @@ from intergrax.integrations.contracts.document_store import DocumentRecord
 from intergrax.queueing.contracts.task_queue import TaskHandle, TaskRequest, TaskStatus
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
 from intergrax.queueing.providers.document_store.colocated_worker import DocumentStoreTaskWorker
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.runtime.background_execution.admission_wiring import (
     wire_background_execution_admission_dependencies,
 )
@@ -44,6 +47,7 @@ class _Out(BaseModel):
     ok: bool = True
 
 
+@mark_background_task_without_external_side_effects
 class _BlockingHandler:
     def __init__(self) -> None:
         self.release = threading.Event()
@@ -170,8 +174,14 @@ def test_rw_rec_02_recovery_is_compare_and_set() -> None:
 class _SettleFailsQueue(DocumentStoreTaskQueue):
     """Queue whose ``mark_failed`` raises, so settling a failed row escapes ``drain_once``."""
 
-    def mark_failed(self, handle: TaskHandle, *, error_message: str) -> None:
-        del handle, error_message
+    def mark_failed(
+        self,
+        handle: TaskHandle,
+        *,
+        error_message: str,
+        presented_claim: object = None,
+    ) -> None:
+        del handle, error_message, presented_claim
         raise RuntimeError("store unavailable while settling")
 
 
@@ -180,6 +190,7 @@ def test_rw_rec_01b_in_flight_count_survives_a_failing_settlement() -> None:
     queue = _SettleFailsQueue(store)
     registry = TaskExecutionRegistry()
 
+    @mark_background_task_without_external_side_effects
     def _failing_handler(
         *,
         tenant_id: str,

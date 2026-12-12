@@ -10,31 +10,31 @@ from intergrax.agents.authoring.diagnostic_serialization import (
     aggregate_step_diagnostics,
 )
 from intergrax.agents.authoring.step_outcome import StepOutcome
-from intergrax.contracts.acp_metadata_keys import AcpRunContextKey
+from intergrax.agents.authoring.uaep_kernel_step_execution import (
+    UaepKernelStepExecution,
+)
 from intergrax.agents.uaep_protocol import UAEPAgent, UAEPAgentWithDecide
+from intergrax.contracts.acp_metadata_keys import AcpRunContextKey
 from intergrax.contracts.acp_state import ACP_STATE_KEY, ACP_STATE_SCHEMA_VERSION
 from intergrax.contracts.agent_decision import AgentDecision, AgentDecisionType
 from intergrax.contracts.agent_run import AgentRunError, RequestIdentity
 from intergrax.contracts.agent_run_enums import AgentRunErrorCode, TerminalReason
 from intergrax.contracts.agent_run_trace import AgentRunTrace
-from intergrax.agents.authoring.uaep_kernel_step_execution import (
-    UaepKernelStepExecution,
-)
 from intergrax.contracts.agent_step import AgentStep, StepExecutionResult, StepOutput
 from intergrax.contracts.agent_step_context import AgentStepContext
-from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
-from intergrax.contracts.step_execution import StepExecutionRecord
-from intergrax.contracts.uaep_bridge_keys import UaepStateDeltaKey
-from intergrax.runtime.kernel.step_kernel import HarnessKernel, StepKernelContext
 from intergrax.contracts.request_identity_spine import (
     assert_untrusted_metadata_identity_compatible,
 )
+from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
+from intergrax.contracts.step_execution import StepExecutionRecord
+from intergrax.contracts.uaep_bridge_keys import UaepStateDeltaKey
 from intergrax.runtime.execution.agent_runtime_io import canonical_runtime_request_tenant_id
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
-from intergrax.runtime.policy.policy_engine import PolicyEngine
 from intergrax.runtime.governance.active_execution_governance_identity import (
     peek_active_execution_governance_identity,
 )
+from intergrax.runtime.kernel.step_kernel import HarnessKernel, StepKernelContext
+from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
+from intergrax.runtime.policy.policy_engine import PolicyEngine
 from intergrax.runtime.policy.pre_model_principal import (
     principal_id_from_request_identity,
     resolve_agentic_pre_model_scope,
@@ -111,18 +111,14 @@ def agent_decision_to_step_outcome(
         )
 
     if decision.type == AgentDecisionType.REQUEST_HUMAN:
-        return StepOutcome.pause_hitl(
-            decision.reason or "human_required", state_delta=state_delta
-        )
+        return StepOutcome.pause_hitl(decision.reason or "human_required", state_delta=state_delta)
 
     if decision.type == AgentDecisionType.MODIFY_PLAN:
         diagnostics: dict[str, Any] = {"uaep_decision": decision.type.value}
         if decision.handoff is not None:
             diagnostics["handoff"] = decision.handoff.model_dump(mode="json")
         if decision.suggested_plan_delta is not None:
-            diagnostics["suggested_plan_delta"] = (
-                decision.suggested_plan_delta.model_dump(mode="json")
-            )
+            diagnostics["suggested_plan_delta"] = decision.suggested_plan_delta.model_dump(mode="json")
         return StepOutcome.replan(state_delta, diagnostics=diagnostics)
 
     if decision.type == AgentDecisionType.FAIL:
@@ -207,9 +203,7 @@ def decide_after_uaep_step(
 def kernel_policy_denied_decision(record: StepExecutionRecord) -> AgentDecision:
     code = record.error_code or AgentRunErrorCode.POLICY_DENIED
     if code == AgentRunErrorCode.POLICY_DENIED:
-        return AgentDecision(
-            type=AgentDecisionType.FAIL, reason=TerminalReason.POLICY_DENIED.value
-        )
+        return AgentDecision(type=AgentDecisionType.FAIL, reason=TerminalReason.POLICY_DENIED.value)
     return AgentDecision(type=AgentDecisionType.FAIL, reason=code.value)
 
 
@@ -249,9 +243,7 @@ def _runtime_request_identity(request: RuntimeRequest) -> RequestIdentity:
         identity = request.canonical_identity
         assert_untrusted_metadata_identity_compatible(identity, request.metadata)
         if str(identity.tenant_id).strip() != typed_tenant:
-            raise ValueError(
-                "request tenant_id conflicts with canonical RequestIdentity"
-            )
+            raise ValueError("request tenant_id conflicts with canonical RequestIdentity")
         return identity
     return RequestIdentity(tenant_id=typed_tenant, user_id=request.user_id)
 
@@ -272,9 +264,7 @@ def build_kernel_session(
         raise ValueError("tenant_id must be non-empty")
     canonical_tenant = canonical_runtime_request_tenant_id(request)
     if explicit_tenant != canonical_tenant:
-        raise ValueError(
-            "kernel tenant_id conflicts with canonical RuntimeRequest tenant_id"
-        )
+        raise ValueError("kernel tenant_id conflicts with canonical RuntimeRequest tenant_id")
     request_identity = _runtime_request_identity(request)
     request_principal_id = principal_id_from_request_identity(request_identity)
     if peek_active_execution_governance_identity() is not None or production_mode:

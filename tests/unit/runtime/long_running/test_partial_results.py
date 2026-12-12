@@ -1,7 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
 import pytest
-
 from intergrax.agents.agent_contract import Agent  # noqa: F401 — stabilize import order
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,

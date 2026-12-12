@@ -5,9 +5,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import List, Protocol, Optional
+from typing import Protocol
 
-from intergrax.llm.messages import ChatMessage, MessageRole
+from intergrax.llm.messages import ChatMessage
 from intergrax.memory.user_profile_memory import UserProfileMemoryEntry
 from intergrax.prompts.registry.yaml_registry import YamlPromptRegistry
 
@@ -22,7 +22,8 @@ class UserLongTermMemoryPromptBundle:
       - compact but traceable,
       - safe: contains only retrieved entries, never the full profile.
     """
-    context_messages: List[ChatMessage] = field(default_factory=list)
+
+    context_messages: list[ChatMessage] = field(default_factory=list)
 
 
 class UserLongTermMemoryPromptBuilder(Protocol):
@@ -36,9 +37,8 @@ class UserLongTermMemoryPromptBuilder(Protocol):
 
     def build_user_longterm_memory_prompt(
         self,
-        retrieved_entries: List[UserProfileMemoryEntry],
-    ) -> UserLongTermMemoryPromptBundle:
-        ...
+        retrieved_entries: list[UserProfileMemoryEntry],
+    ) -> UserLongTermMemoryPromptBundle: ...
 
 
 class DefaultUserLongTermMemoryPromptBuilder(UserLongTermMemoryPromptBuilder):
@@ -62,10 +62,9 @@ class DefaultUserLongTermMemoryPromptBuilder(UserLongTermMemoryPromptBuilder):
         self._max_entries = max_entries
         self._max_chars = max_chars
 
-
     def build_user_longterm_memory_prompt(
         self,
-        retrieved_entries: List[UserProfileMemoryEntry],
+        retrieved_entries: list[UserProfileMemoryEntry],
     ) -> UserLongTermMemoryPromptBundle:
         if not retrieved_entries:
             return UserLongTermMemoryPromptBundle(context_messages=[])
@@ -78,11 +77,9 @@ class DefaultUserLongTermMemoryPromptBuilder(UserLongTermMemoryPromptBuilder):
         # Limit count.
         entries = entries[: self._max_entries]
 
-        lines: List[str] = []
-        
-        localized = self._prompt_registry.resolve_localized(
-            prompt_id="user_longterm_memory"
-        )
+        lines: list[str] = []
+
+        localized = self._prompt_registry.resolve_localized(prompt_id="user_longterm_memory")
 
         lines.append(localized.system)
 
@@ -93,7 +90,7 @@ class DefaultUserLongTermMemoryPromptBuilder(UserLongTermMemoryPromptBuilder):
             kind = e.kind.value
             importance = e.importance.value
 
-            meta_bits: List[str] = []
+            meta_bits: list[str] = []
             if entry_id:
                 meta_bits.append(f"id={entry_id}")
             if session_id:

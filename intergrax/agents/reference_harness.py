@@ -11,6 +11,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from intergrax.contracts.dependency_concurrency_admission import (
+    DependencyConcurrencyAdmissionConfiguration,
+)
+from intergrax.contracts.meaningful_side_effect_authorization import (
+    MeaningfulSideEffectAuthorizationPort,
+)
 from intergrax.runtime.modality.modality_profile import ModalityProfile
 from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
 from intergrax.tools.registry.read import ToolRegistryRead
@@ -27,6 +33,8 @@ class LabHarnessContext:
     modality_profile: ModalityProfile | None = None
     tool_wiring_context: ToolWiringContext | None = None
     tool_registry: ToolRegistryRead | None = None
+    dependency_concurrency_admission: DependencyConcurrencyAdmissionConfiguration | None = None
+    meaningful_side_effect_authorization: MeaningfulSideEffectAuthorizationPort | None = None
 
 
 def default_reference_harness() -> LabHarnessContext:

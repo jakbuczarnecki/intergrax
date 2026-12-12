@@ -25,7 +25,6 @@ from intergrax.llm_adapters._shared.stream_finish_signal import (
     finish_reason_from_raw,
     gemini_stop_signal,
 )
-from intergrax.llm_adapters._shared.tool_schema import openai_tools_to_gemini
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
 from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.llm_adapters.contracts.llm_provider import LLMProvider
@@ -35,6 +34,7 @@ from intergrax.llm_adapters.contracts.stream_event import LLMStreamEvent
 from intergrax.llm_adapters.contracts.structured_result import LLMStructuredResult, TStructured
 from intergrax.llm_adapters.contracts.token_usage import LLMTokenUsage
 from intergrax.llm_adapters.contracts.tool_call import LLMToolCall
+from intergrax.llm_adapters.providers.gemini_tool_schema import openai_tools_to_gemini
 from intergrax.llm_adapters.registry.context_window import (
     init_adapter_context_window_tokens,
     resolve_context_window_tokens,

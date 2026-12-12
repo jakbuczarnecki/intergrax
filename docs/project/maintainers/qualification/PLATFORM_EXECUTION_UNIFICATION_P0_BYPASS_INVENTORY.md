@@ -97,6 +97,7 @@ Frozen allowlist (`intergrax/` only):
 | `runtime/execution/child.py` | Owner (defines `ChildExecutionRunner`; not an importer) |
 | `runtime/execution/delegated_subtask_child_port.py` | Canonical adapter |
 | `runtime/execution/execution_work_port.py` | Canonical adapter |
+| `runtime/execution/catalog_tool_child_work_port.py` | Canonical adapter for catalog / MCP tool child work ([`ADR_TLX_TL11`](../architecture/ADR_TLX_TL11_MCP_CATALOG_CHILD_EXECUTION_OWNERSHIP.md) section 12: strict adapter to the existing Execution authority, not a second lifecycle owner) |
 | `runtime/nexus/execution/graph_executor.py` | Nexus orchestration |
 | `applications/_shared/production_delegated_subtask_child_execution_wiring.py` | Composition-root delegated subtask child port (U4) |
 

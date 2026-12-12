@@ -246,6 +246,7 @@ tests/unit/architecture/test_ebh_2e_r6_r1_r5_tier1_failover_chain_ordering_conve
 
 ```
 tests/unit/architecture/test_rw_bnd05_provider_switch_gate.py
+tests/unit/architecture/test_rw_bnd05_runtime_context_construction.py
 tests/unit/architecture/test_rw_own05_duplicate_mechanisms.py
 ```
 
@@ -424,3 +425,32 @@ The auditor is neither the implementer nor a reviewer of this ticket (C3, DP-03,
 Rollback: before merge, revert the ticket's commits on the wave branch; each part is a separable unit (A together with R1-R6; B as a unit; D; E; G). After merge a revert is possible per part but does not restore the IIAC activation; the RB-2 rebind must be redone. The Tier-3 façade keeps public names, so a revert of A restores the previous two-resolver state without touching callers.
 
 Effort (S/M/L): A `M`, B `M`, C `S` (data), D `S`, E `M`, G `L`; the ticket is `L` overall (19 firm product paths and 14 firm tests; 15 conditional product paths and 5 conditional tests, Part G among them; at most 34 product paths). No split: the ticket stays one unit by agreement of the ARCH-FREEZE orchestrator and the EQO-A planning session (Q-RW-02, Q-RW-15). The earlier split proposal (H-1 = A + B, H-2 = C + E, H-3 = D + G) is withdrawn from the plan and kept only as an alternative in Q-WB-08.
+
+
+## 13. Operator amendment OD-AF-W3-BND05-01 variant A (2026-11-27, historical OD-AF-PKT1 unchanged)
+
+The Operator-approved packet record **OD-AF-PKT1** (ticket approval `Approved:` above) stays historical; this amendment binds **OD-AF-W3-BND05-01 variant A** (`ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md`) to the write set without new product scope.
+
+| Item | Effect |
+|---|---|
+| FRZ-BND-05 construction gate | add `tests/unit/architecture/test_rw_bnd05_runtime_context_construction.py` to the firm test write set of this ticket; the same path remains on `T-IGX-043-A` under canonical merge order **H → A** (posture ownership on 043-A unchanged) |
+| Canonical negative node | `test_scan_flags_a_rogue_agent` — synthetic detector controls plus Tier-2 product enforcement for unauthorized `RuntimeContext` construction |
+| FRZ-OWN-05 mirror classification | `tests/unit/architecture/test_rw_own05_duplicate_mechanisms.py` excludes only `applications/*/docker/runtime-context/**` resolver mirrors from the duplicate-host scan |
+| Out of scope | product fixes for the four censused `RuntimeContext.build` sites; FRZ-BND-05 OP-B promotion; weakening gates |
+
+## 14. Amendment A5 (2026-12-05): PT-Q02 audit fix of the three V4 serving tests
+
+The PT-Q02 audit of 2026-12-04 found three V4 tests red because later strict-host guards made their fixtures stale. A5 adds exactly the two paths below to the test write set. No product file changes and no guard is weakened. The bootstrap test `applications/local_workspace_application/tests/host/test_lkw_production_host_bootstrap.py` is already in the write set.
+
+```
+applications/local_workspace_application/tests/hosting/test_hosted_foreground.py
+testing_support/mcp_ac3_strict_product_memory_test_wiring.py
+```
+
+| Path | Rationale (stale fixture vs. later guard) |
+|---|---|
+| `applications/local_workspace_application/tests/hosting/test_hosted_foreground.py` | `test_hosted_process_launcher_emits_safe_json` selects the beta `inmemory` vector store and configures no OTLP endpoint and no sandbox root; strict host admission and wiring refuse all three. Fixture selects STABLE `qdrant` (only the client connection doubled), a loopback OTLP endpoint and a temporary sandbox root. |
+| `testing_support/mcp_ac3_strict_product_memory_test_wiring.py` | The shared strict PRODUCT memory test wiring seeds durability evidence for the user profile store only; the 043-B guards refuse with `ORG_STORE_NOT_DURABLE` and then `SESSION_STORAGE_NOT_DURABLE`. It additionally seeds restart-reopen evidence for `sqlite.organization_profile` and `sqlite.session_storage`. |
+
+Verification: V4 plus the consumers of the helper. Commits of this amendment go to the branch `af-ptq02-fix` (pull request to `development`), not to `arch-freeze/rw-train`.
+

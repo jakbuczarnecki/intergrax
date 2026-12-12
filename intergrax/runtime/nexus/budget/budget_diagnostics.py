@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, Optional
+from typing import Any
 
 from intergrax.runtime.nexus.tracing.trace_models import DiagnosticPayload
 
@@ -15,10 +15,11 @@ class BudgetExceededDiagV1(DiagnosticPayload):
     """
     Emitted when a runtime budget is exceeded.
     """
+
     run_id: str
     budget_name: str
-    limit: Optional[float]
-    actual: Optional[float]
+    limit: float | None
+    actual: float | None
     enforcement_mode: str
 
     def redact(self) -> BudgetExceededDiagV1:
@@ -38,7 +39,7 @@ class BudgetExceededDiagV1(DiagnosticPayload):
     def schema_version(cls) -> int:
         return 1
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "run_id": self.run_id,
             "budget_name": self.budget_name,

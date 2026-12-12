@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, Optional
+from typing import Any
 
 from intergrax.runtime.nexus.tracing.trace_models import DiagnosticPayload
 
@@ -16,7 +16,7 @@ class RagSummaryDiagV1(DiagnosticPayload):
     used_rag: bool
     chunks_count: int
     context_messages_count: int
-    warning: Optional[str]
+    warning: str | None
 
     def redact(self) -> RagSummaryDiagV1:
         """
@@ -31,7 +31,7 @@ class RagSummaryDiagV1(DiagnosticPayload):
     def schema_id(cls) -> str:
         return "intergrax.diag.rag.summary"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "rag_enabled": self.rag_enabled,
             "used_rag": self.used_rag,

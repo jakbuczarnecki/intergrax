@@ -11,6 +11,7 @@ from __future__ import annotations
 from enum import StrEnum
 
 from intergrax.contracts.governance.history_continuity import ContinuityDenialCode
+from intergrax.utils import attribute_access
 
 
 class ProviderFault(StrEnum):
@@ -62,7 +63,7 @@ def map_transport_exception(exc: BaseException) -> ProviderFault:
     """Map a vendor exception by its type name. This does not import a vendor SDK."""
 
     name = type(exc).__name__
-    status = getattr(exc, "status_code", None)
+    status = attribute_access.optional(exc, "status_code", None)
     if name in {"DeadlineExceeded", "ServiceUnavailable", "InternalServerError"}:
         return ProviderFault.OUTCOME_UNKNOWN
     if name == "HttpResponseError" and status == 412:

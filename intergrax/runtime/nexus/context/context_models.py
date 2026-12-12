@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -21,7 +21,7 @@ __all__ = [
 ]
 
 
-class ContextSourceType(str, Enum):
+class ContextSourceType(str, Enum):  # noqa: UP042
     TASK_MESSAGE = "task_message"
     DEPENDENCY_OUTPUT = "dependency_output"
     SHARED_CONTEXT = "shared_context"
@@ -34,8 +34,8 @@ class ContextProvenance(BaseModel):
 
     source_type: ContextSourceType
     source_id: str
-    agent_id: Optional[str] = None
-    shared_version: Optional[int] = None
+    agent_id: str | None = None
+    shared_version: int | None = None
     schema_version: str = "context_provenance.v1"
 
 
@@ -46,6 +46,6 @@ class PriorOutputRecord(BaseModel):
     agent_id: str
     summary: str
     evidence: str = ""
-    structured_data: Dict[str, Any] = Field(default_factory=dict)
+    structured_data: dict[str, Any] = Field(default_factory=dict)
     provenance: ContextProvenance
     schema_version: str = "prior_output_record.v1"

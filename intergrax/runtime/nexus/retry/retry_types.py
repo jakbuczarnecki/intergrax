@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
 
 
 @dataclass
@@ -14,11 +13,11 @@ class RetryRecord:
     attempt: int
     agent_id: str
     reason: str
-    alternate_agent_id: Optional[str] = None
+    alternate_agent_id: str | None = None
 
 
 @dataclass(frozen=True)
 class RetryDecision:
     should_retry: bool
     reason: str = ""
-    alternate_agent_id: Optional[str] = None
+    alternate_agent_id: str | None = None

@@ -7,6 +7,9 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Callable, Mapping, Sequence
 
+from intergrax.context.budget.degradation import ContextDegradationPolicy, DefaultContextDegradationPolicy
+from intergrax.context.budget.message_token_cost import message_token_cost
+from intergrax.context.budget.plan_degradation import apply_plan_degradation
 from intergrax.context.contracts import (
     ContextAssemblyRequest,
     ContextFragment,
@@ -26,9 +29,11 @@ from intergrax.context.planning import (
     ContextSourceGroup,
     budget_class_for_execution_scope,
 )
-from intergrax.context.budget.degradation import ContextDegradationPolicy, DefaultContextDegradationPolicy
-from intergrax.context.budget.plan_degradation import apply_plan_degradation
-from intergrax.context.session_history import SessionHistorySnapshot, session_history_message_to_chat_message
+from intergrax.context.session_history import (
+    SessionHistoryMessage,
+    SessionHistorySnapshot,
+    session_history_message_to_chat_message,
+)
 from intergrax.llm.messages import ChatMessage
 from intergrax.runtime.context_lifecycle.contracts import (
     ArtifactCompressionTarget,
@@ -143,6 +148,11 @@ def _base_message_content_hashes(messages: Sequence[ChatMessage]) -> tuple[str, 
     return tuple(content_hash_for_text(message.content or "") for message in messages)
 
 
+def _history_message_cost(message: SessionHistoryMessage, count_tokens: Callable[[str], int]) -> int:
+    """Ledger cost of a history message: content plus tool-call payload (EX-D2-05)."""
+    return message_token_cost(session_history_message_to_chat_message(message), count_tokens)
+
+
 def group_session_history_snapshot(
     snapshot: SessionHistorySnapshot,
     *,
@@ -162,7 +172,7 @@ def group_session_history_snapshot(
                     source=ContextFragmentSource.SESSION_HISTORY,
                     source_refs=refs,
                     source_content_hash=_group_content_hash(refs, (message.content_hash,)),
-                    token_estimate=count_tokens(message.content),
+                    token_estimate=_history_message_cost(message, count_tokens),
                     start_sequence=message.sequence,
                     end_sequence=message.sequence,
                     protected=True,
@@ -179,7 +189,7 @@ def group_session_history_snapshot(
                     source=ContextFragmentSource.SESSION_HISTORY,
                     source_refs=refs,
                     source_content_hash=_group_content_hash(refs, (message.content_hash,)),
-                    token_estimate=count_tokens(message.content),
+                    token_estimate=_history_message_cost(message, count_tokens),
                     start_sequence=message.sequence,
                     end_sequence=message.sequence,
                     protected=True,
@@ -192,7 +202,7 @@ def group_session_history_snapshot(
         if message.role == "user":
             turn_refs: list[str] = [message.message_id]
             turn_hashes: list[str] = [message.content_hash]
-            turn_tokens = count_tokens(message.content)
+            turn_tokens = _history_message_cost(message, count_tokens)
             start_sequence = message.sequence
             end_sequence = message.sequence
             index += 1
@@ -218,7 +228,7 @@ def group_session_history_snapshot(
 
                     tool_refs = [current.message_id]
                     tool_hashes = [current.content_hash]
-                    tool_tokens = count_tokens(current.content)
+                    tool_tokens = _history_message_cost(current, count_tokens)
                     tool_start = current.sequence
                     tool_end = current.sequence
                     index += 1
@@ -228,7 +238,7 @@ def group_session_history_snapshot(
                         tool_messages.append(tool_message)
                         tool_refs.append(tool_message.message_id)
                         tool_hashes.append(tool_message.content_hash)
-                        tool_tokens += count_tokens(tool_message.content)
+                        tool_tokens += _history_message_cost(tool_message, count_tokens)
                         tool_end = tool_message.sequence
                         index += 1
                     assistant_msg = session_history_message_to_chat_message(current)
@@ -252,7 +262,7 @@ def group_session_history_snapshot(
                 if current.role == "assistant":
                     turn_refs.append(current.message_id)
                     turn_hashes.append(current.content_hash)
-                    turn_tokens += count_tokens(current.content)
+                    turn_tokens += _history_message_cost(current, count_tokens)
                     end_sequence = current.sequence
                     index += 1
                     continue
@@ -277,7 +287,7 @@ def group_session_history_snapshot(
             if message.tool_calls:
                 tool_refs = [message.message_id]
                 tool_hashes = [message.content_hash]
-                tool_tokens = count_tokens(message.content)
+                tool_tokens = _history_message_cost(message, count_tokens)
                 tool_start = message.sequence
                 tool_end = message.sequence
                 index += 1
@@ -287,7 +297,7 @@ def group_session_history_snapshot(
                     tool_messages.append(tool_message)
                     tool_refs.append(tool_message.message_id)
                     tool_hashes.append(tool_message.content_hash)
-                    tool_tokens += count_tokens(tool_message.content)
+                    tool_tokens += _history_message_cost(tool_message, count_tokens)
                     tool_end = tool_message.sequence
                     index += 1
                 assistant_msg = session_history_message_to_chat_message(message)
@@ -315,7 +325,7 @@ def group_session_history_snapshot(
                     source=ContextFragmentSource.SESSION_HISTORY,
                     source_refs=refs,
                     source_content_hash=_group_content_hash(refs, (message.content_hash,)),
-                    token_estimate=count_tokens(message.content),
+                    token_estimate=_history_message_cost(message, count_tokens),
                     start_sequence=message.sequence,
                     end_sequence=message.sequence,
                     protected=True,
@@ -356,7 +366,7 @@ def _group_base_messages(
         if message.role == "assistant" and message.tool_calls:
             refs = [message.entry_id]
             hashes = [content_hash_for_text(message.content or "")]
-            token_total = count_tokens(message.content or "")
+            token_total = message_token_cost(message, count_tokens)
             start_position = index
             index += 1
             tool_messages: list[ChatMessage] = []
@@ -369,7 +379,7 @@ def _group_base_messages(
                 tool_messages.append(current)
                 refs.append(current.entry_id)
                 hashes.append(content_hash_for_text(current.content or ""))
-                token_total += count_tokens(current.content or "")
+                token_total += message_token_cost(current, count_tokens)
                 index += 1
             incomplete = not _tool_call_group_complete(message, tool_messages)
             refs_tuple = tuple(refs)
@@ -402,7 +412,7 @@ def _group_base_messages(
                     source=ContextFragmentSource.SESSION_HISTORY,
                     source_refs=refs,
                     source_content_hash=_group_content_hash(refs, _base_message_content_hashes([message])),
-                    token_estimate=count_tokens(message.content or ""),
+                    token_estimate=message_token_cost(message, count_tokens),
                     required=True,
                     protected=True,
                     compressible=False,
@@ -446,7 +456,7 @@ def _group_base_messages(
                 source=source,
                 source_refs=refs,
                 source_content_hash=_group_content_hash(refs, _base_message_content_hashes([message])),
-                token_estimate=count_tokens(message.content or ""),
+                token_estimate=message_token_cost(message, count_tokens),
                 required=required,
                 protected=protected,
                 compressible=compressible,
@@ -488,11 +498,7 @@ def _mark_session_groups(
     marked: list[ContextSourceGroup] = []
     for group in session_groups:
         protected = group.protected or group.group_id in recent_tail_ids
-        compressible = (
-            group.group_id in canonical_snapshot_group_ids
-            and not protected
-            and not group.required
-        )
+        compressible = group.group_id in canonical_snapshot_group_ids and not protected and not group.required
         marked.append(
             ContextSourceGroup(
                 group_id=group.group_id,
@@ -582,7 +588,7 @@ class ContextPlanner:
             raise ValueError("execution_scope must be ModelCallExecutionScope")
 
         estimated_total_tokens = sum(
-            self._count_tokens(message.content or "") for message in messages_for_compile
+            message_token_cost(message, self._count_tokens) for message in messages_for_compile
         )
 
         fragment_entry_ids = {message.entry_id for message in fragment_messages}
@@ -596,18 +602,14 @@ class ContextPlanner:
         canonical_snapshot_group_ids: set[str] = set()
         message_id_to_group_id: dict[str, str] = {}
         if session_history is not None:
-            session_groups_raw = list(
-                group_session_history_snapshot(session_history, count_tokens=self._count_tokens)
-            )
+            session_groups_raw = list(group_session_history_snapshot(session_history, count_tokens=self._count_tokens))
             canonical_snapshot_group_ids = {group.group_id for group in session_groups_raw}
             for group in session_groups_raw:
                 for ref in group.source_refs:
                     message_id_to_group_id[ref] = group.group_id
 
         session_token_accum = {group.group_id: 0 for group in session_groups_raw}
-        present_snapshot_refs_by_group_id: dict[str, list[str]] = {
-            group.group_id: [] for group in session_groups_raw
-        }
+        present_snapshot_refs_by_group_id: dict[str, list[str]] = {group.group_id: [] for group in session_groups_raw}
 
         for fragment_message, fragment in zip(fragment_messages, ranked_fragments, strict=True):
             message_index = index_by_entry_id.get(fragment_message.entry_id)
@@ -617,7 +619,7 @@ class ContextPlanner:
                 if fragment.source is ContextFragmentSource.SESSION_HISTORY:
                     raise ContextPlanningError("incomplete_canonical_snapshot_group")
                 raise ContextPlanningError("incomplete_model_input_plan")
-            token_estimate = self._count_tokens(fragment_message.content or "")
+            token_estimate = message_token_cost(fragment_message, self._count_tokens)
 
             if fragment.source is ContextFragmentSource.SESSION_HISTORY:
                 message_id = str(fragment.metadata.get("message_id") or "").strip()
@@ -628,8 +630,7 @@ class ContextPlanner:
                         group_id=group_id,
                         source=fragment.source,
                         source_refs=refs,
-                        source_content_hash=fragment.content_hash
-                        or content_hash_for_text(fragment.content),
+                        source_content_hash=fragment.content_hash or content_hash_for_text(fragment.content),
                         token_estimate=token_estimate,
                         required=fragment.mandatory,
                         protected=fragment.mandatory,
@@ -658,10 +659,7 @@ class ContextPlanner:
                 token_estimate=token_estimate,
                 required=fragment.mandatory or fragment.source in _REQUIRED_SOURCES,
                 protected=fragment.mandatory or fragment.source in _REQUIRED_SOURCES,
-                droppable=(
-                    not fragment.mandatory
-                    and fragment.source in _DROPPABLE_SOURCES
-                ),
+                droppable=(not fragment.mandatory and fragment.source in _DROPPABLE_SOURCES),
                 compressible=False,
                 trim_safe=False,
             )
@@ -752,9 +750,7 @@ class ContextPlanner:
                 canonical_snapshot_group_ids=canonical_snapshot_group_ids,
             )
         }
-        all_groups = [
-            marked_session_by_id.get(group.group_id, group) for group in all_groups
-        ]
+        all_groups = [marked_session_by_id.get(group.group_id, group) for group in all_groups]
         groups_by_id = {group.group_id: group for group in all_groups}
 
         required_ids = tuple(group.group_id for group in all_groups if group.required)
@@ -836,9 +832,7 @@ class ContextPlanner:
         ).hexdigest()
 
         non_target_tokens = sum(
-            groups_by_id[group_id].token_estimate
-            for group_id in selected_set
-            if group_id not in set(target_group_ids)
+            groups_by_id[group_id].token_estimate for group_id in selected_set if group_id not in set(target_group_ids)
         )
         available_target_tokens = resolved_global_budget_tokens - non_target_tokens
         if available_target_tokens <= 0:

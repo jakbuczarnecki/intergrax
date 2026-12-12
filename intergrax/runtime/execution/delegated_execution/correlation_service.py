@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Protocol, runtime_checkable
 
 from intergrax.contracts.delegated_execution_invocation_binding import (
@@ -18,6 +18,7 @@ from intergrax.contracts.delegated_invocation_correlation import (
     DelegatedInvocationCorrelationPersistenceError,
     DelegatedInvocationCorrelationRecord,
     DelegatedInvocationCorrelationStore,
+    require_correlation_tenant_id,
 )
 from intergrax.contracts.execution_identity import ExecutionId, validate_execution_id
 
@@ -29,8 +30,9 @@ class DelegatedInvocationCorrelationLookup(Protocol):
     def load_binding_by_execution_id(
         self,
         execution_id: ExecutionId,
-    ) -> DelegatedExecutionInvocationBinding:
-        ...
+        *,
+        tenant_id: str,
+    ) -> DelegatedExecutionInvocationBinding: ...
 
 
 class DelegatedInvocationCorrelationService(DelegatedInvocationCorrelationLookup):
@@ -51,7 +53,7 @@ class DelegatedInvocationCorrelationService(DelegatedInvocationCorrelationLookup
         *,
         persisted_at: datetime | None = None,
     ) -> None:
-        when = persisted_at or datetime.now(timezone.utc)
+        when = persisted_at or datetime.now(UTC)
         if when.tzinfo is None:
             raise ValueError("persisted_at must be timezone-aware")
         record = DelegatedInvocationCorrelationRecord(
@@ -74,10 +76,13 @@ class DelegatedInvocationCorrelationService(DelegatedInvocationCorrelationLookup
     def load_binding_by_execution_id(
         self,
         execution_id: ExecutionId,
+        *,
+        tenant_id: str,
     ) -> DelegatedExecutionInvocationBinding:
         normalized = validate_execution_id(execution_id)
+        scoped_tenant = require_correlation_tenant_id(tenant_id)
         try:
-            record = self._store.get_by_execution_id(normalized)
+            record = self._store.get_by_execution_id(normalized, tenant_id=scoped_tenant)
         except DelegatedInvocationCorrelationIntegrityError:
             raise
         except Exception as exc:

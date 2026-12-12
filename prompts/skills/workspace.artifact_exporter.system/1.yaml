@@ -1,0 +1,19 @@
+id: workspace.artifact_exporter.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill workspace.artifact_exporter: Export workspace artifacts to durable object storage.
+        Tools of this skill: workspace.export_artifact, storage.put, workspace.list_files. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - workspace
+  description: "Pinned instruction of skill workspace.artifact_exporter"

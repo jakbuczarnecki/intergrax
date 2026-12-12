@@ -420,3 +420,7 @@ Independent exact-SHA audit (GitHub, outside Cursor AI) consumed parent reconcil
 
 **Not granted by this audit:** global `FRZ-* = PASS`, global **TENANT-X** certification, HARNESS-FINAL implementation or closure.
 
+
+## Note (2026-12-12): SCHED-01 row in the stage reconciliation
+
+The original table above shows SCHED-01 as **CLOSED** (independently accepted @ `433ff5fb97262c4bad84ea2a4173dc3711d7aa08`). That wording is not supported at that pin: [`HARNESS_RESIDUAL_SCHED_01_CURRENT_HEAD_RECERTIFICATION.md`](HARNESS_RESIDUAL_SCHED_01_CURRENT_HEAD_RECERTIFICATION.md) still reads READY FOR AUDIT, and the roadmap ledger row for HARNESS-RESIDUAL / SCHED-01 (`PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md`, line 2074) records SCOPED EVIDENCE ONLY with no independent acceptance stamp at the pin. Read the SCHED-01 row as scoped evidence only. The CE-01 status above is not changed by this note.

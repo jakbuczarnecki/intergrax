@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, Optional
+from typing import Any
 
 from intergrax.runtime.nexus.tracing.trace_models import DEFAULT_REDACTED_TEXT, DiagnosticPayload
 
@@ -22,8 +22,8 @@ class WebsearchSummaryDiagV1(DiagnosticPayload):
 
     no_evidence: bool
 
-    error_type: Optional[str]
-    error_message: Optional[str]
+    error_type: str | None
+    error_message: str | None
 
     context_preview_chars: int
     context_preview: str  # limited
@@ -52,7 +52,7 @@ class WebsearchSummaryDiagV1(DiagnosticPayload):
     def schema_id(cls) -> str:
         return "intergrax.diag.websearch.summary"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "enabled": self.enabled,
             "configured": self.configured,

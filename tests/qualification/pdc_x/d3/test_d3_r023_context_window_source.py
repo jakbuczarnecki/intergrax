@@ -14,6 +14,7 @@ import pytest
 from intergrax.llm_adapters.contracts.llm_provider import LLMProvider
 from intergrax.llm_adapters.registry.context_window import resolve_context_window_tokens
 from intergrax.llm_adapters.registry.model_catalog import ModelCatalog, get_model_catalog
+from intergrax.utils.attribute_access import optional
 
 pytestmark = pytest.mark.unit
 
@@ -115,7 +116,7 @@ def _tables() -> list[tuple[str, str, dict[str, int]]]:
     found: list[tuple[str, str, dict[str, int]]] = []
     for path in sorted(_PROVIDERS_DIR.glob("*.py")):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            target = node.targets[0] if isinstance(node, ast.Assign) else getattr(node, "target", None)
+            target = node.targets[0] if isinstance(node, ast.Assign) else optional(node, "target", None)
             if (
                 isinstance(node, (ast.Assign, ast.AnnAssign))
                 and isinstance(target, ast.Name)

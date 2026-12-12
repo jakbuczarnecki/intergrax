@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-import pytest
+from pathlib import Path
 
+import pytest
 from testing_support.research_llm_test_support import configured_research_llm
 
 _RESEARCH_HARNESS_API_KEY = "gate-test-harness-key"
@@ -19,3 +20,11 @@ def _research_harness_api_key(monkeypatch: pytest.MonkeyPatch) -> None:
         "INTERGRAX_DIAGNOSTIC_PROBLEM_LIST_CURSOR_SECRET",
         _DIAGNOSTIC_CURSOR_SECRET,
     )
+
+
+@pytest.fixture(autouse=True)
+def _research_product_vector_settings(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Operator-required settings of the product host, with explicit test values."""
+    monkeypatch.setenv("INTERGRAX_EMBEDDING_PROVIDER", "ollama")
+    monkeypatch.setenv("INTERGRAX_QDRANT_TENANT_ID", "research-test-tenant")
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox"))

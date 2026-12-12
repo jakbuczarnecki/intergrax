@@ -22,6 +22,7 @@ import fastmcp
 import httpx
 import pytest
 from intergrax.tools.exporters.mcp import to_mcp_tools
+from intergrax.utils.attribute_access import optional
 from mcp.shared.version import SUPPORTED_PROTOCOL_VERSIONS
 from mcp.types import LATEST_PROTOCOL_VERSION
 from packaging.version import Version
@@ -134,7 +135,7 @@ def test_acc_05_only_streamable_http_mount_is_published(reference_server: Served
     mounts = {route.path for route in reference_server.app.routes if type(route).__name__ == "Mount"}
     assert mounts == {"/mcp", ""}
     for route in reference_server.app.routes:
-        path = getattr(route, "path", "") or ""
+        path = optional(route, "path", "") or ""
         assert "sse" not in path.lower()
         assert "stdio" not in path.lower()
 
@@ -296,8 +297,8 @@ async def test_acc_08_input_schema_of_run_agent_over_http(reference_server: Serv
     assert set(schema["properties"]) == {"message", "capability", "tenant_id", "user_id", "session_id", "intent"}
     assert schema["properties"]["message"] == {"type": "string"}
     assert schema["properties"]["capability"] == {"type": "string", "default": REFERENCE_CAPABILITY}
-    for optional in ("tenant_id", "user_id", "session_id", "intent"):
-        assert schema["properties"][optional] == {
+    for optional_key in ("tenant_id", "user_id", "session_id", "intent"):
+        assert schema["properties"][optional_key] == {
             "anyOf": [{"type": "string"}, {"type": "null"}],
             "default": None,
         }

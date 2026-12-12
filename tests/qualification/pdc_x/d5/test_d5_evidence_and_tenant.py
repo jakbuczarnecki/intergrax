@@ -175,7 +175,9 @@ def test_r015_scoped_registry_refuses_foreign_tenant_stamp() -> None:
     )
 
     registry = InMemoryOnlineEvaluationRegistry()
-    foreign = TenantOnlineEvaluationObservation(**_observation("x").model_dump(), tenant_id="tenant-b")
+    payload = _observation("x").model_dump()
+    payload["tenant_id"] = "tenant-b"
+    foreign = TenantOnlineEvaluationObservation.model_validate(payload)
     with pytest.raises(OnlineEvaluationTenantBoundaryError):
         TenantScopedOnlineEvaluationRegistry(registry, "tenant-a").append(foreign)
 

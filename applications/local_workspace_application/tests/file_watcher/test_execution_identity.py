@@ -4,22 +4,24 @@
 
 from __future__ import annotations
 
-import json
 import inspect
-
+import json
 from pathlib import Path
 
 import pytest
+from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
+    terminal_task_result_exposure_no_decision_gate,
+)
 from pydantic import ValidationError
 
+from local_workspace_application.background_ingest.contracts import (
+    background_ingest_idempotency_key,
+)
 from local_workspace_application.background_ingest.handler import (
     _runtime_result_output,
 )
 from local_workspace_application.background_ingest.worker_handler import (
     BackgroundIngestWorkerOutput,
-)
-from local_workspace_application.background_ingest.contracts import (
-    background_ingest_idempotency_key,
 )
 from local_workspace_application.file_watcher.batching import (
     build_file_watcher_ingest_job,
@@ -61,9 +63,7 @@ def test_runtime_enqueued_cycle_exposes_broker_run_id_and_idempotency_key(
 ) -> None:
     path = str(tmp_path / "doc.txt")
     snap = FileSnapshot(path=path, size_bytes=1, modified_time_ns=1)
-    batch = build_incremental_file_change_batch(
-        (FileChange(path=path, kind="created", current=snap),)
-    )
+    batch = build_incremental_file_change_batch((FileChange(path=path, kind="created", current=snap),))
     job = build_file_watcher_ingest_job(
         batch,
         tenant_id="tenant-a",
@@ -117,9 +117,9 @@ def test_validate_enqueue_evidence_rejects_mismatched_change_token(
 ) -> None:
     watcher = _sample_enqueued_record()
     other_path = str((tmp_path / "other.txt").resolve())
-    other_token = file_change_token(
-        (FileSnapshot(path=other_path, size_bytes=2, modified_time_ns=2),)
-    ) or "sha256:" + ("b" * 64)
+    other_token = file_change_token((FileSnapshot(path=other_path, size_bytes=2, modified_time_ns=2),)) or "sha256:" + (
+        "b" * 64
+    )
     with pytest.raises(ValueError, match="change_token_mismatch"):
         validate_file_watcher_enqueue_evidence(
             watcher,
@@ -177,7 +177,8 @@ def test_worker_output_has_no_runtime_identity_transport_fields() -> None:
 
 
 def test_handler_queue_payload_excludes_execution_identity_block() -> None:
-    from intergrax.runtime.task.task import TaskResult as RuntimeTaskResult, TaskState
+    from intergrax.runtime.task.task import TaskResult as RuntimeTaskResult
+    from intergrax.runtime.task.task import TaskState
 
     job = _sample_job(change_token=_SAMPLE_CHANGE_TOKEN)
     request = _sample_request(job)
@@ -185,11 +186,10 @@ def test_handler_queue_payload_excludes_execution_identity_block() -> None:
         task_id="task_runtime_1",
         run_id="run_runtime_1",
         state=TaskState.COMPLETED,
+        authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
         answer="indexed",
         agent_id="local_indexer",
         metadata={},
     )
-    payload = json.loads(
-        _runtime_result_output(runtime_result, request=request, job=job).decode("utf-8")
-    )
+    payload = json.loads(_runtime_result_output(runtime_result, request=request, job=job).decode("utf-8"))
     assert "execution_identity" not in payload

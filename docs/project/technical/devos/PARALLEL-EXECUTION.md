@@ -1,27 +1,38 @@
-# Parallel agent execution (no PostgreSQL lease)
+# Parallel agent execution
 
-InterGRAX uses **procedural fencing** and git worktrees — not a gateway PostgreSQL lease.
+Summary. Full description: [AGENT-OPERATING-LAYER.md, sections 3 and 5](./AGENT-OPERATING-LAYER.md#3-skills-and-subagents).
+
+Intergrax uses procedural fencing, typed subagents and git worktrees. There is no database lease.
 
 ## Rules
 
-1. **One ticket = one executor = one worktree** (branch `feat/T-IGX-NN-x`).
-2. Second agent on the same ticket → STOP; record `Lease holder:` in ticket or use advisory `ticket_lock.py`.
-3. Commit rights are `may_commit` in [`role_registry.yaml`](../../../../governance/agent-control-plane/role_registry.yaml). The implementer may commit on its own worktree branch with `Ref:`. The orchestrator does not commit, merge, push, or open a PR. No subagent closes a batch or declares G6 PASS. The parent reviews `DONE` against git. `igx_gov ticket` is a verification command, not a commit, and it does not grant the orchestrator `may_commit`.
+1. One package = one executor = one worktree. Skill: `/igx-worktree`.
+2. A second agent on the same package stops; coordinate through the orchestrator's plan.
+3. Commit rights are `may_commit` in [`role_registry.yaml`](../../../../governance/agent-control-plane/role_registry.yaml). The
+   implementer commits on its own branch. The orchestrator does not commit or integrate branches; it may push a
+   committed subagent branch, open the PR, and merge only via `igx_gov merge` (`may_merge: guarded`). No subagent closes a
+   batch or declares G6 PASS. The parent checks `DONE` against git.
+4. Every ready independent package starts at once, one `igx-implementer` each: while the resource probes pass; resources are >= 3 GB free RAM per concurrent pytest, >= 12 GiB free disk per new worktree and <= 10 pytest machine-wide (core). Serialize only on a real dependency or a shared file. The orchestrating session does not implement packages (`/igx-autonomy`, Parallelism).
 
 ## Decision tree
 
 | Need | Mechanism |
 |------|-----------|
-| Read-only search | `explore` / `igx-researcher` (max 2–3 parallel); `generalPurpose` is denied by the Cursor `subagentStart` hook |
-| Isolated code tries | `best-of-n-runner` or new worktree |
-| Single change set | One implementer in ticket scope |
+| Read-only search | native `Explore` (cap: `role_registry.yaml`); `general-purpose` is denied |
+| Isolated code change | `igx-implementer` (isolation `worktree`, parallel while the probes pass; scheduling: `/igx-autonomy`) |
+| Single change set | One implementer within its declared write set; a session given one change implements it itself |
+| Review of an elevated PR | `igx_gov review-run` (headless, independent); `igx-reviewer` is a Cursor integrator gate only |
 
-## Worktree bootstrap
+## Worktrees
 
-See [`governance/workflows/WORKTREES.md`](../../../../governance/workflows/WORKTREES.md) and `scripts/governance/worktree/new-worktree.ps1`.
+- The single checkout on `development` is the default delivery surface; a worktree is opt-in (parallel implementer, named
+  plan slug, or an explicit Operator request).
+- Layout: `<parent-of-main-checkout>/_wt/<repo-name>/<slug>`, for example `D:/Projekty/_wt/intergrax/<slug>`. Slug:
+  lowercase `[a-z0-9-]`, at most 24 characters. Never inside the repository, `.tmp/` or `.claude/worktrees/`.
+- Create with `uv run python scripts/cursor/igx_worktree_layout.py suggest-add --slug <slug> ...`, then
+  `git worktree add -b <branch> <path> <base>` (or `--detach <sha>`).
+  `scripts/governance/worktree/new-worktree.ps1 -TicketId <id>` does both: path `<parent>/_wt/<repo>/<slug>`, branch `igx/<slug>`, base `origin/development`.
+- Never alter another worktree or the main checkout. Remove your own with `git worktree remove` and `git worktree prune`.
+- After creating one: `uv sync`, then `igx_gov bootstrap` and `igx_gov doctor`.
 
-After create: `uv sync`, `igx_gov bootstrap`, `igx_gov doctor`.
-
-## Skill
-
- `@igx-devos-parallel-orchestration`
+See [`governance/workflows/WORKTREES.md`](../../../../governance/workflows/WORKTREES.md) and the `igx-worktree` skill.

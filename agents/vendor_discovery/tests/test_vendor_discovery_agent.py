@@ -2,17 +2,14 @@
 
 from __future__ import annotations
 
-import json
-
 import pytest
-
-from vendor_discovery.vendor_discovery_agent import VendorDiscoveryAgent
-from vendor_discovery.contract import build_agent_contract
-from vendor_discovery.schemas.output import VendorDiscoveryOutput
-from vendor_discovery.steps.domain import build_stub_vendor_discovery_output
 from intergrax.contracts.agent_run import AgentRunRequest, RequestIdentity
 from intergrax.contracts.agent_run_enums import AgentRunStatus
-from testing_support.builder import canonical_execution_identity_scope
+from intergrax.dev_support.execution_identity_scope import canonical_agent_run_smoke_scope
+
+from vendor_discovery.contract import build_agent_contract
+from vendor_discovery.steps.domain import build_stub_vendor_discovery_output
+from vendor_discovery.vendor_discovery_agent import VendorDiscoveryAgent
 
 
 @pytest.mark.unit
@@ -36,7 +33,7 @@ def test_contract_declares_canon_capabilities() -> None:
 async def test_vendor_discovery_agent_typed_run_smoke() -> None:
     agent = VendorDiscoveryAgent()
     contract = build_agent_contract()
-    with canonical_execution_identity_scope("agent-smoke"):
+    with canonical_agent_run_smoke_scope("agent-smoke", tenant_id="t1", principal_id="u1"):
         result = await agent.run(
             AgentRunRequest(
                 input="need CRM vendor",

@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 import hashlib
-from typing import Sequence
+from collections.abc import Sequence
 
 import numpy as np
 import pytest
-
+from intergrax.integrations.providers.vector_store.inmemory.rag_store import InMemoryVectorStore
+from intergrax.integrations.registry.catalog_manifests import INMEMORY
+from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.knowledge.contracts import KnowledgeDocument
 from intergrax.knowledge.contracts.document import RESERVED_METADATA_KEYS
-
-from intergrax.integrations.providers.vector_store.inmemory.rag_store import InMemoryVectorStore
 from intergrax.rag.bootstrap.hierarchical_bootstrap import profile_uses_hierarchical_index
 from intergrax.rag.document_splitters.contracts.chunk_metadata_key import ChunkMetadataKey
 from intergrax.rag.document_splitters.strategies.parent_child_chunking_strategy import (
@@ -40,7 +40,9 @@ class _InlineSplitter:
     def __init__(self, strategy: ParentChildChunkingStrategy) -> None:
         self._strategy = strategy
 
-    def split_documents(self, docs: Sequence[KnowledgeDocument], strategy_id: str | None = None) -> Sequence[KnowledgeDocument]:
+    def split_documents(
+        self, docs: Sequence[KnowledgeDocument], strategy_id: str | None = None
+    ) -> Sequence[KnowledgeDocument]:
         del strategy_id
         return self._strategy.chunk(docs)
 
@@ -94,19 +96,13 @@ def test_dual_index_strategy_uses_native_embedding_for_main_and_toc() -> None:
         ["chunk-a", "chunk-b"],
         ["Section A", "Section B"],
     ]
-    assert all(
-        isinstance(document, KnowledgeDocument)
-        for call in embedding.calls
-        for document in call
-    )
+    assert all(isinstance(document, KnowledgeDocument) for call in embedding.calls for document in call)
     toc_documents = embedding.calls[1]
     assert toc_documents[0].identity.parent_document_id == "chunk-a"
     assert toc_documents[0].identity.root_document_id == "root-a"
     assert toc_documents[0].scope.tenant_id == "tenant-a"
     assert toc_documents[0].content == "Section A"
-    assert toc_documents[0].provenance.content_hash == hashlib.sha256(
-        b"Section A"
-    ).hexdigest()
+    assert toc_documents[0].provenance.content_hash == hashlib.sha256(b"Section A").hexdigest()
     assert toc_documents[0].metadata[ChunkMetadataKey.SECTION.value] == "Section A"
     assert toc_documents[0].metadata[ChunkMetadataKey.PARENT_CHUNK_ID.value] == "chunk-a"
     assert RESERVED_METADATA_KEYS.isdisjoint(toc_documents[0].metadata)
@@ -156,9 +152,7 @@ def test_dual_index_strategy_rejects_invalid_main_embeddings_before_any_store() 
             vectorstore=main_store,
         )
 
-    assert [[document.content for document in call] for call in embedding.calls] == [
-        ["chunk-a", "chunk-b"]
-    ]
+    assert [[document.content for document in call] for call in embedding.calls] == [["chunk-a", "chunk-b"]]
     assert main_store.calls == []
     assert toc_store.calls == []
 
@@ -215,10 +209,10 @@ def test_dual_index_strategy_rejects_invalid_toc_embeddings_after_main_store() -
         ["chunk-a", "chunk-b"],
         ["Section A", "Section B"],
     ]
-    assert [
-        [record.document.content for record in call["records"]]
-        for call in main_store.calls
-    ] == [["chunk-a"], ["chunk-b"]]
+    assert [[record.document.content for record in call["records"]] for call in main_store.calls] == [
+        ["chunk-a"],
+        ["chunk-b"],
+    ]
     assert toc_store.calls == []
 
 
@@ -328,6 +322,11 @@ def test_rag_stack_wires_toc_store_when_hierarchical_enabled() -> None:
     stack = create_default_rag_stack(
         profile=profile,
         tenant_id="hierarchical-test",
+        integration_profile=IntegrationProfile(
+            vector_store=INMEMORY,
+            options={INMEMORY.slug: {"tenant_id": "hierarchical-test"}},
+        ),
+        embedding_manager=build_fake_embedding_manager(),
     )
     assert stack.toc_vectorstore_manager is not None
     assert stack.toc_vectorstore_manager is not stack.vectorstore_manager

@@ -13,7 +13,7 @@ from typing import Final
 from intergrax.contracts.migrations.registry import CONTRACT_SCHEMA_REGISTRY
 from intergrax.runtime.events.payload_registry import list_registered_payload_schema_ids
 from intergrax.runtime.schema.registry import RUNTIME_SCHEMA_REGISTRY
-
+from testing_support.relocated_application_modules import RELOCATED_APPLICATION_MODULES, python_files
 from tests.qualification.compat_x._compat_x_ast_signals import (
     build_compatibility_candidate_context,
     class_has_schema_version_field,
@@ -54,6 +54,7 @@ _DISCOVERY_ROOT_REL_PATHS: Final[tuple[str, ...]] = (
     "intergrax/proof_data",
     "intergrax/compat",
     "intergrax/applications",
+    *RELOCATED_APPLICATION_MODULES,
     "applications/contracts",
 )
 
@@ -199,7 +200,6 @@ def _ast_candidates_for_module(module_path: str, source: str) -> list[DiscoveryC
             )
         )
     for signal in extract_class_version_fields(module_path, tree):
-        version = signal.version_literal or "unknown"
         identity = f"class.field:{module_path}:{signal.class_name}:{signal.field_name}"
         version_source = f"{module_path}:{signal.class_name}.{signal.field_name}"
         if signal.resolved_via_constant is not None:
@@ -222,7 +222,10 @@ def _ast_candidates_for_module(module_path: str, source: str) -> list[DiscoveryC
         identity = f"wire:{module_path}:{class_part}:{signal.call_name}:{wire_index}"
         found.append(
             _candidate(
-                candidate_id=f"wire.{module_path.replace('/', '.')}::{class_part}.{signal.call_name}:{signal.lineno}:{wire_index}",
+                candidate_id=(
+                    f"wire.{module_path.replace('/', '.')}::{class_part}."
+                    f"{signal.call_name}:{signal.lineno}:{wire_index}"
+                ),
                 path=module_path,
                 discovery_kind="wire.persistence",
                 discovered_signal=signal.signal,
@@ -234,10 +237,7 @@ def _ast_candidates_for_module(module_path: str, source: str) -> list[DiscoveryC
         if signal.class_name and not class_has_schema_version_field(tree, signal.class_name):
             if _persisted_boundary_without_version(module_path, source, signal.class_name):
                 _append_persisted_defect(found, module_path, signal.class_name, source)
-        elif (
-            signal.call_name == "model_dump"
-            and _persisted_boundary_without_version(module_path, source, "")
-        ):
+        elif signal.call_name == "model_dump" and _persisted_boundary_without_version(module_path, source, ""):
             for class_name in _unversioned_model_classes(tree):
                 _append_persisted_defect(found, module_path, class_name, source)
     _ast_candidates_public_exports(module_path, tree, found)
@@ -386,7 +386,7 @@ def static_version_resolution_metrics() -> tuple[int, int]:
         root = _REPO_ROOT / rel_root
         if not root.exists():
             continue
-        for path in root.rglob("*.py"):
+        for path in python_files(root):
             if not _is_candidate_file(path):
                 continue
             module_path = _normalize_repo_path(path)
@@ -418,7 +418,7 @@ def discover_ast_candidates_from_repo() -> list[DiscoveryCandidate]:
         root = _REPO_ROOT / rel_root
         if not root.exists():
             continue
-        for path in root.rglob("*.py"):
+        for path in python_files(root):
             if not _is_candidate_file(path):
                 continue
             module_path = _normalize_repo_path(path)
@@ -507,7 +507,9 @@ def _semantic_surface_from_candidate(candidate: DiscoveryCandidate) -> Discovere
 def _merge_surface(existing: DiscoveredCompatSurface, candidate: DiscoveryCandidate) -> DiscoveredCompatSurface:
     kinds = tuple(sorted(set((*existing.evidence_kinds, candidate.discovery_kind))))
     version = existing.current_version
-    if candidate.current_version and (version in {"unknown", "MISSING"} or candidate.discovery_kind.startswith("registry")):
+    if candidate.current_version and (
+        version in {"unknown", "MISSING"} or candidate.discovery_kind.startswith("registry")
+    ):
         version = candidate.current_version
     return DiscoveredCompatSurface(
         surface_id=existing.surface_id,

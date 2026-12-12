@@ -5,7 +5,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
 from intergrax.integrations._shared.p2.configs import HttpIntegrationConfig
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
@@ -29,12 +30,14 @@ def open_milvus_client(config: HttpIntegrationConfig) -> Any:
 def open_milvus_rag_store(
     config: HttpIntegrationConfig,
     *,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
 ) -> Any:
     from intergrax.integrations.providers.vector_store.milvus.rag_store import MilvusConfig, MilvusVectorStore
 
-    resolved_client = client if client is not None else (client_factory() if client_factory else open_milvus_client(config))
+    resolved_client = client
+    if resolved_client is None:
+        resolved_client = client_factory() if client_factory else open_milvus_client(config)
     rag_cfg = MilvusConfig(collection_name=config.collection, tenant_id=config.tenant_id)
     return MilvusVectorStore(rag_cfg, client=resolved_client)
 
@@ -42,12 +45,15 @@ def open_milvus_rag_store(
 def open_milvus_vector_store(
     config: HttpIntegrationConfig,
     *,
-    implementation: Optional[VectorStore] = None,
-    store: Optional[VectorStore] = None,
-    store_factory: Optional[Callable[[], VectorStore]] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    implementation: VectorStore | None = None,
+    store: VectorStore | None = None,
+    store_factory: Callable[[], VectorStore] | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
 ) -> VectorStore:
+    injected = implementation is not None or store is not None or store_factory is not None
+    if injected and (client is not None or client_factory is not None):
+        raise IntegrationConfigurationError("Milvus client open cannot yield an injected vector store")
     if implementation is not None:
         return implementation
     if store is not None:

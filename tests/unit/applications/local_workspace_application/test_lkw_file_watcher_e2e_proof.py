@@ -11,7 +11,6 @@ import sys
 import tempfile
 from pathlib import Path
 from typing import Any
-from unittest.mock import patch
 
 import pytest
 import yaml
@@ -112,9 +111,7 @@ def _read(path: Path) -> str:
 
 
 def _load_proof_module() -> Any:
-    spec = importlib.util.spec_from_file_location(
-        "lkw_file_watcher_e2e_proof", _PROOF_SCRIPT
-    )
+    spec = importlib.util.spec_from_file_location("lkw_file_watcher_e2e_proof", _PROOF_SCRIPT)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
@@ -136,9 +133,7 @@ def _sample_workload_evidence(proof: Any, **overrides: Any) -> Any:
     values: dict[str, Any] = {
         "marker": "LKW_FILE_WATCHER_E2E_20260719T120000Z_ab12cd34",
         "proof_filename": "lkw_file_watcher_e2e_20260719T120000Z_ab12cd34.txt",
-        "container_source_path": (
-            "/data/user_docs/lkw_file_watcher_e2e_20260719T120000Z_ab12cd34.txt"
-        ),
+        "container_source_path": ("/data/user_docs/lkw_file_watcher_e2e_20260719T120000Z_ab12cd34.txt"),
         "watcher_checkpoint_ready": True,
         "embedding_warmup_completed": True,
         "task_count_before_file": 1,
@@ -154,6 +149,10 @@ def _sample_workload_evidence(proof: Any, **overrides: Any) -> Any:
         "source_file_modified_after_index": False,
         "restart_mode": "non_destructive",
         "volumes_removed": False,
+        "message_bus_task_id": "watcher-task-1",
+        "change_token": "watcher-change-token-1",
+        "broker_run_id": "watcher-idempotency-key-1",
+        "idempotency_key": "watcher-idempotency-key-1",
     }
     values.update(overrides)
     return proof.FileWatcherE2EWorkloadEvidence(**values)
@@ -339,16 +338,12 @@ def test_search_diagnostic_parsing_success_and_rejection() -> None:
         }
     }
     evidence_diagnostics = proof.extract_search_diagnostics(evidence_only)
-    assert proof.search_attempt_succeeded(
-        evidence_diagnostics, expected_source_path=expected
-    )
+    assert proof.search_attempt_succeeded(evidence_diagnostics, expected_source_path=expected)
 
 
 def test_embedding_readiness_probe_code_uses_production_pipeline() -> None:
     proof = _load_proof_module()
-    code = proof.build_embedding_readiness_probe_code(
-        probe_text="LKW_FILE_WATCHER_E2E_EMBEDDING_READINESS"
-    )
+    code = proof.build_embedding_readiness_probe_code(probe_text="LKW_FILE_WATCHER_E2E_EMBEDDING_READINESS")
     assert "create_default_embedding_pipeline" in code
     assert "embedding_profile_from_env" in code
     assert "embed_texts" in code
@@ -412,7 +407,7 @@ def test_embedding_readiness_does_not_call_retrieval(
 
 
 def test_embedding_readiness_failure_contract() -> None:
-    proof = _load_proof_module()
+    _load_proof_module()
     assert "embedding_readiness_failed" in _read(_PROOF_SCRIPT)
     assert "run_persistence_embedding_warmup" not in _read(_PROOF_SCRIPT)
     assert "run_embedding_warmup" not in _read(_PROOF_SCRIPT)
@@ -464,9 +459,7 @@ def test_proof_document_generation() -> None:
         assert document.host_path.exists()
         content = document.host_path.read_text(encoding="utf-8")
         assert document.marker in content
-        assert document.container_source_path == (
-            f"/data/user_docs/{document.filename}"
-        )
+        assert document.container_source_path == (f"/data/user_docs/{document.filename}")
         assert "after" in content.lower()
         assert "manual" in content.lower()
 
@@ -520,9 +513,7 @@ def test_restart_command_targets() -> None:
 def test_bat_runner_ordering_and_services() -> None:
     text = _read(_PROOF_BAT)
     reset_idx = text.lower().index("resetting dedicated watcher proof checkpoint state")
-    materialize_idx = text.lower().index(
-        "materializing minimal runtime context for local_workspace_application"
-    )
+    materialize_idx = text.lower().index("materializing minimal runtime context for local_workspace_application")
     validate_idx = text.lower().index("validating docker compose merge")
     start_idx = text.lower().index("starting watcher e2e proof stack")
     health_idx = text.lower().index("waiting for lkw health")
@@ -575,16 +566,13 @@ def test_bat_runner_materializes_runtime_context_before_compose() -> None:
     assert pushd_idx < source_roots_idx < materialize_idx
     assert "source_import_context=ready" in text
     assert "failure_reason=source_import_context_failed" in text
-    assert '--format windows-path-list' in text
+    assert "--format windows-path-list" in text
     compose_config_idx = text.lower().index("validating docker compose merge")
     compose_up_idx = text.lower().index("starting watcher e2e proof stack")
     ownership_idx = text.index('set "LKW_COMPOSE_OWNERSHIP_ENTERED=true"')
     assert materialize_idx < compose_config_idx < compose_up_idx < ownership_idx
     assert "--application local_workspace_application" in text
-    assert (
-        "--context-dir applications/local_workspace_application/docker/runtime-context"
-        in text
-    )
+    assert "--context-dir applications/local_workspace_application/docker/runtime-context" in text
     assert "--materialize-only" in text
     assert "runtime_context_materialization=PASS" in text
     assert "runtime_context_materialization_failed" in text
@@ -605,56 +593,32 @@ def test_bat_runner_materialization_failure_gates_compose() -> None:
 def test_bat_runner_materialization_remains_sync_capable() -> None:
     text = _read(_PROOF_BAT)
     materialize_line = next(
-        line
-        for line in text.splitlines()
-        if "build_application_image.py" in line and "uv run" in line
+        line for line in text.splitlines() if "build_application_image.py" in line and "uv run" in line
     )
     assert "--materialize-only" in materialize_line
     assert "--no-sync" not in materialize_line
-    assert materialize_line.strip().startswith(
-        "uv run python scripts/build/build_application_image.py"
-    )
+    assert materialize_line.strip().startswith("uv run python scripts/build/build_application_image.py")
 
 
 def test_bat_runner_workload_uses_no_sync() -> None:
     text = _read(_PROOF_BAT)
     assert 'set "PROOF=%SCRIPT_DIR%run-lkw-file-watcher-e2e-proof.py"' in text
-    workload_line = next(
-        line
-        for line in text.splitlines()
-        if 'python "%PROOF%"' in line and "uv run" in line
-    )
-    assert (
-        "uv run --no-sync --project applications/local_workspace_application"
-        in workload_line
-    )
+    workload_line = next(line for line in text.splitlines() if 'python "%PROOF%"' in line and "uv run" in line)
+    assert "uv run --no-sync --project applications/local_workspace_application" in workload_line
 
 
 def test_bat_runner_teardown_uses_no_sync() -> None:
     text = _read(_PROOF_BAT)
-    assert (
-        'set "LIFECYCLE=%SCRIPT_DIR%lkw_proof_compose_lifecycle.py"' in text
-    )
-    teardown_line = next(
-        line
-        for line in text.splitlines()
-        if 'python "%LIFECYCLE%"' in line and "teardown" in line
-    )
-    assert (
-        "uv run --no-sync --project applications/local_workspace_application"
-        in teardown_line
-    )
+    assert 'set "LIFECYCLE=%SCRIPT_DIR%lkw_proof_compose_lifecycle.py"' in text
+    teardown_line = next(line for line in text.splitlines() if 'python "%LIFECYCLE%"' in line and "teardown" in line)
+    assert "uv run --no-sync --project applications/local_workspace_application" in teardown_line
 
 
 def test_bat_runner_exactly_two_no_sync_boundaries() -> None:
     text = _read(_PROOF_BAT)
     no_sync_lines = [line for line in text.splitlines() if "--no-sync" in line]
     assert len(no_sync_lines) == 2
-    assert all(
-        "uv run --no-sync --project applications/local_workspace_application"
-        in line
-        for line in no_sync_lines
-    )
+    assert all("uv run --no-sync --project applications/local_workspace_application" in line for line in no_sync_lines)
     materialize_block_end = text.index("runtime_context_materialization=PASS")
     assert "--no-sync" not in text[:materialize_block_end]
 
@@ -676,15 +640,9 @@ def test_pass_output_fields() -> None:
     )
     for field in _REQUIRED_PASS_FIELDS:
         assert field in evidence
-    assert evidence["watcher_restored_after_restart"] is (
-        workload.watcher_restored_after_restart
-    )
-    assert evidence["source_file_modified_after_index"] is (
-        workload.source_file_modified_after_index
-    )
-    assert evidence["embedding_warmup_completed"] is (
-        workload.embedding_warmup_completed
-    )
+    assert evidence["watcher_restored_after_restart"] is (workload.watcher_restored_after_restart)
+    assert evidence["source_file_modified_after_index"] is (workload.source_file_modified_after_index)
+    assert evidence["embedding_warmup_completed"] is (workload.embedding_warmup_completed)
     assert evidence["reviewer_rerun_required"] is workload.reviewer_rerun_required
     assert evidence["proof_receipt_recorded"] is True
     assert evidence["proof_receipt_verified"] is True
@@ -714,28 +672,13 @@ def test_pass_evidence_maps_typed_workload_object() -> None:
         mongo_express_url="http://127.0.0.1:8086",
     )
     assert measured["watcher_checkpoint_ready"] is workload.watcher_checkpoint_ready
-    assert (
-        measured["watcher_restored_after_restart"]
-        is workload.watcher_restored_after_restart
-    )
+    assert measured["watcher_restored_after_restart"] is workload.watcher_restored_after_restart
     assert measured["task_topic_increased"] is workload.task_topic_increased
-    assert (
-        measured["source_ref_found_before_restart"]
-        is workload.source_ref_found_before_restart
-    )
-    assert (
-        measured["source_file_modified_after_index"]
-        is workload.source_file_modified_after_index
-    )
+    assert measured["source_ref_found_before_restart"] is workload.source_ref_found_before_restart
+    assert measured["source_file_modified_after_index"] is workload.source_file_modified_after_index
     assert measured["reindexed_after_restart"] is workload.reindexed_after_restart
-    assert (
-        measured["duplicate_enqueue_after_restart"]
-        is workload.duplicate_enqueue_after_restart
-    )
-    assert (
-        measured["source_ref_found_after_restart"]
-        is workload.source_ref_found_after_restart
-    )
+    assert measured["duplicate_enqueue_after_restart"] is workload.duplicate_enqueue_after_restart
+    assert measured["source_ref_found_after_restart"] is workload.source_ref_found_after_restart
     assert measured["embedding_warmup_completed"] is workload.embedding_warmup_completed
     assert measured["reviewer_rerun_required"] is workload.reviewer_rerun_required
 
@@ -836,40 +779,12 @@ def test_sidecar_result_proves_checkpoint_restore() -> None:
     }
     assert proof.sidecar_result_proves_checkpoint_restore(valid) is True
     assert proof.sidecar_result_proves_checkpoint_restore(None) is False
-    assert (
-        proof.sidecar_result_proves_checkpoint_restore(
-            {**valid, "restored_from_checkpoint": False}
-        )
-        is False
-    )
-    assert (
-        proof.sidecar_result_proves_checkpoint_restore(
-            {**valid, "exit_kind": "startup_failed"}
-        )
-        is False
-    )
-    assert (
-        proof.sidecar_result_proves_checkpoint_restore(
-            {**valid, "exit_kind": "checkpoint_failed"}
-        )
-        is False
-    )
-    assert (
-        proof.sidecar_result_proves_checkpoint_restore({**valid, "exit_code": 1})
-        is False
-    )
-    assert (
-        proof.sidecar_result_proves_checkpoint_restore(
-            {**valid, "final_checkpoint_saved": False}
-        )
-        is False
-    )
-    assert (
-        proof.sidecar_result_proves_checkpoint_restore(
-            {**valid, "error_id": "checkpoint_failed"}
-        )
-        is False
-    )
+    assert proof.sidecar_result_proves_checkpoint_restore({**valid, "restored_from_checkpoint": False}) is False
+    assert proof.sidecar_result_proves_checkpoint_restore({**valid, "exit_kind": "startup_failed"}) is False
+    assert proof.sidecar_result_proves_checkpoint_restore({**valid, "exit_kind": "checkpoint_failed"}) is False
+    assert proof.sidecar_result_proves_checkpoint_restore({**valid, "exit_code": 1}) is False
+    assert proof.sidecar_result_proves_checkpoint_restore({**valid, "final_checkpoint_saved": False}) is False
+    assert proof.sidecar_result_proves_checkpoint_restore({**valid, "error_id": "checkpoint_failed"}) is False
 
 
 def test_watcher_evidence_compose_commands() -> None:

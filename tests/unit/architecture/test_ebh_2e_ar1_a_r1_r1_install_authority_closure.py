@@ -4,12 +4,10 @@
 
 from __future__ import annotations
 
-import ast
 import sys
 from pathlib import Path
 
 import pytest
-
 from intergrax.agent_distribution.admin_models import InstallAgentRequest
 from intergrax.agent_distribution.agent_contract_authority import (
     AgentPackageContractAuthorityService,
@@ -26,13 +24,15 @@ from intergrax.agent_distribution.contract_metadata_parity import (
 from intergrax.agent_distribution.identity import AgentPackageIdentity
 from intergrax.agent_distribution.installation import InstallationState
 from intergrax.agent_distribution.stores import AgentArtifactMetadataStore
-from intergrax.applications._shared import agent_certification_wiring
-from intergrax.applications._shared import capability_graph_deploy_gate
-from intergrax.applications._shared import health_score_wiring
-from intergrax.applications._shared import package_wiring
+from intergrax.applications._shared import (
+    agent_certification_wiring,
+    capability_graph_deploy_gate,
+    package_wiring,
+)
 from intergrax.applications._shared.roster_agent_contract_authority import (
     RosterAgentContractAuthority,
 )
+from intergrax.utils.attribute_access import optional as optional_attr
 from testing_support.agent_distribution.agent_platform_admin_qualification_harness import (
     QUALIFICATION_ENVIRONMENT_ID,
     QUALIFICATION_PACKAGE_DIGEST,
@@ -66,17 +66,12 @@ def _declared_contract(contract) -> AgentPackageContractDeclaration:
     return AgentPackageContractDeclaration(
         contract_id=contract.id,
         contract_version=contract.version,
-        capabilities=tuple(
-            item.id if hasattr(item, "id") else str(item)
-            for item in contract.capabilities
-        ),
-        skill_ids=tuple(
-            skill.skill_id for skill in contract.skills if skill.skill_id
-        ),
+        capabilities=tuple(item.id if hasattr(item, "id") else str(item) for item in contract.capabilities),
+        skill_ids=tuple(skill.skill_id for skill in contract.skills if skill.skill_id),
         tool_ids=tuple(
             tool.tool_id
-            for tool in getattr(contract, "allowed_tools", ())
-            if getattr(tool, "tool_id", None)
+            for tool in optional_attr(contract, "allowed_tools", ())
+            if optional_attr(tool, "tool_id", None)
         ),
     )
 
@@ -127,9 +122,7 @@ def test_install_invalid_authority_leaves_slot_unchanged() -> None:
         dependencies=(),
         declared_contracts=(_declared_contract(contract),),
     )
-    with pytest.raises(
-        (PackageAgentContractAuthorityError, AgentContractMetadataParityError)
-    ):
+    with pytest.raises((PackageAgentContractAuthorityError, AgentContractMetadataParityError)):
         stack.service.install_agent(
             application_id="app-a",
             application_environment_id=QUALIFICATION_ENVIRONMENT_ID,
@@ -176,15 +169,11 @@ def test_install_authority_persist_failure_does_not_activate() -> None:
         def persist_package_contract_authority(self, record):
             raise PackageAgentContractAuthorityError("simulated persistence failure")
 
-    stack.service._artifact_metadata_store = _FailingArtifactStore(
-        stack.service._artifact_metadata_store
-    )
+    stack.service._artifact_metadata_store = _FailingArtifactStore(stack.service._artifact_metadata_store)
     stack.service._package_contract_authority_service = AgentPackageContractAuthorityService(
         stack.service._artifact_metadata_store
     )
-    request = qualification_install_request().model_copy(
-        update={"package_contract_authority": (record,)}
-    )
+    request = qualification_install_request().model_copy(update={"package_contract_authority": (record,)})
     with pytest.raises(PackageAgentContractAuthorityError, match="simulated"):
         stack.service.install_agent(
             application_id="app-a",
@@ -215,9 +204,7 @@ def test_valid_install_persists_before_activation() -> None:
         dependencies=(),
         declared_contracts=(_declared_contract(contract),),
     )
-    request = qualification_install_request().model_copy(
-        update={"package_contract_authority": (record,)}
-    )
+    request = qualification_install_request().model_copy(update={"package_contract_authority": (record,)})
     result = stack.service.install_agent(
         application_id="app-a",
         application_environment_id=QUALIFICATION_ENVIRONMENT_ID,

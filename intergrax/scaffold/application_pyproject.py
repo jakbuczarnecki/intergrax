@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from textwrap import dedent
 
-from intergrax.applications._shared.application_runtime_graph import (
+from intergrax.application_runtime_graph import (
     agent_distribution_name,
 )
 
@@ -45,9 +45,7 @@ def render_application_pyproject(
     dep_lines = [intergrax_dep, *agent_dep_lines, *[f'  "{dep}",' for dep in app_deps]]
     deps_block = "\n".join(dep_lines)
     source_lines = ["Intergrax-ai = { workspace = true }"]
-    source_lines.extend(
-        f"{agent_distribution_name(a)} = {{ workspace = true }}" for a in agents
-    )
+    source_lines.extend(f"{agent_distribution_name(a)} = {{ workspace = true }}" for a in agents)
     sources_block = "\n".join(source_lines)
     return dedent(
         f"""\

@@ -8,17 +8,15 @@ import ast
 from pathlib import Path
 
 import pytest
-from pydantic import BaseModel
-
 from intergrax.applications._shared.declarative_tool_wiring import (
     build_declarative_invoker_from_tool_wiring,
 )
 from intergrax.applications._shared.policy_wiring import wire_policy_bundle
+from intergrax.applications._shared.tool_wiring import ApplicationToolWiring
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     PolicyRulesProfile,
 )
-from intergrax.applications._shared.tool_wiring import ApplicationToolWiring
 from intergrax.contracts.agent_runtime_governance import CapabilityGrant
 from intergrax.contracts.collaborative_work import CollaborativeWorkEnforcementRequest
 from intergrax.contracts.execution_identity import (
@@ -27,6 +25,10 @@ from intergrax.contracts.execution_identity import (
     mint_execution_id,
     reset_active_execution_identity,
     validate_run_id,
+)
+from intergrax.contracts.meaningful_side_effect_authorization import (
+    MeaningfulSideEffectAuthorizationPort,
+    MeaningfulSideEffectAuthorizationResult,
 )
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.runtime.agent_governance.audit import (
@@ -58,10 +60,6 @@ from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.session.in_memory_session_storage import InMemorySessionStorage
 from intergrax.runtime.nexus.session.session_manager import SessionManager
 from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
-from intergrax.contracts.meaningful_side_effect_authorization import (
-    MeaningfulSideEffectAuthorizationPort,
-    MeaningfulSideEffectAuthorizationResult,
-)
 from intergrax.runtime.nexus.tools.runtime_tool_invoker_composition import (
     ProductionRuntimeToolInvokerCompositionError,
     build_production_runtime_tool_invoker,
@@ -70,27 +68,37 @@ from intergrax.runtime.policy.side_effect_authorization_errors import (
     MeaningfulSideEffectAuthorizationRequiredError,
     SideEffectAuthorizationFailureReason,
 )
+from intergrax.runtime.resilience.dependency_attempt_boundary_composition import (
+    materialize_tool_dependency_attempt_boundary,
+)
 from intergrax.runtime.wiring.harness_governance import create_lab_allow_governance_service
 from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel
 from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.registry import ToolProfile
 from intergrax.tools.registry.wiring import ToolWiringContext
+from pydantic import BaseModel
 from testing_support.builder import (
     FakeLLMAdapter,
     build_runtime_state_for_tests,
     canonical_run_id_for_tests,
 )
+from testing_support.dependency_concurrency_admission_config import (
+    tool_dependency_concurrency_admission_configuration,
+)
 from tests.unit.runtime.nexus.tools.conftest import FakeRegistry
 from tests.unit.runtime.nexus.tools.test_gr10_r8_orchestration_inner_guard import (
     _RecordingGuard,
-    _invoke_with_identity,
 )
 
 pytestmark = pytest.mark.unit
 
+# With dependency admission the invoker authorizes at preparation and again after the
+# permit is acquired, immediately before the effect is submitted.
+_MSE_CALLS_PER_ADMITTED_ATTEMPT = 2
+
 _REPO_ROOT = Path(__file__).resolve().parents[5]
 _INVOKER = _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "tools" / "invoker.py"
-_CONFIG = _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "config.py"
+_CONFIG = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "host_runtime_config.py"
 
 
 class _In(BaseModel):
@@ -390,13 +398,6 @@ def test_gr10_r9_production_composition_missing_mse_port_fail_closed() -> None:
 
 
 def test_gr10_r9_production_composition_custom_mse_port_wired() -> None:
-    from intergrax.runtime.resilience.dependency_attempt_boundary_composition import (
-        materialize_tool_dependency_attempt_boundary,
-    )
-    from testing_support.dependency_concurrency_admission_config import (
-        tool_dependency_concurrency_admission_configuration,
-    )
-
     custom = _RecordingMseBoundary(allow=True)
     contract = _side_effect_contract()
     boundary = materialize_tool_dependency_attempt_boundary(
@@ -414,14 +415,16 @@ def test_gr10_r9_production_composition_custom_mse_port_wired() -> None:
         dependency_attempt_boundary=boundary,
         production_mode=True,
     )
-    assert invoker._meaningful_side_effect_authorization is custom  # noqa: SLF001
+    try:
+        assert invoker._meaningful_side_effect_authorization is custom  # noqa: SLF001
+    finally:
+        invoker.close()
 
 
 def test_gr10_r9_runtime_config_exposes_mse_port() -> None:
     source = _CONFIG.read_text(encoding="utf-8-sig")
     assert "meaningful_side_effect_authorization" in source
     tree = ast.parse(source, filename=str(_CONFIG))
-    rel = _CONFIG.relative_to(_REPO_ROOT).as_posix()
     forbidden = [
         v
         for v in ast.walk(tree)
@@ -476,6 +479,9 @@ def test_gr10_r9_runtime_context_custom_boundary_end_to_end() -> None:
         agent_runtime_governance=_allow_all_governance(),
         canonical_inner_execution_guard=_RecordingGuard(allow=True),
         meaningful_side_effect_authorization=custom,
+        dependency_concurrency_admission=tool_dependency_concurrency_admission_configuration(
+            "probe.side_effect",
+        ),
     )
     ctx = RuntimeContext.build(
         config=config,
@@ -484,8 +490,11 @@ def test_gr10_r9_runtime_context_custom_boundary_end_to_end() -> None:
     )
     invoker = ctx.config.tool_invoker
     assert invoker is not None
-    _invoke_production(invoker, run_id=canonical_run_id_for_tests("r9-ctx"))
-    assert custom.calls == 1
+    try:
+        _invoke_production(invoker, run_id=canonical_run_id_for_tests("r9-ctx"))
+        assert custom.calls == _MSE_CALLS_PER_ADMITTED_ATTEMPT
+    finally:
+        invoker.close()
 
 
 def test_gr10_r9_declarative_wiring_passes_custom_boundary() -> None:
@@ -500,8 +509,15 @@ def test_gr10_r9_declarative_wiring_passes_custom_boundary() -> None:
         agent_runtime_governance=_allow_all_governance(),
         canonical_inner_execution_guard=_RecordingGuard(allow=True),
         meaningful_side_effect_authorization=custom,
+        dependency_attempt_boundary=materialize_tool_dependency_attempt_boundary(
+            tool_dependency_concurrency_admission_configuration("probe.side_effect"),
+            production_mode=True,
+        ),
         production_mode=True,
     )
     assert catalog is not None
-    _invoke_production(catalog.tool_invoker, run_id=canonical_run_id_for_tests("r9-decl"))
-    assert custom.calls == 1
+    try:
+        _invoke_production(catalog.tool_invoker, run_id=canonical_run_id_for_tests("r9-decl"))
+        assert custom.calls == _MSE_CALLS_PER_ADMITTED_ATTEMPT
+    finally:
+        catalog.tool_invoker.close()

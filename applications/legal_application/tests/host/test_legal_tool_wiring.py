@@ -4,8 +4,8 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
+
 from legal.legal_agent import LegalAgent
 from legal_application.host.settings import LegalBackendSettings
 from legal_application.host.tool_wiring import wire_legal_tools
@@ -26,6 +26,8 @@ def test_wire_legal_tools_respects_env_flags(monkeypatch: pytest.MonkeyPatch) ->
 
 def test_build_legal_agent_returns_canonical_reflex_agent() -> None:
     settings = LegalBackendSettings(
+        observability_otlp_endpoint="http://127.0.0.1:4317",
+        host_tenant_id="legal-test-tenant",
         environment="dev",  # type: ignore[arg-type]
         legal_product_profile="strict_legal",
         legal_llm_provider="ollama",
@@ -38,8 +40,8 @@ def test_build_legal_agent_returns_canonical_reflex_agent() -> None:
         session_sqlite_path=None,
         enable_rag=True,
     )
-    tool_wiring = wire_legal_tools(settings=settings)
-    from legal_application.manifest import build_legal_manifest
+    wire_legal_tools(settings=settings)
+    from legal_application.host.wiring import build_legal_manifest
 
     ctx = ApplicationBuildContext.for_manifest(
         build_legal_manifest(settings),
@@ -52,6 +54,8 @@ def test_build_legal_agent_returns_canonical_reflex_agent() -> None:
 
 def test_build_legal_registry_materializes_agent() -> None:
     settings = LegalBackendSettings(
+        observability_otlp_endpoint="http://127.0.0.1:4317",
+        host_tenant_id="legal-test-tenant",
         environment="dev",  # type: ignore[arg-type]
         legal_product_profile="strict_legal",
         legal_llm_provider="ollama",

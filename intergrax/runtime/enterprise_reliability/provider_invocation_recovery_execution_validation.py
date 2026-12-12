@@ -12,9 +12,6 @@ from intergrax.contracts.enterprise_reliability.effect_contract import (
     UnknownUncertaintyPosture,
     evaluate_unknown_uncertainty_posture,
 )
-from intergrax.contracts.governed_execution_result import (
-    external_work_invocation_operation_matches_effect_contract,
-)
 from intergrax.contracts.enterprise_reliability.provider_invocation_reconciliation import (
     ProviderInvocationReconciliationVerdict,
 )
@@ -26,6 +23,9 @@ from intergrax.contracts.enterprise_reliability.provider_invocation_recovery imp
 )
 from intergrax.contracts.enterprise_reliability.repeat_eligibility import (
     ExternalEffectRepeatEligibilityVerdict,
+)
+from intergrax.contracts.governed_execution_result import (
+    external_work_invocation_operation_matches_effect_contract,
 )
 from intergrax.contracts.provider_invocation import ProviderInvocationStatus
 
@@ -113,10 +113,7 @@ def validate_provider_invocation_recovery_execution(
             block_reason=ProviderInvocationRecoveryExecutionBlockReason.DECISION_IDEMPOTENCY_MISMATCH,
         )
 
-    if (
-        request.dispatch_state
-        is ProviderInvocationRecoveryDispatchState.CRASH_AMBIGUITY
-    ):
+    if request.dispatch_state is ProviderInvocationRecoveryDispatchState.CRASH_AMBIGUITY:
         return ProviderInvocationRecoveryExecutionValidation(
             allowed=False,
             block_reason=ProviderInvocationRecoveryExecutionBlockReason.CRASH_AMBIGUITY,
@@ -128,7 +125,7 @@ def validate_provider_invocation_recovery_execution(
             allowed=False,
             block_reason=ProviderInvocationRecoveryExecutionBlockReason.OUTCOME_MISSING,
         )
-    if outcome.invocation_id != invocation.invocation_id:
+    if outcome.invocation_id != invocation.invocation_id or outcome.tenant_id != invocation.tenant_id:
         return ProviderInvocationRecoveryExecutionValidation(
             allowed=False,
             block_reason=ProviderInvocationRecoveryExecutionBlockReason.OUTCOME_INVOCATION_MISMATCH,
@@ -144,14 +141,9 @@ def validate_provider_invocation_recovery_execution(
         if reconciliation.invocation_id != invocation.invocation_id:
             return ProviderInvocationRecoveryExecutionValidation(
                 allowed=False,
-                block_reason=(
-                    ProviderInvocationRecoveryExecutionBlockReason.RECONCILIATION_INVOCATION_MISMATCH
-                ),
+                block_reason=(ProviderInvocationRecoveryExecutionBlockReason.RECONCILIATION_INVOCATION_MISMATCH),
             )
-        if (
-            reconciliation.verdict
-            is ProviderInvocationReconciliationVerdict.CONFIRMED_SUCCEEDED
-        ):
+        if reconciliation.verdict is ProviderInvocationReconciliationVerdict.CONFIRMED_SUCCEEDED:
             return ProviderInvocationRecoveryExecutionValidation(
                 allowed=False,
                 block_reason=ProviderInvocationRecoveryExecutionBlockReason.RECONCILED_SUCCEEDED,

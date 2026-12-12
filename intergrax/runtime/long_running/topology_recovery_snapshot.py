@@ -5,21 +5,22 @@
 
 from __future__ import annotations
 
-from typing import TypeVar
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from intergrax.agent_distribution.bounded_multi_agent_fanout import (
-    FanOutItemId,
-    FanOutItemOutcome,
-    FanOutItemStatus,
-    FanOutRequest,
-    FanOutResult,
-)
 from intergrax.contracts.orchestration_topology import OrchestrationTopologyExecutionId
 from intergrax.contracts.partial_recovery import SlotRecoveryDisposition
 
-ResultT = TypeVar("ResultT")
+# agent_distribution reaches back into the task and checkpoint modules, and Task imports this
+# module while it loads, so the fan-out types are imported only where they are used.
+if TYPE_CHECKING:
+    from intergrax.agent_distribution.bounded_multi_agent_fanout import (
+        FanOutItemId,
+        FanOutItemOutcome,
+        FanOutRequest,
+        FanOutResult,
+    )
 
 CANONICAL_TOPOLOGY_RECOVERY_SCHEMA_VERSION = "topology_recovery.v1"
 
@@ -61,9 +62,7 @@ class TopologyRecoverySnapshot(BaseModel):
 
     def validate_canonical(self) -> None:
         if self.schema_version != CANONICAL_TOPOLOGY_RECOVERY_SCHEMA_VERSION:
-            raise ValueError(
-                f"unsupported topology recovery schema_version: {self.schema_version!r}"
-            )
+            raise ValueError(f"unsupported topology recovery schema_version: {self.schema_version!r}")
         if len(self.slot_order) != len(self.slots):
             raise ValueError("slot_order length must match slots length")
         slot_ids = {slot.slot_id for slot in self.slots}
@@ -74,9 +73,11 @@ class TopologyRecoverySnapshot(BaseModel):
                 raise ValueError(f"slot_order references unknown slot_id: {slot_id!r}")
 
 
-def _disposition_from_outcome(
+def _disposition_from_outcome[ResultT](
     outcome: FanOutItemOutcome[ResultT],
 ) -> SlotRecoveryDisposition:
+    from intergrax.agent_distribution.bounded_multi_agent_fanout import FanOutItemStatus
+
     if outcome.status is FanOutItemStatus.SUCCESS:
         return SlotRecoveryDisposition.SUCCEEDED
     if outcome.failure is None:
@@ -94,7 +95,7 @@ def _result_payload_text(result_payload: object) -> str:
     return str(text)
 
 
-def _outcome_to_snapshot(
+def _outcome_to_snapshot[ResultT](
     outcome: FanOutItemOutcome[ResultT],
 ) -> FanOutItemOutcomeSnapshot:
     result_text = None
@@ -117,7 +118,7 @@ def _outcome_to_snapshot(
     )
 
 
-def capture_topology_recovery_snapshot(
+def capture_topology_recovery_snapshot[ResultT](
     *,
     request: FanOutRequest[object],
     result: FanOutResult[ResultT],
@@ -150,19 +151,20 @@ def capture_topology_recovery_snapshot(
 
 def failed_slot_ids(snapshot: TopologyRecoverySnapshot) -> tuple[FanOutItemId, ...]:
     """Return item ids for slots that are failed and not waiting for human."""
+    from intergrax.agent_distribution.bounded_multi_agent_fanout import FanOutItemId
+
     return tuple(
         FanOutItemId(slot.slot_id)
         for slot in snapshot.slots
-        if slot.disposition is SlotRecoveryDisposition.FAILED
-        or slot.disposition is SlotRecoveryDisposition.INTERRUPTED
+        if slot.disposition is SlotRecoveryDisposition.FAILED or slot.disposition is SlotRecoveryDisposition.INTERRUPTED
     )
 
 
 def successful_slot_ids(snapshot: TopologyRecoverySnapshot) -> tuple[FanOutItemId, ...]:
+    from intergrax.agent_distribution.bounded_multi_agent_fanout import FanOutItemId
+
     return tuple(
-        FanOutItemId(slot.slot_id)
-        for slot in snapshot.slots
-        if slot.disposition is SlotRecoveryDisposition.SUCCEEDED
+        FanOutItemId(slot.slot_id) for slot in snapshot.slots if slot.disposition is SlotRecoveryDisposition.SUCCEEDED
     )
 
 

@@ -1,0 +1,19 @@
+id: storage.object_lifecycle.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill storage.object_lifecycle: Object storage lifecycle: exists check, presigned URLs, and delete.
+        Tools of this skill: storage.exists, storage.presigned_url, storage.delete. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - storage
+  description: "Pinned instruction of skill storage.object_lifecycle"

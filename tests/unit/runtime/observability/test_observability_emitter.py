@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
     mint_attempt_id,
@@ -15,7 +14,6 @@ from intergrax.contracts.execution_identity import (
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
-from testing_support.runtime_events import runtime_event_test_identity
 from intergrax.runtime.events.stores.memory_runtime_event_store import InMemoryRuntimeEventStore
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
@@ -26,6 +24,7 @@ from intergrax.runtime.nexus.session.session_manager import SessionManager
 from intergrax.runtime.nexus.tracing.trace_models import TraceComponent, TraceLevel
 from intergrax.runtime.observability import ObservabilityEmitter, TraceScope
 from testing_support.builder import FakeLLMAdapter
+from testing_support.runtime_events import runtime_event_test_identity
 
 pytestmark = pytest.mark.gate
 
@@ -79,7 +78,8 @@ def test_runtime_state_trace_event_delegates_to_emitter() -> None:
         reset_active_execution_identity(token)
     events = store.list_for_task(task_id, tenant_id="tenant-1")
     assert len(events) == 1
-    assert events[0].event_type == RuntimeEventType.STEP_STARTED
+    assert events[0].event_type == RuntimeEventType.DOMAIN_SIGNAL
+    assert events[0].event_kind == "platform.diagnostic.trace"
     assert len(state.trace_events) == 1
 
 

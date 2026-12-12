@@ -14,12 +14,12 @@ from unittest.mock import patch
 import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
-from pydantic import ValidationError
-from starlette.middleware.base import BaseHTTPMiddleware
-
 from intergrax.fastapi_core.context import RequestContext
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.contracts.base import IntegrationCategory
+from pydantic import ValidationError
+from starlette.middleware.base import BaseHTTPMiddleware
+
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.serving.knowledge_configuration_http import (
     require_knowledge_configuration_idempotency_key,
@@ -431,11 +431,23 @@ def test_put_idempotent_replay_and_semantic_noop() -> None:
     ("headers", "status_code", "detail"),
     [
         ({"X-Tenant-Id": _TENANT, "Idempotency-Key": "idem-1"}, 428, "knowledge_configuration_if_match_required"),
-        ({"X-Tenant-Id": _TENANT, "If-Match": "   ", "Idempotency-Key": "idem-1"}, 428, "knowledge_configuration_if_match_required"),
+        (
+            {"X-Tenant-Id": _TENANT, "If-Match": "   ", "Idempotency-Key": "idem-1"},
+            428,
+            "knowledge_configuration_if_match_required",
+        ),
         ({"X-Tenant-Id": _TENANT, "If-Match": "WKC/0"}, 428, "knowledge_configuration_idempotency_key_required"),
-        ({"X-Tenant-Id": _TENANT, "If-Match": "WKC/0", "Idempotency-Key": "   "}, 428, "knowledge_configuration_idempotency_key_required"),
+        (
+            {"X-Tenant-Id": _TENANT, "If-Match": "WKC/0", "Idempotency-Key": "   "},
+            428,
+            "knowledge_configuration_idempotency_key_required",
+        ),
         (_headers(idempotency="bad\x00key"), 400, "knowledge_configuration_idempotency_key_invalid"),
-        ({"X-Tenant-Id": _TENANT, "If-Match": "bad", "Idempotency-Key": "idem-1"}, 400, "knowledge_configuration_if_match_invalid"),
+        (
+            {"X-Tenant-Id": _TENANT, "If-Match": "bad", "Idempotency-Key": "idem-1"},
+            400,
+            "knowledge_configuration_if_match_invalid",
+        ),
     ],
 )
 def test_put_header_validation(headers, status_code, detail) -> None:
@@ -496,7 +508,12 @@ def test_invalid_retention_returns_400() -> None:
         {"mode": "indexed_only", "live_result_retention": "receipt_only"},
         {"mode": "live_only", "allowed_connection_refs": [], "allowed_capability_ids": [_CAP_A], "max_live_calls": 1},
         {"mode": "live_only", "allowed_connection_refs": [_CONN_A], "allowed_capability_ids": [], "max_live_calls": 1},
-        {"mode": "live_only", "allowed_connection_refs": [_CONN_A], "allowed_capability_ids": [_CAP_A], "max_live_calls": 0},
+        {
+            "mode": "live_only",
+            "allowed_connection_refs": [_CONN_A],
+            "allowed_capability_ids": [_CAP_A],
+            "max_live_calls": 0,
+        },
         {"mode": "indexed_only", "max_result_items": 501},
         {"mode": "indexed_only", "max_result_bytes": 0},
     ],
@@ -511,7 +528,9 @@ def test_invalid_policy_shape_returns_400_and_leaves_state(body: dict[str, Any])
     assert response.json()["detail"] == "query_policy_invalid"
     assert _head_revision(repo) == before_head
     assert len(repo.list_knowledge_query_policy_versions(tenant_id=_TENANT, workspace_id=_WORKSPACE)) == before_versions
-    assert len(repo.list_knowledge_configuration_mutations(tenant_id=_TENANT, workspace_id=_WORKSPACE)) == before_mutations
+    assert (
+        len(repo.list_knowledge_configuration_mutations(tenant_id=_TENANT, workspace_id=_WORKSPACE)) == before_mutations
+    )
 
 
 def test_extra_body_idempotency_key_returns_422() -> None:
@@ -596,30 +615,26 @@ def test_unknown_workspace_returns_404() -> None:
 
 
 def test_cross_tenant_workspace_returns_404() -> None:
-    client, _, _, _ = _build_stack(
-        workspaces={(_TENANT_B, _WORKSPACE): _workspace(tenant_id=_TENANT_B)}
-    )
+    client, _, _, _ = _build_stack(workspaces={(_TENANT_B, _WORKSPACE): _workspace(tenant_id=_TENANT_B)})
     response = client.put(_put_path(), headers=_headers(), json=_indexed_body())
     assert response.status_code == 404
     assert response.json()["detail"] == "workspace_not_found"
     assert _TENANT_B not in response.text
 
 
-def test_auth_context_precedence_over_spoofed_header() -> None:
+def test_header_spoofing_the_authenticated_tenant_is_refused() -> None:
     client, _, _, _ = _build_stack(with_context_middleware=True)
     response = client.put(
         _put_path(),
         headers=_headers(tenant=_TENANT_B),
         json=_indexed_body(),
     )
-    assert response.status_code == 200
-    assert response.json()["workspace_id"] == _WORKSPACE
+    assert response.status_code == 400
+    assert response.json()["detail"] == "tenant_id_conflicts_with_authority"
 
 
 def test_get_cross_tenant_returns_404() -> None:
-    client, _, _, _ = _build_stack(
-        workspaces={(_TENANT_B, _WORKSPACE): _workspace(tenant_id=_TENANT_B)}
-    )
+    client, _, _, _ = _build_stack(workspaces={(_TENANT_B, _WORKSPACE): _workspace(tenant_id=_TENANT_B)})
     response = client.get(_get_path(), headers={"X-Tenant-Id": _TENANT})
     assert response.status_code == 404
     assert response.json()["detail"] == "workspace_not_found"
@@ -726,13 +741,9 @@ def _assert_put_projection_failure_no_side_effects(
     before_mutations: int,
 ) -> None:
     assert _head_revision(repo) == before_head
+    assert len(repo.list_knowledge_query_policy_versions(tenant_id=_TENANT, workspace_id=_WORKSPACE)) == before_versions
     assert (
-        len(repo.list_knowledge_query_policy_versions(tenant_id=_TENANT, workspace_id=_WORKSPACE))
-        == before_versions
-    )
-    assert (
-        len(repo.list_knowledge_configuration_mutations(tenant_id=_TENANT, workspace_id=_WORKSPACE))
-        == before_mutations
+        len(repo.list_knowledge_configuration_mutations(tenant_id=_TENANT, workspace_id=_WORKSPACE)) == before_mutations
     )
 
 
@@ -818,7 +829,9 @@ class _FakeExecutor:
         return type("R", (), {"metadata": {}})()
 
 
-def test_host_wiring_mounts_routes_without_provider_dependencies(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_host_wiring_mounts_routes_without_provider_dependencies(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     store = InMemoryDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     data_home = tmp_path / "data"

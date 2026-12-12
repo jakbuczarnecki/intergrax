@@ -9,6 +9,7 @@ import re
 from dataclasses import dataclass
 from typing import Final
 
+from intergrax.utils.attribute_access import optional
 from tests.qualification.compat_x._compat_x_types import CompatibilityCandidateContext
 
 _VERSION_FIELD_NAMES: Final[frozenset[str]] = frozenset(
@@ -141,7 +142,7 @@ def build_module_version_constant_map(tree: ast.Module) -> dict[str, str]:
     """Same-module statically known version constants (compiler-like symbol table)."""
     symbols: dict[str, str] = {}
     for node in tree.body:
-        target: ast.expr | None = None
+        target: ast.expr | None = None  # noqa: F841
         value: ast.AST | None = None
         name: str | None = None
         if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
@@ -214,12 +215,10 @@ def _is_version_constant_name(name: str) -> bool:
     )
 
 
-def extract_module_version_constants(
-    module_path: str, tree: ast.Module
-) -> list[ModuleVersionConstantSignal]:
+def extract_module_version_constants(module_path: str, tree: ast.Module) -> list[ModuleVersionConstantSignal]:
     found: list[ModuleVersionConstantSignal] = []
     for node in tree.body:
-        target: ast.expr | None = None
+        target: ast.expr | None = None  # noqa: F841
         value: ast.AST | None = None
         name: str | None = None
         if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
@@ -258,9 +257,7 @@ def _class_field_from_annassign(
     version, via_constant, conflict = _merge_class_field_version_evidence(
         node.annotation, node.value, version_constants
     )
-    unresolved = _value_is_unresolved_version_reference(
-        node.value, version_constants, version, conflict
-    )
+    unresolved = _value_is_unresolved_version_reference(node.value, version_constants, version, conflict)
     signal_detail = f"class_field:{class_name}.{field_name}"
     if via_constant is not None and version is not None:
         signal_detail = f"{signal_detail} via {via_constant}"
@@ -289,12 +286,8 @@ def _class_field_from_assign(
     field_name = node.targets[0].id
     if field_name not in _VERSION_FIELD_NAMES:
         return None
-    version, via_constant, conflict = _merge_class_field_version_evidence(
-        None, node.value, version_constants
-    )
-    unresolved = _value_is_unresolved_version_reference(
-        node.value, version_constants, version, conflict
-    )
+    version, via_constant, conflict = _merge_class_field_version_evidence(None, node.value, version_constants)
+    unresolved = _value_is_unresolved_version_reference(node.value, version_constants, version, conflict)
     signal_detail = f"class_field:{class_name}.{field_name}"
     if via_constant is not None and version is not None:
         signal_detail = f"{signal_detail} via {via_constant}"
@@ -362,8 +355,8 @@ def extract_wire_persistence_signals(module_path: str, tree: ast.Module) -> list
                 module_path=module_path,
                 class_name=related_class,
                 call_name=call_name or "call",
-                lineno=getattr(node, "lineno", 0),
-                signal=f"wire:{call_name}@{getattr(node, 'lineno', 0)}",
+                lineno=optional(node, "lineno", 0),
+                signal=f"wire:{call_name}@{optional(node, 'lineno', 0)}",
             )
         )
     return found
@@ -421,8 +414,8 @@ def extract_migration_signals(module_path: str, tree: ast.Module, source_text: s
                                 MigrationSignal(
                                     module_path=module_path,
                                     kind="schema_version.branch",
-                                    detail=f"line:{getattr(node, 'lineno', 0)}",
-                                    signal=f"migration_branch:{getattr(node, 'lineno', 0)}",
+                                    detail=f"line:{optional(node, 'lineno', 0)}",
+                                    signal=f"migration_branch:{optional(node, 'lineno', 0)}",
                                 )
                             )
                             break
@@ -513,6 +506,7 @@ _COMPAT_CLASS_NAME_PREFIXES: Final[tuple[str, ...]] = (
     "compat",
 )
 
+
 def build_compatibility_candidate_context(
     module_path: str,
     source: str,
@@ -591,7 +585,10 @@ def parallel_authority_detection_applies(
             marker = kind.split(":", 1)[1]
             if marker in _PARALLEL_AUTHORITY_PATH_MARKERS:
                 return True
-    if any(kind.startswith("source.from_langchain") or kind.startswith("source.to_langchain") for kind in context.evidence_kinds):
+    if any(
+        kind.startswith("source.from_langchain") or kind.startswith("source.to_langchain")
+        for kind in context.evidence_kinds
+    ):
         return True
     if _module_path_suggests_compat_adapter_seam(context.module_path):
         return True

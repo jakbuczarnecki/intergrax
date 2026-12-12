@@ -4,14 +4,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import pytest
-
 from intergrax.agents.acp_budget_reactions import maybe_emit_budget_threshold
+from intergrax.agents.authoring.acp_session_host import ACP_HOST_CONTEXT_KEY, ACPSessionHostContext
 from intergrax.agents.authoring.base import IntergraxAgent
-from intergrax.agents.authoring.acp_session_host import ACP_HOST_CONTEXT_KEY
-from tests.unit.agents.conftest import make_acp_host_context
 from intergrax.agents.authoring.budget_enforcing_llm_router import wrap_budget_enforcing_router
 from intergrax.agents.authoring.llm_router import StepLLMRouter
 from intergrax.agents.authoring.step_outcome import StepOutcome
@@ -28,13 +27,6 @@ from intergrax.contracts.agent_budget import (
 )
 from intergrax.contracts.agent_contract_meta import AgentRiskLevel
 from intergrax.contracts.agent_run import AgentRunRequest, RequestIdentity
-from testing_support.builder import (
-    FakeLLMAdapter,
-    build_in_memory_session_manager,
-    canonical_execution_identity_scope,
-    canonical_run_id_for_tests,
-    canonical_task_id_for_tests,
-)
 from intergrax.contracts.agent_run_enums import AgentRunStatus, TerminalReason
 from intergrax.contracts.agent_step_context import AgentStepContext
 from intergrax.runtime.events.runtime_event import RuntimeEventType
@@ -43,6 +35,14 @@ from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.notifications.models import NotificationMessage
+from testing_support.builder import (
+    FakeLLMAdapter,
+    build_in_memory_session_manager,
+    canonical_execution_identity_scope,
+    canonical_run_id_for_tests,
+    canonical_task_id_for_tests,
+)
+from tests.unit.agents.conftest import make_acp_host_context
 
 
 def _stub_build_context(_agent: IntergraxAgent, _request: RuntimeRequest) -> RuntimeContext:
@@ -110,12 +110,9 @@ def _host_with_reaction(
     notification_adapter: _RecordingNotificationAdapter | None = None,
     budget_hook: _RecordingBudgetHook | None = None,
 ) -> ACPSessionHostContext:
-    environment = ApplicationEnvironmentProfile.lab_defaults(
-        profile_id="tok_reaction.lab"
-    ).model_copy(
+    environment = ApplicationEnvironmentProfile.lab_defaults(profile_id="tok_reaction.lab").model_copy(
         update={
-            "cost_profile": ApplicationEnvironmentProfile.lab_defaults()
-            .cost_profile.model_copy(
+            "cost_profile": ApplicationEnvironmentProfile.lab_defaults().cost_profile.model_copy(
                 update={
                     "max_total_tokens": 10_000,
                     "budget_reaction": reaction,
@@ -142,7 +139,10 @@ def _host_with_reaction(
 @pytest.mark.unit
 @pytest.mark.gate
 @pytest.mark.no_ci
-async def test_budget_exceeded_hitl_pauses_run() -> None:
+async def test_budget_exceeded_hitl_pauses_run(
+    bound_governance_identity: Callable[..., None],
+) -> None:
+    bound_governance_identity(tenant_id="tenant-1", principal_id="user-1")
     host_ctx = _host_with_reaction(
         BudgetReactionProfile(on_agent_limit_exceeded=BudgetExceededReaction.HITL),
     )
@@ -159,7 +159,10 @@ async def test_budget_exceeded_hitl_pauses_run() -> None:
 @pytest.mark.unit
 @pytest.mark.gate
 @pytest.mark.no_ci
-async def test_budget_exceeded_notify_only_sends_notification() -> None:
+async def test_budget_exceeded_notify_only_sends_notification(
+    bound_governance_identity: Callable[..., None],
+) -> None:
+    bound_governance_identity(tenant_id="tenant-1", principal_id="user-1")
     adapter = _RecordingNotificationAdapter()
     host_ctx = _host_with_reaction(
         BudgetReactionProfile(
@@ -184,7 +187,10 @@ async def test_budget_exceeded_notify_only_sends_notification() -> None:
 @pytest.mark.unit
 @pytest.mark.gate
 @pytest.mark.no_ci
-async def test_budget_custom_hook_invoked_on_exceed() -> None:
+async def test_budget_custom_hook_invoked_on_exceed(
+    bound_governance_identity: Callable[..., None],
+) -> None:
+    bound_governance_identity(tenant_id="tenant-1", principal_id="user-1")
     hook = _RecordingBudgetHook()
     host_ctx = _host_with_reaction(
         BudgetReactionProfile(on_agent_limit_exceeded=BudgetExceededReaction.ABORT),
@@ -207,9 +213,7 @@ async def test_degrade_model_forces_cheapest_allowed_model() -> None:
         allowed_models=("premium", "economy"),
         default_model="premium",
     )
-    kernel_ctx = StepKernelContext(
-        agent_id="demo", tenant_id="tenant-test", budget_degrade_active=True
-    )
+    kernel_ctx = StepKernelContext(agent_id="demo", tenant_id="tenant-test", budget_degrade_active=True)
     wrapped = wrap_budget_enforcing_router(
         router,
         limits=ResolvedBudgetLimits(
@@ -242,7 +246,8 @@ async def test_budget_threshold_emits_runtime_event() -> None:
             limit_source="binding",
         ),
     )
-    step_ctx = AgentStepContext(tenant_id="tenant-test", 
+    step_ctx = AgentStepContext(
+        tenant_id="tenant-test",
         invocation_usage=AcpInvocationUsageView(
             agent=AcpTokenUsage(tokens_total=12, tokens_limit=20),
             environment=AcpTokenUsage(tokens_total=12, tokens_limit=20),
@@ -251,6 +256,4 @@ async def test_budget_threshold_emits_runtime_event() -> None:
     with canonical_execution_identity_scope(run_seed):
         await maybe_emit_budget_threshold(step_ctx, kernel_ctx)
     assert kernel_ctx.budget_degrade_active is True
-    assert any(
-        event.event_type == RuntimeEventType.BUDGET_THRESHOLD for event in kernel_ctx.events
-    )
+    assert any(event.event_type == RuntimeEventType.BUDGET_THRESHOLD for event in kernel_ctx.events)

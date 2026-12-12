@@ -19,7 +19,6 @@ from intergrax.contracts.declarative_tool_invoke_result import DeclarativeToolIn
 from intergrax.contracts.execution_bound_declarative_tool_invocation import (
     ExecutionBoundDeclarativeToolInvoker,
 )
-from intergrax.knowledge.contracts.validation import JsonObject
 from intergrax.contracts.idempotency_store import (
     ClaimOutcome,
     ClaimResult,
@@ -27,6 +26,7 @@ from intergrax.contracts.idempotency_store import (
     InvocationClaim,
     InvocationUncertaintyError,
 )
+from intergrax.knowledge.contracts.validation import JsonObject
 from intergrax.tools.execution_models import ToolExecutionResult
 
 DeclarativeToolStatus = Literal[
@@ -135,17 +135,19 @@ async def execute_declarative_actions(
     ledger: SideEffectLedger | None,
     invoker: ExecutionBoundDeclarativeToolInvoker | None,
     idempotency_store: IdempotencyStore | None = None,
-    tenant_id: str = "default",
+    tenant_id: str,
     run_id: str = "",
     task_id: str = "",
     agent_id: str = "",
 ) -> DeclarativeExecutionResult:
     """
-    Execute validated declarative tool actions.
+      Execute validated declarative tool actions.
 
-  * Committed ledger keys are replay-skipped (no invoke).
-  * Successful invokes commit ``external_ref`` to the ledger when a key is present.
+    * Committed ledger keys are replay-skipped (no invoke).
+    * Successful invokes commit ``external_ref`` to the ledger when a key is present.
     """
+    if not tenant_id.strip():
+        raise ValueError("tenant_id must be non-empty")
     result = DeclarativeExecutionResult()
     for action in actions:
         tool_id = str(action.get("tool_id", ""))
@@ -214,11 +216,7 @@ async def execute_declarative_actions(
                     error_message = None
                     if completed is not None and completed.error is not None:
                         error_message = completed.error.error_message
-                    terminal_status = (
-                        _replay_terminal_status(completed)
-                        if completed is not None
-                        else "failed"
-                    )
+                    terminal_status = _replay_terminal_status(completed) if completed is not None else "failed"
                     result.results.append(
                         DeclarativeActionExecution(
                             tool_id=tool_id,
@@ -234,17 +232,13 @@ async def execute_declarative_actions(
                         tool_id=tool_id,
                         status="failed",
                         idempotency_key=key,
-                        error=(
-                            f"Invocation already claimed for key={key}. "
-                            "Blocking concurrent execution."
-                        ),
+                        error=(f"Invocation already claimed for key={key}. Blocking concurrent execution."),
                     )
                 )
                 continue
             if claim_result.outcome == ClaimOutcome.UNCERTAIN:
                 raise InvocationUncertaintyError(
-                    f"Invocation outcome uncertain for key={key}. "
-                    "Reconciliation required before retry.",
+                    f"Invocation outcome uncertain for key={key}. Reconciliation required before retry.",
                 )
             claim = claim_result.claim
             if claim is None:

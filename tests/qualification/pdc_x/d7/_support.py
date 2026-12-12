@@ -23,6 +23,7 @@ from intergrax.runtime.long_running.recurrence import RecurrenceMaterializer
 from intergrax.runtime.long_running.runtime_checkpoint import RuntimeCheckpoint
 from intergrax.runtime.long_running.scheduler import LongRunningScheduler
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
+from intergrax.runtime.notifications.models import NotificationMessage
 from intergrax.runtime.task.task import Task, TaskResult, TaskState
 from intergrax.runtime.task.task_contract import (
     TaskExecutionOptions,
@@ -47,7 +48,8 @@ def paused_checkpoint(*, tenant_id: str = TENANT_ID) -> TaskCheckpoint:
         user_id="u1",
         message="recurring",
         task_id=task_id,
-        options=TaskExecutionOptions(long_running=TaskLongRunningOptions(enabled=True)),
+        # The scheduler fails closed without a notifier, so the channel is explicit.
+        options=TaskExecutionOptions(long_running=TaskLongRunningOptions(enabled=True, notify_channel="log")),
     )
     task.state = TaskState.WAITING_FOR_RESOURCES
     runtime = RuntimeCheckpoint(
@@ -100,6 +102,16 @@ class CountingResumeExecutor:
         return ok_task_result(checkpoint.task_id)
 
 
+class RecordingNotificationAdapter:
+    """Notification port the scheduler requires (FC-3: no implicit backend)."""
+
+    def __init__(self) -> None:
+        self.messages: list[NotificationMessage] = []
+
+    async def notify(self, message: NotificationMessage) -> None:
+        self.messages.append(message)
+
+
 def build_scheduler(
     db_path: Path,
     executor: CountingResumeExecutor,
@@ -115,6 +127,7 @@ def build_scheduler(
         schedule_store=store,
         ledger=store,
         owner_id=owner_id,
+        notification_adapter=RecordingNotificationAdapter(),
         recurrence=materializer if with_recurrence else None,
     )
     return scheduler, store, materializer

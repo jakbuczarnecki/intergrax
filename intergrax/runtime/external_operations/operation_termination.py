@@ -33,6 +33,7 @@ from intergrax.runtime.external_operations.external_operation_ownership import (
 from intergrax.runtime.external_operations.external_operation_state_store import (
     ExternalOperationStateStore,
 )
+from intergrax.utils.egress_http_clients import submit_in_context
 
 
 def cancellation_physical_state_from_termination(
@@ -55,7 +56,7 @@ def _run_awaitable_sync(
         return asyncio.run(coro)
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
-        return executor.submit(asyncio.run, coro).result()
+        return submit_in_context(executor, asyncio.run, coro).result()
 
 
 async def dispatch_provider_termination(
@@ -189,4 +190,3 @@ def timeout_physical_state(*, exceeded_deadline: bool) -> ExternalOperationPhysi
     if exceeded_deadline:
         return ExternalOperationPhysicalState.UNKNOWN
     return ExternalOperationPhysicalState.FAILED
-

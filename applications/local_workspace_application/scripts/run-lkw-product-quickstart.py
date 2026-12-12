@@ -57,7 +57,8 @@ _ENV_KEYS = frozenset(
 )
 if str(_SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPT_DIR))
-from lkw_host_port_preflight import (
+from lkw_env_signing_key import ensure_signing_key_in_env_file  # noqa: E402, I001
+from lkw_host_port_preflight import (  # noqa: E402, I001
     PortOwnershipKind,
     classify_port_ownership,
     collect_known_stack_owned_ports_map,
@@ -69,13 +70,13 @@ from lkw_host_port_preflight import (
     parse_compose_ps_services,
     probe_host_port_available,
 )
-from lkw_ollama_embedding_bootstrap import (
+from lkw_ollama_embedding_bootstrap import (  # noqa: E402
     MAX_EMBEDDING_MODEL_LENGTH,
     OllamaEmbeddingBootstrapError,
     ensure_ollama_embedding_model_if_configured as _ensure_ollama_embedding_model_if_configured,
     ensure_ollama_embedding_model as _ensure_ollama_embedding_model,
     resolve_ollama_embedding_model as _resolve_ollama_embedding_model,
-    validate_resolved_embedding_model,
+    validate_resolved_embedding_model,  # noqa: F401
 )
 
 _MAX_EMBEDDING_MODEL_LENGTH = MAX_EMBEDDING_MODEL_LENGTH
@@ -110,7 +111,9 @@ _FAILURE_ACTIONS = {
     "operating_system_mismatch": "Run the launcher directly on its matching supported operating system.",
     "port_unavailable": "Free the required LKW host port or correct supported product configuration, then rerun.",
     "foreign_port_conflict": "Close the application using the conflicting port and rerun the LKW Quick Start.",
-    "port_ownership_unknown": "Retry the quickstart; if it persists, inspect the documented advanced Docker status commands.",
+    "port_ownership_unknown": (
+        "Retry the quickstart; if it persists, inspect the documented advanced Docker status commands."
+    ),
     "known_intergrax_stack_conflict_recovery_failed": (
         "Stop the conflicting Intergrax evaluation stack using documented commands, then rerun."
     ),
@@ -118,12 +121,16 @@ _FAILURE_ACTIONS = {
         "Retry the quickstart; if it persists, inspect the documented advanced Docker status commands."
     ),
     "insufficient_disk_space": "Free disk space for the first Docker/model bootstrap, then rerun.",
-    "invalid_mandatory_configuration": "Correct the supported LKW model/provider or host-port configuration, then rerun.",
+    "invalid_mandatory_configuration": (
+        "Correct the supported LKW model/provider or host-port configuration, then rerun."
+    ),
     "env_example_missing": "Restore .env.example from the repository and rerun.",
     "env_materialization_failed": "Make the application configuration directory writable, then rerun.",
     "bootstrap_script_missing": "Restore the supported LKW bootstrap scripts and rerun.",
     "sample_file_missing": "Restore the bundled LKW quickstart sample and rerun.",
-    "stack_start_failed": "Retry the quickstart; if it persists, inspect the documented advanced Docker status commands.",
+    "stack_start_failed": (
+        "Retry the quickstart; if it persists, inspect the documented advanced Docker status commands."
+    ),
     "mongodb_not_ready": "Retry after Docker can start the local dependency stack.",
     "qdrant_not_ready": "Retry after Docker can start the local dependency stack.",
     "ollama_not_ready": "Retry after Docker can start the local model service.",
@@ -150,19 +157,19 @@ _FORBIDDEN_OUTPUT_SNIPPETS = (
 )
 
 
-class OsFamily(str, Enum):
+class OsFamily(str, Enum):  # noqa: UP042
     WINDOWS = "windows"
     LINUX = "linux"
     MACOS = "macos"
 
 
-class WrapperId(str, Enum):
+class WrapperId(str, Enum):  # noqa: UP042
     WINDOWS_BAT = "windows_bat"
     LINUX_SH = "linux_sh"
     MACOS_SH = "macos_sh"
 
 
-class StackStartupState(str, Enum):
+class StackStartupState(str, Enum):  # noqa: UP042
     ABSENT = "absent"
     CREATED_NOT_READY = "created_not_ready"
     STARTING = "starting"
@@ -360,10 +367,7 @@ def _emit_failure(
         "Retry the documented LKW product quickstart.",
     )
     if safe_reason == "foreign_port_conflict" and conflicting_port is not None:
-        recommended_action = (
-            f"Close the application using port {conflicting_port} "
-            "and rerun the LKW Quick Start."
-        )
+        recommended_action = f"Close the application using port {conflicting_port} and rerun the LKW Quick Start."
     _print_kv("recommended_action", recommended_action)
 
 
@@ -405,11 +409,7 @@ def run_command(
             wait_timeout = remaining
             if progress is not None:
                 heartbeat_wait = progress.heartbeat_interval
-                wait_timeout = (
-                    heartbeat_wait
-                    if wait_timeout is None
-                    else min(wait_timeout, heartbeat_wait)
-                )
+                wait_timeout = heartbeat_wait if wait_timeout is None else min(wait_timeout, heartbeat_wait)
             try:
                 stdout, stderr = process.communicate(timeout=wait_timeout)
                 return subprocess.CompletedProcess(
@@ -464,9 +464,7 @@ def _call_with_progress(
         if remaining <= 0:
             raise QuickstartError("http_timeout", stage=stage)
         try:
-            succeeded, value = result_queue.get(
-                timeout=min(remaining, progress.heartbeat_interval)
-            )
+            succeeded, value = result_queue.get(timeout=min(remaining, progress.heartbeat_interval))
         except queue.Empty:
             progress.heartbeat()
             continue
@@ -485,6 +483,18 @@ def ensure_env_file() -> bool:
     except OSError:
         raise QuickstartError("env_materialization_failed", stage="preflight") from None
     return True
+
+
+def ensure_critical_action_signing_key() -> bool:
+    """Generate the PRODUCT critical-action signing key into ``.env`` when it is absent or empty.
+
+    The value is written to ``.env`` only and is never printed or logged. Returns True when a key
+    was generated.
+    """
+    try:
+        return ensure_signing_key_in_env_file(_ENV_FILE)
+    except OSError:
+        raise QuickstartError("env_materialization_failed", stage="preflight") from None
 
 
 def _read_supported_env_values() -> dict[str, str]:
@@ -751,6 +761,7 @@ def run_product_preflight(config: QuickstartConfig) -> str:
     if not _ENV_FILE.is_file() and not _ENV_EXAMPLE.is_file():
         raise QuickstartError("env_example_missing", stage="preflight")
     ensure_env_file()
+    ensure_critical_action_signing_key()
     model = _validate_mandatory_configuration()
     _check_docker_capabilities()
     if shutil.disk_usage(_APP_DIR).free < _MIN_FREE_SPACE_BYTES:
@@ -814,31 +825,16 @@ def classify_product_stack_startup(
             required[name] = (state, health)
     if not required:
         return StackStartupState.ABSENT
-    if any(
-        state in _FAILED_CONTAINER_STATES or health == "unhealthy"
-        for state, health in required.values()
-    ):
+    if any(state in _FAILED_CONTAINER_STATES or health == "unhealthy" for state, health in required.values()):
         return StackStartupState.FAILED
     missing = [name for name in _REQUIRED_PRODUCT_SERVICES if name not in required]
-    created = [
-        name
-        for name, (state, _health) in required.items()
-        if state == "created"
-    ]
-    restarting = [
-        name
-        for name, (state, _health) in required.items()
-        if state == "restarting"
-    ]
+    created = [name for name, (state, _health) in required.items() if state == "created"]
+    restarting = [name for name, (state, _health) in required.items() if state == "restarting"]
     healthy = [
-        name
-        for name, (state, health) in required.items()
-        if state in _RUNNING_CONTAINER_STATES and health == "healthy"
+        name for name, (state, health) in required.items() if state in _RUNNING_CONTAINER_STATES and health == "healthy"
     ]
     starting = [
-        name
-        for name, (state, health) in required.items()
-        if state in _RUNNING_CONTAINER_STATES and health != "healthy"
+        name for name, (state, health) in required.items() if state in _RUNNING_CONTAINER_STATES and health != "healthy"
     ]
     if (
         not missing
@@ -870,9 +866,7 @@ def _stack_failure_reason(
         if not isinstance(service, Mapping):
             continue
         name, state, health = _compose_service_identity(service)
-        if name in _SERVICE_NOT_READY_REASONS and (
-            state in {"exited", "dead", "created"} or health == "unhealthy"
-        ):
+        if name in _SERVICE_NOT_READY_REASONS and (state in {"exited", "dead", "created"} or health == "unhealthy"):
             return _SERVICE_NOT_READY_REASONS[name]
     return "stack_start_failed"
 
@@ -1126,11 +1120,7 @@ def encode_multipart_file(
     boundary = f"----LkwQuickstart{uuid.uuid4().hex}"
     lines: list[bytes] = []
     lines.append(f"--{boundary}\r\n".encode("ascii"))
-    lines.append(
-        f"Content-Disposition: form-data; name=\"{field_name}\"; filename=\"{filename}\"\r\n".encode(
-            "ascii"
-        )
-    )
+    lines.append(f'Content-Disposition: form-data; name="{field_name}"; filename="{filename}"\r\n'.encode("ascii"))
     lines.append(f"Content-Type: {content_type}\r\n\r\n".encode("ascii"))
     lines.append(content)
     lines.append(b"\r\n")
@@ -1328,11 +1318,7 @@ def ask_workspace(
     citations = payload.get("citations")
     if not isinstance(citations, list) or not citations:
         raise QuickstartError("citations_empty", stage="ask")
-    citation_names = [
-        str(item.get("file_name", "")).strip()
-        for item in citations
-        if isinstance(item, dict)
-    ]
+    citation_names = [str(item.get("file_name", "")).strip() for item in citations if isinstance(item, dict)]
     if _CITATION_FILE not in citation_names:
         raise QuickstartError("citation_file_missing", stage="ask")
     run_id = str(payload.get("run_id", "")).strip()
@@ -1360,11 +1346,7 @@ def verify_persisted_ask(base_url: str, run_id: str, workspace_id: str) -> None:
     citations = payload.get("citations")
     if not isinstance(citations, list):
         raise QuickstartError("persisted_citations_invalid", stage="persisted_read")
-    citation_names = [
-        str(item.get("file_name", "")).strip()
-        for item in citations
-        if isinstance(item, dict)
-    ]
+    citation_names = [str(item.get("file_name", "")).strip() for item in citations if isinstance(item, dict)]
     if _CITATION_FILE not in citation_names:
         raise QuickstartError("persisted_citation_missing", stage="persisted_read")
 
@@ -1404,8 +1386,7 @@ def _run_quickstart(config: QuickstartConfig) -> int:
         generation_model = run_product_preflight(config)
         if created_env:
             print(
-                "Created applications/local_workspace_application/.env from .env.example "
-                "for local evaluation.",
+                "Created applications/local_workspace_application/.env from .env.example for local evaluation.",
                 flush=True,
             )
         progress.complete("Prerequisites ready")
@@ -1523,10 +1504,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--log-file",
         metavar="NAME",
-        help=(
-            "Write runner output to applications/local_workspace_application/"
-            ".run_logs/NAME (local only)."
-        ),
+        help=("Write runner output to applications/local_workspace_application/.run_logs/NAME (local only)."),
     )
     return parser
 

@@ -298,34 +298,34 @@ def history_continuity_activation_is_admitted(activation: object) -> bool:
 
     if type(activation) is not HistoryContinuityActivation:
         return False
-    if getattr(activation, "enabled", None) is not True:
+    # Unvalidated construction can omit fields: read the field mapping and fail closed.
+    fields = vars(activation)
+    if fields.get("enabled") is not True:
         return False
-    if getattr(activation, "adapter", None) is not HistoryContinuityAdapterKind.LOCAL_DETERMINISTIC:
+    if fields.get("adapter") is not HistoryContinuityAdapterKind.LOCAL_DETERMINISTIC:
         return False
-    if not _present_identifier(getattr(activation, "application_id", None)):
+    if not _present_identifier(fields.get("application_id")):
         return False
-    if not _present_identifier(getattr(activation, "environment_id", None)):
+    if not _present_identifier(fields.get("environment_id")):
         return False
-    if not _retention_shape_holds(getattr(activation, "retention", None)):
+    if not _retention_shape_holds(fields.get("retention")):
         return False
-    policy = getattr(activation, "policy", None)
+    policy = fields.get("policy")
     if type(policy) is not HistoryContinuityActivationPolicy:
         return False
     if policy.history_scope is not HistoryContinuityHistoryScope.ENVIRONMENT:
         return False
-    if policy.runtime_credential_mode is not (
-        HistoryContinuityRuntimeCredentialMode.LOCAL_NO_RUNTIME_CREDENTIAL
-    ):
+    if policy.runtime_credential_mode is not (HistoryContinuityRuntimeCredentialMode.LOCAL_NO_RUNTIME_CREDENTIAL):
         return False
-    administrators = getattr(policy, "administrators", None)
+    administrators = vars(policy).get("administrators")
     if type(administrators) is not HistoryContinuityAdministrativeIdentities:
         return False
     if not administrator_identities_are_independent(
-        getattr(administrators, "primary_administrator_id", None),
-        getattr(administrators, "witness_administrator_id", None),
+        vars(administrators).get("primary_administrator_id"),
+        vars(administrators).get("witness_administrator_id"),
     ):
         return False
-    return separated_capabilities_are_exact(getattr(policy, "separated_capabilities", None))
+    return separated_capabilities_are_exact(vars(policy).get("separated_capabilities"))
 
 
 class ContinuityScope(BaseModel):

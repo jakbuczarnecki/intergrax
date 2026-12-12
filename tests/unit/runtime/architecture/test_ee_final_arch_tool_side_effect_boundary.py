@@ -5,23 +5,16 @@
 from __future__ import annotations
 
 import pytest
-
 from tests.unit.runtime.architecture._ee_final_arch_facts import _REPO_ROOT
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _AGENTS_ROOT = _REPO_ROOT / "intergrax" / "agents"
 _APPROVED_INVOKER_OWNERS = (
-    _REPO_ROOT
-    / "intergrax"
-    / "applications"
-    / "_shared"
-    / "declarative_tool_wiring.py",
-    _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "engine" / "runtime_context.py",
+    _REPO_ROOT / "intergrax" / "applications" / "_shared" / "declarative_tool_wiring.py",
+    _REPO_ROOT / "intergrax" / "runtime" / "execution" / "agent_runtime_context.py",
 )
-_INVOKER_MODULE = (
-    _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "tools" / "invoker.py"
-)
+_INVOKER_MODULE = _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "tools" / "invoker.py"
 
 
 def test_ee_final_arch_runtime_tool_invoker_module_is_canonical_gateway() -> None:
@@ -44,7 +37,4 @@ def test_ee_final_arch_approved_runtime_tool_invoker_construction_sites_exist() 
     for path in _APPROVED_INVOKER_OWNERS:
         assert path.is_file()
         source = path.read_text(encoding="utf-8")
-        assert (
-            "RuntimeToolInvoker(" in source
-            or "build_production_runtime_tool_invoker(" in source
-        )
+        assert "RuntimeToolInvoker(" in source or "build_production_runtime_tool_invoker(" in source

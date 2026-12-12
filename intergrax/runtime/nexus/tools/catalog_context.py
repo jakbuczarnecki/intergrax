@@ -6,16 +6,16 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel
 
-from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
 from intergrax.runtime.nexus.context.context_builder import BuiltContext, RetrievedChunk
 from intergrax.runtime.nexus.context.provider_handles import WEBSEARCH_BLOCKS_METADATA_KEY
 from intergrax.runtime.nexus.context.runtime_state_handle_bridge import (
     merge_provider_metadata_into_request,
 )
+from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
 from intergrax.runtime.nexus.tools.context_injection_output import ContextInjectionOutput
 from intergrax.runtime.nexus.tools.tool_invoker_protocol import ToolInvokerProtocol
 from intergrax.tools.execution_models import ToolExecutionRequest
@@ -165,7 +165,7 @@ def invoke_catalog_context_tool(
     return True
 
 
-def build_rag_retrieve_input(state: RuntimeState, *, top_k: Optional[int] = None) -> Any:
+def build_rag_retrieve_input(state: RuntimeState, *, top_k: int | None = None) -> Any:
     from intergrax.tools.providers.rag.contracts import RagRetrieveInput
 
     cfg = state.context.config
@@ -179,7 +179,7 @@ def build_rag_retrieve_input(state: RuntimeState, *, top_k: Optional[int] = None
     )
 
 
-def build_websearch_query_input(state: RuntimeState, *, limit: Optional[int] = None) -> Any:
+def build_websearch_query_input(state: RuntimeState, *, limit: int | None = None) -> Any:
     from intergrax.tools.providers.websearch.contracts import WebsearchQueryInput
 
     cfg = state.context.config

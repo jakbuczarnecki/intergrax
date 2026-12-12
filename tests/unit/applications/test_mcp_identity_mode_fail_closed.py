@@ -14,7 +14,6 @@ from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from fastmcp.server.context import RequestContext, request_ctx
 from intergrax.applications._shared.fastapi_mcp import couple_fastapi_with_mcp
-from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.applications._shared.mcp_harness_principal import resolve_mcp_run_agent_identity
 from intergrax.applications._shared.mcp_identity_mode import (
     McpIdentityMode,
@@ -22,8 +21,10 @@ from intergrax.applications._shared.mcp_identity_mode import (
     is_loopback_client,
 )
 from intergrax.applications._shared.mcp_nexus_server import build_nexus_mcp_server
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.registry.agent_registry import AgentRegistry
+from intergrax.utils.attribute_access import optional as optional_attr
 from starlette.requests import Request
 from tests.unit.applications.test_mcp_trust_a_principal_binding import (
     _completed,
@@ -333,17 +334,23 @@ async def test_every_facade_defaults_to_fail_closed_and_accepts_explicit_local_d
 
     module_name, symbol = builder_path.split(":")
     module = importlib.import_module(module_name.removeprefix("applications."))
-    build = getattr(module, symbol)
+    build = optional_attr(module, symbol)
 
     port = _host()
-    closed = build(host_execution=port, registry=AgentRegistry(), route_prefix="/v1")
+    closed = build(host_execution=port, registry=AgentRegistry(), route_prefix="/v1", fails_closed=False)
     async with Client(closed) as client:
         with pytest.raises(ToolError, match="MCP_PRINCIPAL_REQUIRED"):
             await client.call_tool("run_agent", {"message": "x", "tenant_id": "victim"})
     port.execute.assert_not_awaited()
 
     dev_port = _host()
-    opened = build(host_execution=dev_port, registry=AgentRegistry(), route_prefix="/v1", identity_mode=_LOCAL)
+    opened = build(
+        host_execution=dev_port,
+        registry=AgentRegistry(),
+        route_prefix="/v1",
+        identity_mode=_LOCAL,
+        fails_closed=False,
+    )
     async with Client(opened) as client:
         await client.call_tool("run_agent", {"message": "x", "tenant_id": "dev-t"})
     assert dev_port.execute.await_args.args[0].tenant_id == "dev-t"

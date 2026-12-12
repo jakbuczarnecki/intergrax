@@ -13,57 +13,73 @@ from typing import Final
 from unittest.mock import AsyncMock, patch
 
 import pytest
-
-from intergrax.applications._shared.strict_production_serving_launcher import (
-    StrictProductionServingLauncherError,
-    StrictProductionServingSession,
-)
 from applications.governed_contractor_application.host.provider_invocation_lifecycle import (
     GovernedProviderInvocationDispatchGate,
 )
 from applications.governed_contractor_application.serving.schemas import (
     GovernedContractorRunRequestV1,
 )
+from applications.governed_contractor_application.tests.host.test_gr7_a7_provider_recovery import (
+    _CREATE_CONTRACT,
+    _AllowRepeatPolicy,
+    _RecordingRepeatPort,
+    _SelectIdempotentRepeatRecoveryPolicy,
+)
+from applications.governed_contractor_application.tests.host.test_gr7_a7_provider_recovery import (
+    _invocation as _recovery_invocation,
+)
+from applications.governed_contractor_application.tests.host.test_gr7_a7_provider_recovery import (
+    _outcome as _recovery_outcome,
+)
+from intergrax.applications._shared.strict_production_serving_launcher import (
+    StrictProductionServingLauncherError,
+    StrictProductionServingSession,
+)
 from intergrax.contracts.enterprise_reliability.provider_invocation_recovery import (
     ProviderInvocationRecoveryAction,
     ProviderInvocationRecoveryRequest,
     evaluate_provider_invocation_recovery,
 )
-from intergrax.runtime.enterprise_reliability.provider_invocation_recovery import (
-    ProviderInvocationRecoveryExecutionPorts,
-    decide_provider_invocation_recovery,
-    execute_provider_invocation_recovery,
+from intergrax.contracts.enterprise_reliability.repeat_eligibility import (
+    ExternalEffectRepeatEligibilityRequest,
+    evaluate_external_effect_repeat_eligibility,
 )
 from intergrax.contracts.provider_invocation import ProviderInvocationStatus
 from intergrax.contracts.provider_invocation_store import (
     ProviderInvocationConflictError,
     ProviderInvocationPersistenceError,
 )
+from intergrax.runtime.enterprise_reliability.provider_invocation_recovery import (
+    ProviderInvocationRecoveryExecutionPorts,
+    decide_provider_invocation_recovery,
+    execute_provider_invocation_recovery,
+)
 from intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store import (
     SQLiteProviderInvocationStore,
 )
-from tests.qualification.prod_q._prod_q_r1_r7_q_p2_strict_integrated_e2e import repo_root
 from tests.qualification.prod_q import _prod_q_strict_http_invocation_identity_support as _strict_http_support
+from tests.qualification.prod_q._prod_q_r1_r7_q_p2_strict_integrated_e2e import repo_root
+from tests.qualification.prod_q._prod_q_strict_http_caller_auth import (
+    _WRONG_TENANT_KEY,
+    strict_http_auth_headers,
+)
 from tests.qualification.prod_q._prod_q_strict_http_invocation_identity_support import (
+    _QUAL_T0,
+    _QUAL_TENANT,
     assert_no_leaked_owned_strict_http_invocation_sessions,
     build_sanctioned_external_work_runtime,
     build_strict_http_invocation_qual_fixture,
     close_registered_owned_strict_http_invocation_sessions,
-    owned_strict_http_invocation_session_closed_via_completed_asgi_lifespan,
-    owned_strict_http_invocation_session_registration_count,
-    register_owned_strict_http_invocation_close_target_for_regression,
     execute_sanctioned_create_with_invocation,
     external_work_adapter_metadata,
-    _QUAL_T0,
     fixed_provider_invocation,
     list_intent_invocation_ids,
+    owned_strict_http_invocation_session_closed_via_completed_asgi_lifespan,
+    owned_strict_http_invocation_session_registration_count,
     post_strict_http_run,
+    register_owned_strict_http_invocation_close_target_for_regression,
     run_request_json,
     strict_http_qualification_asgi_lifespan,
-)
-from tests.qualification.prod_q._prod_q_strict_http_caller_auth import (
-    _WRONG_TENANT_KEY,
-    strict_http_auth_headers,
 )
 from tests.qualification.prod_q.test_prod_q_r1_r7_q_p2_c_http_execution_admission import (
     _INNER_DELEGATE,
@@ -75,22 +91,6 @@ from tests.qualification.prod_q.test_prod_q_r1_r7_q_p3_f_strict_repeat_dispatch_
 from tests.unit.runtime.governance.gr3_test_support import (
     bound_gr3_active_execution,
     default_gr3_identity_bundle,
-)
-from applications.governed_contractor_application.tests.host.test_gr7_a7_provider_recovery import (
-    _CREATE_CONTRACT,
-    _RecordingRepeatPort,
-    _SelectIdempotentRepeatRecoveryPolicy,
-    _invocation as _recovery_invocation,
-    _outcome as _recovery_outcome,
-)
-from intergrax.contracts.enterprise_reliability.repeat_eligibility import (
-    evaluate_external_effect_repeat_eligibility,
-)
-from intergrax.contracts.enterprise_reliability.repeat_eligibility import (
-    ExternalEffectRepeatEligibilityRequest,
-)
-from applications.governed_contractor_application.tests.host.test_gr7_a7_provider_recovery import (
-    _AllowRepeatPolicy,
 )
 
 pytestmark = [pytest.mark.qualification, pytest.mark.gate]
@@ -142,7 +142,7 @@ def test_h01_baseline_strict_http_and_sanctioned_external_work(
         identity=identity,
     )
     assert fixture.external_work_fake.create_calls == 1
-    assert pis.get_invocation(inv_id) is not None
+    assert pis.get_invocation(inv_id, tenant_id=_QUAL_TENANT) is not None
     assert list_intent_invocation_ids(fixture.provider_invocation_db) == (inv_id,)
 
     from tests.qualification.prod_q.test_prod_q_r1_r7_q_p2_c_http_execution_admission import (
@@ -215,7 +215,7 @@ def test_h02_same_canonical_invocation_gate_replay_denied(
     assert fixture.external_work_fake.create_calls == 1
     assert second.used is False
     assert second.error_message and "dispatch_not_admitted" in second.error_message
-    assert pis.get_outcome(_IG_F01_INVOCATION_ID) is None
+    assert pis.get_outcome(_IG_F01_INVOCATION_ID, tenant_id=_QUAL_TENANT) is None
 
 
 def test_h03_unresolved_external_effect_no_ordinary_redispatch(
@@ -322,8 +322,8 @@ def test_h05_tenant_isolation_http_and_pis(
     )
     inv_a = fixed_provider_invocation("task-a", "run-a", "inv-h05-tenant-a")
     pis.insert_invocation_if_absent(inv_a)
-    assert pis.get_invocation("inv-h05-tenant-a") is not None
-    assert pis.get_invocation("inv-h05-other-env") is None
+    assert pis.get_invocation("inv-h05-tenant-a", tenant_id=_QUAL_TENANT) is not None
+    assert pis.get_invocation("inv-h05-other-env", tenant_id=_QUAL_TENANT) is None
     execute_sanctioned_create_with_invocation(
         production_runtime,
         fixture,
@@ -547,9 +547,7 @@ def test_r04_multiple_owned_sessions_close_in_reverse_registration_order() -> No
 
 
 def test_r05_qualification_support_never_resets_global_production_lifecycle_slot() -> None:
-    support_path = (
-        Path(__file__).resolve().parent / "_prod_q_strict_http_invocation_identity_support.py"
-    )
+    support_path = Path(__file__).resolve().parent / "_prod_q_strict_http_invocation_identity_support.py"
     text = support_path.read_text(encoding="utf-8")
     assert "production_process_lifecycle" not in text
     assert "_active_production_process_lifecycle" not in text
@@ -561,9 +559,7 @@ def test_r05_qualification_support_never_resets_global_production_lifecycle_slot
 
 
 def _owned_strict_http_invocation_registry_support_source() -> str:
-    support_path = (
-        Path(__file__).resolve().parent / "_prod_q_strict_http_invocation_identity_support.py"
-    )
+    support_path = Path(__file__).resolve().parent / "_prod_q_strict_http_invocation_identity_support.py"
     text = support_path.read_text(encoding="utf-8")
     start = text.index("_owned_strict_http_invocation_sessions")
     end = text.index("@dataclass(frozen=True, slots=True)\nclass StrictHttpInvocationQualFixture")
@@ -759,10 +755,7 @@ def test_h09_http_strict_post_traverses_reflex_sanctioned_pis_and_provider(
     original_create_work = fixture.external_work_fake.create_work
 
     def _create_work_requires_prior_pis_intent(request: object) -> object:
-        assert (
-            len(list_intent_invocation_ids(fixture.provider_invocation_db))
-            == expected_intent_count_after_admission
-        )
+        assert len(list_intent_invocation_ids(fixture.provider_invocation_db)) == expected_intent_count_after_admission
         assert fixture.external_work_fake.create_calls == baseline_create_calls
         return original_create_work(request)  # type: ignore[arg-type]
 
@@ -786,15 +779,13 @@ def test_h09_http_strict_post_traverses_reflex_sanctioned_pis_and_provider(
         assert fixture.external_work_fake.create_calls == baseline_create_calls + 1
 
         intents_after = list_intent_invocation_ids(fixture.provider_invocation_db)
-        new_invocation_ids = [
-            inv_id for inv_id in intents_after if inv_id not in intents_before
-        ]
+        new_invocation_ids = [inv_id for inv_id in intents_after if inv_id not in intents_before]
         assert len(new_invocation_ids) == 1
         invocation_id = new_invocation_ids[0]
         assert invocation_id.startswith("gca-pinv:")
         assert invocation_id not in {task_id, run_id}
 
-        inv = pis.get_invocation(invocation_id)
+        inv = pis.get_invocation(invocation_id, tenant_id=fixture.tenant_id)
         assert inv is not None
         assert inv.task_id == task_id
         assert inv.run_id == run_id
@@ -802,7 +793,7 @@ def test_h09_http_strict_post_traverses_reflex_sanctioned_pis_and_provider(
         assert inv.idempotency_key == idempotency_key
         assert inv.operation == "create_work"
 
-        outcome = pis.get_outcome(invocation_id)
+        outcome = pis.get_outcome(invocation_id, tenant_id=fixture.tenant_id)
         assert outcome is not None
         assert outcome.status is ProviderInvocationStatus.SUCCEEDED
 
@@ -822,6 +813,9 @@ def test_h10_http_strict_post_accept_quote_traverses_reflex_sanctioned_pis_and_p
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
 ) -> None:
+    from intergrax.contracts.sanctioned_external_work_operation import (
+        SanctionedExternalWorkMutationOperation,
+    )
     from tests.qualification.prod_q._prod_q_r1_r7_q_p2_strict_integrated_e2e import (
         assert_identity_continuity,
     )
@@ -829,9 +823,6 @@ def test_h10_http_strict_post_accept_quote_traverses_reflex_sanctioned_pis_and_p
         _QUAL_PROVIDER,
         follow_up_strict_http_run_request_json,
         post_strict_http_create_prerequisite,
-    )
-    from intergrax.contracts.sanctioned_external_work_operation import (
-        SanctionedExternalWorkMutationOperation,
     )
 
     revision_id = "rev-h10-http-reflex-accept"
@@ -858,10 +849,7 @@ def test_h10_http_strict_post_accept_quote_traverses_reflex_sanctioned_pis_and_p
         original_accept = fixture.external_work_fake.submit_quote_acceptance
 
         def _accept_requires_prior_pis_intent(*args: object, **kwargs: object) -> object:
-            assert (
-                len(list_intent_invocation_ids(fixture.provider_invocation_db))
-                == expected_intents_after_admission
-            )
+            assert len(list_intent_invocation_ids(fixture.provider_invocation_db)) == expected_intents_after_admission
             assert fixture.external_work_fake.accept_calls == baseline_accept_calls
             return original_accept(*args, **kwargs)  # type: ignore[arg-type]
 
@@ -886,22 +874,18 @@ def test_h10_http_strict_post_accept_quote_traverses_reflex_sanctioned_pis_and_p
         assert fixture.external_work_fake.create_calls == prerequisite.baseline_create_calls + 1
 
         intents_after = list_intent_invocation_ids(fixture.provider_invocation_db)
-        new_invocation_ids = [
-            inv_id for inv_id in intents_after if inv_id not in prerequisite.baseline_intent_ids
-        ]
+        new_invocation_ids = [inv_id for inv_id in intents_after if inv_id not in prerequisite.baseline_intent_ids]
         assert len(new_invocation_ids) == 2
-        accept_invocation_id = [
-            inv_id for inv_id in new_invocation_ids if inv_id not in intents_before_accept
-        ][0]
+        accept_invocation_id = [inv_id for inv_id in new_invocation_ids if inv_id not in intents_before_accept][0]
         assert accept_invocation_id.startswith("inv-")
 
-        inv = pis.get_invocation(accept_invocation_id)
+        inv = pis.get_invocation(accept_invocation_id, tenant_id=fixture.tenant_id)
         assert inv is not None
         assert inv.operation == "submit_quote_acceptance"
         assert inv.provider_id == _QUAL_PROVIDER
         assert inv.idempotency_key == "idem-h10-http-reflex-accept"
 
-        outcome = pis.get_outcome(accept_invocation_id)
+        outcome = pis.get_outcome(accept_invocation_id, tenant_id=fixture.tenant_id)
         assert outcome is not None
         assert outcome.status is ProviderInvocationStatus.SUCCEEDED
 
@@ -911,7 +895,6 @@ def test_h10_http_strict_post_accept_quote_traverses_reflex_sanctioned_pis_and_p
 
 
 def test_qual_strict_http_policy_bundle_allows_cancel_runtime_policy() -> None:
-    from external_contractor_adapter.side_effect_actions import ACTION_CANCEL_EXTERNAL_WORK
     from intergrax.contracts.meaningful_side_effect import (
         MeaningfulSideEffectKind,
         MeaningfulSideEffectRequest,
@@ -925,6 +908,8 @@ def test_qual_strict_http_policy_bundle_allows_cancel_runtime_policy() -> None:
         _qual_strict_http_policy_bundle,
     )
     from tests.unit.runtime.governance.gr3_test_support import default_gr3_identity_bundle
+
+    from external_contractor_adapter.side_effect_actions import ACTION_CANCEL_EXTERNAL_WORK
 
     task_id, run_id, attempt_id, execution_id = default_gr3_identity_bundle()
     bundle = _qual_strict_http_policy_bundle()
@@ -949,6 +934,9 @@ def test_h11_http_strict_post_cancel_traverses_reflex_sanctioned_pis_and_provide
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
 ) -> None:
+    from intergrax.contracts.sanctioned_external_work_operation import (
+        SanctionedExternalWorkMutationOperation,
+    )
     from tests.qualification.prod_q._prod_q_r1_r7_q_p2_strict_integrated_e2e import (
         assert_identity_continuity,
     )
@@ -956,9 +944,6 @@ def test_h11_http_strict_post_cancel_traverses_reflex_sanctioned_pis_and_provide
         _QUAL_PROVIDER,
         follow_up_strict_http_run_request_json,
         post_strict_http_create_prerequisite,
-    )
-    from intergrax.contracts.sanctioned_external_work_operation import (
-        SanctionedExternalWorkMutationOperation,
     )
 
     revision_id = "rev-h11-http-reflex-cancel"
@@ -979,7 +964,7 @@ def test_h11_http_strict_post_cancel_traverses_reflex_sanctioned_pis_and_provide
             idempotency_key="idem-h11-setup-create",
         )
         intents_before_cancel = list_intent_invocation_ids(fixture.provider_invocation_db)
-        expected_intents_after_admission = len(intents_before_cancel) + 1
+        len(intents_before_cancel) + 1
         baseline_cancel_calls = fixture.external_work_fake.cancel_calls
 
         cancel_payload = follow_up_strict_http_run_request_json(
@@ -1002,22 +987,18 @@ def test_h11_http_strict_post_cancel_traverses_reflex_sanctioned_pis_and_provide
         assert fixture.external_work_fake.create_calls == prerequisite.baseline_create_calls + 1
 
         intents_after = list_intent_invocation_ids(fixture.provider_invocation_db)
-        new_invocation_ids = [
-            inv_id for inv_id in intents_after if inv_id not in prerequisite.baseline_intent_ids
-        ]
+        new_invocation_ids = [inv_id for inv_id in intents_after if inv_id not in prerequisite.baseline_intent_ids]
         assert len(new_invocation_ids) == 2
-        cancel_invocation_id = [
-            inv_id for inv_id in new_invocation_ids if inv_id not in intents_before_cancel
-        ][0]
+        cancel_invocation_id = [inv_id for inv_id in new_invocation_ids if inv_id not in intents_before_cancel][0]
         assert cancel_invocation_id.startswith("inv-")
 
-        inv = pis.get_invocation(cancel_invocation_id)
+        inv = pis.get_invocation(cancel_invocation_id, tenant_id=fixture.tenant_id)
         assert inv is not None
         assert inv.operation == "cancel_work"
         assert inv.provider_id == _QUAL_PROVIDER
         assert inv.idempotency_key == "idem-h11-http-reflex-cancel"
 
-        outcome = pis.get_outcome(cancel_invocation_id)
+        outcome = pis.get_outcome(cancel_invocation_id, tenant_id=fixture.tenant_id)
         assert outcome is not None
         assert outcome.status is ProviderInvocationStatus.SUCCEEDED
 
@@ -1030,10 +1011,6 @@ def test_h11c_http_strict_cancel_provider_rejection_persists_failed_not_success(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
 ) -> None:
-    from external_contractor_adapter.external_effect_contracts import (
-        external_work_effect_contract_for_action,
-    )
-    from external_contractor_adapter.side_effect_actions import ACTION_CANCEL_EXTERNAL_WORK
     from intergrax.contracts.external_work import ExternalWorkErrorCode
     from intergrax.contracts.external_work_provider_capabilities import (
         quote_first_partner_capability_fixture,
@@ -1047,6 +1024,11 @@ def test_h11c_http_strict_cancel_provider_rejection_persists_failed_not_success(
         follow_up_strict_http_run_request_json,
         post_strict_http_create_prerequisite,
     )
+
+    from external_contractor_adapter.external_effect_contracts import (
+        external_work_effect_contract_for_action,
+    )
+    from external_contractor_adapter.side_effect_actions import ACTION_CANCEL_EXTERNAL_WORK
 
     cancel_contract = external_work_effect_contract_for_action(
         ACTION_CANCEL_EXTERNAL_WORK,
@@ -1074,10 +1056,7 @@ def test_h11c_http_strict_cancel_provider_rejection_persists_failed_not_success(
 
         def _reject_cancel(*args: object, **kwargs: object) -> object:
             fixture.external_work_fake.cancel_calls += 1
-            assert (
-                len(list_intent_invocation_ids(fixture.provider_invocation_db))
-                >= len(intents_before_cancel) + 1
-            )
+            assert len(list_intent_invocation_ids(fixture.provider_invocation_db)) >= len(intents_before_cancel) + 1
             raise ExternalWorkError(
                 "cancellation rejected",
                 code=ExternalWorkErrorCode.CANCELLATION_REJECTED,
@@ -1101,16 +1080,12 @@ def test_h11c_http_strict_cancel_provider_rejection_persists_failed_not_success(
         assert fixture.external_work_fake.cancel_calls == baseline_cancel + 1
 
         intents_after = list_intent_invocation_ids(fixture.provider_invocation_db)
-        cancel_invocation_id = [
-            inv_id
-            for inv_id in intents_after
-            if inv_id not in intents_before_cancel
-        ][0]
-        inv = pis.get_invocation(cancel_invocation_id)
+        cancel_invocation_id = [inv_id for inv_id in intents_after if inv_id not in intents_before_cancel][0]
+        inv = pis.get_invocation(cancel_invocation_id, tenant_id=fixture.tenant_id)
         assert inv is not None
         assert inv.operation == "cancel_work"
 
-        outcome = pis.get_outcome(cancel_invocation_id)
+        outcome = pis.get_outcome(cancel_invocation_id, tenant_id=fixture.tenant_id)
         assert outcome is not None
         assert outcome.status is ProviderInvocationStatus.FAILED
         assert outcome.error_code == ExternalWorkErrorCode.CANCELLATION_REJECTED.value
@@ -1135,10 +1110,6 @@ def test_h11u_http_strict_cancel_provider_uncertain_persists_unknown_not_cancell
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
 ) -> None:
-    from external_contractor_adapter.side_effect_actions import ACTION_CANCEL_EXTERNAL_WORK
-    from external_contractor_adapter.external_effect_contracts import (
-        external_work_effect_contract_for_action,
-    )
     from intergrax.contracts.external_work import ExternalWorkErrorCode
     from intergrax.contracts.external_work_provider_capabilities import (
         quote_first_partner_capability_fixture,
@@ -1152,6 +1123,11 @@ def test_h11u_http_strict_cancel_provider_uncertain_persists_unknown_not_cancell
         follow_up_strict_http_run_request_json,
         post_strict_http_create_prerequisite,
     )
+
+    from external_contractor_adapter.external_effect_contracts import (
+        external_work_effect_contract_for_action,
+    )
+    from external_contractor_adapter.side_effect_actions import ACTION_CANCEL_EXTERNAL_WORK
 
     cancel_contract = external_work_effect_contract_for_action(
         ACTION_CANCEL_EXTERNAL_WORK,
@@ -1178,10 +1154,7 @@ def test_h11u_http_strict_cancel_provider_uncertain_persists_unknown_not_cancell
 
         def _uncertain_cancel(*args: object, **kwargs: object) -> object:
             fixture.external_work_fake.cancel_calls += 1
-            assert (
-                len(list_intent_invocation_ids(fixture.provider_invocation_db))
-                >= len(intents_before_cancel) + 1
-            )
+            assert len(list_intent_invocation_ids(fixture.provider_invocation_db)) >= len(intents_before_cancel) + 1
             raise ExternalWorkError(
                 "provider outcome uncertain",
                 code=ExternalWorkErrorCode.PROVIDER_OUTCOME_UNCERTAIN,
@@ -1205,19 +1178,13 @@ def test_h11u_http_strict_cancel_provider_uncertain_persists_unknown_not_cancell
         assert fixture.external_work_fake.cancel_calls == baseline_cancel + 1
 
         intents_after = list_intent_invocation_ids(fixture.provider_invocation_db)
-        cancel_invocation_id = [
-            inv_id
-            for inv_id in intents_after
-            if inv_id not in intents_before_cancel
-        ][0]
-        inv = pis.get_invocation(cancel_invocation_id)
+        cancel_invocation_id = [inv_id for inv_id in intents_after if inv_id not in intents_before_cancel][0]
+        inv = pis.get_invocation(cancel_invocation_id, tenant_id=fixture.tenant_id)
         assert inv is not None
-        outcome = pis.get_outcome(cancel_invocation_id)
+        outcome = pis.get_outcome(cancel_invocation_id, tenant_id=fixture.tenant_id)
         assert outcome is not None
         assert outcome.status is ProviderInvocationStatus.UNKNOWN
-        assert (
-            outcome.error_code == ExternalWorkErrorCode.PROVIDER_OUTCOME_UNCERTAIN.value
-        )
+        assert outcome.error_code == ExternalWorkErrorCode.PROVIDER_OUTCOME_UNCERTAIN.value
 
         recovery = evaluate_provider_invocation_recovery(
             ProviderInvocationRecoveryRequest(
@@ -1237,6 +1204,7 @@ def test_h10n_accept_without_prior_create_fail_closed_zero_provider_calls(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
 ) -> None:
+    from intergrax.contracts.execution_identity import mint_execution_id
     from intergrax.contracts.sanctioned_external_work_operation import (
         META_PRIOR_EXECUTION_ID,
         META_SANCTIONED_MUTATION_OPERATION,
@@ -1246,11 +1214,11 @@ def test_h10n_accept_without_prior_create_fail_closed_zero_provider_calls(
         external_work_http_metadata,
         quote_acceptance_evidence_for_qual,
     )
+
     from external_contractor_adapter.external_work_adapter import (
         META_ACCEPTANCE_IDEMPOTENCY_KEY,
         META_QUOTE_ACCEPTANCE,
     )
-    from intergrax.contracts.execution_identity import mint_execution_id
 
     fixture = build_strict_http_invocation_qual_fixture(
         monkeypatch,
@@ -1263,9 +1231,7 @@ def test_h10n_accept_without_prior_create_fail_closed_zero_provider_calls(
         tenant_id=fixture.tenant_id,
         idempotency_key="idem-h10n-missing",
     )
-    meta[META_SANCTIONED_MUTATION_OPERATION] = (
-        SanctionedExternalWorkMutationOperation.ACCEPT_QUOTE.value
-    )
+    meta[META_SANCTIONED_MUTATION_OPERATION] = SanctionedExternalWorkMutationOperation.ACCEPT_QUOTE.value
     meta[META_PRIOR_EXECUTION_ID] = str(mint_execution_id())
     meta[META_QUOTE_ACCEPTANCE] = quote_acceptance_evidence_for_qual(
         "quote-missing",
@@ -1292,6 +1258,7 @@ def test_h11n_cancel_without_prior_create_fail_closed_zero_provider_calls(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
 ) -> None:
+    from intergrax.contracts.execution_identity import mint_execution_id
     from intergrax.contracts.sanctioned_external_work_operation import (
         META_PRIOR_EXECUTION_ID,
         META_SANCTIONED_MUTATION_OPERATION,
@@ -1300,7 +1267,6 @@ def test_h11n_cancel_without_prior_create_fail_closed_zero_provider_calls(
     from tests.qualification.prod_q._prod_q_strict_http_invocation_identity_support import (
         external_work_http_metadata,
     )
-    from intergrax.contracts.execution_identity import mint_execution_id
 
     fixture = build_strict_http_invocation_qual_fixture(
         monkeypatch,
@@ -1313,9 +1279,7 @@ def test_h11n_cancel_without_prior_create_fail_closed_zero_provider_calls(
         tenant_id=fixture.tenant_id,
         idempotency_key="idem-h11n-missing",
     )
-    meta[META_SANCTIONED_MUTATION_OPERATION] = (
-        SanctionedExternalWorkMutationOperation.CANCEL.value
-    )
+    meta[META_SANCTIONED_MUTATION_OPERATION] = SanctionedExternalWorkMutationOperation.CANCEL.value
     meta[META_PRIOR_EXECUTION_ID] = str(mint_execution_id())
     payload = run_request_json(
         fixture.tenant_id,
@@ -1381,12 +1345,12 @@ def test_h10n_wrong_tenant_accept_denied_before_provider(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
 ) -> None:
+    from intergrax.contracts.sanctioned_external_work_operation import (
+        SanctionedExternalWorkMutationOperation,
+    )
     from tests.qualification.prod_q._prod_q_strict_http_invocation_identity_support import (
         follow_up_strict_http_run_request_json,
         post_strict_http_create_prerequisite,
-    )
-    from intergrax.contracts.sanctioned_external_work_operation import (
-        SanctionedExternalWorkMutationOperation,
     )
 
     fixture = build_strict_http_invocation_qual_fixture(
@@ -1424,7 +1388,6 @@ def test_pi01_wrong_principal_same_tenant_accept_denied_zero_provider_calls(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
 ) -> None:
-    from external_contractor_adapter.external_work_adapter import META_PRINCIPAL_ID
     from intergrax.contracts.sanctioned_external_work_operation import (
         SanctionedExternalWorkMutationOperation,
     )
@@ -1433,6 +1396,8 @@ def test_pi01_wrong_principal_same_tenant_accept_denied_zero_provider_calls(
         list_intent_invocation_ids,
         post_strict_http_create_prerequisite,
     )
+
+    from external_contractor_adapter.external_work_adapter import META_PRINCIPAL_ID
 
     fixture = build_strict_http_invocation_qual_fixture(
         monkeypatch,
@@ -1473,7 +1438,7 @@ def test_pi01_wrong_principal_same_tenant_accept_denied_zero_provider_calls(
         intents_after = list_intent_invocation_ids(fixture.provider_invocation_db)
         assert intents_after == intents_before_accept
         for inv_id in intents_after:
-            inv = pis.get_invocation(inv_id)
+            inv = pis.get_invocation(inv_id, tenant_id=fixture.tenant_id)
             assert inv is not None
             assert inv.operation != "submit_quote_acceptance"
 
@@ -1486,7 +1451,6 @@ def test_pi02_wrong_principal_same_tenant_cancel_denied_zero_provider_calls(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
 ) -> None:
-    from external_contractor_adapter.external_work_adapter import META_PRINCIPAL_ID
     from intergrax.contracts.sanctioned_external_work_operation import (
         SanctionedExternalWorkMutationOperation,
     )
@@ -1495,6 +1459,8 @@ def test_pi02_wrong_principal_same_tenant_cancel_denied_zero_provider_calls(
         list_intent_invocation_ids,
         post_strict_http_create_prerequisite,
     )
+
+    from external_contractor_adapter.external_work_adapter import META_PRINCIPAL_ID
 
     fixture = build_strict_http_invocation_qual_fixture(
         monkeypatch,
@@ -1535,7 +1501,7 @@ def test_pi02_wrong_principal_same_tenant_cancel_denied_zero_provider_calls(
         intents_after = list_intent_invocation_ids(fixture.provider_invocation_db)
         assert intents_after == intents_before_cancel
         for inv_id in intents_after:
-            inv = pis.get_invocation(inv_id)
+            inv = pis.get_invocation(inv_id, tenant_id=fixture.tenant_id)
             assert inv is not None
             assert inv.operation != "cancel_work"
 
@@ -1548,7 +1514,6 @@ def test_auth_pi01_distinct_authenticated_principal_same_tenant_accept_denied(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
 ) -> None:
-    from external_contractor_adapter.external_work_adapter import META_PRINCIPAL_ID
     from intergrax.contracts.sanctioned_external_work_operation import (
         SanctionedExternalWorkMutationOperation,
     )
@@ -1563,6 +1528,8 @@ def test_auth_pi01_distinct_authenticated_principal_same_tenant_accept_denied(
         list_intent_invocation_ids,
         post_strict_http_create_prerequisite,
     )
+
+    from external_contractor_adapter.external_work_adapter import META_PRINCIPAL_ID
 
     fixture = build_strict_http_invocation_qual_fixture(
         monkeypatch,
@@ -1798,4 +1765,3 @@ def test_auth_pi_missing_or_empty_metadata_principal_create_fail_closed(
     assert owned_strict_http_invocation_session_closed_via_completed_asgi_lifespan(
         fixture.session,
     )
-

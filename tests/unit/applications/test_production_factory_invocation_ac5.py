@@ -10,8 +10,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
-from echo.echo_agent import EchoAgent
 from intergrax.agent_distribution.binding import AgentBindingFactoryReference
 from intergrax.agent_distribution.roster import EffectiveRoster, EffectiveRosterEntry
 from intergrax.agent_distribution.runtime_revision import (
@@ -23,23 +21,24 @@ from intergrax.applications._shared.runtime_agent_factory_resolver import (
     InMemoryRuntimeAgentFactoryResolver,
     RuntimeAgentFactoryResolutionError,
 )
-from intergrax.applications.contracts.agent_ref import qualname_for_agent
 from intergrax.applications._shared.wiring import (
     build_application_registry,
     build_manifest_development_registry,
     invoke_canonical_agent_factory,
 )
+from intergrax.applications.contracts.agent_ref import qualname_for_agent
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
 from intergrax.applications.contracts.errors import AgentImportError
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
+from intergrax.utils.attribute_access import optional as optional_attr
+
+from echo.echo_agent import EchoAgent
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 REPO = Path(__file__).resolve().parents[3]
 _WIRING_SOURCE = REPO / "intergrax" / "applications" / "_shared" / "wiring.py"
-_REGISTRY_PROJECTION_SOURCE = (
-    REPO / "intergrax" / "applications" / "_shared" / "registry_projection.py"
-)
+_REGISTRY_PROJECTION_SOURCE = REPO / "intergrax" / "applications" / "_shared" / "registry_projection.py"
 
 _APP = "app_ac5"
 _ENV = "env-ac5"
@@ -124,9 +123,7 @@ def _resolver_with_factory(factory: object) -> InMemoryRuntimeAgentFactoryResolv
 def test_production_path_uses_canonical_invoker_not_legacy() -> None:
     source = _WIRING_SOURCE.read_text(encoding="utf-8")
     register_block_start = source.index("def _register_binding(")
-    register_block = source[
-        register_block_start : source.index("\ndef build_manifest_development_registry")
-    ]
+    register_block = source[register_block_start : source.index("\ndef build_manifest_development_registry")]
     assert "invoke_canonical_agent_factory" in register_block
     assert "invoke_agent_factory" not in register_block
     assert "invoke_legacy_compatible_agent_factory" not in register_block
@@ -168,10 +165,7 @@ def test_legacy_zero_arg_factory_works_in_development_registry() -> None:
             AgentBinding.deserialize(
                 import_path=qualname_for_agent(EchoAgent),
                 contract_id="echo",
-                factory_path=(
-                    "testing_support.legacy_agent_factory_fixtures"
-                    ".build_ac5_legacy_zero_arg_factory"
-                ),
+                factory_path=("testing_support.legacy_agent_factory_fixtures.build_ac5_legacy_zero_arg_factory"),
             ),
         ],
     )
@@ -262,9 +256,7 @@ def test_resolution_failure_does_not_invoke_factory() -> None:
     resolver = InMemoryRuntimeAgentFactoryResolver()
     # deliberate: factory not registered
 
-    with pytest.raises(
-        RuntimeAgentFactoryResolutionError, match="cannot resolve factory"
-    ):
+    with pytest.raises(RuntimeAgentFactoryResolutionError, match="cannot resolve factory"):
         build_application_registry(
             manifest,
             ctx,
@@ -281,9 +273,7 @@ def test_revision_bound_path_forbids_host_builders_fallback() -> None:
     roster = _roster((_entry(),))
     revision = _revision()
 
-    with pytest.raises(
-        RuntimeAgentFactoryResolutionError, match="requires RuntimeAgentFactoryResolver"
-    ):
+    with pytest.raises(RuntimeAgentFactoryResolutionError, match="requires RuntimeAgentFactoryResolver"):
         build_application_registry(
             manifest,
             ctx,
@@ -341,9 +331,7 @@ def test_registry_projection_builds_with_canonical_resolver_path_only() -> None:
 def _assert_canonical_factory_signature(factory: Callable[..., object]) -> None:
     sig = inspect.signature(factory)
     params = list(sig.parameters.values())
-    assert len(params) == 2, (
-        f"{factory.__name__}: expected 2 parameters, got {len(params)}"
-    )
+    assert len(params) == 2, f"{factory.__name__}: expected 2 parameters, got {len(params)}"
     for param in params:
         assert param.kind in (
             inspect.Parameter.POSITIONAL_OR_KEYWORD,
@@ -353,17 +341,13 @@ def _assert_canonical_factory_signature(factory: Callable[..., object]) -> None:
             inspect.Parameter.VAR_POSITIONAL,
             inspect.Parameter.VAR_KEYWORD,
         ), f"{factory.__name__}: variadic parameters are forbidden"
-    type_hints = getattr(factory, "__annotations__", {})
+    type_hints = optional_attr(factory, "__annotations__", {})
     if type_hints:
         param_names = tuple(param.name for param in params)
-        assert "ctx" in param_names or "ApplicationBuildContext" in str(
-            type_hints.get(param_names[0], "")
-        )
+        assert "ctx" in param_names or "ApplicationBuildContext" in str(type_hints.get(param_names[0], ""))
 
 
-def _load_production_factory_inventory() -> list[
-    tuple[str, str, Callable[..., object]]
-]:
+def _load_production_factory_inventory() -> list[tuple[str, str, Callable[..., object]]]:
     from dispute_sim_application.host.agent_factories import (
         build_dispute_sim_dispute_analyst_from_context,
         build_dispute_sim_dispute_intake_from_context,
@@ -448,9 +432,7 @@ def _load_production_factory_inventory() -> list[
 
 
 _PRODUCTION_FACTORY_INVENTORY = _load_production_factory_inventory()
-_PRODUCTION_FACTORY_IDS = [
-    f"{app}::{name}" for app, name, _ in _PRODUCTION_FACTORY_INVENTORY
-]
+_PRODUCTION_FACTORY_IDS = [f"{app}::{name}" for app, name, _ in _PRODUCTION_FACTORY_INVENTORY]
 
 
 @pytest.mark.parametrize(

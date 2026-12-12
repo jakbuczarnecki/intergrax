@@ -1,0 +1,19 @@
+id: browser.research_fetch.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill browser.research_fetch: Browser page fetch with URL read and document parse preview for research.
+        Tools of this skill: browser.fetch_page, websearch.read_url, document.parse_preview. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - browser
+  description: "Pinned instruction of skill browser.research_fetch"

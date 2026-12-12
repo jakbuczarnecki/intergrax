@@ -8,7 +8,6 @@ from pydantic import BaseModel
 
 from intergrax.tools.core.contracts import ToolContract
 
-
 _QUERY_FIELD_NAMES = frozenset({"query", "text", "message", "q", "search_query", "prompt"})
 
 

@@ -6,8 +6,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 
+from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.contracts.decision_authoritative_exposure import (
     AuthoritativeDecisionExposure,
     DecisionEvaluationScope,
@@ -41,7 +42,7 @@ from intergrax.runtime.execution.decision_exposure_selection_validation import (
 from intergrax.runtime.task.task_state import TaskState, task_state_requires_authoritative_exposure
 
 
-class NexusDecisionExposureFailureCode(str, Enum):
+class NexusDecisionExposureFailureCode(StrEnum):
     """Internal authoritative exposure resolution failure (not public Unevaluated reason)."""
 
     UNSUPPORTED_TASK_STATE = "unsupported_task_state"
@@ -97,17 +98,59 @@ def graph_host_publication_class_for_flow_scope(
 class NexusDecisionExposureRunSession:
     """Per-run collector and selection context (not checkpoint-durable)."""
 
-    collector: DecisionExposureCandidateCollector[object]
+    collector: DecisionExposureCandidateCollector[AgentExecutionResult]
     selection: DecisionExposureSelectionHostBinding
     graph_final_gate_enabled: bool
     policy: DecisionExposurePublicationPolicy = GRAPH_HOST_DECISION_EXPOSURE_PUBLICATION_POLICY
     graph_final_evaluation_occurred: bool = field(default=False)
+    graph_final_flow_results: list[DecisionFlowResult[AgentExecutionResult]] = field(
+        default_factory=list,
+    )
+    """Every graph-final Decision flow pass in order (revision passes included)."""
+
+
+DECISION_REVISION_RECORDS_METADATA_KEY = "decision_revision_records"
+
+
+def graph_final_decision_records(
+    session: NexusDecisionExposureRunSession,
+) -> list[dict[str, object]]:
+    """Plain per-pass Decision verification and revision records of one graph run."""
+    if type(session) is not NexusDecisionExposureRunSession:
+        raise TypeError("session must be NexusDecisionExposureRunSession")
+    records: list[dict[str, object]] = []
+    for index, flow in enumerate(session.graph_final_flow_results):
+        revision = flow.revision_decision
+        max_revisions = revision.policy.max_revisions if revision is not None else 0
+        records.append(
+            {
+                "pass_index": index,
+                "candidate_version": flow.candidate.identity.version.value,
+                "host_action": flow.host_action.value,
+                "verification_disposition": flow.verification_result.disposition.value,
+                "revision_disposition": revision.disposition.value if revision is not None else None,
+                "revision_number": revision.revision_number if revision is not None else None,
+                "max_revisions": max_revisions,
+                "revision_budget_remaining": max(max_revisions - index, 0) if revision is not None else 0,
+                "resolution": (flow.resolution_record.resolution.value if flow.resolution_record is not None else None),
+                "challenges": [
+                    {
+                        "stage": str(stage_record.stage),
+                        "requirement_code": str(stage_record.challenge.requirement_code),
+                        "finding_code": str(stage_record.challenge.finding.code),
+                    }
+                    for stage_record in flow.verification_result.stage_records
+                    if stage_record.challenge is not None
+                ],
+            }
+        )
+    return records
 
 
 def append_graph_decision_flow_exposure_candidate(
     session: NexusDecisionExposureRunSession,
     *,
-    flow_result: DecisionFlowResult[object],
+    flow_result: DecisionFlowResult[AgentExecutionResult],
     identity_seed: DecisionFlowIdentitySeed,
 ) -> None:
     if type(session) is not NexusDecisionExposureRunSession:
@@ -140,7 +183,7 @@ def resolve_authoritative_decision_exposure_for_task(
     run_id: RunId | str,
     attempt_lifecycle: AttemptLifecycleService,
     session: NexusDecisionExposureRunSession | None,
-) -> AuthoritativeDecisionExposure[object] | None:
+) -> AuthoritativeDecisionExposure[AgentExecutionResult] | None:
     if type(task_state) is not TaskState:
         raise TypeError("task_state must be TaskState")
     if task_state in _NON_TERMINAL_EXPOSURE_STATES:
@@ -191,9 +234,7 @@ def resolve_authoritative_decision_exposure_for_task(
     )
     if type(outcome) is DecisionExposureSelectionFailure:
         raise NexusDecisionExposureError(
-            f"authoritative decision exposure selection failed: "
-            f"{outcome.reason_code.value}: {outcome.detail}",
+            f"authoritative decision exposure selection failed: {outcome.reason_code.value}: {outcome.detail}",
             failure_code=NexusDecisionExposureFailureCode.SELECTION_FAILED,
         )
     return outcome.selected
-

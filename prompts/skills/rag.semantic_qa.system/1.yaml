@@ -1,0 +1,19 @@
+id: rag.semantic_qa.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill rag.semantic_qa: Semantic Q&A with memory search and document fetch.
+        Tools of this skill: rag.retrieve, rag.get_document, memory.search. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - rag
+  description: "Pinned instruction of skill rag.semantic_qa"

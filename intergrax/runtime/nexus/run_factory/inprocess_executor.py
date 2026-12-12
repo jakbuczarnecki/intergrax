@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from typing import Awaitable, Callable
+from collections.abc import Awaitable, Callable
 
 from intergrax.runtime.nexus.run_factory.contracts import RuntimeRunHandle
 from intergrax.runtime.nexus.run_factory.executor_contracts import RuntimeRunExecutor
@@ -48,4 +48,3 @@ class InProcessRuntimeRunExecutor(RuntimeRunExecutor):
                 level=TraceLevel.ERROR,
             )
             raise
-

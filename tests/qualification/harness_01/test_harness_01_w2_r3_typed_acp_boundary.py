@@ -9,10 +9,10 @@ import inspect
 from pathlib import Path
 
 import pytest
-
 from intergrax.agents.authoring.acp_runtime_session_ports import AcpRuntimeSessionHooks
 from intergrax.agents.authoring.acp_session_host import ACPSessionHostContext
 from intergrax.agents.authoring.llm_router import LLMAdapterCompletePort, StepLLMRouter
+from intergrax.utils.attribute_access import optional
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -20,7 +20,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 
 def _field_annotation_names(cls: type, field_name: str) -> set[str]:
-    hints = getattr(cls, "__annotations__", {})
+    hints = optional(cls, "__annotations__", {})
     raw = hints.get(field_name)
     if raw is None:
         return set()

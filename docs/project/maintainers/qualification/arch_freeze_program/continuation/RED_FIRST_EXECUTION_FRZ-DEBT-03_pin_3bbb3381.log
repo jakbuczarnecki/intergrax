@@ -1,0 +1,15 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- D:\Projekty\_wt\intergrax\af-051h-rf\.venv\Scripts\python.exe
+cachedir: build\pytest\57024-d1c2dc0e\pytest-cache
+rootdir: D:\Projekty\_wt\intergrax\af-051h-rf
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 4 items
+
+tests/unit/architecture/test_rw_debt03_compatibility_seam_inventory.py::test_debt03_1a_frozen_scope_has_no_uninventoried_seam PASSED [ 25%]
+tests/unit/architecture/test_rw_debt03_compatibility_seam_inventory.py::test_debt03_1b_inventory_has_no_stale_entry PASSED [ 50%]
+tests/unit/architecture/test_rw_debt03_compatibility_seam_inventory.py::test_debt03_1c_gate_reports_seeded_temporary_compat_seam PASSED [ 75%]
+tests/unit/architecture/test_rw_debt03_compatibility_seam_inventory.py::test_debt03_1d_scope_compatibility_predicate_is_not_a_seam PASSED [100%]
+
+============================= 4 passed in 14.36s ==============================

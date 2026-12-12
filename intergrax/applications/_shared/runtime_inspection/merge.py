@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from intergrax.applications._shared.runtime_inspection.redaction import (
     sanitize_provider_failure_reason,
 )
@@ -17,6 +19,7 @@ from intergrax.applications.contracts.runtime_inspection.provider import (
     InspectionExtensionEvidence,
     InspectionProviderContribution,
     InspectionProviderFailure,
+    RuntimeInspectionProvider,
 )
 
 
@@ -54,16 +57,16 @@ def merge_provider_contributions(
 
 
 def invoke_provider_safely(
-    provider: object,
-    *,
-    method_name: str,
-    **kwargs: object,
+    provider: RuntimeInspectionProvider,
+    invoke: Callable[[RuntimeInspectionProvider], InspectionProviderContribution],
 ) -> InspectionProviderContribution:
     """Call one provider method and surface typed partial failure evidence."""
-    provider_id = getattr(provider, "provider_id", "unknown")
     try:
-        method = getattr(provider, method_name)
-        return method(**kwargs)
+        provider_id = provider.provider_id
+    except AttributeError:
+        provider_id = "unknown"
+    try:
+        return invoke(provider)
     except Exception as exc:  # noqa: BLE001 — inspection read path must not fail closed
         return InspectionProviderContribution(
             provider_id=str(provider_id),

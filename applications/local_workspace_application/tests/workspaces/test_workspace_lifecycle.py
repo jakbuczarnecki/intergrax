@@ -10,15 +10,19 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.providers.vector_store.inmemory.rag_store import InMemoryVectorStore
 from intergrax.knowledge.contracts import KnowledgeDocument
 from intergrax.rag.vectorstore.contracts.native_vectorstore import VectorStoreScope
 from intergrax.rag.vectorstore.vectorstore_manager import VectorstoreManager
+
 from local_workspace_application.host.factory import create_local_workspace_backend_app
-from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
+from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
+from local_workspace_application.tests.lkw_test_composition import (
+    lkw_strict_host,  # noqa: F401
+    use_lkw_strict_composition,
+)
 from local_workspace_application.workspaces.ask_models import AskRunStatus, WorkspaceAskRun
 from local_workspace_application.workspaces.ask_repository import WorkspaceAskRepository
 from local_workspace_application.workspaces.models import (
@@ -30,7 +34,7 @@ from local_workspace_application.workspaces.vector_cleanup import (
     VectorstoreManagerWorkspaceCleanup,
 )
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("lkw_strict_host")]
 
 _PREFIX = "/v1/local_workspace"
 
@@ -54,7 +58,7 @@ def api_client(workspace_root: Path, monkeypatch: pytest.MonkeyPatch):
     shadow_dir = workspace_root.parent / "shadow"
     for path in (data_home, sqlite_dir, shadow_dir):
         path.mkdir(parents=True, exist_ok=True)
-    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "inmemory")
+    use_lkw_strict_composition(monkeypatch)
     monkeypatch.setenv("INTERGRAX_ALLOWED_READ_ROOTS", str(workspace_root.resolve()))
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG", "true")
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG_INGEST", "true")
@@ -69,7 +73,9 @@ def api_client(workspace_root: Path, monkeypatch: pytest.MonkeyPatch):
         lambda document_store=None: store,
     )
     settings = LocalWorkspaceBackendSettings.from_env()
-    app = create_local_workspace_backend_app(registry_projection=build_lkw_test_registry_projection(settings), settings=settings)
+    app = create_local_workspace_backend_app(
+        registry_projection=build_lkw_test_registry_projection(settings), settings=settings
+    )
     # Avoid live Qdrant from the application manifest in unit API tests.
     # Vector-scoped cleanup is covered by the service-level lifecycle test.
     app.state.lkw_managed_workspace_service._vector_cleanup = None  # noqa: SLF001
@@ -320,9 +326,7 @@ def test_delete_cleans_sources_docs_ops_ask_vectors_and_preserves_files(
         tenant_id="t-life",
         workspace_id=target.workspace_id,
     )
-    assert delete_scopes == [
-        VectorStoreScope(tenant_id="t-life", workspace_id=target.workspace_id)
-    ]
+    assert delete_scopes == [VectorStoreScope(tenant_id="t-life", workspace_id=target.workspace_id)]
     assert service.get_workspace(tenant_id="t-life", workspace_id=target.workspace_id) is None
     assert repo.list_sources(tenant_id="t-life", workspace_id=target.workspace_id) == []
     assert repo.list_document_refs(tenant_id="t-life", workspace_id=target.workspace_id) == []
@@ -402,8 +406,8 @@ def test_vector_cleanup_absent_qdrant_collection_is_empty_not_error() -> None:
 
         def search_by_metadata(self, *, conditions: dict, limit: int = 50) -> list[dict]:
             raise _UnexpectedResponse(
-                'Unexpected Response: 404 (Not Found)\n'
-                'Raw response content:\n'
+                "Unexpected Response: 404 (Not Found)\n"
+                "Raw response content:\n"
                 'b\'{"status":{"error":"Not found: Collection '
                 "`local_workspace__tenant__default` doesn't exist!"
                 '},"time":2.496e-6}\''

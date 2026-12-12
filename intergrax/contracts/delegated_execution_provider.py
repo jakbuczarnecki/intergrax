@@ -14,7 +14,7 @@ import json
 from dataclasses import asdict, dataclass, is_dataclass
 from datetime import datetime
 from enum import StrEnum
-from typing import Final, Generic, Literal, Protocol, TYPE_CHECKING, TypeVar, runtime_checkable
+from typing import TYPE_CHECKING, Final, Literal, Protocol, TypeVar, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -36,13 +36,9 @@ from intergrax.contracts.provider_invocation import (
     ProviderInvocationStatus,
 )
 
-SCHEMA_DELEGATED_EXECUTION_CAPABILITIES_V1: Final = (
-    "delegated_execution_capabilities.v1"
-)
+SCHEMA_DELEGATED_EXECUTION_CAPABILITIES_V1: Final = "delegated_execution_capabilities.v1"
 SCHEMA_DELEGATED_EXECUTION_CONTEXT_V1: Final = "delegated_execution_context.v1"
-SCHEMA_DELEGATED_EXECUTION_BUDGET_PROJECTION_V1: Final = (
-    "delegated_execution_budget_projection.v1"
-)
+SCHEMA_DELEGATED_EXECUTION_BUDGET_PROJECTION_V1: Final = "delegated_execution_budget_projection.v1"
 SCHEMA_DELEGATED_EXECUTION_OPERATION_V1: Final = "delegated_execution_operation.v1"
 _NON_EMPTY = Field(min_length=1)
 
@@ -122,9 +118,7 @@ class DelegatedExecutionCapabilities(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["delegated_execution_capabilities.v1"] = (
-        SCHEMA_DELEGATED_EXECUTION_CAPABILITIES_V1
-    )
+    schema_version: Literal["delegated_execution_capabilities.v1"] = SCHEMA_DELEGATED_EXECUTION_CAPABILITIES_V1
     provider_id: str = _NON_EMPTY
     supports_cancel: bool = False
     supports_pause: bool = False
@@ -148,17 +142,24 @@ class DelegatedExecutionContext(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["delegated_execution_context.v1"] = (
-        SCHEMA_DELEGATED_EXECUTION_CONTEXT_V1
-    )
+    schema_version: Literal["delegated_execution_context.v1"] = SCHEMA_DELEGATED_EXECUTION_CONTEXT_V1
     execution_id: ExecutionId
     parent_execution_id: ExecutionId
     run_id: RunId
     attempt_id: AttemptId
+    tenant_id: str = _NON_EMPTY
     authority: ParentExecutionAuthority
     effective_delegation: EffectiveDelegationAuthority | None = None
     budget: DelegatedExecutionBudgetProjection
     correlation_id: str | None = None
+
+    @field_validator("tenant_id")
+    @classmethod
+    def _strip_tenant_id(cls, value: str) -> str:
+        normalized = value.strip()
+        if not normalized:
+            raise ValueError("tenant_id must be non-empty")
+        return normalized
 
     @field_validator("execution_id", mode="before")
     @classmethod
@@ -194,9 +195,7 @@ class DelegatedExecutionOperationMetadata(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["delegated_execution_operation.v1"] = (
-        SCHEMA_DELEGATED_EXECUTION_OPERATION_V1
-    )
+    schema_version: Literal["delegated_execution_operation.v1"] = SCHEMA_DELEGATED_EXECUTION_OPERATION_V1
     operation: str = _NON_EMPTY
     task_id: str = _NON_EMPTY
     correlation_id: str | None = None
@@ -212,7 +211,7 @@ class DelegatedExecutionOperationMetadata(BaseModel):
 
 
 @dataclass(frozen=True, slots=True)
-class DelegatedExecutionRequest(Generic[RequestT]):
+class DelegatedExecutionRequest[RequestT]:
     """Typed provider dispatch carrier for an already-admitted child execution."""
 
     context: DelegatedExecutionContext
@@ -221,7 +220,7 @@ class DelegatedExecutionRequest(Generic[RequestT]):
 
 
 @dataclass(frozen=True, slots=True)
-class DelegatedExecutionOutcome(Generic[ResultT]):
+class DelegatedExecutionOutcome[ResultT]:
     """Neutral provider outcome envelope for runtime adaptation.
 
     ``invocation_binding`` is platform-owned enrichment minted on the
@@ -390,6 +389,7 @@ def mint_delegated_provider_invocation(
     )
     return ProviderInvocation(
         invocation_id=invocation_id,
+        tenant_id=context.tenant_id,
         provider_id=provider_id,
         operation=operation.operation,
         task_id=operation.task_id,
@@ -403,7 +403,7 @@ def mint_delegated_provider_invocation(
     )
 
 
-def delegated_success_outcome(
+def delegated_success_outcome[ResultT](
     *,
     result: ResultT,
     provider_invocation: ProviderInvocation,

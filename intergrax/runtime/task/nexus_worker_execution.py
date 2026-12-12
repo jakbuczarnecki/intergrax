@@ -24,14 +24,24 @@ from intergrax.contracts.run_budget import RunBudget
 from intergrax.contracts.runtime_execution_admission import (
     RootExecutionAuthorityAdmissionPort,
 )
+from intergrax.queueing.worker.registry import (
+    mark_background_task_declares_external_side_effects,
+    mark_background_task_external_effects_via_runtime_tool_invoker,
+)
 from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
 from intergrax.runtime.background_execution.identity_admission import (
     assert_handler_run_id_matches_identity,
     assert_payload_run_id_consistent,
 )
+from intergrax.runtime.execution.application_environment_context_composition import (
+    ContextManager,
+)
 from intergrax.runtime.execution.budget.ledger import ExecutionBudgetLedgerFactory
 from intergrax.runtime.execution.budget.persistence import RunBudgetPersistence
 from intergrax.runtime.execution.deadline_authority import ExecutionDeadlineAuthorityResolver
+from intergrax.runtime.execution.decision_finalization_persistence import (
+    DecisionFinalizationPersistence,
+)
 from intergrax.runtime.execution.execution_terminal import ExecutionTerminalService
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.execution.worker_host_task_execution_composition import (
@@ -54,6 +64,7 @@ from intergrax.runtime.task.task_run_bridge import (
 )
 from intergrax.runtime.task.worker_payload import decode_execution_request
 from intergrax.tools.execution_models import ToolExecutionError, ToolExecutionResult
+from intergrax.utils.egress_http_clients import submit_in_context
 
 TaskEnricher = Callable[[Task], Task]
 
@@ -66,7 +77,7 @@ def _run_coro_sync(coro):
         return asyncio.run(coro)
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
-        return executor.submit(asyncio.run, coro).result()
+        return submit_in_context(executor, asyncio.run, coro).result()
 
 
 class NexusTaskWorkerOutput(BaseModel):
@@ -127,6 +138,8 @@ class NexusWorkerRuntime:
         admit_root_governance_identity: Callable[[Task], AdmittedRootGovernanceIdentity],
         root_authority_admission: RootExecutionAuthorityAdmissionPort,
         retry_policy: HostOrchestrationRunRetrySpec | None = None,
+        decision_finalization_persistence: DecisionFinalizationPersistence | None = None,
+        context_manager: ContextManager | None = None,
     ) -> NexusWorkerRuntime:
         host_execution = build_worker_host_task_execution_from_registry(
             registry,
@@ -147,6 +160,8 @@ class NexusWorkerRuntime:
             admit_root_governance_identity=admit_root_governance_identity,
             root_authority_admission=root_authority_admission,
             retry_policy=retry_policy,
+            decision_finalization_persistence=decision_finalization_persistence,
+            context_manager=context_manager,
         )
         return cls(
             host_execution,
@@ -285,7 +300,9 @@ def make_nexus_task_worker_handler(
                 ),
             )
 
-    return handler
+    # Nexus runs reach external systems only through tools, which the canonical tool invoker executes.
+    mark_background_task_declares_external_side_effects(handler)
+    return mark_background_task_external_effects_via_runtime_tool_invoker(handler)
 
 
 def register_nexus_task_worker(

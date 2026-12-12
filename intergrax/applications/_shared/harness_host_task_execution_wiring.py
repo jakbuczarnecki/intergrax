@@ -24,6 +24,7 @@ from intergrax.contracts.admitted_root_governance_identity import (
 from intergrax.contracts.runtime_execution_admission import (
     RootExecutionAuthorityAdmissionPort,
 )
+from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
 from intergrax.runtime.execution.effective_profile_revision_admission import (
     EffectiveProfileRevisionAdmissionPort,
 )
@@ -48,11 +49,13 @@ class HarnessHostTaskExecutionGovernance:
 def build_harness_host_task_execution_governance(
     *,
     governance_evidence_recorder: GovernanceEvidenceRecorder | None = None,
+    admitted_policy_bundle: ImmutableRuntimePolicyBundle | None = None,
 ) -> HarnessHostTaskExecutionGovernance:
     """Harness composition — explicit harness governance identity admission."""
     return HarnessHostTaskExecutionGovernance(
         root_authority_admission=build_harness_root_execution_authority_admission(
             governance_evidence_recorder=governance_evidence_recorder,
+            admitted_policy_bundle=admitted_policy_bundle,
         ),
         admit_root_governance_identity=admit_harness_root_governance_identity,
     )

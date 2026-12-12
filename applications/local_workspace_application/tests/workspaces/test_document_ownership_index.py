@@ -1,8 +1,15 @@
 import base64
+import hashlib
 import json
+from collections.abc import Iterable
 from datetime import UTC, datetime
 
 import pytest
+from intergrax.integrations._shared.in_memory_document_store import (
+    InMemoryDocumentStore,
+)
+from intergrax.integrations.contracts.document_store import DocumentQueryCursorCodec
+
 from local_workspace_application.workspaces.document_ownership_index import (
     DocumentOwnershipIndexError,
     WorkspaceDocumentOwnershipIndexEntryV1,
@@ -12,11 +19,6 @@ from local_workspace_application.workspaces.materialization_visibility import (
 )
 from local_workspace_application.workspaces.models import WorkspaceDocumentReference
 from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
-
-from intergrax.integrations._shared.in_memory_document_store import (
-    InMemoryDocumentStore,
-)
-from intergrax.integrations.contracts.document_store import DocumentQueryCursorCodec
 
 pytestmark = pytest.mark.unit
 
@@ -57,13 +59,14 @@ def _reference(
         content_hash=f"sha256:{document_id:0<64}"[:71],
         indexed_at=_NOW,
         materialization_ownership=ownership,
-        visibility_authority_type=(
-            "delivery_manifest" if ownership is not None else "legacy_immediate"
-        ),
-        visibility_authority_ref=(
-            ownership.delivery_id if ownership is not None else None
-        ),
+        visibility_authority_type=("delivery_manifest" if ownership is not None else "legacy_immediate"),
+        visibility_authority_ref=(ownership.delivery_id if ownership is not None else None),
     )
+
+
+def _index_order(document_ids: Iterable[str]) -> list[str]:
+    """Index rows are keyed, and therefore paged, by the document-id digest."""
+    return sorted(document_ids, key=lambda value: hashlib.sha256(value.encode()).hexdigest())
 
 
 def test_connected_reference_is_indexed_and_paginated_by_exact_scope() -> None:
@@ -92,10 +95,8 @@ def test_connected_reference_is_indexed_and_paginated_by_exact_scope() -> None:
         limit=2,
         cursor=None,
     )
-    assert [item.document_id for item in first.references] == [
-        "document-0",
-        "document-1",
-    ]
+    expected = _index_order(f"document-{index}" for index in range(3))
+    assert [item.document_id for item in first.references] == expected[:2]
     assert first.next_cursor is not None
 
     second = repository.list_document_refs_by_materialization_owner(
@@ -107,7 +108,7 @@ def test_connected_reference_is_indexed_and_paginated_by_exact_scope() -> None:
         limit=2,
         cursor=first.next_cursor,
     )
-    assert [item.document_id for item in second.references] == ["document-2"]
+    assert [item.document_id for item in second.references] == expected[2:]
     assert second.next_cursor is None
 
 
@@ -132,19 +133,19 @@ def test_forged_ownership_cursor_cannot_skip_index_rows() -> None:
         limit=1,
         cursor=None,
     )
-    assert [item.document_id for item in first.references] == ["document-0"]
+    assert [item.document_id for item in first.references] == _index_order(f"document-{index}" for index in range(3))[
+        :1
+    ]
     assert first.next_cursor is not None
 
     padding = "=" * (-len(first.next_cursor) % 4)
-    envelope = json.loads(
-        base64.urlsafe_b64decode(
-            (first.next_cursor + padding).encode("ascii")
-        ).decode("utf-8")
-    )
+    envelope = json.loads(base64.urlsafe_b64decode((first.next_cursor + padding).encode("ascii")).decode("utf-8"))
     envelope["payload"]["last_row_key"] = "z" * 128
-    forged_cursor = base64.urlsafe_b64encode(
-        json.dumps(envelope, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    ).decode("ascii").rstrip("=")
+    forged_cursor = (
+        base64.urlsafe_b64encode(json.dumps(envelope, sort_keys=True, separators=(",", ":")).encode("utf-8"))
+        .decode("ascii")
+        .rstrip("=")
+    )
 
     with pytest.raises(
         ValueError,
@@ -165,6 +166,8 @@ def test_index_entry_repair_is_idempotent_and_legacy_refs_are_excluded() -> None
     store = InMemoryDocumentStore()
     repository = ManagedWorkspaceRepository(store)
     reference = _reference("document-a", _ownership())
+    repository.put_document_ref(reference)
+    repository.delete_document_ownership_index_entry(WorkspaceDocumentOwnershipIndexEntryV1.for_reference(reference))
     entry = repository.repair_document_ownership_index_entry(reference)
     assert repository.repair_document_ownership_index_entry(reference) == entry
 
@@ -187,9 +190,7 @@ def test_index_mismatch_fails_closed_and_missing_reference_is_orphan_evidence() 
     repository = ManagedWorkspaceRepository(store)
     reference = _reference("document-a", _ownership())
     repository.put_document_ref(reference)
-    store.put(
-        WorkspaceDocumentOwnershipIndexEntryV1.for_reference(reference).to_document()
-    )
+    store.put(WorkspaceDocumentOwnershipIndexEntryV1.for_reference(reference).to_document())
     store.delete("lkw.managed_workspace:tenant-a:document", "workspace-a:document-a")
     page = repository.list_document_refs_by_materialization_owner(
         tenant_id="tenant-a",

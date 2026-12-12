@@ -12,6 +12,29 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
+from applications.local_workspace_application.tests.host.test_deployment_operations import (
+    test_readiness_reports_capabilities_and_liveness_without_secret as _accepted_readiness_proof,
+)
+from applications.local_workspace_application.tests.lkw_test_composition import lkw_strict_host
+from applications.local_workspace_application.tests.workspaces.rag_e2e_support import (
+    _LATEST,
+    _MARKER_ROOT,
+    _OLDEST,
+    _PREFIX,
+    _TENANT,
+    _WORKSPACE,
+)
+from applications.local_workspace_application.tests.workspaces.test_hybrid_ask_service import (
+    _LIVE_ID,
+    _command,
+    _indexed_evidence,
+    _RecordingLLM,
+    _service,
+)
+
+from local_workspace_application.workspaces.hybrid_ask_models import (
+    LiveWorkspaceCitationV1,
+)
 from local_workspace_application.workspaces.knowledge_administration_service import (
     DeterministicKnowledgeAdministrationIntentInterpreter,
     HmacKnowledgeAdministrationConfirmationCodec,
@@ -21,43 +44,22 @@ from local_workspace_application.workspaces.knowledge_administration_service imp
     KnowledgeAdministrationService,
     KnowledgeAdministrationStatusV1,
 )
+from local_workspace_application.workspaces.knowledge_configuration_models import (
+    LiveResultRetentionV1,
+    QueryPolicyModeV2,
+)
 from local_workspace_application.workspaces.knowledge_inspection_operations_service import (
     KnowledgeAccessModeV1,
     KnowledgeInspectionService,
     KnowledgeInventoryError,
     KnowledgeOperationCommandV1,
     KnowledgeOperationError,
-    KnowledgeOperationV1,
     KnowledgeOperationsService,
+    KnowledgeOperationV1,
     indexed_knowledge_item_id,
     live_knowledge_item_id,
 )
-from local_workspace_application.workspaces.hybrid_ask_models import (
-    LiveWorkspaceCitationV1,
-)
-from local_workspace_application.workspaces.knowledge_configuration_models import (
-    LiveResultRetentionV1,
-    QueryPolicyModeV2,
-)
 
-from applications.local_workspace_application.tests.host.test_deployment_operations import (
-    test_readiness_reports_capabilities_and_liveness_without_secret as _accepted_readiness_proof,
-)
-from applications.local_workspace_application.tests.workspaces.test_hybrid_ask_service import (
-    _LIVE_ID,
-    _RecordingLLM,
-    _indexed_evidence,
-    _command,
-    _service,
-)
-from applications.local_workspace_application.tests.workspaces.rag_e2e_support import (
-    _LATEST,
-    _MARKER_ROOT,
-    _OLDEST,
-    _PREFIX,
-    _TENANT,
-    _WORKSPACE,
-)
 pytestmark = pytest.mark.integration
 
 _NOW = datetime(2026, 8, 8, 10, 0, tzinfo=UTC)
@@ -108,8 +110,7 @@ def test_indexed_user_journey(rag_e2e_env: dict[str, Any]) -> None:
     llm = rag_e2e_env["llm"]
 
     discovered = client.get(
-        f"{_PREFIX}/workspaces/{_WORKSPACE}/knowledge/connections/"
-        "conn.slack/remote-resources",
+        f"{_PREFIX}/workspaces/{_WORKSPACE}/knowledge/connections/conn.slack/remote-resources",
         headers={"X-Tenant-Id": _TENANT},
         params={"resource_type": "slack_conversation", "limit": 10},
     )
@@ -136,8 +137,7 @@ def test_indexed_user_journey(rag_e2e_env: dict[str, Any]) -> None:
     source_id = created_body["source_id"]
 
     sync = client.post(
-        f"{_PREFIX}/workspaces/{_WORKSPACE}/knowledge/indexed-sources/"
-        f"{indexed_binding_id}/sync",
+        f"{_PREFIX}/workspaces/{_WORKSPACE}/knowledge/indexed-sources/{indexed_binding_id}/sync",
         headers={"X-Tenant-Id": _TENANT},
     )
     assert sync.status_code == 202, sync.text
@@ -145,20 +145,13 @@ def test_indexed_user_journey(rag_e2e_env: dict[str, Any]) -> None:
 
     refs = repo.list_document_refs(tenant_id=_TENANT, workspace_id=_WORKSPACE)
     assert refs
-    assert any(
-        ref.source_id == source_id and ref.materialization_ownership is not None
-        for ref in refs
-    )
+    assert any(ref.source_id == source_id and ref.materialization_ownership is not None for ref in refs)
     inventory_service = client.app.state.lkw_knowledge_inspection_service
     inventory = inventory_service.list_items(
         tenant_id=_TENANT,
         workspace_id=_WORKSPACE,
     )
-    item = next(
-        item
-        for item in inventory.items
-        if item.indexed_source_binding_id == indexed_binding_id
-    )
+    item = next(item for item in inventory.items if item.indexed_source_binding_id == indexed_binding_id)
     assert item.lifecycle_state == "active"
     assert item.sync_state == "succeeded"
     assert item.knowledge_item_id == indexed_knowledge_item_id(indexed_binding_id)
@@ -172,11 +165,7 @@ def test_indexed_user_journey(rag_e2e_env: dict[str, Any]) -> None:
     answer = ask.json()
     assert answer["citations"]
     assert any(citation["source_id"] == source_id for citation in answer["citations"])
-    assert any(
-        _MARKER_ROOT in content
-        for message in llm.messages
-        for _, content in message
-    )
+    assert any(_MARKER_ROOT in content for message in llm.messages for _, content in message)
 
     operations = client.app.state.lkw_knowledge_operations_service
     disabled = asyncio.run(
@@ -195,9 +184,7 @@ def test_indexed_user_journey(rag_e2e_env: dict[str, Any]) -> None:
         workspace_id=_WORKSPACE,
     )
     disabled_item = next(
-        candidate
-        for candidate in disabled_inventory.items
-        if candidate.knowledge_item_id == item.knowledge_item_id
+        candidate for candidate in disabled_inventory.items if candidate.knowledge_item_id == item.knowledge_item_id
     )
     assert disabled_item.lifecycle_state == "disabled"
 
@@ -210,10 +197,7 @@ def test_indexed_user_journey(rag_e2e_env: dict[str, Any]) -> None:
         json={"question": _MARKER_ROOT},
     )
     assert disabled_ask.status_code == 200, disabled_ask.text
-    assert all(
-        citation["source_id"] != source_id
-        for citation in disabled_ask.json().get("citations", ())
-    )
+    assert all(citation["source_id"] != source_id for citation in disabled_ask.json().get("citations", ()))
 
     enabled = asyncio.run(
         operations.execute(
@@ -227,9 +211,7 @@ def test_indexed_user_journey(rag_e2e_env: dict[str, Any]) -> None:
     )
     assert enabled.item.knowledge_item_id == item.knowledge_item_id
     assert enabled.item.lifecycle_state == "active"
-    assert len(repo.list_document_refs(tenant_id=_TENANT, workspace_id=_WORKSPACE)) == len(
-        refs
-    )
+    assert len(repo.list_document_refs(tenant_id=_TENANT, workspace_id=_WORKSPACE)) == len(refs)
 
     enabled_search = client.post(
         f"{_PREFIX}/workspaces/{_WORKSPACE}/search",
@@ -237,9 +219,7 @@ def test_indexed_user_journey(rag_e2e_env: dict[str, Any]) -> None:
         json={"query": _MARKER_ROOT, "limit": 10},
     )
     assert enabled_search.status_code == 200, enabled_search.text
-    assert any(
-        hit["source_id"] == source_id for hit in enabled_search.json()["results"]
-    )
+    assert any(hit["source_id"] == source_id for hit in enabled_search.json()["results"])
 
     with pytest.raises(KnowledgeOperationError, match="knowledge_operation_conflict"):
         asyncio.run(
@@ -284,9 +264,7 @@ class _AcceptanceLifecycle:
 
     def get(self, command: object = None, **kwargs: object) -> SimpleNamespace:
         binding_id = (
-            getattr(command, "live_access_binding_id", None)
-            if self.live
-            else kwargs.get("indexed_source_binding_id")
+            getattr(command, "live_access_binding_id", None) if self.live else kwargs.get("indexed_source_binding_id")
         )
         if not isinstance(binding_id, str) or binding_id not in self.views:
             raise RuntimeError("knowledge_item_not_found")
@@ -441,9 +419,7 @@ def _admin_stack() -> tuple[
         operations_service=operations,
         interpreter=_AcceptanceInterpreter(),
         idempotency_key_factory=_IdempotencyFactory(),
-        confirmation_port=HmacKnowledgeAdministrationConfirmationCodec(
-            secret=_SECRET.encode()
-        ),
+        confirmation_port=HmacKnowledgeAdministrationConfirmationCodec(secret=_SECRET.encode()),
     )
     return inspection, operations, administration, indexed_lifecycle, live_lifecycle
 
@@ -475,9 +451,7 @@ async def test_knowledge_administration_journey() -> None:
         KnowledgeAccessModeV1.INDEXED,
         KnowledgeAccessModeV1.INDEXED,
     ]
-    assert indexed_knowledge_item_id("indexed-0") in {
-        item.knowledge_item_id for item in inventory.items
-    }
+    assert indexed_knowledge_item_id("indexed-0") in {item.knowledge_item_id for item in inventory.items}
     assert inventory.items[-1].knowledge_item_id == live_knowledge_item_id("live-unavailable")
 
     listed = await administration.handle(
@@ -538,9 +512,7 @@ async def test_knowledge_administration_journey() -> None:
     assert pending.confirmation_token
     effects_before = len(indexed.effects)
 
-    tampered = ("A" if pending.confirmation_token[0] != "A" else "B") + (
-        pending.confirmation_token[1:]
-    )
+    tampered = ("A" if pending.confirmation_token[0] != "A" else "B") + (pending.confirmation_token[1:])
     invalid = await administration.handle(
         tenant_id=_TENANT,
         workspace_id=_WORKSPACE,
@@ -636,9 +608,7 @@ async def test_knowledge_administration_journey() -> None:
         operations_service=operations,
         interpreter=_AcceptanceInterpreter(),
         idempotency_key_factory=_IdempotencyFactory(),
-        confirmation_port=HmacKnowledgeAdministrationConfirmationCodec(
-            secret=b"rotated-secret"
-        ),
+        confirmation_port=HmacKnowledgeAdministrationConfirmationCodec(secret=b"rotated-secret"),
     )
     rejected_after_rotation = await rotated.handle(
         tenant_id=_TENANT,
@@ -708,6 +678,7 @@ async def test_live_user_journey_and_fail_closed_policy() -> None:
     assert indexed_only_llm.calls == 1
 
 
+@pytest.mark.usefixtures(lkw_strict_host.__name__)
 def test_readiness_and_startup_contract_without_secret(tmp_path: Any) -> None:
     _accepted_readiness_proof(tmp_path)
 
@@ -728,9 +699,7 @@ async def test_restart_recovery_journey() -> None:
         operations_service=operations,
         interpreter=_AcceptanceInterpreter(),
         idempotency_key_factory=_IdempotencyFactory(),
-        confirmation_port=HmacKnowledgeAdministrationConfirmationCodec(
-            secret=_SECRET.encode()
-        ),
+        confirmation_port=HmacKnowledgeAdministrationConfirmationCodec(secret=_SECRET.encode()),
     )
     confirmed = await reconstructed.handle(
         tenant_id=_TENANT,
@@ -741,14 +710,20 @@ async def test_restart_recovery_journey() -> None:
     )
     assert confirmed.status is KnowledgeAdministrationStatusV1.COMPLETED
     assert indexed.views["indexed-10"].detached is True
-    before = tuple(item.knowledge_item_id for item in inspection.list_items(
-        tenant_id=_TENANT,
-        workspace_id=_WORKSPACE,
-    ).items)
-    after = tuple(item.knowledge_item_id for item in inspection.list_items(
-        tenant_id=_TENANT,
-        workspace_id=_WORKSPACE,
-    ).items)
+    before = tuple(
+        item.knowledge_item_id
+        for item in inspection.list_items(
+            tenant_id=_TENANT,
+            workspace_id=_WORKSPACE,
+        ).items
+    )
+    after = tuple(
+        item.knowledge_item_id
+        for item in inspection.list_items(
+            tenant_id=_TENANT,
+            workspace_id=_WORKSPACE,
+        ).items
+    )
     assert after == before
 
 
@@ -771,9 +746,7 @@ def test_isolation_and_security_journey() -> None:
     serialized = json.dumps(
         [
             inventory.model_dump(mode="json"),
-            administration._context(inventory=inventory, request_id="safe").model_dump(
-                mode="json"
-            ),
+            administration._context(inventory=inventory, request_id="safe").model_dump(mode="json"),
         ],
         sort_keys=True,
     )

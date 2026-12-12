@@ -7,28 +7,39 @@ from __future__ import annotations
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
+from intergrax.agents.acp_token_metering_bridge import apply_llm_metering_after_step
 from intergrax.agents.authoring.side_effect_validation import validate_side_effect_mode
 from intergrax.agents.authoring.state_merge import (
     extract_acp_state_blob,
     merge_session_state,
 )
 from intergrax.agents.authoring.step_outcome import StepOutcome
+from intergrax.agents.persistence.compensation_enqueue import (
+    enqueue_compensations_for_step_failure,
+)
+from intergrax.agents.persistence.compensation_queue_store import CompensationQueueStore
+from intergrax.agents.persistence.declarative_tool_executor import (
+    execute_declarative_actions,
+)
+from intergrax.agents.persistence.side_effect_ledger import SideEffectLedger
+from intergrax.agents.persistence.tool_action_validation import (
+    ToolActionValidationError,
+    validate_requested_actions,
+)
+from intergrax.contracts.acp_budget_enforcement import (
+    evaluate_hard_budget_violation,
+    is_budget_exceeded_outcome,
+)
+from intergrax.contracts.agent_budget import BudgetReactionProfile, ResolvedBudgetLimits
 from intergrax.contracts.agent_run_enums import (
     AgentRunErrorCode,
     SideEffectMode,
     StepNextAction,
     TerminalReason,
 )
-from intergrax.contracts.execution_identity import (
-    require_active_execution_id,
-    require_active_execution_identity,
-    validate_run_id,
-    validate_task_id,
-)
-from intergrax.contracts.privacy_redaction import redact_pii_text
 from intergrax.contracts.agent_run_trace import (
     AgentRunTrace,
     AgentStepRecord,
@@ -38,68 +49,57 @@ from intergrax.contracts.agent_run_trace import (
     RagCallRecord,
     ToolCallRecord,
 )
-from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
-from intergrax.agents.acp_token_metering_bridge import apply_llm_metering_after_step
-from intergrax.contracts.acp_budget_enforcement import (
-    evaluate_hard_budget_violation,
-    is_budget_exceeded_outcome,
-)
-from intergrax.contracts.agent_budget import BudgetReactionProfile, ResolvedBudgetLimits
+from intergrax.contracts.agent_step_context import AgentStepContext
 from intergrax.contracts.budget_reaction_hook import (
     BudgetReactionHook,
     CustomBudgetReactionHook,
 )
-from intergrax.contracts.agent_step_context import AgentStepContext
-from intergrax.contracts.execution_phase import ExecutionPhase
-from intergrax.agents.persistence.compensation_enqueue import (
-    enqueue_compensations_for_step_failure,
-)
-from intergrax.agents.persistence.declarative_tool_executor import (
-    execute_declarative_actions,
-)
 from intergrax.contracts.execution_bound_declarative_tool_invocation import (
     ExecutionBoundDeclarativeToolInvoker,
 )
-from intergrax.contracts.side_effect import CompensationRequest
-from intergrax.agents.persistence.compensation_queue_store import CompensationQueueStore
-from intergrax.agents.persistence.side_effect_ledger import SideEffectLedger
-from intergrax.contracts.idempotency_store import IdempotencyStore
-from intergrax.agents.persistence.tool_action_validation import (
-    ToolActionValidationError,
-    validate_requested_actions,
+from intergrax.contracts.execution_identity import (
+    require_active_execution_id,
+    require_active_execution_identity,
+    validate_run_id,
+    validate_task_id,
 )
-from intergrax.contracts.org_policy import OrganizationalPolicyContext
-from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
-from intergrax.tools.tool_execution_profile import ToolExecutionProfile
-from intergrax.runtime.kernel.session_reliability import AgentSessionReliability
-from intergrax.runtime.policy.org_enforcement import (
-    evaluate_org_policy_pre,
-    extract_requested_tool_ids,
-)
-from intergrax.contracts.step_execution import StepExecutionRecord
-from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
+from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.contracts.governed_execution_governance_evidence import (
     GovernedExecutionEvaluationPoint,
 )
+from intergrax.contracts.idempotency_store import IdempotencyStore
+from intergrax.contracts.org_policy import OrganizationalPolicyContext
+from intergrax.contracts.privacy_redaction import redact_pii_text
+from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
+from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
+from intergrax.contracts.side_effect import CompensationRequest
+from intergrax.contracts.step_execution import StepExecutionRecord
+from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
+from intergrax.runtime.attestation.settings import (
+    ExecutionBoundaryExportRuntimeSettings,
+)
+from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.runtime.governance.governance_evidence_recorder import (
     GovernanceEvidenceRecorder,
 )
 from intergrax.runtime.governance.governance_policy_decision_evidence_recording import (
     record_governance_policy_decision_evidence,
 )
+from intergrax.runtime.kernel.session_reliability import AgentSessionReliability
 from intergrax.runtime.notifications.adapter_contract import NotificationAdapter
-from intergrax.runtime.policy.policy_engine import PolicyEngine
-from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
-from intergrax.runtime.attestation.settings import (
-    ExecutionBoundaryExportRuntimeSettings,
+from intergrax.runtime.policy.org_enforcement import (
+    evaluate_org_policy_pre,
+    extract_requested_tool_ids,
 )
+from intergrax.runtime.policy.policy_engine import PolicyEngine
+from intergrax.tools.tool_execution_profile import ToolExecutionProfile
 
 EventEmitter = Callable[[RuntimeEvent], Awaitable[None]]
 CheckpointHook = Callable[[dict[str, Any], int], Awaitable[None]]
 
 
 def _utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 @dataclass
@@ -130,9 +130,7 @@ class StepKernelContext:
     state_root: dict[str, Any] = field(default_factory=dict)
     run_trace: AgentRunTrace = field(default_factory=AgentRunTrace)
     events: list[RuntimeEvent] = field(default_factory=list)
-    resolved_budget_limits: ResolvedBudgetLimits = field(
-        default_factory=ResolvedBudgetLimits
-    )
+    resolved_budget_limits: ResolvedBudgetLimits = field(default_factory=ResolvedBudgetLimits)
     budget_reaction: BudgetReactionProfile | None = None
     notification_adapter: NotificationAdapter | None = None
     budget_reaction_hook: BudgetReactionHook | CustomBudgetReactionHook | None = None
@@ -194,9 +192,7 @@ class HarnessKernel:
                 step_record=HarnessKernel._build_step_record(
                     step_ctx=step_ctx,
                     outcome=outcome,
-                    state_version=int(
-                        extract_acp_state_blob(kernel_ctx.state_root).get("_version", 0)
-                    ),
+                    state_version=int(extract_acp_state_blob(kernel_ctx.state_root).get("_version", 0)),
                     error_code=AgentRunErrorCode.INTERNAL_ERROR,
                     terminal_reason=TerminalReason.ERROR,
                     next_action=StepNextAction.FAIL,
@@ -216,9 +212,7 @@ class HarnessKernel:
                 step_record=HarnessKernel._build_step_record(
                     step_ctx=step_ctx,
                     outcome=outcome,
-                    state_version=int(
-                        extract_acp_state_blob(kernel_ctx.state_root).get("_version", 0)
-                    ),
+                    state_version=int(extract_acp_state_blob(kernel_ctx.state_root).get("_version", 0)),
                     error_code=AgentRunErrorCode.VALIDATION_FAILED,
                     terminal_reason=TerminalReason.VALIDATION_FAILED,
                     next_action=StepNextAction.FAIL,
@@ -229,9 +223,7 @@ class HarnessKernel:
             return await HarnessKernel._finish_step(kernel_ctx, step_ctx, record)
 
         policy_pre = HarnessKernel._policy_pre_check(outcome, step_ctx, kernel_ctx)
-        trace_events += await HarnessKernel._emit_policy(
-            kernel_ctx, policy_pre, phase="pre"
-        )
+        trace_events += await HarnessKernel._emit_policy(kernel_ctx, policy_pre, phase="pre")
         if is_budget_exceeded_outcome(outcome):
             record = StepExecutionRecord(
                 step_index=step_ctx.step_index,
@@ -242,9 +234,7 @@ class HarnessKernel:
                 step_record=HarnessKernel._build_step_record(
                     step_ctx=step_ctx,
                     outcome=outcome,
-                    state_version=int(
-                        extract_acp_state_blob(kernel_ctx.state_root).get("_version", 0)
-                    ),
+                    state_version=int(extract_acp_state_blob(kernel_ctx.state_root).get("_version", 0)),
                     policy_pre=policy_pre,
                     error_code=AgentRunErrorCode.BUDGET_EXCEEDED,
                     terminal_reason=TerminalReason.BUDGET_EXCEEDED,
@@ -266,9 +256,7 @@ class HarnessKernel:
                 step_record=HarnessKernel._build_step_record(
                     step_ctx=step_ctx,
                     outcome=outcome,
-                    state_version=int(
-                        extract_acp_state_blob(kernel_ctx.state_root).get("_version", 0)
-                    ),
+                    state_version=int(extract_acp_state_blob(kernel_ctx.state_root).get("_version", 0)),
                     policy_pre=policy_pre,
                     error_code=AgentRunErrorCode.POLICY_DENIED,
                     terminal_reason=TerminalReason.POLICY_DENIED,
@@ -281,9 +269,7 @@ class HarnessKernel:
         merge_result = merge_session_state(
             kernel_ctx.state_root,
             outcome.state_delta,
-            incoming_version=extract_acp_state_blob(kernel_ctx.state_root).get(
-                "_version"
-            ),
+            incoming_version=extract_acp_state_blob(kernel_ctx.state_root).get("_version"),
         )
         if merge_result.error_code is not None:
             record = StepExecutionRecord(
@@ -295,9 +281,7 @@ class HarnessKernel:
                 step_record=HarnessKernel._build_step_record(
                     step_ctx=step_ctx,
                     outcome=outcome,
-                    state_version=int(
-                        extract_acp_state_blob(kernel_ctx.state_root).get("_version", 0)
-                    ),
+                    state_version=int(extract_acp_state_blob(kernel_ctx.state_root).get("_version", 0)),
                     policy_pre=policy_pre,
                     error_code=merge_result.error_code,
                     terminal_reason=TerminalReason.VALIDATION_FAILED,
@@ -310,9 +294,7 @@ class HarnessKernel:
 
         kernel_ctx.state_root = merge_result.state
         step_ctx.state_snapshot = merge_result.state
-        state_version = int(
-            extract_acp_state_blob(merge_result.state).get("_version", 0)
-        )
+        state_version = int(extract_acp_state_blob(merge_result.state).get("_version", 0))
         tool_execution_diagnostics: dict[str, Any] | None = None
         step_action_args: dict[str, dict[str, Any]] = {}
 
@@ -353,27 +335,18 @@ class HarnessKernel:
                 )
                 return await HarnessKernel._finish_step(kernel_ctx, step_ctx, record)
             step_action_args = {
-                str(action["tool_id"]): (
-                    action.get("args") if isinstance(action.get("args"), dict) else {}
-                )
+                str(action["tool_id"]): (action.get("args") if isinstance(action.get("args"), dict) else {})
                 for action in normalized_actions
                 if isinstance(action.get("tool_id"), str)
             }
-            if (
-                kernel_ctx.side_effect_mode == SideEffectMode.DECLARATIVE
-                and normalized_actions
-            ):
+            if kernel_ctx.side_effect_mode == SideEffectMode.DECLARATIVE and normalized_actions:
                 trace_events += await HarnessKernel._emit(
                     kernel_ctx,
                     RuntimeEventType.TOOL_REQUESTED,
                     {
                         "mode": "declarative",
                         "action_count": len(normalized_actions),
-                        "replay_skipped": sum(
-                            1
-                            for action in normalized_actions
-                            if action.get("replay_skipped")
-                        ),
+                        "replay_skipped": sum(1 for action in normalized_actions if action.get("replay_skipped")),
                     },
                 )
                 execution = await execute_declarative_actions(
@@ -449,9 +422,7 @@ class HarnessKernel:
                             finished_at=_utc_now(),
                         ),
                     )
-                    return await HarnessKernel._finish_step(
-                        kernel_ctx, step_ctx, record
-                    )
+                    return await HarnessKernel._finish_step(kernel_ctx, step_ctx, record)
 
         policy_post = HarnessKernel._policy_post_check(outcome, step_ctx, kernel_ctx)
         if outcome.is_terminal and outcome.output is not None:
@@ -474,9 +445,7 @@ class HarnessKernel:
                 },
                 idempotency_prefix="pre_output_agentic",
             )
-        trace_events += await HarnessKernel._emit_policy(
-            kernel_ctx, policy_post, phase="post"
-        )
+        trace_events += await HarnessKernel._emit_policy(kernel_ctx, policy_post, phase="post")
         if policy_post.action == PolicyAction.DENY:
             (
                 compensation_diagnostics,
@@ -561,10 +530,7 @@ class HarnessKernel:
 
         should_checkpoint = kernel_ctx.checkpoint_every_step
         if kernel_ctx.reliability is not None:
-            should_checkpoint = (
-                should_checkpoint
-                and kernel_ctx.reliability.should_checkpoint(step_ctx.step_index)
-            )
+            should_checkpoint = should_checkpoint and kernel_ctx.reliability.should_checkpoint(step_ctx.step_index)
         if should_checkpoint and kernel_ctx.checkpoint_hook is not None:
             await kernel_ctx.checkpoint_hook(kernel_ctx.state_root, step_ctx.step_index)
 
@@ -655,9 +621,7 @@ class HarnessKernel:
             merged_diagnostics.update(diagnostics)
 
         return AgentStepRecord(
-            step_id=str(
-                step_ctx.metadata.get("step_id") or f"step-{step_ctx.step_index:04d}"
-            ),
+            step_id=str(step_ctx.metadata.get("step_id") or f"step-{step_ctx.step_index:04d}"),
             step_index=step_ctx.step_index,
             finished_at=finished_at,
             status=status,
@@ -744,9 +708,7 @@ class HarnessKernel:
         )
 
     @staticmethod
-    def _budget_exceeded(
-        step_ctx: AgentStepContext, kernel_ctx: StepKernelContext
-    ) -> bool:
+    def _budget_exceeded(step_ctx: AgentStepContext, kernel_ctx: StepKernelContext) -> bool:
         if kernel_ctx.max_steps is None:
             return False
         return (step_ctx.step_index + 1) > kernel_ctx.max_steps
@@ -871,7 +833,7 @@ class HarnessKernel:
     ) -> int:
         return await HarnessKernel._emit(
             kernel_ctx,
-            RuntimeEventType.POLICY_DECISION,
+            RuntimeEventType.POLICY_ENFORCEMENT_AUDIT,
             {
                 "phase": phase,
                 "action": decision.action.value,
@@ -921,15 +883,11 @@ class HarnessKernel:
         step_record = record.step_record
         if kernel_ctx.routing_rule_evaluations:
             diagnostics = dict(step_record.diagnostics)
-            diagnostics["llm_routing_evaluations"] = list(
-                kernel_ctx.routing_rule_evaluations
-            )
+            diagnostics["llm_routing_evaluations"] = list(kernel_ctx.routing_rule_evaluations)
             step_record = step_record.model_copy(update={"diagnostics": diagnostics})
             kernel_ctx.routing_rule_evaluations.clear()
         kernel_ctx.run_trace.steps.append(step_record)
         kernel_ctx.run_trace.total_steps = len(kernel_ctx.run_trace.steps)
-        kernel_ctx.run_trace.total_llm_tokens += sum(
-            call.tokens_in + call.tokens_out for call in step_record.llm_calls
-        )
+        kernel_ctx.run_trace.total_llm_tokens += sum(call.tokens_in + call.tokens_out for call in step_record.llm_calls)
         kernel_ctx.run_trace.total_tool_calls += len(step_record.tool_calls)
         kernel_ctx.run_trace.total_rag_calls += len(step_record.rag_calls)

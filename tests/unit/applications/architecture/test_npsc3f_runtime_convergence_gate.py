@@ -7,18 +7,18 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from testing_support.relocated_application_modules import python_files, relocated_application_module_paths
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _HARNESS_ROOT = _REPO_ROOT / "intergrax" / "harness"
+_APPLICATION_HARNESS_ROOT = _REPO_ROOT / "intergrax" / "applications" / "harness"
 _SHARED_ROOT = _REPO_ROOT / "intergrax" / "applications" / "_shared"
 _SCAFFOLD_ROOT = _REPO_ROOT / "intergrax" / "scaffold"
 _APPLICATIONS_ROOT = _REPO_ROOT / "applications"
 
-_FORBIDDEN_TOKENS = (
-    "build_harness_host_task_runner",
-)
+_FORBIDDEN_TOKENS = ("build_harness_host_task_runner",)
 
 
 def _scan_paths(roots: tuple[Path, ...]) -> list[Path]:
@@ -26,7 +26,7 @@ def _scan_paths(roots: tuple[Path, ...]) -> list[Path]:
     for root in roots:
         if not root.exists():
             continue
-        for path in root.rglob("*.py"):
+        for path in python_files(root):
             if "__pycache__" in path.parts:
                 continue
             if "tests" in path.parts:
@@ -54,8 +54,11 @@ def _token_violations(path: Path, tokens: tuple[str, ...]) -> list[str]:
 def _collect_violations() -> list[str]:
     roots = (
         _HARNESS_ROOT,
+        _APPLICATION_HARNESS_ROOT,
         _SHARED_ROOT,
         _SCAFFOLD_ROOT,
+        _REPO_ROOT / "intergrax" / "applications" / "scaffold_support",
+        *relocated_application_module_paths(_REPO_ROOT),
     )
     violations: list[str] = []
     for path in _scan_paths(roots):
@@ -80,7 +83,7 @@ def test_npsc3f_task_control_wiring_uses_canonical_host_execution() -> None:
 
 
 def test_npsc3f_lab_fastapi_routes_through_host_execution() -> None:
-    source = (_HARNESS_ROOT / "lab_fastapi.py").read_text(encoding="utf-8")
+    source = (_APPLICATION_HARNESS_ROOT / "lab_fastapi.py").read_text(encoding="utf-8")
     assert "HostTaskExecutionExecutor" in source
     assert "UnifiedTaskRunner" not in source
 

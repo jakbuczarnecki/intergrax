@@ -193,27 +193,18 @@ def test_xd08_gate_script_never_authorizes_from_evaluation_and_readiness_alone(
     assert report.authorized is False
 
 
-def test_xd08_gate_script_authorizes_only_from_a_governance_ticket(tmp_path: Path) -> None:
+def test_xd08_gate_script_ignores_an_approval_written_into_the_checked_tree(tmp_path: Path) -> None:
     gates = _load_gate_module()
     _copy_required_files(gates, tmp_path)
-    tickets = tmp_path / "governance" / "tickets"
-    tickets.mkdir(parents=True)
-    (tickets / "T-1.md").write_text("## Approved\n\nApproved: operator @ 2026-11-12T10:00:00+01:00\n", encoding="utf-8")
-    (tickets / "T-2.md").write_text("## Approved\n\nApproved: pending\n", encoding="utf-8")
-    (tickets / "T-3.md").write_text("no approval here\n", encoding="utf-8")
-    (tickets / "T-4.md").write_text("Approved: operator-delegate @ 2026-11-12T10:00:00+01:00\n", encoding="utf-8")
-    (tmp_path / "outside.md").write_text("Approved: operator @ now\n", encoding="utf-8")
+    record = tmp_path / "governance" / "promotions" / "P-1.md"
+    record.parent.mkdir(parents=True)
+    record.write_text("## Approved\n\nApproved: Operator @ 2026-11-12\n", encoding="utf-8")
+    subject = gates.PromotionSubject("agent:a", "1.0.0", "sha256:" + "a" * 64, "dev", "staging")
 
-    assert gates.run_gates("governance/tickets/T-1.md", tmp_path).authorized is True
-    for rejected in (
-        "governance/tickets/T-2.md",
-        "governance/tickets/T-3.md",
-        "governance/tickets/T-4.md",
-        "governance/tickets/missing.md",
-        "outside.md",
-        "../outside.md",
-    ):
-        assert gates.run_gates(rejected, tmp_path).authorized is False, rejected
+    report = gates.run_gates("governance/promotions/P-1.md", tmp_path, subject=subject, trust_root=tmp_path)
+
+    assert report.ready
+    assert report.authorized is False
 
 
 def test_xd08_gate_script_real_repo_is_ready_but_not_authorized() -> None:

@@ -3,7 +3,7 @@
 from unittest.mock import MagicMock
 
 import pytest
-
+from intergrax.applications._shared import reasoning_wiring
 from intergrax.applications._shared.reasoning_wiring import (
     resolve_engine_planner_prompt_config,
     resolve_planner_llm_adapter,
@@ -12,16 +12,18 @@ from intergrax.applications._shared.reasoning_wiring import (
 )
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.contracts.reasoning_profile import ReasoningProfile
+from intergrax.llm_adapters.registry.profile import LLMProfile
 from testing_support.builder import FakeLLMAdapter
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 
-def test_resolve_planner_llm_adapter_uses_separate_profile() -> None:
+def test_resolve_planner_llm_adapter_uses_separate_profile(monkeypatch: pytest.MonkeyPatch) -> None:
     producer = FakeLLMAdapter(fixed_text="producer")
     planner_adapter = FakeLLMAdapter(fixed_text="planner")
-    planner_profile = MagicMock()
-    planner_profile.create_adapter.return_value = planner_adapter
+    planner_profile = LLMProfile.lab()
+    create_adapter = MagicMock(return_value=planner_adapter)
+    monkeypatch.setattr(reasoning_wiring, "create_adapter", create_adapter)
     env = ApplicationEnvironmentProfile.lab_defaults().model_copy(
         update={
             "reasoning_profile": ReasoningProfile.model_construct(
@@ -32,7 +34,7 @@ def test_resolve_planner_llm_adapter_uses_separate_profile() -> None:
     )
     resolved = resolve_planner_llm_adapter(env, producer_adapter=producer)
     assert resolved is planner_adapter
-    planner_profile.create_adapter.assert_called_once()
+    create_adapter.assert_called_once_with(planner_profile)
 
 
 def test_resolve_planner_llm_adapter_falls_back_to_producer() -> None:

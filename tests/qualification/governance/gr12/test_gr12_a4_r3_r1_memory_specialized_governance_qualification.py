@@ -11,7 +11,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.data_classification import DataClassification
 from intergrax.memory.contracts.enterprise_memory_record import (
@@ -51,6 +50,7 @@ from intergrax.memory.strategies.defaults.memory_security_governance import (
     build_default_memory_security_strategy_set,
 )
 from intergrax.memory.user_profile_memory import UserProfileMemoryEntry
+from testing_support.relocated_application_modules import python_files, relocated_application_module_paths
 from tests.qualification.governance.gr12.catalog import (
     GR12_A4_R3_MEMORY_ADR_PATH,
     GR12_A4_R3_R1_EXECUTION_PROOF_NODES,
@@ -108,6 +108,7 @@ _OPERATOR_SURFACE_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
 
 _LIVE_OPERATOR_SCAN_ROOTS: tuple[Path, ...] = (
     _REPO_ROOT / "intergrax" / "applications",
+    *relocated_application_module_paths(_REPO_ROOT),
 )
 
 _TENANT = "tenant-gr12-mem"
@@ -124,9 +125,7 @@ def _remember_request() -> MemoryGovernanceEvaluationRequest:
         content="gr12 memory qualification",
         provenance=MemoryProvenance(source_type=MemoryRecordSourceType.USER_EXPLICIT),
         trust=MemoryRecordTrust(trust_class=MemoryTrustClass.USER_EXPLICIT),
-        governance=MemoryRecordGovernance(
-            data_classification=DataClassification.INTERNAL
-        ),
+        governance=MemoryRecordGovernance(data_classification=DataClassification.INTERNAL),
     )
     return MemoryGovernanceEvaluationRequest(
         context=MemorySecurityContext(
@@ -139,11 +138,7 @@ def _remember_request() -> MemoryGovernanceEvaluationRequest:
 
 
 def _memory_catalog_row():
-    return next(
-        row
-        for row in GR12_CONTROL_PLANE_SURFACES
-        if row.path_id == "CP-MEM-SPECIALIZED-MUTATION"
-    )
+    return next(row for row in GR12_CONTROL_PLANE_SURFACES if row.path_id == "CP-MEM-SPECIALIZED-MUTATION")
 
 
 def _memory_adr_text() -> str:
@@ -164,15 +159,11 @@ def _memory_imports_forbidden_cla04(path: Path) -> list[str]:
                 continue
             for alias in node.names:
                 if alias.name.startswith("ControlPlaneMutation"):
-                    hits.append(
-                        f"{path.relative_to(_REPO_ROOT)}:{node.lineno}:{alias.name}"
-                    )
+                    hits.append(f"{path.relative_to(_REPO_ROOT)}:{node.lineno}:{alias.name}")
         elif isinstance(node, ast.Import):
             for alias in node.names:
                 if alias.name.startswith("ControlPlaneMutation"):
-                    hits.append(
-                        f"{path.relative_to(_REPO_ROOT)}:{node.lineno}:{alias.name}"
-                    )
+                    hits.append(f"{path.relative_to(_REPO_ROOT)}:{node.lineno}:{alias.name}")
     return hits
 
 
@@ -186,25 +177,18 @@ def test_gr12_a4_r3_r1_m2_cp_mem_not_applicable() -> None:
     row = _memory_catalog_row()
     assert row.applicability is Gr12Applicability.NOT_APPLICABLE
     assert row.coverage is Gr12CoverageStatus.NOT_APPLICABLE
-    assert GR12_A4_R3_MEMORY_ARCHITECTURE_DECISION.cp_mem_catalog_applicability is (
-        Gr12Applicability.NOT_APPLICABLE
-    )
+    assert GR12_A4_R3_MEMORY_ARCHITECTURE_DECISION.cp_mem_catalog_applicability is (Gr12Applicability.NOT_APPLICABLE)
 
 
 def test_gr12_a4_r3_r1_m3_single_production_permission_authority() -> None:
-    service_path = (
-        _REPO_ROOT
-        / f"{GR12_MEMORY_GOVERNANCE_SERVICE.rsplit('.', 1)[0].replace('.', '/')}.py"
-    )
+    service_path = _REPO_ROOT / f"{GR12_MEMORY_GOVERNANCE_SERVICE.rsplit('.', 1)[0].replace('.', '/')}.py"
     assert service_path.is_file()
     merge_sources = 0
     for path in _iter_memory_py_files():
         text = path.read_text(encoding="utf-8")
         if "_merge_decisions" in text or "strictest" in text.lower():
             merge_sources += 1
-    assert merge_sources == 1, (
-        "expected exactly one policy merge orchestrator in memory domain"
-    )
+    assert merge_sources == 1, "expected exactly one policy merge orchestrator in memory domain"
 
 
 def test_gr12_a4_r3_r1_m4_no_cla04_authority_in_memory_domain() -> None:
@@ -222,9 +206,9 @@ def test_gr12_a4_r3_r1_m5_no_live_operator_memory_mutation_surface() -> None:
     skip_fragments = ("/test", "tests/", "runtime-context/", "/docker/", "sample_docs/")
     live_hits: list[str] = []
     for root in _LIVE_OPERATOR_SCAN_ROOTS:
-        if not root.is_dir():
+        if not root.exists():
             continue
-        for path in root.rglob("*.py"):
+        for path in python_files(root):
             rel = path.relative_to(_REPO_ROOT).as_posix()
             if any(fragment in rel for fragment in skip_fragments):
                 continue
@@ -240,8 +224,7 @@ def test_gr12_a4_r3_r1_m6_inventoried_mutation_paths_enforce_governance() -> Non
     enforced = [
         surface
         for surface in GR12_MEMORY_MUTATION_SURFACES
-        if surface.governance
-        is Gr12MemoryMutationGovernanceBinding.MEMORY_NATIVE_ENFORCED
+        if surface.governance is Gr12MemoryMutationGovernanceBinding.MEMORY_NATIVE_ENFORCED
     ]
     assert len(enforced) >= 5
     for rel_name, marker in _MUTATION_ENTRYPOINT_GOVERNANCE_MARKERS:
@@ -264,9 +247,7 @@ def test_gr12_a4_r3_r1_m7_deny_zero_mutation_enforcement_helper() -> None:
         policy_id: str = "gr12.test.deny"
         policy_version: str = "1"
 
-        def evaluate(
-            self, request: MemoryGovernanceEvaluationRequest
-        ) -> MemoryGovernanceDecision:
+        def evaluate(self, request: MemoryGovernanceEvaluationRequest) -> MemoryGovernanceDecision:
             return denied
 
     base = build_default_memory_security_strategy_set()
@@ -298,9 +279,7 @@ def test_gr12_a4_r3_r1_m8_require_review_zero_mutation() -> None:
         policy_id: str = "gr12.test.review"
         policy_version: str = "1"
 
-        def evaluate(
-            self, request: MemoryGovernanceEvaluationRequest
-        ) -> MemoryGovernanceDecision:
+        def evaluate(self, request: MemoryGovernanceEvaluationRequest) -> MemoryGovernanceDecision:
             return review
 
     strategies = MemorySecurityStrategySet(
@@ -316,9 +295,7 @@ def test_gr12_a4_r3_r1_m8_require_review_zero_mutation() -> None:
 
 
 def test_gr12_a4_r3_r1_m9_missing_strategy_fail_closed() -> None:
-    service = MemorySecurityGovernanceService(
-        strategies=build_default_memory_security_strategy_set()
-    )
+    service = MemorySecurityGovernanceService(strategies=build_default_memory_security_strategy_set())
     service.strategies = None  # type: ignore[assignment]
     decision = service.evaluate(_remember_request())
     assert decision.outcome is MemoryGovernanceOutcome.DENY
@@ -330,9 +307,7 @@ def test_gr12_a4_r3_r1_m10_policy_exception_fail_closed() -> None:
         policy_id = "broken"
         policy_version = "1"
 
-        def evaluate(
-            self, request: MemoryGovernanceEvaluationRequest
-        ) -> MemoryGovernanceDecision:
+        def evaluate(self, request: MemoryGovernanceEvaluationRequest) -> MemoryGovernanceDecision:
             raise RuntimeError("boom")
 
     base = build_default_memory_security_strategy_set()
@@ -379,9 +354,7 @@ def test_gr12_a4_r3_r1_m11_strictest_merge_preserves_narrowing() -> None:
         policy_id: str = "gr12.auth"
         policy_version: str = "1"
 
-        def evaluate(
-            self, request: MemoryGovernanceEvaluationRequest
-        ) -> MemoryGovernanceDecision:
+        def evaluate(self, request: MemoryGovernanceEvaluationRequest) -> MemoryGovernanceDecision:
             return self.decision
 
     @dataclass(frozen=True, slots=True)
@@ -390,9 +363,7 @@ def test_gr12_a4_r3_r1_m11_strictest_merge_preserves_narrowing() -> None:
         policy_id: str = "gr12.gov"
         policy_version: str = "1"
 
-        def evaluate(
-            self, request: MemoryGovernanceEvaluationRequest
-        ) -> MemoryGovernanceDecision:
+        def evaluate(self, request: MemoryGovernanceEvaluationRequest) -> MemoryGovernanceDecision:
             return self.decision
 
     base = build_default_memory_security_strategy_set()
@@ -427,9 +398,7 @@ def test_gr12_a4_r3_r1_m11_retention_delete_block_on_mutation() -> None:
         policy_id: str = "gr12.retention.delete"
         policy_version: str = "1"
 
-        def evaluate(
-            self, request: MemoryGovernanceEvaluationRequest
-        ) -> MemoryRetentionDecision:
+        def evaluate(self, request: MemoryGovernanceEvaluationRequest) -> MemoryRetentionDecision:
             return MemoryRetentionDecision(
                 action=MemoryRetentionAction.DELETE,
                 policy_id=self.policy_id,
@@ -456,10 +425,7 @@ def test_gr12_a4_r3_r1_m12_external_policy_strategies_replace_defaults() -> None
         module_path = _REPO_ROOT / f"{port.rsplit('.', 1)[0].replace('.', '/')}.py"
         assert module_path.is_file(), port
     assert inspect.isclass(MemorySecurityGovernanceService)
-    assert (
-        "provider"
-        not in inspect.getsource(MemorySecurityGovernanceService.evaluate).lower()
-    )
+    assert "provider" not in inspect.getsource(MemorySecurityGovernanceService.evaluate).lower()
 
 
 def test_gr12_a4_r3_r1_m13_custom_plugin_cannot_widen_deny() -> None:
@@ -476,9 +442,7 @@ def test_gr12_a4_r3_r1_m13_custom_plugin_cannot_widen_deny() -> None:
         policy_id: str = "gr12.auth.deny"
         policy_version: str = "1"
 
-        def evaluate(
-            self, request: MemoryGovernanceEvaluationRequest
-        ) -> MemoryGovernanceDecision:
+        def evaluate(self, request: MemoryGovernanceEvaluationRequest) -> MemoryGovernanceDecision:
             return deny
 
     @dataclass(frozen=True, slots=True)
@@ -486,9 +450,7 @@ def test_gr12_a4_r3_r1_m13_custom_plugin_cannot_widen_deny() -> None:
         policy_id: str = "gr12.plugin.allow"
         policy_version: str = "1"
 
-        def evaluate(
-            self, request: MemoryGovernanceEvaluationRequest
-        ) -> MemoryGovernanceDecision:
+        def evaluate(self, request: MemoryGovernanceEvaluationRequest) -> MemoryGovernanceDecision:
             return MemoryGovernanceDecision(
                 outcome=MemoryGovernanceOutcome.ALLOW,
                 reason_code=MemoryGovernanceReasonCode.ALLOWED,
@@ -525,9 +487,7 @@ def test_gr12_a4_r3_r1_m13_custom_plugin_cannot_widen_require_review() -> None:
         policy_id: str = "gr12.review"
         policy_version: str = "1"
 
-        def evaluate(
-            self, request: MemoryGovernanceEvaluationRequest
-        ) -> MemoryGovernanceDecision:
+        def evaluate(self, request: MemoryGovernanceEvaluationRequest) -> MemoryGovernanceDecision:
             return review
 
     base = build_default_memory_security_strategy_set()
@@ -590,11 +550,7 @@ def test_gr12_a4_r3_r1_m17_memory_domain_ast_cla04_import_gate() -> None:
 
 
 def test_gr12_a4_r3_r1_m18_no_second_memory_permission_engine() -> None:
-    merge_hits = [
-        path
-        for path in _iter_memory_py_files()
-        if "_merge_decisions" in path.read_text(encoding="utf-8")
-    ]
+    merge_hits = [path for path in _iter_memory_py_files() if "_merge_decisions" in path.read_text(encoding="utf-8")]
     assert merge_hits == [_MEMORY_ROOT / "memory_security_governance_service.py"]
 
 
@@ -627,11 +583,7 @@ def test_gr12_a4_r3_r1_ready_for_audit_ssot() -> None:
 
 
 def test_gr12_a4_r3_r1_vector_qualified_no_reopen() -> None:
-    vector = next(
-        row
-        for row in GR12_CONTROL_PLANE_SURFACES
-        if row.path_id == "CP-VECTOR-INDEX-ADMIN"
-    )
+    vector = next(row for row in GR12_CONTROL_PLANE_SURFACES if row.path_id == "CP-VECTOR-INDEX-ADMIN")
     assert vector.coverage is Gr12CoverageStatus.QUALIFIED
 
 

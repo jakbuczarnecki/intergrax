@@ -8,7 +8,6 @@ from intergrax.llm_adapters._shared.tool_schema import (
     extract_openai_tool_calls,
     openai_tools_to_anthropic,
     openai_tools_to_bedrock_converse,
-    openai_tools_to_gemini,
 )
 
 __all__ = [
@@ -16,7 +15,6 @@ __all__ = [
     "map_chat_completion_messages",
     "messages_to_responses_input",
     "openai_tools_to_anthropic",
-    "openai_tools_to_gemini",
     "openai_tools_to_bedrock_converse",
     "extract_openai_tool_calls",
 ]

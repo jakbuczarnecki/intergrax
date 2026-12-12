@@ -1,5 +1,7 @@
 # ARCH-FREEZE FRZ acceptance matrix
 
+**EDER label:** `SNAPSHOT_AS_OF_a0624e28ff77b061e83f3e10aab4c2a9083ee1b4`
+
 **Rows:** 225 | **Families:** 26 | **AUDIT_BASELINE_SHA:** `a0624e28ff77b061e83f3e10aab4c2a9083ee1b4`
 
 > **Currency note (EQO-A remediation, as of 2026-11-16; reconciled by T-AF2-FRZ-MATRIX, T-IGX-050-D).** This matrix is a point-in-time snapshot (see `AUDIT_BASELINE_SHA` above) and is not regenerated from the checklist. At `258bbf6abb6fdbb92ef0185d058527fbb1e47f04` it differed from `PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md` in the status of exactly 21 rows (FRZ-AUD-01..10, FRZ-EVOL-01..10, FRZ-FRZ-11 read `OPEN` here before T-IGX-050-D; the other columns remain the `AUDIT_BASELINE_SHA` snapshot). T-IGX-050-D reconciled those 21 `CURRENT_STATUS` cells to the checklist at `origin/development` `2ab57e36d` (108 `PASS`, 8 off-vocabulary `PASS` labels, 109 `OPEN`); no other cell of the table changed. The checklist stays the deciding authority. The `--sync-matrix` option of `scripts/governance/verify_arch_freeze_plan_traceability.py` rewrites the REMEDIATION_TASK column from the status (a `-` for rows that are not `OPEN`, except TEN rows) and does not refresh the status column. The 17 planning columns are in Appendix A below; this is a planning record and promotes no row.
@@ -236,7 +238,7 @@
 
 > **Status: planning record, not a verdict.** Drafted from `origin/development` `2ab57e36d94eae98c962b3d7b09e5a540d8c70d2` by the implementer of node T-AF2-FRZ-MATRIX (ticket `T-IGX-050-D`, `plan_pending`, no approval line). It promotes nothing, closes nothing and certifies nothing: every `PASS_condition` below states what a certifier needs, and the checklist stays the deciding authority for status. Final row verdicts belong to the W7 independent audit.
 
-**Sources, attributed.** `[WP-4]` = EQO-A phase-2 classification of 209 rows (session artefact, not a repo record). `[RR]` = PT-FRZ-RR independent re-read (session artefact). `[PDC]` = `PDC_TO_ARCH_FREEZE_RESIDUAL_QUALIFICATION.md` (PR #612, a draft on branch `af2/w0-dsexc2`). `[Plan]` = MEP-AF2 v2.1 (sections D, E, G). `DP-nn` / `OD-AF-nn` = Operator decisions, quoted as labelled English renderings. Repo facts (checklist text, statuses, file paths) were checked at the base SHA above.
+**Sources, attributed.** `[WP-4]` = EQO-A phase-2 classification of 209 rows (session artefact, not a repo record). `[RR]` = PT-FRZ-RR Path B audit (AF-02A-G6; digest credential [`PT_FRZ_RR_FORMAL_CLOSEOUT_RECORD.md`](./arch_freeze_program/PT_FRZ_RR_FORMAL_CLOSEOUT_RECORD.md); node closed AF-02C). `[PDC]` = `PDC_TO_ARCH_FREEZE_RESIDUAL_QUALIFICATION.md` (PR #612, a draft on branch `af2/w0-dsexc2`). `[Plan]` = MEP-AF2 v2.1 (sections D, E, G). `DP-nn` / `OD-AF-nn` = Operator decisions, quoted as labelled English renderings. Repo facts (checklist text, statuses, file paths) were checked at the base SHA above.
 
 **Status reconciliation.** The main table above keeps its columns. Its `CURRENT_STATUS` cell is now taken from the checklist for the 21 rows that differed (FRZ-AUD-01..10, FRZ-EVOL-01..10, FRZ-FRZ-11); the other 204 rows already matched. The checklist at the base has 108 `PASS`, 8 off-vocabulary `PASS`-prefixed labels (EVOL-01/06/07/08/09/10, FRZ-11, AUD-10) and 109 `OPEN`. Appendix A column `matrix_status` keeps the value the matrix held before this reconciliation. Per OD-AF-08 the 8 labels become PASS with a linked limitation only after the independent W7 row verdict, and AUD-10 stays non-PASS until PT-AUD-ENFA. `REMEDIATION_TASK` cells were left unchanged: a later `--sync-matrix` run of `verify_arch_freeze_plan_traceability.py` would blank them for rows that are no longer `OPEN`; Appendix A keeps the closing nodes.
 
@@ -552,6 +554,8 @@ One table per family. Cells quote or compress the sources named in the legend; `
 
 ### FRZ-DOC (6 rows)
 
+Batch evidence (V-DOC, closes documentation batches only, changes no row status) for `FRZ-DOC-01` to `FRZ-DOC-06`: [`AFS_W2_02_DOC_BATCH_CLOSURE_RECORD.md`](AFS_W2_02_DOC_BATCH_CLOSURE_RECORD.md).
+
 | FRZ_ID | meaning | semantic_owner | contract | production_paths | checklist_status | matrix_status | historical_evidence | evidence_valid_at_HEAD | tests | negative_tests | required_fix | required_certification | operator_decision | PASS_condition | NA_condition | path_B | freeze_impact |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `FRZ-DOC-01` | canonical docs match code | EBH-6, ARCH-FREEZE / accountable: ARCH-FREEZE B3 (T-B3-DOC) with PDC-X P5-DOC | documentation and composition manifests | PP0 [GOVERNANCE] | OPEN | OPEN | no tagged record in the checklist row; PDC refs: PDC-D1-R009, PDC-D4-R016, PDC-D5-R017, PDC-D7-R011 (+1) | EV0; WP-4 head status: UNCHANGED | ENT-A-DOC-01..03 | NEG-0 (positive property) | DOC_PATCH (delta in PASS_condition) | PT-D01, PT-D05, PT-D07, PT-D12, T-AF2-MANIFESTS, T-B7-PROMOTE-DOC; row nodes: PT-D09 (+ independent audit row at M3) | none beyond the plan decisions | PC4; delta: Patch stale docs: GOVERNED_EXECUTION.md certification claim (A4-010), TL-FIX-D plan row (PDC-D4-R016), AC-4 doc status (D1-R009), D5-R017, D7-R011/R023; then ENT-A-DOC-01..03 pass; EBH-6 auditor basis (A2-029). | NA0 | NONE (not on L66) | BLOCKS (architecture) |
@@ -636,7 +640,7 @@ Quoted from plan section D. Path B never holds a tenant, fail-closed, contract o
 | `FRZ-SEC-05` | sandbox admission and isolation gates PASS at M3; logical egress deny-all PASS; AW-7C PHYSQ reference-substrate replay needs a qualified Linux environment and an explicit authorisation under C10/C15 (FRZ_RR) | physical egress and live isolation strength of E2B/Modal/Daytona: NOT_CLAIMED in the contract manifest, N/A WITH EVIDENCE for that part | T-AF2-RW-SUPPLY (T-IGX-051-B), T-AF2-MANIFESTS (T-IGX-050-G), PT-D10 (row text 'PROD-Q still required' needs a DOC_PATCH), T-B7-PROMOTE-SEC | OD-AF-18; not L66; PDC-D6-R010 'provider live = Path B' superseded (FRZ_RR flag 1) |
 | `FRZ-SEC-06` | provider/plugin trust admission (digest, attestation) PASS at M3; plugin trust model stays mandatory (PDC-D6-R016, D1-R003, D1-R013 per FRZ_RR) | live qualification of E2B/Modal/Daytona as production providers: NOT_CLAIMED, frozen-scope exclusion, N/A WITH EVIDENCE; the wording must not cover plugin trust | T-AF2-RW-SUPPLY (T-IGX-051-B), T-AF2-MANIFESTS, PT-D10 (checklist text L223 'remains OPEN (PROD-Q)'), T-B7-PROMOTE-SEC | OD-AF-18; not L66 |
 
-SEC-05 and SEC-06 are not Path B rows (checklist L66); their `NOT_CLAIMED` part is a frozen-scope exclusion with its own decision, OD-AF-18, and the alternative is to build and qualify those providers. FRZ_RR also records that the checklist has no `NOT_CLAIMED` text yet.
+SEC-05 and SEC-06 are not Path B rows (checklist L66). Per **OD-AF-18**, the live qualification of E2B, Modal and Daytona as production sandbox **providers** is **`NOT_CLAIMED`** (frozen-scope exclusion, N/A WITH EVIDENCE for that slice only). **Architecture** admission, isolation and plugin trust gates remain mandatory and are **not** waived by Path B or OD-AF-18 (AF-02A-G6 F-PT-003). This matrix and MEP split text record `NOT_CLAIMED`; the Operator-only checklist row text is still amended via PT-D10.
 
 A/B chain of 14 rows (EQOA-A7-019, FRZ_RR counts 14; FRZ-PRD-05 is tagged too but is architecture and gets no live sub-row): FRZ-PRD-04, FRZ-PRD-11, FRZ-PRD-12, FRZ-REG-08, FRZ-REL-03, FRZ-REL-05, FRZ-REL-08, FRZ-REL-09, FRZ-REL-10, FRZ-REL-11, FRZ-SEC-01, FRZ-SEC-05, FRZ-SEC-06, FRZ-SEC-09. Their split is a checklist amendment (PT-D10); this matrix records it in `operator_decision` and does not apply it.
 
@@ -1039,8 +1043,8 @@ Applied as notes only; no row is promoted and the checklist is untouched.
 
 | # | Flag | Applied in |
 | ---: | --- | --- |
-| 1 | SEC-05: PDC text 'provider live = Path B' versus OD-AF-18 | `path_B` and `operator_decision` of FRZ-SEC-05; Appendix B |
-| 2 | SEC-05/06 in the DP-34 chain versus OD-AF-18; WP-4 owner and vehicle stale | `operator_decision` of FRZ-SEC-05/06; Appendix B |
+| 1 | SEC-05: PDC text 'provider live = Path B' versus OD-AF-18 | **Disposition (AD-AF-PTFRZ-001):** PDC live wording is non-authoritative; OD-AF-18 `NOT_CLAIMED` applies to named providers only — see Appendix B and [`arch_freeze_program/PT_FRZ_RR_PATH_B_AMENDMENT.md`](./arch_freeze_program/PT_FRZ_RR_PATH_B_AMENDMENT.md) |
+| 2 | SEC-05/06 in the DP-34 chain versus OD-AF-18; WP-4 owner and vehicle stale | **Disposition:** DP-34 A/B split stands; not L66 whole-row Path B; architecture sub-rows mandatory; provider slice `NOT_CLAIMED` per OD-AF-18 — Appendix B |
 | 3 | RPL-02: PDC-D3-R017 'live parity = Path B' while the row is not on L66 | `operator_decision` of FRZ-RPL-02; `path_B` = NONE |
 | 4 | N/A_WITH_EVIDENCE on live parts (PDC-D3-R021 to PRD-01, PDC-D6-R026 to SEC-04) must not propagate | `operator_decision` / `NA_condition` of FRZ-PRD-01 and FRZ-SEC-04 |
 | 5 | Wide Path B wording in FRZ-FRZ-02 and roadmap L499 | `operator_decision` of FRZ-FRZ-02 (roadmap edit is Operator-only, PT-D09) |

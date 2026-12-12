@@ -5,13 +5,17 @@
 from __future__ import annotations
 
 import ast
+from collections.abc import Iterator
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from intergrax.applications._shared.memory_provider_admission import MemoryOrgSessionAdmissionError
+from intergrax.applications._shared.package_wiring import package_gate_memory_admission_evidence
 from intergrax.applications._shared.scenario_runtime_baseline import (
     ScenarioExecutionRequest,
     ScenarioRuntimeBuildError,
+    ScenarioRuntimeComposition,
     build_scenario_runtime_from_environment,
     execute_scenario_task,
     rewire_scenario_decision_wiring,
@@ -38,6 +42,10 @@ from intergrax.applications.contracts.manifest import AgentBinding, ApplicationM
 from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 from intergrax.contracts.validation import ValidationResult
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+from intergrax.integrations.registry.catalog_manifests import QDRANT
+from intergrax.memory.contracts.provider_admission_evidence import (
+    MemoryProviderAdmissionEvidenceContext,
+)
 from intergrax.runtime.decision_flow import DecisionFlowScope
 from intergrax.runtime.events.runtime_event import RuntimeEventType
 from intergrax.runtime.execution.request import ExecutionCapability, ExecutionRequest
@@ -51,6 +59,7 @@ from intergrax.runtime.task.task import TaskResult, TaskState
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )
+from tests.unit.applications.scenario_runtime_test_support import stub_strict_scenario_backends
 
 from echo.echo_agent import EchoAgent
 
@@ -147,6 +156,22 @@ def _echo_orchestration_environment(
     return environment
 
 
+@pytest.fixture(autouse=True)
+def _close_built_compositions(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Close every composition a test builds; open admission threads keep the process alive."""
+    built: list[ScenarioRuntimeComposition] = []
+    original_init = ScenarioRuntimeComposition.__init__
+
+    def _record(self: ScenarioRuntimeComposition, *args: object, **kwargs: object) -> None:
+        original_init(self, *args, **kwargs)
+        built.append(self)
+
+    monkeypatch.setattr(ScenarioRuntimeComposition, "__init__", _record)
+    yield
+    for composition in built:
+        composition.close()
+
+
 @pytest.fixture
 def _stub_scenario_llm(monkeypatch: pytest.MonkeyPatch) -> None:
     from testing_support.builder import MeteringFakeLLMAdapter
@@ -163,6 +188,7 @@ def _stub_scenario_llm(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
+@pytest.mark.usefixtures("_stub_scenario_llm")
 def test_build_scenario_runtime_lab_without_explicit_manifest(tmp_path: Path) -> None:
     environment = ApplicationEnvironmentProfile.lab_defaults(profile_id="scenario.lab.no_manifest")
     composition = build_scenario_runtime_from_environment(
@@ -193,6 +219,29 @@ def test_build_scenario_runtime_strict_without_manifest_fails_before_runtime_bui
         )
 
 
+def test_build_scenario_runtime_rejects_llm_adapter_override_in_strict_and_product(
+    tmp_path: Path,
+) -> None:
+    from unittest.mock import MagicMock
+
+    strict = ApplicationEnvironmentProfile.lab_defaults(profile_id="scenario.strict.llm_override")
+    strict.execution_mode = ExecutionMode.STRICT
+    product = ApplicationEnvironmentProfile.harness_production_defaults(
+        profile_id="scenario.production.llm_override",
+    )
+    for environment in (strict, product):
+        with pytest.raises(ScenarioRuntimeBuildError, match="llm_adapter override"):
+            build_scenario_runtime_from_environment(
+                environment=environment,
+                registry=_echo_registry(),
+                tenant_id=_TENANT,
+                runtime_events_db_path=tmp_path / "events.db",
+                trace_db_path=tmp_path / "trace.db",
+                use_in_memory_trace=True,
+                llm_adapter=MagicMock(),
+            )
+
+
 def test_build_scenario_runtime_production_attached_without_manifest_fails(
     tmp_path: Path,
 ) -> None:
@@ -210,7 +259,7 @@ def test_build_scenario_runtime_production_attached_without_manifest_fails(
         )
 
 
-def test_build_scenario_runtime_strict_with_explicit_manifest(tmp_path: Path) -> None:
+def _strict_scenario_environment() -> ApplicationEnvironmentProfile:
     lab = ApplicationEnvironmentProfile.lab_defaults(profile_id="scenario.strict.manifest")
     # Strict mode needs the process-local capacity caps and an explicit dependency concurrency admission.
     environment = lab.model_copy(
@@ -229,8 +278,25 @@ def test_build_scenario_runtime_strict_with_explicit_manifest(tmp_path: Path) ->
         },
     )
     environment.execution_mode = ExecutionMode.STRICT
-    composition = build_scenario_runtime_from_environment(
-        environment=environment,
+    environment.integration_profile = environment.integration_profile.model_copy(
+        update={"vector_store": QDRANT},
+    )
+    # Vector-backed long-term memory needs a live backend; organization and user memory stay on.
+    environment.memory_profile = environment.memory_profile.model_copy(update={"enable_long_term_memory": False})
+    return environment
+
+
+@pytest.fixture
+def _strict_scenario_backends(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    stub_strict_scenario_backends(monkeypatch, tmp_path / "sandbox")
+
+
+def _build_strict_composition(
+    tmp_path: Path,
+    **kwargs: MemoryProviderAdmissionEvidenceContext,
+) -> ScenarioRuntimeComposition:
+    return build_scenario_runtime_from_environment(
+        environment=_strict_scenario_environment(),
         registry=_echo_registry(),
         tenant_id=_TENANT,
         manifest=_scenario_manifest("scenario_strict_manifest"),
@@ -238,8 +304,45 @@ def test_build_scenario_runtime_strict_with_explicit_manifest(tmp_path: Path) ->
         trace_db_path=tmp_path / "trace.db",
         document_store=InMemoryDocumentStore(),
         use_in_memory_trace=True,
+        **kwargs,
     )
+
+
+def test_build_scenario_runtime_strict_without_memory_evidence_fails_closed(
+    tmp_path: Path,
+    _strict_scenario_backends: None,
+) -> None:
+    with pytest.raises(MemoryOrgSessionAdmissionError, match="ORG_STORE_NOT_DURABLE"):
+        _build_strict_composition(tmp_path)
+
+
+def test_build_scenario_runtime_strict_with_explicit_manifest(
+    tmp_path: Path,
+    _strict_scenario_backends: None,
+    _stub_scenario_llm: None,
+) -> None:
+    evidence = package_gate_memory_admission_evidence()
+    composition = _build_strict_composition(tmp_path, memory_admission_evidence=evidence)
+    rebuilt = rewire_scenario_decision_wiring(composition)
+    assert rebuilt.memory_admission_evidence is evidence
     assert composition.orchestration_session.host_execution is not None
+    assert composition.memory_admission_evidence is evidence
+
+
+@pytest.mark.usefixtures("_stub_scenario_llm")
+def test_rebuild_keeps_the_supplied_memory_admission_evidence(tmp_path: Path) -> None:
+    evidence = package_gate_memory_admission_evidence()
+    composition = build_scenario_runtime_from_environment(
+        environment=ApplicationEnvironmentProfile.lab_defaults(profile_id="scenario.rebuild.evidence"),
+        registry=_echo_registry(),
+        tenant_id=_TENANT,
+        manifest=_scenario_manifest("scenario_rebuild_evidence"),
+        runtime_events_db_path=tmp_path / "events.db",
+        trace_db_path=tmp_path / "trace.db",
+        memory_admission_evidence=evidence,
+    )
+    rebuilt = rewire_scenario_decision_wiring(composition)
+    assert rebuilt.memory_admission_evidence is evidence
 
 
 def test_build_scenario_runtime_rejects_invalid_security_assembly(tmp_path: Path) -> None:
@@ -263,6 +366,7 @@ def test_build_scenario_runtime_rejects_invalid_security_assembly(tmp_path: Path
         )
 
 
+@pytest.mark.usefixtures("_stub_scenario_llm")
 def test_build_scenario_runtime_returns_nexus_backed_composition(tmp_path: Path) -> None:
     composition = _build_composition(tmp_path)
 
@@ -282,6 +386,7 @@ class _RecordingValidationEngine(NexusValidationEngine):
         return ValidationResult(valid=True)
 
 
+@pytest.mark.usefixtures("_stub_scenario_llm")
 def test_build_scenario_runtime_accepts_custom_validation_engine(tmp_path: Path) -> None:
     engine = _RecordingValidationEngine()
     environment = ApplicationEnvironmentProfile.lab_defaults(profile_id="scenario.validation.engine")
@@ -299,6 +404,7 @@ def test_build_scenario_runtime_accepts_custom_validation_engine(tmp_path: Path)
     assert _RecordingValidationEngine.calls == 0
 
 
+@pytest.mark.usefixtures("_stub_scenario_llm")
 def test_rewire_scenario_decision_wiring_reapplies_validation_engine(tmp_path: Path) -> None:
     composition = _build_composition(tmp_path)
     replacement = _RecordingValidationEngine()
@@ -384,6 +490,7 @@ async def test_execute_scenario_task_identity_and_tenant(
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("_stub_scenario_llm")
 async def test_execute_scenario_task_rejects_tenant_mismatch(tmp_path: Path) -> None:
     composition = _build_composition(tmp_path)
     request = ScenarioExecutionRequest(
@@ -416,6 +523,7 @@ async def test_execute_scenario_task_persists_terminal_runtime_events(
     assert any(event.event_type == RuntimeEventType.TASK_COMPLETED for event in events)
 
 
+@pytest.mark.usefixtures("_stub_scenario_llm")
 def test_build_scenario_runtime_attaches_terminal_diagnostic_trigger_with_document_store(
     tmp_path: Path,
 ) -> None:
@@ -423,6 +531,7 @@ def test_build_scenario_runtime_attaches_terminal_diagnostic_trigger_with_docume
     assert composition.has_terminal_diagnostic_trigger is True
 
 
+@pytest.mark.usefixtures("_stub_scenario_llm")
 def test_build_scenario_runtime_lab_without_document_store_has_no_diagnostic_trigger(
     tmp_path: Path,
 ) -> None:

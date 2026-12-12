@@ -11,17 +11,15 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Final
 
+from testing_support.relocated_application_modules import RELOCATED_APPLICATION_MODULES, python_files
+
 TRACE_X_P0_START_HEAD: Final[str] = "a2eb3d6e1e748e99a0f0430b32f6a44f25345696"
 TRACE_X_P0_BASELINE_COMMIT: Final[str] = "6be91ed91e3132dddd77d1fb14312bf23870e4e1"
 TRACE_X_P0_AUDITED_HEAD: Final[str] = TRACE_X_P0_BASELINE_COMMIT
 
-MANDATORY_FRZ_TRC_IDS: Final[tuple[str, ...]] = tuple(
-    f"FRZ-TRC-{i:02d}" for i in range(1, 13)
-)
+MANDATORY_FRZ_TRC_IDS: Final[tuple[str, ...]] = tuple(f"FRZ-TRC-{i:02d}" for i in range(1, 13))
 
-SUPPORTING_FRZ_OBS_IDS: Final[tuple[str, ...]] = tuple(
-    f"FRZ-OBS-{i:02d}" for i in range(1, 8)
-)
+SUPPORTING_FRZ_OBS_IDS: Final[tuple[str, ...]] = tuple(f"FRZ-OBS-{i:02d}" for i in range(1, 8))
 
 
 class TraceabilityDomain(StrEnum):
@@ -264,6 +262,7 @@ CLOSED_WORLD_ROOTS: Final[tuple[str, ...]] = (
     "agents",
     "applications",
     "intergrax/applications",
+    *RELOCATED_APPLICATION_MODULES,
 )
 
 ARCHITECTURE_LOCK: Final[tuple[ArchitectureLockEntry, ...]] = (
@@ -493,9 +492,7 @@ _TRACEABILITY_SURFACES: tuple[TraceabilitySurface, ...] = (
         TraceabilityDomain.EXECUTION_IDENTITY,
         "ExecutionReconstructor (derived factual view)",
         "ExecutionReconstructionReader @ intergrax/contracts/execution_reconstruction.py",
-        (
-            "intergrax/runtime/observability/reconstruction/execution_reconstruction.py",
-        ),
+        ("intergrax/runtime/observability/reconstruction/execution_reconstruction.py",),
         None,
         "ExecutionReconstructor",
         ("intergrax/runtime/diagnostics/diagnostic_orchestrator.py",),
@@ -787,9 +784,7 @@ FORWARD_CHAIN: Final[tuple[ForwardChainTransition, ...]] = (
         "ExecutionReconstruction",
         "tenant_id/task_id/run_id",
         "ExecutionReconstructionReader",
-        (
-            "intergrax/runtime/observability/reconstruction/execution_reconstruction.py",
-        ),
+        ("intergrax/runtime/observability/reconstruction/execution_reconstruction.py",),
     ),
     ForwardChainTransition(
         "TX-FWD-04",
@@ -1214,7 +1209,8 @@ TENANT_ISOLATION_AUDIT: Final[dict[str, str]] = {
     "tenant_scope_applicable": "YES",
     "canonical_tenant_identity": "tenant_id on RuntimeEvent, causal evidence, lineage, reconstruction inputs",
     "tenant_owner": "Execution identity + evidence plane owners (not TraceEvent)",
-    "propagation_path": "transport evidence → runtime execution evidence → persistence → reconstruction → diagnostics/observability",
+    "propagation_path": "transport evidence → runtime execution evidence → persistence → "
+    "reconstruction → diagnostics/observability",
     "state_isolation": "STATE-X supporting evidence only",
     "provider_config_isolation": "TRACKED FREEZE DEBT → CONFIG-X / TENANT-X",
     "evidence_trace_isolation": "P0 inventory surfaces TX-S01..S19; cross-tenant must fail closed (qualified paths)",
@@ -1312,10 +1308,10 @@ def repo_root() -> Path:
 
 def _python_files_under(rel_root: str) -> list[Path]:
     root = _REPO_ROOT / rel_root
-    if not root.is_dir():
+    if not root.exists():
         return []
     files: list[Path] = []
-    for path in root.rglob("*.py"):
+    for path in python_files(root):
         if any(part in _CLOSED_WORLD_SKIP_DIR_NAMES for part in path.parts):
             continue
         files.append(path)
@@ -1353,15 +1349,11 @@ def assert_sensitive_classes_explicitly_classified(
     discovered: Mapping[str, Sequence[str]],
 ) -> None:
     unclassified = {
-        name: list(paths)
-        for name, paths in discovered.items()
-        if name not in TRACE_MECHANISM_CLASS_REGISTRY
+        name: list(paths) for name, paths in discovered.items() if name not in TRACE_MECHANISM_CLASS_REGISTRY
     }
     if unclassified:
         detail = ", ".join(sorted(unclassified))
-        raise SensitiveClassificationError(
-            f"unclassified sensitive trace mechanisms: {detail}"
-        )
+        raise SensitiveClassificationError(f"unclassified sensitive trace mechanisms: {detail}")
 
 
 def assert_registry_references_valid_surfaces() -> None:
@@ -1381,8 +1373,7 @@ def assert_registry_no_unexplained_orphans(
     orphans = {
         symbol
         for symbol in TRACE_MECHANISM_CLASS_REGISTRY
-        if symbol not in discovered_names
-        and symbol not in TRACE_MECHANISM_REGISTRY_COMPATIBILITY_ALIASES
+        if symbol not in discovered_names and symbol not in TRACE_MECHANISM_REGISTRY_COMPATIBILITY_ALIASES
     }
     assert orphans == frozenset(), f"unexplained registry orphans: {sorted(orphans)}"
 

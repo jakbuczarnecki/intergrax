@@ -9,8 +9,6 @@ import textwrap
 from pathlib import Path
 
 import pytest
-
-from echo.echo_agent import EchoAgent
 from intergrax.agent_distribution.admin_models import ActivateRuntimeRevisionRequest
 from intergrax.agent_distribution.binding import AgentBindingFactoryReference
 from intergrax.agent_distribution.dependency import (
@@ -18,18 +16,21 @@ from intergrax.agent_distribution.dependency import (
     MaterializedLockPackage,
     MaterializedRuntimeLock,
 )
+from intergrax.agent_distribution.effective_roster_authority import (
+    EffectiveRosterAuthorityService,
+)
 from intergrax.agent_distribution.roster import EffectiveRoster, EffectiveRosterEntry
 from intergrax.agent_distribution.runtime_context_staging import (
     RUNTIME_LOCK_MANIFEST_FILENAME,
     directory_content_digest,
 )
+from intergrax.agent_distribution.runtime_materialization_record import (
+    RuntimeMaterializationRecord,
+)
 from intergrax.agent_distribution.runtime_revision import (
     MaterializationTopology,
     RuntimeRevision,
     RuntimeRevisionState,
-)
-from intergrax.agent_distribution.runtime_materialization_record import (
-    RuntimeMaterializationRecord,
 )
 from intergrax.applications._shared.harness_registry_authority import (
     HarnessHostRegistryAuthorityError,
@@ -38,20 +39,11 @@ from intergrax.applications._shared.production_agent_platform_runtime import (
     AgentPlatformRuntimeStores,
     build_production_agent_platform_runtime,
 )
-from intergrax.applications._shared.registry_projection_authority_resolver import (
-    RegistryProjectionAuthorityResolver,
-)
-from intergrax.agent_distribution.effective_roster_authority import (
-    EffectiveRosterAuthorityService,
-)
 from intergrax.applications._shared.production_host_composition import (
     bootstrap_production_registry_projection,
 )
 from intergrax.applications._shared.production_process_composition import (
     create_reference_production_process_composition,
-)
-from intergrax.applications._shared.reference_production_governance_wiring import (
-    wire_governed_reference_production_launcher,
 )
 from intergrax.applications._shared.production_registry_projection_input_bundle import (
     ProductionRegistryProjectionInputError,
@@ -59,6 +51,12 @@ from intergrax.applications._shared.production_registry_projection_input_bundle 
     build_production_registry_projection_input_bundle_for_revision,
     production_test_artifact_locator,
     resolve_production_artifact_root,
+)
+from intergrax.applications._shared.reference_production_governance_wiring import (
+    wire_governed_reference_production_launcher,
+)
+from intergrax.applications._shared.registry_projection_authority_resolver import (
+    RegistryProjectionAuthorityResolver,
 )
 from intergrax.applications._shared.registry_projection_input_bundle import (
     reference_admission_mutation_id,
@@ -68,6 +66,9 @@ from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
 )
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
+from testing_support.composed_trust_admission_stub import with_admitting_trust_admission
+
+from echo.echo_agent import EchoAgent
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -223,8 +224,7 @@ def _ac3_revision_bound_strict_external_work_host_manifest() -> ApplicationManif
             AgentBinding(
                 contract_id="external_contractor_adapter",
                 import_path=(
-                    "external_contractor_adapter.external_contractor_adapter_agent."
-                    "ExternalContractorAdapterAgent"
+                    "external_contractor_adapter.external_contractor_adapter_agent.ExternalContractorAdapterAgent"
                 ),
                 factory_path=_EXTERNAL_CONTRACTOR_FACTORY_PATH,
                 capabilities=["external_contractor.adapt"],
@@ -383,9 +383,7 @@ def _seed_canonical_authority(
             stores.artifact_metadata_store.persist_package_contract_authority(record)
     stores.effective_roster_snapshot_store.persist(roster)
     stores.lock_store.persist_lock(lock)
-    stores.materialization_store.persist(
-        _materialization_record(revision, lock, artifact_root, digest)
-    )
+    stores.materialization_store.persist(_materialization_record(revision, lock, artifact_root, digest))
     stores.revision_store.persist_candidate_revision(revision)
     return production_test_artifact_locator(artifact_root)
 
@@ -468,12 +466,8 @@ def test_production_bundle_rejects_reference_locator(tmp_path: Path) -> None:
     artifact_root, digest, lock = _build_echo_artifact(tmp_path)
     manifest = _manifest()
     roster = _roster()
-    revision = _revision(
-        "rev-ref-locator", roster=roster, artifact_digest=digest, lock=lock
-    )
-    bad_record = _materialization_record(
-        revision, lock, artifact_root, digest
-    ).model_copy(
+    revision = _revision("rev-ref-locator", roster=roster, artifact_digest=digest, lock=lock)
+    bad_record = _materialization_record(revision, lock, artifact_root, digest).model_copy(
         update={"artifact_locator": "reference://process-local/venv-bundle/rev-1"},
     )
     stores.lock_store.persist_lock(lock)
@@ -515,9 +509,7 @@ def test_production_projection_uses_historical_roster_not_current_desired_state(
         build_context=bundle.build_context,
         authority=authority,
     )
-    assert resolved.effective_roster.effective_roster_revision_id == (
-        historical_roster.effective_roster_revision_id
-    )
+    assert resolved.effective_roster.effective_roster_revision_id == (historical_roster.effective_roster_revision_id)
     assert resolved.effective_roster.entries[0].logical_agent_id == "search"
 
 
@@ -555,10 +547,8 @@ def test_production_bundle_lock_mismatch_fails_closed(tmp_path: Path) -> None:
 
 
 def test_no_active_revision_fails_closed() -> None:
-    composition = create_reference_production_process_composition()
-    with pytest.raises(
-        HarnessHostRegistryAuthorityError, match="no active traffic-serving"
-    ):
+    composition = with_admitting_trust_admission(create_reference_production_process_composition())
+    with pytest.raises(HarnessHostRegistryAuthorityError, match="no active traffic-serving"):
         bootstrap_production_registry_projection(
             application_id=_APP,
             application_environment_id=_ENV,
@@ -574,22 +564,16 @@ def test_reference_manifest_bundle_cannot_rescue_production_artifact_mismatch(
     artifact_root, digest, lock = _build_echo_artifact(tmp_path)
     manifest = _manifest()
     roster = _roster()
-    revision = _revision(
-        "rev-prod-only", roster=roster, artifact_digest=digest, lock=lock
-    )
+    revision = _revision("rev-prod-only", roster=roster, artifact_digest=digest, lock=lock)
     tampered_revision = revision.model_copy(
         update={"materialization_artifact_digest": "sha256:" + ("9" * 64)},
     )
     stores.lock_store.persist_lock(lock)
-    stores.materialization_store.persist(
-        _materialization_record(revision, lock, artifact_root, digest)
-    )
+    stores.materialization_store.persist(_materialization_record(revision, lock, artifact_root, digest))
     stores.revision_store.persist_candidate_revision(tampered_revision)
     stores.effective_roster_snapshot_store.persist(roster)
     authority = _authority(stores)
-    with pytest.raises(
-        ProductionRegistryProjectionInputError, match="artifact digest mismatch"
-    ):
+    with pytest.raises(ProductionRegistryProjectionInputError, match="artifact digest mismatch"):
         build_production_registry_projection_input_bundle_for_revision(
             application_id=_APP,
             application_environment_id=_ENV,
@@ -601,7 +585,7 @@ def test_reference_manifest_bundle_cannot_rescue_production_artifact_mismatch(
 
 
 def test_production_e2e_activate_and_serve_real_artifact(tmp_path: Path) -> None:
-    composition = create_reference_production_process_composition()
+    composition = with_admitting_trust_admission(create_reference_production_process_composition())
     stores = composition.agent_platform_runtime.stores
     env = ApplicationEnvironmentProfile.product_defaults(profile_id=_ENV)
     launcher, governance = wire_governed_reference_production_launcher(composition, env)
@@ -628,7 +612,7 @@ def test_production_e2e_activate_and_serve_real_artifact(tmp_path: Path) -> None
 
 
 def test_ready_n_plus_one_does_not_switch_serving(tmp_path: Path) -> None:
-    composition = create_reference_production_process_composition()
+    composition = with_admitting_trust_admission(create_reference_production_process_composition())
     stores = composition.agent_platform_runtime.stores
     env = ApplicationEnvironmentProfile.product_defaults(profile_id=_ENV)
     launcher, governance = wire_governed_reference_production_launcher(composition, env)
@@ -672,7 +656,7 @@ def test_ready_n_plus_one_does_not_switch_serving(tmp_path: Path) -> None:
 
 
 def test_commit_n_plus_one_switches_serving(tmp_path: Path) -> None:
-    composition = create_reference_production_process_composition()
+    composition = with_admitting_trust_admission(create_reference_production_process_composition())
     stores = composition.agent_platform_runtime.stores
     env = ApplicationEnvironmentProfile.product_defaults(profile_id=_ENV)
     launcher, governance = wire_governed_reference_production_launcher(composition, env)
@@ -727,7 +711,7 @@ def test_commit_n_plus_one_switches_serving(tmp_path: Path) -> None:
 def test_same_process_composition_lifecycle_and_serving_share_stores(
     tmp_path: Path,
 ) -> None:
-    composition = create_reference_production_process_composition()
+    composition = with_admitting_trust_admission(create_reference_production_process_composition())
     stores = composition.agent_platform_runtime.stores
     env = ApplicationEnvironmentProfile.product_defaults(profile_id=_ENV)
     launcher, governance = wire_governed_reference_production_launcher(composition, env)

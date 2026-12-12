@@ -5,9 +5,12 @@
 from __future__ import annotations
 
 import importlib.metadata
+from pathlib import Path
 
 import pytest
-
+from intergrax.agent_distribution.ed25519_package_attestation_verifier import Ed25519PackageAttestationVerifier
+from intergrax.agent_distribution.package_attestation import StaticPublisherVerificationKeyProvider
+from intergrax.agent_distribution.trust import AgentPackageTrustPolicy
 from intergrax.applications._shared import environment_wiring as environment_wiring_module
 from intergrax.applications._shared.context_wiring import ContextAssemblyError
 from intergrax.applications._shared.environment_wiring import wire_application_environment
@@ -21,22 +24,22 @@ from intergrax.applications.contracts.platform_plugin_evidence import (
     PLATFORM_PLUGIN_DOMAIN_CONTEXT,
     PLATFORM_PLUGIN_DOMAIN_SECURITY,
 )
+from intergrax.context.bootstrap import reset_context_catalog_bootstrap_for_tests
+from intergrax.context.registry import clear_context_plugin_catalog
 from intergrax.core.catalog_bootstrap import bootstrap_catalogs, reset_tier0_catalog_bootstrap_for_tests
 from intergrax.core.plugin_env import INTERGRAX_DISCOVER_PLUGINS_ENV
-from intergrax.core.plugins.admission import PluginAdmissionReasonCode
+from intergrax.core.plugins.admission import PluginAdmissionReasonCode, PluginProvenanceAdmission
 from intergrax.core.plugins.discovery import (
     EP_CONTEXT,
     EP_MEMORY_STORES,
     EP_SECURITY_DEFENSES,
     reset_entry_point_spec_cache_for_tests,
 )
-from intergrax.context.bootstrap import reset_context_catalog_bootstrap_for_tests
-from intergrax.context.registry import clear_context_plugin_catalog
-from intergrax.integrations.registry.profile import IntegrationProfile
-from intergrax.memory.resolver.errors import MemoryStorePluginResolutionError
-from intergrax.core.security_bootstrap import bootstrap_security_providers
+from intergrax.core.security_bootstrap import SecurityBootstrapResult, bootstrap_security_providers
 from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
+from intergrax.integrations.registry.profile import IntegrationProfile
+from intergrax.memory.resolver.errors import MemoryStorePluginResolutionError
 from intergrax.runtime.hooks.hook_point import HookPoint
 from intergrax.runtime.security.defense_plugin import SecurityFailMode, SecurityInspectionResult
 from intergrax.runtime.security.defense_registry import (
@@ -47,13 +50,15 @@ from intergrax.skills.registry.bootstrap import reset_default_skills_for_tests
 from intergrax.skills.registry.catalog import clear_skill_catalog
 from intergrax.tools.registry.bootstrap import reset_default_tools_bootstrap
 from intergrax.tools.registry.catalog import clear_tool_catalog
+
 from lab_application.host.settings import LabApplicationSettings
 from lab_application.manifest import build_lab_manifest
-from testing_support.builder import FakeLLMAdapter
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _GROUP = "intergrax.security_defenses"
+# STRICT composes skill policy fragments only under a host tenant scope (fail-closed).
+_STRICT_TENANT = "tenant-adoption"
 
 
 class _EntryPoint:
@@ -156,7 +161,29 @@ def _strict_env(profile_id: str) -> ApplicationEnvironmentProfile:
     return env.model_copy(
         update={
             "meta": env.meta.model_copy(update={"execution_mode": ExecutionMode.STRICT}),
+            # STRICT fails closed without an embedding binding (FC-3); these plugin-adoption tests need no RAG.
+            "context_profile": env.context_profile.model_copy(
+                update={"enable_rag": False, "enable_websearch": False},
+            ),
+            # Tenant-scoped memory needs a tenant in STRICT (Q-TEN-10); no tenant is composed here.
+            "memory_profile": env.memory_profile.model_copy(
+                update={
+                    "enable_user_memory": False,
+                    "enable_org_memory": False,
+                    "enable_long_term_memory": False,
+                },
+            ),
         },
+    )
+
+
+def _lab_provenance() -> PluginProvenanceAdmission:
+    """Explicit lab provenance admission: unsigned in-process stubs pass, invalid attestations do not."""
+    return PluginProvenanceAdmission(
+        trust_policy=AgentPackageTrustPolicy(forbid_unsigned_or_unqualified=False),
+        attestation_verifier=Ed25519PackageAttestationVerifier(
+            key_provider=StaticPublisherVerificationKeyProvider({}),
+        ),
     )
 
 
@@ -204,8 +231,7 @@ def test_wire_application_environment_bootstraps_security_once(
     assert [item.name for item in security_report.accepted] == ["alpha"]
     assert security_report.critical_bootstrap_acceptable is True
     assert not any(
-        item.reason_code is PluginAdmissionReasonCode.ALREADY_REGISTERED
-        for item in security_report.rejected
+        item.reason_code is PluginAdmissionReasonCode.ALREADY_REGISTERED for item in security_report.rejected
     )
     assert get_security_defense_plugin("lab.alpha") is not None
 
@@ -216,8 +242,11 @@ def test_wire_application_environment_security_evidence_matches_canonical_bootst
     captured: list[object] = []
     original = environment_wiring_module._bootstrap_application_security_providers
 
-    def _capture() -> object:
-        result = original()
+    def _capture(
+        env: ApplicationEnvironmentProfile,
+        plugin_provenance: PluginProvenanceAdmission | None,
+    ) -> SecurityBootstrapResult:
+        result = original(env, plugin_provenance)
         captured.append(result.load_report)
         return result
 
@@ -249,7 +278,9 @@ def test_strict_wire_application_environment_fails_on_invalid_security_target(
     env = _strict_env("sec.adoption.strict-invalid")
 
     with pytest.raises(SecurityAssemblyError, match="invalid_target_type"):
-        wire_application_environment(build_lab_manifest(settings), env, conformance_check=False)
+        wire_application_environment(
+            build_lab_manifest(settings), env, conformance_check=False, plugin_provenance=_lab_provenance()
+        )
 
 
 def test_strict_wire_application_environment_fails_on_plugin_id_collision(
@@ -267,18 +298,28 @@ def test_strict_wire_application_environment_fails_on_plugin_id_collision(
     env = _strict_env("sec.adoption.strict-collision")
 
     with pytest.raises(SecurityAssemblyError, match="plugin_id_collision"):
-        wire_application_environment(build_lab_manifest(settings), env, conformance_check=False)
+        wire_application_environment(
+            build_lab_manifest(settings), env, conformance_check=False, plugin_provenance=_lab_provenance()
+        )
 
 
 def test_strict_wire_application_environment_allows_valid_security_plugin(
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox"))
     monkeypatch.setenv(INTERGRAX_DISCOVER_PLUGINS_ENV, "1")
     _install_eps(monkeypatch, [_ep("alpha", "_AlphaDefense")])
     settings = LabApplicationSettings.from_env()
     env = _strict_env("sec.adoption.strict-ok")
 
-    wiring = wire_application_environment(build_lab_manifest(settings), env, conformance_check=False)
+    wiring = wire_application_environment(
+        build_lab_manifest(settings),
+        env,
+        conformance_check=False,
+        plugin_provenance=_lab_provenance(),
+        tenant_id=_STRICT_TENANT,
+    )
 
     security_report = wiring.platform_plugin_evidence.report_for(PLATFORM_PLUGIN_DOMAIN_SECURITY)
     assert security_report is not None
@@ -288,13 +329,17 @@ def test_strict_wire_application_environment_allows_valid_security_plugin(
 
 def test_wire_application_environment_discovery_disabled_security_evidence_empty(
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox"))
     monkeypatch.delenv(INTERGRAX_DISCOVER_PLUGINS_ENV, raising=False)
     _install_eps(monkeypatch, [_ep("alpha", "_AlphaDefense")])
     settings = LabApplicationSettings.from_env()
     env = _strict_env("sec.adoption.discovery-off")
 
-    wiring = wire_application_environment(build_lab_manifest(settings), env, conformance_check=False)
+    wiring = wire_application_environment(
+        build_lab_manifest(settings), env, conformance_check=False, tenant_id=_STRICT_TENANT
+    )
 
     security_report = wiring.platform_plugin_evidence.report_for(PLATFORM_PLUGIN_DOMAIN_SECURITY)
     assert security_report is not None
@@ -316,7 +361,9 @@ def test_strict_wire_application_environment_fails_on_invalid_context_target(
     env = _strict_env("ctx.adoption.strict-invalid")
 
     with pytest.raises(ContextAssemblyError, match="invalid_target_type"):
-        wire_application_environment(build_lab_manifest(settings), env, conformance_check=False)
+        wire_application_environment(
+            build_lab_manifest(settings), env, conformance_check=False, plugin_provenance=_lab_provenance()
+        )
 
 
 def test_non_strict_wire_application_environment_allows_invalid_context_target(
@@ -363,7 +410,9 @@ def test_strict_wire_application_environment_fails_on_failed_memory_plugin_load(
     )
 
     with pytest.raises(MemoryStorePluginResolutionError, match="memory plugin load failed: broken_sibling"):
-        wire_application_environment(build_lab_manifest(settings), env, conformance_check=False)
+        wire_application_environment(
+            build_lab_manifest(settings), env, conformance_check=False, plugin_provenance=_lab_provenance()
+        )
 
 
 def test_non_strict_wire_application_environment_allows_failed_memory_plugin_load(

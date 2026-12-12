@@ -10,22 +10,16 @@ import inspect
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.execution_evidence.persistence_port import (
     EvidencePersistencePort,
 )
 from intergrax.contracts.task_runtime_event_runs import TaskRuntimeEventRuns
+from intergrax.utils.attribute_access import optional
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.obs_diag_conformance]
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_PERSISTENCE_PORT_PATH = (
-    _REPO_ROOT
-    / "intergrax"
-    / "contracts"
-    / "execution_evidence"
-    / "persistence_port.py"
-)
+_PERSISTENCE_PORT_PATH = _REPO_ROOT / "intergrax" / "contracts" / "execution_evidence" / "persistence_port.py"
 
 _CONTRACT_OWNED_PUBLIC_SYMBOLS: dict[str, str] = {
     "RuntimeEvent": "intergrax.contracts.runtime_event",
@@ -63,31 +57,18 @@ def test_evidence_persistence_port_public_type_graph_is_contract_owned() -> None
         hints.update(inspect.get_annotations(method, eval_str=True))
     for name, expected_module in _CONTRACT_OWNED_PUBLIC_SYMBOLS.items():
         for hint in hints.values():
-            hint_name = getattr(hint, "__name__", None)
+            hint_name = optional(hint, "__name__", None)
             if hint_name != name:
                 continue
-            assert hint.__module__ == expected_module, (
-                f"{name} expected in {expected_module}, got {hint.__module__}"
-            )
+            assert hint.__module__ == expected_module, f"{name} expected in {expected_module}, got {hint.__module__}"
 
 
-def test_list_positioned_for_task_grouped_by_run_returns_contract_task_runtime_event_runs() -> (
-    None
-):
-    return_hint = (
-        EvidencePersistencePort.list_positioned_for_task_grouped_by_run.__annotations__[
-            "return"
-        ]
-    )
+def test_list_positioned_for_task_grouped_by_run_returns_contract_task_runtime_event_runs() -> None:
+    return_hint = EvidencePersistencePort.list_positioned_for_task_grouped_by_run.__annotations__["return"]
     assert return_hint in (TaskRuntimeEventRuns, "TaskRuntimeEventRuns")
-    assert (
-        TaskRuntimeEventRuns.__module__ == "intergrax.contracts.task_runtime_event_runs"
-    )
+    assert TaskRuntimeEventRuns.__module__ == "intergrax.contracts.task_runtime_event_runs"
     port_source = _PERSISTENCE_PORT_PATH.read_text(encoding="utf-8")
-    assert (
-        "from intergrax.contracts.task_runtime_event_runs import TaskRuntimeEventRuns"
-        in port_source
-    )
+    assert "from intergrax.contracts.task_runtime_event_runs import TaskRuntimeEventRuns" in port_source
     assert "intergrax.runtime" not in port_source
 
 

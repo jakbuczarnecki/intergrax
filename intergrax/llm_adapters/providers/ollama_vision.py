@@ -5,13 +5,26 @@
 """Ollama vision chat call for image captioning (A4-018, FRZ-CTR-02, FRZ-CTR-06).
 
 The Ollama SDK is imported here, inside the provider package, and only when the call is made; modules
-outside the provider package (for example ``intergrax.multimedia.images_loader``) delegate to this
-function instead of importing the SDK.
+outside the provider package reach it through the ``ImageCaptioningAdapter`` contract.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
+
+from intergrax.llm_adapters.contracts.image_captioning import ImageCaption
+
+_DEFAULT_VISION_MODEL = "llava-llama3:latest"
+_CAPTION_PROMPT = "Describe the image in detail."
+
+
+def describe_with_ollama(*, image_path: str, model: str | None) -> ImageCaption:
+    """Caption ``image_path`` with ``model``, or the default vision model when none is configured."""
+    resolved = (model or "").strip() or _DEFAULT_VISION_MODEL
+    return ImageCaption(
+        text=chat_with_image(prompt=_CAPTION_PROMPT, image_path=image_path, model=resolved),
+        model=resolved,
+    )
 
 
 def chat_with_image(*, prompt: str, image_path: str, model: str) -> str:
@@ -43,4 +56,4 @@ def chat_with_image(*, prompt: str, image_path: str, model: str) -> str:
     return str(content or "")
 
 
-__all__ = ["chat_with_image"]
+__all__ = ["chat_with_image", "describe_with_ollama"]

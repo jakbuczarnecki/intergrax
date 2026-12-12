@@ -1,0 +1,326 @@
+{
+  "revision": "524afcb3cd2466e3b049bd795ba79fb930f4f53b",
+  "tree": "636251629aaba211dae4a42d53773c77f6479baa",
+  "environment": "Windows-AMD64-py3.12.11",
+  "probes": [
+    {
+      "probe_id": "WB01",
+      "command": "uv run pytest tests/unit/governance/test_iiac_activation_gate.py -q --tb=line",
+      "command_sha256": "b95cf0cc75c3fd56a677ea9bbeb8de5aa36b817d84cfa04a666208399b1083fa",
+      "matches_preregistration": true,
+      "exit_code": 0,
+      "summary": "37 passed, 1 skipped in 656.90s (0:10:56)",
+      "failed": [],
+      "finding_ids": []
+    },
+    {
+      "probe_id": "WB02",
+      "command": "uv run pytest tests/unit/runtime/nexus/tools/test_runtime_tool_invoker_cross_tenant.py tests/unit/runtime/security/test_sec_ent.py::test_defense_middleware_blocks_cross_tenant_scope tests/unit/rag/vectorstore/test_vectorstore_cross_tenant_isolation.py tests/qualification/tenant_x/test_tenant_x_p0_fast.py -q --tb=line",
+      "command_sha256": "3047a03f34fa136a81c56fdeb938ccfb93ae311037ade2eeaf254d333f7df1d0",
+      "matches_preregistration": true,
+      "exit_code": 0,
+      "summary": "74 passed, 1 skipped in 49.90s",
+      "failed": [],
+      "finding_ids": [
+        "EQOA-A4-006",
+        "EQOA-A4-027",
+        "EQOA-A7-009",
+        "EQOA-A7-028",
+        "EQOA-A7-031",
+        "EQOA-A8-006"
+      ]
+    },
+    {
+      "probe_id": "WB03",
+      "command": "uv run pytest tests/unit/runtime/interactions/test_interaction_intake_service.py tests/integration/runtime/test_nexus_loop_governance.py tests/integration/context/test_mem_xint6_cross_layer_e2e_certification.py::test_fail_closed_without_context_engine_when_sources_active tests/qualification/pdc_x/d2_repair/test_d2r_pre_context_policy_gate.py::test_f_d2_10_markers_without_the_relocated_uaep_root_fail_closed tests/qualification/pdc_x/d1/test_d1_adversarial_lifecycle.py -q --tb=line",
+      "command_sha256": "dcab81279fde5468ab5890e5423861ac7cdc95a843dc92cc8793d8c599318fcb",
+      "matches_preregistration": true,
+      "exit_code": 0,
+      "summary": "39 passed, 1 warning in 70.11s (0:01:10)",
+      "failed": [],
+      "finding_ids": [
+        "EQOA-A4-026",
+        "EQOA-A4-031",
+        "EQOA-A4-037",
+        "EQOA-A3-027"
+      ]
+    },
+    {
+      "probe_id": "WB04",
+      "command": "uv run pytest tests/qualification/control_planes/ctrl_x/test_ctrl_x_qualification_batch.py tests/qualification/control_planes/ctrl_x/test_ctrl_x_r1_security_composition.py tests/qualification/mcp_server_x/test_mcp_server_x_p5_qualification_batch.py -q --tb=line",
+      "command_sha256": "8b732ccd149bc1b02f63f7ebde4c5ec64add50a2c975f1a732c6c1935781d00a",
+      "matches_preregistration": true,
+      "exit_code": 0,
+      "summary": "13 passed, 12 warnings in 204.45s (0:03:24)",
+      "failed": [],
+      "finding_ids": [
+        "EQOA-A2-047",
+        "EQOA-A7-013",
+        "EQOA-A5-015"
+      ]
+    },
+    {
+      "probe_id": "WB05",
+      "command": "uv run pytest tests/unit/architecture/test_bnd03_tier0_upward_edges_gate.py tests/unit/architecture/test_bnd03b_product_manifest_registry_gate.py tests/unit/architecture/test_rw_bnd05_provider_switch_gate.py tests/unit/context/test_context_tier0_import_boundary.py tests/qualification/ebh_5/test_ebh_5_rpl_g_regression_gates.py -q --tb=line",
+      "command_sha256": "174b9735479f350cfe673c63c26d640287cbbf987f0b3f5c06796a7806df24ca",
+      "matches_preregistration": false,
+      "exit_code": 0,
+      "summary": "23 passed in 417.60s (0:06:57)",
+      "failed": [],
+      "finding_ids": [
+        "EQOA-A2-009",
+        "EQOA-A4-007",
+        "EQOA-A4-020",
+        "EQOA-A3-011",
+        "EQOA-A7-021"
+      ]
+    },
+    {
+      "probe_id": "WB06",
+      "command": "uv run pytest tests/qualification/config_x/test_config_x_qualification_gates.py tests/qualification/config_x/test_config_x_adversarial_cx_gates.py tests/unit/llm_adapters/test_ollama_tool_calling.py::test_unresolved_capabilities_fail_closed -q --tb=line",
+      "command_sha256": "51d8f0b813cc4721650d73a3eab662433b00b9cf7d96ac1ab7607c34376ca38e",
+      "matches_preregistration": true,
+      "exit_code": 0,
+      "summary": "32 passed in 544.72s (0:09:04)",
+      "failed": [],
+      "finding_ids": [
+        "EQOA-A4-025",
+        "EQOA-A4-042",
+        "EQOA-A5-002"
+      ]
+    },
+    {
+      "probe_id": "WB07",
+      "command": "uv run pytest tests/unit/runtime/execution/test_decision_durable_recovery.py tests/unit/runtime/resilience/test_decision_durable_recovery_w3_c4.py tests/unit/runtime/resilience/test_decision_durable_recovery_admission.py tests/qualification/trace_x/test_trace_x_p6_adversarial_bundle.py tests/qualification/harness_01/test_harness_01_gates.py -q --tb=line",
+      "command_sha256": "cf4a7b80c122e4fe960ee810731ae2ed13245e185da032b56e07744a3862d605",
+      "matches_preregistration": true,
+      "exit_code": 1,
+      "summary": "1 failed, 56 passed, 1 skipped in 88.66s (0:01:28)",
+      "failed": [
+        "FAILED tests/qualification/harness_01/test_harness_01_gates.py::test_harness_01_runtime_tool_invoker_reference_files_are_classified"
+      ],
+      "finding_ids": [
+        "EQOA-A2-043",
+        "EQOA-A2-049",
+        "EQOA-A4-034",
+        "EQOA-A4-045"
+      ]
+    },
+    {
+      "probe_id": "WB08",
+      "command": "uv run pytest tests/integration/context/test_mem_xint6_cross_layer_e2e_certification.py tests/qualification/pdc_x/d2/test_d2_context_fidelity.py tests/qualification/pdc_x/d2/test_d2_compaction_roundtrip.py tests/qualification/pdc_x/xd/test_xd_02_agent_context.py -q --tb=line",
+      "command_sha256": "536729a678d94f95c543e4f187b143695af01c159480c9b9c048da91d3711999",
+      "matches_preregistration": true,
+      "exit_code": 0,
+      "summary": "44 passed in 11.00s",
+      "failed": [],
+      "finding_ids": []
+    },
+    {
+      "probe_id": "WB09",
+      "command": "uv run pytest tests/unit/skills/test_skill_x_batch_c_versioning_provenance_recovery.py tests/unit/skills/test_skill_host_lifecycle_batch_a.py tests/qualification/mcp_server_x/test_mcp_server_x_p5_qualification_batch.py tests/qualification/prod_q/test_prod_q_r1_r7_q_package_b_strict_serving_wiring_gate.py -q --tb=line",
+      "command_sha256": "a9361ab1914706309bc7081f553d335b021854a2a2f808233efc1ba7f0461030",
+      "matches_preregistration": true,
+      "exit_code": 1,
+      "summary": "1 failed, 65 passed, 13 warnings in 134.98s (0:02:14)",
+      "failed": [
+        "FAILED tests/qualification/prod_q/test_prod_q_r1_r7_q_package_b_strict_serving_wiring_gate.py::test_pb_s13_uvicorn_normal_return_surfaces_close_failure"
+      ],
+      "finding_ids": [
+        "EQOA-A2-027",
+        "EQOA-A4-040"
+      ]
+    },
+    {
+      "probe_id": "WB10",
+      "command": "uv run pytest tests/qualification/trace_x/test_trace_x_p6_adversarial_bundle.py tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py tests/qualification/state_x/test_state_x_p0_baseline.py tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py -q --tb=line",
+      "command_sha256": "e70afb0eeecc8a182df8e993afb77c4e84140c5889ad6350a761770ea5150d64",
+      "matches_preregistration": true,
+      "exit_code": 1,
+      "summary": "6 failed, 66 passed, 1 skipped in 52.22s",
+      "failed": [
+        "FAILED tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py::test_txp6_q02_restart_resume_closed_world_parity",
+        "FAILED tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py::test_txp6_q08_no_unclear_restart_resume_paths",
+        "FAILED tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py::test_txp6_q11_negative_sensitivity_unregistered_restart_path",
+        "FAILED tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py::test_replay_x_prod_delta_empty_since_dup_x",
+        "FAILED tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py::test_replay_x_closure_counters_computed",
+        "FAILED tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py::test_replay_x_b6_r2_reconciliation_zero"
+      ],
+      "finding_ids": [
+        "EQOA-A2-019",
+        "EQOA-A2-030",
+        "EQOA-A5-012"
+      ]
+    },
+    {
+      "probe_id": "WB11",
+      "command": "uv run pytest tests/qualification/pdc_x/xd/test_xd_12_evol_ent_audit.py tests/qualification/ent_audit_x/integration/test_ent_audit_cannot_exit_clean_with_skipped_mandatory.py tests/qualification/compat_x/test_compat_x_inventory_gates.py tests/qualification/compat_x/test_compat_x_persisted_r2_final_gates.py tests/qualification/prod_q/test_prod_q_r1_durable_seal_store.py tests/qualification/ebh_7/test_ebh_7_w4_gov_dup_gates.py -q --tb=line",
+      "command_sha256": "088a4be905ca5dfbd81a39aa1b86c853d37d346cc4698e37b9342318bcffb9ef",
+      "matches_preregistration": true,
+      "exit_code": 1,
+      "summary": "1 failed, 68 passed in 200.45s (0:03:20)",
+      "failed": [
+        "FAILED tests/qualification/pdc_x/xd/test_xd_12_evol_ent_audit.py::test_xd12_every_pdc_touched_product_module_maps_to_a_domain_check"
+      ],
+      "finding_ids": [
+        "EQOA-A6-007",
+        "EQOA-A7-037",
+        "EQOA-A1-008",
+        "EQOA-A1-012",
+        "EQOA-A1-015",
+        "EQOA-A2-023",
+        "EQOA-A2-024",
+        "EQOA-A2-051",
+        "EQOA-A7-003",
+        "EQOA-A7-007"
+      ]
+    },
+    {
+      "probe_id": "WB12",
+      "command": "uv run pytest tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_dup_01.py tests/qualification/dup_x/test_dup_x_closed_world_integrity.py tests/qualification/dup_x/test_dup_x_wave_b_authority_gates.py tests/unit/proofs/receipts/test_proof_receipts_contract.py tests/qualification/pdc_x/p6_repair/test_p6r_trace_alias_callers.py -q --tb=line",
+      "command_sha256": "cee7f64c024da3331c708a8f6482e8317f79709c9af49bae9a32ae81b3c400ea",
+      "matches_preregistration": true,
+      "exit_code": 0,
+      "summary": "33 passed, 1 skipped in 55.33s",
+      "failed": [],
+      "finding_ids": [
+        "EQOA-A3-019",
+        "EQOA-A4-039",
+        "EQOA-A4-047",
+        "EQOA-A5-010",
+        "EQOA-A8-020",
+        "EQOA-A2-031"
+      ]
+    },
+    {
+      "probe_id": "W2-01",
+      "command": "uv run pytest tests/unit/runtime/execution/test_fc1_host_task_routing_posture.py tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py -q --tb=line",
+      "command_sha256": "71a6e30b793512a7dff6afde6f48398b21479e8d2b983445c313762f4e776150",
+      "matches_preregistration": true,
+      "exit_code": 0,
+      "summary": "14 passed in 14.50s",
+      "failed": [],
+      "finding_ids": []
+    },
+    {
+      "probe_id": "W2-02",
+      "command": "uv run pytest tests/unit/runtime/architecture/test_faudit_remediation.py tests/unit/runtime/architecture/test_wa_boundary_inversion_gate.py tests/unit/agents/test_wa_agent_import_rule.py -q --tb=line",
+      "command_sha256": "746d8f860584112330c87489f325a020fc7eba07d19490c8f39918ed206e3318",
+      "matches_preregistration": true,
+      "exit_code": 0,
+      "summary": "20 passed in 12.43s",
+      "failed": [],
+      "finding_ids": []
+    },
+    {
+      "probe_id": "W2-03",
+      "command": "uv run pytest tests/unit/applications/test_wb_gca_hosted_strict_serving.py tests/unit/applications/test_wb_llm_resolver_delegation.py tests/unit/contracts/test_wb_profile_projection.py tests/unit/architecture/test_rw_bnd05_provider_switch_gate.py tests/unit/architecture/test_rw_own05_duplicate_mechanisms.py -q --tb=line",
+      "command_sha256": "7ca26a0a87615c7b8f92d8b3ac71b8f74e3a5b7855956d3db1b22bda22c4120d",
+      "matches_preregistration": true,
+      "exit_code": 0,
+      "summary": "29 passed in 10.53s",
+      "failed": [],
+      "finding_ids": []
+    },
+    {
+      "probe_id": "W2-04",
+      "command": "uv run pytest tests/unit/skills/test_skill_execution_pinning_durability_guard.py tests/unit/skills/test_skill_execution_pinning_wiring_store_precedence.py tests/unit/applications/test_arch_freeze_skill_bridge_package_d.py -q --tb=line",
+      "command_sha256": "ff7c88ce94efd8166d653f53e49e2abafa0f67a8a167511b7dc9c7f5a3544bf6",
+      "matches_preregistration": true,
+      "exit_code": 0,
+      "summary": "32 passed in 0.65s",
+      "failed": [],
+      "finding_ids": []
+    },
+    {
+      "probe_id": "W2-05",
+      "command": "uv run pytest tests/qualification/ent_audit_x/unit/test_wd_fast_promotion_disclosure.py -q --tb=line",
+      "command_sha256": "1699fd2cb6ebe7eced0b9aac6e203a978cbbde31b01cb33018f16112503db87d",
+      "matches_preregistration": true,
+      "exit_code": 0,
+      "summary": "10 passed in 13.70s",
+      "failed": [],
+      "finding_ids": []
+    },
+    {
+      "probe_id": "W2-06",
+      "command": "uv run pytest tests/unit/llm_adapters/test_rw_runtime_capability_flag_parity.py tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py -q --tb=line",
+      "command_sha256": "1dc61446d5be35ad0159e5c09810b0343f571d4d752417ad3ddb221ed11f5693",
+      "matches_preregistration": true,
+      "exit_code": 0,
+      "summary": "38 passed in 67.40s (0:01:07)",
+      "failed": [],
+      "finding_ids": []
+    },
+    {
+      "probe_id": "W2-07",
+      "command": "uv run pytest tests/unit/applications/test_fc2_otlp_composition_fail_closed.py tests/unit/applications/test_fc2_sandbox_composition_fail_closed.py -q --tb=line",
+      "command_sha256": "f3597c1f8dc0938ea881bf61298c8d1e556d3e7e5f8c182aac47531d7a38d01a",
+      "matches_preregistration": true,
+      "exit_code": 0,
+      "summary": "11 passed in 1.82s",
+      "failed": [],
+      "finding_ids": []
+    },
+    {
+      "probe_id": "W2-08",
+      "command": "uv run pytest tests/unit/governance/test_iiac_new_verifiers.py tests/unit/governance/test_iiac_negative_guards.py tests/unit/governance/test_iiac_activation_gate.py -q --tb=line",
+      "command_sha256": "de89cb83d8e1d35ef89d24b8f2414a91532b1df229332c8cf26bdcb12ff6c1bd",
+      "matches_preregistration": true,
+      "exit_code": 0,
+      "summary": "131 passed, 1 skipped in 1019.77s (0:16:59)",
+      "failed": [],
+      "finding_ids": []
+    },
+    {
+      "probe_id": "W2-09",
+      "command": "uv run pytest tests/unit/applications/test_rw_recovery_durable_cas_projection.py tests/unit/hosting/test_rw_recovery_drain_wait_for_idle.py tests/unit/queueing/test_rw_recovery_no_double_execution.py tests/unit/runtime/long_running/test_rw_recovery_uncertain_reconciler.py -q --tb=line",
+      "command_sha256": "37e42cee80903ac4fbee1ab84df59044651b55e41ac8e97e6d1acb9896fc57d3",
+      "matches_preregistration": true,
+      "exit_code": 0,
+      "summary": "18 passed in 5.93s",
+      "failed": [],
+      "finding_ids": []
+    },
+    {
+      "probe_id": "W2-10",
+      "command": "uv run pytest tests/unit/applications/test_a4007_caller_import_refusal.py tests/unit/applications/test_a4007_import_policy_derivation.py tests/unit/scripts/test_a4007_migration_gate_allowlist.py -q --tb=line",
+      "command_sha256": "20a7de00f2bf36ec95cec2f136436ac8726de3d1f623d455568ff4a10ea1d5dd",
+      "matches_preregistration": true,
+      "exit_code": 0,
+      "summary": "21 passed in 2.51s",
+      "failed": [],
+      "finding_ids": []
+    },
+    {
+      "probe_id": "W2-11",
+      "command": "uv run pytest tests/unit/agent_distribution/test_rw_supply_attestation_and_revocation.py -q --tb=line",
+      "command_sha256": "53dad3b83c61ca34030748c44abf00f6b69a19557cb5c1d5b4eba76ba80eac10",
+      "matches_preregistration": true,
+      "exit_code": 0,
+      "summary": "16 passed in 6.95s",
+      "failed": [],
+      "finding_ids": []
+    },
+    {
+      "probe_id": "W2-12",
+      "command": "uv run pytest tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py -q --tb=line",
+      "command_sha256": "a73db374d5de39f3139d5b76a19536d2dffce81c6fea52aa117d8d96a3ffdad8",
+      "matches_preregistration": true,
+      "exit_code": 0,
+      "summary": "10 passed in 60.32s (0:01:00)",
+      "failed": [],
+      "finding_ids": []
+    },
+    {
+      "probe_id": "W2-13",
+      "command": "uv run pytest tests/unit/applications/test_wb_gca_hosted_strict_serving.py -q --tb=line",
+      "command_sha256": "1723bd56bb28600d91a8dba3ddffcfdd9ef34b0003e98ec367975b9b2f672fe8",
+      "matches_preregistration": true,
+      "exit_code": 0,
+      "summary": "3 passed in 3.00s",
+      "failed": [],
+      "finding_ids": []
+    }
+  ]
+}

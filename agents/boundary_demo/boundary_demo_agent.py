@@ -6,9 +6,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from intergrax.agents.agent_contract import Agent
 from intergrax.agents.authoring.patterns.reflex import ReflexAgent  # ACP-MIG-3 fleet marker
 from intergrax.agents.authoring.stub_llm import PrefixStubLLMAdapter
-from intergrax.agents.harness_reference_agent import HarnessReferenceAgent
 from intergrax.agents.reference_harness import (
     LabHarnessContext,
     default_reference_harness,
@@ -16,6 +16,7 @@ from intergrax.agents.reference_harness import (
 from intergrax.agents.tool_enablement import ToolEnablementProfile
 from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_decision import AgentDecision, AgentDecisionType
+from intergrax.contracts.agent_run import AgentRunRequest, AgentRunResult
 from intergrax.contracts.agent_run_enums import CognitivePattern
 from intergrax.contracts.agent_step import AgentStep, StepOutput
 from intergrax.contracts.capability import CapabilityMatchResult
@@ -24,14 +25,9 @@ from intergrax.contracts.task_envelope import TaskEnvelope, routing_capability_f
 from intergrax.contracts.tool_request import ToolRequest, ToolResponseStatus
 from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
 from intergrax.runtime.attestation.settings import ExecutionBoundaryExportRuntimeSettings
-from intergrax.runtime.execution.agent_in_memory_session_factory import (
-    build_in_memory_session_manager,
-)
 from intergrax.runtime.execution.agent_runtime_context import RuntimeContext
 from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
-from intergrax.runtime.execution.lab_reference_agent_runtime import (
-    build_lab_agent_runtime_config,
-)
+from intergrax.runtime.execution.lab_reference_agent_runtime import build_lab_agent_runtime_context
 
 from boundary_demo.capabilities import CAPABILITY
 from boundary_demo.contract import build_agent_contract
@@ -40,11 +36,17 @@ RECORDS_PUT_TOOL_ID = "records.put"
 _REFLEX_PATTERN = ReflexAgent  # retain ReflexAgent symbol for fleet inventory scan
 
 
-class BoundaryDemoAgent(HarnessReferenceAgent):
+class BoundaryDemoAgent(Agent):
     """Single-step UAEP agent for Execution Boundary Export partner sandbox."""
 
     AGENT_ID = "boundary_demo_agent"
     cognitive_pattern = CognitivePattern.REFLEX
+
+    async def run(self, request: AgentRunRequest) -> AgentRunResult:
+        _ = request
+        raise NotImplementedError(
+            f"{type(self).__name__} is executed via AgentEngine/UAEPExecutor, not direct run().",
+        )
 
     def __init__(
         self,
@@ -75,20 +77,14 @@ class BoundaryDemoAgent(HarnessReferenceAgent):
         return CapabilityMatchResult(matched=False, rationale="unsupported capability")
 
     def build_context(self, request: RuntimeRequest) -> RuntimeContext:
-        config = build_lab_agent_runtime_config(
+        return build_lab_agent_runtime_context(
             request=request,
             llm_adapter=PrefixStubLLMAdapter(prefix="boundary-demo"),
             harness=self._harness,
             enable_rag=False,
             enable_websearch=False,
-        )
-        if self._execution_boundary_export is not None:
-            config.execution_boundary_export = self._execution_boundary_export
-        if self._boundary_event_buffer is not None:
-            config.boundary_event_buffer = self._boundary_event_buffer
-        return RuntimeContext.build(
-            config=config,
-            session_manager=build_in_memory_session_manager(),
+            execution_boundary_export=self._execution_boundary_export,
+            boundary_event_buffer=self._boundary_event_buffer,
         )
 
     def get_steps(self, context: RuntimeExecutionContext) -> list[AgentStep]:

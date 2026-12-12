@@ -22,7 +22,13 @@ Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-051-N.md`](plans/PLAN_T-IG
 
 ## Approved
 
-PENDING — implementation review / wave packet; standing delegate approval on train branch **does not** authorize `development` product commits without a new approval line.
+Approved: operator @ 2026-11-29
+
+Approval source: OD-AF-W3-FINAL-01 (ChatGPT ARCH-FREEZE orchestration session, AF-W3-FINAL-IMPLEMENTATION-02).
+
+Decision basis: plan digest `9915282df991e6e7325dee8226ec0ae0eba59e53a64748371cb9610a31037356` verified against canonical plan file after duplicate-section removal.
+
+Binding rulings unchanged: Q-AB-04, Q-AB-06, Q-AB-07 remain separate operator obligations per plan section 14.
 
 ## Test contract
 
@@ -34,11 +40,13 @@ Parts C–I of **051-B** (already on train), **051-A** TENANT (D5 BLOCKED), merg
 
 ## Lifecycle state
 
-`plan_pending`
+`plan_approved`
 
 ---
 
 ## RW train draft (integrate merge)
+
+**SUPERSEDED (marked 2026-12-04, ARCH-FREEZE S0.1).** The text from here to the `## Test contract` of this draft, including its plan digest and delegate approval, is a stale draft note. The current plan digest and approval are the ones at the top of this ticket (`9915282d`).
 
 # T-IGX-051-N — T-AF2-RW-SUPPLY-AB: attestation on install and upgrade, mandatory trust composition, revocation source, lifecycle evidence consumer, no-target serving stop (Parts A and B of T-IGX-051-B)
 
@@ -69,15 +77,13 @@ No PASS, closure, FRZ promotion, stage certification or independent verification
 
 ## Plan digest
 
-Plan digest: c2c6c1382453e8efeb3d8e93d4a659ee015951bc172bd32cbc26a9774bde6597
+Superseded draft plan digest (not current): c2c6c1382453e8efeb3d8e93d4a659ee015951bc172bd32cbc26a9774bde6597
 
 Canonical plan: `governance/tickets/plans/PLAN_T-IGX-051-N.md` (drafted at `.tmp/session/arch-freeze/w3-drafts/supply-ab/PLAN_T-IGX-051-N_rev2.md`; the plan is copied unchanged into `governance/tickets/plans/PLAN_T-IGX-051-N.md` when the ticket is committed). The digest was computed with `python -I scripts/governance/plan_digest.py` (identical to `origin/development`) on the draft; it must be recomputed after any edit of the plan.
 
 ## Approved
 
-Approved: operator-delegate @ 2026-11-19T17:37:29+01:00
-Delegation: docs/project/maintainers/qualification/arch_freeze_program/RW_TRAIN_STANDING_DELEGATION_RECORD.md@881428fb231f34215a67364aa5788a4f2f986e83
-Delegate session: local_64ab068c-841e-4021-9874-5d5ba65f95ff
+Superseded approval (draft digest c2c6c138): operator-delegate @ 2026-11-19T17:37:29+01:00; delegation record `docs/project/maintainers/qualification/arch_freeze_program/RW_TRAIN_STANDING_DELEGATION_RECORD.md@881428fb231f34215a67364aa5788a4f2f986e83`; delegate session local_64ab068c-841e-4021-9874-5d5ba65f95ff.
 
 ## Test contract
 
@@ -101,8 +107,20 @@ Nothing was run when this ticket was drafted, except read-only checks of the dry
 
 ## Lifecycle state
 
-plan_approved
+plan_approved — P-R0-6: train merge **#684** fact only; **not** ticket closure or G2/FCS
 
 ## Implementer session
 
 Implementer session: local_eaf9ef72-d1c1-44d0-acbc-fac05f02edf7
+
+## RW traceability (GA.2R)
+
+Traceability only (RW-PLAN-AUDIT finding M7, ticket T-IGX-078-B). This section grants no write authority and changes no scope, plan, plan digest, approval or lifecycle state.
+
+This ticket owns no row of the RW CODE_FIX inventory.
+
+Binding: `docs/project/maintainers/qualification/arch_freeze_program/rw_plan_bindings.v1.json`. Lane, hard predecessors, merge position and mandatory tests of this ticket are in the live plan `docs/project/maintainers/qualification/arch_freeze_program/RW_PLAN.md`.
+
+## AF-W3-FUNCTIONAL-DELIVERY-07 Parts A/B landing (2026-11-29)
+
+EXISTING_IMPLEMENTATION_FORMALLY_LANDED on development (digest 9915282d…). test_rw_supply_attestation_and_revocation.py 17/17 PASS. Q-AB-04/06/07 external.

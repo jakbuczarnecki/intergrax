@@ -45,6 +45,7 @@ if TYPE_CHECKING:
     from intergrax.runtime.nexus.artifacts.retention import ArtifactRetentionSweeper  # noqa: F401
     from intergrax.runtime.nexus.engine.runtime_state import RuntimeState  # noqa: I001
     from intergrax.runtime.nexus.config import RuntimeConfig
+    from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
     from intergrax.runtime.governance.governance_evidence_recorder import (
         GovernanceEvidenceRecorder,
     )
@@ -394,66 +395,77 @@ class RuntimeContext:
             config.dependency_concurrency_admission,
             production_mode=config.production_mode,
         )
-        base_invoker = build_production_runtime_tool_invoker(
-            registry=registry,
-            executor=executor,
-            scope_policy=config.tool_scope_policy,
-            pre_effect_coordinator=pre_effect_coordinator,
-            sandbox_availability=sandbox_availability_provider(wiring_ctx),
-            agent_runtime_governance=config.agent_runtime_governance,
-            inner_execution_guard=config.canonical_inner_execution_guard,
-            meaningful_side_effect_authorization=config.meaningful_side_effect_authorization,
-            dependency_attempt_boundary=dependency_boundary,
-            production_mode=config.production_mode,
-            governance_evidence_recorder=governance_evidence_recorder,
-        )
+        # The boundary owns a non-daemon thread: a build that fails past this point must release it,
+        # otherwise the failed startup keeps the process alive.
+        base_invoker: RuntimeToolInvoker | None = None
+        try:
+            base_invoker = build_production_runtime_tool_invoker(
+                registry=registry,
+                executor=executor,
+                scope_policy=config.tool_scope_policy,
+                pre_effect_coordinator=pre_effect_coordinator,
+                sandbox_availability=sandbox_availability_provider(wiring_ctx),
+                agent_runtime_governance=config.agent_runtime_governance,
+                inner_execution_guard=config.canonical_inner_execution_guard,
+                meaningful_side_effect_authorization=config.meaningful_side_effect_authorization,
+                dependency_attempt_boundary=dependency_boundary,
+                production_mode=config.production_mode,
+                governance_evidence_recorder=governance_evidence_recorder,
+            )
 
-        from intergrax.runtime.nexus.tools.planner_bootstrap import (
-            wire_catalog_tool_planner_if_enabled,
-        )
+            from intergrax.runtime.nexus.tools.planner_bootstrap import (
+                wire_catalog_tool_planner_if_enabled,
+            )
 
-        wire_catalog_tool_planner_if_enabled(
-            config,
-            registry,
-            prompt_registry=prompt_registry,
-        )
+            wire_catalog_tool_planner_if_enabled(
+                config,
+                registry,
+                prompt_registry=prompt_registry,
+            )
 
-        config.tool_invoker = base_invoker
+            config.tool_invoker = base_invoker
 
-        if config.production_mode and config.agent_runtime_governance is None:
-            raise ValueError("agent_runtime_governance is required when production_mode=True.")
-        if config.production_mode and governance_service is None:
-            raise ValueError("GovernanceService is required when production_mode=True.")
+            if config.production_mode and config.agent_runtime_governance is None:
+                raise ValueError("agent_runtime_governance is required when production_mode=True.")
+            if config.production_mode and governance_service is None:
+                raise ValueError("GovernanceService is required when production_mode=True.")
 
-        trace_writer: RunTraceWriter | None = None
-        if config.production_mode:
-            if config.trace_db_path is None:
-                raise ValueError("trace_db_path must be set in production_mode.")
-            profile = config.integration_profile or IntegrationProfile.lab()
-            trace_writer = open_trace_store_from_profile(
-                profile,
-                db_path=Path(config.trace_db_path),
-            )  # type: ignore[assignment]
+            trace_writer: RunTraceWriter | None = None
+            if config.production_mode:
+                if config.trace_db_path is None:
+                    raise ValueError("trace_db_path must be set in production_mode.")
+                profile = config.integration_profile or IntegrationProfile.lab()
+                trace_writer = open_trace_store_from_profile(
+                    profile,
+                    db_path=Path(config.trace_db_path),
+                )  # type: ignore[assignment]
 
-        if ingestion_service is not None and trace_writer is not None:
-            ingestion_service.bind_trace_writer(trace_writer)
+            if ingestion_service is not None and trace_writer is not None:
+                ingestion_service.bind_trace_writer(trace_writer)
 
-        return cls(
-            config=config,
-            session_manager=session_manager,
-            policy_bundle=config.policy_bundle,
-            ingestion_service=ingestion_service,
-            context_builder=resolved_context_builder,
-            rag_prompt_builder=resolved_rag_prompt_builder,
-            user_longterm_memory_prompt_builder=resolved_user_ltm_prompt_builder,
-            websearch_executor=resolved_websearch_executor,
-            websearch_prompt_builder=resolved_websearch_prompt_builder,
-            history_layer=resolved_history_layer,
-            prompt_registry=prompt_registry,
-            governance_service=governance_service,
-            governance_evidence_recorder=governance_evidence_recorder,
-            trace_writer=trace_writer,
-        )
+            return cls(
+                config=config,
+                session_manager=session_manager,
+                policy_bundle=config.policy_bundle,
+                ingestion_service=ingestion_service,
+                context_builder=resolved_context_builder,
+                rag_prompt_builder=resolved_rag_prompt_builder,
+                user_longterm_memory_prompt_builder=resolved_user_ltm_prompt_builder,
+                websearch_executor=resolved_websearch_executor,
+                websearch_prompt_builder=resolved_websearch_prompt_builder,
+                history_layer=resolved_history_layer,
+                prompt_registry=prompt_registry,
+                governance_service=governance_service,
+                governance_evidence_recorder=governance_evidence_recorder,
+                trace_writer=trace_writer,
+            )
+        except BaseException:
+            if base_invoker is not None:
+                base_invoker.close()
+            elif dependency_boundary is not None:
+                dependency_boundary.begin_shutdown()
+                dependency_boundary.drain_and_close()
+            raise
 
 
 # --------------------------------------------------------------------------- D8 composition helpers
@@ -470,6 +482,51 @@ def open_sqlite_artifact_store(db_path: str) -> ArtifactStore:
     return SQLiteArtifactStore(db_path)
 
 
+def put_ephemeral_tool_output_artifact(
+    store: ArtifactStore,
+    *,
+    tenant_id: str,
+    artifact_id: str,
+    kind: str,
+    mime_type: str,
+    data: bytes,
+    producer: ArtifactProvenance,
+    lineage: ArtifactLineage,
+    workspace_id: str | None = None,
+) -> Artifact:
+    """Write one ``TOOL_OUTPUT`` artifact with the canonical ephemeral TTL (PDC-D8-R008).
+
+    Credential-format literals are scrubbed before anything is persisted; a blank tenant is refused.
+    """
+    from intergrax.contracts.artifact_ref import ArtifactClass, ArtifactRetentionClass
+    from intergrax.runtime.nexus.artifacts.retention import resolve_expiry
+    from intergrax.runtime.nexus.artifacts.spill import scrub_credential_literals
+
+    if not tenant_id.strip():
+        raise ValueError("an artifact requires a non-blank tenant_id")
+    body = scrub_credential_literals(data)
+    created_at = SystemTimeProvider.utc_now()
+    return store.put(
+        Artifact(
+            tenant_id=tenant_id,
+            artifact_id=artifact_id,
+            run_id=lineage.run_id,
+            step_id=None,
+            kind=kind,
+            mime_type=mime_type,
+            created_at_utc=created_at,
+            data=body,
+            size_bytes=len(body),
+            artifact_class=ArtifactClass.TOOL_OUTPUT,
+            retention_class=ArtifactRetentionClass.EPHEMERAL,
+            expires_at_utc=resolve_expiry(created_at, retention_class=ArtifactRetentionClass.EPHEMERAL),
+            workspace_id=workspace_id,
+            producer=producer,
+            lineage=lineage,
+        )
+    )
+
+
 @dataclass(frozen=True)
 class WorkerArtifactServices:
     """What a worker root composed for D8: the sweep owner, its handler and, when governed, the read port."""
@@ -477,6 +534,24 @@ class WorkerArtifactServices:
     sweeper: "ArtifactRetentionSweeper"
     sweep_handler: "BackgroundTaskHandler"
     read_port: Optional["GovernedArtifactReadPort"]
+
+
+def require_worker_retention_composition(
+    worker_registry: "TaskExecutionRegistry",
+    *,
+    production_mode: bool,
+    artifact_store: ArtifactStore | None,
+    audit: Optional["GovernanceAuditRecorder"],
+) -> None:
+    """Apply the D8 retention composition gate to a worker root (EX-D8-01); fails closed in production."""
+    from intergrax.runtime.nexus.artifacts.retention import require_retention_composition
+
+    require_retention_composition(
+        production_mode=production_mode,
+        artifact_store=artifact_store,
+        audit=audit,
+        sweep_registry=worker_registry,
+    )
 
 
 def compose_worker_artifact_services(

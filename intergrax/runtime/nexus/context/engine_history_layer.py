@@ -4,22 +4,22 @@
 
 from __future__ import annotations
 
-from typing import List, Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
 from intergrax.llm.messages import ChatMessage
+
 if TYPE_CHECKING:
     from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.tracing.history.history_summary import HistorySummaryDiagV1
 from intergrax.runtime.nexus.tracing.trace_models import TraceComponent, TraceLevel
+
 if TYPE_CHECKING:
     from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
 from intergrax.runtime.nexus.responses.response_schema import HistoryCompressionStrategy
 from intergrax.runtime.nexus.session.chat_session import ChatSession
 from intergrax.runtime.nexus.session.session_manager import SessionManager
 
-LEGACY_HISTORY_COMPRESSION_DISABLED_REASON = (
-    "legacy_history_compression_disabled_use_ucl"
-)
+LEGACY_HISTORY_COMPRESSION_DISABLED_REASON = "legacy_history_compression_disabled_use_ucl"
 
 
 class LegacyHistoryCompressionDisabledError(RuntimeError):
@@ -30,7 +30,6 @@ class LegacyHistoryCompressionDisabledError(RuntimeError):
 
 
 class HistoryLayer:
-
     def __init__(
         self,
         config: RuntimeConfig,
@@ -52,20 +51,15 @@ class HistoryLayer:
             strategy,
             HistoryCompressionStrategy,
         ):
-            raise TypeError(
-                "history_compression_strategy must be "
-                "HistoryCompressionStrategy"
-            )
+            raise TypeError("history_compression_strategy must be HistoryCompressionStrategy")
 
         if strategy is not HistoryCompressionStrategy.OFF:
             raise LegacyHistoryCompressionDisabledError()
 
         session = state.session
-        assert session is not None, (
-            "Session must be set before building history."
-        )
+        assert session is not None, "Session must be set before building history."
 
-        raw_history: List[ChatMessage] = await self._build_chat_history(session)
+        raw_history: list[ChatMessage] = await self._build_chat_history(session)
 
         state.base_history = list(raw_history)
 
@@ -88,7 +82,7 @@ class HistoryLayer:
             ),
         )
 
-    async def _build_chat_history(self, session: ChatSession) -> List[ChatMessage]:
+    async def _build_chat_history(self, session: ChatSession) -> list[ChatMessage]:
         """
         Load raw conversation history for the given session.
 
@@ -99,7 +93,7 @@ class HistoryLayer:
             session_id=session.id,
         )
 
-    def _count_tokens_for_messages(self, messages: List[ChatMessage]) -> Optional[int]:
+    def _count_tokens_for_messages(self, messages: list[ChatMessage]) -> int | None:
         """
         Best-effort token counting for a list of ChatMessage objects.
 

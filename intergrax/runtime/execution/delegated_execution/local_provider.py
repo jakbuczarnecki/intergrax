@@ -4,8 +4,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Generic, Protocol, TypeVar
+from datetime import UTC, datetime
+from typing import Protocol, TypeVar
 from uuid import uuid4
 
 from intergrax.contracts.delegated_execution_provider import (
@@ -43,12 +43,10 @@ class LocalDelegatedExecutionDelegate(Protocol[RequestT, ResultT]):
     async def execute(
         self,
         request: DelegatedExecutionRequest[RequestT],
-    ) -> ResultT:
-        ...
+    ) -> ResultT: ...
 
 
-class LocalDelegatedExecutionProvider(
-    Generic[RequestT, ResultT],
+class LocalDelegatedExecutionProvider[RequestT, ResultT](
     DelegatedExecutionProvider[RequestT, ResultT],
 ):
     """Reference provider wrapping an in-process delegate without vendor SDKs."""
@@ -94,7 +92,7 @@ class LocalDelegatedExecutionProvider(
         self,
         request: DelegatedExecutionRequest[RequestT],
     ) -> DelegatedExecutionOutcome[ResultT]:
-        started_at = datetime.now(timezone.utc)
+        started_at = datetime.now(UTC)
         payload_digest = digest_delegated_execution_payload(request.payload)
         request_digest = digest_delegated_execution_request(
             context=request.context,
@@ -123,6 +121,7 @@ class LocalDelegatedExecutionProvider(
                 failure_message=_TRANSPORT_TIMEOUT_MESSAGE,
                 provider_invocation=invocation,
                 provider_outcome=_failed_outcome(
+                    tenant_id=request.context.tenant_id,
                     invocation_id=invocation_id,
                     started_at=started_at,
                     error_code="TRANSPORT_TIMEOUT",
@@ -137,6 +136,7 @@ class LocalDelegatedExecutionProvider(
                 failure_message=_TRANSPORT_IO_MESSAGE,
                 provider_invocation=invocation,
                 provider_outcome=_failed_outcome(
+                    tenant_id=request.context.tenant_id,
                     invocation_id=invocation_id,
                     started_at=started_at,
                     error_code="TRANSPORT_IO",
@@ -151,6 +151,7 @@ class LocalDelegatedExecutionProvider(
                 failure_message=_PROVIDER_EXECUTION_FAILED_MESSAGE,
                 provider_invocation=invocation,
                 provider_outcome=_failed_outcome(
+                    tenant_id=request.context.tenant_id,
                     invocation_id=invocation_id,
                     started_at=started_at,
                     error_code="PROVIDER_EXECUTION_FAILED",
@@ -159,8 +160,9 @@ class LocalDelegatedExecutionProvider(
                 ),
             )
 
-        completed_at = datetime.now(timezone.utc)
+        completed_at = datetime.now(UTC)
         provider_outcome = ProviderInvocationOutcome(
+            tenant_id=request.context.tenant_id,
             invocation_id=invocation_id,
             status=ProviderInvocationStatus.SUCCEEDED,
             completed_at=completed_at,
@@ -183,6 +185,7 @@ __all__ = [
 
 def _failed_outcome(
     *,
+    tenant_id: str,
     invocation_id: str,
     started_at: datetime,
     error_code: str,
@@ -190,9 +193,10 @@ def _failed_outcome(
     provider_operation_id: str | None,
 ) -> ProviderInvocationOutcome:
     return ProviderInvocationOutcome(
+        tenant_id=tenant_id,
         invocation_id=invocation_id,
         status=ProviderInvocationStatus.FAILED,
-        completed_at=datetime.now(timezone.utc),
+        completed_at=datetime.now(UTC),
         error_code=error_code,
         provider_request_id=provider_request_id,
         provider_operation_id=provider_operation_id,

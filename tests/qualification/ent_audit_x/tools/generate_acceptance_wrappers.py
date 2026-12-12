@@ -1,4 +1,4 @@
-"""Generate 85 acceptance modules with semantic subprocess oracles (C033–C036)."""
+"""Generate 91 acceptance modules with semantic subprocess oracles (C033–C036)."""
 
 from __future__ import annotations
 

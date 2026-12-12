@@ -1,0 +1,19 @@
+id: crm.account_lookup.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill crm.account_lookup: CRM account research: fetch accounts, list contacts, and browse support tickets.
+        Tools of this skill: crm.get_account, crm.list_contacts, crm.list_tickets. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - crm
+  description: "Pinned instruction of skill crm.account_lookup"

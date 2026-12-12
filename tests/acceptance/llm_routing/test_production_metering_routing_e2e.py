@@ -3,18 +3,18 @@
 from __future__ import annotations
 
 import pytest
-
-from intergrax.applications._shared.lab_environment_profile import build_lab_environment_profile
-from intergrax.applications._shared.runtime_config_bridge import materialize_runtime_config
 from intergrax.agents.reference_harness import default_reference_harness
+from intergrax.applications._shared.lab_environment_profile import build_lab_environment_profile
 from intergrax.applications._shared.routing_evaluating_adapter import RoutingEvaluatingLLMAdapter
-from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.applications._shared.runtime_config_bridge import materialize_runtime_config
+from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters.contracts.llm_provider import LLMProvider
 from intergrax.llm_adapters.registry.profile import LLMProfile
 from intergrax.llm_adapters.routing import BudgetBelowRule, LLMRoutingProfile, RoutingContext
-from intergrax.llm.messages import ChatMessage
+from intergrax.runtime.llm.model_call_runtime_evidence_adapter import (
+    ModelCallRuntimeEvidenceAdapter,
+)
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
-from lab_application.host.settings import LabApplicationSettings
 from testing_support.builder import (
     FakeLLMAdapter,
     build_in_memory_session_manager,
@@ -22,6 +22,8 @@ from testing_support.builder import (
     canonical_governed_execution_scope,
     canonical_run_id_for_tests,
 )
+
+from lab_application.host.settings import LabApplicationSettings
 
 
 @pytest.mark.integration
@@ -44,21 +46,15 @@ def test_production_metering_mid_run_budget_swap_with_tracker(
     inner_local = FakeLLMAdapter(fixed_text="local")
     inner_local.model = "meta-llama/Llama-3.1-8B"
 
-    def _fake_create(_env: object, evaluation: object, _ctx: object = None) -> FakeLLMAdapter:
-        from intergrax.llm_adapters.routing.contracts import RoutingEvaluation
-
-        assert isinstance(evaluation, RoutingEvaluation)
-        if evaluation.selected_profile.model == "meta-llama/Llama-3.1-8B":
+    def _fake_base(_env: object, profile: LLMProfile, hint: str | None = None) -> FakeLLMAdapter:
+        if profile.model == "meta-llama/Llama-3.1-8B":
             return inner_local
         return inner_primary
 
+    # Adapter construction is owned by the canonical resolver (initial adapter and routing swaps).
     monkeypatch.setattr(
-        "intergrax.applications._shared.llm_resolver.create_adapter_for_routing_evaluation",
-        _fake_create,
-    )
-    monkeypatch.setattr(
-        "intergrax.applications._shared.llm_resolver._create_base_llm_adapter",
-        lambda _env, _profile, hint=None: inner_primary,
+        "intergrax.runtime.wiring.llm_resolver._create_base_llm_adapter",
+        _fake_base,
     )
 
     meter_seed = "routing-prod-meter"
@@ -81,7 +77,7 @@ def test_production_metering_mid_run_budget_swap_with_tracker(
         default_reference_harness(),
         env,
     )
-    assert isinstance(config.llm_adapter, RoutingEvaluatingLLMAdapter)
+    assert isinstance(config.llm_adapter, ModelCallRuntimeEvidenceAdapter)
 
     from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 
@@ -92,17 +88,19 @@ def test_production_metering_mid_run_budget_swap_with_tracker(
     state = RuntimeState(context=runtime_context, request=request, run_id=meter_run_id)
 
     ratio_holder = {"ratio": 0.9}
-    evaluating = config.llm_adapter
+    # Hooks live on the evaluating adapter; model calls go through the evidence wrapper.
+    model_adapter = config.llm_adapter
+    evaluating = model_adapter.inner_adapter
     assert isinstance(evaluating, RoutingEvaluatingLLMAdapter)
     evaluating.set_context_provider(lambda: RoutingContext(budget_remaining_ratio=ratio_holder["ratio"]))
 
     with canonical_governed_execution_scope(meter_seed):
         state.configure_llm_tracker()
-        evaluating.generate_messages([ChatMessage(role="user", content="one")], run_id=meter_run_id)
+        model_adapter.generate_messages([ChatMessage(role="user", content="one")], run_id=meter_run_id)
         assert evaluating.model == "gpt-4o-mini"
 
         ratio_holder["ratio"] = 0.1
-        evaluating.generate_messages([ChatMessage(role="user", content="two")], run_id=meter_run_id)
+        model_adapter.generate_messages([ChatMessage(role="user", content="two")], run_id=meter_run_id)
         assert evaluating.model == "meta-llama/Llama-3.1-8B"
 
     report = state.llm_usage_tracker.build_report() if state.llm_usage_tracker else None

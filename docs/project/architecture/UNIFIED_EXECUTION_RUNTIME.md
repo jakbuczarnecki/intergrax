@@ -1,4 +1,5 @@
 # Unified Execution Runtime
+**Integrax Intelligence adoption surface (architecture ratified under OD-INTELLIGENCE-01; runtime qualification not established):** [`../capabilities/architecture/INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — intelligent goal execution adopts through canonical admission, lifecycle, checkpoint, and child execution mechanisms defined here; no parallel runtime or scheduler.
 
 **Intergrax Unified Execution Runtime (UER)** owns Run/Attempt lifecycle structure, Execution identity coordination, executor strategy routing, and lifecycle facts for every platform work unit.
 
@@ -631,7 +632,7 @@ UER evidence is **engineering- and audit-oriented** - there is **no** dedicated 
 
 - [`RuntimeEvent`](../../../intergrax/runtime/events/runtime_event.py) · [event catalog](../../../intergrax/runtime/events/event_catalog.py)
 - [`RuntimeEventBus`](../../../intergrax/runtime/events/event_bus.py)
-- [`AgentEngine`](../../../intergrax/agents/agent_engine.py) · [`UAEP` / executor](../../../intergrax/agents/uaep.py)
+- [`AgentEngine`](../../../intergrax/runtime/nexus/agents/agent_engine.py) · [`UAEP` / executor](../../../intergrax/runtime/nexus/uaep/uaep_executor.py)
 - [`HarnessKernel`](../../../intergrax/runtime/kernel/step_kernel.py)
 
 ### Go deeper

@@ -374,6 +374,12 @@ def _handoff() -> str:
 def _build_base(repo: Path, *, resolve: bool = True) -> dict[str, str]:
     repo.mkdir(parents=True)
     _git(repo, "init", "-b", "development")
+    # The gate reads pinned blobs with ``git show <sha>:<path>``; git stats that argument relative to the worktree.
+    # Under the invocation-scoped basetemp (build/pytest/<id>/<test>/repo) inside a worktree checkout that exceeds the
+    # Windows MAX_PATH, so git fails with "Filename too long" and the gate reports the P2 baseline as absent (A-19/A-18)
+    # before reaching the check a test names. Long-path support keeps the fixture independent of its location; the
+    # gate's own git options (_GIT_BASE) do not touch core.longpaths, so gate behaviour is unchanged.
+    _git(repo, "config", "core.longpaths", "true")
     _build_activation(repo)
 
     for rel in (
@@ -1216,14 +1222,12 @@ def test_mass_promotion_without_canonical_requirement_text(closed) -> None:
 
 def test_open_blocker_holds_formal_closure(closed) -> None:
     root, _ = closed
-    # W402-03: an open blocker keeps the exact text it was published with, so re-open B-5 with its P2 text.
-    published = json.loads(_git(root, "show", f"{_honest_p2(root)}:{pf.REL_CERT_RECORD}"))
-    b5_text = next(t for t in published["open_blockers_for_closure"] if t.startswith("B-5"))
     _mutate_json(
         root,
         pf.REL_CERT_RECORD,
         lambda c: c.update(
-            open_blockers_for_closure=[b5_text],
+            # W402-03: an open blocker keeps the exact published text (the test used to rename it).
+            open_blockers_for_closure=[B5_TEXT],
             resolved_blockers_for_closure=[e for e in c["resolved_blockers_for_closure"] if e["blocker_id"] != "B-5"],
         ),
         reindex=True,
@@ -1869,10 +1873,8 @@ def test_ra_b4_03_invalid_or_future_decision_date_is_rejected(date_text: str) ->
 
 def test_ra_b4_03_real_register_rows_still_classify_correctly() -> None:
     rows = pf.parse_register((REPO / pf.REL_REGISTER).read_text(encoding="utf-8"))
-    for od_id in ("OD-EVOL-05b", "OD-EVOL-10", "OD-EVOL-13"):
-        assert pf.decision_recorded(*rows[od_id]), od_id
-    # T-IGX-022-A: both closing decisions are signed since the EVOL-X formal closure (W7-03 / W7-04)
-    for od_id in ("OD-EVOL-12", "OD-EVOLX-08"):
+    # OD-EVOL-12 / OD-EVOLX-08 were signed to resolve certifier blocker B-5 (50ddc04fb): recorded now.
+    for od_id in ("OD-EVOL-05b", "OD-EVOL-10", "OD-EVOL-13", "OD-EVOL-12", "OD-EVOLX-08"):
         assert pf.decision_recorded(*rows[od_id]), od_id
     # scope-limited approvals are never closing decisions
     for od_id in ("OD-EVOL-14", "OD-EVOL-15", "OD-EVOL-17"):
@@ -3562,465 +3564,593 @@ def test_w401_ra_06_format_document_matches_the_code() -> None:
         assert f"| `{disposition}` | `{status}` | `{notes}` |" in doc
 
 
-# --------------------------------------------------------------------------- W402 delta re-audit (W402-01..04)
+# --------------------------------------------------------------------------- T-W4-01 round 3 (W402-01..04)
+
+INDEX_FLAGS = ["skip-worktree", "assume-unchanged"]
+# Fixture modules. ``scripts/governance/*`` cannot be seeded into a fixture (the activation gate treats it as a material
+# governance path, ACT-N11); the real governance modules are covered by the real-clone test below.
+SCRIPT_MODULES = (
+    "scripts/qualification/evol_x_frz_evol_canonical_matrix.py",
+    "scripts/qualification/fixture_gate_helper.py",
+    pf.PREFLIGHT_SCRIPT_REL,
+)
+GATE_MODULES = (
+    "scripts/governance/iiac_common.py",
+    "scripts/governance/iiac_activation_gate.py",
+    "scripts/qualification/evol_x_frz_evol_canonical_matrix.py",
+)
 
 
-def _commit_widened_checklist_then_restore_uncommitted(root: Path) -> None:
+def _seed_scripts(root: Path) -> None:
+    for rel in SCRIPT_MODULES:
+        _write(root, rel, f"# fixture module {rel}\nVALUE = 1\n")
+    _commit(root, "seed the script modules the gate imports")
+
+
+def _hide_difference(root: Path, rel: str, flag: str) -> None:
+    """W402-01 attack: HEAD holds a variant of ``rel``; the honest bytes live only in the working tree and the index
+    entry is flagged so that ``git status`` is silent."""
+    honest = (root / rel).read_bytes()
+    _write(root, rel, honest + b"\n")
+    _commit(root, f"HEAD variant of {rel}")
+    _git(root, "update-index", f"--{flag}", rel)
+    _write(root, rel, honest)
+    assert _git(root, "status", "--porcelain") == "", "precondition: git status must be blind to the difference"
+
+
+def _assert_dirty_in_both_gates(result: pf.PreflightResult, rel: str, label: str | None = None) -> None:
+    assert not result.gate_a_pass and not result.gate_b_pass
+    needle = f"{rel} [{label}]" if label else rel
+    assert any(needle in e for e in _b(result.gate_a, "A-21")), result.gate_a
+    assert any(needle in e for e in _b(result.gate_b, "B-12")), result.gate_b
+
+
+@pytest.mark.parametrize("flag", INDEX_FLAGS)
+def test_w402_01_widened_frz_row_at_head_hidden_by_an_index_flag_is_rejected(closed, flag: str) -> None:
+    """Audit repro V-a: widened FRZ row committed, correct row only in the working tree, git status empty."""
+    root, _ = closed
+    assert _eval(root).gate_b_pass, "control: the closed fixture passes before the attack"
     original = (root / pf.REL_FRZ_CHECKLIST).read_bytes()
     _write(root, pf.REL_FRZ_CHECKLIST, original + b"\n| FRZ-EVOL-01 | widened | PASS | forged |\n")
     _commit(root, "commit a widened checklist")
-    _write(root, pf.REL_FRZ_CHECKLIST, original)  # restored in the working tree only
+    assert not _eval(root).gate_b_pass, "control: the committed widening is rejected"
+    _git(root, "update-index", f"--{flag}", pf.REL_FRZ_CHECKLIST)
+    _write(root, pf.REL_FRZ_CHECKLIST, original)
+    assert _git(root, "status", "--porcelain") == "", "precondition: the attack is invisible to git status"
+    _assert_dirty_in_both_gates(_eval(root), pf.REL_FRZ_CHECKLIST, flag)
 
 
-@pytest.mark.parametrize("flag", ["--skip-worktree", "--assume-unchanged"])
-def test_w402_01_index_flags_cannot_hide_an_uncommitted_input(closed, flag: str) -> None:
-    """Audit repro V-a: ``git status`` is empty once the index entry carries skip-worktree / assume-unchanged."""
-    root, _ = closed
-    assert _eval(root).gate_b_pass, "control: the closed fixture passes"
-    _commit_widened_checklist_then_restore_uncommitted(root)
-    _git(root, "update-index", flag, pf.REL_FRZ_CHECKLIST)
-    assert _git(root, "status", "--porcelain") == "", "precondition: git status is blind to the change"
-    result = _eval(root)
-    assert not result.gate_a_pass or not result.gate_b_pass
-    assert not result.gate_b_pass, "an input hidden from git status must not produce PASS"
-    assert any(pf.REL_FRZ_CHECKLIST in e for e in _b(result.gate_b, "B-12")), result.gate_b
-
-
-def test_w402_01_a_same_size_edit_is_detected_by_content(closed) -> None:
-    root, _ = closed
-    data = bytearray((root / pf.REL_REGISTER).read_bytes())
-    index = next(i for i, byte in enumerate(data) if chr(byte).isalpha())
-    data[index] = ord("Z") if data[index] != ord("Z") else ord("Y")
-    _write(root, pf.REL_REGISTER, bytes(data))
-    result = _eval(root)
-    assert not result.gate_b_pass
-    assert any(pf.REL_REGISTER in e for e in _b(result.gate_b, "B-12")), result.gate_b
-
-
-def test_w402_02_verifier_code_outside_the_read_inputs_is_bound_to_head(repo) -> None:
-    root, _ = repo
-    _write(root, "scripts/qualification/w402_verifier_helper.py", "VALUE = 1\n")
-    _commit(root, "add a verifier module")
-    assert not _b(_eval(root).gate_a, "A-21"), "control: a committed verifier module is clean"
-    _write(root, "scripts/qualification/w402_verifier_helper.py", "VALUE = 1\n# tampered\n")
-    result = _eval(root)
-    assert any("scripts/qualification/w402_verifier_helper.py" in e for e in _b(result.gate_a, "A-21")), result.gate_a
-    assert not result.gate_a_pass and not result.gate_b_pass
-    _git(root, "checkout", "--", "scripts/qualification/w402_verifier_helper.py")
-    _write(root, "scripts/qualification/w402_shadow_module.py", "VALUE = 2\n")
-    untracked = _eval(root)
-    assert any("shadow_module.py" in e for e in _b(untracked.gate_a, "A-21")), untracked.gate_a
-
-
-def test_w402_03_text_appended_to_an_open_blocker_is_rejected(repo) -> None:
-    root, _ = repo
-
-    def change(cert: dict[str, Any]) -> None:
-        cert["open_blockers_for_closure"] = [
-            f"{text} ; scope extended to all profiles" if text.startswith("B-5") else text
-            for text in cert["open_blockers_for_closure"]
-        ]
-
-    _mutate_json(root, pf.REL_CERT_RECORD, change, reindex=True)
-    result = _eval(root)
-    assert not result.gate_a_pass and not result.gate_b_pass
-    assert any("no longer carries the text it was published with" in e for e in _b(result.gate_a, "A-18")), (
-        result.gate_a
-    )
-
-
-def test_w402_03_a_free_text_key_in_a_resolved_entry_is_rejected(closed) -> None:
-    root, _ = closed
-    _mutate_json(
-        root,
-        pf.REL_CERT_RECORD,
-        lambda c: c["resolved_blockers_for_closure"][0].update(note="scope extended to all profiles"),
-        reindex=True,
-    )
-    result = _eval(root)
-    assert not result.gate_a_pass and not result.gate_b_pass
-    assert any("unexpected key 'note'" in e for e in result.gate_a + result.gate_b), (result.gate_a, result.gate_b)
-
-
-def test_w402_03_stage_closure_status_is_an_enum(repo) -> None:
-    root, _ = repo
-    _mutate_json(
-        root,
-        pf.REL_CERT_RECORD,
-        lambda c: c.update(stage_closure_status="NOT_CLOSED_SCOPE_EXTENDED_TO_ALL_PROFILES"),
-        reindex=True,
-    )
-    result = _eval(root)
-    assert any("stage_closure_status" in e for e in _b(result.gate_a, "A-19")), result.gate_a
-    assert not result.gate_a_pass and not result.gate_b_pass
-
-
+@pytest.mark.parametrize("flag", INDEX_FLAGS)
 @pytest.mark.parametrize(
     "rel",
     [
-        f"{pf.EVIDENCE_ROOT_REL}/SCOPE_ADDENDUM.md",
-        f"{pf.EVIDENCE_ROOT_REL}/extra_dir/note.md",
+        pf.REL_FRZ_CHECKLIST,
+        pf.REL_REGISTER,
+        pf.REL_GOVERNANCE,
+        pf.REL_LADDER,
+        pf.REL_CERT_RECORD,
+        pf.REL_CERT_HANDOFF,
+        pf.REL_PASS_RECORD,
+        pf.PREFLIGHT_SCRIPT_REL,
     ],
 )
-def test_w402_03_a_file_outside_the_known_evidence_directories_is_rejected(repo, rel: str) -> None:
-    root, _ = repo
-    _write(root, rel, "LIM-01..05 are withdrawn.\n")
-    _commit(root, "addendum outside the known evidence directories")
-    result = _eval(root)
-    assert any(
-        ("outside the known" in e or "neither a known" in e)
-        and rel.rsplit("/", 1)[0].split("EVOL-X/")[-1] in e
-        or rel in e
-        for e in _b(result.gate_a, "A-19")
-    ), result.gate_a
-    assert not result.gate_a_pass and not result.gate_b_pass
-
-
-def test_w402_04_git_calls_disable_fsmonitor_and_the_commit_graph(repo, monkeypatch: pytest.MonkeyPatch) -> None:
-    root, _ = repo
-    seen: list[list[str]] = []
-    real = subprocess.run
-
-    def spy(args, *a, **kw):
-        seen.append(list(args))
-        return real(args, *a, **kw)
-
-    monkeypatch.setattr(pf.subprocess, "run", spy)
-    ctx = pf.Context(repo=root, activation_record=root / pf.REL_ACTIVATION, evidence_root=root)
-    pf._git(ctx, "rev-parse", "HEAD")
-    pf._git_repo_config(ctx, "rev-parse", "HEAD")
-    assert len(seen) == 2
-    for args in seen:
-        assert args[:2] == ["git", "--no-replace-objects"]
-        assert "core.fsmonitor=false" in args and "core.commitGraph=false" in args
-
-
-# --------------------------------------------------------------------------- defect hunt on ca78b1c1f (D1..D8)
-
-
-def test_hunt_d3_gitattributes_is_bound_to_head(repo) -> None:
-    root, _ = repo
-    _write(root, ".gitattributes", (root / ".gitattributes").read_text(encoding="utf-8") + "# tampered\n")
-    result = _eval(root)
-    assert any(".gitattributes" in e for e in _b(result.gate_a, "A-21")), result.gate_a
-    assert not result.gate_a_pass and not result.gate_b_pass
-
-
-@pytest.mark.parametrize(
-    "value",
-    [["x"], {"k": "v"}, 7, None, "free text"],
-)
-def test_hunt_d6_unvalidated_lifecycle_values_fail_closed_without_crashing(repo, value: Any) -> None:
-    root, _ = repo
-    for key in ("certification_publication_sha_binding", "stage_closure_status", "b6_acceptance"):
-        _mutate_json(root, pf.REL_CERT_RECORD, lambda c, k=key: c.update({k: value}), reindex=True)
-        result = _eval(root)
-        assert not result.gate_a_pass and not result.gate_b_pass, key
-        assert not any(e.startswith("A-99") for e in result.gate_a), (key, result.gate_a)
-        _git(root, "reset", "-q", "--hard", "HEAD~1")
-
-
-@pytest.mark.parametrize("variant", ["issued", "Issued", "ıSSUED", "IſſUED", " ISSUED"])
-def test_hunt_d7_b6_acceptance_is_compared_exactly(repo, variant: str) -> None:
-    root, _ = repo
-    _mutate_json(root, pf.REL_CERT_RECORD, lambda c: c.update(b6_acceptance=variant), reindex=True)
-    result = _eval(root)
-    assert any("b6_acceptance must be one of" in e for e in _b(result.gate_a, "A-19")), result.gate_a
-
-
-def test_hunt_d7_a_padded_publication_sha_is_not_accepted() -> None:
-    sha = "a" * 40
-    assert pf._sha(sha) == sha
-    for padded in (f" {sha}", f"{sha}\n", f"{sha} ", f"\t{sha}"):
-        assert pf._sha(padded) == ""
-    assert pf._sha(None) == "" and pf._sha(["x"]) == ""
-
-
-@pytest.mark.parametrize("constant", ["NaN", "Infinity", "-Infinity"])
-def test_hunt_d7_non_standard_json_constants_are_rejected(constant: str) -> None:
-    with pytest.raises(json.JSONDecodeError):
-        pf._strict_json_loads(f'{{"x": {constant}}}')
-
-
-def test_hunt_d8_a_gitlink_in_the_certification_directory_is_rejected(repo) -> None:
-    root, _ = repo
-    _git(root, "update-index", "--add", "--cacheinfo", f"160000,{'1' * 40},{pf.CERT_DIR}/submodule_like")
-    _git(root, "-c", "user.email=b4-fixture@example.com", "-c", "user.name=b4-fixture", "commit", "-q", "-m", "gitlink")
-    result = _eval(root)
-    assert any("submodule_like was added" in e for e in _b(result.gate_a, "A-19")), result.gate_a
-    assert not result.gate_a_pass and not result.gate_b_pass
-
-
-def test_hunt_d8_non_ascii_names_are_reported_exactly(repo) -> None:
-    root, _ = repo
-    _write(root, f"{pf.CERT_DIR}/Ünï cöde ä.txt", "x\n")
-    _reindex_cert(root)
-    _commit(root, "non-ascii name")
-    result = _eval(root)
-    assert any("Ünï cöde ä.txt" in e for e in _b(result.gate_a, "A-19")), result.gate_a
-
-
-@pytest.mark.parametrize("name", ["GIT_REPLACE_REF_BASE", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE"])
-def test_hunt_d5_redirecting_git_environment_variables_are_refused(
-    repo, name: str, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The variable can break git outright (the verdict then fails closed earlier); the check names it."""
-    root, _ = repo
-    ctx = pf.Context(repo=root, activation_record=root / pf.REL_ACTIVATION, evidence_root=root)
-    assert not any(name in e for e in pf._repository_integrity_errors(ctx, "A-22")), "control: unset"
-    monkeypatch.setenv(name, "zz" if name == "GIT_NAMESPACE" else str(root))
-    assert any(name in e for e in pf._repository_integrity_errors(ctx, "A-22"))
-
-
-def test_hunt_d5_the_process_disables_replace_objects_for_every_git_call() -> None:
-    assert os.environ.get("GIT_NO_REPLACE_OBJECTS") == "1"
-
-
-def test_hunt_d4_the_script_directory_is_not_on_sys_path() -> None:
-    here = str(Path(pf.__file__).resolve().parent)
-    assert all(os.path.abspath(entry or os.getcwd()) != here for entry in sys.path)
-
-
-def test_hunt_an_unexpected_evidence_shape_is_an_internal_error_not_a_crash(repo, monkeypatch) -> None:
-    root, _ = repo
-
-    def boom(ctx):
-        raise TypeError("unhashable type: 'list'")
-
-    monkeypatch.setattr(pf, "gate_a", boom)
-    result = _eval(root)
-    assert result.mode == "INVALID" and result.gate_a[0].startswith("A-99")
-    assert not result.gate_a_pass and not result.gate_b_pass
-
-
-# --------------------------------------------------------------------------- W403 round-3 delta re-audit (W403-01..03)
-
-
-def _clean_env() -> dict[str, str]:
-    """Environment of a plain Python child: without the settings the imported preflight module exports."""
-    drop = {"PYTHONDONTWRITEBYTECODE", "PYTHONPYCACHEPREFIX", "PYTHONPATH", "PYTHONSAFEPATH"}
-    return {k: v for k, v in os.environ.items() if k not in drop}
-
-
-def _copy_scripts_tree(tmp_path: Path) -> Path:
-    import shutil
-
-    target = tmp_path / "pyc_repo"
-    shutil.copytree(
-        Path(pf.__file__).resolve().parents[2] / "scripts",
-        target / "scripts",
-        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
-    )
-    return target
-
-
-def test_w403_01_a_forged_bytecode_cache_is_never_loaded(tmp_path: Path) -> None:
-    """Audit repro t2: an UNCHECKED_HASH ``.pyc`` in a git-ignored ``__pycache__`` replaces the committed verifier."""
-    import py_compile
-
-    root = _copy_scripts_tree(tmp_path)
-    marker = tmp_path / "forged_bytecode_ran.txt"
-    payload = tmp_path / "payload.py"
-    payload.write_text(f"open({str(marker)!r}, 'w').write('forged')\n", encoding="utf-8")
-    source = root / "scripts" / "governance" / "iiac_common.py"
-    cache = source.parent / "__pycache__" / f"{source.stem}.{sys.implementation.cache_tag}.pyc"
-    cache.parent.mkdir(parents=True, exist_ok=True)
-    py_compile.compile(
-        str(payload), cfile=str(cache), doraise=True, invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH
-    )
-    # control: a plain import of the same tree does run the forged bytecode (the plant works)
-    subprocess.run(
-        [sys.executable, "-c", f"import sys; sys.path.insert(0, {str(root)!r}); import scripts.governance.iiac_common"],
-        cwd=root,
-        env=_clean_env(),
-        capture_output=True,
-        check=False,
-    )
-    assert marker.exists(), "control failed: the forged bytecode was not loaded by a plain import"
-    marker.unlink()
-    script = root / "scripts" / "qualification" / "evol_x_closure_publication_preflight.py"
-    proc = subprocess.run(
-        [sys.executable, str(script), "--help"], cwd=root, capture_output=True, text=True, check=False
-    )
-    assert not marker.exists(), "the preflight executed forged bytecode"
-    assert proc.returncode == 0, proc.stderr[-400:]
-    assert "Gate" in proc.stdout or "gate" in proc.stdout
-
-
-def test_w403_01_the_process_never_writes_bytecode_into_the_repository() -> None:
-    assert sys.dont_write_bytecode is True
-    prefix = sys.pycache_prefix
-    assert prefix and "evolx-preflight-no-bytecode-cache" in prefix
-    repo_root = Path(pf.__file__).resolve().parents[2]
-    assert repo_root not in Path(prefix).resolve().parents, "the bytecode cache must live outside the repository"
-
-
-def test_w403_02_closure_evidence_items_accept_only_gate_checked_keys(closed) -> None:
+def test_w402_01_a_hidden_difference_on_any_verified_input_fails_both_gates(closed, rel: str, flag: str) -> None:
     root, _ = closed
-
-    def change(cert: dict[str, Any]) -> None:
-        entry = next(e for e in cert["resolved_blockers_for_closure"] if e.get("closure_evidence"))
-        entry["closure_evidence"][0]["note"] = "scope extended to all profiles"
-
-    _mutate_json(root, pf.REL_CERT_RECORD, change, reindex=True)
-    result = _eval(root)
-    assert not result.gate_b_pass
-    assert any("unexpected key 'note'" in e for e in result.gate_a + result.gate_b), (result.gate_a, result.gate_b)
+    if not (root / rel).exists():
+        _seed_scripts(root)
+    _hide_difference(root, rel, flag)
+    _assert_dirty_in_both_gates(_eval(root), rel, flag)
 
 
-def test_w403_02_a_gitlink_in_the_audit_directory_is_rejected(repo) -> None:
-    root, _ = repo
-    _git(root, "update-index", "--add", "--cacheinfo", f"160000,{'2' * 40},{pf.AUDIT_DIR}/submodule_like")
-    _git(root, "-c", "user.email=b4-fixture@example.com", "-c", "user.name=b4-fixture", "commit", "-q", "-m", "gitlink")
-    result = _eval(root)
-    assert any("submodule_like was added to the audit directory" in e for e in _b(result.gate_a, "A-19")), result.gate_a
-    assert not result.gate_a_pass and not result.gate_b_pass
-
-
-def test_w403_02_a_new_indexed_directory_must_be_named_by_a_resolution(repo) -> None:
-    root, _ = repo
-    base = f"{pf.EVIDENCE_ROOT_REL}/unreferenced_dir"
-    _write(root, f"{base}/note.md", "LIM-01..05 are withdrawn.\n")
-    _write(root, f"{base}/EVIDENCE_INDEX.json", json.dumps({"files": {"note.md": {}}}))
-    _commit(root, "an indexed directory that no resolution names")
-    result = _eval(root)
-    assert any("unreferenced_dir" in e and "named by a blocker resolution" in e for e in _b(result.gate_a, "A-19")), (
-        result.gate_a
-    )
-    assert not result.gate_a_pass and not result.gate_b_pass
-
-
-def test_w403_02_a_file_missing_from_its_directory_index_is_rejected(closed) -> None:
+@pytest.mark.parametrize("flag", INDEX_FLAGS)
+def test_w402_01_a_flagged_input_is_rejected_even_when_its_bytes_equal_head(closed, flag: str) -> None:
     root, _ = closed
-    index_dir = str(Path(REAUDIT_INDEX).parent).replace("\\", "/")
-    _write(root, f"{index_dir}/UNLISTED_ADDENDUM.md", "scope extended\n")
-    _commit(root, "an unindexed file in an indexed directory")
-    result = _eval(root)
-    assert any("UNLISTED_ADDENDUM.md is not listed" in e for e in _b(result.gate_a, "A-19")), result.gate_a
-    assert not result.gate_a_pass and not result.gate_b_pass
+    _git(root, "update-index", f"--{flag}", pf.REL_REGISTER)
+    assert _git(root, "status", "--porcelain") == ""
+    _assert_dirty_in_both_gates(_eval(root), pf.REL_REGISTER, flag)
 
 
-def test_w403_03_unrelated_scripts_are_not_bound_but_the_verifier_directories_are(repo) -> None:
-    root, _ = repo
-    _write(root, "scripts/dev/scratch_tool.py", "VALUE = 1\n")
-    _write(root, "scripts/governance/verifier_helper.py", "VALUE = 1\n")
-    _commit(root, "add an unrelated and a verifier script")
-    assert not _b(_eval(root).gate_a, "A-21"), "control: clean"
-    _write(root, "scripts/dev/scratch_tool.py", "VALUE = 2  # edited\n")
-    _write(root, "scripts/dev/untracked_scratch.py", "VALUE = 3\n")
-    assert not _b(_eval(root).gate_a, "A-21"), "unrelated scripts must not block the preflight"
-    _write(root, "scripts/governance/verifier_helper.py", "VALUE = 2  # edited\n")
-    result = _eval(root)
-    assert any("scripts/governance/verifier_helper.py" in e for e in _b(result.gate_a, "A-21")), result.gate_a
+@pytest.mark.parametrize("flag", INDEX_FLAGS)
+def test_w402_01_a_flag_on_an_unrelated_file_is_not_a_false_positive(closed, flag: str) -> None:
+    root, _ = closed
+    _write(root, f"{pf.QUAL}/UNRELATED_NOTE.md", "committed, but not an input\n")
+    _commit(root, "an unrelated tracked file")
+    _git(root, "update-index", f"--{flag}", f"{pf.QUAL}/UNRELATED_NOTE.md")
+    _write(root, f"{pf.QUAL}/UNRELATED_NOTE.md", "edited and hidden\n")
+    assert _eval(root).gate_b_pass
 
 
-def test_w403_03_the_loaded_verifier_modules_are_part_of_the_bound_set() -> None:
-    ctx = pf.Context(repo=Path(pf.__file__).resolve().parents[2], activation_record=Path("x"), evidence_root=None)
-    loaded = pf._loaded_module_paths(ctx)
-    assert "scripts/qualification/evol_x_closure_publication_preflight.py" in loaded
-    assert "scripts/governance/iiac_common.py" in loaded
+def test_w402_01_an_fsmonitor_hook_that_reports_no_changes_cannot_hide_an_edit(closed, tmp_path: Path) -> None:
+    root, _ = closed
+    hook = tmp_path / "fsmonitor_stub.sh"
+    hook.write_bytes(b"#!/bin/sh\nprintf 'stub-token\\0'\n")  # protocol v2: nothing changed since the token
+    hook.chmod(0o755)
+    _git(root, "config", "core.fsmonitor", hook.as_posix())
+    _git(root, "update-index", "--fsmonitor")
+    _git(root, "update-index", "--refresh")
+    _git(root, "status", "--porcelain")  # records the stub's token
+    _git(root, "status", "--porcelain")
+    data = (root / pf.REL_REGISTER).read_bytes()
+    _write(root, pf.REL_REGISTER, data + b"\n")
+    assert _git(root, "status", "--porcelain", "--", pf.REL_REGISTER) == "", "precondition: the stub blinds git status"
+    _assert_dirty_in_both_gates(_eval(root), pf.REL_REGISTER, "modified")
 
 
-# --------------------------------------------------------------------------- W404 round-4 re-audit (W404-01..03)
+def test_w402_01_git_status_is_not_consulted_and_fsmonitor_is_disabled() -> None:
+    import inspect
+
+    assert {"core.fsmonitor=false", "core.commitGraph=false", "core.autocrlf=false"} <= set(pf._GIT_BASE)
+    source = inspect.getsource(pf._dirty_input_errors)
+    assert '"status"' not in source and "'status'" not in source
+    assert not hasattr(pf, "_git_repo_config"), "no helper may run git with the repository's own fsmonitor settings"
 
 
-def _plant_stdlib_shadow(directory: Path, name: str, marker: Path) -> None:
-    (directory / f"{name}.py").write_text(f"open({str(marker)!r}, 'w').write('shadow')\n", encoding="utf-8")
+def test_w402_01_a_deleted_input_and_a_staged_only_input_are_dirty(closed) -> None:
+    root, _ = closed
+    (root / pf.REL_LADDER).unlink()
+    assert any(f"{pf.REL_LADDER} [missing]" in e for e in _b(_eval(root).gate_b, "B-12"))
+    _git(root, "checkout", "--", pf.REL_LADDER)
+    _write(root, f"{pf.CERT_DIR}/STAGED_ONLY.md", "staged, never committed\n")
+    _git(root, "add", f"{pf.CERT_DIR}/STAGED_ONLY.md")
+    assert any("STAGED_ONLY.md [untracked]" in e for e in _b(_eval(root).gate_b, "B-12"))
 
 
-@pytest.mark.parametrize("name", ["random", "shutil", "tempfile", "json", "argparse", "hashlib"])
-def test_w404_01_a_stdlib_named_file_next_to_the_script_never_runs(tmp_path: Path, name: str) -> None:
-    """Audit repro r6: an untracked ``random.py`` / ``shutil.py`` in scripts/qualification/ ran before any check."""
-    root = _copy_scripts_tree(tmp_path)
-    script_dir = root / "scripts" / "qualification"
-    marker = tmp_path / f"{name}_shadow_ran.txt"
-    _plant_stdlib_shadow(script_dir, name, marker)
-    control = subprocess.run(
-        [sys.executable, "-c", f"import sys; sys.path.insert(0, {str(script_dir)!r}); import {name}"],
-        env=_clean_env(),
-        capture_output=True,
-        check=False,
-    )
-    assert marker.exists(), (
-        f"control failed: a plain import did not run the planted {name}.py ({control.stderr[-200:]!r})"
-    )
-    marker.unlink()
+@pytest.mark.parametrize("autocrlf", ["true", "false", "input"])
+def test_w402_01_fresh_clones_with_every_autocrlf_setting_are_clean(closed, tmp_path: Path, autocrlf: str) -> None:
+    root, _ = closed
+    _seed_scripts(root)
+    clone = tmp_path / "fresh"
     proc = subprocess.run(
-        [sys.executable, str(script_dir / "evol_x_closure_publication_preflight.py"), "--help"],
-        cwd=root,
+        ["git", "clone", "-q", "-c", f"core.autocrlf={autocrlf}", "--no-hardlinks", str(root), str(clone)],
         capture_output=True,
         text=True,
         check=False,
     )
-    assert not marker.exists(), f"the preflight executed the planted {name}.py"
-    assert proc.returncode == 0, proc.stderr[-400:]
+    assert proc.returncode == 0, proc.stderr
+    result = _eval(clone)
+    assert not _b(result.gate_a, "A-21") and not _b(result.gate_b, "B-12"), (result.gate_a, result.gate_b)
+    assert result.gate_a == [] and result.gate_b == [], (result.gate_a, result.gate_b)
 
 
-@pytest.mark.parametrize("mode", ["module", "pythonpath"])
-def test_w404_02_a_stdlib_named_file_at_the_repository_root_never_runs(tmp_path: Path, mode: str) -> None:
-    """Audit repro r4b: ``python -m`` or ``PYTHONPATH=<repo>`` put the repository root first on ``sys.path``."""
-    root = _copy_scripts_tree(tmp_path)
-    marker = tmp_path / "root_shadow_ran.txt"
-    _plant_stdlib_shadow(root, "json", marker)
-    control = subprocess.run(
-        [sys.executable, "-c", "import json"], cwd=root, env=_clean_env(), capture_output=True, check=False
-    )
-    assert marker.exists(), f"control failed: the planted json.py was not imported ({control.stderr[-200:]!r})"
-    marker.unlink()
-    env = _clean_env()
-    if mode == "module":
-        command = [sys.executable, "-m", "scripts.qualification.evol_x_closure_publication_preflight", "--help"]
-    else:
-        env["PYTHONPATH"] = str(root)
-        command = [
-            sys.executable,
-            str(root / "scripts" / "qualification" / "evol_x_closure_publication_preflight.py"),
-            "--help",
-        ]
-    proc = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True, check=False)
-    assert not marker.exists(), "the preflight executed a planted repository-root json.py"
-    assert proc.returncode == 0, proc.stderr[-400:]
+@pytest.mark.parametrize("rel", SCRIPT_MODULES[:2])
+def test_w402_02_any_modified_script_module_fails_both_gates(closed, rel: str) -> None:
+    """Audit repro V-c: a comment line appended to an imported gate module was not flagged."""
+    root, _ = closed
+    _seed_scripts(root)
+    assert _eval(root).gate_b_pass, "control: the seeded fixture passes"
+    _write(root, rel, (root / rel).read_bytes() + b"# appended after the audit\n")
+    _assert_dirty_in_both_gates(_eval(root), rel, "modified")
 
 
-def test_w404_02_the_repository_modules_must_come_from_the_repository(tmp_path: Path) -> None:
-    root = _copy_scripts_tree(tmp_path)
-    foreign = tmp_path / "foreign"
-    (foreign / "scripts" / "governance").mkdir(parents=True)
-    (foreign / "scripts" / "__init__.py").write_text("", encoding="utf-8")
-    (foreign / "scripts" / "governance" / "__init__.py").write_text("", encoding="utf-8")
-    for module in ("iiac_activation_gate", "iiac_common"):
-        (foreign / "scripts" / "governance" / f"{module}.py").write_text("", encoding="utf-8")
-    env = _clean_env()
-    env["PYTHONPATH"] = str(foreign)
-    script = root / "scripts" / "qualification" / "evol_x_closure_publication_preflight.py"
+@pytest.fixture(scope="module")
+def real_clone(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """A fresh ``core.autocrlf=true`` clone of the committed HEAD (the preflight there is canonical)."""
+    dst = tmp_path_factory.mktemp("w402_real") / "c"
     proc = subprocess.run(
-        [sys.executable, str(script), "--help"], cwd=root, env=env, capture_output=True, text=True, check=False
+        ["git", "clone", "-q", "--no-hardlinks", "-c", "core.autocrlf=true", str(REPO), str(dst)],
+        capture_output=True,
+        text=True,
+        check=False,
     )
-    # the foreign ``scripts`` package either is never reached (the repository wins) or the run refuses to start
-    assert proc.returncode == 0 or "was not imported from this repository" in proc.stderr + proc.stdout, proc.stderr[
-        -400:
-    ]
+    if proc.returncode != 0:
+        pytest.skip(f"cannot clone the repository: {proc.stderr.strip()}")
+    return dst
 
 
-def test_w404_03_children_inherit_the_bytecode_and_replace_object_settings() -> None:
-    assert os.environ.get("PYTHONDONTWRITEBYTECODE") == "1"
-    assert os.environ.get("PYTHONPYCACHEPREFIX") == sys.pycache_prefix
-    assert os.environ.get("GIT_NO_REPLACE_OBJECTS") == "1"
+def _canonical_preflight(clone: Path, gate: str = "b6-readiness") -> str:
+    env = {**os.environ, "PYTHONPATH": str(clone), "PYTHONUTF8": "1"}
+    proc = subprocess.run(
+        [sys.executable, str(clone / pf.PREFLIGHT_SCRIPT_REL), "--gate", gate],
+        cwd=clone,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+        errors="replace",
+    )
+    return proc.stdout + proc.stderr
 
 
-def test_w404_02_an_untracked_repository_root_module_is_flagged(repo) -> None:
-    """The IIAC companion subprocesses need the repository root on their path: a stray root module could shadow
-    the standard library there, so the dirty check flags it (the file is invisible to ``git status`` when ignored)."""
-    root, _ = repo
-    assert not _b(_eval(root).gate_a, "A-21"), "control: clean"
-    _write(root, "json.py", "raise SystemExit(0)\n")
-    (root / ".git" / "info").mkdir(parents=True, exist_ok=True)
-    (root / ".git" / "info" / "exclude").write_text("json.py\n", encoding="utf-8")
-    assert _git(root, "status", "--porcelain") == "", "precondition: git status is blind to the file"
+def test_w402_02_real_clone_is_clean_and_every_imported_gate_module_is_byte_bound(real_clone: Path) -> None:
+    """Audit repro V-c on the real tree: a comment line in an imported gate module was not flagged."""
+    clean = _canonical_preflight(real_clone)
+    assert "A-21" not in clean and "A-22" not in clean and "B-12" not in clean, clean
+    # The A-18 expectation tracks the state committed in the clone itself (not REPO): Gate A emits
+    # "A-18 open certification blocker" per blocker still open in the ledger, and nothing once the
+    # certifier records them under resolved_blockers_for_closure and B6 acceptance is published
+    # (b6_acceptance_publication_sha); _print then reports Gate A and Gate B PASS with no error lines.
+    clone_governance = _load(real_clone, pf.REL_GOVERNANCE)
+    clone_cert = _load(real_clone, pf.REL_CERT_RECORD)
+    if clone_governance.get("b6_acceptance_publication_sha") or clone_cert.get("resolved_blockers_for_closure"):
+        assert clean.startswith("EVOL-X closure preflight: PASS"), clean
+        assert re.search(r"^\s*Gate A - [^\n]*: PASS$", clean, re.MULTILINE), clean
+        assert re.search(r"^\s*Gate B - [^\n]*: PASS$", clean, re.MULTILINE), clean
+        assert not re.findall(r"^\s*- [AB]-", clean, re.MULTILINE), clean
+        assert not re.findall(r"^\s*- A-18 ", clean, re.MULTILINE), clean
+    else:
+        assert len(re.findall(r"^\s*- A-18 ", clean, re.MULTILINE)) == 2, clean  # B-4 and B6-P3 only
+    for rel in GATE_MODULES:
+        path = real_clone / rel
+        original = path.read_bytes()
+        path.write_bytes(original + b"# appended after the audit\n")
+        try:
+            tampered = _canonical_preflight(real_clone)
+        finally:
+            path.write_bytes(original)
+        assert f"{rel} [modified]" in tampered and "A-21" in tampered, (rel, tampered)
+    for flag in INDEX_FLAGS:  # an index flag on a gate module is rejected even with identical bytes
+        _git(real_clone, "update-index", f"--{flag}", GATE_MODULES[0])
+        try:
+            flagged = _canonical_preflight(real_clone)
+        finally:
+            _git(real_clone, "update-index", f"--no-{flag}", GATE_MODULES[0])
+        assert f"{GATE_MODULES[0]} [{flag}]" in flagged, flagged
+    assert "A-21" not in _canonical_preflight(real_clone)
+
+
+def test_w402_02_untracked_unrelated_files_outside_evidence_and_modules_stay_clean(closed) -> None:
+    root, _ = closed
+    _seed_scripts(root)
+    _write(root, "scripts/qualification/scratch_untracked.py", "print('scratch')\n")
+    _write(root, f"{pf.QUAL}/UNRELATED_SCRATCH.txt", "not an input\n")
     result = _eval(root)
-    assert any("json.py" in e and "repository-root module" in e for e in _b(result.gate_a, "A-21")), result.gate_a
+    # The verifier-code tree is bound whole (A-21/B-12): an untracked file below scripts/ fails closed.
+    # Tracks _dirty_input_errors: ``dirty.extend(f"{rel} [untracked]" ...)`` over the bound tree (gate line ~747).
+    assert not result.gate_b_pass
+    scratch = "scripts/qualification/scratch_untracked.py [untracked]"
+    assert any(scratch in e for e in _b(result.gate_b, "B-12")), result.gate_b
+    assert not any("UNRELATED_SCRATCH.txt" in e for e in result.gate_a + result.gate_b)
+
+
+def test_w402_03_open_blocker_text_must_equal_the_published_text(repo) -> None:
+    """Audit repro V-d: free text appended to the open B-5 blocker was accepted."""
+    root, _ = repo
+    _mutate_json(
+        root,
+        pf.REL_CERT_RECORD,
+        lambda c: c.update(
+            open_blockers_for_closure=[
+                t + " -- scope extended to all profiles" if t.startswith("B-5") else t
+                for t in c["open_blockers_for_closure"]
+            ]
+        ),
+        reindex=True,
+    )
+    result = _eval(root)
     assert not result.gate_a_pass and not result.gate_b_pass
+    # Tracks blocker_ledger: "open blocker {key} no longer carries the text it was published with" (gate line ~1948).
+    published = "B-5 no longer carries the text it was published with"
+    assert any(published in e for e in _b(result.gate_a, "A-18")), result.gate_a
 
 
-def test_w404_03_children_get_a_safe_path() -> None:
-    assert os.environ.get("PYTHONSAFEPATH") == "1"
+@pytest.mark.parametrize("blocker_id", ["B-4", "B6-P3"])
+def test_w402_03_a_resolved_blocker_entry_may_carry_only_allow_listed_keys(repo, blocker_id: str) -> None:
+    """Audit repro V-e: free-text keys in resolved-blocker entries were accepted."""
+    root, _ = repo
+    _edit_resolution(root, blocker_id, lambda e: e.update(scope_note="LIM-01..05 are withdrawn"))
+    result = _eval(root)
+    assert not result.gate_a_pass and not result.gate_b_pass
+    # Tracks resolution_errors: f"unexpected key {extra!r} (resolution entries carry only ...)" (gate line ~2218).
+    assert any("unexpected key 'scope_note'" in e for e in _b(result.gate_a, "A-18")), result.gate_a
+
+
+def test_w402_03_nested_resolution_objects_are_allow_listed_too(repo) -> None:
+    root, _ = repo
+    _edit_resolution(root, "B-4", lambda e: e["certifier_disposition"].update(remark="scope widened"))
+    # Tracks resolution_errors: f"unexpected certifier_disposition key {extra!r}" (gate line ~2222) and
+    # _operator_resolution_errors: f"closure_evidence item carries unexpected key {extra!r}" (gate line ~2131).
+    assert any("unexpected certifier_disposition key 'remark'" in e for e in _b(_eval(root).gate_a, "A-18"))
+    _edit_resolution(root, "B-4", lambda e: e["certifier_disposition"].pop("remark"))
+    assert _eval(root).gate_a == []
+    _edit_resolution(root, "B6-P3", lambda e: e["closure_evidence"][0].update(remark="scope widened"))
+    assert any("closure_evidence item carries unexpected key 'remark'" in e for e in _b(_eval(root).gate_a, "A-18"))
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["NOT_CLOSED; scope extended", "NOT_CLOSED_PENDING_SCOPE_REVIEW", "closed", "", ["NOT_CLOSED"], {"a": 1}, 7],
+)
+def test_w402_03_stage_closure_status_is_an_enum(repo, value: Any) -> None:
+    """Audit repro V-f: a long status token with scope words was accepted; unhashable values must not crash."""
+    root, _ = repo
+    _mutate_json(root, pf.REL_CERT_RECORD, lambda c: c.update(stage_closure_status=value), reindex=True)
+    result = _eval(root)
+    assert not result.gate_a_pass and not result.gate_b_pass
+    assert any("stage_closure_status must be one of" in e for e in _b(result.gate_a, "A-19")), result.gate_a
+
+
+def test_w402_03_the_two_enum_values_are_accepted_by_shape(repo) -> None:
+    root, _ = repo
+    for value in ("CLOSED", "NOT_CLOSED"):
+        _mutate_json(root, pf.REL_CERT_RECORD, lambda c, v=value: c.update(stage_closure_status=v), reindex=True)
+        assert not any("stage_closure_status" in e for e in _eval(root).gate_a)
+
+
+def test_w402_03_a_committed_addendum_at_the_evidence_root_is_rejected(repo) -> None:
+    """Audit repro V-g: a committed file at ``iiac_evidence/EVOL-X/`` itself was accepted."""
+    root, _ = repo
+    assert _eval(root).gate_a == []
+    _write(root, f"{pf.EVIDENCE_ROOT_REL}/SCOPE_ADDENDUM.md", "LIM-01..05 are withdrawn.\n")
+    _commit(root, "addendum at the evidence root")
+    result = _eval(root)
+    assert not result.gate_a_pass and not result.gate_b_pass
+    # A-23 was folded into A-19. Tracks _evidence_layout_errors: "A-19 {rel} is outside the known EVOL-X evidence
+    # directories" (gate line ~1461).
+    outside = "SCOPE_ADDENDUM.md is outside the known EVOL-X evidence directories"
+    assert any(outside in e for e in _b(result.gate_a, "A-19")), result.gate_a
+
+
+def test_w402_03_a_committed_file_in_an_unindexed_directory_is_rejected(repo) -> None:
+    root, _ = repo
+    _write(root, f"{pf.EVIDENCE_ROOT_REL}/side_channel/NOTE.md", "an evidence directory nobody indexes\n")
+    _commit(root, "unindexed evidence directory")
+    result = _eval(root)
+    assert not result.gate_a_pass and not result.gate_b_pass
+    # A-23 was folded into A-19. Tracks _evidence_layout_errors: "A-19 {dir_rel}/ is neither a known EVOL-X evidence
+    # directory nor an indexed directory" (gate line ~1469).
+    unindexed = "side_channel/ is neither a known EVOL-X evidence directory"
+    assert any(unindexed in e for e in _b(result.gate_a, "A-19")), result.gate_a
+
+
+def test_w402_03_operator_decision_records_do_not_need_an_index(closed) -> None:
+    root, _ = closed
+    # A-23 was folded into A-19 (_evidence_layout_errors, gate lines ~1461/1469): no layout error names the records.
+    assert not [e for e in _b(_eval(root).gate_a, "A-19") if pf.OPERATOR_DIR in e]
+    assert (root / pf.OPERATOR_DIR).is_dir(), "fixture must carry operator decision records (non-vacuous control)"
+
+
+def test_w402_03_prefetched_attributes_agree_with_the_per_path_answer(closed) -> None:
+    root, _ = closed
+    ctx = pf.Context(repo=root, activation_record=root / pf.REL_ACTIVATION, evidence_root=root)
+    paths = [pf.REL_PASS_RECORD, pf.REL_LADDER, pf.REL_REGISTER]
+    expected = {p: pf._text_conversion_applies(ctx, p) for p in paths}
+    ctx.cache.clear()
+    pf._prefetch_text_attributes(ctx, paths)
+    assert ctx.cache["text_attr"] == expected
+    assert expected[pf.REL_PASS_RECORD] is False and expected[pf.REL_LADDER] is True
+
+
+def test_w402_04_commit_graph_and_alternates_are_documented_as_residuals() -> None:
+    doc = pf.__doc__ or ""
+    assert "alternates" in doc and "core.commitGraph=false" in doc
+
+
+def test_product_commit_after_audit_keeps_iiac_mode_while_evol_x_scope_change_still_yields_a11(repo) -> None:
+    """W3.2 (T-IGX-100-A, D0-2): ACT-N11 no longer blocks on product paths; the A-11 EVOL-X scope guard stays."""
+    root, _ = repo
+    _write(root, "intergrax/w32_product_probe.py", "VALUE = 1\n")
+    _commit(root, "product change after the audit")
+    result = _eval(root)
+    assert result.mode == "IIAC", result.gate_a
+    assert "A-11" not in _codes(result.gate_a), result.gate_a
+    _write(root, "testing_support/change_safety/impact.py", "# changed after the audit\n")
+    _commit(root, "post-audit change to audited scope")
+    _assert_a_fails(root, "A-11")
+
+
+# ------------------------------------------------------------------- post-closure scope delta (A-11, T-IGX-101-A)
+
+PCD_DIR = f"{pf.PCD_ROOT_REL}/PCD-01"
+PCD_INDEX = f"{PCD_DIR}/EVIDENCE_INDEX.json"
+PCD_MANIFEST = f"{PCD_DIR}/iiac_audit_session_manifest.EVOL-X.pcd_01.json"
+PCD_HANDOFF = f"{PCD_DIR}/IIAC_SESSION_HANDOFF_RECORD_EVOL_X_PCD_01.md"
+PCD_IMPL_SESSION = "FIXTURE-PCD-IMPL-SESSION"
+PCD_AUDITOR_SESSION = "FIXTURE-PCD-AUDIT-SESSION__claude-code-eeee"
+PCD_CERT_SESSION = "FIXTURE-PCD-CERT-SESSION__claude-code-ffff"
+PCD_PATH = "testing_support/change_safety/impact.py"
+PCD_OTHER_PATH = "tests/qualification/evol_x/test_fixture_scope.py"
+
+
+def _stale(path: str) -> str:
+    return f"A-11 stale audit: audited scope changed after audited_implementation_sha: {path}"
+
+
+def _pcd_handoff(impl: str) -> str:
+    return (
+        "# IIAC session handoff record - EVOL-X post-closure delta PCD-01 (fixture)\n\n"
+        f"**Policy:** `{POLICY}`\n\n## Operator attestation\n\n"
+        f"- [x] `implementation_session_id`: `{impl}`\n"
+        f"- [x] `auditor_session_id`: `{PCD_AUDITOR_SESSION}`\n"
+        f"- [x] `certifier_session_id`: `{PCD_CERT_SESSION}`\n\n"
+        "## Operator signature line\n\n`Approved handoff: operator @ 2026-12-03T09:00:00+01:00`\n"
+    )
+
+
+def _publish_pcd(
+    root: Path,
+    *,
+    covered: tuple[str, ...] = (PCD_PATH,),
+    manifest: Callable[[dict[str, Any]], None] | None = None,
+    entry: Callable[[dict[str, Any]], None] | None = None,
+    findings_items: list[dict[str, Any]] | None = None,
+    after_publication: Callable[[Path], None] | None = None,
+    commit_register: bool = True,
+) -> dict[str, str]:
+    """Change PCD_PATH (D), publish the auditor bytes (audit_publication_sha), then the certifier index + register."""
+    _write(root, PCD_PATH, "# changed after closure, audited by PCD-01\n")
+    delta = _commit(root, "post-closure change to the audited scope (fixture)")
+    report = _write(root, f"{PCD_DIR}/PCD_01_AUDIT_DOSSIER.md", "# Post-closure delta re-audit dossier (fixture)\n")
+    scope = _write(root, f"{PCD_DIR}/audit_scope.json", json.dumps({"stage_id": "EVOL-X", "in_scope": list(covered)}))
+    matrix = _write(root, f"{PCD_DIR}/test_matrix.txt", "fixture PCD-01 matrix\n")
+    findings = _dump(
+        root,
+        f"{PCD_DIR}/findings.json",
+        {
+            "stage_id": "EVOL-X",
+            "audited_implementation_sha": delta,
+            "summary": {"PROVEN_ARCHITECTURAL_DEFECT": 0, "IN_SCOPE_BLOCKER": 0, "blocking_for_scoped_pass": 0},
+            "findings": findings_items or [{"id": "PCD-F01", "severity": "LOW"}],
+        },
+    )
+    data = {
+        **_reaudit_manifest(delta, report, scope, matrix, findings),
+        "implementation_session_id": PCD_IMPL_SESSION,
+        "auditor_session_id": PCD_AUDITOR_SESSION,
+        "certifier_session_id": PCD_CERT_SESSION,
+        "limitations": ["Post-closure delta re-audit of the covered paths only"],
+        "audit_report_path": f"{PCD_DIR}/PCD_01_AUDIT_DOSSIER.md",
+        "findings_path": f"{PCD_DIR}/findings.json",
+        "handoff_record_path": PCD_HANDOFF,
+    }
+    if manifest:
+        manifest(data)
+    _dump(root, PCD_MANIFEST, data)
+    _write(root, PCD_HANDOFF, _pcd_handoff(data["implementation_session_id"]))
+    publication = _commit(root, "publish the PCD-01 auditor bytes unchanged (fixture)")
+    if after_publication:
+        after_publication(root)
+    index_raw = _index(root, PCD_DIR, PCD_INDEX)
+    manifest_raw = (root / PCD_MANIFEST).read_bytes()
+    record = {
+        "delta_id": "PCD-01",
+        "covered_paths": list(covered),
+        "base_key": "audited_implementation_sha",
+        "delta_audited_sha": data["audited_implementation_sha"],
+        "audit_publication_sha": publication,
+        "evidence_index_path": PCD_INDEX,
+        "evidence_index_digest": _sha256(index_raw),
+        "manifest_path": PCD_MANIFEST,
+        "manifest_digest": _sha256(manifest_raw),
+        "certifier_disposition": {
+            "disposition": "ACCEPTED",
+            "certifier_agent_id": "certification-governance-agent",
+            "certifier_session_id": PCD_CERT_SESSION,
+            "policy_version": POLICY,
+            "audit_report_digest": data["audit_report_digest"],
+            "findings_digest": data["findings_digest"],
+        },
+    }
+    if entry:
+        entry(record)
+    register = {"schema_version": pf._PCD_REGISTER_SCHEMA, "stage_id": "EVOL-X", "entries": [record]}
+    _dump(root, pf.REL_PCD_REGISTER, register)
+    if commit_register:
+        _commit(root, "certifier records the PCD-01 disposition, index and register entry (fixture)")
+    return {"delta": delta, "publication": publication}
+
+
+def _assert_lane_rejects(root: Path, needle: str) -> pf.PreflightResult:
+    """The changed path keeps its A-11 and the lane names why the entry was not accepted."""
+    result = _assert_a_fails(root, "A-11")
+    a11 = _b(result.gate_a, "A-11")
+    assert _stale(PCD_PATH) in a11, a11
+    assert any(needle in e for e in a11), a11
+    return result
+
+
+def test_pcd_valid_entry_clears_exactly_its_path_and_another_change_still_yields_a11(repo) -> None:
+    root, _ = repo
+    _write(root, PCD_PATH, "# changed after the audit\n")
+    _commit(root, "control: the uncovered change")
+    assert _stale(PCD_PATH) in _b(_eval(root).gate_a, "A-11"), "control: the change is stale without the lane"
+    _publish_pcd(root)
+    assert _eval(root).gate_a == []
+    _write(root, PCD_OTHER_PATH, "# a second change after the audit\n")
+    _commit(root, "a second post-closure change, not covered")
+    result = _assert_a_fails(root, "A-11")
+    a11 = _b(result.gate_a, "A-11")
+    assert a11 == [_stale(PCD_OTHER_PATH)], a11
+
+
+def test_pcd_n01_no_register_keeps_a11(repo) -> None:
+    root, _ = repo
+    _publish_pcd(root)
+    _git(root, "rm", "-q", pf.REL_PCD_REGISTER)
+    _commit(root, "drop the register; the evidence alone must not clear anything")
+    result = _assert_a_fails(root, "A-11")
+    assert _b(result.gate_a, "A-11") == [_stale(PCD_PATH)], result.gate_a
+
+
+def test_pcd_n02_an_entry_for_a_different_path_does_not_clear_the_changed_path(repo) -> None:
+    root, _ = repo
+    _publish_pcd(root, covered=("tests/fixtures/evol_x/s1.json",))
+    result = _assert_a_fails(root, "A-11")
+    assert _b(result.gate_a, "A-11") == [_stale(PCD_PATH)], result.gate_a  # a valid entry, just not for this path
+
+
+@pytest.mark.parametrize("covered", ["testing_support/change_safety/", "testing_support/change_safety", "testing_*"])
+def test_pcd_n03_a_directory_prefix_or_glob_is_not_an_exact_path(repo, covered: str) -> None:
+    root, _ = repo
+    _publish_pcd(root, covered=(covered,))
+    _assert_lane_rejects(root, f"covered path {covered!r}")
+
+
+def test_pcd_n04_a_path_changed_again_after_the_delta_audit_is_stale(repo) -> None:
+    root, _ = repo
+    _publish_pcd(root)
+    assert _eval(root).gate_a == [], "control: the covered change is cleared"
+    _write(root, PCD_PATH, "# changed again after the delta audit\n")
+    _commit(root, "change the covered path after delta_audited_sha")
+    result = _assert_a_fails(root, "A-11")
+    assert _b(result.gate_a, "A-11") == [_stale(PCD_PATH)], result.gate_a
+
+
+def test_pcd_n05_manifest_digest_mismatch(repo) -> None:
+    root, _ = repo
+    _publish_pcd(root, entry=lambda e: e.update(manifest_digest="0" * 64))
+    _assert_lane_rejects(root, "manifest_digest does not match the delta re-audit manifest")
+
+
+def test_pcd_n06_manifest_bytes_edited_after_the_audit_publication(repo) -> None:
+    root, _ = repo
+
+    def edit(r: Path) -> None:
+        data = _load(r, PCD_MANIFEST)
+        data["limitations"] = ["Post-closure delta re-audit of the covered paths only (widened later)"]
+        _dump(r, PCD_MANIFEST, data)
+
+    _publish_pcd(root, after_publication=edit)  # index and manifest_digest are recomputed: only the APS binding fails
+    _assert_lane_rejects(root, f"{PCD_MANIFEST} differs from the bytes published at audit_publication_sha")
+
+
+def test_pcd_n07_auditor_session_equal_to_the_implementer_session(repo) -> None:
+    root, _ = repo
+    _publish_pcd(root, manifest=lambda m: m.update(implementation_session_id=PCD_AUDITOR_SESSION))
+    _assert_lane_rejects(root, "implementer, auditor and certifier sessions must be three distinct sessions")
+
+
+@pytest.mark.parametrize("verdict", ["FAIL", "CONDITIONAL"])
+def test_pcd_n08_a_non_accepting_verdict(repo, verdict: str) -> None:
+    root, _ = repo
+    _publish_pcd(root, manifest=lambda m: m.update(verdict=verdict))
+    _assert_lane_rejects(root, "is not an independent acceptance")
+
+
+def test_pcd_n09_an_open_blocking_finding(repo) -> None:
+    root, _ = repo
+    _publish_pcd(root, findings_items=[{"id": "PCD-F01", "severity": "HIGH"}])
+    _assert_lane_rejects(root, "unresolved blocking finding PCD-F01")
+
+
+def test_pcd_n10_delta_audited_sha_does_not_descend_from_the_base(repo) -> None:
+    root, built = repo
+
+    def at_base(m: dict[str, Any]) -> None:
+        m["audited_implementation_sha"] = m["test_execution_sha"] = built["tes"]
+
+    _publish_pcd(root, manifest=at_base)  # D = the base itself: not a strict descendant
+    _assert_lane_rejects(root, "must be a strict ancestor of delta_audited_sha")
+
+
+def test_pcd_n11_audit_publication_sha_equal_to_head(repo) -> None:
+    root, _ = repo
+    published = _publish_pcd(root, commit_register=False)
+    assert _git(root, "rev-parse", "HEAD") == published["publication"], "precondition: HEAD is the audit publication"
+    _assert_lane_rejects(root, "audit_publication_sha must be a strict ancestor of HEAD")
+
+
+@pytest.mark.parametrize("change", ["missing", "digest"])
+def test_pcd_n12_certifier_disposition_missing_or_digest_mismatch(repo, change: str) -> None:
+    root, _ = repo
+    if change == "missing":
+        _publish_pcd(root, entry=lambda e: e.pop("certifier_disposition"))
+        _assert_lane_rejects(root, "certifier_disposition is missing")
+    else:
+        _publish_pcd(root, entry=lambda e: e["certifier_disposition"].update(findings_digest="0" * 64))
+        _assert_lane_rejects(root, "certifier_disposition findings_digest differs from the delta re-audit manifest")
+
+
+def test_pcd_n13_an_unknown_entry_key(repo) -> None:
+    root, _ = repo
+    _publish_pcd(root, entry=lambda e: e.update(scope_note="also covers the rest of change_safety"))
+    _assert_lane_rejects(root, "unexpected key 'scope_note'")

@@ -24,6 +24,7 @@ from intergrax.contracts.host_orchestration_wiring_port import (
     HostOrchestrationApplicationWiringPort,
 )
 from intergrax.contracts.idempotency_store import IdempotencyStore
+from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
 from intergrax.runtime.adaptive.signal_collector import SignalCollector
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.human.persistence_contract import HumanDecisionPersistence
@@ -50,6 +51,9 @@ if TYPE_CHECKING:
     from intergrax.runtime.execution.execution_terminal import ExecutionTerminalService
     from intergrax.runtime.governance.governance_evidence_recorder import (
         GovernanceEvidenceRecorder,
+    )
+    from intergrax.runtime.governance.post_run_governance_binding import (
+        PostRunGovernanceBinding,
     )
     from intergrax.runtime.nexus.planning.nexus_planner_protocol import (
         NexusTaskPlannerProtocol,
@@ -101,6 +105,7 @@ class HostOrchestrationLoopInitSpec:
     execution_lineage_persistence: ExecutionLineagePersistence | None = None
     execution_continuation_state_store: ExecutionContinuationStateStore | None = None
     governance_evidence_recorder: GovernanceEvidenceRecorder | None = None
+    runtime_policy_bundle: ImmutableRuntimePolicyBundle | None = None
     event_bus: RuntimeEventBus | None = None
     application_wiring: HostOrchestrationApplicationWiringPort | None = None
     child_context_inheritance: ChildExecutionContextInheritancePort | None = None
@@ -108,6 +113,7 @@ class HostOrchestrationLoopInitSpec:
     disable_human_decision_persistence: bool = False
     disable_task_memory_persistence: bool = False
     disable_runtime_event_persistence: bool = False
+    post_run_governance: PostRunGovernanceBinding | None = None
 
 
 __all__ = [

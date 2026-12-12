@@ -14,7 +14,7 @@
   "summary": {
     "CONSUMER": {
       "INSPECTED": 0,
-      "INDEX_ONLY": 30,
+      "INDEX_ONLY": 31,
       "UNINSPECTED": 0
     },
     "PDC-D1": {
@@ -33,7 +33,7 @@
       "UNINSPECTED": 17
     },
     "PDC-D4": {
-      "INSPECTED": 8,
+      "INSPECTED": 9,
       "INDEX_ONLY": 0,
       "UNINSPECTED": 5
     },
@@ -59,7 +59,7 @@
     },
     "PLATFORM-FOUNDATION": {
       "INSPECTED": 2,
-      "INDEX_ONLY": 198,
+      "INDEX_ONLY": 203,
       "UNINSPECTED": 0
     }
   },
@@ -454,6 +454,12 @@
     {
       "kind": "consumer",
       "path": "applications/lab_application",
+      "category": "CONSUMER",
+      "status": "INDEX_ONLY"
+    },
+    {
+      "kind": "consumer",
+      "path": "applications/legal_agent",
       "category": "CONSUMER",
       "status": "INDEX_ONLY"
     },
@@ -957,6 +963,12 @@
     },
     {
       "kind": "document",
+      "path": "docs/project/capabilities/architecture/INTEGRAX_INTELLIGENCE.md",
+      "category": "PLATFORM-FOUNDATION",
+      "status": "INDEX_ONLY"
+    },
+    {
+      "kind": "document",
       "path": "docs/project/capabilities/architecture/LANGCHAIN_INDEPENDENCE.md",
       "category": "PDC-D3",
       "status": "UNINSPECTED"
@@ -1096,6 +1108,12 @@
     {
       "kind": "document",
       "path": "docs/project/capabilities/plan/EVOL_X_CHANGE_SAFETY.md",
+      "category": "PLATFORM-FOUNDATION",
+      "status": "INDEX_ONLY"
+    },
+    {
+      "kind": "document",
+      "path": "docs/project/capabilities/plan/INTEGRAX_INTELLIGENCE.md",
       "category": "PLATFORM-FOUNDATION",
       "status": "INDEX_ONLY"
     },
@@ -1284,6 +1302,12 @@
       "path": "docs/project/maintainers/plans/DECISION_VERIFICATION.md",
       "category": "PDC-D5",
       "status": "INSPECTED"
+    },
+    {
+      "kind": "document",
+      "path": "docs/project/maintainers/plans/DEVELOPER_EXPERIENCE_AND_ADOPTION_ROADMAP.md",
+      "category": "PLATFORM-FOUNDATION",
+      "status": "INDEX_ONLY"
     },
     {
       "kind": "document",
@@ -1497,6 +1521,12 @@
     },
     {
       "kind": "document",
+      "path": "docs/project/maintainers/plans/SDD_AUTONOMOUS_DELIVERY_ROADMAP.md",
+      "category": "PLATFORM-FOUNDATION",
+      "status": "INDEX_ONLY"
+    },
+    {
+      "kind": "document",
       "path": "docs/project/maintainers/plans/SKILLS.md",
       "category": "PDC-D1",
       "status": "UNINSPECTED"
@@ -1702,6 +1732,12 @@
     {
       "kind": "package",
       "path": "intergrax/hosting",
+      "category": "PDC-D4",
+      "status": "INSPECTED"
+    },
+    {
+      "kind": "package",
+      "path": "intergrax/http_auth",
       "category": "PDC-D4",
       "status": "INSPECTED"
     },
@@ -2302,6 +2338,12 @@
     {
       "kind": "qualification_suite",
       "path": "tests/qualification/ent_audit_x",
+      "category": "PLATFORM-FOUNDATION",
+      "status": "INDEX_ONLY"
+    },
+    {
+      "kind": "qualification_suite",
+      "path": "tests/qualification/enterprise_campaign",
       "category": "PLATFORM-FOUNDATION",
       "status": "INDEX_ONLY"
     },

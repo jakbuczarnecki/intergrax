@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""T-IGX-043-I Part C: FRZ family attribution and the stage-gate-only declaration (A6-005, A6-004). C01..C09."""
+"""T-IGX-043-I Part C: FRZ family attribution and the stage-gate-only declaration (A6-005, A6-004). C01..C10."""
 
 from __future__ import annotations
 
@@ -28,6 +28,9 @@ _CHECKLIST = _ROOT / "docs/project/maintainers/qualification/PLATFORM_ENTERPRISE
 _MANIFEST = load_default_manifest()
 _NINE_FAMILIES = ("CMP", "EXE", "GOV", "OBS", "PLG", "REC", "REL", "SEC", "STA")
 _DECLARED_FAMILIES = ("AUD", "CTL", "DEBT", "FRZ", "HRN", "TRC")
+# Criterion id -> evidence node that exercises it. A criterion leaves ``criteria_not_exercised`` only together
+# with an entry here. Empty: the six mapped checks assert family attribution only (T-IGX-043-M A1, option A).
+EXERCISED_EVIDENCE: dict[str, str] = {}
 
 
 def _checklist_criteria() -> dict[str, list[str]]:
@@ -110,16 +113,9 @@ def test_wd_c04_artifact_declares_only_what_the_new_checks_do_not_exercise() -> 
         family = entry["family"]
         assert entry["owner_stage"] and entry["basis"]
         declared = set(entry["criteria_not_exercised"])
-        mapped = entry.get("mapped_check_id")
-        if mapped is None:
-            assert declared, family
-        assert declared <= set(criteria[family]), family
+        assert declared == set(criteria[family]) - {"FRZ-AUD-03"} - set(EXERCISED_EVIDENCE), family
         assert "FRZ-AUD-03" not in declared
-        exercised = set(criteria[family]) - declared - {"FRZ-AUD-03"}
-        if mapped is None:
-            assert exercised == set(), family
-        else:
-            assert mapped == f"ENT-A-{family}-01", family
+        assert entry["mapped_check_id"] == f"ENT-A-{family}-01", family
     assert block == [
         {
             "family": e.family,
@@ -188,3 +184,12 @@ def test_wd_c09_dup_checks_are_explicit_aggregator_only() -> None:
     for check in dup:
         assert _frz_for_check(check) == ("FRZ-AUD-03",)
     assert not any(c in digests.frz_default_fallback_check_ids(_MANIFEST) for c in (check.check_id for check in dup))
+
+
+def test_wd_c10_exercised_criteria_name_an_evidence_node() -> None:
+    criteria = _checklist_criteria()
+    for entry in frz_coverage_artifact(_MANIFEST)["stage_gate_only"]:
+        family = entry["family"]
+        exercised = set(criteria[family]) - set(entry["criteria_not_exercised"]) - {"FRZ-AUD-03"}
+        assert sorted(exercised - set(EXERCISED_EVIDENCE)) == [], family
+    assert all("::" in node for node in EXERCISED_EVIDENCE.values())

@@ -11,14 +11,24 @@ from typing import Protocol, runtime_checkable
 
 from intergrax.contracts.execution_identity import ExecutionId, peek_active_execution_id
 from intergrax.contracts.validation import compute_sha256_content_digest
+from intergrax.prompts.registry.yaml_registry import YamlPromptRegistry
+from intergrax.prompts.storage.models import LoadedPrompt
+from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
+from intergrax.skills.contracts.skill_runtime_binding_metadata import (
+    SkillRuntimeBindingMetadata,
+)
 from intergrax.skills.contribution_provenance import (
     SkillContributionProvenance,
     build_skill_contribution_provenance,
 )
-from intergrax.skills.contracts.skill_runtime_binding_metadata import (
-    SkillRuntimeBindingMetadata,
-)
 from intergrax.skills.core.contracts import SkillManifest
+from intergrax.skills.instruction_policy_pins import (
+    SkillPolicyFragmentPin,
+    SkillPromptInstructionPin,
+    apply_skill_bridge_at_bind,
+    prompt_instruction_base_id,
+    verify_skill_bridge_on_resume,
+)
 from intergrax.skills.registry.factory import enabled_skill_ids_for_profile
 from intergrax.skills.registry.profile import SkillProfile
 from intergrax.skills.registry.runtime import SkillRegistry
@@ -33,12 +43,8 @@ from intergrax.skills.snapshot_digest import compute_resolved_skill_pack_digest
 SKILL_EXECUTION_BINDING_HANDLE = "skill_execution_binding"
 SKILL_EXECUTION_PINNING_STORE_HANDLE = "skill_execution_pinning_store"
 
-BINDING_INTEGRITY_MANIFEST_OBSERVATION_V1 = (
-    "skill_execution_binding_integrity.manifest_observation.v1"
-)
-BINDING_INTEGRITY_RUNTIME_CONTENT_V2 = (
-    "skill_execution_binding_integrity.runtime_content.v2"
-)
+BINDING_INTEGRITY_MANIFEST_OBSERVATION_V1 = "skill_execution_binding_integrity.manifest_observation.v1"
+BINDING_INTEGRITY_RUNTIME_CONTENT_V2 = "skill_execution_binding_integrity.runtime_content.v2"
 
 
 class SkillExecutionPinningConflictError(SkillResolutionError):
@@ -64,6 +70,8 @@ class SkillExecutionBinding:
     binding_integrity_version: str = BINDING_INTEGRITY_MANIFEST_OBSERVATION_V1
     content_bound_skill_ids: tuple[str, ...] = ()
     registry_content_witness_digests: tuple[tuple[str, str], ...] = ()
+    pinned_prompt_instructions: tuple[SkillPromptInstructionPin, ...] = ()
+    pinned_policy_fragments: tuple[SkillPolicyFragmentPin, ...] = ()
     # Catalog witness at pin time — not replay authenticity without live registry cross-check.
 
 
@@ -157,11 +165,15 @@ def collect_observed_runtime_binding_metadata(
     pack: ResolvedSkillPack,
 ) -> tuple[SkillRuntimeBindingMetadata, ...]:
     """Trusted registry package identity snapshots for durable content-bound bindings."""
+    observed = [(ref, skill_registry.binding_metadata(ref.skill_id)) for ref in pack.resolved_skills]
+    if all(metadata is None for _, metadata in observed):
+        return ()
     snapshots: list[SkillRuntimeBindingMetadata] = []
-    for ref in pack.resolved_skills:
-        metadata = skill_registry.binding_metadata(ref.skill_id)
+    for ref, metadata in observed:
         if metadata is None:
-            return ()
+            raise SkillResolutionError(
+                f"cannot verify executable content: no runtime binding metadata for {ref.qualified_id}",
+            )
         if metadata.logical_skill_id != ref.skill_id or metadata.version_label != ref.version:
             raise SkillResolutionError(
                 f"registry binding metadata identity mismatch for {ref.qualified_id}",
@@ -222,9 +234,45 @@ def _verify_registry_content_witness_against_catalog(
             )
         if catalog_metadata.content_digest != witnessed_digest:
             raise SkillResolutionError(
-                "registry content digest mismatch with pinned catalog witness for "
-                f"{ref.qualified_id}",
+                f"registry content digest mismatch with pinned catalog witness for {ref.qualified_id}",
             )
+
+
+def _verify_observed_manifests_against_catalog(
+    binding: SkillExecutionBinding,
+    skill_registry: SkillRegistry,
+) -> None:
+    """Content check for manifest-observation bindings: same-version catalog manifest must be unchanged."""
+    observed = {manifest.skill_id: manifest for manifest in binding.observed_manifests}
+    # One snapshot read for comparison only; the pinned pack is never re-resolved from the catalog.
+    catalog = {registered.manifest.skill_id: registered.manifest for registered in skill_registry.list()}
+    for ref in binding.resolved_pack.resolved_skills:
+        current = catalog.get(ref.skill_id)
+        if current is None:
+            raise SkillResolutionError(
+                f"catalog skill unavailable for content check: {ref.qualified_id}",
+            )
+        if current.version != ref.version:
+            continue
+        if manifest_content_fingerprint(current) != manifest_content_fingerprint(observed[ref.skill_id]):
+            raise SkillResolutionError(
+                f"registry manifest content mismatch with pinned observation for {ref.qualified_id}",
+            )
+
+
+def _verify_bridge_pin_coverage(binding: SkillExecutionBinding) -> None:
+    pack_prompt_ids = frozenset(prompt_instruction_base_id(ref) for ref in binding.resolved_pack.prompt_instruction_ids)
+    pinned_prompt_ids = frozenset(item.prompt_id for item in binding.pinned_prompt_instructions)
+    if pack_prompt_ids != pinned_prompt_ids:
+        raise SkillResolutionError(
+            "pinned prompt instructions must cover resolved pack prompt ids",
+        )
+    pack_fragment_ids = frozenset(binding.resolved_pack.policy_fragment_ids)
+    pinned_fragment_ids = frozenset(item.fragment_id for item in binding.pinned_policy_fragments)
+    if pack_fragment_ids != pinned_fragment_ids:
+        raise SkillResolutionError(
+            "pinned policy fragments must cover resolved pack policy fragment ids",
+        )
 
 
 def verify_skill_execution_binding_integrity(
@@ -274,9 +322,7 @@ def verify_skill_execution_binding_integrity(
             "nonempty resolved pack requires observed manifests for recovery",
         )
 
-    manifest_by_skill_id = {
-        manifest.skill_id: manifest for manifest in binding.observed_manifests
-    }
+    manifest_by_skill_id = {manifest.skill_id: manifest for manifest in binding.observed_manifests}
     if len(manifest_by_skill_id) != len(binding.observed_manifests):
         raise SkillResolutionError("duplicate observed manifest skill_id in binding")
 
@@ -326,9 +372,7 @@ def verify_skill_execution_binding_integrity(
     if binding.content_bound_skill_ids != bound_from_digests:
         raise SkillResolutionError("content_bound_skill_ids mismatch runtime content digests")
 
-    metadata_by_skill_id = {
-        item.logical_skill_id: item for item in binding.observed_runtime_binding_metadata
-    }
+    metadata_by_skill_id = {item.logical_skill_id: item for item in binding.observed_runtime_binding_metadata}
     if len(metadata_by_skill_id) != len(binding.observed_runtime_binding_metadata):
         raise SkillResolutionError("duplicate runtime binding metadata skill_id in binding")
 
@@ -347,6 +391,9 @@ def verify_skill_execution_binding_integrity(
             raise SkillResolutionError(
                 "manifest-observation binding cannot retain runtime binding metadata snapshots",
             )
+        if skill_registry is not None:
+            _verify_observed_manifests_against_catalog(binding, skill_registry)
+            _verify_bridge_pin_coverage(binding)
         return
 
     if binding.registry_content_witness_digests != binding.runtime_content_digests:
@@ -395,6 +442,8 @@ def verify_skill_execution_binding_integrity(
     if skill_registry is not None:
         _verify_registry_content_witness_against_catalog(binding, skill_registry)
 
+    _verify_bridge_pin_coverage(binding)
+
 
 def _build_skill_execution_binding(
     *,
@@ -405,6 +454,8 @@ def _build_skill_execution_binding(
     runtime_content_digests: tuple[tuple[str, str], ...] = (),
     observed_runtime_binding_metadata: tuple[SkillRuntimeBindingMetadata, ...] = (),
     skill_registry: SkillRegistry | None = None,
+    pinned_prompt_instructions: tuple[SkillPromptInstructionPin, ...] = (),
+    pinned_policy_fragments: tuple[SkillPolicyFragmentPin, ...] = (),
 ) -> SkillExecutionBinding:
     pack_skill_ids = frozenset(ref.skill_id for ref in composition.pack.resolved_skills)
     integrity_version, content_bound_skill_ids = _binding_integrity_profile_for_digests(
@@ -444,6 +495,8 @@ def _build_skill_execution_binding(
         binding_integrity_version=integrity_version,
         content_bound_skill_ids=content_bound_skill_ids,
         registry_content_witness_digests=registry_content_witness_digests,
+        pinned_prompt_instructions=pinned_prompt_instructions,
+        pinned_policy_fragments=pinned_policy_fragments,
     )
     verify_skill_execution_binding_integrity(binding, skill_registry=skill_registry)
     return binding
@@ -481,6 +534,8 @@ def bind_resolved_skill_pack(
     skill_registry: SkillRegistry,
     pinning_store: SkillExecutionPinningStore,
     resolved_composition: ResolvedSkillComposition | None = None,
+    prompt_registry: YamlPromptRegistry | None = None,
+    host_policy_bundle: RuntimePolicyBundle | None = None,
 ) -> SkillExecutionBinding:
     """Pin one immutable resolved skill pack for an execution."""
     normalized_tenant = tenant_id.strip()
@@ -497,6 +552,11 @@ def bind_resolved_skill_pack(
         composition.pack,
     )
     runtime_digests = collect_runtime_content_digests(skill_registry, composition.pack)
+    prompt_pins, policy_pins = apply_skill_bridge_at_bind(
+        composition=composition,
+        prompt_registry=prompt_registry,
+        host_policy_bundle=host_policy_bundle,
+    )
     binding = _build_skill_execution_binding(
         tenant_id=normalized_tenant,
         execution_id=execution_id,
@@ -505,6 +565,8 @@ def bind_resolved_skill_pack(
         runtime_content_digests=runtime_digests,
         observed_runtime_binding_metadata=metadata_snapshots,
         skill_registry=skill_registry,
+        pinned_prompt_instructions=prompt_pins,
+        pinned_policy_fragments=policy_pins,
     )
     pinning_store.pin(binding)
     return binding
@@ -528,6 +590,20 @@ def require_bound_skill_pack(
     )
     verify_skill_execution_binding_integrity(binding)
     return binding
+
+
+def resume_skill_execution_bridge(
+    binding: SkillExecutionBinding,
+    *,
+    prompt_registry: YamlPromptRegistry | None,
+    host_policy_bundle: RuntimePolicyBundle | None,
+) -> dict[str, LoadedPrompt]:
+    return verify_skill_bridge_on_resume(
+        binding.pinned_prompt_instructions,
+        binding.pinned_policy_fragments,
+        prompt_registry=prompt_registry,
+        host_policy_bundle=host_policy_bundle,
+    )
 
 
 def recover_skill_execution_binding(
@@ -566,7 +642,35 @@ def recover_bound_skill_pack(
     ).resolved_pack
 
 
-def resolve_bound_skill_pack(
+@dataclass(frozen=True, slots=True)
+class BoundSkillResolution:
+    """Resolved pack plus the verified bodies of its pinned prompt instructions."""
+
+    pack: ResolvedSkillPack
+    prompt_instructions: tuple[str, ...] = ()
+
+
+def _verified_bound_resolution(
+    binding: SkillExecutionBinding,
+    *,
+    prompt_registry: YamlPromptRegistry | None,
+    host_policy_bundle: RuntimePolicyBundle | None,
+) -> BoundSkillResolution:
+    loaded = resume_skill_execution_bridge(
+        binding,
+        prompt_registry=prompt_registry,
+        host_policy_bundle=host_policy_bundle,
+    )
+    instructions: list[str] = []
+    for prompt_id in sorted(loaded):
+        content = loaded[prompt_id].document.locales.get("en")
+        if content is None or not content.system.strip():
+            raise SkillResolutionError(f"pinned skill prompt has no system instruction: {prompt_id}")
+        instructions.append(content.system.strip())
+    return BoundSkillResolution(pack=binding.resolved_pack, prompt_instructions=tuple(instructions))
+
+
+def resolve_bound_skill_execution(
     *,
     tenant_id: str,
     skill_profile: SkillProfile,
@@ -575,13 +679,17 @@ def resolve_bound_skill_pack(
     execution_id: ExecutionId | None = None,
     explicit_binding: SkillExecutionBinding | None = None,
     skill_execution_recovery_required: bool = False,
-) -> ResolvedSkillPack:
+    prompt_registry: YamlPromptRegistry | None = None,
+    host_policy_bundle: RuntimePolicyBundle | None = None,
+) -> BoundSkillResolution:
     """
     Canonical consumer entry — resolve once per execution, then reuse bound pack.
 
     When ``explicit_binding`` is provided it wins over store lookup.
     When ``skill_execution_recovery_required`` is true, missing durable binding
-    fails closed instead of performing a fresh bind.
+    fails closed instead of performing a fresh bind. A stored binding is verified
+    the same way (integrity, catalog content, prompt and policy pins) on both paths.
+    A configured pinning store requires a tenant id.
     """
     active_execution_id = execution_id or peek_active_execution_id()
     if explicit_binding is not None:
@@ -595,22 +703,24 @@ def resolve_bound_skill_pack(
             explicit_binding,
             skill_registry=skill_registry,
         )
-        return explicit_binding.resolved_pack
+        return _verified_bound_resolution(
+            explicit_binding,
+            prompt_registry=prompt_registry,
+            host_policy_bundle=host_policy_bundle,
+        )
 
-    if pinning_store is not None and active_execution_id is not None and tenant_id.strip():
+    if pinning_store is not None and not tenant_id.strip():
+        raise SkillResolutionError("tenant_id must be non-empty when skill execution pinning is configured")
+
+    if pinning_store is not None and active_execution_id is not None:
         if skill_execution_recovery_required:
-            try:
-                return recover_bound_skill_pack(
-                    tenant_id=tenant_id,
-                    execution_id=active_execution_id,
-                    pinning_store=pinning_store,
-                )
-            except SkillExecutionPinningStorageError:
-                raise
-        try:
+            existing = require_bound_skill_pack(
+                tenant_id=tenant_id,
+                execution_id=active_execution_id,
+                pinning_store=pinning_store,
+            )
+        else:
             existing = pinning_store.get(tenant_id=tenant_id, execution_id=active_execution_id)
-        except SkillExecutionPinningStorageError:
-            raise
         if existing is not None:
             _assert_binding_matches_storage_scope(
                 existing,
@@ -621,22 +731,56 @@ def resolve_bound_skill_pack(
                 existing,
                 skill_registry=skill_registry,
             )
-            return existing.resolved_pack
-        binding = bind_resolved_skill_pack(
-            tenant_id=tenant_id,
-            execution_id=active_execution_id,
-            skill_profile=skill_profile,
-            skill_registry=skill_registry,
-            pinning_store=pinning_store,
+        else:
+            existing = bind_resolved_skill_pack(
+                tenant_id=tenant_id,
+                execution_id=active_execution_id,
+                skill_profile=skill_profile,
+                skill_registry=skill_registry,
+                pinning_store=pinning_store,
+                prompt_registry=prompt_registry,
+                host_policy_bundle=host_policy_bundle,
+            )
+        return _verified_bound_resolution(
+            existing,
+            prompt_registry=prompt_registry,
+            host_policy_bundle=host_policy_bundle,
         )
-        return binding.resolved_pack
 
     if skill_execution_recovery_required:
         raise SkillResolutionError(
             "skill execution recovery required but pinning store or execution identity missing",
         )
 
-    return resolve_skill_pack_from_profile(skill_profile, skill_registry=skill_registry)
+    return BoundSkillResolution(
+        pack=resolve_skill_pack_from_profile(skill_profile, skill_registry=skill_registry),
+    )
+
+
+def resolve_bound_skill_pack(
+    *,
+    tenant_id: str,
+    skill_profile: SkillProfile,
+    skill_registry: SkillRegistry,
+    pinning_store: SkillExecutionPinningStore | None,
+    execution_id: ExecutionId | None = None,
+    explicit_binding: SkillExecutionBinding | None = None,
+    skill_execution_recovery_required: bool = False,
+    prompt_registry: YamlPromptRegistry | None = None,
+    host_policy_bundle: RuntimePolicyBundle | None = None,
+) -> ResolvedSkillPack:
+    """Pack-only view of :func:`resolve_bound_skill_execution`."""
+    return resolve_bound_skill_execution(
+        tenant_id=tenant_id,
+        skill_profile=skill_profile,
+        skill_registry=skill_registry,
+        pinning_store=pinning_store,
+        execution_id=execution_id,
+        explicit_binding=explicit_binding,
+        skill_execution_recovery_required=skill_execution_recovery_required,
+        prompt_registry=prompt_registry,
+        host_policy_bundle=host_policy_bundle,
+    ).pack
 
 
 def binding_from_composition(

@@ -21,9 +21,10 @@ from __future__ import annotations
 from enum import IntEnum, StrEnum
 
 import pytest
-
 from intergrax.llm.messages import (
+    STRUCTURED_MODEL_INPUT_REQUIRED_REASON,
     ChatMessage,
+    StructuredModelInputRequiredError,
     append_chat_messages,
     build_model_input_messages_envelope,
     compute_model_facing_messages_hash,
@@ -31,10 +32,7 @@ from intergrax.llm.messages import (
     model_input_messages_from_envelope,
     replace_final_user_message,
     requires_structured_model_input,
-    STRUCTURED_MODEL_INPUT_REQUIRED_REASON,
-    StructuredModelInputRequiredError,
 )
-
 
 pytestmark = pytest.mark.unit
 
@@ -287,59 +285,122 @@ def test_structured_transport_detection() -> None:
     assert requires_structured_model_input(structured) is True
     assert requires_structured_model_input([]) is False
     assert requires_structured_model_input([ChatMessage(role="user", content="final only")]) is False
-    assert requires_structured_model_input(
-        [ChatMessage(role="system", content="[context:task_message:t1] objective"), ChatMessage(role="user", content="final")]
-    ) is False
-    assert requires_structured_model_input(
-        [ChatMessage(role="system", content="[context:task_message:t1] objective")]
-    ) is True
-    assert requires_structured_model_input(
-        [
-            ChatMessage(role="system", content="[context:task_message:t1] objective"),
-            ChatMessage(role="assistant", content="reply"),
-        ]
-    ) is True
-    assert requires_structured_model_input(
-        [
-            ChatMessage(role="assistant", content="reply"),
-            ChatMessage(role="user", content="final"),
-        ]
-    ) is True
-    assert requires_structured_model_input(
-        [
-            ChatMessage(role="system", content="[context:task_message:t1] objective"),
-            ChatMessage(role="user", content="history user"),
-            ChatMessage(role="user", content="final"),
-        ]
-    ) is True
-    assert requires_structured_model_input(
-        [
-            ChatMessage(role="system", content="plain system"),
-            ChatMessage(role="user", content="final"),
-        ]
-    ) is True
-    assert requires_structured_model_input(
-        [
-            ChatMessage(role="system", content="[context:task_message:t1] objective"),
-            ChatMessage(role="user", content="final", name="agent"),
-        ]
-    ) is True
-    assert requires_structured_model_input(
-        [
-            ChatMessage(role="system", content="[context:task_message:t1] objective"),
-            ChatMessage(
-                role="user",
-                content="final",
-                tool_calls=[{"id": "c1", "type": "function", "function": {"name": "x", "arguments": "{}"}}],
-            ),
-        ]
-    ) is True
-    assert requires_structured_model_input(
-        [
-            ChatMessage(role="system", content="[context:task_message:t1] objective"),
-            ChatMessage(role="user", content="final", tool_call_id="c1"),
-        ]
-    ) is True
+    assert (
+        requires_structured_model_input(
+            [
+                ChatMessage(role="system", content="[context:task_message:t1] objective"),
+                ChatMessage(role="user", content="final"),
+            ]
+        )
+        is False
+    )
+    assert (
+        requires_structured_model_input([ChatMessage(role="system", content="[context:task_message:t1] objective")])
+        is True
+    )
+    assert (
+        requires_structured_model_input(
+            [
+                ChatMessage(role="system", content="[context:task_message:t1] objective"),
+                ChatMessage(role="assistant", content="reply"),
+            ]
+        )
+        is True
+    )
+    assert (
+        requires_structured_model_input(
+            [
+                ChatMessage(role="assistant", content="reply"),
+                ChatMessage(role="user", content="final"),
+            ]
+        )
+        is True
+    )
+    assert (
+        requires_structured_model_input(
+            [
+                ChatMessage(role="system", content="[context:task_message:t1] objective"),
+                ChatMessage(role="user", content="history user"),
+                ChatMessage(role="user", content="final"),
+            ]
+        )
+        is True
+    )
+    assert (
+        requires_structured_model_input(
+            [
+                ChatMessage(role="system", content="plain system"),
+                ChatMessage(role="user", content="final"),
+            ]
+        )
+        is True
+    )
+    assert (
+        requires_structured_model_input(
+            [
+                ChatMessage(role="system", content="[context:task_message:t1] objective"),
+                ChatMessage(role="user", content="final", name="agent"),
+            ]
+        )
+        is True
+    )
+    assert (
+        requires_structured_model_input(
+            [
+                ChatMessage(role="system", content="[context:task_message:t1] objective"),
+                ChatMessage(
+                    role="user",
+                    content="final",
+                    tool_calls=[{"id": "c1", "type": "function", "function": {"name": "x", "arguments": "{}"}}],
+                ),
+            ]
+        )
+        is True
+    )
+    assert (
+        requires_structured_model_input(
+            [
+                ChatMessage(role="system", content="[context:task_message:t1] objective"),
+                ChatMessage(role="user", content="final", tool_call_id="c1"),
+            ]
+        )
+        is True
+    )
+    # A1-1: a preceding user context block is flattenable, like the system one.
+    assert (
+        requires_structured_model_input(
+            [ChatMessage(role="user", content="[context:rag:r1] evidence"), ChatMessage(role="user", content="final")]
+        )
+        is False
+    )
+    assert (
+        requires_structured_model_input(
+            [
+                ChatMessage(role="system", content="[context:system_instructions:s1] rules"),
+                ChatMessage(role="user", content="[context:rag:r1] evidence"),
+                ChatMessage(role="user", content="final"),
+            ]
+        )
+        is False
+    )
+    assert (
+        requires_structured_model_input(
+            [
+                ChatMessage(role="user", content="[context:rag:r1] evidence", name="agent"),
+                ChatMessage(role="user", content="final"),
+            ]
+        )
+        is True
+    )
+    assert (
+        requires_structured_model_input(
+            [
+                ChatMessage(role="assistant", content="[context:rag:r1] evidence"),
+                ChatMessage(role="user", content="final"),
+            ]
+        )
+        is True
+    )
     assert StructuredModelInputRequiredError().reason == STRUCTURED_MODEL_INPUT_REQUIRED_REASON
 
 
@@ -408,7 +469,10 @@ class _PriorityIntEnum(IntEnum):
     ("mutator", "match"),
     [
         (lambda envelope: {**envelope, "extra_key": "x"}, "invalid model input envelope keys"),
-        (lambda envelope: {k: v for k, v in envelope.items() if k != "messages_hash"}, "invalid model input envelope keys"),
+        (
+            lambda envelope: {k: v for k, v in envelope.items() if k != "messages_hash"},
+            "invalid model input envelope keys",
+        ),
         (
             lambda envelope: {
                 **envelope,
@@ -687,9 +751,7 @@ def test_build_model_input_messages_envelope_rejects_invalid_entry_id_container(
     ],
 )
 def test_model_input_envelope_parser_rejects_malformed_role(role: object) -> None:
-    envelope = build_model_input_messages_envelope(
-        [ChatMessage(role="user", content="x", entry_id="id-1")]
-    )
+    envelope = build_model_input_messages_envelope([ChatMessage(role="user", content="x", entry_id="id-1")])
     rows = envelope["messages"]
     assert isinstance(rows, list)
     first_row = rows[0]
@@ -707,9 +769,7 @@ class _ModelInputVersion(StrEnum):
 
 
 def test_model_input_envelope_parser_rejects_str_enum_schema_version() -> None:
-    envelope = build_model_input_messages_envelope(
-        [ChatMessage(role="user", content="x", entry_id="id-1")]
-    )
+    envelope = build_model_input_messages_envelope([ChatMessage(role="user", content="x", entry_id="id-1")])
     envelope["schema_version"] = _ModelInputVersion.V1
     with pytest.raises(ValueError, match="invalid model input envelope schema_version"):
         model_input_messages_from_envelope(envelope)
@@ -726,9 +786,7 @@ def test_model_input_envelope_parser_rejects_str_enum_schema_version() -> None:
 def test_model_input_envelope_parser_rejects_malformed_schema_version(
     schema_version: object,
 ) -> None:
-    envelope = build_model_input_messages_envelope(
-        [ChatMessage(role="user", content="x", entry_id="id-1")]
-    )
+    envelope = build_model_input_messages_envelope([ChatMessage(role="user", content="x", entry_id="id-1")])
     envelope["schema_version"] = schema_version
     with pytest.raises(ValueError, match="invalid model input envelope schema_version"):
         model_input_messages_from_envelope(envelope)

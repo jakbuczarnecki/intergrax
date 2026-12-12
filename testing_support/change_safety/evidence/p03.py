@@ -82,7 +82,7 @@ def sha256_hex(data: bytes) -> str:
 
 
 def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[bytes]:
-    return subprocess.run(["git", *args], cwd=repo, capture_output=True, check=False)
+    return subprocess.run(["git", "-c", "core.longpaths=true", *args], cwd=repo, capture_output=True, check=False)
 
 
 def head_sha(repo: Path) -> str:

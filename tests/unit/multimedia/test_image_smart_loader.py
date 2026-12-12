@@ -1,14 +1,14 @@
 from __future__ import annotations
 
-import sys
-from types import ModuleType, SimpleNamespace
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-
-from intergrax.llm_adapters.providers.ollama_adapter import LangChainOllamaAdapter
-from intergrax.llm_adapters.providers.native_ollama_adapter import NativeOllamaAdapter
+from intergrax.llm_adapters.contracts.image_captioning import ImageCaption
 from intergrax.llm_adapters.contracts.llm_provider import LLMProvider
+from intergrax.llm_adapters.providers import ollama_vision
+from intergrax.llm_adapters.providers.native_ollama_adapter import NativeOllamaAdapter
+from intergrax.llm_adapters.providers.ollama_adapter import LangChainOllamaAdapter
 from intergrax.multimedia import image_smart_loader
 from intergrax.multimedia.image_smart_loader import ImageSmartLoader
 
@@ -39,9 +39,7 @@ def _load_caption(monkeypatch, tmp_path, adapter, image_fixture):
     image_path = tmp_path / "sample.png"
     image_path.write_bytes(b"not-read")
     caption_call = Mock(return_value="caption")
-    images_loader = ModuleType("intergrax.multimedia.images_loader")
-    images_loader.transcribe_image = caption_call
-    monkeypatch.setitem(sys.modules, "intergrax.multimedia.images_loader", images_loader)
+    monkeypatch.setattr(ollama_vision, "chat_with_image", caption_call)
 
     document = ImageSmartLoader(
         str(image_path),
@@ -52,9 +50,7 @@ def _load_caption(monkeypatch, tmp_path, adapter, image_fixture):
     return document, caption_call
 
 
-def test_ollama_explicit_model_is_used_for_runtime_and_metadata(
-    monkeypatch, tmp_path, image_fixture
-):
+def test_ollama_explicit_model_is_used_for_runtime_and_metadata(monkeypatch, tmp_path, image_fixture):
     document, caption_call = _load_caption(
         monkeypatch,
         tmp_path,
@@ -66,9 +62,7 @@ def test_ollama_explicit_model_is_used_for_runtime_and_metadata(
     assert document.metadata["caption_model_inferred"] == "vision-custom:7b"
 
 
-def test_native_ollama_provider_uses_public_model_for_vision_bridge(
-    monkeypatch, tmp_path, image_fixture
-):
+def test_native_ollama_provider_uses_public_model_for_vision_bridge(monkeypatch, tmp_path, image_fixture):
     adapter = object.__new__(NativeOllamaAdapter)
     adapter.provider = LLMProvider.OLLAMA
     adapter.model = "native-vision:7b"
@@ -86,9 +80,7 @@ def test_native_ollama_provider_uses_public_model_for_vision_bridge(
     assert document.metadata["caption_model_inferred"] == "native-vision:7b"
 
 
-def test_ollama_missing_model_uses_vision_fallback_for_runtime_and_metadata(
-    monkeypatch, tmp_path, image_fixture
-):
+def test_ollama_missing_model_uses_vision_fallback_for_runtime_and_metadata(monkeypatch, tmp_path, image_fixture):
     document, caption_call = _load_caption(
         monkeypatch,
         tmp_path,
@@ -100,10 +92,8 @@ def test_ollama_missing_model_uses_vision_fallback_for_runtime_and_metadata(
     assert document.metadata["caption_model_inferred"] == "llava-llama3:latest"
 
 
-def test_non_ollama_caption_adapter_has_no_ollama_provenance(
-    monkeypatch, tmp_path, image_fixture
-):
-    adapter = SimpleNamespace(describe_image=Mock(return_value="native caption"))
+def test_non_ollama_caption_adapter_has_no_ollama_provenance(monkeypatch, tmp_path, image_fixture):
+    adapter = SimpleNamespace(describe_image=Mock(return_value=ImageCaption("native caption")))
 
     document, caption_call = _load_caption(monkeypatch, tmp_path, adapter, image_fixture)
 
@@ -123,3 +113,19 @@ def test_ocr_only_has_no_caption_model_provenance(monkeypatch, tmp_path, image_f
     ).load()[0]
 
     assert document.metadata["caption_model_inferred"] is None
+
+
+def test_wrapped_ollama_adapter_keeps_captioning(monkeypatch, tmp_path, image_fixture):
+    wrapper = SimpleNamespace(wrapped_adapter=_ollama_adapter("wrapped-vision:7b"))
+
+    document, caption_call = _load_caption(monkeypatch, tmp_path, wrapper, image_fixture)
+
+    assert caption_call.call_args.kwargs["model"] == "wrapped-vision:7b"
+    assert document.metadata["caption_model_inferred"] == "wrapped-vision:7b"
+
+
+def test_adapter_without_the_captioning_contract_is_refused(monkeypatch, tmp_path, image_fixture):
+    adapter = SimpleNamespace(provider=LLMProvider.OLLAMA, model="duck:7b")
+
+    with pytest.raises(ValueError, match="ImageCaptioningAdapter"):
+        _load_caption(monkeypatch, tmp_path, adapter, image_fixture)

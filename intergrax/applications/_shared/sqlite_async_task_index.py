@@ -7,9 +7,11 @@ from __future__ import annotations
 import asyncio
 import json
 import sqlite3
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 from intergrax.applications._shared.async_task_dispatch import AsyncTaskHandle
+from intergrax.runtime.interactions.task_executor import TaskExecutor
 from intergrax.runtime.task.task import Task, TaskResult
 from intergrax.runtime.task.unified_task_runner import UnifiedTaskRunner
 
@@ -43,6 +45,7 @@ class SqliteAsyncTaskIndex:
             "task_id": handle.task_id,
             "status": handle.status,
             "error": handle.error,
+            "tenant_id": handle.tenant_id,
             "state": handle.result.state.value if handle.result else None,
         }
         with self._connect() as conn:
@@ -71,23 +74,31 @@ class SqliteAsyncTaskIndex:
             task_id=task_id,
             status=status,
             error=payload.get("error"),
+            tenant_id=payload.get("tenant_id"),
         )
 
     async def enqueue(self, runner: UnifiedTaskRunner, task: Task) -> AsyncTaskHandle:
+        return self._start(runner.run_task, task)
+
+    async def enqueue_task_executor(self, executor: TaskExecutor, task: Task) -> AsyncTaskHandle:
+        return self._start(executor.execute, task)
+
+    def _start(self, run: Callable[[Task], Awaitable[TaskResult]], task: Task) -> AsyncTaskHandle:
         task_id = task.task_id
-        handle = AsyncTaskHandle(task_id=task_id, status="pending")
+        handle = AsyncTaskHandle(task_id=task_id, status="pending", tenant_id=task.tenant_id)
         self._persist(handle)
 
         async def _run() -> TaskResult:
-            running = AsyncTaskHandle(task_id=task_id, status="running")
+            running = AsyncTaskHandle(task_id=task_id, status="running", tenant_id=task.tenant_id)
             self._persist(running)
             try:
-                result = await runner.run_task(task)
+                result = await run(task)
             except Exception as exc:
                 failed = AsyncTaskHandle(
                     task_id=task_id,
                     status="failed",
                     error=f"{exc.__class__.__name__}: {exc}",
+                    tenant_id=task.tenant_id,
                 )
                 self._persist(failed)
                 raise
@@ -95,6 +106,7 @@ class SqliteAsyncTaskIndex:
                 task_id=task_id,
                 status=result.state.value,
                 result=result,
+                tenant_id=task.tenant_id,
             )
             self._persist(completed)
             return result

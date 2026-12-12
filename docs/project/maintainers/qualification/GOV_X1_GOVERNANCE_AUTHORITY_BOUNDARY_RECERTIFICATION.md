@@ -1,5 +1,7 @@
 # GOV-X1 — Governance Authority Boundary Recertification (parent reconciliation)
 
+> **Status owner note (ECS-S3-05, EQOA-A2-007):** the stage status is owned by the `GOV-X1` row of the [completion roadmap](../plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md): `[x] CLOSED` @ `27af801bec916165dab85019c07cf43d18e18551`. Status lines below that read `CURRENT`, `READY FOR AUDIT`, `BLOCKED` or similar are the historical state at submission and are superseded. This note repeats no independence claim and changes no status.
+
 **Task:** GOV-X1-FINAL (parent reconciliation only — no production implementation)  
 **START_HEAD:** `df0855e724430a3b4e58f757ec14ddcac4164d29`  
 **Canonical tracker:** [`PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md`](../plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md)  

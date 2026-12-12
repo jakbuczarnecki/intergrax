@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import time
+from contextvars import ContextVar
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -28,6 +30,7 @@ from intergrax.contracts.diagnostics.terminal_execution_diagnostic_port import (
     TerminalExecutionDiagnosticPort,
     TerminalExecutionDiagnosticRequest,
 )
+from intergrax.contracts.executed_step_collector import bind_step_collector
 from intergrax.contracts.execution_bound_declarative_tool_invocation import (
     ExecutionBoundDeclarativeToolInvoker,
 )
@@ -53,7 +56,9 @@ from intergrax.contracts.execution_terminal import (
 )
 from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.contracts.orchestration_enums import MergeStrategy
+from intergrax.contracts.runtime_cost import aggregate_execution_metrics
 from intergrax.contracts.runtime_event_metric import RuntimeEventMetricScope
+from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.adaptive.signal_collector import SignalCollector
 from intergrax.runtime.adaptive.signal_emission import record_task_outcome_signal
@@ -117,6 +122,12 @@ from intergrax.runtime.governance.active_execution_authority import (
 )
 from intergrax.runtime.governance.governance_evidence_recorder import (
     GovernanceEvidenceRecorder,
+)
+from intergrax.runtime.governance.post_run_governance_binding import (
+    PostRunGovernanceBinding,
+    is_resumed_invocation,
+    refused_follow_on_task_result,
+    withhold_task_result_output,
 )
 from intergrax.runtime.governance.service import GovernanceService
 from intergrax.runtime.hooks.hook_point import HookPoint
@@ -191,10 +202,12 @@ from intergrax.runtime.nexus.tracing.persistence_models import (
 from intergrax.runtime.nexus.uaep import UAEPExecutor
 from intergrax.runtime.nexus.validation.validation_engine import NexusValidationEngine
 from intergrax.runtime.policy.policy_engine import PolicyEngine, coerce_policy_engine
+from intergrax.runtime.policy.runtime_policy_engine import RuntimePolicyEngine
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.sandbox.manager import SandboxSessionManager
 from intergrax.runtime.task.task import Task, TaskResult
 from intergrax.runtime.task.task_lifecycle import TaskLifecycle
+from intergrax.runtime.task.task_state import TaskState
 from intergrax.runtime.task.task_trace import (
     PersistingTaskTraceEmitter,
     TaskTraceEmitter,
@@ -218,6 +231,10 @@ if TYPE_CHECKING:
 
 class ProductionContextCompositionError(RuntimeError):
     """A production_mode NexusLoop was composed without a context engine or an LLM adapter."""
+
+
+# Wall-clock start of the task being handled, scoped to its async context.
+_RUN_STARTED_AT: ContextVar[float | None] = ContextVar("nexus_run_started_at", default=None)
 
 
 class NexusLoop:
@@ -248,6 +265,7 @@ class NexusLoop:
         event_bus: RuntimeEventBus | None = None,
         retry_policy: RetryPolicy | None = None,
         policy_engine: PolicyEngine | None = None,
+        runtime_policy_bundle: ImmutableRuntimePolicyBundle | None = None,
         interrupt_handler: ExecutionInterruptHandler | None = None,
         shadow_manager: ShadowWorkspaceManager | None = None,
         sandbox_manager: SandboxSessionManager | None = None,
@@ -275,6 +293,7 @@ class NexusLoop:
         denied_planner_model_ids: tuple[str, ...] = (),
         planner_model_id: str | None = None,
         governance_service: GovernanceService | None = None,
+        post_run_governance: PostRunGovernanceBinding | None = None,
         governance_evidence_recorder: GovernanceEvidenceRecorder | None = None,
         terminal_diagnostic_trigger: TerminalExecutionDiagnosticPort | None = None,
         authority_policy: ExecutionAuthorityPolicy | None = None,
@@ -320,8 +339,17 @@ class NexusLoop:
             )
         self._human_hooks = HumanApprovalHookCoordinator(self._middleware)
         self._lifecycle_hooks = NexusLifecycleHookCoordinator(self._middleware)
-        self._policy_engine = coerce_policy_engine(policy_engine)
+        if policy_engine is not None and runtime_policy_bundle is not None:
+            raise ValueError("configure policy_engine or runtime_policy_bundle, not both")
+        self._policy_engine = coerce_policy_engine(
+            policy_engine
+            if runtime_policy_bundle is None
+            else RuntimePolicyEngine(admitted_policy_bundle=runtime_policy_bundle),
+        )
+        if governance_service is not None and post_run_governance is not None:
+            raise ValueError("configure governance_service or post_run_governance, not both")
         self._governance_service = governance_service
+        self._post_run_governance = post_run_governance
         self._governance_evidence_recorder = governance_evidence_recorder
         self._terminal_diagnostic_trigger = terminal_diagnostic_trigger
         self._interrupt_handler = interrupt_handler or ExecutionInterruptHandler(
@@ -384,13 +412,14 @@ class NexusLoop:
             ),
         )
         self._classifier = classifier or ClassifyingTaskClassifier(registry)
-        self._planner = planner or TaskPlanner()
+        self._planner = planner or TaskPlanner(production_mode=production_mode)
         self._validation_engine = validation_engine or NexusValidationEngine()
         resolved_retry_policy = retry_policy or RetryPolicy()
         self._retry_engine = retry_engine or RetryEngine(
             registry,
             policy=resolved_retry_policy,
             middleware=self._middleware,
+            production_mode=production_mode,
         )
         self._router = AgentRouter(
             registry,
@@ -609,6 +638,14 @@ class NexusLoop:
         return self._registry
 
     @property
+    def post_run_governance(self) -> PostRunGovernanceBinding | None:
+        return self._post_run_governance
+
+    @property
+    def governance_evidence_recorder(self) -> GovernanceEvidenceRecorder | None:
+        return self._governance_evidence_recorder
+
+    @property
     def agent_engine(self) -> AgentEngine:
         return self._engine
 
@@ -721,7 +758,7 @@ class NexusLoop:
     def _resolve_authoritative_decision_exposure(
         self,
         task: Task,
-    ) -> AuthoritativeDecisionExposure[object] | None:
+    ) -> AuthoritativeDecisionExposure[AgentExecutionResult] | None:
         from intergrax.runtime.nexus.orchestration.nexus_decision_exposure import (
             resolve_authoritative_decision_exposure_for_task,
         )
@@ -847,10 +884,19 @@ class NexusLoop:
             resolved_run_id,
         )
         try:
-            result = await self._handle_task_impl(
-                task,
-                runtime_event_metric_scope=metric_scope,
+            refusal = (
+                None
+                if self._post_run_governance is None
+                else self._post_run_governance.follow_on_refusal(task, run_id=resolved_run_id)
             )
+            if refusal is not None:
+                result = refused_follow_on_task_result(task, run_id=resolved_run_id, refusal=refusal)
+            else:
+                with bind_step_collector(resumed=is_resumed_invocation(task)):
+                    result = await self._handle_task_impl(
+                        task,
+                        runtime_event_metric_scope=metric_scope,
+                    )
             return apply_runtime_events_metric_to_task_result(
                 result,
                 metric_scope.count(),
@@ -868,6 +914,7 @@ class NexusLoop:
         lifecycle, trace_emitter = self._resolve_lifecycle(task)
         self._trace_emitter = trace_emitter
         self._begin_decision_exposure_session()
+        started_token = _RUN_STARTED_AT.set(time.time())
         try:
             return await self._handle_task_impl_with_exposure_session(
                 task,
@@ -876,6 +923,7 @@ class NexusLoop:
                 runtime_event_metric_scope=runtime_event_metric_scope,
             )
         finally:
+            _RUN_STARTED_AT.reset(started_token)
             self._clear_decision_exposure_session()
 
     async def _handle_task_impl_with_exposure_session(
@@ -970,10 +1018,15 @@ class NexusLoop:
                 phase=ExecutionPhase.COMPLETION,
                 error=exc,
             )
+            refusal = self._apply_post_run_governance(
+                task, answer=answer, trace_emitter=trace_emitter, executions=executions
+            )
+            if refusal is not None:
+                answer = ""
             resolution = self._commit_durable_terminal_authority(task)
             if resolution.should_publish_terminal_event:
                 await self._publish_terminal_runtime_event(task)
-            return self._build_result(
+            blocked = self._build_result(
                 task,
                 trace_emitter,
                 answer=answer,
@@ -984,6 +1037,7 @@ class NexusLoop:
                 graph_id=graph_id,
                 runtime_event_metric_scope=runtime_event_metric_scope,
             )
+            return blocked if refusal is None else withhold_task_result_output(blocked, refusal)
 
         from intergrax.runtime.policy.pre_output_policy_bridge import (
             apply_pre_output_policy,
@@ -996,6 +1050,12 @@ class NexusLoop:
             governance_evidence_recorder=self._governance_evidence_recorder,
         )
 
+        failure = self._apply_post_run_governance(
+            task, answer=answer, trace_emitter=trace_emitter, executions=executions
+        )
+        if failure is not None:
+            validation = ValidationResult(valid=False, errors=[failure])
+            answer = ""
         resolution = self._commit_durable_terminal_authority(task)
         if resolution.should_publish_terminal_event:
             await self._publish_terminal_runtime_event(task)
@@ -1010,6 +1070,8 @@ class NexusLoop:
             graph_id=graph_id,
             runtime_event_metric_scope=runtime_event_metric_scope,
         )
+        if failure is not None:
+            result = withhold_task_result_output(result, failure)
         try:
             await self._lifecycle_hooks.after(
                 HookPoint.AFTER_FINALIZATION,
@@ -1041,6 +1103,42 @@ class NexusLoop:
             governance_evidence_recorder=self._governance_evidence_recorder,
         )
         return result
+
+    def _apply_post_run_governance(
+        self,
+        task: Task,
+        *,
+        answer: str | None,
+        trace_emitter: TaskTraceEmitter,
+        executions: list[AgentExecutionResult],
+    ) -> str | None:
+        """Fail a terminal task before it is committed when the bound verdict is not a pass."""
+        if self._post_run_governance is None or terminal_outcome_from_task_state(task.state) is None:
+            return None
+        run_id, _ = require_active_execution_identity()
+
+        def _record_run_trace() -> int:
+            if not isinstance(trace_emitter, PersistingTaskTraceEmitter):
+                return 0
+            recorded_steps = trace_emitter.record_executed_steps(task)
+            # Evaluation reads the finalized run; the later trace finalize replaces this row.
+            metrics = aggregate_execution_metrics(executions)
+            trace_emitter.finalize(duration_ms=metrics.duration_ms, llm_usage=metrics.as_llm_usage())
+            return recorded_steps
+
+        failure = self._post_run_governance.failure_reason(
+            record_run_trace=_record_run_trace,
+            tenant_id=task.tenant_id,
+            run_id=run_id,
+            agent_id=task.agent_id or "",
+            started_at=_RUN_STARTED_AT.get() or time.time(),
+            status=task.state.value,
+            final_answer=answer,
+            governance_evidence_recorder=self._governance_evidence_recorder,
+        )
+        if failure is not None:
+            task.state = TaskState.FAILED
+        return failure
 
     def _maybe_record_multi_agent_evaluation(
         self,
@@ -1078,7 +1176,7 @@ class NexusLoop:
     def _resolve_authoritative_decision_exposure_for_build(
         self,
         task: Task,
-    ) -> AuthoritativeDecisionExposure[object] | None:
+    ) -> AuthoritativeDecisionExposure[AgentExecutionResult] | None:
         return self._resolve_authoritative_decision_exposure(task)
 
     def _build_result(
@@ -1112,7 +1210,23 @@ class NexusLoop:
             authoritative_decision_exposure=exposure,
             runtime_events_count=runtime_event_metric_scope.count(),
         )
-        return result
+        return self._with_decision_revision_records(result)
+
+    def _with_decision_revision_records(self, result: TaskResult) -> TaskResult:
+        from intergrax.runtime.nexus.orchestration.nexus_decision_exposure import (
+            DECISION_REVISION_RECORDS_METADATA_KEY,
+            NexusDecisionExposureRunSession,
+            graph_final_decision_records,
+        )
+
+        session = self._decision_exposure_session
+        if type(session) is not NexusDecisionExposureRunSession or not session.graph_final_flow_results:
+            return result
+        metadata = {
+            **result.metadata,
+            DECISION_REVISION_RECORDS_METADATA_KEY: graph_final_decision_records(session),
+        }
+        return result.model_copy(update={"metadata": metadata})
 
     async def _maybe_restore_long_running(self, task: Task) -> None:
         active_run_id, _ = require_active_execution_identity()

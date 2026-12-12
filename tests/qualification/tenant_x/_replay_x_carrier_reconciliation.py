@@ -12,10 +12,14 @@ from tests.qualification.tenant_x._inventory import raw_discovery_candidates
 
 TENANT_X_FINAL_IMMUTABLE_CARRIER_TOTAL: Final[int] = 800
 # Re-pinned once by T-IGX-041-I (PDC-X P7): 800 + 19 (REPLAY_DELTA_CLASS_FIELD_SURFACE_IDS)
-# + 23 (REPLAY_P7_ADDED_CLASSIFICATION) - 3 (REPLAY_P7_REMOVED_SURFACE_IDS). Was 819.
+# + 33 (REPLAY_P7_ADDED_CLASSIFICATION) - 3 (REPLAY_P7_REMOVED_SURFACE_IDS). Was 819.
 # Re-pinned T-IGX-051-A Part I @ W3 (PT-WF E4): +2 experiment registry carriers -> 839.
-TENANT_X_REPLAY_HEAD_CARRIER_TOTAL: Final[int] = 839
-# Net delta of the pin against TENANT-X-FINAL: 19 classified at ROADMAP-REPLAY-X plus the P7 net (+20).
+# Re-pinned T-IGX-051-A amendment E1 (RWD19-01 (a)): +10 ADAS carriers of T-IGX-093-A/D -> 849.
+# Re-pinned AFS-W3-18: +26 carriers (24 ADAS, AsyncTaskHandle, RuntimeEventView) -> 875.
+# Re-pinned AFS-W3-18 (KR-37): +4 provider-invocation and delegated-execution carriers -> 880.
+# Re-pinned AFS-W3-18 (delegated correlation): +1 query carrier -> 881.
+TENANT_X_REPLAY_HEAD_CARRIER_TOTAL: Final[int] = 881
+# Net delta of the pin against TENANT-X-FINAL: 19 classified at ROADMAP-REPLAY-X plus the P7 net (+56).
 TENANT_X_REPLAY_CARRIER_DELTA: Final[int] = TENANT_X_REPLAY_HEAD_CARRIER_TOTAL - TENANT_X_FINAL_IMMUTABLE_CARRIER_TOTAL
 
 # Surfaces introduced after TENANT-X-FINAL evidence @ 5ccb72f… (prod-effective tenant_id carriers).
@@ -155,6 +159,184 @@ REPLAY_P7_ADDED_CLASSIFICATION: Final[Mapping[str, tuple[str, str]]] = {
         _S,
         "Required tenant on experiment registration; foreign metadata tenant must match harness binding (PT-WF E4).",
     ),
+    "intergrax/runtime/adaptive/agent_design_search/contracts.py::AdasOperationalEnvelope" + _SUFFIX: (
+        _S,
+        "Required, validated tenant of the operational envelope; objective, search run and candidate record "
+        "reject an envelope of another tenant, and archive reads check it.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/contracts.py::AgentDesignObjective" + _SUFFIX: (
+        _S,
+        "Owning tenant of a design objective; must equal the envelope tenant.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/contracts.py::AgentDesignSearchRun" + _SUFFIX: (
+        _S,
+        "Owning tenant of a search run; envelope tenant and workspace must match.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/contracts.py::AgentCandidateDraft" + _SUFFIX: (
+        _S,
+        "Required owning tenant of a candidate before it is archived.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/contracts.py::AgentCandidateRecord" + _SUFFIX: (
+        _S,
+        "Owning tenant of an archived candidate; archive read scope, parent lineage and stop evidence are "
+        "checked against it.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/contracts.py::AgentCandidateEvidenceBundle" + _SUFFIX: (
+        _S,
+        "Owning tenant of an evidence bundle; records and the archive scope must match it.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/contracts.py::AdasW1LabStopEvidence" + _SUFFIX: (
+        _S,
+        'Tenant of terminal stop evidence; a mismatch with the candidate record raises "stop evidence scope mismatch".',
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/contracts.py::AdasW1SelectionAccountingEvidence" + _SUFFIX: (
+        _S,
+        'Tenant of the frozen selection accounting; checked against the candidate record ("accounting '
+        'evidence scope mismatch").',
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/contracts.py::AdasW1BaselineRetentionProvenance" + _SUFFIX: (
+        _S,
+        'Tenant of baseline evaluation provenance; checked against the record ("baseline provenance scope mismatch").',
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/experiment_bridge.py::AdasRootExecutionRequest" + _SUFFIX: (
+        _S,
+        "Required tenant of the governed root execution request issued by the search controller. This "
+        "dataclass has no validator of its own. The search controller fills it from objective.tenant_id "
+        "(search_controller.py:71, :112-113, :212-213) and passes that value as authoritative_tenant_id to "
+        "the static gate (:77, :167), which rejects a foreign baseline record or draft (static_gate.py:73, "
+        ":130); the controller stops on a failed baseline check (:81) and handles a failed draft gate at "
+        ":169. The controller has no tenant comparison of its own.",
+    ),
+    "intergrax/applications/_shared/async_task_dispatch.py::AsyncTaskHandle" + _SUFFIX: (
+        _S,
+        "Optional (None allowed) tenant of an async task handle; the status route compares it with the caller.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/archive.py::AgentCandidateDeploymentState" + _SUFFIX: (
+        _S,
+        "Tenant of a candidate deployment state record in the ADAS archive; bound to the archive scope.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/blinded_comparison.py::BlindedSubmission" + _SUFFIX: (
+        _S,
+        "Tenant of a blinded comparison submission; part of the comparison scope.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/candidate_selection.py::SelectionDecision" + _SUFFIX: (
+        _S,
+        "Tenant of a candidate selection decision; part of the selection record scope.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/composition.py::W2CompositeCandidate" + _SUFFIX: (
+        _S,
+        "Tenant of a composite candidate; bound to the composing objective.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/consumer_contracts.py::IntelligenceEvidenceMap" + _SUFFIX: (
+        _S,
+        "Tenant of the intelligence evidence map handed to a consumer; scope of the evidence.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/consumer_contracts.py::ScenarioDesignAdvice" + _SUFFIX: (
+        _S,
+        "Tenant of a scenario design advice record; scope of the advice.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/consumer_contracts.py::ScenarioDesignRequest" + _SUFFIX: (
+        _S,
+        "Required tenant of a scenario design request.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/consumer_contracts.py::W7EvidenceReference" + _SUFFIX: (
+        _S,
+        "Tenant of a W7 evidence reference; scope of the referenced evidence.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/contracts.py::AdasDomainBinding" + _SUFFIX: (
+        _S,
+        "Tenant of the ADAS domain binding; isolation input of the domain scope.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/contracts.py::W2AgentCandidateDraft" + _SUFFIX: (
+        _S,
+        "Tenant of a candidate draft; checked against the objective tenant by the static gate.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/contracts.py::W2AgentDesignObjective" + _SUFFIX: (
+        _S,
+        "Owning tenant of the design objective; the authoritative tenant of the search.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/events.py::AgentDesignEvent" + _SUFFIX: (
+        _S,
+        "Tenant stamped on an agent design event so the event cannot establish truth for another tenant (FRZ-TEN-07).",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/experience_contracts.py::AdasExperienceReference" + _SUFFIX: (
+        _S,
+        "Tenant of an experience reference; scope of the stored experience.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/experience_memory.py::ExperienceQuery" + _SUFFIX: (
+        _S,
+        "Tenant of an experience query; the memory lookup is scoped to it.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/experiment_budget.py::AdasExperimentScope" + _SUFFIX: (
+        _S,
+        "Tenant of the experiment budget scope.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/hooks.py::AgentDesignContext" + _SUFFIX: (
+        _S,
+        "Tenant of the hook context passed to design hooks.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/promotion_contracts.py::AgentCandidatePromotionRequest" + _SUFFIX: (
+        _S,
+        "Required tenant of a promotion request.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/promotion_contracts.py::PromotionApproval" + _SUFFIX: (
+        _S,
+        "Tenant of a promotion approval; checked against the request.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/promotion_contracts.py::PromotionEvidenceAttestation" + _SUFFIX: (
+        _S,
+        "Tenant of a promotion evidence attestation; checked against the request.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/promotion_owner_adapters.py::_Bound" + _SUFFIX: (
+        _S,
+        "Tenant of the bound owner adapter scope (tenant, workspace, candidate).",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/promotion_registration.py::AgentActiveRegistration" + _SUFFIX: (
+        _S,
+        "Tenant of an active agent registration; scope of the registered candidate.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/promotion_rollback_monitor.py::ActivationHealthSignal" + _SUFFIX: (
+        _S,
+        "Tenant of an activation health signal; the rollback monitor is scoped to it.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/search_controller.py::AdasAdmissionContext" + _SUFFIX: (
+        _S,
+        "Tenant of the admission context of a search run.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/w2_store.py::W2SearchResult" + _SUFFIX: (
+        _S,
+        "Tenant of a stored search result; the store is scoped to it.",
+    ),
+    "intergrax/runtime/events/transport_read.py::RuntimeEventView" + _SUFFIX: (
+        _S,
+        "Optional (None allowed) tenant of a persisted runtime event as the debug API returns it (FRZ-TEN-07).",
+    ),
+    "intergrax/contracts/delegated_execution_provider.py::DelegatedExecutionContext" + _SUFFIX: (
+        _S,
+        "Required tenant of the admitted delegated child context; stamped on provider invocation evidence "
+        "(FRZ-TEN-10).",
+    ),
+    "intergrax/contracts/provider_invocation.py::ProviderInvocation" + _SUFFIX: (
+        _S,
+        "Required tenant of a provider invocation record; store reads are scoped to it (FRZ-TEN-10).",
+    ),
+    "intergrax/contracts/provider_invocation.py::ProviderInvocationOutcome" + _SUFFIX: (
+        _S,
+        "Required tenant of a provider outcome; must equal the invocation tenant (FRZ-TEN-10).",
+    ),
+    "intergrax/runtime/execution/delegated_execution/service.py::DelegatedExecutionWorkUnit" + _SUFFIX: (
+        _S,
+        "Required tenant of an admitted delegated work unit; projected into the child context.",
+    ),
+    "intergrax/runtime/governance/orchestration_consequential_effect_reliability_boundary.py::"
+    "ProviderInvocationOrchestrationConsequentialEffectReliabilityBoundary" + _SUFFIX: (
+        _S,
+        "Required tenant of the reliability boundary; stamped on its invocations and outcomes (FRZ-TEN-10).",
+    ),
+    "intergrax/contracts/delegated_execution_query.py::DelegatedInvocationCorrelationQuery" + _SUFFIX: (
+        _S,
+        "Required tenant of a delegated correlation query; matches and cursors are scoped to it (FRZ-TEN-10).",
+    ),
 }
 
 # Surfaces of the 819-pin that no longer exist: B-D8 (92ee26bf3) removed the tenant field from these
@@ -167,9 +349,9 @@ REPLAY_P7_REMOVED_SURFACE_IDS: Final[frozenset[str]] = frozenset(
     }
 )
 
-# SHA-256 (replay_class_field_ids_sha256) of all 839 class-field surface ids at the T-IGX-051-A Part I re-pin.
+# SHA-256 (replay_class_field_ids_sha256) of all 881 class-field surface ids at the delegated-correlation re-pin.
 # A swap that keeps the count (one carrier removed, another added) changes it.
-TENANT_X_REPLAY_CLASS_FIELD_IDS_SHA256: Final[str] = "ddc15b9bb263c72a07e9e898bd14be03037532834fffaa5ce9d2959027c89e3e"
+TENANT_X_REPLAY_CLASS_FIELD_IDS_SHA256: Final[str] = "c5a1356448ddb9ece36b44e22db49e4543b8e9eda859a3e84d22a025871e3471"
 
 
 def replay_class_field_ids_sha256(ids: Iterable[str]) -> str:

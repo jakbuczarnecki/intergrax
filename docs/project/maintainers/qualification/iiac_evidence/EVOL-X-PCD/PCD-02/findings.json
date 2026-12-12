@@ -1,0 +1,81 @@
+{
+  "schema_version": "evol_x_pcd_findings.v1",
+  "stage_id": "EVOL-X",
+  "ticket": "T-IGX-385-A",
+  "delta_id": "PCD-02",
+  "audited_implementation_sha": "47952a9ef70d69d54717064cbc2fc76f18938f93",
+  "base_sha": "3c4a641b3e48a13f437e830a0562e2a80b03aabb",
+  "auditor_session_id": "local_254d2c6c-88e8-408d-9646-89669e421677",
+  "auditor_agent_id": "independent-quality-auditor",
+  "not_certification": true,
+  "overall_verdict": "PASS_SCOPED",
+  "summary": {
+    "PROVEN_ARCHITECTURAL_DEFECT": 0,
+    "IN_SCOPE_BLOCKER": 0,
+    "blocking_for_scoped_pass": 0
+  },
+  "delta_checks": {
+    "a_delta_is_exactly_three_paths": "HOLDS: git diff --no-renames over EVOL_X_AUDITED_SCOPE gives these three paths plus the three PCD-01 paths (unchanged since ae71b803f); the independent replay bundle (base evidence_publication_sha bbf3e33bc) is unchanged",
+    "b_evidence_reader_not_weaker": "HOLDS: the only code change adds -c core.longpaths=true to the git argv of p03._git; all 29 bundle blobs read byte-identical with the old and the new reader at 47952a9ef and bbf3e33bc; verify_mode_a reports 0 problems with both; an absent path and an unknown ref still return None",
+    "c_vl3_manifest_only_grows": "HOLDS: 290 ids at the base, 292 at X; no id removed or reordered; the two added ids are the two new tests; only pytest_node_ids and manifest_content_digest differ; evol_x_vl3_manifest.py --check OK (292)",
+    "d_gate_tests_only_added": "HOLDS: test_evol_x_p03_integrity.py has 36 insertions and 0 deletions",
+    "e_lim_and_frz_hold": "HOLDS: LIM-01..10 text and FRZ-EVOL-01..10 dispositions are unchanged (no commit below the EVOL-X evidence or evol_x docs trees since ae71b803f); no limitation is contradicted by the delta",
+    "f_inventory_or_metric_computation_touched": false
+  },
+  "findings": [
+    {
+      "id": "PCD2-F01",
+      "severity": "INFO",
+      "class": "OBSERVATION",
+      "area": "VL3 manifest / FRZ-EVOL-10",
+      "title": "The manifest digest change fires requalification trigger T6 against any baseline accepted with the old digest",
+      "summary": "compute_actual_digests takes vl3_manifest_digest from the pinned manifest (3aba584c.. at the base, 9dc275e7.. at X), so evaluate_freshness reports T6 stale for a baseline accepted before b933b5605. This is the trigger working as designed. No persisted accepted baseline with the old digest was found; the only committed copy of 3aba584c.. under the qualification tree is the replay bundle's test execution manifest, which is bound to TEST_EXECUTION_SHA and verified against itself. PCD-02 is a scoped re-audit, not the ENT-AUDIT-X post-freeze requalification run of LIM-07.",
+      "disposition": "NO_ACTION"
+    },
+    {
+      "id": "PCD2-F02",
+      "severity": "LOW",
+      "class": "SCOPED_LIMITATION",
+      "area": "certified evidence",
+      "title": "The two added node ids are not part of the certified P03 evidence",
+      "summary": "The certified bundle and LIM-08 (290/290 at 06a459afb) describe the 290-node manifest at TEST_EXECUTION_SHA. The 292-node manifest at X is the CI pin only; the two new tests were run by this audit but are not certification evidence.",
+      "disposition": "ACCEPTED_LIMITATION"
+    },
+    {
+      "id": "PCD2-F03",
+      "severity": "LOW",
+      "class": "ROBUSTNESS",
+      "area": "gate test strength",
+      "title": "The behavioural long-path test detects a regression only on Windows without core.longpaths in git config",
+      "summary": "test_p03_show_bytes_reads_blob_beyond_max_path passes without the fix where git has no MAX_PATH limit (Linux) or already has core.longpaths=true. On this host (setting unset) the old argv fails with 'failed to stat', so the test is non-vacuous here. test_p03_git_reader_enables_long_paths pins the argv prefix on every platform.",
+      "disposition": "ACCEPTED_LIMITATION"
+    },
+    {
+      "id": "PCD2-F04",
+      "severity": "INFO",
+      "class": "OBSERVATION",
+      "area": "A-11 lane (outside audited scope)",
+      "title": "A lane-adjacent test file changed after PCD-01; the preflight script did not",
+      "summary": "scripts/qualification/evol_x_closure_publication_preflight.py is unchanged since ae71b803f. tests/unit/qualification/test_evol_x_closure_preflight_b4.py changed once (694ab7c58): in test_w402_02_real_clone_is_clean_and_every_imported_gate_module_is_byte_bound the A-18 expectation now depends on the state committed in the clone (closed state: PASS, both gates PASS, no error lines; otherwise exactly two A-18 lines). No PCD lane test changed. That test was not run here.",
+      "disposition": "NO_ACTION"
+    },
+    {
+      "id": "PCD2-F05",
+      "severity": "INFO",
+      "class": "RESIDUAL",
+      "area": "independence",
+      "title": "Session identities are process_enforced and the auditor session descends from an implementer session",
+      "summary": "This auditor session was started by orchestration session local_7e15d480-d33f-4872-9038-9f34a6df81bf, which is itself a child of the T-IGX-150-A implementer session local_ab7cef82-48bb-44e6-b4ab-86b0eaad0b05. The auditor authored neither commit, received the delta, the question and the session identities from its brief, and re-derived the delta itself. The lane cannot prove session identity (LIM-10 analogue).",
+      "disposition": "ACCEPTED_LIMITATION"
+    },
+    {
+      "id": "PCD2-F06",
+      "severity": "LOW",
+      "class": "PROCESS",
+      "area": "publication",
+      "title": "The handoff record is unsigned; it must be completed before audit_publication_sha",
+      "summary": "The Operator attestation boxes are unticked and the record has no approval line, so the lane fails closed until a session commissioned by the Operator completes it before the publisher commits these bytes. certifier_disposition.certifier_session_id must equal session:certification-governance-agent:PCD-02.",
+      "disposition": "OPEN_PROCESS_STEP"
+    }
+  ]
+}

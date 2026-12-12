@@ -22,9 +22,11 @@ def should_skip_side_effect_replay(
     idempotency_key: str,
     ledger: SideEffectLedger | None = None,
     idempotency_store: IdempotencyStore | None = None,
-    tenant_id: str = "default",
+    tenant_id: str,
 ) -> bool:
     """True when the key is committed in-run (ledger) or cross-run (idempotency store)."""
+    if not tenant_id.strip():
+        raise ValueError("tenant_id must be non-empty")
     if ledger is not None and ledger.should_skip_replay(idempotency_key):
         return True
     if idempotency_store is None:

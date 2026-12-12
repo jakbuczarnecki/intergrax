@@ -1,0 +1,19 @@
+id: health.integration_probe.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill health.integration_probe: Integration health probes for operators: check backends, profiles, and relational stores.
+        Tools of this skill: health.check_integration, health.check_profile, health.check_relational_store. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - health
+  description: "Pinned instruction of skill health.integration_probe"

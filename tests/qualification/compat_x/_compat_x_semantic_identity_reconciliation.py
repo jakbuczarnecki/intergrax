@@ -36,18 +36,32 @@ ACCEPTED_P0_STABLE_INVENTORY_SHA256 = "7a39eec8a37f4af21d9a6aca90981a4e6f5ed83fc
 # Current-head closed-world inventory after COMPAT-X-R3 envelope version authority (lineage preserved above).
 # ROADMAP-REPLAY-X L2 corrective wave @ 05549f9 — current-head replay remainder (historical P0 @ 0e526219 frozen).
 REPLAY_X_COMPAT_LINEAGE_HEAD_SHA = "05549f9acb9ecedf910c7470d442bba5d0a27337"
-PDC_X_P7_REPIN_MEASURED_AT_SHA = "63005e2902ed7724dcafdc036564bcbd9c3deb08"
+PDC_X_P7_REPIN_MEASURED_AT_SHA = "5da1f1462bfc8168581bba5ccc2b21e5b0f11160"
 # T-IGX-041-L (debt item Z-D1): re-pinned at 63005e290 after the PDC-X product changes (D1, D4 to D8, MCP-SERVER-X).
 # Replay-accepted values at 05549f9: remainder 7355, raw 7356, semantic surfaces 2031, legacy-projected 1933,
 # exclusions 5325, remainder fingerprint 9dfd146f3b50bd56a8b997664569ac538396d322ceb21eb6682aa75a862716fa.
+# AFS-W3-22 KR-15: re-pinned at 2c3c6b23f (raw 7565, remainder 7564, surfaces 2080, legacy-projected 1983,
+# exclusions 5485, fingerprint 72804e1c...); the evaluation_contracts migration candidate is pinned as
+# compat-preserved (get_steps() deprecation path).
 # The id-exact delta and its attribution: tests/fixtures/compat_x/repin_pdc_x_p7_delta.json
 # (arithmetic proved by test_compat_x_pdc_x_p7_repin_delta.py).
-REPLAY_X_ACCEPTED_REMAINDER_RAW_CANDIDATES = 7416
-REPLAY_X_ACCEPTED_REMAINDER_FINGERPRINT_SHA256 = "8461d44eed400e7e51698dfa366fa4caaa9c8247e1cb73e54346805561aec45a"
-ACCEPTED_CURRENT_HEAD_RAW_CANDIDATES = 7417
-ACCEPTED_CURRENT_HEAD_SEMANTIC_SURFACES = 2060
-ACCEPTED_CURRENT_HEAD_LEGACY_PROJECTED_SEMANTIC_SURFACES = 1963
-ACCEPTED_CURRENT_HEAD_EXCLUSIONS = 5357
+# AFS-W3G-09: re-pinned at 06db0425a (raw 7582, remainder 7581, surfaces
+# 2083, legacy-projected 1986, exclusions 5499):
+# the move of application modules into and out of intergrax/applications.
+# ECS-S2-01: re-pinned at 1de775f89 (raw 7583, remainder 7582, surfaces 2084, legacy-projected 1987,
+# fingerprint 0254fbb9...; exclusions 5499 unchanged, 18 ids moved by line only).
+# ECS-S2-01 RP2: re-pinned at 9c16dd418 after AFS-W2-09 (#1649): raw 7585, remainder 7584, surfaces 2086,
+# legacy-projected 1989, exclusions 5499 unchanged (7 ids moved by line only), fingerprint 7d517b61....
+# Re-measured at d0f2a205e after AFS-W2-08 P15 (#1698): counts and fingerprint unchanged, 3 package_wiring
+# exclusion ids moved by line only.
+# ECS-S2-01 RP3: re-measured at 5da1f1462 (fresh process): counts and fingerprint unchanged, 9 exclusion ids moved by
+# line only (#1692, #1704, #1708); the pins are valid for a fresh process only (see REPIN_3.md, registry state).
+REPLAY_X_ACCEPTED_REMAINDER_RAW_CANDIDATES = 7584
+REPLAY_X_ACCEPTED_REMAINDER_FINGERPRINT_SHA256 = "7d517b618ab0a1916eaa4f7b5823a8b45920ce414b8daefb1a3cc2accc96e913"
+ACCEPTED_CURRENT_HEAD_RAW_CANDIDATES = 7585
+ACCEPTED_CURRENT_HEAD_SEMANTIC_SURFACES = 2086
+ACCEPTED_CURRENT_HEAD_LEGACY_PROJECTED_SEMANTIC_SURFACES = 1989
+ACCEPTED_CURRENT_HEAD_EXCLUSIONS = 5499
 R3_PRODUCTION_IMPLEMENTATION_SHA = "69f5e6fcb34918a43a602c1e00b079656c79c9a5"
 R3_RECONCILIATION_LINEAGE_HEAD_SHA = REPLAY_X_COMPAT_LINEAGE_HEAD_SHA
 R3_RUNTIME_EVENT_SCHEMA_VERSION_CANDIDATE_ID = (

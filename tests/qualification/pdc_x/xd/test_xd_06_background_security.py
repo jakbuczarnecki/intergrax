@@ -36,7 +36,7 @@ from intergrax.queueing.contracts.task_queue import TaskHandle, TaskRequest, Tas
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
 from intergrax.queueing.providers.document_store.colocated_worker import DocumentStoreTaskWorker
 from intergrax.queueing.worker.execution import RetryableHandlerError
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import TaskExecutionRegistry, mark_background_task_without_external_side_effects
 from intergrax.queueing.worker.retry_policy import RetryPolicy
 from intergrax.runtime.background_execution.admission_wiring import (
     wire_background_execution_admission_dependencies,
@@ -160,6 +160,7 @@ class _Harness:
         )
         self.on_attempt: dict[int, object] = {}
 
+    @mark_background_task_without_external_side_effects
     def _handler(self, *, tenant_id, run_id, payload, idempotency_key, execution_identity):  # type: ignore[no-untyped-def]
         _ = run_id, idempotency_key, execution_identity
         request = json.loads(payload.decode("utf-8"))

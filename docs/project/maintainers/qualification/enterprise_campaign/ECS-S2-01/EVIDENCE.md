@@ -1,0 +1,79 @@
+# ECS-S2-01 Exact compat-membership delta - evidence record
+
+- Specification: docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md (ECS-S2-01)
+- Requirement: R10
+- Inventory measured at `1de775f89` (development) with the ECS-S2-01 re-pin; the gates ran on it,
+  This package changes no classifier or product source.
+- Record: `COMPAT_EXACT_DELTA.json` (this directory).
+- Operator decision 2026-12-11: a separate re-pin is approved, and the recorded delta may depart from "exactly
+  three added and one removed" by the attributed later changes. The specification wording is amended in a
+  separate Operator-tier pull request.
+
+## Membership delta
+
+The live `compat.shim` delta against the accepted basis is **twelve added and two removed**. Every member is listed
+in the record with its origin commit:
+
+| Origin | Added | Removed | Record section |
+|---|---|---|---|
+| R10 membership (accepted by `179e25822`) | 3 | 1 | `r10_membership` |
+| T-IGX-236-A (`2d599ce3f`) | 2 | 1 | `later_membership` |
+| AFS-W3-22 KR-15 (`2b94ab4a2`) | 5 | 0 | `later_membership` |
+| AFS-W3G-09 (`b7b6dce70`) | 2 | 0 | `later_membership` |
+
+The AFS-W3G-09 membership list moved from an inline constant of the negative-control file into the record, so the
+record is the single source the test compares with the accepted fixture.
+
+## Re-pin
+
+The shim membership did not change since the previous re-pin (AFS-W3G-09, measured at `06db0425a`). The remaining
+drift was in the closed-world candidate inventory and its exclusions and is listed id by id in `inventory_repin`:
+
+- one added candidate and surface, `_ListIndexUpdatePlan.record_version` (`aaf3bdb0c`);
+- 18 wire exclusion ids that moved by line number only, per module with origin commits. The AFS-W3G-09 pins still
+  listed 15 of them as added at earlier lines;
+- counters: raw 7582 to 7583, remainder 7581 to 7582, surfaces 2083 to 2084, legacy-projected 1986 to 1987,
+  exclusions 5499 unchanged; remainder fingerprint re-pinned.
+
+Changed pins: `_compat_x_semantic_identity_reconciliation.py`, `tests/fixtures/compat_x/repin_pdc_x_p7_delta.json`,
+and the attribution group set of `test_compat_x_pdc_x_p7_repin_delta.py`. No gate, assertion or negative control
+is removed or relaxed.
+
+## COMPAT-X gates
+
+Each file was named on the `uv run pytest` command line (a directory run is refused for agents).
+
+- All 20 files of `tests/qualification/compat_x/` (365 tests), first run on the previous `development` head: exit
+  code 1; 364 passed, 1 failed (`test_compat_x_pdc_x_p7_repin_delta.py`, 12 exclusion ids at stale lines).
+- `development` kept moving: further ids moved by line (`invoker.py`, `execution_binding.py`,
+  `governed_execution_result.py`), all recorded in `inventory_repin` and fixed in the fixture.
+- Final run on `1de775f89`, the five files that read the changed pins, fixture or record (the repin-delta file,
+  the negative-control file, `test_compat_x_inventory_gates.py`, `test_compat_x_deprecation_r5_p0_gates.py`,
+  `test_compat_x_versioning_r1_r5_semantic_identity_reconciliation_gates.py`): exit code 0; 122 passed.
+- The other 15 files do not read the changed files; their first-run result (all passed) stands. They were not rerun
+  on the final head.
+
+## Classifier
+
+The acceptance clause (amended by PR #1595, merged as `a93c9bf74`) requires four byte-identical classifier sources and
+`_compat_x_closed_world.py` differing only by AFS-W3G-09 (`b7b6dce70`). Checked at `a93c9bf74` against the baseline
+`c44eadcab` by git blob identity: `_compat_x_ast_signals.py`, `_compat_x_classifiers.py`, `_compat_x_discovery.py` and
+`_compat_x_shim_authority.py` are identical. `_compat_x_closed_world.py` differs (12 added, 10 removed lines): the
+relocated application modules join the discovery roots, the file walk uses `python_files`, one unused local is removed
+and three expressions are reformatted. `git log c44eadcab..HEAD` for the file lists only `b7b6dce70`. This package
+changes no classifier source. The clause is **met**.
+
+## Negative controls
+
+`tests/qualification/compat_x/test_ec04_compat_exact_delta_negative_controls.py` seeds an extra path, a hidden
+removal and a balanced substitution into the live candidate set; the gate reports violations for each and none on
+the unseeded tree.
+
+## Acceptance
+
+| Criterion | State |
+|---|---|
+| Recorded delta equals the reviewed member list | Met (+12/-2; wording amended by PR #1595) |
+| Classifier source byte-identical to the baseline | Met under the amended clause (four sources identical; `_compat_x_closed_world.py` differs only by `b7b6dce70`) |
+| Each negative control fails the gate | Met |
+| COMPAT-X gates exit 0 | Met on the five affected files (122 passed); the other 15 files passed on the earlier head. Re-run at `a93c9bf74`: the negative-control and repin-delta files pass |

@@ -9,10 +9,13 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
-
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.runtime.task.task import TaskResult, TaskState
+from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
+    terminal_task_result_exposure_no_decision_gate,
+)
+
 from local_workspace_application.serving import workspace_routes
 from local_workspace_application.serving.workspace_routes import (
     SearchEvidenceIncompleteError,
@@ -308,15 +311,14 @@ def test_enqueue_payload_contains_required_identities() -> None:
     assert params.run_id == "op1"
     assert "source_sync" in params.payload_base64 or True
     # Decode payload via helper
+    import base64
+
     from local_workspace_application.workspaces.sync_jobs import (
         decode_managed_workspace_sync_job,
         managed_workspace_sync_payload_base64,
     )
-    import base64
 
-    decoded = decode_managed_workspace_sync_job(
-        base64.b64decode(managed_workspace_sync_payload_base64(job))
-    )
+    decoded = decode_managed_workspace_sync_job(base64.b64decode(managed_workspace_sync_payload_base64(job)))
     assert decoded.operation_type == "source_sync"
     assert decoded.operation_id == "op1"
 
@@ -342,6 +344,7 @@ def test_map_search_hits_requires_complete_evidence(tmp_path: Path) -> None:
         task_id="r1",
         run_id="r1",
         state=TaskState.COMPLETED,
+        authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
         answer="ok",
         execution_result=AgentExecutionResult(
             agent_id="local_search",
@@ -405,13 +408,12 @@ def test_map_search_hits_maps_complete_evidence_without_file_read(tmp_path: Path
         content_hash="sha256:abc",
         indexed_at=datetime.now(UTC),
     )
-    repo.put_document_ref(
-        document
-    )
+    repo.put_document_ref(document)
     result = TaskResult(
         task_id="r1",
         run_id="r1",
         state=TaskState.COMPLETED,
+        authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
         answer="ok",
         execution_result=AgentExecutionResult(
             agent_id="local_search",
@@ -480,6 +482,7 @@ def test_map_search_hits_drops_cross_workspace_evidence(tmp_path: Path) -> None:
         task_id="r1",
         run_id="r1",
         state=TaskState.COMPLETED,
+        authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
         answer="ok",
         execution_result=AgentExecutionResult(
             agent_id="local_search",

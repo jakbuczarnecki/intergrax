@@ -161,11 +161,9 @@ class AdaptationExecutor:
             version_id=version_id,
         )
         if self._approval_store is not None:
-            require_policy_learning_approval(package, approval_store=self._approval_store)
+            require_policy_learning_approval(package, tenant_id=tenant_id, approval_store=self._approval_store)
         if record.status not in {ProfileVersionStatus.SHADOW, ProfileVersionStatus.CANARY}:
-            raise ValueError(
-                f"Apply requires shadow or canary status, got {record.status.value}"
-            )
+            raise ValueError(f"Apply requires shadow or canary status, got {record.status.value}")
         swapped = self._mutation_store.commit_apply(
             tenant_id=tenant_id,
             task_class=task_class,
@@ -215,15 +213,9 @@ class AdaptationExecutor:
         if record is None:
             raise ValueError(f"Unknown profile version: {version_id}")
         if record.tenant_id != tenant_id:
-            raise ValueError(
-                "Profile version tenant mismatch: "
-                f"expected {tenant_id!r}, got {record.tenant_id!r}"
-            )
+            raise ValueError(f"Profile version tenant mismatch: expected {tenant_id!r}, got {record.tenant_id!r}")
         if record.task_class != task_class:
-            raise ValueError(
-                "Profile version task_class mismatch: "
-                f"expected {task_class!r}, got {record.task_class!r}"
-            )
+            raise ValueError(f"Profile version task_class mismatch: expected {task_class!r}, got {record.task_class!r}")
         if artifact_type is not None and record.artifact_type != artifact_type:
             raise ValueError(
                 "Profile version artifact_type mismatch: "
@@ -245,10 +237,7 @@ class AdaptationExecutor:
         if draft is None:
             raise ValueError("Apply requires a ProfileVersionDraft")
         if version_id != draft.version_id:
-            raise ValueError(
-                "Apply version_id mismatch: "
-                f"package authorizes {draft.version_id!r}, got {version_id!r}"
-            )
+            raise ValueError(f"Apply version_id mismatch: package authorizes {draft.version_id!r}, got {version_id!r}")
         record = self._require_scoped_version(
             version_id,
             tenant_id=tenant_id,

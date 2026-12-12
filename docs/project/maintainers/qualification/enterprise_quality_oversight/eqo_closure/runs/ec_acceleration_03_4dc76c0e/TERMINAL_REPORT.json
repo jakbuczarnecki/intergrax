@@ -1,0 +1,245 @@
+{
+  "session_name_applied": "INTEGRAX | ENTERPRISE CAMPAIGN EQO | PRE-FCS | MAXIMUM SAFE BATCH DELIVERY | EC-ACCELERATION-03",
+  "source_sha": "57e8bf769a53c2858b49a48702103c0855625f67",
+  "local_head_at_report": "833cb7a9707495fd3a83a154603b433fd05e0fe0",
+  "terminal_contract": "EC_PRE_FCS_MAXIMUM_EXECUTABLE_SCOPE_COMPLETED_WITH_EXACT_RESIDUALS",
+  "packages": {
+    "A": "uv/PATH child-process recovery and main-checkout ticket/push-fast PASS; prior candidates were published concurrently and preserved.",
+    "B": "Reuse prior lifecycle6/6 PASS and add two new explicit exception-cleanup cases2/2 PASS (plain core and MCP-mounted core); sentinel propagates and owned adapter shuts down exactly once. MCP P4 5/5 PASS; P2C3/7 with four exact OTLP SDK import failures. Separate R6 three missing-endpoint configuration failures remain.",
+    "C": "Actual GCA revision-bound identity fixture corrected within097-B; missing/mismatched revision remains fail-closed. Final combined39PASS/1FAIL: health/list PASS; real-agent execution reveals missing strict reliability dependency admission/policy context. External OTLP port stub is disclosed; production SDK adapter remains unqualified.",
+    "D": "COMPAT exact3 additions/1 extra removal classified; inference removal preserved. REPLAY26 exact paths in all3roots with provenance/contract/witness; no historical acceptance edit.",
+    "E": "186 W4 rows/95doc rows accounted;18C layers classified by existing mechanism, which escalates to FULL on unmapped FastAPI factory;1073EDER rows fully mechanically triaged with exact proposed delta;13W2 and28KR root causes recorded with formal residuals.",
+    "F": "Single packet:12workstreams,51findings, all DES/EXE/EVD/DIS/AUD/COR/DRV/CLS evidence or exact gap;8historical FAIL/4BLOCKED AUD unchanged; no fullW3 replay.",
+    "G": "151 canonical task IDs and25criteria accounted with evidence or exact blocker; one finite operator packet; no acceptance criteria or FRZ changes."
+  },
+  "owner_ticket_ids": [
+    "T-IGX-097-A",
+    "T-IGX-097-B",
+    "T-IGX-095-A",
+    "T-IGX-090-A",
+    "T-IGX-090-B",
+    "T-IGX-041-L",
+    "T-IGX-066-A",
+    "T-IGX-076-A"
+  ],
+  "finding_status": {
+    "EC-F16": "CORRECTED_LIFECYCLE_WITNESSES_PASS",
+    "EC-F12": "IDENTITY_FIXTURE_CORRECTED_FUNCTIONAL_SMOKE_RESIDUAL_OD_REQUIRED",
+    "EC-F05": "EXACT_DELTA_CLASSIFIED_OD_PENDING",
+    "EC-F09": "26_PATH_PROPOSAL_AND_WITNESSES_OD_PENDING"
+  },
+  "task_distribution": {
+    "ACCEPTED": 0,
+    "EXECUTED_PENDING_AUDIT": 27,
+    "PARTIAL": 86,
+    "OPEN": 0,
+    "BLOCKED": 38
+  },
+  "c01_c25_distribution": {
+    "PARTIALLY_MET": 15,
+    "NOT_MET": 5,
+    "NOT_VERIFIED": 5
+  },
+  "W4": {
+    "rows": 186,
+    "doc_rows": 95,
+    "histogram": {
+      "OWNER_DECISION_REQUIRED": 79,
+      "REQUALIFY_BOUND_TO_FORMAL_GATE": 7,
+      "MISSING_OWNER_AUTHORIZATION": 57,
+      "NONE_JUSTIFICATION_REUSED": 5,
+      "ALREADY_CORRECTED_PRIOR_OWNER_EVIDENCE": 15,
+      "ALREADY_CORRECTED_DOCUMENTARY_DISPOSITION": 19,
+      "EXACT_BLOCKER": 4
+    },
+    "doc_histogram": {
+      "MISSING_OWNER_AUTHORIZATION": 57,
+      "ALREADY_CORRECTED_PRIOR_OWNER_EVIDENCE": 15,
+      "ALREADY_CORRECTED_DOCUMENTARY_DISPOSITION": 19,
+      "EXACT_BLOCKER": 4
+    },
+    "new_doc_edits": 0,
+    "scope": "Existing findings registry reused; proposed row dispositions are evidence views, not an alternate findings register."
+  },
+  "CampaignC": {
+    "layers": 18,
+    "classes": {
+      "FULL_REQUAL_REQUIRED": 12,
+      "TARGETED_REPLAY": 5,
+      "NO_PRODUCT_DELTA": 1
+    },
+    "C05": "BLOCKED_ON_FORMAL_ARCH_FREEZE_GATES",
+    "no_acceptance_promotions": true
+  },
+  "EDER": {
+    "row_count": 1073,
+    "planned_row_count": 1073,
+    "canonical_register": "docs/project/maintainers/qualification/enterprise_debt_register/register.jsonl",
+    "canonical_register_sha256": "a22fd39793396207e11ac985a31d378f4c5d4b37c57771240bd81370b5a39736",
+    "reconciliation_rows_total": 1073,
+    "before": {
+      "severity": {
+        "MEDIUM": 156,
+        "LOW": 94,
+        "HIGH": 14,
+        "INFO": 121,
+        "BLOCKER": 6,
+        "UNRATED": 682
+      },
+      "next_track": {
+        "DOC_PATCH": 222,
+        "DECISION": 133,
+        "REQUALIFY": 20,
+        "ACCEPTED_LIMITATION": 199,
+        "VERIFY_TEST": 45,
+        "CODE_FIX": 31,
+        "UNCLASSIFIED": 423
+      },
+      "current_head_status": {
+        "UNKNOWN": 215,
+        "CHANGED": 595,
+        "UNCHANGED": 263
+      },
+      "lifecycle_state": {
+        "INGESTED": 1073
+      },
+      "owner_vocabulary_status": {
+        "CONFIRMED": 1073
+      },
+      "needs_independent_audit": {
+        "no": 417,
+        "yes": 174,
+        "tbd": 482
+      }
+    },
+    "after_proposed": {
+      "severity": {
+        "MEDIUM": 156,
+        "LOW": 94,
+        "HIGH": 14,
+        "INFO": 121,
+        "BLOCKER": 6,
+        "UNRATED": 682
+      },
+      "next_track": {
+        "DOC_PATCH": 222,
+        "DECISION": 133,
+        "REQUALIFY": 20,
+        "ACCEPTED_LIMITATION": 199,
+        "VERIFY_TEST": 45,
+        "CODE_FIX": 31,
+        "UNCLASSIFIED": 423
+      },
+      "current_head_status": {
+        "UNKNOWN": 215,
+        "CHANGED": 667,
+        "UNCHANGED": 191
+      },
+      "lifecycle_state": {
+        "INGESTED": 1073
+      },
+      "owner_vocabulary_status": {
+        "CONFIRMED": 1073
+      },
+      "needs_independent_audit": {
+        "no": 417,
+        "yes": 174,
+        "tbd": 482
+      }
+    },
+    "exact_proposed_delta_count": 1073,
+    "applied": false,
+    "authorization": "T-IGX-090-B exists and authorizes the previous DP-02-safe baseline. This session publishes exact new-head delta for steward application; does not silently expand that pinned write-set.",
+    "source_rule_refs": [
+      "EQO_EDER_COMPLETE_DISPOSITION_PLAN.md E-02 R1-R4",
+      "T-IGX-090-B",
+      "prior steward eder_e02_dryrun_delta.jsonl"
+    ],
+    "unrated_meta_link_holds": 434,
+    "duplicate_origin_ids": {}
+  },
+  "throughput": {
+    "mechanical_task_artifacts_executed_or_refreshed_pending_audit": 27,
+    "independently_accepted_tasks_this_session": 0,
+    "tasks_available_for_independent_artifact_review": 27,
+    "new_functional_findings_closed": 0,
+    "retained_corrected_findings": [
+      "EC-F16"
+    ],
+    "new_identity_fixture_defect_corrected_but_finding_not_closed": [
+      "EC-F12"
+    ],
+    "historical_testcase_evidence_references_reused": 864,
+    "historical_outcome_histogram": {
+      "FAIL": 19,
+      "PASS": 837,
+      "SKIP": 8
+    },
+    "canonical_historical_evidence_references": 850,
+    "canonical_historical_PASS_references_reused": 829,
+    "canonical_historical_outcome_histogram": {
+      "FAIL": 13,
+      "PASS": 829,
+      "SKIP": 8
+    },
+    "non_counted_control_references_preserved": 14,
+    "prior_report_reused_evidence_count": 829,
+    "executed_testcase_count": 273,
+    "repeated_testcase_executions": 58,
+    "consolidated_operator_decisions": [
+      "OD-EC-02-01",
+      "OD-EC-02-02",
+      "OD-EC-02-03",
+      "OD-EC-03-04",
+      "OD-EC-03-05"
+    ],
+    "execution_measured_from_utc": "2026-11-28T17:23:06.092671+01:00",
+    "report_utc": "2026-11-28T18:00:09.334628+01:00",
+    "elapsed_seconds": 2223.242,
+    "time_scope": "Wall time since initial execution-evidence directory creation; includes checks, diagnosis and report production, excludes preliminary request reading.",
+    "status_change_vs_previous_checkpoint": "Previous report had no151-task distribution; newly measured distribution is supplied without inventing a numeric delta. EC-F12 identity mismatch removed; new true strict-agent runtime context residual is explicit; EC-F16 retained; EC-F05/F09 now exact finite proposals."
+  },
+  "governance": {
+    "initial_main_ticket_and_push_fast": "PASS",
+    "main_after_gca_integration_ticket_and_push_fast": "PASS",
+    "gca_normal_pre_commit": "PASS",
+    "gca_hook_protected_push": "PASS",
+    "Ruff": "PASS",
+    "typing": "93 baseline/current diagnostics, zero added message/rule diagnostics; not a clean typing claim",
+    "worktree_gate_attempt": "environment conformance rejected shared-main virtualenv provenance; preserved in gca_proof/governance.log; main environment/source restored and main gate passed; no gate was bypassed",
+    "additional_lifecycle_exception_pre_commit": "PASS"
+  },
+  "publication": "Final remote SHA and candidate ancestry are verified after the authenticated hook-protected push; no self-referential future commit SHA is invented in this artifact.",
+  "preserved_limits": [
+    "No formal G2/R/FCS/M3/EQO_CLOSED",
+    "No independent AUD/G6/IIAC PASS",
+    "No production admission-authority edits",
+    "No DUP-X pin/assertion or historical acceptance edits",
+    "No accountable-person assignments",
+    "Concurrent dirty proof files and untracked plans preserved"
+  ],
+  "additional_lifecycle_exception_cleanup": {
+    "commit_sha": "833cb7a9707495fd3a83a154603b433fd05e0fe0",
+    "tree_sha": "8a02034e7a0ec53914747717d058fc822af9314f",
+    "source_file_sha256": {
+      "tests/unit/api/fastapi_core/test_app_factory_lifecycle.py": "9fd282c6df27c4af32a9439ed67ded0f4fde6d627dc7ba2e155b3851c6ab3ac9",
+      "governance/tickets/T-IGX-097-A.md": "534b0d7ca2276c98ae29f689f6a7a1cd83019a2b7229306a0a57cfabb8c54c1a"
+    },
+    "test_nodes": [
+      "tests/unit/api/fastapi_core/test_app_factory_lifecycle.py::test_lifespan_exception_propagates_and_shuts_down_owned_adapter_once[core]",
+      "tests/unit/api/fastapi_core/test_app_factory_lifecycle.py::test_lifespan_exception_propagates_and_shuts_down_owned_adapter_once[mcp]"
+    ],
+    "new_cases": 2,
+    "new_case_outcomes": {
+      "PASS": 2
+    },
+    "prior_lifecycle_PASS_reused": 6,
+    "prior_six_reexecuted": false,
+    "sentinel_propagates": true,
+    "owned_adapter_shutdown_exactly_once": true,
+    "production_changes": false,
+    "normal_pre_commit": "PASS",
+    "ticket": "T-IGX-097-A",
+    "raw_witness": "logs/lifecycle-exception-cleanup.xml"
+  }
+}

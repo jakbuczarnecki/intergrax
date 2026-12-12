@@ -13,7 +13,7 @@ from intergrax.applications._shared.harness_host_composition import (
     bootstrap_harness_host_platform,
 )
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
-from intergrax.applications._shared.identity_wiring import wire_application_identity
+from intergrax.applications._shared.identity_wiring import bind_fail_closed_harness_identity, wire_application_identity
 from intergrax.applications._shared.interaction_wiring import wire_interaction_intake_service
 from intergrax.applications._shared.notification_wiring import resolve_host_notification_adapter
 from intergrax.applications._shared.plugin_bootstrap import attach_plugin_shutdown
@@ -30,6 +30,7 @@ from intergrax.applications._shared.production_process_composition import (
     ProductionProcessComposition,
 )
 from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
+from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
 from intergrax.applications._shared.task_control_wiring import (
     build_reliability_task_enricher,
     wire_harness_task_control,
@@ -44,6 +45,7 @@ from intergrax.fastapi_core.config import ApiConfig, ApiEnvironment
 from intergrax.runtime.interactions.router import create_interaction_intake_router
 
 from research_application.host.environment_profile import (
+    ResearchHostConfigurationError,
     build_research_environment_profile,
     require_research_orchestration_llm_profile,
 )
@@ -56,6 +58,7 @@ from research_application.manifest import RESEARCH_APPLICATION_MANIFEST
 from research_application.serving.fastapi_router import mount_research_routes
 
 
+@releases_resources_on_startup_failure
 def create_research_backend_app(
     *,
     registry_projection: MaterializedRegistryProjection,
@@ -78,7 +81,19 @@ def create_research_backend_app(
     env = build_research_environment_profile(settings)
     require_research_orchestration_llm_profile(settings, env)
     production_mode = env.execution_mode.value == "strict"
+    tenant_id = settings.host_tenant_id.strip()
+    continuation_store = (
+        process_composition.execution_continuation_state_store if process_composition is not None else None
+    )
     if production_mode:
+        if not tenant_id:
+            raise ResearchHostConfigurationError(
+                "Research STRICT host requires an explicit tenant: set RESEARCH_HOST_TENANT_ID."
+            )
+        if continuation_store is None:
+            raise ResearchHostConfigurationError(
+                "Research STRICT host requires a durable execution continuation store bound to the process composition."
+            )
         env = resolve_reference_production_strict_host_environment(env)
     host_notification_adapter = resolve_host_notification_adapter(
         env,
@@ -94,6 +109,17 @@ def create_research_backend_app(
         profile_persistence_kwargs = HarnessHostProfilePersistenceKwargs(
             key_value_cache=platform.kv_store,
             document_store=platform.document_store,
+        )
+    contract_authority = None
+    if production_mode:
+        projection_authority = process_composition.agent_platform_runtime.registry_projection_authority
+        contract_authority = projection_authority.roster_contract_authority_for(
+            resolved=projection_authority.require_for_revision(
+                application_id=manifest.app_id,
+                application_environment_id=env.profile_id,
+                runtime_revision_id=registry_projection.evidence.runtime_revision_id,
+            ),
+            manifest=manifest,
         )
     runtime = build_harness_host_runtime(
         manifest.model_copy(update={"environment": env}),
@@ -111,6 +137,12 @@ def create_research_backend_app(
         key_value_cache=profile_persistence_kwargs.key_value_cache,
         notification_adapter=host_notification_adapter,
         disable_human_decision_persistence=True,
+        tenant_id=tenant_id or None,
+        agent_contract_authority=contract_authority,
+        execution_continuation_state_store=continuation_store,
+        memory_admission_evidence=(
+            process_composition.memory_admission_evidence if process_composition is not None else None
+        ),
     )
     host_execution = runtime.execution
     platform = bootstrap_harness_host_platform(runtime)
@@ -136,6 +168,7 @@ def create_research_backend_app(
         app,
         host_execution=host_execution,
         prefix=settings.route_prefix,
+        require_authenticated_principal=bind_fail_closed_harness_identity(app, env),
     )
 
     wire_harness_product_observability_dashboard(app, runtime=runtime)
@@ -175,6 +208,10 @@ def create_research_backend_app(
 
         load_mcp_coupling()
         from intergrax.applications._shared.fastapi_mcp import couple_harness_host_fastapi_with_mcp
+        from intergrax.applications._shared.identity_wiring import (
+            resolve_mcp_composition_harness_auth,
+        )
+        from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 
         from research_application.mcp.server import build_research_mcp_server
 
@@ -183,6 +220,11 @@ def create_research_backend_app(
             registry=runtime.registry,
             route_prefix=settings.route_prefix,
             tool_registry=runtime.env_wiring.tool_wiring.registry,
+            fails_closed=wiring_fails_closed(env),
+            harness_auth=resolve_mcp_composition_harness_auth(
+                env.identity_profile,
+                integration_profile=env.integration_profile,
+            ),
         )
         extra_lifespans = build_factory_lifespans(
             runtime,

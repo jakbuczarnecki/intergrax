@@ -9,7 +9,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
 from agents.external_contractor_adapter.external_effect_contracts import (
     external_work_effect_contract_for_action,
 )
@@ -130,9 +129,7 @@ class _DenyPermanentFailedPolicy:
     ) -> ExternalEffectRepeatPolicyDecision:
         if request.outcome.status is not ProviderInvocationStatus.FAILED:
             return ExternalEffectRepeatPolicyDecision(allow_repeat=True)
-        permanent = request.outcome.error_code == (
-            ExternalWorkErrorCode.PERMANENT_PROVIDER_FAILURE.value
-        )
+        permanent = request.outcome.error_code == (ExternalWorkErrorCode.PERMANENT_PROVIDER_FAILURE.value)
         return ExternalEffectRepeatPolicyDecision(allow_repeat=not permanent)
 
 
@@ -150,6 +147,7 @@ def _invocation(
         idempotency_key=idempotency_key,
         request_digest="digest",
         started_at=_NOW,
+        tenant_id="tenant-a",
     )
 
 
@@ -170,6 +168,7 @@ def _outcome(
         external_status=external_status,
         provider_request_id=provider_request_id,
         provider_operation_id=provider_operation_id,
+        tenant_id="tenant-a",
     )
 
 
@@ -221,9 +220,7 @@ def test_succeeded_retry_not_allowed() -> None:
 def test_create_unknown_idempotency_supported_policy_allows_eligible() -> None:
     caps = _caps()
     contract = external_work_effect_contract_for_action(ACTION_CREATE_EXTERNAL_WORK, caps)
-    assert evaluate_unknown_uncertainty_posture(contract) is (
-        UnknownUncertaintyPosture.RECONCILE_OR_IDEMPOTENT_REPEAT
-    )
+    assert evaluate_unknown_uncertainty_posture(contract) is (UnknownUncertaintyPosture.RECONCILE_OR_IDEMPOTENT_REPEAT)
     result = _evaluate(
         contract=contract,
         policy=_AllowRepeatPolicy(),
@@ -405,10 +402,7 @@ def test_failed_policy_inspects_error_code_not_core_hardcode() -> None:
     )
     _evaluate(outcome=outcome, policy=recorder)
     assert recorder.last_request is not None
-    assert (
-        recorder.last_request.outcome.error_code
-        == ExternalWorkErrorCode.TRANSIENT_REMOTE_FAILURE.value
-    )
+    assert recorder.last_request.outcome.error_code == ExternalWorkErrorCode.TRANSIENT_REMOTE_FAILURE.value
 
 
 def test_policy_not_called_for_succeeded() -> None:
@@ -440,9 +434,7 @@ def test_policy_not_called_for_escalate_required_posture() -> None:
         idempotency=ExternalEffectCapabilitySupport.NOT_SUPPORTED,
         reconciliation=ExternalEffectCapabilitySupport.NOT_SUPPORTED,
     )
-    assert evaluate_unknown_uncertainty_posture(contract) is (
-        UnknownUncertaintyPosture.ESCALATE_REQUIRED
-    )
+    assert evaluate_unknown_uncertainty_posture(contract) is (UnknownUncertaintyPosture.ESCALATE_REQUIRED)
     recorder = _RecordingPolicy()
     result = _evaluate(contract=contract, policy=recorder)
     assert recorder.calls == 0
@@ -492,3 +484,12 @@ def test_repeat_eligibility_module_has_no_external_work_integration_imports() ->
     assert "ExternalWorkProviderCapabilities" not in source
     assert "ExternalWorkAdapterResult" not in source
     assert "ExternalWorkIntegration" not in source
+
+
+def test_outcome_of_another_tenant_not_allowed() -> None:
+    foreign = _outcome(ProviderInvocationStatus.UNKNOWN).model_copy(
+        update={"tenant_id": "tenant-b"},
+    )
+    result = _evaluate(outcome=foreign, policy=_AllowRepeatPolicy())
+    assert result.verdict is ExternalEffectRepeatEligibilityVerdict.NOT_ALLOWED
+    assert result.reason is ExternalEffectRepeatEligibilityReason.DENIED_INVALID_STATE

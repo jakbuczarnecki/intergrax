@@ -1,0 +1,19 @@
+id: data.sql_mutator.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill data.sql_mutator: SQL mutation runner: execute statements with schema guard and query fallback.
+        Tools of this skill: database.execute, database.describe_schema, database.query. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - data
+  description: "Pinned instruction of skill data.sql_mutator"

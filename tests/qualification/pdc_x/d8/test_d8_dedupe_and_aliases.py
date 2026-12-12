@@ -9,6 +9,7 @@ import importlib
 from pathlib import Path
 
 import pytest
+from intergrax.utils.attribute_access import optional
 
 pytestmark = pytest.mark.unit
 
@@ -51,7 +52,7 @@ def test_application_artifacts_is_a_pure_reexport_shim() -> None:
     shim = importlib.import_module("intergrax.applications.contracts.application_artifacts")
     canonical = importlib.import_module("intergrax.contracts.task_artifacts")
     for name in SHARED_NAMES:
-        assert getattr(shim, name) is getattr(canonical, name), name
+        assert optional(shim, name) is optional(canonical, name), name
 
 
 def test_shim_keeps_every_public_symbol_of_the_old_module() -> None:

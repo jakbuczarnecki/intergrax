@@ -684,10 +684,10 @@ _MODULE_BOUNDED_CLASSIFICATION: Final[
         None,
         None,
     ),
-    "intergrax/applications/_shared/application_runtime_graph.py": (
+    "intergrax/application_runtime_graph.py": (
         DeprecationDisposition.NON_DEPRECATION_USE,
         DeprecationEvidenceKind.COMPATIBILITY_VOCABULARY_ONLY,
-        "intergrax/applications/_shared/application_runtime_graph.py",
+        "intergrax/application_runtime_graph.py",
         _REPLACEMENT_NOT_APPLICABLE,
         None,
         None,

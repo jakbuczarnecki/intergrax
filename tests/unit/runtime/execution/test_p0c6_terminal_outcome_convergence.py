@@ -454,6 +454,10 @@ async def _finish_terminal_task(
         attempt_id=attempt_id,
         execution_id=mint_execution_id(),
     )
+    metric_scope = loop.event_bus.open_runtime_event_metric_scope(
+        task.task_id,
+        run_id,
+    )
     try:
         return await loop._finish_task(  # noqa: SLF001
             task,
@@ -464,8 +468,10 @@ async def _finish_terminal_task(
             plan=None,
             retry_records=[],
             graph_id="graph-p0c6",
+            runtime_event_metric_scope=metric_scope,
         )
     finally:
+        metric_scope.close()
         reset_active_execution_identity(token)
 
 

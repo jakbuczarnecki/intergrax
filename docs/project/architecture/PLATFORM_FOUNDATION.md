@@ -109,10 +109,16 @@ Platform Foundation evidence is **gate- and audit-oriented**:
 - **CI gates:** `uv run pytest -m gate -q` · `uv run intergrax doctor --ci` (plan §6.1 default).
 - **Tier import guards:** `scripts/check_no_upward_application_imports.py`, `scripts/maintenance/check_intergrax_no_applications_imports.py`, `scripts/maintenance/check_agents_no_tier3_imports.py`.
 - **Harness evidence pack:** [`HARNESS_EVIDENCE_PACK.md`](../maintainers/plans/HARNESS_EVIDENCE_PACK.md) - smoke audit and artifact checker closeouts.
+- **QUAL-X:** [`QUAL_X_ENTERPRISE_QUALIFICATION_BASELINE_AND_GATE_INVENTORY.md`](../maintainers/qualification/QUAL_X_ENTERPRISE_QUALIFICATION_BASELINE_AND_GATE_INVENTORY.md).
+- **RI-01:** [`RUNTIME_INVARIANT_SERVICE_RI01_QUALIFICATION.md`](../maintainers/qualification/RUNTIME_INVARIANT_SERVICE_RI01_QUALIFICATION.md).
 - **Tier-boundary audits:** PF-TIER snapshot `4c92e0a` · Protocol v2 [`TIER_LAYER_BOUNDARIES`](../../audit_results/2026-08-18/TIER_LAYER_BOUNDARIES.md) · [`PLATFORM_FOUNDATION`](../../audit_results/2026-08-18/PLATFORM_FOUNDATION.md).
 - **Platform audit protocol:** [`docs/audit_results/AUDIT_PROTOCOL.md`](../../audit_results/AUDIT_PROTOCOL.md).
 
 Gate green does **not** substitute for closed tier-enforcement qualification or customer production evidence.
+
+## Failure, recovery and lifecycle ownership
+
+Platform Foundation is a rules domain: it owns tier layering and dependency direction, not a runtime lifecycle. Retry, failure classification, recovery and HITL semantics are owned by [`RELIABILITY_FAILURE_AND_HITL.md`](RELIABILITY_FAILURE_AND_HITL.md) (failure model, retry, HITL) and [`ENTERPRISE_RELIABILITY_LAYER.md`](ENTERPRISE_RELIABILITY_LAYER.md) (post-admission uncertainty); the freeze criteria are the FRZ-REC and FRZ-REL families in the freeze checklist.
 
 ## Go deeper
 
@@ -130,12 +136,14 @@ Gate green does **not** substitute for closed tier-enforcement qualification or 
 
 ## Maintainer and Cursor context
 
-**Status:** Canonical architecture (domain pair 1:1)  
-**Hub:** [`intergrax_runtime_architecture.md`](intergrax_runtime_architecture.md)  
-**Plan (1:1):** [`plan/PLATFORM_FOUNDATION.md`](../maintainers/plans/PLATFORM_FOUNDATION.md)  
-**Target:** [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md)  
-**Audit layers:** 1–2, 32  
-**Platform audit:** [`docs/audit_results/AUDIT_PROTOCOL.md`](../../audit_results/AUDIT_PROTOCOL.md)  
+**Status:** Canonical architecture (domain pair 1:1)
+
+**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; runtime qualification not established):** [`../capabilities/architecture/INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — intelligent composition of Tier-0–Tier-3 foundation mechanisms; import boundaries and tier ownership in this document remain authoritative.
+**Hub:** [`intergrax_runtime_architecture.md`](intergrax_runtime_architecture.md)
+**Plan (1:1):** [`plan/PLATFORM_FOUNDATION.md`](../maintainers/plans/PLATFORM_FOUNDATION.md)
+**Target:** [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md)
+**Audit layers:** 1–2, 32
+**Platform audit:** [`docs/audit_results/AUDIT_PROTOCOL.md`](../../audit_results/AUDIT_PROTOCOL.md)
 **Architecture governance:** [`INTERGRAX_ARCHITECTURE_PRINCIPLES.md`](INTERGRAX_ARCHITECTURE_PRINCIPLES.md) - platform evolution rules; Platform Foundation owns implementation gates and spine verification, not capability-ownership policy.
 
 ### Cursor read scope (token budget)
@@ -301,7 +309,7 @@ Tier-3 Applications  →  Tier-2 Agents  →  Tier-1 Nexus  →  Tier-0 Platform
 
 **Cross-layer invariants (canonical):** [`guides/SYSTEM_INVARIANTS.md`](../technical/guides/SYSTEM_INVARIANTS.md#cross-layer-system-invariants) (P2-ARCH-01) - MUST/MUST NOT rules across all tiers; `SYS-INV-*` index links to this §5 and domain pairs.
 
-**Enforcement (FAUDIT-TIER, 2026-06-06 · extended 2026-06-27):** Lower layers (`intergrax/agents`, `intergrax/runtime`, `intergrax/contracts`, `agents`, …) MUST NOT import `intergrax.applications` or `applications`. Tier-3 manifest metadata for harness capability-graph seeding lives in `intergrax/applications/reference/harness_manifest_catalog.py`; runtime uses neutral `ApplicationCapabilityCatalogEntry` (`intergrax/contracts/capability_graph_catalog.py`) via `intergrax/runtime/architecture/harness_capability_catalog.py`. Application hosts map Tier-3 profiles/bindings to neutral contracts in `intergrax/applications/_shared/runtime_boundary_adapters.py`.
+**Enforcement (FAUDIT-TIER, 2026-06-06 · extended 2026-06-27):** Lower layers (`intergrax/agents`, `intergrax/runtime`, `intergrax/contracts`, `agents`, …) MUST NOT import `intergrax.applications` or `applications`. Tier-3 manifest metadata for harness capability-graph seeding lives in `intergrax/applications/reference/harness_manifest_catalog.py`; runtime consumes neutral `ApplicationCapabilityDescriptor` metadata through an injected `ApplicationCapabilityMetadataProvider` (`intergrax/contracts/application_capability_metadata.py`) in `intergrax/runtime/architecture/capability_graph.py`; the earlier runtime-side harness capability catalog module was removed and the runtime keeps no hardcoded application list. Application hosts map Tier-3 profiles/bindings to neutral contracts in `intergrax/applications/_shared/runtime_boundary_adapters.py`.
 
 CI guards (no grandfather exceptions):
 
@@ -309,14 +317,14 @@ CI guards (no grandfather exceptions):
 - `scripts/maintenance/check_intergrax_no_applications_imports.py`
 - `scripts/maintenance/check_agents_no_tier3_imports.py`
 
-**Operator ruling DP-13 (2026-11-16) - canon kept; additive dated note, the text above is unchanged.** In the EQO-A remediation planning the Operator ruled (decision DP-13) that the lower-layer import rule and the "no grandfather exceptions" clause above stay as written. Recorded fact: at `origin/development` `2ab57e36d`, twelve modules under `intergrax/runtime` import `intergrax.applications` - eleven under `intergrax/runtime/execution/` and `intergrax/runtime/architecture/obs_diag_x3_ast_gates.py` (in-function imports); finding `EQOA-A4-003` in the [Campaign A findings register](../maintainers/qualification/enterprise_quality_oversight/campaign_a/FINDINGS_REGISTER.md) reports twelve modules at the audit baseline `258bbf6ab`. Ruling (DP-13): there is **no allowlist, grandfather entry or documented-seam classification** for these twelve modules; they are to be fixed by inversion - neutral Tier-0 contracts and ports, Tier-3 builds, Tier-1 applies. The ruling narrows `OD-REM-02` for these modules only; the allowlist idea stays open for other seams.
+**Operator ruling DP-13 (2026-11-16) - canon kept; additive dated note, the text above is unchanged.** In the EQO-A remediation planning the Operator ruled (decision DP-13) that the lower-layer import rule and the "no grandfather exceptions" clause above stay as written. Recorded fact: at `origin/development` `2ab57e36d`, twelve modules under `intergrax/runtime` import `intergrax.applications` - eleven under `intergrax/runtime/execution/` and `intergrax/runtime/architecture/obs_diag_x3_ast_gates.py` (in-function imports); finding `EQOA-A4-003` in the [Campaign A findings register](../maintainers/qualification/enterprise_quality_oversight/campaign_a/FINDINGS_REGISTER.md) reports twelve modules at the audit baseline `258bbf6ab`. Ruling (DP-13): there is **no allowlist, grandfather entry or documented-seam classification** for these twelve modules; they are to be fixed by inversion - neutral Tier-0 contracts and ports, Tier-3 builds, Tier-1 applies. The ruling narrows `OD-REM-02` for these modules only; the allowlist idea stays open for other seams. Follow-up at `origin/development` `f717a5ad7`: no module under `intergrax/runtime` has an import statement for `intergrax.applications`.
 
 This note describes the target state decided by the Operator. The code and gate changes are not part of this documentation change and are implemented by the code wave. Until then this text does not claim that the twelve modules comply with the rule above.
 
 ### Tier-boundary enforcement qualification
 
-**Audit snapshot:** `4c92e0a08f92341f559408c234d213a8ac482d76`  
-**Verdict:** `CONDITIONALLY SOUND - ENFORCEMENT REMEDIATION REQUIRED`  
+**Audit snapshot:** `4c92e0a08f92341f559408c234d213a8ac482d76`
+**Verdict:** `CONDITIONALLY SOUND - ENFORCEMENT REMEDIATION REQUIRED`
 No confirmed current upward Tier-3 import violation was found in the audited scope.
 
 The Tier-0..3 dependency direction above remains canonical and strict. This subsection qualifies **enforcement and proof quality** only - it is **not** a redesign of the tier model.
@@ -535,3 +543,5 @@ User / API (Tier-3)
 
 
 ---
+
+> **Tenant and security:** the cross-cutting tenant and security rules are not stated in this hub. Tenant/scope enters governance with every Execution (see [`GOVERNED_EXECUTION.md`](GOVERNED_EXECUTION.md)); cross-platform tenant isolation is certified (TENANT-X scope) in [`TENANT_X_CROSS_PLATFORM_TENANT_ISOLATION_CERTIFICATION.md`](../maintainers/qualification/TENANT_X_CROSS_PLATFORM_TENANT_ISOLATION_CERTIFICATION.md).

@@ -10,6 +10,12 @@ Autonomous Work must consume this port — it must not mint trusted authority.
 from __future__ import annotations
 
 from intergrax.contracts.delegation_authority import ParentExecutionAuthority
+from intergrax.contracts.evaluated_policy_decision import request_digest_for_payload
+from intergrax.contracts.governed_execution_governance_evidence import (
+    GovernedExecutionEvaluationPoint,
+    build_governance_fact_from_policy_decision,
+    is_canonical_governance_evidence_policy_action,
+)
 from intergrax.contracts.runtime_execution_admission import (
     RootExecutionAuthorityAdmissionDisposition,
     RootExecutionAuthorityAdmissionRequest,
@@ -19,14 +25,24 @@ from intergrax.contracts.runtime_execution_policy_admission import (
     RuntimeExecutionPolicyAdmissionPort,
     RuntimeExecutionPolicyAdmissionRequest,
 )
-from intergrax.contracts.evaluated_policy_decision import request_digest_for_payload
-from intergrax.contracts.governed_execution_governance_evidence import (
-    GovernedExecutionEvaluationPoint,
-    build_governance_fact_from_policy_decision,
-    is_canonical_governance_evidence_policy_action,
-)
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
+from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
 from intergrax.runtime.governance.governance_evidence_recorder import GovernanceEvidenceRecorder
+
+
+def _verified_policy_bundle(bundle: ImmutableRuntimePolicyBundle) -> ImmutableRuntimePolicyBundle:
+    """Fail closed on a bundle whose identity cannot be recorded or whose digest does not match."""
+    if not bundle.bundle_id.strip():
+        raise ValueError("bundle_id_must_be_non_empty")
+    if not bundle.version.strip():
+        raise ValueError("bundle_version_must_be_non_empty")
+    if not bundle.canonical_digest:
+        return bundle.with_canonical_digest()
+    if bundle.canonical_digest != bundle.compute_digest():
+        raise ValueError("bundle_canonical_digest_mismatch")
+    return bundle
+
+
 def _map_runtime_policy_action(
     decision: PolicyDecision,
 ) -> RootExecutionAuthorityAdmissionDisposition:
@@ -77,9 +93,13 @@ class RootExecutionAuthorityAdmissionService:
         *,
         runtime_policy_admission: RuntimeExecutionPolicyAdmissionPort,
         governance_evidence_recorder: GovernanceEvidenceRecorder | None = None,
+        admitted_policy_bundle: ImmutableRuntimePolicyBundle | None = None,
     ) -> None:
         self._runtime_policy_admission = runtime_policy_admission
         self._governance_evidence_recorder = governance_evidence_recorder
+        self._admitted_policy_bundle = (
+            None if admitted_policy_bundle is None else _verified_policy_bundle(admitted_policy_bundle)
+        )
 
     def _record_evidence(
         self,
@@ -101,6 +121,19 @@ class RootExecutionAuthorityAdmissionService:
             }
         )
         idempotency_key = f"root_admission:{digest}:{decision.action.value}:{decision.policy_rule_id}"
+        bundle = self._admitted_policy_bundle
+        # Records the admitted bundle the decision was taken under; it does not claim that a
+        # bundle rule matched. A decision carrying its own provenance is never overwritten.
+        if bundle is not None and not (
+            decision.policy_bundle_id or decision.policy_bundle_version or decision.policy_bundle_digest
+        ):
+            decision = decision.model_copy(
+                update={
+                    "policy_bundle_id": bundle.bundle_id,
+                    "policy_bundle_version": bundle.version,
+                    "policy_bundle_digest": bundle.canonical_digest,
+                },
+            )
         fact = build_governance_fact_from_policy_decision(
             evaluation_point=GovernedExecutionEvaluationPoint.ROOT_EXECUTION_ADMISSION,
             tenant_id=request.tenant_id,
@@ -220,9 +253,7 @@ class DenyingRootExecutionAuthorityAdmission:
         )
 
         self._service = RootExecutionAuthorityAdmissionService(
-            runtime_policy_admission=(
-                runtime_policy_admission or DenyingRuntimeExecutionPolicyAdmission()
-            ),
+            runtime_policy_admission=(runtime_policy_admission or DenyingRuntimeExecutionPolicyAdmission()),
         )
 
     def authorize(
@@ -245,9 +276,7 @@ class UnavailableRootExecutionAuthorityAdmission:
         )
 
         self._service = RootExecutionAuthorityAdmissionService(
-            runtime_policy_admission=(
-                runtime_policy_admission or UnavailableRuntimeExecutionPolicyAdmission()
-            ),
+            runtime_policy_admission=(runtime_policy_admission or UnavailableRuntimeExecutionPolicyAdmission()),
         )
 
     def authorize(

@@ -130,8 +130,6 @@ def test_guard_denies_variants(cmd: str) -> None:
         "git -C x commit -m wip",
         "git merge --no-ff feat/x",
         'git -C D:/_wt/int merge --no-ff -m "merge S1" igx/s1',
-        "git worktree add -b feat/x D:/_wt/x HEAD",
-        "git -C x worktree add --detach D:/_wt/y",
         "git worktree list",
         "git worktree remove D:/_wt/x",
         "git branch feat/x",
@@ -157,6 +155,27 @@ def test_guard_denies_variants(cmd: str) -> None:
 )
 def test_guard_allows_local_and_read_commands(cmd: str) -> None:
     assert _permission(cmd) == "allow", cmd
+
+
+def _canonical_wt(slug: str) -> str:
+    """Canonical worktree destination for this checkout, built from the real repo root (OS-independent)."""
+    layout = guard._layout
+    root = layout.git_toplevel(ROOT) or ROOT
+    return layout.worktree_destination(root, slug).as_posix()
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        "git worktree add -b feat/x {dest} HEAD",
+        "git -C {root} worktree add --detach {dest}",
+    ],
+)
+def test_guard_allows_canonical_worktree_add(template: str) -> None:
+    layout = guard._layout
+    root = (layout.git_toplevel(ROOT) or ROOT).as_posix()
+    cmd = template.format(root=root, dest=_canonical_wt("feat-x"))
+    assert guard.decide({"command": cmd, "cwd": str(ROOT)})["permission"] == "allow", cmd
 
 
 @pytest.mark.parametrize("value", [None, [], {}, {"command": 7}])
@@ -206,3 +225,62 @@ def _skip_push_precheck(monkeypatch):
 )
 def test_guard_allows_scoped_development_push(cmd: str) -> None:
     assert _permission(cmd) == "allow", cmd
+
+
+def test_development_push_resolves_shell_cwd_and_explicit_checkout(monkeypatch, tmp_path):
+    seen = []
+    monkeypatch.setattr(guard, "validate_development_push", lambda root: seen.append(root) or None)
+    cwd = tmp_path / "workspace"
+    for command, expected in [
+        ("git push origin development", cwd),
+        ('git -C "checkout with spaces" push origin development', cwd / "checkout with spaces"),
+        (f'git -C "{tmp_path}" push origin development', tmp_path),
+    ]:
+        assert guard.decide({"command": command, "cwd": str(cwd)})["permission"] == "allow"
+        assert seen[-1] == expected
+
+
+def test_development_push_falls_back_to_actual_process_cwd(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    seen = []
+    monkeypatch.setattr(guard, "validate_development_push", lambda root: seen.append(root) or None)
+    assert _permission("git push origin development") == "allow"
+    assert seen == [tmp_path]
+
+
+@pytest.mark.parametrize(
+    "cmd",
+    [
+        "git -c core.hooksPath=x push origin development",
+        "git --git-dir=x --work-tree=y push origin development",
+        "git -C x -C y push origin development",
+        "git push --no-verify origin development",
+        "Set-Location D:/other; git push origin development",
+        "git status && git push origin development",
+        "git push origin development; git push origin development",
+    ],
+)
+def test_push_rejects_ambiguous_context_or_unapproved_options(monkeypatch, cmd):
+    monkeypatch.setattr(
+        guard, "validate_development_push", lambda _: pytest.fail("invalid command must not reach preflight")
+    )
+    assert _permission(cmd) == "deny"
+
+
+def test_short_head_ref_is_report_only(monkeypatch, tmp_path):
+    monkeypatch.setattr(guard, "validate_development_push", lambda _: pytest.fail("product preflight"))
+    monkeypatch.setattr(guard, "artifact_kind", lambda _root: "REPORT")
+    seen = []
+    monkeypatch.setattr(
+        guard, "validate_coordination_push", lambda root, artifact="REPORT": seen.append((root, artifact)) or None
+    )
+    assert guard.decide({"command": "git push origin HEAD:development", "cwd": str(tmp_path)})["permission"] == "allow"
+    assert seen == [(tmp_path, "REPORT")]
+    monkeypatch.setattr(guard, "artifact_kind", lambda _root: "SPEC")
+    assert guard.decide({"command": "git push origin HEAD:development", "cwd": str(tmp_path)})["permission"] == "allow"
+    assert seen[-1] == (tmp_path, "SPEC")
+    monkeypatch.setattr(guard, "artifact_kind", lambda _root: None)  # product or mixed range
+    assert guard.decide({"command": "git push origin HEAD:development", "cwd": str(tmp_path)})["permission"] == "deny"
+    monkeypatch.setattr(guard, "artifact_kind", lambda _root: "REPORT")
+    monkeypatch.setattr(guard, "validate_coordination_push", lambda _root, artifact="REPORT": "not a report")
+    assert guard.decide({"command": "git push origin HEAD:development", "cwd": str(tmp_path)})["permission"] == "deny"

@@ -4,10 +4,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
-
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
     mint_attempt_id,
@@ -36,7 +35,7 @@ from testing_support.orchestration.orchestration_consequential_effect_reliabilit
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
-_T0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
+_T0 = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 def test_production_topology_policy_requires_reliability_port() -> None:
@@ -66,6 +65,7 @@ async def test_scenario_c_timeout_unknown_persisted() -> None:
     boundary = ProviderInvocationOrchestrationConsequentialEffectReliabilityBoundary(
         store=store,
         clock=lambda: _T0,
+        tenant_id="platform",
     )
     token = bind_active_execution_identity(
         run_id=mint_run_id(),
@@ -97,7 +97,7 @@ async def test_scenario_c_timeout_unknown_persisted() -> None:
         slot_id="slot-a",
         idempotency_key="op-1",
     )
-    outcome = store.get_outcome(invocation_id)
+    outcome = store.get_outcome(invocation_id, tenant_id="platform")
     assert outcome is not None
     assert outcome.status is ProviderInvocationStatus.UNKNOWN
 

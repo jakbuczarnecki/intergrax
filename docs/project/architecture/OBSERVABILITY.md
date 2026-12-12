@@ -1113,7 +1113,7 @@ Bounded public proof routes: [`PROOFS.md`](../proofs/PROOFS.md) - LKW Core Platf
 
 ### Core implementation
 
-- [`RuntimeEvent`](../../../intergrax/contracts/runtime_event.py) (compatibility: [`runtime/events/runtime_event.py`](../../../intergrax/runtime/events/runtime_event.py)) · [`RuntimeEventBus`](../../../intergrax/runtime/events/event_bus.py)
+- [`RuntimeEvent`](../../../intergrax/contracts/runtime_event.py) (compatibility: [`intergrax/runtime/events/runtime_event.py`](../../../intergrax/runtime/events/runtime_event.py)) · [`RuntimeEventBus`](../../../intergrax/runtime/events/event_bus.py)
 - [`RuntimeEventPersistence` contract](../../../intergrax/runtime/events/persistence_contract.py)
 - [`build_unified_run_journal`](../../../intergrax/runtime/events/unified_run_journal.py)
 - [Observability export boundary](../../../intergrax/runtime/observability/export_boundary.py)
@@ -1134,12 +1134,12 @@ Bounded public proof routes: [`PROOFS.md`](../proofs/PROOFS.md) - LKW Core Platf
 
 ## Maintainer metadata
 
-**Status:** Canonical architecture (domain pair 1:1)  
-**Hub:** [`intergrax_runtime_architecture.md`](intergrax_runtime_architecture.md)  
-**Plan (1:1):** [`maintainers/plans/OBSERVABILITY.md`](../maintainers/plans/OBSERVABILITY.md)  
-**Target:** [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md)  
-**Audit layers:** 21, 30  
-**Platform audit:** [`docs/audit_results/AUDIT_PROTOCOL.md`](../../audit_results/AUDIT_PROTOCOL.md)  
+**Status:** Canonical architecture (domain pair 1:1)
+**Hub:** [`intergrax_runtime_architecture.md`](intergrax_runtime_architecture.md)
+**Plan (1:1):** [`maintainers/plans/OBSERVABILITY.md`](../maintainers/plans/OBSERVABILITY.md)
+**Target:** [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md)
+**Audit layers:** 21, 30
+**Platform audit:** [`docs/audit_results/AUDIT_PROTOCOL.md`](../../audit_results/AUDIT_PROTOCOL.md)
 **Last updated:** 2026-08-26 - UE-DOC-0.6 identity/DIAG alignment with frozen UEA · DIAG-5C-A-R1 preserved · TRACE-BITEMP-3 K-only **Done** · TRACE-ASOF-2 **Done** · TRACE-BITEMP-2 provider **Planned / In Review** · TRACE-1C **Done**
 
 ## Cursor read scope (token budget)
@@ -1412,7 +1412,7 @@ Need a new signal?
 
 | Property | Requirement |
 |----------|-------------|
-| Semantic model | `PlatformProblemSignal` is the vendor-neutral problem/error signal contract (`intergrax/contracts/platform_problem_signal.py`; legacy re-export under `runtime/observability/problem_signal.py`). |
+| Semantic model | `PlatformProblemSignal` is the vendor-neutral problem/error signal contract (`intergrax/contracts/platform_problem_signal.py`; legacy re-export under `intergrax/runtime/observability/problem_signal.py`). |
 | Not a replacement for `RuntimeEvent` | Execution/audit history remains on the spine; problems are a separate explicit plane. |
 | Not a generic log record | Problems require classified taxonomy fields - not unstructured diagnostic text. |
 | Not vendor-specific | No Sentry/Elastic/OTLP semantics in the platform model; vendors project sanitized envelopes only. |
@@ -1589,7 +1589,7 @@ Diagnostic projections (`ExecutionReconstruction`, `LifecycleAnalysis`, `Diagnos
 
 Transport redelivery alone must **not** create new runtime identity.
 
-**CURRENT implementation debt:** `resolve_background_execution` in `background_execution/bootstrap.py` mints a **new `AttemptId` on every worker boundary invocation**, including transport redelivery of the same logical work - this conflicts with row E above and is a migration gap (remediation tracked in UE-DOC-0.7 / distributed slices; not rewritten here). Required causal evidence may still be appended per delivery until admission semantics align.
+**CURRENT implementation debt:** `resolve_background_execution` in `intergrax/runtime/background_execution/bootstrap.py` mints a **new `AttemptId` on every worker boundary invocation**, including transport redelivery of the same logical work - this conflicts with row E above and is a migration gap (remediation tracked in UE-DOC-0.7 / distributed slices; not rewritten here). Required causal evidence may still be appended per delivery until admission semantics align.
 
 **Optional export projection:** `envelope_from_causal_evidence` maps to `ExportRecordKind.DIAGNOSTIC` with typed `CausalEvidenceExportSource` on `ObservabilityExportEnvelope` - a **lossless export projection**, not canonical persistence. Export backends (Sentry, Datadog, OTLP, `InMemoryObservabilityExporter`) are optional sinks; the causal fact must not depend on them.
 
@@ -2216,8 +2216,8 @@ Immutable health snapshots; per-route fanout isolation; recovery tracking via `e
 
 The **only** approved direct OpenTelemetry instrumentation bypasses HOS for fine-grained spans in:
 
-- `intergrax/runtime/rag/tracking/rag_spans.py`
-- `intergrax/runtime/context/tracking/context_spans.py`
+- `intergrax/rag/tracking/rag_spans.py`
+- `intergrax/context/tracking/context_spans.py`
 
 These spans are **derived observability** - not platform truth. No additional direct OTel paths are qualified without explicit architecture approval.
 
@@ -2273,7 +2273,7 @@ Meaningful runtime events **SHOULD** preserve all correlation identifiers availa
 
 | Rule | Detail |
 |------|--------|
-| Spine rarity | New high-level lifecycle `RuntimeEventType` members **SHOULD** be rare - publication budget ~56 (§4.4.13). |
+| Spine rarity | New high-level lifecycle `RuntimeEventType` members **SHOULD** be rare - publication budget 60 (§4.4.13). |
 | Domain detail | Prefer namespaced `event_kind` or typed payload schemas (`emit_domain_signal`) for domain-specific detail. |
 | Platform changes | Adding a new platform-level spine `event_type` requires updating this document (§4.4), `EventCatalogEntry`, relevant ADR, and observability checks if they exist (`check_event_catalog.py`, `check_observability_gates.py`). |
 | No product-only categories | Do **not** create new event categories only to support one product-specific use case. |
@@ -2325,7 +2325,7 @@ Intergrax observability deliberately separates three planes (pattern: event sour
 
 **Code:** `intergrax/runtime/events/runtime_event.py`, `phase_coverage.py`, `event_bus.py`
 
-**Catalog:** **56** `RuntimeEventType` spine members (publication budget; OBS-EVOL-9.7). Platform adaptive/capacity/hook/recovery signals emit on `DOMAIN_SIGNAL` + `platform.*` `event_kind` - see §4.4.13.
+**Catalog:** **60** `RuntimeEventType` spine members (publication budget; OBS-EVOL-9.7). Platform adaptive/capacity/hook/recovery signals emit on `DOMAIN_SIGNAL` + `platform.*` `event_kind` - see §4.4.13.
 
 ### 4.4 Layered event identity (P1-ARCH-02 · OBS-EVOL-9)
 
@@ -2345,7 +2345,7 @@ RuntimeEvent
 
 | Level | Owner | Examples | Growth |
 |-------|-------|----------|--------|
-| **Spine** `event_type` | Platform (Tier-0/1) | `TASK_CREATED`, `TOOL_COMPLETED`, `HUMAN_APPROVAL_REQUESTED`, `DOMAIN_SIGNAL` | Frozen ~50; ADR to add |
+| **Spine** `event_type` | Platform (Tier-0/1) | `TASK_CREATED`, `TOOL_COMPLETED`, `HUMAN_APPROVAL_REQUESTED`, `DOMAIN_SIGNAL` | Budget 59; ADR to add |
 | **Kind** `event_kind` | Platform + agents + apps | `agents.legal.clause_flagged`, `platform.adaptive.signal_recorded` | Unbounded; registry |
 | **Trace** Plane B | Agents (preferred for debug) | `agents.legal.diag.clause_parse` | Unbounded; extension SDK |
 
@@ -2477,7 +2477,7 @@ Optional `traceparent` / `tracestate` on `RuntimeEvent` for external APM correla
 
 #### 4.4.13 Spine consolidation shim (OBS-EVOL-9.7)
 
-Nineteen legacy flat spine members (adaptive, capacity/scale, autonomy, recovery, hook) were removed from `RuntimeEventType`. Emitters use `build_platform_signal_event()` → `DOMAIN_SIGNAL` + namespaced `platform.*` kind. Persisted journals with legacy `event_type` values are coerced on read via `migrate_legacy_spine_payload()` (payload retains `legacy_spine_type`). Publication gate: `assert_publication_spine_budget()` (max 56). **Code:** `spine_consolidation.py`, `scripts/maintenance/check_event_catalog.py`.
+Nineteen legacy flat spine members (adaptive, capacity/scale, autonomy, recovery, hook) were removed from `RuntimeEventType`. Emitters use `build_platform_signal_event()` → `DOMAIN_SIGNAL` + namespaced `platform.*` kind. Persisted journals with legacy `event_type` values are coerced on read via `migrate_legacy_spine_payload()` (payload retains `legacy_spine_type`). Publication gate: `assert_publication_spine_budget()` (max 60; OBS-EVOL-9.7 set 56, later additions are recorded in ADR-OBS-003, the 59th being `INTEGRATION_CONFIGURATION_PROVENANCE_REQUIREMENT_COMMITTED`, TRACE-X P5-R2-P4, and the 60th `POLICY_ENFORCEMENT_AUDIT`, M-002). **Code:** `spine_consolidation.py`, `scripts/maintenance/check_event_catalog.py`.
 
 ### 4.2 Plane B - Diagnostic trace (`TraceEvent` + `DiagnosticPayload`)
 
@@ -2512,7 +2512,7 @@ Metrics are **third** in priority (canon §42.24): derived from events/trace, no
 ## 5. Canonical execution identity (TRACE-ARCH-SYNC-1 · UE-DOC-0.6)
 
 **Status:** Frozen five-ID hierarchy **CURRENT** on canonical `RuntimeEvent` (UEA + `runtime_event.py`) · emit-path certification **OBS-COVERAGE-1** · TRACE-1A–1C event spine **Done / Closed**
-**Plan:** [`plan/OBSERVABILITY.md`](../maintainers/plans/OBSERVABILITY.md) - Phase TRACE  
+**Plan:** [`plan/OBSERVABILITY.md`](../maintainers/plans/OBSERVABILITY.md) - Phase TRACE
 **Cross-layer:** [`UNIFIED_EXECUTION_ARCHITECTURE.md`](UNIFIED_EXECUTION_ARCHITECTURE.md) · [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) §42.1.8 (identity ownership)
 
 ### 5.1 Identity hierarchy
@@ -4177,3 +4177,5 @@ Accepted Protocol v2 audit layer [`OBSERVABILITY_EVIDENCE`](../../audit_results/
 HOS single-spine architecture, `RuntimeEvent` / platform signal separation, Unified Run Journal read-model ownership, E/K/bitemporal boundaries, TRACE historical delivery facts, conservative A4/I4/P2/E3 honesty, and no universal distributed claims beyond existing evidence are preserved - remediation of these findings is **PLANNED**, not shipped.
 
 ---
+
+**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.

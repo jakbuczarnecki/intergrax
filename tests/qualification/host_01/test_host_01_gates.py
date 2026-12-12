@@ -50,6 +50,7 @@ from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
 )
 from intergrax.runtime.task.task_run_bridge import task_to_execution_payload
 from intergrax.runtime.task.worker_payload import encode_execution_request
+from testing_support.relocated_application_modules import python_files, relocated_application_module_paths
 from tests.fixtures.harness_host_task_execution import build_harness_host_task_execution
 from tests.qualification.host_01.threaded_adapter_import_detector import (
     threaded_adapter_import_violations,
@@ -75,6 +76,7 @@ _HOST_ADAPTER_IMPORT_GATE_FILES = _HOST_ADAPTER_FILES + (
 
 _PRODUCTION_COMPOSITION_ROOTS = (
     _REPO_ROOT / "intergrax" / "applications",
+    *relocated_application_module_paths(_REPO_ROOT),
     _REPO_ROOT / "applications",
 )
 
@@ -136,9 +138,9 @@ def _completed_task_result() -> TaskResult:
 def _iter_production_composition_python_files() -> list[Path]:
     paths: list[Path] = []
     for root in _PRODUCTION_COMPOSITION_ROOTS:
-        if not root.is_dir():
+        if not root.exists():
             continue
-        for path in root.rglob("*.py"):
+        for path in python_files(root):
             rel = path.relative_to(_REPO_ROOT).as_posix()
             # Materialized image build contexts — not live application composition roots.
             if "runtime-context" in rel:

@@ -17,6 +17,9 @@ from intergrax.contracts.meaningful_side_effect_authorization import (
     MeaningfulSideEffectAuthorizationResult,
     assert_consistent_meaningful_side_effect_authorization_result,
 )
+from intergrax.contracts.orchestration_consequential_effect_reliability import (
+    OrchestrationConsequentialEffectReliabilityPort,
+)
 from intergrax.contracts.orchestration_topology import (
     OrchestrationSlotContinuationExecutor,
     OrchestrationSlotExecutionError,
@@ -33,9 +36,6 @@ from intergrax.runtime.policy.mse_hitl_effect_gate import (
     MseHitlEffectGateDisposition,
     evaluate_mse_hitl_effect_gate,
     resolve_continuation_port_for_mse_hitl_gate,
-)
-from intergrax.contracts.orchestration_consequential_effect_reliability import (
-    OrchestrationConsequentialEffectReliabilityPort,
 )
 from intergrax.runtime.policy.side_effect_authorization_errors import (
     MeaningfulSideEffectAuthorizationRequiredError,
@@ -60,7 +60,7 @@ class OrchestrationConsequentialEffectBlockedError(RuntimeError):
 
 
 @dataclass(frozen=True, slots=True)
-class GovernedOrchestrationSlotExecutor(Generic[PayloadT, ResultT]):
+class GovernedOrchestrationSlotExecutor(Generic[PayloadT, ResultT]):  # noqa: UP046
     """Wrap a slot executor with per-slot canonical MSE authorization before physical effect."""
 
     inner: OrchestrationSlotExecutor[PayloadT, ResultT]
@@ -124,10 +124,7 @@ class GovernedOrchestrationSlotExecutor(Generic[PayloadT, ResultT]):
         payload: PayloadT,
         operation_id: str,
     ) -> ResultT:
-        if (
-            self.production_mode
-            and self.effect_reliability is not None
-        ):
+        if self.production_mode and self.effect_reliability is not None:
             return await self.effect_reliability.execute_admitted_effect(
                 slot_id=str(slot_id),
                 operation_id=operation_id,
@@ -141,7 +138,7 @@ class GovernedOrchestrationSlotExecutor(Generic[PayloadT, ResultT]):
 
 
 @dataclass(frozen=True, slots=True)
-class GovernedOrchestrationSlotContinuationExecutor(Generic[PayloadT, ResultT]):
+class GovernedOrchestrationSlotContinuationExecutor(Generic[PayloadT, ResultT]):  # noqa: UP046
     """Wrap slot continuation with fresh canonical MSE + HITL gate before physical effect."""
 
     inner: OrchestrationSlotContinuationExecutor[PayloadT, ResultT]
@@ -265,7 +262,7 @@ def authorize_orchestration_consequential_effect(
     )
 
 
-async def execute_governed_orchestration_consequential_effect(
+async def execute_governed_orchestration_consequential_effect(  # noqa: UP047
     boundary: MeaningfulSideEffectAuthorizationPort | None,
     *,
     enforcement_request: CollaborativeWorkEnforcementRequest,
@@ -303,8 +300,7 @@ def orchestration_slot_outcome_from_blocked_effect(
     if isinstance(exc, MeaningfulSideEffectAuthorizationRequiredError):
         code = "meaningful_side_effect_not_configured"
     elif (
-        isinstance(exc, OrchestrationConsequentialEffectBlockedError)
-        and exc.governed_continuation_request is not None
+        isinstance(exc, OrchestrationConsequentialEffectBlockedError) and exc.governed_continuation_request is not None
     ):
         code = "meaningful_side_effect_require_human"
     return OrchestrationSlotOutcome(

@@ -13,7 +13,6 @@ from typing import Generic, TypeVar
 from unittest.mock import AsyncMock
 
 import pytest
-
 from intergrax.autonomous_work.execution_authority_admission import (
     WorkerExecutionAdmissionService,
 )
@@ -34,11 +33,8 @@ from intergrax.collaborative_work.in_memory_repository import (
 from intergrax.collaborative_work.repository import (
     CreatePrincipalAuthorityGrantCommand,
     CreateWorkspaceMembershipCommand,
-    PrincipalAuthorityGrantScopeKey,
-    WorkspaceMembershipScopeKey,
 )
 from intergrax.contracts.autonomous_work import (
-    ResponsibilityStatus,
     WorkerExecutionDispatchDisposition,
     WorkerExecutionDispatchRejectionReason,
     WorkerExecutionDispatchRequest,
@@ -60,24 +56,22 @@ from intergrax.contracts.collaborative_work import (
     MembershipStatus,
     WorkspaceMembershipRole,
 )
+from intergrax.contracts.execution_identity import (
+    mint_attempt_id,
+    mint_execution_id,
+    mint_run_id,
+)
 from intergrax.contracts.execution_intake import (
     CanonicalExecutionIntakeRequest,
     CanonicalExecutionIntakeResult,
     CanonicalExecutionInvocationFailed,
 )
-from intergrax.contracts.execution_identity import (
-    AttemptId,
-    ExecutionId,
-    RunId,
-    mint_attempt_id,
-    mint_execution_id,
-    mint_run_id,
-)
 from intergrax.contracts.root_execution_operation import RootExecutionOperation
 from intergrax.contracts.runtime_execution_policy_admission import (
-    RootExecutionAdmissionPolicyRule,
     WORKER_ROOT_EXECUTION_OPERATION,
+    RootExecutionAdmissionPolicyRule,
 )
+from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.runtime.execution.canonical_intake_adapter import CanonicalExecutionRuntimeAdapter
 from intergrax.runtime.execution.request import ExecutionCapability, ExecutionRequest
 from intergrax.runtime.execution.runtime import ExecutionRuntime
@@ -96,10 +90,8 @@ from intergrax.runtime.governance.runtime_execution_policy_admission import (
     AllowingRuntimeExecutionPolicyAdmission,
     DenyingRuntimeExecutionPolicyAdmission,
     RequireHumanRuntimeExecutionPolicyAdmission,
-    RuntimeExecutionPolicyAdmissionEvaluator,
 )
-from intergrax.runtime.policy.runtime_policy_engine import RuntimePolicyEngine
-from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
+from intergrax.utils.attribute_access import optional
 from tests.unit.autonomous_work import repository_contracts as contract_suite
 
 pytestmark = pytest.mark.unit
@@ -124,7 +116,7 @@ class ProbeResult:
     echoed: str
 
 
-class RecordingExecutionIntake(Generic[PayloadT, ResultT]):
+class RecordingExecutionIntake(Generic[PayloadT, ResultT]):  # noqa: UP046
     """Spy intake port — records dispatch calls without owning authority."""
 
     def __init__(self, *, result_factory: object | None = None) -> None:
@@ -228,7 +220,9 @@ def _dispatch_service(
     root_admission: object | None = None,
     responsibility_repo: InMemoryResponsibilityRepository | None = None,
     goal_repo: InMemoryWorkerGoalRepository | None = None,
-) -> tuple[WorkerExecutionDispatchService[ProbePayload, ProbeResult], RecordingExecutionIntake[ProbePayload, ProbeResult]]:
+) -> tuple[
+    WorkerExecutionDispatchService[ProbePayload, ProbeResult], RecordingExecutionIntake[ProbePayload, ProbeResult]
+]:
     recording = intake or RecordingExecutionIntake()
     service = WorkerExecutionDispatchService(
         worker_instance_repository=worker_repo,
@@ -287,9 +281,7 @@ def _dispatch_request(
 
 @pytest.mark.asyncio
 async def test_happy_path_dispatches_through_canonical_intake() -> None:
-    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = (
-        _seed_binding_and_authority()
-    )
+    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = _seed_binding_and_authority()
     worker_repo = InMemoryWorkerInstanceRepository()
     _active_worker(worker_repo, worker_id=worker_id)
     service, intake = _dispatch_service(
@@ -313,9 +305,7 @@ async def test_happy_path_dispatches_through_canonical_intake() -> None:
 
 @pytest.mark.asyncio
 async def test_one_worker_many_executions() -> None:
-    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = (
-        _seed_binding_and_authority()
-    )
+    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = _seed_binding_and_authority()
     worker_repo = InMemoryWorkerInstanceRepository()
     _active_worker(worker_repo, worker_id=worker_id)
     service, intake = _dispatch_service(
@@ -335,9 +325,7 @@ async def test_one_worker_many_executions() -> None:
 
 @pytest.mark.asyncio
 async def test_same_source_ref_allows_multiple_executions() -> None:
-    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = (
-        _seed_binding_and_authority()
-    )
+    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = _seed_binding_and_authority()
     worker_repo = InMemoryWorkerInstanceRepository()
     _active_worker(worker_repo, worker_id=worker_id)
     service, intake = _dispatch_service(
@@ -357,9 +345,7 @@ async def test_same_source_ref_allows_multiple_executions() -> None:
 
 @pytest.mark.asyncio
 async def test_collaborative_authority_denied_skips_runtime() -> None:
-    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = (
-        _seed_binding_and_authority()
-    )
+    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = _seed_binding_and_authority()
     worker_repo = InMemoryWorkerInstanceRepository()
     _active_worker(worker_repo, worker_id=worker_id)
     service, intake = _dispatch_service(
@@ -382,17 +368,13 @@ async def test_collaborative_authority_denied_skips_runtime() -> None:
     result = await service.dispatch(request)
 
     assert result.disposition is WorkerExecutionDispatchDisposition.REJECTED
-    assert result.rejection_reason is (
-        WorkerExecutionDispatchRejectionReason.COLLABORATIVE_AUTHORITY_DENIED
-    )
+    assert result.rejection_reason is (WorkerExecutionDispatchRejectionReason.COLLABORATIVE_AUTHORITY_DENIED)
     assert len(intake.calls) == 0
 
 
 @pytest.mark.asyncio
 async def test_runtime_authority_denied_after_collaborative_allow() -> None:
-    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = (
-        _seed_binding_and_authority()
-    )
+    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = _seed_binding_and_authority()
     worker_repo = InMemoryWorkerInstanceRepository()
     _active_worker(worker_repo, worker_id=worker_id)
     service, intake = _dispatch_service(
@@ -407,17 +389,13 @@ async def test_runtime_authority_denied_after_collaborative_allow() -> None:
     result = await service.dispatch(_dispatch_request(worker_id=worker_id))
 
     assert result.disposition is WorkerExecutionDispatchDisposition.REJECTED
-    assert result.rejection_reason is (
-        WorkerExecutionDispatchRejectionReason.RUNTIME_AUTHORITY_DENIED
-    )
+    assert result.rejection_reason is (WorkerExecutionDispatchRejectionReason.RUNTIME_AUTHORITY_DENIED)
     assert len(intake.calls) == 0
 
 
 @pytest.mark.asyncio
 async def test_runtime_unavailable_is_typed() -> None:
-    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = (
-        _seed_binding_and_authority()
-    )
+    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = _seed_binding_and_authority()
     worker_repo = InMemoryWorkerInstanceRepository()
     _active_worker(worker_repo, worker_id=worker_id)
     service, intake = _dispatch_service(
@@ -448,9 +426,7 @@ async def test_runtime_unavailable_is_typed() -> None:
 async def test_ineligible_worker_lifecycle_rejected(
     lifecycle_state: WorkerLifecycleState,
 ) -> None:
-    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = (
-        _seed_binding_and_authority()
-    )
+    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = _seed_binding_and_authority()
     worker_repo = InMemoryWorkerInstanceRepository()
     worker = contract_suite.worker_instance(
         worker_instance_id=worker_id,
@@ -475,9 +451,7 @@ async def test_ineligible_worker_lifecycle_rejected(
 
 @pytest.mark.asyncio
 async def test_stale_goal_revision_rejected() -> None:
-    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = (
-        _seed_binding_and_authority()
-    )
+    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = _seed_binding_and_authority()
     worker_repo = InMemoryWorkerInstanceRepository()
     _active_worker(worker_repo, worker_id=worker_id)
     responsibility_repo = InMemoryResponsibilityRepository()
@@ -528,9 +502,7 @@ async def test_stale_goal_revision_rejected() -> None:
 
 @pytest.mark.asyncio
 async def test_wrong_responsibility_owner_rejected() -> None:
-    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = (
-        _seed_binding_and_authority()
-    )
+    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = _seed_binding_and_authority()
     other_worker = mint_worker_instance_id()
     worker_repo = InMemoryWorkerInstanceRepository()
     _active_worker(worker_repo, worker_id=worker_id)
@@ -581,9 +553,7 @@ async def test_wrong_responsibility_owner_rejected() -> None:
 
 @pytest.mark.asyncio
 async def test_execution_runtime_invoked_exactly_once_per_dispatch() -> None:
-    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = (
-        _seed_binding_and_authority()
-    )
+    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = _seed_binding_and_authority()
     worker_repo = InMemoryWorkerInstanceRepository()
     _active_worker(worker_repo, worker_id=worker_id)
 
@@ -622,9 +592,7 @@ async def test_execution_runtime_invoked_exactly_once_per_dispatch() -> None:
 
 @pytest.mark.asyncio
 async def test_rejected_results_expose_no_runtime_ids() -> None:
-    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = (
-        _seed_binding_and_authority()
-    )
+    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = _seed_binding_and_authority()
     worker_repo = InMemoryWorkerInstanceRepository()
     _active_worker(worker_repo, worker_id=worker_id)
     service, _ = _dispatch_service(
@@ -652,11 +620,9 @@ def test_aw5a_dispatch_does_not_mint_parent_execution_authority() -> None:
             if node.module.endswith("delegation_authority"):
                 for alias in node.names:
                     if alias.name == "ParentExecutionAuthority":
-                        raise AssertionError(
-                            "AW-5A dispatch must not import ParentExecutionAuthority"
-                        )
+                        raise AssertionError("AW-5A dispatch must not import ParentExecutionAuthority")
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
-            if getattr(node.func.value, "id", None) == "ParentExecutionAuthority":
+            if optional(node.func.value, "id", None) == "ParentExecutionAuthority":
                 raise AssertionError("AW-5A dispatch must not mint ParentExecutionAuthority")
 
 
@@ -683,8 +649,8 @@ def test_operator_path_works_without_workitem() -> None:
 
 
 def test_admission_service_prepare_still_usable_for_aw3b() -> None:
-    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = (
-        _seed_binding_and_authority(authority_scopes=(_READ,))
+    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = _seed_binding_and_authority(
+        authority_scopes=(_READ,)
     )
     admission = WorkerExecutionAdmissionService(
         binding_resolver=WorkerPrincipalBindingResolver(binding_repo),
@@ -710,7 +676,6 @@ def test_root_admission_requires_explicit_runtime_policy_allow() -> None:
         RootExecutionAuthorityAdmissionDisposition,
         RootExecutionAuthorityAdmissionRequest,
     )
-
     from intergrax.runtime.governance.execution_admission_composition import (
         build_fail_closed_runtime_execution_policy_admission,
         build_root_execution_authority_admission,
@@ -766,9 +731,7 @@ def test_root_admission_mints_trusted_authority_with_explicit_policy() -> None:
 
 @pytest.mark.asyncio
 async def test_collaborative_allow_runtime_deny_skips_execution() -> None:
-    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = (
-        _seed_binding_and_authority()
-    )
+    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = _seed_binding_and_authority()
     worker_repo = InMemoryWorkerInstanceRepository()
     _active_worker(worker_repo, worker_id=worker_id)
     service, intake = _dispatch_service(
@@ -790,9 +753,7 @@ async def test_collaborative_allow_runtime_deny_skips_execution() -> None:
 
 @pytest.mark.asyncio
 async def test_collaborative_allow_runtime_require_human_skips_execution() -> None:
-    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = (
-        _seed_binding_and_authority()
-    )
+    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = _seed_binding_and_authority()
     worker_repo = InMemoryWorkerInstanceRepository()
     _active_worker(worker_repo, worker_id=worker_id)
     service, intake = _dispatch_service(
@@ -836,9 +797,7 @@ def test_goal_without_revision_rejected_at_construction() -> None:
 
 @pytest.mark.asyncio
 async def test_runtime_invocation_failure_preserves_execution_ids() -> None:
-    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = (
-        _seed_binding_and_authority()
-    )
+    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = _seed_binding_and_authority()
     worker_repo = InMemoryWorkerInstanceRepository()
     _active_worker(worker_repo, worker_id=worker_id)
 
@@ -877,9 +836,7 @@ async def test_runtime_invocation_failure_preserves_execution_ids() -> None:
 
 @pytest.mark.asyncio
 async def test_same_run_id_retry_is_not_idempotent() -> None:
-    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = (
-        _seed_binding_and_authority()
-    )
+    worker_id, binding_repo, membership_repo, authority_repo, delegation_repo = _seed_binding_and_authority()
     worker_repo = InMemoryWorkerInstanceRepository()
     _active_worker(worker_repo, worker_id=worker_id)
 

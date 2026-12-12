@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from intergrax.utils.lazy_export import export_from_import_path
+
 __all__ = [
     "Execution",
     "ExecutionBoundary",
@@ -36,10 +38,7 @@ def __getattr__(name: str) -> object:
     if target is None:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
     module_path, attr = target
-    import importlib
-
-    module = importlib.import_module(module_path)
-    return getattr(module, attr)
+    return export_from_import_path(module_path, attr)
 
 
 if TYPE_CHECKING:

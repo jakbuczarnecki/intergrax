@@ -94,9 +94,7 @@ class ProofDataPackageDescriptor(BaseModel):
         seen_paths: set[str] = set()
         for file_descriptor in self.files:
             if file_descriptor.relative_path in seen_paths:
-                raise ValueError(
-                    f"duplicate relative_path in descriptor: {file_descriptor.relative_path}"
-                )
+                raise ValueError(f"duplicate relative_path in descriptor: {file_descriptor.relative_path}")
             seen_paths.add(file_descriptor.relative_path)
         if self.total_size_bytes is not None:
             computed = sum(file_descriptor.size_bytes for file_descriptor in self.files)
@@ -108,7 +106,7 @@ class ProofDataPackageDescriptor(BaseModel):
 def load_proof_data_package_descriptor(path: Path) -> ProofDataPackageDescriptor:
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise DataPackageDescriptorError(f"failed to read package descriptor: {path}") from exc
     try:
         return ProofDataPackageDescriptor.model_validate(payload)

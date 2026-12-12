@@ -200,7 +200,7 @@ async def test_harden_1d_terminal_create_failure_preserves_business_result() -> 
         if is_diagnostic_subsystem_failure_event(event)
     ]
     assert len(failure_events) == 1
-    assert failure_events[0].payload["error_type"] in {
+    assert failure_events[0].payload["data"]["error_type"] in {
         ControlledDocumentStoreWriteFailure.__name__,
         ProblemOccurrencePersistenceIntegrityError.__name__,
     }

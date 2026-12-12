@@ -10,12 +10,16 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Final
 
+from testing_support.relocated_application_modules import python_files, relocated_application_module_paths
+
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 
 _PRODUCTION_SCAN_ROOTS: Final[tuple[Path, ...]] = (
     _REPO_ROOT / "intergrax/runtime",
     _REPO_ROOT / "intergrax/applications/_shared",
+    *relocated_application_module_paths(_REPO_ROOT),
     _REPO_ROOT / "intergrax/harness",
+    _REPO_ROOT / "intergrax/applications/harness",
 )
 
 
@@ -118,9 +122,9 @@ def discover_production_runtime_middleware_classes() -> frozenset[tuple[str, str
     """AST discovery of classes inheriting RuntimeMiddleware under production roots."""
     discovered: set[tuple[str, str]] = set()
     for root in _PRODUCTION_SCAN_ROOTS:
-        if not root.is_dir():
+        if not root.exists():
             continue
-        for path in root.rglob("*.py"):
+        for path in python_files(root):
             if "tests" in path.parts or path.name.startswith("test_"):
                 continue
             try:

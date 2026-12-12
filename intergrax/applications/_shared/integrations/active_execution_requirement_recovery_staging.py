@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import UTC, datetime
 
 from intergrax.contracts.execution_identity import (
@@ -12,11 +13,11 @@ from intergrax.contracts.execution_identity import (
     require_active_execution_identity,
     validate_execution_id,
 )
-from intergrax.integrations.contracts.execution_integration_configuration_requirement_recovery_staging_source import (
-    ExecutionIntegrationConfigurationRequirementRecoveryStagingSourcePort,
-)
 from intergrax.integrations.contracts.execution_integration_configuration_pin_record import (
     ExecutionIntegrationConfigurationRequirementRecoveryStaging,
+)
+from intergrax.integrations.contracts.execution_integration_configuration_requirement_recovery_staging_source import (
+    ExecutionIntegrationConfigurationRequirementRecoveryStagingSourcePort,
 )
 from intergrax.runtime.governance.active_execution_governance_identity import (
     require_active_execution_governance_identity,
@@ -34,6 +35,18 @@ class ActiveExecutionIdentityRequirementRecoveryStagingSource(
         tenant_id: str,
         execution_id: ExecutionId,
     ) -> ExecutionIntegrationConfigurationRequirementRecoveryStaging:
+        return self.deferred_candidate_staging_for_configured_invocation(
+            tenant_id=tenant_id,
+            execution_id=execution_id,
+        )()
+
+    def deferred_candidate_staging_for_configured_invocation(
+        self,
+        *,
+        tenant_id: str,
+        execution_id: ExecutionId,
+    ) -> Callable[[], ExecutionIntegrationConfigurationRequirementRecoveryStaging]:
+        """Validate and capture identity now; build the staging object only when called."""
         invocation_tenant = tenant_id.strip()
         if not invocation_tenant:
             raise ValueError("configured invocation tenant_id required")
@@ -52,13 +65,16 @@ class ActiveExecutionIdentityRequirementRecoveryStagingSource(
         task_id = peek_active_execution_task_id()
         if task_id is None:
             raise RuntimeError("active TaskId required for requirement recovery staging")
-        prepared_at = datetime.now(UTC)
-        return ExecutionIntegrationConfigurationRequirementRecoveryStaging(
-            requirement_boundary_prepared_at=prepared_at,
-            task_id=task_id,
-            run_id=run_id,
-            attempt_id=attempt_id,
-        )
+
+        def build() -> ExecutionIntegrationConfigurationRequirementRecoveryStaging:
+            return ExecutionIntegrationConfigurationRequirementRecoveryStaging(
+                requirement_boundary_prepared_at=datetime.now(UTC),
+                task_id=task_id,
+                run_id=run_id,
+                attempt_id=attempt_id,
+            )
+
+        return build
 
 
 __all__ = ["ActiveExecutionIdentityRequirementRecoveryStagingSource"]

@@ -121,7 +121,7 @@ curl -s http://127.0.0.1:8020/health
 curl -s http://127.0.0.1:8020/v1/local_workspace/agents
 curl -s -X POST http://127.0.0.1:8020/v1/local_workspace/run \
   -H "Content-Type: application/json" \
-  -d '{"message":"find information about project X","capability":"local.workspace.search"}'
+  -d '{"tenant_id":"default","message":"find information about project X","capability":"local.workspace.search"}'
 ```
 
 ## Developer first run (advanced)
@@ -414,3 +414,7 @@ See [docs/README.md](docs/README.md) for the full local documentation index.
 - Implementation plan: [IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)
 - Agent workflow: [docs/project/technical/guides/AGENT_CREATION_GUIDE.md](../../docs/project/technical/guides/AGENT_CREATION_GUIDE.md)
 - Application layout: [applications/USAGE.md](../USAGE.md)
+
+## Startup requirement: critical-action signing key
+
+A PRODUCT host refuses to start unless `INTERGRAX_CRITICAL_ACTION_SIGNING_KEY` is set to an operator-generated secret of at least 32 characters. Copy `.env.example` to `.env` and fill in the value (for example `python -c "import secrets; print(secrets.token_urlsafe(48))"`). Never commit the value.

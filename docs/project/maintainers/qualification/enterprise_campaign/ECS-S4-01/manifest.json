@@ -1,0 +1,14 @@
+{
+  "item": "ECS-S4-01",
+  "revision": "a3ca484201a870039925a07d756c21c3fc34400a",
+  "branch_base": "development",
+  "tree_state": "clean (git status empty before the run)",
+  "command": "uv run pytest -p no:xdist -q tests/qualification/sched_01/test_sched_01_gates.py tests/qualification/sched_01/test_sched_01_qualification_batch.py tests/unit/runtime/long_running/test_pcm_scheduler_integrity.py -rA --junitxml=junit.xml",
+  "exit_code": 0,
+  "summary": "40 passed in 77.77s",
+  "artifact_sha256": {
+    "junit.xml": "1ffd32a5cfe5e78c58d0c1a2b9157f266262c2211c1634a314b3c42e8a4d3902",
+    "pytest_run.log": "c1b7d1589f8134d5818ecf00b1bfef916f72c3bf99419b193f4bc59b7590c4a3",
+    "q_results.json": "52630eb2ef62c09272853ee379bf14eb304d1e6b2a69f17e09d0568420dad681"
+  }
+}

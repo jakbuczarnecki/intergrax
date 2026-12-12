@@ -5,10 +5,18 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Protocol, cast
 
+from intergrax.agents.persistence.skill_host_wiring import (
+    HostSkillCatalogWiring,
+    inject_acp_skill_host_wiring_metadata,
+)
+from intergrax.agents.persistence.tool_invoker_wiring import (
+    inject_acp_tool_invoker_metadata,
+)
 from intergrax.contracts.admitted_root_governance_identity import (
     AdmittedRootGovernanceIdentity,
 )
@@ -16,8 +24,22 @@ from intergrax.contracts.agent_execution_result import (
     AgentExecutionResult,
     AgentExecutionStatus,
 )
+from intergrax.contracts.agent_run_enums import AgentRunStatus
 from intergrax.contracts.delegation_authority import (
     resolve_root_parent_execution_authority,
+)
+from intergrax.contracts.executed_step_collector import bind_step_collector
+from intergrax.contracts.execution_bound_declarative_tool_invocation import (
+    ExecutionBoundDeclarativeToolInvoker,
+)
+from intergrax.contracts.execution_capacity_admission import (
+    ExecutionCapacityAdmissionPort,
+)
+from intergrax.contracts.execution_continuation_state_store import (
+    ExecutionContinuationStateStore,
+)
+from intergrax.contracts.execution_failure_evidence import (
+    ExecutionFailureEvidenceRecorder,
 )
 from intergrax.contracts.execution_identity import (
     AttemptId,
@@ -26,52 +48,46 @@ from intergrax.contracts.execution_identity import (
     require_active_execution_id,
     require_active_execution_identity,
 )
-from intergrax.contracts.execution_capacity_admission import (
-    ExecutionCapacityAdmissionPort,
-)
-from intergrax.contracts.execution_failure_evidence import (
-    ExecutionFailureEvidenceRecorder,
-)
-from intergrax.contracts.execution_continuation_state_store import (
-    ExecutionContinuationStateStore,
-)
 from intergrax.contracts.execution_lineage import ExecutionLineagePersistence
 from intergrax.contracts.recovery_admission import RecoveryAdmissionPort
+from intergrax.contracts.root_execution_child_work_ingress import (
+    RootExecutionChildWorkIngressPort,
+)
 from intergrax.contracts.root_execution_launch import (
     RootExecutionLaunchDisposition,
     RootExecutionLaunchRequest,
 )
+from intergrax.contracts.run_trace_store import RunTraceWriter
+from intergrax.contracts.runtime_cost import aggregate_execution_metrics
 from intergrax.contracts.runtime_execution_admission import (
     RootExecutionAuthorityAdmissionPort,
 )
-from intergrax.runtime.execution.agentic import AgentEnginePort
-from intergrax.runtime.execution.budget.ledger import ExecutionBudgetLedgerFactory
-from intergrax.runtime.execution.budget.persistence import RunBudgetPersistence
-from intergrax.runtime.execution.deadline_authority import (
-    ExecutionDeadlineAuthorityResolver,
-)
-from intergrax.runtime.execution.protected_work_admission import (
-    TaskMetadataCancellationView,
-)
-from intergrax.runtime.execution.execution_terminal.persistence import (
-    terminal_outcome_from_task_state,
-)
-from intergrax.runtime.execution.boundary import ExecutionDelegate
-from intergrax.runtime.execution.facade import Execution
-from intergrax.runtime.execution.orchestration import (
-    OrchestrationExecutor,
-    TaskBoundOrchestrationDelegate,
-    assert_root_execution_resume_checkpoint_admitted,
-)
-from intergrax.runtime.execution.request import ExecutionCapability, ExecutionRequest
+from intergrax.contracts.task_metadata_keys import TaskResultMetadataKey
 from intergrax.runtime.execution.active_execution_resume import (
     ActiveExecutionResumePlan,
     bind_active_execution_resume_plan,
     reset_active_execution_resume_plan,
 )
-from intergrax.contracts.root_execution_child_work_ingress import (
-    RootExecutionChildWorkIngressPort,
+from intergrax.runtime.execution.agentic import AgentEnginePort
+from intergrax.runtime.execution.boundary import ExecutionDelegate
+from intergrax.runtime.execution.budget.ledger import ExecutionBudgetLedgerFactory
+from intergrax.runtime.execution.budget.persistence import RunBudgetPersistence
+from intergrax.runtime.execution.deadline_authority import (
+    ExecutionDeadlineAuthorityResolver,
 )
+from intergrax.runtime.execution.decision_finalization_persistence import (
+    DecisionFinalizationPersistence,
+)
+from intergrax.runtime.execution.decision_lifecycle_host import (
+    CanonicalDecisionLifecycleHost,
+)
+from intergrax.runtime.execution.effective_profile_revision_admission import (
+    EffectiveProfileRevisionAdmissionPort,
+)
+from intergrax.runtime.execution.execution_terminal.persistence import (
+    terminal_outcome_from_task_state,
+)
+from intergrax.runtime.execution.facade import Execution
 from intergrax.runtime.execution.host_root_catalog_child_ingress_draining_delegate import (
     HostRootCatalogChildIngressDrainingDelegate,
 )
@@ -83,27 +99,25 @@ from intergrax.runtime.execution.host_root_launch_evidence import (
     host_upstream_collaborative_scopes,
     host_upstream_effective_authority_decision,
 )
+from intergrax.runtime.execution.host_task_terminal_publisher import (
+    HostTaskTerminalPublisher,
+)
+from intergrax.runtime.execution.orchestration import (
+    OrchestrationExecutor,
+    TaskBoundOrchestrationDelegate,
+    assert_root_execution_resume_checkpoint_admitted,
+)
+from intergrax.runtime.execution.protected_work_admission import (
+    TaskMetadataCancellationView,
+)
+from intergrax.runtime.execution.request import ExecutionCapability, ExecutionRequest
 from intergrax.runtime.execution.root_execution_operation_mapping import (
     root_execution_operation_from_request,
-)
-from intergrax.runtime.governance.default_root_execution_launcher import (
-    DefaultRootExecutionLauncher,
 )
 from intergrax.runtime.execution.runtime import (
     ExecutionRuntime,
     RootExecutionOptions,
     resolve_root_execution_context,
-)
-from intergrax.runtime.resilience.task_resume_recovery_handoff import (
-    handoff_task_resume_recovery_start,
-)
-from intergrax.runtime.long_running.checkpoint_builder import (
-    apply_runtime_checkpoint_to_task,
-    build_task_checkpoint_resume_plan,
-    prepare_task_for_checkpoint_resume,
-)
-from intergrax.runtime.long_running.resume_planner import (
-    execution_identity_from_checkpoint,
 )
 from intergrax.runtime.execution.strategy_router import (
     AgenticRouterDelegate,
@@ -114,39 +128,48 @@ from intergrax.runtime.execution.task_adapter import (
     TaskExecutionInput,
     execution_request_from_task,
 )
+from intergrax.runtime.governance.default_root_execution_launcher import (
+    DefaultRootExecutionLauncher,
+)
+from intergrax.runtime.governance.governance_evidence_recorder import (
+    GovernanceEvidenceRecorder,
+)
+from intergrax.runtime.governance.post_run_governance_binding import (
+    PostRunGovernanceBinding,
+    is_resumed_invocation,
+    refused_follow_on_task_result,
+    withhold_task_result_output,
+)
 from intergrax.runtime.human.declarative_hitl_grant import (
     DeclarativeHitlGrantCoordinator,
 )
-from intergrax.runtime.execution.host_task_terminal_publisher import (
-    HostTaskTerminalPublisher,
-)
-from intergrax.runtime.execution.decision_lifecycle_host import (
-    CanonicalDecisionLifecycleHost,
-)
-from intergrax.runtime.execution.effective_profile_revision_admission import (
-    EffectiveProfileRevisionAdmissionPort,
+from intergrax.runtime.long_running.checkpoint_builder import (
+    apply_runtime_checkpoint_to_task,
+    build_task_checkpoint_resume_plan,
+    prepare_task_for_checkpoint_resume,
 )
 from intergrax.runtime.long_running.models import TaskCheckpoint
+from intergrax.runtime.long_running.resume_planner import (
+    execution_identity_from_checkpoint,
+)
 from intergrax.runtime.nexus.agent_router import AgentRouter
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
+from intergrax.runtime.nexus.orchestration.application_run_summary_builder import (
+    build_application_run_summary,
+)
 from intergrax.runtime.nexus.orchestration_capabilities import (
     is_orchestration_capability,
+)
+from intergrax.runtime.resilience.task_resume_recovery_handoff import (
+    handoff_task_resume_recovery_start,
 )
 from intergrax.runtime.task.active_task_registry import ActiveTaskRegistry
 from intergrax.runtime.task.task import Task, TaskResult, TaskState
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )
-from intergrax.contracts.execution_bound_declarative_tool_invocation import (
-    ExecutionBoundDeclarativeToolInvoker,
-)
-from intergrax.agents.persistence.skill_host_wiring import (
-    HostSkillCatalogWiring,
-    inject_acp_skill_host_wiring_metadata,
-)
-from intergrax.agents.persistence.tool_invoker_wiring import (
-    inject_acp_tool_invoker_metadata,
-)
+from intergrax.runtime.task.task_trace import PersistingTaskTraceEmitter
+from intergrax.skills.execution_binding import SkillExecutionPinningStore
 
 
 def resolve_task_execution_capabilities(
@@ -171,10 +194,19 @@ def task_result_from_agent_execution(
     run_id: RunId,
     execution_result: AgentExecutionResult,
 ) -> TaskResult:
-    state = (
-        TaskState.COMPLETED
-        if execution_result.status is AgentExecutionStatus.COMPLETED
-        else TaskState.FAILED
+    state = TaskState.COMPLETED if execution_result.status is AgentExecutionStatus.COMPLETED else TaskState.FAILED
+    if state is TaskState.COMPLETED:
+        terminal_status = AgentRunStatus.SUCCEEDED
+    elif execution_result.status is AgentExecutionStatus.NEEDS_INPUT:
+        terminal_status = AgentRunStatus.PAUSED
+    else:
+        terminal_status = AgentRunStatus.FAILED
+    # The direct agent path has no orchestration graph, hence the empty graph_id.
+    app_summary = build_application_run_summary(
+        task_id=task.task_id,
+        graph_id="",
+        executions=[execution_result],
+        terminal_status=terminal_status,
     )
     return TaskResult(
         task_id=task.task_id,
@@ -184,6 +216,7 @@ def task_result_from_agent_execution(
         agent_id=execution_result.agent_id,
         execution_result=execution_result,
         authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
+        metadata={TaskResultMetadataKey.APPLICATION_RUN_SUMMARY: app_summary.model_dump(mode="json")},
     )
 
 
@@ -196,6 +229,9 @@ class TaskBoundAgenticDelegate:
         "_agent_router",
         "_declarative_tool_invoker",
         "_skill_host_wiring",
+        "_post_run_governance",
+        "_governance_evidence_recorder",
+        "_trace_store",
     )
 
     def __init__(
@@ -206,8 +242,14 @@ class TaskBoundAgenticDelegate:
         agent_router: AgentRouter,
         declarative_tool_invoker: ExecutionBoundDeclarativeToolInvoker | None = None,
         skill_host_wiring: HostSkillCatalogWiring | None = None,
+        post_run_governance: PostRunGovernanceBinding | None = None,
+        governance_evidence_recorder: GovernanceEvidenceRecorder | None = None,
+        trace_store: RunTraceWriter | None = None,
     ) -> None:
         self._task = task
+        self._trace_store = trace_store
+        self._post_run_governance = post_run_governance
+        self._governance_evidence_recorder = governance_evidence_recorder
         self._agent_engine = agent_engine
         self._agent_router = agent_router
         self._declarative_tool_invoker = declarative_tool_invoker
@@ -218,17 +260,19 @@ class TaskBoundAgenticDelegate:
         request: ExecutionRequest[TaskExecutionInput, TaskResult],
     ) -> TaskResult:
         del request
-        run_id, _attempt_id = require_active_execution_identity()
+        run_id, attempt_id = require_active_execution_identity()
         task = self._task
         if not task.agent_id:
             agent = self._agent_router.route(task, run_id=run_id)
             task = task.model_copy(update={"agent_id": agent.get_contract().id})
+        if self._post_run_governance is not None:
+            refusal = self._post_run_governance.follow_on_refusal(task, run_id=run_id)
+            if refusal is not None:
+                return refused_follow_on_task_result(task, run_id=run_id, refusal=refusal)
         runtime_request = task.to_runtime_request(run_id=run_id)
-        runtime_request = (
-            DeclarativeHitlGrantCoordinator.transfer_persisted_grant_for_resume(
-                task,
-                runtime_request,
-            )
+        runtime_request = DeclarativeHitlGrantCoordinator.transfer_persisted_grant_for_resume(
+            task,
+            runtime_request,
         )
         metadata = dict(runtime_request.metadata or {})
         inject_acp_tool_invoker_metadata(
@@ -241,12 +285,84 @@ class TaskBoundAgenticDelegate:
         )
         inject_acp_skill_host_wiring_metadata(metadata, self._skill_host_wiring)
         runtime_request = replace(runtime_request, metadata=metadata)
-        execution_result = await self._agent_engine.run_with_result(runtime_request)
-        return task_result_from_agent_execution(
-            task,
+        started_at = time.time()
+        with bind_step_collector(resumed=is_resumed_invocation(task)):
+            execution_result = await self._agent_engine.run_with_result(runtime_request)
+            result = task_result_from_agent_execution(
+                task,
+                run_id=run_id,
+                execution_result=execution_result,
+            )
+            return self._apply_post_run_governance(
+                task,
+                result,
+                run_id=run_id,
+                attempt_id=attempt_id,
+                started_at=started_at,
+            )
+
+    def _apply_post_run_governance(
+        self,
+        task: Task,
+        result: TaskResult,
+        *,
+        run_id: RunId,
+        attempt_id: AttemptId,
+        started_at: float,
+    ) -> TaskResult:
+        """Terminal point of the direct agent path; orchestrated runs use the Nexus loop."""
+        execution_result = result.execution_result
+        if (
+            self._post_run_governance is None
+            or execution_result is None
+            or execution_result.status not in (AgentExecutionStatus.COMPLETED, AgentExecutionStatus.FAILED)
+        ):
+            return result
+        failure = self._post_run_governance.failure_reason(
+            tenant_id=task.tenant_id,
             run_id=run_id,
-            execution_result=execution_result,
+            agent_id=task.agent_id or "",
+            started_at=started_at,
+            status=result.state.value,
+            final_answer=result.answer,
+            governance_evidence_recorder=self._governance_evidence_recorder,
+            record_run_trace=self._run_trace_recorder(task, result, run_id=run_id, attempt_id=attempt_id),
         )
+        if failure is None:
+            return result
+        return withhold_task_result_output(result, failure)
+
+    def _run_trace_recorder(
+        self,
+        task: Task,
+        result: TaskResult,
+        *,
+        run_id: RunId,
+        attempt_id: AttemptId,
+    ) -> Callable[[], int] | None:
+        """Persist the run the evaluation reads; without a trace store evaluation fails closed."""
+        trace_store = self._trace_store
+        if trace_store is None:
+            return None
+
+        def _record() -> int:
+            emitter = PersistingTaskTraceEmitter(
+                run_id=run_id,
+                attempt_id=attempt_id,
+                trace_store=trace_store,
+                tenant_id=task.tenant_id,
+                user_id=task.user_id,
+                session_id=task.session_id or "",
+            )
+            # The run needs an event of its own: finalize() skips an empty trace.
+            emitter.emit(task, message=f"direct agent run {result.state.value}")
+            recorded_steps = emitter.record_executed_steps(task)
+            execution = result.execution_result
+            metrics = aggregate_execution_metrics([execution] if execution is not None else [])
+            emitter.finalize(duration_ms=metrics.duration_ms, llm_usage=metrics.as_llm_usage())
+            return recorded_steps
+
+        return _record
 
 
 def build_host_task_strategy_router(
@@ -257,6 +373,9 @@ def build_host_task_strategy_router(
     orchestration_executor: OrchestrationExecutor,
     declarative_tool_invoker: ExecutionBoundDeclarativeToolInvoker | None = None,
     skill_host_wiring: HostSkillCatalogWiring | None = None,
+    post_run_governance: PostRunGovernanceBinding | None = None,
+    governance_evidence_recorder: GovernanceEvidenceRecorder | None = None,
+    trace_store: RunTraceWriter | None = None,
 ) -> StrategyExecutionRouter[TaskExecutionInput, TaskResult, TaskResult]:
     return StrategyExecutionRouter[
         TaskExecutionInput,
@@ -271,6 +390,9 @@ def build_host_task_strategy_router(
                 agent_router=agent_router,
                 declarative_tool_invoker=declarative_tool_invoker,
                 skill_host_wiring=skill_host_wiring,
+                post_run_governance=post_run_governance,
+                governance_evidence_recorder=governance_evidence_recorder,
+                trace_store=trace_store,
             ),
         ),
         orchestration_executor=cast(
@@ -290,9 +412,7 @@ class _HostTaskTerminalPublishingDelegate:
 
     def __init__(
         self,
-        inner: ExecutionDelegate[
-            ExecutionRequest[TaskExecutionInput, TaskResult], TaskResult
-        ],
+        inner: ExecutionDelegate[ExecutionRequest[TaskExecutionInput, TaskResult], TaskResult],
         *,
         terminal_publisher: HostTaskTerminalPublisher | None,
         task: Task,
@@ -301,9 +421,7 @@ class _HostTaskTerminalPublishingDelegate:
         self._terminal_publisher = terminal_publisher
         self._task = task
 
-    async def _publish_terminal_for_state(
-        self, state: TaskState, *, agent_id: str | None
-    ) -> None:
+    async def _publish_terminal_for_state(self, state: TaskState, *, agent_id: str | None) -> None:
         if self._terminal_publisher is None:
             return
         if terminal_outcome_from_task_state(state) is None:
@@ -330,9 +448,7 @@ class _HostTaskTerminalPublishingDelegate:
         try:
             result = await self._inner.execute(request)
         except Exception:
-            await self._publish_terminal_for_state(
-                TaskState.FAILED, agent_id=self._task.agent_id
-            )
+            await self._publish_terminal_for_state(TaskState.FAILED, agent_id=self._task.agent_id)
             raise
         await self._publish_terminal_for_state(
             result.state,
@@ -379,6 +495,25 @@ class HostTaskExecution:
     _run_budget_persistence: RunBudgetPersistence | None = None
     _deadline_authority_resolver: ExecutionDeadlineAuthorityResolver | None = None
     _root_child_work_ingress: RootExecutionChildWorkIngressPort | None = None
+    _post_run_governance: PostRunGovernanceBinding | None = None
+    _governance_evidence_recorder: GovernanceEvidenceRecorder | None = None
+    _trace_store: RunTraceWriter | None = None
+    _decision_finalization_persistence: DecisionFinalizationPersistence | None = None
+
+    def with_skill_pinning_store(self, pinning_store: SkillExecutionPinningStore) -> HostTaskExecution:
+        """Return this execution bound to ``pinning_store`` for skill-bound runs.
+
+        A worker process resumes against the pins its own durable store holds, so the store the
+        worker composes replaces the one the host composed. Without skill wiring there is nothing
+        to pin and the execution is returned unchanged.
+        """
+        wiring = self._skill_host_wiring
+        if wiring is None:
+            return self
+        return replace(
+            self,
+            _skill_host_wiring=replace(wiring, skill_pinning_store=pinning_store),
+        )
 
     def _launcher_for_task(
         self,
@@ -386,9 +521,7 @@ class HostTaskExecution:
         *,
         execution_capacity_admission: ExecutionCapacityAdmissionPort | None,
     ) -> DefaultRootExecutionLauncher[
-        HostRootExecutionIntakePayload[
-            ExecutionRequest[TaskExecutionInput, TaskResult]
-        ],
+        HostRootExecutionIntakePayload[ExecutionRequest[TaskExecutionInput, TaskResult]],
         TaskResult,
     ]:
         intake = HostFacadeRootExecutionIntake(
@@ -418,6 +551,9 @@ class HostTaskExecution:
             orchestration_executor=self._orchestration_executor,
             declarative_tool_invoker=self._declarative_tool_invoker,
             skill_host_wiring=self._skill_host_wiring,
+            post_run_governance=self._post_run_governance,
+            governance_evidence_recorder=self._governance_evidence_recorder,
+            trace_store=self._trace_store,
         )
         draining_router = HostRootCatalogChildIngressDrainingDelegate(
             router,
@@ -436,6 +572,7 @@ class HostTaskExecution:
             ledger_factory=self._ledger_factory,
             run_budget=self._run_budget,
             decision_lifecycle_host=CanonicalDecisionLifecycleHost(),
+            decision_finalization_persistence=self._decision_finalization_persistence,
             execution_lineage_persistence=self._execution_lineage_persistence,
             failure_evidence_recorder=self._failure_evidence_recorder,
             execution_capacity_admission=execution_capacity_admission,
@@ -491,22 +628,15 @@ class HostTaskExecution:
                 target_run_id=identity.run_id,
             )
         if resume_checkpoint is not None and resume_checkpoint.runtime is not None:
-            _checkpoint_run_id, checkpoint_attempt_id = (
-                execution_identity_from_checkpoint(
-                    resume_checkpoint,
-                )
+            _checkpoint_run_id, checkpoint_attempt_id = execution_identity_from_checkpoint(
+                resume_checkpoint,
             )
             resume_checkpoint.runtime.validate_canonical()
             checkpoint_tree = resume_checkpoint.runtime.execution_tree
             checkpoint_root_execution_id = next(
-                entry.execution_id
-                for entry in checkpoint_tree.entries
-                if entry.parent_execution_id is None
+                entry.execution_id for entry in checkpoint_tree.entries if entry.parent_execution_id is None
             )
-            if (
-                identity.attempt_id != checkpoint_attempt_id
-                or identity.execution_id != checkpoint_root_execution_id
-            ):
+            if identity.attempt_id != checkpoint_attempt_id or identity.execution_id != checkpoint_root_execution_id:
                 if identity.execution_id != checkpoint_root_execution_id:
                     segment_predecessor_root_execution_id = checkpoint_root_execution_id
                 resume_plan = build_task_checkpoint_resume_plan(
@@ -529,9 +659,7 @@ class HostTaskExecution:
                 apply_runtime_checkpoint_to_task(task, resume_checkpoint.runtime)
         if self._revision_admission is not None:
             preview_options = RootExecutionOptions(
-                authority=resolve_root_parent_execution_authority(
-                    task.execution_authority
-                ),
+                authority=resolve_root_parent_execution_authority(task.execution_authority),
                 tenant_id=task.tenant_id,
                 run_id=identity.run_id,
                 attempt_id=identity.attempt_id,
@@ -549,8 +677,7 @@ class HostTaskExecution:
             )
         held_root_capacity = None
         if resume_checkpoint is not None and (
-            self._recovery_admission is not None
-            or self._execution_capacity_admission is not None
+            self._recovery_admission is not None or self._execution_capacity_admission is not None
         ):
             held_root_capacity = await handoff_task_resume_recovery_start(
                 tenant_id=task.tenant_id,
@@ -580,9 +707,7 @@ class HostTaskExecution:
                         authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
                     )
                 continuation_options = RootExecutionOptions(
-                    authority=resolve_root_parent_execution_authority(
-                        task.execution_authority
-                    ),
+                    authority=resolve_root_parent_execution_authority(task.execution_authority),
                     governance_identity=continuation_admitted,
                     run_id=identity.run_id,
                     attempt_id=identity.attempt_id,
@@ -621,9 +746,7 @@ class HostTaskExecution:
                     root_execution_operation=root_execution_operation_from_request(
                         cast(ExecutionRequest[object, object], request)
                     ),
-                    collaborative_authority_scopes=host_upstream_collaborative_scopes(
-                        task
-                    ),
+                    collaborative_authority_scopes=host_upstream_collaborative_scopes(task),
                     effective_authority_decision=host_upstream_effective_authority_decision(),
                     payload=HostRootExecutionIntakePayload(
                         execution_request=request,

@@ -10,6 +10,7 @@ typed harness host capabilities — not in generated Tier-3 hosts.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -19,7 +20,9 @@ from intergrax.applications._shared.harness_host_composition import (
     bootstrap_harness_host_platform,
     resolve_harness_host_execution_terminal,
 )
+from intergrax.applications._shared.identity_wiring import bind_fail_closed_harness_identity
 from intergrax.applications._shared.interaction_wiring import wire_interaction_intake_service
+from intergrax.applications._shared.notification_wiring import resolve_host_notification_adapter
 from intergrax.applications._shared.task_control_wiring import (
     TaskEnricher,
     wire_harness_task_control,
@@ -31,6 +34,8 @@ from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.interactions.intake_service import InteractionIntakeService
 from intergrax.runtime.interactions.task_executor import HostTaskExecutionExecutor
 from intergrax.runtime.long_running.persistence_contract import TaskCheckpointPersistence
+from intergrax.runtime.long_running.recurrence import RecurrenceRule
+from intergrax.runtime.long_running.recurrence_source import resolve_host_recurrence_rules
 from intergrax.runtime.long_running.wiring import (
     LongRunningSchedulerWiring,
     wire_long_running_scheduler_with_host_execution,
@@ -50,8 +55,22 @@ def wire_harness_host_long_running_scheduler(
     notification_adapter=None,
     poll_interval_seconds: float | None = None,
     enabled: bool = True,
+    recurrence_rules: Iterable[RecurrenceRule | Mapping[str, object]] | None = None,
+    environ: Mapping[str, str] | None = None,
 ) -> LongRunningSchedulerWiring | None:
-    """Long-running scheduler wired to canonical host execution."""
+    """Long-running scheduler wired to canonical host execution.
+
+    A scheduled resume notifies before it executes, so an enabled scheduler always gets a
+    notification adapter: the given one, else the host binding (STRICT/PRODUCT without a
+    binding fails here, not at the first due resume).
+
+    Recurrence is host-configured: explicit ``recurrence_rules`` or the JSON file named
+    by ``INTERGRAX_SCHEDULER_RECURRENCE_RULES_FILE``. Unconfigured hosts get no
+    recurrence; invalid configuration raises ``RecurrenceError`` (fail-closed).
+    """
+    rules = resolve_host_recurrence_rules(recurrence_rules, environ=environ)
+    if enabled and notification_adapter is None:
+        notification_adapter = resolve_host_notification_adapter(runtime.environment)
     return wire_long_running_scheduler_with_host_execution(
         checkpoint_store=checkpoint_store,
         host_execution=host_execution,
@@ -60,6 +79,7 @@ def wire_harness_host_long_running_scheduler(
         notification_adapter=notification_adapter,
         poll_interval_seconds=poll_interval_seconds,
         enabled=enabled,
+        recurrence_rules=rules,
     )
 
 
@@ -115,8 +135,12 @@ def create_harness_host_debug_app(
     interaction_service: InteractionIntakeService | None = None,
     hitl_service: DebugHitlResumeService | None = None,
 ) -> FastAPI:
-    """Laboratory debug API over the composed harness host runtime."""
-    return create_debug_app(
+    """Laboratory debug API over the composed harness host runtime.
+
+    A fail-closed host gets its identity profile bound here, so the debug routes verify callers
+    even when the host composes no identity wiring of its own.
+    """
+    app = create_debug_app(
         db_path=runtime.observability.trace_db_path,
         experiments_db_path=experiments_db_path,
         runtime_events_db_path=runtime.observability.runtime_events_db_path,
@@ -129,6 +153,8 @@ def create_harness_host_debug_app(
         trace_store=runtime.observability.trace_store,
         runtime_event_store=runtime.observability.runtime_event_store,
     )
+    bind_fail_closed_harness_identity(app, runtime.environment)
+    return app
 
 
 __all__ = [

@@ -65,6 +65,7 @@ from intergrax.runtime.observability.memory_causal_evidence_persistence import (
     InMemoryCausalEvidencePersistence,
 )
 from intergrax.runtime.persistence.sqlite_composition import create_sqlite_runtime_persistence
+from intergrax.utils.attribute_access import optional
 from tests.qualification.pdc_x.d2._support import (
     FakeAdapter,
     FragmentProvider,
@@ -151,7 +152,7 @@ class _ReferenceProvider(FragmentProvider):
 
 
 def _ref_fragment(token: ArtifactReferenceToken, index: int, *, linked: bool):  # type: ignore[no-untyped-def]
-    fragment = reference_fragment(token, fragment_id=f"ref-{index}")
+    fragment = reference_fragment(token, fragment_id=f"ref-{index}", tool_call_id=f"call-{index}")
     if not linked:
         return fragment  # exactly what the product builds
     # The shape a repair would take: the reference observation is linked to its tool call.
@@ -187,7 +188,11 @@ async def _assemble_under_pressure(*tokens: ArtifactReferenceToken, linked: bool
     )
     assembled = await DefaultNexusContextEngine(registry=registry).assemble(
         assembly_request(budget_tokens=budget),
-        provider_ctx=provider_context(FakeAdapter(window=4096), "what did the query return?"),
+        provider_ctx=provider_context(
+            FakeAdapter(window=4096),
+            "what did the query return?",
+            answered_call_ids=tuple(f"call-{i}" for i in range(len(tokens))),
+        ),
     )
     assert assembled.total_tokens <= assembled.budget_tokens
     return message_text(assembled.messages)
@@ -224,7 +229,7 @@ async def test_xd09_spilled_output_reference_survives_engine_compaction_and_reso
 async def test_xd09_reference_fragment_survives_compaction_helper_untouched(tmp_path: Path) -> None:
     store = sqlite_store(tmp_path)
     token = _spill(_spiller(store, MutableClock()))
-    ref = reference_fragment(token, fragment_id="ref")
+    ref = reference_fragment(token, fragment_id="ref", tool_call_id="call-ref")
     noisy = [
         make_fragment(f"n-{i}", ContextFragmentSource.RAG, "lorem " * 800, relevance=0.1 * (i + 1), token_estimate=2000)
         for i in range(3)
@@ -456,5 +461,5 @@ def test_xd09_governed_port_and_retention_sweep_are_composed_by_a_root() -> None
 
 def test_xd09_sqlite_persistence_root_composes_the_artifact_store(tmp_path: Path) -> None:
     bundle = create_sqlite_runtime_persistence(data_dir=tmp_path / "sqlite")
-    stores = [f.name for f in fields(bundle) if isinstance(getattr(bundle, f.name), ArtifactStore)]
+    stores = [f.name for f in fields(bundle) if isinstance(optional(bundle, f.name), ArtifactStore)]
     assert stores, "no ArtifactStore on the canonical SQLite persistence bundle"

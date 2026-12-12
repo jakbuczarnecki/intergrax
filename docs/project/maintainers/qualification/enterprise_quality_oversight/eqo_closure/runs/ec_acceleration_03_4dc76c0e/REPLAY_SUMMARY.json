@@ -1,0 +1,26 @@
+{
+  "head_sha": "57e8bf769a53c2858b49a48702103c0855625f67",
+  "dup_x_pin": "a7d83925b375b5f08eb0f175ced2c17fa026bba9",
+  "unscoped_count": 26,
+  "roots": {
+    "applications": 3,
+    "intergrax": 23
+  },
+  "violations": [
+    "scoped_path_not_in_prod_diff:intergrax/runtime/__init__.py",
+    "unscoped_prod_delta:intergrax:intergrax/fastapi_core/app_factory.py",
+    "unscoped_prod_delta:applications:applications/governed_contractor_application/host/environment_profile.py"
+  ],
+  "precedent": "governance/tickets/plans/PLAN_T-IGX-066-A.md",
+  "pin_or_assertions_changed": false,
+  "missing_ticket_provenance": [],
+  "stale_scoped_rows": [
+    {
+      "path": "intergrax/runtime/__init__.py",
+      "owning_fixture": "tests/qualification/roadmap_replay_x/_w06_eqo_prod_delta.py:109",
+      "pin_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "head_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "proposed_disposition": "Under OD-EC-02-02 remove only this byte-identical net-zero row from the W06 declared delta; do not weaken scoped-path or missing-path assertions."
+    }
+  ]
+}

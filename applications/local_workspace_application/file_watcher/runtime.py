@@ -13,6 +13,8 @@ import math
 from pathlib import Path
 from typing import Literal, Protocol
 
+from intergrax.tools.providers.message_bus.contracts import MessageBusEnqueueOutput
+from intergrax.tools.registry.wiring import ToolWiringContext
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -21,9 +23,6 @@ from pydantic import (
     field_validator,
     model_validator,
 )
-
-from intergrax.tools.providers.message_bus.contracts import MessageBusEnqueueOutput
-from intergrax.tools.registry.wiring import ToolWiringContext
 
 from local_workspace_application.background_ingest.contracts import (
     LkwBackgroundIngestJob,
@@ -88,6 +87,7 @@ class FileWatcherRuntimeConfig(BaseModel):
     debounce_seconds: float = 1.0
     max_batch_wait_seconds: float = 10.0
     priority: str = "normal"
+    principal_id: str | None = None
 
     @field_validator("tenant_id", "workspace_id", "collection_id", "priority")
     @classmethod
@@ -124,9 +124,7 @@ class FileWatcherRuntimeConfig(BaseModel):
     @model_validator(mode="after")
     def _validate_wait_bounds(self) -> FileWatcherRuntimeConfig:
         if self.max_batch_wait_seconds < self.debounce_seconds:
-            raise ValueError(
-                "max_batch_wait_seconds must be greater than or equal to debounce_seconds"
-            )
+            raise ValueError("max_batch_wait_seconds must be greater than or equal to debounce_seconds")
         return self
 
 
@@ -135,9 +133,7 @@ class FileWatcherCycleResult(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    schema_version: Literal["lkw.file_watcher_cycle_result.v1"] = (
-        "lkw.file_watcher_cycle_result.v1"
-    )
+    schema_version: Literal["lkw.file_watcher_cycle_result.v1"] = "lkw.file_watcher_cycle_result.v1"
 
     status: FileWatcherCycleStatus
 
@@ -220,9 +216,7 @@ class FileWatcherCycleResult(BaseModel):
             if self.task_id is not None or self.provider is not None:
                 raise ValueError("enqueue_failed must not include task_id or provider")
             if self.error_id != _ENQUEUE_FAILED_ERROR_ID:
-                raise ValueError(
-                    f"enqueue_failed requires error_id == {_ENQUEUE_FAILED_ERROR_ID!r}"
-                )
+                raise ValueError(f"enqueue_failed requires error_id == {_ENQUEUE_FAILED_ERROR_ID!r}")
             return self
         raise ValueError(f"unsupported cycle status: {self.status}")
 
@@ -274,8 +268,7 @@ class FileWatcherRuntime:
         """Export current baseline and final pending changes as a checkpoint."""
         self._require_initialized()
         ordered_pending = tuple(
-            self._pending_changes_by_key[key]
-            for key in sorted(self._pending_changes_by_key.keys())
+            self._pending_changes_by_key[key] for key in sorted(self._pending_changes_by_key.keys())
         )
         return build_file_watcher_checkpoint(
             tenant_id=self._config.tenant_id,
@@ -295,17 +288,12 @@ class FileWatcherRuntime:
         """Restore baseline and pending state; start a new process clock epoch."""
         accepted = self._validate_restore_monotonic(now_monotonic)
         try:
-            validated = FileWatcherCheckpoint.model_validate(
-                checkpoint.model_dump(mode="json")
-            )
+            validated = FileWatcherCheckpoint.model_validate(checkpoint.model_dump(mode="json"))
         except ValidationError:
             raise RuntimeError("checkpoint_invalid") from None
         self._validate_checkpoint_identity(validated)
 
-        pending_map = {
-            normalize_watch_path_key(change.path): change
-            for change in validated.pending_changes
-        }
+        pending_map = {normalize_watch_path_key(change.path): change for change in validated.pending_changes}
 
         self._initialized = True
         self._baseline_snapshots = validated.baseline_snapshots
@@ -351,9 +339,7 @@ class FileWatcherRuntime:
             raise RuntimeError("file_watcher_not_initialized")
 
     def _validate_restore_monotonic(self, now_monotonic: object) -> float:
-        if isinstance(now_monotonic, bool) or not isinstance(
-            now_monotonic, (int, float)
-        ):
+        if isinstance(now_monotonic, bool) or not isinstance(now_monotonic, (int, float)):
             raise RuntimeError("invalid_monotonic_time")
         value = float(now_monotonic)
         if not math.isfinite(value) or value < 0.0:
@@ -378,17 +364,12 @@ class FileWatcherRuntime:
             raise RuntimeError("checkpoint_identity_mismatch")
 
     def _validate_monotonic(self, now_monotonic: object) -> float:
-        if isinstance(now_monotonic, bool) or not isinstance(
-            now_monotonic, (int, float)
-        ):
+        if isinstance(now_monotonic, bool) or not isinstance(now_monotonic, (int, float)):
             raise RuntimeError("invalid_monotonic_time")
         value = float(now_monotonic)
         if not math.isfinite(value) or value < 0.0:
             raise RuntimeError("invalid_monotonic_time")
-        if (
-            self._last_observed_monotonic is not None
-            and value < self._last_observed_monotonic
-        ):
+        if self._last_observed_monotonic is not None and value < self._last_observed_monotonic:
             raise RuntimeError("monotonic_time_regressed")
         return value
 
@@ -397,10 +378,7 @@ class FileWatcherRuntime:
             return False
         quiet_elapsed = now_monotonic - self._last_change_at
         wait_elapsed = now_monotonic - self._first_pending_at
-        return (
-            quiet_elapsed >= self._config.debounce_seconds
-            or wait_elapsed >= self._config.max_batch_wait_seconds
-        )
+        return quiet_elapsed >= self._config.debounce_seconds or wait_elapsed >= self._config.max_batch_wait_seconds
 
     def _clear_pending(self) -> None:
         self._pending_changes_by_key.clear()
@@ -435,8 +413,7 @@ class FileWatcherRuntime:
             return result
 
         ordered_changes = tuple(
-            self._pending_changes_by_key[key]
-            for key in sorted(self._pending_changes_by_key.keys())
+            self._pending_changes_by_key[key] for key in sorted(self._pending_changes_by_key.keys())
         )
         batch = build_incremental_file_change_batch(ordered_changes)
 
@@ -517,9 +494,12 @@ def build_file_watcher_runtime(
     snapshot_provider: FileSnapshotProvider = snapshot_allowed_roots,
 ) -> FileWatcherRuntime:
     """Bind production enqueue through the existing background-ingest helper."""
+    principal_id = (config.principal_id or "").strip()
+    if not principal_id:
+        raise RuntimeError("file_watcher_principal_id_required")
 
     def _enqueuer(job: LkwBackgroundIngestJob) -> MessageBusEnqueueOutput:
-        return enqueue_background_ingest_job(wiring_context, job)
+        return enqueue_background_ingest_job(wiring_context, job, principal_id=principal_id)
 
     return FileWatcherRuntime(
         config=config,

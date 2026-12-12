@@ -5,12 +5,13 @@
 
 from __future__ import annotations
 
-from typing import Iterable
+from collections.abc import Iterable
 
 from intergrax.contracts.external_operations.safety import assert_no_secrets_in_audit_payload
+from intergrax.contracts.preventive.actions.proposal import PreventiveActionProposal
 
 
-def assert_proposal_has_no_execution_surface(proposal: object) -> None:
+def assert_proposal_has_no_execution_surface(proposal: PreventiveActionProposal) -> None:
     if hasattr(proposal, "execute"):
         raise TypeError("PreventiveActionProposal must not expose execute()")
 

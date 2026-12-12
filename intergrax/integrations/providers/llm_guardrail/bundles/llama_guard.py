@@ -75,6 +75,7 @@ class LlamaGuardAdapter(BaseGuardrailAdapter):
                 mode=mode,
                 env_prefix="INTERGRAX_LLAMA_GUARD",
                 default_path="/v1/classify",
+                endpoint_url=dedicated,
             )
         prefix = _inference_env_prefix(self._llama_options)
         return http_guardrail_scan(

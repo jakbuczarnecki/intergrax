@@ -1,0 +1,4 @@
+.................s....................                                   [100%]
+=========================== short test summary info ===========================
+SKIPPED [1] tests\unit\governance\test_iiac_activation_gate.py:448: symlink creation is unavailable
+37 passed, 1 skipped in 454.55s (0:07:34)

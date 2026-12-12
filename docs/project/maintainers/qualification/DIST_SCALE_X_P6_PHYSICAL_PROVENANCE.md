@@ -10,7 +10,7 @@
 | --- | --- |
 | **START_HEAD** | `ddb18890a216b0c51abc9e463efc31f73dcfe359` |
 | **EXECUTION_SHA (chaos + harness)** | `9ac74ca3849013e729dbc8c893f64427ef588f94` |
-| **IMPLEMENTATION_SHA** | @ P7 publication commit on `development` (post batch-gate fix) |
+| **IMPLEMENTATION_SHA** | `9ac74ca3849013e729dbc8c893f64427ef588f94` (P7 publication commit) |
 
 Envelope: [DIST_SCALE_X_P6_ENVELOPE_RECORD.md](DIST_SCALE_X_P6_ENVELOPE_RECORD.md).
 

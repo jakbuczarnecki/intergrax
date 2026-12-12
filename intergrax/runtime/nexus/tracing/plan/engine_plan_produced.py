@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, Optional
+from typing import Any
 
 from intergrax.runtime.nexus.tracing.trace_models import DiagnosticPayload
 
@@ -17,7 +17,7 @@ class PlannerEnginePlanProducedDiagV1(DiagnosticPayload):
     """
 
     intent: str
-    next_step: Optional[str]
+    next_step: str | None
 
     def redact(self) -> PlannerEnginePlanProducedDiagV1:
         """
@@ -31,7 +31,7 @@ class PlannerEnginePlanProducedDiagV1(DiagnosticPayload):
     def schema_id(cls) -> str:
         return "intergrax.diag.planner.engine_plan_produced"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         # Keep serialization stable and JSON-safe.
         return {
             "intent": self.intent,

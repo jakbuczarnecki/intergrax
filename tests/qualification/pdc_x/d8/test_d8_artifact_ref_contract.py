@@ -27,7 +27,7 @@ from intergrax.contracts.artifact_ref import (
 from intergrax.runtime.nexus.artifacts.models import Artifact
 from pydantic import ValidationError
 
-from ._d8_support import T0, make_artifact
+from ._d8_support import DEFAULT_D8_RUN_ID, T0, make_artifact
 
 pytestmark = pytest.mark.unit
 
@@ -107,7 +107,7 @@ def test_durable_ref_carries_producer_scope_lineage_and_retention() -> None:
     assert ref.content_digest == DIGEST
     assert ref.producer.created_by_agent_id == "agent-1"
     assert ref.scope.tenant_id == "tenant-a" and ref.scope.workspace_id == "ws-1"
-    assert ref.lineage.run_id == "run-1" and ref.lineage.task_id == "task-1"
+    assert ref.lineage.run_id == str(DEFAULT_D8_RUN_ID) and ref.lineage.task_id == "task-1"
     assert ref.retention_class is ArtifactRetentionClass.DEFAULT
 
 

@@ -1,0 +1,19 @@
+id: storage.presigned_share.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill storage.presigned_share: Presigned URL sharing with existence check and notify.
+        Tools of this skill: storage.presigned_url, storage.exists, notify.send. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - storage
+  description: "Pinned instruction of skill storage.presigned_share"

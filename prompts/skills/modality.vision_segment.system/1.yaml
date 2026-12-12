@@ -1,0 +1,19 @@
+id: modality.vision_segment.system
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        Skill modality.vision_segment: Vision segmentation pipeline: segment regions, detect, and OCR.
+        Tools of this skill: vision.segment, vision.detect, vision.ocr_regions. Use them only for this purpose.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  output_schema_id: skill.instruction.v1
+  tags:
+    - skill
+    - modality
+  description: "Pinned instruction of skill modality.vision_segment"

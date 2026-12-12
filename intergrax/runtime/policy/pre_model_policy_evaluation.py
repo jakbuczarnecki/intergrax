@@ -31,7 +31,6 @@ from intergrax.contracts.execution_identity import (
     peek_active_execution_identity,
     peek_active_execution_task_id,
     require_active_execution_id,
-
 )
 from intergrax.contracts.governed_execution_governance_evidence import (
     GovernedExecutionEvaluationPoint,
@@ -76,6 +75,13 @@ _PRE_MODEL_NO_EVIDENCE_FACT_ACTIONS = frozenset(
         PolicyAction.MODIFY,
     },
 )
+
+
+def _adapter_provider(adapter: LLMAdapter) -> str:
+    try:
+        return adapter.provider or ""
+    except AttributeError:
+        return ""
 
 
 def _require_pre_model_governance_identity() -> ActiveExecutionGovernanceIdentity:
@@ -171,7 +177,10 @@ def enforce_pre_model_before_structured_inference(
     principal_id = identity.principal_id
 
     message_count = len(messages)
-    model_id = getattr(adapter, "model", "") or ""
+    try:
+        model_id = adapter.model or ""
+    except AttributeError:
+        model_id = ""
     if not isinstance(model_id, str):
         model_id = str(model_id)
 
@@ -190,9 +199,7 @@ def enforce_pre_model_before_structured_inference(
             "tenant_id": tenant_id,
             "message_count": message_count,
             "model_id": model_id,
-            "inference_profile_id": (
-                str(inference_profile_id) if inference_profile_id is not None else ""
-            ),
+            "inference_profile_id": (str(inference_profile_id) if inference_profile_id is not None else ""),
             "policy_action": decision.action.value,
             "policy_rule_id": decision.policy_rule_id,
         }
@@ -206,7 +213,7 @@ def enforce_pre_model_before_structured_inference(
         decision=decision,
         request_digest=digest,
         idempotency_key=idempotency_key,
-        model_scope=model_id.strip() or getattr(adapter, "provider", "") or "",
+        model_scope=model_id.strip() or _adapter_provider(adapter),
         inference_profile_id=inference_profile_id,
     )
 
