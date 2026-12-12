@@ -278,9 +278,9 @@ def test_production_fleet_has_no_agent_to_agent_edges() -> None:
                 "local_indexer",
                 "local_search",
                 "local_synthesizer",
-                "model_routing_qualifier",
                 "tool_selection_qualifier",
                 "web_search_qualifier",
+                "model_routing_qualifier",
             ),
         ),
         (
