@@ -33,8 +33,18 @@ class HandoffCoordinator:
     All cross-agent transfers go through this coordinator — agents never call each other.
     """
 
-    def __init__(self, registry: AgentRegistryRead) -> None:
+    def __init__(
+        self,
+        registry: AgentRegistryRead,
+        *,
+        production_mode: bool = False,
+    ) -> None:
         self._registry = registry
+        self._production_mode = production_mode
+
+    @property
+    def production_mode(self) -> bool:
+        return self._production_mode
 
     def validate(
         self,
@@ -70,11 +80,19 @@ class HandoffCoordinator:
         if handoff.to_agent_id:
             if not self._registry.has(handoff.to_agent_id):
                 raise HandoffValidationError(f"unknown target agent: {handoff.to_agent_id}")
+            if self._production_mode and not self._registry.is_routable(
+                handoff.to_agent_id,
+                production_mode=True,
+            ):
+                raise HandoffValidationError(f"target agent not routable in production: {handoff.to_agent_id}")
             return handoff.to_agent_id
 
         if handoff.to_capability:
             capability = handoff.to_capability
-            matches = self._registry.find_by_capability(capability)
+            matches = self._registry.find_by_capability(
+                capability,
+                production_mode=self._production_mode,
+            )
             if not matches:
                 raise HandoffValidationError(f"no agent registered for capability: {capability}")
             context = TaskContext(capability=capability)
