@@ -729,13 +729,7 @@ def local_probes(gdir: Path, now: float | None = None, free: tuple[int, int] | N
         fresh.append(True)
         return True
 
-    def goal_item(g: str, task: str) -> dict | None:
-        """One item of another goal's record, read-only; unknown or unreadable goal or task: None (fail closed)."""
-        try:
-            rec = goal.load(gdir, g)
-        except (goal.GoalError, goal.NotFound):
-            return None
-        return next((i for i in rec.get("items", []) if isinstance(i, dict) and i.get("id") == task), None)
+    goal_item = _goal_lookup(gdir)  # each other record is read once per set of probes
 
     return Probes(
         now=when,
@@ -1305,9 +1299,28 @@ def _assigned(rec: dict, agent: HostAgent) -> bool:
     return any((i.get("producer") or {}).get("agent") == agent.id for i in rec["items"])
 
 
-def _startable(rec: dict, agent: HostAgent | None = None, now: float = 0.0) -> list[dict]:
-    """Ready items of ``rec`` an executor may take: dependencies accepted, and not just settled for ``agent``
-    (a late notification) unless it has worked since (resumed by a message)."""
+def _goal_lookup(gdir: Path | None) -> Callable[[str, str], dict | None]:
+    """One item of another goal's record, read-only; each record is read once per lookup object. Unknown or
+    unreadable goal or task, or no goals dir: None (fail closed)."""
+    cache: dict[str, dict | None] = {}
+
+    def lookup(g: str, task: str) -> dict | None:
+        if g not in cache:
+            try:
+                cache[g] = goal.load(gdir, g) if gdir is not None else None
+            except (goal.GoalError, goal.NotFound):
+                cache[g] = None
+        found = cache[g]
+        return next((i for i in (found or {}).get("items", []) if isinstance(i, dict) and i.get("id") == task), None)
+
+    return lookup
+
+
+def _startable(rec: dict, agent: HostAgent | None = None, now: float = 0.0, gdir: Path | None = None) -> list[dict]:
+    """Ready items of ``rec`` an executor may take: dependencies accepted (cross-goal ones read live from the other
+    records, never from the saved field), and not just settled for ``agent`` (a late notification) unless it has
+    worked since (resumed by a message)."""
+    goal.resolve_external(rec, _goal_lookup(gdir))
     done = {i["id"] for i in rec["items"] if i["state"] == "done"}
 
     def fresh(i: dict) -> bool:
@@ -1422,7 +1435,7 @@ def observe(
     for agent in view.active():
         if agent.type not in EXECUTOR_TYPES:  # a reader (Explore, Plan) never owns an item
             continue
-        startable = _startable(rec, agent, now)
+        startable = _startable(rec, agent, now, gdir)
         named = [i for i in startable if i["id"] in agent.refs]  # a bound executor takes only what it names exactly
         for it in named if agent.id in bound else _match(startable, agent):
             it["state"] = "running"
@@ -1994,7 +2007,7 @@ def settle_agent(payload: dict) -> list[str]:
             exact = [(r, i) for r, i in pending if i["id"] in host.refs]
             named, pending = named + exact, [p for p in pending if p not in exact]
         unregistered = [  # an executor the orchestrator never registered and no Stop observed: its prompt names it
-            (rec, i) for rec in owned for i in (_match(_startable(rec, host, now), host) if executor else [])
+            (rec, i) for rec in owned for i in (_match(_startable(rec, host, now, gdir), host) if executor else [])
         ]
         # its turn ended on a wait (``WAITING:``, or a command of its own still works): the event resumes it
         works = word == "WAITING" or (not word and host is not None and host.busy)

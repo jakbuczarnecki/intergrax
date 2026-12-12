@@ -636,7 +636,7 @@ _BEFORE = re.compile(rf"\b(?:complete\s+)?before\s+({_TID}|[A-Z][A-Z0-9]*)\b")
 _STAGE_TOKEN = re.compile(r"([A-Z][A-Z0-9]*)(?:\s+complete)?")
 _OWN_WORK = re.compile(r"\bpart of this task\b", re.IGNORECASE)
 # ``<goal-slug>/<TASK-ID>``: a task of another goal, enforced against that goal's record (``resolve_external``)
-_GOAL_REF = re.compile(rf"(?<![\w./:-])([a-z0-9][a-z0-9._-]*)/({_TID})\b")
+_GOAL_REF = re.compile(rf"(?<![\w./:-])([A-Za-z0-9][A-Za-z0-9._-]*)/({_TID})\b")
 
 
 def stage_of(tid: str) -> str:
@@ -834,7 +834,7 @@ def resolve_external(rec: dict, lookup: Callable[[str, str], dict | None]) -> No
     for item in rec["items"]:
         open_: list[str] = []
         bad: list[str] = []
-        for ref in item.get("ext_after", []):
+        for ref in [] if item.get("state") == "done" else item.get("ext_after", []):  # a done item waits on nothing
             g, _, t = ref.partition("/")
             other = None if g == rec["id"] else lookup(g, t)
             if other is None:

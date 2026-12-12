@@ -65,12 +65,13 @@ def test_open_task_of_another_goal_blocks_the_item_and_the_goal_waits() -> None:
     assert d.schedule["dep_blocked"] == ["S7-01"] and not rc._startable(rec) and "S7-01" not in rc.digest(rec)[1:]
 
 
-def test_done_task_of_another_goal_releases_the_item() -> None:
+def test_done_task_of_another_goal_releases_the_item(tmp_path: Path) -> None:
     other = _rec("arch-freeze", {"item_id": "AFS-W4-04", "state": "done"})
     rec = _with_ext(_rec("g", {"item_id": "S7-01"}), "S7-01", "arch-freeze/AFS-W4-04")
     d = rc.reconcile(rec, _probes(other))
     assert (d.outcome, d.items) == ("continue", ["S7-01"]) and "ext_open" not in rec["items"][0]
-    assert [i["id"] for i in rc._startable(rec)] == ["S7-01"]
+    goal.save(tmp_path, other)
+    assert [i["id"] for i in rc._startable(rec, None, NOW, tmp_path)] == ["S7-01"]
 
 
 def test_the_reference_is_read_afresh_so_a_reopened_task_blocks_again() -> None:
@@ -96,11 +97,13 @@ def test_a_cycle_across_goals_is_reported_never_followed() -> None:
     b = _with_ext(_rec("b", {"item_id": "B-1"}), "B-1", "a/A-1")
     for rec, other in ((a, b), (b, a)):
         d = rc.reconcile(rec, _probes(other))
-        assert d.outcome == "escalate" and "ext-cycle" in d.reason
+        assert d.outcome == "escalate" and d.escalation == "contradiction" and "ext-cycle" in d.reason
     # a longer cycle: a/A-2 waits on b/B-2, whose own-goal dependency B-3 waits on a/A-2's dependent A-3
     a = _with_ext(_rec("a", {"item_id": "A-2"}, {"item_id": "A-3", "after": ["A-2"]}), "A-2", "b/B-2")
     b = _with_ext(_rec("b", {"item_id": "B-3"}, {"item_id": "B-2", "after": ["B-3"]}), "B-3", "a/A-3")
-    assert rc.reconcile(a, _probes(b)).outcome == "escalate" and a["items"][0]["ext_unmet"] == ["ext-cycle:b/B-2"]
+    long = rc.reconcile(a, _probes(b))
+    assert (long.outcome, long.escalation) == ("escalate", "contradiction")
+    assert a["items"][0]["ext_unmet"] == ["ext-cycle:b/B-2"]
 
 
 def test_an_acyclic_chain_across_three_goals_is_accepted() -> None:
@@ -131,3 +134,62 @@ def test_delivery_specifications_name_the_arch_freeze_tasks_as_cross_goal_edges(
     for name in ("ARCH_FREEZE", "INTERGRAX_INTELLIGENCE", "ADAPTIVE_HARNESS"):
         for t in goal.spec_tasks(next(SPECS.glob(f"{name}*SPECIFICATION.md")).read_text("utf-8")):
             assert not t["ext"] and not t["unreadable"], t["id"]
+
+
+def _executor_view() -> rc.HostView:
+    kind = sorted(rc.EXECUTOR_TYPES)[0]
+    agent = rc.HostAgent(id="ag1", type=kind, finished=False, refs=frozenset({"S7-01"}))
+    return rc.HostView(observable=True, agents={"ag1": agent}, session="s")
+
+
+def test_observe_reads_the_other_goal_live_before_any_reconcile(tmp_path: Path) -> None:
+    """No reconcile ran: the saved record has ``ext_after`` but no (or a stale) ``ext_open``."""
+    other = _rec("arch-freeze", {"item_id": "AFS-W4-04"})
+    goal.save(tmp_path, other)
+    rec = _with_ext(_rec("g", {"item_id": "S7-01"}), "S7-01", "arch-freeze/AFS-W4-04")
+    assert "ext_open" not in rec["items"][0]
+    assert rc._startable(rec, None, NOW, tmp_path) == []
+    assert rc.observe(rec, _executor_view(), NOW, tmp_path) == [] and rec["items"][0]["state"] == "ready"
+    rec["items"][0]["ext_open"] = []  # a stale saved value is never trusted
+    assert rc._startable(rec, None, NOW, tmp_path) == []
+    assert rc._startable(rec, None, NOW) == []  # no goals dir: fail closed
+    other["items"][0]["state"] = "done"
+    goal.save(tmp_path, other)
+    assert [i["id"] for i in rc._startable(rec, None, NOW, tmp_path)] == ["S7-01"]
+    changes = rc.observe(rec, _executor_view(), NOW, tmp_path)
+    assert [c["state"] for c in changes] == ["running"]
+
+
+def test_a_reopened_task_stops_a_startable_item(tmp_path: Path) -> None:
+    other = _rec("arch-freeze", {"item_id": "AFS-W4-04", "state": "done"})
+    goal.save(tmp_path, other)
+    rec = _with_ext(_rec("g", {"item_id": "S7-01"}), "S7-01", "arch-freeze/AFS-W4-04")
+    assert [i["id"] for i in rc._startable(rec, None, NOW, tmp_path)] == ["S7-01"]
+    other["items"][0]["state"] = "ready"
+    goal.save(tmp_path, other)
+    assert rc._startable(rec, None, NOW, tmp_path) == []
+
+
+def test_any_goal_slash_task_token_is_a_reference_and_unknown_ones_fail_closed() -> None:
+    got = goal._dep_ids("Foo/AFS-W4-04", {"AFS"})
+    assert got["ext"] == ["Foo/AFS-W4-04"] and not got["after"]
+    rec = _with_ext(_rec("g", {"item_id": "A-1"}), "A-1", "Foo/AFS-W4-04")
+    d = rc.reconcile(rec, _probes())
+    assert rec["items"][0]["ext_unmet"] == ["ext-unknown:Foo/AFS-W4-04"] and d.escalation == "contradiction"
+
+
+def test_a_done_item_keeps_no_derived_external_state() -> None:
+    rec = _with_ext(_rec("g", {"item_id": "A-1", "state": "done"}), "A-1", "gone/X-1")
+    rec["items"][0]["ext_unmet"] = ["ext-unknown:gone/X-1"]
+    goal.resolve_external(rec, _lookup())
+    assert "ext_unmet" not in rec["items"][0] and not goal.unmet(rec["items"][0])
+
+
+def test_each_other_record_is_read_once_per_probe_set(tmp_path: Path, monkeypatch) -> None:
+    goal.save(tmp_path, _rec("arch-freeze", {"item_id": "A-1"}, {"item_id": "A-2"}))
+    reads: list[str] = []
+    real = goal.load
+    monkeypatch.setattr(goal, "load", lambda d, g: (reads.append(g), real(d, g))[1])
+    probes = rc.local_probes(tmp_path, NOW)
+    assert probes.goal_item("arch-freeze", "A-1") and probes.goal_item("arch-freeze", "A-2")
+    assert probes.goal_item("arch-freeze", "A-9") is None and reads == ["arch-freeze"]
