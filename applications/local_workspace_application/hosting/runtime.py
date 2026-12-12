@@ -121,7 +121,9 @@ class _LocalWorkspaceHostedRuntime:
         process_composition: ProductionProcessComposition,
         application_factory: ApplicationFactory | None = None,
         server_factory: ServerFactory | None = None,
+        on_app_built: Callable[[FastAPI], None] | None = None,
     ) -> None:
+        self._on_app_built = on_app_built
         self._hosted_context = hosted_context
         self._settings = settings
         self._bind_host = bind_host
@@ -154,6 +156,8 @@ class _LocalWorkspaceHostedRuntime:
             self._settings,
             host_readiness,
         )
+        if self._on_app_built is not None:
+            self._on_app_built(app)
 
         server = self._server_factory(app, self._bind_host, self._bind_port)
         self._app = app
