@@ -84,11 +84,13 @@ def test_npsc3g_legacy_nexus_run_adapters_retired() -> None:
 
 def test_npsc3g_worker_runtime_uses_host_execution() -> None:
     source = (_REPO_ROOT / "intergrax" / "runtime" / "task" / "nexus_worker_execution.py").read_text(encoding="utf-8")
-    assert "HostTaskExecutionPort" in source
-    assert "build_worker_host_task_execution_from_registry" in source
-    assert "UnifiedTaskRunner" not in source
+    # c6f97c22b: construction moved to the runtime/execution composition; the
+    # worker must delegate to it and the composition must build host execution.
     composition = (
         _REPO_ROOT / "intergrax" / "runtime" / "execution" / "worker_host_task_execution_composition.py"
     ).read_text(encoding="utf-8")
-    assert "build_host_task_execution(" in composition
+    assert "HostTaskExecutionPort" in source
+    assert "build_worker_host_task_execution_from_registry(" in source
+    assert "return build_host_task_execution(" in composition
+    assert "UnifiedTaskRunner" not in source
     assert "UnifiedTaskRunner" not in composition
