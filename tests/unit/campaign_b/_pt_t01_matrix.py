@@ -116,6 +116,7 @@ PT_T01_MATRIX: tuple[PtT01Row, ...] = (
         (
             "tests/unit/runtime/tools/test_tools_side_effect_safety.py",
             "tests/unit/runtime/tools/test_pcm_side_effect_coordination.py::test_a9_tenant_isolation_same_key",
+            "tests/unit/runtime/tools/test_nt10_idempotency_store_tenant_isolation.py",
         ),
         "T-IGX-043-E",
     ),

@@ -13,13 +13,12 @@ from __future__ import annotations
 import base64
 import pickle
 from datetime import UTC, datetime, timedelta
-from typing import Any, Optional
+from typing import Any
 from uuid import uuid4
 
 from pydantic import BaseModel
 
 from intergrax.contracts.idempotency_store import (
-    SCHEMA_TOOL_IDEMPOTENCY_LEDGER_V1,
     ClaimOutcome,
     ClaimResult,
     IdempotencyOperationConflictError,
@@ -321,7 +320,11 @@ class RedisIdempotencyStore(IdempotencyStore):
 
     @staticmethod
     def _ledger_key(tenant_id: str, key: str) -> str:
-        return f"idempotency:{tenant_id}:{key}"
+        # Escape the separator (and the escape character) in each part so two (tenant, key) pairs
+        # can never build one ledger key; parts without ":" or "%" keep the historical key.
+        tenant_part = tenant_id.replace("%", "%25").replace(":", "%3A")
+        key_part = key.replace("%", "%25").replace(":", "%3A")
+        return f"idempotency:{tenant_part}:{key_part}"
 
     @staticmethod
     def _serialize_result(result: ToolExecutionResult[BaseModel]) -> str:
@@ -345,9 +348,7 @@ class RedisIdempotencyStore(IdempotencyStore):
         if raw is None:
             raw = data.get("schema_version")
         schema_version = self._decode(raw) if raw is not None else None
-        assert_tool_idempotency_ledger_schema_version(
-            schema_version if schema_version else None
-        )
+        assert_tool_idempotency_ledger_schema_version(schema_version if schema_version else None)
 
     def _ledger_schema_version_from_key(self, ledger_key: str) -> str | None:
         raw = self._redis.hget(ledger_key, "schema_version")
@@ -356,9 +357,7 @@ class RedisIdempotencyStore(IdempotencyStore):
         return self._decode(raw)
 
     def _raise_ledger_schema_for_key(self, ledger_key: str) -> None:
-        assert_tool_idempotency_ledger_schema_version(
-            self._ledger_schema_version_from_key(ledger_key)
-        )
+        assert_tool_idempotency_ledger_schema_version(self._ledger_schema_version_from_key(ledger_key))
 
     def _reject_stale_mutation_script_result(
         self,
@@ -440,13 +439,11 @@ class RedisIdempotencyStore(IdempotencyStore):
         key: str,
         claim: InvocationClaim,
         result: ToolExecutionResult[BaseModel],
-        completed_ttl_seconds: Optional[int] = None,
+        completed_ttl_seconds: int | None = None,
     ) -> None:
         ledger_key = self._ledger_key(tenant_id, key)
         serialized = self._serialize_result(result)
-        ttl_arg = (
-            str(completed_ttl_seconds) if completed_ttl_seconds is not None else ""
-        )
+        ttl_arg = str(completed_ttl_seconds) if completed_ttl_seconds is not None else ""
         now_arg = datetime.now(UTC).isoformat()
         script_result = self._complete_with_claim_script(
             keys=[ledger_key],
@@ -455,9 +452,7 @@ class RedisIdempotencyStore(IdempotencyStore):
         self._reject_stale_mutation_script_result(
             int(script_result),
             ledger_key,
-            stale_message=(
-                f"Stale completion rejected for key={key} fence={claim.fence}."
-            ),
+            stale_message=(f"Stale completion rejected for key={key} fence={claim.fence}."),
         )
 
     def mark_uncertain_with_claim(
@@ -475,9 +470,7 @@ class RedisIdempotencyStore(IdempotencyStore):
         self._reject_stale_mutation_script_result(
             int(script_result),
             ledger_key,
-            stale_message=(
-                f"Stale uncertain transition rejected for key={key} fence={claim.fence}."
-            ),
+            stale_message=(f"Stale uncertain transition rejected for key={key} fence={claim.fence}."),
         )
 
     def abandon_pre_effect_with_claim(
@@ -495,9 +488,7 @@ class RedisIdempotencyStore(IdempotencyStore):
         self._reject_stale_mutation_script_result(
             int(script_result),
             ledger_key,
-            stale_message=(
-                f"Stale pre-effect abandon rejected for key={key} fence={claim.fence}."
-            ),
+            stale_message=(f"Stale pre-effect abandon rejected for key={key} fence={claim.fence}."),
         )
 
     def external_effect_may_have_started(
@@ -532,9 +523,7 @@ class RedisIdempotencyStore(IdempotencyStore):
         self._reject_stale_mutation_script_result(
             int(script_result),
             ledger_key,
-            stale_message=(
-                f"Stale effect admission rejected for key={key} fence={claim.fence}."
-            ),
+            stale_message=(f"Stale effect admission rejected for key={key} fence={claim.fence}."),
         )
 
     def reconcile_abandoned_pre_effect_not_started(
@@ -563,9 +552,7 @@ class RedisIdempotencyStore(IdempotencyStore):
                 "Idempotency key is bound to a different logical operation.",
             )
         if script_result == 4:
-            raise ValueError(
-                "recovery_authority correlation is required for pre-effect recovery."
-            )
+            raise ValueError("recovery_authority correlation is required for pre-effect recovery.")
         return script_result == 1
 
     def reconcile_suspended_pre_effect_for_sanctioned_physical_redrive(
@@ -609,7 +596,7 @@ class RedisIdempotencyStore(IdempotencyStore):
         self,
         tenant_id: str,
         key: str,
-        lease_seconds: Optional[int] = None,
+        lease_seconds: int | None = None,
     ) -> None:
         lease = lease_seconds if lease_seconds is not None else 300
         owner_id = f"legacy-{uuid4().hex}"
@@ -622,7 +609,7 @@ class RedisIdempotencyStore(IdempotencyStore):
         tenant_id: str,
         key: str,
         result: ToolExecutionResult[BaseModel],
-        completed_ttl_seconds: Optional[int] = None,
+        completed_ttl_seconds: int | None = None,
     ) -> None:
         ledger_key = self._ledger_key(tenant_id, key)
         data = self._redis.hgetall(ledger_key)
@@ -656,7 +643,7 @@ class RedisIdempotencyStore(IdempotencyStore):
         self,
         tenant_id: str,
         key: str,
-    ) -> Optional[InvocationStatus]:
+    ) -> InvocationStatus | None:
         ledger_key = self._ledger_key(tenant_id, key)
         data = self._redis.hgetall(ledger_key)
         if not data:
@@ -675,7 +662,7 @@ class RedisIdempotencyStore(IdempotencyStore):
         self,
         tenant_id: str,
         key: str,
-    ) -> Optional[ToolExecutionResult[BaseModel]]:
+    ) -> ToolExecutionResult[BaseModel] | None:
         ledger_key = self._ledger_key(tenant_id, key)
         data = self._redis.hgetall(ledger_key)
         if not data:
