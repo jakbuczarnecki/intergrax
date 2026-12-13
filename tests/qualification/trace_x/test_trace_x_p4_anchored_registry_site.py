@@ -134,3 +134,35 @@ def test_module_level_function_and_subscripted_callee_resolve_and_follow_edits(f
     assert registry.anchored_call_line(_ORCH_PATH, "execute_root_task", _CALLEE) == 4
     target.write_text(_ORCH_SOURCE.replace("execute_root_task", "renamed"), encoding="utf-8", newline="\n")
     assert registry.anchored_call_line(_ORCH_PATH, "execute_root_task", _CALLEE) == registry.UNRESOLVED_ANCHOR_LINE
+
+
+_LAB_PATH = "intergrax/runtime/execution/lab_reference_agent_runtime.py"
+_LAB_ANCHORS = {
+    "build_lab_agent_runtime_config": "RuntimeConfig",
+    "build_stub_agent_runtime_context": "RuntimeConfig",
+}
+
+
+def test_registered_lab_runtime_config_sites_are_anchored_and_discovered() -> None:
+    """ECS-S2-01-RP5: the two lab RuntimeConfig sites follow import-only edits of their file."""
+    rows = [
+        r
+        for r in registry.PRODUCTION_COMPOSITION_SITE_REGISTRY
+        if r.path == _LAB_PATH and r.site_kind == ProductionCompositionSiteKind.RUNTIME_CONFIG_LLM_ADAPTER_KW
+    ]
+    assert sorted(r.line_number for r in rows) == sorted(
+        registry.anchored_call_line(_LAB_PATH, scope, callee) for scope, callee in _LAB_ANCHORS.items()
+    )
+    assert all(r.line_number != registry.UNRESOLVED_ANCHOR_LINE for r in rows)
+    assert all(r.key in discovered_production_composition_site_keys() for r in rows)
+
+
+@pytest.mark.parametrize("scope", sorted(_LAB_ANCHORS))
+def test_a_lab_site_whose_function_is_renamed_does_not_resolve(fake_root: Path, scope: str) -> None:
+    target = fake_root / _LAB_PATH
+    target.parent.mkdir(parents=True, exist_ok=True)
+    source = f"def {scope}(request):\n    return RuntimeConfig(llm_adapter=None)\n"
+    target.write_text(source, encoding="utf-8", newline="\n")
+    assert registry.anchored_call_line(_LAB_PATH, scope, "RuntimeConfig") == 2
+    target.write_text(source.replace(scope, "renamed"), encoding="utf-8", newline="\n")
+    assert registry.anchored_call_line(_LAB_PATH, scope, "RuntimeConfig") == registry.UNRESOLVED_ANCHOR_LINE
