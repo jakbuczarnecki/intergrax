@@ -4,14 +4,9 @@
 
 from __future__ import annotations
 
-from typing import Mapping, Type
-
 import pytest
-from pydantic import BaseModel
-
 from intergrax.contracts.agent_runtime_governance import (
     CapabilityGrant,
-    ToolAuthorizationDecisionState,
 )
 from intergrax.runtime.agent_governance.approval_boundary import (
     AgentRuntimeApprovalBoundary,
@@ -33,12 +28,12 @@ from intergrax.runtime.agent_governance.policy_engine import (
     AgentRuntimePolicyEngine,
     DenyCapabilityPolicyProvider,
 )
-from intergrax.runtime.nexus.errors.error_codes import RuntimeErrorCode
 from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.tools.core.contracts import ToolContract
 from intergrax.tools.execution_models import ToolExecutionRequest
-from intergrax.tools.registry import RegisteredTool, ToolRegistry
+from intergrax.tools.registry import RegisteredTool
 from intergrax.tools.tool_executor import ToolExecutor
+from pydantic import BaseModel
 
 pytestmark = [pytest.mark.unit, pytest.mark.integration]
 
@@ -64,7 +59,18 @@ class _FakeExecutor(ToolExecutor):
         return _EchoOutput(value="executed")
 
 
+class _FakeConfig:
+    production_mode = False
+
+
+class _FakeContext:
+    config = _FakeConfig()
+
+
 class _FakeState:
+    context = _FakeContext()
+    verified_agent_governance_human_approval = None
+    agent_governance_approval_consumption = None
     run_id = "run_01234567890123456789012345678901"
     task_id = "task_01234567890123456789012345678901"
     tenant_id = "tenant-a"
@@ -132,11 +138,15 @@ def test_tool_blocked_without_governance_allow() -> None:
         execution_id=ExecutionId("exec_01234567890123456789012345678901"),
     )
     try:
-        with pytest.raises(ToolGovernanceDeniedError):
+        with pytest.raises(ToolGovernanceDeniedError) as denied:
             invoker._prepare_invocation(  # noqa: SLF001
                 state=_FakeState(),  # type: ignore[arg-type]
                 agent_id="invoice-agent",
                 request=request,
             )
+        assert denied.value.agent_id == "invoice-agent"
+        assert denied.value.tool_id == "invoice.read"
+        assert denied.value.capability == "read_invoice"
+        assert denied.value.reason == "capability_denied:read_invoice"
     finally:
         reset_active_execution_identity(token)

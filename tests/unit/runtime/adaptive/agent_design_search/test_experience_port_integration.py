@@ -9,18 +9,38 @@ from pathlib import Path
 
 import pytest
 from intergrax.contracts.agent_run import RequestIdentity
+from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.memory.contracts.trusted_experience import (
     ExperienceMemoryError,
     ExperienceScope,
 )
 from intergrax.memory.stores.sqlite_trusted_experience_store import SQLiteTrustedExperienceService
+from intergrax.memory.trusted_experience_service import InMemoryTrustedExperienceService
 from intergrax.runtime.adaptive.agent_design_search.archive import InMemoryAgentDesignArchive
+from intergrax.runtime.adaptive.agent_design_search.contracts import SearchSelectionOutcome
 from intergrax.runtime.adaptive.agent_design_search.experience_contracts import ExperiencePublicationDenied
+from intergrax.runtime.adaptive.agent_design_search.experience_memory import AdasExperienceMemory
 from intergrax.runtime.adaptive.agent_design_search.experience_port_adapter import (
     PortExperienceMemory,
     build_default_experience_memory,
 )
+from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import AdasExperimentBridge
+from intergrax.runtime.adaptive.agent_design_search.lab_experience_composition import (
+    LabPublicationConsent,
+    compose_lab_experience,
+    compose_lab_search_controller,
+)
+from intergrax.runtime.adaptive.agent_design_search.search_policy import AgentDesignSearchPolicy
+from intergrax.runtime.adaptive.agent_design_search.static_gate import AgentStaticGate
+from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
+from tests.unit.runtime.adaptive.agent_design_search.lab_eval import lab_admission, lab_evaluator
 from tests.unit.runtime.adaptive.agent_design_search.test_experience import _IDENTITY, _RETENTION, _query, _search
+from tests.unit.runtime.adaptive.agent_design_search.test_search_controller import (
+    AdasLabBudgetLedger,
+    FinalResponseLabRootPort,
+    sample_w1_objective,
+    seed_baseline_profile,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -85,3 +105,119 @@ async def test_memory_failure_on_recall_is_closed_and_foreign_tenant_gets_nothin
     foreign = RequestIdentity(tenant_id="tenant-b", user_id="user-a")
     assert memory.recall(foreign, _q()).experiences == ()
     port.close()
+
+
+class _SpyPort:
+    """Delegates to the Memory service and records what crosses the port."""
+
+    def __init__(self, inner: InMemoryTrustedExperienceService) -> None:
+        self.inner = inner
+        self.retrieves = 0
+        self.published: list[object] = []
+
+    def publish(self, request):  # type: ignore[no-untyped-def]
+        self.published.append(request)
+        return self.inner.publish(request)
+
+    def retrieve(self, query):  # type: ignore[no-untyped-def]
+        self.retrieves += 1
+        return self.inner.retrieve(query)
+
+    def delete(self, scope, experience_id, *, at):  # type: ignore[no-untyped-def]
+        return self.inner.delete(scope, experience_id, at=at)
+
+    def place_legal_hold(self, scope, experience_id):  # type: ignore[no-untyped-def]
+        return self.inner.place_legal_hold(scope, experience_id)
+
+    def release_legal_hold(self, scope, experience_id):  # type: ignore[no-untyped-def]
+        return self.inner.release_legal_hold(scope, experience_id)
+
+
+def _spy() -> _SpyPort:
+    return _SpyPort(InMemoryTrustedExperienceService(authorized_publishers={_SCOPE: frozenset({_IDENTITY.user_id})}))
+
+
+_CONSENT = LabPublicationConsent(consent_ref="test-explicit-consent", tenant_id="tenant-a", workspace_id="ws-a")
+
+
+def _composed_controller(archive, composition, baseline_merge: MergeStrategy):  # type: ignore[no-untyped-def]
+    versions = InMemoryProfileVersionStore()
+    baseline = seed_baseline_profile(versions, merge=baseline_merge)
+    objective = sample_w1_objective(baseline=baseline)
+    port = FinalResponseLabRootPort()
+    controller = compose_lab_search_controller(
+        experience=composition,
+        archive=archive,
+        static_gate=AgentStaticGate(versions),
+        experiment_bridge=AdasExperimentBridge(port),
+        evaluator=lab_evaluator(),
+        policy=AgentDesignSearchPolicy(objective=objective, ledger=AdasLabBudgetLedger()),
+        task_input="lab-task",
+        baseline_merge_strategy=baseline_merge,
+        admission_context=lab_admission(),
+    )
+    return controller, objective, port
+
+
+@pytest.mark.asyncio
+async def test_production_composed_search_recalls_through_the_memory_port() -> None:
+    archive = InMemoryAgentDesignArchive()
+    port = _spy()
+    objective, run, _ = await _search(archive, baseline_merge=MergeStrategy.CONCAT)
+    (candidate_id,) = run.generated_candidate_ids
+    publisher = compose_lab_experience(port=port, archive=archive, identity=_IDENTITY, publication_consent=_CONSENT)
+    reference = publisher.recaller.publish(
+        _IDENTITY, objective=objective, candidate_id=candidate_id, retention=_RETENTION
+    )
+    assert len(port.published) == 1
+
+    recall_only = compose_lab_experience(port=port, archive=archive, identity=_IDENTITY)
+    controller, new_objective, lab_port = _composed_controller(archive, recall_only, MergeStrategy.CONCAT)
+    before = port.retrieves
+    result = await controller.run(new_objective)
+    assert port.retrieves > before  # the search consulted Memory, not an ADAS-owned store
+    assert result.selection_outcome is SearchSelectionOutcome.ABSTAIN
+    assert result.stop_reason == f"experience_counterexample:{reference.experience_id}"
+    assert len(lab_port.execution_ids) == 1  # baseline arm only
+    assert len(port.published) == 1  # recall-only: the search published nothing
+    assert not isinstance(recall_only.recaller, AdasExperienceMemory)
+
+
+@pytest.mark.asyncio
+async def test_publication_is_disabled_without_an_explicit_consent() -> None:
+    archive = InMemoryAgentDesignArchive()
+    port = _spy()
+    default = compose_lab_experience(port=port, archive=archive, identity=_IDENTITY)
+    assert default.publication is None
+    controller, objective, _ = _composed_controller(archive, default, MergeStrategy.LAST_WINS)
+    result = await controller.run(objective)
+    assert result.selection_outcome is SearchSelectionOutcome.SELECT_CANDIDATE
+    assert port.published == []
+    enabled = compose_lab_experience(port=port, archive=archive, identity=_IDENTITY, publication_consent=_CONSENT)
+    assert enabled.publication is not None and enabled.publication.publisher is enabled.recaller
+
+
+def test_consent_must_be_explicit_and_match_the_identity_tenant() -> None:
+    with pytest.raises(ValueError):
+        LabPublicationConsent(consent_ref=" ", tenant_id="tenant-a", workspace_id="ws-a")
+    foreign = LabPublicationConsent(consent_ref="c", tenant_id="tenant-b", workspace_id="ws-a")
+    with pytest.raises(ValueError):
+        compose_lab_experience(
+            port=_spy(), archive=InMemoryAgentDesignArchive(), identity=_IDENTITY, publication_consent=foreign
+        )
+
+
+@pytest.mark.asyncio
+async def test_published_confidence_is_the_configured_value_and_is_validated() -> None:
+    archive = InMemoryAgentDesignArchive()
+    port = _spy()
+    objective, run, _ = await _search(archive)
+    (candidate_id,) = run.generated_candidate_ids
+    composition = compose_lab_experience(
+        port=port, archive=archive, identity=_IDENTITY, publication_consent=_CONSENT, confidence=0.65
+    )
+    composition.recaller.publish(_IDENTITY, objective=objective, candidate_id=candidate_id, retention=_RETENTION)
+    assert port.published[0].confidence == 0.65  # type: ignore[attr-defined]
+    for bad in (-0.1, 1.5):
+        with pytest.raises(ValueError):
+            compose_lab_experience(port=port, archive=archive, identity=_IDENTITY, confidence=bad)

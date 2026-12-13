@@ -18,6 +18,7 @@ __all__ = [
     "ExperienceAuthorizationDenied",
     "ExperienceMemoryError",
     "ExperienceOutcomeKind",
+    "ExperiencePublicationConflict",
     "ExperiencePublicationRequest",
     "ExperienceRecordStatus",
     "ExperienceReference",
@@ -35,6 +36,14 @@ class ExperienceMemoryError(ValueError):
 
 class ExperienceAuthorizationDenied(ExperienceMemoryError):
     """The publisher is not authorized to publish in the requested scope; nothing was stored."""
+
+
+class ExperiencePublicationConflict(ExperienceMemoryError):
+    """The experience id already exists (any state, deleted included); nothing was changed.
+
+    Memory defines no versioning: an id is published once. A republication never alters a legal
+    hold, resurrects a deleted record or resets trust.
+    """
 
 
 class ExperienceOutcomeKind(StrEnum):

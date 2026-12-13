@@ -18,6 +18,7 @@ from datetime import datetime
 from intergrax.memory.contracts.trusted_experience import (
     ExperienceAuthorizationDenied,
     ExperienceMemoryError,
+    ExperiencePublicationConflict,
     ExperiencePublicationRequest,
     ExperienceRecordStatus,
     ExperienceReference,
@@ -88,6 +89,7 @@ class InMemoryTrustedExperienceService:
     def __init__(self, *, authorized_publishers: dict[ExperienceScope, frozenset[str]] | None = None) -> None:
         self._grants = dict(authorized_publishers or {})
         self._records: dict[_Key, TrustedExperienceRecord] = {}
+        self._deleted: set[_Key] = set()  # tombstones: a deleted id is never republished
         self._authorizations: list[PublicationAuthorization] = []
         self._lock = threading.Lock()
 
@@ -101,7 +103,10 @@ class InMemoryTrustedExperienceService:
         validate_publication(request)
         auth = authorization_for(request)
         with self._lock:
-            self._records[self._key(request.scope, request.experience_id)] = TrustedExperienceRecord(
+            key = self._key(request.scope, request.experience_id)
+            if key in self._records or key in self._deleted:
+                raise ExperiencePublicationConflict("experience id already exists in this scope; publication refused")
+            self._records[key] = TrustedExperienceRecord(
                 request=request,
                 authorization_id=auth.authorization_id,
                 status=ExperienceRecordStatus.TRUSTED,
@@ -122,6 +127,7 @@ class InMemoryTrustedExperienceService:
             if rec is None or rec.status is not ExperienceRecordStatus.TRUSTED:
                 return False
             del self._records[key]
+            self._deleted.add(key)
             return True
 
     def place_legal_hold(self, scope: ExperienceScope, experience_id: str) -> bool:
