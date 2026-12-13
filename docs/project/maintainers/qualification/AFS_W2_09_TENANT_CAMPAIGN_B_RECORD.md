@@ -215,7 +215,7 @@ The counts in the last column come from the junit of run 1 (a node counts once p
 
 ### Mapping check (does the test assert the node's claim)
 
-- NT-10 (finding X-TLX, tool ledger): finding. `test_tools_side_effect_safety.py` proves exactly-once, replay and uncertainty, but contains no test that two tenants using one idempotency key stay independent; its tenant ids are fixtures. The registry now also names `test_pcm_side_effect_coordination.py::test_a9_tenant_isolation_same_key` (two tenants claim the same key and each acquires fence 1); that node passes. Limit: it is proven for `InMemoryIdempotencyStore` only; the SQLite and Redis stores are not shown tenant-independent by a mapped node. Running that file alone, three other tests in it (`test_a2`, `test_a3`, `test_a4`) fail with `active execution governance identity required`; they are not mapped, not changed here, and are reported as an unrelated pre-existing defect.
+- NT-10 (finding X-TLX, tool ledger): finding. `test_tools_side_effect_safety.py` proves exactly-once, replay and uncertainty, but contains no test that two tenants using one idempotency key stay independent; its tenant ids are fixtures. The registry now also names `test_pcm_side_effect_coordination.py::test_a9_tenant_isolation_same_key` (two tenants claim the same key and each acquires fence 1); that node passes. Limit stated in the tenth revision, superseded by the eleventh: that node covers `InMemoryIdempotencyStore` only; the SQLite and Redis stores are covered by the added file described under "Eleventh revision". Running that file alone, three other tests in it (`test_a2`, `test_a3`, `test_a4`) fail with `active execution governance identity required`; they are not mapped, not changed here, and are reported as an unrelated pre-existing defect.
 - NT-01 (A4-044), NT-03 (A4-026) and NT-08 (A6-007): the mapped tests assert the claims of those findings (host task routing posture and its production-state refusal; inbound verifier fail-closed; `changed_since` default-deny). None of them carries a tenant-isolation assertion. They pass as the finding-level proof the campaign row names; they are not evidence of tenant isolation, and this record does not claim more for them. NT-08 stays CONDITIONAL (PT-WD owns).
 - The other rows were re-read against their claim and stand as described in the table above and in the earlier revisions (NT-02 and NT-05 strict refusals, NT-04b detector, NT-12, NT-14, NT-15, NT-15e, NT-16 as limited in the fourth revision).
 
@@ -238,3 +238,52 @@ Mutation: delete the line `tenant_id=ctx.subject.tenant_id,` from `intergrax/run
 ### Result
 
 Acceptance: NT-01..NT-16 PASS (rows NT-01, 02, 03, 04a, 04b, 05..07, 09..14, 15, 15e, 16 and the CONDITIONAL NT-08), and the emitter negative test fails (the live gate) when propagation is missing. No row is left not PASS and no product defect was found, so no product repair was made. Limits stated above stand (NT-01, NT-03, NT-08 carry no tenant assertion; NT-10 tenant independence shown for the in-memory store; NT-13 limited to refused-not-supported for three values).
+
+## Eleventh revision (AFS-W2-09-R2, after the review of PR 1813)
+
+The 815e711ae run above is history. This revision adds durable-store proof for NT-10 and re-runs the whole campaign set on the merged tree.
+
+### NT-10 on the durable stores (product defect found and fixed)
+
+New file `tests/unit/runtime/tools/test_nt10_idempotency_store_tenant_isolation.py` (mapped to NT-10), 7 tests:
+- SQLite, real temporary file, reopened: two tenants claim one key; tenant A completes; tenant B stays `STARTED`, cannot read A's result, a third tenant sees nothing; B completes with another result; after reopening each tenant replays its own result (1 and 2) and the third tenant still sees nothing. Passed against the unchanged store (the primary key is `(tenant_id, key)`, every statement filters on both).
+- Redis, no live service (recording fake client): the ledger key for two pairs must differ, and both claims must be acquired, for pairs whose tenant id or key contains the separator.
+
+RED before the fix: 3 of the 5 collision pairs failed: tenant `a:b` with key `c` and tenant `a` with key `b:c` both built `idempotency:a:b:c` (likewise `t`/`:x` against `t:`/`x`). Product defect at `intergrax/distributed/providers/redis_idempotency_store.py:323-324` (`_ledger_key`, `f"idempotency:{tenant_id}:{key}"`): a tenant could claim, complete or replay another tenant's ledger record if tenant id or key contained `:`. It is confined to the store. Fix: each part is escaped (`%` as `%25`, `:` as `%3A`) before joining; parts without `:` or `%` keep the historical key, so existing records stay addressable. GREEN after: the 7 tests pass. The file also had six ruff findings (an unused import and `Optional` annotations) that the pre-commit gate required to fix; they were fixed mechanically with no behaviour change. `intergrax/distributed/providers/redis_idempotency_store.py` is registered in `KNOWN_PENDING_RP4_UNROWED_PATHS` (the only freshness entry added). Limit: a real Redis was not run (the existing integration test needs a live service); the proof is the key construction plus a fake client.
+
+### Merged tree run
+
+Merged `origin/development` at `65338a36bdff5943dd4535dfab10ea2a8efa6eb0` (contains PRs 1808, 1809, 1811) into the branch by a plain merge (merge commit `2bdbdf603`). Run, one shell, `--extra dev-ci --extra llm-langchain-ollama`, 55 files and nodes (campaign set, matrix registry, tracked negatives, emitter files, hook tenant file, replay-X freshness, compat-X persisted gates): 443 passed, 6 failed, 0 skipped, 0 deselected.
+
+| NT | Result at the merged tree | Nodes run / failed |
+|---|---|---|
+| NT-01 | PASS | 4 / 0 |
+| NT-02 | PASS | 2 / 0 |
+| NT-03 | PASS | 12 / 0 |
+| NT-04a | PASS | 3 / 0 |
+| NT-04b | PASS | 4 / 0 |
+| NT-05 | PASS | 4 / 0 |
+| NT-06 | PASS | 16 / 0 |
+| NT-07 | PASS | 19 / 0 |
+| NT-08 | PASS (CONDITIONAL, PT-WD owns) | 19 / 0 |
+| NT-09 | NOT PASS | 14 / 1 |
+| NT-10 | PASS (in-memory, SQLite, Redis key construction) | 45 / 0 |
+| NT-11 | PASS | 9 / 0 |
+| NT-12 | PASS | 4 / 0 |
+| NT-13 | PASS (limited as in the tenth revision) | 30 / 0 |
+| NT-14 | PASS | 45 / 0 |
+| NT-15 | PASS | 4 / 0 |
+| NT-15e | PASS | 16 / 0 |
+| NT-16 | PASS | 11 / 0 |
+
+NT-09 NOT PASS: `test_wf_decision_finalization_strict.py::test_strict_harness_binds_sqlite_store_next_to_checkpoints` fails with `AttributeError: 'RuntimeEventGovernanceEvidencePersistence' object has no attribute 'list_positioned_for_run'`, raised in `intergrax/runtime/security/security_audit_trail.py:394` (`_iter_stream`) through `ValidatingEvidencePersistencePort.list_positioned_for_run`: the audit trail is handed the governance-evidence persistence object where a positioned-read event store is required. The same test fails identically on a clean worktree of `development` at 65338a36b (checked in a separate worktree), so the merged PRs, not this change, introduced it. It is in strict harness audit-trail wiring, not tenant propagation and not the idempotency store, so it is not repaired here. The tracked-negatives gate row for that file fails with it. No claim of NT-09 PASS is made until that wiring is repaired.
+
+The five other failures are the same on clean `development` at 65338a36b: `test_roadmap_replay_x_row_head_freshness.py::test_real_ledger_matches_the_exact_known_set` (stale row heads for ten runtime files and unrowed paths of other items; only the one entry for the file changed here was added) and three compat-X persisted gates (`test_cx_r2_p0_closed_world_inventory_gate`, `..._mechanical_discovery_closed_world_counts`, `..._adversarial_l_redis_classified_passes`: 12 `sqlite_trusted_experience_store.py` items of another change). The compat-X gates also fail on `development` without the Redis key change, so it is not their cause.
+
+### Emitter mutation on the merged tree
+
+Same mutation (delete `tenant_id=ctx.subject.tenant_id,` in `hook_runtime_guard.py`, restored afterwards): the gate script reports `hook_runtime_guard.py:105: call to build_platform_signal_event() does not pass tenant_id= (lost through a factory)`; 4 failed (the two hook tenant tests, `test_configured_emitter_paths_exist_and_main_exits_zero`, `test_live_emitters_pass_the_gate`), 17 passed.
+
+### Result
+
+NT-01..NT-08 and NT-10..NT-16 (incl. NT-04a/b, NT-15e) PASS; NT-09 NOT PASS at the merged tree for the reason above. Acceptance NT-01..NT-16 PASS is therefore not met at 65338a36b.

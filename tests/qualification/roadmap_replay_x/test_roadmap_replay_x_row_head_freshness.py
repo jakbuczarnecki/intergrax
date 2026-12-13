@@ -43,6 +43,7 @@ KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
         "intergrax/applications/_shared/business_agent_deploy_wiring.py",
         "intergrax/applications/contracts/business_agent_deployment.py",
         "intergrax/applications/_shared/unconsumed_profile_value_admission.py",
+        "intergrax/distributed/providers/redis_idempotency_store.py",
         "applications/governed_contractor_application/.env.example",
         "applications/lab_application/host/main.py",
         "intergrax/applications/_shared/development_serving_guard.py",
