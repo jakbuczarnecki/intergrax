@@ -1098,3 +1098,9 @@ Canonical DevOS ([`governance/tickets/README.md`](governance/tickets/README.md),
 | **Structural completeness** | **PASS** |
 | **Implementation completeness** | **FAIL** (GAP CRIT open, CAP-049..052 missing) |
 | **Certification completeness** | **FAIL** (B6 external) |
+
+## Amendment log
+
+| Version | Date | Amendments | Authority |
+|---|---|---|---|
+| A1 | 2026-12-13 | AM-11 of `II-W0-06_PROPOSED_AMENDMENTS.md` (scoped Intelligence consumption rule under OD-SEF-02). Base blob `2bb03394ad2f`; mechanical result blob `1ad04b09f5f4`. OD-SEF-02 Option 3 unchanged | [`OD-II-W0-06-ADOPTION-01`](../../../docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_OPERATOR_ADOPTION_DECISION.md) |

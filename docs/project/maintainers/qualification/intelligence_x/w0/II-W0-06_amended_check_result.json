@@ -1,0 +1,177 @@
+{
+ "actual_after": {
+  "acyclic": true,
+  "edges": 848,
+  "nodes": 305
+ },
+ "actual_equals_expected_graph": true,
+ "added_count": 65,
+ "amendments_applied": [
+  [
+   "AM-01",
+   "insert-after",
+   1
+  ],
+  [
+   "AM-01",
+   "insert-after",
+   1
+  ],
+  [
+   "AM-02",
+   "replace",
+   1
+  ],
+  [
+   "AM-03",
+   "replace",
+   1
+  ],
+  [
+   "AM-03",
+   "replace",
+   1
+  ],
+  [
+   "AM-04",
+   "replace",
+   1
+  ],
+  [
+   "AM-04",
+   "replace",
+   1
+  ],
+  [
+   "AM-05",
+   "replace",
+   1
+  ],
+  [
+   "AM-05",
+   "replace",
+   1
+  ],
+  [
+   "AM-06",
+   "replace",
+   1
+  ],
+  [
+   "AM-07",
+   "replace",
+   1
+  ],
+  [
+   "AM-08",
+   "append-gate",
+   37
+  ],
+  [
+   "AM-09",
+   "replace",
+   1
+  ],
+  [
+   "AM-11",
+   "insert-after",
+   1
+  ]
+ ],
+ "base": "a28cf1d2027ebf1de9ea7f33c43d3e008868f97d",
+ "before": {
+  "acyclic": true,
+  "edges": 783,
+  "nodes": 280
+ },
+ "declared_equals_added": true,
+ "digests": {
+  "docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md": {
+   "base_blob": "450c54a22b19",
+   "in_memory_blob": "ac920d25aae0",
+   "in_memory_equals_package": true,
+   "in_memory_sha256_16": "7e305085576b6e5f",
+   "mechanical_blob": "ac920d25aae0",
+   "mechanical_equals_package": true,
+   "mechanical_sha256_16": "7e305085576b6e5f",
+   "package_after_blob": "ac920d25aae0",
+   "package_after_sha256_16": "7e305085576b6e5f",
+   "working_blob": "0d8a8c42bdd6",
+   "working_sha256_16": "a02128d2cce711cc"
+  },
+  "docs/project/maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md": {
+   "base_blob": "43de946b31f2",
+   "in_memory_blob": "4498dd4c0536",
+   "in_memory_equals_package": true,
+   "in_memory_sha256_16": "6c88bae79297df21",
+   "mechanical_blob": "4498dd4c0536",
+   "mechanical_equals_package": true,
+   "mechanical_sha256_16": "6c88bae79297df21",
+   "package_after_blob": "4498dd4c0536",
+   "package_after_sha256_16": "6c88bae79297df21",
+   "working_blob": "81ce5288ec17",
+   "working_sha256_16": "469cc85018b1b677"
+  },
+  "docs/project/maintainers/qualification/scenario_factory_x/SFX_WAVE6_ENTRY_DECISION_PACKET.md": {
+   "base_blob": "17c47bb46341",
+   "in_memory_blob": "a31984ec52e7",
+   "in_memory_equals_package": true,
+   "in_memory_sha256_16": "36fb117f9c20c1a6",
+   "mechanical_blob": "a31984ec52e7",
+   "mechanical_equals_package": true,
+   "mechanical_sha256_16": "36fb117f9c20c1a6",
+   "package_after_blob": "a31984ec52e7",
+   "package_after_sha256_16": "36fb117f9c20c1a6",
+   "working_blob": "ca855dc93e37",
+   "working_sha256_16": "a401f7364563f8cf"
+  },
+  "governance/tickets/plans/ASF-SEF-MASTER-PLAN.md": {
+   "base_blob": "2bb03394ad2f",
+   "in_memory_blob": "1ad04b09f5f4",
+   "in_memory_equals_package": true,
+   "in_memory_sha256_16": "b61688acba6f4885",
+   "mechanical_blob": "1ad04b09f5f4",
+   "mechanical_equals_package": true,
+   "mechanical_sha256_16": "b61688acba6f4885",
+   "package_after_blob": "1ad04b09f5f4",
+   "package_after_sha256_16": "b61688acba6f4885",
+   "working_blob": "0064690520fb",
+   "working_sha256_16": "2577978e67c3c37e"
+  }
+ },
+ "expected_after": {
+  "acyclic": true,
+  "edges": 848,
+  "nodes": 305
+ },
+ "mechanical": "10444da23a472695756e7743891badc9c8e213f1",
+ "ok": true,
+ "oracle": {
+  "N-10_full_EC-CLOSURE_not_required_by_FOUNDATION-ACCEPTED": true,
+  "N-1_acyclic_after": true,
+  "N-1_acyclic_before": true,
+  "N-2_no_silent_removal": true,
+  "N-3a_ARCH-FREEZE_predecessors_unchanged": true,
+  "N-3b_INTELLIGENCE-X_not_ancestor_of_ARCH-FREEZE": true,
+  "N-3c_ARCH-FREEZE_new_successors_only_declared": true,
+  "N-4a_SCENARIO-GATE_predecessors_unchanged": true,
+  "N-4b_no_Intelligence_node_ancestor_of_SCENARIO-GATE": true,
+  "N-5a_W0_packages_not_after_ARCH-FREEZE_GATE-II-ENTRY_FOUNDATION-ACCEPTED": true,
+  "N-5b_GATE-II-ENTRY_not_ancestor_of_II-W0-06": true,
+  "N-6a_HO-2_release_predecessors_unchanged": true,
+  "N-6b_autonomy_units_only_additive_gate": true,
+  "N-6c_Intelligence_cannot_release_HO-2": true,
+  "N-7_SFX_not_ancestor_of_SEF-X": true,
+  "N-8_scoped_SEF_not_after_GATE-SEF-CONSUME": true,
+  "N-9_independent_SEF_engineering_has_no_Intelligence_ancestor": true,
+  "P-1_scoped_SEF_requires_both": true,
+  "P-2_FOUNDATION-ACCEPTED_requires": true,
+  "P-2b_EC-EVIDENCE-SCOPED_requires_exactly_the_REQUIRED_and_SCOPED_classes": true,
+  "P-3_INTELLIGENCE-X_requires_GATE-II-ENTRY": true,
+  "P-4_SFX_gated_units_additive": true,
+  "P-5_SFX-U38_unchanged": true,
+  "P-6_SCENARIO-FACTORY-X_not_SCENARIO-GATE_predecessor": true,
+  "P-7_additive_amendments_keep_historical_text": true
+ },
+ "removed_count": 0
+}

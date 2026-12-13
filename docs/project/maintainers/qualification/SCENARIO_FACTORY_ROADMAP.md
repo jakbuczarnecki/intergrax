@@ -131,6 +131,7 @@ The table is a summary. Annex MP §7.7 holds the detail, including how each rule
 | ARCH-FREEZE CLOSED | External gate (inside GATE-SFX-ENTRY) | Owned by [ARCH-FREEZE](ARCH_FREEZE_ROADMAP.md). Not confirmed closed at the baseline |
 | GATE-SFX-ENTRY | External gate of every unit except the pre-implementation item SFX-U38 | ARCH-FREEZE CLOSED; ADR-SFX-001..006 Accepted (OD-SFX-06); OD-SFX-05, 09, 14 signed; capability inventory re-pinned at `FREEZE_CERTIFICATION_SHA`; GEN set sealed; PF-3 settled (Operator walkthrough of IDE Toolkit v0 on the REF-1 problem text, result recorded); PF-4 settled (GEN set under restricted access, custody outside agent workspaces, integrity re-confirmed, record updated by an entitled owner; a matching digest is no evidence of restricted access). PF-3 and PF-4 are open (F-04). A further adopted external gate, GATE-INTELLIGENCE-CONSUME, applies to every unit that carries GATE-SFX-ENTRY (section 3.4) |
 | GATE-SEF-CONSUME | External gate of the units that consume SEF-X (assisted and delegated handoff, agentic reference runs) | ADR-SEF-001 Accepted; OD-SEF-04 (FSM to ticket binding) resolved; CON-N-01..05 and CON-E-01/02/04/05 implemented; SEF GATE-SEF-FULL; SEF scoped B6 (T-P12-003); OD-SFX-10 signed; SEF records SFX as intake consumer (C-SEF-01); dispositions of C-SEF-01, C-SEF-02 and C-SEF-03 (MP §3.3-§3.4) |
+| GATE-INTELLIGENCE-CONSUME | External gate of every unit that carries GATE-SFX-ENTRY (37 units, SFX-U01..SFX-U37; SFX-U38 excluded) | Opened by the W9 closure order of INTELLIGENCE-X (master plan section 5); not part of GATE-SFX-ENTRY; additive: a unit that also carries GATE-SEF-CONSUME needs both gates. Adopted by [`OD-II-W0-06-ADOPTION-01`](intelligence_x/w0/II-W0-06_OPERATOR_ADOPTION_DECISION.md) (AM-07, AM-08); the gate is not reached |
 | GATE-SFX-FULL | Final certification, evaluated by SFX-U36; never an entry condition | REF-1 (full scope with three-way matching), REF-2, REF-3 and the GEN set verified end to end in `AGENTIC_ENGINEERING` on Accepted and certified SEF-X mechanisms (GATE-SEF-CONSUME including GATE-SEF-FULL and SEF scoped B6); HO-1..7 green; network restriction proven (C-SEF-02). Scaffold-only runs do not count |
 | Internal demo gate | Qualification of demonstration use | Satisfied by the SFX-U18 evidence; sandbox POC packaging only; not factory certification |
 
@@ -148,9 +149,9 @@ The table is a summary. Annex MP §7.7 holds the detail, including how each rule
 
 Only the gates of section 3.2 are binding cross-programme dependencies of the graph; a shared platform alone creates none. Accepted but not implemented: the rule of section 3.4. Real integrations: SEF-X consumption, and SCENARIO-GATE and PROD-Q for production admission outside SFX. Optional later consumption: Adaptive Harness Evolution and READINESS kit templates. The recorded findings II-FIND-11 and II-FIND-12 keep their open state.
 
-### 3.4 Pending adoption note: `GATE-INTELLIGENCE-CONSUME`
+### 3.4 Adopted dependency: GATE-INTELLIGENCE-CONSUME
 
-This is not a gate of this roadmap today: it is not part of GATE-SFX-ENTRY, not a step of any critical path and not a unit blocker. Its status is **proposed, owner acceptance recorded, adoption not executed**.
+This is not a gate of this roadmap today: it is not part of GATE-SFX-ENTRY, not a step of any critical path and not a unit blocker. Adoption record: **adopted** on 2026-12-13 by the Operator, also acting as SFX owner (D-4, D-4a, D-4b), under [`OD-II-W0-06-ADOPTION-01`](intelligence_x/w0/II-W0-06_OPERATOR_ADOPTION_DECISION.md) (package `II-W0-06_ADOPTION_PACKAGE.md` @ `a28cf1d2`). From adoption it is an external gate of every unit that carries GATE-SFX-ENTRY (section 3.2 and the `External gate` row of each unit); the three sentences above describe the state before adoption and are kept as history. Independent G6 of II-W0-06 is pending; the gate is not reached.
 
 - Accepted record: [`T-IGX-079-F`](../../../../governance/tickets/T-IGX-079-F.md) R8 (2026-12-04): the work then numbered SFX-P5+ needs the GATE-SFX-ENTRY predicates and this gate; R1/R2 unchanged.
 - Unexecuted: the adoption (II-W0-06, product result IX-R02), including the SFX dependency overlay and the II-FIND-11 and II-FIND-12 edits. Approval of its plan is not execution. II-FIND-12 corrects "sole predecessor" wording to "required, not only", so the predecessors listed here must not be read as the only possible future ones.
@@ -1133,7 +1134,7 @@ Comparison of the MP §15.3 checks with the Layer A text at the base of this set
 | SC-07 | OD-SEF-04 has two meanings | SEF plan and MP §3.3; R2 decision register; MP §18.6 | none | Delegated submit is named only OD-SEF-R2 in the graph; OD-SEF-04 keeps the SEF meaning inside GATE-SEF-CONSUME. The conflicting wording in the sources stays | Sections 3.2, 4 | RETAINED_OPEN | none | SEF-X owner |
 | SC-08 | OD-ECAP-16 cited without a decision record | SFX documents; ECAP | none | Kept as an open decision of SFX-U36 | SFX-U36; decision register | RETAINED_OPEN | Blocks certification only | ECAP owner / Operator |
 | SC-09 | Mapping R2-W3-05 to P5-07 and P10-01 gives a cycle when read as node identity | R2 WBS; R2 requirement file | D2 | Split: offline operation catalog in SFX-U03, envelope operations in SFX-U21, API in SFX-U14; historical IDs are never nodes | SFX-U03, SFX-U14, SFX-U21 | RESOLVED | No cycle | none |
-| SC-10 | GATE-INTELLIGENCE-CONSUME accepted by record but not adopted | T-IGX-079-F; INTELLIGENCE-X roadmap; SFX capability pair; MP | none | Recorded as accepted, not adopted, not a gate of the graph | Section 3.4 | RETAINED_OPEN | none until adoption | INTELLIGENCE-X owner / Operator |
+| SC-10 | GATE-INTELLIGENCE-CONSUME accepted by record but not adopted | T-IGX-079-F; INTELLIGENCE-X roadmap; SFX capability pair; MP | none | Adopted by OD-II-W0-06-ADOPTION-01 (2026-12-13); gate of the 37 units carrying GATE-SFX-ENTRY | Section 3.4 | CLOSED_ON_ADOPTION | none | INTELLIGENCE-X owner / Operator |
 | SC-11 | Three-way match required in MP §12 and optional in the R2 plan | MP §12; R2 REF/GEN plan | D3 | Two scopes: two-way suffices for the assisted POC; three-way is mandatory for full qualification | Sections 6.1, 6.2; SFX-U19, SFX-U29 | RESOLVED | Two units | none |
 
 ### 13.2 Review findings
@@ -1150,3 +1151,9 @@ Comparison of the MP §15.3 checks with the Layer A text at the base of this set
 | N-03 | Historical and current blob and SHA bindings | Listed | Source register §2.2 |
 | N-04 | Independent review | Not claimed here: it belongs to the reviewer | none |
 | N-05 | Role of the JSON traceability registers | Historical snapshots; the trace is canonical | Source register §2 |
+
+## Amendment log
+
+| Version | Date | Amendments | Authority |
+|---|---|---|---|
+| A1 | 2026-12-13 | AM-07, AM-08 of `II-W0-06_PROPOSED_AMENDMENTS.md` (gate record, section 3.2 row, section 3.4, SC-10, the `External gate` row of SFX-U01..SFX-U37). Base blob `43de946b31f2`; mechanical result (AM-07 replace and AM-08) blob `4498dd4c0536`. SFX-U38 and GATE-SFX-FULL unchanged | [`OD-II-W0-06-ADOPTION-01`](intelligence_x/w0/II-W0-06_OPERATOR_ADOPTION_DECISION.md) |

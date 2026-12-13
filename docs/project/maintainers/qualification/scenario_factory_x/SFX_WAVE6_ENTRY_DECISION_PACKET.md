@@ -70,3 +70,9 @@ Before declaring `GATE-SFX-ENTRY` after `ARCH-FREEZE = CLOSED`:
 2. **`PF-4` (`GEN_SET.json` Custody Relocation):** Relocate `D:\Projekty\_wt\_scratch\sfx-gen-set\GEN_SET.{json,md}` to an operator-restricted directory outside all agent workspaces, re-verify SHA-256 `8b6ff8eb...3e6e0d`, and update [`SFX_GEN_SET_SEAL.md`](SFX_GEN_SET_SEAL.md).
 3. **`E-6` Inventory Re-Pin at `FREEZE_CERTIFICATION_SHA`:** Re-pin [`SFX_CAPABILITY_INVENTORY.json`](SFX_CAPABILITY_INVENTORY.json) (currently pinned at `eadb1c21`, pre-PDC-X closure) at `FREEZE_CERTIFICATION_SHA`, verifying Collaborative Work (`CAP-08, 30, 31`) and `CAP-15` (`GAP-22`) qualification status.
 4. **`SCENARIO-READINESS-X` Parallel Fast-Start (`T-IGX-RDY-A`):** Upon `ARCH-FREEZE = CLOSED`, Operator approves [`governance/tickets/T-IGX-RDY-A.md`](../../../../../governance/tickets/T-IGX-RDY-A.md) (`PLAN_T-IGX-RDY-A.md`) to immediately start `SCENARIO-READINESS-X`, a required (not the only) predecessor of **`SCENARIO-GATE`**, in parallel with `SEF-X` W1 and the SFX work that `GATE-SFX-ENTRY` and `GATE-INTELLIGENCE-CONSUME` permit (`SFX-W3` is a historical wave label; see the SFX roadmap units).
+
+## Amendment log
+
+| Version | Date | Amendments | Authority |
+|---|---|---|---|
+| A1 | 2026-12-13 | AM-09 of `II-W0-06_PROPOSED_AMENDMENTS.md` (section 4 item 4, II-FIND-12 wording). Base blob `17c47bb46341`; mechanical result blob `a31984ec52e7`. AM-10 (handoff annotation) was not applied | [`OD-II-W0-06-ADOPTION-01`](../intelligence_x/w0/II-W0-06_OPERATOR_ADOPTION_DECISION.md) |

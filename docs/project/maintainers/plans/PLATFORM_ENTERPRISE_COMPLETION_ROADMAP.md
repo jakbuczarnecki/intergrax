@@ -2457,3 +2457,9 @@ YES — SCENARIO-FACTORY-X inserted after ARCH-FREEZE, parallel with SEF-X and S
 **Classification:** `NEW ROADMAP STAGE REQUIRED`
 
 **Cursor stage status (this amendment):** `READY FOR AUDIT` — not `CLOSED`.
+
+## Amendment log
+
+| Version | Date | Amendments | Authority |
+|---|---|---|---|
+| A1 | 2026-12-13 | AM-01 (INTELLIGENCE-X row and ledger row), AM-02 (header quantifier), AM-03 (ARCH-FREEZE quantifiers), AM-04 (SCENARIO-GATE quantifier and II-FIND-12 wording), AM-05 (SCENARIO-FACTORY-X dependency), AM-06 (SEF-X dependency) of `II-W0-06_PROPOSED_AMENDMENTS.md`. Base blob `450c54a22b19`; mechanical result blob `ac920d25aae0`. No predecessor of ARCH-FREEZE or SCENARIO-GATE is added, removed or reworded | [`OD-II-W0-06-ADOPTION-01`](../qualification/intelligence_x/w0/II-W0-06_OPERATOR_ADOPTION_DECISION.md) |

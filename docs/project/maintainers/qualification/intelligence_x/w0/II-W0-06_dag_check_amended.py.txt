@@ -1,0 +1,76 @@
+"""II-W0-06 'sources already amended' check (OD-II-W0-06-ADOPTION-01). Run from the repo root:
+python -I docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_dag_check_amended.py.txt [out_dir] [--base REV] [--mechanical REV]
+It loads the functions of II-W0-06_dag_check.py.txt unchanged (the file is not edited, so its sha256 and result in the
+adoption package stay valid) and adds one comparison for the state after the adoption:
+  BEFORE   graph parsed from the sources as git blobs at --base (default: the package commit a28cf1d2);
+  EXPECTED graph parsed from those blobs with the `amend` blocks of II-W0-06_PROPOSED_AMENDMENTS.md applied in memory;
+  ACTUAL   graph parsed from the amended documents in the working tree.
+Pass: ACTUAL == EXPECTED == BEFORE + declared edges, no removed edge, both ends acyclic, every oracle true, the in-memory
+digests equal the after-if-applied digests of package section 5.2 and (with --mechanical) the blobs of that commit equal
+them too. Writes amended_check_result.json only."""
+import hashlib, json, re, subprocess, sys
+from pathlib import Path
+
+argv = sys.argv[1:]
+opt = lambda k, d: argv[argv.index(k) + 1] if k in argv else d
+OUT = Path(argv[0] if argv and not argv[0].startswith("--") else ".tmp/proof/IIS-W0-06-amended")
+base = opt("--base", "a28cf1d2027ebf1de9ea7f33c43d3e008868f97d"); mech = opt("--mechanical", None)
+OUT.mkdir(parents=True, exist_ok=True)
+
+SRC = Path("docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_dag_check.py.txt").read_text(encoding="utf-8")
+g = {"__name__": "dag_check_functions"}
+sys.argv = ["dag_check", str(OUT / "_unused")]
+exec(compile(SRC.split("# ---- real run")[0], "II-W0-06_dag_check.py.txt", "exec"), g)
+read, build, apply, kahn, oracles, declared_edges = (g[k] for k in ("read", "build", "apply", "kahn", "oracles", "declared_edges"))
+RM, SFX, SEF, PKT, MP, PKG = (g[k] for k in ("RM", "SFX", "SEF", "PKT", "MP", "PKG"))
+srcs = (RM, SFX, SEF, PKT, MP)
+
+
+def git_text(rev, path):
+    r = subprocess.run(["git", "show", f"{rev}:{path}"], capture_output=True, check=True)
+    return r.stdout.decode("utf-8").replace("\r\n", "\n")
+
+
+def blob(t):
+    b = t.encode("utf-8"); return hashlib.sha1(b"blob %d\0" % len(b) + b).hexdigest()[:12]
+
+
+Tb = {p: git_text(base, p) for p in srcs}
+Tw = {p: read(p) for p in srcs}
+Eb, _ = build(Tb)
+real_read = g["read"]
+g["read"] = lambda p: Tb[str(p)] if str(p) in Tb else real_read(p)     # apply() reads its sources through read()
+Tx, log = apply()
+g["read"] = real_read
+Ex, ix = build(Tx)
+Ew, iw = build(Tw)
+decl = declared_edges(); added = Ew - Eb; removed = Eb - Ew
+pkg = read(PKG); dig = {}
+for p in (RM, SFX, SEF, PKT):
+    line = next(l for l in pkg.split("\n") if l.startswith("| `") and Path(p).name in l and "->" in l)
+    m = re.search(r"-> `([0-9a-f]{12})` / `([0-9a-f]{16})`", line)
+    d = {"package_after_blob": m.group(1), "package_after_sha256_16": m.group(2), "base_blob": blob(Tb[p]),
+         "in_memory_blob": blob(Tx[p]), "in_memory_sha256_16": hashlib.sha256(Tx[p].encode()).hexdigest()[:16],
+         "working_blob": blob(Tw[p]), "working_sha256_16": hashlib.sha256(Tw[p].encode()).hexdigest()[:16]}
+    d["in_memory_equals_package"] = (d["in_memory_blob"], d["in_memory_sha256_16"]) == (m.group(1), m.group(2))
+    if mech:
+        mt = git_text(mech, p)
+        d["mechanical_blob"] = blob(mt); d["mechanical_sha256_16"] = hashlib.sha256(mt.encode()).hexdigest()[:16]
+        d["mechanical_equals_package"] = (d["mechanical_blob"], d["mechanical_sha256_16"]) == (m.group(1), m.group(2))
+    dig[p] = d
+res = {"base": base, "mechanical": mech, "amendments_applied": [list(x) for x in log],
+       "before": dict(zip(("acyclic", "nodes", "edges"), kahn(Eb))), "actual_after": dict(zip(("acyclic", "nodes", "edges"), kahn(Ew))),
+       "expected_after": dict(zip(("acyclic", "nodes", "edges"), kahn(Ex))),
+       "actual_equals_expected_graph": Ew == Ex, "added_count": len(added), "removed_count": len(removed),
+       "declared_equals_added": decl == added, "oracle": oracles(Eb, Ew, iw), "digests": dig}
+res["ok"] = bool(res["before"]["acyclic"] and res["actual_after"]["acyclic"] and res["actual_equals_expected_graph"] and not removed
+                 and res["declared_equals_added"] and all(res["oracle"].values()) and all(d["in_memory_equals_package"] for d in dig.values())
+                 and (not mech or all(d["mechanical_equals_package"] for d in dig.values())))
+f = OUT / "amended_check_result.json"
+f.write_text(json.dumps(res, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+print(hashlib.sha256(f.read_bytes()).hexdigest(), f.name)
+print("ok", res["ok"], "before", res["before"], "actual_after", res["actual_after"], "declared==added", res["declared_equals_added"],
+      "actual==expected", res["actual_equals_expected_graph"], len(added), "added", len(removed), "removed")
+print([k for k, v in res["oracle"].items() if not v], "oracle failures")
+print({Path(p).name: (d["in_memory_equals_package"], d.get("mechanical_equals_package"), d["working_blob"]) for p, d in dig.items()})
+sys.exit(0 if res["ok"] else 1)
