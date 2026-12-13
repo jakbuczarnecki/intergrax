@@ -472,10 +472,17 @@ class ExecutionRuntime(Generic[RequestT, ResultT]):  # noqa: UP046
                 cancellation_view=cancellation_view,
                 monotonic_clock=monotonic_clock,
             )
-            admission = ComposedProtectedWorkAdmission(
+            admission: ExecutionProtectedWorkAdmissionPort = ComposedProtectedWorkAdmission(
                 canonical=canonical_admission,
                 contributors=self._protected_work_admission_contributors,
             )
+            outer_admission = peek_active_execution_protected_work_admission()
+            if outer_admission is not None:
+                # Nested root: never weaken the enclosing admission (outer consulted first).
+                admission = ComposedProtectedWorkAdmission(
+                    canonical=outer_admission,
+                    contributors=(admission,),
+                )
             deadline_scope_tokens = bind_active_execution_deadline_scope(
                 projection=deadline_resolution.projection,
                 admission=admission,
