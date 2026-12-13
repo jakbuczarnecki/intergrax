@@ -65,7 +65,7 @@ Verdict for all 13: no closure, no state change. Missing step stays as in the P5
 
 ## Register effect
 
-Closed: 0. 24 existing rows carry a note (the 19 judged rows and D-0477, D-0486, D-0496, D-0501, D-0562 as listed); 1 new row EDER-N-0005 (INGESTED, profile pin stores). Rows read in depth, all kept open: F-0112, 0114, 0115, 0111, 0113, 0118, 0126, 0127, 0128, 0136, 0144, 0145, 0157, 0178, 0179, 0140, 0149, D-0072, and D-0085 (content looks met; NOT closed); F-0141 was out of scope. The 13 named rows: unchanged state, 5 get a note.
+Closed: 0. 24 existing rows carry a note (the 19 judged rows and D-0477, D-0486, D-0496, D-0501, D-0562 as listed); 0 new rows (the profile pin stores finding is proposed as a row, see Side finding). Rows read in depth, all kept open: F-0112, 0114, 0115, 0111, 0113, 0118, 0126, 0127, 0128, 0136, 0144, 0145, 0157, 0178, 0179, 0140, 0149, D-0072, and D-0085 (content looks met; NOT closed); F-0141 was out of scope. The 13 named rows: unchanged state, 5 get a note.
 
 ## Re-check after merging development
 
@@ -73,4 +73,81 @@ Merged `origin/development` (PRs 1803, 1788) into the branch without conflict (h
 
 ## Side finding
 
-The profile pin stores `intergrax/applications/_shared/profile_resolution/persistence.py:134,179,224,272` hard-code `is_durable` True (the same defect as the skill pin stores of D-0085, in a sibling module). Raised as `EDER-N-0005` (INGESTED, no closure); the fix is AFS-W2-03-P12. `reconciliation.json` counts were updated to 1074 rows.
+The profile pin stores `intergrax/applications/_shared/profile_resolution/persistence.py:134,179,224,272` hard-code `is_durable` True (the same defect as the skill pin stores of D-0085, in a sibling module). The fix is in progress as AFS-W2-03-P12.
+
+The register row is PROPOSED, not registered: adding a new row is reserved for the Operator and goes into the Operator-tier PR of AFS-W2-03-P10. This PR adds no row and does not change `reconciliation.json` or the register tests. The id `EDER-N-0005` below is the next free one at the time of writing and is not reserved. Proposed row (INGESTED, no closure):
+
+```json
+{
+ "reg_id": "EDER-N-0005",
+ "record_type": "DEBT_ENTRY",
+ "register_class": "DEBT",
+ "origin": {
+  "kind": "NEW",
+  "id": "AFS-W2-03-P9-SIDE-FINDING",
+  "origin_register": "EDER_NON_AUTHOR_READ_AFS_W2_03_P9",
+  "dossier": "docs/project/maintainers/qualification/arch_freeze_program/eder_triage/EDER_NON_AUTHOR_READ_AFS_W2_03_P9.md"
+ },
+ "title": "Profile pin stores hard-code is_durable True (four classes in profile_resolution/persistence.py); sibling of EDER-D-0085, which covers the skill execution pin stores only",
+ "entry_kind": "ITEM",
+ "snapshot_currency": null,
+ "production_impact": null,
+ "owner_raw": "SKILL-X / durability owner (proposed by the AFS-W2-03-P9 reader)",
+ "owner_ref": "SKILL-X",
+ "co_owner_refs": [],
+ "owner_status": "CONFIRMED",
+ "owner_stage_status": "CLOSED_CHECKED",
+ "owner_stage_ref": "A1/stage_rows.jsonl:SKILL-X@roadmap-L487 (as for EDER-F-0111)",
+ "accountable_person": null,
+ "severity": "MEDIUM",
+ "severity_source": "OWNER_RATED",
+ "triage_priority": "P2",
+ "source_evidence": [
+  "intergrax/applications/_shared/profile_resolution/persistence.py@12cadfc31074eae22e15a121565c881911f848fb:134",
+  "intergrax/applications/_shared/profile_resolution/persistence.py@12cadfc31074eae22e15a121565c881911f848fb:179",
+  "intergrax/applications/_shared/profile_resolution/persistence.py@12cadfc31074eae22e15a121565c881911f848fb:224",
+  "intergrax/applications/_shared/profile_resolution/persistence.py@12cadfc31074eae22e15a121565c881911f848fb:272",
+  "docs/project/maintainers/qualification/arch_freeze_program/eder_triage/EDER_INDEPENDENT_VERIFICATION_RECORD_AFS_W2_03_B.md@12cadfc31074eae22e15a121565c881911f848fb:207"
+ ],
+ "source_evidence_narrative": [
+  "Found while reading EDER-D-0085 (skill execution pin stores): four is_durable properties in the profile resolution persistence module return True unconditionally, as the skill pin stores did before their fix. The earlier PARTIAL verdict for D-0085 already named lines 223 and 271. A fix is in progress as AFS-W2-03-P12; no text may claim it has landed."
+ ],
+ "snapshot_shas": [],
+ "current_head_status": "UNKNOWN",
+ "current_head_evidence": [
+  "AFS-W2-03-P9 (2026-12-13): read at 12cadfc31074eae22e15a121565c881911f848fb: lines 134, 179, 224 and 272 each read 'def is_durable ... return True'. Row raised, not closed."
+ ],
+ "frz_arch_freeze_impact": "UNKNOWN",
+ "frz_impact_basis": "UNKNOWN: not classified yet; the owner confirms",
+ "frz_refs": [],
+ "disposition": "TRIAGE_PENDING",
+ "next_track": "CODE_FIX",
+ "next_track_basis": "nearest enum: the closure is a code change (AFS-W2-03-P12)",
+ "secondary_tracks": [],
+ "closure_condition": "The is_durable value of the profile pin stores is derived from the real backend and not hard-coded to True: a committed test shows a non-durable profile store reports False, passing at an exact SHA with the log or JUnit committed; independent audit at that SHA.",
+ "closure_condition_basis": "AFS_W2_03_P9_READER_TEXT (sibling of EDER-D-0085)",
+ "reopen_condition": "Reopen if any cited evidence path changes after closure without a linked update row, or if the consistency check re-opens the row; or if the closing SHA is no longer an ancestor of the freeze candidate.",
+ "reopen_condition_basis": "DEFAULT_POLICY",
+ "needs_independent_audit": "tbd",
+ "needs_independent_audit_reason": "impact class UNKNOWN: decide after the impact is classified",
+ "stale_flag": null,
+ "linked_finding_ids": [],
+ "canonical_refs": [
+  "EDER-D-0085",
+  "AFS-W2-03-P12"
+ ],
+ "ingest_basis": "POST_INGEST_REGISTER_ITEM",
+ "lifecycle_state": "INGESTED",
+ "baseline_sha": "12cadfc31074eae22e15a121565c881911f848fb",
+ "current_head_sha": "12cadfc31074eae22e15a121565c881911f848fb",
+ "owner_vocabulary_status": "CONFIRMED",
+ "linked_reg_ids": [
+  "EDER-D-0085"
+ ],
+ "owner_confirmation_ref": "OP-EC-01/OD-EQO-09=A @ 2026-11-26T17:26:01+01:00",
+ "triage_blockers": [
+  "IMPACT_UNKNOWN",
+  "AUDIT_NEED_UNDECIDED"
+ ]
+}
+```

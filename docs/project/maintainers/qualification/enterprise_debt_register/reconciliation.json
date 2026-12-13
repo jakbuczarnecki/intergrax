@@ -34,7 +34,7 @@
   "register_rows": "1069 rows = 239 findings + 605 OPEN/UNKNOWN entries + 26 DEFERRED entries + 155 accepted A2/register EXCEPTION rows + 39 IIAC pointer rows + 5 category rows (4 skip, 1 N/A)",
   "eder_total_with_post_ingest": "1069 initial ingest + 4 POST_INGEST_EDER_N rows (EDER-N-0001..EDER-N-0004, ingest_basis=POST_INGEST_REGISTER_ITEM) = 1073 total, matching rows_by_basis below; EQO-E-01"
  },
- "rows_total": 1074,
+ "rows_total": 1073,
  "rows_by_basis": {
   "FINDING_OPEN_239": 239,
   "A7_OPEN_UNKNOWN": 605,
@@ -43,11 +43,11 @@
   "IIAC_MANIFEST_POINTER": 39,
   "SKIP_CATEGORY": 4,
   "NA_CATEGORY": 1,
-  "POST_INGEST_EDER_N": 5
+  "POST_INGEST_EDER_N": 4
  },
  "rows_by_record_type": {
   "FINDING": 239,
-  "DEBT_ENTRY": 641,
+  "DEBT_ENTRY": 640,
   "EXCEPTION": 194
  },
  "rows_by_register_class": {
@@ -58,7 +58,7 @@
   "UNVERIFIED": 19,
   "EXCEPTION_CANDIDATE": 332,
   "DEFECT": 9,
-  "DEBT": 357,
+  "DEBT": 356,
   "DECISION_PENDING": 61,
   "SKIP_CATEGORY": 4,
   "NA_DECISION": 1
@@ -67,7 +67,7 @@
   "EDER-F": 239,
   "EDER-D": 786,
   "EDER-X": 44,
-  "EDER-N": 5
+  "EDER-N": 4
  },
  "exclusions": {
   "not_an_entry_open_unknown": 155,
@@ -587,10 +587,9 @@
    "EDER-N-0001",
    "EDER-N-0002",
    "EDER-N-0003",
-   "EDER-N-0004",
-   "EDER-N-0005"
+   "EDER-N-0004"
   ],
-  "rows_total_after": 1074
+  "rows_total_after": 1073
  },
  "not_stated": "At the ingest this field read: DP-54 (standalone ECAP executable) is open; no row or file here states a position. Since 2026-11-17 DP-54 is decided (option a, executable required) and row EDER-N-0004 records it; the executable does not exist.",
  "e01_to_e04_reconciliation": {
@@ -642,6 +641,6 @@
  "rows_by_current_head_status": {
   "CHANGED": 667,
   "UNCHANGED": 191,
-  "UNKNOWN": 216
+  "UNKNOWN": 215
  }
 }
