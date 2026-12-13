@@ -9,7 +9,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from intergrax.runtime.execution.agent_runtime_context import RuntimeContext
+from intergrax.runtime.execution.agent_runtime_context import ArtifactProducerIdentityError, RuntimeContext
 from intergrax.runtime.nexus.artifacts.in_memory_artifact_store import InMemoryArtifactStore
 from tests.qualification.pdc_x.d8._d8_support import TENANT_A, TENANT_B, sqlite_store
 
@@ -59,11 +59,13 @@ def test_gateway_artifact_is_invisible_to_another_tenant(tmp_path: Path) -> None
         store.get(TENANT_B, ref.artifact_id)
 
 
-def test_gateway_without_a_request_agent_still_records_a_producer() -> None:
+@pytest.mark.parametrize("agent_id", [None, "", "   "])
+def test_gateway_without_a_request_agent_is_refused(agent_id: str | None) -> None:
     store = InMemoryArtifactStore()
-    ref = _create(store, _State(agent_id=None))
-    stored = store.get(TENANT_A, ref.artifact_id)
-    assert stored.producer is not None and stored.lineage is not None
+    state = _State(agent_id=agent_id)
+    with pytest.raises(ArtifactProducerIdentityError):
+        _create(store, state)
+    assert state.added == [] and state.events == []
 
 
 def test_gateway_without_a_store_still_fails_closed() -> None:

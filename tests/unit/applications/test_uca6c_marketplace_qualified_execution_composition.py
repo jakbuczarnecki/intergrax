@@ -113,6 +113,7 @@ from intergrax.runtime.events.stores.memory_runtime_event_store import InMemoryR
 from intergrax.runtime.execution.execution_bound_catalog_tool_composition import (
     build_execution_bound_catalog_tool_composition,
 )
+from intergrax.runtime.execution.protected_work_admission import StaticCancellationView
 from intergrax.runtime.governance.active_execution_governance_identity import (
     ActiveExecutionGovernanceIdentity,
     bind_active_execution_governance_identity,
@@ -1074,6 +1075,7 @@ def test_governed_fulfillment_wiring_accepts_production_inner_dispatch() -> None
     dispatch, _ = build_production_marketplace_qualified_capability_execution_dispatch(
         composition=composition,
         runtime_policy_admission=AllowingRuntimeExecutionPolicyAdmission(),
+        root_cancellation_view=StaticCancellationView(cancelled=False),
     )
     need_repo = InMemoryWorkerRecoveryObstacleCapabilityNeedRepository()
     principal_repo = InMemoryWorkerPrincipalBindingRepository()
@@ -1126,6 +1128,7 @@ def test_configure_existing_e2e_execution_bound_fulfillment() -> None:
     bound_dispatch, bound_delegate = build_production_marketplace_configured_execution_bound_dispatch(
         composition=composition,
         runtime_policy_admission=AllowingRuntimeExecutionPolicyAdmission(),
+        root_cancellation_view=StaticCancellationView(cancelled=False),
     )
     worker = mint_worker_instance_id()
     configured_execution = build_production_marketplace_configured_execution_fulfillment(

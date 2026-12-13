@@ -74,6 +74,7 @@ def test_organization_worker_demo_slack_intake_hitl_resume(tmp_path):
     app = create_organization_worker_lab_app(
         checkpoints_db_path=tmp_path / "org_worker_ckpt.db",
         notification_adapter=_RecordingNotificationAdapter(),
+        workspace_id="w1",
     )
     with TestClient(app) as client:
         paused = client.post(
@@ -112,6 +113,7 @@ def test_organization_worker_demo_teams_intake_hitl_resume(tmp_path):
     app = create_organization_worker_lab_app(
         checkpoints_db_path=tmp_path / "org_worker_teams_ckpt.db",
         notification_adapter=_RecordingNotificationAdapter(),
+        workspace_id="w1",
     )
     with TestClient(app) as client:
         paused = client.post(

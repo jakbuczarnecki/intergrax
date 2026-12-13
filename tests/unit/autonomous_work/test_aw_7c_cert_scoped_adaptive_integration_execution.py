@@ -8,7 +8,6 @@ from dataclasses import replace
 from datetime import timedelta
 
 import pytest
-
 from intergrax.autonomous_work.scoped_adaptive_integration_execution import (
     WorkerScopedAdaptiveIntegrationExecutionCoordinator,
 )
@@ -47,6 +46,7 @@ from intergrax.integrations.qualification.reference_scoped_integration_qualifica
 from intergrax.integrations.qualification.scoped_adaptive_integration_execution_intake import (
     build_scoped_adaptive_integration_canonical_execution_intake,
 )
+from intergrax.runtime.execution.protected_work_admission import StaticCancellationView
 from intergrax.runtime.sandbox.contracts import SandboxSecurityCapabilities
 from tests.unit.autonomous_work.test_aw_7c_p4_scoped_adaptive_integration_execution import (
     _TENANT,
@@ -158,6 +158,7 @@ def _cert_intake(
         credential_broker=broker,
         credential_grant_provider=grant_provider or _grant_provider(),
         sandbox_security_source=sandbox or _sandbox_ok(),
+        root_cancellation_view=StaticCancellationView(cancelled=False),
     )
     preparer = delegate.effect_preparer
     assert type(preparer) is ReferenceScopedAdaptedIntegrationEffectRequestPreparer

@@ -7,31 +7,40 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from intergrax.autonomous_work.worker_qualified_capability_resume_coordinator import (
     WorkerQualifiedCapabilityResumeCoordinator,
+)
+from intergrax.capability_qualification.qualified_capability_binding_service import (
+    QualifiedCapabilityBindingService,
 )
 from intergrax.contracts.autonomous_work.worker_qualified_capability_resume import (
     WorkerQualifiedCapabilityExecutionDisposition,
     WorkerQualifiedCapabilityExecutionRequest,
     WorkerQualifiedCapabilityResumeOutcome,
+    derive_qualified_capability_execution_request_id,
+    derive_worker_capability_resume_operation_id,
+)
+from intergrax.contracts.capability_qualification.qualified_capability_binding import (
+    QualifiedCapabilityBindingRequest,
+    QualifiedCapabilityExecutionTarget,
+    derive_qualified_capability_binding_operation_id,
 )
 from intergrax.contracts.collaborative_work import EffectiveAuthorityDecision
-from intergrax.contracts.capability_qualification.qualified_capability_binding import (
-    QualifiedCapabilityExecutionTarget,
-)
 from intergrax.contracts.execution.qualified_capability_execution_dispatch import (
     QualifiedCapabilityExecutionDispatchRequest,
 )
+from intergrax.contracts.execution_identity import TaskId
+from intergrax.contracts.root_execution_launch import RootExecutionLaunchRequest
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
+from intergrax.runtime.codecraft.qualified_capability_binding_provider import (
+    CodeCraftQualifiedCapabilityBindingProvider,
+)
+from intergrax.runtime.execution.protected_work_admission import StaticCancellationView
 from intergrax.runtime.execution.qualified_capability_execution_composition import (
     build_qualified_capability_execution_dispatch_service,
 )
 from intergrax.runtime.execution.qualified_capability_execution_handlers import (
     QualifiedCapabilityExecutionBindingHandlerRegistry,
-)
-from tests.unit.autonomous_work.uca6c_bound_execution_fixtures import (
-    recording_codecraft_execution_handler,
 )
 from intergrax.runtime.execution.worker_qualified_capability_execution_adapter import (
     WorkerQualifiedCapabilityExecutionEngineAdapter,
@@ -53,27 +62,14 @@ from tests.unit.autonomous_work.test_uca6c_r_production_resume import (
     _subject,
     _wiring,
 )
+from tests.unit.autonomous_work.uca6c_bound_execution_fixtures import (
+    recording_codecraft_execution_handler,
+)
 from tests.unit.autonomous_work.uca6c_worker_authority_fixtures import (
     _READ,
     build_worker_execution_admission_for_uca6c,
     trusted_governance_from_admission,
 )
-from intergrax.capability_qualification.qualified_capability_binding_service import (
-    QualifiedCapabilityBindingService,
-)
-from intergrax.contracts.capability_qualification.qualified_capability_binding import (
-    QualifiedCapabilityBindingRequest,
-    derive_qualified_capability_binding_operation_id,
-)
-from intergrax.contracts.execution_identity import TaskId
-from intergrax.runtime.codecraft.qualified_capability_binding_provider import (
-    CodeCraftQualifiedCapabilityBindingProvider,
-)
-from intergrax.contracts.autonomous_work.worker_qualified_capability_resume import (
-    derive_qualified_capability_execution_request_id,
-    derive_worker_capability_resume_operation_id,
-)
-from intergrax.contracts.root_execution_launch import RootExecutionLaunchRequest
 
 pytestmark = pytest.mark.unit
 
@@ -105,14 +101,13 @@ def test_missing_authority_admission_fails_closed_before_execution() -> None:
             dispatch=build_qualified_capability_execution_dispatch_service(
                 handler_registry=QualifiedCapabilityExecutionBindingHandlerRegistry(()),
                 runtime_policy_admission=AllowingRuntimeExecutionPolicyAdmission(),
+                root_cancellation_view=StaticCancellationView(cancelled=False),
             )[0],
         ),
         authority_admission=None,
     )
     result = coordinator.resume(_resume_request(_qualification()))
-    assert (
-        result.outcome is WorkerQualifiedCapabilityResumeOutcome.EXECUTION_UNAVAILABLE
-    )
+    assert result.outcome is WorkerQualifiedCapabilityResumeOutcome.EXECUTION_UNAVAILABLE
     assert result.execution_result is None
 
 
@@ -153,6 +148,7 @@ def test_tenant_workspace_principal_preserved_in_launch() -> None:
     dispatch, delegate, _ = build_qualified_capability_execution_dispatch_service(
         handler_registry=QualifiedCapabilityExecutionBindingHandlerRegistry(()),
         runtime_policy_admission=AllowingRuntimeExecutionPolicyAdmission(),
+        root_cancellation_view=StaticCancellationView(cancelled=False),
     )
     dispatch._launcher = _CapturingLauncher()  # type: ignore[attr-defined]
     adapter = WorkerQualifiedCapabilityExecutionEngineAdapter(dispatch=dispatch)
@@ -222,6 +218,7 @@ def test_upstream_deny_does_not_invoke_runtime_delegate() -> None:
     dispatch, delegate, _ = build_qualified_capability_execution_dispatch_service(
         handler_registry=QualifiedCapabilityExecutionBindingHandlerRegistry((handler,)),
         runtime_policy_admission=AllowingRuntimeExecutionPolicyAdmission(),
+        root_cancellation_view=StaticCancellationView(cancelled=False),
     )
     adapter = WorkerQualifiedCapabilityExecutionEngineAdapter(dispatch=dispatch)
     admitted, _, scopes = _execution_governance()
@@ -310,6 +307,7 @@ def test_upstream_allow_runtime_deny_no_delegate() -> None:
     dispatch, delegate, _ = build_qualified_capability_execution_dispatch_service(
         handler_registry=QualifiedCapabilityExecutionBindingHandlerRegistry((handler,)),
         runtime_policy_admission=DenyingRuntimeExecutionPolicyAdmission(),
+        root_cancellation_view=StaticCancellationView(cancelled=False),
     )
     coordinator = WorkerQualifiedCapabilityResumeCoordinator(
         binding=QualifiedCapabilityBindingService(
@@ -333,6 +331,7 @@ def test_upstream_allow_runtime_allow_reaches_execution_runtime() -> None:
     dispatch, delegate, _ = build_qualified_capability_execution_dispatch_service(
         handler_registry=QualifiedCapabilityExecutionBindingHandlerRegistry((handler,)),
         runtime_policy_admission=AllowingRuntimeExecutionPolicyAdmission(),
+        root_cancellation_view=StaticCancellationView(cancelled=False),
     )
     coordinator = WorkerQualifiedCapabilityResumeCoordinator(
         binding=QualifiedCapabilityBindingService(

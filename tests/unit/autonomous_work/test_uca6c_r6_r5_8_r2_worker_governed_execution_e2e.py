@@ -9,7 +9,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
 from intergrax.autonomous_work.capability_acquisition_ports import (
     StaticWorkerCapabilityProfileResolver,
     permissive_capability_policy,
@@ -17,17 +16,36 @@ from intergrax.autonomous_work.capability_acquisition_ports import (
 from intergrax.autonomous_work.host_available_capability_binding_service import (
     HostAvailableCapabilityBindingService,
 )
+from intergrax.autonomous_work.in_memory_recovery_episode_repository import (
+    InMemoryWorkerRecoveryEpisodeRepository,
+)
 from intergrax.autonomous_work.in_memory_repository import (
+    InMemoryResponsibilityRepository,
+    InMemoryWorkContinuityStateRepository,
+    InMemoryWorkerDefinitionRepository,
+    InMemoryWorkerGoalRepository,
+    InMemoryWorkerInstanceRepository,
     InMemoryWorkerPrincipalBindingRepository,
 )
 from intergrax.autonomous_work.in_memory_worker_recovery_obstacle_capability_need_repository import (
     InMemoryWorkerRecoveryObstacleCapabilityNeedRepository,
 )
+from intergrax.autonomous_work.lifecycle import WorkerLifecycleService
+from intergrax.autonomous_work.recovery_orchestration_ports import (
+    CanonicalExecutionOutcomeReader,
+    CanonicalExecutionTerminalDisposition,
+)
 from intergrax.autonomous_work.worker_capability_direct_reuse_fulfillment_service import (
     WorkerCapabilityDirectReuseFulfillmentService,
 )
+from intergrax.autonomous_work.worker_capability_need_projection import (
+    project_worker_capability_need_to_capability_need,
+)
 from intergrax.autonomous_work.worker_capability_recovery_coordinator import (
     WorkerCapabilityRecoveryCoordinator,
+)
+from intergrax.autonomous_work.worker_recovery_capability_fulfillment_async_service import (
+    WorkerRecoveryCapabilityFulfillmentAsyncService,
 )
 from intergrax.autonomous_work.worker_recovery_governed_fulfillment_composition import (
     WorkerRecoveryGovernedFulfillmentWiring,
@@ -107,6 +125,11 @@ from intergrax.runtime.codecraft.artifact_reference import artifact_reference_fo
 from intergrax.runtime.codecraft.qualified_capability_binding_provider import (
     CodeCraftQualifiedCapabilityBindingProvider,
 )
+from intergrax.runtime.execution.execution_terminal_outcome_by_execution_id import (
+    InMemoryExecutionTerminalOutcomeByExecutionIdStore,
+    build_canonical_execution_outcome_reader,
+)
+from intergrax.runtime.execution.protected_work_admission import StaticCancellationView
 from intergrax.runtime.execution.qualified_capability_execution_composition import (
     build_qualified_capability_execution_dispatch_service,
 )
@@ -134,33 +157,6 @@ from intergrax.runtime.task.active_task_registry_fulfillment_task_context_reader
     ActiveTaskRegistryFulfillmentTaskContextReader,
 )
 from intergrax.runtime.task.task import Task, TaskState
-from intergrax.autonomous_work.recovery_orchestration_ports import (
-    CanonicalExecutionOutcomeReader,
-    CanonicalExecutionTerminalDisposition,
-)
-from intergrax.runtime.execution.execution_terminal_outcome_by_execution_id import (
-    InMemoryExecutionTerminalOutcomeByExecutionIdStore,
-    build_canonical_execution_outcome_reader,
-)
-from intergrax.autonomous_work.worker_recovery_capability_fulfillment_async_service import (
-    WorkerRecoveryCapabilityFulfillmentAsyncService,
-)
-from intergrax.autonomous_work.in_memory_recovery_episode_repository import (
-    InMemoryWorkerRecoveryEpisodeRepository,
-)
-from intergrax.autonomous_work.in_memory_repository import (
-    InMemoryResponsibilityRepository,
-    InMemoryWorkContinuityStateRepository,
-    InMemoryWorkerGoalRepository,
-    InMemoryWorkerInstanceRepository,
-)
-from intergrax.autonomous_work.lifecycle import WorkerLifecycleService
-from intergrax.autonomous_work.worker_capability_need_projection import (
-    project_worker_capability_need_to_capability_need,
-)
-from intergrax.autonomous_work.in_memory_repository import (
-    InMemoryWorkerDefinitionRepository,
-)
 from tests.unit.autonomous_work import repository_contracts as contract_suite
 from tests.unit.autonomous_work.test_uca6b_worker_capability_recovery import (
     _PROFILE,
@@ -178,20 +174,18 @@ from tests.unit.autonomous_work.test_uca6c_r_production_resume import (
     _PRINCIPAL,
     _WORKSPACE,
 )
-from tests.unit.autonomous_work.test_worker_recovery_orchestration import (
-    RecordingHumanDecisionPort,
-    RecordingRecoveryDispatchPort,
-    _clock,
-    _orchestration_request,
-    _resume_target,
+from tests.unit.autonomous_work.test_uca6c_worker_qualified_capability_resume import (
+    _RecordingExecutionPort,
 )
 from tests.unit.autonomous_work.test_worker_recovery_orchestration import (
     _GOAL_ID,
     _RESP_ID,
     _WORKER_ID,
-)
-from tests.unit.autonomous_work.test_uca6c_worker_qualified_capability_resume import (
-    _RecordingExecutionPort,
+    RecordingHumanDecisionPort,
+    RecordingRecoveryDispatchPort,
+    _clock,
+    _orchestration_request,
+    _resume_target,
 )
 from tests.unit.autonomous_work.uca6c_worker_authority_fixtures import (
     _READ,
@@ -250,9 +244,7 @@ class _CountingRootLauncher(RootExecutionLaunchPort):
         self._inner = inner
         self.launch_count = 0
 
-    async def launch(
-        self, request: RootExecutionLaunchRequest
-    ) -> RootExecutionLaunchResult:
+    async def launch(self, request: RootExecutionLaunchRequest) -> RootExecutionLaunchResult:
         self.launch_count += 1
         return await self._inner.launch(request)
 
@@ -270,9 +262,7 @@ class _CraftAlignedAcquisitionStrategy:
     def supports(self, request: CapabilityAcquisitionRequest) -> bool:
         return True
 
-    def acquire(
-        self, request: CapabilityAcquisitionRequest
-    ) -> CapabilityAcquisitionResult:
+    def acquire(self, request: CapabilityAcquisitionRequest) -> CapabilityAcquisitionResult:
         self.calls += 1
         return CapabilityAcquisitionResult(
             request_id=request.request_id,
@@ -342,9 +332,7 @@ class _CountingCodeCraftBindingProvider:
     def supports(self, request: QualifiedCapabilityBindingRequest) -> bool:
         return self.inner.supports(request)
 
-    def bind(
-        self, request: QualifiedCapabilityBindingRequest
-    ) -> QualifiedCapabilityBindingResult:
+    def bind(self, request: QualifiedCapabilityBindingRequest) -> QualifiedCapabilityBindingResult:
         self.bind_calls += 1
         return self.inner.bind(request)
 
@@ -424,14 +412,11 @@ def _build_governed_e2e_stack(
     terminal_outcome_store: InMemoryExecutionTerminalOutcomeByExecutionIdStore,
 ) -> _GovernedE2EStack:
     artifact = artifact_reference_for_craft(craft_id)
-    dispatch, delegate, inner_launcher = (
-        build_qualified_capability_execution_dispatch_service(
-            handler_registry=QualifiedCapabilityExecutionBindingHandlerRegistry(
-                (handler,)
-            ),
-            runtime_policy_admission=AllowingRuntimeExecutionPolicyAdmission(),
-            terminal_outcome_store=terminal_outcome_store,
-        )
+    dispatch, delegate, inner_launcher = build_qualified_capability_execution_dispatch_service(
+        handler_registry=QualifiedCapabilityExecutionBindingHandlerRegistry((handler,)),
+        runtime_policy_admission=AllowingRuntimeExecutionPolicyAdmission(),
+        terminal_outcome_store=terminal_outcome_store,
+        root_cancellation_view=StaticCancellationView(cancelled=False),
     )
     root_launcher = _CountingRootLauncher(inner_launcher)
     dispatch = QualifiedCapabilityExecutionDispatchService(
@@ -540,9 +525,7 @@ def _build_orchestration_service(
         responsibility_id=_RESP_ID,
     )
     goal_repo.create(goal)
-    continuity_repo.create(
-        contract_suite.continuity_state(worker_instance_ref=_WORKER_ID)
-    )
+    continuity_repo.create(contract_suite.continuity_state(worker_instance_ref=_WORKER_ID))
     dispatch = RecordingRecoveryDispatchPort()
     human = RecordingHumanDecisionPort()
     service = WorkerRecoveryOrchestrationService(
@@ -670,11 +653,9 @@ async def test_worker_governed_execution_pause_resume_single_backend(
     tmp_path: Path,
 ) -> None:
     terminal_outcome_store = InMemoryExecutionTerminalOutcomeByExecutionIdStore()
-    handler, composition, craft_id, hitl, checkpoint_store, backend, tool_ctx = (
-        _build_full_handler_stack(
-            tmp_path,
-            terminal_outcome_store=terminal_outcome_store,
-        )
+    handler, composition, craft_id, hitl, checkpoint_store, backend, tool_ctx = _build_full_handler_stack(
+        tmp_path,
+        terminal_outcome_store=terminal_outcome_store,
     )
     stack = _build_governed_e2e_stack(
         tmp_path,
@@ -703,10 +684,9 @@ async def test_worker_governed_execution_pause_resume_single_backend(
     )
     try:
         first = await service.orchestrate(orch_request)
-        assert (
-            first.disposition
-            is WorkerRecoveryOrchestrationDisposition.ATTEMPT_DISPATCHED
-        ), first.episode.terminal_reason
+        assert first.disposition is WorkerRecoveryOrchestrationDisposition.ATTEMPT_DISPATCHED, (
+            first.episode.terminal_reason
+        )
         execution_id = first.episode.last_execution_id
         assert execution_id is not None
         assert stack.root_launcher.launch_count == 1
@@ -716,9 +696,7 @@ async def test_worker_governed_execution_pause_resume_single_backend(
         assert stack.qualification.calls == 1
         assert stack.binding.bind_calls == 1
         assert backend.calls == 0
-        worker = ctx["worker_repo"].get(
-            worker_instance_id=first.episode.worker_instance_id
-        )
+        worker = ctx["worker_repo"].get(worker_instance_id=first.episode.worker_instance_id)
         assert worker is not None
         assert worker.lifecycle_state is WorkerLifecycleState.WAITING_EXTERNAL
 
@@ -741,9 +719,7 @@ async def test_worker_governed_execution_pause_resume_single_backend(
         assert stack.qualification.calls == 1
         assert stack.binding.bind_calls == 1
         terminal = outcome_reader.get_terminal_outcome(execution_id)
-        assert (
-            terminal.disposition is CanonicalExecutionTerminalDisposition.SUCCEEDED
-        )
+        assert terminal.disposition is CanonicalExecutionTerminalDisposition.SUCCEEDED
 
         final = await service.orchestrate(orch_request)
         assert final.disposition is WorkerRecoveryOrchestrationDisposition.RESUMED
@@ -760,11 +736,9 @@ async def test_worker_governed_no_reacquisition_after_resume(
     tmp_path: Path,
 ) -> None:
     terminal_outcome_store = InMemoryExecutionTerminalOutcomeByExecutionIdStore()
-    handler, composition, craft_id, hitl, checkpoint_store, backend, tool_ctx = (
-        _build_full_handler_stack(
-            tmp_path,
-            terminal_outcome_store=terminal_outcome_store,
-        )
+    handler, composition, craft_id, hitl, checkpoint_store, backend, tool_ctx = _build_full_handler_stack(
+        tmp_path,
+        terminal_outcome_store=terminal_outcome_store,
     )
     stack = _build_governed_e2e_stack(
         tmp_path,
@@ -826,11 +800,9 @@ async def test_worker_governed_stale_approval_blocks_backend(
     tmp_path: Path,
 ) -> None:
     terminal_outcome_store = InMemoryExecutionTerminalOutcomeByExecutionIdStore()
-    handler, composition, craft_id, hitl, checkpoint_store, backend, tool_ctx = (
-        _build_full_handler_stack(
-            tmp_path,
-            terminal_outcome_store=terminal_outcome_store,
-        )
+    handler, composition, craft_id, hitl, checkpoint_store, backend, tool_ctx = _build_full_handler_stack(
+        tmp_path,
+        terminal_outcome_store=terminal_outcome_store,
     )
     stack = _build_governed_e2e_stack(
         tmp_path,
