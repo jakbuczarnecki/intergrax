@@ -23,6 +23,8 @@ from intergrax.integrations.relational_bounded_row_accumulation import (
     accumulate_bounded_sql_rows,
 )
 
+_CANCEL_TIMEOUT_SECONDS = 5.0
+
 
 def _query_canceled_error() -> BaseException:
     from psycopg import errors
@@ -59,6 +61,7 @@ class _PostgreSQLRelationalStore(RelationalStoreBoundedQueryPort):
         # starting or ending never clears the pending cancel of another.
         self._cancel_lock = threading.Lock()
         self._active_fetches: set[_FetchCancelToken] = set()
+        self._cancel_timeout_seconds = _CANCEL_TIMEOUT_SECONDS
 
     @property
     def config(self) -> PostgreSQLIntegrationConfig:
@@ -166,12 +169,32 @@ class _PostgreSQLRelationalStore(RelationalStoreBoundedQueryPort):
         when the request lands between two FETCH statements (PostgreSQL ignores a cancel
         that arrives while no statement runs). With no fetch in progress nothing is
         flagged, and a fetch started later is not affected.
+
+        The cancel is sent while the cancel lock is held, so no bounded fetch can end
+        (and move on to COMMIT or the next statement) between the flag and the cancel.
+        The wait is bounded: when the driver does not return within the timeout,
+        ``TimeoutError`` is raised and the lock is released. The flagged fetches still
+        end with ``QueryCanceled`` and roll back, so none of them commits.
         """
         conn = self._require_connection()
+        failure: list[BaseException] = []
+
+        def _send_cancel() -> None:
+            try:
+                conn.cancel()
+            except BaseException as exc:
+                failure.append(exc)
+
         with self._cancel_lock:
             for token in self._active_fetches:
                 token.requested = True
-            conn.cancel()
+            sender = threading.Thread(target=_send_cancel, name="igx-pg-cancel", daemon=True)
+            sender.start()
+            sender.join(self._cancel_timeout_seconds)
+            if sender.is_alive():
+                raise TimeoutError("PostgreSQL cancel_backend() did not complete in time")
+        if failure:
+            raise failure[0]
 
     def _begin_bounded_fetch(self) -> _FetchCancelToken:
         token = _FetchCancelToken()
