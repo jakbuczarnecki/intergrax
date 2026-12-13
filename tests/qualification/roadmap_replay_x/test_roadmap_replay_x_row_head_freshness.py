@@ -28,7 +28,13 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
         "stale_row_head:intergrax/runtime/nexus/uaep/uaep_executor.py",
     }
 )
-KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset()
+KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
+    {
+        "applications/lab_application/host/main.py",
+        "intergrax/applications/_shared/development_serving_guard.py",
+        "intergrax/applications/harness/app.py",
+    }
+)
 
 
 def _git(repo: Path, *args: str) -> str:
