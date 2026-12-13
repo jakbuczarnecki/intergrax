@@ -75,6 +75,8 @@ KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
         "intergrax/runtime/observability/reconstruction/bundleless_policy_decisions.py",
         "intergrax/runtime/observability/reconstruction/policy_provenance_projection.py",
         "intergrax/runtime/adaptive/agent_design_search/experiment_budget.py",
+        # Changed on development (trusted experience); no replay row, owner AFS-W2-08-P53.
+        "intergrax/runtime/adaptive/agent_design_search/lab_experience_composition.py",
         # AHS-XP-07 (#1796) stage approval store and lookup port (no replay row; owner AFS-W2-08-P53).
         "intergrax/runtime/governance/contracts/stage_approval.py",
         "intergrax/runtime/governance/sqlite_stage_approval_store.py",
