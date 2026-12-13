@@ -59,10 +59,26 @@ _BUNDLELESS: frozenset[tuple[str, str | None]] = frozenset(
     }
 )
 
+# Writer-controlled ``reason_code`` values (not tenant-authored): a collaborative layer or the composition
+# boundary produced the decision, so no runtime bundle took part. Workspace and
+# resource rule ids are tenant-authored and cannot be listed, so this marker, never the rule id, makes
+# such an empty bundle acceptable. Accepted at the meaningful side effect evaluation point only.
+_COLLABORATIVE_DECIDED_BY = frozenset(
+    "collaborative_work.decided_by." + layer
+    for layer in (
+        "collaborative_authority",
+        "workspace_policy",
+        "resource_policy",
+        "composition",
+    )
+)
 
-def is_known_bundleless_decision(*, evaluation_point: str, policy_rule_id: str) -> bool:
+
+def is_known_bundleless_decision(*, evaluation_point: str, policy_rule_id: str, reason_code: str = "") -> bool:
     point = evaluation_point.strip().lower()
     rule = policy_rule_id.strip()
+    if point == _Point.MEANINGFUL_SIDE_EFFECT.value and reason_code.strip() in _COLLABORATIVE_DECIDED_BY:
+        return True
     return (point, rule) in _BUNDLELESS or (point, None) in _BUNDLELESS
 
 
