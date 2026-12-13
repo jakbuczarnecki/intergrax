@@ -7,7 +7,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from testing_support.npsc5f_r4_quality_protected_drift import (
     R4_QUALITY_IMPLEMENTATION_SHA,
     collect_r4_quality_protected_production_drift,
@@ -42,7 +41,7 @@ def test_r4_quality_final_mandatory_suite_labels_recorded() -> None:
 
 
 def test_r4_quality_final_canonical_predecessor_shas_recorded() -> None:
-    assert R4_QUALITY_IMPLEMENTATION_SHA == "52b9dc41ed7dd83e5516d852f1ef7295cc0b10af"
+    assert R4_QUALITY_IMPLEMENTATION_SHA == "9a33246a30e57f78ebb383b4baf5a08fea2f1cff"
     assert R3_FINAL_SHA.startswith("0346fac")
     assert R2_FINAL_SHA.startswith("76c9284")
     assert R1_FINAL_SHA.startswith("455c09f")
