@@ -9,8 +9,6 @@ import importlib
 from pathlib import Path
 
 import pytest
-from pydantic import BaseModel
-
 from intergrax.agent_distribution.catalog import (
     AgentCatalogEntry,
     CatalogProviderKind,
@@ -33,12 +31,14 @@ from intergrax.contracts.capability_catalog import (
 from intergrax.contracts.capability_catalog.identity_key import CapabilityIdentityKey
 from intergrax.contracts.marketplace import MarketplaceCapabilityListing, MarketplaceMetadataSource
 from intergrax.marketplace import MarketplaceCapabilityCatalogSource, MarketplaceCatalogService
-from intergrax.skills.registry.catalog import SkillBundleEntry, clear_skill_catalog, register_skill_bundle
+from intergrax.skills.registry.bootstrap import reset_default_skills_for_tests
+from intergrax.skills.registry.catalog import SkillBundleEntry, register_skill_bundle
 from intergrax.skills.registry.runtime import SkillRegistry
 from intergrax.tools.core.contracts import ToolContract
 from intergrax.tools.registry.catalog import ToolBundleEntry, clear_tool_catalog, register_tool_bundle
 from intergrax.tools.registry.runtime import ToolRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
+from pydantic import BaseModel
 
 pytestmark = pytest.mark.unit
 
@@ -185,10 +185,10 @@ class _CustomToolMarketplaceMetadataSource:
 @pytest.fixture(autouse=True)
 def _isolated_domain_catalogs() -> None:
     clear_tool_catalog()
-    clear_skill_catalog()
+    reset_default_skills_for_tests()
     yield
     clear_tool_catalog()
-    clear_skill_catalog()
+    reset_default_skills_for_tests()
 
 
 def _discovery_query(**kwargs: object) -> CapabilityDiscoveryQuery:
@@ -311,9 +311,7 @@ def test_custom_vertical_provider_appears_in_common_marketplace() -> None:
     federated = FederatedCapabilityCatalog((agent, tool, skill, custom_catalog))
     snapshot = federated.snapshot()
     partner_entry = next(
-        entry
-        for entry in snapshot.entries
-        if entry.identity.logical.logical_id == "tools.partner.custom"
+        entry for entry in snapshot.entries if entry.identity.logical.logical_id == "tools.partner.custom"
     )
     assert partner_entry.identity.kind is CapabilityKind.TOOL
     assert partner_entry.identity.source.source_id == "partner.tools.catalog"
@@ -336,9 +334,7 @@ def test_custom_vertical_provider_appears_in_common_marketplace() -> None:
 
     tool_views = service.list_listings(_discovery_query(kinds=(CapabilityKind.TOOL,)))
     partner_views = [
-        view
-        for view in tool_views
-        if view.listing.capability.identity.logical.logical_id == "tools.partner.custom"
+        view for view in tool_views if view.listing.capability.identity.logical.logical_id == "tools.partner.custom"
     ]
     assert len(partner_views) == 1
     assert partner_views[0].listing.capability == partner_entry
@@ -392,8 +388,8 @@ def test_agent_tool_skill_sources_expose_capability_catalog_source_shape() -> No
 
 def test_marketplace_listing_read_does_not_mutate_tool_or_skill_catalogs() -> None:
     agent, tool, skill = _vertical_sources()
-    from intergrax.tools.registry.catalog import iter_bundles
     from intergrax.skills.registry.catalog import iter_bundles as iter_skill_bundles
+    from intergrax.tools.registry.catalog import iter_bundles
 
     before_tools = tuple(iter_bundles())
     before_skills = tuple(iter_skill_bundles())
