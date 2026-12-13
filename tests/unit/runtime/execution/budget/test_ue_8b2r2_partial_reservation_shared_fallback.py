@@ -7,7 +7,6 @@ from __future__ import annotations
 import threading
 
 import pytest
-
 from intergrax.contracts.execution_identity import mint_execution_id
 from intergrax.runtime.execution.budget.ledger import create_execution_budget_ledger
 from intergrax.runtime.execution.budget.models import (
@@ -56,9 +55,7 @@ def _grant_shared(ledger: object, *, parent: object, child: object) -> None:
 
 
 def test_tools_reserved_tokens_from_shared_pool() -> None:
-    ledger = create_execution_budget_ledger(
-        RunBudget(max_total_tokens=1000, max_tool_calls=100)
-    )
+    ledger = create_execution_budget_ledger(RunBudget(max_total_tokens=1000, max_tool_calls=100))
     parent = _parent_id()
     child = _child_id()
     _grant_reserved(ledger, parent=parent, child=child, reservation_request=RunBudget(max_tool_calls=10))
@@ -71,9 +68,7 @@ def test_tools_reserved_tokens_from_shared_pool() -> None:
 
 
 def test_tokens_only_consume_uses_shared_pool() -> None:
-    ledger = create_execution_budget_ledger(
-        RunBudget(max_total_tokens=1000, max_tool_calls=100)
-    )
+    ledger = create_execution_budget_ledger(RunBudget(max_total_tokens=1000, max_tool_calls=100))
     parent = _parent_id()
     child = _child_id()
     _grant_reserved(ledger, parent=parent, child=child, reservation_request=RunBudget(max_tool_calls=10))
@@ -83,9 +78,7 @@ def test_tokens_only_consume_uses_shared_pool() -> None:
 
 
 def test_reserved_tools_exhausted_fails_even_with_root_tools() -> None:
-    ledger = create_execution_budget_ledger(
-        RunBudget(max_total_tokens=1000, max_tool_calls=100)
-    )
+    ledger = create_execution_budget_ledger(RunBudget(max_total_tokens=1000, max_tool_calls=100))
     parent = _parent_id()
     child = _child_id()
     _grant_reserved(ledger, parent=parent, child=child, reservation_request=RunBudget(max_tool_calls=10))
@@ -95,9 +88,7 @@ def test_reserved_tools_exhausted_fails_even_with_root_tools() -> None:
 
 
 def test_tokens_reserved_tools_from_shared_pool() -> None:
-    ledger = create_execution_budget_ledger(
-        RunBudget(max_total_tokens=1000, max_tool_calls=100)
-    )
+    ledger = create_execution_budget_ledger(RunBudget(max_total_tokens=1000, max_tool_calls=100))
     parent = _parent_id()
     child = _child_id()
     _grant_reserved(
@@ -115,9 +106,7 @@ def test_tokens_reserved_tools_from_shared_pool() -> None:
 
 
 def test_tokens_reservation_exhausted_fails_despite_root_tokens() -> None:
-    ledger = create_execution_budget_ledger(
-        RunBudget(max_total_tokens=1000, max_tool_calls=100)
-    )
+    ledger = create_execution_budget_ledger(RunBudget(max_total_tokens=1000, max_tool_calls=100))
     parent = _parent_id()
     child = _child_id()
     _grant_reserved(
@@ -132,9 +121,7 @@ def test_tokens_reservation_exhausted_fails_despite_root_tokens() -> None:
 
 
 def test_unreserved_tool_dimension_still_works_from_shared_pool() -> None:
-    ledger = create_execution_budget_ledger(
-        RunBudget(max_total_tokens=1000, max_tool_calls=100)
-    )
+    ledger = create_execution_budget_ledger(RunBudget(max_total_tokens=1000, max_tool_calls=100))
     parent = _parent_id()
     child = _child_id()
     _grant_reserved(
@@ -149,9 +136,7 @@ def test_unreserved_tool_dimension_still_works_from_shared_pool() -> None:
 
 
 def test_nested_child_under_partially_reserved_parent() -> None:
-    ledger = create_execution_budget_ledger(
-        RunBudget(max_total_tokens=1000, max_tool_calls=100)
-    )
+    ledger = create_execution_budget_ledger(RunBudget(max_total_tokens=1000, max_tool_calls=100))
     root_parent = _parent_id()
     reserved_parent = _child_id()
     nested_child = _child_id()
@@ -171,9 +156,7 @@ def test_nested_child_under_partially_reserved_parent() -> None:
 
 
 def test_parallel_siblings_cannot_overspend_shared_fallback() -> None:
-    ledger = create_execution_budget_ledger(
-        RunBudget(max_total_tokens=100, max_tool_calls=100)
-    )
+    ledger = create_execution_budget_ledger(RunBudget(max_total_tokens=100, max_tool_calls=100))
     parent = _parent_id()
     reserved_parent = _child_id()
     _grant_reserved(
@@ -209,9 +192,7 @@ def test_parallel_siblings_cannot_overspend_shared_fallback() -> None:
 
 
 def test_mixed_consume_no_double_accounting() -> None:
-    ledger = create_execution_budget_ledger(
-        RunBudget(max_total_tokens=1000, max_tool_calls=100)
-    )
+    ledger = create_execution_budget_ledger(RunBudget(max_total_tokens=1000, max_tool_calls=100))
     parent = _parent_id()
     child = _child_id()
     _grant_reserved(ledger, parent=parent, child=child, reservation_request=RunBudget(max_tool_calls=10))
@@ -220,7 +201,8 @@ def test_mixed_consume_no_double_accounting() -> None:
         BudgetUsageTotals(tool_calls=1, total_tokens=100),
     )
     assert ledger.snapshot_root_available().max_total_tokens == 900
-    assert ledger.snapshot_root_available().max_tool_calls == 91
+    # The full allowance of 10 stays held while the reservation is live (P24 F1a): 100 - 10.
+    assert ledger.snapshot_root_available().max_tool_calls == 90
     assert ledger.snapshot_reservation_remaining(child).max_tool_calls == 9
     ledger.release_child_budget(child)
     assert ledger.snapshot_root_available().max_total_tokens == 900

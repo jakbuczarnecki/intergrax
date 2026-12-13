@@ -366,6 +366,7 @@ class InMemoryExecutionBudgetLedger:
                 )
                 for record in snapshot.records
             }
+            self._rebuild_child_holds_unlocked()
 
     def settle_unreleased_reservations(self) -> None:
         """Commit consumed amounts and release unreleased reservation holds."""
@@ -378,7 +379,9 @@ class InMemoryExecutionBudgetLedger:
             self._settle_unreleased_reservations_unlocked()
 
     def _settle_unreleased_reservations_unlocked(self) -> None:
-        for execution_id in list(self._records.keys()):
+        # Children are created after their parents: settle them first so that their hold and
+        # consumption are returned to ancestors that are still active.
+        for execution_id in reversed(list(self._records.keys())):
             record = self._records[execution_id]
             if record.released:
                 continue
@@ -397,17 +400,6 @@ class InMemoryExecutionBudgetLedger:
         if record is None or record.released:
             raise ExecutionBudgetReservationError(f"unknown execution budget reservation {execution_id!r}")
         return record
-
-    def _resolve_backing_execution_id_unlocked(
-        self,
-        parent_execution_id: ExecutionId,
-    ) -> ExecutionId | None:
-        parent_record = self._records.get(parent_execution_id)
-        if parent_record is None:
-            return None
-        if parent_record.mode is ExecutionBudgetAllocationMode.RESERVED:
-            return parent_execution_id
-        return self._resolve_backing_execution_id_unlocked(parent_record.parent_execution_id)
 
     def _root_consumed_unlocked(self) -> BudgetUsageTotals:
         return self._root_shared_consumed.add(self._root_permanent_consumed)
@@ -475,10 +467,13 @@ class InMemoryExecutionBudgetLedger:
                 continue
             if record.mode is not ExecutionBudgetAllocationMode.RESERVED:
                 continue
-            if self._resolve_backing_execution_id_unlocked(record.parent_execution_id) is not None:
-                continue
-            remaining = record.allowance.subtract(record.consumed).subtract(record.child_reserved)
-            totals = totals.add(record.reserved_scope.select(remaining))
+            # The full allowance stays held until release: what the reservation (or its children)
+            # has already spent is still part of the hold, never a free unit at the root.
+            _, root_part = self._split_by_holder_unlocked(
+                record.parent_execution_id,
+                record.reserved_scope.select(record.allowance),
+            )
+            totals = totals.add(root_part)
         return totals
 
     def _effective_remaining_for_record_unlocked(
@@ -493,47 +488,77 @@ class InMemoryExecutionBudgetLedger:
         self,
         record: _ReservationRecord,
     ) -> BudgetUsageTotals:
-        available = run_budget_to_usage_totals(self._available_at_root_pool_unlocked())
-        current_parent = record.parent_execution_id
-        while True:
-            parent_record = self._records.get(current_parent)
-            if parent_record is None or parent_record.released:
-                break
-            if parent_record.mode is ExecutionBudgetAllocationMode.RESERVED:
-                parent_remaining = parent_record.allowance.subtract(parent_record.consumed).subtract(
-                    parent_record.child_reserved
-                )
-                available = self._overlay_scoped_dimensions(
-                    available,
-                    parent_remaining,
-                    parent_record.reserved_scope,
-                )
-            current_parent = parent_record.parent_execution_id
-        return available
+        return self._available_through_ancestors_unlocked(record.parent_execution_id)
 
     def _available_for_new_reservation_unlocked(
         self,
         parent_execution_id: ExecutionId,
         scope: BudgetReservationScope,
     ) -> BudgetUsageTotals:
-        root_available = run_budget_to_usage_totals(self._available_at_root_pool_unlocked())
-        available = root_available
-        current_parent = parent_execution_id
-        while True:
-            parent_record = self._records.get(current_parent)
-            if parent_record is None or parent_record.released:
+        return scope.select(self._available_through_ancestors_unlocked(parent_execution_id))
+
+    def _available_through_ancestors_unlocked(
+        self,
+        parent_execution_id: ExecutionId,
+    ) -> BudgetUsageTotals:
+        """Root availability with each reserved ancestor's remaining over its own dimensions.
+
+        The nearest ancestor reserving a dimension decides it; the farther ones are applied first.
+        """
+        available = run_budget_to_usage_totals(self._available_at_root_pool_unlocked())
+        for ancestor in reversed(self._reserved_ancestors_unlocked(parent_execution_id)):
+            available = self._overlay_scoped_dimensions(
+                available,
+                ancestor.allowance.subtract(ancestor.consumed).subtract(ancestor.child_reserved),
+                ancestor.reserved_scope,
+            )
+        return available
+
+    def _reserved_ancestors_unlocked(
+        self,
+        parent_execution_id: ExecutionId,
+    ) -> list[_ReservationRecord]:
+        """Active RESERVED records from ``parent_execution_id`` upward, nearest first."""
+        ancestors: list[_ReservationRecord] = []
+        seen: set[ExecutionId] = set()
+        current = parent_execution_id
+        while current not in seen:
+            seen.add(current)
+            record = self._records.get(current)
+            if record is None:
                 break
-            if parent_record.mode is ExecutionBudgetAllocationMode.RESERVED:
-                parent_remaining = parent_record.allowance.subtract(parent_record.consumed).subtract(
-                    parent_record.child_reserved
-                )
-                available = self._overlay_scoped_dimensions(
-                    available,
-                    parent_remaining,
-                    parent_record.reserved_scope,
-                )
-            current_parent = parent_record.parent_execution_id
-        return scope.select(available)
+            if not record.released and record.mode is ExecutionBudgetAllocationMode.RESERVED:
+                ancestors.append(record)
+            current = record.parent_execution_id
+        return ancestors
+
+    def _split_by_holder_unlocked(
+        self,
+        parent_execution_id: ExecutionId,
+        amounts: BudgetUsageTotals,
+    ) -> tuple[list[tuple[_ReservationRecord, BudgetUsageTotals]], BudgetUsageTotals]:
+        """Split ``amounts`` by the record that holds each dimension; the rest belongs to the root."""
+        parts: list[tuple[_ReservationRecord, BudgetUsageTotals]] = []
+        pending = amounts
+        for ancestor in self._reserved_ancestors_unlocked(parent_execution_id):
+            scoped = ancestor.reserved_scope.select(pending)
+            if not self._is_zero_usage(scoped):
+                parts.append((ancestor, scoped))
+            pending = ancestor.reserved_scope.complement_select(pending)
+        return parts, pending
+
+    def _rebuild_child_holds_unlocked(self) -> None:
+        """Derive every ``child_reserved`` from the unreleased reservations (never trust a stored one)."""
+        for record in self._records.values():
+            record.child_reserved = BudgetUsageTotals()
+        for record in self._records.values():
+            if record.released or record.mode is not ExecutionBudgetAllocationMode.RESERVED:
+                continue
+            self._apply_child_reservation_to_parent(
+                record.parent_execution_id,
+                record.allowance,
+                record.reserved_scope,
+            )
 
     def _validate_reservation_fits_backing_unlocked(
         self,
@@ -552,21 +577,17 @@ class InMemoryExecutionBudgetLedger:
         requested: BudgetUsageTotals,
         scope: BudgetReservationScope,
     ) -> None:
-        parent_record = self._records.get(parent_execution_id)
-        if parent_record is None:
-            return
-        parent_record.child_reserved = parent_record.child_reserved.add(scope.select(requested))
+        """Book the hold on the record that reserves each dimension (never on a shared parent)."""
+        parts, _ = self._split_by_holder_unlocked(parent_execution_id, scope.select(requested))
+        for holder, part in parts:
+            holder.child_reserved = holder.child_reserved.add(part)
 
     def _commit_consumed_to_backing_unlocked(self, record: _ReservationRecord) -> None:
-        backing_id = self._resolve_backing_execution_id_unlocked(record.parent_execution_id)
-        if backing_id is None:
-            self._root_permanent_consumed = self._root_permanent_consumed.add(record.consumed)
-            return
-        parent_record = self._records.get(backing_id)
-        if parent_record is None:
-            self._root_permanent_consumed = self._root_permanent_consumed.add(record.consumed)
-            return
-        parent_record.consumed = parent_record.consumed.add(record.consumed)
+        parts, root_part = self._split_by_holder_unlocked(record.parent_execution_id, record.consumed)
+        for holder, part in parts:
+            holder.consumed = holder.consumed.add(part)
+        if not self._is_zero_usage(root_part):
+            self._root_permanent_consumed = self._root_permanent_consumed.add(root_part)
 
     def _release_child_reservation_from_parent(
         self,
@@ -574,10 +595,24 @@ class InMemoryExecutionBudgetLedger:
         released_allowance: BudgetUsageTotals,
         scope: BudgetReservationScope,
     ) -> None:
-        parent_record = self._records.get(parent_execution_id)
-        if parent_record is None:
-            return
-        parent_record.child_reserved = parent_record.child_reserved.subtract(scope.select(released_allowance))
+        parts, _ = self._split_by_holder_unlocked(parent_execution_id, scope.select(released_allowance))
+        for holder, part in parts:
+            holder.child_reserved = self._floor_at_zero(holder.child_reserved.subtract(part))
+
+    @staticmethod
+    def _floor_at_zero(amounts: BudgetUsageTotals) -> BudgetUsageTotals:
+        return BudgetUsageTotals(
+            input_tokens=max(0, amounts.input_tokens),
+            output_tokens=max(0, amounts.output_tokens),
+            total_tokens=max(0, amounts.total_tokens),
+            llm_calls=max(0, amounts.llm_calls),
+            tool_calls=max(0, amounts.tool_calls),
+            rag_invocations=max(0, amounts.rag_invocations),
+            websearch_invocations=max(0, amounts.websearch_invocations),
+            wall_time_seconds=max(0.0, amounts.wall_time_seconds),
+            planner_iterations=max(0, amounts.planner_iterations),
+            replans=max(0, amounts.replans),
+        )
 
     def _partition_consumption_unlocked(
         self,
