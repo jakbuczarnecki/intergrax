@@ -25,6 +25,7 @@ from tests.qualification.roadmap_replay_x._ec03_prod_delta import (
     ec03_residual_scoped_paths,
 )
 from tests.qualification.roadmap_replay_x._ecs_s2_01_rp5_prod_delta import ECS_S2_01_RP5_QUALIFICATION_HEAD
+from tests.qualification.roadmap_replay_x._ecs_s2_01_rp6_prod_delta import ECS_S2_01_RP6_QUALIFICATION_HEAD
 from tests.qualification.roadmap_replay_x._prod_delta_disposition import (
     REPLAY_X_L2_SCOPED_PROD_DELTA,
     REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS,
@@ -370,5 +371,39 @@ def test_ecs_s2_01_f5_gate_function_judges_the_settled_residual_branch(
     monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA", (row,))
     monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS", frozenset({residual_path}))
     monkeypatch.setattr(disp, "scoped_regression_evidence_violations", lambda *_args: ())
+    expected = (f"wrong_qualification_head:{residual_path}",) if wrong else ()
+    assert disp.scoped_prod_delta_disposition_violations(repo) == expected
+
+
+@pytest.mark.parametrize("residual_path", sorted(EC03_SETTLED_RESIDUAL_PATHS))
+@pytest.mark.parametrize(
+    ("additional_head", "wrong"),
+    [
+        pytest.param(ECS_S2_01_RP5_QUALIFICATION_HEAD, False, id="rp5-head"),
+        pytest.param(ECS_S2_01_RP6_QUALIFICATION_HEAD, True, id="rp6-head-is-not-authorized-for-a-settled-path"),
+        pytest.param(EC03_REPLAY_QUALIFICATION_HEAD, True, id="stale-ec03-head"),
+        pytest.param(EC03_LKW_REPLAY_QUALIFICATION_HEAD, True, id="cross-path-lkw-head"),
+        pytest.param(disp.REPLAY_X_L2_QUALIFICATION_HEAD, True, id="unauthorized-head"),
+    ],
+)
+def test_ecs_s2_01_rp6_relaxed_branch_judges_the_additional_row_of_a_settled_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, residual_path: str, additional_head: str, wrong: bool
+) -> None:
+    """GATE_VERDICT check 4: a settled EC03 residual path that carries its settlement row plus one additional row.
+
+    The relaxed branch of the gate admits one more head (the RP5 head) next to the settlement head. The additional
+    row is judged on its own: any other head, including the RP6 head, turns the gate red for exactly that path,
+    while the settlement row alone stays green.
+    """
+    repo, pin = _synthetic_delta_repo(tmp_path, residual_path)
+    settlement = disp.ProdDeltaDisposition(residual_path, "witness=PASS", residual_path, EC03_RESIDUAL_SETTLEMENT_HEAD)
+    additional = disp.ProdDeltaDisposition(residual_path, "later change", residual_path, additional_head)
+    monkeypatch.setattr(disp, "_DUP_X_PIN", pin)
+    monkeypatch.setattr(disp, "ec03_residual_scoped_paths", lambda: frozenset())
+    monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS", frozenset({residual_path}))
+    monkeypatch.setattr(disp, "scoped_regression_evidence_violations", lambda *_args: ())
+    monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA", (settlement,))
+    assert disp.scoped_prod_delta_disposition_violations(repo) == ()
+    monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA", (settlement, additional))
     expected = (f"wrong_qualification_head:{residual_path}",) if wrong else ()
     assert disp.scoped_prod_delta_disposition_violations(repo) == expected
