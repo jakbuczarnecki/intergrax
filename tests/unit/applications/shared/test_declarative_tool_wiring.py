@@ -82,3 +82,26 @@ def test_build_declarative_invoker_for_application_host_skips_governance_when_to
         )
         is None
     )
+
+
+def test_build_declarative_invoker_carries_the_given_policy_bundle() -> None:
+    wiring = ApplicationToolWiring(
+        profile=ToolProfile(enabled=["read_file"]),
+        wiring_context=ToolWiringContext(),
+        registry=ToolRegistry(),
+    )
+    bundle = RuntimePolicyBundle()
+    invoker = build_declarative_invoker_from_tool_wiring(wiring, policy_bundle=bundle)
+    assert invoker is not None
+    assert invoker.policy_bundle is bundle
+
+
+def test_build_declarative_invoker_without_a_bundle_invents_none() -> None:
+    wiring = ApplicationToolWiring(
+        profile=ToolProfile(enabled=["read_file"]),
+        wiring_context=ToolWiringContext(),
+        registry=ToolRegistry(),
+    )
+    invoker = build_declarative_invoker_from_tool_wiring(wiring)
+    assert invoker is not None
+    assert invoker.policy_bundle is None
