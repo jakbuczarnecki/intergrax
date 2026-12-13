@@ -1231,3 +1231,139 @@ def test_ba_f08_shutdown_waits_physical_acquire_not_wrapper_terminal() -> None:
     pool.shutdown(wait=True)
     boundary.drain_and_close()
     assert admission.active == 0
+
+
+class _PendingGrantAdmission(_FakeAdmissionPort):
+    """Admission whose acquire never completes until cancelled."""
+
+    def __init__(self) -> None:
+        super().__init__(capacity=4)
+        self.entered = threading.Event()
+
+    async def acquire(
+        self,
+        request: DependencyConcurrencyAdmissionRequest,
+    ) -> DependencyConcurrencyPermit:
+        self.entered.set()
+        await asyncio.Event().wait()
+        raise AssertionError("unreachable")
+
+
+def _run_acquire(
+    boundary: DependencyAttemptExecutionBoundary,
+    outcomes: list[BaseException | str],
+) -> threading.Thread:
+    def _target() -> None:
+        try:
+            boundary.acquire(_request("tool-a"))
+            outcomes.append("ok")
+        except BaseException as exc:
+            outcomes.append(exc)
+
+    thread = threading.Thread(target=_target)
+    thread.start()
+    return thread
+
+
+def test_shutdown_before_grant_surfaces_closed_not_cancelled() -> None:
+    admission = _PendingGrantAdmission()
+    boundary = DependencyAttemptExecutionBoundary(admission)
+    outcomes: list[BaseException | str] = []
+    thread = _run_acquire(boundary, outcomes)
+    assert admission.entered.wait(timeout=5)
+    boundary.begin_shutdown()
+    thread.join(timeout=10)
+    assert not thread.is_alive()
+    assert len(outcomes) == 1
+    assert isinstance(outcomes[0], DependencyAttemptExecutionBoundaryClosedError)
+    boundary.drain_and_close()
+    assert admission.active == 0
+
+
+def test_abandon_before_grant_delivery_never_leaks_private_exception() -> None:
+    admission = _ShutdownAfterSlotAdmission(capacity=4)
+    boundary = DependencyAttemptExecutionBoundary(admission)
+    original = dab_module._AcquirePermitHandoff.mark_abandoned
+    abandoned = threading.Event()
+    proceed = threading.Event()
+
+    def _mark_then_hold(self: object) -> None:
+        original(self)  # type: ignore[arg-type]
+        abandoned.set()
+        assert proceed.wait(timeout=10)
+
+    outcomes: list[BaseException | str] = []
+    with mock.patch.object(dab_module._AcquirePermitHandoff, "mark_abandoned", _mark_then_hold):
+        thread = _run_acquire(boundary, outcomes)
+        assert admission.acquire_entered.wait(timeout=5)
+        shutdown_thread = threading.Thread(target=boundary.begin_shutdown)
+        shutdown_thread.start()
+        assert abandoned.wait(timeout=5)
+        # The handoff is abandoned but the wait future is not yet cancelled: the grant now
+        # lands on the abandoned handoff and is released on the loop.
+        admission.unblock_admission_acquire()
+        assert admission.permit_created.wait(timeout=5)
+        admission.allow_acquire_return()
+        thread.join(timeout=10)
+        proceed.set()
+        shutdown_thread.join(timeout=10)
+    assert not thread.is_alive()
+    assert len(outcomes) == 1
+    assert isinstance(outcomes[0], DependencyAttemptExecutionBoundaryClosedError)
+    boundary.drain_and_close()
+    assert admission.permits_released == 1
+    assert admission.active == 0
+
+
+def test_drain_waits_for_caller_scheduling_release_after_shutdown_abandon() -> None:
+    admission = _ShutdownAfterSlotAdmission(capacity=4)
+    boundary = DependencyAttemptExecutionBoundary(admission)
+    real_run = asyncio.run_coroutine_threadsafe
+    caller_ident: list[int] = []
+    submitted = threading.Event()
+    resume = threading.Event()
+
+    def _run_then_hold(coro: object, loop: asyncio.AbstractEventLoop) -> object:
+        future = real_run(coro, loop)  # type: ignore[arg-type]
+        if caller_ident and threading.get_ident() == caller_ident[0] and not submitted.is_set():
+            submitted.set()
+            assert resume.wait(timeout=10)
+        return future
+
+    outcomes: list[BaseException | str] = []
+
+    def _target() -> None:
+        caller_ident.append(threading.get_ident())
+        try:
+            boundary.acquire(_request("tool-a"))
+            outcomes.append("ok")
+        except BaseException as exc:
+            outcomes.append(exc)
+
+    with mock.patch.object(dab_module.asyncio, "run_coroutine_threadsafe", _run_then_hold):
+        thread = threading.Thread(target=_target)
+        thread.start()
+        assert submitted.wait(timeout=5)
+        # Caller is parked after submitting, before it registered the wait future.
+        assert admission.acquire_entered.wait(timeout=5)
+        admission.unblock_admission_acquire()
+        assert admission.permit_created.wait(timeout=5)
+        admission.allow_acquire_return()
+        with boundary._drain_condition:
+            assert boundary._drain_condition.wait_for(
+                lambda: not boundary._in_flight_acquire_handoffs,
+                timeout=5,
+            )
+        boundary.begin_shutdown()
+        drain = threading.Thread(target=boundary.drain_and_close)
+        drain.start()
+        drain.join(timeout=1)  # fixed code keeps draining; the defect finished here
+        resume.set()
+        thread.join(timeout=10)
+        drain.join(timeout=10)
+    assert not thread.is_alive()
+    assert not drain.is_alive()
+    assert len(outcomes) == 1
+    assert isinstance(outcomes[0], DependencyAttemptExecutionBoundaryClosedError)
+    assert admission.permits_released == 1
+    assert admission.active == 0
