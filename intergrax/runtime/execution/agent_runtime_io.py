@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any
 
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.declarative_hitl import DeclarativeHitlApprovalGrant
@@ -36,7 +35,7 @@ class Citation:
     source_label: str | None = None
     url: str | None = None
     score: float | None = None
-    extra: dict[str, Any] = field(default_factory=dict)
+    extra: dict[str, object] = field(default_factory=dict)
 
 
 @dataclass
@@ -47,17 +46,17 @@ class RouteInfo:
     used_user_profile: bool = False
     used_user_longterm_memory: bool = False
     strategy: str | None = None
-    extra: dict[str, Any] = field(default_factory=dict)
+    extra: dict[str, object] = field(default_factory=dict)
 
 
 @dataclass
 class ToolCallInfo:
     tool_name: str
-    arguments: dict[str, Any] = field(default_factory=dict)
+    arguments: dict[str, object] = field(default_factory=dict)
     result_summary: str | None = None
     success: bool = True
     error_message: str | None = None
-    extra: dict[str, Any] = field(default_factory=dict)
+    extra: dict[str, object] = field(default_factory=dict)
 
 
 @dataclass
@@ -69,7 +68,7 @@ class RuntimeStats:
     websearch_tokens: int | None = None
     tool_tokens: int | None = None
     duration_ms: int | None = None
-    extra: dict[str, Any] = field(default_factory=dict)
+    extra: dict[str, object] = field(default_factory=dict)
 
 
 class HistoryCompressionStrategy(Enum):
@@ -99,7 +98,7 @@ class RuntimeRequest:
     attachments: list[AttachmentRef] = field(default_factory=list)
     workspace_id: str | None = None
     tenant_id: str | None = None
-    metadata: dict[str, Any] = field(default_factory=dict)
+    metadata: dict[str, object] = field(default_factory=dict)
     hitl_resolution: HumanApprovalResolution | None = None
     canonical_identity: RequestIdentity | None = None
     execution_authority: ParentExecutionAuthority | None = None
@@ -108,9 +107,7 @@ class RuntimeRequest:
     declarative_hitl_grant: DeclarativeHitlApprovalGrant | None = None
     runtime_checkpoint: RuntimeCheckpoint | None = None
     instructions: str | None = None
-    history_compression_strategy: HistoryCompressionStrategy = (
-        HistoryCompressionStrategy.TRUNCATE_OLDEST
-    )
+    history_compression_strategy: HistoryCompressionStrategy = HistoryCompressionStrategy.TRUNCATE_OLDEST
     max_output_tokens: int | None = None
 
     def __post_init__(self) -> None:
@@ -123,9 +120,7 @@ class RuntimeRequest:
         meta_tenant = self.metadata.get("tenant_id")
         if meta_tenant is not None and str(meta_tenant).strip():
             if str(meta_tenant).strip() != str(self.tenant_id).strip():
-                raise ValueError(
-                    "metadata tenant_id cannot override canonical RuntimeRequest.tenant_id"
-                )
+                raise ValueError("metadata tenant_id cannot override canonical RuntimeRequest.tenant_id")
         return TaskEnvelope(
             tenant_id=str(self.tenant_id).strip(),
             user_id=self.user_id,
@@ -167,9 +162,7 @@ def canonical_runtime_request_tenant_id(request: RuntimeRequest) -> str:
     meta_tenant = request.metadata.get("tenant_id")
     if meta_tenant is not None and str(meta_tenant).strip():
         if str(meta_tenant).strip() != tenant:
-            raise ValueError(
-                "metadata tenant_id cannot override canonical RuntimeRequest.tenant_id"
-            )
+            raise ValueError("metadata tenant_id cannot override canonical RuntimeRequest.tenant_id")
     return tenant
 
 
@@ -183,7 +176,7 @@ class RuntimeAnswer:
     tool_calls: list[ToolCallInfo] = field(default_factory=list)
     stats: RuntimeStats = field(default_factory=RuntimeStats)
     llm_usage_report: LLMUsageReport | None = None
-    raw_model_output: Any | None = None
+    raw_model_output: object | None = None
     trace_events: list[TraceEvent] = field(default_factory=list)
 
 

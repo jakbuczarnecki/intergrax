@@ -4,7 +4,7 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Optional
 
 from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
 from intergrax.runtime.nexus.config_types import (
@@ -335,14 +335,14 @@ class RuntimeConfig:
     # Context assembly (Phase MEM-1.2, MEM-CTX.1)
     context_budget_policy: Optional["ContextBudgetPolicy"] = None
     task_context_assembly_options: TaskContextAssemblyOptions | None = None
-    context_decision_profile: dict[str, Any] | None = None
+    context_decision_profile: dict[str, object] | None = None
 
     # ------------------------------------------------------------------
     # MISC METADATA
     # ------------------------------------------------------------------
 
     # Arbitrary metadata for app-specific instrumentation or tags.
-    metadata: dict[str, Any] = field(default_factory=dict)
+    metadata: dict[str, object] = field(default_factory=dict)
 
     # Execution Boundary Export (EBE) — unsigned tool-boundary events (partner PoC).
     execution_boundary_export: Optional["ExecutionBoundaryExportRuntimeSettings"] = None
