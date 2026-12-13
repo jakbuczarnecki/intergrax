@@ -156,6 +156,15 @@ def catalog_snapshot() -> dict[str, IntegrationEntry]:
     return dict(_CATALOG)
 
 
+def registration_row(slug: str) -> IntegrationEntry | None:
+    """Row visible to registration: the isolated sink while one is active, else the live catalog."""
+    normalized = slug.strip().lower()
+    sink = _REGISTRATION_SINK.get()
+    if sink is not None:
+        return sink.get(normalized)
+    return _CATALOG.get(normalized)
+
+
 def augment_integration_contract_specs(
     slug: str,
     *,
@@ -175,7 +184,9 @@ def augment_integration_contract_specs(
     )
 
     normalized_slug = slug.strip().lower()
-    entry = get_entry(normalized_slug)
+    entry = registration_row(normalized_slug)
+    if entry is None:
+        raise UnknownIntegrationError(normalized_slug)
     merged_categories: list[IntegrationCategory] = list(entry.categories)
     for category in categories:
         if category not in merged_categories:

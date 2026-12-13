@@ -74,7 +74,6 @@ from intergrax.runtime.integrations.registry_v2 import (
     IntegrationRegistry,
     build_contract_registry,
     build_integration_registration,
-    registration_from_contract_spec,
 )
 
 pytestmark = pytest.mark.unit
@@ -125,26 +124,6 @@ _DUAL = (
     ("discord", DiscordNotificationChannelIntegration, DiscordConversationChannelIntegration),
     ("telegram", TelegramNotificationChannelIntegration, TelegramConversationChannelIntegration),
 )
-
-
-_DUAL_SLUGS = frozenset(row[0] for row in _DUAL)
-
-
-def _conversation_registration(slug: str) -> Any:
-    """Conversation row for a slug.
-
-    The catalog holds one row per slug. Slugs that are notification_channel in the catalog
-    publish their conversation_channel contract through their own provider-owned
-    CONTRACT_SPECS; conversation-only slugs resolve through the catalog.
-    """
-    if slug not in _DUAL_SLUGS:
-        return build_integration_registration(slug, category="conversation_channel")
-    import importlib
-
-    module = importlib.import_module(f"intergrax.integrations.providers.conversation_channel.{slug}.contract_spec")
-    (spec,) = module.CONTRACT_SPECS
-    assert spec.category == "conversation_channel"
-    return registration_from_contract_spec(slug=slug, spec=spec)
 
 
 @dataclass
@@ -210,7 +189,7 @@ def test_conversation_provider_requires_backend(
     integration_cls: type[ConversationChannelIntegrationContract],
     factory_name: str,
 ) -> None:
-    registration = _conversation_registration(slug)
+    registration = build_integration_registration(slug, category="conversation_channel")
     integration = registration.factory(enabled=False)
     assert isinstance(integration, integration_cls)
     assert integration.enabled is False
@@ -224,7 +203,7 @@ def test_conversation_provider_registration_metadata(
     integration_cls: type[ConversationChannelIntegrationContract],
     factory_name: str,
 ) -> None:
-    registration = _conversation_registration(slug)
+    registration = build_integration_registration(slug, category="conversation_channel")
     assert registration.provider_id == slug
     assert registration.category == "conversation_channel"
     assert registration.integration_kind == PlatformIntegrationKind.CONVERSATION_CHANNEL.value
@@ -304,7 +283,7 @@ def test_multi_category_registry_identities_are_distinct(
 ) -> None:
     registry = IntegrationRegistry()
     notification = build_integration_registration(slug, category="notification_channel")
-    conversation = _conversation_registration(slug)
+    conversation = build_integration_registration(slug, category="conversation_channel")
     registry.register(notification)
     registry.register(conversation)
 

@@ -40,3 +40,8 @@ def register_core_integrations(*, override: bool = False) -> None:
         register_webhook_integration,
     ):
         register_fn(override=override)
+    from intergrax.integrations.providers.conversation_channel.slack.register import (
+        register_slack_integration as register_slack_conversation_integration,
+    )
+
+    register_slack_conversation_integration(override=override)
