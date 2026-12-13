@@ -127,6 +127,7 @@ async def run_lab(
     if isinstance(port, CancelOnArmPort):
         port.policy = policy
     controller = AgentDesignSearchController(
+        production_mode=False,
         archive=archive,
         static_gate=gate_type(store),
         strategy=strategy or RuleBasedVariantStrategy(),

@@ -15,6 +15,7 @@ from intergrax.platform.enterprise_audit.impact_map import (
     WAVE_DIFF_FULL_IMPACT_PREFIXES,
     check_ids_for_changed_path,
     load_default_impact_map,
+    selected_check_ids_from_impact,
     unmapped_fail_closed_paths,
     unmapped_product_paths,
 )
@@ -205,17 +206,38 @@ _DEFAULT_DENY_RUNTIME_MODULES = (
     "intergrax/runtime/governance/orchestration_consequential_effect_reliability_boundary.py",
     "intergrax/runtime/adaptive/adaptation_executor.py",
     "intergrax/runtime/adaptive/policy_learning_approval.py",
+    "intergrax/fastapi_core/execution/adapters/in_flight_adapter.py",
+    "intergrax/runtime/adaptive/activation_consistency.py",
+    "intergrax/runtime/adaptive/adaptation_models.py",
+    "intergrax/runtime/adaptive/profile_promotion.py",
+    "intergrax/runtime/adaptive/promotion_authority.py",
+    "intergrax/runtime/context_lifecycle/sqlite_repository.py",
+    "intergrax/runtime/external_operations/worker_execution_ownership_revocation_trust.py",
+    "intergrax/runtime/governance/contracts/stage_approval.py",
+    "intergrax/runtime/governance/orchestration_governance_evidence_composition.py",
+    "intergrax/runtime/governance/sqlite_stage_approval_store.py",
+    "intergrax/runtime/middleware/hook_runtime_guard.py",
+    "intergrax/runtime/tools/sqlite_idempotency_store.py",
+    "intergrax/utils/sqlite_schema_migration.py",
 )
 
 
 def test_unproven_runtime_modules_stay_default_deny() -> None:
-    """ECS-S1-16-R1 (V-3): these six modules have no impact entry; a change selects the FULL set, never a subset."""
+    """ECS-S1-16-R1 (V-3): unproven runtime modules select the FULL set, never a subset.
+
+    ECS-S5-42-P13: the form changed. The six R1 modules used to be pinned by having no entry (default deny), which
+    contradicted the PDC wave-diff test that requires every touched module to map to a check. They now carry an exact
+    FULL entry (with the other PDC-touched modules); the guarantee is kept and stated directly: the final selection
+    is the complete manifest set and the mapped ids equal every manifest id, so a subset entry turns this red.
+    """
     prefixes = load_default_impact_map()
     checks = load_default_manifest()
     manifest_ids = frozenset(check.check_id for check in checks)
+    changed_files = frozenset(_DEFAULT_DENY_RUNTIME_MODULES)
     for path in _DEFAULT_DENY_RUNTIME_MODULES:
         assert (REPO_ROOT / path).is_file(), path
-        assert check_ids_for_changed_path(path, prefixes) == frozenset(), path
+        assert path in WAVE_DIFF_FULL_IMPACT_PREFIXES, path
+        assert check_ids_for_changed_path(path, prefixes) == manifest_ids, path
         entrypoint_covered = frozenset(p for p in (path,) if any(_check_touched(c, frozenset({p})) for c in checks))
         unmapped = unmapped_product_paths(
             frozenset({path}),
@@ -223,4 +245,9 @@ def test_unproven_runtime_modules_stay_default_deny() -> None:
             manifest_check_ids=manifest_ids,
             entrypoint_covered=entrypoint_covered,
         )
-        assert unmapped == frozenset({path}), path
+        assert unmapped == frozenset(), path
+        selected = frozenset(invariant_floor(checks)) | (
+            selected_check_ids_from_impact(frozenset({path}), prefixes=prefixes) & manifest_ids
+        )
+        assert selected == manifest_ids, path
+    assert selected_check_ids_from_impact(changed_files, prefixes=prefixes) == manifest_ids

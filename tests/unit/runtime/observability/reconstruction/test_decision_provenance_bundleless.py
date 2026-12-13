@@ -216,3 +216,32 @@ def test_partial_provenance_fails_in_reader(update: dict[str, str], missing: str
     )
     with pytest.raises(ExecutionReconstructionIntegrityError, match=missing):
         env.reconstruct()
+
+
+def test_reference_allowing_root_admission_reconstructs_as_bundleless() -> None:
+    """AllowingRuntimeExecutionPolicyAdmission takes no bundle; a host without one records it empty."""
+    env = _Env()
+    env.record(
+        GovernedExecutionEvaluationPoint.ROOT_EXECUTION_ADMISSION,
+        PolicyDecision(
+            action=PolicyAction.ALLOW,
+            reason="runtime_execution_policy_allow",
+            policy_rule_id="test.runtime_execution.allow",
+        ),
+        "root_admission_allow",
+    )
+    view = env.reconstruct()
+    (item,) = view.policy_decision_provenance
+    assert item.policy_bundle_attested is False
+    assert (item.policy_bundle_id, item.policy_bundle_version, item.policy_bundle_digest) == ("", "", "")
+
+
+def test_root_admission_with_unlisted_rule_still_fails() -> None:
+    env = _Env()
+    env.record(
+        GovernedExecutionEvaluationPoint.ROOT_EXECUTION_ADMISSION,
+        PolicyDecision(action=PolicyAction.ALLOW, reason="ok", policy_rule_id="test.runtime_execution.other"),
+        "root_admission_other",
+    )
+    with pytest.raises(ExecutionReconstructionIntegrityError, match="policy_bundle_id"):
+        env.reconstruct()

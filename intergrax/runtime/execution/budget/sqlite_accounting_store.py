@@ -38,9 +38,13 @@ BEGIN SELECT RAISE(ABORT, 'aggregate accounting events are append-only'); END;
 class SqliteAccountingEventLog:
     """``AccountingEventLog`` in a single SQLite file; appends are committed immediately."""
 
-    is_durable = True
+    is_durable = True  # a regular file path only; non-persistent database names are refused above
 
     def __init__(self, db_path: Path) -> None:
+        raw = str(db_path).strip()
+        if not raw or raw == ":memory:" or raw.startswith("file:"):
+            # SQLite treats these as private in-memory or temporary databases that vanish on close.
+            raise ValueError(f"accounting store needs a file path, not a non-persistent database: {raw!r}")
         self._db_path = Path(db_path)
         self._connection: sqlite3.Connection | None = None
         self._lock = threading.Lock()

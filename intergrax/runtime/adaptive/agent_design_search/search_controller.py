@@ -122,6 +122,19 @@ class ArmMeasurement:
     parallel_work: int | None
 
 
+def _measured_call_seconds(component: object) -> float | None:
+    """The component's measured wall time of its drained calls; ``None`` when it did not measure."""
+    if not isinstance(component, _ModelCallTiming):
+        return None
+    try:
+        value = component.drain_model_wall_seconds()
+    except Exception:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value) or value < 0:
+        return None
+    return float(value)
+
+
 class _ArmMeter:
     """Measures each arm's wall clock and the peak number of arms in flight while it ran."""
 
@@ -242,6 +255,13 @@ class _ModelUsageDrain(Protocol):
     """A strategy or assessor that reports the model calls it made."""
 
     def drain_model_usages(self) -> object: ...
+
+
+@runtime_checkable
+class _ModelCallTiming(Protocol):
+    """A component that also reports the measured wall time of the calls it made."""
+
+    def drain_model_wall_seconds(self) -> object: ...
 
 
 @runtime_checkable
@@ -1229,12 +1249,22 @@ class AgentDesignSearchController:
                     parallel_work=measurement.parallel_work,
                 )
                 return None
-            settings.accounting.settle(
-                scope,
-                _reservation_id(request),
-                tokens=None if outcome is None else outcome.tokens_consumed,
-                monetary=None if outcome is None else outcome.monetary_consumed,
-            )
+            tokens = None if outcome is None else outcome.tokens_consumed
+            monetary = None if outcome is None else outcome.monetary_consumed
+            if isinstance(settings.accounting, OwnerAggregateAccountingAdapter):
+                # The owner carries wall time and parallel work: the measurement goes with the totals
+                # and a missing one leaves the arm unknown (never the 0 and 1 defaults).
+                settings.accounting.settle(
+                    scope,
+                    _reservation_id(request),
+                    tokens=tokens,
+                    monetary=monetary,
+                    wall_seconds=measurement.wall_seconds,
+                    parallel_work=measurement.parallel_work,
+                )
+            else:
+                # An injected store records no wall time or parallelism dimension; none is invented.
+                settings.accounting.settle(scope, _reservation_id(request), tokens=tokens, monetary=monetary)
         except Exception as exc:
             _LOGGER.warning("ADAS budget settlement failed: %s", type(exc).__name__)
             return type(exc).__name__
@@ -1312,14 +1342,17 @@ class AgentDesignSearchController:
     ) -> str | None:
         """Record the model calls a strategy or assessor made through the owner; returns a failure type.
 
-        A component that makes model calls reports them through ``drain_model_usages``; one that
-        does not report makes no accounted call.
+        A component that makes model calls reports them through ``drain_model_usages`` and their
+        measured duration through ``drain_model_wall_seconds``. A component that does not report
+        the duration is recorded with an unknown wall time (``None``, never zero); one that does not
+        report usages makes no accounted call (no production component makes model calls today).
         """
         if not isinstance(component, _ModelUsageDrain):
             return None
         drain = component.drain_model_usages
         try:
             usages: tuple[ModelUsage, ...] = tuple(drain())
+            wall_seconds = _measured_call_seconds(component)
             if not usages:
                 return None
             record = (
@@ -1334,6 +1367,7 @@ class AgentDesignSearchController:
                 f"{search_run_id}:{kind.value}",
                 kind,
                 usages,
+                wall_seconds=wall_seconds,
             )
         except Exception as exc:
             _LOGGER.warning("ADAS model call accounting failed: %s", type(exc).__name__)
