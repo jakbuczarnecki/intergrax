@@ -263,7 +263,10 @@ def test_missing_operation_profile_denies() -> None:
 def test_disabled_profile_denies() -> None:
     profile_repo = _profile_repo()
     profile_repo.create(_create_profile_command(status=CollaborativeOperationPolicyProfileStatus.DISABLED))
-    result = _gate(profile_repo=profile_repo).evaluate(_enforcement_request())
+    policy_repo = _policy_repo()
+    _seed_workspace_allow(policy_repo)
+    _seed_resource_allow(policy_repo)
+    result = _gate(profile_repo=profile_repo, policy_repo=policy_repo).evaluate(_enforcement_request())
     assert result.composition.decision.action is PolicyAction.DENY
 
 
