@@ -28,16 +28,14 @@ from intergrax.runtime.adaptive.agent_design_search.promotion_contracts import (
     PromotionEvidenceKind,
     PromotionStage,
 )
+from intergrax.runtime.adaptive.profile_promotion import ProfilePromotionStage, attested_evidence_for_stage
 
-_MANDATORY_ATTESTATIONS: dict[PromotionStage, tuple[PromotionEvidenceKind, ...]] = {
-    PromotionStage.SHADOW: (PromotionEvidenceKind.SECURITY_ADVERSARIAL,),
-    PromotionStage.CANARY: (PromotionEvidenceKind.SECURITY_ADVERSARIAL, PromotionEvidenceKind.SHADOW_EVALUATION),
-    PromotionStage.PRODUCTION: (
-        PromotionEvidenceKind.SECURITY_ADVERSARIAL,
-        PromotionEvidenceKind.SHADOW_EVALUATION,
-        PromotionEvidenceKind.CANARY_EVALUATION,
-    ),
-}
+
+def _mandatory_attestations(stage: PromotionStage) -> tuple[str, ...]:
+    """Mandatory attestation kinds of a stage, taken from the AHI owner's public port."""
+    items = attested_evidence_for_stage(ProfilePromotionStage(stage.value))
+    return tuple(item.value for item in items)
+
 
 _STAGE_OF_EVALUATION = {
     PromotionEvidenceKind.SHADOW_EVALUATION: PromotionStage.SHADOW,
@@ -109,7 +107,12 @@ def require_complete_attestations(
         == (request.tenant_id, request.workspace_id, request.candidate_id, request.evidence_bundle_digest)
     ]
     gaps: list[str] = []
-    for kind in _MANDATORY_ATTESTATIONS[request.stage]:
+    known = {kind.value: kind for kind in PromotionEvidenceKind}
+    for name in _mandatory_attestations(request.stage):
+        kind = known.get(name)
+        if kind is None:
+            gaps.append(f"{name}:unsupported")
+            continue
         matching = [item for item in bound if item.kind is kind]
         stage = _STAGE_OF_EVALUATION.get(kind)
         if stage is not None:

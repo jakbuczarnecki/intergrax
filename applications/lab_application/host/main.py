@@ -5,12 +5,23 @@ from __future__ import annotations
 import os
 
 from dotenv import load_dotenv
+from intergrax.applications._shared.development_serving_guard import refuse_strict_development_serving
+from intergrax.applications._shared.lab_environment_profile import build_lab_environment_profile
 
 from lab_application.host.factory import create_lab_application
+from lab_application.host.settings import LabApplicationSettings
 
 load_dotenv()
 
-app = create_lab_application()
+# Direct ``uvicorn.run`` below is development serving: a strict profile (LAB_BACKEND_ENV=prod with a
+# secrets backend) is refused here instead of being built and served.
+_settings = LabApplicationSettings.from_env()
+refuse_strict_development_serving(
+    entrypoint="lab_application.host.main",
+    execution_mode=build_lab_environment_profile(_settings).execution_mode,
+)
+
+app = create_lab_application(settings=_settings)
 
 
 def run() -> None:

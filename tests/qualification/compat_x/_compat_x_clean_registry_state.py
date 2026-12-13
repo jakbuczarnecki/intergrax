@@ -109,7 +109,7 @@ def install() -> None:
                 f"{module_name} no longer reads the registry through {attribute!r}; "
                 "the defined-state mechanism must be re-targeted before the gates can measure"
             )
-        setattr(module, attribute, clean_list_registered_payload_schema_ids)
+        vars(module)[attribute] = clean_list_registered_payload_schema_ids
 
 
 def uninstalled_targets() -> list[str]:
@@ -117,6 +117,6 @@ def uninstalled_targets() -> list[str]:
     missing: list[str] = []
     for module_name, attribute in PATCH_TARGETS:
         module = importlib.import_module(module_name)
-        if getattr(module, attribute, None) is not clean_list_registered_payload_schema_ids:
+        if vars(module).get(attribute) is not clean_list_registered_payload_schema_ids:
             missing.append(f"{module_name}.{attribute}")
     return missing

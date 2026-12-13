@@ -35,6 +35,7 @@ from intergrax.applications._shared.task_control_wiring import (
     build_reliability_task_enricher,
     wire_harness_task_control,
 )
+from intergrax.applications._shared.unwired_queue_worker_refusal import refuse_unwired_queue_worker
 from intergrax.applications._shared.workspace_cleanup_wiring import (
     apply_factory_lifespans,
     build_factory_lifespans,
@@ -79,8 +80,14 @@ def create_research_backend_app(
 
     manifest = RESEARCH_APPLICATION_MANIFEST
     env = build_research_environment_profile(settings)
-    require_research_orchestration_llm_profile(settings, env)
     production_mode = env.execution_mode.value == "strict"
+    refuse_unwired_queue_worker(
+        host="Research",
+        setting_env="RESEARCH_INCLUDE_QUEUE_WORKER",
+        include_queue_worker=settings.include_queue_worker,
+        production_mode=production_mode,
+    )
+    require_research_orchestration_llm_profile(settings, env)
     tenant_id = settings.host_tenant_id.strip()
     continuation_store = (
         process_composition.execution_continuation_state_store if process_composition is not None else None

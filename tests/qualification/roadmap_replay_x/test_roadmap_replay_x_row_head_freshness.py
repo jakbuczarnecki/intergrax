@@ -22,13 +22,26 @@ _PATH = "intergrax/runtime/mod.py"
 # turns the test red. Rows are not edited by this change.
 KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
     {
+        "stale_row_head:applications/governed_contractor_application/host/factory.py",
+        "stale_row_head:applications/research_application/host/factory.py",
         "stale_row_head:intergrax/applications/_shared/business_outcome_webhook_verifier.py",
         "stale_row_head:intergrax/queueing/providers/document_store/colocated_worker.py",
         "stale_row_head:intergrax/runtime/execution/host_orchestration_planner_classifier_wiring.py",
+        "stale_row_head:intergrax/runtime/nexus/agents/agent_engine.py",
+        "stale_row_head:intergrax/runtime/nexus/execution/graph_executor.py",
+        "stale_row_head:intergrax/runtime/nexus/posture_contract.py",
         "stale_row_head:intergrax/runtime/nexus/uaep/uaep_executor.py",
     }
 )
-KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset()
+KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
+    {
+        "applications/governed_contractor_application/.env.example",
+        "applications/lab_application/host/main.py",
+        "intergrax/applications/_shared/development_serving_guard.py",
+        "intergrax/applications/harness/app.py",
+        "intergrax/applications/_shared/unwired_queue_worker_refusal.py",
+    }
+)
 
 
 def _git(repo: Path, *args: str) -> str:

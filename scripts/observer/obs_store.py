@@ -143,7 +143,7 @@ def _read_shared_win(path: Path, offset: int, max_bytes: int) -> bytes | None:
     if handle in (None, wintypes.HANDLE(-1).value):
         return None
     try:
-        fd = msvcrt.open_osfhandle(handle, os.O_RDONLY | getattr(os, "O_BINARY", 0))
+        fd = msvcrt.open_osfhandle(handle, os.O_RDONLY | (os.O_BINARY if sys.platform == "win32" else 0))
     except OSError:
         kernel32.CloseHandle(handle)
         return None
