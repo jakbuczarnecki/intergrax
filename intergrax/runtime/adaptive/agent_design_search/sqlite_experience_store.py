@@ -2,6 +2,8 @@
 
 """SQLite-backed ``ProcedureMemoryStore`` that keeps ADAS experience across restarts (AHE-W4-02).
 
+LAB-only reference index (AHS-XP-03): no production path may write trusted experience here;
+the Memory-owned port in ``intergrax.memory.trusted_experience_service`` is the trusted store.
 Persistence only: Memory governance admits every write through ``ProceduralMemoryService``,
 publication consent stays with ``ExperienceAuthorityPort`` and recall re-corroborates evidence.
 Revision and supersession rules are Memory's reference store applied inside one transaction.
