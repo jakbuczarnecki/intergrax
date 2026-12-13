@@ -358,7 +358,12 @@ def parse_replays(root: Path, surfaces: dict) -> dict:
         nm = re.search(r"[Nn]ame `([^`]+)`", m.group(1))
         prev = nm.group(1) if nm else prev
         if int(m.group(2)) != 0 and "0 tests" in m.group(1):
-            aborted.append({"name": prev, "exit": int(m.group(2))})
+            cause = (
+                "refused because the name was already used by a different command"
+                if "refused" in m.group(1)
+                else "harness error"
+            )
+            aborted.append({"name": prev, "exit": int(m.group(2)), "cause": cause})
     if not aborted:
         raise DossierError("replay 1 aborted attempts not parsed")
     rev2 = find(r"^- Revision of the replay: `([0-9a-f]{40})`", r2, "replay 2 revision").group(1)
@@ -415,7 +420,7 @@ def parse_replays(root: Path, surfaces: dict) -> dict:
             "note": "the replay gate is red; recorded as red, never as a pass",
         },
         {
-            "id": "bindings test (S5-31 part 2)",
+            "id": "bindings test (S5-31)",
             "record": F["replay_2"],
             "surface": "binding record check, no surface",
             "command": "uv run pytest tests/qualification/enterprise_campaign/s5_31/test_ecs_s5_31_requalification_bindings.py -v -rs",
@@ -730,7 +735,7 @@ def render(d: dict) -> str:
         w(f"- {x['id']}: `{x['command']}`")
     for x in r["runs"]:
         for a in x.get("aborted_attempts", []):
-            w(f"- Aborted attempt of {x['id']}: name `{a['name']}`, exit {a['exit']} (harness error, 0 tests).")
+            w(f"- Aborted attempt of {x['id']}: name `{a['name']}`, exit {a['exit']} ({a['cause']}, 0 tests).")
     w("\n### 3.1 Red run and the owners of its causes\n")
     w(f"Red runs: {', '.join(r['red_runs'])}. Failed tests:")
     for t in r["runs"][1]["failed_tests"]:
@@ -760,7 +765,10 @@ def render(d: dict) -> str:
         w(f"- `{v['path']}`")
     w("\n## 6. Observations on the inputs (reported, not fixed)\n")
     w(
-        '- `REQUALIFICATION_BINDINGS.md/.json` still say "part 2" and "part 1" although the second verdict (V2-5) noted that ECS-S5-31 has no parts; the classification record applied V2-5 to its own text only.'
+        '- `REQUALIFICATION_BINDINGS.md/.json` still say "part 1" and "part 2" although ECS-S5-31 has no parts (second verdict, remark V2-5, wording only: the classification record applied it to its own text only). This dossier calls the bindings test "bindings test (S5-31)"; no class or clause depends on the wording.'
+    )
+    w(
+        '- The ECS-S5-31 TOOL-LIFE-X note says the classification text "review NOT ACCEPTED (D-1)" is stale (the re-review is ACCEPTED at `f3ae49ef4`). The class stays FULL_REQUAL_REQUIRED; the stale text is in ECS-S5-30 and is not corrected here. No clause effect.'
     )
     w(
         "- `SURFACE_JUDGEMENTS.json` carries blocker B1 as `OPEN` (state at the classification base); `REQUALIFICATION_BINDINGS.json` carries it later as `PATH_SETTLED_PART_1_OVERTAKEN_RED_AT_HEAD`. The later state is the one used here."
