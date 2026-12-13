@@ -228,6 +228,30 @@ def _document_to_correlation(
     return decode_correlation_record(raw.encode("utf-8"))
 
 
+class DelegatedCorrelationBackfillCorruptRowsError(DelegatedInvocationCorrelationIntegrityError):
+    """A backfill window finished with undecodable rows.
+
+    The rest of the window was processed; the corrupt rows were NOT modified and are reported here.
+    Resume the backfill with ``next_cursor`` (``None`` when the scan is complete).
+    """
+
+    def __init__(
+        self,
+        *,
+        corrupt_row_keys: tuple[str, ...],
+        scanned_count: int,
+        updated_count: int,
+        next_cursor: str | None,
+    ) -> None:
+        super().__init__(
+            f"correlation backfill found {len(corrupt_row_keys)} undecodable row(s); remaining rows were processed",
+        )
+        self.corrupt_row_keys = corrupt_row_keys
+        self.scanned_count = scanned_count
+        self.updated_count = updated_count
+        self.next_cursor = next_cursor
+
+
 def backfill_correlation_document_query_index(
     document_store: ConditionalDocumentStore,
     *,
@@ -240,6 +264,12 @@ def backfill_correlation_document_query_index(
 
     One call performs at most one DocumentStore query and inspects at most ``scan_limit``
     backend rows (not successful updates). Does not run from the query read path.
+
+    The backfill is deliberately maintenance-wide, not tenant-scoped: rows without the index have no
+    tenant field to filter on. An undecodable row never blocks the rest of the window: every other row is
+    processed, the corrupt row is left untouched, and the call then raises
+    ``DelegatedCorrelationBackfillCorruptRowsError`` carrying the corrupt row keys, the counts and
+    ``next_cursor`` so the caller can report and resume.
     """
     if request is None:
         resolved_scan_limit = (
@@ -275,11 +305,16 @@ def backfill_correlation_document_query_index(
 
     scanned_count = 0
     updated_count = 0
+    corrupt_row_keys: list[str] = []
     for document in page.documents:
         scanned_count += 1
         if document_has_complete_query_index(document.data):
             continue
-        record = _document_to_correlation(document)
+        try:
+            record = _document_to_correlation(document)
+        except DelegatedInvocationCorrelationIntegrityError:
+            corrupt_row_keys.append(document.row_key)
+            continue
         replacement = DocumentRecord(
             partition_key=document.partition_key,
             row_key=document.row_key,
@@ -300,6 +335,14 @@ def backfill_correlation_document_query_index(
             ) from exc
         if replaced:
             updated_count += 1
+
+    if corrupt_row_keys:
+        raise DelegatedCorrelationBackfillCorruptRowsError(
+            corrupt_row_keys=tuple(corrupt_row_keys),
+            scanned_count=scanned_count,
+            updated_count=updated_count,
+            next_cursor=page.next_cursor,
+        )
 
     return DelegatedCorrelationQueryIndexBackfillPage(
         scanned_count=scanned_count,
@@ -339,6 +382,7 @@ def wire_delegated_invocation_correlation_store(
 
 
 __all__ = [
+    "DelegatedCorrelationBackfillCorruptRowsError",
     "DocumentStoreDelegatedInvocationCorrelationStore",
     "InMemoryDelegatedInvocationCorrelationBackend",
     "InMemoryDelegatedInvocationCorrelationStore",
