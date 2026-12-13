@@ -76,29 +76,27 @@ class Env:
 
     def __init__(self, args: argparse.Namespace) -> None:
         cwd = Path.cwd()
-        common = Path(args.git_common_dir) if getattr(args, "git_common_dir", None) else git_common_dir(cwd)
+        common = Path(args.git_common_dir) if vars(args).get("git_common_dir") else git_common_dir(cwd)
         if common is None:
             raise SystemExit("not inside a git repository (pass --git-common-dir)")
         self.common = common
         self.main_root = common.parent
-        self.goals_dir = Path(args.goals_dir) if getattr(args, "goals_dir", None) else common / "igx-goals"
-        explicit = [Path(p) for p in getattr(args, "reconcile_log", None) or []]
+        self.goals_dir = Path(args.goals_dir) if vars(args).get("goals_dir") else common / "igx-goals"
+        explicit = [Path(p) for p in vars(args).get("reconcile_log") or []]
         self.discover_logs = not explicit
         self.reconcile_logs = explicit or [self.main_root / ".tmp" / "session" / "autonomy" / "reconcile.jsonl"]
-        if getattr(args, "projects_dir", None):
+        if vars(args).get("projects_dir"):
             self.tx_roots = [Path(p) for p in args.projects_dir]
         else:
             from scripts.governance.token_usage import default_roots  # noqa: PLC0415
 
             self.tx_roots = [p for _, p in default_roots() if p.is_dir()]
-        self.prefixes = getattr(args, "repo_prefix", None) or src.repo_prefixes(self.main_root)
+        self.prefixes = vars(args).get("repo_prefix") or src.repo_prefixes(self.main_root)
         self.profiles = (
-            [Path(p) for p in args.desktop_profile]
-            if getattr(args, "desktop_profile", None)
-            else src.desktop_profiles()
+            [Path(p) for p in args.desktop_profile] if vars(args).get("desktop_profile") else src.desktop_profiles()
         )
         self.ledger = common / "igx-worktree-ledger.jsonl"
-        self.github = not getattr(args, "no_github", False)
+        self.github = not vars(args).get("no_github", False)
 
     def reconcile_paths(self) -> list[Path]:
         """Main log plus the logs igx_reconcile writes in each worktree (its session's git root)."""
@@ -115,12 +113,12 @@ class Env:
 
 
 def data_root(args: argparse.Namespace) -> Path:
-    return Path(args.data_dir) if getattr(args, "data_dir", None) else default_data_root()
+    return Path(args.data_dir) if vars(args).get("data_dir") else default_data_root()
 
 
 def current_experiment(args: argparse.Namespace) -> Experiment:
     root = data_root(args)
-    name = getattr(args, "exp", None)
+    name = vars(args).get("exp")
     if not name:
         cur = root / "CURRENT"
         if not cur.is_file():
@@ -336,7 +334,7 @@ def _goals(args: argparse.Namespace, *, include_finished: bool = False) -> list[
     """Named goals, else the open Goal Records (``include_finished``: every Goal Record, for history)."""
     if args.goal:
         return list(args.goal)
-    if getattr(args, "detected_goals", None) is None:
+    if vars(args).get("detected_goals") is None:
         found = detect_goals(Env(args).goals_dir, include_finished=include_finished)
         args.detected_goals = [g["goal"] for g in found]
     if not args.detected_goals:
@@ -375,7 +373,7 @@ def running_observers(root: Path) -> list[dict]:
 
 def _refuse_if_running(root: Path, args: argparse.Namespace) -> None:
     live = running_observers(root)
-    if live and not getattr(args, "allow_concurrent", False):
+    if live and not vars(args).get("allow_concurrent", False):
         raise SystemExit(
             json.dumps({"error": "an observer is already running", "running": live, "hint": "stop or resume it"})
         )
@@ -404,9 +402,9 @@ def cmd_init(args: argparse.Namespace, *, mode: str) -> Experiment:
             "transcript_roots": len(env.tx_roots),
             "repo_prefixes": env.prefixes,
             "github": env.github,
-            "since": getattr(args, "since", None) or "",
-            "interval": getattr(args, "interval", None),
-            "sources": {f: getattr(args, f, None) for f in (*_SOURCE_FLAGS, "no_github")},
+            "since": vars(args).get("since") or "",
+            "interval": vars(args).get("interval"),
+            "sources": {f: vars(args).get(f) for f in (*_SOURCE_FLAGS, "no_github")},
         },
     )
     return exp
@@ -417,7 +415,7 @@ def cmd_start(args: argparse.Namespace) -> int:
     root.mkdir(parents=True, exist_ok=True)
     # held from the running-observer check until the daemon is verified, so two starts cannot both pass it
     with single_instance(root / "start.lock") as ok:
-        if not ok and not getattr(args, "allow_concurrent", False):
+        if not ok and not vars(args).get("allow_concurrent", False):
             raise SystemExit(json.dumps({"error": "another observer start is in progress"}))
         return _start(args, root)
 
@@ -488,10 +486,10 @@ def spawn_daemon(exp: Experiment, args: argparse.Namespace, goals: list[str]) ->
     for g in goals:
         cmd += ["--goal", g]
     for flag in _SOURCE_FLAGS:
-        val = getattr(args, flag, None)
+        val = vars(args).get(flag)
         for v in val if isinstance(val, list) else [val] if val else []:
             cmd += [f"--{flag.replace('_', '-')}", str(v)]
-    if getattr(args, "no_github", False):
+    if vars(args).get("no_github", False):
         cmd.append("--no-github")
     log = (exp.root / "observer.log").open("ab")
     kw: dict = {"stdout": log, "stderr": log, "stdin": subprocess.DEVNULL, "cwd": str(Path.cwd())}
@@ -503,7 +501,7 @@ def spawn_daemon(exp: Experiment, args: argparse.Namespace, goals: list[str]) ->
             proc = subprocess.Popen(cmd, creationflags=detached | group, **kw)
     else:
         proc = subprocess.Popen(cmd, start_new_session=True, **kw)
-    pid = _await_daemon(exp, float(getattr(args, "start_timeout", None) or START_TIMEOUT_S), proc)
+    pid = _await_daemon(exp, float(vars(args).get("start_timeout") or START_TIMEOUT_S), proc)
     out: dict[str, Any] = {
         "experiment": exp.root.name,
         "verified": bool(pid),
@@ -525,7 +523,7 @@ def cmd_resume(args: argparse.Namespace) -> int:
     if exp.meta.get("mode") != "live":
         raise SystemExit(f"experiment {exp.root.name} is {exp.meta.get('mode')}, only LIVE experiments resume")
     with single_instance(exp.root.parent / "start.lock") as ok:
-        if not ok and not getattr(args, "allow_concurrent", False):
+        if not ok and not vars(args).get("allow_concurrent", False):
             raise SystemExit(json.dumps({"error": "another observer start is in progress"}))
         return _resume(exp, args)
 
@@ -534,8 +532,8 @@ def _resume(exp: Experiment, args: argparse.Namespace) -> int:
     _refuse_if_running(exp.root.parent, args)
     saved = exp.meta.get("sources") or {}
     for flag in (*_SOURCE_FLAGS, "no_github"):
-        if not getattr(args, flag, None) and saved.get(flag):
-            setattr(args, flag, saved[flag])
+        if not vars(args).get(flag) and saved.get(flag):
+            vars(args)[flag] = saved[flag]
     if args.interval is None:
         args.interval = float(exp.meta.get("interval") or DEFAULT_INTERVAL_S)
     goals = list(args.goal or exp.meta.get("goals") or [])
@@ -579,7 +577,7 @@ def run_loop(exp: Experiment, env: Env, goals: list[str], interval: float, max_t
         def _sig(*_a: object) -> None:
             stop["flag"] = True
 
-        for s in (signal.SIGINT, signal.SIGTERM, getattr(signal, "SIGBREAK", None)):
+        for s in (signal.SIGINT, signal.SIGTERM, signal.SIGBREAK if sys.platform == "win32" else None):
             if s is not None:
                 with contextlib.suppress(ValueError, OSError):
                     signal.signal(s, _sig)
@@ -649,9 +647,9 @@ def cmd_stop(args: argparse.Namespace) -> int:
         print(json.dumps({"stopped": False, "pid": pid, "hint": "still running; re-run stop or end the pid"}))
         return 1
     out: dict[str, Any] = {"stopped": True, "experiment": exp.root.name, "pid": pid, "was_running": was_running}
-    if not getattr(args, "no_finalize", False):
+    if not vars(args).get("no_finalize", False):
         _rep, paths = write_report(exp)
-        bundle, files = write_bundle(exp, getattr(args, "out", None))
+        bundle, files = write_bundle(exp, vars(args).get("out"))
         out.update({"report": paths["md"], "summary": paths["summary"], "bundle": str(bundle), "bundle_files": files})
     print(json.dumps(out, indent=1))
     return 0
@@ -680,8 +678,8 @@ def cmd_reset(args: argparse.Namespace) -> int:
         raise SystemExit(json.dumps({"error": "another observer is running; nothing was stopped", "running": others}))
     saved = previous.meta.get("sources") or {}
     for flag in (*_SOURCE_FLAGS, "no_github"):
-        if not getattr(args, flag, None) and saved.get(flag):
-            setattr(args, flag, saved[flag])
+        if not vars(args).get(flag) and saved.get(flag):
+            vars(args)[flag] = saved[flag]
     if args.interval is None:
         args.interval = previous.meta.get("interval")
     goals = list(args.goal or previous.meta.get("goals") or [])

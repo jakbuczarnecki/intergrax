@@ -1450,7 +1450,7 @@ def gh_pr_list(cwd: Path, limit: int) -> list[dict] | None:
             text=True,
             timeout=60,
             encoding="utf-8",
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
         )
     except (OSError, subprocess.TimeoutExpired):
         return None
