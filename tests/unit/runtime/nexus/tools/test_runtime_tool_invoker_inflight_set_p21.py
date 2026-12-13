@@ -172,20 +172,19 @@ def test_mc_attempt_is_registered_before_the_swap_may_judge_the_set_empty(cleanu
     lock = _ObservedLock("p21-swapper")
     lock.owner = invoker
     invoker._inflight_lock = lock  # noqa: SLF001
-    real_submit = invoker._execution_pool.submit  # noqa: SLF001
     submitted = threading.Event()
 
-    def _submit(fn: Any, *args: Any) -> Future[Any]:
-        future = real_submit(fn, *args)
-        submitted.set()
-        # Hold the submitter between "pool accepted" and "registered in flight" until the swap
-        # has tried to take the lock; if the swap is not blocked by the lock it finishes its
-        # check inside this window.
-        assert lock.watched_attempting.wait(timeout=_JOIN_SECONDS)
-        lock.watched_left.wait(timeout=_NEGATIVE_WAIT_SECONDS)
-        return future
+    class _SlowAddSet(set):  # type: ignore[type-arg]
+        def add(self, element: Any) -> None:
+            submitted.set()
+            # Hold the submitter between "pool accepted" and "registered in flight" until the
+            # swap has tried to take the lock; a swap that is not blocked by the lock finishes
+            # its check inside this window.
+            assert lock.watched_attempting.wait(timeout=_JOIN_SECONDS)
+            lock.watched_left.wait(timeout=_NEGATIVE_WAIT_SECONDS)
+            super().add(element)
 
-    invoker._execution_pool.submit = _submit  # type: ignore[method-assign]  # noqa: SLF001
+    invoker._inflight_attempts = _SlowAddSet()  # noqa: SLF001
     holder: list[Future[Any]] = []
     submitter = threading.Thread(
         target=lambda: holder.append(invoker._submit_physical_attempt(_request(10), timeout_s=30.0)),  # noqa: SLF001
