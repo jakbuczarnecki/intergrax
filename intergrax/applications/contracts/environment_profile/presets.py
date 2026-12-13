@@ -312,6 +312,13 @@ def build_harness_production_defaults(
     }
 
 
+def _business_agents_deployment() -> HostDeploymentProfile:
+    """Product hosts keep business-agent deployment on; the key is application-owned (D-05)."""
+    from intergrax.applications.contracts.business_agent_deployment import BusinessAgentDeployment
+
+    return BusinessAgentDeployment(business_agents_deploy_enabled=True).to_host_deployment()
+
+
 def build_product_defaults(
     *,
     profile_id: str = "product.default",
@@ -396,7 +403,7 @@ def build_product_defaults(
                 marketplace_catalog_enabled=True,
                 catalog_hot_reload_enabled=True,
             ),
-            deployment=HostDeploymentProfile(business_agents_deploy_enabled=True),
+            deployment=_business_agents_deployment(),
         ),
         "isolation": IsolationBundle.product(),
         "extensions": EnvironmentExtensions(
