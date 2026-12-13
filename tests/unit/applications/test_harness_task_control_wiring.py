@@ -1,8 +1,11 @@
 # © Artur Czarnecki. All rights reserved.
 
+import secrets
+from pathlib import Path
 from typing import Protocol, runtime_checkable
 
 import pytest
+from intergrax.applications._shared.harness_host_runtime import close_harness_host_runtime
 from intergrax.applications._shared.task_control_wiring import (
     build_reliability_task_enricher,
 )
@@ -107,3 +110,27 @@ async def test_unified_task_runner_applies_enricher() -> None:
             message="m",
         )
     )
+
+
+def test_strict_product_host_composes_and_exposes_the_durable_security_audit_trail(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The built host carries the durable trail (not ``None``) and a recorded event is readable."""
+    from tests.unit.applications._shared.test_fc1_harness_strict_persistence_wiring import _strict_harness
+
+    monkeypatch.setenv("INTERGRAX_CRITICAL_ACTION_SIGNING_KEY", "tv-p23-" + secrets.token_urlsafe(32))
+    runtime = _strict_harness(tmp_path, disable_human_decision_persistence=True)
+    try:
+        wiring = runtime.security_audit_trail
+        assert wiring is not None, "a PRODUCT host with the immutable trail flag must expose the trail"
+        assert wiring.enabled is True
+        assert wiring.trail is not None
+        assert wiring.report is not None and wiring.report.replicated
+        tenant = runtime.manifest.app_id
+        wiring.trail.append(tenant_id=tenant, action="p23.recorded", actor_id="p23", resource="p23/resource")
+        actions = [entry.action for entry in wiring.trail.list_entries(tenant_id=tenant)]
+        assert "audit_trail.bootstrap" in actions
+        assert actions[-1] == "p23.recorded"
+    finally:
+        close_harness_host_runtime(runtime)
