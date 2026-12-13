@@ -17,15 +17,13 @@ from tests.qualification.roadmap_replay_x._prod_delta_disposition import ProdDel
 
 _PATH = "intergrax/runtime/mod.py"
 
-# Violations the gate reports today at this revision; ECS-S2-01-RP4 writes the rows and then empties
-# this set. The gate is exact: a new violation, or one that is repaired without removing its entry,
-# turns the test red. Rows are not edited by this change.
+# Violations the gate reports today at this revision: paths changed by AFS-W3-23 (PRs 1780, 1781) after the
+# rows were measured. Item ECS-X-PRODV-R5 closes the rest. The gate is exact: a new violation, or one repaired
+# without removing its entry, turns the test red.
 KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
     {
         "stale_row_head:applications/governed_contractor_application/host/factory.py",
         "stale_row_head:applications/research_application/host/factory.py",
-        "stale_row_head:intergrax/applications/_shared/business_outcome_webhook_verifier.py",
-        "stale_row_head:intergrax/queueing/providers/document_store/colocated_worker.py",
         "stale_row_head:intergrax/runtime/execution/host_orchestration_planner_classifier_wiring.py",
         "stale_row_head:intergrax/runtime/nexus/agents/agent_engine.py",
         "stale_row_head:intergrax/runtime/nexus/execution/graph_executor.py",
@@ -145,3 +143,17 @@ def test_real_ledger_matches_the_exact_known_set() -> None:
     unrowed = frozenset(fresh.rows_missing_for_changed_paths(repo_root, latest=latest))
     assert violations == KNOWN_PENDING_RP4_VIOLATIONS, sorted(violations ^ KNOWN_PENDING_RP4_VIOLATIONS)
     assert unrowed == KNOWN_PENDING_RP4_UNROWED_PATHS, sorted(unrowed ^ KNOWN_PENDING_RP4_UNROWED_PATHS)
+
+
+def test_real_ledger_without_the_rp4_rows_is_red_for_exactly_their_paths() -> None:
+    """Seeded negative on the real repository: dropping the RP4 rows brings back exactly their four paths."""
+    from tests.qualification.roadmap_replay_x._ecs_s2_01_rp4_prod_delta import ECS_S2_01_RP4_PROD_DELTA_BATCHES
+    from tests.qualification.roadmap_replay_x._prod_delta_disposition import REPLAY_X_L2_SCOPED_PROD_DELTA
+
+    repo_root = Path(__file__).resolve().parents[3]
+    rp4_paths = {path for path, _, _ in ECS_S2_01_RP4_PROD_DELTA_BATCHES}
+    assert len(rp4_paths) == 4
+    rows = tuple(r for r in REPLAY_X_L2_SCOPED_PROD_DELTA if r.path not in rp4_paths)
+    latest = fresh.latest_change_commits(repo_root)
+    missing = frozenset(fresh.rows_missing_for_changed_paths(repo_root, rows, latest))
+    assert missing == rp4_paths | KNOWN_PENDING_RP4_UNROWED_PATHS
