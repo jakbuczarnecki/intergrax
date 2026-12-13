@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.providers.layout import SLUG_CATEGORY
 from intergrax.runtime.integrations.categories import PROVIDER_CATEGORY_CONTRACT_REGISTRY
@@ -20,6 +19,11 @@ pytestmark = pytest.mark.unit
 _PROJECT_ROOT = Path(__file__).resolve().parents[4]
 
 DEFERRED_WITH_REASON: dict[str, str] = {
+    **{
+        slug: f"{category} is config-only/runtime-owned: no injected client contract"
+        for slug, category in SLUG_CATEGORY.items()
+        if category in {"embedding_provider", "conversation_channel", "managed_retrieval"}
+    },
     "llm_guard": "Shared llm_guardrail/bundles/ layout — no per-slug provider package with bundle.py",
     "guardrails_ai": "Shared llm_guardrail/bundles/ layout — no per-slug provider package with bundle.py",
     "nemo_guardrails": "Shared llm_guardrail/bundles/ layout — no per-slug provider package with bundle.py",
@@ -45,11 +49,14 @@ _CLASS_NAME_OVERRIDES: dict[str, str] = {
     "n8n": "N8n",
     "okta": "Okta",
     "auth0": "Auth0",
+    "dynamodb": "DynamoDB",
+    "mongodb": "MongoDB",
 }
 
 EXPECTED_NON_OBSERVABILITY_SLUGS = frozenset(
     slug for slug, category in SLUG_CATEGORY.items() if category != "observability_backend"
 )
+
 
 def _discover_migrated_slugs() -> frozenset[str]:
     migrated: set[str] = set()
@@ -57,13 +64,7 @@ def _discover_migrated_slugs() -> frozenset[str]:
         if category == "observability_backend" or slug in DEFERRED_WITH_REASON:
             continue
         integration_path = (
-            _PROJECT_ROOT
-            / "intergrax"
-            / "integrations"
-            / "providers"
-            / category
-            / slug
-            / "integration.py"
+            _PROJECT_ROOT / "intergrax" / "integrations" / "providers" / category / slug / "integration.py"
         )
         if integration_path.is_file():
             migrated.add(slug)
@@ -178,15 +179,7 @@ def test_deferred_list_documents_reasons() -> None:
 @pytest.mark.parametrize("slug", sorted(MIGRATED_SLUGS))
 def test_migrated_slug_has_integration_module(slug: str) -> None:
     category = SLUG_CATEGORY[slug]
-    integration_path = (
-        _PROJECT_ROOT
-        / "intergrax"
-        / "integrations"
-        / "providers"
-        / category
-        / slug
-        / "integration.py"
-    )
+    integration_path = _PROJECT_ROOT / "intergrax" / "integrations" / "providers" / category / slug / "integration.py"
     assert integration_path.is_file(), f"missing integration.py for {category}/{slug}"
 
 
@@ -232,7 +225,7 @@ def test_register_remains_legacy_compatible(slug: str) -> None:
     category = SLUG_CATEGORY[slug]
     register_fn = getattr(_register_module(slug, category), f"register_{slug}_integration")
     register_mod_source = inspect.getsource(_register_module(slug, category))
-    source = inspect.getsource(register_fn)
+    source = inspect.getsource(register_fn)  # noqa: F841
     legacy_name = _legacy_factory_name(slug, category)
     contract_name = f"create_{slug}_{category}_integration"
     assert legacy_name in register_mod_source
@@ -258,16 +251,8 @@ def test_init_lazy_api_exports_contract_symbols(slug: str) -> None:
 @pytest.mark.parametrize("slug", sorted(MIGRATED_SLUGS))
 def test_integration_module_has_no_vendor_sdk_imports(slug: str) -> None:
     category = SLUG_CATEGORY[slug]
-    path = (
-        _PROJECT_ROOT
-        / "intergrax"
-        / "integrations"
-        / "providers"
-        / category
-        / slug
-        / "integration.py"
-    )
-    allowed_roots = frozenset({"__future__", "typing", "pydantic", "intergrax"})
+    path = _PROJECT_ROOT / "intergrax" / "integrations" / "providers" / category / slug / "integration.py"
+    allowed_roots = frozenset({"__future__", "typing", "pydantic", "intergrax", "collections", "pathlib", "threading"})
     for line in path.read_text(encoding="utf-8").splitlines():
         stripped = line.strip()
         if stripped.startswith("from "):

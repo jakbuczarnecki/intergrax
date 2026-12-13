@@ -11,7 +11,6 @@ from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
-
 from intergrax.integrations.providers.layout import SLUG_CATEGORY
 
 pytestmark = pytest.mark.unit
@@ -35,11 +34,18 @@ VECTOR_STORE_BRIDGE_SLUGS: frozenset[str] = frozenset(
     }
 )
 
+# Categories added after the client-injected provider wave. Their integrations are config-only
+# or runtime-owned (no injected client, no from_client); they follow their own category
+# contract and are not part of the client-injected wave guards in this file.
+RUNTIME_OWNED_CATEGORIES: frozenset[str] = frozenset(
+    {"embedding_provider", "llm_guardrail", "conversation_channel", "managed_retrieval"}
+)
+
 INLINE_WAVE_SLUGS: tuple[str, ...] = tuple(
     sorted(
         slug
         for slug, category in SLUG_CATEGORY.items()
-        if category not in {"observability_backend"}
+        if category not in {"observability_backend"} | RUNTIME_OWNED_CATEGORIES
         and slug not in VECTOR_STORE_BRIDGE_SLUGS
         and (_PROVIDERS_ROOT / category / slug / "integration.py").is_file()
     )

@@ -5,30 +5,22 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 import pytest
-
-from intergrax.integrations.contracts.base import IntegrationCategory
-from intergrax.runtime.interactions.adapters.slash_command_adapter import SlashCommandInteractionAdapter
-from intergrax.integrations.providers.issue_tracker.gitlab.bundle import create_gitlab_issue_tracker
-from intergrax.integrations.providers.notification_channel.pagerduty.bundle import create_pagerduty_notification_channel
-from intergrax.integrations.providers.observability_backend.braintrust.bundle import create_braintrust_observability_backend
-from intergrax.integrations.providers.observability_backend.langsmith.bundle import create_langsmith_observability_backend
-from intergrax.integrations.providers.observability_backend.opensearch.bundle import create_opensearch_observability_backend
 from intergrax.integrations.providers.vector_store.vespa.adapter import _VespaVectorStore
 from intergrax.integrations.providers.vector_store.vespa.config import VespaIntegrationConfig
 from intergrax.integrations.registry.bootstrap import register_default_integrations, reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog, list_slugs
 from intergrax.integrations.registry.profile import IntegrationProfile
-from intergrax.tools.execution_models import ToolExecutionRequest
-from intergrax.tools.providers.braintrust.service import braintrust_log_eval
+from intergrax.runtime.interactions.adapters.slash_command_adapter import SlashCommandInteractionAdapter
 from intergrax.tools.providers.braintrust.contracts import BraintrustLogEvalInput
-from intergrax.tools.providers.gitlab.service import gitlab_create_issue
+from intergrax.tools.providers.braintrust.service import braintrust_log_eval
 from intergrax.tools.providers.gitlab.contracts import GitLabCreateIssueInput
-from intergrax.tools.providers.pagerduty.service import pagerduty_trigger_incident
+from intergrax.tools.providers.gitlab.service import gitlab_create_issue
 from intergrax.tools.providers.pagerduty.contracts import PagerDutyTriggerIncidentInput
-from intergrax.tools.registry.wiring import ToolWiringContext
+from intergrax.tools.providers.pagerduty.service import pagerduty_trigger_incident
+from intergrax.tools.registry.wiring import ObservabilityRoleBackends, ToolWiringContext
 
 pytestmark = pytest.mark.unit
 
@@ -43,7 +35,7 @@ def _clean_catalog() -> None:
 
 
 class _FakeLangSmithClient:
-    def query_instant(self, promql: str, *, eval_time: Optional[float] = None) -> Any:
+    def query_instant(self, promql: str, *, eval_time: float | None = None) -> Any:
         from intergrax.integrations.contracts.observability_backend import MetricPoint, MetricQueryResult, MetricSeries
 
         return MetricQueryResult(
@@ -54,7 +46,7 @@ class _FakeLangSmithClient:
     def query_range(self, promql: str, *, start: float, end: float, step: str) -> Any:
         return self.query_instant(promql, eval_time=start)
 
-    def query_traces(self, *, limit: int = 20, name: Optional[str] = None) -> Any:
+    def query_traces(self, *, limit: int = 20, name: str | None = None) -> Any:
         from intergrax.integrations.contracts.observability_backend import TraceQueryResult, TraceRecord
 
         return TraceQueryResult(traces=[TraceRecord(trace_id="ls-1", name="agent-run")])
@@ -76,7 +68,7 @@ class _FakeGitlabClient:
 
         return IssueSearchResult()
 
-    def create_issue(self, *, title: str, description: str = "", labels: Optional[list[str]] = None) -> Any:
+    def create_issue(self, *, title: str, description: str = "", labels: list[str] | None = None) -> Any:
         from intergrax.integrations.contracts.issue_tracker import IssueRecord
 
         return IssueRecord(key="99", summary=title, description=description, url="https://gitlab/99")
@@ -97,7 +89,7 @@ class _FakeBraintrustClient:
     def log_eval(self, *, name: str, score: float, metadata: Any = None, project: Any = None) -> str:
         return "log-1"
 
-    def query_instant(self, promql: str, *, eval_time: Optional[float] = None) -> Any:
+    def query_instant(self, promql: str, *, eval_time: float | None = None) -> Any:
         from intergrax.integrations.contracts.observability_backend import MetricPoint, MetricQueryResult, MetricSeries
 
         return MetricQueryResult(
@@ -108,7 +100,7 @@ class _FakeBraintrustClient:
     def query_range(self, promql: str, *, start: float, end: float, step: str) -> Any:
         return self.query_instant(promql)
 
-    def query_traces(self, *, limit: int = 20, name: Optional[str] = None) -> Any:
+    def query_traces(self, *, limit: int = 20, name: str | None = None) -> Any:
         from intergrax.integrations.contracts.observability_backend import TraceQueryResult
 
         return TraceQueryResult()
@@ -126,7 +118,7 @@ def test_full_langsmith_adapter() -> None:
 
 def test_gitlab_create_issue_tool() -> None:
     class _Tracker:
-        def create_issue(self, *, title: str, description: str = "", labels: Optional[list[str]] = None) -> Any:
+        def create_issue(self, *, title: str, description: str = "", labels: list[str] | None = None) -> Any:
             from intergrax.integrations.contracts.issue_tracker import IssueRecord
 
             return IssueRecord(key="99", summary=title, description=description, url="https://gitlab/99")
@@ -154,7 +146,7 @@ def test_braintrust_log_eval_tool() -> None:
     )
 
     backend = BraintrustObservabilityIntegration.from_client(_FakeBraintrustClient())  # type: ignore[arg-type]
-    ctx = ToolWiringContext(observability_backend=backend)
+    ctx = ToolWiringContext(observability_role_backends=ObservabilityRoleBackends(eval=backend))
     out = braintrust_log_eval(ctx, BraintrustLogEvalInput(name="accuracy", score=0.9))
     assert out.log_id == "log-1"
 

@@ -6,18 +6,15 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
-
 from intergrax.integrations.contracts.base import HealthStatus, IntegrationConfigurationError
 from intergrax.integrations.contracts.conversation_channel import (
     ConversationAddress,
-    ConversationChannelBackend,
     ConversationDeliveryReceipt,
     ConversationEventHandler,
-    ConversationEventKind,
     InboundConversationEvent,
     OutboundConversationMessage,
 )
@@ -77,6 +74,7 @@ from intergrax.runtime.integrations.registry_v2 import (
     IntegrationRegistry,
     build_contract_registry,
     build_integration_registration,
+    registration_from_contract_spec,
 )
 
 pytestmark = pytest.mark.unit
@@ -129,6 +127,26 @@ _DUAL = (
 )
 
 
+_DUAL_SLUGS = frozenset(row[0] for row in _DUAL)
+
+
+def _conversation_registration(slug: str) -> Any:
+    """Conversation row for a slug.
+
+    The catalog holds one row per slug. Slugs that are notification_channel in the catalog
+    publish their conversation_channel contract through their own provider-owned
+    CONTRACT_SPECS; conversation-only slugs resolve through the catalog.
+    """
+    if slug not in _DUAL_SLUGS:
+        return build_integration_registration(slug, category="conversation_channel")
+    import importlib
+
+    module = importlib.import_module(f"intergrax.integrations.providers.conversation_channel.{slug}.contract_spec")
+    (spec,) = module.CONTRACT_SPECS
+    assert spec.category == "conversation_channel"
+    return registration_from_contract_spec(slug=slug, spec=spec)
+
+
 @dataclass
 class FakeConversationBackend:
     started: bool = False
@@ -148,7 +166,7 @@ class FakeConversationBackend:
         return ConversationDeliveryReceipt(
             message_id="msg-1",
             address=message.address,
-            delivered_at=datetime.now(timezone.utc),
+            delivered_at=datetime.now(UTC),
         )
 
     def health(self) -> HealthStatus | bool:
@@ -192,7 +210,7 @@ def test_conversation_provider_requires_backend(
     integration_cls: type[ConversationChannelIntegrationContract],
     factory_name: str,
 ) -> None:
-    registration = build_integration_registration(slug, category="conversation_channel")
+    registration = _conversation_registration(slug)
     integration = registration.factory(enabled=False)
     assert isinstance(integration, integration_cls)
     assert integration.enabled is False
@@ -206,7 +224,7 @@ def test_conversation_provider_registration_metadata(
     integration_cls: type[ConversationChannelIntegrationContract],
     factory_name: str,
 ) -> None:
-    registration = build_integration_registration(slug, category="conversation_channel")
+    registration = _conversation_registration(slug)
     assert registration.provider_id == slug
     assert registration.category == "conversation_channel"
     assert registration.integration_kind == PlatformIntegrationKind.CONVERSATION_CHANNEL.value
@@ -268,9 +286,7 @@ def test_taxonomy_preserves_notification_primary_and_adds_conversation() -> None
         assert SLUG_CATEGORY[slug] == "notification_channel"
         assert categories_for_provider(slug) == ("notification_channel", "conversation_channel")
         assert SECONDARY_PROVIDER_CATEGORIES[slug] == ("conversation_channel",)
-        assert provider_import_path(slug) == (
-            f"intergrax.integrations.providers.notification_channel.{slug}"
-        )
+        assert provider_import_path(slug) == (f"intergrax.integrations.providers.notification_channel.{slug}")
         assert provider_import_path(slug, "conversation_channel") == (
             f"intergrax.integrations.providers.conversation_channel.{slug}"
         )
@@ -288,7 +304,7 @@ def test_multi_category_registry_identities_are_distinct(
 ) -> None:
     registry = IntegrationRegistry()
     notification = build_integration_registration(slug, category="notification_channel")
-    conversation = build_integration_registration(slug, category="conversation_channel")
+    conversation = _conversation_registration(slug)
     registry.register(notification)
     registry.register(conversation)
 

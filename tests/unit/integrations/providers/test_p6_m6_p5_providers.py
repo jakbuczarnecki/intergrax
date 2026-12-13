@@ -5,10 +5,9 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 import pytest
-
 from intergrax.integrations._shared.conformance import (
     assert_ci_cd_backend,
     assert_cloud_platform,
@@ -17,11 +16,11 @@ from intergrax.integrations._shared.conformance import (
     assert_observability_backend,
 )
 from intergrax.integrations.contracts.base import HealthStatus, IntegrationCategory, IntegrationStatus
+from intergrax.integrations.registry import presets
 from intergrax.integrations.registry.bootstrap import register_default_integrations, reset_default_integrations_state
 from intergrax.integrations.registry.catalog import catalog_snapshot, clear_catalog
 from intergrax.integrations.registry.harness_lab_health import health_check_harness_m6_p5_probes
 from intergrax.integrations.registry.harness_lab_stack import HARNESS_M6_P5_PROBE_SLUGS
-from intergrax.integrations.registry import presets
 from intergrax.integrations.registry.profile import IntegrationProfile
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
@@ -65,6 +64,9 @@ M6_P5_HARDEN_SLUGS = (
     "supabase",
 )
 
+# BETA is a qualification statement fixed in d2172ada2 (align stable vector backend lifecycle).
+_BETA_SLUGS = frozenset({"weaviate"})
+
 
 @pytest.fixture(autouse=True)
 def _clean_catalog() -> None:
@@ -93,7 +95,7 @@ class _FakeHealthClient:
 
 
 class _FakeObsClient:
-    def query_instant(self, promql: str, *, eval_time: Optional[float] = None) -> float:
+    def query_instant(self, promql: str, *, eval_time: float | None = None) -> float:
         del promql, eval_time
         return 1.0
 
@@ -121,7 +123,7 @@ class _FakeIssueClient:
 
 
 class _FakeVaultClient:
-    def read_secret(self, mount: str, path: str, *, version: Optional[str] = None) -> str:
+    def read_secret(self, mount: str, path: str, *, version: str | None = None) -> str:
         del mount, version
         return f"secret:{path}"
 
@@ -146,7 +148,7 @@ def test_m6_p5_greenfield_registered(slug: str) -> None:
 def test_m6_p5_harden_promoted_stable(slug: str) -> None:
     register_default_integrations()
     meta = catalog_snapshot()[slug]
-    assert meta.status is IntegrationStatus.STABLE
+    assert meta.status is (IntegrationStatus.BETA if slug in _BETA_SLUGS else IntegrationStatus.STABLE)
 
 
 def test_p6_ci_cd_providers() -> None:
@@ -203,11 +205,11 @@ def test_p6_opentelemetry_collector_observability() -> None:
 
 def test_p5_harden_health_probes() -> None:
     from intergrax.integrations.providers.issue_tracker.github.bundle import create_github_issue_tracker
+    from intergrax.integrations.providers.observability_backend.prometheus.client import PrometheusRestClient
+    from intergrax.integrations.providers.observability_backend.prometheus.config import PrometheusIntegrationConfig
     from intergrax.integrations.providers.observability_backend.prometheus.integration import (
         PrometheusObservabilityIntegration,
     )
-    from intergrax.integrations.providers.observability_backend.prometheus.client import PrometheusRestClient
-    from intergrax.integrations.providers.observability_backend.prometheus.config import PrometheusIntegrationConfig
     from intergrax.integrations.providers.secrets_store.vault.bundle import create_vault_secrets_store
 
     class _Http:
