@@ -65,7 +65,7 @@ R4.R5 baseline (since the matching version of each blob):
 | tracing/execution/completion_alignment.py | 530e8b365 (PEP 604 annotations) | N |
 | orchestration/graph_trace_callbacks.py | 530e8b365 | N |
 | observability/qualification_runtime_trace.py | e8064d72e, e4079dfb1 (import moves), 772cb8b40 (merge, 2/1 lines), 4180ccedc, ff2948256, cfb817acb (trace bridge and schema alignment); 1de7e69ea replaces a canonical step message by the literal "evaluator loop model attempt" | B (message text), others N |
-| execution/graph_executor.py | 42cbe7e1a, 805c33854, 7431cfe58, a918c6588, 716ed746f, a452de39a (relocation, resume, checkpoint, policy read); 23e3efdb0 (140/173 lint rewrite); 8d4b5b37f, 6ea648946, 933af5845, a546763ac, abe5e85af (routing and production posture); 79279df90, ae162f9bf (KR-13 decision rewire) | B (all but 42cbe7e1a import path and 23e3efdb0 lint, which are unknown without a rerun) |
+| execution/graph_executor.py | 09cba1adb (PR 1781: typed posture read via declared_production_mode), 42cbe7e1a, 805c33854, 7431cfe58, a918c6588, 716ed746f, a452de39a (relocation, resume, checkpoint, policy read); 23e3efdb0 (140/173 lint rewrite); 8d4b5b37f, 6ea648946, 933af5845, a546763ac, abe5e85af (routing and production posture); 79279df90, ae162f9bf (KR-13 decision rewire) | B (all but 42cbe7e1a import path and 23e3efdb0 lint, which are unknown without a rerun) |
 | orchestration/graph_runner.py | c90c3edcf, 3a343ca48, 67e5c1486, a918c6588, 2fbd21617 (789/817 drain protocol), b76a0c3b0, 79279df90, ae162f9bf | B |
 | platform_proofs/.../scenario.py | 79279df90 (118/62), 7bc01be47 | B |
 | platform_proofs/.../investigator_agent.py | 864fe6adb (adds Agent.run to the fixture agent), 7368963bd (type annotation) | B (864fe6adb), N (7368963bd) |
@@ -75,17 +75,21 @@ R4.R5 baseline (since the matching version of each blob):
 Every change is a merged development change; none is an unreviewed local edit. The pin is requalified to the
 current sources, with the live-run statement above.
 
-## Re-recorded values and the dependency on PR 1781
+## Re-recorded values after PR 1781
 
-Re-recorded here at development 86848accb: natural alignment baseline (all 14 drifted paths) and the R6 matrix
-baseline (2 blobs plus fingerprint and head).
+PR 1781 (development 09cba1adb) changed `intergrax/runtime/nexus/execution/graph_executor.py` in four lines: the
+retry posture read `getattr(self._retry_engine, "production_mode", None)` became the typed
+`declared_production_mode(self._retry_engine)`. The fail-closed refusal of an unset UAEP context assembly in strict
+posture lives in other files of that PR, not in this blob. Disposition of the graph_executor.py change: behaviour
+change in principle (typed read replaces a dynamic one; the value read is the same declared attribute, but strict
+refusal semantics now apply through the typed contract), so it is listed as B and not claimed as neutral.
 
-PR 1781 changes `intergrax/runtime/nexus/execution/graph_executor.py`, which is frozen in the O1 group. After it
-merges, re-record with the repository writers (LF kept), nothing else:
+Final values, merged with development 09cba1adb (checked after the merge; only this one blob drifted between
+86848accb and 09cba1adb):
 
-- `natural_alignment/data/source_freeze_baseline.json`: entry `graph_executor.py` (`content_hash`, and the
-  `semantic_fingerprint` and `repository_head_sha` fields). Currently recorded: `ce059164f29579ce6368392fddd10b39124670fd95c3a0167d51ebb3a1737fa2`.
-- `controlled_alignment/data/source_freeze_baseline.json`: same entry (last recorded by PR 1779 as
-  `ce059164f29579ce6368392fddd10b39124670fd95c3a0167d51ebb3a1737fa2`).
-- `model_matrix/data/source_freeze_baseline.json`: no blob change (R6 groups do not contain that file); the
-  inherited gate passes once the two baselines above are current.
+- `natural_alignment/data/source_freeze_baseline.json`: `graph_executor.py` content_hash
+  `2bd7773d264eac1bf1e09c7de75a3582691a20638871db4441d343b0ca66ad46`, re-recorded with the repository writer
+  (LF kept; `semantic_fingerprint` and `repository_head_sha` updated by the writer).
+- `controlled_alignment/data/source_freeze_baseline.json`: already re-recorded by PR 1781 with the same hash
+  `2bd7773d...`; left unchanged.
+- `model_matrix/data/source_freeze_baseline.json`: no change (R6 groups do not contain that file).
