@@ -8,7 +8,7 @@ from typing import Final
 
 # Commit of the AFS-W2-08-P16 branch at which the regression evidence below was run (offline).
 # Path-exact; not an independent replay.
-AFS_W2_08_P16_QUALIFICATION_HEAD: Final[str] = "e7e6aa2c14f032fd3fb07be40adee2f8941036cc"
+AFS_W2_08_P16_QUALIFICATION_HEAD: Final[str] = "fd49cb22cd946a472231bc7b9b5a5210e24bd6a8"
 
 AFS_W2_08_P16_PROD_DELTA_BATCHES: Final[tuple[tuple[str, ...], ...]] = (
     (
