@@ -32,7 +32,7 @@ corrected); those are not part of the finding text and are recorded as exact blo
    window paths have no evidence and none has a replay PASS.
 3. `unresolved_replay_blockers` is computed over 0 register rows (`denominator = register_rows=0`); its 0 is vacuous.
 4. The window-coverage rule has no ancestry condition: a record's bound commit need not be an ancestor of the run
-   revision (five bound commits are off its ancestry); equal bytes make this harmless for the stated rule only.
+   revision (three bound commits are off its ancestry; they carry five evidence entries); equal bytes make this harmless for the stated rule only.
    "Covered" rows keep class UNKNOWN; covered is bookkeeping, not a class or a replay.
 
 ## What the independent verifier decides

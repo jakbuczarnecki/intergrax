@@ -171,3 +171,14 @@ def test_check_mode_exits_nonzero_on_drift(tmp_path, monkeypatch) -> None:
     assert B.main(["--check"]) == 0
     (tmp_path / "CAMPAIGN_C_DOSSIER.md").write_bytes((md + "x\n").encode("utf-8"))
     assert B.main(["--check"]) == 1
+
+
+def test_cosmetic_remarks_of_the_independent_verification_are_settled() -> None:
+    """V2-5 wording, the duplicated aborted-attempt line and the stale TOOL-LIFE-X note; no disposition moves."""
+    text = (DIR / "CAMPAIGN_C_DOSSIER.md").read_text(encoding="utf-8")
+    aborted = [ln for ln in text.splitlines() if ln.startswith("- Aborted attempt of REPLAY_1")]
+    assert len(aborted) == 2 and len(set(aborted)) == 2
+    assert any("harness error" in ln for ln in aborted) and any("refused because the name" in ln for ln in aborted)
+    assert "S5-31 part 2" not in text
+    assert '"review NOT ACCEPTED (D-1)" is stale' in text
+    assert "**NOT MET (literal).** 0 of 2 findings have every part dispositioned." in text

@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -19,10 +20,7 @@ from intergrax.contracts.execution_identity import (
     peek_active_execution_identity,
     reset_active_execution_identity,
 )
-from intergrax.distributed.contracts.kv_store import DistributedKVStore
-from intergrax.integrations._shared.in_memory_document_store import (
-    InMemoryDocumentStore,
-)
+from intergrax.distributed.providers.sqlite_kv_store import SqliteDistributedKVStore
 from intergrax.runtime.execution.attempt_lifecycle import (
     AttemptLifecycleService,
     InMemoryAttemptLifecycleStore,
@@ -49,49 +47,14 @@ from intergrax.runtime.task.task import Task
 from testing_support.runtime_event_metric_scope_for_tests import (
     open_runtime_event_metric_scope_for_tests,
 )
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
 
 
 def _strict_context_manager() -> ContextManager:
     """Context manager with engine and adapter doubles: a production_mode loop requires both (FC-1 Part C2)."""
     return ContextManager(context_engine=MagicMock(), llm_adapter=MagicMock())
-
-
-class _KvStore(DistributedKVStore):
-    def __init__(self) -> None:
-        self._data: dict[tuple[str, str], bytes] = {}
-
-    def get(self, tenant_id: str, key: str) -> bytes | None:
-        return self._data.get((tenant_id, key))
-
-    def set(
-        self,
-        tenant_id: str,
-        key: str,
-        value: bytes,
-        *,
-        ttl_seconds: int | None = None,
-    ) -> None:
-        self._data[(tenant_id, key)] = value
-
-    def delete(self, tenant_id: str, key: str) -> None:
-        self._data.pop((tenant_id, key), None)
-
-    def compare_and_set(
-        self,
-        tenant_id: str,
-        key: str,
-        expected: bytes | None,
-        new_value: bytes,
-        *,
-        ttl_seconds: int | None = None,
-    ) -> bool:
-        current = self.get(tenant_id, key)
-        if expected is None and current is not None:
-            return False
-        if expected is not None and current != expected:
-            return False
-        self.set(tenant_id, key, new_value, ttl_seconds=ttl_seconds)
-        return True
 
 
 def _build_runner(
@@ -158,8 +121,8 @@ def test_composition_allows_dev_retry_with_in_memory_store() -> None:
 
 
 @pytest.mark.unit
-def test_composition_allows_production_retry_with_kv_store() -> None:
-    store = wire_attempt_lifecycle_store(kv_store=_KvStore())
+def test_composition_allows_production_retry_with_kv_store(tmp_path: Path) -> None:
+    store = wire_attempt_lifecycle_store(kv_store=SqliteDistributedKVStore(tmp_path / "attempt_kv.db"))
     loop = NexusLoop(
         AgentRegistry(),
         production_mode=True,
@@ -176,7 +139,7 @@ def test_composition_allows_production_retry_with_kv_store() -> None:
 
 @pytest.mark.unit
 def test_composition_allows_production_retry_with_document_store() -> None:
-    store = wire_attempt_lifecycle_store(document_store=InMemoryDocumentStore())
+    store = wire_attempt_lifecycle_store(document_store=ProcessRestartQualificationDocumentStore())
     loop = NexusLoop(
         AgentRegistry(),
         production_mode=True,

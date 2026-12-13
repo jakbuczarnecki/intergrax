@@ -24,6 +24,8 @@ RED: 7 new unit tests use a fake connection whose `cancel()` only records the re
 - A cancel that arrives after the last row but before return wins: the fetch ends with `QueryCanceled`, the result is discarded.
 - Transactions are unchanged: an adapter-owned `READ ONLY` transaction is rolled back on cancel; a caller-owned transaction is neither committed nor rolled back. The connection is reusable afterwards (tested).
 
+Transaction state after `QueryCanceled` (TLX-C-F2, remark F2 of the independent verdict; producer statement, not a verdict): a caller must not assume the transaction state after `QueryCanceled`. Checked against `adapter.py` (`_raise_if_cancel_requested` raises the error from the row iterator; `conn.cancel()` is the separate server signal): when the flag raises it between two `FETCH` statements, the server saw no error and a caller-owned transaction stays usable; when the server cancels a running statement, a caller-owned transaction is aborted on the server and needs a rollback by its owner. Both outcomes surface as the same `psycopg.errors.QueryCanceled`, so the type does not tell which one happened. The adapter neither commits nor rolls back caller-owned state in either case; the caller owner decides, for example by rolling back.
+
 Residual limit: `conn.cancel()` is a signal sent through a separate connection. A server-side signal sent for a fetch that was already ending cannot be recalled, so in theory it could reach a statement that follows. The lock only guarantees it is not issued after the fetch ended. Not observed in any run below.
 
 ## Runs

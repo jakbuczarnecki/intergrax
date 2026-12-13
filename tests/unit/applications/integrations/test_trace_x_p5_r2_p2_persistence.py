@@ -41,6 +41,7 @@ from intergrax.contracts.execution_integration_configuration_provenance import (
     IntegrationConfigurationSubject,
 )
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
+from intergrax.distributed.providers.sqlite_kv_store import SqliteDistributedKVStore
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.contracts.document_store import (
     ConditionalDocumentStore,
@@ -789,11 +790,11 @@ def test_document_provenance_corrupt_record_on_later_page_fail_closed() -> None:
         store.read_all(tenant_id="tenant-a", execution_id=_EXEC)
 
 
-def test_wire_opportunity_store_requires_explicit_payload_codecs() -> None:
+def test_wire_opportunity_store_requires_explicit_payload_codecs(tmp_path: Path) -> None:
     with pytest.raises(TypeError):
         wire_existing_capability_configuration_opportunity_store(kv_store=InMemoryKVStore())
     wired = wire_existing_capability_configuration_opportunity_store(
         payload_codecs=_test_codecs(),
-        kv_store=InMemoryKVStore(),
+        kv_store=SqliteDistributedKVStore(tmp_path / "opportunity_kv.db"),
     )
     assert wired.is_durable is True

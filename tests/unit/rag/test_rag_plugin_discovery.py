@@ -5,13 +5,13 @@ from collections.abc import Sequence
 
 import numpy as np
 import pytest
-
-from intergrax.knowledge.contracts import KnowledgeDocument
+from intergrax.core.plugins.discovery import reset_entry_point_spec_cache_for_tests
 from intergrax.integrations.providers.vector_store.inmemory.rag_store import (
     InMemoryVectorStore,
 )
-from intergrax.core.plugins.discovery import reset_entry_point_spec_cache_for_tests
+from intergrax.knowledge.contracts import KnowledgeDocument
 from intergrax.rag.bootstrap.entry_point_load import register_rag_chunker_entry_points
+from intergrax.rag.document_splitters.bootstrap import default_chunking_engine
 from intergrax.rag.document_splitters.bootstrap.default_chunking_engine import (
     create_default_document_splitter,
 )
@@ -31,18 +31,6 @@ from intergrax.rag.embedding.contracts.base_embedding_manager import (
 from intergrax.rag.embedding.contracts.embedding_result import EmbeddingResult
 from intergrax.rag.ingest.ingest_pipeline import IngestPipeline, IngestRequest
 from intergrax.rag.profiles.rag_profile import RagProfile
-from intergrax.rag.retrieval.retrieval_request import RetrievalRequest
-from intergrax.rag.retrieval.retrieval_service import RetrievalService
-from intergrax.rag.retrievers.bootstrap.retriever_bootstrap import (
-    create_default_retriever_manager,
-)
-from intergrax.rag.retrievers.contracts.base_retriever import (
-    BaseRetriever,
-    BaseRetrieverPlugin,
-    RetrievalHit,
-    RetrieverQuery,
-)
-from intergrax.rag.retrievers.registry.retriever_registry import RetrieverRegistry
 from intergrax.rag.rerankers.bootstrap.reranker_bootstrap import (
     create_default_reranker_engine,
 )
@@ -56,6 +44,18 @@ from intergrax.rag.rerankers.contracts.reranker_types import (
 )
 from intergrax.rag.rerankers.re_ranker_manager import ReRankerManager
 from intergrax.rag.rerankers.registry.reranker_registry import RerankerRegistry
+from intergrax.rag.retrieval.retrieval_request import RetrievalRequest
+from intergrax.rag.retrieval.retrieval_service import RetrievalService
+from intergrax.rag.retrievers.bootstrap.retriever_bootstrap import (
+    create_default_retriever_manager,
+)
+from intergrax.rag.retrievers.contracts.base_retriever import (
+    BaseRetriever,
+    BaseRetrieverPlugin,
+    RetrievalHit,
+    RetrieverQuery,
+)
+from intergrax.rag.retrievers.registry.retriever_registry import RetrieverRegistry
 from intergrax.rag.vectorstore.contracts.native_vectorstore import VectorStoreScope
 from intergrax.rag.vectorstore.vectorstore_manager import VectorstoreManager
 
@@ -155,10 +155,7 @@ class _ExternalLoader:
 class _OfflineEmbeddingManager(BaseEmbeddingManager):
     def embed_texts(self, texts: Sequence[str]) -> np.ndarray:
         return np.asarray(
-            [
-                [float("external" in text), float("plugin" in text)]
-                for text in texts
-            ],
+            [[float("external" in text), float("plugin" in text)] for text in texts],
             dtype=np.float32,
         )
 
@@ -174,6 +171,21 @@ class _OfflineEmbeddingManager(BaseEmbeddingManager):
             documents=documents_tuple,
             embeddings=self.embed_texts([doc.content for doc in documents_tuple]),
         )
+
+
+@pytest.fixture(autouse=True)
+def _offline_default_embedding_manager(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep the default chunking bootstrap off the environment-selected embedding provider.
+
+    ``create_default_chunking_engine`` builds a semantic strategy around the default
+    embedding manager, which requires ``INTERGRAX_EMBEDDING_PROVIDER``. These tests
+    exercise chunker plugin discovery, so the semantic strategy gets the offline fake.
+    """
+    monkeypatch.setattr(
+        default_chunking_engine,
+        "create_default_embedding_manager",
+        _OfflineEmbeddingManager,
+    )
 
 
 class _ConflictingChunker(_ExternalChunker):
@@ -367,9 +379,7 @@ def test_external_chunker_entry_point_flows_through_ingest_and_retrieval(
     source = tmp_path / "plugin.txt"
     source.write_text("plugin fixture", encoding="utf-8")
     pipeline = IngestPipeline(
-        loader=_ExternalLoader(
-            _source("doc-plugin-ingest", namespace=scope.namespace)
-        ),
+        loader=_ExternalLoader(_source("doc-plugin-ingest", namespace=scope.namespace)),
         splitter=splitter,
         embedding_manager=embedding_manager,
         vectorstore=vectorstore,
@@ -502,10 +512,7 @@ def test_external_reranker_entry_point_uses_retrieval_service(
     assert result.trace.rerank_enabled is True
     assert result.chunks[0].score == pytest.approx(0.99)
     assert _ExternalRerankerPlugin.received_embedding_manager is embedding_manager
-    assert (
-        reranker_registry.get("external_reranker").embedding_manager
-        is embedding_manager
-    )
+    assert reranker_registry.get("external_reranker").embedding_manager is embedding_manager
 
 
 def test_rag_entry_point_discovery_is_opt_in(
