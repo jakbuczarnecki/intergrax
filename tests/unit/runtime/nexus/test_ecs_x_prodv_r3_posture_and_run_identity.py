@@ -36,6 +36,7 @@ from intergrax.runtime.long_running.notification import LoggingNotificationAdapt
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
 from intergrax.runtime.nexus import agent_router as agent_router_module
 from intergrax.runtime.nexus.agent_router import AgentRouter
+from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
 from intergrax.runtime.nexus.context import uaep_assemble
 from intergrax.runtime.nexus.context.context_engine import DefaultNexusContextEngine
 from intergrax.runtime.nexus.context.context_manager import ContextManager
@@ -48,6 +49,7 @@ from intergrax.runtime.nexus.planning import task_planner as task_planner_module
 from intergrax.runtime.nexus.planning.task_planner import NexusPlan, PlanStep
 from intergrax.runtime.nexus.retry import retry_engine as retry_engine_module
 from intergrax.runtime.nexus.retry.retry_engine import RetryEngine, RetryPolicy
+from intergrax.runtime.nexus.uaep import UAEPExecutor
 from intergrax.runtime.nexus.uaep import uaep_executor as uaep_executor_module
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import Task, TaskContext, TaskState
@@ -107,11 +109,22 @@ def _loop(registry: AgentRegistry, *, production_mode: bool, **extra: Any) -> Ne
 
 
 def _production_executor(registry: AgentRegistry) -> GraphExecutor:
+    context_manager = _context_manager()
     return GraphExecutor(
         registry,
+        engine=AgentEngine(
+            registry,
+            production_mode=True,
+            uaep_executor=UAEPExecutor(
+                production_mode=True,
+                context_engine=context_manager.context_engine,
+                llm_adapter=context_manager.llm_adapter,
+            ),
+        ),
         router=AgentRouter(registry, production_mode=True),
         retry_engine=RetryEngine(registry, production_mode=True),
         handoff_coordinator=HandoffCoordinator(registry, production_mode=True),
+        context_manager=context_manager,
     )
 
 

@@ -1,7 +1,5 @@
 # © Artur Czarnecki. All rights reserved.
 
-from typing import Any
-
 from intergrax.runtime.nexus.artifacts.models import TraceArtifactRef
 from intergrax.runtime.nexus.tracing.adapters.core_llm_call_recorded import CoreLLMCallRecordedDiagV1
 from intergrax.runtime.nexus.tracing.execution.completion_alignment import CompletionAlignmentDiagV1
@@ -29,7 +27,7 @@ __all__ = [
 ]
 
 
-def __getattr__(name: str) -> Any:
+def __getattr__(name: str) -> type[TraceArtifactRef]:
     """COMPAT-X shim: ``ArtifactRef`` was an alias of ``TraceArtifactRef`` (PDC-D8-R018).
 
     The alias is no longer bound at module level; existing imports keep resolving.
