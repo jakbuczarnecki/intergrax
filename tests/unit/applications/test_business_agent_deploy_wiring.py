@@ -14,21 +14,23 @@ from intergrax.contracts.agent_contract_meta import AgentContract
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 
-def _product_env(*, enabled: bool | None) -> ApplicationEnvironmentProfile:
-    env = ApplicationEnvironmentProfile.product_defaults()
-    extras = {key: value for key, value in (env.host_deployment_profile.model_extra or {}).items()}
-    extras.pop("business_agents_deploy_enabled", None)
-    if enabled is not None:
-        extras["business_agents_deploy_enabled"] = enabled
+def _env_with_flag(env: ApplicationEnvironmentProfile, *, enabled: bool | None) -> ApplicationEnvironmentProfile:
     declared = env.host_deployment_profile.model_dump()
     declared.pop("business_agents_deploy_enabled", None)
-    declared.update(extras)
+    if enabled is not None:
+        declared["business_agents_deploy_enabled"] = enabled
     env.host_deployment_profile = type(env.host_deployment_profile).model_validate(declared)
     return env
 
 
+def _product_env(*, enabled: bool | None) -> ApplicationEnvironmentProfile:
+    return _env_with_flag(ApplicationEnvironmentProfile.product_defaults(), enabled=enabled)
+
+
 def test_a_laboratory_host_never_deploys_business_agents() -> None:
-    wiring = resolve_business_agent_deploy_wiring(ApplicationEnvironmentProfile.lab_defaults(), agent_factories=())
+    wiring = resolve_business_agent_deploy_wiring(
+        _env_with_flag(ApplicationEnvironmentProfile.lab_defaults(), enabled=True), agent_factories=()
+    )
     assert wiring.enabled is False
     assert wiring.report is None
     assert wiring.agent_ids == ()
