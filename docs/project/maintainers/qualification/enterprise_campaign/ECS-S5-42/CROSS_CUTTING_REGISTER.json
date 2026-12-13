@@ -3246,7 +3246,7 @@
       ],
       "group": "campaign_b",
       "id": "B:EQOA-A7-013",
-      "missing": "Close or reword EDER-F-0192 (VERIFICATION_PENDING) and EDER-D-0111 ('await MCP-SERVER-X P8') using the 42-passed run, and state the impact for FRZ-SEC-04 and FRZ-TEN-11. The modules passing does not show they cover every R017 exposure aspect. R4 check (verdict 4 remark R-6): not an edit R4 may make; class: protected path. EDER-F-0192 and EDER-D-0111 live in docs/project/maintainers/qualification/enterprise_debt_register/ (elevated, outside the write scope), and the FRZ-SEC-04 / FRZ-TEN-11 impact statement is a qualification statement. Class: protected path, then qualification status.",
+      "missing": "Close or reword EDER-F-0192 (VERIFICATION_PENDING) and EDER-D-0111 ('await MCP-SERVER-X P8') using the 42-passed run, and state the impact for FRZ-SEC-04 and FRZ-TEN-11. The modules passing does not show they cover every R017 exposure aspect. R4 check (verdict 4 remark R-6): not an edit R4 may make; class: elevated path. EDER-F-0192 and EDER-D-0111 live in docs/project/maintainers/qualification/enterprise_debt_register/ (elevated, outside the write scope), and the FRZ-SEC-04 / FRZ-TEN-11 impact statement is a qualification statement. Class: elevated path (independent review, agent-mergeable; not Operator-reserved) plus a qualification statement.",
       "owner": "PDC-X owner D6 (register owner 'PDC-X D6 / Operator' per the master matrix); the orchestrator role assigns the record work",
       "refs": [],
       "revision": "4148f6b699de83fd2969cce46a72de814e1d4a7c",
