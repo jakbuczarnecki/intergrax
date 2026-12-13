@@ -74,4 +74,7 @@ def verify_critical_action_signature(
     expected = sign_critical_action(secret=secret, payload=payload)
     if expected.payload_digest != signature.payload_digest:
         return False
-    return hmac.compare_digest(expected.signature, signature.signature)
+    return hmac.compare_digest(
+        expected.signature.encode("utf-8", "surrogatepass"),
+        signature.signature.encode("utf-8", "surrogatepass"),
+    )

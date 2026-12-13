@@ -401,8 +401,8 @@ class KnowledgeAdministrationService:
             confirmation_token
             and intent.confirmation_token
             and not hmac.compare_digest(
-                confirmation_token,
-                intent.confirmation_token,
+                confirmation_token.encode("utf-8", "surrogatepass"),
+                intent.confirmation_token.encode("utf-8", "surrogatepass"),
             )
         ):
             return self._error_result(

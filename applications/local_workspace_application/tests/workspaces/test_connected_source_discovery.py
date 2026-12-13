@@ -50,6 +50,7 @@ from local_workspace_application.workspaces.connected_source_models import (
 )
 from local_workspace_application.workspaces.connected_source_opaque_ref_codec import (
     RemoteResourceOpaqueRefCodec,
+    RemoteResourceOpaqueRefCodecError,
 )
 from local_workspace_application.workspaces.knowledge_configuration_models import (
     WorkspaceConnectionAttachment,
@@ -371,3 +372,23 @@ def test_one_integration_instance_reused(discovery_env) -> None:
         integration_kind=IntegrationCategory.CONVERSATION_CHANNEL,
     )
     assert resolved is integration
+
+
+@pytest.mark.parametrize("signature", ["é中", "\ud800"])
+def test_opaque_ref_with_non_ascii_signature_is_refused_with_codec_error(signature: str) -> None:
+    import base64
+    import json
+
+    from local_workspace_application.workspaces.connected_source_opaque_ref_codec import (
+        _ENVELOPE_SCHEMA,
+    )
+
+    codec = RemoteResourceOpaqueRefCodec(signing_key=b"test-signing-key")
+    raw = json.dumps(
+        {"schema": _ENVELOPE_SCHEMA, "payload": {}, "signature": signature},
+        ensure_ascii=True,
+    ).encode("ascii")
+    token = base64.urlsafe_b64encode(raw).decode("ascii")
+    with pytest.raises(RemoteResourceOpaqueRefCodecError) as excinfo:
+        codec._decode_payload(token)
+    assert excinfo.value.error_code == "opaque_ref_signature_invalid"

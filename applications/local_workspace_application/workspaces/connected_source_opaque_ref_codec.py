@@ -256,7 +256,10 @@ class RemoteResourceOpaqueRefCodec:
             raise RemoteResourceOpaqueRefCodecError("opaque_ref_invalid")
         payload_bytes = _canonical_json(payload).encode("utf-8")
         expected = self._sign(payload_bytes)
-        if not hmac.compare_digest(expected, signature):
+        if not hmac.compare_digest(
+            expected.encode("utf-8", "surrogatepass"),
+            signature.encode("utf-8", "surrogatepass"),
+        ):
             raise RemoteResourceOpaqueRefCodecError("opaque_ref_signature_invalid")
         return payload
 
