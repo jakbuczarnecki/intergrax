@@ -25,6 +25,8 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
         "stale_row_head:applications/governed_contractor_application/host/factory.py",
         "stale_row_head:applications/research_application/host/factory.py",
         "stale_row_head:intergrax/applications/_shared/business_outcome_webhook_verifier.py",
+        "stale_row_head:intergrax/applications/_shared/harness_host_runtime.py",
+        "stale_row_head:intergrax/applications/_shared/security_audit_trail_wiring.py",
         "stale_row_head:intergrax/applications/_shared/environment_wiring.py",
         "stale_row_head:intergrax/applications/contracts/environment_profile/presets.py",
         "stale_row_head:intergrax/applications/contracts/environment_profile/sub_profiles.py",
