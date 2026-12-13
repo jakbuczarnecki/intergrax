@@ -360,7 +360,7 @@ def context_posture_reads(tree: ast.AST) -> list[str]:
     hits: list[str] = []
     aliases: set[str] = set()
     for node in ast.walk(tree):
-        value = getattr(node, "value", None)
+        value = node.value if isinstance(node, ast.Assign) else None
         if isinstance(node, ast.Assign) and isinstance(value, ast.Attribute) and value.attr == "runtime_config":
             aliases.update(t.id for t in node.targets if isinstance(t, ast.Name))
     for node in ast.walk(tree):

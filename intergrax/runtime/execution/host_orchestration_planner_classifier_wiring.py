@@ -27,6 +27,7 @@ from intergrax.runtime.nexus.orchestration_capabilities import (
 from intergrax.runtime.nexus.planning.nexus_llm_plan_builder import build_nexus_plan_from_llm
 from intergrax.runtime.nexus.planning.nexus_planner_protocol import NexusTaskPlannerProtocol
 from intergrax.runtime.nexus.planning.task_planner import NexusPlan, TaskPlanner
+from intergrax.runtime.nexus.posture_contract import declared_production_mode
 from intergrax.runtime.nexus.rules_task_classifier import RulesTaskClassifier
 from intergrax.runtime.nexus.task_classifier import ClassifyingTaskClassifier
 from intergrax.runtime.nexus.task_classifier_protocol import NexusTaskClassifierProtocol
@@ -116,7 +117,7 @@ class GraphSpecSeedingPlanner:
 
     @property
     def production_mode(self) -> bool:
-        return getattr(self._inner, "production_mode", None) is True
+        return declared_production_mode(self._inner) is True
 
     def plan(self, task: Task, registry: AgentRegistry) -> NexusPlan:
         graph_spec = self._topology_source.current_graph_topology()
