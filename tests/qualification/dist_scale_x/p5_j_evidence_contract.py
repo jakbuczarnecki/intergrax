@@ -86,12 +86,14 @@ def test_p5_j_reuse_contract_registered(case_id: str) -> None:
 
 def test_p5_j_gap_stale_replay_rejected_by_idempotency_ledger() -> None:
     """A replayed submission after completion reaches the product queue and runs nothing."""
-    from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
     from intergrax.queueing.contracts.task_queue import TaskRequest, TaskStatus
     from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
+    from testing_support.uca6c_process_restart_durable_document_store import (
+        ProcessRestartQualificationDocumentStore,
+    )
     from tests.qualification.dist_scale_x.wl07_backends import build_queue_worker
 
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     queue = DocumentStoreTaskQueue(store)
     effects: list[str] = []
     worker = build_queue_worker(store, task_name="dist_scale_x.p5.j", effects=effects)

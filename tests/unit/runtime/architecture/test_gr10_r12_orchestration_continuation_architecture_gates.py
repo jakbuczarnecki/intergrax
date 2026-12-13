@@ -75,7 +75,7 @@ from testing_support.nexus_host_task_execution import (
     build_certified_internal_test_host_task_execution,
 )
 from testing_support.nexus_loop_from_environment import build_nexus_loop_from_environment
-from tests.unit.runtime.background_execution.reentry_admission_doubles import InMemoryKVStore
+from tests.unit.runtime.background_execution.reentry_admission_doubles import durable_default_kv_store
 
 
 def _strict_context_manager() -> ContextManager:
@@ -488,7 +488,7 @@ def test_gr10_r12_r1_custom_non_durable_provider_rejected() -> None:
 
 
 def test_gr10_r12_r1_strict_factory_fails_without_durable_store() -> None:
-    attempt_store = wire_attempt_lifecycle_store(kv_store=InMemoryKVStore())
+    attempt_store = wire_attempt_lifecycle_store(kv_store=durable_default_kv_store())
     with pytest.raises(ExecutionContinuationError) as exc:
         build_nexus_loop_from_environment(
             AgentRegistry(),
@@ -504,7 +504,7 @@ def test_gr10_r12_r1_strict_factory_fails_without_durable_store() -> None:
 
 def test_gr10_r12_r1_strict_factory_accepts_durable_store() -> None:
     store = _empty_durable_store()
-    attempt_store = wire_attempt_lifecycle_store(kv_store=InMemoryKVStore())
+    attempt_store = wire_attempt_lifecycle_store(kv_store=durable_default_kv_store())
     loop = build_nexus_loop_from_environment(
         AgentRegistry(),
         env=_strict_env(),

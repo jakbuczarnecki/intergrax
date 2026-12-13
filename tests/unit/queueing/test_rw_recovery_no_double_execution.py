@@ -14,7 +14,6 @@ from __future__ import annotations
 import threading
 
 import pytest
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.contracts.document_store import DocumentRecord
 from intergrax.queueing.contracts.task_queue import TaskHandle, TaskRequest, TaskStatus
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
@@ -32,6 +31,9 @@ from intergrax.runtime.observability.document_store_causal_evidence_persistence 
 )
 from intergrax.tools.execution_models import ToolExecutionResult
 from pydantic import BaseModel
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
 
 pytestmark = [pytest.mark.unit]
 
@@ -81,7 +83,7 @@ def _request() -> TaskRequest:
 
 
 def _worker(
-    store: InMemoryDocumentStore, handler: _BlockingHandler
+    store: ProcessRestartQualificationDocumentStore, handler: _BlockingHandler
 ) -> tuple[DocumentStoreTaskWorker, DocumentStoreTaskQueue]:
     queue = DocumentStoreTaskQueue(store)
     registry = TaskExecutionRegistry()
@@ -101,7 +103,7 @@ def _worker(
 
 def test_rw_rec_01_stop_then_start_never_two_consumers() -> None:
     assert _worker_threads() == []
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     handler = _BlockingHandler()
     worker, queue = _worker(store, handler)
     handle = queue.enqueue(_request())
@@ -135,7 +137,7 @@ def test_rw_rec_01_stop_then_start_never_two_consumers() -> None:
     assert handler.calls == 1
 
 
-class _ConcurrentFinishStore(InMemoryDocumentStore):
+class _ConcurrentFinishStore(ProcessRestartQualificationDocumentStore):
     """Completes one task through the queue right after the recovery read of its row."""
 
     def __init__(self) -> None:
@@ -186,7 +188,7 @@ class _SettleFailsQueue(DocumentStoreTaskQueue):
 
 
 def test_rw_rec_01b_in_flight_count_survives_a_failing_settlement() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     queue = _SettleFailsQueue(store)
     registry = TaskExecutionRegistry()
 

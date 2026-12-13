@@ -17,7 +17,6 @@ from intergrax.contracts.execution_identity import (
     mint_run_id,
     mint_task_id,
 )
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.contracts.document_store import DocumentRecord
 from intergrax.queueing.contracts.task_queue import TaskExecutionIdentity, TaskRequest
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
@@ -34,6 +33,9 @@ from intergrax.runtime.observability.document_store_causal_evidence_persistence 
 )
 from intergrax.tools.execution_models import ToolExecutionResult
 from pydantic import BaseModel
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
 
 pytestmark = [pytest.mark.unit]
 
@@ -85,7 +87,7 @@ def test_identity_envelope_validates_canonical_ids_fail_closed() -> None:
 
 
 def test_document_store_enqueue_persists_and_returns_identity_on_claim() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     queue = DocumentStoreTaskQueue(store)
     identity = _identity()
     queue.enqueue(_request(identity))
@@ -97,7 +99,7 @@ def test_document_store_enqueue_persists_and_returns_identity_on_claim() -> None
 
 
 def test_idempotent_enqueue_keeps_the_first_identity() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     queue = DocumentStoreTaskQueue(store)
     first = _identity()
     queue.enqueue(_request(first, idempotency_key="same"))
@@ -107,7 +109,7 @@ def test_idempotent_enqueue_keeps_the_first_identity() -> None:
 
 
 def test_rows_enqueued_before_this_change_read_back_without_identity() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     queue = DocumentStoreTaskQueue(store)
     handle = queue.enqueue(_request(None))
     partition = f"intergrax.task_queue.v1:{TENANT}"
@@ -120,7 +122,7 @@ def test_rows_enqueued_before_this_change_read_back_without_identity() -> None:
 
 
 def test_worker_admits_the_carried_canonical_identity_into_execution() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     queue = DocumentStoreTaskQueue(store)
     seen: list[object] = []
 

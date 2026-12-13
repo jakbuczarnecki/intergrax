@@ -11,7 +11,9 @@ from unittest.mock import patch
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
 
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.serving.workspace_routes import mount_managed_workspace_routes
@@ -31,7 +33,7 @@ class _Executor:
 
 
 def _mount_with_injected_runtime():
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     runtime = build_managed_workspace_sync_runtime(
         document_store=store,
