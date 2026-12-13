@@ -37,6 +37,14 @@ from tests.qualification.roadmap_replay_x._afs_w2_08_p27_prod_delta import (
     AFS_W2_08_P27_PROD_DELTA_BATCHES,
     AFS_W2_08_P27_QUALIFICATION_HEAD,
 )
+from tests.qualification.roadmap_replay_x._afs_w2_08_p32_prod_delta import (
+    AFS_W2_08_P32_PROD_DELTA_BATCHES,
+    AFS_W2_08_P32_QUALIFICATION_HEAD,
+)
+from tests.qualification.roadmap_replay_x._afs_w2_08_p35_prod_delta import (
+    AFS_W2_08_P35_PROD_DELTA_BATCHES,
+    AFS_W2_08_P35_QUALIFICATION_HEAD,
+)
 from tests.qualification.roadmap_replay_x._afs_w2_08_prod_delta import (
     AFS_W2_08_PROD_DELTA_BATCHES,
     AFS_W2_08_QUALIFICATION_HEAD,
@@ -92,6 +100,10 @@ from tests.qualification.roadmap_replay_x._ecs_x_prodv_r2_prod_delta import (
     ECS_X_PRODV_R2_PROD_DELTA_BATCHES,
     ECS_X_PRODV_R2_QUALIFICATION_HEAD,
 )
+from tests.qualification.roadmap_replay_x._ecs_x_prodv_r3_prod_delta import (
+    ECS_X_PRODV_R3_PROD_DELTA_BATCHES,
+    ECS_X_PRODV_R3_QUALIFICATION_HEAD,
+)
 from tests.qualification.roadmap_replay_x._pre_ent_l3_prod_delta import (
     PRE_ENT_L3_PROD_DELTA_BATCHES,
     PRE_ENT_REPLAY_L3_QUALIFICATION_HEAD,
@@ -141,6 +153,9 @@ _ALLOWED_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         AFS_W3_22_DOCTOR_QUALIFICATION_HEAD,
         ECS_X_PRODV_R1_QUALIFICATION_HEAD,
         ECS_X_PRODV_R2_QUALIFICATION_HEAD,
+        ECS_X_PRODV_R3_QUALIFICATION_HEAD,
+        AFS_W2_08_P32_QUALIFICATION_HEAD,
+        AFS_W2_08_P35_QUALIFICATION_HEAD,
     }
 )
 _DUP_X_PIN = "a7d83925b375b5f08eb0f175ced2c17fa026bba9"
@@ -443,6 +458,9 @@ _AFS_W2_08_P27_ROWS = _rows_from_batches(AFS_W2_08_P27_PROD_DELTA_BATCHES, AFS_W
 _AFS_W3_22_DOCTOR_ROWS = _rows_from_batches(AFS_W3_22_DOCTOR_PROD_DELTA_BATCHES, AFS_W3_22_DOCTOR_QUALIFICATION_HEAD)
 _ECS_X_PRODV_R1_ROWS = _rows_from_batches(ECS_X_PRODV_R1_PROD_DELTA_BATCHES, ECS_X_PRODV_R1_QUALIFICATION_HEAD)
 _ECS_X_PRODV_R2_ROWS = _rows_from_batches(ECS_X_PRODV_R2_PROD_DELTA_BATCHES, ECS_X_PRODV_R2_QUALIFICATION_HEAD)
+_ECS_X_PRODV_R3_ROWS = _rows_from_batches(ECS_X_PRODV_R3_PROD_DELTA_BATCHES, ECS_X_PRODV_R3_QUALIFICATION_HEAD)
+_AFS_W2_08_P32_ROWS = _rows_from_batches(AFS_W2_08_P32_PROD_DELTA_BATCHES, AFS_W2_08_P32_QUALIFICATION_HEAD)
+_AFS_W2_08_P35_ROWS = _rows_from_batches(AFS_W2_08_P35_PROD_DELTA_BATCHES, AFS_W2_08_P35_QUALIFICATION_HEAD)
 
 REPLAY_X_L2_SCOPED_PROD_DELTA: Final[tuple[ProdDeltaDisposition, ...]] = (
     _CTRL_X_L2,
@@ -469,6 +487,9 @@ REPLAY_X_L2_SCOPED_PROD_DELTA: Final[tuple[ProdDeltaDisposition, ...]] = (
     *_AFS_W3_22_DOCTOR_ROWS,
     *_ECS_X_PRODV_R1_ROWS,
     *_ECS_X_PRODV_R2_ROWS,
+    *_ECS_X_PRODV_R3_ROWS,
+    *_AFS_W2_08_P32_ROWS,
+    *_AFS_W2_08_P35_ROWS,
 )
 
 REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS: Final[frozenset[str]] = frozenset(
