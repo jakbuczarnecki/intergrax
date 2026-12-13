@@ -98,10 +98,9 @@ Pending.
 
 ## Lifecycle state
 
-in_progress
+closed
 
-Blocked: `T-IGX-150-A` is not merged (PLAN_T-IGX-079-E A1.2). The former `plan_pending` value referred to the
-Amendment 01 digest approval, which M-005 makes unnecessary (U-03). No closure, G6 or IIAC PASS is claimed.
+Closed under OD-II-W0-05-G6-CLOSURE-01 (2026-12-13), record [II-W0-05_OPERATOR_G6_CLOSURE_DECISION.md](../../docs/project/maintainers/qualification/intelligence_x/w0/II-W0-05_OPERATOR_G6_CLOSURE_DECISION.md). II-W0-05 is closed within its documentary scope on candidate `C` `d343d34baea7ba323dce3abffc2e012abad29cac`; formal G6 is the independent audit `II-W0-05_G6_INDEPENDENT_AUDIT.md` (CONDITIONAL PASS, record `9caa6f9f65d3b971630a696a3166a761a9a3bfb4`). EXIT-W0 stays incomplete until II-W0-06; no gate opened; `FOUNDATION-ACCEPTED` not claimed.
 
 ## Checkpoint
 

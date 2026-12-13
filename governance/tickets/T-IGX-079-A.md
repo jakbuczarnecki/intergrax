@@ -25,4 +25,6 @@ _(pending: Operator or commissioned delegate; implementing session does not writ
 
 ## Lifecycle state
 
-in_progress
+closed
+
+Closed under OD-II-W0-05-G6-CLOSURE-01 (2026-12-13), record [II-W0-05_OPERATOR_G6_CLOSURE_DECISION.md](../../docs/project/maintainers/qualification/intelligence_x/w0/II-W0-05_OPERATOR_G6_CLOSURE_DECISION.md). Closed by Operator decision 6 together with the II-W0-05 closure; its findings and historical evidence are preserved; the audit found no blocker from candidate `C`.
