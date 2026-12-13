@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, List
+from typing import Any
 
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
 
@@ -21,20 +21,25 @@ class AggregatedExecutionMetrics:
     cost: float
     duration_ms: int
     total_tokens: int
+    # Executions whose cost was never measured (cost None). ``cost`` and ``total_tokens`` sum
+    # only the measured ones, so a nonzero count means they are a lower bound, not the total.
+    unmeasured_executions: int = 0
 
-    def as_llm_usage(self) -> Dict[str, Any]:
+    def as_llm_usage(self) -> dict[str, Any]:
         return {
             "cost": self.cost,
             "total_tokens": self.total_tokens,
             "duration_ms": self.duration_ms,
+            "unmeasured_executions": self.unmeasured_executions,
         }
 
 
 def aggregate_execution_metrics(
-    executions: List[AgentExecutionResult],
+    executions: list[AgentExecutionResult],
 ) -> AggregatedExecutionMetrics:
-    """Sum agent-level cost/tokens; use max duration across parallel-capable runs."""
-    cost = sum(float(execution.cost or 0.0) for execution in executions)
+    """Sum measured agent cost/tokens; count unmeasured ones; max duration across runs."""
+    cost = sum(float(execution.cost) for execution in executions if execution.cost is not None)
+    unmeasured = sum(1 for execution in executions if execution.cost is None)
     total_tokens = int(round(cost))
     duration_ms = 0
     for execution in executions:
@@ -44,4 +49,5 @@ def aggregate_execution_metrics(
         cost=cost,
         duration_ms=duration_ms,
         total_tokens=total_tokens,
+        unmeasured_executions=unmeasured,
     )

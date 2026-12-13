@@ -16,6 +16,11 @@ class FinalResponseComposer:
     def __init__(self, *, merge_strategy: MergeStrategy = MergeStrategy.CONCAT) -> None:
         self._merge_strategy = merge_strategy
 
+    @property
+    def merge_strategy(self) -> MergeStrategy:
+        """Read-only: the strategy this composer applies."""
+        return self._merge_strategy
+
     def compose_summary(self, results: list[AgentExecutionResult]) -> str:
         if not results:
             return ""

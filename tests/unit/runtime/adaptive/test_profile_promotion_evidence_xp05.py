@@ -7,12 +7,13 @@ from __future__ import annotations
 import pytest
 from intergrax.runtime.adaptive.contracts import ProfileVersionStatus as Status
 from intergrax.runtime.adaptive.profile_promotion import (
-    ProfileEvidenceItem as Item,
-)
-from intergrax.runtime.adaptive.profile_promotion import (
+    _MISSING_REASON,
     ProfilePromotionEvidenceBundle,
     evaluate_profile_promotion,
     mandatory_evidence_for_stage,
+)
+from intergrax.runtime.adaptive.profile_promotion import (
+    ProfileEvidenceItem as Item,
 )
 from intergrax.runtime.adaptive.profile_promotion import (
     ProfilePromotionStage as Stage,
@@ -79,7 +80,7 @@ def test_missing_any_one_mandatory_item_is_refused(stage: Stage, item: Item) -> 
 def test_blank_references_never_pass(stage: Stage) -> None:
     decision = evaluate_profile_promotion(_bundle(stage, blank=True))
     assert decision.approved is False
-    assert len(decision.reasons) == len(mandatory_evidence_for_stage(stage))
+    assert decision.reasons == [_MISSING_REASON[item] for item in mandatory_evidence_for_stage(stage)]
 
 
 def test_earlier_stage_evidence_does_not_satisfy_later_stage() -> None:

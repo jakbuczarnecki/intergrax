@@ -156,7 +156,12 @@ PRODUCTION_COMPOSITION_SITE_REGISTRY: Final[tuple[RegisteredProductionCompositio
     RegisteredProductionCompositionSite(
         path="intergrax/runtime/nexus/agents/catalog_declarative_invoker.py",
         site_kind=ProductionCompositionSiteKind.RUNTIME_CONFIG_LLM_ADAPTER_KW,
-        line_number=111,
+        # Anchored on the symbol and the call, not on a bare line.
+        line_number=anchored_call_line(
+            "intergrax/runtime/nexus/agents/catalog_declarative_invoker.py",
+            "CatalogDeclarativeToolInvoker._runtime_state",
+            "RuntimeConfig",
+        ),
         classification=ProductionCompositionSiteClassification.DEVELOPMENT_LAB_OR_NON_STRICT_RUNTIME,
         composition_anchor="catalog dispatch LLM stub RuntimeConfig",
         inference_executor_supplied=False,
