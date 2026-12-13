@@ -377,6 +377,18 @@ class UAEPExecutor:
                 config=runtime_context.config,
                 session_manager=runtime_context.session_manager,
             )
+            if self._production_mode and (self._context_engine is None or self._llm_adapter is None):
+                _missing = [
+                    name
+                    for name, value in (
+                        ("context_engine", self._context_engine),
+                        ("llm_adapter", self._llm_adapter),
+                    )
+                    if value is None
+                ]
+                raise UAEPBlockedError(
+                    "production_mode requires canonical context assembly; missing: " + ", ".join(_missing),
+                )
             if self._context_engine is not None and self._llm_adapter is not None:
                 from intergrax.llm.messages import (
                     STRUCTURED_MODEL_INPUT_REQUIRED_REASON,
