@@ -25,7 +25,6 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
         "stale_row_head:intergrax/applications/_shared/business_outcome_webhook_verifier.py",
         "stale_row_head:intergrax/queueing/providers/document_store/colocated_worker.py",
         "stale_row_head:intergrax/runtime/execution/host_orchestration_planner_classifier_wiring.py",
-        "stale_row_head:intergrax/runtime/nexus/execution/graph_executor.py",
         "stale_row_head:intergrax/runtime/nexus/nexus_loop.py",
         "stale_row_head:intergrax/runtime/nexus/uaep/uaep_executor.py",
     }
