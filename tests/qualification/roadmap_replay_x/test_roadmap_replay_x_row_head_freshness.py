@@ -18,18 +18,16 @@ from tests.qualification.roadmap_replay_x._prod_delta_disposition import ProdDel
 _PATH = "intergrax/runtime/mod.py"
 
 # Violations the gate reports today at this revision. AFS-W2-08-P46 rowed every pending path except two that
-# cannot take a truthful row without changing another check:
-# - intergrax/runtime/execution/lab_reference_agent_runtime.py is an EC03 settled residual path;
-#   scoped_prod_delta_disposition_violations pins its row to EC03_RESIDUAL_SETTLEMENT_HEAD (4cc2afcb9), which does
-#   not contain its latest change (#1808, import hygiene only).
-# - intergrax/applications/contracts/environment_profile/presets.py is an EC03 accepted path; every row of such a
-#   path must carry the EC03 `witness=PASS` and EC04-DELTA-02 markers (test_ec03_prod_delta_disposition), which a
-#   row for #1788 cannot claim without an EC03 replay run.
-# Both entries stay until their owners re-settle those pins. The gate stays exact: any other violation, or a path
-# changed without a row, is red.
+# cannot take a truthful row without changing another check; each entry carries its reason.
+# The gate stays exact: any other violation, or a path changed without a row, is red.
 KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
     {
+        # EC03 accepted path: every row of such a path must carry the EC03 `witness=PASS` and EC04-DELTA-02 markers
+        # (test_ec03_prod_delta_disposition), which a row for #1788 (intentional removal of profile defaults that no
+        # host consumes) cannot claim without an EC03 replay run. Stays until its owner re-settles the EC03 pin.
         "stale_row_head:intergrax/applications/contracts/environment_profile/presets.py",
+        # EC03 settled residual path: its row is pinned to EC03_RESIDUAL_SETTLEMENT_HEAD (4cc2afcb9), which does not
+        # contain its latest change (#1808, import hygiene only); a row at a newer head is refused by that pin.
         "stale_row_head:intergrax/runtime/execution/lab_reference_agent_runtime.py",
     }
 )

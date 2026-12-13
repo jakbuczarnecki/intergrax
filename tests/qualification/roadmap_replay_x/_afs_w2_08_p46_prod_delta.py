@@ -17,6 +17,9 @@ _H_WEBHOOK_REVERT: Final[str] = "ac91518e171c034e433ffca8f1b9267cd5ffacb3"  # AF
 _H_1780: Final[str] = "3b0c8e485c3ac45c9a769dd50909c6279a59773d"  # AFS-W3-23-P3 (#1780)
 _H_1781: Final[str] = "09cba1adbc75487e949cc7409d77c2c6abc8137b"  # AFS-W3-23-P2 (#1781)
 _H_1788: Final[str] = "9fbd1768dbe4b43e6ec266d162711e43dce62612"  # AFS-W3-23-P4 (#1788)
+_H_1809: Final[str] = "74d5e8e7c0bce3aaff5c2d3eacdb81af27535e9d"  # AFS-W2-03-P13 (#1809)
+_H_1811: Final[str] = "65338a36bdff5943dd4535dfab10ea2a8efa6eb0"  # ECS-X-PRODV-R5 (#1811)
+_H_1812: Final[str] = "beb52a902a8dec69775102a8abfc4d94420d682d"  # AFS-W2-08-P42 (#1812)
 _H_1789: Final[str] = "b2d31edc1c5454746ed4e590c2daa01cdfff3cc2"  # AHS-XP-02 (#1789)
 _H_1790: Final[str] = "12cadfc31074eae22e15a121565c881911f848fb"  # AHS-XP-05 (#1790)
 _H_1792: Final[str] = "78197ad3d14ad013e65c6a6f536440f5bc3f46b2"  # AHS-XP-01 (#1792)
@@ -33,6 +36,9 @@ AFS_W2_08_P46_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         _H_1780,
         _H_1781,
         _H_1788,
+        _H_1809,
+        _H_1811,
+        _H_1812,
         _H_1789,
         _H_1790,
         _H_1792,
@@ -130,7 +136,8 @@ AFS_W2_08_P46_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
     (
         _H_1788,
         "intergrax/applications/contracts/environment_profile/sub_profiles.py",
-        "AFS-W3-23-P4 #1788: HostDeploymentProfile no longer declares the product field "
+        "AFS-W3-23-P4 #1788 (part of the intentional removal of values no host consumes): "
+        "HostDeploymentProfile no longer declares the product field "
         "business_agents_deploy_enabled; it rides on the extra-allowed profile as a product-owned flat scalar "
         "(BusinessAgentDeployment); the key keeps its name and its absent value still means disabled",
         _EV_1788,
@@ -152,7 +159,10 @@ AFS_W2_08_P46_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
     (
         _H_1788,
         "intergrax/applications/_shared/unconsumed_profile_value_admission.py",
-        "AFS-W3-23-P4 #1788: new admission; on a fail-closed composition a profile that asks for delegated "
+        "AFS-W3-23-P4 #1788: new admission and an intentional removal of values no host consumes "
+        "(the product defaults no longer declare delegated invocation correlation durability REQUIRED "
+        "or tenant fairness quotas, and the harness defaults state durability "
+        "DISABLED); on a fail-closed composition a profile that asks for delegated "
         "invocation correlation durability, tenant fairness quotas or a business outcome webhook, none of which a "
         "production host consumes, is refused with a typed error naming the field; neutral values and the "
         "laboratory posture stay valid",
@@ -454,5 +464,83 @@ AFS_W2_08_P46_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "intergrax/runtime/execution/worker_qualified_capability_execution_async_adapter.py",
         _P41_NOTE,
         _EV_P41,
+    ),
+    # --- AFS-W2-03-P13 (#1809): durable security audit trail in the product host ---
+    (
+        _H_1809,
+        "intergrax/applications/_shared/security_audit_trail_wiring.py",
+        "AFS-W2-03-P13 #1809 (EDER-D-0135): resolve_security_audit_trail_wiring takes the host tenant_id and writes "
+        "its two bootstrap entries under it (falling back to env.profile_id), so the per-tenant hash chain "
+        "continues across restarts under the host tenant; the docstring states that regions are in-process "
+        "bookkeeping over one evidence trail and not multi-region durability; the wiring itself is unchanged",
+        "tests/unit/applications/test_harness_task_control_wiring.py",
+    ),
+    (
+        _H_1809,
+        "intergrax/applications/_shared/harness_host_runtime.py",
+        "AFS-W2-03-P13 #1809 (EDER-D-0135): the host composes the durable security audit trail the profile declares "
+        "through resolve_security_audit_trail_wiring, with the same audit evidence persistence as the governance "
+        "boundary (now a local value instead of an inline expression), and exposes it as security_audit_trail "
+        "(None for a lab host or a disabled flag); the persistence selection is unchanged",
+        "tests/unit/applications/test_harness_task_control_wiring.py",
+    ),
+    # --- ECS-X-PRODV-R5 (#1811): graph executor posture covers engine, UAEP executor and context manager ---
+    (
+        _H_1811,
+        "intergrax/runtime/nexus/posture_contract.py",
+        "ECS-X-PRODV-R5 #1811: new posture_gaps(router, roles) names the router and every role whose collaborator "
+        "does not declare production_mode is True; effective_posture is now `not posture_gaps(...)` with the same "
+        "verdicts; require_production_collaborator adds the collaborator's posture_gaps to its refusal text; "
+        "refusals only gain information",
+        "tests/unit/runtime/nexus/test_ecs_x_prodv_r5_executor_posture_coverage.py",
+    ),
+    (
+        _H_1811,
+        "intergrax/runtime/nexus/execution/graph_executor.py",
+        "ECS-X-PRODV-R5 #1811: the executor posture is no longer the router, retry engine and handoff alone; "
+        "production_mode is true only when posture_gaps is empty, and posture_gaps also covers the agent engine, "
+        "the UAEP executor the engine uses and the context manager, so a production graph executor over a "
+        "non-production collaborator now reports non-production (stricter, never more permissive)",
+        "tests/unit/runtime/nexus/test_ecs_x_prodv_r5_executor_posture_coverage.py",
+    ),
+    (
+        _H_1811,
+        "intergrax/runtime/nexus/agents/agent_engine.py",
+        "ECS-X-PRODV-R5 #1811: AgentEngine exposes the posture it was built with as a production_mode property "
+        "(declared posture for the graph executor); the constructor guard on the UAEP executor is unchanged",
+        "tests/unit/runtime/nexus/test_ecs_x_prodv_r5_executor_posture_coverage.py",
+    ),
+    (
+        _H_1811,
+        "intergrax/runtime/nexus/context/context_manager.py",
+        "ECS-X-PRODV-R5 #1811: the context manager declares production_mode as true only with both a context engine "
+        "and an LLM adapter (the canonical assembly path); without them it assembles the lab way and declares "
+        "non-production; assembly itself is unchanged",
+        "tests/unit/runtime/nexus/test_ecs_x_prodv_r5_executor_posture_coverage.py",
+    ),
+    # --- AFS-W2-08-P42 (#1812): pre-existing reds fixed at their causes ---
+    (
+        _H_1812,
+        "intergrax/applications/_shared/profile_resolution/execution_admission.py",
+        "AFS-W2-08-P42 #1812: on a checkpoint resume that rotated the root ExecutionId and has no pin of its own, "
+        "the effective profile revision pinned for the predecessor root is pinned again for the new root, so the "
+        "new segment stays on the predecessor's revision and not the current host revision; with no predecessor "
+        "pin the behavior is unchanged; the rest is import order",
+        "tests/unit/applications/test_effective_profile_revision_adoption.py",
+    ),
+    (
+        _H_1812,
+        "intergrax/runtime/resilience/dependency_attempt_execution_boundary.py",
+        "AFS-W2-08-P42 #1812: under the registry lock a shutdown that won the race is re-checked and the attempt is "
+        "refused with DependencyAttemptExecutionBoundaryClosedError, so no attempt is admitted into a closing "
+        "boundary; the open path is unchanged",
+        "tests/unit/runtime/resilience/test_dependency_attempt_execution_boundary.py",
+    ),
+    (
+        _H_1812,
+        "applications/poc_template_application/host/factory.py",
+        "AFS-W2-08-P42 #1812: the factory bootstraps the application integration catalog with the full preset "
+        "before composing the host; nothing else changes",
+        "tests/unit/applications/test_harness_task_control_wiring.py",
     ),
 )
