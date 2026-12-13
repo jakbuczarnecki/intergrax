@@ -63,10 +63,20 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
         # AFS-W2-03-P15: checkpoint stores declare survives_process_restart; its ledger row is owned by AFS-W2-08-P53.
         "stale_row_head:intergrax/runtime/long_running/postgresql_task_checkpoint_store.py",
         "stale_row_head:intergrax/runtime/long_running/store.py",
+        # AFS-W2-03-P22: LKW development in-memory opt-out for background admission; ledger rows are owned by
+        # AFS-W2-08-P53.
+        "stale_row_head:applications/local_workspace_application/host/host_runtime_composition.py",
+        "stale_row_head:applications/local_workspace_application/serving/workspace_routes.py",
+        "stale_row_head:applications/local_workspace_application/workspaces/document_store_factory.py",
     }
 )
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
     {
+        # AFS-W2-03-P22: LKW development in-memory opt-out for background admission, no row (owner AFS-W2-08-P53).
+        "applications/local_workspace_application/tests/host/test_deployment_operations.py",
+        "applications/local_workspace_application/tests/host/test_lkw_development_in_memory_admission.py",
+        "applications/local_workspace_application/workspaces/sync_runtime.py",
+        "intergrax/runtime/background_execution/admission_wiring.py",
         "intergrax/distributed/providers/redis_idempotency_store.py",
         # AFS-W2-03-P15: injected-backend store durability derivation, no row (owner AFS-W2-08-P53).
         "intergrax/applications/_shared/integrations/persistence.py",
