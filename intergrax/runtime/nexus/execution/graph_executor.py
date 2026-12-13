@@ -295,6 +295,11 @@ class GraphExecutor:
         self._runtime_diagnostic_trace_port: RuntimeDiagnosticTracePort | None = None
 
     @property
+    def max_parallel_nodes(self) -> int | None:
+        """Read-only: the parallel node limit this scheduler applies (None: engine default)."""
+        return self._max_parallel_nodes
+
+    @property
     def production_mode(self) -> bool:
         """Effective posture: true only when ``posture_gaps`` is empty (every role declares production)."""
         return not self.posture_gaps

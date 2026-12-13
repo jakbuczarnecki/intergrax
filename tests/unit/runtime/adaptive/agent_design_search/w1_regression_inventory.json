@@ -1,0 +1,118 @@
+{
+  "schema": "intergrax.w1_regression_inventory.v1",
+  "spec": "AHS-W1-02",
+  "rule": "Families are never narrowed: entries may be added, never removed (OQ-27).",
+  "families": {
+    "adas_unit": {
+      "files": [
+        "tests/unit/runtime/adaptive/agent_design_search/test_adas_w3_selection.py",
+        "tests/unit/runtime/adaptive/agent_design_search/test_adas_w8_consumers.py",
+        "tests/unit/runtime/adaptive/agent_design_search/test_ahs_xp_02_aggregate_accounting.py",
+        "tests/unit/runtime/adaptive/agent_design_search/test_archive.py",
+        "tests/unit/runtime/adaptive/agent_design_search/test_candidate_evaluator.py",
+        "tests/unit/runtime/adaptive/agent_design_search/test_contracts.py",
+        "tests/unit/runtime/adaptive/agent_design_search/test_events.py",
+        "tests/unit/runtime/adaptive/agent_design_search/test_experience.py",
+        "tests/unit/runtime/adaptive/agent_design_search/test_experience_port_integration.py",
+        "tests/unit/runtime/adaptive/agent_design_search/test_experiment_bridge.py",
+        "tests/unit/runtime/adaptive/agent_design_search/test_hooks.py",
+        "tests/unit/runtime/adaptive/agent_design_search/test_search_controller.py",
+        "tests/unit/runtime/adaptive/agent_design_search/test_search_controller_gaps.py",
+        "tests/unit/runtime/adaptive/agent_design_search/test_search_controller_wiring.py",
+        "tests/unit/runtime/adaptive/agent_design_search/test_search_policy.py",
+        "tests/unit/runtime/adaptive/agent_design_search/test_sqlite_aggregate_accounting.py",
+        "tests/unit/runtime/adaptive/agent_design_search/test_sqlite_archive.py",
+        "tests/unit/runtime/adaptive/agent_design_search/test_sqlite_experience_store.py",
+        "tests/unit/runtime/adaptive/agent_design_search/test_static_gate.py",
+        "tests/unit/runtime/adaptive/agent_design_search/test_strategies.py",
+        "tests/unit/runtime/adaptive/agent_design_search/test_w1_audit_witnesses.py",
+        "tests/unit/runtime/adaptive/agent_design_search/test_w1_gap_closure.py",
+        "tests/unit/runtime/adaptive/agent_design_search/test_w2_search.py",
+        "tests/unit/runtime/adaptive/agent_design_search/test_w5_experiment_budget.py",
+        "tests/unit/runtime/adaptive/agent_design_search/test_w5_stopping_and_economics.py",
+        "tests/unit/runtime/adaptive/agent_design_search/test_w6_gap_closure.py",
+        "tests/unit/runtime/adaptive/agent_design_search/test_w6_legacy_data.py",
+        "tests/unit/runtime/adaptive/agent_design_search/test_w6_promotion.py"
+      ]
+    },
+    "adas_integration": {
+      "files": [
+        "tests/integration/runtime/adaptive/agent_design_search/test_ahs_xp_02_production_accounting.py",
+        "tests/integration/runtime/adaptive/agent_design_search/test_default_production_composition.py",
+        "tests/integration/runtime/adaptive/agent_design_search/test_minimum_adaptive_loop.py",
+        "tests/integration/runtime/adaptive/agent_design_search/test_production_execution_path.py",
+        "tests/integration/runtime/adaptive/agent_design_search/test_w1_section_530_witnesses.py"
+      ]
+    },
+    "adaptive_runtime": {
+      "files": [
+        "tests/acceptance/adaptive/test_observe_recommend_e2e.py",
+        "tests/integration/runtime/adaptive/test_adaptive_shadow_run.py",
+        "tests/integration/runtime/adaptive/test_nexus_adaptive_signal.py",
+        "tests/unit/applications/test_adaptive_feature_flag_gate.py",
+        "tests/unit/applications/test_adaptive_orchestration_merge_strategy.py",
+        "tests/unit/debug/test_adaptive_debug_router.py",
+        "tests/unit/runtime/adaptive/test_adaptation_engine_wave2.py",
+        "tests/unit/runtime/adaptive/test_adaptation_executor_promotion_authority.py",
+        "tests/unit/runtime/adaptive/test_adaptive_apply_wave4.py",
+        "tests/unit/runtime/adaptive/test_adaptive_contracts.py",
+        "tests/unit/runtime/adaptive/test_afs_w3_18_ahi_approval_tenant.py",
+        "tests/unit/runtime/adaptive/test_ahi_control_plane_governance.py",
+        "tests/unit/runtime/adaptive/test_package_imports.py",
+        "tests/unit/runtime/adaptive/test_phase_w_adapt_report.py",
+        "tests/unit/runtime/adaptive/test_process_pattern_wave6.py",
+        "tests/unit/runtime/adaptive/test_profile_mutation_store_rollback_errors.py",
+        "tests/unit/runtime/adaptive/test_profile_promotion_evidence_xp05.py",
+        "tests/unit/runtime/adaptive/test_profile_version_wave3.py",
+        "tests/unit/runtime/adaptive/test_promotion_authority_decision.py",
+        "tests/unit/runtime/adaptive/test_signal_collector.py",
+        "tests/unit/runtime/adaptive/test_signal_store.py",
+        "tests/unit/runtime/adaptive/test_utility.py",
+        "tests/unit/runtime/adaptive/test_verification_loop_wave5.py",
+        "tests/unit/runtime/architecture/test_adaptive_governance.py",
+        "tests/unit/runtime/nexus/tools/test_adaptive_tool_mode_resolver.py"
+      ]
+    },
+    "experiments": {
+      "files": [
+        "tests/unit/debug/test_experiment_api.py",
+        "tests/unit/debug/test_experiment_cli.py",
+        "tests/unit/debug/test_experiment_persistence_api.py",
+        "tests/unit/experiments/test_experiment_persistence_port.py",
+        "tests/unit/experiments/test_experiment_store.py",
+        "tests/unit/experiments/test_experiment_workflow.py",
+        "tests/unit/experiments/test_wf_experiment_store_tenant.py"
+      ]
+    },
+    "evaluation": {
+      "files": [
+        "tests/integration/eval/test_nexus_eval_runner.py",
+        "tests/unit/eval/test_eval_report_renderer.py",
+        "tests/unit/eval/test_eval_runner.py",
+        "tests/unit/eval/test_nexus_eval_runner_semantic.py"
+      ]
+    },
+    "execution_budget": {
+      "files": [
+        "tests/unit/applications/test_budget_enforcement_conformance.py",
+        "tests/unit/runtime/architecture/test_ue_8b1_budget_architecture_gate.py",
+        "tests/unit/runtime/architecture/test_ue_8b1_budget_policy_composition.py",
+        "tests/unit/runtime/architecture/test_ue_8b2_budget_consumption_gate.py",
+        "tests/unit/runtime/execution/budget/test_ahs_xp_02_price_table_and_durable_owner.py",
+        "tests/unit/runtime/execution/budget/test_child_execution_budget.py",
+        "tests/unit/runtime/execution/budget/test_execution_budget_allocation_policy_registry.py",
+        "tests/unit/runtime/execution/budget/test_execution_budget_ledger.py",
+        "tests/unit/runtime/execution/budget/test_execution_budget_ledger_concurrency.py",
+        "tests/unit/runtime/execution/budget/test_ue_11c_budget_execution_identity_mismatch.py",
+        "tests/unit/runtime/execution/budget/test_ue_8b1r1_ledger_lifecycle.py",
+        "tests/unit/runtime/execution/budget/test_ue_8b1r1_shared_under_reserved.py",
+        "tests/unit/runtime/execution/budget/test_ue_8b1r2_preserve_run_budget_through_nexus_entry.py",
+        "tests/unit/runtime/execution/budget/test_ue_8b2_runtime_consumption.py",
+        "tests/unit/runtime/execution/budget/test_ue_8b2r1_partial_child_budget_reservations.py",
+        "tests/unit/runtime/execution/budget/test_ue_8b2r2_partial_reservation_shared_fallback.py",
+        "tests/unit/runtime/execution/budget/test_ue_9ar1_preserve_run_budget_across_redelivery.py",
+        "tests/unit/scripts/test_check_budget_enforcement.py"
+      ]
+    }
+  }
+}
