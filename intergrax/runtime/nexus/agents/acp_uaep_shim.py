@@ -21,7 +21,6 @@ from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.responses.response_schema import (
     RuntimeAnswer,
     RuntimeRequest,
-    RuntimeStats,
 )
 
 if TYPE_CHECKING:
@@ -300,7 +299,6 @@ async def execute_cognitive_step_via_acp(
     exec_ctx.metadata["runtime_answer"] = RuntimeAnswer(
         run_id=exec_ctx.run_id,
         answer=step_output.summary,
-        stats=RuntimeStats(total_tokens=0, duration_ms=0, extra={"cost": 0.0}),
     )
     return step_output
 
