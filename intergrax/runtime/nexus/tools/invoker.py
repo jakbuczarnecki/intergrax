@@ -118,6 +118,7 @@ from intergrax.runtime.policy.side_effect_authorization_errors import (
 )
 from intergrax.runtime.resilience.dependency_attempt_execution_boundary import (
     DependencyAttemptExecutionBoundary,
+    DependencyAttemptExecutionBoundaryClosedError,
 )
 from intergrax.runtime.sandbox.isolation_gate import (
     SandboxIsolationAvailability,
@@ -189,6 +190,10 @@ class RuntimeToolInvokerShutdownTimeoutError(RuntimeError):
     """``close()`` could not drain running tool workers within its bound; the invoker is not closed."""
 
 
+class _RuntimeToolInvokerNotAcceptingAttemptsError(RuntimeError):
+    """The invoker stopped admission (closing, closed or swapped); nothing was submitted."""
+
+
 class RuntimeToolInvoker:
     """
     Nexus-owned enforcement wrapper for tool invocation.
@@ -246,6 +251,7 @@ class RuntimeToolInvoker:
         # preserves concurrent independent invocations (not max_workers=1).
         self._execution_pool = ThreadPoolExecutor()
         self._execution_pool_closed = False
+        self._admission_stopped = False
         self._inflight_lock = threading.Lock()
         self._inflight_attempts: set[ConcurrentFuture[BaseModel]] = set()
         self._close_drain_timeout_seconds = self._CLOSE_DRAIN_TIMEOUT_SECONDS
@@ -268,6 +274,7 @@ class RuntimeToolInvoker:
         if self._dependency_attempt_boundary is not None:
             self._dependency_attempt_boundary.begin_shutdown()
         with self._inflight_lock:
+            self._admission_stopped = True
             self._execution_pool.shutdown(wait=False)
             inflight = set(self._inflight_attempts)
         _done, running = wait_for_futures(inflight, timeout=self._close_drain_timeout_seconds)
@@ -304,39 +311,58 @@ class RuntimeToolInvoker:
             build_production_runtime_tool_invoker,
         )
 
-        transferred_boundary = self._release_dependency_attempt_boundary_ownership()
+        replacement = build_production_runtime_tool_invoker(
+            registry=self._registry,
+            executor=self._executor,
+            scope_policy=self._scope_policy,
+            idempotency_store=idempotency_store,
+            production_mode=production_mode,
+            meaningful_side_effect_authorization=self._meaningful_side_effect_authorization,
+            agent_runtime_governance=self._agent_runtime_governance,
+            inner_execution_guard=self._inner_execution_guard,
+            sandbox_availability=self._sandbox_availability,
+            dependency_attempt_boundary=self._dependency_attempt_boundary,
+            external_operation_store=self._external_operation_store,
+            external_operation_owner=self._external_operation_owner,
+            external_operation_cancellation_port=self._external_operation_cancellation_port,
+            invocation_wiring_resolver=self._invocation_wiring_resolver,
+            effect_crash_injection=self._effect_crash_injection,
+        )
         try:
-            replacement = build_production_runtime_tool_invoker(
-                registry=self._registry,
-                executor=self._executor,
-                scope_policy=self._scope_policy,
-                idempotency_store=idempotency_store,
-                production_mode=production_mode,
-                meaningful_side_effect_authorization=self._meaningful_side_effect_authorization,
-                agent_runtime_governance=self._agent_runtime_governance,
-                inner_execution_guard=self._inner_execution_guard,
-                sandbox_availability=self._sandbox_availability,
-                dependency_attempt_boundary=transferred_boundary,
-                external_operation_store=self._external_operation_store,
-                external_operation_owner=self._external_operation_owner,
-                external_operation_cancellation_port=self._external_operation_cancellation_port,
-                invocation_wiring_resolver=self._invocation_wiring_resolver,
-                effect_crash_injection=self._effect_crash_injection,
-            )
-        except Exception:
-            self._dependency_attempt_boundary = transferred_boundary
-            raise
-        try:
-            self.close()
-        except Exception:
-            # The drain bound expired: the swap failed and this invoker stays installed. Keep
-            # the boundary owned by an object that can close it (this invoker, whose later
-            # close() completes once the workers return) and discard the unused replacement.
+            self._drain_and_retire_for_swap()
+        except BaseException:
+            # The drain bound expired: the swap failed and this invoker stays installed with its
+            # pool, boundary and accepted attempts untouched. Discard the unused replacement
+            # without closing the boundary this invoker still owns.
             replacement._release_dependency_attempt_boundary_ownership()
-            self._dependency_attempt_boundary = transferred_boundary
             replacement.close()
             raise
         return replacement
+
+    def _drain_and_retire_for_swap(self) -> None:
+        """Wait (bounded) until no attempt is in flight, then atomically retire this invoker.
+
+        Nothing is closed or cancelled before the set is empty: on expiry the typed timeout
+        error is raised with pool, boundary and admission untouched.
+        """
+        deadline = time.monotonic() + self._close_drain_timeout_seconds
+        while True:
+            with self._inflight_lock:
+                pending = {f for f in self._inflight_attempts if not f.done()}
+                if not pending:
+                    self._admission_stopped = True
+                    self._dependency_attempt_boundary = None
+                    self._execution_pool.shutdown(wait=False)
+                    break
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise RuntimeToolInvokerShutdownTimeoutError(
+                    f"{len(pending)} tool attempt(s) still running after "
+                    f"{self._close_drain_timeout_seconds}s shutdown drain",
+                )
+            wait_for_futures(pending, timeout=remaining)
+        self._execution_pool.shutdown(wait=True)
+        self._execution_pool_closed = True
 
     @property
     def registry(self) -> ToolRegistryRead:
@@ -1522,6 +1548,19 @@ class RuntimeToolInvoker:
                 code = self._map_error(contract, exc)
                 msg = f"{type(exc).__name__}: {exc}"
                 duration_ms = max(0, int((time.perf_counter() - start_perf) * 1000))
+                # Refused because the invoker or its boundary no longer admits attempts: nothing
+                # was submitted, so the certainty is NOT_STARTED rather than UNCERTAIN.
+                failure_certainty = (
+                    ToolEffectCertainty.NOT_STARTED
+                    if isinstance(
+                        exc,
+                        (
+                            _RuntimeToolInvokerNotAcceptingAttemptsError,
+                            DependencyAttemptExecutionBoundaryClosedError,
+                        ),
+                    )
+                    else ToolEffectCertainty.UNCERTAIN
+                )
                 if must_abandon_after_retry_exhaustion(
                     effect_may_have_started=effect_boundary.may_have_started,
                     contract=contract,
@@ -1552,7 +1591,7 @@ class RuntimeToolInvoker:
                         error_message=msg,
                     ),
                 )
-                result = ToolExecutionResult.fail(code, msg)
+                result = ToolExecutionResult.fail(code, msg, effect_certainty=failure_certainty)
                 self._emit_boundary_event(
                     state=state,
                     agent_id=agent_id,
@@ -1957,7 +1996,14 @@ class RuntimeToolInvoker:
             return execute(request)
 
         with self._inflight_lock:
-            future = self._execution_pool.submit(_start_within_deadline)
+            try:
+                future = self._execution_pool.submit(_start_within_deadline)
+            except RuntimeError as exc:
+                if not self._admission_stopped:
+                    raise
+                raise _RuntimeToolInvokerNotAcceptingAttemptsError(
+                    "tool invoker is closed or retired; attempt refused before submit",
+                ) from exc
             self._inflight_attempts.add(future)
         future.add_done_callback(self._inflight_attempts.discard)
         return future
