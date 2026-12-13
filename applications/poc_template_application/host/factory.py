@@ -16,6 +16,7 @@ from intergrax.applications._shared.harness_host_composition import (
 )
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
 from intergrax.applications._shared.identity_wiring import bind_fail_closed_harness_identity
+from intergrax.applications._shared.integration_wiring import bootstrap_application_integration_catalog
 from intergrax.applications._shared.interaction_wiring import wire_interaction_intake_service
 from intergrax.applications._shared.notification_wiring import resolve_host_notification_adapter
 from intergrax.applications._shared.plugin_bootstrap import attach_plugin_shutdown
@@ -51,6 +52,7 @@ def create_poc_template_application(
     settings = settings or PocTemplateApplicationSettings.from_env()
     manifest = build_poc_template_manifest()
     env = manifest.resolved_environment()
+    bootstrap_application_integration_catalog(integration_preset="full")
     host_notification_adapter = resolve_host_notification_adapter(
         env,
         integration_profile=env.integration_profile,

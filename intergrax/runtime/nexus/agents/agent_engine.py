@@ -82,6 +82,11 @@ class AgentEngine:
         )
 
     @property
+    def production_mode(self) -> bool:
+        """The posture the engine was built with (the UAEP executor it uses is checked separately)."""
+        return self._production_mode
+
+    @property
     def registry(self) -> AgentRegistryRead | None:
         return self._registry
 

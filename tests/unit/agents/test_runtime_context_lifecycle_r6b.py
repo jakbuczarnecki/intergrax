@@ -28,6 +28,10 @@ from intergrax.contracts.execution_identity import (
 )
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.contracts.validation import ValidationResult
+from intergrax.runtime.governance.active_execution_governance_identity import (
+    ActiveExecutionGovernanceIdentity,
+    bind_active_execution_governance_identity,
+)
 from intergrax.runtime.nexus.agents.acp_uaep_shim import close_acp_catalog_exec_ctx
 from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
 from intergrax.runtime.nexus.config import RuntimeConfig
@@ -224,6 +228,15 @@ async def test_agent_engine_acp_branch_does_not_build_post_hoc_context() -> None
         task_id=task_id,
         run_id=run_id,
         metadata={AcpMetadataKey.SESSION_ENABLED: True},
+    )
+    # PRE_MODEL governance (GR-10) requires an admitted identity for every ACP run; the unbound
+    # path is covered by tests/qualification/pdc_x/d1_repair/test_d1_repair_acp_identity_gate.py.
+    bind_active_execution_governance_identity(
+        ActiveExecutionGovernanceIdentity(
+            tenant_id="tenant-a",
+            workspace_id="ws-acp-test",
+            principal_id="user-1",
+        )
     )
     build_context_mock = MagicMock(side_effect=AssertionError("post-hoc build_context"))
     acp_result = AgentRunResult(

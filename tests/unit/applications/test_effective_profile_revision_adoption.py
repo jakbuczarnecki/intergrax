@@ -9,8 +9,6 @@ from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
-
-from echo.echo_agent import EchoAgent
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
 from intergrax.applications._shared.profile_resolution import (
     EffectiveProfileActivationDependencies,
@@ -43,9 +41,6 @@ from intergrax.applications.contracts.profile_resolution import (
     EffectiveProfileRevisionError,
     EffectiveProfileRevisionScope,
     MissingPinnedEffectiveProfileRevisionError,
-    ProfileDelta,
-    ProfileFieldUpdate,
-    ProfileLayer,
     ProfileLayerInput,
 )
 from intergrax.applications.contracts.profile_resolution.execution_binding import (
@@ -53,16 +48,26 @@ from intergrax.applications.contracts.profile_resolution.execution_binding impor
 )
 from intergrax.contracts.execution_identity import (
     ExecutionId,
+    mint_attempt_id,
     mint_execution_id,
+    mint_run_id,
     mint_task_id,
     require_active_execution_id,
 )
+from intergrax.runtime.long_running.execution_tree_checkpoint import (
+    ExecutionCheckpointEntry,
+    ExecutionCheckpointStatus,
+    ExecutionTreeSnapshot,
+)
 from intergrax.runtime.long_running.models import TaskCheckpoint
+from intergrax.runtime.long_running.runtime_checkpoint import RuntimeCheckpoint
+from intergrax.runtime.task.task import Task, TaskContext, TaskResult, TaskState
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )
-from intergrax.runtime.task.task import Task, TaskContext, TaskResult, TaskState
 from tests.unit.runtime.background_execution.reentry_admission_doubles import InMemoryKVStore
+
+from echo.echo_agent import EchoAgent
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
@@ -167,6 +172,41 @@ def _echo_task() -> Task:
     )
 
 
+def _resume_checkpoint(
+    task: Task,
+    *,
+    resume_token: str,
+    execution_id: ExecutionId,
+) -> TaskCheckpoint:
+    """Resume checkpoint carrying the canonical runtime identity that resume validation requires."""
+    run_id = mint_run_id()
+    attempt_id = mint_attempt_id()
+    paused = task.model_copy(update={"state": TaskState.WAITING_FOR_RESOURCES})
+    return TaskCheckpoint(
+        task_id=paused.task_id,
+        tenant_id="tenant-a",
+        resume_token=resume_token,
+        task_state=paused.state,
+        task_snapshot=paused.model_dump(mode="json"),
+        runtime=RuntimeCheckpoint(
+            run_id=run_id,
+            attempt_id=attempt_id,
+            execution_tree=ExecutionTreeSnapshot(
+                task_id=task.task_id,
+                run_id=run_id,
+                attempt_id=attempt_id,
+                entries=[
+                    ExecutionCheckpointEntry(
+                        execution_id=execution_id,
+                        parent_execution_id=None,
+                        status=ExecutionCheckpointStatus.RUNNING,
+                    ),
+                ],
+            ),
+        ),
+    )
+
+
 @pytest.mark.asyncio
 async def test_canonical_harness_execution_pins_revision_before_work() -> None:
     runtime = _build_runtime(_application())
@@ -227,9 +267,7 @@ async def test_r1_then_r2_old_execution_stays_on_r1() -> None:
         revision_store=revision_store,
         pinning_store=pinning_store,
     )
-    assert runtime_r1.effective_profile_revision.revision_id != (
-        runtime_r2.effective_profile_revision.revision_id
-    )
+    assert runtime_r1.effective_profile_revision.revision_id != (runtime_r2.effective_profile_revision.revision_id)
 
     task = _echo_task()
     captured_execution_id: ExecutionId | None = None
@@ -238,7 +276,11 @@ async def test_r1_then_r2_old_execution_stays_on_r1() -> None:
         nonlocal captured_execution_id
         captured_execution_id = require_active_execution_id()
         return TaskResult(
-            authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),task_id=task.task_id, state=TaskState.COMPLETED, answer="ok")
+            authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
+            task_id=task.task_id,
+            state=TaskState.COMPLETED,
+            answer="ok",
+        )
 
     with patch(
         "intergrax.runtime.execution.host_task.TaskBoundAgenticDelegate.execute",
@@ -285,7 +327,7 @@ async def test_r1_then_r2_old_execution_stays_on_r1() -> None:
 async def test_new_execution_after_r2_uses_r2() -> None:
     revision_store = InMemoryEffectiveProfileRevisionStore()
     pinning_store = InMemoryEffectiveProfileExecutionPinningStore()
-    runtime_r1 = _build_runtime(
+    _runtime_r1 = _build_runtime(
         _application(max_tool_calls=2),
         revision_store=revision_store,
         pinning_store=pinning_store,
@@ -302,7 +344,11 @@ async def test_new_execution_after_r2_uses_r2() -> None:
         nonlocal captured_execution_id
         captured_execution_id = require_active_execution_id()
         return TaskResult(
-            authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),task_id=task.task_id, state=TaskState.COMPLETED, answer="ok")
+            authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
+            task_id=task.task_id,
+            state=TaskState.COMPLETED,
+            answer="ok",
+        )
 
     with patch(
         "intergrax.runtime.execution.host_task.TaskBoundAgenticDelegate.execute",
@@ -323,17 +369,14 @@ async def test_new_execution_after_r2_uses_r2() -> None:
 async def test_missing_binding_on_resume_fails_closed() -> None:
     runtime = _build_runtime(_application())
     task = _echo_task()
-    checkpoint = TaskCheckpoint(
-        task_id=task.task_id,
-        tenant_id="tenant-a",
+    checkpoint = _resume_checkpoint(
+        task,
         resume_token="resume-missing-binding",
-        task_state=task.state,
-        task_snapshot=task.model_dump(mode="json"),
+        execution_id=mint_execution_id(),
     )
     with pytest.raises(MissingPinnedEffectiveProfileRevisionError):
         await runtime.execution.execute(
             task,
-            execution_id=mint_execution_id(),
             resume_checkpoint=checkpoint,
         )
 
@@ -431,7 +474,11 @@ async def test_resume_preserves_pinned_revision_not_current_host_revision() -> N
         nonlocal captured_execution_id
         captured_execution_id = require_active_execution_id()
         return TaskResult(
-            authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),task_id=task.task_id, state=TaskState.COMPLETED, answer="ok")
+            authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
+            task_id=task.task_id,
+            state=TaskState.COMPLETED,
+            answer="ok",
+        )
 
     with patch(
         "intergrax.runtime.execution.host_task.TaskBoundAgenticDelegate.execute",
@@ -442,18 +489,16 @@ async def test_resume_preserves_pinned_revision_not_current_host_revision() -> N
     assert captured_execution_id is not None
     execution_id = captured_execution_id
 
+    resumed_task = _echo_task()
     admitted_task = attach_revision_checkpoint_evidence_to_task(
-        _echo_task(),
+        resumed_task,
         runtime_r1.effective_profile_revision,
     )
-    checkpoint = TaskCheckpoint(
-        task_id=admitted_task.task_id,
-        tenant_id="tenant-a",
+    checkpoint = _resume_checkpoint(
+        admitted_task,
         resume_token="resume-1",
-        task_state=admitted_task.state,
-        task_snapshot=admitted_task.model_dump(mode="json"),
+        execution_id=execution_id,
     )
-    resumed_task = _echo_task()
     with patch(
         "intergrax.runtime.execution.host_task.TaskBoundAgenticDelegate.execute",
         new_callable=AsyncMock,
@@ -466,7 +511,6 @@ async def test_resume_preserves_pinned_revision_not_current_host_revision() -> N
     ):
         await runtime_r2.execution.execute(
             resumed_task,
-            execution_id=execution_id,
             resume_checkpoint=checkpoint,
         )
 
