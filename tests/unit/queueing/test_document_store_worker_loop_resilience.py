@@ -135,16 +135,19 @@ def test_settlement_raising_once_keeps_the_thread_and_leaves_the_row_recoverable
 def test_permanent_claim_error_backs_off_and_stop_is_prompt() -> None:
     queue, worker, _executed, _done = _build(poll_interval_seconds=30.0)
     first_call = threading.Event()
+    extra_call = threading.Event()
     calls: list[int] = []
 
     def broken_claim(*args, **kwargs):
         calls.append(1)
-        first_call.set()
+        (first_call if len(calls) == 1 else extra_call).set()
         raise RuntimeError("permanent claim failure")
 
     queue.claim_pending = broken_claim  # type: ignore[method-assign]
     worker.start()
     assert first_call.wait(10)
+    # No hot loop: a second claim within the window would mean the backoff is missing.
+    assert not extra_call.wait(0.5)
     assert worker._thread is not None and worker._thread.is_alive()
     # The consumer is backing off for 30 s; stop must interrupt that wait instead of riding it out.
     assert worker.stop(timeout_seconds=5) is True
