@@ -9,7 +9,6 @@ from collections.abc import Generator
 from pathlib import Path
 
 import pytest
-
 from intergrax.collaborative_work.persistence import (
     CollaborativeWorkRepositories,
     open_postgresql_collaborative_work_repositories,
@@ -19,6 +18,13 @@ from intergrax.collaborative_work.persistence_provider import (
 )
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.registry.profile import IntegrationProfile
+from intergrax.runtime.execution.active_execution_continuation_store import (
+    bind_active_execution_continuation_state_store,
+    reset_active_execution_continuation_state_store,
+)
+from intergrax.runtime.execution.continuation.persistence import (
+    InMemoryExecutionContinuationStateStore,
+)
 from tests.e2e.collaborative_work.harness.composition import (
     MultiplayerE2EContext,
     build_authorization_boundary,
@@ -36,6 +42,18 @@ from tests.e2e.collaborative_work.harness.runtime_policy import MutableRuntimePo
 from tests.e2e.collaborative_work.harness.scenario_runner import allow_runtime_decision
 
 pytestmark = pytest.mark.e2e
+
+
+@pytest.fixture(autouse=True)
+def canonical_continuation_state_store() -> Generator[None, None, None]:
+    """Governed HITL pause requires an explicit continuation store (no silent downgrade)."""
+    token = bind_active_execution_continuation_state_store(
+        InMemoryExecutionContinuationStateStore(),
+    )
+    try:
+        yield
+    finally:
+        reset_active_execution_continuation_state_store(token)
 
 
 @pytest.fixture
@@ -62,8 +80,7 @@ def postgresql_e2e_profile() -> IntegrationProfile:
     dsn = resolve_postgresql_dsn()
     if not dsn:
         pytest.skip(
-            "PostgreSQL E2E requires INTERGRAX_COLLABORATIVE_WORK_POSTGRESQL_DSN "
-            "or INTERGRAX_POSTGRESQL_* settings"
+            "PostgreSQL E2E requires INTERGRAX_COLLABORATIVE_WORK_POSTGRESQL_DSN or INTERGRAX_POSTGRESQL_* settings"
         )
     schema_name = f"{POSTGRESQL_SCHEMA_PREFIX}{uuid.uuid4().hex}"
     return postgresql_integration_profile(dsn=dsn, schema_name=schema_name)
