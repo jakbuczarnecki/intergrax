@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | **Proposed** (T-IGX-037-C, SFX-P2; **not Accepted** - acceptance is OD-SFX-06) |
+| **Status** | **Accepted as amended** on 2026-12-13 by the Operator ([OD-SFX-06](../../../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-06.md)); proposed in T-IGX-037-C. Authorizes no implementation before GATE-SFX-ENTRY |
 | **Date** | 2026-11-12 |
 | **Deciders** | Operator (OD-SFX-02 stack choice; OD-SFX-05 Node toolchain; OD-SFX-06 acceptance) |
 | **Reference SHA** | `eadb1c2116fe` (`origin/development`); every `path:line` below is at this SHA |
@@ -135,8 +135,8 @@ Adopt **Variant A** under the following binding rules.
 - Verification when implemented: host tests (CORS, verifier fail-closed, SPA fallback precedence), OpenAPI drift, `check_application_package`, `test_tier_dependency_boundaries`, the `scenario-studio-web.yml` CI run.
 - ADR status stays **Proposed** until OD-SFX-06.
 
-## Amendment 2026-12-13 (part of this proposal, not accepted)
+## Amendment 2026-12-13 (accepted with this ADR)
 
 - **References.** The accepted [SFX roadmap](../../../../maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md) replaced the SFX master plan as the plan in force. Master plan references in this ADR are provenance; where the two differ, the roadmap governs.
 - No other change.
-- The status stays **Proposed** until OD-SFX-06. The text above is kept as history and is read together with this section.
+- **Acceptance.** [OD-SFX-06](../../../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-06.md) accepted this ADR on 2026-12-13 and settled its open questions. Statements above that the ADR is or stays Proposed, or that such a question is open, are history. The text above is read together with this section.

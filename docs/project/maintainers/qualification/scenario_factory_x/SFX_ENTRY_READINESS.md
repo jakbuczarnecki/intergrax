@@ -13,8 +13,8 @@ This record observes state. It opens no gate and claims no PASS. The [progress r
 | Condition | State | What is prepared | What is missing | Who |
 |---|---|---|---|---|
 | ARCH-FREEZE CLOSED | NOT MET | none possible in SFX | Formal closure. `FREEZE_CERTIFICATION_SHA` is still `TBD` in the [freeze ladder](../ARCH_FREEZE_SHA_LADDER.md) | ARCH-FREEZE, Operator |
-| ADR-SFX-001..006 Accepted (OD-SFX-06) | NOT MET | D1 and R2 amendments written and independently reviewed ([review record](SFX_ADR_001_006_INDEPENDENT_REVIEW_RECORD.md), section 5); open questions answered | Signature | Operator |
-| OD-SFX-05, OD-SFX-09, OD-SFX-14 | NOT MET, ready to sign | [Decision package](SFX_ENTRY_DECISION_PACKAGE.md) section 2 | Signatures | Operator |
+| ADR-SFX-001..006 Accepted (OD-SFX-06) | DECIDED 2026-12-13 | [OD-SFX-06](operator_decisions/OD-SFX-06.md): Accepted as amended | Check at the gate that the freeze changed nothing they rely on | Gate authority |
+| OD-SFX-05, OD-SFX-09, OD-SFX-14 | DECIDED 2026-12-13 | [05](operator_decisions/OD-SFX-05.md), [09](operator_decisions/OD-SFX-09.md), [14](operator_decisions/OD-SFX-14.md) | Same check | Gate authority |
 | Inventory re-pinned at `FREEZE_CERTIFICATION_SHA` | NOT MET | Drift measured (section 5) | The SHA does not exist yet | SFX, after the certification SHA |
 | GEN set sealed | Digest recorded | [Seal record](SFX_GEN_SET_SEAL.md) | See PF-4 | Operator |
 | PF-3 settled | NOT MET | Checklist (section 3) | The Operator's own walkthrough and recorded result | Operator |
@@ -37,12 +37,12 @@ Not entry conditions: `PRE_IMPLEMENTATION_READY_SHA` (unset; proposal in the dec
 | SEF-X (GATE-SEF-CONSUME) | | SFX-U13, U19, U22, U23, U25, U29, U30, U31, U32, U35, U36 | Yes, through SFX-U36 | |
 | SEF-X delegated submission (OD-SEF-R2) | | SFX-U22, U23, U25 | Yes, through SFX-U36 | |
 | Autonomy envelope (OD-SFX-R2-01, decided with the SEF-X package) | | SFX-U21, U22, U23, U25 | Yes, through SFX-U36 | |
-| ENTERPRISE CAMPAIGN / ECAP | | Re-bind after every post-freeze wave (exit of the wave, not its start) | C-ECAP-01 (OD-ECAP-16) for SFX-U36 | |
+| ENTERPRISE CAMPAIGN / ECAP | | Re-bind after every post-freeze wave (exit of the wave, not its start) | None left for SFX: C-ECAP-01 settled by OD-SFX-06 | |
 | ADAPTIVE HARNESS | | | | Yes, later consumption |
 | SCENARIO-READINESS-X | | | | Yes, kit templates; the C-RDY-01 non-overlap rule applies to SFX-U30 |
 | SCENARIO-GATE, PROD-Q | | | | Outside SFX: production admission only |
 
-GATE-SEF-CONSUME is not met: ADR-SEF-001 is `Proposed`, and OD-SEF-04 and OD-SFX-10 are open. SFX adds no dependency beyond these.
+GATE-SEF-CONSUME is not met: ADR-SEF-001 is `Proposed` and OD-SEF-04 is open. OD-SFX-10 was decided on 2026-12-13. SFX adds no dependency beyond these.
 
 ## 3. PF-3: Operator walkthrough of IDE Toolkit v0
 
@@ -118,8 +118,8 @@ Feasible now: the roadmap gives it no gate, no product input and no Operator dec
 
 | # | Action | Who | Can start |
 |---|---|---|---|
-| 1 | Merge pull request #1890 (delivery specification) | Operator | now |
-| 2 | Answer the decision package, at least group A | Operator | now |
+| 1 | Merge pull request #1890 (delivery specification) | Operator | done: `4799f06e65ea1eb9160fcd742221b81babe786db` |
+| 2 | Answer the decision package, at least group A | Operator | done 2026-12-13: groups A and B, OD-SFX-R2-03, OD-SFX-R2-04 |
 | 3 | PF-4: locate, verify and restrict the GEN set | Operator | now |
 | 4 | PF-3: walkthrough and record | Operator | now |
 | 5 | SFX-U38: appoint moderator and note-taker, recruit, share the prototype, run | Operator with real participants | now; not an entry condition |

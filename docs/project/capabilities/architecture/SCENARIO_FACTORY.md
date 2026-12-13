@@ -109,18 +109,18 @@ L0 read-only · L1 proposal-only · L2 sandbox-executable (LAB, fixture adapters
 - **Product certification** (SFX stage, IIAC, independent session) certifies the factory only, never a generated scenario.
 - **Scenario admission happens outside SFX** and requires SCENARIO-GATE CLOSED, an admission decision by the owner assigned in OD-SFX-13, PROD-Q live qualification per integration, and a STRICT+PRODUCT host with revision-bound authority. SFX exports an admission dossier as input; it creates no admission authority (SSOT §14).
 
-## ADRs (planned)
+## ADRs
 
-All **Proposed**, to be published in [`T-IGX-037-C`](../../../../governance/tickets/T-IGX-037-C.md) (SFX-P2-01). Acceptance is OD-SFX-06 and a `GATE-SFX-ENTRY` condition.
+Published in [`T-IGX-037-C`](../../../../governance/tickets/T-IGX-037-C.md) (SFX-P2-01). **Accepted** as amended on 2026-12-13 by [OD-SFX-06](../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-06.md).
 
 | ADR | Topic | Status |
 |---|---|---|
-| ADR-SFX-001 | Placement and ownership (Option B); ECAP §16 applicability (C-ECAP-01) | Planned — Proposed |
-| ADR-SFX-002 | Contracts, canonicalization, workspace location, persistence mapping | Planned — Proposed |
-| ADR-SFX-003 | Studio stack, auth, hosting | Planned — Proposed |
-| ADR-SFX-004 | IDE toolkit + CLI + MCP parity | Planned — Proposed |
-| ADR-SFX-005 | Catalog sidecar | Planned — Proposed |
-| ADR-SFX-006 | Authority levels, engineering modes, admission separation | Planned — Proposed |
+| ADR-SFX-001 | Placement and ownership (Option B); ECAP §16 applicability (C-ECAP-01) | Accepted |
+| ADR-SFX-002 | Contracts, canonicalization, workspace location, persistence mapping | Accepted |
+| ADR-SFX-003 | Studio stack, auth, hosting | Accepted |
+| ADR-SFX-004 | IDE toolkit + CLI + MCP parity | Accepted |
+| ADR-SFX-005 | Catalog sidecar | Accepted |
+| ADR-SFX-006 | Authority levels, engineering modes, admission separation | Accepted |
 
 ## Existing Repository Scenario Mechanisms vs SFX Boundary (EQO-W4, `EDER-F-0156`)
 

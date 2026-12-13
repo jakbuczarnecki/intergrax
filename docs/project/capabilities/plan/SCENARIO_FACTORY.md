@@ -16,7 +16,7 @@ Do not duplicate the WBS here — edit the dossier files only.
 - **Pre-freeze campaign SFX-P0..P4:** documentation closeout recorded as `SFX_PRE_FREEZE_DOCS_CLOSED` (PR #507, merge `7d1d89415eb234531b6f6592160c1bcbd236b859`); per-phase state and open items are owned by [`SFX_INDEX.md`](../../maintainers/qualification/scenario_factory_x/SFX_INDEX.md).
 - **STOP before SFX-P5.** W3+ needs `ARCH-FREEZE` = CLOSED, `GATE-SFX-ENTRY` and per-wave ticket approvals.
 - Tickets T-IGX-037-A..E are `plan_approved` (delegate, [`DELEGATION-SFX-PRE-FREEZE`](../../maintainers/qualification/scenario_factory_x/operator_decisions/DELEGATION-SFX-PRE-FREEZE.md)).
-- ADR-SFX-001..006: published as `Proposed` (PR #486, merge `9a1dee280`).
+- ADR-SFX-001..006: published as `Proposed` (PR #486, merge `9a1dee280`); **Accepted** as amended on 2026-12-13 ([OD-SFX-06](../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-06.md)).
 
 ## Waves
 
