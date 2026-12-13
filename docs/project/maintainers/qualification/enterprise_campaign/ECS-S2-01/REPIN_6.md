@@ -15,7 +15,7 @@
 | unclassified / `defect.persisted_without_version` | 0 / 6 | 0 / 6 |
 | fingerprint | `f7985729...` | `53c78bf2868c2e951efd4dcf907005e11f6454f7610e7573fe2ab15605bb915c` |
 | REPLAY-X changed product paths | 245: 41 stale row heads, 104 without a row | 245: 0 stale, 0 unrowed, 145 RP6 rows |
-| `KNOWN_PENDING_RP4_*` | 13 / 23 entries (several owned by other campaigns) | 0 / 0 |
+| `KNOWN_PENDING_RP4_*` | 13 / 23 entries (several owned by other campaigns) | 0 / 0 at the base; 9 / 18 at the second head after later development (section 9, owner RP7) |
 
 ## 2. COMPAT-X candidate table (id by id against the pin)
 
@@ -54,7 +54,7 @@ Gate changes in scope (additive, strict):
 - `ECS_S2_01_RP6_QUALIFICATION_HEAD` joins the allowed heads. The LKW path `test_local_workspace_policy_wiring.py` keeps its EC03-era row at the LKW head and may carry exactly one additive row at the RP6 head (`ECS_S2_01_RP6_ADDITIVE_LKW_PATHS`, pinned list). Any other head stays `wrong_qualification_head`.
 - The EC03 era filters in `test_ec03_prod_delta_disposition.py` skip the RP5 and RP6 additive heads.
 
-Pending remainder: none.
+Pending remainder at the base: none. After taking in later development: section 9.
 
 ## 5. Negatives
 
@@ -77,6 +77,8 @@ Pending remainder: none.
 | rp6-c7 | ec03_prod_delta_disposition, mechanical_exit_gates, b6_r2_reconciliation, row_head_freshness (after the LKW fix) | 0 | 126 passed |
 
 Six of the seven c6r reds were my LKW row at the RP6 head (the gate accepted only the LKW head); fixed, c7 green. The 24 COMPAT-X files were each run once at the final pins; `rp4_pin_negatives` was rerun after its fix.
+| rp6-c8 | row_head_freshness, ec03_prod_delta_disposition, pdc_x_p7_repin_delta, rp4_pin_negatives (first later-development head 19bebb820) | 1 | 6 failed, 129 passed (302 s): 5 moved pin (section 9), 1 own negative (fixed: exact comparison against the pending set plus the victim) |
+| rp6-c9 | same four files (second later-development head, with #1926 and #1927) | 1 | 5 failed, 130 passed (274 s): only the moved invoker pins of section 9 |
 
 ## 7. Remaining red tests (not fixed here)
 
@@ -95,3 +97,13 @@ Six of the seven c6r reds were my LKW row at the RP6 head (the gate accepted onl
 - #1861 (P1) changed `business_outcome_webhook_verifier`, which supersedes the TypeError note of RP4.
 - `test_hosted_sync_runtime_drain.py` and `test_injected_sync_runtime_ownership.py` also carry rows.
 - The persisted-store classification of the new memory stores is the open product/classifier item above.
+
+## 9. After taking in later development (PRs 1915, 1920-1922, 1925-1927)
+
+`development` moved twice after the base (two merge commits, no rebase). Rows and pins stay at `20d1d3815909`. The pending sets of `test_roadmap_replay_x_row_head_freshness.py` are exactly the gate output at the second head: 9 stale row heads and 18 unrowed paths, owner ECS-S2-01-RP7, causing PR in the comment of each entry (#1915, #1920, #1921, #1922, #1925, #1926, #1927). They were derived by running the gate functions. No path rowed by RP6 reappears unless it changed after the base.
+
+COMPAT-X pins moved by development, not re-pinned (owner ECS-S2-01-RP7), both in `runtime/nexus/tools/invoker.py` (changed by #1920 and #1927):
+- `exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2375:1`
+- `exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1248:2`
+
+Red tests caused only by these pins (rp6-c9): `test_compat_x_pdc_x_p7_repin_delta.py::test_every_added_surface_and_exclusion_is_present_and_every_removed_one_is_gone`; `test_compat_x_rp4_pin_negatives.py::test_the_pinned_exclusions_are_satisfied_by_the_inventory` and the three `test_every_rp5_exclusion_is_pinned_and_an_inventory_without_it_does_not_satisfy_the_pin` cases (promotion_authority, experience_port_adapter, business_agent_deployment). The other COMPAT-X files were not rerun at the later heads; their counters there are not measured by this record.
