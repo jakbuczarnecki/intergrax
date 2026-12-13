@@ -241,7 +241,8 @@ def test_real_ledger_without_the_rp5_rows_is_red_for_exactly_their_paths() -> No
         r for r in REPLAY_X_L2_SCOPED_PROD_DELTA if r.qualification_head_sha != ECS_S2_01_RP5_QUALIFICATION_HEAD
     )
     latest = fresh.latest_change_commits(repo_root)
-    pending_stale = {v.split(":", 1)[1] for v in KNOWN_PENDING_RP4_VIOLATIONS}
+    # An RP5 path may be pending again (changed after the RP5 head); the seeded negative still counts it as RP5's.
+    pending_stale = {v.split(":", 1)[1] for v in KNOWN_PENDING_RP4_VIOLATIONS} - rp5_paths
     stale = (
         frozenset(v.split(":", 1)[1] for v in fresh.row_head_freshness_violations(repo_root, rows, latest))
         - pending_stale
