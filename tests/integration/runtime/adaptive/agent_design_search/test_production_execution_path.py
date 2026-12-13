@@ -20,6 +20,8 @@ from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVers
 from intergrax.runtime.task.root_execution_port import (
     CanonicalRootExecutionPort,
     RootExecutionRequest,
+    create_production_root_execution_port,
+    register_production_runner_factory,
 )
 from intergrax.runtime.task.task import Task, TaskResult
 from intergrax.runtime.task.task_contract import TaskIsolationSummary, TaskResultSummary
@@ -82,8 +84,25 @@ def _controller(**execution: object) -> tuple[AgentDesignSearchController, objec
     return controller, objective
 
 
+class _AppliedRunner(UnifiedTaskRunner):
+    def __init__(self, host: _Host, configuration: dict) -> None:  # type: ignore[type-arg]
+        super().__init__(host)  # type: ignore[arg-type]
+        self.applied_configuration = dict(configuration)
+
+
+class _Factory:
+    supported_configuration_fields = frozenset({"merge_strategy", "max_parallel_nodes"})
+
+    def __init__(self, host: _Host) -> None:
+        self._host = host
+
+    def __call__(self, _budget: object, configuration: dict) -> _AppliedRunner:  # type: ignore[type-arg]
+        return _AppliedRunner(self._host, configuration)
+
+
 def _port(host: _Host, **kwargs: object) -> CanonicalRootExecutionPort:
-    return CanonicalRootExecutionPort(lambda _budget: UnifiedTaskRunner(host), **kwargs)  # type: ignore[arg-type]
+    factory = register_production_runner_factory(_Factory(host))
+    return create_production_root_execution_port(factory, **kwargs)  # type: ignore[arg-type]
 
 
 @pytest.mark.asyncio

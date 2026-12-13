@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import weakref
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Protocol
@@ -35,6 +36,7 @@ from intergrax.runtime.task.task_state import TaskState
 
 CONFIGURATION_DIGEST_METADATA_KEY = "root_execution.configuration_digest"
 LAB_METADATA_KEY = "root_execution.lab"
+CONFIGURATION_METADATA_KEY = "root_execution.configuration"
 
 STAGE_ADMISSION = "admission"
 STAGE_SANDBOX = "sandbox"
@@ -105,6 +107,8 @@ class RootExecutionOutcome:
     failure_stage: str | None = None
     failure_reason: str | None = None
     evidence_refs: tuple[str, ...] = field(default_factory=tuple)
+    # What the runner attested it applied; empty when nothing ran or the runner attested nothing.
+    applied_configuration: Mapping[str, Any] = field(default_factory=dict)
 
 
 class RootExecutionAdmission(Protocol):
@@ -135,8 +139,55 @@ class RootTaskRunner(Protocol):
 
     async def run_task(self, task: Task, *, run_id: RunId, attempt_id: AttemptId) -> TaskResult: ...
 
+    @property
+    def applied_configuration(self) -> Mapping[str, Any]:
+        """The configuration fields this runner really applied to the execution it ran."""
+        ...
 
-RunnerFactory = Callable[[RunBudget], RootTaskRunner]
+
+# The factory receives the admitted budget and the effective configuration, and builds the one
+# engine with that configuration. It declares the fields it can apply through the attribute
+# ``supported_configuration_fields``; a factory without it supports no configuration field.
+RunnerFactory = Callable[[RunBudget, Mapping[str, Any]], RootTaskRunner]
+
+SUPPORTED_FIELDS_ATTRIBUTE = "supported_configuration_fields"
+
+# Owner-side registries: only objects registered here count as production composition.
+_PRODUCTION_RUNNER_FACTORIES: weakref.WeakSet[Any] = weakref.WeakSet()
+_PRODUCTION_PORTS: weakref.WeakSet[Any] = weakref.WeakSet()
+
+
+def register_production_runner_factory(factory: Any) -> Any:
+    """Owner-side marker: declare a runner factory as the owner's production factory."""
+    if not callable(factory):
+        raise TypeError("a runner factory must be callable")
+    _PRODUCTION_RUNNER_FACTORIES.add(factory)
+    return factory
+
+
+def create_production_root_execution_port(
+    runner_factory: RunnerFactory,
+    *,
+    admission: RootExecutionAdmission | None = None,
+) -> CanonicalRootExecutionPort:
+    """The only constructor of a port the production path accepts; the factory must be registered."""
+    if not _is_registered(_PRODUCTION_RUNNER_FACTORIES, runner_factory):
+        raise TypeError("production port requires a runner factory registered by the Execution owner")
+    port = CanonicalRootExecutionPort(runner_factory, admission=admission)
+    _PRODUCTION_PORTS.add(port)
+    return port
+
+
+def is_production_root_execution_port(port: object) -> bool:
+    """True only for a port minted by ``create_production_root_execution_port``."""
+    return _is_registered(_PRODUCTION_PORTS, port)
+
+
+def _is_registered(registry: weakref.WeakSet[Any], item: object) -> bool:
+    try:
+        return item in registry
+    except TypeError:  # unhashable objects are never registered
+        return False
 
 
 class CanonicalRootExecutionPort:
@@ -166,9 +217,21 @@ class CanonicalRootExecutionPort:
         refusal = self._admission.refusal(request)
         if refusal is not None:
             return _failed(identity, STAGE_ADMISSION, refusal, dispatched=False)
+        supported = getattr(self._runner_factory, SUPPORTED_FIELDS_ATTRIBUTE, frozenset())
+        unsupported = sorted(set(request.effective_configuration) - set(supported))
+        if unsupported:
+            # Fail closed: a field the canonical runner cannot apply is refused, never pretended.
+            return _failed(
+                identity,
+                STAGE_ADMISSION,
+                "configuration_unsupported:" + ",".join(unsupported),
+                dispatched=False,
+            )
 
+        configuration = dict(request.effective_configuration)
         metadata: dict[str, Any] = {
             CONFIGURATION_DIGEST_METADATA_KEY: digest,
+            CONFIGURATION_METADATA_KEY: configuration,
             LAB_METADATA_KEY: True,
             "_hydrate_legacy": False,
         }
@@ -187,14 +250,14 @@ class CanonicalRootExecutionPort:
             task.options.isolation.sandbox = True
             task.options.isolation.sandbox_cleanup = True
         try:
-            runner = self._runner_factory(request.run_budget)
+            runner = self._runner_factory(request.run_budget, dict(configuration))
             result = await runner.run_task(task, run_id=identity.run_id, attempt_id=identity.attempt_id)
         except RootExecutionSandboxError as exc:
             return _failed(identity, STAGE_SANDBOX, type(exc).__name__, dispatched=True)
         except Exception as exc:  # cancellation (BaseException) still propagates
             # Only the exception type is evidence; messages may carry sensitive data.
             return _failed(identity, STAGE_EXECUTION, type(exc).__name__, dispatched=True)
-        return _from_result(identity, request, result)
+        return _from_result(identity, request, result, runner)
 
 
 def _failed(
@@ -222,18 +285,23 @@ def _from_result(
     identity: RootExecutionIdentity,
     request: RootExecutionRequest,
     result: TaskResult,
+    runner: RootTaskRunner,
 ) -> RootExecutionOutcome:
     refs = [f"task:{identity.task_id}", f"run:{identity.run_id}"]
+    attested = getattr(runner, "applied_configuration", None)
+    applied: Mapping[str, Any] = dict(attested) if isinstance(attested, Mapping) else {}
     sandbox_session = result.summary.isolation.sandbox_session_id
     if sandbox_session:
         refs.append(f"sandbox:{sandbox_session}")
     if result.run_id != identity.run_id:
-        return _outcome(identity, result, refs, False, STAGE_EXECUTION, "run_identity_mismatch")
+        return _outcome(identity, result, refs, False, STAGE_EXECUTION, "run_identity_mismatch", applied)
     if result.state is not TaskState.COMPLETED:
-        return _outcome(identity, result, refs, False, STAGE_EXECUTION, f"state_{result.state.value}")
+        return _outcome(identity, result, refs, False, STAGE_EXECUTION, f"state_{result.state.value}", applied)
     if request.require_sandbox and not sandbox_session:
-        return _outcome(identity, result, refs, False, STAGE_SANDBOX, "sandbox_evidence_missing")
-    return _outcome(identity, result, refs, True, None, None)
+        return _outcome(identity, result, refs, False, STAGE_SANDBOX, "sandbox_evidence_missing", applied)
+    if dict(applied) != dict(request.effective_configuration):
+        return _outcome(identity, result, refs, False, STAGE_EXECUTION, "configuration_not_applied", applied)
+    return _outcome(identity, result, refs, True, None, None, applied)
 
 
 def _outcome(
@@ -243,6 +311,7 @@ def _outcome(
     succeeded: bool,
     stage: str | None,
     reason: str | None,
+    applied: Mapping[str, Any],
 ) -> RootExecutionOutcome:
     metrics = result.summary.metrics
     return RootExecutionOutcome(
@@ -256,4 +325,5 @@ def _outcome(
         failure_stage=stage,
         failure_reason=reason,
         evidence_refs=tuple(refs),
+        applied_configuration=dict(applied),
     )
