@@ -21,6 +21,9 @@ from intergrax.runtime.execution.application_graph_spec_to_plan import (
     should_seed_plan_from_graph_spec,
 )
 from intergrax.runtime.nexus.llm_task_classifier import LlmTaskClassifier
+from intergrax.runtime.nexus.orchestration.swarm_policy import (
+    annotate_plan_coordination_pattern,
+)
 from intergrax.runtime.nexus.orchestration_capabilities import (
     orchestration_capabilities_from_triggers,
 )
@@ -125,9 +128,6 @@ class GraphSpecSeedingPlanner:
             return self._inner.plan(task, registry)
         if should_seed_plan_from_graph_spec(task, graph_spec):
             classification = task.classification or ""
-            from intergrax.runtime.nexus.orchestration.swarm_policy import (
-                annotate_plan_coordination_pattern,
-            )
 
             plan = application_graph_spec_to_nexus_plan(
                 graph_spec,

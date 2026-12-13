@@ -15,9 +15,14 @@ import json
 from pathlib import Path
 
 import pytest
+from intergrax.applications._shared.business_agent_deploy_wiring import resolve_business_agent_deploy_wiring
 from intergrax.applications._shared.lkw_hybrid_daemon_wiring import (
     LkwHybridDaemonDeployment,
     resolve_lkw_hybrid_daemon_wiring,
+)
+from intergrax.applications.contracts.business_agent_deployment import (
+    BUSINESS_AGENTS_DEPLOY_KEY,
+    BusinessAgentDeployment,
 )
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
@@ -43,15 +48,16 @@ def _violations(text: str) -> list[str]:
 
 
 def test_r015_generic_profile_declares_no_product_fields() -> None:
-    assert sorted(HostDeploymentProfile.model_fields) == ["business_agents_deploy_enabled"]
-    for name in HostDeploymentProfile.model_fields:
-        assert _violations(name) == [], name
+    assert sorted(HostDeploymentProfile.model_fields) == []
 
 
 def test_r015_generic_profile_contract_carries_no_product_vocabulary() -> None:
     """Fails if product vocabulary reappears in the generic profile source, schema or defaults."""
     source = inspect.getsource(HostDeploymentProfile)
     assert _violations(source) == []
+    assert BUSINESS_AGENTS_DEPLOY_KEY not in source
+    assert BUSINESS_AGENTS_DEPLOY_KEY not in json.dumps(HostDeploymentProfile.model_json_schema())
+    assert BUSINESS_AGENTS_DEPLOY_KEY not in HostDeploymentProfile().model_dump()
     assert _violations(json.dumps(HostDeploymentProfile.model_json_schema())) == []
     assert _violations(json.dumps(HostDeploymentProfile().model_dump())) == []
     default_env = ApplicationEnvironmentProfile.product_defaults(profile_id="generic.app")
@@ -61,6 +67,7 @@ def test_r015_generic_profile_contract_carries_no_product_vocabulary() -> None:
 def test_r015_sub_profiles_module_is_product_neutral_for_deployment() -> None:
     module_source = inspect.getsource(sub_profiles)
     assert _violations(module_source) == []
+    assert BUSINESS_AGENTS_DEPLOY_KEY not in module_source
 
 
 def test_r015_vocabulary_guard_would_catch_a_reintroduced_field() -> None:
@@ -70,7 +77,7 @@ def test_r015_vocabulary_guard_would_catch_a_reintroduced_field() -> None:
         lkw_hybrid_daemon_enabled: bool = False
 
     assert "lkw_hybrid_daemon_enabled" in _Regressed.model_fields
-    assert sorted(_Regressed.model_fields) != ["business_agents_deploy_enabled"]
+    assert sorted(_Regressed.model_fields) != []
     assert _violations(" ".join(_Regressed.model_fields)) == ["lkw", "daemon"]
 
 
@@ -135,3 +142,34 @@ def test_r015_generic_profile_accepts_only_flat_scalar_product_keys() -> None:
     with pytest.raises(ValidationError):
         _deployment(product_owned_blob={"nested": "value"})
     assert _deployment(other_product_flag=True).model_extra == {"other_product_flag": True}
+
+
+def test_d05_business_agents_key_lives_on_the_application_side() -> None:
+    assert set(BusinessAgentDeployment.model_fields) == {BUSINESS_AGENTS_DEPLOY_KEY}
+    assert BusinessAgentDeployment.from_host_deployment(HostDeploymentProfile()).business_agents_deploy_enabled is False
+    enabled = BusinessAgentDeployment.from_host_deployment(_deployment(business_agents_deploy_enabled=True))
+    assert enabled.business_agents_deploy_enabled is True
+    assert BusinessAgentDeployment.from_host_deployment(enabled.to_host_deployment()) == enabled
+
+
+def test_d05_same_hosts_keep_the_same_effective_behaviour() -> None:
+    product = ApplicationEnvironmentProfile.product_defaults(profile_id="d05.product")
+    lab = ApplicationEnvironmentProfile.lab_defaults(profile_id="d05.lab")
+    assert BusinessAgentDeployment.from_host_deployment(product.host_deployment_profile).business_agents_deploy_enabled
+    assert not BusinessAgentDeployment.from_host_deployment(lab.host_deployment_profile).business_agents_deploy_enabled
+    off = product.model_copy(update={"host_deployment_profile": HostDeploymentProfile()})
+    assert not resolve_business_agent_deploy_wiring(off, agent_factories=()).enabled
+    assert not resolve_business_agent_deploy_wiring(lab, agent_factories=()).enabled
+
+
+def test_d05_legacy_flat_key_round_trips_through_the_profile_payload() -> None:
+    legacy = _deployment(business_agents_deploy_enabled=True)
+    assert legacy.model_dump() == {BUSINESS_AGENTS_DEPLOY_KEY: True}
+    assert HostDeploymentProfile.model_validate(legacy.model_dump()) == legacy
+
+
+def test_d05_business_agents_wiring_fails_closed_on_invalid_or_unknown_keys() -> None:
+    with pytest.raises(ValidationError):
+        BusinessAgentDeployment.from_host_deployment(_deployment(business_agents_deploy_enabld=True))
+    with pytest.raises(ValidationError):
+        BusinessAgentDeployment.from_host_deployment(_deployment(business_agents_deploy_enabled="maybe"))

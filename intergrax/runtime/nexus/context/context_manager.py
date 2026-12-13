@@ -311,6 +311,15 @@ class ContextManager:
             }
         )
 
+    @property
+    def production_mode(self) -> bool:
+        """Declared posture (PostureDeclaring): true only with a context engine and an LLM adapter.
+
+        Without both, ``build_agent_context_async`` assembles the lab way (the core assembly, no engine, no model
+        facing messages); with both it takes the canonical engine path, the one a production loop requires.
+        """
+        return self._context_engine is not None and self._llm_adapter is not None
+
     def build_agent_context(
         self,
         task: Task,

@@ -22,9 +22,14 @@ from intergrax.runtime.execution.agent_runtime_context import RuntimeContext
 from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.host_runtime_config import RuntimeConfig
 from intergrax.runtime.governance.service import GovernanceService
-from intergrax.runtime.modality.modality_profile import ModalityProfile, lab_default_modality_profile
+from intergrax.runtime.modality.modality_profile import (
+    MODALITY_PROFILE_EXTRA_KEY,
+    ModalityProfile,
+    lab_default_modality_profile,
+)
 from intergrax.runtime.nexus.session.in_memory_session_storage import InMemorySessionStorage
 from intergrax.runtime.nexus.session.session_manager import SessionManager
+from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
 from intergrax.runtime.wiring.agent_runtime_governance_factory import (
     build_agent_runtime_governance_boundary,
     default_lab_capability_grants,
@@ -193,14 +198,11 @@ def lab_harness_context_from_modality_tooling(
     meaningful_side_effect_authorization: MeaningfulSideEffectAuthorizationPort | None = None,
 ) -> LabHarnessContext:
     """Build context for lab builders without importing Tier-3 ``ApplicationBuildContext``."""
-    from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
 
     if not isinstance(policy_bundle, RuntimePolicyBundle):
         policy_bundle = RuntimePolicyBundle()
     modality_profile = None
     if tool_wiring_context is not None:
-        from intergrax.runtime.modality.modality_profile import MODALITY_PROFILE_EXTRA_KEY
-
         raw_profile = tool_wiring_context.extras.get(MODALITY_PROFILE_EXTRA_KEY)
         if isinstance(raw_profile, ModalityProfile):
             modality_profile = raw_profile

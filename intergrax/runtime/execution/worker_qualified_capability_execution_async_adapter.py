@@ -5,15 +5,16 @@
 
 from __future__ import annotations
 
-from intergrax.contracts.execution.qualified_capability_execution_dispatch import (
-    QualifiedCapabilityExecutionAsyncDispatchPort,
-    QualifiedCapabilityExecutionDispatchDisposition,
-)
 from intergrax.contracts.autonomous_work.worker_qualified_capability_resume import (
     WorkerQualifiedCapabilityExecutionDisposition,
     WorkerQualifiedCapabilityExecutionRequest,
     WorkerQualifiedCapabilityExecutionResult,
     derive_qualified_capability_execution_request_id,
+)
+from intergrax.contracts.execution.qualified_capability_execution_dispatch import (
+    QualifiedCapabilityExecutionAsyncDispatchPort,
+    QualifiedCapabilityExecutionDispatchDisposition,
+    QualifiedCapabilityExecutionDispatchRequest,
 )
 from intergrax.runtime.execution.worker_qualified_capability_execution_adapter import (
     map_qualified_dispatch_result,
@@ -44,9 +45,6 @@ class WorkerQualifiedCapabilityExecutionEngineAsyncAdapter:
                 execution_request_id=request.execution_request_id,
                 reason_detail="execution_request_id_integrity_mismatch",
             )
-        from intergrax.contracts.execution.qualified_capability_execution_dispatch import (
-            QualifiedCapabilityExecutionDispatchRequest,
-        )
 
         dispatch_request = QualifiedCapabilityExecutionDispatchRequest(
             execution_request_id=request.execution_request_id,
@@ -70,8 +68,7 @@ class WorkerQualifiedCapabilityExecutionEngineAsyncAdapter:
         )
         dispatch_result = await self._dispatch.dispatch_async(dispatch_request)
         if (
-            dispatch_result.disposition
-            is QualifiedCapabilityExecutionDispatchDisposition.DISPATCHED
+            dispatch_result.disposition is QualifiedCapabilityExecutionDispatchDisposition.DISPATCHED
             and dispatch_result.execution_request_id is None
         ):
             return WorkerQualifiedCapabilityExecutionResult(
