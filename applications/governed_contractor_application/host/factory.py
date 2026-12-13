@@ -67,6 +67,7 @@ from intergrax.applications._shared.task_control_wiring import (
     build_reliability_task_enricher,
     wire_harness_task_control,
 )
+from intergrax.applications._shared.unwired_queue_worker_refusal import refuse_unwired_queue_worker
 from intergrax.applications._shared.workspace_cleanup_wiring import (
     apply_factory_lifespans,
     build_factory_lifespans,
@@ -167,6 +168,12 @@ def create_governed_contractor_backend_app(
     manifest = build_governed_contractor_manifest()
     env = manifest.environment or build_governed_contractor_environment_profile(settings)
     production_mode = env.execution_mode.value == "strict"
+    refuse_unwired_queue_worker(
+        host="Governed Contractor",
+        setting_env="GOVERNED_CONTRACTOR_INCLUDE_QUEUE_WORKER",
+        include_queue_worker=settings.include_queue_worker,
+        production_mode=production_mode,
+    )
     manifest_for_runtime = manifest
     profile_persistence_kwargs = HarnessHostProfilePersistenceKwargs()
     resolved_tenant_id = manifest.app_id

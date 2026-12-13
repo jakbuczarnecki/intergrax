@@ -36,6 +36,10 @@ from intergrax.runtime.adaptive.agent_design_search.candidate_selection import (
     SelectionDecisionKind,
     select_among_candidates,
 )
+from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter import (
+    AdasProductionExecution,
+    resolve_experiment_bridge,
+)
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AdasExecutionReference,
     AdasJsonValue,
@@ -271,7 +275,8 @@ class AgentDesignSearchController:
         archive: AgentDesignArchive,
         static_gate: AgentStaticGate,
         strategy: AgentDesignStrategy,
-        experiment_bridge: AdasExperimentBridge,
+        experiment_bridge: AdasExperimentBridge | None = None,
+        production_execution: AdasProductionExecution | None = None,
         evaluator: AgentCandidateEvaluator,
         policy: AgentDesignSearchPolicy,
         task_input: str,
@@ -289,7 +294,7 @@ class AgentDesignSearchController:
         self._archive = archive
         self._static_gate = static_gate
         self._strategy = strategy
-        self._bridge = experiment_bridge
+        self._bridge = resolve_experiment_bridge(experiment_bridge, production_execution)
         self._evaluator = evaluator
         self._policy = policy
         self._task_input = task_input
