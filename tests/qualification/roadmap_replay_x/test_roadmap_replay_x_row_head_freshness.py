@@ -23,6 +23,9 @@ _PATH = "intergrax/runtime/mod.py"
 # The gate stays exact: any other violation, or a path changed without a row, is red.
 KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
     {
+        # AFS-W3-22-P11: slack/teams/discord/telegram contribute conversation_channel to the owning row; the
+        # catalog augment is sink-aware. Ledger row owned by AFS-W2-08-P53.
+        "stale_row_head:intergrax/integrations/registry/catalog.py",
         # AFS-W2-08-P49: the durable security audit trail now takes the evidence port, not its governance projection.
         "stale_row_head:intergrax/applications/_shared/harness_host_runtime.py",
         # AFS-W2-03-P17 changed it (laboratory posture log line); its ledger row is owned by AFS-W2-08-P53.
@@ -67,6 +70,17 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
 )
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
     {
+        # AFS-W3-22-P11: provider package exports and conversation row contributions, no row (owner AFS-W2-08-P53).
+        "intergrax/integrations/providers/collaboration_suite/google_workspace/__init__.py",
+        "intergrax/integrations/providers/conversation_channel/_shared_row.py",
+        "intergrax/integrations/providers/conversation_channel/discord/register.py",
+        "intergrax/integrations/providers/conversation_channel/register_all.py",
+        "intergrax/integrations/providers/conversation_channel/slack/register.py",
+        "intergrax/integrations/providers/conversation_channel/teams/register.py",
+        "intergrax/integrations/providers/conversation_channel/telegram/register.py",
+        "intergrax/integrations/providers/notification_channel/telegram/__init__.py",
+        "intergrax/integrations/registry/bootstrap_core.py",
+        "intergrax/integrations/registry/bootstrap_extended.py",
         # AFS-W2-03-P22: test doubles repaired to the real contracts, no row (owner AFS-W2-08-P53).
         "applications/local_workspace_application/tests/host/test_deployment_operations.py",
         "applications/local_workspace_application/tests/host/test_lkw_inmemory_store_refused.py",
