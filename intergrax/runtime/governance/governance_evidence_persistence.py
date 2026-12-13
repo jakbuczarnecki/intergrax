@@ -21,6 +21,7 @@ from intergrax.contracts.governed_execution_governance_evidence import (
 )
 from intergrax.contracts.runtime_event import RuntimeEvent
 from intergrax.contracts.runtime_event_type import RuntimeEventType
+from intergrax.runtime.events.persistence_contract import RuntimeEventPersistenceIntegrityError
 from intergrax.runtime.events.spine_payload_codec import prepare_canonical_production_write_event
 
 
@@ -137,7 +138,7 @@ class RuntimeEventGovernanceEvidencePersistence(GovernanceEvidencePersistencePor
         )
         try:
             self.evidence_persistence.append(event, tenant_id=fact.tenant_id)
-        except EvidencePersistenceBoundaryError as exc:
+        except (EvidencePersistenceBoundaryError, RuntimeEventPersistenceIntegrityError) as exc:
             # The same decision may be evaluated again for one idempotency key (invocation
             # preparation, then attempt authorization): the deterministic event id is already
             # accepted and only the wall-clock timestamp differs. The refusal is overturned only
@@ -145,6 +146,8 @@ class RuntimeEventGovernanceEvidencePersistence(GovernanceEvidencePersistencePor
             # field except ``timestamp``; the FIRST event stays unchanged. Anything else stays a
             # refusal.
             if not self._accepted_event_is_replay(event, fact.tenant_id):
+                if not isinstance(exc, EvidencePersistenceBoundaryError):
+                    raise
                 return GovernanceEvidencePersistenceOutcome(
                     persisted=False,
                     evidence_id=fact.evidence_id,
