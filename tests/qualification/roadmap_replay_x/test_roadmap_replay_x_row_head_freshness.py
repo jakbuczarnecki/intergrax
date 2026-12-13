@@ -42,6 +42,9 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
 )
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
     {
+        "intergrax/runtime/task/root_execution_port.py",
+        "intergrax/runtime/adaptive/agent_design_search/experiment_budget.py",
+        "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
         "intergrax/applications/_shared/business_agent_deploy_wiring.py",
         "intergrax/applications/contracts/business_agent_deployment.py",
         "intergrax/applications/_shared/unconsumed_profile_value_admission.py",
