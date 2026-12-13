@@ -60,11 +60,20 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
         "stale_row_head:intergrax/runtime/task/root_execution_port.py",
         # AFS-W2-08-P56: tool_profile_applied accessor; its ledger row is owned by AFS-W2-08-P53.
         "stale_row_head:intergrax/runtime/registry/agent_registry.py",
+        # AFS-W2-03-P15: checkpoint stores declare survives_process_restart; its ledger row is owned by AFS-W2-08-P53.
+        "stale_row_head:intergrax/runtime/long_running/postgresql_task_checkpoint_store.py",
+        "stale_row_head:intergrax/runtime/long_running/store.py",
     }
 )
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
     {
         "intergrax/distributed/providers/redis_idempotency_store.py",
+        # AFS-W2-03-P15: injected-backend store durability derivation, no row (owner AFS-W2-08-P53).
+        "intergrax/applications/_shared/integrations/persistence.py",
+        "intergrax/runtime/execution/attempt_lifecycle/persistence.py",
+        "intergrax/runtime/execution/delegated_execution/correlation_persistence.py",
+        "intergrax/runtime/execution/execution_terminal/persistence.py",
+        "intergrax/runtime/execution/lineage/document_store_persistence.py",
         # Changed on development, no replay row yet (owner AFS-W2-08-P53).
         "intergrax/llm_adapters/base/usage_log.py",
         "intergrax/runtime/adaptive/agent_design_search/lab_experience_composition.py",

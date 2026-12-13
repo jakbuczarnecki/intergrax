@@ -39,6 +39,9 @@ from intergrax.integrations.contracts.document_store import (
     DocumentDataSort,
     DocumentRecord,
 )
+from intergrax.integrations.contracts.document_store_process_durability import (
+    document_store_survives_process_restart,
+)
 from intergrax.runtime.execution.delegated_execution.correlation_query_cursor import (
     DelegatedCorrelationQueryCursorCodec,
 )
@@ -166,7 +169,7 @@ class DocumentStoreDelegatedInvocationCorrelationStore(
 
     @property
     def is_durable(self) -> bool:
-        return True
+        return document_store_survives_process_restart(self._document_store)
 
     def persist(self, record: DelegatedInvocationCorrelationRecord) -> None:
         row_key = str(record.binding.execution_id)

@@ -24,12 +24,15 @@ from intergrax.contracts.execution_integration_configuration_provenance import (
     require_tenant_id_for_integration_configuration_provenance,
     validate_execution_integration_configuration_provenance_record,
 )
-from intergrax.distributed.contracts.kv_store import DistributedKVStore
+from intergrax.distributed.contracts.kv_store import DistributedKVStore, kv_store_survives_process_restart
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.contracts.document_store import (
     ConditionalDocumentStore,
     DocumentRecord,
     DocumentStore,
+)
+from intergrax.integrations.contracts.document_store_process_durability import (
+    document_store_survives_process_restart,
 )
 from intergrax.integrations.contracts.execution_integration_configuration import (
     EffectiveIntegrationIdentity,
@@ -447,7 +450,7 @@ class KvExistingCapabilityConfigurationOpportunityStore:
 
     @property
     def is_durable(self) -> bool:
-        return True
+        return kv_store_survives_process_restart(self._kv_store)
 
     def persist(self, opportunity: ExistingCapabilityConfigurationOpportunity) -> None:
         validate_existing_capability_configuration_opportunity(opportunity)
@@ -525,7 +528,7 @@ class DocumentStoreExistingCapabilityConfigurationOpportunityStore:
 
     @property
     def is_durable(self) -> bool:
-        return True
+        return document_store_survives_process_restart(self._document_store)
 
     def persist(self, opportunity: ExistingCapabilityConfigurationOpportunity) -> None:
         validate_existing_capability_configuration_opportunity(opportunity)
@@ -715,7 +718,7 @@ class KvExecutionIntegrationConfigurationPinningStore:
 
     @property
     def is_durable(self) -> bool:
-        return True
+        return kv_store_survives_process_restart(self._kv_store)
 
     def pin(
         self,
@@ -890,7 +893,7 @@ class DocumentStoreExecutionIntegrationConfigurationPinningStore:
 
     @property
     def is_durable(self) -> bool:
-        return True
+        return document_store_survives_process_restart(self._document_store)
 
     def pin(
         self,
