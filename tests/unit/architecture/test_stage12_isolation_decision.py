@@ -60,7 +60,8 @@ def test_stage12_docs_link_adr_and_freeze_catalog_non_enforcement() -> None:
 
     assert "ADR-SEC-002" in platform_plugins
     assert "ADR-SEC-002" in catalog
-    assert "Implemented assessment" in plan
+    assert "ADR-SEC-002" in plan
+    assert "Implemented / independently verified" in plan
     catalog_lower = _normalize_doc_text(catalog)
     assert any(phrase in catalog_lower for phrase in _CATALOG_NON_ENFORCEMENT_PHRASES)
 

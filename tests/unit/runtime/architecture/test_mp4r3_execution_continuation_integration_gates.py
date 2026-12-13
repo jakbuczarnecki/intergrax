@@ -365,6 +365,7 @@ def test_mp4r3_stale_revision_qualification() -> None:
         ("attempt_id", mint_attempt_id()),
         ("execution_id", mint_execution_id()),
     ],
+    ids=["task_id", "run_id", "attempt_id", "execution_id"],
 )
 def test_mp4r3_identity_mismatch_qualification(field: str, value: object) -> None:
     deps = wire_execution_engine_continuation_dependencies()
