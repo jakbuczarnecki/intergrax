@@ -1,0 +1,103 @@
+# © Artur Czarnecki. All rights reserved.
+# Intergrax framework – proprietary and confidential.
+
+"""Execution-owned production composition of the root execution port (AHS-XP-01).
+
+Builds the one canonical engine (``NexusLoop`` under ``HarnessRootTaskExecutionPort`` and
+``UnifiedTaskRunner``) per run, applying the effective configuration fields the engine
+really takes: ``merge_strategy`` (final response composition) and ``max_parallel_nodes``
+(graph executor parallelism limit). Any other field is refused by the port. The runner
+attests what it applied by reading it back from the engine it built.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+from intergrax.contracts.admitted_root_governance_identity import AdmittedRootGovernanceIdentity
+from intergrax.contracts.orchestration_enums import MergeStrategy
+from intergrax.contracts.run_budget import RunBudget
+from intergrax.runtime.execution.harness_task_execution_port import HarnessRootTaskExecutionPort
+from intergrax.runtime.nexus.nexus_loop import NexusLoop
+from intergrax.runtime.registry.agent_registry import AgentRegistry
+from intergrax.runtime.task.root_execution_port import (
+    CanonicalRootExecutionPort,
+    RootExecutionAdmission,
+    create_production_root_execution_port,
+    register_production_runner_factory,
+)
+from intergrax.runtime.task.task import Task
+from intergrax.runtime.task.unified_task_runner import UnifiedTaskRunner
+
+MERGE_STRATEGY_FIELD = "merge_strategy"
+MAX_PARALLEL_NODES_FIELD = "max_parallel_nodes"
+ENGINE_SUPPORTED_FIELDS = frozenset({MERGE_STRATEGY_FIELD, MAX_PARALLEL_NODES_FIELD})
+
+
+def admitted_governance_identity_for_root_task(task: Task) -> AdmittedRootGovernanceIdentity:
+    """Governance identity of the admitted request: tenant, workspace and principal; missing parts fail closed."""
+    workspace_id = task.metadata.get("workspace_id")
+    return AdmittedRootGovernanceIdentity(
+        tenant_id=task.tenant_id,
+        workspace_id=workspace_id if isinstance(workspace_id, str) else "",
+        principal_id=task.user_id,
+    )
+
+
+class _AttestingRunner(UnifiedTaskRunner):
+    """The canonical runner over a freshly built engine; it reports what the engine holds."""
+
+    def __init__(self, loop: NexusLoop, budget: RunBudget, requested: Mapping[str, Any]) -> None:
+        super().__init__(
+            HarnessRootTaskExecutionPort(loop, run_budget=budget),
+            admitted_governance_identity_for_task=admitted_governance_identity_for_root_task,
+        )
+        self._loop = loop
+        self._requested = dict(requested)
+
+    @property
+    def applied_configuration(self) -> dict[str, Any]:
+        applied: dict[str, Any] = {}
+        if MERGE_STRATEGY_FIELD in self._requested:
+            applied[MERGE_STRATEGY_FIELD] = self._loop._composer._merge_strategy.value
+        if MAX_PARALLEL_NODES_FIELD in self._requested:
+            applied[MAX_PARALLEL_NODES_FIELD] = self._loop.graph_executor._max_parallel_nodes
+        return applied
+
+
+class NexusRootRunnerFactory:
+    """Owner runner factory: one engine per run, configured from the effective configuration."""
+
+    supported_configuration_fields = ENGINE_SUPPORTED_FIELDS
+
+    def __init__(self, registry: AgentRegistry, *, production_mode: bool = False) -> None:
+        self._registry = registry
+        self._production_mode = production_mode
+
+    def __call__(self, budget: RunBudget, configuration: Mapping[str, Any]) -> _AttestingRunner:
+        merge = (
+            MergeStrategy(configuration[MERGE_STRATEGY_FIELD])
+            if MERGE_STRATEGY_FIELD in configuration
+            else (MergeStrategy.CONCAT)
+        )
+        loop = NexusLoop(
+            self._registry,
+            max_parallel_nodes=configuration.get(MAX_PARALLEL_NODES_FIELD),
+            merge_strategy=merge,
+            run_budget=budget,
+            production_mode=self._production_mode,
+            lab_first_routable_fallback=not self._production_mode,
+        )
+        return _AttestingRunner(loop, budget, configuration)
+
+
+def build_production_root_execution_port(
+    registry: AgentRegistry,
+    *,
+    admission: RootExecutionAdmission | None = None,
+    production_mode: bool = False,
+) -> CanonicalRootExecutionPort:
+    """Default production composition: the registered owner factory behind the owner-minted port."""
+    factory = register_production_runner_factory(NexusRootRunnerFactory(registry, production_mode=production_mode))
+    return create_production_root_execution_port(factory, admission=admission)
