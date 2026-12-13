@@ -44,7 +44,7 @@ def cmd_prepush(args: argparse.Namespace) -> int:
     from scripts.governance.igx_gov import ticket as ticket_mod
 
     return ticket_mod.run_ticket(
-        profile=args.profile, skip_smoke=args.skip_smoke, no_reuse=getattr(args, "no_reuse", False)
+        profile=args.profile, skip_smoke=args.skip_smoke, no_reuse=vars(args).get("no_reuse", False)
     )
 
 

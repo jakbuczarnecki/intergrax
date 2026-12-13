@@ -127,13 +127,13 @@ def test_real_ledger_matches_the_exact_known_set() -> None:
 
 
 def test_real_ledger_without_the_rp4_rows_is_red_for_exactly_their_paths() -> None:
-    """Seeded negative on the real repository: dropping the RP4 rows must bring back exactly their five paths."""
+    """Seeded negative on the real repository: dropping the RP4 rows must bring back exactly their four paths."""
     from tests.qualification.roadmap_replay_x._ecs_s2_01_rp4_prod_delta import ECS_S2_01_RP4_PROD_DELTA_BATCHES
     from tests.qualification.roadmap_replay_x._prod_delta_disposition import REPLAY_X_L2_SCOPED_PROD_DELTA
 
     repo_root = Path(__file__).resolve().parents[3]
     rp4_paths = {path for path, _, _ in ECS_S2_01_RP4_PROD_DELTA_BATCHES}
-    assert len(rp4_paths) == 5
+    assert len(rp4_paths) == 4
     rows = tuple(r for r in REPLAY_X_L2_SCOPED_PROD_DELTA if r.path not in rp4_paths)
     latest = fresh.latest_change_commits(repo_root)
     assert frozenset(fresh.rows_missing_for_changed_paths(repo_root, rows, latest)) == rp4_paths

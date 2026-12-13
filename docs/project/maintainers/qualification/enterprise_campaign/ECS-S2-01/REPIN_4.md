@@ -2,7 +2,12 @@
 
 - Specification: `docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md`
   (ECS-S2-01, contract C-GATE).
-- Measured revision (`development`, contains #1766): `d977435723d787569f4cf8fb4230946a907b0a7f`.
+- Measured revision (`development`, contains #1766): `d977435723d787569f4cf8fb4230946a907b0a7f`. Merged forward (merge
+  commit) with `origin/development` at `86848accb` (#1773, #1774, #1775, #1776, #1777, #1779): none of them changed a path
+  under `intergrax`, `agents` or `applications` (`git diff d977435 origin/development --name-only`), so the measurement and
+  the COMPAT-X and TRACE-X pins hold at the new base. PR #1774 (`ba6b32218`) owns the row of `model_call_attribution.py`
+  (`_ecs_x_prodv_r4_prod_delta.py`, head `d977435`); its text matches the file at HEAD, so this PR has four rows of its
+  own and no second row for that path.
 - Previous re-pin: `REPIN_3.md` (measured at `5da1f1462`, merged to `cee8531e6`). `REPIN_3.md`, its verdict and `GATE_R1.md`
   are not edited. Produced by the implementer; not an independent verification.
 - No product code, no `governance/`, `agent-env/`, `scripts/`, roadmap or `conftest.py` was changed.
@@ -11,8 +16,8 @@
 
 Method: for every first-parent commit `cee8531e6..d97743572` that changed a path under `intergrax`, `agents`,
 `applications`, each changed path was checked for a row whose head contains that commit (ancestor, or same blob at
-the row head and at HEAD; the rule of `_row_head_freshness.head_covers`). The freshness gate found five paths whose
-latest change no row covered; every other changed path has a covering row (written by the ARCH-FREEZE session or by
+the row head and at HEAD; the rule of `_row_head_freshness.head_covers`). The freshness gate found five paths at `d97743572` whose
+latest change no row covered (four rowed here, one by #1774); every other changed path has a covering row (written by the ARCH-FREEZE session or by
 earlier items). Not judged by me: whether each older covering row describes its change well; the gate decides coverage,
 not wording.
 
@@ -25,20 +30,19 @@ enterprise-audit impact files; #1739 `companion.py`, two LKW tests, `colocated_w
 `model_call_attribution.py`.
 
 New module `tests/qualification/roadmap_replay_x/_ecs_s2_01_rp4_prod_delta.py` (head `d97743572`, wired in
-`_prod_delta_disposition.py`, head added to the allowed set). Five rows:
+`_prod_delta_disposition.py`, head added to the allowed set). Four rows (the fifth path, `model_call_attribution.py`, is rowed by #1774):
 
 | Path | Latest change | Disposition (short) | Witness |
 |---|---|---|---|
 | `intergrax/applications/_shared/business_outcome_webhook_verifier.py` | `ac91518e1` (AFS-W2-09-R1) | `hmac.compare_digest` on `str` instead of UTF-8 bytes; same result for ASCII; **behaviour change observed, not repaired (product code is out of scope)**: a non-ASCII signature header raises `TypeError` instead of `ValueError`; still fails closed; no product caller | `tests/unit/applications/test_business_outcome_webhook.py` |
 | `intergrax/queueing/providers/document_store/colocated_worker.py` | `204e16d62` (#1739) | `drain_once` delegates to `_drain(claim_slot_held)`; claim slot handed over to the claimed rows once, settled exactly once even if `claim_pending` raises | `tests/unit/queueing/test_document_store_worker_in_flight_count.py` |
 | `intergrax/runtime/execution/host_orchestration_planner_classifier_wiring.py` | `a546763ac` (#1751), `4d3accabf` (#1734) | classifier gets `spec.production_mode`; planners expose a read-only `production_mode` | `test_ecs_s5_27_n2_posture_rows.py`, `test_ecs_x_prodv_r2_posture_corrections.py` (`tests/unit/runtime/nexus/`) |
-| `intergrax/runtime/llm/model_call_attribution.py` | `d97743572` (#1766) | `peek_pending_context_assembly_event_id` returns the empty id when the top binding belongs to another execution | `tests/unit/runtime/llm/test_ecs_x_prodv_r4_parallel_children_attribution.py` |
 | `intergrax/runtime/nexus/uaep/uaep_executor.py` | `4d3accabf` (#1734) | `production_mode` constructor parameter (default False), property, passed to the kernel step context | `test_ecs_s5_27_n2_posture_rows.py` |
 
 Gate changes: `test_roadmap_replay_x_row_head_freshness.py`: the temporary exemption `KNOWN_PENDING_RP4_VIOLATIONS` is
 now empty (it held four paths; `model_call_attribution.py` became stale with #1766 after that set was written, so the
 real count before this change was five) and `KNOWN_PENDING_RP4_UNROWED_PATHS` stays empty. New seeded negative in the
-same file: dropping the five RP4 rows from the real ledger brings back exactly those five paths as unrowed.
+same file: dropping the four RP4 rows from the real ledger brings back exactly those four paths as unrowed.
 
 The five replay-x files and the five witness files named in the rows were run together after the final edits: exit 0 (138 s).
 The rows say "path-exact, not an independent replay", like the earlier modules. The webhook row names a behaviour
@@ -162,3 +166,20 @@ Worktree of this branch, no `-n`, `scripts/hooks/igx_bounded.py run`:
 | `_compat_x_registry_analysis.py` | `00057f8b9002b39013fb7572c88164114d4a671a` |
 
 Identical to `GATE_R1.md` and to `origin/development`; re-checked on the final tree before the commit.
+
+## 8. Merge forward (2026-12-13)
+
+- `git merge origin/development` (`86848accb`), conflict only in `_prod_delta_disposition.py` (both sides added a head, a rows
+  list and a ledger entry); resolved by keeping both. The RP4 module lost its `model_call_attribution.py` row (owned by #1774),
+  leaving four rows. The freshness seeded negative now expects exactly four paths.
+- #1779 requalifies `source_freeze_baseline.json` for `graph_executor.py`; the TRACE-X anchor resolves symbol and expression, not
+  a line, so it is unaffected (anchor file run below).
+- Same `hmac.compare_digest(str, str)` pattern, observed by reading only, not tested, product code unchanged:
+  - `intergrax/http_auth/harness_auth.py:87` (`is_harness_api_key_valid`), value from `X-Api-Key` or `Authorization: Bearer`.
+    Callers (`require_harness_api_key`, the admin routes, the MCP principal helper) have no `except TypeError`, so a
+    non-ASCII header raises `TypeError` out of the FastAPI dependency; no handler in the module catches it, which by
+    reading means an unhandled error (HTTP 500 unless the host installs a global handler; not checked) instead of 401.
+  - `slack_signature.py:71` and `teams_signature.py:52`: value from `X-Slack-Signature` and `Authorization`. Called from
+    `InteractionIntakeService.intake_http`, whose router (`runtime/interactions/router.py`) catches `TypeError` and
+    answers HTTP 422 with the exception text. The request is rejected (fails closed), but with 422 instead of 401.
+  - Webhook verifier (section 5): no runtime caller.

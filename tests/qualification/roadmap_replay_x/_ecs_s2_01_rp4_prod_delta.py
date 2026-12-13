@@ -1,17 +1,17 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ECS-S2-01-RP4 production delta dispositions: the five paths whose latest change had no row covering it.
+"""ECS-S2-01-RP4 production delta dispositions: the four paths whose latest change had no row covering it.
 
-Found by ``_row_head_freshness`` at ``d97743572`` (the five ``stale_row_head`` entries). Every other path changed
-since the freshness window base has a row whose head contains its latest change.
+Found by ``_row_head_freshness`` at ``d97743572`` (five ``stale_row_head`` entries; #1774 rows the fifth).
+Every other path changed since the freshness window base has a row whose head contains its latest change.
 """
 
 from __future__ import annotations
 
 from typing import Final
 
-# `development` at ECS-S2-01-RP4 measurement (#1766 squash commit). It contains the latest change of each of the five
-# paths below (ac91518e1, 204e16d62, a546763ac, 4d3accabf, d97743572). The witness files were run green at this
+# `development` at ECS-S2-01-RP4 measurement (#1766 squash commit). It contains the latest change of each of the four
+# paths below (ac91518e1, 204e16d62, a546763ac, 4d3accabf). The witness files were run green at this
 # revision (the product tree of the RP4 branch equals it). Path-exact; not an independent replay.
 ECS_S2_01_RP4_QUALIFICATION_HEAD: Final[str] = "d977435723d787569f4cf8fb4230946a907b0a7f"
 
@@ -48,14 +48,6 @@ ECS_S2_01_RP4_PROD_DELTA_BATCHES: Final[tuple[tuple[str, str, str], ...]] = (
         "planner declares production_mode is True (new read-only properties); no other change since the "
         "ECS-X-POSTURE-HOST row",
         f"{_EV_N2}; {_EV_R2}",
-    ),
-    (
-        "intergrax/runtime/llm/model_call_attribution.py",
-        "ECS-X-PRODV-R4 #1766: peek_pending_context_assembly_event_id returns the empty id when the top binding "
-        "belongs to another execution than the active one (a parent or sibling binding inherited by a child "
-        "task); with no binding, no active execution or the same execution the result is unchanged. Builds on "
-        "the AFS-W2-08-P35 row (#1769, restore instead of reset)",
-        "tests/unit/runtime/llm/test_ecs_x_prodv_r4_parallel_children_attribution.py",
     ),
     (
         "intergrax/runtime/nexus/uaep/uaep_executor.py",

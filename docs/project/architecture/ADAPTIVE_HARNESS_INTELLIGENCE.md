@@ -824,7 +824,7 @@ Accepted Protocol v2 audit layer [`ADAPTIVE_HARNESS_INTELLIGENCE`](../../audit_r
 17. Concurrent stale promotion → explicit conflict, not silent last-write-wins ([`AUDIT-20260818-ADAPTIVE_HARNESS_INTELLIGENCE-06`](../../audit_results/2026-08-18/ADAPTIVE_HARNESS_INTELLIGENCE.md)).
 18. Reuse Intergrax existing CAS/revision-fence patterns where appropriate ([`AUDIT-20260818-ADAPTIVE_HARNESS_INTELLIGENCE-06`](../../audit_results/2026-08-18/ADAPTIVE_HARNESS_INTELLIGENCE.md)).
 
-**Preserved invariants:** evidence → proposal → governance → version → shadow → canary → apply model; proposal ≠ permission ≠ deployment; profile version immutability/lineage; Governance ownership; recommendation-only default; A4/I3/P2/E2 honesty; TOKEN-AHI partial state; ADAS planned state; historical W-ADAPT delivery facts; no remediation implementation claim.
+**Preserved invariants:** evidence → proposal → governance → version → shadow → canary → apply model; proposal ≠ permission ≠ deployment; profile version immutability/lineage; Governance ownership; recommendation-only default; A4/I3/P2/E2 honesty; TOKEN-AHI partial state; ADAS LAB configuration-only subset integrated, not accepted, not wired as production runtime (AHS-W0-01 decision C-6, [decision record](../maintainers/qualification/ahe_w0/AHS_W0_01_DECISION_RECORD.md)); historical W-ADAPT delivery facts; no remediation implementation claim.
 
 ---
 

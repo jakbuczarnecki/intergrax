@@ -2346,7 +2346,7 @@ def release_merged_worktree(branch: str) -> None:
     worker = REPO / "scripts" / "hooks" / "igx_worktree_lifecycle.py"
     if not branch or not worker.is_file():
         return
-    flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    flags = (subprocess.DETACHED_PROCESS | subprocess.CREATE_NO_WINDOW) if sys.platform == "win32" else 0
     try:
         # Run from the main checkout: this worktree may be the one being released.
         common = subprocess.run(  # noqa: S603
