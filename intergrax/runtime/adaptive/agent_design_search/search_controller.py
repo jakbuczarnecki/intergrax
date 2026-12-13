@@ -10,7 +10,7 @@ import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.canonical_payload_hash import canonical_json_bytes
@@ -184,6 +184,24 @@ class AdasBudgetAccountingPort(Protocol):
         tokens: float | None,
         monetary: float | None,
     ) -> None: ...
+
+
+@runtime_checkable
+class _ModelUsageDrain(Protocol):
+    """A strategy or assessor that reports the model calls it made."""
+
+    def drain_model_usages(self) -> object: ...
+
+
+@runtime_checkable
+class _ModelCallRecorder(Protocol):
+    """An accounting that records model calls."""
+
+    def record_model_call(self, *args: object, **kwargs: object) -> object: ...
+
+
+def _recorder_of(accounting: object) -> Callable[..., object] | None:
+    return accounting.record_model_call if isinstance(accounting, _ModelCallRecorder) else None
 
 
 @dataclass(frozen=True, slots=True)
@@ -1212,9 +1230,9 @@ class AgentDesignSearchController:
         A component that makes model calls reports them through ``drain_model_usages``; one that
         does not report makes no accounted call.
         """
-        drain = getattr(component, "drain_model_usages", None)
-        if drain is None:
+        if not isinstance(component, _ModelUsageDrain):
             return None
+        drain = component.drain_model_usages
         try:
             usages: tuple[ModelUsage, ...] = tuple(drain())
             if not usages:
@@ -1222,7 +1240,7 @@ class AgentDesignSearchController:
             record = (
                 self._owner_default.record_model_call
                 if self._accounting is None
-                else getattr(self._accounting.accounting, "record_model_call", None)
+                else _recorder_of(self._accounting.accounting)
             )
             if record is None:
                 return None

@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import pytest
+from intergrax.contracts.admitted_root_governance_identity import AdmittedRootGovernanceIdentity
 from intergrax.contracts.execution_identity import mint_attempt_id, mint_run_id
 from intergrax.runtime.execution.certified_internal_harness_governance_identity import (
     admit_certified_internal_harness_root_governance_identity,
@@ -135,6 +136,9 @@ def test_experiment_session_without_workspace_is_refused_at_admission(tmp_path) 
         admit_certified_internal_harness_root_governance_identity(task)
 
 
+_ROOT_ADMISSION_REFUSAL = "root governance identity admission failed"
+
+
 def _echo_registry():  # type: ignore[no-untyped-def]
     from intergrax.runtime.registry.agent_registry import AgentRegistry
     from testing_support.uaep_gate_stubs import UaepPipelineStubAgent
@@ -161,7 +165,10 @@ def test_debug_app_without_workspace_refuses_execution_and_with_one_completes() 
 
     with TestClient(create_debug_app(registry=_echo_registry()), raise_server_exceptions=False) as client:
         refused = _intake(client)
-        assert refused.status_code >= 400 or refused.json().get("state") != TaskState.COMPLETED.value
+        assert refused.status_code == 200
+        assert refused.json()["state"] == TaskState.FAILED.value
+        assert refused.json()["answer"].startswith(_ROOT_ADMISSION_REFUSAL)
+        assert "requires an explicit workspace_id" in refused.json()["answer"]
     with TestClient(create_debug_app(registry=_echo_registry(), workspace_id="w1")) as client:
         ok = _intake(client)
         assert ok.status_code == 200 and ok.json()["state"] == TaskState.COMPLETED.value
@@ -184,10 +191,10 @@ def test_organization_worker_app_without_workspace_refuses_execution(tmp_path) -
                 "team_id": "T1",
             },
         )
-    assert response.status_code >= 400 or response.json().get("state") not in {
-        TaskState.COMPLETED.value,
-        TaskState.WAITING_FOR_HUMAN.value,
-    }
+    assert response.status_code == 200
+    assert response.json()["state"] == TaskState.FAILED.value
+    assert response.json()["answer"].startswith(_ROOT_ADMISSION_REFUSAL)
+    assert "requires an explicit workspace_id" in response.json()["answer"]
 
 
 @pytest.mark.asyncio
@@ -197,7 +204,7 @@ async def test_experiment_session_run_refuses_without_workspace_and_carries_it_w
     from intergrax.runtime.task.task import TaskState
     from testing_support.agent_registry_bootstrap import build_harness_registry
 
-    admitted: list[object] = []
+    admitted: list[AdmittedRootGovernanceIdentity] = []
     real = workflow.admit_certified_internal_harness_root_governance_identity
 
     def _record(task: Task):  # type: ignore[no-untyped-def]
@@ -226,15 +233,12 @@ async def test_experiment_session_run_refuses_without_workspace_and_carries_it_w
         loop = session.build_nexus_loop(build_harness_registry())
         return await session.run(loop=loop, record=record, message="hello")
 
-    try:
-        outcome = await _run(None, "a")
-        assert outcome.task_result.state != TaskState.COMPLETED
-    except (ValueError, RuntimeError, AssertionError):
-        pass
+    with pytest.raises(ValueError, match="requires an explicit workspace_id"):
+        await _run(None, "a")
     assert admitted == []
     outcome = await _run("w-exp", "b")
     assert outcome.task_result.state == TaskState.COMPLETED
-    assert [getattr(i, "workspace_id") for i in admitted] == ["w-exp"]
+    assert [i.workspace_id for i in admitted] == ["w-exp"]
 
 
 def _cancelled() -> StaticCancellationView:

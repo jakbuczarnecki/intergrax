@@ -42,7 +42,8 @@ _ACTUAL_ENV_LABEL = os.environ.get(P2_ACTUAL_ENV_LABEL_ENV, "").strip()
 LOCK_ENV_DEFINITION = (
     f"{_LOCK_ENV_BASE}; ACTUAL RUN ENVIRONMENT (out of locked profile): {_ACTUAL_ENV_LABEL}"
     if _ACTUAL_ENV_LABEL
-    else _LOCK_ENV_BASE
+    else f"{_LOCK_ENV_BASE}; ACTUAL RUN ENVIRONMENT NOT DECLARED (the harness does not detect it; "
+    f"the locked profile is only claimed, not verified; set {P2_ACTUAL_ENV_LABEL_ENV} for any other environment)"
 )
 LOCK_TOPOLOGY_TEMPLATE = (
     "LKW-qual: DocumentStoreTaskWorker OS processes + PostgreSQL DocumentStore + RabbitMQ M; "

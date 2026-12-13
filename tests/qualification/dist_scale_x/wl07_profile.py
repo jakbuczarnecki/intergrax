@@ -533,7 +533,10 @@ def metrics_for(
     min_envelope_seconds: int,
     envelope_profile: str | None = None,
 ) -> DistScaleXMetricsSnapshot:
-    complete = disposition_for(result, envelope_complete=envelope_complete) is EvidenceDisposition.PASS
+    complete = (
+        disposition_for(result, envelope_complete=envelope_complete, envelope_profile=envelope_profile)
+        is EvidenceDisposition.PASS
+    )
     extra: dict[str, float | int | str] = {
         "soak_complete_envelope": 1.0 if complete else 0.0,
         "min_envelope_seconds": float(min_envelope_seconds),

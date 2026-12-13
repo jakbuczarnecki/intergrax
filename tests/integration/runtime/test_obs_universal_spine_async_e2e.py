@@ -435,7 +435,6 @@ def test_async_worker_natural_failure_creates_problem_and_terminal_event() -> No
 
 
 def test_async_worker_shared_harness_host_composition_root(tmp_path) -> None:
-    from intergrax.applications._shared.harness_host_composition import resolve_harness_host_nexus_loop
     from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
     from intergrax.applications.contracts.environment_profile import (
         ApplicationEnvironmentProfile,
@@ -470,7 +469,6 @@ def test_async_worker_shared_harness_host_composition_root(tmp_path) -> None:
         trace_db_path=tmp_path / "harness_trace.db",
     )
     assert host_runtime.diagnostic_wiring.attached is True
-    nexus_loop = resolve_harness_host_nexus_loop(host_runtime)
     runtime_store = host_runtime.observability.runtime_event_store
     assert runtime_store is not None
     read_deps = resolve_host_diagnostic_runtime_dependencies(
@@ -479,7 +477,11 @@ def test_async_worker_shared_harness_host_composition_root(tmp_path) -> None:
     )
     assert read_deps is not None
 
-    runner = build_obs_spine_unified_task_runner(nexus_loop)
+    # The host no longer exposes its orchestration loop (EBH-4): the worker runs through the host's own
+    # canonical task execution, the seam a Tier-3 host uses.
+    from intergrax.runtime.task.unified_task_runner import UnifiedTaskRunner
+
+    runner = UnifiedTaskRunner(host_runtime.execution)
     registry = TaskExecutionRegistry()
     completed_task_ids = _register_echo_handler(runner, registry)
     causal_store = InMemoryCausalEvidencePersistence()

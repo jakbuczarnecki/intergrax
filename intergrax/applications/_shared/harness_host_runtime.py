@@ -640,6 +640,7 @@ def build_harness_host_runtime(
         idempotency_store=reliability_wiring.idempotency_store,
         meaningful_side_effect_authorization=resolved_meaningful_side_effect_authorization,
         tool_life_execution_recovery=tool_life_bootstrap.wiring,
+        policy_bundle=env_wiring.composition.policy_bundle,
     )
     try:
         resolved_agent_checkpoint_store = resolve_host_agent_checkpoint_store(

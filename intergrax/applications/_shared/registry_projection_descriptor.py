@@ -79,13 +79,25 @@ class BuildContextDescriptorSnapshot(BaseModel):
         from intergrax.applications.contracts.environment_profile import (
             ApplicationEnvironmentProfile,
         )
-        from intergrax.applications.contracts.environment_profile.bundles import HostMeta
+        from intergrax.applications.contracts.environment_profile.bundles import (
+            CapabilityBundle,
+            HostMeta,
+        )
 
         environment = None
         if self.environment_identity is not None:
             profile_id = self.environment_identity.profile_id
+            # The pinned skill and tool profiles clamp the rebuilt registry exactly as in the original build.
+            capabilities = CapabilityBundle(
+                **{
+                    key: value
+                    for key, value in (("tools", self.tool_profile), ("skills", self.skill_profile))
+                    if value is not None
+                },
+            )
             environment = ApplicationEnvironmentProfile(
                 meta=HostMeta(profile_id=profile_id),
+                capabilities=capabilities,
             )
         return ApplicationBuildContext(
             manifest=manifest,

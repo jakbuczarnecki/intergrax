@@ -538,6 +538,7 @@ def build_scenario_runtime_from_environment(
         tenant_id=resolved_tenant_id,
         idempotency_store=reliability_wiring.idempotency_store,
         meaningful_side_effect_authorization=(meaningful_side_effect_wiring.authorization_port),
+        policy_bundle=env_wiring.composition.policy_bundle,
     )
     if declarative_tool_invoker is not None:
         # The composition has no close; a build that fails past this point releases the invoker thread.

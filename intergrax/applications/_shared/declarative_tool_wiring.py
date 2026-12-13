@@ -33,6 +33,7 @@ from intergrax.runtime.execution.application_declarative_tool_composition import
     CatalogDeclarativeToolInvoker,
     build_production_runtime_tool_invoker,
 )
+from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.resilience.dependency_attempt_boundary_composition import (
     materialize_tool_dependency_attempt_boundary,
@@ -65,6 +66,7 @@ def build_declarative_invoker_from_tool_wiring(
     dependency_attempt_boundary: DependencyAttemptExecutionBoundary | None = None,
     tool_life_execution_recovery: ApplicationToolLifeExecutionRecoveryWiring | None = None,
     production_mode: bool = False,
+    policy_bundle: RuntimePolicyBundle | None = None,
 ) -> CatalogDeclarativeToolInvoker | None:
     """Materialize catalog invoker when host tool profile enables catalog tools."""
     if not declarative_catalog_tools_enabled(tool_wiring.profile):
@@ -91,9 +93,12 @@ def build_declarative_invoker_from_tool_wiring(
         external_operation_store=external_operation_store,
         production_mode=production_mode,
     )
+    # Fail closed: the declarative gate allows a side-effecting tool no rule matches, so the bundle is carried
+    # only when the side-effect authorization port (a further refusal) is composed; else not_configured stays.
     return CatalogDeclarativeToolInvoker(
         tool_invoker=invoker,
         production_mode=production_mode,
+        policy_bundle=policy_bundle if meaningful_side_effect_authorization is not None else None,
     )
 
 
@@ -109,6 +114,7 @@ def build_declarative_invoker_for_application_host(
     canonical_inner_execution_guard: CanonicalInnerExecutionGuardPort | None = None,
     meaningful_side_effect_authorization: MeaningfulSideEffectAuthorizationPort | None = None,
     tool_life_execution_recovery: ApplicationToolLifeExecutionRecoveryWiring | None = None,
+    policy_bundle: RuntimePolicyBundle | None = None,
 ) -> CatalogDeclarativeToolInvoker | None:
     """Compose declarative invoker with strict-mode agent governance (U5 / EP-14)."""
     if not declarative_catalog_tools_enabled(tool_wiring.profile):
@@ -141,6 +147,7 @@ def build_declarative_invoker_for_application_host(
             dependency_attempt_boundary=dependency_boundary,
             tool_life_execution_recovery=tool_life_execution_recovery,
             production_mode=production_mode,
+            policy_bundle=policy_bundle,
         )
     except BaseException:
         # No invoker exists to own the boundary, so its non-daemon thread is released here.

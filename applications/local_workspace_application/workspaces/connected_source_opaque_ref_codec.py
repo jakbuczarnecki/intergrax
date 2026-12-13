@@ -22,16 +22,12 @@ _ENVELOPE_SCHEMA = "lkw.remote_resource_opaque_ref.v1"
 _CANDIDATE_PAYLOAD_SCHEMA = "lkw.slack_conversation_candidate.v1"
 _MSGRAPH_CANDIDATE_PAYLOAD_SCHEMA = "lkw.msgraph_teams_chat_candidate.v1"
 _MSGRAPH_MAIL_CANDIDATE_PAYLOAD_SCHEMA = "lkw.msgraph_mail_folder_candidate.v1"
-_MSGRAPH_TEAMS_CHANNEL_CANDIDATE_PAYLOAD_SCHEMA = (
-    "lkw.msgraph_teams_channel_candidate.v1"
-)
+_MSGRAPH_TEAMS_CHANNEL_CANDIDATE_PAYLOAD_SCHEMA = "lkw.msgraph_teams_channel_candidate.v1"
 _MSGRAPH_CALENDAR_CANDIDATE_PAYLOAD_SCHEMA = "lkw.msgraph_calendar_candidate.v1"
 _GOOGLE_WORKSPACE_CANDIDATE_PAYLOAD_SCHEMA = "lkw.google_workspace_candidate.v1"
 _JIRA_PROJECT_CANDIDATE_PAYLOAD_SCHEMA = "lkw.jira_project_candidate.v1"
 _CONFLUENCE_SPACE_CANDIDATE_PAYLOAD_SCHEMA = "lkw.confluence_space_candidate.v1"
-_VENDOR_KNOWLEDGE_SCOPED_SOURCE_CANDIDATE_PAYLOAD_SCHEMA = (
-    "lkw.vendor_knowledge_scoped_source_candidate.v1"
-)
+_VENDOR_KNOWLEDGE_SCOPED_SOURCE_CANDIDATE_PAYLOAD_SCHEMA = "lkw.vendor_knowledge_scoped_source_candidate.v1"
 _PAGINATION_PAYLOAD_SCHEMA = "lkw.remote_resource_pagination.v1"
 _MAX_TOKEN_LEN = 1024
 _SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -158,9 +154,7 @@ class VendorKnowledgeScopedSourceCandidatePayload(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: str = Field(
-        default=_VENDOR_KNOWLEDGE_SCOPED_SOURCE_CANDIDATE_PAYLOAD_SCHEMA
-    )
+    schema_version: str = Field(default=_VENDOR_KNOWLEDGE_SCOPED_SOURCE_CANDIDATE_PAYLOAD_SCHEMA)
     tenant_id: str = Field(..., min_length=1, max_length=128)
     workspace_id: str = Field(..., min_length=1, max_length=128)
     connection_ref: str = Field(..., min_length=1, max_length=128)
@@ -236,9 +230,7 @@ class RemoteResourceOpaqueRefCodec:
             "payload": payload,
             "signature": signature,
         }
-        encoded = base64.urlsafe_b64encode(
-            _canonical_json(envelope).encode("utf-8")
-        ).decode("ascii")
+        encoded = base64.urlsafe_b64encode(_canonical_json(envelope).encode("utf-8")).decode("ascii")
         token = encoded.rstrip("=")
         if len(token) > _MAX_TOKEN_LEN:
             raise RemoteResourceOpaqueRefCodecError("opaque_ref_token_too_large")
@@ -264,7 +256,10 @@ class RemoteResourceOpaqueRefCodec:
             raise RemoteResourceOpaqueRefCodecError("opaque_ref_invalid")
         payload_bytes = _canonical_json(payload).encode("utf-8")
         expected = self._sign(payload_bytes)
-        if not hmac.compare_digest(expected, signature):
+        if not hmac.compare_digest(
+            expected.encode("utf-8", "surrogatepass"),
+            signature.encode("utf-8", "surrogatepass"),
+        ):
             raise RemoteResourceOpaqueRefCodecError("opaque_ref_signature_invalid")
         return payload
 
@@ -589,10 +584,7 @@ class RemoteResourceOpaqueRefCodec:
             payload = VendorKnowledgeScopedSourceCandidatePayload.model_validate(data)
         except (ValueError, RemoteResourceOpaqueRefCodecError):
             raise ConnectedSourceDiscoveryError("candidate_ref_invalid") from None
-        if (
-            payload.schema_version
-            != _VENDOR_KNOWLEDGE_SCOPED_SOURCE_CANDIDATE_PAYLOAD_SCHEMA
-        ):
+        if payload.schema_version != _VENDOR_KNOWLEDGE_SCOPED_SOURCE_CANDIDATE_PAYLOAD_SCHEMA:
             raise ConnectedSourceDiscoveryError("candidate_ref_invalid")
         if payload.resource_type is not RemoteResourceTypeV1.VENDOR_KNOWLEDGE_SCOPED_SOURCE:
             raise ConnectedSourceDiscoveryError("candidate_ref_invalid")
