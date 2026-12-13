@@ -186,7 +186,7 @@ Identical to `GATE_R1.md` and to `origin/development`; re-checked on the final t
 
 ## 9. Reconciliation with AFS-W3-23 (#1780, #1781) and later development (2026-12-13)
 
-- Merged base: `origin/development` at `c23930d03e3c3afca6d0571ede0b192390df080a` (merge commits; no rewrite). #1780 and #1781 added paths to the temporary
+- Merged base: `origin/development` at `9c47db868d5dfebb8258bcd5489a39aee5c115f6` (merge commits; no rewrite). #1780 and #1781 added paths to the temporary
   exemption sets and changed `uaep_executor.py`, `graph_executor.py`, `agent_engine.py`, `posture_contract.py` after the
   revision measured here; later PRs changed the adaptive promotion files and `tools/invoker.py`.
 - Exemption sets, measured with the gate's own functions at the merged HEAD (exact-equality asserts kept):
