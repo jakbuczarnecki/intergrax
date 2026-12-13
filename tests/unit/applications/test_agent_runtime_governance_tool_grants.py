@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import pytest
 from intergrax.applications._shared.agent_runtime_governance_wiring import (
+    AgentRuntimeGovernanceMaterializationError,
     capability_grants_from_application_manifest,
 )
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
@@ -26,6 +27,7 @@ from intergrax.runtime.wiring.agent_runtime_governance_factory import (
     build_agent_runtime_governance_boundary,
 )
 from intergrax.skills.registry.profile import SkillProfile
+from intergrax.skills.resolver import SkillResolutionError
 from intergrax.tools.contracts.tool_profile import ToolProfile
 
 from local_indexer.capabilities import CAPABILITIES
@@ -119,7 +121,7 @@ def test_same_category_undeclared_tool_is_denied() -> None:
 
 
 def test_declared_tool_outside_tool_profile_fails_registration() -> None:
-    with pytest.raises(Exception, match="exceed host ToolProfile"):
+    with pytest.raises(SkillResolutionError, match="exceed host ToolProfile"):
         _registry(tool_profile=ToolProfile(enabled=["rag.delete_documents"]))
 
 
@@ -131,11 +133,19 @@ def test_no_tool_profile_grants_no_tool_ids() -> None:
         boundary.authorize_tool(_request(_INGEST))
 
 
-def test_agent_outside_roster_gets_no_grant_and_other_tenant_is_denied() -> None:
+def test_agent_outside_roster_gets_no_grant() -> None:
     registry = _registry(tool_profile=_PROFILE)
-    with pytest.raises(Exception):
+    with pytest.raises(
+        AgentRuntimeGovernanceMaterializationError,
+        match="no enabled agents to materialize governance grants for",
+    ):
         _grants(registry, rostered=frozenset({"someone_else"}))
-    boundary = build_agent_runtime_governance_boundary(capability_grants=_grants(registry))
+
+
+def test_other_tenant_is_denied() -> None:
+    boundary = build_agent_runtime_governance_boundary(
+        capability_grants=_grants(_registry(tool_profile=_PROFILE)),
+    )
     with pytest.raises(CapabilityNotGrantedError):
         boundary.authorize_tool(_request(_INGEST, tenant="tenant-b"))
 
