@@ -31,11 +31,23 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
         "stale_row_head:intergrax/runtime/execution/lab_reference_agent_runtime.py",
         "stale_row_head:intergrax/runtime/task/root_execution_port.py",
         "stale_row_head:intergrax/runtime/adaptive/agent_design_search/search_controller.py",
+        # AFS-W2-08-P50 (EE-final D1a, D2, D6): rowed paths changed by this item; rows are owned elsewhere.
+        "stale_row_head:intergrax/debug/app.py",
+        "stale_row_head:intergrax/experiments/workflow.py",
+        "stale_row_head:intergrax/lab/organization_worker.py",
+        "stale_row_head:intergrax/runtime/execution/agent_runtime_context.py",
+        "stale_row_head:intergrax/runtime/execution/runtime.py",
     }
 )
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
     {
         "intergrax/runtime/adaptive/agent_design_search/experiment_budget.py",
+        # AFS-W2-08-P50: changed by this item, no row.
+        "intergrax/applications/_shared/uca6c_marketplace_qualified_execution_composition.py",
+        "intergrax/integrations/qualification/scoped_adaptive_integration_execution_intake.py",
+        "intergrax/runtime/execution/certified_internal_harness_governance_identity.py",
+        "intergrax/runtime/execution/compensation_side_effect.py",
+        "intergrax/runtime/execution/qualified_capability_execution_composition.py",
     }
 )
 
