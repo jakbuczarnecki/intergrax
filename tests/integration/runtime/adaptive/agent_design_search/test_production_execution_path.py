@@ -20,8 +20,6 @@ from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVers
 from intergrax.runtime.task.root_execution_port import (
     CanonicalRootExecutionPort,
     RootExecutionRequest,
-    create_production_root_execution_port,
-    register_production_runner_factory,
 )
 from intergrax.runtime.task.task import Task, TaskResult
 from intergrax.runtime.task.task_contract import TaskIsolationSummary, TaskResultSummary
@@ -31,6 +29,7 @@ from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
 from intergrax.runtime.task.task_state import TaskState
 from intergrax.runtime.task.unified_task_runner import UnifiedTaskRunner
 from tests.unit.runtime.adaptive.agent_design_search.lab_eval import lab_admission, lab_evaluator
+from tests.unit.runtime.adaptive.agent_design_search.root_port_seam import accept_seam_ports, seam_root_execution_port
 from tests.unit.runtime.adaptive.agent_design_search.test_search_controller import (
     AdasLabBudgetLedger,
     AppendRecordingArchive,
@@ -100,13 +99,17 @@ class _Factory:
         return _AppliedRunner(self._host, configuration)
 
 
+@pytest.fixture(autouse=True)
+def _seam(monkeypatch: pytest.MonkeyPatch) -> None:
+    accept_seam_ports(monkeypatch)
+
+
 def _port(host: _Host, **kwargs: object) -> CanonicalRootExecutionPort:
-    factory = register_production_runner_factory(_Factory(host))
-    return create_production_root_execution_port(factory, **kwargs)  # type: ignore[arg-type]
+    return seam_root_execution_port(_Factory(host), **kwargs)  # type: ignore[arg-type]
 
 
 @pytest.mark.asyncio
-async def test_search_runs_baseline_and_candidate_through_the_owner_port_by_default() -> None:
+async def test_search_runs_baseline_and_candidate_through_the_seam_port_not_production() -> None:
     host = _Host()
     controller, objective = _controller(
         production_execution=AdasProductionExecution(_port(host), agent_id="agent-1", user_id="user-1"),
