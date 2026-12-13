@@ -36,7 +36,7 @@ ACCEPTED_P0_STABLE_INVENTORY_SHA256 = "7a39eec8a37f4af21d9a6aca90981a4e6f5ed83fc
 # Current-head closed-world inventory after COMPAT-X-R3 envelope version authority (lineage preserved above).
 # ROADMAP-REPLAY-X L2 corrective wave @ 05549f9 — current-head replay remainder (historical P0 @ 0e526219 frozen).
 REPLAY_X_COMPAT_LINEAGE_HEAD_SHA = "05549f9acb9ecedf910c7470d442bba5d0a27337"
-PDC_X_P7_REPIN_MEASURED_AT_SHA = "01ba0eda4c89f77166d63f49c862324d357a9fbc"
+PDC_X_P7_REPIN_MEASURED_AT_SHA = "20d1d3815909e8fdf940003f31c231f9c7b2f31f"
 # T-IGX-041-L (debt item Z-D1): re-pinned at 63005e290 after the PDC-X product changes (D1, D4 to D8, MCP-SERVER-X).
 # Replay-accepted values at 05549f9: remainder 7355, raw 7356, semantic surfaces 2031, legacy-projected 1933,
 # exclusions 5325, remainder fingerprint 9dfd146f3b50bd56a8b997664569ac538396d322ceb21eb6682aa75a862716fa.
@@ -65,12 +65,16 @@ PDC_X_P7_REPIN_MEASURED_AT_SHA = "01ba0eda4c89f77166d63f49c862324d357a9fbc"
 # fingerprint unchanged, no new candidate; 4 wire exclusion ids of profile_resolution/persistence.py moved by line.
 # Then at 564af5d48 (P16, P17, P49, P50, P57): counts and fingerprint unchanged; 6 wire exclusion ids of
 # uaep_executor.py moved by line (+11), 5 of them pinned in repin_pdc_x_p7_delta.json and re-keyed.
-REPLAY_X_ACCEPTED_REMAINDER_RAW_CANDIDATES = 7596
-REPLAY_X_ACCEPTED_REMAINDER_FINGERPRINT_SHA256 = "f7985729ebd5cd45e7394f7fb46b46da0a05db27f2fa8dff6ac8c45d76a17a27"
-ACCEPTED_CURRENT_HEAD_RAW_CANDIDATES = 7597
-ACCEPTED_CURRENT_HEAD_SEMANTIC_SURFACES = 2093
-ACCEPTED_CURRENT_HEAD_LEGACY_PROJECTED_SEMANTIC_SURFACES = 1996
-ACCEPTED_CURRENT_HEAD_EXCLUSIONS = 5504
+# ECS-S2-01 RP6: re-measured at 20d1d3815 (fixed base, clean-state route, fresh process): +13 raw candidate ids and
+# -1 (net +12: 1 version constant, 4 migration mechanisms, 3 compat.shim heuristic hits, 5 wire ids), +8 semantic
+# surfaces, +4 exclusions, fingerprint moved; 22 pinned exclusion ids moved by line and were re-keyed on the
+# unchanged source text. Every new candidate is attributed one by one in repin_pdc_x_p7_delta.json (REPIN_6.md).
+REPLAY_X_ACCEPTED_REMAINDER_RAW_CANDIDATES = 7608
+REPLAY_X_ACCEPTED_REMAINDER_FINGERPRINT_SHA256 = "53c78bf2868c2e951efd4dcf907005e11f6454f7610e7573fe2ab15605bb915c"
+ACCEPTED_CURRENT_HEAD_RAW_CANDIDATES = 7609
+ACCEPTED_CURRENT_HEAD_SEMANTIC_SURFACES = 2101
+ACCEPTED_CURRENT_HEAD_LEGACY_PROJECTED_SEMANTIC_SURFACES = 2004
+ACCEPTED_CURRENT_HEAD_EXCLUSIONS = 5508
 R3_PRODUCTION_IMPLEMENTATION_SHA = "69f5e6fcb34918a43a602c1e00b079656c79c9a5"
 R3_RECONCILIATION_LINEAGE_HEAD_SHA = REPLAY_X_COMPAT_LINEAGE_HEAD_SHA
 R3_RUNTIME_EVENT_SCHEMA_VERSION_CANDIDATE_ID = (
