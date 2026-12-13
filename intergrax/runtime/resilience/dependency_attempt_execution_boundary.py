@@ -691,7 +691,15 @@ class DependencyAttemptExecutionBoundary:
             record.release_claimed = True
             self._detached_pending_release.discard(handle._token)
 
-        release_future = self._schedule_permit_release(record.permit)
+        try:
+            release_future = self._schedule_permit_release(record.permit)
+        except BaseException:
+            # No release future will ever clear this record: clear it here so a drain does not
+            # wait for it. The caller (worker done-callback) records the failure.
+            with self._registry_lock:
+                self._attempts.pop(handle._token, None)
+                self._drain_condition.notify_all()
+            raise
         with self._registry_lock:
             record.release_future = release_future
 
@@ -712,12 +720,15 @@ class DependencyAttemptExecutionBoundary:
         handle: DependencyAttemptHandle,
         record: _AttemptRecord,
     ) -> None:
-        release_future = self._schedule_permit_release(record.permit)
-        with self._registry_lock:
-            record.release_future = release_future
         try:
+            release_future = self._schedule_permit_release(record.permit)
+            with self._registry_lock:
+                record.release_future = release_future
             release_future.result()
         except BaseException as exc:
+            if record.release_future is None:
+                # Scheduling itself failed: the permit is not released; a drain must report it.
+                self._record_lifecycle_failure(exc)
             raise DependencyAttemptReleaseInvariantError("dependency permit release failed on attached path") from exc
         finally:
             with self._registry_lock:
