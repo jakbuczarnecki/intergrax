@@ -13,6 +13,7 @@ worker the handler runs in the worker process; this source then covers only the 
 
 from __future__ import annotations
 
+import logging
 import threading
 from collections.abc import Callable, Sequence
 
@@ -20,6 +21,8 @@ from intergrax.fastapi_core.execution.adapters.adapter import ExecutionAdapter
 from intergrax.fastapi_core.execution.models import ExecutionRequest
 
 __all__ = ["InFlightExecutionAdapter", "QueueIntakeClosedError"]
+
+logger = logging.getLogger(__name__)
 
 
 class QueueIntakeClosedError(RuntimeError):
@@ -54,7 +57,13 @@ class InFlightExecutionAdapter:
                 self._idle.notify_all()
 
     def shutdown(self, wait: bool = True) -> None:
-        self._inner.shutdown(wait)
+        try:
+            self._inner.shutdown(wait)
+        finally:
+            # Release runs even when the inner shutdown raises; that exception still reaches the caller.
+            self._release_once()
+
+    def _release_once(self) -> None:
         with self._idle:
             if self._released:
                 return
@@ -64,8 +73,8 @@ class InFlightExecutionAdapter:
         for release in self._release:
             try:
                 release()
-            except Exception:  # noqa: BLE001, S110 - shutdown must not raise
-                pass
+            except Exception:  # noqa: BLE001 - shutdown must not raise from a release callback
+                logger.warning("in_flight_adapter_release_callback_failed", exc_info=True)
 
     def stop_intake(self) -> None:
         with self._idle:
