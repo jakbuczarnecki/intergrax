@@ -4,7 +4,10 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+from secrets import token_bytes
 from unittest.mock import MagicMock, patch
+from uuid import uuid4
 
 import pytest
 from intergrax.applications._shared.harness_registry_authority import HarnessHostRegistryAuthorityError
@@ -23,6 +26,7 @@ from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.queueing.contracts.task_queue import TaskQueue
 from intergrax.runtime.observability.causal_evidence_persistence import CausalEvidencePersistence
 from testing_support.composed_trust_admission_stub import with_admitting_trust_admission
+from testing_support.cross_process_spine.durable_document_store import SqliteFileDocumentStore
 
 from local_workspace_application.background_ingest.contracts import LKW_BACKGROUND_INGEST_TASK_NAME
 from local_workspace_application.host.background_worker_constructor import BlockingBackgroundWorker
@@ -42,8 +46,23 @@ from local_workspace_application.host.host_runtime_composition import (
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
 from local_workspace_application.tests.lkw_test_composition import lkw_strict_host  # noqa: F401
+from local_workspace_application.workspaces import document_store_factory
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.usefixtures("lkw_strict_host")]
+
+
+@pytest.fixture(autouse=True)
+def _durable_lkw_document_store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Strict hosts derive profile revision and pinning durability from the real document store backend.
+
+    The LKW factory resolves the in-memory reference store without MongoDB, which strict production
+    composition correctly refuses; the tests hand a file-backed store through the same factory seam.
+    """
+
+    def _durable_store(*_args: object, **_kwargs: object) -> SqliteFileDocumentStore:
+        return SqliteFileDocumentStore(tmp_path / f"documents-{uuid4().hex}.sqlite", cursor_secret=token_bytes(32))
+
+    monkeypatch.setattr(document_store_factory, "resolve_managed_workspace_document_store", _durable_store)
 
 
 def _blocking_worker_mock() -> MagicMock:

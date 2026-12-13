@@ -7,7 +7,11 @@ from __future__ import annotations
 import importlib.metadata
 
 import pytest
-
+from acme_reference_vk_plugin.constants import (
+    ACME_DOCUMENTS_SOURCE_KIND,
+    ACME_REFERENCE_PROVIDER_ID,
+)
+from acme_reference_vk_plugin.contribution import build_acme_reference_contribution
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.runtime.vendor_knowledge.contribution_catalog import (
     VENDOR_KNOWLEDGE_PROVIDER_ENTRY_POINT_GROUP,
@@ -22,12 +26,6 @@ from intergrax.runtime.vendor_knowledge.plugin import VendorKnowledgeMode
 from intergrax.runtime.vendor_knowledge.slack_contribution import (
     build_slack_vendor_knowledge_contribution,
 )
-
-from acme_reference_vk_plugin.constants import (
-    ACME_DOCUMENTS_SOURCE_KIND,
-    ACME_REFERENCE_PROVIDER_ID,
-)
-from acme_reference_vk_plugin.contribution import build_acme_reference_contribution
 
 pytestmark = [
     pytest.mark.unit,
@@ -102,10 +100,10 @@ def test_enabled_catalog_increments_builtin_counts(
     )
     assert len(build_vendor_knowledge_adapter_registry(disabled).registered_keys()) == 12
     assert len(build_vendor_knowledge_adapter_registry(enabled).registered_keys()) == 13
-    assert len(build_vendor_knowledge_source_plugin_registry(disabled).list_plugins()) == 12
-    assert len(build_vendor_knowledge_source_plugin_registry(enabled).list_plugins()) == 13
-    assert sum(len(item.connection_factories) for item in disabled.list_contributions()) == 7
-    assert sum(len(item.connection_factories) for item in enabled.list_contributions()) == 7
+    assert len(build_vendor_knowledge_source_plugin_registry(disabled).list_plugins()) == 16
+    assert len(build_vendor_knowledge_source_plugin_registry(enabled).list_plugins()) == 17
+    assert sum(len(item.connection_factories) for item in disabled.list_contributions()) == 10
+    assert sum(len(item.connection_factories) for item in enabled.list_contributions()) == 11
 
 
 def test_external_discovery_disabled_keeps_reference_unavailable(
@@ -114,10 +112,7 @@ def test_external_discovery_disabled_keeps_reference_unavailable(
     catalog = build_default_vendor_knowledge_contribution_catalog(
         discover_entry_points=False,
     )
-    assert all(
-        item.provider_id != ACME_REFERENCE_PROVIDER_ID
-        for item in catalog.list_contributions()
-    )
+    assert all(item.provider_id != ACME_REFERENCE_PROVIDER_ID for item in catalog.list_contributions())
 
 
 @pytest.mark.parametrize(
@@ -166,9 +161,7 @@ def test_builtin_identity_conflict_fails_closed(
     monkeypatch.setattr(
         importlib.metadata,
         "entry_points",
-        lambda: _EntryPoints(
-            (_EntryPoint("fixture-slack", build_slack_vendor_knowledge_contribution()),)
-        ),
+        lambda: _EntryPoints((_EntryPoint("fixture-slack", build_slack_vendor_knowledge_contribution()),)),
     )
     with pytest.raises(VendorKnowledgePluginConflict, match="conflicting_provider"):
         build_default_vendor_knowledge_contribution_catalog(discover_entry_points=True)

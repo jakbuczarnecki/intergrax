@@ -32,9 +32,6 @@ from intergrax.applications._shared.harness_host_runtime import (
 from intergrax.applications._shared.harness_registry_authority import RegistryAssemblyMode
 from intergrax.collaborative_work.persistence import open_sqlite_collaborative_work_repositories
 from intergrax.core.qualification import QualificationStatus
-from intergrax.integrations._shared.in_memory_document_store import (
-    InMemoryDocumentStore,
-)
 from intergrax.runtime.execution.continuation.persistence import (
     ExecutionContinuationDurableBacking,
     execution_continuation_state_store_from_durable_export,
@@ -43,6 +40,7 @@ from intergrax.runtime.execution.continuation.persistence import (
 from intergrax.runtime.governance.orchestration_decision_bound_effect_composition import (
     lab_orchestration_decision_requirement_policy,
 )
+from intergrax.runtime.human.store import SQLiteHumanDecisionStore
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task, TaskContext
 from testing_support.agent_distribution.install_contract_authority_fixtures import (
@@ -57,8 +55,16 @@ from testing_support.canonical_agent_lifecycle_composition import (
     default_stage15_proof_config,
 )
 from testing_support.canonical_lifecycle_ping_agent import CANONICAL_PING_CAPABILITY, CanonicalPingAgent
+from testing_support.cross_process_spine.durable_document_store import SqliteFileDocumentStore
+from testing_support.host_fixture_wiring import install_recording_otlp_transport
 
 pytestmark = [pytest.mark.integration, pytest.mark.gate]
+
+
+@pytest.fixture(autouse=True)
+def _recording_otlp_transport(monkeypatch: pytest.MonkeyPatch) -> None:
+    # the stack's qualification endpoint has no collector behind it: record instead of exporting
+    install_recording_otlp_transport(monkeypatch)
 
 
 @pytest.fixture(autouse=True)
@@ -310,7 +316,12 @@ def test_serving_runtime_cannot_execute_agent_outside_serving_projection(
         active_store=profile_stores.active_store,
         trace_db_path=tmp_path / "secondary-trace.db",
         runtime_events_db_path=tmp_path / "secondary-runtime_events.db",
-        document_store=InMemoryDocumentStore(),
+        human_decision_store=SQLiteHumanDecisionStore(db_path=tmp_path / "secondary-human-decisions.sqlite"),
+        # production assembly refuses a document store that does not survive a restart (skill pinning)
+        document_store=SqliteFileDocumentStore(
+            tmp_path / "secondary-documents.sqlite",
+            cursor_secret=b"harness-proof-document-store-cursor-fixture",
+        ),
     )
     task = Task(
         tenant_id="tenant-test",
