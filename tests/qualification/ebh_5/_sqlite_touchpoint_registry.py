@@ -209,6 +209,12 @@ _SQLITE_TOUCHPOINTS: Final[tuple[SqliteTouchpointRecord, ...]] = (
         "ADAS W4 LAB experience store behind Memory governance - no production persistence authority",
     ),
     SqliteTouchpointRecord(
+        "intergrax/runtime/execution/budget/sqlite_accounting_store.py",
+        SqliteTouchpointClassification.INTERNAL,
+        None,
+        "Execution-owned aggregate accounting event log (AHS-XP-02) - consumption record, not recovery truth",
+    ),
+    SqliteTouchpointRecord(
         "intergrax/runtime/adaptive/agent_design_search/sqlite_aggregate_accounting.py",
         SqliteTouchpointClassification.INTERNAL,
         None,
