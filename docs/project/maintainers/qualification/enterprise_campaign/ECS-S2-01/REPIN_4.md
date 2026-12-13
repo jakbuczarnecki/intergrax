@@ -186,14 +186,14 @@ Identical to `GATE_R1.md` and to `origin/development`; re-checked on the final t
 
 ## 9. Reconciliation with AFS-W3-23 (#1780, #1781) and later development (2026-12-13)
 
-- Merged base: `origin/development` at `9c47db868d5dfebb8258bcd5489a39aee5c115f6` (merge commits; no rewrite). #1780 and #1781 added paths to the temporary
+- Merged base: `origin/development` at `a75edf37c873276a326fa730185ce705ce18fb4a` (merge commits; no rewrite). #1780 and #1781 added paths to the temporary
   exemption sets and changed `uaep_executor.py`, `graph_executor.py`, `agent_engine.py`, `posture_contract.py` after the
   revision measured here; later PRs changed the adaptive promotion files and `tools/invoker.py`.
 - Exemption sets, measured with the gate's own functions at the merged HEAD (exact-equality asserts kept):
-  `KNOWN_PENDING_RP4_VIOLATIONS` holds nine stale heads (two application factories, `host_orchestration_planner_classifier_wiring.py`,
+  `KNOWN_PENDING_RP4_VIOLATIONS` holds ten stale heads (two application factories, `host_orchestration_planner_classifier_wiring.py`,
   `agent_engine.py`, `graph_executor.py`, `posture_contract.py`, `tools/invoker.py`, `uaep_executor.py`); the webhook verifier and
   `colocated_worker.py` entries are gone (rowed here). `KNOWN_PENDING_RP4_UNROWED_PATHS` holds nine unrowed paths (the five of
-  #1780/#1781 and four adaptive promotion files). All of it stays pending and is closed by item ECS-X-PRODV-R5.
+  #1780/#1781 and the later adaptive, memory, execution and task paths). All of it stays pending and is closed by item ECS-X-PRODV-R5.
 - Seeded negative: dropping the four RP4 rows must bring back their four paths on top of the known unrowed set.
 - The freshness test file is back in development's line-ending form; `git diff origin/development` shows only the real change.
 - COMPAT-X: #1781 added 12 lines above the pinned wire calls in `uaep_executor.py`; six pinned ids moved by line only

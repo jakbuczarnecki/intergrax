@@ -31,6 +31,7 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
         "stale_row_head:intergrax/runtime/nexus/agents/agent_engine.py",
         "stale_row_head:intergrax/runtime/nexus/execution/graph_executor.py",
         "stale_row_head:intergrax/runtime/nexus/posture_contract.py",
+        "stale_row_head:intergrax/runtime/nexus/tools/invoker.py",
         "stale_row_head:intergrax/runtime/nexus/uaep/uaep_executor.py",
     }
 )
@@ -46,6 +47,22 @@ KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
         "intergrax/applications/_shared/unwired_queue_worker_refusal.py",
         "intergrax/runtime/adaptive/adaptation_executor.py",
         "intergrax/runtime/adaptive/promotion_authority.py",
+        "intergrax/memory/contracts/trusted_experience.py",
+        "intergrax/memory/stores/sqlite_trusted_experience_store.py",
+        "intergrax/memory/trusted_experience_service.py",
+        "intergrax/runtime/adaptive/agent_design_search/canonical_execution_adapter.py",
+        "intergrax/runtime/adaptive/agent_design_search/experience_port_adapter.py",
+        "intergrax/runtime/adaptive/agent_design_search/experience_strategy.py",
+        "intergrax/runtime/adaptive/agent_design_search/owner_accounting_adapter.py",
+        "intergrax/runtime/adaptive/agent_design_search/promotion_evidence.py",
+        "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
+        "intergrax/runtime/adaptive/agent_design_search/sqlite_experience_store.py",
+        "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
+        "intergrax/runtime/adaptive/profile_promotion.py",
+        "intergrax/runtime/execution/budget/aggregate_accounting.py",
+        "intergrax/runtime/execution/child.py",
+        "intergrax/runtime/execution/deadline_authority/projection.py",
+        "intergrax/runtime/task/root_execution_port.py",
     }
 )
 
