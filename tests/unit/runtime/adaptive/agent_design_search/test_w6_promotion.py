@@ -13,6 +13,7 @@ import pytest
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
+from intergrax.runtime.adaptive.agent_design_search import promotion_evidence
 from intergrax.runtime.adaptive.agent_design_search.archive import AgentDesignArchive, InMemoryAgentDesignArchive
 from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import AdasExperimentBridge
 from intergrax.runtime.adaptive.agent_design_search.promotion_bridge import AgentCandidatePromotionBridge
@@ -60,6 +61,11 @@ from intergrax.runtime.adaptive.profile_pointer_store import (
     ProfileActivePointerStore,
     SQLiteProfileActivePointerStore,
     effective_active_pointer,
+)
+from intergrax.runtime.adaptive.profile_promotion import (
+    ProfileEvidenceItem,
+    ProfilePromotionStage,
+    attested_evidence_for_stage,
 )
 from intergrax.runtime.adaptive.profile_version_store import (
     InMemoryProfileVersionStore,
@@ -114,6 +120,7 @@ class _Authority:
 class _Evidence:
     stages: dict[PromotionStage, str] = field(default_factory=dict)
     changes: dict[PromotionEvidenceKind, dict[str, object]] = field(default_factory=dict)
+    omit: set[PromotionEvidenceKind] = field(default_factory=set)
 
     def attestations_for(self, request: AgentCandidatePromotionRequest) -> Sequence[PromotionEvidenceAttestation]:
         stage_of = {
@@ -123,6 +130,8 @@ class _Evidence:
         }
         items = []
         for kind, stage in stage_of.items():
+            if kind in self.omit:
+                continue
             values: dict[str, object] = {
                 "kind": kind,
                 "tenant_id": request.tenant_id,
@@ -497,3 +506,56 @@ async def test_rollback_needs_scope_authorization_evidence_and_lineage() -> None
     with pytest.raises(AhiGovernanceBlockedError):
         world.rollback(activation)
     assert world.active() == activation.request.target_version_id
+
+
+_PRIOR_STAGES = {
+    PromotionStage.SHADOW: (),
+    PromotionStage.CANARY: (PromotionStage.SHADOW,),
+    PromotionStage.PRODUCTION: (PromotionStage.SHADOW, PromotionStage.CANARY),
+}
+
+
+@pytest.mark.parametrize("stage", list(PromotionStage))
+async def test_adas_requires_exactly_the_ahi_port_list_per_stage(stage: PromotionStage) -> None:
+    world = await _world()
+    with pytest.raises(PromotionEvidenceError) as error:
+        promotion_evidence.require_complete_attestations(world.request(stage), [], stage_operation_ids={})
+    expected = attested_evidence_for_stage(ProfilePromotionStage(stage.value))
+    assert error.value.gaps == tuple(f"{item.value}:missing" for item in expected)
+
+
+@pytest.mark.parametrize(
+    ("stage", "kind"),
+    [
+        (stage, ProfileEvidenceItem(item.value))
+        for stage in PromotionStage
+        for item in attested_evidence_for_stage(ProfilePromotionStage(stage.value))
+    ],
+)
+async def test_production_path_refuses_each_missing_mandatory_item_and_passes_when_complete(
+    stage: PromotionStage, kind: ProfileEvidenceItem
+) -> None:
+    world = await _world()
+    for prior in _PRIOR_STAGES[stage]:
+        world.promote(prior)
+    world.evidence.omit = {PromotionEvidenceKind(kind.value)}
+    with pytest.raises(PromotionEvidenceError) as error:
+        world.promote(stage)
+    assert error.value.gaps == (f"{kind.value}:missing",)
+    assert _status(world, world.request(stage)) is not ProfileVersionStatus.ACTIVE
+    world.evidence.omit = set()
+    assert world.promote(stage).state is PromotionOperationState.COMMITTED
+
+
+async def test_owner_requirement_adas_cannot_attest_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+    world = await _world()
+    world.promote(PromotionStage.SHADOW)
+    monkeypatch.setattr(
+        promotion_evidence,
+        "attested_evidence_for_stage",
+        lambda stage: (ProfileEvidenceItem.SECURITY_ADVERSARIAL, ProfileEvidenceItem.ROLLBACK_PLAN),
+    )
+    with pytest.raises(PromotionEvidenceError) as error:
+        world.promote(PromotionStage.CANARY)
+    assert error.value.gaps == ("rollback_plan:unsupported",)
+    assert _status(world, world.request(PromotionStage.CANARY)) is not ProfileVersionStatus.CANARY
