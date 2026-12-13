@@ -209,5 +209,6 @@ Mechanisms that gate production on real execution paths today, re-verified at `e
 ## Amendment 2026-12-13 (part of this proposal, not accepted)
 
 - **References.** The accepted [SFX roadmap](../../../../maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md) replaced the SFX master plan as the plan in force. Master plan references in this ADR are provenance; where the two differ, the roadmap governs.
-- **Dossier export ([R2 proposal](../../../../maintainers/qualification/scenario_factory_x/proposals/SFX_R2_ADR_AMENDMENTS_PROPOSED.md)).** Export also requires a `ScenarioEvaluationVerdict` PASS of the champion on the business oracles.
+- **Dossier export ([R2 proposal](../../../../maintainers/qualification/scenario_factory_x/proposals/SFX_R2_ADR_AMENDMENTS_PROPOSED.md)).** Export also requires a `ScenarioEvaluationVerdict` PASS of the exported candidate on the business oracles. Where candidates were compared, the exported candidate is the champion.
+- **Alignment with the roadmap.** HO-2 (human submit only) is binding until OD-SEF-R2 and the SEF acceptance (roadmap section 2); changing it then needs an amendment of this ADR. The GATE-SEF-CONSUME list in Decision item 3 follows the roadmap, which also requires dispositions of C-SEF-02 and C-SEF-03.
 - The status stays **Proposed** until OD-SFX-06. The text above is kept as history and is read together with this section.

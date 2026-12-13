@@ -87,7 +87,7 @@ Steps for the Operator or an entitled person who takes no part in SFX design or 
    Expected: `8b6ff8ebbc1a1eb839ffe80b502a6ad7896d38214836077803934ac37d3e6e0d`, size 21,892 bytes.
 3. Move `GEN_SET.json` and `GEN_SET.md` to a place that no agent session can read: a different Windows account, an encrypted container or offline media. Delete other copies. A folder under the same account is not restricted, because agent sessions run under it.
 4. Repeat step 2 after the move.
-5. Update the [seal record](SFX_GEN_SET_SEAL.md): date, custodian, location, digest result, and whether anyone in an SFX role may have read the file. The seal record requires "the new location recorded". Recommended: record the kind of location and the custodian, let the custodian keep the exact path outside the repository, and state in the same update that this satisfies the requirement.
+5. Update the [seal record](SFX_GEN_SET_SEAL.md): date, custodian, location, access restriction as confirmed by the custodian, digest result, and whether anyone in an SFX role may have read the file. The seal record requires "the new location recorded". Recommended: record the kind of location and the custodian, let the custodian keep the exact path outside the repository, and state in the same update that this satisfies the requirement.
 
 A matching digest proves integrity, not restricted access. If the file is lost, the digest differs or the content was exposed, the Operator decides whether a new independent author writes a new set. The set is used at SFX-U32, but PF-4 is an entry condition, so this blocks the start.
 
@@ -127,7 +127,7 @@ Feasible now: the roadmap gives it no gate, no product input and no Operator dec
 | 7 | Re-pin the inventory at that SHA | SFX session | after the SHA of row 6 exists |
 | 8 | Evaluate and record GATE-SFX-ENTRY | Gate authority | after 2, 3, 4, 6, 7 |
 | 9 | INTELLIGENCE-X W9 closure opens GATE-INTELLIGENCE-CONSUME | INTELLIGENCE-X, Operator | external |
-| 10 | Confirm that the opened gate covers SFX consumption and record it (SFS-W0-08) | SFX session, as the first step of the start | after 9 |
-| 11 | Send the [start instruction](SFX_CONDITIONAL_EXECUTION_MANDATE.md) | Operator | after 1, 8 and 9; row 10 runs inside that session |
+| 10 | Send the [start instruction](SFX_CONDITIONAL_EXECUTION_MANDATE.md) | Operator | after 1, 8 and 9 |
+| 11 | Confirm that the opened gate covers SFX consumption and record it (SFS-W0-08) | SFX session, as its first step | after 10 |
 
 No further preparation campaign is planned between these rows and the first implementation task.

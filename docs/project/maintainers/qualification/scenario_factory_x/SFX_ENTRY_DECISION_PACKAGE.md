@@ -39,10 +39,10 @@ The [independent review record](SFX_ADR_001_006_INDEPENDENT_REVIEW_RECORD.md) co
 
 | ADR | Amendment |
 |---|---|
-| ADR-SFX-004 | **Material.** Applies D1: the IDE toolkit is an isolated SFX product component. Section 6 "v1, post-freeze" (SFX-P4-B01, SFX-P4-B02, SFX-P10-08 on the shared agent environment) is superseded; also the offline import path covers the R2 mission read models |
+| ADR-SFX-004 | **Material.** Applies D1: the IDE toolkit is an isolated SFX product component. Section 6 "v1, post-freeze" is superseded: SFX-P4-B01 and SFX-P4-B02 are not implemented, and SFX-U28 carries SFX-P10-08 without the shared-skill rewiring. Offline files enter through an import operation (UX-Q-04), which covers the R2 mission read models |
 | ADR-SFX-001 | Applies D1 to Decision item 3 and to the ownership row for IDE rules; notes that R2 mission records stay Tier-2 product |
-| ADR-SFX-002 | Adds the R2 artifact kinds mission, envelope, iteration and verdict, through Collaborative Work only |
-| ADR-SFX-006 | Dossier export also requires the champion's `ScenarioEvaluationVerdict` PASS on the business oracles |
+| ADR-SFX-002 | Adds the R2 artifact kinds, through Collaborative Work only. The proposal names four (mission, envelope, iteration, verdict). The amendment also adds source intake manifest and candidate comparison, which the R2 contract catalog defines in the same way; this goes beyond the proposal |
+| ADR-SFX-006 | Dossier export also requires a `ScenarioEvaluationVerdict` PASS of the exported candidate (the champion, where candidates were compared). Aligns HO-2 and the GATE-SEF-CONSUME list with the roadmap |
 | ADR-SFX-003, ADR-SFX-005 | Reference note only |
 
 The R2 rows come from [`SFX_R2_ADR_AMENDMENTS_PROPOSED.md`](proposals/SFX_R2_ADR_AMENDMENTS_PROPOSED.md). A separate ADR-SFX-007 is not proposed, because the R2 records fit ADR-SFX-002. All six ADRs stay `Proposed`.
@@ -62,6 +62,8 @@ The R2 rows come from [`SFX_R2_ADR_AMENDMENTS_PROPOSED.md`](proposals/SFX_R2_ADR
 | OQ-002-4 | Log artifact revisions in the lifecycle stream |
 | OQ-002-5 | Report FAILED with `failure.code = sfx.job.retry_budget_exhausted` until a dead-letter state exists |
 | OQ-002-6 | In-repository RFC 8785 implementation, cross-checked in tests |
+| Catalog layout (ADR-SFX-005 leaves it to ADR-SFX-002, which does not settle it) | Confirm: one workspace-scoped "SFX catalog" `WorkItem` |
+| SFX-computed digest in place of an empty package checksum (ADR-SFX-005) | No; an entry with an empty checksum stays rejected. The OQ-002-3 digest does not change this |
 | UX-Q-04 (offline files into the shared store) | An import operation on the API and MCP doors that validates and canonicalizes again; the CLI never writes shared stores |
 | UX-Q-05 (change after approval) | Any change of the blueprint digest invalidates the approval |
 
