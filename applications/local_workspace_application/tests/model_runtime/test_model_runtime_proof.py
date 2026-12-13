@@ -59,6 +59,9 @@ from local_workspace_application.model_runtime_proof.stages import (
     run_grounded_ask,
     validate_tool_call,
 )
+from local_workspace_application.tests.lkw_collaborative_governance_seed import (
+    use_lkw_ingest_governance_seed,
+)
 from local_workspace_application.tests.lkw_test_composition import (
     durable_runtime_document_store_resolver,
     use_lkw_strict_composition,
@@ -360,6 +363,8 @@ def test_orchestration_with_fake_providers(
     monkeypatch.setenv("LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT", otlp_loopback_endpoint)
     # The proof client is unauthenticated: intake needs the operator-declared principal.
     monkeypatch.setenv("LOCAL_WORKSPACE_LOCAL_PRINCIPAL_ID", "lkw-proof-operator")
+    # Strict hosts refuse ingest until a deployment provisions governance: provision exactly that.
+    use_lkw_ingest_governance_seed(monkeypatch, tenant_id="tenant-proof")
     config = ModelRuntimeProofConfig(
         ollama_model="fake",
         vllm_model="fake",
@@ -407,6 +412,34 @@ def test_orchestration_with_fake_providers(
     result = asyncio.run(runner.run())
     assert result.fixture.workspace_id is not None
     assert result.index_invariance.no_reindex is StageStatus.PASS
+
+
+def test_strict_ingest_without_provisioned_governance_is_refused(
+    monkeypatch: pytest.MonkeyPatch, tmp_path, otlp_loopback_endpoint: str
+) -> None:
+    """Same composition as the orchestration node but nothing provisioned: ingest stays refused."""
+    _use_proof_strict_composition(monkeypatch)
+    monkeypatch.setenv("LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT", otlp_loopback_endpoint)
+    monkeypatch.setenv("LOCAL_WORKSPACE_LOCAL_PRINCIPAL_ID", "lkw-proof-operator")
+    config = ModelRuntimeProofConfig(
+        ollama_model="fake",
+        vllm_model="fake",
+        ollama_base_url="http://127.0.0.1:11434",
+        vllm_base_url="http://127.0.0.1:8100/v1",
+        tenant_id="tenant-proof",
+        data_home=str(tmp_path / "proof-data"),
+        timeout_seconds=60.0,
+        vector_store="qdrant",
+        require_live_providers=False,
+        vllm_provisioning_classification="committed_compose_sufficient",
+    )
+    import asyncio
+
+    result = asyncio.run(ModelRuntimeProofRunner(config).run())
+    assert result.overall_status is ProofOverallStatus.FAIL
+    assert result.fixture.workspace_id is None
+    assert result.fixture.indexing_operations == 0
+    assert any("indexing_operation_incomplete" in item for item in result.limitations)
 
 
 def test_load_config_reads_flag(monkeypatch: pytest.MonkeyPatch) -> None:
