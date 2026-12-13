@@ -55,6 +55,7 @@ from intergrax.contracts.external_operation_cancellation import (
     ExternalOperationCancellationPort,
 )
 from intergrax.contracts.idempotency_store import ClaimOutcome, IdempotencyStore
+from intergrax.contracts.lease_claim import StaleClaimError
 from intergrax.runtime.cancellation.coordinator import (
     CancellationCoordinator,
     CooperativeCancellationAbort,
@@ -1539,7 +1540,7 @@ class RuntimeToolInvoker:
                     ),
                 ):
                     every_attempt_refused = False
-                if attempt < attempts:
+                if attempt < attempts and not isinstance(exc, StaleClaimError):
                     state.trace_event(
                         component=TraceComponent.TOOLS,
                         step="tool_invocation_retry",
@@ -1932,7 +1933,10 @@ class RuntimeToolInvoker:
         effect_boundary: _ExternalEffectBoundary | None,
         physical_attempt_sequence: int,
     ) -> None:
-        if physical_attempt_sequence != 1 or pre_effect_claim is None:
+        # Every physical submit is admitted (stores accept a repeated admission by the same owner and fence), so a
+        # failed admission write of an earlier attempt can never leave a later attempt submitting unadmitted.
+        del physical_attempt_sequence
+        if pre_effect_claim is None:
             return
         coordinator = self._pre_effect_coordinator
         if coordinator is None:
