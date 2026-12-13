@@ -183,3 +183,21 @@ Identical to `GATE_R1.md` and to `origin/development`; re-checked on the final t
     `InteractionIntakeService.intake_http`, whose router (`runtime/interactions/router.py`) catches `TypeError` and
     answers HTTP 422 with the exception text. The request is rejected (fails closed), but with 422 instead of 401.
   - Webhook verifier (section 5): no runtime caller.
+
+## 9. Reconciliation with AFS-W3-23 (#1780, #1781) and later development (2026-12-13)
+
+- Merged base: `origin/development` at `c23930d03e3c3afca6d0571ede0b192390df080a` (merge commits; no rewrite). #1780 and #1781 added paths to the temporary
+  exemption sets and changed `uaep_executor.py`, `graph_executor.py`, `agent_engine.py`, `posture_contract.py` after the
+  revision measured here; later PRs changed the adaptive promotion files and `tools/invoker.py`.
+- Exemption sets, measured with the gate's own functions at the merged HEAD (exact-equality asserts kept):
+  `KNOWN_PENDING_RP4_VIOLATIONS` holds nine stale heads (two application factories, `host_orchestration_planner_classifier_wiring.py`,
+  `agent_engine.py`, `graph_executor.py`, `posture_contract.py`, `tools/invoker.py`, `uaep_executor.py`); the webhook verifier and
+  `colocated_worker.py` entries are gone (rowed here). `KNOWN_PENDING_RP4_UNROWED_PATHS` holds nine unrowed paths (the five of
+  #1780/#1781 and four adaptive promotion files). All of it stays pending and is closed by item ECS-X-PRODV-R5.
+- Seeded negative: dropping the four RP4 rows must bring back their four paths on top of the known unrowed set.
+- The freshness test file is back in development's line-ending form; `git diff origin/development` shows only the real change.
+- COMPAT-X: #1781 added 12 lines above the pinned wire calls in `uaep_executor.py`; six pinned ids moved by line only
+  (514 to 526 for `model_dump:5` and `model_validate:3`, 700 to 712, 945 to 957, 978 to 990, 1116 to 1128); re-pinned in
+  `repin_pdc_x_p7_delta.json`, `measured_at_sha` and `PDC_X_P7_REPIN_MEASURED_AT_SHA` set to `09cba1adbc75487e949cc7409d77c2c6abc8137b`.
+  The five classifier sources are unchanged. TRACE-X: the anchored lookup needs no change.
+- Runs: see the final report of the PR (five replay-x files, the five COMPAT-X files, the three TRACE-X files).

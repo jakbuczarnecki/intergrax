@@ -17,9 +17,9 @@ from tests.qualification.roadmap_replay_x._prod_delta_disposition import ProdDel
 
 _PATH = "intergrax/runtime/mod.py"
 
-# Violations the gate reports today at this revision: paths changed by AFS-W3-23 (PRs 1780, 1781) after the
-# rows were measured. Item ECS-X-PRODV-R5 closes the rest. The gate is exact: a new violation, or one repaired
-# without removing its entry, turns the test red.
+# Violations the gate reports today at this revision: paths changed after the rows were measured (AFS-W3-23,
+# PRs 1780 and 1781; the adaptive and tool-invoker PRs). Item ECS-X-PRODV-R5 closes the rest. The gate is exact:
+# a new violation, or one repaired without removing its entry, turns the test red.
 KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
     {
         "stale_row_head:applications/governed_contractor_application/host/factory.py",
