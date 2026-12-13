@@ -282,21 +282,31 @@ class DistScaleXManifestInvalidError(ValueError):
 
 LOCKED_PROFILE_ENV_MARKER = "postgresql:16.6"
 OUT_OF_PROFILE_ENV_MARKER = "out of locked profile"
+UNDETECTED_ENV_LABEL = "declared, not detected"
 _LOCKED_PG_VERSION = re.compile(r"^16\.6(?!\d)")
 _UNDETECTED = object()
 
 
 def environment_claim_violations(environment_definition: str, detected_server_version: str | None) -> tuple[str, ...]:
-    """A locked-profile label (PostgreSQL 16.6) is refused when the server really reached is another version.
+    """Refuse a definition that claims the locked PostgreSQL 16.6 profile without it being verified.
 
-    ``None`` means the version could not be read (no DSN, no connection): nothing is verified then, and the
-    definition itself says whether the environment was declared.
+    A claim is a definition that names the locked profile and carries no out-of-profile label.
+    - Server version detected and not 16.6: refused.
+    - Server version not detected (``None``: no DSN, no connection): refused, unless the definition says explicitly
+      that the version is ``declared, not detected`` (``UNDETECTED_ENV_LABEL``); that text then stays in the manifest.
+    Detection failures never carry the DSN or any credential into the message.
     """
-    if detected_server_version is None:
-        return ()
     claims_locked = LOCKED_PROFILE_ENV_MARKER in environment_definition
-    labelled_other = OUT_OF_PROFILE_ENV_MARKER in environment_definition
-    if claims_locked and not labelled_other and not _LOCKED_PG_VERSION.match(detected_server_version):
+    if not claims_locked or OUT_OF_PROFILE_ENV_MARKER in environment_definition:
+        return ()
+    if detected_server_version is None:
+        if UNDETECTED_ENV_LABEL in environment_definition:
+            return ()
+        return (
+            "environment_definition claims the locked PostgreSQL 16.6 profile but the server version was not "
+            f"detected; detect it or label the definition '{UNDETECTED_ENV_LABEL}'",
+        )
+    if not _LOCKED_PG_VERSION.match(detected_server_version):
         return (
             f"environment_definition claims the locked PostgreSQL 16.6 profile but the detected server is "
             f"{detected_server_version}; declare the actual environment label",

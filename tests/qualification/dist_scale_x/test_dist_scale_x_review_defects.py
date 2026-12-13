@@ -978,6 +978,39 @@ def test_manifest_writer_refuses_a_locked_profile_label_on_a_different_server(tm
         em.write_manifest(tmp_path, undeclared, detected_server_version="16.61")
 
 
+def test_manifest_writer_refuses_a_locked_claim_when_the_version_was_not_detected(tmp_path: Path) -> None:
+    from tests.qualification.dist_scale_x import evidence_manifest as em
+    from tests.qualification.dist_scale_x._p2_support import _LOCK_ENV_BASE
+
+    claim = _environment_manifest(_LOCK_ENV_BASE)  # names the locked profile, says nothing about detection
+    assert em.LOCKED_PROFILE_ENV_MARKER in claim.environment_definition
+    assert em.UNDETECTED_ENV_LABEL not in claim.environment_definition
+    with pytest.raises(em.DistScaleXManifestInvalidError, match="version was not detected"):
+        em.write_manifest(tmp_path, claim, detected_server_version=None)
+    # the refusal text carries no connection detail
+    violations = em.environment_claim_violations(claim.environment_definition, None)
+    assert violations and all("postgresql://" not in v and "password" not in v.lower() for v in violations)
+    # a detected 16.6 server verifies the claim
+    assert em.write_manifest(tmp_path, claim, detected_server_version="16.6").is_file()
+
+
+def test_manifest_writer_accepts_an_explicit_undetected_label_and_the_manifest_carries_it(tmp_path: Path) -> None:
+    from tests.qualification.dist_scale_x import evidence_manifest as em
+    from tests.qualification.dist_scale_x._p2_support import _LOCK_ENV_BASE, LOCK_ENV_DEFINITION
+
+    labelled = _environment_manifest(f"{_LOCK_ENV_BASE}; PostgreSQL server version {em.UNDETECTED_ENV_LABEL}")
+    path = em.write_manifest(tmp_path, labelled, detected_server_version=None)
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    assert em.UNDETECTED_ENV_LABEL in payload["environment_definition"]
+    assert em.UNDETECTED_ENV_LABEL in payload["records"][0]["environment_definition"]
+    # the label does not hide a server that was detected to be another version
+    with pytest.raises(em.DistScaleXManifestInvalidError, match=r"detected server is 17\.6"):
+        em.write_manifest(tmp_path, labelled, detected_server_version="17.6")
+    # the default definition every writer uses says it openly, so an undetectable scenario stays writable
+    assert em.UNDETECTED_ENV_LABEL in LOCK_ENV_DEFINITION
+    assert em.environment_claim_violations(LOCK_ENV_DEFINITION, None) == ()
+
+
 def test_manifest_writer_accepts_an_honest_out_of_profile_label_on_a_different_server(tmp_path: Path) -> None:
     from tests.qualification.dist_scale_x import evidence_manifest as em
 
