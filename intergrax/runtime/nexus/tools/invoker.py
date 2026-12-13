@@ -1305,6 +1305,7 @@ class RuntimeToolInvoker:
         policy = contract.retry_policy
         attempts = self._effective_max_attempts(contract, request)
         last_exc: Exception | None = None
+        every_attempt_refused = True
         # Without an idempotency claim the submit still has to be tracked (retry exhaustion).
         effect_boundary = boundary if boundary is not None else _ExternalEffectBoundary()
 
@@ -1530,6 +1531,14 @@ class RuntimeToolInvoker:
 
             except Exception as exc:
                 last_exc = exc
+                if not isinstance(
+                    exc,
+                    (
+                        _RuntimeToolInvokerNotAcceptingAttemptsError,
+                        DependencyAttemptExecutionBoundaryClosedError,
+                    ),
+                ):
+                    every_attempt_refused = False
                 if attempt < attempts:
                     state.trace_event(
                         component=TraceComponent.TOOLS,
@@ -1548,18 +1557,10 @@ class RuntimeToolInvoker:
                 code = self._map_error(contract, exc)
                 msg = f"{type(exc).__name__}: {exc}"
                 duration_ms = max(0, int((time.perf_counter() - start_perf) * 1000))
-                # Refused because the invoker or its boundary no longer admits attempts: nothing
-                # was submitted, so the certainty is NOT_STARTED rather than UNCERTAIN.
+                # Every attempt was refused because the invoker or its boundary no longer admits
+                # attempts: nothing was submitted, so the certainty is NOT_STARTED rather than UNCERTAIN.
                 failure_certainty = (
-                    ToolEffectCertainty.NOT_STARTED
-                    if isinstance(
-                        exc,
-                        (
-                            _RuntimeToolInvokerNotAcceptingAttemptsError,
-                            DependencyAttemptExecutionBoundaryClosedError,
-                        ),
-                    )
-                    else ToolEffectCertainty.UNCERTAIN
+                    ToolEffectCertainty.NOT_STARTED if every_attempt_refused else ToolEffectCertainty.UNCERTAIN
                 )
                 if must_abandon_after_retry_exhaustion(
                     effect_may_have_started=effect_boundary.may_have_started,

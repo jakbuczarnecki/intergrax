@@ -272,3 +272,51 @@ def test_swap_racing_with_calls_loses_no_attempt_and_never_runs_unaccounted() ->
     assert _invoke(replacement, 4).success is True
     assert executor.effects.count(4) == 1
     replacement.close()
+
+
+class _FailThenStopAdmissionExecutor:
+    """First call fails after stopping admission (as a started close would); counts calls."""
+
+    def __init__(self) -> None:
+        self.calls = 0
+        self.invoker: RuntimeToolInvoker | None = None
+
+    def execute(self, request: Any) -> Any:
+        self.calls += 1
+        assert self.invoker is not None
+        with self.invoker._inflight_lock:
+            self.invoker._admission_stopped = True
+            self.invoker._execution_pool.shutdown(wait=False)
+        raise ValueError("first attempt failed after it ran")
+
+
+def _retry_contract() -> Any:
+    import dataclasses
+
+    from intergrax.tools.core.contracts import ToolRetryPolicy
+
+    return dataclasses.replace(_contract(timeout_ms=_TIMEOUT_MS), retry_policy=ToolRetryPolicy(max_attempts=2))
+
+
+def test_refusal_after_an_attempt_ran_is_uncertain_not_not_started() -> None:
+    executor = _FailThenStopAdmissionExecutor()
+    invoker = _invoker(executor, contract=_retry_contract())
+    executor.invoker = invoker
+
+    result = _invoke(invoker, 2)
+
+    assert result.success is False
+    assert executor.calls == 1
+    assert result.effect_certainty is ToolEffectCertainty.UNCERTAIN
+
+
+def test_every_attempt_refused_is_not_started() -> None:
+    executor = _GatedExecutor()
+    invoker = _invoker(executor, contract=_retry_contract())
+    invoker.close()
+
+    result = _invoke(invoker, 2)
+
+    assert result.success is False
+    assert executor.effects == []
+    assert result.effect_certainty is ToolEffectCertainty.NOT_STARTED
