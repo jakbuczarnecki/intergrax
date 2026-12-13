@@ -22,7 +22,7 @@ def document_store_survives_process_restart(
     document_store: ConditionalDocumentStore,
 ) -> bool:
     if isinstance(document_store, ProcessRestartDurableDocumentStore):
-        return bool(document_store.survives_process_restart)
+        return document_store.survives_process_restart is True
     return False
 
 

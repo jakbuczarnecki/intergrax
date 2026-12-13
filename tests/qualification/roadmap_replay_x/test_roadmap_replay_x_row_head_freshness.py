@@ -17,42 +17,29 @@ from tests.qualification.roadmap_replay_x._prod_delta_disposition import ProdDel
 
 _PATH = "intergrax/runtime/mod.py"
 
-# Violations the gate reports today at this revision; ECS-S2-01-RP4 writes the rows and then empties
-# this set. The gate is exact: a new violation, or one that is repaired without removing its entry,
-# turns the test red. Rows are not edited by this change.
+# Violations the gate reports today at this revision. AFS-W2-08-P46 rowed every pending path except two that
+# cannot take a truthful row without changing another check; each entry carries its reason.
+# The gate stays exact: any other violation, or a path changed without a row, is red.
 KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
     {
-        "stale_row_head:applications/governed_contractor_application/host/factory.py",
-        "stale_row_head:applications/research_application/host/factory.py",
-        "stale_row_head:intergrax/applications/_shared/business_outcome_webhook_verifier.py",
-        "stale_row_head:intergrax/applications/_shared/harness_host_runtime.py",
-        "stale_row_head:intergrax/applications/_shared/security_audit_trail_wiring.py",
-        "stale_row_head:intergrax/applications/_shared/environment_wiring.py",
+        # EC03 accepted path: every row of such a path must carry the EC03 `witness=PASS` and EC04-DELTA-02 markers
+        # (test_ec03_prod_delta_disposition), which a row for #1788 (intentional removal of profile defaults that no
+        # host consumes) cannot claim without an EC03 replay run. Stays until its owner re-settles the EC03 pin.
         "stale_row_head:intergrax/applications/contracts/environment_profile/presets.py",
-        "stale_row_head:intergrax/applications/contracts/environment_profile/sub_profiles.py",
-        "stale_row_head:intergrax/queueing/providers/document_store/colocated_worker.py",
-        "stale_row_head:intergrax/runtime/execution/host_orchestration_planner_classifier_wiring.py",
-        "stale_row_head:intergrax/runtime/nexus/agents/agent_engine.py",
-        "stale_row_head:intergrax/runtime/nexus/execution/graph_executor.py",
-        "stale_row_head:intergrax/runtime/nexus/posture_contract.py",
+        # EC03 settled residual path: its row is pinned to EC03_RESIDUAL_SETTLEMENT_HEAD (4cc2afcb9), which does not
+        # contain its latest change (#1808, import hygiene only); a row at a newer head is refused by that pin.
+        "stale_row_head:intergrax/runtime/execution/lab_reference_agent_runtime.py",
+        "stale_row_head:intergrax/runtime/task/root_execution_port.py",
+        "stale_row_head:intergrax/runtime/adaptive/agent_design_search/search_controller.py",
+        # AFS-W2-03-P16 changed it (laboratory posture log lines, EDER-F-0140/F-0141); its ledger row is owned by
+        # AFS-W2-08-P53.
         "stale_row_head:intergrax/runtime/nexus/uaep/uaep_executor.py",
-        "stale_row_head:applications/poc_template_application/host/factory.py",
-        "stale_row_head:intergrax/runtime/resilience/dependency_attempt_execution_boundary.py",
     }
 )
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
     {
-        "intergrax/applications/_shared/business_agent_deploy_wiring.py",
-        "intergrax/applications/contracts/business_agent_deployment.py",
-        "intergrax/applications/_shared/unconsumed_profile_value_admission.py",
-        "applications/governed_contractor_application/.env.example",
-        "applications/lab_application/host/main.py",
-        "intergrax/applications/_shared/development_serving_guard.py",
-        "intergrax/applications/harness/app.py",
-        "intergrax/applications/_shared/unwired_queue_worker_refusal.py",
-        "intergrax/runtime/adaptive/adaptation_executor.py",
-        "intergrax/runtime/adaptive/promotion_authority.py",
-        "intergrax/applications/_shared/profile_resolution/execution_admission.py",
+        "intergrax/distributed/providers/redis_idempotency_store.py",
+        "intergrax/runtime/adaptive/agent_design_search/experiment_budget.py",
     }
 )
 

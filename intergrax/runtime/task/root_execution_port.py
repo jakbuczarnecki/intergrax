@@ -24,15 +24,14 @@ from intergrax.contracts.execution_identity import (
     ExecutionId,
     RunId,
     TaskId,
-    mint_attempt_id,
     mint_task_id,
     validate_execution_id,
     validate_run_id,
 )
 from intergrax.contracts.run_budget import RunBudget
+from intergrax.runtime.execution.identity_authority import default_execution_identity_authority
 from intergrax.runtime.task.task import Task, TaskContext, TaskResult
 from intergrax.runtime.task.task_state import TaskState
-from intergrax.runtime.task.unified_task_runner import UnifiedTaskRunner
 
 CONFIGURATION_DIGEST_METADATA_KEY = "root_execution.configuration_digest"
 LAB_METADATA_KEY = "root_execution.lab"
@@ -131,7 +130,13 @@ class DefaultRootExecutionAdmission:
         return None
 
 
-RunnerFactory = Callable[[RunBudget], UnifiedTaskRunner]
+class RootTaskRunner(Protocol):
+    """The canonical runner as the port consumes it; the factory supplies the one engine."""
+
+    async def run_task(self, task: Task, *, run_id: RunId, attempt_id: AttemptId) -> TaskResult: ...
+
+
+RunnerFactory = Callable[[RunBudget], RootTaskRunner]
 
 
 class CanonicalRootExecutionPort:
@@ -153,7 +158,7 @@ class CanonicalRootExecutionPort:
         identity = RootExecutionIdentity(
             task_id=mint_task_id(),
             run_id=run_id,
-            attempt_id=mint_attempt_id(),
+            attempt_id=default_execution_identity_authority.mint_attempt_identity(),
             execution_id=execution_id_for_run(run_id),
             configuration_digest=digest,
             nonce=nonce,
