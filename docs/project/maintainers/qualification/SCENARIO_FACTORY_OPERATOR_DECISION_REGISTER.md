@@ -84,7 +84,7 @@ Provenance of every row: Operator chat order "SCENARIO-FACTORY-X final roadmap a
 | OD-SFX-19 | Document upload in v1 and allowed data classes | Synthetic only | SFX-U04, U15 |
 | OD-SFX-20 | Handover of platform-owned findings | Record now with the owners | Platform scope |
 | PROP-SFX-IDE-01 | Isolated product IDE toolkit | Decided by D1 (section 2.1); no longer open | SFX-U28 |
-| PROP-SFX-ROADMAP-01 | Accept this roadmap set and supersede the master plan | Decided by the acceptance order (section 2.2); no longer open. The retained contradictions SC-07, SC-08 and SC-10 stay open (SC-10 since `CLOSED_ON_ADOPTION` under `OD-II-W0-06-ADOPTION-01`) | Normative source |
+| PROP-SFX-ROADMAP-01 | Accept this roadmap set and supersede the master plan | Decided by the acceptance order (section 2.2); no longer open. The retained contradictions SC-07 and SC-08 stay open; SC-10 is `CLOSED_ON_ADOPTION` since 2026-12-13 under `OD-II-W0-06-ADOPTION-01` | Normative source |
 
 ## 5. Other items needing an owner action
 
@@ -96,7 +96,7 @@ Provenance of every row: Operator chat order "SCENARIO-FACTORY-X final roadmap a
 | Capability inventory re-pin at `FREEZE_CERTIFICATION_SHA` | Open; GATE-SFX-ENTRY condition |
 | Proposed R2 ADR amendments | Not accepted |
 | Formal adoption of `GATE-INTELLIGENCE-CONSUME` for historical SFX-P5+ work | Adopted on 2026-12-13 under `OD-II-W0-06-ADOPTION-01` (IX-R02; owner acceptance R8; amendments applied to this roadmap; graph re-check recorded in [`II-W0-06_OPERATOR_ADOPTION_DECISION.md`](intelligence_x/w0/II-W0-06_OPERATOR_ADOPTION_DECISION.md)). Not confirmed: independent review, G6, closure, or any gate record ([reconciliation](intelligence_x/INTELLIGENCE_X_SOURCE_RECONCILIATION.md)); the gate is not reached (roadmap section 3.4) |
-| II-FIND-11 and II-FIND-12 edits | Contract and wording accepted; II-FIND-12 applied (AM-09); II-FIND-11 pending (AM-12) |
+| II-FIND-11 and II-FIND-12 edits | Contract and wording accepted; II-FIND-12 applied (AM-09); II-FIND-11 applied (AM-12, PR #1887, merge `55eff1a9`) |
 | Source binding of the SFX master plan | II-W0-06 records the exact blob `41650185…`; any edit of that file needs the binding to be re-recorded by its owner |
 
 The [wave 6 entry decision packet](scenario_factory_x/SFX_WAVE6_ENTRY_DECISION_PACKET.md) is decision preparation material; it signs nothing.
