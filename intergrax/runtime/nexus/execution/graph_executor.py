@@ -296,7 +296,7 @@ class GraphExecutor:
 
     @property
     def production_mode(self) -> bool:
-        """Effective posture: the router's, true only if retry engine and handoff coordinator agree."""
+        """Effective posture: true only when ``posture_gaps`` is empty (every role declares production)."""
         return not self.posture_gaps
 
     @property

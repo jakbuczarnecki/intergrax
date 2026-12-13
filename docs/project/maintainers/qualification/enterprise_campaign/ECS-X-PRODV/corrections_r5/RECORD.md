@@ -57,6 +57,10 @@ that kind exists today in the graph path.
 
 ## Test results (one package run, 20 files)
 
+The run had 9 failures: 2 were R3 tests (`test_graph_executor_reports_the_effective_posture_of_router_retry_and_handoff`,
+`test_production_loop_accepts_a_production_executor`) whose helper I then extended to a full production composition (both
+pass afterwards); the other 7 are the ones listed below.
+
 Posture, graph_executor, nexus_loop, agent_engine, context_manager, UAEP posture, bypass gate, handoff/retry
 integration, freshness and TRACE-X P4 files. The R3 helper `_production_executor` was extended to a full production
 composition (engine with a production UAEP executor, context manager with engine and adapter). After that, the R3 and R5
