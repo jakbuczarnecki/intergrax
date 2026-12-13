@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pytest
 from intergrax.runtime.adaptive.adaptation_executor import AdaptationExecutor
-from intergrax.runtime.adaptive.adaptation_models import AdaptationProposalPackage
+from intergrax.runtime.adaptive.adaptation_models import AdaptationEngineRunResult, AdaptationProposalPackage
 from intergrax.runtime.adaptive.contracts import ProfileVersionStatus
 from intergrax.runtime.adaptive.profile_lifecycle import ProfileVersionLifecycleManager
 from intergrax.runtime.adaptive.profile_mutation_store import InMemoryAdaptiveProfileMutationStore
@@ -18,6 +18,8 @@ from intergrax.runtime.adaptive.profile_promotion import (
     evaluate_profile_promotion,
 )
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
+from intergrax.runtime.adaptive.promotion_authority import ProposalStoreIssuedLedger
+from intergrax.runtime.adaptive.proposal_store import InMemoryProposalStore
 from tests.unit.runtime.adaptive.promotion_support import EVIDENCE, RegisteringLedger
 from tests.unit.runtime.adaptive.test_adaptation_executor_promotion_authority import _routing_package
 
@@ -171,3 +173,57 @@ def test_reference_resolver_rejects_unresolved_references() -> None:
     assert decision.approved is False
     assert decision.reasons == ["Unresolved security_adversarial reference"]
     assert evaluate_profile_promotion(bundle, resolver=_Resolver(known | {"ref/security"})).approved is True
+
+
+def _store_ledger(package: AdaptationProposalPackage, *, tenant: str = _TENANT, task: str = _TASK):
+    store = InMemoryProposalStore()
+    store.append_run(AdaptationEngineRunResult(tenant_id=tenant, task_class=task, packages=[package]))
+    return ProposalStoreIssuedLedger(store)
+
+
+def test_proposal_store_ledger_filters_on_tenant_task_class_and_id() -> None:
+    package = _routing_package()
+    ledger = _store_ledger(package)
+    pid = package.proposal_id
+    assert ledger.get_issued(pid, tenant_id=_TENANT, task_class=_TASK) == package
+    assert ledger.get_issued(pid, tenant_id=_TENANT, task_class="echo.other") is None
+    assert ledger.get_issued(pid, tenant_id="tenant_b", task_class=_TASK) is None
+    assert ledger.get_issued("prop_unknown", tenant_id=_TENANT, task_class=_TASK) is None
+
+
+def test_package_issued_for_one_task_class_is_refused_under_another() -> None:
+    package = _routing_package()
+    executor = _executor(ledger=_store_ledger(package), evidence=EVIDENCE)
+    version_id = package.candidate.profile_draft.version_id  # type: ignore[union-attr]
+    with pytest.raises(ValueError, match="not issued"):
+        executor.shadow(package, tenant_id=_TENANT, task_class="echo.other")
+    with pytest.raises(ValueError, match="not issued"):
+        executor.apply(
+            package,
+            tenant_id=_TENANT,
+            task_class="echo.other",
+            version_id=version_id,
+            expected_active_version_id=None,
+        )
+    executor.shadow(package, tenant_id=_TENANT, task_class=_TASK)
+
+
+def test_canary_requires_the_issued_package() -> None:
+    package = _routing_package()
+    version_id = package.candidate.profile_draft.version_id  # type: ignore[union-attr]
+    artifact_type = package.candidate.profile_draft.artifact_type  # type: ignore[union-attr]
+    ledger = RegisteringLedger()
+    ledger.register(package)
+    executor = _executor(ledger=ledger, evidence=EVIDENCE)
+    executor.shadow(package, tenant_id=_TENANT, task_class=_TASK)
+    empty = AdaptationExecutor(
+        profile_store=executor._profile_store,
+        pointer_store=executor._pointer_store,
+        lifecycle_manager=executor._lifecycle_manager,
+        mutation_store=executor._mutation_store,
+        issued_ledger=RegisteringLedger(),
+        evidence_store=EVIDENCE,
+    )
+    with pytest.raises(ValueError, match="not issued"):
+        empty.canary(tenant_id=_TENANT, task_class=_TASK, version_id=version_id, artifact_type=artifact_type)
+    executor.canary(tenant_id=_TENANT, task_class=_TASK, version_id=version_id, artifact_type=artifact_type)

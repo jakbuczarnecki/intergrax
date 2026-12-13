@@ -37,7 +37,7 @@ _LEDGER_SCAN_LIMIT = 1_000_000
 class IssuedPackageLedger(Protocol):
     """AHI-owned record of the packages the governance pipeline issued."""
 
-    def get_issued(self, proposal_id: str, *, tenant_id: str) -> AdaptationProposalPackage | None: ...
+    def get_issued(self, proposal_id: str, *, tenant_id: str, task_class: str) -> AdaptationProposalPackage | None: ...
 
 
 class ProposalStoreIssuedLedger:
@@ -46,9 +46,11 @@ class ProposalStoreIssuedLedger:
     def __init__(self, proposal_store: ProposalStore) -> None:
         self._store = proposal_store
 
-    def get_issued(self, proposal_id: str, *, tenant_id: str) -> AdaptationProposalPackage | None:
+    def get_issued(self, proposal_id: str, *, tenant_id: str, task_class: str) -> AdaptationProposalPackage | None:
         found: AdaptationProposalPackage | None = None
         for run in self._store.list_runs(tenant_id=tenant_id, limit=_LEDGER_SCAN_LIMIT):
+            if run.task_class != task_class:
+                continue
             for package in run.packages:
                 if package.proposal_id == proposal_id:
                     found = package
@@ -59,12 +61,13 @@ def require_issued_package(
     package: AdaptationProposalPackage,
     *,
     tenant_id: str,
+    task_class: str,
     ledger: IssuedPackageLedger | None,
 ) -> None:
-    """Refuse a package that AHI did not issue (or that differs from the issued one)."""
+    """Refuse a package that AHI did not issue for this tenant and task class (or that differs from it)."""
     if ledger is None:
         raise ValueError("Cannot verify proposal gates: no issued-package ledger is configured")
-    issued = ledger.get_issued(package.proposal_id, tenant_id=tenant_id)
+    issued = ledger.get_issued(package.proposal_id, tenant_id=tenant_id, task_class=task_class)
     if issued is None:
         raise ValueError(f"Proposal '{package.proposal_id}' was not issued by the governance pipeline")
     if package_digest(issued) != package_digest(package):
@@ -175,3 +178,21 @@ def verify_promotion_decision(
     if decision.version_id != version_id:
         raise ValueError(f"Promotion decision version mismatch: decided {decision.version_id!r}, got {version_id!r}")
     _require_human_decision(package, tenant_id=tenant_id, approval_store=approval_store)
+
+
+def require_issued_proposal(
+    proposal_id: str,
+    *,
+    tenant_id: str,
+    task_class: str,
+    ledger: IssuedPackageLedger | None,
+) -> AdaptationProposalPackage:
+    """Return the package AHI issued for this scope, or refuse (used where no package is passed)."""
+    if ledger is None:
+        raise ValueError("Cannot verify proposal gates: no issued-package ledger is configured")
+    issued = ledger.get_issued(proposal_id, tenant_id=tenant_id, task_class=task_class)
+    if issued is None:
+        raise ValueError(f"Proposal '{proposal_id}' was not issued by the governance pipeline")
+    if not gates_actually_passed(issued):
+        raise ValueError("Cannot promote a proposal that failed governance gates")
+    return issued

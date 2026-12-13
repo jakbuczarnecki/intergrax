@@ -19,7 +19,7 @@ class RegisteringLedger:
         self._packages[package.proposal_id] = package
         return package
 
-    def get_issued(self, proposal_id: str, *, tenant_id: str) -> AdaptationProposalPackage | None:
+    def get_issued(self, proposal_id: str, *, tenant_id: str, task_class: str) -> AdaptationProposalPackage | None:
         return self._packages.get(proposal_id)
 
 

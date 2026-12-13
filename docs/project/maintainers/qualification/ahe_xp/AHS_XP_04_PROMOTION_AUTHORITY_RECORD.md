@@ -28,11 +28,18 @@ Specification: `docs/project/maintainers/delivery-specifications/ADAPTIVE_HARNES
 2. The module docstring claim is now true: the decision cannot be built from a self-attested package.
 3. Tests: `tests/unit/runtime/adaptive/test_ahs_xp_04_05_promotion_enforcement.py` (forged consistent package on shadow and apply, package altered after issue, missing ledger, flag defaults).
 
+Review follow-up (same PR):
+
+- D1 (MEDIUM): the ledger matched only proposal id and tenant. `IssuedPackageLedger.get_issued` now takes `task_class` and `ProposalStoreIssuedLedger` filters on the run's `task_class`, so a package issued for one task class is refused under another. Tests: `test_package_issued_for_one_task_class_is_refused_under_another`, and `test_proposal_store_ledger_filters_on_tenant_task_class_and_id` on the real ledger over `InMemoryProposalStore`.
+- D4 (LOW): `canary()` now also requires the issued package (looked up by the version lineage `created_by`, scope-bound, gates re-derived, draft version must match). Test: `test_canary_requires_the_issued_package`.
+
 Residual limit: the ledger is only as trustworthy as the proposal run store; a caller with write access to that store is inside the AHI trust boundary. Ledger lookup scans the tenant's runs (no keyed lookup yet).
 
-## Acceptance by the AHI owner
+## Owner acceptance
 
-The AHI owner must accept this record and the code at a specific commit SHA (the merge SHA of the PR that carries these fixes). Acceptance covers the port, the fail-closed behavior and the tests above. No qualification status is claimed here.
+- The Operator, as AHI owner, gave conditional acceptance on 2026-12-13 for the case where independent verification confirms all criteria.
+- The independent review of PR #1883 at 6cc434c9 met all XP-05 criteria. For XP-04 it found D1 and D4, which this commit fixes.
+- The acceptance is bound to the merge commit of PR #1883 after the re-check; it covers no other commit.
 
 ## Out of scope
 

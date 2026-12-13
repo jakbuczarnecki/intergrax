@@ -29,6 +29,7 @@ from intergrax.runtime.adaptive.promotion_authority import (
     gates_actually_passed,
     issue_promotion_decision,
     require_issued_package,
+    require_issued_proposal,
     verify_promotion_decision,
 )
 
@@ -114,7 +115,7 @@ class AdaptationExecutor:
         draft = package.candidate.profile_draft
         if draft is None:
             raise ValueError("Shadow allocation requires a ProfileVersionDraft")
-        require_issued_package(package, tenant_id=tenant_id, ledger=self._issued_ledger)
+        require_issued_package(package, tenant_id=tenant_id, task_class=task_class, ledger=self._issued_ledger)
         self._require_evidence(
             draft.version_id,
             source=ProfileVersionStatus.DRAFT,
@@ -161,6 +162,15 @@ class AdaptationExecutor:
         )
         if record.status != ProfileVersionStatus.SHADOW:
             raise ValueError(f"Canary promotion requires shadow status, got {record.status.value}")
+        issued = require_issued_proposal(
+            record.created_by,
+            tenant_id=tenant_id,
+            task_class=task_class,
+            ledger=self._issued_ledger,
+        )
+        draft = issued.candidate.profile_draft
+        if draft is None or draft.version_id != version_id:
+            raise ValueError("Canary version does not match the issued proposal draft")
         self._require_evidence(version_id, source=record.status, target=ProfileVersionStatus.CANARY)
         promoted = self._lifecycle_manager.transition(version_id, target=ProfileVersionStatus.CANARY)
         return CanaryPromotionResult(
@@ -306,7 +316,7 @@ class AdaptationExecutor:
     ) -> ProfileVersionRecord:
         if not gates_actually_passed(package):
             raise ValueError("Cannot apply a proposal that failed governance gates")
-        require_issued_package(package, tenant_id=tenant_id, ledger=self._issued_ledger)
+        require_issued_package(package, tenant_id=tenant_id, task_class=task_class, ledger=self._issued_ledger)
         draft = package.candidate.profile_draft
         if draft is None:
             raise ValueError("Apply requires a ProfileVersionDraft")

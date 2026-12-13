@@ -18,12 +18,20 @@ Specification: `docs/project/maintainers/delivery-specifications/ADAPTIVE_HARNES
 - `tests/unit/runtime/adaptive/test_profile_promotion_evidence_xp05.py`: per-stage completeness, blank references, no cross-stage substitution.
 - `tests/unit/runtime/adaptive/test_ahs_xp_04_05_promotion_enforcement.py`: shadow, canary and apply refused without evidence, incomplete production bundle refused, complete evidence applies, reference resolver refusal.
 
+## Production status
+
+Production cannot promote a profile until AHS-W6-02 lands. The evidence store is in memory, nothing writes to it, and the production issued-package ledger is empty, so the executor refuses every shadow, canary and apply in production wiring. This is the intended fail-closed state, not a defect.
+
 ## Residual limits
+
+- Evidence bundles are keyed by `version_id` only (and target status); tenant scope rests on globally unique version ids.
 
 - No store-backed resolver ships: the owning stores of rollback plan, change ticket and security evidence are outside AHI. Without a resolver, references are checked only for presence (not blank). Wiring leaves the resolver unset.
 - The evidence store is in memory in application wiring (`ApplicationAdaptiveWiring.evidence_store`); who records bundles is the producer side (AHS-W6-02 consumes `attested_evidence_for_stage`).
 - Tying the human decision to a stage through the XP-07 store is out of scope and belongs to AHS-W6-01.
 
-## Acceptance by the AHI owner
+## Owner acceptance
 
-The AHI owner must accept this record and the code at a specific commit SHA (the merge SHA of the PR that carries it). No qualification status is claimed here.
+- The Operator, as AHI owner, gave conditional acceptance on 2026-12-13 for the case where independent verification confirms all criteria.
+- The independent review of PR #1883 at 6cc434c9 met all XP-05 criteria. No XP-05 finding is open.
+- The acceptance is bound to the merge commit of PR #1883 after the re-check; it covers no other commit.
