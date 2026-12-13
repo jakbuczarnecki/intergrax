@@ -17,22 +17,14 @@ from tests.qualification.roadmap_replay_x._prod_delta_disposition import ProdDel
 
 _PATH = "intergrax/runtime/mod.py"
 
-# Violations the gate reports today at this revision. AFS-W2-08-P46 rowed every pending path except two that
-# cannot take a truthful row without changing another check; each entry carries its reason.
+# Violations the gate reports today at this revision. Each entry carries its owner or reason. ECS-S2-01-RP5 rowed
+# the paths it owns (the two EC03 paths, root_execution_port, search_controller, experiment_budget) and removed
+# exactly those entries; every other entry (AFS-W2-08-P49, P50, P53, P57) stays pending and is not empty.
 # The gate stays exact: any other violation, or a path changed without a row, is red.
 KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
     {
-        # EC03 accepted path: every row of such a path must carry the EC03 `witness=PASS` and EC04-DELTA-02 markers
-        # (test_ec03_prod_delta_disposition), which a row for #1788 (intentional removal of profile defaults that no
-        # host consumes) cannot claim without an EC03 replay run. Stays until its owner re-settles the EC03 pin.
-        "stale_row_head:intergrax/applications/contracts/environment_profile/presets.py",
-        # EC03 settled residual path: its row is pinned to EC03_RESIDUAL_SETTLEMENT_HEAD (4cc2afcb9), which does not
-        # contain its latest change (#1808, import hygiene only); a row at a newer head is refused by that pin.
-        "stale_row_head:intergrax/runtime/execution/lab_reference_agent_runtime.py",
         # AFS-W2-08-P49: the durable security audit trail now takes the evidence port, not its governance projection.
         "stale_row_head:intergrax/applications/_shared/harness_host_runtime.py",
-        "stale_row_head:intergrax/runtime/task/root_execution_port.py",
-        "stale_row_head:intergrax/runtime/adaptive/agent_design_search/search_controller.py",
         # AFS-W2-03-P17 changed it (laboratory posture log line); its ledger row is owned by AFS-W2-08-P53.
         "stale_row_head:intergrax/runtime/nexus/nexus_loop.py",
         # AFS-W2-03-P16 changed it (laboratory posture log lines, EDER-F-0140/F-0141); its ledger row is owned by
@@ -47,19 +39,8 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
         "stale_row_head:intergrax/lab/organization_worker.py",
         "stale_row_head:intergrax/runtime/execution/agent_runtime_context.py",
         "stale_row_head:intergrax/runtime/execution/runtime.py",
-        # AFS-W2-08-P59 (typed posture access, deadline projection without a Nexus import); rows owned by AFS-W2-08-P53.
-        "stale_row_head:intergrax/runtime/execution/deadline_authority/projection.py",
-        "stale_row_head:intergrax/runtime/nexus/execution/graph_executor.py",
-        "stale_row_head:intergrax/runtime/nexus/posture_contract.py",
         # AFS-W2-08-P56: tool_profile_applied accessor; its ledger row is owned by AFS-W2-08-P53.
         "stale_row_head:intergrax/runtime/registry/agent_registry.py",
-        # AFS-W2-08-P59: typed tool_profile_applied access and paths changed on development; rows owned by P53.
-        "stale_row_head:intergrax/integrations/providers/relational_store/postgresql/adapter.py",
-        "stale_row_head:intergrax/runtime/adaptive/adaptation_executor.py",
-        "stale_row_head:intergrax/memory/trusted_experience_service.py",
-        "stale_row_head:intergrax/runtime/adaptive/agent_design_search/experience_port_adapter.py",
-        "stale_row_head:intergrax/memory/contracts/trusted_experience.py",
-        "stale_row_head:intergrax/memory/stores/sqlite_trusted_experience_store.py",
     }
 )
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
@@ -74,12 +55,6 @@ KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
         "intergrax/contracts/execution_reconstruction_policy_provenance.py",
         "intergrax/runtime/observability/reconstruction/bundleless_policy_decisions.py",
         "intergrax/runtime/observability/reconstruction/policy_provenance_projection.py",
-        "intergrax/runtime/adaptive/agent_design_search/experiment_budget.py",
-        # Changed on development (trusted experience); no replay row, owner AFS-W2-08-P53.
-        "intergrax/runtime/adaptive/agent_design_search/lab_experience_composition.py",
-        # AHS-XP-07 (#1796) stage approval store and lookup port (no replay row; owner AFS-W2-08-P53).
-        "intergrax/runtime/governance/contracts/stage_approval.py",
-        "intergrax/runtime/governance/sqlite_stage_approval_store.py",
         # AFS-W2-08-P50: changed by this item, no row.
         "intergrax/applications/_shared/uca6c_marketplace_qualified_execution_composition.py",
         "intergrax/integrations/qualification/scoped_adaptive_integration_execution_intake.py",
@@ -207,3 +182,46 @@ def test_real_ledger_matches_the_exact_known_set() -> None:
     unrowed = frozenset(fresh.rows_missing_for_changed_paths(repo_root, latest=latest))
     assert violations == KNOWN_PENDING_RP4_VIOLATIONS, sorted(violations ^ KNOWN_PENDING_RP4_VIOLATIONS)
     assert unrowed == KNOWN_PENDING_RP4_UNROWED_PATHS, sorted(unrowed ^ KNOWN_PENDING_RP4_UNROWED_PATHS)
+
+
+def test_real_ledger_without_the_rp4_rows_is_red_for_exactly_their_paths() -> None:
+    """Seeded negative on the real repository: dropping the RP4 rows brings back exactly their four paths."""
+    from tests.qualification.roadmap_replay_x._ecs_s2_01_rp4_prod_delta import ECS_S2_01_RP4_PROD_DELTA_BATCHES
+    from tests.qualification.roadmap_replay_x._prod_delta_disposition import REPLAY_X_L2_SCOPED_PROD_DELTA
+
+    repo_root = Path(__file__).resolve().parents[3]
+    rp4_paths = {path for path, _, _ in ECS_S2_01_RP4_PROD_DELTA_BATCHES}
+    assert len(rp4_paths) == 4
+    rows = tuple(r for r in REPLAY_X_L2_SCOPED_PROD_DELTA if r.path not in rp4_paths)
+    latest = fresh.latest_change_commits(repo_root)
+    missing = frozenset(fresh.rows_missing_for_changed_paths(repo_root, rows, latest))
+    assert missing == rp4_paths | KNOWN_PENDING_RP4_UNROWED_PATHS
+
+
+def test_real_ledger_without_the_rp5_rows_is_red_for_exactly_their_paths() -> None:
+    """Seeded negative on the real repository: dropping the RP5 rows brings back exactly the 5 paths they cover
+    (on top of the pending paths of other owners), 4 as stale row heads (an older row exists: the two EC03 paths,
+    search_controller, root_execution_port) and 1 as unrowed path (experiment_budget). Every other path is covered by a
+    P46 row or owned by another item, so RP5 does not row it a second time."""
+    from tests.qualification.roadmap_replay_x._ecs_s2_01_rp5_prod_delta import (
+        ECS_S2_01_RP5_PROD_DELTA_BATCHES,
+        ECS_S2_01_RP5_QUALIFICATION_HEAD,
+    )
+    from tests.qualification.roadmap_replay_x._prod_delta_disposition import REPLAY_X_L2_SCOPED_PROD_DELTA
+
+    repo_root = Path(__file__).resolve().parents[3]
+    rp5_paths = {path for path, _, _ in ECS_S2_01_RP5_PROD_DELTA_BATCHES}
+    assert len(ECS_S2_01_RP5_PROD_DELTA_BATCHES) == len(rp5_paths) == 5
+    rows = tuple(
+        r for r in REPLAY_X_L2_SCOPED_PROD_DELTA if r.qualification_head_sha != ECS_S2_01_RP5_QUALIFICATION_HEAD
+    )
+    latest = fresh.latest_change_commits(repo_root)
+    pending_stale = {v.split(":", 1)[1] for v in KNOWN_PENDING_RP4_VIOLATIONS}
+    stale = (
+        frozenset(v.split(":", 1)[1] for v in fresh.row_head_freshness_violations(repo_root, rows, latest))
+        - pending_stale
+    )
+    unrowed = frozenset(fresh.rows_missing_for_changed_paths(repo_root, rows, latest)) - KNOWN_PENDING_RP4_UNROWED_PATHS
+    assert stale | unrowed == rp5_paths, sorted((stale | unrowed) ^ rp5_paths)
+    assert not stale & unrowed
+    assert (len(stale), len(unrowed)) == (4, 1)

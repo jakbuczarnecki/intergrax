@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
     AdasExperimentBridge,
     AdasRootExecutionOutcome,
@@ -19,15 +20,17 @@ from intergrax.runtime.task.root_execution_port import (
     CanonicalRootExecutionPort,
     RootExecutionRequest,
     effective_configuration_digest,
+    is_production_root_execution_port,
 )
 
 
 def adas_effective_configuration(request: AdasRootExecutionRequest) -> dict[str, object]:
     """The candidate configuration an arm binds into its execution identity."""
-    return {
-        "merge_strategy": request.merge_strategy.value,
-        "max_parallel_nodes": request.max_parallel_nodes,
-    }
+    configuration: dict[str, object] = {"merge_strategy": request.merge_strategy.value}
+    if request.max_parallel_nodes is not None:
+        # An unset limit is the engine default and is not a field to apply.
+        configuration["max_parallel_nodes"] = request.max_parallel_nodes
+    return configuration
 
 
 class CanonicalAdasRootExecutionAdapter:
@@ -36,8 +39,8 @@ class CanonicalAdasRootExecutionAdapter:
     dispatches_scenarios = False
 
     def __init__(self, port: CanonicalRootExecutionPort, *, agent_id: str, user_id: str) -> None:
-        if not isinstance(port, CanonicalRootExecutionPort):
-            raise TypeError("ADAS production execution requires the Execution-owned CanonicalRootExecutionPort")
+        if not is_production_root_execution_port(port):
+            raise TypeError("ADAS production execution requires a port minted by the Execution owner")
         self._port = port
         self._agent_id = agent_id
         self._user_id = user_id
@@ -66,16 +69,26 @@ class CanonicalAdasRootExecutionAdapter:
             reason = "execution identity binding mismatch"
         elif reason is not None and outcome.failure_stage is not None:
             reason = f"{outcome.failure_stage}:{reason}"
+        # Effective configuration is what the runner attested; a failed arm that never applied
+        # anything falls back to the request so the stage-specific failure reason survives.
+        applied = outcome.applied_configuration
+        applied_strategy = applied.get("merge_strategy")
+        if applied_strategy is not None:
+            effective_strategy = MergeStrategy(str(applied_strategy))
+            effective_parallel = applied.get("max_parallel_nodes")
+        else:
+            effective_strategy = request.merge_strategy
+            effective_parallel = request.max_parallel_nodes
         return AdasRootExecutionOutcome(
             # A refused admission never dispatched: no execution exists to reference or reconcile.
             execution_id=identity.execution_id if outcome.dispatched else "",
             final_response=outcome.answer if succeeded else "",
-            effective_merge_strategy=request.merge_strategy,
+            effective_merge_strategy=effective_strategy,
             tokens_consumed=None if outcome.tokens is None else float(outcome.tokens),
             monetary_consumed=outcome.cost,
             succeeded=succeeded,
             failure_reason=reason,
-            effective_max_parallel_nodes=request.max_parallel_nodes,
+            effective_max_parallel_nodes=effective_parallel,
         )
 
 
@@ -98,8 +111,8 @@ class AdasProductionExecution:
     user_id: str
 
     def __post_init__(self) -> None:
-        if not isinstance(self.port, CanonicalRootExecutionPort):
-            raise TypeError("production execution requires the Execution-owned CanonicalRootExecutionPort")
+        if not is_production_root_execution_port(self.port):
+            raise TypeError("production execution requires a port minted by the Execution owner")
 
 
 def resolve_experiment_bridge(
