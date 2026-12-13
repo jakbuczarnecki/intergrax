@@ -343,6 +343,7 @@ def create_local_workspace_backend_app(
         repository=lkw_managed_workspace_repository,
         host_lifecycle=host_lifecycle,
         source_scope_authority=lkw_source_scope_authority,
+        development_in_memory_store=harness_host_runtime.development_in_memory_store,
     )
     repository = app.state.lkw_managed_workspace_repository
     try:

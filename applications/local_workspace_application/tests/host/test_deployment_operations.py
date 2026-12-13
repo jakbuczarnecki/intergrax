@@ -19,7 +19,11 @@ from local_workspace_application.serving.workspace_routes import (
     resolve_managed_workspace_document_store,
 )
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
-from local_workspace_application.tests.lkw_test_composition import lkw_strict_host, lkw_test_settings  # noqa: F401
+from local_workspace_application.tests.lkw_test_composition import (  # noqa: F401
+    durable_runtime_document_store_resolver,
+    lkw_strict_host,
+    lkw_test_settings,
+)
 from local_workspace_application.workspaces.sync_runtime import (
     ManagedWorkspaceSyncRuntime,
 )
@@ -114,15 +118,17 @@ def test_mandatory_store_failure_blocks_app_creation(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    # The host composition supplies the store, so only the startup probe is broken.
-    real_query = InMemoryDocumentStore.query
+    # The host composition supplies the store (the strict fixture resolves a file-backed store, not
+    # an InMemoryDocumentStore), so break the startup probe on the store type the host really composes.
+    store_type = type(durable_runtime_document_store_resolver()())
+    real_query = store_type.query
 
-    def query(store: InMemoryDocumentStore, partition_key: str, *args: Any, **kwargs: Any) -> Any:
+    def query(store: Any, partition_key: str, *args: Any, **kwargs: Any) -> Any:
         if partition_key == "lkw:startup_probe":
             raise OSError("provider detail must not become the contract")
         return real_query(store, partition_key, *args, **kwargs)
 
-    monkeypatch.setattr(InMemoryDocumentStore, "query", query)
+    monkeypatch.setattr(store_type, "query", query)
 
     with pytest.raises(RuntimeError, match="lkw_durable_store_unavailable"):
         projection_settings = lkw_test_settings(data_home=str(tmp_path / "data"))
@@ -187,9 +193,23 @@ class _TrackingStore(InMemoryDocumentStore):
         super().close()
 
 
+class _IdleActiveWorkSource:
+    """The ``ActiveWorkSource`` contract of ``ManagedWorkspaceSyncRuntime.worker`` (hosted drain)."""
+
+    def stop_intake(self) -> None:
+        pass
+
+    def in_flight_count(self) -> int:
+        return 0
+
+    def wait_idle(self, timeout_seconds: float) -> bool:
+        return True
+
+
 class _PartiallyStartedRuntime:
     def __init__(self, events: list[str], *, fail: bool) -> None:
         self.wiring_context = cast(Any, object())
+        self.worker = _IdleActiveWorkSource()
         self._events = events
         self._fail = fail
         self.started = False

@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 
 from intergrax.contracts.attempt_lifecycle import AttemptLifecycleError
@@ -30,6 +31,13 @@ from intergrax.runtime.execution.execution_terminal.durability_policy import (
     DURABLE_EXECUTION_TERMINAL_REQUIRED_MSG,
 )
 
+_LOG = logging.getLogger(__name__)
+
+VOLATILE_BACKGROUND_ADMISSION_WARNING = (
+    "background execution admission runs on volatile attempt/terminal stores "
+    "(explicit development-only opt-out); attempt and terminal state is lost on restart"
+)
+
 
 @dataclass(frozen=True, slots=True)
 class BackgroundExecutionAdmissionDependencies:
@@ -42,11 +50,23 @@ class BackgroundExecutionAdmissionDependencies:
 
 def validate_background_execution_admission_durability(
     deps: BackgroundExecutionAdmissionDependencies,
+    *,
+    allow_volatile_development_stores: bool = False,
 ) -> None:
-    """Fail closed when production background re-entry lacks durable authorities."""
-    if not deps.attempt_lifecycle.store.is_durable:
+    """Fail closed when production background re-entry lacks durable authorities.
+
+    ``allow_volatile_development_stores`` is an explicit caller opt-out for a
+    development-only composition; ``is_durable`` is never altered.
+    """
+    attempt_durable = deps.attempt_lifecycle.store.is_durable
+    terminal_durable = deps.execution_terminal.store.is_durable
+    if allow_volatile_development_stores:
+        if not (attempt_durable and terminal_durable):
+            _LOG.warning(VOLATILE_BACKGROUND_ADMISSION_WARNING)
+        return
+    if not attempt_durable:
         raise AttemptLifecycleError(DURABLE_ATTEMPT_LIFECYCLE_REQUIRED_MSG)
-    if not deps.execution_terminal.store.is_durable:
+    if not terminal_durable:
         raise ExecutionTerminalError(DURABLE_EXECUTION_TERMINAL_REQUIRED_MSG)
 
 
@@ -55,12 +75,12 @@ def wire_background_execution_admission_dependencies(
     kv_store: DistributedKVStore | None = None,
     document_store: DocumentStore | None = None,
     execution_terminal_store: ExecutionTerminalStore | None = None,
+    allow_volatile_development_stores: bool = False,
 ) -> BackgroundExecutionAdmissionDependencies:
     """Platform composition boundary for background worker re-entry authorities."""
     if kv_store is not None and document_store is not None:
         raise ValueError(
-            "wire_background_execution_admission_dependencies accepts kv_store or "
-            "document_store, not both",
+            "wire_background_execution_admission_dependencies accepts kv_store or document_store, not both",
         )
     if kv_store is None and document_store is None:
         raise ValueError(
@@ -83,5 +103,8 @@ def wire_background_execution_admission_dependencies(
         ),
         execution_terminal=ExecutionTerminalService(terminal_store),
     )
-    validate_background_execution_admission_durability(deps)
+    validate_background_execution_admission_durability(
+        deps,
+        allow_volatile_development_stores=allow_volatile_development_stores,
+    )
     return deps
