@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+import ast
+from pathlib import Path
 from typing import Final
 
 from tests.qualification.trace_x._trace_x_p4_production_composition_types import (
@@ -11,6 +13,61 @@ from tests.qualification.trace_x._trace_x_p4_production_composition_types import
     ProductionCompositionSiteKind,
     RegisteredProductionCompositionSite,
 )
+
+_REPO_ROOT: Final[Path] = Path(__file__).resolve().parents[3]
+UNRESOLVED_ANCHOR_LINE: Final[int] = -1
+
+
+def _call_callee_name(node: ast.Call) -> str | None:
+    """Same callee reading as the discovery (``_ast_call_callee_root_name``), including ``Name[...](...)``."""
+    func = node.func
+    if isinstance(func, ast.Name):
+        return func.id
+    if isinstance(func, ast.Attribute):
+        return func.attr
+    if isinstance(func, ast.Subscript):
+        inner = func.value
+        if isinstance(inner, ast.Name):
+            return inner.id
+        if isinstance(inner, ast.Attribute):
+            return inner.attr
+    return None
+
+
+def anchored_call_line(path: str, scope: str, callee: str) -> int:
+    """Line of the one call to ``callee`` inside the function ``scope`` of ``path``.
+
+    ``scope`` is ``Class.method`` or a module-level ``function``. A site pinned this way follows unrelated edits
+    of its file but not a change of what the site is: the call must stay inside that function and be the only
+    call of that callee there. When the file, the function or the call is missing, or the call is no longer
+    unique, the result is ``UNRESOLVED_ANCHOR_LINE``, which no discovered site has, so the registry parity gate
+    is red (it never resolves to a guess).
+    """
+    class_name, dot, method_name = scope.partition(".")
+    try:
+        tree = ast.parse((_REPO_ROOT / path).read_text(encoding="utf-8"))
+    except (OSError, SyntaxError):
+        return UNRESOLVED_ANCHOR_LINE
+    if dot:
+        members = [
+            member
+            for cls in tree.body
+            if isinstance(cls, ast.ClassDef) and cls.name == class_name
+            for member in cls.body
+        ]
+    else:
+        method_name = class_name
+        members = list(tree.body)
+    functions = [
+        member
+        for member in members
+        if isinstance(member, ast.FunctionDef | ast.AsyncFunctionDef) and member.name == method_name
+    ]
+    if len(functions) != 1:
+        return UNRESOLVED_ANCHOR_LINE
+    calls = [n for n in ast.walk(functions[0]) if isinstance(n, ast.Call) and _call_callee_name(n) == callee]
+    return calls[0].lineno if len(calls) == 1 else UNRESOLVED_ANCHOR_LINE
+
 
 PRODUCTION_COMPOSITION_SITE_REGISTRY: Final[tuple[RegisteredProductionCompositionSite, ...]] = (
     RegisteredProductionCompositionSite(
@@ -56,7 +113,12 @@ PRODUCTION_COMPOSITION_SITE_REGISTRY: Final[tuple[RegisteredProductionCompositio
     RegisteredProductionCompositionSite(
         path="intergrax/runtime/execution/lab_reference_agent_runtime.py",
         site_kind=ProductionCompositionSiteKind.RUNTIME_CONFIG_LLM_ADAPTER_KW,
-        line_number=92,
+        # Anchored on the symbol and the call, not on a bare line (ECS-S2-01 RP5).
+        line_number=anchored_call_line(
+            "intergrax/runtime/execution/lab_reference_agent_runtime.py",
+            "build_lab_agent_runtime_config",
+            "RuntimeConfig",
+        ),
         classification=ProductionCompositionSiteClassification.DEVELOPMENT_LAB_OR_NON_STRICT_RUNTIME,
         composition_anchor="lab reference agent runtime",
         inference_executor_supplied=False,
@@ -66,7 +128,12 @@ PRODUCTION_COMPOSITION_SITE_REGISTRY: Final[tuple[RegisteredProductionCompositio
     RegisteredProductionCompositionSite(
         path="intergrax/runtime/execution/lab_reference_agent_runtime.py",
         site_kind=ProductionCompositionSiteKind.RUNTIME_CONFIG_LLM_ADAPTER_KW,
-        line_number=137,
+        # Anchored on the symbol and the call, not on a bare line (ECS-S2-01 RP5).
+        line_number=anchored_call_line(
+            "intergrax/runtime/execution/lab_reference_agent_runtime.py",
+            "build_stub_agent_runtime_context",
+            "RuntimeConfig",
+        ),
         classification=ProductionCompositionSiteClassification.DEVELOPMENT_LAB_OR_NON_STRICT_RUNTIME,
         composition_anchor="Tier-1 reference stub RuntimeConfig (consolidated Tier-2 agent and authoring stubs)",
         inference_executor_supplied=False,
@@ -76,7 +143,10 @@ PRODUCTION_COMPOSITION_SITE_REGISTRY: Final[tuple[RegisteredProductionCompositio
     RegisteredProductionCompositionSite(
         path="intergrax/runtime/execution/orchestration.py",
         site_kind=ProductionCompositionSiteKind.STRATEGY_EXECUTION_ROUTER_INSTANTIATION,
-        line_number=274,
+        # Anchored on the symbol and the call, not on a bare line (ECS-S2-01 RP4).
+        line_number=anchored_call_line(
+            "intergrax/runtime/execution/orchestration.py", "execute_root_task", "StrategyExecutionRouter"
+        ),
         classification=ProductionCompositionSiteClassification.SANCTIONED_PRODUCTION_ROUTER,
         composition_anchor="root orchestration StrategyExecutionRouter",
         inference_executor_supplied=False,
@@ -116,7 +186,10 @@ PRODUCTION_COMPOSITION_SITE_REGISTRY: Final[tuple[RegisteredProductionCompositio
     RegisteredProductionCompositionSite(
         path="intergrax/runtime/nexus/execution/graph_executor.py",
         site_kind=ProductionCompositionSiteKind.STRATEGY_EXECUTION_ROUTER_INSTANTIATION,
-        line_number=282,
+        # Anchored on the symbol and the call, not on a bare line: the file changes often (ECS-S2-01 RP4).
+        line_number=anchored_call_line(
+            "intergrax/runtime/nexus/execution/graph_executor.py", "GraphExecutor.__init__", "StrategyExecutionRouter"
+        ),
         classification=ProductionCompositionSiteClassification.SANCTIONED_PRODUCTION_ROUTER,
         composition_anchor="GraphExecutor StrategyExecutionRouter",
         inference_executor_supplied=False,
