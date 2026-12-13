@@ -45,3 +45,13 @@ $ uv run pytest test_skill_execution_pinning_durability_guard.py test_uaep_execu
 28 passed
 $ uv run python scripts/governance/check_enterprise_debt_register.py
 OK: enterprise debt register check
+
+Guard file alone, at 650673b6e45c884a20a69bcd704016eb8355f5c9 (the 23 passed above is the combined run of four files):
+$ uv run pytest tests/unit/skills/test_skill_execution_pinning_durability_guard.py -q
+12 passed in 3.46s
+
+After raising EDER-N-0005 (rows 1074; two test counts updated):
+$ uv run pytest tests/unit/governance/test_ecs_s3_14_exceptions.py tests/unit/governance/test_ecs_s3_15_disposition.py tests/unit/qualification/test_ec_register_triage.py tests/unit/governance/test_check_enterprise_debt_register.py -q
+64 passed
+$ uv run python scripts/governance/check_enterprise_debt_register.py
+OK: enterprise debt register check

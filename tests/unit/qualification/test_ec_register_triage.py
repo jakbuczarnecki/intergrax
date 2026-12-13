@@ -65,7 +65,7 @@ def test_committed_register_is_fully_gated() -> None:
     assert gate.main(["--check"]) == 0
     text = (gate.DEFAULT_DIR / "register.jsonl").read_text(encoding="utf-8")
     rows = [json.loads(line) for line in text.split("\n") if line.strip()]
-    assert len(rows) == len({row["reg_id"] for row in rows}) == 1073
+    assert len(rows) == len({row["reg_id"] for row in rows}) == 1074
     # The gate covers INGESTED and TRIAGED rows (register README section 5); a CLOSED row keeps what it had.
     assert all(
         (row["lifecycle_state"] == "TRIAGED") == (not row["triage_blockers"])

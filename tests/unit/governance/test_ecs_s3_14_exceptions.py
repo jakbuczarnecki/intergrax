@@ -20,7 +20,7 @@ def test_tracked_register_has_no_violation_and_outputs_are_current() -> None:
 
 def test_no_accepted_exception_on_unknown_impact() -> None:
     table = _table()
-    assert len(table) == 1073
+    assert len(table) == 1074
     assert not [t for t in table if t["exception_state"] == "ACCEPTED" and not t["impact_known"]]
 
 
@@ -51,7 +51,8 @@ def test_accepted_with_known_impact_and_record_passes() -> None:
 def test_committed_outputs_follow_the_pinned_blob_not_the_live_register() -> None:
     pinned = mod.pinned_rows(ROOT)
     live = mod.read_lines(mod.REGISTER, ROOT)
-    assert len(pinned) == len(live) == 1073
+    assert len(pinned) == 1073
+    assert len(live) == 1074  # EDER-N-0005 raised after the pin (AFS-W2-03-P9)
     files = mod.render(ROOT, pinned)[1]
     out = ROOT / mod.OUT_DIR
     for name in mod.OUTPUTS:
