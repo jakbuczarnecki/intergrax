@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import sqlite3
 import threading
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -24,6 +25,7 @@ from intergrax.memory.contracts.trusted_experience import (
 )
 from intergrax.memory.experience_consent_registry import InMemoryExperienceConsentRegistry
 from intergrax.memory.stores.sqlite_experience_consent_registry import (
+    SCHEMA_EXPERIENCE_CONSENT_STORE_VERSION,
     SQLiteExperienceConsentRegistry,
     build_experience_consent_registry,
 )
@@ -158,6 +160,52 @@ def test_sqlite_consent_survives_a_new_instance_and_factory(tmp_path: Path) -> N
         second.authorize("c1", _A)
     second.close()
     assert isinstance(build_experience_consent_registry(environment=_lab), InMemoryExperienceConsentRegistry)
+
+
+def _user_version(db: str) -> int:
+    conn = sqlite3.connect(db)
+    (version,) = conn.execute("PRAGMA user_version").fetchone()
+    conn.close()
+    return int(version)
+
+
+def test_sqlite_consent_store_writes_its_container_version(tmp_path: Path) -> None:
+    db = str(tmp_path / "c.db")
+    first = SQLiteExperienceConsentRegistry(db, environment=_lab)
+    first.record_consent("c1", _A, granted_by="operator")
+    first.close()
+    assert _user_version(db) == SCHEMA_EXPERIENCE_CONSENT_STORE_VERSION
+    second = SQLiteExperienceConsentRegistry(db, environment=_lab)
+    second.authorize("c1", _A)
+    second.close()
+
+
+def test_sqlite_consent_store_adopts_a_legacy_unversioned_database(tmp_path: Path) -> None:
+    db = str(tmp_path / "c.db")
+    conn = sqlite3.connect(db)
+    conn.executescript(
+        "CREATE TABLE experience_consents (consent_ref TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, "
+        "workspace_id TEXT NOT NULL, granted_by TEXT NOT NULL, granted_at TEXT NOT NULL, revoked_at TEXT);"
+        "INSERT INTO experience_consents VALUES ('c1', 't', 'w', 'operator', '2026-01-01T00:00:00+00:00', NULL);"
+    )
+    conn.commit()
+    conn.close()
+    assert _user_version(db) == 0
+    registry = SQLiteExperienceConsentRegistry(db, environment=_lab)
+    registry.authorize("c1", ExperienceScope("t", "w"))
+    registry.close()
+    assert _user_version(db) == SCHEMA_EXPERIENCE_CONSENT_STORE_VERSION
+
+
+def test_sqlite_consent_store_refuses_an_unknown_container_version(tmp_path: Path) -> None:
+    db = str(tmp_path / "c.db")
+    first = SQLiteExperienceConsentRegistry(db, environment=_lab)
+    first.close()
+    conn = sqlite3.connect(db)
+    conn.execute("PRAGMA user_version = 99")
+    conn.close()
+    with pytest.raises(ValueError, match="unsupported experience consent store version"):
+        SQLiteExperienceConsentRegistry(db, environment=_lab)
 
 
 def _request(*, lab_only: bool = False) -> ExperiencePublicationRequest:

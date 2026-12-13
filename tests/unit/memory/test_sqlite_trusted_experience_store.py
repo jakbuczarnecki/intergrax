@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+import json
+import sqlite3
 from datetime import timedelta
 from pathlib import Path
 
@@ -13,7 +15,10 @@ from intergrax.memory.contracts.trusted_experience import (
     ExperiencePublicationConflict,
     ExperienceScope,
 )
-from intergrax.memory.stores.sqlite_trusted_experience_store import SQLiteTrustedExperienceService
+from intergrax.memory.stores.sqlite_trusted_experience_store import (
+    SCHEMA_TRUSTED_EXPERIENCE_V1,
+    SQLiteTrustedExperienceService,
+)
 from tests.unit.memory.test_trusted_experience_port import _A, _OTHER, _T0, _changed, _q, _req
 
 pytestmark = pytest.mark.unit
@@ -124,3 +129,50 @@ def test_plain_duplicate_is_refused_and_original_is_unchanged(tmp_path: Path) ->
     assert ref.confidence == 0.9
     assert _auth_count(svc) == 1
     svc.close()
+
+
+def _rewrite_payload(db: Path, mutate) -> None:  # type: ignore[no-untyped-def]
+    conn = sqlite3.connect(str(db))
+    (payload,) = conn.execute("SELECT payload_json FROM trusted_experience").fetchone()
+    data = json.loads(payload)
+    mutate(data)
+    conn.execute("UPDATE trusted_experience SET payload_json=?", (json.dumps(data),))
+    conn.commit()
+    conn.close()
+
+
+def test_payload_round_trip_carries_the_schema_version(tmp_path: Path) -> None:
+    db = tmp_path / "exp.db"
+    svc = _open(db)
+    svc.publish(_req())
+    svc.close()
+    conn = sqlite3.connect(str(db))
+    (payload,) = conn.execute("SELECT payload_json FROM trusted_experience").fetchone()
+    conn.close()
+    assert json.loads(payload)["schema_version"] == SCHEMA_TRUSTED_EXPERIENCE_V1
+    again = _open(db)
+    assert [g.experience_id for g in again.retrieve(_q())] == ["e1"]
+    again.close()
+
+
+def test_legacy_row_without_schema_version_is_read_as_v1(tmp_path: Path) -> None:
+    db = tmp_path / "exp.db"
+    svc = _open(db)
+    svc.publish(_req())
+    svc.close()
+    _rewrite_payload(db, lambda d: d.pop("schema_version"))
+    again = _open(db)
+    assert [g.experience_id for g in again.retrieve(_q())] == ["e1"]
+    again.close()
+
+
+def test_unknown_schema_version_is_refused(tmp_path: Path) -> None:
+    db = tmp_path / "exp.db"
+    svc = _open(db)
+    svc.publish(_req())
+    svc.close()
+    _rewrite_payload(db, lambda d: d.update(schema_version="trusted_experience.v99"))
+    again = _open(db)
+    with pytest.raises(ValueError, match="unsupported trusted experience schema version"):
+        again.retrieve(_q())
+    again.close()
