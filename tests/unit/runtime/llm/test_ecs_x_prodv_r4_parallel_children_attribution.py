@@ -9,7 +9,8 @@ visible in the copy, but ``ContextVar.reset(token)`` is only legal in the Contex
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +25,7 @@ from intergrax.contracts.execution_identity import (
     mint_event_id,
     mint_execution_id,
     mint_run_id,
+    peek_active_execution_id,
     reset_active_execution_identity,
 )
 from intergrax.runtime.governance.active_execution_authority import (
@@ -72,7 +74,26 @@ def _execution_identity() -> Any:
         reset_active_execution_identity(token)
 
 
+@contextmanager
+def _own_execution() -> Iterator[None]:
+    """A delegated child runs under its own ExecutionId (same run and attempt as its parent)."""
+    token = bind_active_execution_identity(
+        run_id=mint_run_id(),
+        attempt_id=mint_attempt_id(),
+        execution_id=mint_execution_id(),
+    )
+    try:
+        yield
+    finally:
+        reset_active_execution_identity(token)
+
+
 async def _sibling(seen: dict[str, Any], name: str, hold: asyncio.Event, release: asyncio.Event) -> None:
+    with _own_execution():
+        await _sibling_body(seen, name, hold, release)
+
+
+async def _sibling_body(seen: dict[str, Any], name: str, hold: asyncio.Event, release: asyncio.Event) -> None:
     """A child task: sees the parent's state, binds its own event, lets the sibling interleave, resets."""
     seen[f"{name}_inherited"] = peek_pending_context_assembly_event_id()
     with model_call_attribution_scope():
@@ -128,7 +149,7 @@ async def test_child_does_not_see_the_parent_event_as_its_own() -> None:
     observed: list[str] = []
 
     async def child() -> None:
-        with model_call_attribution_scope():
+        with _own_execution(), model_call_attribution_scope():
             observed.append(peek_pending_context_assembly_event_id())
 
     await asyncio.gather(child(), child())
@@ -276,9 +297,11 @@ async def test_real_parallel_delegated_children_with_the_real_context_engine(
     real_assemble: Callable[..., Awaitable[Any]] = uaep_assemble.assemble_uaep_session_messages
     pending_seen: dict[str, list[str]] = {}
     after_seen: dict[str, list[str]] = {}
+    execution_ids: dict[str, Any] = {}
 
     async def spy(request: Any, *, agent_id: str, **kwargs: Any) -> Any:
         # Real engine underneath; observe only what the child sees around the real call.
+        execution_ids[agent_id] = peek_active_execution_id()
         before = peek_pending_context_assembly_event_id()
         result = await real_assemble(request, agent_id=agent_id, **kwargs)
         pending_seen.setdefault(agent_id, []).append(before)
@@ -326,3 +349,128 @@ async def test_real_parallel_delegated_children_with_the_real_context_engine(
     # Each sibling's pending id is its own context assembly event: set, distinct from the other and the parent's.
     assert all(attributed.values())
     assert len({*attributed.values(), after_seen["r4_parent"][-1]}) == 3
+    # Canonical identity that separates the children: every delegated child runs under its own ExecutionId
+    # (same run and attempt as the parent), so execution id alone distinguishes parent and siblings.
+    ids = [execution_ids[name] for name in ("r4_parent", "r4_child_a", "r4_child_b")]
+    assert all(ids) and len(set(ids)) == 3
+
+
+# ------------------------------------------------------------ same execution, helper thread or task
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("in_scope", [False, True])
+async def test_to_thread_in_the_same_execution_sees_the_event_and_leaves_the_scope(in_scope: bool) -> None:
+    event = str(mint_event_id())
+
+    def helper() -> tuple[str, str]:
+        with model_call_attribution_scope():
+            seen = peek_pending_context_assembly_event_id()
+        return seen, peek_pending_context_assembly_event_id()
+
+    if in_scope:
+        with model_call_attribution_scope():
+            binding = bind_pending_context_assembly_event_id(event)
+            inside, _after = await asyncio.to_thread(helper)
+            assert peek_pending_context_assembly_event_id() == event
+            reset_pending_context_assembly_event_id(binding)
+    else:
+        binding = bind_pending_context_assembly_event_id(event)
+        inside, _after = await asyncio.to_thread(helper)
+        assert peek_pending_context_assembly_event_id() == event
+        reset_pending_context_assembly_event_id(binding)
+    assert inside == event
+    assert peek_pending_context_assembly_event_id() == ""
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("in_scope", [False, True])
+async def test_create_task_in_the_same_execution_sees_the_event_and_leaves_the_scope(in_scope: bool) -> None:
+    event = str(mint_event_id())
+
+    async def helper() -> str:
+        with model_call_attribution_scope():
+            return peek_pending_context_assembly_event_id()
+
+    if in_scope:
+        with model_call_attribution_scope():
+            binding = bind_pending_context_assembly_event_id(event)
+            inside = await asyncio.create_task(helper())
+            assert peek_pending_context_assembly_event_id() == event
+            reset_pending_context_assembly_event_id(binding)
+    else:
+        binding = bind_pending_context_assembly_event_id(event)
+        inside = await asyncio.create_task(helper())
+        assert peek_pending_context_assembly_event_id() == event
+        reset_pending_context_assembly_event_id(binding)
+    assert inside == event
+
+
+@pytest.mark.asyncio
+async def test_a_child_with_another_execution_identity_sees_nothing_and_exits_cleanly() -> None:
+    parent_event = str(mint_event_id())
+    parent_binding = bind_pending_context_assembly_event_id(parent_event)
+
+    async def other_execution_child() -> list[str]:
+        token = bind_active_execution_identity(
+            run_id=mint_run_id(),
+            attempt_id=mint_attempt_id(),
+            execution_id=mint_execution_id(),
+        )
+        try:
+            seen = [peek_pending_context_assembly_event_id()]
+            with model_call_attribution_scope():
+                seen.append(peek_pending_context_assembly_event_id())
+            seen.append(peek_pending_context_assembly_event_id())
+            return seen
+        finally:
+            reset_active_execution_identity(token)
+
+    assert await asyncio.create_task(other_execution_child()) == ["", "", ""]
+    assert await asyncio.to_thread(lambda: peek_pending_context_assembly_event_id()) == parent_event
+    assert peek_pending_context_assembly_event_id() == parent_event
+    reset_pending_context_assembly_event_id(parent_binding)
+
+
+def test_a_binding_holds_no_strong_reference_to_its_task() -> None:
+    import gc
+    import weakref
+
+    async def bind_in_task() -> tuple[Any, weakref.ReferenceType[Any]]:
+        task = asyncio.current_task()
+        assert task is not None
+        return bind_pending_context_assembly_event_id(str(mint_event_id())), weakref.ref(task)
+
+    loop = asyncio.new_event_loop()
+    try:
+        binding, task_ref = loop.run_until_complete(loop.create_task(bind_in_task()))
+    finally:
+        loop.close()
+    gc.collect()
+    assert task_ref() is None  # the frozen record did not keep the finished task alive
+
+
+@pytest.mark.asyncio
+async def test_inference_executor_model_call_keeps_the_execution_context_event() -> None:
+    from types import SimpleNamespace
+
+    from intergrax.runtime.execution.inference import InferenceExecutor
+    from intergrax.runtime.execution.request import ExecutionRequest
+
+    seen: list[str] = []
+
+    class _Adapter:  # external edge: the model adapter
+        def supports_structured_output(self) -> bool:
+            return True
+
+        def generate_structured(self, messages: Any, output_type: Any, *, run_id: Any) -> Any:
+            seen.append(peek_pending_context_assembly_event_id())
+            return SimpleNamespace(parsed={"ok": True})
+
+    executor = InferenceExecutor(_Adapter(), pre_model_gate=lambda **_kw: None)  # type: ignore[arg-type]
+    event = str(mint_event_id())
+    binding = bind_pending_context_assembly_event_id(event)
+    result = await executor.execute(ExecutionRequest(input=(), output_type=dict))
+    assert result.output == {"ok": True}
+    assert seen == [event]
+    reset_pending_context_assembly_event_id(binding)
