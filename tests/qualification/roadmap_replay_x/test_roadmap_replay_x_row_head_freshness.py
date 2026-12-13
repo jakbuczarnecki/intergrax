@@ -33,6 +33,11 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
         "stale_row_head:intergrax/applications/_shared/harness_host_runtime.py",
         "stale_row_head:intergrax/runtime/task/root_execution_port.py",
         "stale_row_head:intergrax/runtime/adaptive/agent_design_search/search_controller.py",
+        # AFS-W2-03-P17 changed it (laboratory posture log line); its ledger row is owned by AFS-W2-08-P53.
+        "stale_row_head:intergrax/runtime/nexus/nexus_loop.py",
+        # AFS-W2-03-P16 changed it (laboratory posture log lines, EDER-F-0140/F-0141); its ledger row is owned by
+        # AFS-W2-08-P53.
+        "stale_row_head:intergrax/runtime/nexus/uaep/uaep_executor.py",
     }
 )
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
