@@ -146,6 +146,7 @@ Sync spec: **T-P3-001** (includes DevOS↔Eng FSM sync scope). Ticket FSM ≠ jo
 - **Do not reorder** EVOL → ENT → ARCH-FREEZE (roadmap canon).
 - **Selected (OD-SEF-02 APPROVED): Option 3** — after **ARCH-FREEZE CLOSED**, **SEF-X** and **SCENARIO-READINESS-X** may proceed **in parallel** with explicit schedule coupling in roadmap ledger.
 - **Forbidden by default:** SCENARIO-READINESS-X **blocked on** SEF-X completion (no automatic gate). Any cross-track WBS dependency requires **documented technical justification** in ticket + plan digest.
+- **Intelligence consumption (II-W0-06 overlay):** independent SEF engineering has **no** Intelligence prerequisite and no graph edge from Intelligence into it. `SEF-INTELLIGENCE-ADOPTION-SCOPED` requires `GATE-INTELLIGENCE-CONSUME` and `SEF-ENGINEERING-INDEPENDENT`; it does not require `GATE-SEF-CONSUME`, which keeps its existing SFX predicates and receives no Intelligence edge. OD-SEF-02 Option 3 is unchanged; HO-2 stays until OD-SEF-R2 and SEF acceptance.
 - **Option 4 (proof-only `platform_proofs/`):** **NOT AUTHORIZED** — retain in impact analysis as **deferred/rejected**; **not** GATE-SEF-PILOT active path.
 - **ADR-SEF-001 draft** does **not** depend on EVOL B6; **T-P10-001+** depends on **T-P12-004** (ARCH-FREEZE).
 
