@@ -34,7 +34,8 @@ from testing_support.npsc5f_r1_protected_drift import git_changed_paths
 # see ``HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V5.md``:
 # 62 drift commits. EXCEPTION recorded in the V5 record: dc8ab5ade, b3c616515 and 010691b82 moved former step and
 # model-call diagnostics from MANDATORY to BEST_EFFORT persistence (platform.diagnostic.trace, DEBUG retention).
-# Operator acceptance of that exception is OPEN; it is not accepted by this baseline move.
+# Accepted by the Operator decision of 2026-12-13: see the V5 record and row ``AF-PKG2-PR1727`` in
+# ``ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md``.
 NPSC5F_FINAL_EVIDENCE_PLANE_BASELINE_SHA = "9a33246a30e57f78ebb383b4baf5a08fea2f1cff"
 
 NPSC_5E_FINAL_SHA = "fabdcfe931dfd3a0b22d35cbf06ac94b2b0176f7"
