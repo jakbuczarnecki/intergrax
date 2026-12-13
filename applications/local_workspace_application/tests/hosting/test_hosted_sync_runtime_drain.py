@@ -12,11 +12,13 @@ from types import SimpleNamespace
 import pytest
 from fastapi import FastAPI
 from intergrax.applications._shared.queue_active_work import DeferredAppActiveWorkController
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.queueing.contracts.task_queue import TaskExecutionIdentity, TaskRequest, TaskStatus
 from intergrax.queueing.worker.registry import mark_background_task_without_external_side_effects
 from intergrax.tools.execution_models import ToolExecutionResult
 from pydantic import BaseModel
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
 
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.hosting import foreground as foreground_module
@@ -45,7 +47,7 @@ class _Executor:
 
 
 def _runtime():
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     runtime = build_managed_workspace_sync_runtime(
         document_store=store,
@@ -128,7 +130,7 @@ def test_task_exceeding_the_grace_period_stays_counted_and_is_not_abandoned() ->
 
 
 def test_mounted_app_registers_its_owned_sync_worker_as_active_work_source() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     app = FastAPI()
     mount_managed_workspace_routes(

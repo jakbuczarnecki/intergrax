@@ -9,7 +9,6 @@ background-execution admission wiring; handlers are real registry handlers.
 from __future__ import annotations
 
 import pytest
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.queueing.contracts.task_queue import (
     DeadLetterReason,
     TaskHandle,
@@ -35,6 +34,9 @@ from intergrax.runtime.observability.document_store_causal_evidence_persistence 
 )
 from intergrax.tools.execution_models import ToolExecutionResult
 from pydantic import BaseModel
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
 
 pytestmark = [pytest.mark.unit]
 
@@ -60,7 +62,7 @@ def _policy(*, max_retries: int, backoff: float = 0.0) -> RetryPolicy:
 
 class _Harness:
     def __init__(self, handler, *, retry_policy: RetryPolicy | None) -> None:
-        self.store = InMemoryDocumentStore()
+        self.store = ProcessRestartQualificationDocumentStore()
         self.queue = DocumentStoreTaskQueue(self.store)
         registry = TaskExecutionRegistry()
         registry.register(TASK, handler)

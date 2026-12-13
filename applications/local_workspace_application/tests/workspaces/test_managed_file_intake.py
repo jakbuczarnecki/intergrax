@@ -8,13 +8,15 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.contracts.object_storage import StoredObject
 from intergrax.queueing.contracts.task_queue import TaskHandle, TaskStatus
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
 from intergrax.queueing.providers.document_store.colocated_worker import DocumentStoreTaskWorker
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
 
 from local_workspace_application.tests.lkw_test_composition import build_lkw_test_task_worker
 from local_workspace_application.workspaces.document_indexing import (
@@ -163,7 +165,7 @@ def _build_intake(
     KnowledgeIngestionService,
     SpyIndexingService,
 ]:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     storage = storage or FakeObjectStorage()
     queue = DocumentStoreTaskQueue(store)
@@ -587,7 +589,7 @@ def test_processor_uses_shared_indexing_only(tmp_path: Path) -> None:
 
 
 def test_shared_runtime_registers_both_handlers() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     _seed_workspace(repo)
     sync = ManagedWorkspaceSyncService(repo, type("E", (), {"execute": lambda *a, **k: None})())
@@ -729,7 +731,7 @@ def test_workspace_deletion_cleanup() -> None:
 
 
 def test_sync_service_uses_indexing_service() -> None:
-    repo = ManagedWorkspaceRepository(InMemoryDocumentStore())
+    repo = ManagedWorkspaceRepository(ProcessRestartQualificationDocumentStore())
     spy = SpyIndexingService()
     sync = ManagedWorkspaceSyncService(
         repo,
@@ -866,7 +868,7 @@ def test_unsafe_filename_not_persisted_or_returned() -> None:
 
 
 def test_unexpected_acceptance_exception_is_safe() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     storage = FakeObjectStorage()
     _seed_workspace(repo)
@@ -1070,7 +1072,7 @@ def test_malformed_locator_recovery_isolation() -> None:
 def test_malformed_locator_delete_failure_still_recovers() -> None:
     from intergrax.integrations.contracts.document_store import DocumentRecord
 
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     original_delete = store.delete
 
     def flaky_delete(partition_key: str, row_key: str) -> None:

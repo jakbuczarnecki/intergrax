@@ -214,11 +214,13 @@ def test_wl07_http_slice_and_governance_negative_run_on_loopback(tmp_path: Path)
 
 
 def test_wl07_queue_slices_run_on_the_product_queue() -> None:
-    from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
     from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
+    from testing_support.uca6c_process_restart_durable_document_store import (
+        ProcessRestartQualificationDocumentStore,
+    )
     from tests.qualification.dist_scale_x.wl07_backends import QueueSlices, build_queue_worker
 
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     queue = DocumentStoreTaskQueue(store)
     worker = build_queue_worker(store, task_name="gate.wl7", effects=[])
     stop = threading.Event()
@@ -405,11 +407,13 @@ def test_wl07_queue_depth_is_sampled_while_every_driver_is_blocked() -> None:
 
 @contextmanager
 def _drained_queue(task_name: str):  # type: ignore[no-untyped-def]
-    from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
     from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
+    from testing_support.uca6c_process_restart_durable_document_store import (
+        ProcessRestartQualificationDocumentStore,
+    )
     from tests.qualification.dist_scale_x.wl07_backends import build_queue_worker
 
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     worker = build_queue_worker(store, task_name=task_name, effects=[])
     stop = threading.Event()
 
