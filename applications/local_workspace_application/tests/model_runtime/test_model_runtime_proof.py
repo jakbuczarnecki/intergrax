@@ -59,7 +59,10 @@ from local_workspace_application.model_runtime_proof.stages import (
     run_grounded_ask,
     validate_tool_call,
 )
-from local_workspace_application.tests.lkw_test_composition import use_lkw_strict_composition
+from local_workspace_application.tests.lkw_test_composition import (
+    durable_runtime_document_store_resolver,
+    use_lkw_strict_composition,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -73,8 +76,14 @@ def _use_proof_strict_composition(monkeypatch: pytest.MonkeyPatch) -> None:
     and covered by the launcher tests.
     """
     use_lkw_strict_composition(monkeypatch)
+    from local_workspace_application.model_runtime_proof import runner as proof_runner
     from local_workspace_application.model_runtime_proof import runtime as proof_runtime
 
+    # A strict host refuses a volatile store; the proof resolves its store through the product resolver,
+    # so, like the other LKW host tests, the tests inject an explicit file-backed durable store.
+    resolve_durable = durable_runtime_document_store_resolver()
+    monkeypatch.setattr(proof_runtime, "resolve_lkw_runtime_document_store", resolve_durable)
+    monkeypatch.setattr(proof_runner, "resolve_lkw_runtime_document_store", resolve_durable)
     original_create = proof_runtime.create_reference_production_process_composition
     monkeypatch.setattr(
         proof_runtime,
@@ -623,6 +632,48 @@ def test_global_document_store_resolver_unchanged_after_session_close(
     finally:
         session.close()
     assert workspace_routes.resolve_managed_workspace_document_store is original
+
+
+def test_proof_composition_without_durable_store_fails_closed_and_restores_env(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from intergrax.applications.contracts.profile_resolution.errors import (
+        EffectiveProfileRevisionError,
+    )
+
+    # Strict composition, but the product resolver stays real: without a MongoDB URI it yields the
+    # volatile reference store, which the strict host must refuse (no silent downgrade).
+    from local_workspace_application.model_runtime_proof import runtime as proof_runtime
+    from local_workspace_application.model_runtime_proof.config import (
+        ModelRuntimeProofConfig,
+    )
+    from local_workspace_application.model_runtime_proof.runtime import (
+        build_proof_runtime_session,
+    )
+    from local_workspace_application.workspaces.document_store_factory import (
+        resolve_lkw_runtime_document_store,
+    )
+
+    _use_proof_strict_composition(monkeypatch)
+    monkeypatch.setattr(proof_runtime, "resolve_lkw_runtime_document_store", resolve_lkw_runtime_document_store)
+    monkeypatch.delenv("INTERGRAX_MONGODB_URI", raising=False)
+    monkeypatch.delenv("LOCAL_WORKSPACE_DOCUMENT_STORE_BACKEND", raising=False)
+    config = ModelRuntimeProofConfig(
+        ollama_model="fake",
+        vllm_model="fake",
+        ollama_base_url="http://127.0.0.1:11434",
+        vllm_base_url="http://127.0.0.1:8100/v1",
+        tenant_id="tenant-proof",
+        data_home=str(tmp_path / "proof-data"),
+        timeout_seconds=60.0,
+        vector_store="qdrant",
+        require_live_providers=False,
+    )
+    tracked = ("LKW_DATA_HOME", "LOCAL_WORKSPACE_HOST_TENANT_ID", "INTERGRAX_SQLITE_DATA_DIR", "INTERGRAX_QDRANT_URL")
+    before = {key: os.environ.get(key) for key in tracked}
+    with pytest.raises(EffectiveProfileRevisionError):
+        build_proof_runtime_session(config, provider=None)
+    assert {key: os.environ.get(key) for key in tracked} == before
 
 
 def test_repository_state_clean_when_porcelain_empty(

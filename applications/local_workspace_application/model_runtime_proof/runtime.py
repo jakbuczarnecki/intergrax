@@ -12,6 +12,10 @@ from typing import Any, Literal, cast
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from intergrax.applications._shared.declarative_tool_wiring import (
+    LazyDeclarativeCatalogToolInvokerOwner,
+    build_declarative_invoker_for_application_host,
+)
 from intergrax.applications._shared.llm_resolver import resolve_llm_adapter
 from intergrax.applications._shared.production_host_composition import (
     bootstrap_production_registry_projection,
@@ -34,13 +38,12 @@ from intergrax.applications._shared.startup_resource_release import (
     releases_resources_on_startup_failure,
 )
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.contracts.execution_mode import ExecutionMode
 from intergrax.integrations.contracts.document_store import DocumentStore
-from intergrax.integrations.registry.reference_document_store import (
-    create_reference_in_memory_document_store,
-)
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 
 from local_workspace_application.host.host_runtime_composition import (
+    LocalWorkspaceHostRuntimeAuthorityError,
     LocalWorkspaceHostTenantBinding,
     build_local_workspace_harness_host_runtime,
     build_local_workspace_host_environment,
@@ -64,6 +67,9 @@ from local_workspace_application.serving.workspace_routes import (
     mount_managed_workspace_routes,
 )
 from local_workspace_application.workspaces.ask_service import WorkspaceAskService
+from local_workspace_application.workspaces.document_store_factory import (
+    resolve_lkw_runtime_document_store,
+)
 from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
 from local_workspace_application.workspaces.sync_runtime import (
     build_managed_workspace_sync_runtime,
@@ -217,8 +223,10 @@ def _compose_proof_runtime_session(
         os.environ.get("LKW_MODEL_RUNTIME_PROOF_QDRANT_URL", "").strip() or "http://127.0.0.1:6333"
     )
 
-    store = document_store or create_reference_in_memory_document_store()
     settings = cast(LocalWorkspaceBackendSettings, LocalWorkspaceBackendSettings.from_env())
+    # A strict host needs a durable store: resolve the product's own store when the caller injects
+    # none. Without a durable backend the host refuses composition; there is no in-memory fallback.
+    store = document_store if document_store is not None else resolve_lkw_runtime_document_store(settings)
     environment_profile = build_local_workspace_host_environment(settings)
     llm_adapter: LLMAdapter | None = None
     if provider is not None:
@@ -236,12 +244,37 @@ def _compose_proof_runtime_session(
     lifecycle = LocalWorkspaceHostLifecycle()
     lifecycle.transition_to_ready()
     lifecycle.set_executor_available(True)
+    # Same declarative invoker the product host builds (host/factory.py): it carries the host's
+    # meaningful side-effect authorization, so tool calls are governed, not run through a bare invoker.
+    side_effect_authorization = harness_runtime.env_wiring.composition.meaningful_side_effect_authorization
+    if environment_profile.execution_mode is ExecutionMode.STRICT and side_effect_authorization is None:
+        raise LocalWorkspaceHostRuntimeAuthorityError("local_workspace_side_effect_authorization_missing")
+    declarative_invoker_owner = LazyDeclarativeCatalogToolInvokerOwner(
+        lambda: build_declarative_invoker_for_application_host(
+            harness_runtime.env_wiring.tool_wiring,
+            environment_profile,
+            manifest=LOCAL_WORKSPACE_APPLICATION_MANIFEST,
+            agent_registry=harness_runtime.registry,
+            tenant_id=host.tenant_binding.tenant_id,
+            idempotency_store=harness_runtime.reliability.idempotency_store,
+            tool_life_execution_recovery=harness_runtime.tool_life_execution_recovery,
+            meaningful_side_effect_authorization=side_effect_authorization,
+        )
+    )
+
+    def _release_host() -> None:
+        try:
+            declarative_invoker_owner.close()
+        finally:
+            host.close()
+
     task_enricher = build_lkw_combined_task_enricher(
         environment_profile,
         default_capability="local.workspace.search",
         agent_checkpoint_store=harness_runtime.agent_checkpoint_store,
         compensation_queue_store=harness_runtime.compensation_queue_store,
         idempotency_store=harness_runtime.reliability.idempotency_store,
+        declarative_tool_invoker_factory=declarative_invoker_owner.get,
     )
     task_executor = LocalWorkspaceTaskExecutor(
         harness_runtime.execution,
@@ -284,5 +317,5 @@ def _compose_proof_runtime_session(
         wiring_context=wiring_context,
         embedding_manager=embedding_manager,
         previous_env=previous_env,
-        release_host=host.close,
+        release_host=_release_host,
     )
