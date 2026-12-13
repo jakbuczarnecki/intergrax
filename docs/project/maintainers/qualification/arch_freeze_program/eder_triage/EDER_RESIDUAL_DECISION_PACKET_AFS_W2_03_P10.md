@@ -15,11 +15,11 @@ Checked tree: `db1b95e58` (development with the AFS-W2-08-P42 and AFS-W2-03-P11 
 | E. Nine individually decided MEDIUM rows (section 3) | 9 (6 STILL TRUE AS RESIDUAL, 1 CANNOT BE CHECKED, 2 ALREADY RESOLVED) | Per row, see section 3. Two are closure candidates (D-0759, D-0769), one cannot be checked (D-0750), six are still true. | D-0750 hides up to 47 failures with no node ids; D-0779 depends on the missing required checks. | Decide each row alone: D-0759 and D-0769 to a non-implementer reviewer for closure; D-0750 needs the QUAL-X owner or an Operator unrecoverable-count decision; the other six may be accepted with their reopen condition | Per row, see section 3. |
 | F1. Audit and evidence-form claims of closed stages, not yet re-read | 39 (37 NOT VERIFIED, 2 STILL TRUE AS RESIDUAL) | Closed stages whose audit report, auditor identity, run log or replay is absent, text-only or untracked. | A closure rests on an assertion the repository cannot re-check. | Hold; do not accept before the rows are re-read. Hint only: a search found no audit report naming the HARNESS-W5/W6, INT-EXTCOMP-X, S24-GAP-04 or HARNESS-FINAL SHAs; reports exist for QUAL-X-P0, QUAL-X, SKILL-X, EBH-5 and DUP-X | An independent audit or run log at an exact SHA is committed. |
 | F2. Delegated and operator decisions of the certification campaign, not yet re-read | 31 (29 STILL TRUE AS RESIDUAL, 2 CANNOT BE CHECKED) | Decisions signed by delegated sessions (SIGN-1..5, OD-* rows, skips marked ACCEPTED_NA) and their recorded scope. | Delegated decisions rest on a gitignored delegation record; each decision text was not checked here. | Hold until verified | Operator ratification by name, or the delegation record is tracked. |
-| F3. Scope-limit statements of closed stages, not yet re-read | 30 (30 NOT VERIFIED) | Closed-stage notes that FRZ rows stay open, scoped closure only, and similar limits. | Unknown until re-read. | Hold until verified | The stage is requalified or the FRZ row closes. |
+| F3. Scope-limit statements of closed stages, not yet re-read | 30 (21 NOT VERIFIED, 9 STILL TRUE AS RESIDUAL) | Closed-stage notes that FRZ rows stay open, scoped closure only, and similar limits. | Unknown until re-read. | Hold until verified | The stage is requalified or the FRZ row closes. |
 | K. EDER-D-0171 (BLOCKS), section 2 | 1 (1 STILL TRUE AS RESIDUAL) | Branch protection with required checks is not live on development; the compensating control stands in. | Direct push to development without required checks or review. | Operator decision on its own, not a routine acceptance. | Required status checks go live (PT-S01..S06) or the compensating control changes. |
 | N. Twelve named P5 rows, section 7 | 12 | Nothing is proposed. | The evidence is missing; an acceptance would not supply it. | Not proposed. | Not applicable. |
 
-Verdict counts over the 180 rows of the operator list recommended for acceptance: STILL TRUE AS RESIDUAL 94, ALREADY RESOLVED 4, CANNOT BE CHECKED 3, NOT VERIFIED 79 (the 12 named rows are counted as NOT VERIFIED here and are not proposed). LIVE DEFECT: 0.
+Verdict counts over the 180 rows of the operator list recommended for acceptance: STILL TRUE AS RESIDUAL 103, ALREADY RESOLVED 4, CANNOT BE CHECKED 3, NOT VERIFIED 70 (the 12 named rows are counted as NOT VERIFIED here and are not proposed). LIVE DEFECT: 0.
 
 Answer format, for example: "accept A and C; not B; hold F1".
 
@@ -245,36 +245,36 @@ Title: Branch protection (CI enforcement). Closure condition (register): live br
 | EDER-D-0714 | CONDITIONS | FRZ rows remain OPEN | NOT VERIFIED |  |
 | EDER-D-0725 | CONDITIONS | Scoped to local CE tenant evidence; not global TENANT-X | NOT VERIFIED |  |
 | EDER-D-0728 | CONDITIONS | Security labels D/Q/Z scoped by PDC-D6-R025; FRZ-SEC open | NOT VERIFIED |  |
-| EDER-D-0730 | CONDITIONS | Known gate failure at certified SHA (EQOA-A4-003/004) | NOT VERIFIED |  |
+| EDER-D-0730 | CONDITIONS | Known gate failure at certified SHA (EQOA-A4-003/004) | STILL TRUE AS RESIDUAL | scripts/maintenance/check_intergrax_no_applications_imports.py exit 0 and check_agent_registry_bypass.py exit 0 @db1b95e58; EDER-F-0112 and EDER-F-0113 are still TRIAGED, no exact-SHA log or independent audit tracked. Row source is the untracked workspace file ws:A2/cert_rows.jsonl (not on the tree), so the row text itself cannot be re-read; the verdict rests on the closure condition and the tree. |
 | EDER-D-0732 | CONDITIONS | FRZ-TRC/TEN/TYP not closed | NOT VERIFIED |  |
-| EDER-D-0734 | CONDITIONS | Known gate failure at certified SHA (EQOA-A4-003/004) | NOT VERIFIED |  |
+| EDER-D-0734 | CONDITIONS | Known gate failure at certified SHA (EQOA-A4-003/004) | STILL TRUE AS RESIDUAL | same gates exit 0 @db1b95e58; EDER-F-0112/F-0113 still TRIAGED; no exact-SHA log or independent audit at b233c61b1 tracked. Row source is the untracked workspace file ws:A2/cert_rows.jsonl (not on the tree), so the row text itself cannot be re-read; the verdict rests on the closure condition and the tree. |
 | EDER-D-0736 | CONDITIONS | 15 security qualification tests failing at HEAD deferred to QUAL-X | NOT VERIFIED |  |
 | EDER-D-0737 | CONDITIONS | No tenant/state/trace global claims | NOT VERIFIED |  |
-| EDER-D-0739 | CONDITIONS | Known gate failure at certified SHA (EQOA-A4-003/004) | NOT VERIFIED |  |
+| EDER-D-0739 | CONDITIONS | Known gate failure at certified SHA (EQOA-A4-003/004) | STILL TRUE AS RESIDUAL | same gates exit 0 @db1b95e58; EDER-F-0112/F-0113 still TRIAGED; no exact-SHA log or independent audit at 318a4d835 tracked. Row source is the untracked workspace file ws:A2/cert_rows.jsonl (not on the tree), so the row text itself cannot be re-read; the verdict rests on the closure condition and the tree. |
 | EDER-D-0742 | CONDITIONS | state_x tests changed after cert SHA (7 commits) | NOT VERIFIED |  |
 | EDER-D-0746 | CONDITIONS | Surface changed after fac9a43f (llm_provider_registry, integrations, config_x... | NOT VERIFIED |  |
 | EDER-D-0747 | CONDITIONS | 3 pre-existing pyright errors on execution_bound_integration_resolution.py ac... | NOT VERIFIED |  |
 | EDER-D-0751 | CONDITIONS | Closed-world counters re-pinned post-closure (T-IGX-041-L) | NOT VERIFIED |  |
 | EDER-D-0754 | CONDITIONS | Population A only; global FRZ-REG-01..10 OPEN | NOT VERIFIED |  |
-| EDER-D-0756 | CONDITIONS | Delegated acceptance is process_enforced, not recognised by IIAC | NOT VERIFIED |  |
+| EDER-D-0756 | CONDITIONS | Delegated acceptance is process_enforced, not recognised by IIAC | STILL TRUE AS RESIDUAL | HIST04_EARLY_AUTHORITY_NOTE.md:10@db1b95e58 and CERT_CAMPAIGN_DELEGATED_DECISIONS_2026-11-07.md:7: delegated acceptance is process_enforced and has no tracked Operator ratification; IIAC does not recognise it. Row source is the untracked workspace file ws:A2/cert_rows.jsonl (not on the tree), so the row text itself cannot be re-read; the verdict rests on the closure condition and the tree. |
 | EDER-D-0757 | CONDITIONS | Acceptance bound to d9ea0d6e8; not carried to later product state | NOT VERIFIED |  |
 | EDER-D-0762 | CONDITIONS | Original external-review claim unvalidated (F-03); reconciliation doc section... | NOT VERIFIED |  |
 | EDER-D-0764 | CONDITIONS | 67 passed/1 skipped is historical at 33ecf19cc; suite and matrix changed afte... | NOT VERIFIED |  |
-| EDER-D-0765 | CONDITIONS | OD-EBH5-03/05/06 remain OPEN/RECOMMENDED/TRACKED at baseline | NOT VERIFIED |  |
+| EDER-D-0765 | CONDITIONS | OD-EBH5-03/05/06 remain OPEN/RECOMMENDED/TRACKED at baseline | STILL TRUE AS RESIDUAL | EBH_5_OPERATOR_DECISION_REGISTER.md:11,:16,:17@db1b95e58 still OPEN / RECOMMENDED / TRACKED DEBT (rows EDER-D-0159..0161 verified above). Row source is the untracked workspace file ws:A2/cert_rows.jsonl (not on the tree), so the row text itself cannot be re-read; the verdict rests on the closure condition and the tree. |
 | EDER-D-0766 | CONDITIONS | Scoped closure only; global FRZ PASS not claimed | NOT VERIFIED |  |
 | EDER-D-0770 | CONDITIONS | Scoped closure only | NOT VERIFIED |  |
-| EDER-D-0771 | CONDITIONS | Implementer session id HISTORICAL_UNRECORDED (operator exception); implemente... | NOT VERIFIED |  |
+| EDER-D-0771 | CONDITIONS | Implementer session id HISTORICAL_UNRECORDED (operator exception); implemente... | STILL TRUE AS RESIDUAL | the string HISTORICAL_UNRECORDED appears on the tree only in the register, the triage list and this packet (git grep @db1b95e58); there is no tracked record of the Operator exception or of a verified implementer separation. Row source is the untracked workspace file ws:A2/cert_rows.jsonl (not on the tree), so the row text itself cannot be re-read; the verdict rests on the closure condition and the tree. |
 | EDER-D-0772 | CONDITIONS | process_enforced: no cryptographic session proof | NOT VERIFIED |  |
 | EDER-D-0773 | CONDITIONS | FRZ-EVOL-07 qualification-layer only (LIM-05); M-09H NOT_MEASURED (LIM-02); E... | NOT VERIFIED |  |
-| EDER-D-0775 | CONDITIONS | Operator lines are plain 'operator @' written by delegated sessions | NOT VERIFIED |  |
-| EDER-D-0780 | CONDITIONS | OD-ENT-08 signer session differs from delegation's designated session; delega... | NOT VERIFIED |  |
-| EDER-D-0781 | CONDITIONS | FRZ-AUD promotion SCOPED in roadmap vs plain PASS rows 01..09 | NOT VERIFIED |  |
+| EDER-D-0775 | CONDITIONS | Operator lines are plain 'operator @' written by delegated sessions | STILL TRUE AS RESIDUAL | HIST04_EARLY_AUTHORITY_NOTE.md:10@db1b95e58 states that no campaign delegation carries an operator-signed line; no tracked Operator ratification of the plain "operator @" lines found (canonical row EDER-D-0065 not closed). Row source is the untracked workspace file ws:A2/cert_rows.jsonl (not on the tree), so the row text itself cannot be re-read; the verdict rests on the closure condition and the tree. |
+| EDER-D-0780 | CONDITIONS | OD-ENT-08 signer session differs from delegation's designated session; delega... | STILL TRUE AS RESIDUAL | HIST04_EARLY_AUTHORITY_NOTE.md:10@db1b95e58; the delegation record is untracked and no tracked Operator ratification of the OD-ENT-08 line was found. Row source is the untracked workspace file ws:A2/cert_rows.jsonl (not on the tree), so the row text itself cannot be re-read; the verdict rests on the closure condition and the tree. |
+| EDER-D-0781 | CONDITIONS | FRZ-AUD promotion SCOPED in roadmap vs plain PASS rows 01..09 | STILL TRUE AS RESIDUAL | ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md:214-216@db1b95e58 FRZ-AUD-01..03 read "PASS" while PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md:579 reads "Formal IIAC closure (SCOPED)" for ENT-AUDIT-X; the two still differ. Row source is the untracked workspace file ws:A2/cert_rows.jsonl (not on the tree), so the row text itself cannot be re-read; the verdict rests on the closure condition and the tree. |
 | EDER-D-0784 | CONDITIONS | Ledger family parses CLOSED: misreading risk | NOT VERIFIED |  |
 | EDER-D-0785 | CONDITIONS | Row cites no artifact inline (NO_ARTIFACT_CITED); owner file carries the evid... | NOT VERIFIED |  |
 
 ## 6. Rows without a verdict
 
-67 rows in groups B, D, F1, F2 and F3 were read but not verified one by one against current development in this pass. They carry NOT VERIFIED above and are not proposed for acceptance until they are verified. No verdict was filled from a template.
+58 rows in groups B, D, F1, F2 and F3 were read but not verified one by one against current development in this pass. They carry NOT VERIFIED above and are not proposed for acceptance until they are verified. No verdict was filled from a template.
 
 ## 7. The 12 named P5 rows: not proposed
 
