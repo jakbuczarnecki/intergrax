@@ -6,10 +6,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from intergrax.applications.contracts.profile_resolution.errors import (
-    EffectiveProfileRevisionConflictError,
-    MissingPinnedEffectiveProfileRevisionError,
-)
 from intergrax.applications._shared.profile_resolution.activation_service import (
     resolve_active_effective_profile_revision,
 )
@@ -24,11 +20,14 @@ from intergrax.applications._shared.profile_resolution.execution_pinning import 
 from intergrax.applications.contracts.profile_resolution.activation import (
     ActiveEffectiveProfileRevisionStore,
 )
+from intergrax.applications.contracts.profile_resolution.errors import (
+    EffectiveProfileRevisionConflictError,
+    MissingPinnedEffectiveProfileRevisionError,
+)
 from intergrax.applications.contracts.profile_resolution.execution_binding import (
     EffectiveProfileExecutionPinningStore,
 )
 from intergrax.applications.contracts.profile_resolution.revision import (
-    EffectiveProfileRevision,
     EffectiveProfileRevisionScope,
 )
 from intergrax.applications.contracts.profile_resolution.store import (
@@ -38,6 +37,7 @@ from intergrax.contracts.execution_identity import ExecutionId
 from intergrax.runtime.execution.effective_profile_revision_admission import (
     EffectiveProfileRevisionAdmissionPort,
 )
+from intergrax.runtime.long_running.checkpoint_resume_validation import root_execution_id_from_tree
 from intergrax.runtime.long_running.models import TaskCheckpoint
 from intergrax.runtime.task.task import Task
 
@@ -75,6 +75,31 @@ class EffectiveProfileRevisionAdmission(EffectiveProfileRevisionAdmissionPort):
         deps = self._dependencies
         is_reentry = restore_existing_execution or resume_checkpoint is not None
         existing = deps.pinning_store.get(tenant_id=tenant_id, execution_id=execution_id)
+        if existing is None and resume_checkpoint is not None and resume_checkpoint.runtime is not None:
+            # Checkpoint resume rotates the root ExecutionId (e53981daa); the revision pinned for the
+            # predecessor root stays authoritative for the new segment, never the current host revision.
+            predecessor_root = root_execution_id_from_tree(resume_checkpoint.runtime.execution_tree)
+            if predecessor_root != execution_id:
+                predecessor_binding = deps.pinning_store.get(
+                    tenant_id=tenant_id,
+                    execution_id=predecessor_root,
+                )
+                if predecessor_binding is not None:
+                    pin_effective_profile_revision_for_execution(
+                        revision=resolve_revision_for_execution(
+                            tenant_id=tenant_id,
+                            execution_id=predecessor_root,
+                            pinning_store=deps.pinning_store,
+                            revision_store=deps.revision_store,
+                            scope_application_id=deps.scope.application_id,
+                            scope_tenant_id=deps.scope.tenant_id,
+                        ),
+                        tenant_id=tenant_id,
+                        execution_id=execution_id,
+                        pinning_store=deps.pinning_store,
+                        revision_store=deps.revision_store,
+                    )
+                    existing = deps.pinning_store.get(tenant_id=tenant_id, execution_id=execution_id)
         if existing is None:
             if is_reentry:
                 raise MissingPinnedEffectiveProfileRevisionError(
