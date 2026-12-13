@@ -265,7 +265,7 @@ def test_npsc5f_r3_h1_r1_sentinel_clean_since_qualified_enum_baseline() -> None:
 
 def test_npsc5f_r3_h1_integrated_head_pin_recorded() -> None:
     """Qualified baseline is immutable provenance; remote HEAD may advance after qualification record."""
-    assert NPSC5F_R3_H1_QUALIFIED_BASELINE_SHA == ("ba6b322185730e6cddcda2a991a10fe3846062d4")
+    assert NPSC5F_R3_H1_QUALIFIED_BASELINE_SHA == ("62fdceac2122738751a8a1caeffe16c986dfe47d")
     assert_frozen_baseline_is_ancestor_of_remote(
         repo_root=_REPO_ROOT,
         baseline_sha=NPSC5F_R3_H1_QUALIFIED_BASELINE_SHA,

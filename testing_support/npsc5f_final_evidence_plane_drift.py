@@ -32,7 +32,7 @@ from testing_support.npsc5f_r1_protected_drift import git_changed_paths
 # R3 fail-closed pending enqueue drain timeout (``eba9f6bff``); qualified re-freeze @ ``eba9f6bff…``.
 # AFS-W2-08-P19: advanced to ``9a33246a30e57f78ebb383b4baf5a08fea2f1cff``;
 # see ``HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V5.md``:
-# 62 drift commits. EXCEPTION recorded in the V5 record: dc8ab5ade, b3c616515 and 010691b82 moved former step and
+# 63 drift commits. EXCEPTION recorded in the V5 record: dc8ab5ade, b3c616515 and 010691b82 moved former step and
 # model-call diagnostics from MANDATORY to BEST_EFFORT persistence (platform.diagnostic.trace, DEBUG retention).
 # Accepted by the Operator decision of 2026-12-13: see the V5 record and row ``AF-PKG2-PR1727`` in
 # ``ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md``.
