@@ -37,3 +37,11 @@ $ uv run pytest tests/unit/architecture/test_afs_w3_23_serving_classification.py
 
 $ uv run pytest <fc1 router, fc3 vision, t_igx_198 vision, s3_02 vendor sdk boundary, fc2 capacity, fc2 queue worker, ebh_3 gate, agent registry bypass ast, wa agent import rule, wd fast promotion, wd changed-since default deny, config_x fc3 vendor slug defaults, test_check_enterprise_debt_register (register before this PR's edit)> -q
 271 passed in 487.46s
+
+After merging origin/development (PRs 1803, 1788) into the branch; head fbc8f6208a322ca0ad2bf6e673f53ee8ffc70e46.
+Relevant change since 12cadfc31: uaep_executor.py sandbox manager default (not the context-assembly check read for F-0140).
+The four gate scripts re-run: all exit 0.
+$ uv run pytest test_skill_execution_pinning_durability_guard.py test_uaep_executor_context_assembly_posture.py test_check_enterprise_debt_register.py -q
+28 passed
+$ uv run python scripts/governance/check_enterprise_debt_register.py
+OK: enterprise debt register check

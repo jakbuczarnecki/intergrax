@@ -64,3 +64,7 @@ Verdict for all 13: no closure, no state change. Missing step stays as in the P5
 ## Register effect
 
 Closed: 1 (EDER-D-0085). Kept open with a recorded read: 18 of the 19 rows examined in depth (F-0112, 0114, 0115, 0111, 0113, 0118, 0126, 0127, 0128, 0136, 0144, 0145, 0157, 0178, 0179, 0140, 0149, D-0072); F-0141 was out of scope. The 13 named rows: unchanged state, 5 get a note.
+
+## Re-check after merging development
+
+Merged `origin/development` (PRs 1803, 1788) into the branch without conflict (head `fbc8f6208`). The files read for the verdicts are unchanged except `uaep_executor.py` (a sandbox-manager default; the context-assembly check read for F-0140 is untouched). The four gates, the D-0085 guard file, the UAEP posture test and the register test and checker were re-run at that head and pass (`EDER_P9_GATE_RUNS.txt`). The other test files were run at `12cadfc31` only; their inputs did not change in the merge. The register edit of this PR touches only the 24 rows named here.
