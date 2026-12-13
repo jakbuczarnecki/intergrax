@@ -271,7 +271,9 @@ def test_cassandra_config_requires_contact_points_and_keyspace() -> None:
 
 def test_put_and_get_round_trip() -> None:
     factory, session = _session_factory()
-    store = create_cassandra_document_store(**_cassandra_config().model_dump(), session_factory=factory)
+    store = create_cassandra_document_store(
+        **_cassandra_config().model_dump(), session_factory=factory
+    ).as_document_store()
 
     store.put(
         DocumentRecord(
@@ -291,14 +293,18 @@ def test_put_and_get_round_trip() -> None:
 
 def test_get_returns_none_for_missing_row() -> None:
     factory, _ = _session_factory()
-    store = create_cassandra_document_store(**_cassandra_config().model_dump(), session_factory=factory)
+    store = create_cassandra_document_store(
+        **_cassandra_config().model_dump(), session_factory=factory
+    ).as_document_store()
 
     assert store.get("tenant-1", "missing") is None
 
 
 def test_delete_removes_row() -> None:
     factory, session = _session_factory()
-    store = create_cassandra_document_store(**_cassandra_config().model_dump(), session_factory=factory)
+    store = create_cassandra_document_store(
+        **_cassandra_config().model_dump(), session_factory=factory
+    ).as_document_store()
     store.put(DocumentRecord(partition_key="t1", row_key="r1", data={"x": 1}))
 
     store.delete("t1", "r1")
@@ -309,7 +315,9 @@ def test_delete_removes_row() -> None:
 
 def test_query_lists_partition_rows() -> None:
     factory, _ = _session_factory()
-    store = create_cassandra_document_store(**_cassandra_config().model_dump(), session_factory=factory)
+    store = create_cassandra_document_store(
+        **_cassandra_config().model_dump(), session_factory=factory
+    ).as_document_store()
     store.put(DocumentRecord(partition_key="t1", row_key="a", data={"n": 1}))
     store.put(DocumentRecord(partition_key="t1", row_key="b", data={"n": 2}))
     store.put(DocumentRecord(partition_key="t2", row_key="c", data={"n": 3}))
@@ -399,7 +407,9 @@ def test_query_unsupported_parameters_raise(kwargs: dict) -> None:
 
 def test_query_with_row_key_prefix() -> None:
     factory, _ = _session_factory()
-    store = create_cassandra_document_store(**_cassandra_config().model_dump(), session_factory=factory)
+    store = create_cassandra_document_store(
+        **_cassandra_config().model_dump(), session_factory=factory
+    ).as_document_store()
     store.put(DocumentRecord(partition_key="t1", row_key="2026-05-01", data={}))
     store.put(DocumentRecord(partition_key="t1", row_key="2026-05-02", data={}))
     store.put(DocumentRecord(partition_key="t1", row_key="2026-06-01", data={}))
@@ -412,7 +422,9 @@ def test_query_with_row_key_prefix() -> None:
 
 def test_put_with_ttl_uses_ttl_statement() -> None:
     factory, session = _session_factory()
-    store = create_cassandra_document_store(**_cassandra_config().model_dump(), session_factory=factory)
+    store = create_cassandra_document_store(
+        **_cassandra_config().model_dump(), session_factory=factory
+    ).as_document_store()
 
     store.put(
         DocumentRecord(
@@ -428,7 +440,9 @@ def test_put_with_ttl_uses_ttl_statement() -> None:
 
 def test_close_shuts_down_session() -> None:
     factory, session = _session_factory()
-    store = create_cassandra_document_store(**_cassandra_config().model_dump(), session_factory=factory)
+    store = create_cassandra_document_store(
+        **_cassandra_config().model_dump(), session_factory=factory
+    ).as_document_store()
 
     store.close()
 
@@ -456,7 +470,7 @@ def test_register_and_resolve_via_profile() -> None:
         IntegrationCategory.DOCUMENT_STORE,
         profile=profile,
         config={**_cassandra_config().model_dump(), "session_factory": factory},
-    )
+    ).as_document_store()
 
     assert_document_store(store)
     integration = create_cassandra_document_store_integration(client=store, enabled=True)
@@ -473,7 +487,7 @@ def test_register_default_integrations_includes_cassandra() -> None:
         IntegrationCategory.DOCUMENT_STORE,
         profile=profile,
         config={**_cassandra_config().model_dump(), "session_factory": factory},
-    )
+    ).as_document_store()
 
     assert_document_store(store)
     integration = create_cassandra_document_store_integration(client=store, enabled=True)
@@ -498,7 +512,9 @@ def test_opens_creates_driver_session_when_not_injected() -> None:
 
 def test_payload_json_encoding() -> None:
     factory, session = _session_factory()
-    store = create_cassandra_document_store(**_cassandra_config().model_dump(), session_factory=factory)
+    store = create_cassandra_document_store(
+        **_cassandra_config().model_dump(), session_factory=factory
+    ).as_document_store()
     store.put(DocumentRecord(partition_key="t1", row_key="r1", data={"nested": {"a": 1}}))
 
     _, params = next(item for item in session.executions if item[0].startswith("INSERT INTO"))
@@ -508,7 +524,9 @@ def test_payload_json_encoding() -> None:
 
 def test_put_if_absent_inserts_missing_row() -> None:
     factory, _ = _session_factory()
-    store = create_cassandra_document_store(**_cassandra_config().model_dump(), session_factory=factory)
+    store = create_cassandra_document_store(
+        **_cassandra_config().model_dump(), session_factory=factory
+    ).as_document_store()
     document = DocumentRecord(partition_key="t1", row_key="r1", data={"x": 1})
 
     assert store.put_if_absent(document) is True
@@ -517,7 +535,9 @@ def test_put_if_absent_inserts_missing_row() -> None:
 
 def test_put_if_absent_returns_false_for_existing_row() -> None:
     factory, _ = _session_factory()
-    store = create_cassandra_document_store(**_cassandra_config().model_dump(), session_factory=factory)
+    store = create_cassandra_document_store(
+        **_cassandra_config().model_dump(), session_factory=factory
+    ).as_document_store()
     document = DocumentRecord(partition_key="t1", row_key="r1", data={"x": 1})
     store.put(document)
 
@@ -526,7 +546,9 @@ def test_put_if_absent_returns_false_for_existing_row() -> None:
 
 def test_replace_if_match_updates_exact_record() -> None:
     factory, _ = _session_factory()
-    store = create_cassandra_document_store(**_cassandra_config().model_dump(), session_factory=factory)
+    store = create_cassandra_document_store(
+        **_cassandra_config().model_dump(), session_factory=factory
+    ).as_document_store()
     expected = DocumentRecord(partition_key="t1", row_key="r1", data={"x": 1})
     store.put(expected)
     replacement = DocumentRecord(partition_key="t1", row_key="r1", data={"x": 2})
@@ -537,7 +559,9 @@ def test_replace_if_match_updates_exact_record() -> None:
 
 def test_replace_if_match_returns_false_for_payload_mismatch() -> None:
     factory, _ = _session_factory()
-    store = create_cassandra_document_store(**_cassandra_config().model_dump(), session_factory=factory)
+    store = create_cassandra_document_store(
+        **_cassandra_config().model_dump(), session_factory=factory
+    ).as_document_store()
     store.put(DocumentRecord(partition_key="t1", row_key="r1", data={"x": 1}))
     expected = DocumentRecord(partition_key="t1", row_key="r1", data={"x": 99})
     replacement = DocumentRecord(partition_key="t1", row_key="r1", data={"x": 2})
@@ -548,7 +572,9 @@ def test_replace_if_match_returns_false_for_payload_mismatch() -> None:
 
 def test_replace_if_match_without_ttl_uses_non_ttl_conditional_update() -> None:
     factory, session = _session_factory()
-    store = create_cassandra_document_store(**_cassandra_config().model_dump(), session_factory=factory)
+    store = create_cassandra_document_store(
+        **_cassandra_config().model_dump(), session_factory=factory
+    ).as_document_store()
     expected = DocumentRecord(partition_key="t1", row_key="r1", data={"x": 1})
     store.put(expected)
     replacement = DocumentRecord(partition_key="t1", row_key="r1", data={"x": 2}, ttl_seconds=None)
@@ -574,7 +600,9 @@ def test_replace_if_match_without_ttl_uses_non_ttl_conditional_update() -> None:
 
 def test_replace_if_match_with_ttl_uses_conditional_update_with_ttl() -> None:
     factory, session = _session_factory()
-    store = create_cassandra_document_store(**_cassandra_config().model_dump(), session_factory=factory)
+    store = create_cassandra_document_store(
+        **_cassandra_config().model_dump(), session_factory=factory
+    ).as_document_store()
     expected = DocumentRecord(partition_key="t1", row_key="r1", data={"x": 1})
     store.put(expected)
     replacement = DocumentRecord(
@@ -607,7 +635,9 @@ def test_replace_if_match_with_ttl_uses_conditional_update_with_ttl() -> None:
 
 def test_replace_if_match_payload_mismatch_with_replacement_ttl_leaves_record_unchanged() -> None:
     factory, session = _session_factory()
-    store = create_cassandra_document_store(**_cassandra_config().model_dump(), session_factory=factory)
+    store = create_cassandra_document_store(
+        **_cassandra_config().model_dump(), session_factory=factory
+    ).as_document_store()
     original = DocumentRecord(partition_key="t1", row_key="r1", data={"x": 1})
     store.put(original)
     expected = DocumentRecord(partition_key="t1", row_key="r1", data={"x": 99})
@@ -634,7 +664,9 @@ def test_replace_if_match_payload_mismatch_with_replacement_ttl_leaves_record_un
 
 def test_delete_if_match_deletes_exact_record() -> None:
     factory, _ = _session_factory()
-    store = create_cassandra_document_store(**_cassandra_config().model_dump(), session_factory=factory)
+    store = create_cassandra_document_store(
+        **_cassandra_config().model_dump(), session_factory=factory
+    ).as_document_store()
     expected = DocumentRecord(partition_key="t1", row_key="r1", data={"x": 1})
     store.put(expected)
 
@@ -644,7 +676,9 @@ def test_delete_if_match_deletes_exact_record() -> None:
 
 def test_delete_if_match_returns_false_for_payload_mismatch() -> None:
     factory, _ = _session_factory()
-    store = create_cassandra_document_store(**_cassandra_config().model_dump(), session_factory=factory)
+    store = create_cassandra_document_store(
+        **_cassandra_config().model_dump(), session_factory=factory
+    ).as_document_store()
     store.put(DocumentRecord(partition_key="t1", row_key="r1", data={"x": 1}))
     expected = DocumentRecord(partition_key="t1", row_key="r1", data={"x": 99})
 
@@ -654,7 +688,9 @@ def test_delete_if_match_returns_false_for_payload_mismatch() -> None:
 
 def test_conditional_operations_propagate_transport_failures() -> None:
     factory, session = _session_factory()
-    store = create_cassandra_document_store(**_cassandra_config().model_dump(), session_factory=factory)
+    store = create_cassandra_document_store(
+        **_cassandra_config().model_dump(), session_factory=factory
+    ).as_document_store()
     document = DocumentRecord(partition_key="t1", row_key="r1", data={"x": 1})
 
     with patch.object(session, "execute", side_effect=RuntimeError("cassandra transport failure")):
@@ -664,7 +700,9 @@ def test_conditional_operations_propagate_transport_failures() -> None:
 
 def test_cassandra_store_satisfies_conditional_document_store_and_runtime_wiring() -> None:
     factory, _ = _session_factory()
-    store = create_cassandra_document_store(**_cassandra_config().model_dump(), session_factory=factory)
+    store = create_cassandra_document_store(
+        **_cassandra_config().model_dump(), session_factory=factory
+    ).as_document_store()
 
     assert_conditional_document_store(store)
     persistence = runtime_event_persistence_from_cassandra(store)
