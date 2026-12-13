@@ -195,6 +195,9 @@ def test_post_run_recorder_persists_bundle_provenance_and_projection_accepts() -
                 position=ExecutionEventPosition(len(captured)),
             )
 
+        def get_by_event_id(self, *, tenant_id: str, event_id: object) -> None:
+            return None
+
     recorder = build_governance_evidence_recorder(
         persistence=build_runtime_event_governance_evidence_persistence(
             evidence_persistence=_Port(),  # type: ignore[arg-type]
