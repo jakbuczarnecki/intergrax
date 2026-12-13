@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.runtime.architecture.evaluation_assets import (
     EvaluationAssetBundle,
     GoldenDatasetAsset,
     ScenarioCase,
     ScenarioLibraryAsset,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_evaluation_assets_reject_unknown_scenario_reference() -> None:

@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from scripts.maintenance.measure_frozen_contract_typ import measure_contract_surface
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO = Path(__file__).resolve().parents[3]
 _TRACKED_BASELINE = _REPO / "governance" / "qualification" / "typ_ratchet_baseline.v1.json"

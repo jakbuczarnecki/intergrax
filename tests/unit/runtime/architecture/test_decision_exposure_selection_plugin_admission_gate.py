@@ -6,24 +6,12 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_COMPOSITION = (
-    _REPO_ROOT
-    / "intergrax"
-    / "runtime"
-    / "execution"
-    / "decision_exposure_selection_composition.py"
-)
+_COMPOSITION = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "decision_exposure_selection_composition.py"
 _PLUGIN_COMPOSITION = _REPO_ROOT / "intergrax" / "runtime" / "decision_plugin_composition.py"
-_REGISTRY = (
-    _REPO_ROOT
-    / "intergrax"
-    / "runtime"
-    / "execution"
-    / "decision_exposure_selection_registry.py"
-)
+_REGISTRY = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "decision_exposure_selection_registry.py"
 
 
 def test_registry_does_not_import_entry_point_targets() -> None:

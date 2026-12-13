@@ -7,10 +7,9 @@ from __future__ import annotations
 import inspect
 
 import pytest
-
 from intergrax.runtime.diagnostics.diagnostic_read_service import DiagnosticReadService
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 
 def test_diagnostic_read_service_does_not_call_list_for_tenant() -> None:

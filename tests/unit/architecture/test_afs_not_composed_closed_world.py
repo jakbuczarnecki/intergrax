@@ -21,7 +21,7 @@ from scripts.gates.not_composed_closed_world import (
 )
 from scripts.gates.not_composed_declarations import DECLARATIONS
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _DEF = "intergrax/cap/impl.py"

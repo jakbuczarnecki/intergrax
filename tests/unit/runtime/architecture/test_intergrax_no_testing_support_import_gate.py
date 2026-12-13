@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _INTERGRAX_DIR = _REPO_ROOT / "intergrax"
@@ -52,10 +52,7 @@ def _intergrax_testing_support_import_violations() -> list[str]:
 
 def test_intergrax_package_does_not_import_testing_support() -> None:
     violations = _intergrax_testing_support_import_violations()
-    assert violations == [], (
-        "intergrax/ must not import testing_support; violations: "
-        + "; ".join(violations)
-    )
+    assert violations == [], "intergrax/ must not import testing_support; violations: " + "; ".join(violations)
 
 
 def test_intergrax_testing_support_gate_detects_synthetic_violation() -> None:

@@ -9,12 +9,10 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_IDENTITY_AUTHORITY_PATH = (
-    _REPO_ROOT / "intergrax" / "runtime" / "execution" / "identity_authority.py"
-)
+_IDENTITY_AUTHORITY_PATH = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "identity_authority.py"
 _RUNTIME_PATH = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "runtime.py"
 
 
@@ -51,9 +49,8 @@ def _collect_mint_execution_id_calls_in_node(node: ast.AST) -> list[int]:
 def test_execution_runtime_execute_does_not_mint_execution_id() -> None:
     execute_node = _function_node(_RUNTIME_PATH, "execute")
     violations = _collect_mint_execution_id_calls_in_node(execute_node)
-    assert violations == [], (
-        "ExecutionRuntime.execute must not mint ExecutionId: "
-        + ", ".join(f"runtime.py:{line}" for line in violations)
+    assert violations == [], "ExecutionRuntime.execute must not mint ExecutionId: " + ", ".join(
+        f"runtime.py:{line}" for line in violations
     )
 
 
@@ -77,6 +74,5 @@ def test_runtime_module_mints_execution_id_only_in_mint_root_execution_identity(
             rel = _IDENTITY_AUTHORITY_PATH.relative_to(_REPO_ROOT).as_posix()
             violations.append(f"{rel}:{node.lineno}: mint_execution_id()")
     assert violations == [], (
-        "identity_authority.py must mint ExecutionId only in mint_root_execution_identity: "
-        + ", ".join(violations)
+        "identity_authority.py must mint ExecutionId only in mint_root_execution_identity: " + ", ".join(violations)
     )

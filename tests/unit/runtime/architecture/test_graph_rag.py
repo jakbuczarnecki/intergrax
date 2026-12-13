@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.runtime.architecture.graph_rag import (
     GraphRagArchitectureContract,
     GraphRagEdge,
@@ -9,6 +8,8 @@ from intergrax.runtime.architecture.graph_rag import (
     GraphRagNode,
     GraphRagNodeType,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_graph_rag_contract_validates_edge_endpoints() -> None:

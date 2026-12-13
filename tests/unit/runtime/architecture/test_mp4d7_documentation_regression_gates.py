@@ -9,17 +9,13 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 
 CANONICAL_MP4_DOC = _REPO_ROOT / "docs" / "project" / "architecture" / "DECISION_APPROVAL_GOVERNANCE.md"
-MAINTAINER_PLAN_DOC = (
-    _REPO_ROOT / "docs" / "project" / "maintainers" / "plans" / "DECISION_APPROVAL_GOVERNANCE.md"
-)
-MULTIPLAYER_ARCH_DOC = (
-    _REPO_ROOT / "docs" / "project" / "capabilities" / "architecture" / "MULTIPLAYER_AI.md"
-)
+MAINTAINER_PLAN_DOC = _REPO_ROOT / "docs" / "project" / "maintainers" / "plans" / "DECISION_APPROVAL_GOVERNANCE.md"
+MULTIPLAYER_ARCH_DOC = _REPO_ROOT / "docs" / "project" / "capabilities" / "architecture" / "MULTIPLAYER_AI.md"
 MULTIPLAYER_PLAN_DOC = _REPO_ROOT / "docs" / "project" / "capabilities" / "plan" / "MULTIPLAYER_AI.md"
 
 _STATUS_DOCS: dict[str, Path] = {
@@ -30,12 +26,7 @@ _STATUS_DOCS: dict[str, Path] = {
 }
 
 _D7_GATE_MODULE = (
-    _REPO_ROOT
-    / "tests"
-    / "unit"
-    / "runtime"
-    / "architecture"
-    / "test_mp4d7_documentation_regression_gates.py"
+    _REPO_ROOT / "tests" / "unit" / "runtime" / "architecture" / "test_mp4d7_documentation_regression_gates.py"
 )
 
 _MP4_PLUGINABILITY_CONTRACTS = (
@@ -70,11 +61,7 @@ def _assert_contains_all(text: str, phrases: tuple[str, ...], context: str) -> N
 
 def _assert_contains_all_semantic(text: str, phrases: tuple[str, ...], context: str) -> None:
     normalized = _normalize_markdown_semantics(text)
-    missing = [
-        phrase
-        for phrase in phrases
-        if _normalize_markdown_semantics(phrase) not in normalized
-    ]
+    missing = [phrase for phrase in phrases if _normalize_markdown_semantics(phrase) not in normalized]
     assert not missing, f"{context}: missing semantic markers: {missing}"
 
 
@@ -130,15 +117,13 @@ _CONFLICTING_D8_BARE_ACTIVE_STATUS_RE = re.compile(
 def _has_conflicting_d8_status(text: str) -> bool:
     normalized = _status_semantic_text(text)
     return bool(
-        _CONFLICTING_D8_ACTIVE_STATUS_RE.search(normalized)
-        or _CONFLICTING_D8_BARE_ACTIVE_STATUS_RE.search(normalized)
+        _CONFLICTING_D8_ACTIVE_STATUS_RE.search(normalized) or _CONFLICTING_D8_BARE_ACTIVE_STATUS_RE.search(normalized)
     )
 
 
 def _assert_no_conflicting_d8_status(text: str, context: str) -> None:
     assert not _has_conflicting_d8_status(text), (
-        f"{context}: active MP-4D8 status conflicts with D8 CLOSED "
-        "(NEXT, NOT STARTED, or IN PROGRESS)"
+        f"{context}: active MP-4D8 status conflicts with D8 CLOSED (NEXT, NOT STARTED, or IN PROGRESS)"
     )
 
 
@@ -146,12 +131,8 @@ def test_mp4d7_status_documents_are_synchronized() -> None:
     texts = {name: _read_doc(path) for name, path in _STATUS_DOCS.items()}
     canonical = texts["canonical"]
 
-    assert _d7_closed(canonical), (
-        "MP-4 status drift: canonical SSOT must mark MP-4D7 CLOSED"
-    )
-    assert _d8_closed(canonical), (
-        "MP-4 status drift: canonical SSOT must mark MP-4D8 CLOSED after D8 close"
-    )
+    assert _d7_closed(canonical), "MP-4 status drift: canonical SSOT must mark MP-4D7 CLOSED"
+    assert _d8_closed(canonical), "MP-4 status drift: canonical SSOT must mark MP-4D8 CLOSED after D8 close"
     assert _documentation_certification_closed(canonical), (
         "MP-4 status drift: canonical SSOT must mark MP-4 documentation certification CLOSED"
     )
@@ -171,18 +152,12 @@ def test_mp4d7_status_documents_are_synchronized() -> None:
     for name, text in texts.items():
         if name == "canonical":
             continue
-        assert "FORMALLY CLOSED" in text, (
-            f"MP-4 status drift: {name} disagrees with canonical implementation closure"
-        )
+        assert "FORMALLY CLOSED" in text, f"MP-4 status drift: {name} disagrees with canonical implementation closure"
         assert "MP-4D7 — NEXT" not in text and "**MP-4D7** — Documentation regression gates (**NEXT**)" not in text, (
             f"MP-4 status drift: {name} still marks MP-4D7 NEXT while canonical SSOT has D7 CLOSED"
         )
-        assert _d7_closed(text), (
-            f"MP-4 status drift: {name} does not reflect MP-4D7 CLOSED"
-        )
-        assert _d8_closed(text), (
-            f"MP-4 status drift: {name} does not mark MP-4D8 CLOSED while canonical SSOT does"
-        )
+        assert _d7_closed(text), f"MP-4 status drift: {name} does not reflect MP-4D7 CLOSED"
+        assert _d8_closed(text), f"MP-4 status drift: {name} does not mark MP-4D8 CLOSED while canonical SSOT does"
         assert _documentation_certification_closed(text), (
             f"MP-4 status drift: {name} does not reflect MP-4 documentation certification CLOSED"
         )
@@ -190,9 +165,7 @@ def test_mp4d7_status_documents_are_synchronized() -> None:
             f"MP-4 status drift: {name} still marks MP-4D8 NEXT after D8 close"
         )
         _assert_no_conflicting_d8_status(text, name)
-        assert "MP-4D7 — NEXT" not in text, (
-            f"MP-4 status drift: {name} still marks MP-4D7 NEXT"
-        )
+        assert "MP-4D7 — NEXT" not in text, f"MP-4 status drift: {name} still marks MP-4D7 NEXT"
         assert "MP-4 implementation IN PROGRESS" not in text and "MP-4 — IN PROGRESS" not in text, (
             f"MP-4 status drift: {name} contradicts formally closed MP-4 implementation"
         )
@@ -326,9 +299,7 @@ def test_mp4d7_evidence_reconstruction_diagnostics_separation_is_preserved() -> 
     )
     _assert_contains_all_semantic(
         canonical,
-        (
-            "Association truth is not reconstructed from Evidence facts as authority",
-        ),
+        ("Association truth is not reconstructed from Evidence facts as authority",),
         "MP-4 evidence / reconstruction / diagnostics separation",
     )
 

@@ -8,10 +8,9 @@ import ast
 from pathlib import Path
 
 import pytest
-
 from intergrax.runtime.events.runtime_event import RuntimeEvent
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _RUNTIME_ROOT = _REPO_ROOT / "intergrax" / "runtime"
@@ -131,9 +130,7 @@ def test_runtime_event_execution_id_field_is_required() -> None:
 
 def test_ue_9br1_mandatory_production_paths_exist_on_disk() -> None:
     missing = [
-        path.relative_to(_REPO_ROOT).as_posix()
-        for path in _RUNTIME_EVENT_PRODUCTION_PATHS
-        if not path.is_file()
+        path.relative_to(_REPO_ROOT).as_posix() for path in _RUNTIME_EVENT_PRODUCTION_PATHS if not path.is_file()
     ]
     assert missing == []
 
@@ -163,16 +160,12 @@ def test_production_runtime_event_constructions_include_execution_id() -> None:
 def test_production_runtime_event_emitters_do_not_mint_execution_id() -> None:
     violations: list[str] = []
     for path in _RUNTIME_EVENT_PRODUCTION_PATHS:
-        violations.extend(
-            _collect_forbidden_calls(path, frozenset({"mint_execution_id"}))
-        )
+        violations.extend(_collect_forbidden_calls(path, frozenset({"mint_execution_id"})))
     assert violations == []
 
 
 def test_event_and_obs_production_code_do_not_mint_execution_id() -> None:
     violations: list[str] = []
     for path in _event_obs_python_files():
-        violations.extend(
-            _collect_forbidden_calls(path, frozenset({"mint_execution_id"}))
-        )
+        violations.extend(_collect_forbidden_calls(path, frozenset({"mint_execution_id"})))
     assert violations == []

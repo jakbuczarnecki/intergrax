@@ -9,17 +9,13 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_MIGRATION_MODULE = (
-    _REPO_ROOT / "intergrax" / "runtime" / "migration" / "human_decision_legacy_disposition.py"
-)
+_MIGRATION_MODULE = _REPO_ROOT / "intergrax" / "runtime" / "migration" / "human_decision_legacy_disposition.py"
 _CLI_MODULE = _REPO_ROOT / "scripts" / "maintenance" / "human_decision_legacy_disposition_cli.py"
 _RUNTIME_HUMAN_ROOT = _REPO_ROOT / "intergrax" / "runtime" / "human"
-_NEXUS_HUMAN_RESPONSE = (
-    _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "orchestration" / "human_response.py"
-)
+_NEXUS_HUMAN_RESPONSE = _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "orchestration" / "human_response.py"
 _FORBIDDEN_MIGRATION_IMPORT = "intergrax.runtime.migration.human_decision_legacy_disposition"
 _FORBIDDEN_ARCHIVE_IMPORT = "intergrax.contracts.human_decision_legacy_disposition"
 _REFLECTION_FORBIDDEN = (
@@ -61,9 +57,7 @@ def test_mp4r6_runtime_human_store_does_not_import_disposition_migration() -> No
     for path in _RUNTIME_HUMAN_ROOT.rglob("*.py"):
         rel = path.relative_to(_REPO_ROOT).as_posix()
         for module in _collect_import_modules(path):
-            if module == _FORBIDDEN_MIGRATION_IMPORT or module.startswith(
-                f"{_FORBIDDEN_MIGRATION_IMPORT}."
-            ):
+            if module == _FORBIDDEN_MIGRATION_IMPORT or module.startswith(f"{_FORBIDDEN_MIGRATION_IMPORT}."):
                 violations.append(rel)
     assert not violations, "\n".join(violations)
 
@@ -84,9 +78,7 @@ def test_mp4r6_disposition_migration_archive_path_has_no_reflection() -> None:
 def test_mp4r6_cli_exposes_only_wired_disposition_strategies() -> None:
     source = _CLI_MODULE.read_text(encoding="utf-8-sig")
     assert "CLI_DISPOSITION_STRATEGIES" in source
-    assert "provenance_recovery" not in source.split("CLI_DISPOSITION_STRATEGIES", 1)[1].split(
-        "def _parse_args", 1
-    )[0]
+    assert "provenance_recovery" not in source.split("CLI_DISPOSITION_STRATEGIES", 1)[1].split("def _parse_args", 1)[0]
     assert "controlled_archive" not in source
     assert "no_data_present" not in source.split("choices=", 1)[1].split(")", 1)[0]
 

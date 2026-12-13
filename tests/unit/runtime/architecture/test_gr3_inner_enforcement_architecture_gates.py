@@ -8,7 +8,6 @@ import ast
 from pathlib import Path
 
 import pytest
-
 from tests.unit.runtime.architecture.gr3_inner_enforcement_ast import (
     InnerEnforcementViolation,
     collect_forbidden_concrete_inner_guard_imports,
@@ -23,7 +22,7 @@ from tests.unit.runtime.architecture.gr3_inner_enforcement_gate_policy import (
     TEST_TREE_PREFIXES,
 )
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 
 def _rel(path: Path) -> str:
@@ -137,9 +136,7 @@ def helper(boundary, request, execute):
     assert violations == []
 
 
-DEFAULT_CANONICAL_INNER_GUARD_REL = (
-    "intergrax/runtime/governance/canonical_inner_execution_guard.py"
-)
+DEFAULT_CANONICAL_INNER_GUARD_REL = "intergrax/runtime/governance/canonical_inner_execution_guard.py"
 
 
 def test_default_inner_guard_has_no_concrete_task_scope_import() -> None:

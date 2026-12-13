@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.cost_forecast import (
     CostAnomalyRecord,
     CostAnomalySeverity,
@@ -8,6 +9,8 @@ from intergrax.runtime.architecture.cost_optimization import (
     OptimizationGuardrail,
     build_cost_optimization_report,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_cost_optimization_marks_non_compliant_high_savings() -> None:

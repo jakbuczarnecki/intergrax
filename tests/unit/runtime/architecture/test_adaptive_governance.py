@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.adaptive_governance import (
     AdaptiveAuthorityLevel,
     AdaptiveLoopEnvelope,
@@ -9,6 +10,8 @@ from intergrax.runtime.architecture.adaptive_governance import (
     evaluate_adaptive_governance,
     evaluate_bounded_adaptive_loop,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_default_adaptive_proposals_pass_bounded_governance() -> None:

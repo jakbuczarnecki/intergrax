@@ -9,35 +9,16 @@ import inspect
 from pathlib import Path
 
 import pytest
-
 from intergrax.applications._shared.environment_wiring import wire_application_environment
 from intergrax.core.plugins.platform_qualification import PlatformPluginTrustModel
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_ADR_PATH = (
-    _REPO_ROOT
-    / "docs"
-    / "project"
-    / "technical"
-    / "adr"
-    / "entries"
-    / "2026-09-07"
-    / "ADR-SEC-002.md"
-)
+_ADR_PATH = _REPO_ROOT / "docs" / "project" / "technical" / "adr" / "entries" / "2026-09-07" / "ADR-SEC-002.md"
 _PLATFORM_PLUGINS_DOC = _REPO_ROOT / "docs" / "project" / "architecture" / "PLATFORM_PLUGINS.md"
-_CATALOG_DOC = (
-    _REPO_ROOT / "docs" / "project" / "architecture" / "CAPABILITY_CATALOG_AND_DISCOVERY.md"
-)
-_PLAN_DOC = (
-    _REPO_ROOT
-    / "docs"
-    / "project"
-    / "maintainers"
-    / "plans"
-    / "CAPABILITY_CATALOG_AND_DISCOVERY.md"
-)
+_CATALOG_DOC = _REPO_ROOT / "docs" / "project" / "architecture" / "CAPABILITY_CATALOG_AND_DISCOVERY.md"
+_PLAN_DOC = _REPO_ROOT / "docs" / "project" / "maintainers" / "plans" / "CAPABILITY_CATALOG_AND_DISCOVERY.md"
 
 _CATALOG_NON_ENFORCEMENT_PHRASES = (
     "must not enforce isolation",
@@ -55,6 +36,7 @@ _STAGE12_MARKERS = (
     "skill is not directly executable",
     "universalsandboxengine",
 )
+
 
 def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8")

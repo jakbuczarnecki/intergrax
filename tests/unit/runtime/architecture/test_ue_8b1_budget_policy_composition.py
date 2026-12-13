@@ -8,8 +8,6 @@ import importlib.metadata
 from unittest.mock import MagicMock
 
 import pytest
-
-from testing_support.nexus_loop_from_environment import build_nexus_loop_from_environment
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.core.plugins.discovery import (
     EP_EXECUTION_BUDGET_ALLOCATION_POLICIES,
@@ -27,8 +25,9 @@ from intergrax.runtime.execution.budget.registry import (
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.registry.agent_registry import AgentRegistry
+from testing_support.nexus_loop_from_environment import build_nexus_loop_from_environment
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 
 class _EntryPoint:

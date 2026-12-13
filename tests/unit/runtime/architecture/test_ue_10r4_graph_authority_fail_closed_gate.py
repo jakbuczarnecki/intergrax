@@ -10,12 +10,10 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_GRAPH_EXECUTOR_PATH = (
-    _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "execution" / "graph_executor.py"
-)
+_GRAPH_EXECUTOR_PATH = _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "execution" / "graph_executor.py"
 _NEXUS_LOOP_PATH = _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "nexus_loop.py"
 _EXECUTION_DIR = _REPO_ROOT / "intergrax" / "runtime" / "execution"
 
@@ -81,9 +79,7 @@ def test_graph_executor_has_no_root_authority_fallback() -> None:
         _GRAPH_EXECUTOR_PATH,
         _FORBIDDEN_GRAPH_AUTHORITY_CALLS,
     )
-    assert violations == [], (
-        "GraphExecutor must not bind or derive root authority: " + ", ".join(violations)
-    )
+    assert violations == [], "GraphExecutor must not bind or derive root authority: " + ", ".join(violations)
 
 
 def test_graph_executor_requires_active_execution_authority() -> None:
@@ -100,23 +96,17 @@ def test_graph_executor_requires_active_execution_authority() -> None:
 )
 def test_canonical_files_have_no_forbidden_quality_constructions(path: Path) -> None:
     violations = _quality_violations(path)
-    assert violations == [], (
-        f"Forbidden quality construction in {path.name}: " + ", ".join(violations)
-    )
+    assert violations == [], f"Forbidden quality construction in {path.name}: " + ", ".join(violations)
 
 
 def test_execution_package_has_no_forbidden_quality_constructions() -> None:
     violations: list[str] = []
     for path in sorted(_EXECUTION_DIR.rglob("*.py")):
         violations.extend(_quality_violations(path))
-    assert violations == [], (
-        "Forbidden quality construction in runtime/execution: " + ", ".join(violations)
-    )
+    assert violations == [], "Forbidden quality construction in runtime/execution: " + ", ".join(violations)
 
 
 def test_nexus_loop_does_not_mutate_graph_executor_private_fields() -> None:
     source = _NEXUS_LOOP_PATH.read_text(encoding="utf-8-sig")
     violations = [token for token in _PRIVATE_GRAPH_EXECUTOR_WRITES if token in source]
-    assert violations == [], (
-        "NexusLoop must not mutate GraphExecutor private fields: " + ", ".join(violations)
-    )
+    assert violations == [], "NexusLoop must not mutate GraphExecutor private fields: " + ", ".join(violations)

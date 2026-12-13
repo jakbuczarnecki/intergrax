@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.tool_security import (
     ToolInvocationPolicy,
     ToolInvocationRequest,
     evaluate_tool_invocation_security,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_tool_security_denies_blocked_token_in_arguments() -> None:

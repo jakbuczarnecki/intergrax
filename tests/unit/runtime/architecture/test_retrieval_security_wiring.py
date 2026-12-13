@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.retrieval_security_wiring import (
     filter_retrieved_chunks_for_poisoning,
 )
 from intergrax.runtime.nexus.context.context_builder import RetrievedChunk
+
+pytestmark = pytest.mark.gate
 
 
 def test_filter_retrieved_chunks_quarantines_low_trust_scores() -> None:

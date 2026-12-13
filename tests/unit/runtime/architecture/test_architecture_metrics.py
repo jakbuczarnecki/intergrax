@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.architecture_metrics import compute_architecture_metrics
 from intergrax.runtime.architecture.capability_graph import (
     CapabilityEdge,
@@ -8,6 +9,8 @@ from intergrax.runtime.architecture.capability_graph import (
     CapabilityNode,
     CapabilityNodeType,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_metrics_report_for_empty_graph() -> None:

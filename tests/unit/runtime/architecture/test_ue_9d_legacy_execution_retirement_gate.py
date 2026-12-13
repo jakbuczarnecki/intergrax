@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _EXECUTION_ROOT = _REPO_ROOT / "intergrax" / "runtime" / "execution"
@@ -125,9 +125,8 @@ def _collect_handle_task_call_sites() -> list[str]:
 
 def test_production_has_no_direct_nexus_handle_task_bypasses() -> None:
     violations = _collect_handle_task_call_sites()
-    assert violations == [], (
-        "direct handle_task() bypasses outside canonical orchestration backend: "
-        + ", ".join(violations)
+    assert violations == [], "direct handle_task() bypasses outside canonical orchestration backend: " + ", ".join(
+        violations
     )
 
 
@@ -135,18 +134,12 @@ def test_orchestration_executor_is_canonical_backend() -> None:
     path = _EXECUTION_ROOT / "orchestration.py"
     assert path.exists()
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-    class_names = {
-        node.name
-        for node in ast.walk(tree)
-        if isinstance(node, ast.ClassDef)
-    }
+    class_names = {node.name for node in ast.walk(tree) if isinstance(node, ast.ClassDef)}
     assert "OrchestrationExecutor" in class_names
     assert "NexusTaskExecutionDelegate" not in class_names
 
     handle_task_calls = [
-        node.lineno
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Call) and _call_name(node.func) == "handle_task"
+        node.lineno for node in ast.walk(tree) if isinstance(node, ast.Call) and _call_name(node.func) == "handle_task"
     ]
     assert len(handle_task_calls) == 1
 
@@ -176,10 +169,7 @@ def _collect_strategy_resolver_usages() -> list[str]:
 
 def test_strategy_resolver_is_owned_by_canonical_router() -> None:
     violations = _collect_strategy_resolver_usages()
-    assert violations == [], (
-        "StrategyResolver must be used only by strategy_router.py: "
-        + ", ".join(violations)
-    )
+    assert violations == [], "StrategyResolver must be used only by strategy_router.py: " + ", ".join(violations)
 
 
 def test_strategy_router_is_canonical_strategy_owner() -> None:
@@ -192,9 +182,7 @@ def test_strategy_router_is_canonical_strategy_owner() -> None:
     resolve_calls = [
         node.lineno
         for node in ast.walk(tree)
-        if isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Attribute)
-        and node.func.attr == "resolve"
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "resolve"
     ]
     assert len(resolve_calls) == 1
 
@@ -229,10 +217,7 @@ def _is_forbidden_strategic_backend_execute_call(
     receiver = node.func.value
     if isinstance(receiver, ast.Name) and receiver.id in executor_names:
         return True
-    return (
-        isinstance(receiver, ast.Attribute)
-        and receiver.attr in _STRATEGIC_BACKEND_EXECUTE_ATTRS
-    )
+    return isinstance(receiver, ast.Attribute) and receiver.attr in _STRATEGIC_BACKEND_EXECUTE_ATTRS
 
 
 def _collect_strategic_backend_execute_bypasses() -> list[str]:
@@ -258,6 +243,5 @@ def test_strategic_backends_execute_only_through_canonical_router() -> None:
     violations = _collect_strategic_backend_execute_bypasses()
     assert violations == [], (
         "AgentExecutor.execute / InferenceExecutor.execute must be invoked only by "
-        "strategy_router.py: "
-        + ", ".join(violations)
+        "strategy_router.py: " + ", ".join(violations)
     )

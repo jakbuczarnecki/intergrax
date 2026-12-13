@@ -8,10 +8,9 @@ import ast
 from pathlib import Path
 
 import pytest
-
 from intergrax.runtime.execution import __all__ as execution_public_api
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _FACADE_PATH = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "facade.py"

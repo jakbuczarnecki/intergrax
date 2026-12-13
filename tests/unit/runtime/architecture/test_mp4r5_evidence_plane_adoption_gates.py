@@ -5,12 +5,11 @@
 from __future__ import annotations
 
 import ast
-import re
 from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _COLLABORATIVE_ROOT = _REPO_ROOT / "intergrax" / "collaborative_work"
@@ -199,9 +198,7 @@ def test_decision_binding_service_does_not_emit_evidence_on_read_paths() -> None
 
 _APPLICATION_PATH = _COLLABORATIVE_ROOT / "decision_binding_application.py"
 _COMPOSITION_PATH = _COLLABORATIVE_ROOT / "decision_binding_composition.py"
-_PROJECTION_CONTRACT = (
-    _REPO_ROOT / "intergrax" / "contracts" / "collaborative_functional_evidence_projection.py"
-)
+_PROJECTION_CONTRACT = _REPO_ROOT / "intergrax" / "contracts" / "collaborative_functional_evidence_projection.py"
 
 
 def test_create_outcome_projection_does_not_require_binding_for_failed() -> None:

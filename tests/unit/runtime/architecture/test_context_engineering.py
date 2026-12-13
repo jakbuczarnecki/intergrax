@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.runtime.architecture.context_engineering import (
     ContextChunkSignal,
     ContextQualityThresholds,
     deduplicate_context_chunks,
     evaluate_context_engineering,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_deduplicate_context_chunks_suppresses_duplicate_hash() -> None:

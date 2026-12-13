@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _EXECUTION_DIR = _REPO_ROOT / "intergrax" / "runtime" / "execution"
@@ -83,19 +83,14 @@ def _execution_package_local_import_violations() -> list[LocalImportViolation]:
 
 def test_execution_package_has_no_local_imports() -> None:
     violations = _execution_package_local_import_violations()
-    assert violations == [], (
-        "runtime/execution must use module-level imports only: "
-        + "; ".join(violation.format() for violation in violations)
+    assert violations == [], "runtime/execution must use module-level imports only: " + "; ".join(
+        violation.format() for violation in violations
     )
 
 
 def test_local_import_scan_reports_import_node_kinds() -> None:
     violations = _execution_package_local_import_violations()
-    import_count = sum(
-        1 for violation in violations if violation.import_statement.startswith("import ")
-    )
-    import_from_count = sum(
-        1 for violation in violations if violation.import_statement.startswith("from ")
-    )
+    import_count = sum(1 for violation in violations if violation.import_statement.startswith("import "))
+    import_from_count = sum(1 for violation in violations if violation.import_statement.startswith("from "))
     assert import_count == 0
     assert import_from_count == 0

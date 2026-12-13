@@ -10,7 +10,6 @@ from collections.abc import Iterable
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.decision_human_review import DecisionHumanReviewOutcome
 from intergrax.contracts.execution_continuation import (
     ExecutionContinuationError,
@@ -24,24 +23,22 @@ from intergrax.contracts.execution_continuation import (
     ExecutionPauseRequest,
     PendingExecutionContinuation,
 )
+from intergrax.contracts.execution_identity import mint_attempt_id, mint_execution_id
 from intergrax.contracts.governed_continuation_correlation import (
     ContinuationReason,
     GovernedContinuationCorrelation,
 )
 from intergrax.contracts.human_approver import local_development_approver_evidence
-from intergrax.contracts.execution_identity import mint_attempt_id, mint_execution_id
 from intergrax.runtime.execution.continuation.composition import (
     ExecutionEngineContinuationDependencies,
     wire_execution_engine_continuation_dependencies,
 )
 from testing_support.builder import canonical_run_id_for_tests, canonical_task_id_for_tests
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_MULTIPLAYER_PRODUCTION_ROOTS: tuple[Path, ...] = (
-    _REPO_ROOT / "intergrax" / "collaborative_work",
-)
+_MULTIPLAYER_PRODUCTION_ROOTS: tuple[Path, ...] = (_REPO_ROOT / "intergrax" / "collaborative_work",)
 _FORBIDDEN_NEXUS_PREFIXES = ("intergrax.runtime.nexus",)
 _FORBIDDEN_NEXUS_SYMBOLS = frozenset(
     {"GraphExecutor", "NexusLoop", "NexusIntakeRunner"},
@@ -106,11 +103,7 @@ def _collect_imports(path: Path) -> list[tuple[int, str]]:
 
 def _collect_class_definitions(path: Path) -> list[tuple[int, str]]:
     tree = ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
-    return [
-        (node.lineno, node.name)
-        for node in ast.walk(tree)
-        if isinstance(node, ast.ClassDef)
-    ]
+    return [(node.lineno, node.name) for node in ast.walk(tree) if isinstance(node, ast.ClassDef)]
 
 
 def _nexus_import_violations(modules: list[Path]) -> list[str]:
@@ -118,10 +111,7 @@ def _nexus_import_violations(modules: list[Path]) -> list[str]:
     for module_path in modules:
         rel = module_path.relative_to(_REPO_ROOT)
         for lineno, module in _collect_imports(module_path):
-            if any(
-                module == prefix or module.startswith(f"{prefix}.")
-                for prefix in _FORBIDDEN_NEXUS_PREFIXES
-            ):
+            if any(module == prefix or module.startswith(f"{prefix}.") for prefix in _FORBIDDEN_NEXUS_PREFIXES):
                 violations.append(f"{rel}:{lineno} imports {module}")
             for symbol in _FORBIDDEN_NEXUS_SYMBOLS:
                 if symbol in module:

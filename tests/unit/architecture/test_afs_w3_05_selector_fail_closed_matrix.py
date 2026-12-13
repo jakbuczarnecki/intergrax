@@ -37,7 +37,7 @@ from intergrax.rag.vectorstore.bootstrap.integration_vectorstore import create_v
 from intergrax.runtime.interactions.verification.factory import create_inbound_verifier
 from intergrax.runtime.notifications.factory import create_notification_adapter
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _SELECTOR_ENV_MARKERS = ("EMBED", "VECTOR", "NOTIF", "INBOUND", "GUARD", "VISION")
 _BAD_SLUGS = ["no_such_vendor", "", "   "]

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _DIAGNOSTICS_DIR = _REPO_ROOT / "intergrax" / "runtime" / "diagnostics"
@@ -67,8 +67,7 @@ def _diagnostics_forbidden_import_violations() -> list[str]:
 def test_diagnostics_production_modules_do_not_import_dev_dependencies() -> None:
     violations = _diagnostics_forbidden_import_violations()
     assert violations == [], (
-        "runtime/diagnostics production modules must not import dev/test-only dependencies: "
-        + "; ".join(violations)
+        "runtime/diagnostics production modules must not import dev/test-only dependencies: " + "; ".join(violations)
     )
 
 

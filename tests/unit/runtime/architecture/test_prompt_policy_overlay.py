@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pytest
 from intergrax.runtime.architecture.prompt_composition import (
     PromptCompositionSpec,
     PromptLayer,
@@ -9,6 +10,8 @@ from intergrax.runtime.architecture.prompt_policy_overlay import (
     PolicyOverlayFragment,
     apply_policy_overlays,
 )
+
+pytestmark = pytest.mark.gate
 
 
 def test_policy_overlay_appends_overlays_in_priority_order() -> None:
