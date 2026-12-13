@@ -111,6 +111,7 @@ def _require_bundle_provenance(typed: PolicyDecisionSpinePayloadV1) -> bool:
     if not any(value.strip() for _, value in triple) and is_known_bundleless_decision(
         evaluation_point=typed.evaluation_point,
         policy_rule_id=typed.policy_rule_id,
+        reason_code=typed.reason_code,
     ):
         return False
     for name, value in triple:

@@ -43,7 +43,7 @@ from intergrax.contracts.meaningful_side_effect import (
 )
 from intergrax.contracts.meaningful_side_effect_policy import MeaningfulSideEffectPolicyRule
 from intergrax.contracts.positioned_runtime_event import PositionedRuntimeEvent
-from intergrax.contracts.runtime_policy import PolicyAction
+from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.runtime.events.evidence_persistence_adapter import as_evidence_persistence_port
 from intergrax.runtime.events.stores.memory_runtime_event_store import InMemoryRuntimeEventStore
 from intergrax.runtime.governance.governance_evidence_composition import (
@@ -51,10 +51,14 @@ from intergrax.runtime.governance.governance_evidence_composition import (
     build_runtime_event_governance_evidence_persistence,
 )
 from intergrax.runtime.observability.reconstruction import ExecutionReconstructionIntegrityError
+from intergrax.runtime.observability.reconstruction.bundleless_policy_decisions import (
+    is_known_bundleless_decision,
+)
 from intergrax.runtime.observability.reconstruction.policy_provenance_projection import (
     project_policy_decision_provenance,
 )
 from intergrax.runtime.policy.meaningful_side_effect_authorization import (
+    COLLABORATIVE_DECIDED_BY_PREFIX,
     MeaningfulSideEffectAuthorizationBoundary,
 )
 from intergrax.runtime.policy.runtime_policy_engine import RuntimePolicyEngine
@@ -94,6 +98,13 @@ class _BundledRuntimeEvaluator:
         )
 
 
+class _ModifyRuntimeEvaluator:
+    """Runtime layer returning MODIFY, which the composition boundary normalises to DENY."""
+
+    def evaluate_meaningful_side_effect(self, request: MeaningfulSideEffectRequest):
+        return PolicyDecision(action=PolicyAction.MODIFY, reason="modify", policy_rule_id="runtime.modify")
+
+
 @dataclass(frozen=True)
 class _Outcome:
     positioned: tuple[PositionedRuntimeEvent, ...]
@@ -111,6 +122,7 @@ def _run(
     resource: PolicyAction | None = None,
     runtime: PolicyAction | None = None,
     runtime_bundle: bool = False,
+    runtime_modify: bool = False,
 ) -> _Outcome:
     """``None`` for a layer = NOT_APPLICABLE; otherwise the layer is REQUIRED with that action."""
     task_id, run_id, attempt_id, execution_id = default_gr3_identity_bundle()
@@ -195,6 +207,8 @@ def _run(
         ),
     )
     evaluator = _BundledRuntimeEvaluator(engine, bundle_id="bundle-p18") if runtime_bundle else engine
+    if runtime_modify:
+        evaluator = _ModifyRuntimeEvaluator()
     gate = CollaborativeWorkEnforcementGate(
         profile_repository=profiles,
         authority_resolver=CollaborativeWorkAuthorityResolver(
@@ -397,3 +411,42 @@ def test_marker_is_only_accepted_at_the_side_effect_evaluation_point() -> None:
     other = _with_payload(out.positioned[0], evaluation_point="pre_model")
     with pytest.raises(ExecutionReconstructionIntegrityError):
         _project(out, other)
+
+
+def test_runtime_modify_normalised_by_composition_is_recorded_as_composition_deny() -> None:
+    out = _run(runtime=PolicyAction.MODIFY, runtime_modify=True)
+    assert out.action is PolicyAction.DENY and not out.executed
+    payload = _payload(out)
+    assert payload["decision"] == PolicyAction.DENY.value
+    assert payload["policy_rule_id"] == "collaborative_work.policy_composition.unsupported_modify"
+    assert payload["reason_code"] == COLLABORATIVE_DECIDED_BY_PREFIX + "composition"
+    assert _project(out)[0].policy_bundle_attested is False
+
+
+def test_writer_markers_and_reconstruction_registry_agree() -> None:
+    accepted = [
+        PolicyCompositionLayer.COLLABORATIVE_AUTHORITY.value,
+        PolicyCompositionLayer.WORKSPACE_POLICY.value,
+        PolicyCompositionLayer.RESOURCE_POLICY.value,
+        "composition",
+        "enforcement_gate",
+    ]
+    for layer in accepted:
+        assert is_known_bundleless_decision(
+            evaluation_point="meaningful_side_effect",
+            policy_rule_id="tenant.authored.rule",
+            reason_code=COLLABORATIVE_DECIDED_BY_PREFIX + layer,
+        )
+    # the runtime layer is never a collaborative decider; no wildcard on rule text or on the point
+    for rule, code, point in (
+        ("tenant.authored.rule", COLLABORATIVE_DECIDED_BY_PREFIX + "runtime_policy", "meaningful_side_effect"),
+        ("tenant.authored.rule", "", "meaningful_side_effect"),
+        ("tenant.authored.rule", COLLABORATIVE_DECIDED_BY_PREFIX + "composition", "pre_model"),
+    ):
+        assert not is_known_bundleless_decision(evaluation_point=point, policy_rule_id=rule, reason_code=code)
+
+
+def test_deny_with_a_runtime_allow_is_not_recorded_as_allow_for_governed_proof() -> None:
+    out = _run(membership=False, runtime=PolicyAction.ALLOW, runtime_bundle=True)
+    assert out.action is PolicyAction.DENY
+    assert _payload(out)["decision"] == PolicyAction.DENY.value
