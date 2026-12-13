@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime
 
 import pytest
-
 from intergrax.contracts.autonomous_work.capability_acquisition import (
     CapabilityNeedKind,
     WorkerCapabilityNeed,
@@ -14,13 +12,13 @@ from intergrax.contracts.autonomous_work.capability_acquisition import (
 from intergrax.contracts.autonomous_work.worker_qualified_capability_resume import (
     derive_qualified_capability_execution_request_id,
 )
-from intergrax.contracts.autonomous_work.ids import WorkerInstanceId
-from intergrax.contracts.capability_qualification.qualified_capability_binding import (
-    derive_qualified_capability_binding_operation_id,
-)
-from intergrax.contracts.capability_qualification.qualified_subject import (
-    QualifiedCapabilitySubjectKind,
-    derive_qualified_subject_reference,
+from intergrax.contracts.capability_catalog import (
+    CapabilityDiscoveryIdentity,
+    CapabilityKind,
+    CapabilityLogicalIdentity,
+    CapabilityReleaseIdentity,
+    CapabilitySourceIdentity,
+    CapabilitySourceKind,
 )
 from intergrax.contracts.capability_qualification.qualification_evidence import (
     CapabilityQualificationEvidence,
@@ -34,13 +32,16 @@ from intergrax.contracts.capability_qualification.qualification_reason_code impo
 from intergrax.contracts.capability_qualification.qualification_result import (
     CapabilityQualificationResult,
 )
-from intergrax.contracts.capability_catalog import (
-    CapabilityDiscoveryIdentity,
-    CapabilityKind,
-    CapabilityLogicalIdentity,
-    CapabilityReleaseIdentity,
-    CapabilitySourceIdentity,
-    CapabilitySourceKind,
+from intergrax.contracts.capability_qualification.qualification_subject import (
+    CapabilityQualificationSubjectKind,
+    derive_acquisition_subject_integrity_fingerprint,
+)
+from intergrax.contracts.capability_qualification.qualified_capability_binding import (
+    derive_qualified_capability_binding_operation_id,
+)
+from intergrax.contracts.capability_qualification.qualified_subject import (
+    QualifiedCapabilitySubjectKind,
+    derive_qualified_subject_reference,
 )
 from intergrax.contracts.execution_identity import TaskId
 from intergrax.contracts.marketplace.handoff_traceability import CapabilityHandoffConsumerTarget
@@ -63,7 +64,6 @@ from intergrax.contracts.tools.qualified_marketplace_tool_execution_intent impor
     QualifiedMarketplaceToolExecutionIntentUnavailableError,
 )
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
-from intergrax.marketplace.acquisition import MARKETPLACE_GAP_ACQUISITION_STRATEGY_ID
 from intergrax.runtime.codecraft.acquisition import CODECRAFT_GAP_SYNTHESIS_STRATEGY_ID
 from intergrax.tools.marketplace_qualified_capability_staging import (
     DocumentStoreMarketplaceQualifiedToolStageRepository,
@@ -184,6 +184,16 @@ def _need() -> WorkerCapabilityNeed:
 
 def _qualification(acquisition_id: str, domain_ref: str) -> CapabilityQualificationResult:
     qid = "qual-req-prep"
+    subject_kind = CapabilityQualificationSubjectKind.ACQUIRED_CAPABILITY
+    subject_fingerprint = derive_acquisition_subject_integrity_fingerprint(
+        acquisition_request_id=acquisition_id,
+        gap_id="gap-1",
+        strategy_id=_STRATEGY,
+        artifact_reference=None,
+        domain_handoff_reference=domain_ref,
+        correlation_id=None,
+        causation_id=None,
+    )
     return CapabilityQualificationResult(
         qualification_request_id=qid,
         acquisition_request_id=acquisition_id,
@@ -194,9 +204,15 @@ def _qualification(acquisition_id: str, domain_ref: str) -> CapabilityQualificat
         reason_code=CapabilityQualificationReasonCode.NONE,
         started_at=_NOW,
         completed_at=_NOW,
+        subject_kind=subject_kind,
+        subject_id=domain_ref,
+        subject_integrity_fingerprint=subject_fingerprint,
         evidence=CapabilityQualificationEvidence(
             provider_id="marketplace.tool.qualification.v1",
             qualification_request_id=qid,
+            subject_kind=subject_kind,
+            subject_id=domain_ref,
+            subject_integrity_fingerprint=subject_fingerprint,
             acquisition_request_id=acquisition_id,
             acquisition_strategy_id=_STRATEGY,
             gap_id="gap-1",
@@ -264,10 +280,7 @@ def test_identical_replay() -> None:
     )
     preparation.prepare(req)
     result = preparation.prepare(req)
-    assert (
-        result.outcome
-        is QualifiedCapabilityExecutionIntentPreparationOutcome.ALREADY_RECORDED_IDENTICAL
-    )
+    assert result.outcome is QualifiedCapabilityExecutionIntentPreparationOutcome.ALREADY_RECORDED_IDENTICAL
 
 
 def test_codecraft_not_applicable() -> None:
@@ -294,10 +307,7 @@ def test_wrong_tenant_integrity_failure() -> None:
             tenant_id="tenant-other",
         ),
     )
-    assert (
-        result.outcome
-        is QualifiedCapabilityExecutionIntentPreparationOutcome.INTEGRITY_FAILURE
-    )
+    assert result.outcome is QualifiedCapabilityExecutionIntentPreparationOutcome.INTEGRITY_FAILURE
 
 
 @dataclass

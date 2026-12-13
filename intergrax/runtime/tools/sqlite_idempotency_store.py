@@ -566,12 +566,14 @@ class SQLiteIdempotencyStore(IdempotencyStore):
         recovery_authority: PreEffectSuspendedWorkRecoveryAuthority,
     ) -> bool:
         validate_pre_effect_recovery_authority(recovery_authority)
+        now = datetime.now(UTC)
         with self._connect() as conn:
             conn.execute("BEGIN IMMEDIATE")
             row = conn.execute(
                 """
                 SELECT status, operation_tool_id, operation_fingerprint,
-                       external_effect_may_have_started, schema_version
+                       external_effect_may_have_started, schema_version,
+                       lease_expires_at
                 FROM idempotency_ledger
                 WHERE tenant_id = ? AND key = ?
                 """,
@@ -609,17 +611,23 @@ class SQLiteIdempotencyStore(IdempotencyStore):
             if not bool(row["external_effect_may_have_started"]):
                 conn.commit()
                 return False
+            # A STARTED row whose lease is still live belongs to a running owner: never delete it.
+            if row["lease_expires_at"] is not None and datetime.fromisoformat(row["lease_expires_at"]) > now:
+                conn.commit()
+                return False
             deleted = conn.execute(
                 """
                 DELETE FROM idempotency_ledger
                 WHERE tenant_id = ? AND key = ? AND status = ?
                   AND external_effect_may_have_started = 1
+                  AND (lease_expires_at IS NULL OR lease_expires_at <= ?)
                   AND schema_version = ?
                 """,
                 (
                     tenant_id,
                     key,
                     InvocationStatus.STARTED.value,
+                    now.isoformat(),
                     SCHEMA_TOOL_IDEMPOTENCY_LEDGER_V1,
                 ),
             )
