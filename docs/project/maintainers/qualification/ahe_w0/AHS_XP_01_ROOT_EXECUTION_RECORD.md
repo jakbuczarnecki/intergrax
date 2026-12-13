@@ -10,21 +10,21 @@ Owner acceptance of the dependency (row 1): `AHS_W0_02_DECISION_RECORD.md`. Acce
 |---|---|---|
 | Root execution port (`CanonicalRootExecutionPort`, identity, admission, sandbox requirement, per-run budget) | `intergrax/runtime/task/root_execution_port.py` | Execution |
 | ADAS adapter and production bridge (`CanonicalAdasRootExecutionAdapter`, `build_production_experiment_bridge`) | `intergrax/runtime/adaptive/agent_design_search/canonical_execution_adapter.py` | ADAS (consumer) |
-| Witness tests | `tests/unit/runtime/task/test_root_execution_port.py` | both |
+| Witness tests | `tests/unit/runtime/task/test_root_execution_port.py`, `tests/integration/runtime/adaptive/agent_design_search/test_default_production_composition.py` | both |
 
 - The port runs through `UnifiedTaskRunner.run_task`; no second engine. The runner is built per run from the admitted `RunBudget` (`runner_factory`).
 - Identity binding: `run_id = "run_" + sha256(configuration_digest ":" nonce)[:32]`. `RootExecutionIdentity.binding_holds()` recomputes it. The digest is also written to task metadata, but the binding does not depend on metadata.
 - Refused admission: no dispatch, no execution reference, nothing to reconcile. Sandbox failure (`RootExecutionSandboxError`, or a completed run without sandbox evidence) and any runner exception: arm failed, references `task:` and `run:` kept, only the exception type recorded.
-- ADAS production path: `AgentDesignSearchController` and `W2DesignSearchController` take `production_execution=AdasProductionExecution(port, agent_id, user_id)` (the default path, built into the adapter bridge by `resolve_experiment_bridge`). `experiment_bridge=` stays as the test seam; passing neither fails closed (`ValueError`), passing both is refused. `AdasProductionExecution` and the adapter refuse any port that is not the Execution-owned class.
+- ADAS production path: `AgentDesignSearchController` and `W2DesignSearchController` take `production_execution=AdasProductionExecution(port, agent_id, user_id)` (the default path, built into the adapter bridge by `resolve_experiment_bridge`). `experiment_bridge=` stays as the test seam; passing neither fails closed (`ValueError`), passing both is refused. `AdasProductionExecution` and the adapter refuse any port that the owner-side registry does not hold as a production port (not a class check).
 
 ## Acceptance clause to test
 
 | Clause | Test |
 |---|---|
-| Baseline and candidate arm run through the Execution-owned port on the canonical runner; fails if a test-owned port is substituted | `test_baseline_and_candidate_run_through_canonical_runner_and_port`, `test_adapter_refuses_a_test_owned_port` |
+| Baseline and candidate arm run through the Execution-owned port on the canonical runner; fails if a test-owned port is substituted | `test_default_production_composition.py::test_baseline_and_candidate_run_end_to_end_with_their_configuration_applied`, `test_adapter_refuses_a_test_owned_port` |
 | Configuration digest is part of the execution identity and differs between differing configurations | `test_configuration_digest_is_part_of_identity_and_differs_between_arms` |
 | Refused admission or sandbox failure ends the arm failed with truthful references | `test_refused_admission_fails_the_arm_without_dispatch`, `test_sandbox_failure_ends_the_arm_failed_with_references`, `test_missing_sandbox_evidence_fails_closed_and_failed_state_is_not_success`, `test_adapter_failure_outcome_keeps_stage_and_dispatch_truth_through_the_bridge` |
-| ADAS search on the production path runs baseline and candidate as canonical task executions; owner refusal fails closed with no execution; no path or a test-owned port is refused | `tests/integration/runtime/adaptive/agent_design_search/test_production_execution_path.py` (3 tests) |
+| ADAS search on the seam port (not the production path) runs baseline and candidate as canonical task executions; owner refusal fails closed with no execution; no path or a test-owned port is refused | `tests/integration/runtime/adaptive/agent_design_search/test_production_execution_path.py` (3 tests) |
 | Execution port carries no ADAS dependency (X-4, tier rule) | `test_execution_port_module_does_not_import_adas` |
 
 ## Execution red tests: state and disposition
@@ -62,3 +62,18 @@ All four are green or closed. No reserved decision was needed. The Execution own
 | `max_parallel_nodes` | `NexusLoop(max_parallel_nodes=...)` | `GraphExecutor` parallelism limit |
 
 `supported_configuration_fields` lists exactly these two. The runner's `applied_configuration` is read back from the built engine (composer strategy, graph executor limit), not copied from the request. Any other field is refused before dispatch. Test: `tests/integration/runtime/adaptive/agent_design_search/test_default_production_composition.py` (baseline and candidate end to end through the registered factory, applied fields observable, unsupported field refused).
+
+
+## Independent re-verification findings fixed (AHS-XP-01 follow-up)
+
+1. **Closed production registration (MEDIUM).** `register_production_runner_factory` now refuses every caller except the Execution-owned production composition (`PRODUCTION_REGISTRATION_OWNER_MODULE`, checked against the caller's module); a foreign registration raises `PermissionError`, and `create_production_root_execution_port` still refuses an unregistered factory (`TypeError`). Tests no longer register factories: the explicit test seam is `tests/unit/runtime/adaptive/agent_design_search/root_port_seam.py`, which builds a plain `CanonicalRootExecutionPort` that never counts as production (`is_production_root_execution_port` stays False) and widens only the adapter guard, only for ports it built. Negative test: `test_foreign_factory_registration_is_refused_and_never_yields_a_production_port`.
+2. **Type check (LOW).** The `assert isinstance(loop, NexusLoop)` in `NexusRootRunnerFactory` is a real `TypeError` raise, so it holds under `python -O`.
+3. **Public attestation reads (LOW).** The attestation no longer reads private engine attributes. Small read-only accessors were added, behavior unchanged: `NexusLoop.final_response_merge_strategy`, `FinalResponseComposer.merge_strategy`, `GraphExecutor.max_parallel_nodes`. `test_the_engine_is_built_with_the_requested_fields` fails if the attestation drifts from these accessors.
+
+## Owner acceptance
+
+- The Operator, as Execution owner, gave conditional acceptance on 2026-12-13 for the case where independent verification confirms all criteria.
+- Independent re-review of PR #1882 at 5fc0556070c84ddc68578c2a5c704c5a963ae354: all criteria met, no blocking defects, three LOW findings fixed in the follow-up commit.
+- The acceptance is bound to the merge commit of PR #1882.
+- `production_mode=False` stays the default of the lab composition.
+- The caller check reads the frame module and is not a security boundary.
