@@ -35,8 +35,9 @@ def test_committed_register_is_valid_and_closed_world() -> None:
     register = _register()
     assert _problems(register["rows"]) == []
     sources = register["sources"]
-    assert set(sources["read"]) | set(sources["not_read"]) == set(sources["matched"])
-    assert not set(sources["read"]) & set(sources["not_read"])
+    homes = [set(sources["read"]), set(sources["read_no_row"]), set(sources["not_read"])]
+    assert set().union(*homes) == set(sources["matched"])
+    assert sum(len(h) for h in homes) == len(sources["matched"])
     summary = register["summary"]
     assert sum(summary["by_status"].values()) == len(register["rows"]) == summary["total"]
     assert set(summary["by_status"]) == set(B.STATUSES)
@@ -96,7 +97,7 @@ def test_unlisted_source_file_fails_the_build(tmp_path: Path, monkeypatch: pytes
     bad = tmp_path / "CURATED_ROWS.json"
     bad.write_text(json.dumps(data), encoding="utf-8")
     monkeypatch.setattr(B, "CURATED", bad)
-    with pytest.raises(B.RegisterError, match="neither cited nor listed"):
+    with pytest.raises(B.RegisterError, match="listed in neither read_no_row nor not_read"):
         B.build(ROOT, verify_git=False)
 
 
@@ -130,3 +131,77 @@ def test_check_mode_is_line_ending_independent(tmp_path: Path, monkeypatch: pyte
     monkeypatch.setattr(B, "OUT_JSON", out_json)
     monkeypatch.setattr(B, "OUT_MD", out_md)
     assert B.main(["--check", "--no-git"]) == 0
+
+
+def _curated_with(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, edit) -> None:
+    data = json.loads((DIR / "CURATED_ROWS.json").read_text(encoding="utf-8"))
+    edit(data)
+    bad = tmp_path / "CURATED_ROWS.json"
+    bad.write_text(json.dumps(data), encoding="utf-8")
+    monkeypatch.setattr(B, "CURATED", bad)
+
+
+def test_read_file_without_statement_or_unread_file_without_reason_fails_the_build(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _curated_with(
+        tmp_path, monkeypatch, lambda data: data["read_no_row"][next(iter(data["read_no_row"]))].update(statement=" ")
+    )
+    with pytest.raises(B.RegisterError, match="read_no_row without a statement"):
+        B.build(ROOT, verify_git=False)
+    _curated_with(tmp_path, monkeypatch, lambda data: data["not_read"].update({next(iter(data["not_read"])): " "}))
+    with pytest.raises(B.RegisterError, match="not_read without a reason"):
+        B.build(ROOT, verify_git=False)
+
+
+def test_population_file_in_two_homes_or_covering_an_unknown_row_fails_the_build(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def both(data: dict) -> None:
+        name = next(iter(data["read_no_row"]))
+        data["not_read"][name] = "also listed here"
+
+    _curated_with(tmp_path, monkeypatch, both)
+    with pytest.raises(B.RegisterError, match="more than one of"):
+        B.build(ROOT, verify_git=False)
+
+    def unknown(data: dict) -> None:
+        name = next(n for n, e in data["read_no_row"].items() if e["disposition"] == "covered_by_rows")
+        data["read_no_row"][name]["rows"] = ["NO-SUCH-ROW"]
+
+    _curated_with(tmp_path, monkeypatch, unknown)
+    with pytest.raises(B.RegisterError, match="unknown row NO-SUCH-ROW"):
+        B.build(ROOT, verify_git=False)
+
+
+def test_every_unread_population_file_has_a_reason() -> None:
+    sources = _register()["sources"]
+    assert sources["not_read"], "the register must still say what was not read"
+    assert all(str(reason).strip() for reason in sources["not_read"].values())
+    assert all(str(entry["statement"]).strip() for entry in sources["read_no_row"].values())
+
+
+def test_every_exact_blocker_has_all_four_parts_and_an_external_owner() -> None:
+    blocked = [r for r in _register()["rows"] if r["status"] == "EXACT_BLOCKED"]
+    assert blocked
+    for row in blocked:
+        for key in ("missing", "owner", "revision", "unblock"):
+            assert len(str(row.get(key, "")).strip()) >= (8 if key == "owner" else 7 if key == "revision" else 10), (
+                row["id"],
+                key,
+            )
+        assert "ECS-S" not in row["owner"], row["id"]
+        assert isinstance(row["decision"], list), row["id"]
+    rows = copy.deepcopy(_register()["rows"])
+    next(r for r in rows if r["status"] == "EXACT_BLOCKED")["revision"] = ""
+    assert any("missing field revision" in p or "revision" in p for p in _problems(rows))
+
+
+def test_f1_and_the_default_allow_row_name_the_same_operator_decision() -> None:
+    rows = {r["id"]: r for r in _register()["rows"]}
+    f1, default_allow = rows["TLXV3-F1"], rows["MRP-DEFAULT-ALLOW"]
+    assert f1["status"] == default_allow["status"] == "EXACT_BLOCKED"
+    assert f1["decision"] == default_allow["decision"] == ["D-4"]
+    assert f1["severity"] == "LOW"
+    assert "MRP-DEFAULT-ALLOW" in f1["missing"]
+    assert f1["note"] == default_allow["note"]

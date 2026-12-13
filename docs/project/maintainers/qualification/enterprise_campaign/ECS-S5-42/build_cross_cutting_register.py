@@ -30,7 +30,7 @@ OUT_MD = HERE / "CROSS_CUTTING_REGISTER.md"
 B_CLOSURE = "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl"
 W4_ACCOUNTING = "ECS-S3-09/W4_ACCOUNTING.jsonl"
 
-INPUT_REVISION = "0233217605daf0c09971eb9e1c7f72ddf5329830"
+INPUT_REVISION = "649c58171533f45b34a75cfd3fe22517024570cd"
 
 STATUSES = ("FIXED", "DISPOSITIONED", "EXACT_BLOCKED", "OPEN_EC")
 DECISIONS = ("D-1", "D-2", "D-3", "D-4", "D-5")
@@ -291,33 +291,72 @@ def curated_rows(data: dict, cache: dict[str, list[str]], w4: dict[str, tuple[in
     return rows
 
 
+READ_NO_ROW_KINDS = ("no_finding", "covered_by_rows", "superseded", "closed_later")
+
+
 def classify_sources(data: dict, rows: list[dict]) -> dict:
     cited = {row["source"]["path"] for row in rows}
     for row in rows:
         cited.update(ref["path"] for ref in row["refs"])
+    row_ids = {row["id"] for row in rows}
     globbed = source_files()
     not_read = data["not_read"]
+    read_no_row = data.get("read_no_row", {})
     problems = []
     for rel in globbed:
-        if rel in cited and rel in not_read:
-            problems.append(f"{rel}: both cited by a row and listed in not_read")
-        if rel not in cited and rel not in not_read:
-            problems.append(f"{rel}: matches the enumeration rule but is neither cited nor listed in not_read")
+        homes = [
+            name
+            for name, hit in (
+                ("cited", rel in cited),
+                ("not_read", rel in not_read),
+                ("read_no_row", rel in read_no_row),
+            )
+            if hit
+        ]
+        if not homes:
+            problems.append(
+                f"{rel}: matches the enumeration rule but is cited by no row and listed in neither read_no_row nor not_read"
+            )
+        elif len(homes) > 1:
+            problems.append(f"{rel}: in more than one of cited, not_read, read_no_row ({', '.join(homes)})")
     for rel, reason in not_read.items():
         if rel not in globbed:
             problems.append(f"{rel}: listed in not_read but not matched by the enumeration rule")
         if not str(reason).strip():
             problems.append(f"{rel}: not_read without a reason")
+    for rel, entry in read_no_row.items():
+        if rel not in globbed:
+            problems.append(f"{rel}: listed in read_no_row but not matched by the enumeration rule")
+        if not isinstance(entry, dict) or not str(entry.get("statement", "")).strip():
+            problems.append(f"{rel}: read_no_row without a statement")
+            continue
+        kind = entry.get("disposition")
+        if kind not in READ_NO_ROW_KINDS:
+            problems.append(f"{rel}: read_no_row disposition {kind!r} is not one of {READ_NO_ROW_KINDS}")
+        linked = entry.get("rows") or []
+        for rid in linked:
+            if rid not in row_ids:
+                problems.append(f"{rel}: read_no_row names the unknown row {rid}")
+        if kind == "covered_by_rows" and not linked:
+            problems.append(f"{rel}: covered_by_rows names no row")
+        records = entry.get("record") or []
+        if kind in ("superseded", "closed_later") and not records:
+            problems.append(f"{rel}: {kind} names no record")
+        for rec in records:
+            if not (EC / rec).is_file():
+                problems.append(f"{rel}: read_no_row record {rec} does not exist")
     if problems:
         raise RegisterError("enumeration rule: " + "; ".join(problems))
     return {
         "rule": "Every .md, .json and .jsonl file directly inside, or one directory level below, "
         + ", ".join(SOURCE_DIRS)
         + " under docs/project/maintainers/qualification/enterprise_campaign/, except directories whose name starts with 'evidence'. "
-        "A file is read when a row cites it; otherwise it must be listed in not_read with a reason.",
+        "Each file is exactly one of: cited by a row (read, with a finding), listed in read_no_row (read, with a statement and a disposition) "
+        "or listed in not_read (not read, with a reason).",
         "directories": list(SOURCE_DIRS),
         "matched": globbed,
         "read": sorted(rel for rel in globbed if rel in cited),
+        "read_no_row": {rel: read_no_row[rel] for rel in sorted(read_no_row)},
         "not_read": {rel: not_read[rel] for rel in sorted(not_read)},
         "also_cited_outside_rule": sorted(rel for rel in cited if rel not in globbed),
     }
