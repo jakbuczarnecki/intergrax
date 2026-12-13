@@ -96,11 +96,22 @@ class OwnerAggregateAccountingAdapter:
         wall_seconds: float = 0.0,
         parallel_work: int = 1,
     ) -> None:
-        """Reconcile through the owner from per-model usages; totals alone cannot be priced.
+        """Reconcile through the owner, from per-model usages when given.
 
-        Without ``usages`` the arm stays unknown and blocks further admission.
+        Without ``usages`` the reported totals are reconciled as the execution owner's own;
+        an unknown total leaves the arm unknown and blocks further admission.
         """
         try:
+            if usages is None:
+                self._owner.reconcile_reported(
+                    _owner_scope(scope),
+                    execution_id,
+                    tokens,
+                    monetary,
+                    wall_seconds=wall_seconds,
+                    parallel_work=parallel_work,
+                )
+                return
             self._owner.reconcile(
                 _owner_scope(scope),
                 execution_id,

@@ -61,10 +61,14 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
 )
 from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
     AdasBudgetRefusal,
+    AdasExperimentLimits,
     AdasExperimentScope,
     is_known_amount,
 )
 from intergrax.runtime.adaptive.agent_design_search.multi_criteria import ArmEvidence, SelectionPolicy
+from intergrax.runtime.adaptive.agent_design_search.owner_accounting_adapter import (
+    OwnerAggregateAccountingAdapter,
+)
 from intergrax.runtime.adaptive.agent_design_search.resource_economics import (
     AdasEconomicReport,
     AdasTaskTrial,
@@ -84,6 +88,10 @@ from intergrax.runtime.adaptive.agent_design_search.static_gate import (
 from intergrax.runtime.adaptive.agent_design_search.strategies import (
     AgentDesignStrategy,
     ExplainingAgentDesignStrategy,
+)
+from intergrax.runtime.execution.budget.aggregate_accounting import (
+    ExecutionAggregateAccounting,
+    StaticPriceSource,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -291,7 +299,10 @@ class AgentDesignSearchController:
         self._selection = selection
         self._trial_history = trial_history
         self._economics = economics
+        # The Execution-owned aggregate accounting is the default source (AHS-XP-02); the SQLite
+        # accounting is only an injected cache of owner records.
         self._accounting = accounting
+        self._owner_default = OwnerAggregateAccountingAdapter(ExecutionAggregateAccounting(StaticPriceSource()))
         self._publication = publication
 
     async def run(self, objective: AgentDesignObjective) -> AgentDesignSearchRun:
@@ -1011,15 +1022,26 @@ class AgentDesignSearchController:
         reason = f"{outcome.failure_reason}; {note}" if outcome.failure_reason else note
         return replace(outcome, succeeded=False, failure_reason=reason)
 
+    def _settings(self, objective: AgentDesignObjective) -> AdasAccountingSettings:
+        """Injected settings, else the owner port opened with the objective's authorized limits."""
+        if self._accounting is not None:
+            return self._accounting
+        limits = AdasExperimentLimits.from_aggregate_limits(objective.aggregate_limits)
+        self._owner_default.open_scope(AdasExperimentScope.from_envelope(objective.envelope), limits)
+        return AdasAccountingSettings(
+            accounting=self._owner_default,
+            # Per-arm bound is the whole authorized allowance, so the admitted run budget is not narrowed.
+            max_tokens_per_execution=max(1, int(limits.token_allowance)),
+            max_monetary_per_execution=limits.monetary_allowance / max(1, limits.max_executions),
+        )
+
     def _reserve(
         self,
         objective: AgentDesignObjective,
         request: AdasRootExecutionRequest,
     ) -> AdasRootExecutionRequest:
         """Charge the upper bound of one arm and cap its run budget to it; raises when refused."""
-        settings = self._accounting
-        if settings is None:
-            return request
+        settings = self._settings(objective)
         admitted: RunBudget = request.admitted_run_budget
         tokens = settings.max_tokens_per_execution
         if admitted.max_total_tokens is not None:
@@ -1040,10 +1062,8 @@ class AgentDesignSearchController:
         outcome: AdasRootExecutionOutcome | None,
     ) -> str | None:
         """Record what the arm consumed (None is unknown); returns the failure type, if any."""
-        settings = self._accounting
-        if settings is None:
-            return None
         try:
+            settings = self._settings(objective)
             settings.accounting.settle(
                 AdasExperimentScope.from_envelope(objective.envelope),
                 _reservation_id(request),

@@ -25,6 +25,9 @@ def _known(value: float | None) -> bool:
     return value is not None and math.isfinite(value) and value >= 0
 
 
+REPORTED_PRICE_REF = "execution-reported"
+
+
 class AccountingRefusal(str, Enum):  # noqa: UP042
     UNAVAILABLE = "aggregate_accounting_unavailable"
     UNKNOWN = "aggregate_accounting_unknown"
@@ -132,7 +135,7 @@ class ConsumptionRecord:
     usages: tuple[ModelUsage, ...]
     wall_seconds: float
     parallel_work: int
-    tokens: int
+    tokens: float
     monetary: float | None
     price_refs: tuple[str, ...]
 
@@ -180,6 +183,17 @@ class AggregateAccountingPort(Protocol):
         scope: AccountingScope,
         execution_id: str,
         usages: tuple[ModelUsage, ...] | None,
+        *,
+        wall_seconds: float = 0.0,
+        parallel_work: int = 1,
+    ) -> ConsumptionRecord | None: ...
+
+    def reconcile_reported(
+        self,
+        scope: AccountingScope,
+        execution_id: str,
+        tokens: float | None,
+        monetary: float | None,
         *,
         wall_seconds: float = 0.0,
         parallel_work: int = 1,
@@ -299,6 +313,48 @@ class ExecutionAggregateAccounting:
             book.records.append(record)
             return record
 
+    def reconcile_reported(
+        self,
+        scope: AccountingScope,
+        execution_id: str,
+        tokens: float | None,
+        monetary: float | None,
+        *,
+        wall_seconds: float = 0.0,
+        parallel_work: int = 1,
+    ) -> ConsumptionRecord | None:
+        """Reconcile an arm from the totals the canonical execution reported (no per-model usages).
+
+        An unknown total leaves the arm unreconciled, which blocks further admission.
+        """
+        if not _known(wall_seconds) or parallel_work < 0:
+            raise AggregateAccountingError("wall time and parallel work must be non-negative")
+        with self._lock:
+            book = self._books.get(scope)
+            reservation = None if book is None else book.reservations.get(execution_id)
+            if book is None or reservation is None:
+                raise AggregateAccountingError("execution was not reserved in this scope")
+            if reservation.reconciled:
+                raise AggregateAccountingError("execution is already reconciled")
+            if not _known(tokens) or not _known(monetary):
+                reservation.unknown = True
+                return None
+            record = ConsumptionRecord(
+                scope=scope,
+                record_id=execution_id,
+                kind=ConsumptionKind.ARM_EXECUTION,
+                usages=(),
+                wall_seconds=wall_seconds,
+                parallel_work=parallel_work,
+                tokens=tokens,
+                monetary=monetary,
+                price_refs=(REPORTED_PRICE_REF,),
+            )
+            reservation.reconciled = True
+            reservation.unknown = False
+            book.records.append(record)
+            return record
+
     def record_model_call(
         self,
         scope: AccountingScope,
@@ -373,7 +429,7 @@ class ExecutionAggregateAccounting:
                 unknown = True
             else:
                 money.append(record.monetary)
-        for execution_id, reservation in book.reservations.items():
+        for reservation in book.reservations.values():
             if reservation.reconciled:
                 continue
             if reservation.unknown:
@@ -394,6 +450,14 @@ def rederive_usage(records: tuple[ConsumptionRecord, ...], prices: PriceSource) 
     parts: list[float] = []
     unknown = False
     for record in records:
+        if not record.usages and record.price_refs == (REPORTED_PRICE_REF,):
+            # An execution-reported record carries the owner's own reported totals.
+            tokens += record.tokens
+            if record.monetary is None:
+                unknown = True
+            else:
+                parts.append(record.monetary)
+            continue
         tokens += sum(u.tokens for u in record.usages)
         monetary, _ = price_usages(record.usages, prices)
         if monetary is None:

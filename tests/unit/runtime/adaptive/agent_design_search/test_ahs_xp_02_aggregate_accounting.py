@@ -135,3 +135,64 @@ def test_scopes_are_isolated() -> None:
     other = AdasExperimentScope("tenant-b", "ws-a", "scope/lab")
     _arm(adapter, "a", ModelUsage("m-arm", 10, 10))
     assert adapter.read_usage(other).tokens is None
+
+
+# --- production path: the controller's default accounting is the owner port ---
+
+from intergrax.runtime.execution.budget.aggregate_accounting import (  # noqa: E402
+    AccountingRefusal,
+    AccountingScope,
+    AggregateAccountingRefused,
+)
+from tests.unit.runtime.adaptive.agent_design_search.test_search_controller import _lab_search  # noqa: E402
+from tests.unit.runtime.adaptive.agent_design_search.test_search_controller_gaps import (  # noqa: E402
+    _RecordingPort,
+)
+
+
+@pytest.mark.asyncio
+async def test_production_controller_accounts_through_owner_port_and_rederives() -> None:
+    port = _RecordingPort()
+    controller, objective, _, _ = _lab_search(port)
+    assert controller._accounting is None  # nothing injected: the owner port is the default
+    result = await controller.run(objective)
+    assert result.status == "completed"
+    owner = controller._owner_default._owner
+    scope = AccountingScope(
+        objective.envelope.tenant_id, objective.envelope.workspace_id, objective.envelope.accepted_scope_ref
+    )
+    records = owner.records(scope)
+    assert len(records) == 2 == len(port.requests)
+    reported = owner.read_usage(scope)
+    assert reported.executions == 2
+    assert owner.rederive(scope) == reported
+    assert reported.tokens == sum(r.tokens for r in records)
+
+
+class _RefusingOwner(ExecutionAggregateAccounting):
+    def reserve(self, scope, execution_id, *, tokens, monetary, now):  # type: ignore[no-untyped-def]
+        raise AggregateAccountingRefused(AccountingRefusal.EXECUTIONS_EXHAUSTED)
+
+
+@pytest.mark.asyncio
+async def test_production_path_fails_closed_when_owner_refuses() -> None:
+    port = _RecordingPort()
+    controller, objective, _, _ = _lab_search(port)
+    controller._owner_default = OwnerAggregateAccountingAdapter(_RefusingOwner(_PRICES))
+    result = await controller.run(objective)
+    assert result.status == "failed"
+    assert "executions_exhausted" in str(result.model_dump(mode="json"))
+    assert port.requests == []  # nothing was dispatched without owner admission
+
+
+@pytest.mark.asyncio
+async def test_owner_settlement_failure_does_not_support_a_success() -> None:
+    class _SettleFails(ExecutionAggregateAccounting):
+        def reconcile_reported(self, *args, **kwargs):  # type: ignore[no-untyped-def]
+            raise RuntimeError("owner down")
+
+    port = _RecordingPort()
+    controller, objective, _, _ = _lab_search(port)
+    controller._owner_default = OwnerAggregateAccountingAdapter(_SettleFails(_PRICES))
+    result = await controller.run(objective)
+    assert result.status == "failed"
