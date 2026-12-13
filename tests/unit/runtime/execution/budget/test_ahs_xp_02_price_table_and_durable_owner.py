@@ -22,6 +22,7 @@ from intergrax.runtime.execution.budget.owner_accounting_factory import (
     ENV_ACCOUNTING_DB,
     ENV_PRICE_TABLE,
     ENV_PRICE_TABLE_DIGEST,
+    PRODUCT_PRICE_TABLE_DIGEST,
     build_owner_accounting,
     build_owner_accounting_from_environment,
 )
@@ -125,3 +126,125 @@ def test_usage_log_records_resolve_by_execution_id_and_unattributed_usage_is_unp
     unattributed = log.begin_call(run_id=other)
     log.end_call(unattributed, input_tokens=1, output_tokens=1)  # model unknown
     assert records.usages_for_execution(execution_id_for_run(other)) is None
+
+
+def _usage_owner() -> tuple[object, str]:
+    log = LLMAdapterUsageLog()
+    run_id = run_id_bound_to_configuration("f" * 64, "nonce")
+    call = log.begin_call(run_id=run_id)
+    call.model = "lab-model-arm"
+    log.end_call(call, input_tokens=30, output_tokens=12)
+    owner = build_owner_accounting(price_table_path=_TABLE, execution_usage_logs=[log])
+    owner.open_scope(_SCOPE, _LIMITS)
+    return owner, execution_id_for_run(run_id)
+
+
+def test_reconcile_from_execution_stores_the_measured_wall_time_and_parallel_work() -> None:
+    owner, execution_id = _usage_owner()
+    owner.reserve(_SCOPE, "arm-1", tokens=1000.0, monetary=1.0, now=_NOW)  # type: ignore[attr-defined]
+    record = owner.reconcile_from_execution(  # type: ignore[attr-defined]
+        _SCOPE, "arm-1", execution_id, 42.0, wall_seconds=1.25, parallel_work=2
+    )
+    assert record is not None and (record.wall_seconds, record.parallel_work) == (1.25, 2)
+    assert owner.aggregate(_SCOPE).peak_parallel_work == 2  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize(("wall", "parallel"), [(None, 1), (1.0, None), (None, None)])
+def test_missing_measurement_leaves_the_arm_unknown_and_blocks(wall: float | None, parallel: int | None) -> None:
+    owner, execution_id = _usage_owner()
+    owner.reserve(_SCOPE, "arm-1", tokens=1000.0, monetary=1.0, now=_NOW)  # type: ignore[attr-defined]
+    assert (
+        owner.reconcile_from_execution(  # type: ignore[attr-defined]
+            _SCOPE, "arm-1", execution_id, 42.0, wall_seconds=wall, parallel_work=parallel
+        )
+        is None
+    )
+    assert owner.records(_SCOPE) == ()  # type: ignore[attr-defined]
+    assert owner.read_usage(_SCOPE).tokens is None  # type: ignore[attr-defined]  # unknown, not zero
+    assert not owner.verify(_SCOPE).ok  # type: ignore[attr-defined]
+    with pytest.raises(Exception, match="unavailable|blocked|unknown|refus"):
+        owner.reserve(_SCOPE, "arm-2", tokens=1.0, monetary=0.0, now=_NOW)  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize(("wall", "parallel"), [(-1.0, 1), (float("nan"), 1), (1.0, 0)])
+def test_invalid_measurement_is_an_error_not_zero(wall: float, parallel: int) -> None:
+    owner, execution_id = _usage_owner()
+    owner.reserve(_SCOPE, "arm-1", tokens=1000.0, monetary=1.0, now=_NOW)  # type: ignore[attr-defined]
+    with pytest.raises(Exception, match="non-negative|at least"):
+        owner.reconcile_from_execution(  # type: ignore[attr-defined]
+            _SCOPE, "arm-1", execution_id, 42.0, wall_seconds=wall, parallel_work=parallel
+        )
+
+
+_PRODUCT = Path(__file__).resolve().parents[5] / "configs" / "pricing" / "model_price_table.json"
+
+
+def test_product_table_is_pinned_and_every_entry_is_verified_or_unpriced() -> None:
+    source = load_price_table(_PRODUCT, expected_digest=PRODUCT_PRICE_TABLE_DIGEST)
+    document = json.loads(_PRODUCT.read_text(encoding="utf-8"))
+    assert document["schema_version"] == 2 and document["digest"] == PRODUCT_PRICE_TABLE_DIGEST
+    for model_id, entry in document["models"].items():
+        if entry["input_per_1k"] is None:
+            assert source.price_for(model_id) is None
+            assert entry["source_url"] is None and entry["retrieved_on"] is None
+        else:
+            assert entry["source_url"].startswith("https://") and entry["retrieved_on"]
+    assert {"gpt-5-mini", "claude-3-5-sonnet-latest", "gemini-2.5-flash"} <= set(document["models"])
+
+
+def test_production_default_uses_the_product_table_and_blocks_unpriced_models() -> None:
+    owner = build_owner_accounting_from_environment(environ={})
+    prices = owner._prices  # type: ignore[attr-defined]
+    assert prices.digest == PRODUCT_PRICE_TABLE_DIGEST
+    assert prices.price_for("gpt-5-mini") is None  # unpriced: no verified price, so not measurable
+    with pytest.raises(PriceTableError, match="pinned"):
+        build_owner_accounting_from_environment(environ={ENV_PRICE_TABLE_DIGEST: "0" * 64})
+
+
+def _sourced(tmp_path: Path, models: dict[str, object]) -> Path:
+    path = tmp_path / "t.json"
+    path.write_text(
+        json.dumps(
+            {
+                "schema_version": 2,
+                "price_ref": "T-v1",
+                "models": models,
+                "digest": price_table_digest("T-v1", models, 2),
+            }
+        ),
+        encoding="utf-8",
+    )
+    return path
+
+
+def _entry(**changes: object) -> dict[str, object]:
+    entry: dict[str, object] = {
+        "providers": ["p"],
+        "source_url": "https://vendor.example/pricing",
+        "retrieved_on": "2026-12-01",
+        "input_per_1k": 0.5,
+        "output_per_1k": 1.5,
+    }
+    entry.update(changes)
+    return entry
+
+
+def test_sourced_schema_requires_source_and_date_for_priced_entries(tmp_path: Path) -> None:
+    ok = load_price_table(
+        _sourced(
+            tmp_path,
+            {"m": _entry(), "u": _entry(source_url=None, retrieved_on=None, input_per_1k=None, output_per_1k=None)},
+        )
+    )
+    assert ok.price_for("m") is not None and ok.price_for("u") is None
+    for bad in (
+        _entry(source_url=None),
+        _entry(source_url="http://vendor.example"),
+        _entry(retrieved_on="yesterday"),
+        _entry(retrieved_on=None),
+        _entry(output_per_1k=None),
+        _entry(source_url=None, retrieved_on=None, input_per_1k=None, output_per_1k=None, providers=[]),
+        _entry(input_per_1k=None, output_per_1k=None),  # unpriced must not claim a source
+    ):
+        with pytest.raises(PriceTableError):
+            load_price_table(_sourced(tmp_path, {"m": bad}))

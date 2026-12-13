@@ -6,6 +6,9 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import math
+import threading
+import time
 import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
@@ -106,6 +109,51 @@ _LOGGER = logging.getLogger(__name__)
 
 # One search runs the baseline and one candidate; each reserves an equal share of the token allowance.
 _ARMS_PER_SEARCH = 2
+
+
+@dataclass(frozen=True, slots=True)
+class ArmMeasurement:
+    """Wall time and parallel work measured around one arm dispatch; ``None`` is not measurable."""
+
+    wall_seconds: float | None
+    parallel_work: int | None
+
+
+class _ArmMeter:
+    """Measures each arm's wall clock and the peak number of arms in flight while it ran."""
+
+    def __init__(self, clock: Callable[[], float] = time.perf_counter) -> None:
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._peaks: dict[int, int] = {}
+        self._next = 0
+
+    def start(self) -> tuple[int, float | None]:
+        try:
+            started: float | None = float(self._clock())
+        except Exception:
+            started = None
+        with self._lock:
+            token = self._next
+            self._next += 1
+            self._peaks[token] = 0
+            active = len(self._peaks)
+            for key in self._peaks:
+                self._peaks[key] = max(self._peaks[key], active)
+        return token, started
+
+    def finish(self, token: int, started: float | None) -> ArmMeasurement:
+        try:
+            ended: float | None = float(self._clock())
+        except Exception:
+            ended = None
+        with self._lock:
+            peak = self._peaks.pop(token, 0)
+        wall: float | None = None
+        if started is not None and ended is not None and math.isfinite(ended - started) and ended >= started:
+            wall = ended - started
+        return ArmMeasurement(wall, peak if peak >= 1 else None)
+
 
 _RULES_NAMED_IN_DETAIL = frozenset({"scope_mismatch", "baseline_dispatch_mismatch"})
 
@@ -342,6 +390,7 @@ class AgentDesignSearchController:
             owner_accounting if owner_accounting is not None else build_owner_accounting_from_environment()
         )
         self._publication = publication
+        self._arm_meter = _ArmMeter()
 
     async def run(self, objective: AgentDesignObjective) -> AgentDesignSearchRun:
         arms: list[AdasTaskTrial] = []
@@ -1074,14 +1123,16 @@ class AgentDesignSearchController:
         request: AdasRootExecutionRequest,
     ) -> AdasRootExecutionOutcome:
         """Run one arm and keep its cost trace, also when the dispatch is cancelled."""
+        token, started = self._arm_meter.start()
         try:
             outcome = await self._run_arm(request)
         except BaseException:
             arms.append(self._task_trial(objective, request.search_run_id, request.label, None))
-            self._settle(objective, request, None)
+            self._settle(objective, request, None, self._arm_meter.finish(token, started))
             raise
+        measurement = self._arm_meter.finish(token, started)
         arms.append(self._task_trial(objective, request.search_run_id, request.label, outcome))
-        settle_error = self._settle(objective, request, outcome)
+        settle_error = self._settle(objective, request, outcome, measurement)
         if settle_error is None:
             return outcome
         # An arm the durable accounting did not take cannot support a success.
@@ -1135,8 +1186,13 @@ class AgentDesignSearchController:
         objective: AgentDesignObjective,
         request: AdasRootExecutionRequest,
         outcome: AdasRootExecutionOutcome | None,
+        measurement: ArmMeasurement,
     ) -> str | None:
-        """Record what the arm consumed (None is unknown); returns the failure type, if any."""
+        """Record what the arm consumed (None is unknown); returns the failure type, if any.
+
+        On the owner path the measured wall time and parallel work are passed as measured; a
+        missing measurement reaches the owner as ``None`` and leaves the arm unknown.
+        """
         try:
             settings = self._settings(objective)
             scope = AdasExperimentScope.from_envelope(objective.envelope)
@@ -1147,6 +1203,8 @@ class AgentDesignSearchController:
                     _reservation_id(request),
                     outcome.execution_id,
                     reported_tokens=outcome.tokens_consumed,
+                    wall_seconds=measurement.wall_seconds,
+                    parallel_work=measurement.parallel_work,
                 )
                 return None
             settings.accounting.settle(

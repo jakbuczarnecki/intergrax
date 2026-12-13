@@ -274,8 +274,8 @@ class AggregateAccountingPort(Protocol):
         execution_id: str,
         reported_tokens: float | None,
         *,
-        wall_seconds: float = 0.0,
-        parallel_work: int = 1,
+        wall_seconds: float | None,
+        parallel_work: int | None,
     ) -> ConsumptionRecord | None: ...
 
     def read_usage(self, scope: AccountingScope) -> AggregateUsage: ...
@@ -518,23 +518,30 @@ class ExecutionAggregateAccounting:
         execution_id: str,
         reported_tokens: float | None,
         *,
-        wall_seconds: float = 0.0,
-        parallel_work: int = 1,
+        wall_seconds: float | None,
+        parallel_work: int | None,
     ) -> ConsumptionRecord | None:
         """Reconcile an arm from the canonical execution records of ``execution_id``.
 
         Tokens and cost come from the execution's per-model usage and the price source, never from
         the totals the execution reported. The reported token total is only a cross-check: when it
         differs from the canonical usage, or the usage is unattributable or unpriced, the arm stays
-        unknown and blocks further admission.
+        unknown and blocks further admission. The measured wall time and parallel work are required
+        arguments: ``None`` is a measurement that was not taken, never zero, and leaves the arm
+        unknown (fail closed). A negative or non-finite value is an error.
         """
-        if not _known(wall_seconds) or parallel_work < 0:
+        if wall_seconds is not None and not _known(wall_seconds):
             raise AggregateAccountingError("wall time and parallel work must be non-negative")
+        if parallel_work is not None and parallel_work < 1:
+            raise AggregateAccountingError("measured parallel work counts at least the arm itself")
         if not execution_id.strip():
             raise AggregateAccountingError("execution_id is required")
         usages = self._execution_records.usages_for_execution(execution_id)
         with self._lock:
             self._open_reservation(scope, reservation_id)
+            if wall_seconds is None or parallel_work is None:
+                self._leave_unknown(scope, reservation_id)
+                return None
             if usages is None or not _known(reported_tokens) or sum(u.tokens for u in usages) != reported_tokens:
                 self._leave_unknown(scope, reservation_id)
                 return None

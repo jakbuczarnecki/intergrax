@@ -21,7 +21,6 @@ from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.responses.response_schema import (
     RuntimeAnswer,
     RuntimeRequest,
-    RuntimeStats,
 )
 
 if TYPE_CHECKING:
@@ -37,8 +36,8 @@ def apply_host_tool_invoker_to_runtime_context(
         resolve_declarative_tool_invoker_from_metadata,
     )
     from intergrax.runtime.nexus.agents.catalog_declarative_invoker import (
-        CatalogDeclarativeToolInvoker,
         CatalogHostDeclarativeToolInvoker,
+        CatalogHostPolicyBundleCarrier,
     )
     from intergrax.runtime.nexus.tools.catalog_dispatch import resolve_tool_registry
 
@@ -57,7 +56,7 @@ def apply_host_tool_invoker_to_runtime_context(
     runtime_context.config.tool_invoker = tool_invoker
     # The host invoker carries the policy bundle only when its builder composed the side-effect port;
     # None stays None (fail closed) and a bundle the config already has is never overwritten.
-    if isinstance(invoker, CatalogDeclarativeToolInvoker):
+    if isinstance(invoker, CatalogHostPolicyBundleCarrier):
         if invoker.policy_bundle is not None and runtime_context.config.policy_bundle is None:
             runtime_context.config.policy_bundle = invoker.policy_bundle
     runtime_context.tool_invoker_close_on_context_close = False
@@ -300,7 +299,6 @@ async def execute_cognitive_step_via_acp(
     exec_ctx.metadata["runtime_answer"] = RuntimeAnswer(
         run_id=exec_ctx.run_id,
         answer=step_output.summary,
-        stats=RuntimeStats(total_tokens=0, duration_ms=0, extra={"cost": 0.0}),
     )
     return step_output
 

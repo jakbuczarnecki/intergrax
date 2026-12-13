@@ -30,6 +30,7 @@ from intergrax.runtime.task.root_execution_port import (
     RootExecutionSandboxError,
     create_production_root_execution_port,
     effective_configuration_digest,
+    is_production_root_execution_port,
     register_production_runner_factory,
 )
 from intergrax.runtime.task.task import Task, TaskResult
@@ -42,6 +43,7 @@ from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
 )
 from intergrax.runtime.task.task_state import TaskState
 from intergrax.runtime.task.unified_task_runner import UnifiedTaskRunner
+from tests.unit.runtime.adaptive.agent_design_search.root_port_seam import accept_seam_ports, seam_root_execution_port
 
 
 class _HostBelowRunner:
@@ -114,8 +116,7 @@ class _Factory:
 
 
 def _port(host: _HostBelowRunner, *, applies: bool = True) -> CanonicalRootExecutionPort:
-    factory = register_production_runner_factory(_Factory(host, applies=applies))
-    return create_production_root_execution_port(factory)
+    return seam_root_execution_port(_Factory(host, applies=applies))
 
 
 def _adas_request(strategy: MergeStrategy, label: str, parallel: int | None = None) -> AdasRootExecutionRequest:
@@ -195,6 +196,21 @@ async def test_unsupported_configuration_field_is_refused_without_dispatch() -> 
     # A factory declaring no supported fields refuses every configuration field.
     bare = CanonicalRootExecutionPort(lambda budget, configuration: _RecordingRunner(host, budget, configuration))
     assert (await bare.execute(_root_request())).failure_reason == "configuration_unsupported:k"
+
+
+@pytest.fixture(autouse=True)
+def _seam(monkeypatch: pytest.MonkeyPatch) -> None:
+    accept_seam_ports(monkeypatch)
+
+
+def test_foreign_factory_registration_is_refused_and_never_yields_a_production_port() -> None:
+    host = _HostBelowRunner()
+    foreign = _Factory(host)
+    with pytest.raises(PermissionError):
+        register_production_runner_factory(foreign)
+    with pytest.raises(TypeError):
+        create_production_root_execution_port(foreign)
+    assert not is_production_root_execution_port(_port(host))  # the test seam is never production
 
 
 def test_production_guard_accepts_only_owner_minted_ports() -> None:
