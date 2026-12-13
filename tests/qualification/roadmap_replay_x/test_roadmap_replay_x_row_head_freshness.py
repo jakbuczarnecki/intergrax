@@ -46,6 +46,10 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
     {
         "intergrax/distributed/providers/redis_idempotency_store.py",
+        # AFS-W2-08-P57 bundle-less policy decision reconstruction (no replay row; owner AFS-W2-08-P53).
+        "intergrax/contracts/execution_reconstruction_policy_provenance.py",
+        "intergrax/runtime/observability/reconstruction/bundleless_policy_decisions.py",
+        "intergrax/runtime/observability/reconstruction/policy_provenance_projection.py",
         "intergrax/runtime/adaptive/agent_design_search/experiment_budget.py",
         # AFS-W2-08-P49 test-composition fixes (no replay row; ledger rows are settled by their owner).
         "applications/legal_application/tests/legal_ac3_projection.py",
