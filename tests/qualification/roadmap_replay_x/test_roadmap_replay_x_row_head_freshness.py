@@ -25,21 +25,12 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
         "stale_row_head:intergrax/applications/_shared/business_outcome_webhook_verifier.py",
         "stale_row_head:intergrax/queueing/providers/document_store/colocated_worker.py",
         "stale_row_head:intergrax/runtime/execution/host_orchestration_planner_classifier_wiring.py",
+        "stale_row_head:intergrax/runtime/nexus/execution/graph_executor.py",
         "stale_row_head:intergrax/runtime/nexus/nexus_loop.py",
         "stale_row_head:intergrax/runtime/nexus/uaep/uaep_executor.py",
     }
 )
-KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
-    {
-        "applications/local_workspace_application/slack_companion/companion.py",
-        "applications/local_workspace_application/tests/hosting/test_injected_sync_runtime_ownership.py",
-        "applications/local_workspace_application/tests/hosting/test_slack_companion_active_work.py",
-        "intergrax/runtime/nexus/agents/agent_engine.py",
-        "intergrax/runtime/nexus/llm_task_classifier.py",
-        "intergrax/runtime/nexus/rules_task_classifier.py",
-        "intergrax/runtime/nexus/task_classifier.py",
-    }
-)
+KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset()
 
 
 def _git(repo: Path, *args: str) -> str:

@@ -31,6 +31,12 @@ AFS_W2_08_P27_PROD_DELTA_BATCHES: Final[tuple[tuple[str, ...], ...]] = (
         _EV_RACE,
     ),
     (
+        "intergrax/experiments/store.py",
+        "intergrax/runtime/long_running/store.py",
+        _STORE_DISPOSITION,
+        _EV_RACE,
+    ),
+    (
         "intergrax/utils/sqlite_schema_migration.py",
         "AFS-W2-08-P27 #1755: new locked_schema_migration context manager; it runs its body in one BEGIN IMMEDIATE "
         "transaction on the caller's connection (commit on return, rollback on error, connection stays open)",
