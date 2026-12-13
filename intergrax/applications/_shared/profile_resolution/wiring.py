@@ -55,11 +55,7 @@ def resolve_effective_profile_persistence_wiring(
     active_store: ActiveEffectiveProfileRevisionStore | None = None,
 ) -> EffectiveProfilePersistenceWiring:
     """Resolve revision/pinning/active stores from explicit adapters or platform primitives."""
-    if (
-        revision_store is not None
-        and pinning_store is not None
-        and active_store is not None
-    ):
+    if revision_store is not None and pinning_store is not None and active_store is not None:
         resolved_revision_store = revision_store
         resolved_pinning_store = pinning_store
         resolved_active_store = active_store
@@ -88,6 +84,10 @@ def resolve_effective_profile_persistence_wiring(
         resolved_pinning_store = pinning_store or InMemoryEffectiveProfileExecutionPinningStore()
         resolved_active_store = active_store or InMemoryActiveEffectiveProfileRevisionStore()
 
+    # The active revision pointer is deliberately not durability-gated: no contract requires it
+    # (it may be persisted through persist_hook), and pinned executions keep their own revision.
+    # Only the revision and pinning authorities are guarded; a KV-backed active store still
+    # reports durability from its real backend.
     validate_effective_profile_pinning_durability_for_composition(
         production_mode=production_mode,
         revision_store=resolved_revision_store,

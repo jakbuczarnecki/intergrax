@@ -59,6 +59,7 @@ from intergrax.runtime.task.task import TaskResult, TaskState
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )
+from testing_support.uca6c_process_restart_durable_document_store import ProcessRestartQualificationDocumentStore
 from tests.unit.applications.scenario_runtime_test_support import stub_strict_scenario_backends
 
 from echo.echo_agent import EchoAgent
@@ -302,7 +303,7 @@ def _build_strict_composition(
         manifest=_scenario_manifest("scenario_strict_manifest"),
         runtime_events_db_path=tmp_path / "events.db",
         trace_db_path=tmp_path / "trace.db",
-        document_store=InMemoryDocumentStore(),
+        document_store=ProcessRestartQualificationDocumentStore(),
         use_in_memory_trace=True,
         **kwargs,
     )
