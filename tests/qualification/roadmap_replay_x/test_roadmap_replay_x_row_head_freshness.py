@@ -17,56 +17,11 @@ from tests.qualification.roadmap_replay_x._prod_delta_disposition import ProdDel
 
 _PATH = "intergrax/runtime/mod.py"
 
-# Violations the gate reports today at this revision: paths changed after the rows were measured (AFS-W3-23,
-# PRs 1780 and 1781 and later PRs). Item ECS-X-PRODV-R5 closes the rest. The gate is exact: a new violation,
-# or one repaired without removing its entry, turns the test red.
-KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
-    {
-        "stale_row_head:applications/governed_contractor_application/host/factory.py",
-        "stale_row_head:applications/research_application/host/factory.py",
-        "stale_row_head:intergrax/applications/_shared/environment_wiring.py",
-        "stale_row_head:intergrax/applications/contracts/environment_profile/presets.py",
-        "stale_row_head:intergrax/applications/contracts/environment_profile/sub_profiles.py",
-        "stale_row_head:intergrax/runtime/execution/host_orchestration_planner_classifier_wiring.py",
-        "stale_row_head:intergrax/runtime/nexus/agents/agent_engine.py",
-        "stale_row_head:intergrax/runtime/nexus/execution/graph_executor.py",
-        "stale_row_head:intergrax/runtime/nexus/nexus_loop.py",
-        "stale_row_head:intergrax/runtime/nexus/posture_contract.py",
-        "stale_row_head:intergrax/runtime/nexus/tools/invoker.py",
-        "stale_row_head:intergrax/runtime/nexus/uaep/uaep_executor.py",
-    }
-)
-KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
-    {
-        "intergrax/applications/_shared/business_agent_deploy_wiring.py",
-        "intergrax/applications/contracts/business_agent_deployment.py",
-        "intergrax/applications/_shared/unconsumed_profile_value_admission.py",
-        "applications/governed_contractor_application/.env.example",
-        "applications/lab_application/host/main.py",
-        "intergrax/applications/_shared/development_serving_guard.py",
-        "intergrax/applications/harness/app.py",
-        "intergrax/applications/_shared/unwired_queue_worker_refusal.py",
-        "intergrax/runtime/adaptive/adaptation_executor.py",
-        "intergrax/runtime/adaptive/promotion_authority.py",
-        "intergrax/runtime/sandbox/unconfigured_manager.py",
-        "intergrax/memory/contracts/trusted_experience.py",
-        "intergrax/memory/stores/sqlite_trusted_experience_store.py",
-        "intergrax/memory/trusted_experience_service.py",
-        "intergrax/runtime/adaptive/agent_design_search/canonical_execution_adapter.py",
-        "intergrax/runtime/adaptive/agent_design_search/experience_port_adapter.py",
-        "intergrax/runtime/adaptive/agent_design_search/experience_strategy.py",
-        "intergrax/runtime/adaptive/agent_design_search/owner_accounting_adapter.py",
-        "intergrax/runtime/adaptive/agent_design_search/promotion_evidence.py",
-        "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
-        "intergrax/runtime/adaptive/agent_design_search/sqlite_experience_store.py",
-        "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
-        "intergrax/runtime/adaptive/profile_promotion.py",
-        "intergrax/runtime/execution/budget/aggregate_accounting.py",
-        "intergrax/runtime/execution/child.py",
-        "intergrax/runtime/execution/deadline_authority/projection.py",
-        "intergrax/runtime/task/root_execution_port.py",
-    }
-)
+# ECS-S2-01-RP5 wrote a path-exact row (head 65338a36b) for every stale row head and every unrowed production path
+# found at that fixed base, so both temporary exemption sets are empty. The gate stays exact: any new stale head or
+# unrowed path, at this or a later revision, turns the real-ledger test red until a row is written for it.
+KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset()
+KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset()
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -184,3 +139,26 @@ def test_real_ledger_without_the_rp4_rows_is_red_for_exactly_their_paths() -> No
     latest = fresh.latest_change_commits(repo_root)
     missing = frozenset(fresh.rows_missing_for_changed_paths(repo_root, rows, latest))
     assert missing == rp4_paths | KNOWN_PENDING_RP4_UNROWED_PATHS
+
+
+def test_real_ledger_without_the_rp5_rows_is_red_for_exactly_their_paths() -> None:
+    """Seeded negative on the real repository: dropping the RP5 rows brings back exactly the 53 paths they cover,
+    22 as stale row heads (an older row exists) and 31 as unrowed paths."""
+    from tests.qualification.roadmap_replay_x._ecs_s2_01_rp5_prod_delta import (
+        ECS_S2_01_RP5_PROD_DELTA_BATCHES,
+        ECS_S2_01_RP5_QUALIFICATION_HEAD,
+    )
+    from tests.qualification.roadmap_replay_x._prod_delta_disposition import REPLAY_X_L2_SCOPED_PROD_DELTA
+
+    repo_root = Path(__file__).resolve().parents[3]
+    rp5_paths = {path for path, _, _ in ECS_S2_01_RP5_PROD_DELTA_BATCHES}
+    assert len(ECS_S2_01_RP5_PROD_DELTA_BATCHES) == len(rp5_paths) == 53
+    rows = tuple(
+        r for r in REPLAY_X_L2_SCOPED_PROD_DELTA if r.qualification_head_sha != ECS_S2_01_RP5_QUALIFICATION_HEAD
+    )
+    latest = fresh.latest_change_commits(repo_root)
+    stale = frozenset(v.split(":", 1)[1] for v in fresh.row_head_freshness_violations(repo_root, rows, latest))
+    unrowed = frozenset(fresh.rows_missing_for_changed_paths(repo_root, rows, latest))
+    assert stale | unrowed == rp5_paths, sorted((stale | unrowed) ^ rp5_paths)
+    assert not stale & unrowed
+    assert (len(stale), len(unrowed)) == (22, 31)
