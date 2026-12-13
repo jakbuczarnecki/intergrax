@@ -30,6 +30,7 @@ from intergrax.runtime.architecture.adaptive_governance import (
     AdaptiveLoopKind,
     AdaptiveLoopProposal,
 )
+from tests.unit.runtime.adaptive.promotion_support import EVIDENCE, LEDGER
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
@@ -57,24 +58,28 @@ def _package(
         requires_human_approval=human,
         cooldown_seconds=3600,
     )
-    return AdaptationProposalPackage(
-        proposal_id=_P,
-        candidate=AdaptationProposalCandidate(
-            loop_id=envelope.loop_id,
-            source_engine="e",
-            proposal=AdaptiveLoopProposal(
-                envelope=envelope,
-                proposed_change_summary="s",
-                human_approver_id="h" if human else None,
+    return LEDGER.register(
+        AdaptationProposalPackage(
+            proposal_id=_P,
+            candidate=AdaptationProposalCandidate(
+                loop_id=envelope.loop_id,
+                source_engine="e",
+                proposal=AdaptiveLoopProposal(
+                    envelope=envelope,
+                    proposed_change_summary="s",
+                    human_approver_id="h" if human else None,
+                ),
+                profile_draft=ProfileVersionDraft(
+                    version_id=version_id,
+                    artifact_type=artifact_type,
+                    artifact_payload={"a": 1},
+                ),
             ),
-            profile_draft=ProfileVersionDraft(
-                version_id=version_id,
-                artifact_type=artifact_type,
-                artifact_payload={"a": 1},
-            ),
-        ),
-        envelope_gate=AdaptiveLoopGateResult(loop_id=envelope.loop_id, passed=envelope_passed),
-        passed_all_gates=passed_all_gates,
+            envelope_gate=AdaptiveLoopGateResult(loop_id=envelope.loop_id, passed=envelope_passed),
+            passed_all_gates=passed_all_gates,
+            capability_gate_passed=True,
+            golden_scenario_gate_passed=True,
+        )
     )
 
 
@@ -83,6 +88,8 @@ def _build(*, with_approval_store: bool = True):
     pointers = InMemoryProfileActivePointerStore()
     approvals = InMemoryPolicyLearningApprovalStore() if with_approval_store else None
     executor = AdaptationExecutor(
+        issued_ledger=LEDGER,
+        evidence_store=EVIDENCE,
         profile_store=store,
         pointer_store=pointers,
         lifecycle_manager=ProfileVersionLifecycleManager(store),
@@ -159,12 +166,13 @@ def test_decision_is_bound_to_exact_version_tenant_task_and_package() -> None:
     executor.shadow(other, tenant_id=_T, task_class=_TC)
     with pytest.raises(ValueError, match="mismatch|does not match"):
         _apply(executor, other, version_id="draft-v2", decision=decision)
+    LEDGER.register(package)
     with pytest.raises(ValueError, match="tenant mismatch"):
         _apply(executor, package, tenant_id="tenant_b", decision=decision)
     with pytest.raises(ValueError, match="task_class mismatch"):
         _apply(executor, package, task_class="echo.other", decision=decision)
     tampered = package.model_copy(update={"gate_reasons": ["changed after decision"]})
-    with pytest.raises(ValueError, match="does not match the proposal package"):
+    with pytest.raises(ValueError, match="does not match the proposal package|differs from the package issued"):
         _apply(executor, tampered, decision=decision)
     _assert_untouched(store, pointers)
 

@@ -8,14 +8,17 @@ needs; it is issued by AHI-owned code and re-verified at mutation time.
 ADAS-facing port (consumed by AHS-W6-01, not implemented here):
 ``AdaptationExecutor.decide_promotion(...)`` returns a ``PromotionDecision`` or raises; the
 caller passes it back to ``AdaptationExecutor.apply(..., decision=...)``. A caller cannot
-construct authority: ``passed_all_gates`` on a package is cross-checked against the gate
-results, a package changed after the decision is refused (digest), and a human decision
-that is required but not recorded (or has no approval store) fails closed.
+construct authority: the envelope gate is re-evaluated, ``passed_all_gates`` is cross-checked
+against the gate results (the gate flags default to not passed), and the package must equal the
+package AHI itself issued and recorded (``IssuedPackageLedger``), so a self-built consistent
+package is refused. A package changed after the decision is refused (digest), and a human
+decision that is required but not recorded (or has no approval store) fails closed.
 """
 
 from __future__ import annotations
 
 import hashlib
+from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict
 
@@ -25,7 +28,49 @@ from intergrax.runtime.adaptive.policy_learning_approval import (
     PolicyLearningApprovalRequiredError,
     PolicyLearningApprovalStore,
 )
-from intergrax.runtime.architecture.adaptive_governance import AdaptiveLoopKind
+from intergrax.runtime.adaptive.proposal_store import ProposalStore
+from intergrax.runtime.architecture.adaptive_governance import AdaptiveLoopKind, evaluate_bounded_adaptive_loop
+
+_LEDGER_SCAN_LIMIT = 1_000_000
+
+
+class IssuedPackageLedger(Protocol):
+    """AHI-owned record of the packages the governance pipeline issued."""
+
+    def get_issued(self, proposal_id: str, *, tenant_id: str) -> AdaptationProposalPackage | None: ...
+
+
+class ProposalStoreIssuedLedger:
+    """Ledger view over the proposal run store the adaptation engine appends to."""
+
+    def __init__(self, proposal_store: ProposalStore) -> None:
+        self._store = proposal_store
+
+    def get_issued(self, proposal_id: str, *, tenant_id: str) -> AdaptationProposalPackage | None:
+        found: AdaptationProposalPackage | None = None
+        for run in self._store.list_runs(tenant_id=tenant_id, limit=_LEDGER_SCAN_LIMIT):
+            for package in run.packages:
+                if package.proposal_id == proposal_id:
+                    found = package
+        return found
+
+
+def require_issued_package(
+    package: AdaptationProposalPackage,
+    *,
+    tenant_id: str,
+    ledger: IssuedPackageLedger | None,
+) -> None:
+    """Refuse a package that AHI did not issue (or that differs from the issued one)."""
+    if ledger is None:
+        raise ValueError("Cannot verify proposal gates: no issued-package ledger is configured")
+    issued = ledger.get_issued(package.proposal_id, tenant_id=tenant_id)
+    if issued is None:
+        raise ValueError(f"Proposal '{package.proposal_id}' was not issued by the governance pipeline")
+    if package_digest(issued) != package_digest(package):
+        raise ValueError(f"Proposal '{package.proposal_id}' differs from the package issued by governance")
+    if not gates_actually_passed(issued):
+        raise ValueError("Cannot apply a proposal that failed governance gates")
 
 
 class PromotionDecision(BaseModel):
@@ -49,8 +94,14 @@ def package_digest(package: AdaptationProposalPackage) -> str:
 
 
 def gates_actually_passed(package: AdaptationProposalPackage) -> bool:
-    """Recompute the gate verdict from the gate results; the stored flag alone is never trusted."""
-    recomputed = package.envelope_gate.passed and package.capability_gate_passed and package.golden_scenario_gate_passed
+    """Recompute the gate verdict; the envelope gate is re-evaluated, the stored flag alone is never trusted."""
+    envelope_passed = evaluate_bounded_adaptive_loop(package.candidate.proposal).passed
+    recomputed = (
+        envelope_passed
+        and package.envelope_gate.passed
+        and package.capability_gate_passed
+        and package.golden_scenario_gate_passed
+    )
     return bool(package.passed_all_gates and recomputed)
 
 
