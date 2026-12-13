@@ -28,10 +28,6 @@ from intergrax.runtime.execution.budget.aggregate_accounting import (
     ModelUsage,
 )
 from intergrax.runtime.execution.budget.owner_accounting_factory import build_owner_accounting
-from intergrax.runtime.task.root_execution_port import (
-    create_production_root_execution_port,
-    register_production_runner_factory,
-)
 from intergrax.runtime.task.task import Task, TaskResult
 from intergrax.runtime.task.task_contract import TaskExecutionMetrics, TaskIsolationSummary, TaskResultSummary
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
@@ -40,6 +36,7 @@ from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
 from intergrax.runtime.task.task_state import TaskState
 from intergrax.runtime.task.unified_task_runner import UnifiedTaskRunner
 from tests.unit.runtime.adaptive.agent_design_search.lab_eval import lab_admission, lab_evaluator
+from tests.unit.runtime.adaptive.agent_design_search.root_port_seam import accept_seam_ports, seam_root_execution_port
 from tests.unit.runtime.adaptive.agent_design_search.test_search_controller import (
     AdasLabBudgetLedger,
     AppendRecordingArchive,
@@ -68,9 +65,13 @@ class _Factory:
         return _AppliedRunner(self._host, configuration)
 
 
+@pytest.fixture(autouse=True)
+def _seam(monkeypatch: pytest.MonkeyPatch) -> None:
+    accept_seam_ports(monkeypatch)
+
+
 def _port(host: object):  # noqa: ANN202
-    factory = register_production_runner_factory(_Factory(host))
-    return create_production_root_execution_port(factory)  # type: ignore[arg-type]
+    return seam_root_execution_port(_Factory(host))  # type: ignore[arg-type]
 
 
 class _UsageHost:

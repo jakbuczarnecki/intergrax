@@ -62,3 +62,10 @@ All four are green or closed. No reserved decision was needed. The Execution own
 | `max_parallel_nodes` | `NexusLoop(max_parallel_nodes=...)` | `GraphExecutor` parallelism limit |
 
 `supported_configuration_fields` lists exactly these two. The runner's `applied_configuration` is read back from the built engine (composer strategy, graph executor limit), not copied from the request. Any other field is refused before dispatch. Test: `tests/integration/runtime/adaptive/agent_design_search/test_default_production_composition.py` (baseline and candidate end to end through the registered factory, applied fields observable, unsupported field refused).
+
+
+## Independent re-verification findings fixed (AHS-XP-01 follow-up)
+
+1. **Closed production registration (MEDIUM).** `register_production_runner_factory` now refuses every caller except the Execution-owned production composition (`PRODUCTION_REGISTRATION_OWNER_MODULE`, checked against the caller's module); a foreign registration raises `PermissionError`, and `create_production_root_execution_port` still refuses an unregistered factory (`TypeError`). Tests no longer register factories: the explicit test seam is `tests/unit/runtime/adaptive/agent_design_search/root_port_seam.py`, which builds a plain `CanonicalRootExecutionPort` that never counts as production (`is_production_root_execution_port` stays False) and widens only the adapter guard, only for ports it built. Negative test: `test_foreign_factory_registration_is_refused_and_never_yields_a_production_port`.
+2. **Type check (LOW).** The `assert isinstance(loop, NexusLoop)` in `NexusRootRunnerFactory` is a real `TypeError` raise, so it holds under `python -O`.
+3. **Public attestation reads (LOW).** The attestation no longer reads private engine attributes. Small read-only accessors were added, behavior unchanged: `NexusLoop.final_response_merge_strategy`, `FinalResponseComposer.merge_strategy`, `GraphExecutor.max_parallel_nodes`. `test_the_engine_is_built_with_the_requested_fields` fails if the attestation drifts from these accessors.

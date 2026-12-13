@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sys
 import weakref
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -173,8 +174,19 @@ _PRODUCTION_RUNNER_FACTORIES: weakref.WeakSet[Any] = weakref.WeakSet()
 _PRODUCTION_PORTS: weakref.WeakSet[Any] = weakref.WeakSet()
 
 
+# Only this module may register a production factory (the Execution-owned production composition).
+PRODUCTION_REGISTRATION_OWNER_MODULE = "intergrax.runtime.execution.root_execution_production_composition"
+
+
 def register_production_runner_factory(factory: Any) -> Any:
-    """Owner-side marker: declare a runner factory as the owner's production factory."""
+    """Owner-side marker: declare a runner factory as the owner's production factory.
+
+    Closed registration: the caller must be the Execution-owned production composition; any
+    other caller is refused. Tests build a plain ``CanonicalRootExecutionPort`` (never production).
+    """
+    caller = sys._getframe(1).f_globals.get("__name__")
+    if caller != PRODUCTION_REGISTRATION_OWNER_MODULE:
+        raise PermissionError("only the Execution-owned production composition may register a production factory")
     if not callable(factory):
         raise TypeError("a runner factory must be callable")
     _PRODUCTION_RUNNER_FACTORIES.add(factory)
