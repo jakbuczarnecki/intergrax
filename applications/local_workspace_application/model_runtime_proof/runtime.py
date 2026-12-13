@@ -259,6 +259,7 @@ def _compose_proof_runtime_session(
             idempotency_store=harness_runtime.reliability.idempotency_store,
             tool_life_execution_recovery=harness_runtime.tool_life_execution_recovery,
             meaningful_side_effect_authorization=side_effect_authorization,
+            policy_bundle=harness_runtime.env_wiring.composition.policy_bundle,
         )
     )
 
