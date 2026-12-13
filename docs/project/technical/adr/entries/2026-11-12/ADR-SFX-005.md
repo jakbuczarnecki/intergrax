@@ -89,4 +89,4 @@ A manifest/package field may be proposed only if a later requirement proves that
 
 - **References.** The accepted [SFX roadmap](../../../../maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md) replaced the SFX master plan as the plan in force. Master plan references in this ADR are provenance; where the two differ, the roadmap governs.
 - No other change.
-- **Acceptance.** [OD-SFX-06](../../../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-06.md) accepted this ADR on 2026-12-13 and settled its open questions. Statements above that the ADR is or stays Proposed, or that such a question is open, are history. The text above is read together with this section.
+- **Acceptance.** [OD-SFX-06](../../../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-06.md) accepted this ADR on 2026-12-13 and settled the open questions listed in that record. Statements above that the ADR is or stays Proposed, or that one of those questions is open, are history. Every other open item of this ADR stays open. The text above is read together with this section.

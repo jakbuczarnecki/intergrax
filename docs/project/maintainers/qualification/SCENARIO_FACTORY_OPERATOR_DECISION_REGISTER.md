@@ -55,7 +55,7 @@ Provenance of every row: Operator chat order "SCENARIO-FACTORY-X final roadmap a
 
 ### 2.3 Entry decisions of 2026-12-13
 
-Provenance of every row: the Operator's chat answer of 2026-12-13 to the [entry decision package](scenario_factory_x/SFX_ENTRY_DECISION_PACKAGE.md) (merge `02a45d104a99a2cb5423023d95ee06c56c0b99c6`): groups A and B, OD-SFX-R2-03 and OD-SFX-R2-04 accepted as recommended. Each record was written by an agent from that answer, in the form that section 1 of the package sets; none carries an agent-written `Approved:` line. Every other row of the package stays open. These decisions open no gate and authorize no implementation. Where older text of the SFX set still calls one of them open, or ADR-SFX-001..006 Proposed, this section is newer.
+Provenance of every row: the Operator's chat answer of 2026-12-13 to the [entry decision package](scenario_factory_x/SFX_ENTRY_DECISION_PACKAGE.md) (merge `02a45d104a99a2cb5423023d95ee06c56c0b99c6`): groups A and B, OD-SFX-R2-03 and OD-SFX-R2-04 accepted as recommended. Each record was written by an agent from that answer, in the form that section 1 of the package sets; none carries an agent-written `Approved:` line. Section 1 of the package makes this chat answer the signature of these rows, so the heading "not signed" of section 2 does not apply to them. The answer decides no other row of the package: F-3 was decided separately under `OD-II-W0-06-G6-CLOSURE-01`; the rest stay open. These decisions open no gate and authorize no implementation. Where older text of the SFX set still calls one of them open, or ADR-SFX-001..006 Proposed, this section is newer.
 
 | ID | Decision | Bears on |
 |---|---|---|

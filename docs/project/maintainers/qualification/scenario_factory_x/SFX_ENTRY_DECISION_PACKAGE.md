@@ -4,7 +4,7 @@
 |---|---|
 | Date | 2026-12-13 |
 | Baseline | `origin/development` @ `522558f4ec453c3a52dc800a176dd391f87b921c` |
-| State | **ANSWERED IN PART on 2026-12-13.** Groups A and B, OD-SFX-R2-03 and OD-SFX-R2-04 accepted as recommended ([register](../SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md), section 2.3). Every other row stays open. The text below is kept as it was answered |
+| State | **ANSWERED IN PART on 2026-12-13.** Groups A and B, OD-SFX-R2-03 and OD-SFX-R2-04 accepted as recommended ([register](../SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md), section 2.3). The answer decides no other row: F-3 was decided separately under `OD-II-W0-06-G6-CLOSURE-01`; the rest stay open. The text below is kept as it was answered |
 | Replaces for use | [`SFX_WAVE6_ENTRY_DECISION_PACKET.md`](SFX_WAVE6_ENTRY_DECISION_PACKET.md) (2026-11-27) stays as history and as the longer rationale; where the two differ, this package is newer |
 | Source of decision state | [Operator decision register](../SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md) |
 

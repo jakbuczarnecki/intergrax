@@ -180,7 +180,7 @@ All are JSON Schema design documents. None is an implemented or accepted runtime
 
 ## 6. Architecture decision records
 
-All **Proposed**. Acceptance is OD-SFX-06 and a GATE-SFX-ENTRY condition. Proposed R2 ADR amendments are separate and unaccepted ([proposal](scenario_factory_x/proposals/SFX_R2_ADR_AMENDMENTS_PROPOSED.md)).
+All **Accepted** as amended on 2026-12-13 ([OD-SFX-06](scenario_factory_x/operator_decisions/OD-SFX-06.md)). The proposed R2 ADR amendments are accepted only as taken into the ADRs ([proposal](scenario_factory_x/proposals/SFX_R2_ADR_AMENDMENTS_PROPOSED.md)).
 
 | ADR | Topic | Status | Requirements (derived) |
 |---|---|---|---|

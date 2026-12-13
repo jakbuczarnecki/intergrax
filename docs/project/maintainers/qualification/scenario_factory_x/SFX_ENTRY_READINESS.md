@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Checked | 2026-12-13 at `origin/development` @ `522558f4ec453c3a52dc800a176dd391f87b921c` |
+| Checked | 2026-12-13 at `origin/development` @ `522558f4ec453c3a52dc800a176dd391f87b921c`. Decision rows updated the same day after the Operator's answer; the other rows were not checked again |
 | Verdict | **PREPARATION COMPLETE, WAITING FOR EXTERNAL GATES AND OPERATOR ACTIONS.** Not READY TO START |
 | Binding definitions | [SFX roadmap](../SCENARIO_FACTORY_ROADMAP.md) section 3.2 |
 
