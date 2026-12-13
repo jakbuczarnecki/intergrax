@@ -559,3 +559,23 @@ def test_error_taxonomy_types() -> None:
     assert issubclass(DelegatedExecutionTransportError, DelegatedExecutionProviderError)
     assert issubclass(DelegatedExecutionCapabilityError, DelegatedExecutionProviderError)
     assert issubclass(DelegatedExecutionContractError, DelegatedExecutionProviderError)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("delegate_type", "failure_code"),
+    [
+        (_RaisingDelegate, "PROVIDER_EXECUTION_FAILED"),
+        (_TransportDelegate, "TRANSPORT_TIMEOUT"),
+        (_IOErrorDelegate, "TRANSPORT_IO"),
+    ],
+)
+async def test_ecs_s5_42_p26_f8_failure_after_delegate_started_is_unknown(
+    delegate_type: type, failure_code: str
+) -> None:
+    provider = LocalDelegatedExecutionProvider(delegate_type())
+    outcome = await provider.execute(_request())
+    assert outcome.failure_code == failure_code
+    assert outcome.provider_outcome is not None
+    assert outcome.provider_outcome.status is ProviderInvocationStatus.UNKNOWN
+    assert outcome.provider_outcome.error_code == failure_code

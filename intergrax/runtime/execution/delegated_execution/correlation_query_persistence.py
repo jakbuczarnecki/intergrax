@@ -30,6 +30,7 @@ from intergrax.integrations.contracts.document_store import (
 from intergrax.runtime.execution.delegated_execution.correlation_persistence import (
     _DOCUMENT_PARTITION,
     _QUERY_PERSISTED_AT,
+    _QUERY_TENANT_ID,
     InMemoryDelegatedInvocationCorrelationBackend,
     InMemoryDelegatedInvocationCorrelationStore,
     _document_to_correlation,
@@ -121,6 +122,12 @@ def _collect_from_documents(
 ) -> tuple[list[DelegatedInvocationCorrelationRecord], bool]:
     candidates: list[DelegatedInvocationCorrelationRecord] = []
     for document in documents:
+        indexed_tenant = document.data.get(_QUERY_TENANT_ID)
+        if isinstance(indexed_tenant, str) and indexed_tenant and indexed_tenant != query.tenant_id:
+            # Another tenant's row: never decode its payload, so its corruption
+            # cannot break this tenant's page. Rows of the same tenant and rows
+            # without the index field (legacy) are still decoded and fail closed.
+            continue
         record = _document_to_correlation(document)
         if not record_matches_query_filters(record, query):
             continue

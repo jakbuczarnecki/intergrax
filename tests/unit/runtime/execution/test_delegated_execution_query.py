@@ -1347,3 +1347,65 @@ def test_afs_w3_18_cursor_is_bound_to_its_tenant() -> None:
         DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated", page_size=1, cursor=first.next_cursor),
     )
     assert len(same_tenant.items) == 1
+
+
+def _corrupt_correlation_payload(doc: InMemoryDocumentStore, execution_id: ExecutionId) -> None:
+    row_key = str(execution_id)
+    current = doc.get(_DOCUMENT_PARTITION, row_key)
+    assert current is not None
+    doc.put(
+        DocumentRecord(
+            partition_key=_DOCUMENT_PARTITION,
+            row_key=row_key,
+            data={**dict(current.data), "correlation": "not-json"},
+        ),
+    )
+
+
+def _tenant_scoped_corruption_stack() -> tuple[
+    InMemoryDocumentStore,
+    DelegatedExecutionQueryService,
+    DelegatedExecutionInvocationBinding,
+    DelegatedExecutionInvocationBinding,
+]:
+    doc = InMemoryDocumentStore(cursor_secret=_CURSOR_SECRET)
+    write = DocumentStoreDelegatedInvocationCorrelationStore(doc)
+    query_store = DocumentStoreDelegatedInvocationCorrelationQueryStore(doc, cursor_secret=_CURSOR_SECRET)
+    correlation = DelegatedInvocationCorrelationService(write)
+    own = _binding_of_tenant("tenant-delegated")
+    foreign = _binding_of_tenant("tenant-other")
+    correlation.persist_binding(own, persisted_at=_T0)
+    correlation.persist_binding(foreign, persisted_at=_T0 + timedelta(seconds=1))
+    return doc, DelegatedExecutionQueryService(query_store), own, foreign
+
+
+def test_ecs_s5_42_p26_f6_foreign_tenant_corrupt_row_does_not_break_other_tenant_page() -> None:
+    doc, service, own, foreign = _tenant_scoped_corruption_stack()
+    _corrupt_correlation_payload(doc, foreign.execution_id)
+
+    page = service.query_delegated_executions(DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated"))
+
+    assert [str(item.execution_id) for item in page.items] == [str(own.execution_id)]
+
+
+def test_ecs_s5_42_p26_f6_same_tenant_corrupt_row_still_fails_closed() -> None:
+    doc, service, _own, foreign = _tenant_scoped_corruption_stack()
+    _corrupt_correlation_payload(doc, foreign.execution_id)
+
+    with pytest.raises(DelegatedInvocationCorrelationIntegrityError):
+        service.query_delegated_executions(DelegatedInvocationCorrelationQuery(tenant_id="tenant-other"))
+
+
+def test_ecs_s5_42_p26_f6_legacy_row_without_tenant_field_is_decoded_and_filtered() -> None:
+    doc = InMemoryDocumentStore(cursor_secret=_CURSOR_SECRET)
+    query_store = DocumentStoreDelegatedInvocationCorrelationQueryStore(doc, cursor_secret=_CURSOR_SECRET)
+    foreign = _binding_of_tenant("tenant-other")
+    _put_legacy_correlation(doc, binding=foreign)
+    page = DelegatedExecutionQueryService(query_store).query_delegated_executions(
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-other"),
+    )
+    assert [str(item.execution_id) for item in page.items] == [str(foreign.execution_id)]
+    empty = DelegatedExecutionQueryService(query_store).query_delegated_executions(
+        DelegatedInvocationCorrelationQuery(tenant_id="tenant-delegated"),
+    )
+    assert empty.items == ()

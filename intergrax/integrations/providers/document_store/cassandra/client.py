@@ -4,14 +4,15 @@
 """Cassandra CQL client — session injected from ``opens.py`` only."""
 
 from __future__ import annotations
-from intergrax.utils import attribute_access
 
 import json
-from typing import Any, Mapping, Optional, Protocol
+from collections.abc import Mapping
+from typing import Any, Protocol
 
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.contracts.document_store import DocumentQueryResult, DocumentRecord
 from intergrax.integrations.providers.document_store.cassandra.config import CassandraIntegrationConfig
+from intergrax.utils import attribute_access
 
 
 def _decode_payload(raw: object) -> dict[str, Any]:
@@ -37,14 +38,8 @@ def _encode_payload(data: Mapping[str, Any]) -> str:
 
 
 def _require_matching_keys(*, expected: DocumentRecord, replacement: DocumentRecord) -> None:
-    if (
-        expected.partition_key != replacement.partition_key
-        or expected.row_key != replacement.row_key
-    ):
-        raise ValueError(
-            "replace_if_match requires expected and replacement to share "
-            "partition_key and row_key"
-        )
+    if expected.partition_key != replacement.partition_key or expected.row_key != replacement.row_key:
+        raise ValueError("replace_if_match requires expected and replacement to share partition_key and row_key")
 
 
 class _CassandraConditionalResult(Protocol):
@@ -72,57 +67,43 @@ class CassandraCqlClient:
                 "Cassandra contact_points are required (INTERGRAX_CASSANDRA_CONTACT_POINTS)"
             )
         if not config.keyspace:
-            raise IntegrationConfigurationError(
-                "Cassandra keyspace is required (INTERGRAX_CASSANDRA_KEYSPACE)"
-            )
+            raise IntegrationConfigurationError("Cassandra keyspace is required (INTERGRAX_CASSANDRA_KEYSPACE)")
         self._config = config
         self._session = session
         table = config.qualified_table()
-        self._select_one = session.prepare(
-            f"SELECT payload FROM {table} WHERE partition_key = ? AND row_key = ?"
-        )
-        self._insert = session.prepare(
-            f"INSERT INTO {table} (partition_key, row_key, payload) VALUES (?, ?, ?)"
-        )
+        self._select_one = session.prepare(f"SELECT payload FROM {table} WHERE partition_key = ? AND row_key = ?")
+        self._insert = session.prepare(f"INSERT INTO {table} (partition_key, row_key, payload) VALUES (?, ?, ?)")
         self._insert_ttl = session.prepare(
             f"INSERT INTO {table} (partition_key, row_key, payload) VALUES (?, ?, ?) USING TTL ?"
         )
-        self._delete = session.prepare(
-            f"DELETE FROM {table} WHERE partition_key = ? AND row_key = ?"
-        )
+        self._delete = session.prepare(f"DELETE FROM {table} WHERE partition_key = ? AND row_key = ?")
         self._insert_if_absent = session.prepare(
-            f"INSERT INTO {table} (partition_key, row_key, payload) "
-            f"VALUES (?, ?, ?) IF NOT EXISTS"
+            f"INSERT INTO {table} (partition_key, row_key, payload) VALUES (?, ?, ?) IF NOT EXISTS"
         )
         self._insert_if_absent_ttl = session.prepare(
-            f"INSERT INTO {table} (partition_key, row_key, payload) "
-            f"VALUES (?, ?, ?) USING TTL ? IF NOT EXISTS"
+            f"INSERT INTO {table} (partition_key, row_key, payload) VALUES (?, ?, ?) USING TTL ? IF NOT EXISTS"
         )
         self._update_if_payload = session.prepare(
-            f"UPDATE {table} SET payload = ? "
-            f"WHERE partition_key = ? AND row_key = ? IF payload = ?"
+            f"UPDATE {table} SET payload = ? WHERE partition_key = ? AND row_key = ? IF payload = ?"
         )
         self._update_if_payload_ttl = session.prepare(
-            f"UPDATE {table} USING TTL ? SET payload = ? "
-            f"WHERE partition_key = ? AND row_key = ? IF payload = ?"
+            f"UPDATE {table} USING TTL ? SET payload = ? WHERE partition_key = ? AND row_key = ? IF payload = ?"
         )
         self._delete_if_payload = session.prepare(
-            f"DELETE FROM {table} "
-            f"WHERE partition_key = ? AND row_key = ? IF payload = ?"
+            f"DELETE FROM {table} WHERE partition_key = ? AND row_key = ? IF payload = ?"
         )
-        self._select_partition = session.prepare(
-            f"SELECT row_key, payload FROM {table} WHERE partition_key = ? LIMIT ?"
-        )
-        self._select_partition_range = session.prepare(
-            f"SELECT row_key, payload FROM {table} "
-            f"WHERE partition_key = ? AND row_key >= ? AND row_key < ? LIMIT ?"
-        )
+        select = f"SELECT row_key, payload FROM {table} WHERE partition_key = ?"
+        self._select_partition = session.prepare(f"{select} LIMIT ?")
+        self._select_partition_range = session.prepare(f"{select} AND row_key >= ? AND row_key < ? LIMIT ?")
+        self._select_partition_after = session.prepare(f"{select} AND row_key > ? LIMIT ?")
+        self._select_partition_before = session.prepare(f"{select} AND row_key < ? LIMIT ?")
+        self._select_partition_after_before = session.prepare(f"{select} AND row_key > ? AND row_key < ? LIMIT ?")
 
     @property
     def config(self) -> CassandraIntegrationConfig:
         return self._config
 
-    def get(self, partition_key: str, row_key: str) -> Optional[DocumentRecord]:
+    def get(self, partition_key: str, row_key: str) -> DocumentRecord | None:
         row = self._session.execute(self._select_one, (partition_key, row_key)).one()
         if row is None:
             return None
@@ -222,20 +203,39 @@ class CassandraCqlClient:
         partition_key: str,
         *,
         limit: int = 100,
-        row_key_prefix: Optional[str] = None,
+        row_key_prefix: str | None = None,
+        after_row_key: str | None = None,
+        row_key_upper_bound: str | None = None,
     ) -> DocumentQueryResult:
+        """Keyset read in clustering order; every bound is a bound parameter."""
         bounded_limit = max(1, int(limit))
-        if row_key_prefix:
-            end_key = f"{row_key_prefix}\uffff"
-            rows = self._session.execute(
-                self._select_partition_range,
-                (partition_key, row_key_prefix, end_key, bounded_limit),
-            )
+        lower = row_key_prefix or None
+        upper = f"{row_key_prefix}\uffff" if row_key_prefix else None
+        if row_key_upper_bound is not None and (upper is None or row_key_upper_bound < upper):
+            upper = row_key_upper_bound
+        if after_row_key is not None:
+            if lower is not None and after_row_key < lower:
+                after_row_key = None
+            else:
+                lower = None
+        if after_row_key is not None:
+            if upper is None:
+                statement = self._select_partition_after
+                params: tuple[Any, ...] = (partition_key, after_row_key, bounded_limit)
+            else:
+                statement = self._select_partition_after_before
+                params = (partition_key, after_row_key, upper, bounded_limit)
+        elif lower is not None:
+            assert upper is not None
+            statement = self._select_partition_range
+            params = (partition_key, lower, upper, bounded_limit)
+        elif upper is not None:
+            statement = self._select_partition_before
+            params = (partition_key, upper, bounded_limit)
         else:
-            rows = self._session.execute(
-                self._select_partition,
-                (partition_key, bounded_limit),
-            )
+            statement = self._select_partition
+            params = (partition_key, bounded_limit)
+        rows = self._session.execute(statement, params)
         documents = [
             DocumentRecord(
                 partition_key=partition_key,

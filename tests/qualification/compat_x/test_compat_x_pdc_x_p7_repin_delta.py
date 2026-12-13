@@ -103,6 +103,13 @@ _KNOWN_GROUPS = frozenset(
         "G-9fbd1768d",
         "G-b2d31edc1",
         "G-d919674b2",
+        # ECS-S2-01 RP6 re-pin
+        "G-20d1d3815",
+        "G-4697957f2",
+        "G-577e62b78",
+        "G-5e5e4f14e",
+        "G-67b261562",
+        "G-bd0bc6b37",
     }
 )
 
@@ -250,7 +257,7 @@ def test_nothing_is_unclassified_and_no_persisted_write_lacks_a_version() -> Non
     kinds = [c.discovery_kind for c in report.raw_candidates]
     assert kinds.count("defect.persisted_without_version") == guards["defect_persisted_without_version_candidates"] == 6
     assert kinds.count("compat.shim") == guards["compat_shim_candidates"]
-    assert guards["compat_shim_candidates"] == _fx()["previous"]["compat_shim_candidates"] + 21
+    assert guards["compat_shim_candidates"] == _fx()["previous"]["compat_shim_candidates"] + 24
     assert not any(row["kind"] == "defect.persisted_without_version" for row in _fx()["added_candidate_ids"])
 
 
