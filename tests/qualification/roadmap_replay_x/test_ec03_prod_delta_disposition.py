@@ -23,6 +23,7 @@ from tests.qualification.roadmap_replay_x._ec03_prod_delta import (
     ec03_batch_witness,
     ec03_residual_scoped_paths,
 )
+from tests.qualification.roadmap_replay_x._ecs_s2_01_rp5_prod_delta import ECS_S2_01_RP5_QUALIFICATION_HEAD
 from tests.qualification.roadmap_replay_x._prod_delta_disposition import (
     REPLAY_X_L2_SCOPED_PROD_DELTA,
     REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS,
@@ -48,6 +49,13 @@ _EC04_REJECTED_SUPPLEMENTAL_PATHS: Final[frozenset[str]] = frozenset(
 def _ec03_authoritative_paths() -> frozenset[str]:
     records = [json.loads(line) for line in _JSONL.read_text(encoding="utf-8").splitlines() if line.strip()]
     return frozenset(record["path"] for record in records)
+
+
+# ECS-S2-01-RP5: a later change of an EC03 path gets its own path-exact row at a later head (freshness gate). Those rows
+# are additive: the EC03-era row of the path stays and is checked below exactly as before.
+_EC03_ERA_ROWS = tuple(
+    row for row in REPLAY_X_L2_SCOPED_PROD_DELTA if row.qualification_head_sha != ECS_S2_01_RP5_QUALIFICATION_HEAD
+)
 
 
 def _ec03_l2_wired_paths() -> frozenset[str]:
@@ -79,7 +87,7 @@ def test_ec03_l2_scoped_prod_delta_wires_only_accepted_subset() -> None:
     wired = _ec03_l2_wired_paths()
     assert wired == accepted
     assert accepted <= REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS
-    rows = {row.path: row for row in REPLAY_X_L2_SCOPED_PROD_DELTA if row.path in accepted}
+    rows = {row.path: row for row in _EC03_ERA_ROWS if row.path in accepted}
     assert rows.keys() == accepted
     for _path, row in rows.items():
         assert ec03_batch_witness(row.disposition) == "PASS"
@@ -89,11 +97,26 @@ def test_ec03_l2_scoped_prod_delta_wires_only_accepted_subset() -> None:
         assert "witness=MISSING" not in row.disposition
 
 
+def test_ec03_paths_with_a_later_row_keep_exactly_one_ec03_era_row() -> None:
+    """The RP5 rows on EC03 paths are additive: each such path has one EC03-era row and one row at the RP5 head."""
+    accounting = ec03_accounting_paths()
+    later = [
+        row for row in REPLAY_X_L2_SCOPED_PROD_DELTA if row.qualification_head_sha == ECS_S2_01_RP5_QUALIFICATION_HEAD
+    ]
+    on_ec03 = sorted(row.path for row in later if row.path in accounting)
+    assert on_ec03 == [
+        "intergrax/applications/contracts/environment_profile/presets.py",
+        "intergrax/runtime/execution/lab_reference_agent_runtime.py",
+    ]
+    for path in on_ec03:
+        assert [row.path for row in _EC03_ERA_ROWS].count(path) == 1
+
+
 def test_ec03_residual_paths_are_not_in_l2_scoped_prod_delta() -> None:
     residual = ec03_residual_scoped_paths()
     assert residual.isdisjoint(REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS)
     # Settled residuals carry the path-exact settlement head, not the stale EC03 replay head.
-    settled_rows = [row for row in REPLAY_X_L2_SCOPED_PROD_DELTA if row.path in EC03_SETTLED_RESIDUAL_PATHS]
+    settled_rows = [row for row in _EC03_ERA_ROWS if row.path in EC03_SETTLED_RESIDUAL_PATHS]
     assert len(settled_rows) == 5
     assert {row.qualification_head_sha for row in settled_rows} == {EC03_RESIDUAL_SETTLEMENT_HEAD}
     for batch in EC03_PROD_DELTA_BATCHES:
