@@ -31,12 +31,13 @@ pytestmark = pytest.mark.unit
 _PROJECT_ROOT = Path(__file__).resolve().parents[4]
 
 # Providers fully cut over to single Integration entrypoint (behavior tests must pass).
-# Categories added after the client-injected provider wave. Their integrations are config-only
-# or runtime-owned (no injected client, no from_client); they follow their own category
-# contract and are not part of the client-injected wave guards in this file.
-RUNTIME_OWNED_CATEGORIES: frozenset[str] = frozenset(
-    {"embedding_provider", "llm_guardrail", "conversation_channel", "managed_retrieval"}
-)
+# Categories added after the client-injected provider wave. Verified in code: their integration
+# classes expose no from_client/from_runtime/from_store entrypoint; the typed guardrail and conversation
+# integrations are built through from_backend (a typed backend, not the wave's injected client) and
+# embedding providers are config-only. They follow their own category contract, so the client-injected
+# wave guards in this file do not apply; test_runtime_owned_categories_expose_no_wave_entrypoints fails
+# if one of them grows a wave entrypoint, so this exclusion cannot mask a provider that fits the wave.
+RUNTIME_OWNED_CATEGORIES: frozenset[str] = frozenset({"embedding_provider", "llm_guardrail", "conversation_channel"})
 
 CUTOVER_SLUGS: frozenset[str] = frozenset(
     slug for slug, category in SLUG_CATEGORY.items() if category not in RUNTIME_OWNED_CATEGORIES
@@ -56,6 +57,7 @@ _CLASS_NAME_OVERRIDES: dict[str, str] = {
     "n8n": "N8n",
     "okta": "Okta",
     "auth0": "Auth0",
+    "openai": "OpenAI",
 }
 
 
@@ -71,6 +73,20 @@ def _category_to_pascal(category: str) -> str:
 
 def _class_prefix(slug: str, category: str) -> str:
     return f"{_slug_to_pascal(slug)}{_category_to_pascal(category)}"
+
+
+# register.py of managed_retrieval/openai names its function register_openai_managed_retrieval_integration
+# (verified in register.py); every other provider uses register_<slug>_integration.
+_REGISTER_FN_OVERRIDES: dict[str, str] = {"openai": "register_openai_managed_retrieval_integration"}
+
+
+def _register_fn_name(slug: str) -> str:
+    return _REGISTER_FN_OVERRIDES.get(slug, f"register_{slug}_integration")
+
+
+# managed_retrieval/openai has no package __init__.py (namespace package), so package-level lazy exports
+# do not exist for it; guards that read package attributes defer that slug only.
+_NO_PACKAGE_INIT_SLUGS: frozenset[str] = frozenset({"openai"})
 
 
 def _provider_pkg(slug: str, category: str) -> str:
@@ -629,7 +645,7 @@ def test_bundle_does_not_shadow_integration_class_name(slug: str) -> None:
     assert imported_from_integration, f"{slug}: bundle must import {integration_name} from integration.py"
 
 
-@pytest.mark.parametrize("slug", sorted(CUTOVER_SLUGS))
+@pytest.mark.parametrize("slug", sorted(CUTOVER_SLUGS - _NO_PACKAGE_INIT_SLUGS))
 def test_no_public_legacy_adapter_export(slug: str) -> None:
     category = SLUG_CATEGORY[slug]
     integration_name = _integration_class_name(slug, category)
@@ -809,7 +825,7 @@ def test_contract_factory_enabled_with_fake_transport(slug: str) -> None:
 def test_register_remains_compatible(slug: str) -> None:
     category = SLUG_CATEGORY[slug]
     register_mod = importlib.import_module(f"{_provider_pkg(slug, category)}.register")
-    register_fn = getattr(register_mod, f"register_{slug}_integration")
+    register_fn = getattr(register_mod, _register_fn_name(slug))
     assert callable(register_fn)
     assert "register_from_manifest" in inspect.getsource(register_mod)
 
@@ -886,3 +902,21 @@ def test_runtime_owned_category_contract_factory_is_disabled_by_default(slug: st
     assert integration.enabled is False
     assert integration.provider_id == slug
     assert integration.integration_kind == category
+
+
+@pytest.mark.parametrize("slug", sorted(_NO_PACKAGE_INIT_SLUGS))
+def test_package_init_deferral_is_still_accurate(slug: str) -> None:
+    category = SLUG_CATEGORY[slug]
+    assert not (_provider_dir(slug, category) / "__init__.py").exists()
+
+
+@pytest.mark.parametrize("slug", RUNTIME_OWNED_SLUGS)
+def test_runtime_owned_categories_expose_no_wave_entrypoints(slug: str) -> None:
+    category = SLUG_CATEGORY[slug]
+    root = _provider_dir(slug, category)
+    for path in root.rglob("*.py"):
+        source = path.read_text(encoding="utf-8")
+        for entrypoint in ("def from_client(", "def from_runtime(", "def from_store("):
+            assert entrypoint not in source, (
+                f"{slug}: {path.name} defines {entrypoint!r}; remove it from RUNTIME_OWNED_CATEGORIES"
+            )

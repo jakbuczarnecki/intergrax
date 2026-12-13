@@ -34,12 +34,13 @@ VECTOR_STORE_BRIDGE_SLUGS: frozenset[str] = frozenset(
     }
 )
 
-# Categories added after the client-injected provider wave. Their integrations are config-only
-# or runtime-owned (no injected client, no from_client); they follow their own category
-# contract and are not part of the client-injected wave guards in this file.
-RUNTIME_OWNED_CATEGORIES: frozenset[str] = frozenset(
-    {"embedding_provider", "llm_guardrail", "conversation_channel", "managed_retrieval"}
-)
+# Categories added after the client-injected provider wave. Verified in code: their integration
+# classes expose no from_client/from_runtime/from_store entrypoint; the typed guardrail and conversation
+# integrations are built through from_backend (a typed backend, not the wave's injected client) and
+# embedding providers are config-only. They follow their own category contract, so the client-injected
+# wave guards in this file do not apply; test_runtime_owned_categories_expose_no_wave_entrypoints fails
+# if one of them grows a wave entrypoint, so this exclusion cannot mask a provider that fits the wave.
+RUNTIME_OWNED_CATEGORIES: frozenset[str] = frozenset({"embedding_provider", "llm_guardrail", "conversation_channel"})
 
 INLINE_WAVE_SLUGS: tuple[str, ...] = tuple(
     sorted(
@@ -77,6 +78,7 @@ _CLASS_NAME_OVERRIDES: dict[str, str] = {
     "n8n": "N8n",
     "okta": "Okta",
     "auth0": "Auth0",
+    "openai": "OpenAI",
 }
 
 
