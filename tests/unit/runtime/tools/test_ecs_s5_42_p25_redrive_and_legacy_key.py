@@ -212,7 +212,7 @@ def test_redis_redrive_lua_checks_schema_identity_status_flag_and_lease_before_e
     assert text.index('"external_effect_may_have_started"') < dels[1]
     assert text.index('"lease_expires_at"') < dels[1]
     assert text.index('"lease_expires_at"') > dels[0]
-    assert "return 4" in text
+    assert re.search(r"lease_expires_at > ARGV\[3\] then\s+return 4", text)
 
 
 def _claim_script(store: RedisIdempotencyStore) -> _Script:
