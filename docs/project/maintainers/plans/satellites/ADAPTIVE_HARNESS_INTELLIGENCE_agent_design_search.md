@@ -151,7 +151,7 @@ Parallel tracing system
 | Canonical ADAS inside AHI decision | Architecture §1–§7, ADR-ADAPT-002 | AHI-ADAS-00.* |
 | Operational envelope | Architecture §13.0 | AHI-ADAS-10.2 |
 | Objective/search/candidate contracts | Architecture §13.1–§13.6 | AHI-ADAS-10.2–10.7 |
-| Evidence bundle | Architecture §13.7 | AHI-ADAS-10.8, AHI-ADAS-30.8, AHI-ADAS-70.6 |
+| Evidence bundle | Architecture §13.7 | AHI-ADAS-10.8, AHI-ADAS-30.8, AHI-ADAS-70.1, AHI-ADAS-70.2 |
 | Candidate archive and lineage | Architecture §19 | AHI-ADAS-10.9–10.12 |
 | Retention and cleanup | Architecture §19.1 | AHI-ADAS-90.1–90.4 |
 | Scaffold bridge | Architecture §9, §12.4 | AHI-ADAS-20.1–20.4 |
@@ -276,7 +276,7 @@ pytest tests/unit/runtime/adaptive/agent_design_search/test_static_gate.py
 | AHI-ADAS-30.5 | Negative/adversarial scenario adapter | NOT_STARTED (rates synthesized) | High | Captures negative and adversarial pass rates |
 | AHI-ADAS-30.6 | Cost/latency/token collection | PARTIALLY_SATISFIED / acceptance **PENDING** | Critical | Metrics align with `HarnessOutcomeSignal` fields |
 | AHI-ADAS-30.7 | `compute_agent_candidate_utility()` | PARTIALLY_SATISFIED (`compute_utility` reused; `compute_agent_candidate_utility` absent) / acceptance **PENDING** | Critical | Computes `U_agent` with quality/cost/latency/HITL/regression/complexity/novelty/transfer terms |
-| AHI-ADAS-30.8 | Evidence bundle assembly for evaluation | PARTIALLY_SATISFIED (no objective or dataset digest) / acceptance **PENDING** | Critical | Evaluation, static gate, cost/security results can be sealed |
+| AHI-ADAS-30.8 | Evidence bundle assembly for evaluation | PARTIALLY_SATISFIED (the bundle carries `objective_digest` and `dataset_content_digest`; text corrected per [AHS-W0-01 decision record](../../qualification/ahe_w0/AHS_W0_01_DECISION_RECORD.md), C-8; status unchanged) / acceptance **PENDING** | Critical | Evaluation, static gate, cost/security results can be sealed |
 | AHI-ADAS-30.9 | Archive write after evaluation | PARTIALLY_SATISFIED (candidate snapshots archived; candidate execution failure or incomplete accounting returns a failed run with no further archive write) / acceptance **PENDING** | Critical | Candidate record updated with result, utility delta, failure reasons |
 | AHI-ADAS-30.10 | Evaluation report CLI/helper | NOT_STARTED | Medium | Prints best/worst candidates, deltas, cost summary, gate failures |
 | AHI-ADAS-30.11 | Unit/integration tests | PARTIALLY_SATISFIED (evaluator and bridge unit tests) / acceptance **PENDING** | Critical | Candidate vs baseline delta deterministic on fixtures |
@@ -544,3 +544,5 @@ ADAS implementation can be considered enterprise-ready only when:
 ```
 
 Phase **AHI-ADAS-90** is required before claiming production enterprise readiness.
+
+Precedence (AHS-W0-01 decision C-7, [decision record](../../qualification/ahe_w0/AHS_W0_01_DECISION_RECORD.md)): for AHE closure the AHE roadmap (RM §3, §15) governs, and AHI-ADAS-60 is never mandatory for it. This section governs an ADAS enterprise-readiness claim and still lists 60. An AHE closure does not imply that claim. Follow-up for the PS owner: reword this section to "10 through 70, excluding the optional 60". Any waiver of 60 for an ADAS claim is an Operator decision and is not made here.

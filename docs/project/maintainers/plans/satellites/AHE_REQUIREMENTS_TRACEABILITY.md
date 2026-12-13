@@ -5,7 +5,7 @@
 
 This document maps requirements; it creates none. The canonical source governs where wording differs.
 
-Abbreviations: **AHE-A** = AHE architecture satellite; **AS** = ADAS architecture satellite; **PS** = ADAS plan satellite; **AH** = AHI architecture; **HUB** = AHI plan; **EP** = `governance/tickets/plans/AHE_ROADMAP_EXECUTION_PLAN.md`; **RM1.3** = roadmap revision 1.3.
+Abbreviations: **AHE-A** = AHE architecture satellite; **AS** = ADAS architecture satellite; **PS** = ADAS plan satellite; **AH** = AHI architecture; **HUB** = AHI plan; **EP** = `agent-env/plans/archive/AHE_ROADMAP_EXECUTION_PLAN.md`; **RM1.3** = roadmap revision 1.3.
 
 ## 1. Mapping granularity and result
 

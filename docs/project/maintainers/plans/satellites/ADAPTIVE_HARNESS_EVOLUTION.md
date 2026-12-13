@@ -264,6 +264,8 @@ The deterministic W1 result qualifies the mechanism and composition only. It doe
 
 **Admitted surfaces** (D-1′). The Operator's D-1 named a governed prompt or instruction reference field. That field did not exist, so the coordinating session adopted D-1′ under the Operator standing instruction OP-5: `merge_strategy` and `max_parallel_nodes`. A `max_parallel_nodes` value is a strict integer from {1, 2, 4}, never unset and different from the prior value. It is unrelated to the trial parallel width.
 
+Origin record (AHS-W0-01 audit F-3, [decision record](../../qualification/ahe_w0/AHS_W0_01_DECISION_RECORD.md)): D-1′ is an adopted planning default whose recorded origin is the coordinating-session choice under OP-5. The Operator's acceptance of revision 2.0 on 2026-12-13 covers it as stated in this section; no separate Operator ratification of D-1′ is recorded. Ratifying or replacing D-1′ in a recorded Operator decision is recommended, not made here.
+
 **Approved W2 plan** (T-IGX-105-A):
 
 - Scope classification (invariant or domain) is assigned by an ADAS-owned admitted-surface table, never by the proposing strategy. A domain delta requires a declared tenant, workspace and task-class binding and is rejected outside it; excluded surfaces are rejected with a structured rule identity.
@@ -433,7 +435,7 @@ Records and sources: [historical records](AHE_HISTORICAL_RECORDS.md). Nothing he
 | OD-AHE-08 | AHE-W1-02–05 implementation and LAB qualification; formal AHE-W1-01 acceptance still mandatory before W1 closure; production activation, promotion and trusted memory publication prohibited; mandatory CI, independent certification, formal acceptance and final integration required |
 | OD-AHE-W2 (option A) with D-1, D-2, D-3, D-4 (OP-4); D-1′ adopted under OP-5 | W2 limits of §9. OP-4 authorized W2 plan and ticket preparation only; the first stage executes after AHE-0004 acceptance, later stages additionally after formal W1 acceptance. Excludes production activation, promotion, trusted memory publication, external effects, W3 and later, settlement of F-AHE-08 and of commit `96079e545`, and G6/IIAC |
 
-OD-AHE-04, OD-AHE-07, OD-AHE-W1-CLOSURE-01 and OD-AHE-W1-DELIVERY-RECOVERY-01 concern exceptions, coverage or publication and add no product requirement. OP-5 is a planning instruction. Apart from D-1′ above, the defaults adopted under it grant no authority and are not requirements of this roadmap.
+OD-AHE-04, OD-AHE-07, OD-AHE-W1-CLOSURE-01 and OD-AHE-W1-DELIVERY-RECOVERY-01 concern exceptions, coverage or publication and add no product requirement. OP-5 is a planning instruction. Apart from D-1′ above, the defaults adopted under it grant no authority and are not requirements of this roadmap. D-1′ has the origin and coverage recorded in §9 (W2, Admitted surfaces); it is not an Operator ratification of D-1′ (AHS-W0-01 audit F-3, [decision record](../../qualification/ahe_w0/AHS_W0_01_DECISION_RECORD.md)).
 
 ### 14.2 Decisions reserved to the Operator or the named owner
 
