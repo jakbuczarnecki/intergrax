@@ -130,13 +130,15 @@ class OwnerAggregateAccountingAdapter:
         execution_id: str,
         *,
         reported_tokens: float | None,
-        wall_seconds: float = 0.0,
-        parallel_work: int = 1,
+        wall_seconds: float | None,
+        parallel_work: int | None,
     ) -> None:
         """Reconcile an arm from the canonical execution records of ``execution_id``.
 
         The tokens and cost the owner records are re-read from the execution's usage records and
-        the price source; the totals the arm reported are only a cross-check.
+        the price source; the totals the arm reported are only a cross-check. ``wall_seconds`` and
+        ``parallel_work`` are the consumer's measurements; ``None`` means not measurable and the
+        owner leaves the arm unknown.
         """
         try:
             self._owner.reconcile_from_execution(

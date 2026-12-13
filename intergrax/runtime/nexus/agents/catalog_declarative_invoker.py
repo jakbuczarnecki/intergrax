@@ -221,6 +221,16 @@ class CatalogHostDeclarativeToolInvoker(
     tool_invoker: RuntimeToolInvoker
 
 
+@runtime_checkable
+class CatalogHostPolicyBundleCarrier(Protocol):
+    """Host invoker that may carry the run policy bundle (separate from the host contract on purpose).
+
+    Kept apart from ``CatalogHostDeclarativeToolInvoker`` so that invokers without a bundle still match it.
+    """
+
+    policy_bundle: RuntimePolicyBundle | None
+
+
 def _require_invoke_identity_field(value: str, label: str) -> str:
     if not value or not value.strip():
         raise ValueError(

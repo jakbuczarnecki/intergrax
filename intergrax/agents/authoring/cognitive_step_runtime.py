@@ -15,6 +15,7 @@ from intergrax.contracts.agent_run_enums import StepNextAction, TerminalReason
 from intergrax.contracts.agent_step import AgentStep, StepOutput
 from intergrax.contracts.agent_step_context import AgentStepContext
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
+from intergrax.runtime.execution.agent_runtime_io import RuntimeAnswer
 
 if TYPE_CHECKING:
     from intergrax.agents.authoring.patterns.base import CognitiveAgent
@@ -129,10 +130,12 @@ async def execute_cognitive_step_via_acp(
     acp_blob = extract_acp_state_blob(step_ctx.state_snapshot)
     exec_ctx.metadata[ACP_STATE_KEY] = acp_blob
     step_output = step_output_from_outcome(step, outcome)
-    exec_ctx.metadata["runtime_answer"] = {
-        "run_id": exec_ctx.run_id,
-        "answer": step_output.summary,
-    }
+    # Typed so UaepExecutor._build_answer accepts it. Stats stay unset: no usage is measured on
+    # this path, and an unmeasured run must report unknown cost (None), never a fabricated 0.0.
+    exec_ctx.metadata["runtime_answer"] = RuntimeAnswer(
+        run_id=exec_ctx.run_id,
+        answer=step_output.summary,
+    )
     return step_output
 
 
