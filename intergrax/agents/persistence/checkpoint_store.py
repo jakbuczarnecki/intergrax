@@ -20,6 +20,7 @@ from intergrax.contracts.checkpoint_revision import (
     CheckpointStreamIdentityConflictError,
 )
 from intergrax.contracts.side_effect import AgentRunCheckpoint, SideEffectRecord
+from intergrax.utils.sqlite_schema_migration import locked_schema_migration
 
 
 def validate_agent_checkpoint_for_persistence(
@@ -30,13 +31,11 @@ def validate_agent_checkpoint_for_persistence(
     for record in validated.side_effect_ledger:
         if record.run_id != validated.run_id:
             raise CheckpointSideEffectLineageError(
-                f"Side-effect run_id={record.run_id} does not match "
-                f"checkpoint run_id={validated.run_id}.",
+                f"Side-effect run_id={record.run_id} does not match checkpoint run_id={validated.run_id}.",
             )
         if record.step_index > validated.step_index:
             raise CheckpointSideEffectLineageError(
-                f"Side-effect step_index={record.step_index} exceeds "
-                f"checkpoint step_index={validated.step_index}.",
+                f"Side-effect step_index={record.step_index} exceeds checkpoint step_index={validated.step_index}.",
             )
     return validated
 
@@ -106,8 +105,7 @@ class InMemoryAgentCheckpointStore(AgentCheckpointStore):
 
             if expected_revision is None:
                 raise CheckpointRevisionConflictError(
-                    f"Checkpoint exists for run_id={validated.run_id}; "
-                    "expected_revision is required for update.",
+                    f"Checkpoint exists for run_id={validated.run_id}; expected_revision is required for update.",
                 )
             if expected_revision != current.revision:
                 raise CheckpointRevisionConflictError(
@@ -141,7 +139,7 @@ class SQLiteAgentCheckpointStore(AgentCheckpointStore):
         return conn
 
     def _init_schema(self) -> None:
-        with self._connect() as conn:
+        with locked_schema_migration(self._connect()) as conn:
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS agent_run_checkpoints (
@@ -154,9 +152,7 @@ class SQLiteAgentCheckpointStore(AgentCheckpointStore):
                 )
                 """
             )
-            columns = {
-                row[1] for row in conn.execute("PRAGMA table_info(agent_run_checkpoints)").fetchall()
-            }
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(agent_run_checkpoints)").fetchall()}
             if "revision" not in columns:
                 conn.execute(
                     "ALTER TABLE agent_run_checkpoints ADD COLUMN revision INTEGER NOT NULL DEFAULT 1",
@@ -216,8 +212,7 @@ class SQLiteAgentCheckpointStore(AgentCheckpointStore):
             if expected_revision is None:
                 conn.rollback()
                 raise CheckpointRevisionConflictError(
-                    f"Checkpoint exists for run_id={validated.run_id}; "
-                    "expected_revision is required for update.",
+                    f"Checkpoint exists for run_id={validated.run_id}; expected_revision is required for update.",
                 )
             if expected_revision != current_revision:
                 conn.rollback()
@@ -285,8 +280,7 @@ class SQLiteAgentCheckpointStore(AgentCheckpointStore):
             )
         if checkpoint.run_id != run_id or checkpoint.tenant_id != tenant_id:
             raise CheckpointStreamIdentityConflictError(
-                f"Stored checkpoint identity does not match lookup "
-                f"run_id={run_id}, tenant_id={tenant_id}.",
+                f"Stored checkpoint identity does not match lookup run_id={run_id}, tenant_id={tenant_id}.",
             )
         return validate_agent_checkpoint_for_persistence(checkpoint)
 

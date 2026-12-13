@@ -24,6 +24,7 @@ from intergrax.runtime.execution.decision_durable_wire_codec import (
     decode_checkpoint_blob,
     encode_checkpoint_blob,
 )
+from intergrax.utils.sqlite_schema_migration import locked_schema_migration
 
 
 def _checkpoint_key_row(key: DecisionFinalizationKey) -> tuple[str, str, str, str]:
@@ -59,7 +60,7 @@ class SQLiteDecisionCheckpointPersistence:
         return conn
 
     def _ensure_schema(self) -> None:
-        with self._connection() as conn:
+        with locked_schema_migration(self._connection()) as conn:
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS decision_checkpoints (
@@ -81,9 +82,7 @@ class SQLiteDecisionCheckpointPersistence:
             self._migrate_snapshot_revision_column(conn)
 
     def _migrate_snapshot_revision_column(self, conn: sqlite3.Connection) -> None:
-        columns = {
-            row[1] for row in conn.execute("PRAGMA table_info(decision_checkpoints)").fetchall()
-        }
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(decision_checkpoints)").fetchall()}
         if "snapshot_revision" not in columns:
             conn.execute(
                 "ALTER TABLE decision_checkpoints ADD COLUMN snapshot_revision INTEGER NOT NULL DEFAULT 0",
@@ -189,8 +188,7 @@ class SQLiteDecisionCheckpointPersistence:
             if current_revision != expected_revision:
                 conn.rollback()
                 raise StaleDecisionCheckpointWriteError(
-                    f"expected snapshot_revision={expected_revision}, "
-                    f"actual={current_revision}",
+                    f"expected snapshot_revision={expected_revision}, actual={current_revision}",
                 )
             if row is None:
                 conn.execute(

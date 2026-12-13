@@ -14,11 +14,9 @@ _active_deadline_projection: ContextVar[ExecutionDeadlineProjection | None] = Co
     "active_execution_deadline_projection",
     default=None,
 )
-_active_protected_work_admission: ContextVar[ExecutionProtectedWorkAdmissionPort | None] = (
-    ContextVar(
-        "active_execution_protected_work_admission",
-        default=None,
-    )
+_active_protected_work_admission: ContextVar[ExecutionProtectedWorkAdmissionPort | None] = ContextVar(
+    "active_execution_protected_work_admission",
+    default=None,
 )
 _active_monotonic_clock: ContextVar[MonotonicClockPort | None] = ContextVar(
     "active_execution_monotonic_clock",
@@ -48,13 +46,22 @@ def reset_active_execution_deadline_scope(
     _active_deadline_projection.reset(projection_token)
 
 
+def bind_active_execution_protected_work_admission_only(
+    admission: ExecutionProtectedWorkAdmissionPort,
+) -> Token:
+    """Bind admission without a deadline projection or clock (no resolver, cancellation only)."""
+    return _active_protected_work_admission.set(admission)
+
+
+def reset_active_execution_protected_work_admission_only(token: Token) -> None:
+    _active_protected_work_admission.reset(token)
+
+
 def peek_active_execution_deadline_projection() -> ExecutionDeadlineProjection | None:
     return _active_deadline_projection.get()
 
 
-def peek_active_execution_protected_work_admission() -> (
-    ExecutionProtectedWorkAdmissionPort | None
-):
+def peek_active_execution_protected_work_admission() -> ExecutionProtectedWorkAdmissionPort | None:
     return _active_protected_work_admission.get()
 
 

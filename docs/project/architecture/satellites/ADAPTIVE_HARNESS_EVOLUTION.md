@@ -13,6 +13,8 @@ Acceptance metadata update only. Normative architecture sections §5.1–§5.31 
 
 Status-only revision note (2026-12-04, W1-B05, revision not bumped): implementation-status wording in §5.11 and §5.20 was updated; no normative requirement changed.
 
+Status-only revision note (2026-12-13, AHS-W0-01, revision not bumped): the [roadmap](../../maintainers/plans/satellites/ADAPTIVE_HARNESS_EVOLUTION.md) is at revision 2.0; its [independent audit](../../maintainers/qualification/ahe_w0/AHS_W0_01_REVISION_2_0_AUDIT.md) is recorded in the [decision record](../../maintainers/qualification/ahe_w0/AHS_W0_01_DECISION_RECORD.md). This document, revision 1.3 with unchanged normative §5.1-§5.31, is the architecture in force for roadmap revision 2.0; no architecture revision 2.0 exists.
+
 | Item | Record |
 |---|---|
 | Operator decision | **OD-AHE-01** — `APPROVED` (2026-11-27). I approve the full scope of the presented operator decision, including the limited historical waiver **F-AHE-01**. This decision does not authorize product-code implementation, production authority, replacement of external program-owner acceptance, or G6/IIAC certification. |

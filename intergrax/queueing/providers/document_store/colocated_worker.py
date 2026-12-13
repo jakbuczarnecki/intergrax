@@ -171,19 +171,30 @@ class DocumentStoreTaskWorker:
             return self._idle.wait_for(lambda: self._in_flight == 0, timeout=timeout_seconds)
 
     def drain_once(self) -> int:
+        return self._drain(claim_slot_held=False)
+
+    def _drain(self, *, claim_slot_held: bool) -> int:
+        """Claim and handle one batch; a claim slot held by the caller is handed over to the claimed rows."""
         owner_id = f"document-worker-{os.getpid()}"
-        claimed = self._queue.claim_pending(
-            limit=self._claim_limit,
-            claim_context=TaskRowClaimContext(
-                owner_id=owner_id,
-                lease_seconds=300,
+        try:
+            claimed = self._queue.claim_pending(
+                limit=self._claim_limit,
+                claim_context=TaskRowClaimContext(
+                    owner_id=owner_id,
+                    lease_seconds=300,
+                )
+                if self._queue._idempotency_store is not None
+                else None,
             )
-            if self._queue._idempotency_store is not None
-            else None,
-        )
-        if claimed:
+            # One running row counts once: the rows replace the claim slot in one step.
             with self._idle:
                 self._in_flight += len(claimed)
+            if claim_slot_held:
+                claim_slot_held = False
+                self._settle_in_flight()
+        finally:
+            if claim_slot_held:
+                self._settle_in_flight()
         remaining = len(claimed)
         try:
             for handle, request in claimed:
@@ -317,10 +328,7 @@ class DocumentStoreTaskWorker:
             if stop_event.is_set():
                 return 0
             self._in_flight += 1  # the claim in progress counts as active work
-        try:
-            return self.drain_once()
-        finally:
-            self._settle_in_flight()
+        return self._drain(claim_slot_held=True)
 
     def _settle_in_flight(self, count: int = 1) -> None:
         with self._idle:

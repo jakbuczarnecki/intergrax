@@ -54,7 +54,7 @@ def _write_phase(dsn: str, schema: str, tenant_id: str, sync: Path, state: Path)
 def _recover_phase(state: Path, out: Path) -> None:
     handle = handle_from_json(state.read_text(encoding="utf-8"))
     before = inspect_p4_durable_state(
-        dsn=handle.dsn,
+        dsn=require_worker_dsn(),
         schema=handle.schema,
         tenant_id=handle.tenant_id,
         task_id=handle.task_id,
@@ -64,7 +64,7 @@ def _recover_phase(state: Path, out: Path) -> None:
         event_id=handle.event_id,
     )
     config = PostgreSQLIntegrationConfig.from_env().model_copy(
-        update={"dsn": handle.dsn, "tenant_schema": handle.schema},
+        update={"dsn": require_worker_dsn(), "tenant_schema": handle.schema},
     )
     store = PostgreSQLTaskCheckpointStore(config=config)
     task = Task(
@@ -94,7 +94,7 @@ def _recover_phase(state: Path, out: Path) -> None:
     finally:
         reset_active_execution_identity(token)
     after = inspect_p4_durable_state(
-        dsn=handle.dsn,
+        dsn=require_worker_dsn(),
         schema=handle.schema,
         tenant_id=handle.tenant_id,
         task_id=handle.task_id,

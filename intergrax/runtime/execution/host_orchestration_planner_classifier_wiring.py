@@ -83,6 +83,10 @@ class EngineBackedNexusPlanner:
         self._planner_prompt_id = planner_prompt_id
         self._planner_parse_retries = planner_parse_retries
 
+    @property
+    def production_mode(self) -> bool:
+        return self._fallback.production_mode
+
     def plan(self, task: Task, registry: AgentRegistry) -> NexusPlan:
         return build_nexus_plan_from_llm(
             task,
@@ -109,6 +113,10 @@ class GraphSpecSeedingPlanner:
         self._topology_source = topology_source
         self._coordination_pattern = coordination_pattern
         self._delegation_budget = delegation_budget
+
+    @property
+    def production_mode(self) -> bool:
+        return getattr(self._inner, "production_mode", None) is True
 
     def plan(self, task: Task, registry: AgentRegistry) -> NexusPlan:
         graph_spec = self._topology_source.current_graph_topology()
@@ -210,6 +218,7 @@ def resolve_nexus_task_classifier(
             registry,
             orchestration_trigger_capabilities=orch_triggers,
             pipeline_capability_suffix=pipeline_suffix,
+            production_mode=spec.production_mode,
         )
     if kind is NexusClassifierKind.RULES:
         return RulesTaskClassifier(
@@ -217,6 +226,7 @@ def resolve_nexus_task_classifier(
             intent_routes=intent_routes,
             orchestration_trigger_capabilities=orch_triggers,
             pipeline_capability_suffix=pipeline_suffix,
+            production_mode=spec.production_mode,
         )
     if kind is NexusClassifierKind.LLM:
         if spec.llm_adapter is None:
@@ -227,6 +237,7 @@ def resolve_nexus_task_classifier(
             intent_routes=intent_routes,
             orchestration_trigger_capabilities=orch_triggers,
             pipeline_capability_suffix=pipeline_suffix,
+            production_mode=spec.production_mode,
             classifier_prompt_id=spec.classifier_prompt_id,
         )
     raise OrchestrationWiringError(f"Unhandled classifier_kind: {kind.value}")

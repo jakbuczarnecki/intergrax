@@ -97,6 +97,7 @@ def create_attestation_demo_application(
         checkpoints_db_path=checkpoints_db_path,
         registry=resolved_registry,
         hitl_service=hitl_service,
+        host_execution=host_execution,
         checkpoint_store=checkpoint_store,
         trace_store=runtime.observability.trace_store,
         runtime_event_store=runtime.observability.runtime_event_store,

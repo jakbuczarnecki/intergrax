@@ -4,8 +4,6 @@
 
 from __future__ import annotations
 
-from dataclasses import fields
-
 import pytest
 from intergrax.applications._shared.host_orchestration_environment_resolution import (
     host_orchestration_planning_spec,
@@ -111,6 +109,18 @@ def test_resolve_task_planner_passes_the_spec_posture() -> None:
 
 def test_planning_spec_cannot_be_built_without_the_posture() -> None:
     spec = host_orchestration_planning_spec(_env(ExecutionMode.EXPLORATORY))
-    kwargs = {f.name: getattr(spec, f.name) for f in fields(spec) if f.name != "production_mode"}
-    with pytest.raises(TypeError):
-        HostOrchestrationPlanningSpec(**kwargs)  # type: ignore[call-arg]
+    with pytest.raises(TypeError, match="production_mode"):
+        HostOrchestrationPlanningSpec(  # type: ignore[call-arg]
+            planner_kind=spec.planner_kind,
+            classifier_kind=spec.classifier_kind,
+            multi_agent_order=spec.multi_agent_order,
+            coordination_pattern=spec.coordination_pattern,
+            intent_routes=spec.intent_routes,
+            planner_prompt_id=spec.planner_prompt_id,
+            classifier_prompt_id=spec.classifier_prompt_id,
+            planner_parse_retries=spec.planner_parse_retries,
+            llm_adapter=spec.llm_adapter,
+            planner_llm_adapter=spec.planner_llm_adapter,
+            graph_topology_source=spec.graph_topology_source,
+            delegation_budget=spec.delegation_budget,
+        )
