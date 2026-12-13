@@ -13,14 +13,17 @@ import threading
 
 import pytest
 from intergrax.context.bootstrap import materialize_context_plugin_registry
+from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
     mint_attempt_id,
     mint_event_id,
     mint_execution_id,
     mint_run_id,
+    mint_task_id,
     reset_active_execution_identity,
 )
+from intergrax.runtime.execution.request import ExecutionCapability, ExecutionRequest
 from intergrax.runtime.llm.model_call_attribution import (
     bind_pending_context_assembly_event_id,
     peek_pending_context_assembly_event_id,
@@ -33,6 +36,7 @@ from intergrax.runtime.nexus.context.context_manager import ContextManager
 from intergrax.runtime.nexus.execution.graph_executor import GraphExecutor
 from intergrax.runtime.nexus.handoff.coordinator import HandoffCoordinator
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
+from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.retry.retry_engine import RetryEngine, RetryPolicy
 from intergrax.runtime.nexus.uaep import UAEPExecutor
 from intergrax.runtime.registry.agent_registry import AgentRegistry
@@ -174,3 +178,75 @@ def test_helpers_without_a_context_copy_see_an_empty_pending_id_not_a_foreign_on
 
     asyncio.run(scenario())
     assert seen == {"executor": "", "to_thread": event, "thread": "", "own": event}
+
+
+# ---------------------------------------------------------------- V4-R1: posture and execution read one engine
+
+
+class _RecordingEngine(AgentEngine):
+    """An engine that records which one executed (the subclass keeps its declared posture)."""
+
+    executed: int = 0
+
+    async def run_with_result(self, request):  # type: ignore[override]
+        self.executed += 1
+        return AgentExecutionResult(
+            agent_id=request.agent_id,
+            run_id=request.run_id,
+            status=AgentExecutionStatus.COMPLETED,
+            summary="recorded",
+        )
+
+
+def _recording_engine(registry: AgentRegistry, *, production: bool) -> _RecordingEngine:
+    if not production:
+        return _RecordingEngine(registry)
+    context_manager = _production_context_manager()
+    return _RecordingEngine(
+        registry,
+        production_mode=True,
+        uaep_executor=UAEPExecutor(
+            production_mode=True,
+            context_engine=context_manager.context_engine,
+            llm_adapter=context_manager.llm_adapter,
+        ),
+    )
+
+
+def _execute_one_node(executor: GraphExecutor) -> None:
+    run_id = mint_run_id()
+    token = bind_active_execution_identity(
+        run_id=run_id,
+        attempt_id=mint_attempt_id(),
+        execution_id=mint_execution_id(),
+    )
+    try:
+        request = ExecutionRequest(
+            input=RuntimeRequest(
+                agent_id="r5_a",
+                user_id="u",
+                session_id="s",
+                message="m",
+                task_id=mint_task_id(),
+                run_id=run_id,
+            ),
+            output_type=AgentExecutionResult,
+            capabilities=frozenset({ExecutionCapability.TOOLS}),
+        )
+        asyncio.run(executor._strategy_router.execute(request))  # noqa: SLF001
+    finally:
+        reset_active_execution_identity(token)
+
+
+@pytest.mark.parametrize(("initial_production", "swapped_production"), [(True, False), (False, True)])
+def test_posture_describes_the_engine_that_executes_after_a_swap(
+    initial_production: bool, swapped_production: bool
+) -> None:
+    registry = _registry()
+    initial = _recording_engine(registry, production=initial_production)
+    swapped = _recording_engine(registry, production=swapped_production)
+    executor = _executor(registry, engine=initial)
+    executor._engine = swapped  # noqa: SLF001
+    _execute_one_node(executor)
+    assert (swapped.executed, initial.executed) == (1, 0)
+    assert ("agent engine" in executor.posture_gaps) is (not swapped_production)
