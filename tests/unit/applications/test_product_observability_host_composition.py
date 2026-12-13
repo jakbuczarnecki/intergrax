@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -25,11 +26,6 @@ from intergrax.applications._shared.product_observability_dashboard_wiring impor
 )
 from intergrax.applications._shared.production_platform_persistence import (
     build_reference_production_platform_persistence,
-    resolve_reference_production_strict_host_environment,
-)
-from intergrax.applications._shared.strict_host_dependency_concurrency_admission import (
-    REFERENCE_STRICT_PRODUCT_TOOL_MAX_CONCURRENT_CALLS,
-    build_reference_host_tool_dependency_concurrency_admission,
 )
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.runtime.diagnostics.deterministic_problem_grouping import STRATEGY_ID
@@ -46,17 +42,14 @@ from intergrax.runtime.execution.continuation.persistence import (
     execution_continuation_state_store_from_durable_export,
     export_durable_continuation_state,
 )
-from intergrax.runtime.human.store import SQLiteHumanDecisionStore
-from intergrax.tools.registry.bootstrap import register_default_tools
-from testing_support.host_fixture_wiring import (
-    install_diagnostic_cursor_secret,
-    install_governed_contractor_otlp_collector_endpoint,
-    install_manifest_contract_authority,
-    install_strict_slack_inbound_verifier,
-)
+from testing_support.host_fixture_wiring import install_diagnostic_cursor_secret
 from testing_support.runtime.diagnostics.problem_persistence_test_support import (
     TEST_PROBLEM_LIST_CURSOR_SECRET,
     document_store_occurrence_persistence_for_tests,
+)
+from tests.integration.runtime.diag_final_otel_support import (
+    DiagFinalHostComposition,
+    strict_diag_final_product_host,
 )
 from tests.unit.applications.test_product_observability_dashboard_wiring import (
     _assess_retry_pair,
@@ -66,12 +59,8 @@ from tests.unit.applications.test_product_observability_dashboard_wiring import 
 from governed_contractor_application.host.environment_profile import (
     build_governed_contractor_environment_profile,
 )
-from governed_contractor_application.host.factory import create_governed_contractor_backend_app
 from governed_contractor_application.host.settings import GovernedContractorBackendSettings
 from governed_contractor_application.manifest import build_governed_contractor_manifest
-from governed_contractor_application.tests.governed_contractor_ac3_projection import (
-    build_governed_contractor_test_registry_projection,
-)
 
 
 def _durable_continuation_store_for_tests() -> object:
@@ -108,17 +97,7 @@ def _strict_governed_contractor_harness_kwargs(
 def _product_env() -> object:
     settings = GovernedContractorBackendSettings.from_env()
     manifest = build_governed_contractor_manifest()
-    env = manifest.environment or build_governed_contractor_environment_profile(settings)
-    if env.reliability_profile.dependency_concurrency_admission is not None:
-        return env
-    # strict production declares TOOL admission once the tool catalog exists (the legal host does the same)
-    register_default_tools()
-    admission = build_reference_host_tool_dependency_concurrency_admission(
-        env.tool_profile,
-        max_concurrent_calls=REFERENCE_STRICT_PRODUCT_TOOL_MAX_CONCURRENT_CALLS,
-    )
-    reliability = env.reliability_profile.model_copy(update={"dependency_concurrency_admission": admission})
-    return env.model_copy(update={"governance": env.governance.model_copy(update={"reliability": reliability})})
+    return manifest.environment or build_governed_contractor_environment_profile(settings)
 
 
 def _seed_problems_via_lifecycle(
@@ -178,19 +157,36 @@ def _seed_problems_via_lifecycle(
         )
 
 
+@pytest.fixture
+def document_store() -> InMemoryDocumentStore:
+    return InMemoryDocumentStore()
+
+
+@pytest.fixture
+def strict_composition(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    document_store: InMemoryDocumentStore,
+) -> Iterator[DiagFinalHostComposition]:
+    """Sanctioned STRICT serving session: the host receives its revision-bound contract authority from it."""
+    with strict_diag_final_product_host(
+        monkeypatch=monkeypatch,
+        tmp_path=tmp_path,
+        document_store=document_store,
+        inject_violation=False,
+    ) as composition:
+        yield composition
+
+
 @pytest.fixture(autouse=True)
-def _stub_host_llm(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def _stub_host_llm(monkeypatch: pytest.MonkeyPatch) -> None:
     from testing_support.builder import MeteringFakeLLMAdapter
 
     install_diagnostic_cursor_secret(monkeypatch)
-    install_governed_contractor_otlp_collector_endpoint(monkeypatch, sandbox_root=tmp_path / "sandbox")
-    install_manifest_contract_authority(monkeypatch)
-    install_strict_slack_inbound_verifier(monkeypatch)
     real_build_harness_host_runtime = harness_host_runtime_module.build_harness_host_runtime
 
     def _build_harness_host_runtime_with_test_governance(*args: object, **kwargs: object) -> object:
         kwargs.setdefault("meaningful_side_effect_authorization", MagicMock())
-        kwargs.setdefault("human_decision_store", SQLiteHumanDecisionStore(db_path=tmp_path / "human-decisions.sqlite"))
         return real_build_harness_host_runtime(*args, **kwargs)
 
     monkeypatch.setattr(
@@ -244,17 +240,15 @@ def _stub_host_llm(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
 
 
 def test_host_composition_dashboard_diagnostics_ready_with_tenant_scope(
-    tmp_path: Path,
+    document_store: InMemoryDocumentStore,
+    strict_composition: DiagFinalHostComposition,
     _stub_host_llm: None,
 ) -> None:
-    document_store = InMemoryDocumentStore()
     persistence = wire_problem_persistence(
         list_cursor_secret=TEST_PROBLEM_LIST_CURSOR_SECRET, document_store=document_store
     )
     occurrence = document_store_occurrence_persistence_for_tests(document_store)
-    settings = GovernedContractorBackendSettings.from_env()
-    manifest = build_governed_contractor_manifest()
-    host_tenant_id = manifest.app_id
+    host_tenant_id = build_governed_contractor_manifest().app_id
     _seed_problems_via_lifecycle(
         persistence,
         occurrence_persistence=occurrence,
@@ -269,18 +263,7 @@ def test_host_composition_dashboard_diagnostics_ready_with_tenant_scope(
         open_count=1,
         resolved_count=0,
     )
-    env = resolve_reference_production_strict_host_environment(_product_env())
-    runtime = harness_host_runtime_module.build_harness_host_runtime(
-        manifest.model_copy(update={"environment": env}),
-        env,
-        settings=settings,
-        registry_projection=build_governed_contractor_test_registry_projection(),
-        tenant_id=manifest.app_id,
-        **_strict_governed_contractor_harness_kwargs(
-            document_store=document_store,
-            tmp_path=tmp_path,
-        ),
-    )
+    runtime = strict_composition.runtime
     app = FastAPI()
     wire_harness_product_observability_dashboard(
         app,
@@ -314,51 +297,23 @@ def _mounted_paths(routes: object, prefix: str = "") -> set[str]:
 
 
 def test_governed_contractor_factory_mounts_product_observability_dashboard(
-    tmp_path: Path,
+    strict_composition: DiagFinalHostComposition,
     _stub_host_llm: None,
 ) -> None:
-    document_store = InMemoryDocumentStore()
-    settings = GovernedContractorBackendSettings.from_env()
-    trace_db_path = tmp_path / "trace.db"
-    app = create_governed_contractor_backend_app(
-        registry_projection=build_governed_contractor_test_registry_projection(),
-        settings=settings,
-        trace_db_path=trace_db_path,
-        runtime_events_db_path=tmp_path / "runtime_events.db",
-        checkpoints_db_path=tmp_path / "checkpoints.db",
-        **_strict_governed_contractor_harness_kwargs(
-            document_store=document_store,
-            tmp_path=tmp_path,
-        ),
-    )
-    paths = _mounted_paths(app.routes)
+    paths = _mounted_paths(strict_composition.app.routes)
     assert "/ops/dashboard/unified" in paths
 
 
 def test_shared_problem_persistence_visible_after_lifecycle_reconcile(
-    tmp_path: Path,
+    strict_composition: DiagFinalHostComposition,
     _stub_host_llm: None,
 ) -> None:
-    document_store = InMemoryDocumentStore()
-    settings = GovernedContractorBackendSettings.from_env()
-    manifest = build_governed_contractor_manifest()
-    env = resolve_reference_production_strict_host_environment(_product_env())
-    runtime = harness_host_runtime_module.build_harness_host_runtime(
-        manifest.model_copy(update={"environment": env}),
-        env,
-        settings=settings,
-        registry_projection=build_governed_contractor_test_registry_projection(),
-        tenant_id=manifest.app_id,
-        **_strict_governed_contractor_harness_kwargs(
-            document_store=document_store,
-            tmp_path=tmp_path,
-        ),
-    )
+    runtime = strict_composition.runtime
     deps = resolve_host_diagnostic_read_dependencies(runtime)
     _seed_problems_via_lifecycle(
         deps.problem_persistence,
         occurrence_persistence=deps.occurrence_persistence,
-        tenant_id=manifest.app_id,
+        tenant_id=build_governed_contractor_manifest().app_id,
         open_count=1,
         resolved_count=0,
     )
@@ -378,10 +333,10 @@ def test_shared_problem_persistence_visible_after_lifecycle_reconcile(
 
 
 def test_durable_problem_persistence_survives_adapter_restart(
-    tmp_path: Path,
+    document_store: InMemoryDocumentStore,
+    strict_composition: DiagFinalHostComposition,
     _stub_host_llm: None,
 ) -> None:
-    document_store = InMemoryDocumentStore()
     first = wire_problem_persistence(list_cursor_secret=TEST_PROBLEM_LIST_CURSOR_SECRET, document_store=document_store)
     occurrence = document_store_occurrence_persistence_for_tests(document_store)
     _seed_problems_via_lifecycle(
@@ -397,19 +352,7 @@ def test_durable_problem_persistence_survives_adapter_restart(
     restarted = wire_problem_persistence(
         list_cursor_secret=TEST_PROBLEM_LIST_CURSOR_SECRET, document_store=document_store
     )
-    strict_env = resolve_reference_production_strict_host_environment(_product_env())
-    manifest = build_governed_contractor_manifest()
-    runtime = harness_host_runtime_module.build_harness_host_runtime(
-        manifest.model_copy(update={"environment": strict_env}),
-        strict_env,
-        settings=GovernedContractorBackendSettings.from_env(),
-        registry_projection=build_governed_contractor_test_registry_projection(),
-        tenant_id=manifest.app_id,
-        **_strict_governed_contractor_harness_kwargs(
-            document_store=document_store,
-            tmp_path=tmp_path,
-        ),
-    )
+    runtime = strict_composition.runtime
     deps = resolve_host_diagnostic_read_dependencies(runtime)
     from intergrax.applications._shared.diagnostic_composition import (
         DiagnosticComponentOwnership,
