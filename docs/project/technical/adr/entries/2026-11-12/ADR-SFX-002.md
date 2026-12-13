@@ -202,3 +202,9 @@ The SFX states are those of master plan R1 §7.9. The transitions are encoded in
 - **Not in scope at Proposed:** pydantic models, generated schemas, repositories or adapters (SFX-P5+).
 - **Verification when implemented:** PC-1..PC-6 tests (`SFX_CANONICALIZATION.md`), lifecycle CAS-conflict tests, gated-transition negative tests, and `check_harness_adr.py` after the index update.
 - **Revision triggers:** a change to the CW artifact contracts, acceptance of SEF CON-N/CON-E contracts with different fields, or a PDC-X change to queue states.
+
+## Amendment 2026-12-13 (part of this proposal, not accepted)
+
+- **References.** The accepted [SFX roadmap](../../../../maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md) replaced the SFX master plan as the plan in force. Master plan references in this ADR are provenance; where the two differ, the roadmap governs.
+- **R2 artifact kinds ([R2 proposal](../../../../maintainers/qualification/scenario_factory_x/proposals/SFX_R2_ADR_AMENDMENTS_PROPOSED.md)).** Mission, envelope, iteration and verdict are added as artifact kinds. They use the Collaborative Work persistence mapping of this ADR only; they add no second store and no second state engine.
+- The status stays **Proposed** until OD-SFX-06. The text above is kept as history and is read together with this section.

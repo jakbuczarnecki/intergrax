@@ -14,7 +14,7 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `2663
 | `SSOT` | ACTIVE (from merge) |
 | `ROADMAP_PUBLICATION` | PUBLISHED (from merge); publication is not delivered runtime |
 | `PRODUCT_IMPLEMENTATION` | NOT STARTED |
-| `EXECUTION_MANDATE` | NOT PUBLISHED |
+| `EXECUTION_MANDATE` | NOT IN FORCE. A [conditional record](scenario_factory_x/SFX_CONDITIONAL_EXECUTION_MANDATE.md) is prepared; it authorizes nothing without both gates and the Operator's start order |
 | `SCENARIO-FACTORY-X` | NOT CLOSED |
 | `SFX_PRE_FREEZE_DOCS_CLOSED` (documentation status) | Reached (PR #507, `7d1d89415eb234531b6f6592160c1bcbd236b859`) |
 | `SFX_PRE_IMPLEMENTATION_READY` | Not granted; `PRE_IMPLEMENTATION_READY_SHA` unset |

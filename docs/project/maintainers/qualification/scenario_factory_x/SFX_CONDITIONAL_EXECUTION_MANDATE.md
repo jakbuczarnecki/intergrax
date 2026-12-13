@@ -1,0 +1,67 @@
+# SCENARIO-FACTORY-X: conditional execution mandate
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-13 |
+| State | **PREPARED, CONDITIONAL, NOT IN FORCE** |
+| Takes effect | Only through the Operator's explicit start order, after every condition of section 2 holds |
+| Delivery specification | `docs/project/maintainers/delivery-specifications/SCENARIO_FACTORY_DELIVERY_SPECIFICATION.md` (pull request #1890) |
+
+## 1. What this record is
+
+No execution mandate for SCENARIO-FACTORY-X exists. The Execution Environment no longer has a mandate artifact: commit `cd6ee42f7` (#1345, 2026-12-09) removed mandates, and [the core rules](../../../../../agent-env/rules/intergrax-core.md) (Delivery) state that the Operator's order authorizes the task and its scope.
+
+This record is therefore documentary. It fixes in advance what the start order covers, so that one sentence from the Operator is enough. It is not a permission, and no agent may cite it as one. It adds no artifact that the delivery path checks.
+
+## 2. Conditions (all required)
+
+| # | Condition | Evidence |
+|---|---|---|
+| 1 | GATE-SFX-ENTRY recorded as reached | Gate record on `development` naming each condition and its evidence |
+| 2 | GATE-INTELLIGENCE-CONSUME recorded as reached, with a scope that covers SFX consumption | INTELLIGENCE-X W9 closure order |
+| 3 | The delivery specification is on `development` | Merge commit of pull request #1890 |
+| 4 | The Operator gives the start order of section 5 | The order itself |
+
+A missing or unclear record counts as "not met". State on 2026-12-13: conditions 1, 2, 3 and 4 are not met.
+
+**Exception:** SFX-U38 (usability round 0, task SFS-W0-01) carries no gate. It needs only the Operator's order and real participants, and may run now.
+
+## 3. Scope once in force
+
+- Tasks SFS-W1-01 to SFS-W6-01 of the delivery specification, in the order its dependencies allow, with their acceptance criteria and evidence.
+- Task SFS-W2-01 only observes and records the state of GATE-SEF-CONSUME; the work behind that gate belongs to SEF-X.
+- SEF-dependent tasks wait for GATE-SEF-CONSUME. The rest of the graph does not.
+- Delivery through the ordinary path of the core rules: own branch, proportionate tests, pull request, governed merge.
+
+## 4. Never covered
+
+- Any product code before conditions 1 to 4 hold.
+- Signing or recording as signed any Operator decision; accepting an ADR; declaring a gate, a qualification or a closure.
+- Reading, searching for, summarising or deriving the GEN set before the SFX-U32 reveal.
+- Changes to the Execution Environment, the frozen platform core or another programme's work.
+- New vendors, Docker, production configuration, real customer data, real credentials, production admission.
+- Simulated participants in any usability round.
+
+## 5. Start instruction
+
+Precondition check for the Operator: both gate records are on `development`. Then open a new session on `development` and send:
+
+```text
+START SCENARIO-FACTORY-X.
+Specification: docs/project/maintainers/delivery-specifications/SCENARIO_FACTORY_DELIVERY_SPECIFICATION.md
+Confirm GATE-SFX-ENTRY and GATE-INTELLIGENCE-CONSUME from their records on development.
+If either is not recorded as reached, stop and report. Otherwise deliver SFS-W1-01 onward.
+```
+
+The session then, in this order:
+
+1. Reads the two gate records and stops with `ESCALATION: missing-access` if one is absent.
+2. Opens one durable goal from the specification and starts with SFS-W1-01, the only task of the start set whose other dependencies are already met.
+3. Leaves each task that needs an open Operator decision or GATE-SEF-CONSUME waiting, and continues with the tasks that do not.
+
+For the usability round alone, at any time:
+
+```text
+Run SFX-U38 (SFS-W0-01) with docs/project/maintainers/qualification/scenario_factory_x/SFX_USABILITY_ROUND_0_KIT.md.
+Participants, moderator and note-taker are arranged: <dates>.
+```
