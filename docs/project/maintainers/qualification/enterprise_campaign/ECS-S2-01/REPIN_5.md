@@ -2,56 +2,54 @@
 
 - Specification: `docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md`
   (ECS-S2-01, contract C-GATE).
-- Fixed base: `65338a36bdff5943dd4535dfab10ea2a8efa6eb0` (`development` at #1811). The branch is `origin/ecs-s2-01-rp4`
-  (PR 1782, `e13b2ac61`) with that commit merged in once (merge commit, fast-forward on the PR branch). `development` was not
-  chased afterwards: this record measures one revision.
+- Fixed base: `01ba0eda4c89f77166d63f49c862324d357a9fbc` (`development` at #1820, which contains AFS-W2-08-P46 #1814,
+  P47 #1818 and #1810). The branch is `origin/ecs-s2-01-rp4` (PR 1782). First measured at `65338a36b` (#1811), then
+  `development` was merged once (merge commit `5121b7897`) and everything was re-measured at the merged base. No further
+  merge. PR 1828 (STATE-X closed-world red) is on `development` after this base: outside this record and not part of this task.
 - Previous re-pin: `REPIN_4.md` (`d977435`). `REPIN_4.md` and earlier records are not edited. Produced by the implementer; not
   an independent verification.
 
 ## 1. Result
 
-| Gate | Before (merged base) | After |
+| Gate | Before (merged base, no RP5 rows) | After |
 | --- | --- | --- |
-| REPLAY-X stale row heads | 22 | 0 |
-| REPLAY-X unrowed production paths | 31 | 0 |
-| `KNOWN_PENDING_RP4_VIOLATIONS` / `KNOWN_PENDING_RP4_UNROWED_PATHS` | 22 / 31 entries | both empty, exact-equality assertions kept |
+| REPLAY-X stale row heads | 4 | 0 |
+| REPLAY-X unrowed production paths | 8 | 0 |
+| `KNOWN_PENDING_RP4_VIOLATIONS` / `KNOWN_PENDING_RP4_UNROWED_PATHS` | both non-empty on `development` | both empty, exact-equality assertions kept |
 | COMPAT-X raw candidates | 7597 measured against 7585 pinned | 7597 pinned (remainder 7596) |
 | COMPAT-X semantic surfaces / legacy projected / exclusions | 2093 / 1996 / 5504 against 2086 / 1989 / 5499 | pinned at the measured values |
 | COMPAT-X unclassified candidates | 0 | 0 |
-| COMPAT-X `defect.persisted_without_version` | 6 | 6 (unchanged, no new unversioned persisted write) |
+| COMPAT-X `defect.persisted_without_version` | 6 | 6 (see section 5) |
 | TRACE-X registry parity (r5 q04, q05; r6 q02) | red: 2 unknown lab sites | green: both sites anchored on symbol and call |
 
-## 2. REPLAY-X: 53 path-exact rows by causing change
+## 2. REPLAY-X: 12 path-exact rows, the rest belongs to P46
 
-Module `tests/qualification/roadmap_replay_x/_ecs_s2_01_rp5_prod_delta.py`, head `65338a36b`, wired into
-`_prod_delta_disposition.py` (`_ALLOWED_QUALIFICATION_HEADS`, `REPLAY_X_L2_SCOPED_PROD_DELTA`). Every row names the path, the
-semantic change read from the real diff of the causing commit, and the witness test that exercises it. Measured with the
-gate's own functions (`latest_change_commits`, `row_head_freshness_violations`, `rows_missing_for_changed_paths`).
+Module `tests/qualification/roadmap_replay_x/_ecs_s2_01_rp5_prod_delta.py`, head `01ba0eda4`, wired into
+`_prod_delta_disposition.py`. Measured with the gate's own functions (`latest_change_commits`, `row_head_freshness_violations`,
+`rows_missing_for_changed_paths`). After the merge, PR 1814 (AFS-W2-08-P46, `_afs_w2_08_p46_prod_delta.py`, not edited) already
+rows most of the paths that RP5 first rowed (first version: 53 rows). A per-path measurement (is the path still green if the
+RP5 row is removed) found 51 RP5 rows covered by a P46 row whose head covers the path's latest change; those RP5 rows were
+dropped and the P46 rows are the rows of record (this includes the four nexus posture paths of #1811: `posture_contract.py`,
+`graph_executor.py`, `agent_engine.py`, `context_manager.py`). Rows that came from P46: 59 (module `_afs_w2_08_p46_prod_delta.py`).
+The row text of the dropped paths was not re-read against P46's text; the gate checks only that the head covers the change.
 
-| Causing change | Rows |
-| --- | --- |
-| #1780 AFS-W3-23-P3 `3b0c8e485`: serving classification, strict development serving, unwired queue worker | 7 |
-| #1788 AFS-W3-23-P4 `9fbd1768d`: NT-13 unconsumed profile values, business agent deployment key | 6 |
-| #1809 AFS-W2-03-P13 `74d5e8e7c`: durable security audit trail in the product host | 2 |
-| #1808 AFS-W2-08-P41 `91b1293b2`: runtime/execution import hygiene | 11 |
-| AHS-XP-01 #1792 `78197ad3d`: Execution-owned root execution port, ADAS adapter | 6 |
-| AHS-XP-02 #1789 `b2d31edc1`: aggregate accounting port, price source, ADAS adapter | 2 |
-| AHS-XP-03 #1793 `40b235740`: Memory-owned trusted experience port | 6 |
-| AHS-XP-04 #1794 `d919674b2`: AHI promotion authority integrity | 2 |
-| AHS-XP-05 #1790 `12cadfc31`: stage-aware mandatory evidence for profile promotion | 2 |
-| #1800 AFS-W2-03-P7 `a75edf37c`: unset sandbox manager in strict posture | 1 |
-| nexus posture: #1781 `09cba1adb`, #1800, #1811 `65338a36b`, #1795 `02f3d12ac` | 8 |
-| Total (22 stale heads + 31 unrowed paths) | 53 |
+Kept in RP5 (12):
+
+| Rows | Path | Why RP5 |
+| --- | --- | --- |
+| 2 | `contracts/environment_profile/presets.py` (#1788), `runtime/execution/lab_reference_agent_runtime.py` (#1808) | EC03 accounting paths, P46 left them pending (section 6) |
+| 6 | `applications/_shared/profile_resolution/{activation_store,persistence,wiring}.py`, `integrations/contracts/document_store_process_durability.py`, `integrations/providers/document_store/{cassandra,mongodb}/adapter.py` (#1810 `fcc47d376`) | unrowed, changed after the P46 rows |
+| 1 | `applications/local_workspace_application/tests/host/test_lkw_publication_authority_wiring.py` (#1810) | unrowed (test double of a restart-durable store) |
+| 3 | `runtime/adaptive/agent_design_search/experiment_budget.py`, `search_controller.py`, `runtime/task/root_execution_port.py` (#1818 `9a31a80bf`) | experiment_budget unrowed, the other two stale after P47 |
 
 Seeded negative on the real repository (`test_real_ledger_without_the_rp5_rows_is_red_for_exactly_their_paths`): dropping the
-RP5 rows brings back exactly the 53 paths, 22 as stale heads and 31 as unrowed. The RP4 negative stays and now expects only
-the four RP4 paths. The comment that said a later item closes the rest was removed from
-`test_roadmap_replay_x_row_head_freshness.py`: the sets are empty because every path has a row at this base.
+RP5 rows brings back exactly the 12 paths, 4 as stale heads (the two EC03 paths, `search_controller.py`, `root_execution_port.py`)
+and 8 as unrowed. The RP4 negative stays (four RP4 paths). The pending sets are empty and the exact assertions are kept.
 
 ## 3. COMPAT-X: 12 new candidates, one by one
 
-Method of `REPIN_4.md` (clean registry state, `_compat_x_clean_registry_state`, fresh process). The new inventory was compared
-with the inventory at `d977435` (7585 / 2086 / 5499) id by id; no candidate was removed, no kind changed. The five classifier
+Method of `REPIN_4.md` (clean registry state, `_compat_x_clean_registry_state`, fresh process). The inventory at `65338a36b`
+was compared with the inventory at `d977435` (7585 / 2086 / 5499) id by id; no candidate was removed, no kind changed. The five classifier
 sources are byte-identical (blobs `2165a102d`, `f50480340`, `a6f390f24`, `8d3c5e934`, `00057f8b9`, checked with
 `git hash-object`); no candidate needed a classifier change, so none is left open.
 
@@ -73,9 +71,17 @@ the remainder fingerprint moves from `7d517b61...` to `f7985729ebd5cd45e7394f7fb
 Counts never stand alone: `repin_pdc_x_p7_delta.json` records the 12 candidate ids with kind and group (five new groups, one
 per last changing commit), the 7 surface ids and the 5 exclusion ids, and the arithmetic tests tie the pins to it.
 
+Re-measure at the merged base `01ba0eda4` (13 product files changed since `65338a36b`: `document_store_process_durability.py`,
+the cassandra and mongodb adapters, `profile_resolution/*`, `root_execution_port.py`, `experiment_budget.py`, `search_controller.py`
+and others): the inventory was dumped again and compared id by id with the one above: 0 raw candidates added or removed, no kind
+changed, 0 surfaces added or removed, raw 7597, surfaces 2093, legacy projected 1996, exclusions 5504, fingerprint unchanged
+(`f7985729...`). Only 4 exclusion ids of `profile_resolution/persistence.py` moved by line (62, 70, 96, 123 to 65, 73, 99, 126:
+`model_dump_json` x2, `model_validate` x2, #1810); they are not in the pin fixture, so no re-key. There is no new candidate to
+classify. The five classifier blobs are unchanged.
+
 Other changes of the pin fixture and constants:
 
-- `measured_at_sha` of the fixture and `PDC_X_P7_REPIN_MEASURED_AT_SHA` name `65338a36b`.
+- `measured_at_sha` of the fixture and `PDC_X_P7_REPIN_MEASURED_AT_SHA` name `01ba0eda4` (the merged base; counts valid there).
 - 8 pinned exclusion ids moved by line only and were re-keyed (search_controller 4, w2_search 1, context_manager 3): the old
   ids no longer exist, the new ones name the same calls (#1808 import hygiene and #1792 moved the lines).
 - `uaep_executor.py` `model_dump:530:5`: the id is the same string as an old removed id (the call that sat at line 507, then
@@ -83,10 +89,6 @@ Other changes of the pin fixture and constants:
   from both lists (one row from each; the arithmetic is unchanged).
 - The `compat.shim` evidence guard moves from previous+14 to previous+21 (519): the seven heuristic hits above.
 - Seeded negatives added: for each of three new exclusion ids, an inventory without that id does not satisfy the pin.
-
-`test_nothing_is_unclassified_and_no_persisted_write_lacks_a_version` is green: unclassified 0, `defect.persisted_without_version`
-stays 6. The new `sqlite_trusted_experience_store.py` (#1793, owner AHS-XP-03) is not an unversioned persisted write: no
-`defect.persisted_without_version` candidate was added, and no product defect is reported for it.
 
 ## 4. TRACE-X
 
@@ -99,7 +101,30 @@ did not. The two rows are now anchored with `anchored_call_line(path, scope, "Ru
 No site was added to the registry. Seeded negatives: `test_trace_x_p4_anchored_registry_site.py` gets a parity test of both
 rows with the discovered keys and a renamed-function case that resolves to the unresolved line (which turns parity red).
 
-## 5. Findings (not repaired here; no product code is in scope)
+## 5. The 6 `defect.persisted_without_version` candidates
+
+They are the heuristic findings `missing_schema_version:<class>` of the closed-world discovery, unchanged by this re-pin:
+`SQLiteProviderInvocationStore` (`runtime/enterprise_reliability/sqlite_provider_invocation_store.py`),
+`DocumentStoreSuspendedExecutionOperationStore` (`runtime/execution/suspended_operation/document_store_suspended_operation_store.py`),
+`RuntimeEventPublisher` (`runtime/nexus/orchestration/long_running_bridge.py`), `PackageAgentContractAuthorityError` and
+`AgentPackageContractAuthorityService` (`agent_distribution/agent_contract_authority.py`) and `RuntimeRevisionService`
+(`agent_distribution/runtime_revision_service.py`). Since when: five findings were pinned by the P0 inventory (certification
+document, "Unresolved findings"); the count 6 is asserted in `test_compat_x_versioning_r1_gates.py`,
+`test_compat_x_persisted_r2_p0_gates.py` and `..._r5_semantic_identity_reconciliation_gates.py` since the ROADMAP-REPLAY-X L2
+corrective wave (`91649e5d8`, 2026-10-30) and as a fixture guard in `repin_pdc_x_p7_delta.json` since `c88f5bcf3` (2026-11-15). Owner:
+COMPAT-X-R2 (the certification document lists them as inventory blockers, "not remediated", owned by COMPAT-X-R2); several are
+class-name heuristic hits (an error class, a service class) rather than proven unversioned writes, which that owner has to
+decide. This re-pin adds none and fixes none; the classifier is Operator-reserved.
+
+`test_nothing_is_unclassified_and_no_persisted_write_lacks_a_version` failed at the RP4 base on the `compat.shim` assertion
+(the measured shim candidates, 519, against the stale guard of the RP4 pin), not on the persisted count: unclassified was 0 and
+the persisted count was already 6. With the fixture guard re-pinned to the measured value (previous + 21) it passes; the six stayed six. No `defect.persisted_without_version` row was added
+(`sqlite_trusted_experience_store.py`, #1793, owner AHS-XP-03, is not an unversioned persisted write).
+
+## 5b. Findings (not repaired here; no product code is in scope)
+
+Read at `65338a36b` while the first RP5 rows were written. Their rows are now P46 rows (or none), so the wording of those rows is
+not mine; these notes stay as the findings of this record.
 
 1. No witness test: `applications/governed_contractor_application/.env.example` (default of the strict-serving key flipped to
    false in #1780): the refusal is tested, the shipped example value is not read by any test.
@@ -116,26 +141,34 @@ rows with the discovered keys and a renamed-function case that resolves to the u
    (untested); the COMPAT-X classifier reads global registry state outside the `compat_x` directory (owner decision, the
    classifier sources are Operator-reserved).
 
-## 6. EC03 settled paths (ledger validation)
+## 6. EC03: what the additive rows claim and what they do not
 
-Two of the 53 paths (`lab_reference_agent_runtime.py`, `presets.py`) are EC03 accounting paths, and `lab_reference_agent_runtime.py`
-is one of the five settled residuals whose row must carry the settlement head. The freshness gate needs a row at a head that
-covers the later change, so these two paths now carry one additional row at the RP5 head. Changes (all in
-`tests/qualification/roadmap_replay_x/`): `scoped_prod_delta_disposition_violations` accepts, for a settled residual path, the
-settlement head or the RP5 head and no other head; the EC03 tests read the EC03-era rows (head not RP5) exactly as before and a new
-test pins that the later rows are exactly those two paths and that each keeps exactly one EC03-era row. First final run showed
-this as 6 failures (`wrong_qualification_head`, partition of the EC03 rows); fixed, not skipped.
+`presets.py` (#1788, PR 1788) and `lab_reference_agent_runtime.py` (#1808 import hygiene) are EC03 accounting paths. P46 left
+them pending because every row of an EC03 accepted path must carry `EC04-DELTA-02` and the EC03 `witness=PASS` marker, and
+that needs an EC03 replay. RP5 does not fake one: it adds a row outside the EC03 era (head `01ba0eda4`) next to the unchanged
+EC03-era row.
+
+- The row claims: the semantic change of the later commit, read from its diff (the NT-13 defaults of `presets.py`; moved
+  imports of the lab runtime), that the freshness gate's head covers the latest change of the path, and the named witness
+  test files. The row text says so: "additive row of an EC03 path ... no EC03 witness=PASS".
+- The row does not claim: any EC03 `witness=PASS`, `EC04-DELTA-02`, or an EC03 replay of PR 1788 / #1808. There is no EC03
+  witness for these later changes.
+- Checks that still cover it: the witness tests named in the rows (`test_nt13_unconsumed_profile_values_refused.py`,
+  `test_audit_ideal_depth_gate.py`, `test_routing_hooks_through_evidence_wrapper.py`); the freshness gate (the row head must
+  cover the latest change); the EC03 tests on the EC03-era rows exactly as before (all 26 accepted paths, marker and
+  `witness=PASS`, the five settled residuals keep the settlement head); and the exact pin of exactly two EC03 paths with a
+  later row, each with exactly one EC03-era row.
+- Code: `scoped_prod_delta_disposition_violations` accepts, for a settled residual path, the settlement head or the RP5 head
+  and no other.
+- Seeded negatives (`test_ec03_prod_delta_disposition.py`): a third EC03 path with a later row makes the pin differ (red);
+  an EC03-era row that lost `witness=PASS` or `EC04-DELTA-02` makes the wired-subset check report a violation (red); the
+  additive rows themselves must not carry the PASS marker.
 
 ## 7. Runs (real exit codes)
 
-Final package on the committed tree (HEAD `23bc28c39`, one `uv run pytest`, no `-n`, bounded runner, 13 files): five REPLAY-X
-files (`row_head_freshness`, `mechanical_exit_gates`, `ec03_prod_delta_disposition`, `repin_window`, `b6_r2_reconciliation`),
-five COMPAT-X files (`pdc_x_p7_repin_delta`, `rp4_pin_negatives`, `registry_state_determinism`, `extension_schema_gate`,
-`inventory_gates`), three TRACE-X files (`p4_r5_closed_world`, `p4_r6_closed_world`, `p4_anchored_registry_site`):
-exit 0, 205 passed. The earlier run of the same package before the section 6 fix: exit 1, 198 passed, 6 failed.
+See the runs table at the end of the PR description. Intermediate runs only of single files being fixed. The final package
+ran once on the committed tree (13 files, plus the P46 module has no test file of its own).
 
 ## 8. Validity
 
-The result holds at the base `65338a36b` only. `development` after it is measured at the joint revision of ECS-S6-01. The
-pre-commit `ECX-X-PRODV-R5` spelling named in the order was not found in any file, commit message or the PR text; the sentence
-that said a later item closes the rest was removed (section 2).
+The result holds at the base `01ba0eda4` only; `development` was not chased afterwards.
