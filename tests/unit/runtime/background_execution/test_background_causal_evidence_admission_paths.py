@@ -14,7 +14,6 @@ from intergrax.background_tasks.definition import TaskDefinition
 from intergrax.background_tasks.registry import TaskRegistry
 from intergrax.background_tasks.state_store import TaskResultStore, TaskStateStore
 from intergrax.background_tasks.worker_runtime import WorkerRuntime
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.queueing.contracts.task_queue import TaskRequest, TaskStatus
 from intergrax.queueing.providers.broker_worker_base import BrokerWorkerBase
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
@@ -47,6 +46,9 @@ from intergrax.runtime.observability.document_store_causal_evidence_persistence 
 )
 from intergrax.tools.execution_models import ToolExecutionResult
 from pydantic import BaseModel
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
 from tests.unit.runtime.background_execution.causal_admission_doubles import (
     failing_causal_persistence,
     make_causal_persistence,
@@ -249,7 +251,7 @@ def test_celery_dispatcher_path_persists_required_causal_evidence() -> None:
 
 
 def test_document_store_worker_path_persists_required_causal_evidence() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     queue = DocumentStoreTaskQueue(store)
     persistence = wire_causal_evidence_persistence(document_store=store)
     registry = TaskExecutionRegistry()
@@ -444,7 +446,7 @@ def _celery_failure_case() -> None:
 
 
 def _document_store_failure_case() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     queue = DocumentStoreTaskQueue(store)
     registry = TaskExecutionRegistry()
     handler = mark_background_task_without_external_side_effects(Mock())

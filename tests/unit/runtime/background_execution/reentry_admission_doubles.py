@@ -78,7 +78,7 @@ def durable_default_kv_store() -> SqliteDistributedKVStore:
 def make_inmemory_admission_dependencies() -> BackgroundExecutionAdmissionDependencies:
     return BackgroundExecutionAdmissionDependencies(
         identity_persistence=wire_background_execution_admission_dependencies(
-            kv_store=InMemoryKVStore(),
+            kv_store=durable_default_kv_store(),
         ).identity_persistence,
         attempt_lifecycle=AttemptLifecycleService(InMemoryAttemptLifecycleStore()),
         execution_terminal=ExecutionTerminalService(InMemoryExecutionTerminalStore()),
