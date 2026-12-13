@@ -20,6 +20,7 @@ _H_1788: Final[str] = "9fbd1768dbe4b43e6ec266d162711e43dce62612"  # AFS-W3-23-P4
 _H_1809: Final[str] = "74d5e8e7c0bce3aaff5c2d3eacdb81af27535e9d"  # AFS-W2-03-P13 (#1809)
 _H_1811: Final[str] = "65338a36bdff5943dd4535dfab10ea2a8efa6eb0"  # ECS-X-PRODV-R5 (#1811)
 _H_1812: Final[str] = "beb52a902a8dec69775102a8abfc4d94420d682d"  # AFS-W2-08-P42 (#1812)
+_H_1817: Final[str] = "30f433a3d23be17c0a605b2a8b55aa27476a12b0"  # AFS-W2-08-P48 (#1817)
 _H_1789: Final[str] = "b2d31edc1c5454746ed4e590c2daa01cdfff3cc2"  # AHS-XP-02 (#1789)
 _H_1790: Final[str] = "12cadfc31074eae22e15a121565c881911f848fb"  # AHS-XP-05 (#1790)
 _H_1792: Final[str] = "78197ad3d14ad013e65c6a6f536440f5bc3f46b2"  # AHS-XP-01 (#1792)
@@ -39,6 +40,7 @@ AFS_W2_08_P46_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         _H_1809,
         _H_1811,
         _H_1812,
+        _H_1817,
         _H_1789,
         _H_1790,
         _H_1792,
@@ -529,11 +531,13 @@ AFS_W2_08_P46_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "tests/unit/applications/test_effective_profile_revision_adoption.py",
     ),
     (
-        _H_1812,
+        _H_1817,
         "intergrax/runtime/resilience/dependency_attempt_execution_boundary.py",
-        "AFS-W2-08-P42 #1812: under the registry lock a shutdown that won the race is re-checked and the attempt is "
-        "refused with DependencyAttemptExecutionBoundaryClosedError, so no attempt is admitted into a closing "
-        "boundary; the open path is unchanged",
+        "AFS-W2-08-P42 #1812 and AFS-W2-08-P48 #1817: a shutdown that wins the race is re-checked under the registry "
+        "lock, so no attempt is admitted into a closing boundary, and it surfaces "
+        "DependencyAttemptExecutionBoundaryClosedError instead of a private exception or a foreign CancelledError; "
+        "drain waits for active acquire calls and pending acquire terminals as well as in-flight handoffs, so a "
+        "permit release is never lost; the open path is unchanged",
         "tests/unit/runtime/resilience/test_dependency_attempt_execution_boundary.py",
     ),
     (
