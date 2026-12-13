@@ -4,11 +4,12 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from intergrax.contracts.governed_continuation_grant import GovernedContinuationApprovalGrant
 from intergrax.contracts.meaningful_side_effect import MeaningfulSideEffectRequest
+from intergrax.contracts.orchestration_graph_slot_mse_operation import legacy_bare_operation_ids
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.runtime.human.models import HumanResponseVerdict
 from intergrax.runtime.task.task import Task
@@ -16,6 +17,7 @@ from intergrax.runtime.task.task import Task
 __all__ = [
     "GovernedContinuationGrantCoordinator",
     "GovernedContinuationGrantError",
+    "grant_belongs_to_same_or_legacy_proposal_scope",
     "grant_belongs_to_same_proposal_scope",
     "matches_current_requirement",
 ]
@@ -97,6 +99,44 @@ def grant_belongs_to_same_proposal_scope(
     resource_scope: str | None,
 ) -> bool:
     """Identity-only same-proposal check — not sufficient to authorize execution."""
+    return _grant_scope_matches(
+        grant,
+        side_effect=side_effect,
+        operation_id=operation_id,
+        resource_scope=resource_scope,
+        allow_legacy_bare_operation_id=False,
+    )
+
+
+def grant_belongs_to_same_or_legacy_proposal_scope(
+    grant: GovernedContinuationApprovalGrant,
+    *,
+    side_effect: MeaningfulSideEffectRequest,
+    operation_id: str,
+    resource_scope: str | None,
+) -> bool:
+    """Same-proposal check that also recognises a grant stored with the bare legacy operation id.
+
+    For blocking and clearing only: a legacy grant never authorizes (no grant covers the
+    per-tool / per-slot id), but it is still this proposal's leftover approval (AFS-W3-22-P9).
+    """
+    return _grant_scope_matches(
+        grant,
+        side_effect=side_effect,
+        operation_id=operation_id,
+        resource_scope=resource_scope,
+        allow_legacy_bare_operation_id=True,
+    )
+
+
+def _grant_scope_matches(
+    grant: GovernedContinuationApprovalGrant,
+    *,
+    side_effect: MeaningfulSideEffectRequest,
+    operation_id: str,
+    resource_scope: str | None,
+    allow_legacy_bare_operation_id: bool,
+) -> bool:
     if grant.task_id != side_effect.task_id:
         return False
     if grant.run_id != side_effect.run_id:
@@ -107,7 +147,16 @@ def grant_belongs_to_same_proposal_scope(
         return False
 
     normalized_operation = operation_id.strip()
-    if not normalized_operation or grant.operation_id != normalized_operation:
+    if not normalized_operation:
+        return False
+    if grant.operation_id != normalized_operation and not (
+        allow_legacy_bare_operation_id
+        and grant.operation_id
+        in legacy_bare_operation_ids(
+            operation_id=normalized_operation,
+            side_effect_action=side_effect.action,
+        )
+    ):
         return False
 
     if grant.resource_scope != resource_scope:
@@ -148,7 +197,7 @@ class GovernedContinuationGrantCoordinator:
         stored = gov.governed_continuation_grant
         if stored is None:
             return False
-        if not grant_belongs_to_same_proposal_scope(
+        if not grant_belongs_to_same_or_legacy_proposal_scope(
             stored,
             side_effect=side_effect,
             operation_id=operation_id,
@@ -235,11 +284,7 @@ class GovernedContinuationGrantCoordinator:
     @staticmethod
     def create_grant_from_approval(task: Task) -> GovernedContinuationApprovalGrant | None:
         gov = task.runtime.governance
-        continuation = (
-            gov.human_request.governed_continuation
-            if gov.human_request is not None
-            else None
-        )
+        continuation = gov.human_request.governed_continuation if gov.human_request is not None else None
         if continuation is None:
             return None
         if continuation.side_effect_scope_id is None:
@@ -268,7 +313,7 @@ class GovernedContinuationGrantCoordinator:
             policy_bundle_digest=continuation.policy_bundle_digest,
             pause_id=resolution.pause_id,
             human_request_id=resolution.human_request_id,
-            approved_at=datetime.now(timezone.utc).isoformat(),
+            approved_at=datetime.now(UTC).isoformat(),
         )
         gov.governed_continuation_grant = grant
         return grant

@@ -52,9 +52,7 @@ from intergrax.contracts.meaningful_side_effect import MeaningfulSideEffectReque
 from intergrax.contracts.meaningful_side_effect_authorization import (
     MeaningfulSideEffectAuthorizationResult,
 )
-from intergrax.contracts.orchestration_tool_invocation_mse_operation import (
-    CANONICAL_ORCHESTRATION_TOOL_MSE_OPERATION_ID as _BARE_TOOL_OPERATION_ID,
-)
+from intergrax.contracts.orchestration_graph_slot_mse_operation import legacy_bare_operation_ids
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.runtime.execution.active_execution_continuation_store import (
     peek_active_execution_continuation_state_store,
@@ -64,6 +62,7 @@ from intergrax.runtime.execution.continuation.composition import (
 )
 from intergrax.runtime.human.governed_continuation_grant import (
     GovernedContinuationGrantCoordinator,
+    grant_belongs_to_same_or_legacy_proposal_scope,
     grant_belongs_to_same_proposal_scope,
 )
 from intergrax.runtime.task.task import Task
@@ -132,10 +131,11 @@ class GovernedProposalCorrelationMatch(Enum):
     MATCHED = auto()
     EXPLICIT_MISMATCH = auto()
     INSUFFICIENT = auto()
-    # Continuation persisted with the bare canonical tool operation id (before the
-    # per-tool id was used on the enforcement request). Same execution and scope as the
-    # current per-tool proposal: it is that proposal's pause, but no grant can cover the
-    # new id, so it is treated as human-governed and the effect needs a new approval.
+    # Continuation persisted with the bare operation id (the canonical tool id, or the bare
+    # slot operation of a graph slot) before the enforcement request carried the per-tool /
+    # per-slot action. Same execution and scope as the current proposal: it is that
+    # proposal's pause, but no grant can cover the new id, so it is treated as
+    # human-governed and the effect needs a new approval.
     LEGACY_BARE_OPERATION_ID = auto()
 
 
@@ -251,11 +251,9 @@ def _compare_governed_correlation_to_current_proposal(
     ):
         return GovernedProposalCorrelationMatch.EXPLICIT_MISMATCH
     normalized_operation = operation_id.strip()
-    legacy_bare_id = (
-        bool(normalized_operation)
-        and correlation.operation_id == _BARE_TOOL_OPERATION_ID
-        and normalized_operation.startswith(f"{_BARE_TOOL_OPERATION_ID}:")
-        and side_effect.action == normalized_operation
+    legacy_bare_id = correlation.operation_id in legacy_bare_operation_ids(
+        operation_id=normalized_operation,
+        side_effect_action=side_effect.action,
     )
     if not legacy_bare_id and (not normalized_operation or correlation.operation_id != normalized_operation):
         return GovernedProposalCorrelationMatch.EXPLICIT_MISMATCH
@@ -484,14 +482,25 @@ def resolve_canonical_continuation_authority(
     *,
     side_effect: MeaningfulSideEffectRequest,
     grant: GovernedContinuationApprovalGrant | None,
-    operation_id: str = "",
+    operation_id: str,
     resource_scope: str | None = None,
 ) -> CanonicalContinuationAuthorityView | None:
-    """Return RESUMED human-governed authority for the current proposal, or None."""
-    if not operation_id and grant is not None:
-        operation_id = grant.operation_id
+    """Return RESUMED human-governed authority for the current proposal, or None.
+
+    ``operation_id`` is the current enforcement operation id and is required: taking it from the
+    grant would let a leftover grant (for example one with a legacy bare id) match itself
+    (AFS-W3-22-P9).
+    """
     if resource_scope is None and grant is not None:
         resource_scope = grant.resource_scope
+    if grant is not None and not grant_belongs_to_same_proposal_scope(
+        grant,
+        side_effect=side_effect,
+        operation_id=operation_id,
+        resource_scope=resource_scope,
+    ):
+        # Includes a grant stored with the bare legacy operation id: it never authorizes.
+        return None
     # Classification is always proposal/identity based — never grant-keyed.
     context = resolve_effect_continuation_context(
         port,
@@ -504,6 +513,13 @@ def resolve_canonical_continuation_authority(
         return None
     pending = context.pending
     if pending is None:
+        return None
+    correlation = pending.governed_correlation
+    if correlation is not None and correlation.operation_id in legacy_bare_operation_ids(
+        operation_id=operation_id.strip(),
+        side_effect_action=side_effect.action,
+    ):
+        # A continuation persisted under the legacy bare id is a pause, not authority.
         return None
     if grant is not None and pending.continuation_id != grant.continuation_request_id:
         return None
@@ -631,7 +647,8 @@ def _evaluate_allow_for_effect(
                 )
             return _proceed(authorization)
         # Unrelated stale grant must not block ordinary ALLOW for a different proposal.
-        if not grant_belongs_to_same_proposal_scope(
+        # A grant stored with the bare legacy operation id is this proposal's leftover approval.
+        if not grant_belongs_to_same_or_legacy_proposal_scope(
             stored_grant,
             side_effect=side_effect,
             operation_id=operation_id,
@@ -652,7 +669,7 @@ def _evaluate_allow_for_effect(
         # Legacy human_request_id without proposal correlation must not force post-HITL.
         # Unrelated stale grant must neither authorize nor block this effect.
         if stored_grant is not None and task is not None:
-            if grant_belongs_to_same_proposal_scope(
+            if grant_belongs_to_same_or_legacy_proposal_scope(
                 stored_grant,
                 side_effect=side_effect,
                 operation_id=operation_id,
@@ -672,6 +689,11 @@ def _evaluate_allow_for_effect(
         return _block(authorization)
 
     # POST_HITL_RESUMED — matching human approval evidence required.
+    # A continuation resumed under a legacy bare operation id lands here too, and no grant
+    # covers the per-tool / per-slot id: the gate blocks. Recovery is a new per-proposal approval
+    # (policy REQUIRE_HUMAN opens a successor episode on the terminal one). When policy returns
+    # ALLOW there is no pause to open, so this execution stays blocked and a new execution
+    # identity is needed (fail-closed; AFS-W3-22-P9).
     if stored_grant is None or task is None:
         return _block(authorization)
 

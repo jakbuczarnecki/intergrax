@@ -126,6 +126,15 @@ KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
         "intergrax/integrations/contracts/document_store_process_durability.py",
         "intergrax/integrations/providers/document_store/cassandra/adapter.py",
         "intergrax/integrations/providers/document_store/mongodb/adapter.py",
+        # AFS-W3-22-P9 graph slot enforcement operation id and legacy bare-id handling: changed by this item, no
+        # replay row yet (owner AFS-W2-08-P53).
+        "intergrax/contracts/orchestration_consequential_effect_reliability.py",
+        "intergrax/contracts/orchestration_graph_slot_mse_operation.py",
+        "intergrax/runtime/governance/orchestration_consequential_effect_reliability_boundary.py",
+        "intergrax/runtime/human/governed_continuation_grant.py",
+        "intergrax/runtime/nexus/orchestration/governed_consequential_operation.py",
+        "intergrax/runtime/nexus/orchestration/orchestration_graph_meaningful_side_effect.py",
+        "intergrax/runtime/policy/mse_hitl_effect_gate.py",
     }
 )
 

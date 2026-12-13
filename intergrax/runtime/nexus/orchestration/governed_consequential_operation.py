@@ -20,6 +20,9 @@ from intergrax.contracts.meaningful_side_effect_authorization import (
 from intergrax.contracts.orchestration_consequential_effect_reliability import (
     OrchestrationConsequentialEffectReliabilityPort,
 )
+from intergrax.contracts.orchestration_graph_slot_mse_operation import (
+    graph_slot_bare_operation_id,
+)
 from intergrax.contracts.orchestration_topology import (
     OrchestrationSlotContinuationExecutor,
     OrchestrationSlotExecutionError,
@@ -44,6 +47,23 @@ from intergrax.runtime.policy.side_effect_authorization_errors import (
 
 PayloadT = TypeVar("PayloadT")
 ResultT = TypeVar("ResultT")
+
+
+def legacy_effect_idempotency_keys(
+    enforcement_request: CollaborativeWorkEnforcementRequest,
+) -> tuple[str, ...]:
+    """Effect keys under which this slot effect was recorded before AFS-W3-22-P9.
+
+    The enforcement ``operation_id`` is both the authorization id and the effect idempotency key.
+    It changed from the bare slot operation to the slot action, so an effect recorded under the
+    bare operation must still be recognised and must not run a second time.
+    """
+    side_effect = enforcement_request.meaningful_side_effect_request
+    operation_id = str(enforcement_request.operation_id)
+    if side_effect is None or side_effect.action != operation_id:
+        return ()
+    bare = graph_slot_bare_operation_id(operation_id)
+    return (bare,) if bare is not None else ()
 
 
 class OrchestrationConsequentialEffectBlockedError(RuntimeError):
@@ -115,6 +135,7 @@ class GovernedOrchestrationSlotExecutor(Generic[PayloadT, ResultT]):  # noqa: UP
             slot_id=slot_id,
             payload=payload,
             operation_id=str(enforcement_request.operation_id),
+            legacy_idempotency_keys=legacy_effect_idempotency_keys(enforcement_request),
         )
 
     async def _execute_admitted_physical_effect(
@@ -123,12 +144,14 @@ class GovernedOrchestrationSlotExecutor(Generic[PayloadT, ResultT]):  # noqa: UP
         slot_id: OrchestrationSlotId,
         payload: PayloadT,
         operation_id: str,
+        legacy_idempotency_keys: tuple[str, ...] = (),
     ) -> ResultT:
         if self.production_mode and self.effect_reliability is not None:
             return await self.effect_reliability.execute_admitted_effect(
                 slot_id=str(slot_id),
                 operation_id=operation_id,
                 idempotency_key=operation_id,
+                legacy_idempotency_keys=legacy_idempotency_keys,
                 execute=lambda: self.inner.execute_slot(
                     slot_id=slot_id,
                     payload=payload,
@@ -194,6 +217,7 @@ class GovernedOrchestrationSlotContinuationExecutor(Generic[PayloadT, ResultT]):
                 slot_id=str(slot_id),
                 operation_id=str(enforcement_request.operation_id),
                 idempotency_key=str(enforcement_request.operation_id),
+                legacy_idempotency_keys=legacy_effect_idempotency_keys(enforcement_request),
                 execute=lambda: self.inner.continue_slot(
                     slot_id=slot_id,
                     payload=payload,
@@ -285,6 +309,7 @@ async def execute_governed_orchestration_consequential_effect(  # noqa: UP047
             slot_id=source_step_id or str(enforcement_request.operation_id),
             operation_id=str(enforcement_request.operation_id),
             idempotency_key=str(enforcement_request.operation_id),
+            legacy_idempotency_keys=legacy_effect_idempotency_keys(enforcement_request),
             execute=effect,
         )
     return await effect()
@@ -318,6 +343,7 @@ __all__ = [
     "GovernedOrchestrationSlotExecutor",
     "OrchestrationConsequentialEffectBlockedError",
     "authorize_orchestration_consequential_effect",
+    "legacy_effect_idempotency_keys",
     "execute_governed_orchestration_consequential_effect",
     "orchestration_slot_outcome_from_blocked_effect",
 ]
