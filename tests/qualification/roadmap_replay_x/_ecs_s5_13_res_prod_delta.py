@@ -8,7 +8,7 @@ from typing import Final
 
 # Branch revision at which the regression evidence below was run green (offline).
 # Path-exact; not an independent replay.
-ECS_S5_13_RES_QUALIFICATION_HEAD: Final[str] = "8f755c60af72fb15265aa48598f5a8f84aa57cc4"
+ECS_S5_13_RES_QUALIFICATION_HEAD: Final[str] = "ab8f14013bdc8bf9b29831451b3c6a29eb0ef50a"
 
 ECS_S5_13_RES_PROD_DELTA_BATCHES: Final[tuple[tuple[str, str, str], ...]] = (
     (

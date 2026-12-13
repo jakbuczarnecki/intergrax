@@ -8,7 +8,7 @@ from typing import Final
 
 # Revision of the P25 branch that contains the product change and its regression tests; the evidence below was
 # run green at it. Path-exact; not an independent replay.
-AFS_W2_08_P25_QUALIFICATION_HEAD: Final[str] = "8bbdffcf38c927cc0b69f0148ec2f4c8fb6b3525"
+AFS_W2_08_P25_QUALIFICATION_HEAD: Final[str] = "3cc16389316191525e29d084d3b589a1750aa8ae"
 
 _EV_CANCEL_GUARD: Final[str] = "tests/unit/runtime/execution/test_p25_cancel_guard_without_resolver.py"
 
