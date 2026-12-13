@@ -247,8 +247,11 @@ class AdasPublicationSettings:
     retention: timedelta
     grant: ExperiencePublicationGrant
 
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        raise TypeError("AdasPublicationSettings cannot be subclassed")
+
     def __post_init__(self) -> None:
-        if not isinstance(self.grant, ExperiencePublicationGrant):
+        if type(self.grant) is not ExperiencePublicationGrant:
             raise TypeError("publication needs a Memory-issued consent grant")
         if self.grant.scope.tenant_id != self.identity.tenant_id:
             raise ValueError("publication consent does not match the identity tenant")
@@ -352,7 +355,7 @@ class AgentDesignSearchController:
         self._owner_default = OwnerAggregateAccountingAdapter(
             owner_accounting if owner_accounting is not None else build_owner_accounting_from_environment()
         )
-        if publication is not None and not isinstance(publication, AdasPublicationSettings):
+        if publication is not None and type(publication) is not AdasPublicationSettings:
             raise TypeError("publication must be AdasPublicationSettings built from a consent grant")
         self._publication = publication
 

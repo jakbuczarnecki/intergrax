@@ -24,6 +24,8 @@ from intergrax.memory.contracts.trusted_experience import ExperienceMemoryError,
 __all__ = [
     "LAB_ENVIRONMENT_MARKER",
     "LAB_ENVIRONMENT_VALUE",
+    "LAB_ISOLATION_MARKER",
+    "LAB_ISOLATION_VALUE",
     "ExperienceConsentDenied",
     "ExperienceConsentRecord",
     "ExperienceConsentRegistryBase",
@@ -33,11 +35,13 @@ __all__ = [
     "experience_environment_from_env",
 ]
 
-# The repository classifies the deployment through ``INTERGRAX_ENV`` (``ApiEnvironment``: dev, stage,
-# prod). ``dev`` is the isolated LAB environment. The marker fails closed: unset, ``stage``, ``prod``
-# or any other value is not LAB.
+# ``INTERGRAX_ENV=dev`` is the platform default (scaffold, compose, settings loader), so it alone does not
+# make an isolated LAB. LAB needs the dedicated marker ``INTERGRAX_ADAS_LAB=1`` together with
+# ``INTERGRAX_ENV=dev``; every other combination (unset, ``stage``, ``prod``, marker only) fails closed.
 LAB_ENVIRONMENT_MARKER = "INTERGRAX_ENV"
 LAB_ENVIRONMENT_VALUE = "dev"
+LAB_ISOLATION_MARKER = "INTERGRAX_ADAS_LAB"
+LAB_ISOLATION_VALUE = "1"
 
 
 class ExperienceEnvironment(StrEnum):
@@ -47,8 +51,10 @@ class ExperienceEnvironment(StrEnum):
 
 def experience_environment_from_env(environ: Mapping[str, str] | None = None) -> ExperienceEnvironment:
     source = os.environ if environ is None else environ
-    value = (source.get(LAB_ENVIRONMENT_MARKER) or "").strip().lower()
-    return ExperienceEnvironment.LAB if value == LAB_ENVIRONMENT_VALUE else ExperienceEnvironment.PRODUCTION
+    env = (source.get(LAB_ENVIRONMENT_MARKER) or "").strip().lower()
+    isolated = (source.get(LAB_ISOLATION_MARKER) or "").strip()
+    lab = env == LAB_ENVIRONMENT_VALUE and isolated == LAB_ISOLATION_VALUE
+    return ExperienceEnvironment.LAB if lab else ExperienceEnvironment.PRODUCTION
 
 
 class ExperienceConsentDenied(ExperienceMemoryError):
@@ -71,6 +77,9 @@ class ExperiencePublicationGrant:
     """Proof of an active LAB consent for one scope. Issued by a registry only; re-checked on every use."""
 
     __slots__ = ("_verify", "consent_ref", "scope")
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        raise TypeError("a publication grant cannot be subclassed")
 
     def __init__(
         self,

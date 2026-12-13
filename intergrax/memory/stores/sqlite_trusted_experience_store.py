@@ -181,7 +181,7 @@ class SQLiteTrustedExperienceService:
             )
             for status, auth_id, expires, payload in rows
         ]
-        return select_references(records, query, environment=self._environment())
+        return select_references(records, query, environment=self._environment(), now=self._clock())
 
     def delete(self, scope: ExperienceScope, experience_id: str, *, at: datetime) -> bool:
         with self._lock, self._conn:

@@ -51,10 +51,58 @@ def registry(request: pytest.FixtureRequest, tmp_path: Path):  # type: ignore[no
     reg.close()
 
 
-def test_marker_fails_closed() -> None:
-    assert experience_environment_from_env({"INTERGRAX_ENV": "dev"}) is ExperienceEnvironment.LAB
-    for value in ({}, {"INTERGRAX_ENV": "prod"}, {"INTERGRAX_ENV": "stage"}, {"INTERGRAX_ENV": ""}):
+def test_marker_needs_the_dedicated_lab_flag_and_fails_closed() -> None:
+    both = {"INTERGRAX_ENV": "dev", "INTERGRAX_ADAS_LAB": "1"}
+    assert experience_environment_from_env(both) is ExperienceEnvironment.LAB
+    refused = (
+        {},
+        {"INTERGRAX_ENV": "dev"},  # the platform default alone is not an isolated LAB
+        {"INTERGRAX_ENV": "prod", "INTERGRAX_ADAS_LAB": "1"},
+        {"INTERGRAX_ENV": "stage", "INTERGRAX_ADAS_LAB": "1"},
+        {"INTERGRAX_ADAS_LAB": "1"},
+        {"INTERGRAX_ENV": "dev", "INTERGRAX_ADAS_LAB": "0"},
+        {"INTERGRAX_ENV": "dev", "INTERGRAX_ADAS_LAB": "true"},
+    )
+    for value in refused:
         assert experience_environment_from_env(value) is ExperienceEnvironment.PRODUCTION
+
+
+def test_environment_marker_is_read_from_the_process_environment(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    monkeypatch.setenv("INTERGRAX_ENV", "dev")
+    monkeypatch.delenv("INTERGRAX_ADAS_LAB", raising=False)
+    reg = InMemoryExperienceConsentRegistry()
+    with pytest.raises(ExperienceConsentDenied):
+        reg.record_consent("c1", _A, granted_by="operator")  # dev without the marker
+    monkeypatch.setenv("INTERGRAX_ENV", "prod")
+    monkeypatch.setenv("INTERGRAX_ADAS_LAB", "1")
+    with pytest.raises(ExperienceConsentDenied):
+        reg.record_consent("c1", _A, granted_by="operator")  # marker with prod
+    monkeypatch.setenv("INTERGRAX_ENV", "dev")
+    reg.record_consent("c1", _A, granted_by="operator")  # both set
+    reg.authorize("c1", _A).assert_active(_A)
+    monkeypatch.delenv("INTERGRAX_ADAS_LAB")
+    with pytest.raises(ExperienceConsentDenied):
+        reg.authorize("c1", _A)
+
+
+def test_grant_and_settings_cannot_be_subclassed() -> None:
+    from intergrax.runtime.adaptive.agent_design_search.search_controller import AdasPublicationSettings
+
+    with pytest.raises(TypeError):
+        type("Forged", (ExperiencePublicationGrant,), {})
+    with pytest.raises(TypeError):
+        type("ForgedSettings", (AdasPublicationSettings,), {})
+
+
+def test_retention_expiry_uses_the_memory_clock_not_the_consumer_time() -> None:
+    now = {"t": _NOW}
+    svc = InMemoryTrustedExperienceService(authorized_publishers={_A: frozenset({"pub"})}, clock=lambda: now["t"])
+    svc.publish(_request())  # observed 3 days before _NOW, retention 90 days
+    earlier = _NOW - timedelta(days=2)
+    query = ExperienceRetrievalQuery(scope=_A, task_class="t", domain="d", reference_time=earlier)
+    assert len(svc.retrieve(query)) == 1
+    now["t"] = _NOW + timedelta(days=120)  # expired in Memory's time
+    assert svc.retrieve(query) == ()  # an earlier consumer time does not revive it
 
 
 def test_consent_is_recorded_scoped_and_revocable(registry) -> None:  # type: ignore[no-untyped-def]
@@ -152,7 +200,7 @@ def test_authorization_is_stamped_with_the_memory_clock(backing: str, tmp_path: 
 def test_lab_only_publication_and_retrieval_follow_memory_environment() -> None:
     state = {"env": ExperienceEnvironment.PRODUCTION}
     svc = InMemoryTrustedExperienceService(
-        authorized_publishers={_A: frozenset({"pub"})}, environment=lambda: state["env"]
+        authorized_publishers={_A: frozenset({"pub"})}, environment=lambda: state["env"], clock=lambda: _NOW
     )
     with pytest.raises(Exception, match="LAB environment"):
         svc.publish(_request(lab_only=True))

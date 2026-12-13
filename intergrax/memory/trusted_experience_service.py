@@ -41,11 +41,13 @@ def select_references(
     query: ExperienceRetrievalQuery,
     *,
     environment: ExperienceEnvironment,
+    now: datetime,
 ) -> tuple[ExperienceReference, ...]:
     """Scope, environment, trust, freshness, retention and confidence selection shared by every Memory backing.
 
     ``environment`` is Memory's own deployment marker, never a consumer claim: LAB-only records are
-    returned in the LAB environment only.
+    returned in the LAB environment only. ``now`` is Memory's own clock: retention expiry never depends on
+    the consumer-supplied ``reference_time``, so an earlier time cannot revive an expired record.
     """
     found: list[ExperienceReference] = []
     for rec in records:
@@ -57,7 +59,12 @@ def select_references(
         if (req.task_class, req.domain) != (query.task_class, query.domain):
             continue
         age = query.reference_time - req.observed_at
-        if age.total_seconds() < 0 or age > query.max_age or query.reference_time >= rec.expires_at:
+        if (
+            age.total_seconds() < 0
+            or age > query.max_age
+            or query.reference_time >= rec.expires_at
+            or now >= rec.expires_at
+        ):
             continue
         if req.confidence < query.min_confidence:
             continue
@@ -142,7 +149,7 @@ class InMemoryTrustedExperienceService:
     def retrieve(self, query: ExperienceRetrievalQuery) -> tuple[ExperienceReference, ...]:
         with self._lock:
             records = list(self._records.values())
-        return select_references(records, query, environment=self._environment())
+        return select_references(records, query, environment=self._environment(), now=self._clock())
 
     def delete(self, scope: ExperienceScope, experience_id: str, *, at: datetime) -> bool:
         with self._lock:

@@ -64,13 +64,18 @@ isolated LAB environment only. An independent review found the code did not enfo
    recorded consent for the exact tenant and workspace. An unrecorded reference is refused. `revoke` withdraws it:
    the issued grant is re-checked on every publication, so a revoked consent refuses at once, also for a composition
    built before the revocation; a revoked reference is never reinstated.
-4. LAB only. The repository classifies a deployment by `INTERGRAX_ENV` (`dev`, `stage`, `prod`;
-   `ApiEnvironment`). `dev` is the isolated LAB environment. The marker fails closed: unset, `stage`, `prod` or any
-   other value is production. Recording a consent, issuing or re-checking a grant, and publishing a LAB-only
-   experience are refused outside LAB. ADAS publishes `lab_only=True` records; Memory returns a LAB-only record only
-   when its own marker says LAB (a consumer cannot claim LAB), so non-LAB consumers receive none.
+4. LAB only. `INTERGRAX_ENV=dev` is the platform default (scaffold, compose, `settings_loader`), so it is not an
+   isolated LAB. LAB needs the dedicated marker `INTERGRAX_ADAS_LAB=1` together with `INTERGRAX_ENV=dev`; every
+   other case (unset, `dev` alone, `stage`, `prod`, the marker with a non-`dev` environment) is production and
+   fails closed. Recording a consent, issuing or re-checking a grant, publishing, and Memory's LAB-only filtering
+   all use this marker. ADAS publishes `lab_only=True` records; Memory returns a LAB-only record only when its own
+   marker says LAB (a consumer cannot claim LAB), so non-LAB consumers receive none.
 5. Low. `granted_at` of a `PublicationAuthorization` comes from the Memory service clock, not from the publisher's
-   `observed_at`. `SQLiteTrustedExperienceService` guards its shared connection with one lock.
+   `observed_at`. `SQLiteTrustedExperienceService` guards its shared connection with one lock. Retention expiry
+   is judged on Memory's own clock as well as the consumer `reference_time`, so an earlier consumer time cannot
+   revive an expired record.
+6. Issuer bypass. `ExperiencePublicationGrant` and `AdasPublicationSettings` refuse subclasses
+   (`__init_subclass__`), and the controller checks the exact type, not `isinstance`.
 
 Still not covered: production use. No caller in the repository records a consent or supplies one.
 
@@ -81,7 +86,15 @@ Still not covered: production use. No caller in the repository records a consent
   use of the shared connection.
 - `test_experience_port_integration.py`: workspace mismatch, revoked, unrecorded and non-LAB refusals; LAB-only
   records hidden and unpublishable in production.
+- Marker (dev alone refused, prod with the marker refused, both allowed), subclass refusal and Memory-clock expiry are in
+  `test_experience_consent_registry.py`.
 - `test_search_controller_gaps.py`: publication cannot be enabled without a Memory-issued grant.
+
+## Owner acceptance
+
+The Operator, as Memory owner, accepted this change on condition of independent verification. The acceptance is bound
+to the merge commit of PR #1891; its SHA is filled in after the merge: `<merge commit SHA: pending>`. No acceptance
+is claimed before then.
 
 ## Pending
 

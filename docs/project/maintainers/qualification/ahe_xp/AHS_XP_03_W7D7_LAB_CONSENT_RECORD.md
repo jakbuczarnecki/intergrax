@@ -24,6 +24,8 @@ This file records the Operator's consent W7D-7. It changes no code and no status
 - The consent is the frozen value `LabPublicationConsent(consent_ref, tenant_id, workspace_id)`. All three fields must be non-empty, otherwise construction fails.
 - `compose_lab_experience(..., publication_consent=None)` is recall-only by default. Publication is enabled only when a `LabPublicationConsent` is passed explicitly, and it is refused with `ValueError` if the consent tenant differs from the identity tenant.
 - Even with a consent, the Memory port applies its own publisher grants.
+- Publication needs a grant issued by the Memory consent registry for a recorded consent, not the consent value alone: `LabPublicationConsent` is a reference that authorizes nothing by itself (details in `AHS_XP_03_TRUSTED_EXPERIENCE_RECORD.md`, "W7D-7 consent enforcement").
+- LAB means `INTERGRAX_ADAS_LAB=1` together with `INTERGRAX_ENV=dev`; any other environment is refused.
 
 ## Binding: tenant and workspace
 
