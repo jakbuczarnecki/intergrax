@@ -222,3 +222,33 @@ def test_aborted_reconciliation_reports_inconsistent_active_version() -> None:
     reports = s.executor.reconcile_activations()
 
     assert [(r.outcome, r.consistent) for r in reports] == [(ActivationOperationState.ABORTED, False)]
+
+
+def _crashed_op(s: _Stack, *, reconcile: bool) -> None:
+    s.begin("op-1", ActivationOperationKind.APPLY, target="v1", expected=None)
+    if reconcile:
+        reports = s.executor.reconcile_activations()
+        assert [r.outcome for r in reports] == [ActivationOperationState.ABORTED]
+
+
+@pytest.mark.parametrize("reconcile", [True, False], ids=["aborted", "pending"])
+@pytest.mark.parametrize("kind", ["forged", "unissued"])
+def test_retry_of_uncommitted_operation_with_bad_package_is_refused_not_replayed(reconcile: bool, kind: str) -> None:
+    s = _Stack()
+    _crashed_op(s, reconcile=reconcile)
+    good = s.packages["v1"]
+    if kind == "forged":
+        s.packages["v1"] = good.model_copy(update={"passed_all_gates": False})
+    else:
+        # Same draft, but a proposal the ledger never issued.
+        s.packages["v1"] = good.model_copy(update={"proposal_id": "never-issued"})
+
+    with pytest.raises(ValueError):
+        s.apply("v1", expected=None, op="op-1")
+
+    assert s.active() is None
+    assert s.store.get_activation("op-1").state != ActivationOperationState.COMMITTED
+    # The legitimate package still completes the same operation identity.
+    s.packages["v1"] = good
+    assert s.apply("v1", expected=None, op="op-1").applied_version_id == "v1"
+    assert s.store.get_activation("op-1").state == ActivationOperationState.COMMITTED
