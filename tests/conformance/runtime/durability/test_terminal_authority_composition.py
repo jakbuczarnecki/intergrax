@@ -21,14 +21,12 @@ def test_worker_bootstrap_does_not_construct_checkpoint_terminal_when_kv_authori
 
 
 def test_nexus_worker_runtime_receives_explicit_execution_terminal() -> None:
-    source = (
-        _REPO_ROOT / "intergrax/runtime/task/nexus_worker_execution.py"
-    ).read_text(encoding="utf-8")
+    source = (_REPO_ROOT / "intergrax/runtime/task/nexus_worker_execution.py").read_text(encoding="utf-8")
     assert "execution_terminal=execution_terminal" in source
 
 
 def test_nexus_factory_uses_terminal_provider_resolver() -> None:
-    source = (_REPO_ROOT / "intergrax/applications/_shared/host_orchestration_backend_spec_builder.py").read_text(
+    source = (_REPO_ROOT / "intergrax/runtime/execution/host_orchestration_environment_spec_builder.py").read_text(
         encoding="utf-8",
     )
     assert "resolved_execution_terminal" in source
