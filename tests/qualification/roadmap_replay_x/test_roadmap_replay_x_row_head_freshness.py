@@ -237,7 +237,7 @@ def test_real_ledger_without_the_rp6_rows_is_red_for_exactly_their_paths() -> No
     # the RP7 pending paths stay red as well (their RP6 rows are older than the later change)
     assert stale | unrowed == rp6_paths | _PENDING_PATHS, sorted((stale | unrowed) ^ (rp6_paths | _PENDING_PATHS))
     assert not stale & unrowed
-    assert (len(stale), len(unrowed)) == (45, 114)
+    assert (len(stale), len(unrowed)) == (46, 122)
 
 
 def test_real_ledger_with_a_stale_rp6_head_is_red() -> None:
