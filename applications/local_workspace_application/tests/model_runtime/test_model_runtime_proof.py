@@ -7,12 +7,14 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+from secrets import token_bytes
 
 import pytest
 from intergrax.runtime.config.forbidden_generation_model_env import (
     FORBIDDEN_GENERATION_MODEL_ENV_NAMES,
 )
 from testing_support.composed_trust_admission_stub import with_admitting_trust_admission
+from testing_support.cross_process_spine.durable_document_store import SqliteFileDocumentStore
 
 from local_workspace_application.model_runtime_proof.aggregation import (
     index_invariance_passes,
@@ -64,7 +66,7 @@ from local_workspace_application.tests.lkw_test_composition import use_lkw_stric
 pytestmark = pytest.mark.unit
 
 
-def _use_proof_strict_composition(monkeypatch: pytest.MonkeyPatch) -> None:
+def _use_proof_strict_composition(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Strict LKW composition plus the composed trust admission the reference lifecycle requires.
 
     Reference deploy/activate refuses a composition whose revision trust admission is NOT_COMPOSED
@@ -81,6 +83,15 @@ def _use_proof_strict_composition(monkeypatch: pytest.MonkeyPatch) -> None:
         "create_reference_production_process_composition",
         lambda *args, **kwargs: with_admitting_trust_admission(original_create(*args, **kwargs)),
     )
+    # Strict composition derives profile revision durability from the real backend: the proof runtime's
+    # in-memory reference store is replaced by a file-backed one, not by a store that claims durability.
+    from local_workspace_application.model_runtime_proof import runner as proof_runner
+
+    def _durable_store() -> SqliteFileDocumentStore:
+        return SqliteFileDocumentStore(tmp_path / "proof-documents.sqlite", cursor_secret=token_bytes(32))
+
+    monkeypatch.setattr(proof_runtime, "create_reference_in_memory_document_store", _durable_store)
+    monkeypatch.setattr(proof_runner, "create_reference_in_memory_document_store", _durable_store)
 
 
 def test_proof_config_validation_rejects_empty_model() -> None:
@@ -347,7 +358,7 @@ class _FakeAdapter:
 def test_orchestration_with_fake_providers(
     monkeypatch: pytest.MonkeyPatch, tmp_path, otlp_loopback_endpoint: str
 ) -> None:
-    _use_proof_strict_composition(monkeypatch)
+    _use_proof_strict_composition(monkeypatch, tmp_path)
     monkeypatch.setenv("LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT", otlp_loopback_endpoint)
     # The proof client is unauthenticated: intake needs the operator-declared principal.
     monkeypatch.setenv("LOCAL_WORKSPACE_LOCAL_PRINCIPAL_ID", "lkw-proof-operator")
@@ -555,7 +566,7 @@ async def test_grounded_ask_fails_when_run_not_persisted(
 
 
 def test_runner_uses_canonical_resolver(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    _use_proof_strict_composition(monkeypatch)
+    _use_proof_strict_composition(monkeypatch, tmp_path)
     calls: list[str] = []
 
     def _fake_resolve(env, *, tenant_id):
@@ -605,7 +616,7 @@ def test_global_document_store_resolver_unchanged_after_session_close(
     from local_workspace_application.serving import workspace_routes
 
     original = workspace_routes.resolve_managed_workspace_document_store
-    _use_proof_strict_composition(monkeypatch)
+    _use_proof_strict_composition(monkeypatch, tmp_path)
     config = ModelRuntimeProofConfig(
         ollama_model="fake",
         vllm_model="fake",
@@ -802,7 +813,7 @@ def test_vllm_provisioning_unsupported_value_invalid(
 
 
 def test_unverified_vllm_provisioning_blocks_pass(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    _use_proof_strict_composition(monkeypatch)
+    _use_proof_strict_composition(monkeypatch, tmp_path)
 
     async def _fake_qualify(self, *, provider, fixture, index_identity):
         return ProviderQualificationResult(

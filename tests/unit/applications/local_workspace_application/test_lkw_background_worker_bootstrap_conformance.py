@@ -7,7 +7,9 @@ from __future__ import annotations
 import ast
 from dataclasses import dataclass
 from pathlib import Path
+from secrets import token_bytes
 from unittest.mock import MagicMock, patch
+from uuid import uuid4
 
 import pytest
 from intergrax.applications._shared.diagnostic_read_wiring import (
@@ -43,6 +45,7 @@ from intergrax.runtime.observability.export_boundary import (
     ObservabilityExporter,
 )
 from intergrax.runtime.observability.export_policy import ObservabilityExportPolicy
+from testing_support.cross_process_spine.durable_document_store import SqliteFileDocumentStore
 from testing_support.runtime.diagnostics.problem_persistence_test_support import (
     build_diagnostic_orchestrator_stack_for_tests,
     query_all_problems_for_tenant,
@@ -71,6 +74,7 @@ from local_workspace_application.tests.lkw_test_composition import (
     lkw_admitting_trust_admission,  # noqa: F401
     lkw_strict_host,  # noqa: F401
 )
+from local_workspace_application.workspaces import document_store_factory
 from local_workspace_application.workspaces.document_store_factory import (
     resolve_lkw_runtime_document_store,
 )
@@ -80,6 +84,21 @@ pytestmark = [
     pytest.mark.gate,
     pytest.mark.usefixtures("lkw_strict_host", "lkw_admitting_trust_admission"),
 ]
+
+
+@pytest.fixture(autouse=True)
+def _durable_lkw_document_store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Strict hosts derive profile revision and pinning durability from the real document store backend.
+
+    The LKW factory resolves the in-memory reference store without MongoDB, which strict production
+    composition correctly refuses; the tests hand a file-backed store through the same factory seam.
+    """
+
+    def _durable_store(*_args: object, **_kwargs: object) -> SqliteFileDocumentStore:
+        return SqliteFileDocumentStore(tmp_path / f"documents-{uuid4().hex}.sqlite", cursor_secret=token_bytes(32))
+
+    monkeypatch.setattr(document_store_factory, "resolve_managed_workspace_document_store", _durable_store)
+
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _WORKER_MAIN_PATH = _REPO_ROOT / "applications/local_workspace_application/host/background_worker_main.py"
