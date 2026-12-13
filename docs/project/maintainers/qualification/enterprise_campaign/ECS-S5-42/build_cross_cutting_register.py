@@ -30,12 +30,15 @@ OUT_MD = HERE / "CROSS_CUTTING_REGISTER.md"
 B_CLOSURE = "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl"
 W4_ACCOUNTING = "ECS-S3-09/W4_ACCOUNTING.jsonl"
 
-INPUT_REVISION = "649c58171533f45b34a75cfd3fe22517024570cd"
+INPUT_REVISION = "2ca908197dbbd97b7891e7ed5413f693a2dfedf0"
 
 STATUSES = ("FIXED", "DISPOSITIONED", "EXACT_BLOCKED", "OPEN_EC")
 DECISIONS = ("D-1", "D-2", "D-3", "D-4", "D-5")
 DISPOSITION_KINDS = ("delivered_fix", "requalification", "owner_decision", "no_action", "accepted_limitation")
 WORK = ("now", "waits")
+# Roadmap items that are accepted and done: no OPEN_EC row may wait on them. A mention in a settle text must read "<id> (done)".
+DONE_ITEMS = ("ECS-S2-03", "ECS-S5-30", "ECS-S5-31")
+_BARE_DONE_ITEM = re.compile("(" + "|".join(re.escape(i) for i in DONE_ITEMS) + r")(?! \(done\))")
 SOURCE_DIRS = (
     "ECS-S5-27",
     "ECS-S5-32",
@@ -239,6 +242,17 @@ def derive_b_rows(cache: dict[str, list[str]], w4: dict[str, tuple[int, str]]) -
     return rows
 
 
+def apply_b_overrides(overrides: dict, b_rows: list[dict], cache: dict[str, list[str]]) -> None:
+    """Rewrite the settle text of derived OPEN_EC Campaign B rows whose generated text names a done item."""
+    by_id = {row["id"]: row for row in b_rows}
+    for row_id, override in overrides.items():
+        row = by_id.get(row_id)
+        if row is None or row["status"] != "OPEN_EC":
+            raise RegisterError(f"b_overrides: {row_id} is not a derived OPEN_EC row")
+        row["settle"] = override["settle"]
+        row["refs"] = list(row["refs"]) + [ref_of(r["src"], r["q"], cache, row_id) for r in override.get("refs", [])]
+
+
 def curated_rows(data: dict, cache: dict[str, list[str]], w4: dict[str, tuple[int, str]]) -> list[dict]:
     rows = []
     errors = []
@@ -384,6 +398,11 @@ def validate_rows(rows: list[dict], cache: dict[str, list[str]], verify_git: boo
         if status == "DISPOSITIONED" and row.get("kind") not in DISPOSITION_KINDS:
             problems.append(f"{row_id}: unknown disposition kind {row.get('kind')!r}")
         if status == "OPEN_EC":
+            waited = _BARE_DONE_ITEM.search(str(row.get("settle", "")))
+            if waited:
+                problems.append(
+                    f"{row_id}: OPEN_EC waits on {waited.group(1)}, which is done; name a live target or write '{waited.group(1)} (done)'"
+                )
             if row.get("work") not in WORK:
                 problems.append(f"{row_id}: unknown work class {row.get('work')!r}")
             if row.get("work") == "now" and (not row.get("files") or not row.get("test")):
@@ -547,7 +566,9 @@ def build(root: Path = ROOT, verify_git: bool = False) -> tuple[str, str]:
     cache: dict[str, list[str]] = {}
     data = load_curated()
     w4 = w4_severities(cache)
-    rows = curated_rows(data, cache, w4) + derive_b_rows(cache, w4)
+    b_rows = derive_b_rows(cache, w4)
+    apply_b_overrides(data.get("b_overrides", {}), b_rows, cache)
+    rows = curated_rows(data, cache, w4) + b_rows
     sources = classify_sources(data, rows)
     problems = validate_rows(rows, cache, verify_git)
     if problems:

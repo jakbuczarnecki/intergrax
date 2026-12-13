@@ -1,5 +1,5 @@
 {
-  "input_revision": "649c58171533f45b34a75cfd3fe22517024570cd",
+  "input_revision": "2ca908197dbbd97b7891e7ed5413f693a2dfedf0",
   "item": "ECS-S5-42-D",
   "rows": [
     {
@@ -297,7 +297,7 @@
       "group": "curated",
       "id": "V5-R5-1",
       "refs": [],
-      "settle": "Settled when rows V5-R5-1-TRACE, V5-R5-1-STATE and KRT-D6-REPAIR are settled; the qdrant-extra test of the verdict was not identified (extras not run here, row SKX-QDRANT).",
+      "settle": "Settled when the rows V5-R5-1-STATE, V5-R5-1-CONFIG and KRT-D6-REPAIR are settled (V5-R5-1-TRACE and V5-R5-1-ADR3 are fixed by PR 1888); the qdrant-extra test of the verdict was not identified (extras not run here, row SKX-QDRANT).",
       "severity": "UNRATED",
       "source": {
         "line": 171,
@@ -309,42 +309,38 @@
       "work": "waits"
     },
     {
-      "files": [
-        "tests/qualification/trace_x/test_trace_x_p4_r5_closed_world.py"
-      ],
+      "commit": "2ca908197dbbd97b7891e7ed5413f693a2dfedf0",
       "group": "curated",
       "id": "V5-R5-1-TRACE",
+      "note": "PR 1888 (ECS-S5-42-P8, merge commit 2ca908197): the trace_x production composition registry anchors the catalog site instead of pinning a line, so q04 and q05 no longer shift with unrelated edits.",
+      "pr": 1888,
       "refs": [],
-      "settle": "Repin the registry site to the current line (ECS-S5-42-P8 is doing this: in progress, no merged PR yet).",
       "severity": "UNRATED",
       "source": {
         "line": 171,
         "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
         "quote": "- R5-1 Drift at HEAD"
       },
-      "status": "OPEN_EC",
-      "test": "tests/qualification/trace_x/test_trace_x_p4_r5_closed_world.py once",
-      "title": "trace_x p4 r5 closed world: q04 and q05 red because the registry pins the catalog_declarative_invoker.py site at line 111 and it is at line 113 after PR 1852 (our own regression)",
-      "work": "now"
+      "status": "FIXED",
+      "test": "tests/qualification/trace_x/test_trace_x_p4_r5_closed_world.py",
+      "title": "trace_x p4 r5 closed world: q04 and q05 red because the registry pins the catalog_declarative_invoker.py site at line 111 and it is at line 113 after PR 1852 (our own regression)"
     },
     {
-      "files": [
-        "tests/unit/runtime/architecture/test_adr3_imp_04_consumer_migration.py"
-      ],
+      "commit": "2ca908197dbbd97b7891e7ed5413f693a2dfedf0",
       "group": "curated",
       "id": "V5-R5-1-ADR3",
+      "note": "PR 1888 (ECS-S5-42-P8, merge commit 2ca908197): the UAEP shim no longer couples to the catalog concrete (acp_uaep_shim.py and catalog_declarative_invoker.py changed).",
+      "pr": 1888,
       "refs": [],
-      "settle": "Fix the coupling or the test in ECS-S5-42-P8 (in progress, no merged PR yet).",
       "severity": "UNRATED",
       "source": {
         "line": 171,
         "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
         "quote": "- R5-1 Drift at HEAD"
       },
-      "status": "OPEN_EC",
-      "test": "tests/unit/runtime/architecture/test_adr3_imp_04_consumer_migration.py once",
-      "title": "test_adr3_imp_04_uaep_shim_does_not_couple_to_catalog_concrete red after PR 1852 (our own regression)",
-      "work": "now"
+      "status": "FIXED",
+      "test": "tests/unit/runtime/architecture/test_adr3_imp_04_consumer_migration.py",
+      "title": "test_adr3_imp_04_uaep_shim_does_not_couple_to_catalog_concrete red after PR 1852 (our own regression)"
     },
     {
       "decision": [],
@@ -363,6 +359,24 @@
       "status": "EXACT_BLOCKED",
       "title": "state_x final r1 closed world: collection error on the unclassified durable mechanism intergrax/runtime/governance/sqlite_stage_approval_store.py added by PR 1796 (a473a6c87)",
       "unblock": "AHS classifies the mechanism in the state_x registry; the file is then run again."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "V5-R5-1-CONFIG",
+      "missing": "The classification of the environment read in build_owner_accounting_from_environment in the config_x runtime ambient env gate (tests/qualification/config_x/test_config_x_runtime_ambient_env_gate.py), or its removal, by the owner of PR 1842.",
+      "owner": "AHS (owner of AHS-XP-02, PR 1842, 67b261562)",
+      "refs": [],
+      "revision": "2ca908197dbbd97b7891e7ed5413f693a2dfedf0",
+      "severity": "UNRATED",
+      "source": {
+        "line": 171,
+        "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
+        "quote": "- R5-1 Drift at HEAD"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "config_x ambient env gate red on intergrax/runtime/execution/budget/owner_accounting_factory.py::build_owner_accounting_from_environment: an unclassified injectable environment read added by 67b261562 (PR 1842, AHS-XP-02)",
+      "unblock": "AHS classifies the read in the gate or removes it; the gate file is then run again."
     },
     {
       "group": "curated",
@@ -1497,7 +1511,7 @@
           "quote": "NOT ACCEPTED"
         }
       ],
-      "settle": "Re-pin the 20 compat.shim members and re-run the S2-01 evidence file and the COMPAT-X set; the Operator-reserved classifier sources stay untouched.",
+      "settle": "ECS-S2-01-RP6 (final re-pin before ECS-S6-01) re-pins the 20 compat.shim members and runs the S2-01 evidence file and the COMPAT-X set; the Operator-reserved classifier sources stay untouched.",
       "severity": "High",
       "source": {
         "line": 70,
@@ -1512,7 +1526,7 @@
       "group": "curated",
       "id": "S2-F2",
       "refs": [],
-      "settle": "A recorded run of the 24 files under the bounded runner, at one revision, with exit codes (broad run: Operator mode or CI).",
+      "settle": "ECS-S2-01-RP6 (final re-pin before ECS-S6-01) runs the whole 24-file COMPAT-X set in parts at one revision with exit codes (a broad run is Operator mode or CI).",
       "severity": "High",
       "source": {
         "line": 71,
@@ -1526,8 +1540,14 @@
     {
       "group": "curated",
       "id": "S2-F3",
-      "refs": [],
-      "settle": "ECS-S2-03 (per-path production delta and replay gates) writes or settles the ledger rows for the paths of AFS-W2-08-P49, P50, P53, P57 and AHS-XP-03/04/07; ECS-S2-03 is a roadmap item not yet started.",
+      "refs": [
+        {
+          "line": 27,
+          "path": "ECS-S2-03/EVIDENCE.md",
+          "quote": "Per-path owners and witnesses for them were not feasible"
+        }
+      ],
+      "settle": "ECS-S2-03 (done) re-pinned the base to 4cc2afcb9 and inventoried the 960-path window, and its record says per-path owners and witnesses were not feasible, so it does not cover this row. Left: replay ledger rows for the paths changed since the pin, by ECS-S2-01-RP6 (final re-pin before ECS-S6-01).",
       "severity": "Medium",
       "source": {
         "line": 72,
@@ -1541,8 +1561,14 @@
     {
       "group": "curated",
       "id": "S2-F4",
-      "refs": [],
-      "settle": "ECS-S2-03 names an owner and a process between merges and the exact-pin settlement; no record names one.",
+      "refs": [
+        {
+          "line": 27,
+          "path": "ECS-S2-03/EVIDENCE.md",
+          "quote": "Per-path owners and witnesses for them were not feasible"
+        }
+      ],
+      "settle": "ECS-S2-03 (done) keeps the gate fail-closed from the new base but names no owner or process for changes between merges and the exact-pin settlement. Left: ECS-S2-01-RP6 (final re-pin before ECS-S6-01) names the owner and process in its re-pin record.",
       "severity": "Low",
       "source": {
         "line": 73,
@@ -1788,8 +1814,14 @@
     {
       "group": "curated",
       "id": "A5-007-F1",
-      "refs": [],
-      "settle": "Counters 0 at FCS from an executed run (A5-007 blocker B3) and the register closure.",
+      "refs": [
+        {
+          "line": 95,
+          "path": "ECS-S5-30/SURFACE_CLASSIFICATION_RECORD.md",
+          "quote": "B2: CLASSIFIED, replay and evidence OPEN"
+        }
+      ],
+      "settle": "ECS-S5-30 (done) classified the 962 window paths but its record keeps B1 (counters 0 on the current revision) OPEN and runs no counters. Left: ECS-S2-01-RP6 (final re-pin before ECS-S6-01) for the paths changed since the pin, then an executed counters run by ECS-S6-01 on the joint revision.",
       "severity": "MEDIUM",
       "source": {
         "line": 70,
@@ -1803,8 +1835,14 @@
     {
       "group": "curated",
       "id": "A5-007-F2",
-      "refs": [],
-      "settle": "Classification and targeted replays by ECS-S5-30/31 (blockers B1, B2).",
+      "refs": [
+        {
+          "line": 12,
+          "path": "ECS-S5-31/REQUALIFICATION_BINDINGS.md",
+          "quote": "It is not a requalification, changes no"
+        }
+      ],
+      "settle": "ECS-S5-30 (done) classified all 962 window paths, so no path is left UNKNOWN, but it records replay and evidence as OPEN (951 paths) and the zero still depends on the re-pin. Left: ECS-S2-01-RP6 (final re-pin before ECS-S6-01), then the per-class replays by the ARCH-FREEZE owner tasks to which ECS-S5-31 (done) bound the surfaces (it ran no replay), consumed by ECS-S6-01.",
       "severity": "MEDIUM",
       "source": {
         "line": 71,
@@ -1819,7 +1857,7 @@
       "group": "curated",
       "id": "A5-007-F3",
       "refs": [],
-      "settle": "Name an item owner for each in the plan routing.",
+      "settle": "Name an owner in the plan routing: B3 ECS-S6-01 with the ARCH-FREEZE FCS owner, B4 ECS-S5-44 or a separate verifier, B5 the roadmap owner, B6 the AFS-W6-04 gate owner (ECS-S5-30 (done) found B6 not repairable in its scope). The orchestrator writes the routing.",
       "severity": "LOW",
       "source": {
         "line": 72,
@@ -1863,8 +1901,14 @@
     {
       "group": "curated",
       "id": "A5-007-B1",
-      "refs": [],
-      "settle": "ECS-S5-30 (classification) and ECS-S5-31 (targeted replays and binding).",
+      "refs": [
+        {
+          "line": 95,
+          "path": "ECS-S5-30/SURFACE_CLASSIFICATION_RECORD.md",
+          "quote": "B2: CLASSIFIED, replay and evidence OPEN"
+        }
+      ],
+      "settle": "ECS-S5-30 (done) records B1 OPEN. Left: ECS-S2-01-RP6 (final re-pin before ECS-S6-01) scopes or settles the unscoped production paths, then counters 0 from an executed run by ECS-S6-01.",
       "severity": "UNRATED",
       "source": {
         "line": 9,
@@ -1878,8 +1922,14 @@
     {
       "group": "curated",
       "id": "A5-007-B2",
-      "refs": [],
-      "settle": "ECS-S5-30 classification, ECS-S5-31 or ECS-S6-01 per class.",
+      "refs": [
+        {
+          "line": 95,
+          "path": "ECS-S5-30/SURFACE_CLASSIFICATION_RECORD.md",
+          "quote": "B2: CLASSIFIED, replay and evidence OPEN"
+        }
+      ],
+      "settle": "ECS-S5-30 (done) classified the 962 paths (replay and evidence OPEN) and ECS-S5-31 (done) bound surfaces to owner tasks without a run. Left: the per-class replays by the ARCH-FREEZE owner tasks, consumed by ECS-S6-01.",
       "severity": "UNRATED",
       "source": {
         "line": 10,
@@ -1936,19 +1986,28 @@
       "work": "waits"
     },
     {
+      "decision": [],
       "group": "curated",
       "id": "A5-007-B6",
-      "refs": [],
-      "settle": "ECS-S5-30 or the gate owner.",
+      "missing": "A non-vacuous unresolved_replay_blockers: the REPLAY_BLOCKER_REGISTER has 0 rows, so the counter is 0 vacuously; populating it or changing the gate meaning is outside the ECS-S5-30 scope (state NOT_REPAIRABLE_IN_THIS_SCOPE). Candidate rows are the B1 unscoped paths and the OPEN paths of B2_PATH_CLASSIFICATION.json, a proposal only.",
+      "owner": "the ROADMAP-REPLAY-X gate owner (AFS-W6-04, PT-Q05); the gate-meaning change is AFS-W5-02 (PT-PB), an Operator decision not delegated",
+      "refs": [
+        {
+          "line": 95,
+          "path": "ECS-S5-30/SURFACE_CLASSIFICATION.json",
+          "quote": "\"state\": \"NOT_REPAIRABLE_IN_THIS_SCOPE\""
+        }
+      ],
+      "revision": "5da1f1462bfc8168581bba5ccc2b21e5b0f11160",
       "severity": "UNRATED",
       "source": {
         "line": 14,
         "path": "ECS-S5-36/A5_007_EXACT_BLOCKERS.md",
         "quote": "| B6 | Non-vacuous `unresolved_replay_blockers` |"
       },
-      "status": "OPEN_EC",
+      "status": "EXACT_BLOCKED",
       "title": "0 register rows, so 0 is vacuous",
-      "work": "waits"
+      "unblock": "AFS-W6-04 populates the register or changes the counter; the Operator decides PT-PB for a gate-meaning change."
     },
     {
       "decision": [],
@@ -2590,7 +2649,7 @@
       "group": "curated",
       "id": "A5-007",
       "refs": [],
-      "settle": "Blockers A5-007-B1..B6 (ECS-S5-30/31, ECS-S6-01, ARCH-FREEZE FCS owner, a separate verifier).",
+      "settle": "Blockers B1 and B2: ECS-S2-01-RP6 (final re-pin before ECS-S6-01), ECS-S6-01 and the ARCH-FREEZE owner tasks; B3: ECS-S6-01 with the ARCH-FREEZE FCS owner; B4: ECS-S5-44 or a separate verifier; B5: the roadmap owner; B6: exact-blocked (row A5-007-B6).",
       "severity": "HIGH",
       "severity_source": {
         "line": 126,
@@ -4164,8 +4223,19 @@
     {
       "group": "campaign_b",
       "id": "B:EQOA-A2-030",
-      "refs": [],
-      "settle": "The blocker names an EC owner (Operator (parts b and d); ECS-S5-31 (part c)); the EC item must deliver its input.",
+      "refs": [
+        {
+          "line": 12,
+          "path": "ECS-S5-31/REQUALIFICATION_BINDINGS.md",
+          "quote": "It is not a requalification, changes no"
+        },
+        {
+          "line": 95,
+          "path": "ECS-S5-30/SURFACE_CLASSIFICATION_RECORD.md",
+          "quote": "B2: CLASSIFIED, replay and evidence OPEN"
+        }
+      ],
+      "settle": "Parts b and d: the Operator (originals with digests or a D-2 limitation; the heavy ebh_7 run). Part c: ECS-S5-30 (done) classified ROADMAP-REPLAY-X FULL_REQUAL_REQUIRED and ECS-S5-31 (done) bound it to an owner task without a run, so the targeted replay run with an exit code is not delivered. Live targets: ECS-S2-01-RP6 (final re-pin before ECS-S6-01), then ECS-S6-01 and the AFS-W6-04 owner.",
       "severity": "UNRATED",
       "source": {
         "line": 47,
@@ -4554,8 +4624,19 @@
     {
       "group": "campaign_b",
       "id": "B:CF-S5-36-BLOCKERS",
-      "refs": [],
-      "settle": "The blocker names an EC owner (ECS-S6-01 executor (item executor in an implementer or tester role, routed by the orchestrator role); ECS-S5-31 (B1, B2); ARCH-FREEZE FCS owner (B3); an indepen); the EC item must deliver its input.",
+      "refs": [
+        {
+          "line": 12,
+          "path": "ECS-S5-31/REQUALIFICATION_BINDINGS.md",
+          "quote": "It is not a requalification, changes no"
+        },
+        {
+          "line": 95,
+          "path": "ECS-S5-30/SURFACE_CLASSIFICATION_RECORD.md",
+          "quote": "B2: CLASSIFIED, replay and evidence OPEN"
+        }
+      ],
+      "settle": "B1 and B2: ECS-S5-30 (done) classified the window with replay and evidence still OPEN, and ECS-S5-31 (done) bound owners without a run; live targets ECS-S2-01-RP6 (final re-pin before ECS-S6-01), ECS-S6-01 and the ARCH-FREEZE owner tasks. B3: the ARCH-FREEZE FCS owner and ECS-S6-01. B4: ECS-S5-44 or a separate verifier.",
       "severity": "UNRATED",
       "source": {
         "line": 80,
@@ -4593,7 +4674,11 @@
       "../AFS_W2_09_TENANT_CAMPAIGN_B_RECORD.md",
       "../AFS_W3_04_STRICT_WIRING_RECORD.md",
       "../arch_freeze_program/known_red_register.v1.json",
+      "ECS-S2-03/EVIDENCE.md",
       "ECS-S5-03/EVIDENCE.md",
+      "ECS-S5-30/SURFACE_CLASSIFICATION.json",
+      "ECS-S5-30/SURFACE_CLASSIFICATION_RECORD.md",
+      "ECS-S5-31/REQUALIFICATION_BINDINGS.md",
       "ECS-X-PRODV/corrections_r5/RECORD.md"
     ],
     "directories": [
@@ -5036,7 +5121,7 @@
     "acceptance": {
       "claim": "Producer view only. No clause is claimed as met by this record.",
       "clause_1_every_finding_dispositioned_or_exact_blocked": "NOT MET",
-      "clause_1_reason": "49 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
+      "clause_1_reason": "46 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
       "clause_2_reason": "OPEN_EC rows with severity BLOCKER: none",
       "clause_2_zero_ec_owned_unresolved_blocker": "MET",
       "clause_3_independent_verification_recorded": "OPEN",
@@ -5049,13 +5134,13 @@
       "LOW": 28,
       "MEDIUM": 11,
       "MEDIUM-LOW": 1,
-      "UNRATED": 172
+      "UNRATED": 173
     },
     "by_status": {
       "DISPOSITIONED": 73,
-      "EXACT_BLOCKED": 89,
-      "FIXED": 20,
-      "OPEN_EC": 49
+      "EXACT_BLOCKED": 91,
+      "FIXED": 22,
+      "OPEN_EC": 46
     },
     "ec_owned_unresolved_blocker": [],
     "open_ec_now": [
@@ -5070,9 +5155,7 @@
       "SKX-D7",
       "TLXV3-NV-2",
       "TLXV3-NV-3",
-      "V4-R1",
-      "V5-R5-1-ADR3",
-      "V5-R5-1-TRACE"
+      "V4-R1"
     ],
     "open_ec_waits": [
       "A2-001",
@@ -5082,7 +5165,6 @@
       "A5-007-B3",
       "A5-007-B4",
       "A5-007-B5",
-      "A5-007-B6",
       "A5-007-F1",
       "A5-007-F2",
       "A5-007-F3",
@@ -5127,21 +5209,21 @@
         "INFO": 4,
         "LOW": 8,
         "MEDIUM": 2,
-        "UNRATED": 73
+        "UNRATED": 75
       },
       "FIXED": {
         "LOW": 5,
-        "UNRATED": 15
+        "UNRATED": 17
       },
       "OPEN_EC": {
         "HIGH": 4,
         "INFO": 1,
         "LOW": 7,
         "MEDIUM": 3,
-        "UNRATED": 34
+        "UNRATED": 31
       }
     },
-    "total": 231
+    "total": 232
   },
   "version": 1
 }

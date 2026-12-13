@@ -206,3 +206,33 @@ def test_f1_and_the_default_allow_row_name_the_same_operator_decision() -> None:
     assert f1["severity"] == "LOW"
     assert "MRP-DEFAULT-ALLOW" in f1["missing"]
     assert f1["note"] == default_allow["note"]
+
+
+def test_no_open_row_waits_on_a_roadmap_item_that_is_done(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert set(B.DONE_ITEMS) == {"ECS-S2-03", "ECS-S5-30", "ECS-S5-31"}
+    open_rows = [r for r in _register()["rows"] if r["status"] == "OPEN_EC"]
+    assert open_rows
+    for row in open_rows:
+        assert not B._BARE_DONE_ITEM.search(row["settle"]), row["id"]
+
+    def wait_on_done(data: dict) -> None:
+        row = next(r for r in data["rows"] if r["id"] == "S2-F3")
+        row["settle"] = "ECS-S2-03 is a roadmap item not yet started."
+
+    _curated_with(tmp_path, monkeypatch, wait_on_done)
+    with pytest.raises(B.RegisterError, match=r"S2-F3: OPEN_EC waits on ECS-S2-03, which is done"):
+        B.build(ROOT, verify_git=False)
+
+    def b_row_waits_on_done(data: dict) -> None:
+        data["b_overrides"]["B:EQOA-A2-030"]["settle"] = "ECS-S5-31 runs the replay."
+
+    _curated_with(tmp_path, monkeypatch, b_row_waits_on_done)
+    with pytest.raises(B.RegisterError, match=r"B:EQOA-A2-030: OPEN_EC waits on ECS-S5-31, which is done"):
+        B.build(ROOT, verify_git=False)
+
+
+def test_the_p8_rows_are_fixed_by_the_merged_pr() -> None:
+    rows = {r["id"]: r for r in _register()["rows"]}
+    for rid in ("V5-R5-1-TRACE", "V5-R5-1-ADR3"):
+        assert rows[rid]["status"] == "FIXED" and rows[rid]["commit"] == "2ca908197dbbd97b7891e7ed5413f693a2dfedf0"
+    assert rows["V5-R5-1-CONFIG"]["status"] == "EXACT_BLOCKED" and rows["V5-R5-1-CONFIG"]["owner"].startswith("AHS")
