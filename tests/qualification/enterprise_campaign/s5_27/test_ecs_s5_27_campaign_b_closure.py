@@ -294,7 +294,10 @@ def test_every_decision_has_a_class_and_a_basis():
         assert B.DECISION_CLASS[d[0]][1], d[0]
     assert "CF-DSN-IN-ARGV" not in {d[0] for d in B.OPERATOR_DECISIONS}
     ordinary = {d[0] for d in B.OPERATOR_DECISIONS if d[1] == "ordinary"}
-    assert {"A4-025", "A4-042", "A4-047", "A7-013", "A8-020", "WB08", "A2-023"} <= ordinary
+    assert {"A4-025", "A4-042", "A4-047", "A7-013", "A8-020", "WB08"} <= ordinary
+    # R2: A2-023 keeps only the full prod_q run (Operator-mode or CI); A4-015 option B is a requirement change
+    assert {d[0]: d[1] for d in B.OPERATOR_DECISIONS}["A2-023"] == "mixed"
+    assert {d[0]: d[1] for d in B.OPERATOR_DECISIONS}["A4-015"] == "mixed"
 
 
 def test_decision_class_checker_can_fail(monkeypatch):
@@ -331,8 +334,14 @@ def test_s5_07_is_closed_without_blocker_text():
 def test_w2_items_without_negative_test_show_the_gap():
     rows = by_key(load())
     for k in ("ECS-S5-04", "ECS-S5-05", "ECS-S5-08", "ECS-S5-11", "ECS-S5-12"):
-        assert rows[k]["negative_test_gap"] is True and rows[k]["negative_test_files"], k
+        assert rows[k]["negative_test_files"], k
         assert "revert-and-fail" in rows[k]["negative_test_evidence"]
+        assert "R2:" in rows[k]["negative_test_evidence"] and rows[k]["negative_test_status_r2"], k
+    # R2: the gap is closed only where DW3 repeated the red control (CONFIRMED); CONFIRMED_SCOPED keeps it
+    for k in ("ECS-S5-04", "ECS-S5-08", "ECS-S5-12"):
+        assert rows[k]["negative_test_gap"] is False and rows[k]["dw3_verification"]["result"] == "CONFIRMED", k
+    for k in ("ECS-S5-05", "ECS-S5-11"):
+        assert rows[k]["negative_test_gap"] is True and rows[k]["dw3_verification"]["result"] == "CONFIRMED_SCOPED", k
     assert "5 failed" in rows["ECS-S5-14"]["negative_test_evidence"]
     assert "negative_test_gap" in by_key(load())["EQOA-A3-011"]
 
@@ -369,3 +378,224 @@ def test_follow_up_list_names_file_change_test_and_owner():
     assert len(B.R1_FOLLOW_UP) >= 12
     for row in B.R1_FOLLOW_UP:
         assert all(str(c).strip() for c in row), row
+
+
+# ---- ECS-S5-27-R2 rules (answers INDEPENDENT_VERDICT_2.md) ---------------------------------------------
+
+OPERATOR_ACT = __import__("re").compile(r"Operator (assigns|names|designates)")
+HEX_REV = __import__("re").compile(r"[0-9a-f]{9,40}")
+
+
+def row_key(r):
+    return r.get("finding_id") or r.get("carried_id") or r.get("candidate_id") or r.get("work_area") or r["item"]
+
+
+def owner_contradictions(rows):
+    """A row must not say the Operator assigns an owner while its owner or route says the orchestrator does."""
+    errs = []
+    for r in rows:
+        b = r.get("blocker")
+        if not b:
+            continue
+        if OPERATOR_ACT.search(b["required_input"]) and "orchestrator" in (b["owner"] + b["unblock_route"]).lower():
+            errs.append(
+                f"{row_key(r)}: required_input says the Operator assigns; owner or route says the orchestrator does"
+            )
+    return errs
+
+
+def blocker_errors(rows):
+    """Every exact blocker (and every residual) names input, owner, revision and unblocking input."""
+    errs = []
+    for r in rows:
+        if r["state"] not in ("EXACT_BLOCKER", "CLOSED_WITH_RESIDUAL_BLOCKERS"):
+            continue
+        b = r.get("blocker") or {}
+        for f in ("owner", "required_input", "revision", "unblock_route"):
+            if not str(b.get(f) or "").strip():
+                errs.append(f"{row_key(r)}: blocker field {f} empty")
+        if str(b.get("revision") or "").strip() and not HEX_REV.fullmatch(b["revision"]):
+            errs.append(f"{row_key(r)}: revision is not a commit")
+    return errs
+
+
+def not_ancestors(commits):
+    """Commits that are not an ancestor of HEAD; None when the checkout is shallow or git is missing."""
+    import shutil
+    import subprocess
+
+    if shutil.which("git") is None:
+        return None
+    shallow = subprocess.run(
+        ["git", "rev-parse", "--is-shallow-repository"], cwd=ROOT, capture_output=True, text=True, check=False
+    )
+    if shallow.returncode != 0 or shallow.stdout.strip() == "true":
+        return None
+    return sorted(
+        c
+        for c in commits
+        if subprocess.run(
+            ["git", "merge-base", "--is-ancestor", c, "HEAD"], cwd=ROOT, capture_output=True, check=False
+        ).returncode
+        != 0
+    )
+
+
+def cited_commits(rows):
+    out = set()
+    for r in rows:
+        out |= {m["merge_commit"] for m in r.get("merged_since_dossier") or []}
+    return out
+
+
+def test_builder_check_is_green():
+    assert B.main(["--check"]) == 0
+
+
+def test_dsn_guard_anchor_names_the_real_test():
+    guard = (ROOT / "tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py").read_text(
+        encoding="utf-8"
+    )
+    assert "def test_no_worker_or_caller_passes_a_dsn_in_argv" in guard
+    r = by_key(load())["CF-DSN-IN-ARGV"]
+    text = json.dumps(r)
+    assert "test_no_worker_or_caller_passes_a_dsn_in_argv" in text
+    assert "passes_a_dsn_flag" not in text
+    assert "passes_a_dsn_flag" not in (DIR / "build_campaign_b_closure.py").read_text(encoding="utf-8")
+
+
+def test_no_row_says_the_operator_assigns_while_the_route_says_the_orchestrator_does():
+    assert owner_contradictions(load()) == []
+
+
+def test_owner_contradiction_check_can_fail():
+    rows = copy.deepcopy(load())
+    r = by_key(rows)["EQOA-A4-047"]
+    r["blocker"]["required_input"] = "The Operator names the owner of scenario contracts."
+    r["blocker"]["owner"] = "orchestrator role"
+    assert len(owner_contradictions(rows)) == 1
+
+
+def test_every_exact_blocker_has_input_owner_revision_and_unblocking_input():
+    rows = load()
+    assert blocker_errors(rows) == []
+    assert sum(r["state"] == "EXACT_BLOCKER" for r in rows if r["kind"] == "finding") == 32
+
+
+@pytest.mark.parametrize("field", ["owner", "required_input", "revision", "unblock_route"])
+def test_blocker_check_can_fail(field):
+    rows = copy.deepcopy(load())
+    by_key(rows)["EQOA-A4-015"]["blocker"][field] = "  "
+    assert any("EQOA-A4-015" in e for e in blocker_errors(rows))
+
+
+def test_blocker_check_refuses_a_revision_that_is_not_a_commit():
+    rows = copy.deepcopy(load())
+    by_key(rows)["EQOA-A4-015"]["blocker"]["revision"] = "development"
+    assert blocker_errors(rows) == ["EQOA-A4-015: revision is not a commit"]
+
+
+def test_every_cited_merge_commit_is_an_ancestor_of_head():
+    commits = cited_commits(load())
+    assert len(commits) >= 15
+    bad = not_ancestors(commits)
+    if bad is None:
+        pytest.skip("shallow checkout or no git: ancestry cannot be checked")
+    assert bad == []
+
+
+def test_ancestor_check_can_fail():
+    bad = not_ancestors({"0" * 40})
+    if bad is None:
+        pytest.skip("shallow checkout or no git: ancestry cannot be checked")
+    assert bad == ["0" * 40]
+
+
+def test_r2_counts_are_unchanged_and_no_state_moved():
+    rows = load()
+    f = [r for r in rows if r["kind"] == "finding"]
+    states = {s: sum(r["state"] == s for r in f) for s in {r["state"] for r in f}}
+    assert states == {"CLOSED": 15, "CLOSED_WITH_RESIDUAL_BLOCKERS": 4, "EXACT_BLOCKER": 32}
+    assert sum(r["kind"] == "w2_item" for r in rows) == 13 and sum(r["kind"] == "work_area" for r in rows) == 12
+
+
+def test_r2_cites_the_later_prs_and_they_are_in_the_cited_set():
+    prs = {m["pr"] for r in load() for m in r.get("merged_since_dossier") or []}
+    assert {1733, 1734, 1735, 1739, 1746, 1751, 1760, 1764, 1768, 1769} <= prs
+    assert 1742 not in prs  # PR 1742 is ECS-S5-30-R1 (Campaign C), not a PRODV correction
+
+
+def test_a4_015_is_reduced_to_rows_8_and_46():
+    r = by_key(load())["EQOA-A4-015"]
+    b = r["blocker"]
+    assert r["state"] == "EXACT_BLOCKER"
+    assert "rows 8 and 46" in b["owner"] + b["required_input"]
+    assert "option A" in b["required_input"] and "option B" in b["required_input"]
+
+
+def test_carried_and_w2_residuals_cite_the_later_verdicts():
+    rows = by_key(load())
+    nl, ds, w13 = rows["CF-NEXUSLOOP-POSTURE"], rows["CF-DSN-IN-ARGV"], rows["ECS-S5-13"]
+    assert {1735, 1751, 1764, 1769} <= {m["pr"] for m in nl["merged_since_dossier"]}
+    assert "none exists" not in nl["blocker"]["required_input"]
+    assert {1735, 1739, 1760} <= {m["pr"] for m in ds["merged_since_dossier"]}
+    assert "none exists" not in ds["blocker"]["required_input"]
+    current = {k: v for k, v in w13.items() if "superseded" not in k}
+    assert "PR 1725 has no independent verification" not in json.dumps(current)
+    assert "E4" in w13["blocker"]["required_input"]
+
+
+def test_dw3_is_cited_with_its_exact_scope_and_nothing_is_upgraded():
+    rows = by_key(load())
+    got = {k: rows[k]["dw3_verification"]["result"] for k in rows if rows[k].get("dw3_verification")}
+    assert got["EQOA-A4-042"] == "CONFIRMED" and got["EQOA-A2-049"] == "CONFIRMED"
+    assert {k for k, v in got.items() if v == "CONFIRMED"} - {"EQOA-A3-011"} == {"EQOA-A4-042", "EQOA-A2-049"} | {
+        k for k, v in got.items() if v == "CONFIRMED" and k.startswith("ECS-")
+    }
+    assert all(
+        v in {"CONFIRMED", "CONFIRMED_SCOPED"}
+        for k, v in got.items()
+        if k.startswith(("EQOA-A4-04", "EQOA-A2-049", "EQOA-A5", "EQOA-A6"))
+    )
+    assert rows["EQOA-A5-002"]["state"] == "CLOSED" and rows["EQOA-A2-043"]["state"] == "EXACT_BLOCKER"
+
+
+def test_owner_assignments_of_2026_12_13_are_recorded_as_orchestrator_assignments():
+    rows = by_key(load())
+    for k in ("EQOA-A4-025", "EQOA-A4-042", "EQOA-A4-047"):
+        assert "2026-12-13" in rows[k]["blocker"]["owner"], k
+        assert not rows[k]["blocker"]["owner"].startswith("Operator"), k
+    assert "intergrax/globals" in rows["EQOA-A4-042"]["blocker"]["owner"]
+
+
+def test_wb08_lists_every_module_with_its_owner_item():
+    wb08 = next(r for r in load() if r["kind"] == "work_area" and r["work_area"] == "WB08")
+    assert wb08["blocker"]["owner"].startswith("orchestrator")
+    assert wb08["blocker"]["required_input"].count("ECS-S5-22-OWN-") >= 24
+    assert len(B.wb08_module_owner_items()) == 24
+
+
+def test_a3_019_is_stated_per_hrn_row_and_a2_043_per_surface():
+    rows = by_key(load())
+    text = json.dumps(rows["EQOA-A3-019"])
+    for n in range(1, 9):
+        assert f"HRN-0{n}" in text
+    assert "HARNESS-W4" in json.dumps(rows["EQOA-A2-043"])
+    assert "ECS-S6-01" in json.dumps(rows["EQOA-A2-043"])
+
+
+def test_cf_s5_36_blockers_restates_each_underlying_blocker():
+    r = by_key(load())["CF-S5-36-BLOCKERS"]
+    text = json.dumps(r)
+    for b in ("B1", "B2", "B3", "B4", "B5", "B6"):
+        assert b in text
+
+
+def test_md_scan_covers_markdown_and_can_fail(tmp_path):
+    (tmp_path / "a.md").write_text("see D:\\Projekty\\x\\y", encoding="utf-8")
+    (tmp_path / "b.md").write_text("clean", encoding="utf-8")
+    hits = B.md_scan(tmp_path, {})
+    assert "a.md" in json.dumps(hits, default=str) and "b.md" not in json.dumps(hits, default=str)
+    lp = by_key(load())["CF-DW1-LOG-PATHS"]
+    assert ".md" in json.dumps(lp["md_scan"]) and "DW1_INDEPENDENT_VERDICT.md" in json.dumps(lp["md_scan"])
+    assert "ce8b857c1" in json.dumps(by_key(load())["EQOA-A2-024"]["closure_scope"])

@@ -51,6 +51,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -464,20 +465,28 @@ def heavy_run_reason(
     return None
 
 
+def _read_or(read: Callable[[], object], default: object) -> object:
+    """``read()``, or ``default`` when it raises ``AttributeError`` (a stand-in without that attribute)."""
+    try:
+        return read()
+    except AttributeError:
+        return default
+
+
 def _refuse_heavy_run(config: pytest.Config) -> None:
-    rootpath = getattr(config, "rootpath", None)
-    params = getattr(config, "invocation_params", None)
-    option = getattr(config, "option", None)
-    explicit = getattr(option, "file_or_dir", None)  # positionals only (option values are not targets)
-    args = explicit if explicit is not None else getattr(config, "args", None)
+    rootpath = _read_or(lambda: config.rootpath, None)
+    params: Any = _read_or(lambda: config.invocation_params, None)
+    option: Any = _read_or(lambda: config.option, None)
+    explicit = _read_or(lambda: option.file_or_dir, None)  # positionals only (option values are not targets)
+    args: Any = explicit if explicit is not None else _read_or(lambda: config.args, None)
     if args is None or rootpath is None or params is None:
         return  # not a real pytest config (unit tests of the hook use stand-ins)
     reason = heavy_run_reason(
-        [*(["--pyargs"] if getattr(option, "pyargs", False) is True else []), *(str(a) for a in args)],
-        str(getattr(option, "markexpr", "") or ""),
+        [*(["--pyargs"] if _read_or(lambda: option.pyargs, False) is True else []), *(str(a) for a in args)],
+        str(_read_or(lambda: option.markexpr, "") or ""),
         Path(str(rootpath)),
         Path(str(params.dir)),
-        collect_only=bool(getattr(option, "collectonly", False)),
+        collect_only=bool(_read_or(lambda: option.collectonly, False)),
     )
     if reason is not None:
         raise pytest.UsageError(

@@ -343,7 +343,7 @@ async def test_resumed_production_run_uses_the_production_collaborators(
         (graph_executor_module, "GraphExecutor"),
         (task_planner_module, "TaskPlanner"),
     ):
-        original = getattr(module, name)
+        original = vars(module)[name]
 
         def make(orig: type, label: str) -> type:
             class _Spy(orig):  # type: ignore[valid-type, misc]

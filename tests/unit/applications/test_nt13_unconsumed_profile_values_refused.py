@@ -44,14 +44,6 @@ def _with(env: ApplicationEnvironmentProfile, **updates: object) -> ApplicationE
             {"delegated_invocation_correlation_durability": DelegatedInvocationCorrelationDurabilityMode.REQUIRED},
             DELEGATED_CORRELATION_FIELD,
         ),
-        (
-            {
-                "delegated_invocation_correlation_durability": (
-                    DelegatedInvocationCorrelationDurabilityMode.NON_DURABLE_TEST
-                )
-            },
-            DELEGATED_CORRELATION_FIELD,
-        ),
         ({"tenant_fairness_quotas_enabled": True}, TENANT_FAIRNESS_QUOTAS_FIELD),
         ({"business_outcome_webhook": BusinessOutcomeWebhookConfig(enabled=True)}, BUSINESS_OUTCOME_WEBHOOK_FIELD),
     ],
@@ -61,6 +53,14 @@ def test_product_composition_refuses_the_value_and_names_the_field(updates: dict
     with pytest.raises(UnconsumedProfileValueError, match=field) as raised:
         assert_profile_values_have_a_consumer(env)
     assert raised.value.fields == (field,)
+
+
+def test_non_durable_test_mode_claims_no_durability_and_stays_valid() -> None:
+    env = _with(
+        ApplicationEnvironmentProfile.product_defaults(),
+        delegated_invocation_correlation_durability=DelegatedInvocationCorrelationDurabilityMode.NON_DURABLE_TEST,
+    )
+    assert_profile_values_have_a_consumer(env)
 
 
 def test_wire_application_environment_refuses_before_composing_anything() -> None:

@@ -37,7 +37,8 @@ def unconsumed_profile_fields(env: ApplicationEnvironmentProfile) -> tuple[str, 
     """Names of the declared values that ask for a capability no production host consumes."""
     fields: list[str] = []
     mode = env.reliability_profile.delegated_invocation_correlation_durability
-    if mode is not DelegatedInvocationCorrelationDurabilityMode.DISABLED:
+    # NON_DURABLE_TEST (the lab default) declares no durability, so it asks for nothing; only REQUIRED does.
+    if mode is DelegatedInvocationCorrelationDurabilityMode.REQUIRED:
         fields.append(DELEGATED_CORRELATION_FIELD)
     if env.cost_profile.tenant_fairness_quotas_enabled:
         fields.append(TENANT_FAIRNESS_QUOTAS_FIELD)
