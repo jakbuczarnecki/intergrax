@@ -39,6 +39,25 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
         "stale_row_head:intergrax/lab/organization_worker.py",
         "stale_row_head:intergrax/runtime/execution/agent_runtime_context.py",
         "stale_row_head:intergrax/runtime/execution/runtime.py",
+        # AFS-W2-08-P59 and paths changed on development since the last re-pin; rows owned by AFS-W2-08-P53.
+        "stale_row_head:applications/local_workspace_application/model_runtime_proof/runner.py",
+        "stale_row_head:applications/local_workspace_application/model_runtime_proof/runtime.py",
+        "stale_row_head:applications/local_workspace_application/tests/model_runtime/test_model_runtime_proof.py",
+        # AFS-W2-08-P59 and paths changed on development since the last re-pin; rows owned by AFS-W2-08-P53.
+        "stale_row_head:intergrax/integrations/providers/relational_store/postgresql/adapter.py",
+        "stale_row_head:intergrax/memory/contracts/trusted_experience.py",
+        "stale_row_head:intergrax/memory/stores/sqlite_trusted_experience_store.py",
+        "stale_row_head:intergrax/memory/trusted_experience_service.py",
+        "stale_row_head:intergrax/runtime/adaptive/adaptation_executor.py",
+        "stale_row_head:intergrax/runtime/adaptive/agent_design_search/canonical_execution_adapter.py",
+        "stale_row_head:intergrax/runtime/adaptive/agent_design_search/experience_port_adapter.py",
+        "stale_row_head:intergrax/runtime/adaptive/agent_design_search/owner_accounting_adapter.py",
+        "stale_row_head:intergrax/runtime/adaptive/agent_design_search/search_controller.py",
+        "stale_row_head:intergrax/runtime/execution/budget/aggregate_accounting.py",
+        "stale_row_head:intergrax/runtime/execution/deadline_authority/projection.py",
+        "stale_row_head:intergrax/runtime/nexus/execution/graph_executor.py",
+        "stale_row_head:intergrax/runtime/nexus/posture_contract.py",
+        "stale_row_head:intergrax/runtime/task/root_execution_port.py",
         # AFS-W2-08-P56: tool_profile_applied accessor; its ledger row is owned by AFS-W2-08-P53.
         "stale_row_head:intergrax/runtime/registry/agent_registry.py",
     }
@@ -46,6 +65,16 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
     {
         "intergrax/distributed/providers/redis_idempotency_store.py",
+        # Changed on development, no replay row yet (owner AFS-W2-08-P53).
+        "intergrax/llm_adapters/base/usage_log.py",
+        "intergrax/runtime/adaptive/agent_design_search/lab_experience_composition.py",
+        "intergrax/runtime/execution/budget/execution_usage_records.py",
+        "intergrax/runtime/execution/budget/owner_accounting_factory.py",
+        "intergrax/runtime/execution/budget/price_table.py",
+        "intergrax/runtime/execution/budget/sqlite_accounting_store.py",
+        "intergrax/runtime/execution/root_execution_production_composition.py",
+        "intergrax/runtime/governance/contracts/stage_approval.py",
+        "intergrax/runtime/governance/sqlite_stage_approval_store.py",
         # AFS-W3-22-P7 projection path clamps the registry by the pinned profiles; no row (owner AFS-W2-08-P53).
         "intergrax/applications/_shared/registry_projection.py",
         "intergrax/applications/_shared/registry_projection_descriptor.py",
@@ -219,7 +248,8 @@ def test_real_ledger_without_the_rp5_rows_is_red_for_exactly_their_paths() -> No
         r for r in REPLAY_X_L2_SCOPED_PROD_DELTA if r.qualification_head_sha != ECS_S2_01_RP5_QUALIFICATION_HEAD
     )
     latest = fresh.latest_change_commits(repo_root)
-    pending_stale = {v.split(":", 1)[1] for v in KNOWN_PENDING_RP4_VIOLATIONS}
+    # An RP5 path may be pending again (changed after the RP5 head); the seeded negative still counts it as RP5's.
+    pending_stale = {v.split(":", 1)[1] for v in KNOWN_PENDING_RP4_VIOLATIONS} - rp5_paths
     stale = (
         frozenset(v.split(":", 1)[1] for v in fresh.row_head_freshness_violations(repo_root, rows, latest))
         - pending_stale

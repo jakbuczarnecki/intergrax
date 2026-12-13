@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import pytest
+from intergrax.contracts.admitted_root_governance_identity import AdmittedRootGovernanceIdentity
 from intergrax.contracts.execution_identity import mint_attempt_id, mint_run_id
 from intergrax.runtime.execution.certified_internal_harness_governance_identity import (
     admit_certified_internal_harness_root_governance_identity,
@@ -203,7 +204,7 @@ async def test_experiment_session_run_refuses_without_workspace_and_carries_it_w
     from intergrax.runtime.task.task import TaskState
     from testing_support.agent_registry_bootstrap import build_harness_registry
 
-    admitted: list[object] = []
+    admitted: list[AdmittedRootGovernanceIdentity] = []
     real = workflow.admit_certified_internal_harness_root_governance_identity
 
     def _record(task: Task):  # type: ignore[no-untyped-def]
@@ -237,7 +238,7 @@ async def test_experiment_session_run_refuses_without_workspace_and_carries_it_w
     assert admitted == []
     outcome = await _run("w-exp", "b")
     assert outcome.task_result.state == TaskState.COMPLETED
-    assert [getattr(i, "workspace_id") for i in admitted] == ["w-exp"]
+    assert [i.workspace_id for i in admitted] == ["w-exp"]
 
 
 def _cancelled() -> StaticCancellationView:
