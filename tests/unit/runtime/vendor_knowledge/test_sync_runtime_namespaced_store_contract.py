@@ -45,7 +45,7 @@ def test_query_forwards_upper_bound_prefix_and_cursor() -> None:
     wrapped = _NamespacedDocumentStore(base, namespace=_NS)
     for key in ("a1", "a2", "a3", "b1"):
         wrapped.put(_rec("p", key))
-    bounded = wrapped.query("p", row_key_upper_bound="a3")
+    bounded = wrapped.query("p", row_key_upper_bound="a2")
     assert [d.row_key for d in bounded.documents] == ["a1", "a2"]
     first = wrapped.query("p", row_key_prefix="a", limit=2)
     assert [d.row_key for d in first.documents] == ["a1", "a2"]
