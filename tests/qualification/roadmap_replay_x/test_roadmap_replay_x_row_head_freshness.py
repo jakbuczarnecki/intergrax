@@ -47,6 +47,10 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
         "stale_row_head:intergrax/lab/organization_worker.py",
         "stale_row_head:intergrax/runtime/execution/agent_runtime_context.py",
         "stale_row_head:intergrax/runtime/execution/runtime.py",
+        # AFS-W2-08-P59 (typed posture access, deadline projection without a Nexus import); rows owned by AFS-W2-08-P53.
+        "stale_row_head:intergrax/runtime/execution/deadline_authority/projection.py",
+        "stale_row_head:intergrax/runtime/nexus/execution/graph_executor.py",
+        "stale_row_head:intergrax/runtime/nexus/posture_contract.py",
     }
 )
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
@@ -57,6 +61,9 @@ KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
         "intergrax/runtime/observability/reconstruction/bundleless_policy_decisions.py",
         "intergrax/runtime/observability/reconstruction/policy_provenance_projection.py",
         "intergrax/runtime/adaptive/agent_design_search/experiment_budget.py",
+        # AHS-XP-07 (#1796) stage approval store and lookup port (no replay row; owner AFS-W2-08-P53).
+        "intergrax/runtime/governance/contracts/stage_approval.py",
+        "intergrax/runtime/governance/sqlite_stage_approval_store.py",
         # AFS-W2-08-P50: changed by this item, no row.
         "intergrax/applications/_shared/uca6c_marketplace_qualified_execution_composition.py",
         "intergrax/integrations/qualification/scoped_adaptive_integration_execution_intake.py",
