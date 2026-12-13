@@ -1,0 +1,297 @@
+{
+  "schema_version": 2,
+  "price_ref": "INTERGRAX-MODEL-PRICES-v1-UNPRICED",
+  "models": {
+    "Qwen/Qwen2.5-7B-Instruct": {
+      "providers": [
+        "vllm"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "accounts/fireworks/models/llama-v3p1-8b-instruct": {
+      "providers": [
+        "fireworks"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "claude-3-5-haiku-latest": {
+      "providers": [
+        "anthropic"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "claude-3-5-sonnet-latest": {
+      "providers": [
+        "anthropic"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "codestral-latest": {
+      "providers": [
+        "mistral"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "command-r-plus": {
+      "providers": [
+        "cohere"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "command-r-plus-08-2024": {
+      "providers": [
+        "cohere"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "deepseek-chat": {
+      "providers": [
+        "deepseek"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "default": {
+      "providers": [
+        "llama_cpp"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "gemini-2.0-flash": {
+      "providers": [
+        "gemini"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "gemini-2.0-pro": {
+      "providers": [
+        "gemini"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "gemini-2.5-flash": {
+      "providers": [
+        "gemini",
+        "vertex_gemini"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "gemini-2.5-pro": {
+      "providers": [
+        "gemini"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "gpt-3.5-turbo": {
+      "providers": [
+        "openai"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "gpt-3.5-turbo-0301": {
+      "providers": [
+        "openai"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "gpt-4.1": {
+      "providers": [
+        "openai"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "gpt-4.1-mini": {
+      "providers": [
+        "openai"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "gpt-4.1-nano": {
+      "providers": [
+        "openai"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "gpt-4o": {
+      "providers": [
+        "openai"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "gpt-4o-2024-08-06": {
+      "providers": [
+        "openai"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "gpt-4o-mini": {
+      "providers": [
+        "openai",
+        "azure_ai_inference"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "gpt-5": {
+      "providers": [
+        "openai"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "gpt-5-mini": {
+      "providers": [
+        "openai"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "grok-2-latest": {
+      "providers": [
+        "xai"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "llama-3.3-70b-versatile": {
+      "providers": [
+        "groq"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "llama3.1:latest": {
+      "providers": [
+        "ollama"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "meta-llama/Llama-3.1-8B": {
+      "providers": [
+        "vllm"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "meta-llama/Llama-3.1-8B-Instruct-Turbo": {
+      "providers": [
+        "together"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "mistral-large-latest": {
+      "providers": [
+        "mistral"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "mistral-medium-latest": {
+      "providers": [
+        "mistral"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "mistral-small-latest": {
+      "providers": [
+        "mistral"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    },
+    "openai/gpt-4o-mini": {
+      "providers": [
+        "openrouter"
+      ],
+      "source_url": null,
+      "retrieved_on": null,
+      "input_per_1k": null,
+      "output_per_1k": null
+    }
+  },
+  "digest": "7394ca2d3e1557f80c111c268e8dca5406fed4b9c35f8ad3a3593464336a3f79"
+}
