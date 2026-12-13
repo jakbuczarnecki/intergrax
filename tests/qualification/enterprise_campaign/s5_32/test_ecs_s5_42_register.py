@@ -182,19 +182,20 @@ def test_every_unread_population_file_has_a_reason() -> None:
 
 
 def test_every_exact_blocker_has_all_four_parts_and_an_external_owner() -> None:
+    minimum = {"missing": 10, "owner": 8, "revision": 7, "unblock": 10}
     blocked = [r for r in _register()["rows"] if r["status"] == "EXACT_BLOCKED"]
     assert blocked
     for row in blocked:
-        for key in ("missing", "owner", "revision", "unblock"):
-            assert len(str(row.get(key, "")).strip()) >= (8 if key == "owner" else 7 if key == "revision" else 10), (
-                row["id"],
-                key,
-            )
+        for key, size in minimum.items():
+            assert len(str(row.get(key, "")).strip()) >= size, (row["id"], key)
         assert "ECS-S" not in row["owner"], row["id"]
         assert isinstance(row["decision"], list), row["id"]
     rows = copy.deepcopy(_register()["rows"])
-    next(r for r in rows if r["status"] == "EXACT_BLOCKED")["revision"] = ""
-    assert any("missing field revision" in p or "revision" in p for p in _problems(rows))
+    broken = next(r for r in rows if r["status"] == "EXACT_BLOCKED")
+    broken["revision"] = ""
+    assert [p for p in _problems(rows) if broken["id"] in p] == [
+        f"{broken['id']}: EXACT_BLOCKED row missing field revision"
+    ]
 
 
 def test_f1_and_the_default_allow_row_name_the_same_operator_decision() -> None:
