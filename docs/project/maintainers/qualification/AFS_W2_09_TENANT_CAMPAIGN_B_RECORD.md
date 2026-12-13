@@ -5,7 +5,7 @@ Base: `development` at 4cc2afcb9 (AFS-W3-18 and AFS-W3-19 merged). First run at 
 
 ## Run
 
-Latest run: see "Tenth revision (AFS-W2-09-R2)"; the counts in this paragraph and in earlier revisions are history. Superseded: the first run (6003cb0db) and its single failure (`test_rag_retrieve.py::test_rag_retrieve_diagnostics_include_graph_trace_fields`, missing `langchain_core`) are history; that file is no longer mapped (NT-14 maps the step-metadata test and `test_rag_source_scope_seal.py`). The current run is under "Fourth revision" below (255 passed (roadmap_replay_x files, matrix registry and tracked negatives, NT-13 and projection tests, hook tenant tests, emitter gate tests, directory-prefix test), before the final development merge; after the merge (PR 1684, 1685 included): 182 passed (roadmap_replay_x files, emitter gate tests, matrix registry, hook tenant tests)).
+Latest run: see "Twelfth revision (AFS-W2-09-R3, final run at 14a555a3c)", the single table there is the result of record; the counts in this paragraph and in earlier revisions are history. Superseded: the first run (6003cb0db) and its single failure (`test_rag_retrieve.py::test_rag_retrieve_diagnostics_include_graph_trace_fields`, missing `langchain_core`) are history; that file is no longer mapped (NT-14 maps the step-metadata test and `test_rag_source_scope_seal.py`). The current run is under "Fourth revision" below (255 passed (roadmap_replay_x files, matrix registry and tracked negatives, NT-13 and projection tests, hook tenant tests, emitter gate tests, directory-prefix test), before the final development merge; after the merge (PR 1684, 1685 included): 182 passed (roadmap_replay_x files, emitter gate tests, matrix registry, hook tenant tests)).
 
 ## Scenario results
 
@@ -297,3 +297,46 @@ NT-09 stays NOT PASS: its failure is the `list_positioned_for_run` defect that w
 ### Related-file run after merging development 9a31a80bf (PR 1818)
 
 NT-10 file, `test_idempotency_ledger_schema_gate_compat_x_r2_r1_r1.py`, `test_persistence_topology_integrity.py`, `test_reliability_wiring_provider_boundary.py` and `test_pcm_side_effect_coordination.py`, run once with `-rs`: 64 passed, 5 failed, 4 skipped. The two failures in `test_reliability_wiring_provider_boundary.py` and `test_a2`, `test_a3`, `test_a4` in `test_pcm_side_effect_coordination.py` fail identically on clean development 9a31a80bf (checked by the orchestrator: 5 failed, 18 passed). The 4 skipped tests are the two parametrized cases at `test_idempotency_ledger_schema_gate_compat_x_r2_r1_r1.py:259` and the two at `:274`, skipped with "Redis not available on localhost:6379" (they need a live Redis; none was run). `test_real_ledger_matches_the_exact_known_set` stays red for paths of other items (`search_controller.py`, `root_execution_port.py`, `experiment_budget.py`); the path of this change, `redis_idempotency_store.py`, is not among the differences.
+
+## Twelfth revision (AFS-W2-09-R3, final run at 14a555a3c)
+
+One SHA for every row: `14a555a3cfab001d973f7a7a90651905996a31ff` (development; contains AFS-W2-08-P51 = PR 1823 = 14a555a3c and AFS-W3-22-P4 = PR 1843 = 6d703484a). Earlier revisions and their runs stay above as history. Each row is the registry's mapped nodes (`tests/unit/campaign_b/_pt_t01_matrix.py`), run once in the foreground with `uv run --extra dev-ci --extra llm-langchain-ollama pytest <mapped files and nodes> -p no:cacheprovider -q -rs -o addopts=""`; `-rs` printed no skip for any row. Registry mapping unchanged in this revision.
+
+| NT | Disposition | Exit | Counts (mapped nodes) | Result |
+|---|---|---|---|---|
+| NT-01 | ACTIVE | 0 | 4 passed, 0 skipped | PASS |
+| NT-02 | ACTIVE | 0 | 2 passed, 0 skipped | PASS |
+| NT-03 | ACTIVE | 0 | 12 passed, 0 skipped | PASS |
+| NT-04a | ACTIVE | 0 | 3 passed, 0 skipped | PASS |
+| NT-04b | ACTIVE | 0 | 4 passed, 0 skipped | PASS |
+| NT-05 | ACTIVE | 0 | 4 passed, 0 skipped | PASS |
+| NT-06 | ACTIVE | 0 | 16 passed, 0 skipped | PASS |
+| NT-07 | ACTIVE | 0 | 19 passed, 0 skipped | PASS |
+| NT-08 | CONDITIONAL (PT-WD owns) | 0 | 19 passed, 0 skipped | PASS (mapped test) |
+| NT-09 | ACTIVE | 0 | 14 passed, 0 skipped | PASS (re-measured after P51, see below) |
+| NT-10 | ACTIVE | 0 | 47 passed, 0 skipped | PASS |
+| NT-11 | ACTIVE | 0 | 9 passed, 0 skipped | PASS |
+| NT-12 | ACTIVE | 0 | 4 passed, 0 skipped | PASS |
+| NT-13 | ACTIVE | 0 | 30 passed, 0 skipped | PASS (the unsupported values are refused, see below) |
+| NT-14 | ACTIVE | 0 | 45 passed, 0 skipped | PASS |
+| NT-15 | ACTIVE | 0 | 4 passed, 0 skipped | PASS |
+| NT-15e | ACTIVE | 0 | 16 passed, 0 skipped | PASS |
+| NT-16 | ACTIVE | 0 | 11 passed, 0 skipped | PASS |
+
+Adjacent runs at the same SHA: emitter files (`test_check_runtime_event_tenant_propagation.py`, `test_runtime_event_tenant_propagation_discovery.py`, `test_t01_runtime_event_tenant_propagation_emitters.py`, `test_hook_violation_event_tenant.py`) exit 0, 32 passed; `test_pt_t01_matrix_registry.py` exit 0, 61 passed; the seven non-parametrized tests of `test_pt_t01_tracked_negatives.py` exit 0, 7 passed. The parametrized `test_pt_t01_tracked_negative_probe_passes` (it re-runs every mapped node in a subprocess, about 22 minutes, over the 9 minute foreground limit) was NOT run as such; the same nodes were run directly above with `-rs` and no skip, which is the same assertion (exit 0, no skip) but not the file's own run.
+
+### NT-09 after P51
+
+The earlier NOT PASS (`'RuntimeEventGovernanceEvidencePersistence' object has no attribute 'list_positioned_for_run'` at `intergrax/runtime/security/security_audit_trail.py:394`) is gone at this SHA: `test_decision_finalization_persistence.py` and `test_wf_decision_finalization_strict.py` run 14 passed, exit 0. The defect was fixed by AFS-W2-08-P51 (PR 1823), not in this item.
+
+### NT-13 against the decision in force
+
+Decision: Q-WB-03 / KR-35, Operator 2026-12-13: the three values without a production consumer (`ReliabilityProfile.delegated_invocation_correlation_durability` = REQUIRED, `CostProfile.tenant_fairness_quotas_enabled` = True, `AdaptiveProfile.business_outcome_webhook` enabled) are refused on a fail-closed composition with `UnconsumedProfileValueError`; claim is "refused, not supported". Measured: the mapped `test_nt13_unconsumed_profile_values_refused.py` (inside the 30 passed) asserts the refusal. The strict refusal is also measured by the nt13a probe (PR 1843 = 6d703484a), `test_nt13a_profile_projection_no_silent_drop` in `scripts/qualification/campaign_b_w2_alpha/probes/pp_ten.py`: run from a `_wt` worktree at 14a555a3c, the whole pack gives 14 passed, 0 skipped (the pack skips by design when the checkout path has no `/_wt/` part, so in `.claude/worktrees` its three NT-13 probes skip as INCONCLUSIVE; that run is not counted). No mapped NT-13 test expects the old behaviour; the mapping needed no correction and no coverage was dropped.
+
+### Emitter negative test (mutation, reverted)
+
+Deleting `tenant_id=ctx.subject.tenant_id,` in `_emit_hook_violation` (`intergrax/runtime/middleware/hook_runtime_guard.py`) at 14a555a3c: `python -m scripts.maintenance.check_runtime_event_tenant_propagation` exits 1 with `hook_runtime_guard.py:105: call to build_platform_signal_event() does not pass tenant_id= (lost through a factory)`. Four tests turn red (`test_hook_violation_event_is_stored_under_the_hook_context_tenant`, `test_hook_violation_in_a_tenant_bound_run_carries_the_runtime_state_tenant`, `test_configured_emitter_paths_exist_and_main_exits_zero`, `test_live_emitters_pass_the_gate`; 4 failed, 17 passed). The line was restored byte for byte; the file has no diff. Without the mutation the gate prints `OK`, exit 0.
+
+### Result
+
+All 18 rows (17 ACTIVE and the CONDITIONAL NT-08, covering NT-01..NT-16) PASS at 14a555a3c, none skipped, none red. Known-red tests outside the matrix (replay-X freshness, compat-X persisted gates, pcm a2-a4) were not part of this run and are not claimed.
