@@ -36,31 +36,39 @@ PRODUCT_WRITE_SET = (
 )
 # Pre-existing product pyright errors at the AHS-W1-01 hardening base (total 11). May shrink, must not grow.
 PRODUCT_ERROR_BASELINE = {
-    "intergrax/runtime/adaptive/agent_design_search/promotion_bridge.py": 8,
-    "intergrax/contracts/evaluation_contracts.py": 1,
-    "intergrax/runtime/adaptive/agent_design_search/candidate_selection.py": 1,
-    "intergrax/runtime/adaptive/agent_design_search/search_controller.py": 1,
+    ("intergrax/runtime/adaptive/agent_design_search/promotion_bridge.py", "reportArgumentType"): 4,
+    ("intergrax/runtime/adaptive/agent_design_search/promotion_bridge.py", "reportAttributeAccessIssue"): 3,
+    ("intergrax/runtime/adaptive/agent_design_search/promotion_bridge.py", "reportOptionalMemberAccess"): 1,
+    ("intergrax/contracts/evaluation_contracts.py", "reportCallIssue"): 1,
+    ("intergrax/runtime/adaptive/agent_design_search/candidate_selection.py", "reportUnhashable"): 1,
+    ("intergrax/runtime/adaptive/agent_design_search/search_controller.py", "reportArgumentType"): 1,
 }
 
 
-def parse_error_counts(payload: str, root: Path) -> Counter[str]:
-    """Per-file error counts from pyright `--outputjson`; the summary must agree with the diagnostics."""
+def parse_error_counts(payload: str, root: Path) -> Counter[tuple[str, str]]:
+    """(file, rule) error counts from pyright `--outputjson`; the summary must agree with the diagnostics."""
     data = json.loads(payload)
-    counts: Counter[str] = Counter()
+    assert data["summary"]["filesAnalyzed"] > 0
+    counts: Counter[tuple[str, str]] = Counter()
     for diag in data["generalDiagnostics"]:
         if diag["severity"] == "error":
-            counts[Path(diag["file"]).resolve().relative_to(root.resolve()).as_posix()] += 1
+            path = Path(diag["file"]).resolve().relative_to(root.resolve()).as_posix()
+            counts[(path, diag.get("rule", "none"))] += 1
     assert data["summary"]["errorCount"] == sum(counts.values())
     return counts
 
 
-def exceeds_baseline(counts: Counter[str], baseline: dict[str, int]) -> list[str]:
-    return sorted(f"{path}: {n} > {baseline.get(path, 0)}" for path, n in counts.items() if n > baseline.get(path, 0))
+def exceeds_baseline(counts: Counter[tuple[str, str]], baseline: dict[tuple[str, str], int]) -> list[str]:
+    return sorted(
+        f"{path} {rule}: {n} > {baseline.get((path, rule), 0)}"
+        for (path, rule), n in counts.items()
+        if n > baseline.get((path, rule), 0)
+    )
 
 
-def _run_pyright(targets: tuple[str, ...]) -> Counter[str]:
+def _run_pyright(targets: tuple[str, ...]) -> Counter[tuple[str, str]]:
     proc = subprocess.run(
-        ["uv", "run", "--offline", "pyright", "--outputjson", *targets],
+        ["uv", "run", "--no-sync", "--offline", "pyright", "--outputjson", *targets],
         cwd=_REPO_ROOT,
         capture_output=True,
         text=True,
@@ -73,7 +81,7 @@ def _run_pyright(targets: tuple[str, ...]) -> Counter[str]:
 
 def test_aud08_w1_witness_modules_exist() -> None:
     assert [p for p in W1_TYPED_WITNESS_MODULES if not (_REPO_ROOT / p).is_file()] == []
-    assert [p for p in PRODUCT_ERROR_BASELINE if not (_REPO_ROOT / p).is_file()] == []
+    assert [path for path, _ in PRODUCT_ERROR_BASELINE if not (_REPO_ROOT / path).is_file()] == []
 
 
 def test_aud08_w1_witness_modules_have_zero_pyright_errors() -> None:
@@ -86,23 +94,33 @@ def test_aud08_product_write_set_does_not_exceed_recorded_baseline() -> None:
     assert sum(counts.values()) <= sum(PRODUCT_ERROR_BASELINE.values())
 
 
-def _payload(errors: list[str]) -> str:
+def _payload(errors: list[tuple[str, str]], files_analyzed: int = 1) -> str:
     return json.dumps(
         {
-            "generalDiagnostics": [{"file": str(_REPO_ROOT / p), "severity": "error"} for p in errors],
-            "summary": {"errorCount": len(errors)},
+            "generalDiagnostics": [
+                {"file": str(_REPO_ROOT / p), "severity": "error", "rule": rule} for p, rule in errors
+            ],
+            "summary": {"errorCount": len(errors), "filesAnalyzed": files_analyzed},
         }
     )
 
 
-def test_aud08_counter_detects_growth_and_new_files() -> None:
-    base = {"a.py": 1}
-    assert exceeds_baseline(parse_error_counts(_payload(["a.py"]), _REPO_ROOT), base) == []
-    assert exceeds_baseline(parse_error_counts(_payload(["a.py", "a.py"]), _REPO_ROOT), base) == ["a.py: 2 > 1"]
-    assert exceeds_baseline(parse_error_counts(_payload(["b.py"]), _REPO_ROOT), base) == ["b.py: 1 > 0"]
+def test_aud08_counter_detects_growth_new_files_and_swapped_rules() -> None:
+    base = {("a.py", "ruleA"): 1}
+    one = [("a.py", "ruleA")]
+    assert exceeds_baseline(parse_error_counts(_payload(one), _REPO_ROOT), base) == []
+    assert exceeds_baseline(parse_error_counts(_payload(one * 2), _REPO_ROOT), base) == ["a.py ruleA: 2 > 1"]
+    assert exceeds_baseline(parse_error_counts(_payload([("b.py", "ruleA")]), _REPO_ROOT), base) == [
+        "b.py ruleA: 1 > 0"
+    ]
+    assert exceeds_baseline(parse_error_counts(_payload([("a.py", "ruleB")]), _REPO_ROOT), base) == [
+        "a.py ruleB: 1 > 0"
+    ]
 
 
-def test_aud08_counter_rejects_inconsistent_summary() -> None:
-    bad = json.dumps({"generalDiagnostics": [], "summary": {"errorCount": 3}})
+def test_aud08_counter_rejects_inconsistent_summary_and_empty_analysis() -> None:
+    bad = json.dumps({"generalDiagnostics": [], "summary": {"errorCount": 3, "filesAnalyzed": 1}})
     with pytest.raises(AssertionError):
         parse_error_counts(bad, _REPO_ROOT)
+    with pytest.raises(AssertionError):
+        parse_error_counts(_payload([], files_analyzed=0), _REPO_ROOT)

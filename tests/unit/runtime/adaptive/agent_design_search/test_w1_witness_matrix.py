@@ -92,10 +92,19 @@ def node_problem(source: str, name: str) -> str | None:
         return "not a module-level test function or test-class method"
     if not name.startswith("test"):
         return "not a test name"
-    for _, decorators in candidates:
+    for func, decorators in candidates:
         for deco in decorators:
             if any(_is_skip_marker(n) for n in ast.walk(deco) if isinstance(n, ast.expr)):
                 return "decorated with skip, skipif or xfail"
+        for call in ast.walk(func):
+            if (
+                isinstance(call, ast.Call)
+                and isinstance(call.func, ast.Attribute)
+                and call.func.attr in _SKIP_NAMES
+                and isinstance(call.func.value, ast.Name)
+                and call.func.value.id == "pytest"
+            ):
+                return "calls pytest.skip or pytest.xfail in its body"
     return None
 
 
@@ -152,5 +161,9 @@ def test_negative_skip_and_xfail_are_refused() -> None:
     class_skip = "import pytest\n@pytest.mark.skip\nclass TestX:\n    def test_a(self):\n        pass\n"
     for source in (skipped, xfailed, skipif, module_skip, class_skip):
         assert node_problem(source, "test_a") is not None
+    body_skip = "import pytest\ndef test_a():\n    pytest.skip('x')\n"
+    body_xfail = "import pytest\ndef test_a():\n    if True:\n        pytest.xfail('x')\n"
+    assert node_problem(body_skip, "test_a") is not None
+    assert node_problem(body_xfail, "test_a") is not None
     assert node_problem("class TestX:\n    def test_a(self):\n        pass\n", "test_a") is None
     assert node_problem("def test_a():\n    pass\n", "test_a") is None
