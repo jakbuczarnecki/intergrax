@@ -942,7 +942,7 @@ def _environment_manifest(environment: str) -> Any:
     return replace(manifest, environment_definition=environment, records=records)
 
 
-def _p6_manifest_object(run_id: str, record: object) -> Any:
+def _p6_manifest_object(run_id: str, record: Any) -> Any:
     from tests.qualification.dist_scale_x.evidence_manifest import (
         DistScaleXEvidenceManifest,
         catalog_integrity_digest,
@@ -951,12 +951,12 @@ def _p6_manifest_object(run_id: str, record: object) -> Any:
     return DistScaleXEvidenceManifest(
         schema_version=1,
         run_id=run_id,
-        code_sha="0" * 40,
+        code_sha=record.code_sha,
         catalog_integrity_sha256=catalog_integrity_digest(),
         environment_definition=_p6_support.P6_ENV_DEFINITION,
         topology_description="e2 probe",
         qualification_phase="P6",
-        records=(record,),  # type: ignore[arg-type]
+        records=(record,),
     )
 
 
