@@ -5,7 +5,7 @@ Base: `development` at 4cc2afcb9 (AFS-W3-18 and AFS-W3-19 merged). First run at 
 
 ## Run
 
-Latest run: see "Sixth revision", paragraph "Run"; the counts in this paragraph and in earlier revisions are history. Superseded: the first run (6003cb0db) and its single failure (`test_rag_retrieve.py::test_rag_retrieve_diagnostics_include_graph_trace_fields`, missing `langchain_core`) are history; that file is no longer mapped (NT-14 maps the step-metadata test and `test_rag_source_scope_seal.py`). The current run is under "Fourth revision" below (255 passed (roadmap_replay_x files, matrix registry and tracked negatives, NT-13 and projection tests, hook tenant tests, emitter gate tests, directory-prefix test), before the final development merge; after the merge (PR 1684, 1685 included): 182 passed (roadmap_replay_x files, emitter gate tests, matrix registry, hook tenant tests)).
+Latest run: see "Tenth revision (AFS-W2-09-R2)"; the counts in this paragraph and in earlier revisions are history. Superseded: the first run (6003cb0db) and its single failure (`test_rag_retrieve.py::test_rag_retrieve_diagnostics_include_graph_trace_fields`, missing `langchain_core`) are history; that file is no longer mapped (NT-14 maps the step-metadata test and `test_rag_source_scope_seal.py`). The current run is under "Fourth revision" below (255 passed (roadmap_replay_x files, matrix registry and tracked negatives, NT-13 and projection tests, hook tenant tests, emitter gate tests, directory-prefix test), before the final development merge; after the merge (PR 1684, 1685 included): 182 passed (roadmap_replay_x files, emitter gate tests, matrix registry, hook tenant tests)).
 
 ## Scenario results
 
@@ -177,3 +177,64 @@ Shipped presets. The product preset (`build_product_defaults`) requested `REQUIR
 Matrix. NT-13 is ACTIVE with four mapped files (the three earlier ones and `test_nt13_unconsumed_profile_values_refused.py`); `test_pt_t01_matrix_registry.py` now expects 17 ACTIVE and 1 CONDITIONAL row. `known_red_register.v1.json` is not edited. The `_NO_PRODUCTION_CALLER` pins in `test_nt13_not_projected_values_have_a_consumer.py` stay: they still describe the product truth that justifies the refusal.
 
 Correction after CI (ninth revision). The first admission refused every value other than `DISABLED`. That also refused `NON_DURABLE_TEST`, the value `lab_defaults()` carries, so every strict composition built from the lab profile (scenario runtime, harness application, strict host tests) raised the error: 34 tests in `test_diag_foundation_5_destructive_proof.py`, `test_scenario_runtime_*`, `test_security_plugin_adoption_wiring.py` and others. `NON_DURABLE_TEST` declares that no durability is claimed, so it asks for nothing and stays valid. Only `REQUIRED` is refused. The admission was narrowed to the claim it refuses, not special-cased per caller; a test pins that `NON_DURABLE_TEST` stays valid and that `REQUIRED` is refused.
+
+## Tenth revision (AFS-W2-09-R2, campaign B re-run at 815e711ae)
+
+Pinned SHA: `development` at `815e711aea7036ae20a4b8f3a034123c11c0c4a7` (PR 1727 merged). Nothing earlier in this record was taken as settled: every row was re-run and its mapping re-read. The only product file read for repair was `hook_runtime_guard.py`; no product file changed. Test-side changes: one added node for NT-10 and one added hook test (below).
+
+### Run
+
+Run 1 (`uv run --extra dev-ci --extra llm-langchain-ollama pytest <50 files and nodes> -o addopts=""`, one shell, no xdist): exit 0, 343 passed, 0 failed, 0 skipped, 0 deselected (junit). It holds every mapped file and node of the matrix, the NT-08 file, the matrix registry, the two emitter-gate files, the discovery file and the CI hook tenant file.
+
+Run 2 (same extras): `test_pt_t01_tracked_negatives.py` and `test_hook_violation_event_tenant.py`: 55 passed, 1 failed. The failure was the new hook test, written with a wrong attribute (`event.kind`, the field is `event_kind`); fixed and re-run (3 passed, below). The tracked-negatives file (the PT-T01 gate that re-runs every mapped node in a subprocess and rejects skips, deselection, xfail and xpass): all passed, exit 0.
+
+Run 3 (after the two test-side changes): hook tenant file, `test_pcm_side_effect_coordination.py::test_a9_tenant_isolation_same_key` and the matrix registry. See the result lines at the end of this section.
+
+| NT | Decisive tests (pytest ids in the registry) | Result at 815e711ae | Passed nodes in run 1 |
+|---|---|---|---|
+| NT-01 | `test_fc1_host_task_routing_posture.py` | PASS | 4 |
+| NT-02 | `test_fc1_harness_strict_persistence_wiring.py::test_tier2_build_context_takes_posture_from_the_host`, `::test_strict_tier2_context_without_host_admission_configuration_fails_closed` | PASS | 2 |
+| NT-03 | `test_fc3_inbound_verifier_fail_closed.py` | PASS | 12 |
+| NT-04a | `test_strict_production_serving_execution_tenant_authority.py` | PASS | 3 |
+| NT-04b | `test_nt_ten_10_3_default_tenant_detector.py` | PASS | 4 |
+| NT-05 | `test_fc1_harness_strict_persistence_wiring.py` (three named nodes) | PASS | 4 |
+| NT-06 | `test_a4007_caller_import_refusal.py`, `test_a4007_migration_gate_allowlist.py` | PASS | 16 |
+| NT-07 | `test_trace_x_p6_nt07_new_file_not_self_inventoried.py`, `test_trace_x_p6_closed_world_gates.py` | PASS | 19 |
+| NT-08 | `test_wd_changed_since_default_deny.py` | PASS (CONDITIONAL, PT-WD owns) | 19 |
+| NT-09 | `test_decision_finalization_persistence.py`, `test_wf_decision_finalization_strict.py` | PASS | 14 |
+| NT-10 | `test_tools_side_effect_safety.py` and, added here, `test_pcm_side_effect_coordination.py::test_a9_tenant_isolation_same_key` | PASS | 37 + 1 |
+| NT-11 | `test_legacy_runtime_document_tenant_scope.py`, `test_wf_campaign_b_tenant_bridge.py` | PASS | 9 |
+| NT-12 | four named nodes in `test_wb_llm_resolver_delegation.py` and `test_wb_llm_resolver_canonical.py` | PASS | 4 |
+| NT-13 | `test_wb_profile_projection.py`, `test_wb_profile_projection_registry.py`, `test_nt13_not_projected_values_have_a_consumer.py`, `test_nt13_unconsumed_profile_values_refused.py` | PASS (limited, see below) | 30 |
+| NT-14 | `test_nt14_step_metadata_cannot_widen_rag_scope.py`, `test_rag_source_scope_seal.py` | PASS | 45 |
+| NT-15 | `test_wf_experiment_store_tenant.py`, `test_harness_auth.py::test_sec_r1_idp_only_dependency_fail_closed`, two nodes of `test_wf_debug_tenant_authority.py` | PASS | 4 |
+| NT-15e | `test_afs_w3_18_provider_invocation_tenant.py` | PASS | 16 |
+| NT-16 | `test_xd06_provider_boundary.py::...another_tenant_scope` and the 10 EBH7 equivalent nodes | PASS | 11 |
+
+The counts in the last column come from the junit of run 1 (a node counts once per registry row; two rows sharing one file count it for each). Result column rule: PASS only when every named node ran and passed with 0 skipped; this holds for all 18 rows (17 ACTIVE and the CONDITIONAL NT-08). The CI-run gate for the hook tenant (`test_hook_violation_event_tenant.py`) and the emitter gate files are in run 1 and passed.
+
+### Mapping check (does the test assert the node's claim)
+
+- NT-10 (finding X-TLX, tool ledger): finding. `test_tools_side_effect_safety.py` proves exactly-once, replay and uncertainty, but contains no test that two tenants using one idempotency key stay independent; its tenant ids are fixtures. The registry now also names `test_pcm_side_effect_coordination.py::test_a9_tenant_isolation_same_key` (two tenants claim the same key and each acquires fence 1); that node passes. Limit: it is proven for `InMemoryIdempotencyStore` only; the SQLite and Redis stores are not shown tenant-independent by a mapped node. Running that file alone, three other tests in it (`test_a2`, `test_a3`, `test_a4`) fail with `active execution governance identity required`; they are not mapped, not changed here, and are reported as an unrelated pre-existing defect.
+- NT-01 (A4-044), NT-03 (A4-026) and NT-08 (A6-007): the mapped tests assert the claims of those findings (host task routing posture and its production-state refusal; inbound verifier fail-closed; `changed_since` default-deny). None of them carries a tenant-isolation assertion. They pass as the finding-level proof the campaign row names; they are not evidence of tenant isolation, and this record does not claim more for them. NT-08 stays CONDITIONAL (PT-WD owns).
+- The other rows were re-read against their claim and stand as described in the table above and in the earlier revisions (NT-02 and NT-05 strict refusals, NT-04b detector, NT-12, NT-14, NT-15, NT-15e, NT-16 as limited in the fourth revision).
+
+### NT-13 (what is refused, what is only carried)
+
+`unconsumed_profile_value_admission.py` refuses exactly three values on a fail-closed composition (`wiring_fails_closed`: PRODUCT profile or STRICT mode), each with `UnconsumedProfileValueError` naming the field: `ReliabilityProfile.delegated_invocation_correlation_durability` when it is `REQUIRED` (`NON_DURABLE_TEST` and `DISABLED` ask for nothing and stay valid), `CostProfile.tenant_fairness_quotas_enabled` when `True`, and `AdaptiveProfile.business_outcome_webhook` when present and enabled. For these three the claim is: refused, not supported. In the laboratory posture they are still accepted and still have no production consumer. For every other Tier-3-only value the campaign claim is the earlier one: a named module reads it (AST `Load`) and a production module imports it, with behavioural evidence only for the values listed in "NT-13 enforcement evidence"; the projection tests (30 nodes) passed. The claim is no stronger than that: it does not show that every read value changes behaviour at a running host.
+
+### Hook events (platform.hook.*)
+
+`_emit_hook_violation` passes `tenant_id=ctx.subject.tenant_id`. Proven by test in a tenant-bound run: `test_hook_violation_in_a_tenant_bound_run_carries_the_runtime_state_tenant` (added here) builds the subject with the product builder `subject_from_runtime_state` from a runtime state holding `tenant_id="tenant-a"`, fires a blocking hook, and asserts the single stored event kind `platform.hook.hook_blocked` carries `tenant-a`, tenant `""` returns nothing and `tenant-b` returns nothing. The earlier tests cover the explicit subject (`tenant-a` stored, `""` and another tenant empty) and the tenantless contract: a context without a subject tenant yields a tenantless event. Product call sites that build the hook subject (`tool_hooks.py`, `llm_hooks.py`, `context_manager.py`, `uaep_executor.py`, `nexus_lifecycle_hooks.py`, `middleware_context_builders.py`) were read: each takes the tenant from the task, request or runtime state; `llm_hooks.py` leaves it `None` when the caller gives none. Nothing in this revision shows a `platform.hook.*` event persisted under `""` for a tenant-bound run.
+
+### Negative test (mutation, reverted)
+
+Mutation: delete the line `tenant_id=ctx.subject.tenant_id,` from `intergrax/runtime/middleware/hook_runtime_guard.py` (local only, restored afterwards; the file has no diff in this PR).
+
+- Gate script `python -m scripts.maintenance.check_runtime_event_tenant_propagation`: exit 1, `intergrax/runtime/middleware/hook_runtime_guard.py:105: call to build_platform_signal_event() does not pass tenant_id= (lost through a factory)`.
+- `test_hook_violation_event_tenant.py`: 2 failed (`test_hook_violation_event_is_stored_under_the_hook_context_tenant`, and the new tenant-bound test: `assert [] == ['platform.hook.hook_blocked']`, the row is no longer found under `tenant-a`), 1 passed (the tenantless case, which is correct).
+- `test_check_runtime_event_tenant_propagation.py` and `test_t01_runtime_event_tenant_propagation_emitters.py`: 2 failed (`test_configured_emitter_paths_exist_and_main_exits_zero`, `test_live_emitters_pass_the_gate`), 16 passed. The seeded negative `test_nt_t01_a4_006_seeded_emitter_without_tenant_is_reported` stays green by design: it proves the gate reports a seeded emitter without a tenant; the live-tree tests are the ones that turn red when product propagation is removed.
+
+### Result
+
+Acceptance: NT-01..NT-16 PASS (rows NT-01, 02, 03, 04a, 04b, 05..07, 09..14, 15, 15e, 16 and the CONDITIONAL NT-08), and the emitter negative test fails (the live gate) when propagation is missing. No row is left not PASS and no product defect was found, so no product repair was made. Limits stated above stand (NT-01, NT-03, NT-08 carry no tenant assertion; NT-10 tenant independence shown for the in-memory store; NT-13 limited to refused-not-supported for three values).
