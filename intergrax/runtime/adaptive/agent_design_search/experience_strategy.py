@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
+from typing import Protocol
 
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.orchestration_enums import MergeStrategy
@@ -22,7 +23,6 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
 )
 from intergrax.runtime.adaptive.agent_design_search.experience_contracts import ExperienceDelta, ExperienceOutcome
 from intergrax.runtime.adaptive.agent_design_search.experience_memory import (
-    AdasExperienceMemory,
     ExperienceQuery,
     ExperienceRecall,
 )
@@ -34,12 +34,18 @@ from intergrax.runtime.adaptive.agent_design_search.strategies import (
 )
 
 
+class ExperienceRecaller(Protocol):
+    """Recall side of an experience memory: the port-backed default or the LAB procedural adapter."""
+
+    def recall(self, identity: RequestIdentity, query: ExperienceQuery) -> ExperienceRecall: ...
+
+
 def _utc_now() -> datetime:
     return datetime.now(UTC)
 
 
 def _recall_for(
-    memory: AdasExperienceMemory,
+    memory: ExperienceRecaller,
     identity: RequestIdentity,
     objective: AgentDesignObjective | W2AgentDesignObjective,
     *,
@@ -86,7 +92,7 @@ class ExperienceGuidedVariantStrategy:
     def __init__(
         self,
         *,
-        memory: AdasExperienceMemory,
+        memory: ExperienceRecaller,
         identity: RequestIdentity,
         base: RuleBasedVariantStrategy | None = None,
         max_age: timedelta = timedelta(days=30),
@@ -149,7 +155,7 @@ class ExperienceGuidedVariantStrategy:
 
 def propose_w2_with_experience(
     *,
-    memory: AdasExperienceMemory,
+    memory: ExperienceRecaller,
     identity: RequestIdentity,
     objective: W2AgentDesignObjective,
     search_run_id: str,

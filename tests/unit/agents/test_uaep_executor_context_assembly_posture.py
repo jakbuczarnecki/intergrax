@@ -5,6 +5,7 @@ from typing import Any
 
 import pytest
 from intergrax.runtime.nexus.uaep import UAEPBlockedError, UAEPExecutor
+from intergrax.runtime.sandbox.manager import SandboxSessionManager
 from testing_support.builder import (
     FakeLLMAdapter,
     build_runtime_request_for_tests,
@@ -44,8 +45,13 @@ async def _run(executor: UAEPExecutor, seed: str) -> Any:
         (None, None, "context_engine, llm_adapter"),
     ],
 )
-async def test_strict_posture_blocks_unset_context_assembly(engine, adapter, missing):
-    executor = UAEPExecutor(production_mode=True, context_engine=engine, llm_adapter=adapter)
+async def test_strict_posture_blocks_unset_context_assembly(engine, adapter, missing, tmp_path):
+    executor = UAEPExecutor(
+        production_mode=True,
+        context_engine=engine,
+        llm_adapter=adapter,
+        sandbox_manager=SandboxSessionManager(root=tmp_path / "sbx"),
+    )
     with pytest.raises(UAEPBlockedError) as info:
         await _run(executor, "od031-strict")
     assert missing in str(info.value)

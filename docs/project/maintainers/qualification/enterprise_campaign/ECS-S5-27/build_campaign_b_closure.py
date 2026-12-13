@@ -29,6 +29,7 @@ HERE = Path(__file__).resolve().parent
 OUT_JSONL = HERE / "CAMPAIGN_B_CLOSURE.jsonl"
 OUT_SUMMARY = HERE / "CAMPAIGN_B_CLOSURE_SUMMARY.json"
 OUT_RECORD = HERE / "CAMPAIGN_B_CLOSURE_RECORD.md"
+OUT_OWNERS = HERE.parent / "ECS-S5-22" / "MODULE_OWNERS.md"
 
 # Spec section 1.8 dispositions. An exact blocker is not a disposition; it is a recorded statement.
 DISPOSITIONS = (
@@ -214,7 +215,7 @@ add(
     "EXACT_BLOCKER",
     None,
     "BLOCKED_EXACT",
-    "No audit record for commit 324ad07d6 and no relabel by the owner (EDER-F-0029).",
+    "No audit record for commit 324ad07d6 and no relabel by the owner of the roadmap claim at line 2020 (debt-register id EDER-F-0029).",
     True,
     _b(
         "ARCH-FREEZE program owner",
@@ -1332,17 +1333,17 @@ OPERATOR_DECISIONS = (
         "OD-031",
         "Operator only",
         ("EQOA-A4-031",),
-        "Explicit fail-closed on the unset UAEP assembly path (uaep_executor.py:373), knowing partial hosts will stop?",
-        "Accept OD-031 (a Composer then adds the fail-closed branch and four negative tests, per the unlock packet); no other option is recorded (the conditional skip stays).",
-        "Accepted: partial hosts stop. Not accepted: A4-031 stays open.",
+        "Decided as transcribed (AF-PKG2-D01 of ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md, option (a): a strict or production UAEPExecutor raises UAEPBlockedError when the context engine or the LLM adapter is missing; the laboratory posture keeps the skip). The register row says it is a transcription of the Operator chat order of 2026-12-13, relayed by the orchestrator, not Operator-written. PR 1781 (09cba1adb) delivered the change. Is the transcription enough authority, and is the delivery correct?",
+        "No new option. The Operator confirms the transcription or says it is not enough. Verdict 4 reads the diff of PR 1781 and runs tests/unit/agents/test_uaep_executor_context_assembly_posture.py with a red control.",
+        "A4-031 stays an exact blocker until verdict 4 verifies PR 1781 (a delivered correction is not a verified one). A confirmed transcription alone closes nothing.",
     ),
     (
         "D-3",
         "Operator only",
         ("EQOA-A4-040",),
-        "Disposition of the A4-040 result (X-5): four Tier-3 entrypoints call uvicorn.run directly.",
-        "Fix, or an accepted exception (DISPOSITION_RECORD of ECS-S5-23); DP-19 and the G-01 ceiling gate govern meanwhile.",
-        "Does not gate S5 or S6; A4-040 stays open and ECS-S7-07 cannot settle it without D-3.",
+        "Decided as transcribed (AF-PKG2-D02, option (b): a rule per entrypoint class plus a count gate; the tree has eight direct uvicorn.run sites, not four or seven; strict-production paths adopt the hosted serving pattern; development and example serving is a documented limitation). The register row is a transcription relayed by the orchestrator, not Operator-written. PR 1780 (3b0c8e485) delivered the classification (AFS_W3_23_SERVING_AND_RETENTION_CLASSIFICATION.md), the strict-serving refusal and a gate. Is the transcription enough authority, and is the delivery correct?",
+        "No new option. The Operator confirms the transcription or says it is not enough. Verdict 4 reads the diff of PR 1780 and runs tests/unit/architecture/test_afs_w3_23_serving_classification.py with a red control.",
+        "Does not gate S5 or S6; A4-040 stays an exact blocker until verdict 4 verifies PR 1780; ECS-S7-07 cannot settle it before.",
     ),
     (
         "D-2 (a)",
@@ -1428,9 +1429,9 @@ OPERATOR_DECISIONS = (
         "WB08",
         "Operator only",
         ("WB08",),
-        "Per module for 24 unreachable modules (intergrax.memory 18, intergrax.runtime.context 3, intergrax.context 2, intergrax.runtime.context_lifecycle 1): one owner item per module (listed in section 4, assigned by the orchestrator on 2026-12-13); what is the fate of each?",
-        "dormant-retire, dormant-keep-documented, wire-into-production, dynamic-or-test-only-by-design.",
-        "The 24 modules stay an upper-bound reachability claim, not dormancy.",
+        "Per module for 24 unreachable modules (intergrax.memory 18, intergrax.runtime.context 3, intergrax.context 2, intergrax.runtime.context_lifecycle 1): 20 have an owner label in the master matrix (Memory domain owner 18, Context Engineering owner 2; ECS-S5-22/MODULE_OWNERS.md, with the source of each). Which owner takes the other four (intergrax.runtime.context.citation_chain, context_drift_monitor, context_golden_harness; intergrax.runtime.context_lifecycle.default_ucl_reference_reader), which no tracked source places? Then: what is the fate of each module?",
+        "Owner of the four: the Context Engineering owner (the package name and the tier-inferred domain of COR_DRV_CLS_RECORD.md) or the owner of UNIFIED_CONTEXT_LIFECYCLE (EAC-DOM-017, no owner named). Fate: dormant-retire, dormant-keep-documented, wire-into-production, dynamic-or-test-only-by-design.",
+        "The 24 modules stay an upper-bound reachability claim, not dormancy; the 20 named owners need no decision to start.",
     ),
     (
         "A5-015",
@@ -1838,7 +1839,7 @@ def build_rows():
                 i in keyed and keyed[i].get("blocker"),
                 f"Operator decision {did}: row {i} is missing or carries no blocker",
             )
-    return apply_r2(apply_r1(rows))
+    return apply_r3(apply_r2(apply_r1(rows)))
 
 
 # ======================================================================================
@@ -2032,6 +2033,8 @@ PROGRAM_OWNER_PREFIXES = (
     "PDC-X",
     "QUAL-X",
     "Execution Engine",
+    "Memory domain owner",
+    "Context Engineering owner",
     "Execution-evidence",
     "Integrations owner",
     "Tenant platform",
@@ -2159,7 +2162,10 @@ DECISION_CLASS = {
         "ordinary",
         "product design decision of the Token Optimization owner; reserved (D-4) only if it changes a stated requirement",
     ),
-    "WB08": ("ordinary", "per-module ownership and fate; reserved (D-4) only if a module is excluded from scope"),
+    "WB08": (
+        "ordinary",
+        "per-module fate is the module owner's (ordinary); the owner of four modules is named in no tracked source, so the Operator names it; reserved (D-4) only if a module is excluded from scope",
+    ),
     "A5-015": (
         "reserved",
         "Operator-mode heavy run (core Test budget, IGX_OPERATOR_HEAVY_TESTS=1); not a D-1..D-5 decision",
@@ -2212,8 +2218,8 @@ REOWN_R1 = {
         "The Token Optimization owner decides whether tenant_id is part of the receipt identity (ordinary product design; D-4 only if a stated requirement changes) and delivers a change or a justification; an independent check binds it.",
     ),
     "WB08": (
-        "orchestrator (role): assigns one owner item per module, no register owner exists for the 24 modules",
-        "The orchestrator assigns per-module owner items (ordinary); each owner decides the fate of its module; excluding a module from scope would be D-4; an independent check binds the result.",
+        "Memory domain owner (18 modules); Context Engineering owner (2 modules); Operator (4 modules with no named owner)",
+        "Each named owner decides the fate of its modules (ordinary); the Operator names the owner of the other four; excluding a module from scope would be D-4; an independent check binds the result.",
     ),
     "EQOA-A2-023": (
         "{c} (register owner per the master matrix) supplies the closure-record input; the orchestrator role designates an independent reviewer",
@@ -2737,12 +2743,21 @@ A2_043_SURFACES = (
         "closure at 86fafaa24; the owner accepts the stage assignment",
     ),
 )
+R3_BASE = "40b2357402c44f86aa6a140cf9b2ae235e82e61e"
+B1_OWNER = "ECS-S5-31 (targeted replay and path-exact scoping; ECS-S5-30 classified the surfaces); the delivering item owners of the unscoped paths (AFS-W3-23-P3 for PR 1780) name the path-exact rows of their own paths"
+B1_INPUT = (
+    f"Counters 0 on the current or product-final revision, with no unscoped production path. Measured by R3 at {R3_BASE[:9]} (development, read-only call of historical_evidence_invalidation_violations in tests/qualification/roadmap_replay_x/_prod_delta_disposition.py, the function behind test_replay_x_prod_delta_empty_since_dup_x): 2 unscoped production paths, "
+    "intergrax/applications/harness/app.py and applications/lab_application/host/main.py (both AFS-W3-23-P3, PR 1780, 3b0c8e485); scoped_prod_delta_disposition_violations returns (). "
+    "Measured earlier the same day at c23930d03 the set was promotion_authority.py (AHS-XP-04, PR 1794) and the governed contractor .env.example (PR 1780): other workers scope paths while this record is written, so the set is a measurement at one revision, not a standing fact. "
+    "The path of verdict 3 (intergrax/runtime/enterprise_reliability/sqlite_provider_invocation_store.py) is scoped by a path-exact AFS-W2-09 row (not an independent replay), so B1 is no longer 'one unscoped path' but is not zero either. The set changes with every product merge. A targeted replay at one identified revision is still missing."
+)
+B1_UNBLOCK = "A path-exact scoped row for each unscoped path (ordinary, by the delivering owner), then the targeted replay at one identified revision (ECS-S5-31); re-measure with the same function at that revision."
 S36_RESTATED = (
     (
         "B1",
-        "ECS-S5-31 (scoping and targeted replays; ECS-S5-30 classified the surfaces)",
-        "Counters 0 on the current or product-final revision. At the ECS-S5-36 base one unscoped production path existed (intergrax/runtime/enterprise_reliability/sqlite_provider_invocation_store.py, b7cc95a8b, PR 1649). Later scoping work (#1759, AFS-W2-08-P30) may have changed this; it is not re-established here.",
-        "Re-run the unscoped-delta gate and the targeted replay at one identified current revision.",
+        B1_OWNER,
+        B1_INPUT,
+        B1_UNBLOCK,
     ),
     (
         "B2",
@@ -2791,6 +2806,40 @@ def _a(owner, ctx):
     return f"{owner} ({ctx}, {ASSIGNED_2026_12_13})"
 
 
+EAC1_MATRIX = "docs/project/maintainers/audits/ENTERPRISE_CROSS_LAYER_RESPONSIBILITY_OWNERSHIP_MATRIX_EAC1.md"
+ROLE_REGISTRY = "governance/agent-control-plane/role_registry.yaml"
+OWNERS_FILE = f"{CAMPAIGN}/ECS-S5-22/MODULE_OWNERS.md"
+# package -> (domain, owner label, owner source). owner label None: no source names an owner.
+WB08_PACKAGES = {
+    "intergrax.memory": (
+        "MEMORY (EAC-DOM-015)",
+        "Memory domain owner",
+        f"owner label: `{MATRIX}` rows EQOA-A4-029 and EQOA-A4-030 (canonical_owner `Memory domain owner`); domain: `{EAC1_MATRIX}` row EAC-DOM-015",
+    ),
+    "intergrax.context": (
+        "CONTEXT_ENGINEERING (EAC-DOM-016)",
+        "Context Engineering owner",
+        f"owner label: `{MATRIX}` row EQOA-A4-031 (canonical_owner `Context Engineering owner`); domain and path: `{EAC1_MATRIX}` row EAC-DOM-016 (`intergrax/context/`)",
+    ),
+    "intergrax.runtime.context_lifecycle": (
+        "UNIFIED_CONTEXT_LIFECYCLE (EAC-DOM-017)",
+        None,
+        f"the domain exists (`{EAC1_MATRIX}` row EAC-DOM-017) but no source maps this path to it and no master-matrix row names an owner for it",
+    ),
+    "intergrax.runtime.context": (
+        "CONTEXT_ENGINEERING (EAC-DOM-016), inferred by tier, not sourced",
+        None,
+        f"no tracked source places `intergrax/runtime/context/`: it is absent from `{EAC1_MATRIX}`, the master matrix and `{ROLE_REGISTRY}`; `{CAMPAIGN}/ECS-S5-22/COR_DRV_CLS_RECORD.md` infers CONTEXT_ENGINEERING (EAC-DOM-016) by tier and package name and marks it 'inferred', which is not a source",
+    ),
+}
+WB08_DECISION = (
+    "Which domain owner takes the four modules that no source places: intergrax.runtime.context.citation_chain, "
+    "intergrax.runtime.context.context_drift_monitor, intergrax.runtime.context.context_golden_harness and "
+    "intergrax.runtime.context_lifecycle.default_ucl_reference_reader? Options: the Context Engineering owner (the name 'context'), "
+    "or the owner of the UNIFIED_CONTEXT_LIFECYCLE domain, which no source names. No source recommends one."
+)
+
+
 def wb08_module_owner_items():
     text = read(DISPOSITION_WB08)
     line = next(x for x in text.splitlines() if x.startswith("Candidate modules:"))
@@ -2798,18 +2847,53 @@ def wb08_module_owner_items():
     need(
         len(mods) == 24 and len(set(mods)) == 24, "WB08: the disposition record must list 24 distinct candidate modules"
     )
+    matrix = read(MATRIX)
+    eac1 = read(EAC1_MATRIX)
+    registry = read(ROLE_REGISTRY)
+    need(
+        '"canonical_owner": "Memory domain owner"' in matrix,
+        "WB08: master matrix no longer names the Memory domain owner",
+    )
+    need(
+        '"canonical_owner": "Context Engineering owner"' in matrix,
+        "WB08: master matrix no longer names the Context Engineering owner",
+    )
+    for row in (
+        "| EAC-DOM-015 | MEMORY |",
+        "| EAC-DOM-016 | CONTEXT_ENGINEERING |",
+        "| EAC-DOM-017 | UNIFIED_CONTEXT_LIFECYCLE |",
+    ):
+        need(row in eac1, f"WB08: {row} missing in the EAC-1 matrix")
+    need(
+        "intergrax/runtime/context" not in eac1,
+        "WB08: the EAC-1 matrix now places intergrax/runtime/context; update WB08_PACKAGES",
+    )
+    need(
+        "intergrax/memory" not in registry and "intergrax/context" not in registry,
+        "WB08: role_registry.yaml now names module owners",
+    )
     out = []
-    for i, m in enumerate(mods, 1):
+    for m in mods:
         if m.startswith("intergrax.runtime.context_lifecycle."):
-            pkg, role = "intergrax.runtime.context_lifecycle", "unified context lifecycle module owner"
+            pkg = "intergrax.runtime.context_lifecycle"
         elif m.startswith("intergrax.runtime.context."):
-            pkg, role = "intergrax.runtime.context", "context engineering module owner (runtime)"
+            pkg = "intergrax.runtime.context"
         elif m.startswith("intergrax.context."):
-            pkg, role = "intergrax.context", "context engineering module owner"
+            pkg = "intergrax.context"
         else:
             need(m.startswith("intergrax.memory."), f"WB08: unexpected module {m}")
-            pkg, role = "intergrax.memory", "memory module owner"
-        out.append({"module": m, "package": pkg, "owner_item": f"ECS-S5-22-OWN-{i:02d}", "owner_role": role})
+            pkg = "intergrax.memory"
+        domain, owner, source = WB08_PACKAGES[pkg]
+        out.append(
+            {
+                "module": m,
+                "package": pkg,
+                "domain": domain,
+                "owner": owner,
+                "owner_source": source,
+                "status": "OWNER_NAMED" if owner else "OWNER_DECISION_MISSING",
+            }
+        )
     need(
         collections.Counter(o["package"] for o in out)
         == {
@@ -2821,6 +2905,46 @@ def wb08_module_owner_items():
         "WB08: package split of the 24 modules changed",
     )
     return out
+
+
+def render_module_owners():
+    items = wb08_module_owner_items()
+    named = [o for o in items if o["owner"]]
+    open_ = [o for o in items if not o["owner"]]
+    L = [
+        "# ECS-S5-22 (WB08): owners of the 24 candidate modules",
+        "",
+        "Generated by `ECS-S5-27/build_campaign_b_closure.py`; `--check` rebuilds and compares. The modules are the 24 of `DISPOSITION_RECORD.md` (`Candidate modules:`).",
+        "",
+        "Rule: an owner is taken only from a tracked source: the master finding matrix, the EAC-1 responsibility matrix or `governance/agent-control-plane/role_registry.yaml`. The role registry names roles (orchestrator, implementer, reviewer, independent-quality-auditor), no module owner. The orchestrator routes work (`Routes the task; ... never commits`) and is the owner of none of these modules. No owner is invented.",
+        "",
+        f"Result: {len(named)} modules have an owner label in the master matrix; {len(open_)} have none.",
+        "",
+        "## The one missing decision",
+        "",
+        f"- Decision: {WB08_DECISION}",
+        "- Taken by: the Operator (assigning an owner that no tracked source names is not ordinary owner work; the orchestrator does not assign it).",
+        "- Until then: those four modules stay in the candidate set with no owner; the per-module judgement of the other 20 does not wait for it.",
+        "",
+        "## What the owner of a module decides",
+        "",
+        "One of: dormant-retire, dormant-keep-documented, wire-into-production, dynamic-or-test-only-by-design. Excluding a module from scope would be a requirement change (D-4, Operator). The 24 modules are a candidate set from a static import graph (`DISPOSITION_RECORD.md`), not confirmed dead code.",
+        "",
+        "## Owners",
+        "",
+        "| Module | Domain | Owner | Source |",
+        "|---|---|---|---|",
+    ]
+    for o in items:
+        L.append(
+            f"| `{o['module']}` | {md_cell(o['domain'])} | {md_cell(o['owner'] or 'NONE (decision above)')} | {md_cell(o['owner_source'])} |"
+        )
+    L += [
+        "",
+        "The identifiers `ECS-S5-22-OWN-01..24` used by an earlier version of the closure record were never created as items in any plan or registry and are dropped.",
+        "",
+    ]
+    return "\n".join(L)
 
 
 def md_scan(directory, allowed):
@@ -3166,7 +3290,7 @@ def apply_r2(rows):
         required_input=(
             "24 per-module decisions (intergrax.memory 18, intergrax.runtime.context 3, intergrax.context 2, intergrax.runtime.context_lifecycle 1; the modules are those of ECS-S5-22/DISPOSITION_RECORD.md); "
             "choices dormant-retire, dormant-keep-documented, wire-into-production, dynamic-or-test-only-by-design. Module to owner item: "
-            + "; ".join(f"{o['module']} -> {o['owner_item']} ({o['owner_role']})" for o in items)
+            + "; ".join(f"{o['module']} -> {o['owner'] or 'no owner named'}" for o in items)
             + "."
         ),
         unblock_route="Each module owner decides the fate of its module under its owner item (ordinary); excluding a module from scope would be D-4; an independent check binds the result.",
@@ -3228,7 +3352,7 @@ def apply_r2(rows):
         by["EQOA-A1-021"],
         "Verdict 2: the relabel is an ordinary roadmap edit (PR 1745 did the same for HARNESS-QINF-01); only the choice is missing.",
         owner=by["EQOA-A1-021"]["blocker"]["owner"],
-        required_input="The ARCH-FREEZE program owner chooses: file an audit record for commit 324ad07d6, or relabel the claim EDER-F-0029 (roadmap line 2020 at HEAD). The relabel is an ordinary roadmap edit and needs no Operator act; the audit record route is real.",
+        required_input="The ARCH-FREEZE program owner chooses: file an audit record for commit 324ad07d6, or relabel the roadmap claim at line 2020 (ENTERPRISE-FREEZE-CONTROL-01, commit 324ad07d6), whose debt-register id is EDER-F-0029. The relabel is an ordinary roadmap edit and needs no Operator act; the audit record route is real.",
     )
     _reblock(
         by["EQOA-A1-008"],
@@ -3378,20 +3502,387 @@ def render_r2(rows):
         f"| {b['id']} | {md_cell(b['owner'])} | {md_cell(b['input'])} | {md_cell(b['unblocking_input'])} |"
         for b in by["CF-S5-36-BLOCKERS"]["blockers_restated"]
     ]
-    L += [
-        "",
-        "WB08, module to owner item (orchestrator assignment of 2026-12-13):",
-        "",
-        "| Module | Owner item | Owner role |",
-        "|---|---|---|",
-    ]
-    L += [f"| {o['module']} | {o['owner_item']} | {o['owner_role']} |" for o in by["WB08"]["module_owner_items"]]
     lp = by["CF-DW1-LOG-PATHS"]["md_scan"]
     L += [
         "",
         f"CF-DW1-LOG-PATHS (V2-8): the scan covers {', '.join(lp['extensions'])}. Result: {lp['result']}. Exceptions are named in the builder (`MD_SCAN_ALLOWED`) and a new hit fails the build.",
         "A2-024 is closed at `ce8b857c1` only and was not re-run later (closure scope in section 4.4).",
         "",
+    ]
+    return L
+
+
+VERDICT_3 = f"{CAMPAIGN}/ECS-S5-27/INDEPENDENT_VERDICT_3.md"
+M1766 = "d977435723d787569f4cf8fb4230946a907b0a7f"
+M1780 = "3b0c8e485c3ac45c9a769dd50909c6279a59773d"
+M1781 = "09cba1adbc75487e949cc7409d77c2c6abc8137b"
+M1784 = "de906417234de42633ea12685258497e0b43f5b4"
+STALE_VERDICT_3 = "none: producer work, to be verified by verdict 3"
+ORCHESTRATOR_OWNER_FIX = (
+    "(orchestrator role",
+    "(item executor in an implementer or tester role, routed by the orchestrator role",
+)
+V4 = "an independent verifier (verdict 4, independent-quality-auditor role)"
+
+
+def orchestrator_owned_blockers(rows):
+    """Blockers whose owner is the orchestrator itself or an item executor labelled as the orchestrator role."""
+    bad = []
+    for r in rows:
+        b = r.get("blocker")
+        if not b:
+            continue
+        own = b["owner"]
+        if (
+            re.match(r"orchestrator\b", own)
+            or "(orchestrator role" in own
+            or "designated by the orchestrator" in own
+            or re.search(r"(^|; )the orchestrator\b(?! role (routes|assigns|designates))", own)
+        ):
+            bad.append(f"{_key(r)}: {own}")
+    return bad
+
+
+def apply_r3(rows):
+    matrix = {
+        json.loads(x)["original_id"]: json.loads(x)["canonical_owner"] for x in read(MATRIX).splitlines() if x.strip()
+    }
+    by = {_key(r): r for r in rows}
+    need((HERE / "INDEPENDENT_VERDICT_3.md").exists(), "INDEPENDENT_VERDICT_3.md is missing")
+    v3 = read(VERDICT_3)
+    for token in ("V3-1", "V3-2", "V3-3", "V3-4", "V3-5", "V3-6", "V3-7", "NOT ACCEPTED"):
+        need(token in v3, f"verdict 3 no longer contains {token}")
+    env = read(".env.example")
+    need("Polish EXAMPLE" in env and "INTERGRAX_DEFAULT_LANGUAGE=pl" in env, ".env.example comments or values changed")
+
+    def add_m(key, *entries):
+        r = by[key]
+        r["merged_since_dossier"] = [*(r.get("merged_since_dossier") or []), *entries]
+
+    # V3-5: stale strings
+    a311 = by["EQOA-A3-011"]
+    a311["summary_before_r3"] = a311["summary"]
+    a311["summary"] = (
+        "Corrected and verified. The proof is a real-tree AST gate plus a seeded negative control: N1 (PR 1733) delivered the control and DW3 (PR 1768, 95d52d254) confirmed it (9 files exit 0, 126 passed, 13 skipped; the red control exit 1, 1 failed, 7 passed)."
+    )
+    a311["residual_note_before_r3"] = a311["residual_note"]
+    a311["residual_note"] = (
+        "None for the seeded negative: it exists and was run red by DW3. The 13 skipped cells of that DW3 run are extras-dependent and are not attributed to this row."
+    )
+    a502 = by["EQOA-A5-002"]
+    a502["summary_before_r3"] = a502["summary"]
+    a502["summary"] = (
+        "P3b ran 38 passed, 0 skipped with the extras installed (its own run). DW3 (PR 1768, 95d52d254) ran 25 passed, 13 skipped (google.genai absent 7, langchain_core absent 6) and returned CONFIRMED_SCOPED: the 13 stream-guard cells did not run there. The separate residual N-D3-1 is not a defect of A5-002."
+    )
+    a420 = by["EQOA-A4-020"]
+    a420["summary_before_r3"] = a420["summary"]
+    a420["summary"] = (
+        "The closed list is an owner ratification. The seeded negative control was delivered and verified in DW1; what is open is the owner decision that the ratified list is acceptable."
+    )
+    need(
+        "debt-register id is EDER-F-0029" in by["EQOA-A1-021"]["blocker"]["required_input"],
+        "A1-021 wording not updated",
+    )
+
+    # V3-3: A4-042
+    a442 = by["EQOA-A4-042"]
+    _reblock(
+        a442,
+        "V3-3: documenting the residual .env.example values is ordinary work; R3 did it. The row cannot be closed by the record that wrote it.",
+        owner=f"{V4}; CONFIG-X owner (register owner per the master matrix) only if verdict 4 finds the comments wrong",
+        required_input=(
+            "R3 (ECS-S5-27-R3) annotated the four Polish example values of .env.example (INTERGRAX_DEFAULT_LANGUAGE=pl, _LOCALE=pl-PL, _REGION=pl-PL, _TIMEZONE=Europe/Warsaw) with a comment block: what they are (example values, not defaults), who reads them (GlobalSettings, intergrax/globals/settings.py lines 35-41, consumed as GLOBAL_SETTINGS.default_* fallbacks) and the default when unset (en, en-US, en-US, UTC). The values are unchanged. "
+            "Verdict 4 reads .env.example and intergrax/globals/settings.py and confirms the comment is true; only then the residual closes. tests/unit/docs/test_root_env_example.py reads the file."
+        ),
+        revision=R3_BASE,
+        unblock_route="Verdict 4 reads the comment block against settings.py and the consumers; a wrong comment goes back to the CONFIG-X owner (ordinary).",
+    )
+    a442["closure_scope_before_r3"] = a442["closure_scope"]
+    a442["closure_scope"] = a442["closure_scope"].replace(
+        "Not covered: residual .env.example values (owner decision) unchanged.",
+        "Not covered by any verdict: the .env.example comment block added by R3 (the values are unchanged).",
+    )
+    need("added by R3" in a442["closure_scope"], "A4-042 closure scope was not updated")
+
+    # V3-6: ECS-S5-13
+    w13 = by["ECS-S5-13"]
+    for m in w13["merged_since_dossier"]:
+        if m["pr"] == 1739 and m["independent_verdict"] == STALE_VERDICT_3:
+            m["independent_verdict"] = (
+                f"{VERDICT_3}: verdict 3 ran tests/unit/queueing/test_document_store_worker_in_flight_count.py (pass) but did not read the LKW-2 and LKW-3 diffs of PR 1739; it did not find test_slack_companion_active_work.py and test_injected_sync_runtime_ownership.py by name. "
+                "Both files exist in the tree under applications/local_workspace_application/tests/hosting/ (added by PR 1739); verdict 3 did not run them. Verdict 4 reads the diffs and runs them"
+            )
+    need(
+        not any(m["independent_verdict"] == STALE_VERDICT_3 for m in w13["merged_since_dossier"]),
+        "ECS-S5-13 still has the stale verdict string",
+    )
+    nb = w13["blocker"]
+    _reblock(
+        w13,
+        "V3-6: verdict 3 ran one test file of R1 and did not read the LKW diffs; the route said verdict 3 verifies them.",
+        unblock_route=nb["unblock_route"].replace(
+            "verdict 3 verifies the R1 correction of LKW-2 and LKW-3.",
+            "verdict 3 ran test_document_store_worker_in_flight_count.py (pass) but read no LKW diff of PR 1739; verdict 4 reads the LKW-2 and LKW-3 diffs of PR 1739 and runs test_slack_companion_active_work.py and test_injected_sync_runtime_ownership.py (applications/local_workspace_application/tests/hosting/).",
+        ),
+    )
+    need("verdict 4 reads the LKW-2" in w13["blocker"]["unblock_route"], "ECS-S5-13 route was not updated")
+
+    # CF-NEXUSLOOP-POSTURE (V3-1, V3-7)
+    nl = by["CF-NEXUSLOOP-POSTURE"]
+    for m in nl["merged_since_dossier"]:
+        if m["pr"] in (1751, 1764) and m["independent_verdict"] == STALE_VERDICT_3:
+            m["independent_verdict"] = (
+                f"{VERDICT_3} (verdict 3 ran the R2 tests: 21 + 4 passed, no revert control; the R3 tests with a revert control: 2 failed, 7 passed; V3-1: the engine, the UAEP executor and the context manager are not covered)"
+            )
+    need(
+        not any(m["independent_verdict"] == STALE_VERDICT_3 for m in nl["merged_since_dossier"]),
+        "NEXUSLOOP still has the stale verdict string",
+    )
+    add_m(
+        "CF-NEXUSLOOP-POSTURE",
+        _m(
+            1766,
+            M1766,
+            f"{CAMPAIGN}/ECS-X-PRODV/corrections_r4/CORRECTIONS_R4.md",
+            "R4: a delegated child never sees another execution's pending context-assembly id (peek_pending_context_assembly_event_id).",
+            f"{VERDICT_3} (read in full; revert control exit 1, 3 failed, 11 passed)",
+            "No state change. V3-7 (INFO): a helper started with loop.run_in_executor or threading.Thread has no Context copy, sees an empty stack and loses the id; not introduced by 1766, untested.",
+        ),
+        _m(
+            1781,
+            M1781,
+            "tests/unit/agents/test_uaep_executor_context_assembly_posture.py",
+            "AFS-W3-23-P2 (OD-031): UAEPExecutor(production_mode=True) raises UAEPBlockedError without a context engine or LLM adapter. The same PR changed posture_contract.py (PostureDeclaring protocol, declared_production_mode used by require_production_collaborator and effective_posture), agent_engine.py and graph_executor.py (set_retry_policy).",
+            "none: producer work after verdict 3; verdict 3 did not read it",
+            "No state change. It checks the UAEP executor's own flag only: a lab UAEP executor inside a production loop still skips (V3-1 is not closed by it). Verdict 4 reads it.",
+        ),
+    )
+    nl["owning_item_status_before_r3"] = nl["owning_item_status"]
+    nl["owning_item_status"] = (
+        "delivered by PRs 1708, 1715 and 1717; verified by the PRODV verdict (PR 1735); corrected by R2 (PR 1751), R3 (PR 1764), R4 (PR 1766) and PR 1769; R3, R4 and PR 1769 were read or run by verdict 3 (PR 1784, NOT ACCEPTED), which found V3-1 (an explicit executor with a lab engine, lab UAEP executor and default context manager passes the production posture check). "
+        "The correction of V3-1 is item ECS-X-PRODV-R5; it is not delivered and no R5 record exists in the repository"
+    )
+    _reblock(
+        nl,
+        "Verdict 3 (PR 1784) exists and found V3-1; 'designated by the orchestrator role' named no owner.",
+        owner=f"{V4}; Execution Engine owner (NexusLoop posture correction, item ECS-X-PRODV-R5)",
+        required_input=(
+            "V3-1 (verdict 3, MEDIUM): an explicit GraphExecutor with a lab AgentEngine, a lab UAEP executor and a default ContextManager is accepted by a production NexusLoop and reports production_mode=True. Correction, item ECS-X-PRODV-R5 (not delivered, no record exists): pass the engine into effective_posture(router, retry_engine, handoff, engine), require a context manager with engine and adapter, add a seeded negative in tests/unit/runtime/nexus/test_ecs_x_prodv_r3_posture_and_run_identity.py; or the Operator records an accepted limitation (D-2). "
+            f"Verdict 4 then verifies R5. PR 1781 ({M1781[:9]}) changed posture_contract.py after verdict 3 and fixes the UAEP executor's own flag only; verdict 4 reads it. The row stays CLOSED_WITH_RESIDUAL_BLOCKERS. The A4-015 rows 8 and 46 are not part of this row."
+        ),
+        revision=M1781,
+        unblock_route="The Execution Engine owner delivers R5 (ordinary) or the Operator records the accepted limitation (D-2); verdict 4 reads R5, PR 1781 and PR 1766 and runs the posture tests with a revert control.",
+    )
+
+    # CF-DSN-IN-ARGV: closed by verdict 3, with its scope
+    ds = by["CF-DSN-IN-ARGV"]
+    ds["state_before_r3"] = ds["state"]
+    ds["blocker_before_r3"] = ds["blocker"]
+    ds["state"] = "CLOSED"
+    ds["blocker"] = None
+    ds["residual_note"] = (
+        "Scope of the guard: tests/qualification/dist_scale_x/*.py only. A worker or caller outside that directory is not scanned. PR 1781 (09cba1adb) later changed one line of the guard test (getattr(elt, 'lineno', node.lineno) to elt.lineno); R3 did not re-run it, so verdict 4 confirms the unchanged behaviour."
+    )
+    ds["closure_basis"] = (
+        f"{VERDICT_3} (PR 1784, de9064172): 'may be closed by this verdict'. 28 tests of test_dist_scale_x_worker_dsn_not_in_argv.py pass (including test_no_worker_or_caller_passes_a_dsn_in_argv and test_worker_fails_closed_without_dsn_and_does_not_echo_values; 12 seeded argv forms flagged, 3 clean forms accepted); seeded control zz_seed_dsn.py: exit 1, 1 failed, 27 passed."
+    )
+    ds["closure_scope"] = (
+        "Closed at the revision of verdict 3 (a8b89f4d4) for the DSN-in-argv guard of tests/qualification/dist_scale_x/*.py; the guard does not scan other directories."
+    )
+    add_m(
+        "CF-DSN-IN-ARGV",
+        _m(
+            1784,
+            M1784,
+            VERDICT_3,
+            "Verdict 3 (NOT ACCEPTED as a whole) says this row may be closed; the row is closed here with the scope above.",
+            f"{VERDICT_3}",
+            "State CLOSED_WITH_RESIDUAL_BLOCKERS to CLOSED.",
+        ),
+        _m(
+            1781,
+            M1781,
+            "tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py",
+            "One line of the guard test changed by AFS-W3-23-P2.",
+            "none: producer work after verdict 3",
+            "No state change; verdict 4 confirms unchanged behaviour.",
+        ),
+    )
+
+    # A4-031 (OD-031) and A4-040 (D-3): delivered, not verified
+    a431 = by["EQOA-A4-031"]
+    _reblock(
+        a431,
+        "PR 1781 delivered the correction and AF-PKG2-D01 records the decision; neither is independently verified.",
+        owner=f"{V4}; Operator (confirms the transcription of AF-PKG2-D01, reserved D-4, only if verdict 4 finds it insufficient)",
+        required_input=(
+            f"Verdict 4 reads the diff of PR 1781 ({M1781[:9]}): UAEPExecutor with production_mode=True raises UAEPBlockedError when the context engine or the LLM adapter is missing (uaep_executor.py, after the runtime context build), and runs tests/unit/agents/test_uaep_executor_context_assembly_posture.py (3 strict negatives, 1 laboratory control) with a red control. "
+            "AF-PKG2-D01 (ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md, merged by PR 1778 c23930d03) records option (a) as a transcription relayed by the orchestrator, not Operator-written."
+        ),
+        revision=M1781,
+        unblock_route="Verdict 4 verifies PR 1781; the row stays an exact blocker until then (a delivered correction is not a verified one).",
+    )
+    a431["summary"] = (
+        "P2A line 373 had a conditional skip with no fail-closed branch (gap class G-DEC). PR 1781 (09cba1adb) delivered the fail-closed branch for production_mode=True; it is not independently verified."
+    )
+    a440 = by["EQOA-A4-040"]
+    _reblock(
+        a440,
+        "PR 1780 delivered the classification and the strict-serving refusal and AF-PKG2-D02 records the decision; neither is independently verified.",
+        owner=f"{V4}; Operator (confirms the transcription of AF-PKG2-D02, reserved, only if verdict 4 finds it insufficient)",
+        required_input=(
+            f"Verdict 4 reads the diff of PR 1780 ({M1780[:9]}) and runs tests/unit/architecture/test_afs_w3_23_serving_classification.py with a red control: eight direct uvicorn.run sites classified (none strict-capable), refuse_strict_development_serving in intergrax/applications/_shared/development_serving_guard.py, strict profile refused at the lab host import and in the harness serve, the governed contractor queue worker defaulting to false. "
+            "AF-PKG2-D02 (merged by PR 1778) records option (b) as a transcription relayed by the orchestrator, not Operator-written. The classification document claims acceptance of D-02 and D-03; the register row is the tracked record."
+        ),
+        revision=M1780,
+        unblock_route="Verdict 4 verifies PR 1780; the row stays an exact blocker until then.",
+    )
+    a440["summary"] = (
+        "Governed by DP-19 (APPLICATION_HOSTING.md:585) plus the G-01 ceiling gate. PR 1780 (3b0c8e485) delivered the eight-site classification, the strict-serving refusal and a count gate (AFS-W3-23-P3); it is not independently verified. It does not gate S5 or S6."
+    )
+    add_m(
+        "EQOA-A4-031",
+        _m(
+            1781,
+            M1781,
+            "tests/unit/agents/test_uaep_executor_context_assembly_posture.py",
+            "AFS-W3-23-P2: fail closed on the unset UAEP context assembly in strict posture (OD-031).",
+            "none: producer work after verdict 3",
+            "No state change: delivered, not verified.",
+        ),
+    )
+    add_m(
+        "EQOA-A4-040",
+        _m(
+            1780,
+            M1780,
+            "docs/project/maintainers/qualification/AFS_W3_23_SERVING_AND_RETENTION_CLASSIFICATION.md",
+            "AFS-W3-23-P3: classify the eight direct serving sites, refuse strict development serving, pin retention scope.",
+            "none: producer work after verdict 3",
+            "No state change: delivered, not verified.",
+        ),
+    )
+
+    # V3-4: WB08
+    wb08 = by["WB08"]
+    items = wb08_module_owner_items()
+    wb08["module_owner_items"] = items
+    unowned = [o["module"] for o in items if not o["owner"]]
+    need(len(unowned) == 4, "WB08: the number of modules without an owner changed")
+    _reblock(
+        wb08,
+        "V3-4: the owner was the orchestrator and the 24 owner items existed only in the dossier. Owners are now taken from tracked sources, per module, in ECS-S5-22/MODULE_OWNERS.md.",
+        owner="Memory domain owner (18 modules); Context Engineering owner (2 modules); Operator (4 modules with no named owner)",
+        required_input=(
+            f"24 per-module decisions; the owner of each module and the source of that owner are in {OWNERS_FILE} (generated by this builder): Memory domain owner 18 (master matrix EQOA-A4-029, EQOA-A4-030; EAC-DOM-015), Context Engineering owner 2 (master matrix EQOA-A4-031; EAC-DOM-016). "
+            "The single missing decision: which owner takes intergrax.runtime.context.citation_chain, context_drift_monitor, context_golden_harness and intergrax.runtime.context_lifecycle.default_ucl_reference_reader; no tracked source places them (the Operator names the owner). "
+            "Choices per module: dormant-retire, dormant-keep-documented, wire-into-production, dynamic-or-test-only-by-design. The ids ECS-S5-22-OWN-01..24 are dropped; they were never created."
+        ),
+        revision=wb08["blocker"]["revision"],
+        unblock_route="The Operator names the owner of the four modules; each owner then decides the fate of its modules (ordinary); excluding a module from scope would be D-4; an independent check binds the result.",
+    )
+    wb08["note"] = f"Area row only; WB08 has no finding in the 51. Owners per module: {OWNERS_FILE}."
+
+    # V3-2: B1
+    s36 = by["CF-S5-36-BLOCKERS"]
+    for b in s36["blockers_restated"]:
+        if b["id"] == "B1":
+            b["revision"] = R3_BASE
+
+    # orchestrator is never the owner of another owner's work
+    for r in rows:
+        b = r.get("blocker")
+        if b and ORCHESTRATOR_OWNER_FIX[0] in b["owner"]:
+            b["owner"] = b["owner"].replace(*ORCHESTRATOR_OWNER_FIX)
+    # area rows: recompute the aggregate of finding blockers
+    for r in rows:
+        if r["kind"] != "work_area" or r["work_area"] == "WB08" or not r.get("blocker"):
+            continue
+        blocked = [
+            x for x in rows if x["kind"] == "finding" and x["work_area"] == r["work_area"] and x["state"] != "CLOSED"
+        ]
+        r["blocker"] = {
+            **r["blocker"],
+            "owner": "; ".join(sorted({x["blocker"]["owner"] for x in blocked})),
+            "consuming_item": ", ".join(sorted({x["blocker"]["consuming_item"] for x in blocked})),
+        }
+    s36["blocker"]["owner"] = s36["blocker"]["owner"].replace(*ORCHESTRATOR_OWNER_FIX)
+    need(not orchestrator_owned_blockers(rows), f"orchestrator-owned blockers: {orchestrator_owned_blockers(rows)}")
+    resolve_all(rows, matrix)
+    c = collections.Counter(r["state"] for r in rows if r["kind"] == "finding")
+    need(
+        (c["CLOSED"], c["CLOSED_WITH_RESIDUAL_BLOCKERS"], c["EXACT_BLOCKER"]) == (15, 4, 32),
+        "R3 changed a finding state; a state change needs an independent verdict",
+    )
+    return rows
+
+
+V3_TABLE = (
+    (
+        "V3-1",
+        "MEDIUM",
+        "CF-NEXUSLOOP-POSTURE",
+        "Not fixed here (product work, item ECS-X-PRODV-R5, not delivered). The residual names the correction, the owner and verdict 4; PR 1781 is listed as changed after verdict 3. The row stays CLOSED_WITH_RESIDUAL_BLOCKERS.",
+    ),
+    (
+        "V3-2",
+        "MEDIUM",
+        "CF-S5-36-BLOCKERS B1",
+        "Measured at the R3 base with the existing function: 2 unscoped paths (harness/app.py, lab_application/host/main.py, both PR 1780), not the SQLite path, which is scoped. B1 restated with the revision, the paths and the missing input; it stays a blocker.",
+    ),
+    (
+        "V3-3",
+        "MEDIUM",
+        "EQOA-A4-042",
+        ".env.example annotated (values unchanged). The row stays CLOSED_WITH_RESIDUAL_BLOCKERS: verdict 4 confirms the comment.",
+    ),
+    (
+        "V3-4",
+        "MEDIUM",
+        "WB08 (ECS-S5-22)",
+        "Owners derived per module from tracked sources into ECS-S5-22/MODULE_OWNERS.md: 20 modules have an owner, 4 need one Operator decision. Invented ids dropped; no orchestrator-owned blocker remains (guarded by a test).",
+    ),
+    (
+        "V3-5",
+        "LOW",
+        "A3-011, A5-002 (A4-020, A1-021)",
+        "Strings regenerated from DW3 and later evidence; A4-020 summary and the A1-021 wording (register id EDER-F-0029, roadmap claim line 2020) corrected.",
+    ),
+    (
+        "V3-6",
+        "LOW",
+        "ECS-S5-13",
+        "Route says verdict 3 ran one test file and read no LKW diff; verdict 4 reads them. The two Slack test files exist under applications/local_workspace_application/tests/hosting/ (verdict 3 searched by name and did not find them).",
+    ),
+    (
+        "V3-7",
+        "INFO",
+        "CF-NEXUSLOOP-POSTURE",
+        "Stated: a helper started with run_in_executor or threading.Thread has no Context copy and loses the pending id; pre-existing, untested.",
+    ),
+)
+
+
+def render_r3(rows):
+    by = {_key(r): r for r in rows}
+    ds = by["CF-DSN-IN-ARGV"]
+    L = [
+        "",
+        "### 4.8 Settlement of verdict 3 (R3)",
+        "",
+        f"Verdict 3 is `{VERDICT_3}` (PR 1784, `{M1784[:9]}`, NOT ACCEPTED). R3 ran on development at `{R3_BASE[:9]}`. This record writes no verdict and promotes no state except what verdict 3 allows (CF-DSN-IN-ARGV).",
+        "",
+        "| Finding | Severity | Row | What R3 did |",
+        "|---|---|---|---|",
+    ]
+    for f, sev, row, what in V3_TABLE:
+        L.append(f"| {f} | {sev} | {md_cell(row)} | {md_cell(what)} |")
+    L += [
+        "",
+        f"- CF-DSN-IN-ARGV is {ds['state']}: {ds['closure_scope']} {ds['residual_note']}",
+        "- A4-031 (OD-031) and A4-040 (D-3): PRs 1781 and 1780 delivered the corrections and PR 1778 recorded AF-PKG2-D01 and AF-PKG2-D02 (transcriptions, not Operator-written); both rows stay exact blockers until verdict 4 verifies the PRs.",
+        f"- WB08 owners: `{OWNERS_FILE}`.",
+        "- Rule guarded by a test: no blocker is owned by the orchestrator, and no executor is labelled as the orchestrator role; the role only routes (role_registry.yaml).",
     ]
     return L
 
@@ -3675,6 +4166,7 @@ def render(rows, summ):
         "",
     ]
     L += render_r2(rows)
+    L += render_r3(rows)
     L += [
         "## 5. Split of DIST-SCALE-X, TOOL-LIFE-X and SKILL-X",
         "",
@@ -3689,7 +4181,7 @@ def render(rows, summ):
         "- R1 did not run the product tests of PRs 1708, 1709, 1715 and 1717; their closure-with-residual states rest on reading code and tests. The negative-test counts of section 9 are grep counts, not runs.",
         "- ECS-S5-13 residua merged by #1692 (ab8f14013) are covered by INDEPENDENT_VERDICT_2.md (PASS WITH FINDINGS at 4a143eb83); PR 1725 (b1d6fa20b, A-07 for LKW) is covered by the PRODV verdict (#1735) and corrected by R1 (#1739); E4, E5 and the PostgreSQL contract test are open (section 4.7). Not claimed as closed.",
         "- The AFS-W2-09 tenant record (#1704) has no verdict file in the repository; it narrows evidence on five rows and closes none.",
-        "- The independent verdicts of this dossier are INDEPENDENT_VERDICT.md (first) and INDEPENDENT_VERDICT_2.md (NOT ACCEPTED, stale record); the record as refreshed by R2 has no verdict yet and ECS-S5-27 is not accepted until verdict 3 exists.",
+        "- The independent verdicts of this dossier are INDEPENDENT_VERDICT.md (first), INDEPENDENT_VERDICT_2.md (NOT ACCEPTED, stale record) and INDEPENDENT_VERDICT_3.md (NOT ACCEPTED, V3-1..V3-7); the record as refreshed by R3 has no verdict yet and ECS-S5-27 is not accepted until verdict 4 exists.",
         "- R2 did not run any product test; every run quoted for R2 rows is the one in the cited verdict file (DW3 at 95d52d254, PRODV, N2-V, V2).",
         "- Absence of a defect is not claimed where the verdict is CONFIRMED_SCOPED: the scope is the one in the verdict file.",
         "- No qualification status is changed here. Unresolved exact blockers are settled in ECS-S7-07 or consumed by ECS-S6-01 as listed.",
@@ -3777,6 +4269,7 @@ def outputs():
         OUT_JSONL: "".join(json.dumps(r, sort_keys=True, ensure_ascii=False) + "\n" for r in rows),
         OUT_SUMMARY: json.dumps(summ, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
         OUT_RECORD: render(rows, summ),
+        OUT_OWNERS: render_module_owners(),
     }
 
 
