@@ -84,3 +84,9 @@ A manifest/package field may be proposed only if a later requirement proves that
 - **Not in scope at Proposed:** sidecar code (SFX-P11-03, post-freeze), the read model, and any manifest change.
 - **Revision triggers:** any proposal to resolve, install or authorize from the catalog; any write to `ApplicationPackage` / `ApplicationManifest`; adoption of an SFX-computed package digest.
 - **Verification (when implemented):** schema conformance for `sfx.scenario_catalog_entry.v1`; tests that a manifest/package byte digest is unchanged by catalog operations; a fail-closed test for an empty checksum; a test that retiring an entry leaves a pinned install reproducible.
+
+## Amendment 2026-12-13 (part of this proposal, not accepted)
+
+- **References.** The accepted [SFX roadmap](../../../../maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md) replaced the SFX master plan as the plan in force. Master plan references in this ADR are provenance; where the two differ, the roadmap governs.
+- No other change.
+- The status stays **Proposed** until OD-SFX-06. The text above is kept as history and is read together with this section.

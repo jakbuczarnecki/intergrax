@@ -134,3 +134,9 @@ Adopt **Variant A** under the following binding rules.
 - Revision triggers: any proposal to change `intergrax/fastapi_core` for Studio; cookie or OIDC session auth; a Python or remote UI; a monorepo-wide Node workflow.
 - Verification when implemented: host tests (CORS, verifier fail-closed, SPA fallback precedence), OpenAPI drift, `check_application_package`, `test_tier_dependency_boundaries`, the `scenario-studio-web.yml` CI run.
 - ADR status stays **Proposed** until OD-SFX-06.
+
+## Amendment 2026-12-13 (part of this proposal, not accepted)
+
+- **References.** The accepted [SFX roadmap](../../../../maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md) replaced the SFX master plan as the plan in force. Master plan references in this ADR are provenance; where the two differ, the roadmap governs.
+- No other change.
+- The status stays **Proposed** until OD-SFX-06. The text above is kept as history and is read together with this section.
