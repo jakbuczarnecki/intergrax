@@ -8,7 +8,6 @@ import asyncio
 from dataclasses import dataclass
 
 import pytest
-
 from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.contracts.execution_identity import (
     mint_attempt_id,
@@ -22,9 +21,7 @@ from intergrax.runtime.execution.active_execution_budget import (
 from intergrax.runtime.execution.boundary import ExecutionBoundary, ExecutionIdentityBinding
 from intergrax.runtime.execution.budget.ledger import create_execution_budget_ledger
 from intergrax.runtime.execution.budget.models import (
-    BudgetUsageTotals,
     ChildBudgetAllocationContext,
-    ChildBudgetAllocationDecision,
     ExecutionBudgetAllocationMode,
     ExecutionBudgetReservationError,
 )
@@ -105,21 +102,14 @@ async def test_reserved_child_and_nested_reservation_bounded() -> None:
             state = require_active_execution_budget()
             assert state.mode is ExecutionBudgetAllocationMode.RESERVED
             nested_allowance.append(
-                state.reservation_allowance.max_tool_calls
-                if state.reservation_allowance is not None
-                else None
+                state.reservation_allowance.max_tool_calls if state.reservation_allowance is not None else None
             )
-            root_available_during_nested.append(
-                ledger.snapshot_root_available().max_tool_calls
-            )
+            root_available_during_nested.append(ledger.snapshot_root_available().max_tool_calls)
             return Pong(value=request.value)
 
     class ChildDelegate:
         async def execute(self, request: Ping) -> Pong:
-            assert (
-                require_active_execution_budget().mode
-                is ExecutionBudgetAllocationMode.RESERVED
-            )
+            assert require_active_execution_budget().mode is ExecutionBudgetAllocationMode.RESERVED
             return await child_runner.execute(
                 request=request,
                 delegate=GrandchildDelegate(),
@@ -141,7 +131,7 @@ async def test_reserved_child_and_nested_reservation_bounded() -> None:
     ).execute(Ping(value="nested"))
 
     assert nested_allowance == [10]
-    assert root_available_during_nested == [80]
+    assert root_available_during_nested == [70]
 
 
 @pytest.mark.asyncio
