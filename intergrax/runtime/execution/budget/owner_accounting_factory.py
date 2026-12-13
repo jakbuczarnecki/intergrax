@@ -11,6 +11,7 @@ its cost is not measurable and admission blocks. No price is invented here.
 
 from __future__ import annotations
 
+import logging
 import os
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -28,16 +29,20 @@ from intergrax.runtime.execution.budget.execution_usage_records import (
     RunModelUsageLog,
     UsageLogExecutionRecords,
 )
-from intergrax.runtime.execution.budget.price_table import load_price_table
+from intergrax.runtime.execution.budget.price_table import PriceTableError, load_price_table
 from intergrax.runtime.execution.budget.sqlite_accounting_store import SqliteAccountingEventLog
 
 PRODUCT_PRICE_TABLE_PATH = Path(__file__).resolve().parents[4] / "configs" / "pricing" / "model_price_table.json"
 # Pin of the product table; changes only together with a reviewed update of the table's prices.
-PRODUCT_PRICE_TABLE_DIGEST = "7394ca2d3e1557f80c111c268e8dca5406fed4b9c35f8ad3a3593464336a3f79"
+PRODUCT_PRICE_TABLE_DIGEST = "e47ef905754082e73da2f07b7d87e75fbd987b8d616a5bc8d2162e312fa915f4"
+
+_LOGGER = logging.getLogger(__name__)
 
 ENV_ACCOUNTING_DB = "INTERGRAX_AGGREGATE_ACCOUNTING_DB"
 ENV_PRICE_TABLE = "INTERGRAX_PRICE_TABLE"
 ENV_PRICE_TABLE_DIGEST = "INTERGRAX_PRICE_TABLE_DIGEST"
+# A table or pin other than the product pin is accepted only with this explicit LAB acknowledgement.
+ENV_PRICE_TABLE_LAB_OVERRIDE = "INTERGRAX_PRICE_TABLE_LAB_OVERRIDE"
 
 
 def build_owner_accounting(
@@ -70,6 +75,14 @@ def build_owner_accounting_from_environment(
     db = env.get(ENV_ACCOUNTING_DB, "").strip()
     table = env.get(ENV_PRICE_TABLE, "").strip()
     pin = env.get(ENV_PRICE_TABLE_DIGEST, "").strip()
+    overriding = bool(table) or bool(pin and pin != PRODUCT_PRICE_TABLE_DIGEST)
+    if overriding:
+        if env.get(ENV_PRICE_TABLE_LAB_OVERRIDE, "").strip() != "1":
+            raise PriceTableError(
+                f"the pinned product price table cannot be replaced by {ENV_PRICE_TABLE} or "
+                f"{ENV_PRICE_TABLE_DIGEST} without {ENV_PRICE_TABLE_LAB_OVERRIDE}=1 (LAB mode)"
+            )
+        _LOGGER.warning("LAB price table override in effect: the product price table pin is not used")
     if table:
         table_path: Path | None = Path(table)
         table_pin: str | None = pin or None

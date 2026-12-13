@@ -7,7 +7,6 @@ from __future__ import annotations
 import threading
 
 import pytest
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.queueing.contracts.task_queue import TaskRequest, TaskStatus
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
 from intergrax.queueing.providers.document_store.colocated_worker import DocumentStoreTaskWorker
@@ -23,6 +22,9 @@ from intergrax.runtime.observability.document_store_causal_evidence_persistence 
 )
 from intergrax.tools.execution_models import ToolExecutionResult
 from pydantic import BaseModel
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
 
 pytestmark = [pytest.mark.unit]
 
@@ -32,7 +34,7 @@ class _Out(BaseModel):
 
 
 def _build(claim_limit: int = 4):
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     queue = DocumentStoreTaskQueue(store)
     registry = TaskExecutionRegistry()
     entered = threading.Event()

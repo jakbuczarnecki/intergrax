@@ -12,9 +12,6 @@ from typing import Any
 
 import pytest
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
-from intergrax.integrations._shared.in_memory_document_store import (
-    InMemoryDocumentStore,
-)
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.queueing.contracts.task_queue import TaskHandle
 from intergrax.queueing.providers.document_store import (
@@ -74,6 +71,9 @@ from intergrax.runtime.vendor_knowledge.sync_worker import (
     VendorKnowledgeSyncWorkerOutput as WorkerOutput,
 )
 from pydantic import ValidationError
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
 
 
 def _sha(value: str) -> str:
@@ -234,7 +234,7 @@ def test_deterministic_idempotency_key() -> None:
 
 @pytest.mark.unit
 def test_dispatcher_duplicate_enqueue_returns_same_task() -> None:
-    queue = DocumentStoreTaskQueue(InMemoryDocumentStore())
+    queue = DocumentStoreTaskQueue(ProcessRestartQualificationDocumentStore())
     dispatcher = VendorKnowledgeSyncDispatcher(queue)
     job = _job()
     first = dispatcher.enqueue(job=job, run_id="run-1")
@@ -248,7 +248,7 @@ def test_dispatcher_duplicate_enqueue_returns_same_task() -> None:
 @pytest.mark.unit
 def test_handler_rejects_tenant_mismatch() -> None:
     coordinator = type("C", (), {})()
-    queue = DocumentStoreTaskQueue(InMemoryDocumentStore())
+    queue = DocumentStoreTaskQueue(ProcessRestartQualificationDocumentStore())
     dispatcher = VendorKnowledgeSyncDispatcher(queue)
     handler = make_vendor_knowledge_sync_handler(
         lambda tenant, owner: coordinator,  # type: ignore[arg-type, return-value]
@@ -306,7 +306,7 @@ def test_handler_incremental_and_reconciliation_dispatch() -> None:
         captured.append((tenant_id, owner_id))
         return coordinator
 
-    queue = DocumentStoreTaskQueue(InMemoryDocumentStore())
+    queue = DocumentStoreTaskQueue(ProcessRestartQualificationDocumentStore())
     dispatcher = VendorKnowledgeSyncDispatcher(queue)
     handler = make_vendor_knowledge_sync_handler(
         _factory,
@@ -366,7 +366,7 @@ def test_handler_error_normalization() -> None:
         ) -> KnowledgeSyncRunResult:
             raise AssertionError("unused")
 
-    queue = DocumentStoreTaskQueue(InMemoryDocumentStore())
+    queue = DocumentStoreTaskQueue(ProcessRestartQualificationDocumentStore())
     dispatcher = VendorKnowledgeSyncDispatcher(queue)
     handler = make_vendor_knowledge_sync_handler(
         lambda tenant, owner: _Coordinator(  # type: ignore[arg-type, return-value]
@@ -413,7 +413,7 @@ def test_handler_error_normalization() -> None:
 
 @pytest.mark.unit
 def test_registry_and_worker_schedules_continuation() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     queue = DocumentStoreTaskQueue(store)
     registry = TaskExecutionRegistry()
     calls: list[dict[str, Any]] = []
@@ -563,7 +563,7 @@ def test_canonical_registration_rolls_back_executable_when_metadata_publish_fail
 
     task_registry = TaskExecutionRegistry()
     handler_registry = _FailingRegistry(task_registry)
-    dispatcher = VendorKnowledgeSyncDispatcher(DocumentStoreTaskQueue(InMemoryDocumentStore()))
+    dispatcher = VendorKnowledgeSyncDispatcher(DocumentStoreTaskQueue(ProcessRestartQualificationDocumentStore()))
 
     with pytest.raises(RuntimeError, match="metadata publication failed"):
         register_vendor_knowledge_sync_handler(
@@ -601,7 +601,7 @@ def test_canonical_registration_does_not_publish_metadata_when_executable_fails(
 
     task_registry.register(VENDOR_KNOWLEDGE_SYNC_TASK_NAME, existing_handler)
     handler_registry = VendorKnowledgeSyncHandlerRegistry(task_registry)
-    dispatcher = VendorKnowledgeSyncDispatcher(DocumentStoreTaskQueue(InMemoryDocumentStore()))
+    dispatcher = VendorKnowledgeSyncDispatcher(DocumentStoreTaskQueue(ProcessRestartQualificationDocumentStore()))
 
     with pytest.raises(ValueError, match="executable_mismatch"):
         register_vendor_knowledge_sync_handler(
@@ -632,7 +632,7 @@ def test_canonical_registration_does_not_publish_metadata_when_executable_fails(
 def test_duplicate_canonical_registration_changes_neither_store() -> None:
     task_registry = TaskExecutionRegistry()
     handler_registry = VendorKnowledgeSyncHandlerRegistry(task_registry)
-    dispatcher = VendorKnowledgeSyncDispatcher(DocumentStoreTaskQueue(InMemoryDocumentStore()))
+    dispatcher = VendorKnowledgeSyncDispatcher(DocumentStoreTaskQueue(ProcessRestartQualificationDocumentStore()))
     registration = {
         "handler_registry": handler_registry,
         "provider_id": "provider-a",
@@ -679,7 +679,7 @@ def test_duplicate_canonical_registration_changes_neither_store() -> None:
 def test_canonical_executable_configuration_mismatch_preserves_registration() -> None:
     task_registry = TaskExecutionRegistry()
     handler_registry = VendorKnowledgeSyncHandlerRegistry(task_registry)
-    dispatcher = VendorKnowledgeSyncDispatcher(DocumentStoreTaskQueue(InMemoryDocumentStore()))
+    dispatcher = VendorKnowledgeSyncDispatcher(DocumentStoreTaskQueue(ProcessRestartQualificationDocumentStore()))
     first = register_vendor_knowledge_sync_executable(
         task_registry=task_registry,
         coordinator_factory=lambda _tenant_id, _owner_id: object(),  # type: ignore[return-value]
@@ -739,7 +739,7 @@ def test_canonical_executable_configuration_mismatch_preserves_registration() ->
 def test_shared_executable_removal_preserves_other_dimension_then_removes_owned_task() -> None:
     task_registry = TaskExecutionRegistry()
     handler_registry = VendorKnowledgeSyncHandlerRegistry(task_registry)
-    dispatcher = VendorKnowledgeSyncDispatcher(DocumentStoreTaskQueue(InMemoryDocumentStore()))
+    dispatcher = VendorKnowledgeSyncDispatcher(DocumentStoreTaskQueue(ProcessRestartQualificationDocumentStore()))
     first = register_vendor_knowledge_sync_handler(
         task_registry=task_registry,
         coordinator_factory=lambda _tenant_id, _owner_id: object(),  # type: ignore[return-value]

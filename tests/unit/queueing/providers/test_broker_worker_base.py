@@ -4,10 +4,12 @@
 
 import base64
 import json
+import tempfile
+from pathlib import Path
 
 import pytest
 from intergrax.background_tasks.events import TaskEvent, TaskEventName
-from intergrax.distributed.contracts.kv_store import DistributedKVStore
+from intergrax.distributed.providers.sqlite_kv_store import SqliteDistributedKVStore
 from intergrax.queueing.contracts.task_queue import TaskStatus
 from intergrax.queueing.providers.broker_worker_base import BrokerWorkerBase
 from intergrax.queueing.task_index import list_tasks_from_index
@@ -29,40 +31,12 @@ from tests.unit.runtime.background_execution.reentry_admission_doubles import (
 pytestmark = pytest.mark.unit
 
 
-class InMemoryKVStore(DistributedKVStore):
+class InMemoryKVStore(SqliteDistributedKVStore):
+    """Genuinely durable (file-backed SQLite) KV for strict admission compositions."""
+
     def __init__(self) -> None:
-        self._data: dict[tuple[str, str], bytes] = {}
-
-    def get(self, tenant_id: str, key: str) -> bytes | None:
-        return self._data.get((tenant_id, key))
-
-    def set(
-        self,
-        tenant_id: str,
-        key: str,
-        value: bytes,
-        *,
-        ttl_seconds: int | None = None,
-    ) -> None:
-        self._data[(tenant_id, key)] = value
-
-    def delete(self, tenant_id: str, key: str) -> None:
-        self._data.pop((tenant_id, key), None)
-
-    def compare_and_set(
-        self,
-        tenant_id: str,
-        key: str,
-        expected: bytes | None,
-        new_value: bytes,
-        *,
-        ttl_seconds: int | None = None,
-    ) -> bool:
-        current = self._data.get((tenant_id, key))
-        if current != expected:
-            return False
-        self._data[(tenant_id, key)] = new_value
-        return True
+        self._workdir = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        super().__init__(Path(self._workdir.name) / "kv.db")
 
 
 class DummyOutput(BaseModel):

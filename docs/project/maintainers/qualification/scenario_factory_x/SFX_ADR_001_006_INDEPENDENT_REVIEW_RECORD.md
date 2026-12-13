@@ -64,3 +64,30 @@ All 13 companion JSON Schema drafts under `docs/project/maintainers/qualificatio
 - **Current custody risk:** The sealed generalization problem set (`GEN-01..06`, seal `SFX-GEN-SEAL-01`, SHA-256 `8b6ff8eb...3e6e0d` recorded in [`SFX_GEN_SET_SEAL.md`](SFX_GEN_SET_SEAL.md)) currently resides unencrypted in a shared local scratch folder (`D:\Projekty\_wt\_scratch\sfx-gen-set\GEN_SET.{json,md}`).
 - **Integrity vs. confidentiality:** The published digest proves tamper-evidence/integrity only; it does **not** enforce confidentiality against coding agents operating under `D:\Projekty\_wt\`.
 - **Required operator action before Wave 6 W3 / `SFX-P12-04`:** Operator MUST relocate `GEN_SET.json` and `GEN_SET.md` to an access-restricted location outside all agent workspaces, re-verify the SHA-256 digest matches `SFX-GEN-SEAL-01`, and append the custody relocation note to [`SFX_GEN_SET_SEAL.md`](SFX_GEN_SET_SEAL.md). Agents must never read or inspect `GEN_SET.json` prior to the independent `SFX-P12-04` reveal.
+
+---
+
+## 5. Review of the 2026-12-13 Amendments
+
+Sections 1 to 4 describe the review of 2026-11-27 and stay unchanged. This section covers only the section "Amendment 2026-12-13" of each ADR.
+
+| Field | Value |
+|---|---|
+| Reviewer | `igx-reviewer` subagent `a1858811aaedb417e`: read-only, no shell, not the author of the amendments |
+| Date | 2026-12-13 |
+| Round 1 | `ACCEPT_WITH_CHANGES`; on the ADRs 2 MEDIUM (ADR-SFX-004, ADR-SFX-006) and 1 LOW (ADR-SFX-004), all applied. Also 1 HIGH on the package and readiness wording: it called the amended text reviewed before this section existed; resolved by this section. ADR-SFX-001 and ADR-SFX-004 were read in full; the other four were only searched |
+| Round 2, full ADR bodies | `ACCEPT_WITH_CHANGES`; on the ADRs 1 MEDIUM and 6 LOW, all applied |
+| Round 3, edits made after round 2 | `ACCEPT_WITH_CHANGES`; delta only. All round 2 findings resolved; no finding on the ADRs, all six `ACCEPT`; 1 LOW on the completeness of this section, applied |
+
+| ADR | Round 2 verdict | Findings applied after round 2 |
+|---|---|---|
+| ADR-SFX-001 | `ACCEPT` | Placement of the product extension is decided in SFX-U28 |
+| ADR-SFX-002 | `ACCEPT_WITH_CHANGES` | Two missing R2 artifact kinds added; contract names used |
+| ADR-SFX-003 | `ACCEPT` | none |
+| ADR-SFX-004 | `ACCEPT` | Import operation defined; SFX-P10-08 separated from the units that are not implemented |
+| ADR-SFX-005 | `ACCEPT` | Two open points answered in the [decision package](SFX_ENTRY_DECISION_PACKAGE.md), section 3.1 |
+| ADR-SFX-006 | `ACCEPT` | Exported candidate named; HO-2 and the gate list aligned with the roadmap |
+
+Limits stated by the reviewer: documents were compared with documents. The code citations in the ADR bodies were not checked again, neither at the pinned SHA nor at the current one. The reviewer ran no script, link check or documentation gate. The roadmap, the decision register and the delivery specification were read in part. The reviewer did not check that the reviewed diffs equal the committed text.
+
+This is an advisory review. It accepts no ADR, opens no gate and is not a PASS. All six ADRs stay `Proposed` until OD-SFX-06.

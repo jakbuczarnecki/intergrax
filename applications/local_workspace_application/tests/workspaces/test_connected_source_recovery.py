@@ -14,9 +14,6 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from intergrax.compat.langchain.documents import to_langchain_document
-from intergrax.integrations._shared.in_memory_document_store import (
-    InMemoryDocumentStore,
-)
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.contracts.document_store import DocumentRecord
 from intergrax.integrations.providers.conversation_channel.slack.backend import (
@@ -74,6 +71,9 @@ from intergrax.runtime.vendor_knowledge.sync_publication_fence import (
     KnowledgeSyncPublicationFenceV1,
 )
 from intergrax.tools.registry.wiring import ToolWiringContext
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
+)
 
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.workspaces.connected_source_delivery import (
@@ -421,7 +421,7 @@ def _build_sync_env(
     pages: tuple[SlackConversationMessagePage, ...],
     max_pages_per_operation: int = 8,
 ) -> _SyncEnv:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     _seed_repo(repo)
     settings = LocalWorkspaceBackendSettings(
@@ -503,7 +503,7 @@ def _queued_operation(
 
 
 def test_delivery_identity_without_operation_id_reuses_completed_receipt() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     repo.put_connected_source_delivery_receipt(_completed_receipt(operation_id=_OPERATION))
 
@@ -532,7 +532,7 @@ def test_delivery_identity_without_operation_id_reuses_completed_receipt() -> No
 
 
 def test_delivery_sequence_allocation_is_durable_and_cas_ordered() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     first_repository = ManagedWorkspaceRepository(store)
     second_repository = ManagedWorkspaceRepository(store)
     delivery_b = "b" * 64
@@ -634,7 +634,7 @@ def test_delivery_sequence_allocation_is_durable_and_cas_ordered() -> None:
 
 
 def test_delivery_sequence_storage_shape_scales_without_growing_head() -> None:
-    repository = ManagedWorkspaceRepository(InMemoryDocumentStore())
+    repository = ManagedWorkspaceRepository(ProcessRestartQualificationDocumentStore())
     delivery_ids = tuple(f"{index:064x}" for index in range(750))
 
     for delivery_id in delivery_ids:
@@ -671,7 +671,7 @@ def test_delivery_sequence_storage_shape_scales_without_growing_head() -> None:
 
 
 def test_delivery_sequence_crash_gap_is_recoverable() -> None:
-    repository = ManagedWorkspaceRepository(InMemoryDocumentStore())
+    repository = ManagedWorkspaceRepository(ProcessRestartQualificationDocumentStore())
     first_delivery = allocate_delivery_sequence(
         repository=repository,
         tenant_id=_TENANT,
@@ -716,7 +716,7 @@ def test_delivery_sequence_crash_gap_is_recoverable() -> None:
 
 
 def test_old_delivery_sequence_ledger_requires_explicit_migration() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repository = ManagedWorkspaceRepository(store)
     store.put(
         DocumentRecord(
@@ -806,7 +806,7 @@ def test_langchain_transport_normalizes_frozen_nested_metadata() -> None:
 
 
 def test_delivery_receipt_conflict_on_binding_version_mismatch() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     repo.put_connected_source_delivery_receipt(_completed_receipt())
 
@@ -825,7 +825,7 @@ def test_delivery_receipt_conflict_on_binding_version_mismatch() -> None:
 
 
 def test_in_progress_delivery_recovery() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     in_progress = ConnectedSourceDeliveryReceipt(
         tenant_id=_TENANT,
@@ -1055,7 +1055,7 @@ async def test_completed_index_receipt_replays_without_duplicate_index_effect(
                 {"metadata": {"ingest_summary": {"used": True, "num_chunks": 2}}},
             )()
 
-    repo = ManagedWorkspaceRepository(InMemoryDocumentStore())
+    repo = ManagedWorkspaceRepository(ProcessRestartQualificationDocumentStore())
     executor = _IndexExecutor()
     service = WorkspaceDocumentIndexingService(repo, executor)
     document_path = tmp_path / "slack.md"
@@ -1100,7 +1100,7 @@ async def test_completed_index_receipt_replays_without_duplicate_index_effect(
 
 
 def test_host_interruption_running_to_queued_for_connected_source() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     _seed_repo(repo)
     repo.put_operation(
@@ -1284,7 +1284,7 @@ async def test_durable_counters_no_double_count_on_replay(tmp_path: Path) -> Non
 
 
 def test_connected_source_recovery_service_requeues_running_operations() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     _seed_repo(repo)
     repo.put_operation(
@@ -1324,7 +1324,7 @@ def test_connected_source_recovery_service_requeues_running_operations() -> None
 
 
 def test_stale_operation_audit_does_not_regress_completed_receipt() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     begin_delivery_receipt(
         repository=repo,
@@ -1379,7 +1379,7 @@ def test_stale_operation_audit_does_not_regress_completed_receipt() -> None:
 
 
 class _FailingEnqueueBus(DocumentStoreTaskQueue):
-    def __init__(self, store: InMemoryDocumentStore, *, fail_times: int = 1) -> None:
+    def __init__(self, store: ProcessRestartQualificationDocumentStore, *, fail_times: int = 1) -> None:
         super().__init__(store)
         self._fail_times = fail_times
         self.enqueue_calls = 0
@@ -1393,7 +1393,7 @@ class _FailingEnqueueBus(DocumentStoreTaskQueue):
 
 
 def test_requeue_enqueue_failure_repaired_on_recovery() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     _seed_repo(repo)
     failing_bus = _FailingEnqueueBus(store, fail_times=1)
@@ -1421,7 +1421,7 @@ def test_requeue_enqueue_failure_repaired_on_recovery() -> None:
 
 
 def test_recovery_skips_terminal_operations() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     _seed_repo(repo)
     repo.put_operation(
@@ -1441,7 +1441,7 @@ def test_recovery_skips_terminal_operations() -> None:
 
 @pytest.mark.asyncio
 async def test_receipt_complete_counter_crash_repaired_on_replay() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     repo.put_operation(_queued_operation())
     repo.put_connected_source_delivery_receipt(_completed_receipt())
@@ -1479,7 +1479,7 @@ async def test_receipt_complete_counter_crash_repaired_on_replay() -> None:
 
 
 def test_accounting_record_exists_zero_counters_repaired_on_retry() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     repo.put_operation(_queued_operation())
     repo.put_connected_source_delivery_receipt(_completed_receipt())
@@ -1520,7 +1520,7 @@ def test_accounting_record_exists_zero_counters_repaired_on_retry() -> None:
 
 
 def test_accounting_second_retry_counters_unchanged() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     repo.put_operation(_queued_operation().model_copy(update={"documents_indexed": 1}))
     repo.put_connected_source_delivery_receipt(_completed_receipt())
@@ -1559,7 +1559,7 @@ def test_accounting_second_retry_counters_unchanged() -> None:
 
 
 def test_accounting_two_deliveries_aggregate_exact_counters() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     repo.put_operation(_queued_operation())
     delivery_b = "b" * 64
@@ -1609,7 +1609,7 @@ def test_accounting_two_deliveries_aggregate_exact_counters() -> None:
 
 
 def test_conflicting_accounting_record_raises_deterministic_failure() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     repo.put_operation(_queued_operation())
     repo.put_connected_source_delivery_receipt(_completed_receipt())
@@ -1644,7 +1644,7 @@ def test_conflicting_accounting_record_raises_deterministic_failure() -> None:
 
 
 def test_stale_operation_cannot_overwrite_terminal_status() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     repo.put_operation(
         _queued_operation().model_copy(
@@ -1670,7 +1670,7 @@ def test_stale_operation_cannot_overwrite_terminal_status() -> None:
 
 
 def test_enqueue_generation_allocation_is_monotonic() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     operation = _queued_operation()
     first = repo.allocate_connected_source_sync_enqueue_generation(
@@ -1719,7 +1719,7 @@ def _mark_enqueued(
 
 
 def test_pending_task_is_reused_without_new_enqueue() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     _seed_repo(repo)
     queue = DocumentStoreTaskQueue(store)
@@ -1757,7 +1757,7 @@ def test_pending_task_is_reused_without_new_enqueue() -> None:
 
 
 def test_running_task_is_reused_without_new_enqueue() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     _seed_repo(repo)
     queue = DocumentStoreTaskQueue(store)
@@ -1802,7 +1802,7 @@ def test_running_task_is_reused_without_new_enqueue() -> None:
 
 
 def test_failed_task_allocates_next_generation() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     _seed_repo(repo)
     queue = DocumentStoreTaskQueue(store)
@@ -1850,7 +1850,7 @@ def test_failed_task_allocates_next_generation() -> None:
 
 
 def test_succeeded_task_allocates_next_generation() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     _seed_repo(repo)
     queue = DocumentStoreTaskQueue(store)
@@ -1897,7 +1897,7 @@ def test_succeeded_task_allocates_next_generation() -> None:
 
 
 def test_missing_task_allocates_next_generation() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     _seed_repo(repo)
     queue = DocumentStoreTaskQueue(store)
@@ -1919,7 +1919,7 @@ def test_missing_task_allocates_next_generation() -> None:
 
 
 def test_terminal_operation_is_not_enqueued() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     queue = DocumentStoreTaskQueue(store)
     wiring_context = ToolWiringContext(message_bus=queue)
@@ -1943,7 +1943,7 @@ def test_terminal_operation_is_not_enqueued() -> None:
 
 
 def test_completed_operation_syncing_source_projection_repair() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     _seed_repo(repo)
     repo.put_operation(
@@ -1976,7 +1976,7 @@ def test_completed_operation_syncing_source_projection_repair() -> None:
 
 
 def test_failed_operation_syncing_source_projection_repair() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     _seed_repo(repo)
     repo.put_operation(
@@ -2008,7 +2008,7 @@ def test_failed_operation_syncing_source_projection_repair() -> None:
 
 
 def test_older_completed_newer_queued_source_projection_syncing() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     _seed_repo(repo)
     repo.put_operation(
@@ -2042,7 +2042,7 @@ def test_older_completed_newer_queued_source_projection_syncing() -> None:
 
 
 def test_source_projection_repair_is_idempotent() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     _seed_repo(repo)
     repo.put_operation(
@@ -2082,7 +2082,7 @@ def test_source_projection_repair_is_idempotent() -> None:
 
 
 def test_accounting_cas_retry_reloads_aggregate_after_concurrent_insert() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     repo.put_operation(_queued_operation())
     delivery_b = "b" * 64
@@ -2157,7 +2157,7 @@ def _seed_many_queue_tasks(
 
 
 def test_pending_task_beyond_list_limit_is_reused_without_new_enqueue() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     _seed_repo(repo)
     queue = DocumentStoreTaskQueue(store)
@@ -2196,7 +2196,7 @@ def test_pending_task_beyond_list_limit_is_reused_without_new_enqueue() -> None:
 
 
 def test_running_task_beyond_list_limit_is_reused_without_new_enqueue() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     _seed_repo(repo)
     queue = DocumentStoreTaskQueue(store)
@@ -2236,7 +2236,7 @@ def test_running_task_beyond_list_limit_is_reused_without_new_enqueue() -> None:
 
 
 def test_older_completed_newer_failed_source_projection_error() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     _seed_repo(repo)
     repo.put_operation(
@@ -2271,7 +2271,7 @@ def test_older_completed_newer_failed_source_projection_error() -> None:
 
 
 def test_older_failed_newer_completed_source_projection_ready() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     _seed_repo(repo)
     repo.put_operation(
@@ -2306,7 +2306,7 @@ def test_older_failed_newer_completed_source_projection_ready() -> None:
 
 
 def test_source_projection_handles_missing_operation_timestamps() -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     _seed_repo(repo)
     repo.put_operation(
@@ -2344,7 +2344,7 @@ def test_source_projection_handles_missing_operation_timestamps() -> None:
 
 @pytest.mark.asyncio
 async def test_indexed_binding_not_found_repairs_source_to_error(tmp_path: Path) -> None:
-    store = InMemoryDocumentStore()
+    store = ProcessRestartQualificationDocumentStore()
     repo = ManagedWorkspaceRepository(store)
     repo.put_workspace(
         Workspace(

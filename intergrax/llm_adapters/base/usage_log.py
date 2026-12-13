@@ -35,6 +35,8 @@ class LLMAdapterUsageLog(LLMRunStatsReader):
         self._run_stats: dict[str, LLMRunStats] = {}
         # Per-run, per-model token tally: the canonical per-call usage an owner re-prices (AHS-XP-02).
         self._run_model_usage: dict[str, dict[str, tuple[int, int]]] = {}
+        # The same tally keyed by (provider, model): a route is priced on its own provider.
+        self._run_route_usage: dict[str, dict[tuple[str, str], tuple[int, int]]] = {}
 
     def begin_call(
         self,
@@ -113,6 +115,10 @@ class LLMAdapterUsageLog(LLMRunStatsReader):
         by_model = self._run_model_usage.setdefault(call.run_id, {})
         prior_in, prior_out = by_model.get(call.model, (0, 0))
         by_model[call.model] = (prior_in + call.input_tokens, prior_out + call.output_tokens)
+        by_route = self._run_route_usage.setdefault(call.run_id, {})
+        route = (call.provider or "", call.model)
+        route_in, route_out = by_route.get(route, (0, 0))
+        by_route[route] = (route_in + call.input_tokens, route_out + call.output_tokens)
 
         st.calls += 1
         st.input_tokens += call.input_tokens
@@ -186,6 +192,14 @@ class LLMAdapterUsageLog(LLMRunStatsReader):
         usage = self._run_model_usage.get(run_id)
         return None if usage is None else dict(usage)
 
+    def get_run_route_usage(self, run_id: str) -> dict[tuple[str, str], tuple[int, int]] | None:
+        """Input and output tokens per (provider, model) of one run; ``None`` when no call was recorded.
+
+        A provider or model that was not attributed is the empty string; such usage is not priceable.
+        """
+        usage = self._run_route_usage.get(run_id)
+        return None if usage is None else dict(usage)
+
     def known_run_ids(self) -> tuple[str, ...]:
         return tuple(self._run_model_usage)
 
@@ -202,11 +216,13 @@ class LLMAdapterUsageLog(LLMRunStatsReader):
         if run_id is None:
             self._run_stats.clear()
             self._run_model_usage.clear()
+            self._run_route_usage.clear()
             return
 
         rid = run_id or "general"
         self._run_stats.pop(rid, None)
         self._run_model_usage.pop(rid, None)
+        self._run_route_usage.pop(rid, None)
 
     def export_run_stats_dict(self, run_id: str | None = None) -> dict[str, Any]:
         """

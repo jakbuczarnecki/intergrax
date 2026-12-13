@@ -32,7 +32,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum, auto
-from typing import TypeVar
 
 from intergrax.contracts.collaborative_work import CollaborativeWorkEnforcementRequest
 from intergrax.contracts.execution_continuation import (
@@ -52,6 +51,9 @@ from intergrax.contracts.governed_continuation_grant import GovernedContinuation
 from intergrax.contracts.meaningful_side_effect import MeaningfulSideEffectRequest
 from intergrax.contracts.meaningful_side_effect_authorization import (
     MeaningfulSideEffectAuthorizationResult,
+)
+from intergrax.contracts.orchestration_tool_invocation_mse_operation import (
+    CANONICAL_ORCHESTRATION_TOOL_MSE_OPERATION_ID as _BARE_TOOL_OPERATION_ID,
 )
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.runtime.execution.active_execution_continuation_store import (
@@ -113,10 +115,6 @@ _ORDINARY_ALLOW_CLASSIFICATIONS: frozenset[EffectContinuationClassification] = f
 )
 
 
-
-_TIdentityField = TypeVar("_TIdentityField")
-
-
 class OptionalIdentityFieldRelation(Enum):
     """Symmetric exact-match result for one optional proposal identity field.
 
@@ -134,11 +132,16 @@ class GovernedProposalCorrelationMatch(Enum):
     MATCHED = auto()
     EXPLICIT_MISMATCH = auto()
     INSUFFICIENT = auto()
+    # Continuation persisted with the bare canonical tool operation id (before the
+    # per-tool id was used on the enforcement request). Same execution and scope as the
+    # current per-tool proposal: it is that proposal's pause, but no grant can cover the
+    # new id, so it is treated as human-governed and the effect needs a new approval.
+    LEGACY_BARE_OPERATION_ID = auto()
 
 
-def compare_optional_identity_field(
-    left: _TIdentityField | None,
-    right: _TIdentityField | None,
+def compare_optional_identity_field[T](
+    left: T | None,
+    right: T | None,
 ) -> OptionalIdentityFieldRelation:
     """Compare optional proposal identity fields with fail-closed symmetric semantics."""
     if left is None and right is None:
@@ -150,15 +153,12 @@ def compare_optional_identity_field(
     return OptionalIdentityFieldRelation.MISMATCH
 
 
-def optional_identity_field_matches_exactly(
-    left: _TIdentityField | None,
-    right: _TIdentityField | None,
+def optional_identity_field_matches_exactly[T](
+    left: T | None,
+    right: T | None,
 ) -> bool:
     """True only when optional identity fields are symmetrically exact-compatible."""
-    return (
-        compare_optional_identity_field(left, right)
-        is OptionalIdentityFieldRelation.COMPATIBLE
-    )
+    return compare_optional_identity_field(left, right) is OptionalIdentityFieldRelation.COMPATIBLE
 
 
 @dataclass(frozen=True, slots=True)
@@ -251,7 +251,13 @@ def _compare_governed_correlation_to_current_proposal(
     ):
         return GovernedProposalCorrelationMatch.EXPLICIT_MISMATCH
     normalized_operation = operation_id.strip()
-    if not normalized_operation or correlation.operation_id != normalized_operation:
+    legacy_bare_id = (
+        bool(normalized_operation)
+        and correlation.operation_id == _BARE_TOOL_OPERATION_ID
+        and normalized_operation.startswith(f"{_BARE_TOOL_OPERATION_ID}:")
+        and side_effect.action == normalized_operation
+    )
+    if not legacy_bare_id and (not normalized_operation or correlation.operation_id != normalized_operation):
         return GovernedProposalCorrelationMatch.EXPLICIT_MISMATCH
 
     saw_insufficient = False
@@ -270,6 +276,9 @@ def _compare_governed_correlation_to_current_proposal(
             return GovernedProposalCorrelationMatch.EXPLICIT_MISMATCH
         if relation is OptionalIdentityFieldRelation.INSUFFICIENT:
             saw_insufficient = True
+    if legacy_bare_id:
+        # Missing optional fields stay on the blocking side for this legacy case only.
+        return GovernedProposalCorrelationMatch.LEGACY_BARE_OPERATION_ID
     if saw_insufficient:
         return GovernedProposalCorrelationMatch.INSUFFICIENT
     return GovernedProposalCorrelationMatch.MATCHED
@@ -318,7 +327,10 @@ def classify_human_governed_proposal_relation(
             operation_id=operation_id,
             resource_scope=resource_scope,
         )
-        if match is GovernedProposalCorrelationMatch.MATCHED:
+        if match in (
+            GovernedProposalCorrelationMatch.MATCHED,
+            GovernedProposalCorrelationMatch.LEGACY_BARE_OPERATION_ID,
+        ):
             return HumanGovernedProposalRelation.MATCHED_HITL_PROPOSAL
         if match is GovernedProposalCorrelationMatch.INSUFFICIENT:
             return HumanGovernedProposalRelation.CORRELATION_INSUFFICIENT
@@ -514,9 +526,7 @@ def evaluate_mse_hitl_effect_gate(
     side_effect = enforcement_request.meaningful_side_effect_request
     resource_scope = enforcement_request.resource_scope or enforcement.authority_scope
     operation_id = enforcement.operation_id
-    stored_grant = (
-        task.runtime.governance.governed_continuation_grant if task is not None else None
-    )
+    stored_grant = task.runtime.governance.governed_continuation_grant if task is not None else None
 
     if action is PolicyAction.DENY or action is PolicyAction.MODIFY:
         if task is not None and side_effect is not None:

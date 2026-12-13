@@ -28,6 +28,10 @@ Historical map of the dossier. From activation, what binds is fixed only by the 
 | Gaps SFX-GAP-* and conflicts register | [`SFX_GAP_REGISTER.md`](./SFX_GAP_REGISTER.md) |
 | Requirements REQ-SFX-001..054 | [`SFX_REQUIREMENTS_TRACEABILITY.json`](./SFX_REQUIREMENTS_TRACEABILITY.json) |
 | SHA ladder | [`SFX_SHA_LADDER.md`](./SFX_SHA_LADDER.md) |
+| Entry readiness, external dependencies, PF-3 and PF-4 checklists (2026-12-13) | [`SFX_ENTRY_READINESS.md`](./SFX_ENTRY_READINESS.md) |
+| Open Operator decisions, one package (proposals only) | [`SFX_ENTRY_DECISION_PACKAGE.md`](./SFX_ENTRY_DECISION_PACKAGE.md) |
+| Conditional execution mandate and start instruction (not in force) | [`SFX_CONDITIONAL_EXECUTION_MANDATE.md`](./SFX_CONDITIONAL_EXECUTION_MANDATE.md) |
+| Usability round 0 kit, SFX-U38 (`NOT_RUN`) | [`SFX_USABILITY_ROUND_0_KIT.md`](./SFX_USABILITY_ROUND_0_KIT.md) |
 | Operator decisions | [`operator_decisions/`](./operator_decisions/) |
 | Capability pair (hub pointers) | [`architecture/SCENARIO_FACTORY.md`](../../../capabilities/architecture/SCENARIO_FACTORY.md) · [`plan/SCENARIO_FACTORY.md`](../../../capabilities/plan/SCENARIO_FACTORY.md) |
 | Research, inventory, design, UX, IDE walkthrough (W1–W2) | `docs/project/maintainers/qualification/scenario_factory_x/` (_created by T-IGX-037-B..E_) |
@@ -48,7 +52,7 @@ Records are written under [`operator_decisions/`](./operator_decisions/). The im
 | [`OD-SFX-16.md`](./operator_decisions/OD-SFX-16.md) | C-OD-01 resolution (adapters ship with agent-env); delegated ticket approvals; sub-session independence |
 | [`OD-SFX-21.md`](./operator_decisions/OD-SFX-21.md) | Pre-freeze closure scope: human usability pilot (round 0, TTFS with people) removed from the documentation closure. Recorded, not signed. Takes number 21 because OD-SFX-17..20 are PROPOSED in `SFX_GAP_ANALYSIS.md` |
 
-Scheduled decisions OD-SFX-05..14 have no record yet (master plan §16). OD-SFX-17..20 are PROPOSED in [`SFX_GAP_ANALYSIS.md`](./SFX_GAP_ANALYSIS.md) and have no record.
+Scheduled decisions OD-SFX-05..14 have no record yet (master plan §16). OD-SFX-17..20 are PROPOSED in [`SFX_GAP_ANALYSIS.md`](./SFX_GAP_ANALYSIS.md) and have no record. All open decisions are prepared for one answer in [`SFX_ENTRY_DECISION_PACKAGE.md`](./SFX_ENTRY_DECISION_PACKAGE.md), which signs nothing.
 
 **Delegation records:**
 

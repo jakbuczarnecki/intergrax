@@ -115,24 +115,22 @@ def reconcile_operation(
     *,
     pointer: ProfileActivePointer | None,
     active_status_ok: bool,
+    atomic_commit: bool = False,
 ) -> tuple[ActivationReconciliation, ActivationOperation]:
     """Resolve one pending operation against the active pointer after a restart.
 
-    The pointer swap and the operation completion are one transaction, so the pointer shows whether the
-    activation happened: at the expected version the swap did not happen (aborted, retryable with the same
-    identity); at the new version it did (committed).
+    With ``atomic_commit`` (SQLite) the swap and the completion are one transaction, so a pending operation
+    never swapped: it is aborted, or superseded when the pointer moved elsewhere. Without it, the pointer at
+    the recorded new version (reached from the expected one) shows the swap happened (committed).
     """
     actual = pointer.active_version_id if pointer is not None else None
+    # Both kinds require the pointer at the recorded new version, reached from the expected one. A rollback
+    # target is recorded at begin, so a later activation cannot be mistaken for the rollback.
     swapped = (
-        operation.kind == ActivationOperationKind.APPLY
+        not atomic_commit
         and pointer is not None
         and actual == operation.target_version_id
         and pointer.previous_version_id == operation.expected_active_version_id
-    ) or (
-        operation.kind == ActivationOperationKind.ROLLBACK
-        and pointer is not None
-        and pointer.previous_version_id == operation.expected_active_version_id
-        and actual != operation.expected_active_version_id
     )
     if swapped:
         state = ActivationOperationState.COMMITTED
@@ -146,7 +144,7 @@ def reconcile_operation(
         else:
             detail = "pointer moved elsewhere; operation superseded"
         resolved = operation.model_copy(update={"state": state, "detail": detail})
-        consistent = True
+        consistent = active_status_ok
     return (
         ActivationReconciliation(
             operation_id=operation.operation_id,

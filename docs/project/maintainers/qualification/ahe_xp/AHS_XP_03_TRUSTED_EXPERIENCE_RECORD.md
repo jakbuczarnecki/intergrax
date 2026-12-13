@@ -44,6 +44,8 @@ Base delivery: 40b23574 (PR #1793). This record covers that delivery and its acc
 
 ## Memory owner acceptance at a SHA
 
+Superseded by the section "Owner acceptance" below, which binds the acceptance to the merge commit of PR #1891.
+
 The Memory owner accepts, at the merge SHA of this change: the port contract and the refusal semantics
 (no versioning; an existing or deleted id is never republished), the tombstone table in the SQLite store, and the
 state classification of the new store. Acceptance is the owner's act and is not claimed here.
@@ -93,8 +95,10 @@ Still not covered: production use. No caller in the repository records a consent
 ## Owner acceptance
 
 The Operator, as Memory owner, accepted this change on condition of independent verification. The acceptance is bound
-to the merge commit of PR #1891; its SHA is filled in after the merge: `<merge commit SHA: pending>`. No acceptance
-is claimed before then.
+to the merge commit of PR #1891: `532dd7ae7314185304e7a3570145353b3f6c462f`.
+
+The condition is met: the independent re-review of `d72ebadd` (the reviewed head of PR #1891) returned
+PASS_WITH_FINDINGS and all its findings are closed. This is an acceptance, not a qualification PASS; none is claimed.
 
 ## Pending
 

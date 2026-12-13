@@ -201,6 +201,21 @@ class _GraphNodeChildResult:
     handoff_extras: list[HandoffExtra]
 
 
+class _CurrentEngineAgentExecutor:
+    """Agentic router delegate bound to the executor's current engine (one source for posture and execution)."""
+
+    __slots__ = ("_owner",)
+
+    def __init__(self, owner: GraphExecutor) -> None:
+        self._owner = owner
+
+    async def execute[InputT, OutputT, ExecutedT](
+        self,
+        request: ExecutionRequest[InputT, OutputT],
+    ) -> ExecutedT:
+        return await AgentExecutor(self._owner._engine).execute(request)  # noqa: SLF001
+
+
 class _GraphNodeChildDelegate:
     __slots__ = ("_executor",)
 
@@ -290,7 +305,7 @@ class GraphExecutor:
         self._execution_tree_recorder: ExecutionTreeRecorder | None = None
         self._graph_node_child_delegate = _GraphNodeChildDelegate(self)
         self._strategy_router = StrategyExecutionRouter(
-            agent_executor=AgentExecutor(self._engine),
+            agent_executor=_CurrentEngineAgentExecutor(self),
         )
         self._runtime_diagnostic_trace_port: RuntimeDiagnosticTracePort | None = None
 
