@@ -85,6 +85,11 @@ _QUALIFIED_COMPATIBLE_PREFIXES: tuple[str, ...] = (
     "intergrax/runtime/observability/functional_evidence/",
     "intergrax/runtime/observability/functional_evidence",
     "intergrax/runtime/observability/application_execution_stage_signal",
+    # AFS-W2-08-P61: two exact files from PR 1830 (564af5d48), qualified compatible in
+    # ``HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V6.md``. Exact paths only; the baseline SHA is not moved
+    # and the rest of ``intergrax/runtime/observability/reconstruction/`` stays BREAKING.
+    "intergrax/runtime/observability/reconstruction/bundleless_policy_decisions.py",
+    "intergrax/runtime/observability/reconstruction/policy_provenance_projection.py",
     "testing_support/npsc5f_final_evidence_plane_drift.py",
     "testing_support/npsc5f_final_",
     "testing_support/npsc5f_r",
