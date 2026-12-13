@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import threading
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar, Token
@@ -45,6 +47,7 @@ class PendingContextAssemblyBinding:
     event_id: str
     execution_id: ExecutionId
     token: Token[str]
+    owner: object = None
 
 
 _pending_context_assembly_bind_stack: ContextVar[tuple[PendingContextAssemblyBinding, ...]] = ContextVar(
@@ -77,6 +80,22 @@ def clear_pending_model_input_messages_hash() -> None:
     _pending_model_input_hash.set("")
 
 
+def _current_binding_owner() -> tuple[int, object | None]:
+    """Identify the Context that is executing: an asyncio task owns its own Context copy (ECS-X-PRODV-R4)."""
+    try:
+        task: object | None = asyncio.current_task()
+    except RuntimeError:
+        task = None
+    return (threading.get_ident(), task)
+
+
+def _owns_binding(binding: PendingContextAssemblyBinding) -> bool:
+    """True when ``binding`` was created in the Context now running, so its ``Token`` may be reset here."""
+    owner = binding.owner
+    current = _current_binding_owner()
+    return isinstance(owner, tuple) and owner[0] == current[0] and owner[1] is current[1]
+
+
 def _discard_stale_pending_context_bindings_for_execution(execution_id: ExecutionId) -> None:
     while True:
         stack = _pending_context_assembly_bind_stack.get()
@@ -92,13 +111,30 @@ def _pop_context_assembly_bind_stack_to_depth(depth: int) -> None:
     while len(stack) > depth:
         binding = stack[-1]
         stack = stack[:-1]
-        _pending_context_assembly_event_id.reset(binding.token)
+        if _owns_binding(binding):
+            _pending_context_assembly_event_id.reset(binding.token)
+        else:
+            # Inherited from another Context (asyncio task copy): its Token cannot be reset here. Discard the
+            # binding in this Context only; the creating Context keeps its own binding untouched.
+            _pending_context_assembly_event_id.set("")
         _pending_context_assembly_bind_stack.set(stack)
+
+
+def _drop_inherited_context_bindings() -> None:
+    """Remove every binding this Context inherited from another one, without touching foreign tokens."""
+    stack = _pending_context_assembly_bind_stack.get()
+    if not stack or all(_owns_binding(binding) for binding in stack):
+        return
+    own = tuple(binding for binding in stack if _owns_binding(binding))
+    _pending_context_assembly_bind_stack.set(own)
+    if not own:
+        _pending_context_assembly_event_id.set("")
 
 
 def bind_pending_context_assembly_event_id(event_id: EventId | str) -> PendingContextAssemblyBinding:
     resolved = str(validate_event_id(event_id))
     origin_execution_id = require_active_execution_id()
+    _drop_inherited_context_bindings()
     if _model_call_attribution_scope_depth.get() == 0 and _pending_context_assembly_bind_stack.get():
         _pop_context_assembly_bind_stack_to_depth(0)
     token = _pending_context_assembly_event_id.set(resolved)
@@ -106,6 +142,7 @@ def bind_pending_context_assembly_event_id(event_id: EventId | str) -> PendingCo
         event_id=resolved,
         execution_id=origin_execution_id,
         token=token,
+        owner=_current_binding_owner(),
     )
     _pending_context_assembly_bind_stack.set(_pending_context_assembly_bind_stack.get() + (binding,))
     return binding
@@ -113,13 +150,17 @@ def bind_pending_context_assembly_event_id(event_id: EventId | str) -> PendingCo
 
 def reset_pending_context_assembly_event_id(binding: PendingContextAssemblyBinding) -> None:
     stack = _pending_context_assembly_bind_stack.get()
-    if not stack or stack[-1] is not binding:
+    if not stack or stack[-1] is not binding or not _owns_binding(binding):
         raise ValueError("pending context assembly binding is not the active stack head")
     _pending_context_assembly_event_id.reset(binding.token)
     _pending_context_assembly_bind_stack.set(stack[:-1])
 
 
 def peek_pending_context_assembly_event_id() -> str:
+    stack = _pending_context_assembly_bind_stack.get()
+    if stack and not _owns_binding(stack[-1]):
+        # The head is another Context's binding (parent or sibling): never consumable as this Context's own.
+        return ""
     return _pending_context_assembly_event_id.get()
 
 
