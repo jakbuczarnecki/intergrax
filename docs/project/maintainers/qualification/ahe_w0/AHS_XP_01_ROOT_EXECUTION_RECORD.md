@@ -45,3 +45,20 @@ All four are green or closed. No reserved decision was needed. The Execution own
 3. Scenario fan-out: the port runs one task input per root; `dispatches_scenarios` is `False`, so datasets with distinct scenario inputs are refused by the existing controller guard until a child-work design is accepted.
 4. `execution_id` on the outcome is derived from the bound `run_id`; the runner's internally minted root execution id is not exposed by `UnifiedTaskRunner`. Exposing it is an Execution-side change.
 5. Sandbox provisioning itself stays with the host composition (`TaskIsolationOptions.sandbox`); the port requires evidence of it and fails closed without.
+
+## Review findings fixed
+
+1. **Configuration binding (HIGH).** `merge_strategy` and `max_parallel_nodes` now reach the canonical execution: the runner factory is called as `factory(budget, configuration)`, the task carries the configuration under `root_execution.configuration`, and the runner attests what it applied through `applied_configuration`. A run succeeds only when the attested configuration equals the requested one (else `execution:configuration_not_applied`); the ADAS outcome reports the attested values, not the request. A factory declares the fields it can apply in `supported_configuration_fields`; any other field is refused before dispatch (`admission:configuration_unsupported:<field>`). An unset `max_parallel_nodes` is omitted from the configuration. The Execution-owned production factory is `NexusRootRunnerFactory` (see below).
+2. **Production guard (MEDIUM).** The `isinstance` check is replaced by an owner-side registry: `register_production_runner_factory` marks a factory and `create_production_root_execution_port` is the only constructor that mints a port `is_production_root_execution_port` accepts. A directly built or subclassed port is refused by the adapter and `AdasProductionExecution`.
+3. **`execution_id` (LOW).** `TaskResult` and `UnifiedTaskRunner` do not expose the runner's execution id, so it stays derived from the bound `run_id` (`execution_id_for_run`, sha256 of `root-execution:<run_id>`); this is the documented derivation. Adopting the runner id needs an Execution-side change.
+
+### Production composition (no longer refuses every configuration)
+
+`intergrax/runtime/execution/root_execution_production_composition.py`: `build_production_root_execution_port(registry)` registers `NexusRootRunnerFactory` with `register_production_runner_factory` and mints the port with `create_production_root_execution_port`. Per run the factory builds one `NexusLoop` through the owner's single `materialize_host_orchestration_backend` (no second `NexusLoop(...)` construction site; the module is a listed caller in the DUP-X B4 materialization allowlist) under `HarnessRootTaskExecutionPort` and `UnifiedTaskRunner`, with the admitted `RunBudget` and a governance identity derived from the admitted task (tenant, workspace, principal; missing parts fail closed).
+
+| Field | Engine parameter | Applied by |
+|---|---|---|
+| `merge_strategy` | `NexusLoop(merge_strategy=...)` | `FinalResponseComposer` |
+| `max_parallel_nodes` | `NexusLoop(max_parallel_nodes=...)` | `GraphExecutor` parallelism limit |
+
+`supported_configuration_fields` lists exactly these two. The runner's `applied_configuration` is read back from the built engine (composer strategy, graph executor limit), not copied from the request. Any other field is refused before dispatch. Test: `tests/integration/runtime/adaptive/agent_design_search/test_default_production_composition.py` (baseline and candidate end to end through the registered factory, applied fields observable, unsupported field refused).
