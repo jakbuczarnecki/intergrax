@@ -6,10 +6,9 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 import pytest
-
 from intergrax.integrations._shared.conformance import (
     assert_browser_automation,
     assert_graph_store,
@@ -17,21 +16,20 @@ from intergrax.integrations._shared.conformance import (
     assert_notification_channel,
     assert_object_storage,
     assert_observability_backend,
-    assert_relational_store,
     assert_search_provider,
     assert_secrets_store,
     assert_vector_store,
 )
 from intergrax.integrations.contracts.browser_automation import PageContent
-from intergrax.integrations.contracts.document_store import DocumentRecord
 from intergrax.integrations.providers.browser_automation.firecrawl.bundle import create_firecrawl_browser_automation
 from intergrax.integrations.providers.browser_automation.selenium.bundle import create_selenium_browser_automation
 from intergrax.integrations.providers.graph_store.neo4j.bundle import create_neo4j_graph_store
 from intergrax.integrations.providers.message_bus.nats.bundle import create_nats_message_bus
 from intergrax.integrations.providers.message_bus.temporal.bundle import create_temporal_message_bus
-from intergrax.integrations.providers.notification_channel.discord.bundle import create_discord_notification_channel
 from intergrax.integrations.providers.object_storage.filesystem.bundle import create_filesystem_object_storage
-from intergrax.integrations.providers.observability_backend.clickhouse.bundle import create_clickhouse_observability_backend
+from intergrax.integrations.providers.observability_backend.clickhouse.bundle import (
+    create_clickhouse_observability_backend,
+)
 from intergrax.integrations.providers.observability_backend.datadog.bundle import create_datadog_observability_backend
 from intergrax.integrations.providers.observability_backend.langfuse.bundle import create_langfuse_observability_backend
 from intergrax.integrations.providers.search_provider.exa.bundle import create_exa_search_provider
@@ -41,6 +39,7 @@ from intergrax.integrations.providers.vector_store.inmemory.bundle import create
 from intergrax.integrations.registry.bootstrap import register_default_integrations, reset_default_integrations_state
 from intergrax.integrations.registry.catalog import catalog_snapshot, clear_catalog
 from intergrax.queueing.contracts.task_queue import TaskRequest
+from intergrax.rag.vectorstore.contracts.native_vectorstore import VectorStoreScope
 from intergrax.runtime.notifications.models import NotificationMessage
 
 pytestmark = pytest.mark.unit
@@ -61,7 +60,7 @@ class _FakeSearchClient:
 
 
 class _FakeObsClient:
-    def query_instant(self, promql: str, *, eval_time: Optional[float] = None) -> float:
+    def query_instant(self, promql: str, *, eval_time: float | None = None) -> float:
         return 3.0
 
     def query_range(self, promql: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
@@ -75,7 +74,7 @@ class _FakeQueueClient:
     def get_message_status(self, message_id: str) -> str:
         return "pending"
 
-    def get_message_result(self, message_id: str) -> Optional[bytes]:
+    def get_message_result(self, message_id: str) -> bytes | None:
         return None
 
 
@@ -83,7 +82,7 @@ class _FakeVaultClient:
     def __init__(self) -> None:
         self._secrets: dict[str, str] = {}
 
-    def read_secret(self, mount: str, path: str, *, version: Optional[str] = None) -> str:
+    def read_secret(self, mount: str, path: str, *, version: str | None = None) -> str:
         return self._secrets[f"{mount}/{path}"]
 
     def write_secret(self, mount: str, path: str, value: str) -> None:
@@ -97,7 +96,7 @@ class _FakeNeo4jClient:
     def run(self, statement: str, parameters: dict[str, Any]) -> list[dict[str, Any]]:
         return [{"statement": statement, "params": parameters}]
 
-    def get_node(self, node_id: str) -> Optional[dict[str, Any]]:
+    def get_node(self, node_id: str) -> dict[str, Any] | None:
         return {"id": node_id, "labels": ["Agent"], "properties": {"name": "n1"}}
 
 
@@ -138,7 +137,7 @@ def test_tavily_and_exa_search() -> None:
 def test_inmemory_vector_store() -> None:
     store = create_inmemory_vector_store(tenant_id="lab")
     assert_vector_store(store)
-    assert store.count() == 0
+    assert store.count(scope=VectorStoreScope(tenant_id="lab")) == 0
 
 
 def test_vault_secrets_store() -> None:
@@ -164,9 +163,7 @@ def test_observability_http_backends() -> None:
 def test_message_bus_p3(factory: Any) -> None:
     bus = factory(client=_FakeQueueClient())
     assert_message_bus(bus)
-    handle = bus.enqueue(
-        TaskRequest(tenant_id="t1", run_id="r1", task_name="x", payload=b"p", idempotency_key=None)
-    )
+    handle = bus.enqueue(TaskRequest(tenant_id="t1", run_id="r1", task_name="x", payload=b"p", idempotency_key=None))
     assert handle.task_id == "msg-p3"
 
 
@@ -225,7 +222,7 @@ def test_firecrawl_and_selenium() -> None:
 
 def test_sentry_observability() -> None:
     class _FakeSentryClient:
-        def query_instant(self, promql: str, *, eval_time: Optional[float] = None) -> float:
+        def query_instant(self, promql: str, *, eval_time: float | None = None) -> float:
             return 7.0
 
         def query_range(self, promql: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
