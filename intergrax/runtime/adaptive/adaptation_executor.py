@@ -96,7 +96,7 @@ class AdaptationExecutor:
         tenant_id: str,
         task_class: str,
     ) -> ShadowAllocationResult:
-        if not package.passed_all_gates:
+        if not gates_actually_passed(package):
             raise ValueError("Cannot shadow a proposal that failed governance gates")
         draft = package.candidate.profile_draft
         if draft is None:
@@ -132,11 +132,13 @@ class AdaptationExecutor:
         tenant_id: str,
         task_class: str,
         version_id: str,
+        artifact_type: ProfileArtifactType,
     ) -> CanaryPromotionResult:
         record = self._require_scoped_version(
             version_id,
             tenant_id=tenant_id,
             task_class=task_class,
+            artifact_type=artifact_type,
         )
         if record.status != ProfileVersionStatus.SHADOW:
             raise ValueError(f"Canary promotion requires shadow status, got {record.status.value}")

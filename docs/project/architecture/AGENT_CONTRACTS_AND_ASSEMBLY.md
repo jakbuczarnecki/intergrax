@@ -197,6 +197,8 @@ Group contract dimensions - full field list in [§12](#12-agent-contract).
 
 - `allowed_tools`, `required_adapters`
 
+**Tool grants in strict hosts.** A `CapabilityGrant` carries two separate sets: `allowed_capabilities` (agent routing capabilities, plus the tool category checked by the governance pipeline) and `allowed_tool_ids` (exact tool ids). The manifest-derived grant fills `allowed_tool_ids` only from the registered contract's `allowed_tools`, and only when a `ToolProfile` clamped that contract at registration (a skill requirement is not a host grant). A tool call passes the capability check if its capability is granted or its exact `tool_id` is in `allowed_tool_ids`; a denied capability always wins, and there is no category, wildcard or alias expansion. Policy, risk and approval stages still run after the grant check.
+
 ### Execution envelope
 
 - `execution_mode`, `max_steps`, `max_duration`, `max_cost`, `risk_level`, `failure_modes`

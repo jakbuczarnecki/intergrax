@@ -112,6 +112,27 @@ def test_forged_gate_flag_is_refused() -> None:
     _assert_untouched(store, pointers)
 
 
+def test_forged_gate_flag_is_refused_in_shadow() -> None:
+    executor, store, _pointers, _ = _build()
+    forged = _package(envelope_passed=False, passed_all_gates=True)
+    with pytest.raises(ValueError, match="failed governance gates"):
+        executor.shadow(forged, tenant_id=_T, task_class=_TC)
+    assert store.get(_V) is None
+
+
+def test_canary_refuses_artifact_type_mismatch() -> None:
+    executor, store, _pointers, _ = _build()
+    executor.shadow(_package(), tenant_id=_T, task_class=_TC)
+    with pytest.raises(ValueError, match="artifact_type mismatch"):
+        executor.canary(
+            tenant_id=_T,
+            task_class=_TC,
+            version_id=_V,
+            artifact_type=ProfileArtifactType.LLM_ROUTING,
+        )
+    assert store.get(_V).status == ProfileVersionStatus.SHADOW
+
+
 def test_unpassed_gates_refused_without_decision() -> None:
     executor, store, pointers, _ = _build()
     executor.shadow(_package(), tenant_id=_T, task_class=_TC)
