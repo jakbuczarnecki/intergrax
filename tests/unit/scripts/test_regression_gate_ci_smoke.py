@@ -73,3 +73,90 @@ def test_full_gate_uses_xdist_only_in_ci(monkeypatch) -> None:  # noqa: ANN001
     assert "-n" not in local and "gate and not no_ci" in local  # the test budget forbids xdist for local runs
     monkeypatch.setenv("CI", "true")
     assert _gate_command()[_gate_command().index("-n") + 1] == "auto"
+
+
+_BROAD_MARKER = "gate and not no_ci"
+
+
+def _governance_tier_scripts() -> list[tuple[str, str]]:
+    """(script file name, marker env) for each script of the gate-governance-tier job, in order."""
+    from run_regression_gate_ci import _gate_governance_tier_job
+
+    found: list[tuple[str, str]] = []
+    for step in _gate_governance_tier_job().steps:
+        if step.name.startswith("Install"):
+            continue
+        marker = (step.env or {}).get("INTERGRAX_CI_TEST_MARKER", "")
+        for segment in split_command_chain(step.command):
+            script = next(part for part in segment if part.endswith(".py"))
+            found.append((Path(script).name, marker))
+    return found
+
+
+def test_governance_tier_purity_runs_with_ci_smoke_and_others_keep_broad_marker() -> None:
+    scripts = _governance_tier_scripts()
+    purity = [marker for name, marker in scripts if name == "check_ci_gate_test_purity.py"]
+    assert purity == ["ci_smoke"]
+    assert all(marker == _BROAD_MARKER for name, marker in scripts if name != "check_ci_gate_test_purity.py")
+
+
+def test_governance_tier_split_keeps_every_script_in_order() -> None:
+    from run_regression_gate_ci import _gate_governance_tier_job
+
+    names = [name for name, _ in _governance_tier_scripts()]
+    assert len(names) == 23
+    assert names[10:13] == [
+        "check_harness_no_getattr.py",
+        "check_ci_gate_test_purity.py",
+        "check_application_production_gates.py",
+    ]
+    assert names[0] == "check_agents_vendor_imports.py"
+    assert names[-1] == "check_legacy_tool_plan_booleans.py"
+    assert len(set(names)) == 23
+    assert [s.name for s in _gate_governance_tier_job().steps][1:] == [
+        "Tier boundary and registry audits",
+        "CI gate purity audit (ci_smoke scope)",
+        "Registry and docs audits",
+    ]
+
+
+def test_workflow_purity_invocation_carries_the_ci_smoke_marker() -> None:
+    workflow = (_REPO / ".github" / "workflows" / "unit-tests.yml").read_text(encoding="utf-8")
+    lines = [line for line in workflow.splitlines() if "check_ci_gate_test_purity.py" in line]
+    assert len(lines) == 1
+    assert "INTERGRAX_CI_TEST_MARKER=ci_smoke " in lines[0]
+    # the job-level marker for the other scripts is unchanged
+    assert f'INTERGRAX_CI_TEST_MARKER: "{_BROAD_MARKER}"' in workflow
+
+
+_LEFT_SMOKE_MODULES = (
+    "tests/unit/contracts/capability_catalog/test_capability_catalog_architecture_gates.py",
+    "tests/unit/contracts/test_contracts_import_boundary.py",
+    "tests/unit/contracts/test_runtime_event_contract_boundary.py",
+    "tests/unit/runtime/architecture/test_diag_foundation_5_destructive_proof.py",
+)
+
+
+def _collect(marker: str) -> tuple[int, str]:
+    import subprocess
+
+    completed = subprocess.run(
+        [sys.executable, "-m", "pytest", *_LEFT_SMOKE_MODULES, "-m", marker, "--collect-only", "-q"],
+        cwd=_REPO,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    return completed.returncode, completed.stdout.replace("\\", "/")
+
+
+def test_modules_left_out_of_smoke_are_not_ci_smoke_but_stay_in_the_full_gate() -> None:
+    # Real marker logic of tests/unit/conftest.py (collection hook), not a copy of it.
+    code, out = _collect("ci_smoke")
+    assert code == 5, out  # nothing selected
+    assert not any(module in out for module in _LEFT_SMOKE_MODULES)
+
+    code, out = _collect(_BROAD_MARKER)
+    assert code == 0, out
+    for module in _LEFT_SMOKE_MODULES:
+        assert f"{module}::" in out, module
