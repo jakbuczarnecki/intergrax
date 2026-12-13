@@ -8,7 +8,6 @@ from __future__ import annotations
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-
 from intergrax.integrations._shared.conformance import assert_notification_channel
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.providers.notification_channel.webhook.bundle import (
@@ -56,7 +55,7 @@ def test_create_webhook_integration_bundle(mock_notification: MagicMock) -> None
 def test_create_webhook_notification_channel_injects_adapter(mock_notification: MagicMock) -> None:
     channel = create_webhook_notification_channel(notification_adapter=mock_notification)
 
-    assert channel is mock_notification
+    assert channel.client is mock_notification
 
 
 def test_register_and_resolve_via_profile(mock_notification: MagicMock) -> None:
@@ -70,7 +69,7 @@ def test_register_and_resolve_via_profile(mock_notification: MagicMock) -> None:
     )
 
     assert_notification_channel(channel)
-    assert channel is mock_notification
+    assert channel.client is mock_notification
 
 
 def test_register_default_integrations_includes_webhook(mock_notification: MagicMock) -> None:
@@ -83,7 +82,7 @@ def test_register_default_integrations_includes_webhook(mock_notification: Magic
         config={"notification_adapter": mock_notification},
     )
 
-    assert channel is mock_notification
+    assert channel.client is mock_notification
 
 
 def test_runtime_notification_factory_delegates_webhook_to_integration(

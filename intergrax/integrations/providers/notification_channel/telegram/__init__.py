@@ -9,6 +9,7 @@ __all__ = [
     "TelegramNotificationChannelIntegrationConfig",
     "TelegramNotificationChannelClient",
     "create_telegram_catalog_factory",
+    "create_telegram_notification_channel",
     "create_telegram_notification_channel_integration",
     "register_telegram_integration",
 ]
@@ -16,6 +17,7 @@ __all__ = [
 _BUNDLE_EXPORTS = frozenset(
     {
         "create_telegram_catalog_factory",
+        "create_telegram_notification_channel",
         "create_telegram_notification_channel_integration",
     }
 )
@@ -39,9 +41,12 @@ _CONTRACT_INTEGRATION_EXPORTS = frozenset(
     }
 )
 
+
 def __getattr__(name: str):
     if name == "register_telegram_integration":
-        from intergrax.integrations.providers.notification_channel.telegram.register import register_telegram_integration
+        from intergrax.integrations.providers.notification_channel.telegram.register import (
+            register_telegram_integration,
+        )
 
         return register_telegram_integration
     if name in _BUNDLE_EXPORTS:

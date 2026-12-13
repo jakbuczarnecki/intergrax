@@ -5,10 +5,9 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 import pytest
-
 from intergrax.integrations._shared.conformance import (
     assert_billing_meter_backend,
     assert_ci_cd_backend,
@@ -26,11 +25,11 @@ from intergrax.integrations._shared.conformance import (
     assert_workflow_orchestrator_backend,
 )
 from intergrax.integrations.contracts.base import HealthStatus, IntegrationCategory, IntegrationStatus
+from intergrax.integrations.registry import presets
 from intergrax.integrations.registry.bootstrap import register_default_integrations, reset_default_integrations_state
 from intergrax.integrations.registry.catalog import catalog_snapshot, clear_catalog
 from intergrax.integrations.registry.harness_lab_health import health_check_harness_m6_p6_probes
 from intergrax.integrations.registry.harness_lab_stack import HARNESS_M6_P6_PROBE_SLUGS
-from intergrax.integrations.registry import presets
 from intergrax.integrations.registry.profile import IntegrationProfile
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
@@ -69,6 +68,9 @@ M6_P6_SLUGS = (
     "salesforce",
     "hubspot",
 )
+
+# BETA is a qualification statement fixed in d2172ada2 (align stable vector backend lifecycle).
+_BETA_SLUGS = frozenset({"typesense"})
 
 
 @pytest.fixture(autouse=True)
@@ -150,7 +152,7 @@ class _FakeSpeechClient:
 
 
 class _FakeObsClient:
-    def query_instant(self, promql: str, *, eval_time: Optional[float] = None) -> float:
+    def query_instant(self, promql: str, *, eval_time: float | None = None) -> float:
         del promql, eval_time
         return 1.0
 
@@ -246,7 +248,7 @@ class _FakeCrmClient:
 
 
 class _FakeSecretsClient:
-    def read_secret(self, path: str, *, version: Optional[str] = None) -> str:
+    def read_secret(self, path: str, *, version: str | None = None) -> str:
         del version
         return f"secret:{path}"
 
@@ -264,13 +266,13 @@ class _FakeSecretsClient:
 def test_m6_p6_registered_stable(slug: str) -> None:
     register_default_integrations()
     meta = catalog_snapshot()[slug]
-    assert meta.status is IntegrationStatus.STABLE
+    assert meta.status is (IntegrationStatus.BETA if slug in _BETA_SLUGS else IntegrationStatus.STABLE)
 
 
 def test_p7_security_scanners() -> None:
-    from intergrax.integrations.providers.security_scanner.trivy.bundle import create_trivy_security_scanner
-    from intergrax.integrations.providers.security_scanner.snyk.bundle import create_snyk_security_scanner
     from intergrax.integrations.providers.security_scanner.semgrep.bundle import create_semgrep_security_scanner
+    from intergrax.integrations.providers.security_scanner.snyk.bundle import create_snyk_security_scanner
+    from intergrax.integrations.providers.security_scanner.trivy.bundle import create_trivy_security_scanner
 
     for factory in (create_trivy_security_scanner, create_snyk_security_scanner, create_semgrep_security_scanner):
         backend = factory(client=_FakeScannerClient())
@@ -281,8 +283,8 @@ def test_p7_security_scanners() -> None:
 
 
 def test_p7_sandbox_and_identity() -> None:
-    from intergrax.integrations.providers.sandbox_host.e2b.bundle import create_e2b_sandbox_host
     from intergrax.integrations.providers.identity_provider.auth0.bundle import create_auth0_identity_provider
+    from intergrax.integrations.providers.sandbox_host.e2b.bundle import create_e2b_sandbox_host
 
     sandbox = create_e2b_sandbox_host(client=_FakeSandboxClient())
     assert_sandbox_host_backend(sandbox)
@@ -309,10 +311,14 @@ def test_p7_gitops_ci_and_speech() -> None:
 
 
 def test_p7_observability_issue_flag_workflow() -> None:
-    from intergrax.integrations.providers.observability_backend.newrelic.bundle import create_newrelic_observability_backend
-    from intergrax.integrations.providers.issue_tracker.zendesk.bundle import create_zendesk_issue_tracker
     from intergrax.integrations.providers.feature_flag.statsig.bundle import create_statsig_feature_flag
-    from intergrax.integrations.providers.workflow_orchestrator.prefect.bundle import create_prefect_workflow_orchestrator
+    from intergrax.integrations.providers.issue_tracker.zendesk.bundle import create_zendesk_issue_tracker
+    from intergrax.integrations.providers.observability_backend.newrelic.bundle import (
+        create_newrelic_observability_backend,
+    )
+    from intergrax.integrations.providers.workflow_orchestrator.prefect.bundle import (
+        create_prefect_workflow_orchestrator,
+    )
 
     obs = create_newrelic_observability_backend(client=_FakeObsClient())
     assert_observability_backend(obs)
@@ -328,11 +334,11 @@ def test_p7_observability_issue_flag_workflow() -> None:
 
 
 def test_p7_vision_ml_billing_crm_secrets() -> None:
-    from intergrax.integrations.providers.vision_serving.triton.bundle import create_triton_vision_serving
-    from intergrax.integrations.providers.ml_inference_host.replicate.bundle import create_replicate_ml_inference_host
     from intergrax.integrations.providers.billing_meter.stripe.bundle import create_stripe_billing_meter
     from intergrax.integrations.providers.crm.salesforce.bundle import create_salesforce_crm
+    from intergrax.integrations.providers.ml_inference_host.replicate.bundle import create_replicate_ml_inference_host
     from intergrax.integrations.providers.secrets_store.infisical.bundle import create_infisical_secrets_store
+    from intergrax.integrations.providers.vision_serving.triton.bundle import create_triton_vision_serving
 
     vision = create_triton_vision_serving(client=_FakeVisionClient())
     assert_vision_serving_backend(vision)

@@ -4,14 +4,23 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import asyncio
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from typing import TypeVar
 
 from intergrax.contracts.collaborative_work import (
     CollaborativeWorkEnforcementRequest,
     MembershipResolutionMode,
 )
-from intergrax.contracts.execution_identity import mint_attempt_id, mint_execution_id, mint_task_id
+from intergrax.contracts.execution_identity import (
+    bind_active_execution_identity,
+    mint_attempt_id,
+    mint_execution_id,
+    mint_run_id,
+    mint_task_id,
+    reset_active_execution_identity,
+)
 from intergrax.contracts.meaningful_side_effect import (
     MeaningfulSideEffectKind,
     MeaningfulSideEffectRequest,
@@ -20,9 +29,9 @@ from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.runtime.policy.meaningful_side_effect_authorization import (
     MeaningfulSideEffectAuthorizationResult,
 )
+from intergrax.runtime.task.active_task_registry import ActiveTaskRegistry
 from intergrax.runtime.task.task import Task
 from intergrax.runtime.task.task_lifecycle import TaskLifecycle
-
 from tests.e2e.collaborative_work.harness.composition import MultiplayerE2EContext
 from tests.e2e.collaborative_work.harness.constants import (
     OPERATION_MUTATE,
@@ -72,12 +81,13 @@ def build_enforcement_request(
     delegator_principal_id: str | None = None,
     resource_scope: str = RESOURCE_A,
     task_id: str | None = None,
-    run_id: str = "run-e2e-1",
+    run_id: str | None = None,
     side_effect_scope_id: str = SIDE_EFFECT_SCOPE_1,
     side_effect_scope_digest: str | None = SIDE_EFFECT_DIGEST_1,
     side_effect_resource: str | None = None,
 ) -> CollaborativeWorkEnforcementRequest:
     resolved_task_id = task_id or mint_task_id()
+    resolved_run_id = run_id or mint_run_id()
     resolved_attempt_id = mint_attempt_id()
     resolved_execution_id = mint_execution_id()
     return CollaborativeWorkEnforcementRequest(
@@ -94,7 +104,7 @@ def build_enforcement_request(
             side_effect_scope_id=side_effect_scope_id,
             side_effect_scope_digest=side_effect_scope_digest,
             task_id=resolved_task_id,
-            run_id=run_id,
+            run_id=resolved_run_id,
             attempt_id=resolved_attempt_id,
             execution_id=resolved_execution_id,
             principal_id=acting_principal_id,
@@ -102,6 +112,40 @@ def build_enforcement_request(
             resource=side_effect_resource if side_effect_resource is not None else resource_scope,
         ),
     )
+
+
+@contextmanager
+def bound_canonical_execution(
+    request: CollaborativeWorkEnforcementRequest,
+    task: Task | None,
+) -> Iterator[None]:
+    """Bind the request's four canonical IDs as the active execution (GR-3 inner guard).
+
+    The default inner guard fails closed unless the side effect carries the IDs of the
+    active execution and the run is registered to its task in the in-flight task registry.
+    The request IDs are bound as-is; the guard comparison itself is not weakened.
+    """
+    side_effect = request.meaningful_side_effect_request
+    assert side_effect is not None
+    registered_task = task or Task(
+        tenant_id=request.tenant_id,
+        user_id=request.acting_principal_id,
+        message="e2e-bound-execution",
+        task_id=side_effect.task_id,
+    )
+    ActiveTaskRegistry.clear_for_tests()
+    asyncio.run(ActiveTaskRegistry.register(registered_task, side_effect.run_id))
+    token = bind_active_execution_identity(
+        run_id=side_effect.run_id,
+        attempt_id=side_effect.attempt_id,
+        execution_id=side_effect.execution_id,
+        task_id=side_effect.task_id,
+    )
+    try:
+        yield
+    finally:
+        reset_active_execution_identity(token)
+        ActiveTaskRegistry.clear_for_tests()
 
 
 def run_multiplayer_e2e_scenario(
@@ -119,13 +163,14 @@ def run_multiplayer_e2e_scenario(
     def execute() -> str:
         return probe.execute(side_effect)
 
-    return context.boundary.authorize_and_execute(
-        request,
-        execute,
-        task=task,
-        lifecycle=lifecycle,
-        on_authorization=on_authorization,
-    )
+    with bound_canonical_execution(request, task):
+        return context.boundary.authorize_and_execute(
+            request,
+            execute,
+            task=task,
+            lifecycle=lifecycle,
+            on_authorization=on_authorization,
+        )
 
 
 def assert_authorization_denied(result: object, probe: SideEffectProbe) -> None:

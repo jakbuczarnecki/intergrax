@@ -27,6 +27,19 @@ def _known(value: float | None) -> bool:
     return value is not None and math.isfinite(value) and value >= 0
 
 
+def _token_count(value: object) -> int | None:
+    """The token count as an int, or None when it is not a finite, non-negative whole number."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, float):
+        if not math.isfinite(value) or value != int(value):
+            return None
+        value = int(value)
+    if isinstance(value, int) and value >= 0:
+        return value
+    return None
+
+
 REPORTED_PRICE_REF = "execution-reported"
 
 
@@ -114,8 +127,18 @@ class ModelUsage:
     provider: str = ""
 
     def __post_init__(self) -> None:
-        if not self.model_id.strip() or self.input_tokens < 0 or self.output_tokens < 0:
-            raise ValueError("model_id and non-negative token counts are required")
+        self.validate()
+
+    def validate(self) -> None:
+        """Refuse an unusable usage; integral finite floats are normalised to int, nothing is truncated."""
+        if not isinstance(self.model_id, str) or not self.model_id.strip():
+            raise AggregateAccountingError("model_id and non-negative integral token counts are required")
+        for name in ("input_tokens", "output_tokens"):
+            value = _token_count(getattr(self, name))
+            if value is None:
+                raise AggregateAccountingError("model_id and non-negative integral token counts are required")
+            if value is not getattr(self, name):
+                object.__setattr__(self, name, value)
 
     @property
     def tokens(self) -> int:
@@ -309,6 +332,14 @@ class _ScopeBook:
         self.records: list[ConsumptionRecord] = []
 
 
+def _validate_usages(usages: tuple[ModelUsage, ...] | None) -> None:
+    """Refuse the whole batch before anything is appended or changed."""
+    for usage in usages or ():
+        if not isinstance(usage, ModelUsage):
+            raise AggregateAccountingError("usages must be model usages")
+        usage.validate()
+
+
 def _check_measurement(wall_seconds: float | None, parallel_work: int | None) -> bool:
     """True when both measurements were taken; ``None`` is not measured. An invalid value is an error."""
     if wall_seconds is not None and not _known(wall_seconds):
@@ -441,7 +472,7 @@ class ExecutionAggregateAccounting:
             book = self._books.get(scope)
             if book is None:
                 raise AggregateAccountingRefused(AccountingRefusal.UNAVAILABLE)
-            if execution_id in book.reservations:
+            if execution_id in book.reservations or any(r.record_id == execution_id for r in book.records):
                 raise AggregateAccountingError("execution is already accounted")
             used = self._usage(book)
             # An arm whose consumption is not reconciled to a known amount blocks admission.
@@ -518,6 +549,7 @@ class ExecutionAggregateAccounting:
         ``reconcile_from_execution``.
         """
         measured = _check_measurement(wall_seconds, parallel_work)
+        _validate_usages(usages)
         with self._lock:
             self._open_reservation(scope, execution_id)
             if usages is None or not measured:
@@ -562,6 +594,10 @@ class ExecutionAggregateAccounting:
         if not execution_id.strip():
             raise AggregateAccountingError("execution_id is required")
         usages = self._execution_records.usages_for_execution(execution_id)
+        try:
+            _validate_usages(usages)
+        except AggregateAccountingError:
+            usages = None  # invalid canonical usage cannot be priced: the arm stays unknown, never zero
         with self._lock:
             self._open_reservation(scope, reservation_id)
             if (
@@ -642,6 +678,7 @@ class ExecutionAggregateAccounting:
             or (wall_seconds is not None and not _known(wall_seconds))
         ):
             raise AggregateAccountingError("a model call needs an id and a non-arm kind")
+        _validate_usages(usages)
         with self._lock:
             book = self._books.get(scope)
             if book is None:

@@ -1981,6 +1981,17 @@ class RuntimeToolInvoker:
         ):
             ext_op.mark_failed()
 
+    def _discard_inflight_attempt(self, future: ConcurrentFuture[BaseModel]) -> None:
+        """Done-callback: drop a settled attempt from the in-flight set under its lock.
+
+        Deadlock-free: the lock is only ever held around non-blocking code (set operations,
+        ``pool.submit``, ``pool.shutdown(wait=False)``), none of which runs a future's done
+        callbacks. ``add_done_callback`` and ``cancel`` (which may run this callback inline) are
+        called outside the lock.
+        """
+        with self._inflight_lock:
+            self._inflight_attempts.discard(future)
+
     def _submit_physical_attempt(
         self,
         request: ToolExecutionRequest[BaseModel],
@@ -2006,7 +2017,7 @@ class RuntimeToolInvoker:
                     "tool invoker is closed or retired; attempt refused before submit",
                 ) from exc
             self._inflight_attempts.add(future)
-        future.add_done_callback(self._inflight_attempts.discard)
+        future.add_done_callback(self._discard_inflight_attempt)
         return future
 
     def _execute_once(

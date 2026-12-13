@@ -11,7 +11,6 @@ from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
-
 from intergrax.integrations.providers.layout import SLUG_CATEGORY
 
 pytestmark = pytest.mark.unit
@@ -35,11 +34,19 @@ VECTOR_STORE_BRIDGE_SLUGS: frozenset[str] = frozenset(
     }
 )
 
+# Categories added after the client-injected provider wave. Verified in code: their integration
+# classes expose no from_client/from_runtime/from_store entrypoint; the typed guardrail and conversation
+# integrations are built through from_backend (a typed backend, not the wave's injected client) and
+# embedding providers are config-only. They follow their own category contract, so the client-injected
+# wave guards in this file do not apply; test_runtime_owned_categories_expose_no_wave_entrypoints fails
+# if one of them grows a wave entrypoint, so this exclusion cannot mask a provider that fits the wave.
+RUNTIME_OWNED_CATEGORIES: frozenset[str] = frozenset({"embedding_provider", "llm_guardrail", "conversation_channel"})
+
 INLINE_WAVE_SLUGS: tuple[str, ...] = tuple(
     sorted(
         slug
         for slug, category in SLUG_CATEGORY.items()
-        if category not in {"observability_backend"}
+        if category not in {"observability_backend"} | RUNTIME_OWNED_CATEGORIES
         and slug not in VECTOR_STORE_BRIDGE_SLUGS
         and (_PROVIDERS_ROOT / category / slug / "integration.py").is_file()
     )
@@ -71,6 +78,7 @@ _CLASS_NAME_OVERRIDES: dict[str, str] = {
     "n8n": "N8n",
     "okta": "Okta",
     "auth0": "Auth0",
+    "openai": "OpenAI",
 }
 
 

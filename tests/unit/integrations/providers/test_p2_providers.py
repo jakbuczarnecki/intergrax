@@ -5,10 +5,9 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 import pytest
-
 from intergrax.integrations._shared.conformance import (
     assert_browser_automation,
     assert_collaboration_suite,
@@ -26,27 +25,31 @@ from intergrax.integrations._shared.conformance import (
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.contracts.browser_automation import PageContent
 from intergrax.integrations.contracts.document_store import DocumentRecord
-from intergrax.integrations.providers.object_storage.azure_blob.bundle import create_azure_blob_object_storage
-from intergrax.integrations.providers.search_provider.brave.bundle import create_brave_search_provider
-from intergrax.integrations.providers.relational_store.cloud_sql.bundle import create_cloud_sql_relational_store
-from intergrax.integrations.providers.document_store.dynamodb.bundle import create_dynamodb_document_store
-from intergrax.integrations.providers.key_value_cache.elasticache.bundle import create_elasticache_key_value_cache
-from intergrax.integrations.providers.notification_channel.email_smtp.bundle import create_email_smtp_notification_channel
-from intergrax.integrations.providers.object_storage.gcs.bundle import create_gcs_object_storage
-from intergrax.integrations.providers.issue_tracker.github.bundle import create_github_issue_tracker
-from intergrax.integrations.providers.collaboration_suite.google_workspace.bundle import create_google_workspace_collaboration_suite
-from intergrax.integrations.providers.issue_tracker.linear.bundle import create_linear_issue_tracker
-from intergrax.integrations.providers.key_value_cache.memcached.bundle import create_memcached_key_value_cache
-from intergrax.integrations.providers.relational_store.mssql.bundle import create_mssql_relational_store
-from intergrax.integrations.providers.wiki_knowledge.notion.bundle import create_notion_wiki_knowledge
-from intergrax.integrations.providers.relational_store.oracle.bundle import create_oracle_relational_store
-from intergrax.integrations.providers.observability_backend.otel.bundle import create_otel_observability_backend
 from intergrax.integrations.providers.browser_automation.playwright.bundle import create_playwright_browser_automation
+from intergrax.integrations.providers.collaboration_suite.google_workspace.bundle import (
+    create_google_workspace_collaboration_suite,
+)
+from intergrax.integrations.providers.document_store.dynamodb.bundle import create_dynamodb_document_store
+from intergrax.integrations.providers.issue_tracker.github.bundle import create_github_issue_tracker
+from intergrax.integrations.providers.issue_tracker.linear.bundle import create_linear_issue_tracker
+from intergrax.integrations.providers.key_value_cache.elasticache.bundle import create_elasticache_key_value_cache
+from intergrax.integrations.providers.key_value_cache.memcached.bundle import create_memcached_key_value_cache
 from intergrax.integrations.providers.message_bus.pubsub.bundle import create_pubsub_message_bus
-from intergrax.integrations.providers.search_provider.serpapi.bundle import create_serpapi_search_provider
 from intergrax.integrations.providers.message_bus.service_bus.bundle import create_service_bus_message_bus
-from intergrax.integrations.providers.wiki_knowledge.sharepoint.bundle import create_sharepoint_wiki_knowledge
 from intergrax.integrations.providers.message_bus.sqs.bundle import create_sqs_message_bus
+from intergrax.integrations.providers.notification_channel.email_smtp.bundle import (
+    create_email_smtp_notification_channel,
+)
+from intergrax.integrations.providers.object_storage.azure_blob.bundle import create_azure_blob_object_storage
+from intergrax.integrations.providers.object_storage.gcs.bundle import create_gcs_object_storage
+from intergrax.integrations.providers.observability_backend.otel.bundle import create_otel_observability_backend
+from intergrax.integrations.providers.relational_store.cloud_sql.bundle import create_cloud_sql_relational_store
+from intergrax.integrations.providers.relational_store.mssql.bundle import create_mssql_relational_store
+from intergrax.integrations.providers.relational_store.oracle.bundle import create_oracle_relational_store
+from intergrax.integrations.providers.search_provider.brave.bundle import create_brave_search_provider
+from intergrax.integrations.providers.search_provider.serpapi.bundle import create_serpapi_search_provider
+from intergrax.integrations.providers.wiki_knowledge.notion.bundle import create_notion_wiki_knowledge
+from intergrax.integrations.providers.wiki_knowledge.sharepoint.bundle import create_sharepoint_wiki_knowledge
 from intergrax.integrations.registry.bootstrap import register_default_integrations, reset_default_integrations_state
 from intergrax.integrations.registry.catalog import catalog_snapshot, clear_catalog
 from intergrax.integrations.registry.factory import resolve
@@ -77,7 +80,9 @@ class _FakeBlobContainer:
         class _Blob:
             def __init__(self, data: bytes) -> None:
                 self._data = data
-                self.properties = type("P", (), {"content_settings": type("C", (), {"content_type": "text/plain"})(), "metadata": {}})()
+                self.properties = type(
+                    "P", (), {"content_settings": type("C", (), {"content_type": "text/plain"})(), "metadata": {}}
+                )()  # noqa: E501
 
             def readall(self) -> bytes:
                 return self._data
@@ -118,7 +123,7 @@ class _FakeDynamoTable:
     def __init__(self) -> None:
         self._items: dict[tuple[str, str], dict[str, Any]] = {}
 
-    def get_item(self, partition_key: str, row_key: str) -> Optional[dict[str, Any]]:
+    def get_item(self, partition_key: str, row_key: str) -> dict[str, Any] | None:
         return self._items.get((partition_key, row_key))
 
     def put_item(self, item: dict[str, Any]) -> None:
@@ -127,7 +132,7 @@ class _FakeDynamoTable:
     def delete_item(self, partition_key: str, row_key: str) -> None:
         self._items.pop((partition_key, row_key), None)
 
-    def query(self, partition_key: str, *, limit: int, row_key_prefix: Optional[str]) -> list[dict[str, Any]]:
+    def query(self, partition_key: str, *, limit: int, row_key_prefix: str | None) -> list[dict[str, Any]]:
         rows = [v for (pk, _), v in self._items.items() if pk == partition_key]
         if row_key_prefix:
             rows = [r for r in rows if str(r.get("row_key", "")).startswith(row_key_prefix)]
@@ -141,7 +146,7 @@ class _FakeQueueClient:
     def get_message_status(self, message_id: str) -> str:
         return "pending"
 
-    def get_message_result(self, message_id: str) -> Optional[bytes]:
+    def get_message_result(self, message_id: str) -> bytes | None:
         return None
 
 
@@ -149,16 +154,16 @@ class _FakeMemcached:
     def __init__(self) -> None:
         self._data: dict[str, bytes] = {}
 
-    def get(self, key: str) -> Optional[bytes]:
+    def get(self, key: str) -> bytes | None:
         return self._data.get(key)
 
-    def set(self, key: str, value: bytes, *, ttl_seconds: Optional[int] = None) -> None:
+    def set(self, key: str, value: bytes, *, ttl_seconds: int | None = None) -> None:
         self._data[key] = value
 
     def delete(self, key: str) -> None:
         self._data.pop(key, None)
 
-    def set_if_absent(self, key: str, value: bytes, *, ttl_seconds: Optional[int] = None) -> bool:
+    def set_if_absent(self, key: str, value: bytes, *, ttl_seconds: int | None = None) -> bool:
         if key in self._data:
             return False
         self._data[key] = value
@@ -233,7 +238,7 @@ class _FakeSerpClient:
 
 class _FakeBrowser:
     def new_page(self) -> Any:
-        browser = self
+        browser = self  # noqa: F841
 
         class _Page:
             def goto(self, url: str, *, wait_until: str, timeout: int) -> Any:
@@ -274,7 +279,9 @@ def test_gcs_object_storage() -> None:
 
 def test_dynamodb_document_store() -> None:
     table = _FakeDynamoTable()
-    store = create_dynamodb_document_store(table=table)
+    integration = create_dynamodb_document_store(table=table)
+    store = integration.as_document_store()
+    assert integration.as_document_store() is store
     assert_document_store(store)
     store.put(DocumentRecord(partition_key="p1", row_key="r1", data={"x": 1}))
     doc = store.get("p1", "r1")
@@ -292,9 +299,7 @@ def test_dynamodb_document_store() -> None:
 def test_cloud_message_bus(factory: Any) -> None:
     bus = factory(client=_FakeQueueClient())
     assert_message_bus(bus)
-    handle = bus.enqueue(
-        TaskRequest(tenant_id="t1", run_id="r1", task_name="x", payload=b"p", idempotency_key=None)
-    )
+    handle = bus.enqueue(TaskRequest(tenant_id="t1", run_id="r1", task_name="x", payload=b"p", idempotency_key=None))
     assert handle.task_id == "msg-1"
 
 
@@ -349,7 +354,7 @@ async def test_email_smtp_notification() -> None:
 
 def test_otel_observability() -> None:
     class _Exporter:
-        def query_instant(self, promql: str, *, eval_time: Optional[float] = None) -> float:
+        def query_instant(self, promql: str, *, eval_time: float | None = None) -> float:
             return 42.0
 
         def query_range(self, promql: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
@@ -386,7 +391,9 @@ def test_wiki_knowledge(factory: Any) -> None:
 def test_google_workspace() -> None:
     suite = create_google_workspace_collaboration_suite(client=_FakeGoogleClient())
     assert_collaboration_suite(suite)
-    assert suite.get_user("u1").email == "u@example.com"
+    client = suite.client
+    assert client is not None
+    assert client.get_user("u1").email == "u@example.com"
 
 
 def test_search_providers() -> None:

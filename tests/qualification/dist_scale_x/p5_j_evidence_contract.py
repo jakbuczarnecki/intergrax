@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import ast
 import subprocess
 from pathlib import Path
 
@@ -37,41 +38,70 @@ J_REUSE_EVIDENCE: dict[str, tuple[str, str]] = {
 }
 
 
-def history_available(sha: str) -> bool:
+def history_available(sha: str, repo_root: Path = _REPO_ROOT) -> bool:
     """False in a shallow or partial clone that does not hold the cited commit."""
     probe = subprocess.run(
         ["git", "cat-file", "-e", f"{sha}^{{commit}}"],
-        cwd=_REPO_ROOT,
+        cwd=repo_root,
         capture_output=True,
         check=False,
     )
     return probe.returncode == 0
 
 
-def reuse_evidence_violations(sha: str, anchor: str) -> tuple[str, ...]:
-    """The cited test must exist at the cited SHA, and that SHA must be in this history."""
-    module, _, test_name = anchor.partition("::")
-    path = f"tests/qualification/dist_scale_x/{module}.py"
-    ancestor = subprocess.run(
-        ["git", "merge-base", "--is-ancestor", sha, "HEAD"],
-        cwd=_REPO_ROOT,
-        capture_output=True,
-        check=False,
+def _defines_function(source: str, name: str) -> bool:
+    """True when ``source`` defines a function, async function or method called ``name``.
+
+    A comment, a string or a call that merely contains the name does not count.
+    """
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return False
+    return any(
+        isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef) and node.name == name for node in ast.walk(tree)
     )
-    if ancestor.returncode != 0:
-        return (f"{sha} is not an ancestor of HEAD",)
-    source = subprocess.run(
-        ["git", "show", f"{sha}:{path}"],
-        cwd=_REPO_ROOT,
+
+
+def _show(revision: str, path: str, repo_root: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["git", "show", f"{revision}:{path}"],
+        cwd=repo_root,
         capture_output=True,
         text=True,
         encoding="utf-8",
         check=False,
     )
-    if source.returncode != 0:
+
+
+def reuse_evidence_violations(sha: str, anchor: str, repo_root: Path = _REPO_ROOT) -> tuple[str, ...]:
+    """The cited test must exist at the cited SHA and at HEAD, and that SHA must be in this history.
+
+    Limit: this proves that the cited SHA is an ancestor of HEAD, and that a function definition of
+    that name exists at the SHA and at HEAD. It does not prove that the test body is unchanged
+    since the SHA: a test whose file changed afterwards is still accepted here, so the entry must
+    not be read as "the evidence is the same code that runs today".
+    """
+    module, _, test_name = anchor.partition("::")
+    path = f"tests/qualification/dist_scale_x/{module}.py"
+    ancestor = subprocess.run(
+        ["git", "merge-base", "--is-ancestor", sha, "HEAD"],
+        cwd=repo_root,
+        capture_output=True,
+        check=False,
+    )
+    if ancestor.returncode != 0:
+        return (f"{sha} is not an ancestor of HEAD",)
+    at_sha = _show(sha, path, repo_root)
+    if at_sha.returncode != 0:
         return (f"{path} missing at {sha}",)
-    if f"def {test_name}(" not in source.stdout:
+    if not _defines_function(at_sha.stdout, test_name):
         return (f"{test_name} missing in {path} at {sha}",)
+    at_head = _show("HEAD", path, repo_root)
+    if at_head.returncode != 0:
+        return (f"{path} missing at HEAD",)
+    if not _defines_function(at_head.stdout, test_name):
+        return (f"{test_name} missing in {path} at HEAD",)
     return ()
 
 

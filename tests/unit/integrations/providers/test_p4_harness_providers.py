@@ -5,10 +5,9 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 import pytest
-
 from intergrax.integrations._shared.conformance import (
     assert_issue_tracker,
     assert_notification_channel,
@@ -16,11 +15,6 @@ from intergrax.integrations._shared.conformance import (
     assert_vector_store,
 )
 from intergrax.integrations.contracts.observability_backend import TraceQueryResult, TraceRecord
-from intergrax.integrations.providers.issue_tracker.gitlab.bundle import create_gitlab_issue_tracker
-from intergrax.integrations.providers.notification_channel.opsgenie.bundle import create_opsgenie_notification_channel
-from intergrax.integrations.providers.notification_channel.pagerduty.bundle import create_pagerduty_notification_channel
-from intergrax.integrations.providers.observability_backend.langsmith.bundle import create_langsmith_observability_backend
-from intergrax.integrations.providers.observability_backend.opensearch.bundle import create_opensearch_observability_backend
 from intergrax.integrations.providers.vector_store.vespa.bundle import create_vespa_vector_store
 from intergrax.integrations.registry.bootstrap import register_default_integrations, reset_default_integrations_state
 from intergrax.integrations.registry.catalog import catalog_snapshot, clear_catalog
@@ -39,7 +33,7 @@ def _clean_catalog() -> None:
 
 
 class _FakeObsClient:
-    def query_instant(self, promql: str, *, eval_time: Optional[float] = None) -> Any:
+    def query_instant(self, promql: str, *, eval_time: float | None = None) -> Any:
         from intergrax.integrations.contracts.observability_backend import MetricPoint, MetricQueryResult, MetricSeries
 
         return MetricQueryResult(
@@ -50,7 +44,7 @@ class _FakeObsClient:
     def query_range(self, promql: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
         return [{"timestamp": start, "value": 5.0}]
 
-    def query_traces(self, *, limit: int = 20, name: Optional[str] = None) -> TraceQueryResult:
+    def query_traces(self, *, limit: int = 20, name: str | None = None) -> TraceQueryResult:
         return TraceQueryResult(traces=[TraceRecord(trace_id="t1", name=name or "run", timestamp="2026-01-01")])
 
 
@@ -73,7 +67,7 @@ class _FakeGitlabClient:
             total=1,
         )
 
-    def create_issue(self, *, title: str, description: str = "", labels: Optional[list[str]] = None) -> Any:
+    def create_issue(self, *, title: str, description: str = "", labels: list[str] | None = None) -> Any:
         from intergrax.integrations.contracts.issue_tracker import IssueRecord
 
         return IssueRecord(key="99", summary=title, description=description, status="open", url="https://gitlab/99")
@@ -133,8 +127,10 @@ def test_vespa_vector_store() -> None:
     mock_http = MagicMock()
     mock_http.post.return_value.raise_for_status = MagicMock()
     mock_http.post.return_value.json.return_value = {"id": "doc-1"}
-    client = VespaRestClient(VespaIntegrationConfig(collection="coll", tenant_id="lab"), http_client=mock_http)
-    store = create_vespa_vector_store(client=client)
+    client = VespaRestClient(
+        VespaIntegrationConfig(base_url="http://vespa.test", collection="coll", tenant_id="lab"), http_client=mock_http
+    )  # noqa: E501
+    store = create_vespa_vector_store(client=client, base_url="http://vespa.test", tenant_id="lab")
     assert_vector_store(store)
 
 
