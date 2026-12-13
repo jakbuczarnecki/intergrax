@@ -18,32 +18,42 @@ from tests.qualification.roadmap_replay_x._prod_delta_disposition import ProdDel
 _PATH = "intergrax/runtime/mod.py"
 
 # ECS-S2-01-RP6 rowed every path that was pending here at its fixed base 20d1d3815909, including the paths of other
-# campaigns. The pending sets below hold only the paths that changed on development AFTER that base. Owner of all of
-# them: ECS-S2-01-RP7. Derived from the gate functions at the merged HEAD, not copied.
+# campaigns. The pending sets below hold only the paths that changed on development AFTER that base (PRs 1915,
+# 1920-1922, 1925-1927; the causing PR is in the comment of each entry). Owner of all of them: ECS-S2-01-RP7.
+# Derived from the gate functions at the merged HEAD, not copied.
 KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset(
     {
-        # owner ECS-S2-01-RP7; causing PR in the comment
+        "stale_row_head:intergrax/distributed/providers/redis_idempotency_store.py",  # #1927
         "stale_row_head:intergrax/fastapi_core/execution/adapters/in_flight_adapter.py",  # #1921
         "stale_row_head:intergrax/integrations/registry/catalog.py",  # #1915
         "stale_row_head:intergrax/queueing/providers/document_store/colocated_worker.py",  # #1921
         "stale_row_head:intergrax/runtime/execution/budget/aggregate_accounting.py",  # #1922
-        "stale_row_head:intergrax/runtime/nexus/tools/invoker.py",  # #1920
+        "stale_row_head:intergrax/runtime/execution/budget/ledger.py",  # #1926
+        "stale_row_head:intergrax/runtime/nexus/tools/invoker.py",  # #1927
         "stale_row_head:intergrax/runtime/resilience/dependency_attempt_execution_boundary.py",  # #1920
+        "stale_row_head:intergrax/runtime/tools/sqlite_idempotency_store.py",  # #1927
     }
 )
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
     {
-        # all #1915 (AFS-W3-22-P11), owner ECS-S2-01-RP7
-        "intergrax/integrations/providers/collaboration_suite/google_workspace/__init__.py",
-        "intergrax/integrations/providers/conversation_channel/_shared_row.py",
-        "intergrax/integrations/providers/conversation_channel/discord/register.py",
-        "intergrax/integrations/providers/conversation_channel/register_all.py",
-        "intergrax/integrations/providers/conversation_channel/slack/register.py",
-        "intergrax/integrations/providers/conversation_channel/teams/register.py",
-        "intergrax/integrations/providers/conversation_channel/telegram/register.py",
-        "intergrax/integrations/providers/notification_channel/telegram/__init__.py",
-        "intergrax/integrations/registry/bootstrap_core.py",
-        "intergrax/integrations/registry/bootstrap_extended.py",
+        "intergrax/agents/persistence/compensation_queue_worker.py",  # #1927
+        "intergrax/contracts/tools/marketplace_gap_acquisition_strategy.py",  # #1925
+        "intergrax/integrations/providers/collaboration_suite/google_workspace/__init__.py",  # #1915
+        "intergrax/integrations/providers/conversation_channel/_shared_row.py",  # #1915
+        "intergrax/integrations/providers/conversation_channel/discord/register.py",  # #1915
+        "intergrax/integrations/providers/conversation_channel/register_all.py",  # #1915
+        "intergrax/integrations/providers/conversation_channel/slack/register.py",  # #1915
+        "intergrax/integrations/providers/conversation_channel/teams/register.py",  # #1915
+        "intergrax/integrations/providers/conversation_channel/telegram/register.py",  # #1915
+        "intergrax/integrations/providers/notification_channel/telegram/__init__.py",  # #1915
+        "intergrax/integrations/registry/bootstrap_core.py",  # #1915
+        "intergrax/integrations/registry/bootstrap_extended.py",  # #1915
+        "intergrax/marketplace/acquisition/uca_acquisition_strategy.py",  # #1925
+        "intergrax/runtime/execution/budget/persistence.py",  # #1926
+        "intergrax/tools/marketplace_qualified_capability_binding_provider.py",  # #1925
+        "intergrax/tools/marketplace_qualified_capability_qualification_provider.py",  # #1925
+        "intergrax/tools/marketplace_qualified_tool_execution_intent_preparation.py",  # #1925
+        "intergrax/tools/marketplace_qualified_tool_stage_context_resolver.py",  # #1925
     }
 )
 _PENDING_PATHS: frozenset[str] = frozenset(v.split(":", 1)[1] for v in KNOWN_PENDING_RP4_VIOLATIONS) | (
