@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from intergrax.contracts.budget_usage_totals import BudgetUsageTotals
 from intergrax.contracts.execution_identity import AttemptId, ExecutionId, RunId
@@ -72,6 +72,20 @@ class ExecutionBudgetLedgerPort(Protocol):
         """Return remaining capacity at the Run root pool."""
 
 
+@runtime_checkable
+class ExecutionBudgetConsumptionReaderPort(Protocol):
+    """Read-only view of what one execution consumed (separate from the accounting port)."""
+
+    def read_execution_consumed(self, execution_id: ExecutionId) -> BudgetUsageTotals | None:
+        """Return the totals charged under ``execution_id``, or None when not attributable.
+
+        Totals are attributable only for a shared participant (its full consumption is stored on
+        its own record). A reserved execution splits consumption across its own reservation,
+        ancestors and the root pool, so it reads as None. An execution never charged reads as
+        zero totals.
+        """
+
+
 class ExecutionBudgetLedgerFactoryPort(Protocol):
     """Create one mutable ledger instance per Run lifecycle."""
 
@@ -89,6 +103,7 @@ class ExecutionBudgetLedgerFactoryPort(Protocol):
 __all__ = [
     "ChildBudgetAllocationDecision",
     "ExecutionBudgetAllocationMode",
+    "ExecutionBudgetConsumptionReaderPort",
     "ExecutionBudgetLedgerFactoryPort",
     "ExecutionBudgetLedgerPort",
     "ExecutionBudgetReservationGrant",

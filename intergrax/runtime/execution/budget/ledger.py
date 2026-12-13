@@ -14,10 +14,6 @@ from intergrax.contracts.execution_identity import (
     RunId,
     validate_execution_id,
 )
-from intergrax.runtime.execution.budget.snapshot import (
-    PersistedBudgetRecord,
-    RunBudgetLedgerSnapshot,
-)
 from intergrax.runtime.execution.budget.models import (
     BudgetReservationScope,
     BudgetUsageTotals,
@@ -30,11 +26,13 @@ from intergrax.runtime.execution.budget.models import (
     reservation_remaining_to_run_budget,
     run_budget_to_usage_totals,
 )
+from intergrax.runtime.execution.budget.snapshot import (
+    PersistedBudgetRecord,
+    RunBudgetLedgerSnapshot,
+)
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
 
-ROOT_BUDGET_POOL_PARENT: ExecutionId = validate_execution_id(
-    "exec_00000000000000000000000000000001"
-)
+ROOT_BUDGET_POOL_PARENT: ExecutionId = validate_execution_id("exec_00000000000000000000000000000001")
 
 
 @dataclass
@@ -175,9 +173,7 @@ class InMemoryExecutionBudgetLedger:
     ) -> ExecutionBudgetReservationGrant:
         with self._lock:
             if execution_id in self._records:
-                raise ExecutionBudgetReservationError(
-                    f"budget already granted for execution {execution_id!r}"
-                )
+                raise ExecutionBudgetReservationError(f"budget already granted for execution {execution_id!r}")
             if decision.mode is ExecutionBudgetAllocationMode.SHARED:
                 record = _ReservationRecord(
                     execution_id=execution_id,
@@ -197,14 +193,10 @@ class InMemoryExecutionBudgetLedger:
                 )
 
             if decision.reservation_request is None:
-                raise ExecutionBudgetReservationError(
-                    "reserved allocation requires reservation_request"
-                )
+                raise ExecutionBudgetReservationError("reserved allocation requires reservation_request")
             parsed = parse_reservation_request(decision.reservation_request)
             if parsed.scope.is_empty:
-                raise ExecutionBudgetReservationError(
-                    "reserved allocation requires at least one explicit dimension"
-                )
+                raise ExecutionBudgetReservationError("reserved allocation requires at least one explicit dimension")
             requested = parsed.allowance
             reserved_scope = parsed.scope
             self._validate_positive_request(requested)
@@ -262,9 +254,7 @@ class InMemoryExecutionBudgetLedger:
         with self._lock:
             record = self._records.get(execution_id)
             if record is None:
-                raise ExecutionBudgetReservationError(
-                    f"unknown execution budget reservation {execution_id!r}"
-                )
+                raise ExecutionBudgetReservationError(f"unknown execution budget reservation {execution_id!r}")
             if record.released:
                 raise ExecutionBudgetReservationError(
                     f"budget reservation already released for execution {execution_id!r}"
@@ -296,9 +286,7 @@ class InMemoryExecutionBudgetLedger:
                 ancestor_debits,
                 root_shared,
             ):
-                raise ExecutionBudgetError(
-                    f"consumption exceeds effective grant for execution {execution_id!r}"
-                )
+                raise ExecutionBudgetError(f"consumption exceeds effective grant for execution {execution_id!r}")
             if record.mode is ExecutionBudgetAllocationMode.RESERVED:
                 record.consumed = record.consumed.add(own_reserved)
             else:
@@ -312,6 +300,21 @@ class InMemoryExecutionBudgetLedger:
     def snapshot_root_available(self) -> RunBudget:
         with self._lock:
             return self._available_at_root_pool_unlocked()
+
+    def read_execution_consumed(self, execution_id: ExecutionId) -> BudgetUsageTotals | None:
+        """Read-only: totals charged under ``execution_id`` (None when not attributable).
+
+        A shared participant stores its full consumption on its own record. A reserved record
+        keeps only its reserved dimensions (the rest is debited to ancestors or the root pool),
+        so it is not attributable. An unregistered execution has consumed nothing.
+        """
+        with self._lock:
+            record = self._records.get(execution_id)
+            if record is None:
+                return BudgetUsageTotals()
+            if record.mode is ExecutionBudgetAllocationMode.RESERVED:
+                return None
+            return record.consumed
 
     def snapshot_reservation_remaining(self, execution_id: ExecutionId) -> RunBudget:
         with self._lock:
@@ -392,9 +395,7 @@ class InMemoryExecutionBudgetLedger:
     def _require_active_record_unlocked(self, execution_id: ExecutionId) -> _ReservationRecord:
         record = self._records.get(execution_id)
         if record is None or record.released:
-            raise ExecutionBudgetReservationError(
-                f"unknown execution budget reservation {execution_id!r}"
-            )
+            raise ExecutionBudgetReservationError(f"unknown execution budget reservation {execution_id!r}")
         return record
 
     def _resolve_backing_execution_id_unlocked(
@@ -476,9 +477,7 @@ class InMemoryExecutionBudgetLedger:
                 continue
             if self._resolve_backing_execution_id_unlocked(record.parent_execution_id) is not None:
                 continue
-            remaining = record.allowance.subtract(record.consumed).subtract(
-                record.child_reserved
-            )
+            remaining = record.allowance.subtract(record.consumed).subtract(record.child_reserved)
             totals = totals.add(record.reserved_scope.select(remaining))
         return totals
 
@@ -501,9 +500,9 @@ class InMemoryExecutionBudgetLedger:
             if parent_record is None or parent_record.released:
                 break
             if parent_record.mode is ExecutionBudgetAllocationMode.RESERVED:
-                parent_remaining = parent_record.allowance.subtract(
-                    parent_record.consumed
-                ).subtract(parent_record.child_reserved)
+                parent_remaining = parent_record.allowance.subtract(parent_record.consumed).subtract(
+                    parent_record.child_reserved
+                )
                 available = self._overlay_scoped_dimensions(
                     available,
                     parent_remaining,
@@ -525,9 +524,9 @@ class InMemoryExecutionBudgetLedger:
             if parent_record is None or parent_record.released:
                 break
             if parent_record.mode is ExecutionBudgetAllocationMode.RESERVED:
-                parent_remaining = parent_record.allowance.subtract(
-                    parent_record.consumed
-                ).subtract(parent_record.child_reserved)
+                parent_remaining = parent_record.allowance.subtract(parent_record.consumed).subtract(
+                    parent_record.child_reserved
+                )
                 available = self._overlay_scoped_dimensions(
                     available,
                     parent_remaining,
@@ -545,9 +544,7 @@ class InMemoryExecutionBudgetLedger:
         available = self._available_for_new_reservation_unlocked(parent_execution_id, scope)
         scoped_requested = scope.select(requested)
         if not self._usage_fits(scoped_requested, available):
-            raise ExecutionBudgetReservationError(
-                "reservation exceeds available budget at backing level"
-            )
+            raise ExecutionBudgetReservationError("reservation exceeds available budget at backing level")
 
     def _apply_child_reservation_to_parent(
         self,
@@ -558,9 +555,7 @@ class InMemoryExecutionBudgetLedger:
         parent_record = self._records.get(parent_execution_id)
         if parent_record is None:
             return
-        parent_record.child_reserved = parent_record.child_reserved.add(
-            scope.select(requested)
-        )
+        parent_record.child_reserved = parent_record.child_reserved.add(scope.select(requested))
 
     def _commit_consumed_to_backing_unlocked(self, record: _ReservationRecord) -> None:
         backing_id = self._resolve_backing_execution_id_unlocked(record.parent_execution_id)
@@ -582,9 +577,7 @@ class InMemoryExecutionBudgetLedger:
         parent_record = self._records.get(parent_execution_id)
         if parent_record is None:
             return
-        parent_record.child_reserved = parent_record.child_reserved.subtract(
-            scope.select(released_allowance)
-        )
+        parent_record.child_reserved = parent_record.child_reserved.subtract(scope.select(released_allowance))
 
     def _partition_consumption_unlocked(
         self,
@@ -612,9 +605,7 @@ class InMemoryExecutionBudgetLedger:
             pending = ancestor_record.reserved_scope.complement_select(pending)
             if not self._is_zero_usage(scoped):
                 existing = ancestor_debits.get(ancestor_id)
-                ancestor_debits[ancestor_id] = (
-                    scoped if existing is None else existing.add(scoped)
-                )
+                ancestor_debits[ancestor_id] = scoped if existing is None else existing.add(scoped)
             current_parent = ancestor_record.parent_execution_id
 
         return own_reserved, ancestor_debits, root_shared
@@ -671,12 +662,8 @@ class InMemoryExecutionBudgetLedger:
             websearch_invocations=overlay.websearch_invocations
             if scope.websearch_invocations
             else base.websearch_invocations,
-            wall_time_seconds=overlay.wall_time_seconds
-            if scope.wall_time_seconds
-            else base.wall_time_seconds,
-            planner_iterations=overlay.planner_iterations
-            if scope.planner_iterations
-            else base.planner_iterations,
+            wall_time_seconds=overlay.wall_time_seconds if scope.wall_time_seconds else base.wall_time_seconds,
+            planner_iterations=overlay.planner_iterations if scope.planner_iterations else base.planner_iterations,
             replans=overlay.replans if scope.replans else base.replans,
         )
 
