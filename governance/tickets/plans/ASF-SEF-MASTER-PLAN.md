@@ -146,6 +146,7 @@ Sync spec: **T-P3-001** (includes DevOS↔Eng FSM sync scope). Ticket FSM ≠ jo
 - **Do not reorder** EVOL → ENT → ARCH-FREEZE (roadmap canon).
 - **Selected (OD-SEF-02 APPROVED): Option 3** — after **ARCH-FREEZE CLOSED**, **SEF-X** and **SCENARIO-READINESS-X** may proceed **in parallel** with explicit schedule coupling in roadmap ledger.
 - **Forbidden by default:** SCENARIO-READINESS-X **blocked on** SEF-X completion (no automatic gate). Any cross-track WBS dependency requires **documented technical justification** in ticket + plan digest.
+- **Intelligence consumption (II-W0-06 overlay):** independent SEF engineering has **no** Intelligence prerequisite and no graph edge from Intelligence into it. `SEF-INTELLIGENCE-ADOPTION-SCOPED` requires `GATE-INTELLIGENCE-CONSUME` and `SEF-ENGINEERING-INDEPENDENT`; it does not require `GATE-SEF-CONSUME`, which keeps its existing SFX predicates and receives no Intelligence edge. OD-SEF-02 Option 3 is unchanged; HO-2 stays until OD-SEF-R2 and SEF acceptance.
 - **Option 4 (proof-only `platform_proofs/`):** **NOT AUTHORIZED** — retain in impact analysis as **deferred/rejected**; **not** GATE-SEF-PILOT active path.
 - **ADR-SEF-001 draft** does **not** depend on EVOL B6; **T-P10-001+** depends on **T-P12-004** (ARCH-FREEZE).
 
@@ -1097,3 +1098,9 @@ Canonical DevOS ([`governance/tickets/README.md`](governance/tickets/README.md),
 | **Structural completeness** | **PASS** |
 | **Implementation completeness** | **FAIL** (GAP CRIT open, CAP-049..052 missing) |
 | **Certification completeness** | **FAIL** (B6 external) |
+
+## Amendment log
+
+| Version | Date | Amendments | Authority |
+|---|---|---|---|
+| A1 | 2026-12-13 | AM-11 of `II-W0-06_PROPOSED_AMENDMENTS.md` (scoped Intelligence consumption rule under OD-SEF-02). Base blob `2bb03394ad2f`; mechanical result blob `1ad04b09f5f4`. OD-SEF-02 Option 3 unchanged | [`OD-II-W0-06-ADOPTION-01`](../../../docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_OPERATOR_ADOPTION_DECISION.md) |

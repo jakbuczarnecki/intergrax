@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from enum import StrEnum
+from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -113,6 +114,58 @@ class ProfilePromotionEvidenceBundle(BaseModel):
             present.add(ProfileEvidenceItem.EVALUATION_REPORT)
         return frozenset(present)
 
+    def references(self) -> dict[ProfileEvidenceItem, list[str]]:
+        """Non-blank references per evidence item (input of reference resolution)."""
+        singles = {
+            ProfileEvidenceItem.ROLLBACK_PLAN: self.rollback_plan_ref,
+            ProfileEvidenceItem.CHANGE_TICKET: self.change_ticket_ref,
+            ProfileEvidenceItem.SECURITY_ADVERSARIAL: self.security_adversarial_ref,
+            ProfileEvidenceItem.SHADOW_EVALUATION: self.shadow_evaluation_ref,
+            ProfileEvidenceItem.CANARY_EVALUATION: self.canary_evaluation_ref,
+        }
+        refs = {item: [ref] for item, ref in singles.items() if ref.strip()}
+        reports = [ref for ref in self.evaluation_report_refs if ref.strip()]
+        if reports:
+            refs[ProfileEvidenceItem.EVALUATION_REPORT] = reports
+        return refs
+
+
+class ProfileEvidenceReferenceResolver(Protocol):
+    """Resolves one evidence reference against the store that owns it.
+
+    No store-backed resolver is shipped yet (residual limit, AHS-XP-05 record): the owning
+    stores for rollback plan, change ticket and security evidence are outside AHI.
+    """
+
+    def resolves(self, item: ProfileEvidenceItem, reference: str) -> bool: ...
+
+
+class ProfileEvidenceStore(Protocol):
+    """AHI-owned store of the evidence bundle recorded for a version and target status."""
+
+    def get_bundle(
+        self,
+        version_id: str,
+        *,
+        target_status: ProfileVersionStatus,
+    ) -> ProfilePromotionEvidenceBundle | None: ...
+
+
+class InMemoryProfileEvidenceStore:
+    def __init__(self) -> None:
+        self._bundles: dict[tuple[str, ProfileVersionStatus], ProfilePromotionEvidenceBundle] = {}
+
+    def put(self, bundle: ProfilePromotionEvidenceBundle) -> None:
+        self._bundles[(bundle.version_id, bundle.target_status)] = bundle
+
+    def get_bundle(
+        self,
+        version_id: str,
+        *,
+        target_status: ProfileVersionStatus,
+    ) -> ProfilePromotionEvidenceBundle | None:
+        return self._bundles.get((version_id, target_status))
+
 
 class ProfilePromotionDecision(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -123,6 +176,8 @@ class ProfilePromotionDecision(BaseModel):
 
 def evaluate_profile_promotion(
     bundle: ProfilePromotionEvidenceBundle,
+    *,
+    resolver: ProfileEvidenceReferenceResolver | None = None,
 ) -> ProfilePromotionDecision:
     reasons: list[str] = []
     try:
@@ -136,4 +191,8 @@ def evaluate_profile_promotion(
     required = _MANDATORY_EVIDENCE[stage] if stage is not None else _BASE_EVIDENCE
     present = bundle.present_items()
     reasons.extend(_MISSING_REASON[item] for item in required if item not in present)
+    if resolver is not None:
+        for item, refs in bundle.references().items():
+            if item in required and not all(resolver.resolves(item, ref) for ref in refs):
+                reasons.append(f"Unresolved {item.value} reference")
     return ProfilePromotionDecision(approved=not reasons, reasons=reasons)

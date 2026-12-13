@@ -27,6 +27,7 @@ from intergrax.runtime.architecture.adaptive_governance import (
     AdaptiveLoopKind,
     AdaptiveLoopProposal,
 )
+from tests.unit.runtime.adaptive.promotion_support import EVIDENCE, LEDGER
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
@@ -52,23 +53,27 @@ def _routing_package(
         requires_human_approval=False,
         cooldown_seconds=3600,
     )
-    return AdaptationProposalPackage(
-        proposal_id=proposal_id,
-        candidate=AdaptationProposalCandidate(
-            loop_id=envelope.loop_id,
-            source_engine="routing_tuning",
-            proposal=AdaptiveLoopProposal(
-                envelope=envelope,
-                proposed_change_summary="Recommend routing shift toward rag_tier_deep",
+    return LEDGER.register(
+        AdaptationProposalPackage(
+            proposal_id=proposal_id,
+            candidate=AdaptationProposalCandidate(
+                loop_id=envelope.loop_id,
+                source_engine="routing_tuning",
+                proposal=AdaptiveLoopProposal(
+                    envelope=envelope,
+                    proposed_change_summary="Recommend routing shift toward rag_tier_deep",
+                ),
+                profile_draft=ProfileVersionDraft(
+                    version_id=version_id,
+                    artifact_type=ProfileArtifactType.RAG,
+                    artifact_payload={"selected_arm": "rag_tier_deep"},
+                ),
             ),
-            profile_draft=ProfileVersionDraft(
-                version_id=version_id,
-                artifact_type=ProfileArtifactType.RAG,
-                artifact_payload={"selected_arm": "rag_tier_deep"},
-            ),
-        ),
-        envelope_gate=AdaptiveLoopGateResult(loop_id=envelope.loop_id, passed=True),
-        passed_all_gates=passed_all_gates,
+            envelope_gate=AdaptiveLoopGateResult(loop_id=envelope.loop_id, passed=True),
+            passed_all_gates=passed_all_gates,
+            capability_gate_passed=True,
+            golden_scenario_gate_passed=True,
+        )
     )
 
 
@@ -85,6 +90,8 @@ def _build_executor() -> tuple[
         pointer_store=pointer_store,
     )
     executor = AdaptationExecutor(
+        issued_ledger=LEDGER,
+        evidence_store=EVIDENCE,
         profile_store=store,
         pointer_store=pointer_store,
         lifecycle_manager=lifecycle,

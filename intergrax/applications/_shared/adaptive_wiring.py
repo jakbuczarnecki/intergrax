@@ -23,10 +23,16 @@ from intergrax.runtime.adaptive.profile_pointer_store import (
     ProfileActivePointerStore,
     SQLiteProfileActivePointerStore,
 )
+from intergrax.runtime.adaptive.profile_promotion import (
+    InMemoryProfileEvidenceStore,
+    ProfileEvidenceStore,
+)
 from intergrax.runtime.adaptive.profile_version_store import (
     ProfileVersionStore,
     SQLiteProfileVersionStore,
 )
+from intergrax.runtime.adaptive.promotion_authority import ProposalStoreIssuedLedger
+from intergrax.runtime.adaptive.proposal_store import SQLiteProposalStore
 from intergrax.runtime.adaptive.signal_collector import SignalCollector
 from intergrax.runtime.adaptive.signal_store import SQLiteSignalStore, default_signal_store_path
 from intergrax.runtime.architecture.runtime_governance_bridge import RuntimeArchitectureGovernanceBridge
@@ -47,6 +53,7 @@ class ApplicationAdaptiveWiring:
     governance_bridge: RuntimeArchitectureGovernanceBridge | None
     approval_store: PolicyLearningApprovalStore | None
     domain_fragments: dict[str, Any]
+    evidence_store: ProfileEvidenceStore | None = None
 
 
 def wire_adaptive_profile(
@@ -86,12 +93,15 @@ def wire_adaptive_profile(
     mutation_store = SQLiteAdaptiveProfileMutationStore(db_path=profile.adaptive_profile_db_path)
     lifecycle_manager = ProfileVersionLifecycleManager(version_store)
     approval_store = InMemoryPolicyLearningApprovalStore()
+    evidence_store = InMemoryProfileEvidenceStore()
     executor = AdaptationExecutor(
         profile_store=version_store,
         pointer_store=pointer_store,
         lifecycle_manager=lifecycle_manager,
         mutation_store=mutation_store,
         approval_store=approval_store,
+        issued_ledger=ProposalStoreIssuedLedger(SQLiteProposalStore(db_path=profile.proposal_store_path)),
+        evidence_store=evidence_store,
     )
     # Restart reconciliation: activations left pending by a crash resolve to one consistent version.
     for report in executor.reconcile_activations():
@@ -122,4 +132,5 @@ def wire_adaptive_profile(
             "enabled_loops": [loop.value for loop in profile.enabled_loops],
             "canary_traffic_percent": profile.canary_traffic_percent,
         },
+        evidence_store=evidence_store,
     )

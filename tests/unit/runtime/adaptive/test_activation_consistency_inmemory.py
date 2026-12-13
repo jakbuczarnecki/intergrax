@@ -36,6 +36,7 @@ from intergrax.runtime.architecture.adaptive_governance import (
     AdaptiveLoopKind,
     AdaptiveLoopProposal,
 )
+from tests.unit.runtime.adaptive.promotion_support import EVIDENCE, LEDGER
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -54,18 +55,22 @@ def _package(version_id: str, proposal_id: str) -> AdaptationProposalPackage:
         requires_human_approval=False,
         cooldown_seconds=3600,
     )
-    return AdaptationProposalPackage(
-        proposal_id=proposal_id,
-        candidate=AdaptationProposalCandidate(
-            loop_id=envelope.loop_id,
-            source_engine="routing_tuning",
-            proposal=AdaptiveLoopProposal(envelope=envelope, proposed_change_summary="shift"),
-            profile_draft=ProfileVersionDraft(
-                version_id=version_id, artifact_type=_RAG, artifact_payload={"arm": version_id}
+    return LEDGER.register(
+        AdaptationProposalPackage(
+            proposal_id=proposal_id,
+            candidate=AdaptationProposalCandidate(
+                loop_id=envelope.loop_id,
+                source_engine="routing_tuning",
+                proposal=AdaptiveLoopProposal(envelope=envelope, proposed_change_summary="shift"),
+                profile_draft=ProfileVersionDraft(
+                    version_id=version_id, artifact_type=_RAG, artifact_payload={"arm": version_id}
+                ),
             ),
-        ),
-        envelope_gate=AdaptiveLoopGateResult(loop_id=envelope.loop_id, passed=True),
-        passed_all_gates=True,
+            envelope_gate=AdaptiveLoopGateResult(loop_id=envelope.loop_id, passed=True),
+            passed_all_gates=True,
+            capability_gate_passed=True,
+            golden_scenario_gate_passed=True,
+        )
     )
 
 
@@ -80,6 +85,8 @@ class _Stack:
             lifecycle_manager=ProfileVersionLifecycleManager(self.versions),
             mutation_store=self.store,
             approval_store=InMemoryPolicyLearningApprovalStore(),
+            issued_ledger=LEDGER,
+            evidence_store=EVIDENCE,
         )
         self.packages = {}
         for vid, pid in (("v1", "p1"), ("v2", "p2"), ("v3", "p3")):

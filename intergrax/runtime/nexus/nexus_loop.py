@@ -704,6 +704,11 @@ class NexusLoop:
         """Canonical graph scheduler owned by this Nexus host."""
         return self._graph_executor
 
+    @property
+    def final_response_merge_strategy(self) -> MergeStrategy:
+        """Read-only: the merge strategy the final response composer of this host applies."""
+        return self._composer.merge_strategy
+
     def apply_validation_engine(
         self,
         validation_engine: AgentExecutionValidationEnginePort | None,

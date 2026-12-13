@@ -1,0 +1,118 @@
+"""II-W0-06 'sources already amended' check (OD-II-W0-06-ADOPTION-01). Run from the repo root:
+python -I docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_dag_check_amended.py.txt [out_dir] [--base REV] [--mechanical REV]
+It loads the functions of II-W0-06_dag_check.py.txt unchanged (the file is not edited, so its sha256 and result in the
+adoption package stay valid) and adds one comparison for the state after the adoption:
+  BEFORE   graph parsed from the sources as git blobs at --base (default: the package commit a28cf1d2);
+  EXPECTED graph parsed from those blobs with the `amend` blocks of II-W0-06_PROPOSED_AMENDMENTS.md applied in memory;
+  ACTUAL   graph parsed from the amended documents in the working tree.
+Pass: ACTUAL == EXPECTED == BEFORE + declared edges, no removed edge, both ends acyclic, every oracle true, the in-memory
+digests equal the after-if-applied digests of package section 5.2, and each amended document equals its in-memory text
+except in declared regions only (the appended `## Amendment log` section, the AM-07 prose in the SFX roadmap and the
+listed adoption consequences; see ALLOWED). --mechanical REV is optional: it only adds a comparison of the blobs of
+that commit; without it nothing depends on that commit being reachable. The script first requires the sha256 of
+II-W0-06_dag_check.py.txt to equal ORIGINAL_SHA256 and stops otherwise. Writes amended_check_result.json and, under
+<dir>/in_memory/, the in-memory text of each target after the AM blocks (the reproducible 'mechanical' texts)."""
+import hashlib, json, re, subprocess, sys
+from pathlib import Path
+
+argv = sys.argv[1:]
+opt = lambda k, d: argv[argv.index(k) + 1] if k in argv else d
+OUT = Path(argv[0] if argv and not argv[0].startswith("--") else ".tmp/proof/IIS-W0-06-amended")
+base = opt("--base", "a28cf1d2027ebf1de9ea7f33c43d3e008868f97d"); mech = opt("--mechanical", None)
+OUT.mkdir(parents=True, exist_ok=True)
+
+ORIGINAL_SHA256 = "7328217d106a37205f7310a63853c8ea7323eb307a52eefa6a85da229d87439f"
+_orig = Path("docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_dag_check.py.txt")
+SRC = _orig.read_bytes().decode("utf-8").replace("\r\n", "\n")
+if hashlib.sha256(SRC.encode("utf-8")).hexdigest() != ORIGINAL_SHA256:
+    sys.exit("STOP: II-W0-06_dag_check.py.txt differs from the sha256 recorded in the adoption package (" + ORIGINAL_SHA256 + ")")
+g = {"__name__": "dag_check_functions"}
+sys.argv = ["dag_check", str(OUT / "_unused")]
+exec(compile(SRC.split("# ---- real run")[0], "II-W0-06_dag_check.py.txt", "exec"), g)
+read, build, apply, kahn, oracles, declared_edges = (g[k] for k in ("read", "build", "apply", "kahn", "oracles", "declared_edges"))
+RM, SFX, SEF, PKT, MP, PKG = (g[k] for k in ("RM", "SFX", "SEF", "PKT", "MP", "PKG"))
+srcs = (RM, SFX, SEF, PKT, MP)
+
+
+def git_text(rev, path):
+    r = subprocess.run(["git", "show", f"{rev}:{path}"], capture_output=True, check=True)
+    return r.stdout.decode("utf-8").replace("\r\n", "\n")
+
+
+def blob(t):
+    b = t.encode("utf-8"); return hashlib.sha1(b"blob %d\0" % len(b) + b).hexdigest()[:12]
+
+
+def region_lines(path, lines):
+    """Indexes of the lines that belong to a declared region of `path` (the same predicate is used on both sides)."""
+    out = set(); n = len(lines)
+    start = next((i for i, l in enumerate(lines) if l.startswith("## Amendment log")), None)
+    if start is not None: out |= set(range(start, n))                      # appended log section (all four targets)
+    if path == SFX:
+        a = next(i for i, l in enumerate(lines) if l.startswith("### 3.4 "))
+        b = next(i for i, l in enumerate(lines) if i > a and l.startswith("## "))
+        out |= set(range(a, b))                                            # section 3.4 (AM-07 prose and consistency)
+        for i, l in enumerate(lines):
+            if (l.startswith("| GATE-INTELLIGENCE-CONSUME |") or l.startswith("| Integrax Intelligence |") or l.startswith("| SC-10 |")
+                    or l.startswith("Only the gates of section 3.2 are binding")): out.add(i)
+    if path == RM:
+        for i, l in enumerate(lines):
+            if l.startswith("| **INTELLIGENCE-X** |"): out.add(i)          # status cell only (checked below)
+    return out
+
+
+def final_vs_in_memory(path, mem, fin):
+    """Every differing hunk between the in-memory text and the final text must lie in declared regions on both sides."""
+    import difflib
+    a, b = mem.split("\n"), fin.split("\n"); ra, rb = region_lines(path, a), region_lines(path, b)
+    bad = []
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if tag == "equal": continue
+        if not (set(range(i1, i2)) <= ra and set(range(j1, j2)) <= rb): bad.append([tag, i1 + 1, i2, j1 + 1, j2])
+    if path == RM:                                                           # the row may differ only in its last cell
+        ma = next(l for l in a if l.startswith("| **INTELLIGENCE-X** |")); mb = next(l for l in b if l.startswith("| **INTELLIGENCE-X** |"))
+        if ma.rsplit("|", 2)[0] != mb.rsplit("|", 2)[0]: bad.append(["intelligence-x-row-body", 0, 0, 0, 0])
+    return bad
+
+
+Tb = {p: git_text(base, p) for p in srcs}
+Tw = {p: read(p) for p in srcs}
+Eb, _ = build(Tb)
+real_read = g["read"]
+g["read"] = lambda p: Tb[str(p)] if str(p) in Tb else real_read(p)     # apply() reads its sources through read()
+Tx, log = apply()
+g["read"] = real_read
+Ex, ix = build(Tx)
+Ew, iw = build(Tw)
+decl = declared_edges(); added = Ew - Eb; removed = Eb - Ew
+pkg = read(PKG); dig = {}
+for p in (RM, SFX, SEF, PKT):
+    line = next(l for l in pkg.split("\n") if l.startswith("| `") and Path(p).name in l and "->" in l)
+    m = re.search(r"-> `([0-9a-f]{12})` / `([0-9a-f]{16})`", line)
+    d = {"package_after_blob": m.group(1), "package_after_sha256_16": m.group(2), "base_blob": blob(Tb[p]),
+         "in_memory_blob": blob(Tx[p]), "in_memory_sha256_16": hashlib.sha256(Tx[p].encode()).hexdigest()[:16],
+         "working_blob": blob(Tw[p]), "working_sha256_16": hashlib.sha256(Tw[p].encode()).hexdigest()[:16]}
+    d["in_memory_equals_package"] = (d["in_memory_blob"], d["in_memory_sha256_16"]) == (m.group(1), m.group(2))
+    d["undeclared_differences_final_vs_in_memory"] = final_vs_in_memory(p, Tx[p], Tw[p])
+    (OUT / "in_memory").mkdir(exist_ok=True); (OUT / "in_memory" / Path(p).name).write_text(Tx[p], encoding="utf-8", newline="\n")
+    if mech:
+        mt = git_text(mech, p)
+        d["mechanical_blob"] = blob(mt); d["mechanical_sha256_16"] = hashlib.sha256(mt.encode()).hexdigest()[:16]
+        d["mechanical_equals_package"] = (d["mechanical_blob"], d["mechanical_sha256_16"]) == (m.group(1), m.group(2))
+    dig[p] = d
+res = {"base": base, "mechanical": mech, "amendments_applied": [list(x) for x in log],
+       "before": dict(zip(("acyclic", "nodes", "edges"), kahn(Eb))), "actual_after": dict(zip(("acyclic", "nodes", "edges"), kahn(Ew))),
+       "expected_after": dict(zip(("acyclic", "nodes", "edges"), kahn(Ex))),
+       "actual_equals_expected_graph": Ew == Ex, "added_count": len(added), "removed_count": len(removed),
+       "declared_equals_added": decl == added, "oracle": oracles(Eb, Ew, iw), "digests": dig}
+res["ok"] = bool(res["before"]["acyclic"] and res["actual_after"]["acyclic"] and res["actual_equals_expected_graph"] and not removed
+                 and res["declared_equals_added"] and all(res["oracle"].values()) and all(d["in_memory_equals_package"] and not d["undeclared_differences_final_vs_in_memory"] for d in dig.values())
+                 and (not mech or all(d["mechanical_equals_package"] for d in dig.values())))
+f = OUT / "amended_check_result.json"
+f.write_text(json.dumps(res, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+print(hashlib.sha256(f.read_bytes()).hexdigest(), f.name)
+print("ok", res["ok"], "before", res["before"], "actual_after", res["actual_after"], "declared==added", res["declared_equals_added"],
+      "actual==expected", res["actual_equals_expected_graph"], len(added), "added", len(removed), "removed")
+print([k for k, v in res["oracle"].items() if not v], "oracle failures")
+print({Path(p).name: (d["in_memory_equals_package"], d["undeclared_differences_final_vs_in_memory"], d.get("mechanical_equals_package"), d["working_blob"]) for p, d in dig.items()})
+sys.exit(0 if res["ok"] else 1)

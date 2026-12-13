@@ -44,6 +44,7 @@ from intergrax.runtime.architecture.runtime_governance_bridge import RuntimeArch
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
 )
+from tests.unit.runtime.adaptive.promotion_support import EVIDENCE, LEDGER
 
 # Not in CI: SQLite and threading are excluded from the CI gate selection (`no_ci` policy,
 # scripts/ci/check_ci_gate_test_purity.py); the rest of the AHI executor tests carry the same marker.
@@ -73,18 +74,22 @@ def _package(version_id: str, proposal_id: str) -> AdaptationProposalPackage:
         requires_human_approval=False,
         cooldown_seconds=3600,
     )
-    return AdaptationProposalPackage(
-        proposal_id=proposal_id,
-        candidate=AdaptationProposalCandidate(
-            loop_id=envelope.loop_id,
-            source_engine="routing_tuning",
-            proposal=AdaptiveLoopProposal(envelope=envelope, proposed_change_summary="shift"),
-            profile_draft=ProfileVersionDraft(
-                version_id=version_id, artifact_type=_RAG, artifact_payload={"arm": version_id}
+    return LEDGER.register(
+        AdaptationProposalPackage(
+            proposal_id=proposal_id,
+            candidate=AdaptationProposalCandidate(
+                loop_id=envelope.loop_id,
+                source_engine="routing_tuning",
+                proposal=AdaptiveLoopProposal(envelope=envelope, proposed_change_summary="shift"),
+                profile_draft=ProfileVersionDraft(
+                    version_id=version_id, artifact_type=_RAG, artifact_payload={"arm": version_id}
+                ),
             ),
-        ),
-        envelope_gate=AdaptiveLoopGateResult(loop_id=envelope.loop_id, passed=True),
-        passed_all_gates=True,
+            envelope_gate=AdaptiveLoopGateResult(loop_id=envelope.loop_id, passed=True),
+            passed_all_gates=True,
+            capability_gate_passed=True,
+            golden_scenario_gate_passed=True,
+        )
     )
 
 
@@ -106,6 +111,8 @@ def _stack():
         lifecycle_manager=ProfileVersionLifecycleManager(versions),
         mutation_store=InMemoryAdaptiveProfileMutationStore(version_store=versions, pointer_store=pointers),
         approval_store=InMemoryPolicyLearningApprovalStore(),
+        issued_ledger=LEDGER,
+        evidence_store=EVIDENCE,
     )
     bridge = RuntimeArchitectureGovernanceBridge(
         mutation_authorization_boundary=ControlPlaneMutationAuthorizationBoundary(evaluator=_Allow())
