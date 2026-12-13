@@ -45,3 +45,15 @@ def test_explicit_sandbox_manager_is_not_logged(caplog, tmp_path):
         executor = UAEPExecutor(production_mode=False, sandbox_manager=manager)
     assert executor.sandbox_manager is manager
     assert not _posture_records(caplog, "no sandbox manager supplied")
+
+
+@pytest.mark.unit
+def test_nexus_loop_laboratory_default_sandbox_manager_is_logged(caplog):
+    from intergrax.runtime.nexus.nexus_loop import NexusLoop
+    from intergrax.runtime.registry.agent_registry import AgentRegistry
+
+    name = "intergrax.runtime.nexus.nexus_loop"
+    with caplog.at_level(logging.WARNING, logger=name):
+        loop = NexusLoop(AgentRegistry(), production_mode=False)
+    assert type(loop.sandbox_manager) is SandboxSessionManager
+    assert [r for r in caplog.records if r.name == name and "no sandbox manager supplied" in r.getMessage()]
