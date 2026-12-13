@@ -56,7 +56,7 @@ PRODUCTION_COMPOSITION_SITE_REGISTRY: Final[tuple[RegisteredProductionCompositio
     RegisteredProductionCompositionSite(
         path="intergrax/runtime/execution/lab_reference_agent_runtime.py",
         site_kind=ProductionCompositionSiteKind.RUNTIME_CONFIG_LLM_ADAPTER_KW,
-        line_number=92,
+        line_number=97,
         classification=ProductionCompositionSiteClassification.DEVELOPMENT_LAB_OR_NON_STRICT_RUNTIME,
         composition_anchor="lab reference agent runtime",
         inference_executor_supplied=False,
@@ -66,7 +66,7 @@ PRODUCTION_COMPOSITION_SITE_REGISTRY: Final[tuple[RegisteredProductionCompositio
     RegisteredProductionCompositionSite(
         path="intergrax/runtime/execution/lab_reference_agent_runtime.py",
         site_kind=ProductionCompositionSiteKind.RUNTIME_CONFIG_LLM_ADAPTER_KW,
-        line_number=137,
+        line_number=142,
         classification=ProductionCompositionSiteClassification.DEVELOPMENT_LAB_OR_NON_STRICT_RUNTIME,
         composition_anchor="Tier-1 reference stub RuntimeConfig (consolidated Tier-2 agent and authoring stubs)",
         inference_executor_supplied=False,
@@ -76,7 +76,7 @@ PRODUCTION_COMPOSITION_SITE_REGISTRY: Final[tuple[RegisteredProductionCompositio
     RegisteredProductionCompositionSite(
         path="intergrax/runtime/execution/orchestration.py",
         site_kind=ProductionCompositionSiteKind.STRATEGY_EXECUTION_ROUTER_INSTANTIATION,
-        line_number=274,
+        line_number=266,
         classification=ProductionCompositionSiteClassification.SANCTIONED_PRODUCTION_ROUTER,
         composition_anchor="root orchestration StrategyExecutionRouter",
         inference_executor_supplied=False,
@@ -116,7 +116,7 @@ PRODUCTION_COMPOSITION_SITE_REGISTRY: Final[tuple[RegisteredProductionCompositio
     RegisteredProductionCompositionSite(
         path="intergrax/runtime/nexus/execution/graph_executor.py",
         site_kind=ProductionCompositionSiteKind.STRATEGY_EXECUTION_ROUTER_INSTANTIATION,
-        line_number=282,
+        line_number=292,
         classification=ProductionCompositionSiteClassification.SANCTIONED_PRODUCTION_ROUTER,
         composition_anchor="GraphExecutor StrategyExecutionRouter",
         inference_executor_supplied=False,

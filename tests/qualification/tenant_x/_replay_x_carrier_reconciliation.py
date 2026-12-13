@@ -18,7 +18,8 @@ TENANT_X_FINAL_IMMUTABLE_CARRIER_TOTAL: Final[int] = 800
 # Re-pinned AFS-W3-18: +26 carriers (24 ADAS, AsyncTaskHandle, RuntimeEventView) -> 875.
 # Re-pinned AFS-W3-18 (KR-37): +4 provider-invocation and delegated-execution carriers -> 880.
 # Re-pinned AFS-W3-18 (delegated correlation): +1 query carrier -> 881.
-TENANT_X_REPLAY_HEAD_CARRIER_TOTAL: Final[int] = 881
+# Re-pinned AFS-W2-08-P61: +5 AHS-XP carriers (#1789, #1792, #1793, #1794, #1796) -> 886.
+TENANT_X_REPLAY_HEAD_CARRIER_TOTAL: Final[int] = 886
 # Net delta of the pin against TENANT-X-FINAL: 19 classified at ROADMAP-REPLAY-X plus the P7 net (+56).
 TENANT_X_REPLAY_CARRIER_DELTA: Final[int] = TENANT_X_REPLAY_HEAD_CARRIER_TOTAL - TENANT_X_FINAL_IMMUTABLE_CARRIER_TOTAL
 
@@ -337,6 +338,31 @@ REPLAY_P7_ADDED_CLASSIFICATION: Final[Mapping[str, tuple[str, str]]] = {
         _S,
         "Required tenant of a delegated correlation query; matches and cursors are scoped to it (FRZ-TEN-10).",
     ),
+    "intergrax/memory/contracts/trusted_experience.py::ExperienceScope" + _SUFFIX: (
+        _S,
+        "Required non-blank owning tenant of a trusted-experience scope (AHS-XP-03, #1793); every store "
+        "statement is keyed by tenant and workspace.",
+    ),
+    "intergrax/runtime/adaptive/promotion_authority.py::PromotionDecision" + _SUFFIX: (
+        _S,
+        "Tenant of an AHI promotion decision (AHS-XP-04, #1794); verification raises on a tenant mismatch "
+        "and the approval lookup is called with the same tenant.",
+    ),
+    "intergrax/runtime/execution/budget/aggregate_accounting.py::AccountingScope" + _SUFFIX: (
+        _S,
+        "Required non-blank tenant of an aggregate accounting scope (AHS-XP-02, #1789); books are keyed by "
+        "the whole scope, so tenants never share a book.",
+    ),
+    "intergrax/runtime/governance/contracts/stage_approval.py::StageApprovalScope" + _SUFFIX: (
+        _S,
+        "Required non-empty tenant of a stage approval binding (AHS-XP-07, #1796); verify and revoke refuse "
+        "a scope that differs from the stored one (SCOPE_MISMATCH).",
+    ),
+    "intergrax/runtime/task/root_execution_port.py::RootExecutionRequest" + _SUFFIX: (
+        _S,
+        "Required tenant of a root execution request (AHS-XP-01, #1792); the default admission refuses a "
+        "blank tenant (tenant_missing) and the task is created with it.",
+    ),
 }
 
 # Surfaces of the 819-pin that no longer exist: B-D8 (92ee26bf3) removed the tenant field from these
@@ -349,9 +375,9 @@ REPLAY_P7_REMOVED_SURFACE_IDS: Final[frozenset[str]] = frozenset(
     }
 )
 
-# SHA-256 (replay_class_field_ids_sha256) of all 881 class-field surface ids at the delegated-correlation re-pin.
+# SHA-256 (replay_class_field_ids_sha256) of all 886 class-field surface ids at the AFS-W2-08-P61 re-pin.
 # A swap that keeps the count (one carrier removed, another added) changes it.
-TENANT_X_REPLAY_CLASS_FIELD_IDS_SHA256: Final[str] = "c5a1356448ddb9ece36b44e22db49e4543b8e9eda859a3e84d22a025871e3471"
+TENANT_X_REPLAY_CLASS_FIELD_IDS_SHA256: Final[str] = "2e44cc12f15bb3ed8a7f24d0af3a20ed8a7e8c089f22ce91e1e017b2e8f53d07"
 
 
 def replay_class_field_ids_sha256(ids: Iterable[str]) -> str:
