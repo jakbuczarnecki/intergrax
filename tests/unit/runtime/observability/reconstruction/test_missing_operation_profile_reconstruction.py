@@ -226,10 +226,15 @@ def test_disabled_profile_refusal_reconstructs_not_bundle_attested() -> None:
 
 _INNER_RULE = "platform.canonical_inner_enforcement"
 _RESOURCE_RULE = "collaborative_work.enforcement.resource_required_missing"
+_MISMATCH_RULE = "collaborative_work.enforcement.runtime_identity_mismatch"
+_NO_REQUEST_RULE = "collaborative_work.enforcement.runtime_request_missing"
 
 
-def _run_p17_refusal(*, inner_refusal: bool) -> tuple[tuple[PositionedRuntimeEvent, ...], object, object]:
-    """Inner guard refusal (no bound execution) or a gate resource-required refusal (bound)."""
+def _run_p17_refusal(
+    *, inner_refusal: bool, mismatch: bool = False, no_request: bool = False
+) -> tuple[tuple[PositionedRuntimeEvent, ...], object, object]:
+    """Inner guard refusal (no bound execution) or a gate refusal (bound): resource scope missing,
+    runtime identity mismatch, or no runtime request (refused by the inner guard first)."""
     task_id, run_id, attempt_id, execution_id = default_gr3_identity_bundle()
     store = InMemoryRuntimeEventStore()
     recorder = build_governance_evidence_recorder(
@@ -269,7 +274,7 @@ def _run_p17_refusal(*, inner_refusal: bool) -> tuple[tuple[PositionedRuntimeEve
         governance_evidence_recorder=recorder,
     )
     side_effect = MeaningfulSideEffectRequest(
-        action=_OPERATION,
+        action="p17.other_operation" if mismatch else _OPERATION,
         kinds=(MeaningfulSideEffectKind.MUTATION,),
         side_effect_scope_id="scope-p17",
         task_id=task_id,
@@ -285,9 +290,9 @@ def _run_p17_refusal(*, inner_refusal: bool) -> tuple[tuple[PositionedRuntimeEve
         workspace_id=_WORKSPACE,
         operation_id=_OPERATION,
         acting_principal_id=_ACTING,
-        resource_scope="resource-p17" if inner_refusal else None,
+        resource_scope="resource-p17" if (inner_refusal or mismatch or no_request) else None,
         membership_resolution_mode=MembershipResolutionMode.CANONICAL_PRINCIPAL,
-        meaningful_side_effect_request=side_effect,
+        meaningful_side_effect_request=None if no_request else side_effect,
     )
     calls: list[str] = []
     if inner_refusal:
@@ -299,7 +304,10 @@ def _run_p17_refusal(*, inner_refusal: bool) -> tuple[tuple[PositionedRuntimeEve
     assert calls == []
     assert result.permitted is False
     assert result.decision.action is PolicyAction.DENY
-    expected = _INNER_RULE if inner_refusal else _RESOURCE_RULE
+    if inner_refusal or no_request:
+        expected = _INNER_RULE
+    else:
+        expected = _MISMATCH_RULE if mismatch else _RESOURCE_RULE
     assert result.decision.policy_rule_id == expected
     positioned = store.list_positioned_for_run(str(run_id), tenant_id=_TENANT)
     return tuple(positioned), task_id, run_id
@@ -340,3 +348,21 @@ def test_resource_required_missing_refusal_reconstructs_not_bundle_attested() ->
     assert (payload["evaluation_point"], payload["policy_rule_id"]) == (_POINT, _RESOURCE_RULE)
     assert payload["policy_bundle_id"] == ""
     assert _project(positioned, task_id, run_id)[0].policy_bundle_attested is False
+
+
+def test_identity_mismatch_refusal_reconstructs_not_bundle_attested() -> None:
+    positioned, task_id, run_id = _run_p17_refusal(inner_refusal=False, mismatch=True)
+    assert len(positioned) == 1
+    payload = positioned[0].event.payload
+    assert (payload["evaluation_point"], payload["policy_rule_id"]) == (_POINT, _MISMATCH_RULE)
+    assert payload["policy_bundle_id"] == ""
+    assert _project(positioned, task_id, run_id)[0].policy_bundle_attested is False
+    assert is_known_bundleless_decision(evaluation_point=_POINT, policy_rule_id=_MISMATCH_RULE)
+
+
+def test_runtime_request_missing_is_unreachable_through_the_boundary() -> None:
+    # The boundary refuses a request without a side-effect request in _assert_inner_execution
+    # (side_effect is None) under the inner rule, before the gate can emit runtime_request_missing.
+    positioned, _task_id, _run_id = _run_p17_refusal(inner_refusal=False, no_request=True)
+    assert all(e.event.payload["policy_rule_id"] != _NO_REQUEST_RULE for e in positioned)
+    assert not is_known_bundleless_decision(evaluation_point=_POINT, policy_rule_id=_NO_REQUEST_RULE)

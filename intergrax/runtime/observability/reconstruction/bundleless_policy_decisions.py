@@ -53,6 +53,9 @@ _BUNDLELESS: frozenset[tuple[str, str | None]] = frozenset(
         (_Point.MEANINGFUL_SIDE_EFFECT.value, "platform.canonical_inner_enforcement"),
         # Gate refusal for a missing resource scope: returned before the runtime policy layer runs.
         (_Point.MEANINGFUL_SIDE_EFFECT.value, "collaborative_work.enforcement.resource_required_missing"),
+        # Gate refusal for a runtime request that does not match the trusted identity: returned before
+        # the runtime policy layer runs.
+        (_Point.MEANINGFUL_SIDE_EFFECT.value, "collaborative_work.enforcement.runtime_identity_mismatch"),
     }
 )
 
