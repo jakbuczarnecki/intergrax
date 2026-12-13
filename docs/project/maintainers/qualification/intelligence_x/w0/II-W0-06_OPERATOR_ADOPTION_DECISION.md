@@ -42,6 +42,8 @@ Every row is adopted as recommended in section 7 of the package, except F-3 (ins
 | D-8 | Re-ratification of R4-R11 on the rebased texts | R4-R11 (resolutions of `T-IGX-079-F`, 2026-12-04) are re-ratified on the rebased texts of the package. No independent reader is named by the Operator; the independent G6 of II-W0-06 stays pending | Operator |
 | D-9 | Executing the adoption | Executed by this change: AM-01..AM-09 and AM-11 applied in the owners' documents (section 4); AM-13 owner records created; the capability register row updated (section 6). Adoption did not wait for `ARCH-FREEZE` closure; S2 and `FOUNDATION-ACCEPTED` (II-W0-07) do | Operator, then each owner role as above |
 
+> **F-3 resolution note (added 2026-12-13, history above kept):** Resolved 2026-12-13 by OD-II-W0-06-G6-CLOSURE-01: `C-SEF-01..03`. The PENDING state recorded above was true at the time of this decision. Record: [II-W0-06_OPERATOR_G6_CLOSURE_DECISION.md](II-W0-06_OPERATOR_G6_CLOSURE_DECISION.md).
+
 ## 4. Amendments applied
 
 Each target carries an `## Amendment log` row (version A1, 2026-12-13) that references this record. The text of every amendment is applied as written in `II-W0-06_PROPOSED_AMENDMENTS.md`; the mechanical part (every `amend` block) was applied first, alone, in commit `10444da23a472695756e7743891badc9c8e213f1`, and the notes, the log rows and the prose of AM-07 were added after it.

@@ -20,7 +20,7 @@ Plan digest: 5b15f41e141c81c2de980d8e4312f3d3039c483a0a1c316e0e7c491a5928f19f
 | Authority | OD-II-W0-06-ADOPTION-01, D-7 (AM-12); governance owner and SFX owner |
 | Change date | 2026-12-13 (no earlier date is written; the original approval dates above are unchanged) |
 
-Both digests stay visible and neither is removed. The mismatch is recorded as reconciled by this entry: the ticket digest `5b15f41e` and the delegation digest `7c039ad2` are both preserved, and the delegation digest is the expected normalized binding. This entry restores no approval, sets no `Approved:` line and does not change the lifecycle state, which remains `plan_pending`. Signed OD-SFX-R2 records are preserved. Before and after blobs: `../docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_AM12_BATCH_RECORD.md`.
+Both digests stay visible and neither is removed. The mismatch is recorded as reconciled by this entry: the ticket digest `5b15f41e` and the delegation digest `7c039ad2` are both preserved, and the delegation digest is the expected normalized binding. This entry restores no approval, sets no `Approved:` line and does not change the lifecycle state, which remains `plan_pending`. Signed OD-SFX-R2 records are preserved. Before and after blobs: `../../docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_AM12_BATCH_RECORD.md`.
 
 ## Baseline
 
