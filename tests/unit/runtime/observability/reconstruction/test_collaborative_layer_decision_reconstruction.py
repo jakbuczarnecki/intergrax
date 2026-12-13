@@ -429,7 +429,6 @@ def test_writer_markers_and_reconstruction_registry_agree() -> None:
         PolicyCompositionLayer.WORKSPACE_POLICY.value,
         PolicyCompositionLayer.RESOURCE_POLICY.value,
         "composition",
-        "enforcement_gate",
     ]
     for layer in accepted:
         assert is_known_bundleless_decision(
@@ -441,6 +440,7 @@ def test_writer_markers_and_reconstruction_registry_agree() -> None:
     for rule, code, point in (
         ("tenant.authored.rule", COLLABORATIVE_DECIDED_BY_PREFIX + "runtime_policy", "meaningful_side_effect"),
         ("tenant.authored.rule", "", "meaningful_side_effect"),
+        ("tenant.authored.rule", COLLABORATIVE_DECIDED_BY_PREFIX + "enforcement_gate", "meaningful_side_effect"),
         ("tenant.authored.rule", COLLABORATIVE_DECIDED_BY_PREFIX + "composition", "pre_model"),
     ):
         assert not is_known_bundleless_decision(evaluation_point=point, policy_rule_id=rule, reason_code=code)

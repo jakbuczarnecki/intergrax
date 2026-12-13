@@ -59,8 +59,8 @@ _BUNDLELESS: frozenset[tuple[str, str | None]] = frozenset(
     }
 )
 
-# Writer-controlled ``reason_code`` values (not tenant-authored): a collaborative layer, the composition
-# boundary or the enforcement gate produced the decision, so no runtime bundle took part. Workspace and
+# Writer-controlled ``reason_code`` values (not tenant-authored): a collaborative layer or the composition
+# boundary produced the decision, so no runtime bundle took part. Workspace and
 # resource rule ids are tenant-authored and cannot be listed, so this marker, never the rule id, makes
 # such an empty bundle acceptable. Accepted at the meaningful side effect evaluation point only.
 _COLLABORATIVE_DECIDED_BY = frozenset(
@@ -70,7 +70,6 @@ _COLLABORATIVE_DECIDED_BY = frozenset(
         "workspace_policy",
         "resource_policy",
         "composition",
-        "enforcement_gate",
     )
 )
 

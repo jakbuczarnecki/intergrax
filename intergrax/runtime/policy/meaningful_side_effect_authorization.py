@@ -82,8 +82,8 @@ def governance_evidence_decision(
 
     A refused operation is recorded with the decision of the layer that refused it, never with a
     runtime ALLOW. The runtime layer's own decision (and its bundle) is recorded only when the runtime
-    layer decided or when every layer allowed. A decision made by any other layer, by the composition
-    boundary or by the gate carries no runtime bundle and is marked in ``reason_code`` (empty when the
+    layer decided or when every layer allowed. A decision made by any other layer or by the composition
+    boundary carries no runtime bundle and is marked in ``reason_code`` (empty when the
     runtime layer is the source).
     """
     composition = enforcement_result.composition
@@ -99,7 +99,8 @@ def governance_evidence_decision(
             return runtime_decision, ""
         return decision, COLLABORATIVE_DECIDED_BY_PREFIX + "composition"
     if layer is None:
-        return decision, COLLABORATIVE_DECIDED_BY_PREFIX + "enforcement_gate"
+        # Gate classification and identity refusals: fixed rule ids, registered as exact pairs.
+        return decision, ""
     return decision, COLLABORATIVE_DECIDED_BY_PREFIX + layer.value
 
 
