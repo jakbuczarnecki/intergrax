@@ -2177,7 +2177,7 @@ def sweep(payload: dict) -> None:
         main_dir = str(Path(out).parent) if done.returncode == 0 and out else cwd
     except (OSError, subprocess.TimeoutExpired):
         main_dir = cwd
-    flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    flags = (subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW) if sys.platform == "win32" else 0
     subprocess.Popen(  # noqa: S603
         argv, cwd=main_dir if Path(main_dir).is_dir() else None, stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=flags, close_fds=True,

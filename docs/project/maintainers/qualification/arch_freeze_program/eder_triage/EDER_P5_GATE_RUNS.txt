@@ -1,0 +1,24 @@
+AFS-W2-03-P5 gate runs, 2026-12-13, by the implementer session of this item (not a reviewer)
+tree: 25c18d3023612945bc9a1022cf6e9bcefce5ea59 (development 25c18d302, no product file changed by this PR)
+
+$ uv run python scripts/maintenance/check_intergrax_no_applications_imports.py
+intergrax tier-3 applications import audit: OK
+exit code: 0
+
+$ uv run python scripts/maintenance/check_dependency_ownership.py
+dependency governance: OK
+core direct dependencies: 17
+optional direct declarations: 133
+core ownership, optional-family, duplicate, and major-bound checks: PASS
+exit code: 0
+
+$ uv run python scripts/maintenance/check_runtime_event_tenant_propagation.py
+runtime event tenant propagation audit: OK
+exit code: 0
+
+$ uv run python scripts/maintenance/check_agent_registry_bypass.py
+check_agent_registry_bypass: OK
+exit code: 0
+
+$ uv run pytest tests/unit/skills/test_skill_execution_pinning_durability_guard.py tests/unit/runtime/architecture/test_ec17_lower_layer_no_tier3_imports_ast.py -q
+16 passed in 14.37s
