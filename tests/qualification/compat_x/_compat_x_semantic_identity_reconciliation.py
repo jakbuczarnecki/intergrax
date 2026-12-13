@@ -36,7 +36,7 @@ ACCEPTED_P0_STABLE_INVENTORY_SHA256 = "7a39eec8a37f4af21d9a6aca90981a4e6f5ed83fc
 # Current-head closed-world inventory after COMPAT-X-R3 envelope version authority (lineage preserved above).
 # ROADMAP-REPLAY-X L2 corrective wave @ 05549f9 — current-head replay remainder (historical P0 @ 0e526219 frozen).
 REPLAY_X_COMPAT_LINEAGE_HEAD_SHA = "05549f9acb9ecedf910c7470d442bba5d0a27337"
-PDC_X_P7_REPIN_MEASURED_AT_SHA = "5da1f1462bfc8168581bba5ccc2b21e5b0f11160"
+PDC_X_P7_REPIN_MEASURED_AT_SHA = "d977435723d787569f4cf8fb4230946a907b0a7f"
 # T-IGX-041-L (debt item Z-D1): re-pinned at 63005e290 after the PDC-X product changes (D1, D4 to D8, MCP-SERVER-X).
 # Replay-accepted values at 05549f9: remainder 7355, raw 7356, semantic surfaces 2031, legacy-projected 1933,
 # exclusions 5325, remainder fingerprint 9dfd146f3b50bd56a8b997664569ac538396d322ceb21eb6682aa75a862716fa.
@@ -56,6 +56,8 @@ PDC_X_P7_REPIN_MEASURED_AT_SHA = "5da1f1462bfc8168581bba5ccc2b21e5b0f11160"
 # exclusion ids moved by line only.
 # ECS-S2-01 RP3: re-measured at 5da1f1462 (fresh process): counts and fingerprint unchanged, 9 exclusion ids moved by
 # line only (#1692, #1704, #1708); the pins are valid for a fresh process only (see REPIN_3.md, registry state).
+# ECS-S2-01 RP4: re-measured at d97743572 (fresh process, clean-state route): counts and fingerprint unchanged, 13
+# exclusion ids moved by line only (#1734, #1751, #1755), 8 of them pinned in repin_pdc_x_p7_delta.json (REPIN_4.md).
 REPLAY_X_ACCEPTED_REMAINDER_RAW_CANDIDATES = 7584
 REPLAY_X_ACCEPTED_REMAINDER_FINGERPRINT_SHA256 = "7d517b618ab0a1916eaa4f7b5823a8b45920ce414b8daefb1a3cc2accc96e913"
 ACCEPTED_CURRENT_HEAD_RAW_CANDIDATES = 7585
