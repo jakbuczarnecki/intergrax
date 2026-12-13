@@ -331,7 +331,9 @@ class GraphExecutor:
         )
 
     def set_retry_policy(self, policy: RetryPolicy) -> None:
-        posture = getattr(self._retry_engine, "production_mode", None)
+        from intergrax.runtime.nexus.posture_contract import declared_production_mode
+
+        posture = declared_production_mode(self._retry_engine)
         if not isinstance(posture, bool):
             raise TypeError(
                 f"set_retry_policy needs a retry engine that declares production_mode as a bool; "
